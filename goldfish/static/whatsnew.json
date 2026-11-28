@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 244,
+      "lines": [
+        "Activated and loyalty abilities now use the stack: you pay the cost, then each player can respond before the effect happens. That covers loyalty, equip, cycling, channel, abilities from your hand or the command zone, and the autopilot's own abilities (CR 602, 606).",
+        "A planeswalker that drops to 0 loyalty from its cost dies while its ability waits on the stack, as the rules say."
+      ]
+    },
+    {
       "v": 243,
       "lines": [
         "More abilities choose their targets on the stack: pumps, counters, fight, flicker, goad, steal, copy and graveyard targets. If the target is gone when the ability resolves, it does nothing to it.",

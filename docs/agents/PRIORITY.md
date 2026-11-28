@@ -1,35 +1,47 @@
-# T-127 priority loop: handoff note (stage 3 done, stages 4-6 left)
+# T-127 / T-132 / T-143 / T-144: the stack, priority and abilities (hand-over note)
 
-- **Role:** TASK (engine). MAIN is `session_01K5kL4WCRt94PhekjADso9A`. Previous owner: the T-122 session (`session_01K5kL4Xj9s2zPfWBcUnFCcS`), which also did the timing audit (`docs/TIMING-AUDIT.md`, accepted at 6c9f14a).
-- **Read first:** `CLAUDE.md`, `PROJECT_STATE.md`, `docs/PRIORITY-DESIGN.md` (sections 1-10 the design, 11 stages 0+1, 12 stage 2, 13 stage 3), this note.
-- **Branches (each built on the one before; MAIN merges in order):** `claude/t127-stack-0-1` @ 3e475e4 (accepted), `claude/t127-stack-2` @ ffc6726 (accepted), `claude/t127-stack-3` (stage 3, see the report to MAIN for the commit).
+- **Role:** TASK (engine), "Priority 2". Owned the real stack and priority loop (T-127 stages 3-6), targets of abilities chosen on the stack (T-132, T-143) and the remaining abilities on the stack (T-144). MAIN is the Visuals session (see the top of `CLAUDE.md` for the current id). Previous owner of stages 0-2: the T-122 session.
+- **Read first:** `CLAUDE.md`, `PROJECT_STATE.md`, `docs/PRIORITY-DESIGN.md` (sections 1-10 the design; 11 stages 0+1; 12 stage 2; 13 stage 3; 14 stage 4; 15 stage 5; 16 stage 6; 17 T-132; 18 T-143; 19 T-144), this note.
+- **Branches / state:** everything up to T-143 is live (v243). T-144 is `claude/t144-abilities-stack` @ 8bfe07f (accepted by MAIN, being tested as v244). Nothing of mine is unmerged after v244.
 
-## What exists now
+## What exists now (all in `goldfish/static/sim.js`)
 
-- One stack per table: `tableStack(g)` (`g.match.stack`, or `g.stack` in a goldfish game). `castCard` pushes `{kind:'spell'}`; `settle` pushes `{kind:'triggered'}` objects above its own `base`. `trigQ` is the list of triggers waiting to go on. `stackView` reads the stack.
-- `priorityRound(g, step, ev, over)`: off unless `opts.priority`; skipped at once when nobody is seated (`ps.some(p => p.ask)`); only a seated person acts (question kind `priority`, default Pass). `over = {controller, text, card}` lets it run with an object on the stack (step `'stack'`, called from `settle` before each trigger resolves). `wantsPriority` implements `opts.autoPass` ('smart' default, 'stops', 'never', 'always').
-- Hooks (inert unless `opts.priority`): end of upkeep, draw, main phases (once a turn), beginning of combat, after blockers, after damage, end of combat, before each trigger resolves. The declare-attackers and end-step windows are `instantWindow`, which asks the `priority` question when the rule is on.
-- `autoRespond(g, d, inst, ev, ps, by)`: the autopilot's responders to a spell (caster's veil, `stackResponses`, `tryCounter0`), called from `tryCounter`. `queueRun` queues hand-played triggers (Boromir, Archaic) that `settle` runs (`it.run`).
-- `opts.priority` is ON by default since stage 6 (`priority: false` or `ISF_PRIORITY=0` turns it off). `ISF_PRIORITY=1` turns it on for every game that does not set `priority` itself (so the whole suite runs with the rule on: `ISF_PRIORITY=1 node tests/run.js`). `PRIORITY=1 node tools/every-default-sweep.js` is the sweep with the rule on and a question at every step.
+- **One stack per table:** `tableStack(g)`. `castCard` pushes `{kind:'spell'}`; `settle` pushes triggered and activated objects above its own `base`; `trigQ` holds what waits to go on. `stackView` reads it.
+- **Priority loop** (`opts.priority`, ON by default; `priority: false` or `ISF_PRIORITY=0` turns it off): `priorityRound(g, step, ev, over)`. Skipped in a lone goldfish game and when nobody is seated and no autopilot defender acts. A seated person is asked the question kind `priority` (default Pass). `opts.autoPass`: `smart` (default: your own turn after blockers; the other player's turn at the stack, attackers, blockers, end step), `stops`, `never`, `always`. The attackers and end-step windows (`instantWindow`) keep the old question kind `instant` and its wording (UI tests and users know it). Hooks: upkeep, draw, main, beginning of combat, after blockers, first-strike damage step, after damage, end of combat, and before each stack object resolves.
+- **Autopilot responders:** `autoRespond` (spells: caster's veil, `stackResponses`, `tryCounter0`), `autoRespondAttack` (answerAttack + protectLethal + the attackers window), `autoRespondTarget` (= protectOne). At blockers and damage the autopilot defender plays its instant-speed pick through the loop (`instantPick`), and a seated defender's default is that same pick.
+- **Abilities on the stack:** `stackRun(g, source, text, ev, fn, fx, X)` = the effect half of an ability after the cost was paid (queues an 'activated' object, locks targets through `lockAbilityFx`, settles at once; runs `fn` inline when the rule is off or no action is open). Inside `abilityList`, `resolveAs` does the same. `ABIL_STATS = {stacked, legacy, other}` counts them. Every sacrifice must use `sacPerm` (CR 701.21). Mana abilities (CR 605) stay off the stack.
+- **Targets of abilities (T-132, T-143; `opts.abilityTargets`, on by default; `abilityTargets: false` or `ISF_ABILITY_TARGETS=0` turns it off):** as a trigger or activated ability goes on the stack, `lockAbility` / `lockAbilityFx` run lock mode over the effect types in `lockable` (= `lockableBase` for spells and abilities, plus `lockableA`..`lockableG` for abilities only); on resolution `settle` puts the stored lock in force (`LOCKS`) and the handlers use `tgtLock` + `lockLegal` (`lockLegalCtr`, `lockLegalYard` for other cases): a target that is no longer legal means the effect does nothing for it (CR 608.2b).
+- **`endCombat` trigger kind** ("At end of combat, ..."), fired only when the rule is on.
 
-## Gate for every stage (all must hold)
+## What was converted in T-144
 
-1. Rule OFF: `node tests/run.js` all ok; `node tools/every-default-sweep.js` bad 0; `node tools/autopilot-fingerprint.js $PWD out.txt` hash **b8ce7c978cde92903e43f579873e1ffe** (identical); `node tools/bench.js` total within +20% of **92.19 s** (goldfish 89.07, match 2.25, pod 0.87), hash 4af5e7cc64596611d9db4df7703ec5e0.
-2. Rule ON: `ISF_PRIORITY=1 node tests/run.js` all ok; `PRIORITY=1 node tools/every-default-sweep.js` bad 0; `ISF_PRIORITY=1 node tools/bench.js` within +20%.
-3. A CR-cited test per behaviour in `tests/engine/priority-stageN.test.js`; a README row.
-4. Run the benches alone (the machine's other jobs distort them). Do not edit `sim.js` while a suite runs.
+Loyalty abilities (`activateLoyalty`; `useLoyalty` runs in `acting`), the generic coverage-line abilities (`ln`), the hand/command-zone/graveyard abilities (Derevi, Talon Gates, channel, cycling, Cauldron Familiar, Monoliths), equip, The One Ring, Necropotence, Fauna Shaman, Deathrite (two), the sacrifice family (Viscera Seer, Mondrak, Chatterfang, Scroll Rack, Sidisi, Experimental Frenzy, Zul Ashur, Umbral Mantle), and the autopilot routines (zombieAbilities, deathTaxAbilities, raiderAbilities, batch4Abilities, tribeAbilities, attackStepAbilities, deckAbilities, preAbilities; 85 abilities).
 
-## Left to do (design section 8)
+## Left on purpose (and why)
 
-- **Stage 4, activated abilities on the stack.** `useAbility` runs `it.run(ev)` (pay + effect in one closure). Split the declarative ones (`a.activated`: cost, tap, fx) into pay-at-activation and resolve-on-pop, then the hand-coded closures only where a seam exists; keep a count of what is still legacy. `queueRun` + `it.run` in `settle` is the mechanism to resolve a pushed object. Respond to an ability = `priorityRound(g, 'stack', ev, {controller, text, card})` between push and pop.
-- **Stage 5, autopilot responses at the blockers and damage hooks** (today only a seated person acts there); an `endCombat` trigger kind (audit row 15); first-strike step hook (T-122 fix 3 already ends the step).
-- **Stage 6, on by default** (`opts.priority` default true), then MAIN re-brackets the built-in decks (`tools/verify-brackets.js`).
-- UI session (separate): a sheet for kind `priority` in `choices.js`; `versus.js` lines ~301/310 test `q.kind === 'instant' && q.step === 'end'` (the end-step flag) and must also accept `'priority'`.
+- **Mana abilities (605):** Deathrite's exile-a-land, Rainboom, altar family (altar, sacRestrict, foodSacMana). Correct to stay off the stack.
+- **Special actions (no stack):** morph turn face up, Room unlocks, foretell.
+- **Cost and effect interleaved in a loop or tied to a state trigger:** Fain's untap, Dark Depths (state trigger after the last counter), Ugin's Labyrinth, Transmute and landcycling (cost + search bundled in one shared helper), Kamahl, Siege-Gang, Jarad (per-iteration loops), Maze's End, Bitter Reunion, Iron Spider, Strip Mine/Wasteland (separate function), Sunforger (casts a free spell from inside an ability), keyCity, harness, prepSpell, flickerform, encore, Chromatic Star and Vorpal Sword (no separate effect), typecycling, Decree of Annihilation's cycleWipe (never applied by the cycling closure: pre-existing).
+- **T-143 residue (targets still chosen on resolution):** flickerTwo and flickerAll (spell-only), sozinReanimate, returnOwn, deathReturn, mirrorCopy, animateArtifacts without f.one and copyToken without a target (not targeted), counters scope upTo, damage with f.multi (Fireball, Comet Storm: spells), redirectSpell, putFromHand, lookBf, threaten 'each', gateExile and breathFury (text does not target).
+
+## Open design questions for MAIN / the next owner
+
+1. The loops and special actions above: should they stay one-step (their cost and effect really are one decision) or be rewritten so each iteration is its own stack object (Siege-Gang, Kamahl, Jarad)?
+2. **Lock mode for hand-coded targets:** Equip, Deathrite, Chatterfang's shrink, Sidisi, Zul Ashur choose their target at activation (before the cost) and only re-check "still in the zone" on resolution; they are not in the `lockable` machinery (that is for fx-based effects). Moving them in needs a per-closure pick/record split.
+3. Spells still lock only `lockableBase`; extending the groups A-G to spells is a behaviour change (results move) and a separate decision.
+
+## Gates (what MAIN asks for every change in this area)
+
+1. Option off: fingerprint identical (`ISF_PRIORITY=0` or `ISF_ABILITY_TARGETS=0` against the same hash from a clean checkout of live). Option on: suite, `every-default-sweep` and `PRIORITY=1` sweep bad 0, bench within +20% of 92.19 s (this machine is noisy, +/-8%), every moved fingerprint line explained.
+2. A CR-cited test per behaviour (`tests/engine/priority-stageN`, `ability-targets`, `t143-*`, `t144-*`) and a README row.
+3. Run benches alone; do not edit `sim.js` while a suite runs.
 
 ## Gotchas learned
 
-- A seated person's `ask` is replayed on copies by `decide.js` (`clonePod` deep-copies everything, including the stack). Never keep per-game state on the game object that only a played copy would set (the sweep compares dumps): use a WeakMap (`PRIO_MAIN`).
-- `fire()` runs a trigger immediately when no action is open (`actingHost(g)` is null); tests that need a queued trigger must act inside `castPhase`/`castOne`, not a bare `castCard`.
-- Puzzle code answers `priority` with pass, and the hidden opponent only in the old windows (`puzzle-core.js` `defaultAnswer`/`answerFor`, `puzzle.js` `answer`).
-- `tune-pool-failure.test.js` sets `priority: false` because its worker runs in a vm context that cannot see `ISF_PRIORITY`.
-- The design's claim that cast triggers changed deck results was overstated: Young Pyromancer's token already came before Bolt's damage with the rule off.
+- **Background jobs die when the session sits idle** (the container freezes): stay active (Monitor) until a gate run finishes.
+- A seated person's `ask` is replayed on copies by `decide.js`; never keep per-game state on the game object that only a played copy would set (use a WeakMap, like `PRIO_MAIN`).
+- `fire()` runs a trigger immediately when no action is open (`actingHost(g)` null); tests that need a queued trigger must act inside `castPhase`/`castOne`.
+- Spells' lock mode (`lockTargets`) filters with `lockableBase` only on purpose; abilities use the full `lockable`.
+- Parallel agents in worktrees worked well for disjoint code regions (7 for T-143, 6 for T-144): give each its own stub or region and its own test file, tell them not to touch README/docs and never `git add -A` (the `.claude/worktrees` folder must not be committed), merge in order and resolve the rare adjacent-line conflict by keeping both.
+- UI tests that fail identically on a clean live checkout in this sandbox (no Scryfall): commander-rule, fetch, imprint, ring (they pass on MAIN's machine); `remote-mobile` fails on live too. `duel-floating.ui.js` was a random-start flake, fixed (answers an opening sheet). Never run two UI runs at once: they share port 8800.
+- `tune-pool-failure.test.js` sets `priority: false` because its worker runs in a vm that cannot see the environment.
