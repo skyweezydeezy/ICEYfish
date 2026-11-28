@@ -323,8 +323,50 @@
   // "Fastest possible" for a built-in deck that was checked: the earliest win turn seen and the share of games won by turns 2, 3 and 4 (T-093).
   // One compact line; what it means is behind the ⓘ.
   const pctS = x => (x < 1 && x > 0 ? x.toFixed(1) : Math.round(x * 10) / 10) + '%';
+  // The fastest win of the loaded deck: the stored one of a built-in deck (FASTEST), or one this browser found (Find fastest win), kept per deck in isf_fastest.
+  const deckKey = () => 'mine:' + [...(S.cards || [])].map(c => c.name + ':' + c.qty).sort().join('|').split('').reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7);
+  const mineAll = () => { try { return JSON.parse(localStorage.getItem('isf_fastest') || '{}'); } catch (e) { return {}; } };
+  function showWatch(d) {          // T-137: one line under the speed line: "Fastest win vs <deck>: turn N ▶ Watch", and a button to find it for any deck
+    const el = $('#deckWatch'); if (!el) return;
+    if (!S.deck || !(S.cards || []).length) { el.hidden = true; return; }
+    const key = d ? d.file : deckKey(), mine = (m => m && m.v === (self.ISF_VERSION || 0) ? m : null)(mineAll()[key]), st = d && FASTEST[d.file] && !FASTEST[d.file].none ? FASTEST[d.file] : null;
+    const f = mine && (!st || mine.turn < st.turn) ? mine : st, opp = f && builtinByValue('builtin:' + f.opp);
+    el.dataset.file = d ? d.file : ''; el.dataset.key = key; el.dataset.name = d ? d.name : (S.deck.commanders[0] && S.deck.commanders[0].card.name) || 'Your deck';
+    const r = f && f.rarity, it = f && f.interaction, rare = r ? (r.oneIn ? `about 1 game in ${r.oneIn.toLocaleString()}` : `rarer than 1 in ${r.goldfish.toLocaleString()}`) : '';
+    const oname = opp ? opp.name.replace(/\s*\([^)]*\)\s*$/, '') : '', ln = el.querySelector('.dw-line');
+    ln.innerHTML = f && opp ? `<span class="dw-full">Fastest win vs ${esc(oname)}: turn ${f.turn}${rare ? ' · ' + rare : ''}</span><span class="dw-short">Fastest win vs ${esc(oname)}: T${f.turn}${r ? ' · 1 in ' + (r.oneIn ? r.oneIn.toLocaleString() : '>' + r.goldfish.toLocaleString()) : ''}</span>` : 'Fastest Duel win: not searched yet';
+    el.querySelector('.dw-detail').textContent = f && opp ? ` Found by playing ${r ? r.goldfish.toLocaleString() : 'many'} goldfish games to rank seeds, then ${f.stage2 || 'many'} Duels against ${opp.name.replace(/\s*\([^)]*\)\s*$/, '')}, a Bracket 3 deck with blockers, removal and counterspells that does not win fast itself. "About 1 game in N" is how often the goldfish games kill by turn ${f.turn}. In this game the opponent fought back ${it ? it.total : '?'} time${it && it.total === 1 ? '' : 's'}: ${it ? `${it.blocks} block${it.blocks === 1 ? '' : 's'}, ${it.counters} counterspell${it.counters === 1 ? '' : 's'}, ${it.removal} removal` : ''}.` : '';
+    el.querySelector('.dw-go').hidden = !(f && opp);
+    const fb = el.querySelector('.dw-find') || (() => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost dw-find'; return b; })();
+    fb.textContent = f ? '🔍 Search again' : '🔍'; fb.title = 'Find fastest win: search this deck\'s quickest win in a Duel against the standard opponent (about half a minute)'; fb.setAttribute('aria-label', 'Find fastest win');
+    (f && opp ? el.querySelector('.dw-slot2') : el.querySelector('.dw-slot')).appendChild(fb);          // one line: a small 🔍 on it until there is a result; then Search again sits behind the i
+    ln.title = f && opp ? ln.querySelector('.dw-full').textContent : '';
+    el.dataset.spec = f && opp ? JSON.stringify(Object.assign({}, f, d ? { file: d.file } : { self: true, name: el.dataset.name })) : '';
+    el.hidden = false;
+  }
+  $('#deckWatch .dw-go').addEventListener('click', () => {
+    const sp = $('#deckWatch').dataset.spec;
+    if (sp && window.__isfVersus && window.__isfVersus.watch) window.__isfVersus.watch(JSON.parse(sp));
+  });
+  $('#deckWatch').addEventListener('click', async e => {
+    if (!e.target.closest('.dw-find')) return;
+    const el = $('#deckWatch'), btn = el.querySelector('.dw-find'), line = el.querySelector('.dw-line'), V = window.__isfVersus;
+    if (!V || !V.findFastest || btn.disabled) return;
+    const key = el.dataset.key, file = el.dataset.file, was = line.textContent;
+    btn.disabled = true; el.querySelector('.dw-go').hidden = true;
+    try {
+      const best = await V.findFastest({ file, name: el.dataset.name }, t => { line.textContent = t; });
+      if (best) { const all = mineAll(); all[key] = best; try { localStorage.setItem('isf_fastest', JSON.stringify(all)); } catch (e) { /* storage full: shown this time only */ } }
+      else line.textContent = 'No win found in the Duels played. Try again.';
+      if (best) { showWatch(file ? builtinByValue('builtin:' + file) : null); } else setTimeout(() => showWatch(file ? builtinByValue('builtin:' + file) : null), 2500);
+    } catch (e) { line.textContent = was; toast('Could not search: ' + (e.message || e)); }
+    btn.disabled = false;
+  });
+  { const t = $('#deckWatch .info-tog'); if (t) t.addEventListener('click', () => { const p = $('#deckWatch .hint'), open = p.classList.toggle('folded') === false; t.setAttribute('aria-expanded', String(open)); t.classList.toggle('on', open); }); }
   { const t = $('#deckSpeed .info-tog'); if (t) t.addEventListener('click', () => { const p = $('#deckSpeed .hint'), open = p.classList.toggle('folded') === false; t.setAttribute('aria-expanded', String(open)); t.classList.toggle('on', open); }); }
+  let FASTEST = {};          // decks/fastest.json (tools/fastest-kill.js): each built-in deck's fastest Duel win
   function showSpeed(d) {
+    showWatch(d);
     const el = $('#deckSpeed'); if (!el) return;
     if (!d || d.by2 == null) { el.hidden = true; return; }
     el.querySelector('.ds-line').textContent = `Fastest win ${d.earliestKill ? 'T' + d.earliestKill : 'after T4'} · ${pctS(d.by2)} by T2 · ${pctS(d.by3)} by T3 · ${pctS(d.by4)} by T4`;
@@ -713,6 +755,7 @@
       if (!r.ok) return;
       BUILTIN = ((await r.json()).decks || []).filter(d => d && d.file && d.name);
       decksListed = true; refreshSaved(); fillMirror();
+      fetch('decks/fastest.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.decks) { FASTEST = j.decks; window.__isfFastestMeta = { standard: j.standard, fallback: j.fallback }; showWatch(selLoaded && builtinByValue(selLoaded)); } }).catch(() => {});          // the Build line (T-137); no file or offline: no line
     } catch (e) { /* offline and never loaded: only saved decks are listed */ }
   }
   function refillDeckMenus() {            // the Deck order setting changed: every built-in deck menu is rebuilt, keeping what each one has selected
@@ -1041,6 +1084,7 @@
       acts.appendChild(h('button', 'go primary', 'Goldfish ▶'));
       box.appendChild(acts);
       box.addEventListener('click', e => {
+        { const m = e.target.closest('.mtg'); if (m && cardOf(m)) { e.stopPropagation(); return showLightbox(cardOf(m), m); } }          // T-134: a tap on a card opens it; the hand's buttons are in the viewer too
         if (e.target.closest('.go')) { selectSample(box, false); $('#keepHand').click(); return; }
         selectSample(box, true);
       });
@@ -1604,7 +1648,7 @@
     ['cardkingdom', 'Card Kingdom', (c) => `https://www.cardkingdom.com/catalog/search?search=header&filter%5Bname%5D=${enc(c.name)}`],
     ['manapool', 'ManaPool', (c, p) => (p || c.set) && (p ? p.cn : c.cn) ? `https://manapool.com/card/${enc((p ? p.set : c.set))}/${enc(p ? p.cn : c.cn)}/${slugOf(c.name)}` : `https://manapool.com/cards?q=${enc(c.name)}`],
   ];
-  const LB_SCOPE = '.ch-stack-list, .ch-targets, .ch-opts, .ch-spell, .pz-tiles, .vs-hand, .vs-row, .bf-row, .hand-zone, .pile-cards, .table, .vs-seat, .tags-results, .curve-wall, .land-wall, .coverage, .token-wall, .odds-picker, .replay, .hand-grid, .hand-stage';
+  const LB_SCOPE = '.mini-hand, .ch-stack-list, .ch-targets, .ch-opts, .ch-spell, .pz-tiles, .vs-hand, .vs-row, .bf-row, .hand-zone, .pile-cards, .table, .vs-seat, .tags-results, .curve-wall, .land-wall, .coverage, .token-wall, .odds-picker, .replay, .hand-grid, .hand-stage';
   const lb = { list: [], i: 0, sel: null, els: [], at: 0 };
   // Choices for the card on show, supplied by whichever table it was opened from: fn(card, element) -> [[label, run, style, stay], ...] or null.
   const lbProviders = [];
@@ -1681,6 +1725,14 @@
     refreshArt(p);
     toast(`Now using the ${p.setName} printing`);
   }
+  // T-134: the Odds picker (a card adds itself to the odds, or leaves them) and the sample hands on the Mulligan tab (use this hand, goldfish it)
+  lbProviders.push((card, el) => {
+    const pk = el && el.closest && el.closest('#oddsPicker');
+    if (pk && card.uid != null) { const on = S.oddsSel.has(card.uid); return [[on ? 'Remove from the odds' : 'Add to the odds', () => { on ? S.oddsSel.delete(card.uid) : S.oddsSel.add(card.uid); el.classList.toggle('sel', !on); renderOdds(true); }, 'primary', true]]; }
+    const mh = el && el.closest && el.closest('.mini-hand');
+    if (mh && mh._g) return [['Use this hand', () => selectSample(mh, true), 'primary'], ['Goldfish ▶ with this hand', () => { selectSample(mh, false); $('#keepHand').click(); }, '']];
+    return null;
+  });
   lbProviders.push((card, el) => { const m = el.closest && el.closest('.table') && el.dataset.iid != null ? ctxModel(el, true) : null; return m ? m.items : null; });
   function lbClose() { lightbox.classList.remove('show'); document.body.classList.remove('modal-open'); }
   function lbGo(d) { const n = lb.i + d; if (lb.list.length < 2 || n < 0 || n >= lb.list.length) return; lb.i = n;          // stops at the ends of the group, no wrap
@@ -1781,7 +1833,7 @@
     }
     lightbox.appendChild(wrap);
   }
-  function showLightbox(card, scopeEl) {
+  function showLightbox(card, scopeEl, els) {          // els: for an explicit list of cards, the element behind each one (so its choices can be offered)
     if (!card) return;
     let list = [card];
     const sc = scopeEl && scopeEl.closest ? scopeEl.closest(LB_SCOPE) : null;
@@ -1799,6 +1851,7 @@
     lb.list = list; lb.i = list.indexOf(card); lb.sel = null; lb.at = Date.now();
     lb.els = list.map(() => null);                                       // the card on the table behind each entry, so its choices can be offered
     if (sc && !Array.isArray(scopeEl)) { const seen = new Set(); sc.querySelectorAll('.mtg').forEach(e => { const c = cardOf(e); if (c && !e.closest('#lightbox') && !seen.has(c)) { seen.add(c); const k = list.indexOf(c); if (k >= 0) lb.els[k] = e; } }); }
+    if (Array.isArray(scopeEl) && els) lb.els = list.map(c => els[scopeEl.indexOf(c)] || null);
     if (scopeEl && scopeEl.nodeType === 1 && lb.i >= 0) lb.els[lb.i] = scopeEl;          // the very one you opened (not the first of a stack)
     paintLb(); lightbox.scrollTop = 0;
     lightbox.classList.add('show'); document.body.classList.add('modal-open');
@@ -1833,17 +1886,6 @@
   }));
   document.addEventListener('click', e => { if (suppressClick) { e.stopPropagation(); e.preventDefault(); } }, true);
   document.addEventListener('contextmenu', e => { if (e.target.closest('.mtg') && !canHover) e.preventDefault(); });
-  // where a click already means something else (picking cards for the odds, picking a sample hand), the 🔍 in the card's
-  // top-right corner opens the viewer instead; runs before the card's own click handler
-  const ZOOM_CORNER = '#oddsPicker .mtg, .mini-hand .mtg, .vs-hand .mtg';
-  document.addEventListener('click', e => {
-    const m = e.target.closest(ZOOM_CORNER); if (!m) return;
-    const r = m.getBoundingClientRect(), c = cardOf(m);
-    const left = !!m.closest('.mini-hand, .vs-hand');       // these cards overlap from the right, so their 🔍 sits top-left
-    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;     // a real click on the card, not a scripted one
-    const inX = left ? e.clientX <= r.left + 34 : e.clientX >= r.right - 34;
-    if (c && inside && inX && e.clientY <= r.top + 34) { e.stopPropagation(); e.preventDefault(); showLightbox(c, m); }
-  }, true);
   // right-click any card off the table (PC) opens the viewer
   document.addEventListener('contextmenu', e => {
     const m = e.target.closest('.mtg'); if (!m || m.closest('.table, #lightbox')) return;
@@ -3607,7 +3649,7 @@
       S.deck.unique.filter(c => !c.commander).sort((a, b) => (a.a.isLand - b.a.isLand) || a.a.mv - b.a.mv || a.name.localeCompare(b.name)).forEach(c => {
         const e = cardEl(c, { badge: c.qty > 1 ? '×' + c.qty : null });
         if (S.oddsSel.has(c.uid)) e.classList.add('sel');
-        e.addEventListener('click', () => { S.oddsSel.has(c.uid) ? S.oddsSel.delete(c.uid) : S.oddsSel.add(c.uid); e.classList.toggle('sel'); renderOdds(true); });
+        e.addEventListener('click', () => showLightbox(c, e));          // T-134: a tap opens the card; adding it to the odds is its button
         pk.appendChild(e);
       });
     }

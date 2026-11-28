@@ -867,12 +867,6 @@ select { max-width: 100%; text-overflow: ellipsis; }
   .speed-txt { min-width: 0; font-size: 12.5px; }
 }
 
-/* ---------- 🔍 in the corner of cards whose click picks them (Draw Odds picker, sample hands): opens the card viewer ---------- */
-#oddsPicker .mtg::after, .mini-hand .mtg::after { content: '🔍'; position: absolute; top: 4px; right: 4px; z-index: 5; width: 26px; height: 26px; border-radius: 50%;
-  display: grid; place-items: center; font-size: 13px; background: rgba(4,10,16,.78); box-shadow: 0 0 0 1px rgba(143,216,255,.5); opacity: 0; transition: opacity .15s; pointer-events: none; }
-#oddsPicker .mtg:hover::after, .mini-hand .mtg:hover::after { opacity: 1; }
-@media (hover: none) { #oddsPicker .mtg::after, .mini-hand .mtg::after { opacity: .92; } }
-.mini-hand .mtg::after { right: auto; left: 4px; }   /* sample-hand cards overlap from the right: keep the magnifier on the visible edge */
 
 /* ---------- Draw Odds: odds by category ---------- */
 #catOdds { margin-bottom: 14px; }
@@ -1519,3 +1513,12 @@ body.tfocus .vs-me .row:has(.vs-block-go), body.tfocus .vs-me > .row:last-child 
 .guess-from { font-size: 11px; color: var(--text-secondary); margin-right: 6px; font-style: italic; }
 .cov-card .lines .guessed { border-color: #fab219; background: rgba(250,178,25,.08); }
 .lb-cov .guessed { border-color: #fab219; }
+/* T-137: the Build tab's "Fastest win" line, and a replay on the Duel tab (both hands face up) */
+#deckWatch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+#deckWatch .dw-line { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }          /* one line: the full text is its title */
+#deckWatch .hint { flex: 1 1 100%; }
+.deck-speed .dw-go, .deck-speed .dw-find { padding: 2px 8px; font-size: .85rem; }
+.vs-seat.opp .vs-hand { justify-content: center; margin: 0 0 4px; }
+.vs-bar .vs-jump { max-width: 8.5em; }
+#deckWatch .dw-short { display: none; }
+@media (max-width: 600px) { #deckWatch .dw-full { display: none; } #deckWatch .dw-short { display: inline; } #deckWatch .dw-go { padding: 2px 6px; } #deckWatch .dw-line { font-size: .74rem; } }          /* a phone: the line says T6 · 1 in 294 */
