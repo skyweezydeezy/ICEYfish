@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 242,
+      "lines": [
+        "Tap a card anywhere to open it: the Odds picker (Add or Remove is its button), the Mulligan sample hands (Use this hand) and the Priority sheet (Cast or Use). The magnifier corner is gone.",
+        "Each deck's Build tab offers its fastest legal win: watch a stored Duel against a real deck from the dice roll, with every combo step shown. Also taught: Den of the Bugbear, Dalkovan Encampment, Minas Morgul, Tyrite Sanctum, Stitcher Geralf, Alaundo the Seer, Agatha's Soul Cauldron, Luck Bobblehead."
+      ]
+    },
+    {
       "v": 241,
       "lines": [
         "Taught: Korvold, Fae-Cursed King. When it enters or attacks you sacrifice another permanent, and every sacrifice gives it a +1/+1 counter and draws you a card.",
