@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 245,
+      "lines": [
+        "Honest reading for triggers and spells: a card counts as understood only when ICEYfish plays every sentence of its text. About 440 lines that skipped a sentence now show as not fully understood, so you can request them.",
+        "Fixed along the way: Ponder lets you arrange the top three and shuffle (it was scry 3); \"you may pay ... if you do\" triggers really pay (Dawn of Hope, Smuggler's Copter's loot); Temporal Mastery and Time Spiral exile themselves. Taught: Syphon Mind, Plaguecrafter, Coalition Relic, Loyal Apprentice and more."
+      ]
+    },
+    {
       "v": 244,
       "lines": [
         "Activated and loyalty abilities now use the stack: you pay the cost, then each player can respond before the effect happens. That covers loyalty, equip, cycling, channel, abilities from your hand or the command zone, and the autopilot's own abilities (CR 602, 606).",
