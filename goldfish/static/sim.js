@@ -11882,28 +11882,34 @@ g.actSeq = (g.actSeq || 0) + 1;
       const c = actCost(g, p, eqBase(g, p)), cs = g.battlefield.filter(q => isCreaturePerm(q) && q !== p && q.iid !== p.attachedTo);
       add('Equip a creature', c, blocked || (g.activeTurn === false ? 'only on your turn' : null) || (cs.length ? null : 'no creature to equip') || payWhy(c), ev => {
         const t = ownCreature(g, bestCreature(g, p) || cs[0], 'equip', p, p); if (!t) return;
-        pay(g, c); p.attachedTo = t.iid; touch(g); ev.push({ type: 'equip', perm: p, target: t });
+        pay(g, c);          // T-144 (CR 702.6): the cost now, the attach on resolution if both are still there and the target is still a creature
+        resolveAs(ev, `Attach ${p.card.name} to ${t.card.name}.`, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(t) || !isCreaturePerm(t)) return; p.attachedTo = t.iid; touch(g); e.push({ type: 'equip', perm: p, target: t }); });
       }); out[out.length - 1].slow = true;
     }
     if (a.oneRing) add('Put a burden counter on it, then draw a card for each burden counter', '{T}', blocked || (p.tapped ? 'it is tapped' : null), ev => {
-      p.tapped = true; p.burden = (p.burden || 0) + 1; ev.push({ type: 'note', text: `${p.card.name}: burden counter ${p.burden}, draw ${p.burden}`, source: p }); draw(g, p.burden, ev);
+      p.tapped = true;
+      resolveAs(ev, 'Put a burden counter on it, then draw a card for each burden counter on it.', e => { p.burden = (p.burden || 0) + 1; e.push({ type: 'note', text: `${p.card.name}: burden counter ${p.burden}, draw ${p.burden}`, source: p }); draw(g, p.burden, e); });
     });
     if (a.necroDig) add('Pay 1 life: put the top card of your library into your hand', 'Pay 1 life', blocked || (g.library.length ? null : 'your library is empty') || (g.life > 1 ? null : 'you have 1 life'), ev => {
-      const c = g.library.shift(); g.hand.push(c); g.life--; ev.push({ type: 'note', text: `Necropotence: paid 1 life for a card (life ${g.life})`, source: p }); checkDeath(g, ev);
+      g.life--;          // T-144: the life is the cost; the card is exiled (here: taken) on resolution
+      resolveAs(ev, 'Exile the top card of your library face down.', e => { const c = g.library.shift(); if (c) g.hand.push(c); e.push({ type: 'note', text: `Necropotence: paid 1 life for a card (life ${g.life})`, source: p }); checkDeath(g, e); });
     });
     if (a.fauna) { const c = { generic: 0, pips: [['G']], x: 0 }, ds = g.hand.filter(i => i.card.a.isCreature);
       add('Discard a creature card: search your library for a creature card', '{G}, {T}', blocked || sickTap(g, p) || (ds.length ? null : 'no creature card in your hand') || (() => { p.tapped = true; const r = payWhy(c); p.tapped = false; return r; })(), ev => {
         let d = ds.slice().sort((x, y) => tutorScore(g, x, tutorContext(g)) - tutorScore(g, y, tutorContext(g)))[0];
         if (g.ask) d = decide(g, { kind: 'discard', options: ds, def: d, source: p }); if (!d) return;
         p.tapped = true; pay(g, c); g.hand.splice(g.hand.indexOf(d), 1); g.graveyard.push(d);
-        ev.push({ type: 'note', text: `${p.card.name}: discarded ${d.card.name}`, source: p }); tutor(g, { type: 'tutor', filters: ['creature'], dest: 'hand' }, ev, p);
+        ev.push({ type: 'note', text: `${p.card.name}: discarded ${d.card.name}`, source: p });
+        resolveAs(ev, 'Search your library for a creature card, reveal it, put it into your hand, then shuffle.', e => tutor(g, { type: 'tutor', filters: ['creature'], dest: 'hand' }, e, p));          // T-144: the discard is the cost
       }); }
     if (a.deathrite) {
       const yards = [g.graveyard].concat(otherPlayers(g).map(o => o.graveyard)), find = test => { for (const y of yards) { const i = y.find(test); if (i) return { y, i }; } return null; };
-      const use = (label, cost, test, none, then) => { const c = cost ? { generic: 0, pips: [[cost]], x: 0 } : { generic: 0, pips: [], x: 0 };
+      const use = (label, cost, test, none, then, mana) => { const c = cost ? { generic: 0, pips: [[cost]], x: 0 } : { generic: 0, pips: [], x: 0 };
         add(label, (cost ? `{${cost}}, ` : '') + '{T}', blocked || sickTap(g, p) || (find(test) ? null : none) || (() => { p.tapped = true; const r = payWhy(c); p.tapped = false; return r; })(), ev => {
-          const f = find(test); p.tapped = true; pay(g, c); f.y.splice(f.y.indexOf(f.i), 1); g.exile.push(f.i); ev.push({ type: 'note', text: `${p.card.name} exiles ${f.i.card.name}`, source: p }); then(ev); }); };
-      use('Exile a land card from a graveyard: add one mana of any color', '', i => i.card.a.isLand, 'no land card in a graveyard', () => g.floating.push({ src: null, colors: new Set(['W', 'U', 'B', 'R', 'G']), floating: true }));
+          const f = find(test); p.tapped = true; pay(g, c);
+          const go = e => { const k = f.y.indexOf(f.i); if (k < 0) return; f.y.splice(k, 1); g.exile.push(f.i); e.push({ type: 'note', text: `${p.card.name} exiles ${f.i.card.name}`, source: p }); then(e); };
+          if (mana) go(ev); else resolveAs(ev, label.replace(/^[^:]*: /, '').replace(/^./, ch => ch.toUpperCase()), go); }); };          // T-144: the mana ability (CR 605) does not use the stack; the others exile their target on resolution
+      use('Exile a land card from a graveyard: add one mana of any color', '', i => i.card.a.isLand, 'no land card in a graveyard', () => g.floating.push({ src: null, colors: new Set(['W', 'U', 'B', 'R', 'G']), floating: true }), true);
       use('Exile an instant or sorcery card from a graveyard: each opponent loses 2 life', 'B', i => i.card.a.isInstantSorcery, 'no instant or sorcery card in a graveyard', ev => damageOpp(g, 2, ev, p));
       use('Exile a creature card from a graveyard: you gain 2 life', 'G', i => i.card.a.isCreature, 'no creature card in a graveyard', ev => gainLife(g, 2, ev, p));
     }
