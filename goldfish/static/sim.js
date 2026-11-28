@@ -11778,26 +11778,26 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!onBf && g.command.includes(p)) {                                                                // the command zone: Derevi, Empyrial Tactician
       const cm = (a.coverage || []).map(v => (v.text || '').match(/^((?:\{[^}]+\})+): put ~ onto the battlefield from the command zone/i)).find(Boolean);
       if (cm) { const c = parseCost(cm[1]); add(`Put ${p.card.name} onto the battlefield from the command zone`, c, canPay(c, allUnits(g)) ? null : 'not enough mana', ev => {
-        pay(g, c); g.command.splice(g.command.indexOf(p), 1); const perm = enterWithTriggers(g, p, {}, ev); ev.push({ type: 'rampLand', inst: p, perm, source: null }); }); }
+        pay(g, c); resolveAs(ev, `Put ${p.card.name} onto the battlefield from the command zone.`, e => { if (!g.command.includes(p)) return; g.command.splice(g.command.indexOf(p), 1); const perm = enterWithTriggers(g, p, {}, e); e.push({ type: 'rampLand', inst: p, perm, source: null }); }); }); }
       return out;
     }
     if (!onBf) {                                                                                         // the graveyard: Cauldron Familiar
-      if (g.hand.includes(p) && a.talonGates) { const c4 = { generic: 4, pips: [], x: 0 }; add(`Put ${p.card.name} onto the battlefield from your hand`, c4, canPay(c4, allUnits(g)) ? null : 'not enough mana', ev => { pay(g, c4); g.hand.splice(g.hand.indexOf(p), 1); const np = enterWithTriggers(g, p, {}, ev); ev.push({ type: 'rampLand', inst: p, perm: np, source: null }); }); }          // Talon Gates of Madara
+      if (g.hand.includes(p) && a.talonGates) { const c4 = { generic: 4, pips: [], x: 0 }; add(`Put ${p.card.name} onto the battlefield from your hand`, c4, canPay(c4, allUnits(g)) ? null : 'not enough mana', ev => { pay(g, c4); resolveAs(ev, `Put ${p.card.name} onto the battlefield from your hand.`, e => { if (!g.hand.includes(p)) return; g.hand.splice(g.hand.indexOf(p), 1); const np = enterWithTriggers(g, p, {}, e); e.push({ type: 'rampLand', inst: p, perm: np, source: null }); }); }); }          // Talon Gates of Madara
       if (g.hand.includes(p)) {                                                                          // the hand: plain cycling ({cost}, discard this card: draw a card)
         for (const ch of [a.channel, a.channel2]) if (ch && ch.nonLand) add(`Channel: ${ch.fx.some(f => f.type === 'gyReturnN') ? 'return a card from your graveyard to your hand' : "return target creature to its owner's hand"}`, ch.cost, canPay(ch.cost, allUnits(g)) ? null : 'not enough mana', ev => {          // Colossal Skyturtle
-          pay(g, ch.cost); g.hand.splice(g.hand.indexOf(p), 1); g.graveyard.push(p); ev.push({ type: 'note', text: `Channel: discarded ${p.card.name}` }); applyEffects(g, ch.fx, null, ev, null); });
+          pay(g, ch.cost); g.hand.splice(g.hand.indexOf(p), 1); g.graveyard.push(p); ev.push({ type: 'note', text: `Channel: discarded ${p.card.name}` }); resolveAs(ev, `Channel: ${p.card.name}`, e => applyEffects(g, ch.fx, null, e, null)); });
         const cm = (p.card.oracle_text || '').match(/^cycling ((?:\{[^}]+\})+)/im);
         if (cm && !a.typecycle) { const c = parseCost(cm[1]); add('Cycling: discard it and draw a card', c, canPay(c, allUnits(g)) ? null : 'not enough mana', ev => {
           pay(g, c); g.hand.splice(g.hand.indexOf(p), 1); g.graveyard.push(p); ev.push({ type: 'note', text: `${p.card.name} is cycled` });
-          if (a.cycleFx) applyEffects(g, a.cycleFx.fx, null, ev, null);
-          draw(g, 1, ev);
+          resolveAs(ev, `Cycling: ${p.card.name}`, e => { if (a.cycleFx) applyEffects(g, a.cycleFx.fx, null, e, null); draw(g, 1, e); });
         }); }
         return out;
       }
       if (a.gyReturn && g.graveyard.includes(p)) add(`Sacrifice a Food: return ${p.card.name} to the battlefield`, '', foodsOf(g).length ? null : 'you control no Food', ev => {
-        sacrificeFoods(g, 1, ev); g.graveyard.splice(g.graveyard.indexOf(p), 1); p.retTurn = g.turn;
-        ev.push({ type: 'note', text: `Sacrificed a Food: ${p.card.name} returns from the graveyard` });
-        const perm = enterWithTriggers(g, p, {}, ev); ev.push({ type: 'rampLand', inst: p, perm, source: null });
+        sacrificeFoods(g, 1, ev);
+        resolveAs(ev, `Return ${p.card.name} from your graveyard to the battlefield.`, e => { if (!g.graveyard.includes(p)) return; g.graveyard.splice(g.graveyard.indexOf(p), 1); p.retTurn = g.turn;
+          e.push({ type: 'note', text: `Sacrificed a Food: ${p.card.name} returns from the graveyard` });
+          const perm = enterWithTriggers(g, p, {}, e); e.push({ type: 'rampLand', inst: p, perm, source: null }); });
       });
       if (!inYard) return out;
     }
@@ -11806,7 +11806,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     blocked = (g.opp || g.needleSeen) && abilBlocked(g, p, false) ? 'its abilities cannot be activated' : (a.isArtifact && stonyOn(g)) ? 'Stony Silence' : null;
     if (a.selfUntap != null && p.card.a.produce) {          // Basalt Monolith, Grim Monolith: {3}: untap it. Paid with its own mana, the untap is a loop with Kinnan, Power Artifact, Rings of Brighthearth; a person plays it by hand, and is offered the shortcut once it makes mana for good
       const cu = { generic: a.selfUntap, pips: [], x: 0 };
-      add(`Untap ${p.card.name}`, cu, blocked || payWhy(cu), ev => { pay(g, cu); p.tapped = false; touch(g); ev.push({ type: 'activate', perm: p, text: `${costText(cu)}: Untap ${p.card.name}.` }); manualLoop(g, ev); });
+      add(`Untap ${p.card.name}`, cu, blocked || payWhy(cu), ev => { pay(g, cu); ev.push({ type: 'activate', perm: p, text: `${costText(cu)}: Untap ${p.card.name}.` }); resolveAs(ev, `Untap ${p.card.name}.`, e => { p.tapped = false; touch(g); manualLoop(g, e); }); });
     }
     if (foodsOf(g).includes(p)) {                                                                        // a Food: {2}, {T}, sacrifice it: gain 3 life (Sam: {1})
       const c = foodCostOf(g);
