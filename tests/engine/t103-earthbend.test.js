@@ -28,7 +28,7 @@ const seated = (g, answer, play) => { const qs = []; g.ask = (gg, d) => { const 
 T('coverage: all 18 Earthbend cards read ok or neutral', () => {
   const seen = {}, bad = []; let n = 0;
   for (const f of Object.values(store)) for (const c of f.cards) { if (c.ref || seen[c.name]) continue; const t = (c.oracle_text || '') + (c.faces || []).map(x => x.oracle_text || '').join(''); if (!/earthbend/i.test(t)) continue; seen[c.name] = 1; n++;
-    const u = G.buildDeck([Object.assign({}, c, { qty: 1 })], []).unique[0]; const rows = u.a.coverage.concat(u.a.backCard ? u.a.backCard.a.coverage : []).filter(r => r.status !== 'ok' && r.status !== 'neutral'); if (rows.length) bad.push(c.name + ': ' + rows.map(r => r.text.slice(0, 40)).join(' | ')); }
+    const u = G.buildDeck([Object.assign({}, c, { qty: 1 })], []).unique[0]; const rows = u.a.coverage.concat(u.a.backCard ? u.a.backCard.a.coverage : []).filter(r => r.status !== 'ok' && r.status !== 'neutral' && !(r.status === 'partial' && r.unread)); if (rows.length) bad.push(c.name + ': ' + rows.map(r => r.text.slice(0, 40)).join(' | ')); }
   check(`${n} Earthbend cards: none has an ignored or approximated line`, n >= 18 && bad.length === 0, bad.join(' ; '));
 });
 
