@@ -11866,7 +11866,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (a.sacScry) add(`Sacrifice a creature: ${a.sacSurveil ? 'surveil' : 'scry'} ${a.sacScry}`, 'Sacrifice a creature', blocked || anyCreature, ev => {
       const v = sacVictim(ev, p.card.name); if (!v) return;
       ev.push({ type: 'note', text: `${p.card.name}: sacrificed ${v.card.name}`, source: p });
-      (a.sacSurveil ? surveil : scry)(g, a.sacScry, ev, p);
+      resolveAs(ev, `${a.sacSurveil ? 'Surveil' : 'Scry'} ${a.sacScry}.`, e => (a.sacSurveil ? surveil : scry)(g, a.sacScry, e, p));
     });
     if (a.sacRamp) add('Sacrifice it: put a basic land onto the battlefield tapped', 'Sacrifice it', blocked, ev => {
       ev.push({ type: 'note', text: `${p.card.name}: sacrificed for a basic land`, source: p }); sacPerm(g, p, ev); flushLeaves(g, ev);
@@ -11915,8 +11915,9 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (a.indCounterAb && a.indCounterAb.sac) { const ic = a.indCounterAb, fod = g.battlefield.filter(q => q !== p && (isCreaturePerm(q) || q.card.a.isArtifact) && !q.asLand).sort((x, y) => (y.token ? 1 : 0) - (x.token ? 1 : 0) || creatureValue(g, x) - creatureValue(g, y)).slice(0, ic.sac);
       add(`Sacrifice ${fod.length === ic.sac ? fod.map(q => q.card.name).join(' and ') : 'two other artifacts and/or creatures'}: an indestructible counter on ${p.card.name}`, ic.cost, blocked || (fod.length === ic.sac ? null : 'not enough other artifacts or creatures') || payWhy(ic.cost), ev => {
-        pay(g, ic.cost); fod.forEach(q => sacPerm(g, q, ev)); flushLeaves(g, ev); p.other = Object.assign({}, p.other, { indestructible: 1 }); touch(g);
-        ev.push({ type: 'note', text: `${p.card.name}: an indestructible counter`, source: p });
+        pay(g, ic.cost); fod.forEach(q => sacPerm(g, q, ev)); flushLeaves(g, ev);
+        resolveAs(ev, `Put an indestructible counter on ${p.card.name}.`, e => { p.other = Object.assign({}, p.other, { indestructible: 1 }); touch(g);
+          e.push({ type: 'note', text: `${p.card.name}: an indestructible counter`, source: p }); });
       }); }
     if (a.squirrelShrink) { const sq = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, 'squirrel'));
       add('Sacrifice X Squirrels: target creature gets +X/-X until end of turn', a.squirrelShrink, blocked || (sq.length ? null : 'you control no Squirrel') || payWhy(a.squirrelShrink), ev => {
@@ -11924,36 +11925,41 @@ g.actSeq = (g.actSeq || 0) + 1;
         const opts = eachFoe(g, () => g.opp ? g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q)) : []).concat(g.battlefield.filter(isCreaturePerm));
         let t = opts[0]; if (t && g.ask) t = decide(g, { kind: 'target', what: 'pump', options: opts, def: t, source: p }); if (!t) return;
         pay(g, a.squirrelShrink); const used = sq.slice().sort((x, y) => (x === p ? 1 : 0) - (y === p ? 1 : 0) || (y.token ? 1 : 0) - (x.token ? 1 : 0)).slice(0, X); used.forEach(q => sacPerm(g, q, ev)); flushLeaves(g, ev);
-        const o = g.battlefield.includes(t) ? g : otherPlayers(g).find(x => x.battlefield.includes(t)); if (o) { t.eotP = (t.eotP || 0) + X; t.eotT = (t.eotT || 0) - X; touch(o); }
-        ev.push({ type: 'note', text: `${p.card.name}: ${X} Squirrel${X === 1 ? '' : 's'} sacrificed, ${t.card.name} gets +${X}/-${X}`, source: p });
+        ev.push({ type: 'note', text: `${p.card.name}: ${X} Squirrel${X === 1 ? '' : 's'} sacrificed`, source: p });
+        resolveAs(ev, `${t.card.name} gets +${X}/-${X} until end of turn.`, e => {
+          const o = g.battlefield.includes(t) ? g : otherPlayers(g).find(x => x.battlefield.includes(t)); if (o) { t.eotP = (t.eotP || 0) + X; t.eotT = (t.eotT || 0) - X; touch(o); }
+          e.push({ type: 'note', text: `${t.card.name} gets +${X}/-${X}`, source: p }); });
       }); }
     if (a.scrollRack) { const c = { generic: 1, pips: [], x: 0 };          // Scroll Rack: you choose the cards that go on top of your library
       add('Put any number of cards from your hand on top of your library, then take that many from the top', '{1}, {T}', blocked || (p.tapped ? 'it is tapped' : null) || (g.hand.length ? null : 'your hand is empty') || (() => { p.tapped = true; const r = payWhy(c); p.tapped = false; return r; })(), ev => {
         const landsOn = g.battlefield.filter(q => q.asLand).length, reach = allUnits(g).length + 3;
         let put = g.hand.filter(i => i.card.a.isLand ? landsOn >= 6 : (i.card.a.castMv || 0) > reach && !i.card.commander).slice(0, 3);
         if (g.ask) put = decide(g, { kind: 'discard', options: g.hand.slice(), def: put, multi: true, pick: Math.min(g.hand.length, g.library.length), upTo: true, rack: true, source: p }) || [];
-        p.tapped = true; pay(g, c); p.rackTurn = g.turn; put.forEach(i => g.hand.splice(g.hand.indexOf(i), 1)); const got = g.library.splice(0, put.length); g.hand.push(...got); g.library.unshift(...put);
-        ev.push({ type: 'note', text: `${p.card.name}: put ${put.length} card${put.length === 1 ? '' : 's'} on top of the library and took ${put.length} new`, source: p });
+        p.tapped = true; pay(g, c); p.rackTurn = g.turn; put.forEach(i => g.hand.splice(g.hand.indexOf(i), 1));
+        resolveAs(ev, `Put ${put.length} card${put.length === 1 ? '' : 's'} from the top of the library into the hand, then the exiled cards on top.`, e => { const got = g.library.splice(0, put.length); g.hand.push(...got); g.library.unshift(...put);
+          e.push({ type: 'note', text: `${p.card.name}: put ${put.length} card${put.length === 1 ? '' : 's'} on top of the library and took ${put.length} new`, source: p }); });
       }); }
     if (a.sidisi) { const pairs = g.battlefield.filter(f => f !== p && isCreaturePerm(f) && g.graveyard.some(i => i.card.a.isCreature && (i.card.a.mv || 0) === (f.token ? 0 : f.card.a.mv || 0) + 1));          // Sidisi, Regent of the Mire
       add('Sacrifice a creature with mana value X: return a creature card with mana value X plus 1 from your graveyard', '{T}', blocked || sickTap(g, p) || (pairs.length ? null : 'no creature with a card one mana value higher in your graveyard'), ev => {
         let f = pairs.slice().sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0]; if (g.ask && pairs.length > 1) f = decide(g, { kind: 'sacrifice', options: pairs, def: f, ability: p.card.name, optional: true, source: p }); if (!f) return;
         const x = f.token ? 0 : f.card.a.mv || 0, opts = g.graveyard.filter(i => i.card.a.isCreature && (i.card.a.mv || 0) === x + 1);
         let c = opts.slice().sort((a1, b1) => reanimateValue(g, b1) - reanimateValue(g, a1))[0]; if (g.ask && opts.length > 1) c = decide(g, { kind: 'search', options: opts, def: c, f: { dest: 'battlefield' }, source: p }) || c;
-        p.tapped = true; sacPerm(g, f, ev); flushLeaves(g, ev); if (!g.graveyard.includes(c)) return;
-        g.graveyard.splice(g.graveyard.indexOf(c), 1); const perm = enterWithTriggers(g, c, {}, ev); ev.push({ type: 'note', text: `${p.card.name}: sacrificed ${f.card.name}, ${c.card.name} returns`, source: p }, { type: 'rampLand', inst: c, perm, source: p });
+        p.tapped = true; sacPerm(g, f, ev); flushLeaves(g, ev); if (!c) return;
+        resolveAs(ev, `Return ${c.card.name} from your graveyard to the battlefield.`, e => { if (!g.graveyard.includes(c)) return;
+          g.graveyard.splice(g.graveyard.indexOf(c), 1); const perm = enterWithTriggers(g, c, {}, e); e.push({ type: 'note', text: `${p.card.name}: sacrificed ${f.card.name}, ${c.card.name} returns`, source: p }, { type: 'rampLand', inst: c, perm, source: p }); });
       }); }
     if (a.selfDestroy && onBf) { const c = parseCost(a.selfDestroy);          // T-135: Experimental Frenzy
-      add(`Destroy ${p.card.name}`, c, blocked || payWhy(c), ev => { pay(g, c); leavePerm(g, p, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${p.card.name} is destroyed`, source: p }); });
+      add(`Destroy ${p.card.name}`, c, blocked || payWhy(c), ev => { pay(g, c); resolveAs(ev, `Destroy ${p.card.name}.`, e => { if (!g.battlefield.includes(p)) return; leavePerm(g, p, e); flushLeaves(g, e); e.push({ type: 'note', text: `${p.card.name} is destroyed`, source: p }); }); });
     }
     if (a.zulAshur) { const zs = g.graveyard.filter(i => i.card.a.isCreature && matchesFilter(i.card, 'zombie') && i.zulCast !== g.turn);          // Zul Ashur, Lich Lord: then cast it from the graveyard (its menu there)
       add('You may cast target Zombie creature card from your graveyard this turn', '{T}', blocked || sickTap(g, p) || (zs.length ? null : 'no Zombie creature card in your graveyard'), ev => {
         let c = zs.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (g.ask && zs.length > 1) c = decide(g, { kind: 'search', options: zs, def: c, f: { dest: 'cast' }, source: p }) || c;
-        p.tapped = true; c.zulCast = g.turn; touch(g); ev.push({ type: 'note', text: `${p.card.name}: you may cast ${c.card.name} from your graveyard this turn`, source: p });
+        p.tapped = true; resolveAs(ev, `You may cast ${c.card.name} from your graveyard this turn.`, e => { c.zulCast = g.turn; touch(g); e.push({ type: 'note', text: `${p.card.name}: you may cast ${c.card.name} from your graveyard this turn`, source: p }); });
       }); }
     if (onBf && isCreaturePerm(p) && tableHas(g, 'umbral') && g.battlefield.some(q => q.card.a.umbral && q.attachedTo === p.iid)) { const c = { generic: 3, pips: [], x: 0 };          // Umbral Mantle's granted ability: {3}, untap it: +2/+2
       add(`Untap ${p.card.name}: it gets +2/+2 until end of turn`, '{3}, {Q}', blocked || (p.tapped ? null : 'it is not tapped') || (p.sick && !hasKw(g, p, 'haste') ? 'it has summoning sickness' : null) || payWhy(c), ev => {
-        pay(g, c); p.tapped = false; p.eotP = (p.eotP || 0) + 2; p.eotT = (p.eotT || 0) + 2; touch(g); ev.push({ type: 'note', text: `Umbral Mantle: ${p.card.name} untaps and gets +2/+2`, source: p });
+        pay(g, c); p.tapped = false; touch(g);
+        resolveAs(ev, `${p.card.name} gets +2/+2 until end of turn.`, e => { p.eotP = (p.eotP || 0) + 2; p.eotT = (p.eotT || 0) + 2; touch(g); e.push({ type: 'note', text: `Umbral Mantle: ${p.card.name} untaps and gets +2/+2`, source: p }); });
       }); }
     if (a.foodSacMana) add('Add one mana of any color (tap it, sacrifice a Food)', '{T}, Sacrifice a Food', blocked || sickTap(g, p) || (foodsOf(g).length ? null : 'you control no Food'), ev => {
       p.tapped = true; sacrificeFoods(g, 1, ev); g.floating.push({ src: null, colors: new Set(['W', 'U', 'B', 'R', 'G']), floating: true });
