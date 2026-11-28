@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 243,
+      "lines": [
+        "More abilities choose their targets on the stack: pumps, counters, fight, flicker, goad, steal, copy and graveyard targets. If the target is gone when the ability resolves, it does nothing to it.",
+        "Taught: Humble Defector, Ashling, Will Kenrith, both Tamiyos' last abilities, Tevesh Szat's \u221210, Tezzeret's emblem, The Eternal Wanderer, Estrid's \u22127, Jeweled Amulet, Hithlain Rope and Pendant of Prosperity."
+      ]
+    },
+    {
       "v": 242,
       "lines": [
         "Tap a card anywhere to open it: the Odds picker (Add or Remove is its button), the Mulligan sample hands (Use this hand) and the Priority sheet (Cast or Use). The magnifier corner is gone.",
