@@ -278,7 +278,7 @@
     // "Its controller gains life equal to its power" (removal), and "Put the rest on the bottom of your library" (lookFilter and lookTake put the rest on the bottom).
     if (parts.length > 1) {
       const sig = t => JSON.stringify(parseEffects(t).fx), looks = r.fx.some(f => f.type === 'lookFilter' || f.type === 'lookTake');
-      const absorbs = t => (r.fx.some(f => f.type === 'distribute') && /^they gain [a-z ,]+ until end of turn\.?$/i.test(t)) || (r.fx.some(f => f.instead) && /^if you control \w+ or more (?:lands|artifacts), draw \w+ cards instead\.?$/i.test(t)) || /^(?:its|that|their) (?:controller|owner) (?:gains?|loses?) /i.test(t) || (r.fx.some(f => f.type === 'reanimate' && f.zombie) && /^that creature is a black zombie in addition to its other colors and types\.?$/i.test(t)) || (looks && (/^put (?:the rest|the other|all the rest|one of them|\w+ of them)\b[^.]*\bbottom of your library\b/i.test(t) || /^you may reveal an? [^.]* card from among them and put it into your hand\.?$/i.test(t)));
+      const absorbs = t => (r.fx.some(f => f.type === 'distribute') && /^they gain [a-z ,]+ until end of turn\.?$/i.test(t)) || (r.fx.some(f => f.instead) && /^if you control \w+ or more (?:lands|artifacts), draw \w+ cards instead\.?$/i.test(t)) || /^(?:its|that|their) (?:controller|owner) (?:gains?|loses?) /i.test(t) || /^(?:it|that creature|that permanent|a creature destroyed this way) can't be regenerated\.?$/i.test(t) || (r.fx.some(f => f.type === 'reanimate' && f.zombie) && /^that creature is a black zombie in addition to its other colors and types\.?$/i.test(t)) || (looks && (/^put (?:the rest|the other|all the rest|one of them|\w+ of them)\b[^.]*\bbottom of your library\b/i.test(t) || /^you may reveal an? [^.]* card from among them and put it into your hand\.?$/i.test(t)));
       let absorbed = 0;
       const bad = parts.filter((t, i) => {
         if (!i) { const q = parseEffects(t); return !q.fx.length && !q.neutral; }
@@ -3374,9 +3374,9 @@
       if (/^if you control a commander, you may cast ~ without paying its mana cost/i.test(line)) { a.freeIfCommander = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Fierce Guardianship, Deflecting Swat
       if (/^if an opponent cast three or more spells this turn, you may pay \{0\} rather than pay ~'s mana cost/i.test(line)) { a.freeIfThree = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Mindbreak Trap
       if (a.isInstantSorcery) {
-        const r = parseEffects(line);
+        const r = parseEffectsWhole(line);          // T-145: partial when a sentence of the spell gave no effect
         if (a.aftermath && half === 2) { if (r.fx.length) { a.aftermathFx.push(...r.fx); rec.status = 'ok'; } else if (r.neutral) rec.status = 'neutral'; continue; }
-        if (r.fx.length) { a.spellFx.push(...r.fx); rec.status = r.approx ? 'partial' : 'ok'; } else if (r.neutral) rec.status = 'neutral';
+        if (r.fx.length) { a.spellFx.push(...r.fx); rec.status = r.approx || r.unread ? 'partial' : 'ok'; } else if (r.neutral) rec.status = 'neutral';
         continue;
       }
       { const sm2 = line.match(/^((?:\{[^}]+\}(?:, )?)*)remove a \+1\/\+1 counter from ~: (put a \+1\/\+1 counter on target creature|you gain (\d+) life)\.?$/i);          // Spike Feeder: its own counters are the cost
@@ -3537,7 +3537,7 @@
         const tm2 = rest.match(/(?:\.\s*)?Then if ~ is your Ring-bearer and the Ring has tempted you (\w+) or more times this game, (.*)$/i);
         if (tm2) { thenFx = parseEffects(tm2[2]).fx.map(f => Object.assign({}, f, { cond: { kind: 'ringBearerSelf', min: num(tm2[1]) } })); rest = rest.slice(0, tm2.index); }
         if (trig.kinds[0] === 'oppDiscard' || trig.kinds[0] === 'oppDraw') rest = rest.replace(/that player loses/ig, 'each opponent loses').replace(/\bdamage to (?:them|that player)\b/ig, 'damage to each opponent');          // Razorkin Needlehead: "...deals 1 damage to them"
-        const r = parseEffects(rest);
+        const r = parseEffectsWhole(rest);          // T-145: partial when a sentence of the trigger gave no effect
         r.fx.push(...thenFx);
         const t = { kinds: trig.kinds, fx: r.fx, text: raw, cond };
         if (/^at the beginning of each (?:upkeep|end step)/i.test(line)) t.each = true;          // Midnight Clock: on every player's turn, not only yours
@@ -3558,7 +3558,7 @@
           t.nth = [first ? parseEffects(first[1]).fx : [], parseEffects(nm[1]).fx, parseEffects(nm[2]).fx]; t.fx = [];
         }
         if (r.fx.length || t.nth) a.triggers.push(t);
-        rec.status = (r.fx.length || t.nth) ? (r.approx ? 'partial' : 'ok') : r.neutral ? 'neutral' : 'ignored';
+        rec.status = (r.fx.length || t.nth) ? (r.approx || (r.unread && !t.nth) ? 'partial' : 'ok') : r.neutral ? 'neutral' : 'ignored';
         // Waste Not (discardKind): exact in a match; against a goldfish, whose hand is a count, the kind of card discarded comes from a typical deck
         continue;
       }
