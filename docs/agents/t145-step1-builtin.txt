@@ -1,0 +1,111 @@
+Lifecrafter's Bestiary | ok | Whenever you cast a creature spell, you may pay {G}. If you do, draw a card.
+Temporal Mastery | ok | Take an extra turn after this one. Exile ~.
+Zealous Conscripts | ok | When ~ enters, gain control of target permanent until end of turn. Untap that permanent. It gains haste until end of turn.
+Earth Rumble | ok | Earthbend 2. When you do, up to one target creature you control fights target creature an opponent controls.
+Earthbender Ascension | ok | Landfall — Whenever a land you control enters, put a quest counter on ~. When you do, if it has four or more quest counters on it, put a +1/+1 counter
+Bumi, Unleashed | ok | Whenever ~ deals combat damage to a player, untap all lands you control. After this phase, there is an additional combat phase. Only land creatures ca
+Sanctum of Ugin | ok | Whenever you cast a colorless spell with mana value 7 or greater, you may sacrifice ~. If you do, search your library for a colorless creature card, r
+Great Oak Guardian | ok | When ~ enters, creatures target player controls get +2/+2 until end of turn. Untap them.
+Benefactor's Draught | ok | Untap all creatures. Until end of turn, whenever a creature an opponent controls blocks, draw a card.
+Tymna the Weaver | ok | At the beginning of each of your postcombat main phases, you may pay X life, where X is the number of opponents that were dealt combat damage this tur
+Fractured Identity | neutral | Exile target nonland permanent. Each player other than its controller creates a token that's a copy of it.
+Loyal Apprentice | ok | Lieutenant — At the beginning of combat on your turn, if you control your commander, create a 1/1 colorless Thopter artifact creature token with flyin
+Yennett, Cryptic Sovereign | ok | Whenever ~ attacks, reveal the top card of your library. You may cast it without paying its mana cost if its mana value is odd. If you don't cast it, 
+Sevinne's Reclamation | ok | Return target permanent card with mana value 3 or less from your graveyard to the battlefield. If ~ was cast from a graveyard, you may copy ~ and may 
+Abdel Adrian, Gorion's Ward | ok | When ~ enters, exile any number of other nonland permanents you control until ~ leaves the battlefield. Create a 1/1 white Soldier creature token for 
+Wild Magic Surge | neutral | Destroy target permanent an opponent controls. Its controller reveals cards from the top of their library until they reveal a permanent card that shar
+Martial Coup | ok | Create X 1/1 white Soldier creature tokens. If X is 5 or more, destroy all other creatures.
+Path to Exile | neutral | Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+Expropriate | ok | Council's dilemma — Starting with you, each player votes for time or money. For each time vote, take an extra turn after this one. For each money vote
+Veil of Summer | ok | Draw a card if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control g
+Well of Lost Dreams | ok | Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of life you gained. If you do, draw X cards.
+Emperor Mihail II | ok | Whenever you cast a Merfolk spell, you may pay {1}. If you do, create a 1/1 blue Merfolk creature token.
+Inspiring Call | ok | Draw a card for each creature you control with a +1/+1 counter on it. Those creatures gain indestructible until end of turn.
+Savage Ventmaw | ok | Whenever ~ attacks, add {R}{R}{R}{G}{G}{G}. Until end of turn, you don't lose this mana as steps and phases end.
+Terrasymbiosis | ok | Whenever you put one or more +1/+1 counters on a creature you control, you may draw that many cards. Do this only once each turn.
+Emrakul, the Promised End | ok | When you cast ~, you gain control of target opponent during that player's next turn. After that turn, that player takes an extra turn.
+Eldritch Evolution | ok | Search your library for a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the batt
+Ultima, Origin of Oblivion | ok | Whenever ~ attacks, put a blight counter on target land. For as long as that land has a blight counter on it, it loses all land types and abilities an
+Tataru Taru | ok | Scions' Secretary — Whenever an opponent draws a card, if it isn't that player's turn, create a tapped Treasure token. This ability triggers only once
+Coalition Relic | ok | At the beginning of your first main phase, remove all charge counters from ~. Add one mana of any color for each charge counter removed this way.
+Rapid Hybridization | neutral | Destroy target creature. It can't be regenerated. That creature's controller creates a 3/3 green Frog Lizard creature token.
+Dawn of Hope | ok | Whenever you gain life, you may pay {2}. If you do, draw a card.
+Plaguecrafter | neutral | When ~ enters, each player sacrifices a creature or planeswalker of their choice. Each player who can't discards a card.
+Legion Warboss | ok | At the beginning of combat on your turn, create a 1/1 red Goblin creature token. That token gains haste until end of turn and attacks this combat if a
+Assassin's Trophy | neutral | Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffl
+Torment of Hailfire | ok | Repeat the following process X times. Each opponent loses 3 life unless that player sacrifices a nonland permanent of their choice or discards a card.
+Snapcaster Mage | ok | When ~ enters, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost.
+Reckless Impulse | ok | Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
+Morbid Opportunist | ok | Whenever one or more other creatures die, draw a card. This ability triggers only once each turn.
+Fact or Fiction | ok | Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your grave
+Daring Saboteur | ok | Whenever ~ deals combat damage to a player, you may draw a card. If you do, discard a card.
+Durable Handicraft | ok | Whenever a creature you control enters, you may pay {1}. If you do, put a +1/+1 counter on that creature.
+Smuggler's Copter | ok | Whenever ~ attacks or blocks, you may draw a card. If you do, discard a card.
+Esika, God of the Tree // The Prismatic Bridge | ok | At the beginning of your upkeep, reveal cards from the top of your library until you reveal a creature or planeswalker card. Put that card onto the ba
+Snakeskin Veil | ok | Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.
+Tamiyo's Safekeeping | ok | Target permanent you control gains hexproof and indestructible until end of turn. You gain 2 life.
+Chain Lightning | ok | ~ deals 3 damage to any target. Then that player or that permanent's controller may pay {R}{R}. If the player does, they may copy ~ and may choose a n
+Wrath of God | ok | Destroy all creatures. They can't be regenerated.
+Animate Dead | ok | When ~ enters, if it's on the battlefield, it loses "enchant creature card in a graveyard" and gains "enchant creature put onto the battlefield with ~
+Ponder | ok | Look at the top three cards of your library, then put them back in any order. You may shuffle.
+Thoughtseize | ok | Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.
+Eirdu, Carrier of Dawn // Isilu, Carrier of Twilight | ok | At the beginning of your first main phase, you may pay {B}. If you do, transform ~.
+Eirdu, Carrier of Dawn // Isilu, Carrier of Twilight | ok | At the beginning of your first main phase, you may pay {W}. If you do, transform ~.
+Formidable Speaker | ok | When ~ enters, you may discard a card. If you do, search your library for a creature card, reveal it, put it into your hand, then shuffle.
+Comet Storm | ok | Choose any target, then choose another target for each time ~ was kicked. ~ deals X damage to each of them.
+Wrenn's Resolve | ok | Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
+Mind's Eye | ok | Whenever an opponent draws a card, you may pay {1}. If you do, draw a card.
+Blue Sun's Zenith | ok | Target player draws X cards. Shuffle ~ into its owner's library.
+Green Sun's Zenith | ok | Search your library for a green creature card with mana value X or less, put it onto the battlefield, then shuffle. Shuffle ~ into its owner's library
+Generous Gift | neutral | Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.
+Winds of Abandon | neutral | Exile target creature you don't control. For each creature exiled this way, its controller searches their library for a basic land card. Those players
+Nykthos Paragon | ok | Whenever you gain life, you may put that many +1/+1 counters on each creature you control. Do this only once each turn.
+Kozilek, the Broken Reality | ok | When you cast ~, up to two target players each manifest two cards from their hands. For each card manifested this way, you draw a card.
+Phelia, Exuberant Shepherd | ok | Whenever ~ attacks, exile up to one other target nonland permanent. At the beginning of the next end step, return that card to the battlefield under i
+Bridgeworks Battle // Tanglespan Bridgeworks | ok | Target creature you control gets +2/+2 until end of turn. It fights up to one target creature you don't control.
+Spawnbed Protector | ok | At the beginning of your end step, return up to one target Eldrazi creature card from your graveyard to your hand. Create two 1/1 colorless Eldrazi Sc
+Vendilion Clique | ok | When ~ enters, look at target player's hand. You may choose a nonland card from it. If you do, that player reveals the chosen card, puts it on the bot
+Archdruid's Charm | ok | Search your library for a creature or land card and reveal it. Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your han
+Archdruid's Charm | ok | Put a +1/+1 counter on target creature you control. It deals damage equal to its power to target creature you don't control.
+Lethal Scheme | neutral | Destroy target creature or planeswalker. Each creature that convoked ~ connives.
+Beast Within | neutral | Destroy target permanent. Its controller creates a 3/3 green Beast creature token.
+Warping Wail | ok | Create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice ~: Add {C}."
+Sifter of Skulls | ok | Whenever another nontoken creature you control dies, create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice ~: Add {C}."
+Kozilek's Return | ok | Whenever you cast an Eldrazi creature spell with mana value 7 or greater, you may exile ~ from your graveyard. If you do, ~ deals 5 damage to each cre
+Chain of Vapor | neutral | Return target nonland permanent to its owner's hand. Then that permanent's controller may sacrifice a land of their choice. If the player does, they m
+Syphon Mind | ok | Each other player discards a card. You draw a card for each card discarded this way.
+Ruthless Lawbringer | neutral | When ~ enters, you may sacrifice another creature. When you do, destroy target nonland permanent.
+Atraxa, Grand Unifier | ok | When ~ enters, reveal the top ten cards of your library. For each card type, you may put a card of that type from among the revealed cards into your h
+Pongify | neutral | Destroy target creature. It can't be regenerated. Its controller creates a 3/3 green Ape creature token.
+Skittering Invasion | ok | Create five 0/1 colorless Eldrazi Spawn creature tokens. They have "Sacrifice ~: Add {C}."
+Ancient Stirrings | ok | Look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then put the rest on the bottom
+Awakening Zone | ok | At the beginning of your upkeep, you may create a 0/1 colorless Eldrazi Spawn creature token. It has "Sacrifice ~: Add {C}."
+Auratouched Mage | ok | When ~ enters, search your library for an Aura card that could enchant it. If ~ is still on the battlefield, put that Aura card onto the battlefield a
+Exsanguinate | ok | Each opponent loses X life. You gain life equal to the life lost this way.
+Myr Battlesphere | ok | Whenever ~ attacks, you may tap X untapped Myr you control. If you do, ~ gets +X/+0 until end of turn and deals X damage to the player or planeswalker
+Expressive Iteration | ok | Look at the top three cards of your library. Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You
+Flashback | ok | Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost.
+Reanimate | ok | Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.
+Sarinth Steelseeker | ok | Whenever an artifact you control enters, look at the top card of your library. If it's a land card, you may reveal it and put it into your hand. If yo
+Titania's Command | neutral | Exile target player's graveyard. You gain 1 life for each card exiled this way.
+Cityscape Leveler | neutral | When you cast ~ and whenever ~ attacks, destroy up to one target nonland permanent. Its controller creates a tapped Powerstone token.
+Portal to Phyrexia | ok | At the beginning of your upkeep, put target creature card from a graveyard onto the battlefield under your control. It's a Phyrexian in addition to it
+Glóin, Dwarf Emissary | ok | Whenever you cast a historic spell, create a Treasure token. This ability triggers only once each turn.
+Malcolm, Alluring Scoundrel | ok | Whenever ~ deals combat damage to a player, put a chorus counter on it. Draw a card, then discard a card. If there are four or more chorus counters on
+Xolatoyac, the Smiling Flood | ok | Whenever ~ enters or attacks, put a flood counter on target land. That land is an Island in addition to its other types for as long as it has a flood 
+Ripples of Potential | ok | Proliferate, then choose any number of permanents you control that had a counter put on them this way. Those permanents phase out.
+Gray Merchant of Asphodel | ok | When ~ enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way.
+Anger of the Gods | ok | ~ deals 3 damage to each creature. If a creature dealt damage this way would die this turn, exile it instead.
+Trail of Crumbs | ok | Whenever you sacrifice a Food, you may pay {1}. If you do, look at the top two cards of your library. You may reveal a permanent card from among them 
+Clown Car | ok | When ~ enters, roll X six-sided dice. For each odd result, create a 1/1 white Clown Robot artifact creature token. For each even result, put a +1/+1 c
+Time Spiral | ok | Exile ~. Each player shuffles their hand and graveyard into their library, then draws seven cards. You untap up to six lands.
+Victimize | ok | Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.
+Necromancy | ok | When ~ enters, if it's on the battlefield, it becomes an Aura with "enchant creature put onto the battlefield with ~." Put target creature card from a
+Finale of Devastation | ok | Search your library and/or graveyard for a creature card with mana value X or less and put it onto the battlefield. If you search your library this wa
+Sister Hospitaller | ok | Medicus Ministorum — When ~ enters, return target creature card from your graveyard to the battlefield. You gain life equal to its mana value.
+Beseech the Mirror | ok | Search your library for a card, exile it face down, then shuffle. If ~ was bargained, you may cast the exiled card without paying its mana cost if tha
+The Goose Mother | ok | Whenever ~ attacks, you may sacrifice a Food. If you do, draw a card.
+Court of Vantress | ok | At the beginning of your upkeep, choose up to one other target enchantment or artifact. If you're the monarch, you may create a token that's a copy of
+Felidar Retreat | ok | Landfall — Whenever a land you control enters, Put a +1/+1 counter on each creature you control. Those creatures gain vigilance until end of turn.
+Feed the Swarm | neutral | Destroy target creature or enchantment an opponent controls. You lose life equal to that permanent's mana value.
+Turntimber Symbiosis // Turntimber, Serpentine Wood | ok | Look at the top seven cards of your library. You may put a creature card from among them onto the battlefield. If that card has mana value 3 or less, 

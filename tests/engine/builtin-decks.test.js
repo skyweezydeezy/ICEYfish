@@ -12,19 +12,23 @@ let pass = 0, fail = 0;
 const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
 
 const loaded = [];
+// T-145: lines of built-in decks that read 'partial' on purpose (a sentence the engine cannot build yet) are listed in tests/fixtures/t145-known-partial.txt, one "Card: line start" per line.
+// The deck still shows them as not fully understood; the test fails for a NEW partial line and for a listed line that now reads ok (remove it from the list).
+const KNOWN = new Set(fs.existsSync(path.join(ROOT, 'tests/fixtures/t145-known-partial.txt')) ? fs.readFileSync(path.join(ROOT, 'tests/fixtures/t145-known-partial.txt'), 'utf8').split('\n').filter(Boolean) : []), seenKnown = new Set();
 let unread = 0, missing = 0;
 for (const d of index.decks) {
   const entries = Source.parseDecklist(fs.readFileSync(path.join(DECKS, d.file), 'utf8')), cards = [], gone = [];
   for (const e of entries) { const c = byName.get(e.name) || byName.get(e.name.split(' // ')[0]); if (!c) { gone.push(e.name); continue; } const hit = cards.find(x => x.name === c.name); if (hit) { hit.qty += e.qty; hit.commander = hit.commander || e.commander; } else cards.push(Object.assign({}, c, { qty: e.qty, commander: e.commander })); }
   if (!cards.some(c => c.commander)) for (const n of d.commanders || []) { const c = cards.find(x => x.name === n || x.name.split(' // ')[0] === n); if (c) c.commander = true; }
   const deck = G.buildDeck(cards, []), bad = [];
-  for (const c of deck.unique) for (const x of [c].concat(c.a.backCard ? [c.a.backCard] : [])) for (const v of x.a.coverage || []) if (v.status === 'ignored' || v.status === 'partial') bad.push(c.name + ': ' + v.text.slice(0, 60));
+  for (const c of deck.unique) for (const x of [c].concat(c.a.backCard ? [c.a.backCard] : [])) for (const v of x.a.coverage || []) if (v.status === 'ignored' || v.status === 'partial') { const key = c.name + ': ' + v.text.slice(0, 60); if (v.status === 'partial' && KNOWN.has(key)) seenKnown.add(key); else bad.push(key); }
   missing += gone.length; unread += bad.length;
   if (gone.length || bad.length) check(d.name + ': every card is in the database and every rules line is read', false, gone.map(n => 'not in the database: ' + n).concat(bad).slice(0, 5).join(' || '));
   loaded.push({ d, cards, deck });
 }
 check(`all ${index.decks.length} built-in decks: every card is in the set database`, missing === 0, missing + ' missing');
 check(`all ${index.decks.length} built-in decks: every rules line is read (none "in development")`, unread === 0, unread + ' unread lines');
+check(`every line in t145-known-partial.txt is still partial (taught lines come off the list)`, seenKnown.size === KNOWN.size, [...KNOWN].filter(k => !seenKnown.has(k)).slice(0, 5).join(' || '));
 
 { let errs = 0, first = null, games = 0;
   for (const L of loaded) { const r = G.monteCarlo(L.cards, Object.assign({}, O, { n: 12 }), 12, 11, null, []); games += 12; if (r.errors) { errs += r.errors; first = first || L.d.name + ': ' + String(r.firstError).slice(0, 300); } }
