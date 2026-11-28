@@ -23,6 +23,8 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 }); await p.waitForTimeout(1500);
   await require('../ui-seed').pin(p);          // the same games on every run
   const cdp = await ctx.newCDPSession(p);
+  // when a tap times out, say what is on the page (an open question sheet, whose turn it is): a sheet over the hand is what blocks a tap
+  const why = async e => { console.log('STATE', JSON.stringify(await p.evaluate(() => { const sh = document.querySelector('.ch-sheet'), v = window.__isfVersus || {}; return { sheet: sh ? (sh.querySelector('.ch-title') || {}).textContent + ' | ' + ((sh.querySelector('.ch-text, .pr-ctx') || {}).textContent || '').slice(0, 160) : null, duel: v.duel && v.duel.game ? { phase: v.duel.game.phase, step: v.duel.game.step, acting: v.duel.game.acting, choice: v.duel.game.choice && v.duel.game.choice.kind } : null, pod: v.pod && v.pod.game ? { phase: v.pod.game.phase, step: v.pod.game.step, acting: v.pod.game.acting, choice: v.pod.game.choice && v.pod.game.choice.kind } : null }; }).catch(() => 'no page'))); throw e; };
   const swipe = async (dx, dy) => {
     const r = await p.evaluate(() => { const f = document.querySelector('#lightbox .lb-faces').getBoundingClientRect(); return { x: f.left + f.width / 2, y: f.top + f.height / 2 }; });
     const pt = (x, y) => [{ x, y, id: 1 }], x0 = r.x - dx / 2, y0 = r.y - dy / 2;
@@ -35,7 +37,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const screen = async (name, handSel, namesOf, arg) => {
     const names = await p.evaluate(namesOf, arg);
     const uniq = [...new Set(names)], N = uniq.length;
-    const els = await p.$$(handSel); await els[els.length - 1].tap(); await p.waitForSelector('#lightbox.show', { timeout: 10000 }); await p.waitForTimeout(500);
+    const els = await p.$$(handSel); await els[els.length - 1].tap().catch(why); await p.waitForSelector('#lightbox.show', { timeout: 10000 }); await p.waitForTimeout(500);
     let i = await info();
     check(`${name}: a tap on the last hand card opens the viewer at "${N} of ${N}" with the card shown`, i.show && i.count === `${N} of ${N}` && i.name === uniq[N - 1], JSON.stringify(i));
     await swipe(-120, 0);
@@ -51,7 +53,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   // ---- the screens whose cards have no game action: Build, Mulligan (the hand and the sample hands), Odds. A tap opens the viewer, a swipe moves inside that group.
   const group = async (name, sel) => {          // the last card of the group is the one that is not overlapped
     await p.locator(sel).last().evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
-    await p.locator(sel).last().tap(); await p.waitForSelector('#lightbox.show', { timeout: 10000 }); await p.waitForTimeout(500);
+    await p.locator(sel).last().tap().catch(why); await p.waitForSelector('#lightbox.show', { timeout: 10000 }); await p.waitForTimeout(500);
     const a = await info(), [i0, n] = (a.count || '').split(' of ').map(Number);
     check(`${name}: a tap opens the viewer, with where you are in the group ("${a.count}")`, a.show && n > 1 && !!a.name, JSON.stringify(a));
     await swipe(i0 < n ? -120 : 120, 0);
