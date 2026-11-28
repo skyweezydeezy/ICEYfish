@@ -6113,6 +6113,16 @@
     if (!h) { run([]); return; }
     (h.trigQ || (h.trigQ = [])).push({ g, kind, lock, trig: { text, fx: [], kinds: [] }, source, run, subject: null, amount: undefined, x: g.xValue, last: g.lastCast, much: g.thatMuch, sc: g.spellsCast });
   }
+  // T-144 (CR 602, 606): the effect half of an activated or loyalty ability, after its cost was paid, goes on the stack when the priority rule is on (and an action is open); otherwise `fn(ev)` runs at once, exactly as before.
+  // `fx`: the effects, when the ability's targets should be locked as it goes on the stack (T-132); `X`: the X it was paid with. It settles at once so the caller sees the finished board (unless a settle is already running: then the ability resolves in turn).
+  function stackRun(g, source, text, ev, fn, fx, X) {
+    if (!(g.opts.priority && !g.dry && actingHost(g))) { ABIL_STATS.legacy++; fn(ev); return false; }
+    const xp = g.xValue; if (X != null) g.xValue = X;
+    try { queueRun(g, source, text, fn, 'activated', fx ? lockAbilityFx(g, fx, source, null) || undefined : undefined); } finally { g.xValue = xp; }
+    ABIL_STATS.other++;
+    settle(g, ev);
+    return true;
+  }
   // effects that cannot make a state-based action apply (no permanent leaves, enters or shrinks; a player's life is checked anyway)
   const SBA_SAFE = new Set(['draw', 'gainLife', 'drain', 'loseLife', 'damage', 'scry', 'surveil', 'mill', 'treasure', 'food', 'poison']);
   const sbaSafe = it => !it.trig.nth && it.trig.fx.every(f => SBA_SAFE.has(f.type) || (f.type === 'counters' && (f.kind === '+1/+1' || (f.kind && f.kind !== '-1/-1' && f.kind !== 'loyalty'))));
@@ -11980,7 +11990,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         for (const q of gone) { q._pow = isCreaturePerm(q) ? powerOf(g, q) : 0; sacPerm(g, q, ev); }
         if (ln.sacSelf) sacPerm(g, p, ev);
         if (gone.length || ln.sacSelf) flushLeaves(g, ev);
-        if (ln.fx) applyEffects(g, ln.fx, p, ev, null); else ln.run(g, p, ev, gone);
+        stackRun(g, p, ln.effect, ev, e => { if (ln.fx) applyEffects(g, ln.fx, p, e, null); else ln.run(g, p, e, gone); }, ln.fx || null);          // T-144: the cost is paid above; the effect goes on the stack
         if (ln.life) checkDeath(g, ev);
       });
       if (ln.sorcery || /^level \d/i.test(ln.effect)) out[out.length - 1].slow = true;          // sorcery speed: not in a response
@@ -11995,14 +12005,15 @@ g.actSeq = (g.actSeq || 0) + 1;
     const it = abilityList(g, p)[i];
     if (!it || !it.ok) return null;
     return acting(g, () => {
-      const ev = []; it.run(ev); touch(g);
-      if (g.opts.priority && !g.dry && it.stacked) { ABIL_STATS.stacked++; settle(g, ev); }          // T-127 stage 4: an ability that went on the stack resolves before the caller looks at the board again
+      const ev = [], o0 = ABIL_STATS.other, l0 = ABIL_STATS.legacy; it.run(ev); touch(g);
+      if (ABIL_STATS.other !== o0 || ABIL_STATS.legacy !== l0) { /* stackRun counted it */ }
+      else if (g.opts.priority && !g.dry && it.stacked) { ABIL_STATS.stacked++; settle(g, ev); }          // T-127 stage 4: an ability that went on the stack resolves before the caller looks at the board again
       else ABIL_STATS.legacy++;
       return ev;
     });
   }
   // T-127 stage 4: how many activations went on the stack and how many still run in one piece (hand-coded closures); the share of the legacy ones is the stage report's counter
-  const ABIL_STATS = { stacked: 0, legacy: 0 };
+  const ABIL_STATS = { stacked: 0, legacy: 0, other: 0 };          // other: stackRun's (loyalty abilities and the autopilot's own routines)
 
   // Planeswalkers, equip, activated abilities, clues. Returns events (empty if nothing done).
   // Zul Ashur's friends: Lord of the Undead, Cemetery Reaper, Kalitas, Sidisi, Castle Locthwain and Fain. Each is used at most once per call; castPhase loops.
@@ -12711,7 +12722,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     p.loyalty += ab.x ? -pwX : (ab.cost > 0 ? Math.floor((ab.cost + (bfInfo(g).cplusLz || 0)) * counterMult(g) / (othersHave(g, 'vorinHalf') ? 2 : 1)) : ab.cost);   // Doubling Season doubles + loyalty costs
     if (pwPlus) p.loyalty += 1;                                                                // Carth: "cost an additional [+1]"
     ev.push({ type: 'pw', perm: p, text: ab.text, cost: ab.cost, x: ab.x });
-    { const xPrev = g.xValue; if (xPays) g.xValue = pwX; try { applyEffects(g, ab.fx, p, ev, null); abilityCopy(g, ab.fx, p, ev); } finally { if (xPays) g.xValue = xPrev; } }
+    stackRun(g, p, String(ab.text || '').replace(/^[+−-]?(?:\d+|x|X):\s*/, ''), ev, e => { const xPrev = g.xValue; if (xPays) g.xValue = pwX; try { applyEffects(g, ab.fx, p, e, null); abilityCopy(g, ab.fx, p, e); } finally { if (xPays) g.xValue = xPrev; } }, ab.fx, xPays ? pwX : null);          // T-144: the loyalty cost is paid; the ability goes on the stack (CR 606.4), and the planeswalker can die to 0 loyalty while it waits
     if (p.loyalty <= 0) {
       removePerm(g, p); g.graveyard.push(p.inst);
       for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('pwDies')) fire(g, t, q, ev, null);       // Carth the Lion
@@ -12742,7 +12753,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function useLoyalty(g, p, i, active) {
     const st = loyaltyState(g, p, active), it = st.list[i];
     if (!it || !it.ok) return null;
-    return activateLoyalty(g, p, it.ab, [], undefined, active);
+    return acting(g, () => activateLoyalty(g, p, it.ab, [], undefined, active));
   }
   function useAbilities(g) { return acting(g, () => useAbilities0(g)); }          // an ability resolves; then the stack and state-based actions
   function useAbilities0(g) {
