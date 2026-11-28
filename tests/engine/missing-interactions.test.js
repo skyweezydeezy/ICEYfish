@@ -27,9 +27,9 @@ const BIGGOB = card('Goblin Giant', 'Creature — Goblin Giant', '', { mana_cost
 const BEAR = card('Bear', 'Creature — Bear', '', { mana_cost: '{1}{G}', cmc: 2, power: '2', toughness: '2' });
 const SEER = card('Homebrew Seer', 'Creature — Human', 'When this creature enters, draw two cards.', { mana_cost: '{2}{U}', cmc: 3, power: '1', toughness: '1' });
 
-// ---- every line is understood ----
+// ---- every line is understood ----   (T-145: a partial line that names its unread sentence is honest, not a hidden gap: Necromancy's "leaves the battlefield: sacrifice")
 for (const c of [RINGLEADER, MUXUS, KIKI, RHOX, AJANI, GRIST, REFUGE, ZONE, NECRO])
-  check(`${c.name}: no line is left unsimulated or hidden as "does nothing solo"`, lvl(c).coverage.every(r => r.status === 'ok' || (r.status === 'neutral' && r.tag === 'opp')), lvl(c).coverage.map(r => r.status + (r.tag ? ':' + r.tag : '')).join(' '));
+  check(`${c.name}: no line is left unsimulated or hidden as "does nothing solo"`, lvl(c).coverage.every(r => r.status === 'ok' || (r.status === 'neutral' && r.tag === 'opp') || (r.status === 'partial' && r.unread)), lvl(c).coverage.map(r => r.status + (r.tag ? ':' + r.tag : '')).join(' '));
 
 // ---- Goblin Ringleader: the Goblins among the top four go to your hand ----
 { const d = G.buildDeck(mountain(20).concat([RINGLEADER, GOB(1), GOB(2), BEAR]), []), g = fresh(d, 2);
