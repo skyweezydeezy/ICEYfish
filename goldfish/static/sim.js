@@ -1000,6 +1000,7 @@
       }
       // ---- rules batch 58: the top-5000 pool (one card each)
       { const ACT = (cost, fx, extra, st) => { a.activated.push(Object.assign({ cost: parseCost(cost), fx, text: raw }, extra || {})); rec.status = st || 'ok'; if (st === 'partial') rec.tag = 'approx'; };
+        if (/^at the beginning of your end step, choose an opponent\. at the beginning of that player's next end step, you draw a card if they didn't attack you that turn\. otherwise, create three 1\/1 white human soldier creature tokens\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'faramirChoose' }], text: raw }); rec.status = 'ok'; continue; }          // Faramir, Prince of Ithilien: a delayed trigger at the chosen opponent's next end step; one outcome, by whether they attacked you that turn
         if (/^at the beginning of your end step, put a loyalty counter on another target planeswalker you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'pwCounterOther' }], text: raw }); rec.status = 'ok'; continue; }          // T-139: Commodore Guff
         { const bm = line.match(/^((?:\{[^}]+\})+): until end of turn, ~ becomes a (\d+)\/(\d+) red goblin creature with "whenever ~ attacks, create a 1\/1 red goblin creature token that's tapped and attacking\." it's still a land\.?$/i); if (bm) { a.selfAnimate = { cost: parseCost(bm[1]), p: +bm[2], t: +bm[3], eot: true }; a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'attackToken', tok: { type: 'token', n: 1, tapped: true, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Goblin'], keywords: [], artifact: false, name: 'Goblin' } }], text: raw }); rec.status = 'ok'; continue; } }          // T-139 part 3: Den of the Bugbear
         if (/^\{2\}\{w\}, \{t\}: whenever you attack this turn, create two 1\/1 red warrior creature tokens that are tapped and attacking\. sacrifice them at the beginning of the next end step\.?$/i.test(line)) { ACT('{2}{W}', [{ type: 'attackWatch', fx: [{ type: 'attackToken', n: 2, sacEnd: true, tok: { type: 'token', n: 1, tapped: true, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Warrior'], keywords: [], artifact: false, name: 'Warrior' } }] }], { tap: true, autoGate: 'attackSoon' }); continue; }          // T-139 part 3: Dalkovan Encampment
@@ -8415,6 +8416,14 @@
         case 'veil': { if (f.summer) { if (otherPlayers(g).some(o => o.castColsSeq === turnSeq(g) && o.castCols && (o.castCols.has('U') || o.castCols.has('B')))) draw(g, 1, ev); g.vosSeq = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Veil of Summer'}: your spells can't be countered, and you and your permanents have hexproof from blue and from black, this turn`, source }); }
           g.veilSeq = turnSeq(g); ev.push({ type: 'note', text: `Autumn's Veil: your spells can't be countered by blue or black spells, and your creatures can't be targeted by them, this turn`, source }); break; }
         case 'legolasReflex': { const def = g.battlefield.filter(isCreaturePerm).sort((x, y) => (y.tapped ? 1 : 0) - (x.tapped ? 1 : 0) || powerOf(g, y) - powerOf(g, x))[0]; const t = ownCreature(g, def, 'pump', source); if (t) legolasReflex(g, t, ev, source); break; }          // Legolas's Quick Reflexes
+        case 'faramirChoose': {          // Faramir, Prince of Ithilien: choose an opponent now; at the beginning of their next end step (endTurn0 / beginTurn0 for the goldfish dummy) draw if they did not attack you that turn, else three Soldiers
+          if (g.dry) break;
+          const os = isPod(g) ? podAlive(g) : (g.opp ? [g.opp] : []), def = g.opp && os.includes(g.opp) ? g.opp : os[0];
+          const ch = os.length > 1 ? decide(g, { kind: 'player', options: os, def, source: source && source.card ? source : null }) : (os[0] || null);
+          (g.faramirDue = g.faramirDue || []).push({ opp: ch || null, src: source || null });
+          explain(ev, 'faramir', { source: source || null, text: `${source && source.card ? source.card.name : 'Faramir'} chooses ${ch ? plName(g, ch) : 'the opponent'}: at the beginning of their next end step you draw a card if they did not attack you that turn, otherwise you create three 1/1 Human Soldiers` });
+          break;
+        }
         case 'goad': {                                                                                       // goad: until your next turn the creature attacks each combat if able (and a player other than you if able); Balladeer's also can't block this turn
           if (!g.opp) break;
           const L = lockRec ? null : tgtLock(g, f); let t;          // T-143: the target is chosen as the ability goes on the stack, checked again as it resolves
@@ -15070,10 +15079,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry && layersOn(g) && tableHas(g, 'statics.bello')) starfieldSync(g);          // Bello: its permanents are creatures during its controller's turn only
     for (const q of g.battlefield) if (q.card.a.livingMetal && !q.animated) { q.animated = { ts: nextTs(g), printed: true, p: q.card.a.power, t: q.card.a.toughness, perm: false, untilTurn: null, kw: [] }; q.sick = false; }          // Living metal: a creature during your turn
     (g.match || g).seq = ((g.match || g).seq || 0) + 1;          // every player's turn counts: Angel's Grace lasts this one
+    noteTurnOf(g); const faraEv = []; if (!g.opp && !g.match) faramirResolve(g, null, faraEv);          // Faramir: a goldfish's dummy opponent never attacks; its end step came before this turn
     g.protAll = false; g.lifeLock = false; if (g.phased && g.phased.length) { g.battlefield.push(...g.phased); g.phased = null; touch(g); }          // The One Ring, Teferi's Protection end; phased-out permanents phase in before the untap step
     g.pirateHits = 0; g.attackedThisTurn = false; g.atkMax = 0; g._extraAtk = []; g.oppLostTurn = 0;
     emptyPool(g, true); g.spentThisTurn = 0; g.landThisTurn = null; g.landsPlayedThisTurn = 0; g.extraLandsThisTurn = 0; g.extraCombats = 0; g.landOnlyNext = false; g.nontokenCreatureEnters = 0; g.spellsCast = 0; g.lifeGainedThisTurn = 0; g.extortOwed = 0; g.combatDone = false; g.isCast = 0; g.pwBonus = 0;
-    const ev = [{ type: 'untap' }];
+    const ev = [{ type: 'untap' }, ...faraEv];
     if (tableHas(g, 'aangLeave')) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield.slice()) if (q.transformNext) { q.transformNext = false; transformPerm(x, q, ev); }          // "transform Aang at the beginning of the next upkeep": any player's
     (g.match || g).discardSeen = false;                                                   // "if a player discarded a card this turn": a new turn
     ghostTurn(g, ev);                                                                     // the goldfish opponent's turn happened just before this one
@@ -15306,6 +15316,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         c.celebTurn = g.turn; c.exerted = g.turn + 1; g.battlefield.forEach(q => { if (q !== c && isCreaturePerm(q)) q.tapped = false; }); g.extraCombats++; ev.push({ type: 'note', text: `${c.card.name} is exerted: other creatures untap, another combat after this one`, source: c }); break;
       }
       ev.push({ type: 'declare', attackers });
+      recordAttack(g, attackers);          // who attacked whom (Faramir, Prince of Ithilien)
       if (!g.dry && attackers.some(x => matchesFilter(x.card, 'pirate')) && attackers.some(x => /\bVehicle\b/.test(x.card.type_line || ''))) for (const sw of (tableHas(g, 'swashLoot') ? g.battlefield.filter(q => q.card.a.swashLoot) : [])) { draw(g, 3, ev); discardWorst(g, ev); discardWorst(g, ev); ev.push({ type: 'note', text: `${sw.card.name}: a Pirate and a Vehicle attacked, draw three and discard two`, source: sw }); }
       if (!g.dry) for (const gb of attackers.filter(x => x.card.a.attackLoot)) for (let k = 0; k < 3 && g.hand.length && g.library.length && canPay(gb.card.a.attackLoot, allUnits(g)) && pay(g, gb.card.a.attackLoot) != null; k++) { discardWorst(g, ev); draw(g, 1, ev); }          // Glint-Horn Buccaneer: loot while it attacks
       if (isPod(g) && attackers.length >= 2 && !g.dry) for (const o of otherPlayers(g)) if (o !== g.opp && (tableHas(o, 'firemane') && o.battlefield.some(q => q.card.a.firemane)) && g.library.length) { draw(g, 1, ev); ev.push({ type: 'note', text: 'Firemane Commando: a card for attacking someone else with two or more creatures' }); }
@@ -15637,6 +15648,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const q of g.battlefield.slice()) if (q.sneakTurn === g.turn) { iw.push({ type: "note", text: `${q.card.name} is sacrificed (Sneak Attack)`, source: q }); sacPerm(g, q, iw); flushLeaves(g, iw); }          // Sneak Attack, used by a person: sacrificed at the end step
     toxrillEnd(g, []);
     if (!g.dry) for (const o of otherPlayers(g)) for (const q of o.battlefield.slice()) for (const t of q.card.a.triggers) if (t.each && t.kinds.includes('end') && o.battlefield.includes(q)) fire(o, t, q, [], null);
+    if (!g.dry) for (const o of otherPlayers(g)) faramirResolve(o, g, iw);          // Faramir, Prince of Ithilien: this player's end step
     for (const p of g.battlefield.slice()) if (p.warped && !g.dry) { p.warped = false; const wi = p.inst; leavePerm(g, p, [], 'exile'); if (wi && g.exile.includes(wi)) wi.warpCast = true; }          // warp: exiled at the end step, castable from exile later
     for (const p of g.battlefield) if (p.wood) { p.card = p.wood.card; know(g, p.card); p.produce = p.wood.produce; p.asLand = p.wood.asLand !== false; p.wood = null; touch(g); }          // Shifting Woodland is a land again; Hall of Echoes, Mirage Mirror are themselves again
     if (!g.dry && ripOn(g)) ripSweep(g);
@@ -16604,6 +16616,40 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // "You can't lose the game" (Platinum Angel, Angel's Grace this turn)
   const turnSeq = x => (x.match || x).seq || 0;
+  // Who attacked whom, per turn (Faramir, Prince of Ithilien). The record lives on the match (or on the game, in a goldfish), is written when attackers are declared, and keeps the last 12 turns.
+  const plName = (g, o) => (g.match && g.match.names && g.match.names[o.pid]) || 'the opponent';
+  function recordAttack(g, attackers) {
+    if (g.dry || !attackers.length) return;
+    const m = g.match || g, sq = turnSeq(g), rec = m.attackedByTurn || (m.attackedByTurn = {}), me = g.pid == null ? 0 : g.pid, to = g.opp && g.opp.pid != null ? g.opp.pid : -1;
+    (rec[sq] || (rec[sq] = [])).push([me, to]);
+    for (const k of Object.keys(rec)) if (k < sq - 12) delete rec[k];
+  }
+  function noteTurnOf(g) { const m = g.match || g, to = m.turnOfSeq || (m.turnOfSeq = {}), sq = turnSeq(g); to[sq] = g.pid == null ? 0 : g.pid; for (const k of Object.keys(to)) if (k < sq - 12) delete to[k]; }
+  // attackedBy(g, attacker, defender, turn): did attacker's creatures attack defender during that turn (a turnSeq; default this turn)? Players are games.
+  function attackedBy(g, attacker, defender, turn) {
+    const m = g.match || g, rec = m.attackedByTurn; if (!rec) return false; const t = turn == null ? turnSeq(g) : turn;
+    const a = attacker.pid == null ? 0 : attacker.pid, d = defender && defender.pid != null ? defender.pid : -1;
+    return (rec[t] || []).some(r => r[0] === a && r[1] === d);
+  }
+  // attackedYouLast(g, p): did player p attack g during p's most recent turn that has finished or is under way?
+  function attackedYouLast(g, p) {
+    const m = g.match || g, to = m.turnOfSeq || {}, pid = p.pid == null ? 0 : p.pid; let best = null;
+    for (const k of Object.keys(to)) if (to[k] === pid && (best == null || +k > best)) best = +k;
+    return best != null && attackedBy(g, p, g, best);
+  }
+  // Faramir, Prince of Ithilien: the delayed trigger. who = the player whose end step it is (the chosen opponent), or null for the goldfish dummy.
+  function faramirResolve(o, who, ev) {
+    const due = o.faramirDue; if (!due || !due.length || o.dry) return;
+    const mine = due.filter(e => e.opp === who); if (!mine.length) return;
+    o.faramirDue = due.filter(e => e.opp !== who);
+    if (o.dead) return;
+    const tok = { type: 'token', n: 3, tapped: false, creature: true, p: 1, t: 1, colors: ['W'], subtypes: ['Human', 'Soldier'], keywords: [], artifact: false, name: 'Human Soldier' };
+    for (const e of mine) {
+      const hit = who ? attackedBy(o, who, o, turnSeq(o)) : false, nm = e.src && e.src.card ? e.src.card.name : 'Faramir';
+      explain(ev, 'faramir', { source: e.src, text: `${nm}: ${who ? plName(o, who) : 'the opponent'} ${hit ? 'attacked you this turn: you create three 1/1 Human Soldiers' : 'did not attack you this turn: you draw a card'}` });
+      applyEffects(o, [hit ? tok : { type: 'draw', n: 1 }], e.src, ev, null);
+    }
+  }
   const cantLose = x => !!x && (bfInfo(x).cantLose || (x.graceSeq != null && x.graceSeq === turnSeq(x)));
   // what of n damage (or life loss) reaches player o: Teferi's Protection locks the life total, protection from everything (The One Ring) and Glacial
   // Chasm prevent damage, Angel's Grace keeps it at 1
@@ -18429,7 +18475,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function hyperAtLeast(N, K, n, k) { let p = 0; for (let i = k; i <= Math.min(n, K); i++) p += hyperPmf(N, K, n, i); return Math.min(1, p); }
 
   const api = {
-    parseEffects, analyze, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
+    parseEffects, analyze, attackedBy, attackedYouLast, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
     traceCoverage: on => { TRACING = !!on; }, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,
     postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, removePerm, applyEffects, damageOpp,
     topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, starfieldSync, fxTable, fxList, landFx, landIs, colorsOf, typesOf, matchesPerm, moonOf, nextTs, switchPT, layers: { LAYER_ORDER, order: layerOrder, evaluate: evaluateLayers, dependsOn, cloneSt }, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
