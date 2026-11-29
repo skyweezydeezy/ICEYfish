@@ -18,7 +18,7 @@ MAIN 4 = session_01K5kL4X71yAbkpEVcRH5Z38 (Opus; context passed 650k). **MAIN 5 
 2. CT16 batch 5 (claude/t145-honest-triggers @ 4b43e66 or later).
 3. CT17 A-F batches 1-2 (claude/t145-af @ 21293bc or later). Overlaps likely in the absorbs tables and the known-partial fixture.
 4. CT19 P-Z batch 1 (claude/t145-pz @ 54dd322). It ALSO built Snakeskin Veil and a counters `eotKw` flag: overlaps CT16's gainKw. If it conflicts, send it back to CT19 to reconcile with live (keep CT16's names), as was done with CT18.
-5. Rules 3 layer 7d + dependency (claude/t146-layers, after aef2911: 18225b0 = 7d; dependency framework in progress).
+5. Rules 3 layer 7d + dependency framework (claude/t146-layers @ 671f883: 18225b0 = 7d, 671f883 = G.layers order/evaluate, 613.8 + 613.6; fingerprint unchanged). Real cards get wired in when Rules 4/5 work lands.
 - At every merge: generated files (docs/SETS.md, data/sets/*.json, data/fuzzy-index.json) conflict -> take one side, regenerate with `node tools/fetch-sets.js --report` and `node tools/build-fuzzy-index.js` on the merged engine; then regenerate tests/fixtures/t145-known-partial.txt with `node tools/engine/t145-known.js` (it is generated). NEVER `git commit -a` during a conflict (MAIN 4 did once and committed conflict markers; caught before push).
 - A real sim.js conflict between two sessions' handlers: don't hand-merge big logic; send it back to the later branch's owner to reconcile with live by behaviour.
 
