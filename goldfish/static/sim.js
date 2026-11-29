@@ -5460,7 +5460,7 @@
       if (p.asLand) {          // the land types come out of landFx (its own timestamp order); the records are listed for the reader
         const side = tableSides(g).find(s => s.battlefield.includes(p)) || g, lf = landFx(g, p, side);
         if (lf.applied.length) { if (lf.lost) for (const w of [...subtypes]) if (LAND_SUBTYPES.has(w)) subtypes.delete(w); for (const w of lf.types) subtypes.add(w);
-          for (const e of lf.applied) rec(e.ts, e.src, e.text + (e.kind === 'landSet' ? ': it is a ' + e.type : ': ' + e.types.join(', ')), () => {}); }
+          for (const e of lf.applied) rec(e.ts, e.src, e.text + (e.kind === 'landSet' ? ': it is a ' + e.type : e.kind === 'landBlight' ? ': it loses all land types and abilities and has "{T}: Add {C}."' : ': ' + e.types.join(', ')), () => {}); }
       }
       for (const e of fx) if (e.kind === 'typeAdd' && !types.has(e.type)) rec(e.ts, e.src, e.text + ': ' + e.type, () => types.add(e.type));
     }

@@ -132,6 +132,12 @@ T('Ultima: a goldfish (no opponent) puts the counter nowhere', () => {
   G.applyEffects(g, att.fx, ul, [], null); check('no land of mine was blighted', !g.battlefield.some(q => q.other && q.other.blight));
 });
 
+T('Ultima: a blighted land reads in the type records (regression: Nothing Personal vs Value Meal, seed 7, first 1 threw in typesOf)', () => {
+  const F = require(path.join(ROOT, 'tools', 'lib', 'fastest.js')), L = F.loadDecks();
+  const A = L.decks.find(d => d.file === 'nothing-personal.txt'), B = L.decks.find(d => d.file === 'value-meal.txt'); let threw = null;
+  try { F.playDuel(A, B, 7, 1); } catch (e) { threw = e; }
+  check('the duel plays without an error', !threw, threw && threw.message);
+});
 // ---- Emrakul, the Promised End
 T('Emrakul, the Promised End: casting it gives you their next turn (spent doing nothing, as Mindslaver) and then they take an extra turn', () => {
   const [g, b] = match2(); const trig = by('Emrakul, the Promised End').a.triggers.find(t => t.kinds.includes('selfcast'));
