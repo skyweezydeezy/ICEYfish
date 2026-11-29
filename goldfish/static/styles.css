@@ -1520,3 +1520,15 @@ body.tfocus .vs-me .row:has(.vs-block-go), body.tfocus .vs-me > .row:last-child 
 .vs-bar .vs-jump { max-width: 8.5em; }
 #deckWatch .dw-short { display: none; }
 @media (max-width: 600px) { #deckWatch .dw-full { display: none; } #deckWatch .dw-short { display: inline; } #deckWatch .dw-go { padding: 2px 6px; } #deckWatch .dw-line { font-size: .74rem; } }          /* a phone: the line says T6 · 1 in 294 */
+
+/* T-150: Demonic Consultation, shown one card at a time (card-effects.js). Cosmetic: never takes a click. */
+.fx-consult { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 481; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 92vw; }
+.fx-consult-chip { background: rgba(10,20,30,.94); border: 1px solid #b23a48; color: #ffd9de; border-radius: 999px; padding: 5px 14px; font-size: 14px; font-weight: 600; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+.fx-consult-stage { min-height: 190px; display: flex; align-items: center; justify-content: center; }
+.fx-consult-stage .mtg { --card-w: 150px; box-shadow: 0 8px 28px rgba(0,0,0,.65); }
+.fx-consult-stage .fx-found { box-shadow: 0 0 0 3px #ffd34d, 0 0 28px 8px rgba(255,211,77,.7); border-radius: 8px; }
+.fx-consult-count { background: rgba(10,20,30,.9); border: 1px solid var(--border, #345); border-radius: 8px; padding: 3px 10px; font-size: 12px; }
+.fx-found-hand { outline: 3px solid #ffd34d; outline-offset: 2px; box-shadow: 0 0 18px 4px rgba(255,211,77,.75); border-radius: 8px; animation: fx-found-pulse .8s ease-in-out 2; }
+@keyframes fx-found-pulse { 50% { box-shadow: 0 0 6px 1px rgba(255,211,77,.4); } }
+@media (max-width: 600px) { .fx-consult { top: 12%; } .fx-consult-stage { min-height: 150px; } .fx-consult-stage .mtg { --card-w: 110px; } }
+@media (max-height: 460px) { .fx-consult { top: 4%; gap: 4px; } .fx-consult-stage { min-height: 110px; } .fx-consult-stage .mtg { --card-w: 78px; } .fx-consult-chip { font-size: 12px; padding: 3px 10px; } }

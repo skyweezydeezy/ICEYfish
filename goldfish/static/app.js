@@ -37,7 +37,7 @@
       const body = h('div', 'fold-body'); while (sg.firstChild) body.appendChild(sg.firstChild); d.append(s, body); sg.appendChild(d);
     });
   }
-  const sfxEv = (ev, o) => { if (window.__isfAudio) window.__isfAudio.events(ev, o); if (window.__isfFx) window.__isfFx.events(ev); };   // sounds, and on-screen card effects (card-effects.js)
+  const sfxEv = (ev, o) => { if (window.__isfAudio) window.__isfAudio.events(ev, o); if (window.__isfFx) window.__isfFx.events(ev, { short: !!($('#tFast') && $('#tFast').checked) }); };   // sounds, and on-screen card effects (card-effects.js)
 
   const S = { cards: [], deck: null, byUid: [], game: null, undo: [], sim: null, oddsSel: new Set(), busy: false };
   window.__isfShowTab = t => showTab(t);
@@ -1427,6 +1427,7 @@
         case 'equip': log(`Equipped ${nm(e.perm)} to ${nm(e.target)}`); break;
         case 'activate': log(`Activated ${nm(e.perm)}: <i>${esc(e.text)}</i>`); break;
         case 'note': log(`↳ ${esc(e.text)}`); break;
+        case 'consult': log(`↳ ${e.phase === 'name' ? '<b>' + esc(e.text) + '</b>' : esc(e.text)}`); break;          // T-150: Demonic Consultation, step by step
         case 'combo': log(`★ Combo assembled: ${esc(e.name)}${e.cards && e.cards.length ? ' (' + esc(e.cards.join(' + ')) + ')' : ''}`); break;
         case 'transform': log(`<b>🔄 ${esc(e.from.name.split(' // ')[0])} transforms into ${esc(e.to.name)}</b>`); break;
         case 'declare': log(`Attack with ${e.attackers.length > 6 ? e.attackers.length + ' creatures' : e.attackers.map(nm).join(', ')}`); break;

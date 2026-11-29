@@ -151,9 +151,53 @@
     try { fn(ctx); } catch (e) { /* a broken effect never stops the game */ }
     return true;
   }
+  // T-150, Demonic Consultation: the game has already moved every card, so the screen replays it, one card at a time: a chip names the
+  // card that was named, each exiled or revealed card is shown large (the exile count ticking up), and the named card lands in hand
+  // with a highlight. Cosmetic only (pointer-events none). Skipped with reduced motion, while the app is out of sight and while a
+  // game is run or replayed at full speed (ctx.skip); ctx.short (the table's Fast box) halves it; the speed slider slows it up to 3x.
+  const revealed = [];                                       // the steps shown, newest last (for automated UI tests)
+  let revealRun = 0;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function consultReveal(list, ctx) {
+    if (reduce() || document.hidden || (ctx && ctx.skip)) return false;
+    const A = window.__isfApi, run = ++revealRun;
+    document.querySelectorAll('.fx-consult').forEach(n => n.remove());
+    const named = list.find(e => e.phase === 'name'), cards = list.filter(e => e.inst && e.phase !== 'name'), found = list.find(e => e.phase === 'find');
+    const root = (ctx && ctx.mode && document.getElementById('tab-' + ctx.mode)) || document.getElementById('tab-table') || document.body;
+    const box = document.createElement('div'); box.className = 'fx-consult'; box.setAttribute('aria-hidden', 'true');
+    const chip = document.createElement('div'); chip.className = 'fx-consult-chip';
+    chip.textContent = named && named.name ? `Naming: ${named.name}` : 'Naming: a card that is not in the library';
+    const stage = document.createElement('div'); stage.className = 'fx-consult-stage';
+    const count = document.createElement('div'); count.className = 'fx-consult-count'; count.textContent = 'Exiled: 0';
+    box.append(chip, stage, count); document.body.appendChild(box);
+    revealed.push({ phase: 'name', name: named && named.name }); if (revealed.length > 80) revealed.shift();
+    const slowF = Math.min(3, Math.max(1, A && A.slow ? A.slow() : 1)), base = (ctx && ctx.short ? 0.5 : 1) * slowF;
+    const step = Math.max(150, Math.min(750, 10000 / Math.max(1, cards.length))) * base;
+    const tile = inst => { const c = inst.card; let el = null; try { if (A && A.cardEl) el = A.cardEl(c, { eager: true }); } catch (e) { el = null; } if (!el) { el = document.createElement('div'); el.className = 'mtg'; el.textContent = c.name; } return el; };
+    await sleep(350 * base);
+    let exiled = 0;
+    for (const e of cards) {
+      if (run !== revealRun) return true;
+      const isFind = e.phase === 'find';
+      stage.replaceChildren(); const el = tile(e.inst); el.classList.add('fx-consult-card'); if (isFind) el.classList.add('fx-found'); stage.appendChild(el);
+      el.animate([{ opacity: 0, transform: 'translateY(10px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: Math.min(180, step * 0.4), easing: 'ease-out' });
+      if (!isFind) { exiled++; count.textContent = `Exiled: ${exiled}`; } else count.textContent = `Exiled: ${exiled}, found it`;
+      revealed.push({ phase: e.phase, name: e.inst.card.name }); if (revealed.length > 80) revealed.shift();
+      await sleep(isFind ? step * 1.8 : step);
+    }
+    if (run !== revealRun) return true;
+    if (found) {                                             // the named card lands in hand: a highlight on it there
+      const hand = root.querySelector(`[data-iid="${found.inst.iid}"]`);
+      if (hand && hand.getClientRects().length) { hand.classList.add('fx-found-hand'); setTimeout(() => hand.classList.remove('fx-found-hand'), 2000 * base); }
+    }
+    box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => box.remove();
+    return true;
+  }
   // a batch of engine events: play the effect of the first card cast that has one
   function events(ev, ctx) {
+    const cs = (ev || []).filter(e => e && e.type === 'consult');
+    if (cs.length) { consultReveal(cs, ctx).catch(() => document.querySelectorAll('.fx-consult').forEach(n => n.remove())); }
     for (const e of ev || []) if (e && e.type === 'cast' && e.inst && e.inst.card && play(e.inst.card.name, ctx)) return;
   }
-  window.__isfFx = { play, events, played, cards: () => Object.keys(FX) };
+  window.__isfFx = { play, events, played, revealed, cards: () => Object.keys(FX) };
 })();
