@@ -53,3 +53,15 @@ Saving does **not** change the live web app. Each time you change the code: **De
 - Limits in the script: 60 000-character request, 40 cards, 20 000-character deck, a hidden `hp` field that must stay empty (bots fill it: silently dropped), 20 tickets a minute overall and 3 a minute per page load (CacheService). Text starting with `=`, `+`, `-` or `@` is stored as text, never a formula.
 - If the endpoint is down or refuses, the button says "Send failed" and the next tap opens the GitHub link; a failed deck send falls back to the device's share sheet / download.
 - Apps Script free quota (about 20 000 web requests and 100 emails a day on a normal account) is far above any use here.
+
+
+## Visit counting: update the script (T-150, one time)
+The app now sends one anonymous ping per browser per day (which `?src=` link, app version, device size, referrer host, a random browser id; never decks, cards, emails or IPs) so you can see which links bring people. The old script already ignores it (it answers `{ok:false,error:'invalid'}` and the app never shows that), so nothing breaks while you update.
+
+1. Open the Sheet → **Extensions → Apps Script**. Replace the whole code with the current `tools/google/ticket-endpoint.gs` from the repo. **Save** (💾).
+2. Run **setup** once (▶). It creates the `Visits` tab. Approve the permissions again if Google asks.
+3. **Deploy → Manage deployments → ✏ (edit) → Version: New version → Deploy.** Do **not** use "New deployment": editing the existing one keeps the same `/exec` URL, so `goldfish/static/ticket-config.js` stays as it is.
+4. Tag your links: `https://…/?src=flyer`, `?src=discord`, `?src=reddit` (letters, digits, `-` and `_`, up to 24 characters). The first tag a browser arrives with is remembered.
+5. To read the results: in the editor choose **weeklyVisits** and run it (▶). The `Summary` tab shows visits and unique browsers per source per day, and visits, unique browsers and new browsers per week. The raw rows are in `Visits`.
+
+Visitors can turn it off with the footer link ("Turn off visit counting"); Do Not Track and Global Privacy Control are honoured automatically.
