@@ -113,7 +113,7 @@
     r.bubble.querySelector('.tut-title').textContent = (typeof s.title === 'function' ? s.title() : s.title) || '';
     r.bubble.querySelector('.tut-text').innerHTML = s.html || esc((typeof s.text === 'function' ? s.text() : s.text) || '');
     const bk = r.bubble.querySelector('.tut-back');
-    bk.hidden = r.opts.cards ? false : (i === 0 || s.back === false); bk.disabled = !!r.opts.cards && i === 0;          // what's new cards: Back stays, greyed on the first
+    bk.textContent = r.opts.cards ? 'Prev' : 'Back'; bk.hidden = r.opts.cards ? false : (i === 0 || s.back === false); bk.disabled = !!r.opts.cards && i === 0;          // what's new cards: Back stays, greyed on the first
     const next = r.bubble.querySelector('.tut-next');
     next.hidden = (!!s.tap || !!s.until) && !!el;
     r.lostAt = 0;
@@ -810,7 +810,7 @@
     let list = [];
     try { const r = await fetch('whatsnew.json', { cache: 'no-cache' }); if (r.ok) list = ((await r.json()).entries || []).filter(e => e && e.v && e.lines); } catch (e) { /* offline */ }
     const last = +(lsGet(WN) || 0), now = running();
-    const items = all ? list.slice(0, 6) : list.filter(e => e.v > last && e.v <= now);
+    const items = all ? list.slice() : list.filter(e => e.v > last && e.v <= now);          // from the menu: every update, newest first (swipe or Prev/Next through them)
     try { localStorage.setItem(WN, String(now)); } catch (e) { /* private mode */ }
     if (!items.length) { if (all) toast('Nothing new yet'); return; }
     // one card per version, newest first; Next goes to older. Swipe left/right, the arrow keys, Back/Next, "N of M" (the tour's own counter).
