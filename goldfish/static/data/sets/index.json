@@ -31,8 +31,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 44,
-    "approx": 0,
+    "full": 43,
+    "approx": 1,
     "partial": 6,
     "none": 0
    }
@@ -463,8 +463,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 65,
-    "approx": 19,
+    "full": 64,
+    "approx": 20,
     "partial": 3,
     "none": 0
    }
@@ -733,8 +733,8 @@
    "reprints": 238,
    "missing": 0,
    "coverage": {
-    "full": 228,
-    "approx": 20,
+    "full": 227,
+    "approx": 21,
     "partial": 39,
     "none": 10
    }
@@ -949,8 +949,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 44,
-    "approx": 5,
+    "full": 45,
+    "approx": 4,
     "partial": 0,
     "none": 3
    }
@@ -1610,12 +1610,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/emn.svg?1794805200",
    "partial": true,
-   "cards": 34,
-   "originals": 34,
+   "cards": 35,
+   "originals": 35,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 29,
+    "full": 30,
     "approx": 2,
     "partial": 2,
     "none": 1
@@ -2425,8 +2425,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 45,
-    "approx": 5,
+    "full": 44,
+    "approx": 6,
     "partial": 1,
     "none": 1
    }
@@ -2785,8 +2785,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 58,
-    "approx": 3,
+    "full": 59,
+    "approx": 2,
     "partial": 0,
     "none": 0
    }
@@ -3559,8 +3559,8 @@
    "reprints": 1,
    "missing": 0,
    "coverage": {
-    "full": 4,
-    "approx": 3,
+    "full": 5,
+    "approx": 2,
     "partial": 0,
     "none": 0
    }
@@ -4459,8 +4459,8 @@
    "reprints": 12,
    "missing": 0,
    "coverage": {
-    "full": 22,
-    "approx": 3,
+    "full": 23,
+    "approx": 2,
     "partial": 0,
     "none": 0
    }
@@ -4477,8 +4477,8 @@
    "reprints": 3,
    "missing": 0,
    "coverage": {
-    "full": 2,
-    "approx": 1,
+    "full": 3,
+    "approx": 0,
     "partial": 0,
     "none": 0
    }
@@ -5467,8 +5467,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 12,
-    "approx": 3,
+    "full": 13,
+    "approx": 2,
     "partial": 0,
     "none": 0
    }
@@ -5485,8 +5485,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 72,
-    "approx": 3,
+    "full": 73,
+    "approx": 2,
     "partial": 2,
     "none": 1
    }
@@ -5557,8 +5557,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 47,
-    "approx": 7,
+    "full": 48,
+    "approx": 6,
     "partial": 1,
     "none": 0
    }

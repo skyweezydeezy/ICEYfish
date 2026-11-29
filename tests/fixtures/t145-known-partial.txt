@@ -1,11 +1,9 @@
 Abdel Adrian, Gorion's Ward: When ~ enters, exile any number of other nonland permanents 
 Anger of the Gods: ~ deals 3 damage to each creature. If a creature dealt damag
-Animate Dead: When ~ enters, if it's on the battlefield, it loses "enchant
 Archdruid's Charm: Search your library for a creature or land card and reveal i
 Atraxa, Grand Unifier: When ~ enters, reveal the top ten cards of your library. For
 Auratouched Mage: When ~ enters, search your library for an Aura card that cou
 Benefactor's Draught: Untap all creatures. Until end of turn, whenever a creature 
-Beseech the Mirror: Search your library for a card, exile it face down, then shu
 Bumi, Unleashed: Whenever ~ deals combat damage to a player, untap all lands 
 Chain Lightning: ~ deals 3 damage to any target. Then that player or that per
 Chain of Vapor: Return target nonland permanent to its owner's hand. Then th
@@ -23,7 +21,6 @@ Lethal Scheme: Destroy target creature or planeswalker. Each creature that
 Malcolm, Alluring Scoundrel: Whenever ~ deals combat damage to a player, put a chorus cou
 Martial Coup: Create X 1/1 white Soldier creature tokens. If X is 5 or mor
 Myr Battlesphere: Whenever ~ attacks, you may tap X untapped Myr you control. 
-Necromancy: When ~ enters, if it's on the battlefield, it becomes an Aur
 Phelia, Exuberant Shepherd: Whenever ~ attacks, exile up to one other target nonland per
 Portal to Phyrexia: At the beginning of your upkeep, put target creature card fr
 Reckless Impulse: Exile the top two cards of your library. Until the end of yo
@@ -38,7 +35,6 @@ Torment of Hailfire: Repeat the following process X times. Each opponent loses 3
 Turntimber Symbiosis // Turntimber, Serpentine Wood: Look at the top seven cards of your library. You may put a c
 Tymna the Weaver: At the beginning of each of your postcombat main phases, you
 Ultima, Origin of Oblivion: Whenever ~ attacks, put a blight counter on target land. For
-Veil of Summer: Draw a card if an opponent has cast a blue or black spell th
 Vendilion Clique: When ~ enters, look at target player's hand. You may choose 
 Well of Lost Dreams: Whenever you gain life, you may pay {X}, where X is less tha
 Wild Magic Surge: Destroy target permanent an opponent controls. Its controlle

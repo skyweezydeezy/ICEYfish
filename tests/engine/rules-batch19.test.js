@@ -85,9 +85,9 @@ T('amonkhet raceway', () => { const g = bare(); putOn(g, 'Amonkhet Raceway'); G.
   G.damageOpp(g, 1, []); check('...once a turn', g.speed === 2, g.speed);
   const g2 = bare(); putOn(g2, 'Amonkhet Raceway'); g2.speed = 4; const sa = putOn(g2, 'Serra Angel'); sa.sick = true; sa.enteredTurn = g2.turn; g2.combatDone = false; G.useAbilities(g2);
   check('...max speed: {T}, Serra Angel gains haste', G.hasKw(g2, sa, 'haste')); });
-T('dance of the dead', () => { const g = bare(); const gt = putOn(g, 'Grave Titan'); const dd = G.enterWithTriggers(g, inst(g, 'Dance of the Dead'), {}, []); dd.attachedTo = gt.iid; gt.tapped = true; lands(g, 2, 'Swamp');
+T('dance of the dead', () => { const g = bare(); const gt = putOn(g, 'Grave Titan'); const dd = G.enterWithTriggers(g, inst(g, 'Dance of the Dead'), { silent: true }, []); dd.attachedTo = gt.iid; gt.tapped = true; lands(g, 2, 'Swamp');
   G.beginTurn(g); check('Dance of the Dead: {1}{B} paid in your upkeep, the creature untaps', !gt.tapped && g.battlefield.filter(q => q.asLand && q.tapped).length === 2);
-  const g2 = bare(); const g2t = putOn(g2, 'Grave Titan'); const d2 = G.enterWithTriggers(g2, inst(g2, 'Dance of the Dead'), {}, []); d2.attachedTo = g2t.iid; g2t.tapped = true; G.beginTurn(g2);
+  const g2 = bare(); const g2t = putOn(g2, 'Grave Titan'); const d2 = G.enterWithTriggers(g2, inst(g2, 'Dance of the Dead'), { silent: true }, []); d2.attachedTo = g2t.iid; g2t.tapped = true; G.beginTurn(g2);
   check("...without the mana it stays tapped (it doesn't untap in your untap step)", g2t.tapped); });
 T('spiteful banditry', () => { const { g: a, b } = mirror(); turnOf(a, b); mk(b, { name: 'Elf', subtypes: ['Elf'], colors: ['G'] }, 3); putOn(a, 'Grave Titan'); cast(a, 'Spiteful Banditry', 3, 0);
   check('Spiteful Banditry, X = 1: 1 damage to each creature (their Elves die, your Grave Titan lives)', !has(b, 'Elf') && has(a, 'Grave Titan'));
