@@ -1312,6 +1312,7 @@
   const REVEALS = /draw|scry|surveil|tutor|search|shuffle|look|reveal|mill|discover|peer|explore|manifest|random|dice|coin|impulse|wheel|dig|plunder|cascade/i;
   async function play(ev) {
     if (S.undo.length && (ev || []).some(e => e && REVEALS.test(e.type || ''))) S.undo[S.undo.length - 1].revealed = true;
+    { const g0 = S.game; if (g0 && ev && ev.length) { const r0 = S.turnEv && S.turnEv.turn === g0.turn ? S.turnEv : (S.turnEv = { turn: g0.turn, ev: [] }); r0.ev.push(...ev); } }          // T-148 step 4: what this turn did, for "Replay" after a win
     // animate a batch of events: highlight sources, float damage, then re-render
     describe(ev);
     sfxEv(ev);
@@ -1319,7 +1320,7 @@
     for (const e of ev) {
       if (e.type === 'damage' || e.type === 'attack') floatDamage(e.n || e.dmg);
       if (e.type === 'trigger' && e.source) flash(e.source.iid);
-      if (e.type === 'kill') killBanner(S.game.turn, e.cmdr);
+      if (e.type === 'kill') { killBanner(S.game.turn, e.cmdr); offerWin(); }
       if (e.type === 'tempt') ringBanner(e);
     }
     const tempt = ev.filter(e => e.type === 'tempt').pop();
@@ -1464,6 +1465,12 @@
     const b = h('div', 'ring-banner', `💍 The Ring tempts you<br><small>${e.n > 4 ? e.n + 'th' : ORD[e.n]} time${e.bearer ? ' · ' + esc(e.bearer.card.name.split(',')[0]) + ' is your Ring-bearer' : ''}</small>`);
     document.body.appendChild(b); setTimeout(() => b.remove(), 2200);
   }
+  // T-148 step 4: after the kill, one line in the log: watch how it won (combo, or the cards that did the work); isf_spotlight='0' removes it
+  function offerWin() { if (!window.ISFSpot || !S.turnEv) return; const html = window.ISFSpot.offerHtml(window.ISFSpot.fromEvents(S.game, S.turnEv.ev), 'practice'); if (html) log(html); }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.cs-replay[data-src="practice"]'); if (!b || !S.game || !S.turnEv) return;
+    e.preventDefault(); window.ISFSpot.replayWin(S.game, S.turnEv.ev, { cardEl, cue: ev => { if (window.__isfFx) window.__isfFx.events([ev], { mode: 'practice', skip: false }); }, scale: () => 1 });
+  });
   function killBanner(t, cmdr) { const b = h('div', 'kill-banner', `🐟 Goldfish defeated · turn ${t}${cmdr ? '<br><small>21 commander damage</small>' : ''}`); document.body.appendChild(b); setTimeout(() => b.remove(), 2100); }
 
   function log(html) { const ol = $('#gameLog'); ol.appendChild(h('li', '', html)); const box = ol.parentElement; box.scrollTop = box.scrollHeight; }

@@ -36,7 +36,7 @@ body:has(.cs-ov) .zoom { z-index: 950; }          /* hovering a card of the spot
 .cs-slx { color: #e8f4ff; }
 .cs-slb { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
 .cs-slb button, .cs-slb select { min-height: 32px; }
-.vs-game .mtg.cs-hl { outline: 3px solid #f5d17a; outline-offset: 1px; box-shadow: 0 0 18px 4px rgba(245, 209, 122, .7); z-index: 5; position: relative; }
+.vs-game .mtg.cs-hl, .table .mtg.cs-hl { outline: 3px solid #f5d17a; outline-offset: 1px; box-shadow: 0 0 18px 4px rgba(245, 209, 122, .7); z-index: 5; position: relative; }
 body.cs-slowing .vs-game { padding-bottom: 120px; }
 @media (max-width: 600px) { .cs-sl { font-size: 12px; padding: 5px 7px; } .cs-slc, .cs-slc .mtg { width: 44px; --cw: 44px; } .cs-slt { max-height: 5em; } }
 @media (max-height: 460px) { .cs-slt { max-height: 3.4em; } .cs-slc { display: none; } }
@@ -46,3 +46,10 @@ body.cs-slowing .vs-game { padding-bottom: 120px; }
 .cs-more summary::-webkit-details-marker { display: none; }
 .cs-more[open] summary { margin-bottom: 3px; }
 .cs-more .cs-steps { display: block; }
+
+/* Game-ender offer (T-148 step 4): one short line, the detail behind the ⓘ, one word button */
+.cs-offer { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.cs-offer .cs-ol { color: #f5d17a; font-weight: 600; }
+.cs-offer .cs-more { display: inline; }
+.cs-offer .cs-more[open] { display: block; flex-basis: 100%; }
+.cs-offer .cs-replay { min-height: 30px; }

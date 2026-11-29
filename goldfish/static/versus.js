@@ -445,6 +445,7 @@
   // always: the step is logged even when nothing happens in it (every turn goes through every step)
   function tell(mode, g, stepKey, ev, lead, always) {
     const t = sum(g, ev || [], bottomSeat(V[mode].game));
+    { const gm0 = V[mode].game; if (gm0 && g && ev && ev.length && !gm0.replay) { const L = gm0.lastEv || (gm0.lastEv = {}), r = L[g.pid]; if (r && r.turn === g.turn) r.ev.push(...ev); else L[g.pid] = { turn: g.turn, ev: ev.slice() }; } }          // T-148 step 4: what each seat's latest turn did, for "Replay" after a win
     sfxEv(mode, ev);
     if (window.Dice) window.Dice.fromEvents(ev);                          // a die rolled or a coin flipped: show it in 3D
     if (t.length || lead) say(mode, g, (lead ? lead + (t.length ? ' ' : '') : '') + t.join('; '), stepKey);
@@ -1248,7 +1249,7 @@
     st.drawn = true;
     const who = esc(gm.match.names[cur(gm).pid]);
     // the bar is rewritten only when it changes (the step of the turn is lit in place), so its buttons stay put while a game plays itself
-    const bar = `<span class="vs-round">Round <b>${Math.min(gm.match.round, gm.rounds)}</b></span>` + C.stepsHtml(D) + (gm.replay ? replayBar(gm) : gm.over ? `<b>${esc(gm.over)}</b>${whyHtml(gm)}` : gm.human == null
+    const bar = `<span class="vs-round">Round <b>${Math.min(gm.match.round, gm.rounds)}</b></span>` + C.stepsHtml(D) + (gm.replay ? replayBar(gm) : gm.over ? `<b>${esc(gm.over)}</b>${whyHtml(gm)}${enderHtml(gm)}` : gm.human == null
       ? `<button class="vs-play primary" title="Watch the game at the speed of the slider">${gm.playing ? '⏸ Pause' : '▶ Play'}</button><button class="vs-next" title="Play one turn">+1 turn</button><button class="vs-nextround" title="Play one round: every player takes a turn">+1 round</button><button class="vs-toend" title="Play the rest of the game at once">⏭<span class="wide"> Skip to the</span> end</button>`
       : `<span class="hint" data-status>${gm.choice ? 'Your choice' : gm.remote != null && !gm.over ? esc(waitText(gm)) : gm.phase === 'mull' ? 'Opening hands' : gm.phase === 'block' ? who + ' is attacking you' : gm.phase === 'respond' ? 'End of ' + who + "'s turn" : cur(gm).pid === gm.human ? 'Your turn' : who + ' is playing…'}</span>`) +
       (gm.io ? `<span class="vs-conn ${gm.io.connected() ? 'on' : 'off'}" title="${gm.io.connected() ? 'Connected to the other device' : 'Not connected: the game waits until the other device is back'}">${gm.io.connected() ? '● Connected' : '○ Not connected'}</span>` : '') +
@@ -1511,6 +1512,19 @@
   let from = null;                                            // the tab the player came from: Leave goes back to it
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.tab'); if (b && MODES[b.dataset.tab] && !MODES[document.body.dataset.view]) from = document.body.dataset.view; }, true);
   // T-151: why the game ended, one short line (the headline) with the detail behind the ⓘ (the engine's own record: match.cause)
+  // T-148 step 4: the offer to watch how a real game was won (combo, or the cards that did the work); isf_spotlight='0' removes it
+  const enderHtml = gm => {
+    if (!gm.over || gm.replay || gm.match.winner == null || !window.ISFSpot) return '';
+    const w = gm.match.winner, r = gm.lastEv && gm.lastEv[w], key = gm.over + '|' + (r ? r.ev.length : 0);
+    if (!gm._ender || gm._ender.key !== key) gm._ender = { key, p: r ? window.ISFSpot.fromEvents(gm.games[w], r.ev) : null };
+    return window.ISFSpot.offerHtml(gm._ender.p, 'duel');
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.cs-replay[data-src="duel"]'); if (!b) return;
+    const mode = MODES[document.body.dataset.view] ? document.body.dataset.view : 'duel', gm = V[mode].game, w = gm && gm.match.winner, r = gm && w != null && gm.lastEv && gm.lastEv[w];
+    if (!r) return;
+    e.preventDefault(); window.ISFSpot.replayWin(gm.games[w], r.ev, { cardEl: A.cardEl, cue: ev => { if (window.__isfFx) window.__isfFx.events([ev], { mode, skip: false }); }, scale: () => 1 });
+  });
   const whyHtml = gm => gm.overWhy ? `<details class="vs-why"><summary title="Why the game ended"><span class="vs-why-s">${esc(gm.overWhy)}</span> <span class="vs-why-i" aria-label="Details">ⓘ</span></summary><span class="vs-why-d">${esc(gm.overDetail || '')}</span></details>` : '';
   function endUi(mode, gm) {
     const st = V[mode], host = st.q('.vs-screen');
@@ -1531,7 +1545,7 @@
       if (end && end.peerChoosing && !left) notes.push(`<div class="hint">${esc(them)} is choosing a deck.</div>`);
       if (end && end.note) notes.push(`<div class="hint">${esc(end.note)}</div>`);
       if (io && !conn && !left) notes.push(`<div class="hint">Not connected to ${esc(them)}. The game is over; Leave works, a rematch needs the connection.</div>`);
-      html = `<div class="vs-endp" role="dialog" aria-label="Game over"><b class="vs-endt">${esc(gm.over)}</b>${whyHtml(gm)}${gm.games[gm.human].dead ? '<span class="hint">You are out of the game.</span>' : ''}${notes.join('')}
+      html = `<div class="vs-endp" role="dialog" aria-label="Game over"><b class="vs-endt">${esc(gm.over)}</b>${whyHtml(gm)}${enderHtml(gm)}${gm.games[gm.human].dead ? '<span class="hint">You are out of the game.</span>' : ''}${notes.join('')}
         <div class="row wrap"><button class="primary vs-again"${off || busy ? ' disabled' : ''}>Play again</button><button class="vs-change"${off ? ' disabled' : ''}>Change deck</button><button class="ghost vs-leave">Leave</button></div></div>`;
     }
     const el = h('div', 'vs-endwrap'); el.innerHTML = html;
