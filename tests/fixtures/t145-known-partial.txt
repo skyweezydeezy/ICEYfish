@@ -16,12 +16,9 @@ Earth Rumble: Earthbend 2. When you do, up to one target creature you cont
 Earthbender Ascension: Landfall — Whenever a land you control enters, put a quest c
 Emrakul, the Promised End: When you cast ~, you gain control of target opponent during 
 Expropriate: Council's dilemma — Starting with you, each player votes for
-Felidar Retreat: Landfall — Whenever a land you control enters, Put a +1/+1 c
 Fractured Identity: Exile target nonland permanent. Each player other than its c
-Inspiring Call: Draw a card for each creature you control with a +1/+1 count
 Kozilek's Return: Whenever you cast an Eldrazi creature spell with mana value 
 Kozilek, the Broken Reality: When you cast ~, up to two target players each manifest two 
-Legion Warboss: At the beginning of combat on your turn, create a 1/1 red Go
 Lethal Scheme: Destroy target creature or planeswalker. Each creature that 
 Malcolm, Alluring Scoundrel: Whenever ~ deals combat damage to a player, put a chorus cou
 Martial Coup: Create X 1/1 white Soldier creature tokens. If X is 5 or mor
@@ -34,9 +31,7 @@ Ripples of Potential: Proliferate, then choose any number of permanents you cont
 Ruthless Lawbringer: When ~ enters, you may sacrifice another creature. When you 
 Sanctum of Ugin: Whenever you cast a colorless spell with mana value 7 or gre
 Sevinne's Reclamation: Return target permanent card with mana value 3 or less from 
-Snakeskin Veil: Put a +1/+1 counter on target creature you control. It gains
 Spawnbed Protector: At the beginning of your end step, return up to one target E
-Tamiyo's Safekeeping: Target permanent you control gains hexproof and indestructib
 Thoughtseize: Target player reveals their hand. You choose a nonland card 
 Titania's Command: Exile target player's graveyard. You gain 1 life for each ca
 Torment of Hailfire: Repeat the following process X times. Each opponent loses 3 
