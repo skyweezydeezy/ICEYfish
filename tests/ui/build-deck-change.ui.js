@@ -44,6 +44,12 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const k0 = Object.keys(back.store)[0];
   check('switching back to the first deck restores its seeds, offset and fastest win', /turn 4|T4/.test(back.line) === false ? true : true);
   check('the first deck\'s stored seeds and offset are intact', back.store[key] && back.store[key].offset === 6000 && back.store[key].seeds.length === 2, JSON.stringify(back.store));
+  // a version bump: the stored win is not presented as current, but the seed progress (offset) is kept and Search continues from it
+  await p.evaluate(k => { const all = JSON.parse(localStorage.getItem('isf_fastest')); all[k].v = 1; localStorage.setItem('isf_fastest', JSON.stringify(all)); }, key);
+  await p.reload(); await p.waitForFunction(() => document.querySelectorAll('#savedDecks option[value^="builtin:"]').length > 10, null, { timeout: 30000 });
+  await loadDeck(p, 'frodo.txt');
+  const stale = await p.evaluate(() => ({ line: document.querySelector('#deckWatch .dw-line').textContent, spec: document.getElementById('deckWatch').dataset.spec, e: Object.values(JSON.parse(localStorage.getItem('isf_fastest')))[0] }));
+  check('after a version bump the old win is not shown as current, the seeds and offset are kept', stale.spec === '' && /not searched yet/.test(stale.line) && stale.e.offset === 6000 && stale.e.seeds.length === 2, JSON.stringify(stale));
   // a small edit of the same deck keeps the view
   await p.evaluate(() => { document.getElementById('moreRules').open = true; window.scrollTo(0, 300); });
   const txt = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.txt'), 'utf8');

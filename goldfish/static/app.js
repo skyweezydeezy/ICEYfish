@@ -354,14 +354,14 @@
     if (!V || !V.findFastest || btn.disabled) return;
     const key = el.dataset.key, file = el.dataset.file, was = line.textContent, games = window.__isfFindGames || 3000, prev = mineAll()[key], stored = file && FASTEST[file] && !FASTEST[file].none ? FASTEST[file] : null;
     // the first search of a deck starts at seed 1 (30001 for a built-in deck, whose stored win used seeds 1-20000); every Search again moves on to a fresh block of seeds, so it can find a different game
-    const offset = prev && prev.v === (self.ISF_VERSION || 0) ? (prev.offset || 0) + games : stored ? 30000 : 0;
+    const offset = prev ? (prev.offset || 0) + games : stored ? 30000 : 0;          // the seed progress (offset) survives version bumps; only the stored WIN is trusted for the current version (showWatch)
     btn.disabled = true; btn.textContent = '🔍 Searching…'; el.querySelector('.dw-go').hidden = true;
     try {
       const best = await V.findFastest({ file, name: el.dataset.name }, t => { line.textContent = t; }, null, null, offset);
       if (best && stored && best.turn > stored.turn) toast(`No faster win found: kept the stored turn ${stored.turn}.`);
       // a slower new find never replaces a faster one (the offset still moves on)
       if (best) { const all = mineAll(), keep = prev && prev.v === (self.ISF_VERSION || 0) && prev.turn < best.turn; all[key] = keep ? Object.assign({}, prev, { offset }) : best; try { localStorage.setItem('isf_fastest', JSON.stringify(all)); } catch (e) { /* storage full: shown this time only */ } }
-      else line.textContent = 'No win found in the Duels played. Try again.';
+      else { line.textContent = 'No win found in the Duels played. Try again.'; if (prev) { const all = mineAll(); all[key] = Object.assign({}, prev, { offset }); try { localStorage.setItem('isf_fastest', JSON.stringify(all)); } catch (e) { /* full */ } } }          // the block of seeds is still used up
       if (best) { showWatch(file ? builtinByValue('builtin:' + file) : null); } else setTimeout(() => showWatch(file ? builtinByValue('builtin:' + file) : null), 2500);
     } catch (e) { line.textContent = was; toast('Could not search: ' + (e.message || e)); }
     btn.disabled = false;
