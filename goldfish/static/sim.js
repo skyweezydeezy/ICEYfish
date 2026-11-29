@@ -127,9 +127,12 @@
   // is the spell (or the ability) being paid for one that restricted mana can pay?
   function restrictOk(g, R, ctx) {
     if (!ctx) return false;
-    if (ctx.abilityOf) { const sp = ctx.abilityOf; if (!R.abil) return false; return R.k === 'creature' ? isCreaturePerm(sp) : R.k === 'type' ? isCreaturePerm(sp) && matchesFilter(sp.card, R.t) : R.k === 'eldrazi' ? !colorsOf(g, sp.card).length && matchesFilter(sp.card, 'eldrazi') : R.k === 'artifact' ? !!sp.card.a.isArtifact : false; }
+    if (ctx.abilityOf) { const sp = ctx.abilityOf; if (R.k === 'artSpell') return true; if (!R.abil) return false;          // (Karn, Legacy Reforged: only nonartifact spells are barred)
+ return R.k === 'creature' ? isCreaturePerm(sp) : R.k === 'type' ? isCreaturePerm(sp) && matchesFilter(sp.card, R.t) : R.k === 'eldrazi' ? !colorsOf(g, sp.card).length && matchesFilter(sp.card, 'eldrazi') : R.k === 'artifact' ? !!sp.card.a.isArtifact : false; }
     const a = ctx.card.a, c = ctx.card;
     switch (R.k) {
+      case 'anySpell': return true;          // T-145 CT35: Klauth (spells only, no abilities)
+      case 'artSpell': return a.isArtifact;          // T-145 CT35: Karn, Legacy Reforged (can't cast nonartifact spells)
       case 'creature': return a.isCreature;
       case 'types': return matchesFilter(c, R.ts.join('|'));          // Master of Dark Rites: Vampire, Cleric and/or Demon spells
       case 'type': return (R.anySpell || a.isCreature) && matchesFilter(c, R.t);
@@ -1259,6 +1262,14 @@
         if (a.isInstantSorcery && /^exile a creature card from your graveyard\. create a token that's a copy of it\. it gains haste until end of turn\. exile it at the beginning of the next end step\.?$/i.test(line)) { a.spellFx.push({ type: 'copyToken', self: false, target: false, fromYard: true, haste: true, exileEnd: true }); rec.status = 'ok'; continue; }          // Mordor on the March
         if (/^whenever a nontoken creature you control enters, flip a coin until you lose a flip\. for each flip you won, create a token that's a copy of that creature\. those tokens gain haste\. exile them at the beginning of the next end step\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], other: false, nontoken: true, filter: 'creature', fx: [{ type: 'copyToken', self: false, target: false, flips: true, haste: true, exileEnd: true }], text: raw }); rec.status = 'ok'; continue; }          // Mirror March (each won flip is one more hasty copy)
         if (a.isInstantSorcery && /^surveil 2, then choose an instant or sorcery card in your graveyard\. you may cast it this turn\. if that spell would be put into your graveyard, exile it instead\.?(?:\s*\([^)]*\))?$/i.test(line)) { a.spellFx.push({ type: 'surveil', n: 2 }, { type: 'bilboCast', isOnly: true }); rec.status = 'ok'; continue; }          // Mission Briefing (the chosen spell is cast from the graveyard and exiled after)
+        if (/^whenever ~ attacks, add x mana in any combination of colors, where x is the total power of attacking creatures\. spend this mana only to cast spells\. until end of turn, you don't lose this mana as steps and phases end\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'restrictMana', colors: ['C'], anyColors: true, amountOf: 'attackPower', keep: true, R: { k: 'anySpell' } }], text: raw }); rec.status = 'ok'; continue; }          // Klauth, Unrivaled Ancient
+        if (/^at the beginning of your upkeep, add \{c\} for each artifact you control\. this mana can't be spent to cast nonartifact spells\. until end of turn, you don't lose this mana as steps and phases end\.?$/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'restrictMana', colors: ['C'], amountOf: 'artifacts', keep: true, R: { k: 'artSpell' } }], text: raw }); rec.status = 'ok'; continue; }          // Karn, Legacy Reforged
+        if (a.isInstantSorcery && /^target opponent exiles the top x cards of their library face down\. you may look at and play those cards for as long as they remain exiled\. if you cast a spell this way, you may spend mana as though it were mana of any type to cast it\.?$/i.test(line)) { a.spellFx.push({ type: 'robbery' }); rec.status = 'ok'; continue; }          // Outrageous Robbery
+        if (/^(?:mug — )?whenever ~ attacks, each player mills a card\. if a land card was milled this way, create a treasure token\. until end of turn, you may cast a spell from among those cards\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'lockeMug' }], text: raw }); rec.status = 'ok'; continue; }          // Locke, Treasure Hunter
+        if (a.isInstantSorcery && /^gain control of target creature until end of turn\. untap that creature\. it gets \+2\/\+0 and gains haste until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'stealOne', what: 'creature', eot: true, untap: true, haste: true, plusP: 2 }); rec.status = 'ok'; continue; }          // Malevolent Whispers
+        if (a.isInstantSorcery && /^choose target creature you control\. it deals damage equal to its power to each other creature\. if (?:this spell|~) was cast from a graveyard, discard your hand and draw four cards\.?$/i.test(line)) { a.spellFx.push({ type: 'aflame' }); rec.status = 'ok'; continue; }          // Nibelheim Aflame (the creature with the most power is chosen)
+        if (a.isInstantSorcery && /^draw x cards, where x is the greatest power among creatures you controlled as you cast (?:this spell|~)\. if (?:this spell|~) was cast from exile, you gain twice x life\.?$/i.test(line)) { a.spellFx.push({ type: 'lifestream' }); rec.status = 'ok'; continue; }          // Lifestream's Blessing
+        if (/^whenever equipped creature deals combat damage to a player, choose a creature type\. create a treasure token for each creature you control of that type\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: 'equipped creature', fx: [{ type: 'tribeTreasure' }], text: raw }); rec.status = 'ok'; continue; }          // Orcrist, Goblin-cleaver (the type you control most of is always the best pick)
         if (a.isInstantSorcery && /^sacrifice x lands\. for each land sacrificed this way, draw a card\. you may play x additional lands this turn\. lands you control enter tapped this turn\.?$/i.test(line)) { a.spellFx.push({ type: 'sacLandsX' }); rec.status = 'ok'; continue; }          // Nahiri's Lithoforming
       }
       // ---- rules batch 77: life lost this turn (lifeLostNow), opponents' end steps, a draw from an empty library
@@ -8764,7 +8775,7 @@
           else { t = stealPick(g, g.opp, f, X); if (f.eot && g.ask && !g.dry) { const opts = g.opp.battlefield.filter(q => targetable(g.opp, q) && !q.card.commander); if (opts.length) t = decide(g, { kind: 'target', what: 'steal', options: opts, def: t || opts[0], source }) || t; } if (f.mvX && g.ask && !g.dry) { const opts = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !q.card.commander && (q.card.a.mv || 0) === X); if (opts.length) t = decide(g, { kind: 'target', what: 'steal', options: opts, def: t || opts[0], source }) || t; } }          // a person chooses among the creatures with mana value X, as the spell is cast (locked)
           if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
           if (!t || answered(g, t, 'exile', source, ev)) break;
-          stealPerm(g, t, ev, !!f.eot); if (f.untap) t.tapped = false; if (f.haste) { t.sick = false; t.eotKw = new Set([...(t.eotKw || []), 'haste']); } if (f.kickX && t.card.a.isEquipment && source && g.battlefield.includes(source)) t.attachedTo = source.iid;
+          stealPerm(g, t, ev, !!f.eot); if (f.plusP) t.eotP = (t.eotP || 0) + f.plusP; if (f.untap) t.tapped = false; if (f.haste) { t.sick = false; t.eotKw = new Set([...(t.eotKw || []), 'haste']); } if (f.kickX && t.card.a.isEquipment && source && g.battlefield.includes(source)) t.attachedTo = source.iid;
           if (f.copyIf5 && X >= 5 && g.battlefield.includes(t)) applyEffects(g, [{ type: 'copyToken' }], source, ev, t);          // Blue Sun's Twilight: with X of 5 or more, a token copy of it too
         } break;
         case 'firestorm': if (g.opp) {          // Firestorm: X damage to each of X targets (the discards were paid as it was cast)
@@ -9079,6 +9090,33 @@
           g.thatMuch = k; applyEffects(g, f.then || [], source, ev, subject);
           if (f.mana) { for (let i = 0; i < k; i++) g.floating.push({ src: null, colors: new Set(f.mana.colors), floating: true, eot: !!f.mana.keep }); ev.push({ type: 'mana', n: k, source }); }          // Neheb: {R} for each, not lost as steps and phases end
           break; }
+        case 'robbery': {          // T-145 CT35: Outrageous Robbery: target opponent exiles the top X cards face down; you may play them as long as they stay exiled, with mana of any type (a goldfish has no opponent library to take from)
+          const o = otherPlayers(g)[0], X = Math.max(0, g.xValue || 0); if (!o || !X) break;
+          const cs = o.library.splice(0, X); for (const c of cs) { c.foreign = true; grantPlay(g, c, { until: 'remains', anyMana: true, from: 'exile', foreign: true }); }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${cs.length} card${cs.length === 1 ? '' : 's'} exiled from the opponent's library; you may play ${cs.length === 1 ? 'it' : 'them'}`, source }); break; }
+        case 'lockeMug': {          // T-145 CT35: Locke: each player mills a card; a land milled makes a Treasure; you may cast a spell from among those cards this turn (your own milled card; an opponent's milled card is milled but not cast)
+          const os = otherPlayers(g), mine = g.library[0], theirs = os.map(o => o.library[0]).filter(Boolean);
+          applyEffects(g, [{ type: 'mill', n: 1 }], source, ev, subject); millOpp(g, 1, ev, source);
+          if ((mine && mine.card.a.isLand) || theirs.some(c => c.card.a.isLand)) createTokens(g, { type: 'token', n: 1, tapped: false, creature: false, name: 'Treasure', artifact: true }, 1, ev, source);
+          if (mine && !mine.card.a.isLand && g.graveyard.includes(mine)) { grantPlay(g, mine, { until: 'turn', from: 'graveyard', backYard: true }); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you may cast ${mine.card.name} from your graveyard this turn`, source }); }
+          break; }
+        case 'aflame': {          // T-145 CT35: Nibelheim Aflame: choose a creature you control; it deals damage equal to its power to each other creature; cast from a graveyard: discard your hand, draw four
+          const mine = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0], si = g._spellInst;
+          if (mine) { const n = Math.max(0, powerOf(g, mine));
+            if (n > 0) { for (const q of g.battlefield.filter(q => q !== mine && isCreaturePerm(q) && !q.phased)) hurtCreature(g, q, n, g, si || mine, ev); if (g.opp) for (const q of g.opp.battlefield.filter(q => isCreaturePerm(q) && !q.phased)) hurtCreature(g.opp, q, n, g, si || mine, ev); flushLeaves(g, ev); if (g.opp) flushLeaves(g.opp, ev); }
+            ev.push({ type: 'note', text: `${mine.card.name} deals ${n} damage to each other creature`, source }); }
+          if (si && (si.castYardNow || si.fbCast)) { const h = g.hand.filter(i => i !== si); for (const i of h) { g.hand.splice(g.hand.indexOf(i), 1); g.graveyard.push(i); } ev.push({ type: 'note', text: `Cast from a graveyard: discards ${h.length} card${h.length === 1 ? '' : 's'}, draws four`, source }); draw(g, 4, ev); }
+          break; }
+        case 'lifestream': {          // T-145 CT35: Lifestream's Blessing: X = the greatest power among your creatures; cast from exile (foretold or from a play permission): twice X life as well
+          const X = Math.max(0, ...g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).map(q => powerOf(g, q))), si = g._spellInst, fromExile = !!(si && (si.foretoldTurn != null || (si.permFrom === 'exile' && si.temp != null)));
+          if (X > 0) draw(g, Math.min(X, 30), ev);
+          if (fromExile && X > 0) { ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: cast from exile, gains ${2 * X} life`, source }); gainLife(g, 2 * X, ev, source); }
+          break; }
+        case 'tribeTreasure': {          // T-145 CT35: Orcrist: choose a creature type, a Treasure for each creature you control of that type
+          const t = bestTribeOnBoard(g); if (!t) break;
+          const k = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && hasSubtype(q.card, [t.toLowerCase()])).length;
+          ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: chooses ${t} (${k} creature${k === 1 ? '' : 's'})`, source });
+          if (k) createTokens(g, { type: 'token', n: 1, tapped: false, creature: false, name: 'Treasure', artifact: true }, k, ev, source); break; }
         case 'sacLandsX': {          // T-145 CT35: Nahiri's Lithoforming: sacrifice X lands, draw a card for each, X additional land plays, your lands enter tapped this turn
           const X = Math.max(0, g.xValue || 0), ls = g.battlefield.filter(q => q.asLand && !q.phased).sort((x, y) => (y.tapped ? 1 : 0) - (x.tapped ? 1 : 0) || x.iid - y.iid), vs = ls.slice(0, X);
           for (const v of vs) sacPerm(g, v, ev); if (vs.length) flushLeaves(g, ev);
@@ -10371,7 +10409,9 @@
           break;
         }
         case 'restrictMana': { let cols = f.colors; if (f.anyOne) { const auto = autoColor(g, null); cols = [g.ask && !g.dry ? (decide(g, { kind: 'color', options: ['W', 'U', 'B', 'R', 'G'], def: auto, source }) || auto) : auto]; }          // "two mana of any one color": one color for both
-          for (let i = 0; i < f.amount; i++) g.floating.push({ src: null, colors: new Set(cols), floating: true, restrict: f.R }); ev.push({ type: 'mana', n: f.amount, source }); break; }          // T-139: mana only for some spells (Jaya Ballard, Narset of the Ancient Way)
+          if (f.anyColors) cols = ['W', 'U', 'B', 'R', 'G'];
+          const amt = f.amountOf === 'attackPower' ? g.battlefield.filter(q => q.attacking && isCreaturePerm(q)).reduce((t, q) => t + Math.max(0, powerOf(g, q)), 0) : f.amountOf === 'artifacts' ? g.battlefield.filter(q => q.card.a.isArtifact && !q.phased).length : f.amount;          // T-145 CT35: Klauth (total power of attackers), Karn (artifacts)
+          for (let i = 0; i < amt; i++) g.floating.push({ src: null, colors: new Set(cols), floating: true, restrict: f.R, eot: !!f.keep }); if (amt) ev.push({ type: 'mana', n: amt, source }); break; }          // T-139: mana only for some spells (Jaya Ballard, Narset of the Ancient Way)
         case 'narsetLoot': {                                                                               // T-139: Narset of the Ancient Way -2: draw, may discard; a nonland card discarded deals damage equal to its mana value to a creature or planeswalker
           draw(g, 1, ev); if (!g.hand.length) break;
           const tg = g.opp ? g.opp.battlefield.filter(q => (isCreaturePerm(q) || q.card.a.isPlaneswalker) && targetable(g.opp, q)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0] : null;
