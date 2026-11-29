@@ -33,9 +33,18 @@ for (const n of NAMES.slice(0, 4).concat(['Masked Vandal', "Liliana's Triumph"])
   check('Malevolent Rumble: four revealed, one permanent to hand, three to the graveyard, a Spawn made', n0 - g.library.length === 4 && g.hand.length === 1 && g.graveyard.length === 3 && g.battlefield.some(p => p.card.name === 'Eldrazi Spawn'), g.hand.length + ' ' + g.graveyard.length); }
 { const g = bare(); g.library = [inst(g, 'Nasty End')].concat(g.library); g.library.length = 1; const c0 = g.hand.length; G.applyEffects(g, by('Malevolent Rumble').a.spellFx.filter(f => f.type === 'wrennReveal'), null, [], null);
   check('Malevolent Rumble: an instant or sorcery is not a permanent card (to the graveyard)', g.hand.length === c0 && g.graveyard.length === 1); }
-{ const g = bare(); const v = put(g, 'Masked Vandal'); const t = by('Masked Vandal').a.triggers.find(t => t.fx.some(f => f.type === 'removal'));
+const duel = () => { const pod = G.newPod([deck, deck], [O, O], 5, ['you', 'them'], 0); pod.games.forEach(x => { x.turn = 6; x.hand = []; x.battlefield = []; x.graveyard = []; x.exile = []; x.command = []; x.library = x.library.slice(0, 40); }); return pod.games; };
+{ const t = by('Masked Vandal').a.triggers.find(t => t.fx.some(f => f.type === 'removal'));
   check('Masked Vandal: its removal is marked as needing a creature card from your graveyard', t.fx.some(f => f.yardCost));
-  g.opp = null; const e0 = g.exile.length; G.applyEffects(g, t.fx, v, [], null); check('Masked Vandal with nothing to exile and no graveyard creature: nothing is exiled', g.exile.length === e0); }
-{ const g = bare(); const t = by("Liliana's Triumph").a.spellFx; check("Liliana's Triumph: the discard is conditional on a Liliana planeswalker", t.some(f => f.type === 'edict') && t.some(f => f.type === 'oppDiscard' && f.lilCond));
-  const f = t.find(f => f.type === 'oppDiscard'); const ev = []; G.applyEffects(g, [f], null, ev, null); check("Liliana's Triumph without a Liliana: no discard event", !ev.some(e => /discard/i.test(e.text || ''))); }
+  { const [a, b] = duel(); const v = put(a, 'Masked Vandal'); put(b, 'Sol Ring'); const ev = []; G.applyEffects(a, t.fx, v, ev, null);
+    check('Masked Vandal, no creature card in your graveyard: the opponent\'s Sol Ring stays', b.battlefield.some(q => q.card.name === 'Sol Ring') && !a.exile.length); }
+  { const [a, b] = duel(); const v = put(a, 'Masked Vandal'); put(b, 'Sol Ring'); const sa = inst(a, 'Serra Angel'); a.graveyard.push(sa); const ev = []; G.applyEffects(a, t.fx, v, ev, null);
+    check('Masked Vandal with a creature card in your graveyard: it is exiled and the opponent\'s Sol Ring is exiled', a.exile.includes(sa) && !a.graveyard.includes(sa) && !b.battlefield.some(q => q.card.name === 'Sol Ring'), a.exile.length + ' ' + b.battlefield.length); }
+  { const [a, b] = duel(); const v = put(a, 'Masked Vandal'); const sa = inst(a, 'Serra Angel'); a.graveyard.push(sa); G.applyEffects(a, t.fx, v, [], null);
+    check('Masked Vandal with no artifact or enchantment to exile: the graveyard card is kept', a.graveyard.includes(sa)); } }
+{ const sp = by("Liliana's Triumph").a.spellFx; check("Liliana's Triumph: edict plus a conditional discard", sp.some(f => f.type === 'edict') && sp.some(f => f.type === 'oppDiscard' && f.lilCond));
+  const run = lil => { const [a, b] = duel(); if (lil) put(a, 'Liliana, the Last Hope'); put(b, 'Serra Angel'); b.hand = [inst(b, 'Forest'), inst(b, 'Sol Ring')]; const c = inst(a, "Liliana's Triumph"); a.hand = [c]; G.applyEffects(a, sp, null, [], null); return b; };
+  const w = run(true), wo = run(false);
+  check("Liliana's Triumph with a Liliana planeswalker: the opponent sacrifices their creature and discards a card", !w.battlefield.some(q => q.card.name === 'Serra Angel') && w.hand.length === 1 && w.graveyard.length >= 1, w.hand.length);
+  check("Liliana's Triumph without one: the creature is sacrificed, no discard", !wo.battlefield.some(q => q.card.name === 'Serra Angel') && wo.hand.length === 2, wo.hand.length); }
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
