@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 247,
+      "lines": [
+        "Layer rules, power and toughness: when two effects each set a creature's base power and toughness, the later one wins, and it replaces abilities that define its size (Body of Knowledge under Biomass Mutation is a 2/2). Counters and pumps still apply on top.",
+        "Taught on the built-in decks: Archdruid's Charm and Bridgeworks Battle fight as one effect; Snakeskin Veil, Felidar Retreat, Inspiring Call and Tamiyo's Safekeeping grant their keywords; Legion Warboss's Goblin attacks."
+      ]
+    },
+    {
       "v": 246,
       "lines": [
         "Groundwork for the layer rules (CR 613): every permanent now carries a timestamp, and ICEYfish can list each effect that changes a creature's power, toughness and abilities, in rules order. Nothing plays differently yet; the layer fixes build on this."
