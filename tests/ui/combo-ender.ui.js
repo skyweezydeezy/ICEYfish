@@ -88,11 +88,11 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.click('[data-tab=table]').catch(() => {});
   await p.evaluate(() => { const f = document.querySelector('#tFast'); if (f && !f.checked) f.click(); });
   let pf = null;
-  for (let k = 0; k < 14 && !pf; k++) {
+  for (let k = 0; k < 6 && !pf; k++) {
     await p.click('#tNew'); await p.waitForFunction(() => window.__isf.game, null, { timeout: 30000 });
-    await p.evaluate(() => { document.querySelector('#tAutoToN').value = 8; });
+    await p.evaluate(() => { document.querySelector('#tAutoToN').value = 14; });
     await p.evaluate(() => document.querySelector('#tAutoTo').click());          // (a click on its number box does nothing)
-    await p.waitForFunction(() => { const g = window.__isf.game; return g && (g.killTurn != null || g.turn >= 8); }, null, { timeout: 120000 }).catch(() => {});
+    await p.waitForFunction(() => { const g = window.__isf.game; return g && !window.__isf.busy && (g.killTurn != null || g.turn >= 14); }, null, { timeout: 120000 }).catch(() => {});
     pf = await p.evaluate(() => { const g = window.__isf.game; return g && g.killTurn != null ? { t: g.killTurn, kind: g.winBy && g.winBy.kind } : null; });
   }
   check('a Practice game ended in a kill (a goldfish combo kill is rare, about 1 game in 30, so any kill is accepted)', !!pf, JSON.stringify(pf));
