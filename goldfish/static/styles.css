@@ -1330,8 +1330,12 @@ details.fold > summary:hover b { color: var(--ice-2, #d6f1ff); }
 .fs-btn[hidden] { display: none; }
 body.tfocus { --topbar-h: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)); }
 body.tfocus { overflow: hidden; }                       /* no page scrolling while a table is open */
-body.tfocus .topbar { display: none; }
-body.tfocus.tbar-open .topbar { display: flex; position: fixed; top: 0; left: 0; right: 0; z-index: 420; box-shadow: 0 14px 40px rgba(0,0,0,.65); }   /* T-147: the same bar as on every tab, laid over the table */
+/* T-149: during a game the bar waits just off the top of the screen (fixed, so the table never changes height) and slides in (transform only) when the player
+   moves to another page (tab, menu, Back) or pulls the screen down from the top edge; app.js adds .tbar-open and puts it away again after a few idle seconds. */
+body.tfocus .topbar { display: flex; position: fixed; top: 0; left: 0; right: 0; z-index: 420; transform: translateY(-110%); visibility: hidden; transition: transform .2s ease, visibility 0s .2s; }
+body.tfocus.tbar-open .topbar { transform: none; visibility: visible; transition: transform .2s ease, visibility 0s; box-shadow: 0 14px 40px rgba(0,0,0,.65); }   /* T-147: the same bar as on every tab, laid over the table */
+body.tfocus, body.tfocus main { overscroll-behavior: none; }   /* a pull from the top edge shows the bar; it must not also refresh the page on iOS Safari */
+@media (prefers-reduced-motion: reduce) { body.tfocus .topbar, body.tfocus.tbar-open .topbar { transition: none; } }
 body.tfocus .site-footer, body.tfocus .teach-banner { display: none; }
 body.tfocus main { padding: calc(4px + env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(6px, env(safe-area-inset-left, 0px)); max-width: none; }
 body.tfocus .focus-menu { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; min-height: 36px; padding: 2px 8px; font-size: 18px; line-height: 1; flex: none; }

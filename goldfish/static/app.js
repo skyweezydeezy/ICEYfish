@@ -47,7 +47,7 @@
   $$('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   const dirty = () => window.dispatchEvent(new Event('isf-dirty'));          // something worth remembering changed (remember.js saves it shortly)
   function showTab(t) {
-    document.body.dataset.view = t; document.body.classList.remove('tleft', 'tbar-open'); if (window.__isfFocus) window.__isfFocus.apply();
+    document.body.dataset.view = t; document.body.classList.remove('tleft', 'tbar-open'); if (window.__isfFocus) { window.__isfFocus.apply(); window.__isfFocus.reveal(); }   // T-149: moving to a page shows the bar (over a table)
     $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
     $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + t));
     if (t === 'hands' && S.deck) renderOpenLandsChart();
@@ -1597,11 +1597,36 @@
     const g = (v === 'duel' || v === 'pod') && document.querySelector('#tab-' + v + ' .vs-game');
     return !!g && !g.hidden;
   };
+  // T-149: the bar shows only when the player is moving between pages (tab, menu, Back) or pulls the screen down from the top edge, and goes away
+  // again after IDLE ms with no touch on it, or when the player taps the table or swipes up.
+  const IDLE = 4000; let hideT = 0, down = false;
+  const barOpen = () => document.body.classList.contains('tbar-open');
+  const hideBar = () => { clearTimeout(hideT); if (down) { hideT = setTimeout(hideBar, 600); return; } document.body.classList.remove('tbar-open'); };
+  const holdBar = () => { clearTimeout(hideT); hideT = setTimeout(hideBar, IDLE); };
+  const revealBar = () => { if (!document.body.classList.contains('tfocus')) return; document.body.classList.add('tbar-open'); holdBar(); };
+  window.addEventListener('popstate', revealBar); window.addEventListener('hashchange', revealBar);
+  { let sy = null, sx = 0, mode = '', t0 = 0;                          // one drag at a time: from the top edge (reveal) or anywhere while the bar is shown (swipe up puts it away)
+    const EDGE = 28, MOVE = 36;
+    const begin = (x, y, tgt) => { down = true; sx = x; sy = y; t0 = Date.now(); const t = tgt && tgt.closest ? tgt : null;
+      mode = !document.body.classList.contains('tfocus') ? '' : barOpen() ? (t && t.closest('.topbar') ? 'hold' : 'up') : (y <= EDGE && !(t && t.closest('.card, [draggable=true]')) ? 'pull' : ''); if (mode === 'hold') holdBar(); };
+    const move = (x, y, ev) => { if (sy === null || !mode) return; const dy = y - sy, dx = x - sx;
+      if (mode === 'pull' && dy > MOVE && dy > Math.abs(dx)) { mode = ''; revealBar(); }
+      else if (mode === 'up' && dy < -MOVE && -dy > Math.abs(dx)) { mode = ''; down = false; hideBar(); }
+      else if (mode === 'pull' && dy > 6 && ev && ev.cancelable) ev.preventDefault(); };
+    const end = () => { down = false; sy = null; mode = ''; if (barOpen()) holdBar(); };
+    document.addEventListener('touchstart', e => { const t = e.touches[0]; if (e.touches.length === 1) begin(t.clientX, t.clientY, e.target); else end(); }, { passive: true, capture: true });
+    document.addEventListener('touchmove', e => { const t = e.touches[0]; move(t.clientX, t.clientY, e); }, { passive: false, capture: true });
+    document.addEventListener('touchend', end, { passive: true, capture: true }); document.addEventListener('touchcancel', e => { if (mode === 'pull') { const t = e.changedTouches[0]; if (t && t.clientY - sy > 12) revealBar(); } else if (mode === 'up') { const t = e.changedTouches[0]; if (t && sy - t.clientY > 12) { down = false; hideBar(); } } end(); }, { passive: true, capture: true });   // the browser took the pull over (scroll or refresh gesture): it still counts
+    document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) begin(e.clientX, e.clientY, e.target); }, true);
+    document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.buttons === 1) move(e.clientX, e.clientY, null); }, true);
+    document.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') end(); }, true);
+    document.addEventListener('wheel', e => { if (document.body.classList.contains('tfocus') && e.deltaY < -2 && !barOpen() && !e.target.closest('.vs-log, .table-log, .card-box')) { let n = e.target, top = true; while (n && n !== document.body) { if (n.scrollTop > 0) { top = false; break; } n = n.parentElement; } if (top) revealBar(); } }, { passive: true, capture: true });
+  }
   function applyFocus() {
     const f = lsFocus(), on = (f ? f === 'on' : !navigator.webdriver) && tableOpen() && !document.body.classList.contains('tleft');
     document.body.classList.toggle('tfocus', on);
     if (on) window.scrollTo(0, 0);
-    if (!on) document.body.classList.remove('tbar-open');
+    if (!on) { document.body.classList.remove('tbar-open'); clearTimeout(hideT); }
     setTopbarH(); requestAnimationFrame(refit);
   }
   new MutationObserver(applyFocus).observe(document.querySelector('main'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
@@ -1616,18 +1641,19 @@
   }
   document.addEventListener('click', e => {
     const t = e.target.closest ? e.target : e.target.parentElement; if (!t) return;
-    if (t.closest('.focus-menu')) { e.stopPropagation(); document.body.classList.toggle('tbar-open'); return; }
+    if (t.closest('.focus-menu')) { e.stopPropagation(); if (barOpen()) hideBar(); else revealBar(); return; }
     if (t.closest('.focus-leave')) { document.body.classList.add('tleft'); applyFocus(); return; }               // back to the tab's settings
     if (t.closest('.fs-btn')) { fsToggle(); return; }
     { const lt = t.closest('.vs-logtog'); if (lt) { e.stopPropagation(); lt.closest('.vs-game').classList.toggle('log-open'); return; } }
     { const g = document.querySelector('.vs-game.log-open'); if (g && !t.closest('.vs-game > .card-box')) g.classList.remove('log-open'); }
     if (t.closest('.vs-new') || t.closest('#tNew')) { document.body.classList.remove('tleft'); setTimeout(applyFocus); }
     if (fsOk && !fsOn() && fsWanted() && t.closest('.tab[data-tab=table], .tab[data-tab=duel], .tab[data-tab=pod]')) fsToggle();   // chose Fullscreen once: a table opens in it again (a tap, so the browser allows it)
-    if (document.body.classList.contains('tbar-open') && !t.closest('.topbar, #tutorial')) document.body.classList.remove('tbar-open');
+    if (barOpen() && !t.closest('.topbar, #tutorial')) hideBar();
+    else if (barOpen() && t.closest('.topbar')) holdBar();
   }, true);
   document.querySelectorAll('.fs-btn').forEach(b => { b.hidden = !fsOk; });
   document.addEventListener('fullscreenchange', () => document.querySelectorAll('.fs-btn').forEach(b => b.classList.toggle('on', fsOn())));
-  window.__isfFocus = { apply: applyFocus };
+  window.__isfFocus = { apply: applyFocus, reveal: revealBar, hide: hideBar };
   applyFocus();
   // game log: a drawer on phones and tablets
   const logBox = $('.table-log');
