@@ -579,10 +579,11 @@
     if (/return up to one target nonland permanent to its owner's hand/i.test(text)) fx.push({ type: 'bounce', what: 'nonland' });          // Karn's Temporal Sundering
     if (/return up to one target artifact, creature, or enchantment to its owner's hand/i.test(text)) fx.push({ type: 'bounce', what: 'nonland' });          // Teferi, Time Raveler
     // Interaction (used in mirror matches; inert against a goldfish): removal, bounce, burn at a creature, edicts, sweepers
-    if ((m = text.match(/\b(destroy|exile) (?:up to one |another )?target (nonland permanent|permanent|creature or planeswalker|artifact or enchantment|artifact|enchantment|planeswalker|(?:non[a-z]+ |attacking |tapped |nontoken )?creature)\b(?! you control)/i))) {
-      const w = m[2].toLowerCase();
-      const what = /nonland/.test(w) ? 'nonland' : w === 'permanent' ? 'permanent' : /creature or planeswalker/.test(w) ? 'creatureOrPw' : /artifact or enchantment/.test(w) ? 'artOrEnch' : w === 'artifact' ? 'artifact' : w === 'enchantment' ? 'enchantment' : w === 'planeswalker' ? 'planeswalker' : 'creature';
+    if ((m = text.match(/\b(destroy|exile) (?:up to one |another )?target (nonland permanent|permanent|creature or planeswalker|artifact or enchantment|artifact|enchantment|planeswalker|(?:(?:non-?[a-z]+,? (?:(?:and|or) )?)+|attacking |tapped )?creature)\b(?! you control)/i))) {
+      const w = m[2].toLowerCase(), excl = /^non/.test(w) && /creature$/.test(w) ? parseExcl(w) : null;          // T-146: "nonblack", "nonartifact", "non-Vampire, non-Werewolf" creature: the colour / type exclusion is kept on the effect
+      const what = excl ? 'creature' : /nonland/.test(w) ? 'nonland' : w === 'permanent' ? 'permanent' : /creature or planeswalker/.test(w) ? 'creatureOrPw' : /artifact or enchantment/.test(w) ? 'artOrEnch' : w === 'artifact' ? 'artifact' : w === 'enchantment' ? 'enchantment' : w === 'planeswalker' ? 'planeswalker' : 'creature';
       const rf = { type: 'removal', how: m[1].toLowerCase(), what };
+      if (excl) rf.excl = excl;
       let gm = text.match(new RegExp('(?:its|that (?:creature|permanent)\'s|their) controller creates ' + NRE + ' (tapped )?(?:(\\d+|x)\\/(\\d+|x) )?([a-z ,]*?)((?:artifact |enchantment )*)creature tokens?(?: with ([a-z ,]+?))?(?=\\.|,|$)', 'i'));
       if (gm) rf.give = parseTokenSpec(gm);
       else if ((gm = text.match(/(?:its|that (?:creature|permanent)'s) controller creates (a|an|one|two|three|\d+) (Treasure|Food|Clue) tokens?/i))) rf.give = { type: 'token', n: num(gm[1]), creature: false, artifact: true, name: gm[2][0].toUpperCase() + gm[2].slice(1).toLowerCase() };
@@ -16943,6 +16944,20 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (p.card.commander) s += 3;
     return s;
   }
+  // T-146: "destroy target nonblack creature" and kin. parseExcl reads the "non-" words (colour, card type, creature type); exclOk says whether a permanent passes.
+  const EXCL_COL = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }, EXCL_TYPE = new Set(['artifact', 'land', 'legendary', 'token', 'creature', 'enchantment', 'planeswalker']);
+  function parseExcl(w) {
+    const ex = { col: [], not: [], sub: [] };
+    for (const m of w.matchAll(/non-?([a-z]+)/g)) { const x = m[1]; if (EXCL_COL[x]) ex.col.push(EXCL_COL[x]); else if (EXCL_TYPE.has(x)) ex.not.push(x); else ex.sub.push(x[0].toUpperCase() + x.slice(1)); }
+    return ex.sub.includes('Outlaw') ? null : ex;          // "non-outlaw" (Shoot the Sheriff) is a group of five creature types: not expressed, so no approximation
+  }
+  function exclOk(g, o, p, ex) {
+    if (!ex) return true;
+    const a = p.card.a, cs = colorsOf(o, p.card);
+    if (ex.col.some(c => cs.includes(c))) return false;
+    for (const t of ex.not) if (t === 'artifact' ? a.isArtifact : t === 'land' ? p.asLand : t === 'legendary' ? a.isLegendary : t === 'token' ? p.token : t === 'creature' ? isCreaturePerm(p) : t === 'enchantment' ? a.isEnchantment : a.isPlaneswalker) return false;
+    return !ex.sub.some(t => hasCreatureType(p.card, t));
+  }
   function removalTargets(g, f) {
     const d = g.opp, out = [];
     if (!d) return out;
@@ -16957,6 +16972,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.mvMax != null && (p.card.a.mv || 0) > (f.revolt && g.leftSeq === turnSeq(g) ? f.revolt : f.mvMax)) continue;          // Fatal Push: 2 or less, 4 or less with revolt
       if (f.colorless && colorsOf(d, p.card).length) continue;          // Goblin Cratermaker: colorless only
       if (f.nonblack && colorsOf(d, p.card).includes('B')) continue;          // Reckless Spite: nonblack creatures
+      if (f.excl && !exclOk(g, d, p, f.excl)) continue;          // T-146: Doom Blade, Go for the Throat, Cast Down ...
       if (f.nontoken && p.token) continue;          // Skyclave Apparition
       if (f.noncreature && isCreaturePerm(p)) continue;          // Thief of Existence
       if (f.how === 'destroy' && indestructible(d, p)) continue;
@@ -16999,7 +17015,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // CR 608.2b: the target must still be on the battlefield, of the right kind and not hexproof / shroud / protected now
   function lockLegal(g, t, f) {
     const o = holderOf(g, t);
-    return !!o && (f.noTarget || o === g || targetable(o, t)) && (f.what !== 'creature' || isCreaturePerm(t)) && !(f.nonblack && colorsOf(o, t.card).includes('B'));
+    return !!o && (f.noTarget || o === g || targetable(o, t)) && (f.what !== 'creature' || isCreaturePerm(t)) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl));
   }
   const lockLegalCtr = (g, t) => !!t && g.battlefield.includes(t) && isCreaturePerm(t);          // T-143 (B): counters go on your own creature, which must still be there
   // T-143 group F: a card in a graveyard stays a legal target while it is still in that graveyard (CR 608.2b)
