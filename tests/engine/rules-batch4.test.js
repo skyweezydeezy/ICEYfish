@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8'));
 const store = {}; idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ["Urza's Saga", 'Panharmonicon', 'War Room', 'Mystic Sanctuary', 'Command Beacon', 'Mosswort Bridge', 'Sword of the Animist', 'Enduring Vitality', 'Academy Ruins', 'Simian Spirit Guide', 'Voice of Victory', 'Field of the Dead', 'Underworld Breach', 'Marionette Apprentice', 'Fanatic of Rhonas', 'Kessig Wolf Run', 'Beastmaster Ascension', 'Anger', 'Wizard Class', 'Return of the Wildspeaker', "Rishkar's Expertise", 'Archaeomancer', 'Burnished Hart', 'Mindless Automaton', 'Sol Ring', 'Lightning Bolt', 'Gemstone Caverns', 'Leyline of Anticipation'];
+const NAMES = ['Island', "Urza's Saga", 'Panharmonicon', 'War Room', 'Mystic Sanctuary', 'Command Beacon', 'Mosswort Bridge', 'Sword of the Animist', 'Enduring Vitality', 'Academy Ruins', 'Simian Spirit Guide', 'Voice of Victory', 'Field of the Dead', 'Underworld Breach', 'Marionette Apprentice', 'Fanatic of Rhonas', 'Kessig Wolf Run', 'Beastmaster Ascension', 'Anger', 'Wizard Class', 'Return of the Wildspeaker', "Rishkar's Expertise", 'Archaeomancer', 'Burnished Hart', 'Mindless Automaton', 'Sol Ring', 'Lightning Bolt', 'Gemstone Caverns', 'Leyline of Anticipation'];
 const cards = base.cards.filter(c => !c.commander && !NAMES.includes(c.name)).slice(0, 45).concat(NAMES.map(n => base.cards.find(c => c.name === n) || find(n)));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -37,7 +37,7 @@ for (const n of NAMES.filter(n => !['Mindless Automaton', 'Sol Ring', 'Lightning
 { const g = bare(); g.life = 40; putOn(g, 'War Room'); lands(g, 3); g.library = g.library.slice(0, 20); const h = g.hand.length; G.useAbilities(g);
   check('War Room: {3}, {T}, pay life to draw a card', g.hand.length === h + 1 && g.life < 40, `${g.hand.length - h}/${40 - g.life}`); }
 // Mystic Sanctuary, Archaeomancer
-{ const g = bare(); g.graveyard = [inst(g, 'Lightning Bolt')]; putOn(g, 'Mystic Sanctuary'); check('Mystic Sanctuary puts an instant or sorcery from the graveyard on top', g.library[0].card.name === 'Lightning Bolt'); }
+{ const g = bare(); g.graveyard = [inst(g, 'Lightning Bolt')]; for (let i = 0; i < 3; i++) putOn(g, 'Island'); putOn(g, 'Mystic Sanctuary'); check('Mystic Sanctuary puts an instant or sorcery from the graveyard on top', g.library[0].card.name === 'Lightning Bolt'); }
 // opening hand
 { const g = G.newGame(deck, Object.assign({}, O, { onPlay: true }), 9); g.library = [inst(g, 'Leyline of Anticipation')].concat(g.library); G.mulligan(g);
   check('Leyline of Anticipation in the opening hand starts on the battlefield', g.battlefield.some(p => p.card.name === 'Leyline of Anticipation') || !g.openingHand); }

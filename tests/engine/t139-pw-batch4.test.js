@@ -69,7 +69,7 @@ T('Ral, Storm Conduit -2: the next instant or sorcery is copied', () => {
   check('Harmonize (draw three) is cast and copied: six cards drawn', g.hand.length - (n0 - 1) === 6 && !g.twinfernoTurn, g.hand.length - (n0 - 1));
 });
 T('Estrid +2: untap each enchanted permanent you control', () => {
-  const g = duel()[0]; const e = putOn(g, 'Estrid, the Masked'); const t = putOn(g, 'Sol Ring'); t.tapped = true; const au = putOn(g, 'Animate Dead'); au.attachedTo = t.iid; act(g, e, pwa(g, 'Estrid, the Masked', 2));
+  const g = duel()[0]; const e = putOn(g, 'Estrid, the Masked'); const t = putOn(g, 'Sol Ring'); t.tapped = true; const au = G.enterWithTriggers(g, inst(g, 'Animate Dead'), { silent: true }, []); au.attachedTo = t.iid; act(g, e, pwa(g, 'Estrid, the Masked', 2));
   check('the enchanted Sol Ring untaps', !t.tapped);
 });
 

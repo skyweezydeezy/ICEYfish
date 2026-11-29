@@ -1,9 +1,7 @@
 Abdel Adrian, Gorion's Ward: When ~ enters, exile any number of other nonland permanents 
-Animate Dead: When ~ enters, if it's on the battlefield, it loses "enchant
 Archdruid's Charm: Search your library for a creature or land card and reveal i
 Auratouched Mage: When ~ enters, search your library for an Aura card that cou
 Benefactor's Draught: Untap all creatures. Until end of turn, whenever a creature 
-Beseech the Mirror: Search your library for a card, exile it face down, then shu
 Bumi, Unleashed: Whenever ~ deals combat damage to a player, untap all lands 
 Chain Lightning: ~ deals 3 damage to any target. Then that player or that per
 Chain of Vapor: Return target nonland permanent to its owner's hand. Then th
@@ -16,12 +14,10 @@ Kozilek's Return: Whenever you cast an Eldrazi creature spell with mana value
 Kozilek, the Broken Reality: When you cast ~, up to two target players each manifest two 
 Lethal Scheme: Destroy target creature or planeswalker. Each creature that 
 Malcolm, Alluring Scoundrel: Whenever ~ deals combat damage to a player, put a chorus cou
-Necromancy: When ~ enters, if it's on the battlefield, it becomes an Aur
 Ripples of Potential: Proliferate, then choose any number of permanents you contro
 Sevinne's Reclamation: Return target permanent card with mana value 3 or less from 
 Titania's Command: Exile target player's graveyard. You gain 1 life for each ca
 Turntimber Symbiosis // Turntimber, Serpentine Wood: Look at the top seven cards of your library. You may put a c
 Ultima, Origin of Oblivion: Whenever ~ attacks, put a blight counter on target land. For
-Veil of Summer: Draw a card if an opponent has cast a blue or black spell th
 Xolatoyac, the Smiling Flood: Whenever ~ enters or attacks, put a flood counter on target 
 Yavimaya Bloomsage // Channel: At the beginning of your end step, put a +1/+1 counter on ta
