@@ -64,14 +64,14 @@
   const FOLD_SHUT = /^(Curve wall|Lands & mana|How the engine reads|Sample games|When each card gets played|What a keepable|Play many games|Tags|Lands in your opening|Combos and win|Mirror match|Two-faced|Policy lab|Tune|A\/B test|Swaps|Raise your combo)/i;
   const FOLD_SHUT_PHONE = /^(Mana available|Hitting every|Commander cast|Goldfish kill|Total damage|Board power)/i;
   const foldDefault = () => { try { const f = localStorage.getItem('isf_fold'); if (f) return f === 'on'; } catch (e) {} return !navigator.webdriver; };   // scripted browsers keep every box open unless isf_fold = on
+  const shutByDefault = title => foldDefault() && (FOLD_SHUT.test(title) || (window.matchMedia('(max-width: 700px)').matches && FOLD_SHUT_PHONE.test(title)));
   function foldBoxes() {
-    const phone = window.matchMedia('(max-width: 700px)').matches;
     document.querySelectorAll('main .card-box:not([data-fold])').forEach(box => {
       if (box.closest('.vs-game') || box.classList.contains('deck-input') || box.classList.contains('rm-box')) return;
       const hd = box.querySelector(':scope > .box-head, :scope > h2'); if (!hd) return;
       const title = (hd.querySelector('h2') || hd).textContent.trim();
       box.dataset.fold = '1';
-      if (foldDefault() && (FOLD_SHUT.test(title) || (phone && FOLD_SHUT_PHONE.test(title)))) box.classList.add('box-closed');
+      if (shutByDefault(title)) box.classList.add('box-closed');
     });
   }
   document.addEventListener('click', e => {
@@ -445,6 +445,7 @@
         return false;
       }
     }
+    const changed = deckChanged(S.cards, cards);          // a different deck (not a small edit of the same one): the Build tab goes back to its default view
     S.cards = cards; S.loaded = r;          // r: the tutorial puts the person's deck back with setDeck(r) after its sample game
     S.tokens = r.tokens || [];
     S.deck = G.buildDeck(cards, S.tokens, currentPolicy().tribe);
@@ -465,15 +466,36 @@
     }
     const noImg = S.deck.unique.filter(c => !(c.images || []).length && !(c.remote_images || []).length);
     if (noImg.length) add('warn', `No local image for: ${noImg.map(c => esc(c.name)).join(', ')}`);
+    if (changed) resetBuildView();
     renderDeck();
     renderProfile();
     foldTags(); buildTags(); renderTags();
     fillLabChoices();
     renderCoverage();
     $('#handStage').innerHTML = '<div class="empty-note">Draw a hand.</div>'; $('#handGrid').innerHTML = ''; H = null;
+    if (changed) requestAnimationFrame(() => { if (document.body.dataset.view === 'deck' || !document.body.dataset.view) window.scrollTo(0, 0); });
     dirty();
   }
 
+  // ---- Build tab: back to the default view when the deck changes. Only the PHYSICAL state resets (folds, open hints, search boxes, popups, scroll).
+  // Nothing saved is touched: seeds (isf_fastest and the offset Search again uses), recordings, saved decks, results and every setting stay in localStorage.
+  const nameSet = cs => new Set((cs || []).map(c => c.name));
+  function deckChanged(prev, next) {
+    if (!prev || !prev.length) return false;          // nothing was loaded before (a start-up restore keeps the remembered view)
+    const a = nameSet(prev), b = nameSet(next); let both = 0; a.forEach(n => { if (b.has(n)) both++; });
+    const cm = cs => (cs || []).filter(c => c.commander).map(c => c.name).sort().join('|');
+    return cm(prev) !== cm(next) || both / Math.max(a.size, b.size, 1) < 0.8;          // another commander, or fewer than 80% of the cards in common
+  }
+  const BUILD_DEFAULT_OPEN = new Map([...document.querySelectorAll('#tab-deck details')].map(d => [d, d.open]));
+  function resetBuildView() {
+    const tab = $('#tab-deck'); if (!tab) return;
+    BUILD_DEFAULT_OPEN.forEach((open, d) => { d.open = open; });
+    tab.querySelectorAll('.card-box[data-fold]').forEach(box => { const hd = box.querySelector(':scope > .box-head, :scope > h2'); box.classList.toggle('box-closed', !!hd && shutByDefault((hd.querySelector('h2') || hd).textContent.trim())); });
+    tab.querySelectorAll('.info-tog.on').forEach(t => t.click());          // every ⓘ hint folded again
+    const gaps = $('#covOnlyGaps'); if (gaps) gaps.checked = true;          // the filters and search boxes of the tab (the tag search is cleared by foldTags)
+    try { closeManager(); lbClose(); closeCtx(); } catch (e) { /* a popup that is not built yet */ }
+    window.dispatchEvent(new CustomEvent('isf-build-reset'));
+  }
   // ---- strengths and weaknesses (profile.js): from the decklist, plus the kill speed once a simulation has run ----
   function renderProfile(sim) {
     const box = $('#deckProfile');
@@ -565,10 +587,12 @@
 
   function renderDeck() {
     const k = deckCounts();
-    $('#deckTiles').innerHTML = tile('Cards', k.total, S.deck.commanders.length ? 'incl. commander' : '') +
+    const tiles = $('#deckTiles'), watch = $('#deckWatch');          // the Fastest-win box sits in the tile grid, in the free space after the last tile
+    tiles.innerHTML = tile('Cards', k.total, S.deck.commanders.length ? 'incl. commander' : '') +
       tile('Lands', k.lands, k.mdfc ? `+${k.mdfc} MDFC land backs` : `${(k.lands / k.lib * 100).toFixed(0)}% of library`) +
       tile('Ramp pieces', k.ramp, 'rocks, dorks, land fetch') + tile('Card draw', k.draw, 'simple "draw N" effects') +
       tile('Creatures', k.creatures, '') + tile('Avg mana value', k.avgMv.toFixed(2), 'non-land cards');
+    if (watch) tiles.appendChild(watch);
     // curve wall
     const wall = $('#curveWall'); wall.innerHTML = ''; wall.classList.remove('empty-note');
     const cols = {};
