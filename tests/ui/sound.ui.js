@@ -193,7 +193,7 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
   // ---- phones: the button is still reachable everywhere ----
   await p.setViewportSize({ width: 390, height: 780 });
   await p.click('[data-tab=table]');
-  check('phone, Goldfish Table: the button sits in the table toolbar', await p.isVisible('.table-sound') && !(await p.isVisible('.top-sound')));
+  check('phone, Goldfish Table: the button is in the top bar, as on every tab (T-147)', await p.isVisible('.top-sound') && !(await p.isVisible('.table-sound')));
   await p.click('[data-tab=deck]');
   check('phone, other tabs: the button is in the top bar', await p.isVisible('.top-sound'));
   check('phone: the page does not scroll sideways', await A(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
