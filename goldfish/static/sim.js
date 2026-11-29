@@ -3115,7 +3115,7 @@
       if (/^change the target of target spell or ability with a single target/i.test(line) || /^~ deals? \d+ damage to target attacking or blocking creature/i.test(line) || /^\{1\}: permanents your opponents control lose hexproof and indestructible/i.test(line) || /^other creatures you control have "ward/i.test(line) || /^gift an? /i.test(line) || /^if you control three or more artifacts, exile that creature/i.test(line) || /^your opponents can't cast spells during your turn/i.test(line) || /^no more than one creature can (attack|block) each combat/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // only matters against an opponent's spells and creatures
       if (/^creatures you control can boast twice/i.test(line) || /^\{t\}: target nonland permanent becomes an artifact/i.test(line) || /^(?:you may cast spells (?:this turn )?as though they had flash|\{1\}, \{t\}, sacrifice ~: you may cast spells this turn as though they had flash)/i.test(line) || /^\{4\}: put ~ from your hand onto the battlefield/i.test(line) || /^\{1\}, \{t\}: move a counter from target permanent you control onto a second target permanent/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }          // instant-speed or combo-only lines: nothing changes in a goldfish
       { const wr = line.match(/^((?:\{[^}]+\}(?:, )?)*)\{t\}, pay life equal to the number of colors in your commanders?'? color identity: draw a card/i); if (wr) { a.lifeDraw = { cost: parseCost(wr[1]) }; rec.status = 'ok'; continue; } }          // War Room
-      if (/^when ~ enters untapped, you may put target instant or sorcery card from your graveyard on top of your library/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'yardToTop', instsorc: true }], text: raw }); rec.status = 'ok'; continue; }          // Mystic Sanctuary
+      if (/^when ~ enters untapped, you may put target instant or sorcery card from your graveyard on top of your library/i.test(line)) { a.triggers.push({ kinds: ['etb'], untappedOnly: true, fx: [{ type: 'yardToTop', instsorc: true }], text: raw }); rec.status = 'ok'; continue; }          // Mystic Sanctuary: only if it entered untapped (CR 603.6a: the state as it entered)
       if (/^if ~ is in your opening hand(?: and you're not the starting player)?, you may begin the game with/i.test(line)) { a.openStart = /not the starting player/i.test(line) ? 'draw' : 'any'; rec.status = 'ok'; continue; }          // Leylines, Gemstone Caverns
       if (/^\{t\}: add \{c\}\. if ~ has a luck counter on it, instead add one mana of any color/i.test(line)) { a.produceLuck = true; rec.status = 'ok'; continue; }
       if (/^\{t\}, sacrifice ~: put your commander into your hand from the command zone/i.test(line)) { a.beacon = true; rec.status = 'ok'; continue; }          // Command Beacon
@@ -3932,10 +3932,14 @@
       else if (/enters( the battlefield)? tapped unless you control two or more basic lands/i.test(text)) a.tapCond = { kind: 'basicLands', min: 2 };
       else if (/enters( the battlefield)? tapped unless you control two or fewer other lands/i.test(text)) a.tapCond = { kind: 'fewLands', max: 2 };
       else if (/enters( the battlefield)? tapped unless you control (?:a|an) legendary creature/i.test(text)) a.tapCond = { kind: 'legendaryCreature' };
+      else if (/enters( the battlefield)? tapped unless it's your first, second, or third turn of the game/i.test(text)) a.tapCond = { kind: 'earlyTurn', max: 3 };          // Starting Town: g.turn counts your own turns
+      else if ((mm = text.match(/enters( the battlefield)? tapped unless your opponents control (\w+) or more lands/i)) && NUM[mm[2].toLowerCase()]) a.tapCond = { kind: 'oppLands', min: NUM[mm[2].toLowerCase()] };          // the Turbulent lands: all your opponents' lands together
+      else if ((mm = text.match(/enters( the battlefield)? tapped unless you control (\w+) or more other ([A-Za-z]+?)s\b/i)) && NUM[mm[2].toLowerCase()]) a.tapCond = { kind: 'otherType', min: NUM[mm[2].toLowerCase()], type: mm[3] };          // Mystic Sanctuary: three or more other Islands
       else if ((mm = text.match(/enters( the battlefield)? tapped unless you control (?:a|an) ([A-Za-z]+)(?: or (?:a|an) ([A-Za-z]+))?/i))) a.tapCond = { kind: 'types', types: [mm[2], mm[3]].filter(Boolean) };
       else if ((mm = text.match(/you may reveal (?:a|an) ([A-Za-z]+)(?: or (?:a|an)? ?([A-Za-z]+))? card from your hand\. If you don't[^.]*tapped/i))) a.tapCond = { kind: 'reveal', types: [mm[1], mm[2]].filter(Boolean) };
       else if ((mm = text.match(/you may pay (\d+) life\. If you don't[^.]*enters tapped/i))) a.tapCond = { kind: 'shock', life: +mm[1] };
-      a.coverage.forEach(c => { if (/enters( the battlefield)? tapped|you may (reveal|pay)/i.test(c.text)) { c.status = 'ok'; c.tag = null; } });
+      a.coverage.forEach(c => { if (/enters( the battlefield)? tapped|you may (reveal|pay)/i.test(c.text)) { if (a.tapCond || !/unless|you may (reveal|pay)|if you don't/i.test(c.text)) { c.status = 'ok'; c.tag = null; } else { c.status = 'partial'; c.tag = 'approx'; } } });          // a conditional "enters tapped" reads ok only when landEntersTapped builds the condition
+      a.triggers.forEach(t => { if (/^when (?:~|this land) enters untapped\b/i.test(t.text || '')) t.untappedOnly = true; });          // "When this land enters untapped, ...": only when it did (Mystic Sanctuary, Dwarven Mine, Gingerbread Cabin, Idyllic Grange, Witch's Cottage)
       a.triggers = a.triggers.filter(t => t.keepRamp || !t.fx.every(f => f.type === 'ramp'));          // Flagstones of Trokair keeps its own
       a.coverageLevel = a.coverage.some(c => c.status === 'ignored') ? 'partial' : 'ok';
     } else if (a.isPermanent) {
@@ -5872,6 +5876,9 @@
       case 'tapped': return true;
       case 'types': return !lands.some(p => hasType(p.card.type_line, tc.types));              // check lands: a Plains or a Swamp...
       case 'legendaryCreature': return !g.battlefield.some(p => isCreaturePerm(p) && p.card.a.isLegendary);
+      case 'earlyTurn': return g.turn > tc.max;                                                      // Starting Town
+      case 'oppLands': return otherPlayers(g).reduce((n, o) => n + o.battlefield.filter(p => p.asLand).length, 0) < tc.min;          // the Turbulent lands
+      case 'otherType': { const inf = bfInfo(g); return lands.filter(p => hasType(p.card.type_line, [tc.type]) || (tc.type === 'Swamp' && inf.allSwamps) || (tc.type === 'Forest' && inf.allForests)).length < tc.min; }          // N or more OTHER lands of a type (it is not on the battlefield yet); Urborg and Yavimaya make every land a Swamp or a Forest
       case 'otherLands': return lands.length < tc.min;                                        // slow lands
       case 'basicLands': return lands.filter(p => /\bBasic\b/.test(p.card.type_line || '')).length < tc.min;
       case 'fewLands': return lands.length > tc.max;                                          // fast lands
@@ -6103,7 +6110,7 @@
     if (o.silent) return perm;
     if (a.saga && !g.dry) { perm.lore = 0; sagaAdvance(g, perm, ev); if (!g.battlefield.includes(perm)) return perm; }
     if (inst.offspringPaid && !g.dry) { inst.offspringPaid = false; const tc = Object.assign({}, inst.card, { power: '1', toughness: '1', a: Object.assign({}, inst.card.a, { power: 1, toughness: 1 }) }); const tk = enterWithTriggers(g, { iid: g.nextIid++, card: tc }, { token: true }, ev || []); tk.token = true; (ev || []).push({ type: 'note', text: `Offspring: a 1/1 token copy of ${inst.card.name}`, source: perm }); }
-    if (!((g.torporSeen || (g.opp && g.opp.torporSeen)) && isCreaturePerm(perm) && (tableHas(g, 'statics.torpor') && bothSides(g).some(q => q.card.a.statics.torpor))) && !normEtbOn(g)) { const em = etbMult(g, perm); a.triggers.forEach(t => { if (t.kinds.includes('etb') || t.kinds.includes('etbStatic')) for (let k = 0; k < (t.kinds.includes('etb') ? em : 1); k++) fire(g, t, perm, ev, perm); }); }
+    if (!((g.torporSeen || (g.opp && g.opp.torporSeen)) && isCreaturePerm(perm) && (tableHas(g, 'statics.torpor') && bothSides(g).some(q => q.card.a.statics.torpor))) && !normEtbOn(g)) { const em = etbMult(g, perm); a.triggers.forEach(t => { if ((t.kinds.includes('etb') || t.kinds.includes('etbStatic')) && !(t.untappedOnly && perm.tapped)) for (let k = 0; k < (t.kinds.includes('etb') ? em : 1); k++) fire(g, t, perm, ev, perm); }); }
     fireEnterWatchers(g, perm, ev);
     if (a.fetchSpec && !o.noCrack) {
       const hm = pol(g, 'fetchHold');
