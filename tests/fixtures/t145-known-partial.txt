@@ -56,4 +56,3 @@ Wrenn's Resolve: Exile the top two cards of your library. Until the end of yo
 Xolatoyac, the Smiling Flood: Whenever ~ enters or attacks, put a flood counter on target 
 Yavimaya Bloomsage // Channel: At the beginning of your end step, put a +1/+1 counter on ta
 Yennett, Cryptic Sovereign: Whenever ~ attacks, reveal the top card of your library. You
-Zealous Conscripts: When ~ enters, gain control of target permanent until end of
