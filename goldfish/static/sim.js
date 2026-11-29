@@ -8403,9 +8403,18 @@
             const opts = names.map(n => ({ mode: n, text: n })).concat([{ mode: '', text: 'A card that is not in your library (your whole library is exiled)' }]);
             const o = decide(g, { kind: 'mode', options: opts, def: opts.find(x => x.mode === name) || opts[0], source }); name = o ? o.mode : name;
           } else if (!t) break;
-          const ex = g.library.splice(0, 6); g.exile.push(...ex); const at = name ? g.library.findIndex(i => i.card.name === name) : -1;
-          if (at < 0) { const n0 = g.library.length; g.exile.push(...g.library.splice(0)); ev.push({ type: 'note', text: `Demonic Consultation names ${name || 'a card that is not in the library'}: no such card is left, the whole library (${ex.length + n0} cards) is exiled`, source }); break; }
-          const above = g.library.splice(0, at); g.exile.push(...above); const got = g.library.shift(); g.hand.push(got);
+          // T-150: the naming, each card on its way and the find are events of their own (type 'consult', phase name/exile/reveal/find/miss), so every log and the table can play it out card by card
+          const cs = source && source.card ? source.card.name : 'Demonic Consultation', cev = (phase, o) => ev.push(Object.assign({ type: 'consult', phase, source }, o));
+          cev('name', { name: name || null, text: name ? `${cs} names ${name}` : `${cs} names a card that is not in the library` });
+          const ex = g.library.splice(0, 6); g.exile.push(...ex); ex.forEach((i, k) => cev('exile', { inst: i, n: k + 1, text: `exiles ${i.card.name}` }));
+          const at = name ? g.library.findIndex(i => i.card.name === name) : -1;
+          if (at < 0) {
+            const rest = g.library.splice(0); g.exile.push(...rest); rest.forEach((i, k) => cev('reveal', { inst: i, n: ex.length + k + 1, text: `reveals ${i.card.name}, exiled` }));
+            cev('miss', { name: name || null, text: `${name || 'The named card'} is not in the library: the whole library (${ex.length + rest.length} cards) is exiled, and drawing from it will lose the game` });
+            ev.push({ type: 'note', text: `Demonic Consultation names ${name || 'a card that is not in the library'}: no such card is left, the whole library (${ex.length + rest.length} cards) is exiled`, source }); break;
+          }
+          const above = g.library.splice(0, at); g.exile.push(...above); above.forEach((i, k) => cev('reveal', { inst: i, n: ex.length + k + 1, text: `reveals ${i.card.name}, exiled` }));
+          const got = g.library.shift(); g.hand.push(got); cev('find', { inst: got, n: ex.length + above.length + 1, text: `reveals ${got.card.name}: finds it and puts it into hand` });
           ev.push({ type: 'note', text: `Demonic Consultation names ${name}: ${ex.length + above.length} cards exiled on the way`, source }); break;
         }
         case 'intuition': {          // Intuition: three cards; the other player hands you the worst, the two best go to the graveyard
@@ -17763,6 +17772,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         else if (e.type === 'declare') items.push('attacks with ' + e.attackers.map(p => p.card.name).join(', '));
         else if (e.type === 'note' && /blocks|dies in combat|Extort|transform|Ring/.test(e.text)) items.push(e.text);
         else if (e.type === 'attack') items.push(e.dmg + ' combat damage got through');
+        else if (e.type === 'consult' && e.text) items.push(e.text);          // T-150
         else if (e.type === 'kill') items.push('☠ WINS');
       }
       const creatures = g.battlefield.filter(isCreaturePerm), power = creatures.reduce((s, p) => s + Math.max(0, powerOf(g, p)), 0);
@@ -17941,6 +17951,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       else if (e.type === 'note' && (e.out != null || /^Combo(?: steps)?: |blocks|dies in combat|Extort|transform|Ring|Wheel|Miracle|copy|copied|is out of the game/.test(e.text))) items.push(e.text);
       else if (e.type === 'attack') items.push(e.dmg + ' combat damage got through');
       else if (e.type === 'damage' && e.n > 0) items.push(e.n + ' damage' + (isPod(g) ? ' to each opponent' : '') + (e.source && e.source.card ? ' (' + e.source.card.name + ')' : ''));
+      else if (e.type === 'consult' && e.text) items.push(e.text);          // T-150: Demonic Consultation, one line per step
       else if (e.type === 'kill') items.push('☠ WINS');
     }
     const k = items.indexOf('☠ WINS'); if (k >= 0 && k < items.length - 1) items.push(...items.splice(k, 1));          // the win stays last (the combo line that explains it can come after the kill event)
