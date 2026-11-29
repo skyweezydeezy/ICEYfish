@@ -1038,6 +1038,16 @@
         if (/^target creature gains undying until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['undying'] }); rec.status = 'ok'; continue; }          // Undying Evil: the real keyword until end of turn (undyingNow reads eotKw): back untapped with a +1/+1 counter, only if it had none
         if (/^target creature gains trample and gets \+x\/\+0 until end of turn, where x is 1 plus the number of cards named ~ in your graveyard\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpOne', self: false, p: 'X', t: 0, keywords: ['trample'], count: { zone: 'special', what: 'named+1', name: card.name } }); rec.status = 'ok'; continue; }          // Ancestral Anger
       }
+      // ---- T-145 CT37 (T-Z, digits): whole-line readers, one card each
+      { const TR = (kinds, fx, extra) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = 'ok'; };
+        if (/^at the beginning of combat on your turn, for each aura and equipment attached to ~, create a 3\/1 red elemental creature token with trample and haste\. exile those tokens at the beginning of the next end step\.?$/i.test(line)) { TR(['combat'], [{ type: 'token', n: 1, mult: true, count: { zone: 'special', what: 'attachedSelf' }, tapped: false, creature: true, p: 3, t: 1, colors: ['R'], subtypes: ['Elemental'], keywords: ['trample', 'haste'], artifact: false, name: 'Elemental', exileEnd: true }]); continue; }          // Valduk: one per Aura and Equipment attached to it, exiled at the end step
+        if (/^whenever ~ deals combat damage to a player, that player gets two rad counters if they don't have any rad counters\. otherwise, proliferate\.?$/i.test(line)) { TR(['combatDamage'], [{ type: 'tzRadProl' }], { who: '~' }); continue; }          // Vexing Radgull
+        if (/^when ~ dies, you may exile it\. when you do, return target creature card from your graveyard to your hand\.?$/i.test(line)) { TR(['dies'], [{ type: 'tzExileSelfReturn' }], { who: '~', perTurn: false, nontoken: false }); continue; }          // Undead Butler: it is exiled first, so it cannot return itself
+        if (/^when ~ enters, mill five cards\. put up to one enchantment card milled this way into your hand\.?$/i.test(line)) { TR(['etb'], [{ type: 'tzMillTake', n: 5, filter: 'enchantment' }]); continue; }          // Terra, Magical Adept
+        if (a.isInstantSorcery && /^return target instant or sorcery card from your graveyard to your hand\. ~ deals damage equal to that card's mana value to each creature your opponents control\. exile ~\.?$/i.test(line)) { a.spellFx.push({ type: 'gyReturn', filter: 'instsorc' }, { type: 'tzDmgReturned' }); a.selfExile = true; rec.status = 'ok'; continue; }          // Volcanic Vision
+        if (a.isInstantSorcery && /^~ deals x damage to any target\. put up to x land cards from your hand and\/or graveyard onto the battlefield tapped\.?$/i.test(line)) { a.spellFx.push({ type: 'damage', n: 'X', any: true, crime: true }, { type: 'tzRageLands' }); rec.status = 'ok'; continue; }          // Worldsoul's Rage
+        if (/^you may play forests from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = 'Forest'; rec.status = 'ok'; continue; }          // Titania, Nature's Force: only Forests (a string: the land type)
+      }
       // ---- rules batch 59: the top-5000 pool (one card each)
       { const TR = (kinds, fx, extra, st) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = st || 'ok'; if (st === 'partial') rec.tag = 'approx'; };
         if (/^whenever a source you control deals 5 or more damage to a player, draw a card\.?$/i.test(line)) { TR(['combatDamage'], [{ type: 'draw', n: 1 }], { who: 'a creature you control', minDmg: 5 }, 'partial'); continue; }          // Dragonborn Champion (combat damage only)
@@ -1302,7 +1312,6 @@
         if (/^whenever you cast an instant or sorcery spell, copy it\. you may choose new targets for the copy\. this ability triggers only once each turn\.?$/i.test(line)) { a.statics.hopeCopy = true; rec.status = 'ok'; continue; }          // Chandra, Hope's Beacon (castCard, next to Jin-Gitaxias)
         if (/^if you would create one or more artifact tokens, instead create those tokens plus an additional map token\.?$/i.test(line)) { a.statics.tokenRepl.push({ type: 'plusThopter', spec: { type: 'token', n: 1, tapped: false, creature: false, artifact: true, name: 'Map' } }); rec.status = 'ok'; continue; }          // Worldwalker Helm
         if (/^if one or more creature tokens would be created under your control, those tokens plus a 1\/1 white soldier creature token are created instead\.?$/i.test(line)) { a.statics.tokenRepl.push({ type: 'plusCreature', spec: { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['W'], subtypes: ['Soldier'], keywords: [], artifact: false, name: 'Soldier' } }); rec.status = 'ok'; continue; }          // Queen Allenal of Ruadach
-        if (/^you may play forests from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = true; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Titania, Nature's Force (any land, as Crucible)
         if (/^whenever a land enters, zo-zu deals 2 damage to that land's controller\.?$/i.test(line)) { TR(['landfall'], [{ type: 'loseLife', n: 2 }], null, 'partial'); continue; }          // Zo-Zu the Punisher (your lands; an opponent's are not seen)
         { const mx = line.match(/^((?:\{[^}]+\})+): monstrosity x\.?$/i); if (mx && /\{x\}\{x\}/i.test(mx[1])) { a.monstrosity = { cost: parseCost(mx[1].replace(/\{x\}/gi, '')), n: 'XX' }; rec.status = 'ok'; continue; } }          // Hydra Broodmaster ({X}{X}: X is half the spare mana)
         if (/^when ~ becomes monstrous, create x x\/x green hydra creature tokens\.?$/i.test(line)) { a.monstrousTokens = { type: 'token', n: 1, tapped: false, creature: true, p: 0, t: 0, colors: ['G'], subtypes: ['Hydra'], keywords: [], artifact: false, name: 'Hydra' }; rec.status = 'ok'; continue; }          // Hydra Broodmaster
@@ -5303,6 +5312,7 @@
       if (/power/.test(count.what)) return self ? powerOf(g, self) : 0;
       if (/hand/.test(count.what)) return g.hand.length;
       if (count.what === 'named+1') return 1 + g.graveyard.filter(i => i.card.name === count.name).length;          // rules batch 58: Ancestral Anger
+      if (count.what === 'attachedSelf') return self ? g.battlefield.filter(q => q.attachedTo === self.iid && (q.card.a.isAura || q.card.a.isEquipment)).length : 0;          // Valduk: Auras and Equipment attached to it
       if (count.what === 'lastmv') return g.lastCast && g.lastCast.card ? (g.lastCast.card.a.mv || 0) : 0;          // rules batch 53: Chrome Host Seedshark
       return 1;
     }
@@ -7838,7 +7848,8 @@
           if (f.minX && !(spec.p >= f.minX)) break;          // rules batch 53: Chrome Host Seedshark (incubate 0 makes nothing)
           const e0 = ev.length, yd = f.ifYard && g._spellInst && (g._spellInst.castYardNow || g._spellInst.yardCastTurn === g.turn);          // Increasing Devotion: ten when it was cast from a graveyard
           createTokens(g, spec, Math.min(yd ? f.ifYard : n, 60), ev, source);
-          if (f.sacEnd && !g.dry) for (const e of ev.slice(e0)) if (e.type === 'token' && e.perm && g.battlefield.includes(e.perm)) e.perm.sacEnd = true;          // Lagomos (sacrificed at the next end step), Howlsquad Heavy (attacks this combat if able)
+          if (f.sacEnd && !g.dry) for (const e of ev.slice(e0)) if (e.type === 'token' && e.perm && g.battlefield.includes(e.perm)) e.perm.sacEnd = true;
+          if (f.exileEnd && !g.dry) for (const e of ev.slice(e0)) if (e.type === 'token' && e.perm && g.battlefield.includes(e.perm)) e.perm.exileEnd = true;          // Valduk          // Lagomos (sacrificed at the next end step), Howlsquad Heavy (attacks this combat if able)
           break;
         }
         case 'domeCopy': {                                                                                      // Chrome Dome: a token copy of another artifact you control, with haste; sacrificed at the beginning of the next end step
@@ -8241,7 +8252,7 @@
           if (milledCr.length && bfInfo(g).graveReaver && !g.dry) { const b = milledCr.filter(i => g.graveyard.includes(i)).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0]; if (b) { g.graveyard.splice(g.graveyard.indexOf(b), 1); enterWithTriggers(g, b, {}, ev); ev.push({ type: 'note', text: `Colossal Grave-Reaver: ${b.card.name} is milled onto the battlefield`, source }); } }
           break;
         }
-        case 'gyReturn': { const all = g.ask && !g.dry && !f.random ? [] : null; let t = gyTarget(g, f, all); if (all) t = gyAsk(g, t, f.filter === 'instsorc' ? all.filter(i => i.card.a.isInstantSorcery) : all, 'hand', source); if (t) { g.graveyard.splice(g.graveyard.indexOf(t), 1); if (f.bfIfLife && (g.lifeGainedThisTurn || 0) >= f.bfIfLife) enterWithTriggers(g, t, {}, ev); else { g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); if (f.lifeMv) gainLife(g, t.card.a.mv || 0, ev, source); if (f.lifePow) gainLife(g, Math.max(0, t.card.a.power || 0), ev, source); } } break; }          // Aerith: with 7 or more life gained, onto the battlefield instead
+        case 'gyReturn': { const all = g.ask && !g.dry && !f.random ? [] : null; let t = gyTarget(g, f, all); if (all) t = gyAsk(g, t, f.filter === 'instsorc' ? all.filter(i => i.card.a.isInstantSorcery) : all, 'hand', source); if (t) { g._gyRetMv = t.card.a.mv || 0; g.graveyard.splice(g.graveyard.indexOf(t), 1); if (f.bfIfLife && (g.lifeGainedThisTurn || 0) >= f.bfIfLife) enterWithTriggers(g, t, {}, ev); else { g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); if (f.lifeMv) gainLife(g, t.card.a.mv || 0, ev, source); if (f.lifePow) gainLife(g, Math.max(0, t.card.a.power || 0), ev, source); } } break; }          // Aerith: with 7 or more life gained, onto the battlefield instead
         case 'gyReturnAll': {
           const back = g.graveyard.filter(i => !i.card.commander && (f.filter !== 'creature' || i.card.a.isCreature) && i.card.a.power <= f.maxPower);
           back.forEach(i => { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.hand.push(i); });
@@ -10786,6 +10797,48 @@
         }
         case 'untapLands': { let k = 0; for (const p of g.battlefield) if (p.asLand && p.tapped && k < n) { p.tapped = false; k++; } if (k) ev.push({ type: 'note', text: `Untapped ${k} land${k > 1 ? 's' : ''}`, source }); break; }
         case 'flashbackBest': { let t = flashbackTarget(g); if (g.ask && !g.dry) t = gyAsk(g, t, g.graveyard.filter(i => i.card.a.isInstantSorcery && !i.card.a.counter && !i.card.a.aftermath && canPay(i.card.a.cost, allUnits(g))), 'flashback', source); if (t) castFromYard(g, t, ev); break; }          // Snapcaster Mage: a person picks the card
+        case 'tzRadProl': {                                                                                      // Vexing Radgull: that player gets two rad counters if they have none, otherwise proliferate (the goldfish opponent's rad counters are kept in g.goldOppRad)
+          if (g.dry || lockRec) break;
+          const o = otherPlayers(g)[0], cur = o ? (o.rad || 0) : (g.goldOppRad || 0);
+          if (!cur) { if (o) addRad(o, 2, ev, source); else { g.goldOppRad = 2; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the opponent gets two rad counters`, source }); } }
+          else { applyEffects(g, [{ type: 'proliferate' }], source, ev, null); if (!o) { g.goldOppRad = cur + 1; ev.push({ type: 'note', text: `Proliferate: the opponent has ${g.goldOppRad} rad counters`, source }); } else if (!g.ask) { o.rad = cur + 1; ev.push({ type: 'note', text: `Proliferate: the opponent has ${o.rad} rad counters`, source }); } }          // a person chooses the opponent's rad in proliferate; the autopilot always adds it
+          break;
+        }
+        case 'tzExileSelfReturn': {                                                                              // Undead Butler: exile it from the graveyard, and when you do, return a creature card (not itself) to your hand
+          if (g.dry || lockRec) break;
+          const me = source && source.inst, at = me ? g.graveyard.indexOf(me) : -1;
+          if (at < 0 || !g.graveyard.some(i => i !== me && i.card.a.isCreature)) break;          // "you may": nothing to get back, so it stays
+          g.graveyard.splice(at, 1); g.exile.push(me); ev.push({ type: 'note', text: `${me.card.name} is exiled from the graveyard`, source });
+          applyEffects(g, [{ type: 'gyReturn', filter: 'creature' }], null, ev, null);
+          break;
+        }
+        case 'tzMillTake': {                                                                                     // Terra: mill N, put up to one card of a type milled this way into your hand
+          if (g.dry || lockRec) break;
+          const milled = []; for (let k = 0; k < n && g.library.length; k++) { const c = g.library.shift(); g.graveyard.push(c); milled.push(c); ev.push({ type: 'note', text: `Milled ${c.card.name}`, source }); }
+          const ok = milled.filter(i => f.filter === 'enchantment' ? i.card.a.isEnchantment : false);
+          let t = ok.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
+          if (t) t = gyAsk(g, t, ok, 'hand', source) || null;
+          if (t) { g.graveyard.splice(g.graveyard.indexOf(t), 1); g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); }
+          break;
+        }
+        case 'tzDmgReturned': {                                                                                  // Volcanic Vision: damage equal to the returned card's mana value to each creature your opponents control
+          if (g.dry || lockRec) break;
+          const N = g._gyRetMv || 0; g._gyRetMv = 0; if (N <= 0) break;
+          let hit = 0; for (const o of otherPlayers(g)) for (const q of o.battlefield.filter(isCreaturePerm)) { hit++; hurtCreature(o, q, N, g, source || g.lastCast, ev); } flushLeaves(g, ev);
+          ev.push({ type: 'note', text: `${N} damage to each creature your opponents control (${hit})`, source });
+          break;
+        }
+        case 'tzRageLands': {                                                                                    // Worldsoul's Rage: up to X lands from hand and/or graveyard onto the battlefield tapped
+          if (g.dry || lockRec) break;
+          const X = g.xValue || 0; let put = 0;
+          while (put < X && g.battlefield.length < 250) {
+            const hl = g.hand.filter(i => i.card.a.isLand), gl = g.graveyard.filter(i => i.card.a.isLand);
+            if (!hl.length && !gl.length) break;
+            const t = hl[0] || gl[0], z = hl.length ? g.hand : g.graveyard; z.splice(z.indexOf(t), 1); enterWithTriggers(g, t, { tapped: true }, ev); put++;
+          }
+          if (put) ev.push({ type: 'note', text: `Worldsoul's Rage: ${put} land${put > 1 ? 's' : ''} onto the battlefield tapped`, source });
+          break;
+        }
         case 'sweepDamage': {
           const N = (typeof f.n === 'number' ? f.n : n) * twinMult(g) * ownMult(g);          // Spiteful Banditry: X; Dictate of the Twin Gods doubles it
           const sc = srcColors(g, source), kill = (game) => game.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(game, q) - (q.dmg || 0) <= N && !indestructible(game, q) && !(f.noFly && hasKw(game, q, 'flying')) && !(q.protColors && sc.some(c => q.protColors.has(c))));          // protection from its color: no damage
@@ -15169,7 +15222,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function landStep(g) { return acting(g, () => landStep0(g)); }
   function landStep0(g) {
     if (!g.hand.some(i => i.card.a.isLand) && g.landsPlayedThisTurn < landsAllowed(g)) {
-      if ((tableHas(g, 'statics.landsFromYard') && g.battlefield.some(q => q.card.a.statics.landsFromYard))) { const gl = g.graveyard.find(i => i.card.a.isLand && !i.card.a.fetch) || g.graveyard.find(i => i.card.a.isLand); if (gl) { g.graveyard.splice(g.graveyard.indexOf(gl), 1); g.hand.push(gl); } }          // Crucible of Worlds
+      if ((tableHas(g, 'statics.landsFromYard') && g.battlefield.some(q => q.card.a.statics.landsFromYard))) { const ys = g.battlefield.map(q => q.card.a.statics.landsFromYard).filter(Boolean), anyL = ys.includes(true), okL = i => i.card.a.isLand && (anyL || ys.some(t => new RegExp('\\b' + t + '\\b', 'i').test(i.card.type_line || ''))); const gl = g.graveyard.find(i => okL(i) && !i.card.a.fetch) || g.graveyard.find(okL); if (gl) { g.graveyard.splice(g.graveyard.indexOf(gl), 1); g.hand.push(gl); } }          // Crucible of Worlds; Titania: only Forests (T-145 CT37)
       if (!g.hand.some(i => i.card.a.isLand) && g.battlefield.some(q => q.card.a.statics.landsFromTop || chipOn(g, q)) && g.library[0] && g.library[0].card.a.isLand) g.hand.push(g.library.shift());          // Oracle of Mul Daya
     }
     if (g.wrennEmblem && !g.hand.some(i => i.card.a.isLand) && g.landsPlayedThisTurn < landsAllowed(g)) { const gl = g.graveyard.find(i => i.card.a.isLand); if (gl) { g.graveyard.splice(g.graveyard.indexOf(gl), 1); g.hand.push(gl); } }          // Wrenn's emblem: play a land from the graveyard
