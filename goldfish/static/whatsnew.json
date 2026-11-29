@@ -2,6 +2,139 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 269,
+      "lines": [
+        "Inti, Seneschal of the Sun and Mount Velus Manticore work exactly as written, and counters on \"target attacking creature\" now find their target (they never did before)."
+      ]
+    },
+    {
+      "v": 268,
+      "lines": [
+        "Every step of a big interaction is now in the log and on the table: a planeswalker enters with its loyalty (and a doubler shows), each loyalty ability shows its cost and new loyalty, and a proliferate is one grouped entry that names what triggered it.",
+        "Poison kills explain themselves: each poison change shows its source and total, and the game result says why it ended (poison, commander damage, life, empty library, a win effect or a combo)."
+      ]
+    },
+    {
+      "v": 267,
+      "lines": [
+        "Chain Lightning (the victim may pay {R}{R} to copy it), Malcolm, Alluring Scoundrel and Exhume work as written."
+      ]
+    },
+    {
+      "v": 266,
+      "lines": [
+        "Demonic Consultation now names its card first, then reveals the exiled cards one at a time until it finds the named card, with every card in the log."
+      ]
+    },
+    {
+      "v": 265,
+      "lines": [
+        "Puzzles are played on the tabletop like a Duel, with your own playmat and sleeves. The goal stays on top; the objective and log fold behind the info button."
+      ]
+    },
+    {
+      "v": 264,
+      "lines": [
+        "Kozilek's Return now works from the graveyard: casting an Eldrazi creature spell with mana value 7 or more lets you exile it for 5 damage to each creature. Casting it from your hand no longer deals that damage too."
+      ]
+    },
+    {
+      "v": 263,
+      "lines": [
+        "New deck: Welcome to the Darkside (Mikaeus, the Unhallowed), checked at Commander Bracket 4."
+      ]
+    },
+    {
+      "v": 262,
+      "lines": [
+        "Links can carry a source tag (?src=name) and the app counts anonymous visits per day to see which links bring people in. Nothing about your decks or you is sent; the footer note has a \"Turn off visit counting\" switch, and Do Not Track is honoured."
+      ]
+    },
+    {
+      "v": 261,
+      "lines": [
+        "During games the top bar stays out of the way. Pull down from the top edge, or change page, and it slides in."
+      ]
+    },
+    {
+      "v": 260,
+      "lines": [
+        "Eight more cards read exactly as written, from your Teach requests."
+      ]
+    },
+    {
+      "v": 259,
+      "lines": [
+        "Kozilek, the Broken Reality (manifest from your hand) and Undying Evil (real undying) work as written."
+      ]
+    },
+    {
+      "v": 258,
+      "lines": [
+        "The Fastest-win line has a Search button until a win is found, and Search again plays a fresh set of games so it can find a different, possibly faster, win."
+      ]
+    },
+    {
+      "v": 257,
+      "lines": [
+        "The same top bar, with the same full-screen button, now appears on every tab and every device."
+      ]
+    },
+    {
+      "v": 256,
+      "lines": [
+        "The footer shows the copyright line above the Wizards of the Coast notice."
+      ]
+    },
+    {
+      "v": 255,
+      "lines": [
+        "The Fastest-win replay highlights the cards that make the combo and adds captions for each step."
+      ]
+    },
+    {
+      "v": 254,
+      "lines": [
+        "Twelve more cards read exactly as written (Phelia, Vendilion Clique, Atraxa, Court of Vantress, Ripples of Potential, Myr Battlesphere and others) from your Teach requests."
+      ]
+    },
+    {
+      "v": 253,
+      "lines": [
+        "88 more cards with triggers and spells now read exactly, and control-changing effects follow the rules (an effect that took control of something ends when it should; abilities you gain or lose follow the layer rules)."
+      ]
+    },
+    {
+      "v": 252,
+      "lines": [
+        "Layer rules grew: Blood Moon and Urborg now work together the way the rules say, and the base power and toughness layers handle dependencies. 26 more cards read exactly."
+      ]
+    },
+    {
+      "v": 251,
+      "lines": [
+        "Two more decks: Storm (Commander Bracket 4) and Fae Accompli (Bracket 4)."
+      ]
+    },
+    {
+      "v": 250,
+      "lines": [
+        "The \"Teach these cards\" and \"Request Cards\" buttons now send straight to the project."
+      ]
+    },
+    {
+      "v": 249,
+      "lines": [
+        "Fae Accompli's cards (Eternal Scourge, Mayhem Devil, Beseech the Mirror, Veil of Summer, Animate Dead, Necromancy) read exactly, Mystic Sanctuary enters tapped only when it should, and Find fastest win now searches 3,000 goldfish games and 100 Duels."
+      ]
+    },
+    {
+      "v": 248,
+      "lines": [
+        "More cards from the Storm deck read exactly as written."
+      ]
+    },
+    {
       "v": 247,
       "lines": [
         "Layer rules, power and toughness: when two effects each set a creature's base power and toughness, the later one wins, and it replaces abilities that define its size (Body of Knowledge under Biomass Mutation is a 2/2). Counters and pumps still apply on top.",

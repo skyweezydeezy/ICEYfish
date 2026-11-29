@@ -49,7 +49,7 @@ const N = 4;
     await p.click('.tut-next'); await p.waitForTimeout(300);
     check(`${label}: "Got it" closes and the key is the running version`, !(await p.$('.tut-bubble')) && (await p.evaluate(() => localStorage.getItem('isf_whatsnew'))) === String(now));
     await p.evaluate(() => { window.ISFTutorial.whatsNew(true); }); await p.waitForSelector('.tut-new', { timeout: 4000 });
-    s = await st(); check(`${label}: from the menu there are 6 cards`, s.count === '1 of 6', s.count);
+    s = await st(); check(`${label}: from the menu every update is there (${N + 3} cards), Prev/Next labels`, s.count === `1 of ${N + 3}` && (await p.evaluate(() => document.querySelector('.tut-back').textContent)) === 'Prev', s.count);
     await p.click('.tut-close'); await p.waitForTimeout(200);
     check(`${label}: Close closes`, !(await p.$('.tut-bubble')));
     check(`${label}: no page errors`, errs.length === 0, errs.slice(0, 3).join(' | '));
