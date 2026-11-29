@@ -333,6 +333,10 @@
     [f => f.type === 'edict' && f.greatest, /^you gain life equal to the greatest power among creatures sacrificed this way\.?$/i],          // Shadowgrange Archfiend
     [f => f.type === 'scapeshift', /^search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle\.?$/i],          // Scapeshift
     [f => f.type === 'removal' && f.suspend, /^if it doesn't have suspend, it gains suspend\.?$/i],          // Suspend
+    [f => f.type === 'blastAll', /^(?:~ deals 2 damage to each creature and each player|if you cast ~ during your main phase, ~ deals 3 damage to each creature and each player instead)\.?$/i],          // Sulfurous Blast
+    [f => f.type === 'exileSelf', /^exile ~\.?$/i],          // Seeds of Renewal
+    [f => f.type === 'bottomSelf', /^put ~ on the bottom of its owner's library\.?$/i],          // Seasons Past
+    [f => f.type === 'millThenReanimate', /^(?:you may mill three cards|then return a creature card from your graveyard to the battlefield)\.?$/i],          // Summon Undead
     [f => f.type === 'removal' && f.sawHalf, /^(?:if that creature dies this way, its controller creates two tokens that are copies of that creature, except their power is half that creature's power and their toughness is half that creature's toughness|round up each time)\.?$/i]          // Saw in Half
   ];
   const absorbsS = (fx, t) => ABS_S.some(([ok, re]) => re.test(t) && fx.some(ok));
@@ -348,6 +352,15 @@
     else if (/^sacrifice any number of lands\. search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'scapeshift' }); did = true; }          // Scapeshift
     else if (/^exile target creature and put two time counters on it\. if it doesn't have suspend, it gains suspend\.?$/i.test(t)) { const r0 = fx.find(f => f.type === 'removal'); if (r0) { r0.suspend = 2; fx.length = 0; fx.push(r0); did = true; } }          // Suspend
     else if (/^destroy target creature\. if that creature dies this way, its controller creates two tokens that are copies of that creature, except their power is half that creature's power and their toughness is half that creature's toughness\. round up each time\.?$/i.test(t)) { const r0 = fx.find(f => f.type === 'removal'); if (r0) { r0.sawHalf = true; fx.length = 0; fx.push(r0); did = true; } }          // Saw in Half
+    else if (/^~ deals damage to target creature equal to the number of lands you control\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'burnCreature', n: 'LANDS' }); did = true; }          // Stonefury
+    else if (/^~ deals 2 damage to each creature and each player\. if you cast ~ during your main phase, ~ deals 3 damage to each creature and each player instead\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'blastAll', n: 2, main: 3 }); did = true; }          // Sulfurous Blast
+    else if (!fx.length && (m = t.match(/^create (an? [^.]*? creature token) and (an? [^.]*? creature token)\.?$/i)) && !/ with |"/.test(t)) { const a1 = parseEffects('create ' + m[1] + '.').fx, a2 = parseEffects('create ' + m[2] + '.').fx; if (a1.length === 1 && a2.length === 1) { fx.push(a1[0], a2[0]); did = true; } }          // Specimen Collector
+    else if (/^return two target lands you control to their owner's hand\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'bounceLand' }, { type: 'bounceLand' }); did = true; }          // Sea Drake
+    else if (/^return up to two target instant and\/or sorcery cards from your graveyard to your hand\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'gyReturn', filter: 'instsorc' }, { type: 'gyReturn', filter: 'instsorc' }); did = true; }          // Scholar of the Ages
+    else if (/^return up to two target cards from your graveyard to your hand\. exile ~\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'gyReturn', filter: 'any' }, { type: 'gyReturn', filter: 'any' }, { type: 'exileSelf' }); did = true; }          // Seeds of Renewal
+    else if (/^return an instant card at random from your graveyard to your hand\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'yardRandom', filter: 'instant' }); did = true; }          // Surreal Memoir
+    else if (/^return any number of cards with different mana values from your graveyard to your hand\. put ~ on the bottom of its owner's library\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'yardDiffMv' }, { type: 'bottomSelf' }); did = true; }          // Seasons Past
+    else if (/^you may mill three cards\. then return a creature card from your graveyard to the battlefield\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'millThenReanimate', n: 3 }); did = true; }          // Summon Undead
     return did;
   }
   function absorbsPZ(fx, t) {
@@ -1062,6 +1075,11 @@
         if (/^\{1\}\{g\}\{u\}: exile another target creature you control, then return it to the battlefield under its owner's control with a \+1\/\+1 counter on it\. activate only as a sorcery\.?$/i.test(line)) { ACT('{1}{G}{U}', [{ type: 'flickerOne', counter: 1 }], { gate: 'flickerWorth', late: true, key: 'lily' }); continue; }          // Lilysplash Mentor (once a turn here: the best target)
         if (/^\{2\}, \{t\}: exile another target creature you control\. you may return that card to the battlefield under its owner's control\. if you don't, at the beginning of the next end step, return that card/i.test(line)) { ACT('{2}', [{ type: 'flickerOne' }], { tap: true, gate: 'flickerWorth', late: true }); continue; }          // Gilraen (it returns at once; the end-step return with counters is not used)
         if (/^(?:threshold — )?\{r\}, \{t\}, sacrifice ~: it deals 2 damage to any target\. activate only if there are seven or more cards in your graveyard\.?$/i.test(line)) { ACT('{R}', [{ type: 'damage', n: 2, any: true }], { tap: true, sacSelf: true, gate: 'finishPing', n: 2, minGy: 7 }); continue; }          // Barbarian Ring
+        { let sm;          // T-145 part S (CT36): static bonuses of the S cards
+          if ((sm = line.match(/^during your turn, (?:~|this creature) gets \+(\d+)\/\+(\d+)\.?$/i))) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'selfMyTurn', p: +sm[1], t: +sm[2] }); rec.status = 'ok'; continue; }          // Skophos Reaver
+          if ((sm = line.match(/^all (\w+) creatures get \+(\d+)\/\+(\d+)\.?$/i)) && !/^(?:other|nonland|noncreature)$/i.test(sm[1])) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'tribeAll', filter: sm[1].toLowerCase(), p: +sm[2], t: +sm[3] }); rec.status = 'ok'; continue; }          // Sinew Sliver (every creature of the type; the other player's too only on their own side)
+          if ((sm = line.match(/^(?:~|this creature) gets \+1\/\+1 for each other (\w+) on the battlefield\.?$/i))) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'selfPerOther', filter: sm[1].toLowerCase(), p: 1, t: 1 }); rec.status = 'ok'; continue; }          // Squirrel Mob
+          if (/^~'s power and toughness are each equal to your life total\.?$/i.test(line)) { a.cda = { what: 'your life total', t: true }; rec.status = 'ok'; continue; } }          // Serra Avatar, Soul of Eternity
         if (/^all sliver creatures get \+1\/\+1 for each other sliver on the battlefield\.?$/i.test(line)) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'perOther', filter: 'sliver', p: 1, t: 1 }); rec.status = 'ok'; continue; }          // Sliver Legion (your Slivers)
         if (/^~ has first strike as long as it's equipped\.?$/i.test(line)) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'selfEquipped', p: 0, t: 0, keywords: ['first strike'] }); rec.status = 'ok'; continue; }          // Merry, Esquire of Rohan
         if (/^target creature gains undying until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['undying'] }); rec.status = 'ok'; continue; }          // Undying Evil: the real keyword until end of turn (undyingNow reads eotKw): back untapped with a +1/+1 counter, only if it had none
@@ -5003,6 +5021,9 @@
       else if (d.kind === 'srcCounter') { if (stat && isCreaturePerm(p)) n += d[k] * ((src.other && src.other[d.counter]) || 0); continue; }          // rules batch 62: Boon of the Spirit Realm
       else if (d.kind === 'selfLost') on = src === p && lifeLostNow(g) > 0;          // rules batch 77: Essence Channeler
       else if (d.kind === 'myTurnHistoric') on = g.activeTurn !== false && src !== p && isCreaturePerm(p) && (p.card.a.isArtifact || p.card.a.isLegendary || /\bSaga\b/.test(p.card.type_line || ''));          // rules batch 74: Bayek of Siwa
+      else if (d.kind === 'selfMyTurn') on = g.activeTurn !== false && src === p;          // Skophos Reaver
+      else if (d.kind === 'tribeAll') on = isCreaturePerm(p) && matchesPerm(g, p, d.filter);          // Sinew Sliver
+      else if (d.kind === 'selfPerOther') { if (stat && src === p) n += d[k] * bothSides(g).filter(q => q !== p && isCreaturePerm(q) && matchesPerm(g, q, d.filter)).length; continue; }          // Squirrel Mob
       else if (d.kind === 'myTurnTribe') on = g.activeTurn !== false && (src === p || matchesPerm(g, p, d.filter));          // rules batch 64: Dion
       else if (d.kind === 'moraug') { if (k === 'p' && p.atkTurn === g.turn) n += p.atkN || 0; continue; }
       else if (d.kind === 'levelLord') on = src !== p && (src.level || 0) >= d.min && matchesPerm(g, p, d.filter);
@@ -7837,6 +7858,7 @@
       else if (n === 'SUBJTOUGH') n = subject && isCreaturePerm(subject) ? Math.max(0, toughnessOf(g, subject)) : 0;          // Angelic Chorus: the entering creature's toughness
       else if (n === 'SUBJPOWER') n = subject ? (g.battlefield.includes(subject) ? Math.max(0, powerOf(g, subject)) : subject.lastPower || 0) : 0;          // Lifeblood Hydra: its power as it died
       else if (n === 'HALFCASTX') n = g.lastCast && g.lastCast.card.a.cost.x ? Math.floor(xOfInst(g.lastCast) / 2) : 0;          // Hydroid Krasis
+      else if (n === 'LANDS') n = g.battlefield.filter(q => q.asLand).length;          // Stonefury
       else if (n === 'CREATURES') n = g.battlefield.filter(isCreaturePerm).length;          // Will of the Mardu
       else if (n === 'LKIPOWER') n = source ? Math.max(0, g.battlefield.includes(source) ? powerOf(g, source) : source.lastPower || 0) : 0;          // its power as it left the battlefield (Cyclops Superconductor)
       else if (n === 'SRCPOWER') n = source ? Math.max(0, powerOf(g, source)) : 0;          // Jacked Rabbit
@@ -9296,6 +9318,19 @@
           if (ce) ev.push({ type: 'note', text: `${c.card.name} is cast from the command zone for free`, source }, ...ce); break; }
         case 'devotionWheel': { const k = devotionTo(g, f.color); if (k <= g.hand.length + 1) { ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: keeps the hand (devotion ${k})`, source }); break; }          // rules batch 67: Clive: only when it draws more than it discards
           applyEffects(g, [{ type: 'discardHand' }], source, ev); draw(g, devotionTo(g, f.color), ev); ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: discards the hand and draws ${k} (devotion to ${f.color})`, source }); break; }
+        case 'blastAll': {          // Sulfurous Blast: 2 damage to each creature and each player, 3 if cast during your main phase
+          const N = f.main && g.activeTurn !== false ? f.main : f.n; applyEffects(g, [{ type: 'sweepDamage', n: N, noExile: true }], source, ev, null); damageOpp(g, N, ev, source); g.life -= N * twinMult(g) * ownMult(g); ev.push({ type: 'note', text: `${N} damage to each player (you: ${g.life})`, source }); checkDeath(g, ev); break; }
+        case 'exileSelf': { const si = g._spellInst; if (si) si.exileInstead = true; break; }          // Seeds of Renewal: the spell is exiled, not put into the graveyard
+        case 'bottomSelf': { const si = g._spellInst; if (si) si.toBottom = true; break; }          // Seasons Past: on the bottom of its owner's library
+        case 'yardRandom': {          // Surreal Memoir: a random instant card from your graveyard
+          const xs = g.graveyard.filter(i => !i.card.commander && /\bInstant\b/.test(i.card.type_line || '')); if (!xs.length) break;
+          const t = xs[Math.floor(g.rnd() * xs.length)]; g.graveyard.splice(g.graveyard.indexOf(t), 1); g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); ev.push({ type: 'note', text: `${t.card.name} is returned to your hand at random`, source }); break; }
+        case 'yardDiffMv': {          // Seasons Past: any number of cards with different mana values: the best card of each mana value
+          const ctx = tutorContext(g), byMv = new Map(); for (const i of g.graveyard) { if (i.card.commander) continue; const mv = i.card.a.mv || 0, sc = tutorScore(g, i, ctx); if (!byMv.has(mv) || sc > byMv.get(mv).sc) byMv.set(mv, { i, sc }); }
+          const back = [...byMv.values()].map(x => x.i); back.forEach(i => { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.hand.push(i); ev.push({ type: 'tutor', inst: i, source }); }); if (back.length) ev.push({ type: 'note', text: `Returned ${back.length} card${back.length === 1 ? '' : 's'} with different mana values: ${back.map(i => i.card.name).join(', ')}`, source }); break; }
+        case 'millThenReanimate': {          // Summon Undead: you may mill three cards (the autopilot does: the creature card to return may be among them), then return a creature card from your graveyard to the battlefield
+          if (!g.ask || askUse(g, 'mill three cards', source ? source.card.name : 'Summon Undead', source, null)) applyEffects(g, [{ type: 'mill', n: f.n }], source, ev, null);
+          applyEffects(g, [{ type: 'reanimate', from: 'own', zombie: false }], source, ev, null); break; }
         case 'blightThen': {          // Scuzzback Scrounger: "you may blight 1" (a -1/-1 counter on a creature you control); if you do, the rest. The autopilot blights a creature that survives it, the one it values least
           const vs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && toughnessOf(g, q) - (q.dmg || 0) > 1).sort((x, y) => creatureValue(g, x) - creatureValue(g, y)), v = vs[0];
           if (!v || (g.ask && !askUse(g, `blight 1 (a -1/-1 counter on ${v.card.name}): ${f.then[0].name || 'a token'}`, source ? source.card.name : 'Blight', source, v))) break;
@@ -11029,6 +11064,7 @@
   const COUNT_KINDS = new Map();
   function countKind(what) {
     const w = what.toLowerCase();
+    if (/^your life total$/.test(w)) return { id: 'life' };          // Serra Avatar, Soul of Eternity
     if (/^poison counters? your opponents have/.test(w)) return { id: 'poison' };          // Vishgraz
     if (/greatest mana value among artifacts you control/.test(w)) return { id: 'artMv' };          // Karn, Legacy Reforged
     if (/greatest power among creatures you control/.test(w)) return { id: 'maxPower' };
@@ -11051,6 +11087,7 @@
     let k = COUNT_KINDS.get(what); if (k === undefined) { if (COUNT_KINDS.size > 20000) COUNT_KINDS.clear(); COUNT_KINDS.set(what, k = countKind(what)); }
     const bf = g.battlefield; let n = 0;
     switch (k.id) {
+      case 'life': return Math.max(0, g.life);
       case 'poison': return g.poisonDealt || 0;
       case 'artMv': return bf.filter(q => q.card.a.isArtifact).reduce((m, q) => Math.max(m, q.card.a.mv || 0), 0);
       case 'maxPower': return bf.filter(isCreaturePerm).reduce((m, q) => Math.max(m, powerOf(g, q)), 0);
@@ -11852,7 +11889,7 @@
       { const lk = PENDING.get(inst), was = LOCKS.get(g); if (lk) { PENDING.delete(inst); LOCKS.set(g, lk); } try { const sfx = inst.overloaded ? a.overload.fx : willModes(g, inst) || a.spellFx; if (inst.crimed) { g._crimedFx = sfx; inst.crimed = false; } try { g._spellInst = inst; applyEffects(g, sfx, null, ev, null); } finally { g._crimedFx = null; g._spellInst = null; inst.castYardNow = false; } } finally { if (lk) { if (was) LOCKS.set(g, was); else LOCKS.delete(g); } } }
       const seventh = !g.dry && !inst.exileInstead && !inst.foreign && g.killTurn == null && !matchOver(g) && a.spellFx.some(f => f.cond && f.cond.kind === 'secondCast');          // Approach of the Second Sun, first cast: it goes into the library seventh from the top
       if (inst.buybackPaid && !seventh) { inst.buybackPaid = false; g.hand.push(inst); } else          // buyback: back to your hand
-      if (seventh) g.library.splice(Math.min(6, g.library.length), 0, inst); else (inst.exileInstead || a.selfExile ? g.exile : inst.foreign && g.opp ? g.opp.graveyard : g.graveyard).push(inst);
+      if (seventh) g.library.splice(Math.min(6, g.library.length), 0, inst); else if (inst.toBottom) { inst.toBottom = false; g.library.push(inst); } else (inst.exileInstead || a.selfExile ? g.exile : inst.foreign && g.opp ? g.opp.graveyard : g.graveyard).push(inst);
       if (a.isInstantSorcery && !g.dry && !a.counter) copyHook(g, inst, ev); }
   }
 
