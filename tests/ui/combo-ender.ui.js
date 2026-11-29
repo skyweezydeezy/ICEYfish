@@ -85,7 +85,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.evaluate(() => { localStorage.setItem('isf_spotlight', '1'); window.__isfVersus.duel.game._ender = null; window.__isfVersus.redraw('duel'); });
   check('...and it comes back when switched on again', (await p.$$('.cs-offer')).length > 0);
   // ---- Practice: autopilot turns until the goldfish is dead by a combo ----
-  await p.click('[data-tab=practice]').catch(() => {});
+  await p.click('[data-tab=table]').catch(() => {});
   let pf = null;
   for (let k = 0; k < 8 && !pf; k++) {
     await p.click('#tNew'); await p.waitForFunction(() => window.__isf.game, null, { timeout: 30000 });
@@ -102,7 +102,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.keyboard.press('Escape');
   // ---- Leave with a real mouse in focus mode at 1280x900 ----
   await p.evaluate(() => localStorage.setItem('isf_focus', 'on'));
-  await p.click('[data-tab=build]').catch(() => {});
+  await p.click('[data-tab=deck]').catch(() => {});
   await p.waitForSelector('#deckWatch:not([hidden])', { timeout: 15000 });
   await p.click('#deckWatch .dw-go');
   await p.waitForFunction(() => document.body.dataset.view === 'duel', null, { timeout: 60000 });
