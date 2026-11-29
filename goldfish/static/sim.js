@@ -1086,6 +1086,7 @@
         if (/^at the beginning of your end step, if creatures you control have total toughness 10 or greater, draw a card\. then if creatures you control have total toughness 20 or greater, untap each creature you control\. then if creatures you control have total toughness 40 or greater, each opponent loses half their life, rounded up\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], cond: { kind: 'toughMin', n: 10 }, fx: [{ type: 'draw', n: 1 }, { type: 'untapAll', what: 'creatures', cond: { kind: 'toughMin', n: 20 } }, { type: 'halfLife', cond: { kind: 'toughMin', n: 40 } }], text: raw }); rec.status = 'ok'; continue; }          // Betor, Kin to All (T-145): each step is checked as it comes
         if (/^whenever you gain life, ~ explores\. then destroy all other creatures if its power is exactly 20\.?$/i.test(line)) { a.triggers.push({ kinds: ['lifeGain'], fx: [{ type: 'exploreSelf', subj: false, times: 1 }, { type: 'wrath', minPower: 0, except: true, cond: { kind: 'srcPowerIs', n: 20 } }], text: raw }); rec.status = 'ok'; continue; }          // Amalia Benavides Aguirre (T-145)
         if (/^~ enters with a hope counter on it for each creature you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'hopeEnter' }], text: raw }); rec.status = 'ok'; continue; }          // Dawn of a New Age (T-145)
+        if (/^at the beginning of your end step, choose an opponent\. at the beginning of that player's next end step, you draw a card if they didn't attack you that turn\. otherwise, create three 1\/1 white human soldier creature tokens\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'faramirChoose', tokens: parseEffects('Create three 1/1 white Human Soldier creature tokens.').fx[0] }], text: raw }); rec.status = 'ok'; continue; }          // T-146 Faramir, Prince of Ithilien: one or the other, at the chosen opponent's end step
         if (/^at the beginning of your end step, remove a hope counter from ~\. if you do, draw a card\. then if ~ has no hope counters on it, sacrifice it and you gain 4 life\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'dawnStep' }], text: raw }); rec.status = 'ok'; continue; }          // Dawn of a New Age (T-145)
         if (/^at the beginning of your first main phase, remove all flood counters from ~\. if no counters were removed this way, put a flood counter on ~ and draw a card\. otherwise, add \{c\}\{g\}\{u\}\.?$/i.test(line)) { a.triggers.push({ kinds: ['main'], fx: [{ type: 'luxaStep' }], text: raw }); rec.status = 'ok'; continue; }          // Bounty of the Luxa (T-145)
         if (/^whenever a player casts a noncreature spell, put a collection counter on ~\. then if there are three or more collection counters on it, sacrifice it\. if you do, draw a card, then you may search your library for a plains card, put it onto the battlefield tapped, then shuffle\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast', 'castAnyOpp'], filter: 'noncreature', fx: [{ type: 'levyStep' }], text: raw }); rec.status = 'ok'; continue; }          // Charitable Levy (T-145)
@@ -10144,6 +10145,11 @@
           const best = ts.slice().sort((x, y) => val(y) - val(x))[0], gain = ts.filter(q => q !== best).reduce((t2, q) => t2 + val(best) - val(q), 0); if (gain <= 0) break;
           for (const q of ts) if (q !== best) q.card = best.card; touch(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}every other token becomes a copy of ${best.card.name}`, source }); break; }
         case 'hopeEnter': if (source) { source.other = Object.assign({}, source.other, { hope: g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).length }); touch(g); } break;          // Dawn of a New Age (T-145): enters with a hope counter for each creature you control
+        case 'faramirChoose': {          // T-146: choose an opponent now; at the end of THAT player's next turn (endTurn0) you draw if they did not attack you that turn, else three Soldiers
+          if (g.dry || !g.opp) break;          // a goldfish has no opponent to choose
+          let who = g.opp; if (g.ask && g.match && isPod(g)) { const os = podAlive(g); if (os.length > 1) who = decide(g, { kind: 'player', options: os, def: g.opp, source: source && source.card ? source : null }) || who; }
+          (g.faramirDue = g.faramirDue || []).push({ who, tokens: f.tokens, source }); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}chose an opponent; at the end of their next turn: a card if they did not attack you, else three Soldiers`, source }); break;
+        }
         case 'dawnStep': if (source && g.battlefield.includes(source)) {          // remove a hope counter; if you do, draw a card; then if none are left, sacrifice it and gain 4 life
           const h = (source.other && source.other.hope) || 0;
           if (h > 0) { source.other = Object.assign({}, source.other, { hope: h - 1 }); touch(g); draw(g, 1, ev); }
@@ -15270,6 +15276,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     return ev;
   }
   function combat(g) { return acting(g, () => { g._inCombat = true; try { return combat0(g); } finally { g._inCombat = false; } }); }          // _inCombat: "if it's your main phase" (Grim Reaper's Sprint)
+  // T-146: did player p attack you (g) during p's current / latest turn? attackedByTurn lives on the attacker's game: turn -> the players it attacked
+  const attackedYouLast = (g, p) => { const m = p.attackedByTurn, set = m && m.get(p.turn); return !!set && set.has(g); };
   function combat0(g) {
     const ev = [];
     emptyPool(g);          // T-101: the first main phase ends (or the previous combat's step)
@@ -15305,6 +15313,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!g.dry) for (const c of attackers) if (c.card.a.celebrant && c.celebTurn !== g.turn && attackers.filter(x => x !== c).reduce((t, x) => t + Math.max(0, powerOf(g, x)), 0) >= 3) {          // Combat Celebrant: exert for another combat
         c.celebTurn = g.turn; c.exerted = g.turn + 1; g.battlefield.forEach(q => { if (q !== c && isCreaturePerm(q)) q.tapped = false; }); g.extraCombats++; ev.push({ type: 'note', text: `${c.card.name} is exerted: other creatures untap, another combat after this one`, source: c }); break;
       }
+      if (g.opp && !g.dry) { const m = g.attackedByTurn || (g.attackedByTurn = new Map()); if (!m.has(g.turn)) m.set(g.turn, new Set()); m.get(g.turn).add(g.opp); }          // T-146: who attacked whom, per turn (Faramir, Prince of Ithilien)
       ev.push({ type: 'declare', attackers });
       if (!g.dry && attackers.some(x => matchesFilter(x.card, 'pirate')) && attackers.some(x => /\bVehicle\b/.test(x.card.type_line || ''))) for (const sw of (tableHas(g, 'swashLoot') ? g.battlefield.filter(q => q.card.a.swashLoot) : [])) { draw(g, 3, ev); discardWorst(g, ev); discardWorst(g, ev); ev.push({ type: 'note', text: `${sw.card.name}: a Pirate and a Vehicle attacked, draw three and discard two`, source: sw }); }
       if (!g.dry) for (const gb of attackers.filter(x => x.card.a.attackLoot)) for (let k = 0; k < 3 && g.hand.length && g.library.length && canPay(gb.card.a.attackLoot, allUnits(g)) && pay(g, gb.card.a.attackLoot) != null; k++) { discardWorst(g, ev); draw(g, 1, ev); }          // Glint-Horn Buccaneer: loot while it attacks
@@ -15637,6 +15646,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const q of g.battlefield.slice()) if (q.sneakTurn === g.turn) { iw.push({ type: "note", text: `${q.card.name} is sacrificed (Sneak Attack)`, source: q }); sacPerm(g, q, iw); flushLeaves(g, iw); }          // Sneak Attack, used by a person: sacrificed at the end step
     toxrillEnd(g, []);
     if (!g.dry) for (const o of otherPlayers(g)) for (const q of o.battlefield.slice()) for (const t of q.card.a.triggers) if (t.each && t.kinds.includes('end') && o.battlefield.includes(q)) fire(o, t, q, [], null);
+    if (!g.dry) for (const o of otherPlayers(g)) if (o.faramirDue && o.faramirDue.length) for (const d of o.faramirDue.splice(0).filter(x => { if (x.who === g) return true; o.faramirDue.push(x); return false; })) {          // Faramir, Prince of Ithilien: it is the chosen player's end step
+      const src = d.source && o.battlefield.includes(d.source) ? d.source : null;
+      if (attackedYouLast(o, g)) applyEffects(o, [d.tokens], src, iw, null); else applyEffects(o, [{ type: 'draw', n: 1 }], src, iw, null);
+    }
     for (const p of g.battlefield.slice()) if (p.warped && !g.dry) { p.warped = false; const wi = p.inst; leavePerm(g, p, [], 'exile'); if (wi && g.exile.includes(wi)) wi.warpCast = true; }          // warp: exiled at the end step, castable from exile later
     for (const p of g.battlefield) if (p.wood) { p.card = p.wood.card; know(g, p.card); p.produce = p.wood.produce; p.asLand = p.wood.asLand !== false; p.wood = null; touch(g); }          // Shifting Woodland is a land again; Hall of Echoes, Mirage Mirror are themselves again
     if (!g.dry && ripOn(g)) ripSweep(g);
