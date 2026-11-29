@@ -51,24 +51,30 @@
     return { winPly, unique, kind: isCombo ? 'combo' : 'win', title, text: isCombo ? w.comboInfo.text : (note(/out of the game|wins/i) || '').replace(/^☠\s*/, ''), steps, cards, turn: w.turn, wins: isCombo ? '' : 'No combo was declared: these are the cards that cast, triggered and dealt damage on the winning turn.' };
   }
 
+  // "How it works": the engine's own words only (combos.js summary text, the "Combo steps:" note); the detail folds behind the ⓘ.
+  function how(p) {
+    const head = p.kind === 'combo' ? p.text : p.wins, more = [p.kind === 'combo' ? p.steps : p.text].filter(x => x && x !== head);
+    return `<b>How ${p.kind === 'combo' ? 'the combo' : 'the win'} works</b><span>${esc(head)}</span>` + (more.length ? `<details class="cs-more"><summary title="More detail">ⓘ</summary>${more.map(m => `<span class="cs-steps">${esc(m)}</span>`).join('')}</details>` : '');
+  }
   // The overlay: step 0 = the cards together under the banner, steps 1..N = one card each. Resolves when the person plays it out, skips or closes.
   function show(o) {
     const p = o.plan, host = o.host || document.body, cardEl = o.cardEl;
     return new Promise(done => {
-      let i = 0; const N = p.cards.length;
+      let i = 0; const N = p.cards.length, T = N + (o.how ? 1 : 0);
       const ov = document.createElement('div'); ov.className = 'cs-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Combo spotlight');
       const finish = () => { document.removeEventListener('keydown', key, true); ov.remove(); done(); };
       function draw() {
-        const cap = i === 0
+        const cap = o.how && i === T ? how(p)
+          : i === 0
           ? `<b>${esc(p.kind === 'combo' ? 'Combo: ' + p.cards.map(c => front(c.name)).join(' + ') : 'The winning turn')}</b><span>${esc(p.kind === 'combo' ? p.text : p.wins)}</span>${p.steps ? `<span class="cs-steps">${esc(p.steps)}</span>` : ''}`
           : (() => { const c = p.cards[i - 1]; return `<span class="cs-st">Step ${i} of ${N}</span><b>${esc(c.name)}</b>` + (c.oracle ? `<span class="cs-or">${esc(c.oracle)}</span>` : '') + (c.did ? `<span class="cs-did">${esc(c.did)}</span>` : ''); })();
         ov.querySelector('.cs-cap').innerHTML = cap;
-        ov.querySelectorAll('.cs-slot').forEach((s, k) => { s.classList.toggle('now', i === k + 1); s.classList.toggle('dim', i > 0 && i !== k + 1); });
-        ov.querySelector('.cs-dots').innerHTML = Array.from({ length: N + 1 }, (_, k) => `<i class="${k === i ? 'now' : k < i ? 'd' : ''}"></i>`).join('');
+        ov.querySelectorAll('.cs-slot').forEach((s, k) => { s.classList.toggle('now', i === k + 1); s.classList.toggle('dim', i > 0 && i <= N && i !== k + 1); });
+        ov.querySelector('.cs-dots').innerHTML = Array.from({ length: T + 1 }, (_, k) => `<i class="${k === i ? 'now' : k < i ? 'd' : ''}"></i>`).join('');
         ov.querySelector('.cs-back').disabled = i === 0;
-        ov.querySelector('.cs-next').textContent = i === N ? '▶ Play it out' : 'Next ›';
+        ov.querySelector('.cs-next').textContent = i === T ? (o.how ? 'Done' : '▶ Play it out') : 'Next ›';
       }
-      function go(d) { if (d > 0 && i === N) return finish(); i = Math.max(0, Math.min(N, i + d)); draw(); }
+      function go(d) { if (d > 0 && i === T) return finish(); i = Math.max(0, Math.min(T, i + d)); draw(); }
       function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); } else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); go(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); go(-1); } }
       ov.innerHTML = `<div class="cs-banner">🎞 ${esc(p.title)} · turn ${esc(p.turn)}</div><div class="cs-row">${p.cards.map((c, k) => `<div class="cs-slot"><span class="cs-n">${k + 1}</span><span class="cs-card"></span><span class="cs-role">${esc(c.role)}</span></div>`).join('')}</div>` +
         `<div class="cs-cap" aria-live="polite"></div><div class="cs-ctl"><button class="cs-back ghost" type="button">‹ Back</button><span class="cs-dots"></span><button class="cs-next primary" type="button">Next ›</button><button class="cs-skip ghost" type="button" title="Skip the explanation and watch the turn">Skip</button><button class="cs-close ghost" type="button" aria-label="Close">✕</button></div>`;
@@ -107,11 +113,11 @@
       const el = document.createElement('div'); el.className = 'cs-sl'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Slow replay');
       el.innerHTML = '<span class="cs-slc"></span><div class="cs-slt"><span class="cs-sln"></span><span class="cs-slx" aria-live="polite"></span></div>' +
         '<div class="cs-slb"><button class="cs-slp ghost" type="button" aria-label="Previous step">‹ Prev</button><button class="cs-slpl primary" type="button"></button><button class="cs-sln2 primary" type="button">Next ›</button>' +
-        `<select class="cs-sld" aria-label="Pause on each step" title="Pause on each step">${DWELLS.map(d => `<option value="${d}"${d === dwell ? ' selected' : ''}>${d} s</option>`).join('')}</select><button class="cs-slx2 ghost" type="button" aria-label="Close">✕</button></div>`;
+        `<select class="cs-sld" aria-label="Pause on each step" title="Pause on each step">${DWELLS.map(d => `<option value="${d}"${d === dwell ? ' selected' : ''}>${d} s</option>`).join('')}</select>${o.explain ? '<button class="cs-slex ghost" type="button" title="Explain the combo">💡 Explain</button>' : ''}<button class="cs-slx2 ghost" type="button" aria-label="Close">✕</button></div>`;
       const mark = n => { document.querySelectorAll('.cs-hl').forEach(x => x.classList.remove('cs-hl')); if (n) document.querySelectorAll('.vs-game .mtg').forEach(m => { const c = m._card; if (c && same(c.name, n)) m.classList.add('cs-hl'); }); };
       const stop = () => { clearTimeout(timer); timer = 0; };
       const finish = () => { stop(); mark(null); document.removeEventListener('keydown', key, true); document.body.classList.remove('cs-slowing'); el.remove(); done(); };
-      const arm = () => { stop(); if (play && !RM) timer = setTimeout(() => go(1), dwell * 1000 * ((o.scale && o.scale()) || 1)); };
+      const arm = () => { stop(); if (play && !RM) timer = setTimeout(() => document.querySelector('.cs-ov') ? arm() : go(1), dwell * 1000 * ((o.scale && o.scale()) || 1)); };
       function draw() {
         const s = list[i];
         el.querySelector('.cs-sln').textContent = `Step ${i + 1} of ${list.length}`; el.querySelector('.cs-slx').textContent = s.text;
@@ -126,7 +132,7 @@
       }
       function go(d) { if (d > 0 && i === list.length - 1) return finish(); i = Math.max(0, Math.min(list.length - 1, i + d)); draw(); }
       function key(e) {
-        const k = e.key; if (!['Escape', 'ArrowRight', 'ArrowLeft', ' '].includes(k)) return;
+        const k = e.key; if (!['Escape', 'ArrowRight', 'ArrowLeft', ' '].includes(k) || document.querySelector('.cs-ov')) return;
         if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && k === ' ') return;
         e.preventDefault(); e.stopPropagation();
         if (k === 'Escape') finish(); else if (k === 'ArrowRight') go(1); else if (k === 'ArrowLeft') go(-1); else if (!RM) { play = !play; draw(); }
@@ -134,6 +140,7 @@
       el.querySelector('.cs-slp').onclick = () => go(-1); el.querySelector('.cs-sln2').onclick = () => go(1);
       el.querySelector('.cs-slpl').onclick = () => { play = !play; draw(); };
       el.querySelector('.cs-slx2').onclick = finish;
+      const ex = el.querySelector('.cs-slex'); if (ex) ex.onclick = () => { play = false; draw(); o.explain(); };
       el.querySelector('.cs-sld').onchange = e => { dwell = +e.target.value; try { localStorage.setItem('isf_slowdwell', dwell); } catch (x) {} arm(); };
       let sx = null; el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
       el.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); }, { passive: true });
@@ -141,7 +148,8 @@
       document.body.classList.add('cs-slowing'); host.appendChild(el); draw();
     });
   }
+  const explain = o => show(Object.assign({}, o, { how: true }));
   const closeSlow = () => { const b = document.querySelector('.cs-slx2'); if (b) b.click(); };
-  const api = { plan, show, slow, caption, steps, closeSlow };
+  const api = { plan, show, slow, caption, steps, closeSlow, explain };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ISFSpot = api;
 })(typeof self !== 'undefined' ? self : this);

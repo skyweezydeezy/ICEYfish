@@ -328,7 +328,7 @@
     const jumps = '<option value="">Jump to…</option><option value="0">Opening hands</option>' + Array.from({ length: R }, (_, i) => `<option value="${2 * (i + 1)}">Round ${i + 1}${i + 1 === R ? ' (the win)' : ''}</option>`).join('');
     return `<button class="ghost vs-rs" title="Restart: start again from the dice roll" aria-label="Restart">⏮</button><button class="ghost vs-back"${at ? '' : ' disabled'} title="Back: go back one turn" aria-label="Back">‹ Back</button>` +
       `<button class="vs-play primary"${gm.over ? ' disabled' : ''} title="Watch the game at the speed of the slider">${gm.playing ? '⏸ Pause' : '▶ Play'}</button><button class="vs-next"${gm.over ? ' disabled' : ''} title="Play one turn (one player's turn)">Step ›</button>` +
-      `<select class="vs-jump" aria-label="Jump to a round" title="Jump to a round">${jumps}</select><button class="vs-toend"${gm.over ? ' disabled' : ''} title="Play the rest of the game at once">⏭</button><button class="ghost vs-slow${V.duel.slowOn ? ' on' : ''}" type="button" aria-pressed="${!!V.duel.slowOn}" title="Slow replay: play the winning turn one event at a time, with a caption for each">🐌 Slow</button><button class="ghost vs-leave" title="Back to where you came from">Leave</button>`;
+      `<select class="vs-jump" aria-label="Jump to a round" title="Jump to a round">${jumps}</select><button class="vs-toend"${gm.over ? ' disabled' : ''} title="Play the rest of the game at once">⏭</button><button class="ghost vs-explain" type="button" title="Explain: the cards of the combo one at a time, and how it works">💡 Explain</button><button class="ghost vs-slow${V.duel.slowOn ? ' on' : ''}" type="button" aria-pressed="${!!V.duel.slowOn}" title="Slow replay: play the winning turn one event at a time, with a caption for each">🐌 Slow</button><button class="ghost vs-leave" title="Back to where you came from">Leave</button>`;
   };
   // A game against a person on another device (remote.js). Both devices build the same game from the same seed, decks and options,
   // and from then on exchange only moves and answers. setup: { seed, first, names, decks: [{ cards, tokens, policy }], opts, local }.
@@ -507,7 +507,7 @@
         gm.step = key;
         const ev = await act(mode, gs => it.run(gs, force)), asked = force && key === 'combat';
         if (st.slowOn && gm.replay && gm.replay.spot && !gm.fast && localStorage.getItem('isf_spotlight') !== '0' && gm.ply === gm.replay.spot.winPly && window.ISFSpot) {          // T-148 step 2: the winning turn, one engine event at a time (the engine returns each turn step as one batch, so the table shows the state before it, then after)
-          await window.ISFSpot.slow({ ev, unique: gm.replay.spot.unique, cardEl: A.cardEl, cue: e => { if (window.__isfFx && !gm.fast) window.__isfFx.events([e], { mode, skip: false }); }, scale: () => Math.max(0.4, Math.min(2, slowOf(gm) / 5)) });
+          await window.ISFSpot.slow({ explain: () => window.ISFSpot.explain({ plan: gm.replay.spot, cardEl: A.cardEl }), ev, unique: gm.replay.spot.unique, cardEl: A.cardEl, cue: e => { if (window.__isfFx && !gm.fast) window.__isfFx.events([e], { mode, skip: false }); }, scale: () => Math.max(0.4, Math.min(2, slowOf(gm) / 5)) });
           if (st.game !== gm) throw C.CANCELLED;
         }
         const n = tell(mode, g, key, asked ? ev.filter(e => e.type !== 'declare') : ev, null, it.step !== 'out' && !asked);          // the attack was already announced when you were asked to block; every step is logged
@@ -1358,6 +1358,7 @@
         if (gm.playing) { gm.playing = false; render(mode); } else if (gm.busy) gm.playing = true; else advance(mode, 9999, true);
         return;
       }
+      if (gm.replay && hit('vs-explain')) { if (gm.replay.spot && window.ISFSpot) { gm.playing = false; window.ISFSpot.explain({ plan: gm.replay.spot, cardEl: A.cardEl }); } return; }
       if (gm.replay && hit('vs-slow')) { V[mode].slowOn = !V[mode].slowOn; return render(mode); }
       if (gm.replay && hit('vs-rs')) return watchGame(mode, gm.replay, 0, true).then(null, err => { if (err !== C.CANCELLED) info(mode, 'Could not restart: ' + (err.message || err)); });
       if (gm.replay && hit('vs-back')) return seek(mode, (gm.ply || 0) - 1);
