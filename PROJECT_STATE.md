@@ -24,6 +24,7 @@ and answers only historical questions.
 
 ## 1. Goal and firm requirements
 
+- [R] Owner (2026-11-29 ~03:20 UTC), combo replay: (1) wants a visual explanation of a combo once initiated: slow instant-replay, the combo cards pulled to the foreground, each highlighted with a caption of what it does, then the combo plays out on the battlefield; PRIME PLACE is the Fastest-win "Watch" replay on the Duel tabletop (also Pod, Practice). Build scope chosen: spotlight + caption view first (combos that already have written steps), then slow replay, then an "Explain" button. Mockups first (DS1 `session_01K5kL4W5xTFfbYdjhAy7iYy`, docs/mockups) and the owner approves before any build. (2) Eventually the replay appears as a GAME ENDER in real games (Duel, Pod, Practice goldfish). (3) Puzzles: move the puzzle view from cards-on-a-backboard onto a TABLETOP like Duel/Practice/Pod so players see their own playmat and sleeves (promotion of that feature); mockup first too.
 - [V] **Primary goal** (user, 2026-11-28): "make me/users better Magic players. I need to know every interaction thoroughly accurately." Rules accuracy (every interaction matching the Comprehensive Rules, shown so a player can learn it) comes before cosmetic work. The rules roadmap (docs/briefs/rules-roadmap.md) is the main line of work.
 - **Goal [V, `docs/ROADMAP.md`]:** "build the best goldfish simulator out there." ICEYfish takes a Magic decklist and plays it:
   exact draw odds, opening hands, a practice table, thousands of autopiloted games, and Duel and Pod games against autopilots.
