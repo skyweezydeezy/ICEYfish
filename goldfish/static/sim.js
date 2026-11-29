@@ -1090,6 +1090,7 @@
         if (/^at the beginning of combat on your turn, create a 2\/1 blue phyrexian myr artifact creature token\. then you may choose a token you control\. if you do, each other token you control becomes a copy of that token\.?$/i.test(line)) { a.triggers.push({ kinds: ['combat'], fx: parseEffects('Create a 2/1 blue Phyrexian Myr artifact creature token.').fx.concat([{ type: 'brudiclad' }]), text: raw }); rec.status = 'ok'; continue; }          // Brudiclad, Telchor Engineer (T-145)
         if (/^whenever ~ deals combat damage to a player, roll a d20\. when you do, put x \+1\/\+1 counters on each of up to two target creatures, where x is the result\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], fx: [{ type: 'd20', what: 'counters' }], who: '~', text: raw }); rec.status = 'ok'; continue; }          // Ancient Bronze Dragon (T-145)
         if (/^at the beginning of your upkeep, you may discard all the cards in your hand\. if you do, draw that many cards\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'discardHandDraw', per: 'hand' }]); continue; }          // Forgotten Creation (T-145)
+        if (/^whenever ~ attacks, mill three cards\. you may put a land card from among them into your hand\.?$/i.test(line)) { TR(['attack'], [{ type: 'millLandHand', n: 3 }]); continue; }          // Six (Teach #262)
         if (/^whenever ~ attacks, you may discard your hand\. if you do, draw a card for each player being attacked\.?$/i.test(line)) { TR(['attack'], [{ type: 'discardHandDraw', per: 'attacked' }]); continue; }          // Amber Gristle O'Maul (T-145)
         if (/^whenever you attack, until end of turn, target attacking creature gets \+1\/\+1 for each other attacking creature and gains double strike\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'attackerPump', perOther: 1, keywords: ['double strike'] }], { once: true }); continue; }          // Paladin Class, level 3
         if (/^when ~ enters, if (?:he|she|it|they) was cast, return target creature card from your graveyard to the battlefield\.?$/i.test(line)) { TR(['etb'], [{ type: 'reanimate', from: 'own', zombie: false }], { cond: { kind: 'wasCast' } }); continue; }          // Anti-Venom
@@ -9682,6 +9683,18 @@
           const best = spreeModes(g, { spree: f.modes })[0];
           const ms = lc ? lc.map(ix => f.modes[ix]) : best ? [best] : [];
           for (const m of ms) if (m && m.fx.length) applyEffects(g, m.fx, source, ev, m.fx.some(x => x.type === 'copyToken') ? (g.battlefield.filter(q => !q.token && !q.asLand && (isCreaturePerm(q) || q.card.a.isArtifact) && !q.card.a.isLegendary).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0] || subject) : subject);
+          break;
+        }
+        case 'millLandHand': {                                                                               // Six: mill N, then you may put a land card from among the milled cards into your hand (a person is asked)
+          const before = new Set(g.graveyard);
+          applyEffects(g, [{ type: 'mill', n: f.n }], source, ev, subject);
+          const name = source && source.card ? source.card.name : 'Six', milled = g.graveyard.filter(i => !before.has(i)), lands = milled.filter(i => i.card.a.isLand), ctx = tutorContext(g);
+          const need = new Map(lands.map(i => [i, (g.dry ? 0 : evalLandChoice(g, { inst: i, mdfc: false })) * 1000 + tutorScore(g, i, ctx)]));          // the land the mana base needs most
+          lands.sort((x, y) => need.get(y) - need.get(x));
+          let pick = lands[0] || null;
+          if (lands.length && g.ask && !g.dry) pick = decide(g, { kind: 'target', what: 'graveyard', options: lands.slice(), def: pick, optional: true, dest: 'hand', source: source || null });
+          if (pick && lands.includes(pick)) { g.graveyard.splice(g.graveyard.indexOf(pick), 1); g.hand.push(pick); ev.push({ type: 'tutor', inst: pick, source }); ev.push({ type: 'note', text: `${name}: ${pick.card.name} from among the ${milled.length} milled cards goes into your hand`, source }); }
+          else ev.push({ type: 'note', text: `${name}: ${milled.length ? (lands.length ? 'no land taken' : 'no land among the ' + milled.length + ' milled cards') : 'nothing was milled'}`, source });
           break;
         }
         case 'millGrab': {                                                                                   // Smuggler's Surprise: mill four, up to two creature and/or land cards among them to your hand
