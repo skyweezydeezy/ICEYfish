@@ -1,6 +1,6 @@
 {
  "about": "Fastest real win of each built-in deck in a 1v1 Duel against one standard opponent (T-137). Rebuild with: node tools/fastest-kill.js. Seat 0 is this deck; first = the seat that goes first; rarity.oneIn = about 1 goldfish game in N kills by that turn; interaction = what the opponent did (blocks, counterspells, removal). v = engine version it was found on.",
- "v": 247,
+ "v": 249,
  "standard": "second-draw.txt",
  "fallback": "dead-ringers.txt",
  "stage1": 20000,
@@ -276,6 +276,27 @@
     "oneIn": 4000
    },
    "v": 238,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "fae-accompli.txt": {
+   "opp": "second-draw.txt",
+   "seed": 8715,
+   "first": 1,
+   "turn": 3,
+   "round": 3,
+   "interaction": {
+    "blocks": 0,
+    "counters": 1,
+    "removal": 0,
+    "total": 1
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 3,
+    "oneIn": 6667
+   },
+   "v": 249,
    "stage1": 20000,
    "stage2": 400
   },
@@ -738,6 +759,27 @@
     "oneIn": 20000
    },
    "v": 238,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "samut-haz-samut-ty-mamacusa.txt": {
+   "opp": "second-draw.txt",
+   "seed": 11118,
+   "first": 1,
+   "turn": 2,
+   "round": 2,
+   "interaction": {
+    "blocks": 0,
+    "counters": 0,
+    "removal": 1,
+    "total": 1
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 28,
+    "oneIn": 714
+   },
+   "v": 249,
    "stage1": 20000,
    "stage2": 400
   },
