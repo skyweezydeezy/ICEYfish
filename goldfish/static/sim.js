@@ -4275,7 +4275,10 @@
   const PRIORITY_DEFAULT = !(typeof process !== 'undefined' && !!process.env && process.env.ISF_PRIORITY === '0');
   // T-132: targets of triggered and activated abilities are chosen as they go on the stack (CR 602.2b, 603.3d) and checked again as they resolve (608.2b). On by default; `abilityTargets: false` in a game's options (or ISF_ABILITY_TARGETS=0 in the environment, to compare with the old engine) turns it off.
   const ABILITY_TARGETS_DEFAULT = !(typeof process !== 'undefined' && !!process.env && process.env.ISF_ABILITY_TARGETS === '0');
+  // T-146: continuous effects are applied in the order CR 613 gives (layers, timestamps, dependency). `layers: false` in a game's options (or ISF_LAYERS=0 in the environment) forces the old formulas. Stage 0: timestamps and chars() only, no result changes.
+  const LAYERS_DEFAULT = !(typeof process !== 'undefined' && !!process.env && process.env.ISF_LAYERS === '0');
   function newGame(deck, opts, seed) {
+    if (LAYERS_DEFAULT && opts.layers === undefined) opts = Object.assign({}, opts, { layers: true });
     if (PRIORITY_DEFAULT && opts.priority === undefined) opts = Object.assign({}, opts, { priority: true });
     if (ABILITY_TARGETS_DEFAULT && opts.abilityTargets === undefined) opts = Object.assign({}, opts, { abilityTargets: true });
     const rnd = mulberry32(seed >>> 0);
@@ -4806,6 +4809,40 @@
     if (p.level && p.card.a.levelUp && p.card.a.levelUp.levels.some(L => p.level >= L.min && L.kw && L.kw.includes(k))) return true;          // level up: keywords of the levels reached
     if (isCreaturePerm(p) && bfInfo(g).dyn.length && dynBonus(g, p, k)) return true;
     return anthemsFor(g, p).kw.has(k);
+  }
+  // T-146 (CR 613.7): one counter for the whole table (a match keeps it on the shared match record, a lone game on itself), so a timestamp compares across players.
+  function nextTs(g) { const h = g.match || g; return h.ts = (h.ts || 0) + 1; }
+  // T-146 stage 0: the characteristics of a permanent with the effects that make them, each tagged with its layer, timestamp and source (CR 613.1).
+  // Read-only: the numbers are the ones powerOf, toughnessOf, hasKw, colorsOf and isCreaturePerm give. Effects not yet converted to records are one residual line, 'legacy'
+  // (power = sum of the effects' p, toughness = sum of their t), which shrinks as the layers are built. Layers: 1 copy, 2 control, 3 text, 4 type, 5 colour, 6 ability, 7a CDA, 7b set base, 7c modify, 7d switch.
+  function chars(g, p) {
+    const c = p.card, tl = (c.type_line || '').split('\u2014'), tys = new Set(), subs = new Set(), sup = new Set();
+    for (const w of (tl[0] || '').split(/\s+/).filter(Boolean)) (/^(Legendary|Basic|Snow|World|Ongoing)$/.test(w) ? sup : tys).add(w);
+    for (const w of (tl[1] || '').split(/\s+/).filter(Boolean)) subs.add(w);
+    for (const w of p.addTypes || []) subs.add(w);
+    const creature = isCreaturePerm(p);
+    if (creature) tys.add('Creature'); else tys.delete('Creature');
+    if (p.asLand) tys.add('Land');
+    const eff = [], pw = creature ? powerOf(g, p) : 0, tg = creature ? toughnessOf(g, p) : 0;
+    let lp = pw, lt = tg;
+    const add = (layer, src, text, dp, dt, kw) => { eff.push({ layer, ts: src ? src.ts || 0 : 0, src, text, p: dp || 0, t: dt || 0, kw: kw || null }); lp -= dp || 0; lt -= dt || 0; };
+    if (creature) {
+      const info = bfInfo(g);
+      for (const { src, an } of info.anthems) {          // the same test computeAnthems makes, with the source kept
+        if (an.other && src === p) continue;
+        if (!matchesFilter(p.card, an.filter)) continue;
+        if (an.not && matchesFilter(p.card, an.not)) continue;
+        if (an.chosen && src && src.chosenColor && !(p.card.colors || []).includes(src.chosenColor)) continue;
+        if (an.types && !an.types.some(t => t === 'creature' ? isCreaturePerm(p) : t === 'planeswalker' ? p.card.a.isPlaneswalker : t === 'enchantment' ? p.card.a.isEnchantment : t === 'artifact' ? p.card.a.isArtifact : t === 'land' ? (p.card.a.isLand || p.asLand) : false)) continue;
+        if (an.p || an.t || an.keywords.length) add('7c', src, src ? src.card.name : 'emblem', an.p, an.t, an.keywords.length ? an.keywords.slice() : null);
+      }
+      if (p.counters) add('7c', p, p.counters + ' +1/+1 counter' + (Math.abs(p.counters) === 1 ? '' : 's'), p.counters, p.counters);
+      if (p.eotP || p.eotT) add('7c', p, 'until end of turn', p.eotP || 0, p.eotT || 0);
+      if (g.eot.p || g.eot.t) add('7c', null, 'until end of turn (every creature)', g.eot.p, g.eot.t);
+      add('7b', p, 'base power and toughness and every other effect (legacy)', lp, lt);
+    }
+    const kw = new Set(); if (c) for (const k of KEYWORDS) if (hasKw(g, p, k)) kw.add(k);
+    return { types: tys, subtypes: subs, supertypes: sup, colors: colorsOf(g, c).slice(), abilities: kw, power: pw, toughness: tg, controller: g, owner: p.owner || g, ts: p.ts || 0, effects: eff };
   }
   function countFor(g, count, self) {
     if (!count) return 1;
@@ -5939,6 +5976,7 @@
     if (o.asMdfcLand) { perm.asLand = true; perm.produce = { colors: a.mdfcProduce, amount: 1 }; perm.tapped = a.mdfcTapped; perm.mdfc = true; }
     else if (a.isLand) perm.tapped = o.tapped ? true : landEntersTapped(g, a, inst);          // put onto the battlefield tapped: a shock land pays no life
     else { perm.sick = a.isCreature; if (a.etbTapped) perm.tapped = true; }
+    perm.ts = nextTs(g);          // T-146: CR 613.7 timestamp, shared by the whole match so two players' effects can be ordered
     perm.enteredSeq = turnSeq(g);          // the shared turn sequence (a match's turns, not only this player's): Neriv's "entered this turn"
     if (o.addType) perm.card = Object.assign({}, inst.card, { type_line: /—/.test(inst.card.type_line || '') ? inst.card.type_line + ' ' + o.addType : (inst.card.type_line || '') + ' — ' + o.addType });          // Sorin, Vengeful Bloodlord: a Vampire in addition to its other types
     if (a.compleated && inst._phyPaid) { perm.loyalty = Math.max(0, perm.loyalty - inst._phyPaid); inst._phyPaid = 0; }          // Compleated: two fewer loyalty counters for each {P} paid with life (inst._phyPaid is the life paid)
@@ -17010,7 +17048,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     parseEffects, analyze, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
     traceCoverage: on => { TRACING = !!on; }, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,
     postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, removePerm, applyEffects, damageOpp,
-    topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
+    topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
     topCastable, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
     lockUpkeep, ghostTurn, castBlocked, abilBlocked, searchRule, comboLines, infiniteMana, bestTutorTarget, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,
     comparePolicies, tribeOf, labChoices, LAB_CHOICES, pol, crackFetch, matchMonteCarlo, comparePoliciesPart, comparePoliciesMerge, matchMonteCarloPart, matchMonteCarloMerge, matchLog, linkMatch, matchOver, chooseBlocks,
