@@ -53,3 +53,7 @@ body.cs-slowing .vs-game { padding-bottom: 120px; }
 .cs-offer .cs-more { display: inline; }
 .cs-offer .cs-more[open] { display: block; flex-basis: 100%; }
 .cs-offer .cs-replay { min-height: 30px; }
+/* T-148 snapshots: a card that has just arrived on the table while the slow replay steps pulses once (no motion when the person asks for none) */
+.vs-game .cs-arrive { animation: cs-arrive .9s ease-out 1; position: relative; z-index: 4; }
+@keyframes cs-arrive { 0% { transform: scale(1.18); box-shadow: 0 0 0 4px rgba(245, 209, 122, .95), 0 0 22px 8px rgba(245, 209, 122, .6); } 100% { transform: none; box-shadow: 0 0 0 0 rgba(245, 209, 122, 0); } }
+@media (prefers-reduced-motion: reduce) { .vs-game .cs-arrive { animation: none; outline: 2px solid #f5d17a; outline-offset: 1px; } }
