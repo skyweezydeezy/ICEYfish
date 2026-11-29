@@ -5077,9 +5077,9 @@
     return false;
   }
   function fxVer(g) { let v = 0; for (const s of tableSides(g)) v += (s.bfVer || 0) * 3 + s.battlefield.length; return v; }
-  const EMPTY_FX = [];
+  const EMPTY_FX = [], FXL = new WeakMap(), PTL = new WeakMap();          // caches kept outside the game object (a dump of the state must not see them)
   function fxList(g) {
-    const c = g._fxL, ver = fxVer(g);
+    const c = FXL.get(g), ver = fxVer(g);
     if (c && c.ver === ver && c.arr === g.battlefield) return c.list;
     const list = [];
     for (const side of tableSides(g)) for (const q of side.battlefield) {
@@ -5095,8 +5095,8 @@
       if (st.paint && q.chosenColor) rec({ layer: '5', kind: 'colorAdd', color: q.chosenColor });
     }
     list.sort((x, y) => x.ts - y.ts);
-    g._fxL = { ver, arr: g.battlefield, list: list.length ? list : EMPTY_FX };
-    return g._fxL.list;
+    const e = { ver, arr: g.battlefield, list: list.length ? list : EMPTY_FX }; FXL.set(g, e);
+    return e.list;
   }
   // an older type-setting effect (Blood Moon) took the text off a land that is the source of this effect (305.7): at its timestamp the effect no longer exists
   function fxExists(e, list) {
@@ -5166,11 +5166,11 @@
   function permTypeLine(g, p) {
     const an = p.animated && p.animated.sub;
     if (!p.addTypes && !p.eotArt && !an && !fxTable(g)) return undefined;
-    const ver = fxVer(g) * 16 + (p.addTypes ? 1 : 0) + (p.eotArt ? 2 : 0) + (p.asLand ? 4 : 0) + (an ? 8 : 0), c = p._tl;
+    const ver = fxVer(g) * 16 + (p.addTypes ? 1 : 0) + (p.eotArt ? 2 : 0) + (p.asLand ? 4 : 0) + (an ? 8 : 0), c = PTL.get(p);
     if (c && c.ver === ver && c.card === p.card) return c.s;
     const ts = typesOf(g, p);
     const s = ((ts.supertypes.size ? [...ts.supertypes].join(' ') + ' ' : '') + [...ts.types].join(' ') + (ts.subtypes.size ? ' — ' + [...ts.subtypes].join(' ') : '')).toLowerCase();
-    p._tl = { ver, card: p.card, s };
+    PTL.set(p, { ver, card: p.card, s });
     return s;
   }
   // matchesFilter for a permanent: types and subtypes that effects added count (CR 613.1d)
