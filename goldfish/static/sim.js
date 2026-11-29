@@ -952,7 +952,7 @@
         if ((dm = raw.match(/^draw (\w+) cards\. then discard a card unless you waterbend \{(\d+)\}\.?/i))) { a.spellFx.push({ type: 'draw', n: num(dm[1]) }, { type: 'waterbendOr', n: +dm[2], then: [{ type: 'discardFor', n: 1, then: [] }] }); rec.status = 'ok'; continue; }          // T-104: Waterbending Lesson: waterbend {2} (tap artifacts and creatures to help) or discard a card
         if ((dm = raw.match(/^as an additional cost to cast ~, you may waterbend \{(\d+)\}\.?$/i))) { a.wbExtra = +dm[1]; rec.status = 'ok'; continue; }          // Spirit Water Revival
         if (/^draw two cards\. if (?:this spell|~)['’]s additional cost was paid, instead shuffle your graveyard into your library, draw seven cards, and you have no maximum hand size for the rest of the game\.?$/i.test(raw)) { a.spellFx.push({ type: 'kickSwap', base: [{ type: 'draw', n: 2 }], kick: [{ type: 'shuffleYardDraw', n: 7 }, { type: 'noMaxHand' }] }); rec.status = 'ok'; continue; }
-        if ((dm = raw.match(/^whenever (?:~|this creature) enters or attacks, you may draw a card for each other creature you control that shares a creature type with it\. if you do, discard a card\.?$/i))) { a.triggers.push({ kinds: ['etb', 'attack'], fx: [{ type: 'draw', n: 1, count: { other: true, what: 'creature', zone: 'you control' }, mult: true }, { type: 'discardFor', n: 1, needOther: true, then: [] }], text: raw }); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Titan of Littjara (every other creature counts)
+        if ((dm = raw.match(/^whenever (?:~|this creature) enters or attacks, you may draw a card for each other creature you control that shares a creature type with it\. if you do, discard a card\.?$/i))) { a.triggers.push({ kinds: ['etb', 'attack'], fx: [{ type: 'draw', n: 1, count: { zone: 'special', what: 'sharesTypeSelf' }, mult: true }, { type: 'discardFor', n: 1, needShares: true, then: [] }], text: raw }); rec.status = 'ok'; continue; }          // Titan of Littjara (T-145 CT37: the creatures that share a type with it, its chosen type too)
         if (/^whenever an aura you control enters, if you cast it, you may search your library for an aura card with mana value less than or equal to that aura/i.test(raw)) { a.triggers.push({ kinds: ['permEtb'], other: true, nontoken: true, filter: 'aura', fx: [{ type: 'tutor', filters: ['aura'], dest: 'battlefield', maxMv: 'SUBJ' }], text: raw }); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Light-Paws (cast or not; the name is not checked)
         if (/^target creature you control deals damage equal to its power to each other creature and each opponent\.?$/i.test(raw)) { a.spellFx.push({ type: 'ignition' }); rec.status = 'ok'; continue; }          // Chandra's Ignition
         if (/^target player mills half their library, rounded down\.?$/i.test(raw)) { a.spellFx.push({ type: 'millTarget', half: true }); rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Traumatize (rules batch 84: the mill is built, for an opponent's library; nothing against a goldfish) (an opponent, in a match)
@@ -1055,6 +1055,7 @@
         if (/^when ~ enters from your hand, if it's attacking, create a token that's a copy of another target attacking creature\. the token enters tapped and attacking\.?$/i.test(line)) { TR(['etb'], [{ type: 'copyToken', self: false, target: true, attacking: true, other: true, atk: true }], { cond: { kind: 'selfAttacking' } }); continue; }          // Thousand-Faced Shadow (only a ninjutsu or sneak entry is attacking)
         if (/^whenever you cast a spell, earthbend 1\. if that spell is a lesson, put an additional \+1\/\+1 counter on that land\.?(?: \(.*\))?$/i.test(line)) { TR(['cast'], [{ type: 'earthbend', n: 1, lessonPlus: true }], { filter: '' }); continue; }          // Toph, Hardheaded Teacher
         if (/^when ~ dies, you may exile it\. when you do, for each opponent, exile up to one target creature that player controls\.?$/i.test(line)) { TR(['dies'], [{ type: 'tzBalrog' }], { who: '~', perTurn: false, nontoken: false }); continue; }          // The Balrog of Moria
+        if (/^as ~ enters, you may reveal an? (\w+) card from your hand\. ~ enters tapped unless you revealed an? \1 card this way or you control an? \1\.?$/i.test(line) && a.tapCond && a.tapCond.orControl) { rec.status = 'ok'; continue; }          // Temple of the Dragon Queen (tapCond is read from the text)
         if (/^you may play forests from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = 'Forest'; rec.status = 'ok'; continue; }          // Titania, Nature's Force: only Forests (a string: the land type)
       }
       // ---- rules batch 59: the top-5000 pool (one card each)
@@ -4276,6 +4277,7 @@
       else if ((mm = text.match(/enters( the battlefield)? tapped unless you control (\w+) or more other ([A-Za-z]+?)s\b/i)) && NUM[mm[2].toLowerCase()]) a.tapCond = { kind: 'otherType', min: NUM[mm[2].toLowerCase()], type: mm[3] };          // Mystic Sanctuary: three or more other Islands
       else if ((mm = text.match(/enters( the battlefield)? tapped unless you control (?:a|an) ([A-Za-z]+)(?: or (?:a|an) ([A-Za-z]+))?/i))) a.tapCond = { kind: 'types', types: [mm[2], mm[3]].filter(Boolean) };
       else if ((mm = text.match(/you may reveal (?:a|an) ([A-Za-z]+)(?: or (?:a|an)? ?([A-Za-z]+))? card from your hand\. If you don't[^.]*tapped/i))) a.tapCond = { kind: 'reveal', types: [mm[1], mm[2]].filter(Boolean) };
+      else if ((mm = text.match(/you may reveal (?:a|an) ([A-Za-z]+) card from your hand\. (?:This land|~|It) enters tapped unless you revealed an? \1 card this way or you control an? \1\b/i))) a.tapCond = { kind: 'reveal', types: [mm[1]], orControl: true };          // Temple of the Dragon Queen (T-145 CT37)
       else if ((mm = text.match(/you may pay (\d+) life\. If you don't[^.]*enters tapped/i))) a.tapCond = { kind: 'shock', life: +mm[1] };
       a.coverage.forEach(c => { if (/enters( the battlefield)? tapped|you may (reveal|pay)/i.test(c.text)) { if (a.tapCond || !/unless|you may (reveal|pay)|if you don't/i.test(c.text)) { c.status = 'ok'; c.tag = null; } else { c.status = 'partial'; c.tag = 'approx'; } } });          // a conditional "enters tapped" reads ok only when landEntersTapped builds the condition
       a.triggers.forEach(t => { if (/^when (?:~|this land) enters untapped\b/i.test(t.text || '')) t.untappedOnly = true; });          // "When this land enters untapped, ...": only when it did (Mystic Sanctuary, Dwarven Mine, Gingerbread Cabin, Idyllic Grange, Witch's Cottage)
@@ -5321,6 +5323,11 @@
       if (/power/.test(count.what)) return self ? powerOf(g, self) : 0;
       if (/hand/.test(count.what)) return g.hand.length;
       if (count.what === 'named+1') return 1 + g.graveyard.filter(i => i.card.name === count.name).length;          // rules batch 58: Ancestral Anger
+      if (count.what === 'sharesTypeSelf') {          // Titan of Littjara: other creatures you control that share a creature type with it (its chosen type counts; a Changeling shares them all)
+        if (!self) return 0;
+        const tys = c => ((c.type_line || '').split('—')[1] || '').trim().split(/\s+/).filter(Boolean), ch = chosenFor(g, self.card), mine = tys(self.card).concat(ch && ch.what === 'creature type' ? [ch.name] : []);
+        return g.battlefield.filter(q => q !== self && isCreaturePerm(q) && (/\bChangeling\b/.test(q.card.oracle_text || '') || tys(q.card).some(t => mine.includes(t)))).length;
+      }
       if (count.what === 'attachedSelf') return self ? g.battlefield.filter(q => q.attachedTo === self.iid && (q.card.a.isAura || q.card.a.isEquipment)).length : 0;          // Valduk: Auras and Equipment attached to it
       if (count.what === 'lastmv') return g.lastCast && g.lastCast.card ? (g.lastCast.card.a.mv || 0) : 0;          // rules batch 53: Chrome Host Seedshark
       return 1;
@@ -6575,7 +6582,7 @@
       case 'otherLands': return lands.length < tc.min;                                        // slow lands
       case 'basicLands': return lands.filter(p => /\bBasic\b/.test(p.card.type_line || '')).length < tc.min;
       case 'fewLands': return lands.length > tc.max;                                          // fast lands
-      case 'reveal': return !g.hand.some(c => hasType(c.card.type_line, tc.types));           // reveal lands (Snarls, Bosk)
+      case 'reveal': return !g.hand.some(c => hasType(c.card.type_line, tc.types)) && !(tc.orControl && g.battlefield.some(p => isCreaturePerm(p) && hasType(p.card.type_line, tc.types)));           // reveal lands (Snarls, Bosk); Temple of the Dragon Queen: or you control a Dragon
       case 'shock': {          // pay the life: untapped
         let pay = g.life - tc.life >= lifeFloor(g, 1);
         if (g.ask && !g.dry && inst) pay = decide(g, { kind: 'shock', options: ['pay', 'tapped'], def: pay ? 'pay' : 'tapped', life: tc.life, source: inst }) === 'pay';          // a person chooses
@@ -8160,6 +8167,7 @@
         case 'discardFor': {          // discard N, then the rest (Bitter Reunion, Toph, Fear of Missing Out, Flow of Knowledge)
           if (f.unlessNew && source && source.enteredTurn === g.turn) break;          // Moon-Circuit Hacker: no discard when it entered this turn
           if (f.needOther && !g.battlefield.some(q => q !== source && isCreaturePerm(q))) break;          // Titan of Littjara drew nothing
+          if (f.needShares && !countFor(g, { zone: 'special', what: 'sharesTypeSelf' }, source)) break;          // Titan of Littjara: no creature shares a type, nothing was drawn
           if (f.unlessYard && g.graveyard.length >= f.unlessYard) break;          // Shoreline Looter: threshold
           if (f.may && (g.hand.filter(i => i !== g._casting).length < f.n || (f.need === 'instsorc' && !g.graveyard.some(i => i.card.a.isInstantSorcery)))) break;
           let did = 0, last = null;
