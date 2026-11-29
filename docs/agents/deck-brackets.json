@@ -2757,6 +2757,116 @@
    "reason": "speed says B2 (median kill T8); card rules say at least B4 (9 Game Changers (B3 allows 3); mass land denial: Blood Moon, Ruination, Jokulhaups, Back to Basics, Winter Orb, Static Orb; 5 two-card infinite combos (all over 6 mana))"
   },
   {
+   "file": "samut-haz-samut-ty-mamacusa.txt",
+   "name": "Samut Haz Samut Ty Mamacusa (Storm, Force of Nature)",
+   "stated": 4,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0.1,
+    "by3": 0.4,
+    "by4": 1.6,
+    "by5": 5,
+    "by6": 11.8,
+    "by7": 28,
+    "by8": 51.9,
+    "byT": 89.5,
+    "earliestKill": 2,
+    "killHist": [
+     0,
+     0.07,
+     0.35,
+     1.185,
+     3.41,
+     6.785,
+     16.205,
+     23.875,
+     21.275,
+     16.375,
+     10.47
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.69,
+    "winBy": {
+     "commander": 17,
+     "combo": 27.4,
+     "damage": 45.2
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "Kiki-Jiki, Mirror Breaker copies Zealous Conscripts, and each copy untaps Kiki-Jiki, Mirror Breaker: endless hasty attackers",
+     "share": 0.0808,
+     "avgTurn": 8.044554455445544
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Mana Vault",
+     "Chrome Mox",
+     "Lion's Eye Diamond",
+     "Jeska's Will",
+     "Rhystic Study",
+     "Mystical Tutor",
+     "Worldly Tutor",
+     "Gamble",
+     "Underworld Breach",
+     "Fierce Guardianship",
+     "Force of Will",
+     "Survival of the Fittest",
+     "Cyclonic Rift",
+     "Ancient Tomb"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 9,
+    "cheapTwoCard": [
+     {
+      "cards": [
+       "Dramatic Reversal",
+       "Isochron Scepter"
+      ],
+      "mv": 4,
+      "does": [
+       "Infinite mana nonland permanents you control can produce"
+      ]
+     },
+     {
+      "cards": [
+       "Dualcaster Mage",
+       "Twinflame"
+      ],
+      "mv": 5,
+      "does": [
+       "Infinite creature tokens with haste"
+      ]
+     },
+     {
+      "cards": [
+       "Dualcaster Mage",
+       "Heat Shimmer"
+      ],
+      "mv": 6,
+      "does": [
+       "Infinite creature tokens with haste"
+      ]
+     }
+    ],
+    "floor": 4,
+    "why": [
+     "14 Game Changers (B3 allows 3)",
+     "3 cheap two-card infinite combos (e.g. Dramatic Reversal + Isochron Scepter, 4 mana)"
+    ]
+   },
+   "speedBracket": 2,
+   "reason": "speed says B2 (median kill T8); card rules say at least B4 (14 Game Changers (B3 allows 3); 3 cheap two-card infinite combos (e.g. Dramatic Reversal + Isochron Scepter, 4 mana))",
+   "version": 246,
+   "date": "2026-11-29"
+  },
+  {
    "file": "scorched-sky.txt",
    "name": "Scorched Sky (The Ur-Dragon)",
    "stated": 4,
@@ -4589,6 +4699,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 101,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "samut-haz-samut-ty-mamacusa.txt"
+   ],
+   "version": 246,
+   "date": "2026-11-29",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 364,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 192,
    "jobs": 4
   }
  ]

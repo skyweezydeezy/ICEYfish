@@ -1,0 +1,100 @@
+// Samut Haz Samut Ty Mamacusa (Storm, Force of Nature)
+// Bracket 4
+// Checked by ICEYfish (v246, 20,000 games): median kill T8, 5% by T5, 28% by T7; fastest T2: 0.1% by T2, 0.4% by T3, 1.6% by T4; 14 Game Changers; B4 confirmed
+// COMMANDER
+1 Storm, Force of Nature
+// MAINBOARD
+1 Samut, Hazoret's Champion
+1 Samut, Tyrant of Naktamun
+1 Samut, Tyrant Smasher
+1 Samut, Vizier of Naktamun
+1 Samut, the Tested
+1 Hazoret, Godseeker
+1 Hazoret's Undying Fury
+1 Samut's Sprint
+1 Sol Ring
+1 Mana Vault
+1 Chrome Mox
+1 Lotus Petal
+1 Simian Spirit Guide
+1 Arcane Signet
+1 Talisman of Creativity
+1 Lion's Eye Diamond
+1 Birds of Paradise
+1 Llanowar Elves
+1 Elvish Mystic
+1 Jeska's Will
+1 Seething Song
+1 Brainstorm
+1 Ponder
+1 Preordain
+1 Faithless Looting
+1 Rhystic Study
+1 Mystic Remora
+1 Sylvan Library
+1 Frantic Search
+1 Mystical Tutor
+1 Worldly Tutor
+1 Gamble
+1 Merchant Scroll
+1 Imperial Recruiter
+1 Underworld Breach
+1 Brain Freeze
+1 Grapeshot
+1 Dualcaster Mage
+1 Twinflame
+1 Heat Shimmer
+1 Kiki-Jiki, Mirror Breaker
+1 Zealous Conscripts
+1 Pestermite
+1 Isochron Scepter
+1 Dramatic Reversal
+1 Counterspell
+1 Mana Drain
+1 Fierce Guardianship
+1 Force of Will
+1 Chord of Calling
+1 Walking Ballista
+1 Survival of the Fittest
+1 Chaos Warp
+1 Cyclonic Rift
+1 Veil of Summer
+1 Wheel of Fortune
+1 Windfall
+1 Pyretic Ritual
+1 Finale of Devastation
+1 Deceiver Exarch
+1 Splinter Twin
+1 Solve the Equation
+1 Spellseeker
+1 Command Tower
+1 Ketria Triome
+1 Volcanic Island
+1 Tropical Island
+1 Taiga
+1 Steam Vents
+1 Breeding Pool
+1 Stomping Ground
+1 Scalding Tarn
+1 Misty Rainforest
+1 Wooded Foothills
+1 Polluted Delta
+1 Bloodstained Mire
+1 Flooded Strand
+1 Windswept Heath
+1 Spirebluff Canal
+1 Yavimaya Coast
+1 Shivan Reef
+1 Karplusan Forest
+1 Ancient Tomb
+1 Otawara, Soaring City
+1 Sokenzan, Crucible of Defiance
+1 Boseiju, Who Endures
+1 Mana Confluence
+1 City of Brass
+1 Exotic Orchard
+1 Cascade Bluffs
+1 Fire-Lit Thicket
+3 Island
+3 Mountain
+2 Forest
