@@ -1,23 +1,13 @@
 Abdel Adrian, Gorion's Ward: When ~ enters, exile any number of other nonland permanents 
-Archdruid's Charm: Search your library for a creature or land card and reveal i
 Auratouched Mage: When ~ enters, search your library for an Aura card that cou
-Benefactor's Draught: Untap all creatures. Until end of turn, whenever a creature 
 Bumi, Unleashed: Whenever ~ deals combat damage to a player, untap all lands 
 Chain Lightning: ~ deals 3 damage to any target. Then that player or that per
 Chain of Vapor: Return target nonland permanent to its owner's hand. Then th
 Comet Storm: Choose any target, then choose another target for each time 
-Court of Vantress: At the beginning of your upkeep, choose up to one other targ
-Earth Rumble: Earthbend 2. When you do, up to one target creature you cont
-Earthbender Ascension: Landfall — Whenever a land you control enters, put a quest c
-Emrakul, the Promised End: When you cast ~, you gain control of target opponent during 
 Kozilek's Return: Whenever you cast an Eldrazi creature spell with mana value 
 Kozilek, the Broken Reality: When you cast ~, up to two target players each manifest two 
 Lethal Scheme: Destroy target creature or planeswalker. Each creature that 
 Malcolm, Alluring Scoundrel: Whenever ~ deals combat damage to a player, put a chorus cou
-Ripples of Potential: Proliferate, then choose any number of permanents you contro
 Sevinne's Reclamation: Return target permanent card with mana value 3 or less from 
-Titania's Command: Exile target player's graveyard. You gain 1 life for each ca
-Turntimber Symbiosis // Turntimber, Serpentine Wood: Look at the top seven cards of your library. You may put a c
-Ultima, Origin of Oblivion: Whenever ~ attacks, put a blight counter on target land. For
 Xolatoyac, the Smiling Flood: Whenever ~ enters or attacks, put a flood counter on target 
 Yavimaya Bloomsage // Channel: At the beginning of your end step, put a +1/+1 counter on ta
