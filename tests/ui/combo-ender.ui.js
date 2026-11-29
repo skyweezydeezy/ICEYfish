@@ -91,7 +91,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   for (let k = 0; k < 14 && !pf; k++) {
     await p.click('#tNew'); await p.waitForFunction(() => window.__isf.game, null, { timeout: 30000 });
     await p.evaluate(() => { document.querySelector('#tAutoToN').value = 8; });
-    await p.click('#tAutoTo');
+    await p.evaluate(() => document.querySelector('#tAutoTo').click());          // (a click on its number box does nothing)
     await p.waitForFunction(() => { const g = window.__isf.game; return g && (g.killTurn != null || g.turn >= 8); }, null, { timeout: 120000 }).catch(() => {});
     pf = await p.evaluate(() => { const g = window.__isf.game; return g && g.killTurn != null ? { t: g.killTurn, kind: g.winBy && g.winBy.kind } : null; });
   }
