@@ -35,7 +35,7 @@ const menuIdx = (g, p, re) => G.abilityMenu(g, p).findIndex(m => re.test(m.label
 { const g = fresh(); const m = put(g, 'Merry, Esquire of Rohan'); check('Merry: no first strike unequipped', !G.hasKw(g, m, 'first strike'));
   const b = put(g, 'Bonesplitter'); b.attachedTo = m.iid; G.touch(g); check('Merry: first strike when equipped', G.hasKw(g, m, 'first strike')); }
 { const g = fresh(); const w = put(g, 'Shivan Dragon'); G.applyEffects(g, by('Undying Evil').a.spellFx, null, [], null);
-  check('Undying Evil: the creature will return', !!w.deathReturn); }
+  check('Undying Evil: the creature will return', !!(w.eotKw && w.eotKw.has('undying')) && !w.deathReturn); }          // the real undying keyword until end of turn (it returns untapped with a +1/+1 counter if it had none), no longer the tapped deathReturn approximation
 { const g = fresh(); g.graveyard.push(inst(g, 'Ancestral Anger'), inst(g, 'Ancestral Anger')); const w = put(g, 'Shivan Dragon'); const p0 = G.powerOf(g, w);
   G.applyEffects(g, by('Ancestral Anger').a.spellFx.filter(f => f.type === 'pumpOne'), null, [], null); g._bf = null;
   check('Ancestral Anger: +3/+0 with two in the graveyard, and trample', G.powerOf(g, w) - p0 === 3 && G.hasKw(g, w, 'trample'), G.powerOf(g, w) - p0); }
