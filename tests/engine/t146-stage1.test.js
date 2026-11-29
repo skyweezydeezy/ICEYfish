@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Rishadan Dockhand', 'Lord of Atlantis', 'Body of Knowledge', 'Mountain', 'Lightning Bolt'];
+const NAMES = ['Rishadan Dockhand', 'Lord of Atlantis', 'Body of Knowledge', 'Mountain', 'Lightning Bolt', 'Aeromoeba'];
 const deck = G.buildDeck(base.cards.slice(0, 25).concat(NAMES.map(find)), base.tokens);
 const O = { turns: 14, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 let pass = 0, fail = 0;
@@ -85,4 +85,34 @@ T('the real effect handler stamps a timestamp, and a later one overrides it', ()
   check('Will Kenrith after it: 0/3, plus the lord (the Dockhand is a Merfolk): 1/4', size(g, d) === '1/4', size(g, d));
 });
 
-console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+T('7d: switching power and toughness comes after counters and anthems (CR 613.4d)', () => {
+  const g = bare(true), a = put(g, 'Aeromoeba'), pt0 = size(g, a);
+  a.counters = 2; const before = size(g, a), [bp, bt] = before.split('/').map(Number);
+  G.switchPT(g, a, []);
+  check('printed ' + pt0 + ', with two counters ' + before + ', switched: ' + bt + '/' + bp, size(g, a) === bt + '/' + bp, size(g, a));
+  G.switchPT(g, a, []);
+  check('a second switch cancels the first', size(g, a) === before, size(g, a));
+  G.switchPT(g, a, []); g.turn++;
+  check('it lasts until end of turn only', size(g, a) === before, size(g, a));
+  g.turn--; check('and was in force that turn', size(g, a) === bt + '/' + bp);
+  const c = G.chars(g, a); check('chars() lists a 7d effect with its timestamp', c.effects.some(e => e.layer === '7d' && e.ts > 0) && c.power === bt && c.toughness === bp, JSON.stringify(c.effects.map(e => e.layer)));
+});
+
+T('7d: a switch after a set base: base 2/2 + a +1/+0 pump is 3/2, switched 2/3', () => {
+  const g = bare(true), d = put(g, 'Rishadan Dockhand'); g.baseEot = { turn: g.turn, x: 2, ts: G.nextTs(g) }; d.eotP = 1;
+  check('3/2 before', size(g, d) === '3/2', size(g, d)); G.switchPT(g, d, []);
+  check('2/3 after the switch', size(g, d) === '2/3', size(g, d));
+});
+
+T('Aeromoeba: the ability is on the menu, costs a discard, and switches', () => {
+  const g = bare(true), a = put(g, 'Aeromoeba'); g.hand = [];
+  let m = G.abilityMenu(g, a).find(x => /switch/i.test(x.label));
+  check('offered, but not payable with an empty hand', !!m && m.ok === false, JSON.stringify(m));
+  g.hand = g.library.splice(0, 2); m = G.abilityMenu(g, a).find(x => /switch/i.test(x.label));
+  check('payable with a card in hand', m && m.ok === true);
+  const before = size(g, a), i = G.abilityMenu(g, a).findIndex(x => /switch/i.test(x.label)); G.useAbility(g, a, i);
+  const [bp, bt] = before.split('/').map(Number);
+  check('one card discarded and the size switched', g.hand.length === 1 && size(g, a) === bt + '/' + bp, g.hand.length + ' ' + size(g, a));
+});
+
+console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
