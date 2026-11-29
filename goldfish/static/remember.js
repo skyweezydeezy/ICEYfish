@@ -118,6 +118,7 @@
     const sections = () => [...document.querySelectorAll('main details')].filter(d => !d.closest('.sg, .fold-body, .vs-game, .table')).map((d, i) => [d.id || (d.closest('.panel') || {}).id + ' ' + i, d]);
 
     let restoring = true, timer = null, running = null;
+    let buildReset = false; window.addEventListener('isf-build-reset', () => { buildReset = true; });          // app.js: a different deck went into the Build tab (only the view resets; saved data and settings stay)
     let held = null;          // the deck that could not be loaded again (offline, cards not cached yet): kept, with its game, for the next visit
     const S = A.S;
     function snapshot() {
@@ -126,6 +127,7 @@
       for (const [k, d] of sections()) ui.open[k] = d.open;
       const old = get(KEY) || {};
       ui.scroll = Object.assign({}, old.scroll || {}, { [ui.tab]: Math.round(window.scrollY) });
+      if (buildReset && ui.tab !== 'deck') ui.scroll.deck = 0;          // another deck loaded: the Build tab comes back at the top, not where the last deck was left
       ui.deck = S.deck && S.deckText ? S.deckText : held;
       ui.saved = $('#savedDecks') ? $('#savedDecks').value : '';
       ui.odds = S.deck ? [...S.oddsSel] : [];                              // the cards picked on Odds
