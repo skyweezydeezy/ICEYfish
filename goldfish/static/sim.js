@@ -355,7 +355,7 @@
   ];
   function parseEffectsWhole(text) {
     const r = parseEffects(text);
-    if (!r.fx.length || WHOLE_READ.test(String(text).trim())) return r;
+    if (!r.fx.length || WHOLE_READ.test(String(text).trim()) || r.fx.some(f => f.gj)) return r;          // f.gj: CT34 reads the whole text into one effect
     const parts = [];
     for (const s of String(text).replace(/\([^)]*\)/g, '').split(/(?<=[.!?]["”]?)\s+(?=[A-Z~"“•{(])/)) {
       const t = s.trim(); if (!t) continue;
@@ -804,6 +804,11 @@
     if (/(?:^|\. )that token gains haste until end of turn(?: and attacks this combat if able)?\.?$/i.test(text)) for (const f of fx) if (f.type === 'token' && f.creature) { if (!(f.keywords || []).includes('haste')) f.keywords = (f.keywords || []).concat('haste'); if (/attacks this combat if able/i.test(text)) f.mustAtk = true; }          // T-145: Loyal Apprentice (haste that lapses at end of turn changes nothing after it)
     if (/^exile the top three cards of your library\. you may play those cards this turn\. at the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then create a 0\/1 colorless eldrazi spawn creature token for each card put into your graveyard this way\. those tokens have "sacrifice (?:~|this token): add \{c\}\."$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'impulseOwn', n: 3, glimpse: true }); neutral = false; }          // T-145 CT34: Glimpse the Impossible (the Spawn come at the end step, one per card still exiled)
     if (/search your library for a card, exile it face down, then shuffle\. for as long as that card remains exiled, you may play it\.?$/i.test(text.trim())) for (const f of fx) if (f.type === 'tutor') f.dest = 'exilePlay';          // T-145 CT34: Hoarding Broodlord
+    if (/^prevent all combat damage that would be dealt to you this turn\. for each 1 damage prevented this way, create a 2\/1 white and black inkling creature token with flying\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'inkShield', gj: true }); neutral = false; }          // T-145 CT34: Inkshield
+    if (/^choose up to two target creatures you don't control\. for each of those creatures, create a token that's a copy of that creature\. those tokens gain haste\. exile them at the beginning of the next end step\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'hateMirage', gj: true }); neutral = false; }          // T-145 CT34: Hate Mirage
+    if (/^return target creature an opponent controls to its owner's hand\. if the gift was promised, instead return target nonland permanent an opponent controls to its owner's hand\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'bounceGift', gj: true, crime: true }); neutral = false; }          // T-145 CT34: Into the Flood Maw (Gift a tapped Fish)
+    if (/^choose an opponent\. you and that player each sacrifice a creature\. each player who sacrificed a creature this way draws two cards\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'infernalSac', gj: true }); neutral = false; }          // T-145 CT34: Infernal Offering (first paragraph; it used to draw two cards whatever happened)
+    if (/^choose an opponent\. return a creature card from your graveyard to the battlefield, then that player returns a creature card from their graveyard to the battlefield\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'infernalReturn', gj: true }); neutral = false; }          // T-145 CT34: Infernal Offering (second paragraph)
     if (/^you may discard a card or sacrifice a land\. if you do, draw two cards\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'discardOrSacLand', then: [{ type: 'draw', n: 2 }] }); neutral = false; }          // T-145 CT34: Highway Robbery (it used to draw two for free)
     if (/^exile up to one target card from a graveyard\. draw a card\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'yardExileOne' }, { type: 'draw', n: 1 }); neutral = false; }          // T-145 CT34: Heritage Reclamation (third mode)
     if (/^~ deals x damage to target creature\. create a number of tapped treasure tokens equal to the amount of excess damage dealt to that creature this way\.?$/i.test(text.trim())) for (const f of fx) if (f.type === 'burnCreature') f.excessTreasure = true;          // T-145 CT34: Hell to Pay
@@ -2461,6 +2466,7 @@
       if (/^as long as ~ is in your graveyard and you control a mountain, creatures you control have haste/i.test(line)) { a.angerHaste = true; rec.status = 'ok'; continue; }          // Anger
       if (/^\{t\}: you may put a creature card with mana value equal to the number of charge counters on ~ from your hand onto the battlefield\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: true, gate: 'vial', fx: [{ type: 'putFromHand', kind: 'creature', maxMv: 99, vial: true }], text: raw }); rec.status = 'ok'; continue; }          // Aether Vial (the counters come from its upkeep line)
       if (/^when enchanted creature deals combat damage to a player, sacrifice it and attach ~ to a creature you control\. if you do, untap all creatures you control and after this phase, there is an additional combat phase\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: 'enchanted creature', fx: [{ type: 'breathFury' }], text: raw }); rec.status = 'ok'; continue; }          // Breath of Fury
+      if (/^whenever ~ attacks, you may exile target creature card with lesser power from your graveyard\. if you do, create a token that's a copy of that card and that's tapped and attacking\. exile the token at end of combat\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'gyrusCopy' }], text: raw }); rec.status = 'ok'; continue; }          // T-145 CT34: Gyrus, Waker of Corpses (it used to copy a creature on the battlefield and exile another)
       if (/^at the beginning of your end step, if you control four or more artifacts, return target creature card from your graveyard to your hand\. then if you control eight or more artifacts, each opponent loses life equal to that card's power\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], cond: { kind: 'control', what: 'artifact', min: 4 }, fx: [{ type: 'gyReturn', filter: 'creature', drainPowArt: 8 }], text: raw }); rec.status = 'ok'; continue; }          // T-145 CT34: Golbez, Crystal Collector (it used to return a card every end step, whatever you controlled)
       if (/^whenever ~ attacks, exile another target creature\. return that card to the battlefield under its owner's control at the beginning of the next end step\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'phelia', creatureOnly: true, noCounter: true }], text: raw }); rec.status = 'ok'; continue; }          // T-145 CT34: Galepowder Mage (Phelia's exile-until-the-end-step, creatures only; it used to exile for good)
       if (/^at the beginning of your end step, create a token that's a copy of target token you control\. if that token is a squirrel, instead create two tokens that are copies of it\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'copyToken', self: false, target: true, tokenOnly: true, squirrelTwo: true }], text: raw }); rec.status = 'ok'; continue; }          // T-145 CT34: Hazel of the Rootbloom (it used to copy a nontoken creature)
@@ -7668,7 +7674,7 @@
     if (combat && !g.dry && g.opp && ((tableHas(g, 'noCombatPrevent') && bothSides(g).some(q => q.card.a.noCombatPrevent)) || (tableHas(g, 'ownCombatNoPrevent') && g.battlefield.some(q => q.card.a.ownCombatNoPrevent)))) loss = true;          // Questing Beast: yours
     if (!g.dry && g.opp && (tableHas(g, 'noPrevent') && bothSides(g).some(q => q.card.a.noPrevent))) loss = true;          // Sunspine Lynx: no damage is prevented          // Frenzied Baloth: combat damage can't be prevented (handled like life loss)
     const lm = bfInfo(g).lossMult; if (lm > 1) n *= lm;
-    if (g.opp) { if (isPod(g) && !combat) { let top = 0; podAlive(g).forEach(o => { const k = shieldPlayer(o, n, loss); o.life -= k; if (!loss) dropletHit(o, k); top = Math.max(top, k); }); n = top; } else { n = shieldPlayer(g.opp, n, loss); g.opp.life -= n; if (!loss) dropletHit(g.opp, n); } }          // The One Ring, Teferi's Protection, Glacial Chasm, Angel's Grace
+    if (g.opp) { if (isPod(g) && !combat) { let top = 0; podAlive(g).forEach(o => { const k = shieldPlayer(o, n, loss); o.life -= k; if (!loss) dropletHit(o, k); top = Math.max(top, k); }); n = top; } else { n = shieldPlayer(g.opp, n, loss, combat); g.opp.life -= n; if (!loss) dropletHit(g.opp, n); } }          // The One Ring, Teferi's Protection, Glacial Chasm, Angel's Grace
     g.oppLostTurn = (g.oppLostTurn || 0) + n; g.damage += n;
     return n;
   }          // Bloodletter of Aclazotz, Fiery Emancipation
@@ -9241,6 +9247,39 @@
           const shared = revs.some(r => tys(r.c).some(t => mine.includes(t)));
           if (shared && sp) { copyAnySpell(g, sp, ev, 1, false, source); for (const r of revs) draw(r.o, 1, []); ev.push({ type: 'note', text: 'A card type is shared: the spell is copied and each opponent draws a card', source }); }
           else { draw(g, 1, ev); if (revs.length) ev.push({ type: 'note', text: 'No card type is shared: you draw a card', source }); }
+          break; }
+        case 'inkShield': g.inkShield = turnSeq(g); ev.push({ type: 'note', text: `${g.lastCast ? g.lastCast.card.name + ': ' : ''}all combat damage that would be dealt to you is prevented this turn; each 1 prevented makes a 2/1 Inkling`, source }); break;          // T-145 CT34: Inkshield (shieldPlayer0 makes the Inklings)
+        case 'hateMirage': {          // Hate Mirage: token copies of up to two creatures you don't control, with haste, exiled at the next end step
+          const o = g.opp; if (!o) break;
+          const picks = o.battlefield.filter(q => isCreaturePerm(q) && !q.asLand && targetable(o, q) && !q.phased).sort((x, y) => threat(o, g, y) - threat(o, g, x)).slice(0, 2);
+          for (const q of picks) { if (g.battlefield.length >= 250) break; const perm = enterWithTriggers(g, { iid: g.nextIid++, card: q.card }, { token: true }, ev); perm.token = true; perm.sick = false; perm.eotKw = new Set([...(perm.eotKw || []), 'haste']); perm.exileEnd = true; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a token copy of ${q.card.name} with haste (exiled at the next end step)`, source }); }
+          break; }
+        case 'bounceGift': {          // Into the Flood Maw: promise the gift (they get a tapped 1/1 Fish) to bounce any nonland permanent instead of a creature
+          const o = g.opp; if (!o) break;
+          const sc = fn => o.battlefield.filter(p => fn(p) && targetable(o, p)).reduce((m, p) => Math.max(m, threat(o, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0)), -1);          // the score doBounce uses
+          let gift = sc(p => !p.asLand) > removalBar(g) && sc(p => !p.asLand) >= sc(p => isCreaturePerm(p)) + 3;          // only when the better permanent is worth a bounce at all (doBounce's bar)
+          if (g.ask && !g.dry && o.battlefield.some(p => !p.asLand && !isCreaturePerm(p))) gift = askUse(g, 'Promise the gift', 'Promise a gift: the opponent creates a tapped 1/1 Fish, and you may return any nonland permanent instead of a creature', source);
+          if (gift) { createTokens(o, { type: 'token', n: 1, tapped: true, creature: true, p: 1, t: 1, colors: ['U'], subtypes: ['Fish'], keywords: [], artifact: false, name: 'Fish' }, 1, ev, null); ev.push({ type: 'note', text: 'Gift promised: the opponent creates a tapped 1/1 blue Fish', source }); }
+          doBounce(g, { type: 'bounce', what: gift ? 'nonland' : 'creature', crime: true }, source, ev); break; }
+        case 'gyrusCopy': {          // Gyrus: exile a creature card with lesser power from your graveyard, a token copy of it tapped and attacking, exiled at end of combat
+          if (!source || !g.battlefield.includes(source)) break;
+          const pw = powerOf(g, source), c = g.graveyard.filter(i => i.card.a.isCreature && Number(i.card.a.power) < pw).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0) || (Number(y.card.a.power) || 0) - (Number(x.card.a.power) || 0))[0];
+          if (!c || g.battlefield.length >= 250 || (!askUse(g, 'exile', `${source.card.name}: exile ${c.card.name} from your graveyard for an attacking copy?`, source))) break;
+          g.graveyard.splice(g.graveyard.indexOf(c), 1); g.exile.push(c); ev.push({ type: 'note', text: `${c.card.name} is exiled from your graveyard`, source });
+          const perm = enterWithTriggers(g, { iid: g.nextIid++, card: c.card }, { token: true }, ev); perm.token = true; perm.exileEoc = true;
+          if (g.battlefield.includes(perm)) { perm.tapped = true; perm.sick = false; perm.attacking = true; perm.attackedTurn = g.turn; (g._extraAtk = g._extraAtk || []).push(perm); }
+          break; }
+        case 'infernalSac': {          // Infernal Offering: you and the chosen opponent (the one with the most creatures) each sacrifice a creature; each who did draws two cards
+          const foes = otherPlayers(g); const o = foes.slice().sort((x, y) => y.battlefield.filter(isCreaturePerm).length - x.battlefield.filter(isCreaturePerm).length)[0];
+          const mine = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0];
+          if (mine) { ev.push({ type: 'note', text: `You sacrifice ${mine.card.name}`, source }); sacEvent(g, mine, ev); leavePerm(g, mine, ev); flushLeaves(g, ev); draw(g, 2, ev); }
+          const v = o ? edictPool(g, o, {})[0] : null;
+          if (v) { ev.push({ type: 'note', text: `The other player sacrifices ${v.card.name} and draws two cards`, source }); sacEvent(o, v, ev); leavePerm(o, v, ev); flushLeaves(o, ev); draw(o, 2, []); }
+          break; }
+        case 'infernalReturn': {          // Infernal Offering: you return your best creature card from your graveyard, then the chosen opponent returns theirs
+          const b = bestReanimation(g, { from: 'own' }); if (b) { b.y.splice(b.y.indexOf(b.i), 1); enterWithTriggers(g, b.i, {}, ev); ev.push({ type: 'note', text: `${b.i.card.name} returns to the battlefield`, source }); }
+          const o = otherPlayers(g).slice().sort((x, y) => y.graveyard.filter(i => i.card.a.isCreature).length - x.graveyard.filter(i => i.card.a.isCreature).length)[0];
+          const c = o ? bestReanimation(o, { from: 'own' }) : null; if (c) { c.y.splice(c.y.indexOf(c.i), 1); enterWithTriggers(o, c.i, {}, []); ev.push({ type: 'note', text: `The other player returns ${c.i.card.name} to the battlefield`, source }); }
           break; }
         case 'resuspendSelf': if (g._spellInst) { g._spellInst._resuspend = f.n; ev.push({ type: 'note', text: `${g._spellInst.card.name} will be exiled with ${f.n} time counters`, source }); } break;          // T-145 CT34
         case 'impulseOwn': { const k = f.xN ? Math.max(0, n || 0) : f.n || Math.min(5, Math.max(0, source ? powerOf(g, source) : 0)); g._impulsed = []; const yd = f.freeYard && g._spellInst && (g._spellInst.castYardNow || g._spellInst.yardCastTurn === g.turn); for (let i = 0; i < k && g.library.length; i++) { const c = g.library.shift(); g._impulsed.push(c); grantPlay(g, c, { until: f.valakut ? 'remains' : f.next ? 'next' : 'turn', free: (f.dungeonFree && (g.dungeonsDone || 0) > 0) || !!yd }); if (f.valakut) c.valakutEx = true; if (f.glimpse) c.glimpse = true; } if (k) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiled ${k} cards, you may cast them ${f.next ? 'until the end of your next turn' : 'this turn'}${yd ? ' without paying their mana costs' : ''}`, source }); break; }
@@ -16693,16 +16732,17 @@ g.actSeq = (g.actSeq || 0) + 1;
   const cantLose = x => !!x && (bfInfo(x).cantLose || (x.graceSeq != null && x.graceSeq === turnSeq(x)));
   // what of n damage (or life loss) reaches player o: Teferi's Protection locks the life total, protection from everything (The One Ring) and Glacial
   // Chasm prevent damage, Angel's Grace keeps it at 1
-  function shieldPlayer(o, n, loss) {
-    const r = shieldPlayer0(o, n, loss);
+  function shieldPlayer(o, n, loss, combat) {
+    const r = shieldPlayer0(o, n, loss, combat);
     if (n > 0 && r < n && !o.dry) for (const q of (tableHas(o, 'squire') ? o.battlefield.filter(x => x.card.a.squire) : [])) addCounters(o, q, '+1/+1', n - r, [], q);          // Selfless Squire
     return r;
   }
-  function shieldPlayer0(o, n, loss) {
+  function shieldPlayer0(o, n, loss, combat) {
     if (!(n > 0)) return 0;
     if (!loss && !o.dry) { const pa = (tableHas(o, 'pariah') ? o.battlefield.find(q => q.card.a.pariah && q.attachedTo != null) : undefined), host = pa && o.battlefield.find(q => q.iid === pa.attachedTo); if (host) { host.dmg = (host.dmg || 0) + n; if (!indestructible(o, host) && host.dmg >= toughnessOf(o, host) && !regenerates(o, host, [])) { leavePerm(o, host, []); flushLeaves(o, []); } return 0; } }          // Pariah
     if (o.lifeLock) return 0;
     if (!loss && (o.protAll || bfInfo(o).preventDmg)) return 0;
+    if (!loss && combat && o.inkShield != null && o.inkShield === turnSeq(o)) { if (!o.dry) createTokens(o, { type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 1, colors: ['W', 'B'], subtypes: ['Inkling'], keywords: ['flying'], artifact: false, name: 'Inkling' }, Math.min(n, 30), [], null); return 0; }          // T-145 CT34: Inkshield: each 1 combat damage prevented makes a 2/1 flying Inkling
     if (!loss && o.dmgShield != null && o.dmgShield === turnSeq(o)) return 0;          // Riot Control: all damage to you is prevented this turn
     if (!loss && o.graceSeq != null && o.graceSeq === turnSeq(o)) return Math.max(0, Math.min(n, o.life - 1));
     return n;
