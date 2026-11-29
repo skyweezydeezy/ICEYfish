@@ -265,6 +265,27 @@
    "learnedVs": "field"
   },
   {
+   "file": "fae-accompli.txt",
+   "name": "Fae Accompli (Korvold, Fae-Cursed King)",
+   "commanders": [
+    "Korvold, Fae-Cursed King"
+   ],
+   "colors": "BRG",
+   "cards": 100,
+   "bracket": 4,
+   "checkedMedian": 7,
+   "by5": 5.7,
+   "by7": 68.3,
+   "earliestKill": 2,
+   "by2": 0,
+   "by3": 0.1,
+   "by4": 0.4,
+   "medianKill": 7,
+   "floor": 4,
+   "speedBracket": 3,
+   "checkedAt": "2026-11-29"
+  },
+  {
    "file": "heavy-metal-landfall.txt",
    "name": "Heavy Metal Landfall (Toph, the First Metalbender)",
    "commanders": [
