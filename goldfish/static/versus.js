@@ -274,9 +274,9 @@
   // It runs on the page a game at a time so the page stays usable; a new search stops the one before.
   let findToken = 0;
   const tallyNotes = (g, ev, t) => { if (ev.some(e => e.type === 'kill')) { const items = G.turnSummary(g, ev).filter(x => !/WINS/.test(x)); t.visible = items.some(x => /damage|poison|Combo:|Combo steps:|infinite|win the game|loses? the game|out of the game \(|mill|commander damage/i.test(x)); } for (const e of ev) { if (e.type !== 'note' || typeof e.text !== 'string') continue; if (g.pid === 0) { if (/ blocks /.test(e.text)) t.blocks++; else if (/ counters /.test(e.text)) t.counters++; } else if (/^(Destroyed|Exiled|Returned|Bounced) the opponent's /.test(e.text)) t.removal++; } };
-  async function findFastest(self, progress, goldfish, nSeeds) {
+  async function findFastest(self, progress, goldfish, nSeeds, offset) {
     const token = ++findToken, say = t => progress && progress(t), meta = window.__isfFastestMeta || {};
-    goldfish = goldfish || window.__isfFindGames || 3000; nSeeds = nSeeds || window.__isfFindSeeds || 50;
+    goldfish = goldfish || window.__isfFindGames || 3000; nSeeds = nSeeds || window.__isfFindSeeds || 50; offset = offset || 0;          // offset: Search again plays a different block of seeds, so it can find a different game
     await window.Source.init();
     const stdFile = self.file === meta.standard ? meta.fallback : meta.standard;
     if (!stdFile) throw new Error('the standard opponent is not listed (decks/fastest.json)');
@@ -284,15 +284,15 @@
     const me = self.file ? await loadOpp('builtin:' + self.file, () => {}) : mySeat(self.name), std = await loadOpp('builtin:' + stdFile, () => {});
     const build = p => ({ deck: G.buildDeck(p.cards, p.tokens, p.policy && p.policy.tribe), opts: Object.assign({}, REPLAY_OPTS, { policy: p.policy || {} }), name: shortName(p.name) });
     const M = build(me), S = build(std), CAP = 7, kills = new Array(CAP + 1).fill(0), ranked = [];
-    for (let seed = 1; seed <= goldfish; seed++) {          // stage 1
+    for (let seed = offset + 1; seed <= offset + goldfish; seed++) {          // stage 1
       const g = G.newGame(M.deck, Object.assign({}, M.opts, { onPlay: false, turns: CAP }), seed); G.mulligan(g);
       for (let t = 0; t < CAP && g.killTurn == null && !G.matchOver(g); t++) G.playTurn(g);
       if (g.killTurn != null) { kills[g.killTurn]++; ranked.push([g.killTurn, seed]); }
-      if (seed % 40 === 0) { say(`Searching… ${Math.round(seed / goldfish * 70)}%`); await sleep(0); if (token !== findToken) throw new Error('stopped'); }
+      if (seed % 40 === 0) { say(`Searching… ${Math.round((seed - offset) / goldfish * 70)}%`); await sleep(0); if (token !== findToken) throw new Error('stopped'); }
     }
     ranked.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const pick = ranked.slice(0, nSeeds).map(x => x[1]);
-    for (let s = 1; pick.length < nSeeds && s <= goldfish; s++) if (!pick.includes(s)) pick.push(s);
+    for (let s = offset + 1; pick.length < nSeeds && s <= offset + goldfish; s++) if (!pick.includes(s)) pick.push(s);
     let best = null, k = 0;
     for (const seed of pick) for (const first of [1, 0]) {          // stage 2
       try {
@@ -304,7 +304,7 @@
     }
     if (!best) return null;
     const n = kills.slice(0, best.turn + 1).reduce((a, b) => a + b, 0);
-    return Object.assign(best, { rarity: { goldfish, atOrBelow: n, oneIn: n ? Math.round(goldfish / n) : null }, v: window.ISF_VERSION || 0, stage2: pick.length * 2 });
+    return Object.assign(best, { rarity: { goldfish, atOrBelow: n, oneIn: n ? Math.round(goldfish / n) : null }, v: window.ISF_VERSION || 0, stage2: pick.length * 2, offset });
   }
   V.findFastest = findFastest;
   async function watch(spec) {
