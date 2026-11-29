@@ -128,3 +128,9 @@ Teach the engine cards it doesn't simulate yet (`goldfish/static/sim.js`, the co
 - Follow CLAUDE.md. Push to your own work branch; report to MAIN with the branch, the commit and a short summary. Never merge into the default branch yourself; never edit `goldfish/static/version.js` or the `VERSION` line in `goldfish/static/sw.js`.
 - Card-teaching work merges as it comes (no five-batch hold). Every taught card needs a test in `tests/engine/`.
 - The unlearned-cards report must not commit, push or change files.
+
+## CT23 (Teach #248 Chain Lightning, Malcolm; #249 Exhume), branch claude/card-teaching-23
+- Chain Lightning: damage fx `chain: true` -> `chainBurn` (sim.js, next to `burnPick`): the damage records its victim in `g._cv`; the victim's controller pays {R}{R} (autopilot: spare mana AND a creature it kills or the caster at 6 life or less; a person is asked, kind 'protect', default the autopilot's) and the copy recurses with the roles swapped (depth 8). Goldfish: the dummy opponent has no mana, so no copy (by design).
+- Malcolm: `{type:'malcolm'}` (counter in `other.chorus`, draw, `discardWorst(g, ev, null, prefer)` where prefer = the best nonland card from four counters, free cast via freeCast + castCard).
+- Exhume: `reanimate` with `exhume: true` (mandatory: falls back to the highest-mana-value creature; each other player's best, via `bestReanimation(o, {from:'own'})`).
+- New events (text in every one; logged by app.js and the two item lists in sim.js): `chain` (pay/decline), `chorus` (counter/loot/cast/nocast), `exhume` (pick/none/blocked). Gotcha: a test's `find()` must skip reference stubs (`ref`): Chain Lightning in dmr points at leg.

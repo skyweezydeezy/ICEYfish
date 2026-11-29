@@ -1428,6 +1428,7 @@
         case 'activate': log(`Activated ${nm(e.perm)}: <i>${esc(e.text)}</i>`); break;
         case 'note': if (!e.explained) log(`↳ ${esc(e.text)}`); break;          // T-151: explained: an explain event says the same
         case 'explain': if (!e.grouped) log(`↳ <b class="ex-${esc(e.phase)}">${esc(e.text)}</b>`); break;          // T-151: planeswalker entry and loyalty, proliferate, poison: each step of the interaction
+        case 'chain': case 'chorus': case 'exhume': if (e.text) log(`↳ ${esc(e.text)}`); break;          // CT23: Chain Lightning copies, Malcolm's chorus counters, Exhume's picks
         case 'consult': log(`↳ ${e.phase === 'name' ? '<b>' + esc(e.text) + '</b>' : esc(e.text)}`); break;          // T-150: Demonic Consultation, step by step
         case 'combo': log(`★ Combo assembled: ${esc(e.name)}${e.cards && e.cards.length ? ' (' + esc(e.cards.join(' + ')) + ')' : ''}`); break;
         case 'transform': log(`<b>🔄 ${esc(e.from.name.split(' // ')[0])} transforms into ${esc(e.to.name)}</b>`); break;
