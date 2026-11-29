@@ -274,6 +274,8 @@
     [f => f.type === 'gyReturn' && f.bfIfLife, /^if you gained \d+ or more life this turn, return that card to the battlefield instead\.?$/i],          // Aerith, Last Ancient
     [f => f.type === 'surveilHand', /^if you put a card with mana value less than or equal to the amount of life you gained this turn into your graveyard this way, put that card into your hand\.?$/i],          // Enlightened Confidant
     [f => f.type === 'lookBf', /^you may put a creature card with mana value \d+ or less from among them onto the battlefield\.?$/i],          // Aang, at the Crossroads
+    [f => f.type === 'lookBf', /^you may put a creature card from among them onto the battlefield\.?$/i],          // Turntimber Symbiosis
+    [f => f.type === 'lookBf' && f.counters > 0, /^if that card has mana value \d+ or less, it enters with \w+ additional \+1\/\+1 counters on it\.?$/i],
     [f => f.type === 'lookBf', /^put the rest on the bottom of your library in a random order\.?$/i],
     [f => f.type === 'burnCreature' && f.exileDies, /^if that (?:creature|permanent|creature or planeswalker) would die this turn, exile it instead\.?$/i],          // Fanged Flames
     [f => f.type === 'removal' && f.gainCounters, /^you gain life equal to the number of counters on it\.?$/i],          // Flay Essence
@@ -1526,6 +1528,9 @@
         if (/^double target player's life total\. shuffle ~ into its owner's library\.?$/i.test(line)) { a.spellFx.push({ type: 'doubleLife' }); a.shuffleBack = true; rec.status = 'ok'; continue; }          // Beacon of Immortality
         if (/^\{1\}, sacrifice ~: creatures you control gain haste until end of turn\.?$/i.test(line)) { a.reunionHaste = parseCost('{1}'); rec.status = 'ok'; continue; }          // Bitter Reunion
         if (/^return all enchantment cards from your graveyard to the battlefield\.?$/i.test(line)) { a.spellFx.push({ type: 'reanimateEnch' }); rec.status = 'ok'; continue; }          // Resurgent Belief
+        if (/^search your library for a creature or land card and reveal it\. put it onto the battlefield tapped if it's a land card\. otherwise, put it into your hand\. then shuffle\.?$/i.test(line)) { a.spellFx.push({ type: 'tutor', filters: ['creature', 'land'], dest: 'hand', landBf: true }); rec.status = 'ok'; continue; }          // Archdruid's Charm: a land enters tapped, a creature goes to hand
+        if (/^untap all creatures\. until end of turn, whenever a creature an opponent controls blocks, draw a card\.?$/i.test(line)) { a.spellFx.push({ type: 'untapAll', what: 'creatures' }, { type: 'blockDraw' }); rec.status = 'ok'; continue; }          // Benefactor's Draught (the draw per blocker is in afterBlocks)
+        if (/^proliferate, then choose any number of permanents you control that had a counter put on them this way\. those permanents phase out\.?$/i.test(line)) { a.spellFx.push({ type: 'proliferate', ripples: true }); rec.status = 'ok'; continue; }          // Ripples of Potential
         if (/^search your library for up to two creature cards, reveal them, put them into your hand, then shuffle\.?$/i.test(line)) { a.spellFx.push({ type: 'tutor', filters: ['creature'], dest: 'hand' }, { type: 'tutor', filters: ['creature'], dest: 'hand' }); rec.status = 'ok'; continue; }          // Tooth and Nail
         if ((bm = line.match(/^put up to (\w+) creature cards from your hand onto the battlefield\.?$/i))) { a.spellFx.push({ type: 'cheatFromHand', n: num(bm[1]) }); rec.status = 'ok'; continue; }
         if ((bm = line.match(/^entwine ((?:\{[^}]+\})+)$/i))) { a.entwine = parseCost(bm[1]); rec.status = 'ok'; continue; }          // entwine: both modes
@@ -8681,6 +8686,7 @@
         case 'untapSubject': { const q = f.pickTapped ? g.battlefield.filter(x => isCreaturePerm(x) && x.tapped).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0] : subject && g.battlefield.includes(subject) ? subject : source; if (q && g.battlefield.includes(q) && q.tapped) { q.tapped = false; touch(g); ev.push({ type: 'note', text: `${q.card.name} untaps`, source }); } break; }          // T-145: "untap it / that creature / target creature" (Bloodthirster, Finest Hour, Fear of Missing Out)
         case 'extraCombat': g.extraCombats++; ev.push({ type: 'note', text: 'Additional combat phase', source }); break;
         case 'untapEquipped': { const c = source && g.battlefield.find(q => q.iid === source.attachedTo); if (c && c.tapped) { c.tapped = false; ev.push({ type: 'note', text: `${source.card.name}: ${c.card.name} untaps`, source }); } break; }          // Thornbite Staff
+        case 'blockDraw': g.blockDrawSeq = turnSeq(g); ev.push({ type: 'note', text: 'Until end of turn, you draw a card whenever a creature an opponent controls blocks', source }); break;
         case 'untapAll':
           g.battlefield.forEach(p => { if (f.what === 'permanents' || (f.what === 'lands' && p.asLand) || (f.what === 'creatures' && isCreaturePerm(p)) || (f.what === 'nonland' && !p.asLand)) p.tapped = false; });
           ev.push({ type: 'note', text: 'Untapped ' + f.what, source });
@@ -9488,7 +9494,7 @@
             const opts = list.map(x => x.p).concat(plist);
             only = decide(g, { kind: 'target', what: 'proliferate', options: opts, def: list.filter(good).map(x => x.p).concat(plist.filter(x => x.def)), multi: true, pick: opts.length, upTo: true, source });          // a person chooses which permanents and players
           }
-          const done = [];
+          const done = [], gotCounter = [];
           for (let pk = 0; pk < (bfInfo(g).prolifTwice ? 2 : 1); pk++) {
             if (only) {
               for (const pe of plist) {
@@ -9509,10 +9515,16 @@
               if (p.card.a.isPlaneswalker) addCounters(o, p, 'loyalty', 1, ev, source);
               for (const k of Object.keys(p.other || {})) addCounters(o, p, k, 1, ev, source);
               if (!done.includes(p.card.name)) done.push(p.card.name);
+              if (o === g && !gotCounter.includes(p)) gotCounter.push(p);
             }
             if (!g.dry) eachTrigger(g, 'proliferated', ev);          // Ezuri, Stalker of Spheres: whenever you proliferate
           }
           if (!g.dry) ev.push({ type: 'note', text: done.length ? `Proliferate: one more of each counter on ${done.join(', ')}` : 'Proliferate: nothing with a counter was chosen', source });          // the log shows that it went off
+          if (f.ripples && !g.dry) {          // Ripples of Potential: any number of your permanents that got a counter phase out (until your next turn). The autopilot keeps them all in play (phasing out is protection it does not need); a person may choose
+            let out = [];
+            if (g.ask && gotCounter.length) out = decide(g, { kind: 'target', what: 'ripples', options: gotCounter.slice(), def: [], multi: true, pick: gotCounter.length, upTo: true, source }) || [];
+            for (const p of out) if (g.battlefield.includes(p)) { removePerm(g, p); g.phased = (g.phased || []).concat(p); ev.push({ type: 'note', text: `${p.card.name} phases out until your next turn`, source }); }
+          }
           break; }
         case 'extraTurn': if (f.loseEnd) g.fortuneEnd = g.turn + 1; g.extraTurns = (g.extraTurns || 0) + (f.n || 1); ev.push({ type: 'note', text: 'Takes an extra turn after this one', source }); break;
         case 'lookTake': {                                                                                    // look at the top N cards, keep the best K, the rest go to the bottom
@@ -11665,10 +11677,11 @@
     if (gi >= 0) g.graveyard.splice(gi, 1);                                                                     // found in the graveyard: no shuffle
     else { g.library.splice(g.library.indexOf(t.inst), 1); shuffle(g.library, g.rnd); }
     if (g._agent && gi < 0) { agentTake(g, t.inst, ev, source); return; }          // Opposition Agent takes what is found in the library
+    if (f.landBf && t.inst.card.a.isLand) f = Object.assign({}, f, { dest: 'battlefield', tapped: true });          // Archdruid's Charm: "put it onto the battlefield tapped if it's a land card"
     if (f.dest === 'top') g._keepTop = t.inst;
     if (f.dest === 'top') { g.library.unshift(t.inst); ev.push({ type: 'note', text: `Tutored ${t.inst.card.name} to the top of the library`, source }); }
     else if (f.dest === 'battlefield' && entryBlocked(g, t.inst.card, 'lib')) { g.exile.push(t.inst); ev.push({ type: 'note', text: `${t.inst.card.name} cannot enter the battlefield from the library and is exiled`, source }); }
-    else if (f.dest === 'battlefield') { const perm = enterWithTriggers(g, t.inst, {}, ev); ev.push({ type: 'rampLand', inst: t.inst, perm, source }); }
+    else if (f.dest === 'battlefield') { const perm = enterWithTriggers(g, t.inst, f.tapped ? { tapped: true } : {}, ev); if (f.tapped && perm) perm.tapped = true; ev.push({ type: 'rampLand', inst: t.inst, perm, source }); }
     else { g.hand.push(t.inst); ev.push({ type: 'tutor', inst: t.inst, source }); }
   }
   // What a creature card is worth on the battlefield (creatureValue for a card that is not there yet)
@@ -16250,6 +16263,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // unblocked attackers deal no combat damage), Tinder Wall (sacrificed to finish off the creature it blocks).
   function afterBlocks(g, d, attackers, blocks, ev) {
     if (g.dry) return;
+    if (g.blockDrawSeq === turnSeq(g)) { let n = 0; blocks.forEach(bl => { n += bl.length; }); if (n > 0) { ev.push({ type: 'note', text: `Benefactor's Draught: ${n} creature${n > 1 ? 's' : ''} blocked, draw ${n}`, source: null }); draw(g, n, ev); } }          // Benefactor's Draught: "whenever a creature an opponent controls blocks, draw a card" (each blocker, until end of turn)
     const bt = attackers.some(x => x.card.a.blockTax) ? Math.max(...attackers.map(x => x.card.a.blockTax || 0)) : 0;
     if (bt > 0 && blocks.size) { let left = Math.floor(allUnits(d).length / bt), paid = 0;
       for (const [a, bl] of [...blocks]) { if (bl.length <= left) { left -= bl.length; paid += bl.length; } else blocks.delete(a); }
