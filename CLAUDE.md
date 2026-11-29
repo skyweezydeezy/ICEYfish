@@ -74,6 +74,11 @@ The default branch is what the live site and every `start.bat` copy run. Nothing
 ## What's new (the pop-up after an update)
 - `goldfish/static/whatsnew.json` is what the pop-up shows: one entry per version, newest first, plain sentences a player understands (the owner, 2026-11-29: it had stopped at v247; every update must be there, swipe or Prev/Next through them). MAIN adds the entries for each batch of live versions right after they are live (a version is only known once the deploy adds it), in one small pull request, and checks that the newest entry is within a few versions of `goldfish/static/version.js` before reporting a release. A session that ships something a player will notice may send MAIN one plain sentence for it in its report.
 
+## Release bundles (the owner, 2026-11-29: "I like to ship the updates as bundles instead little patches")
+- One version per bundle, not one per pull request. When several sessions' work is ready within about the same hour, MAIN builds one integration branch (`claude/merge-vNNN`) from the live default branch, merges the finished branches into it in dependency order (take live's generated files and regenerate them), adds ONE What's new entry for the bundle, tests the combined result once, opens ONE pull request listing the work in it, and merges it when its checks are green. The individual pull requests close when their branches arrive through the bundle (their own checks stay a gate before MAIN bundles them).
+- A Teach request or a fix the owner marks "asap" is included in the very next bundle and that bundle is built as soon as the Teach work is green: it is not held for other work, and it ships alone only when nothing else is ready.
+- Do not merge ready pull requests one by one just because each is green; wait the few minutes needed to bundle them.
+
 ## Version number
 - Every merge into the default branch gets a new version number automatically: the deploy workflow adds 1 to `goldfish/static/version.js` and commits it ("Version N"). The app shows it in the top bar ("v56"), and the offline cache is named after it.
 - Never edit `goldfish/static/version.js` or the `VERSION` line in `goldfish/static/sw.js` by hand, and never bump a version in a work branch. That line used to be bumped in every change, which made every pair of branches conflict.
