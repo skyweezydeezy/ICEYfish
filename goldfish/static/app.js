@@ -3705,6 +3705,46 @@
   }
 
   window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { if (S.sim && $('#tab-sim').classList.contains('active')) renderSim(); }, 200); });
+  // Visit counting (T-150): one anonymous ping per browser per day to the same Apps Script endpoint as the tickets, so the owner can see which
+  // tagged links (?src=flyer) bring people. It sends: src, a random per-browser id, app version, device size class, referrer HOST, first visit.
+  // Never deck contents, card names or anything personal. Off with the footer switch (isf_visits='0'), Do Not Track, Global Privacy Control,
+  // offline, no endpoint, or an automated browser (unless a test sets window.__isfVisitTest). Fire-and-forget: no error shown, no retry.
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode: nothing is remembered */ } };
+  const visitsOn = () => lsGet('isf_visits') !== '0';
+  const SRC_RE = /^[A-Za-z0-9_-]{1,24}$/;
+  function visitSrc() {
+    let q = ''; try { q = (new URLSearchParams(location.search).get('src') || '').slice(0, 24); } catch (e) { /* no query */ }
+    if (SRC_RE.test(q) && !lsGet('isf_src')) lsSet('isf_src', q);                 // the FIRST tag per browser stays
+    const kept = lsGet('isf_src'); return SRC_RE.test(kept || '') ? kept : '';
+  }
+  async function visitPing() {
+    try {
+      const src = visitSrc(), nav = navigator;
+      if (!visitsOn() || nav.doNotTrack === '1' || nav.globalPrivacyControl === true || nav.onLine === false) return;
+      if (nav.webdriver && !self.__isfVisitTest) return;
+      const today = new Date().toISOString().slice(0, 10);
+      if (lsGet('isf_visit_day') === today) return;
+      await driveLoad('ticket-config.js?v=' + (self.ISF_VERSION || 0));
+      const url = self.ISF_TICKET && self.ISF_TICKET.endpoint;
+      if (!/^https:\/\/script\.google(usercontent)?\.com\/\S+$/.test(String(url || ''))) return;
+      let vid = lsGet('isf_vid'), first = false;
+      if (!/^[A-Za-z0-9-]{8,36}$/.test(vid || '')) { vid = (self.crypto && crypto.randomUUID ? crypto.randomUUID() : 'v' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36)).slice(0, 36); lsSet('isf_vid', vid); first = true; }
+      lsSet('isf_visit_day', today);                                              // marked before sending: a failure waits for tomorrow, never loops
+      let ref = ''; try { ref = new URL(document.referrer).hostname.toLowerCase().slice(0, 80); } catch (e) { /* no referrer */ }
+      const w = Math.min(innerWidth || 0, screen.width || 1e5) || innerWidth;
+      const body = JSON.stringify({ v: 1, kind: 'visit', src, vid, version: 'v' + (self.ISF_VERSION || '?'), device: w < 600 ? 'phone' : w < 1024 ? 'tablet' : 'desktop', ref, first, hp: '' });
+      if (nav.sendBeacon && nav.sendBeacon(url, new Blob([body], { type: 'text/plain;charset=UTF-8' }))) return;
+      fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body }).catch(() => {});
+    } catch (e) { /* never shown, never retried */ }
+  }
+  (() => {
+    const btn = document.getElementById('visitToggle');
+    const paint = () => { if (btn) { const on = visitsOn(); btn.textContent = on ? 'Turn off visit counting' : 'Turn on visit counting'; btn.setAttribute('aria-pressed', on ? 'false' : 'true'); } };
+    if (btn) btn.addEventListener('click', e => { e.preventDefault(); lsSet('isf_visits', visitsOn() ? '0' : '1'); paint(); });
+    paint(); visitSrc();
+    setTimeout(visitPing, 1500);
+  })();
   // handle for versus.js (the 1v1 and Pod tabs): the loaded deck and the deck-list helpers
   window.__isfApi = { attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, speedBar, imprintOf, noteImprints, getDecks, markCommander, currentPolicy, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
     // the tutorial's sample game: load a decklist without touching the decklist box, the saved decks or "Save every deck I load"; setDeck(r) puts a deck back
