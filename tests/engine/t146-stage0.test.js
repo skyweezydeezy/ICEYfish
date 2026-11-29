@@ -26,7 +26,7 @@ T('chars() equals the old formulas on real boards', () => {
         const sp = c.effects.reduce((a, e) => a + e.p, 0), st = c.effects.reduce((a, e) => a + e.t, 0);
         if (!ok) { bad++; if (!first) first = n + ' ' + p.card.name; }
         if (cr && (sp !== c.power || st !== c.toughness)) sumBad++;
-        if (!cr && c.effects.length) sumBad++;
+        if (!cr && c.effects.some(e => e.p || e.t)) sumBad++;          // T-146 part B: layer 4 and 5 records (types, colours) carry no size
       }
     }
   }
