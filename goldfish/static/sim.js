@@ -16348,7 +16348,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function ownPriority(g, inst, ev) {
     for (let k = 0; k < 4 && !g.dead && !matchOver(g); k++) {
-      const pick = decide(g, { kind: 'resolve', options: responseCards(g, inst).concat(responseAbilities(g)), def: null, optional: true, always: true, spell: inst, targets: targetView(g, inst) });
+      const opts = responseCards(g, inst).concat(responseAbilities(g)), dv = k === 0 && g.ask ? casterVeilPick(g, g.opp, inst) : null;          // the default is what the autopilot would do (cast its Veil before the spell goes through)
+      const pick = decide(g, { kind: 'resolve', options: opts, def: dv && opts.includes(dv) ? dv : null, optional: true, always: true, spell: inst, targets: targetView(g, inst) });
       if (!pick || !(pick.ability ? respondAbility(g, pick, ev, inst) : respondWith(g, pick, ev, inst))) break;
     }
   }
@@ -16446,11 +16447,14 @@ g.actSeq = (g.actSeq || 0) + 1;
   function royalTreat(g, t, ev, source) { t.eotKw = new Set([...(t.eotKw || []), 'hexproof']); t.role = 'royal'; touch(g); ev.push({ type: 'note', text: `${t.card.name} gains hexproof until end of turn and a Royal Role (+1/+1, ward {1})`, source }); }
   function legolasReflex(g, t, ev, source) { t.tapped = false; t.eotKw = new Set([...(t.eotKw || []), 'reach', 'hexproof']); t.eotTapDmg = turnSeq(g); touch(g); ev.push({ type: 'note', text: `${t.card.name} untaps and gains reach and hexproof until end of turn`, source }); }
   // the caster's autopilot casts Autumn's Veil before a spell worth protecting when the other player has blue or black mana open and a hand
+  function casterVeilPick(g, d, inst) {          // the Veil the autopilot would cast now (Autumn's Veil, Veil of Summer): also the default of a seated person's "does it resolve?" question
+    if (g.dry || g.veilSeq === turnSeq(g) || inst.card.a.prot || !tableHas(g, 'prot') || !d || !d.hand.length) return null;
+    const a = inst.card.a; if (!(inst.card.commander || a.comboRole || a.isPlaneswalker || a.castMv >= 4)) return null;
+    if (manaUnits(d).filter(u => u.colors.has('U') || u.colors.has('B')).length < 2) return null;
+    return responseCards(g, null).find(x => x.card.a.prot === 'veil') || null;
+  }
   function casterVeil(g, d, inst, ev) {
-    if (g.ask || g.dry || g.veilSeq === turnSeq(g) || inst.card.a.prot || !tableHas(g, 'prot') || !d.hand.length) return;
-    const a = inst.card.a; if (!(inst.card.commander || a.comboRole || a.isPlaneswalker || a.castMv >= 4)) return;
-    if (manaUnits(d).filter(u => u.colors.has('U') || u.colors.has('B')).length < 2) return;
-    const v = responseCards(g, null).find(x => x.card.a.prot === 'veil'); if (v) respondWith(g, v, ev, inst);
+    if (g.ask) return; const v = casterVeilPick(g, d, inst); if (v) respondWith(g, v, ev, inst);
   }
   // T-127 stage 3: the responders to a spell on the stack, in one place: the caster's own protection first (Autumn's Veil), then the responder's answers that change the spell
   // (Hullbreaker Horror, Redirect Lightning and its kin, Return the Favor, Wandering Archaic's copy when the rule is off), then a counterspell (tryCounter0: Cursecatcher, Mana Drain,
