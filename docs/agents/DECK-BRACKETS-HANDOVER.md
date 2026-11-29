@@ -1,0 +1,30 @@
+# Hand-over: the deck-brackets / Drive-deck-import session (T-077 and after)
+
+Written 2026-11-29 by the session that did T-035-style bracket checks, the Drive deck imports and the T-126 ranking tooling. Report to MAIN (session id at the top of CLAUDE.md). Sonnet, effort medium; no Workflow runs, no parallel subagents (owner's cost rule).
+
+## The role
+When the Drive watcher finds a new or changed deck in the ManaBox folder, MAIN assigns it. You import it, make sure every line is read, bracket-check it, and report. One branch per deck, from the live branch, deck files only.
+
+## The routine for one deck (it works; follow it)
+1. `git fetch origin && git checkout -b claude/decks-<name> origin/claude/visual-goldfish-calculator-1ztks5`; note the live `goldfish/static/version.js`.
+2. Get the text: Drive MCP `download_file_content` with the file id (the text lands in a `tool-results/...txt` file; read it from there) and `get_file_metadata` for the exact `modifiedTime` and `parentId`. The two folders called ManaBox (`1CwIo9I4bXXajMJ5F3Koj1zjb5VOwzn7Y` and `1kMuwQfee162UNJc9MW1NIZkkMCVbF2yJ`) are both watched. Check for a "Deck by" line (strip it) and that the file has no personal names.
+3. `mkdir tools/incoming`, copy the file in under its Drive title, write `tools/incoming/_drive.json` (`{"<title>": {"id": ..., "modifiedTime": ...}}`), run `node tools/import-decks.js tools/incoming`, delete `tools/incoming`, then `NODE_USE_ENV_PROXY=1 node tools/build-deck-index.js`. (An edited file with the same cards only changes the bracket claim; the importer says so.)
+4. Missing cards: list names that are not in the set data (loop over `goldfish/static/data/sets/index.json`, see any earlier session's one-liner) and `NODE_USE_ENV_PROXY=1 node tools/fetch-sets.js --query '!"Card A" or !"Card B"'`. Do NOT run `--import-builtin` (slow, 10+ minutes).
+5. Coverage: list every line whose status is not ok/neutral for the deck's cards (`tools/engine/lib.js`: `L.engine()`, `L.index()`, `L.loadDeck(d)`, `G.buildDeck`, `c.a.coverage`). `node tests/engine/builtin-decks.test.js` fails on unread lines and is the gate. Send the card names and rules text to MAIN as a Teach request (top of the queue); the owner wants partial lines taught too. Built-in decks must have no unread line.
+6. Bracket check: `node tools/verify-brackets.js --goldfish-only --only=<deck file prefix>` (20,000 goldfish games + the official card floor, about 1.5-2 minutes for one deck; no round robin), then `node tools/verify-brackets.js --apply --only=<prefix>` and `NODE_USE_ENV_PROXY=1 node tools/build-deck-index.js`. The verified bracket is the higher of the card floor and the speed bracket (B5 only from a median kill before turn 4). The deck file gets `// Bracket N` and the `// Checked by ICEYfish` line; `drive-sync.json` keeps the Drive claim (`bracket`) and the verified one (`verified`).
+7. Tests: `node tests/run.js deck-ranking deck-brackets decks sets` and `node tests/engine/builtin-decks.test.js`. Commit, push the branch, report in the TASK form with the verified bracket against the claim and why (floor reasons and the median kill turn).
+8. When MAIN sends a version with the Teach live: merge live into the branch, re-run steps 5-7 on that version (the numbers can move), and for new decks run `node tools/fastest-kill.js --only=<deck id>` so the Build tab has a fastest win.
+
+## Gotchas
+- This container is restarted while the session is idle, which kills background processes. Use `setsid nohup node ... > /tmp/x.log 2>&1 < /dev/null &` and wait with a bounded loop (`timeout 560 bash -c 'until ! pgrep -f "only=<prefix>" ...; do sleep 10; done'`). One deck's check takes about 1.5-2 minutes; the old full 50-deck run took hours and was abandoned.
+- `verify-brackets.js` checkpoints finished jobs to `/tmp/isf-verify` (resumes by the same command; the file name has the engine version). A preview check before the teach is fine, but run it again after: unread lines change play.
+- The Drive claim is read from `drive-sync.json` (fixed 2026-11-28); do not rely on the deck file's own `// Bracket` line for it.
+- Never edit `version.js`, never touch `sim.js` (the engine sessions own it). Don't merge into the default branch; MAIN does.
+
+## State at hand-over (2026-11-29, live v246)
+- Live: Rules Lawyers (v229, re-upload checked), Blood Bank (v230, verified B3 vs claim B4), Tidal Loop (v233, verified B4 vs claim B5).
+- IN PROGRESS, held branches (not mergeable):
+  - `claude/decks-fae-accompli` @ the head commit "Fae Accompli (Korvold) imported, bracket PREVIEW": Drive id `10yKJKDF4qi1mO1azWUlrAwlViD9z9hgA`, claim B5, preview verified B4 (floor B4: 19 Game Changers + 3 cheap two-card combos; speed B3, median kill T7). Waiting for the Teach of Eternal Scourge, Mayhem Devil, Beseech the Mirror, Veil of Summer, Animate Dead, Necromancy (Card teaching 13). Then: merge live, re-run steps 5-7, run `tools/fastest-kill.js --only=fae-accompli`, report.
+  - `claude/decks-storm` @ "Samut Haz Samut Ty Mamacusa (Storm) imported, bracket PREVIEW": Drive id `1s02pvY6rhpddgNdC8LalpentEZncb223`, claim B4, preview verified B4 (floor B4: 14 Game Changers; speed B3, median kill T8). Four unread/partial lines sent to MAIN as a Teach request: Storm, Force of Nature (Ceaseless Tempest), Samut the Tested (-7), Hazoret's Undying Fury, Splinter Twin; also partial: Zealous Conscripts, Veil of Summer. Then the same finishing steps.
+- Parked (not for merging unless the user asks): `claude/deck-brackets` holds the T-126 ranking tooling (`tools/rank-field.js`: one pass of 300 matches per pair by default, shardable, `--merge`, `--model`; Rank order and win % in the deck menus; `docs/agents/RANKING-RUN.md`); `claude/ranking-progress` holds the abandoned 20,000-game ranking checkpoints. The user withdrew the ranking run ("cosmetic touch... run that or be concerned when need be"); ranking is run only when the user asks.
+- Next exact action: wait for MAIN's message "Teach live in Version N" for either deck, then do step 8 for that deck.
