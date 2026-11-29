@@ -140,6 +140,7 @@ Accepted decisions:
 
 ## 3. Latest verified version
 
+- [V] **Version 247** (2026-11-29 00:55 UTC): PR #221, Pages run 354 green: T-146 layer 7 (P/T: latest set wins, CDA overridden) + T-145 CT16 batches 3-4. Engine 327, sweep bad 0, fingerprint 5c5d9517 (layers on = off). Merged by MAIN 4, confirmed live by MAIN 5.
 - [V] **Version 246** (2026-11-29 00:25 UTC): PR #220, 4/4 + Pages green: T-146 stage 0 (chars(), perm.ts, nextTs, opts.layers; no result change). Engine 324, sweep bad 0, fingerprint 04c38fb7 = v245.
 - [R] Next, expected Version 247 (claude/merge-v247): T-146 layer 7 (claude/t146-layers @ aef2911: 7b latest-wins, CDA overridden; no fingerprint move) + T-145 CT16 batches 3-4 (@ d4100da). In test. CT18 batch A+B reconciled with CT16 on claude/t145-go @ 756ff41 (CT16 names kept) -> v248 with CT16 batch 5 (4b43e66).
 - [R] Active (00:30 UTC): Rules 3 (layer 7d), Rules 4 session_01K5kL4XzfmLbYUbzHEEuxY9 (layers 4-5, claude/t146-layers45), Rules 5 session_01K5kL4Wzvc76nzZ3L9WLaXu (layers 6/1/2, claude/t146-layers612); CT13 Teach (Fae Accompli 6 cards + Mystic Sanctuary enters-tapped bug, owner-reported 00:1x); CT16 built-in 41 lines; CT17 A-F; CT18 G-O; CT19 P-Z; Deck Brackets 3 holding Fae Accompli; Drive watcher 2.
