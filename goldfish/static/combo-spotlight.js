@@ -48,7 +48,7 @@
     });
     const steps = stepsNote && !/^the pieces are /.test(stepsNote) ? stepsNote : '';          // the engine's written steps, when the combo has them
     const title = isCombo ? (w.comboInfo.name || 'Combo') : 'The winning turn';
-    return { winPly, kind: isCombo ? 'combo' : 'win', title, text: isCombo ? w.comboInfo.text : (note(/out of the game|wins/i) || '').replace(/^☠\s*/, ''), steps, cards, turn: w.turn, wins: isCombo ? '' : 'No combo was declared: these are the cards that cast, triggered and dealt damage on the winning turn.' };
+    return { winPly, unique, kind: isCombo ? 'combo' : 'win', title, text: isCombo ? w.comboInfo.text : (note(/out of the game|wins/i) || '').replace(/^☠\s*/, ''), steps, cards, turn: w.turn, wins: isCombo ? '' : 'No combo was declared: these are the cards that cast, triggered and dealt damage on the winning turn.' };
   }
 
   // The overlay: step 0 = the cards together under the banner, steps 1..N = one card each. Resolves when the person plays it out, skips or closes.
@@ -79,6 +79,69 @@
       host.appendChild(ov); draw();
     });
   }
-  const api = { plan, show };
+  // ---- Slow replay (T-148, step 2): the events of one turn step of the winning turn, one at a time, in a dock under the table.
+  // caption(e): plain words from the engine's own event (card names, its note/ability text); null for bookkeeping events. Nothing is invented.
+  const cardName = x => x && x.card ? x.card.name : (x && x.name) || '';
+  function caption(e) {
+    if (!e) return null;
+    switch (e.type) {
+      case 'draw': return { text: 'Draws a card.', card: cardName(e.inst) };
+      case 'land': { const n = cardName(e.perm) || cardName(e.inst); return n ? { text: `Plays the land ${n}.`, card: n } : null; }
+      case 'cast': { const n = cardName(e.inst) || cardName(e.perm); return n ? { text: `Casts ${n}${e.toGrave ? ' (it goes to the graveyard)' : ''}.`, card: n } : null; }
+      case 'activate': case 'trigger': { const n = cardName(e.source) || cardName(e.inst); return n ? { text: `${n} ${e.type === 'trigger' ? 'triggers' : 'is activated'}${e.text ? ': ' + e.text : '.'}`, card: n } : null; }
+      case 'mana': return e.n ? { text: `${cardName(e.source) || 'A source'} adds ${e.n} mana.`, card: cardName(e.source) } : null;
+      case 'damage': { const n = cardName(e.source); return e.n ? { text: `${n || 'It'} deals ${e.n} damage.`, card: n } : null; }
+      case 'note': return e.text ? { text: String(e.text).replace(/^☠\s*/, ''), card: cardName(e.source) } : null;
+      default: return null;
+    }
+  }
+  const steps = ev => (ev || []).map(e => { const c = caption(e); return c && Object.assign(c, { e }); }).filter(Boolean);
+  const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const DWELLS = [0.6, 1.2, 2, 3];
+  // show a dock for the events `ev`; resolves when the person reaches the end, closes it, or Skip. o: { ev, cardEl, cue(e), scale() }
+  function slow(o) {
+    const list = steps(o.ev); if (!list.length) return Promise.resolve();
+    const host = o.host || document.body, RM = reduced();
+    let i = 0, play = !RM, timer = 0, dwell = +(localStorage.getItem('isf_slowdwell') || 1.2); if (!DWELLS.includes(dwell)) dwell = 1.2;
+    return new Promise(done => {
+      const el = document.createElement('div'); el.className = 'cs-sl'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Slow replay');
+      el.innerHTML = '<span class="cs-slc"></span><div class="cs-slt"><span class="cs-sln"></span><span class="cs-slx" aria-live="polite"></span></div>' +
+        '<div class="cs-slb"><button class="cs-slp ghost" type="button" aria-label="Previous step">‹ Prev</button><button class="cs-slpl primary" type="button"></button><button class="cs-sln2 primary" type="button">Next ›</button>' +
+        `<select class="cs-sld" aria-label="Pause on each step" title="Pause on each step">${DWELLS.map(d => `<option value="${d}"${d === dwell ? ' selected' : ''}>${d} s</option>`).join('')}</select><button class="cs-slx2 ghost" type="button" aria-label="Close">✕</button></div>`;
+      const mark = n => { document.querySelectorAll('.cs-hl').forEach(x => x.classList.remove('cs-hl')); if (n) document.querySelectorAll('.vs-game .mtg').forEach(m => { const c = m._card; if (c && same(c.name, n)) m.classList.add('cs-hl'); }); };
+      const stop = () => { clearTimeout(timer); timer = 0; };
+      const finish = () => { stop(); mark(null); document.removeEventListener('keydown', key, true); document.body.classList.remove('cs-slowing'); el.remove(); done(); };
+      const arm = () => { stop(); if (play && !RM) timer = setTimeout(() => go(1), dwell * 1000 * ((o.scale && o.scale()) || 1)); };
+      function draw() {
+        const s = list[i];
+        el.querySelector('.cs-sln').textContent = `Step ${i + 1} of ${list.length}`; el.querySelector('.cs-slx').textContent = s.text;
+        const c = el.querySelector('.cs-slc'); c.replaceChildren();
+        const card = s.card && o.unique && o.unique.find(u => same(u.name, s.card));
+        if (card && o.cardEl) c.appendChild(o.cardEl(card, { eager: true }));
+        mark(s.card); if (o.cue) { try { o.cue(s.e || o.ev[0]); } catch (e) {} }
+        el.querySelector('.cs-slp').disabled = i === 0;
+        const pl = el.querySelector('.cs-slpl'); pl.textContent = play ? '⏸ Pause' : '▶ Play'; pl.hidden = RM; pl.setAttribute('aria-pressed', play);
+        el.querySelector('.cs-sln2').textContent = i === list.length - 1 ? 'Done ›' : 'Next ›';
+        arm();
+      }
+      function go(d) { if (d > 0 && i === list.length - 1) return finish(); i = Math.max(0, Math.min(list.length - 1, i + d)); draw(); }
+      function key(e) {
+        const k = e.key; if (!['Escape', 'ArrowRight', 'ArrowLeft', ' '].includes(k)) return;
+        if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && k === ' ') return;
+        e.preventDefault(); e.stopPropagation();
+        if (k === 'Escape') finish(); else if (k === 'ArrowRight') go(1); else if (k === 'ArrowLeft') go(-1); else if (!RM) { play = !play; draw(); }
+      }
+      el.querySelector('.cs-slp').onclick = () => go(-1); el.querySelector('.cs-sln2').onclick = () => go(1);
+      el.querySelector('.cs-slpl').onclick = () => { play = !play; draw(); };
+      el.querySelector('.cs-slx2').onclick = finish;
+      el.querySelector('.cs-sld').onchange = e => { dwell = +e.target.value; try { localStorage.setItem('isf_slowdwell', dwell); } catch (x) {} arm(); };
+      let sx = null; el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+      el.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); }, { passive: true });
+      document.addEventListener('keydown', key, true);
+      document.body.classList.add('cs-slowing'); host.appendChild(el); draw();
+    });
+  }
+  const closeSlow = () => { const b = document.querySelector('.cs-slx2'); if (b) b.click(); };
+  const api = { plan, show, slow, caption, steps, closeSlow };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ISFSpot = api;
 })(typeof self !== 'undefined' ? self : this);
