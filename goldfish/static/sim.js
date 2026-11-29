@@ -16345,7 +16345,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     let kick = false;
     if (kcost && canPay(kcost, allUnits(d))) {
       const auto = !!(t.attacking || g.battlefield.some(q => q.attacking) || d.battlefield.some(q => q.attacking));
-      kick = !d.ask ? auto : decide(d, { kind: 'protect', options: ['Kick ' + costText(kc)], def: auto ? 'Kick ' + costText(kc) : null, optional: true, why: `${c.card.name}: pay the kicker for +${kp.p}/+${kp.t} on ${t.card.name}`, source: c }) != null;
+      kick = auto;
       if (kick && pay(d, kcost) == null) kick = false;
     }
     c.kicked = kick; if (kick) ev.push({ type: 'kick', text: `${c.card.name} is cast kicked: paid ${costText(kc)} extra`, source: c, cost: costText(kc) });
@@ -16396,7 +16396,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (pr === 'hexOne' && isCreaturePerm(t)) { if (castProtection(d, c, ev, ok)) { royalTreat(d, t, ev, c); return 'fizzle'; } }          // Royal Treatment
       if (pr === 'reflex' && isCreaturePerm(t)) { if (castProtection(d, c, ev, ok)) { legolasReflex(d, t, ev, c); return 'fizzle'; } }          // Legolas's Quick Reflexes
      if (pr === 'veil' && ((isCreaturePerm(t) && source == null) || c.card.a.vos) && cols.some(x => x === 'U' || x === 'B')) { if (castProtection(d, c, ev, ok)) { d.veilSeq = turnSeq(d); if (c.card.a.vos) d.vosSeq = turnSeq(d); return 'fizzle'; } }          // Autumn's Veil
-      if (pr === 'vines' && isCreaturePerm(t)) { if (castProtection(d, c, ev, ok)) { vinesResponse(g, d, c, t, ev); return 'fizzle'; } }          // Vines of Vastwood: in response to a spell or ability that targets the creature
+      if (pr === 'vines' && isCreaturePerm(t) && !d.ask) { if (castProtection(d, c, ev, ok)) { vinesResponse(g, d, c, t, ev); return 'fizzle'; } }          // Vines of Vastwood: the autopilot only (a seated person casts it themselves, through the response menu and the kick question): in response to a spell or ability that targets the creature
       if (pr === 'indOne' && lethal && isCreaturePerm(t)) { if (castProtection(d, c, ev, ok)) { grantKw(g, t, ['indestructible']); return 'saved'; } }
       if (pr === 'protOne' && isCreaturePerm(t) && cols.length) { if (castProtection(d, c, ev, ok)) { t.protColors = new Set([...(t.protColors || []), ...(/each color/i.test(c.card.oracle_text || '') ? COLORS : cols)]); if (c.card.a.spellFx.some(f => f.type === 'draw')) draw(d, 1, ev); return 'fizzle'; } }
       if (pr === 'heroic' && val >= 5) { if (castProtection(d, c, ev, ok)) { d.battlefield.forEach(q => { grantKw(g, q, ['hexproof', 'indestructible']); }); return 'fizzle'; } }

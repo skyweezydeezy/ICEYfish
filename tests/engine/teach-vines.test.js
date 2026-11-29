@@ -79,6 +79,13 @@ T('in response to removal while attacking, with {G}{G}: cast kicked', () => {
   check('...a kick event for Vines, both lands tapped', evs(ev, 'kick').length === 1 && untappedLands(a) === 0, evs(ev, 'kick').map(e => e.text).join(' | '));
 });
 
+T('a seated person is never cast for: the removal resolves and Vines stays in their hand (they cast it themselves)', () => {
+  const [a, b] = duel(); const bear = putOn(a, 'Grizzly Bears'); lands(a, 2); const v = inst(a, 'Vines of Vastwood'); a.hand = [v];
+  a.ask = () => undefined; lands(b, 2, 'Swamp'); const doom = inst(b, 'Homebrew Doom'); b.hand = [doom];
+  G.castCard(b, doom, true);
+  check('the Bear dies and Vines was not cast for the person', !a.battlefield.includes(bear) && a.hand.includes(v));
+});
+
 T('no green mana: the removal resolves, Vines stays in hand', () => {
   const [a, b] = duel(); const bear = putOn(a, 'Grizzly Bears'); const v = inst(a, 'Vines of Vastwood'); a.hand = [v];
   lands(b, 2, 'Swamp'); const doom = inst(b, 'Homebrew Doom'); b.hand = [doom];
