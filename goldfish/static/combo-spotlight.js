@@ -53,7 +53,7 @@
 
   // "How it works": the engine's own words only (combos.js summary text, the "Combo steps:" note); the detail folds behind the ⓘ.
   function how(p) {
-    const head = p.kind === 'combo' ? p.text : p.wins, more = [p.kind === 'combo' ? p.steps : p.text].filter(x => x && x !== head);
+    const head = p.kind === 'combo' ? p.text : p.wins, more = [p.kind === 'combo' ? p.steps : p.text].concat(p.cards.filter(c => c.did).map(c => front(c.name) + ' · ' + c.did.replace(/^In this game: /, ''))).filter(x => x && x !== head);
     return `<b>How ${p.kind === 'combo' ? 'the combo' : 'the win'} works</b><span>${esc(head)}</span>` + (more.length ? `<details class="cs-more"><summary title="More detail">ⓘ</summary>${more.map(m => `<span class="cs-steps">${esc(m)}</span>`).join('')}</details>` : '');
   }
   // The overlay: step 0 = the cards together under the banner, steps 1..N = one card each. Resolves when the person plays it out, skips or closes.

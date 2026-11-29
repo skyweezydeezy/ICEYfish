@@ -73,12 +73,13 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   check('closing the explanation leaves the dock open', (await p.$$('.cs-ov')).length === 0 && (await p.$$('.cs-sl')).length === 1);
   await p.keyboard.press('Escape'); await done(); await leave();
   for (const [name, vw, vh] of [['phone-portrait', 390, 780], ['phone-landscape', 780, 390]]) {
-    await p.setViewportSize({ width: vw, height: vh });
+    await p.setViewportSize({ width: vw, height: vh }); await p.evaluate(() => localStorage.setItem('isf_focus', 'on'));
     await watch(file); await slowOn(); await toSlow(); await pausePlay();
     const focus = await p.evaluate(() => document.body.classList.contains('tfocus'));
     await p.click('.cs-slex'); await p.waitForSelector('.cs-ov');
     for (let k = 0; k < 4; k++) await p.click('.cs-next');
     await shot(name);
+    check(name + ': the top-bar focus mode (T-149) is on for this check', focus);
     const fit = await p.evaluate(() => { const r = e => document.querySelector(e).getBoundingClientRect(), c = r('.cs-ctl'), cp = r('.cs-cap'); return { ok: c.bottom <= innerHeight + 1 && c.top >= 0 && cp.left >= 0 && cp.right <= innerWidth + 1 && cp.top >= 0, sw: document.documentElement.scrollWidth, w: innerWidth }; });
     check(name + ': explanation and controls fit with the dock open (focus mode: ' + focus + ')', fit.ok && fit.sw <= fit.w + 1, JSON.stringify(fit));
     await p.keyboard.press('Escape');
