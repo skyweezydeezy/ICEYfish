@@ -28,7 +28,7 @@ for (const n of NAMES.slice(0, 14)) { const bad = by(n).a.coverage.filter(r => r
   check('Helm of the Host: nothing equipped, no token', g.battlefield.length === n0); }
 check('Ovika: the Goblin tokens have haste', trig('Ovika, Enigma Goliath', 'token').fx.every(f => f.type !== 'token' || f.keywords.includes('haste')));
 { const g = bare(); const h = put(g, 'Howlsquad Heavy'); G.applyEffects(g, trig('Howlsquad Heavy', 'token').fx, h, [], null);
-  const tok = g.battlefield.find(q => q.token); check('Howlsquad Heavy: the Goblin token must attack this turn (and not on later turns)', !!tok && tok.mustAtkTurn === g.turn && tok.mustAtkTurn !== g.turn + 1); }
+  const tok = g.battlefield.find(q => q.token); check('Howlsquad Heavy: the Goblin token must attack this turn (and not on later turns)', !!tok && tok.mustAtk === g.turn); }
 { const g = bare(); const l = put(g, 'Lagomos, Hand of Hatred'); G.applyEffects(g, trig('Lagomos, Hand of Hatred', 'token').fx, l, [], null);
   const tok = g.battlefield.find(q => q.token); check('Lagomos: the Elemental token is sacrificed at the next end step', !!tok && tok.sacEnd === true); }
 for (const n of ['Magic Damper', 'Octopus Form']) { const g = bare(); const p = put(g, 'Serra Angel'); p.tapped = true; G.applyEffects(g, by(n).a.spellFx, null, [], null);
