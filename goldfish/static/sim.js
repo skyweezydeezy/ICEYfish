@@ -9746,7 +9746,7 @@
           for (let r = 0; r < k; r++) {
             const all = g.ask && !g.dry ? [] : null; let b = bestReanimation(g, topInst ? Object.assign({}, f, { onlyInst: topInst }) : f, all);
             if (all && all.length) { const pick = gyAsk(g, b ? b.i : null, all.map(c => c.i), 'battlefield', source, new Set(all.filter(c => c.y !== g.graveyard).map(c => c.i))); b = pick ? all.find(c => c.i === pick) : null; }
-            if (!b && f.exhume && !all) { const i0 = g.graveyard.filter(i => i.card.a.isCreature && !i.card.commander).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (i0) b = { i: i0, y: g.graveyard }; }          // Exhume is not optional
+            if (!b && f.exhume) { const i0 = g.graveyard.filter(i => i.card.a.isCreature && !i.card.commander).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (i0) b = { i: i0, y: g.graveyard }; }          // Exhume is not optional: a person who declines (or gets nothing back from the prompt) still returns the highest-mana-value creature card
             if (!b) { if (f.exhume) ev.push({ type: 'exhume', phase: 'none', text: 'You have no creature card in your graveyard' }); break; }
             b.y.splice(b.y.indexOf(b.i), 1);
             if (f.lose) { g.life -= b.i.card.a.mv; checkDeath(g, ev); }

@@ -112,4 +112,10 @@ T('exhume: a seated person picks theirs', () => {
   G.castCard(a, ex, true);
   check('asked once; the chosen Bears (not the default Giant) enters', asked === 1 && a.battlefield.some(p => p.card.name === 'Grizzly Bears') && !a.battlefield.some(p => p.card.name === 'Homebrew Giant'), asked);
 });
+T('exhume: a seated person cannot decline', () => {
+  const [a] = duel(); const ex = inst(a, 'Exhume'); a.hand = [ex]; mana(a, 2); a.graveyard = [inst(a, 'Grizzly Bears'), inst(a, 'Homebrew Giant')];
+  a.ask = (g, d) => (d.kind === 'target' && d.what === 'graveyard' ? null : undefined);
+  G.castCard(a, ex, true);
+  check('declining the picker still returns the most expensive creature card', a.battlefield.some(p => p.card.name === 'Homebrew Giant'));
+});
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
