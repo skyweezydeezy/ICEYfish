@@ -11,6 +11,8 @@
  *   4. 'teach' tickets: a GitHub issue "Teach: ..." with label "unlearned" is opened for the hourly check (Script Properties GITHUB_TOKEN +
  *      GITHUB_REPO, optional; the token never leaves Google);
  *   5. an email goes to Script Property NOTIFY_EMAIL (optional).
+ * T-150: a 'visit' kind (one anonymous ping per browser per day, goldfish/static/app.js) is appended to the tab "Visits" instead (date, src, random
+ * browser id, app version, device class, referrer host, first visit). Nothing else from the request is stored. weeklyVisits() summarizes it.
  * Only step 2 is required: every other step is skipped if its property is empty, and a failure there never loses the Sheet row.
  */
 var LIMITS = { body: 60000, cards: 40, lines: 4, line: 240, name: 120, deckText: 20000, file: 160, note: 500, version: 16, cid: 24,
@@ -27,6 +29,7 @@ function doPost(e) {
     if (!t) return json_({ ok: false, error: 'invalid' });
     if (t.hp) return json_({ ok: true, id: 'ok' });                       // honeypot filled: a bot. Pretend success, store nothing.
     if (!allow_(t.cid)) return json_({ ok: false, error: 'busy' });
+    if (t.kind === 'visit') { visit_(t); return json_({ ok: true, id: 'V' }); }
     var row = record_(t);
     var res = { sheet: row, issue: '', file: '' };
     try { if (t.kind === 'deck') res.file = saveDeck_(t); } catch (err) { res.file = 'ERROR ' + err; }
@@ -46,6 +49,14 @@ function clean_(o) {
   var cards = (Array.isArray(o.cards) ? o.cards : []).slice(0, LIMITS.cards).filter(function (c) { return c && c.name; }).map(function (c) {
     return { name: s(c.name, LIMITS.name), lines: (Array.isArray(c.lines) ? c.lines : []).slice(0, LIMITS.lines).map(function (l) { return s(l, LIMITS.line); }) };
   });
+  if (o.kind === 'visit') {                                                // T-150: only these fields, each cut to a short safe form
+    var tag = function (x, n) { x = String(x == null ? '' : x).slice(0, n); return /^[A-Za-z0-9_-]*$/.test(x) ? x : ''; };
+    var host = String(o.ref == null ? '' : o.ref).slice(0, 80).toLowerCase();
+    var vid = tag(o.vid, 36);
+    return { kind: 'visit', src: tag(o.src, 24), vid: vid, version: tag(o.version, LIMITS.version), cid: vid.slice(0, LIMITS.cid),
+             device: ['phone', 'tablet', 'desktop'].indexOf(o.device) >= 0 ? o.device : '', ref: /^[a-z0-9.-]*$/.test(host) ? host : '',
+             first: o.first === true, hp: s(o.hp, 8), cards: [] };
+  }
   var kind = o.kind === 'deck' ? 'deck' : 'teach';
   var deck = kind === 'deck' && o.deck && o.deck.text ? { file: s(o.deck.file, LIMITS.file), text: s(o.deck.text, LIMITS.deckText) } : null;
   if (kind === 'teach' && !cards.length) return null;
@@ -87,6 +98,43 @@ function record_(t) {
   sh.appendRow([new Date(), dup, t.kind, t.version, t.source, t.cid, t.cards.map(function (c) { return c.name; }).join(', '), lines,
                 t.deck ? t.deck.file : '', t.deck ? t.deck.text : '', t.note, '', ''].map(cell_));
   return sh.getLastRow();
+}
+// ---- T-150: visits. One row per ping in the tab "Visits"; weeklyVisits() (run from the editor) writes the "Summary" tab.
+var VISIT_HEADERS = ['Date', 'Source', 'Browser', 'Version', 'Device', 'Referrer host', 'First visit'];
+function tab_(name, headers) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); if (headers) { sh.appendRow(headers); sh.setFrozenRows(1); } }
+  return sh;
+}
+function visit_(t) {
+  tab_('Visits', VISIT_HEADERS).appendRow([new Date()].concat([t.src, t.vid, t.version, t.device, t.ref, t.first ? 'yes' : 'no'].map(cell_)));
+}
+function summarize_(rows) {                                                // rows: Visits rows without the header
+  var day = function (d) { return new Date(d).toISOString().slice(0, 10); };
+  var monday = function (d) { var x = new Date(day(d) + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+  var perDay = {}, perWeek = {};
+  rows.forEach(function (r) {
+    if (!r[0]) return;
+    var d = day(r[0]), src = r[1] || '(none)', k = d + '\t' + src, w = monday(r[0]);
+    var a = perDay[k] = perDay[k] || { day: d, src: src, visits: 0, ids: {} };
+    a.visits++; a.ids[r[2]] = 1;
+    var b = perWeek[w] = perWeek[w] || { week: w, visits: 0, ids: {}, fresh: 0 };
+    b.visits++; b.ids[r[2]] = 1; if (r[6] === 'yes') b.fresh++;
+  });
+  var n = function (o) { return Object.keys(o).length; };
+  return {
+    days: Object.keys(perDay).sort().map(function (k) { var a = perDay[k]; return [a.day, a.src, a.visits, n(a.ids)]; }),
+    weeks: Object.keys(perWeek).sort().map(function (k) { var b = perWeek[k]; return [b.week, b.visits, n(b.ids), b.fresh]; })
+  };
+}
+/** Run from the editor (Run ▶ weeklyVisits): visits per source per day, and visits / unique browsers / new browsers per week, into the "Summary" tab. */
+function weeklyVisits() {
+  var v = tab_('Visits', VISIT_HEADERS).getDataRange().getValues().slice(1), r = summarize_(v), out = tab_('Summary');
+  out.clear();
+  var rows = [['Per day and source'], ['Day', 'Source', 'Visits', 'Unique browsers']].concat(r.days, [[''], ['Per week'], ['Week starting (Monday)', 'Visits', 'Unique browsers', 'New browsers']], r.weeks);
+  var width = 4;
+  out.getRange(1, 1, rows.length, width).setValues(rows.map(function (x) { var y = x.slice(); while (y.length < width) y.push(''); return y; }));
+  return r;
 }
 function update_(row, res) {
   var sh = sheet_();
@@ -132,7 +180,7 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 
 /** Run once from the editor (Run ▶ setup) to grant permissions and create the "Tickets" tab. */
 function setup() {
-  sheet_();
+  sheet_(); tab_('Visits', VISIT_HEADERS);
   prop_('DRIVE_FOLDER_ID') && DriveApp.getFolderById(prop_('DRIVE_FOLDER_ID')).getName();
   if (prop_('NOTIFY_EMAIL')) MailApp.getRemainingDailyQuota();
   UrlFetchApp.fetch('https://api.github.com/zen', { muteHttpExceptions: true });

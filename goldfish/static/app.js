@@ -37,7 +37,7 @@
       const body = h('div', 'fold-body'); while (sg.firstChild) body.appendChild(sg.firstChild); d.append(s, body); sg.appendChild(d);
     });
   }
-  const sfxEv = (ev, o) => { if (window.__isfAudio) window.__isfAudio.events(ev, o); if (window.__isfFx) window.__isfFx.events(ev); };   // sounds, and on-screen card effects (card-effects.js)
+  const sfxEv = (ev, o) => { if (window.__isfAudio) window.__isfAudio.events(ev, o); if (window.__isfFx) window.__isfFx.events(ev, { short: !!($('#tFast') && $('#tFast').checked) }); };   // sounds, and on-screen card effects (card-effects.js)
 
   const S = { cards: [], deck: null, byUid: [], game: null, undo: [], sim: null, oddsSel: new Set(), busy: false };
   window.__isfShowTab = t => showTab(t);
@@ -47,7 +47,7 @@
   $$('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   const dirty = () => window.dispatchEvent(new Event('isf-dirty'));          // something worth remembering changed (remember.js saves it shortly)
   function showTab(t) {
-    document.body.dataset.view = t; document.body.classList.remove('tleft', 'tbar-open'); if (window.__isfFocus) window.__isfFocus.apply();
+    document.body.dataset.view = t; document.body.classList.remove('tleft', 'tbar-open'); if (window.__isfFocus) { window.__isfFocus.apply(); window.__isfFocus.reveal(); }   // T-149: moving to a page shows the bar (over a table)
     $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
     $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + t));
     if (t === 'hands' && S.deck) renderOpenLandsChart();
@@ -330,7 +330,7 @@
     const el = $('#deckWatch'); if (!el) return;
     if (!S.deck || !(S.cards || []).length) { el.hidden = true; return; }
     const key = d ? d.file : deckKey(), mine = (m => m && m.v === (self.ISF_VERSION || 0) ? m : null)(mineAll()[key]), st = d && FASTEST[d.file] && !FASTEST[d.file].none ? FASTEST[d.file] : null;
-    const f = mine && (!st || mine.turn < st.turn) ? mine : st, opp = f && builtinByValue('builtin:' + f.opp);
+    const f = mine && (!st || mine.turn <= st.turn) ? mine : st, opp = f && builtinByValue('builtin:' + f.opp);
     el.dataset.file = d ? d.file : ''; el.dataset.key = key; el.dataset.name = d ? d.name : (S.deck.commanders[0] && S.deck.commanders[0].card.name) || 'Your deck';
     const r = f && f.rarity, it = f && f.interaction, rare = r ? (r.oneIn ? `about 1 game in ${r.oneIn.toLocaleString()}` : `rarer than 1 in ${r.goldfish.toLocaleString()}`) : '';
     const oname = opp ? opp.name.replace(/\s*\([^)]*\)\s*$/, '') : '', ln = el.querySelector('.dw-line');
@@ -338,7 +338,7 @@
     el.querySelector('.dw-detail').textContent = f && opp ? ` Found by playing ${r ? r.goldfish.toLocaleString() : 'many'} goldfish games to rank seeds, then ${f.stage2 || 'many'} Duels against ${opp.name.replace(/\s*\([^)]*\)\s*$/, '')}, a Bracket 3 deck with blockers, removal and counterspells that does not win fast itself. "About 1 game in N" is how often the goldfish games kill by turn ${f.turn}. In this game the opponent fought back ${it ? it.total : '?'} time${it && it.total === 1 ? '' : 's'}: ${it ? `${it.blocks} block${it.blocks === 1 ? '' : 's'}, ${it.counters} counterspell${it.counters === 1 ? '' : 's'}, ${it.removal} removal` : ''}.` : '';
     el.querySelector('.dw-go').hidden = !(f && opp);
     const fb = el.querySelector('.dw-find') || (() => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost dw-find'; return b; })();
-    fb.textContent = f ? '🔍 Search again' : '🔍'; fb.title = 'Find fastest win: search this deck\'s quickest win in a Duel against the standard opponent (about half a minute)'; fb.setAttribute('aria-label', 'Find fastest win');
+    fb.textContent = f && opp ? '🔍 Search again' : '🔍 Search'; fb.title = 'Find fastest win: search this deck\'s quickest win in a Duel against the standard opponent (about a minute)'; fb.setAttribute('aria-label', 'Find fastest win');
     (f && opp ? el.querySelector('.dw-slot2') : el.querySelector('.dw-slot')).appendChild(fb);          // one line: a small 🔍 on it until there is a result; then Search again sits behind the i
     ln.title = f && opp ? ln.querySelector('.dw-full').textContent : '';
     el.dataset.spec = f && opp ? JSON.stringify(Object.assign({}, f, d ? { file: d.file } : { self: true, name: el.dataset.name })) : '';
@@ -352,11 +352,15 @@
     if (!e.target.closest('.dw-find')) return;
     const el = $('#deckWatch'), btn = el.querySelector('.dw-find'), line = el.querySelector('.dw-line'), V = window.__isfVersus;
     if (!V || !V.findFastest || btn.disabled) return;
-    const key = el.dataset.key, file = el.dataset.file, was = line.textContent;
-    btn.disabled = true; el.querySelector('.dw-go').hidden = true;
+    const key = el.dataset.key, file = el.dataset.file, was = line.textContent, games = window.__isfFindGames || 3000, prev = mineAll()[key], stored = file && FASTEST[file] && !FASTEST[file].none ? FASTEST[file] : null;
+    // the first search of a deck starts at seed 1 (30001 for a built-in deck, whose stored win used seeds 1-20000); every Search again moves on to a fresh block of seeds, so it can find a different game
+    const offset = prev && prev.v === (self.ISF_VERSION || 0) ? (prev.offset || 0) + games : stored ? 30000 : 0;
+    btn.disabled = true; btn.textContent = '🔍 Searching…'; el.querySelector('.dw-go').hidden = true;
     try {
-      const best = await V.findFastest({ file, name: el.dataset.name }, t => { line.textContent = t; });
-      if (best) { const all = mineAll(); all[key] = best; try { localStorage.setItem('isf_fastest', JSON.stringify(all)); } catch (e) { /* storage full: shown this time only */ } }
+      const best = await V.findFastest({ file, name: el.dataset.name }, t => { line.textContent = t; }, null, null, offset);
+      if (best && stored && best.turn > stored.turn) toast(`No faster win found: kept the stored turn ${stored.turn}.`);
+      // a slower new find never replaces a faster one (the offset still moves on)
+      if (best) { const all = mineAll(), keep = prev && prev.v === (self.ISF_VERSION || 0) && prev.turn < best.turn; all[key] = keep ? Object.assign({}, prev, { offset }) : best; try { localStorage.setItem('isf_fastest', JSON.stringify(all)); } catch (e) { /* storage full: shown this time only */ } }
       else line.textContent = 'No win found in the Duels played. Try again.';
       if (best) { showWatch(file ? builtinByValue('builtin:' + file) : null); } else setTimeout(() => showWatch(file ? builtinByValue('builtin:' + file) : null), 2500);
     } catch (e) { line.textContent = was; toast('Could not search: ' + (e.message || e)); }
@@ -1422,7 +1426,10 @@
         case 'pw': log(`<b>${nm(e.perm)}</b> ${e.cost > 0 ? '+' : ''}${e.x ? 'X' : e.cost}: <i>${esc(String(e.text || '').replace(/^[+−-]?(?:\d+|x|X):\s*/, ''))}</i> (loyalty ${e.perm.loyalty})`); break;          // the ability's text without its cost (the cost is written first)
         case 'equip': log(`Equipped ${nm(e.perm)} to ${nm(e.target)}`); break;
         case 'activate': log(`Activated ${nm(e.perm)}: <i>${esc(e.text)}</i>`); break;
-        case 'note': log(`↳ ${esc(e.text)}`); break;
+        case 'note': if (!e.explained) log(`↳ ${esc(e.text)}`); break;          // T-151: explained: an explain event says the same
+        case 'explain': if (!e.grouped) log(`↳ <b class="ex-${esc(e.phase)}">${esc(e.text)}</b>`); break;          // T-151: planeswalker entry and loyalty, proliferate, poison: each step of the interaction
+        case 'chain': case 'chorus': case 'exhume': if (e.text) log(`↳ ${esc(e.text)}`); break;          // CT23: Chain Lightning copies, Malcolm's chorus counters, Exhume's picks
+        case 'consult': log(`↳ ${e.phase === 'name' ? '<b>' + esc(e.text) + '</b>' : esc(e.text)}`); break;          // T-150: Demonic Consultation, step by step
         case 'combo': log(`★ Combo assembled: ${esc(e.name)}${e.cards && e.cards.length ? ' (' + esc(e.cards.join(' + ')) + ')' : ''}`); break;
         case 'transform': log(`<b>🔄 ${esc(e.from.name.split(' // ')[0])} transforms into ${esc(e.to.name)}</b>`); break;
         case 'declare': log(`Attack with ${e.attackers.length > 6 ? e.attackers.length + ' creatures' : e.attackers.map(nm).join(', ')}`); break;
@@ -1594,14 +1601,39 @@
   const tableOpen = () => {
     const v = document.body.dataset.view;
     if (v === 'table') return true;
-    const g = (v === 'duel' || v === 'pod') && document.querySelector('#tab-' + v + ' .vs-game');
+    const g = (v === 'duel' || v === 'pod' || v === 'puzzle') && document.querySelector('#tab-' + v + ' .vs-game');          // (a puzzle is a table too: its page has a .vs-game only while one is open)
     return !!g && !g.hidden;
   };
+  // T-149: the bar shows only when the player is moving between pages (tab, menu, Back) or pulls the screen down from the top edge, and goes away
+  // again after IDLE ms with no touch on it, or when the player taps the table or swipes up.
+  const IDLE = 4000; let hideT = 0, down = false;
+  const barOpen = () => document.body.classList.contains('tbar-open');
+  const hideBar = () => { clearTimeout(hideT); if (down) { hideT = setTimeout(hideBar, 600); return; } document.body.classList.remove('tbar-open'); };
+  const holdBar = () => { clearTimeout(hideT); hideT = setTimeout(hideBar, IDLE); };
+  const revealBar = () => { if (!document.body.classList.contains('tfocus')) return; document.body.classList.add('tbar-open'); holdBar(); };
+  window.addEventListener('popstate', revealBar); window.addEventListener('hashchange', revealBar);
+  { let sy = null, sx = 0, mode = '', t0 = 0;                          // one drag at a time: from the top edge (reveal) or anywhere while the bar is shown (swipe up puts it away)
+    const EDGE = 28, MOVE = 36;
+    const begin = (x, y, tgt) => { down = true; sx = x; sy = y; t0 = Date.now(); const t = tgt && tgt.closest ? tgt : null;
+      mode = !document.body.classList.contains('tfocus') ? '' : barOpen() ? (t && t.closest('.topbar') ? 'hold' : 'up') : (y <= EDGE && !(t && t.closest('.card, [draggable=true]')) ? 'pull' : ''); if (mode === 'hold') holdBar(); };
+    const move = (x, y, ev) => { if (sy === null || !mode) return; const dy = y - sy, dx = x - sx;
+      if (mode === 'pull' && dy > MOVE && dy > Math.abs(dx)) { mode = ''; revealBar(); }
+      else if (mode === 'up' && dy < -MOVE && -dy > Math.abs(dx)) { mode = ''; down = false; hideBar(); }
+      else if (mode === 'pull' && dy > 6 && ev && ev.cancelable) ev.preventDefault(); };
+    const end = () => { down = false; sy = null; mode = ''; if (barOpen()) holdBar(); };
+    document.addEventListener('touchstart', e => { const t = e.touches[0]; if (e.touches.length === 1) begin(t.clientX, t.clientY, e.target); else end(); }, { passive: true, capture: true });
+    document.addEventListener('touchmove', e => { const t = e.touches[0]; move(t.clientX, t.clientY, e); }, { passive: false, capture: true });
+    document.addEventListener('touchend', end, { passive: true, capture: true }); document.addEventListener('touchcancel', e => { if (mode === 'pull') { const t = e.changedTouches[0]; if (t && t.clientY - sy > 12) revealBar(); } else if (mode === 'up') { const t = e.changedTouches[0]; if (t && sy - t.clientY > 12) { down = false; hideBar(); } } end(); }, { passive: true, capture: true });   // the browser took the pull over (scroll or refresh gesture): it still counts
+    document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) begin(e.clientX, e.clientY, e.target); }, true);
+    document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.buttons === 1) move(e.clientX, e.clientY, null); }, true);
+    document.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') end(); }, true);
+    document.addEventListener('wheel', e => { if (document.body.classList.contains('tfocus') && e.deltaY < -2 && !barOpen() && !e.target.closest('.vs-log, .table-log, .card-box')) { let n = e.target, top = true; while (n && n !== document.body) { if (n.scrollTop > 0) { top = false; break; } n = n.parentElement; } if (top) revealBar(); } }, { passive: true, capture: true });
+  }
   function applyFocus() {
     const f = lsFocus(), on = (f ? f === 'on' : !navigator.webdriver) && tableOpen() && !document.body.classList.contains('tleft');
     document.body.classList.toggle('tfocus', on);
     if (on) window.scrollTo(0, 0);
-    if (!on) document.body.classList.remove('tbar-open');
+    if (!on) { document.body.classList.remove('tbar-open'); clearTimeout(hideT); }
     setTopbarH(); requestAnimationFrame(refit);
   }
   new MutationObserver(applyFocus).observe(document.querySelector('main'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
@@ -1616,18 +1648,19 @@
   }
   document.addEventListener('click', e => {
     const t = e.target.closest ? e.target : e.target.parentElement; if (!t) return;
-    if (t.closest('.focus-menu')) { e.stopPropagation(); document.body.classList.toggle('tbar-open'); return; }
+    if (t.closest('.focus-menu')) { e.stopPropagation(); if (barOpen()) hideBar(); else revealBar(); return; }
     if (t.closest('.focus-leave')) { document.body.classList.add('tleft'); applyFocus(); return; }               // back to the tab's settings
     if (t.closest('.fs-btn')) { fsToggle(); return; }
     { const lt = t.closest('.vs-logtog'); if (lt) { e.stopPropagation(); lt.closest('.vs-game').classList.toggle('log-open'); return; } }
     { const g = document.querySelector('.vs-game.log-open'); if (g && !t.closest('.vs-game > .card-box')) g.classList.remove('log-open'); }
     if (t.closest('.vs-new') || t.closest('#tNew')) { document.body.classList.remove('tleft'); setTimeout(applyFocus); }
     if (fsOk && !fsOn() && fsWanted() && t.closest('.tab[data-tab=table], .tab[data-tab=duel], .tab[data-tab=pod]')) fsToggle();   // chose Fullscreen once: a table opens in it again (a tap, so the browser allows it)
-    if (document.body.classList.contains('tbar-open') && !t.closest('.topbar, #tutorial')) document.body.classList.remove('tbar-open');
+    if (barOpen() && !t.closest('.topbar, #tutorial')) hideBar();
+    else if (barOpen() && t.closest('.topbar')) holdBar();
   }, true);
   document.querySelectorAll('.fs-btn').forEach(b => { b.hidden = !fsOk; });
   document.addEventListener('fullscreenchange', () => document.querySelectorAll('.fs-btn').forEach(b => b.classList.toggle('on', fsOn())));
-  window.__isfFocus = { apply: applyFocus };
+  window.__isfFocus = { apply: applyFocus, reveal: revealBar, hide: hideBar };
   applyFocus();
   // game log: a drawer on phones and tablets
   const logBox = $('.table-log');
@@ -3675,6 +3708,46 @@
   }
 
   window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { if (S.sim && $('#tab-sim').classList.contains('active')) renderSim(); }, 200); });
+  // Visit counting (T-150): one anonymous ping per browser per day to the same Apps Script endpoint as the tickets, so the owner can see which
+  // tagged links (?src=flyer) bring people. It sends: src, a random per-browser id, app version, device size class, referrer HOST, first visit.
+  // Never deck contents, card names or anything personal. Off with the footer switch (isf_visits='0'), Do Not Track, Global Privacy Control,
+  // offline, no endpoint, or an automated browser (unless a test sets window.__isfVisitTest). Fire-and-forget: no error shown, no retry.
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode: nothing is remembered */ } };
+  const visitsOn = () => lsGet('isf_visits') !== '0';
+  const SRC_RE = /^[A-Za-z0-9_-]{1,24}$/;
+  function visitSrc() {
+    let q = ''; try { q = (new URLSearchParams(location.search).get('src') || '').slice(0, 24); } catch (e) { /* no query */ }
+    if (SRC_RE.test(q) && !lsGet('isf_src')) lsSet('isf_src', q);                 // the FIRST tag per browser stays
+    const kept = lsGet('isf_src'); return SRC_RE.test(kept || '') ? kept : '';
+  }
+  async function visitPing() {
+    try {
+      const src = visitSrc(), nav = navigator;
+      if (!visitsOn() || nav.doNotTrack === '1' || nav.globalPrivacyControl === true || nav.onLine === false) return;
+      if (nav.webdriver && !self.__isfVisitTest) return;
+      const today = new Date().toISOString().slice(0, 10);
+      if (lsGet('isf_visit_day') === today) return;
+      await driveLoad('ticket-config.js?v=' + (self.ISF_VERSION || 0));
+      const url = self.ISF_TICKET && self.ISF_TICKET.endpoint;
+      if (!/^https:\/\/script\.google(usercontent)?\.com\/\S+$/.test(String(url || ''))) return;
+      let vid = lsGet('isf_vid'), first = false;
+      if (!/^[A-Za-z0-9-]{8,36}$/.test(vid || '')) { vid = (self.crypto && crypto.randomUUID ? crypto.randomUUID() : 'v' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36)).slice(0, 36); lsSet('isf_vid', vid); first = true; }
+      lsSet('isf_visit_day', today);                                              // marked before sending: a failure waits for tomorrow, never loops
+      let ref = ''; try { ref = new URL(document.referrer).hostname.toLowerCase().slice(0, 80); } catch (e) { /* no referrer */ }
+      const w = Math.min(innerWidth || 0, screen.width || 1e5) || innerWidth;
+      const body = JSON.stringify({ v: 1, kind: 'visit', src, vid, version: 'v' + (self.ISF_VERSION || '?'), device: w < 600 ? 'phone' : w < 1024 ? 'tablet' : 'desktop', ref, first, hp: '' });
+      if (nav.sendBeacon && nav.sendBeacon(url, new Blob([body], { type: 'text/plain;charset=UTF-8' }))) return;
+      fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body }).catch(() => {});
+    } catch (e) { /* never shown, never retried */ }
+  }
+  (() => {
+    const btn = document.getElementById('visitToggle');
+    const paint = () => { if (btn) { const on = visitsOn(); btn.textContent = on ? 'Turn off visit counting' : 'Turn on visit counting'; btn.setAttribute('aria-pressed', on ? 'false' : 'true'); } };
+    if (btn) btn.addEventListener('click', e => { e.preventDefault(); lsSet('isf_visits', visitsOn() ? '0' : '1'); paint(); });
+    paint(); visitSrc();
+    setTimeout(visitPing, 1500);
+  })();
   // handle for versus.js (the 1v1 and Pod tabs): the loaded deck and the deck-list helpers
   window.__isfApi = { attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, speedBar, imprintOf, noteImprints, getDecks, markCommander, currentPolicy, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
     // the tutorial's sample game: load a decklist without touching the decklist box, the saved decks or "Save every deck I load"; setDeck(r) puts a deck back

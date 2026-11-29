@@ -32,7 +32,7 @@
   // ---- the tab -----------------------------------------------------------------------------------------------------------------------
   function mount() {
     root = tabEl(); if (!root) return false;
-    if (!root.dataset.pz) { root.dataset.pz = '1'; root.classList.add('pz'); root.innerHTML = '<div class="pz-body"><p class="hint">Loading the puzzles…</p></div>'; data().then(d => { if (!P) picker(d); }).catch(e => { root.innerHTML = `<div class="pz-body"><p class="pz-err">Could not load the puzzles: ${esc(e.message)}</p></div>`; }); }
+    if (!root.dataset.pz) { root.dataset.pz = '1'; root.addEventListener('click', tap); root.classList.add('pz'); root.innerHTML = '<div class="pz-body"><p class="hint">Loading the puzzles…</p></div>'; data().then(d => { if (!P) picker(d); }).catch(e => { root.innerHTML = `<div class="pz-body"><p class="pz-err">Could not load the puzzles: ${esc(e.message)}</p></div>`; }); }
     return true;
   }
   function open() { A.showTab('puzzle'); }
@@ -44,7 +44,7 @@
     return { total: d.puzzles.length, done, clean, streak: prog.streak || 0, best: prog.best || 0, hints: prog.hintsUsed || 0 };
   }
   function picker(d) {
-    P = null; mount();
+    P = null; tbl = null; mount();
     const prog = load(), sc = score(d, prog);
     const row = pz => { const r = solvedOf(prog, pz.id);
       return `<button type="button" class="pz-pick${r ? ' solved' : ''}" data-id="${esc(pz.id)}" data-level="${pz.level}"><span class="pz-tick">${r ? '✓' : '○'}</span><span class="pz-pt">${esc(pz.title)}</span><span class="pz-lv">${LVN[pz.level]}</span></button>`; };
@@ -59,6 +59,7 @@
     const info = root.querySelector('.pz-info'), intro = root.querySelector('.pz-intro');
     info.onclick = () => { intro.hidden = !intro.hidden; info.setAttribute('aria-expanded', String(!intro.hidden)); };
     root.querySelectorAll('.pz-pick').forEach(b => { b.onclick = () => start(d, b.dataset.id); });
+    if (wasPlaying) { wasPlaying = false; if (window.__isfFocus) window.__isfFocus.apply(); }
   }
   function back() { try { C && C.close(); } catch (e) { /* none */ } const d = DATA; P = null; if (d) d.then(picker); }
 
@@ -66,7 +67,7 @@
   async function start(d, id) {
     const pz = d.puzzles.find(p => p.id === id); if (!pz) return;
     mount(); root.innerHTML = '<div class="pz-body"><p class="hint">Setting up the table…</p></div>';
-    const tok = P = { d, pz, log: [], sel: null, atk: false, atkSel: new Set(), busy: true, phase: 'setup', hintsShown: 0, over: null };
+    tbl = null; const tok = P = { d, pz, log: [], fold: false, sel: null, atk: false, atkSel: new Set(), busy: true, phase: 'setup', hintsShown: 0, over: null };
     try {
       const cardOf = await cardsFor(pz); if (P !== tok) return;
       P.sc = Core.newScenario(cardOf, pz);
@@ -125,54 +126,61 @@
     render();
   }
 
-  // ---- drawing it ----------------------------------------------------------------------------------------------------------------------
-  const tile = (inst, cls, title) => { const e = A.cardEl(inst.card, { iid: inst.iid, eager: true }); e.classList.add('pz-t'); if (cls) cls.split(' ').forEach(c => c && e.classList.add(c)); if (title) e.title = title; return e; };
+  // ---- drawing it: the Duel table ----------------------------------------------------------------------------------------------------
+  // The seats, rows, stacks, piles, name plates, the playmat and the sleeves are Duel's own (versus.js V.kit), so a puzzle is played on the same tabletop; the puzzle
+  // adds its goal strip, its buttons, the hint and the result. The table is laid once for each puzzle (its playmats never reload) and only what lies on it is redrawn.
   const castable = (g, i) => G.canPay(G.effectiveCost(g, i), G.allUnits(g)) || G.canCastBack(g, i);
-  const landsLine = g => { const ls = g.battlefield.filter(p => p.asLand), open = ls.filter(l => !l.tapped).length; return ls.length ? `${open} of ${ls.length} lands untapped` : 'no lands'; };
   const graveLine = g => g.graveyard.length ? 'Graveyard: ' + g.graveyard.slice(-6).map(i => i.card.name.split(' // ')[0]).join(', ') : 'Graveyard: empty';
+  const GOAL = pz => pz.type === 'endgame' ? 'Win this turn' : `Win by the end of your turn ${pz.deadline}`;
+  let tbl = null, wasPlaying = false;
+  function layTable(sc) {
+    const K = window.__isfVersus && window.__isfVersus.kit; if (!K) return null;
+    const gm = { games: sc.games, human: null, phase: 'main', over: null, idx: 0, looks: K.deal(2), picking: false, choice: null,
+      match: { players: [0, 1], order: [{ pid: 0 }, { pid: 1 }], names: ['You', 'Opponent'], round: 1 } };
+    const seats = [h('div', 'vs-seat'), h('div', 'vs-seat')], opps = h('div', 'vs-opps n1'), mid = h('div', 'vs-mid');
+    opps.append(seats[1]);
+    const arena = h('div', 'vs-arena pz-arena'); arena.append(opps, mid, seats[0]);
+    return (tbl = { sc, K, gm, seats, mid, arena, st: K.make() });
+  }
+  const playing = () => !!(root && P && P.phase !== 'setup' && root.querySelector('.vs-game'));
   function render() {
     if (!P || !root) return;
     const { pz, sc } = P, g = sc.g, b = sc.b, over = P.phase === 'over', me = P.phase === 'me' && !P.busy;
     const hand = g.hand.concat(g.command || []);
-    root.innerHTML = `<div class="pz-body" data-phase="${P.phase}" data-type="${pz.type}" data-level="${pz.level}">
-      <div class="pz-head"><button type="button" class="ghost pz-back">‹ Puzzles</button><h2 class="pz-title">${esc(pz.title)}</h2><button type="button" class="ghost pz-info" aria-expanded="false" title="How the opponent plays">ⓘ</button></div>
-      <p class="pz-sub">${TYPES[pz.type].name} · <b>${LVN[pz.level]}</b></p>
-      <div class="pz-fold" hidden><p class="hint">${esc(OPP[pz.level])} It plays like the engine's autopilot: it blocks, it counters or answers the first thing it can, and it uses removal at the end of your turn. You never see its hand.</p></div>
-      <p class="pz-premise">${esc(pz.premise)}</p>
-      <div class="pz-goal">${over ? (P.over === 'win' ? '<b>✓ done</b>' : '<b>not this time</b>') : `Turn <b>${g.turn || 1}</b>${pz.deadline > 1 ? ' · your turn <b>' + Math.max(1, sc.mine) + '</b> of ' + pz.deadline : ''}`}</div>
-      <div class="pz-opp"><div class="pz-oh"><b>Opponent</b> <span class="pz-life" data-life="opp">${b.life} life</span> <span class="pz-sub2">${landsLine(b)} · ${b.hand.length ? `<span class="pz-hid" data-n="${b.hand.length}">${b.hand.length} card${b.hand.length === 1 ? '' : 's'} in hand (hidden)</span>` : 'no cards in hand'}</span></div>
-        <div class="pz-tiles pz-oppbf">${b.battlefield.some(p => !p.asLand) ? '' : '<i class="hint">no permanents</i>'}</div><p class="pz-meta">${esc(graveLine(b))}</p></div>
-      <div class="pz-table">
-        <div class="pz-zone"><span class="pz-zh">You · <span class="pz-life" data-life="me">${g.life} life</span> · ${esc(landsLine(g))}</span><div class="pz-tiles pz-bf">${g.battlefield.some(p => !p.asLand) ? '' : '<i class="hint">no permanents</i>'}</div></div>
-        <div class="pz-zone"><span class="pz-zh">Your hand${g.command && g.command.length ? ' and command zone' : ''}</span><div class="pz-tiles pz-hand-tiles">${hand.length ? '' : '<i class="hint">empty</i>'}</div></div>
-        <p class="pz-meta">${esc(graveLine(g))}</p>
-      </div>
-      <div class="pz-bar"></div>
-      <div class="pz-result"></div>
-      <details class="pz-log"><summary>Log (${P.log.length})</summary><ol>${P.log.slice(-40).map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>
-    </div>`;
-    root.querySelector('.pz-oppbf').append(...b.battlefield.filter(p => !p.asLand).map(p => tile(p, 'pz-opp-t' + (p.tapped ? ' tapped' : ''), p.card.name)));
-    const bf = root.querySelector('.pz-bf');
-    bf.append(...g.battlefield.filter(p => !p.asLand).map(p => {
-      const can = me && P.atk && G.canAttack(g, p), picked = P.atkSel.has(p.iid);
-      const btn = h('button', 'pz-perm' + (can ? ' can' : '') + (picked ? ' picked' : '') + (p.tapped ? ' tapped' : ''));
-      btn.type = 'button'; btn.dataset.iid = p.iid; btn.dataset.name = p.card.name; btn.title = p.card.name + (p.tapped ? ' (tapped)' : '');
-      btn.appendChild(tile(p, 'pz-bf-t'));
-      btn.onclick = e => { e.stopPropagation(); A.viewCard(p.card, btn.firstChild); };          // T-134: a tap opens the card; what it can do is a button in the viewer
-      return btn;
-    }));
-    root.querySelector('.pz-hand-tiles').append(...hand.map(i => {
-      const isLand = !!i.card.a.isLand, can = me && (isLand ? G.canPlayLand(g) : castable(g, i));
-      const btn = h('button', 'pz-card' + (can ? ' can' : ''));
-      btn.type = 'button'; btn.dataset.iid = i.iid; btn.dataset.name = i.card.name; btn.setAttribute('aria-label', i.card.name); btn.title = i.card.name;
-      btn.appendChild(tile(i, ''));
-      btn.onclick = e => { e.stopPropagation(); A.viewCard(i.card, btn.firstChild); };
-      return btn;
-    }));
-    const bar = root.querySelector('.pz-bar');
+    if (!tbl || tbl.sc !== sc) layTable(sc);
+    if (!tbl) { root.innerHTML = '<div class="pz-body"><p class="pz-err">The table could not be drawn.</p><button class="ghost pz-back">‹ Puzzles</button></div>'; root.querySelector('.pz-back').onclick = back; return; }
+    if (!root.contains(tbl.arena)) {          // a new puzzle (or the picker was shown): the skeleton, once
+      root.innerHTML = `<div class="pz-body pz-game" data-phase="${P.phase}" data-type="${pz.type}" data-level="${pz.level}"><div class="vs-game"><div class="vs-screen pz-screen">
+        <div class="vs-top pz-top"></div><div class="pz-goal"></div><div class="pz-fold" hidden></div><div class="pz-slot"></div><div class="pz-bar"></div><div class="pz-result"></div></div></div></div>`;
+      root.querySelector('.pz-slot').replaceWith(tbl.arena);
+    }
+    const body = root.querySelector('.pz-body'); body.dataset.phase = P.phase;
+    // the top row: back, the puzzle, your playmat, the ⓘ for the objective and the opponent
+    root.querySelector('.pz-top').innerHTML = `<button class="ghost focus-menu" type="button" title="Menu: the tabs, full screen" aria-label="Menu">☰</button><button type="button" class="ghost pz-back">‹<span class="wide"> Puzzles</span></button><h2 class="pz-title">${esc(pz.title)}</h2><span class="pz-sub">${TYPES[pz.type].name} · <b>${LVN[pz.level]}</b></span><button type="button" class="ghost pz-looks" title="Choose your own playmat and sleeves; the opponent is dealt a random set">🎨<span class="wide"> My playmat</span></button><button type="button" class="ghost pz-info" aria-expanded="${!!P.fold}" title="The objective, and how the opponent plays">ⓘ</button>`;
+    root.querySelector('.pz-goal').innerHTML = (over ? (P.over === 'win' ? '<b>✓ done</b>' : '<b>not this time</b>') : `<span class="pz-gl">Goal</span> <span class="pz-gt">${esc(GOAL(pz))}</span> <span class="pz-turn">Turn <b>${g.turn || 1}</b>${pz.deadline > 1 ? ' · your turn <b>' + Math.max(1, sc.mine) + '</b> of ' + pz.deadline : ''}</span>`)
+      + ` <span class="pz-lives">You <b data-life="me">${g.life} life</b> · Opp <b data-life="opp">${b.life} life</b> · ${b.hand.length ? `<span class="pz-hid" data-n="${b.hand.length}">${b.hand.length} card${b.hand.length === 1 ? '' : 's'} in hand (hidden)</span>` : 'no cards in hand'}</span>`;
+    const fold = root.querySelector('.pz-fold'); fold.hidden = !P.fold;
+    fold.innerHTML = `<p class="hint">${TYPES[pz.type].name} · ${LVN[pz.level]}</p><p class="pz-premise">${esc(pz.premise)}</p><p class="hint">${esc(OPP[pz.level])} It plays like the engine's autopilot: it blocks, it counters or answers the first thing it can, and it uses removal at the end of your turn. You never see its hand.</p><p class="pz-meta">${esc(graveLine(b))}</p><details class="pz-log"><summary>Log (${P.log.length})</summary><ol>${P.log.slice(-40).map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>`;
+    // the table
+    tbl.gm.idx = P.phase === 'me' ? 0 : 1;
+    tbl.mid.textContent = P.log.length ? P.log[P.log.length - 1] : '';
+    tbl.K.draw(tbl.st, tbl.gm, tbl.seats);
+    const mine = tbl.seats[0], opp = tbl.seats[1];
+    mine.querySelector('.vs-field').classList.add('pz-bf'); opp.querySelector('.vs-field').classList.add('pz-oppbf');
+    const attackers = g.battlefield.filter(p => G.canAttack(g, p));
+    mine.querySelectorAll('.mtg[data-iid]').forEach(e => {          // your cards: what you may play glows; in an attack, the creatures that can go
+      const iid = +e.dataset.iid, hi = hand.find(i => i.iid === iid);
+      if (hi) { const isLand = !!hi.card.a.isLand, can = me && (isLand ? G.canPlayLand(g) : castable(g, hi)); e.classList.add('pz-card'); e.classList.toggle('can', !!can); e.dataset.name = hi.card.name; e.title = hi.card.name; e.setAttribute('aria-label', hi.card.name); return; }
+      const p = g.battlefield.find(x => x.iid === iid); if (!p) return;
+      e.classList.add('pz-perm'); e.dataset.name = p.card.name; e.title = p.card.name + (p.tapped ? ' (tapped)' : '');
+      if (me && P.atk && G.canAttack(g, p)) e.classList.add('can'); if (P.atkSel.has(p.iid)) e.classList.add('picked');
+    });
+    opp.querySelectorAll('.mtg[data-iid]').forEach(e => { const p = sc.b.battlefield.find(x => x.iid === +e.dataset.iid); if (p) { e.dataset.name = p.card.name; e.title = p.card.name + (p.tapped ? ' (tapped)' : ''); } });
+    // the buttons
+    const bar = root.querySelector('.pz-bar'), R = root.querySelector('.pz-result');
+    bar.hidden = over; R.hidden = !over;
     if (!over) {
       const items = [];
-      const attackers = g.battlefield.filter(p => G.canAttack(g, p));
       if (P.atk) {
         items.push(`<button type="button" class="primary pz-decl" ${me && P.atkSel.size ? '' : 'disabled'}>Declare attack (${P.atkSel.size})</button>`, `<button type="button" class="ghost pz-all" ${me && attackers.length ? '' : 'disabled'}>Attack with all</button>`, '<button type="button" class="ghost pz-cancel">Cancel</button>');
       } else {
@@ -186,9 +194,9 @@
       const all = bar.querySelector('.pz-all'); if (all) all.onclick = () => { const ids = attackers.map(p => p.iid); run(gs => D.turn.combat(gs[0], { attackers: ids })); };
       const cn = bar.querySelector('.pz-cancel'); if (cn) cn.onclick = () => { P.atk = false; P.atkSel = new Set(); render(); };
       const ps = bar.querySelector('.pz-pass'); if (ps) ps.onclick = endTurn;
-      const gv = bar.querySelector('.pz-giveup'); if (gv) gv.onclick = () => { try { C && C.close(); } catch (e) { /* none */ } finish('lose', true); };
+      const gv = bar.querySelector('.pz-giveup'); if (gv) gv.onclick = () => { try { C && C.close(); } catch (e) { /* none open */ } finish('lose', true); };
     } else {
-      const R = root.querySelector('.pz-result'), won = P.over === 'win', L = pz.lesson;
+      const won = P.over === 'win', L = pz.lesson;
       R.innerHTML = `<div class="pz-banner ${won ? 'win' : 'lose'}" role="status"><b>${won ? '✓ Solved.' : P.gaveUp ? 'You gave up.' : sc.g.life <= 0 ? 'You are out of life.' : 'Not this time: it can no longer be won.'}</b><span>Streak ${P.streakNow}${won ? '' : ' (reset)'}</span></div>
         <div class="pz-hints"${won ? ' hidden' : ''}><button type="button" class="ghost pz-hint">Show a hint</button><ol class="pz-hintlist"></ol></div>
         <div class="pz-lesson"><button type="button" class="ghost pz-lbtn" aria-expanded="false">ⓘ What this taught</button><div class="pz-lbody" hidden><p><b>${esc(L.mechanic)}</b></p><p>${esc(L.rules)}</p></div></div>
@@ -204,9 +212,20 @@
       R.querySelector('.pz-list').onclick = back;
     }
     root.querySelector('.pz-back').onclick = back;
-    const info = root.querySelector('.pz-info'), fold = root.querySelector('.pz-fold');
-    info.onclick = () => { fold.hidden = !fold.hidden; info.setAttribute('aria-expanded', String(!fold.hidden)); };
+    root.querySelector('.pz-looks').onclick = () => { if (window.__isfLooks) window.__isfLooks.open(); };
+    const info = root.querySelector('.pz-info');
+    info.onclick = () => { P.fold = !P.fold; fold.hidden = !P.fold; info.setAttribute('aria-expanded', String(!!P.fold)); };
+    if (playing() !== wasPlaying) { wasPlaying = playing(); if (window.__isfFocus) window.__isfFocus.apply(); }          // T-149: a table over the page: the top bar steps aside
   }
+  // a tap on a card opens it (its actions are buttons in the viewer, T-134); a graveyard or exile pile opens as a list, newest first
+  function tap(e) {
+    if (!P || !P.sc) return;
+    const t = e.target, m = t.closest && t.closest('.vs-seat .mtg[data-iid]');
+    if (m && A.cardOf(m)) { e.stopPropagation(); return A.viewCard(A.cardOf(m), m); }
+    const pile = t.closest && t.closest('.vs-pile.grave, .vs-pile.exile');
+    if (pile) { const x = P.sc.games[+pile.dataset.pid], list = ((pile.classList.contains('grave') ? x.graveyard : x.exile) || []).map(i => i.card).reverse(); if (list.length) { e.stopPropagation(); A.viewCard(list[0], list); } }
+  }
+  window.addEventListener('isf-look', () => { if (P && tbl && P.phase !== 'setup' && root && root.contains(tbl.arena)) render(); });          // your playmat or sleeves changed
   const pool = x => x.hand.concat(x.command || []);
   // T-134: the card viewer is where a card's actions are. A tap on a card of yours opens it; Cast / Play, abilities, loyalty and the attack pick are buttons in it.
   // Anything that cannot be done now is shown greyed with the reason, and with nothing to do the viewer is for reading only.

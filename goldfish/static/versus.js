@@ -15,7 +15,7 @@
   function sfxEv(mode, ev) {
     const gm = V[mode].game; if (!gm || gm.quiet) return;
     if (window.__isfAudio) window.__isfAudio.events(ev, { win: gm.human == null || gm.match.winner === gm.human ? 'win' : 'lose' });
-    if (window.__isfFx) window.__isfFx.events(ev, { mode });       // on-screen card effects (card-effects.js)
+    if (window.__isfFx) window.__isfFx.events(ev, { mode, skip: !!gm.fast });       // on-screen card effects (card-effects.js); not while a saved game or replay is fast-forwarded
   }
   window.__isfVersus = V; V.redraw = m => render(m); V.fill = m => fill(m);          // fill: remember.js lists the decks before it puts back your opponents                                   // read-only handle for automated UI tests
 
@@ -240,6 +240,7 @@
     const names = ps.map(p => shortName(p.name)), decks = ps.map(p => G.buildDeck(p.cards, p.tokens, p.policy && p.policy.tribe));
     const optsList = ps.map(p => Object.assign({}, REPLAY_OPTS, { policy: p.policy || {} })), roll = rollFirst(2, spec.seed, spec.first);
     C.close();
+    if (window.ISFSpot && spec.spot === undefined) spec.spot = window.ISFSpot.plan(G, decks, optsList, names, spec);          // T-148: the combo of the winning turn, read once from the same game (combo-spotlight.js)
     const pod = G.newPod(decks, optsList, spec.seed >>> 0, names, spec.first, null);
     pod.match.round = 1;
     const gm = st.game = { turnTimer: false, games: pod.games, match: pod.match, idx: 0, human: null, remote: null, phase: null, mulling: {}, bottom: new Set(), block: null, rounds: REPLAY_OPTS.turns, over: null, busy: false, token: {}, pick: new Set(), target: null, playing: false,
@@ -273,9 +274,9 @@
   // It runs on the page a game at a time so the page stays usable; a new search stops the one before.
   let findToken = 0;
   const tallyNotes = (g, ev, t) => { if (ev.some(e => e.type === 'kill')) { const items = G.turnSummary(g, ev).filter(x => !/WINS/.test(x)); t.visible = items.some(x => /damage|poison|Combo:|Combo steps:|infinite|win the game|loses? the game|out of the game \(|mill|commander damage/i.test(x)); } for (const e of ev) { if (e.type !== 'note' || typeof e.text !== 'string') continue; if (g.pid === 0) { if (/ blocks /.test(e.text)) t.blocks++; else if (/ counters /.test(e.text)) t.counters++; } else if (/^(Destroyed|Exiled|Returned|Bounced) the opponent's /.test(e.text)) t.removal++; } };
-  async function findFastest(self, progress, goldfish, nSeeds) {
+  async function findFastest(self, progress, goldfish, nSeeds, offset) {
     const token = ++findToken, say = t => progress && progress(t), meta = window.__isfFastestMeta || {};
-    goldfish = goldfish || window.__isfFindGames || 1500; nSeeds = nSeeds || window.__isfFindSeeds || 30;
+    goldfish = goldfish || window.__isfFindGames || 3000; nSeeds = nSeeds || window.__isfFindSeeds || 50; offset = offset || 0;          // offset: Search again plays a different block of seeds, so it can find a different game
     await window.Source.init();
     const stdFile = self.file === meta.standard ? meta.fallback : meta.standard;
     if (!stdFile) throw new Error('the standard opponent is not listed (decks/fastest.json)');
@@ -283,15 +284,15 @@
     const me = self.file ? await loadOpp('builtin:' + self.file, () => {}) : mySeat(self.name), std = await loadOpp('builtin:' + stdFile, () => {});
     const build = p => ({ deck: G.buildDeck(p.cards, p.tokens, p.policy && p.policy.tribe), opts: Object.assign({}, REPLAY_OPTS, { policy: p.policy || {} }), name: shortName(p.name) });
     const M = build(me), S = build(std), CAP = 7, kills = new Array(CAP + 1).fill(0), ranked = [];
-    for (let seed = 1; seed <= goldfish; seed++) {          // stage 1
+    for (let seed = offset + 1; seed <= offset + goldfish; seed++) {          // stage 1
       const g = G.newGame(M.deck, Object.assign({}, M.opts, { onPlay: false, turns: CAP }), seed); G.mulligan(g);
       for (let t = 0; t < CAP && g.killTurn == null && !G.matchOver(g); t++) G.playTurn(g);
       if (g.killTurn != null) { kills[g.killTurn]++; ranked.push([g.killTurn, seed]); }
-      if (seed % 40 === 0) { say(`Searching… ${Math.round(seed / goldfish * 70)}%`); await sleep(0); if (token !== findToken) throw new Error('stopped'); }
+      if (seed % 40 === 0) { say(`Searching… ${Math.round((seed - offset) / goldfish * 70)}%`); await sleep(0); if (token !== findToken) throw new Error('stopped'); }
     }
     ranked.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const pick = ranked.slice(0, nSeeds).map(x => x[1]);
-    for (let s = 1; pick.length < nSeeds && s <= goldfish; s++) if (!pick.includes(s)) pick.push(s);
+    for (let s = offset + 1; pick.length < nSeeds && s <= offset + goldfish; s++) if (!pick.includes(s)) pick.push(s);
     let best = null, k = 0;
     for (const seed of pick) for (const first of [1, 0]) {          // stage 2
       try {
@@ -303,7 +304,7 @@
     }
     if (!best) return null;
     const n = kills.slice(0, best.turn + 1).reduce((a, b) => a + b, 0);
-    return Object.assign(best, { rarity: { goldfish, atOrBelow: n, oneIn: n ? Math.round(goldfish / n) : null }, v: window.ISF_VERSION || 0, stage2: pick.length * 2 });
+    return Object.assign(best, { rarity: { goldfish, atOrBelow: n, oneIn: n ? Math.round(goldfish / n) : null }, v: window.ISF_VERSION || 0, stage2: pick.length * 2, offset });
   }
   V.findFastest = findFastest;
   async function watch(spec) {
@@ -377,7 +378,7 @@
     if (gm.idx === 0) { gm.match.round++; if (gm.match.round > gm.rounds) gm.over = `No winner after ${gm.rounds} rounds.`; }
   }
   function finished(gm) {
-    if (gm.match.winner != null && !gm.over) gm.over = `${gm.match.names[gm.match.winner]} ${gm.match.names[gm.match.winner] === 'You' ? 'win' : 'wins'} the game in round ${gm.match.round}.`;
+    if (gm.match.winner != null && !gm.over) { gm.over = `${gm.match.names[gm.match.winner]} ${gm.match.names[gm.match.winner] === 'You' ? 'win' : 'wins'} the game in round ${gm.match.round}.`; const cz = gm.match.cause; if (cz) { gm.overWhy = cz.short; gm.overDetail = cz.text; } }          // T-151: the cause chip, from the engine's own record
     return !!gm.over;
   }
   function announce(mode) { const gm = V[mode].game; if (finished(gm) && !gm.said) { gm.said = true; gm.phase = null; gm.step = null; say(mode, null, '🏁 ' + gm.over); } return !!gm.over; }
@@ -573,6 +574,7 @@
         if (g.dead) { step(gm); continue; }
         if (g.pid === gm.human || g.pid === gm.remote) { await startHuman(mode, g); break; }
         if (n <= 0) break;
+        if (gm.replay && gm.replay.spot && !gm.fast && localStorage.getItem('isf_spotlight') !== '0' && gm.ply === gm.replay.spot.winPly && !gm.spotShown) { gm.spotShown = true; render(mode); await window.ISFSpot.show({ plan: gm.replay.spot, cardEl: A.cardEl }); if (st.game !== gm) return; }          // T-148: the spotlight, before the winning turn; Skip or Play it out carries on
         await computerTurn(mode, g, pace);
         gm.ply = (gm.ply || 0) + 1;
         n--;
@@ -956,6 +958,23 @@
     }
   }
   V.flashReveals = flashReveals;          // (the tests call it with an explore event)
+  // The Puzzle tab draws its table with this renderer (seats, rows, stacks, piles, name plates, the playmat and sleeves), so a puzzle looks like a Duel.
+  // gm is a stub game with nobody "human" (no Duel buttons or glow: the puzzle adds its own); make() is the card-picture cache, draw() redraws every seat.
+  V.kit = {
+    deal: n => dealLooks(n),
+    make: () => ({ nodes: new Map(), backs: new Map(), life: {}, lookKey: {}, lookOn: {}, lookName: {}, lookArt: {}, used: new Set(), seatKeys: null, drawn: false }),
+    draw(st, gm, seats) {
+      st.used = new Set();
+      gm.games.forEach((g, i) => {
+        const el = seats[i], mine = i === 0;
+        el.className = `vs-seat ${mine ? 'me' : 'opp'} ${SEAT[g.pid]}${g.dead ? ' out' : ''}`; el.dataset.pid = g.pid;
+        dressSeat(st, gm, el, g.pid);
+        st.seatKeys = []; try { drawSeat(st, 'duel', gm, g, mine, el); } finally { st.seatKeys = null; }
+      });
+      for (const k of [...st.nodes.keys()]) if (!st.used.has(k)) st.nodes.delete(k);
+      st.drawn = true;
+    },
+  };
   const sum = (g, ev, viewer) => { noteImprints(g, ev); flashReveals(g, ev, viewer); return D.summary(g, ev, viewer || 0); };          // viewer: whose secrets the log may name
   // identical lands and tokens in the same state share a stack (up to three pictures and a ×N count)
   function stacks(st, gm, g, perms) {
@@ -1070,7 +1089,8 @@
     const rl = g.ring && g.ring.tempts > 0 ? Math.min(4, g.ring.tempts) : 0;
     const ring = rl ? `<span class="vs-ring" title="The Ring has tempted ${g.pid === gm.human ? 'you' : 'this player'} ${g.ring.tempts}×. ${esc(G.RING_TEXT.slice(0, rl).join(' '))}">💍 ${g.ring.tempts}</span>` : '';
     const plate = h('div', 'vs-plate', `<span class="vs-who"><b>${esc(m.names[g.pid])}</b>${cmd ? `<small>${esc(cmd)}</small>` : ''}</span>${turn}${g.dead ? '' : backs}${set}` +
-      `${ring}${cd ? `<span class="vs-cd" title="Most commander damage taken from one commander (21 loses the game)">⚔ ${cd}/21</span>` : ''}${ps > 0 ? `<span class="vs-ps${ps >= 8 ? ' hot' : ''}" title="Poison counters (10 loses the game)">☠ ${ps}/10</span>` : ''}<span class="vs-life${flash}" title="Life">${g.dead ? '☠' : g.life}</span>`);
+      `${ring}${cd ? `<span class="vs-cd" title="Most commander damage taken from one commander (21 loses the game)">⚔ ${cd}/21</span>` : ''}${ps > 0 ? `<span class="vs-ps${ps >= 8 ? ' hot' : ''}" title="Poison counters (10 loses the game)">☠ ${ps}/10</span>` : ''}${(() => { const oc = g.dead && ((m.out || []).find(q => q.pid === g.pid) || {}).cause || (g.dead && m.cause && m.cause.victim === g.pid ? m.cause : null); return oc ? `<span class="vs-cause" title="${esc(oc.text)}">☠ ${esc(oc.short.replace(/^.* lost to /, 'lost to ').replace(/^.* lost on /, 'lost on '))}</span>` : ''; })()}<span class="vs-life${flash}" title="Life">${g.dead ? '☠' : g.life}</span>`);
+    plate.dataset.pid = g.pid;
     const slot = plate.querySelector('.vs-backs-slot'); if (slot) slot.replaceWith(backsEl(st, g));
     return plate;
   }
@@ -1224,7 +1244,7 @@
     st.drawn = true;
     const who = esc(gm.match.names[cur(gm).pid]);
     // the bar is rewritten only when it changes (the step of the turn is lit in place), so its buttons stay put while a game plays itself
-    const bar = `<span class="vs-round">Round <b>${Math.min(gm.match.round, gm.rounds)}</b></span>` + C.stepsHtml(D) + (gm.replay ? replayBar(gm) : gm.over ? `<b>${esc(gm.over)}</b>` : gm.human == null
+    const bar = `<span class="vs-round">Round <b>${Math.min(gm.match.round, gm.rounds)}</b></span>` + C.stepsHtml(D) + (gm.replay ? replayBar(gm) : gm.over ? `<b>${esc(gm.over)}</b>${whyHtml(gm)}` : gm.human == null
       ? `<button class="vs-play primary" title="Watch the game at the speed of the slider">${gm.playing ? '⏸ Pause' : '▶ Play'}</button><button class="vs-next" title="Play one turn">+1 turn</button><button class="vs-nextround" title="Play one round: every player takes a turn">+1 round</button><button class="vs-toend" title="Play the rest of the game at once">⏭<span class="wide"> Skip to the</span> end</button>`
       : `<span class="hint" data-status>${gm.choice ? 'Your choice' : gm.remote != null && !gm.over ? esc(waitText(gm)) : gm.phase === 'mull' ? 'Opening hands' : gm.phase === 'block' ? who + ' is attacking you' : gm.phase === 'respond' ? 'End of ' + who + "'s turn" : cur(gm).pid === gm.human ? 'Your turn' : who + ' is playing…'}</span>`) +
       (gm.io ? `<span class="vs-conn ${gm.io.connected() ? 'on' : 'off'}" title="${gm.io.connected() ? 'Connected to the other device' : 'Not connected: the game waits until the other device is back'}">${gm.io.connected() ? '● Connected' : '○ Not connected'}</span>` : '') +
@@ -1484,13 +1504,15 @@
   // choices go through remote.js (gm.io: rematch, answerRematch, choose, leave; gm.io.end says what the other player has answered).
   let from = null;                                            // the tab the player came from: Leave goes back to it
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.tab'); if (b && MODES[b.dataset.tab] && !MODES[document.body.dataset.view]) from = document.body.dataset.view; }, true);
+  // T-151: why the game ended, one short line (the headline) with the detail behind the ⓘ (the engine's own record: match.cause)
+  const whyHtml = gm => gm.overWhy ? `<details class="vs-why"><summary title="Why the game ended"><span class="vs-why-s">${esc(gm.overWhy)}</span> <span class="vs-why-i" aria-label="Details">ⓘ</span></summary><span class="vs-why-d">${esc(gm.overDetail || '')}</span></details>` : '';
   function endUi(mode, gm) {
     const st = V[mode], host = st.q('.vs-screen');
     const kind = gm.human == null || st.looping ? null : gm.over ? 'over' : gm.games[gm.human].dead && !gm.watching ? 'out' : null;
     const old = host.querySelector('.vs-endp, .vs-outbar');
     if (!kind) { if (old) old.remove(); st.endSig = null; return; }
     const io = gm.io, end = io && io.end, conn = io ? io.connected() : true, them = gm.remote != null ? gm.match.names[gm.remote] : '';
-    const sig = JSON.stringify([kind, gm.over || '', end || '', conn]);
+    const sig = JSON.stringify([kind, gm.over || '', gm.overWhy || '', end || '', conn]);
     if (old && st.endSig === sig) return;
     st.endSig = sig;
     let html;
@@ -1503,7 +1525,7 @@
       if (end && end.peerChoosing && !left) notes.push(`<div class="hint">${esc(them)} is choosing a deck.</div>`);
       if (end && end.note) notes.push(`<div class="hint">${esc(end.note)}</div>`);
       if (io && !conn && !left) notes.push(`<div class="hint">Not connected to ${esc(them)}. The game is over; Leave works, a rematch needs the connection.</div>`);
-      html = `<div class="vs-endp" role="dialog" aria-label="Game over"><b class="vs-endt">${esc(gm.over)}</b>${gm.games[gm.human].dead ? '<span class="hint">You are out of the game.</span>' : ''}${notes.join('')}
+      html = `<div class="vs-endp" role="dialog" aria-label="Game over"><b class="vs-endt">${esc(gm.over)}</b>${whyHtml(gm)}${gm.games[gm.human].dead ? '<span class="hint">You are out of the game.</span>' : ''}${notes.join('')}
         <div class="row wrap"><button class="primary vs-again"${off || busy ? ' disabled' : ''}>Play again</button><button class="vs-change"${off ? ' disabled' : ''}>Change deck</button><button class="ghost vs-leave">Leave</button></div></div>`;
     }
     const el = h('div', 'vs-endwrap'); el.innerHTML = html;

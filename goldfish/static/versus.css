@@ -225,8 +225,6 @@
   .vs-top { gap: 5px 8px; }
   .vs-top > .speed-bar { flex: 1 1 150px; padding: 4px 10px; gap: 6px; }
   .vs-top .speed-txt { display: none; }
-  /* more room for the table: the logo row gives way on these two tabs, as on the Goldfish Table */
-  body[data-view=duel] .topbar .brand, body[data-view=duel] .topbar .status-pill, body[data-view=pod] .topbar .brand, body[data-view=pod] .topbar .status-pill { display: none; }
 }
 
 /* ==============================================================
@@ -308,7 +306,6 @@
 }
 /* the 🔊 button: on tablets the one in the top bar is right there; on phones the top bar is only the tabs on these two tabs, so it sits in the game toolbar */
 @media (min-width: 601px) and (max-width: 760px) { .vs-bar .open-sound { display: none; } }
-@media (max-width: 600px) { body[data-view=duel] .top-sound, body[data-view=pod] .top-sound { display: none; } }
 /* ---- who goes first: the D20 roll (versus.js showRoll) ---- */
 .vs-dice { position: fixed; left: 50%; top: 32%; transform: translate(-50%, -50%); z-index: 460; pointer-events: none; animation: vs-dice-in .25s ease-out both; }
 .vs-dice.bye { animation: vs-dice-out .4s ease-in both; }
@@ -425,3 +422,12 @@
 /* T-121: the Loop toggle on the table's bar (table focus hides the setup row's checkbox): lit when on, a 44 px tap target on touch */
 .vs-bar .vs-loopbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 @media (pointer: coarse), (max-width: 600px), (max-height: 500px) { .vs-bar .vs-loopbtn { min-height: 44px; min-width: 44px; } }
+
+/* T-151: why the game ended: a short headline with the detail behind the ⓘ; the loser's plate shows the cause */
+.vs-why { display: inline-block; margin-left: 8px; font-size: 12.5px; vertical-align: middle; }
+.vs-why > summary { cursor: pointer; list-style: none; color: #ffd9de; }
+.vs-why > summary::-webkit-details-marker { display: none; }
+.vs-why-i { opacity: .8; }
+.vs-why-d { display: block; margin-top: 4px; max-width: 46ch; font-weight: 400; white-space: normal; }
+.vs-endp .vs-why { display: block; margin: 4px 0 0; }
+.vs-cause { flex: none; font-size: 11px; color: #ffd9de; background: rgba(192,57,43,.3); border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
