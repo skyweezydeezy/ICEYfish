@@ -470,3 +470,4 @@ archiving the closed sessions; disabling the two stale scheduled tasks; installi
    then Hunter's Talent's attacker) [R].
 5. [V, `docs/ROADMAP.md`] Later: watch mode for AI opponents, then a seat for the user; store apps.
 - [A] 2026-11-29: owner delegated 'T-118 option' and 'start the tabletop puzzles?' to MAIN; decided keep T-118 (option 1) and START puzzles on the tabletop (UI4, claude/puzzles-tabletop). Owner said do NOT redeploy the Apps Script now: visit counting (v262) stays inert until they do. iPhone pull-down test (T-149) remains with the owner; MAIN cannot run iOS Safari.
+- [A] 2026-11-29 08:12 UTC: Teach #248 (Chain Lightning, Malcolm, Alluring Scoundrel) and #249 (Exhume) arrived via the app button (v261/v263). Assigned to CT25 (session_01K5kL4VxEMgnhPrTqLSkxqH child; claude/card-teaching-23). Active: CT24 explain-interactions (claude/explain-interactions); both to merge when green, Teach first.
