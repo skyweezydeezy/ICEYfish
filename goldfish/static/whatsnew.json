@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 246,
+      "lines": [
+        "Groundwork for the layer rules (CR 613): every permanent now carries a timestamp, and ICEYfish can list each effect that changes a creature's power, toughness and abilities, in rules order. Nothing plays differently yet; the layer fixes build on this."
+      ]
+    },
+    {
       "v": 245,
       "lines": [
         "Honest reading for triggers and spells: a card counts as understood only when ICEYfish plays every sentence of its text. About 440 lines that skipped a sentence now show as not fully understood, so you can request them.",
