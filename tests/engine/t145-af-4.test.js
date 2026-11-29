@@ -1,5 +1,5 @@
-// T-145 part B (cards A-F), batch 4: Fanged Flames, Calibrated Blast, Flow State, Blue Sun's Twilight, Deadly Brew, Flay Essence, Entrapment Maneuver, Enter the Infinite, Bridgeworks Battle,
-// Fiery Encore, Brudiclad, Ancient Bronze Dragon, Ardbert read ok, and do what they say.
+// T-145 part B (cards A-F), batch 4: Fanged Flames, Calibrated Blast, Flow State, Blue Sun's Twilight, Deadly Brew, Flay Essence, Entrapment Maneuver, Enter the Infinite,
+// Fiery Encore (Bridgeworks Battle: another session taught it, see its own tests),, Brudiclad, Ancient Bronze Dragon, Ardbert read ok, and do what they say.
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const G = require(path.join(ROOT, 'goldfish', 'static', 'sim.js'));
@@ -10,7 +10,7 @@ const find = n => { for (const f of Object.values(store)) { const c = f.cards.fi
 const load = n => JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', n + '-loaded.json'), 'utf8'));
 const FR = load('frodo'), ZA = load('zul-ashur');
 const O = { turns: 25, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
-const NAMES = ['Fanged Flames', 'Calibrated Blast', 'Flow State', "Blue Sun's Twilight", 'Deadly Brew', 'Flay Essence', 'Entrapment Maneuver', 'Enter the Infinite', 'Bridgeworks Battle', 'Fiery Encore', 'Brudiclad, Telchor Engineer', 'Ancient Bronze Dragon', 'Ardbert, Warrior of Darkness', 'Plains'];
+const NAMES = ['Fanged Flames', 'Calibrated Blast', 'Flow State', "Blue Sun's Twilight", 'Deadly Brew', 'Flay Essence', 'Entrapment Maneuver', 'Enter the Infinite', 'Fiery Encore', 'Brudiclad, Telchor Engineer', 'Ancient Bronze Dragon', 'Ardbert, Warrior of Darkness', 'Plains'];
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
 function duel() {
@@ -47,8 +47,6 @@ const run = (g, fx, src) => G.applyEffects(g, fx, src || null, [], null);
 { const { a, b } = duel(); const v = put(b, cre(b, x => +x.a.toughness >= 3)); v.attacking = true; const tg = Math.max(0, +v.card.a.toughness); const n0 = a.battlefield.length; run(a, by(a, 'Entrapment Maneuver').a.spellFx);
   check('Entrapment Maneuver: their attacker is sacrificed, a Soldier for each point of its toughness', !b.battlefield.includes(v) && a.battlefield.length - n0 === tg, (a.battlefield.length - n0) + ' ' + tg); }
 { const { a } = duel(); a.library = a.library.slice(0, 12); const n = a.library.length; run(a, by(a, 'Enter the Infinite').a.spellFx); check('Enter the Infinite: the library is drawn, a card goes back on top, no maximum hand size this turn', a.library.length === 1 && a.hand.length === n - 1 && a.noMaxHandTurn === a.turn, a.library.length + ' ' + a.hand.length); }
-{ const { a } = duel(); const c = put(a, cre(a, x => true)); const e0 = c.eotP || 0; run(a, by(a, 'Bridgeworks Battle').a.spellFx); check('Bridgeworks Battle: with nothing to fight, your creature still gets +2/+2', (c.eotP || 0) === e0 + 2 && (c.eotT || 0) >= 2, c.eotP);
-  const fx = by(a, 'Bridgeworks Battle').a.spellFx[0]; check('Bridgeworks Battle: a fight that pumps first', fx.type === 'fight' && fx.pump.p === 2 && fx.pump.t === 2); }
 { const { a, b } = duel(); const cheap = cre(b, x => +x.a.toughness <= 2), spell = a.deck.unique.find(x => !x.a.isLand && (x.a.mv || 0) >= 2); const v = put(b, cheap); const tg = +cheap.a.toughness; a.hand = [inst(a, spell)]; run(a, by(a, 'Fiery Encore').a.spellFx);
   check('Fiery Encore: discards the nonland card, draws one, and damage equal to its mana value kills their small creature', a.graveyard.length === 1 && a.hand.length === 1 && ((spell.a.mv || 0) < tg || !b.battlefield.includes(v)), (spell.a.mv || 0) + ' ' + tg); }
 { const { a } = duel(); const br = put(a, 'Brudiclad, Telchor Engineer'); const mk = (n, p, t) => ({ type: 'token', n: 1, tapped: false, creature: true, p, t, colors: ['G'], subtypes: [n], keywords: [], artifact: false, name: n });

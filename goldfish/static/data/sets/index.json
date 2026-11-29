@@ -355,8 +355,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 64,
-    "approx": 7,
+    "full": 65,
+    "approx": 6,
     "partial": 0,
     "none": 1
    }
@@ -373,8 +373,8 @@
    "reprints": 2,
    "missing": 0,
    "coverage": {
-    "full": 11,
-    "approx": 2,
+    "full": 12,
+    "approx": 1,
     "partial": 0,
     "none": 0
    }
@@ -841,8 +841,8 @@
    "reprints": 697,
    "missing": 0,
    "coverage": {
-    "full": 609,
-    "approx": 40,
+    "full": 611,
+    "approx": 38,
     "partial": 56,
     "none": 32
    }
@@ -1291,8 +1291,8 @@
    "reprints": 1,
    "missing": 0,
    "coverage": {
-    "full": 22,
-    "approx": 3,
+    "full": 23,
+    "approx": 2,
     "partial": 8,
     "none": 2
    }
@@ -2173,8 +2173,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 38,
-    "approx": 2,
+    "full": 39,
+    "approx": 1,
     "partial": 2,
     "none": 0
    }
@@ -2299,8 +2299,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 52,
-    "approx": 1,
+    "full": 53,
+    "approx": 0,
     "partial": 5,
     "none": 0
    }
@@ -2659,8 +2659,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 85,
-    "approx": 6,
+    "full": 86,
+    "approx": 5,
     "partial": 6,
     "none": 1
    }
@@ -2695,8 +2695,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 59,
-    "approx": 10,
+    "full": 60,
+    "approx": 9,
     "partial": 9,
     "none": 2
    }
@@ -4405,8 +4405,8 @@
    "reprints": 49,
    "missing": 0,
    "coverage": {
-    "full": 62,
-    "approx": 4,
+    "full": 63,
+    "approx": 3,
     "partial": 0,
     "none": 0
    }
@@ -4441,8 +4441,8 @@
    "reprints": 2,
    "missing": 0,
    "coverage": {
-    "full": 31,
-    "approx": 5,
+    "full": 32,
+    "approx": 4,
     "partial": 2,
     "none": 0
    }
@@ -5665,8 +5665,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 61,
-    "approx": 6,
+    "full": 62,
+    "approx": 5,
     "partial": 1,
     "none": 0
    }
