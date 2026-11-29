@@ -87,7 +87,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     check(name + ': the dock is still on screen after it', dock);
     await p.keyboard.press('Escape'); await done(); await leave();
   }
-  await p.setViewportSize({ width: 1280, height: 900 }); await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.emulateMedia({ reducedMotion: 'reduce' }); await p.evaluate(() => { window.__isfVersus.duel.slowOn = false; });
   await watch(file); await p.waitForSelector('.cs-ov', { timeout: 120000 }); await p.click('.cs-skip'); await done();
   await p.click('.vs-explain'); await p.waitForSelector('.cs-ov'); await p.waitForTimeout(2500);
   check('reduced motion: manual stepping only (stays on the overview)', /Combo: /.test(await cs()));
