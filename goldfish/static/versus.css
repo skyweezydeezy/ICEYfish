@@ -219,6 +219,7 @@
 .vs-stack { min-width: calc(var(--vc) * .16); }
 .vs-row > .vs-stack:last-child { min-width: var(--vc); }          /* ...but the last one keeps its whole card, so a squeezed row never pushes a card past its edge (the screen's edge, or the hinge) */   /* a crowded row squeezes its cards together rather than pushing any out of sight */
 @media (min-width: 1000px) { .vs-top > .vs-bar { flex-wrap: nowrap; white-space: nowrap; } }
+@media (min-width: 1000px) { .vs-top > .vs-bar:has(.vs-rs) { flex-wrap: wrap; white-space: normal; } }          /* the replay bar (it has Restart) is wide with Explain and Slow: it wraps instead of running under the log */
 @media (max-width: 600px) , (horizontal-viewport-segments: 2) {
   .vs-game .vs-bar { margin-bottom: 0; }
   .vs-game .wide { display: none; }
