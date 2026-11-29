@@ -285,7 +285,7 @@
     [f => f.type === 'lookTake' && f.gainPowerYard, /^you gain life equal to the greatest power among creature cards put into your graveyard this way\.?$/i],
     [f => f.type === 'copyToken' && f.haste, /^that token gains haste(?: until end of turn)?\.?$/i],          // Flameshadow Conjuring
     [f => f.type === 'copyToken' && f.exileEnd, /^exile (?:it|that token) at the beginning of the next end step\.?$/i],
-    [f => f.type === 'impulseOwn', /^(?:you may play (?:that card|them|those cards)(?: this turn)?|until the end of your next turn, you may play (?:that card|those cards))\.?$/i],          // Count on Luck, Bell Borca, Blazing Crescendo, Atsushi: the second sentence of the impulse
+    [f => f.type === 'impulseOwn', /^(?:you may play (?:that card|them|those cards|it)(?: this turn| until your next end step)?|until the end of your next turn, you may play (?:that card|those cards))\.?$/i],          // Count on Luck, Bell Borca, Blazing Crescendo, Atsushi: the second sentence of the impulse
     [f => f.count && f.count.zone === 'opp', /^choose (?:any number of target opponents|target opponent)\.?$/i],          // Call the Coppercoats, Curious Herd
     [f => f.gainDealt, /^you gain life equal to the damage dealt this way\.?$/i],          // Creeping Bloodsucker
     [f => f.loseEnd, /^at the beginning of that turn's end step, you lose the game\.?$/i],          // Final Fortune: extraTurn.loseEnd
@@ -307,6 +307,8 @@
     [f => f.lifeMv, /^you gain life equal to that card's mana value\.?$/i],          // Healing Technique
     [f => f.yardCost, /^you may exile a creature card from your graveyard\.?$/i],          // Masked Vandal
     [f => f.lilCond, /^if you control a liliana planeswalker, each opponent also discards a card\.?$/i],          // Liliana's Triumph
+    [f => f.ifSecond === 'second' && f.type === 'draw', /^if this is the second time this ability has resolved this turn, you draw two cards\.?$/i],          // Ms. Bumbleflower
+    [f => f.ifSecond === 'second' && f.type === 'revealToBf', /^(?:then if this is the second time this ability has resolved this turn, reveal cards from the top of your library until you reveal an elf or elemental card|put that card into your hand and the rest on the bottom of your library in a random order)\.?$/i],          // Nissa, Resurgent Animist
     [f => f.lifePow, /^you gain life equal to that card's power\.?$/i],          // Mirkwood Elk
     [f => f.sacLegend, /^if the sacrificed creature was legendary, draw three cards instead\.?$/i],          // Nasty End
     [f => f.onePerm, /^you may put a permanent card from among them into your hand\.?$/i],          // Malevolent Rumble
@@ -514,7 +516,7 @@
     if (/choose target artifact card in your graveyard\. you may cast that card this turn/i.test(text)) fx.push({ type: 'yardCastArtifact' });          // Emry
     if (/return all land cards from your graveyard to the battlefield tapped/i.test(text)) fx.push({ type: 'returnLands' });          // Aftermath Analyst
     if (/exile two target artifacts, creatures, and\/or lands you control, then return those cards to the battlefield/i.test(text)) fx.push({ type: 'flickerTwo' });          // Ghostly Flicker
-    if ((m = text.match(/exile the top (card|two cards|three cards) of your library\. (?:until the end of your next turn, you may play (?:those cards|that card)|you may play (?:that card|those cards|them) (?:this turn|until the end of your next turn))/i))) fx.push({ type: 'impulseOwn', n: /two/.test(m[1]) ? 2 : /three/.test(m[1]) ? 3 : 1, next: /next turn/i.test(m[0]) });          // Light Up the Stage, Reckless Impulse
+    if ((m = text.match(/exile the top (card|two cards|three cards) of your library\. (?:until the end of your next turn, you may play (?:those cards|that card)|you may play (?:that card|those cards|them|it) (?:this turn|until the end of your next turn|until your next end step))/i))) fx.push({ type: 'impulseOwn', n: /two/.test(m[1]) ? 2 : /three/.test(m[1]) ? 3 : 1, next: /next turn/i.test(m[0]) });          // Light Up the Stage, Reckless Impulse
     if (/you may put a land card from your hand onto the battlefield(?! tapped)/i.test(text) && !/if you don't/i.test(text)) fx.push({ type: 'landFromHand', tapped: false });          // Uro
     if (/exile another target creature you own\. return it to the battlefield under your control at the beginning of the next end step/i.test(text)) fx.push({ type: 'flickerOne', atEnd: true });          // Charming Prince (T-145: it returns at the beginning of the next end step)
     else if (/^(?:• )?exile another target creature you control\. return that card to the battlefield under its owner's control at the beginning of the next end step\.?$/i.test(text)) fx.push({ type: 'flickerOne' });          // rules batch 60: Kykar's mode (it returns at once here)
@@ -739,6 +741,8 @@
       if (/(?:^|\. )you gain life equal to that card's mana value\.?$/i.test(text)) for (const f of fx) if (f.type === 'gyReturn') f.lifeMv = true;          // Healing Technique
       if (/^you may exile a creature card from your graveyard\. if you do, exile target artifact or enchantment an opponent controls\.?$/i.test(text)) for (const f of fx) if (f.type === 'removal') f.yardCost = true;          // Masked Vandal
       if (/^each opponent sacrifices a creature of their choice\. if you control a liliana planeswalker, each opponent also discards a card\.?$/i.test(text)) fx.push({ type: 'oppDiscard', n: 1, each: true, lilCond: true });          // Liliana's Triumph
+      if (/(?:^|\. )if this is the second time this ability has resolved this turn, you draw two cards\.?$/i.test(text)) { fx.unshift({ type: 'abCount', key: 'second' }); fx.push({ type: 'draw', n: 2, ifSecond: 'second' }); }          // Ms. Bumbleflower
+      if (/(?:^|\. )then if this is the second time this ability has resolved this turn, reveal cards from the top of your library until you reveal an elf or elemental card\. put that card into your hand and the rest on the bottom of your library in a random order\.?$/i.test(text)) { fx.unshift({ type: 'abCount', key: 'second' }); fx.push({ type: 'revealToBf', types: ['elf', 'elemental'], dest: 'hand', ifSecond: 'second' }); }          // Nissa, Resurgent Animist
       if (/(?:^|\. )you gain life equal to that card's power\.?$/i.test(text)) for (const f of fx) if (f.type === 'gyReturn') f.lifePow = true;          // Mirkwood Elk
       if (/(?:^|\. )if the sacrificed creature was legendary, draw three cards instead\.?$/i.test(text)) for (const f of fx) if (f.type === 'draw') f.sacLegend = 3;          // Nasty End
       if (/^reveal the top four cards of your library\. you may put a permanent card from among them into your hand\. put the rest into your graveyard\./i.test(text)) fx.unshift({ type: 'wrennReveal', n: 4, onePerm: true });          // Malevolent Rumble
@@ -1002,6 +1006,9 @@
         if (/^• abzan — whenever you attack, put a \+1\/\+1 counter on target attacking creature\. it gains menace until end of turn\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'attackerPump', counter: 1, keywords: ['menace'] }], { once: true, cond: { kind: 'siege', mode: 'abzan' } }); continue; }
         if (/^• sultai — you may play lands from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = true; rec.status = 'ok'; continue; }          // Glacierwood Siege: Sultai (Temur only mills a player)
         if (/^whenever you attack a player, choose target nontoken creature that's attacking that player\. create a token that's a copy of that creature, except it's 1\/1\. the token enters tapped and attacking that player\. sacrifice it at the beginning of the next end step\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'copyToken', target: true, attacking: true, oneOne: true, atk: true, sacEnd: true }], { once: true }); continue; }          // Echoing Assault (T-145)
+        if (/^whenever you attack, if it's the first combat phase of the turn, untap all attacking creatures\. they gain first strike until end of turn\. after this phase, there is an additional combat phase\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'untapAttackers', kw: ['first strike'] }, { type: 'extraCombat' }], { once: true, firstCombat: true }); continue; }          // Karlach, Fury of Avernus (T-145 go3)
+        if (/^whenever ~ attacks for the first time each turn, untap it and all samurai you control\. after this phase, there is an additional combat phase\.?$/i.test(line)) { TR(['attack'], [{ type: 'untapTribe', tribe: 'samurai' }, { type: 'extraCombat' }]); continue; }          // Godo, Bandit Warlord (T-145 go3): "for the first time each turn" is the once-a-turn rule of onceEachTurn
+        if (/^when ~ enters, untap each creature you control\. if it's your main phase, there is an additional combat phase after this phase\.?$/i.test(line)) { TR(['etb'], [{ type: 'untapAll', what: 'creatures' }, { type: 'extraCombat', mainOnly: true }]); continue; }          // Grim Reaper's Sprint (T-145 go3)
         if (/^whenever a creature you control attacks alone, if it's the first combat phase of the turn, untap that creature\. after this phase, there is an additional combat phase\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'untapSubject' }, { type: 'extraCombat' }], { alone: true, firstCombat: true }); continue; }          // Finest Hour (T-145)
         if (/^whenever ~ deals combat damage to a player, untap it\. after this phase, there is an additional combat phase\.?$/i.test(line)) { TR(['combatDamage'], [{ type: 'untapSubject' }, { type: 'extraCombat' }], { who: '~' }); continue; }          // Bloodthirster (T-145)
         if (/^whenever ~ deals combat damage to a player, put a chorus counter on it\. draw a card, then discard a card\. if there are four or more chorus counters on ~, you may cast the discarded card without paying its mana cost\.?$/i.test(line)) { TR(['combatDamage'], [{ type: 'malcolm' }], { who: '~' }); continue; }          // Teach #248 (CT23): Malcolm, Alluring Scoundrel
@@ -7714,6 +7721,8 @@
   function applyEffects(g, fx, source, ev, subject) {
     if (fx && fx.length && !g.dry && !lockRec && tableHas(g, 'crimeTrig') && fx !== g._crimedFx && crimeCommitted(g, fx, null)) fireCrimes(g, ev);          // T-025: you commit a crime (Gisa, Kaervek); a spell did so as it was cast (castCard)
     for (const f of fx) {
+      if (f.type === 'abCount') { if (!g.dry && !lockRec) { const ab = g._abN && g._abN.turn === g.turn ? g._abN : (g._abN = { turn: g.turn, m: {} }), k = f.key + ':' + (source ? source.iid : 0); ab.m[k] = (ab.m[k] || 0) + 1; } continue; }          // T-145 go3: "if this is the second time this ability has resolved this turn" (Ms. Bumbleflower, Nissa)
+      if (f.ifSecond && !(g._abN && g._abN.turn === g.turn && g._abN.m[f.ifSecond + ':' + (source ? source.iid : 0)] === 2)) continue;
       if (f.cond && !condMet(g, f.cond, source)) { if (f.cond.kind === 'secondCast' && !g.dry && !lockRec) g.winSpellCasts = (g.winSpellCasts || 0) + 1; continue; }             // e.g. Frodo's draw only while he is the Ring-bearer; Approach of the Second Sun remembers its first cast
       let n = f.n;
       if (f.thatMany && g.thatMuch > 0) n = g.thatMuch;
@@ -8886,7 +8895,9 @@
           }
           break;
         }
-        case 'extraCombat': g.extraCombats++; if (f.landOnly) g.landOnlyNext = true; ev.push({ type: 'note', text: f.landOnly ? 'Additional combat phase: only land creatures can attack' : 'Additional combat phase', source }); break;
+        case 'untapAttackers': { const at = g.battlefield.filter(q => q.attacking && isCreaturePerm(q)); for (const q of at) { q.tapped = false; if (f.kw && f.kw.length) grantKw(g, q, [...f.kw]); } if (at.length) { touch(g); ev.push({ type: 'note', text: `${at.length} attacking creature${at.length === 1 ? '' : 's'} untap${at.length === 1 ? 's' : ''}${f.kw && f.kw.length ? ' and gain ' + f.kw.join(', ') + ' until end of turn' : ''}`, source }); } break; }          // Karlach
+        case 'untapTribe': { const at = g.battlefield.filter(q => isCreaturePerm(q) && (q === source || matchesFilter(q.card, f.tribe)) && q.tapped); for (const q of at) q.tapped = false; if (at.length) { touch(g); ev.push({ type: 'note', text: `${at.map(q => q.card.name).join(', ')} untap${at.length === 1 ? 's' : ''}`, source }); } break; }          // Godo
+        case 'extraCombat': if (f.mainOnly && g._inCombat) break; g.extraCombats++; if (f.landOnly) g.landOnlyNext = true; ev.push({ type: 'note', text: f.landOnly ? 'Additional combat phase: only land creatures can attack' : 'Additional combat phase', source }); break;
         case 'untapEquipped': { const c = source && g.battlefield.find(q => q.iid === source.attachedTo); if (c && c.tapped) { c.tapped = false; ev.push({ type: 'note', text: `${source.card.name}: ${c.card.name} untaps`, source }); } break; }          // Thornbite Staff
         case 'blockDraw': g.blockDrawSeq = turnSeq(g); ev.push({ type: 'note', text: 'Until end of turn, you draw a card whenever a creature an opponent controls blocks', source }); break;
         case 'untapAll':
@@ -10076,10 +10087,11 @@
           break;
         }
         case 'revealToBf': {
-          const i = g.library.findIndex(c => f.types.some(t => new RegExp('\\b' + t + '\\b', 'i').test(c.card.type_line || '')) && !entryBlocked(g, c.card, 'lib'));
+          const i = g.library.findIndex(c => f.types.some(t => new RegExp('\\b' + t + '\\b', 'i').test(c.card.type_line || '')) && (f.dest === 'hand' || !entryBlocked(g, c.card, 'lib')));
           if (i < 0) break;
           const hit = g.library[i], rest = g.library.slice(0, i);
           g.library = g.library.slice(i + 1).concat(shuffle(rest, g.rnd) || rest);
+          if (f.dest === 'hand') { g.hand.push(hit); ev.push({ type: 'tutor', inst: hit, source }); ev.push({ type: 'note', text: `Revealed ${i + 1} card${i === 0 ? '' : 's'}: ${hit.card.name} to your hand, the rest on the bottom of the library in a random order`, source }); break; }          // Nissa, Resurgent Animist
           enterWithTriggers(g, hit, {}, ev);
           ev.push({ type: 'note', text: `Revealed ${i} card${i === 1 ? '' : 's'}, put ${hit.card.name} onto the battlefield`, source });
           break;
@@ -15119,7 +15131,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (g.combatPre !== g.turn && !matchOver(g)) { g.combatDone = true; eachTrigger(g, 'combat', ev); g.combatPre = g.turn; }
     return ev;
   }
-  function combat(g) { return acting(g, () => combat0(g)); }
+  function combat(g) { return acting(g, () => { g._inCombat = true; try { return combat0(g); } finally { g._inCombat = false; } }); }          // _inCombat: "if it's your main phase" (Grim Reaper's Sprint)
   function combat0(g) {
     const ev = [];
     emptyPool(g);          // T-101: the first main phase ends (or the previous combat's step)
@@ -15189,6 +15201,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) {
         if (!t.kinds.includes('attackAny')) continue;
         if (t.alone) { const sole = attackers.length === 1 ? attackers[0] : null; if (sole && !(t.firstCombat && ph !== 0)) for (let k = 0; k < atkM; k++) fire(g, t, q, ev, sole); continue; }          // T-145: "whenever a creature you control attacks alone" (Finest Hour: only in the first combat phase)
+        if (t.firstCombat && ph !== 0) continue;          // Karlach: only in the first combat phase of the turn
         if (t.minAttackers && attackers.length < t.minAttackers) continue;
         if (t.tokenAtk && !attackers.some(p => p.token)) continue;          // rules batch 82: Neyali, Suns' Vanguard (one or more tokens attack)
         if (t.minTotalPower && attackers.reduce((sum, p) => sum + Math.max(0, powerOf(g, p)), 0) < t.minTotalPower) continue;          // rules batch 78: Ugin's Mastery (total power of the attackers)
