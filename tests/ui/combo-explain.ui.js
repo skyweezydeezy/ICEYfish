@@ -39,7 +39,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const toSlow = async () => { await p.waitForSelector('.cs-ov', { timeout: 120000 }); await p.click('.cs-skip'); await p.waitForSelector('.cs-sl', { timeout: 30000 }); };
   const pausePlay = () => p.evaluate(() => document.querySelector('.cs-slpl').click());
   const swipe = (a, b) => p.$eval('.cs-sl', (el, [a, b]) => { const t = (type, x) => { const ev = new Event(type, { bubbles: true }); ev[type === 'touchstart' ? 'touches' : 'changedTouches'] = [{ clientX: x }]; el.dispatchEvent(ev); }; t('touchstart', a); t('touchend', b); }, [a, b]);
-  const leave = async () => { await p.click('.vs-leave'); await p.waitForFunction(() => document.body.dataset.view === 'deck', null, { timeout: 10000 }); };
+  const leave = async () => { await p.$eval('.vs-leave', e => e.click()); await p.waitForFunction(() => document.body.dataset.view === 'deck', null, { timeout: 10000 }); };
   const cs = () => p.textContent('.cs-ov .cs-cap');
   const file = 'death-tax.txt', stored = fast.decks[file];
   await watch(file); await p.waitForSelector('.cs-ov', { timeout: 120000 }); await p.click('.cs-skip'); await done();
