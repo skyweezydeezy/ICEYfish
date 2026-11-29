@@ -3767,7 +3767,8 @@
           else if ((pm = rest.match(/^you may sacrifice ~\. if you do, search your library for a colorless creature card, reveal it, put it into your hand, then shuffle\.?$/i))) { r = { fx: [{ type: 'sacDo', what: 'self', then: [{ type: 'tutor', filters: ['creature'], dest: 'hand', colorless: true }] }], neutral: false }; }          // Sanctum of Ugin
           else if ((pm = rest.match(/^you may sacrifice (a|an|another) (food|creature|artifact)\. (?:if|when) you do, (.+)$/i)) && inner(pm[3])) r = { fx: [{ type: 'sacDo', what: pm[2].toLowerCase(), another: /^another$/i.test(pm[1]), then: inner(pm[3]).fx }], neutral: false };
           else if ((pm = rest.match(/^you may draw a card\. if you do, discard a card\.?$/i))) r = { fx: [{ type: 'mayDo', what: 'draw', why: 'draw a card, then discard a card', then: [{ type: 'draw', n: 1 }, { type: 'discardFor', n: 1, then: [] }] }], neutral: false };
-          else if ((pm = rest.match(/^you may discard a card\. if you do, (.+)$/i)) && inner(pm[1])) r = { fx: [{ type: 'discardFor', n: 1, may: true, then: inner(pm[1]).fx }], neutral: false };
+          else if (/^you may discard a card\. when you do, ~ deals x damage to any target, where x is the number of card types the discarded card has\.?$/i.test(rest)) r = { fx: [{ type: 'discardFor', n: 1, may: true, typesX: true, then: [{ type: 'damage', n: 'X', any: true, crime: true }] }], neutral: false };          // Mount Velus Manticore (T-145 go2): X = the discarded card's types
+          else if ((pm = rest.match(/^you may discard a card\. (?:if|when) you do, (.+)$/i)) && inner(pm[1])) r = { fx: [{ type: 'discardFor', n: 1, may: true, then: inner(pm[1]).fx }], neutral: false };
         }
         r.fx.push(...thenFx);
         const t = { kinds: trig.kinds, fx: r.fx, text: raw, cond };
@@ -5845,10 +5846,11 @@
     for (const q of g.battlefield) { if (!isCreaturePerm(q) || q.eotToughDmg) continue; q.eotToughDmg = true; const ok = canAttack(g, q); q.eotToughDmg = false; if (!ok) continue; const gain = toughnessOf(g, q) - powerOf(g, q); if (gain > bg) { bg = gain; best = q; } }          // (a 0-power creature can attack once the effect is on it)
     return best;
   }
+  const ctrTypeOk = (p, f) => f.types && f.types[0] === 'attacking' ? !!p.attacking : hasSubtype(p.card, f.types);          // Inti (T-145 go2): "target attacking creature"
   function counterTarget(g, f, source) {
     let best = null, bs = -Infinity;
     for (const p of g.battlefield) {
-      if (!isCreaturePerm(p) || (f.excl && p === source) || !hasSubtype(p.card, f.types)) continue;
+      if (!isCreaturePerm(p) || (f.excl && p === source) || !ctrTypeOk(p, f)) continue;
       const s = powerOf(g, p) + (p.sick && !hasKw(g, p, 'haste') ? -0.5 : 0) + (g.ring && g.ring.bearer === p.iid ? 0.5 : 0);
       if (s > bs) { bs = s; best = p; }
     }
@@ -7941,14 +7943,15 @@
           if (f.unlessNew && source && source.enteredTurn === g.turn) break;          // Moon-Circuit Hacker: no discard when it entered this turn
           if (f.needOther && !g.battlefield.some(q => q !== source && isCreaturePerm(q))) break;          // Titan of Littjara drew nothing
           if (f.may && (g.hand.filter(i => i !== g._casting).length < f.n || (f.need === 'instsorc' && !g.graveyard.some(i => i.card.a.isInstantSorcery)))) break;
-          let did = 0;
+          let did = 0, last = null;
           const pool = () => g.hand.filter(i => i !== g._casting);          // never the spell being cast
           for (let k = 0; k < f.n && pool().length; k++) {
             let c = pool().sort((x, y) => discardValue(g, x) - discardValue(g, y))[0];
             if (g.ask && !g.dry && (pool().length > 1 || f.may)) { const pick = decide(g, { kind: 'discard', options: pool(), def: c, optional: !!(f.may && k === 0), source }); if (!pick && f.may && k === 0) break; c = pick || c; }
-            g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); ev.push({ type: 'note', text: `Discarded ${c.card.name}`, source }); did++;
+            g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); last = c; ev.push({ type: 'note', text: `Discarded ${c.card.name}`, source }); did++;
             if (c.card.a.isLand) landToYard(g, ev, false); madness(g, c, ev); yardShuffle(g, ev);
           }
+          if (f.typesX && did) { const tl = (last.card.type_line || ''), k = ['Artifact', 'Creature', 'Enchantment', 'Instant', 'Land', 'Planeswalker', 'Sorcery', 'Battle', 'Kindred', 'Tribal'].filter(t => new RegExp('\\b' + t + '\\b', 'i').test(tl.split('—')[0])).length - (/\bKindred\b/i.test(tl) && /\bTribal\b/i.test(tl) ? 1 : 0); ev.push({ type: 'note', text: `${last.card.name} has ${k} card type${k === 1 ? '' : 's'}: X is ${k}`, source }); if (k > 0) applyEffects(g, f.then.map(x => Object.assign({}, x, { n: k })), source, ev, subject); break; }
           if (f.then && f.then.length && (!f.may || did === f.n)) applyEffects(g, f.then, source, ev, subject);
           break; }
         case 'discardUnless': {          // Thirst for Knowledge, Compulsive Research, Chart a Course, Gamble
@@ -8681,7 +8684,7 @@
             const L = lockRec ? null : tgtLock(g, f);          // T-143: the target was chosen as the ability went on the stack
             if (L) { if (L.t && lockLegalCtr(g, L.t)) targets = [L.t]; else ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the ability does nothing`, source }); }          // CR 608.2b
             else {
-              let b = counterTarget(g, f, source); if (b && g.ask) b = decide(g, { kind: 'target', what: 'counters', options: g.battlefield.filter(p => isCreaturePerm(p) && !(f.excl && p === source) && hasSubtype(p.card, f.types)), def: b, f, n, source });
+              let b = counterTarget(g, f, source); if (b && g.ask) b = decide(g, { kind: 'target', what: 'counters', options: g.battlefield.filter(p => isCreaturePerm(p) && !(f.excl && p === source) && ctrTypeOk(p, f)), def: b, f, n, source });
               if (lockRec) { if (b) { lockRec.map.set(f, { t: b }); lockRec.taken.add(b); } break; }
               if (b) targets = [b];
             }
