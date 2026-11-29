@@ -20,6 +20,10 @@
     } catch (e) { return null; }
     const m = pod.match, w = m.winner == null ? null : pod.games[m.winner]; if (!w || w.pid !== 0 || !last[w.pid]) return null;
     const ev = last[w.pid].ev, unique = decks[w.pid].unique || [], winPly = 2 * (m.round - 1) + m.order.indexOf(w);
+    return build(w, ev, unique, winPly);
+  }
+  // the same reading, from the events of a winning turn and the winner's game: w = { winBy, comboInfo, turn }
+  function build(w, ev, unique, winPly) {
     const cardOf = n => unique.find(c => same(c.name, n)) || null;
     const nameOf = x => x && x.card ? x.card.name : null;
     const cast = new Set(), acted = new Map(), dealt = new Map(), order = [];
@@ -48,7 +52,7 @@
     });
     const steps = stepsNote && !/^the pieces are /.test(stepsNote) ? stepsNote : '';          // the engine's written steps, when the combo has them
     const title = isCombo ? (w.comboInfo.name || 'Combo') : 'The winning turn';
-    return { winPly, unique, kind: isCombo ? 'combo' : 'win', title, text: isCombo ? w.comboInfo.text : (note(/out of the game|wins/i) || '').replace(/^☠\s*/, ''), steps, cards, turn: w.turn, wins: isCombo ? '' : 'No combo was declared: these are the cards that cast, triggered and dealt damage on the winning turn.' };
+    return { winPly, unique, winKind: w.winBy && w.winBy.kind, kind: isCombo ? 'combo' : 'win', title, text: isCombo ? w.comboInfo.text : (note(/out of the game|wins/i) || '').replace(/^☠\s*/, ''), steps, cards, turn: w.turn, wins: isCombo ? '' : 'No combo was declared: these are the cards that cast, triggered and dealt damage on the winning turn.' };
   }
 
   // "How it works": the engine's own words only (combos.js summary text, the "Combo steps:" note); the detail folds behind the ⓘ.
@@ -97,9 +101,24 @@
       case 'activate': case 'trigger': { const n = cardName(e.source) || cardName(e.inst); return n ? { text: `${n} ${e.type === 'trigger' ? 'triggers' : 'is activated'}${e.text ? ': ' + e.text : '.'}`, card: n } : null; }
       case 'mana': return e.n ? { text: `${cardName(e.source) || 'A source'} adds ${e.n} mana.`, card: cardName(e.source) } : null;
       case 'damage': { const n = cardName(e.source); return e.n ? { text: `${n || 'It'} deals ${e.n} damage.`, card: n } : null; }
+      case 'combo': return e.name ? { text: `Combo assembled: ${e.name}${e.cards && e.cards.length ? ' (' + e.cards.join(' + ') + ')' : ''}.`, card: '' } : null;
       case 'note': return e.text ? { text: String(e.text).replace(/^☠\s*/, ''), card: cardName(e.source) } : null;
       default: return null;
     }
+  }
+  // T-148 step 4: a real game (Duel, Pod, Practice) won by a combo: its own winning turn can be watched again. g = the winner's game, ev = what that turn did.
+  function fromEvents(g, ev) { try { return g && ev && ev.length ? build(g, ev, (g.deck && g.deck.unique) || [], 0) : null; } catch (e) { return null; } }
+  function offerHtml(p, src) {
+    if (!p || (typeof localStorage !== 'undefined' && localStorage.getItem('isf_spotlight') === '0')) return '';
+    const combo = p.winKind === 'combo';
+    if (!combo && !p.cards.length) return '';
+    const list = p.cards.map(c => front(c.name)).join(', '), detail = combo ? (p.text || p.title) + (list ? ` (${list})` : '') : `The cards that dealt damage or did the work on the winning turn: ${list}.`;
+    return `<span class="cs-offer"><span class="cs-ol">${combo ? 'Watch how it won' : 'Watch the win'}</span> <details class="cs-more"><summary title="More detail">ⓘ</summary><span class="cs-steps">${esc(detail)}</span></details> <button class="ghost cs-replay" type="button" data-src="${esc(src || '')}">Replay</button></span>`;
+  }
+  // the slow replay of the winning turn of that very game, with Explain on its dock
+  function replayWin(g, ev, ctx) {
+    const p = fromEvents(g, ev); if (!p) return Promise.resolve();
+    return slow({ ev, unique: p.unique, cardEl: ctx.cardEl, cue: ctx.cue, scale: ctx.scale, explain: () => explain({ plan: p, cardEl: ctx.cardEl }) });
   }
   const steps = ev => (ev || []).map(e => { const c = caption(e); return c && Object.assign(c, { e }); }).filter(Boolean);
   const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -114,7 +133,7 @@
       el.innerHTML = '<span class="cs-slc"></span><div class="cs-slt"><span class="cs-sln"></span><span class="cs-slx" aria-live="polite"></span></div>' +
         '<div class="cs-slb"><button class="cs-slp ghost" type="button" aria-label="Previous step">‹ Prev</button><button class="cs-slpl primary" type="button"></button><button class="cs-sln2 primary" type="button">Next ›</button>' +
         `<select class="cs-sld" aria-label="Pause on each step" title="Pause on each step">${DWELLS.map(d => `<option value="${d}"${d === dwell ? ' selected' : ''}>${d} s</option>`).join('')}</select>${o.explain ? '<button class="cs-slex ghost" type="button" title="Explain the combo">💡 Explain</button>' : ''}<button class="cs-slx2 ghost" type="button" aria-label="Close">✕</button></div>`;
-      const mark = n => { document.querySelectorAll('.cs-hl').forEach(x => x.classList.remove('cs-hl')); if (n) document.querySelectorAll('.vs-game .mtg').forEach(m => { const c = m._card; if (c && same(c.name, n)) m.classList.add('cs-hl'); }); };
+      const mark = n => { document.querySelectorAll('.cs-hl').forEach(x => x.classList.remove('cs-hl')); if (n) document.querySelectorAll('.vs-game .mtg, .table .mtg').forEach(m => { const c = m._card; if (c && same(c.name, n)) m.classList.add('cs-hl'); }); };
       const stop = () => { clearTimeout(timer); timer = 0; };
       const finish = () => { stop(); mark(null); document.removeEventListener('keydown', key, true); document.body.classList.remove('cs-slowing'); el.remove(); done(); };
       const arm = () => { stop(); if (play && !RM) timer = setTimeout(() => document.querySelector('.cs-ov') ? arm() : go(1), dwell * 1000 * ((o.scale && o.scale()) || 1)); };
@@ -150,6 +169,6 @@
   }
   const explain = o => show(Object.assign({}, o, { how: true }));
   const closeSlow = () => { const b = document.querySelector('.cs-slx2'); if (b) b.click(); };
-  const api = { plan, show, slow, caption, steps, closeSlow, explain };
+  const api = { plan, show, slow, caption, steps, closeSlow, explain, fromEvents, offerHtml, replayWin };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ISFSpot = api;
 })(typeof self !== 'undefined' ? self : this);
