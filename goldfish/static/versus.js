@@ -240,6 +240,7 @@
     const names = ps.map(p => shortName(p.name)), decks = ps.map(p => G.buildDeck(p.cards, p.tokens, p.policy && p.policy.tribe));
     const optsList = ps.map(p => Object.assign({}, REPLAY_OPTS, { policy: p.policy || {} })), roll = rollFirst(2, spec.seed, spec.first);
     C.close();
+    if (window.ISFSpot && spec.spot === undefined) spec.spot = window.ISFSpot.plan(G, decks, optsList, names, spec);          // T-148: the combo of the winning turn, read once from the same game (combo-spotlight.js)
     const pod = G.newPod(decks, optsList, spec.seed >>> 0, names, spec.first, null);
     pod.match.round = 1;
     const gm = st.game = { turnTimer: false, games: pod.games, match: pod.match, idx: 0, human: null, remote: null, phase: null, mulling: {}, bottom: new Set(), block: null, rounds: REPLAY_OPTS.turns, over: null, busy: false, token: {}, pick: new Set(), target: null, playing: false,
@@ -573,6 +574,7 @@
         if (g.dead) { step(gm); continue; }
         if (g.pid === gm.human || g.pid === gm.remote) { await startHuman(mode, g); break; }
         if (n <= 0) break;
+        if (gm.replay && gm.replay.spot && !gm.fast && localStorage.getItem('isf_spotlight') !== '0' && gm.ply === gm.replay.spot.winPly && !gm.spotShown) { gm.spotShown = true; render(mode); await window.ISFSpot.show({ plan: gm.replay.spot, cardEl: A.cardEl }); if (st.game !== gm) return; }          // T-148: the spotlight, before the winning turn; Skip or Play it out carries on
         await computerTurn(mode, g, pace);
         gm.ply = (gm.ply || 0) + 1;
         n--;

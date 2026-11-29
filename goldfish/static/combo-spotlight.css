@@ -1,0 +1,25 @@
+/* Combo spotlight (T-148): the combo's cards pulled to the foreground over the dimmed table. */
+.cs-ov { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); background: rgba(3, 9, 15, .9); color: #e8f4ff; }
+.cs-banner { background: rgba(10, 24, 34, .96); border: 1px solid #f5d17a; border-radius: 99px; padding: 4px 14px; font-size: 13px; box-shadow: 0 0 18px rgba(245, 209, 122, .3); text-align: center; }
+.cs-row { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; align-content: center; }
+.cs-slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: opacity .2s, transform .2s; }
+.cs-slot .mtg, .cs-slot .cs-card { --cw: min(110px, 22vw, 22vh); width: var(--cw); aspect-ratio: 5 / 7; display: block; }
+.cs-slot .mtg img { width: 100%; height: 100%; border-radius: 6px; }
+.cs-slot.now .mtg, .cs-slot.now .cs-card { box-shadow: 0 0 0 3px #f5d17a, 0 0 26px 6px rgba(245, 209, 122, .65); border-radius: 7px; }
+.cs-slot.now { transform: scale(1.12); }
+.cs-slot.dim { opacity: .38; }
+.cs-n { position: absolute; top: -8px; left: -8px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; background: #f5d17a; color: #2a1d00; font: 800 11px/20px system-ui, sans-serif; text-align: center; }
+.cs-role { font-size: 10px; background: rgba(245, 209, 122, .14); border: 1px solid rgba(245, 209, 122, .5); color: #f5d17a; border-radius: 99px; padding: 0 7px; white-space: nowrap; }
+.cs-cap { max-width: min(620px, 96vw); background: rgba(10, 24, 34, .97); border: 1px solid #2b4a60; border-left: 4px solid #f5d17a; border-radius: 10px; padding: 7px 11px; font-size: 13px; text-align: left; display: flex; flex-direction: column; gap: 3px; max-height: 34vh; overflow: auto; }
+.cs-cap b { color: #f5d17a; }
+.cs-cap .cs-st { font-size: 10.5px; color: #8fa8ba; }
+.cs-cap .cs-or { font-size: 12px; color: #c4d6e4; white-space: pre-line; }
+.cs-cap .cs-did, .cs-cap .cs-steps { font-size: 11.5px; color: #8fd8ff; }
+.cs-ctl { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.cs-dots { display: flex; gap: 4px; margin: 0 6px; }
+.cs-dots i { width: 7px; height: 7px; border-radius: 50%; background: #2b4a60; }
+.cs-dots i.d { background: #8fd8ff; }
+.cs-dots i.now { background: #f5d17a; box-shadow: 0 0 6px #f5d17a; }
+@media (max-width: 600px) { .cs-row { gap: 8px; } .cs-slot .mtg, .cs-slot .cs-card { --cw: min(76px, 24vw); } .cs-cap { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .cs-slot { transition: none; } }
+body:has(.cs-ov) .zoom { z-index: 950; }          /* hovering a card of the spotlight still opens the big picture, above the overlay */
