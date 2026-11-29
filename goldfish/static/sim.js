@@ -955,7 +955,7 @@
         if (/^(?:threshold — )?\{r\}, \{t\}, sacrifice ~: it deals 2 damage to any target\. activate only if there are seven or more cards in your graveyard\.?$/i.test(line)) { ACT('{R}', [{ type: 'damage', n: 2, any: true }], { tap: true, sacSelf: true, gate: 'finishPing', n: 2, minGy: 7 }); continue; }          // Barbarian Ring
         if (/^all sliver creatures get \+1\/\+1 for each other sliver on the battlefield\.?$/i.test(line)) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'perOther', filter: 'sliver', p: 1, t: 1 }); rec.status = 'ok'; continue; }          // Sliver Legion (your Slivers)
         if (/^~ has first strike as long as it's equipped\.?$/i.test(line)) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'selfEquipped', p: 0, t: 0, keywords: ['first strike'] }); rec.status = 'ok'; continue; }          // Merry, Esquire of Rohan
-        if (/^target creature gains undying until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'deathReturn', counter: 1 }); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Undying Evil (as Undying Malice: it returns tapped)
+        if (/^target creature gains undying until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['undying'] }); rec.status = 'ok'; continue; }          // Undying Evil: the real keyword until end of turn (undyingNow reads eotKw): back untapped with a +1/+1 counter, only if it had none
         if (/^target creature gains trample and gets \+x\/\+0 until end of turn, where x is 1 plus the number of cards named ~ in your graveyard\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpOne', self: false, p: 'X', t: 0, keywords: ['trample'], count: { zone: 'special', what: 'named+1', name: card.name } }); rec.status = 'ok'; continue; }          // Ancestral Anger
       }
       // ---- rules batch 59: the top-5000 pool (one card each)
@@ -2791,7 +2791,7 @@
         if (/^if ~ hasn't been exerted this turn, you may exert it as it attacks\. when you do, untap all other creatures you control and after this phase, there is an additional combat phase/i.test(line)) { a.celebrant = true; rec.status = 'ok'; continue; }          // Combat Celebrant
         if (/^whenever another permanent you control enters, if it wasn't put onto the battlefield with this ability, you may put a permanent card with equal or lesser mana value from your hand onto the battlefield/i.test(line)) { T4(['permEtb'], [{ type: 'eastTree' }], { other: true, nontoken: false, filter: 'permanent' }); continue; }          // Kodama of the East Tree
         if ((mq = line.match(/^((?:\{[^}]+\})+): target land you control becomes an x\/x elemental creature with trample and haste until end of turn, where x is the number of enchantments you control/i))) { a.spinner = parseCost(mq[1]); rec.status = 'ok'; continue; }          // Destiny Spinner
-        if (/^for each \{b\} in a cost, you may pay 2 life rather than pay that mana/i.test(line)) { a.statics.krrik = true; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // K'rrik: spells only, not activated abilities
+        if (/^for each \{b\} in a cost, you may pay 2 life rather than pay that mana/i.test(line)) { a.statics.krrik = true; rec.status = 'ok'; continue; }          // K'rrik: spells (effectiveCost1) and activated abilities (actCost); a person is not asked, as with the Defilers
         if (/^whenever you put one or more \+1\/\+1 counters on ~, draw a card\. this ability triggers only once each turn/i.test(line)) { T4(['countersPut'], [{ type: 'draw', n: 1 }], { selfOnly: true, onceTurn: true }); continue; }          // Exemplar of Light
         if ((mq = line.match(/^reconfigure ((?:\{[^}]+\})+)/i))) { a.equip = { cost: parseCost(mq[1]) }; a.reconfigure = true; a.isEquipment = true; rec.status = 'ok'; continue; }          // reconfigure: attach as Equipment, not a creature while attached
         if (/^as long as ~ is attached to a creature, you may play lands and cast spells from the top of your library/i.test(line)) { a.chipTop = true; rec.status = 'ok'; continue; }          // The Reality Chip
@@ -3091,7 +3091,7 @@
       if (/^whenever a player attacks with three or more creatures, you draw a card/i.test(line)) { a.triggers.push({ kinds: ['attackAny'], once: true, minAttackers: 3, fx: [{ type: 'draw', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Aurelia, the Law Above
       if (/^whenever a player attacks with five or more creatures, ~ deals 3 damage to each of your opponents and you gain 3 life/i.test(line)) { a.triggers.push({ kinds: ['attackAny'], once: true, minAttackers: 5, fx: [{ type: 'damage', n: 3 }, { type: 'gainLife', n: 3 }], text: raw }); rec.status = 'ok'; continue; }
       if (/^choose two target players\. each of them searches their library for a card, then shuffles and puts that card on top/i.test(line)) { a.spellFx.push({ type: 'tutor', filters: [], dest: 'top' }); rec.status = 'ok'; continue; }          // Scheming Symmetry
-      if (/^if there are four or more card types among cards in your graveyard, instead search your library for any card/i.test(line)) { rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Demonic Counsel
+      if (/^if there are four or more card types among cards in your graveyard, instead search your library for any card/i.test(line)) { rec.status = a.spellFx.some(f => f.delirAny) ? 'ok' : 'partial'; if (rec.status === 'partial') rec.tag = 'approx'; continue; }          // Demonic Counsel (built in the CT21 block below: the Demon tutor line sets delirAny)
       if (/^whenever ~ enters or attacks, create a number of 1\/1 colorless gnome artifact creature tokens equal to its power/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], fx: [{ type: 'token', n: 'SELFPOWER', creature: true, p: 1, t: 1, colors: [], subtypes: ['Gnome'], keywords: [], artifact: true, name: 'Gnome' }], text: raw }); rec.status = 'ok'; continue; }          // Threefold Thunderhulk
       // ---- batch 8 (top-3000 pool)
       if (/^if a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time/i.test(line)) { a.statics.attackDouble = true; rec.status = 'ok'; continue; }          // Isshin, Two Heavens as One
@@ -3219,6 +3219,17 @@
       if (/^when ~ enters, return target land card from your graveyard to the battlefield/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'returnLands', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Titania, Protector of Argoth
       { const ly = line.match(/^whenever (?:a land you control is put into a graveyard from the battlefield|one or more land cards are put into your graveyard from anywhere), (.*)$/i); if (ly) { const r = parseEffects(ly[1]); if (r.fx.length) { a.triggers.push({ kinds: ['landToYard'], fx: r.fx, anywhere: /from anywhere/i.test(line), text: raw }); rec.status = 'ok'; continue; } } }          // Titania, The Gitrog Monster
       { const kt = line.match(/^whenever one or more tokens you control enter, (.*?)(\. this ability triggers only once each turn)?\.?$/i); if (kt) { const r = parseEffects(kt[1]); if (r.fx.length) { a.triggers.push({ kinds: ['tokenEnter'], fx: r.fx, perTurn: !!kt[2], perBatch: !kt[2], text: raw }); rec.status = 'ok'; continue; } } }          // Kambal, Profiteering Mayor
+      // ---- Teach #240 / #242 (CT21)
+      if (/^when you cast ~, up to two target players each manifest two cards from their hands\. for each card manifested this way, you draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['selfcast'], fx: [{ type: 'manifest', from: 'hand', n: 2, draw: true }], text: raw }); rec.status = 'ok'; continue; }          // Kozilek, the Broken Reality: you are the only target (the other player would draw too)
+      if (/^when ~ enters, return target creature card from your graveyard to the battlefield\. you lose life equal to that card's mana value\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'reanimate', from: 'own', lose: true }], text: raw }); rec.status = 'ok'; continue; }          // Phyrexian Delver
+      if (/^search your library for a demon card, reveal it, put it into your hand, then shuffle\.?$/i.test(line)) { a.spellFx.push({ type: 'tutor', filters: [], dest: 'hand', subtype: 'Demon', delirAny: true }); rec.status = 'ok'; continue; }          // Demonic Counsel
+      if (/^(?:delirium — )?if there are four or more card types among cards in your graveyard, instead search your library for any card, put it into your hand, then shuffle\.?$/i.test(line) && a.spellFx.some(f => f.delirAny)) { rec.status = 'ok'; continue; }
+      if (/^choose target creature\. you lose 2 life\. until end of turn, that creature gains "when (?:~|this creature) dies, return it to the battlefield tapped under its owner's control\."$/i.test(line)) { a.spellFx.push({ type: 'loseLife', n: 2 }, { type: 'deathReturn', counter: 0 }); rec.status = 'ok'; continue; }          // Malakir Rebirth: Supernatural Stamina's return, for 2 life
+      if (/^return the top creature card of your graveyard to the battlefield\. that creature gains haste until end of turn\. exile it at the beginning of the next end step\.?$/i.test(line)) { a.spellFx.push({ type: 'reanimate', from: 'own', topOnly: true, exileEnd: true }); rec.status = 'ok'; continue; }          // Shallow Grave
+      if (/^you may have ~ enter as a copy of any creature card in a graveyard that was put there from the battlefield this turn, except it's a phyrexian in addition to its other types\.?$/i.test(line)) { a.cloneYardCreature = true; rec.status = 'ok'; continue; }          // Activated Sleeper
+      if (/^you may cast ~ from your graveyard using its warp ability\.?$/i.test(line)) { a.warpYard = true; rec.status = 'ok'; continue; }          // Timeline Culler
+      { const wm = line.match(/^warp\s*[—-]\s*((?:\{[^}]+\})+)(?:, pay (\d+) life)?\.?$/i); if (wm) { a.warp = parseCost(wm[1]); if (wm[2]) a.warp.life = +wm[2]; rec.status = 'ok'; continue; } }          // Timeline Culler: Warp—{B}, Pay 2 life
+      if (/^discard a card: ~ gains flying until end of turn\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Putrid Imp: flying only matters against blockers (a goldfish has none)
       if (/^when you cast ~, you may return target creature card from your graveyard to the battlefield/i.test(line)) { a.triggers.push({ kinds: ['selfcast'], fx: [{ type: 'reanimate', from: 'own' }], text: raw }); rec.status = 'ok'; continue; }          // Artisan of Kozilek
       // ---- batch 5 (top-3000 pool)
       { const ta = line.match(/^creature tokens you control get \+(\d+)\/\+(\d+)(?: and have ([a-z ,]+))?\.?$/i); if (ta) { a.statics.anthems.push({ other: false, filter: 'token', p: +ta[1], t: +ta[2], keywords: kwList(ta[3]) }); rec.status = 'ok'; continue; } }          // Intangible Virtue, Caretaker's Talent
@@ -5587,6 +5598,7 @@
       else if (p.deathReturn && p.deathReturn.turn === g.turn && dest == null && !p.token && p.inst) (g.slashQueue = g.slashQueue || []).push({ i: p.inst, counter: p.deathReturn.counter });          // Supernatural Stamina, Undying Malice
       if (dest == null && isCreaturePerm(p)) {
         g.diedTurn = g.turn;          // Barad-dûr
+        if (p.inst && !p.token) p.inst.bfYard = turnSeq(g);          // Activated Sleeper: put into a graveyard from the battlefield this turn
         if (p.blitzDraw && g.library.length) draw(g, 1, ev || []);
         for (const q of (tableHas(g, 'enchDiesDraw') ? g.battlefield : NONE)) if (q.card.a.enchDiesDraw && q.attachedTo === p.iid && g.library.length) draw(g, 1, ev || []);          // Sticky Fingers
       }          // Unstoppable Slasher
@@ -6141,6 +6153,11 @@
     return { n, colors, when: 'the end of the step' };          // T-101: unspent mana empties as each step and phase ends (CR 106.4); what a permanent lets you keep is not counted
   }
   function pay(g, cost) {
+    if (cost && (cost._krrikLife || cost.life) && !g.dry) {          // K'rrik (2 life for each {B} of an ability), a warp cost's "pay 2 life": the life goes with the mana
+      const lf = (cost._krrikLife || 0) + (cost.life || 0), n = pay(g, Object.assign({}, cost, { _krrikLife: 0, life: 0 }));
+      if (n != null) { g.life -= lf; checkDeath(g, []); }
+      return n;
+    }
     if (cost && cost.phy && cost.phy.length) {          // an ability cost with Phyrexian mana (Birthing Pod): paid by the same rule as a spell's
       const r = phyResolve(g, cost), n = pay1(g, r.cost);
       if (n != null && r.life && !g.dry) { g.life -= r.life; checkDeath(g, []); }
@@ -6883,6 +6900,15 @@
   function eqBase(g, p) { const c = p.card.a.equip.cost; return c.generic + c.pips.length > 1 && tableHas(g, 'statics.equipOne') && g.battlefield.some(q => q.card.a.statics.equipOne) ? EQUIP_ONE : c; }          // rules batch 59: Astor (equip {1})
   function crewOf(g, v) { return tableHas(g, 'statics.crewOne') && g.battlefield.some(q => q.card.a.statics.crewOne) ? Math.min(1, v.card.a.crew) : v.card.a.crew; }          // Astor (crew 1)
   function actCost(g, p, cost) {
+    const c = actCost1(g, p, cost);
+    if (c && !g.dry && bfInfo(g).krrik && p && c.pips && c.pips.some(x => x.length === 1 && x[0] === 'B') && !c._krrikLife) {          // K'rrik: for each {B} in an ability's cost too: 2 life instead, only for what mana cannot pay, keeping 15 life
+      const un = allUnits(g); let cur = c, k = 0; const room = Math.max(0, Math.floor((g.life - 15) / 2));
+      while (k < room && !canPay(cur, un)) { const pips = cur.pips.slice(), i = pips.findIndex(x => x.length === 1 && x[0] === 'B'); if (i < 0) break; pips.splice(i, 1); k++; cur = Object.assign({}, cur, { pips }); }
+      if (k && canPay(cur, un)) return Object.assign({}, cur, { _krrikLife: 2 * k });
+    }
+    return c;
+  }
+  function actCost1(g, p, cost) {
     if (cost && p && p.card.a.isArtifact && g.tezTurn !== g.turn && tableHas(g, 'tezDiscount') && g.battlefield.some(q => q.card.a.tezDiscount) && cost.generic > 0) {          // Tezzeret: {2} less, marked used when paid (pay)
       const c0 = actCost0(g, p, cost); const c = { generic: Math.max(0, c0.generic - 2), pips: c0.pips, x: c0.x, _tez: true }; return c;
     }
@@ -7806,13 +7832,19 @@
         case 'skirmisher': { const blockers = g.opp ? g.opp.battlefield.some(q => isCreaturePerm(q) && !q.tapped) : false; const kw = blockers ? 'first strike' : 'lifelink'; applyEffects(g, [{ type: 'pumpAll', p: 0, t: 0, keywords: [kw] }], source, ev, null); ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: chooses ${kw}`, source }); break; }          // rules batch 74: Angelic Skirmisher (first strike against blockers, otherwise lifelink)
         case 'rad': { const nn = n || 1; if (f.who !== 'opp') addRad(g, nn, ev, source); if (f.who !== 'you') for (const o of otherPlayers(g)) addRad(o, nn, ev, source); break; }          // rules batch 76: rad counters (each player / target opponent / you; a goldfish's opponent has no cards to mill)
         case 'manifest': {          // rules batch 78: manifest (CR 701.40): the card goes onto the battlefield face down as a 2/2 creature; a creature card can be turned face up for its mana cost
-          let c = null;
-          if (f.from === 'hand') { c = g.hand.filter(i => !i.card.commander).sort((x, y) => discardValue(g, x) - discardValue(g, y))[0] || null; if (c) g.hand.splice(g.hand.indexOf(c), 1); }
-          else c = g.library.shift() || null;
-          if (!c) break;
-          const real = c.card, np = enterWithTriggers(g, { iid: c.iid, card: faceDownCard(g.deck) }, {}, ev); np.inst = c; np.origCard = real;
-          np.faceDown = real.a.isCreature && real.a.cost ? real.a.cost : { generic: 99, pips: [], x: 0 };          // a card that is not a creature card cannot be turned face up (an unpayable cost)
-          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}manifest ${real.a.isCreature ? real.name : 'a card'} (a face-down 2/2)`, source }); break; }
+          let done = 0;          // Kozilek, the Broken Reality (CT21): n cards from your hand, and a card drawn for each one manifested
+          for (let k = 0; k < (f.n || 1); k++) {
+            let c = null;
+            if (f.from === 'hand') { const pool = g.hand.filter(i => !i.card.commander); c = pool.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y))[0] || null;
+              if (c && g.ask && !g.dry && pool.length > 1) c = decide(g, { kind: 'discard', manifest: true, options: pool, def: c, source: source || (g.lastCast ? { card: g.lastCast.card } : null) }) || c;          // a person picks which card is manifested (the autopilot's: the one it would discard)
+              if (c) g.hand.splice(g.hand.indexOf(c), 1); }
+            else c = g.library.shift() || null;
+            if (!c) break;
+            const real = c.card, np = enterWithTriggers(g, { iid: c.iid, card: faceDownCard(g.deck) }, {}, ev); np.inst = c; np.origCard = real; done++;
+            np.faceDown = real.a.isCreature && real.a.cost ? real.a.cost : { generic: 99, pips: [], x: 0 };          // a card that is not a creature card cannot be turned face up (an unpayable cost)
+            ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}manifest ${real.a.isCreature ? real.name : 'a card'} (a face-down 2/2)`, source });
+          }
+          if (f.draw && done && g.library.length) draw(g, done, ev); break; }
         case 'faceUpOne': {          // rules batch 78: turn a face-down creature you control face up (no cost): the best creature card among them
           const fd = g.battlefield.filter(q => q.faceDown && q.origCard && q.origCard.a.isCreature).sort((x, y) => (y.origCard.a.mv || 0) - (x.origCard.a.mv || 0))[0]; if (!fd) break;
           const real = fd.origCard; fd.card = real; know(g, fd.card); fd.origCard = null; fd.faceDown = null; touch(g);
@@ -8592,7 +8624,8 @@
           break;
         }
         case 'loseLife': g.life -= n; ev.push({ type: 'note', text: `You lose ${n} life (${g.life})`, source }); checkDeath(g, ev); break;
-        case 'tutor': tutor(g, f.maxMv === 'SUBJ' ? Object.assign({}, f, { maxMv: subject && subject.card ? (subject.card.a.mv || 0) : 0 }) : f, ev, source); break;          // Light-Paws: up to the entering Aura's mana value
+        case 'tutor': { const tf = f.delirAny && deliriumTypes(g) >= 4 ? Object.assign({}, f, { subtype: null, delirAny: false }) : f;          // Demonic Counsel: delirium, "instead search for any card"
+          tutor(g, tf.maxMv === 'SUBJ' ? Object.assign({}, tf, { maxMv: subject && subject.card ? (subject.card.a.mv || 0) : 0 }) : tf, ev, source); break; }          // Light-Paws: up to the entering Aura's mana value
         case 'flashUntil': g.flashUntil = { phrases: f.phrases, until: g.turn + 1 }; ev.push({ type: 'note', text: 'Until your next turn you may cast sorcery spells as though they had flash', source }); break;
         case 'noMaxHand': if (f.source) { if (source) source.noMaxHand = true; } else g.noMaxHand = true; break;
         case 'loyalty': if (source && source.card.a.isPlaneswalker) addCounters(g, source, 'loyalty', n, ev, source); break;
@@ -9680,8 +9713,9 @@
           if (entryBlocked(g, { a: { isCreature: true } }, 'gy')) { ev.push({ type: 'note', text: 'Nothing returns: creature cards cannot enter the battlefield from a graveyard (Grafdigger\'s Cage, Containment Priest)', source }); break; }
           const k = f.n || 1;
           if (f.sacrifice) { const fl = fodderList(g, true); if (!fl.length) break; sacPerm(g, fl[0].p, ev); }
+          const topInst = f.topOnly ? (g.graveyard.slice().reverse().find(i => i.card.a.isCreature && !i.card.commander) || {}) : null;          // Shallow Grave: the top creature card of your graveyard (the last one put there)
           for (let r = 0; r < k; r++) {
-            const all = g.ask && !g.dry ? [] : null; let b = bestReanimation(g, f, all);
+            const all = g.ask && !g.dry ? [] : null; let b = bestReanimation(g, topInst ? Object.assign({}, f, { onlyInst: topInst }) : f, all);
             if (all && all.length) { const pick = gyAsk(g, b ? b.i : null, all.map(c => c.i), 'battlefield', source, new Set(all.filter(c => c.y !== g.graveyard).map(c => c.i))); b = pick ? all.find(c => c.i === pick) : null; }
             if (!b) break;
             b.y.splice(b.y.indexOf(b.i), 1);
@@ -9690,6 +9724,7 @@
             const np = enterWithTriggers(g, b.i, { tapped: !!f.tapped }, ev);
             if (gainMv) gainLife(g, gainMv, ev, source);
             if (f.zombie) np.zombie = true;
+            if (f.exileEnd && np) { np.sick = false; grantKw(g, np, ['haste']); np.exileEnd = true; }          // Shallow Grave: haste until end of turn, exiled at the beginning of the next end step
             if (f.phyrexian) np.addTypes = (np.addTypes || []).concat('Phyrexian');          // Portal to Phyrexia
             if (f.minus) np.counters = (np.counters || 0) - f.minus;
             if (f.plus) addCounters(g, np, '+1/+1', f.plus, ev, source);
@@ -10457,6 +10492,9 @@
     return a.castMv > lands + handLands + 4;
   }
   // How good is this creature card to bring back from a graveyard? (mana value, size, enters-the-battlefield value, evasion)
+  function deliriumTypes(g) { const ty = new Set(); for (const i of g.graveyard) for (const t of ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Instant', 'Kindred', 'Land', 'Planeswalker', 'Sorcery', 'Tribal']) if (new RegExp('\\b' + t + '\\b').test((i.card.type_line || '').split('//')[0])) ty.add(t); return ty.size; }          // card types among the cards in your graveyard (delirium)
+  function sleeperPool(g, inst) { return [g].concat(otherPlayers(g)).reduce((l, x) => l.concat(x.graveyard.filter(i => i.card.a.isCreature && i.bfYard === turnSeq(g) && i !== inst).map(i => ({ i }))), []).sort((x, y) => cardValue(y.i.card) - cardValue(x.i.card)); }          // Activated Sleeper: creature cards put into a graveyard from the battlefield this turn
+  function warpYardOk(g, i) { const a = i.card.a; return !!(a.warpYard && a.warp && g.life > (a.warp.life || 0) + (g.opp ? 20 : 8) && !i.card.commander && !g.dry && canPay(a.warp, allUnits(g))); }          // Timeline Culler: enough mana, and life to spare
   function reanimateValue(g, inst) {
     const a = inst.card.a;
     if ((!a.isCreature && !a.creatureOffField) || a.shuffleBack || a.yardShuffle) return -1;          // Blightsteel, Kozilek, Ulamog never stay in a graveyard; Grist is a creature card there
@@ -10491,12 +10529,14 @@
     for (const c of reanimateCandidates(g, f)) {
       if (f.maxMv != null && c.i.card.a.mv > (f.maxMv === 'LIFE' ? g.lifeGainedThisTurn || 0 : f.maxMv === 'LESS' ? (g._lessMv != null ? g._lessMv : -1) : f.maxMv)) continue;
       if (f.maxPower != null && c.i.card.a.power > f.maxPower) continue;
+      if (f.onlyInst && c.i !== f.onlyInst) continue;
       if (f.nonLegendary && c.i.card.a.isLegendary) continue;
       if (f.legendary && !c.i.card.a.isLegendary) continue;
       if (f.subtype && !matchesFilter(c.i.card, f.subtype)) continue;
       if (f.notType && matchesFilter(c.i.card, f.notType)) continue;          // Junji: a non-Dragon creature card
       if (all) all.push(c);
-      const v = (f.permanent ? permReturnValue(g, c.i) : reanimateValue(g, c.i)) - (f.lose ? c.i.card.a.mv * 0.5 : 0);
+      let v = (f.permanent ? permReturnValue(g, c.i) : reanimateValue(g, c.i)) - (f.lose ? c.i.card.a.mv * 0.5 : 0);
+      if (f.exileEnd) v = Math.min(v, Math.max(0, c.i.card.a.power || 0) + c.i.card.a.triggers.filter(t => t.kinds.includes('etb')).reduce((m, t) => m + fxValue(g, t.fx), 0) - 1);          // exiled at the end step: only the haste attack and its enter triggers count
       if (v <= 0) continue;
       if (f.lose && g.life <= c.i.card.a.mv + (g.opp ? 8 : 4)) continue;           // never pay life you cannot afford
       if (v > bs) { bs = v; best = c; }
@@ -11273,6 +11313,15 @@
       g.hand.splice(g.hand.indexOf(ls[0]), 1); g.graveyard.push(ls[0]); ev.push({ type: 'note', text: `Mox Diamond: discarded ${ls[0].card.name}` });
     }
     if (a.delugeCost) { g.life -= inst.deluge || 0; g.delugeX = inst.deluge || 0; checkDeath(g, ev); }
+    if (a.cloneYardCreature && !g.dry) {          // Activated Sleeper: enters as a copy of a creature card put into a graveyard from the battlefield this turn, a Phyrexian too
+      const pool = sleeperPool(g, inst);
+      if (pool[0]) {
+        let src = pool[0].i; if (g.ask && pool.length > 1) src = decide(g, { kind: 'target', what: 'copy', options: pool.map(x => x.i), def: src, source: inst }) || src;
+        const cc = src.card;
+        const np = enterWithTriggers(g, { iid: inst.iid, card: cc }, {}, ev); np.inst = inst; np.copyOf = cc.name; np.copyTs = nextTs(g); np.addTypes = (np.addTypes || []).concat('Phyrexian');
+        ev.push({ type: 'note', text: `${inst.card.name} enters as a copy of ${src.card.name}, a Phyrexian too`, source: np }); castEv.perm = np; return;
+      }
+    }
     if (a.cloneOf && !g.dry) {                                                                           // Clone, Phyrexian Metamorph: enter as a copy of the best creature (or artifact) on the battlefield
       const okc = q => a.cloneOf === 'own enchantment' ? (q.card.a.isEnchantment && !q.asLand && g.battlefield.includes(q)) : a.cloneOf === 'artifact' ? (q.card.a.isArtifact && !q.asLand) : a.cloneOf === 'artifact or enchantment' ? ((q.card.a.isArtifact || q.card.a.isEnchantment) && !q.asLand) : a.cloneOf === 'nonland permanent' ? !q.asLand : (isCreaturePerm(q) || (/artifact/.test(a.cloneOf) && q.card.a.isArtifact && !q.asLand));
       const val = (gg, q) => isCreaturePerm(q) ? creatureValue(gg, q) + 2 : (q.card.a.mv || 0);
@@ -11673,6 +11722,7 @@
       if (f.eqMv != null && (i.card.a.mv || 0) !== f.eqMv) continue;
       if (f.manaCost && !f.manaCost.test(i.card.mana_cost || '')) continue;          // Urza's Saga III: a mana cost of {0} or {1}, not just mana value 0 or 1
       if (f.notLand && i.card.a.isLand) continue;          // Prime Speaker Vannifar: exactly 1 more than the sacrificed creature
+      if (f.subtype && !subtypesOf(i.card).some(w => w.toLowerCase() === f.subtype.toLowerCase()) && !(i.card.a.isCreature && (i.card.keywords || []).includes('Changeling'))) continue;          // Demonic Counsel: a Demon card
       if (f.maxMv != null && (i.card.a.mv || 0) > (f.maxMv === 'X' ? (g.xValue || 0) : f.maxMv === 'SAC2' ? 2 + ((g._sacStats && g._sacStats.mv) || 0) : f.maxMv)) continue;
       if (f.permanent && (!i.card.a.isPermanent || i.card.a.isLand && !f.lands)) continue;
       if (f.dest === 'battlefield' && i.card.a.cost && i.card.a.cost.x && i.card.a.isCreature && !(i.card.a.toughness > 0)) continue;          // a 0/0 that "enters with X counters": put onto the battlefield without being cast, X is 0 and it dies
@@ -11996,6 +12046,7 @@
     else if (inst.escaping && g.graveyard.includes(inst)) {                                                                       // Woe Strider: escape, exiling four other cards
       n = pay(g, inst.card.a.escape.cost);
       if (n != null) { const others = g.graveyard.filter(i => i !== inst).sort((x, y) => escapeKeep(g, x) - escapeKeep(g, y)).slice(0, inst.card.a.escape.n); others.forEach(i => { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i); }); ev.push({ type: 'note', text: `Escape: exiled ${others.map(i => i.card.name).join(', ')}` }); inst.escapedNow = true; }
+    } else if (inst.warpYardNow && g.graveyard.includes(inst)) { n = pay(g, inst.card.a.warp); if (n != null) { inst.alt = 'warp'; inst.warpYardNow = false; ev.push({ type: 'note', text: `${inst.card.name}: cast from the graveyard for its warp cost` }); }          // Timeline Culler
     } else if (inst.fbCast && g.graveyard.includes(inst) && inst.card.a.flashback.harmonize) {                          // harmonize: tap a creature to pay that much less generic mana
       const hc = inst.card.a.flashback.cost, tapper = g.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && (g.combatDone || q.sick || !canAttack(g, q))).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0];
       const r = tapper ? Math.max(0, powerOf(g, tapper)) : 0, units0 = allUnits(g).length;
@@ -12155,7 +12206,7 @@
     { const rf = a.spellFx.find(f => f.type === 'reanimate') || (a.reanimAura || a.triggers.some(t => t.kinds.includes('etb') && t.fx.some(f => f.type === 'reanimate')) ? a.triggers.flatMap(t => t.fx).find(f => f.type === 'reanimate' || f.type === 'reanimAura') : null);
       if (rf) {                                                  // Reanimate, Animate Dead, Necromancy, Dread Return, Victimize: only with a worthwhile creature to bring back
         const b = bestReanimation(g, rf);
-        if (!b || b.v < (c.flashing ? 9 : 6) || (rf.sacrifice && !fodderList(g, true).length)) {
+        if (!b || b.v < (c.flashing ? 9 : rf.exileEnd ? 3 : 6) || (rf.sacrifice && !fodderList(g, true).length)) {
           const ov = a.overload; if (!(ov && ov.fx.some(f => f.type === 'halfLife') && canPay(ov.cost, allUnits(g)) && fxValue(g, ov.fx) >= 3)) return -1;          // Revival // Revenge: nothing to bring back, so Revenge, when it can be cast
           s += 20;
         } else s += 40 + b.v;
@@ -12271,7 +12322,7 @@
     const hasZ = g.battlefield.some(isZ);
 g.actSeq = (g.actSeq || 0) + 1;
     const brood = !g.dry && bfInfo(g).gyCastLand && g.broodTurn !== g.turn && g.battlefield.filter(q => q.asLand).length >= 6;
-    const cands = g.hand.filter(c => !c.card.a.isLand).concat(g.command).concat(g.graveyard.filter(i => (i.card.a.mayhem && i.mayhemTurn === g.turn) || i.chainerCast === g.turn || (brood && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander && (i.card.a.castMv || 0) >= 3 && !!(i.broodCast = g.turn)) || (i.card.a.yardCastIfZombie && hasZ) || i.zulCast === g.turn || (i.card.a.flashSac && fodderList(g, true).length >= i.card.a.flashSac) || (i.card.a.escape && g.graveyard.length > i.card.a.escape.n) || (g.wrennEmblem && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander) || retraceOk(g, i) || i.yardCastTurn === g.turn || (i.card.a.flashback && g.life > i.card.a.flashback.life + 5) || (g.muldTurn !== g.turn && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander && (tableHas(g, 'muldrotha') && g.battlefield.some(q => q.card.a.muldrotha))) || (!i.card.a.isLand && !i.card.commander && g.graveyard.length >= 4 && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach)))))          // Gravecrawler, Zul Ashur: cast from the graveyard
+    const cands = g.hand.filter(c => !c.card.a.isLand).concat(g.command).concat(g.graveyard.filter(i => (i.card.a.mayhem && i.mayhemTurn === g.turn) || warpYardOk(g, i) || i.chainerCast === g.turn || (brood && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander && (i.card.a.castMv || 0) >= 3 && !!(i.broodCast = g.turn)) || (i.card.a.yardCastIfZombie && hasZ) || i.zulCast === g.turn || (i.card.a.flashSac && fodderList(g, true).length >= i.card.a.flashSac) || (i.card.a.escape && g.graveyard.length > i.card.a.escape.n) || (g.wrennEmblem && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander) || retraceOk(g, i) || i.yardCastTurn === g.turn || (i.card.a.flashback && g.life > i.card.a.flashback.life + 5) || (g.muldTurn !== g.turn && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander && (tableHas(g, 'muldrotha') && g.battlefield.some(q => q.card.a.muldrotha))) || (!i.card.a.isLand && !i.card.commander && g.graveyard.length >= 4 && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach)))))          // Gravecrawler, Zul Ashur: cast from the graveyard
       .concat(g.exile.filter(i => i.heldBy != null && i.anyMana && !i.card.a.isLand)).concat(g.exile.filter(i => i.warpCast || i.airbent || i.card.a.castExile || (i.foretoldTurn != null && i.foretoldTurn < g.turn)))          // warped cards wait in exile; Hostage Taker: cast the exiled card
       .concat(topCastable(g) ? [g.library[0]] : []).filter(c => faceChoice(g, c.card) !== 'back');          // Honour back-face plans in the sacrifice-for-mana fallback paths too.
     let best = null, bestScore = -1, altarK = 0;
@@ -12289,13 +12340,15 @@ g.actSeq = (g.actSeq || 0) + 1;
       c.fromTop = g.library[0] === c; c.viaCitadel = c.fromTop && citadelOk(g) && !(topCastOk(g) && canPay(effectiveCost(g, c), units)); c.retracing = !!(g.graveyard.includes(c) && retraceOk(g, c) && !(c.card.a.yardCastIfZombie || c.zulCast === g.turn || c.card.a.escape || (g.wrennEmblem && c.card.a.isPermanent)));
       c.escaping = !!(c.card.a.escape && g.graveyard.includes(c) && !c.card.a.yardCastIfZombie);
       c.breaching = !!(g.graveyard.includes(c) && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach)) && !c.retracing && !c.escaping && !(c.card.a.yardCastIfZombie || c.zulCast === g.turn || c.yardCastTurn === g.turn || (g.wrennEmblem && c.card.a.isPermanent)));
-      c.fbCast = !!(c.card.a.flashback && g.graveyard.includes(c) && c.yardCastTurn !== g.turn && !c.breaching);
+      c.warpYardNow = !!(g.graveyard.includes(c) && warpYardOk(g, c) && !c.retracing && !c.escaping && !c.breaching && c.yardCastTurn !== g.turn);          // Timeline Culler: cast from the graveyard for its warp cost
+      c.fbCast = !!(c.card.a.flashback && g.graveyard.includes(c) && c.yardCastTurn !== g.turn && !c.breaching && !c.warpYardNow);
       if (c.fbCast && !canPay(c.card.a.flashback.cost, units)) continue;
       c.flashing = !!(c.card.a.flashSac && g.graveyard.includes(c));                                  // Dread Return's flashback: sacrifice three creatures instead of paying mana
       if (c.escaping && !canPay(c.card.a.escape.cost, units)) continue;
-      if (!c.flashing && !c.viaCitadel && !c.escaping && !c.fbCast && (c.card.a.noManaCost || !canPay(effectiveCost(g, c), units)) && !snuffAlt(g, c) && !altCost(g, c, units)) continue;
+      if (!c.flashing && !c.viaCitadel && !c.escaping && !c.fbCast && !c.warpYardNow && (c.card.a.noManaCost || !canPay(effectiveCost(g, c), units)) && !snuffAlt(g, c) && !altCost(g, c, units)) continue;
       if (c.card.a.sacCreatureCost && !pickSacrifice(g, c.card.a)) continue;
       if (c.card.a.firestorm && !g.hand.some(h => h !== c)) continue;
+      if (c.card.a.cloneYardCreature && !sleeperPool(g, c).length) continue;          // Activated Sleeper: nothing to copy, nothing worth casting
       if (c.card.a.discardCost && g.hand.filter(h => h !== c).length < (c.card.a.discardCost === true ? 1 : c.card.a.discardCost)) continue;
       const s = spellScore(g, c);
       if (s > bestScore) { bestScore = s; best = c; }

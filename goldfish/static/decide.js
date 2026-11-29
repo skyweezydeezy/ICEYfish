@@ -283,6 +283,7 @@
       else { q.title = `${sn}: which card goes on top?`; q.text = 'You put two cards back. The one you choose goes on top of your library, so you draw it next.'; }
     } else if (d.kind === 'discard') {
       if (d.rack) { q.title = `${sn}: which cards go on top of your library?`; q.text = 'Choose any number of cards from your hand. They go on top of your library, and you take that many cards from the top first.'; }
+      else if (d.manifest) { q.title = `${sn || 'Manifest'}: manifest which card from your hand?`; q.text = 'It goes onto the battlefield face down as a 2/2 creature. A creature card can be turned face up any time for its mana cost; any other card stays a 2/2.'; }
       else {
       q.title = d.cost ? `${sn}: discard ${max === 1 ? 'a card' : max + ' cards'} to cast it` : d.cleanup ? `End of turn: discard down to ${d.cleanup.max}` : 'Discard a card';
       q.text = d.cleanup ? `Your hand is over its maximum size of ${d.cleanup.max}. Choose a card to discard (${d.cleanup.left} to go).` : max === 1 ? 'Choose the card to discard.' : `Choose ${max} cards to discard.`; }

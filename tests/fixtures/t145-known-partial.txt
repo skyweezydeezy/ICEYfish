@@ -5,7 +5,6 @@ Chain Lightning: ~ deals 3 damage to any target. Then that player or that per
 Chain of Vapor: Return target nonland permanent to its owner's hand. Then th
 Comet Storm: Choose any target, then choose another target for each time 
 Kozilek's Return: Whenever you cast an Eldrazi creature spell with mana value 
-Kozilek, the Broken Reality: When you cast ~, up to two target players each manifest two 
 Lethal Scheme: Destroy target creature or planeswalker. Each creature that 
 Malcolm, Alluring Scoundrel: Whenever ~ deals combat damage to a player, put a chorus cou
 Sevinne's Reclamation: Return target permanent card with mana value 3 or less from 
