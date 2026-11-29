@@ -1,0 +1,40 @@
+/* Shared by the DS1 mockups (combo replay, puzzle tabletop). Mockup only: the app is not touched. Values copied from goldfish/static/styles.css (:root) and versus.css (.vs-seat). */
+:root{--page:#08121a;--s1:#101e2a;--s2:#172a3a;--s3:#213a4f;--ice:#8fd8ff;--ice2:#d6f1ff;--t:#eef7fd;--t2:#b9d0e0;--mu:#7f9bb0;--b:rgba(160,215,255,.16);--felt:#0f2d40;--felt2:#0a2030;--good:#0ca30c;--warn:#fab219;--gold:#f5d17a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--t);font:13px system-ui,-apple-system,"Segoe UI",sans-serif}
+.page{max-width:1380px;margin:0 auto;padding:14px 16px 40px}
+h1{font-size:20px;margin:6px 0 2px;color:var(--ice2)}h2{font-size:15px;margin:22px 0 6px;color:var(--ice2)}
+.lead{color:var(--t2);margin:0 0 8px;max-width:900px}.small{color:var(--mu);font-size:11.5px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.fr{display:flex;flex-direction:column;gap:5px}
+.cap{font-size:12px;color:var(--t2)}.cap b{color:var(--ice2)}
+.src{display:inline-block;font-size:10.5px;border:1px dashed var(--gold);color:var(--gold);border-radius:99px;padding:1px 7px;margin-left:4px}
+/* the table (versus.css .vs-seat) */
+.scr{position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--b);background:var(--page);display:flex;flex-direction:column;gap:5px;padding:5px}
+.scr.desk{width:660px;height:410px}.scr.phone{width:250px;height:520px}
+.tabs{display:flex;gap:2px;font-size:10px;color:var(--mu);padding:0 2px;flex:0 0 auto}.tabs span{padding:2px 7px;border-radius:6px}.tabs .on{background:var(--s3);color:var(--ice2)}
+.scr.phone .tabs{font-size:8.5px}.scr.phone .tabs span{padding:2px 4px}
+.seat{position:relative;isolation:isolate;border-radius:10px;padding:5px 7px;display:flex;flex-direction:column;gap:4px;background-size:cover;background-position:center;min-height:0;border:1px solid var(--b);--cw:34px}
+.seat::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(4,12,20,.14)}
+.seat.opp{flex:0 0 27%}.seat.me{flex:1}
+.hud{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--t2)}.hud b.life{font-size:17px;color:var(--t);font-weight:800}
+.hud .set{margin-left:auto;font-size:9.5px;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:99px;color:var(--ice2)}
+.row{display:flex;gap:5px;align-items:flex-end;min-height:0;position:relative}
+.row.hand{justify-content:center;margin-top:auto}.row.hand .c{margin:0 -5px}
+.lbl{position:absolute;top:-1px;left:0;font-size:8px;letter-spacing:.1em;color:rgba(214,241,255,.45)}
+/* card placeholder: art block stands in for the Scryfall image */
+.c{--cw:34px;position:relative;width:var(--cw);aspect-ratio:488/680;border-radius:calc(var(--cw)*.06);box-shadow:0 0 0 2px var(--sl,transparent),0 2px 5px #000b;flex:0 0 auto;overflow:hidden;display:flex;flex-direction:column;font-size:calc(var(--cw)*.16);line-height:1.1}
+.c .n{background:rgba(0,0,0,.45);padding:2px 3px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.c .a{flex:1;margin:2px;border-radius:2px;opacity:.55;background:linear-gradient(135deg,rgba(255,255,255,.4),rgba(0,0,0,.25))}
+.c .pt{align-self:flex-end;margin:0 2px 2px;background:rgba(0,0,0,.55);color:#fff;padding:0 3px;border-radius:3px;font-size:.9em}
+.c.R{background:linear-gradient(#f19b7c,#b6492b)}.c.U{background:linear-gradient(#a9d4f0,#4b8bc0)}.c.B{background:linear-gradient(#8d8380,#3a3230)}.c.W{background:linear-gradient(#f8f1d3,#cdbf8f)}.c.G{background:linear-gradient(#9bd3ae,#3b8a57)}.c.L{background:linear-gradient(#cbc5c0,#77706a)}.c.Gd{background:linear-gradient(#f1d27a,#a9842c)}
+.c.t{transform:rotate(90deg);margin:0 calc(var(--cw)*.28);opacity:.85}
+.c.tok{outline:2px dashed var(--ice);outline-offset:-2px}
+.c.back{background:var(--sb,none) center/cover,#12324a;border:2px solid var(--sd,#0a2030);box-shadow:2px 2px 0 var(--sd,#0a2030),4px 4px 0 var(--sm,#12324a),5px 5px 6px #000a}
+.c.can{box-shadow:0 0 0 2px #7fdc7f,0 0 12px rgba(12,163,12,.65)}
+.chip{font-size:9.5px;background:rgba(0,0,0,.45);border-radius:6px;padding:1px 5px;color:var(--t2);align-self:center;white-space:nowrap}
+.bar{display:flex;gap:4px;flex-wrap:wrap;flex:0 0 auto}
+.btn{background:var(--s3);border:1px solid var(--b);border-radius:7px;padding:3px 8px;color:var(--t);font-size:10.5px;white-space:nowrap}
+.btn.p{background:linear-gradient(180deg,#4db3f5,#2a82d6);border:0}.btn.on{background:var(--ice);color:#06202e;border-color:var(--ice);font-weight:700}
+.scr.phone .btn{padding:3px 6px;font-size:9.5px}
+.fr{width:max-content;max-width:660px}.fr:has(.phone){max-width:250px}.fr .cap{min-height:30px}

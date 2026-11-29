@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICEYfish: puzzles on the tabletop (mockup)</title>
+<link rel="stylesheet" href="mock-common.css">
+<style>
+.goal{display:flex;align-items:center;gap:8px;background:rgba(10,24,34,.92);border:1px solid var(--gold);border-radius:10px;padding:3px 9px;font-size:11px;flex:0 0 auto}
+.goal b{color:var(--gold)}.goal .sp{flex:1}
+.scr.phone .goal{font-size:9.5px;flex-wrap:wrap;gap:4px}
+.piles{display:flex;gap:7px;margin-left:auto;align-items:flex-end}.pile{display:flex;flex-direction:column;align-items:center;font-size:8.5px;color:var(--t2);gap:2px}
+.hint{background:rgba(250,178,25,.12);border:1px solid var(--warn);border-radius:8px;padding:3px 8px;font-size:10.5px;color:var(--t2)}
+.win{background:rgba(12,163,12,.2);border:1px solid var(--good);border-radius:8px;padding:4px 8px;font-size:11px}
+.mat{outline:2px dashed var(--gold);outline-offset:2px}
+.note{background:var(--s1);border:1px solid var(--b);border-radius:10px;padding:8px 12px;margin:8px 0;color:var(--t2)}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.ba img{max-width:100%;border-radius:10px;border:1px solid var(--b)}
+@media(max-width:1200px){.ba{grid-template-columns:1fr}}
+.sleeve-hl{outline:2px dashed var(--gold);outline-offset:3px;border-radius:6px}
+</style></head><body><div class="page">
+<h1>Puzzles on the tabletop</h1>
+<p class="lead">Mockup only. Today a puzzle is cards on a flat back-board (Before, below: the real <code>puzzle.js</code> markup and <code>puzzle.css</code>). The proposal puts the same puzzle on the Duel/Practice tabletop: <b>your own playmat</b> behind your seat, <b>your sleeves</b> on library, graveyard and exile and on the opponent's hidden hand, life and goal shown as Duel shows them. Puzzle used: <b>fast-1 “Rocks before the dragon”</b> from puzzles.json (real data). Gold dashed outlines mark <span class="src">promotion of playmat &amp; sleeves</span>.</p>
+
+<h2>Before / after (phone and desktop)</h2>
+<div class="ba"><div><div class="cap"><b>Before</b> · current puzzle screen (replica of the real markup + CSS; Scryfall images are blocked in the build sandbox, so tiles are placeholders)</div><img src="puzzle-current-desk.jpg" alt="current"><br><img src="puzzle-current-phone.jpg" alt="current phone" style="max-width:300px;margin-top:8px"></div>
+<div><div class="cap"><b>After</b> · same puzzle, same state, on the tabletop (frames below)</div><div id="after"></div></div></div>
+
+<h2>Desktop: start, mid-puzzle with a hint, solved</h2>
+<div class="g4" id="desk"></div>
+<h2>Phone portrait</h2>
+<div class="g4" id="phone"></div>
+<div class="note"><b>Controls</b> (replace <code>.pz-bar</code> and sit where Duel's step bar is): <b>Hint</b> (n of 3, never the answer) · <b>Undo</b> (one play back; today a wrong line plays out) · <b>Reset</b> (restart with the same seed) · <b>End turn</b> · <b>Give up</b>. “Attack…” stays a creature-tap flow as in Duel. The goal strip carries what <code>pz-premise</code> and <code>pz-goal</code> say now (“Win by the end of your turn 2 · opponent at 4 · turn 1 of 2”), always visible, one line, the long premise folds behind ⓘ.</div>
+<div class="note"><b>Promoting the playmat:</b> the head has <b>🎨 My playmat</b> (the same button the Duel tab has). With no look chosen, the player is dealt a random set exactly as Duel does (<code>dealLooks</code>), and a chip says “Playmat: Molten Dragon · change”. The opponent's seat gets a different set. After a solve, the banner can say “Solved on your Molten Dragon playmat” as a screenshot-friendly moment (optional).</div>
+</div>
+<script>
+const M='../../goldfish/static/looks/',sl='--sl:#e0612b';
+const cd=(n,col,o={})=>`<div class="c ${col} ${o.c||''}" ${o.s?`style="${o.s}"`:''}><span class="n">${n}</span><span class="a"></span>${o.pt?`<span class="pt">${o.pt}</span>`:''}</div>`;
+const back=(x='')=>`<div class="c back ${x}" style="--sb:url(${M}sleeve-dragon.jpg);--sd:#6a2a14;--sm:#8c3a1e"></div>`;
+const obk=()=>`<div class="c back" style="--sb:url(${M}sleeve-leviathan.jpg);--sd:#10243a;--sm:#1c3c5a"></div>`;
+const hand=(a)=>a.map(([n,c,pl])=>cd(n,c,{c:pl?'can':'',s:sl})).join('');
+const tabs='<div class="tabs"><span>Build</span><span>Mulligan</span><span>Practice</span><span>Simulate</span><span>Odds</span><span>Duel</span><span>Pod</span><span class="on">Puzzle</span></div>';
+function scr(p,o){
+ const cw=p?'--cw:34px':'--cw:48px', cwo=p?'--cw:26px':'--cw:34px';
+ return `<div class="scr ${p?'phone':'desk'}">${tabs}
+ <div class="hud" style="padding:0 3px"><span class="btn">‹ Puzzles</span><b style="color:var(--ice2);font-size:${p?10:12}px">Rocks before the dragon</b><span class="chip">Easy · Fast win</span><span class="btn sleeve-hl" style="margin-left:auto">🎨${p?'':' My playmat'}</span><span class="btn">ⓘ</span></div>
+ <div class="goal"><b>Goal</b> Win by the end of your turn 2 <span class="sp"></span><span>Turn <b>${o.turn}</b> of 2</span><span>Opp at <b>4</b></span></div>
+ <div class="seat opp" style="background-image:url(${M}mat-leviathan.jpg);${cwo}"><div class="hud"><span>Opponent</span><b class="life">4</b><span>0 lands</span><span>✋0 (hidden)</span><span class="set">🎨 Void Leviathan</span></div>
+   <div class="row"><span class="chip">no permanents</span><div class="piles"><div class="pile">${obk()}Library</div></div></div></div>
+ <div class="seat me mat" style="background-image:url(${M}mat-dragon.jpg);${cw}"><div class="hud"><span>You</span><b class="life">20</b><span>${o.mana}</span><span class="set" style="outline:1px dashed var(--gold)">🎨 Molten Dragon · change</span></div>
+   <div class="row"><span class="lbl">CREATURES</span>${o.crea||'<span class="chip">none yet</span>'}</div>
+   <div class="row"><span class="lbl">LANDS &amp; ROCKS</span>${o.lands||'<span class="chip">none yet</span>'}
+     <div class="piles">${[['Library',back('sleeve-hl')],['Graveyard',o.gy||back()],['Exile',o.ex||'<div class="c" style="outline:1px dashed #fff4;background:none;box-shadow:none"></div>']].map(([l,c])=>`<div class="pile">${c}${l}</div>`).join('')}</div></div>
+   ${o.msg?`<div class="${o.msgc||'hint'}">${o.msg}</div>`:''}
+   <div class="row hand">${hand(o.hand)}</div></div>
+ <div class="bar" style="justify-content:center"><span class="btn ${o.hint?'on':''}">💡 Hint ${o.hn||'0'}/3</span><span class="btn">↶ Undo</span><span class="btn">⟲ Reset</span>${o.won?'<span class="btn p">Next puzzle ›</span><span class="btn">Puzzles</span>':'<span class="btn">Attack…</span><span class="btn p">End turn</span><span class="btn">Give up</span>'}</div></div>`;}
+const H0=[['Mountain','L',1],['Mountain','L',1],['Sol Ring','Gd',0],['Chrome Mox','Gd',0],['Goldspan Dragon','R',0],['Lightning Bolt','R',0],['Lotus Petal','Gd',0]];
+const fr=(l,h,c)=>`<div class="fr"><div class="cap"><b>${l}</b> ${c}</div>${h}</div>`;
+const start=(p)=>scr(p,{turn:1,mana:'no mana yet',hand:H0.map(x=>x).slice(0,p?5:7)});
+const mid=(p)=>scr(p,{turn:2,mana:'mana ◐◐◐◐',lands:cd('Mountain','L',{s:sl,c:'t'})+cd('Mountain','L',{s:sl})+cd('Sol Ring','Gd',{s:sl})+cd('Chrome Mox','Gd',{s:sl}),gy:cd('Lotus Petal','Gd',{s:sl}),ex:cd('Lightning Bolt','R',{s:sl}),hand:[['Goldspan Dragon','R',1]],hint:1,hn:1,msg:'💡 Hint 1: Chrome Mox imprints a card you will not cast this turn. Which card is the dragon\'s only blocker-proof alternative?'});
+const won=(p)=>scr(p,{turn:2,mana:'',crea:cd('Goldspan Dragon','R',{pt:'4/4',s:sl}),lands:cd('Mountain','L',{s:sl})+cd('Sol Ring','Gd',{s:sl}),gy:cd('Lotus Petal','Gd',{s:sl}),hand:[],won:1,msg:'✓ Solved. Opponent 4 → 0. Streak 3 · no hint',msgc:'win'});
+document.getElementById('desk').innerHTML=fr('1 · start','' + start(0),'Playmat behind my seat, sleeves on piles; playable hand cards glow green (as Duel). Goal strip stays on top.')+fr('2 · mid-puzzle, hint open',mid(0),'Played cards go where Practice puts them: rocks in the lands row, spent cards to graveyard/exile piles with my sleeves. Hint appears as a box in my seat.');
+document.getElementById('phone').innerHTML=fr('1 · start',start(1),'Same, phone: seat piles shrink, goal strip wraps.')+fr('3 · solved',won(1),'Win banner inside the seat; Next puzzle is the primary button.')+fr('3 · solved (desktop)',won(0),'');
+document.getElementById('after').innerHTML=start(0);
+</script></body></html>
