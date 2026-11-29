@@ -1598,7 +1598,7 @@
   const tableOpen = () => {
     const v = document.body.dataset.view;
     if (v === 'table') return true;
-    const g = (v === 'duel' || v === 'pod') && document.querySelector('#tab-' + v + ' .vs-game');
+    const g = (v === 'duel' || v === 'pod' || v === 'puzzle') && document.querySelector('#tab-' + v + ' .vs-game');          // (a puzzle is a table too: its page has a .vs-game only while one is open)
     return !!g && !g.hidden;
   };
   // T-149: the bar shows only when the player is moving between pages (tab, menu, Back) or pulls the screen down from the top edge, and goes away

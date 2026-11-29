@@ -1343,6 +1343,7 @@ body.tfocus main { padding: calc(4px + env(safe-area-inset-top, 0px)) max(6px, e
 body.tfocus .focus-menu { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; min-height: 36px; padding: 2px 8px; font-size: 18px; line-height: 1; flex: none; }
 body.tfocus[data-view=duel] .topbar .focus-leave, body.tfocus[data-view=pod] .topbar .focus-leave { display: inline-flex; align-items: center; position: absolute; top: 100%; right: max(8px, env(safe-area-inset-right)); margin-top: 6px; background: var(--surface-2); }   /* T-147: hangs under the bar, so the bar itself is the same on every tab */
 body.tfocus[data-view=duel] #tab-duel > :not(.vs-game), body.tfocus[data-view=pod] #tab-pod > :not(.vs-game) { display: none !important; }
+body.tfocus[data-view=puzzle] #tab-puzzle > :not(.pz-body) { display: none !important; }          /* a puzzle on its table: nothing but the table (T-149 as Duel) */
 body.tfocus .vs-screen { min-height: 0; height: calc(100vh - var(--topbar-h) - 8px); height: calc(100dvh - var(--topbar-h) - 8px); }
 .vs-logtog { display: none; }
 @media (min-width: 1401px) and (min-height: 600px), (min-width: 1181px) and (min-height: 600px) and (not (any-pointer: coarse)) {
