@@ -53,6 +53,15 @@ MAIN 4 = session_01K5kL4X71yAbkpEVcRH5Z38 (Opus; context passed 650k). **MAIN 5 
 3. Re-create the Teach watch trigger bound to MAIN 5; archive MAIN 4 (nothing of it is unmerged; its worktrees are local only).
 4. Tell CT18 v247 is live; build v248 from the queue above.
 
+## Session naming convention (owner, 2026-11-29 ~00:50 UTC: "bring the naming conventions into order ... so we can easily track and follow each individual one")
+Title: `<WORKSTREAM> · <scope> · <status> · [<handle>]`
+- WORKSTREAM, uppercase, with the task id when there is one: `MAIN`, `T-146 LAYERS`, `T-145 HONEST CARDS`, `TEACH`, `DECKS`, `WATCH`. A new task gets `T-<id> <SHORT NAME>`.
+- scope: what this session owns (e.g. "cards A-F", "B: types & colours (layers 4-5)").
+- status: `active` / `finishing, then stop` / `stopped, awaiting merge` / `handing over to <handle>`. MAIN updates it with set_session_title whenever it changes.
+- handle in brackets, short and stable: `[MAIN 5]`, `[Rules 3]`, `[CT20]`, `[DB4]`, `[W3]`. A replacement takes the next number (CT20 -> CT21). Use the handle in PROJECT_STATE, reports and messages.
+- Tags: every session gets `iceyfish` plus one `ws:<workstream>` tag (`ws:main`, `ws:t146-layers`, `ws:t145-honest-cards`, `ws:teach`, `ws:decks`); add `ws:<new>` for new workstreams. Create sessions with the title in this form and the tags set.
+- Branches already follow `claude/<task-id>-<short-name>`; keep doing so.
+
 ## Gotchas
 - GitHub repo was renamed to skyweezydeezy/ICEYfish; the GitHub MCP only accepts repo "Goldfish-" (it redirects). PR events don't wake MAIN (Claude GitHub App not installed): use send_later check-ins ~15 min after opening a PR.
 - The coordination branch locally: use a worktree or a branch made from origin (the clone is shallow; don't reset).
