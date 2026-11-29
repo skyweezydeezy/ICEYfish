@@ -6647,7 +6647,8 @@
       if (a.copyTurn && !p.tapped && !p.wood && !g.combatDone && p.enteredTurn < g.turn && !(g.opp && g.opp.battlefield.some(q => isCreaturePerm(q) && !q.tapped && powerOf(g.opp, q) >= 3))) {          // Hall of Echoes, Mirage Mirror
         const t = g.battlefield.filter(q => q !== p && isCreaturePerm(q) && !q.token && (a.copyTurn.legendOk || !q.card.a.isLegendary) && !q.card.a.defender).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0];
         if (t && powerOf(g, t) >= 3 && canPay(actCost(g, p, a.copyTurn.cost), units().filter(u => u.src !== p)) && (() => { p.tapped = true; const ok = pay(g, actCost(g, p, a.copyTurn.cost)) != null; p.tapped = false; return ok; })()) {
-          stackRun(g, p, '~ becomes a copy of target creature until end of turn.', ev, e => { p.wood = { card: p.card, produce: p.produce, asLand: p.asLand }; p.card = t.card; know(g, p.card); p.asLand = false; p.produce = t.card.a.produce || null; p.sick = false; touch(g); }); note({ card: p.wood.card }, `becomes a copy of ${t.card.name} until end of turn`); return true;
+          const was = p.card;          // the ability may wait on the stack: p.wood is only set when it resolves
+          stackRun(g, p, '~ becomes a copy of target creature until end of turn.', ev, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(t)) return; p.wood = { card: p.card, produce: p.produce, asLand: p.asLand }; p.card = t.card; know(g, p.card); p.asLand = false; p.produce = t.card.a.produce || null; p.sick = false; touch(g); }); note({ card: was }, `becomes a copy of ${t.card.name} until end of turn`); return true;
         }
       }
       if (a.woodland && p.asLand && !p.tapped && !p.wood && !g.combatDone && p.enteredTurn < g.turn) {          // Shifting Woodland: with delirium, becomes a copy of the best creature card in the graveyard
