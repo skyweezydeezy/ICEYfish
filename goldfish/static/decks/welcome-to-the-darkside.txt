@@ -1,0 +1,88 @@
+// Welcome to the Darkside (Mikaeus, the Unhallowed)
+// Bracket 4
+// Checked by ICEYfish (v259, 20,000 games): median kill T8, 8.5% by T5, 43.2% by T7; fastest T2: 0% by T2, 0.2% by T3, 2% by T4; 13 Game Changers; was B5 -> B4: card rules B4, speed B2; B5 needs a median kill before T4
+// COMMANDER
+1 Mikaeus, the Unhallowed
+// DECK
+1 Ancient Tomb
+1 Urborg, Tomb of Yawgmoth
+1 Cabal Coffers
+1 Urza's Saga
+1 Gemstone Caverns
+1 Bojuka Bog
+1 Castle Locthwain
+1 Takenuma, Abandoned Mire
+1 Agadeem's Awakening
+1 Hagra Mauling
+1 War Room
+1 Dark Ritual
+1 Cabal Ritual
+1 Culling the Weak
+1 Sol Ring
+1 Mana Vault
+1 Grim Monolith
+1 Chrome Mox
+1 Mox Diamond
+1 Lotus Petal
+1 Arcane Signet
+1 Fellwar Stone
+1 Plague Belcher
+1 Demonic Tutor
+1 Vampiric Tutor
+1 Imperial Seal
+1 Grim Tutor
+1 Diabolic Intent
+1 Beseech the Mirror
+1 Scheming Symmetry
+1 Wishclaw Talisman
+1 Cruel Tutor
+1 Profane Tutor
+1 Demonic Consultation
+1 Entomb
+1 Necropotence
+1 Ad Nauseam
+1 Bolas's Citadel
+1 Sensei's Divining Top
+1 Night's Whisper
+1 Sign in Blood
+1 Village Rites
+1 Deadly Dispute
+1 Dark Confidant
+1 Grim Haruspex
+1 Snuff Out
+1 Deadly Rollick
+1 Fatal Push
+1 Cut Down
+1 Toxic Deluge
+1 Bloodchief's Thirst
+1 Feed the Swarm
+1 Orcish Bowmasters
+1 Opposition Agent
+1 Cabal Therapy
+1 Undying Evil
+1 Animate Dead
+1 Reanimate
+1 Walking Ballista
+1 Triskelion
+1 Blood Artist
+1 Zulaport Cutthroat
+1 Syr Konrad, the Grim
+1 Warren Soultrader
+1 Bastion of Remembrance
+1 Pitiless Plunderer
+1 The Meathook Massacre
+1 Gravecrawler
+1 Phyrexian Altar
+1 Ashnod's Altar
+1 Altar of Dementia
+1 Viscera Seer
+1 Carrion Feeder
+1 Yawgmoth, Thran Physician
+1 Exquisite Blood
+1 Sanguine Bond
+1 Vito, Thorn of the Dusk Rose
+1 Putrid Goblin
+1 Geralf's Messenger
+1 Butcher Ghoul
+1 Stitcher's Supplier
+18 Swamp

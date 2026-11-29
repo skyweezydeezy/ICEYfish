@@ -1106,6 +1106,121 @@
    "reason": "speed says B2 (median kill T8); card rules say at least B4 (11 Game Changers (B3 allows 3); 1 extra-turn card; 1 cheap two-card infinite combo (e.g. Dramatic Reversal + Isochron Scepter, 4 mana))"
   },
   {
+   "file": "fae-accompli.txt",
+   "name": "Fae Accompli (Korvold, Fae-Cursed King)",
+   "stated": 5,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 7,
+    "by2": 0,
+    "by3": 0.1,
+    "by4": 0.4,
+    "by5": 5.7,
+    "by6": 37.1,
+    "by7": 68.3,
+    "by8": 83.6,
+    "byT": 95.2,
+    "earliestKill": 2,
+    "killHist": [
+     0,
+     0.02,
+     0.085,
+     0.315,
+     5.29,
+     31.34,
+     31.27,
+     15.31,
+     7.42,
+     4.12,
+     4.83
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.94,
+    "winBy": {
+     "commander": 53.6,
+     "damage": 38.4,
+     "combo": 3.2
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "infinite mana (Basalt Monolith + Rings of Brighthearth) into Walking Ballista",
+     "share": 0.0184,
+     "avgTurn": 6.673913043478261
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Mana Vault",
+     "Grim Monolith",
+     "Chrome Mox",
+     "Mox Diamond",
+     "Lion's Eye Diamond",
+     "Jeska's Will",
+     "Demonic Tutor",
+     "Vampiric Tutor",
+     "Imperial Seal",
+     "Gamble",
+     "Worldly Tutor",
+     "Crop Rotation",
+     "Ad Nauseam",
+     "Necropotence",
+     "Bolas's Citadel",
+     "Orcish Bowmasters",
+     "Underworld Breach",
+     "Gaea's Cradle",
+     "Ancient Tomb"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 5,
+    "cheapTwoCard": [
+     {
+      "cards": [
+       "Rings of Brighthearth",
+       "Basalt Monolith"
+      ],
+      "mv": 6,
+      "does": [
+       "Infinite colorless mana"
+      ]
+     },
+     {
+      "cards": [
+       "Food Chain",
+       "Squee, the Immortal"
+      ],
+      "mv": 6,
+      "does": [
+       "Infinite colored mana that can only be spent to cast creature spells"
+      ]
+     },
+     {
+      "cards": [
+       "Food Chain",
+       "Eternal Scourge"
+      ],
+      "mv": 6,
+      "does": [
+       "Infinite colored mana that can only be spent to cast creature spells"
+      ]
+     }
+    ],
+    "floor": 4,
+    "why": [
+     "19 Game Changers (B3 allows 3)",
+     "3 cheap two-card infinite combos (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana)"
+    ]
+   },
+   "speedBracket": 3,
+   "reason": "speed says B3 (median kill T7); card rules say at least B4 (19 Game Changers (B3 allows 3); 3 cheap two-card infinite combos (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana))",
+   "version": 249,
+   "date": "2026-11-29"
+  },
+  {
    "file": "final-heaven.txt",
    "name": "Final Heaven (Tifa Lockhart)",
    "stated": 3,
@@ -4312,6 +4427,84 @@
    "reason": "speed says B2 (median kill T8); card rules say at least B4 (8 Game Changers (B3 allows 3); mass land denial: Static Orb, Winter Orb; 1 extra-turn card; 1 cheap two-card infinite combo (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana))"
   },
   {
+   "file": "welcome-to-the-darkside.txt",
+   "name": "Welcome to the Darkside (Mikaeus, the Unhallowed)",
+   "stated": 5,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0.2,
+    "by4": 2,
+    "by5": 8.5,
+    "by6": 22.4,
+    "by7": 43.2,
+    "by8": 62.6,
+    "byT": 87.5,
+    "earliestKill": 2,
+    "killHist": [
+     0,
+     0.005,
+     0.175,
+     1.86,
+     6.455,
+     13.915,
+     20.785,
+     19.38,
+     15.09,
+     9.845,
+     12.49
+    ],
+    "cmdrMedian": 6,
+    "mana4": 4,
+    "winBy": {
+     "combo": 64.2,
+     "commander": 2.1,
+     "damage": 21.2
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "Triskelion with undying from Mikaeus, the Unhallowed: it shoots, kills itself and comes back with more counters",
+     "share": 0.402,
+     "avgTurn": 7.116417910447761
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Ancient Tomb",
+     "Mana Vault",
+     "Grim Monolith",
+     "Chrome Mox",
+     "Mox Diamond",
+     "Demonic Tutor",
+     "Vampiric Tutor",
+     "Imperial Seal",
+     "Necropotence",
+     "Ad Nauseam",
+     "Bolas's Citadel",
+     "Orcish Bowmasters",
+     "Opposition Agent"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 3,
+    "cheapTwoCard": [],
+    "floor": 4,
+    "why": [
+     "13 Game Changers (B3 allows 3)",
+     "3 two-card infinite combos (all over 6 mana)"
+    ]
+   },
+   "speedBracket": 2,
+   "reason": "speed says B2 (median kill T8); card rules say at least B4 (13 Game Changers (B3 allows 3); 3 two-card infinite combos (all over 6 mana))",
+   "version": 259,
+   "date": "2026-11-29"
+  },
+  {
    "file": "winota.txt",
    "name": "Winota (Winota, Joiner of Forces)",
    "stated": null,
@@ -4451,121 +4644,6 @@
    },
    "speedBracket": 2,
    "reason": "speed says B2 (median kill T8); card rules say at least B4 (3 Game Changers (B1-B2 allow none); mass land denial: Vorinclex, Voice of Hunger)"
-  },
-  {
-   "file": "fae-accompli.txt",
-   "name": "Fae Accompli (Korvold, Fae-Cursed King)",
-   "stated": 5,
-   "verified": 4,
-   "commander": true,
-   "goldfish": {
-    "games": 20000,
-    "errors": 0,
-    "medianKill": 7,
-    "by2": 0,
-    "by3": 0.1,
-    "by4": 0.4,
-    "by5": 5.7,
-    "by6": 37.1,
-    "by7": 68.3,
-    "by8": 83.6,
-    "byT": 95.2,
-    "earliestKill": 2,
-    "killHist": [
-     0,
-     0.02,
-     0.085,
-     0.315,
-     5.29,
-     31.34,
-     31.27,
-     15.31,
-     7.42,
-     4.12,
-     4.83
-    ],
-    "cmdrMedian": 4,
-    "mana4": 4.94,
-    "winBy": {
-     "commander": 53.6,
-     "damage": 38.4,
-     "combo": 3.2
-    },
-    "topLine": {
-     "kind": "combo",
-     "text": "infinite mana (Basalt Monolith + Rings of Brighthearth) into Walking Ballista",
-     "share": 0.0184,
-     "avgTurn": 6.673913043478261
-    }
-   },
-   "field": null,
-   "rules": {
-    "gameChangers": [
-     "Mana Vault",
-     "Grim Monolith",
-     "Chrome Mox",
-     "Mox Diamond",
-     "Lion's Eye Diamond",
-     "Jeska's Will",
-     "Demonic Tutor",
-     "Vampiric Tutor",
-     "Imperial Seal",
-     "Gamble",
-     "Worldly Tutor",
-     "Crop Rotation",
-     "Ad Nauseam",
-     "Necropotence",
-     "Bolas's Citadel",
-     "Orcish Bowmasters",
-     "Underworld Breach",
-     "Gaea's Cradle",
-     "Ancient Tomb"
-    ],
-    "massLandDenial": [],
-    "extraTurns": [],
-    "twoCardInfinite": 5,
-    "cheapTwoCard": [
-     {
-      "cards": [
-       "Rings of Brighthearth",
-       "Basalt Monolith"
-      ],
-      "mv": 6,
-      "does": [
-       "Infinite colorless mana"
-      ]
-     },
-     {
-      "cards": [
-       "Food Chain",
-       "Squee, the Immortal"
-      ],
-      "mv": 6,
-      "does": [
-       "Infinite colored mana that can only be spent to cast creature spells"
-      ]
-     },
-     {
-      "cards": [
-       "Food Chain",
-       "Eternal Scourge"
-      ],
-      "mv": 6,
-      "does": [
-       "Infinite colored mana that can only be spent to cast creature spells"
-      ]
-     }
-    ],
-    "floor": 4,
-    "why": [
-     "19 Game Changers (B3 allows 3)",
-     "3 cheap two-card infinite combos (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana)"
-    ]
-   },
-   "speedBracket": 3,
-   "reason": "speed says B3 (median kill T7); card rules say at least B4 (19 Game Changers (B3 allows 3); 3 cheap two-card infinite combos (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana))",
-   "version": 249,
-   "date": "2026-11-29"
   }
  ],
  "runs": [
@@ -4853,6 +4931,32 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 6,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "welcome-to-the-darkside.txt"
+   ],
+   "version": 258,
+   "date": "2026-11-29",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 351,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 145,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "welcome-to-the-darkside.txt"
+   ],
+   "version": 259,
+   "date": "2026-11-29",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 351,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 85,
    "jobs": 4
   }
  ]
