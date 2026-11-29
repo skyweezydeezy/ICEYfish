@@ -2160,6 +2160,7 @@
         if (/^when ~ enters, if you cast it, you gain protection from everything until your next turn/i.test(line)) { a.ringProt = true; MIRP(); continue; }          // The One Ring
         if (/^(?:• )?target creature(?: you control)? gains indestructible until end of turn\.?$/i.test(line)) { a.prot = 'indOne'; MIRP(); continue; }          // Valorous Stance
         if (/^target creature you control gains protection from (?:the color of your choice|each color) until end of turn/i.test(line)) { a.prot = 'protOne'; MIRP(); continue; }          // Shelter, Sejiri Shelter, Eldritch Immunity
+        { const vm = line.match(/^target creature can't be the target of spells or abilities your opponents control this turn\. if (?:this spell|~) was kicked, that creature gets \+(\d+)\/\+(\d+) until end of turn\.?$/i); if (vm) { a.prot = 'vines'; a.kickAsk = true; a.spellFx.push({ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['hexproof'], vines: true, kickPT: { p: +vm[1], t: +vm[2] } }); rec.status = 'ok'; continue; } }          // Vines of Vastwood: hexproof (= can't be the target of opponents' spells or abilities) until end of turn; kicked: +4/+4 on the same creature
         if (/^target creature you control gains hexproof until end of turn\. create a royal role token attached to that creature/i.test(line)) { a.prot = 'hexOne'; a.spellFx.push({ type: 'royalTreat' }); MIRP(); continue; }          // Royal Treatment (the Role is p.role: +1/+1 and ward {1} while the creature stays)
         if (/^spells you control can't be countered by blue or black spells this turn, and creatures you control can't be the targets of blue or black spells this turn\.?$/i.test(line)) { a.prot = 'veil'; a.spellFx.push({ type: 'veil' }); MIRP(); continue; }          // Autumn's Veil (d.veilSeq: tryCounter0 and protectOne)
         if (/^untap target creature\. until end of turn, it gains reach, hexproof, and .whenever ~ becomes tapped, it deals damage equal to its power to up to one target creature/i.test(line)) { a.prot = 'reflex'; a.splitSecondSpell = true; a.spellFx.push({ type: 'legolasReflex' }); MIRP(); continue; }          // Legolas's Quick Reflexes (split second: no answer to it, see tryCounter)
@@ -6265,6 +6266,7 @@
     let v = 0;
     for (const f of a.spellFx) {
       if (f.type === 'ifKicked') v += fxValue(g, f.fx);
+      else if (f.kickPT) v += fxValue(g, [{ type: 'pumpOne', self: false, p: f.kickPT.p, t: f.kickPT.t, keywords: [] }]);          // Vines of Vastwood
       else if (f.type === 'kickSwap') v += fxValue(g, f.kick) - fxValue(g, f.base);
       else if (f.type === 'modal' && f.pickIf && f.pickIf.kicked) v += f.modes.map(m => fxValue(g, m)).filter(x => x > 0).sort((x, y) => y - x).slice(1).reduce((t, x) => t + x, 0);
     }
@@ -8715,7 +8717,7 @@
             break;
           }
           const LP = f.self || lockRec ? null : tgtLock(g, f);          // T-143: the target chosen when the ability went on the stack
-          if (LP && !(LP.t && lockLegal(g, LP.t, f) && !LP.t.phased && (!f.legendary || LP.t.card.a.isLegendary))) { ev.push({ type: 'note', text: `${LP.t ? LP.t.card.name + ' is no longer a legal target' : 'No target'}: the ability does nothing`, source }); break; }
+          if (LP && !(LP.t && lockLegal(g, LP.t, f) && !LP.t.phased && (!f.legendary || LP.t.card.a.isLegendary))) { ev.push({ type: 'note', text: `${LP.t ? LP.t.card.name + ' is no longer a legal target' : 'No target'}: the ${f.vines ? 'spell' : 'ability'} does nothing`, source }); break; }
           if (f.legendary) {          // Okina: "target legendary creature" (a person chooses among them, the best attacker is the default)
             const pool = g.battlefield.filter(q => isCreaturePerm(q) && q.card.a.isLegendary && !q.phased); if (!pool.length) break;
             const def = pool.filter(q => canAttack(g, q)).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0] || pool.sort((x, y) => powerOf(g, y) - powerOf(g, x))[0];
@@ -8726,9 +8728,11 @@
           const target = LP ? LP.t : f.self && source && isCreaturePerm(source) ? source : ownCreature(g, (b0 => b0 && b0.card.a.sacOnTarget && !source ? g.battlefield.filter(q => isCreaturePerm(q) && !q.card.a.sacOnTarget).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0] || null : b0)(bestCreature(g)), 'pump', source);          // a spell never targets Departed Deckhand (it would be sacrificed)
           if (lockRec) { if (target) { lockRec.map.set(f, { t: target }); lockRec.taken.add(target); } break; }
           if (target) {
-            const p = f.p === 'DRAWN' ? (g.drawnTurnN || 0) : f.p === 'X' ? countFor(g, f.count, source) : f.p, t = f.t === 'X' ? countFor(g, f.count, source) : f.t;
+            const kk = f.kickPT && g.lastCast && g.lastCast.kicked ? f.kickPT : null;          // Vines of Vastwood: kicked, the same creature also gets +4/+4
+            const p = (f.p === 'DRAWN' ? (g.drawnTurnN || 0) : f.p === 'X' ? countFor(g, f.count, source) : f.p) + (kk ? kk.p : 0), t = (f.t === 'X' ? countFor(g, f.count, source) : f.t) + (kk ? kk.t : 0);
             target.eotP = (target.eotP || 0) + p; target.eotT = (target.eotT || 0) + t;
             grantKw(g, target, f.keywords || []);
+            if (f.vines) { const vn = g.lastCast ? g.lastCast.card.name : 'Vines of Vastwood'; ev.push({ type: 'vines', phase: 'hex', text: `${vn}: ${target.card.name} can't be targeted by opponents' spells or abilities this turn`, source }); if (kk) ev.push({ type: 'vines', phase: 'pump', text: `${vn} (kicked): ${target.card.name} gets +${kk.p}/+${kk.t} until end of turn`, source }); }
             if (f.kwIf && g.battlefield.some(q => isCreaturePerm(q) && powerOf(g, q) >= f.kwIf.minPower)) grantKw(g, target, [f.kwIf.kw]);          // ferocious
             if (f.artBonus && target.card.a.isArtifact) { target.eotP = (target.eotP || 0) + f.artBonus.p; target.eotT = (target.eotT || 0) + f.artBonus.t; }          // Blacksmith's Skill: an artifact creature also gets +2/+2
             if (f.counter) addCounters(g, target, '+1/+1', f.counter, ev, source); if (f.untap) target.tapped = false;          // T-145: Biosynthic Burst (a counter, the keywords, untap: one target)
@@ -12200,7 +12204,7 @@
     if (n != null && inst._pitch) { for (const c of inst._pitch) { const hi = g.hand.indexOf(c); if (hi >= 0) { g.hand.splice(hi, 1); g.exile.push(c); } } ev.push({ type: 'note', text: `Exiled ${inst._pitch.map(c => c.card.name).join(', ')} to cast ${inst.card.name} for less` }); }
     if (n != null && inst.card.a.kicker && !inst.freeCast && !g.dry && (kickValue(g, inst.card.a) > 0.5 || (inst.card.a.kickAsk && g.ask))) {          // kicker, when the kicked part is worth something and the mana is there
       const kc = inst.card.a.kicker, X = kc.x ? allUnits(g).length - kc.generic - kc.pips.length : 0, cost = { generic: kc.generic + Math.max(0, X), pips: kc.pips, x: 0 };
-      if ((!kc.x || X >= 1) && canPay(cost, allUnits(g)) && (!(inst.card.a.kickAsk && g.ask) || decide(g, { kind: 'protect', options: ['Kick ' + costText(kc)], def: null, optional: true, why: `${inst.card.name}: pay the kicker for the extra effect`, source: inst }) != null) && pay(g, cost) != null) { inst.kicked = true; inst.kickX = X; ev.push({ type: 'note', text: `${inst.card.name} is kicked${kc.x ? ' (X = ' + X + ')' : ''}` }); }
+      if ((!kc.x || X >= 1) && canPay(cost, allUnits(g)) && (!g.ask || decide(g, { kind: 'protect', options: ['Kick ' + costText(kc)], def: kickValue(g, inst.card.a) > 0.5 ? 'Kick ' + costText(kc) : null, optional: true, why: `${inst.card.name}: pay the kicker for the extra effect`, source: inst }) != null) && pay(g, cost) != null) { inst.kicked = true; inst.kickX = X; ev.push({ type: 'note', text: `${inst.card.name} is kicked${kc.x ? ' (X = ' + X + ')' : ''}` }); ev.push({ type: 'kick', text: `${inst.card.name} is cast kicked: paid ${costText(kc)}${kc.x ? ' (X = ' + X + ')' : ''} extra`, source: inst, cost: costText(kc) }); }
     }
     if (n != null && inst.card.a.wbExtra && !inst.freeCast && !g.dry) {          // T-104: Spirit Water Revival: "you may waterbend {6}" as an additional cost, paid after the mana cost (the taps help only with it)
       const wc = { generic: inst.card.a.wbExtra, pips: [], x: 0, wb: true, wbFree: !g.ask };
@@ -16225,6 +16229,20 @@ g.actSeq = (g.actSeq || 0) + 1;
     d.hand.splice(d.hand.indexOf(c), 1); (c.card.a.prot === 'tp' ? d.exile : d.graveyard).push(c); fireCastTriggers(d, c, ev);
     ev.push({ type: 'note', text: `In response, the other player casts ${c.card.name}`, source: null }); return true;
   }
+  function vinesResponse(g, d, c, t, ev) {          // Vines of Vastwood cast in response: hexproof, so the spell or ability fizzles; kicked when {G} is spare and the creature is in combat
+    const kc = c.card.a.kicker, kcost = kc ? { generic: kc.generic, pips: kc.pips, x: 0 } : null, kp = (c.card.a.spellFx.find(f => f.kickPT) || { kickPT: { p: 4, t: 4 } }).kickPT;
+    let kick = false;
+    if (kcost && canPay(kcost, allUnits(d))) {
+      const auto = !!(t.attacking || g.battlefield.some(q => q.attacking) || d.battlefield.some(q => q.attacking));
+      kick = !d.ask ? auto : decide(d, { kind: 'protect', options: ['Kick ' + costText(kc)], def: auto ? 'Kick ' + costText(kc) : null, optional: true, why: `${c.card.name}: pay the kicker for +${kp.p}/+${kp.t} on ${t.card.name}`, source: c }) != null;
+      if (kick && pay(d, kcost) == null) kick = false;
+    }
+    c.kicked = kick; if (kick) ev.push({ type: 'kick', text: `${c.card.name} is cast kicked: paid ${costText(kc)} extra`, source: c, cost: costText(kc) });
+    grantKw(d, t, ['hexproof']);
+    ev.push({ type: 'vines', phase: 'hex', text: `${c.card.name}: ${t.card.name} can't be targeted by opponents' spells or abilities this turn`, source: c });
+    if (kick) { t.eotP = (t.eotP || 0) + kp.p; t.eotT = (t.eotT || 0) + kp.t; ev.push({ type: 'pump', perms: [t], p: kp.p, t: kp.t, source: c }); ev.push({ type: 'vines', phase: 'pump', text: `${c.card.name} (kicked): ${t.card.name} gets +${kp.p}/+${kp.t} until end of turn`, source: c }); }
+    touch(d);
+  }
   function teferiProtect(d, ev, why) {          // Teferi's Protection: life locked, protection from everything, every permanent phased out until its next turn
     d.lifeLock = true; d.protAll = true; d.phased = (d.phased || []).concat(d.battlefield.splice(0)); touch(d);
     ev.push({ type: 'note', text: `Teferi's Protection: ${d.phased.length} permanents phase out, and the player can't be hurt until its next turn${why ? ' (' + why + ')' : ''}` });
@@ -16267,6 +16285,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (pr === 'hexOne' && isCreaturePerm(t)) { if (castProtection(d, c, ev, ok)) { royalTreat(d, t, ev, c); return 'fizzle'; } }          // Royal Treatment
       if (pr === 'reflex' && isCreaturePerm(t)) { if (castProtection(d, c, ev, ok)) { legolasReflex(d, t, ev, c); return 'fizzle'; } }          // Legolas's Quick Reflexes
      if (pr === 'veil' && ((isCreaturePerm(t) && source == null) || c.card.a.vos) && cols.some(x => x === 'U' || x === 'B')) { if (castProtection(d, c, ev, ok)) { d.veilSeq = turnSeq(d); if (c.card.a.vos) d.vosSeq = turnSeq(d); return 'fizzle'; } }          // Autumn's Veil
+      if (pr === 'vines' && isCreaturePerm(t)) { if (castProtection(d, c, ev, ok)) { vinesResponse(g, d, c, t, ev); return 'fizzle'; } }          // Vines of Vastwood: in response to a spell or ability that targets the creature
       if (pr === 'indOne' && lethal && isCreaturePerm(t)) { if (castProtection(d, c, ev, ok)) { grantKw(g, t, ['indestructible']); return 'saved'; } }
       if (pr === 'protOne' && isCreaturePerm(t) && cols.length) { if (castProtection(d, c, ev, ok)) { t.protColors = new Set([...(t.protColors || []), ...(/each color/i.test(c.card.oracle_text || '') ? COLORS : cols)]); if (c.card.a.spellFx.some(f => f.type === 'draw')) draw(d, 1, ev); return 'fizzle'; } }
       if (pr === 'heroic' && val >= 5) { if (castProtection(d, c, ev, ok)) { d.battlefield.forEach(q => { grantKw(g, q, ['hexproof', 'indestructible']); }); return 'fizzle'; } }
@@ -16647,7 +16666,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   let lockRec = null;                                          // { map: effect -> { t, face, none }, taken: Set } while targets are being chosen
   const LOCKS = new WeakMap(), PENDING = new WeakMap();        // game -> locks in force while its spell resolves; spell instance -> locks (for the counter question)
   const tgtLock = (g, f) => { const m = LOCKS.get(g); if (!m || !m.map.has(f)) return undefined; const L = m.map.get(f); m.map.delete(f); return L; };          // used once
-  const lockableBase = f => f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all') || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'kwTarget';
+  const lockableBase = f => f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all') || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'kwTarget' || !!f.vines;          // f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
@@ -17884,7 +17903,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         else if (e.type === 'declare') items.push('attacks with ' + e.attackers.map(p => p.card.name).join(', '));
         else if (e.type === 'note' && /blocks|dies in combat|Extort|transform|Ring/.test(e.text)) items.push(e.text);
         else if (e.type === 'attack') items.push(e.dmg + ' combat damage got through');
-        else if (/^(?:consult|chain|chorus|exhume)$/.test(e.type) && e.text) items.push(e.text);          // T-150; CT23: chain, chorus, exhume
+        else if (/^(?:consult|chain|chorus|exhume|kick|vines)$/.test(e.type) && e.text) items.push(e.text);          // T-150; CT23: chain, chorus, exhume
         else if (e.type === 'explain' && e.text && !e.grouped) items.push(e.text);          // T-151
         else if (e.type === 'kill') items.push('☠ WINS');
       }
@@ -18082,7 +18101,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       else if (e.type === 'note' && (e.out != null || /^Combo(?: steps)?: |blocks|dies in combat|Extort|transform|Ring|Wheel|Miracle|copy|copied|is out of the game/.test(e.text))) items.push(e.text);
       else if (e.type === 'attack') items.push(e.dmg + ' combat damage got through');
       else if (e.type === 'damage' && e.n > 0) items.push(e.n + ' damage' + (isPod(g) ? ' to each opponent' : '') + (e.source && e.source.card ? ' (' + e.source.card.name + ')' : ''));
-      else if (/^(?:consult|chain|chorus|exhume)$/.test(e.type) && e.text) items.push(e.text);          // T-150: Demonic Consultation, one line per step; CT23: chain, chorus, exhume
+      else if (/^(?:consult|chain|chorus|exhume|kick|vines)$/.test(e.type) && e.text) items.push(e.text);          // T-150: Demonic Consultation, one line per step; CT23: chain, chorus, exhume
       else if (e.type === 'explain' && e.text && !e.grouped) items.push(e.text);          // T-151: planeswalker entry / loyalty, proliferate, poison, one line each
       else if (e.type === 'kill') items.push('☠ WINS');
     }
