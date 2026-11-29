@@ -23,3 +23,33 @@
 @media (max-width: 600px) { .cs-row { gap: 8px; } .cs-slot .mtg, .cs-slot .cs-card { --cw: min(76px, 24vw); } .cs-cap { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .cs-slot { transition: none; } }
 body:has(.cs-ov) .zoom { z-index: 950; }          /* hovering a card of the spotlight still opens the big picture, above the overlay */
+
+/* Slow replay (T-148 step 2): a dock under the table, one engine event at a time */
+.cs-sl { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(6px + env(safe-area-inset-bottom)); z-index: 880; width: min(680px, 98vw); box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; background: rgba(10, 24, 34, .97); border: 1px solid #2b4a60; border-left: 4px solid #f5d17a; border-radius: 10px; padding: 6px 10px; color: #e8f4ff; font-size: 13px; box-shadow: 0 6px 24px rgba(0, 0, 0, .6); touch-action: pan-y; }
+.cs-slc { grid-row: span 2; width: 58px; aspect-ratio: 5 / 7; display: block; }
+.cs-slc .mtg { --cw: 58px; width: 58px; aspect-ratio: 5 / 7; display: block; box-shadow: 0 0 0 2px #f5d17a, 0 0 14px rgba(245, 209, 122, .6); border-radius: 5px; }
+.cs-slc .mtg img { width: 100%; height: 100%; border-radius: 5px; }
+.cs-slc:empty { display: none; }
+.cs-slc:empty ~ * { grid-column: 1 / -1; }
+.cs-slt { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-height: 7.5em; overflow: auto; }
+.cs-sln { font-size: 10.5px; color: #8fa8ba; }
+.cs-slx { color: #e8f4ff; }
+.cs-slb { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.cs-slb button, .cs-slb select { min-height: 32px; }
+.vs-game .mtg.cs-hl, .table .mtg.cs-hl { outline: 3px solid #f5d17a; outline-offset: 1px; box-shadow: 0 0 18px 4px rgba(245, 209, 122, .7); z-index: 5; position: relative; }
+body.cs-slowing .vs-game { padding-bottom: 120px; }
+@media (max-width: 600px) { .cs-sl { font-size: 12px; padding: 5px 7px; } .cs-slc, .cs-slc .mtg { width: 44px; --cw: 44px; } .cs-slt { max-height: 5em; } }
+@media (max-height: 460px) { .cs-slt { max-height: 3.4em; } .cs-slc { display: none; } }
+
+/* Explain (T-148 step 3): "how it works" as the last step of the spotlight; the detail folds behind the ⓘ */
+.cs-more summary { cursor: pointer; display: inline-block; color: #8fd8ff; font-size: 12px; list-style: none; }
+.cs-more summary::-webkit-details-marker { display: none; }
+.cs-more[open] summary { margin-bottom: 3px; }
+.cs-more .cs-steps { display: block; }
+
+/* Game-ender offer (T-148 step 4): one short line, the detail behind the ⓘ, one word button */
+.cs-offer { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.cs-offer .cs-ol { color: #f5d17a; font-weight: 600; }
+.cs-offer .cs-more { display: inline; }
+.cs-offer .cs-more[open] { display: block; flex-basis: 100%; }
+.cs-offer .cs-replay { min-height: 30px; }

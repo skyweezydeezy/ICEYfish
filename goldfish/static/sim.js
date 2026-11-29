@@ -293,6 +293,7 @@
     [f => f.type === 'extraCombat' && f.landOnly, /^only land creatures can attack during that combat phase\.?$/i],          // Bumi, Unleashed
     [f => f.type === 'tutor' && f.auraAttach, /^(?:if ~ is still on the battlefield, put that aura card onto the battlefield attached to it|otherwise, reveal the aura card and put it into your hand(?:\. then shuffle)?|then shuffle)\.?$/i],          // Auratouched Mage
     [f => f.type === 'token' && (f.subtypes || []).includes('Spider') && f.n === 'X', /^prevent all combat damage that would be dealt this turn by non-spider creatures\.?$/i],          // Arachnogenesis: the engine's opponent never attacks you, so there is no combat damage to prevent (X is 0)
+    [f => f.type === 'floodLand', /^it's an island in addition to its other types for as long as it has a flood counter on it\.?$/i],          // Eluge (floodLand: the counter is other.flood, which layer 4 reads as an added Island)
     [f => f.type === 'damage' && f.multi, /^choose any target, then choose another target for each time ~ was kicked\.?$/i],          // Comet Storm (the kicker count picks the extra creatures)
     [f => f.type === 'removal' && f.oppDraw, /^its controller draws (?:a|one|two|three|\d+) cards?\.?$/i],          // Ertai Resurrected
   ];
@@ -958,6 +959,8 @@
         if (/^whenever another nontoken creature you control dies, target opponent may have you draw a card\. if they don't, you may put a creature card with equal or lesser toughness from your hand onto the battlefield\.?$/i.test(raw)) { a.triggers.push({ kinds: ['dies'], who: 'another nontoken creature you control', nontoken: true, fx: [{ type: 'baneChoice' }], text: raw }); rec.status = 'ok'; continue; }          // T-145 Bane, Lord of Darkness
         if (/^target player discards two cards\. that player may copy ~ and may choose a new target for that copy\.?$/i.test(line)) { a.spellFx.push({ type: 'oppDiscard', n: 2, random: false, each: false, crime: true, chain: 'smog' }); rec.status = 'ok'; continue; }          // T-145 Chain of Smog
         if (/^return target nonland permanent to its owner's hand\. then that permanent's controller may sacrifice a land of their choice\. if the player does, they may copy ~ and may choose a new target for that copy\.?$/i.test(line)) { a.spellFx.push({ type: 'bounce', what: 'nonland', crimeT: 'nonland permanent', chain: 'vapor' }); rec.status = 'ok'; continue; }          // T-145 Chain of Vapor
+        if (/^when ~ enters, if it's your main phase, there is an additional combat phase after this phase followed by an additional main phase\. when you next attack this turn, untap each creature you control\.?$/i.test(raw)) { a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'extraCombat' }, { type: 'untapOnNextAttack' }], text: raw }); rec.status = 'ok'; continue; }          // T-145 All-Out Assault (the extra main phase is the postcombat main phase that follows)
+        if (/^whenever ~ deals combat damage to a player, put a \+1\/\+1 counter on it\. when you do, you may remove a counter from another target permanent or opponent\.?$/i.test(raw)) { a.triggers.push({ kinds: ['combatDamage'], who: '~', fx: [{ type: 'counters', kind: '+1/+1', n: 1, scope: 'self', other: false, excl: false, types: ['it'] }, { type: 'removeCounterOther' }], text: raw }); rec.status = 'ok'; continue; }          // T-145 Etched Slith
         if (/^whenever an enchantment you control enters, create a 2\/2 white cat creature token\. if that enchantment is an aura, you may attach it to the token\.?$/i.test(raw)) { a.triggers.push({ kinds: ['permEtb'], other: false, nontoken: false, filter: 'enchantment', fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 2, colors: ['W'], subtypes: ['Cat'], keywords: [], artifact: false, name: 'Cat' }, { type: 'attachAuraToNew', sub: 'Cat' }], text: raw }); rec.status = 'ok'; continue; }          // T-145 Ajani's Chosen
         if (/^whenever (?:an equipment you control enters|~ or another equipment you control enters), you may attach (?:it|that equipment) to target creature you control\.?$/i.test(raw)) { a.triggers.push({ kinds: ['permEtb'], other: false, nontoken: false, filter: 'artifact', fx: [{ type: 'attachSubject' }], text: raw }); rec.status = 'ok'; continue; }          // Sigarda's Aid, Hammer of Nazahn
         if (/^when (?:~|this creature) enters, exile up to two target artifacts and\/or enchantments\.?$/i.test(raw)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'removal', how: 'exile', what: 'artOrEnch' }, { type: 'removal', how: 'exile', what: 'artOrEnch' }], text: raw }); rec.status = 'ok'; rec.tag = undefined; continue; }          // Angel of the Ruins
@@ -1090,6 +1093,7 @@
         if (/^at the beginning of combat on your turn, create a 2\/1 blue phyrexian myr artifact creature token\. then you may choose a token you control\. if you do, each other token you control becomes a copy of that token\.?$/i.test(line)) { a.triggers.push({ kinds: ['combat'], fx: parseEffects('Create a 2/1 blue Phyrexian Myr artifact creature token.').fx.concat([{ type: 'brudiclad' }]), text: raw }); rec.status = 'ok'; continue; }          // Brudiclad, Telchor Engineer (T-145)
         if (/^whenever ~ deals combat damage to a player, roll a d20\. when you do, put x \+1\/\+1 counters on each of up to two target creatures, where x is the result\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], fx: [{ type: 'd20', what: 'counters' }], who: '~', text: raw }); rec.status = 'ok'; continue; }          // Ancient Bronze Dragon (T-145)
         if (/^at the beginning of your upkeep, you may discard all the cards in your hand\. if you do, draw that many cards\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'discardHandDraw', per: 'hand' }]); continue; }          // Forgotten Creation (T-145)
+        if (/^whenever ~ attacks, mill three cards\. you may put a land card from among them into your hand\.?$/i.test(line)) { TR(['attack'], [{ type: 'millLandHand', n: 3 }]); continue; }          // Six (Teach #262)
         if (/^whenever ~ attacks, you may discard your hand\. if you do, draw a card for each player being attacked\.?$/i.test(line)) { TR(['attack'], [{ type: 'discardHandDraw', per: 'attacked' }]); continue; }          // Amber Gristle O'Maul (T-145)
         if (/^whenever you attack, until end of turn, target attacking creature gets \+1\/\+1 for each other attacking creature and gains double strike\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'attackerPump', perOther: 1, keywords: ['double strike'] }], { once: true }); continue; }          // Paladin Class, level 3
         if (/^when ~ enters, if (?:he|she|it|they) was cast, return target creature card from your graveyard to the battlefield\.?$/i.test(line)) { TR(['etb'], [{ type: 'reanimate', from: 'own', zombie: false }], { cond: { kind: 'wasCast' } }); continue; }          // Anti-Venom
@@ -8091,6 +8095,16 @@
           if (!decline) { draw(g, 1, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${g.opp ? 'the opponent has you draw a card' : 'you draw a card'}`, source }); }
           else { g.hand.splice(g.hand.indexOf(el), 1); enterWithTriggers(g, el, {}, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the opponent declines: ${el.card.name} is put onto the battlefield from your hand`, source }); }
           break; }
+        case 'untapOnNextAttack': g.untapNextAttack = g.turn; break;          // T-145 All-Out Assault: when you next attack this turn, untap each creature you control
+        case 'removeCounterOther': {          // T-145 Etched Slith: you may remove a counter from another target permanent or opponent: a -1/-1 counter of yours first, else the opponent's best permanent with a +1/+1, loyalty or other counter
+          const mineNeg = g.battlefield.find(q => q !== source && (q.counters || 0) < 0);
+          if (mineNeg) { mineNeg.counters++; touch(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a -1/-1 counter is removed from ${mineNeg.card.name}`, source }); break; }
+          const d = g.opp; if (!d) break; const has = q => (q.counters || 0) > 0 || (q.loyalty || 0) > 0 || Object.values(q.other || {}).some(v => v > 0);
+          const t = d.battlefield.filter(q => q !== source && has(q) && targetable(d, q)).sort((x, y) => threat(d, g, y) - threat(d, g, x))[0]; if (!t) break;
+          if ((t.counters || 0) > 0) t.counters--; else if ((t.loyalty || 0) > 0) t.loyalty--; else { const k = Object.keys(t.other || {}).find(x => t.other[x] > 0); t.other[k]--; }
+          touch(d); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a counter is removed from the opponent's ${t.card.name}`, source });
+          if (t.card.a.isPlaneswalker && (t.loyalty || 0) <= 0 && d.battlefield.includes(t)) { leavePerm(d, t, ev, 'graveyard'); flushLeaves(d, ev); }
+          break; }
         case 'attachAuraToNew': {          // T-145 Ajani's Chosen: "if that enchantment is an Aura, you may attach it to the token": when the token is the better host
           if (!subject || !g.battlefield.includes(subject) || !subject.card.a.isAura || subject.bestowed) break;
           const nt = g.battlefield.slice().reverse().find(q => q.token && isCreaturePerm(q) && hasSubtype(q.card, [f.sub.toLowerCase()])); if (!nt || subject.attachedTo === nt.iid) break;
@@ -9682,6 +9696,18 @@
           const best = spreeModes(g, { spree: f.modes })[0];
           const ms = lc ? lc.map(ix => f.modes[ix]) : best ? [best] : [];
           for (const m of ms) if (m && m.fx.length) applyEffects(g, m.fx, source, ev, m.fx.some(x => x.type === 'copyToken') ? (g.battlefield.filter(q => !q.token && !q.asLand && (isCreaturePerm(q) || q.card.a.isArtifact) && !q.card.a.isLegendary).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0] || subject) : subject);
+          break;
+        }
+        case 'millLandHand': {                                                                               // Six: mill N, then you may put a land card from among the milled cards into your hand (a person is asked)
+          const before = new Set(g.graveyard);
+          applyEffects(g, [{ type: 'mill', n: f.n }], source, ev, subject);
+          const name = source && source.card ? source.card.name : 'Six', milled = g.graveyard.filter(i => !before.has(i)), lands = milled.filter(i => i.card.a.isLand), ctx = tutorContext(g);
+          const need = new Map(lands.map(i => [i, (g.dry ? 0 : evalLandChoice(g, { inst: i, mdfc: false })) * 1000 + tutorScore(g, i, ctx)]));          // the land the mana base needs most
+          lands.sort((x, y) => need.get(y) - need.get(x));
+          let pick = lands[0] || null;
+          if (lands.length && g.ask && !g.dry) pick = decide(g, { kind: 'target', what: 'graveyard', options: lands.slice(), def: pick, optional: true, dest: 'hand', source: source || null });
+          if (pick && lands.includes(pick)) { g.graveyard.splice(g.graveyard.indexOf(pick), 1); g.hand.push(pick); ev.push({ type: 'tutor', inst: pick, source }); ev.push({ type: 'note', text: `${name}: ${pick.card.name} from among the ${milled.length} milled cards goes into your hand`, source }); }
+          else ev.push({ type: 'note', text: `${name}: ${milled.length ? (lands.length ? 'no land taken' : 'no land among the ' + milled.length + ' milled cards') : 'nothing was milled'}`, source });
           break;
         }
         case 'millGrab': {                                                                                   // Smuggler's Surprise: mill four, up to two creature and/or land cards among them to your hand
@@ -15270,6 +15296,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       } }
       if (g.opp && !g.dry && attackers.length > 1 && otherPlayers(g).some(o => (tableHas(o, 'mirriLimit') && o.battlefield.some(q => q.card.a.mirriLimit && q.tapped)))) attackers = attackers.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x)).slice(0, 1);          // Mirri: no more than one attacker
       attackers.forEach(p => { if (!hasKw(g, p, 'vigilance')) { if (!p.tapped && p.eotTapDmg === turnSeq(g) && !g.dry) (p._tapHit = true); p.tapped = true; } p.attacking = true; p.attackedTurn = g.turn; p.atkN = (p.atkTurn === g.turn ? p.atkN || 0 : 0) + 1; p.atkTurn = g.turn; });
+      if (g.untapNextAttack === g.turn && !g.dry) { g.untapNextAttack = null; g.battlefield.forEach(q => { if (isCreaturePerm(q)) q.tapped = false; }); ev.push({ type: 'note', text: 'You attacked: untap each creature you control (All-Out Assault)' }); }          // T-145 All-Out Assault: "when you next attack this turn"
       if (g.opp && !g.dry) for (const p of attackers) if (p._tapHit) { p._tapHit = false; ev.push({ type: 'note', text: `${p.card.name} became tapped: it deals damage equal to its power to a creature`, source: p }); applyEffects(g, [{ type: 'burnCreature', n: Math.max(0, powerOf(g, p)) }], p, ev, null); }          // Legolas's Quick Reflexes
       g.maxAttackers = Math.max(g.atkCountTurn === g.turn ? g.maxAttackers || 0 : 0, attackers.length); g.atkCountTurn = g.turn;
       if (!g.dry) { const rd = (tableHas(g, 'coolGain') ? g.battlefield.filter(q => q.card.a.coolGain) : []).reduce((t, q) => t + q.card.a.coolGain, 0), kf = rd ? attackers.filter(x => hasKw(g, x, 'flying') || hasKw(g, x, 'haste')).length : 0; if (kf) { g.cool = (g.cool || 0) + rd * kf; ev.push({ type: 'note', text: `You get ${rd * kf}% cooler (${g.cool}% cool)` }); } }          // Rainbow Dash
@@ -18253,9 +18280,9 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!vapor && !g.hand.length) { ev.push({ type: 'chain', phase: 'decline', text: `${who(g)} has no cards in hand: ${name} is not copied` }); return; }
       const dflt = vapor ? g.battlefield.some(q => !q.asLand && threat(g, d, q) > 2) && lands.length > 2 : g.hand.length > 0;
       const yes = d.ask && !d.dry ? decide(d, { kind: 'protect', options: [vapor ? 'Sacrifice a land and copy' : 'Copy'], def: dflt ? (vapor ? 'Sacrifice a land and copy' : 'Copy') : null, optional: true, why: `Copy ${name} with a new target`, source: source || null }) != null : dflt;
-      if (!yes) { ev.push({ type: 'chain', phase: 'decline', text: `${who(d)} may copy ${name} but does not` }); return; }
+      if (!yes) { ev.push({ type: 'chain', phase: 'decline', text: `${who(d)} ${d === g0 ? 'may copy' : 'may copy'} ${name} but ${d === g0 ? 'do' : 'does'} not` }); return; }
       if (vapor) sacPerm(d, lands[0], ev);
-      ev.push({ type: 'chain', phase: 'pay', player: d, text: `${who(d)} ${vapor ? 'sacrifices a land and ' : ''}copies ${name}, aimed at ${g === g0 ? 'you' : 'the opponent'}`, source });
+      ev.push({ type: 'chain', phase: 'pay', player: d, text: `${who(d)} ${vapor ? (d === g0 ? 'sacrifice' : 'sacrifices') + ' a land and ' : ''}${d === g0 ? 'copy' : 'copies'} ${name}, aimed at ${g === g0 ? 'you' : 'the opponent'}`, source });
       chainCopy(d, f, null, ev, depth + 1, g0, name);
     } finally { d.opp = o0; }
   }
