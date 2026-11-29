@@ -86,6 +86,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   check('...and it comes back when switched on again', (await p.$$('.cs-offer')).length > 0);
   // ---- Practice: autopilot turns until the goldfish is dead by a combo ----
   await p.click('[data-tab=table]').catch(() => {});
+  await p.evaluate(() => { const f = document.querySelector('#tFast'); if (f && !f.checked) f.click(); });
   let pf = null;
   for (let k = 0; k < 14 && !pf; k++) {
     await p.click('#tNew'); await p.waitForFunction(() => window.__isf.game, null, { timeout: 30000 });
