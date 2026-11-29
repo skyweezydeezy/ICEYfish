@@ -300,7 +300,7 @@
   const ABS_C = [
     [f => f.haste || (f.type === 'token' && (f.keywords || []).includes('haste')), /^(?:that token gains|(?:they|those tokens) gain) haste(?: until end of turn)?\.?$/i],          // Ovika, Helm of the Host
     [f => f.type === 'insurrection', /^they gain haste until end of turn\.?$/i],          // Insurrection (every creature it takes has haste)
-    [f => f.sacEnd, /^sacrifice (?:it|them) at the beginning of the next end step\.?$/i],          // Lagomos
+    [f => f.sacEnd, /^sacrifice (?:it|them|that token) at the beginning of the next end step\.?$/i],          // Lagomos
     [f => f.mustAtk, /^that token attacks this combat if able\.?$/i],          // Howlsquad Heavy
     [f => f.untap, /^untap (?:it|that creature)\.?$/i],          // Magic Damper, Octopus Form
         [f => f.lifeOwn, /^you gain life equal to the number of creatures you controlled that were destroyed this way\.?$/i],          // Kaya's Wrath
@@ -325,6 +325,7 @@
       || (has(f => f.halfBless) && /^if you have the city's blessing, instead each opponent sacrifices half the creatures they control of their choice, rounded up\.?$/i.test(t))          // Vona's Hunger
       || (has(f => f.countersSelf) && /^put a \+1\/\+1 counter on (?:~|this creature) for each creature destroyed this way\.?$/i.test(t))          // Whiptongue Hydra
       || (has(f => f.mainOnly) && /^if you cast ~ during your main phase, you may exile up to one other target artifact or enchantment\.?$/i.test(t))          // Return to Dust
+      || (has(f => f.type === 'sacDraw') && /^if you do, draw (?:a card|two cards)\.?$/i.test(t))          // Witherbloom Charm
       || (has(f => f.phase) && /^it phases out\.?$/i.test(t))          // Slip Out the Back
       || (has(f => f.type === 'preventToYou') && /^prevent all damage that would be dealt to you this turn\.?$/i.test(t))          // Riot Control
       || (has(f => f.type === 'damage' && f.exileDies) && /^if a permanent dealt damage this way would die this turn, exile it instead\.?$/i.test(t))          // Spikefield Hazard
@@ -738,7 +739,7 @@
       if (mk.length && /(?:^|\. )(?:that token gains|(?:they|those tokens) gain) haste(?: until end of turn)?\.?(?= |$)/i.test(text)) for (const f of mk) { if (f.type === 'copyToken') f.haste = true; else if (!(f.keywords || []).includes('haste')) f.keywords = (f.keywords || []).concat('haste'); }          // Ovika, Helm of the Host
       if ((pm = text.match(/^put an? \+1\/\+1 counter on target creature you control\. it gains ([a-z ,]+?) until end of turn\.?$/i)) && kwList(pm[1]).length > 1) for (const f of fx) if (f.type === 'counters' && f.scope === 'target') f.gainKw = kwList(pm[1]);          // Gaea's Gift: several keywords (one keyword is CT16's KWS rule)
       if (/a copy of equipped creature/i.test(text)) for (const f of fx) if (f.type === 'copyToken') f.equipped = true;          // Helm of the Host: the creature this Equipment is attached to
-      if (mk.length && /(?:^|\. )sacrifice (?:it|them) at the beginning of the next end step\.?$/i.test(text)) for (const f of mk) f.sacEnd = true;          // Lagomos, Hand of Hatred
+      if (mk.length && /(?:^|\. )sacrifice (?:it|them|that token) at the beginning of the next end step\.?$/i.test(text)) for (const f of mk) f.sacEnd = true;          // Lagomos, Hand of Hatred
       if (mk.length && /(?:^|\. )that token attacks this combat if able\.?$/i.test(text)) for (const f of mk) f.mustAtk = true;          // Howlsquad Heavy
       if (/(?:^|\. )untap (?:it|that creature)\.?$/i.test(text)) for (const f of fx) if (f.type === 'pumpOne' && !f.self) f.untap = true;          // Magic Damper, Octopus Form
       if ((pm = text.match(/^put an? \+1\/\+1 counter on target creature you control\. it gains ([a-z ,]+?) until end of turn\.?$/i)) && kwList(pm[1]).length) for (const f of fx) if (f.type === 'counters' && f.scope === 'target') f.gainKw = kwList(pm[1]);          // Gaea's Gift, Origin of Metalbending
@@ -752,6 +753,9 @@
     if (/^create x 1\/1 white soldier creature tokens\. if x is 5 or more, destroy all other creatures\.?$/i.test(text.trim())) { for (const f of fx) if (f.type === 'token') f.markNew = true; fx.push({ type: 'wrath', minPower: 0, minX: 5, keepMarked: true }); neutral = false; }          // Martial Coup: the new Soldiers survive
     if (/^you gain x life\. create x 1\/1 colorless phyrexian mite artifact creature tokens with toxic 1 and ["“](?:this token|~) can't block\.["”]? if x is 5 or more, destroy all other creatures\.?/i.test(text.trim().replace(/\s*\([^)]*\)\s*$/, ''))) { for (const f of fx) if (f.type === 'token') f.markNew = true; fx.push({ type: 'wrath', minPower: 0, minX: 5, keepMarked: true }); neutral = false; }          // T-145 batch 4: White Sun's Twilight: the new Mites survive
     if (/^put a \+1\/\+1 counter on each creature target player controls\. target creature gains your choice of double strike or lifelink until end of turn\.?$/i.test(text.trim())) { fx.push({ type: 'kwTarget', keywords: ['double strike', 'lifelink'], pickOne: true }); neutral = false; }          // T-145 batch 5: Practiced Offense (your choice of one keyword: lifelink when your life is low, else double strike)
+    if (/^exile target creature you control, then return that card to the battlefield under its owner's control\. create /i.test(text.trim())) fx.unshift({ type: 'flickerOwn' });          // T-145 batch 5: Personify
+    if (/^(?:• )?you may sacrifice a permanent\. if you do, draw two cards\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'sacDraw', sub: null, n: 2 }); neutral = false; }          // T-145 batch 5: Witherbloom Charm (mode 1)
+    if (/^put an oil counter on ~, then create an x\/1 red phyrexian horror creature token with trample and haste, where x is the number of oil counters on ~\./i.test(text.trim())) { const c0 = fx.findIndex(f => f.type === 'counters' && f.kind === 'oil'), t0 = fx.findIndex(f => f.type === 'token'); if (c0 > t0 && t0 >= 0) { const [cf] = fx.splice(c0, 1); fx.splice(t0, 0, cf); } for (const f of fx) if (f.type === 'token') f.xOil = true; }          // T-145 batch 5: Urabrask's Forge: the counter first, then X = the oil counters
     if (/^you gain life equal to the sacrificed permanent's mana value\. draw two cards\.?$/i.test(text.trim())) fx.unshift({ type: 'gainLife', n: 'SACMV' });          // T-145 batch 4: Reckoner's Bargain
     if (/^search your library for up to x basic land cards, where x is the greatest power among creatures you control\. put those cards onto the battlefield tapped, then shuffle\.?$/i.test(text.trim())) for (const f of fx) if (f.type === 'ramp') f.bfPower = true;          // T-145 batch 4: Traverse the Outlands
     if (/^each opponent sacrifices a creature of their choice\. if you have the city's blessing, instead each opponent sacrifices half the creatures they control of their choice, rounded up\.?$/i.test(text.trim())) for (const f of fx) if (f.type === 'edict') f.halfBless = true;          // T-145 batch 4: Vona's Hunger
@@ -1751,6 +1755,10 @@
         if (/^web-slinging ((?:\{[^}]+\})+)$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Spider-Sense: an alternative cost for a counterspell
         if (/^whenever a creature you control with deathtouch deals combat damage to a player, that player gets two poison counters\.?$/i.test(line)) { a.fynn = 2; rec.status = 'ok'; continue; }          // Fynn, the Fangbearer
         if (/^whenever another zombie you control dies, if it didn't have decayed, create a 2\/2 black zombie creature token with decayed\.?$/i.test(line)) { a.wilhelt = true; rec.status = 'ok'; continue; }          // Wilhelt, the Rotcleaver
+        if (/^at the beginning of your end step, you may sacrifice a zombie\. if you do, draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'sacDraw', sub: 'zombie', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // T-145 batch 5: Wilhelt, the Rotcleaver
+        if (/^(?:landfall — )?whenever a land you control enters, create a 0\/1 green plant creature token\. if you control seven or more lands with different names, create a 2\/2 black zombie creature token instead\.?$/i.test(line)) { a.triggers.push({ kinds: ['landfall'], fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 0, t: 1, colors: ['G'], subtypes: ['Plant'], keywords: [], artifact: false, name: 'Plant', altSeven: { name: 'Zombie', p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'] } }], text: raw }); rec.status = 'ok'; continue; }          // T-145 batch 5: The Necrobloom
+        if (/^at the beginning of your upkeep, put a night counter on ~\. then if it has eight or more night counters on it, remove all of them and create eight colorless snow artifact tokens named replicated ring with .*$/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'counters', kind: 'night', n: 1, scope: 'self', other: false, excl: false, types: [] }, { type: 'ctrThreshold', kind: 'night', min: 8, then: [{ type: 'token', n: 8, tapped: false, creature: false, artifact: true, colors: [], subtypes: [], keywords: [], name: 'Replicated Ring', text: '{T}: Add one mana of any color.' }] }], text: raw }); rec.status = 'ok'; continue; }          // T-145 batch 5: Replicating Ring
+        if (/^when ~ enters, exile target permanent card from your graveyard\. you may play that card for as long as it remains exiled\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'yardPlay' }], text: raw }); rec.status = 'ok'; continue; }          // T-145 batch 5: Savvy Trader
         if ((bm = line.match(/^each (\w+) you control enters with an additional \+1\/\+1 counter on it\.?$/i))) { a.tribeEtbCounter = singular(bm[1]).toLowerCase(); rec.status = 'ok'; continue; }          // Dragonstorm Globe
         if (/^when ~ enters, double the number of \+1\/\+1 counters on ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'doubleSelfCounters' }], text: raw }); rec.status = 'ok'; continue; }          // Voracious Hydra's first mode
         if (/^at the beginning of combat on your turn, create x tokens that are copies of another target creature you control, where x is one plus the number of instant and sorcery spells you've cast this turn\. they gain haste\. exile them at the beginning of the next end step\.?$/i.test(line)) { a.triggers.push({ kinds: ['combat'], fx: [{ type: 'rionya' }], text: raw }); rec.status = 'ok'; continue; }          // Rionya, Fire Dancer
@@ -7775,7 +7783,9 @@
       switch (f.type) {
         case 'attachLastToken': if (source && g._lastTok && g.battlefield.includes(g._lastTok) && g.battlefield.includes(source)) { source.attachedTo = g._lastTok.iid; touch(g); } break;
         case 'token': {
-          const spec = Object.assign({}, f);
+          let spec = Object.assign({}, f);
+          if (f.altSeven && new Set(g.battlefield.filter(q => q.asLand && !q.phased).map(q => q.card.name)).size >= 7) spec = Object.assign({}, f, f.altSeven, { altSeven: null });          // The Necrobloom: seven lands with different names: a 2/2 Zombie instead
+          if (f.xOil) { spec.p = source && source.other ? source.other.oil || 0 : 0; }
           if (spec.p === 'X' || spec.t === 'X') { const x = countFor(g, f.count, source); if (spec.p === 'X') spec.p = x; if (spec.t === 'X') spec.t = x; }
           if (f.minX && !(spec.p >= f.minX)) break;          // rules batch 53: Chrome Host Seedshark (incubate 0 makes nothing)
           const e0 = ev.length, yd = f.ifYard && g._spellInst && (g._spellInst.castYardNow || g._spellInst.yardCastTurn === g.turn);          // Increasing Devotion: ten when it was cast from a graveyard
@@ -7924,6 +7934,18 @@
           break;
         } break;
         case 'gainLife': gainLife(g, n, ev, source); break;
+        case 'sacDraw': {          // Wilhelt (a Zombie), Witherbloom Charm (a permanent): "you may sacrifice ...; if you do, draw": the autopilot gives up only a token (or a decayed Zombie); a person is asked
+          const pool = g.battlefield.filter(q => !q.phased && !q.card.commander && (f.sub ? isCreaturePerm(q) && hasSubtype(q.card, [f.sub]) : true)).sort((x, y) => ((x.token || x.decayed) ? 0 : 1) - ((y.token || y.decayed) ? 0 : 1) || (isCreaturePerm(x) ? creatureValue(g, x) : 0) - (isCreaturePerm(y) ? creatureValue(g, y) : 0));
+          const v = pool.find(q => q.token || q.decayed);
+          if (!v || (g.ask && !askUse(g, `sacrifice ${v.card.name}: draw ${f.n === 1 ? 'a card' : f.n + ' cards'}`, source ? source.card.name : 'Sacrifice', source, v))) break;
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you sacrifice ${v.card.name} and draw ${f.n === 1 ? 'a card' : f.n + ' cards'}`, source }); sacEvent(g, v, ev); leavePerm(g, v, ev); flushLeaves(g, ev); draw(g, f.n, ev); break; }
+        case 'ctrThreshold': {          // Replicating Ring: with enough counters of a kind on it, remove them all and do the rest
+          if (!source || !g.battlefield.includes(source) || ((source.other && source.other[f.kind]) || 0) < f.min) break;
+          source.other = Object.assign({}, source.other, { [f.kind]: 0 }); touch(g); ev.push({ type: 'note', text: `${source.card.name}: ${f.min} ${f.kind} counters are removed`, source }); applyEffects(g, f.then, source, ev, subject); break; }
+        case 'yardPlay': {          // Savvy Trader: exile a permanent card from your graveyard; you may play it for as long as it remains exiled
+          const landOk = g.landsPlayedThisTurn < landsAllowed(g), pool = g.graveyard.filter(i => !i.card.commander && i.card.a.isPermanent !== false && !/\b(?:Instant|Sorcery)\b/.test(i.card.type_line || '') && (!i.card.a.isLand || landOk));
+          const best = pool.sort((x, y) => (y.card.a.isLand ? 0 : reanimateValue(g, y)) - (x.card.a.isLand ? 0 : reanimateValue(g, x)))[0]; if (!best) break;
+          g.graveyard.splice(g.graveyard.indexOf(best), 1); best.temp = g.turn + 999; g.hand.push(best); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${best.card.name} is exiled from your graveyard: you may play it for as long as it remains exiled`, source }); break; }
         case 'preventToYou': g.dmgShield = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : (g.lastCast ? g.lastCast.card.name + ': ' : '')}all damage that would be dealt to you is prevented this turn`, source }); break;          // T-145 batch 4: Riot Control
         case 'energyOr': {          // Rush of Inspiration: "discard a card at random unless you pay {E}{E}"
           if ((g.energy || 0) >= f.n) { payEnergy(g, f.n); ev.push({ type: 'note', text: `Paid ${f.n} energy: no discard`, source }); } else if (g.hand.length) discardRandom(g, 1, ev, source ? source.card.name : 'Rush of Inspiration');
