@@ -310,7 +310,6 @@
   function absorbsPZ(fx, t) {
     const has = fn => fx.some(fn);
     return (has(f => f.eotKw) && /^it gains [a-z ,]+ until end of turn\.?$/i.test(t))          // Revitalizing Repast, Take Up the Shield
-      || (has(f => f.type === 'extraCombat' && f.landsOnly) && /^only land creatures can attack during that combat phase\.?$/i.test(t))          // Bumi, Unleashed
       || (has(f => f.type === 'floodLand') && /^that land is an island in addition to its other types for as long as it has a flood counter on it\.?$/i.test(t))          // Xolatoyac, the Smiling Flood
       || (has(f => f.type === 'reanimate' && f.copyIfYard) && /^if ~ was cast from a graveyard, you may copy ~ and may choose a new target for the copy\.?$/i.test(t))          // Sevinne's Reclamation
       || (has(f => f.prepIfPower != null) && /^then if that creature has power \d+ or greater, ~ becomes prepared\.?$/i.test(t))          // Yavimaya Bloomsage
@@ -664,7 +663,7 @@
     m = text.match(/(?:^|[.,] ?|then )add ((?:\{[WUBRGC]\})+|one mana of any color|[a-z]+ mana of any one color|[a-z]+ mana in any combination of colors)/i);
     if (m) { const pr = parseAdd('add ' + m[1]); if (pr) fx.push({ type: 'mana', colors: pr.colors, n: pr.amount, keep: /until end of turn, you don't lose this mana as steps and phases end/i.test(text) ? 'turn' : /until end of combat, you don't lose this mana as steps(?: and phases)? end/i.test(text) ? 'combat' : undefined }); }          // T-101: Savage Ventmaw, Grand Warlord Radha
     if (/\beach creature that convoked ~ connives\b/i.test(text)) fx.push({ type: 'conniveConvoke' });          // Lethal Scheme
-    if (/additional combat phase/i.test(text)) fx.push({ type: 'extraCombat', landsOnly: /only land creatures can attack during that combat phase/i.test(text) || undefined });
+    if (/additional combat phase/i.test(text)) fx.push({ type: 'extraCombat' });
     if (/\btarget creature you control explores\b/i.test(text)) fx.push({ type: 'exploreTarget' });                       // Enter the Unknown, a Map token
     else if ((m = text.match(/(?:^|[\s,.])(it|that creature|this creature|~) explores(?: (twice))?/i))) fx.push({ type: 'exploreSelf', subj: /^(it|that creature)$/i.test(m[1]), times: m[2] ? 2 : 1 });          // "When ~ enters, it explores"
     if ((m = text.match(/\bearthbend (\d+|x)\b(, where x is the number of cards in your hand)?/i))) fx.push({ type: 'earthbend', n: m[2] ? 'HAND' : /x/i.test(m[1]) ? 'X' : +m[1] });          // earthbend N: a land becomes a 0/0 creature with haste and N +1/+1 counters
@@ -1034,8 +1033,6 @@
       }
       // ---- rules batch 60: the top-5000 pool (one card each)
       { const TR = (kinds, fx, extra, st) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = st || 'ok'; if (st === 'partial') rec.tag = 'approx'; };
-        if (/^when ~ enters, search your library for an aura card that could enchant it\. if ~ is still on the battlefield, put that aura card onto the battlefield attached to it\. otherwise, reveal the aura card and put it into your hand\. then shuffle\.?$/i.test(line)) { TR(['etb'], [{ type: 'auraFetch' }]); continue; }          // Auratouched Mage
-        if (/^when ~ enters, exile any number of other nonland permanents you control until ~ leaves the battlefield\. create a 1\/1 white soldier creature token for each permanent exiled this way\.?$/i.test(line)) { TR(['etb'], [{ type: 'abdelExile' }]); continue; }          // Abdel Adrian, Gorion's Ward
         if (/^creatures you control have base power and toughness 6\/6 and are oozes in addition to their other types\.?$/i.test(line)) { a.worldOoze = true; rec.status = 'ok'; continue; }          // March of the World Ooze (base 6/6; the Ooze type is not added)
         if (/^creatures you control have base power and toughness x\/x until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'baseEot' }); rec.status = 'ok'; continue; }          // Biomass Mutation
         if (/^when ~ dies, put its counters on target creature you control, then shuffle ~ into its owner's library\.?$/i.test(line)) { a.sinDies = true; rec.status = 'ok'; continue; }          // Sin, Unending Cataclysm (fireDies)
@@ -5667,7 +5664,7 @@
     const hadUndying = undyingNow(g, p);          // undying: the keyword, Mikaeus's grant, Cauldron-style grants, read while it is still here
     if (p.card.a.rancor && dest !== 'exile' && dest !== 'hand' && !p.token) dest = 'hand';                  // Rancor returns to its owner's hand
     if (p.card.a.treachery || p.card.a.stealEnch) { const tg = g.battlefield.find(q => q.treacheryBy === p.iid); if (tg) sendHome(g, tg, p.iid); }
-    if (p.card.a.triggers.some(t => t.fx.some(f => f.type === 'hostage' || f.type === 'freebooter' || f.type === 'larcenist' || f.type === 'fiendHunter' || f.type === 'abdelExile'))) releaseHeld(g, p, ev);
+    if (p.card.a.triggers.some(t => t.fx.some(f => f.type === 'hostage' || f.type === 'freebooter' || f.type === 'larcenist' || f.type === 'fiendHunter'))) releaseHeld(g, p, ev);
     const pw = Math.max(0, powerOf(g, p)), wasCreature = isCreaturePerm(p), equippers = g.battlefield.filter(q => q.attachedTo === p.iid);
     if (wasCreature && dest == null) for (const q of equippers) if (q.card.a.destinyBack) q.destinyHome = true;          // Angelic Destiny: its creature died
     if (!g.dry && dest == null && wasCreature && !p.token && bfInfo(g).skullspore) g.nexusDead = { n: ((g.nexusDead && g.nexusDead.n) || 0) + 1, pw: ((g.nexusDead && g.nexusDead.pw) || 0) + pw };          // The Skullspore Nexus: the total power of the nontoken creatures that died together
@@ -8703,21 +8700,6 @@
           break;
         }
         case 'loseLife': g.life -= n; ev.push({ type: 'note', text: `You lose ${n} life (${g.life})`, source }); checkDeath(g, ev); break;
-        case 'abdelExile': {          // Abdel Adrian: exile any number of your other nonland permanents until it leaves the battlefield; a 1/1 white Soldier token for each (the autopilot exiles the nontoken permanents that have an enters trigger: they trigger again when they return)
-          if (!source || !g.battlefield.includes(source)) break;
-          const cands = g.battlefield.filter(q => q !== source && !q.card.a.isLand && !q.asLand && !q.phased && q.inst);
-          let pick = cands.filter(q => !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb'))).slice(0, 4);
-          if (g.ask && !g.dry && cands.length) { const pk = decide(g, { kind: 'target', what: 'abdel', multi: true, pick: cands.length, upTo: true, min: 0, options: cands, def: pick, source }); if (Array.isArray(pk)) pick = pk.filter(q => cands.includes(q)); }
-          let k = 0;
-          for (const q of pick) {
-            const inst = q.inst, tok = q.token; leavePerm(g, q, ev, 'exile'); k++;
-            if (!tok && inst) { const zi = g.exile.indexOf(inst); if (zi < 0) g.exile.push(inst); inst.heldBy = source.iid; inst.homeZone = 'bf'; inst.homeSide = 'self'; }
-          }
-          flushLeaves(g, ev);
-          if (k) { ev.push({ type: 'note', text: `${source.card.name} exiles ${k} permanent${k === 1 ? '' : 's'} until it leaves the battlefield`, source }); createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['W'], subtypes: ['Soldier'], keywords: [], artifact: false, name: 'Soldier' }, k, ev, source); }
-          break;
-        }
-        case 'auraFetch': { if (source) tutor(g, { filters: ['aura'], dest: 'battlefield', couldEnchant: source, attachTo: source }, ev, source); break; }          // Auratouched Mage: an Aura that could enchant it, onto the battlefield attached to it, or into your hand when it left
         case 'tutor': { const tf = f.delirAny && deliriumTypes(g) >= 4 ? Object.assign({}, f, { subtype: null, delirAny: false }) : f;          // Demonic Counsel: delirium, "instead search for any card"
           tutor(g, tf.maxMv === 'SUBJ' ? Object.assign({}, tf, { maxMv: subject && subject.card ? (subject.card.a.mv || 0) : 0 }) : tf, ev, source); break; }          // Light-Paws: up to the entering Aura's mana value
         case 'flashUntil': g.flashUntil = { phrases: f.phrases, until: g.turn + 1 }; ev.push({ type: 'note', text: 'Until your next turn you may cast sorcery spells as though they had flash', source }); break;
@@ -8868,7 +8850,7 @@
           }
           break;
         }
-        case 'extraCombat': g.extraCombats++; if (f.landsOnly) { (g.landsOnlyPh = g.landsOnlyPh || new Set()).add((g.curCombatPh || 0) + g.extraCombats); } ev.push({ type: 'note', text: f.landsOnly ? 'Additional combat phase: only land creatures can attack during it' : 'Additional combat phase', source }); break;
+        case 'extraCombat': g.extraCombats++; ev.push({ type: 'note', text: 'Additional combat phase', source }); break;
         case 'untapEquipped': { const c = source && g.battlefield.find(q => q.iid === source.attachedTo); if (c && c.tapped) { c.tapped = false; ev.push({ type: 'note', text: `${source.card.name}: ${c.card.name} untaps`, source }); } break; }          // Thornbite Staff
         case 'blockDraw': g.blockDrawSeq = turnSeq(g); ev.push({ type: 'note', text: 'Until end of turn, you draw a card whenever a creature an opponent controls blocks', source }); break;
         case 'untapAll':
@@ -10775,7 +10757,7 @@
   function releaseHeld(g, p, ev) {
     for (const i of g.exile.slice()) if (i.heldBy === p.iid) {
       g.exile.splice(g.exile.indexOf(i), 1); i.heldBy = null; i.anyMana = false;
-      const home = i.homeSide === 'self' ? g : g.opp; if (!home) continue; i.homeSide = null;          // Abdel Adrian: your own permanents come back to you
+      const home = g.opp; if (!home) continue;
       if (i.homeZone === 'bf') enterWithTriggers(home, i, {}, ev); else home.hand.push(i);
       ev.push({ type: 'note', text: `${i.card.name} returns to ${i.homeZone === 'bf' ? 'the battlefield' : 'its owner\'s hand'}`, source: p });
     }
@@ -11905,17 +11887,6 @@
     const yardFatty = g.graveyard.some(i => i.card.a.isCreature && reanimateValue(g, i) >= 10), reanimInHand = g.hand.some(isRe);
     return { roles, names, lands, mana, tokenMaker, yardFatty, reanimInHand };
   }
-  // "an Aura card that could enchant it" (Auratouched Mage): the Aura's "Enchant ..." line read against permanent p. Only the forms it knows count: creature, permanent, nonland permanent (each "you control" too),
-  // "creature with <keyword>" and "non-<type> creature"; any other restriction (a land, an opponent's creature, a creature card in a graveyard) could not enchant a creature of yours here
-  function couldEnchant(g, card, p) {
-    if (!card.a.isAura || !isCreaturePerm(p)) return false;
-    const m = String(card.oracle_text || '').split('\n')[0].toLowerCase().match(/^enchant (.+?)(?: \(.*)?$/); if (!m) return false;
-    const w = m[1].replace(/ you control$/, '').trim(), tys = ((p.card.type_line || '').toLowerCase().split('—')[1] || '').trim().split(/\s+/);
-    if (w === 'creature' || w === 'permanent' || w === 'nonland permanent') return true;
-    let k; if ((k = w.match(/^creature with (flying|reach|haste|trample|vigilance|lifelink|deathtouch|menace|first strike)$/))) return hasKw(g, p, k[1]);
-    if ((k = w.match(/^non-([a-z]+) creature$/))) return !tys.includes(k[1]) && !(p.card.colors || []).map(c => ({ W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' })[c]).includes(k[1]);
-    return false;
-  }
   function tutorMatches(inst, filters) {
     if (!filters || !filters.length) return true;
     const a = inst.card.a, tl = (inst.card.type_line || '').toLowerCase();
@@ -11932,7 +11903,6 @@
     let best = null, bs = -Infinity;
     for (const i of (f.yard ? g.library.concat(g.graveyard) : g.library)) {
       if (!tutorMatches(i, f.filters)) continue;
-      if (f.couldEnchant && !couldEnchant(g, i.card, f.couldEnchant)) continue;
       if (f.colors && !f.colors.some(c => colorsOf(g, i.card).includes(c))) continue;
       if (f.colorless && colorsOf(g, i.card).length) continue;          // T-145: Sanctum of Ugin, "a colorless creature card"
       if (f.eqMv != null && (i.card.a.mv || 0) !== f.eqMv) continue;
@@ -11991,8 +11961,7 @@
     if (f.dest === 'top') g._keepTop = t.inst;
     if (f.dest === 'top') { g.library.unshift(t.inst); ev.push({ type: 'note', text: `Tutored ${t.inst.card.name} to the top of the library`, source }); }
     else if (f.dest === 'battlefield' && entryBlocked(g, t.inst.card, 'lib')) { g.exile.push(t.inst); ev.push({ type: 'note', text: `${t.inst.card.name} cannot enter the battlefield from the library and is exiled`, source }); }
-    else if (f.attachTo && !g.battlefield.includes(f.attachTo)) { g.hand.push(t.inst); ev.push({ type: 'note', text: `${f.attachTo.card.name} is no longer on the battlefield: ${t.inst.card.name} is revealed and put into your hand`, source }); ev.push({ type: 'tutor', inst: t.inst, source }); }
-    else if (f.dest === 'battlefield') { const perm = enterWithTriggers(g, t.inst, f.tapped ? { tapped: true } : {}, ev); if (f.attachTo && perm) { perm.attachedTo = f.attachTo.iid; touch(g); ev.push({ type: 'note', text: `${t.inst.card.name} enters attached to ${f.attachTo.card.name}`, source }); } if (f.tapped && perm) perm.tapped = true; ev.push({ type: 'rampLand', inst: t.inst, perm, source }); }
+    else if (f.dest === 'battlefield') { const perm = enterWithTriggers(g, t.inst, f.tapped ? { tapped: true } : {}, ev); if (f.tapped && perm) perm.tapped = true; ev.push({ type: 'rampLand', inst: t.inst, perm, source }); }
     else { g.hand.push(t.inst); ev.push({ type: 'tutor', inst: t.inst, source }); }
   }
   // What a creature card is worth on the battlefield (creatureValue for a card that is not there yet)
@@ -14904,7 +14873,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     (g.match || g).seq = ((g.match || g).seq || 0) + 1;          // every player's turn counts: Angel's Grace lasts this one
     g.protAll = false; g.lifeLock = false; if (g.phased && g.phased.length) { g.battlefield.push(...g.phased); g.phased = null; touch(g); }          // The One Ring, Teferi's Protection end; phased-out permanents phase in before the untap step
     g.pirateHits = 0; g.attackedThisTurn = false; g.atkMax = 0; g._extraAtk = []; g.oppLostTurn = 0;
-    emptyPool(g, true); g.spentThisTurn = 0; g.landThisTurn = null; g.landsPlayedThisTurn = 0; g.extraLandsThisTurn = 0; g.extraCombats = 0; g.landsOnlyPh = null; g.nontokenCreatureEnters = 0; g.spellsCast = 0; g.lifeGainedThisTurn = 0; g.extortOwed = 0; g.combatDone = false; g.isCast = 0; g.pwBonus = 0;
+    emptyPool(g, true); g.spentThisTurn = 0; g.landThisTurn = null; g.landsPlayedThisTurn = 0; g.extraLandsThisTurn = 0; g.extraCombats = 0; g.nontokenCreatureEnters = 0; g.spellsCast = 0; g.lifeGainedThisTurn = 0; g.extortOwed = 0; g.combatDone = false; g.isCast = 0; g.pwBonus = 0;
     const ev = [{ type: 'untap' }];
     if (tableHas(g, 'aangLeave')) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield.slice()) if (q.transformNext) { q.transformNext = false; transformPerm(x, q, ev); }          // "transform Aang at the beginning of the next upkeep": any player's
     (g.match || g).discardSeen = false;                                                   // "if a player discarded a card this turn": a new turn
@@ -15112,10 +15081,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (let ph = 0; ph < phases && ph < 6; ph++) {
       if (ph > 0 && !g.dry) { eachTrigger(g, 'combat', ev); settle(g, ev); }          // CR 506.1, 507.1: every combat phase has its own beginning of combat step (the first one ran above)
       if (g.throttleTurn === g.turn && !g.dry) g.battlefield.forEach(q => { if (isCreaturePerm(q) && q.attackedTurn === g.turn) q.tapped = false; });          // Full Throttle: attackers untap at each combat
-      g.curCombatPh = ph;
       crewVehicles(g, ev);
       let attackers = g.battlefield.filter(p => canAttack(g, p));
-      if (g.landsOnlyPh && g.landsOnlyPh.has(ph)) attackers = attackers.filter(p => typesOf(g, p).types.has('Land'));          // Bumi, Unleashed: only land creatures can attack during that combat phase
       if (g.opp && !g.dry && !g.forceAttackers && attackers.length) preAttack(g, attackers, ev);          // Rogue's Passage, Kumena, Endbringer, Pemmin's Aura
       if (g.forceAttackers) attackers = attackers.filter(p => g.forceAttackers.includes(p.iid));          // a human chose the attackers
       else if (g.opp) attackers = chooseAttackers(g, attackers);              // mirror match: the autopilot weighs the other player's blockers
@@ -15295,7 +15262,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (matchOver(g)) break;
       if (g.extraCombats > 0) { g.extraCombats--; phases++; }
     }
-    g.curCombatPh = null; endCombatMana(g, ev);
+    endCombatMana(g, ev);
     if (g.opts.priority && !g.dry) { eachTrigger(g, 'endCombat', ev); settle(g, ev); }          // T-127 stage 5: "at end of combat" triggers (the rule on)
     priorityRound(g, 'endCombat', ev);
     emptyPool(g);          // T-101: the combat phase ends
@@ -17998,7 +17965,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // { kind, options, def, ... } where def is what the autopilot picks; the chooser returns one of the options (or def). Dry runs never ask,
   // and no simulated game has a chooser, so Monte Carlo runs and all-autopilot games take exactly the path they always took.
   function decide(g, d) { if (!g.ask || g.dry) return d.def; const r = g.ask(g, d); return r === undefined ? d.def : r; }
-  function tutorOptions(g, f) { return (f.yard ? g.library.concat(g.graveyard) : g.library).filter(i => tutorMatches(i, f.filters) && !(f.couldEnchant && !couldEnchant(g, i.card, f.couldEnchant)) && !(f.colorless && colorsOf(g, i.card).length) && !(f.maxMv != null && (i.card.a.mv || 0) > f.maxMv) && !(f.eqMv != null && (i.card.a.mv || 0) !== f.eqMv) && !(f.manaCost && !f.manaCost.test(i.card.mana_cost || '')) && !(f.notLand && i.card.a.isLand) && !(f.permanent && (!i.card.a.isPermanent || i.card.a.isLand && !f.lands))); }          // (the seated person's search fan: the same rules as the autopilot's)
+  function tutorOptions(g, f) { return (f.yard ? g.library.concat(g.graveyard) : g.library).filter(i => tutorMatches(i, f.filters) && !(f.colorless && colorsOf(g, i.card).length) && !(f.maxMv != null && (i.card.a.mv || 0) > f.maxMv) && !(f.eqMv != null && (i.card.a.mv || 0) !== f.eqMv) && !(f.manaCost && !f.manaCost.test(i.card.mana_cost || '')) && !(f.notLand && i.card.a.isLand) && !(f.permanent && (!i.card.a.isPermanent || i.card.a.isLand && !f.lands))); }          // (the seated person's search fan: the same rules as the autopilot's)
   function pickSearch(g, t, f, source) { if (t && g.ask) t.inst = decide(g, { kind: 'search', options: tutorOptions(g, f), def: t.inst, f, source }); return t; }
   // Jeska's Will and the other "Will" cards: with a commander of yours on the battlefield a person may choose one mode or both (both,
   // the autopilot's play, is the default). Only the cards whose two modes are one effect each; without a commander the engine plays both
