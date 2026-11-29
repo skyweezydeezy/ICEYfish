@@ -539,7 +539,7 @@
       if (e.type === 'tutor' && e.inst) out.push(mine ? `searched for ${e.inst.card.name}` : 'searched their library for a card');
       else if (e.type === 'pw' && e.perm) out.push(`${e.perm.card.name.split(' // ')[0]} ${e.x ? '−X' : e.cost > 0 ? '+' + e.cost : e.cost < 0 ? '−' + (-e.cost) : '0'}: ${String(e.text || '').replace(/^[+−-]?(?:\d+|x|X):\s*/, '')}`);          // a loyalty ability
       else if (e.type === 'tempt') out.push(`💍 the Ring tempts ${mine ? 'you' : 'them'} (${e.n}${e.n === 1 ? 'st' : e.n === 2 ? 'nd' : e.n === 3 ? 'rd' : 'th'} time)${e.bearer ? ': ' + e.bearer.card.name + ' is the Ring-bearer' : ''}`);
-      else if (e.type === 'note' && e.text && EXTRA.test(e.text) && !base.includes(e.text)) out.push(!mine && e.pub ? e.pub : !mine && /^Tutored .* to the top/.test(e.text) ? 'searched their library and put a card on top' : e.text);          // e.pub: the version without card names for another player
+      else if (e.type === 'note' && e.text && !e.explained && EXTRA.test(e.text) && !base.includes(e.text)) out.push(!mine && e.pub ? e.pub : !mine && /^Tutored .* to the top/.test(e.text) ? 'searched their library and put a card on top' : e.text);          // e.pub: the version without card names for another player
     }
     return out;
   }

@@ -1532,3 +1532,9 @@ body.tfocus .vs-me .row:has(.vs-block-go), body.tfocus .vs-me > .row:last-child 
 @keyframes fx-found-pulse { 50% { box-shadow: 0 0 6px 1px rgba(255,211,77,.4); } }
 @media (max-width: 600px) { .fx-consult { top: 12%; } .fx-consult-stage { min-height: 150px; } .fx-consult-stage .mtg { --card-w: 110px; } }
 @media (max-height: 460px) { .fx-consult { top: 4%; gap: 4px; } .fx-consult-stage { min-height: 110px; } .fx-consult-stage .mtg { --card-w: 78px; } .fx-consult-chip { font-size: 12px; padding: 3px 10px; } }
+
+/* T-151: the steps of a key interaction (card-effects.js explainCues): a glow on the card that causes it, badges that tick, the loser's plate marked */
+.fx-src { outline: 3px solid #ffd34d; outline-offset: 2px; box-shadow: 0 0 18px 4px rgba(255,211,77,.75); border-radius: 8px; animation: fx-found-pulse .7s ease-in-out 2; }
+.fx-tick { background: #ffd34d !important; color: #231a00 !important; transform: scale(1.25); transition: transform .15s; box-shadow: 0 0 10px 3px rgba(255,211,77,.8); border-radius: 6px; }
+.vs-plate.fx-lose { box-shadow: 0 0 0 3px #c0392b, 0 0 22px 6px rgba(192,57,43,.7); border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { .fx-src, .fx-tick { animation: none; transition: none; } }

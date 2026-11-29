@@ -193,11 +193,60 @@
     box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => box.remove();
     return true;
   }
+  // T-151: the steps of a key interaction on the table: the card that causes it glows, and each loyalty badge or poison badge ticks from its old
+  // value to its new one, in the order of the log (engine events 'explain': planeswalker entry and loyalty cost, proliferate, poison, the poison loss).
+  // The game has already moved; this replays it. Cosmetic only. Skipped with reduced motion, while hidden and while a game runs at full speed (ctx.skip);
+  // ctx.short halves the pauses and the speed slider slows them. The log carries the same lines whatever happens here.
+  const ticked = [];                                         // the cues shown, newest last (for automated UI tests)
+  let cueRun = 0;
+  async function explainCues(list, ctx) {
+    if (reduce() || document.hidden || (ctx && ctx.skip)) return false;
+    const run = ++cueRun, A = window.__isfApi;
+    const root = (ctx && ctx.mode && document.getElementById('tab-' + ctx.mode)) || document.getElementById('tab-table') || document.body;
+    const slowF = Math.min(3, Math.max(1, A && A.slow ? A.slow() : 1)), base = (ctx && ctx.short ? 0.5 : 1) * slowF, T = ms => sleep(ms * base);
+    const card = iid => iid == null ? null : root.querySelector(`[data-iid="${iid}"]`) || document.querySelector(`.table [data-iid="${iid}"]`);
+    const glow = iid => { const el = card(iid); if (el && el.getClientRects().length) { el.classList.add('fx-src'); setTimeout(() => el.classList.remove('fx-src'), 1100 * base); } return !!el; };
+    const note = (kind, from, to, what) => { ticked.push({ kind, from, to, what }); if (ticked.length > 80) ticked.shift(); };
+    const tickEl = async (el, fmt, from, to) => {
+      if (!el || !el.getClientRects().length) return;
+      const dir = to >= from ? 1 : -1, n = Math.abs(to - from), pause = Math.max(90, Math.min(260, 900 / Math.max(1, n)));
+      el.classList.add('fx-tick'); let v = from; el.textContent = fmt(v);
+      while (v !== to && run === cueRun) { await T(pause); v += dir; el.textContent = fmt(v); }
+      await T(240); el.classList.remove('fx-tick');
+    };
+    const loyEl = iid => { const c = card(iid); return c && c.querySelector('.loyalty'); };
+    const poisonEl = pid => { const pl = pid != null && root.querySelector(`.vs-plate[data-pid="${pid}"] .vs-ps`); return pl || root.querySelector('#hPoison') || document.getElementById('hPoison'); };
+    const pFmt = el => (el && el.id === 'hPoison' ? v => v + ' / 10' : v => '☠ ' + v + '/10');
+    await T(150);
+    for (const e of list) {
+      if (run !== cueRun) return true;
+      if (e.phase === 'pwEnter' || e.phase === 'pwCost') {
+        const iid = e.perm && e.perm.iid; (e.byIids || []).forEach(glow); if (e.byIids && e.byIids.length) await T(350);
+        await tickEl(loyEl(iid), v => '◆ ' + v, e.from, e.to); note('loyalty', e.from, e.to, e.perm && e.perm.card && e.perm.card.name);
+      } else if (e.phase === 'prolif') {
+        if (e.source) glow(e.source.iid); (e.byIids || []).forEach(glow); await T(450);
+        for (const it of e.items || []) {
+          if (run !== cueRun) return true;
+          if (it.kind === 'poison') { const pe = poisonEl(it.pid); await tickEl(pe, pFmt(pe), it.from, it.to); note('poison', it.from, it.to, it.who); }
+          else if (it.kind === 'loyalty') { await tickEl(loyEl(it.perm.iid), v => '◆ ' + v, it.from, it.to); note('loyalty', it.from, it.to, it.perm.card.name); }
+          else { glow(it.perm.iid); await T(250); note(it.kind, it.from, it.to, it.perm.card.name); }
+        }
+      } else if (e.phase === 'poison' && !e.grouped) {
+        if (e.source) glow(e.source.iid); const pe = poisonEl(e.victimPid); await tickEl(pe, pFmt(pe), e.from, e.to); note('poison', e.from, e.to, e.text);
+      } else if (e.phase === 'poisonLoss') {
+        const pl = e.victimPid != null && root.querySelector(`.vs-plate[data-pid="${e.victimPid}"]`); if (pl) { pl.classList.add('fx-lose'); setTimeout(() => pl.classList.remove('fx-lose'), 2200 * base); }
+        note('loss', 10, 10, e.text); await T(400);
+      }
+    }
+    return true;
+  }
   // a batch of engine events: play the effect of the first card cast that has one
   function events(ev, ctx) {
     const cs = (ev || []).filter(e => e && e.type === 'consult');
+    const xs = (ev || []).filter(e => e && e.type === 'explain');
+    if (xs.length) { explainCues(xs, ctx).catch(() => {}); }          // T-151
     if (cs.length) { consultReveal(cs, ctx).catch(() => document.querySelectorAll('.fx-consult').forEach(n => n.remove())); }
     for (const e of ev || []) if (e && e.type === 'cast' && e.inst && e.inst.card && play(e.inst.card.name, ctx)) return;
   }
-  window.__isfFx = { play, events, played, revealed, cards: () => Object.keys(FX) };
+  window.__isfFx = { play, events, played, revealed, ticked, cards: () => Object.keys(FX) };
 })();

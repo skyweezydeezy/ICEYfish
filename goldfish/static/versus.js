@@ -378,7 +378,7 @@
     if (gm.idx === 0) { gm.match.round++; if (gm.match.round > gm.rounds) gm.over = `No winner after ${gm.rounds} rounds.`; }
   }
   function finished(gm) {
-    if (gm.match.winner != null && !gm.over) gm.over = `${gm.match.names[gm.match.winner]} ${gm.match.names[gm.match.winner] === 'You' ? 'win' : 'wins'} the game in round ${gm.match.round}.`;
+    if (gm.match.winner != null && !gm.over) { gm.over = `${gm.match.names[gm.match.winner]} ${gm.match.names[gm.match.winner] === 'You' ? 'win' : 'wins'} the game in round ${gm.match.round}.`; const cz = gm.match.cause; if (cz) { gm.overWhy = cz.short; gm.overDetail = cz.text; } }          // T-151: the cause chip, from the engine's own record
     return !!gm.over;
   }
   function announce(mode) { const gm = V[mode].game; if (finished(gm) && !gm.said) { gm.said = true; gm.phase = null; gm.step = null; say(mode, null, '🏁 ' + gm.over); } return !!gm.over; }
@@ -1089,7 +1089,8 @@
     const rl = g.ring && g.ring.tempts > 0 ? Math.min(4, g.ring.tempts) : 0;
     const ring = rl ? `<span class="vs-ring" title="The Ring has tempted ${g.pid === gm.human ? 'you' : 'this player'} ${g.ring.tempts}×. ${esc(G.RING_TEXT.slice(0, rl).join(' '))}">💍 ${g.ring.tempts}</span>` : '';
     const plate = h('div', 'vs-plate', `<span class="vs-who"><b>${esc(m.names[g.pid])}</b>${cmd ? `<small>${esc(cmd)}</small>` : ''}</span>${turn}${g.dead ? '' : backs}${set}` +
-      `${ring}${cd ? `<span class="vs-cd" title="Most commander damage taken from one commander (21 loses the game)">⚔ ${cd}/21</span>` : ''}${ps > 0 ? `<span class="vs-ps${ps >= 8 ? ' hot' : ''}" title="Poison counters (10 loses the game)">☠ ${ps}/10</span>` : ''}<span class="vs-life${flash}" title="Life">${g.dead ? '☠' : g.life}</span>`);
+      `${ring}${cd ? `<span class="vs-cd" title="Most commander damage taken from one commander (21 loses the game)">⚔ ${cd}/21</span>` : ''}${ps > 0 ? `<span class="vs-ps${ps >= 8 ? ' hot' : ''}" title="Poison counters (10 loses the game)">☠ ${ps}/10</span>` : ''}${(() => { const oc = g.dead && ((m.out || []).find(q => q.pid === g.pid) || {}).cause || (g.dead && m.cause && m.cause.victim === g.pid ? m.cause : null); return oc ? `<span class="vs-cause" title="${esc(oc.text)}">☠ ${esc(oc.short.replace(/^.* lost to /, 'lost to ').replace(/^.* lost on /, 'lost on '))}</span>` : ''; })()}<span class="vs-life${flash}" title="Life">${g.dead ? '☠' : g.life}</span>`);
+    plate.dataset.pid = g.pid;
     const slot = plate.querySelector('.vs-backs-slot'); if (slot) slot.replaceWith(backsEl(st, g));
     return plate;
   }
@@ -1243,7 +1244,7 @@
     st.drawn = true;
     const who = esc(gm.match.names[cur(gm).pid]);
     // the bar is rewritten only when it changes (the step of the turn is lit in place), so its buttons stay put while a game plays itself
-    const bar = `<span class="vs-round">Round <b>${Math.min(gm.match.round, gm.rounds)}</b></span>` + C.stepsHtml(D) + (gm.replay ? replayBar(gm) : gm.over ? `<b>${esc(gm.over)}</b>` : gm.human == null
+    const bar = `<span class="vs-round">Round <b>${Math.min(gm.match.round, gm.rounds)}</b></span>` + C.stepsHtml(D) + (gm.replay ? replayBar(gm) : gm.over ? `<b>${esc(gm.over)}</b>${whyHtml(gm)}` : gm.human == null
       ? `<button class="vs-play primary" title="Watch the game at the speed of the slider">${gm.playing ? '⏸ Pause' : '▶ Play'}</button><button class="vs-next" title="Play one turn">+1 turn</button><button class="vs-nextround" title="Play one round: every player takes a turn">+1 round</button><button class="vs-toend" title="Play the rest of the game at once">⏭<span class="wide"> Skip to the</span> end</button>`
       : `<span class="hint" data-status>${gm.choice ? 'Your choice' : gm.remote != null && !gm.over ? esc(waitText(gm)) : gm.phase === 'mull' ? 'Opening hands' : gm.phase === 'block' ? who + ' is attacking you' : gm.phase === 'respond' ? 'End of ' + who + "'s turn" : cur(gm).pid === gm.human ? 'Your turn' : who + ' is playing…'}</span>`) +
       (gm.io ? `<span class="vs-conn ${gm.io.connected() ? 'on' : 'off'}" title="${gm.io.connected() ? 'Connected to the other device' : 'Not connected: the game waits until the other device is back'}">${gm.io.connected() ? '● Connected' : '○ Not connected'}</span>` : '') +
@@ -1503,13 +1504,15 @@
   // choices go through remote.js (gm.io: rematch, answerRematch, choose, leave; gm.io.end says what the other player has answered).
   let from = null;                                            // the tab the player came from: Leave goes back to it
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.tab'); if (b && MODES[b.dataset.tab] && !MODES[document.body.dataset.view]) from = document.body.dataset.view; }, true);
+  // T-151: why the game ended, one short line (the headline) with the detail behind the ⓘ (the engine's own record: match.cause)
+  const whyHtml = gm => gm.overWhy ? `<details class="vs-why"><summary title="Why the game ended"><span class="vs-why-s">${esc(gm.overWhy)}</span> <span class="vs-why-i" aria-label="Details">ⓘ</span></summary><span class="vs-why-d">${esc(gm.overDetail || '')}</span></details>` : '';
   function endUi(mode, gm) {
     const st = V[mode], host = st.q('.vs-screen');
     const kind = gm.human == null || st.looping ? null : gm.over ? 'over' : gm.games[gm.human].dead && !gm.watching ? 'out' : null;
     const old = host.querySelector('.vs-endp, .vs-outbar');
     if (!kind) { if (old) old.remove(); st.endSig = null; return; }
     const io = gm.io, end = io && io.end, conn = io ? io.connected() : true, them = gm.remote != null ? gm.match.names[gm.remote] : '';
-    const sig = JSON.stringify([kind, gm.over || '', end || '', conn]);
+    const sig = JSON.stringify([kind, gm.over || '', gm.overWhy || '', end || '', conn]);
     if (old && st.endSig === sig) return;
     st.endSig = sig;
     let html;
@@ -1522,7 +1525,7 @@
       if (end && end.peerChoosing && !left) notes.push(`<div class="hint">${esc(them)} is choosing a deck.</div>`);
       if (end && end.note) notes.push(`<div class="hint">${esc(end.note)}</div>`);
       if (io && !conn && !left) notes.push(`<div class="hint">Not connected to ${esc(them)}. The game is over; Leave works, a rematch needs the connection.</div>`);
-      html = `<div class="vs-endp" role="dialog" aria-label="Game over"><b class="vs-endt">${esc(gm.over)}</b>${gm.games[gm.human].dead ? '<span class="hint">You are out of the game.</span>' : ''}${notes.join('')}
+      html = `<div class="vs-endp" role="dialog" aria-label="Game over"><b class="vs-endt">${esc(gm.over)}</b>${whyHtml(gm)}${gm.games[gm.human].dead ? '<span class="hint">You are out of the game.</span>' : ''}${notes.join('')}
         <div class="row wrap"><button class="primary vs-again"${off || busy ? ' disabled' : ''}>Play again</button><button class="vs-change"${off ? ' disabled' : ''}>Change deck</button><button class="ghost vs-leave">Leave</button></div></div>`;
     }
     const el = h('div', 'vs-endwrap'); el.innerHTML = html;
