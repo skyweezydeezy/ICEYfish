@@ -9474,9 +9474,6 @@
           if (!sg.length || !source || !g.battlefield.includes(source)) break; if (!askUse(g, 'remove', `${source.card.name}: remove a lore counter from ${sg.length} Saga${sg.length === 1 ? '' : 's'}?`, source)) break;
           let k = 0; for (const q of sg) { q.lore--; k++; } touch(g);
           ev.push({ type: 'note', text: `${source.card.name}: removed ${k} lore counter${k === 1 ? '' : 's'}`, source }); addCounters(g, source, '+1/+1', k, ev, source); break; }
-        case 'yardExileOne': {          // Heritage Reclamation: exile up to one target card from a graveyard (the opponent's best card; never your own)
-          const o = g.opp; if (!o || !o.graveyard.length) break; const c = o.graveyard.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
-          o.graveyard.splice(o.graveyard.indexOf(c), 1); o.exile.push(c); ev.push({ type: 'note', text: `${c.card.name} is exiled from their graveyard`, source }); break; }
         case 'oppTreasure': if (g.opp) { createTokens(g.opp, { type: 'token', n: 1, tapped: true, creature: false, artifact: true, name: 'Treasure' }, 1, ev, null); ev.push({ type: 'note', text: 'Target opponent creates a tapped Treasure token', source }); } break;          // T-145 CT34: Generous Plunderer
         case 'gandalfReveal': {          // Gandalf: each opponent reveals their top card; a shared card type copies the spell and each opponent draws, otherwise you draw
           const sp = subject && subject.card ? subject : g.lastCast; const TY = ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Instant', 'Kindred', 'Land', 'Planeswalker', 'Sorcery'];
