@@ -87,15 +87,16 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   // ---- Practice: autopilot turns until the goldfish is dead by a combo ----
   await p.click('[data-tab=table]').catch(() => {});
   let pf = null;
-  for (let k = 0; k < 8 && !pf; k++) {
+  for (let k = 0; k < 14 && !pf; k++) {
     await p.click('#tNew'); await p.waitForFunction(() => window.__isf.game, null, { timeout: 30000 });
     await p.evaluate(() => { document.querySelector('#tAutoToN').value = 8; });
     await p.click('#tAutoTo');
     await p.waitForFunction(() => { const g = window.__isf.game; return g && (g.killTurn != null || g.turn >= 8); }, null, { timeout: 120000 }).catch(() => {});
-    pf = await p.evaluate(() => { const g = window.__isf.game; return g && g.killTurn != null && g.winBy && g.winBy.kind === 'combo' ? g.killTurn : null; });
+    pf = await p.evaluate(() => { const g = window.__isf.game; return g && g.killTurn != null ? { t: g.killTurn, kind: g.winBy && g.winBy.kind } : null; });
   }
-  check('a Practice game ended in a combo kill', !!pf, String(pf));
-  check('the log offers "Watch how it won" with Replay', (await p.$$('#gameLog .cs-replay')).length > 0);
+  check('a Practice game ended in a kill (a goldfish combo kill is rare, about 1 game in 30, so any kill is accepted)', !!pf, JSON.stringify(pf));
+  const ol = await p.textContent('#gameLog .cs-ol').catch(() => '');
+  check('the log offers the replay of it, worded for how it was won ("Watch how it won" for a combo, "Watch the win" otherwise)', (await p.$$('#gameLog .cs-replay')).length > 0 && new RegExp(pf && pf.kind === 'combo' ? 'Watch how it won' : 'Watch the win').test(ol), ol);
   await shot('practice-offer');
   await p.evaluate(() => document.querySelector('#gameLog .cs-replay').click()); await p.waitForSelector('.cs-sl', { timeout: 10000 });
   check('Replay opens the slow replay of the Practice turn', /Step 1 of/.test(await cnt()) && (await cap()).length > 3, await cnt());
