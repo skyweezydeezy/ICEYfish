@@ -386,22 +386,22 @@
   },
   "gnome-alone.txt": {
    "opp": "second-draw.txt",
-   "seed": 11065,
+   "seed": 1317,
    "first": 1,
-   "turn": 3,
-   "round": 3,
+   "turn": 4,
+   "round": 4,
    "interaction": {
-    "blocks": 2,
+    "blocks": 4,
     "counters": 0,
     "removal": 0,
-    "total": 2
+    "total": 4
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 14,
-    "oneIn": 1429
+    "atOrBelow": 20,
+    "oneIn": 1000
    },
-   "v": 238,
+   "v": 249,
    "stage1": 20000,
    "stage2": 400
   },
