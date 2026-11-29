@@ -665,7 +665,7 @@
       else if (/^target creature you control fights target creature you don't control$/i.test(one)) fx.push({ type: 'fight' });
       else if (/^target creature you control deals damage equal to its power to target creature you don't control$/i.test(one)) fx.push({ type: 'fight', bite: true });          // rules batch 40: Hunter's Talent
       else if ((mm = one.match(/^(?:you may )?return target ([a-z]+)(?: permanent)? card from your graveyard to the battlefield$/i))) fx.push({ type: 'yardBack', what: mm[1].toLowerCase(), dest: 'battlefield' });          // Bladewing the Risen, Trash for Treasure
-      else if (/^each player puts a creature card from their graveyard onto the battlefield$/i.test(one)) { fx.push({ type: 'reanimate', from: 'own' }); approx = true; }          // Exhume (yours)
+      else if (/^each player puts a creature card from their graveyard onto the battlefield$/i.test(one)) { fx.push({ type: 'reanimate', from: 'own', exhume: true }); }          // Exhume (Teach #249, CT23): every player returns their own best creature card
       else if ((mm = one.match(/^search your library for up to (two|three) (creature|artifact|land) cards with different names, reveal them, put them into your hand, then shuffle$/i))) fx.push({ type: 'tutorN', n: num(mm[1]), filter: mm[2].toLowerCase() });          // rules batch 40: Shared Summons
       else if ((mm = one.match(/^you may put an? ([a-z]+) creature card from your hand onto the battlefield$/i))) fx.push({ type: 'putFromHand', kind: 'creature', maxMv: 99, filter: mm[1].toLowerCase() });          // rules batch 40: Sorin, Imperious Bloodlord
       else if (/^tap one or two target creatures$/i.test(one)) { fx.push({ type: 'tapOpp' }); neutral = false; }          // rules batch 40: Amazing Acrobatics (in a match)
@@ -970,6 +970,7 @@
         if (/^whenever you attack a player, choose target nontoken creature that's attacking that player\. create a token that's a copy of that creature, except it's 1\/1\. the token enters tapped and attacking that player\. sacrifice it at the beginning of the next end step\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'copyToken', target: true, attacking: true, oneOne: true, atk: true, sacEnd: true }], { once: true }); continue; }          // Echoing Assault (T-145)
         if (/^whenever a creature you control attacks alone, if it's the first combat phase of the turn, untap that creature\. after this phase, there is an additional combat phase\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'untapSubject' }, { type: 'extraCombat' }], { alone: true, firstCombat: true }); continue; }          // Finest Hour (T-145)
         if (/^whenever ~ deals combat damage to a player, untap it\. after this phase, there is an additional combat phase\.?$/i.test(line)) { TR(['combatDamage'], [{ type: 'untapSubject' }, { type: 'extraCombat' }], { who: '~' }); continue; }          // Bloodthirster (T-145)
+        if (/^whenever ~ deals combat damage to a player, put a chorus counter on it\. draw a card, then discard a card\. if there are four or more chorus counters on ~, you may cast the discarded card without paying its mana cost\.?$/i.test(line)) { TR(['combatDamage'], [{ type: 'malcolm' }], { who: '~' }); continue; }          // Teach #248 (CT23): Malcolm, Alluring Scoundrel
         if (/^whenever ~ attacks for the first time each turn, if there are four or more card types among cards in your graveyard, untap target creature\. after this phase, there is an additional combat phase\.?$/i.test(line)) { TR(['attack'], [{ type: 'untapSubject', pickTapped: true }, { type: 'extraCombat' }], { cond: { kind: 'deliriumN', n: 4 } }); continue; }          // Fear of Missing Out (T-145): the first attack each turn, with delirium
         if (/^whenever ~ attacks, create a token that's a copy of another target attacking creature and that's tapped and attacking\. exile the token at end of combat\.?$/i.test(line)) { TR(['attack'], [{ type: 'copyToken', target: true, attacking: true, other: true, atk: true, exileEoc: true }]); continue; }          // Flamerush Rider (T-145)
         if (/^whenever a creature dies, put a \+1\/\+1 counter on equipped creature\. if equipped creature is a vampire, put two \+1\/\+1 counters on it instead\.?$/i.test(line)) { TR(['dies'], [{ type: 'counters', kind: '+1/+1', n: 1, scope: 'equipped', double: 'vampire' }], { who: 'a creature' }); continue; }          // Blade of the Bloodchief (T-145)
@@ -1953,6 +1954,7 @@
       }
       // ---- the rest: tutors that read like opponent cards, graveyard hate, counters, Tidebinder, Mindslaver, Worldslayer, Ugin's Binding and friends
       { const MIR11 = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }; let xm;
+        if (/^~ deals 3 damage to any target\. then that player or that permanent's controller may pay \{r\}\{r\}\. if the player does, they may copy ~ and may choose a new target for that copy\.?$/i.test(line)) { a.spellFx.push({ type: 'damage', n: 3, any: true, crime: true, chain: true }); rec.status = 'ok'; continue; }          // Teach #248 (CT23): Chain Lightning, the payer may copy it
         if (/^choose a card name\. exile the top six cards of your library, then reveal cards from the top of your library until you reveal a card with the chosen name\. put that card into your hand and exile all other cards revealed this way\.?$/i.test(line)) { a.spellFx.push({ type: 'consult' }); rec.status = 'ok'; continue; }          // Demonic Consultation: a tutor
         if (/^search your library for three cards and reveal them\. target opponent chooses one\. put that card into your hand and the rest into your graveyard\. then shuffle\.?$/i.test(line)) { a.spellFx.push({ type: 'intuition' }); rec.status = 'ok'; continue; }          // Intuition: the worst of three to hand, two to the graveyard
         if (/^when ~ enters, exile target player's graveyard\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'oppYard', how: 'exile' }], text: raw }); MIR11(); continue; }          // Bojuka Bog
@@ -5957,7 +5959,7 @@
     ev.push({ type: 'note', text: `Cleanup: discards down to ${max} card${max === 1 ? '' : 's'} (${n} too many)`, cleanup: true });
     for (let k = 0; k < n && g.hand.length > max; k++) discardWorst(g, ev, { max, left: g.hand.length - max });
   }
-  function discardWorst(g, ev, cleanup) {
+  function discardWorst(g, ev, cleanup, prefer) {
     if (!g.hand.length) return;
     let worst = null, ws = Infinity;
     for (const i of g.hand) {
@@ -5966,6 +5968,7 @@
       if (a.aftermath) v = 1;                                // Dusk // Dawn wants to be in the graveyard
       if (v < ws) { ws = v; worst = i; }
     }
+    if (prefer && g.hand.includes(prefer)) worst = prefer;          // Malcolm: the card it wants to cast free
     if (g.ask) worst = decide(g, { kind: 'discard', options: g.hand.slice(), def: worst, cleanup: cleanup || null });
     g.hand.splice(g.hand.indexOf(worst), 1); g.graveyard.push(worst);
     ev.push({ type: 'note', text: `Discarded ${worst.card.name}` });
@@ -7775,6 +7778,7 @@
           break;
         }
         case 'damage': {
+          if (f.chain && g.opp && !g.dry && !lockRec) { chainBurn(g, f, source, ev, 0, g); break; }          // Chain Lightning (Teach #248): the damage first, then its victim's controller may pay {R}{R} to copy it
           if (g.opp && f.multi && n >= 3 && n < g.opp.life) {                                           // Comet Storm: each {1} kicker adds a creature that also takes X
             let bk = { k: 0, gain: 0 };
             for (let k = 1; k <= Math.min(3, n - 1); k++) {
@@ -7789,7 +7793,7 @@
             if (L && L.t && !lockLegal(g, L.t, f)) { ev.push({ type: 'note', text: `${L.t.card.name} is no longer a legal target: the spell does nothing`, source }); break; }          // CR 608.2b
             const t = L ? L.t : burnPick(g, n, false, source);
             if (lockRec) { lockRec.map.set(f, t ? { t } : (hexOn(g.opp) || vosHexed(g.opp, g, source)) ? { none: true } : { face: true }); if (t) lockRec.taken.add(t); break; }
-            if (t) { against(g, t, () => burnHit(g, t, n, source, ev)); break; }
+            if (t) { g._cv = { d: [g].concat(otherPlayers(g)).find(x => x.battlefield.includes(t)) || g.opp, t }; against(g, t, () => burnHit(g, t, n, source, ev)); break; }
           }
           if (g.opp && f.any && (hexOn(g.opp) || vosHexed(g.opp, g, source))) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the other player has hexproof and no creature worth hitting: no target`, source }); break; }          // Shalai, Leyline of Sanctity
           { const cols = source && source.card ? source.card.colors : (g.lastCast && g.lastCast.card.colors);
@@ -7797,7 +7801,7 @@
               const ax = bfInfo(g).axonil; if (ax && n > 0) { const pw = ax.reduce((m, q) => Math.max(m, powerOf(g, q)), 0); if (n < pw) { ev.push({ type: 'note', text: `${ax[0].card.name}: ${n} damage becomes ${pw}`, source: ax[0] }); n = pw; } }
               g.redNc = { turn: g.turn, n: (g.redNc && g.redNc.turn === g.turn ? g.redNc.n : 0) + n };          // noncombat damage from red sources this turn (Temple of Power)
             } }
-          g._lastDealt = 0; damageOpp(g, n, ev, source); if (f.gainDealt && g._lastDealt > 0) gainLife(g, g._lastDealt, ev, source); break;          // Creeping Bloodsucker (T-145): life equal to the damage actually dealt
+          g._lastDealt = 0; if (f.any) g._cv = { d: g.opp, face: true }; damageOpp(g, n, ev, source); if (f.gainDealt && g._lastDealt > 0) gainLife(g, g._lastDealt, ev, source); break;          // Creeping Bloodsucker (T-145): life equal to the damage actually dealt
         }
         case 'drain': damageOpp(g, n, ev, source, false, true); break;
         case 'deadbridge': { if (!g.graveyard.length) break; const i = g.graveyard[Math.floor(g.rnd() * g.graveyard.length)]; g.graveyard.splice(g.graveyard.indexOf(i), 1); if (i.card.a.isCreature) { const perm = enterWithTriggers(g, i, {}, ev); ev.push({ type: 'rampLand', inst: i, perm, source }); } else { g.hand.push(i); ev.push({ type: 'note', text: `${i.card.name} returns to your hand (chosen at random)`, source }); } break; }          // Deadbridge Chant
@@ -8980,6 +8984,21 @@
         case 'returnTypes': { const cs = g.graveyard.filter(i => (i.card.a.isArtifact || (f.ench && i.card.a.isEnchantment)) && !i.card.a.isLand && !i.card.commander); for (const c of cs.slice(0, 40)) { g.graveyard.splice(g.graveyard.indexOf(c), 1); const np = enterWithTriggers(g, c, {}, ev); np.sick = false; } ev.push({ type: 'note', text: `${cs.length} cards return from the graveyard`, source }); break; }
        case 'pumpType': g.battlefield.forEach(q => { if (isCreaturePerm(q) && (!f.filter || matchesPerm(g, q, f.filter))) { q.eotP = (q.eotP || 0) + f.p; q.eotT = (q.eotT || 0) + f.t; if (f.keywords.length) grantKw(g, q, [...f.keywords]); } }); break;
         case 'rummageUpTo': { let k = 0; while (k < f.n && g.hand.length && (g.hand.some(c => c.card.a.isLand) && g.battlefield.filter(q => q.asLand).length >= 5 || g.hand.length > 5)) { discardWorst(g, ev); k++; } if (k) draw(g, k, ev); break; }
+        case 'malcolm': {          // Malcolm, Alluring Scoundrel (Teach #248, CT23): a chorus counter, loot, and with four or more counters the discarded card may be cast free
+          if (!source || !source.card || !g.battlefield.includes(source)) break;
+          addCounters(g, source, 'chorus', 1, ev, source); const nC = (source.other && source.other.chorus) || 0;
+          ev.push({ type: 'chorus', phase: 'counter', n: nC, source, text: `${source.card.name} gets a chorus counter (${nC})` });
+          draw(g, 1, ev); if (!g.hand.length) break;
+          const prefer = nC >= 4 ? g.hand.filter(i => !i.card.a.isLand && !i.card.commander).sort((x, y) => discardValue(g, y) - discardValue(g, x))[0] : null;
+          const gy0 = g.graveyard.length; discardWorst(g, ev, null, prefer);
+          const dc = g.graveyard.length > gy0 ? g.graveyard[g.graveyard.length - 1] : null;
+          ev.push({ type: 'chorus', phase: 'loot', n: nC, source, inst: dc, text: `${source.card.name}: draws a card, then discards ${dc ? dc.card.name : 'a card'}` });
+          if (nC < 4) break;
+          if (!dc || dc.card.a.isLand || dc.card.commander || g.graveyard.indexOf(dc) < 0) { ev.push({ type: 'chorus', phase: 'nocast', n: nC, source, text: `${source.card.name}: ${nC} chorus counters, but ${dc ? dc.card.name + ' cannot be cast' : 'nothing was discarded'}` }); break; }
+          if (g.ask && !g.dry && askUse(g, `Cast ${dc.card.name} without paying its mana cost`, `${source.card.name}: ${nC} chorus counters`, source) === false) break;
+          g.graveyard.splice(g.graveyard.indexOf(dc), 1); g.hand.push(dc); dc.freeCast = true; let ce; try { ce = castCard(g, dc, true); } finally { dc.freeCast = false; }
+          if (g.hand.includes(dc)) { g.hand.splice(g.hand.indexOf(dc), 1); g.graveyard.push(dc); ev.push({ type: 'chorus', phase: 'nocast', n: nC, source, text: `${source.card.name}: ${dc.card.name} cannot be cast (no legal way), it stays in the graveyard` }); break; }
+          ev.push({ type: 'chorus', phase: 'cast', n: nC, source, inst: dc, text: `${source.card.name}: casts ${dc.card.name} from the graveyard without paying its mana cost` }, ...(ce || [])); break; }
         case 'freeCommander': { const c = g.command.find(i => i.card.commander && !i.card.a.isLand); if (!c || g.dry) break;          // rules batch 69: Geode Golem
           if (!canPay({ generic: cmdTax(g, c), pips: [], x: 0 }, allUnits(g))) { ev.push({ type: 'note', text: `${c.card.name}: the commander tax ({${cmdTax(g, c)}}) cannot be paid`, source }); break; }          // the tax is still owed (CR 903.8)
           c.freeCast = true; c.freeCmdr = true; let ce; try { ce = castCard(g, c, true); } finally { c.freeCast = false; c.freeCmdr = false; }
@@ -9727,7 +9746,8 @@
           for (let r = 0; r < k; r++) {
             const all = g.ask && !g.dry ? [] : null; let b = bestReanimation(g, topInst ? Object.assign({}, f, { onlyInst: topInst }) : f, all);
             if (all && all.length) { const pick = gyAsk(g, b ? b.i : null, all.map(c => c.i), 'battlefield', source, new Set(all.filter(c => c.y !== g.graveyard).map(c => c.i))); b = pick ? all.find(c => c.i === pick) : null; }
-            if (!b) break;
+            if (!b && f.exhume && !all) { const i0 = g.graveyard.filter(i => i.card.a.isCreature && !i.card.commander).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (i0) b = { i: i0, y: g.graveyard }; }          // Exhume is not optional
+            if (!b) { if (f.exhume) ev.push({ type: 'exhume', phase: 'none', text: 'You have no creature card in your graveyard' }); break; }
             b.y.splice(b.y.indexOf(b.i), 1);
             if (f.lose) { g.life -= b.i.card.a.mv; checkDeath(g, ev); }
             const gainMv = f.gain ? b.i.card.a.mv || 0 : 0;          // T-145: Sister Hospitaller, "You gain life equal to its mana value"
@@ -9740,10 +9760,22 @@
             if (f.plus) addCounters(g, np, '+1/+1', f.plus, ev, source);
             if (source && source.card.a.reanimAura) { source.attachedTo = np.iid; touch(g); }                      // Animate Dead / Necromancy stay attached to it
             ev.push({ type: 'note', text: `${b.i.card.name} returns from ${b.y === g.graveyard ? 'your' : 'their'} graveyard to the battlefield`, source });
+            if (f.exhume) ev.push({ type: 'exhume', phase: 'pick', inst: b.i, source, text: `You put ${b.i.card.name} from your graveyard onto the battlefield` });
             ev.push({ type: 'rampLand', inst: b.i, perm: np, source });
             if (f.aura && source === null) g._lastReanim = np;
           }
           if (f.aura) { /* Animate Dead stays on the battlefield attached to it: handled in resolveSpell */ }
+          if (f.exhume && !g.dry) {          // Exhume (Teach #249): every other player puts a creature card from their own graveyard onto the battlefield too (the autopilot picks its best; with no good one, the most expensive)
+            for (const o of otherPlayers(g)) {
+              if (o.dead) continue;
+              if (entryBlocked(o, { a: { isCreature: true } }, 'gy')) { ev.push({ type: 'exhume', phase: 'blocked', text: 'The opponent cannot put a creature card onto the battlefield from a graveyard' }); continue; }
+              const yard = o.graveyard.filter(i => i.card.a.isCreature && !i.card.commander);
+              let pick = bestReanimation(o, { from: 'own' }, null); pick = pick ? pick.i : yard.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
+              if (!pick) { if (g.match) ev.push({ type: 'exhume', phase: 'none', text: 'The opponent has no creature card in their graveyard' }); continue; }
+              o.graveyard.splice(o.graveyard.indexOf(pick), 1); enterWithTriggers(o, pick, {}, ev);
+              ev.push({ type: 'exhume', phase: 'pick', inst: pick, source, text: `The opponent puts ${pick.card.name} from their graveyard onto the battlefield` });
+            }
+          }
           break;
         }
         case 'doubleAll': g.battlefield.forEach(q => { if (isCreaturePerm(q)) { const pw = Math.max(0, powerOf(g, q)), tg = Math.max(0, toughnessOf(g, q)); q.eotP = (q.eotP || 0) + pw; q.eotT = (q.eotT || 0) + tg; } }); ev.push({ type: 'note', text: 'Power and toughness of each creature you control doubled', source }); break;
@@ -17772,7 +17804,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         else if (e.type === 'declare') items.push('attacks with ' + e.attackers.map(p => p.card.name).join(', '));
         else if (e.type === 'note' && /blocks|dies in combat|Extort|transform|Ring/.test(e.text)) items.push(e.text);
         else if (e.type === 'attack') items.push(e.dmg + ' combat damage got through');
-        else if (e.type === 'consult' && e.text) items.push(e.text);          // T-150
+        else if (/^(?:consult|chain|chorus|exhume)$/.test(e.type) && e.text) items.push(e.text);          // T-150; CT23: chain, chorus, exhume
         else if (e.type === 'kill') items.push('☠ WINS');
       }
       const creatures = g.battlefield.filter(isCreaturePerm), power = creatures.reduce((s, p) => s + Math.max(0, powerOf(g, p)), 0);
@@ -17848,6 +17880,24 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!o || o === g.opp) return fn();
     const o0 = g.opp; g.opp = o;
     try { return fn(); } finally { g.opp = o0 && !o0.dead ? o0 : (pickTarget(g) || o0); }
+  }
+  // Chain Lightning (Teach #248, CT23): 3 damage to any target; then that player or that permanent's controller may pay {R}{R} and copy it, choosing a new target. The copy chains again.
+  // The autopilot pays with spare {R}{R} when the copy has a worthwhile target (a creature it kills, or a face within 6 life); a seated person is asked (default: the autopilot's call).
+  function chainBurn(g, f, source, ev, depth, g0) {
+    const who = x => (x === g0 ? 'You' : 'The opponent'), name = source && source.card ? source.card.name : 'Chain Lightning';
+    g._cv = null; applyEffects(g, [Object.assign({}, f, { chain: false })], source, ev, null);
+    const cv = g._cv; g._cv = null;
+    const d = cv && cv.d; if (!d || d.dead || g.killTurn != null || matchOver(g) || depth >= 8) return;
+    const cost = parseCost('{R}{R}'), o0 = d.opp; d.opp = g;          // d's copy aims at its opponent: the one who cast it
+    try {
+      if (!canPay(cost, allUnits(d))) { if (d.match || d.ask) ev.push({ type: 'chain', phase: 'decline', text: `${who(d)} cannot pay {R}{R}: ${name} is not copied` }); return; }
+      const t = burnTarget(d, 3, false), worth = !!t || g.life <= 6, dflt = worth && taxSpare(d, 2);
+      const yes = d.ask && !d.dry ? decide(d, { kind: 'protect', options: ['Pay {R}{R}'], def: dflt ? 'Pay {R}{R}' : null, optional: true, why: `Copy ${name}: it deals 3 damage to any target (new target)`, source: source || null }) != null : dflt;
+      if (!yes) { ev.push({ type: 'chain', phase: 'decline', text: `${who(d)} may pay {R}{R} but does not: ${name} is not copied` }); return; }
+      if (pay(d, cost) == null) return;
+      ev.push({ type: 'chain', phase: 'pay', player: d, text: `${who(d)} pays {R}{R}: a copy of ${name} is made${t ? ', aimed at ' + t.card.name : ''}`, source });
+      chainBurn(d, f, null, ev, depth + 1, g0);
+    } finally { d.opp = o0; }
   }
   function burnPick(g, n, creatureOnly, source) {
     let t = burnTarget(g, n, creatureOnly);
@@ -17951,7 +18001,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       else if (e.type === 'note' && (e.out != null || /^Combo(?: steps)?: |blocks|dies in combat|Extort|transform|Ring|Wheel|Miracle|copy|copied|is out of the game/.test(e.text))) items.push(e.text);
       else if (e.type === 'attack') items.push(e.dmg + ' combat damage got through');
       else if (e.type === 'damage' && e.n > 0) items.push(e.n + ' damage' + (isPod(g) ? ' to each opponent' : '') + (e.source && e.source.card ? ' (' + e.source.card.name + ')' : ''));
-      else if (e.type === 'consult' && e.text) items.push(e.text);          // T-150: Demonic Consultation, one line per step
+      else if (/^(?:consult|chain|chorus|exhume)$/.test(e.type) && e.text) items.push(e.text);          // T-150: Demonic Consultation, one line per step; CT23: chain, chorus, exhume
       else if (e.type === 'kill') items.push('☠ WINS');
     }
     const k = items.indexOf('☠ WINS'); if (k >= 0 && k < items.length - 1) items.push(...items.splice(k, 1));          // the win stays last (the combo line that explains it can come after the kill event)
