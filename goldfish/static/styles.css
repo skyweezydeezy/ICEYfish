@@ -790,7 +790,6 @@ button.tag-chip small { opacity: .7; margin-left: 3px; }
 @media (max-width: 600px) {
   body[data-view=table] .table-controls .bl { display: none; }     /* icons only on phones */
   body[data-view=table] .table-controls button { padding: 6px 10px; font-size: 15px; }
-  body[data-view=table] .topbar .brand, body[data-view=table] .topbar .status-pill { display: none; }   /* more room for the table */
 }
 @media (min-width: 1401px), (min-width: 1181px) and (not (any-pointer: coarse)) { #tLog { display: none; } }
 @media (max-width: 1180px), (any-pointer: coarse) and (max-width: 1400px) {
@@ -940,8 +939,6 @@ body .bf-row .stackgroup.imprint .mtg.imprinted-card + .mtg { margin-left: calc(
 .sound-row input[type=range]:disabled { opacity: .35; }
 @media (max-width: 900px) { .top-sound { order: 3; margin-left: auto; } }
 @media (max-width: 600px) {
-  body[data-view=table] .top-sound { display: none; }           /* the topbar is only the tabs here; the button moves into the table's toolbar */
-  body[data-view=table] .table-sound { display: inline-block; }
   .sound-row > label { flex-basis: 150px; }
 }
 /* phones: the version pill joins the card-source pill and the sound button on the first row, so the spacing gets tighter */
@@ -1051,16 +1048,12 @@ details.fold > summary:hover b { color: var(--ice-2, #d6f1ff); }
 }
 @media (max-width: 1180px) and (max-height: 500px), (any-pointer: coarse) and (max-width: 1400px) and (max-height: 500px) {
   :root { --hand-w: clamp(84px, 13vw, 104px); --pile-w: 62px; }
-  body[data-view=table] .topbar { padding: calc(3px + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 3px max(8px, env(safe-area-inset-left)); gap: 6px; }
-  body[data-view=table] .topbar .brand, body[data-view=table] .topbar .status-pill, body[data-view=table] .top-sound { display: none; }
-  body[data-view=table] .tab { padding: 5px 12px; font-size: 13px; }
   body[data-view=table] main { padding: 4px max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left)); }
   body[data-view=table] #tab-table.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 26%); grid-template-rows: auto minmax(0, 1fr); gap: 4px 6px;
     height: calc(100vh - var(--topbar-h, 40px) - 4px); height: calc(100dvh - var(--topbar-h, 40px) - 4px); }
   body[data-view=table] .table-controls { grid-column: 1; grid-row: 1; min-width: 0; gap: 4px; }
   body[data-view=table] .table-controls .bl { display: none; }
   body[data-view=table] .table-controls button { padding: 4px 9px; min-height: 34px; font-size: 15px; }
-  body[data-view=table] .table-sound { display: inline-block; }          /* the top bar's sound button is hidden here */
   body[data-view=table] #tAutoToN { width: 34px; font-size: 13px; }
   body[data-view=table] .speed-bar { grid-column: 2; grid-row: 1; min-width: 0; padding: 0 8px; gap: 6px; border-radius: 10px; }
   body[data-view=table] .speed-name, body[data-view=table] .speed-txt { display: none; }
@@ -1338,12 +1331,11 @@ details.fold > summary:hover b { color: var(--ice-2, #d6f1ff); }
 body.tfocus { --topbar-h: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)); }
 body.tfocus { overflow: hidden; }                       /* no page scrolling while a table is open */
 body.tfocus .topbar { display: none; }
-body.tfocus.tbar-open .topbar { display: flex; position: fixed; top: 0; left: 0; right: 0; z-index: 420; padding-bottom: 8px; box-shadow: 0 14px 40px rgba(0,0,0,.65); }
-body.tfocus.tbar-open .topbar .brand-text, body.tfocus.tbar-open .topbar .status-pill { display: none; }
+body.tfocus.tbar-open .topbar { display: flex; position: fixed; top: 0; left: 0; right: 0; z-index: 420; box-shadow: 0 14px 40px rgba(0,0,0,.65); }   /* T-147: the same bar as on every tab, laid over the table */
 body.tfocus .site-footer, body.tfocus .teach-banner { display: none; }
 body.tfocus main { padding: calc(4px + env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(6px, env(safe-area-inset-left, 0px)); max-width: none; }
 body.tfocus .focus-menu { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; min-height: 36px; padding: 2px 8px; font-size: 18px; line-height: 1; flex: none; }
-body.tfocus[data-view=duel] .topbar .focus-leave, body.tfocus[data-view=pod] .topbar .focus-leave { display: inline-flex; align-items: center; }
+body.tfocus[data-view=duel] .topbar .focus-leave, body.tfocus[data-view=pod] .topbar .focus-leave { display: inline-flex; align-items: center; position: absolute; top: 100%; right: max(8px, env(safe-area-inset-right)); margin-top: 6px; background: var(--surface-2); }   /* T-147: hangs under the bar, so the bar itself is the same on every tab */
 body.tfocus[data-view=duel] #tab-duel > :not(.vs-game), body.tfocus[data-view=pod] #tab-pod > :not(.vs-game) { display: none !important; }
 body.tfocus .vs-screen { min-height: 0; height: calc(100vh - var(--topbar-h) - 8px); height: calc(100dvh - var(--topbar-h) - 8px); }
 .vs-logtog { display: none; }
@@ -1413,7 +1405,6 @@ main { padding-top: 10px; padding-bottom: 36px; }
   .deck-actions button, .deck-actions select { padding: 5px 10px; }
   .tile .lbl, .tile small { font-size: 11px; }
 }
-body[data-view=table]:not(.tfocus) .topbar .fs-btn { display: none; }     /* the table's one-row tab bar has no room for it; with table focus on it is in the bar that ☰ opens */
 
 /* =====================================================================
    T-069: short sideways screens and dual-screen (foldable) devices.
