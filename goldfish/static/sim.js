@@ -986,6 +986,7 @@
         if (/^at the beginning of combat on your turn, put a \+1\/\+1 counter on target creature you control\. then if you control a creature with power 7 or greater, you may play the exiled card without paying its mana cost\.?$/i.test(line)) { a.triggers.push({ kinds: ['combat'], fx: parseEffects('Put a +1/+1 counter on target creature you control.').fx.concat([{ type: 'playHidden', cond: { kind: 'powerMin', n: 7 } }]), text: raw }); rec.status = 'ok'; continue; }          // Fight Rigging (T-145)
         if (/^whenever ~ enters or attacks, exile up to one target non-aura enchantment card from your graveyard\. create a token that's a copy of that card, except it's a 3\/3 black zombie creature in addition to its other types\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], fx: [{ type: 'anikthea' }], text: raw }); rec.status = 'ok'; continue; }          // Anikthea, Hand of Erebos (T-145)
         if (/^whenever ~ attacks, you may exile another target attacking creature you control\. if you do, reveal cards from the top of your library until you reveal a creature card\. put that card onto the battlefield tapped and attacking and the rest on the bottom of your library in a random order\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'fireflux' }], text: raw }); rec.status = 'ok'; continue; }          // Fireflux Squad (T-145)
+        if (/^at the beginning of your upkeep, choose up to one other target enchantment or artifact\. if you're the monarch, you may create a token that's a copy of it\. if you're not the monarch, you may have (?:~|this enchantment) become a copy of it, except it has this ability\.?$/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'courtCopy' }], text: raw }); rec.status = 'ok'; continue; }          // Court of Vantress
         if (/^at the beginning of your upkeep, distribute two \+1\/\+1 counters among up to two target creatures\. then if you're the monarch, double the number of \+1\/\+1 counters on each creature you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'distribute', n: 2, max: 2, keywords: [] }, { type: 'doubleCountersAll', cond: { kind: 'monarch' } }], text: raw }); rec.status = 'ok'; continue; }          // Court of Garenbrig (T-145)
         if (/^target permanent gains hexproof and indestructible until end of turn\. if it's an artifact creature, it gets \+2\/\+2 until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['hexproof', 'indestructible'], artBonus: { p: 2, t: 2 } }); rec.status = 'ok'; continue; }          // Blacksmith's Skill (T-145)
         if (/^~ deals x damage to any target\. you may cast a spell with mana value x or less from your hand without paying its mana cost\.?$/i.test(line)) { a.spellFx.push({ type: 'damage', n: 'X', any: true, crime: true }, { type: 'freeFromHand', maxMvX: true }); rec.status = 'ok'; continue; }          // Electrodominance (T-145)
@@ -7679,6 +7680,27 @@
             if (g.battlefield.length >= 250) break;
             const np = enterWithTriggers(g, { iid: g.nextIid++, card: q.card }, { token: true }, ev); np.token = true; np.sick = false; grantKw(g, np, ['haste']); np.exileEnd = true;
             ev.push({ type: 'token', perm: np, inst: np.inst, source }); ev.push({ type: 'note', text: `A token copy of ${q.card.name} with haste, exiled at the end step`, source });
+          }
+          break;
+        }
+        case 'courtCopy': {          // Court of Vantress: up to one other target enchantment or artifact; the monarch makes a token copy of it, anyone else may turn the Court into a copy of it (keeping this ability). The target is locked on the stack (T-132)
+          const okT = q => q !== source && !q.asLand && !q.phased && (q.card.a.isEnchantment || q.card.a.isArtifact);
+          const L = lockRec ? null : tgtLock(g, f);
+          let t = null;
+          if (L) { t = L.t; if (t && !(g.battlefield.includes(t) && okT(t))) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the ability does nothing`, source }); break; } }          // CR 608.2b
+          else {
+            const worth = q => (q.card.a.mv || 0) + q.card.a.triggers.length * 0.8 + (q.card.a.produce ? 1 : 0) + (q.card.a.activated && q.card.a.activated.length ? 0.8 : 0);
+            t = g.battlefield.filter(q => okT(q) && !(g.monarch && q.card.a.isLegendary) && worth(q) > (g.monarch ? 0 : worth(source || q) + 0.5)).sort((x, y) => worth(y) - worth(x))[0] || null;
+            if (g.ask && !g.dry) t = decide(g, { kind: 'target', what: 'court', options: g.battlefield.filter(okT), def: t, optional: true, source }) || null;          // a person chooses (up to one: none is allowed)
+          }
+          if (lockRec) { lockRec.map.set(f, t ? { t } : { none: true }); break; }
+          if (!t || g.dry) break;
+          if (g.monarch) { if (g.battlefield.length < 250) { const perm = enterWithTriggers(g, { iid: g.nextIid++, card: copiableCard(t) }, { token: true }, ev); perm.token = true; ev.push({ type: 'token', perm, inst: perm.inst, source }); ev.push({ type: 'note', text: `${source ? source.card.name : 'Court of Vantress'}: a token copy of ${t.card.name}`, source }); } }
+          else if (source && g.battlefield.includes(source)) {
+            const cc = copiableCard(t), courtTrig = (source.card.a.triggers || []).find(x => x.fx && x.fx.some(y => y.type === 'courtCopy'));
+            source.origCard = source.origCard || source.card; source.copyOf = cc.name; source.copyTs = nextTs(g);
+            source.card = courtTrig && !cc.a.triggers.includes(courtTrig) ? Object.assign({}, cc, { a: Object.assign({}, cc.a, { triggers: cc.a.triggers.concat([courtTrig]) }) }) : cc;          // "except it has this ability"
+            know(g, source.card); touch(g); ev.push({ type: 'note', text: `${source.origCard.name} becomes a copy of ${t.card.name}, with this ability`, source });
           }
           break;
         }
@@ -16435,7 +16457,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   //
   const lockableD = f => f.type === 'goad' || f.type === 'hostage' || f.type === 'fiendHunter' || f.type === 'drakeSwap' || f.type === 'totemSwap' || (f.type === 'stealOne' && !f.mvX);          // goad, stealOne (without mvX), threaten, hostage, fiendHunter, drakeSwap / totemSwap / gateExile / breathFury
   //
-  const lockableE = f => f.type === 'untapPerms' || f.type === 'untapAnother' || f.type === 'becomeArtifact' || f.type === 'skate' || f.type === 'domeCopy' || (f.type === 'animateArtifacts' && !!f.one) || (f.type === 'copyToken' && !!f.target && !f.self);          // (mirrorCopy is left out: it is a replacement as the artifact enters, not a target) untapPerms, untapAnother, becomeArtifact, animateArtifacts, skate, mirrorCopy, copyToken, domeCopy
+  const lockableE = f => f.type === 'courtCopy' || f.type === 'untapPerms' || f.type === 'untapAnother' || f.type === 'becomeArtifact' || f.type === 'skate' || f.type === 'domeCopy' || (f.type === 'animateArtifacts' && !!f.one) || (f.type === 'copyToken' && !!f.target && !f.self);          // (mirrorCopy is left out: it is a replacement as the artifact enters, not a target) untapPerms, untapAnother, becomeArtifact, animateArtifacts, skate, mirrorCopy, copyToken, domeCopy
   //
   const lockableF = f => f.type === 'yardExileOne' || f.type === 'yardBottom' || f.type === 'bounceUp' || f.type === 'reanimAura';          // graveyard and other non-battlefield targets: yardExileOne, yardBottom, sozinReanimate, deathReturn, returnOwn, bounceUp
   //
