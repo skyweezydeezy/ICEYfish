@@ -1,9 +1,2 @@
-Abdel Adrian, Gorion's Ward: When ~ enters, exile any number of other nonland permanents 
-Auratouched Mage: When ~ enters, search your library for an Aura card that cou
-Bumi, Unleashed: Whenever ~ deals combat damage to a player, untap all lands 
 Chain of Vapor: Return target nonland permanent to its owner's hand. Then th
 Comet Storm: Choose any target, then choose another target for each time 
-Lethal Scheme: Destroy target creature or planeswalker. Each creature that 
-Sevinne's Reclamation: Return target permanent card with mana value 3 or less from 
-Xolatoyac, the Smiling Flood: Whenever ~ enters or attacks, put a flood counter on target 
-Yavimaya Bloomsage // Channel: At the beginning of your end step, put a +1/+1 counter on ta

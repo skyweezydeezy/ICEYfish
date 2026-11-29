@@ -186,6 +186,8 @@
     equip: ['equip which creature?', 'Choose the creature to attach it to.'],
     deathReturn: ['choose a creature', 'Choose the creature that returns to the battlefield when it dies this turn.'],
     flickerTwo: ['flicker which permanents?', 'Choose up to two of your permanents to exile and return to the battlefield (their enter effects happen again).'],
+    abdel: ['exile permanents', 'Choose any number of your other nonland permanents to exile until this creature leaves the battlefield. You get a 1/1 Soldier for each.'],
+    flood: ['choose a land', 'Choose the land that gets the flood counter. It is an Island in addition to its other types as long as it has the counter.'],
     earthbend: ['choose a land', 'Choose the land that becomes a 0/0 creature with haste and gets the +1/+1 counters.'],
     flicker: ['flicker which creature?', 'Choose the creature to exile and return to the battlefield (it comes back untapped, its enter effects happen again).'],
   };
