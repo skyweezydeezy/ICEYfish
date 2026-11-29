@@ -337,6 +337,9 @@
     [f => f.type === 'exileSelf', /^exile ~\.?$/i],          // Seeds of Renewal
     [f => f.type === 'bottomSelf', /^put ~ on the bottom of its owner's library\.?$/i],          // Seasons Past
     [f => f.type === 'millThenReanimate', /^(?:you may mill three cards|then return a creature card from your graveyard to the battlefield)\.?$/i],          // Summon Undead
+    [f => f.type === 'nextSpellCopy', /^(?:when you next cast an instant or sorcery spell this turn, copy that spell|you may choose new targets for the copy)\.?$/i],          // Sword of Wealth and Power
+    [f => f.type === 'impulseOwn' && f.eot, /^until end of turn, you may play that card\.?$/i],          // Stromkirk Occultist
+    [f => f.type === 'mana' && f.thatMany, /^until end of turn, you don't lose this mana as steps and phases end\.?$/i],          // Sakiko, Mother of Summer
     [f => f.type === 'removal' && f.sawHalf, /^(?:if that creature dies this way, its controller creates two tokens that are copies of that creature, except their power is half that creature's power and their toughness is half that creature's toughness|round up each time)\.?$/i]          // Saw in Half
   ];
   const absorbsS = (fx, t) => ABS_S.some(([ok, re]) => re.test(t) && fx.some(ok));
@@ -352,6 +355,11 @@
     else if (/^sacrifice any number of lands\. search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'scapeshift' }); did = true; }          // Scapeshift
     else if (/^exile target creature and put two time counters on it\. if it doesn't have suspend, it gains suspend\.?$/i.test(t)) { const r0 = fx.find(f => f.type === 'removal'); if (r0) { r0.suspend = 2; fx.length = 0; fx.push(r0); did = true; } }          // Suspend
     else if (/^destroy target creature\. if that creature dies this way, its controller creates two tokens that are copies of that creature, except their power is half that creature's power and their toughness is half that creature's toughness\. round up each time\.?$/i.test(t)) { const r0 = fx.find(f => f.type === 'removal'); if (r0) { r0.sawHalf = true; fx.length = 0; fx.push(r0); did = true; } }          // Saw in Half
+    else if (/^create a treasure token\. when you next cast an instant or sorcery spell this turn, copy that spell\. you may choose new targets for the copy\.?$/i.test(t)) { const tk = fx.find(f => f.type === 'token'); if (tk) { fx.length = 0; fx.push(tk, { type: 'nextSpellCopy' }); did = true; } }          // Sword of Wealth and Power
+    else if (/^exile the top card of your library\. until end of turn, you may play that card\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'impulseOwn', n: 1, eot: true }); did = true; }          // Stromkirk Occultist
+    else if (/^add that much \{g\}\. until end of turn, you don't lose this mana as steps and phases end\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'mana', colors: new Set(['G']), n: 1, thatMany: true, keep: 'turn' }); did = true; }          // Sakiko, Mother of Summer
+    else if (/^untap (?:~|this creature)\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'untapSelf' }); did = true; }          // Steelfin Whale
+    else if (/^target creature gains menace and haste until end of turn\.?$/i.test(t)) { const p0 = fx.find(f => f.type === 'pumpOne'); if (p0) { p0.keywords = ['menace', 'haste']; did = true; } }          // Stirring Bard
     else if (/^~ deals damage to target creature equal to the number of lands you control\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'burnCreature', n: 'LANDS' }); did = true; }          // Stonefury
     else if (/^~ deals 2 damage to each creature and each player\. if you cast ~ during your main phase, ~ deals 3 damage to each creature and each player instead\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'blastAll', n: 2, main: 3 }); did = true; }          // Sulfurous Blast
     else if (!fx.length && (m = t.match(/^create (an? [^.]*? creature token) and (an? [^.]*? creature token)\.?$/i)) && !/ with |"/.test(t)) { const a1 = parseEffects('create ' + m[1] + '.').fx, a2 = parseEffects('create ' + m[2] + '.').fx; if (a1.length === 1 && a2.length === 1) { fx.push(a1[0], a2[0]); did = true; } }          // Specimen Collector
@@ -9331,6 +9339,7 @@
         case 'millThenReanimate': {          // Summon Undead: you may mill three cards (the autopilot does: the creature card to return may be among them), then return a creature card from your graveyard to the battlefield
           if (!g.ask || askUse(g, 'mill three cards', source ? source.card.name : 'Summon Undead', source, null)) applyEffects(g, [{ type: 'mill', n: f.n }], source, ev, null);
           applyEffects(g, [{ type: 'reanimate', from: 'own', zombie: false }], source, ev, null); break; }
+        case 'untapSelf': if (source && g.battlefield.includes(source) && source.tapped) { source.tapped = false; touch(g); ev.push({ type: 'note', text: `${source.card.name} untaps`, source }); } break;          // Steelfin Whale
         case 'blightThen': {          // Scuzzback Scrounger: "you may blight 1" (a -1/-1 counter on a creature you control); if you do, the rest. The autopilot blights a creature that survives it, the one it values least
           const vs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && toughnessOf(g, q) - (q.dmg || 0) > 1).sort((x, y) => creatureValue(g, x) - creatureValue(g, y)), v = vs[0];
           if (!v || (g.ask && !askUse(g, `blight 1 (a -1/-1 counter on ${v.card.name}): ${f.then[0].name || 'a token'}`, source ? source.card.name : 'Blight', source, v))) break;
@@ -15546,7 +15555,7 @@ g.actSeq = (g.actSeq || 0) + 1;
             const who = t.who === '~' ? q : g.battlefield.find(x => x.iid === q.attachedTo);
             if (who && hitters.includes(who)) { if (t.fx.some(f => f.type === 'breathFury' || f.type === 'convertEoc' || f.type === 'extraCombat')) fireNow(g, t, q, ev, who); else fire(g, t, q, ev, who); }          // Breath of Fury, Port Razer: at once, so the extra combat is counted when this combat ends
           } else if (/one or more/.test(t.who)) { if ((!t.hitFilter || hitters.some(h => matchesFilter(h.card, t.hitFilter))) && (!t.hitNot || hitters.some(h => !matchesFilter(h.card, t.hitNot))) && (!t.hitArtifact || hitters.some(h => h.card.a.isArtifact)) && (!t.pumped || hitters.some(h => powerOf(g, h) > (h.card.a.power || 0)))) fire(g, t, q, ev, null); }
-          else if (hitters.length) { const wf = t.who.replace(/^a /, '').replace(/ you control$/, ''); hitters.filter(h => matchesFilter(h.card, wf) && (!t.minDmg || Math.max(0, powerOf(g, h)) >= t.minDmg) && (!t.tokenOnly || h.token) && (!t.nontokenOnly || !h.token) && (!t.modified || isModified(g, h))).slice(0, t.tokenOnly ? 6 : 999).forEach(h => fire(g, t, q, ev, h)); }
+          else if (hitters.length) { const wf = t.who.replace(/^a /, '').replace(/ you control$/, ''); hitters.filter(h => matchesFilter(h.card, wf) && (!t.minDmg || Math.max(0, powerOf(g, h)) >= t.minDmg) && (!t.tokenOnly || h.token) && (!t.nontokenOnly || !h.token) && (!t.modified || isModified(g, h))).slice(0, t.tokenOnly ? 6 : 999).forEach(h => fire(g, t, q, ev, h, t.fx.some(f => f.thatMany) ? Math.max(0, powerOf(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1) : undefined)); }          // Sakiko: "that much" is the damage that creature dealt
         }
       }
       priorityRound(g, 'damage', ev);
