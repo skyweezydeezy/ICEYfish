@@ -360,6 +360,27 @@
    "learnedVs": "field"
   },
   {
+   "file": "samut-haz-samut-ty-mamacusa.txt",
+   "name": "Samut Haz Samut Ty Mamacusa (Storm, Force of Nature)",
+   "commanders": [
+    "Storm, Force of Nature"
+   ],
+   "colors": "URG",
+   "cards": 100,
+   "bracket": 4,
+   "checkedMedian": 9,
+   "by5": 5,
+   "by7": 27.3,
+   "earliestKill": 2,
+   "by2": 0.1,
+   "by3": 0.4,
+   "by4": 1.6,
+   "medianKill": 9,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-29"
+  },
+  {
    "file": "second-breakfast.txt",
    "name": "Second Breakfast (Frodo & Sam)",
    "commanders": [
