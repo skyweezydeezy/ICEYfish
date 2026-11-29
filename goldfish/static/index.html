@@ -60,9 +60,7 @@
         </div>
         <div id="deckSpeed" class="deck-speed" hidden><span class="ds-line"></span> <button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
           <p class="hint folded">The earliest turn this deck won in ICEYfish's goldfish games (the best case), and the share of games won by turn 2, 3 and 4. They come from the deck's last check; the median kill turn is in the deck menu.</p></div>
-        <div id="deckWatch" class="deck-speed" hidden><span class="dw-line"></span><span class="dw-slot"></span><button type="button" class="ghost dw-go" title="Watch this game in the Duel tab, from the dice roll">▶ Watch</button><button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
-          <p class="hint folded">This deck's fastest real win in a 1v1 Duel against one standard opponent, with both seats on the autopilot. Built-in decks come with theirs; for any deck, Find searches in this browser (about a minute). <span class="dw-detail"></span> <span class="dw-slot2"></span></p></div>
-        <div id="deckMsgs"></div>
+<div id="deckMsgs"></div>
         <details class="settings" open>
           <summary>Goldfish rules</summary>
           <div class="grid2">
@@ -105,7 +103,9 @@
       </div>
       <div class="deck-view">
         <div id="deckTiles" class="tiles"></div>
-        <div id="deckProfile" class="card-box suggest" hidden><div class="box-head"><h2>Strengths and weaknesses</h2><span class="hint">Read from the decklist with common deckbuilding rules of thumb. Run the simulation to add how fast it kills.</span></div><div id="profileList"></div></div>
+        <div id="deckWatch" class="deck-speed" hidden><span class="dw-line"></span><span class="dw-slot"></span><button type="button" class="ghost dw-go" title="Watch this game in the Duel tab, from the dice roll">▶ Watch</button><button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
+          <p class="hint folded">This deck's fastest real win in a 1v1 Duel against one standard opponent, with both seats on the autopilot. Built-in decks come with theirs; for any deck, Find searches in this browser (about a minute). <span class="dw-detail"></span> <span class="dw-slot2"></span></p></div>
+                <div id="deckProfile" class="card-box suggest" hidden><div class="box-head"><h2>Strengths and weaknesses</h2><span class="hint">Read from the decklist with common deckbuilding rules of thumb. Run the simulation to add how fast it kills.</span></div><div id="profileList"></div></div>
         <div id="deckCombos" class="card-box suggest" hidden><div class="box-head"><h2>Combos and win conditions</h2><span class="hint">Combos are found by rules text: every piece of the line must be in the list, and the autopilot plays them and tutors for the missing piece. Under them, the combos Commander Spellbook knows in this list that the autopilot does not play step by step (the goldfish still counts the ones that win or make infinite mana), and the ones a single card short, from a snapshot of its most popular combos kept with the app (nothing about your list is sent anywhere). Win conditions are the cards that end a game: the ones that say you win (or a player loses), and the big finishers.</span></div><div id="comboList"></div></div>
         <div id="deckTags" class="card-box" hidden>
           <div class="box-head"><h2>Tags</h2><span class="hint">What each card does, sorted into groups. Open a group and tap a tag to see those cards.</span></div>
