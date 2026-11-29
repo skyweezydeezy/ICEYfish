@@ -1,13 +1,11 @@
 Abdel Adrian, Gorion's Ward: When ~ enters, exile any number of other nonland permanents 
 Anger of the Gods: ~ deals 3 damage to each creature. If a creature dealt damag
 Animate Dead: When ~ enters, if it's on the battlefield, it loses "enchant
-Archdruid's Charm: Put a +1/+1 counter on target creature you control. It deals
 Archdruid's Charm: Search your library for a creature or land card and reveal i
 Atraxa, Grand Unifier: When ~ enters, reveal the top ten cards of your library. For
 Auratouched Mage: When ~ enters, search your library for an Aura card that cou
 Benefactor's Draught: Untap all creatures. Until end of turn, whenever a creature 
 Beseech the Mirror: Search your library for a card, exile it face down, then shu
-Bridgeworks Battle // Tanglespan Bridgeworks: Target creature you control gets +2/+2 until end of turn. It
 Bumi, Unleashed: Whenever ~ deals combat damage to a player, untap all lands 
 Chain Lightning: ~ deals 3 damage to any target. Then that player or that per
 Chain of Vapor: Return target nonland permanent to its owner's hand. Then th
@@ -19,7 +17,6 @@ Earthbender Ascension: Landfall — Whenever a land you control enters, put a qu
 Emrakul, the Promised End: When you cast ~, you gain control of target opponent during 
 Expropriate: Council's dilemma — Starting with you, each player votes for
 Felidar Retreat: Landfall — Whenever a land you control enters, Put a +1/+1 c
-Flashback: Target instant or sorcery card in your graveyard gains flash
 Fractured Identity: Exile target nonland permanent. Each player other than its c
 Inspiring Call: Draw a card for each creature you control with a +1/+1 count
 Kozilek's Return: Whenever you cast an Eldrazi creature spell with mana value 
@@ -38,7 +35,6 @@ Ruthless Lawbringer: When ~ enters, you may sacrifice another creature. When you
 Sanctum of Ugin: Whenever you cast a colorless spell with mana value 7 or gre
 Sevinne's Reclamation: Return target permanent card with mana value 3 or less from 
 Snakeskin Veil: Put a +1/+1 counter on target creature you control. It gains
-Snapcaster Mage: When ~ enters, target instant or sorcery card in your gravey
 Spawnbed Protector: At the beginning of your end step, return up to one target E
 Tamiyo's Safekeeping: Target permanent you control gains hexproof and indestructib
 Thoughtseize: Target player reveals their hand. You choose a nonland card 
