@@ -484,6 +484,20 @@
   // A computer player's turn, one step at a time (the same turn the simulation plays: decide.js turnPlan). With a person in the game,
   // every choice of theirs on the way is asked (a counterspell when a spell is cast, a discard, a sacrifice), and when they are
   // attacked and have a creature that could block, the turn waits for their blocks.
+  // T-148 snapshots: the frame callback of the slow replay. Event i is drawn as the table stood after it (an event with no snapshot keeps the one before it),
+  // through gm.preview, the view the table already draws while a person is asked something. Cards that just arrived on the battlefield or into a hand pulse once.
+  function snapFrames(mode, gm, rec, ev) {
+    const st = V[mode], by = new Map(); let last = null, prev = null;
+    for (const e of ev) { last = G.snapOf(rec, e) || last; by.set(e, last); }
+    return e => {
+      const snap = by.get(e) || null; if (!snap || st.game !== gm) { gm.preview = null; render(mode); return; }
+      gm.preview = G.snapView(gm.games, snap); render(mode);
+      const was = new Set(); if (prev) prev.forEach(s => { s.battlefield.forEach(p => was.add('b' + p.iid)); s.hand.forEach(i => was.add('h' + i.iid)); });
+      if (prev) snap.forEach(s => { s.battlefield.forEach(p => { if (!was.has('b' + p.iid)) pulse(st, p.iid); }); });
+      prev = snap;
+    };
+  }
+  const pulse = (st, iid) => { const el = st.q('.vs-arena').querySelector(`.vs-seat [data-iid="${iid}"]`); if (el) { el.classList.remove('cs-arrive'); void el.offsetWidth; el.classList.add('cs-arrive'); } };
   async function computerTurn(mode, g, pace) {
     const st = V[mode], gm = st.game, slowly = gm.human != null || pace;
     const pause = async () => { if (!slowly) return; render(mode); await sleep(60 * slowOf(gm)); if (st.game !== gm) throw C.CANCELLED; };
@@ -506,9 +520,12 @@
       } else {
         const key = it.step === 'out' ? 'end' : it.step;
         gm.step = key;
-        const ev = await act(mode, gs => it.run(gs, force)), asked = force && key === 'combat';
-        if (st.slowOn && gm.replay && gm.replay.spot && !gm.fast && localStorage.getItem('isf_spotlight') !== '0' && gm.ply === gm.replay.spot.winPly && window.ISFSpot) {          // T-148 step 2: the winning turn, one engine event at a time (the engine returns each turn step as one batch, so the table shows the state before it, then after)
-          await window.ISFSpot.slow({ explain: () => window.ISFSpot.explain({ plan: gm.replay.spot, cardEl: A.cardEl }), ev, unique: gm.replay.spot.unique, cardEl: A.cardEl, cue: e => { if (window.__isfFx && !gm.fast) window.__isfFx.events([e], { mode, skip: false }); }, scale: () => Math.max(0.4, Math.min(2, slowOf(gm) / 5)) });
+        const slowIt = st.slowOn && gm.replay && gm.replay.spot && !gm.fast && localStorage.getItem('isf_spotlight') !== '0' && gm.ply === gm.replay.spot.winPly && window.ISFSpot;
+        const rec = slowIt && G.snapStart ? G.snapStart(gm.games, 400) : null;          // T-148: the table after each event of the winning turn (off for every other turn and game)
+        let ev; try { ev = await act(mode, gs => it.run(gs, force)); } finally { if (rec) G.snapStop(); }
+        const asked = force && key === 'combat';
+        if (slowIt) {          // T-148 step 2: the winning turn, one engine event at a time (the engine returns each turn step as one batch, so the table shows the state before it, then after)
+          await window.ISFSpot.slow({ explain: () => window.ISFSpot.explain({ plan: gm.replay.spot, cardEl: A.cardEl }), ev, unique: gm.replay.spot.unique, cardEl: A.cardEl, cue: e => { if (window.__isfFx && !gm.fast) window.__isfFx.events([e], { mode, skip: false }); }, scale: () => Math.max(0.4, Math.min(2, slowOf(gm) / 5)), frame: rec && snapFrames(mode, gm, rec, ev), end: rec && (() => { if (st.game === gm) { gm.preview = null; render(mode); } }) });
           if (st.game !== gm) throw C.CANCELLED;
         }
         const n = tell(mode, g, key, asked ? ev.filter(e => e.type !== 'declare') : ev, null, it.step !== 'out' && !asked);          // the attack was already announced when you were asked to block; every step is logged

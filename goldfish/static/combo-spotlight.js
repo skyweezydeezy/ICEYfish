@@ -118,12 +118,12 @@
   // the slow replay of the winning turn of that very game, with Explain on its dock
   function replayWin(g, ev, ctx) {
     const p = fromEvents(g, ev); if (!p) return Promise.resolve();
-    return slow({ ev, unique: p.unique, cardEl: ctx.cardEl, cue: ctx.cue, scale: ctx.scale, explain: () => explain({ plan: p, cardEl: ctx.cardEl }) });
+    return slow({ ev, unique: p.unique, cardEl: ctx.cardEl, cue: ctx.cue, scale: ctx.scale, frame: ctx.frame, end: ctx.end, explain: () => explain({ plan: p, cardEl: ctx.cardEl }) });
   }
   const steps = ev => (ev || []).map(e => { const c = caption(e); return c && Object.assign(c, { e }); }).filter(Boolean);
   const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const DWELLS = [0.6, 1.2, 2, 3];
-  // show a dock for the events `ev`; resolves when the person reaches the end, closes it, or Skip. o: { ev, cardEl, cue(e), scale() }
+  // show a dock for the events `ev`; resolves when the person reaches the end, closes it, or Skip. o: { ev, cardEl, cue(e), scale(), frame(e, i, n), end() }
   function slow(o) {
     const list = steps(o.ev); if (!list.length) return Promise.resolve();
     const host = o.host || document.body, RM = reduced();
@@ -135,7 +135,7 @@
         `<select class="cs-sld" aria-label="Pause on each step" title="Pause on each step">${DWELLS.map(d => `<option value="${d}"${d === dwell ? ' selected' : ''}>${d} s</option>`).join('')}</select>${o.explain ? '<button class="cs-slex ghost" type="button" title="Explain the combo">💡 Explain</button>' : ''}<button class="cs-slx2 ghost" type="button" aria-label="Close">✕</button></div>`;
       const mark = n => { document.querySelectorAll('.cs-hl').forEach(x => x.classList.remove('cs-hl')); if (n) document.querySelectorAll('.vs-game .mtg, .table .mtg').forEach(m => { const c = m._card; if (c && same(c.name, n)) m.classList.add('cs-hl'); }); };
       const stop = () => { clearTimeout(timer); timer = 0; };
-      const finish = () => { stop(); mark(null); document.removeEventListener('keydown', key, true); document.body.classList.remove('cs-slowing'); el.remove(); done(); };
+      const finish = () => { stop(); mark(null); document.removeEventListener('keydown', key, true); document.body.classList.remove('cs-slowing'); el.remove(); if (o.end) { try { o.end(); } catch (x) {} } done(); };          // o.end: the table goes back to the real (final) state
       const arm = () => { stop(); if (play && !RM) timer = setTimeout(() => document.querySelector('.cs-ov') ? arm() : go(1), dwell * 1000 * ((o.scale && o.scale()) || 1)); };
       function draw() {
         const s = list[i];
@@ -143,6 +143,7 @@
         const c = el.querySelector('.cs-slc'); c.replaceChildren();
         const card = s.card && o.unique && o.unique.find(u => same(u.name, s.card));
         if (card && o.cardEl) c.appendChild(o.cardEl(card, { eager: true }));
+        if (o.frame) { try { o.frame(s.e, i, list.length); } catch (x) {} }          // T-148 snapshots: the table as it stood after this event (frame is given by the page; none = the table stays as it is)
         mark(s.card); if (o.cue) { try { o.cue(s.e || o.ev[0]); } catch (e) {} }
         el.querySelector('.cs-slp').disabled = i === 0;
         const pl = el.querySelector('.cs-slpl'); pl.textContent = play ? '⏸ Pause' : '▶ Play'; pl.hidden = RM; pl.setAttribute('aria-pressed', play);
