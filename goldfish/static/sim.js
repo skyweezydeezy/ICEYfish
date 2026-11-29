@@ -4818,6 +4818,49 @@
     if (isCreaturePerm(p) && bfInfo(g).dyn.length && dynBonus(g, p, k)) return true;
     return anthemsFor(g, p).kw.has(k);
   }
+  // T-146 (CR 613.8): the order continuous effects are applied in. LAYER_ORDER is CR 613.1; inside one layer (or sublayer) effects go by timestamp (613.7),
+  // except that an effect that DEPENDS on another goes after it (613.8a): applying the other would change whether it exists, what it applies to, or what it does.
+  // A dependency loop is ignored and its members go by timestamp (613.8b). The check runs only when two or more effects of a layer can depend on something.
+  // An effect record: { layer, ts, group, exists(st), appliesTo(st) -> ids, apply(st), dependsOn?(other, st) }. `group` names the source ability: an ability that
+  // applies in several layers is judged once, at the first layer it applies in, and then keeps applying in all of them (613.6), even if an earlier layer removed its source's ability.
+  // `st` is a plain state: { objs: { id: { types:Set, subtypes:Set, abilities:Set, colors:Set, p, t, ... } } }. The engine's chars() converts a permanent's real effects to these.
+  const LAYER_ORDER = ['1', '2', '3', '4', '5', '6', '7a', '7b', '7c', '7d'];
+  function cloneSt(st) { const o = {}; for (const id in st.objs) { const x = st.objs[id], y = {}; for (const k in x) y[k] = x[k] instanceof Set ? new Set(x[k]) : x[k]; o[id] = y; } return Object.assign({}, st, { objs: o }); }
+  function dependsOn(A, B, st) {          // does A depend on B (613.8a)?
+    if (A === B) return false;
+    if (A.dependsOn) return !!A.dependsOn(B, st);
+    if (!(A.exists || A.appliesTo) || !B.apply) return false;
+    const s2 = cloneSt(st); B.apply(s2);
+    if (A.exists && !!A.exists(st) !== !!A.exists(s2)) return true;
+    if (A.appliesTo) { const a = (A.appliesTo(st) || []).slice().sort().join(), b = (A.appliesTo(s2) || []).slice().sort().join(); if (a !== b) return true; }
+    return false;
+  }
+  function layerOrder(effs, st) {
+    const list = effs.slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    if (list.length < 2 || !st || list.filter(e => e.dependsOn || e.exists || e.appliesTo).length < 2) return list;
+    const dep = new Map(); for (const a of list) dep.set(a, list.filter(b => dependsOn(a, b, st)));
+    if (![...dep.values()].some(v => v.length)) return list;
+    const out = [], left = new Set(list);
+    const inLoop = e => { const seen = new Set(), stack = [...dep.get(e)]; while (stack.length) { const x = stack.pop(); if (x === e) return true; if (seen.has(x)) continue; seen.add(x); for (const y of dep.get(x)) if (left.has(y)) stack.push(y); } return false; };
+    while (left.size) {
+      let pick = list.find(e => left.has(e) && dep.get(e).every(d => !left.has(d)));          // the earliest effect that waits for nothing
+      if (!pick) pick = list.find(e => left.has(e) && inLoop(e)) || list.find(e => left.has(e));          // only loops are left: timestamp order among their members (613.8b)
+      out.push(pick); left.delete(pick);
+    }
+    return out;
+  }
+  function evaluateLayers(st, effs) {
+    const known = new Map();          // group -> did the ability apply when it first came up (613.6)
+    for (const L of LAYER_ORDER) {
+      const here = effs.filter(e => e.layer === L); if (!here.length) continue;
+      for (const e of layerOrder(here, st)) {
+        let on = true;
+        if (e.exists) { if (e.group != null && known.has(e.group)) on = known.get(e.group); else { on = !!e.exists(st); if (e.group != null) known.set(e.group, on); } }
+        if (on) e.apply(st);
+      }
+    }
+    return st;
+  }
   // T-146 (CR 613.7): one counter for the whole table (a match keeps it on the shared match record, a lone game on itself), so a timestamp compares across players.
   function nextTs(g) { const h = g.match || g; return h.ts = (h.ts || 0) + 1; }
   // T-146 stage 0: the characteristics of a permanent with the effects that make them, each tagged with its layer, timestamp and source (CR 613.1).
@@ -4859,6 +4902,7 @@
       add('7b', p, 'base power and toughness and every other effect (legacy)', lp, lt);
     }
     const kw = new Set(); if (c) for (const k of KEYWORDS) if (hasKw(g, p, k)) kw.add(k);
+    eff.sort((a, b) => LAYER_ORDER.indexOf(a.layer) - LAYER_ORDER.indexOf(b.layer) || (a.ts || 0) - (b.ts || 0));          // the order CR 613 applies them in
     return { types: tys, subtypes: subs, supertypes: sup, colors: colorsOf(g, c).slice(), abilities: kw, power: pw, toughness: tg, controller: g, owner: p.owner || g, ts: p.ts || 0, effects: eff };
   }
   function countFor(g, count, self) {
@@ -17024,7 +17068,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     parseEffects, analyze, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
     traceCoverage: on => { TRACING = !!on; }, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,
     postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, removePerm, applyEffects, damageOpp,
-    topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, nextTs, switchPT, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
+    topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, nextTs, switchPT, layers: { LAYER_ORDER, order: layerOrder, evaluate: evaluateLayers, dependsOn, cloneSt }, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
     topCastable, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
     lockUpkeep, ghostTurn, castBlocked, abilBlocked, searchRule, comboLines, infiniteMana, bestTutorTarget, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,
     comparePolicies, tribeOf, labChoices, LAB_CHOICES, pol, crackFetch, matchMonteCarlo, comparePoliciesPart, comparePoliciesMerge, matchMonteCarloPart, matchMonteCarloMerge, matchLog, linkMatch, matchOver, chooseBlocks,
