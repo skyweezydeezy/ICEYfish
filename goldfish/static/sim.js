@@ -1072,6 +1072,8 @@
         if (/^when ~ dies, you may exile it\. when you do, for each opponent, exile up to one target creature that player controls\.?$/i.test(line)) { TR(['dies'], [{ type: 'tzBalrog' }], { who: '~', perTurn: false, nontoken: false }); continue; }          // The Balrog of Moria
         if (/^as ~ enters, you may reveal an? (\w+) card from your hand\. ~ enters tapped unless you revealed an? \1 card this way or you control an? \1\.?$/i.test(line) && a.tapCond && a.tapCond.orControl) { rec.status = 'ok'; continue; }          // Temple of the Dragon Queen (tapCond is read from the text)
         if (/^whenever you cast a noncreature spell, if at least four mana was spent to cast it, put a \+1\/\+1 counter on ~(?: of palamecia)?\. then if it has three or more \+1\/\+1 counters on it, transform it\.?$/i.test(line)) { TR(['cast'], [{ type: 'counters', kind: '+1/+1', n: 1, scope: 'self', other: false, excl: false, types: [] }, { type: 'tzTransformAt', min: 3 }], { filter: 'noncreature', cond: { kind: 'paidMin', n: 4 } }); continue; }          // The Emperor of Palamecia
+        if (/^you may cast creature spells with power 4 or greater from the top of your library\. if you cast a creature spell this way, it gains haste until end of turn\.?$/i.test(line)) { a.topCast = 'power4c'; a.statics.topHaste = true; rec.status = 'ok'; continue; }          // Thundermane Dragon: top-cast (topCastSrc), the creature gets haste (inst.tzHaste)
+        if (/^at the beginning of your end step, mill two cards, then exile a nonland card at random from your graveyard\. copy it\. you may cast the copy without paying its mana cost\.?$/i.test(line)) { TR(['end'], [{ type: 'tzCrucible' }]); continue; }          // Wondrous Crucible
         if (/^you may play forests from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = 'Forest'; rec.status = 'ok'; continue; }          // Titania, Nature's Force: only Forests (a string: the land type)
       }
       // ---- rules batch 59: the top-5000 pool (one card each)
@@ -6475,6 +6477,7 @@
     if (g.freeCastEmblem && !g.dry && g.hand.includes(inst) && !inst.card.a.isLand) c = { generic: 0, pips: [], x: 0 };          // T-139: Tamiyo, Field Researcher's emblem
     else if (g.affNext === g.turn && c.generic > 0) c = Object.assign({}, c, { generic: Math.max(0, c.generic - g.battlefield.filter(q => q.card.a.isArtifact && !q.phased).length) });          // T-139: Saheeli, the Gifted +1 (affinity for artifacts)
     if (g.willDisc === g.turn && c.generic > 0 && (inst.card.a.isInstantSorcery || inst.card.a.isPlaneswalker)) c = Object.assign({}, c, { generic: Math.max(0, c.generic - 2) });          // T-139 part 3: Will Kenrith -2: instants, sorceries and planeswalkers cost {2} less until your next turn
+    if (g.tzFree && g.tzFree.turn === g.turn && !g.dry && inst.card.a.isCreature && g.hand.includes(inst) && colorsOf(g, inst.card).some(c => g.tzFree.colors.includes(c))) c = { generic: 0, pips: [], x: 0 };          // World War Hulk: the next red or green creature spell this turn costs nothing
     inst._phyLife = 0;
     if (inst.xZero && c.x) c = Object.assign({}, c, { generic: Math.max(0, c.generic - c.x), x: 0 });          // T-135 (the base X = 1 sits in the generic part, a.cost): a person chose X = 0 (CR 107.3): no mana for X
     if (!c.phy || !c.phy.length) return c;
@@ -10966,6 +10969,20 @@
           break;
         }
         case 'tzTransformAt': if (source && !g.dry && !lockRec && (source.counters || 0) >= f.min) transformPerm(g, source, ev, f.same); break;          // The Emperor of Palamecia: three +1/+1 counters, transform
+        case 'tzNextFree': g.tzFree = { turn: g.turn, colors: f.colors }; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the next red or green creature spell you cast this turn costs nothing`, source }); break;          // World War Hulk I (effectiveCost reads g.tzFree)
+        case 'tzCrucible': {                                                                                     // Wondrous Crucible: mill two, exile a random nonland card from the graveyard, cast a copy of it for free (a permanent copy is a token)
+          if (g.dry || lockRec) break;
+          applyEffects(g, [{ type: 'mill', n: 2 }], source, ev, null);
+          const pool = g.graveyard.filter(i => !i.card.a.isLand && !i.card.commander); if (!pool.length) break;
+          const t = pool[Math.floor(g.rnd() * pool.length)]; g.graveyard.splice(g.graveyard.indexOf(t), 1); g.exile.push(t);
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiles ${t.card.name} at random and casts a copy for free`, source });
+          const cp = { iid: g.nextIid++, card: t.card, tzCopy: true }; g.hand.push(cp); cp.freeCast = true;
+          let ce = null; try { ce = castCard(g, cp, true); } finally { cp.freeCast = false; }
+          if (ce) ev.push(...ce);
+          for (const z of [g.hand, g.graveyard, g.exile]) { const k = z.indexOf(cp); if (k >= 0) z.splice(k, 1); }          // a copy of a spell is not a card: it ceases to exist
+          const pp = g.battlefield.find(q => q.inst === cp); if (pp) pp.token = true;
+          break;
+        }
         case 'sweepDamage': {
           const N = (typeof f.n === 'number' ? f.n : n) * twinMult(g) * ownMult(g);          // Spiteful Banditry: X; Dictate of the Twin Gods doubles it
           const sc = srcColors(g, source), kill = (game) => game.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(game, q) - (q.dmg || 0) <= N && !indestructible(game, q) && !(f.noFly && hasKw(game, q, 'flying')) && !(q.protColors && sc.some(c => q.protColors.has(c))));          // protection from its color: no damage
@@ -11230,7 +11247,7 @@
     if ((m = txt.match(/you may put an? (planeswalker|artifact|creature|spacecraft) card(?: with mana value (\d+) or less)? from your hand(?: or graveyard)? onto the battlefield/i))) return { fx: [{ type: 'putFromHand', kind: m[1].toLowerCase(), maxMv: m[2] ? +m[2] : 99, n: 1 }] };
     if (/put up to two non-saga permanent cards from your hand onto the battlefield/i.test(txt)) return { fx: [{ type: 'putFromHand', kind: 'permanent', maxMv: 99, n: 2 }] };
     if ((m = txt.match(/you may cast an instant or sorcery spell with mana value 1 or 2 from your hand without paying its mana cost/i))) return { fx: [{ type: 'freeFromHand', maxMv: 2, instsorc: true }] };
-    if (/the next red or green creature spell you cast this turn can be cast without paying its mana cost/i.test(txt)) return { fx: [{ type: 'freeFromHand', maxMv: 99, creature: true }], approx: true };
+    if (/the next red or green creature spell you cast this turn can be cast without paying its mana cost/i.test(txt)) return { fx: [{ type: 'tzNextFree', colors: ['R', 'G'] }] };
     if (/you may cast any number of spells from your hand without paying their mana costs/i.test(txt)) return { fx: [{ type: 'freeFromHand', maxMv: 99, all: true }].concat(/return it to the battlefield/i.test(txt) ? [{ type: 'transform' }] : []) };
     if ((m = txt.match(/^~ deals (\d+) damage to each (?:non-\w+ )?creature and each (?:opponent|planeswalker)/i))) return { fx: (/opponent/i.test(txt) ? [{ type: 'damage', n: +m[1] }] : []).concat([{ type: 'damageEachCreature', n: +m[1] }]) };
     if ((m = txt.match(/artifacts you control become artifact creatures with base power and toughness (\d+)\/(\d+) until end of turn/i))) return { fx: [{ type: 'animateArtifacts', p: +m[1], t: +m[2] }] };
@@ -11548,6 +11565,7 @@
       g.mvCast = { turn: g.turn, n: (g.mvCast && g.mvCast.turn === g.turn ? g.mvCast.n : 0) + (a.mv || 0) };          // Call Forth the Tempest
       g.castCols = g.castColsSeq === turnSeq(g) && g.castCols ? g.castCols : new Set(); g.castColsSeq = turnSeq(g); for (const c of colorsOf(g, inst.card)) g.castCols.add(c);          // the colors of the spells cast this turn (Veil of Summer)
       g.lastCast = inst;
+      if (g.tzFree && g.tzFree.turn === g.turn && a.isCreature && colorsOf(g, inst.card).some(c => g.tzFree.colors.includes(c))) g.tzFree = null;          // World War Hulk: used up by the first red or green creature spell
       if (a.trapWatch !== false && realColors(g, inst.card).includes('U')) g.blueSeq = turnSeq(g);
       gateHit(g, inst.card, ev);          // Ricochet Trap: an opponent cast a blue spell this turn
       g.improviseTurn = null;
@@ -12411,7 +12429,7 @@
   const covenOk = g => new Set(g.battlefield.filter(isCreaturePerm).map(q => powerOf(g, q))).size >= 3;
   // T-135: the permanent that lets g cast this top card with mana (undefined: none). A filter is a card type, a list ("a|b"), or "colorless" (Mystic Forge).
   const topFilterOk = (card, f) => f.split('|').some(x => x === 'colorless' ? !(card.colors || []).length : matchesFilter(card, x));
-  function topCastSrc(g, t) { return g.battlefield.find(q => { const a = q.card.a; return (a.topCast && (a.topCast === 'any' || (a.topCast === 'mv4+' ? (t.card.a.mv || 0) >= 4 : a.topCast === 'afterSpell' ? (g.spellsCast || 0) > 0 : topFilterOk(t.card, a.topCast)))) || chipOn(g, q) || (a.topCastCoven && t.card.a.isCreature && covenOk(g)); }); }
+  function topCastSrc(g, t) { return g.battlefield.find(q => { const a = q.card.a; return (a.topCast && (a.topCast === 'any' || (a.topCast === 'mv4+' ? (t.card.a.mv || 0) >= 4 : a.topCast === 'power4c' ? (t.card.a.isCreature && (+t.card.a.power || 0) >= 4) : a.topCast === 'afterSpell' ? (g.spellsCast || 0) > 0 : topFilterOk(t.card, a.topCast)))) || chipOn(g, q) || (a.topCastCoven && t.card.a.isCreature && covenOk(g)); }); }
   function topCastOk(g) { const t = g.library[0]; return !!t && !t.card.a.isLand && !t.card.a.cost.x && !!topCastSrc(g, t); }
   function topCastable(g) { return citadelOk(g) || topCastOk(g); }
   // ---------- T-135: the top card of your library, played by a person ----------
@@ -12434,6 +12452,7 @@
     if (q && !f) return 'Needs three creatures with different powers';
     if (f === 'artifact|colorless') return 'Not an artifact or colorless spell';
     if (f === 'mv4+') return 'Mana value is less than 4';
+    if (f === 'power4c') return 'Not a creature spell with power 4 or greater';
     if (f === 'afterSpell') return "You haven't cast a spell this turn";
     if (f && f !== 'any') return `Not ${/^[aeiou]/.test(f) ? 'an' : 'a'} ${f.replace(/\|/g, ' or ')} spell`;
     return 'Nothing lets you cast it from the top of your library';
@@ -12697,9 +12716,10 @@
       }
       inst.broodCast = null; inst.chainerCast = null; inst.mayhemTurn = null;
     }
-    else if (g.library[0] === inst) { g.library.shift(); if (!g.dry) { const sc = inst._topSrc || (topCastSrc(g, inst) || {}).card; ev.push({ type: 'note', text: `${inst.card.name} cast from the top of the library${sc ? ' (' + (sc.name || sc) + ')' : ''}` }); } }
+    else if (g.library[0] === inst) { { const ts = topCastSrc(g, inst); if (ts && ts.card.a.statics.topHaste) inst.tzHaste = true; } g.library.shift(); if (!g.dry) { const sc = inst._topSrc || (topCastSrc(g, inst) || {}).card; ev.push({ type: 'note', text: `${inst.card.name} cast from the top of the library${sc ? ' (' + (sc.name || sc) + ')' : ''}` }); } }
     else if (g.exile.includes(inst)) { g.exile.splice(g.exile.indexOf(inst), 1); inst.heldBy = null; inst.airbent = false; }
     resolveSpell(g, inst, ev);
+    if (inst.tzHaste) { inst.tzHaste = false; const hp = g.battlefield.find(q => q.inst === inst); if (hp) { hp.sick = false; hp.eotKw = new Set([...(hp.eotKw || []), 'haste']); } }          // Thundermane Dragon: a creature cast from the top gains haste until end of turn
     if (inst.dashing) { inst.dashing = false; const dp = g.battlefield.find(q => q.inst === inst); if (dp) { dp.sick = false; dp.dash = true; } }
     if (inst.alt === 'blitz' || inst.alt === 'impending') {
       const bp = g.battlefield.find(q => q.inst === inst);
