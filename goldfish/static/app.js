@@ -583,6 +583,13 @@
     };
   }
 
+  // the box takes the columns left free on the last row of tiles (whatever the grid wraps to); with none left it is a full row below
+  function placeWatch() {
+    const tiles = $('#deckTiles'), w = $('#deckWatch'); if (!tiles || !w || w.parentElement !== tiles) return;
+    const cols = getComputedStyle(tiles).gridTemplateColumns.split(' ').filter(Boolean).length || 1, n = tiles.querySelectorAll(':scope > .tile').length, free = n % cols ? cols - (n % cols) : 0;
+    w.style.gridColumn = free >= 1 ? 'span ' + free : '1 / -1';
+  }
+  { const t = $('#deckTiles'); if (t && window.ResizeObserver) new ResizeObserver(placeWatch).observe(t); window.addEventListener('resize', placeWatch); }
   function tile(lbl, val, sub) { return `<div class="tile"><div class="lbl">${lbl}</div><div class="val">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`; }
 
   function renderDeck() {
@@ -592,7 +599,7 @@
       tile('Lands', k.lands, k.mdfc ? `+${k.mdfc} MDFC land backs` : `${(k.lands / k.lib * 100).toFixed(0)}% of library`) +
       tile('Ramp pieces', k.ramp, 'rocks, dorks, land fetch') + tile('Card draw', k.draw, 'simple "draw N" effects') +
       tile('Creatures', k.creatures, '') + tile('Avg mana value', k.avgMv.toFixed(2), 'non-land cards');
-    if (watch) tiles.appendChild(watch);
+    if (watch) { tiles.appendChild(watch); placeWatch(); }
     // curve wall
     const wall = $('#curveWall'); wall.innerHTML = ''; wall.classList.remove('empty-note');
     const cols = {};

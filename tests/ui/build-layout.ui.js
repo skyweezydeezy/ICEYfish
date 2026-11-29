@@ -16,7 +16,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     } catch (e) { route.abort(); }
   });
   const loadDeck = async (p, f) => { await p.fill('#deckText', fs.readFileSync(path.join(__dirname, '..', 'fixtures', f), 'utf8')); await p.click('#loadDeck'); await p.waitForFunction(t => window.__isf && window.__isf.deck && window.__isf.deckText === t, fs.readFileSync(path.join(__dirname, '..', 'fixtures', f), 'utf8'), { timeout: 90000 }).catch(() => p.waitForTimeout(3000)); await p.waitForSelector('#deckWatch:not([hidden])', { timeout: 20000 }); };
-  for (const [name, vp, side] of [['desktop', { width: 1280, height: 900 }, true], ['ipad', { width: 1180, height: 820 }, true], ['phone', { width: 390, height: 844 }, false]]) {
+  for (const [name, vp] of [['desktop-1180', { width: 1180, height: 800 }], ['desktop-1920', { width: 1920, height: 1000 }], ['ipad-gen7-landscape', { width: 1080, height: 810 }], ['ipad-pro-landscape', { width: 1366, height: 1024 }], ['ipad-portrait', { width: 820, height: 1180 }], ['phone', { width: 390, height: 844 }]]) {
     const p = await ctx.newPage(); await p.setViewportSize(vp); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto('http://127.0.0.1:8800/');
     await p.waitForFunction(() => document.querySelectorAll('#savedDecks option[value^="builtin:"]').length > 10, null, { timeout: 30000 });
@@ -26,8 +26,8 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
       const tiles = [...document.querySelectorAll('#deckTiles > .tile')], avg = tiles.find(t => /Avg mana value/.test(t.textContent)), w = document.querySelector('#deckWatch');
       return { avg: r(avg), box: r(w), grid: r(document.querySelector('#deckTiles')), n: tiles.length, parent: w.parentElement.id, over: document.documentElement.scrollWidth - innerWidth, hidden: getComputedStyle(w).display };
     });
-    if (side) check(name + ': the box sits to the right of the Avg mana value tile, on its row', g.parent === 'deckTiles' && g.box.l >= g.avg.r - 1 && g.box.t < g.avg.b && g.box.b > g.avg.t && g.box.r <= g.grid.r + 1, JSON.stringify(g));
-    else check(name + ': the box is its own row below the tiles', g.box.t >= g.avg.b - 1 && g.box.l >= g.grid.l - 1 && g.box.r <= g.grid.r + 1, JSON.stringify(g));
+    const sameRow = g.box.t < g.avg.b && g.box.b > g.avg.t, below = g.box.t >= g.avg.b - 1;
+    check(name + ': the box takes the free space right of the last tile on its row, or its own full row below', g.parent === 'deckTiles' && g.box.r <= g.grid.r + 1 && ((sameRow && g.box.l >= g.avg.r - 1 && g.box.r - g.box.l >= 140) || (below && g.box.l <= g.grid.l + 1 && g.box.r >= g.grid.r - 1)), JSON.stringify(g));
     check(name + ': nothing overflows the page', g.over <= 1, g.over);
     const hint = '#deckWatch .hint';
     check(name + ': the hint starts folded; the i opens it and shuts it again', await p.isHidden(hint) && (await p.click('#deckWatch .info-tog'), await p.isVisible(hint)) && (await p.click('#deckWatch .info-tog'), await p.isHidden(hint)));

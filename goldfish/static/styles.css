@@ -1539,11 +1539,5 @@ body.tfocus .vs-me .row:has(.vs-block-go), body.tfocus .vs-me > .row:last-child 
 .vs-plate.fx-lose { box-shadow: 0 0 0 3px #c0392b, 0 0 22px 6px rgba(192,57,43,.7); border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { .fx-src, .fx-tick { animation: none; transition: none; } }
 
-/* The Fastest-win box (T-137) sits in the Build tab's tile grid: in the free space after the last tile on desktop and iPad, its own full row on a phone */
-.deck-view { container-type: inline-size; }
+/* The Fastest-win box (T-137) sits in the Build tab's tile grid and takes the free columns left on the last row of tiles (app.js placeWatch sets its span); a full row when none are left */
 #deckTiles > #deckWatch { grid-column: 1 / -1; margin: 0; align-self: stretch; padding: 8px 12px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; font-size: .9rem; }
-@container (min-width: 540px) {
-  #deckTiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  #deckTiles > #deckWatch { grid-column: 2 / -1; }          /* six tiles: the sixth starts row two, the box takes the other four columns */
-}
-@media (max-width: 700px) { #deckTiles > #deckWatch { grid-column: 1 / -1 !important; } }
