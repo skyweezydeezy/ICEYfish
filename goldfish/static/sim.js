@@ -1851,6 +1851,7 @@
         if (/^each instant and sorcery card in your graveyard has flashback\. the flashback cost is equal to that card's mana cost\.?$/i.test(line)) { a.lierFlash = true; rec.status = 'ok'; continue; }          // Lier, Disciple of the Drowned
         if ((bm = line.match(/^((?:\{[^}]+\})+), sacrifice ~: when you next cast an instant or sorcery spell this turn, copy it for each time you've cast your commander from the command zone this game\./i))) { a.drakeCopyAb = parseCost(bm[1]); rec.status = 'ok'; continue; }          // Thunderclap Drake
         if (/^whenever ~ attacks, create a number of 1\/1 white rabbit creature tokens equal to ~'s power\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'token', n: 'SRCPOWER', tapped: false, creature: true, p: 1, t: 1, colors: ['W'], subtypes: ['Rabbit'], keywords: [], artifact: false, name: 'Rabbit' }], text: raw }); rec.status = 'ok'; continue; }          // Jacked Rabbit
+        if (/^shuffle your library, then exile the top four cards\. you may cast any number of spells with mana value 5 or less from among them without paying their mana costs\. lands you control don't untap during your next untap step\.?$/i.test(line)) { a.spellFx.push({ type: 'hazoretFury' }); rec.status = 'ok'; continue; }          // Hazoret's Undying Fury
         if (/^exile cards from the top of your library until you exile cards with total mana value 4 or greater\. you may cast any number of spells from among them without paying their mana costs\.?$/i.test(line)) { a.spellFx.push({ type: 'capstone', n: 4 }); rec.status = 'ok'; continue; }          // Improvisation Capstone
         if (/^whenever equipped creature deals combat damage to a player, look at that many cards from the top of your library\. you may exile a nonland card from among them\. put the rest on the bottom of your library in a random order\. you may cast the exiled card without paying its mana cost\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: 'equipped creature', fx: [{ type: 'keyVault' }], text: raw }); rec.status = 'ok'; continue; }          // The Key to the Vault
         if ((bm = line.match(/^((?:\{[^}]+\})+), return a land you control to its owner's hand: target creature gains trample until end of turn\.?$/i))) { a.landTrample = parseCost(bm[1]); rec.status = 'ok'; continue; }          // Mina and Denn
@@ -1970,6 +1971,7 @@
         if ((rm = line.match(/^−(\d+): separate all permanents target player controls into two piles\. that player sacrifices all permanents in the pile of their choice\.?$/i))) { a.pwAbilities.push({ cost: -(+rm[1]), x: false, fx: [{ type: 'piles' }], text: raw }); MIR9(); continue; }          // Liliana of the Veil
         if (/^\{x\}: destroy each nonland permanent with mana value x whose controller was dealt combat damage by ~ this turn\. activate only once each turn\.?$/i.test(line)) { a.hellkite = true; MIR9(); continue; }          // Steel Hellkite
         if ((rm = line.match(/^((?:\{[^}]+\})+), remove a \+1\/\+1 counter from ~: destroy target artifact or enchantment\.?$/i))) { a.counterRemoval = parseCost(rm[1]); MIR9(); continue; }          // Steelbane Hydra
+        if (/^when ~ enters, gain control of target permanent until end of turn\. untap that permanent\. it gains haste until end of turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'stealOne', what: 'permanent', eot: true, untap: true, haste: true }], text: raw }); rec.status = 'ok'; continue; }          // T-teach 20: Zealous Conscripts (the target is locked on the stack; it goes home at the end of the turn)
         if (/^when ~ enters, gain control of target permanent\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'stealOne', what: 'permanent' }], text: raw }); MIR9(); continue; }          // Agent of Treachery
         if (/^gain control of target creature with mana value x\.?$/i.test(line)) { a.spellFx.push({ type: 'stealOne', what: 'creature', mvX: true }); MIR9(); continue; }          // Entrancing Melody
         if (/^when ~ enters, if it was kicked, gain control of target artifact with mana value x or less\. if that artifact is an equipment, attach it to ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'stealOne', what: 'artifact', kickX: true }], cond: { kind: 'kicked' }, text: raw }); MIR9(); continue; }          // Thieving Skydiver
@@ -3179,6 +3181,7 @@
           // Castle Garenbrig (its mana is not limited to creatures here)
       if (/^whenever you tap a land for mana, add one mana of any type that land produced/i.test(line)) { a.statics.landDouble = true; rec.status = 'ok'; continue; }          // Mirari's Wake, Vorinclex
       if (/^whenever you tap a permanent for \{c\}, add an additional \{c\}/i.test(line)) { a.statics.colorlessDouble = true; rec.status = 'ok'; continue; }          // Forsaken Monument
+      if (/^whenever ~ deals combat damage to a player, the next instant or sorcery spell you cast this turn has storm\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: '~', fx: [{ type: 'stormGrant' }], text: raw }); rec.status = 'ok'; continue; }          // Storm, Force of Nature (CR 702.40, 603.7): the next spell cast this turn, not the next to resolve
       if (/^whenever ~ deals combat damage to a player, gain control of all artifacts that player controls/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: '~', fx: [{ type: 'stealArtifacts' }], text: raw }); rec.status = 'ok'; continue; }          // Hellkite Tyrant
       { const dc = line.match(/^(at the beginning of your end step|when ~ enters|whenever ~ attacks), discover (\d+)/i); if (dc) { a.triggers.push({ kinds: [/end step/i.test(dc[1]) ? 'end' : /enters/i.test(dc[1]) ? 'etb' : 'attack'], fx: [{ type: 'discover', n: +dc[2] }], text: raw }); rec.status = 'ok'; continue; } }          // Chimil, the Inner Sun
       if (/^whenever a land you control enters, double the number of \+1\/\+1 counters on ~/i.test(line)) { a.triggers.push({ kinds: ['landfall'], fx: [{ type: 'doubleCounters' }], text: raw }); rec.status = 'ok'; continue; }          // Mossborn Hydra
@@ -3268,6 +3271,7 @@
         if (/ and doesn't untap during its controller's untap step/i.test(rest)) a.auraNoUntap = true;          // Dance of the Dead
         rec.status = pe && !per ? 'partial' : 'ok'; if (pe && !per) rec.tag = 'approx'; continue;
       }
+      if (/^enchanted creature has "\{t\}: create a token that's a copy of ~, except it has haste\. exile that token at the beginning of the next end step\."$/i.test(line)) { a.twinAura = true; rec.status = 'ok'; continue; }          // Splinter Twin (CR 707: the token copies the enchanted creature's copiable values, not the Aura or counters)
       if ((m = line.match(/^(equipped|enchanted) creature (?:has|gains) ([a-z ,]+)/i))) {
         a.attachBonus = { p: 0, t: 0, keywords: kwList(m[2]) }; rec.status = 'ok'; continue;
       }
@@ -3280,6 +3284,7 @@
           : /^reveal the top card of your library\. if it's an? ([a-z, ]+?) card, put it into your hand\. otherwise, you may put it on the bottom of your library\.?$/i.test(pwt) ? { fx: [{ type: 'revealTake', spec: pwt.match(/if it's an? ([a-z, ]+?) card/i)[1].toLowerCase() }] }          // Ajani, Sleeper Agent +1: revealed, then to hand or (your choice) the bottom
           : /^exile the top card of your library\. you may cast that card\. if you don't, ~ deals (\d+) damage to each opponent\.?$/i.test(pwt) ? { fx: [{ type: 'chandraExile', n: +pwt.match(/deals (\d+)/i)[1] }] }          // Chandra, Torch of Defiance +1
           : /^you get an emblem with "whenever you cast a spell, this emblem deals (\d+) damage to any target\."$/i.test(pwt) ? { fx: [{ type: 'castEmblem', n: +pwt.match(/deals (\d+)/i)[1] }] }          // Chandra, Torch of Defiance -7
+          : /^search your library for up to two creature and\/or planeswalker cards, put them onto the battlefield, then shuffle\.?$/i.test(pwt) ? { fx: [{ type: 'tutor', filters: ['creature', 'planeswalker'], dest: 'battlefield' }, { type: 'tutor', filters: ['creature', 'planeswalker'], dest: 'battlefield' }] }          // Samut, the Tested -7: two searches stand for one (the library is shuffled after each)
           : /^untap two target lands\.?$/i.test(pwt) ? { fx: [{ type: 'untapLands', n: 2 }] }          // Garruk Wildspeaker
           : /^untap up to four target permanents\.?$/i.test(pwt) ? { fx: [{ type: 'untapPerms', n: 4 }] }          // T-100: Teferi, Temporal Archmage
           : /^put all creature cards from all graveyards onto the battlefield under your control\.?$/i.test(pwt) ? { fx: [{ type: 'massReanimate' }] }
@@ -6683,6 +6688,13 @@
         for (const q of g.battlefield) { if (q === p || !isCreaturePerm(q) || q.card.a.isLegendary || q.phased) continue; let v = Math.max(0, powerOf(g, q)) * 0.6; for (const t of q.card.a.triggers) if (t.kinds.includes('etb')) { const fv = fxValue(g, t.fx); if (isFinite(fv)) v += fv; } if (v > bs) { bs = v; best = q; } }
         if (best) { p.tapped = true; stackRun(g, p, '{T}: Create a token that is a copy of target nonlegendary creature you control, except it has haste. Sacrifice it at the beginning of the next end step.', ev, e => { const np = enterWithTriggers(g, { iid: g.nextIid++, card: best.card }, { token: true }, e); np.token = true; np.sick = false; np.sacEnd = true; }); note(p, `a hasty token copy of ${best.card.name}, sacrificed at the end of the turn`); }
       }
+      if (a.twinAura && p.attachedTo != null && !g.combatDone) {          // Splinter Twin: the enchanted creature's {T}: a hasty token copy of itself, exiled at the beginning of the next end step
+        const c = g.battlefield.find(q => q.iid === p.attachedTo && isCreaturePerm(q));
+        if (c && !c.tapped && !c.phased && !(c.sick && !hasKw(g, c, 'haste'))) {
+          let v = Math.max(0, powerOf(g, c)) * 0.6; for (const t of c.card.a.triggers) if (t.kinds.includes('etb')) { const fv = fxValue(g, t.fx); if (isFinite(fv)) v += fv; }
+          if (v > 1.5) { c.tapped = true; stackRun(g, c, "{T}: Create a token that's a copy of this creature, except it has haste. Exile that token at the beginning of the next end step.", ev, e => { const np = enterWithTriggers(g, { iid: g.nextIid++, card: c.card }, { token: true }, e); np.token = true; np.sick = false; np.exileEnd = true; }); note(p, `a hasty token copy of ${c.card.name}, exiled at the end step`); }
+        }
+      }
       if (a.engineer && isCreaturePerm(p) && !p.tapped && !(p.sick && !hasKw(g, p, 'haste'))) {                  // Goblin Engineer: a spare artifact for a better one from the graveyard
         const t = g.graveyard.filter(i => i.card.a.isArtifact && (i.card.a.mv || 0) <= a.engineer.maxMv && (i.card.a.mv || 0) >= 1).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
         const fod = t && g.battlefield.filter(q => q !== p && q.card.a.isArtifact && q.token && !isCreaturePerm(q)).sort((x, y) => (x.produce || x.sacMana ? 1 : 0) - (y.produce || y.sacMana ? 1 : 0))[0];
@@ -7665,6 +7677,7 @@
         case 'painForAll': { const host = source && g.battlefield.find(q => q.iid === source.attachedTo); if (!host) break; const pw = Math.max(0, powerOf(g, host)); if (!pw) break;          // Pain for All: the creature's power to any other target
           const t = g.opp && g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !indestructible(g.opp, q) && toughnessOf(g.opp, q) - (q.dmg || 0) <= pw * twinMult(g) * ownMult(g) && threat(g.opp, g, q) >= 4).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0];
           if (t && g.opp.life > pw * 2) { hurtCreature(g.opp, t, pw, g, host, ev); flushLeaves(g.opp, ev); ev.push({ type: 'note', text: `${host.card.name} deals ${pw} damage to ${t.card.name}`, source }); } else damageOpp(g, pw, ev, host); break; }
+        case 'stormGrant': g.stormGrantTurn = g.turn; ev.push({ type: 'note', text: 'The next instant or sorcery you cast this turn has storm', source }); break;
         case 'nextSpellCopy': g.twinfernoTurn = g.turn; ev.push({ type: 'note', text: 'Your next instant or sorcery this turn will be copied', source }); break;          // Twinferno
         case 'fireCovenant': if (g.opp) { let budget = Math.max(0, g.life - lifeFloor(g, 10)), paid = 0; const ks = [];          // Fire Covenant: life for their best creatures
           for (const q of g.opp.battlefield.filter(x => isCreaturePerm(x) && targetable(g.opp, x) && !indestructible(g.opp, x)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))) { const need = Math.max(1, toughnessOf(g.opp, q) - (q.dmg || 0)); if (need <= budget && threat(g.opp, g, q) >= 2.5) { budget -= need; paid += need; ks.push(q); } }
@@ -7930,6 +7943,12 @@
           if (mine) { const i = mine.inst; leavePerm(g, mine, ev, 'exile'); flushLeaves(g, ev); if (g.exile.includes(i)) (g.endFlicker = g.endFlicker || []).push(i); ev.push({ type: 'note', text: `${mine.card.name} is exiled until the end step`, source }); }
           break;
         }
+        case 'hazoretFury': {          // Hazoret's Undying Fury: shuffle, exile the top four; the spells with mana value 5 or less are free to cast this turn (as in Improvisation Capstone: held in hand with a free cast until end of turn, then back in exile); your lands skip your next untap step
+          shuffle(g.library, g.rnd); const got = g.library.splice(0, 4);
+          for (const i of got) { if (i.card.a.isLand || (i.card.a.mv || 0) > 5) { g.exile.push(i); continue; } i.freeCast = true; i.temp = g.turn; g.hand.push(i); }
+          if (!g.dry) g.noLandUntap = true;
+          ev.push({ type: 'note', text: `${source ? source.card.name : "Hazoret's Undying Fury"}: ${got.map(i => i.card.name).join(', ') || 'nothing'} exiled; ${got.filter(i => !i.card.a.isLand && (i.card.a.mv || 0) <= 5).length} to cast free this turn; your lands won't untap next untap step`, source }); break;
+        }
         case 'capstone': {          // Improvisation Capstone: exile from the top until mana value 4 or more; the spells are free this turn
           let tot = 0; const got = []; while (tot < (f.n || 4) && g.library.length) { const i = g.library.shift(); got.push(i); tot += i.card.a.mv || 0; }
           for (const i of got) { if (i.card.a.isLand) { g.exile.push(i); continue; } i.freeCast = true; i.temp = g.turn; g.hand.push(i); }
@@ -8043,10 +8062,10 @@
           if (f.kickX && !(X > 0)) break;
           const L = lockRec ? null : tgtLock(g, f); let t;
           if (L) { t = L.t; if (!(t && lockLegal(g, t, f) && (!f.mvX || (t.card.a.mv || 0) === X) && (!f.mvMaxX || (t.card.a.mv || 0) <= X) && (!f.kickX || (t.card.a.mv || 0) <= X) && (f.what !== 'artifact' || (t.card.a.isArtifact && !t.asLand)))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: ${f.mvX ? 'the spell' : 'the ability'} does nothing`, source }); break; } }          // CR 608.2b: still a creature of theirs with mana value X
-          else { t = stealPick(g, g.opp, f, X); if (f.mvX && g.ask && !g.dry) { const opts = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !q.card.commander && (q.card.a.mv || 0) === X); if (opts.length) t = decide(g, { kind: 'target', what: 'steal', options: opts, def: t || opts[0], source }) || t; } }          // a person chooses among the creatures with mana value X, as the spell is cast (locked)
+          else { t = stealPick(g, g.opp, f, X); if (f.eot && g.ask && !g.dry) { const opts = g.opp.battlefield.filter(q => targetable(g.opp, q) && !q.card.commander); if (opts.length) t = decide(g, { kind: 'target', what: 'steal', options: opts, def: t || opts[0], source }) || t; } if (f.mvX && g.ask && !g.dry) { const opts = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !q.card.commander && (q.card.a.mv || 0) === X); if (opts.length) t = decide(g, { kind: 'target', what: 'steal', options: opts, def: t || opts[0], source }) || t; } }          // a person chooses among the creatures with mana value X, as the spell is cast (locked)
           if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
           if (!t || answered(g, t, 'exile', source, ev)) break;
-          stealPerm(g, t, ev, false); if (f.kickX && t.card.a.isEquipment && source && g.battlefield.includes(source)) t.attachedTo = source.iid;
+          stealPerm(g, t, ev, !!f.eot); if (f.untap) t.tapped = false; if (f.haste) { t.sick = false; t.eotKw = new Set([...(t.eotKw || []), 'haste']); } if (f.kickX && t.card.a.isEquipment && source && g.battlefield.includes(source)) t.attachedTo = source.iid;
           if (f.copyIf5 && X >= 5 && g.battlefield.includes(t)) applyEffects(g, [{ type: 'copyToken' }], source, ev, t);          // Blue Sun's Twilight: with X of 5 or more, a token copy of it too
         } break;
         case 'firestorm': if (g.opp) {          // Firestorm: X damage to each of X targets (the discards were paid as it was cast)
@@ -10442,6 +10461,7 @@
     if (!isCopy && !g.dry && a.isInstantSorcery) { const mp = (tableHas(g, 'mirrorpoolCopy') ? g.battlefield.find(q => q.card.a.mirrorpoolCopy && !q.tapped) : undefined); if (mp && fxValue(g, a.spellFx) >= 5) { mp.tapped = true; if (canPay(mp.card.a.mirrorpoolCopy, allUnits(g)) && pay(g, mp.card.a.mirrorpoolCopy) != null) { sacPerm(g, mp, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `Mirrorpool: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); } else mp.tapped = false; } }          // Mirrorpool
     if (!isCopy && !g.dry && g.opp && (inst.card.commander || inst.temp != null || inst.yardCastTurn === g.turn || inst.fbCast || inst.escaping || inst.foretoldTurn != null)) for (const o of otherPlayers(g)) { const ex = (tableHas(o, 'extortionist') ? o.battlefield.filter(q => q.card.a.extortionist) : []).length; if (ex && o.library.length) draw(o, ex, ev); }          // Aerial Extortionist: a spell not cast from the hand
     if (!isCopy && !g.dry && a.isInstantSorcery && g.twinfernoTurn === g.turn && !a.spellFx.some(f => f.type === 'nextSpellCopy')) { g.twinfernoTurn = null; ev.push({ type: 'note', text: `Twinferno: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); }          // Twinferno
+    if (!isCopy && !g.dry && a.isInstantSorcery && g.stormGrantTurn === g.turn) { g.stormGrantTurn = null; inst.stormGrant = g.spellsCast || 0; }          // Storm, Force of Nature: it has storm, counted as it is cast (the spells cast before it this turn)
     if (!isCopy && !g.dry && (inst.card.colors || []).length >= 2) { const ts = turnSeq(g); if (g.multiT !== ts) { g.multiT = ts; const zc = (tableHas(g, 'chronicler') ? bothSides(g).filter(q => q.card.a.chronicler) : []).length; if (zc) { if (g.opp) { for (const o of otherPlayers(g)) draw(o, zc, ev); } else ghostDraws(g, zc, ev, false); } } }          // Zenith Chronicler: everyone else draws
     if (!isCopy && !g.dry && g.castSeqN === 1 && (a.mv || 0) > 0) {          // The Lord of Pain: a player's first spell each turn, its mana value to another player
       for (const q of (tableHas(g, 'lordOfPain') ? g.battlefield.filter(x => x.card.a.lordOfPain) : [])) damageOpp(g, a.mv, ev, q);
@@ -10662,6 +10682,7 @@
     if (storms && (g.isCast || 0) > 0) copySpell(g, inst, ev, (g.isCast || 0) * storms);
     g.affNext = null;          // T-139: Saheeli's affinity was for this one spell
     if (g.willEmblem && a.isInstantSorcery && !g.dry) { ev.push({ type: 'note', text: `Emblem: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); }          // T-139 part 3: Will Kenrith -8
+    if (inst.stormGrant != null) { const n = inst.stormGrant; inst.stormGrant = null; if (!(a.storm || (a.isInstantSorcery && (bfInfo(g).stormAll || g.stormEmblem))) && n > 0 && !g.dry) { ev.push({ type: 'note', text: `Storm: ${n} cop${n === 1 ? 'y' : 'ies'} of ${inst.card.name}` }); copySpell(g, inst, ev, n); } }
     if ((a.storm || (a.isInstantSorcery && (bfInfo(g).stormAll || g.stormEmblem))) && (g.spellsCast || 0) > 1) { ev.push({ type: 'note', text: `Storm: ${g.spellsCast - 1} cop${g.spellsCast === 2 ? 'y' : 'ies'} of ${inst.card.name}` }); copySpell(g, inst, ev, g.spellsCast - 1); }
     g.isCast = (g.isCast || 0) + 1;
     if (a.spellFx.length && a.castMv <= 4 && fxValue(g, a.spellFx) >= 2) {
@@ -13798,7 +13819,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const vors = new Set(); g.battlefield.forEach(p => { if (p.vorSkip) { p.vorSkip = false; if (p.tapped) vors.add(p); } });          // Vorinclex: tapped for mana last turn, it stays tapped
     const held = new Set(); tableHas(g, 'auraNoUntap') && g.battlefield.forEach(q => { if (q.card.a.auraNoUntap && q.attachedTo != null) held.add(q.attachedTo); });
     { const mk = bothSides(g).reduce((m, q) => q.card.a.meekstone ? Math.min(m, q.card.a.meekstone) : m, 99); if (mk < 99 && !g.dry) g.battlefield.forEach(q => { if (isCreaturePerm(q) && powerOf(g, q) >= mk) held.add(q.iid); }); }          // Meekstone          // Dance of the Dead: the enchanted creature stays tapped
-    const can = p => !p.card.a.noUntap && p.exerted !== g.turn && !stunned.has(p) && !vors.has(p) && !held.has(p.iid);                                           // an exerted permanent (Arena of Glory) stays tapped
+    const landHold = !g.dry && g.noLandUntap; if (landHold) g.noLandUntap = false;          // Hazoret's Undying Fury: lands stay tapped through this untap step
+    const can = p => !p.card.a.noUntap && p.exerted !== g.turn && !stunned.has(p) && !vors.has(p) && !held.has(p.iid) && !(landHold && p.asLand);                                           // an exerted permanent (Arena of Glory) stays tapped
     if (!locks.length) { g.battlefield.forEach(p => { if (can(p)) p.tapped = false; }); return; }
     const has = k => locks.find(x => x.L[k]);
     if (has('stasis')) { ev.push({ type: 'note', text: `${has('stasis').p.card.name}: no untap step` }); return; }
@@ -14989,11 +15011,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     const kiki = bf.find(p => kind(p).copier && isCreaturePerm(p) && ready(p));
     if (kiki) {
       const u = bf.find(p => p !== kiki && isCreaturePerm(p) && !p.card.a.isLegendary && (kind(p).untapEnter || kind(p).flickEnter));
-      if (u) return comboWin(g, ev, `${kiki.card.name} copies ${u.card.name}, and each copy untaps ${kiki.card.name}: endless hasty attackers`);
+      if (u) return comboWin(g, ev, `${kiki.card.name} copies ${u.card.name}, and each copy untaps ${kiki.card.name}: endless hasty attackers`, { steps: `tap ${kiki.card.name}: create a token copy of ${u.card.name} with haste; its enters trigger untaps ${kiki.card.name}; tap ${kiki.card.name} again, and again: every token has haste and is sacrificed at the next end step, so they all attack` });
     }
     for (const tw of bf) if (kind(tw).twin && tw.attachedTo != null) {
       const c = bf.find(p => p.iid === tw.attachedTo);
-      if (c && isCreaturePerm(c) && ready(c) && kind(c).untapEnter) return comboWin(g, ev, `${tw.card.name} on ${c.card.name}: each copy untaps the original, endless hasty attackers`);
+      if (c && isCreaturePerm(c) && ready(c) && kind(c).untapEnter) return comboWin(g, ev, `${tw.card.name} on ${c.card.name}: each copy untaps the original, endless hasty attackers`, { steps: `${tw.card.name} is on ${c.card.name}: tap ${c.card.name} to create a token that's a copy of it with haste (CR 707.2: the Aura is not copied); the token's enters trigger untaps ${c.card.name}; tap ${c.card.name} again, and again: every token has haste and is exiled at the next end step, so they all attack` });
     }
     const mik = bf.find(p => kind(p).undyingLord);
     if (mik) {
