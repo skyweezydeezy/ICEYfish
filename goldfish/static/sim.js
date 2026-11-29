@@ -6566,6 +6566,7 @@
     }
     const perm = enter(g, inst, o);
     const a = inst.card.a;
+    if (a.isPlaneswalker) pwEnterExplain(g, perm, ev);          // T-151: its printed loyalty and what changed it
     if (!g.dry) { const yo = inst._yardOut, castYard = !!(inst.fbCast || inst.escaping || inst.retracing || inst.breaching); if (castYard) perm.castYard = true; else if (yo && yo.seq === ((g.match || g).seq || 0) && yo.act === (g.actSeq || 0)) perm.fromYard = true; }          // rules batch 82
     if (!g.dry && (layersOn(g) ? (a.starfield || a.marchMachines || a.statics.opal || a.statics.bello || ((tableHas(g, 'statics.opal') || tableHas(g, 'statics.bello')) && (a.isArtifact || a.isEnchantment) && tableSides(g).some(sd => sd.battlefield.some(q => q.card.a.statics.opal || q.card.a.statics.bello))) || (a.isArtifact && tableSides(g).some(sd => sd.battlefield.some(q => q.card.a.marchMachines))) || (a.isEnchantment && (tableHas(g, 'starfield') && g.battlefield.some(q => q.card.a.starfield)))) : (a.starfield || a.marchMachines || (a.isArtifact && g.battlefield.some(q => q.card.a.marchMachines)) || (a.isEnchantment && (tableHas(g, 'starfield') && g.battlefield.some(q => q.card.a.starfield)))))) starfieldSync(g);          // Starfield of Nyx (T-146 part B: Opalescence, Bello and every player's permanents when layers are on)
     if (!g.dry && perm.asLand && !o.tapped && /\bGate\b/.test(perm.card.type_line || '') && (tableHas(g, 'gondGate') && g.battlefield.some(q => q.card.a.gondGate))) perm.tapped = false;          // Gond Gate
@@ -7400,10 +7401,29 @@
     const score = o => threatOf(o) + (40 - Math.min(40, o.life)) * 0.25 + (o.life <= mine ? 30 : 0) - ((o.pid - g.pid + g.match.players.length) % g.match.players.length) * 0.001;          // ties: the next player around the table
     return os.sort((x, y) => score(y) - score(x))[0];
   }
+  // T-151: why the game ended, in one plain line (match.cause: { kind, short, text }). A poison loss records its own, with every source, in poisonKill.
+  function recordCause(m, loser, winner, why) {
+    if (!m || !loser) return;
+    if (m.cause && m.cause.pending) { delete m.cause.pending; const o0 = (m.out || []).find(q => q.pid === loser.pid); if (o0) o0.cause = m.cause; return; }          // a poison loss wrote its own, with every source
+    const nm = x => (m.names && x && m.names[x.pid]) || 'The opponent', lo = nm(loser), wi = winner ? nm(winner) : 'the opponent', sh = n => String(n || '').split(',')[0];
+    let short, text;
+    if (why === 'life') { short = `${lo} lost on life`; text = `${lo} was reduced to ${loser.life} life (0 or less loses the game).`; }
+    else if (why === 'commander') {
+      const k = winner && Object.keys(winner.cmdrDamage || {}).find(q => String(q).endsWith('>' + loser.pid) ? winner.cmdrDamage[q] >= 21 : (!winner.match || !winner.match.pod) && winner.cmdrDamage[q] >= 21);
+      const iid = k != null ? String(k).split('>')[0] : null, cd = winner && [].concat(winner.command || [], winner.battlefield || [], winner.graveyard || [], winner.exile || [], winner.hand || []).find(q => q && String(q.iid) === iid);
+      short = `${lo} lost to commander damage`; text = `${lo} took 21 or more combat damage from ${cd && cd.card ? sh(cd.card.name) : 'one commander'}.`; }
+    else if (why === 'empty' || why === 'decked') { short = `${lo} ran out of cards`; text = `${lo} had to draw from an empty library.`; }
+    else if (why === 'thassa') { short = `${wi} won with ${sh(winner && winner.winSrc) || 'an alternate win'}`; text = `${wi} won by ${winner && winner.winSrc ? winner.winSrc : "Thassa's Oracle"}: an alternate win condition, not damage.`; }
+    else if (why === 'effect') { short = `${wi} won with ${sh(winner && winner.winSrc) || 'a card'}`; text = `${wi} won because ${winner && winner.winSrc ? winner.winSrc : 'a card'} says its controller wins the game.`; }
+    else if (why === 'combo') { const c = winner && winner.winBy; short = `${wi} won with a combo`; text = `${wi} assembled a combo${c && (c.name || c.text) ? ': ' + (c.name || c.text) : ''}.`; }
+    else { short = `${lo} lost (${why})`; text = `${lo} lost the game: ${why}.`; }
+    m.cause = { kind: why, victim: loser.pid, killer: winner ? winner.pid : null, short, text };
+    const o1 = (m.out || []).find(q => q.pid === loser.pid); if (o1) o1.cause = m.cause;
+  }
   function eliminate(x, by, ev, why) {
     const m = x.match; if (!m || x.dead || m.winner != null) return;
     if (cantLose(x)) return;          // Platinum Angel
-    x.dead = true; m.out.push({ pid: x.pid, by: by ? by.pid : null, why, round: m.round || 0 });
+    x.dead = true; m.out.push({ pid: x.pid, by: by ? by.pid : null, why, round: m.round || 0 }); recordCause(m, x, by, why);
     (ev || []).push({ type: 'note', text: `☠ ${m.names[x.pid]} is out of the game (${why === 'life' ? 'life total' : why === 'commander' ? 'commander damage' : why === 'empty' ? 'no cards left' : why})`, out: x.pid });
     const left = m.players.filter(q => !q.dead);
     if (left.length <= 1) { const w = left[0] || by || x; m.winner = w.pid; m.reason = why; m.turn = w.turn; w.killTurn = w.turn; (ev || []).push({ type: 'kill', cmdr: why === 'commander', mirror: true }); return; }
@@ -7426,6 +7446,7 @@
       else { for (const o of podAlive(g)) { o.dead = true; g.match.out.push({ pid: o.pid, by: g.pid, why, round: g.match.round || 0, tie: true }); } g.match.winner = g.pid; g.match.reason = why; g.match.turn = g.turn; g.killTurn = g.turn; ev.push({ type: 'kill', cmdr: false, mirror: true }); }
       return;
     }
+    recordCause(g.match, g.opp, g, why);
     g.match.winner = g.pid; g.match.reason = why; g.match.turn = g.turn; g.killTurn = g.turn;
     ev.push({ type: 'kill', cmdr: why === 'commander', mirror: true });
   }
@@ -9581,7 +9602,7 @@
         case 'multPT': { const t = bestCreature(g); if (t) { t.eotP = (t.eotP || 0) + (f.k - 1) * Math.max(0, powerOf(g, t)); t.eotT = (t.eotT || 0) + (f.k - 1) * Math.max(0, toughnessOf(g, t)); touch(g); ev.push({ type: 'note', text: `${t.card.name}: power and toughness times ${f.k}`, source }); } break; }          // Tifa's Limit Break
         case 'kayaEmblem': g.kayaEmblem = true; ev.push({ type: 'note', text: 'Emblem: each upkeep you may cast a legendary spell for free', source }); break;
         case 'wrennEmblem': g.wrennEmblem = true; ev.push({ type: 'note', text: 'Emblem: you may play lands and cast permanents from your graveyard', source }); break;
-        case 'poisonWin': { const k = 9 - (g.poisonDealt || 0); if (k > 0) addPoison(g, k, ev, source, 'Vraska: up to nine'); else ev.push({ type: 'note', text: 'Vraska: the opponent already has nine or more poison counters', source }); break; }          // nine, not ten: one more (proliferate, toxic) wins
+        case 'poisonWin': { const k = 9 - (g.poisonDealt || 0); if (k > 0) { addPoison(g, k, ev, source, 'Vraska: up to nine'); if (!g.dry && !g.killTurn) explain(ev, 'poisonSet', { source, text: `${srcName(source).split(',')[0]} sets ${poisonVictim(g)} to 9 poison; one more poison counter loses the game` }); } else ev.push({ type: 'note', text: 'Vraska: the opponent already has nine or more poison counters', source }); break; }          // nine, not ten: one more (proliferate, toxic) wins
         case 'emblem': (g.emblems = g.emblems || []).push(Object.assign({ p: f.p, t: f.t, keywords: f.keywords || [], types: f.types }, f.filter ? { filter: f.filter } : {})); touch(g); ev.push({ type: 'note', text: f.types ? `Emblem: your ${f.types.join(', ')}s have ${f.keywords.join(', ')}` : `Emblem: creatures you control get +${f.p}/+${f.t}${f.keywords && f.keywords.length ? ' and ' + f.keywords.join(', ') : ''}`, source }); break;          // filter: rules batch 55 (Kaito's Ninjas)
         case 'proliferate': {                                            // CR 701.34: choose any permanents and/or players with a counter; each gets one more of each kind already there
           // the permanents with a counter, yours and (a pod: every) opponent's. The autopilot takes all of its own and an opponent's only when it is shrunk by -1/-1 counters;
@@ -9600,6 +9621,7 @@
             only = decide(g, { kind: 'target', what: 'proliferate', options: opts, def: list.filter(good).map(x => x.p).concat(plist.filter(x => x.def)), multi: true, pick: opts.length, upTo: true, source });          // a person chooses which permanents and players
           }
           const done = [], gotCounter = [];
+          const evStart = ev.length, snap = g.dry ? null : new Map(list.map(x => [x.p, { l: x.p.loyalty || 0, c: x.p.counters || 0, o: Object.assign({}, x.p.other) }])), poisonWas = g.poisonDealt || 0;          // T-151: before-values, for the one grouped explain event
           for (let pk = 0; pk < (bfInfo(g).prolifTwice ? 2 : 1); pk++) {
             if (only) {
               for (const pe of plist) {
@@ -9625,6 +9647,18 @@
             if (!g.dry) eachTrigger(g, 'proliferated', ev);          // Ezuri, Stalker of Spheres: whenever you proliferate
           }
           if (!g.dry) ev.push({ type: 'note', text: done.length ? `Proliferate: one more of each counter on ${done.join(', ')}` : 'Proliferate: nothing with a counter was chosen', source });          // the log shows that it went off
+          if (!g.dry && snap) {          // T-151: one grouped event, placed before the individual counter events it explains, so a poison loss comes after it
+            const items = [];
+            if ((g.poisonDealt || 0) !== poisonWas) items.push({ kind: 'poison', who: poisonVictim(g), pid: g.opp ? g.opp.pid : null, from: poisonWas, to: g.poisonDealt });
+            for (const x of list) { const b = snap.get(x.p), p = x.p; if (!b) continue;
+              if (p.card.a.isPlaneswalker && (p.loyalty || 0) !== b.l) items.push({ kind: 'loyalty', perm: p, from: b.l, to: p.loyalty });
+              if ((p.counters || 0) !== b.c) items.push({ kind: (p.counters || 0) < 0 || b.c < 0 ? '-1/-1' : '+1/+1', perm: p, from: Math.abs(b.c), to: Math.abs(p.counters || 0) });
+              for (const k of Object.keys(p.other || {})) if ((p.other[k] || 0) !== (b.o[k] || 0)) items.push({ kind: k, perm: p, from: b.o[k] || 0, to: p.other[k] }); }
+            const sn = srcName(source) || 'Proliferate', trig = source && source.card ? (source.card.a.triggers || []).find(t => (t.fx || []).some(q => q.type === 'proliferate')) : null, when = trig && trig.kinds && VERB_KIND[trig.kinds[0]];
+            const cs = counterSources(g), lab = i => i.kind === 'poison' ? `${i.who} poison ${i.from} → ${i.to}` : `${i.perm.card.name.split(',')[0]} ${i.kind === 'loyalty' ? 'loyalty' : i.kind + ' counters'} ${i.from} → ${i.to}` + (Math.abs(i.to - i.from) > 1 && cs.dbl.length ? ` (the +1 doubled by ${cs.dbl.join(' and ')})` : '');          // Doubling Season doubles the counter a permanent you control gets
+            if (items.length) for (let k = ev.length - 1; k >= evStart; k--) if (ev[k].type === 'note' && /^Proliferate: one more of each counter on /.test(ev[k].text || '')) { ev[k].explained = true; break; }          // the grouped line says the same: the logs skip this note
+            ev.splice(evStart, 0, { type: 'explain', phase: 'prolif', source: source && source.card ? source : null, items, byIids: cs.ids, text: items.length ? `${sn} proliferates${when ? ' ' + when : ''}: ${items.map(lab).join('; ')}` : `${sn} proliferates${when ? ' ' + when : ''}: nothing had a counter to add` });
+          }
           if (f.ripples && !g.dry) {          // Ripples of Potential: any number of your permanents that got a counter phase out (until your next turn). The autopilot keeps them all in play (phasing out is protection it does not need); a person may choose
             let out = [];
             if (g.ask && gotCounter.length) out = decide(g, { kind: 'target', what: 'ripples', options: gotCounter.slice(), def: [], multi: true, pick: gotCounter.length, upTo: true, source }) || [];
@@ -9708,10 +9742,10 @@
         } break;
         case 'thassa': {                                                                                    // Thassa's Oracle: win if devotion to blue is at least the cards left in the library
           const x = g.battlefield.reduce((t, q) => t + ((q.card.mana_cost || '').match(/\{(?:[^}]*\/)?U(?:\/[^}]*)?\}/g) || []).length, 0);
-          if (x >= g.library.length) { if (g.match) setWinner(g, ev, 'thassa'); else { g.damage = Math.max(g.damage, g.opts.oppLife); g.killTurn = g.killTurn == null ? g.turn : g.killTurn; if (!g.winBy) g.winBy = { kind: 'effect', text: source && source.card ? source.card.name : "Thassa's Oracle" }; ev.push({ type: 'kill', cmdr: false }); } ev.push({ type: 'note', text: `Thassa's Oracle: devotion ${x} is at least the library (${g.library.length}): you win`, source }); }
+          if (x >= g.library.length) { if (g.match) { g.winSrc = source && source.card ? source.card.name : "Thassa's Oracle"; setWinner(g, ev, 'thassa'); } else { g.damage = Math.max(g.damage, g.opts.oppLife); g.killTurn = g.killTurn == null ? g.turn : g.killTurn; if (!g.winBy) g.winBy = { kind: 'effect', text: source && source.card ? source.card.name : "Thassa's Oracle" }; ev.push({ type: 'kill', cmdr: false }); } ev.push({ type: 'note', text: `Thassa's Oracle: devotion ${x} is at least the library (${g.library.length}): you win`, source }); }
           break;
         }
-        case 'win': if (f.unlessOppLegend && g.opp && g.opp.battlefield.some(q => q.card.a.isLegendary && (isCreaturePerm(q) || q.card.a.isPlaneswalker))) break; if (g.match) setWinner(g, ev, 'effect'); else if (g.killTurn == null) { g.damage = Math.max(g.damage, g.opts.oppLife); g.killTurn = g.turn; if (!g.winBy) g.winBy = { kind: 'effect', text: source && source.card ? source.card.name : 'a card' }; ev.push({ type: 'note', text: `${source ? source.card.name : 'A card'}: you win the game`, source }); ev.push({ type: 'kill', cmdr: false }); } break;
+        case 'win': if (f.unlessOppLegend && g.opp && g.opp.battlefield.some(q => q.card.a.isLegendary && (isCreaturePerm(q) || q.card.a.isPlaneswalker))) break; if (g.match) { g.winSrc = source && source.card ? source.card.name : 'a card'; setWinner(g, ev, 'effect'); } else if (g.killTurn == null) { g.damage = Math.max(g.damage, g.opts.oppLife); g.killTurn = g.turn; if (!g.winBy) g.winBy = { kind: 'effect', text: source && source.card ? source.card.name : 'a card' }; ev.push({ type: 'note', text: `${source ? source.card.name : 'A card'}: you win the game`, source }); ev.push({ type: 'kill', cmdr: false }); } break;
         case 'deluge': {                                                                                      // Toxic Deluge: all creatures get -X/-X (the X life was paid on casting)
           const X = g.delugeX || 0;
           const dead = g.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g, q) <= X); dead.forEach(q => leavePerm(g, q, ev));
@@ -10904,18 +10938,58 @@
     g.oppLib = Math.max(0, ghostLib(g) - n);
     ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the opponent mills ${n} (${g.oppLib} left in its library)`, source });
   }
+  // T-151: "explain" events. Each step of a key interaction is an event of its own, so every log (Practice, Duel, Pod, Watch) and the table can show it.
+  // They only describe what the engine already did (nothing here changes who wins or when). phase: pwEnter, pwCost, prolif, poison, poisonSet, poisonLoss.
+  const VERB_KIND = { end: 'at the beginning of your end step', upkeep: 'at the beginning of your upkeep', etb: 'when it enters', attack: 'whenever it attacks', combat: 'at the beginning of combat' };
+  const poisonVictim = g => (g.match && g.match.names && g.opp && g.match.names[g.opp.pid]) || 'the opponent';
+  const srcName = s => (typeof s === 'string' ? s : s && s.card ? s.card.name : '');
+  function explain(ev, phase, o) { if (ev) ev.push(Object.assign({ type: 'explain', phase }, o)); }
+  // the cards that double (or halve) counters, by name: Doubling Season, Vorinclex
+  function counterSources(g) {
+    const dblP = g.battlefield.filter(q => q.card.a.statics.counterDouble), dbl = dblP.map(q => q.card.name);
+    const half = g.opp ? otherPlayers(g).reduce((l, o) => l.concat(o.battlefield.filter(q => q.card.a.statics.vorinHalf || q.card.a.vorinHalf).map(q => q.card.name)), []) : [];
+    return { dbl, half, ids: dblP.map(q => q.iid) };
+  }
+  function pwEnterExplain(g, perm, ev) {
+    if (g.dry || !ev || !perm.card.a.isPlaneswalker) return;
+    const printed = perm.card.a.loyalty || 0, cs = counterSources(g), mult = counterMult(g), halved = !!g.opp && othersHave(g, 'vorinHalf');
+    let text = `${perm.card.name} enters with ${printed} loyalty`;
+    if (mult > 1) text += `, ${mult === 2 ? 'doubled' : 'multiplied by ' + mult} to ${printed * mult} by ${cs.dbl.join(' and ') || 'a counter doubler'}`;
+    if (halved) text += `, halved by ${cs.half.join(' and ') || "an opponent's effect"}`;
+    const expect = Math.floor(printed * mult / (halved ? 2 : 1));
+    if (perm.loyalty !== expect) text += `, ${perm.loyalty} in all`;
+    explain(ev, 'pwEnter', { perm, source: perm, printed, mult, from: printed, to: perm.loyalty, by: cs.dbl.concat(cs.half), byIids: cs.ids, text });
+  }
   // Poison counters on the opponent: ten and it loses. A spell or trigger, toxic and infect damage, proliferate. In a match the counters go on the
   // opponent this player plays against (in a pod, the opponent it attacks: one count for the table, a simplification).
   function addPoison(g, n, ev, source, why) {
     if (n > 0 && !g.dry && othersHave(g, 'vorinHalf')) n = Math.floor(n / 2);          // Vorinclex: half the poison counters
     if (!(n > 0) || solemnOn(g)) return;          // Solemnity: players can't get counters
-    g.poisonDealt = (g.poisonDealt || 0) + n;
+    const was = g.poisonDealt || 0;
+    g.poisonDealt = was + n;
     const by = why || (source && source.card ? source.card.name : '');
-    ev.push({ type: 'note', text: `${by ? by + ': ' : ''}${n} poison counter${n > 1 ? 's' : ''} (${g.poisonDealt} in all)`, source: source && source.card ? source : null });
+    const prolif = why === 'Proliferate';
+    ev.push({ type: 'note', text: `${by ? by + ': ' : ''}${n} poison counter${n > 1 ? 's' : ''} (${g.poisonDealt} in all)`, source: source && source.card ? source : null, explained: true });          // explained: the explain event below says the same, so the logs skip this one
+    if (!g.dry) {
+      (g.poisonHist = g.poisonHist || []).push({ by: srcName(source) || by, n, total: g.poisonDealt, prolif, why: by });
+      explain(ev, 'poison', { source: source && source.card ? source : null, victimPid: g.opp ? g.opp.pid : null, from: was, to: g.poisonDealt, n, grouped: prolif, text: `${poisonVictim(g)}: ${was} → ${g.poisonDealt} poison (${prolif ? 'proliferate' : (srcName(source) || by || 'poison')})` });
+    }
     if (g.poisonDealt >= 10) poisonKill(g, ev);
+  }
+  // "Second Draw lost to 10 poison counters: Vraska set 9, Atraxa's proliferate added the 10th." (steps from one source are merged)
+  function poisonCause(g, vic) {
+    const parts = []; for (const s of g.poisonHist || []) { const who = s.prolif ? 'proliferate' : s.by; const last = parts[parts.length - 1]; if (last && last.who === who) { last.n += s.n; last.end = s.total; } else parts.push({ who, n: s.n, end: s.total, prolif: s.prolif, src: s.by }); }
+    const phrase = (q, i, isLast) => { const sh = x => String(x || '').split(',')[0], v = q.prolif ? (q.src ? sh(q.src) + "'s proliferate" : 'proliferate') : sh(q.who); return i === 0 && !isLast ? `${v} set ${q.end}` : `${v} added ${isLast && q.n === 1 ? 'the 10th' : q.n}`; };
+    return `${vic} lost to 10 poison counters: ` + parts.map((q, i) => phrase(q, i, i === parts.length - 1)).join(', ') + '.';
   }
   function poisonKill(g, ev) {
     if (matchOver(g) || g.killTurn != null) return;
+    if (!g.dry) {
+      const h = g.poisonHist || [], last = h[h.length - 1], vic = poisonVictim(g);
+      if (g.match) g.match.cause = { kind: 'poison', victim: g.opp ? g.opp.pid : null, killer: g.pid, pending: true, short: `${vic} lost to 10 poison counters`, text: poisonCause(g, vic) };
+      const lastBy = last ? (last.prolif ? (last.by ? last.by.split(',')[0] + "'s proliferate" : 'proliferate') : last.by.split(',')[0]) : 'poison';
+      explain(ev, 'poisonLoss', { source: null, victim: vic, victimPid: g.opp ? g.opp.pid : null, last, text: `${vic} loses: 10 poison counters (the last from ${lastBy})` });
+    }
     ev.push({ type: 'note', text: 'Ten poison counters: the opponent loses', source: null });
     if (isPod(g)) { if (g.opp) eliminate(g.opp, g, ev, 'poison counters'); return; }
     if (g.opp) { setWinner(g, ev, 'poison'); return; }
@@ -13822,8 +13896,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (pwPlus === undefined) pwPlus = g.battlefield.some(q => q.card.a.statics.pwPlus);
     const xPays = ab.x && ab.fx.some(f => (f.type === 'burnCreature' || f.type === 'sweepDamage') && f.n === 'X');          // the other -X abilities (Ugin, Sorin) take their own loyalty
     let pwX = 0; if (xPays) pwX = pwXPick(g, p, ab);          // T-139: -X really costs X loyalty
+    const loyBefore = p.loyalty;
     p.loyalty += ab.x ? -pwX : (ab.cost > 0 ? Math.floor((ab.cost + (bfInfo(g).cplusLz || 0)) * counterMult(g) / (othersHave(g, 'vorinHalf') ? 2 : 1)) : ab.cost);   // Doubling Season doubles + loyalty costs
     if (pwPlus) p.loyalty += 1;                                                                // Carth: "cost an additional [+1]"
+    if (!g.dry) { const lab = ab.x ? `−${pwX || 'X'}` : ab.cost > 0 ? '+' + ab.cost : ab.cost < 0 ? '−' + (-ab.cost) : '0', dbl = ab.cost > 0 && !ab.x && p.loyalty - loyBefore > ab.cost + (pwPlus ? 1 : 0) ? counterSources(g).dbl : [];
+      explain(ev, 'pwCost', { perm: p, source: p, from: loyBefore, to: p.loyalty, by: dbl, byIids: dbl.length ? counterSources(g).ids : [], text: `${p.card.name.split(' // ')[0]} ${lab}: loyalty ${loyBefore} → ${p.loyalty}${dbl.length ? ` (${lab} doubled by ${dbl.join(' and ')})` : ''}` }); }          // T-151
     ev.push({ type: 'pw', perm: p, text: ab.text, cost: ab.cost, x: ab.x });
     stackRun(g, p, String(ab.text || '').replace(/^[+−-]?(?:\d+|x|X):\s*/, ''), ev, e => { const xPrev = g.xValue; if (xPays) g.xValue = pwX; try { applyEffects(g, ab.fx, p, e, null); abilityCopy(g, ab.fx, p, e); } finally { if (xPays) g.xValue = xPrev; } }, ab.fx, xPays ? pwX : null);          // T-144: the loyalty cost is paid; the ability goes on the stack (CR 606.4), and the planeswalker can die to 0 loyalty while it waits
     if (p.loyalty <= 0) {
@@ -17805,6 +17882,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         else if (e.type === 'note' && /blocks|dies in combat|Extort|transform|Ring/.test(e.text)) items.push(e.text);
         else if (e.type === 'attack') items.push(e.dmg + ' combat damage got through');
         else if (/^(?:consult|chain|chorus|exhume)$/.test(e.type) && e.text) items.push(e.text);          // T-150; CT23: chain, chorus, exhume
+        else if (e.type === 'explain' && e.text && !e.grouped) items.push(e.text);          // T-151
         else if (e.type === 'kill') items.push('☠ WINS');
       }
       const creatures = g.battlefield.filter(isCreaturePerm), power = creatures.reduce((s, p) => s + Math.max(0, powerOf(g, p)), 0);
@@ -18002,6 +18080,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       else if (e.type === 'attack') items.push(e.dmg + ' combat damage got through');
       else if (e.type === 'damage' && e.n > 0) items.push(e.n + ' damage' + (isPod(g) ? ' to each opponent' : '') + (e.source && e.source.card ? ' (' + e.source.card.name + ')' : ''));
       else if (/^(?:consult|chain|chorus|exhume)$/.test(e.type) && e.text) items.push(e.text);          // T-150: Demonic Consultation, one line per step; CT23: chain, chorus, exhume
+      else if (e.type === 'explain' && e.text && !e.grouped) items.push(e.text);          // T-151: planeswalker entry / loyalty, proliferate, poison, one line each
       else if (e.type === 'kill') items.push('☠ WINS');
     }
     const k = items.indexOf('☠ WINS'); if (k >= 0 && k < items.length - 1) items.push(...items.splice(k, 1));          // the win stays last (the combo line that explains it can come after the kill event)

@@ -422,3 +422,12 @@
 /* T-121: the Loop toggle on the table's bar (table focus hides the setup row's checkbox): lit when on, a 44 px tap target on touch */
 .vs-bar .vs-loopbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 @media (pointer: coarse), (max-width: 600px), (max-height: 500px) { .vs-bar .vs-loopbtn { min-height: 44px; min-width: 44px; } }
+
+/* T-151: why the game ended: a short headline with the detail behind the ⓘ; the loser's plate shows the cause */
+.vs-why { display: inline-block; margin-left: 8px; font-size: 12.5px; vertical-align: middle; }
+.vs-why > summary { cursor: pointer; list-style: none; color: #ffd9de; }
+.vs-why > summary::-webkit-details-marker { display: none; }
+.vs-why-i { opacity: .8; }
+.vs-why-d { display: block; margin-top: 4px; max-width: 46ch; font-weight: 400; white-space: normal; }
+.vs-endp .vs-why { display: block; margin: 4px 0 0; }
+.vs-cause { flex: none; font-size: 11px; color: #ffd9de; background: rgba(192,57,43,.3); border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
