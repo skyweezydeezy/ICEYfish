@@ -3668,6 +3668,19 @@
       if (/^if an opponent cast three or more spells this turn, you may pay \{0\} rather than pay ~'s mana cost/i.test(line)) { a.freeIfThree = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Mindbreak Trap
       if (/^whenever ~ attacks, exile up to one other target nonland permanent\. at the beginning of the next end step, return that card to the battlefield under its owner's control\. if it entered under your control, put a \+1\/\+1 counter on ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'phelia' }], text: raw }); rec.status = 'ok'; continue; }          // Phelia, Exuberant Shepherd (T-145)
       if (/^when (?:~|this vehicle) enters, roll x six-sided dice\. for each odd result, create a 1\/1 white clown robot artifact creature token\. for each even result, put a \+1\/\+1 counter on (?:~|this vehicle)\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'clownDice', token: parseEffects('Create a 1/1 white Clown Robot artifact creature token.').fx[0] }], text: raw }); rec.status = 'ok'; continue; }          // Clown Car (T-145)
+      {          // T-145 CT-PZ3 batch 8: opponent-choice and mill lines (castVote kinds in voteCard)
+        const T8 = (kinds, kind, extra) => { a.triggers.push(Object.assign({ kinds, fx: [{ type: 'voteCard', kind }], text: raw }, extra || {})); rec.status = 'ok'; };
+        const S8 = fx => { a.spellFx.push(...fx); rec.status = 'ok'; };
+        if (/^at the beginning of your end step, target opponent may sacrifice two nonland, nontoken permanents of their choice\. if they don't, you draw two cards\.?$/i.test(line)) { T8(['end'], 'rakdos'); continue; }          // Rakdos, Patron of Chaos
+        if (/^at the beginning of your end step, put an influence counter on (?:~|palantír of orthanc) and scry 2\. then target opponent may have you draw a card\. if that player doesn't, you mill x cards, where x is the number of influence counters on (?:~|palantír of orthanc), and that player loses life equal to the total mana value of those cards\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'counters', kind: 'influence', n: 1, scope: 'self', other: false, excl: false, types: [] }, { type: 'scry', n: 2 }, { type: 'voteCard', kind: 'palantir' }], text: raw }); rec.status = 'ok'; continue; }          // Palantir of Orthanc
+        if (/^at the beginning of your first main phase, mill three cards\. then you may pay \{1\} and 3 life\. if you do, put a card from among those cards into your hand\.?$/i.test(line)) { T8(['main'], 'ripples'); continue; }          // Ripples of Undeath
+        if (a.isInstantSorcery && /^search your library for up to four land cards with different names and reveal them\. an opponent chooses two of those cards\. put the chosen cards into your graveyard and the rest into your hand\. then shuffle\.?$/i.test(line)) { S8([{ type: 'voteCard', kind: 'realms' }]); continue; }          // Realms Uncharted
+        if (a.isInstantSorcery && /^two target players exchange life totals\. you create an x\/x colorless horror artifact creature token, where x is the difference between those players' life totals\.?$/i.test(line)) { S8([{ type: 'voteCard', kind: 'transfusion' }]); continue; }          // Profane Transfusion
+        if (a.isInstantSorcery && /^each player sacrifices a creature of their choice\. if you sacrificed a creature this way, you may return another permanent card from your graveyard to the battlefield\.?$/i.test(line)) { S8([{ type: 'sacrificeEach', n: 1, reanim: true }]); continue; }          // Rise of the Witch-king
+        if (a.isInstantSorcery && /^for each permanent type, return up to one card of that type from your graveyard to the battlefield\. you lose 3 life for each card returned this way\. exile ~\.?$/i.test(line)) { S8([{ type: 'voteCard', kind: 'revival' }]); a.selfExile = true; continue; }          // Revival Experiment
+        if (a.isInstantSorcery && /^choose a card name, then target player mills a card\. if a card with the chosen name was milled this way, you draw two cards\. otherwise, you draw a card\.?$/i.test(line)) { S8([{ type: 'voteCard', kind: 'predict' }]); continue; }          // Predict
+        if (/^when ~ enters, return target creature an opponent controls to its owner's hand\. that creature's owner can't cast spells with the same name as that creature until your next turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bounce', what: 'creature', crime: true, noSame: true }], text: raw }); rec.status = 'ok'; continue; }          // Reflector Mage
+      }
       if (a.isInstantSorcery || /^(?:will of the council|council's dilemma|secret council|tempting offer) — /i.test(line) || /^whenever ~ enters or deals combat damage to a player, starting with you, each player votes/i.test(line)) {          // T-145 CT-PZ3: votes and secret choices (castVote in sim.js)
         const vL = line.replace(/^(?:will of the council|council's dilemma|secret council|tempting offer) — /i, '').replace(/ \([^)]*\)\s*$/, '');
         const VOTE = [
@@ -7993,7 +8006,7 @@
           sacEvent(g, v, ev); leavePerm(g, v, ev); flushLeaves(g, ev);
           doRemoval(g, Object.assign({}, f, { sacCreature: false }), source, ev); break;
         } else if (g.opp) for (let k = 0, m = f.count === 'X' ? Math.max(1, g.xValue || 1) : 1; k < m; k++) doRemoval(g, f, source, ev); break;          // count 'X': X targets (Heliod's Intervention)
-        case 'bounce': if (g.opp) { if (f.chain === 'vapor' && !g.dry && !lockRec) chainCopy(g, f, source, ev, 0, g, 'Chain of Vapor'); else doBounce(g, f, source, ev); } break;
+        case 'bounce': if (g.opp) { if (f.chain === 'vapor' && !g.dry && !lockRec) chainCopy(g, f, source, ev, 0, g, 'Chain of Vapor'); else { g._noSame = !!f.noSame; try { doBounce(g, f, source, ev); } finally { g._noSame = false; } } } break;
         case 'edict': if (f.each || (f.n || 1) > 1) { for (const o of (f.each ? otherPlayers(g) : g.opp ? [g.opp] : [])) for (let k = 0; k < (f.n || 1); k++) { const v = edictPool(g, o, f)[0]; if (!v) break; ev.push({ type: 'note', text: `The other player sacrifices ${v.card.name}`, source }); sacEvent(o, v, ev); leavePerm(o, v, ev); flushLeaves(o, ev); } break; }          // Portal to Phyrexia: three, from each opponent
         else if (g.opp) {
           const d = g.opp, vics = d.battlefield.filter(isCreaturePerm).sort((x, y) => creatureValue(d, x) - creatureValue(d, y));
@@ -10607,6 +10620,7 @@
           for (let k = 0; k < f.n; k++) {
             const mine = cands(g)[0];
             if (mine) { sacPerm(g, mine, ev); if (f.back) { flushLeaves(g, ev); const bk = g.graveyard.filter(i => i.card.a.isPermanent && i !== mine.inst && !i.card.commander).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (bk) { g.graveyard.splice(g.graveyard.indexOf(bk), 1); g.hand.push(bk); ev.push({ type: 'tutor', inst: bk, source }); } } } else if (f.discardNone) discardWorst(g, ev);          // Deadly Brew: if you sacrificed a permanent, another permanent card from your graveyard to your hand          // "Each player who can't discards a card"
+            if (f.reanim) { for (const o of otherPlayers(g)) { const t = cands(o)[0]; if (t) sacPerm(o, t, ev); } if (!otherPlayers(g).length && g.opp) { const t = cands(g.opp)[0]; if (t) sacPerm(g.opp, t, ev); } if (mine) { flushLeaves(g, ev); const cs = g.graveyard.filter(i => i.card.a.isPermanent && i !== mine.inst && !i.card.commander), bs = cs.map(i => ({ i, v: reanimWorth(i) })).sort((x, y) => y.v - x.v)[0]; let bk = bs && bs.v > 0 ? bs.i : null; if (g.ask && !g.dry && cs.length) bk = gyAsk(g, bk, cs, 'battlefield', source); if (bk) { g.graveyard.splice(g.graveyard.indexOf(bk), 1); enterWithTriggers(g, bk, {}, ev); ev.push({ type: 'note', text: `Rise of the Witch-king: ${bk.card.name} returns to the battlefield`, source }); } } for (const o of otherPlayers(g)) flushLeaves(o, ev); continue; }          // Rise of the Witch-king: each player, and if you sacrificed one, another permanent card of yours comes back
             if (g.opp) { const t = cands(g.opp)[0]; if (t) sacPerm(g.opp, t, ev); else if (f.discardNone) discardWorst(g.opp, ev); }
           }
           flushLeaves(g, ev); if (g.opp) flushLeaves(g.opp, ev);
@@ -17100,6 +17114,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     ev.push({ type: 'note', text: `Returned the opponent's ${best.card.name} to hand`, source });
     leavePerm(d, best, ev, 'hand');
     flushLeaves(d, ev);
+    if (g._noSame && !g.dry) { (d.nameBan = d.nameBan || []).push({ name: best.card.name, by: g, turn: g.turn }); ev.push({ type: 'note', text: `${best.card.name}: its owner can't cast spells with that name until your next turn`, source }); }          // Reflector Mage
   }
   // burn that can go at a creature: a creature it kills and that is worth it, unless the face damage is lethal
   function burnTarget(g, n, creatureOnly) {
@@ -17371,6 +17386,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry) ev.push({ type: 'note', text: `${nm}: ${o.secret ? 'votes revealed: ' + votes.map(x => voteName(g, x.p) + ' ' + label(x.option)).join(', ') + '. ' : ''}${[...tally].map(([x, c]) => `${label(x)} ${c}`).join(', ')}`, source });
     return { votes, tally };
   }
+  const reanimWorth = i => (i.card.a.mv || 0) + (i.card.a.isCreature ? 2 : 0) + (i.card.a.isLand ? 1 : 0) + (i.card.a.isPlaneswalker ? 3 : 0);          // what a card is worth coming back onto the battlefield
   function yardBack(p, n, ev, source, g) {          // the best n cards of p's graveyard to its hand (a person who cast it chooses their own)
     const ctx = tutorContext(p); let k = 0;
     while (k < n) {
@@ -17387,6 +17403,87 @@ g.actSeq = (g.actSeq || 0) + 1;
     const K = f.kind, mkSource = source || (g.lastCast ? { card: g.lastCast.card } : null);
     const lands = p => p.battlefield.filter(q => q.asLand && !q.phased).length;
     const others = () => otherPlayers(g);
+    if (K === 'rakdos') {          // Rakdos, Patron of Chaos: the target opponent may sacrifice two nonland, nontoken permanents of its choice; if it doesn't, you draw two. It sacrifices when its two cheapest are worth 3 mana value or less together
+      const o = g.opp, cands = o ? o.battlefield.filter(q => !q.asLand && !q.token && !q.phased && !q.card.a.isLand).sort((x, y) => (x.card.a.mv || 0) - (y.card.a.mv || 0)) : [];
+      const worth = cands.slice(0, 2).reduce((t, q) => t + (q.card.a.mv || 0), 0), auto = cands.length >= 2 && worth <= 3 ? 'sacrifice' : 'draw';
+      let pick = auto;
+      if (o && o.ask && !g.dry && cands.length >= 2) pick = decide(o, { kind: 'vote', options: ['sacrifice', 'draw'], labels: { sacrifice: 'sacrifice two nonland, nontoken permanents', draw: 'let them draw two cards' }, def: auto, why: 'Rakdos, Patron of Chaos', source, soFar: [] }) || auto;
+      if (pick === 'sacrifice' && cands.length >= 2) {
+        let rest = cands.slice(); const got = [];
+        for (let k = 0; k < 2; k++) { let v = rest[0]; if (o.ask && !g.dry && rest.length > 1) v = decide(o, { kind: 'sacrifice', options: rest.slice(), def: v, by: g, source }) || v; got.push(v); rest = rest.filter(x => x !== v); }
+        for (const v of got) { sacEvent(o, v, ev); leavePerm(o, v, ev); } flushLeaves(o, ev);
+        if (!g.dry) ev.push({ type: 'note', text: `Rakdos, Patron of Chaos: ${voteName(g, o)} sacrifices ${got.map(q => q.card.name).join(' and ')}`, source });
+      } else { if (!g.dry) ev.push({ type: 'note', text: `Rakdos, Patron of Chaos: ${o ? voteName(g, o) : 'The opponent'} doesn't sacrifice: you draw two cards`, source }); draw(g, 2, ev); }
+      return;
+    }
+    if (K === 'palantir') {          // Palantir of Orthanc: the target opponent may have you draw a card; if not you mill X (its influence counters) and it loses life equal to their total mana value. It lets you draw when the expected loss (X times the average mana value of your library) is over 3, or lethal
+      const o = g.opp, X = Math.max(0, source && source.other ? source.other.influence || 0 : 0), lib = g.library, avg = lib.length ? lib.reduce((t, c) => t + (c.card.a.mv || 0), 0) / lib.length : 0, exp = X * avg;
+      const auto = exp > 3 || (o && exp >= o.life) ? 'draw' : 'mill'; let pick = auto;
+      if (o && o.ask && !g.dry) pick = decide(o, { kind: 'vote', options: ['draw', 'mill'], labels: { draw: 'have them draw a card', mill: `they mill ${X} cards and you lose life equal to their total mana value` }, def: auto, why: 'Palantír of Orthanc', source, soFar: [] }) || auto;
+      if (pick === 'draw') { if (!g.dry) ev.push({ type: 'note', text: `Palantír of Orthanc: ${o ? voteName(g, o) : 'The opponent'} lets you draw a card`, source }); draw(g, 1, ev); return; }
+      const before = g.graveyard.length; applyEffects(g, [{ type: 'mill', n: X }], source, ev, null);
+      const total = g.graveyard.slice(before).reduce((t, i) => t + (i.card.a.mv || 0), 0);
+      if (!g.dry) ev.push({ type: 'note', text: `Palantír of Orthanc: ${X} cards milled, ${total} mana value: ${o ? voteName(g, o) : 'the opponent'} loses ${total} life`, source });
+      if (total) damageOpp(g, total, ev, source, false, true);
+      return;
+    }
+    if (K === 'realms') {          // Realms Uncharted: up to four lands with different names; an opponent chooses two of them for your graveyard (it gives you the worst two); the rest to your hand
+      searching(g, ev, source, () => {
+        const have = new Set(); g.battlefield.forEach(q => { if (q.produce) q.produce.colors.forEach(c => have.add(c)); });
+        const need = new Map(); g.hand.concat(g.command).forEach(i => { if (!i.card.a.isLand) (i.card.a.cost.pips || []).forEach(pp => pp.forEach(col => need.set(col, (need.get(col) || 0) + 1 / pp.length))); });
+        const sc = c => (c.card.a.produce ? fetchScore(g, c, { tapped: false }, have, need) : 0), seen = new Set(), found = [];
+        for (const c of g.library.filter(c => c.card.a.isLand).sort((x, y) => sc(y) - sc(x))) if (!seen.has(c.card.name) && found.length < 4) { seen.add(c.card.name); found.push(c); }
+        const o = g.opp, give = []; let rest = found.slice();
+        for (let k = 0; k < Math.min(2, found.length); k++) { let t = rest[0]; if (o && o.ask && !g.dry && rest.length > 1) t = decide(o, { kind: 'vote', options: rest.slice(), perm: true, def: t, why: 'Realms Uncharted: put into their graveyard', source: mkSource, soFar: [] }) || t; give.push(t); rest = rest.filter(x => x !== t); }
+        for (const c of found) g.library.splice(g.library.indexOf(c), 1);
+        for (const c of give) g.graveyard.push(c); for (const c of rest) { g.hand.push(c); ev.push({ type: 'tutor', inst: c, source }); }
+        if (!g.dry) ev.push({ type: 'note', text: `Realms Uncharted: ${found.length} lands found; ${give.map(c => c.card.name).join(', ') || 'none'} to the graveyard, ${rest.map(c => c.card.name).join(', ') || 'none'} to your hand`, source: mkSource });
+        shuffle(g.library, g.rnd);
+      });
+      return;
+    }
+    if (K === 'transfusion') {          // Profane Transfusion: you and the opponent with the most life exchange life totals (the solo goldfish's life is its life left); you get an X/X Horror, X the difference
+      const os = otherPlayers(g), t = os.length ? os.slice().sort((x, y) => y.life - x.life)[0] : null, mine = g.life, theirs = t ? t.life : oppLifeLeft(g), d = Math.abs(mine - theirs);
+      g.life = theirs; if (t) t.life = mine; else g.damage = (g.opts.oppLife || 40) - mine;
+      if (!g.dry) ev.push({ type: 'note', text: `Profane Transfusion: ${t ? voteName(g, t) : 'the opponent'} and you exchange life totals (you ${mine} → ${theirs})`, source: mkSource });
+      checkDeath(g, ev); if (t) checkDeath(t, ev);
+      createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: d, t: d, colors: ['C'], subtypes: ['Horror'], keywords: [], artifact: true, name: 'Horror' }, 1, ev, source);
+      return;
+    }
+    if (K === 'revival') {          // Revival Experiment: one card of each permanent type from your graveyard onto the battlefield, 3 life each. The autopilot returns a card while its life stays above 8 afterwards
+      const taken = new Set(); let n = 0;
+      for (const t of ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Land', 'Planeswalker']) {
+        const re = new RegExp('\\b' + t + '\\b'), cs = g.graveyard.filter(i => !taken.has(i) && !i.card.commander && i.card.a.isPermanent && re.test(i.card.type_line || ''));
+        if (!cs.length) continue;
+        const best = cs.map(i => ({ i, v: reanimWorth(i) })).sort((x, y) => y.v - x.v)[0];          // onto the battlefield: its worth, not what you could cast from hand
+        let pick = best.v > 0 && g.life - 3 * (n + 1) > 8 ? best.i : null;
+        if (g.ask && !g.dry) pick = gyAsk(g, pick, cs, 'battlefield', mkSource);
+        if (!pick) continue; taken.add(pick); g.graveyard.splice(g.graveyard.indexOf(pick), 1); n++;
+        enterWithTriggers(g, pick, {}, ev); ev.push({ type: 'note', text: `Revival Experiment: ${pick.card.name} returns to the battlefield`, source: mkSource });
+      }
+      if (n) { g.life -= 3 * n; ev.push({ type: 'note', text: `Revival Experiment: you lose ${3 * n} life (${g.life})`, source: mkSource }); checkDeath(g, ev); }
+      return;
+    }
+    if (K === 'predict') {          // Predict: you target yourself and name the card with the most copies in your library (nonland first); you draw two if the milled card has that name, else one
+      const cnt = new Map(); for (const c of g.library) cnt.set(c.card.name, (cnt.get(c.card.name) || 0) + (c.card.a.isLand ? 0.5 : 1));
+      const names = [...cnt].sort((x, y) => y[1] - x[1]).slice(0, 6).map(x => x[0]); let nm = names[0] || '';
+      if (g.ask && !g.dry && names.length > 1) nm = decide(g, { kind: 'vote', options: names, def: nm, why: 'Predict: name a card', source: mkSource, soFar: [] }) || nm;
+      const before = g.graveyard.length; applyEffects(g, [{ type: 'mill', n: 1 }], source, ev, null);
+      const m = g.graveyard.length > before ? g.graveyard[g.graveyard.length - 1] : null, hit = !!m && m.card.name === nm;
+      if (!g.dry) ev.push({ type: 'note', text: `Predict: you named ${nm || 'nothing'}; ${m ? m.card.name + ' was milled' : 'nothing was milled'}: you draw ${hit ? 'two cards' : 'a card'}`, source: mkSource });
+      draw(g, hit ? 2 : 1, ev); return;
+    }
+    if (K === 'ripples') {          // Ripples of Undeath: mill three, then you may pay {1} and 3 life for one of them. The autopilot pays with more than 12 life, three or more spare mana and a card worth it
+      const before = g.graveyard.length; applyEffects(g, [{ type: 'mill', n: 3 }], source, ev, null);
+      const got = g.graveyard.slice(before).filter(i => !i.card.commander); if (!got.length) return;
+      const ctx = tutorContext(g), best = got.map(i => ({ i, v: tutorScore(g, i, ctx) })).sort((x, y) => y.v - x.v)[0], c1 = { generic: 1, pips: [], x: 0 };
+      let want = best.v > 0 && g.life > 12 && allUnits(g).length >= 3;
+      if (g.ask && !g.dry) want = canPay(c1, allUnits(g)) && askUse(g, `pay {1} and 3 life: ${best.i.card.name} to your hand`, 'Ripples of Undeath', source);
+      if (!want || !canPay(c1, allUnits(g)) || pay(g, c1) == null) return;
+      g.life -= 3; g.graveyard.splice(g.graveyard.indexOf(best.i), 1); g.hand.push(best.i); ev.push({ type: 'tutor', inst: best.i, source });
+      if (!g.dry) ev.push({ type: 'note', text: `Ripples of Undeath: you pay {1} and 3 life: ${best.i.card.name} to your hand (${g.life})`, source }); checkDeath(g, ev);
+      return;
+    }
     if (K === 'plea') {          // time needs MORE votes; a tie draws. Everyone's autopilot vote is knowledge (the opponents deny the extra turn), so it draws three; a person may vote time
       const r = castVote(g, mkSource, ev, { options: ['time', 'knowledge'], labels: { time: 'time (an extra turn)', knowledge: 'knowledge (draw three cards)' }, why: 'Plea for Power', auto: () => 'knowledge' });
       if ((r.tally.get('time') || 0) > (r.tally.get('knowledge') || 0)) applyEffects(g, [{ type: 'extraTurn', n: 1 }], source, ev, null); else draw(g, 3, ev);
@@ -17791,6 +17888,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function handBan(g) { if (!tableHas(g, 'noHandPlay')) return null; const q = g.battlefield.find(x => x.card.a.noHandPlay); return q ? q.card.name : null; }
   function castBlocked(g, inst) {
     const a = inst.card.a; if (a.isLand) return false;
+    if (g.nameBan && g.nameBan.length && g.nameBan.some(x => x.name === inst.card.name && x.by.turn === x.turn)) return true;          // Reflector Mage: not that name until its controller's next turn
     if (g.hand.includes(inst) && handBan(g)) return true;
     const fromHand = g.hand.includes(inst) && !inst.foreign, n = castsThisTurn(g), ts = turnSeq(g);
     const all = g.battlefield.map(q => ({ q, o: g })).concat(othersPerms(g));
