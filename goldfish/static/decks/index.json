@@ -1028,6 +1028,27 @@
    "checkedAt": "2026-11-26"
   },
   {
+   "file": "welcome-to-the-darkside.txt",
+   "name": "Welcome to the Darkside (Mikaeus, the Unhallowed)",
+   "commanders": [
+    "Mikaeus, the Unhallowed"
+   ],
+   "colors": "B",
+   "cards": 100,
+   "bracket": 4,
+   "checkedMedian": 8,
+   "by5": 8.5,
+   "by7": 43.2,
+   "earliestKill": 2,
+   "by2": 0,
+   "by3": 0.2,
+   "by4": 2,
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-29"
+  },
+  {
    "file": "nothing-personal.txt",
    "name": "Nothing Personal (Ultima, Origin of Oblivion)",
    "commanders": [
