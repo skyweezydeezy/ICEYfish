@@ -305,6 +305,12 @@
     [f => f.untap, /^untap (?:it|that creature)\.?$/i],          // Magic Damper, Octopus Form
         [f => f.lifeOwn, /^you gain life equal to the number of creatures you controlled that were destroyed this way\.?$/i],          // Kaya's Wrath
     [f => f.lifeMv, /^you gain life equal to that card's mana value\.?$/i],          // Healing Technique
+    [f => f.yardCost, /^you may exile a creature card from your graveyard\.?$/i],          // Masked Vandal
+    [f => f.lilCond, /^if you control a liliana planeswalker, each opponent also discards a card\.?$/i],          // Liliana's Triumph
+    [f => f.lifePow, /^you gain life equal to that card's power\.?$/i],          // Mirkwood Elk
+    [f => f.sacLegend, /^if the sacrificed creature was legendary, draw three cards instead\.?$/i],          // Nasty End
+    [f => f.onePerm, /^you may put a permanent card from among them into your hand\.?$/i],          // Malevolent Rumble
+    [f => f.onePerm, /^put the rest into your graveyard\.?$/i],
     [f => f.type === 'pumpAll' && f.untap, /^untap those creatures\.?$/i],          // Jeskai Ascendancy
     [f => f.gainKw, /^it gains [a-z ,]+ until end of turn\.?$/i],          // Gaea's Gift
     [f => f.gainKw, /^that creature gains [a-z ,]+ until end of turn\.?$/i],          // Halana and Alena
@@ -731,6 +737,11 @@
       if (/(?:^|\. )that creature gains [a-z ,]+ until end of turn\.?$/i.test(text) && /^put [^.]*counters? on another target creature you control/i.test(text)) { const km = text.match(/that creature gains ([a-z ,]+?) until end of turn/i); if (km && kwList(km[1]).length) for (const f of fx) if (f.type === 'counters' && f.scope === 'target') f.gainKw = kwList(km[1]); }          // Halana and Alena
       if (/^destroy all creatures\. you gain life equal to the number of creatures you controlled that were destroyed this way\.?$/i.test(text)) for (const f of fx) if (f.type === 'wrath') f.lifeOwn = true;          // Kaya's Wrath
       if (/(?:^|\. )you gain life equal to that card's mana value\.?$/i.test(text)) for (const f of fx) if (f.type === 'gyReturn') f.lifeMv = true;          // Healing Technique
+      if (/^you may exile a creature card from your graveyard\. if you do, exile target artifact or enchantment an opponent controls\.?$/i.test(text)) for (const f of fx) if (f.type === 'removal') f.yardCost = true;          // Masked Vandal
+      if (/^each opponent sacrifices a creature of their choice\. if you control a liliana planeswalker, each opponent also discards a card\.?$/i.test(text)) fx.push({ type: 'oppDiscard', n: 1, each: true, lilCond: true });          // Liliana's Triumph
+      if (/(?:^|\. )you gain life equal to that card's power\.?$/i.test(text)) for (const f of fx) if (f.type === 'gyReturn') f.lifePow = true;          // Mirkwood Elk
+      if (/(?:^|\. )if the sacrificed creature was legendary, draw three cards instead\.?$/i.test(text)) for (const f of fx) if (f.type === 'draw') f.sacLegend = 3;          // Nasty End
+      if (/^reveal the top four cards of your library\. you may put a permanent card from among them into your hand\. put the rest into your graveyard\./i.test(text)) fx.unshift({ type: 'wrennReveal', n: 4, onePerm: true });          // Malevolent Rumble
       if ((pm = text.match(/^create (\w+) [^.]*tokens?\. if ~ was cast from a graveyard, create (\w+) of those tokens instead\.?$/i))) for (const f of fx) if (f.type === 'token') f.ifYard = num(pm[2]);          // Increasing Devotion
     }
     if (/^create x 1\/1 white soldier creature tokens\. if x is 5 or more, destroy all other creatures\.?$/i.test(text.trim())) { for (const f of fx) if (f.type === 'token') f.markNew = true; fx.push({ type: 'wrath', minPower: 0, minX: 5, keepMarked: true }); neutral = false; }          // Martial Coup: the new Soldiers survive
@@ -3811,6 +3822,7 @@
           else if ((pm = rest.match(/^draw a card\. then discard a card unless there are (\w+) or more cards in your graveyard\.?$/i)) && NUM[pm[1].toLowerCase()]) r = { fx: [{ type: 'draw', n: 1 }, { type: 'discardFor', n: 1, unlessYard: NUM[pm[1].toLowerCase()], then: [] }], neutral: false };          // T-145: Shoreline Looter
           else if (/^scry 3, then reveal the top card of your library\. you gain life equal to that card's mana value\.?$/i.test(rest)) r = { fx: [{ type: 'scry', n: 3 }, { type: 'revealGain' }], neutral: false };          // T-145: Sifter Wurm
           else if (/^you may discard a card\. when you do, ~ deals x damage to any target, where x is the number of card types the discarded card has\.?$/i.test(rest)) r = { fx: [{ type: 'discardFor', n: 1, may: true, typesX: true, then: [{ type: 'damage', n: 'X', any: true, crime: true }] }], neutral: false };          // Mount Velus Manticore (T-145 go2): X = the discarded card's types
+          else if ((pm = rest.match(/^you may have target (?:player|opponent) lose (\d+) life\. if you do, (.+)$/i)) && inner(pm[2])) r = { fx: [{ type: 'drain', n: +pm[1] }].concat(inner(pm[2]).fx), neutral: false };          // Ob Nixilis, the Fallen (T-145 go2): the life is lost, then the counters
           else if ((pm = rest.match(/^you may discard a card\. (?:if|when) you do, (.+)$/i)) && inner(pm[1])) r = { fx: [{ type: 'discardFor', n: 1, may: true, then: inner(pm[1]).fx }], neutral: false };
         }
         r.fx.push(...thenFx);
@@ -7842,6 +7854,7 @@
         }
         case 'draw': {
           const d = [];
+          if (f.sacLegend && g._sacStats && g._sacStats.leg) { n = f.sacLegend; d.push({ type: 'note', text: 'The sacrificed creature was legendary: draw three cards instead', source }); }          // Nasty End
           draw(g, Math.min(n, 30), d);
           ev.push(...d);
           break;
@@ -7883,7 +7896,12 @@
           if (f.orPw && !L && !lockRec && g.opp) { const pw = g.opp.battlefield.filter(q => q.card.a.isPlaneswalker && targetable(g.opp, q)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (pw && (!t || threat(g.opp, g, pw) > threat(g.opp, g, t))) { pw.loyalty = Math.max(0, (pw.loyalty || 0) - n); touch(g.opp); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${pw.card.name} (loyalty ${pw.loyalty})`, source }); if (pw.loyalty <= 0) { leavePerm(g.opp, pw, ev, f.exileDies ? 'exile' : undefined); flushLeaves(g.opp, ev); } break; } }          // T-139: a planeswalker as the target (Chandra, Awakened Inferno -X)
           if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
           if (t) against(g, t, () => { if (f.exileDies) t.exileDies = turnSeq(g); burnHit(g, t, n, source, ev); }); break; }
-        case 'removal': if (g.opp && f.sacCreature) {          // T-139: Grist -2: "You may sacrifice a creature. When you do, destroy target creature or planeswalker."
+        case 'removal': if (f.yardCost) {          // Masked Vandal: the creature card is exiled from your graveyard first, and only if there is something to exile
+          const cc = g.graveyard.filter(i => i.card.a.isCreature).sort((x, y) => discardValue(g, x) - discardValue(g, y))[0];
+          if (!cc || !g.opp || !g.opp.battlefield.some(q => (q.card.a.isArtifact || q.card.a.isEnchantment) && targetable(g.opp, q))) break;
+          g.graveyard.splice(g.graveyard.indexOf(cc), 1); g.exile.push(cc); ev.push({ type: 'note', text: `${cc.card.name} is exiled from your graveyard`, source });
+          doRemoval(g, Object.assign({}, f, { yardCost: false }), source, ev); break;
+        } else if (g.opp && f.sacCreature) {          // T-139: Grist -2: "You may sacrifice a creature. When you do, destroy target creature or planeswalker."
           const vs = g.battlefield.filter(q => isCreaturePerm(q) && q !== source && !q.phased).sort((x, y) => creatureValue(g, x) - creatureValue(g, y)), v = vs[0];
           const tg = g.opp.battlefield.filter(q => (isCreaturePerm(q) || q.card.a.isPlaneswalker) && targetable(g.opp, q)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0];
           if (!v || !tg || (!g.ask && threat(g.opp, g, tg) < 3) || (g.ask && !askUse(g, `sacrifice ${v.card.name}: destroy ${tg.card.name}`, source ? source.card.name : 'Grist', source, v))) break;
@@ -8095,7 +8113,7 @@
           if (milledCr.length && bfInfo(g).graveReaver && !g.dry) { const b = milledCr.filter(i => g.graveyard.includes(i)).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0]; if (b) { g.graveyard.splice(g.graveyard.indexOf(b), 1); enterWithTriggers(g, b, {}, ev); ev.push({ type: 'note', text: `Colossal Grave-Reaver: ${b.card.name} is milled onto the battlefield`, source }); } }
           break;
         }
-        case 'gyReturn': { const all = g.ask && !g.dry && !f.random ? [] : null; let t = gyTarget(g, f, all); if (all) t = gyAsk(g, t, f.filter === 'instsorc' ? all.filter(i => i.card.a.isInstantSorcery) : all, 'hand', source); if (t) { g.graveyard.splice(g.graveyard.indexOf(t), 1); if (f.bfIfLife && (g.lifeGainedThisTurn || 0) >= f.bfIfLife) enterWithTriggers(g, t, {}, ev); else { g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); if (f.lifeMv) gainLife(g, t.card.a.mv || 0, ev, source); } } break; }          // Aerith: with 7 or more life gained, onto the battlefield instead
+        case 'gyReturn': { const all = g.ask && !g.dry && !f.random ? [] : null; let t = gyTarget(g, f, all); if (all) t = gyAsk(g, t, f.filter === 'instsorc' ? all.filter(i => i.card.a.isInstantSorcery) : all, 'hand', source); if (t) { g.graveyard.splice(g.graveyard.indexOf(t), 1); if (f.bfIfLife && (g.lifeGainedThisTurn || 0) >= f.bfIfLife) enterWithTriggers(g, t, {}, ev); else { g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); if (f.lifeMv) gainLife(g, t.card.a.mv || 0, ev, source); if (f.lifePow) gainLife(g, Math.max(0, t.card.a.power || 0), ev, source); } } break; }          // Aerith: with 7 or more life gained, onto the battlefield instead
         case 'gyReturnAll': {
           const back = g.graveyard.filter(i => !i.card.commander && (f.filter !== 'creature' || i.card.a.isCreature) && i.card.a.power <= f.maxPower);
           back.forEach(i => { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.hand.push(i); });
@@ -8176,7 +8194,7 @@
         case 'fangsAll': for (const q of g.battlefield.filter(isCreaturePerm)) { addCounters(g, q, '+1/+1', 1, ev, source); if ((q.counters || 0) > 0) addCounters(g, q, '+1/+1', q.counters, ev, source, true); } break;          // Fangs of Kalonia, overloaded
         case 'reanimateLegends': { const ls = g.graveyard.filter(i => i.card.a.isLegendary && i.card.a.isPermanent && !i.card.a.isLand); for (const i of ls) { g.graveyard.splice(g.graveyard.indexOf(i), 1); enterWithTriggers(g, i, {}, ev); } ev.push({ type: 'note', text: `${ls.length} legendary card${ls.length === 1 ? '' : 's'} return`, source }); break; }          // Primevals' Glorious Rebirth
         case 'reanimateAllX': { const X = f.max != null ? f.max : (g.xValue || 0); const ls = g.graveyard.filter(i => (i.card.a.isCreature || (!f.creaturesOnly && i.card.a.isPlaneswalker)) && !i.card.a.isLand && (i.card.a.mv || 0) <= X); /* Raise the Past: a fixed mana value */ for (const i of ls) { g.graveyard.splice(g.graveyard.indexOf(i), 1); enterWithTriggers(g, i, {}, ev); } ev.push({ type: 'note', text: `X = ${X}: ${ls.length} card${ls.length === 1 ? '' : 's'} return`, source }); break; }          // Ascend from Avernus
-        case 'wrennReveal': { const top = g.library.splice(0, f.n || 4); for (const i of top) (i.card.a.isLand ? g.hand : g.graveyard).push(i); ev.push({ type: 'note', text: `Revealed ${top.length}: ${top.filter(i => i.card.a.isLand).length} land${top.filter(i => i.card.a.isLand).length === 1 ? '' : 's'} to your hand, the rest to the graveyard`, source }); break; }          // Wrenn and Seven +1
+        case 'wrennReveal': { const top = g.library.splice(0, f.n || 4); if (f.onePerm) { const pm = top.filter(i => !i.card.a.isInstantSorcery).sort((x, y) => discardValue(g, y) - discardValue(g, x))[0]; for (const i of top) (i === pm ? g.hand : g.graveyard).push(i); ev.push({ type: 'note', text: `Revealed ${top.length}: ${pm ? pm.card.name + ' to your hand' : 'no permanent card'}, the rest to the graveyard`, source }); break; }  for (const i of top) (i.card.a.isLand ? g.hand : g.graveyard).push(i); ev.push({ type: 'note', text: `Revealed ${top.length}: ${top.filter(i => i.card.a.isLand).length} land${top.filter(i => i.card.a.isLand).length === 1 ? '' : 's'} to your hand, the rest to the graveyard`, source }); break; }          // Wrenn and Seven +1
         case 'landsFromHand': { const ls = g.hand.filter(i => i.card.a.isLand); for (const l of ls) { g.hand.splice(g.hand.indexOf(l), 1); enterWithTriggers(g, l, { tapped: true }, ev); } if (ls.length) ev.push({ type: 'note', text: `${ls.length} land${ls.length === 1 ? '' : 's'} from your hand onto the battlefield tapped`, source }); break; }          // Wrenn and Seven 0
         case 'sacTutorUp': {          // Prime Speaker Vannifar: sacrifice another creature, fetch a creature with mana value 1 more onto the battlefield
           const pk = sacUpPick(g, source); if (!pk || (g.ask && !askUse(g, `sacrifice ${pk.v.card.name} for ${pk.t.card.name}`, 'Prime Speaker Vannifar', source, pk.v))) break;
@@ -9170,6 +9188,7 @@
         case 'poison': addPoison(g, typeof n === 'number' ? n : 1, ev, source); break;
         case 'oppDiscard': {                                                                              // Hymn to Tourach, Mind Twist, The Raven Man: the opponent discards (at random, or the card it misses least)
           if (!(n > 0)) break;
+          if (f.lilCond && !g.battlefield.some(q => q.card.a.isPlaneswalker && /\bLiliana\b/.test(q.card.type_line || ''))) break;          // Liliana's Triumph: only with a Liliana planeswalker
           const os = otherPlayers(g);
           if (!os.length) { if (g.dry) break; const k = Math.min(n, g.oppHand == null ? 7 : g.oppHand); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the opponent discards ${k} card${k === 1 ? '' : 's'}${f.random ? ' at random' : ''}`, source }); ghostDiscards(g, k, ev); break; }
           for (const o of f.each ? os : [os.includes(g.opp) ? g.opp : os[0]].filter(x => !x.protAll && !hexOn(x) && !vosHexed(x, g, source))) { if (f.random) discardRandom(o, n, ev, source ? source.card.name : 'Discard'); else for (let i = 0; i < n && o.hand.length; i++) discardWorst(o, ev); }
@@ -12334,7 +12353,7 @@
     }
     if (n == null && !force) return null;
     if (n != null) ev.push({ type: 'pay', n });
-    if (victim) { g._sacStats = { p: Math.max(0, powerOf(g, victim)), t: Math.max(0, toughnessOf(g, victim)), mv: victim.token ? 0 : (victim.card.a.mv || 0) }; sacPerm(g, victim, ev); ev.push({ type: 'note', text: `Sacrificed ${victim.card.name} to cast ${inst.card.name}` }); }          // _sacStats: "the sacrificed creature's power" (Momentous Fall)
+    if (victim) { g._sacStats = { p: Math.max(0, powerOf(g, victim)), t: Math.max(0, toughnessOf(g, victim)), mv: victim.token ? 0 : (victim.card.a.mv || 0), leg: /\bLegendary\b/.test(victim.card.type_line || '') }; sacPerm(g, victim, ev); ev.push({ type: 'note', text: `Sacrificed ${victim.card.name} to cast ${inst.card.name}` }); }          // _sacStats: "the sacrificed creature's power" (Momentous Fall)
     if (inst.card.a.sacLandCost) { let l = g.battlefield.filter(q => q.asLand).sort((x, y) => (y.tapped - x.tapped) || landNow(g, x) - landNow(g, y))[0]; if (l && g.ask && !g.dry) l = decide(g, { kind: 'sacrifice', what: 'land', options: g.battlefield.filter(q => q.asLand), def: l, cost: true, source: inst }) || l; if (l) { sacPerm(g, l, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `Sacrificed ${l.card.name} to cast ${inst.card.name}` }); } }          // a land already tapped for mana goes first; a person chooses it (a free cast pays it too)
     if (g.command.includes(inst)) g.command.splice(g.command.indexOf(inst), 1);
     else if (inst.alt === 'suspend') { g.hand.splice(g.hand.indexOf(inst), 1); inst.alt = null; inst.suspendN = inst.card.a.suspend.n; g.exile.push(inst); ev.push({ type: 'note', text: `${inst.card.name} is suspended with ${inst.suspendN} time counters` }); return ev; }
