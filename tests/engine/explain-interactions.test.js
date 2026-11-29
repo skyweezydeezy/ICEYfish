@@ -54,13 +54,19 @@ T('the owner scenario: -9, then the end-step proliferate makes the tenth poison 
   check('the match records the cause', g.match.cause && /^.* lost to 10 poison counters: Vraska set 9, Atraxa's proliferate added the 10th\.$/.test(g.match.cause.text), g.match.cause && g.match.cause.text);
   check('the engine result is unchanged: the attacker wins on poison', g.match.winner === g.pid && g.match.reason === 'poison', g.match.winner + ' ' + g.match.reason);
   const grouped = ev2.filter(e => e.type === 'explain' && e.grouped).length, noted = ev2.filter(e => e.type === 'note' && e.explained).length;
-  check('the poison step inside the proliferate is marked grouped and its old note explained (logs skip them)', grouped === 1 && noted === 1, grouped + ',' + noted);
+  check('the poison step inside the proliferate is marked grouped and its old notes explained (logs skip them)', grouped === 1 && noted === 2, grouped + ',' + noted);
   const sum = D.summary(g, ev2, null).join(' | ');
-  check('the Duel/Pod log (decide.summary) carries the group, the loss, and not the duplicate poison note', /proliferates at the beginning/.test(sum) && /loses: 10 poison/.test(sum) && !/Proliferate: 1 poison counter/.test(sum), sum);
+  check('the Duel/Pod log (decide.summary) carries the group, the loss, and not the duplicate poison note', /proliferates at the beginning/.test(sum) && /loses: 10 poison/.test(sum) && !/Proliferate: 1 poison counter|^Proliferate: one more/.test(sum), sum);
 });
 T('proliferate also lists +1/+1 counters in the same grouped line', () => {
   const { g, put } = setup(false); const elf = put('Llanowar Elves'); elf.counters = 1;
   const ev = G.endTurn(g) || []; const x = ev.find(e => e.type === 'explain' && e.phase === 'prolif');
   check('Llanowar Elves +1/+1 counters 1 → 2 in the group', x && /Llanowar Elves \+1\/\+1 counters 1 → 2/.test(x.text), x && x.text);
+});
+T('the old "Proliferate: one more of each counter" note is skipped in the logs when the grouped line covers it', () => {
+  const { g, put } = setup(false); const elf = put('Llanowar Elves'); elf.counters = 1;
+  const ev = G.endTurn(g) || []; const n = ev.find(e => e.type === 'note' && /^Proliferate: one more of each counter on /.test(e.text));
+  check('the engine note is still emitted, marked explained', !!n && n.explained === true, n && JSON.stringify(n.explained));
+  check('the Duel/Pod log has the grouped line and not the old note', !D.summary(g, ev, null).some(t => /^Proliferate: one more/.test(t)) && D.summary(g, ev, null).some(t => /proliferates at the beginning of your end step/.test(t)));
 });
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
