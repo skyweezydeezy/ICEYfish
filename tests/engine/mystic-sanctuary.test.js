@@ -26,7 +26,7 @@ T('the lines read ok because they are built', () => {
   const c = by('Mystic Sanctuary'); check('both lines ok, tapCond is "three or more other Islands"', c.a.coverage.every(r => r.status === 'ok') && c.a.tapCond && c.a.tapCond.kind === 'otherType' && c.a.tapCond.min === 3 && c.a.tapCond.type === 'Island', JSON.stringify(c.a.tapCond));
   check('the trigger waits for an untapped entry', c.a.triggers.some(t => t.untappedOnly));
   const st = by('Starting Town'); check('Starting Town and the Turbulent lands are built too: ok', st.a.coverage.every(r => r.status === 'ok') && by('Turbulent Wilderness').a.coverage.every(r => r.status === 'ok'), JSON.stringify(st.a.coverage.map(r => r.status)));
-  check('a condition the engine still does not build reads partial, not ok (Temple of the Dragon Queen)', by('Temple of the Dragon Queen').a.coverage.some(r => /enters tapped unless/i.test(r.text) && r.status === 'partial'));
+  check('Temple of the Dragon Queen (reveal a Dragon or control one) is built since T-145 CT37: its condition line reads ok', by('Temple of the Dragon Queen').a.coverage.some(r => /enters tapped unless/i.test(r.text) && r.status === 'ok'));
 });
 
 T('no other Islands: enters tapped, no mana, no trigger', () => {
