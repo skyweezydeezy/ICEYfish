@@ -32,7 +32,6 @@ Myr Battlesphere: Whenever ~ attacks, you may tap X untapped Myr you control.
 Necromancy: When ~ enters, if it's on the battlefield, it becomes an Aur
 Phelia, Exuberant Shepherd: Whenever ~ attacks, exile up to one other target nonland per
 Portal to Phyrexia: At the beginning of your upkeep, put target creature card fr
-Reckless Impulse: Exile the top two cards of your library. Until the end of yo
 Ripples of Potential: Proliferate, then choose any number of permanents you contro
 Ruthless Lawbringer: When ~ enters, you may sacrifice another creature. When you 
 Sanctum of Ugin: Whenever you cast a colorless spell with mana value 7 or gre
@@ -52,7 +51,6 @@ Vendilion Clique: When ~ enters, look at target player's hand. You may choose
 Well of Lost Dreams: Whenever you gain life, you may pay {X}, where X is less tha
 Wild Magic Surge: Destroy target permanent an opponent controls. Its controlle
 Winds of Abandon: Exile target creature you don't control. For each creature e
-Wrenn's Resolve: Exile the top two cards of your library. Until the end of yo
 Xolatoyac, the Smiling Flood: Whenever ~ enters or attacks, put a flood counter on target 
 Yavimaya Bloomsage // Channel: At the beginning of your end step, put a +1/+1 counter on ta
 Yennett, Cryptic Sovereign: Whenever ~ attacks, reveal the top card of your library. You
