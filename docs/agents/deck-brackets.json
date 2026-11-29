@@ -4461,15 +4461,15 @@
     "cmdrMedian": 6,
     "mana4": 4,
     "winBy": {
-     "damage": 21.2,
      "combo": 64.2,
-     "commander": 2.1
+     "commander": 2.1,
+     "damage": 21.2
     },
     "topLine": {
      "kind": "combo",
      "text": "Triskelion with undying from Mikaeus, the Unhallowed: it shoots, kills itself and comes back with more counters",
-     "share": 0.3912,
-     "avgTurn": 7.2975460122699385
+     "share": 0.402,
+     "avgTurn": 7.116417910447761
     }
    },
    "field": null,
@@ -4501,7 +4501,7 @@
    },
    "speedBracket": 2,
    "reason": "speed says B2 (median kill T8); card rules say at least B4 (13 Game Changers (B3 allows 3); 3 two-card infinite combos (all over 6 mana))",
-   "version": 258,
+   "version": 259,
    "date": "2026-11-29"
   },
   {
@@ -4944,6 +4944,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 145,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "welcome-to-the-darkside.txt"
+   ],
+   "version": 259,
+   "date": "2026-11-29",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 351,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 85,
    "jobs": 4
   }
  ]

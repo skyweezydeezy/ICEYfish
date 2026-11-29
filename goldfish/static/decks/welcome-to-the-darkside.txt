@@ -1,6 +1,6 @@
 // Welcome to the Darkside (Mikaeus, the Unhallowed)
 // Bracket 4
-// Checked by ICEYfish (v258, 20,000 games): median kill T8, 8.5% by T5, 43.2% by T7; fastest T2: 0% by T2, 0.2% by T3, 2% by T4; 13 Game Changers; was B5 -> B4: card rules B4, speed B2; B5 needs a median kill before T4
+// Checked by ICEYfish (v259, 20,000 games): median kill T8, 8.5% by T5, 43.2% by T7; fastest T2: 0% by T2, 0.2% by T3, 2% by T4; 13 Game Changers; was B5 -> B4: card rules B4, speed B2; B5 needs a median kill before T4
 // COMMANDER
 1 Mikaeus, the Unhallowed
 // DECK
