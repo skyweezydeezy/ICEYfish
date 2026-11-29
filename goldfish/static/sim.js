@@ -275,6 +275,10 @@
     [f => f.eotKw, /^it gains [a-z ,]+ until end of turn\.?$/i],          // Gaea's Gift, Origin of Metalbending
     [f => f.lifeOwn, /^you gain life equal to the number of creatures you controlled that were destroyed this way\.?$/i],          // Kaya's Wrath
     [f => f.lifeMv, /^you gain life equal to that card's mana value\.?$/i],          // Healing Technique
+    [f => f.type === 'pumpAll' && f.untap, /^untap those creatures\.?$/i],          // Jeskai Ascendancy
+    [f => f.eotKw, /^that creature gains [a-z ,]+ until end of turn\.?$/i],          // Halana and Alena
+    [f => f.type === 'revealDrawMv', /^(?:then )?reveal the top card of your library\.? ?(?:draw cards equal to that card's mana value\.?)?$|^draw cards equal to that card's mana value\.?$/i],          // Interpret the Signs
+    [f => f.type === 'impulseOwn', /^(?:until the end of your next turn, )?you may play (?:those|that) cards?(?: this turn)?\.?$/i],          // Light Up the Stage, Inspired Tinkering
     [f => f.ifYard, /^if ~ was cast from a graveyard, create \w+ of those tokens instead\.?$/i]          // Increasing Devotion
   ];
   function parseEffectsWhole(text) {
@@ -655,6 +659,9 @@
       if (mk.length && /(?:^|\. )that token attacks this combat if able\.?$/i.test(text)) for (const f of mk) f.mustAtk = true;          // Howlsquad Heavy
       if (/(?:^|\. )untap (?:it|that creature)\.?$/i.test(text)) for (const f of fx) if (f.type === 'pumpOne' && !f.self) f.untap = true;          // Magic Damper, Octopus Form
       if ((pm = text.match(/^put an? \+1\/\+1 counter on target creature you control\. it gains ([a-z ,]+?) until end of turn\.?$/i)) && kwList(pm[1]).length) for (const f of fx) if (f.type === 'counters' && f.scope === 'target') f.eotKw = kwList(pm[1]);          // Gaea's Gift, Origin of Metalbending
+      if (/^scry \d+, then reveal the top card of your library\. draw cards equal to that card's mana value\.?$/i.test(text)) fx.push({ type: 'revealDrawMv' });          // Interpret the Signs
+      if (/^creatures you control get \+1\/\+1 until end of turn\. untap those creatures\.?$/i.test(text)) for (const f of fx) if (f.type === 'pumpAll') f.untap = true;          // Jeskai Ascendancy
+      if (/(?:^|\. )that creature gains [a-z ,]+ until end of turn\.?$/i.test(text) && /^put [^.]*counters? on another target creature you control/i.test(text)) { const km = text.match(/that creature gains ([a-z ,]+?) until end of turn/i); if (km && kwList(km[1]).length) for (const f of fx) if (f.type === 'counters' && f.scope === 'target') f.eotKw = kwList(km[1]); }          // Halana and Alena
       if (/^destroy all creatures\. you gain life equal to the number of creatures you controlled that were destroyed this way\.?$/i.test(text)) for (const f of fx) if (f.type === 'wrath') f.lifeOwn = true;          // Kaya's Wrath
       if (/(?:^|\. )you gain life equal to that card's mana value\.?$/i.test(text)) for (const f of fx) if (f.type === 'gyReturn') f.lifeMv = true;          // Healing Technique
       if ((pm = text.match(/^create (\w+) [^.]*tokens?\. if ~ was cast from a graveyard, create (\w+) of those tokens instead\.?$/i))) for (const f of fx) if (f.type === 'token') f.ifYard = num(pm[2]);          // Increasing Devotion
@@ -3578,6 +3585,13 @@
         { // "you may pay {cost}. If you do, ..." / "you may sacrifice a Food. If you do, ..." / "you may draw a card. If you do, discard a card": the cost or the choice is built, not dropped
           let pm; const inner = x => { const q = parseEffectsWhole(x); return q.fx.length && !q.unread && !q.approx ? q : null; };
           if ((pm = rest.match(/^you may pay ((?:\{[^}]+\})+|\d+ life)\. if you do, (.+)$/i)) && !/\bx\b/i.test(pm[1]) && (q => q)(inner(pm[2]))) { const q = inner(pm[2]), lf = pm[1].match(/^(\d+) life$/i); r = { fx: [lf ? { type: 'payThen', life: +lf[1], then: q.fx } : { type: 'payThen', cost: parseCost(pm[1]), costText: pm[1], then: q.fx }], neutral: false }; }
+          else if ((pm = rest.match(/^you may pay \{1\} and 1 life\. if you do, (.+)$/i)) && inner(pm[1])) r = { fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', life: 1, then: inner(pm[1]).fx }], neutral: false };          // Miara
+          else if ((pm = rest.match(/^you may pay x life, where x is its power\. if you do, draw x cards\.?$/i))) r = { fx: [{ type: 'payThen', lifeSubj: true, then: [{ type: 'draw', n: 'X', thatMany: true }] }], neutral: false };          // Mask of Griselbrand
+          else if ((pm = rest.match(/^if ~ has one or more \+1\/\+1 counters on it, you may remove a \+1\/\+1 counter from it\. if you do, (.+)$/i)) && inner(pm[1])) r = { fx: [{ type: 'payThen', removeCounter: true, then: inner(pm[1]).fx }], neutral: false };          // Ingenious Prodigy
+          else if (/^you may pay \{1\}\. when you do, destroy all artifacts, creatures, and enchantments\.?$/i.test(rest)) r = { fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', then: [{ type: 'sweep', what: 'artifact' }, { type: 'sweep', what: 'creature' }, { type: 'sweep', what: 'enchantment' }] }], neutral: false };          // Nevinyrral, Urborg Tyrant
+          else if ((pm = rest.match(/^you may exile it\. if you do, (return target card from your graveyard to your hand)\.?$/i)) && inner(pm[1])) r = { fx: [{ type: 'exileSelfThen', then: inner(pm[1]).fx }], neutral: false };          // Greenwarden of Murasa
+          else if (/^you may draw a card\. if you do, discard a card unless ~ entered this turn\.?$/i.test(rest)) r = { fx: [{ type: 'mayDo', what: 'draw', why: 'draw a card, then discard a card unless it entered this turn', then: [{ type: 'draw', n: 1 }, { type: 'discardFor', n: 1, unlessNew: true, then: [] }] }], neutral: false };          // Moon-Circuit Hacker
+          else if (/^you may sacrifice another creature\. when you do, ~ deals damage equal to that creature's power to any target\.?$/i.test(rest)) r = { fx: [{ type: 'sacDo', what: 'creature', another: true, thatPower: true, then: [{ type: 'damage', n: 'THAT', any: true, crime: true }] }], neutral: false };          // Heart-Piercer Manticore
           else if ((pm = rest.match(/^you may sacrifice (a|an|another) (food|creature|artifact)\. if you do, (.+)$/i)) && inner(pm[3])) r = { fx: [{ type: 'sacDo', what: pm[2].toLowerCase(), another: /^another$/i.test(pm[1]), then: inner(pm[3]).fx }], neutral: false };
           else if ((pm = rest.match(/^you may draw (a|two) cards?\. if you do, discard a card\.?$/i))) r = { fx: [{ type: 'mayDo', what: 'draw', why: 'draw ' + (/^a$/i.test(pm[1]) ? 'a card' : 'two cards') + ', then discard a card', then: [{ type: 'draw', n: /^a$/i.test(pm[1]) ? 1 : 2 }, { type: 'discardFor', n: 1, then: [] }] }], neutral: false };
           else if ((pm = rest.match(/^you may discard a card\. if you do, (.+)$/i)) && inner(pm[1])) r = { fx: [{ type: 'discardFor', n: 1, may: true, then: inner(pm[1]).fx }], neutral: false };
@@ -7308,6 +7322,7 @@
           if (diff > 0) pay(g, { generic: diff, pips: [], x: 0 });
           break; }
         case 'discardFor': {          // discard N, then the rest (Bitter Reunion, Toph, Fear of Missing Out, Flow of Knowledge)
+          if (f.unlessNew && source && source.enteredTurn === g.turn) break;          // Moon-Circuit Hacker: no discard when it entered this turn
           if (f.needOther && !g.battlefield.some(q => q !== source && isCreaturePerm(q))) break;          // Titan of Littjara drew nothing
           if (f.may && (g.hand.filter(i => i !== g._casting).length < f.n || (f.need === 'instsorc' && !g.graveyard.some(i => i.card.a.isInstantSorcery)))) break;
           let did = 0;
@@ -8018,8 +8033,10 @@
           for (const p of targets) { addCounters(g, p, kind, n, ev, source); if (f.eotKw && g.battlefield.includes(p)) { p.eotKw = p.eotKw || new Set(); f.eotKw.forEach(k => p.eotKw.add(k)); } }          // Gaea's Gift, Origin of Metalbending: and it gains the keywords until end of turn
           break;
         }
+        case 'revealDrawMv': { const top = g.library[0]; if (!top) break; ev.push({ type: 'note', text: `Reveals ${top.card.name} (mana value ${top.card.a.mv || 0})`, source }); const d = []; draw(g, Math.min(top.card.a.mv || 0, 30), d); ev.push(...d); break; }          // Interpret the Signs
         case 'tempt': temptRing(g, ev, source); break;
         case 'pumpAll': {
+          if (f.untap) g.battlefield.forEach(q => { if (isCreaturePerm(q)) q.tapped = false; });          // Jeskai Ascendancy: untap those creatures
           let p = f.p, t = f.t;
           if (f.minX != null) { if ((g.xValue || 0) < f.minX) break; p = t = g.xValue; (f.xKeywords || []).forEach(k => g.eot.kw.add(k)); }          // keywords only with the big X; the stored numbers stay 0 so the autopilot does not count a pump it may not get                    // "if X is 10 or more, creatures you control get +X/+X" 
           if (p === 'X' || t === 'X') { const x = countFor(g, f.count || { what: 'creature', zone: 'you control' }, source); if (p === 'X') p = x; if (t === 'X') t = x; }
@@ -8567,10 +8584,22 @@
         case 'mayDo': {          // T-145: "you may X. If you do, Y" where X is the first effect itself (a loot: you may draw a card. If you do, discard a card)
           if (!askUse(g, f.what || 'do it', `${source ? source.card.name : 'Trigger'}: ${f.why || 'use it'}?`, source)) break;
           applyEffects(g, f.then, source, ev, subject); break; }
-        case 'payThen': {          // T-145: "you may pay {cost} or N life. If you do, ..." (the mana or life is really paid; the autopilot pays whenever it can)
-          if (f.life) { if (g.life <= f.life) break; } else if (!canPay(f.cost, allUnits(g))) break;
-          if (!askUse(g, 'pay', `${source ? source.card.name : 'Trigger'}: pay ${f.life ? f.life + ' life' : f.costText}?`, source)) break;
-          if (f.life) { g.life -= f.life; ev.push({ type: 'note', text: `Paid ${f.life} life (${g.life})`, source }); checkDeath(g, ev); } else if (pay(g, f.cost) == null) break;
+        case 'payThen': {          // T-145: "you may pay {cost} and/or N life. If you do, ..." (the mana or life is really paid; the autopilot pays whenever it can); also X life = the dying creature's power (Mask of Griselbrand), and removing a +1/+1 counter (Ingenious Prodigy)
+          const lf = f.lifeSubj ? (subject && subject.card ? Math.max(0, powerOf(g, subject)) : 0) : f.life || 0;
+          if (f.lifeSubj && !lf) break;
+          if (lf && g.life <= lf) break;
+          if (f.cost && !canPay(f.cost, allUnits(g))) break;
+          if (f.removeCounter && !(source && (source.counters || 0) > 0 && g.battlefield.includes(source))) break;
+          if (!askUse(g, 'pay', `${source ? source.card.name : 'Trigger'}: ${f.removeCounter ? 'remove a +1/+1 counter' : 'pay ' + [f.costText, lf ? lf + ' life' : ''].filter(Boolean).join(' and ')}?`, source)) break;
+          if (f.cost && pay(g, f.cost) == null) break;
+          if (f.removeCounter) source.counters--;
+          if (lf) { g.life -= lf; ev.push({ type: 'note', text: `Paid ${lf} life (${g.life})`, source }); checkDeath(g, ev); }
+          if (f.lifeSubj) g.thatMuch = lf;
+          applyEffects(g, f.then, source, ev, subject); break; }
+        case 'exileSelfThen': {          // Greenwarden of Murasa: "you may exile it. If you do, ..."
+          const inst = source && source.inst; if (!inst || !g.graveyard.includes(inst)) break;
+          if (!askUse(g, 'exile', `${source.card.name}: exile it?`, source)) break;
+          g.graveyard.splice(g.graveyard.indexOf(inst), 1); g.exile.push(inst); ev.push({ type: 'note', text: `${source.card.name} is exiled`, source });
           applyEffects(g, f.then, source, ev, subject); break; }
         case 'sacDo': {          // T-145: "you may sacrifice a Food / another creature / an artifact. If you do, ..." (the autopilot gives up only a token, a Food or a Treasure)
           const okOf = q => !q.phased && (!f.another || q !== source) && (f.what === 'food' ? q.token && /^food$/i.test(q.card.name) : f.what === 'creature' ? isCreaturePerm(q) : f.what === 'artifact' ? q.card.a.isArtifact : false);
@@ -8579,7 +8608,9 @@
           let v = cheap || opts.slice().sort((x, y) => (isCreaturePerm(x) ? creatureValue(g, x) : 1) - (isCreaturePerm(y) ? creatureValue(g, y) : 1) || x.iid - y.iid)[0];
           if (g.ask && !g.dry) { v = decide(g, { kind: 'sacrifice', options: opts, def: cheap || null, optional: true, ability: source ? source.card.name : '', source }); if (!v) break; } else if (!cheap) break;
           ev.push({ type: 'note', text: `${source ? source.card.name : 'Trigger'}: sacrifices ${v.card.name}`, source });
+          const sacPow = f.thatPower && isCreaturePerm(v) ? Math.max(0, powerOf(g, v)) : 0;          // Heart-Piercer Manticore: damage equal to its power
           if (f.what === 'food') sacrificeFoods(g, 1, ev); else { sacPerm(g, v, ev); flushLeaves(g, ev); }
+          if (f.thatPower) g.thatMuch = sacPow;
           applyEffects(g, f.then, source, ev, subject); break; }
         case 'payCopy': if (g.lastCast && canPay(f.cost, allUnits(g)) && pay(g, f.cost) != null) copyAnySpell(g, g.lastCast, ev, 1, false, source); break;          // rules batch 80: Mendicant Core: pay {1}, copy the artifact spell
         case 'springheart': {                                                                                 // Springheart Nantuko: a copy of the enchanted creature for {1}{G}, or an Insect
