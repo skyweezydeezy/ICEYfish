@@ -7,7 +7,6 @@ Atraxa, Grand Unifier: When ~ enters, reveal the top ten cards of your library. 
 Auratouched Mage: When ~ enters, search your library for an Aura card that cou
 Benefactor's Draught: Untap all creatures. Until end of turn, whenever a creature 
 Beseech the Mirror: Search your library for a card, exile it face down, then shu
-Bridgeworks Battle // Tanglespan Bridgeworks: Target creature you control gets +2/+2 until end of turn. It
 Bumi, Unleashed: Whenever ~ deals combat damage to a player, untap all lands 
 Chain Lightning: ~ deals 3 damage to any target. Then that player or that per
 Chain of Vapor: Return target nonland permanent to its owner's hand. Then th
