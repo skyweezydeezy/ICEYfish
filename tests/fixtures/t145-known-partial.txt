@@ -25,4 +25,3 @@ Ultima, Origin of Oblivion: Whenever ~ attacks, put a blight counter on target l
 Veil of Summer: Draw a card if an opponent has cast a blue or black spell th
 Xolatoyac, the Smiling Flood: Whenever ~ enters or attacks, put a flood counter on target 
 Yavimaya Bloomsage // Channel: At the beginning of your end step, put a +1/+1 counter on ta
-Zealous Conscripts: When ~ enters, gain control of target permanent until end of
