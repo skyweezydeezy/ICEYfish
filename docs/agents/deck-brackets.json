@@ -1106,6 +1106,121 @@
    "reason": "speed says B2 (median kill T8); card rules say at least B4 (11 Game Changers (B3 allows 3); 1 extra-turn card; 1 cheap two-card infinite combo (e.g. Dramatic Reversal + Isochron Scepter, 4 mana))"
   },
   {
+   "file": "fae-accompli.txt",
+   "name": "Fae Accompli (Korvold, Fae-Cursed King)",
+   "stated": 5,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 7,
+    "by2": 0,
+    "by3": 0.1,
+    "by4": 0.5,
+    "by5": 5.7,
+    "by6": 36.8,
+    "by7": 67.8,
+    "by8": 83.7,
+    "byT": 95.4,
+    "earliestKill": 2,
+    "killHist": [
+     0,
+     0.02,
+     0.095,
+     0.35,
+     5.23,
+     31.075,
+     31.01,
+     15.945,
+     7.64,
+     4.02,
+     4.615
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.95,
+    "winBy": {
+     "commander": 53.2,
+     "damage": 38.3,
+     "combo": 3.9
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "infinite mana (Basalt Monolith + Rings of Brighthearth) into Walking Ballista",
+     "share": 0.0176,
+     "avgTurn": 6.545454545454546
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Mana Vault",
+     "Grim Monolith",
+     "Chrome Mox",
+     "Mox Diamond",
+     "Lion's Eye Diamond",
+     "Jeska's Will",
+     "Demonic Tutor",
+     "Vampiric Tutor",
+     "Imperial Seal",
+     "Gamble",
+     "Worldly Tutor",
+     "Crop Rotation",
+     "Ad Nauseam",
+     "Necropotence",
+     "Bolas's Citadel",
+     "Orcish Bowmasters",
+     "Underworld Breach",
+     "Gaea's Cradle",
+     "Ancient Tomb"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 5,
+    "cheapTwoCard": [
+     {
+      "cards": [
+       "Rings of Brighthearth",
+       "Basalt Monolith"
+      ],
+      "mv": 6,
+      "does": [
+       "Infinite colorless mana"
+      ]
+     },
+     {
+      "cards": [
+       "Food Chain",
+       "Squee, the Immortal"
+      ],
+      "mv": 6,
+      "does": [
+       "Infinite colored mana that can only be spent to cast creature spells"
+      ]
+     },
+     {
+      "cards": [
+       "Food Chain",
+       "Eternal Scourge"
+      ],
+      "mv": 6,
+      "does": [
+       "Infinite colored mana that can only be spent to cast creature spells"
+      ]
+     }
+    ],
+    "floor": 4,
+    "why": [
+     "19 Game Changers (B3 allows 3)",
+     "3 cheap two-card infinite combos (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana)"
+    ]
+   },
+   "speedBracket": 3,
+   "reason": "speed says B3 (median kill T7); card rules say at least B4 (19 Game Changers (B3 allows 3); 3 cheap two-card infinite combos (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana))",
+   "version": 245,
+   "date": "2026-11-28"
+  },
+  {
    "file": "final-heaven.txt",
    "name": "Final Heaven (Tifa Lockhart)",
    "stated": 3,
@@ -4589,6 +4704,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 101,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "fae-accompli.txt"
+   ],
+   "version": 245,
+   "date": "2026-11-28",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 364,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 138,
    "jobs": 4
   }
  ]

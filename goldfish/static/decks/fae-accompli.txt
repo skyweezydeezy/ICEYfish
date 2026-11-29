@@ -1,0 +1,105 @@
+// Fae Accompli (Korvold, Fae-Cursed King)
+// Bracket 4
+// Checked by ICEYfish (v245, 20,000 games): median kill T7, 5.7% by T5, 67.8% by T7; fastest T2: 0% by T2, 0.1% by T3, 0.5% by T4; 19 Game Changers; was B5 -> B4: card rules B4, speed B3; B5 needs a median kill before T4
+// COMMANDER
+1 Korvold, Fae-Cursed King
+// DECK
+1 Sol Ring
+1 Mana Vault
+1 Grim Monolith
+1 Basalt Monolith
+1 Rings of Brighthearth
+1 Chrome Mox
+1 Mox Diamond
+1 Lotus Petal
+1 Lion's Eye Diamond
+1 Arcane Signet
+1 Talisman of Indulgence
+1 Dark Ritual
+1 Culling the Weak
+1 Simian Spirit Guide
+1 Elvish Spirit Guide
+1 Jeska's Will
+1 Birds of Paradise
+1 Ignoble Hierarch
+1 Elves of Deep Shadow
+1 Deathrite Shaman
+1 Gilded Goose
+1 Delighted Halfling
+1 Llanowar Elves
+1 Fyndhorn Elves
+1 Elvish Mystic
+1 Tireless Provisioner
+1 Demonic Tutor
+1 Vampiric Tutor
+1 Imperial Seal
+1 Diabolic Intent
+1 Grim Tutor
+1 Gamble
+1 Worldly Tutor
+1 Green Sun's Zenith
+1 Beseech the Mirror
+1 Crop Rotation
+1 Finale of Devastation
+1 Ad Nauseam
+1 Necropotence
+1 Bolas's Citadel
+1 Sensei's Divining Top
+1 Wheel of Fortune
+1 Deadly Dispute
+1 Sylvan Library
+1 Faithless Looting
+1 Ragavan, Nimble Pilferer
+1 Aetherflux Reservoir
+1 Deflecting Swat
+1 Pyroblast
+1 Red Elemental Blast
+1 Veil of Summer
+1 Abrupt Decay
+1 Assassin's Trophy
+1 Force of Vigor
+1 Snuff Out
+1 Deadly Rollick
+1 Fury
+1 Orcish Bowmasters
+1 Dauthi Voidwalker
+1 Vexing Bauble
+1 Endurance
+1 Underworld Breach
+1 Food Chain
+1 Squee, the Immortal
+1 Eternal Scourge
+1 Walking Ballista
+1 Mayhem Devil
+1 Bloodstained Mire
+1 Wooded Foothills
+1 Verdant Catacombs
+1 Polluted Delta
+1 Windswept Heath
+1 Scalding Tarn
+1 Marsh Flats
+1 Arid Mesa
+1 Misty Rainforest
+1 Badlands
+1 Bayou
+1 Taiga
+1 Blood Crypt
+1 Overgrown Tomb
+1 Stomping Ground
+1 Gaea's Cradle
+1 Ancient Tomb
+1 Mana Confluence
+1 City of Brass
+1 Command Tower
+1 Boseiju, Who Endures
+1 Grove of the Burnwillows
+1 Gemstone Caverns
+1 Karplusan Forest
+1 Swamp
+1 Mountain
+1 Forest
+1 Grapeshot
+1 Worldgorger Dragon
+1 Animate Dead
+1 Necromancy
+1 Entomb
