@@ -3321,6 +3321,7 @@
       if (/^if ~ would enter, you may discard a land card instead/i.test(line)) { a.moxDiamond = true; rec.status = 'ok'; continue; }                                              // Mox Diamond
       if (/^each land is a swamp in addition to its other land types/i.test(line)) { a.statics.allSwamps = true; rec.status = 'ok'; continue; }                                    // Urborg
       if (/^sacrifice ~: search your library for a basic land card, put that card onto the battlefield tapped/i.test(line)) { a.sacRamp = true; rec.status = 'ok'; continue; }        // Sakura-Tribe Elder
+      if (/^discard a card: switch (?:~'s|this creature's) power and toughness until end of turn\.?$/i.test(line)) { a.switchSelf = true; rec.status = 'ok'; continue; }          // Aeromoeba (T-146: CR 613.4d)
       if (/^\{g\}, \{t\}, discard a creature card: search your library for a creature card/i.test(line)) { a.fauna = true; rec.status = 'ok'; continue; }                         // Fauna Shaman
       if (/^\{t\}: put a burden counter on ~, then draw a card for each burden counter/i.test(line)) { a.oneRing = true; rec.status = 'ok'; continue; }                          // The One Ring
       if (/^at the beginning of your upkeep, you lose 1 life for each burden counter/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'loseLife', n: 'BURDEN' }], text: raw }); rec.status = 'ok'; continue; }
@@ -4722,7 +4723,7 @@
   function legendColors(g, p) { const cs = new Set(); for (const q of g.battlefield) if (q !== p && q.card.a.isLegendary) (q.card.colors || []).forEach(c => cs.add(c)); return cs.size; }          // Sisay: colors among other legendary permanents
   // Elesh Norn, Grand Cenobite: -N/-N for this player's creatures from another player's statics
   function oppMinusOf(g, k) { if (!g.opp) return 0; if (!isPod(g) && !bfInfo(g.opp).oppMinus) return 0; let n = 0; for (const o of otherPlayers(g)) { const bi = bfInfo(o); if (!bi.oppMinus) continue; for (const q of (tableHas(o, 'statics.oppMinus') ? o.battlefield : NONE)) { const om = q.card.a.statics.oppMinus; if (om) n += k === 'p' ? om.p : om.t; } } return n; }
-  function powerOf(g, p) {
+  function powerRaw(g, p) {
     if (!isCreaturePerm(p)) return 0;
     const v = powerLegacy(g, p);
     return g.opts && g.opts.layers && setActive(g, p) ? layer7(g, p, 'p', v) : v;
@@ -4732,7 +4733,7 @@
     const cda = p.card.a.cda, lbf = p.card.a.lifeBuff, pe = p.card.a.perEach;
     return -oppMinusOf(g, 'p') + yardLandBuff(g, p, 'p') + condAnthem(g, p, 'p') + (pe ? pe.p * countWhat(g, pe.what, p) : 0) + (spa ? spa.p * g.battlefield.filter(q => artOn(g, q)).length : 0) + (lbf && g.life >= lbf.min ? lbf.p : 0) + coatBonus(g, p) + (cda ? countWhat(g, cda.what, p) : 0) + (p.animated ? p.animated.p + (p.animated.lands ? g.battlefield.filter(q => q.asLand).length : 0) : (g.opp && g.opp.splendorSeen && splendored(g) ? 1 : (p.level ? levelStat(p, 'p') : (p.card.a.power || 0)))) - (p.slime ? slimeOn(g, p) : 0) + (p.counters || 0) + anthemsFor(g, p).dp + (pc ? pc.p * (pc.legendOther ? legendColors(g, p) : bfInfo(g).colors.size) : 0) + (p.eotP || 0) + (p.role ? 1 : 0) + g.eot.p;
   }
-  function toughnessOf(g, p) {
+  function toughnessRaw(g, p) {
     if (!isCreaturePerm(p)) return 0;
     const v = toughnessLegacy(g, p);
     return g.opts && g.opts.layers && setActive(g, p) ? layer7(g, p, 't', v) : v;
@@ -4777,6 +4778,11 @@
     for (const e of baseSets(g, p)) { const val = k === 'p' ? e.pv : e.tv; if (val != null && (!best || e.ts >= best.ts)) best = { ts: e.ts, val }; }
     return best ? v - baseLegacy(g, p, k) + best.val : v;
   }
+  // layer 7d (CR 613.4d): switching power and toughness applies after 7a-7c, so counters and anthems count before the switch. Two switches cancel. `until end of turn` = this turn.
+  const switched = (g, p) => p.swTurn === g.turn && (p.swN & 1) === 1;
+  function switchPT(g, p, ev) { if (p.swTurn === g.turn) p.swN++; else { p.swTurn = g.turn; p.swN = 1; } p.swTs = nextTs(g); touch(g); if (ev) ev.push({ type: 'note', text: `${p.card.name}: power and toughness switched until end of turn`, source: p }); }
+  function powerOf(g, p) { return p.swTurn === g.turn && (p.swN & 1) === 1 ? toughnessRaw(g, p) : powerRaw(g, p); }
+  function toughnessOf(g, p) { return p.swTurn === g.turn && (p.swN & 1) === 1 ? powerRaw(g, p) : toughnessRaw(g, p); }
   function hasKw(g, p, k) {
     if (p.eotNoKw || p.baseTimed) return false;
     if (k === 'vigilance' && p.asLand && p.animated && tableHas(g, 'statics.landVigil') && g.battlefield.some(q => q.card.a.statics.landVigil)) return true;          // Aang, Destined Savior: land creatures you control have vigilance          // Sudden Spoiling: no abilities until end of turn
@@ -4849,6 +4855,7 @@
           if (e === wp || e === wt) add('7b', e.src, e.text, dp, dt, null, e.ts); else eff.push({ layer: '7b', ts: e.ts, src: e.src, text: e.text, p: 0, t: 0, kw: null, overridden: true });
         }
       }
+      if (switched(g, p)) eff.push({ layer: '7d', ts: p.swTs || 0, src: p, text: 'power and toughness switched until end of turn (applied after every 7a-7c effect)', p: 0, t: 0, kw: null });
       add('7b', p, 'base power and toughness and every other effect (legacy)', lp, lt);
     }
     const kw = new Set(); if (c) for (const k of KEYWORDS) if (hasKw(g, p, k)) kw.add(k);
@@ -12037,6 +12044,13 @@ g.actSeq = (g.actSeq || 0) + 1;
       g.life--;          // T-144: the life is the cost; the card is exiled (here: taken) on resolution
       resolveAs(ev, 'Exile the top card of your library face down.', e => { const c = g.library.shift(); if (c) g.hand.push(c); e.push({ type: 'note', text: `Necropotence: paid 1 life for a card (life ${g.life})`, source: p }); checkDeath(g, e); });
     });
+    if (a.switchSelf && onBf) {          // T-146 7d, Aeromoeba: "Discard a card: Switch this creature's power and toughness until end of turn."
+      add("Discard a card: switch this creature's power and toughness", '', (isCreaturePerm(p) ? null : 'not a creature') || (g.hand.length ? null : 'no card in your hand'), ev => {
+        let d = g.hand.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y))[0];
+        if (g.ask) d = decide(g, { kind: 'discard', options: g.hand.slice(), def: d, source: p }); if (!d) return;
+        g.hand.splice(g.hand.indexOf(d), 1); g.graveyard.push(d); ev.push({ type: 'note', text: `${p.card.name}: discarded ${d.card.name}`, source: p });
+        resolveAs(ev, "Switch this creature's power and toughness until end of turn.", e => switchPT(g, p, e));
+      }); }
     if (a.fauna) { const c = { generic: 0, pips: [['G']], x: 0 }, ds = g.hand.filter(i => i.card.a.isCreature);
       add('Discard a creature card: search your library for a creature card', '{G}, {T}', blocked || sickTap(g, p) || (ds.length ? null : 'no creature card in your hand') || (() => { p.tapped = true; const r = payWhy(c); p.tapped = false; return r; })(), ev => {
         let d = ds.slice().sort((x, y) => tutorScore(g, x, tutorContext(g)) - tutorScore(g, y, tutorContext(g)))[0];
@@ -17010,7 +17024,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     parseEffects, analyze, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
     traceCoverage: on => { TRACING = !!on; }, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,
     postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, removePerm, applyEffects, damageOpp,
-    topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, nextTs, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
+    topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, nextTs, switchPT, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
     topCastable, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
     lockUpkeep, ghostTurn, castBlocked, abilBlocked, searchRule, comboLines, infiniteMana, bestTutorTarget, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,
     comparePolicies, tribeOf, labChoices, LAB_CHOICES, pol, crackFetch, matchMonteCarlo, comparePoliciesPart, comparePoliciesMerge, matchMonteCarloPart, matchMonteCarloMerge, matchLog, linkMatch, matchOver, chooseBlocks,
