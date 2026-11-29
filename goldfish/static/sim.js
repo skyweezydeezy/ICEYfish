@@ -986,6 +986,8 @@
         if (/^at the beginning of combat on your turn, put a \+1\/\+1 counter on target creature you control\. then if you control a creature with power 7 or greater, you may play the exiled card without paying its mana cost\.?$/i.test(line)) { a.triggers.push({ kinds: ['combat'], fx: parseEffects('Put a +1/+1 counter on target creature you control.').fx.concat([{ type: 'playHidden', cond: { kind: 'powerMin', n: 7 } }]), text: raw }); rec.status = 'ok'; continue; }          // Fight Rigging (T-145)
         if (/^whenever ~ enters or attacks, exile up to one target non-aura enchantment card from your graveyard\. create a token that's a copy of that card, except it's a 3\/3 black zombie creature in addition to its other types\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], fx: [{ type: 'anikthea' }], text: raw }); rec.status = 'ok'; continue; }          // Anikthea, Hand of Erebos (T-145)
         if (/^whenever ~ attacks, you may exile another target attacking creature you control\. if you do, reveal cards from the top of your library until you reveal a creature card\. put that card onto the battlefield tapped and attacking and the rest on the bottom of your library in a random order\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'fireflux' }], text: raw }); rec.status = 'ok'; continue; }          // Fireflux Squad (T-145)
+        if (/^whenever ~ attacks, put a blight counter on target land\. for as long as that land has a blight counter on it, it loses all land types and abilities and has "\{t\}: add \{c\}\."$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'blightLand' }], text: raw }); rec.status = 'ok'; continue; }          // Ultima, Origin of Oblivion (layer 4 record landBlight, T-146)
+        if (/^whenever you tap a land for \{c\}, add an additional \{c\}\.?$/i.test(line)) { a.statics.ultimaC = (a.statics.ultimaC || 0) + 1; rec.status = 'ok'; continue; }          // Ultima: one more {C} from each land that taps for {C} (like Regal Behemoth)
         if (/^at the beginning of your upkeep, choose up to one other target enchantment or artifact\. if you're the monarch, you may create a token that's a copy of it\. if you're not the monarch, you may have (?:~|this enchantment) become a copy of it, except it has this ability\.?$/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'courtCopy' }], text: raw }); rec.status = 'ok'; continue; }          // Court of Vantress
         if (/^at the beginning of your upkeep, distribute two \+1\/\+1 counters among up to two target creatures\. then if you're the monarch, double the number of \+1\/\+1 counters on each creature you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'distribute', n: 2, max: 2, keywords: [] }, { type: 'doubleCountersAll', cond: { kind: 'monarch' } }], text: raw }); rec.status = 'ok'; continue; }          // Court of Garenbrig (T-145)
         if (/^target permanent gains hexproof and indestructible until end of turn\. if it's an artifact creature, it gets \+2\/\+2 until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['hexproof', 'indestructible'], artBonus: { p: 2, t: 2 } }); rec.status = 'ok'; continue; }          // Blacksmith's Skill (T-145)
@@ -4692,7 +4694,7 @@
     if (st.colorlessDouble) info.colorlessDouble = true;
     if (st.prolifTwice) info.prolifTwice = true;
     if (st.lattice) info.lattice = true;
-    if (st.moon || st.allSwamps || st.allForests || st.allIslands || st.landsEveryType || st.lattice || st.allEnchant || st.paint) info.fx45 = true;          // T-146 part B: a layer 4/5 effect of its own is on this side
+    if (st.moon || st.allSwamps || st.allForests || st.allIslands || st.landsEveryType || st.lattice || st.allEnchant || st.paint || (q.asLand && q.other && q.other.blight > 0)) info.fx45 = true;          // T-146 part B: a layer 4/5 effect of its own is on this side
     if (st.vehicleHaste) info.vehicleHaste = true;
     if (q.card.a.crewToken) (info.crewTok = info.crewTok || []).push(q);
     if (st.goldspan) info.goldspan = true;
@@ -4724,7 +4726,7 @@
     if (st.allyMana) info.allyMana = true; if (a.warpedSpace && q.unlocked) info.warpedSpace = true; if (st.ownDouble) info.ownDouble = (info.ownDouble || 0) + 1;
     if (st.yardLess) info.yardLess = (info.yardLess || 0) + st.yardLess; if (st.allIslands) info.allIslands = true; if (st.virtueStrength) info.virtueStrength = true; if (a.tenLandsAnthem) info.tenLands = a.tenLandsAnthem;
     if (st.assault) info.assault = true; if (st.defendersAttack) info.defendersAttack = true; if (a.defenderAttack) info.defenderAttack = a.defenderAttack; if (st.ingaEsika) info.ingaEsika = true; if (st.sorinLife) info.sorinLife = true; if (st.lifeEnch) info.lifeEnch = (info.lifeEnch || 0) + st.lifeEnch; if (st.docAurlock) info.docAurlock = (info.docAurlock || 0) + st.docAurlock; if (st.offHandLess) info.offHandLess = (info.offHandLess || 0) + st.offHandLess; if (st.splitSecond) info.splitSecond = true; if (st.plotLess) info.plotLess = (info.plotLess || 0) + st.plotLess; if (st.loadingZone) info.loadingZone = (info.loadingZone || 0) + 1; if (a.porcelain && q.unlocked) info.porcelain = true; if (a.worldOoze) info.worldOoze = true; if (a.tevalScale) (info.tevalScale = info.tevalScale || []).push(q);
-    if (st.lute) info.lute = true; if (st.behemoth) info.behemoth = (info.behemoth || 0) + st.behemoth; if (st.manaFlare) info.manaFlare = (info.manaFlare || 0) + st.manaFlare; if (a.landAnyColor) info.landAnyAura = true; if (a.halvar) info.halvar = true;
+    if (st.ultimaC) info.ultimaC = (info.ultimaC || 0) + st.ultimaC; if (st.lute) info.lute = true; if (st.behemoth) info.behemoth = (info.behemoth || 0) + st.behemoth; if (st.manaFlare) info.manaFlare = (info.manaFlare || 0) + st.manaFlare; if (a.landAnyColor) info.landAnyAura = true; if (a.halvar) info.halvar = true;
     if (a.perEquip) info.perEquip = { p: (info.perEquip ? info.perEquip.p : 0) + a.perEquip.p, t: (info.perEquip ? info.perEquip.t : 0) + a.perEquip.t };          // Bruenor Battlehammer
     if (st.millLands) info.millLands = true;
     if (st.lifePlus) info.lifePlus = (info.lifePlus || 0) + st.lifePlus;
@@ -5225,7 +5227,7 @@
       if (abilAny && abilBlocked(g, p, true)) continue;          // Karn, Linvala: no mana from their artifacts and creatures
       if (moon && p.asLand && !isBasicLand(p)) { units.push({ src: p, colors: new Set([moon]) }); continue; }          // Blood Moon: a Mountain (layers off)
       if (p.sick && isCreaturePerm(p) && !info.abilityHaste && !hasKw(g, p, 'haste') && !p.card.a.noTapMana) continue;
-      let lfx = null; if (fxT && p.asLand) { lfx = landFx(g, p, g); if (lfx.lost) { units.push({ src: p, colors: info.landsAnyColor ? ANY_COLOR : landTypeColors(lfx.types) }); continue; } }          // Blood Moon: only the mana of its new type (305.7); an ability granted to every land (Great Divide Guide) is layer 6 and still there
+      let lfx = null; if (fxT && p.asLand) { lfx = landFx(g, p, g); if (lfx.lost) { units.push({ src: p, colors: info.landsAnyColor ? ANY_COLOR : lfx.blight ? new Set([...landTypeColors(lfx.types), 'C']) : landTypeColors(lfx.types) }); continue; } }          // Blood Moon: only the mana of its new type (305.7); an ability granted to every land (Great Divide Guide) is layer 6 and still there
       if (p.card.a.fodderMana) { fodderUnits(g, p, info, fodTaken, units); continue; }          // T-097: Springleaf Drum and the others: {T}, tap an untapped creature you control
       if (p.card.a.metalMana && g.battlefield.filter(q => artOn(g, q)).length < 3) continue;          // Mox Opal: metalcraft
       if (p.produce.dynamic === 'colors') { info.colors.forEach(c => units.push({ src: p, colors: new Set([c]) })); continue; }   // Faeburrow Elder
@@ -5320,6 +5322,7 @@
     if (!g.dry && (g.gauntletSeen || (g.opp && g.opp.gauntletSeen))) { const cols = (tableHas(g, 'gauntletMana') ? bothSides(g).filter(q => q.card.a.gauntletMana && q.gauntletColor) : []).map(q => q.gauntletColor); if (cols.length) for (const q of g.battlefield) if (q.asLand && !q.tapped && q.produce && /\bBasic\b/.test(q.card.type_line || '')) for (const c of cols) if (q.produce.colors.has(c)) units.push({ src: q, colors: new Set([c]) }); }          // Gauntlet of Power
     if (info.ingaEsika && !g.dry && g._payFor && g._payFor.card && !g._payFor.abilityOf && g._payFor.card.a.isCreature) for (const q of g.battlefield) if (isCreaturePerm(q) && !q.tapped && !q.produce && !(q.sick && !hasKw(g, q, 'haste'))) units.push({ src: q, colors: ANY_COLOR });          // Inga and Esika: creature mana
     if (info.virtueStrength && !g.dry) { const seen = new Set(); for (const u of units.slice()) if (u.src && u.src.asLand && !u.floating && /\bBasic\b/.test(u.src.card.type_line || '') && !seen.has(u.src)) { seen.add(u.src); units.push({ src: u.src, colors: u.colors }, { src: u.src, colors: u.colors }); } }          // Virtue of Strength: three times the mana
+    if (info.ultimaC && !g.dry) { const seen = new Set(); for (const u of units.slice()) if (u.src && u.src.asLand && !u.floating && u.colors.size === 1 && u.colors.has('C') && !seen.has(u.src)) { seen.add(u.src); for (let k = 0; k < info.ultimaC; k++) units.push({ src: u.src, colors: u.colors }); } }          // Ultima: tapping a land for {C} adds one more {C}
     if (info.behemoth && g.monarch && !g.dry) { const seen = new Set(); for (const u of units.slice()) if (u.src && u.src.asLand && !u.floating && !seen.has(u.src)) { seen.add(u.src); for (let k = 0; k < info.behemoth; k++) units.push({ src: u.src, colors: ANY_COLOR }); } }          // Regal Behemoth
     if (info.manaFlare && !g.dry) { const seen = new Set(); for (const u of units.slice()) if (u.src && u.src.asLand && !u.floating && !seen.has(u.src)) { seen.add(u.src); for (let k = 0; k < info.manaFlare; k++) units.push({ src: u.src, colors: u.colors }); } }          // Mana Flare: one more of the same mana from each land
     if (info.manaDouble) { const base = units.slice(); for (const u of base) if (u.src && !u.src.pseudo) units.push({ src: u.src, colors: u.colors }); }          // Mana Reflection
@@ -5391,6 +5394,7 @@
       if (st.allForests) rec({ layer: '4', kind: 'landAdd', types: ['Forest'] });
       if (st.allIslands) rec({ layer: '4', kind: 'landAdd', types: ['Island'] });
       if (st.landsEveryType) rec({ layer: '4', kind: 'landAdd', types: ALL_BASIC, own: true });
+      if (q.asLand && q.other && q.other.blight > 0) list.push({ layer: '4', kind: 'landBlight', ts: q.blightTs || q.ts || 0, src: q, side, text: 'Blight counter (Ultima, Origin of Oblivion)', target: q });          // Ultima: this land has lost its land types and abilities and taps for {C}
       if (st.lattice) { rec({ layer: '4', kind: 'typeAdd', type: 'Artifact' }); rec({ layer: '5', kind: 'colorNone' }); }
       if (st.allEnchant) rec({ layer: '4', kind: 'typeAdd', type: 'Enchantment' });
       if (st.paint && q.chosenColor) rec({ layer: '5', kind: 'colorAdd', color: q.chosenColor });
@@ -5410,15 +5414,16 @@
     side = side || g;
     const list = fxList(g), printed = new Set(), tl = (p.card.type_line || '').split('—')[1], applied = [];
     if (tl) for (const w of tl.split(/\s+/)) if (BASIC_COLOR[w]) printed.add(w);
-    let types = printed, lost = false;
+    let types = printed, lost = false, blight = false;
     for (const e of list) {
-      if (e.layer !== '4' || (e.kind !== 'landSet' && e.kind !== 'landAdd')) continue;
+      if (e.layer !== '4' || (e.kind !== 'landSet' && e.kind !== 'landAdd' && e.kind !== 'landBlight')) continue;
+      if (e.kind === 'landBlight') { if (e.target !== p) continue; types = new Set(); lost = true; blight = true; applied.push(e); continue; }
       if (e.own && e.side !== side) continue;
       if (!fxExists(e, list)) continue;
       if (e.kind === 'landSet') { if (isBasicLand(p)) continue; types = new Set([e.type]); lost = true; applied.push(e); }
       else { if (types === printed) types = new Set(printed); for (const t of e.types) types.add(t); applied.push(e); }
     }
-    return { types, lost, applied };
+    return { types, lost, applied, blight };
   }
   function landColorsPlus(base, types) { const x = landTypeColors(types); for (const c of x) if (!base.has(c)) return new Set([...base, ...x]); return base; }
   function landTypeColors(types) { const c = new Set(); for (const t of types) if (BASIC_COLOR[t]) c.add(BASIC_COLOR[t]); return c; }
@@ -7681,6 +7686,21 @@
             const np = enterWithTriggers(g, { iid: g.nextIid++, card: q.card }, { token: true }, ev); np.token = true; np.sick = false; grantKw(g, np, ['haste']); np.exileEnd = true;
             ev.push({ type: 'token', perm: np, inst: np.inst, source }); ev.push({ type: 'note', text: `A token copy of ${q.card.name} with haste, exiled at the end step`, source });
           }
+          break;
+        }
+        case 'blightLand': {          // Ultima: put a blight counter on target land (their best land; a goldfish has none); the layer 4 record landBlight takes its land types and abilities, it taps for {C} (landFx, manaUnits, abilBlocked). The target is locked on the stack (T-132)
+          const L = lockRec ? null : tgtLock(g, f);
+          let t = null, o = null;
+          if (L) { t = L.t; if (t && !(t.asLand && lockLegal(g, t, f))) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the ability does nothing`, source }); break; } o = t && holderOf(g, t); }
+          else {
+            const cands = []; for (const x of (g.opp ? otherPlayers(g) : [])) for (const q of x.battlefield) if (q.asLand && !q.phased && !(q.other && q.other.blight) && targetable(x, q)) cands.push({ x, q });
+            cands.sort((u, v) => landWorth(v.x, v.q) - landWorth(u.x, u.q)); if (cands[0]) { t = cands[0].q; o = cands[0].x; }
+            if (g.ask && !g.dry) { const opts = []; for (const x of tableSides(g)) for (const q of x.battlefield) if (q.asLand && !q.phased && (x === g || targetable(x, q))) opts.push(q); const pk = decide(g, { kind: 'target', what: 'blight', options: opts, def: t, source }) || t; if (pk !== t) { t = pk; o = holderOf(g, t); } }
+          }
+          if (lockRec) { lockRec.map.set(f, t ? { t } : { none: true }); break; }
+          if (!t || !o) break;
+          addCounters(o, t, 'blight', 1, ev, source); if (!t.blightTs) t.blightTs = nextTs(o); touch(o); touch(g);
+          ev.push({ type: 'note', text: `${t.card.name} gets a blight counter: it loses its land types and abilities and taps for {C}`, source });
           break;
         }
         case 'courtCopy': {          // Court of Vantress: up to one other target enchantment or artifact; the monarch makes a token copy of it, anyone else may turn the Court into a copy of it (keeping this ability). The target is locked on the stack (T-132)
@@ -16457,7 +16477,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   //
   const lockableD = f => f.type === 'goad' || f.type === 'hostage' || f.type === 'fiendHunter' || f.type === 'drakeSwap' || f.type === 'totemSwap' || (f.type === 'stealOne' && !f.mvX);          // goad, stealOne (without mvX), threaten, hostage, fiendHunter, drakeSwap / totemSwap / gateExile / breathFury
   //
-  const lockableE = f => f.type === 'courtCopy' || f.type === 'untapPerms' || f.type === 'untapAnother' || f.type === 'becomeArtifact' || f.type === 'skate' || f.type === 'domeCopy' || (f.type === 'animateArtifacts' && !!f.one) || (f.type === 'copyToken' && !!f.target && !f.self);          // (mirrorCopy is left out: it is a replacement as the artifact enters, not a target) untapPerms, untapAnother, becomeArtifact, animateArtifacts, skate, mirrorCopy, copyToken, domeCopy
+  const lockableE = f => f.type === 'courtCopy' || f.type === 'blightLand' || f.type === 'untapPerms' || f.type === 'untapAnother' || f.type === 'becomeArtifact' || f.type === 'skate' || f.type === 'domeCopy' || (f.type === 'animateArtifacts' && !!f.one) || (f.type === 'copyToken' && !!f.target && !f.self);          // (mirrorCopy is left out: it is a replacement as the artifact enters, not a target) untapPerms, untapAnother, becomeArtifact, animateArtifacts, skate, mirrorCopy, copyToken, domeCopy
   //
   const lockableF = f => f.type === 'yardExileOne' || f.type === 'yardBottom' || f.type === 'bounceUp' || f.type === 'reanimAura';          // graveyard and other non-battlefield targets: yardExileOne, yardBottom, sozinReanimate, deathReturn, returnOwn, bounceUp
   //
@@ -16730,6 +16750,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!p || !p.card) return false;
     if (p.baseTimed) return true;          // Will Kenrith's +2: no abilities
     if (g.senSeq === turnSeq(g)) return true;          // Sen Triplets
+    if (p.asLand && !mana && p.other && p.other.blight > 0) return true;          // Ultima's blight counter: the land has lost its abilities
     if (p.asLand && !isBasicLand(p) && !mana && moonOf(g)) return true;          // Blood Moon: a nonbasic land is only a Mountain
     if (!bfInfo(g).abilStax && !otherPlayers(g).some(o => bfInfo(o).abilStax)) return false;          // nothing at the table stops abilities
     for (const o of [g].concat(otherPlayers(g))) for (const q of bfInfo(o).abilStaxers || NONE) {          // only the permanents that stop abilities (the board summary lists them)
