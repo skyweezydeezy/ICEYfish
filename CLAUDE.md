@@ -71,6 +71,9 @@ The default branch is what the live site and every `start.bat` copy run. Nothing
 - **This applies to every session**, the card rules engine included: its changes touch the files that conflict most (`goldfish/static/sim.js`, the set data under `goldfish/static/data/sets/`, `docs/SETS.md`, `tests/README.md`).
 - **Bring your branch up to date before asking.** Merge the default branch into your work branch and re-run the tests first, so the merge you ask for is the one that happens.
 
+## What's new (the pop-up after an update)
+- `goldfish/static/whatsnew.json` is what the pop-up shows: one entry per version, newest first, plain sentences a player understands (the owner, 2026-11-29: it had stopped at v247; every update must be there, swipe or Prev/Next through them). MAIN adds the entries for each batch of live versions right after they are live (a version is only known once the deploy adds it), in one small pull request, and checks that the newest entry is within a few versions of `goldfish/static/version.js` before reporting a release. A session that ships something a player will notice may send MAIN one plain sentence for it in its report.
+
 ## Version number
 - Every merge into the default branch gets a new version number automatically: the deploy workflow adds 1 to `goldfish/static/version.js` and commits it ("Version N"). The app shows it in the top bar ("v56"), and the offline cache is named after it.
 - Never edit `goldfish/static/version.js` or the `VERSION` line in `goldfish/static/sw.js` by hand, and never bump a version in a work branch. That line used to be bumped in every change, which made every pair of branches conflict.
