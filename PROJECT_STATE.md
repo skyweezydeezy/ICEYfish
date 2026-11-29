@@ -141,6 +141,8 @@ Accepted decisions:
 
 ## 3. Latest verified version
 
+- [V] **Version 252** (2026-11-29 03:19 UTC): PR #227, 4/4 + Pages run 359 green: T-146 Rules 3 layer 7d + dependency framework, Rules 4 layers 4-5 (Blood Moon/Urborg live bug fixed behind opts.layers; ISF_LAYERS=0 = old engine), T-145 CT18 cards G-O (26 cards) and CT16 built-in batches 6-8; Second Breakfast stored win re-searched. Sweep bad 1 = known T-118 pair only.
+- [R] Next Version 253 (claude/merge-v253): CT17 A-F (claude/t145-af @ f37ed53, 88 cards) + Rules 5 layers 6/1/2 merged by Rules 3 (claude/t146-layers-c; one pod game moves with layers on: Malcolm returns to previous controller per CR 613.7).
 - [V] **Version 251** (2026-11-29 02:46 UTC): PR #225, 4/4 + Pages run 358 green: Storm deck (verified B4 = Drive claim B4; fastest T2, 1 in 714) and Fae Accompli deck (verified B4, Drive claim B5 kept in drive-sync.json; speed B3; fastest T3, 1 in 6667), DB4 bracket checks; mana-sources test lists Food Chain as a special case.
 - [V] **Version 250** (2026-11-29 02:42 UTC): PR #226, 4/4 + Pages run 357 green: Teach cards / Request cards button endpoint set (Apps Script /exec, T-120); honeypot ping returned ok. [R] A real test ticket from the app is still to be sent by the owner.
 - [R] Next Version 252 (claude/merge-v252): layers + T-145 batch: Rules 3 (7d, dependency), Rules 4 @3624211, Rules 5 PR #222, CT18 @1c3d741, CT17 @52e6257, CT16 @38ebf43. Find fastest win is 3000 goldfish games + 100 Duels (in v249).
