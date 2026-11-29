@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-28",
+ "updated": "2026-11-29",
  "sets": [
   {
    "code": "30a",
@@ -355,8 +355,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 64,
-    "approx": 7,
+    "full": 66,
+    "approx": 5,
     "partial": 0,
     "none": 1
    }
@@ -463,8 +463,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 65,
-    "approx": 19,
+    "full": 66,
+    "approx": 18,
     "partial": 3,
     "none": 0
    }
@@ -805,8 +805,8 @@
    "reprints": 360,
    "missing": 0,
    "coverage": {
-    "full": 419,
-    "approx": 40,
+    "full": 420,
+    "approx": 39,
     "partial": 48,
     "none": 24
    }
@@ -841,8 +841,8 @@
    "reprints": 697,
    "missing": 0,
    "coverage": {
-    "full": 601,
-    "approx": 48,
+    "full": 602,
+    "approx": 47,
     "partial": 56,
     "none": 32
    }
@@ -1165,8 +1165,8 @@
    "reprints": 1,
    "missing": 0,
    "coverage": {
-    "full": 53,
-    "approx": 9,
+    "full": 55,
+    "approx": 7,
     "partial": 6,
     "none": 0
    }
@@ -1777,8 +1777,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 90,
-    "approx": 19,
+    "full": 91,
+    "approx": 18,
     "partial": 5,
     "none": 2
    }
@@ -2227,8 +2227,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 27,
-    "approx": 5,
+    "full": 28,
+    "approx": 4,
     "partial": 4,
     "none": 1
    }
@@ -2659,8 +2659,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 85,
-    "approx": 6,
+    "full": 86,
+    "approx": 5,
     "partial": 6,
     "none": 1
    }
@@ -2965,8 +2965,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 19,
-    "approx": 1,
+    "full": 20,
+    "approx": 0,
     "partial": 0,
     "none": 0
    }
@@ -3235,8 +3235,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 23,
-    "approx": 3,
+    "full": 24,
+    "approx": 2,
     "partial": 5,
     "none": 1
    }
@@ -3451,10 +3451,10 @@
    "reprints": 53,
    "missing": 0,
    "coverage": {
-    "full": 215,
-    "approx": 28,
-    "partial": 59,
-    "none": 7
+    "full": 219,
+    "approx": 24,
+    "partial": 61,
+    "none": 5
    }
   },
   {
@@ -3829,8 +3829,8 @@
    "reprints": 3,
    "missing": 0,
    "coverage": {
-    "full": 47,
-    "approx": 13,
+    "full": 48,
+    "approx": 12,
     "partial": 2,
     "none": 0
    }
@@ -4963,8 +4963,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 29,
-    "approx": 5,
+    "full": 30,
+    "approx": 4,
     "partial": 0,
     "none": 0
    }
