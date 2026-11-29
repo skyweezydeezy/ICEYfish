@@ -18280,9 +18280,9 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!vapor && !g.hand.length) { ev.push({ type: 'chain', phase: 'decline', text: `${who(g)} has no cards in hand: ${name} is not copied` }); return; }
       const dflt = vapor ? g.battlefield.some(q => !q.asLand && threat(g, d, q) > 2) && lands.length > 2 : g.hand.length > 0;
       const yes = d.ask && !d.dry ? decide(d, { kind: 'protect', options: [vapor ? 'Sacrifice a land and copy' : 'Copy'], def: dflt ? (vapor ? 'Sacrifice a land and copy' : 'Copy') : null, optional: true, why: `Copy ${name} with a new target`, source: source || null }) != null : dflt;
-      if (!yes) { ev.push({ type: 'chain', phase: 'decline', text: `${who(d)} may copy ${name} but does not` }); return; }
+      if (!yes) { ev.push({ type: 'chain', phase: 'decline', text: `${who(d)} ${d === g0 ? 'may copy' : 'may copy'} ${name} but ${d === g0 ? 'do' : 'does'} not` }); return; }
       if (vapor) sacPerm(d, lands[0], ev);
-      ev.push({ type: 'chain', phase: 'pay', player: d, text: `${who(d)} ${vapor ? 'sacrifices a land and ' : ''}copies ${name}, aimed at ${g === g0 ? 'you' : 'the opponent'}`, source });
+      ev.push({ type: 'chain', phase: 'pay', player: d, text: `${who(d)} ${vapor ? (d === g0 ? 'sacrifice' : 'sacrifices') + ' a land and ' : ''}${d === g0 ? 'copy' : 'copies'} ${name}, aimed at ${g === g0 ? 'you' : 'the opponent'}`, source });
       chainCopy(d, f, null, ev, depth + 1, g0, name);
     } finally { d.opp = o0; }
   }

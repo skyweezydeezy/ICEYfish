@@ -2,6 +2,14 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 273,
+      "lines": [
+        "New on the Fastest-win replay: 🐌 Slow walks the winning turn one step at a time with a plain-words caption, the card brought forward, Prev, Next and Pause (swipe or arrow keys work too), and 💡 Explain shows each card of the combo large, what it does, and how the combo works.",
+        "Six works as written (when it attacks, mill three and you may put a land from among them into your hand), and Chain of Smog is checked line by line. Eluge, All-Out Assault and Etched Slith read exactly too.",
+        "The log now reads naturally when a Chain spell is copied back at you (\"You copy Chain of Smog\")."
+      ]
+    },
+    {
       "v": 272,
       "lines": [
         "Build tab: the Fastest-win box moved next to the stat tiles, the view goes back to default when you load a different deck, and the previous seeds and Search-again progress stay with each deck (they no longer vanish when the app updates).",
