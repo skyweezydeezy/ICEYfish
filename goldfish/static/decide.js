@@ -218,6 +218,7 @@
       else if (d.kind === 'counter') { item.name = o.c.card.name; item.card = o.c.card; item.iid = o.c.iid; item.note = o.how === 'pitchX' ? `counter it (X is its mana value): exile ${o.pitch.card.name}` : o.how === 'pitch' ? `counter it: exile ${o.pitch.card.name}${o.c.card.a.pitch.life ? ' and pay ' + o.c.card.a.pitch.life + ' life' : ''}` : (HOW[o.how] || '') + (o.free && o.how === 'respond' ? ' (free: you control a commander)' : ''); }
       else if (d.kind === 'resolve') { item.name = o.card.name; item.card = o.card; item.iid = o.iid; item.note = HOW.respond; }
       else if (d.kind === 'protect') { item.name = o; }
+      else if (d.kind === 'vote' && !(o && o.card)) { item.name = d.labels && d.labels[o] != null ? d.labels[o] : String(o); item.note = d.notes && d.notes[o] ? d.notes[o] : ''; }          // CT-PZ3: a vote (Plea for Power, Sail into the West, Tivit...) or a secret number (Wheel of Misfortune)
       else if (d.kind === 'combo') { item.name = o.label; item.note = o.note || ''; item.id = o.id; }
       else if (d.kind === 'shock') { item.name = o === 'pay' ? `Pay ${d.life} life` : 'Enter tapped'; item.note = o === 'pay' ? `it enters untapped · you go to ${g.life - d.life} life` : 'no life paid · it can\'t tap for mana this turn'; }
       else if (d.kind === 'tax') { item.name = o === 'pay' ? `Pay {${d.cost}}` : 'Do not pay'; item.note = o === 'pay' ? `you have ${G.allUnits(g).length} untapped mana` : taxThen(d, g, m); }          // T-080: "unless that player pays"
@@ -388,6 +389,10 @@
       q.title = `${sn || 'Land'}: pay ${d.life} life?`;
       q.text = `As it enters, you may pay ${d.life} life. If you don't, it enters tapped.`;
       if (src) { q.spell = src; q.spellNote = 'entering'; }
+    } else if (d.kind === 'vote') {                                                                       // CT-PZ3: each player votes in turn order starting with the caster; a secret vote is shown together at the end
+      q.title = `${d.why || sn || 'Vote'}: ${d.perm ? 'vote for a creature' : d.options.every(x => typeof x === 'number') ? 'choose a number' : d.again ? 'your extra vote' : 'cast your vote'}`;
+      q.text = (d.secret ? 'A secret choice: nobody sees it until every player has chosen, then all are revealed together. ' : 'Players vote in turn order, starting with the caster' + (d.round ? ` (this is vote ${d.round} of ${d.of})` : '') + '. ') + (d.soFar && d.soFar.length ? 'So far: ' + d.soFar.join('; ') + '. ' : '') + 'The other players vote by the autopilot\'s rule for this card. ★ is the autopilot\'s pick for you.';
+      if (src) { q.spell = src; q.spellNote = 'voting'; }
     } else if (d.kind === 'protect') {                                                                    // an answer the autopilot would give for you: Heroic Intervention, Spellskite, Cursecatcher, Teferi at their end step
       q.title = `${d.why}: respond?`;
       q.text = d.def == null ? 'You can answer it this way; the autopilot would let it happen. Choose it, or "Not now".' : 'The autopilot would answer it this way. Choose it, or "Not now" to let it happen.';
