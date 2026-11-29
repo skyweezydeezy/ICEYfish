@@ -151,7 +151,7 @@
     if (!tbl) { root.innerHTML = '<div class="pz-body"><p class="pz-err">The table could not be drawn.</p><button class="ghost pz-back">‹ Puzzles</button></div>'; root.querySelector('.pz-back').onclick = back; return; }
     if (!root.contains(tbl.arena)) {          // a new puzzle (or the picker was shown): the skeleton, once
       root.innerHTML = `<div class="pz-body pz-game" data-phase="${P.phase}" data-type="${pz.type}" data-level="${pz.level}"><div class="vs-game"><div class="vs-screen pz-screen">
-        <div class="vs-top pz-top"></div><div class="pz-goal"></div><div class="pz-fold" hidden></div><div class="pz-slot"></div><div class="pz-bar"></div><div class="pz-result"></div></div></div></div>`;
+        <div class="fs-drawer pz-drawer"><div class="vs-top pz-top"></div><div class="pz-goal"></div><div class="pz-fold" hidden></div><div class="pz-result"></div></div><div class="pz-slot"></div><div class="pz-bar"></div></div></div></div>`;
       root.querySelector('.pz-slot').replaceWith(tbl.arena);
     }
     const body = root.querySelector('.pz-body'); body.dataset.phase = P.phase;

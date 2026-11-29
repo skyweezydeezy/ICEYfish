@@ -165,7 +165,8 @@
 
   <!-- ============ TABLE ============ -->
   <section id="tab-table" class="panel">
-    <!-- autopilot speed: its own bar at the very top of the table, above the game buttons, so it is always in sight -->
+    <!-- autopilot speed + the game buttons: with table focus on they wait in a drawer behind the handle (T-152), so the table takes the whole screen -->
+    <div class="fs-drawer">
     <div class="speed-bar">
       <span class="speed-name">Autopilot speed</span>
       <label class="speed" title="Autopilot speed"><span aria-hidden="true">🐢</span><input id="tSpeed" type="range" min="1" max="10" step="0.5" value="10" aria-label="Autopilot speed, turtle to rabbit"><span aria-hidden="true">🐇</span></label>
@@ -186,6 +187,7 @@
       <button class="ghost open-sound table-sound" title="Music and sound effects"><span class="sound-ic">🔊</span><span class="bl"> Sound</span></button>
       <label class="check small" title="Fast animations"><input id="tFast" type="checkbox"> ⚡<span class="bl"> Fast</span></label>
       <span class="hint" data-fold>Click any card for its menu: play or tap it, View card (prices, printings, shops), counters, moving it. Ctrl/⌘-click plays or taps it at once; Shift-click casts it ignoring mana.</span>
+    </div>
     </div>
     <div class="table">
       <div class="table-side">
