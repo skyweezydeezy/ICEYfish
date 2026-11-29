@@ -1330,7 +1330,7 @@
         if (/^whenever equipped creature dies, return that card to the battlefield under its owner's control at the beginning of the next end step\.?$/i.test(line)) { a.orbReturn = true; rec.status = 'ok'; continue; }          // Resurrection Orb (leavePerm0: g.endReturn)
         if (/^sliver spells you cast have cascade\.?$/i.test(line)) { a.statics.grantCascade = { n: 1, kind: 'type', t: 'Sliver' }; rec.status = 'ok'; continue; }          // The First Sliver
         if (/^(nonland permanents|creatures) you control are artifacts in addition to their other types\. the same is true for /i.test(line)) { a.statics.myco = /^nonland/i.test(line) ? 'nonland' : 'creature'; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Encroaching Mycosynth, Biotransference (artifacts where the engine counts them: artOn; spells and cards elsewhere keep their types)
-        if (/^while voting, you may vote an additional time\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }          // Tivit (a vote alone)
+        if (/^while voting, you may vote an additional time\.?$/i.test(line)) { a.extraVote = true; rec.status = 'ok'; continue; }          // Tivit (a vote alone)
       }
       // ---- rules batch 52: the top-5000 pool (one card each)
       { const TR = (kinds, fx, extra, st) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = st || 'ok'; if (st === 'partial') rec.tag = 'approx'; };
@@ -3668,6 +3668,22 @@
       if (/^if an opponent cast three or more spells this turn, you may pay \{0\} rather than pay ~'s mana cost/i.test(line)) { a.freeIfThree = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Mindbreak Trap
       if (/^whenever ~ attacks, exile up to one other target nonland permanent\. at the beginning of the next end step, return that card to the battlefield under its owner's control\. if it entered under your control, put a \+1\/\+1 counter on ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'phelia' }], text: raw }); rec.status = 'ok'; continue; }          // Phelia, Exuberant Shepherd (T-145)
       if (/^when (?:~|this vehicle) enters, roll x six-sided dice\. for each odd result, create a 1\/1 white clown robot artifact creature token\. for each even result, put a \+1\/\+1 counter on (?:~|this vehicle)\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'clownDice', token: parseEffects('Create a 1/1 white Clown Robot artifact creature token.').fx[0] }], text: raw }); rec.status = 'ok'; continue; }          // Clown Car (T-145)
+      if (a.isInstantSorcery || /^(?:will of the council|council's dilemma|secret council|tempting offer) — /i.test(line) || /^whenever ~ enters or deals combat damage to a player, starting with you, each player votes/i.test(line)) {          // T-145 CT-PZ3: votes and secret choices (castVote in sim.js)
+        const vL = line.replace(/^(?:will of the council|council's dilemma|secret council|tempting offer) — /i, '').replace(/ \([^)]*\)\s*$/, '');
+        const VOTE = [
+          [/^starting with you, each player votes for time or knowledge\. if time gets more votes, take an extra turn after this one\. if knowledge gets more votes or the vote is tied, draw three cards\.?$/i, 'plea'],
+          [/^starting with you, each player votes for return or embark\. if return gets more votes, each player returns up to two cards from their graveyard to their hand, then you exile (?:~|sail into the west)\. if embark gets more votes or the vote is tied, each player may discard their hand and draw seven cards\.?$/i, 'sail'],
+          [/^starting with you, each player votes for redhorn pass or mines of moria\. for each redhorn pass vote, search your library for a basic land card and put it onto the battlefield tapped\. if you search your library this way, shuffle\. for each mines of moria vote, return a card from your graveyard to your hand\.?$/i, 'caradhras'],
+          [/^each player secretly votes for a creature you don't control, then those votes are revealed\. for each creature with one or more votes, put that many stun counters on it, then tap it\.?$/i, 'trap'],
+          [/^each opponent secretly chooses silence or snitch, then the choices are revealed\. if each opponent chose silence, (?:~|prisoner's dilemma) deals 4 damage to each of them\. if each opponent chose snitch, (?:~|prisoner's dilemma) deals 8 damage to each of them\. otherwise, (?:~|prisoner's dilemma) deals 12 damage to each opponent who chose silence\.?$/i, 'dilemma'],
+          [/^each player secretly chooses a number 0 or greater, then all players reveal those numbers simultaneously and determine the highest and lowest numbers revealed this way\. (?:~|wheel of misfortune) deals damage equal to the highest number to each player who chose that number\. each player who didn't choose the lowest number discards their hand, then draws seven cards\.?$/i, 'misfortune'],
+          [/^each opponent chooses fame or fortune\. for each player who chose fame, gain control of a creature that player controls until end of turn\. untap those creatures and they gain haste until end of turn\. for each player who chose fortune, you draw a card and create a treasure token\.?$/i, 'spotlight'],
+          [/^search your library for a land card and put it onto the battlefield\. each opponent may search their library for a land card and put it onto the battlefield\. for each opponent who searches a library this way, search your library for a land card and put it onto the battlefield\. then each player who searched a library this way shuffles\.?$/i, 'tempt'],
+        ];
+        const hit = a.isInstantSorcery ? VOTE.find(v => v[0].test(vL)) : null;
+        if (hit) { a.spellFx.push({ type: 'voteCard', kind: hit[1] }); rec.status = 'ok'; continue; }
+        if (/^whenever ~ enters or deals combat damage to a player, starting with you, each player votes for evidence or bribery\. for each evidence vote, investigate\. for each bribery vote, create a treasure token\.?$/i.test(vL)) { a.triggers.push({ kinds: ['etb', 'combatDamage'], who: '~', fx: [{ type: 'voteCard', kind: 'tivit' }], text: raw }); rec.status = 'ok'; continue; }
+      }
       if (a.isInstantSorcery && /^starting with you, each player votes for time or money\. for each time vote, take an extra turn after this one\. for each money vote, choose a permanent owned by the voter and gain control of it\. exile ~\.?$/i.test(line)) { a.spellFx.push({ type: 'councilVote' }); a.selfExile = true; rec.status = 'ok'; continue; }          // Expropriate (T-145)
       if (a.isInstantSorcery && /^repeat the following process x times\. each opponent loses 3 life unless that player sacrifices a nonland permanent of their choice or discards a card\.?$/i.test(line)) { a.spellFx.push({ type: 'hailfire' }); rec.status = 'ok'; continue; }          // Torment of Hailfire (T-145)
       if (/^whenever ~ attacks, you may tap x untapped myr you control\. if you do, ~ gets \+x\/\+0 until end of turn and deals x damage to the player or planeswalker it's attacking\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'battlesphere' }], text: raw }); rec.status = 'ok'; continue; }          // Myr Battlesphere (T-145)
@@ -9340,6 +9356,7 @@
           if (f.bottom) { o.library.push(pick); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${pick.card.name} goes to the bottom of their library; they draw a card`, source }); applyEffects(o, [{ type: 'draw', n: 1 }], null, ev, null); }
           else { o.graveyard.push(pick); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}they discard ${pick.card.name}`, source }); madness(o, pick, ev); yardShuffle(o, ev); }
           break; }
+        case 'voteCard': voteCard(g, f, ev, source); break;          // T-145 CT-PZ3: the nine vote / secret-choice cards (castVote)
         case 'councilVote': {          // Expropriate: each player votes time or money, starting with you. Each time vote is an extra turn; each money vote takes the voter's best permanent (a vote of yours takes nothing but your own).
           // you vote time; an opponent votes money only when its best permanent is a land (or it has none): you choose that permanent and keep it
           let time = 1, money = 0;
@@ -17327,6 +17344,136 @@ g.actSeq = (g.actSeq || 0) + 1;
   // T-086: a seated person chooses the card an imprint ability exiles, from the cards the card's text allows (the caller lists them, in the zone the text names).
   // The autopilot's choice is the default and "Don't imprint" is always offered; a person with no legal card is not asked.
   function askImprint(g, source, options, def, what) { if (!g.ask || g.dry) return def; if (!options.length) return null; const r = decide(g, { kind: 'imprint', options, def, optional: true, what, source }); return r || null; }
+  // ---------- T-145 CT-PZ3: votes (CR 701.38) ----------
+  // castVote: each player votes in turn order starting with the caster (o.oppOnly: only the caster's opponents). A seated person is asked
+  // (decide kind 'vote'); every other player votes by the card's documented autopilot rule o.auto(voter, g, votesSoFar, ownVotes). In a game
+  // with no opponent at all (the solo goldfish) one notional opponent (voter null) votes by the same rule. o.secret: the votes are shown
+  // together after the last one. Each vote and the tally are 'note' events. Returns { votes: [{ p, option }], tally: Map option -> n }.
+  const voteName = (g, p) => !p ? 'The opponent' : p === g ? 'You' : (g.match && g.match.names && g.match.names[p.pid]) || 'The opponent';
+  function castVote(g, source, ev, o) {
+    const nm = source && source.card ? source.card.name : (o.name || 'Vote'), m = g.match, n = m && m.players ? m.players.length : 2;
+    const others = otherPlayers(g).slice().sort((x, y) => ((x.pid - g.pid + n) % n) - ((y.pid - g.pid + n) % n));
+    const order = [];
+    if (!o.oppOnly) { order.push(g); if (g.battlefield.some(q => q.card.a.extraVote && !q.phased)) order.push(g); }          // Tivit: "while voting, you may vote an additional time"
+    if (others.length) order.push(...others); else if (!g.opp) order.push(null);
+    const votes = [], label = x => (o.labels && o.labels[x] != null ? o.labels[x] : x && x.card ? x.card.name : String(x));
+    order.forEach((v, k) => {
+      const mine = votes.filter(x => x.p === v).map(x => x.option), def = o.auto(v, g, votes, mine);
+      let pick = def;
+      if (v && v.ask && !g.dry && o.options.length) {
+        const r = decide(v, { kind: 'vote', options: o.options, labels: o.labels || null, notes: o.notes || null, def, secret: !!o.secret, why: o.why || nm, source, perm: !!o.perm, soFar: o.secret ? [] : votes.map(x => voteName(v, x.p) + ' voted for ' + label(x.option)), again: mine.length > 0, round: k + 1, of: order.length });
+        if (r != null) pick = r;
+      }
+      votes.push({ p: v, option: pick });
+      if (!o.secret && !g.dry) ev.push({ type: 'note', text: `${nm}: ${voteName(g, v)} voted for ${label(pick)}`, source });
+    });
+    const tally = new Map(); for (const x of votes) tally.set(x.option, (tally.get(x.option) || 0) + 1);
+    if (!g.dry) ev.push({ type: 'note', text: `${nm}: ${o.secret ? 'votes revealed: ' + votes.map(x => voteName(g, x.p) + ' ' + label(x.option)).join(', ') + '. ' : ''}${[...tally].map(([x, c]) => `${label(x)} ${c}`).join(', ')}`, source });
+    return { votes, tally };
+  }
+  function yardBack(p, n, ev, source, g) {          // the best n cards of p's graveyard to its hand (a person who cast it chooses their own)
+    const ctx = tutorContext(p); let k = 0;
+    while (k < n) {
+      const cs = p.graveyard.filter(i => !i.card.commander), best = cs.map(i => ({ i, v: tutorScore(p, i, ctx) })).sort((x, y) => y.v - x.v)[0];
+      let t = best && best.v > 0 ? best.i : null;
+      if (g && p === g && g.ask && !g.dry && cs.length) t = gyAsk(g, t, cs, 'hand', source);
+      if (!t) break;
+      p.graveyard.splice(p.graveyard.indexOf(t), 1); p.hand.push(t); k++;
+      if (!g || !g.dry) ev.push({ type: 'note', text: `${source && source.card ? source.card.name + ': ' : ''}${p === g ? 'you return' : 'a player returns'} ${t.card.name} to ${p === g ? 'your' : 'their'} hand`, source });
+    }
+    return k;
+  }
+  function voteCard(g, f, ev, source) {
+    const K = f.kind, mkSource = source || (g.lastCast ? { card: g.lastCast.card } : null);
+    const lands = p => p.battlefield.filter(q => q.asLand && !q.phased).length;
+    const others = () => otherPlayers(g);
+    if (K === 'plea') {          // time needs MORE votes; a tie draws. Everyone's autopilot vote is knowledge (the opponents deny the extra turn), so it draws three; a person may vote time
+      const r = castVote(g, mkSource, ev, { options: ['time', 'knowledge'], labels: { time: 'time (an extra turn)', knowledge: 'knowledge (draw three cards)' }, why: 'Plea for Power', auto: () => 'knowledge' });
+      if ((r.tally.get('time') || 0) > (r.tally.get('knowledge') || 0)) applyEffects(g, [{ type: 'extraTurn', n: 1 }], source, ev, null); else draw(g, 3, ev);
+      return;
+    }
+    if (K === 'sail') {          // return wins: everybody gets back two cards, then you exile Sail into the West. Embark or a tie: everybody may discard their hand and draw seven. A player votes embark with three or fewer cards in hand
+      const auto = (v, gg) => { const p = v || gg; return p.hand.length <= 3 || p.graveyard.filter(i => !i.card.commander).length < 2 ? 'embark' : 'return'; };
+      const r = castVote(g, mkSource, ev, { options: ['return', 'embark'], labels: { return: 'return (two cards from each graveyard)', embark: 'embark (discard your hand, draw seven)' }, why: 'Sail into the West', auto });
+      const all = [g, ...others()];
+      if ((r.tally.get('return') || 0) > (r.tally.get('embark') || 0)) { for (const p of all) yardBack(p, 2, ev, mkSource, g); if (g.lastCast && mkSource && g.lastCast.card === mkSource.card) g.lastCast.exileInstead = true; }
+      else for (const p of all) {
+        const want = p === g && g.ask && !g.dry ? askUse(g, 'discard your hand and draw seven cards', 'Sail into the West', mkSource) : p.hand.length <= 3;
+        if (!want) continue; const h = p.hand.splice(0); p.graveyard.push(...h); draw(p, 7, ev);
+        if (!g.dry) ev.push({ type: 'note', text: `Sail into the West: ${voteName(g, p)} discarded ${h.length} card${h.length === 1 ? '' : 's'} and drew seven`, source: mkSource });
+      }
+      return;
+    }
+    if (K === 'tivit') {          // an evidence vote is a Clue, a bribery vote a Treasure. Opponents vote evidence (a Clue costs {2} to cash in); your two votes (the extra one) are one of each
+      const r = castVote(g, mkSource, ev, { options: ['evidence', 'bribery'], labels: { evidence: 'evidence (investigate)', bribery: 'bribery (a Treasure)' }, why: 'Tivit, Seller of Secrets', auto: (v, gg, vs, mine) => v === gg && mine.includes('evidence') ? 'bribery' : 'evidence' });
+      const e = r.tally.get('evidence') || 0, b = r.tally.get('bribery') || 0;
+      if (e) createTokens(g, { type: 'token', n: 1, creature: false, name: 'Clue', artifact: true }, e, ev, source);
+      if (b) createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Treasure' }, b, ev, source);
+      return;
+    }
+    if (K === 'caradhras') {          // Redhorn Pass: a tapped basic land for each vote; Mines of Moria: a card back for each. You vote Redhorn Pass while a basic land is left in your library, else Mines; an opponent votes Redhorn Pass (lands) when you have a card in your graveyard that Mines would give you, else Mines (nothing to take)
+      const yard = g.graveyard.some(i => !i.card.commander), landIn = g.library.some(c => c.card.a.isLand && /\bBasic\b/.test(c.card.type_line || ''));
+      const r = castVote(g, mkSource, ev, { options: ['redhorn', 'mines'], labels: { redhorn: 'Redhorn Pass (a basic land, tapped)', mines: 'Mines of Moria (a card from your graveyard)' }, why: 'Travel Through Caradhras',
+        auto: (v, gg) => v && v !== gg ? (yard ? 'redhorn' : 'mines') : (landIn ? 'redhorn' : 'mines') });
+      const rp = r.tally.get('redhorn') || 0, mm = r.tally.get('mines') || 0;
+      if (rp) applyEffects(g, [{ type: 'ramp', bf: rp, hand: 0, tapped: true, basicOnly: true }], source, ev, null);
+      if (mm) yardBack(g, mm, ev, mkSource, g);
+      return;
+    }
+    if (K === 'trap') {          // each player votes for a creature the caster doesn't control (an opponent votes for its own cheapest one); each creature voted for gets that many stun counters and taps
+      const owner = q => others().find(o => o.battlefield.includes(q));
+      const pool = others().flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased));
+      if (!pool.length) { if (!g.dry) ev.push({ type: 'note', text: 'Trap the Trespassers: no creature to vote for', source: mkSource }); return; }
+      const r = castVote(g, mkSource, ev, { options: pool, perm: true, secret: true, why: 'Trap the Trespassers',
+        auto: (v, gg) => { if (v && v !== gg) { const own = pool.filter(q => v.battlefield.includes(q)); return (own.length ? own : pool).slice().sort((x, y) => creatureValue(v, x) - creatureValue(v, y))[0]; }
+          return pool.slice().sort((x, y) => creatureValue(owner(y) || g, y) - creatureValue(owner(x) || g, x))[0]; } });
+      for (const [q, c] of r.tally) { const ow = owner(q); if (!ow) continue; q.stun = (q.stun || 0) + c; q.tapped = true; touch(ow); if (!g.dry) ev.push({ type: 'note', text: `Trap the Trespassers: ${q.card.name} gets ${c} stun counter${c === 1 ? '' : 's'} and taps`, source: mkSource }); }
+      return;
+    }
+    if (K === 'dilemma') {          // one opponent: silence (4 beats 8); several: snitch (worst case 8, silence risks 12). Damage goes to each opponent separately
+      const os = others(), many = os.length > 1;
+      const r = castVote(g, mkSource, ev, { options: ['silence', 'snitch'], oppOnly: true, secret: true, why: "Prisoner's Dilemma", auto: () => many ? 'snitch' : 'silence' });
+      const sil = r.votes.filter(x => x.option === 'silence').length, allS = sil === r.votes.length, allN = sil === 0;
+      if (!os.length) { damageOpp(g, allS ? 4 : 8, ev, null, true, true); return; }          // the solo goldfish: its one voter
+      const o0 = g.opp; try { for (const x of r.votes) { const d = allS ? 4 : allN ? 8 : x.option === 'silence' ? 12 : 0; if (d && x.p) { g.opp = x.p; damageOpp(g, d, ev, null, true, true); } } } finally { g.opp = o0; }
+      return;
+    }
+    if (K === 'misfortune') {          // a secret number; the highest takes that much damage, everyone who is not the lowest wheels. You pick 1 to refill a hand of two or fewer cards, otherwise 0; opponents pick 0
+      const nums = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+      const r = castVote(g, mkSource, ev, { options: nums, secret: true, why: 'Wheel of Misfortune', name: 'Wheel of Misfortune', auto: (v, gg) => v && v !== gg ? 0 : gg.hand.length <= 2 ? 1 : 0 });
+      const vs = r.votes.map(x => x.option), hi = Math.max(...vs), lo = Math.min(...vs);
+      for (const x of r.votes) if (x.option === hi && hi > 0) {
+        const p = x.p;
+        if (!p) damageOpp(g, hi, ev, null, true, true);
+        else { p.life -= hi; if (!g.dry) ev.push({ type: 'note', text: `Wheel of Misfortune: ${voteName(g, p)} take${p === g ? '' : 's'} ${hi}`, source: mkSource }); checkDeath(p, ev); }
+      }
+      for (const x of r.votes) {
+        const p = x.p; if (x.option === lo || !p) continue;
+        const h = p.hand.splice(0); p.graveyard.push(...h);
+        if (!g.dry && h.length) h.forEach(c => p === g ? madness(g, c, ev) : discardNoticed(p, c, ev));
+        draw(p, 7, ev); if (!g.dry) ev.push({ type: 'note', text: `Wheel of Misfortune: ${voteName(g, p)} discarded ${h.length} and drew seven`, source: mkSource });
+      }
+      return;
+    }
+    if (K === 'spotlight') {          // each opponent: fame (you take a creature until end of turn, untapped, with haste) or fortune (you draw a card and make a Treasure). It picks fame while the stolen creature cannot kill it, and when it has no creature (nothing is taken); fortune otherwise
+      const mineP = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).reduce((t, q) => t + Math.max(0, powerOf(g, q)), 0);
+      const r = castVote(g, mkSource, ev, { options: ['fame', 'fortune'], labels: { fame: 'fame (they take a creature of yours)', fortune: 'fortune (they draw and make a Treasure)' }, oppOnly: true, why: 'Seize the Spotlight',
+        auto: v => { if (!v) return 'fame'; const cs = v.battlefield.filter(q => isCreaturePerm(q) && !q.phased); if (!cs.length) return 'fame'; return mineP + Math.max(...cs.map(q => powerOf(v, q))) < v.life ? 'fame' : 'fortune'; } });
+      for (const x of r.votes) {
+        if (x.option === 'fame') { if (!x.p) continue; const o0 = g.opp, had = new Set(g.battlefield); try { g.opp = x.p; applyEffects(g, [{ type: 'threaten' }], source, ev, null); } finally { g.opp = o0; } for (const q of g.battlefield) if (!had.has(q)) { q.tapped = false; q.sick = false; } }
+        else { draw(g, 1, ev); createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Treasure' }, 1, ev, source); }
+      }
+      return;
+    }
+    if (K === 'tempt') {          // a tempting offer: each opponent may fetch a land; for each that does, you fetch another. An opponent accepts while it has no more lands than you (it catches up); the solo goldfish accepts
+      const fetch = p => applyEffects(p, [{ type: 'ramp', bf: 1, hand: 0, tapped: false, basicOnly: false }], null, ev, null);
+      fetch(g);
+      const os = others(); let took = 0;
+      if (!os.length) { took = 1; if (!g.dry) ev.push({ type: 'note', text: 'Tempt with Discovery: the opponent takes the offer', source: mkSource }); }
+      for (const o of os) { if (o.library.some(c => c.card.a.isLand) && lands(o) <= lands(g)) { took++; fetch(o); if (!g.dry) ev.push({ type: 'note', text: `Tempt with Discovery: ${voteName(g, o)} searches for a land`, source: mkSource }); } else if (!g.dry) ev.push({ type: 'note', text: `Tempt with Discovery: ${voteName(g, o)} declines`, source: mkSource }); }
+      for (let i = 0; i < took; i++) fetch(g);
+    }
+  }
   function askUse(g, what, why, source, target) { return !g.ask || decide(g, { kind: 'protect', options: [what], def: what, optional: true, why, target: target || null, source: source || null }) != null; }
   function magdaTap(g, q, ev) { if (g.dry || !q || !q.card || !tableHas(g, 'tapTreasure') || !isCreaturePerm(q)) return; for (const mg of g.battlefield.filter(x => x.card.a.tapTreasure)) if (matchesFilter(q.card, mg.card.a.tapTreasure)) createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Treasure' }, 1, ev || [], mg); }
   const storyCount = g => g.battlefield.filter(q => artOn(g, q) || q.card.a.isLegendary || /\bSaga\b/.test(q.card.type_line || '')).length;
