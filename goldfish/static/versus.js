@@ -958,6 +958,23 @@
     }
   }
   V.flashReveals = flashReveals;          // (the tests call it with an explore event)
+  // The Puzzle tab draws its table with this renderer (seats, rows, stacks, piles, name plates, the playmat and sleeves), so a puzzle looks like a Duel.
+  // gm is a stub game with nobody "human" (no Duel buttons or glow: the puzzle adds its own); make() is the card-picture cache, draw() redraws every seat.
+  V.kit = {
+    deal: n => dealLooks(n),
+    make: () => ({ nodes: new Map(), backs: new Map(), life: {}, lookKey: {}, lookOn: {}, lookName: {}, lookArt: {}, used: new Set(), seatKeys: null, drawn: false }),
+    draw(st, gm, seats) {
+      st.used = new Set();
+      gm.games.forEach((g, i) => {
+        const el = seats[i], mine = i === 0;
+        el.className = `vs-seat ${mine ? 'me' : 'opp'} ${SEAT[g.pid]}${g.dead ? ' out' : ''}`; el.dataset.pid = g.pid;
+        dressSeat(st, gm, el, g.pid);
+        st.seatKeys = []; try { drawSeat(st, 'duel', gm, g, mine, el); } finally { st.seatKeys = null; }
+      });
+      for (const k of [...st.nodes.keys()]) if (!st.used.has(k)) st.nodes.delete(k);
+      st.drawn = true;
+    },
+  };
   const sum = (g, ev, viewer) => { noteImprints(g, ev); flashReveals(g, ev, viewer); return D.summary(g, ev, viewer || 0); };          // viewer: whose secrets the log may name
   // identical lands and tokens in the same state share a stack (up to three pictures and a ×N count)
   function stacks(st, gm, g, perms) {
