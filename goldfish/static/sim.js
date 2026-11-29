@@ -265,6 +265,13 @@
   // parseEffectsWhole reads the text as one and also each sentence on its own (only "then ..." and "repeat ..." belong to the sentence before; an "if", "otherwise" or "unless" sentence must be read itself or the line is partial);
   // r.unread lists the sentences that gave no effect. The effects are exactly parseEffects(text)'s: only the honesty of the status changes.
   const WHOLE_READ = /^(?:choose target artifact card in your graveyard\. you may cast that card this turn|look at the top card of your library\. if it's a land card, you may reveal it and put it into your hand\. if you don't put the card into your hand, you may put it into your graveyard)\.?$/i;          // one rule reads the whole text (Emry)
+  // T-145 part D: a follow-up sentence that the effect before it already carries as a flag is read with it (the sentence is not dropped: the effect has its own field for it)
+  function absorbsPZ(fx, t) {
+    const has = fn => fx.some(fn);
+    return (has(f => f.eotKw) && /^it gains [a-z ,]+ until end of turn\.?$/i.test(t))          // Revitalizing Repast, Take Up the Shield
+      || (has(f => f.untap) && /^untap it\.?$/i.test(t))          // Shore Up
+      || (has(f => f.instead && f.instead.what === 'graveyard') && /^if a graveyard has \w+ or more cards in it, draw \w+ cards instead\.?$/i.test(t));          // Visions of Beyond
+  }
   function parseEffectsWhole(text) {
     const r = parseEffects(text);
     if (!r.fx.length || WHOLE_READ.test(String(text).trim())) return r;
@@ -278,7 +285,7 @@
     // "Its controller gains life equal to its power" (removal), and "Put the rest on the bottom of your library" (lookFilter and lookTake put the rest on the bottom).
     if (parts.length > 1) {
       const sig = t => JSON.stringify(parseEffects(t).fx), looks = r.fx.some(f => f.type === 'lookFilter' || f.type === 'lookTake');
-      const absorbs = t => (r.fx.some(f => f.type === 'distribute') && /^they gain [a-z ,]+ until end of turn\.?$/i.test(t)) || (r.fx.some(f => f.instead) && /^if you control \w+ or more (?:lands|artifacts), draw \w+ cards instead\.?$/i.test(t)) || /^(?:its|that|their) (?:controller|owner) (?:gains?|loses?) /i.test(t) || (r.fx.some(f => f.type === 'drain') && /^you gain life equal to the (?:amount of )?life lost this way\.?$/i.test(t)) || (r.fx.some(f => f.type === 'reanimate' && f.lose) && /^you lose life equal to that card's mana value\.?$/i.test(t)) || (r.fx.some(f => f.type === 'reanimate' && f.gain) && /^you gain life equal to its mana value\.?$/i.test(t)) || (r.fx.some(f => f.type === 'reanimate' && f.sacrifice) && /^(?:choose two target creature cards in your graveyard|sacrifice a creature)\.?$/i.test(t)) || (r.fx.some(f => f.type === 'wrath') && /^they can't be regenerated\.?$/i.test(t)) || (r.fx.some(f => f.type === 'tutor') && /^(?:put (?:that|it|the) card (?:onto the battlefield|into your hand)(?:,? then shuffle)?|then shuffle|shuffle)\.?$/i.test(t)) || (r.fx.some(f => f.type === 'removal' && f.give) && /^(?:its|that (?:creature|permanent)'s|their) controller creates /i.test(t)) || (r.fx.some(f => f.type === 'removal' && f.ramp) && /^its controller may search their library for a basic land card, put (?:it|that card) onto the battlefield(?: tapped)?(?:, then shuffle)?\.?$/i.test(t)) || (r.fx.some(f => f.type === 'token' && (f.subtypes || []).some(x => /^(?:Scion|Spawn)$/.test(x))) && /^(?:it has|they have) ["“]sacrifice ~: add \{c\}\.?["”]?\.?$/i.test(t)) || (r.fx.some(f => f.type === 'removal' && f.loseMv) && /^you lose life equal to that (?:permanent|creature)'s mana value\.?$/i.test(t)) || (r.fx.some(f => f.type === 'mana' && f.keep) && /^until end of turn, you don't lose this mana as steps and phases end\.?$/i.test(t)) || (r.fx.some(f => f.type === 'arrange' && f.shuffle) && /^you may shuffle\.?$/i.test(t)) || (r.fx.some(f => f.type === 'tutor' && f.yard) && /^if you search your library this way, shuffle\.?$/i.test(t)) || (r.fx.some(f => f.type === 'exprIteration') && /^you may play the exiled card this turn\.?$/i.test(t)) || (looks && /^you may reveal an? [a-z ]+ card from among them and put (?:it|that card) into your hand\.?(?: then put the rest on the bottom of your library in (?:a random|any) order\.?)?$/i.test(t)) || (r.fx.some(f => f.type === 'sacrificeEach' && f.discardNone) && /^each player who can't discards a card\.?$/i.test(t)) || (r.fx.some(f => f.type === 'exprIteration') && /^put one of them into your hand, put one of them on the bottom of your library, and exile one of them\.?$/i.test(t)) || (r.fx.some(f => f.type === 'token' && (f.keywords || []).includes('haste')) && /^that token gains haste until end of turn\.?$/i.test(t)) || (r.fx.some(f => f.type === 'factFiction') && /^(?:an opponent separates those cards into two piles|put one pile into your hand and the other into your graveyard)\.?$/i.test(t)) || (r.fx.some(f => f.type === 'revealToBf') && /^put that card onto the battlefield and the rest on the bottom of your library in a random order\.?$/i.test(t)) || /^(?:this ability triggers|do this) only once each turn\.?$/i.test(t) || /^(?:it|that creature|that permanent|a creature destroyed this way) can't be regenerated\.?$/i.test(t) || (r.fx.some(f => f.type === 'reanimate' && f.zombie) && /^that creature is a black zombie in addition to its other colors and types\.?$/i.test(t)) || (looks && (/^put (?:the rest|the other|all the rest|one of them|\w+ of them)\b[^.]*\bbottom of your library\b/i.test(t) || /^you may reveal an? [^.]* card from among them and put it into your hand\.?$/i.test(t)));
+      const absorbs = t => absorbsPZ(r.fx, t) || (r.fx.some(f => f.type === 'distribute') && /^they gain [a-z ,]+ until end of turn\.?$/i.test(t)) || (r.fx.some(f => f.instead) && /^if you control \w+ or more (?:lands|artifacts), draw \w+ cards instead\.?$/i.test(t)) || /^(?:its|that|their) (?:controller|owner) (?:gains?|loses?) /i.test(t) || (r.fx.some(f => f.type === 'drain') && /^you gain life equal to the (?:amount of )?life lost this way\.?$/i.test(t)) || (r.fx.some(f => f.type === 'reanimate' && f.lose) && /^you lose life equal to that card's mana value\.?$/i.test(t)) || (r.fx.some(f => f.type === 'reanimate' && f.gain) && /^you gain life equal to its mana value\.?$/i.test(t)) || (r.fx.some(f => f.type === 'reanimate' && f.sacrifice) && /^(?:choose two target creature cards in your graveyard|sacrifice a creature)\.?$/i.test(t)) || (r.fx.some(f => f.type === 'wrath') && /^they can't be regenerated\.?$/i.test(t)) || (r.fx.some(f => f.type === 'tutor') && /^(?:put (?:that|it|the) card (?:onto the battlefield|into your hand)(?:,? then shuffle)?|then shuffle|shuffle)\.?$/i.test(t)) || (r.fx.some(f => f.type === 'removal' && f.give) && /^(?:its|that (?:creature|permanent)'s|their) controller creates /i.test(t)) || (r.fx.some(f => f.type === 'removal' && f.ramp) && /^its controller may search their library for a basic land card, put (?:it|that card) onto the battlefield(?: tapped)?(?:, then shuffle)?\.?$/i.test(t)) || (r.fx.some(f => f.type === 'token' && (f.subtypes || []).some(x => /^(?:Scion|Spawn)$/.test(x))) && /^(?:it has|they have) ["“]sacrifice ~: add \{c\}\.?["”]?\.?$/i.test(t)) || (r.fx.some(f => f.type === 'removal' && f.loseMv) && /^you lose life equal to that (?:permanent|creature)'s mana value\.?$/i.test(t)) || (r.fx.some(f => f.type === 'mana' && f.keep) && /^until end of turn, you don't lose this mana as steps and phases end\.?$/i.test(t)) || (r.fx.some(f => f.type === 'arrange' && f.shuffle) && /^you may shuffle\.?$/i.test(t)) || (r.fx.some(f => f.type === 'tutor' && f.yard) && /^if you search your library this way, shuffle\.?$/i.test(t)) || (r.fx.some(f => f.type === 'exprIteration') && /^you may play the exiled card this turn\.?$/i.test(t)) || (looks && /^you may reveal an? [a-z ]+ card from among them and put (?:it|that card) into your hand\.?(?: then put the rest on the bottom of your library in (?:a random|any) order\.?)?$/i.test(t)) || (r.fx.some(f => f.type === 'sacrificeEach' && f.discardNone) && /^each player who can't discards a card\.?$/i.test(t)) || (r.fx.some(f => f.type === 'exprIteration') && /^put one of them into your hand, put one of them on the bottom of your library, and exile one of them\.?$/i.test(t)) || (r.fx.some(f => f.type === 'token' && (f.keywords || []).includes('haste')) && /^that token gains haste until end of turn\.?$/i.test(t)) || (r.fx.some(f => f.type === 'factFiction') && /^(?:an opponent separates those cards into two piles|put one pile into your hand and the other into your graveyard)\.?$/i.test(t)) || (r.fx.some(f => f.type === 'revealToBf') && /^put that card onto the battlefield and the rest on the bottom of your library in a random order\.?$/i.test(t)) || /^(?:this ability triggers|do this) only once each turn\.?$/i.test(t) || /^(?:it|that creature|that permanent|a creature destroyed this way) can't be regenerated\.?$/i.test(t) || (r.fx.some(f => f.type === 'reanimate' && f.zombie) && /^that creature is a black zombie in addition to its other colors and types\.?$/i.test(t)) || (looks && (/^put (?:the rest|the other|all the rest|one of them|\w+ of them)\b[^.]*\bbottom of your library\b/i.test(t) || /^you may reveal an? [^.]* card from among them and put it into your hand\.?$/i.test(t)));
       let absorbed = 0;
       const bad = parts.filter((t, i) => {
         if (!i) { if (absorbs(t)) { absorbed++; return false; } const q = parseEffects(t); return !q.fx.length && !q.neutral && sig(parts.join(' ')) === sig(parts.slice(1).join(' ')); }          // T-145: the first sentence also counts when leaving it out changes what is read ("creatures target player controls get +2/+2. Untap them.")
@@ -385,7 +392,7 @@
 
     m = text.match(new RegExp('(?:you )?draws? ' + NRE + ' cards?', 'i'));
     if (m && !/each player draws|target opponent draws/i.test(text)) fx.push(Object.assign({ type: 'draw', n: num(m[1]) }, /^that many$/i.test(m[1]) ? { thatMany: true } : {}));          // "draw that many cards": the amount the trigger carries (Terrasymbiosis)
-    { const di = text.match(/^draw a card\. if you control (\w+) or more (lands|artifacts), draw (\w+) cards instead\.?$/i), df = di && fx.find(f => f.type === 'draw'); if (df) df.instead = { what: di[2].toLowerCase(), min: num(di[1]), n: num(di[3]) }; }          // Zimone, Quandrix Prodigy; Tezzeret, Artifice Master
+    { const di = text.match(/^draw a card\. if you control (\w+) or more (lands|artifacts), draw (\w+) cards instead\.?$/i) || text.match(/^draw a card\. if a (graveyard) has (\w+) or more cards in it, draw (\w+) cards instead\.?$/i), df = di && fx.find(f => f.type === 'draw'); if (df) df.instead = di[1] === 'graveyard' ? { what: 'graveyard', min: num(di[2]), n: num(di[3]) } : { what: di[2].toLowerCase(), min: num(di[1]), n: num(di[3]) }; }          // T-145: Visions of Beyond (any one graveyard)          // Zimone, Quandrix Prodigy; Tezzeret, Artifice Master
 
     m = text.match(new RegExp('deals ' + NRE + ' damage (?:to|divided as you choose among) (any target|each opponent|target player|target opponent|each player|target player or planeswalker|any one target|that player|defending player|the defending player|target creature or player|any number of targets|one or two targets|up to [a-z]+ targets|each of up to)', 'i'));
     if (m) fx.push({ type: 'damage', n: num(m[1]), any: /any target|any one target|target creature or/.test(m[2]) });
@@ -546,7 +553,9 @@
       const types = /\bcreature or (?:enchantment|artifact|vehicle|planeswalker)\b|\b(?:artifact|enchantment|vehicle) or creature\b/.test(lw) ? [] : lw.replace(/~/g, ' ').split(/[^a-z]+/).filter(w => w && !STOP.has(w));          // "target creature or enchantment you control" (Heliod): any creature ("or" matched "Warrior")
       const upTo = lw.match(/^each of up to (one|two|three|four|five|x|\d+) (?:other )?target\b/);          // Rishkar: "each of up to two target creatures" is the best two, not every creature
       fx.push(Object.assign({ type: 'counters', kind: m[2], n: /^that many$/i.test(m[1]) ? 'THAT' : num(m[1]), scope, other: /\bother\b/.test(lw), excl: /other than ~|\banother\b/i.test(who), types }, upTo ? { scope: 'upTo', upTo: /^x$/.test(upTo[1]) ? 'X' : num(upTo[1]) } : {}));
+      { const cf = fx[fx.length - 1], kg = scope === 'target' && text.match(/\. it gains ([a-z ,]+?) until end of turn\.?$/i); if (kg && kwList(kg[1]).length) cf.eotKw = kwList(kg[1]); }          // T-145: Revitalizing Repast, Take Up the Shield: the counter's target also gains these until end of turn
     }
+    if ((m = text.match(/(?:^|\. )you get ((?:\{e\})+)\s*\.?$/i)) && !fx.some(f => f.type === 'energy')) fx.push({ type: 'energy', n: (m[1].match(/\{e\}/gi) || []).length });          // T-145: Tune the Narrative
     if (/\bthe ring tempts you\b/i.test(text)) fx.push({ type: 'tempt' });                 // Frodo, Boromir...
 
     if ((m = text.match(/\bcreatures target player controls get \+(\d+)\/\+(\d+) until end of turn\. untap them\b/i))) { fx.push({ type: 'pumpAll', p: +m[1], t: +m[2], keywords: [] }, { type: 'untapAll', what: 'creatures' }); }          // Great Oak Guardian: the target player is you (a goldfish has no one else to help)
@@ -557,7 +566,7 @@
     else if ((m = text.match(/creatures you control gain ([a-z ,]+?) until end of turn/i))) fx.push({ type: 'pumpAll', p: 0, t: 0, keywords: kwList(m[1]) });
     if ((m = text.match(/another target creature gains ([a-z ,]+?) until end of turn/i)) && kwList(m[1]).length) fx.push({ type: 'pumpOne', self: false, p: 0, t: 0, keywords: kwList(m[1]) });          // Heliod: lifelink for another creature
     m = text.match(/(~|target creature(?: you control)?|it) gets \+(\d+|x)\/\+(\d+|x)(?: and gains ([a-z ,]+?))? until end of turn/i);
-    if (m) fx.push({ type: 'pumpOne', self: m[1] === '~' || m[1] === 'it', p: num(m[2]), t: num(m[3]), keywords: kwList(m[4]) });
+    if (m) fx.push(Object.assign({ type: 'pumpOne', self: m[1] === '~' || m[1] === 'it', p: num(m[2]), t: num(m[3]), keywords: kwList(m[4]) }, m[1] !== '~' && m[1] !== 'it' && /\. untap it\.?$/i.test(text) ? { untap: true } : {}));          // T-145: Shore Up
 
     if (/search your library for[^.]*(land|Forest|Island|Swamp|Mountain|Plains) cards?/i.test(text)) {
       const sentence = (text.match(/search your library for[^]*?(?:\.|$)[^]*?(?:\.|$)/i) || [text])[0];
@@ -3379,6 +3388,8 @@
       if (/^if you control a commander, you may cast ~ without paying its mana cost/i.test(line)) { a.freeIfCommander = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Fierce Guardianship, Deflecting Swat
       if (/^if an opponent cast three or more spells this turn, you may pay \{0\} rather than pay ~'s mana cost/i.test(line)) { a.freeIfThree = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Mindbreak Trap
       if (a.isInstantSorcery && /^each other player discards a card\. you draw a card for each card discarded this way\.?$/i.test(line)) { a.spellFx.push({ type: 'syphon' }); rec.status = 'ok'; continue; }          // Syphon Mind: one card per other player (T-145)
+      if (a.isInstantSorcery && /^target creature gets -1\/-1 until end of turn\. proliferate\.?$/i.test(line)) { a.spellFx.push({ type: 'shrinkOne', t: 1 }, { type: 'proliferate' }); rec.status = 'ok'; continue; }          // Whisper of the Dross (T-145): the creature dies when its toughness is 1 (the -1/-1 until end of turn is nothing else a goldfish can see)
+      if (a.isInstantSorcery && /^draw two cards\. then discard a card at random unless you pay \{e\}\{e\}\s*\.?$/i.test(line)) { a.spellFx.push({ type: 'draw', n: 2 }, { type: 'energyOr', n: 2 }); rec.status = 'ok'; continue; }          // Rush of Inspiration (T-145)
       if (a.isInstantSorcery) {
         let ln = line, selfEx = false, shuf = false, sm;          // T-145: the last sentence "Exile ~." / "Shuffle ~ into its owner's library." is the spell's own destination (a.selfExile, a.shuffleBack)
         if ((sm = ln.match(/^(.*\.)\s+shuffle ~ into its owner's library\.?$/i))) { ln = sm[1]; shuf = true; }
@@ -3555,6 +3566,9 @@
           if ((pm = rest.match(/^you may pay ((?:\{[^}]+\})+|\d+ life)\. if you do, (.+)$/i)) && !/\bx\b/i.test(pm[1]) && (q => q)(inner(pm[2]))) { const q = inner(pm[2]), lf = pm[1].match(/^(\d+) life$/i); r = { fx: [lf ? { type: 'payThen', life: +lf[1], then: q.fx } : { type: 'payThen', cost: parseCost(pm[1]), costText: pm[1], then: q.fx }], neutral: false }; }
           else if ((pm = rest.match(/^you may sacrifice (a|an|another) (food|creature|artifact)\. if you do, (.+)$/i)) && inner(pm[3])) r = { fx: [{ type: 'sacDo', what: pm[2].toLowerCase(), another: /^another$/i.test(pm[1]), then: inner(pm[3]).fx }], neutral: false };
           else if ((pm = rest.match(/^you may draw a card\. if you do, discard a card\.?$/i))) r = { fx: [{ type: 'mayDo', what: 'draw', why: 'draw a card, then discard a card', then: [{ type: 'draw', n: 1 }, { type: 'discardFor', n: 1, then: [] }] }], neutral: false };
+          else if (/^discard a card\. if you do, draw a card\.?$/i.test(rest)) r = { fx: [{ type: 'discardFor', n: 1, ifDid: true, then: [{ type: 'draw', n: 1 }] }], neutral: false };          // T-145: Shadow of the Goblin
+          else if ((pm = rest.match(/^draw a card\. then discard a card unless there are (\w+) or more cards in your graveyard\.?$/i)) && NUM[pm[1].toLowerCase()]) r = { fx: [{ type: 'draw', n: 1 }, { type: 'discardFor', n: 1, unlessYard: NUM[pm[1].toLowerCase()], then: [] }], neutral: false };          // T-145: Shoreline Looter
+          else if (/^scry 3, then reveal the top card of your library\. you gain life equal to that card's mana value\.?$/i.test(rest)) r = { fx: [{ type: 'scry', n: 3 }, { type: 'revealGain' }], neutral: false };          // T-145: Sifter Wurm
           else if ((pm = rest.match(/^you may discard a card\. if you do, (.+)$/i)) && inner(pm[1])) r = { fx: [{ type: 'discardFor', n: 1, may: true, then: inner(pm[1]).fx }], neutral: false };
         }
         r.fx.push(...thenFx);
@@ -7083,7 +7097,7 @@
       else if (n === 'SRCCOUNTERS') n = source ? (source.counters || 0) + Object.values(source.other || {}).reduce((t, v) => t + (v > 0 ? v : 0), 0) : 0;          // Warden of the Grove
       else if (n === 'HALFLIB') n = Math.ceil(g.library.length / 2);          // T-139: Tamiyo, Inquisitive Student -7
       else if (n === 'COLORLESSC') n = g.battlefield.filter(q => isCreaturePerm(q) && !colorsOf(g, q.card).length).length;          // Tomb of the Spirit Dragon
-      if (f.instead && f.type === 'draw') { const have = f.instead.what === 'lands' ? g.battlefield.filter(q => q.asLand && !q.phased).length : g.battlefield.filter(q => q.card.a.isArtifact && !q.phased).length; if (have >= f.instead.min) n = f.instead.n; }          // T-139: "Draw a card. If you control eight or more lands, draw two cards instead." (Zimone, Tezzeret)
+      if (f.instead && f.type === 'draw') { const have = f.instead.what === 'graveyard' ? Math.max(g.graveyard.length, ...otherPlayers(g).map(o => o.graveyard.length)) : f.instead.what === 'lands' ? g.battlefield.filter(q => q.asLand && !q.phased).length : g.battlefield.filter(q => q.card.a.isArtifact && !q.phased).length; if (have >= f.instead.min) n = f.instead.n; }          // T-139: "Draw a card. If you control eight or more lands, draw two cards instead." (Zimone, Tezzeret)
       if (f.countWhat) n = countWhat(g, f.countWhat, source);
       else if (n === 'GREATESTTOUGHNESS') n = Math.min(10, g.battlefield.filter(isCreaturePerm).reduce((m, q) => Math.max(m, toughnessOf(g, q)), 0));
       else if (n === 'X5') n = 5 * (g.xValue || 1);
@@ -7198,6 +7212,12 @@
           break;
         } break;
         case 'gainLife': gainLife(g, n, ev, source); break;
+        case 'energyOr': {          // Rush of Inspiration: "discard a card at random unless you pay {E}{E}"
+          if ((g.energy || 0) >= f.n) { payEnergy(g, f.n); ev.push({ type: 'note', text: `Paid ${f.n} energy: no discard`, source }); } else if (g.hand.length) discardRandom(g, 1, ev, source ? source.card.name : 'Rush of Inspiration');
+          break; }
+        case 'revealGain': {          // Sifter Wurm: reveal the top card, gain life equal to its mana value
+          const top = g.library[0]; if (!top) break;
+          ev.push({ type: 'note', text: `Revealed ${top.card.name}`, source }); if (top.card.a.mv) gainLife(g, top.card.a.mv, ev, source); break; }
         case 'doubleTwo': { for (const q of doubleTargets(g, f.n || 2)) { const ks = []; if ((q.counters || 0) > 0) ks.push(['+1/+1', q.counters]); for (const [k, v] of Object.entries(q.other || {})) if (v > 0) ks.push([k, v]); for (const [k, v] of ks) addCounters(g, q, k, v, ev, source); ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: doubles the counters on ${q.card.name}`, source }); } break; }          // rules batch 72: Zimone, Paradox Sculptor (each kind doubles; Hardened Scales and Doubling Season apply to the counters put on)
         case 'echoMana': { if (!subject || !isCreaturePerm(subject)) break; const tw = q => ((q.card.type_line || '').split('—')[1] || '').trim().split(/\s+/).filter(Boolean), st = tw(subject), cl = q => hasKw(g, q, 'changeling');
           const k = g.battlefield.filter(q => isCreaturePerm(q) && (q === subject || cl(q) || cl(subject) || tw(q).some(w => st.includes(w)))).length;
@@ -7280,6 +7300,7 @@
           break; }
         case 'discardFor': {          // discard N, then the rest (Bitter Reunion, Toph, Fear of Missing Out, Flow of Knowledge)
           if (f.needOther && !g.battlefield.some(q => q !== source && isCreaturePerm(q))) break;          // Titan of Littjara drew nothing
+          if (f.unlessYard && g.graveyard.length >= f.unlessYard) break;          // Shoreline Looter: threshold
           if (f.may && (g.hand.filter(i => i !== g._casting).length < f.n || (f.need === 'instsorc' && !g.graveyard.some(i => i.card.a.isInstantSorcery)))) break;
           let did = 0;
           const pool = () => g.hand.filter(i => i !== g._casting);          // never the spell being cast
@@ -7289,7 +7310,7 @@
             g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); ev.push({ type: 'note', text: `Discarded ${c.card.name}`, source }); did++;
             if (c.card.a.isLand) landToYard(g, ev, false); madness(g, c, ev); yardShuffle(g, ev);
           }
-          if (f.then && f.then.length && (!f.may || did === f.n)) applyEffects(g, f.then, source, ev, subject);
+          if (f.then && f.then.length && ((!f.may && !f.ifDid) || did === f.n)) applyEffects(g, f.then, source, ev, subject);
           break; }
         case 'discardUnless': {          // Thirst for Knowledge, Compulsive Research, Chart a Course, Gamble
           if (f.random) { discardRandom(g, f.n, ev, source ? source.card.name : 'Gamble'); break; }
@@ -7986,6 +8007,7 @@
             }
           }
           for (const p of targets) addCounters(g, p, kind, n, ev, source);
+          if (f.eotKw) for (const p of targets) { p.eotKw = p.eotKw || new Set(); f.eotKw.forEach(k => p.eotKw.add(k)); }          // T-145: "It gains indestructible until end of turn"
           break;
         }
         case 'tempt': temptRing(g, ev, source); break;
@@ -8025,6 +8047,7 @@
             target.eotKw = target.eotKw || new Set(); (f.keywords || []).forEach(k => target.eotKw.add(k));
             if (f.kwIf && g.battlefield.some(q => isCreaturePerm(q) && powerOf(g, q) >= f.kwIf.minPower)) target.eotKw.add(f.kwIf.kw);          // ferocious
             ev.push({ type: 'pump', perms: [target], p, t, source });
+            if (f.untap && target.tapped) { target.tapped = false; ev.push({ type: 'note', text: `${target.card.name} untaps`, source }); }          // T-145: Shore Up
             if (!source && !g.dry) ownTargeted(g, target, ev);          // a spell (an ability has a source) targeted your creature: Venerated Rotpriest
           }
           break;
