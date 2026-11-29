@@ -2,6 +2,14 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 272,
+      "lines": [
+        "Build tab: the Fastest-win box moved next to the stat tiles, the view goes back to default when you load a different deck, and the previous seeds and Search-again progress stay with each deck (they no longer vanish when the app updates).",
+        "Every card in the built-in decks now reads exactly as written (Chain of Vapor, Comet Storm, Abdel Adrian, Bumi Unleashed and the rest), and about 40 more cards across A to Z read exactly: Karlach, Godo, Grim Reaper's Sprint, From Under the Floorboards, Avacyn's Judgment, Dragonhawk, Consuming Tide, Sun Droplet, Thousand Moons Smithy, Strength of the Tajuru and others.",
+        "Rules fixes: Floorboards makes its Zombies, Dragonhawk deals 2 per unplayed card, Consuming Tide and Bane do what they say, Practiced Offense puts its counters on your creatures, Sun Droplet only gains life after you are dealt damage, and Thousand Moons Smithy needs five tapped creatures or artifacts."
+      ]
+    },
+    {
       "v": 271,
       "lines": [
         "Vines of Vastwood works as written: the creature can't be targeted by your opponents' spells or abilities this turn, and kicked it also gets +4/+4. Kicker is asked as a question when kicking is worth it, and the log says when a spell was cast kicked.",
