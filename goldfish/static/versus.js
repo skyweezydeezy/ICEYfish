@@ -275,7 +275,7 @@
   const tallyNotes = (g, ev, t) => { if (ev.some(e => e.type === 'kill')) { const items = G.turnSummary(g, ev).filter(x => !/WINS/.test(x)); t.visible = items.some(x => /damage|poison|Combo:|Combo steps:|infinite|win the game|loses? the game|out of the game \(|mill|commander damage/i.test(x)); } for (const e of ev) { if (e.type !== 'note' || typeof e.text !== 'string') continue; if (g.pid === 0) { if (/ blocks /.test(e.text)) t.blocks++; else if (/ counters /.test(e.text)) t.counters++; } else if (/^(Destroyed|Exiled|Returned|Bounced) the opponent's /.test(e.text)) t.removal++; } };
   async function findFastest(self, progress, goldfish, nSeeds) {
     const token = ++findToken, say = t => progress && progress(t), meta = window.__isfFastestMeta || {};
-    goldfish = goldfish || window.__isfFindGames || 1500; nSeeds = nSeeds || window.__isfFindSeeds || 30;
+    goldfish = goldfish || window.__isfFindGames || 5000; nSeeds = nSeeds || window.__isfFindSeeds || 30;
     await window.Source.init();
     const stdFile = self.file === meta.standard ? meta.fallback : meta.standard;
     if (!stdFile) throw new Error('the standard opponent is not listed (decks/fastest.json)');
