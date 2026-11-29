@@ -671,10 +671,11 @@
     if (/return up to one target nonland permanent to its owner's hand/i.test(text)) fx.push({ type: 'bounce', what: 'nonland' });          // Karn's Temporal Sundering
     if (/return up to one target artifact, creature, or enchantment to its owner's hand/i.test(text)) fx.push({ type: 'bounce', what: 'nonland' });          // Teferi, Time Raveler
     // Interaction (used in mirror matches; inert against a goldfish): removal, bounce, burn at a creature, edicts, sweepers
-    if ((m = text.match(/\b(destroy|exile) (?:up to one |another )?target (nonland permanent|permanent|creature or planeswalker|artifact or enchantment|artifact|enchantment|planeswalker|(?:non[a-z]+ |attacking |tapped |nontoken )?creature)\b(?! you control)/i))) {
-      const w = m[2].toLowerCase();
-      const what = /nonland/.test(w) ? 'nonland' : w === 'permanent' ? 'permanent' : /creature or planeswalker/.test(w) ? 'creatureOrPw' : /artifact or enchantment/.test(w) ? 'artOrEnch' : w === 'artifact' ? 'artifact' : w === 'enchantment' ? 'enchantment' : w === 'planeswalker' ? 'planeswalker' : 'creature';
+    if ((m = text.match(/\b(destroy|exile) (?:up to one |another )?target (nonland permanent|permanent|creature or planeswalker|artifact or enchantment|artifact|enchantment|planeswalker|(?:(?:non-?[a-z]+,? (?:(?:and|or) )?)+|attacking |tapped )?creature)\b(?! you control)/i))) {
+      const w = m[2].toLowerCase(), excl = /^non/.test(w) && /creature$/.test(w) ? parseExcl(w) : null;          // T-146: "nonblack", "nonartifact", "non-Vampire, non-Werewolf" creature: the colour / type exclusion is kept on the effect
+      const what = excl ? 'creature' : /nonland/.test(w) ? 'nonland' : w === 'permanent' ? 'permanent' : /creature or planeswalker/.test(w) ? 'creatureOrPw' : /artifact or enchantment/.test(w) ? 'artOrEnch' : w === 'artifact' ? 'artifact' : w === 'enchantment' ? 'enchantment' : w === 'planeswalker' ? 'planeswalker' : 'creature';
       const rf = { type: 'removal', how: m[1].toLowerCase(), what };
+      if (excl) rf.excl = excl;
       let gm = text.match(new RegExp('(?:its|that (?:creature|permanent)\'s|their) controller creates ' + NRE + ' (tapped )?(?:(\\d+|x)\\/(\\d+|x) )?([a-z ,]*?)((?:artifact |enchantment )*)creature tokens?(?: with ([a-z ,]+?))?(?=\\.|,|$)', 'i'));
       if (gm) rf.give = parseTokenSpec(gm);
       else if ((gm = text.match(/(?:its|that (?:creature|permanent)'s) controller creates (a|an|one|two|three|\d+) (Treasure|Food|Clue|Map) tokens?/i))) rf.give = { type: 'token', n: num(gm[1]), creature: false, artifact: true, name: gm[2][0].toUpperCase() + gm[2].slice(1).toLowerCase() };
@@ -13016,7 +13017,7 @@
         if (pk === 0) { inst.xZero = true; inst.extraX = 0; } else inst.extraX = pk - 1;
       }
     }
-    const ev = [];
+    const ev = evArr(g);
     let n;
     let flashVictims = null;
     if (inst.flashing && g.graveyard.includes(inst)) {
@@ -14801,7 +14802,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function useAbilities(g) { return acting(g, () => useAbilities0(g)); }          // an ability resolves; then the stack and state-based actions
   function useAbilities0(g) {
-    const ev = [];
+    const ev = evArr(g);
     if (g.timeStopped === g.turn && !g.dry) return ev;
     // The Chain Veil: {4}, {T} lets every planeswalker activate once more this turn (worth it when one has already been used)
     for (const p of (tableHas(g, 'chainVeil') ? g.battlefield.slice() : NONE)) {
@@ -15080,7 +15081,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const atk = g.battlefield.filter(q => canAttack(g, q)).reduce((t, q) => t + Math.max(0, powerOf(g, q)) * (hasKw(g, q, 'double strike') ? 2 : 1), 0);
       if (atk >= 3) g.arbiterHold = g.turn;
     }
-    const ev = [];
+    const ev = evArr(g);
     const before = g.spentThisTurn || 0;
     g.dry = dry;
     for (let guard = 0; guard < 80; guard++) {
@@ -15105,6 +15106,56 @@ g.actSeq = (g.actSeq || 0) + 1;
     return n;
   }
   function canPlayLand(g) { return g.landsPlayedThisTurn < landsAllowed(g) && !handBan(g) && g.hand.some(c => c.card.a.isLand || c.card.a.mdfcLand); }
+
+  // ---------- Replay snapshots (T-148): an opt-in record of the table after each engine event ----------
+  // Off by default: evArr(g) is then a plain [] and nothing else runs (a game plays and fingerprints exactly as before). The replay of a winning turn
+  // switches it on (snapStart); every turn-level event array is then a RecArr whose push takes ONE plain-data copy of the table (all seats) per event
+  // object, kept in a WeakMap keyed by that event. An event merged into a parent array keeps its own snapshot; one pushed in a batch gets the table at
+  // the moment of the push (the state after the whole batch), and one pushed on a plain array has none (the viewer then shows the nearest earlier one).
+  // A snapshot copies the permanents (as cloneState does) and lists the zones' cards; the cards themselves are shared, read-only card data.
+  const SNAP = { rec: null };
+  class RecArr extends Array {
+    static get [Symbol.species]() { return Array; }
+    push(...xs) { const n = super.push(...xs); snapTake(xs); return n; }
+  }
+  function evArr(g, init) {
+    if (SNAP.rec && !g.dry && SNAP.rec.games.includes(g)) { const a = new RecArr(); if (init) a.push(...init); return a; }
+    return init ? init : [];
+  }
+  function evSnap(g, e) { if (SNAP.rec && !g.dry && SNAP.rec.games.includes(g)) snapTake([e]); return e; }
+  function snapTake(xs) {
+    const r = SNAP.rec; if (!r || r.n >= r.cap) return;
+    let s = null;
+    for (const e of xs) if (e && typeof e === 'object' && !r.map.has(e)) { if (!s) { s = snapTable(r.games); r.n++; } r.map.set(e, s); }
+  }
+  // a permanent's copy is shared with the previous snapshot while none of its own fields changed (most of a table does not change between two events)
+  const shallowSame = (a, b) => { if (a === b) return true; if (!a || !b) return false; let n = 0; for (const k in a) { if (a[k] !== b[k]) return false; n++; } for (const k in b) n--; return n === 0; };
+  function snapCopy(p) {
+    const m = SNAP.rec.pc, c = m.get(p);
+    if (c && shallowSame(p, c) && shallowSame(p.other, c.other)) return c;
+    const n = {}; for (const k in p) { const v = p[k]; n[k] = k === 'other' && v ? Object.assign({}, v) : v instanceof Set ? new Set(v) : Array.isArray(v) ? v.slice() : v; }
+    m.set(p, n); return n;
+  }
+  function snapTable(games) {
+    return games.map(x => ({
+      pid: x.pid, dead: !!x.dead, life: x.life, poison: x.poison || 0, turn: x.turn, mulligans: x.mulligans || 0,
+      battlefield: x.battlefield.map(snapCopy),
+      hand: x.hand.slice(), graveyard: x.graveyard.slice(), exile: x.exile.slice(), command: x.command.slice(),
+      library: x.library.length, libTop: x.library[0] || null, ring: x.ring ? Object.assign({}, x.ring) : null, floating: (x.floating || []).slice(),
+    }));
+  }
+  // cap: the most snapshots kept (one per event batch); past it events simply have none
+  function snapStart(games, cap) { SNAP.rec = { games, cap: cap || 400, n: 0, map: new WeakMap(), pc: new WeakMap() }; return SNAP.rec; }
+  function snapStop() { const r = SNAP.rec; SNAP.rec = null; return r; }
+  const snapOf = (r, e) => (r && e && typeof e === 'object' && r.map.get(e)) || null;
+  // the games as they stood in a snapshot: views over the real games, with the table's zones from the snapshot (for the table's own renderer)
+  function snapView(games, snap) {
+    return games.map((g, i) => {
+      const s = snap && snap[i]; if (!s) return g;
+      const lib = new Array(s.library); if (s.library) lib[0] = s.libTop;
+      return Object.assign(Object.create(g), { dead: s.dead, life: s.life, poison: s.poison, battlefield: s.battlefield, hand: s.hand, graveyard: s.graveyard, exile: s.exile, command: s.command, library: lib, ring: s.ring, floating: s.floating });
+    });
+  }
 
   function cloneState(g) {
     // a dry run must never touch the other player: give the copy its own stand-in opponent and match record
@@ -15322,7 +15373,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return np;
   }
   function playLandCard(g, inst, asMdfc) {
-    const ev = [];
+    const ev = evArr(g);
     if (g.hand.includes(inst)) g.hand.splice(g.hand.indexOf(inst), 1);
     else if (g.library[0] === inst) { g.library.shift(); const sl = g.battlefield.find(q => q.card.a.statics.landsFromTop || (q.card.a.citadel && q.card.a.topLook) || chipOn(g, q)); ev.push({ type: 'note', text: `${inst.card.name} played from the top of the library${sl ? ' (' + sl.card.name + ')' : ''}` }); }          // T-135
     const perm = enterWithTriggers(g, inst, { asMdfcLand: asMdfc }, ev);
@@ -15334,7 +15385,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry) { const hg = [g].concat(otherPlayers(g)).reduce((t, x) => t + (tableHas(x, 'hornGreed') ? x.battlefield.filter(q => q.card.a.hornGreed) : []).length, 0); if (hg) draw(g, hg, []); }          // Horn of Greed: the player who played the land draws
     if (!g.dry && inst.temp != null) for (const q of (tableHas(g, 'pactBoon') ? g.battlefield.filter(x => x.card.a.pactBoon) : [])) createTokens(g, { type: 'token', n: 1, tapped: false, creature: false, name: 'Treasure', artifact: true }, 1, [], q);          // Prosper: a land played from exile
     if (!g.landThisTurn) g.landThisTurn = { inst, perm };
-    return { type: 'land', inst, perm, mdfc: asMdfc, ev };
+    return evSnap(g, { type: 'land', inst, perm, mdfc: asMdfc, ev });
   }
   function playLand(g) {
     if (!canPlayLand(g)) return null;
@@ -15674,7 +15725,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     g.protAll = false; g.lifeLock = false; if (g.phased && g.phased.length) { g.battlefield.push(...g.phased); g.phased = null; touch(g); }          // The One Ring, Teferi's Protection end; phased-out permanents phase in before the untap step
     g.pirateHits = 0; g.attackedThisTurn = false; g.atkMax = 0; g._extraAtk = []; g.oppLostTurn = 0;
     emptyPool(g, true); g.spentThisTurn = 0; g.landThisTurn = null; g.landsPlayedThisTurn = 0; g.extraLandsThisTurn = 0; g.extraCombats = 0; g.landOnlyNext = false; g.nontokenCreatureEnters = 0; g.spellsCast = 0; g.lifeGainedThisTurn = 0; g.extortOwed = 0; g.combatDone = false; g.isCast = 0; g.pwBonus = 0;
-    const ev = [{ type: 'untap' }, ...faraEv];
+    const ev = evArr(g, [{ type: 'untap' }, ...faraEv]);
     if (tableHas(g, 'aangLeave')) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield.slice()) if (q.transformNext) { q.transformNext = false; transformPerm(x, q, ev); }          // "transform Aang at the beginning of the next upkeep": any player's
     (g.match || g).discardSeen = false;                                                   // "if a player discarded a card this turn": a new turn
     ghostTurn(g, ev);                                                                     // the goldfish opponent's turn happened just before this one
@@ -15872,7 +15923,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function combat(g) { return acting(g, () => { g._inCombat = true; try { return combat0(g); } finally { g._inCombat = false; } }); }          // _inCombat: "if it's your main phase" (Grim Reaper's Sprint)
   function combat0(g) {
-    const ev = [];
+    const ev = evArr(g);
     emptyPool(g);          // T-101: the first main phase ends (or the previous combat's step)
     if (g.timeStopped === g.turn && !g.dry) return ev;          // Time Stop, Mindslaver: no combat
     if (g.combatPre === g.turn) { g.combatPre = null; g.combatDone = true; } else { combatStart(g, ev); settle(g, ev); }          // beginning of combat: its triggers resolve before attackers are declared
@@ -16171,7 +16222,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function postCombat(g) { return acting(g, () => postCombat0(g)); }
   function postCombat0(g) {
-    const ev = [];
+    const ev = evArr(g);
     if (g.timeStopped === g.turn && !g.dry) return ev;
     if (!g.dry) for (const k of (tableHas(g, 'roleSurvival') ? g.battlefield.filter(q => q.card.a.roleSurvival && q.tapped) : [])) addCounters(g, k, '+1/+1', 1, ev, k);          // rules batch 60: Reluctant Role Model's survival
     if (!g.dry) for (const k of (tableHas(g, 'konaSurvival') ? g.battlefield.filter(q => q.card.a.konaSurvival && q.tapped) : [])) { const c = g.hand.filter(i => i.card.a.isPermanent && !i.card.a.isLand && !castBlocked(g, i)).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];          // Kona, Rescue Beastie: survival
@@ -16273,7 +16324,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const p of g.battlefield.slice()) if (p.exileEnd) leavePerm(g, p, [], 'exile');
     for (const p of g.battlefield.slice()) if (p.handEnd) { p.handEnd = false; leavePerm(g, p, [], 'hand'); }          // T-139: Nahiri, the Harbinger -8
     if (g.liesaBack && g.liesaBack.length) for (const i of g.liesaBack.splice(0)) { const gi = g.graveyard.indexOf(i); if (gi >= 0) { g.graveyard.splice(gi, 1); g.hand.push(i); } }          // Liesa, Forgotten Archangel
-    const necroEv = [];
+    const necroEv = evArr(g);
     if (g.flickering && g.flickering.length) { for (const i of g.flickering.splice(0)) { const np = enterWithTriggers(g, i, {}, necroEv); np.sick = false; } }
     if (pol(g, 'fetchHold') === 'untilEnd' || pol(g, 'fetchHold') === 'whenShuffleHelps') crackHeld(g, necroEv); necroDig(g, necroEv);
     if (g.opp) emptyPool(g, true);          // T-101: the end step and the cleanup step: the turn is over
@@ -17539,6 +17590,20 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (p.card.commander) s += 3;
     return s;
   }
+  // T-146: "destroy target nonblack creature" and kin. parseExcl reads the "non-" words (colour, card type, creature type); exclOk says whether a permanent passes.
+  const EXCL_COL = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }, EXCL_TYPE = new Set(['artifact', 'land', 'legendary', 'token', 'creature', 'enchantment', 'planeswalker']);
+  function parseExcl(w) {
+    const ex = { col: [], not: [], sub: [] };
+    for (const m of w.matchAll(/non-?([a-z]+)/g)) { const x = m[1]; if (EXCL_COL[x]) ex.col.push(EXCL_COL[x]); else if (EXCL_TYPE.has(x)) ex.not.push(x); else ex.sub.push(x[0].toUpperCase() + x.slice(1)); }
+    return ex.sub.includes('Outlaw') ? null : ex;          // "non-outlaw" (Shoot the Sheriff) is a group of five creature types: not expressed, so no approximation
+  }
+  function exclOk(g, o, p, ex) {
+    if (!ex) return true;
+    const a = p.card.a, cs = colorsOf(o, p.card);
+    if (ex.col.some(c => cs.includes(c))) return false;
+    for (const t of ex.not) if (t === 'artifact' ? a.isArtifact : t === 'land' ? p.asLand : t === 'legendary' ? a.isLegendary : t === 'token' ? p.token : t === 'creature' ? isCreaturePerm(p) : t === 'enchantment' ? a.isEnchantment : a.isPlaneswalker) return false;
+    return !ex.sub.some(t => hasCreatureType(p.card, t));
+  }
   function removalTargets(g, f) {
     const d = g.opp, out = [];
     if (!d) return out;
@@ -17553,6 +17618,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.mvMax != null && (p.card.a.mv || 0) > (f.revolt && g.leftSeq === turnSeq(g) ? f.revolt : f.mvMax)) continue;          // Fatal Push: 2 or less, 4 or less with revolt
       if (f.colorless && colorsOf(d, p.card).length) continue;          // Goblin Cratermaker: colorless only
       if (f.nonblack && colorsOf(d, p.card).includes('B')) continue;          // Reckless Spite: nonblack creatures
+      if (f.excl && !exclOk(g, d, p, f.excl)) continue;          // T-146: Doom Blade, Go for the Throat, Cast Down ...
       if (f.nontoken && p.token) continue;          // Skyclave Apparition
       if (f.noncreature && isCreaturePerm(p)) continue;          // Thief of Existence
       if (f.how === 'destroy' && indestructible(d, p)) continue;
@@ -17595,7 +17661,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // CR 608.2b: the target must still be on the battlefield, of the right kind and not hexproof / shroud / protected now
   function lockLegal(g, t, f) {
     const o = holderOf(g, t);
-    return !!o && (f.noTarget || o === g || targetable(o, t)) && (f.what !== 'creature' || isCreaturePerm(t)) && !(f.nonblack && colorsOf(o, t.card).includes('B'));
+    return !!o && (f.noTarget || o === g || targetable(o, t)) && (f.what !== 'creature' || isCreaturePerm(t)) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl));
   }
   const lockLegalCtr = (g, t) => !!t && g.battlefield.includes(t) && isCreaturePerm(t);          // T-143 (B): counters go on your own creature, which must still be there
   // T-143 group F: a card in a graveyard stays a legal target while it is still in that graveyard (CR 608.2b)
@@ -19300,7 +19366,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     payEnergy, tutorOptions, removalTargets, counterTarget, discardValue, maxHandSize, cleanupDiscard, newPod, podTurn, podTurnPre, podTurnPost, previewAttack, beginCombatOnly,
     postCombatTriggers, chosenOf, COLOR_NAME, chosenFor, deckTribes, cardForTribe, instantSpeedFor, chainVeilState, useChainVeil, loyaltyState, useLoyalty, autoLoyalty, activateLoyalty, landcycleCard, transmuteCard, cycleLands, transmuteTargets, faceChoice, castBackFace, canCastBack, backFaceCost, faceCards,
     dealOpening, keepOpening, mullCost, podFocus, podAlive, podMonteCarlo, podMonteCarloPart, podMonteCarloMerge, podLog, turnSummary, eliminate, canAttack,
-    parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, ABIL_STATS, instantPick, priorityRound, yardCastable, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
+    snapStart, snapStop, snapOf, snapView, parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, ABIL_STATS, instantPick, priorityRound, yardCastable, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
   };
   Object.assign(api, { controllerOf, sendHome, handOver, stealPermToOpp, nextTs, grantKw, loseKw, kwCut, copiableCard, humilityTs, humilityBase, answerAttack, resolveSpell });          // T-146 part C (kept out of the list above)
   api.setFuzzy = setFuzzy; api.fuzzyMatch = fzMatch; api.fuzzyShape = fzShape;          // T-131 (kept out of the list above)
