@@ -7,17 +7,21 @@ const D = path.join(ROOT, 'goldfish', 'static', 'data', 'sets');
 const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), store = {};
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
-const NAMES = ['Lord of the Nazgûl', 'Mizzix of the Izmagnus', 'Omnath, Locus of All', 'Oskar, Rubbish Reclaimer', 'Narset, Enlightened Master', 'Loot, the Key to Everything', 'Noctis, Prince of Lucis', 'Lady Octopus, Inspired Inventor', 'Othelm, Sigardian Outcast', 'Old Stickfingers', 'Minsc, Beloved Ranger', 'Koll, the Forgemaster', "Mm'menon, the Right Hand"];
+const NAMES = ['Lord of the Nazgûl', 'Mizzix of the Izmagnus', 'Omnath, Locus of All', 'Oskar, Rubbish Reclaimer', 'Narset, Enlightened Master', 'Loot, the Key to Everything', 'Noctis, Prince of Lucis', 'Lady Octopus, Inspired Inventor', 'Othelm, Sigardian Outcast', 'Old Stickfingers', 'Minsc, Beloved Ranger', 'Koll, the Forgemaster', "Mm'menon, the Right Hand", "Light-Paws, Emperor's Voice", 'Ojer Axonil, Deepest Might // Temple of Power', 'Nick Fury, Agent of S.H.I.E.L.D.'];
 const card = (name, type, text, extra) => Object.assign({ name, type_line: type, oracle_text: text, mana_cost: '', cmc: 0, colors: [], color_identity: [], keywords: [], qty: 1, rarity: 'common' }, extra || {});
 const ROD = card('Homebrew Rod', 'Artifact', '{T}: Add {C}.', { mana_cost: '{1}', cmc: 1, qty: 3 });
 const ENGINE = card('Homebrew Engine', 'Artifact', '{T}: Add {C}{C}.', { mana_cost: '{3}', cmc: 3, qty: 2 });
 const BLADE = card('Homebrew Blade', 'Artifact — Equipment', 'Equipped creature gets +1/+0.\nEquip {1}', { mana_cost: '{1}', cmc: 1, qty: 2 });
 const PEEK = card('Homebrew Peek', 'Sorcery', 'Draw a card.', { mana_cost: '{U}', cmc: 1, colors: ['U'], qty: 4 });
+const MANTLE = card('Homebrew Mantle', 'Enchantment — Aura', 'Enchant creature\nEnchanted creature gets +1/+1.', { mana_cost: '{1}{W}', cmc: 2, colors: ['W'], qty: 2 });
+const VEIL = card('Homebrew Veil', 'Enchantment — Aura', 'Enchant creature\nEnchanted creature gets +0/+2.', { mana_cost: '{W}', cmc: 1, colors: ['W'], qty: 2 });
+const GRAND = card('Homebrew Grand Mantle', 'Enchantment — Aura', 'Enchant creature\nEnchanted creature gets +3/+3.', { mana_cost: '{3}{W}', cmc: 4, colors: ['W'], qty: 1 });
+const GREENBOLT = card('Homebrew Thorn', 'Instant', 'Homebrew Thorn deals 3 damage to any target.', { mana_cost: '{G}', cmc: 1, colors: ['G'], qty: 2 });
 const SPARK = card('Homebrew Spark', 'Sorcery', 'Draw a card.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], qty: 20 });
 const BOLT = card('Homebrew Bolt', 'Instant', 'Homebrew Bolt deals 3 damage to any target.', { mana_cost: '{R}', cmc: 1, colors: ['R'], qty: 5 });
 const FOREST = card('Forest', 'Basic Land — Forest', '{T}: Add {G}.', { qty: 10 });
 const SWAMP = card('Swamp', 'Basic Land — Swamp', '{T}: Add {B}.', { qty: 10 });
-const cards = NAMES.map(find).concat([SPARK, BOLT, PEEK, ROD, ENGINE, BLADE, FOREST, SWAMP]);
+const cards = NAMES.map(find).concat([GREENBOLT, MANTLE, VEIL, GRAND, SPARK, BOLT, PEEK, ROD, ENGINE, BLADE, FOREST, SWAMP]);
 const deck = G.buildDeck(cards, []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 let pass = 0, fail = 0;
@@ -189,6 +193,60 @@ T("Mm'menon, the Right Hand: artifacts tap for {U} only to cast spells from anyw
   check('the same spell cast from the graveyard is paid with the Blade\'s {U}', !b.hand.includes(p2) && b.graveyard.includes(p2) && bl.tapped === true, 'tapped ' + bl.tapped);
   const [c] = duel(); const bl3 = putOn(c, 'Homebrew Blade'); const p3 = inst(c, 'Homebrew Peek'); c.graveyard = [p3]; G.grantPlay(c, p3, { until: 'turn', from: 'graveyard', backYard: true }); G.castCard(c, p3);
   check('without Mm\'menon the Blade makes no mana', c.hand.includes(p3) && bl3.tapped === false, 'tapped ' + bl3.tapped);
+});
+
+T("Light-Paws, Emperor's Voice: a cast Aura fetches a cheaper-or-equal Aura with a new name, attached to Light-Paws", () => {
+  const [a] = duel(); const lp = putOn(a, "Light-Paws, Emperor's Voice"); const m = inst(a, 'Homebrew Mantle'), v = inst(a, 'Homebrew Veil'), m2 = inst(a, 'Homebrew Mantle'), gr = inst(a, 'Homebrew Grand Mantle');
+  a.hand = [m]; a.library.unshift(m2, gr, v); mana(a, 2); const ev = G.castCard(a, m) || [];
+  const veil = a.battlefield.find(q => q.inst === v);
+  check('the Mantle was cast and the Veil (mv 1, a different name) came in attached to Light-Paws', !!veil && veil.attachedTo === lp.iid, veil && veil.attachedTo);
+  check('the same-name Mantle (mv 2) and the Grand Mantle (mv 4) stayed in the library', a.library.includes(m2) && a.library.includes(gr));
+  check('a log line says it was attached', evs(ev, 'note').some(e => /Homebrew Veil enters attached to Light-Paws, Emperor's Voice/.test(e.text)), evs(ev, 'note').map(e => e.text).join('|').slice(0, 160));
+  const [b] = duel(); const lp2 = putOn(b, "Light-Paws, Emperor's Voice"); const m3 = inst(b, 'Homebrew Mantle'), v3 = inst(b, 'Homebrew Veil'); b.library.unshift(v3); const am = putOn(b, 'Homebrew Mantle');
+  check('an Aura that entered without being cast does not trigger the search', b.library.includes(v3) && !b.battlefield.some(q => q.inst === v3));
+});
+
+T('Ojer Axonil: a red source dealing less noncombat damage than his power to an opponent deals his power; other colours do not', () => {
+  const [a, b] = duel(); const ax = putOn(a, 'Ojer Axonil, Deepest Might // Temple of Power'); const pw = G.powerOf(a, ax); check('Ojer Axonil has power 4', pw === 4, pw);
+  b.life = 40; a.opp = b; const bolt = inst(a, 'Homebrew Bolt'); a.hand = [bolt]; a.floating = [{ src: null, colors: new Set(['R']), floating: true }];
+  const d0 = a.damage || 0, ev = G.castCard(a, bolt) || [];
+  const dealt = evs(ev, 'damage').reduce((t, e) => t + e.n, 0);
+  check('a 3-damage red Bolt to the opponent deals 4', dealt === 4, dealt);
+  check('a log line says it became 4', evs(ev, 'note').some(e => /3 noncombat damage to an opponent becomes 4/.test(e.text)));
+  check('the red damage is counted for the Temple (4)', a.redNc && a.redNc.turn === a.turn && a.redNc.n === 4, JSON.stringify(a.redNc));
+  const [c, d] = duel(); putOn(c, 'Ojer Axonil, Deepest Might // Temple of Power'); c.opp = d; const th = inst(c, 'Homebrew Thorn'); c.hand = [th]; c.floating = [{ src: null, colors: new Set(['G']), floating: true }];
+  const ev2 = G.castCard(c, th) || []; const dealt2 = evs(ev2, 'damage').reduce((t, e) => t + e.n, 0);
+  check('a green source is not replaced (3 stays 3)', dealt2 === 3 && !c.redNc, dealt2 + ' ' + JSON.stringify(c.redNc));
+  const [e, f] = duel(); e.opp = f; const bolt3 = inst(e, 'Homebrew Bolt'); e.hand = [bolt3]; e.floating = [{ src: null, colors: new Set(['R']), floating: true }]; const ev3 = G.castCard(e, bolt3) || [];
+  check('without Ojer Axonil: 3 damage', evs(ev3, 'damage').reduce((t, x) => t + x.n, 0) === 3);
+});
+
+T('Nick Fury: power-up puts two counters, looks at seven and may put a Hero, Equipment or Vehicle onto the battlefield; once only', () => {
+  const [a] = duel(); const nick = putOn(a, 'Nick Fury, Agent of S.H.I.E.L.D.'); const ab = nick.card.a.activated.find(x => x.powerUp);
+  check('the ability exists: {W}{U}{B}{R}{G}, power-up (once)', !!ab && ab.cost.pips.length === 5 && ab.exhaust);
+  const blade = inst(a, 'Homebrew Blade'); a.library.unshift(inst(a, 'Homebrew Spark'), inst(a, 'Forest'), blade, inst(a, 'Homebrew Bolt'), inst(a, 'Swamp'), inst(a, 'Forest'), inst(a, 'Homebrew Spark')); const n0 = a.library.length;
+  const ev = []; G.applyEffects(a, ab.fx, nick, ev, null);
+  check('two +1/+1 counters on Nick Fury', nick.counters === 2, nick.counters);
+  check('the Equipment came onto the battlefield', a.battlefield.some(q => q.inst === blade));
+  check('the other six went to the bottom of the library (7 looked at, 1 taken)', a.library.length === n0 - 1 && !a.library.slice(0, 5).some(i => i === blade), a.library.length);
+  check('a log line says what was found', evs(ev, 'note').some(e => /Homebrew Blade is put onto the battlefield from the top 7 cards/.test(e.text)));
+  const [b] = duel(); const n2 = putOn(b, 'Nick Fury, Agent of S.H.I.E.L.D.'); const ab2 = n2.card.a.activated.find(x => x.powerUp); b.library.unshift(...[1, 2, 3, 4, 5, 6, 7].map(() => inst(b, 'Forest')));
+  const e2 = []; G.applyEffects(b, ab2.fx, n2, e2, null); check('nothing to find: counters still come, a log line says so', n2.counters === 2 && evs(e2, 'note').some(e => /found no Hero, Equipment, or Vehicle/.test(e.text)));
+});
+
+T('Nick Fury (a person): the power-up costs {W} less the turn he enters, can be used once only, and is listed in the ability menu', () => {
+  const [a] = duel(); a.ask = () => undefined; const nick = putOn(a, 'Nick Fury, Agent of S.H.I.E.L.D.'); nick.enteredTurn = a.turn;
+  for (const c of ['U', 'B', 'R', 'G']) a.floating.push({ src: null, colors: new Set([c]), floating: true });
+  let m = G.abilityMenu(a, nick); const it = m.find(x => /look at the top seven/i.test(x.label || ''));
+  check('listed, and payable with {U}{B}{R}{G} only (entered this turn)', !!it && it.ok, it && (it.why || it.label));
+  const i = m.indexOf(it); a.library.unshift(...[1, 2, 3, 4, 5, 6, 7].map(() => inst(a, 'Forest')));
+  const ev = G.useAbility(a, nick, i); check('it was used: two counters', !!ev && nick.counters === 2, nick.counters);
+  for (const c of ['W', 'U', 'B', 'R', 'G']) a.floating.push({ src: null, colors: new Set([c]), floating: true });
+  m = G.abilityMenu(a, nick); const it2 = m.find(x => /look at the top seven/i.test(x.label || ''));
+  check('a second time: not allowed (only once)', !!it2 && !it2.ok && /only once/.test(it2.why || ''), it2 && it2.why);
+  const [b] = duel(); b.ask = () => undefined; const n2 = putOn(b, 'Nick Fury, Agent of S.H.I.E.L.D.'); n2.enteredTurn = b.turn - 2;
+  for (const c of ['U', 'B', 'R', 'G']) b.floating.push({ src: null, colors: new Set([c]), floating: true });
+  const it3 = G.abilityMenu(b, n2).find(x => /look at the top seven/i.test(x.label || '')); check('another turn: full cost, {U}{B}{R}{G} is not enough', !!it3 && !it3.ok, it3 && it3.why);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
