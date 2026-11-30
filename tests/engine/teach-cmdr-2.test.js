@@ -16,8 +16,11 @@ const FOREST = card('Forest', 'Basic Land — Forest', '{T}: Add {G}.', { mana_c
 const MOUNTAIN = card('Mountain', 'Basic Land — Mountain', '{T}: Add {R}.', { mana_cost: '', cmc: 0, qty: 30, produced_mana: ['R'] });
 const DESERT = card('Test Desert', 'Land — Desert', '{T}: Add {C}.', { mana_cost: '', cmc: 0, produced_mana: ['C'] });
 const GEAR = card('Test Gizmo', 'Artifact', '{T}: Add {C}{C}{C}.', { mana_cost: '{2}', cmc: 2, produced_mana: ['C'] });
-const NAMES = ['Flubs, the Fool', 'Katara, Waterbending Master', 'Halana, Kessig Ranger', 'Jan Jansen, Chaos Crafter', 'Jaws, Relentless Predator', 'Jeska, Thrice Reborn', 'Gorma, the Gullet', 'Hazezon, Shaper of Sand', 'Kess, Dissident Mage'];
-const cards = NAMES.map(get).concat([BEAR, BIG, BOLT, FOREST, MOUNTAIN, DESERT, GEAR]);
+const ISLAND = card('Island', 'Basic Land — Island', '{T}: Add {U}.', { mana_cost: '', cmc: 0, qty: 30, produced_mana: ['U'] });
+const WIZ = card('Test Wizard', 'Creature — Human Wizard', '', { mana_cost: '{U}', cmc: 1, power: '1', toughness: '1', colors: ['U'] });
+const LEG = n => card(n, 'Legendary Creature — Elf', '', { mana_cost: '{1}', cmc: 1, power: '1', toughness: '1' });
+const NAMES = ['Extus, Oriq Overlord // Awaken the Blood Avatar', 'Kalamax, the Stormsire', 'Ketramose, the New Dawn', "Hashaton, Scarab's Fist", 'Inalla, Archmage Ritualist', 'Kethis, the Hidden Hand', 'Flubs, the Fool', 'Katara, Waterbending Master', 'Halana, Kessig Ranger', 'Jan Jansen, Chaos Crafter', 'Jaws, Relentless Predator', 'Jeska, Thrice Reborn', 'Gorma, the Gullet', 'Hazezon, Shaper of Sand', 'Kess, Dissident Mage'];
+const cards = NAMES.map(get).concat([BEAR, BIG, BOLT, FOREST, MOUNTAIN, DESERT, GEAR, ISLAND, WIZ, LEG('Elf One'), LEG('Elf Two'), LEG('Elf Three')]);
 const deck = G.buildDeck(cards, []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };
 let pass = 0, fail = 0;
@@ -168,6 +171,104 @@ T('Kess: the instant cast from the graveyard is exiled, not put back in the grav
   g.life = 40; G.castPhase(g);
   check('the Bolt was cast from the graveyard (3 damage)', b.life === 37, b.life);
   check('and it is in exile, not the graveyard', g.exile.some(i => i.card.name === 'Test Bolt') && !g.graveyard.some(i => i.card.name === 'Test Bolt'), 'exile ' + g.exile.length + ' yard ' + g.graveyard.length);
+});
+
+T('Extus: casting an instant returns a nonlegendary creature card (not a legendary one) from the graveyard', () => {
+  const [g, b] = oppBoard(); putOn(g, 'Extus, Oriq Overlord // Awaken the Blood Avatar'); lands(g, 1, 'Mountain'); g.hand = [inst(g, 'Test Bolt')];
+  g.graveyard = [inst(g, 'Elf One'), inst(g, 'Grizzly Bears')];
+  G.castCard(g, g.hand[0], true); G.flushLeaves(g, []);
+  check('the Grizzly Bears came back to hand', g.hand.some(i => i.card.name === 'Grizzly Bears') && !g.graveyard.some(i => i.card.name === 'Grizzly Bears'), g.hand.map(i => i.card.name).join(','));
+  check('the legendary Elf stays', g.graveyard.some(i => i.card.name === 'Elf One'));
+});
+T('Extus: only legendary creatures in the graveyard: nothing returns', () => {
+  const [g, b] = oppBoard(); putOn(g, 'Extus, Oriq Overlord // Awaken the Blood Avatar'); lands(g, 1, 'Mountain'); g.hand = [inst(g, 'Test Bolt')]; g.graveyard = [inst(g, 'Elf One')];
+  G.castCard(g, g.hand[0], true); G.flushLeaves(g, []);
+  check('nothing in hand', !g.hand.some(i => i.card.name === 'Elf One'), g.hand.length);
+});
+
+T('Kalamax: the first instant each turn is copied while it is tapped; each copy of an instant gives a +1/+1 counter', () => {
+  const [g, b] = oppBoard(); const k = putOn(g, 'Kalamax, the Stormsire'); k.tapped = true; lands(g, 2, 'Mountain'); g.hand = [inst(g, 'Test Bolt'), inst(g, 'Test Bolt')];
+  const l0 = b.life; G.castCard(g, g.hand[0], true); G.flushLeaves(g, []);
+  check('the Bolt and its copy: 6 damage', b.life === l0 - 6, l0 + ' -> ' + b.life);
+  check('Kalamax got a +1/+1 counter for the copy', (k.counters || 0) === 1, k.counters);
+  const l1 = b.life; G.castCard(g, g.hand[0], true); G.flushLeaves(g, []);
+  check('the second instant this turn is not copied', b.life === l1 - 3, l1 + ' -> ' + b.life);
+});
+T('Kalamax: untapped, no copy', () => {
+  const [g, b] = oppBoard(); const k = putOn(g, 'Kalamax, the Stormsire'); lands(g, 1, 'Mountain'); g.hand = [inst(g, 'Test Bolt')]; const l0 = b.life;
+  G.castCard(g, g.hand[0], true); G.flushLeaves(g, []);
+  check('only the 3 damage, no counter', b.life === l0 - 3 && !(k.counters > 0), b.life + ' ' + k.counters);
+});
+
+T('Ketramose: cannot attack or block with fewer than seven cards in exile', () => {
+  const g = bare(3); const k = putOn(g, 'Ketramose, the New Dawn'); g.exile = []; for (let i = 0; i < 6; i++) g.exile.push(inst(g, 'Forest'));
+  check('6 in exile: cannot attack', !G.canAttack(g, k));
+  g.exile.push(inst(g, 'Forest'));
+  check('7 in exile: can attack', G.canAttack(g, k));
+});
+T('Ketramose: a card exiled from a graveyard on your turn draws a card and loses 1 life', () => {
+  const [g, b] = oppBoard(); putOn(g, 'Ketramose, the New Dawn'); lib(g, 'Forest', 3); b.graveyard = [inst(b, 'Grizzly Bears')]; const l0 = g.life; G.useAbilities(g);
+  G.applyEffects(g, [{ type: 'yardExileOne' }], null, [], null); G.useAbilities(g);
+  check('the Bears are exiled', b.exile.some(i => i.card.name === 'Grizzly Bears') || g.exile.some(i => i.card.name === 'Grizzly Bears'));
+  check('you drew a card and lost 1 life', g.hand.length === 1 && g.life === l0 - 1 + (g.life - (l0 - 1) > 0 ? 0 : 0) && g.library.length === 2, g.hand.length + ' ' + (l0 - g.life));
+});
+T('Ketramose: a permanent exiled from the battlefield counts too, a card going elsewhere does not', () => {
+  const [g, b] = oppBoard(); putOn(g, 'Ketramose, the New Dawn'); lib(g, 'Forest', 3); const v = putOn(b, 'Grizzly Bears');
+  G.leavePerm(b, v, [], 'graveyard'); G.flushLeaves(b, []); G.useAbilities(g);
+  check('a creature dying draws nothing', g.hand.length === 0);
+  const w = putOn(b, 'Grizzly Bears'); G.leavePerm(b, w, [], 'exile'); G.flushLeaves(b, []); G.useAbilities(g);
+  check('a creature exiled from the battlefield draws one', g.hand.length === 1, g.hand.length);
+});
+
+T('Hashaton: discard a creature card, pay {2}{U}: a tapped 4/4 black Zombie copy', () => {
+  const g = bare(3); putOn(g, "Hashaton, Scarab's Fist"); lands(g, 2); lands(g, 1, 'Island'); g.hand = [inst(g, 'Big Dragon')];
+  G.applyEffects(g, [{ type: 'discardFor', n: 1, then: [] }], null, [], null); G.flushLeaves(g, []); G.useAbilities(g);
+  const t = g.battlefield.find(q => q.token && /Big Dragon/.test(q.card.name));
+  check('a token copy of Big Dragon', !!t);
+  check('it is a tapped 4/4 black Zombie', t && t.tapped && G.powerOf(g, t) === 4 && G.toughnessOf(g, t) === 4 && G.colorsOf(g, t.card).join() === 'B' && /\bZombie\b/.test(t.card.type_line) && !/\bDragon\b/.test(t.card.type_line), t && (t.tapped + ' ' + G.powerOf(g, t) + '/' + G.toughnessOf(g, t) + ' ' + t.card.type_line + ' ' + G.colorsOf(g, t.card)));
+  check('{2}{U} was paid', g.battlefield.filter(q => q.asLand && q.tapped).length === 3);
+});
+T('Hashaton: a noncreature discard does nothing', () => {
+  const g = bare(3); putOn(g, "Hashaton, Scarab's Fist"); lands(g, 2); lands(g, 1, 'Island'); g.hand = [inst(g, 'Test Bolt')];
+  G.applyEffects(g, [{ type: 'discardFor', n: 1, then: [] }], null, [], null); G.flushLeaves(g, []); G.useAbilities(g);
+  check('no token, no mana spent', !g.battlefield.some(q => q.token) && !g.battlefield.some(q => q.asLand && q.tapped));
+});
+
+T('Inalla: a nontoken Wizard entering makes a hasty token copy for {1} while Inalla is in the command zone', () => {
+  const g = bare(3); g.command = [inst(g, 'Inalla, Archmage Ritualist')]; lands(g, 1);
+  const w = G.enterWithTriggers(g, inst(g, 'Test Wizard'), {}, []); G.flushLeaves(g, []); G.useAbilities(g);
+  const tk = g.battlefield.filter(q => q.token && /Test Wizard/.test(q.card.name));
+  check('one token copy of the Wizard', tk.length === 1, tk.length);
+  check('with haste and exiled at the next end step', tk[0] && !tk[0].sick && tk[0].exileEnd === true, tk[0] && (tk[0].sick + ' ' + tk[0].exileEnd));
+});
+T('Inalla: no token for a non-Wizard, and none when Inalla is elsewhere', () => {
+  const g = bare(3); g.command = [inst(g, 'Inalla, Archmage Ritualist')]; lands(g, 1);
+  G.enterWithTriggers(g, inst(g, 'Grizzly Bears'), {}, []); G.flushLeaves(g, []); G.useAbilities(g);
+  check('no token for a Bear', !g.battlefield.some(q => q.token));
+  const h = bare(3); lands(h, 1); G.enterWithTriggers(h, inst(h, 'Test Wizard'), {}, []); G.flushLeaves(h, []); G.useAbilities(h);
+  check('no Inalla, no token', !h.battlefield.some(q => q.token));
+});
+T('Inalla: tap five untapped Wizards: the opponent loses 7 life', () => {
+  const [g, b] = oppBoard(); putOn(g, 'Inalla, Archmage Ritualist'); for (let k = 0; k < 4; k++) putOn(g, 'Test Wizard'); g.combatDone = true; const l0 = b.life;
+  G.useAbilities(g); G.flushLeaves(g, []);
+  check('the opponent lost 7', b.life === l0 - 7, l0 + ' -> ' + b.life);
+  check('five Wizards are tapped', g.battlefield.filter(q => /Wizard/.test(q.card.type_line) && q.tapped).length === 5);
+});
+T('Inalla: four Wizards cannot', () => {
+  const [g, b] = oppBoard(); for (let k = 0; k < 4; k++) putOn(g, 'Test Wizard'); g.combatDone = true; putOn(g, 'Inalla, Archmage Ritualist').tapped = true; const l0 = b.life;
+  G.useAbilities(g); check('no life loss', b.life === l0, b.life);
+});
+
+T('Kethis: exile two legendary cards from the graveyard: the third may be cast from there this turn', () => {
+  const g = bare(3); putOn(g, 'Kethis, the Hidden Hand'); lands(g, 2); g.graveyard = [inst(g, 'Elf One'), inst(g, 'Elf Two'), inst(g, 'Elf Three')]; g.hand = [];
+  G.useAbilities(g); G.flushLeaves(g, []);
+  check('two legendary cards were exiled', g.exile.length === 2 && g.graveyard.length === 1, g.exile.length + ' exiled, ' + g.graveyard.length + ' in the graveyard');
+  G.castPhase(g);
+  check('the last one was cast from the graveyard', g.battlefield.some(q => /^Elf/.test(q.card.name)) && g.graveyard.length === 0, g.battlefield.map(q => q.card.name).join(','));
+});
+T('Kethis: two legendary cards alone: nothing to play, nothing exiled', () => {
+  const g = bare(3); putOn(g, 'Kethis, the Hidden Hand'); lands(g, 2); g.graveyard = [inst(g, 'Elf One'), inst(g, 'Elf Two')];
+  G.useAbilities(g); check('nothing exiled', g.exile.length === 0 && g.graveyard.length === 2);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

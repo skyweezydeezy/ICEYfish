@@ -1038,6 +1038,15 @@
         if (/^\{t\}, sacrifice an artifact creature: create two treasure tokens\.?$/i.test(line)) { a.tc2JanT = true; rec.status = 'ok'; continue; }          // Jan Jansen, Chaos Crafter (the autopilot's policy is in deckAbilities; a person has the menu entry)
         if (/^\{t\}, sacrifice a noncreature artifact: create two 1\/1 colorless construct artifact creature tokens\.?$/i.test(line)) { a.tc2JanC = true; rec.status = 'ok'; continue; }          // Jan Jansen, Chaos Crafter
         if (/^whenever a noncreature artifact is sacrificed or destroyed, ~ deals 1 damage to each opponent\.?$/i.test(line)) { a.tc2Jaws = true; rec.status = 'ok'; continue; }          // Jaws, Relentless Predator (jawsPing: sacEvent and the destroy paths)
+        if (/^whenever you cast or copy an instant or sorcery spell, return target nonlegendary creature card from your graveyard to your hand\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], fx: [{ type: 'gyReturn', filter: 'creature', nonleg: true }], text: raw, filter: 'instant or sorcery' }); rec.status = 'ok'; continue; }          // Extus, Oriq Overlord (magecraft)
+        if (/^whenever you cast your first instant spell each turn, if ~ is tapped, copy that spell\. you may choose new targets for the copy\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], fx: [{ type: 'tc2Kalamax' }], text: raw, filter: 'instant', tc2FirstInst: true }); rec.status = 'ok'; continue; }          // Kalamax, the Stormsire
+        if (/^whenever you copy an instant spell, put a \+1\/\+1 counter on ~\.?$/i.test(line)) { a.tc2KalamaxC = true; rec.status = 'ok'; continue; }          // Kalamax (copySpell)
+        if (/^~ can't attack or block unless there are seven or more cards in exile\.?$/i.test(line)) { a.tc2KetraGate = 7; rec.status = 'ok'; continue; }          // Ketramose, the New Dawn (canAttack, canBlock)
+        if (/^whenever one or more cards are put into exile from graveyards and\/or the battlefield during your turn, you draw a card and lose 1 life\.?$/i.test(line)) { a.tc2Ketra = true; a.triggers.push({ kinds: ['tc2Exile'], fx: [{ type: 'draw', n: 1 }, { type: 'loseLife', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Ketramose (tc2ExileCheck + leavePerm)
+        if (/^whenever you discard a creature card, you may pay \{2\}\{u\}\. if you do, create a tapped token that's a copy of that card, except it's a 4\/4 black zombie\.?$/i.test(line)) { a.triggers.push({ kinds: ['discard'], tc2Subj: true, fx: [{ type: 'tc2Hashaton', cost: parseCost('{2}{U}') }], text: raw }); rec.status = 'ok'; continue; }          // Hashaton, Scarab's Fist
+        if (/^eminence — whenever another nontoken wizard you control enters, if ~ is in the command zone or on the battlefield, you may pay \{1\}\. if you do, create a token that's a copy of that wizard\. the token gains haste\. exile it at the beginning of the next end step\.?$/i.test(raw)) { a.tc2Inalla = true; a.triggers.push({ kinds: ['permEtb'], other: true, nontoken: true, filter: 'wizard', fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', then: [{ type: 'copyToken', haste: true, exileEnd: true }] }], text: raw }); rec.status = 'ok'; continue; }          // Inalla, Archmage Ritualist (enterWithTriggers also looks in the command zone)
+        if (/^tap five untapped wizards you control: target player loses 7 life\.?$/i.test(line)) { a.tc2InallaDrain = true; rec.status = 'ok'; continue; }          // Inalla (the autopilot's policy is in deckAbilities; a person has the menu entry)
+        if (/^exile two legendary cards from your graveyard: until end of turn, each legendary card in your graveyard gains "you may play this card from your graveyard\."$/i.test(line.replace(/~/g, 'this card'))) { a.tc2Kethis = true; rec.status = 'ok'; continue; }          // Kethis, the Hidden Hand
         if (/^you may play desert lands from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = 'Desert'; rec.status = 'ok'; continue; }          // Hazezon, Shaper of Sand (the Titania rule with the land type Desert)
         if (/^nontoken creatures you control enter with an additional \+1\/\+1 counter on them for each creature that died under your control this turn\.?$/i.test(line)) { a.statics.enterCounter = { filter: '', n: 'DIED', nontoken: true, self: true }; rec.status = 'ok'; continue; }          // Gorma, the Gullet (enter: g.tc2DiedN)
         if (/^~ enters with a loyalty counter on her for each time you've cast a commander from the command zone this game\.?$/i.test(line)) { a.tc2Jeska = true; rec.status = 'ok'; continue; }          // Jeska, Thrice Reborn (enter)
@@ -5927,6 +5936,7 @@
   function leavePerm(g, p, ev, dest) {
     if (!g.battlefield.includes(p)) return;
     if (p.exileLeave && dest !== 'exile' && !p.token) dest = 'exile';          // From the Catacombs: exiled instead of going anywhere else
+    if (dest === 'exile' && !p.token && !g.dry) g.tc2BfExile = true;          // Ketramose: a card put into exile from the battlefield
     if (p.card.a.cantLose && !g.dry) { try { return leavePerm0(g, p, ev, dest); } finally { if (!cantLose(g)) { if (g.opp && g.life <= 0) loseGame(g, ev || [], 'life'); else if (otherPlayers(g).some(o => (o.poisonDealt || 0) >= 10 && o.opp === g)) loseGame(g, ev || [], 'poison'); } } }          // Platinum Angel gone: a player at 0 life (or ten poison) loses now
     return leavePerm0(g, p, ev, dest);
   }
@@ -6110,7 +6120,7 @@
       const a = i.card.a;
       if (i.card.commander) continue;
       const ok = (f.filter === 'eldrazi') ? a.isCreature && /\bEldrazi\b/.test(i.card.type_line || '') : (f.filter === 'zombie') ? /\bZombie\b/.test(i.card.type_line || '') : f.filter === 'historic' ? (a.isArtifact || a.isLegendary || /\bSaga\b/.test(i.card.type_line || '')) : f.filter === 'creature' ? a.isCreature : f.filter === 'artifact' ? a.isArtifact : f.filter === 'instsorc' ? a.isInstantSorcery : f.filter === 'permanent' ? (a.isPermanent && !a.isLand) : f.filter && f.filter.includes('|') ? matchesFilter(i.card, f.filter) : true;
-      if (!ok) continue;
+      if (!ok || (f.nonleg && a.isLegendary)) continue;          // Extus: nonlegendary
       if (all) all.push(i);
       const sc = tutorScore(g, i, ctx);
       if (sc > bs) { bs = sc; best = i; }
@@ -6370,7 +6380,7 @@
     if (!g.dry && bfInfo(g).containment && g.graveyard.includes(inst) && !(inst.card.a.isCreature && reanimateValue(g, inst) >= 10) && (inst.card.a.isLand ? canPlayLand(g) : canPay(effectiveCost(g, inst), allUnits(g)))) {          // Containment Construct: play it this turn instead
       g.graveyard.splice(g.graveyard.indexOf(inst), 1); inst.temp = g.turn; g.hand.push(inst); ev.push({ type: 'note', text: `Containment Construct: ${inst.card.name} is exiled, you may play it this turn` });
     }                                                     // mayhem: castable from the graveyard for the rest of this turn
-    if (!g.dry) for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('discard') && !(t.filter && !matchesFilter(inst.card, t.filter))) { if (t.oneOrMore && g.discardBatch) { if (q._batch === g.discardBatch) continue; q._batch = g.discardBatch; } fire(g, t, q, ev, null); }
+    if (!g.dry) for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('discard') && !(t.filter && !matchesFilter(inst.card, t.filter))) { if (t.oneOrMore && g.discardBatch) { if (q._batch === g.discardBatch) continue; q._batch = g.discardBatch; } fire(g, t, q, ev, t.tc2Subj ? inst : null); }
     if (!g.dry) discardNoticed(g, inst, ev);          // "whenever you discard a card"
     let m = inst.card.a.madness, mx = 0;
     if (m && m.x && !g.dry) { mx = Math.max(0, allUnits(g).length - (m.generic + m.pips.length)); if (mx < 1) return; m = Object.assign({}, m, { generic: m.generic + mx, x: 0 }); }          // T-145: madness {X}{B}{B}: X is what the rest of the mana pays
@@ -6901,6 +6911,7 @@
         }
       }
     }
+    if (!g.dry && perm.card.a.isCreature && !perm.token && !perm.asLand && tableHas(g, 'tc2Inalla') && matchesFilter(perm.card, 'wizard')) for (const ci of g.command) if (ci.card.a.tc2Inalla && ci.card !== perm.card) for (const t of ci.card.a.triggers) if (t.kinds.includes('permEtb')) fire(g, t, ci, ev, perm);          // Inalla's eminence: while it is in the command zone
   }
 
   // the creature type you control most of (a choose-a-type spell in a deck with no type of its own)
@@ -7097,6 +7108,23 @@
   function activePlayer(h) { if (h.activeTurn !== false) return h; for (const o of otherPlayers(h)) if (o.activeTurn === true) return o; return h; }
   // "Whenever one or more cards leave your graveyard": the graveyard is compared with the last look (each pass of settle), so every
   // way a card leaves (returned, cast, exiled, shuffled away) counts once for the action that moved it.
+  // Ketramose: the number of cards in exile (every player's) and "whenever one or more cards are put into exile from graveyards and/or the battlefield during your turn"
+  const exileCount = g => [g].concat(otherPlayers(g)).reduce((t, x) => t + x.exile.length, 0);
+  function tc2Kethis(g, p, two, ev) {          // Kethis: exile two legendary cards from your graveyard (the cost), then every legendary card left there may be played this turn
+    for (const i of two) { const k = g.graveyard.indexOf(i); if (k >= 0) { g.graveyard.splice(k, 1); g.exile.push(i); } }
+    let n = 0; for (const i of g.graveyard) if (i.card.a.isLegendary && !i.card.commander) { if (i.card.a.isLand) i.tc2PlayTurn = g.turn; else i.yardCastTurn = g.turn; n++; }
+    ev.push({ type: 'note', text: `${p.card.name}: exiled ${two.map(i => i.card.name).join(' and ')}; ${n} legendary card${n === 1 ? '' : 's'} in your graveyard may be played this turn`, source: p });
+  }
+  function tc2ExileCheck(h, ev) {
+    const all = [h].concat(otherPlayers(h));
+    if (h.dry || !all.some(x => tableHas(x, 'tc2Ketra'))) { h._tc2Seen = undefined; return; }
+    const yard = new Set(), now = new Set(); for (const x of all) { for (const i of x.graveyard) yard.add(i.iid); for (const i of x.exile) now.add(i.iid); }
+    const prev = h._tc2Seen; h._tc2Seen = { yard, ex: now };
+    let hit = all.some(x => x.tc2BfExile); all.forEach(x => { x.tc2BfExile = false; });
+    if (prev) for (const id of now) if (!prev.ex.has(id) && prev.yard.has(id)) hit = true;
+    if (!hit) return;
+    for (const x of all) if (x.activeTurn !== false) for (const q of (tableHas(x, 'tc2Ketra') ? x.battlefield.filter(y => y.card.a.tc2Ketra && !y.phased) : NONE)) for (const t of q.card.a.triggers) if (t.kinds.includes('tc2Exile')) fire(x, t, q, ev, null);
+  }
   function yardLeaveCheck(x, ev) {
     if (!tableHas(x, 'yardLeave') || x.dry) return;
     const prev = x._yardSeen, cur = new Map(); for (const i of x.graveyard) cur.set(i.iid, !!i.card.a.isCreature); x._yardSeen = cur;
@@ -7117,6 +7145,7 @@
         if (dirty) sba(h, ev); else for (const x of [h].concat(otherPlayers(h))) if (!x.dead && x.opp && x.life <= 0 && !matchOver(x)) checkDeath(x, ev);          // nothing changed that a state-based action looks at: only the players' life
         dirty = false;
         for (const x of [h].concat(otherPlayers(h))) yardLeaveCheck(x, ev);          // cards that left a graveyard since the last look
+        tc2ExileCheck(h, ev);          // Ketramose
         if (h.trigQ && h.trigQ.length) {
           const q = h.trigQ.splice(0), ap = activePlayer(h);
           const mine = q.filter(x => x.g === ap), rest = q.filter(x => x.g !== ap);
@@ -7549,6 +7578,22 @@
       if (a.displacer && (p.dispTurn !== g.turn || p.dispN < 3)) { const t = g.battlefield.find(q => q !== p && isCreaturePerm(q) && !q.token && q.inst && fxValue(g, [].concat(...q.card.a.triggers.filter(x => x.kinds.includes('etb')).map(x => x.fx))) >= 2); if (t && payFor(p, a.displacer, false)) { p.dispN = (p.dispTurn === g.turn ? p.dispN : 0) + 1; p.dispTurn = g.turn; stackRun(g, p, 'Exile another target creature you control, then return it to the battlefield.', ev, e => { applyEffects(g, [{ type: 'flickerOne' }], p, e, null); }); return true; } }
       if (a.fertilid && (p.counters || 0) > 0 && g.library.some(i => i.card.a.isLand && /\bBasic\b/.test(i.card.type_line || '')) && payFor(p, a.fertilid, false)) { p.counters--; stackRun(g, p, 'Remove a counter: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.', ev, e => { applyEffects(g, [{ type: 'ramp', bf: 1, hand: 0, tapped: true, basicOnly: true }], p, e, null); }); note(p, 'removes a counter for a basic land'); return true; }
       if (a.tokenDraw && g.library.length && g.hand.length < 5) { const t = g.battlefield.find(q => q.token && !isCreaturePerm(q) && !q.produce && !q.card.a.sacMana) || (g.hand.length <= 2 ? g.battlefield.filter(q => q.token && isCreaturePerm(q) && powerOf(g, q) <= 1)[0] : null); if (t && payFor(p, a.tokenDraw, true)) { sacPerm(g, t, ev); flushLeaves(g, ev); stackRun(g, p, 'Sacrifice a token: Draw a card.', ev, e => { draw(g, 1, e); }); note(p, `sacrificed ${t.card.name} to draw a card`); return true; } }
+      if (a.tc2InallaDrain && g.opp && !abilBlocked(g, p, false)) {          // Inalla: tap five untapped Wizards: target player loses 7 life (when it is lethal, or after combat)
+        const ws = g.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && !q.phased && matchesFilter(q.card, 'wizard'));
+        if (ws.length >= 5 && !g.dry && (g.combatDone || oppLifeLeft(g) <= 7)) {
+          ws.sort((x, y) => creatureValue(g, x) - creatureValue(g, y)).slice(0, 5).forEach(q => { q.tapped = true; });
+          stackRun(g, p, 'Tap five untapped Wizards you control: Target player loses 7 life.', ev, e => { note(p, 'taps five Wizards: the opponent loses 7 life'); damageOpp(g, 7, e, p, false, true); }); return true;
+        }
+      }
+      if (a.tc2Kethis && !g.dry) {          // Kethis: exile the two least useful legendary cards in the graveyard when a third can be played now
+        const leg = g.graveyard.filter(i => i.card.a.isLegendary && !i.card.commander);
+        const playable = i => i.card.a.isLand ? canPlayLand(g) : !i.card.a.isInstantSorcery && canPay(effectiveCost(g, i), allUnits(g));
+        const best = leg.filter(playable).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
+        if (leg.length >= 3 && best && g.tc2KethisTurn !== g.turn) {
+          const two = leg.filter(i => i !== best).sort((x, y) => (x.card.a.mv || 0) - (y.card.a.mv || 0)).slice(0, 2);
+          g.tc2KethisTurn = g.turn; stackRun(g, p, 'Exile two legendary cards from your graveyard: until end of turn, each legendary card in your graveyard gains "You may play this card from your graveyard."', ev, e => tc2Kethis(g, p, two, e)); return true;
+        }
+      }
       if ((a.tc2JanT || a.tc2JanC) && !p.tapped && !(p.sick && !hasKw(g, p, 'haste'))) {          // Jan Jansen: a spare artifact creature becomes two Treasures when a spell is just out of reach; a spare noncreature artifact becomes two Constructs
         const arts = g.battlefield.filter(q => q !== p && q.card.a.isArtifact && !q.phased), have = units().length;
         const short = g.hand.some(i => !i.card.a.isLand && (i.card.a.mv || 0) > have && (i.card.a.mv || 0) <= have + 2);
@@ -8478,6 +8523,14 @@
           if (x < 1 || !askUse(g, 'draw', `Draw ${x} card${x > 1 ? 's' : ''} (one for each experience counter), then discard a card`, source)) break;
           draw(g, Math.min(x, 30), ev); applyEffects(g, [{ type: 'discardFor', n: 1, then: [] }], source, ev, subject);
           break; }
+        case 'tc2Kalamax': {          // Kalamax, the Stormsire: if it is tapped, copy that (first instant) spell
+          const sp = g.lastCast; if (!source || !g.battlefield.includes(source) || !source.tapped || !sp) break;
+          ev.push({ type: 'note', text: `${source.card.name}: copies ${sp.card.name}`, source }); copySpell(g, sp, ev, 1); break; }
+        case 'tc2Hashaton': {          // Hashaton, Scarab's Fist: a tapped token copy of the discarded creature card, except it is a 4/4 black Zombie
+          const cp = subject; if (!cp || !cp.card || !cp.card.a.isCreature || !canPay(f.cost, allUnits(g)) || !askUse(g, 'pay', `${source ? source.card.name : 'Hashaton'}: pay {2}{U} to make a 4/4 black Zombie copy of ${cp.card.name}?`, source)) break;
+          if (pay(g, f.cost) == null) break;
+          const inst0 = { iid: g.nextIid++, card: zombieCopy(g, cp.card) }, perm = enterWithTriggers(g, inst0, { token: true }, ev); perm.token = true; if (g.battlefield.includes(perm)) perm.tapped = true;
+          ev.push({ type: 'token', perm, inst: inst0, source }); break; }
         case 'discardFor': {          // discard N, then the rest (Bitter Reunion, Toph, Fear of Missing Out, Flow of Knowledge)
           if (f.unlessNew && source && source.enteredTurn === g.turn) break;          // Moon-Circuit Hacker: no discard when it entered this turn
           if (f.needOther && !g.battlefield.some(q => q !== source && isCreaturePerm(q))) break;          // Titan of Littjara drew nothing
@@ -12016,11 +12069,13 @@
     }
     if (!g.dry && !isCopy) for (const q of (tableHas(g, 'extort') ? g.battlefield : NONE)) if (q.card.a.extort) g.extortOwed = (g.extortOwed || 0) + 1;
     // Veyran: casting or copying an instant or sorcery makes your triggered abilities trigger an additional time
+    if (!isCopy && !g.dry && /\bInstant\b/.test(inst.card.type_line || '')) { const ts = turnSeq(g); if (g.tc2InstT !== ts) { g.tc2InstT = ts; g.tc2InstN = 0; } g.tc2InstN++; }          // instants cast this turn (Kalamax)
     let times = 1;
     if (a.isInstantSorcery) for (const q of (tableHas(g, 'statics.castDouble') ? g.battlefield : NONE)) if (q.card.a.statics.castDouble) times += q.card.a.statics.castDouble;
     for (const q of g.battlefield.slice()) {
       for (const t of q.card.a.triggers) {
         if (!t.kinds.includes('cast') || (isCopy && !a.isInstantSorcery)) continue;
+        if (t.tc2FirstInst && (isCopy || g.tc2InstN !== 1 || !q.tapped)) continue;          // Kalamax: your first instant spell each turn, if it is tapped
         if (t.firstX === undefined) t.firstX = /your first spell with \{x\} in its mana cost each turn/i.test(t.text || '');
         if (t.firstX && (isCopy || !g._firstX)) continue;          // only the first X spell of the turn, not every spell
         if (castFilterOk(t, inst, g)) for (let k = 0; k < times; k++) fire(g, t, q, ev, null);
@@ -12249,6 +12304,7 @@
     if (times > 0) times += bfInfo(g).copyPlus || 0;                                                     // Twinning Staff: one more copy
     for (let k = 0; k < Math.min(times, 12) && g.killTurn == null && !matchOver(g); k++) {
       ev.push({ type: 'note', text: `A copy of ${inst.card.name} resolves` });
+      if (/\bInstant\b/.test(inst.card.type_line || '') && !g.dry) for (const q of (tableHas(g, 'tc2KalamaxC') ? g.battlefield.filter(x => x.card.a.tc2KalamaxC) : NONE)) addCounters(g, q, '+1/+1', 1, ev, q);          // Kalamax: whenever you copy an instant spell
       fireCastTriggers(g, inst, ev, true);                                                            // Magecraft: "cast or copy"
       applyEffects(g, inst.card.a.spellFx, null, ev, null);
     }
@@ -14013,6 +14069,11 @@ g.actSeq = (g.actSeq || 0) + 1;
         pay(g, c); p.tapped = false; touch(g);
         resolveAs(ev, `${p.card.name} gets +2/+2 until end of turn.`, e => { p.eotP = (p.eotP || 0) + 2; p.eotT = (p.eotT || 0) + 2; touch(g); e.push({ type: 'note', text: `Umbral Mantle: ${p.card.name} untaps and gets +2/+2`, source: p }); });
       }); }
+    if (a.tc2Kethis) add('Exile two legendary cards from your graveyard: each legendary card there may be played this turn', 'Exile two legendary cards', blocked || (g.graveyard.filter(i => i.card.a.isLegendary && !i.card.commander).length >= 2 ? null : 'fewer than two legendary cards in your graveyard'), ev => {
+      const leg = g.graveyard.filter(i => i.card.a.isLegendary && !i.card.commander); const two = [];
+      for (let k = 0; k < 2; k++) { const pool = leg.filter(i => !two.includes(i)); const pick = g.ask ? (gyAsk(g, pool.slice().sort((x, y) => (x.card.a.mv || 0) - (y.card.a.mv || 0))[0], pool, 'exile', p) || pool[0]) : pool.sort((x, y) => (x.card.a.mv || 0) - (y.card.a.mv || 0))[0]; two.push(pick); }
+      resolveAs(ev, 'Exile two legendary cards from your graveyard: legendary cards in your graveyard may be played this turn', e => tc2Kethis(g, p, two, e));
+    });
     if (a.foodSacMana) add('Add one mana of any color (tap it, sacrifice a Food)', '{T}, Sacrifice a Food', blocked || sickTap(g, p) || (foodsOf(g).length ? null : 'you control no Food'), ev => {
       p.tapped = true; sacrificeFoods(g, 1, ev); g.floating.push({ src: null, colors: new Set(['W', 'U', 'B', 'R', 'G']), floating: true });
       ev.push({ type: 'note', text: `${p.card.name}: added one mana`, source: p });
@@ -15857,6 +15918,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function landStep(g) { return acting(g, () => landStep0(g)); }
   function landStep0(g) {
     if (!g.hand.some(i => i.card.a.isLand) && g.landsPlayedThisTurn < landsAllowed(g)) {
+      { const kl = g.graveyard.find(i => i.tc2PlayTurn === g.turn && i.card.a.isLand); if (kl) { g.graveyard.splice(g.graveyard.indexOf(kl), 1); g.hand.push(kl); } }          // Kethis: a legendary land from the graveyard
       if ((tableHas(g, 'statics.landsFromYard') && g.battlefield.some(q => q.card.a.statics.landsFromYard))) { const ys = g.battlefield.map(q => q.card.a.statics.landsFromYard).filter(Boolean), anyL = ys.includes(true), okL = i => i.card.a.isLand && (anyL || ys.some(t => new RegExp('\\b' + t + '\\b', 'i').test(i.card.type_line || ''))); const gl = g.graveyard.find(i => okL(i) && !i.card.a.fetch) || g.graveyard.find(okL); if (gl) { g.graveyard.splice(g.graveyard.indexOf(gl), 1); g.hand.push(gl); } }          // Crucible of Worlds; Titania: only Forests (T-145 CT37)
       if (!g.hand.some(i => i.card.a.isLand) && g.battlefield.some(q => q.card.a.statics.landsFromTop || chipOn(g, q)) && g.library[0] && g.library[0].card.a.isLand) g.hand.push(g.library.shift());          // Oracle of Mul Daya
     }
@@ -15871,6 +15933,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function canAttack(g, p) {
     if (!isCreaturePerm(p) || p.tapped || (p.card.a.defender && p.defOk !== g.turn && !bfInfo(g).defendersAttack && !(p.card.a.sentinels && g.opp && g.opp.battlefield.some(q => q.attackedTurn === g.opp.turn)))) return false;
     if (bfInfo(g).noAttack) return false;          // Glacial Chasm
+    if (p.card.a.tc2KetraGate && exileCount(g) < p.card.a.tc2KetraGate) return false;          // Ketramose: seven or more cards in exile
     if (g.noAttackSeq != null && g.noAttackSeq === turnSeq(g)) return false;          // Orim's Chant, kicked
     if ((g.isCast || 0) > 0 && arbiterOn(g)) return false;          // Angelic Arbiter: you cast a spell this turn
     if (p.sick && !hasKw(g, p, 'haste')) return false;
@@ -17357,6 +17420,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // can blocker b (of game d) block attacker a (of game g)?
   function canBlock(g, a, d, b) {
     if (!isCreaturePerm(b) || b.tapped || b.card.a.cantBlock || b.decayed) return false;
+    if (b.card.a.tc2KetraGate && exileCount(d) < b.card.a.tc2KetraGate) return false;          // Ketramose
     if (b.cantBlockTurn != null && b.cantBlockTurn === turnSeq(g)) return false;          // Insufferable Balladeer: it can't block this turn
     for (const [kw, ty] of [['swampwalk', 'Swamp'], ['islandwalk', 'Island'], ['forestwalk', 'Forest'], ['mountainwalk', 'Mountain'], ['plainswalk', 'Plains']]) if (hasKw(g, a, kw) && d.battlefield.some(q => q.asLand && (layersOn(g) ? landIs(d, q, ty) : (new RegExp('\\b' + ty + '\\b').test(q.card.type_line || '') || (ty === 'Island' && (bfInfo(g).allIslands || bfInfo(d).allIslands)))))) return false;          // landwalk
     if (a.eotUnblockColor && colorsOf(d, b.card).includes(a.eotUnblockColor)) return false;          // Skrelv: can't be blocked by creatures of the chosen color
@@ -18381,6 +18445,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   function cardHasType(card, t) { const tl = (card.type_line || '').split('//')[0]; return new RegExp('\\b' + t + '\\b', 'i').test(tl); }
   // Likeness Looter, Sarkhan: a copy of a creature card, under another name, with extra text
   // a copy "except it isn't legendary" (Miirym, Helm of the Host, Spark Double): the same card without the supertype
+  function zombieCopy(g, card) {          // Hashaton, Scarab's Fist: a copy "except it's a 4/4 black Zombie" (its creature types become Zombie)
+    const key = 'tc2zombie:' + (card.uid || card.name); if (g.deck.tokenCache[key]) return g.deck.tokenCache[key];
+    const c = Object.assign({}, card, { uid: key, power: '4', toughness: '4', colors: ['B'], type_line: String(card.type_line || '').split('—')[0].trim() + ' — Zombie' }); c.a = Object.assign({}, card.a, { power: 4, toughness: 4 });
+    g.deck.tokenCache[key] = c; return c;
+  }
   function oneOneCopy(g, card) {          // Echoing Assault: a copy "except it's 1/1"
     const key = '1/1:' + (card.uid || card.name); if (g.deck.tokenCache[key]) return g.deck.tokenCache[key];
     const c = Object.assign({}, card, { uid: key, power: '1', toughness: '1' }); c.a = Object.assign({}, card.a, { power: 1, toughness: 1 });
