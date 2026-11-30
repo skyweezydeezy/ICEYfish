@@ -7,7 +7,7 @@ const D = path.join(ROOT, 'goldfish', 'static', 'data', 'sets');
 const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), store = {};
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
-const NAMES = ['Plagon, Lord of the Beach', 'Shabraz, the Skyshark', 'Super-Skrull', 'Prossh, Skyraider of Kher', "Saheeli, the Sun's Brilliance"];
+const NAMES = ['Plagon, Lord of the Beach', 'Shabraz, the Skyshark', 'Super-Skrull', 'Prossh, Skyraider of Kher', "Saheeli, the Sun's Brilliance", 'Rielle, the Everwise', 'River Song', 'Smaug the Impenetrable', 'Tameshi, Reality Architect', 'Rowan, Scion of War', 'Slimefoot and Squee'];
 const card = (name, type, text, extra) => Object.assign({ name, type_line: type, oracle_text: text, mana_cost: '', cmc: 0, colors: [], color_identity: [], keywords: [], qty: 1, rarity: 'common' }, extra || {});
 const FILL = card('Homebrew Spark', 'Sorcery', 'Draw a card.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], qty: 20 });
 const WALL = card('Tough Wall', 'Creature — Wall', 'Defender', { mana_cost: '{1}{W}', cmc: 2, colors: ['W'], power: '1', toughness: '5', keywords: ['Defender'] });
@@ -15,8 +15,11 @@ const HUMAN = card('Plain Human', 'Creature — Human Soldier', '', { mana_cost:
 const BEAR = card('Plain Bear', 'Creature — Bear', '', { mana_cost: '{1}{G}', cmc: 2, colors: ['G'], power: '2', toughness: '2' });
 const ETBMAN = card('Enter Man', 'Creature — Elf', 'When Enter Man enters, draw a card.', { mana_cost: '{2}{G}', cmc: 3, colors: ['G'], power: '2', toughness: '2' });
 const ROCK = card('Plain Rock', 'Artifact', '', { mana_cost: '{2}', cmc: 2 });
+const ENCH = card('Plain Ench', 'Enchantment', '', { mana_cost: '{1}{W}', cmc: 2, colors: ['W'] });
+const SAP = card('Saproling', 'Token Creature — Saproling', '', { power: '1', toughness: '1', colors: ['G'] });
+const RSPELL = card('Red Bolt', 'Instant', 'Red Bolt deals 3 damage to any target.', { mana_cost: '{2}{R}', cmc: 3, colors: ['R'] });
 const FOREST = card('Forest', 'Basic Land — Forest', '{T}: Add {G}.', { qty: 10 });
-const cards = NAMES.map(find).concat([FILL, WALL, HUMAN, BEAR, ETBMAN, ROCK, FOREST]);
+const cards = NAMES.map(find).concat([FILL, WALL, HUMAN, BEAR, ETBMAN, ROCK, ENCH, SAP, RSPELL, FOREST]);
 const deck = G.buildDeck(cards, []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 let pass = 0, fail = 0;
@@ -98,6 +101,79 @@ T('saheeli: the copy is sacrificed at the beginning of the next end step', () =>
   act(g, sa, /copy/i); const tok = g.battlefield.find(q => q.token && q.card.name === 'Enter Man');
   const has = !!tok && (tok.sacEnd || tok.sacAtEnd || tok.eotSac || (tok.endSac) || Object.keys(tok).some(k => /sac/i.test(k) && tok[k]));
   check('the token is marked to be sacrificed at the end step', has, tok && Object.keys(tok).filter(k => /sac/i.test(k)).join(','));
+});
+
+T('rielle: the first discard each turn draws that many cards, later ones do not', () => {
+  const g = duel()[0]; seat(g); putOn(g, 'Rielle, the Everwise'); g.library = ['Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest'].map(n => inst(g, n)).concat(g.library);
+  g.hand = [inst(g, 'Plain Bear'), inst(g, 'Plain Bear'), inst(g, 'Plain Bear')];
+  const h0 = g.hand.length; G.applyEffects(g, [{ type: 'discardFor', n: 2, then: [] }], null, [], null); G.settle && G.settle(g, []);
+  check('discarded two, drew two (one event, two cards)', g.hand.length === h0, `hand ${h0} -> ${g.hand.length}`);
+  const h2 = g.hand.length; G.applyEffects(g, [{ type: 'discardFor', n: 1, then: [] }], null, [], null); G.settle && G.settle(g, []);
+  check('a second discard the same turn draws nothing', g.hand.length === h2 - 1, `hand ${h2} -> ${g.hand.length}`);
+});
+T('rielle: the next turn it works again', () => {
+  const g = duel()[0]; seat(g); putOn(g, 'Rielle, the Everwise'); g.library = ['Forest', 'Forest', 'Forest'].map(n => inst(g, n)).concat(g.library); g.hand = [inst(g, 'Plain Bear'), inst(g, 'Plain Bear')];
+  G.applyEffects(g, [{ type: 'discardFor', n: 1, then: [] }], null, [], null); G.settle && G.settle(g, []); const a1 = g.hand.length; g.turn += 1;
+  G.applyEffects(g, [{ type: 'discardFor', n: 1, then: [] }], null, [], null); G.settle && G.settle(g, []);
+  check('turn 1: discard 1 draw 1; turn 2: again', a1 === 2 && g.hand.length === 2, `${a1} ${g.hand.length}`);
+});
+
+T('river song: you draw from the bottom of your library', () => {
+  const g = duel()[0]; putOn(g, 'River Song'); const top = inst(g, 'Plain Bear'), bot = inst(g, 'Plain Human'); g.library = [top].concat(g.library.slice(0, 5), [bot]); g.hand = [];
+  G.draw(g, 1, []);
+  check('the bottom card is drawn, the top stays', g.hand[0] === bot && g.library[0] === top, g.hand.map(i => i.card.name).join(','));
+});
+T('river song: without it, you draw from the top', () => {
+  const g = duel()[0]; const top = inst(g, 'Plain Bear'), bot = inst(g, 'Plain Human'); g.library = [top].concat(g.library.slice(0, 5), [bot]); g.hand = []; G.draw(g, 1, []);
+  check('top drawn', g.hand[0] === top);
+});
+
+T('smaug: noncombat damage makes that many Treasures', () => {
+  const [g, o] = duel(); seat(g); const sm = putOn(g, 'Smaug the Impenetrable'); o.battlefield.length = 0; g.opp = o; o.opp = g;
+  const tr0 = g.battlefield.filter(q => /Treasure/.test(q.card.name)).length;
+  o.ask = (gg, d) => { if (process.env.DBG) console.log('ASK', d.kind, d.options && d.options.length); return d.kind === 'target' ? (d.options && d.options[0]) : undefined; }; const src = putOn(o, 'Plain Bear'); const dev = []; G.applyEffects(o, G.parseEffects('~ deals 8 damage to target creature').fx, src, dev, null); if (process.env.DBG) console.log('DBG', o.opp === g, g.opp === o, dev.map(e => e.text || e.type).join('|'));
+  const tr1 = g.battlefield.filter(q => /Treasure/.test(q.card.name)).length;
+  check('Smaug took 8 noncombat damage and 8 Treasures appeared', tr1 - tr0 === 8, `treasures +${tr1 - tr0}, smaug dmg ${sm.dmg}`);
+});
+
+T('tameshi: a noncreature permanent returned to hand draws a card, once each turn', () => {
+  const g = duel()[0]; seat(g); putOn(g, 'Tameshi, Reality Architect'); const r1 = putOn(g, 'Plain Rock'), r2 = putOn(g, 'Plain Rock'); g.library = ['Forest', 'Forest', 'Forest'].map(n => inst(g, n)).concat(g.library); g.hand = [];
+  G.leavePerm(g, r1, [], 'hand'); G.flushLeaves && G.flushLeaves(g, []); G.settle && G.settle(g, []); const h1 = g.hand.length;
+  G.leavePerm(g, r2, [], 'hand'); G.flushLeaves && G.flushLeaves(g, []); G.settle && G.settle(g, []);
+  check('first bounce: the Rock and a drawn card (2 in hand); the second bounce draws nothing (3 in hand)', h1 === 2 && g.hand.length === 3, `${h1} ${g.hand.length}`);
+});
+T('tameshi: a creature returned to hand draws nothing', () => {
+  const g = duel()[0]; seat(g); putOn(g, 'Tameshi, Reality Architect'); const b = putOn(g, 'Plain Bear'); g.library = ['Forest', 'Forest'].map(n => inst(g, n)).concat(g.library); g.hand = [];
+  G.leavePerm(g, b, [], 'hand'); G.flushLeaves && G.flushLeaves(g, []); G.settle && G.settle(g, []);
+  check('only the Bear in hand', g.hand.length === 1, g.hand.length);
+});
+T('tameshi: {X}{W}, return a land: an artifact or enchantment card with mana value X or less comes back', () => {
+  const g = duel()[0]; seat(g); const tm = putOn(g, 'Tameshi, Reality Architect'); putOn(g, 'Forest'); putOn(g, 'Forest'); putOn(g, 'Forest');
+  const rock = inst(g, 'Plain Rock'), ench = inst(g, 'Plain Ench'); g.graveyard = [rock, ench]; g.library = ['Forest', 'Forest'].map(n => inst(g, n)).concat(g.library); g.hand = []; mana(g, 3);
+  const r = act(g, tm, /Return target|artifact or enchantment/i);
+  check('the ability exists and can be paid', !r.missing && !r.why, JSON.stringify(r.menu || r.why));
+  const back = g.battlefield.filter(q => q.card.name === 'Plain Rock' || q.card.name === 'Plain Ench');
+  check('one of them came back (mana value 2, X was 2)', !r.missing && back.length === 1, back.map(q => q.card.name).join(','));
+  check('a land went back to hand as the cost (plus the card Tameshi drew)', !r.missing && g.hand.length >= 2 && g.battlefield.filter(q => q.asLand).length === 2, `hand ${g.hand.length} lands ${g.battlefield.filter(q => q.asLand).length}`);
+});
+
+T('rowan: tap: black and red spells cost {X} less, X = the life you lost this turn', () => {
+  const g = duel()[0]; seat(g); const rw = putOn(g, 'Rowan, Scion of War'); const bolt = inst(g, 'Red Bolt'), bear = inst(g, 'Plain Bear'); g.hand = [bolt, bear];
+  const c0 = G.effectiveCost(g, bolt).generic, c1 = G.effectiveCost(g, bear).generic;
+  if (G.loseLife) G.loseLife(g, 2, []); else { g.life -= 2; g._lostSeq = ((g.match || g).seq || 0); g._lostN = (g._lostN || 0) + 2; }
+  const r = act(g, rw, /less/i);
+  check('the ability exists', !r.missing, JSON.stringify(r.menu));
+  const b1 = G.effectiveCost(g, bolt).generic, s1 = G.effectiveCost(g, bear).generic;
+  check('the red spell costs 2 less generic (' + c0 + ' -> ' + b1 + '), the green one is unchanged', !r.missing && c0 - b1 === Math.min(c0, 2) && s1 === c1, `${c0} -> ${b1}; ${c1} -> ${s1}`);
+  check('Rowan is tapped', rw.tapped === true);
+});
+
+T('slimefoot: from the graveyard, sacrifice a Saproling: it and another creature card return (a person)', () => {
+  const g = duel()[0]; seat(g); const sq = inst(g, 'Slimefoot and Squee'), bear = inst(g, 'Plain Bear'); g.graveyard = [sq, bear]; const sapP = putOn(g, 'Saproling'); mana(g, 4);
+  const m = G.abilityMenu(g, sq), i = m.findIndex(x => /Return/i.test(x.label));
+  check('the ability is in the graveyard menu', i >= 0 && m[i].ok, JSON.stringify(m.map(x => [x.label, x.ok, x.why])));
+  if (i >= 0 && m[i].ok) { G.useAbility(g, sq, i); const names = g.battlefield.map(q => q.card.name);
+    check('Slimefoot and Squee and the Bear are on the battlefield, the Saproling is gone', names.includes('Slimefoot and Squee') && names.includes('Plain Bear') && !g.battlefield.includes(sapP), names.join(',')); }
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
