@@ -5796,6 +5796,60 @@
     "partial": 0,
     "none": 0
    }
+  },
+  {
+   "code": "oc13",
+   "name": "Commander 2013 Oversized",
+   "released_at": "2013-11-01",
+   "set_type": "memorabilia",
+   "icon": "https://svgs.scryfall.io/sets/c13.svg?1795410000",
+   "partial": true,
+   "cards": 1,
+   "originals": 0,
+   "reprints": 1,
+   "missing": 0,
+   "coverage": {
+    "full": 0,
+    "approx": 0,
+    "partial": 1,
+    "none": 0
+   }
+  },
+  {
+   "code": "cm2",
+   "name": "Commander Anthology Volume II",
+   "released_at": "2018-06-08",
+   "set_type": "commander",
+   "icon": "https://svgs.scryfall.io/sets/cm2.svg?1795410000",
+   "partial": true,
+   "cards": 1,
+   "originals": 0,
+   "reprints": 1,
+   "missing": 0,
+   "coverage": {
+    "full": 1,
+    "approx": 0,
+    "partial": 0,
+    "none": 0
+   }
+  },
+  {
+   "code": "pj21",
+   "name": "Judge Gift Cards 2021",
+   "released_at": "2021-01-01",
+   "set_type": "promo",
+   "icon": "https://svgs.scryfall.io/sets/archie.svg?1795410000",
+   "partial": true,
+   "cards": 1,
+   "originals": 0,
+   "reprints": 1,
+   "missing": 0,
+   "coverage": {
+    "full": 1,
+    "approx": 0,
+    "partial": 0,
+    "none": 0
+   }
   }
  ]
 }
