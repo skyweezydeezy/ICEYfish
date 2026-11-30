@@ -52,6 +52,12 @@ const frodo = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.txt'
     check(`${name}: Simulate: Commander cast, damage and board power charts start folded`, closed(/^Commander cast/) && closed(/^Total damage/) && closed(/^Board power by/), JSON.stringify(st.filter(x => x.c).map(x => x.t)));
     check(`${name}: ...sample games and the when-played heatmap start folded`, closed(/^Sample games/) && closed(/^When each card gets played/));
     check(`${name}: ...the mana, land-drop and kill-turn charts stay open on PC`, name !== 'PC' || (opened(/^Mana available/) && opened(/^Hitting every/) && opened(/^Goldfish kill/)));
+    // ---- step 4: Puzzle score line
+    await tab(p, 'puzzle'); await p.waitForSelector('.pz-score', { timeout: 15000 }); await p.waitForTimeout(300);
+    const pz1 = [await vis(p, '.pz-score'), /of 12 solved/.test(await p.$eval('.pz-score', e => e.firstElementChild.textContent)), !(await p.$eval('.pz-score .pz-more', e => e.open))];
+    await p.click('.pz-score .pz-more > summary'); await p.waitForTimeout(200);
+    pz1.push(await vis(p, '.pz-score .pz-more span'));
+    check(`${name}: Puzzle: the score line shows "N of 12 solved" and the streak; best streak, no-hint and hints used are behind More`, pz1.every(Boolean), pz1.join(','));
     check(`${name}: no page errors`, !p.errs.length, p.errs.join(' | ')); await ctx.close();
   }
   await b.close();
