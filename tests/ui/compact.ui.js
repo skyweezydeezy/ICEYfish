@@ -133,9 +133,9 @@ async function checkSize(p, name, w, h, spanned) {
     for (const sel of await p.$$('#tab-duel .vs-opp')) await sel.selectOption('');
     await p.selectOption('#tab-duel .vs-ask', 'auto'); await p.click('#tab-duel .vs-new');
     await p.waitForFunction(() => { const g = window.__isfVersus.duel.game; return g && g.phase === 'mull'; }, null, { timeout: 60000 }); await p.waitForTimeout(700);
-    await p.click('#tab-duel .vs-logtog'); await p.waitForTimeout(400);
+    await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && document.body.classList.contains('tfocus') && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(450); await p.click('#tab-duel .vs-logtog'); await p.waitForTimeout(400);
     check('the 📜 button opens the game log as a drawer over the table', await p.evaluate(() => { const c = document.querySelector('#tab-duel .vs-game > .card-box').getBoundingClientRect(); return c.bottom <= innerHeight + 1 && c.top < innerHeight - 40; }));
-    await p.click('#tab-duel .vs-logtog'); await p.waitForTimeout(300);
+    await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && document.body.classList.contains('tfocus') && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(450); await p.click('#tab-duel .vs-logtog'); await p.waitForTimeout(300);
     await p.click('#tab-duel .focus-menu'); await p.waitForTimeout(300); await p.click('.topbar .focus-leave'); await p.waitForTimeout(400);
     check('Settings leaves the table and brings the Duel settings back', await p.evaluate(() => !document.body.classList.contains('tfocus') && !!document.querySelector('#tab-duel .vs-new').offsetParent && !!document.querySelector('.topbar').offsetParent));
     check('no page errors (menu and folds)', p.errs.length === 0, p.errs.slice(0, 2).join(' | '));

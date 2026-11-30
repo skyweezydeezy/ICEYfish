@@ -32,8 +32,8 @@ const RUNS = DEVS.map(([n, d]) => [n, d, false]).concat(DEVS.filter(([n]) => /^(
     await p.click('#loadDeck');
     await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 });
     await p.waitForTimeout(2000);
-    await p.click('[data-tab=table]'); await p.check('#tFast'); await p.fill('#tAutoToN', '6');
-    await p.click('#tAutoTo', { position: { x: 12, y: 12 } });   // the button holds the turn box; tap its icon
+    await p.click('[data-tab=table]'); await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && document.body.classList.contains('tfocus') && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(450); await p.check('#tFast'); await p.fill('#tAutoToN', '6');
+    await p.click('#tAutoTo', { position: { x: 12, y: 12 } }); await p.waitForTimeout(300);   // the button holds the turn box; tap its icon
     await p.waitForTimeout(14000);
     // About one game in fifty the autopilot has played its whole hand by turn 6. The hand checks need cards to look at, so then two
     // are drawn from the library (a tap on the pile), as a player would.
@@ -63,7 +63,7 @@ const RUNS = DEVS.map(([n, d]) => [n, d, false]).concat(DEVS.filter(([n]) => /^(
       check(`${name}: the speed slider is in the toolbar row and the sound button in the top bar`, (top.sound || /focus on/.test(name)) && top.speed);   // with table focus on the bar (and its sound button) is behind the ☰
     }
     check(`${name}: library and graveyard piles sit beside the battlefield`, m.pileBeside);
-    await p.click('#tLog');
+    await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && document.body.classList.contains('tfocus') && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(450); await p.click('#tLog');
     await p.waitForTimeout(400);
     const logIn = await p.$eval('.table-log', e => { const r = e.getBoundingClientRect(); return r.top < innerHeight - 50; });
     await p.click('#tLogClose'); await p.waitForTimeout(400);
