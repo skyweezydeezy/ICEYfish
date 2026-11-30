@@ -5772,7 +5772,7 @@
   // CT43: Hazel of the Rootbloom, "{T}, Pay 2 life, Tap X untapped tokens you control: Add X mana in any combination of colors." One unit for each untapped token (any colour): the payment chooses X by
   // the units it takes. The Hazel unit list is one source, so the {T} and the life are paid once however many tokens are tapped; a token that makes mana itself is not counted (tapping a Treasure would lose it).
   function xTapUnits(g, p, info, taken, units) {
-    if (!g.ask && g.life <= p.card.a.xTapMana) return;          // the autopilot never pays its last life
+    if (g.life < p.card.a.xTapMana || (!g.ask && g.life <= p.card.a.xTapMana)) return;          // nobody can pay more life than they have; the autopilot also never pays its last life
     const makesMana = q => q.produce && !q.tapped && !q.held && !(q.sick && isCreaturePerm(q) && !info.abilityHaste && !hasKw(g, q, 'haste') && !q.card.a.noTapMana);
     const pool = g.battlefield.filter(q => q !== p && q.token && !q.tapped && !q.phased && !makesMana(q) && !q.card.a.fodderMana && !q.card.a.xTapMana && !taken.has(q))
       .sort((x, y) => ((y.sick ? 1 : 0) - (x.sick ? 1 : 0)) || (creatureValue(g, x) - creatureValue(g, y)) || (x.iid - y.iid));
@@ -5819,13 +5819,13 @@
     const moon = !fxT && (info.moonSeen || otherPlayers(g).some(o => bfInfo(o).moonSeen)) ? moonOf(g) : null;          // Blood Moon (layers off)
     const fodTaken = new Set();          // T-097: the permanents already promised as the "tap an untapped ..." cost of another source
     for (const p of info.producers) {
-      if (p.card.a.lifeMana && p.produce && !p.phased && !p.held && !(abilAny && abilBlocked(g, p, true))) {          // CT43: Treasonous Ogre: "Pay 3 life: Add {R}": no {T}, one unit per payment, each costing the life (the autopilot never pays its last life)
+      if (p.card.a.lifeMana && p.produce && !p.phased && !p.held && !(abilAny && abilBlocked(g, p, true)) && !(g.opp && g.opp.splendorSeen && isCreaturePerm(p) && splendored(g))) {          // CT43: Treasonous Ogre: "Pay 3 life: Add {R}": no {T}, one unit per payment, each costing the life (the autopilot never pays its last life)
         const n = p.card.a.lifeMana, cap = Math.min(10, Math.floor((g.ask ? g.life : g.life - 1) / n));
         for (let k = 0; k < cap; k++) units.push({ src: { pseudo: true, lifePay: n, perm: p, produce: p.produce }, colors: p.produce.colors });
         continue;
       }
       if (p.tapped || p.held || !p.produce) continue;          // held: kept untapped for a counterspell
-      { const cmn = p.card.a.condMana; if (cmn) { if (p.produce0 === undefined) p.produce0 = p.produce; const hit = cmn.find(c => c.when === 'initiative' ? g.initiative : c.when === 'landPlayed' ? g.landsPlayedThisTurn > 0 : (g.speed || 0) >= 4); p.produce = hit ? Object.assign({}, p.produce0, hit.produce) : p.produce0; } }          // CT43: the amount or colour it makes now
+      { const cmn = p.card.a.condMana; if (cmn) { if (p.produce0 === undefined) p.produce0 = p.produce; const hit = cmn.find(c => c.when === 'initiative' ? g.initiative : c.when === 'landPlayed' ? (g.landsPlayedThisTurn > 0 && g.landSeq === turnSeq(g)) : (g.speed || 0) >= 4); p.produce = hit ? Object.assign({}, p.produce0, hit.produce) : p.produce0; } }          // CT43: the amount or colour it makes now
       { const pl = p.card.a.produceLevel; if (pl && ((p.level || 0) < pl.min || (pl.max != null && (p.level || 0) > pl.max))) continue; }          // level up: its mana ability is not there yet (Joraga Treespeaker below level 1)
       if (g.opp && g.opp.splendorSeen && isCreaturePerm(p) && splendored(g)) continue;
       if (stony && (p.card.a.isArtifact || p.sacMana && p.token)) continue;                              // Stony Silence (Treasures too)
@@ -5852,7 +5852,7 @@
       if (info.landAnyAura && p.asLand && (tableHas(g, 'landAnyColor') && g.battlefield.some(q => q.card.a.landAnyColor && q.attachedTo === p.iid))) { for (let k = 0; k < (p.produce.amount || 1); k++) units.push({ src: p, colors: ANY_COLOR }); continue; }          // Abundant Growth
       { const R = p.produce.restrict; if (R && restrictOk(g, R, g._payFor) && !(R.minLands && info.lands < R.minLands) && !(R.needLands && g.battlefield.filter(q => q.asLand && !q.tapped && q !== p).length < R.needLands)) {
         const rpn = p.card.a.restrictPain, free = rpn ? new Set(p.produce.colors) : null, one = R.one ? {} : null;          // CT43: Great Hall of the Biblioplex, Corrupted Crossroads: {C} is free, a colour costs the life and may be spent on those spells only (the unit's pain, chosen like a pain land's)
-        for (let k = 0; k < R.amount; k++) { const u = { src: p, colors: rpn ? new Set([...free, ...R.colors]) : R.colors }; if (rpn) u.pain = { free, cols: new Set([...R.colors].filter(c => !free.has(c))), dmg: rpn, life: true }; if (one) u.one = one; units.push(u); }          // Thieving Varmint: "two mana of any one color": the two units share one colour (canPay, payAssign)
+        for (let k = 0; k < R.amount; k++) { const u = { src: p, colors: rpn ? new Set([...free, ...R.colors]) : R.colors, restrict: R }; if (rpn) u.pain = { free, cols: new Set([...R.colors].filter(c => !free.has(c))), dmg: rpn, life: true }; if (one) u.one = one; units.push(u); }          // Thieving Varmint: "two mana of any one color": the two units share one colour (canPay, payAssign)
         continue; } }          // restricted mana for a spell it may pay for (Castle Garenbrig's six {G} net of its {2}{G}{G})
       for (let k = 0, n = (p.produce.per ? perAmount(g, p) : p.produce.amount) + (info.goldspan && p.sacMana && p.token && /Treasure/.test(p.card.name || '') ? 1 : 0); k < n; k++) units.push({ src: p, colors: p.card.a.tendo && !(p.charge > 0) ? new Set(['C']) : cols });          // Goldspan Dragon: Treasures make two
       if (p.card.a.druidUntap && !p.druidUsed && toughnessOf(g, p) >= 2) units.push({ src: p, colors: cols, druid: true });          // Devoted Druid: a -1/-1 counter to untap, once
@@ -6917,6 +6917,7 @@
     const srcs = new Set(idx.filter(i => !units[i].floating).map(i => units[i].src));
     for (const s of srcs) if (s && s.card && s.card.a.tendo && s.charge > 0 && !canPay(cost, units.map(u => u.src === s ? { src: s, colors: new Set(['C']) } : u))) s.charge--;          // Tendo Ice Bridge spent its charge counter on a color
     const leftovers = [], used = new Set(idx);
+    let oneCol = null; if (idx.some(i => units[i].one)) { const ro = payAssign(cost, units, idx.map(i => ({ i, force: null }))); if (ro) idx.forEach((i, k) => { const u = units[i]; if (u.one && ro[k] && ro[k] !== 'generic') (oneCol || (oneCol = new Map())).set(u.one, ro[k]); }); }          // the colour each "any one color" group was spent as
     g._artPaid = [...srcs].some(x => x && x.card && x.card.a && x.card.a.isArtifact);          // TC4 Shadow the Hedgehog: mana from an artifact was spent
     g._paySrcs = [...srcs].some(x => x && x.card && x.card.a && x.card.a.discoverCast) ? srcs : null;          // Tecutlan: which permanents made the mana
     const vor = !g.dry && g.opp && othersPerms(g).some(({ q }) => q.card.a.vorinclex);
@@ -6944,7 +6945,9 @@
       if (s.discardCard) { const hi = g.hand.indexOf(s.discardCard); if (hi >= 0) { g.hand.splice(hi, 1); g.graveyard.push(s.discardCard); yardIn(g, [], s.discardCard, false); madness(g, s.discardCard, []); } }          // Skirge Familiar
       if (s.foods) s.foods.forEach(f => { f.tapped = true; });         // Cabbage Merchant taps the two Foods
       if (s.handCard) { const hi = g.hand.indexOf(s.handCard); if (hi >= 0) { g.hand.splice(hi, 1); g.exile.push(s.handCard); } }          // Simian Spirit Guide: exiled from the hand
-      units.forEach((u, i) => { if (u.src === s && !used.has(i) && !u.druid && !u.xtap) leftovers.push({ src: null, colors: u.colors, floating: true }); });          // (a Hazel unit not taken is a token left untapped, not mana)
+      units.forEach((u, i) => { if (u.src === s && !used.has(i) && !u.druid && !u.xtap) {          // the unused mana floats: with the colour already chosen for its group (Thieving Varmint), without the life a coloured Great Hall mana costs, and still spendable only on what the source allowed
+        let cols = u.colors; if (u.one && oneCol && oneCol.has(u.one)) cols = new Set([oneCol.get(u.one)]); else if (u.pain) cols = new Set([...cols].filter(c => u.pain.free.has(c)));
+        leftovers.push(u.restrict ? { src: null, colors: cols, floating: true, restrict: u.restrict } : { src: null, colors: cols, floating: true }); } });          // (a Hazel unit not taken is a token left untapped, not mana)          // (a Hazel unit not taken is a token left untapped, not mana)
       if (s.card && s.card.a) {
         if (s.card.a.druidUntap && idx.some(i => units[i].src === s && units[i].druid)) { s.druidUsed = true; if (!bfInfo(g).vizier) s.counters = (s.counters || 0) - 1; }          // Vizier of Remedies: no counter          // Devoted Druid took its -1/-1 counter
         if (s.card.a.deathrite) { const y = g.graveyard.some(i => i.card.a.isLand) ? g : (g.opp && g.opp.graveyard.some(i => i.card.a.isLand) ? g.opp : null); if (y) { const l = y.graveyard.find(i => i.card.a.isLand); y.graveyard.splice(y.graveyard.indexOf(l), 1); y.exile.push(l); } }
@@ -10552,7 +10555,7 @@
           const { o, q } = pick;
           if (tgtGo(g, source, q, ev)) break;          // a trigger (Monk Gyatso) took it away; hexproof, ward and protection were handled when the pool was built
           if (dir === 'untap') { q.tapped = false; touch(o); ev.push({ type: 'note', text: `${sName}: untapped ${q.card.name}`, source }); }
-          else { q.tapped = true; touch(o); tapEvent(o, q, ev); ev.push({ type: 'note', text: `${sName}: tapped ${q.card.name}`, source }); }
+          else { const was = q.tapped; q.tapped = true; touch(o); if (!was) tapEvent(o, q, ev); ev.push({ type: 'note', text: `${sName}: tapped ${q.card.name}`, source }); }          // an already tapped permanent does not become tapped again (no Magda Treasure, no Quest counter)
           break; }
         case 'lookTopLand': {                                                                                  // T-100: Sarinth Steelseeker: a land on top goes to your hand (the autopilot always takes it), otherwise the card stays
           const c = g.library[0]; if (!c || g.dry) break;
@@ -12735,7 +12738,7 @@
     ev.push({ type: 'note', text: `${nm}: ${verb} ${n}: looked at ${look.map(i => i.card.name).join(', ')}; ${keep.length ? 'kept ' + keep[0].card.name + ' on top' + keep.slice(1).map(i => ', then ' + i.card.name).join('') : 'kept none on top'}${out.length ? '; ' + out.map(i => i.card.name).join(', ') + (yard ? ' into the graveyard' : ' to the bottom') : ''}`, source });
   }
   function surveil(g, n, ev, source) {
-    if (g.ask && !g.dry && n > 0 && g.library.length >= n) return lookKeep(g, n, ev, source, true);          // ENG-LOOK: a person looks at all the cards and chooses
+    if (g.ask && !g.dry && n > 0 && g.library.length) return lookKeep(g, Math.min(n, g.library.length), ev, source, true);          // ENG-LOOK: a person looks at all the cards and chooses
     const top = g.library.splice(0, Math.min(n, g.library.length)), keep = [];
     for (const c of top) { if (wantsBottom(g, c)) { g.graveyard.push(c); ev.push({ type: 'note', text: `Surveil: ${c.card.name} into the graveyard`, source }); yardIn(g, ev, c, false); } else keep.push(c); }
     g.library.unshift(...keep);
@@ -12937,7 +12940,7 @@
     return dmg >= oppLifeLeft(g) || (g.poisonDealt || 0) + psn >= 10;
   }
   function scry(g, n, ev, source) {
-    if (g.ask && !g.dry && n > 0 && g.library.length >= n) return lookKeep(g, n, ev, source, false);          // ENG-LOOK: a person looks at all the cards and chooses
+    if (g.ask && !g.dry && n > 0 && g.library.length) return lookKeep(g, Math.min(n, g.library.length), ev, source, false);          // ENG-LOOK: a person looks at all the cards and chooses
     for (let k = 0; k < n && g.library.length; k++) {
       const top = g.library[0];
       if (wantsBottom(g, top)) { g.library.push(g.library.shift()); ev.push({ type: 'note', text: `Scry: ${top.card.name} to the bottom`, source }); }
@@ -15715,7 +15718,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (a.urzaSpin && g.library.length && canPay({ generic: 5, pips: [], x: 0 }, allUnits(g)) && allUnits(g).length >= 5 && (p.spinTurn !== g.turn || (p.spinN || 0) < 2)) {          // Urza: {5} for a free card off the top
         pay(g, { generic: 5, pips: [], x: 0 }); p.spinN = (p.spinTurn === g.turn ? p.spinN || 0 : 0) + 1; p.spinTurn = g.turn;
         stackRun(g, p, 'Shuffle, exile the top card, play it free', ev, e => { shuffle(g.library, g.rnd); const c = g.library.shift(); if (!c) return;
-          if (c.card.a.isLand) { if (g.landsPlayedThisTurn < landsAllowed(g)) { enterWithTriggers(g, c, {}, e); g.landsPlayedThisTurn++; } else g.exile.push(c); } else { g.hand.push(c); c.freeCast = true; const ce = castCard(g, c, true); c.freeCast = false; if (ce) e.push(...ce); }
+          if (c.card.a.isLand) { if (g.landsPlayedThisTurn < landsAllowed(g)) { enterWithTriggers(g, c, {}, e); g.landsPlayedThisTurn++; g.landSeq = turnSeq(g); } else g.exile.push(c); } else { g.hand.push(c); c.freeCast = true; const ce = castCard(g, c, true); c.freeCast = false; if (ce) e.push(...ce); }
           e.push({ type: 'note', text: `${p.card.name}: ${c.card.name} off the top for free`, source: p }); }); return;
       }
       if (a.billDouble && canPay(a.billDouble.cost, allUnits(g)) && g.battlefield.filter(q => isCreaturePerm(q)).reduce((t, q) => t + Math.max(0, q.counters || 0), 0) >= 3 && p.billTurn !== g.turn) {          // Bristly Bill
@@ -16661,7 +16664,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (inst.card.a.chasm && !g.dry) sacCheapest(g, ev, q => q.asLand && q !== perm, inst.card.name);          // Glacial Chasm: another land
     for (const ct of (tableHas(g, 'traitors') ? g.battlefield.filter(q => q.card.a.traitors && q !== perm) : [])) { sacPerm(g, ct, ev); ev.push({ type: 'note', text: `${ct.card.name} is sacrificed (another land was played)`, source: ct }); }          // City of Traitors
     if (g.castTurn[inst.card.uid] == null) g.castTurn[inst.card.uid] = g.turn;
-    g.landsPlayedThisTurn++; g.landPlayed++;
+    g.landsPlayedThisTurn++; g.landPlayed++; g.landSeq = turnSeq(g);          // the turn the land was played in (the count is only reset when this player's own turn begins)
     if (!g.dry) { const hg = [g].concat(otherPlayers(g)).reduce((t, x) => t + (tableHas(x, 'hornGreed') ? x.battlefield.filter(q => q.card.a.hornGreed) : []).length, 0); if (hg) draw(g, hg, []); }          // Horn of Greed: the player who played the land draws
     if (!g.dry && inst.temp != null) for (const q of (tableHas(g, 'pactBoon') ? g.battlefield.filter(x => x.card.a.pactBoon) : [])) createTokens(g, { type: 'token', n: 1, tapped: false, creature: false, name: 'Treasure', artifact: true }, 1, [], q);          // Prosper: a land played from exile
     if (!g.landThisTurn) g.landThisTurn = { inst, perm };
@@ -17794,7 +17797,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // "Don't go off now" after the combo paid for and cast its pieces: put the game back as it was (zones, the permanents' own fields, the mana and the counts)
   const COMBO_HOLD = { hold: true, note: null, banner: null }, SNAP_Z = ['hand', 'battlefield', 'graveyard', 'exile', 'library', 'command', 'floating'],
-    SNAP_N = ['life', 'damage', 'manaSpent', 'spentThisTurn', 'spellsCast', 'nextIid', 'landThisTurn', 'landsPlayedThisTurn', 'killTurn', 'loopMana', 'lastCast', 'xValue', 'comboOk', 'comboInfo', '_infNoted', 'dead', 'winBy', 'comboWin'];
+    SNAP_N = ['life', 'damage', 'manaSpent', 'spentThisTurn', 'spellsCast', 'nextIid', 'landThisTurn', 'landsPlayedThisTurn', 'landSeq', 'killTurn', 'loopMana', 'lastCast', 'xValue', 'comboOk', 'comboInfo', '_infNoted', 'dead', 'winBy', 'comboWin'];
   const snapPerm = q => { const c = {}; for (const k of Object.keys(q)) { const v = q[k]; c[k] = v instanceof Set ? new Set(v) : Array.isArray(v) ? v.slice() : v; } return c; };
   const snapPlayers = g => { const l = g.match && g.match.players ? g.match.players.slice() : g.opp ? [g, g.opp] : [g]; if (!l.includes(g)) l.unshift(g); return l; };
   function comboSnap(g, ev) {

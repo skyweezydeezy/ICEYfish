@@ -85,7 +85,7 @@ const seat = (g, p, fn, picks) => { D.seat(g); const as = []; let first = null; 
   check("Sarevok's Tome: {C} without the initiative, {C}{C} with it", a0 === 1 && a1 === 2, a0 + ' / ' + a1); }
 { const p = table(['Muraganda Raceway']), g = p.games[0]; putOn(g, 'Muraganda Raceway'); g.speed = 3; const a0 = G.allUnits(g).length; g.speed = 4; const a1 = G.allUnits(g).length;
   check('Muraganda Raceway: {C} below max speed, {C}{C} at max speed', a0 === 1 && a1 === 2, a0 + ' / ' + a1); }
-{ const p = table(['River of Tears']), g = p.games[0]; putOn(g, 'River of Tears'); g.landsPlayedThisTurn = 0; const u0 = G.allUnits(g)[0].colors; g.landsPlayedThisTurn = 1; const u1 = G.allUnits(g)[0].colors;
+{ const p = table(['River of Tears']), g = p.games[0]; putOn(g, 'River of Tears'); g.landsPlayedThisTurn = 0; const u0 = G.allUnits(g)[0].colors; g.landsPlayedThisTurn = 1; g.landSeq = (g.match || g).seq || 0; const u1 = G.allUnits(g)[0].colors;
   check('River of Tears: only {U} before a land is played this turn, only {B} after', u0.size === 1 && u0.has('U') && u1.size === 1 && u1.has('B'), [...u0] + ' / ' + [...u1]);
   g.landsPlayedThisTurn = 0; check('...and {B} is not available while no land was played', G.pay(g, cost(0, [['B']])) === null); }
 { const p = table(['Yuna, Grand Summoner']), g = p.games[0]; putOn(g, 'Yuna, Grand Summoner'); const n = G.pay(g, cost(0, [['G']])); const bear = putOn(g, 'Test Bear');
