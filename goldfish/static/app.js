@@ -326,6 +326,33 @@
   // The fastest win of the loaded deck: the stored one of a built-in deck (FASTEST), or one this browser found (Find fastest win), kept per deck in isf_fastest.
   const deckKey = () => 'mine:' + [...(S.cards || [])].map(c => c.name + ':' + c.qty).sort().join('|').split('').reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7);
   const mineAll = () => { try { return JSON.parse(localStorage.getItem('isf_fastest') || '{}'); } catch (e) { return {}; } };
+  // Wins by round: every winning Duel the searches found, per deck (same key as isf_fastest), in isf_winseeds; bounded by winseeds.js. A stored win is checked when it is played; one that no longer reproduces is dropped.
+  const WS = self.ISFWinSeeds, winsAll = () => { try { return JSON.parse(localStorage.getItem('isf_winseeds') || '{}'); } catch (e) { return {}; } };
+  const winsSet = (key, list) => { const all = winsAll(); if (list.length) all[key] = list; else delete all[key]; try { localStorage.setItem('isf_winseeds', JSON.stringify(all)); } catch (e) { /* full: kept for this visit only */ } };
+  const winsK = {};          // per deck and turn: which stored win was played last, so a second tap plays the next one
+  function showWins(el, key, f) {
+    const box = el.querySelector('.dw-wins'); if (!box || !WS) return;
+    let list = winsAll()[key] || []; if (f && f.opp && f.seed != null) { const m = WS.record(list, [f]); if (m.length !== list.length) { list = m; winsSet(key, list); } }
+    const rs = WS.rounds(list); box.hidden = !rs.length;
+    box.querySelector('summary').textContent = `Wins by round (${list.length})`;
+    box.querySelector('.dw-chips').innerHTML = rs.map(r => `<button type="button" class="ghost dw-chip" data-turn="${r.turn}" title="Won on turn ${r.turn}: ${r.n} winning seed${r.n === 1 ? '' : 's'}. Tap to watch one.">T${r.turn} <small>${r.n}</small></button>`).join('');
+  }
+  async function playWin(turn) {
+    const el = $('#deckWatch'), V = window.__isfVersus, key = el.dataset.key, self = { file: el.dataset.file, name: el.dataset.name }, kk = key + '|' + turn;
+    if (!V || !V.watch || !V.verifyWin || el.dataset.busy) return;
+    el.dataset.busy = '1'; el.querySelectorAll('.dw-chip').forEach(b => { b.disabled = true; });
+    try {
+      let list = winsAll()[key] || [], k = winsK[kk] == null ? 0 : winsK[kk] + 1, spec = null;
+      for (let n = 0; n < 8 && !spec; n++) {          // a stored seed that no longer wins on that turn is dropped quietly; the next one is tried
+        const p = WS.pick(list, turn, k); if (!p) break;
+        if (await V.verifyWin(self, p.win)) { winsK[kk] = p.index; spec = Object.assign({}, p.win, self.file ? { file: self.file } : { self: true, name: self.name }, { nextWin: () => playWin(turn), nextLabel: p.of > 1 ? `Next T${turn} win (${p.index + 1}/${p.of})` : '' }); if (p.of < 2) delete spec.nextWin; }
+        else { list = WS.drop(list, p.win); winsSet(key, list); }
+      }
+      showWins(el, key, null);
+      if (spec) V.watch(spec); else toast(`No win left on turn ${turn}.`);
+    } finally { delete el.dataset.busy; el.querySelectorAll('.dw-chip').forEach(b => { b.disabled = false; }); }
+  }
+  $('#deckWatch .dw-chips').addEventListener('click', e => { const b = e.target.closest('.dw-chip'); if (b) playWin(+b.dataset.turn); });
   function showWatch(d) {          // T-137: one line under the speed line: "Fastest win vs <deck>: turn N ▶ Watch", and a button to find it for any deck
     const el = $('#deckWatch'); if (!el) return;
     if (!S.deck || !(S.cards || []).length) { el.hidden = true; return; }
@@ -342,6 +369,7 @@
     (f && opp ? el.querySelector('.dw-slot2') : el.querySelector('.dw-slot')).appendChild(fb);          // one line: a small 🔍 on it until there is a result; then Search again sits behind the i
     ln.title = f && opp ? ln.querySelector('.dw-full').textContent : '';
     el.dataset.spec = f && opp ? JSON.stringify(Object.assign({}, f, d ? { file: d.file } : { self: true, name: el.dataset.name })) : '';
+    showWins(el, key, f && opp ? f : null);
     el.hidden = false;
   }
   $('#deckWatch .dw-go').addEventListener('click', () => {
@@ -358,6 +386,7 @@
     btn.disabled = true; btn.textContent = '🔍 Searching…'; el.querySelector('.dw-go').hidden = true;
     try {
       const best = await V.findFastest({ file, name: el.dataset.name }, t => { line.textContent = t; }, null, null, offset);
+      if (best && best.wins) { winsSet(key, WS.record(winsAll()[key] || [], best.wins)); delete best.wins; }          // every winning game found, by round (winseeds.js)
       if (best && stored && best.turn > stored.turn) toast(`No faster win found: kept the stored turn ${stored.turn}.`);
       // a slower new find never replaces a faster one (the offset still moves on)
       if (best) { const all = mineAll(), keep = prev && prev.v === (self.ISF_VERSION || 0) && prev.turn < best.turn; all[key] = keep ? Object.assign({}, prev, { offset }) : best; try { localStorage.setItem('isf_fastest', JSON.stringify(all)); } catch (e) { /* storage full: shown this time only */ } }

@@ -12,7 +12,8 @@
  *      GITHUB_REPO, optional; the token never leaves Google);
  *   5. an email goes to Script Property NOTIFY_EMAIL (optional).
  * T-150: a 'visit' kind (one anonymous ping per browser per day, goldfish/static/app.js) is appended to the tab "Visits" instead (date, src, random
- * browser id, app version, device class, referrer host, first visit). Nothing else from the request is stored. weeklyVisits() summarizes it.
+ * browser id, app version, device class, referrer host, first visit). Nothing else from the request is stored. The tab "Summary" (visits per week,
+ * then per day and source) refreshes itself when a visit arrives; weeklyVisits() does the same from the editor.
  * Only step 2 is required: every other step is skipped if its property is empty, and a failure there never loses the Sheet row.
  */
 var LIMITS = { body: 60000, cards: 40, lines: 4, line: 240, name: 120, deckText: 20000, file: 160, note: 500, version: 16, cid: 24,
@@ -99,17 +100,28 @@ function record_(t) {
                 t.deck ? t.deck.file : '', t.deck ? t.deck.text : '', t.note, '', ''].map(cell_));
   return sh.getLastRow();
 }
-// ---- T-150: visits. One row per ping in the tab "Visits"; weeklyVisits() (run from the editor) writes the "Summary" tab.
+// ---- T-150: visits. One row per ping in the tab "Visits". The tab "Summary" refreshes itself when a visit arrives: every time while "Visits" is
+// small, at most once an hour (SUMMARY_EVERY seconds) once it holds more than SUMMARY_LIVE_ROWS rows. weeklyVisits() refreshes it from the editor.
 var VISIT_HEADERS = ['Date', 'Source', 'Browser', 'Version', 'Device', 'Referrer host', 'First visit'];
+var SUMMARY_LIVE_ROWS = 5000, SUMMARY_EVERY = 3600;
 function tab_(name, headers) {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(name);
   if (!sh) { sh = ss.insertSheet(name); if (headers) { sh.appendRow(headers); sh.setFrozenRows(1); } }
   return sh;
 }
 function visit_(t) {
-  tab_('Visits', VISIT_HEADERS).appendRow([new Date()].concat([t.src, t.vid, t.version, t.device, t.ref, t.first ? 'yes' : 'no'].map(cell_)));
+  var sh = tab_('Visits', VISIT_HEADERS);
+  sh.appendRow([new Date()].concat([t.src, t.vid, t.version, t.device, t.ref, t.first ? 'yes' : 'no'].map(cell_)));
+  try {                                                                    // the row is stored first: a failed summary never loses a visit
+    var cache = CacheService.getScriptCache();
+    if (sh.getLastRow() - 1 > SUMMARY_LIVE_ROWS && cache.get('summary')) return;
+    cache.put('summary', '1', SUMMARY_EVERY);
+    var lock = LockService.getScriptLock();
+    lock.waitLock(5000);                                                   // one refresh at a time, so two visits in the same second can't mix their tables
+    try { weeklyVisits(); } finally { lock.releaseLock(); }
+  } catch (err) { /* the next visit refreshes it */ }
 }
-function summarize_(rows) {                                                // rows: Visits rows without the header
+function summarize_(rows) {                                                // rows: Visits rows without the header. Newest first.
   var day = function (d) { return new Date(d).toISOString().slice(0, 10); };
   var monday = function (d) { var x = new Date(day(d) + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
   var perDay = {}, perWeek = {};
@@ -123,15 +135,16 @@ function summarize_(rows) {                                                // ro
   });
   var n = function (o) { return Object.keys(o).length; };
   return {
-    days: Object.keys(perDay).sort().map(function (k) { var a = perDay[k]; return [a.day, a.src, a.visits, n(a.ids)]; }),
-    weeks: Object.keys(perWeek).sort().map(function (k) { var b = perWeek[k]; return [b.week, b.visits, n(b.ids), b.fresh]; })
+    weeks: Object.keys(perWeek).sort().reverse().map(function (k) { var b = perWeek[k]; return [b.week, b.visits, n(b.ids), b.fresh]; }),
+    days: Object.keys(perDay).sort().reverse().map(function (k) { var a = perDay[k]; return [a.day, a.src, a.visits, n(a.ids)]; })
   };
 }
-/** Run from the editor (Run ▶ weeklyVisits): visits per source per day, and visits / unique browsers / new browsers per week, into the "Summary" tab. */
+/** Writes the "Summary" tab: visits / unique browsers / new browsers per week on top, then visits per day and source. Newest first, days in UTC.
+ *  A visit refreshes it by itself (visit_); Run ▶ weeklyVisits in the editor does it by hand. */
 function weeklyVisits() {
   var v = tab_('Visits', VISIT_HEADERS).getDataRange().getValues().slice(1), r = summarize_(v), out = tab_('Summary');
   out.clear();
-  var rows = [['Per day and source'], ['Day', 'Source', 'Visits', 'Unique browsers']].concat(r.days, [[''], ['Per week'], ['Week starting (Monday)', 'Visits', 'Unique browsers', 'New browsers']], r.weeks);
+  var rows = [['Per week'], ['Week starting (Monday)', 'Visits', 'Unique browsers', 'New browsers']].concat(r.weeks, [[''], ['Per day and source'], ['Day', 'Source', 'Visits', 'Unique browsers']], r.days);
   var width = 4;
   out.getRange(1, 1, rows.length, width).setValues(rows.map(function (x) { var y = x.slice(); while (y.length < width) y.push(''); return y; }));
   return r;

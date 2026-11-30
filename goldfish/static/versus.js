@@ -293,20 +293,31 @@
     ranked.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const pick = ranked.slice(0, nSeeds).map(x => x[1]);
     for (let s = offset + 1; pick.length < nSeeds && s <= offset + goldfish; s++) if (!pick.includes(s)) pick.push(s);
-    let best = null, k = 0;
+    let best = null, k = 0; const wins = [];          // wins: every winning Duel seen (seed, first, turn), for "Wins by round" (winseeds.js)
     for (const seed of pick) for (const first of [1, 0]) {          // stage 2
       try {
         const t = { blocks: 0, counters: 0, removal: 0 }, pod = G.playPod([M.deck, S.deck], [M.opts, S.opts], seed, [M.name, S.name], first, (g, ev) => tallyNotes(g, ev, t)), m = pod.match;
-        if (m.winner === 0 && t.visible) { const turn = pod.games[0].turn, total = t.blocks + t.counters + t.removal;
+        if (m.winner === 0 && t.visible) { const turn = pod.games[0].turn, total = t.blocks + t.counters + t.removal; wins.push({ seed, first, turn, round: m.round, opp: stdFile });
           if (!best || turn < best.turn || (turn === best.turn && (total > best.interaction.total || (total === best.interaction.total && m.round < best.round)))) best = { opp: stdFile, seed, first, turn, round: m.round, interaction: { blocks: t.blocks, counters: t.counters, removal: t.removal, total } }; }
       } catch (e) { /* a Duel that stops on an engine error is not a candidate */ }
       k++; if (k % 2 === 0) { say(`Searching… ${70 + Math.round(k / (pick.length * 2) * 30)}%` + (best ? ` · best so far turn ${best.turn}` : '')); await sleep(0); if (token !== findToken) throw new Error('stopped'); }
     }
     if (!best) return null;
     const n = kills.slice(0, best.turn + 1).reduce((a, b) => a + b, 0);
-    return Object.assign(best, { rarity: { goldfish, atOrBelow: n, oneIn: n ? Math.round(goldfish / n) : null }, v: window.ISF_VERSION || 0, stage2: pick.length * 2, offset });
+    return Object.assign(best, { wins, rarity: { goldfish, atOrBelow: n, oneIn: n ? Math.round(goldfish / n) : null }, v: window.ISF_VERSION || 0, stage2: pick.length * 2, offset });
   }
   V.findFastest = findFastest;
+  // Wins by round: does a stored win still happen? The same Duel is played again (the loaded deck or the built-in one, the standard opponent, REPLAY_OPTS); true only if seat 0 wins on the stored turn.
+  async function verifyWin(self, w) {
+    try {
+      await window.Source.init();
+      const me = self.file ? await loadOpp('builtin:' + self.file, () => {}) : mySeat(self.name), op = await loadOpp('builtin:' + w.opp, () => {});
+      const build = p => ({ deck: G.buildDeck(p.cards, p.tokens, p.policy && p.policy.tribe), opts: Object.assign({}, REPLAY_OPTS, { policy: p.policy || {} }), name: shortName(p.name) });
+      const M = build(me), S = build(op), t = { blocks: 0, counters: 0, removal: 0 }, pod = G.playPod([M.deck, S.deck], [M.opts, S.opts], w.seed >>> 0, [M.name, S.name], w.first, (g, ev) => tallyNotes(g, ev, t));
+      return pod.match.winner === 0 && pod.games[0].turn === w.turn;
+    } catch (e) { return false; }
+  }
+  V.verifyWin = verifyWin;
   async function watch(spec) {
     const mode = 'duel', st = V[mode];
     if (!spec || !(spec.file || spec.self) || !spec.opp) return;
@@ -326,7 +337,7 @@
   const replayBar = gm => {
     const R = Math.max(1, gm.replay.round | 0), at = gm.ply || 0;
     const jumps = '<option value="">Jump to…</option><option value="0">Opening hands</option>' + Array.from({ length: R }, (_, i) => `<option value="${2 * (i + 1)}">Round ${i + 1}${i + 1 === R ? ' (the win)' : ''}</option>`).join('');
-    return `<button class="ghost vs-rs" title="Restart: start again from the dice roll" aria-label="Restart">⏮</button><button class="ghost vs-back"${at ? '' : ' disabled'} title="Back: go back one turn" aria-label="Back">‹ Back</button>` +
+    return `<button class="ghost vs-rs" title="Restart: start again from the dice roll" aria-label="Restart">⏮</button>${gm.replay.nextWin ? `<button class="ghost vs-nextwin" type="button" title="Play back the next winning seed of this round">${esc(gm.replay.nextLabel || 'Next win')} ›</button>` : ''}<button class="ghost vs-back"${at ? '' : ' disabled'} title="Back: go back one turn" aria-label="Back">‹ Back</button>` +
       `<button class="vs-play primary"${gm.over ? ' disabled' : ''} title="Watch the game at the speed of the slider">${gm.playing ? '⏸ Pause' : '▶ Play'}</button><button class="vs-next"${gm.over ? ' disabled' : ''} title="Play one turn (one player's turn)">Step ›</button>` +
       `<select class="vs-jump" aria-label="Jump to a round" title="Jump to a round">${jumps}</select><button class="vs-toend"${gm.over ? ' disabled' : ''} title="Play the rest of the game at once">⏭</button>${gm.replay.spot && localStorage.getItem('isf_spotlight') !== '0' ? '<button class="ghost vs-explain" type="button" title="Explain: the cards of the combo one at a time, and how it works">💡 Explain</button>' : ''}<button class="ghost vs-slow${V.duel.slowOn ? ' on' : ''}" type="button" aria-pressed="${!!V.duel.slowOn}" title="Slow replay: play the winning turn one event at a time, with a caption for each">🐌 Slow</button><button class="ghost vs-leave" title="Back to where you came from">Leave</button>`;
   };
@@ -1378,6 +1389,7 @@
       }
       if (gm.replay && hit('vs-explain')) { if (gm.replay.spot && window.ISFSpot) { gm.playing = false; window.ISFSpot.explain({ plan: gm.replay.spot, cardEl: A.cardEl }); } return; }
       if (gm.replay && hit('vs-slow')) { V[mode].slowOn = !V[mode].slowOn; return render(mode); }
+      if (gm.replay && gm.replay.nextWin && hit('vs-nextwin')) return gm.replay.nextWin();          // Wins by round (winseeds.js): the next winning seed of the same round
       if (gm.replay && hit('vs-rs')) return watchGame(mode, gm.replay, 0, true).then(null, err => { if (err !== C.CANCELLED) info(mode, 'Could not restart: ' + (err.message || err)); });
       if (gm.replay && hit('vs-back')) return seek(mode, (gm.ply || 0) - 1);
       if (hit('vs-next')) return advance(mode, 1);
