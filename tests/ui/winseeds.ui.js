@@ -48,7 +48,12 @@ const FILE = 'black-mage-blackout.txt', SHOTS = process.env.SHOTS;
   const hasNext = await p.isVisible('.vs-nextwin');
   if (extra.length > 1 || before > 2) {
     check('the replay bar offers the next winning seed of the same round', hasNext, await p.evaluate(() => (document.querySelector('.vs-nextwin') || {}).textContent));
-    await p.click('.vs-nextwin');
+    const reach = () => p.evaluate(() => { const e = document.querySelector('.vs-nextwin'); if (!e) return false; e.scrollIntoView({ block: 'center', inline: 'center' }); window.__rr = JSON.stringify(e.getBoundingClientRect()) + innerWidth; const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!t && (t === e || e.contains(t)) && r.x >= 0 && r.x + r.width <= innerWidth; });
+    check('the Next-win button is reachable in the replay bar on desktop', await reach());
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(500);
+    check('...and on a phone (390 wide): inside the screen, nothing on top of it', await reach(), await p.evaluate(() => window.__rr));
+    await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(500);
+    await p.click('.vs-nextwin', { force: true });          // (Playwright's own 'stable' wait times out on this animated table page; reachability is checked above)
     await p.waitForFunction(old => { const g = window.__isfVersus.duel.game; return g && g.replay && g.replay.seed !== old; }, r1.seed, { timeout: 120000 });
     await p.waitForFunction(() => { const g = window.__isfVersus.duel.game; return g && g.over; }, null, { timeout: 180000 });
     const r2 = await p.evaluate(() => { const g = window.__isfVersus.duel.game; return { w: g.match.winner, t: g.games[0].turn, seed: g.replay.seed }; });
