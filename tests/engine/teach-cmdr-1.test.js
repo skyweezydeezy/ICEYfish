@@ -10,7 +10,7 @@ idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS,
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
 const NAMES = ['Azami, Lady of Scrolls', 'Cecily, Haunted Mage', 'Anje Falkenrath', 'Brallin, Skyshark Rider', 'Marauding Mako', 'Captain Sisay', 'Breya, Etherium Shaper', 'Cormela, Glamour Thief', 'Ellivere of the Wild Court',
-  'Fiery Temper', 'Lightning Bolt', 'Sol Ring', 'Mind Stone', 'Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Elvish Mystic', 'Counterspell', 'Shabraz, the Skyshark', 'Goblin Chieftain'];
+  'Fiery Temper', 'Lightning Bolt', 'Sol Ring', 'Mind Stone', 'Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Elvish Mystic', 'Counterspell', 'Shabraz, the Skyshark', 'Goblin Chieftain', 'Avatar Aang // Aang, Master of Elements', 'Borborygmos and Fblthp', 'Grizzly Bears', 'Mons\'s Goblin Raiders', 'Wrath of God'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -131,6 +131,58 @@ T('Ellivere: the Virtuous Role is a real Aura token', () => {
   check('a person chooses the creature; a second Role on the same creature replaces the first (only one Role of yours per creature)', qs.some(x => x.d.what === 'tcRole' && x.d.options.length === 2) && roles.length === 2 && roles.filter(r => r.attachedTo === other.iid).length === 1, roles.map(r => r.attachedTo).join(','));
   const ev = []; G.applyEffects(g, [{ type: 'tcRole', name: 'Virtuous Role' }], el, ev, null); G.applyEffects(g, [{ type: 'tcRole', name: 'Virtuous Role' }], el, ev, null);
   check('the same creature twice: still one Role on it', g.battlefield.filter(q => /Role/.test(q.card.type_line || '') && q.attachedTo === host.iid).length <= 1);
+});
+
+T('Cecily: with eleven or more cards in hand she may cast an instant or sorcery for free', () => {
+  const g = bare(); const ce = putOn(g, 'Cecily, Haunted Mage');
+  const tr = ce.card.a.triggers.find(t => t.kinds.includes('attack'));
+  check('the attack trigger draws, loses 1 life, then offers the free cast', !!tr && tr.fx.map(f => f.type).join() === 'draw,loseLife,tcFree');
+  g.hand = []; for (let i = 0; i < 9; i++) g.hand.push(inst(g, 'Mountain')); g.hand.push(inst(g, 'Lightning Bolt'));
+  const life = g.life, bolt = g.hand[9]; const dmg0 = g.damage;
+  const qs = seated(g, d => d.what === 'tcFree' ? bolt : undefined, () => { const ev = []; G.applyEffects(g, tr.fx, ce, ev, null); });
+  check('ten cards + the draw = eleven: a person is asked, picks Lightning Bolt: it is cast without mana and leaves the hand; 1 life lost', qs.some(x => x.d.what === 'tcFree') && !g.hand.includes(bolt) && g.graveyard.includes(bolt) && g.life === life - 1, `hand ${g.hand.length}, life ${g.life - life}`);
+  const h = bare(); const c2 = putOn(h, 'Cecily, Haunted Mage'); h.hand = []; for (let i = 0; i < 8; i++) h.hand.push(inst(h, 'Mountain')); h.hand.push(inst(h, 'Lightning Bolt'));
+  const b2 = h.hand[8]; G.applyEffects(h, tr.fx, c2, [], null);
+  check('with only ten cards after the draw nothing is cast', h.hand.includes(b2) && h.hand.length === 10);
+  const i2 = bare(); const c3 = putOn(i2, 'Cecily, Haunted Mage'); i2.hand = []; for (let i = 0; i < 9; i++) i2.hand.push(inst(i2, 'Mountain')); i2.hand.push(inst(i2, 'Lightning Bolt')); const b3 = i2.hand[9];
+  seated(i2, d => d.what === 'tcFree' ? null : undefined, () => G.applyEffects(i2, tr.fx, c3, [], null));
+  check('a person may decline: the Bolt stays in hand', i2.hand.includes(b3));
+  const j = bare(); const c4 = putOn(j, 'Cecily, Haunted Mage'); j.hand = []; for (let i = 0; i < 9; i++) j.hand.push(inst(j, 'Mountain')); j.hand.push(inst(j, 'Lightning Bolt')); const b4 = j.hand[9]; G.applyEffects(j, tr.fx, c4, [], null);
+  check('the autopilot casts it', !j.hand.includes(b4));
+});
+
+T('Borborygmos and Fblthp: discard lands for twice that much damage; {1}{U} third from the top', () => {
+  const g = bare(); const bo = putOn(g, 'Borborygmos and Fblthp');
+  g.hand = [inst(g, 'Mountain'), inst(g, 'Forest'), inst(g, 'Island'), inst(g, 'Lightning Bolt')];
+  const tr = bo.card.a.triggers.find(t => t.kinds.includes('attack')); const l0 = g.hand.filter(i => i.card.a.isLand).length;
+  const qs = seated(g, d => d.kind === 'x' && d.what === 'amount' ? 2 : undefined, () => { const ev = []; G.applyEffects(g, tr.fx, bo, ev, null); });
+  check('a person is asked how many land cards (0 to all) and discards exactly that many after drawing', qs.some(x => x.d.kind === 'x' && x.d.what === 'amount') && g.graveyard.filter(i => i.card.a.isLand).length === 2, g.graveyard.map(i => i.card.name).join());
+  const h = bare(); const b2 = putOn(h, 'Borborygmos and Fblthp'); h.hand = [inst(h, 'Lightning Bolt')]; const n0 = h.graveyard.length; G.applyEffects(h, tr.fx, b2, [], null);
+  check('with no land card in hand nothing is discarded', h.graveyard.length === n0);
+  const i = bare(); const b3 = putOn(i, 'Borborygmos and Fblthp'); const lib0 = i.library.length; lands(i, 2, 'Island');
+  const k = menu(i, b3, /third from the top/);
+  check('the {1}{U} ability is listed and usable', k >= 0 && G.abilityMenu(i, b3)[k].ok);
+  G.useAbility(i, b3, k);
+  check('it leaves the battlefield and sits third from the top of the library', !i.battlefield.includes(b3) && i.library.length === lib0 + 1 && i.library[2] && i.library[2].card.name === b3.card.name, i.library.slice(0, 3).map(x => x.card.name).join());
+});
+
+T('Avatar Aang: four kinds of bending in a turn transform him; Aang, Master of Elements', () => {
+  const g = bare(); const aa = putOn(g, 'Avatar Aang // Aang, Master of Elements'); const forest = putOn(g, 'Forest'); const bear = putOn(g, 'Elvish Mystic'); lands(g, 4, 'Mountain');
+  const h0 = g.hand.length, cnt = () => g.hand.length - h0;
+  G.pay(g, { generic: 1, pips: [], x: 0, wb: true });
+  check('waterbend: Aang draws a card', cnt() === 1, cnt());
+  G.applyEffects(g, [{ type: 'earthbend', n: 1 }], null, [], null);
+  check('earthbend: another card', cnt() === 2, cnt());
+  seated(g, d => d.what === 'airbend' ? bear : undefined, () => G.applyEffects(g, [{ type: 'airbend', pool: 'creature', optional: true }], null, [], null));
+  check('airbend: another card; not transformed yet', cnt() === 3 && !aa.transformed, `${cnt()} ${aa.transformed}`);
+  aa.sick = false; aa.tapped = false; G.combat(g);
+  check('firebending 2 as he attacks: the fourth kind, a card and he transforms', cnt() >= 4 && (aa.transformed || aa.card.name === 'Aang, Master of Elements'), `${cnt()} ${aa.card.name}`);
+  const bo = inst(g, 'Lightning Bolt'), cs = inst(g, 'Counterspell'), eb = inst(g, 'Elvish Mystic');
+  const fmt = c => c.generic + '/' + c.pips.map(x => x.join('')).join('');
+  check('Aang, Master of Elements: Lightning Bolt {R} costs nothing, Counterspell {U}{U} costs {U}, Elvish Mystic {G} nothing', aa.card.name === 'Aang, Master of Elements' && fmt(G.effectiveCost(g, bo)) === '0/' && fmt(G.effectiveCost(g, cs)) === '0/U' && fmt(G.effectiveCost(g, eb)) === '0/', [bo, cs, eb].map(i => fmt(G.effectiveCost(g, i))).join(' '));
+  const bg = bare(); const a2 = putOn(bg, 'Avatar Aang // Aang, Master of Elements'); G.pay(bg, { generic: 1, pips: [], x: 0, wb: true }); G.pay(bg, { generic: 1, pips: [], x: 0, wb: true });
+  check('the same kind twice does not count as four', !a2.transformed && a2.card.name !== 'Aang, Master of Elements');
+  const cg = bare(); const a3 = putOn(cg, 'Avatar Aang // Aang, Master of Elements'); G.transformPerm ? G.transformPerm(cg, a3, [], true) : null;
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
