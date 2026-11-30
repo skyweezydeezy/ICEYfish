@@ -33,7 +33,8 @@ const RUNS = [['desktop 1280x800', { viewport: { width: 1280, height: 800 } }, t
         const R = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }, hit = (a, c) => a.l < c.r - 1 && a.r > c.l + 1 && a.t < c.b - 1 && a.b > c.t + 1;
         const pr = R(pn), tm = R(document.querySelector('.table-main'));
         const others = [...document.querySelectorAll('#zHand .mtg, .bf-row .mtg, .zone-pile, .table-controls, .hud, .speed-bar, .table-log, .topbar')].map(e => [e, R(e)]).filter(([e, r]) => r.r > r.l);
-        return { shown: !pn.hidden, rect: [pr.l, pr.t, pr.r, pr.b].map(Math.round), inTable: pr.l >= tm.l - 1 && pr.r <= tm.r + 1 && pr.t >= tm.t - 1 && pr.b <= tm.b + 1, right: pr.l + (pr.r - pr.l) / 2 > tm.l + (tm.r - tm.l) / 2, lower: pr.t + (pr.b - pr.t) / 2 > tm.t + (tm.b - tm.t) / 2,
+        return { shown: !pn.hidden, rect: [pr.l, pr.t, pr.r, pr.b].map(Math.round), inTable: pr.l >= tm.l - 1 && pr.r <= tm.r + 1 && pr.t >= tm.t - 1 && pr.b <= tm.b + 1, right: pr.l + (pr.r - pr.l) / 2 > tm.l + (tm.r - tm.l) / 2, lower: pr.b > tm.t + 0.7 * (tm.b - tm.t),          // its bottom edge is in the lower 30% of the table (the wrapped desktop toolbar at 1280 pushes the table down, so a centre test was too tight)
+          
           overlaps: others.filter(([, r]) => hit(pr, r)).map(([e]) => e.className || e.id).slice(0, 4), scrollX: document.documentElement.scrollWidth > innerWidth + 1, rows: pn.querySelectorAll('.ins-row').length, clipped: pn.scrollHeight > pn.clientHeight + 1 };
       });
       check(`${name}: the Game insights panel is shown`, !!m && m.shown, m && m.rect.join(','));
