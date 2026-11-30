@@ -10,7 +10,7 @@ idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS,
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
 const NAMES = ['Azami, Lady of Scrolls', 'Cecily, Haunted Mage', 'Anje Falkenrath', 'Brallin, Skyshark Rider', 'Marauding Mako', 'Captain Sisay', 'Breya, Etherium Shaper', 'Cormela, Glamour Thief', 'Ellivere of the Wild Court',
-  'Fiery Temper', 'Lightning Bolt', 'Sol Ring', 'Mind Stone', 'Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Elvish Mystic', 'Counterspell', 'Shabraz, the Skyshark', 'Goblin Chieftain', 'Avatar Aang // Aang, Master of Elements', 'Borborygmos and Fblthp', 'Grizzly Bears', 'Mons\'s Goblin Raiders', 'Wrath of God', 'Anhelo, the Painter', 'The Gitrog Monster', 'Teferi, Temporal Archmage', 'Ashling, the Limitless', 'Ashling, Flame Dancer', 'Regal Force'];
+  'Fiery Temper', 'Lightning Bolt', 'Sol Ring', 'Mind Stone', 'Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Elvish Mystic', 'Counterspell', 'Shabraz, the Skyshark', 'Goblin Chieftain', 'Avatar Aang // Aang, Master of Elements', 'Borborygmos and Fblthp', 'Grizzly Bears', 'Mons\'s Goblin Raiders', 'Wrath of God', 'Anhelo, the Painter', 'Natural Order', 'The Gitrog Monster', 'Teferi, Temporal Archmage', 'Ashling, the Limitless', 'Ashling, Flame Dancer', 'Regal Force'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
 const fake = Object.assign({}, find('Regal Force'), { id: 'fake-test-elemental', front_oracle: 'When this creature enters, draw three cards.', faces: [], cov: null, name: 'Test Elemental', mana_cost: '{6}{R}', cmc: 7, oracle_text: 'When this creature enters, draw three cards.', power: '5', toughness: '5', type_line: 'Creature — Elemental' });          // a big Elemental whose enter trigger is worth {4}
 cards.push(fake);
@@ -262,6 +262,22 @@ T('review 6: Breya -4/-4 on an indestructible creature with damage', () => {
   const b2 = match2(); const az2 = putOn(b2[1], 'Azami, Lady of Scrolls'); az2.card = Object.assign({}, az2.card, { a: Object.assign({}, az2.card.a, { kw: new Set(['indestructible']), toughness: 4, power: 4 }) });
   G.applyEffects(b2[0], [{ type: 'tcShrink', n: 4, pickT: az2 }], putOn(b2[0], 'Breya, Etherium Shaper'), [], null);
   check('toughness 0 dies even when indestructible', !b2[1].battlefield.includes(az2));
+});
+
+// ---- review findings on PR #285 (Codex bot on the integration branch)
+T('review 285-1: Cecily cannot cast Natural Order for free without a green creature to sacrifice', () => {
+  const g = bare(); const ce = putOn(g, 'Cecily, Haunted Mage'); const tr = ce.card.a.triggers.find(t => t.kinds.includes('attack'));
+  g.hand = []; for (let i = 0; i < 10; i++) g.hand.push(inst(g, 'Mountain')); const no = inst(g, 'Natural Order'); g.hand.push(no);
+  seated(g, d => d.what === 'tcFree' ? no : undefined, () => G.applyEffects(g, tr.fx, ce, [], null));
+  check('the additional cost (sacrifice a green creature) is still mandatory: Natural Order stays in hand, nothing sacrificed', g.hand.includes(no) && g.battlefield.includes(ce), `hand has it: ${g.hand.includes(no)}`);
+});
+T('review 285-2: bending kinds from your turn do not carry into an opponent turn', () => {
+  const [g, o] = match2(); const aa = putOn(g, 'Avatar Aang // Aang, Master of Elements'); const mk = putOn(g, 'Elvish Mystic'); putOn(g, 'Forest');
+  G.pay(g, { generic: 1, pips: [], x: 0, wb: true }); G.applyEffects(g, [{ type: 'earthbend', n: 1 }], null, [], null); g.battlefield.forEach(q => { if (q.card.a.firebending) q.sick = false; });
+  g.bendSet.kinds.add('fire');          // three kinds on your turn
+  g.seq = (g.seq || 0) + 1; if (o) o.seq = g.seq; g.match && (g.match.seq = (g.match.seq || 0) + 1);          // the opponent's turn: the shared turn counter moves, g.turn does not
+  seated(g, d => d.what === 'airbend' ? mk : undefined, () => G.applyEffects(g, [{ type: 'airbend', pool: 'creature', optional: true }], null, [], null));
+  check('the fourth kind on the next (opponent) turn does not transform him', aa.card.name !== 'Aang, Master of Elements' && !aa.transformed, aa.card.name);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

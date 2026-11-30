@@ -10152,15 +10152,17 @@
           const np = enterWithTriggers(g, { iid: g.nextIid++, card: sp.card }, { token: true }, ev); np.token = true; np.sick = false; np.eotKw = new Set([...(np.eotKw || []), 'haste']); np.sacUnless = true;
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a token copy of ${sp.card.name} with haste (sacrificed at the beginning of your next end step unless you pay {W}{U}{B}{R}{G})`, source });
           break; }
-        case 'tcBendAll': if (source && g.battlefield.includes(source) && g.bendSet && g.bendSet.turn === g.turn && g.bendSet.kinds.size >= 4 && source.card.a.backCard) { transformPerm(g, source, ev, true); } break;          // Aang: all four bends this turn: transform
-        case 'tcFree': {          // Cecily: with eleven or more cards in hand, you may cast an instant or sorcery from your hand without paying its mana cost
+        case 'tcBendAll': if (source && g.battlefield.includes(source) && g.bendSet && g.bendSet.turn === g.turn + ':' + turnSeq(g) && g.bendSet.kinds.size >= 4 && source.card.a.backCard) { transformPerm(g, source, ev, true); } break;          // Aang: all four bends this turn: transform
+        case 'tcFree': {          // Cecily: with eleven or more cards in hand, you may cast an instant or sorcery from your hand without paying its mana cost (additional costs stay mandatory)
           if (g.dry || g.hand.length < f.min) break;
           const pool = g.hand.filter(i => i.card.a.isInstantSorcery && !i.card.a.counter && !i.card.commander);
           if (!pool.length) break;
-          let c = pool.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
-          if (g.ask) c = decide(g, { kind: 'target', what: 'tcFree', options: pool.slice(), def: c, optional: true, source }) || null;
-          if (!c || !g.hand.includes(c)) break;
-          c.freeCast = true; const ce = castCard(g, c, true); c.freeCast = false; if (ce) ev.push({ type: 'note', text: `${c.card.name} is cast for free`, source }, ...ce);
+          let order = pool.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0));
+          if (g.ask) { const pick = decide(g, { kind: 'target', what: 'tcFree', options: pool.slice(), def: order[0], optional: true, source }); order = pick && g.hand.includes(pick) ? [pick] : []; }
+          for (const c of order) {
+            c.freeCast = true; let ce = null; try { ce = castCard(g, c); } finally { c.freeCast = false; }          // not forced: a spell whose additional cost can't be paid is not cast
+            if (ce) { ev.push({ type: 'note', text: `${c.card.name} is cast for free`, source }, ...ce); break; }
+          }
           break; }
         case 'tcTuck3': if (source && g.battlefield.includes(source) && source.inst) {          // Borborygmos and Fblthp: into its owner's library third from the top
           const inst = source.inst; leavePerm(g, source, ev, 'library'); const i = g.library.indexOf(inst); if (i >= 0) { g.library.splice(i, 1); g.library.splice(Math.min(2, g.library.length), 0, inst); ev.push({ type: 'note', text: `${inst.card.name} is put into its owner's library third from the top`, source: null }); } flushLeaves(g, ev); break; }
@@ -19815,7 +19817,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   // Avatar Aang: you waterbend (pay a waterbend cost), earthbend, firebend or airbend: remember the kind for the turn and fire "whenever you waterbend, earthbend, firebend, or airbend"
   function bendDid(g, kind, ev) {
     if (g.dry) return;
-    if (!g.bendSet || g.bendSet.turn !== g.turn) g.bendSet = { turn: g.turn, kinds: new Set() };
+    const tk = g.turn + ':' + turnSeq(g);          // g.turn only moves on your own turns: the shared turn counter tells an opponent's turn apart
+    if (!g.bendSet || g.bendSet.turn !== tk) g.bendSet = { turn: tk, kinds: new Set() };
     g.bendSet.kinds.add(kind);
     for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('bend')) fire(g, t, q, ev, null);
   }
