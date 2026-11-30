@@ -148,6 +148,7 @@
     strive: ['choose the creatures to copy', 'Choose any number of creatures you control: each gets a token copy with haste, exiled at the beginning of the next end step. Each target beyond the first costs {2}{R} more.'],
     tcRole: ['attach the Role to which creature?', 'Choose another creature you control: the Virtuous Role token enchants it (the enchanted creature gets +1/+1 for each enchantment you control). A Role of yours already on it goes to the graveyard.'],
     tcFree: ['cast which spell for free?', 'You have eleven or more cards in hand: you may cast an instant or sorcery spell from your hand without paying its mana cost. Choose none to cast nothing.'],
+    tcBreyaDmg: ['3 damage to a planeswalker?', 'Choose a planeswalker to take the 3 damage (it loses that much loyalty), or none to deal it to the player.'],
     tcTap: ['tap which creature?', 'Choose the untapped creature to tap as the cost of the ability.'],
     tcShark: ['which Shark gains trample?', 'Choose the Shark that gains trample until end of turn.'],
     tcShrink: ['which creature gets -4/-4?', 'Choose the creature that gets -4/-4 until end of turn: it dies if its toughness drops to 0 or less.'],

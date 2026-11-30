@@ -10,7 +10,7 @@ idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS,
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
 const NAMES = ['Azami, Lady of Scrolls', 'Cecily, Haunted Mage', 'Anje Falkenrath', 'Brallin, Skyshark Rider', 'Marauding Mako', 'Captain Sisay', 'Breya, Etherium Shaper', 'Cormela, Glamour Thief', 'Ellivere of the Wild Court',
-  'Fiery Temper', 'Lightning Bolt', 'Sol Ring', 'Mind Stone', 'Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Elvish Mystic', 'Counterspell', 'Shabraz, the Skyshark', 'Goblin Chieftain', 'Avatar Aang // Aang, Master of Elements', 'Borborygmos and Fblthp', 'Grizzly Bears', 'Mons\'s Goblin Raiders', 'Wrath of God', 'Anhelo, the Painter', 'Ashling, the Limitless', 'Ashling, Flame Dancer', 'Regal Force'];
+  'Fiery Temper', 'Lightning Bolt', 'Sol Ring', 'Mind Stone', 'Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Elvish Mystic', 'Counterspell', 'Shabraz, the Skyshark', 'Goblin Chieftain', 'Avatar Aang // Aang, Master of Elements', 'Borborygmos and Fblthp', 'Grizzly Bears', 'Mons\'s Goblin Raiders', 'Wrath of God', 'Anhelo, the Painter', 'The Gitrog Monster', 'Teferi, Temporal Archmage', 'Ashling, the Limitless', 'Ashling, Flame Dancer', 'Regal Force'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
 const fake = Object.assign({}, find('Regal Force'), { id: 'fake-test-elemental', front_oracle: 'When this creature enters, draw three cards.', faces: [], cov: null, name: 'Test Elemental', mana_cost: '{6}{R}', cmc: 7, oracle_text: 'When this creature enters, draw three cards.', power: '5', toughness: '5', type_line: 'Creature — Elemental' });          // a big Elemental whose enter trigger is worth {4}
 cards.push(fake);
@@ -222,6 +222,46 @@ T('Ashling, the Limitless: evoke {4} for Elementals; a sacrificed nontoken Eleme
   check('a seven-mana Elemental with a draw-two enter trigger is cast for evoke {4}: it enters and is sacrificed', !j.hand.includes(rf) && (j.graveyard.includes(rf) || j.battlefield.some(q => q.inst === rf)), `hand ${j.hand.length} gy ${j.graveyard.map(i => i.card.name)}`);
   const k = bare(); const mk = inst(k, 'Mountain'); k.hand = [inst(k, 'Test Elemental')]; lands(k, 4, 'Mountain'); for (let n = 0; n < 2; n++) putOn(k, 'Elvish Mystic'); G.castPhase(k);
   check('without Ashling, it stays in hand (no evoke)', k.hand.some(i => i.card.name === 'Test Elemental'));
+});
+
+// ---- review findings on PR #279 (Codex bot, verified against the code)
+const match2 = () => { const g = bare(3), b = bare(4); G.linkMatch(g, b); return [g, b]; };
+T('review 1: Breya (autopilot) keeps the removal she chose before paying', () => {
+  const [g, o] = match2(); const br = putOn(g, 'Breya, Etherium Shaper'); lands(g, 2, 'Mountain'); const az = putOn(o, 'Azami, Lady of Scrolls'); g.combatDone = false;
+  G.useAbilities(g);
+  check('opposing Azami dies to the -4/-4 (the Thopters were the cost)', !o.battlefield.includes(az) && g.battlefield.filter(q => q.token && q.card.a.isArtifact).length === 0, o.battlefield.map(q => q.card.name).join());
+});
+T('review 2: discarding a land to Anje notifies landToYard (The Gitrog Monster draws)', () => {
+  const g = bare(); const an = putOn(g, 'Anje Falkenrath'); const gm = putOn(g, 'The Gitrog Monster'); g.hand = [inst(g, 'Mountain')]; const h0 = g.hand.length;
+  const lib0 = g.library.length; G.useAbility(g, an, menu(g, an, /Draw a card/));
+  check('Gitrog sees the land go to the graveyard: an extra card is drawn (loot draw + Gitrog)', g.library.length <= lib0 - 2, `library ${lib0} -> ${g.library.length}`);
+});
+T('review 3: Breya cannot be activated with only two Treasures for mana; a failed payment resolves nothing', () => {
+  const g = bare(); const br = putOn(g, 'Breya, Etherium Shaper'); g.battlefield = g.battlefield.filter(q => q === br);
+  const t1 = G.createTokensForTest ? null : null;
+  const tr = []; for (let i = 0; i < 2; i++) { const t = putOn(g, 'Sol Ring'); t.card = Object.assign({}, t.card); tr.push(t); }          // two artifacts that are also the only mana
+  const life = g.life; const i = menu(g, br, /Choose one/);
+  seated(g, d => d.kind === 'sacrifice' ? d.options.find(o => tr.includes(o)) : d.kind === 'mode' ? d.options.find(o => /gain 5/i.test(o.text)) : undefined, () => { if (G.abilityMenu(g, br)[i].ok) G.useAbility(g, br, i); });
+  check('no life is gained and no artifact is lost when {2} cannot be paid after the sacrifices', g.life === life && tr.every(t => g.battlefield.includes(t)), `life ${g.life - life}, kept ${tr.filter(t => g.battlefield.includes(t)).length}`);
+});
+T('review 4: Breya damage can hit a planeswalker', () => {
+  const [g, o] = match2(); const br = putOn(g, 'Breya, Etherium Shaper'); lands(g, 2, 'Mountain'); const pw = putOn(o, 'Teferi, Temporal Archmage'); pw.loyalty = 4; const l0 = o.life;
+  const i = menu(g, br, /Choose one/);
+  seated(g, d => d.kind === 'mode' ? d.options.find(x => /3 damage/i.test(x.text)) : d.what === 'tcBreyaDmg' ? pw : undefined, () => G.useAbility(g, br, i));
+  check('a person aims the 3 damage at the planeswalker: loyalty 4 -> 1, the player is untouched', pw.loyalty === 1 && o.life === l0, `loyalty ${pw.loyalty}, life ${o.life - l0}`);
+});
+T('review 5: Ellivere can put the Role on your own hexproof creature', () => {
+  const g = bare(); const hx = putOn(g, 'Marauding Mako'); hx.card = Object.assign({}, hx.card, { a: Object.assign({}, hx.card.a, { kw: new Set(['hexproof']) }) }); const el = putOn(g, 'Ellivere of the Wild Court');
+  const role = g.battlefield.find(q => /Role/.test(q.card.type_line || '') && q.attachedTo != null);
+  check('the only other creature has hexproof: the Role still goes on it (hexproof stops opponents only)', !!role && role.attachedTo === hx.iid, role && role.attachedTo);
+});
+T('review 6: Breya -4/-4 on an indestructible creature with damage', () => {
+  const [g, o] = match2(); const br = putOn(g, 'Breya, Etherium Shaper'); const az = putOn(o, 'Azami, Lady of Scrolls'); az.card = Object.assign({}, az.card, { a: Object.assign({}, az.card.a, { kw: new Set(['indestructible']), toughness: 6, power: 6 }) }); az.dmg = 2;
+  G.applyEffects(g, [{ type: 'tcShrink', n: 4, pickT: az }], br, [], null);
+  check('toughness 6-4 = 2 with 2 damage is lethal damage, but indestructible survives it', o.battlefield.includes(az));
+  const b2 = match2(); const az2 = putOn(b2[1], 'Azami, Lady of Scrolls'); az2.card = Object.assign({}, az2.card, { a: Object.assign({}, az2.card.a, { kw: new Set(['indestructible']), toughness: 4, power: 4 }) });
+  G.applyEffects(b2[0], [{ type: 'tcShrink', n: 4, pickT: az2 }], putOn(b2[0], 'Breya, Etherium Shaper'), [], null);
+  check('toughness 0 dies even when indestructible', !b2[1].battlefield.includes(az2));
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

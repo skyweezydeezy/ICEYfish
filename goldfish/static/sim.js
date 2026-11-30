@@ -9768,7 +9768,7 @@
           applyEffects(g, [{ type: 'burnCreature', n: 2 * n }], source, ev, null);
           break; }
         case 'tcRole': {          // Ellivere: "create a Virtuous Role token attached to another target creature you control" (a Role is an Aura token; another Role you control on that creature goes to the graveyard, CR 303.7d)
-          const pool = g.battlefield.filter(q => q !== source && !q.phased && isCreaturePerm(q) && targetable(g, q));
+          const pool = g.battlefield.filter(q => q !== source && !q.phased && isCreaturePerm(q) && !q._sacrificing && !hasKw(g, q, 'shroud'));          // your own hexproof creature is a legal target (hexproof only stops opponents)
           if (!pool.length) break;
           let t = pool.slice().sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0];
           if (g.ask && !g.dry && pool.length > 1) t = decide(g, { kind: 'target', what: 'tcRole', options: pool.slice(), def: t, source }) || t;
@@ -9784,16 +9784,22 @@
           if (t && !answered(g, t, 'target', source, ev)) { t.eotKw = t.eotKw || new Set(); f.keywords.forEach(k => t.eotKw.add(k)); ev.push({ type: 'note', text: `${t.card.name} gains ${f.keywords.join(' and ')} until end of turn`, source }); }
           break; }
         case 'tcBreya': {          // Breya, Etherium Shaper: choose one: 3 damage to target player or planeswalker, target creature gets -4/-4, you gain 5 life
-          const pick = tcBreyaPick(g, source, true) || { mode: g.life <= 25 ? 2 : 0 };
+          const pick = f.pre || tcBreyaPick(g, source, true) || { mode: g.life <= 25 ? 2 : 0 };
           let m = pick.mode;
           if (g.ask && !g.dry) { const modes = [[{ type: 'damage', n: 3, any: false, crime: true }], [{ type: 'tcShrink', n: 4 }], [{ type: 'gainLife', n: 5 }]], texts = ['Deal 3 damage to target player or planeswalker', 'Target creature gets -4/-4 until end of turn', 'You gain 5 life'], opts = modes.map((mode, i) => ({ mode, v: i === m ? 9 : 0, text: texts[i] }));
             const ch = decide(g, { kind: 'mode', options: opts, def: [opts[m]], multi: true, pick: 1, f, source }); const c1 = Array.isArray(ch) ? ch[0] : ch; if (c1) m = opts.findIndex(o => o === c1 || o.mode === c1.mode); }
-          if (m === 0) applyEffects(g, [{ type: 'damage', n: 3, any: false, crime: true }], source, ev, subject);
+          if (m === 0) {          // target player or planeswalker (a planeswalker loses that much loyalty)
+            const pws = otherPlayers(g).reduce((l, o) => l.concat(o.battlefield.filter(q => q.card.a.isPlaneswalker && !q.phased && targetable(o, q)).map(q => ({ o, q }))), []);
+            let tw = f.pre && f.pre.pw ? pws.find(x => x.q === f.pre.pw) : null;
+            if (g.ask && !g.dry && pws.length) { const t = decide(g, { kind: 'target', what: 'tcBreyaDmg', options: pws.map(x => x.q), def: tw ? tw.q : null, optional: true, source }); tw = t ? pws.find(x => x.q === t) || null : null; }
+            if (tw) { tw.q.loyalty = Math.max(0, (tw.q.loyalty || 0) - 3); touch(tw.o); ev.push({ type: 'note', text: `${source.card.name} deals 3 damage to ${tw.q.card.name} (loyalty ${tw.q.loyalty})`, source }); if (tw.q.loyalty <= 0) { leavePerm(tw.o, tw.q, ev); flushLeaves(tw.o, ev); } }
+            else applyEffects(g, [{ type: 'damage', n: 3, any: false, crime: true }], source, ev, subject);
+          }
           else if (m === 1) applyEffects(g, [{ type: 'tcShrink', n: 4, pickT: pick.kill ? pick.kill.t : null }], source, ev, subject);
           else applyEffects(g, [{ type: 'gainLife', n: 5 }], source, ev, subject);
           break; }
         case 'tcShrink': {          // target creature gets -N/-N until end of turn: it dies when its toughness would be 0 or less, otherwise it is smaller for the turn
-          const all = [g].concat(otherPlayers(g)).reduce((l, o) => l.concat(o.battlefield.filter(q => !q.phased && isCreaturePerm(q) && targetable(o, q)).map(q => ({ o, q }))), []);
+          const all = [g].concat(otherPlayers(g)).reduce((l, o) => l.concat(o.battlefield.filter(q => !q.phased && isCreaturePerm(q) && (o === g ? !q._sacrificing && !hasKw(g, q, 'shroud') : targetable(o, q))).map(q => ({ o, q }))), []);
           if (!all.length) break;
           const theirs = all.filter(x => x.o !== g), score = x => (toughnessOf(x.o, x.q) - (x.q.dmg || 0) <= f.n ? 100 : 0) + threat(x.o, g, x.q);
           let pick = (f.pickT && all.find(x => x.q === f.pickT)) || theirs.sort((x, y) => score(y) - score(x))[0] || all[0];
@@ -9801,7 +9807,7 @@
           const { o, q } = pick; if (answered(g, q, 'damage', source, ev)) break;
           q.eotP = (q.eotP || 0) - f.n; q.eotT = (q.eotT || 0) - f.n; touch(o);
           ev.push({ type: 'note', text: `${q.card.name} gets -${f.n}/-${f.n} until end of turn`, source });
-          if (toughnessOf(o, q) - (q.dmg || 0) <= 0) { ev.push({ type: 'note', text: `${q.card.name} dies`, source }); leavePerm(o, q, ev); flushLeaves(o, ev); }
+          if (toughnessOf(o, q) <= 0 || (toughnessOf(o, q) - (q.dmg || 0) <= 0 && !indestructible(o, q))) { ev.push({ type: 'note', text: `${q.card.name} dies`, source }); leavePerm(o, q, ev); flushLeaves(o, ev); }          // zero toughness is not destruction: indestructible does not help (CR 704.5f), lethal damage is (704.5g)
           break; }
         case 'untapSelf': if (source && g.battlefield.includes(source) && source.tapped) { source.tapped = false; touch(g); ev.push({ type: 'note', text: `${source.card.name} untaps`, source }); } break;          // Steelfin Whale
         case 'blightThen': {          // Scuzzback Scrounger: "you may blight 1" (a -1/-1 counter on a creature you control); if you do, the rest. The autopilot blights a creature that survives it, the one it values least
@@ -19265,9 +19271,16 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!pick || !pool.includes(pick)) return null;
       out.push(pick); pool = pool.filter(q => q !== pick);
     }
+    if (x.k === 'sac' || x.k === 'tap') {          // review: the combined cost must be payable before either part is paid (two Treasures can't be both the artifacts and the mana)
+      const cst = abCost0(g, p, ab), sv = g.battlefield, prev = g._payFor; let ok;
+      g._payFor = { abilityOf: p };
+      try { if (x.k === 'sac') { g.battlefield = sv.filter(q => !out.includes(q)); touch(g); } else out.forEach(q => { q.tapped = true; }); ok = canPay(cst, allUnits(g)); }
+      finally { g._payFor = prev; g.battlefield = sv; if (x.k === 'tap') out.forEach(q => { q.tapped = false; }); touch(g); }
+      if (!ok) return null;
+    }
     for (const q of out) {
       if (x.k === 'tap') { q.tapped = true; ev.push({ type: 'note', text: `${p.card.name}: tapped ${q.card.name}`, source: p }); }
-      else if (x.k === 'discard') { g.hand.splice(g.hand.indexOf(q), 1); g.graveyard.push(q); ev.push({ type: 'note', text: `${p.card.name}: discarded ${q.card.name}`, source: p }); madness(g, q, ev); }
+      else if (x.k === 'discard') { g.hand.splice(g.hand.indexOf(q), 1); g.graveyard.push(q); ev.push({ type: 'note', text: `${p.card.name}: discarded ${q.card.name}`, source: p }); if (q.card.a.isLand) landToYard(g, ev, false); madness(g, q, ev); }
       else { sacPerm(g, q, ev); }
     }
     if (x.k === 'sac') flushLeaves(g, ev);
@@ -19292,10 +19305,11 @@ g.actSeq = (g.actSeq || 0) + 1;
       let okMana; try { okMana = canPay(c, allUnits(g)); } finally { g._payFor = prev; }
       if (!okMana) return;
       if (ab.tap) p.tapped = true;
+      const pre = ab.xc.gate === 'breya' ? tcBreyaPick(g, p, true) : null;          // chosen before the artifacts are paid
       const got = xcPay(g, p, ab, ev); if (!got) { if (ab.tap) p.tapped = false; return; }
       { const pv = g._payFor; g._payFor = { abilityOf: p }; const ok = pay(g, c) != null; g._payFor = pv; if (!ok) return; }
       ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) magdaTap(g, p, ev);
-      applyEffects(g, ab.fx, p, ev, null);
+      applyEffects(g, pre ? [{ type: 'tcBreya', pre }] : ab.fx, p, ev, null);
       if (ab.tap || ab.xc.gate === 'breya') return;
     }
   }
@@ -19306,6 +19320,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const kill = otherPlayers(g).reduce((best, o) => { const t = o.battlefield.filter(q => isCreaturePerm(q) && targetable(o, q) && toughnessOf(o, q) - (q.dmg || 0) <= 4).sort((x, y) => threat(o, g, y) - threat(o, g, x))[0]; return t && threat(o, g, t) >= 2.5 && (!best || threat(o, g, t) > threat(best.o, g, best.t)) ? { o, t } : best; }, null);
     if (kill) return { mode: 1, kill };
     if (oppLifeLeft(g) <= 3) return { mode: 0 };
+    if (oppLifeLeft(g) > 3) { const pw = otherPlayers(g).reduce((b, o) => b || o.battlefield.find(q => q.card.a.isPlaneswalker && !q.phased && (q.loyalty || 0) <= 3 && targetable(o, q)), null); if (pw) return { mode: 0, pw }; }
     if (g.life <= 10) return { mode: 2 };
     return null;
   }
