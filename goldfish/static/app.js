@@ -65,17 +65,21 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
 
   tidy(document.querySelector('main'));
   // ---- T-069: every report box folds to its header (click the header; ▾ shows it). The long reference boxes start folded; on a phone so do the charts.
-  const FOLD_SHUT = /^(Curve wall|Lands & mana|How the engine reads|Sample games|When each card gets played|What a keepable|Play many games|Tags|Lands in your opening|Combos and win|Mirror match|Two-faced|Policy lab|Tune|A\/B test|Swaps|Raise your combo)/i;
+  const FOLD_SHUT = /^(Curve wall|Lands & mana|How the engine reads|Sample games|When each card gets played|What a keepable|Play many games|Tags|Lands in your opening|Combos and win|Mirror match|Two-faced|Policy lab|Tune|A\/B test|Swaps|Raise your combo|Play a friend)/i;
   const FOLD_SHUT_PHONE = /^(Mana available|Hitting every|Commander cast|Goldfish kill|Total damage|Board power)/i;
   const foldDefault = () => { try { const f = localStorage.getItem('isf_fold'); if (f) return f === 'on'; } catch (e) {} return !navigator.webdriver; };   // scripted browsers keep every box open unless isf_fold = on
   const shutByDefault = title => foldDefault() && (FOLD_SHUT.test(title) || (window.matchMedia('(max-width: 700px)').matches && FOLD_SHUT_PHONE.test(title)));
   function foldBoxes() {
     document.querySelectorAll('main .card-box:not([data-fold])').forEach(box => {
-      if (box.closest('.vs-game') || box.classList.contains('deck-input') || box.classList.contains('rm-box')) return;
+      if (box.closest('.vs-game') || box.classList.contains('deck-input')) return;
       const hd = box.querySelector(':scope > .box-head, :scope > h2'); if (!hd) return;
       const title = (hd.querySelector('h2') || hd).textContent.trim();
       box.dataset.fold = '1';
       if (shutByDefault(title)) box.classList.add('box-closed');
+      if (box.classList.contains('rm-box')) {          // Play a friend (remote.js) folds to its header; a person asking to play, a code step or a status line opens it again
+        const wake = () => { if (box.querySelector('.rm-incoming > *, .rm-other[open]') || (box.querySelector('.rm-status') || {}).textContent) box.classList.remove('box-closed'); };
+        new MutationObserver(wake).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'], characterData: true });
+      }
     });
   }
   document.addEventListener('click', e => {
