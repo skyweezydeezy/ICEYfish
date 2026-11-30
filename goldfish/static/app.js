@@ -1717,7 +1717,7 @@
   new MutationObserver(() => { if (fsOpen()) fsPlace(); }).observe(document.querySelector('main'), { subtree: true, childList: true });
   new MutationObserver(() => { if (!document.body.classList.contains('tfocus') && fsOpen()) fsSet(false); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(ms => { if (ms.some(m => m.target.dataset && m.target.dataset.phase === 'over')) fsSet(true); }).observe(document.querySelector('#tab-puzzle'), { subtree: true, attributes: true, attributeFilter: ['data-phase'] });          // a puzzle ends: the result and hints drop down
-  window.__isfFocus = { apply: applyFocus, reveal: revealBar, hide: hideBar };
+  window.__isfFocus = { apply: applyFocus, reveal: revealBar, hide: hideBar, drawer: fsSet, drawerOpen: fsOpen };
   applyFocus();
   // game log: a drawer on phones and tablets
   const logBox = $('.table-log');
