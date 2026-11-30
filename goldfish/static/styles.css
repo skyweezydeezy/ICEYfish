@@ -1671,3 +1671,21 @@ body.tfocus[data-view=table] .pile-label { white-space: nowrap; font-size: min(1
 @media (vertical-viewport-segments: 2) {
   body.tfocus[data-view=table] .table { grid-template-rows: auto repeat(3, minmax(0, 1fr)) var(--hingeH) var(--s1h); }
 }
+
+/* ---------- Symmetric alignment (ui-layout1, owner 2026-11-30): one left edge and one right edge for every box, row and grid ---------- */
+:root { --ctl-h: 36px; --ctl-gap: 8px; }
+@media (pointer: coarse) { :root { --ctl-h: 42px; } }
+.panel > *, .card-box > * { box-sizing: border-box; max-width: 100%; }
+.cat-table { max-width: none; }
+.odds-picker { justify-content: center; }
+/* A row of controls (Build, Mulligan, Simulate, Odds, Duel, Pod, Puzzle; not Practice's table or a game screen) fills the box from edge to edge:
+   its controls grow evenly, share one height and one vertical centre, and a text field or a labelled field takes a whole line when it will not fit beside the rest. */
+.panel:not(#tab-table) .row:not(.vs-game .row) { gap: var(--ctl-gap); align-items: stretch; }
+.panel:not(#tab-table) .row:not(.vs-game .row) > :is(button:not(.info-tog):not(.linklike):not(.look-shop), select, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]), label:not(.check)) { flex: 1 1 auto; box-sizing: border-box; min-height: var(--ctl-h); }
+.panel:not(#tab-table) .row:not(.vs-game .row) > :is(input[type=text], input[type=search], input:not([type])) { flex: 3 1 220px; min-width: min(100%, 180px); }
+.panel:not(#tab-table) .row:not(.vs-game .row) > label:not(.check) { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.panel:not(#tab-table) .row:not(.vs-game .row) > label:not(.check) > :is(select, input:not([type=checkbox]):not([type=radio]):not([type=range])) { flex: 1 1 auto; min-width: 0; width: auto; box-sizing: border-box; min-height: var(--ctl-h); }
+.panel:not(#tab-table) .row > .verdict:empty { display: none; }
+@media (max-width: 600px) { .panel:not(#tab-table) .row > .sep { display: none; } }
+.panel:not(#tab-table) .row:not(.vs-game .row) :is(button:not(.info-tog):not(.linklike):not(.look-shop), select, input[type=text], input[type=search], input[type=number], input:not([type])) { border-radius: 8px; }
+.panel:not(#tab-table) .row:not(.vs-game .row) input:is([type=text], [type=search], [type=number], :not([type])) { background: var(--surface-2); border: 1px solid var(--border); padding: 5px 10px; }
