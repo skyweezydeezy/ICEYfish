@@ -10,7 +10,7 @@ idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS,
 const GY = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'monk-gyatso.json'), 'utf8'));          // not in the card data until the Teach commanders slice 3 lands
 const find = n => { if (n === 'Monk Gyatso') return Object.assign({}, GY, { qty: 1 }); for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Monk Gyatso', 'Murder', 'Giant Growth', 'Unsummon', 'Venerated Rotpriest', 'Ravenous Chupacabra', 'Serra Angel', 'Llanowar Elves', 'Lightning Bolt', 'Mountain', 'Swamp', 'Plains', 'Forest', 'Island', 'Wurmcoil Engine', 'Swords to Plowshares', 'Act of Treason', 'Dispatch', 'Cloudshift', "Tamiyo's Safekeeping", 'Ram Through', 'Lightning Greaves', 'Rancor'];
+const NAMES = ['Monk Gyatso', 'Murder', 'Giant Growth', 'Unsummon', 'Venerated Rotpriest', 'Ravenous Chupacabra', 'Serra Angel', 'Llanowar Elves', 'Lightning Bolt', 'Mountain', 'Swamp', 'Plains', 'Forest', 'Island', 'Wurmcoil Engine', 'Swords to Plowshares', 'Act of Treason', 'Dispatch', 'Cloudshift', "Tamiyo's Safekeeping", 'Ram Through', 'Lightning Greaves', 'Rancor', 'Goldspan Dragon', 'Battle Mammoth', 'Bonecrusher Giant // Stomp', 'Thunderbreak Regent', 'Giggling Skitterspike'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(find));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -114,6 +114,43 @@ T('equip (the autopilot\'s own pass): the equip ability targets your creature; a
   seated(a, (d) => d.kind === 'protect' && /airbend/.test(d.options[0]) ? d.options[0] : d.kind === 'target' && d.options ? d.options.find(o => o && o.card && o.card.name === 'Serra Angel') : undefined, () => { G.useAbilities(a); });
   check('Serra Angel was airbent by the equip', airbent(a, angel) || a.battlefield.some(x => x.card.name === 'Monk Gyatso' && a.exile.some(i => i.airbent)), a.battlefield.map(x => x.card.name + (x.attachedTo != null ? '*' : '')).join(',') + ' | ' + a.exile.map(i => i.card.name + (i.airbent ? '!' : '')).join(','));
   check('Lightning Greaves is not attached to an airbent creature', !a.battlefield.some(x => x.card.name === 'Lightning Greaves' && x.attachedTo != null && !a.battlefield.some(c => c.iid === x.attachedTo)));
+});
+T('an Aura spell (Rancor) targets the creature it enchants: airbent in response, the Aura goes to the graveyard', () => {
+  const { a, angel } = scene(); a.hand.push(inst(a, 'Rancor')); lands(a, 2, 'Forest');
+  seated(a, (d) => d.kind === 'protect' && /airbend/.test(d.options[0]) ? d.options[0] : d.kind === 'target' && d.options ? d.options.find(o => o && o.card && o.card.name === 'Serra Angel') : undefined, () => { cast(a, 'Rancor'); });
+  check('Serra Angel is airbent', airbent(a, angel) && !a.battlefield.includes(angel));
+  check('Rancor is not on the battlefield', !a.battlefield.some(x => x.card.name === 'Rancor'));
+});
+// the cards read through the event (a spell or ability an opponent controls, or any spell)
+const two = (extra) => { const [a, b] = match2(); on(a, extra); on(b, extra); lands(b, 6, 'Swamp'); return { a, b }; };
+T('Goldspan Dragon: "attacks or becomes the target of a spell": the Treasure comes when an opponent\'s spell targets it (it is still destroyed)', () => {
+  const { a, b } = two(); const d = putOn(a, 'Goldspan Dragon'); b.hand.push(inst(b, 'Murder')); const tr0 = a.battlefield.filter(x => /Treasure/.test(x.card.name)).length;
+  cast(b, 'Murder');
+  check('a Treasure token was created', a.battlefield.filter(x => /Treasure/.test(x.card.name)).length === tr0 + 1, a.battlefield.map(x => x.card.name).join(','));
+  check('Murder still destroyed the Dragon', !a.battlefield.includes(d) && a.graveyard.some(i => i.card.name === 'Goldspan Dragon'));
+});
+T('Giggling Skitterspike: targeted by a spell it deals damage equal to its power to each opponent', () => {
+  const { a, b } = two(); putOn(a, 'Giggling Skitterspike'); lands(b, 3, 'Plains'); b.hand.push(inst(b, 'Swords to Plowshares')); const l0 = b.life;
+  cast(b, 'Swords to Plowshares');
+  check('the opponent lost 1 life (its power) as Swords targeted it', b.life === l0 - 1, `life ${l0} -> ${b.life}`);
+});
+T('Battle Mammoth: a permanent you control becomes the target of an opponent\'s spell: you draw a card (not for your own spell)', () => {
+  const { a, b } = two(); putOn(a, 'Battle Mammoth'); const el = putOn(a, 'Llanowar Elves'); b.hand.push(inst(b, 'Murder')); a.library.unshift(inst(a, 'Mountain'), inst(a, 'Mountain')); const h0 = a.hand.length;
+  cast(b, 'Murder');
+  check('you drew a card', a.hand.length === h0 + 1, `${h0} -> ${a.hand.length}`);
+  a.hand.push(inst(a, 'Giant Growth')); lands(a, 2, 'Forest'); const el2 = putOn(a, 'Llanowar Elves'); const h1 = a.hand.length;
+  cast(a, 'Giant Growth');
+  check('your own Giant Growth does not draw (the card is cast: -1)', a.hand.length === h1 - 1, `${h1} -> ${a.hand.length}`);
+});
+T('Bonecrusher Giant: targeted by a spell, it deals 2 damage to that spell\'s controller', () => {
+  const { a, b } = two(); putOn(a, 'Bonecrusher Giant // Stomp'); b.hand.push(inst(b, 'Murder')); const l0 = b.life;
+  cast(b, 'Murder');
+  check('the caster took 2', b.life === l0 - 2, `${l0} -> ${b.life}`);
+});
+T('Thunderbreak Regent: a Dragon you control becomes the target of an opponent\'s spell: 3 damage to that player', () => {
+  const { a, b } = two(); putOn(a, 'Thunderbreak Regent'); const gd = putOn(a, 'Goldspan Dragon'); b.hand.push(inst(b, 'Murder')); const l0 = b.life;
+  const ev = cast(b, 'Murder');
+  check('the caster took 3 (or 6 when it was Thunderbreak Regent itself: it is a Dragon too)', b.life === l0 - 3 || b.life === l0 - 6, `${l0} -> ${b.life}`);
 });
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

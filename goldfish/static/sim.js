@@ -926,6 +926,7 @@
     [/^whenever an opponent loses life,?\s*/i, ['oppLoseLife']],
     [/^when(?:ever)? ~ enters(?: the battlefield)? or attacks,?\s*/i, ['etb', 'attack']],
     [/^when(?:ever)? ~ enters(?: the battlefield)?(?: or dies)?,?\s*/i, ['etb']],
+    [/^when(?:ever)? ~ attacks(?:,? (?:or )?blocks,?)? or becomes the target of a spell( or ability)?( an opponent controls)?,\s*(?!choose )/i, ['attack', 'becomesTarget']],          // T-TGT: Goldspan Dragon, Giggling Skitterspike (the attack and the target halves share one effect)
     [/^when(?:ever)? ~ attacks(?: or blocks)?,?\s*/i, ['attack']],
     [/^when you cast ~,?\s*/i, ['selfcast']],
     [/^whenever (?:a|one or more) lands? (?:you control )?enters?(?: the battlefield)?(?: under your control)?,?\s*/i, ['landfall']],
@@ -2536,6 +2537,9 @@
       if (/^you may cast (?:~|this card) from exile\.?$/i.test(line)) { a.castExile = true; rec.status = 'ok'; continue; }          // Eternal Scourge: cast from exile (the autopilot's castOne lists it; a person has no exile menu)
       // ---- T-TGT (eng-target): the 'becomesTarget' trigger kind, fired by targeted()
       if (/^whenever another creature you control becomes the target of a spell or ability, you may airbend that creature\.?(?: \(.*\))?$/i.test(line)) { a.triggers.push({ kinds: ['becomesTarget'], tgt: { who: 'otherCreatureMine', by: 'any', what: 'any', may: 'airbend' }, fx: [{ type: 'airbendThat' }], text: raw }); a.tgtWatch = true; rec.status = 'ok'; continue; }          // Monk Gyatso: your own spells and abilities too, and an opponent's
+      if (/^whenever a permanent you control becomes the target of a spell or ability an opponent controls, you may draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['becomesTarget'], tgt: { who: 'permMine', by: 'opp', what: 'any' }, fx: [{ type: 'draw', n: 1 }], text: raw }); a.tgtWatch = true; rec.status = 'ok'; continue; }          // Battle Mammoth
+      if (/^whenever a dragon you control becomes the target of a spell or ability an opponent controls, ~ deals 3 damage to that player\.?$/i.test(line)) { a.triggers.push({ kinds: ['becomesTarget'], tgt: { who: 'creatureMine', filter: 'dragon', by: 'opp', what: 'any' }, fx: [{ type: 'damageTargeter', n: 3 }], text: raw }); a.tgtWatch = true; rec.status = 'ok'; continue; }          // Thunderbreak Regent
+      if (/^whenever ~ becomes the target of a spell, ~ deals 2 damage to that spell's controller\.?$/i.test(line)) { a.triggers.push({ kinds: ['becomesTarget'], tgt: { who: 'self', by: 'any', what: 'spell' }, fx: [{ type: 'damageTargeter', n: 2 }], text: raw }); a.tgtWatch = true; rec.status = 'ok'; continue; }          // Bonecrusher Giant
       if (/^when ~ becomes the target of a spell or ability an opponent controls, exile (?:~|this creature)\.?$/i.test(line)) { a.exileOnTarget = true; rec.status = 'ok'; continue; }          // Eternal Scourge: answered() sees every hostile target
       if (/^when ~ becomes the target of a spell, sacrifice it\.?$/i.test(line)) { a.sacOnTarget = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Departed Deckhand: your own pumps leave it alone; an opponent's spell makes you sacrifice it
       if (/^(?:this creature|~) can't be blocked except by spirits/i.test(line)) { a.onlySpirits = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }
@@ -4093,6 +4097,7 @@
         r.fx.push(...thenFx);
         const t = { kinds: trig.kinds, fx: r.fx, text: raw, cond };
         if (trig.kinds[0] === 'ownTargeted') a.tgtWatch = true;          // T-TGT: targeted() looks for these permanents only
+        if (trig.kinds.includes('becomesTarget')) { t.tgt = { who: 'self', by: trig.m[2] ? 'opp' : 'any', what: trig.m[1] ? 'any' : 'spell' }; a.tgtWatch = true; }
         if (/^at the beginning of each (?:upkeep|end step)/i.test(line)) t.each = true;          // Midnight Clock: on every player's turn, not only yours
         const um = rest.match(/unless that player pays \{(\d+)\}/i); if (um) t.unless = +um[1];
         if (trig.kinds[0] === 'dies') { t.who = (trig.m[1] || '~').toLowerCase(); t.perTurn = /triggers only once each turn/i.test(raw); t.nontoken = /nontoken/.test(t.who); const sm = t.who.match(/^~ or another ([a-z]+)(?: you control)?$/); if (sm && !/^creature$/.test(sm[1])) t.subtype = sm[1]; }
@@ -7019,7 +7024,8 @@
       if (a.triggers.some(t => t.kinds.includes('enchDamage'))) target = g.battlefield.find(q => isCreaturePerm(q) && q.card.a.triggers.some(t => t.fx.some(f => f.type === 'damage' || f.type === 'drain')));       // Curiosity goes on the creature that pings
       if (!target) target = bestCreature(g);
       target = ownCreature(g, target, 'aura', perm);
-      if (target) { perm.attachedTo = target.iid; touch(g); if (g.lastCast === inst && !g.dry && !o.silent) ownTargeted(g, target, ev); }          // an Aura spell targets the creature it enchants
+      if (target && g.lastCast === inst && !g.dry && !o.silent && targeted(g, null, target, ev, { late: true, spell: inst })) { ev.push({ type: 'note', text: `${perm.card.name} has no legal target left: it is put into its owner's graveyard`, source: perm }); leavePerm(g, perm, ev, 'graveyard'); flushLeaves(g, ev); return perm; }          // T-TGT: an Aura spell targets the creature it enchants (a trigger such as Monk Gyatso's may take it away first)
+      if (target) { perm.attachedTo = target.iid; touch(g); }
     }
     if (!o.silent && isCreaturePerm(perm)) for (const q of (tableHas(g, 'statics.enterCounter') ? g.battlefield : NONE)) { const ec = q.card.a.statics.enterCounter; if (ec && q !== perm && !(ec.nontoken && perm.token) && !(ec.cmdr && !perm.card.commander && !g.battlefield.some(x => x !== perm && x.card.commander && isCreaturePerm(x))) && matchesFilter(perm.card, ec.filter) && !(ec.not && matchesFilter(perm.card, ec.not))) addCounters(g, perm, '+1/+1', ec.n === 'T' ? Math.max(0, toughnessOf(g, q)) : ec.n === 'P' ? Math.max(0, powerOf(g, q)) : ec.n === 'C' ? Math.max(0, q.counters || 0) : ec.n, ev, q); if (ec && ec.mutant && q !== perm && matchesFilter(perm.card, ec.filter)) perm.mutant = true; }          // Metallic Mimic; Master Biomancer: and a Mutant
     if (o.silent) return perm;
@@ -8855,6 +8861,7 @@
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid {${tot}}: ${pick.map(i => i.card.name).join(', ')} from their graveyard enter${pick.length === 1 ? 's' : ''} under your control`, source }); break;
         }
         case 'shuffleYardDraw': { const ys = g.graveyard.splice(0), all = shuffle(g.library.concat(ys), g.rnd); g.library.length = 0; g.library.push(...all); ev.push({ type: 'note', text: `${ys.length} card${ys.length === 1 ? '' : 's'} from your graveyard are shuffled into your library`, source }); draw(g, f.n, ev); break; }          // Spirit Water Revival
+        case 'damageTargeter': { const by = subject && subject._tgtBy; if (!by || by === g || by.dead) break; const o0 = g.opp; g.opp = by; try { damageOpp(g, n, ev, source); } finally { g.opp = o0; } break; }          // T-TGT: Thunderbreak Regent, Bonecrusher Giant: damage to the player whose spell or ability it was
         case 'airbendThat': { const t = subject, o = t && holderOf(g, t); if (t && o && o.battlefield.includes(t) && !t.phased) airbendPerm(o, t, ev, source); break; }          // T-TGT, Monk Gyatso: airbend the creature that became the target
         case 'airbend': {                                                                                    // T-104: "airbend target ...": exile it; while it is exiled its owner may cast it for {2} (a token ceases to exist)
           const cands = airbendCands(g, f, source), L = lockRec ? null : tgtLock(g, f);
@@ -11894,10 +11901,11 @@
         for (const trig of q.card.a.triggers) {
           if (!(trig.kinds.includes('becomesTarget') || trig.kinds.includes('ownTargeted')) || !s.battlefield.includes(q)) continue;
           const w = tgtOf(trig), spell = !source;
+          if (w.filter && !matchesFilter(t.card, w.filter)) continue;
           if (!(TGT_WHO[w.who] || TGT_WHO.creatureMine)(q, t, s, d) || (w.what === 'spell' && !spell) || (w.what === 'ability' && spell) || (w.by === 'opp' && g === s) || (w.by === 'you' && g !== s)) continue;
           const nm = source ? `${source.card.name}'s ability` : ((o && o.spell) || g._casting || g.lastCast || { card: { name: 'a spell' } }).card.name;
           if (w.may === 'airbend' && !mayAirbend(s, q, t, g !== s, kind)) continue;
-          ev.push({ type: 'note', text: `${t.card.name} becomes the target of ${nm}: ${q.card.name} triggers`, source: q });
+          ev.push({ type: 'note', text: `${t.card.name} becomes the target of ${nm}: ${q.card.name} triggers`, source: q }); t._tgtBy = g;
           if (late && w.may) fireNow(s, trig, q, ev, t); else fire(s, trig, q, ev, t);
         }
       }
