@@ -133,10 +133,13 @@ const js = (p, sel) => p.evaluate(s => document.querySelector(s).click(), sel);
   // ---------- settings ----------
   {
     const { ctx, p } = await open(b, { viewport: { width: 1440, height: 900 } });
-    check('settings: the tour targets stay visible (Format … Games per simulation)', await p.evaluate(() => ['#optFormat', '#optTurns', '#optMinLands', '#optFreeMull', '#optOnPlay', '#optCmdrFirst', '#optLife', '#optN'].every(s => document.querySelector(s).getBoundingClientRect().width > 0)));
-    check('settings: More rules is folded', await p.evaluate(() => !document.querySelector('#moreRules').open && !document.querySelector('#optMullTo').checkVisibility()));
+    check('settings: the tour targets stay visible (Format … Games per simulation)', await p.evaluate(() => ['#optFormat', '#optTurns', '#optOnPlay', '#optCmdrFirst', '#optLife', '#optN'].every(s => document.querySelector(s).getBoundingClientRect().width > 0)));
+    check('settings: More rules is folded', await p.evaluate(() => !document.querySelector('#moreRules').open && !document.querySelector('#optMyLife').checkVisibility()));
+    check('settings: the keep rules (lands min/max, free mulligan, Mulligan down to) are on Mulligan, not on Build', await p.evaluate(() => ['#optMinLands', '#optMaxLands', '#optFreeMull', '#optMullTo'].every(s => document.querySelector(s).closest('#tab-hands #keepRules')) && !document.querySelector('#tab-deck #optMinLands')));
     await p.click('#moreRules > summary');
+    await p.evaluate(() => { document.querySelector('.tab[data-tab="hands"]').click(); });
     await p.selectOption('#optMullTo', '7');
+    await p.evaluate(() => { document.querySelector('.tab[data-tab="deck"]').click(); });
     const o7 = await p.evaluate(() => window.__isfApi.opts().minHandSize);
     // with "7 (never)" the autopilot keeps every opening seven
     const kept = await p.evaluate(() => { let m = 0; const o = window.__isfApi.opts(); for (let s = 1; s <= 40; s++) { const g = Goldfish.newGame(window.__isf.deck, Object.assign({}, o, { turns: 1 }), s); Goldfish.mulligan(g); m += g.mulligans || 0; } return m; });

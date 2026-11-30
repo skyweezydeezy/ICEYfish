@@ -64,6 +64,21 @@ const frodo = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.txt'
     await tab(p, 'hands'); await p.click('#drawHand'); await p.waitForTimeout(500);
     const ks = await p.evaluate(() => [...document.querySelectorAll('#keepStats > span')].map(e => e.textContent));
     check(`${name}: Mulligan: the numbers are the keep-rule ones (lands, expected, keepable, keep by 2nd look), the rest points to Odds`, ks.length === 4 && ks.some(x => /keepable/.test(x)) && !ks.some(x => /ramp|draw spell|turn 3|turn 4/.test(x)) && !!(await p.$('#keepStats [data-goto="odds"]')), ks.join(' | '));
+    // ---- step 6: Mulligan: keep rules, why, distribution
+    check(`${name}: Mulligan: Keep rules box holds the four rule controls (ids kept) and changes the verdict`, await p.evaluate(() => ['#optMinLands', '#optMaxLands', '#optFreeMull', '#optMullTo'].every(s => document.querySelector('#tab-hands #keepRules ' + s))));
+    const why1 = await p.$eval('#handWhy', e => e.textContent);
+    check(`${name}: ...each hand says why: lands, early plays and the keep range`, /land/.test(why1) && /early play/.test(why1) && /(Keep|Mulligan): (inside|under|over) your/.test(why1), why1);
+    await p.fill('#optMinLands', '7'); await p.fill('#optMaxLands', '7'); await p.click('#drawHand'); await p.waitForTimeout(400);
+    const why2 = await p.$eval('#handWhy', e => e.textContent);
+    check(`${name}: ...and the reason follows the rule you set (7 lands minimum: "under your minimum of 7")`, /Mulligan: under your minimum of 7 lands|smallest hand/.test(why2), why2);
+    await p.fill('#optMinLands', '2'); await p.fill('#optMaxLands', '5');
+    await p.click('#dealMany'); await p.waitForTimeout(600);
+    check(`${name}: the sample hands carry a why line`, await p.$$eval('#handGrid .mini-hand .why', l => l.length === 12 && l.every(e => /(Keep|Mulligan): /.test(e.textContent))));
+    check(`${name}: the mulligan distribution asks for a run first`, /run a simulation/i.test(await p.$eval('#mullDist', e => e.textContent)));
+    await p.evaluate(() => { document.querySelector('#optN').value = 200; document.querySelector('#optN').dispatchEvent(new Event('change', { bubbles: true })); });
+    await tab(p, 'sim'); await p.click('#runSim'); await p.waitForFunction(() => window.__isf.sim, null, { timeout: 120000 }); await p.waitForTimeout(500);
+    await tab(p, 'hands');
+    check(`${name}: after a run it shows 0, 1, 2... mulligans and the average, from the run`, await p.$eval('#mullDist', e => /0: \d+/.test(e.textContent) && /average \d\.\d\d/.test(e.textContent)), await p.$eval('#mullDist', e => e.textContent));
     check(`${name}: no page errors`, !p.errs.length, p.errs.join(' | ')); await ctx.close();
   }
   await b.close();

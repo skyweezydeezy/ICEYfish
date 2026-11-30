@@ -67,9 +67,6 @@
             <label>Format
               <select id="optFormat"><option value="commander">Commander (40 life, free mull)</option><option value="60">60-card (20 life)</option></select></label>
             <label>Turns to simulate <input id="optTurns" type="number" min="3" max="20" value="10"></label>
-            <label>Keep 7 with lands ≥ <input id="optMinLands" type="number" min="0" max="7" value="2"></label>
-            <label>…and lands ≤ <input id="optMaxLands" type="number" min="0" max="7" value="5"></label>
-            <label class="check"><input id="optFreeMull" type="checkbox" checked> First mulligan free</label>
             <label class="check"><input id="optOnPlay" type="checkbox"> On the play (skip T1 draw)</label>
             <label class="check"><input id="optCmdrFirst" type="checkbox" checked> Prioritize casting commander</label>
             <label>Opponent life <input id="optLife" type="number" min="1" max="200" value="40"></label>
@@ -78,8 +75,6 @@
           <details id="moreRules" class="settings-more">
             <summary>More rules</summary>
             <div class="grid2">
-              <label title="The autopilot mulligans a hand it would not keep until it is down to this many cards, then keeps what it has. 7: it never mulligans.">Mulligan down to
-                <select id="optMullTo"><option value="7">7 (never)</option><option value="6">6</option><option value="5" selected>5</option><option value="4">4</option></select></label>
               <label title="Your life when the game starts. In Duel and Pod every player starts with it.">Starting life <input id="optMyLife" type="number" min="1" max="200" value="40"></label>
               <label class="check" title="Duel, Pod and Play a friend: 90 seconds for each of your first 5 turns and 60 after that. When the time runs out the turn ends. Against a friend, the player who invites decides."><input id="optTurnTimer" type="checkbox" checked> Turn timer</label>
               <label class="check" title="Nobody discards down to seven at the end of the turn"><input id="optNoMaxHand" type="checkbox"> No maximum hand size</label>
@@ -150,12 +145,24 @@
       <span id="handVerdict" class="verdict"></span>
       <button class="ghost open-looks hands-looks" title="Choose a playmat and sleeves">🎨 Playmat &amp; sleeves</button>
     </div>
+    <p id="handWhy" class="hand-why"></p>
     <div id="handStage" class="hand-stage"><div class="empty-note">Load a deck, then draw a hand.</div></div>
+    <div class="card-box" id="keepRules">
+      <div class="box-head"><h2>Keep rules</h2><span class="hint">Which opening sevens the autopilot keeps and how far it mulligans. The same rules the Simulate tab, Practice and the sample hands use; the verdict above follows them.</span></div>
+      <div class="grid2">
+        <label>Keep 7 with lands ≥ <input id="optMinLands" type="number" min="0" max="7" value="2"></label>
+        <label>…and lands ≤ <input id="optMaxLands" type="number" min="0" max="7" value="5"></label>
+        <label class="check"><input id="optFreeMull" type="checkbox" checked> First mulligan free</label>
+        <label title="The autopilot mulligans a hand it would not keep until it is down to this many cards, then keeps what it has. 7: it never mulligans.">Mulligan down to
+                <select id="optMullTo"><option value="7">7 (never)</option><option value="6">6</option><option value="5" selected>5</option><option value="4">4</option></select></label>
+      </div>
+    </div>
     <div id="handGrid" class="hand-grid"></div>
     <div class="two-col">
       <div class="card-box">
         <div class="box-head"><h2>Lands in your opening 7</h2><span class="hint">Exact hypergeometric odds</span></div>
         <div id="chartOpenLands" class="chart"></div>
+        <p id="mullDist" class="hint mull-dist"></p>
       </div>
       <div class="card-box">
         <div class="box-head"><h2>What a keepable hand looks like</h2></div>

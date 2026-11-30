@@ -1695,3 +1695,9 @@ body.tfocus[data-view=table] .pile-label { white-space: nowrap; font-size: min(1
 @media (max-width: 600px) { .panel:not(#tab-table) .row > .sep { display: none; } }
 .panel:not(#tab-table) .row:not(.vs-game .row) :is(button:not(.info-tog):not(.linklike):not(.look-shop), select, input[type=text], input[type=search], input[type=number], input:not([type])) { border-radius: 8px; }
 .panel:not(#tab-table) .row:not(.vs-game .row) input:is([type=text], [type=search], [type=number], :not([type])) { background: var(--surface-2); border: 1px solid var(--border); padding: 5px 10px; }
+.hand-why { margin: 2px 0 8px; font-size: 13px; color: var(--text-secondary); text-align: center; min-height: 1.2em; }
+.hand-why:empty { display: none; }
+.mini-hand .why { font-size: 11px; line-height: 1.3; padding: 2px 4px 0; text-align: center; }
+.mull-dist { margin: 8px 0 0; }
+.keep-more { margin: 6px 0 0; grid-column: 1 / -1; }
+#keepRules .grid2 { margin-top: 4px; }

@@ -1106,9 +1106,20 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const v = $('#handVerdict');
     v.className = 'verdict ' + (ok || kept.length <= o.minHandSize ? 'keep' : 'mull');
     v.textContent = `${H.mulls ? `Mulligan ${H.mulls}${k ? ` (bottom ${k})` : ' (free)'} · ` : ''}${lands} land${lands === 1 ? '' : 's'} · ${ok ? 'Keep' : (kept.length <= o.minHandSize ? 'Keep (at minimum size)' : 'Autopilot would mulligan')}`;
+    { const w = $('#handWhy'); if (w) w.textContent = handWhy(g, o, ok, G.landCount(g.hand), earlyPlays(g, G.landCount(g.hand)), kept.length <= o.minHandSize); }
     dirty();
   }
 
+  // Why a hand is a keep or a mulligan, from what the engine already counts: lands and the colours they make, early plays, your keep range.
+  function handWhy(g, o, ok, lands, cheap, atMin, short) {
+    const cols = new Set(); g.hand.forEach(c => { const a = c.card.a; if (a.isLand && a.produce && a.produce.colors) a.produce.colors.forEach(x => { if ('WUBRG'.includes(x)) cols.add(x); }); });
+    const ord = [...'WUBRG'].filter(x => cols.has(x)).join('');
+    const rule = ok ? `inside your keep range of ${o.minLands}–${o.maxLands} lands` : lands < o.minLands ? `under your minimum of ${o.minLands} lands` : `over your maximum of ${o.maxLands} lands`;
+    const verdict = `${ok ? 'Keep' : atMin ? 'Keep (smallest hand you allow)' : 'Mulligan'}: ${rule}`;
+    if (short) return (ord ? `Lands make ${ord} · ` : '') + verdict;          // the sample hands already print lands and early plays
+    return `${lands} land${lands === 1 ? '' : 's'}${ord ? ' making ' + ord : ''} · ${cheap} early play${cheap === 1 ? '' : 's'} · ${verdict}`;
+  }
+  const earlyPlays = (g, lands) => g.hand.filter(c => !c.card.a.isLand && c.card.a.castMv <= Math.max(1, Math.min(lands + 1, 3))).length;
   function chooseBottom(hand, k, o) {
     const hh = hand.slice(), out = [];
     for (let i = 0; i < k; i++) {
@@ -1154,6 +1165,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       g.hand.slice().sort((a, b) => (b.card.a.isLand - a.card.a.isLand) || a.card.a.mv - b.card.a.mv).forEach(c => cards.appendChild(cardEl(c.card, { eager: true })));
       box.appendChild(cards);
       box.appendChild(h('div', 'meta', `<span>${lands} land${lands === 1 ? '' : 's'} · ${cheap} early play${cheap === 1 ? '' : 's'}</span><span class="verdict ${ok ? 'keep' : 'mull'}">${ok ? 'Keep' : 'Mulligan'}</span>`));
+      box.appendChild(h('div', 'why hint', esc(handWhy(g, o, ok, lands, cheap, false, true))));
       const acts = h('div', 'acts');
       acts.appendChild(h('button', 'pick ghost', 'Use this hand'));
       acts.appendChild(h('button', 'go primary', 'Goldfish ▶'));
@@ -1169,6 +1181,14 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     grid.querySelectorAll('.cards').forEach(c => fitRow(c, 0.28));
   });
 
+  // How often you mulligan, from the last simulation (r.mulligans[k] = share of games that kept after k mulligans); nothing is measured until a run exists
+  function renderMullDist() {
+    const el = $('#mullDist'); if (!el) return;
+    const r = S.sim;
+    if (!r || !r.mulligans) { el.textContent = 'How often you mulligan: run a simulation (Simulate tab) to measure it with your keep rules.'; return; }
+    const m = r.mulligans, avg = m.reduce((s, v, i) => s + v * i, 0);
+    el.innerHTML = '<b>Mulligans in your last simulation:</b> ' + m.map((v, i) => [i, v]).filter(([i, v]) => v >= 0.0005 || i === 0).map(([i, v]) => `${i}: ${pct(v)}`).join(' · ') + ` · average ${avg.toFixed(2)}`;
+  }
   function renderOpenLandsChart() {
     const N = S.deck.library.length, K = S.deck.library.filter(i => i.card.a.isLand).length, o = opts();
     const data = [];
@@ -1185,6 +1205,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       ['P(keepable 7 by your rules)', pct(pKeep)],
       ['P(keep by 2nd look)', pct(1 - (1 - pKeep) ** 2)],
     ];          // the ramp, draw and land-drop odds are the Odds tab's (category odds, draw odds): one home for exact math
+    renderMullDist();
     $('#keepStats').innerHTML = kv.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('') + '<p class="hint keep-more">Ramp, card draw and land-drop odds: <button type="button" class="linklike" data-goto="odds">Odds tab</button>.</p>';
   }
 
@@ -2459,7 +2480,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
         S.sim = e.data.result; S.simOpts = o; fillTune();
         $('#simInfo').textContent = `${o.n.toLocaleString()} games × ${o.turns} turns in ${((performance.now() - t0) / 1000).toFixed(1)}s`;
         renderSim();
-        renderComboRaise({ simDone: true });          // a cut you did not choose yourself now comes from this run
+        renderMullDist(); renderComboRaise({ simDone: true });          // a cut you did not choose yourself now comes from this run
       }
     };
     worker.onerror = err => { $('#runSim').disabled = false; $('#simInfo').textContent = 'Simulation error: ' + err.message; };
