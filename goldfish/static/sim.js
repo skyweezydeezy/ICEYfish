@@ -1238,6 +1238,10 @@
         if (/^at the beginning of your upkeep, you may discard all the cards in your hand\. if you do, draw that many cards\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'discardHandDraw', per: 'hand' }]); continue; }          // Forgotten Creation (T-145)
         if (/^whenever ~ attacks, mill three cards\. you may put a land card from among them into your hand\.?$/i.test(line)) { TR(['attack'], [{ type: 'millLandHand', n: 3 }]); continue; }          // Six (Teach #262)
         // ---- Teach commanders slice 3 (tests/engine/teach-cmdr-3.test.js)
+        if (/^when ~ enters, create boo, a legendary 1\/1 red hamster creature token with trample and haste\.?$/i.test(line)) { TR(['etb'], [{ type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Hamster'], keywords: ['trample', 'haste'], artifact: false, name: 'Boo', legendary: true }]); continue; }          // Minsc, Beloved Ranger
+        if (/^\{x\}: until end of turn, target creature you control has base power and toughness x\/x and becomes a giant in addition to its other types\. activate only as a sorcery\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{X}'), gate: 'minscX', only: [{ k: 'sorcery' }], fx: [{ type: 'giantX' }], text: raw }); rec.status = 'ok'; continue; }          // Minsc, Beloved Ranger
+        if (/^when you cast ~, reveal cards from the top of your library until you reveal x creature cards\. put all creature cards revealed this way into your graveyard, then put the rest on the bottom of your library in a random order\.?$/i.test(line)) { TR(['selfcast'], [{ type: 'stickReveal' }]); continue; }          // Old Stickfingers
+        if (/^\{2\}, \{t\}: choose target creature card in your graveyard that was put there from the battlefield this turn\. return it to the battlefield tapped\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{2}'), tap: true, gate: 'othelm', fx: [{ type: 'othelmReturn' }], text: raw }); rec.status = 'ok'; continue; }          // Othelm, Sigardian Outcast
         if (/^whenever you draw your first or second card each turn, put an ingenuity counter on ~\.?$/i.test(line)) { TR(['onDraw'], [{ type: 'counters', kind: 'ingenuity', n: 1, scope: 'self', other: false, excl: false, types: [] }], { drawMax: 2 }); continue; }          // Lady Octopus (drawMax: the first or second card of the turn)
         if (/^\{t\}: you may cast an artifact spell from your hand with mana value less than or equal to the number of ingenuity counters on ~ without paying its mana cost\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{0}'), tap: true, gate: 'octopus', fx: [{ type: 'octopusCast' }], text: raw }); rec.status = 'ok'; continue; }          // Lady Octopus
         if (/^you may cast artifact spells from your graveyard by paying 3 life in addition to paying their other costs\. if you cast a spell this way, that artifact enters with a finality counter on it\.?$/i.test(line)) { a.noctis = true; rec.status = 'ok'; continue; }          // Noctis, Prince of Lucis (castPhaseInner marks the graveyard artifacts, castCard pays the life, the finality counter comes with it)
@@ -5834,6 +5838,7 @@
     const fx = fxTable(g) ? fxList(g) : EMPTY_FX;
     if (p.asLand && !c.a.isLand) rec(p.ts, p, 'is a land', () => types.add('Land'));
     if (p.addTypes) for (const w of p.addTypes) rec(p.ts, p, 'is also a ' + w, () => subtypes.add(w));
+    if (p.eotTypes && p.eotTypes.turn === g.turn) for (const w of p.eotTypes.list) rec(p.eotTypes.ts || p.ts, p, 'is also a ' + w + ' until end of turn', () => subtypes.add(w));          // Teach commanders slice 3: Minsc, Beloved Ranger (becomes a Giant)
     if (p.eotArt) rec(p.ts, p, 'is an artifact until end of turn', () => types.add('Artifact'));
     if (fx.length) {
       if (p.asLand) {          // the land types come out of landFx (its own timestamp order); the records are listed for the reader
@@ -5851,8 +5856,9 @@
   // the lower-case type line of a permanent with its effects, for filters ("Elves get +1/+1"); undefined when nothing changed it (the printed line is used)
   function permTypeLine(g, p) {
     const an = p.animated && p.animated.sub;
-    if (!p.addTypes && !p.eotArt && !an && !fxTable(g)) return undefined;
-    const ver = fxVer(g) * 16 + (p.addTypes ? 1 : 0) + (p.eotArt ? 2 : 0) + (p.asLand ? 4 : 0) + (an ? 8 : 0), c = PTL.get(p);
+    const eg = p.eotTypes && p.eotTypes.turn === g.turn;          // Minsc, Beloved Ranger: a type until end of turn
+    if (!p.addTypes && !p.eotArt && !an && !eg && !fxTable(g)) return undefined;
+    const ver = fxVer(g) * 32 + (p.addTypes ? 1 : 0) + (p.eotArt ? 2 : 0) + (p.asLand ? 4 : 0) + (an ? 8 : 0) + (eg ? 16 : 0), c = PTL.get(p);
     if (c && c.ver === ver && c.card === p.card) return c.s;
     const ts = typesOf(g, p);
     const s = ((ts.supertypes.size ? [...ts.supertypes].join(' ') + ' ' : '') + [...ts.types].join(' ') + (ts.subtypes.size ? ' — ' + [...ts.subtypes].join(' ') : '')).toLowerCase();
@@ -8036,6 +8042,10 @@
     const k = (p.other && p.other.ingenuity) || 0; if (k < 1) return null;
     return g.hand.filter(i => i.card.a.isArtifact && !i.card.a.isLand && !i.card.commander && (i.card.a.mv || 0) >= 1 && (i.card.a.mv || 0) <= k && !castBlocked(g, i)).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0] || null;
   }
+  // Othelm: the creature cards in your graveyard that were put there from the battlefield this turn (inst.bfYard is set when a creature dies, see leavePerm)
+  const othelmPool = g => g.graveyard.filter(i => i.card.a.isCreature && i.bfYard === turnSeq(g) && !i.card.commander).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x));
+  // Minsc, Beloved Ranger: the creature worth {X}: before combat the one that gains the most as an X/X attacker (trample and flying count extra)
+  function minscPicks(g, X) { return g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(g, q)).map(q => ({ q, score: (X - Math.max(0, powerOf(g, q))) + (canAttack(g, q) ? 1 : -3) + (hasKw(g, q, 'trample') ? 2 : 0) + (hasKw(g, q, 'flying') ? 2 : 0) + (hasKw(g, q, 'haste') ? 1 : 0) })).sort((x, y) => y.score - x.score); }
   function createTokens(g, spec, n, ev, source) {
     g._tokBatch = (g._tokBatch || 0) + 1;                                                              // "one or more tokens enter" triggers once for the whole batch
     if (n > 0 && !g.dry) g.tokenTurn = g.turn;          // T-139: "Activate only if you created a token this turn" (Idol of Oblivion)
@@ -10271,6 +10281,31 @@
           if (!c || !opts.includes(c)) { ev.push({ type: 'note', text: `${source.card.name}: no artifact spell with mana value ${k} or less is cast`, source }); break; }
           c.freeCast = true; const ce = castCard(g, c, true); c.freeCast = false;
           ev.push({ type: 'note', text: `${source.card.name}: ${c.card.name} is cast from your hand without paying its mana cost (${k} ingenuity counter${k === 1 ? '' : 's'})`, source }); if (ce) ev.push(...ce); break;
+        }
+        case 'othelmReturn': {          // Othelm, Sigardian Outcast: return target creature card put into your graveyard from the battlefield this turn to the battlefield tapped
+          if (g.dry) break;
+          const pool = othelmPool(g); let c = pool[0] || null;
+          if (c && g.ask && pool.length) c = gyAsk(g, c, pool, 'battlefield', source) || null;
+          if (!c || !g.graveyard.includes(c)) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no creature card was put into your graveyard from the battlefield this turn`, source }); break; }
+          g.graveyard.splice(g.graveyard.indexOf(c), 1); enterWithTriggers(g, c, { tapped: true }, ev);
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${c.card.name} returns to the battlefield tapped`, source }); break;
+        }
+        case 'stickReveal': {          // Old Stickfingers: reveal cards from the top until X creature cards are revealed; the creature cards go to your graveyard, the rest to the bottom in a random order
+          if (g.dry) break;
+          const X = Math.max(0, g.xValue || 0), seen = [], cr = [];
+          while (cr.length < X && g.library.length) { const c = g.library.shift(); seen.push(c); if (c.card.a.isCreature) cr.push(c); }
+          for (const c of cr) g.graveyard.push(c);
+          const rest = shuffle(seen.filter(c => !cr.includes(c)), g.rnd); g.library.push(...rest);
+          ev.push({ type: 'note', text: `${source && source.card ? source.card.name : (g.lastCast ? g.lastCast.card.name : 'Old Stickfingers')}: X = ${X}: revealed ${seen.length} card${seen.length === 1 ? '' : 's'}, ${cr.length} creature card${cr.length === 1 ? '' : 's'} (${cr.map(c => c.card.name).join(', ') || 'none'}) into your graveyard, ${rest.length} to the bottom of your library`, source: null });
+          break;
+        }
+        case 'giantX': {          // Minsc, Beloved Ranger: until end of turn target creature you control has base power and toughness X/X and becomes a Giant in addition to its other types
+          if (g.dry) break;
+          const X = Math.max(0, g.xValue || 0), picks = minscPicks(g, X); if (!picks.length) break;
+          let t = picks[0].q;
+          if (g.ask && picks.length > 1) t = decide(g, { kind: 'target', what: 'pump', options: picks.map(x => x.q), def: t, source }) || t;
+          t.baseTurn = { p: X, t: X, turn: g.turn, ts: nextTs(g) }; t.eotTypes = { turn: g.turn, list: ['Giant'], ts: nextTs(g) }; touch(g);
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${t.card.name} has base power and toughness ${X}/${X} and is a Giant until end of turn`, source }); break;
         }
         case 'wraithMass': {                                                                                 // Lord of the Nazgul: with nine or more Wraiths, every Wraith you control has base power and toughness 9/9 until end of turn
           const wr = g.battlefield.filter(q => isCreaturePerm(q) && /\bwraith\b/.test(permTypeLine(g, q) || (q.card.type_line || '').toLowerCase()));
@@ -14694,6 +14729,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'ropeLand') return !g.dry && g.battlefield.filter(q => q.asLand).length < (g.opts.maxLands || 5) + 1 && g.library.some(i => i.card.a.isLand && /\bBasic\b/.test(i.card.type_line || ''));          // Hithlain Rope: a land while you need lands
     if (ab.gate === 'ropeDraw') return !g.dry && g.library.length > 3 && g.battlefield.filter(q => q.asLand).length >= (g.opts.maxLands || 5) + 1;
     if (ab.gate === 'octopus') return !g.dry && !!octopusPick(g, p);          // Lady Octopus: a free artifact worth casting
+    if (ab.gate === 'othelm') return !g.dry && othelmPool(g).some(i => reanimateValue(g, i) >= 3);          // Othelm: a creature that died this turn and is worth {2}
+    if (ab.gate === 'minscX') { if (g.dry || g.combatDone || g.activeTurn === false) return false; const X = Math.max(0, allUnits(g).length - 0); const b = minscPicks(g, X)[0]; return !!b && canAttack(g, b.q) && X - Math.max(0, powerOf(g, b.q)) >= 3; }          // Minsc, Beloved Ranger: before combat, when all the spare mana makes a real attacker
     if (ab.gate === 'never') return false;          // a person's ability: the autopilot has no use for it
     if (ab.gate === 'oppLib') return !g.dry && !!g.opp && g.opp.library.length > 0;          // Knacksaw Clique: always worth a card
     if (ab.gate === 'oppYardWorth') return !g.dry && !!g.opp && otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) >= 4));          // Soul-Guide Lantern: a graveyard with something to reanimate

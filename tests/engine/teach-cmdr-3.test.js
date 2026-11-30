@@ -7,7 +7,7 @@ const D = path.join(ROOT, 'goldfish', 'static', 'data', 'sets');
 const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), store = {};
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
-const NAMES = ['Lord of the Nazgûl', 'Mizzix of the Izmagnus', 'Omnath, Locus of All', 'Oskar, Rubbish Reclaimer', 'Narset, Enlightened Master', 'Loot, the Key to Everything', 'Noctis, Prince of Lucis', 'Lady Octopus, Inspired Inventor'];
+const NAMES = ['Lord of the Nazgûl', 'Mizzix of the Izmagnus', 'Omnath, Locus of All', 'Oskar, Rubbish Reclaimer', 'Narset, Enlightened Master', 'Loot, the Key to Everything', 'Noctis, Prince of Lucis', 'Lady Octopus, Inspired Inventor', 'Othelm, Sigardian Outcast', 'Old Stickfingers', 'Minsc, Beloved Ranger'];
 const card = (name, type, text, extra) => Object.assign({ name, type_line: type, oracle_text: text, mana_cost: '', cmc: 0, colors: [], color_identity: [], keywords: [], qty: 1, rarity: 'common' }, extra || {});
 const ROD = card('Homebrew Rod', 'Artifact', '{T}: Add {C}.', { mana_cost: '{1}', cmc: 1, qty: 3 });
 const ENGINE = card('Homebrew Engine', 'Artifact', '{T}: Add {C}{C}.', { mana_cost: '{3}', cmc: 3, qty: 2 });
@@ -123,6 +123,45 @@ T('Lady Octopus: ingenuity counters for the first two cards drawn each turn; {T}
   oct.other.ingenuity = 3; const e3 = []; G.applyEffects(a, ab.fx, oct, e3, null); check('with 3 counters the Engine is cast', a.battlefield.some(q => q.inst === eng));
   const e4 = []; G.applyEffects(a, ab.fx, oct, e4, null); check('nothing in hand: a log line, nothing cast', evs(e4, 'note').some(e => /no artifact spell with mana value 3 or less is cast/.test(e.text)));
   a.drawSeq = 5; const c0 = oct.other.ingenuity; G.draw(a, 1, []); check('a later draw this turn adds none', oct.other.ingenuity === c0);
+});
+
+T('Othelm, Sigardian Outcast: {2},{T}: a creature card that went from the battlefield to your graveyard this turn returns tapped', () => {
+  const [a] = duel(); const oth = putOn(a, 'Othelm, Sigardian Outcast'); const lord = putOn(a, 'Lord of the Nazgûl'); const old = inst(a, 'Lord of the Nazgûl'); a.graveyard = [old];
+  const ab = oth.card.a.activated.find(x => x.fx.some(f => f.type === 'othelmReturn')); check('the ability exists ({2}, tap)', !!ab && ab.tap && ab.cost.generic === 2);
+  let ev = []; G.applyEffects(a, ab.fx, oth, ev, null);
+  check('a creature card that did not come from the battlefield is not returned', a.graveyard.includes(old) && evs(ev, 'note').some(e => /no creature card was put into your graveyard from the battlefield this turn/.test(e.text)));
+  G.leavePerm(a, lord, []); const dead = lord.inst || a.graveyard.find(i => i !== old && i.card.name === 'Lord of the Nazgûl');
+  ev = []; G.applyEffects(a, ab.fx, oth, ev, null);
+  const back = a.battlefield.find(q => q.inst === dead);
+  check('the one that died this turn returns, tapped', !!back && back.tapped === true, back && back.tapped);
+  check('a log line says so', evs(ev, 'note').some(e => /Othelm, Sigardian Outcast: Lord of the Nazgûl returns to the battlefield tapped/.test(e.text)));
+});
+
+T('Old Stickfingers: casting it reveals until X creature cards, the creatures go to the graveyard and the rest to the bottom', () => {
+  const [a] = duel(); const os = inst(a, 'Old Stickfingers'); a.hand = [os];
+  const mk = n => inst(a, n); const lib = [mk('Homebrew Spark'), mk('Lord of the Nazgûl'), mk('Forest'), mk('Lord of the Nazgûl'), mk('Homebrew Bolt'), mk('Lord of the Nazgûl'), mk('Swamp')];
+  a.library = lib.concat(a.library.slice(0, 5)); const rest0 = a.library.length;
+  a.floating = []; for (const c of ['B', 'G', 'G', 'G', 'G']) a.floating.push({ src: null, colors: new Set([c]), floating: true });
+  const ev = (G.castPhase(a) || {}).ev || [];
+  const note = evs(ev, 'note').find(e => /Old Stickfingers: X = \d/.test(e.text));
+  const x = note ? +note.text.match(/X = (\d+)/)[1] : -1;
+  check('the trigger ran with X from the mana paid (X >= 2 with 5 mana: {X}{B}{G})', x >= 2, note && note.text);
+  const yardLords = a.graveyard.filter(i => i.card.name === 'Lord of the Nazgûl').length;
+  check(`X creature cards revealed go to the graveyard (X=${x}, up to 3 in this library)`, yardLords === Math.min(x, 3), yardLords);
+  check('the others from the top were put on the bottom, nothing lost', a.library.length + a.graveyard.length + a.battlefield.length + a.hand.length + a.exile.length >= rest0, a.library.length);
+  check('and the first card of the library is now an unrevealed one (the revealed Spark/Forest went below)', a.library[0] && !['Homebrew Spark'].includes(a.library[0].card.name) || x < 1, a.library[0] && a.library[0].card.name);
+});
+
+T('Minsc, Beloved Ranger: Boo comes with him; {X}: a creature gets base X/X and is a Giant until end of turn', () => {
+  const [a] = duel(); const minsc = putOn(a, 'Minsc, Beloved Ranger'); const boo = a.battlefield.find(q => q.token && q.card.name === 'Boo');
+  check('Boo, a legendary 1/1 red Hamster with trample and haste', !!boo && G.powerOf(a, boo) === 1 && G.hasKw(a, boo, 'trample') && G.hasKw(a, boo, 'haste') && /Hamster/.test(boo.card.type_line || ''), boo && boo.card.type_line);
+  const ab = minsc.card.a.activated.find(x => x.fx.some(f => f.type === 'giantX')); check('the {X} ability is sorcery speed', !!ab && ab.only && ab.only.some(c => c.k === 'sorcery') && ab.cost.x === 1);
+  const tgt = boo; a.xValue = 0; a.xValue = 5; const ev = []; G.applyEffects(a, ab.fx, minsc, ev, null); a.xValue = null;
+  const hit = a.battlefield.find(q => q.baseTurn); check('one creature got base 5/5 until end of turn', !!hit && G.powerOf(a, hit) === 5 && G.toughnessOf(a, hit) === 5, hit && hit.card.name + ' ' + G.powerOf(a, hit));
+  check('...and it is a Giant (type line with its effects)', !!hit && G.typesOf(a, hit).subtypes.has('Giant') && G.typesOf(a, hit).subtypes.has('Hamster'), hit && [...G.typesOf(a, hit).subtypes].join(' '));
+  check('a log line says so', evs(ev, 'note').some(e => /has base power and toughness 5\/5 and is a Giant until end of turn/.test(e.text)));
+  hit.counters = 2; check('+1/+1 counters still add on top of the base (7/7)', G.powerOf(a, hit) === 7, G.powerOf(a, hit)); hit.counters = 0;
+  a.turn++; check('the next turn it is itself again (1/1, no longer a Giant)', G.powerOf(a, hit) === 1 && !G.typesOf(a, hit).subtypes.has('Giant'), G.powerOf(a, hit));
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
