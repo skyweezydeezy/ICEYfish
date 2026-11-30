@@ -1,6 +1,6 @@
 {
  "about": "Fastest real win of each built-in deck in a 1v1 Duel against one standard opponent (T-137). Rebuild with: node tools/fastest-kill.js. Seat 0 is this deck; first = the seat that goes first; rarity.oneIn = about 1 goldfish game in N kills by that turn; interaction = what the opponent did (blocks, counterspells, removal). v = engine version it was found on.",
- "v": 285,
+ "v": 286,
  "standard": "second-draw.txt",
  "fallback": "dead-ringers.txt",
  "stage1": 20000,
@@ -986,10 +986,10 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 17,
-    "oneIn": 1176
+    "atOrBelow": 18,
+    "oneIn": 1111
    },
-   "v": 284,
+   "v": 286,
    "stage1": 20000,
    "stage2": 400
   },

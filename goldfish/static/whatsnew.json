@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 287,
+      "lines": [
+        "Sagas that tap and stun a creature (Summon: Shiva, Summon: Valefor, Vault 112, Origin of Captain America, Kang Dynasty, Scroll of Isildur) now really do it, and you choose the creature.",
+        "Merfolk Trickster, Tempest Caller, Lorthos, Shipbreaker Kraken and the other tap and untap cards work as written. You can also untap with Kiora's Follower, Minamo, Vizier of Tumbling Sands and similar cards yourself."
+      ]
+    },
+    {
       "v": 286,
       "lines": [
         "Every box, row and control now lines up on the same edges and heights. The footer is one line, with the small print under About.",

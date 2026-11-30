@@ -1,6 +1,6 @@
 // Tap Water (Kumena, Tyrant of Orazca)
 // Bracket 3
-// Checked by ICEYfish (v284, 20,000 games): median kill T8, 0.1% by T5, 30.8% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 3 Game Changers; B3 confirmed
+// Checked by ICEYfish (v286, 20,000 games): median kill T8, 0.1% by T5, 31.2% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 3 Game Changers; B3 confirmed
 // COMMANDER
 1 Kumena, Tyrant of Orazca
 // MAINBOARD
