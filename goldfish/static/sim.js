@@ -1676,9 +1676,14 @@
         if (/^at the beginning of combat on your turn, put a number of \+1\/\+1 counters equal to ~'s power on another target creature you control\.?$/i.test(line)) { TR(['combat'], [{ type: 'counters', kind: '+1/+1', n: 'SELFPOWER', scope: 'best', other: true, excl: true, types: [] }]); continue; }          // Maester Seymour
         if (/^(?:gain control of all creatures with power (?:4 or greater|3 or less) until end of turn\. untap those creatures\. they gain haste until end of turn|when ~ enters, exile up to one target non-salamander creature\. that creature's controller creates a 4\/3 blue salamander warrior creature token|• ~ deals 4 damage to each other opponent|when ~ enters, choose up to one target creature spell or planeswalker spell\. its owner puts it on their choice of the top or bottom of their library)\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Mob Rule, Amphin Mutineer, Parapet Thrasher (one opponent here), Subtlety
         // ---- T-100 slice 3: lines that need another player, now real rules in a match (still labelled "Mirror matches only")
-        { const MIRX = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; };
+        { let tcL; const MIRX = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; };
           if (/^~ can't be blocked except by three or more creatures\.?$/i.test(line)) { a.threeBlock = true; MIRX(); continue; }          // Pathrazer of Ulamog (chooseBlocks)
           if (/^when ~ enters, tap up to one target creature\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tapOpp', noLand: true }], text: raw }); MIRX(); continue; }          // High-Speed Hoverbike
+          if (/^when ~ enters, untap target permanent you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tapUntap', dir: 'untap', side: 'own' }], text: raw }); rec.status = 'ok'; continue; }          // Deceiver Exarch, mode 1 (CT42): a person chooses the mode, then the target
+          if (/^when ~ enters, tap target permanent an opponent controls\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tapUntap', dir: 'tap', side: 'opp' }], text: raw }); MIRX(); continue; }          // Deceiver Exarch, mode 2 (a goldfish has nothing to tap)
+          if (/^(?:landfall — )?whenever a land you control enters, you may tap or untap target creature\.?$/i.test(line)) { a.triggers.push({ kinds: ['landfall'], fx: [{ type: 'tapUntap', dir: 'either', side: 'any', what: 'creature', may: true }], text: raw }); rec.status = 'ok'; continue; }          // Retreat to Coralhelm (CT42; the other mode, scry 1, is its own line)
+          if ((tcL = line.match(/^whenever you cast a (white|blue|black|red|green) spell, you may tap target creature\.?$/i))) { a.triggers.push({ kinds: ['cast'], filter: tcL[1].toLowerCase(), fx: [{ type: 'tapUntap', dir: 'tap', side: 'any', what: 'creature', may: true }], text: raw }); rec.status = 'ok'; continue; }          // Deathbringer Liege (CT42)
+          if (/^when ~ enters, you may tap or untap target permanent\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tapUntap', dir: 'either', side: 'any', may: true }], text: raw }); rec.status = 'ok'; continue; }          // Pestermite (CT42)
           if (/^exile all opponents' graveyards\. you may cast spells from among those cards this turn, and mana of any type can be spent to cast them\. at the beginning of the next end step, if any of those cards remain exiled, return them to their owners' graveyards\.?$/i.test(line)) { a.spellFx.push({ type: 'mnemonic' }); MIRX(); continue; }          // Mnemonic Betrayal
           if (/^at the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent\./i.test(line)) { a.oathDruids = true; MIRX(); continue; }          // Oath of Druids (oathOfDruids)
           if (/^\{t\}, sacrifice a treasure: goad target creature\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: true, sacTreasure: true, autoGate: 'never', fx: [{ type: 'goad' }], text: raw }); MIRX(); continue; }          // Glóin, Dwarf Emissary (a person's ability)
@@ -10430,6 +10435,25 @@
           if (ps.length) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}untapped ${ps.map(q => q.card.name).join(', ')}`, source });
           break;
         }
+        case 'tapUntap': {          // CT42: Deceiver Exarch ("untap target permanent you control" / "tap target permanent an opponent controls"), Pestermite ("you may tap or untap target permanent"), Retreat to Coralhelm, Deathbringer Liege: the targets are legal ones only, the autopilot's pick is tuBest
+          if (g.dry) break;
+          const sName = source ? source.card.name : 'Tap or untap', W = f.what;
+          let dir = f.dir;
+          if (f.may && f.dir === 'either') {          // "you may tap or untap": a person is asked which (or none), the autopilot's pick is the default
+            const b = tuBest(g, 'either', f.side, W), opts = [{ mode: 'untap', text: 'Untap target ' + (W || 'permanent') }, { mode: 'tap', text: 'Tap target ' + (W || 'permanent') }];
+            if (!tuPool(g, 'tap', f.side, W).length) break;
+            if (g.ask) { const o = decide(g, { kind: 'mode', title: `${sName}: tap or untap?`, options: opts, def: opts.find(x => b && x.mode === b.dir) || opts[0], pick: 1, optional: true, source }); if (!o) break; dir = (Array.isArray(o) ? o[0] : o).mode; }
+            else { if (!b || !b.pick || b.score <= 0.1) break; dir = b.dir; }
+          }
+          const pool = tuPool(g, dir, f.side, W); if (!pool.length) break;
+          const best = tuBest(g, dir, f.side, W); let pick = best.pick || pool[0];
+          if (f.may && f.dir !== 'either' && !g.ask && (!best.pick || best.score <= 0.1)) break;          // "you may tap target creature": the autopilot does it only to a creature worth tapping
+          if (g.ask && (pool.length > 1 || (f.may && f.dir !== 'either'))) { const t = decide(g, { kind: 'target', what: 'tapUntap', options: pool.map(x => x.q), def: best.pick ? pick.q : null, optional: !!(f.may && f.dir !== 'either'), source }); if (!t) break; pick = pool.find(x => x.q === t) || pick; }
+          const { o, q } = pick;
+          if (tgtGo(g, source, q, ev)) break;          // a trigger (Monk Gyatso) took it away; hexproof, ward and protection were handled when the pool was built
+          if (dir === 'untap') { q.tapped = false; touch(o); ev.push({ type: 'note', text: `${sName}: untapped ${q.card.name}`, source }); }
+          else { q.tapped = true; touch(o); tapEvent(o, q, ev); ev.push({ type: 'note', text: `${sName}: tapped ${q.card.name}`, source }); }
+          break; }
         case 'lookTopLand': {                                                                                  // T-100: Sarinth Steelseeker: a land on top goes to your hand (the autopilot always takes it), otherwise the card stays
           const c = g.library[0]; if (!c || g.dry) break;
           if (c.card.a.isLand && askUse(g, `put ${c.card.name} into your hand`, source ? source.card.name : 'Sarinth Steelseeker', source, null)) { g.library.shift(); g.hand.push(c); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${c.card.name} is revealed and put into your hand`, source }); }
@@ -14440,6 +14464,22 @@ g.actSeq = (g.actSeq || 0) + 1;
     return ev;
   }
 
+  // CT42 (tapUntap): the legal targets as {o, q} (o = the permanent's controller). Untap your own permanent (shroud stops even you) or tap an opponent's (hexproof, shroud, protection and Skrelv's color hexproof stop it); side 'any' (Pestermite) allows both.
+  function tuPool(g, _dir, side, what) {
+    const out = [], ok = q => what !== 'creature' || isCreaturePerm(q);
+    if (side !== 'opp') for (const q of g.battlefield) if (!q.phased && !q._sacrificing && !hasKw(g, q, 'shroud') && ok(q)) out.push({ o: g, q });
+    if (side !== 'own') for (const o of otherPlayers(g)) for (const q of o.battlefield) if (!q.phased && targetable(o, q) && ok(q)) out.push({ o, q });
+    return out;
+  }
+  // worth of untapping q for its controller (mana now, a creature that can attack or block again) and of tapping an opponent's q (their best blocker or attacker, else their best mana source)
+  const tuUntapWorth = (g, q) => q.tapped ? ((q.produce ? 3 * q.produce.amount : 0) + (isCreaturePerm(q) ? Math.max(0, creatureValue(g, q)) / 2 : 0) + 0.1) : 0;
+  const tuTapWorth = (g, o, q) => q.tapped ? 0 : isCreaturePerm(q) && !q.asLand ? 2 + Math.max(0, threat(o, g, q)) / 4 : (q.produce ? q.produce.amount : 0) * 0.5 + 0.05;
+  function tuBest(g, dir, side, what) {          // { dir, pick: {o, q}, score } (the first of equal picks in table order, so it never depends on chance); 'either' compares the best untap with the best tap
+    const best = d => { let b = null; for (const x of tuPool(g, d, side, what)) { if (d === 'untap' ? x.o !== g : x.o === g) continue; const sc = d === 'untap' ? tuUntapWorth(g, x.q) : tuTapWorth(g, x.o, x.q); if (!b || sc > b.score) b = { dir: d, pick: x, score: sc }; } return b; };
+    if (dir !== 'either') return best(dir) || { dir, pick: null, score: 0 };
+    const u = best('untap'), t = best('tap');
+    return !u ? t : !t ? u : t.score > u.score ? t : u;
+  }
   function fxValue(g, fx) {
     let v = 0;
     for (const f of fx) {
@@ -14539,6 +14579,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'chandraExile') v += 3;
       if (f.type === 'castEmblem') v += 6;
       if (f.type === 'reanimateX') { const sp = g.battlefield.find(q => (q.card.a.pwAbilities || []).some(ab => ab.fx.includes(f))), b = sp ? xReanimateBest(g, sp) : null; v += b ? reanimateValue(g, b) : -30; }          // Sorin, Vengeful Bloodlord: the best creature card the loyalty can pay for
+      if (f.type === 'tapUntap') { const b = tuBest(g, f.dir, f.side, f.what); v += b && b.pick ? Math.min(3, b.score / 2) : 0; }          // CT42: Deceiver Exarch's modes
       if (f.type === 'tapOpp') v += g.opp && !g.combatDone && g.battlefield.some(q => canAttack(g, q)) ? (f.what === 'all' ? 2 * g.opp.battlefield.filter(q => isCreaturePerm(q) && !q.tapped).length : 2) : 0.2;
       if (f.type === 'landWipe') v += g.opp && landWipeWorth(g, f) ? 12 : -20;          // only when it hurts them more
       if (f.type === 'wrath') { const hitW = (gg, p) => wrathHit(gg, p, f); v += otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(p => hitW(o, p)).reduce((u, p) => u + creatureValue(o, p), 0), 0) - g.battlefield.filter(p => hitW(g, p)).reduce((t, p) => t + creatureValue(g, p), 0); }
