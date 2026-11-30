@@ -62,14 +62,14 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/dft.svg?1794805200",
    "partial": true,
-   "cards": 40,
-   "originals": 40,
+   "cards": 41,
+   "originals": 41,
    "reprints": 0,
    "missing": 0,
    "coverage": {
     "full": 35,
     "approx": 4,
-    "partial": 1,
+    "partial": 2,
     "none": 0
    }
   },
@@ -296,14 +296,14 @@
    "set_type": "draft_innovation",
    "icon": "https://svgs.scryfall.io/sets/acr.svg?1794805200",
    "partial": true,
-   "cards": 26,
-   "originals": 26,
+   "cards": 27,
+   "originals": 27,
    "reprints": 0,
    "missing": 0,
    "coverage": {
     "full": 23,
     "approx": 1,
-    "partial": 2,
+    "partial": 3,
     "none": 0
    }
   },
@@ -368,13 +368,13 @@
    "set_type": "eternal",
    "icon": "https://svgs.scryfall.io/sets/tle.svg?1794805200",
    "partial": true,
-   "cards": 13,
-   "originals": 11,
+   "cards": 14,
+   "originals": 12,
    "reprints": 2,
    "missing": 0,
    "coverage": {
     "full": 12,
-    "approx": 1,
+    "approx": 2,
     "partial": 0,
     "none": 0
    }
@@ -476,13 +476,13 @@
    "set_type": "commander",
    "icon": "https://svgs.scryfall.io/sets/blc.svg?1794805200",
    "partial": true,
-   "cards": 31,
-   "originals": 27,
+   "cards": 32,
+   "originals": 28,
    "reprints": 4,
    "missing": 0,
    "coverage": {
     "full": 25,
-    "approx": 4,
+    "approx": 5,
     "partial": 2,
     "none": 0
    }
@@ -638,15 +638,33 @@
    "set_type": "commander",
    "icon": "https://svgs.scryfall.io/sets/c13.svg?1794805200",
    "partial": true,
-   "cards": 17,
-   "originals": 16,
+   "cards": 18,
+   "originals": 17,
    "reprints": 1,
    "missing": 0,
    "coverage": {
     "full": 13,
     "approx": 3,
-    "partial": 0,
+    "partial": 1,
     "none": 1
+   }
+  },
+  {
+   "code": "oc13",
+   "name": "Commander 2013 Oversized",
+   "released_at": "2013-11-01",
+   "set_type": "memorabilia",
+   "icon": "https://svgs.scryfall.io/sets/c13.svg?1795410000",
+   "partial": true,
+   "cards": 1,
+   "originals": 0,
+   "reprints": 1,
+   "missing": 0,
+   "coverage": {
+    "full": 0,
+    "approx": 0,
+    "partial": 1,
+    "none": 0
    }
   },
   {
@@ -710,13 +728,13 @@
    "set_type": "commander",
    "icon": "https://svgs.scryfall.io/sets/c17.svg?1794805200",
    "partial": true,
-   "cards": 34,
-   "originals": 33,
+   "cards": 35,
+   "originals": 34,
    "reprints": 1,
    "missing": 0,
    "coverage": {
     "full": 29,
-    "approx": 2,
+    "approx": 3,
     "partial": 3,
     "none": 0
    }
@@ -794,6 +812,24 @@
    }
   },
   {
+   "code": "cm2",
+   "name": "Commander Anthology Volume II",
+   "released_at": "2018-06-08",
+   "set_type": "commander",
+   "icon": "https://svgs.scryfall.io/sets/cm2.svg?1795410000",
+   "partial": true,
+   "cards": 1,
+   "originals": 0,
+   "reprints": 1,
+   "missing": 0,
+   "coverage": {
+    "full": 1,
+    "approx": 0,
+    "partial": 0,
+    "none": 0
+   }
+  },
+  {
    "code": "cmr",
    "name": "Commander Legends",
    "released_at": "2020-11-20",
@@ -801,8 +837,8 @@
    "icon": "https://svgs.scryfall.io/sets/cmr.svg?1794805200",
    "partial": false,
    "cards": 531,
-   "originals": 171,
-   "reprints": 360,
+   "originals": 170,
+   "reprints": 361,
    "missing": 0,
    "coverage": {
     "full": 446,
@@ -872,14 +908,14 @@
    "set_type": "draft_innovation",
    "icon": "https://svgs.scryfall.io/sets/cns.svg?1794805200",
    "partial": true,
-   "cards": 13,
-   "originals": 12,
+   "cards": 14,
+   "originals": 13,
    "reprints": 1,
    "missing": 0,
    "coverage": {
     "full": 9,
     "approx": 4,
-    "partial": 0,
+    "partial": 1,
     "none": 0
    }
   },
@@ -944,14 +980,14 @@
    "set_type": "core",
    "icon": "https://svgs.scryfall.io/sets/m20.svg?1794805200",
    "partial": true,
-   "cards": 52,
-   "originals": 52,
+   "cards": 53,
+   "originals": 53,
    "reprints": 0,
    "missing": 0,
    "coverage": {
     "full": 46,
     "approx": 4,
-    "partial": 0,
+    "partial": 1,
     "none": 2
    }
   },
@@ -1160,12 +1196,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/dmu.svg?1794805200",
    "partial": true,
-   "cards": 68,
-   "originals": 67,
+   "cards": 69,
+   "originals": 68,
    "reprints": 1,
    "missing": 0,
    "coverage": {
-    "full": 57,
+    "full": 58,
     "approx": 5,
     "partial": 6,
     "none": 0
@@ -1178,14 +1214,14 @@
    "set_type": "commander",
    "icon": "https://svgs.scryfall.io/sets/dmc.svg?1794805200",
    "partial": true,
-   "cards": 9,
-   "originals": 9,
+   "cards": 11,
+   "originals": 11,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 8,
+    "full": 9,
     "approx": 1,
-    "partial": 0,
+    "partial": 1,
     "none": 0
    }
   },
@@ -1214,12 +1250,12 @@
    "set_type": "masters",
    "icon": "https://svgs.scryfall.io/sets/2xm.svg?1794805200",
    "partial": true,
-   "cards": 7,
+   "cards": 9,
    "originals": 0,
-   "reprints": 7,
+   "reprints": 9,
    "missing": 0,
    "coverage": {
-    "full": 7,
+    "full": 9,
     "approx": 0,
     "partial": 0,
     "none": 0
@@ -2348,14 +2384,14 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/vow.svg?1794805200",
    "partial": true,
-   "cards": 33,
-   "originals": 33,
+   "cards": 34,
+   "originals": 34,
    "reprints": 0,
    "missing": 0,
    "coverage": {
     "full": 30,
     "approx": 0,
-    "partial": 3,
+    "partial": 4,
     "none": 0
    }
   },
@@ -2509,6 +2545,24 @@
    "released_at": "2015-01-01",
    "set_type": "promo",
    "icon": "https://svgs.scryfall.io/sets/star.svg?1794805200",
+   "partial": true,
+   "cards": 1,
+   "originals": 0,
+   "reprints": 1,
+   "missing": 0,
+   "coverage": {
+    "full": 1,
+    "approx": 0,
+    "partial": 0,
+    "none": 0
+   }
+  },
+  {
+   "code": "pj21",
+   "name": "Judge Gift Cards 2021",
+   "released_at": "2021-01-01",
+   "set_type": "promo",
+   "icon": "https://svgs.scryfall.io/sets/archie.svg?1795410000",
    "partial": true,
    "cards": 1,
    "originals": 0,
@@ -2690,12 +2744,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/neo.svg?1794805200",
    "partial": true,
-   "cards": 80,
-   "originals": 80,
+   "cards": 81,
+   "originals": 81,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 63,
+    "full": 64,
     "approx": 6,
     "partial": 9,
     "none": 2
@@ -3392,13 +3446,13 @@
    "set_type": "draft_innovation",
    "icon": "https://svgs.scryfall.io/sets/mh1.svg?1794805200",
    "partial": true,
-   "cards": 67,
+   "cards": 68,
    "originals": 66,
-   "reprints": 1,
+   "reprints": 2,
    "missing": 0,
    "coverage": {
     "full": 61,
-    "approx": 3,
+    "approx": 4,
     "partial": 3,
     "none": 0
    }
@@ -4400,14 +4454,14 @@
    "set_type": "box",
    "icon": "https://svgs.scryfall.io/sets/star.svg?1794805200",
    "partial": true,
-   "cards": 67,
-   "originals": 18,
-   "reprints": 49,
+   "cards": 72,
+   "originals": 22,
+   "reprints": 50,
    "missing": 0,
    "coverage": {
-    "full": 67,
+    "full": 70,
     "approx": 0,
-    "partial": 0,
+    "partial": 2,
     "none": 0
    }
   },
@@ -4454,14 +4508,14 @@
    "set_type": "commander",
    "icon": "https://svgs.scryfall.io/sets/soc.svg?1794805200",
    "partial": true,
-   "cards": 25,
-   "originals": 13,
+   "cards": 26,
+   "originals": 14,
    "reprints": 12,
    "missing": 0,
    "coverage": {
     "full": 24,
     "approx": 1,
-    "partial": 0,
+    "partial": 1,
     "none": 0
    }
   },
@@ -4670,14 +4724,14 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/snc.svg?1794805200",
    "partial": true,
-   "cards": 48,
-   "originals": 48,
+   "cards": 50,
+   "originals": 50,
    "reprints": 0,
    "missing": 0,
    "coverage": {
     "full": 41,
     "approx": 3,
-    "partial": 3,
+    "partial": 5,
     "none": 1
    }
   },
@@ -4724,14 +4778,14 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/stx.svg?1794805200",
    "partial": true,
-   "cards": 50,
-   "originals": 49,
+   "cards": 51,
+   "originals": 50,
    "reprints": 1,
    "missing": 0,
    "coverage": {
     "full": 47,
     "approx": 2,
-    "partial": 1,
+    "partial": 2,
     "none": 0
    }
   },
@@ -5139,8 +5193,8 @@
    "icon": "https://svgs.scryfall.io/sets/thb.svg?1794805200",
    "partial": true,
    "cards": 56,
-   "originals": 55,
-   "reprints": 1,
+   "originals": 54,
+   "reprints": 2,
    "missing": 0,
    "coverage": {
     "full": 51,
@@ -5228,14 +5282,14 @@
    "set_type": "masters",
    "icon": "https://svgs.scryfall.io/sets/tsr.svg?1794805200",
    "partial": true,
-   "cards": 1,
+   "cards": 2,
    "originals": 0,
-   "reprints": 1,
+   "reprints": 2,
    "missing": 0,
    "coverage": {
     "full": 1,
     "approx": 0,
-    "partial": 0,
+    "partial": 1,
     "none": 0
    }
   },

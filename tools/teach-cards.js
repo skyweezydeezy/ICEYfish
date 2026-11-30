@@ -1,12 +1,12 @@
 // Teach lists: file the exact printings of a list of cards into the card database.
 //   node tools/teach-cards.js docs/teach/commanders-2026-11-30.txt 51 100     (lines 51-100 of a file of `Name (SET) collector#` lines)
 // Reuses fetch-sets.js (its functions are borrowed, its command line is not run): the full record goes in the set of the card's first printing,
-// a pointer in the requested printing's set (a new partial set file when there is none). Then run: node tools/fetch-sets.js --report
+// a pointer in the requested printing's set (a new partial set file when there is none). Then run: node tools/build-fuzzy-index.js and node tools/engine/t145-known.js
 const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, 'fetch-sets.js'), 'utf8').replace(/\(async \(\) => \{\n  fs\.mkdirSync[\s\S]*$/, '');
 const mod = { exports: {} };
 new Function('require', 'module', '__dirname', src + '\nmodule.exports = { get, fileCard, ensureSet, saveCache, rebuild, API };')(p => require(p.startsWith('.') ? path.join(__dirname, p) : p), mod, __dirname);
-const { get, fileCard, ensureSet, saveCache, API } = mod.exports;
+const { get, fileCard, ensureSet, saveCache, rebuild, API } = mod.exports;
 (async () => {
   const [file, from, to] = process.argv.slice(2);
   const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).slice((+from || 1) - 1, +to || undefined);
@@ -19,4 +19,5 @@ const { get, fileCard, ensureSet, saveCache, API } = mod.exports;
     console.log(await fileCard(sc, await ensureSet(set)), '|', ln);
   }
   saveCache();
+  rebuild();                                                                // writes the set files, the index and docs/SETS.md
 })();
