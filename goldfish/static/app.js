@@ -1336,7 +1336,7 @@
   function resumeTableGame(g, logHtml) {
     if (window.__isfChoices) window.__isfChoices.close();
     if (window.Decide) window.Decide.seat(g);
-    S.game = g; S.undo = []; elCache.clear();
+    S.game = g; S.undo = []; elCache.clear(); S.stepWrote = null; S.holdHead = false;
     $('#gameLog').innerHTML = logHtml || '';
     render(true);
   }
@@ -1344,7 +1344,7 @@
     if (window.__isfChoices) window.__isfChoices.close();                // a question of the game before this one
     if (window.Decide && !auto) window.Decide.seat(g);                    // your choices are asked; the autopilot's turn still decides by itself (a looped game asks nothing)
     S.game = g; S.undo = []; g.turnDone = false; elCache.clear();
-    $('#gameLog').innerHTML = '';
+    $('#gameLog').innerHTML = ''; S.stepWrote = null; S.holdHead = false;
     sfx('shuffle');
     log(`Kept ${g.hand.length} cards${g.mulligans ? ` after ${g.mulligans} mulligan${g.mulligans > 1 ? 's' : ''}` : ''}: ${g.hand.map(c => esc(c.card.name)).join(', ')}`);
     render(true);
@@ -1352,12 +1352,25 @@
   }
   // person: your turn starting (upkeep choices are asked); otherwise the autopilot's
   // The step strip in the Practice bar: the step is kept by this page alone (the engine plays the same turn either way)
-  function stepP(k) { S.step = k; const C = window.__isfChoices; if (C) C.lightStep($('#tSteps'), window.Decide, k); }
+  // the step headings of the log (quiet, under each Turn heading): each step of the turn is named when it begins (stepP)
+  const STEP_HEAD = { untap: 'Untap', upkeep: 'Upkeep', draw: 'Draw', main1: 'Main 1', combat: 'Combat', main2: 'Main 2', end: 'End' };
+  // stepP lights the step on the strip and names it in the log (a quiet heading under the Turn heading, once per step; S.holdHead: the next turn's heading is not written yet)
+  function stepP(k) { S.step = k; const C = window.__isfChoices; if (C) C.lightStep($('#tSteps'), window.Decide, k); if (k && !S.holdHead && S.stepWrote !== k && STEP_HEAD[k] && S.game) { $('#gameLog').appendChild(h('li', 'step', STEP_HEAD[k])); S.stepWrote = k; } }
+  // The beginning of the turn one step at a time (the engine marks where each step starts: Decide.beginSteps): untap, upkeep and draw are lit in
+  // turn on the strip and their events are logged under their own heading. A person's turn pauses a beat on each (beat); the autopilot's does not.
+  async function walkBegin(g, ev, beat) {
+    const D = window.Decide;
+    if (!D || !D.beginSteps) { stepP('untap'); stepP('main1'); describe(ev); return; }
+    for (const [k, part] of D.beginSteps(g, ev)) {
+      stepP(k); describe(part);
+      if (k !== 'main1' && beat) { await beat(); if (S.game !== g) return; }
+    }
+  }
   function beginTurnUI(person) {
     const g = S.game;
-    stepP('untap');
-    const done = ev => { stepP('main1'); g.turnDone = false; logTurn(g.turn); describe(ev); if (g.turn > 1) sfx('turn'); };
-    if (person) return yours(x => G.beginTurn(x)).then(done);
+    S.holdHead = true; stepP('untap');
+    const done = ev => { g.turnDone = false; logTurn(g.turn); S.holdHead = false; const w = walkBegin(g, ev, person ? () => sleep($('#tFast').checked ? 60 : 150 * slow()) : null); if (g.turn > 1) sfx('turn'); return w; };
+    if (person) return yours(x => G.beginTurn(x)).then(done, e => { S.holdHead = false; throw e; });
     done(G.beginTurn(g));
     return Promise.resolve();
   }
@@ -1536,7 +1549,7 @@
   function killBanner(t, cmdr) { const b = h('div', 'kill-banner', `🐟 Goldfish defeated · turn ${t}${cmdr ? '<br><small>21 commander damage</small>' : ''}`); document.body.appendChild(b); setTimeout(() => b.remove(), 2100); }
 
   function log(html) { const ol = $('#gameLog'); ol.appendChild(h('li', '', html)); const box = ol.parentElement; box.scrollTop = box.scrollHeight; }
-  function logTurn(t) { $('#gameLog').appendChild(h('li', 'turn', `Turn ${t}`)); }
+  function logTurn(t) { S.stepWrote = null; $('#gameLog').appendChild(h('li', 'turn', `Turn ${t}`)); }
 
   // ---- undo via snapshots ----
   const SCALARS = ['turn', 'seq', 'damage', 'manaSpent', 'spentThisTurn', 'landThisTurn', 'turnDone', 'killTurn', 'commanderCast', 'landsPlayedThisTurn', 'extraLandsThisTurn', 'extraCombats', 'nextIid', 'landPlayed', 'spellsCast', 'nontokenCreatureEnters', 'life', 'lifeGainedThisTurn', 'extortOwed', 'combatNames', 'combatDone'];
@@ -2239,7 +2252,7 @@
     for (const k of Array.from(elCache.keys())) if (!used.has(k)) elCache.delete(k);
 
     $('#cLibrary').textContent = g.library.length;
-    stepP(S.step || null);
+    { const C = window.__isfChoices; if (C) C.lightStep($('#tSteps'), window.Decide, S.step || null); }          // render only re-lights the strip: headings are written when a step begins (stepP)
     $('#hTurn').textContent = g.turn;
     $('#hLife').textContent = Math.max(0, g.opts.oppLife - g.damage);
     $('#hMyLife').textContent = g.life;

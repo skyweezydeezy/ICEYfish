@@ -1641,3 +1641,8 @@ body.tfocus .vs-me .row:has(.vs-block-go), body.tfocus .vs-me > .row:last-child 
 #deckWatch .dw-chip { padding: 4px 10px; min-height: 32px; font-size: .85rem; }
 #deckWatch .dw-chip small { opacity: .7; margin-left: 2px; }
 .vs-bar .vs-nextwin { white-space: nowrap; }
+
+/* ===== T-157 ui-phases: the step tracker in the Practice HUD and the step headings of the game log ===== */
+.hud-item.hud-steps { flex: none; }
+body[data-view=table] .hud-item.hud-steps > .vs-steps { font-size: 11px; font-weight: 400; }
+.table-log li.step { list-style: none; margin: 4px 0 1px -18px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
