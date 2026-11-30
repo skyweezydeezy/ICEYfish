@@ -1585,3 +1585,13 @@ body.tfocus .vs-me .row:has(.vs-block-go), body.tfocus .vs-me > .row:last-child 
 
 /* The Fastest-win box (T-137) sits in the Build tab's tile grid and takes the free columns left on the last row of tiles (app.js placeWatch sets its span); a full row when none are left */
 #deckTiles > #deckWatch { grid-column: 1 / -1; margin: 0; align-self: stretch; padding: 8px 12px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; font-size: .9rem; }
+
+/* Wins by round (winseeds.js): a folded list of the rounds that have a stored win, inside the Fastest-win box */
+#deckWatch .dw-wins { flex: 1 1 100%; margin: 2px 0 0; }
+#deckWatch .hint.folded ~ .dw-wins { display: none; }          /* behind the same i as the rest of the box: the Build line stays one line */
+#deckWatch .dw-wins summary { cursor: pointer; font-size: .8rem; color: var(--muted, #8a93a6); }
+#deckWatch .dw-wins-hint { margin: 4px 0; font-size: .78rem; opacity: .85; }
+#deckWatch .dw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+#deckWatch .dw-chip { padding: 4px 10px; min-height: 32px; font-size: .85rem; }
+#deckWatch .dw-chip small { opacity: .7; margin-left: 2px; }
+.vs-bar .vs-nextwin { white-space: nowrap; }
