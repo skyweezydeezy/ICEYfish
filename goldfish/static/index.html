@@ -37,8 +37,8 @@
   </nav>
   <div id="mirrorStatus" class="status-pill">checking card data…</div>
   <button id="appVersion" class="status-pill app-ver" type="button" hidden title="ICEYfish version"></button>
-  <button class="ghost open-sound top-sound" title="Music and sound effects"><span class="sound-ic">🔊</span></button>
-  <button class="ghost fs-btn" type="button" hidden title="Full screen on or off" aria-label="Full screen">⛶</button>
+  <button class="ghost open-sound top-sound" title="Music and sound effects"><span class="sound-ic">🔊</span><span class="dk"> Sound</span></button>
+  <button class="ghost fs-btn" type="button" hidden title="Full screen on or off" aria-label="Full screen">⛶<span class="dk"> Full screen</span></button>
   <button class="ghost focus-leave" type="button" title="Leave the table: back to this tab's settings">⚙<span class="bl"> Settings</span></button>
 </header>
 
@@ -53,10 +53,10 @@
         <textarea id="deckText" spellcheck="false" placeholder="Commander&#10;1 Omnath, Locus of Rage&#10;&#10;Deck&#10;1 Sol Ring&#10;1 Cultivate&#10;20 Forest&#10;..."></textarea>
         <div class="row wrap deck-actions">
           <button id="loadDeck" class="primary">Load deck</button>
-          <button id="clearDeck" class="ghost" title="Empty the box so you can paste a new deck">Clear</button>
-          <button id="saveDeck" class="ghost" title="Save to this browser">Save</button>
+          <button id="clearDeck" class="ghost" title="Empty the box so you can paste a new deck"><span class="sf"><span class="s">Clear</span><span class="f">Clear the box</span></span></button>
+          <button id="saveDeck" class="ghost" title="Save to this browser"><span class="sf"><span class="s">Save</span><span class="f">Save deck</span></span></button>
           <select id="savedDecks" class="ghost"><option value="">Saved decks…</option></select>
-          <button id="manageDecks" class="ghost" title="Rename, copy, export or delete saved decks">Manage</button>
+          <button id="manageDecks" class="ghost" title="Rename, copy, export or delete saved decks"><span class="sf"><span class="s">Manage</span><span class="f">Manage saved decks</span></span></button>
         </div>
         <div id="deckSpeed" class="deck-speed" hidden><span class="ds-line"></span> <button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
           <p class="hint folded">The earliest turn this deck won in ICEYfish's goldfish games (the best case), and the share of games won by turn 2, 3 and 4. They come from the deck's last check; the median kill turn is in the deck menu.</p></div>
@@ -107,7 +107,7 @@
           <div class="box-head"><h2>Tags</h2><span class="hint">What each card does, sorted into groups. Open a group and tap a tag to see those cards.</span></div>
           <div class="row wrap">
             <input id="tagQuery" type="text" list="tagList" autocomplete="off" spellcheck="false" placeholder="e.g. role:ramp -type:land   ·   trigger:etb tribe:merfolk   ·   draw,tutor">
-            <button id="tagClear" class="ghost">Clear</button>
+            <button id="tagClear" class="ghost"><span class="sf"><span class="s">Clear</span><span class="f">Clear tag search</span></span></button>
             <button id="tagToOdds" class="ghost" title="Send these cards to the Odds tab">Draw odds</button>
             <button id="tagMake" class="ghost">Tag these…</button>
           </div>
@@ -182,17 +182,17 @@
     </div>
     <div class="table-controls row wrap">
       <button class="ghost focus-menu" type="button" title="Menu: the tabs, full screen" aria-label="Menu">☰</button>
-      <button id="tNew" class="primary" title="Start a new game">🎲<span class="bl"> New game</span></button>
-      <button id="tAuto" title="Let the autopilot take this whole turn">▶<span class="bl"> Autopilot turn</span></button>
+      <button id="tNew" class="primary" title="Start a new game" aria-label="New game">🎲<span class="bl"> New game</span></button>
+      <button id="tAuto" title="Let the autopilot take this whole turn" aria-label="Autopilot this turn">▶<span class="bl"> Autopilot <span class="sf"><span class="s">turn</span><span class="f">this turn</span></span></span></button>
       <button id="tAutoTo" title="Let the autopilot play up to this turn">⏩<span class="bl"> Autopilot to turn</span> <input id="tAutoToN" type="number" min="1" max="20" value="6"></button>
-      <button id="tLoop" class="ghost" aria-pressed="false" title="Loop: game after game by itself. A new game, the autopilot plays until the goldfish is dead, a short pause, then the next. Press again to stop.">🔁<span class="bl"> Loop</span></button>
-      <button id="tNext" title="Attack with everything, then untap and draw"><span class="bl">Next turn </span>⟳</button><span id="tDmg" class="vs-dmg" hidden></span>
-      <button id="tToken" title="Create a token">＋<span class="bl"> Token</span></button>
-      <button id="tUndo" class="ghost" title="Undo">↶<span class="bl"> Undo</span></button>
+      <button id="tLoop" class="ghost" aria-label="Loop games" aria-pressed="false" title="Loop: game after game by itself. A new game, the autopilot plays until the goldfish is dead, a short pause, then the next. Press again to stop.">🔁<span class="bl"> <span class="sf"><span class="s">Loop</span><span class="f">Loop games</span></span></span></button>
+      <button id="tNext" title="Attack with everything, then untap and draw" aria-label="Next turn"><span class="bl">Next turn </span>⟳</button><span id="tDmg" class="vs-dmg" hidden></span>
+      <button id="tToken" title="Create a token" aria-label="Add token">＋<span class="bl"> <span class="sf"><span class="s">Token</span><span class="f">Add token</span></span></span></button>
+      <button id="tUndo" class="ghost" title="Undo" aria-label="Undo last move">↶<span class="bl"> <span class="sf"><span class="s">Undo</span><span class="f">Undo last move</span></span></span></button>
       <button id="tLog" class="ghost" title="Show the game log" aria-expanded="false">📜<span class="bl"> Log</span></button>
-      <button class="ghost open-looks" title="Choose a playmat and sleeves">🎨<span class="bl"> Playmat &amp; sleeves</span></button>
-      <button class="ghost open-sound table-sound" title="Music and sound effects"><span class="sound-ic">🔊</span><span class="bl"> Sound</span></button>
-      <label class="check small" title="Fast animations"><input id="tFast" type="checkbox"> ⚡<span class="bl"> Fast</span></label>
+      <button class="ghost open-looks" title="Choose a playmat and sleeves" aria-label="Playmat and sleeves">🎨<span class="bl"> Playmat &amp; sleeves</span></button>
+      <button class="ghost open-sound table-sound" title="Music and sound effects" aria-label="Sound"><span class="sound-ic">🔊</span><span class="bl"> Sound</span></button>
+      <label class="check small" title="Fast animations"><input id="tFast" type="checkbox"> ⚡<span class="bl"> <span class="sf"><span class="s">Fast</span><span class="f">Fast animations</span></span></span></label>
       <span class="hint" data-fold>Click any card for its menu: play or tap it, View card (prices, printings, shops), counters, moving it. Ctrl/⌘-click plays or taps it at once; Shift-click casts it ignoring mana.</span>
     </div>
     </div>
@@ -249,7 +249,7 @@
       <div class="card-box"><div class="box-head"><h2>Board power by turn</h2><span class="hint">Total power on your side at end of turn</span></div><div id="chartPower" class="chart"></div></div>
     </div>
     <div class="card-box" id="mirrorBox">
-      <div class="box-head"><h2>Mirror match <span class="pill approx">beta</span></h2><span class="hint">Your deck plays another deck, or itself. Both sides use the same autopilot: attacks, blocks, life totals, and the first player to 0 life (or 21 commander damage) loses.</span></div>
+      <div class="box-head"><h2>Mirror match <span class="pill approx"><span class="sf"><span class="s">beta</span><span class="f">in beta</span></span></span></h2><span class="hint">Your deck plays another deck, or itself. Both sides use the same autopilot: attacks, blocks, life totals, and the first player to 0 life (or 21 commander damage) loses.</span></div>
       <div class="row wrap">
         <label>Opponent <select id="mmOpp"><option value="">This deck (mirror)</option></select></label>
         <label>Matches <input id="mmN" title="2,000 games: every percentage is within about ±2 points of the true value (95% of the time). More games are more precise but slower: 5,000 → ±1.4, 10,000 → ±1." type="number" min="20" max="20000" value="2000"></label>
@@ -272,7 +272,7 @@
       <div id="faceList" class="face-list"></div>
     </div>
     <div class="card-box" id="labBox">
-      <div class="box-head"><h2>Policy lab <span class="pill approx">beta</span></h2><span class="hint">Learn by trial and error: the engine plays the same games with each option and keeps the one that does better. What it learns is saved in this browser for this deck and used by the autopilot.</span></div>
+      <div class="box-head"><h2>Policy lab <span class="pill approx"><span class="sf"><span class="s">beta</span><span class="f">in beta</span></span></span></h2><span class="hint">Learn by trial and error: the engine plays the same games with each option and keeps the one that does better. What it learns is saved in this browser for this deck and used by the autopilot.</span></div>
       <div class="row wrap">
         <label>Choice <select id="plDecision"></select></label>
         <label>Test by <select id="plMode"><option value="field" selected>Against other decks (win rate)</option><option value="goldfish">Goldfish (how early it wins)</option><option value="mirror">Mirror match (vs the opponent chosen above)</option></select></label>
@@ -307,7 +307,7 @@
         <div class="row wrap">
           <label>Goal <select id="tnGoal"><option value="kill" selected>Kill earlier</option><option value="lands">Hit land drops more often</option></select></label>
           <label>Target <select id="tnTarget"></select></label>
-          <button id="tnRun" class="primary">Tune</button>
+          <button id="tnRun" class="primary"><span class="sf"><span class="s">Tune</span><span class="f">Tune the deck</span></span></button>
           <div id="tnProgress" class="progress"><div></div></div>
         </div>
         <div id="tnNow" class="hint"></div>
@@ -322,7 +322,7 @@
       <div id="plRolesOut"></div>
     </div>
     <div class="card-box" id="abBox">
-      <div class="box-head"><h2>A/B test <span class="pill approx">beta</span></h2><span class="hint">Make the deck better one or two cards at a time. 1. Diagnose: the deck plays other decks and each card gets a verdict: <b>card</b> (fully simulated and cast, so the number is about the card), <b>played</b> (drawn but rarely cast: mana, curve or the autopilot's timing) or <b>engine</b> (some of its text is not simulated: test it by hand). 2. Press Cut on a card and pick a replacement from the list under it (popular cards that do the same job, in your colors), or write the changes yourself (one card per line, "- Card" to cut, "+ Card" to add), and test version 2 against version 1: the same opponents and shuffles, then fresh shuffles, then head to head. Better only when both runs point the same way and together pass z 2. A commander swap works too: a commander may shine in a different shell.</span></div>
+      <div class="box-head"><h2>A/B test <span class="pill approx"><span class="sf"><span class="s">beta</span><span class="f">in beta</span></span></span></h2><span class="hint">Make the deck better one or two cards at a time. 1. Diagnose: the deck plays other decks and each card gets a verdict: <b>card</b> (fully simulated and cast, so the number is about the card), <b>played</b> (drawn but rarely cast: mana, curve or the autopilot's timing) or <b>engine</b> (some of its text is not simulated: test it by hand). 2. Press Cut on a card and pick a replacement from the list under it (popular cards that do the same job, in your colors), or write the changes yourself (one card per line, "- Card" to cut, "+ Card" to add), and test version 2 against version 1: the same opponents and shuffles, then fresh shuffles, then head to head. Better only when both runs point the same way and together pass z 2. A commander swap works too: a commander may shine in a different shell.</span></div>
       <div class="row wrap">
         <label>Opponents <select id="abOpp"><option value="random" selected>Random decks</option><option value="selected">Selected decks</option></select></label>
         <label id="abOppNWrap">How many <input id="abOppN" type="number" min="1" max="20" value="8"></label>
@@ -362,7 +362,7 @@
         <span class="cat-step"><button id="catMinus" class="ghost" aria-label="One card fewer">−</button><button id="catPlus" class="ghost" aria-label="One card more">+</button></span>
         <span id="catWhen" class="hint"></span>
       </div>
-      <table class="cat-table"><thead><tr><th>Category</th><th>Qty</th><th>Odds</th></tr></thead><tbody id="catBody"></tbody></table>
+      <table class="cat-table"><thead><tr><th>Category</th><th><span class="sf"><span class="s">Qty</span><span class="f">Quantity</span></span></th><th>Odds</th></tr></thead><tbody id="catBody"></tbody></table>
     </div>
     <div class="card-box suggest" id="comboOdds" hidden>
       <div class="box-head"><h2>Combo odds</h2><span class="hint">The chance you have drawn every piece of at least one combo in this deck: the Commander Spellbook combos that have all their cards in the list. The commander counts as always available. Natural draws only: tutors, extra card draw and mulligans are not counted, so the real odds are higher in a deck with tutors. Exact math (hypergeometric); when the combos use more than 20 different cards, 100,000 seeded shuffles, with the 95% margin shown.</span></div>
@@ -373,7 +373,7 @@
       <div class="row wrap raise-ctl"><label>Cut <select id="raiseCut"></select></label><span id="raiseWhy" class="hint"></span></div>
       <div id="raiseProg" class="raise-prog" hidden><div class="progress" role="progressbar" aria-label="Raise your combo odds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><span id="raiseProgTxt" class="hint" aria-live="polite"></span></div>
       <div id="raiseBody"></div>
-      <div class="row wrap raise-try"><label>Try your own: add <input id="raiseAdd" type="text" list="raiseAddList" autocomplete="off" spellcheck="false" placeholder="Card name" size="22"></label><datalist id="raiseAddList"></datalist><button id="raiseGo" class="ghost">Try</button></div>
+      <div class="row wrap raise-try"><label>Try your own: add <input id="raiseAdd" type="text" list="raiseAddList" autocomplete="off" spellcheck="false" placeholder="Card name" size="22"></label><datalist id="raiseAddList"></datalist><button id="raiseGo" class="ghost"><span class="sf"><span class="s">Try</span><span class="f">Try this card</span></span></button></div>
       <div id="raiseOwn"></div>
       <div id="raiseSim"></div>
     </div>
@@ -385,7 +385,7 @@
       <details id="oddsChoose" class="odds-choose"><summary>Choose cards</summary>
         <div class="row wrap">
           <input id="oddsTag" type="text" list="tagList" autocomplete="off" spellcheck="false" placeholder="Select by tag, e.g. role:ramp -type:land" size="32">
-          <button id="oddsTagGo" class="ghost">Select</button>
+          <button id="oddsTagGo" class="ghost"><span class="sf"><span class="s">Select</span><span class="f">Select these cards</span></span></button>
           <select id="oddsGroup">
             <option value="">Quick groups…</option>
             <option value="land">All lands</option>
@@ -394,7 +394,7 @@
             <option value="creature">All creatures</option>
           </select>
           <label>At least <input id="oddsK" type="number" min="1" max="20" value="1"></label>
-          <button id="oddsClear" class="ghost">Clear</button>
+          <button id="oddsClear" class="ghost"><span class="sf"><span class="s">Clear</span><span class="f">Clear the cards</span></span></button>
         </div>
         <div id="oddsSelected" class="odds-selected"></div>
         <div id="oddsPicker" class="odds-picker"></div>
@@ -476,6 +476,7 @@
 <script src="versus.js"></script>
 <script src="remote.js"></script>
 <script src="remember.js"></script>
+  <script src="insights.js"></script>
 <script src="install.js"></script>
 <script src="looks.js"></script>
 <script src="puzzle-core.js"></script>

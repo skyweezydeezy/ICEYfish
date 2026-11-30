@@ -2356,6 +2356,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     { const fl = G.floatingLoss(g);          // T-099: floating mana is shown, and the warning says what the end of the turn empties
       if (fl.n && !inf) { const w = h('span', 'mana-warn', `⚠ ${fl.n} floating`); w.title = `${fl.n} mana ${fl.n === 1 ? 'is' : 'are'} floating and will be lost at ${fl.when}. Spend ${fl.n === 1 ? 'it' : 'them'} on a spell or ability first.`; w.setAttribute('role', 'status'); mp.appendChild(w); } }
 
+    if (window.Insights && window.Insights.onRender) window.Insights.onRender(g);          // Game insights (insights.js): the desktop panel in the free corner of the table
     if (first) return;
     const dur = ($('#tFast').checked ? 200 : 420) * slow();
     $$('.table [data-iid]').forEach(e => {
@@ -3396,7 +3397,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const g = gameAtTurn(seed, o, turns);
     if (!turns) startTableGame(g);
     else {
-      g.turnDone = true;                                              // the turn is over (playTurn ended it): Next turn begins the next one
+      g.turnDone = true; g.endedTurn = g.turn;                  // the turn is over (playTurn ended it, endedTurn says so for the Game insights): Next turn begins the next one
       resumeTableGame(g, `<li class="turn">Sample game</li><li>Replayed from its seed to the end of turn ${g.turn}${g.killTurn != null ? ' (goldfish dead)' : ''}: play on from here.</li>`);
       stepP('end');
     }
@@ -3646,7 +3647,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (!db || S.deck !== deck) return;
       const o = opts(), found = Combos.find(db, deck.unique.map(c => c.name), deckIdentity(deck)), turns = comboTurns(o.turns || 10);
       const r = Combos.comboOdds(deck, found.included, turns, o.onPlay);
-      const head = '<tr><th></th>' + turns.map(t => `<th>${t ? 'T' + t : 'Hand'}</th>`).join('') + '</tr>';
+      const head = '<tr><th></th>' + turns.map(t => `<th>${t ? '<span class="sf"><span class="s">T' + t + '</span><span class="f">Turn ' + t + '</span></span>' : 'Hand'}</th>`).join('') + '</tr>';
       const line = (name, x, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${name}</td>` + x.p.map((p, i) => `<td class="num">${comboPct(p, x.err && x.err[i])}</td>`).join('') + '</tr>';
       let html;
       if (!r.rows.length) html = `<p>No Commander Spellbook combo has every piece in this deck.${found.almost.length ? ` ${found.almost.length} are one card away: the Simulate tab's "Raise your combo odds" shows what adding one would do.` : ''}</p>`;
@@ -3703,7 +3704,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const found = Combos.find(db, deck.unique.map(c => c.name), id);
       const base = Combos.comboOdds(deck, found.included, RAISE_TURNS, o.onPlay, { anyOnly: true });
       S.comboRaise = { base, rows: [], cut, done: false };
-      const head = '<tr><th></th>' + RAISE_TURNS.map(t => `<th>T${t}</th>`).join('') + '</tr>';
+      const head = '<tr><th></th>' + RAISE_TURNS.map(t => `<th><span class="sf"><span class="s">T${t}</span><span class="f">Turn ${t}</span></span></th>`).join('') + '</tr>';
       const body = $('#raiseBody');
       body.innerHTML = `<table class="cat-table combo-odds raise"><thead>${head}</thead><tbody><tr class="any"><td>Now <span class="hint">${found.included.length} combo${found.included.length === 1 ? '' : 's'}</span></td>${raiseCells(base)}</tr></tbody></table>`;
       box.hidden = false; tidy(box);
@@ -3845,7 +3846,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const turns = RAISE_TURNS.filter(t => t <= o.turns);
       const row = (name, r) => `<tr><td>${name}</td>${turns.map(t => `<td class="num">${pct(wonBy(r, t))}</td>`).join('')}<td class="num">${pct(r.winBy && r.winBy.combo || 0)}</td><td class="num">${median(r)}</td></tr>`;
       S.comboRaiseSim = { add, cut, a, b };
-      out.innerHTML = `<h3>Simulated <span class="pill approx">2,000 games</span></h3><table class="cat-table combo-odds raise"><thead><tr><th>Goldfish won by</th>${turns.map(t => `<th>T${t}</th>`).join('')}<th>By combo</th><th>Median kill</th></tr></thead><tbody>${row('Now', a)}${row(`+ ${esc(add)} − ${esc(cut)}`, b)}</tbody></table>` +
+      out.innerHTML = `<h3>Simulated <span class="pill approx">2,000 games</span></h3><table class="cat-table combo-odds raise"><thead><tr><th>Goldfish won by</th>${turns.map(t => `<th><span class="sf"><span class="s">T${t}</span><span class="f">Turn ${t}</span></span></th>`).join('')}<th>By combo</th><th>Median kill</th></tr></thead><tbody>${row('Now', a)}${row(`+ ${esc(add)} − ${esc(cut)}`, b)}</tbody></table>` +
         `<p class="hint" data-fold>Simulated, not exact: ${n.toLocaleString()} autopiloted games of each deck against a goldfish, the same shuffles for both, with tutors and card draw. "By combo" counts the games a combo won. The odds above are exact math on natural draws.</p>`;
       tidy(out);
     } catch (e) { out.innerHTML = `<p class="hint">Could not simulate: ${esc(e.message || e)}</p>`; } finally { raiseProgress(null, tok); }
@@ -3935,7 +3936,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     setTimeout(visitPing, 1500);
   })();
   // handle for versus.js (the 1v1 and Pod tabs): the loaded deck and the deck-list helpers
-  window.__isfApi = { hscroll, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, currentPolicy, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
+  window.__isfApi = { hscroll, comboDb: loadComboDb, deckIdentity, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, currentPolicy, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
     // the tutorial's sample game: load a decklist without touching the decklist box, the saved decks or "Save every deck I load"; setDeck(r) puts a deck back
     useDeck: async text => { await Source.init(); const r = await Source.loadDeck(text); r.specialty = SPECIALTY_RE.test(text); if (r.cards.length) setDeck(r); return r; }, setDeck };
 })();

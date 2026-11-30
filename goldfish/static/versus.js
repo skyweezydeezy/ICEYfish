@@ -6,6 +6,7 @@
   const { h, esc } = A;
   const $ = s => document.querySelector(s);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const SF = (s, f) => `<span class="sf"><span class="s">${s}</span><span class="f">${f}</span></span>`;          // short text on phones and tablets, full wording on a desktop (styles.css, "Desktop wording")
   const MODES = { duel: { seats: 2, title: '1v1', blurb: 'Your deck against one opponent.' }, pod: { seats: 4, title: 'Four-player pod', blurb: 'Your deck against three opponents. The last player standing wins.' } };
   const V = { duel: {}, pod: {} };
   const cache = new Map();
@@ -31,7 +32,7 @@
     for (let i = 1; i < M.seats; i++) opp += `<label>Opponent${M.seats > 2 ? ' ' + i : ''} <select class="vs-opp" data-seat="${i}"></select></label>`;
     root.innerHTML = `
       <div class="card-box">
-        <div class="box-head"><h2>${M.title} <span class="pill approx">beta</span></h2><span class="hint">${M.blurb} Computer players use the same autopilot as the simulation. When you play, you choose your mulligans, lands, spells, attackers, who to attack and your blocks, and you are asked about library searches, targets, modes, discards, sacrifices and counterspells (the autopilot's pick is always offered). Triggers and which abilities to use are handled for you.</span></div>
+        <div class="box-head"><h2>${M.title} <span class="pill approx">${SF('beta', 'in beta')}</span></h2><span class="hint">${M.blurb} Computer players use the same autopilot as the simulation. When you play, you choose your mulligans, lands, spells, attackers, who to attack and your blocks, and you are asked about library searches, targets, modes, discards, sacrifices and counterspells (the autopilot's pick is always offered). Triggers and which abilities to use are handled for you.</span></div>
         <div class="row wrap">${opp}
           <label>Your seat <select class="vs-you"><option value="human">I play my deck</option><option value="auto">Autopilot plays my deck</option></select></label>
           <label title="Searches, targets, modes, discards, sacrifices, counterspells and the end of the other players' turns">My choices <select class="vs-ask"><option value="ask">Ask me</option><option value="auto">Autopilot decides</option></select></label>
@@ -54,7 +55,7 @@
       </div>
       <div class="card-box">
         <div class="box-head"><h2>Play many games</h2><span class="hint">Every seat on autopilot, with the decks chosen above. The first seat rotates.</span></div>
-        <div class="row wrap"><label>Games <input class="vs-n" title="2,000 games: every percentage is within about ±2 points of the true value (95% of the time). More games are more precise but slower: 5,000 → ±1.4, 10,000 → ±1." type="number" min="20" max="20000" value="2000"></label><button class="primary vs-run">Run</button><div class="progress vs-prog"><div></div></div></div>
+        <div class="row wrap"><label>Games <input class="vs-n" title="2,000 games: every percentage is within about ±2 points of the true value (95% of the time). More games are more precise but slower: 5,000 → ±1.4, 10,000 → ±1." type="number" min="20" max="20000" value="2000"></label><button class="primary vs-run">${SF('Run', 'Run the games')}</button><div class="progress vs-prog"><div></div></div></div>
         <div class="vs-sinfo hint"></div><div class="tiles vs-tiles"></div><div class="row wrap vs-samples"></div><div class="vs-slog"></div>
       </div>`;
     const q = s => root.querySelector(s);
@@ -337,9 +338,9 @@
   const replayBar = gm => {
     const R = Math.max(1, gm.replay.round | 0), at = gm.ply || 0;
     const jumps = '<option value="">Jump to…</option><option value="0">Opening hands</option>' + Array.from({ length: R }, (_, i) => `<option value="${2 * (i + 1)}">Round ${i + 1}${i + 1 === R ? ' (the win)' : ''}</option>`).join('');
-    return `<button class="ghost vs-rs" title="Restart: start again from the dice roll" aria-label="Restart">⏮</button>${gm.replay.nextWin ? `<button class="ghost vs-nextwin" type="button" title="Play back the next winning seed of this round">${esc(gm.replay.nextLabel || 'Next win')} ›</button>` : ''}<button class="ghost vs-back"${at ? '' : ' disabled'} title="Back: go back one turn" aria-label="Back">‹ Back</button>` +
-      `<button class="vs-play primary"${gm.over ? ' disabled' : ''} title="Watch the game at the speed of the slider">${gm.playing ? '⏸ Pause' : '▶ Play'}</button><button class="vs-next"${gm.over ? ' disabled' : ''} title="Play one turn (one player's turn)">Step ›</button>` +
-      `<select class="vs-jump" aria-label="Jump to a round" title="Jump to a round">${jumps}</select><button class="vs-toend"${gm.over ? ' disabled' : ''} title="Play the rest of the game at once">⏭</button>${gm.replay.spot && localStorage.getItem('isf_spotlight') !== '0' ? '<button class="ghost vs-explain" type="button" title="Explain: the cards of the combo one at a time, and how it works">💡 Explain</button>' : ''}<button class="ghost vs-slow${V.duel.slowOn ? ' on' : ''}" type="button" aria-pressed="${!!V.duel.slowOn}" title="Slow replay: play the winning turn one event at a time, with a caption for each">🐌 Slow</button><button class="ghost vs-leave" title="Back to where you came from">Leave</button>`;
+    return `<button class="ghost vs-rs" title="Restart: start again from the dice roll" aria-label="Restart">⏮<span class="dk"> Restart</span></button>${gm.replay.nextWin ? `<button class="ghost vs-nextwin" type="button" title="Play back the next winning seed of this round">${esc(gm.replay.nextLabel || 'Next win')} ›</button>` : ''}<button class="ghost vs-back"${at ? '' : ' disabled'} title="Back: go back one turn" aria-label="Back one turn">‹ ${SF('Back', 'Back one turn')}</button>` +
+      `<button class="vs-play primary"${gm.over ? ' disabled' : ''} title="Watch the game at the speed of the slider">${gm.playing ? '⏸ Pause' : '▶ Play'}</button><button class="vs-next"${gm.over ? ' disabled' : ''} title="Play one turn (one player's turn)">${SF('Step', 'Step one turn')} ›</button>` +
+      `<select class="vs-jump" aria-label="Jump to a round" title="Jump to a round">${jumps}</select><button class="vs-toend"${gm.over ? ' disabled' : ''} title="Play the rest of the game at once" aria-label="Skip to the end">⏭<span class="dk"> Skip to the end</span></button>${gm.replay.spot && localStorage.getItem('isf_spotlight') !== '0' ? '<button class="ghost vs-explain" type="button" title="Explain: the cards of the combo one at a time, and how it works">💡 Explain</button>' : ''}<button class="ghost vs-slow${V.duel.slowOn ? ' on' : ''}" type="button" aria-pressed="${!!V.duel.slowOn}" title="Slow replay: play the winning turn one event at a time, with a caption for each">🐌 ${SF('Slow', 'Slow replay')}</button><button class="ghost vs-leave" title="Back to where you came from">Leave</button>`;
   };
   // A game against a person on another device (remote.js). Both devices build the same game from the same seed, decks and options,
   // and from then on exchange only moves and answers. setup: { seed, first, names, decks: [{ cards, tokens, policy }], opts, local }.
@@ -1278,13 +1279,13 @@
     const who = esc(gm.match.names[cur(gm).pid]);
     // the bar is rewritten only when it changes (the step of the turn is lit in place), so its buttons stay put while a game plays itself
     const bar = `<span class="vs-round">Round <b>${Math.min(gm.match.round, gm.rounds)}</b></span>` + C.stepsHtml(D) + (gm.replay ? replayBar(gm) : gm.over ? `<b>${esc(gm.over)}</b>${whyHtml(gm)}${enderHtml(gm)}` : gm.human == null
-      ? `<button class="vs-play primary" title="Watch the game at the speed of the slider">${gm.playing ? '⏸ Pause' : '▶ Play'}</button><button class="vs-next" title="Play one turn">+1 turn</button><button class="vs-nextround" title="Play one round: every player takes a turn">+1 round</button><button class="vs-toend" title="Play the rest of the game at once">⏭<span class="wide"> Skip to the</span> end</button>`
+      ? `<button class="vs-play primary" title="Watch the game at the speed of the slider">${gm.playing ? '⏸ Pause' : '▶ Play'}</button><button class="vs-next" title="Play one turn">${SF('+1 turn', 'Play one turn')}</button><button class="vs-nextround" title="Play one round: every player takes a turn">${SF('+1 round', 'Play one round')}</button><button class="vs-toend" title="Play the rest of the game at once">⏭<span class="wide"> Skip to the</span> end</button>`
       : `<span class="hint" data-status>${gm.choice ? 'Your choice' : gm.remote != null && !gm.over ? esc(waitText(gm)) : gm.phase === 'mull' ? 'Opening hands' : gm.phase === 'block' ? who + ' is attacking you' : gm.phase === 'respond' ? 'End of ' + who + "'s turn" : cur(gm).pid === gm.human ? 'Your turn' : who + ' is playing…'}</span>`) +
       (gm.io ? `<span class="vs-conn ${gm.io.connected() ? 'on' : 'off'}" title="${gm.io.connected() ? 'Connected to the other device' : 'Not connected: the game waits until the other device is back'}">${gm.io.connected() ? '● Connected' : '○ Not connected'}</span>` : '') +
       (gm.remote == null && !gm.replay ? `<button class="ghost vs-loopbtn${q('.vs-loop').checked ? ' on' : ''}" type="button" aria-pressed="${q('.vs-loop').checked}" title="Loop: with every seat on the autopilot, each game plays itself and the next one starts after a short pause. Tap again to stop after the game being played.">🔁<span class="wide"> Loop</span></button>` : '') +
       (gm.replay ? '' : `<button class="ghost vs-looks" title="Choose your own playmat and sleeves. The other players are dealt random sets.">🎨<span class="wide"> My playmat</span></button>`) +
         (gm.replay ? '' : `<button class="ghost open-sound" title="Music and sound effects"><span class="sound-ic">${window.__isfAudio && !(window.__isfAudio.get().sfx || window.__isfAudio.get().music) ? '🔇' : '🔊'}</span><span class="wide"> Sound</span></button>`) +
-        `<button class="ghost tut-help vs-help" type="button" title="Help: tours of each tab" aria-label="Help and tours" aria-haspopup="menu">?</button>` +
+        `<button class="ghost tut-help vs-help" type="button" title="Help: tours of each tab" aria-label="Help and tours" aria-haspopup="menu">?<span class="dk"> Help</span></button>` +
       `<span class="vs-note hint">${esc(st.note || '')}</span>`;
     if (st.bar !== bar) { q('.vs-bar').innerHTML = bar; st.bar = bar; }
     C.lightStep(q('.vs-steps'), D, gm.over ? null : gm.step, gm.match.names[cur(gm).pid]);
