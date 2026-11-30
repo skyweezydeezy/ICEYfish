@@ -102,6 +102,7 @@
 .vs-steps i { display: inline-flex; flex-direction: column; align-items: center; font-style: normal; font-size: 11px; line-height: 1.5; padding: 0 7px; border-radius: 99px; color: var(--muted); white-space: nowrap; }
 .vs-steps i::after { content: attr(data-t); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
 .vs-steps i.on { color: #1b1405; background: #f5d17a; font-weight: 700; }
+.vs-steps i.done { color: #5d7587; }          /* T-157: the steps already played this turn */
 .vs-t i { font-style: normal; color: var(--text-secondary, #b9d0e0); }
 
 @media (max-width: 1000px) {

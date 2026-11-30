@@ -284,13 +284,14 @@
 
   // The steps of a turn as a strip in the bar above the table. The strip is written once and the step being played is lit in place
   // (lightStep), so the buttons beside it are not rebuilt at every step: a click on Pause always lands.
-  const SHORT = { untap: 'Untap', upkeep: 'Upkeep', draw: 'Draw', main1: 'Main', combat: 'Combat', main2: 'Main 2', end: 'End' };
+  const SHORT = { untap: 'Untap', upkeep: 'Upkeep', draw: 'Draw', main1: 'Main 1', combat: 'Combat', main2: 'Main 2', end: 'End' };
   // A static box: it is never hidden and never changes size (see choices.css). index.html writes the same seven items for Practice.
   function stepsHtml(D) { return `<span class="vs-steps">${D.STEPS.map(s => `<i data-step="${s}" data-t="${SHORT[s]}">${SHORT[s]}</i>`).join('')}</span>`; }
   function lightStep(strip, D, step, who) {
     if (!strip) return;
     strip.title = step && D ? `${who ? who + ': ' : ''}${D.STEP_NAME[step]} step` : '';
-    strip.querySelectorAll('i').forEach(i => i.classList.toggle('on', i.dataset.step === step));
+    const at = D && step ? D.STEPS.indexOf(step) : -1;          // T-157: the steps already played this turn are dimmed (colour only)
+    strip.querySelectorAll('i').forEach(i => { i.classList.toggle('on', i.dataset.step === step); i.classList.toggle('done', at > 0 && D.STEPS.indexOf(i.dataset.step) < at); });
   }
 
   A.addViewerActions((card, el) => { const b = el && el.closest && el.closest('.ch-opt'); return b && b._acts ? b._acts() : null; });
