@@ -1711,9 +1711,16 @@
     document.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') end(); }, true);
     document.addEventListener('wheel', e => { if (document.body.classList.contains('tfocus') && e.deltaY < -2 && !barOpen() && !e.target.closest('.vs-log, .table-log, .card-box')) { let n = e.target, top = true; while (n && n !== document.body) { if (n.scrollTop > 0) { top = false; break; } n = n.parentElement; } if (top) revealBar(); } }, { passive: true, capture: true });
   }
+  // T-154: Next turn and + Token sit in the bottom-right corner under the exile pile while table focus is on, and go back to the controls row otherwise
+  function placeActs(on) {
+    const box = document.querySelector('.table-act'), nx = document.getElementById('tNext'), tk = document.getElementById('tToken'); if (!box || !nx || !tk) return;
+    if (on && nx.parentNode !== box) { box.appendChild(nx); box.appendChild(tk); }
+    else if (!on && nx.parentNode === box) { const row = document.querySelector('#tab-table .table-controls'); row.insertBefore(nx, document.getElementById('tDmg')); row.insertBefore(tk, document.getElementById('tUndo')); }
+  }
   function applyFocus() {
     const f = lsFocus(), on = (f ? f === 'on' : !navigator.webdriver) && tableOpen() && !document.body.classList.contains('tleft');
     document.body.classList.toggle('tfocus', on);
+    placeActs(on);
     if (on) window.scrollTo(0, 0);
     if (!on) { document.body.classList.remove('tbar-open'); clearTimeout(hideT); }
     setTopbarH(); requestAnimationFrame(refit);
@@ -1731,6 +1738,7 @@
   document.addEventListener('click', e => {
     const t = e.target.closest ? e.target : e.target.parentElement; if (!t) return;
     if (t.closest('.focus-menu')) { e.stopPropagation(); if (barOpen()) hideBar(); else revealBar(); return; }
+    if (t.closest('.fs-exit')) { e.stopPropagation(); if (fsOn()) fsToggle(); document.body.classList.add('tleft'); applyFocus(); return; }
     if (t.closest('.focus-leave')) { document.body.classList.add('tleft'); applyFocus(); return; }               // back to the tab's settings
     if (t.closest('.fs-btn')) { fsToggle(); return; }
     { const lt = t.closest('.vs-logtog'); if (lt) { e.stopPropagation(); lt.closest('.vs-game').classList.toggle('log-open'); return; } }
@@ -1746,6 +1754,8 @@
   // are in a .fs-drawer that drops from the top edge. One small handle opens it; a tap on the table, Esc, or a button inside it (not the speed slider) puts it away.
   const fsHandle = document.createElement('button'); fsHandle.type = 'button'; fsHandle.className = 'fs-handle'; fsHandle.setAttribute('aria-label', 'Table controls'); fsHandle.setAttribute('aria-expanded', 'false'); fsHandle.title = 'Controls: round, speed, log, sound'; fsHandle.innerHTML = '<span aria-hidden="true">▾</span>';
   document.body.appendChild(fsHandle);
+  const fsExit = document.createElement('button'); fsExit.type = 'button'; fsExit.className = 'fs-exit'; fsExit.setAttribute('aria-label', 'Leave full screen: back to the settings'); fsExit.title = 'Leave full screen (back to this tab\'s settings)'; fsExit.innerHTML = '<span aria-hidden="true">✕</span>';   // T-153: the exit sits in the top-right corner of every table
+  document.body.appendChild(fsExit);
   const fsDrawer = () => document.querySelector('#tab-' + document.body.dataset.view + ' .fs-drawer');
   const fsOpen = () => document.body.classList.contains('fs-open');
   const fsPlace = () => { const d = fsDrawer(); fsHandle.style.top = fsOpen() && d ? d.offsetHeight + 'px' : ''; };

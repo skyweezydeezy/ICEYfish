@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), crypto = r
 const CACHE = path.join(os.tmpdir(), 'isf-scryfall-cache'); try { fs.mkdirSync(CACHE, { recursive: true }); } catch (e) { /* read-only */ }
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail !== undefined ? '   [' + detail + ']' : '')); };
-const SIZES = [['phone 390x844', 390, 844, true], ['phone 844x390', 844, 390, true], ['foldable 904x1088', 904, 1088, true], ['foldable 1088x904', 1088, 904, true], ['iPad 820x1180', 820, 1180, true], ['PC 1280x720', 1280, 720, false], ['PC 1920x1080', 1920, 1080, false]];
+const SIZES = [['phone 390x844', 390, 844, true], ['phone 844x390', 844, 390, true], ['foldable 904x1088', 904, 1088, true], ['foldable 1088x904', 1088, 904, true], ['iPad 820x1180', 820, 1180, true], ['iPad 1180x820', 1180, 820, true], ['iPad 1024x1366', 1024, 1366, true], ['iPad 1366x1024', 1366, 1024, true], ['PC 1280x720', 1280, 720, false], ['PC 1920x1080', 1920, 1080, false]];
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, MODES = (process.env.MODES || 'duel,pod,table,puzzle,replay').split(',');
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 (async () => {
@@ -63,6 +63,46 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
         return { handle: !!document.querySelector('.fs-handle'), found: found.map(e => (e.textContent || '').trim().slice(0, 18)) }; }, root);
       return m;
     };
+    // T-153: the exit (✕) is at the far right, the handle sits beside it, and neither covers a word of the strip beneath
+    const corner = async L => {
+      const m = await p.evaluate(() => {
+        const vis = e => { const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden'; };
+        const x = document.querySelector('.fs-exit'), hd = document.querySelector('.fs-handle'); if (!x || !hd) return null;
+        const xr = x.getBoundingClientRect(), hr = hd.getBoundingClientRect(), W = innerWidth;
+        const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-right:env(safe-area-inset-right,0px)'; document.body.appendChild(d); const sr = parseFloat(getComputedStyle(d).paddingRight) || 0; d.remove();
+        const hit = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+        const covered = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n; (n = w.nextNode());) { const t = n.nodeValue.trim(); const pe = n.parentElement; if (!t || !pe || pe.closest('.fs-handle, .fs-exit, script, style, [hidden]') || !vis(pe)) continue;
+          const rg = document.createRange(); rg.selectNodeContents(n); for (const r of rg.getClientRects()) { if (r.width < 1 || r.height < 1 || r.top > 80) continue; let q = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+            for (let a = pe; a && a !== document.documentElement; a = a.parentElement) { const c = getComputedStyle(a); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') { const b = a.getBoundingClientRect(); q = { left: Math.max(q.left, b.left), right: Math.min(q.right, b.right), top: Math.max(q.top, b.top), bottom: Math.min(q.bottom, b.bottom) }; } }          // text a scroller or an ellipsis clips is not painted
+            if (q.right <= q.left || q.bottom <= q.top) continue; if (hit(q, hr) || hit(q, xr)) covered.push(t.slice(0, 24)); } }
+        const others = [...document.querySelectorAll('button, a, input, select, label, [role=button]')].filter(e => !e.matches('.fs-handle, .fs-exit') && vis(e) && !e.closest('[hidden], .fs-drawer, .topbar')).map(e => e.getBoundingClientRect()).filter(r => r.width > 1 && r.top < 60 && r.bottom > 0 && r.right > xr.left - 1);
+        return { xr: [Math.round(xr.right), Math.round(xr.width), Math.round(xr.height), Math.round(xr.top)], gap: Math.round((W - sr) - xr.right), W, sr, handleLeft: hr.right <= xr.left + 1, handleH: Math.round(hr.height), handleW: Math.round(hr.width), covered, others: others.length, topbar: Math.round(document.querySelector('.topbar').getBoundingClientRect().bottom) };
+      });
+      if (!m) return check(`${L}: the ✕ and the handle exist`, false);
+      check(`${L}: the ✕ is at the far right edge (inside the safe area)`, m.gap >= -1 && m.gap <= 4, `${m.gap}px from the right safe edge`);
+      check(`${L}: the ✕ is a 44px tap target`, m.xr[1] >= 44 && m.xr[2] >= 44, `${m.xr[1]}x${m.xr[2]}`);
+      check(`${L}: the ✕ is the right-most control of the strip (nothing right of its left edge)`, m.others === 0, `${m.others} controls`);
+      check(`${L}: the handle sits left of the ✕ and is still a 44px tap target`, m.handleLeft && m.handleW >= 44 && m.handleH >= 44, `${m.handleW}x${m.handleH}`);
+      check(`${L}: no word is under the handle or the ✕`, m.covered.length === 0, JSON.stringify(m.covered));
+    };
+    // T-154: Next turn and + Token sit in the bottom-right corner, on no pile, not on the hand, not on the ✕ or the handle
+    const acts = async L => {
+      const m = await p.evaluate(() => {
+        const R = s => { const e = document.querySelector(s); return e && e.getBoundingClientRect(); };
+        const hit = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+        const ins = k => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-' + k + ':env(safe-area-inset-' + k + ',0px)'; document.body.appendChild(d); const v = parseFloat(getComputedStyle(d)['padding' + k[0].toUpperCase() + k.slice(1)]) || 0; d.remove(); return v; };
+        const W = innerWidth, H = innerHeight, sr = ins('right'), sb = ins('bottom'), out = {};
+        for (const id of ['tNext', 'tToken']) { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); if (!r) { out[id] = null; continue; }
+          const cs = getComputedStyle(e), others = ['#zLibrary', '#zCommand', '#zGrave', '#zExile', '#zHand', '.fs-exit', '.fs-handle'].filter(s => { const o = R(s); return o && o.width > 1 && hit(r, o); });
+          out[id] = { w: Math.round(r.width), h: Math.round(r.height), shown: cs.display !== 'none' && cs.visibility !== 'hidden', inCorner: r.left >= W / 2 && r.top >= H / 2, inside: r.right <= W - sr + 1 && r.bottom <= H - sb + 1, hits: others, drawer: !!e.closest('.fs-drawer') }; }
+        return out;
+      });
+      for (const id of ['tNext', 'tToken']) { const r = m[id]; if (!r) { check(`${L}: ${id} exists`, false); continue; }
+        check(`${L}: ${id} is shown in the bottom-right corner, inside the safe area, outside the drawer`, r.shown && r.inCorner && r.inside && !r.drawer, JSON.stringify(r));
+        check(`${L}: ${id} is a 44px target`, r.w >= 44 && r.h >= 44, `${r.w}x${r.h}`);
+        check(`${L}: ${id} overlaps no pile, the hand, the ✕ or the handle`, r.hits.length === 0, JSON.stringify(r.hits)); }
+    };
     for (const mode of MODES) {
       const label = `${name} ${mode}`;
       try {
@@ -73,7 +113,7 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
           await p.waitForFunction(m => { const v = window.__isfVersus[m].game; return v && v.phase; }, mode, { timeout: 60000 });
           for (let i = 0; i < 8; i++) { await answer(); await p.waitForTimeout(150); }
           await p.evaluate(() => window.__isfFocus.hide()); await p.waitForTimeout(500);
-          await shot(mode);
+          await shot(mode); await corner(label);
           await filled(label, `#tab-${mode} .vs-screen`);
           const s = await strip(label, `#tab-${mode}`);
           check(`${label}: no round/pause/speed/sound strip takes permanent space`, s && s.found.length === 0, JSON.stringify(s && s.found));
@@ -89,7 +129,7 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
           await p.evaluate(() => document.querySelector('.tab[data-tab=table]').click());
           await p.waitForFunction(() => document.body.classList.contains('tfocus'), null, { timeout: 30000 });
           await p.waitForTimeout(600); await p.evaluate(() => window.__isfFocus.hide()); await p.waitForTimeout(400);
-          await shot('practice');
+          await shot('practice'); await corner(label); await acts(label);
           await filled(label, '#tab-table');
           const s = await strip(label, '#tab-table');
           check(`${label}: no control strip takes permanent space`, s && s.found.length === 0, JSON.stringify(s && s.found));
@@ -105,7 +145,7 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
           await p.waitForSelector('.pz-pick[data-id="end-2"]', { timeout: 30000 }); await p.evaluate(() => document.querySelector('.pz-pick[data-id="end-2"]').click());
           await p.waitForSelector('.pz-card', { timeout: 60000 }); await p.waitForFunction(() => { const s = window.ISFPuzzle.state(); return s && !s.busy && s.phase === 'me'; }, null, { timeout: 30000 });
           await p.waitForFunction(() => document.body.classList.contains('tfocus'), null, { timeout: 20000 }); await p.evaluate(() => window.__isfFocus.hide()); await p.waitForTimeout(500);
-          await shot('puzzle');
+          await shot('puzzle'); await corner(label);
           const f = await fill('#tab-puzzle .pz-body');
           check(`${label}: the puzzle table starts at the top and reaches the bottom of the screen`, f && f.deadTop <= 8 && f.deadBottom <= 8, JSON.stringify(f && [f.deadTop, f.deadBottom]));
           check(`${label}: the page does not scroll`, f && f.page <= f.H + 2 && f.sw <= f.W + 2, f && `${f.page}/${f.H}`);
@@ -130,7 +170,7 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
           await p.waitForFunction(() => document.body.dataset.view === 'duel', null, { timeout: 60000 });
           await p.waitForSelector('.vs-slow', { timeout: 30000 }).catch(() => {});
           await p.waitForTimeout(1500); await p.evaluate(() => window.__isfFocus.hide()); await p.waitForTimeout(400);
-          await shot('replay');
+          await shot('replay'); await corner(label);
           await filled(label, '#tab-duel .vs-screen');
           const s = await strip(label, '#tab-duel');
           check(`${label}: the replay controls (Restart / Slow) are in the drawer, not in permanent space`, s && s.found.length === 0);

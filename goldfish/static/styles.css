@@ -1412,6 +1412,28 @@ body.tfocus .fs-handle:focus-visible > span { outline: 2px solid #4db3f5; }
 body.tfocus.fs-open .fs-handle { z-index: 315; }
 body.tfocus.fs-open .fs-handle > span { transform: scaleY(-1); }
 body.tfocus.tbar-open .fs-handle { visibility: hidden; }
+/* T-153: the corner. The exit (✕) is at the far right of the screen and the drawer handle sits just left of it, both in the top-right corner; the top strip of every table
+   (Practice's HUD, the opponents' name plates in Duel / Pod / a puzzle) keeps --fs-corner free there, so no word is under either. Nothing else moves. */
+.fs-exit { display: none; }
+body.tfocus { --fs-r: max(2px, env(safe-area-inset-right, 0px)); --fs-corner: calc(88px + 6px); }
+body.tfocus .fs-exit { display: flex; align-items: flex-start; justify-content: flex-end; position: fixed; z-index: 320; top: env(safe-area-inset-top, 0px); right: var(--fs-r); width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+body.tfocus .fs-exit > span { display: block; width: 38px; height: 26px; line-height: 25px; text-align: center; font-size: 15px; font-weight: 700; color: #ffd9d9; border-radius: 0 0 0 11px; background: rgba(8, 18, 28, .82); border: 1px solid rgba(255, 150, 150, .45); border-top: 0; border-right: 0; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
+body.tfocus .fs-exit:focus-visible > span { outline: 2px solid #4db3f5; }
+body.tfocus.tbar-open .fs-exit { visibility: hidden; }
+body.tfocus .fs-handle { left: auto; right: calc(var(--fs-r) + 44px); transform: none; width: 44px; justify-content: center; }
+body.tfocus .fs-handle > span { width: 38px; height: 26px; line-height: 25px; font-size: 13px; border-radius: 0 0 11px 11px; border-left: 1px solid rgba(160, 200, 235, .35); }
+body.tfocus .fs-drawer { padding-right: calc(var(--fs-r) + 98px); }
+@media (max-height: 560px) and (orientation: landscape), (horizontal-viewport-segments: 2) { body.tfocus .vs-arena > .vs-seat.me .vs-piles { margin-top: 44px; } }          /* a short sideways screen puts your piles in the corner: they start below it */
+body.tfocus[data-view=table] .hud { margin-right: var(--fs-corner); min-height: 44px; align-items: center; box-sizing: border-box; }
+body.tfocus .vs-opps > .vs-seat:last-child .vs-plate { margin-right: var(--fs-corner); }
+@media (max-width: 700px) { body.tfocus .vs-opps:not(.n1) > .vs-seat:last-child .vs-plate { margin-right: 0; margin-top: 44px; } }          /* a pod's narrow plates drop below the corner instead of shrinking */
+/* T-154: Next turn and + Token in the bottom-right corner of the Practice table, under the exile pile (which gives up the room: it is never overlapped) */
+.table-act { display: none; }
+body.tfocus[data-view=table] .table-act { display: flex; flex-direction: column; gap: 6px; position: fixed; z-index: 290; right: max(2px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 2px); width: 62px; }
+body.tfocus[data-view=table] .table-act button { min-width: 44px; min-height: 44px; width: 100%; padding: 4px; }
+body.tfocus[data-view=table] .table-act .bl { display: none; }
+body.tfocus[data-view=table] #zExile { margin-bottom: 102px; }
+@media (max-height: 560px) and (orientation: landscape) { body.tfocus[data-view=table] .table-act { flex-direction: row; width: auto; } body.tfocus[data-view=table] .table-act button { width: 52px; } body.tfocus[data-view=table] #zExile, body.tfocus[data-view=table] #zGrave { margin-bottom: 52px; } }
 body.tfocus .pz-drawer .pz-goal, body.tfocus .pz-drawer .pz-fold, body.tfocus .pz-drawer .pz-result { margin: 8px 0 0; }
 .pz-result { order: 3; }
 @media (prefers-reduced-motion: reduce) { body.tfocus .fs-drawer, body.tfocus.fs-open .fs-drawer, body.tfocus .fs-handle { transition: none; } }

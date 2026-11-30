@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 282,
+      "lines": [
+        "In full-screen table mode there is now a ✕ in the top-right corner to leave it, and the controls handle sits beside it instead of covering the stats.",
+        "In Practice's full-screen table, Next turn and + Token now sit in the bottom-right corner under the exile pile."
+      ]
+    },
+    {
       "v": 281,
       "lines": [
         "The Practice table now shows which step of the turn you are in (Untap, Upkeep, Draw, Main 1, Combat, Main 2, End) next to the turn counter, and the Game log names each step.",
