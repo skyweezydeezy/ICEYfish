@@ -7,7 +7,7 @@ const qr = require('../../goldfish/static/qr.js');
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
 const text = n => { let t = ''; for (let i = 0; i < n; i++) t += 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.#:/'[(i * 7 + n) % 68]; return t; };
-const link = 'https://skyweezydeezy.github.io/ICEYfish/#isf-join=ISF2z.' + text(190);
+const link = 'https://iceyfish.com/#isf-join=ISF2z.' + text(190);
 const lens = [1, 14, 26, 62, 106, 122, 180, 250, 331, 450, 600, 800, 950];
 const cases = lens.map(text).concat([link]);
 
@@ -21,7 +21,7 @@ for (const t of cases) {
 }
 check('each code is a square of a QR version size, with the three finder patterns in their corners', shapes, 'versions ' + sizes.join(' '));
 check('a longer text never makes a smaller code', sizes.slice(0, lens.length).every((v, i, a) => i === 0 || v >= a[i - 1]));
-check('an invite link (about 260 characters) makes a code small enough to scan off a phone screen (version 15 or below)', sizes[sizes.length - 1] <= 15, 'version ' + sizes[sizes.length - 1]);
+check('an invite link (about 230 characters) makes a code small enough to scan off a phone screen (version 15 or below)', sizes[sizes.length - 1] <= 15, 'version ' + sizes[sizes.length - 1]);
 let threw = ''; try { qr.matrix(text(1200)); } catch (e) { threw = e.message; }
 check('text too long for a QR code is refused, not drawn wrong', /too long/.test(threw), threw);
 const svg = qr.svg(link);

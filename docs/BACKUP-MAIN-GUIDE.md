@@ -12,7 +12,7 @@ area. When this guide and those files disagree, **the files win**: they are kept
 
 - A Magic: The Gathering **Commander goldfish simulator** that runs in the browser: build a deck, mulligan, practice, simulate thousands
   of games, see the odds, play AI opponents (Duel / Pod) or a friend.
-- **Live site:** https://skyweezydeezy.github.io/ICEYfish/ (the version number is in `version.js` there and in the app's top bar).
+- **Live site:** https://iceyfish.com/ (the version number is in `version.js` there and in the app's top bar). The earlier address https://skyweezydeezy.github.io/ICEYfish/ redirects to it. A session can only fetch it if its environment allows the host `iceyfish.com`.
 - **Repository:** `skyweezydeezy/ICEYfish` (the old name `skyweezydeezy/Goldfish-` redirects to it).
 - **Default (live) branch:** `claude/visual-goldfish-calculator-1ztks5`. Every merge into it deploys the site, and the "Deploy to GitHub Pages"
   workflow adds a commit "Version N" that raises `goldfish/static/version.js` by 1.
@@ -79,7 +79,7 @@ Main files:
    - **Green:** merge it (use a merge commit).
    - **Red:** read the failing job's log and find the root cause. One re-run is allowed only if the failure is clearly timing or
      infrastructure, and a second identical failure is a real problem to fix. Never skip or weaken a test to get green.
-7. **Confirm live:** fetch `https://skyweezydeezy.github.io/ICEYfish/version.js` until it shows N, then tell the user "Version N live: …".
+7. **Confirm live:** fetch `https://iceyfish.com/version.js` until it shows N, then tell the user "Version N live: …".
 8. **Close the loop:**
    - Tell the worker its task is live.
    - Mark the task `[V] Verified, vN (PR #x)` in `PROJECT_STATE.md` and push.
@@ -234,7 +234,7 @@ it access to `skyweezydeezy/ICEYfish`. Without access, it guides you step by ste
 ```
 You are the backup coordinator ("MAIN") for ICEYfish, a browser Magic: The Gathering Commander goldfish simulator.
 Repository: github.com/skyweezydeezy/ICEYfish. Live branch: claude/visual-goldfish-calculator-1ztks5 (every merge deploys the site
-and adds a "Version N" commit). Your work branch: claude/main-coordination. Live site: https://skyweezydeezy.github.io/ICEYfish/.
+and adds a "Version N" commit). Your work branch: claude/main-coordination. Live site: https://iceyfish.com/.
 
 Before acting, read in the repository: CLAUDE.md (the rules; they win over anything else), PROJECT_STATE.md (current state, tasks,
 known issues), docs/BACKUP-MAIN-GUIDE.md (how this job works) and docs/agents/<area>.md for the area you touch.
