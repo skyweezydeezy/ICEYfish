@@ -41,6 +41,34 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const body = h('div', 'fold-body'); while (sg.firstChild) body.appendChild(sg.firstChild); d.append(s, body); sg.appendChild(d);
     });
   }
+  // ---- scrollable strips (ui-scroll): every one-line bar that can be wider than the screen gets edge fades while there is more on a side,
+  // arrow keys (when focused), a plain mouse wheel (where the strip has no vertical scroll) and touch momentum. The newest item of a stack strip
+  // (data-hs-newest="first"|"last") is kept in view when items are added, unless the person is scrolling it right now.
+  const HS_SEL = '.tabs, .table-controls, .hud, .hand-zone, .bf-row, .curve-wall, .ch-stack-list, .lb-strip, .vs-bar, .vs-row, .vs-hand, .cs-dots, .heatmap';
+  const hsLast = new WeakMap();
+  function hsEdges(el) { const m = el.scrollWidth - el.clientWidth; el.classList.toggle('more-l', el.scrollLeft > 2); el.classList.toggle('more-r', m > 2 && el.scrollLeft < m - 2); }
+  function hsBusy(el) { return Date.now() - (hsLast.get(el) || 0) < 900; }
+  function hsReveal(el) { const k = el.dataset.hsNewest; if (!k || hsBusy(el)) return; const c = k === 'first' ? el.firstElementChild : el.lastElementChild; if (!c) return;
+    const r = c.getBoundingClientRect(), e = el.getBoundingClientRect(); if (r.left < e.left) el.scrollLeft -= e.left - r.left + 4; else if (r.right > e.right) el.scrollLeft += r.right - e.right + 4; }
+  function hscroll(el) {
+    if (!el || el.__hs) return; el.__hs = 1; el.classList.add('hs');
+    if (!el.querySelector('button, a, input, select, [tabindex]') && !el.hasAttribute('tabindex')) { el.tabIndex = 0; el.setAttribute('role', 'group'); }
+    const touch = () => hsLast.set(el, Date.now()); let raf = 0;
+    let want = false; const upd = (reveal) => { if (reveal === true) want = true; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { hsEdges(el); if (want) { want = false; hsReveal(el); hsEdges(el); } }); };
+    el.addEventListener('scroll', () => upd(), { passive: true });
+    for (const t of ['touchstart', 'touchmove', 'pointerdown', 'wheel']) el.addEventListener(t, touch, { passive: true });
+    el.addEventListener('keydown', e => { if (e.target !== el || !/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) return; touch();
+      const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, step = Math.max(40, el.clientWidth * .6);
+      el.scrollTo({ left: d ? el.scrollLeft + d * step : e.key === 'Home' ? 0 : el.scrollWidth, behavior: 'smooth' }); e.preventDefault(); });
+    el.addEventListener('wheel', e => { if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || el.scrollHeight > el.clientHeight + 2) return;
+      const max = el.scrollWidth - el.clientWidth, to = el.scrollLeft + e.deltaY; if (max <= 2 || (e.deltaY < 0 && el.scrollLeft <= 0) || (e.deltaY > 0 && el.scrollLeft >= max - 1)) return; el.scrollLeft = to; e.preventDefault(); }, { passive: false });
+    if (window.MutationObserver) new MutationObserver(() => upd(true)).observe(el, { childList: true });
+    if (window.ResizeObserver) new ResizeObserver(() => upd()).observe(el);
+    upd(true);
+  }
+  function hscrollAll(root) { (root || document).querySelectorAll(HS_SEL).forEach(hscroll); }
+  window.__isfHscroll = hscroll;
+  hscrollAll(); if (window.MutationObserver) { let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; hscrollAll(); }); }).observe(document.body, { childList: true, subtree: true }); }
   const sfxEv = (ev, o) => { if (window.__isfAudio) window.__isfAudio.events(ev, o); if (window.__isfFx) window.__isfFx.events(ev, { short: !!($('#tFast') && $('#tFast').checked) }); };   // sounds, and on-screen card effects (card-effects.js)
 
   const S = { cards: [], deck: null, byUid: [], game: null, undo: [], sim: null, oddsSel: new Set(), busy: false };
@@ -3907,7 +3935,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     setTimeout(visitPing, 1500);
   })();
   // handle for versus.js (the 1v1 and Pod tabs): the loaded deck and the deck-list helpers
-  window.__isfApi = { attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, currentPolicy, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
+  window.__isfApi = { hscroll, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, currentPolicy, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
     // the tutorial's sample game: load a decklist without touching the decklist box, the saved decks or "Save every deck I load"; setDeck(r) puts a deck back
     useDeck: async text => { await Source.init(); const r = await Source.loadDeck(text); r.specialty = SPECIALTY_RE.test(text); if (r.cards.length) setDeck(r); return r; }, setDeck };
 })();

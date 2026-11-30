@@ -182,7 +182,7 @@
           ${q.combo && q.combo.outcome === 'mana' ? `<div class="ch-mana row"><label>How much mana? <input class="ch-mana-n" type="number" min="1" step="1" placeholder="number" aria-label="How much mana"></label><button class="ch-mana-go" type="button" disabled>Take that much</button><button class="ch-mana-inf" type="button" title="As much as you like" aria-label="Infinite mana: as much as you like">∞<span class="ch-inf-w"> Infinite</span></button></div>` : ''}
           ${q.dest ? `<div class="ch-dest"><span>Goes to</span> <b>${esc(q.dest)}</b></div>` : ''}
           ${ts.length > 12 ? '<input class="ch-filter" type="search" placeholder="Filter by name or type…" aria-label="Filter the cards">' : ''}
-          ${q.stack && q.stack.length ? `<details class="ch-stack"><summary>On the stack · ${q.stack.length} <small>(top: ${esc(q.stack[0].name)})</small></summary><div class="ch-stack-list"></div></details>` : ''}
+          ${q.stack && q.stack.length ? `<details class="ch-stack"><summary>On the stack · ${q.stack.length} <small>(top: ${esc(q.stack[0].name)})</small></summary><div class="ch-stack-list" data-hs-newest="first" aria-label="Spells and abilities on the stack, newest first"></div></details>` : ''}
           <div class="ch-main"><div class="ch-spell"></div><div class="ch-opts"></div></div>
           <div class="ch-picked"></div>
           <div class="row wrap ch-btns">
