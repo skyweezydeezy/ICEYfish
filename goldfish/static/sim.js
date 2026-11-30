@@ -505,6 +505,7 @@
   function actOnlyWhy(g, p, ab) {
     for (const c of ab.only || []) {
       if ((c.k === 'sorcery' || c.k === 'turn') && g.activeTurn === false) return 'only on your turn';
+      if (c.k === 'tc5CraftSix' && tc5CraftPool(g, p, []).length < 6) return 'you need six artifacts to exile with it';
       if (c.k === 'tc5Counters' && tc5CounterList(g).length < c.n) return `you need ${c.n} counters among your creatures`;
       if (c.k === 'power' && !g.battlefield.some(q => isCreaturePerm(q) && !q.phased && powerOf(g, q) >= c.n)) return `it needs a creature with power ${c.n} or greater`;
       if (c.k === 'token' && g.tokenTurn !== g.turn) return 'you have not created a token this turn';
@@ -1581,7 +1582,7 @@
         if (/^when you cast ~, reveal the top fourteen cards of your library\. put all doctor cards revealed this way into your graveyard and the rest on the bottom of your library in a random order\.?$/i.test(line)) { TR(['selfcast'], [{ type: 'tc5Doc14' }]); continue; }          // The Fourteenth Doctor
         if (/^you may have ~ enter as a copy of a doctor card in your graveyard that was put there from your library this turn\. if you do, it gains haste until end of turn\.?$/i.test(line)) { a.cloneYardDoctor = true; rec.status = 'ok'; continue; }          // The Fourteenth Doctor
         if (/^whenever ~ or another double-faced artifact you control enters, mill three cards\. you may put an artifact card from among them into your hand\.?$/i.test(line)) { TR(['permEtb'], [{ type: 'tzMillTake', n: 3, filter: 'artifact' }], { filter: 'artifact', dfcOnly: true }); continue; }          // Tetzin, Gnome Champion
-        if ((tm = line.match(/^craft with six artifacts (\{4\})(?: \(.*\))?$/i))) { ACT(tm[1], [{ type: 'tc5Craft' }], { gate: 'tc5Craft', only: [{ k: 'sorcery' }] }); continue; }          // Tetzin (craft: the six go with the {4})
+        if ((tm = line.match(/^craft with six artifacts (\{4\})(?: \(.*\))?$/i))) { ACT(tm[1], [{ type: 'tc5Craft' }], { gate: 'tc5Craft', craftCost: true, only: [{ k: 'sorcery' }, { k: 'tc5CraftSix' }] }); continue; }          // Tetzin (craft: the six go with the {4})
         if (/^whenever ~ enters or attacks, transform up to one other target double-faced artifact you control\. create two 1\/1 colorless gnome artifact creature tokens\.?$/i.test(line)) { TR(['etb', 'attack', 'transformIn'], [{ type: 'tc5TransformDfc' }, { type: 'token', n: 2, tapped: false, creature: true, p: 1, t: 1, colors: [], subtypes: ['Gnome'], keywords: [], artifact: true, name: 'Gnome' }], { who: '~' }); continue; }          // The Golden-Gear Colossus
       }
       // ---- rules batch 55: the top-5000 pool (one card each)
@@ -6334,6 +6335,15 @@
     for (const q of g.battlefield) { if (!isCreaturePerm(q)) continue; if (q.kwCounters) for (const k of q.kwCounters) out.push({ q, kind: 'kw:' + k, rank: 0 }); for (const [k, v] of Object.entries(q.other || {})) for (let i = 0; i < v; i++) out.push({ q, kind: k, rank: 1 }); for (let i = 0; i < Math.max(0, q.counters || 0); i++) out.push({ q, kind: '+1/+1', rank: 2 }); }
     return out;
   }
+  // Tetzin: craft with six artifacts. The artifacts to exile: other artifact permanents you control and/or artifact cards in your graveyard
+  function tc5CraftPool(g, p, six) { return g.graveyard.filter(i => i.card.a.isArtifact && !six.includes(i)).map(i => ({ i, v: -1 })).concat(g.battlefield.filter(q => q !== p && artOn(g, q) && !six.includes(q)).map(q => ({ i: q, v: q.token ? 0 : (q.card.a.mv || 0) + 1 }))); }
+  function tc5CraftPay(g, p, ev) {          // the cost: exile this artifact and six more; the card is kept on the permanent for the effect that returns it
+    const six = [];
+    for (let k = 0; k < 6; k++) { const all = tc5CraftPool(g, p, six).sort((x, y) => x.v - y.v); if (!all.length) return false; let pk = all[0].i; if (g.ask && !g.dry) pk = decide(g, { kind: 'target', what: 'tc5CraftFodder', options: all.map(x => x.i), def: pk, source: p }) || pk; six.push(pk); }
+    for (const x of six) { if (g.graveyard.includes(x)) { g.graveyard.splice(g.graveyard.indexOf(x), 1); g.exile.push(x); } else if (g.battlefield.includes(x)) { removePerm(g, x); if (x.inst && !x.token) g.exile.push(x.inst); } }
+    p._craftInst = p.inst || null; removePerm(g, p); if (p.inst) g.exile.push(p.inst); touch(g);
+    ev.push({ type: 'note', text: `${p.card.name}: crafted by exiling itself and ${six.map(x => (x.card ? x.card.name : '')).join(', ')}`, source: p }); return true;
+  }
   function tc5RemoveCounters(g, n, ev, src) {
     for (let k = 0; k < n; k++) {
       const list = tc5CounterList(g).sort((x, y) => x.rank - y.rank || creatureValue(g, x.q) - creatureValue(g, y.q)); if (!list.length) return;
@@ -6345,10 +6355,16 @@
     }
   }
   // Unctus: other blue creatures you control have "whenever this creature becomes tapped, draw a card, then discard a card"
-  function tc5TapLoot(g, q, ev) {
+  // defer: a creature tapped for mana while paying a cost; the loot is owed and happens when the spell or ability has been put on the stack (tc5LootFlush), not in the middle of paying
+  function tc5TapLoot(g, q, ev, defer) {
     if (g.dry || !q || !q.card || !isCreaturePerm(q) || !tableHas(g, 'statics.tapLoot') || !colorsOf(g, q.card).includes('U')) return;
     const n = g.battlefield.filter(x => x !== q && x.card.a.statics.tapLoot && !x.phased).length;
+    if (defer) { for (let k = 0; k < n; k++) (g._lootOwed = g._lootOwed || []).push(q); return; }
     for (let k = 0; k < n && g.library.length; k++) { draw(g, 1, ev); discardWorst(g, ev); ev.push({ type: 'note', text: `${q.card.name} became tapped: draw a card, then discard a card (Unctus)`, source: q }); }
+  }
+  function tc5LootFlush(g, ev) {
+    if (!g._lootOwed || !g._lootOwed.length) return; const owed = g._lootOwed; g._lootOwed = null;
+    for (const q of owed) { if (!g.library.length) break; draw(g, 1, ev); discardWorst(g, ev); ev.push({ type: 'note', text: `${q.card.name} became tapped for mana: draw a card, then discard a card (Unctus)`, source: q }); }
   }
   const isHistoric = card => !!(card.a.isLegendary || card.a.isArtifact || /\bSaga\b/.test(card.type_line || ''));
   // The Necrobloom: a land card in your graveyard has dredge 2 (instead of drawing, mill two and return it)
@@ -6764,7 +6780,7 @@
     srcs.forEach(s => {
       if (s && s.card && s.card.a.manaPing && !s.tapped && !g.dry) damageOpp(g, s.card.a.manaPing, [], s);          // rules batch 63: Zhur-Taa Druid
       s.tapped = true;
-      if (!s.asLand && !g.dry && tableHas(g, 'statics.tapLoot')) tc5TapLoot(g, s, []);          // Unctus
+      if (!s.asLand && !g.dry && tableHas(g, 'statics.tapLoot')) tc5TapLoot(g, s, [], true);          // Unctus: owed until the cost is paid
       if (!s.asLand && !g.dry && tableHas(g, 'tapTreasure')) magdaTap(g, s, []);          // Magda: a Dwarf tapped for mana
       if (vor && s.asLand) s.vorSkip = true;          // Vorinclex, Voice of Hunger
       if (s.token && s.card && /Treasure/.test(s.card.name || '')) g._payTre = true;          // Rain of Riches
@@ -8689,13 +8705,10 @@
           let t = c.slice().sort((x, y) => worth(y) - worth(x))[0]; if (t && worth(t) <= 0) t = null;
           if (g.ask && !g.dry && c.length) t = decide(g, { kind: 'target', what: 'tc5Transform', options: c, def: t, optional: true, source }) || null;
           if (t) transformPerm(g, t, ev, true); else ev.push({ type: 'note', text: 'No double-faced artifact transformed', source }); break; }
-        case 'tc5Craft': {          // Tetzin: exile it and six artifacts from among your other permanents and/or graveyard cards, then it returns transformed
-          if (!source || !g.battlefield.includes(source)) break;
-          const six = [], pool = () => g.graveyard.filter(i => i.card.a.isArtifact && !six.includes(i)).map(i => ({ i, yard: true, v: -1 })).concat(g.battlefield.filter(q => q !== source && artOn(g, q) && !six.includes(q)).map(q => ({ i: q, yard: false, v: q.token ? 0 : (q.card.a.mv || 0) + 1 })));
-          for (let k = 0; k < 6; k++) { const all = pool().sort((x, y) => x.v - y.v); if (!all.length) break; let pk = all[0].i; if (g.ask && !g.dry) pk = decide(g, { kind: 'target', what: 'tc5CraftFodder', options: all.map(x => x.i), def: pk, source }) || pk; six.push(pk); }
-          if (six.length < 6) { ev.push({ type: 'note', text: `${source.card.name}: not enough artifacts to craft`, source }); break; }
-          for (const x of six) { if (g.graveyard.includes(x)) { g.graveyard.splice(g.graveyard.indexOf(x), 1); g.exile.push(x); } else if (g.battlefield.includes(x)) { removePerm(g, x); if (x.inst && !x.token) g.exile.push(x.inst); } }
-          ev.push({ type: 'note', text: `${source.card.name}: exiled ${six.map(x => (x.card ? x.card.name : '')).join(', ')} to craft`, source }); transformPerm(g, source, ev); break; }
+        case 'tc5Craft': {          // Tetzin: the exile (itself and six artifacts) was the cost (tc5CraftPay); the effect returns the exiled card transformed
+          const inst = source && source._craftInst, back = inst && inst.card.a.backCard; if (!inst || !back || !g.exile.includes(inst)) { ev.push({ type: 'note', text: `${source ? source.card.name : 'Craft'}: the card is no longer in exile, nothing returns`, source }); break; }
+          g.exile.splice(g.exile.indexOf(inst), 1); const np = enterWithTriggers(g, { iid: inst.iid, card: back }, {}, ev); if (np) { np.inst = inst; np.transformed = true; np.frontCard = inst.card; }
+          ev.push({ type: 'note', text: `${inst.card.name} returns to the battlefield transformed`, source: np }); break; }
         case 'doubleTwo': { for (const q of doubleTargets(g, f.n || 2)) { const ks = []; if ((q.counters || 0) > 0) ks.push(['+1/+1', q.counters]); for (const [k, v] of Object.entries(q.other || {})) if (v > 0) ks.push([k, v]); for (const [k, v] of ks) addCounters(g, q, k, v, ev, source); ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: doubles the counters on ${q.card.name}`, source }); } break; }          // rules batch 72: Zimone, Paradox Sculptor (each kind doubles; Hardened Scales and Doubling Season apply to the counters put on)
         case 'echoMana': { if (!subject || !isCreaturePerm(subject)) break; const tw = q => ((q.card.type_line || '').split('—')[1] || '').trim().split(/\s+/).filter(Boolean), st = tw(subject), cl = q => hasKw(g, q, 'changeling');
           const k = g.battlefield.filter(q => isCreaturePerm(q) && (q === subject || cl(q) || cl(subject) || tw(q).some(w => st.includes(w)))).length;
@@ -12665,7 +12678,7 @@
         if (isS && fxValue(g, a.spellFx) < 3) continue;
         if (canPay(lc, allUnits(g).filter(u => u.src !== q))) { q.tapped = true; if (pay(g, lc) != null) { copies++; ev.push({ type: 'note', text: `${q.card.name}: paid {${lc.generic}} to copy ${inst.card.name}`, source: q }); } else q.tapped = false; }
       }
-      if (tableHas(g, 'statics.sixthDoc') && isHistoric(inst.card)) for (const q of g.battlefield) if (q.card.a.statics.sixthDoc && q.sixthTurn !== turnSeq(g) && !q.phased) { q.sixthTurn = turnSeq(g); copies++; inst._copyNoLegend = true; ev.push({ type: 'note', text: `${q.card.name} (Time Lord's Prerogative): ${inst.card.name} is historic, a copy is made`, source: q }); }          // The Sixth Doctor: once each turn
+      if (tableHas(g, 'statics.sixthDoc') && isHistoric(inst.card)) for (const q of g.battlefield) if (q.card.a.statics.sixthDoc && q.sixthTurn !== turnSeq(g) && !q.phased) { q.sixthTurn = turnSeq(g); copies++; inst._copiesNL = (inst._copiesNL || 0) + 1; ev.push({ type: 'note', text: `${q.card.name} (Time Lord's Prerogative): ${inst.card.name} is historic, a copy is made`, source: q }); }          // The Sixth Doctor: once each turn
       if (a.cost.x && a.isInstantSorcery && bfInfo(g).xCopy && a.spellFx.length) { copies += bfInfo(g).xCopy; ev.push({ type: 'note', text: `Unbound Flourishing: ${inst.card.name} is copied` }); }
       if (copies) inst._copies = (inst._copies || 0) + copies;
     }
@@ -12853,8 +12866,8 @@
     try {
       resolveSpellInner(g, inst, ev, a);
       if (inst._copies && !g.dry) {                                                                   // copies made when it was cast (Echoes of Eternity, Ulalek): a permanent's copy is a token
-        const n = Math.min(6, inst._copies); inst._copies = 0;
-        if (a.isPermanent) for (let k = 0; k < n && g.battlefield.length < 250; k++) { const np = enterWithTriggers(g, { iid: g.nextIid++, card: inst._copyNoLegend ? unlegendary(g, inst.card) : inst.card }, { token: true }, ev); np.token = true; ev.push({ type: 'note', text: `A token copy of ${inst.card.name} enters${inst._copyNoLegend ? ' (not legendary)' : ''}` }); }
+        const n = Math.min(6, inst._copies), nl = inst._copiesNL || 0; inst._copies = 0; inst._copiesNL = 0;          // nl: how many of the copies are the Sixth Doctor's (not legendary); the others copy the card as it is
+        if (a.isPermanent) for (let k = 0; k < n && g.battlefield.length < 250; k++) { const np = enterWithTriggers(g, { iid: g.nextIid++, card: k < nl ? unlegendary(g, inst.card) : inst.card }, { token: true }, ev); np.token = true; ev.push({ type: 'note', text: `A token copy of ${inst.card.name} enters${k < nl ? ' (not legendary)' : ''}` }); }
         else copySpell(g, inst, ev, n);
       }
     } finally { g.xValue = null; g._striveTargets = null; if (g._oppWas) { const o0 = g._oppWas; g._oppWas = null; g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } if (g._castTribe) { g._castTribe = null; if (inst.card.tribeBase) inst.card = inst.card.tribeBase; } if (!g.dry && ripOn(g)) ripSweep(g); }          // the spell's chosen type ends with it
@@ -13531,7 +13544,7 @@
     const mv = mistriseHold(g, inst);          // Mistrise Village is kept out of the payment of a spell it should protect
     const item = { kind: 'spell', controller: g, source: inst, inst, seq: stackDepth(g) };
     tableStack(g).push(item);          // on the stack while it is cast and resolves (a rehearsal's copy gets its own empty stack: cloneState)
-    try { const r = castCard0(g, inst, force); if (r && g._silEv) { r.unshift(...g._silEv); } return r; } finally { inst._phyPick = null; inst.xZero = false; { const st = tableStack(g), at = st.lastIndexOf(item); if (at >= 0) st.splice(at, 1); } g._silEv = null; g._payFor = prev; if (mv && mv._hold) { mv._hold = false; mv.tapped = false; } }
+    try { const r = castCard0(g, inst, force); if (g._lootOwed) tc5LootFlush(g, r || []); if (r && g._silEv) { r.unshift(...g._silEv); } return r; } finally { inst._phyPick = null; inst.xZero = false; { const st = tableStack(g), at = st.lastIndexOf(item); if (at >= 0) st.splice(at, 1); } g._silEv = null; g._payFor = prev; if (mv && mv._hold) { mv._hold = false; mv.tapped = false; } }
   }
   function silenceFirst(g, inst) {
     if (!g.opp || g.dry || inst.card.a.silence) return;
@@ -14467,7 +14480,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         const prev = g._payFor; g._payFor = { abilityOf: p }; pay(g, ab.cost.x ? { generic: c0.generic + X * ab.cost.x, pips: c0.pips, x: 0, wb: ab.wb } : c); g._payFor = prev;
         if (ab.only && ab.only.some(c => c.k === 'once')) p.onceUsed = Object.assign({}, p.onceUsed, { [ab.text]: g.turn });          // T-139: once each turn
         if (ab.exhaust) p.exhausted = true;          // a person's exhaust / power-up: only once
-        ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) { tc5TapLoot(g, p, ev); magdaTap(g, p, ev); }
+        ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) { tc5TapLoot(g, p, ev); magdaTap(g, p, ev); } tc5LootFlush(g, ev);
         if (ab.sacFood) sacrificeFoods(g, ab.sacFood, ev);
         if (ab.sacTreasure) { const tr = g.battlefield.find(q => q.token && /Treasure/.test(q.card.name || '')); if (tr) { sacEvent(g, tr, ev); leavePerm(g, tr, ev); flushLeaves(g, ev); } }          // Glóin: sacrifice a Treasure as the cost
         if (ab.sacGoblin) { const gb = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0]; if (gb) { sacEvent(g, gb, ev); leavePerm(g, gb, ev); flushLeaves(g, ev); } }          // Goblin Trashmaster: the least valuable Goblin is the cost
@@ -14478,6 +14491,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.remCounter) { p.counters -= ab.remCounter; touch(g); if (toughnessOf(g, p) <= 0) { leavePerm(g, p, ev); flushLeaves(g, ev); } }          // Spike Feeder
         if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p);          // Tayam
         if (ab.verseCost) addCounters(g, p, 'verse', 1, ev, p);          // Yisan: the verse counter is a cost
+        if (ab.craftCost) tc5CraftPay(g, p, ev);          // Tetzin: craft's exile is a cost
         const xv = g.xValue; if (X || ab.xZero) g.xValue = X;
         try {
           // T-127 stage 4 (CR 602.2): with the priority rule on, the cost is paid above and the effect goes on the stack as an activated ability; it resolves after the triggers the cost caused
@@ -15520,13 +15534,14 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.only && ab.only.some(c => c.k === 'once')) p.onceUsed = Object.assign({}, p.onceUsed, { [ab.text]: g.turn });          // T-139: once each turn
         if (ab.exhaust) p.exhausted = true;          // exhaust: "Activate each exhaust ability only once" 
         if (ab.untapSelf) p.tapped = false;
-        ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) { tc5TapLoot(g, p, ev); magdaTap(g, p, ev); }
+        ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) { tc5TapLoot(g, p, ev); magdaTap(g, p, ev); } tc5LootFlush(g, ev);
         if (ab.bounceLand) bounceLandCost(g, p, ev);          // TC4 Tameshi
         if (ab.sacSelf) { sacPerm(g, p, ev); flushLeaves(g, ev); }                                // Magus of the Wheel
         if (ab.exileSelf) { leavePerm(g, p, ev, 'exile'); flushLeaves(g, ev); }          // Abstergo Entertainment
         if (ab.remCounter) { p.counters -= ab.remCounter; touch(g); if (toughnessOf(g, p) <= 0) { leavePerm(g, p, ev); flushLeaves(g, ev); } }          // Spike Feeder: sacrificed as part of the cost
         if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p);          // Tayam: three counters from among your creatures
         if (ab.verseCost) addCounters(g, p, 'verse', 1, ev, p);          // Yisan: the verse counter is a cost
+        if (ab.craftCost) tc5CraftPay(g, p, ev);          // Tetzin: craft's exile is a cost
         { const xv = g.xValue; if (xs) g.xValue = xs; try { applyEffects(g, ab.fx, p, ev, null); abilityCopy(g, ab.fx, p, ev); if (xs && bfInfo(g).xCopy) { ev.push({ type: 'note', text: `Unbound Flourishing: the ability of ${p.card.name} is copied`, source: p }); applyEffects(g, ab.fx, p, ev, null); } } finally { g.xValue = xv; } }
         if (p.card.a.pages && g.battlefield.includes(p)) { p.pageN = (p.pageN || 0) + 1; if (p.pageN >= p.card.a.pages) { removePerm(g, p); if (p.inst) g.exile.push(p.inst); gainLife(g, 4, ev, p); ev.push({ type: 'note', text: `${p.card.name}: four page counters, exiled for 4 life`, source: p }); } }
       }
@@ -15549,7 +15564,7 @@ g.actSeq = (g.actSeq || 0) + 1;
             if (gyf && !gyTarget(g, gyf)) break;                                // Samwise: as often as the Foods allow, but only with something worth returning
             if (ab.tap) p.tapped = true;
             pay(g, ab.cost);
-            ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) { tc5TapLoot(g, p, ev); magdaTap(g, p, ev); }
+            ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) { tc5TapLoot(g, p, ev); magdaTap(g, p, ev); } tc5LootFlush(g, ev);
             sacrificeFoods(g, ab.sacFood, ev);
             applyEffects(g, ab.fx, p, ev, null);
           }

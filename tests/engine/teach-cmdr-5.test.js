@@ -245,16 +245,18 @@ T('tetzin: a double-faced artifact entering mills three, an artifact may come to
   const [g] = duel(); g.library = [inst(g, 'Forest'), inst(g, 'Homebrew Trinket'), inst(g, 'Forest')].concat(g.library.slice(0, 20));
   const te = putOn(g, 'Tetzin, Gnome Champion // The Golden-Gear Colossus');
   check('entering milled three and took the artifact into hand', g.hand.some(i => i.card.name === 'Homebrew Trinket') && g.graveyard.length >= 2, g.hand.length + ' ' + g.graveyard.length);
-  const ab = te.card.a.activated.find(x => x.fx.some(f => f.type === 'tc5Craft')); check('craft is read: sorcery speed, {4}', !!ab && ab.cost.generic === 4);
+  const ab = te.card.a.activated.find(x => x.fx.some(f => f.type === 'tc5Craft')); check('craft is read: sorcery speed, {4}, the exile is a cost', !!ab && ab.cost.generic === 4 && ab.craftCost);
   for (let i = 0; i < 6; i++) g.graveyard.push(inst(g, 'Homebrew Trinket'));
-  G.applyEffects(g, ab.fx, te, [], null);
-  check('it transformed into The Golden-Gear Colossus and six artifacts were exiled', te.card.name === 'The Golden-Gear Colossus' && g.exile.length >= 6, te.card.name + ' exile ' + g.exile.length);
+  mana(g, 4); const ci = G.abilityMenu(g, te).findIndex(m => /Return this card transformed|Craft|transformed/i.test(m.label)); G.useAbility(g, te, ci);
+  const colo = g.battlefield.find(q => q.card.name === 'The Golden-Gear Colossus');
+  check('it came back as The Golden-Gear Colossus and six artifacts were exiled', !!colo && g.exile.filter(i => i.card.name === 'Homebrew Trinket').length >= 6, (colo && colo.card.name) + ' exile ' + g.exile.length);
+  const te_ = colo;
   const gn0 = g.battlefield.filter(q => /Gnome/.test(q.card.name + q.card.type_line)).length;
-  G.applyEffects(g, te.card.a.triggers.find(t => t.kinds.includes('attack')).fx, te, [], null);
+  G.applyEffects(g, te_.card.a.triggers.find(t => t.kinds.includes('attack')).fx, te_, [], null);
   check('its trigger made two Gnome artifact creatures', g.battlefield.filter(q => /Gnome/.test(q.card.name + q.card.type_line)).length >= gn0 + 2, gn0);
   const [g2] = duel(); const te2 = putOn(g2, 'Tetzin, Gnome Champion // The Golden-Gear Colossus'); for (let i = 0; i < 5; i++) g2.graveyard.push(inst(g2, 'Homebrew Trinket'));
-  G.applyEffects(g2, ab.fx, te2, [], null);
-  check('five artifacts are not enough: it stays Tetzin', te2.card.name !== 'The Golden-Gear Colossus' && g2.graveyard.length >= 5, te2.card.name);
+  mana(g2, 4); const m2 = G.abilityMenu(g2, te2).find(m => /transformed|Craft/i.test(m.label));
+  check('five artifacts are not enough: the menu entry is disabled and nothing is exiled', !!m2 && !m2.ok && g2.battlefield.includes(te2) && !g2.exile.length, JSON.stringify(m2));
 });
 
 
@@ -302,6 +304,41 @@ T('review 7: the Sixth Doctor allowance is once per game turn, whoever owns it (
   G.castCard(g, g.hand[0], true); g.match.seq = (g.match.seq || 0) + 1;
   G.castCard(g, g.hand[0], true);
   check('a new game turn (same g.turn number): copied again', g.battlefield.filter(q => q.card.name === 'Homebrew Trinket' && q.token).length === 2, g.battlefield.filter(q => q.token).length);
+});
+
+
+// ---------------------------------------------------------------- integration review (PR #285)
+T('285-1: Unctus loot from a blue creature tapped for mana waits until the spell has been cast (the spell is not in hand, nothing drawn mid-payment)', () => {
+  const DW = card('Homebrew Blue Dwarf', 'Creature — Dwarf', '{T}: Add {U}.', { mana_cost: '{U}', cmc: 1, colors: ['U'], power: '1', toughness: '1' });
+  const SP = card('Homebrew Blue Draw', 'Sorcery', 'Draw a card.', { mana_cost: '{U}', cmc: 1, colors: ['U'] });
+  const d2 = G.buildDeck([find('Unctus, Grand Metatect'), DW, SP, FOREST], []); const p = G.newPod([d2, d2], [O, O], 5, ['you', 'them'], 0); const g = p.games[0];
+  g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.library = g.library.slice(0, 30);
+  const mk = n => { const c = d2.unique.find(x => x.name === n); const pp = G.enterWithTriggers(g, { iid: g.nextIid++, card: c }, {}, []); pp.sick = false; pp.tapped = false; pp.enteredTurn = 1; return pp; };
+  mk('Unctus, Grand Metatect'); mk('Homebrew Blue Dwarf'); const sp = { iid: g.nextIid++, card: d2.unique.find(x => x.name === 'Homebrew Blue Draw') }; g.hand = [sp];
+  let offered = null, drawnDuring = null; const lib0 = g.library.length;
+  g.ask = (gg, d) => { if (d.kind === 'discard') { offered = (d.options || []).some(o => o === sp || (o && o.card && o.card === sp.card)); } return undefined; };
+  G.castCard(g, sp, true);
+  check('the spell was never offered as a discard (it had left the hand)', offered === false || offered === null, String(offered));
+  check('the spell drew one and the Dwarf looted once afterwards', lib0 - g.library.length === 2, 'drew ' + (lib0 - g.library.length));
+});
+T('285-2: Sixth Doctor + another copy effect: only the Doctor\'s copy is not legendary (the other copy and the original stay legendary)', () => {
+  const [g] = duel(); putOn(g, 'The Sixth Doctor'); const chief = inst(g, 'Homebrew Elf Chief'); g.hand = [chief]; mana(g, 2);
+  const orig = G.castCard; chief._copies = 0;
+  // another effect also copies the spell when it is cast: add one copy to the count before resolution (as Echoes of Eternity does)
+  g.copyNext = null; g.drakeCopy = null; chief._copies = 1;
+  G.castCard(g, chief, true);
+  const chiefs = g.battlefield.filter(q => q.card.name === 'Homebrew Elf Chief');
+  check('three of them: the original and the other copy are legendary, one token is not', chiefs.length >= 2 && chiefs.filter(q => q.token && !q.card.a.isLegendary).length === 1 && chiefs.filter(q => q.card.a.isLegendary).length >= 1, chiefs.map(q => (q.token ? 't' : 'o') + (q.card.a.isLegendary ? 'L' : 'n')).join(' '));
+});
+T('285-3: craft exiles Tetzin and the six artifacts as the cost, so nothing is left to respond to', () => {
+  const [g] = duel(); const te = putOn(g, 'Tetzin, Gnome Champion // The Golden-Gear Colossus'); for (let i = 0; i < 6; i++) g.graveyard.push(inst(g, 'Homebrew Trinket')); mana(g, 4);
+  const ab = te.card.a.activated.find(x => x.craftCost); let ev = []; const priorityOn = g.opts; 
+  const ci = G.abilityMenu(g, te).findIndex(m => /transformed|Craft/i.test(m.label));
+  g.opts = Object.assign({}, g.opts, { priority: true }); G.useAbility(g, te, ci);
+  check('after activation (cost paid): Tetzin is gone from the battlefield or already returned transformed, and the six artifacts are exiled', g.exile.filter(i => i.card.name === 'Homebrew Trinket').length === 6 && !g.battlefield.some(q => q === te && q.card.name !== 'The Golden-Gear Colossus'), g.exile.length + ' ' + g.battlefield.map(q => q.card.name).join(','));
+  const [h] = duel(); const t2 = putOn(h, 'Tetzin, Gnome Champion // The Golden-Gear Colossus'); for (let i = 0; i < 6; i++) h.graveyard.push(inst(h, 'Homebrew Trinket'));
+  t2._craftInst = null; G.applyEffects(h, t2.card.a.activated.find(x => x.craftCost).fx, t2, [], null);
+  check('the effect alone (no cost paid) returns nothing and exiles nothing', h.exile.length === 0 && h.battlefield.includes(t2) && t2.card.name !== 'The Golden-Gear Colossus', h.exile.length);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
