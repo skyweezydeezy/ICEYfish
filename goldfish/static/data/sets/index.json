@@ -5706,6 +5706,96 @@
     "partial": 0,
     "none": 0
    }
+  },
+  {
+   "code": "piko",
+   "name": "Ikoria: Lair of Behemoths Promos",
+   "released_at": "2020-04-24",
+   "set_type": "promo",
+   "icon": "https://svgs.scryfall.io/sets/iko.svg?1795410000",
+   "partial": true,
+   "cards": 1,
+   "originals": 0,
+   "reprints": 1,
+   "missing": 0,
+   "coverage": {
+    "full": 1,
+    "approx": 0,
+    "partial": 0,
+    "none": 0
+   }
+  },
+  {
+   "code": "pz1",
+   "name": "Legendary Cube Prize Pack",
+   "released_at": "2015-11-18",
+   "set_type": "treasure_chest",
+   "icon": "https://svgs.scryfall.io/sets/pz1.svg?1795410000",
+   "partial": true,
+   "cards": 1,
+   "originals": 0,
+   "reprints": 1,
+   "missing": 0,
+   "coverage": {
+    "full": 1,
+    "approx": 0,
+    "partial": 0,
+    "none": 0
+   }
+  },
+  {
+   "code": "h1r",
+   "name": "Modern Horizons 1 Timeshifts",
+   "released_at": "2021-06-18",
+   "set_type": "draft_innovation",
+   "icon": "https://svgs.scryfall.io/sets/mh1.svg?1795410000",
+   "partial": true,
+   "cards": 1,
+   "originals": 0,
+   "reprints": 1,
+   "missing": 0,
+   "coverage": {
+    "full": 1,
+    "approx": 0,
+    "partial": 0,
+    "none": 0
+   }
+  },
+  {
+   "code": "slx",
+   "name": "Universes Within",
+   "released_at": "2022-03-03",
+   "set_type": "masters",
+   "icon": "https://svgs.scryfall.io/sets/star.svg?1795410000",
+   "partial": true,
+   "cards": 1,
+   "originals": 0,
+   "reprints": 1,
+   "missing": 0,
+   "coverage": {
+    "full": 1,
+    "approx": 0,
+    "partial": 0,
+    "none": 0
+   }
+  },
+  {
+   "code": "pl22",
+   "name": "Year of the Tiger 2022",
+   "released_at": "2022-02-25",
+   "set_type": "promo",
+   "icon": "https://svgs.scryfall.io/sets/star.svg?1795410000",
+   "partial": true,
+   "cards": 1,
+   "originals": 0,
+   "reprints": 1,
+   "missing": 0,
+   "coverage": {
+    "full": 1,
+    "approx": 0,
+    "partial": 0,
+    "none": 0
+   }
   }
  ]
 }

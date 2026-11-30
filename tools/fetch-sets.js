@@ -5,6 +5,7 @@
 //   node tools/fetch-sets.js --import-builtin [cacheDir]   add every card of the built-in decks (goldfish/static/decks)
 //   node tools/fetch-sets.js --top 1000       file the 1,000 most played Commander cards (Scryfall's EDHREC rank) and list them in data/top-cards.json
 //   node tools/fetch-sets.js --query "t:saga"  file every card matching a Scryfall search
+//   node tools/fetch-sets.js --printings list.txt   file the exact printing of every line "Name (SET) collector#" (two-faced: "Front / Back"), under its first printing's set plus a pointer in the requested set
 //   node tools/fetch-sets.js --report         re-check every card with the current engine and rebuild the index and the table
 // Where Node's fetch needs the proxy:  NODE_USE_ENV_PROXY=1 node tools/fetch-sets.js ...
 //
@@ -149,6 +150,20 @@ async function fetchQuery(q) {
   }
   saveCache(); return n;
 }
+// file the exact printing of each line "Name (SET) cn" of a list file: Scryfall's /cards/<set>/<cn>, then fileCard puts the full record in the first printing's set and a pointer in the requested one
+async function fetchPrintings(file) {
+  let n = 0;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const m = line.trim().match(/^(.*) \((\w+)\) (\S+)$/); if (!m) continue;
+    const set = m[2].toLowerCase(), cn = m[3];
+    const c = await get(`${API}/cards/${set}/${encodeURIComponent(cn)}`);
+    if (!c) { console.log('NOT FOUND on Scryfall:', line); continue; }
+    if (c.layout === 'token' || c.layout === 'art_series') continue;
+    const key = 'first:' + c.name; if (cache[key] === undefined && !c.reprint) cache[key] = c;
+    await fileCard(c, await ensureSet(c.set)); n++;
+  }
+  saveCache(); return n;
+}
 // The built-in decks (goldfish/static/decks): each deck's cards, from a cache folder of loaded decks when there is one, else from Scryfall.
 async function builtinDecks(cacheDir) {
   const dir = path.join(ROOT, 'goldfish', 'static', 'decks'), out = [];
@@ -242,11 +257,12 @@ function rebuild() {
   fs.mkdirSync(DIR, { recursive: true });
   const args = process.argv.slice(2);
   for (const f of fs.readdirSync(DIR)) if (SET_FILE.test(f) && f !== 'index.json') loadSet(codeOf(f));
-  for (const code of args.filter((a, i) => !a.startsWith('--') && !/^\d+$/.test(a) && args[i - 1] !== '--query' && args[i - 1] !== '--import-builtin')) {
+  for (const code of args.filter((a, i) => !a.startsWith('--') && !/^\d+$/.test(a) && args[i - 1] !== '--query' && args[i - 1] !== '--printings' && args[i - 1] !== '--import-builtin')) {
     try { const s = await fetchSet(code.toLowerCase()); console.log('fetched', s.code, s.name, s.cards.length, 'cards,', s.cards.filter(c => c.ref).length, 'reprints'); }
     catch (e) { console.log('FAILED', code, e.message); }
   }
   const qi = args.indexOf('--query'); if (qi >= 0) console.log('filed', await fetchQuery(args[qi + 1]), 'cards for the query', args[qi + 1]);
+  const pi = args.indexOf('--printings'); if (pi >= 0) console.log('filed', await fetchPrintings(args[pi + 1]), 'printings from', args[pi + 1]);
   const ti = args.indexOf('--top'); if (ti >= 0) console.log('filed the top', await fetchTop(+args[ti + 1] || 1000), 'cards');
   if (args.includes('--import-decks')) console.log('imported', await importDecks(), 'deck cards');
   const bi = args.indexOf('--import-builtin'); if (bi >= 0) console.log('imported', await importDecks(await builtinDecks(args[bi + 1] && !args[bi + 1].startsWith('--') ? args[bi + 1] : null)), 'cards of the built-in decks');
