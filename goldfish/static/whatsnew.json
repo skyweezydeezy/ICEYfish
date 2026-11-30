@@ -2,6 +2,24 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 280,
+      "lines": [
+        "Fastest win now keeps every winning game it finds: open the ⓘ on the Fastest-win box, pick \"Wins by round\", and tap a turn (T3, T6 …) to watch a win from that round, then step to the next one."
+      ]
+    },
+    {
+      "v": 279,
+      "lines": [
+        "The table now takes the whole screen on phones, foldables, iPads and computers. The round, pause, speed, log and other controls wait in a drawer: tap the small handle at the top centre (or pull down from the top) to open it. The Fastest-win title on the Build tab now wraps so you can read all of it."
+      ]
+    },
+    {
+      "v": 278,
+      "lines": [
+        "Ten new card animations: Sol Ring, Rhystic Study, Mana Drain, Swords to Plowshares, Demonic Tutor, Smothering Tithe, Counterspell, Brainstorm, Toxic Deluge and Wheel of Fortune join Lightning Bolt and Cyclonic Rift. People who ask their device for less motion get a gentle fade instead."
+      ]
+    },
+    {
       "v": 277,
       "lines": [
         "Card lines: more than a hundred cards now play exactly as printed, from Ignite the Future and Imoen to Sulfurous Blast, Valduk, Reflector Mage, the council-vote cards (Tivit, Plea for Power, Prisoner's Dilemma) and opponent-choice cards like Rakdos, Patron of Chaos. Several were wrong before: Nightmare Shepherd and Myrkul copied at full size without exiling the dead creature, Herigast and Highway Robbery drew for free, and Temple of the Dragon Queen always entered untapped.",
