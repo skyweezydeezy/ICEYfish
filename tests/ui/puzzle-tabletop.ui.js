@@ -80,12 +80,14 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   check('focus: on the picker the top bar is shown', await f.p.evaluate(() => !document.body.classList.contains('tfocus') && document.querySelector('.topbar').getBoundingClientRect().bottom > 0));
   await f.p.click('.pz-pick[data-id="end-2"]'); await ready(f.p); await f.p.waitForTimeout(500);
   check('focus: over a puzzle the bar is hidden and the table fills the screen', await f.p.evaluate(() => document.body.classList.contains('tfocus') && document.querySelector('.topbar').getBoundingClientRect().bottom <= 1 && document.querySelector('#tab-puzzle .vs-screen').getBoundingClientRect().top < 40));
+  await f.p.click('.fs-handle'); await f.p.waitForTimeout(500);          // T-152: the ☰ is in the drawer behind the handle
   await f.p.click('#tab-puzzle .focus-menu'); await f.p.waitForTimeout(500);
   check('focus: the ☰ in the puzzle row shows the bar over the table', await f.p.evaluate(() => document.body.classList.contains('tbar-open') && document.querySelector('.topbar').getBoundingClientRect().bottom > 0));
   await f.p.click('.topbar .tab[data-tab=deck]'); await f.p.waitForTimeout(500);
   check('focus: moving to another tab shows the page again', await f.p.evaluate(() => !document.body.classList.contains('tfocus')));
   await f.p.click('.topbar .tab[data-tab=puzzle]'); await f.p.waitForTimeout(600);
   check('focus: back on the Puzzle tab the puzzle is still on its table and the bar steps aside again', await f.p.evaluate(() => document.body.classList.contains('tfocus') && !!document.querySelector('#tab-puzzle .vs-arena')));
+  await f.p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (!document.body.classList.contains('fs-open')) h.click(); }); await f.p.waitForTimeout(500);
   await f.p.click('.pz-back'); await f.p.waitForSelector('.pz-pick');
   check('focus: ‹ Puzzles returns to the picker with the bar', await f.p.evaluate(() => !document.body.classList.contains('tfocus')));
   check('focus: no page errors', f.errs.length === 0, f.errs.join(' | '));

@@ -47,7 +47,7 @@
       </div>
       <div class="vs-game" hidden>
         <div class="vs-screen">
-          <div class="vs-top"><button class="ghost focus-menu" type="button" title="Menu: the tabs, full screen" aria-label="Menu">☰</button><button class="ghost vs-logtog" type="button" title="Show the game log" aria-label="Game log">📜</button><div class="row wrap vs-bar"></div></div>
+          <div class="vs-top fs-drawer"><button class="ghost focus-menu" type="button" title="Menu: the tabs, full screen" aria-label="Menu">☰</button><button class="ghost vs-logtog" type="button" title="Show the game log" aria-label="Game log">📜</button><div class="row wrap vs-bar"></div></div>
           <div class="vs-arena ${mode}"></div>
         </div>
         <div class="card-box"><div class="box-head"><h2>Game log</h2><span class="hint">Newest at the bottom</span></div><div class="vs-log"></div></div>

@@ -43,7 +43,7 @@ async function loadDeck(p, feature, vp) {
 }
 const show = (p, t) => p.evaluate(t => window.__isfShowTab(t), t);
 async function startGames(p) {
-  await show(p, 'table'); await p.check('#tFast'); await p.fill('#tAutoToN', '4'); await p.click('#tAutoTo', { position: { x: 12, y: 12 } }); await p.waitForTimeout(9000);
+  await show(p, 'table'); await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && document.body.classList.contains('tfocus') && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(450); await p.check('#tFast'); await p.fill('#tAutoToN', '4'); await p.click('#tAutoTo', { position: { x: 12, y: 12 } }); await p.waitForTimeout(9000);
   for (const mode of ['duel', 'pod']) {
     await show(p, mode);
     for (const sel of await p.$$(`#tab-${mode} .vs-opp`)) await sel.selectOption('');
@@ -124,6 +124,7 @@ async function checkSize(p, name, w, h, spanned) {
     const f1 = await sh();
     check('a click on the header opens it', f1 && !f1.closed && f1.bodyShown, JSON.stringify(f1));
     await show(p, 'table'); await p.waitForTimeout(600);
+    await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(400);          // T-152: the ☰ is in the drawer behind the handle
     await p.click('.table-controls .focus-menu'); await p.waitForTimeout(300);
     const open = await p.evaluate(() => { const t = document.querySelector('.topbar').getBoundingClientRect(); return { h: Math.round(t.height), top: Math.round(t.top), tab: !!document.querySelector('.tab[data-tab=duel]').offsetParent }; });
     check('☰ brings the tabs back over the table', open.h > 20 && open.top >= 0 && open.tab, JSON.stringify(open));
@@ -132,10 +133,10 @@ async function checkSize(p, name, w, h, spanned) {
     for (const sel of await p.$$('#tab-duel .vs-opp')) await sel.selectOption('');
     await p.selectOption('#tab-duel .vs-ask', 'auto'); await p.click('#tab-duel .vs-new');
     await p.waitForFunction(() => { const g = window.__isfVersus.duel.game; return g && g.phase === 'mull'; }, null, { timeout: 60000 }); await p.waitForTimeout(700);
-    await p.click('#tab-duel .vs-logtog'); await p.waitForTimeout(400);
+    await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && document.body.classList.contains('tfocus') && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(450); await p.click('#tab-duel .vs-logtog'); await p.waitForTimeout(400);
     check('the 📜 button opens the game log as a drawer over the table', await p.evaluate(() => { const c = document.querySelector('#tab-duel .vs-game > .card-box').getBoundingClientRect(); return c.bottom <= innerHeight + 1 && c.top < innerHeight - 40; }));
-    await p.click('#tab-duel .vs-logtog'); await p.waitForTimeout(300);
-    await p.click('#tab-duel .focus-menu'); await p.waitForTimeout(300); await p.click('.topbar .focus-leave'); await p.waitForTimeout(400);
+    await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && document.body.classList.contains('tfocus') && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(450); await p.click('#tab-duel .vs-logtog'); await p.waitForTimeout(300);
+    await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && document.body.classList.contains('tfocus') && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(450); await p.click('#tab-duel .focus-menu'); await p.waitForTimeout(300); await p.click('.topbar .focus-leave'); await p.waitForTimeout(400);
     check('Settings leaves the table and brings the Duel settings back', await p.evaluate(() => !document.body.classList.contains('tfocus') && !!document.querySelector('#tab-duel .vs-new').offsetParent && !!document.querySelector('.topbar').offsetParent));
     check('no page errors (menu and folds)', p.errs.length === 0, p.errs.slice(0, 2).join(' | '));
     await ctx.close(); }
