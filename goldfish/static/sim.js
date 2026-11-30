@@ -1030,6 +1030,20 @@
       const rec = { text: stPre + raw, status: 'ignored' };
       a.coverage.push(rec);
       if (TRACING) traceStart(a, rec);
+      // ---- TEACH commanders slice 1 (TC1): activated abilities whose cost or target the generic reader has no part for (ab.xc, see xcWhy / xcPay / tcAuto)
+      { const Z0 = () => ({ generic: 0, pips: [], x: 0 });
+        if (/^tap an untapped wizard you control: draw a card\.?$/i.test(line)) { a.activated.push({ cost: Z0(), xc: { k: 'tap', type: 'wizard', n: 1, gate: 'azami' }, fx: [{ type: 'draw', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Azami, Lady of Scrolls
+        if (/^\{t\}, discard a card: draw a card\.?$/i.test(line)) { a.activated.push({ cost: Z0(), tap: true, xc: { k: 'discard', n: 1, gate: 'loot' }, fx: [{ type: 'draw', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Anje Falkenrath
+        if (/^whenever you discard a card, if it has madness, untap ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['discard'], needMadness: true, fx: [{ type: 'untapSelf' }], text: raw }); rec.status = 'ok'; continue; }          // Anje Falkenrath
+        if (/^\{r\}: target shark gains trample until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{R}'), xc: { k: 'sub', sub: 'shark', gate: 'shark' }, fx: [{ type: 'tcKwSub', sub: 'shark', keywords: ['trample'] }], text: raw }); rec.status = 'ok'; continue; }          // Brallin, Skyshark Rider
+        if (/^whenever ~ enters or attacks, create a virtuous role token attached to another target creature you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], who: '~', fx: [{ type: 'tcRole', name: 'Virtuous Role' }], text: raw }); rec.status = 'ok'; continue; }          // Ellivere of the Wild Court
+        if (/^when ~ dies, return up to one target instant or sorcery card from your graveyard to your hand\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: '~', fx: [{ type: 'gyReturn', filter: 'instsorc' }], text: raw }); rec.status = 'ok'; continue; }          // Cormela, Glamour Thief
+        if (/^whenever an enchanted creature you control deals combat damage to a player, draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: 'a creature you control', enchanted: true, fx: [{ type: 'draw', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Ellivere of the Wild Court
+        if (/^\{t\}: search your library for a legendary card, reveal that card, put it into your hand, then shuffle\.?$/i.test(line)) { a.activated.push({ cost: Z0(), tap: true, fx: [{ type: 'tutor', filters: ['legendary'], dest: 'hand' }], text: raw }); rec.status = 'ok'; continue; }          // Captain Sisay
+        if (gid && /^\{2\}, sacrifice two artifacts: /i.test(line)) {          // Breya, Etherium Shaper: the three modes arrive as three synthetic lines of one group; the first builds the ability
+          const mode = line.replace(/^\{2\}, sacrifice two artifacts: /i, '');
+          if (/^~ deals 3 damage to target player or planeswalker\.?$/i.test(mode) || /^target creature gets -4\/-4 until end of turn\.?$/i.test(mode) || /^you gain 5 life\.?$/i.test(mode)) { if (!a._breya) { a._breya = true; a.activated.push({ cost: parseCost('{2}'), xc: { k: 'sac', n: 2, gate: 'breya' }, fx: [{ type: 'tcBreya' }], text: '{2}, Sacrifice two artifacts: Choose one — 3 damage to target player or planeswalker; target creature gets -4/-4; you gain 5 life' }); } rec.status = 'ok'; continue; } }
+      }
       { const sr = line.match(/^\{t\}, sacrifice another creature: add ((?:\{[wubrgc]\})+)\. spend this mana only to cast ([a-z,/ ]+?) spells\.?$/i); if (sr) { const pr = parseAdd('add ' + sr[1]), ts = sr[2].toLowerCase().split(/,? and\/or |, and |, | and /).map(x => x.trim()).filter(Boolean); if (pr && ts.length) { a.sacRestrict = { colors: pr.colors, amount: pr.amount, ts }; rec.status = 'ok'; continue; } } }          // Master of Dark Rites: {T}, sacrifice another creature, mana only for some creature types' spells
       if (/^whenever ~ enters or attacks, sacrifice another permanent\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], who: '~', fx: [{ type: 'sacAnother' }], text: raw }); rec.status = 'ok'; continue; }          // Korvold, Fae-Cursed King
       if (/^when ~ enters, if it's on the battlefield, it (?:loses "enchant creature card in a graveyard" and gains|becomes an aura with) "enchant creature put onto the battlefield with ~\."[\s\S]*that creature's controller sacrifices it\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'reanimAura', from: 'any', necro: /becomes an aura/i.test(line) }], text: raw }); a.reanimAura = true; a.reanimLeaves = true; rec.status = 'ok'; continue; }          // Animate Dead, Necromancy: the creature card is the target (one graveyard card, locked as the trigger goes on the stack), the Aura leaving makes its controller sacrifice the creature
@@ -4669,7 +4683,7 @@
       const art = !spec.creature ? (ARTIFACT_TOKENS[lname] || '') : '';
       card = {
         uid: key, isToken: true, qty: 1, name: spec.name, mana_cost: '', cmc: 0,
-        type_line: spec.creature ? `${spec.legendary ? 'Legendary ' : ''}Token ${spec.artifact ? 'Artifact ' : ''}Creature — ${(spec.subtypes || []).join(' ')}` : spec.land ? `Token Land — ${spec.name}` : `Token Artifact — ${spec.name}`,
+        type_line: spec.typeLine ? spec.typeLine : spec.creature ? `${spec.legendary ? 'Legendary ' : ''}Token ${spec.artifact ? 'Artifact ' : ''}Creature — ${(spec.subtypes || []).join(' ')}` : spec.land ? `Token Land — ${spec.name}` : `Token Artifact — ${spec.name}`,
         oracle_text: (kw.length ? kw.join(', ') + '\n' : '') + (spec.toxic ? `Toxic ${spec.toxic}\n` : '') + (spec.vanishing ? `Vanishing ${spec.vanishing}\n` : '') + (spec.fire ? `Firebending ${spec.fire}\n` : '') + (spec.cantBlock ? "This creature can't block.\n" : '') + (spec.text ? spec.text + '\n' : '') + art, power: spec.creature ? String(spec.p) : null, toughness: spec.creature ? String(spec.t) : null,
         colors: spec.colors || [], keywords: kw, images: [], remote_images: [], faces: [],
       };
@@ -6352,7 +6366,7 @@
     if (!g.dry && bfInfo(g).containment && g.graveyard.includes(inst) && !(inst.card.a.isCreature && reanimateValue(g, inst) >= 10) && (inst.card.a.isLand ? canPlayLand(g) : canPay(effectiveCost(g, inst), allUnits(g)))) {          // Containment Construct: play it this turn instead
       g.graveyard.splice(g.graveyard.indexOf(inst), 1); inst.temp = g.turn; g.hand.push(inst); ev.push({ type: 'note', text: `Containment Construct: ${inst.card.name} is exiled, you may play it this turn` });
     }                                                     // mayhem: castable from the graveyard for the rest of this turn
-    if (!g.dry) for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('discard') && !(t.filter && !matchesFilter(inst.card, t.filter))) { if (t.oneOrMore && g.discardBatch) { if (q._batch === g.discardBatch) continue; q._batch = g.discardBatch; } fire(g, t, q, ev, null); }
+    if (!g.dry) for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('discard') && !(t.filter && !matchesFilter(inst.card, t.filter)) && !(t.needMadness && !inst.card.a.madness)) { if (t.oneOrMore && g.discardBatch) { if (q._batch === g.discardBatch) continue; q._batch = g.discardBatch; } fire(g, t, q, ev, null); }
     if (!g.dry) discardNoticed(g, inst, ev);          // "whenever you discard a card"
     let m = inst.card.a.madness, mx = 0;
     if (m && m.x && !g.dry) { mx = Math.max(0, allUnits(g).length - (m.generic + m.pips.length)); if (mx < 1) return; m = Object.assign({}, m, { generic: m.generic + mx, x: 0 }); }          // T-145: madness {X}{B}{B}: X is what the rest of the mana pays
@@ -9710,6 +9724,42 @@
         case 'millThenReanimate': {          // Summon Undead: you may mill three cards (the autopilot does: the creature card to return may be among them), then return a creature card from your graveyard to the battlefield
           if (!g.ask || askUse(g, 'mill three cards', source ? source.card.name : 'Summon Undead', source, null)) applyEffects(g, [{ type: 'mill', n: f.n }], source, ev, null);
           applyEffects(g, [{ type: 'reanimate', from: 'own', zombie: false }], source, ev, null); break; }
+        case 'tcRole': {          // Ellivere: "create a Virtuous Role token attached to another target creature you control" (a Role is an Aura token; another Role you control on that creature goes to the graveyard, CR 303.7d)
+          const pool = g.battlefield.filter(q => q !== source && !q.phased && isCreaturePerm(q) && targetable(g, q));
+          if (!pool.length) break;
+          let t = pool.slice().sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0];
+          if (g.ask && !g.dry && pool.length > 1) t = decide(g, { kind: 'target', what: 'tcRole', options: pool.slice(), def: t, source }) || t;
+          for (const q of g.battlefield.filter(x => x.attachedTo === t.iid && /\bRole\b/.test(x.card.type_line || '') && !x.stolen)) { ev.push({ type: 'note', text: `${q.card.name} on ${t.card.name} goes to the graveyard: only one Role of yours can enchant it`, source }); leavePerm(g, q, ev); }
+          createTokens(g, { type: 'token', n: 1, creature: false, name: f.name, colors: ['W'], keywords: [], typeLine: 'Token Enchantment — Aura Role', text: 'Enchant creature\nEnchanted creature gets +1/+1 for each enchantment you control.' }, 1, ev, source);
+          const role = g._lastTok; if (role && g.battlefield.includes(role)) { role.attachedTo = t.iid; touch(g); ev.push({ type: 'note', text: `${f.name} is attached to ${t.card.name}`, source }); }
+          break; }
+        case 'tcKwSub': {          // Brallin: "{R}: Target Shark gains trample until end of turn"
+          const pool = [g].concat(otherPlayers(g)).reduce((l, o) => l.concat(o.battlefield.filter(q => !q.phased && isCreaturePerm(q) && matchesFilter(q.card, f.sub))), []);
+          if (!pool.length) break;
+          let t = pool.filter(q => g.battlefield.includes(q) && canAttack(g, q) && !hasKw(g, q, 'trample')).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0] || pool.find(q => g.battlefield.includes(q)) || pool[0];
+          if (g.ask && !g.dry && pool.length > 1) t = decide(g, { kind: 'target', what: 'tcShark', options: pool.slice(), def: t, source }) || t;
+          if (t && !answered(g, t, 'target', source, ev)) { t.eotKw = t.eotKw || new Set(); f.keywords.forEach(k => t.eotKw.add(k)); ev.push({ type: 'note', text: `${t.card.name} gains ${f.keywords.join(' and ')} until end of turn`, source }); }
+          break; }
+        case 'tcBreya': {          // Breya, Etherium Shaper: choose one: 3 damage to target player or planeswalker, target creature gets -4/-4, you gain 5 life
+          const pick = tcBreyaPick(g, source, true) || { mode: g.life <= 25 ? 2 : 0 };
+          let m = pick.mode;
+          if (g.ask && !g.dry) { const modes = [[{ type: 'damage', n: 3, any: false, crime: true }], [{ type: 'tcShrink', n: 4 }], [{ type: 'gainLife', n: 5 }]], texts = ['Deal 3 damage to target player or planeswalker', 'Target creature gets -4/-4 until end of turn', 'You gain 5 life'], opts = modes.map((mode, i) => ({ mode, v: i === m ? 9 : 0, text: texts[i] }));
+            const ch = decide(g, { kind: 'mode', options: opts, def: [opts[m]], multi: true, pick: 1, f, source }); const c1 = Array.isArray(ch) ? ch[0] : ch; if (c1) m = opts.findIndex(o => o === c1 || o.mode === c1.mode); }
+          if (m === 0) applyEffects(g, [{ type: 'damage', n: 3, any: false, crime: true }], source, ev, subject);
+          else if (m === 1) applyEffects(g, [{ type: 'tcShrink', n: 4, pickT: pick.kill ? pick.kill.t : null }], source, ev, subject);
+          else applyEffects(g, [{ type: 'gainLife', n: 5 }], source, ev, subject);
+          break; }
+        case 'tcShrink': {          // target creature gets -N/-N until end of turn: it dies when its toughness would be 0 or less, otherwise it is smaller for the turn
+          const all = [g].concat(otherPlayers(g)).reduce((l, o) => l.concat(o.battlefield.filter(q => !q.phased && isCreaturePerm(q) && targetable(o, q)).map(q => ({ o, q }))), []);
+          if (!all.length) break;
+          const theirs = all.filter(x => x.o !== g), score = x => (toughnessOf(x.o, x.q) - (x.q.dmg || 0) <= f.n ? 100 : 0) + threat(x.o, g, x.q);
+          let pick = (f.pickT && all.find(x => x.q === f.pickT)) || theirs.sort((x, y) => score(y) - score(x))[0] || all[0];
+          if (g.ask && !g.dry && all.length > 1) { const t = decide(g, { kind: 'target', what: 'tcShrink', options: all.map(x => x.q), def: pick.q, source }); pick = all.find(x => x.q === t) || pick; }
+          const { o, q } = pick; if (answered(g, q, 'damage', source, ev)) break;
+          q.eotP = (q.eotP || 0) - f.n; q.eotT = (q.eotT || 0) - f.n; touch(o);
+          ev.push({ type: 'note', text: `${q.card.name} gets -${f.n}/-${f.n} until end of turn`, source });
+          if (toughnessOf(o, q) - (q.dmg || 0) <= 0) { ev.push({ type: 'note', text: `${q.card.name} dies`, source }); leavePerm(o, q, ev); flushLeaves(o, ev); }
+          break; }
         case 'untapSelf': if (source && g.battlefield.includes(source) && source.tapped) { source.tapped = false; touch(g); ev.push({ type: 'note', text: `${source.card.name} untaps`, source }); } break;          // Steelfin Whale
         case 'blightThen': {          // Scuzzback Scrounger: "you may blight 1" (a -1/-1 counter on a creature you control); if you do, the rest. The autopilot blights a creature that survives it, the one it values least
           const vs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && toughnessOf(g, q) - (q.dmg || 0) > 1).sort((x, y) => creatureValue(g, x) - creatureValue(g, y)), v = vs[0];
@@ -13830,10 +13880,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     (a.activated || []).forEach(ab => {
       const c0 = abCost0(g, p, ab), xs = ab.cost.x ? Math.max(0, Math.floor(((ab.wb ? allUnits(g).concat(wbUnits(g, false)) : allUnits(g)).filter(u => !(ab.tap && u.src === p)).length - c0.generic - c0.pips.length) / ab.cost.x)) : 0;          // {T} is part of the cost: its own mana cannot pay
       const c = ab.wb ? Object.assign({}, ab.cost.x ? { generic: c0.generic + xs * ab.cost.x, pips: c0.pips, x: 0 } : c0, { wb: true }) : ab.cost.x ? { generic: c0.generic + xs * ab.cost.x, pips: c0.pips, x: 0 } : c0;          // T-104: a waterbend cost may be paid with taps
-      const why = blocked || (ab.only ? actOnlyWhy(g, p, ab) : null) || (ab.sacTreasure && !g.battlefield.some(q => q.token && /Treasure/.test(q.card.name || '')) ? 'it needs a Treasure' : null) || (ab.sacGoblin && !g.battlefield.some(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')) ? 'it needs a Goblin' : null) || (ab.tap ? sickTap(g, p) : null) || (ab.sacFood && foodsOf(g).length < ab.sacFood ? `it needs ${ab.sacFood === 1 ? 'a Food' : ab.sacFood + ' Foods'}` : null) || (ab.remCounter && (p.counters || 0) < ab.remCounter ? 'it has no +1/+1 counter to remove' : null) || (ab.cost.x && xs < 1 ? 'not enough mana' : null) || (ab.gate && !ab.remCounter && !abilityGate(g, p, ab) ? 'not now' : null);          // (a person decides for themselves when to spend a counter)
+      const why = blocked || (ab.xc ? xcWhy(g, p, ab) : null) || (ab.only ? actOnlyWhy(g, p, ab) : null) || (ab.sacTreasure && !g.battlefield.some(q => q.token && /Treasure/.test(q.card.name || '')) ? 'it needs a Treasure' : null) || (ab.sacGoblin && !g.battlefield.some(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')) ? 'it needs a Goblin' : null) || (ab.tap ? sickTap(g, p) : null) || (ab.sacFood && foodsOf(g).length < ab.sacFood ? `it needs ${ab.sacFood === 1 ? 'a Food' : ab.sacFood + ' Foods'}` : null) || (ab.remCounter && (p.counters || 0) < ab.remCounter ? 'it has no +1/+1 counter to remove' : null) || (ab.cost.x && xs < 1 ? 'not enough mana' : null) || (ab.gate && !ab.remCounter && !abilityGate(g, p, ab) ? 'not now' : null);          // (a person decides for themselves when to spend a counter)
       let me = null;
       add(ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), ab.text.split(':')[0], why || (ab.tap ? (() => { p.tapped = true; const r = payWhy(c); p.tapped = false; return r; })() : payWhy(c)), ev => {
         let X = xs; if (xs > 1 && g.ask) { const opts = []; for (let k = 1; k <= xs; k++) opts.push(k); X = decide(g, { kind: 'x', options: opts, def: xs, source: p }); }          // {X} in the cost: you choose X
+        let xcDone = null; if (ab.xc) { xcDone = xcPay(g, p, ab, ev); if (!xcDone) return; }          // TC1: an extra cost (tap a Wizard, discard, sacrifice artifacts) is chosen before the rest is paid
         if (ab.tap) p.tapped = true;
         const prev = g._payFor; g._payFor = { abilityOf: p }; pay(g, ab.cost.x ? { generic: c0.generic + X * ab.cost.x, pips: c0.pips, x: 0, wb: ab.wb } : c); g._payFor = prev;
         if (ab.only && ab.only.some(c => c.k === 'once')) p.onceUsed = Object.assign({}, p.onceUsed, { [ab.text]: g.turn });          // T-139: once each turn
@@ -14844,6 +14895,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (p.card.a.abbey && g.battlefield.filter(q => q.token && isCreaturePerm(q) && powerOf(g, q) <= 2).length >= 5) continue;          // Westvale Abbey keeps its mana to become Ormendahl
         if (p.card.a.isArtifact && stonyOn(g)) continue;                                                // Stony Silence
         if ((g.opp || g.needleSeen) && abilBlocked(g, p, false)) continue;          // Karn, Linvala, Pithing Needle, Grand Abolisher
+        if (ab.xc) { tcAuto(g, p, ab, ev); continue; }          // TC1: abilities with an extra cost have their own autopilot rules
         if (ab.key ? p.abUsed && p.abUsed[ab.key] === g.turn : p.actUsed === g.turn) continue;
         if (ab.exhaust && p.exhausted) continue;
         if (ab.late && !g.combatDone) continue;                                                    // scry and the like: with the mana left at the end of the turn
@@ -16103,7 +16155,7 @@ g.actSeq = (g.actSeq || 0) + 1;
             const who = t.who === '~' ? q : g.battlefield.find(x => x.iid === q.attachedTo);
             if (who && hitters.includes(who)) { if (t.fx.some(f => f.type === 'breathFury' || f.type === 'convertEoc' || f.type === 'extraCombat')) fireNow(g, t, q, ev, who); else fire(g, t, q, ev, who); }          // Breath of Fury, Port Razer: at once, so the extra combat is counted when this combat ends
           } else if (/one or more/.test(t.who)) { if ((!t.hitFilter || hitters.some(h => matchesFilter(h.card, t.hitFilter))) && (!t.hitNot || hitters.some(h => !matchesFilter(h.card, t.hitNot))) && (!t.hitArtifact || hitters.some(h => h.card.a.isArtifact)) && (!t.pumped || hitters.some(h => powerOf(g, h) > (h.card.a.power || 0)))) fire(g, t, q, ev, null); }
-          else if (hitters.length) { const wf = t.who.replace(/^a /, '').replace(/ you control$/, ''); hitters.filter(h => matchesFilter(h.card, wf) && (!t.minDmg || Math.max(0, powerOf(g, h)) >= t.minDmg) && (!t.tokenOnly || h.token) && (!t.nontokenOnly || !h.token) && (!t.modified || isModified(g, h))).slice(0, t.tokenOnly ? 6 : 999).forEach(h => fire(g, t, q, ev, h, t.fx.some(f => f.thatMany) ? Math.max(0, powerOf(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1) : undefined)); }          // Sakiko: "that much" is the damage that creature dealt
+          else if (hitters.length) { const wf = t.who.replace(/^a /, '').replace(/ you control$/, ''); hitters.filter(h => matchesFilter(h.card, wf) && (!t.minDmg || Math.max(0, powerOf(g, h)) >= t.minDmg) && (!t.tokenOnly || h.token) && (!t.nontokenOnly || !h.token) && (!t.modified || isModified(g, h)) && (!t.enchanted || g.battlefield.some(x => x.attachedTo === h.iid && x.card.a.isEnchantment))).slice(0, t.tokenOnly ? 6 : 999).forEach(h => fire(g, t, q, ev, h, t.fx.some(f => f.thatMany) ? Math.max(0, powerOf(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1) : undefined)); }          // Sakiko: "that much" is the damage that creature dealt
         }
       }
       priorityRound(g, 'damage', ev);
@@ -19119,6 +19171,78 @@ g.actSeq = (g.actSeq || 0) + 1;
   // Every choice below is the autopilot's own unless the game has a chooser: g.ask, set only on a seat a person plays. A choice is
   // { kind, options, def, ... } where def is what the autopilot picks; the chooser returns one of the options (or def). Dry runs never ask,
   // and no simulated game has a chooser, so Monte Carlo runs and all-autopilot games take exactly the path they always took.
+
+  // ---- TEACH commanders slice 1 (TC1): the extra cost of an activated ability (ab.xc): tap an untapped Wizard (Azami), discard a card (Anje), sacrifice two artifacts (Breya), or a
+  // Shark to aim at (Brallin). xcWhy says why it can't be paid, xcPay chooses and pays it for a person's menu, tcAuto is the autopilot's use of it.
+  const tcCands = (g, p, ab) => {
+    const x = ab.xc;
+    if (x.k === 'tap') return g.battlefield.filter(q => !q.tapped && !q.phased && isCreaturePerm(q) && matchesFilter(q.card, x.type) && !(ab.tap && q === p));          // not {T}: a summoning-sick Wizard (or Azami herself) can be tapped
+    if (x.k === 'discard') return g.hand.slice();
+    if (x.k === 'sac') return g.battlefield.filter(q => !q.phased && q.card.a.isArtifact);
+    return [g].concat(otherPlayers(g)).reduce((l, o) => l.concat(o.battlefield.filter(q => !q.phased && isCreaturePerm(q) && matchesFilter(q.card, x.sub))), []);          // 'sub': a creature of that type to aim at
+  };
+  const tcWorth = (g, q) => isCreaturePerm(q) ? creatureValue(g, q) : (q.token ? 0.5 : 1) + (q.card.a.mv || 0) * 0.6 + (q.card.a.produce ? 2 : 0) + (q.card.a.activated.length ? 1.5 : 0) + (q.card.a.triggers.length ? 1 : 0);
+  function xcWhy(g, p, ab) {
+    const x = ab.xc, n = x.n || 1;
+    if (tcCands(g, p, ab).length >= n) return null;
+    return x.k === 'tap' ? `you control no untapped ${x.type[0].toUpperCase() + x.type.slice(1)}` : x.k === 'discard' ? 'your hand is empty' : x.k === 'sac' ? `you need ${n === 1 ? 'an artifact' : n + ' artifacts'} to sacrifice` : `there is no ${x.sub[0].toUpperCase() + x.sub.slice(1)} to target`;
+  }
+  // choose (a person is asked, the autopilot takes the cheapest) and pay the extra cost; the chosen ones, or null when it can't be paid or the person cancels
+  function xcPay(g, p, ab, ev) {
+    const x = ab.xc, n = x.n || 1; if (x.k === 'sub') return [];
+    let pool = tcCands(g, p, ab); if (pool.length < n) return null;
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      pool.sort(x.k === 'discard' ? (a, b) => discardValue(g, a) - discardValue(g, b) : (a, b) => tcWorth(g, a) - tcWorth(g, b));
+      let pick = pool[0];
+      if (g.ask && !g.dry && pool.length > 1) pick = decide(g, x.k === 'tap' ? { kind: 'target', what: 'tcTap', options: pool.slice(), def: pick, source: p } : x.k === 'discard' ? { kind: 'discard', options: pool.slice(), def: pick, source: p } : { kind: 'sacrifice', what: 'artifact', ability: p.card.name, options: pool.slice(), def: pick, optional: true, source: p });
+      if (!pick || !pool.includes(pick)) return null;
+      out.push(pick); pool = pool.filter(q => q !== pick);
+    }
+    for (const q of out) {
+      if (x.k === 'tap') { q.tapped = true; ev.push({ type: 'note', text: `${p.card.name}: tapped ${q.card.name}`, source: p }); }
+      else if (x.k === 'discard') { g.hand.splice(g.hand.indexOf(q), 1); g.graveyard.push(q); ev.push({ type: 'note', text: `${p.card.name}: discarded ${q.card.name}`, source: p }); madness(g, q, ev); }
+      else { sacPerm(g, q, ev); }
+    }
+    if (x.k === 'sac') flushLeaves(g, ev);
+    return out;
+  }
+  // can the autopilot use it now, and is it worth it? (one use per call; the loops below repeat while it is)
+  function tcWorthIt(g, p, ab) {
+    const x = ab.xc;
+    if (g.dry || xcWhy(g, p, ab)) return false;
+    if (ab.tap && (p.tapped || (p.sick && isCreaturePerm(p) && !hasKw(g, p, 'haste')))) return false;
+    if (x.gate === 'azami') return g.combatDone && g.library.length > 0 && g.hand.length < 7;          // Azami: the Wizards that did not attack, after combat, while the hand is short of seven
+    if (x.gate === 'loot') { if (!g.combatDone || !g.library.length) return false; const w = tcCands(g, p, ab).sort((a, b) => discardValue(g, a) - discardValue(g, b))[0]; return !!w && (discardValue(g, w) <= 2 || !!w.card.a.madness); }          // Anje: only a card the hand does not want (or one with madness, which untaps her)
+    if (x.gate === 'shark') return !g.combatDone && g.activeTurn !== false && g.battlefield.some(q => isCreaturePerm(q) && matchesFilter(q.card, x.sub) && canAttack(g, q) && !hasKw(g, q, 'trample')) && g.opp && g.opp.battlefield.some(q => isCreaturePerm(q) && !q.tapped);
+    if (x.gate === 'breya') return !!tcBreyaPick(g, p, true);
+    return false;
+  }
+  function tcAuto(g, p, ab, ev) {
+    if (g.opp || g.needleSeen) if (abilBlocked(g, p, false)) return;
+    for (let k = 0; k < 8 && g.battlefield.includes(p); k++) {
+      if (!tcWorthIt(g, p, ab)) return;
+      const c = abCost0(g, p, ab), prev = g._payFor; g._payFor = { abilityOf: p };
+      let okMana; try { okMana = canPay(c, allUnits(g)); } finally { g._payFor = prev; }
+      if (!okMana) return;
+      if (ab.tap) p.tapped = true;
+      const got = xcPay(g, p, ab, ev); if (!got) { if (ab.tap) p.tapped = false; return; }
+      { const pv = g._payFor; g._payFor = { abilityOf: p }; const ok = pay(g, c) != null; g._payFor = pv; if (!ok) return; }
+      ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) magdaTap(g, p, ev);
+      applyEffects(g, ab.fx, p, ev, null);
+      if (ab.tap || ab.xc.gate === 'breya') return;
+    }
+  }
+  // Breya's choice for the autopilot: a creature that -4/-4 kills, lethal damage, or the life when it is low; spare, cheap artifacts only
+  function tcBreyaPick(g, p, gate) {
+    const arts = tcCands(g, p, { xc: { k: 'sac' } }).sort((a, b) => tcWorth(g, a) - tcWorth(g, b)).slice(0, 2);
+    if (arts.length < 2 || !arts.every(q => q.token || q !== p && tcWorth(g, q) <= 2.5)) return null;
+    const kill = otherPlayers(g).reduce((best, o) => { const t = o.battlefield.filter(q => isCreaturePerm(q) && targetable(o, q) && toughnessOf(o, q) - (q.dmg || 0) <= 4).sort((x, y) => threat(o, g, y) - threat(o, g, x))[0]; return t && threat(o, g, t) >= 2.5 && (!best || threat(o, g, t) > threat(best.o, g, best.t)) ? { o, t } : best; }, null);
+    if (kill) return { mode: 1, kill };
+    if (oppLifeLeft(g) <= 3) return { mode: 0 };
+    if (g.life <= 10) return { mode: 2 };
+    return null;
+  }
   function decide(g, d) { if (!g.ask || g.dry) return d.def; const r = g.ask(g, d); return r === undefined ? d.def : r; }
   function tutorOptions(g, f) { return (f.yard ? g.library.concat(g.graveyard) : g.library).filter(i => tutorMatches(i, f.filters) && !(f.colorless && colorsOf(g, i.card).length) && !(f.maxMv != null && (i.card.a.mv || 0) > f.maxMv) && !(f.eqMv != null && (i.card.a.mv || 0) !== f.eqMv) && !(f.manaCost && !f.manaCost.test(i.card.mana_cost || '')) && !(f.notLand && i.card.a.isLand) && !(f.permanent && (!i.card.a.isPermanent || i.card.a.isLand && !f.lands))); }          // (the seated person's search fan: the same rules as the autopilot's)
   function pickSearch(g, t, f, source) { if (t && g.ask) t.inst = decide(g, { kind: 'search', options: tutorOptions(g, f), def: t.inst, f, source }); return t; }

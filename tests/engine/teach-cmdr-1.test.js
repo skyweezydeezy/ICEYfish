@@ -1,0 +1,137 @@
+// TEACH commanders, slice 1 (lines 1-50 of the owner's list). Batch 1: the activated and triggered lines the engine had ignored or only half read:
+// Azami (tap an untapped Wizard: draw), Anje Falkenrath (loot, madness untap), Brallin (target Shark gains trample), Captain Sisay (legendary tutor),
+// Breya (sacrifice two artifacts, choose one), Cormela (dies: instant or sorcery back), Ellivere (an enchanted creature hits a player: draw).
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..', '..');
+const G = require(path.join(ROOT, 'goldfish', 'static', 'sim.js')), D = require(path.join(ROOT, 'goldfish', 'static', 'decide.js'));
+const DS = path.join(ROOT, 'goldfish', 'static', 'data', 'sets');
+const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), store = {};
+idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
+const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
+const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
+const NAMES = ['Azami, Lady of Scrolls', 'Cecily, Haunted Mage', 'Anje Falkenrath', 'Brallin, Skyshark Rider', 'Marauding Mako', 'Captain Sisay', 'Breya, Etherium Shaper', 'Cormela, Glamour Thief', 'Ellivere of the Wild Court',
+  'Fiery Temper', 'Lightning Bolt', 'Sol Ring', 'Mind Stone', 'Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Elvish Mystic', 'Counterspell', 'Shabraz, the Skyshark', 'Goblin Chieftain'];
+const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
+const deck = G.buildDeck(cards, base.tokens);
+const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
+let pass = 0, fail = 0;
+const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
+const by = n => { const c = deck.unique.find(c => c.name === n); if (!c) throw new Error('card not in the test deck: ' + n); return c; };
+const bare = seed => { const g = G.newGame(deck, O, seed || 3); g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.library = g.library.slice(0, 40); return g; };
+const inst = (g, n) => ({ iid: g.nextIid++, card: by(n) });
+const putOn = (g, n, o) => { const p = G.enterWithTriggers(g, inst(g, n), {}, [], o); p.sick = false; p.tapped = false; p.enteredTurn = 1; return p; };
+const T = (name, fn) => { try { fn(); } catch (e) { check(name + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } };
+const seated = (g, answer, play) => { const qs = []; g.ask = (gg, d) => { const q = D.question(gg, d); qs.push({ d, q }); return answer ? answer(d, q) : undefined; }; try { play(); } finally { g.ask = null; } return qs; };
+const menu = (g, p, re) => G.abilityMenu(g, p).findIndex(x => re.test(x.label));
+const lands = (g, n, name) => { for (let i = 0; i < n; i++) putOn(g, name || 'Mountain'); };
+
+T('coverage: every line of the batch reads ok', () => {
+  for (const n of ['Azami, Lady of Scrolls', 'Anje Falkenrath', 'Brallin, Skyshark Rider', 'Captain Sisay', 'Breya, Etherium Shaper', 'Cormela, Glamour Thief', 'Ellivere of the Wild Court']) {
+    const bad = by(n).a.coverage.filter(r => r.status !== 'ok' && r.status !== 'neutral');
+    check(n + ': no ignored or approximated line', bad.length === 0, bad.map(r => r.status + ' ' + r.text.slice(0, 40)).join('; '));
+  }
+});
+
+T('Azami: tap an untapped Wizard you control: draw a card', () => {
+  const g = bare(); const az = putOn(g, 'Azami, Lady of Scrolls'); const ce = putOn(g, 'Cecily, Haunted Mage'); az.sick = true; ce.sick = true;          // summoning sick Wizards can be tapped: it is not the {T} symbol
+  const h0 = g.hand.length, i = menu(g, az, /Draw a card/);
+  check('the menu lists it, usable with two untapped Wizards (both summoning sick)', i >= 0 && G.abilityMenu(g, az)[i].ok, i);
+  const qs = seated(g, d => d.what === 'tcTap' ? ce : undefined, () => G.useAbility(g, az, i));
+  check('a person chooses which Wizard to tap (Cecily), draws a card', qs.some(x => x.d.what === 'tcTap' && x.d.options.length === 2) && ce.tapped && !az.tapped && g.hand.length === h0 + 1, `${g.hand.length - h0} drawn`);
+  const w = bare(); const a2 = putOn(w, 'Azami, Lady of Scrolls'); const j = menu(w, a2, /Draw a card/);
+  G.useAbility(w, a2, j); const k = menu(w, a2, /Draw a card/);
+  check('with the only Wizard tapped it can no longer be used and says why', !G.abilityMenu(w, a2)[k].ok && /untapped Wizard/.test(G.abilityMenu(w, a2)[k].why || ''), G.abilityMenu(w, a2)[k].why);
+  const x = bare(); const a3 = putOn(x, 'Azami, Lady of Scrolls'); putOn(x, 'Cecily, Haunted Mage'); const h1 = x.hand.length; x.combatDone = true; G.useAbilities(x);
+  check('the autopilot taps both Wizards after combat and draws two cards', x.hand.length === h1 + 2 && a3.tapped, x.hand.length - h1);
+  const y = bare(); putOn(y, 'Azami, Lady of Scrolls'); const h2 = y.hand.length; G.useAbilities(y);
+  check('before combat the autopilot keeps the Wizards untapped (they may attack)', y.hand.length === h2);
+});
+
+T('Anje Falkenrath: {T}, discard a card: draw a card; discarding a madness card untaps her', () => {
+  const g = bare(); const an = putOn(g, 'Anje Falkenrath'); const m = inst(g, 'Fiery Temper'), b = inst(g, 'Lightning Bolt'); g.hand = [m, b];
+  const i = menu(g, an, /Draw a card/);
+  check('the menu lists the loot', i >= 0 && G.abilityMenu(g, an)[i].ok);
+  const qs = seated(g, d => d.kind === 'discard' ? b : undefined, () => G.useAbility(g, an, i));
+  check('a person chooses the discard (Lightning Bolt): it goes to the graveyard, a card is drawn, Anje is tapped', qs.some(x => x.d.kind === 'discard') && g.graveyard.some(c => c === b) && g.hand.length === 2 && an.tapped, `${g.hand.length} in hand`);
+  const h = bare(); const an2 = putOn(h, 'Anje Falkenrath'); const m2 = inst(h, 'Fiery Temper'); h.hand = [m2]; h.battlefield.filter(q => q.asLand).forEach(q => { q.tapped = true; });          // no mana: Madness can't be paid
+  const j = menu(h, an2, /Draw a card/); seated(h, d => d.kind === 'discard' ? m2 : undefined, () => G.useAbility(h, an2, j));
+  check('discarding a card with madness untaps Anje (she can loot again)', !an2.tapped && h.graveyard.includes(m2), `tapped ${an2.tapped}`);
+  const w = bare(); const an3 = putOn(w, 'Anje Falkenrath'); w.hand = [inst(w, 'Mountain')]; const k = menu(w, an3, /Draw a card/); G.useAbility(w, an3, k);
+  check('a card without madness leaves her tapped', an3.tapped);
+  const e = bare(); const an4 = putOn(e, 'Anje Falkenrath'); e.hand = []; const q = menu(e, an4, /Draw a card/);
+  check('with an empty hand the loot is not offered', !G.abilityMenu(e, an4)[q].ok && /hand is empty/.test(G.abilityMenu(e, an4)[q].why || ''), G.abilityMenu(e, an4)[q].why);
+});
+
+T("Brallin, Skyshark Rider: {R}: target Shark gains trample", () => {
+  const g = bare(); const br = putOn(g, 'Brallin, Skyshark Rider'); lands(g, 2, 'Mountain');
+  const i0 = menu(g, br, /Target Shark gains trample/);
+  check('with no Shark on the battlefield it is listed but not usable', i0 >= 0 && !G.abilityMenu(g, br)[i0].ok && /Shark/.test(G.abilityMenu(g, br)[i0].why || ''), G.abilityMenu(g, br)[i0].why);
+  const mk = putOn(g, 'Marauding Mako'); const sh = putOn(g, 'Shabraz, the Skyshark');
+  const i = menu(g, br, /Target Shark gains trample/);
+  const qs = seated(g, d => d.what === 'tcShark' ? mk : undefined, () => G.useAbility(g, br, i));
+  check('a person chooses which Shark (Marauding Mako, not Shabraz): it has trample, the other does not', qs.some(x => x.d.what === 'tcShark' && x.d.options.length === 2) && G.hasKw(g, mk, 'trample') && !G.hasKw(g, sh, 'trample'));
+});
+
+T('Captain Sisay: {T}: search for a legendary card', () => {
+  const g = bare(); const sy = putOn(g, 'Captain Sisay'); g.library.unshift(inst(g, 'Elvish Mystic')); g.library.push(inst(g, 'Goblin Chieftain'));
+  const i = menu(g, sy, /Search your library for a legendary card/);
+  check('listed and usable', i >= 0 && G.abilityMenu(g, sy)[i].ok, i);
+  const lib0 = g.library.length; const qs = seated(g, d => d.kind === 'search' ? (d.options || []).find(o => /Anje|Azami|Cecily|Brallin|Breya|Cormela|Ellivere|Sisay/.test(o.card ? o.card.name : o.name || '')) : undefined, () => G.useAbility(g, sy, i));
+  check('it finds a legendary card into the hand and taps Sisay', g.hand.some(c => c.card.a.isLegendary) && g.library.length === lib0 - 1 && sy.tapped, g.hand.map(c => c.card.name).join(','));
+  check('a person was offered only legendary cards', qs.some(x => x.d.kind === 'search' && (x.d.options || []).length && (x.d.options || []).every(o => (o.card || o).a ? (o.card || o).a.isLegendary : true)), qs.length);
+});
+
+T('Breya: {2}, sacrifice two artifacts: choose one', () => {
+  const g = bare(); const br = putOn(g, 'Breya, Etherium Shaper'); lands(g, 2, 'Mountain');
+  const sr = putOn(g, 'Sol Ring'), ms = putOn(g, 'Mind Stone');
+  const i = menu(g, br, /Choose one/);
+  check('listed (with the thopter tokens it enters with, four artifacts to give)', i >= 0 && G.abilityMenu(g, br)[i].ok, G.abilityMenu(g, br)[i] && G.abilityMenu(g, br)[i].why);
+  const life = g.life, dmg = g.damage;
+  const qs = seated(g, d => d.kind === 'mode' ? d.options.find(o => /gain 5 life/i.test(o.text)) : d.kind === 'sacrifice' ? d.options.find(o => o === sr || o === ms) : undefined, () => G.useAbility(g, br, i));
+  check('a person is asked for the artifacts (two questions) and the mode (gain 5 life): both artifacts are sacrificed, 5 life gained', qs.filter(x => x.d.kind === 'sacrifice').length === 2 && qs.some(x => x.d.kind === 'mode' && x.d.options.length === 3) && g.life === life + 5 && !g.battlefield.includes(sr) && !g.battlefield.includes(ms), `life +${g.life - life}`);
+  const h = bare(); const b2 = putOn(h, 'Breya, Etherium Shaper'); lands(h, 2, 'Mountain'); const d0 = h.damage; h.battlefield.filter(q => q.token).forEach(q => { q.card.a.isArtifact = true; });
+  const j = menu(h, b2, /Choose one/);
+  seated(h, d => d.kind === 'mode' ? d.options.find(o => /3 damage/i.test(o.text)) : undefined, () => G.useAbility(h, b2, j));
+  check('mode one: 3 damage to the opponent', h.damage === d0 + 3 || (h.opp && h.opp.life <= 37), `damage ${h.damage - d0}`);
+  const e = bare(); const b3 = putOn(e, 'Breya, Etherium Shaper'); lands(e, 2, 'Mountain'); e.battlefield = e.battlefield.filter(q => q === b3 || q.asLand);
+  const k = menu(e, b3, /Choose one/);
+  check('with only Breya herself as an artifact it is not usable (two are needed)', !G.abilityMenu(e, b3)[k].ok && /artifacts/.test(G.abilityMenu(e, b3)[k].why || ''), G.abilityMenu(e, b3)[k].why);
+});
+
+T('Cormela: when she dies, return up to one instant or sorcery from the graveyard to hand', () => {
+  const g = bare(); const co = putOn(g, 'Cormela, Glamour Thief'); const bolt = inst(g, 'Lightning Bolt'); g.graveyard = [bolt];
+  const ev = []; G.leavePerm(g, co, ev); G.flushLeaves(g, ev);
+  check('she dies: Lightning Bolt returns to the hand', g.hand.includes(bolt) && !g.graveyard.includes(bolt), g.hand.map(c => c.card.name).join(','));
+  const h = bare(); const c2 = putOn(h, 'Cormela, Glamour Thief'); const m = inst(h, 'Mountain'); h.graveyard = [m];
+  const e2 = []; G.leavePerm(h, c2, e2); G.flushLeaves(h, e2);
+  check('with no instant or sorcery in the graveyard nothing returns (a land stays)', h.graveyard.includes(m) && !h.hand.includes(m));
+});
+
+T('Ellivere: an enchanted creature you control deals combat damage to a player: draw', () => {
+  const g = bare(); const mk = putOn(g, 'Marauding Mako'); const el = putOn(g, 'Ellivere of the Wild Court');
+  check('the Virtuous Role is attached to the other creature (Marauding Mako)', g.battlefield.some(q => q.attachedTo === mk.iid && q.card.a.isEnchantment), g.battlefield.map(q => q.card.name).join(','));
+  const tr = el.card.a.triggers.find(t => t.enchanted);
+  check('the trigger exists and needs an enchanted creature', !!tr && tr.kinds.includes('combatDamage'));
+  const h0 = g.hand.length; mk.sick = false; el.sick = true; G.combat(g);
+  check('the enchanted Mako connects: a card is drawn (Ellivere herself, unenchanted and sick, does not draw)', g.hand.length === h0 + 1, g.hand.length - h0);
+  const h = bare(); const mk2 = putOn(h, 'Marauding Mako'); const el2 = putOn(h, 'Ellivere of the Wild Court'); h.battlefield = h.battlefield.filter(q => !q.card.a.isEnchantment);
+  const n0 = h.hand.length; mk2.sick = false; el2.sick = true; G.combat(h);
+  check('without the Role on it, a creature that connects draws nothing', h.hand.length === n0, h.hand.length - n0);
+});
+
+T('Ellivere: the Virtuous Role is a real Aura token', () => {
+  const g = bare(); const mk = putOn(g, 'Marauding Mako'); const mk2 = putOn(g, 'Elvish Mystic'); const el = putOn(g, 'Ellivere of the Wild Court');
+  const role = g.battlefield.find(q => /Role/.test(q.card.type_line || '') && q.attachedTo != null);
+  check('one Virtuous Role token exists, attached to a creature that is not Ellivere', !!role && role.attachedTo !== el.iid && role.card.name === 'Virtuous Role', role && role.card.name);
+  const host = g.battlefield.find(q => q.iid === role.attachedTo);
+  check('the enchanted creature gets +1/+1 for each enchantment you control (the Role is one)', G.powerOf(g, host) === (host.card.a.power || 0) + 1, G.powerOf(g, host) + ' vs base ' + host.card.a.power);
+  const other = host === mk ? mk2 : mk;
+  const qs = seated(g, d => d.what === 'tcRole' ? other : undefined, () => G.applyEffects(g, [{ type: 'tcRole', name: 'Virtuous Role' }], el, [], null));
+  const roles = g.battlefield.filter(q => /Role/.test(q.card.type_line || ''));
+  check('a person chooses the creature; a second Role on the same creature replaces the first (only one Role of yours per creature)', qs.some(x => x.d.what === 'tcRole' && x.d.options.length === 2) && roles.length === 2 && roles.filter(r => r.attachedTo === other.iid).length === 1, roles.map(r => r.attachedTo).join(','));
+  const ev = []; G.applyEffects(g, [{ type: 'tcRole', name: 'Virtuous Role' }], el, ev, null); G.applyEffects(g, [{ type: 'tcRole', name: 'Virtuous Role' }], el, ev, null);
+  check('the same creature twice: still one Role on it', g.battlefield.filter(q => /Role/.test(q.card.type_line || '') && q.attachedTo === host.iid).length <= 1);
+});
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);
