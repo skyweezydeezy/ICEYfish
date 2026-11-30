@@ -122,26 +122,29 @@
   }
   const steps = ev => (ev || []).map(e => { const c = caption(e); return c && Object.assign(c, { e }); }).filter(Boolean);
   const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const DWELLS = [0.6, 1.2, 2, 3];
+  // The slow replay of a winning turn is a deliberate slow-mo: every step with a card (cast, land, ability, trigger...) stays 7 s, a step without one 3.5 s.
+  // Nothing changes that: not the 🐢…🐇 pace, not a saved setting (the old 0.6…3 s menu is gone). Step with Next / Prev to go faster.
+  const STEP_SEC = 7, BARE_SEC = 3.5;
   // show a dock for the events `ev`; resolves when the person reaches the end, closes it, or Skip. o: { ev, cardEl, cue(e), scale(), frame(e, i, n), end() }
   function slow(o) {
     const list = steps(o.ev); if (!list.length) return Promise.resolve();
     const host = o.host || document.body, RM = reduced();
-    let i = 0, play = !RM, timer = 0, dwell = +(localStorage.getItem('isf_slowdwell') || 1.2); if (!DWELLS.includes(dwell)) dwell = 1.2;
+    let i = 0, play = !RM, timer = 0;
     return new Promise(done => {
       const el = document.createElement('div'); el.className = 'cs-sl'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Slow replay');
-      el.innerHTML = '<span class="cs-slc"></span><div class="cs-slt"><span class="cs-sln"></span><span class="cs-slx" aria-live="polite"></span></div>' +
+      el.innerHTML = '<span class="cs-slc"></span><div class="cs-slt"><span class="cs-sln"></span><span class="cs-slx" aria-live="polite"></span><span class="cs-slo"></span></div>' +
         '<div class="cs-slb"><button class="cs-slp ghost" type="button" aria-label="Previous step">‹ Prev</button><button class="cs-slpl primary" type="button"></button><button class="cs-sln2 primary" type="button">Next ›</button>' +
-        `<select class="cs-sld" aria-label="Pause on each step" title="Pause on each step">${DWELLS.map(d => `<option value="${d}"${d === dwell ? ' selected' : ''}>${d} s</option>`).join('')}</select>${o.explain ? '<button class="cs-slex ghost" type="button" title="Explain the combo">💡 Explain</button>' : ''}<button class="cs-slx2 ghost" type="button" aria-label="Close">✕</button></div>`;
+        `<span class="cs-slsec" title="Slow motion: 7 seconds on every card, Next goes faster">7 s a card</span>${o.explain ? '<button class="cs-slex ghost" type="button" title="Explain the combo">💡 Explain</button>' : ''}<button class="cs-slx2 ghost" type="button" aria-label="Close">✕</button></div>`;
       const mark = n => { document.querySelectorAll('.cs-hl').forEach(x => x.classList.remove('cs-hl')); if (n) document.querySelectorAll('.vs-game .mtg, .table .mtg').forEach(m => { const c = m._card; if (c && same(c.name, n)) m.classList.add('cs-hl'); }); };
       const stop = () => { clearTimeout(timer); timer = 0; };
       const finish = () => { stop(); mark(null); document.removeEventListener('keydown', key, true); document.body.classList.remove('cs-slowing'); el.remove(); if (o.end) { try { o.end(); } catch (x) {} } done(); };          // o.end: the table goes back to the real (final) state
-      const arm = () => { stop(); if (play && !RM) timer = setTimeout(() => document.querySelector('.cs-ov') ? arm() : go(1), dwell * 1000 * ((o.scale && o.scale()) || 1)); };
+      const arm = () => { stop(); if (play && !RM) timer = setTimeout(() => document.querySelector('.cs-ov') ? arm() : go(1), (list[i].card ? STEP_SEC : BARE_SEC) * 1000); };
       function draw() {
         const s = list[i];
         el.querySelector('.cs-sln').textContent = `Step ${i + 1} of ${list.length}`; el.querySelector('.cs-slx').textContent = s.text;
         const c = el.querySelector('.cs-slc'); c.replaceChildren();
         const card = s.card && o.unique && o.unique.find(u => same(u.name, s.card));
+        el.querySelector('.cs-slo').textContent = card ? (card.front_oracle != null ? card.front_oracle : card.oracle_text || '') : '';          // what the card says, under the engine's words for the step
         if (card && o.cardEl) c.appendChild(o.cardEl(card, { eager: true }));
         if (o.frame) { try { o.frame(s.e, i, list.length); } catch (x) {} }          // T-148 snapshots: the table as it stood after this event (frame is given by the page; none = the table stays as it is)
         mark(s.card); if (o.cue) { try { o.cue(s.e || o.ev[0]); } catch (e) {} }
@@ -161,7 +164,6 @@
       el.querySelector('.cs-slpl').onclick = () => { play = !play; draw(); };
       el.querySelector('.cs-slx2').onclick = finish;
       const ex = el.querySelector('.cs-slex'); if (ex) ex.onclick = () => { play = false; draw(); o.explain(); };
-      el.querySelector('.cs-sld').onchange = e => { dwell = +e.target.value; try { localStorage.setItem('isf_slowdwell', dwell); } catch (x) {} arm(); };
       let sx = null; el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
       el.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); }, { passive: true });
       document.addEventListener('keydown', key, true);

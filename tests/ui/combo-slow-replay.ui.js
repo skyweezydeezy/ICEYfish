@@ -16,6 +16,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
       route.fulfill({ status: res.status, headers: { ...c, 'content-type': res.headers.get('content-type') || '' }, body: Buffer.from(await res.arrayBuffer()) });
     } catch (e) { route.abort(); }
   });
+  await ctx.addInitScript(() => { const st = window.setTimeout; window.__tm = []; window.setTimeout = function (fn, ms, ...a) { if (ms >= 3000) window.__tm.push(ms); return st.call(this, fn, ms, ...a); }; });          // records the long timers: the dock's dwell per step
   const PATH = require('path'), SHOTS = PATH.join(__dirname, '..', '..', 'docs', 'mockups', 'combo-slow-replay');
   require('fs').mkdirSync(SHOTS, { recursive: true });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -56,17 +57,31 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   check('Next: step 2', /Step 2 of/.test(await cnt()));
   await p.waitForTimeout(1900);
   check('paused: it stays on the step', /Step 2 of/.test(await cnt()));
-  await p.click('.cs-slpl');
-  const adv = await p.waitForFunction(() => /Step 3 of/.test(document.querySelector('.cs-sln').textContent), null, { timeout: 6000 }).then(() => true, () => false);
-  check('Play: it advances by itself after the dwell (about 1.2 s)', adv);
+  await p.click('.cs-slpl'); await p.evaluate(() => { window.__tm.length = 0; });
+  await p.waitForTimeout(1500);
+  check('Play: it waits 7 s on a card step before it moves on (still on step 2 after 1.5 s)', /Step 2 of/.test(await cnt()));
   await pausePlay();
   await p.keyboard.press('ArrowLeft');
-  check('the left arrow goes back one step', /Step 2 of/.test(await cnt()));
+  check('the left arrow goes back one step', /Step 1 of/.test(await cnt()));
   await p.keyboard.press('ArrowRight');
-  check('the right arrow goes forward one step', /Step 3 of/.test(await cnt()));
-  await p.selectOption('.cs-sld', '3');
-  check('the dwell is adjustable and remembered', await p.evaluate(() => localStorage.getItem('isf_slowdwell')) === '3');
-  await p.selectOption('.cs-sld', '1.2');
+  check('the right arrow goes forward one step', /Step 2 of/.test(await cnt()));
+  // slow motion: 7 s on every step with a card, 3.5 s on one without; the speed slider and the old dwell menu do not change it
+  check('there is no dwell menu any more, and the dock says 7 s a card', (await p.$$('.cs-sld')).length === 0 && /7 s a card/.test(await p.textContent('.cs-sl')));
+  await p.click('.cs-slpl');          // Play on, so each step arms its dwell (recorded by the setTimeout wrapper)
+  while (!/Step 1 of/.test(await cnt())) await p.keyboard.press('ArrowLeft');
+  const seen = [];          // every step from the first: its words, the card's rules text, the dwell armed for it, the battlefield after it
+  for (let k = 0; k < N; k++) {
+    if (k) await p.keyboard.press('ArrowRight');
+    seen.push(await p.evaluate(() => { const pv = window.__isfVersus.duel.game.preview; return { n: document.querySelector('.cs-sln').textContent, text: document.querySelector('.cs-slx').textContent, oracle: document.querySelector('.cs-slo').textContent, hasCard: !!document.querySelector('.cs-slc .mtg'), dwell: window.__tm.slice(-1)[0], bf: pv ? pv.map(s => s.battlefield.map(x => x.card.name)).flat() : null }; }));
+  }
+  check('every step of the winning turn is played: 1 … N, none skipped', seen.length === N && seen.every((x, k) => new RegExp('Step ' + (k + 1) + ' of ' + N).test(x.n)), seen.map(x => x.n).join(' | '));
+  check('each step has its explanation in words', seen.every(x => x.text.length > 5));
+  check('each step with a card shows the card and what it says', seen.some(x => x.hasCard) && seen.filter(x => x.hasCard).every(x => x.oracle.length > 3));
+  check('the pace is 7 s on a step with a card and 3.5 s on one without', seen.every(x => x.dwell === (x.hasCard ? 7000 : 3500)), seen.map(x => x.dwell).join(','));
+  const casts = seen.map((x, k) => ({ k, m: /^Casts (.+?)( \(it goes to the graveyard\))?\.$/.exec(x.text) })).filter(x => x.m && !x.m[2]);
+  const landed = c => seen.findIndex(x => x.bf && x.bf.includes(c.m[1]));
+  check('the cards cast are on the battlefield in the table by the end of their step or soon after', casts.length >= 1 && casts.filter(c => landed(c) >= 0).length >= Math.ceil(casts.length / 2), casts.length + ' casts: ' + casts.map(c => c.m[1] + '→' + landed(c)).join(', '));
+  await pausePlay();
   check('the dock fits on the desktop screen', await p.evaluate(() => { const r = document.querySelector('.cs-sl').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight + 1; }));
   for (let k = 0; k < 40 && !/Done/.test(await p.textContent('.cs-sln2')); k++) await p.keyboard.press('ArrowRight');
   check('the last step says Done', /Done/.test(await p.textContent('.cs-sln2')) && new RegExp('Step ' + N + ' of ' + N).test(await cnt()), await cnt());
