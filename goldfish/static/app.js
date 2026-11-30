@@ -65,7 +65,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
 
   tidy(document.querySelector('main'));
   // ---- T-069: every report box folds to its header (click the header; ▾ shows it). The long reference boxes start folded; on a phone so do the charts.
-  const FOLD_SHUT = /^(Curve wall|Lands & mana|How the engine reads|Sample games|When each card gets played|What a keepable|Play many games|Tags|Lands in your opening|Combos and win|Mirror match|Two-faced|Policy lab|Tune|A\/B test|Swaps|Raise your combo|Play a friend)/i;
+  const FOLD_SHUT = /^(Curve wall|Lands & mana|How the engine reads|Sample games|When each card gets played|What a keepable|Play many games|Tags|Lands in your opening|Combos and win|Mirror match|Two-faced|Policy lab|Tune|A\/B test|Swaps|Raise your combo|Play a friend|Commander cast|Total damage|Board power by)/i;
   const FOLD_SHUT_PHONE = /^(Mana available|Hitting every|Commander cast|Goldfish kill|Total damage|Board power)/i;
   const foldDefault = () => { try { const f = localStorage.getItem('isf_fold'); if (f) return f === 'on'; } catch (e) {} return !navigator.webdriver; };   // scripted browsers keep every box open unless isf_fold = on
   const shutByDefault = title => foldDefault() && (FOLD_SHUT.test(title) || (window.matchMedia('(max-width: 700px)').matches && FOLD_SHUT_PHONE.test(title)));

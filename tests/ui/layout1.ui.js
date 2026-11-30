@@ -44,6 +44,14 @@ const frodo = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.txt'
     await p.evaluate(() => document.querySelector('#tab-duel .rm-box .box-head h2').click()); await p.waitForTimeout(200);
     check(`${name}: ...and a second tap folds it again`, !(await vis(p, '#tab-duel .rm-box .rm-list')));
     check(`${name}: ...a person asking to play opens it (an incoming ask appears)`, await p.evaluate(() => { const b = document.querySelector('#tab-duel .rm-box'); b.querySelector('.rm-incoming').innerHTML = '<div class="rm-ask-in">x wants to play</div>'; return new Promise(r => setTimeout(() => r(!b.classList.contains('box-closed')), 100)); }));
+    // ---- step 3: Simulate
+    await tab(p, 'sim');
+    const st = await p.evaluate(() => [...document.querySelectorAll('#tab-sim > .card-box, #tab-sim .card-box')].map(b => ({ t: ((b.querySelector(':scope > .box-head h2, :scope > h2') || {}).textContent || '').trim(), c: b.classList.contains('box-closed') })));
+    const closed = re => st.filter(x => re.test(x.t)).every(x => x.c) && st.some(x => re.test(x.t));
+    const opened = re => st.filter(x => re.test(x.t)).every(x => !x.c) && st.some(x => re.test(x.t));
+    check(`${name}: Simulate: Commander cast, damage and board power charts start folded`, closed(/^Commander cast/) && closed(/^Total damage/) && closed(/^Board power by/), JSON.stringify(st.filter(x => x.c).map(x => x.t)));
+    check(`${name}: ...sample games and the when-played heatmap start folded`, closed(/^Sample games/) && closed(/^When each card gets played/));
+    check(`${name}: ...the mana, land-drop and kill-turn charts stay open on PC`, name !== 'PC' || (opened(/^Mana available/) && opened(/^Hitting every/) && opened(/^Goldfish kill/)));
     check(`${name}: no page errors`, !p.errs.length, p.errs.join(' | ')); await ctx.close();
   }
   await b.close();
