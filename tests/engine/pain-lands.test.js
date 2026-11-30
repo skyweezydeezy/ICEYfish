@@ -12,6 +12,11 @@ const CARDS = [
   mk('Test Koilos', 'Land', '', '{T}: Add {C}.\n{T}: Add {W} or {B}. This land deals 1 damage to you.', { produced_mana: ['W', 'B', 'C'] }),
   mk('Test Reef', 'Land', '', '{T}: Add {C}.\n{T}: Add {U} or {R}. This land deals 1 damage to you.', { produced_mana: ['U', 'R', 'C'] }),
 ];
+CARDS.push(mk('Test Bosk', 'Land — Forest', '', '({T}: Add {G}.)\n{T}: Add {W} or {B}. This land deals 1 damage to you.', { produced_mana: ['G', 'W', 'B'] }),
+  mk('Test Elves', 'Creature — Elf', '{B}', '{T}: Add {B}. This creature deals 1 damage to you.', { power: '1', toughness: '1', colors: ['B'] }),
+  mk('Test Convert', 'Creature — Phyrexian', '{1}', '{T}, Pay 2 life: Add one mana of any color.', { power: '1', toughness: '1' }),
+  mk('Test Fragment', 'Artifact', '{2}', '{T}: Add one mana of any color. Each player loses 1 life.'),
+  mk('Test Drawer', 'Artifact', '{1}', '{1}, {T}: Draw a card.'));
 for (let i = 0; i < 40; i++) CARDS.push(mk('Plains' + i, 'Basic Land — Plains', '', '{T}: Add {W}.'));
 const table = () => { const deck = G.buildDeck(CARDS, []), deck2 = G.buildDeck(CARDS, []); const p = G.newPod([deck, deck2], [O, O], 5, ['a', 'b'], 0); p.games.forEach(g => { g.turn = 6; g.hand = []; g.battlefield = []; g.command = []; g.floating = []; }); return p; };
 const card = (g, n) => g.deck.unique.find(c => c.name === n);
@@ -58,6 +63,23 @@ const person = (g, p, fn, picks) => { const as = []; let first = null; for (let 
 { const p = table(), g = p.games[0]; D.seat(g); putOn(g, 'Test Koilos'); g.life = 1;
   person(g, p, gs => G.pay(gs[0], cost(1)), [1]); check('a person at 1 life tapping for a colour: possible, and it kills them (the normal rules)', g.life === 0 && g.dead, g.life + ' dead=' + g.dead); }
 { const p = table(), g = p.games[0]; putOn(g, 'Test Koilos'); g.life = 1; G.pay(g, cost(1)); check('autopilot at 1 life: {C} for a generic cost, stays alive', g.life === 1 && !g.dead, g.life); }
+// ---- 4b. the autopilot does not kill itself with a coloured tap when something else can pay
+{ const p = table(), g = p.games[0]; putOn(g, 'Test Koilos'); putOn(g, 'Plains'); g.life = 1;
+  const n = G.pay(g, cost(0, [['W']])); check('autopilot at 1 life, {W}: the Plains pays, the pain land stays untapped', n === 1 && g.life === 1 && !g.dead && g.battlefield.find(q => q.card.name === 'Test Koilos').tapped === false, g.life); }
+{ const p = table(), g = p.games[0]; putOn(g, 'Test Koilos'); g.life = 1;
+  const n = G.pay(g, cost(0, [['W']])); check('autopilot at 1 life, {W}, nothing else can pay: taps it (and dies: the normal rules)', n === 1 && g.life === 0, g.life); }
+{ const p = table(), g = p.games[0]; putOn(g, 'Test Koilos'); putOn(g, 'Test Reef'); g.life = 1;
+  const n = G.pay(g, cost(1, [['W']])); check('autopilot at 1 life, {1}{W}: Koilos for {W} would kill, nothing else makes {W}: dies', n === 2 && g.life <= 0, g.life); }
+// ---- 4c. a land with a free coloured mana (Murmuring Bosk), other sources with a cost on every tap
+{ const p = table(), g = p.games[0]; putOn(g, 'Test Bosk'); g.life = 20; G.pay(g, cost(0, [['G']])); check('Bosk: {G} is free', g.life === 20, g.life); }
+{ const p = table(), g = p.games[0]; putOn(g, 'Test Bosk'); g.life = 20; G.pay(g, cost(0, [['W']])); check('Bosk: {W} costs 1', g.life === 19, g.life); }
+{ const p = table(), g = p.games[0]; putOn(g, 'Test Bosk'); g.life = 20; G.pay(g, cost(1)); check('Bosk: a generic cost is paid with {G}: free', g.life === 20, g.life); }
+{ const p = table(), g = p.games[0]; putOn(g, 'Test Elves'); g.life = 20; G.pay(g, cost(0, [['B']])); check('Elves of Deep Shadow style: 1 damage on every tap', g.life === 19, g.life); }
+{ const p = table(), g = p.games[0]; putOn(g, 'Test Convert'); g.life = 20; const n = G.pay(g, cost(0, [['R']])); check('Myr Convert style: makes any colour, pays 2 life', n === 1 && g.life === 18, g.life); }
+{ const p = table(), g = p.games[0]; putOn(g, 'Test Fragment'); g.life = 20; g.opp.life = 20; const n = G.pay(g, cost(0, [['R']])); check('Cryptolith style: each player loses 1 life', n === 1 && g.life === 19 && g.opp.life === 19, g.life + '/' + g.opp.life); }
+// ---- 4d. the log of a tap made by an ability
+{ const p = table(), g = p.games[0]; putOn(g, 'Test Koilos'); const dr = putOn(g, 'Test Drawer'); g.library = g.deck.unique.slice(0, 5).map(c => ({ iid: g.nextIid++, card: c })); G.touch(g);
+  const ev = G.useAbility(g, dr, 0); check("an ability's payment is logged: 'tapped for {C}: no damage'", !!ev && ev.some(e => /Test Koilos tapped for \{C\}: no damage/.test(e.text || '')), ev && ev.map(e => e.text).filter(Boolean).join('|').slice(0, 200)); }
 // ---- 5. every card of the set data with the pattern
 const all = L.db().all, hits = [];
 const PAT = /(?:^|\n)\{T\}: Add \{C\}\.?(?: \([^)]*\))?(?:\n|$)/;
