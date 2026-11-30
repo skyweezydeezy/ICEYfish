@@ -9,6 +9,9 @@ const SIZES = [['phone 390x844', 390, 844, true], ['phone 844x390', 844, 390, tr
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 (async () => {
+  // a foldable with a horizontal hinge keeps its own Practice rows (hinge row + hand/log row): the last .table rows rule in that media query is the hinge template, after the equal-pile rows
+  { const css = fs.readFileSync(path.join(__dirname, '..', '..', 'goldfish', 'static', 'styles.css'), 'utf8'), t155 = css.indexOf('T-155: the four piles'), fix = css.lastIndexOf('(vertical-viewport-segments: 2) {');
+    check('vertical-segments foldable: the hinge rows come after the equal-pile rows and win', t155 > 0 && fix > t155 && /grid-template-rows: auto repeat\(3, minmax\(0, 1fr\)\) var\(--hingeH\) var\(--s1h\)/.test(css.slice(fix))); }
   const b = await chromium.launch();
   for (const [name, w, h, touch] of SIZES) {
     if (ONLY && !ONLY.some(o => name.includes(o))) continue;
