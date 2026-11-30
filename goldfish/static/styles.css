@@ -1427,6 +1427,13 @@ body.tfocus .fs-drawer { padding-right: calc(var(--fs-r) + 98px); }
 body.tfocus[data-view=table] .hud { margin-right: var(--fs-corner); min-height: 44px; align-items: center; box-sizing: border-box; }
 body.tfocus .vs-opps > .vs-seat:last-child .vs-plate { margin-right: var(--fs-corner); }
 @media (max-width: 700px) { body.tfocus .vs-opps:not(.n1) > .vs-seat:last-child .vs-plate { margin-right: 0; margin-top: 44px; } }          /* a pod's narrow plates drop below the corner instead of shrinking */
+/* T-154: Next turn and + Token in the bottom-right corner of the Practice table, under the exile pile (which gives up the room: it is never overlapped) */
+.table-act { display: none; }
+body.tfocus[data-view=table] .table-act { display: flex; flex-direction: column; gap: 6px; position: fixed; z-index: 290; right: max(2px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 2px); width: 62px; }
+body.tfocus[data-view=table] .table-act button { min-width: 44px; min-height: 44px; width: 100%; padding: 4px; }
+body.tfocus[data-view=table] .table-act .bl { display: none; }
+body.tfocus[data-view=table] #zExile { margin-bottom: 102px; }
+@media (max-height: 560px) and (orientation: landscape) { body.tfocus[data-view=table] .table-act { flex-direction: row; width: auto; } body.tfocus[data-view=table] .table-act button { width: 52px; } body.tfocus[data-view=table] #zExile, body.tfocus[data-view=table] #zGrave { margin-bottom: 52px; } }
 body.tfocus .pz-drawer .pz-goal, body.tfocus .pz-drawer .pz-fold, body.tfocus .pz-drawer .pz-result { margin: 8px 0 0; }
 .pz-result { order: 3; }
 @media (prefers-reduced-motion: reduce) { body.tfocus .fs-drawer, body.tfocus.fs-open .fs-drawer, body.tfocus .fs-handle { transition: none; } }

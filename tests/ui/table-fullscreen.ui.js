@@ -86,6 +86,23 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
       check(`${L}: the handle sits left of the ✕ and is still a 44px tap target`, m.handleLeft && m.handleW >= 44 && m.handleH >= 44, `${m.handleW}x${m.handleH}`);
       check(`${L}: no word is under the handle or the ✕`, m.covered.length === 0, JSON.stringify(m.covered));
     };
+    // T-154: Next turn and + Token sit in the bottom-right corner, on no pile, not on the hand, not on the ✕ or the handle
+    const acts = async L => {
+      const m = await p.evaluate(() => {
+        const R = s => { const e = document.querySelector(s); return e && e.getBoundingClientRect(); };
+        const hit = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+        const ins = k => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-' + k + ':env(safe-area-inset-' + k + ',0px)'; document.body.appendChild(d); const v = parseFloat(getComputedStyle(d)['padding' + k[0].toUpperCase() + k.slice(1)]) || 0; d.remove(); return v; };
+        const W = innerWidth, H = innerHeight, sr = ins('right'), sb = ins('bottom'), out = {};
+        for (const id of ['tNext', 'tToken']) { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); if (!r) { out[id] = null; continue; }
+          const cs = getComputedStyle(e), others = ['#zLibrary', '#zCommand', '#zGrave', '#zExile', '#zHand', '.fs-exit', '.fs-handle'].filter(s => { const o = R(s); return o && o.width > 1 && hit(r, o); });
+          out[id] = { w: Math.round(r.width), h: Math.round(r.height), shown: cs.display !== 'none' && cs.visibility !== 'hidden', inCorner: r.left >= W / 2 && r.top >= H / 2, inside: r.right <= W - sr + 1 && r.bottom <= H - sb + 1, hits: others, drawer: !!e.closest('.fs-drawer') }; }
+        return out;
+      });
+      for (const id of ['tNext', 'tToken']) { const r = m[id]; if (!r) { check(`${L}: ${id} exists`, false); continue; }
+        check(`${L}: ${id} is shown in the bottom-right corner, inside the safe area, outside the drawer`, r.shown && r.inCorner && r.inside && !r.drawer, JSON.stringify(r));
+        check(`${L}: ${id} is a 44px target`, r.w >= 44 && r.h >= 44, `${r.w}x${r.h}`);
+        check(`${L}: ${id} overlaps no pile, the hand, the ✕ or the handle`, r.hits.length === 0, JSON.stringify(r.hits)); }
+    };
     for (const mode of MODES) {
       const label = `${name} ${mode}`;
       try {
@@ -112,7 +129,7 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
           await p.evaluate(() => document.querySelector('.tab[data-tab=table]').click());
           await p.waitForFunction(() => document.body.classList.contains('tfocus'), null, { timeout: 30000 });
           await p.waitForTimeout(600); await p.evaluate(() => window.__isfFocus.hide()); await p.waitForTimeout(400);
-          await shot('practice'); await corner(label);
+          await shot('practice'); await corner(label); await acts(label);
           await filled(label, '#tab-table');
           const s = await strip(label, '#tab-table');
           check(`${label}: no control strip takes permanent space`, s && s.found.length === 0, JSON.stringify(s && s.found));
