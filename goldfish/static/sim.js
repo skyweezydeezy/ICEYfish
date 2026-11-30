@@ -6127,7 +6127,7 @@
   function linkLeave(g, p, ev) {
     if (p.linked && p.linked.length) { (g.linkQueue = g.linkQueue || []).push(...p.linked.map(L => Object.assign({ from: p.card.name }, L))); p.linked = null; }
     if (p.phaseLinked && p.phaseLinked.length) { for (const L of p.phaseLinked) { L.perm.tapped = true; L.owner.battlefield.push(L.perm); touch(L.owner); ev.push({ type: 'note', text: `${p.card.name} left: ${L.perm.card.name} phases in, tapped`, source: null }); } p.phaseLinked = null; }
-    if (p.hostileOn) { const { o, q } = p.hostileOn; if (q.origCard && o.battlefield.includes(q)) { q.card = q.origCard; know(o, q.card); q.origCard = null; q.hostileAura = null; touch(o); ev.push({ type: 'note', text: `${p.card.name} left: ${q.card.name} is itself again`, source: null }); } p.hostileOn = null; }
+    if (p.hostileOn) { const { o, q } = p.hostileOn; if (q.origCard && o.battlefield.includes(q)) { q.card = q.origCard; if (q.blankProd !== undefined) { q.produce = q.blankProd; delete q.blankProd; } know(o, q.card); q.origCard = null; q.hostileAura = null; touch(o); ev.push({ type: 'note', text: `${p.card.name} left: ${q.card.name} is itself again`, source: null }); } p.hostileOn = null; }
     if (p.hostileAura) { const { hg, ap } = p.hostileAura; p.hostileAura = null; if (p.origCard) { p.card = p.origCard; p.origCard = null; } if (hg.battlefield.includes(ap)) { ap.hostileOn = null; removePerm(hg, ap); if (ap.inst) hg.graveyard.push(ap.inst); ev.push({ type: 'note', text: `${ap.card.name} goes to the graveyard (what it enchanted left)`, source: null }); } }
     if (p.oppDrawOnLeave) { p.oppDrawOnLeave = false; for (const o of otherPlayers(g).slice(0, 1)) { draw(o, 1, ev); ev.push({ type: 'note', text: `${p.card.name} left: the other player draws a card`, source: null }); } }
   }
@@ -9647,7 +9647,7 @@
         case 'tidebind': if (g.opp && source && g.battlefield.includes(source)) {          // Tishana's Tidebinder: their best artifact, creature or planeswalker with abilities loses them while it stays
           const d = g.opp, t = d.battlefield.filter(q => (isCreaturePerm(q) || q.card.a.isArtifact || q.card.a.isPlaneswalker) && !q.origCard && !q.asLand && hasAbilities(q.card)).sort((x, y) => threat(d, g, y) - threat(d, g, x))[0];
           if (!t || threat(d, g, t) < 1) break;
-          t.origCard = t.card; t.card = blankCard(g, t.card); t.cv = { over: t.card, base: t.origCard }; know(d, t.card); source.hostileOn = { o: d, q: t }; touch(d); ev.push({ type: 'note', text: `${source.card.name}: ${t.origCard.name} loses all abilities while it stays`, source });
+          t.origCard = t.card; t.card = blankCard(g, t.card); t.cv = { over: t.card, base: t.origCard }; t.blankProd = t.produce || null; t.produce = null; know(d, t.card); source.hostileOn = { o: d, q: t }; touch(d); ev.push({ type: 'note', text: `${source.card.name}: ${t.origCard.name} loses all abilities while it stays`, source });
         } break;
         case 'aminaSwap': if (g.opp && oneOnOne(g)) {          // Aminatou -6, in a 1v1 (a mirror match, or a Duel or pod down to two players): the nonland permanents change hands
           const d = g.opp, mine = g.battlefield.filter(q => !q.asLand && q !== source), theirs = d.battlefield.filter(q => !q.asLand);
@@ -10570,18 +10570,21 @@
           else { const was = q.tapped; q.tapped = true; touch(o); if (!was) tapEvent(o, q, ev); ev.push({ type: 'note', text: `${sName}: tapped ${q.card.name}`, source }); }          // an already tapped permanent does not become tapped again (no Magda Treasure, no Quest counter)
           break; }
         case 'tapMany': {          // CT45: "tap up to N target creatures (and put a stun counter on each)" (Summon: Shiva / Valefor, Vault 112, Origin of Captain America, Scroll of Isildur, Kang Dynasty): a person chooses, the autopilot taps the creatures worth it, targets through tgtGo
-          if (g.dry || lockRec) break;
+          if (g.dry) break;
+          const L = lockRec ? null : tgtLock(g, f);          // the targets were chosen as the ability went on the stack (abilityTargets); at resolution each must still be legal (608.2b)
           const sName = source ? source.card.name : 'Tap', W = f.what || 'creature', N = f.n || 1;
           const all = tuPool(g, 'tap', f.side || 'any', W), groups = f.perOpp ? otherPlayers(g).filter(o => !o.dead).map(o => all.filter(x => x.o === o)) : [all];
           const score = x => x.o === g ? -1 : (f.stun ? 2 + Math.max(0, threat(x.o, g, x.q)) / 4 - (x.q.tapped ? 2 : 0) : tuTapWorth(g, x.o, x.q));
           const taken = [];
-          for (const pool of groups) {
+          if (L) { for (const x of L.ts) { const o = holderOf(g, x.q); if (o && lockLegal(g, x.q, f)) taken.push({ o, q: x.q }); else ev.push({ type: 'note', text: `${x.q.card.name} is no longer a legal target`, source }); } }
+          else for (const pool of groups) {
             if (!pool.length) continue;
             const ranked = pool.map((x, i) => ({ x, i, sc: score(x) })).sort((a, b) => b.sc - a.sc || a.i - b.i);
             let ps = ranked.filter(r => r.sc > (f.upTo === false ? -2 : 0.1)).slice(0, N).map(r => r.x.q);
             if (g.ask && (pool.length > N || f.upTo !== false)) { const pk = decide(g, { kind: 'target', what: 'tapMany', multi: true, pick: N, upTo: f.upTo !== false, min: f.upTo === false ? N : 0, options: pool.map(x => x.q), def: ps, f, source }); if (Array.isArray(pk)) ps = pk.slice(0, N); }
             for (const q of ps) taken.push(pool.find(x => x.q === q));
           }
+          if (lockRec) { lockRec.map.set(f, { ts: taken.map(x => ({ q: x.q })) }); taken.forEach(x => lockRec.taken.add(x.q)); break; }
           for (const { o, q } of taken) {
             if (tgtGo(g, source, q, ev)) continue;
             const was = q.tapped; q.tapped = true; touch(o); if (!was) tapEvent(o, q, ev);
@@ -10590,7 +10593,7 @@
             if (f.draw) q.kangDraw = { who: g, until: turnSeq(g) + 1 };
             if (f.hold === 'next') q.holdNext = true;          // "doesn't untap during its controller's next untap step"
             if (f.hold === 'src' && source) q.holdBy = { o: g, src: source };          // "...for as long as you control ~"
-            if (f.blank && !q.origCard && q.card.a && (hasAbilities(q.card) || q.card.a.kw.size)) { q.origCard = q.card; q.card = blankCard(g, q.card); q.cv = { over: q.card, base: q.origCard }; q.blankEot = true; know(o, q.card); touch(o); }          // "loses all abilities until end of turn": given back in the end step
+            if (f.blank && !q.origCard && q.card.a && (hasAbilities(q.card) || q.card.a.kw.size)) { q.origCard = q.card; q.card = blankCard(g, q.card); q.cv = { over: q.card, base: q.origCard }; q.blankEot = true; q.blankProd = q.produce || null; q.produce = null; know(o, q.card); touch(o); }          // "loses all abilities until end of turn": given back in the end step
             ev.push({ type: 'note', text: `${sName}: ${was ? q.card.name + ' was already tapped' : 'tapped ' + q.card.name}${f.stun ? ', a stun counter on it' : ''}${f.goad ? ', goaded' : ''}${f.hold ? ', it will not untap' + (f.hold === 'next' ? ' next untap step' : ' while ' + source.card.name + ' stays') : ''}${f.blank ? ', it loses all abilities until end of turn' : ''}`, source });
           }
           break; }
@@ -10639,13 +10642,16 @@
           ps.forEach(q => { q.tapped = true; touch(g); tapEvent(g, q, ev); });
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}tapped ${ps.map(q => q.card.name).join(', ')} as the cost`, source }); break; }
         case 'untapTargets': {          // CT45: a person's "untap target ..." ability (Kiora's Follower family, Minamo, Voltaic Key, Thousand-Year Elixir, Staff of Domination, Ioreth, Clock of Omens, Voltaic Construct): legal targets only, the default is the tapped permanent worth most
-          if (g.dry || lockRec) break;
+          if (g.dry) break;
+          const L = lockRec ? null : tgtLock(g, f);          // chosen on activation, checked again at resolution
           const N = f.n || 1, sName = source ? source.card.name : (f.name || 'Untap');
           const pool = tuPool(g, 'untap', f.mine ? 'own' : 'any', null).filter(x => untapMatch(g, x.q, f.what) && !(f.other && x.q === source));
+          if (L) { for (const x of L.ts) { if (!x.q || !holderOf(g, x.q) || !lockLegal(g, x.q, f)) { ev.push({ type: 'note', text: `${x.q ? x.q.card.name : 'The target'} is no longer a legal target`, source }); continue; } const was = x.q.tapped; x.q.tapped = false; touch(holderOf(g, x.q)); ev.push({ type: 'note', text: `${sName}: untapped ${x.q.card.name}${was ? '' : ' (it was not tapped)'}`, source }); } break; }
           if (pool.length < N) { ev.push({ type: 'note', text: `${sName}: not enough legal targets`, source }); break; }
           const ranked = pool.map((x, i) => ({ x, i, sc: x.o === g ? tuUntapWorth(g, x.q) : -1 })).sort((a1, b1) => b1.sc - a1.sc || a1.i - b1.i);
           let ps = ranked.slice(0, N).map(r => r.x.q);
           if (g.ask && pool.length > N) { const pk = decide(g, { kind: 'target', what: 'untapTargets', multi: true, pick: N, upTo: false, options: pool.map(x => x.q), def: ps, f, source }); if (Array.isArray(pk) && pk.length === N) ps = pk; }
+          if (lockRec) { lockRec.map.set(f, { ts: ps.map(q => ({ q })) }); ps.forEach(q => lockRec.taken.add(q)); break; }
           for (const q of ps) { const x = pool.find(y => y.q === q); if (!x || tgtGo(g, source, q, ev)) continue; const was = q.tapped; q.tapped = false; touch(x.o); ev.push({ type: 'note', text: `${sName}: untapped ${q.card.name}${was ? '' : ' (it was not tapped)'}`, source }); }
           break; }
         case 'collectEvidence': {          // CT45: Forensic Researcher: "collect evidence N" is part of the cost: exile cards with total mana value N or more from your graveyard (a person chooses, else the fewest and cheapest to spare)
@@ -12482,6 +12488,7 @@
   function ctlPush(g, q, from, who, eot, src) {
     if (!q.ctl) q.ctlBase = from;
     q.ctl = (q.ctl || []).concat([{ ts: nextTs(g), who, eot: !!eot, src: src == null ? null : src }]);
+    if (q.card && q.card.a && q.card.a.stealWhile && who !== from) for (const x of [g].concat(otherPlayers(g))) { const art = x.battlefield.find(t => t.treacheryBy === q.iid); if (art) sendHome(x, art, q.iid); }          // CT45: Scroll of Isildur: "for as long as you control this Saga": the artifact goes back the moment another player gains control of the Saga
   }
   function controllerOf(g, p) { const c = p.ctl; if (c && c.length && layersOn(g)) { let b = c[0]; for (const e of c) if (e.ts > b.ts) b = e; return b.who; } return g; }
   // control effects (CR 613.1b): Treachery, Insurrection, Captivating Crew, Coercive Recruiter, Hostage Taker, Admiral Beckett Brass, Control Magic, Threaten
@@ -15201,6 +15208,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       add(ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), ab.text.split(':')[0], why || (ab.tap ? (() => { p.tapped = true; const r = payWhy(c); p.tapped = false; return r; })() : payWhy(c)), ev => {
         let X = xs; if ((xs > 1 || (ab.xZero && xs >= 1)) && g.ask) { const opts = []; for (let k = ab.xZero ? 0 : 1; k <= xs; k++) opts.push(k); X = decide(g, { kind: 'x', options: opts, def: xs, source: p }); }          // {X} in the cost: you choose X
         let xcDone = null; if (ab.xc) { xcDone = xcPay(g, p, ab, ev); if (!xcDone) return; }          // TC1: an extra cost (tap a Wizard, discard, sacrifice artifacts) is chosen before the rest is paid
+        const costFx = ab.fx.filter(f => f.type === 'tapCost' || f.type === 'collectEvidence'), effFx = costFx.length ? ab.fx.filter(f => !costFx.includes(f)) : ab.fx;          // CT45: Clock of Omens' "tap two untapped artifacts", Forensic Researcher's "collect evidence 3" are costs: paid now, not when the ability resolves
+        if (costFx.length) applyEffects(g, costFx, p, ev, null);
         if (ab.tap) p.tapped = true;
         const prev = g._payFor; g._payFor = { abilityOf: p }; pay(g, ab.cost.x ? { generic: c0.generic + X * ab.cost.x, pips: c0.pips, x: 0, wb: ab.wb } : c); g._payFor = prev;
         if (ab.only && ab.only.some(c => c.k === 'once')) p.onceUsed = Object.assign({}, p.onceUsed, { [ab.text]: g.turn });          // T-139: once each turn
@@ -15220,8 +15229,8 @@ g.actSeq = (g.actSeq || 0) + 1;
         const xv = g.xValue; if (X || ab.xZero) g.xValue = X;
         try {
           // T-127 stage 4 (CR 602.2): with the priority rule on, the cost is paid above and the effect goes on the stack as an activated ability; it resolves after the triggers the cost caused
-          if (g.opts.priority && !g.dry && actingHost(g)) { me.stacked = true; queueRun(g, p, ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), e => applyEffects(g, ab.fx, p, e, null), 'activated', lockAbilityFx(g, ab.fx, p, null, ev) || undefined); }
-          else applyEffects(g, ab.fx, p, ev, null);
+          if (g.opts.priority && !g.dry && actingHost(g)) { me.stacked = true; queueRun(g, p, ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), e => applyEffects(g, effFx, p, e, null), 'activated', lockAbilityFx(g, effFx, p, null, ev) || undefined); }
+          else applyEffects(g, effFx, p, ev, null);
         } finally { g.xValue = xv; }
       });
       me = out[out.length - 1]; me.decl = true;
@@ -16877,7 +16886,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const held = new Set(); tableHas(g, 'auraNoUntap') && g.battlefield.forEach(q => { if (q.card.a.auraNoUntap && q.attachedTo != null) held.add(q.attachedTo); });
     { const mk = bothSides(g).reduce((m, q) => q.card.a.meekstone ? Math.min(m, q.card.a.meekstone) : m, 99); if (mk < 99 && !g.dry) g.battlefield.forEach(q => { if (isCreaturePerm(q) && powerOf(g, q) >= mk) held.add(q.iid); }); }          // Meekstone          // Dance of the Dead: the enchanted creature stays tapped
     const landHold = !g.dry && g.noLandUntap; if (landHold) g.noLandUntap = false;          // Hazoret's Undying Fury: lands stay tapped through this untap step
-    g.battlefield.forEach(p => { if (p.holdNext) { p.holdNext = false; if (p.tapped) held.add(p.iid); } if (p.holdBy) { if (p.holdBy.o.battlefield.includes(p.holdBy.src)) held.add(p.iid); else p.holdBy = null; } });          // CT45: Lorthos (the next untap step), Shipbreaker Kraken (while its controller keeps it)
+    const stasisNow = !g.dry && locks.some(x => x.L.stasis);          // a skipped untap step (Stasis) does not use up "next untap step"
+    g.battlefield.forEach(p => { if (p.holdNext && !stasisNow) { p.holdNext = false; if (p.tapped) held.add(p.iid); } if (p.holdBy) { if (p.holdBy.o.battlefield.includes(p.holdBy.src)) held.add(p.iid); else p.holdBy = null; } });          // CT45: Lorthos (the next untap step), Shipbreaker Kraken (while its controller keeps it)
     const can = p => !p.card.a.noUntap && p.exerted !== g.turn && !stunned.has(p) && !vors.has(p) && !held.has(p.iid) && !(landHold && p.asLand);                                           // an exerted permanent (Arena of Glory) stays tapped
     if (!locks.length) { g.battlefield.forEach(p => { if (can(p)) p.tapped = false; }); return; }
     const has = k => locks.find(x => x.L[k]);
@@ -17524,7 +17534,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (!g.dry && (tableHas(g, 'quartzwood') && g.battlefield.some(q => q.card.a.quartzwood))) { const X = hitters.filter(x => hasKw(g, x, 'trample')).reduce((t, x) => t + Math.max(0, powerOf(g, x)) * (hasKw(g, x, 'double strike') ? 2 : 1), 0); if (X > 0) for (const q of (tableHas(g, 'quartzwood') ? g.battlefield.filter(z => z.card.a.quartzwood) : [])) createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: X, t: X, colors: ['G'], subtypes: ['Dinosaur', 'Beast'], keywords: ['trample'], artifact: false, name: 'Dinosaur Beast' }, 1, ev, q); }          // Quartzwood Crasher
         if (!g.dry) for (const sp of (tableHas(g, 'aetherspark') ? g.battlefield.filter(q => q.card.a.aetherspark && q.attachedTo != null) : [])) { const h = hitters.find(x => x.iid === sp.attachedTo); if (h) addCounters(g, sp, 'loyalty', Math.max(0, powerOf(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1), ev, sp); }          // The Aetherspark
         if (!g.dry) for (const h of hitters.filter(x => x.insightTurn === g.turn && g.battlefield.includes(x))) { const n = Math.max(0, powerOf(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1); if (n) { draw(g, Math.min(n, g.library.length), ev); ev.push({ type: 'note', text: `Hunter's Insight: ${h.card.name} dealt ${n}, draw ${n}`, source: h }); } }          // T-036
-        if (!g.dry && g.opp) for (const h of hitters) if (h.kangDraw && h.kangDraw.who === g.opp && h.kangDraw.until >= turnSeq(g) && g.library && g.opp.library.length) { draw(g.opp, 1, ev); ev.push({ type: 'note', text: `Kang Dynasty: ${h.card.name} dealt combat damage to a player, ${g.opp.name || 'its controller'} draws a card`, source: h }); }          // CT45: Kang Dynasty, until its controller's next turn
+        if (!g.dry) for (const h of hitters) { const kw = h.kangDraw && h.kangDraw.who; if (kw && !kw.dead && h.kangDraw.until >= turnSeq(g) && kw.library.length) { draw(kw, 1, ev); ev.push({ type: 'note', text: `Kang Dynasty: ${h.card.name} dealt combat damage to a player, ${kw.name || 'its controller'} draws a card`, source: h }); } }          // CT45: Kang Dynasty, until its controller's next turn
         if (!g.dry && g.heistTurn === g.turn && hitters.length) createTokens(g, { type: 'token', n: 1, tapped: true, creature: false, artifact: true, name: 'Treasure' }, hitters.length, ev, null);          // Great Train Heist
         if (!g.dry && hitters.length) for (const w of g.battlefield.slice()) if (w.siegeMode === 'frostJeskai' && g.library.length) { draw(g, 1, ev); ev.push({ type: 'note', text: `${w.card.name} (Jeskai): combat damage to a player, draw a card`, source: w }); }
         if (!g.dry && isPod(g) && (tableHas(g, 'kediss') && g.battlefield.some(q => q.card.a.kediss))) for (const h of hitters.filter(x => x.card.commander)) { const amt = Math.max(0, powerOf(g, h)); for (const o of otherPlayers(g)) if (o !== g.opp) o.life -= amt; ev.push({ type: 'note', text: `Kediss: ${amt} damage to each other opponent`, source: h }); checkKill(g, ev); }
@@ -17724,7 +17734,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     toxrillEnd(g, []);
     if (!g.dry) for (const o of otherPlayers(g)) for (const q of o.battlefield.slice()) for (const t of q.card.a.triggers) if (t.each && t.kinds.includes('end') && o.battlefield.includes(q)) fire(o, t, q, [], null);
     if (!g.dry) for (const o of otherPlayers(g)) faramirResolve(o, g, iw);          // Faramir, Prince of Ithilien: this player's end step
-    if (!g.dry) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield) if (q.blankEot) { q.blankEot = false; if (q.origCard) { q.card = q.origCard; q.origCard = null; know(x, q.card); touch(x); } }          // CT45: Merfolk Trickster's "loses all abilities until end of turn" ends
+    if (!g.dry) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield) if (q.blankEot) { q.blankEot = false; if (q.blankProd !== undefined) { q.produce = q.blankProd; delete q.blankProd; } if (q.origCard) { q.card = q.origCard; q.origCard = null; know(x, q.card); touch(x); } }          // CT45: Merfolk Trickster's "loses all abilities until end of turn" ends
     for (const p of g.battlefield.slice()) if (p.warped && !g.dry) { p.warped = false; const wi = p.inst; leavePerm(g, p, [], 'exile'); if (wi && g.exile.includes(wi)) wi.warpCast = true; }          // warp: exiled at the end step, castable from exile later
     for (const p of g.battlefield) if (p.wood) { p.card = p.wood.card; know(g, p.card); p.produce = p.wood.produce; p.asLand = p.wood.asLand !== false; p.wood = null; touch(g); }          // Shifting Woodland is a land again; Hall of Echoes, Mirage Mirror are themselves again
     if (!g.dry && ripOn(g)) ripSweep(g);
@@ -19087,7 +19097,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   //
   const lockableD = f => f.type === 'goad' || f.type === 'hostage' || f.type === 'fiendHunter' || f.type === 'drakeSwap' || f.type === 'totemSwap' || (f.type === 'stealOne' && !f.mvX);          // goad, stealOne (without mvX), threaten, hostage, fiendHunter, drakeSwap / totemSwap / gateExile / breathFury
   //
-  const lockableE = f => f.type === 'courtCopy' || f.type === 'blightLand' || f.type === 'untapPerms' || f.type === 'untapAnother' || f.type === 'becomeArtifact' || f.type === 'skate' || f.type === 'domeCopy' || (f.type === 'animateArtifacts' && !!f.one) || (f.type === 'copyToken' && !!f.target && !f.self);          // (mirrorCopy is left out: it is a replacement as the artifact enters, not a target) untapPerms, untapAnother, becomeArtifact, animateArtifacts, skate, mirrorCopy, copyToken, domeCopy
+  const lockableE = f => f.type === 'courtCopy' || f.type === 'blightLand' || f.type === 'untapPerms' || f.type === 'untapAnother' || f.type === 'tapMany' || f.type === 'untapTargets' || f.type === 'becomeArtifact' || f.type === 'skate' || f.type === 'domeCopy' || (f.type === 'animateArtifacts' && !!f.one) || (f.type === 'copyToken' && !!f.target && !f.self);          // (mirrorCopy is left out: it is a replacement as the artifact enters, not a target) untapPerms, untapAnother, becomeArtifact, animateArtifacts, skate, mirrorCopy, copyToken, domeCopy
   //
   const lockableF = f => f.type === 'yardExileOne' || f.type === 'yardBottom' || f.type === 'bounceUp' || f.type === 'reanimAura';          // graveyard and other non-battlefield targets: yardExileOne, yardBottom, sozinReanimate, deathReturn, returnOwn, bounceUp
   //
