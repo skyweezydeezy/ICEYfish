@@ -9,7 +9,8 @@
         "Cards that react to being targeted by a spell or ability (Goldspan Dragon, Battle Mammoth, Bonecrusher Giant, Thunderbreak Regent, Monk Gyatso and others) now trigger when it happens, and each such moment shows in the log.",
         "Mazirek, Kraul Death Priest and Squirrel Nest are now fully understood: Mazirek grows your creatures whenever any player sacrifices another permanent, and an enchanted land makes a Squirrel.",
         "Fallowsage, Surgespanner, Quest for Renewal, Attuma, Merrow Commerce, Harbinger of the Tides and Ghyrson Starn are now fully understood, with one shared \"becomes tapped\" rule.",
-        "The dungeons are in: Lost Mine of Phandelver, Dungeon of the Mad Mage and Tomb of Annihilation, with your choice of room, every room shown in the log. Sefris of the Hidden Ways is now fully understood."
+        "The dungeons are in: Lost Mine of Phandelver, Dungeon of the Mad Mage and Tomb of Annihilation, with your choice of room, every room shown in the log. Sefris of the Hidden Ways is now fully understood.",
+        "Falco Spara can now cast spells from the top of your library by removing a counter, and Jeleva exiles cards from every library and casts a spell from them for free when she attacks."
       ]
     },
     {

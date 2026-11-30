@@ -643,9 +643,9 @@
    "reprints": 1,
    "missing": 0,
    "coverage": {
-    "full": 14,
+    "full": 15,
     "approx": 2,
-    "partial": 1,
+    "partial": 0,
     "none": 1
    }
   },
@@ -661,9 +661,9 @@
    "reprints": 1,
    "missing": 0,
    "coverage": {
-    "full": 0,
+    "full": 1,
     "approx": 0,
-    "partial": 1,
+    "partial": 0,
     "none": 0
    }
   },
@@ -859,9 +859,9 @@
    "reprints": 307,
    "missing": 0,
    "coverage": {
-    "full": 507,
+    "full": 508,
     "approx": 37,
-    "partial": 76,
+    "partial": 75,
     "none": 31
    }
   },
@@ -1849,10 +1849,10 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 16,
+    "full": 17,
     "approx": 2,
     "partial": 2,
-    "none": 2
+    "none": 1
    }
   },
   {
@@ -4783,9 +4783,9 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 44,
+    "full": 45,
     "approx": 3,
-    "partial": 4,
+    "partial": 3,
     "none": 1
    }
   },
