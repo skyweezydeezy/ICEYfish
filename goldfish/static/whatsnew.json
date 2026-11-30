@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 284,
+      "lines": [
+        "About 150 more commander cards are now fully understood: their abilities (tap-a-Wizard draws, madness, discard and exile payoffs, experience and verse counters, role tokens, and more) are played by the rules.",
+        "Cards that were only partly built now list as fully understood in the card library."
+      ]
+    },
+    {
       "v": 282,
       "lines": [
         "In full-screen table mode there is now a ✕ in the top-right corner to leave it, and the controls handle sits beside it instead of covering the stats.",
@@ -253,7 +260,7 @@
       "v": 243,
       "lines": [
         "More abilities choose their targets on the stack: pumps, counters, fight, flicker, goad, steal, copy and graveyard targets. If the target is gone when the ability resolves, it does nothing to it.",
-        "Taught: Humble Defector, Ashling, Will Kenrith, both Tamiyos' last abilities, Tevesh Szat's \u221210, Tezzeret's emblem, The Eternal Wanderer, Estrid's \u22127, Jeweled Amulet, Hithlain Rope and Pendant of Prosperity."
+        "Taught: Humble Defector, Ashling, Will Kenrith, both Tamiyos' last abilities, Tevesh Szat's −10, Tezzeret's emblem, The Eternal Wanderer, Estrid's −7, Jeweled Amulet, Hithlain Rope and Pendant of Prosperity."
       ]
     },
     {
@@ -294,20 +301,20 @@
       "v": 237,
       "lines": [
         "Tap any card in Practice, Duel or Pod, including the cards on a question sheet, to open it large with its actions as buttons: Cast, Play land, abilities, loyalty, attack or block, pick a target. Swipe to the next card in the same row.",
-        "Planeswalker ultimates taught: Ral Crackling Wit, both Tamiyos, Wrenn and Seven, Tezzeret Master of the Bridge, Ral Zarek, Saheeli the Gifted, plus Teferi Who Slows the Sunset, Ral Storm Conduit and Estrid's +2. More \"Activate only if\u2026\" limits are enforced (Sea Gate Wreckage, Resonating Lute, Endless Atlas, Luminarch Ascension\u2026)."
+        "Planeswalker ultimates taught: Ral Crackling Wit, both Tamiyos, Wrenn and Seven, Tezzeret Master of the Bridge, Ral Zarek, Saheeli the Gifted, plus Teferi Who Slows the Sunset, Ral Storm Conduit and Estrid's +2. More \"Activate only if…\" limits are enforced (Sea Gate Wreckage, Resonating Lute, Endless Atlas, Luminarch Ascension…)."
       ]
     },
     {
       "v": 236,
       "lines": [
-        "Taught in full: Nahiri the Harbinger, Nahiri the Lithomancer, Ob Nixilis of the Black Oath (+2), Lord Windgrace, Minsc & Boo (\u22122), Sorin Imperious Bloodlord (+1), Tevesh Szat (+1), Tezzeret Cruel Captain (0), Tyvar Kell (+1), Kaito Cunning Infiltrator (+1) and Professor Onyx.",
-        "Chandra, Awakened Inferno's \u2212X can now hit a planeswalker as well as a creature."
+        "Taught in full: Nahiri the Harbinger, Nahiri the Lithomancer, Ob Nixilis of the Black Oath (+2), Lord Windgrace, Minsc & Boo (−2), Sorin Imperious Bloodlord (+1), Tevesh Szat (+1), Tezzeret Cruel Captain (0), Tyvar Kell (+1), Kaito Cunning Infiltrator (+1) and Professor Onyx.",
+        "Chandra, Awakened Inferno's −X can now hit a planeswalker as well as a creature."
       ]
     },
     {
       "v": 235,
       "lines": [
-        "Planeswalker abilities with \u2212X that deal damage now really remove X loyalty. You pick X; the autopilot pays the smallest X that does the job.",
+        "Planeswalker abilities with −X that deal damage now really remove X loyalty. You pick X; the autopilot pays the smallest X that does the job.",
         "Taught in full: Chandra, Awakened Inferno; Chandra, Flamecaller; Commodore Guff; Dihada; Domri; Jace, Mirror Mage; Kaito, Bane of Nightmares; Narset of the Ancient Way; and Jaya Ballard's +1. Mana that can only be spent on certain spells is now tracked."
       ]
     },

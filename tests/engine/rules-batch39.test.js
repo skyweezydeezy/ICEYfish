@@ -48,7 +48,7 @@ const lands = g => g.battlefield.filter(p => p.asLand).length;
   const got = g.battlefield.filter(p => p !== we && !p.asLand && p.card.a.isCreature).map(p => p.card.name);
   check('Eldritch Evolution: Ornithopter (0) sacrificed, Phyrexian Revoker (2) found, not Wood Elves (3)', !g.battlefield.includes(we) && got.includes('Phyrexian Revoker') && !got.includes('Wood Elves'), got.join(', ')); }
 { const g = fresh(['Forest']); put(g, "Light-Paws, Emperor's Voice"); g.library = g.library.filter(i => !/Aura/.test(i.card.type_line || '')); g.library.push(inst(g, 'Ancestral Mask'), inst(g, 'Ethereal Armor'));
-  G.enterWithTriggers(g, inst(g, 'Rancor'), {}, []); G.flushLeaves(g, []); const names = g.battlefield.map(p => p.card.name);
+  { const rc = inst(g, 'Rancor'); g.lastCast = rc; G.enterWithTriggers(g, rc, {}, []); } G.flushLeaves(g, []); const names = g.battlefield.map(p => p.card.name);
   check("Light-Paws: Rancor (1) finds an Aura of mana value 1 (Ethereal Armor), not Ancestral Mask (3)", names.includes('Ethereal Armor') && !names.includes('Ancestral Mask'), names.join(', ')); }
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
