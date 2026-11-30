@@ -27,8 +27,9 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const watch = async file => {
     const sig = () => window.__isf && window.__isf.cards ? window.__isf.cards.map(c => c.name).join('|') : '';
     const was = await p.evaluate(sig).catch(() => '');
+    const same = await p.$eval('#savedDecks', (e, v) => e.value === v, 'builtin:' + file);          // the deck is already loaded: nothing changes, so do not wait 120 s for it to
     await p.selectOption('#savedDecks', 'builtin:' + file);
-    await p.waitForFunction(([f, was]) => { const S = window.__isf; return S && S.deck && S.cards && S.cards.map(c => c.name).join('|') !== was; }, [file, was], { timeout: 120000 }).catch(() => {});
+    if (!same) await p.waitForFunction(([f, was]) => { const S = window.__isf; return S && S.deck && S.cards && S.cards.map(c => c.name).join('|') !== was; }, [file, was], { timeout: 120000 }).catch(() => {});
     await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 120000 });
     await p.waitForSelector('#deckWatch:not([hidden])', { timeout: 10000 });
     await p.click('#deckWatch .dw-go');

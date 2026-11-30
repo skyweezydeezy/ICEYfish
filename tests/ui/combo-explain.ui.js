@@ -26,8 +26,9 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const watch = async file => {
     const sig = () => window.__isf && window.__isf.cards ? window.__isf.cards.map(c => c.name).join('|') : '';
     const was = await p.evaluate(sig).catch(() => '');
+    const same = await p.$eval('#savedDecks', (e, v) => e.value === v, 'builtin:' + file);          // the deck is already loaded: nothing changes, so do not wait 120 s for it to
     await p.selectOption('#savedDecks', 'builtin:' + file);
-    await p.waitForFunction(([f, was]) => { const S = window.__isf; return S && S.deck && S.cards && S.cards.map(c => c.name).join('|') !== was; }, [file, was], { timeout: 120000 }).catch(() => {});
+    if (!same) await p.waitForFunction(([f, was]) => { const S = window.__isf; return S && S.deck && S.cards && S.cards.map(c => c.name).join('|') !== was; }, [file, was], { timeout: 120000 }).catch(() => {});
     await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 120000 });
     await p.waitForSelector('#deckWatch:not([hidden])', { timeout: 10000 });
     await p.click('#deckWatch .dw-go');
@@ -87,7 +88,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     check(name + ': the dock is still on screen after it', dock);
     await p.keyboard.press('Escape'); await done(); await leave();
   }
-  await p.setViewportSize({ width: 1280, height: 900 }); await p.emulateMedia({ reducedMotion: 'reduce' }); await p.evaluate(() => { window.__isfVersus.duel.slowOn = false; });
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.emulateMedia({ reducedMotion: 'reduce' }); await p.evaluate(() => { window.__isfVersus.duel.slowOn = false; localStorage.removeItem('isf_focus'); });          // the phone loop turned the top-bar focus mode on; it hides the Watch bar at this size too
   await watch(file); await p.waitForSelector('.cs-ov', { timeout: 120000 }); await p.click('.cs-skip'); await done();
   await p.click('.vs-explain'); await p.waitForSelector('.cs-ov'); await p.waitForTimeout(2500);
   check('reduced motion: manual stepping only (stays on the overview)', /Combo: /.test(await cs()));
