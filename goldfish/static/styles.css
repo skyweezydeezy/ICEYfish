@@ -1580,8 +1580,9 @@ body.tfocus .vs-me .row:has(.vs-block-go), body.tfocus .vs-me > .row:last-child 
 .lb-cov .guessed { border-color: #fab219; }
 /* T-137: the Build tab's "Fastest win" line, and a replay on the Duel tab (both hands face up) */
 #deckWatch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-#deckWatch .dw-line { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }          /* one line: the full text is its title */
-#deckWatch .hint { flex: 1 1 100%; }
+#deckWatch { min-width: 0; overflow: visible; }
+#deckWatch .dw-line { flex: 1 1 12em; min-width: 0; white-space: normal; overflow-wrap: anywhere; }          /* wraps, so the turn and the 1-in-N odds are never cut off (an iPad's narrow box) */
+#deckWatch .hint { flex: 1 1 100%; min-width: 0; max-width: 100%; white-space: normal; overflow: visible; overflow-wrap: anywhere; }          /* the opened (i) text fits the box */
 .deck-speed .dw-go, .deck-speed .dw-find { padding: 2px 8px; font-size: .85rem; }
 .vs-seat.opp .vs-hand { justify-content: center; margin: 0 0 4px; }
 .vs-bar .vs-jump { max-width: 8.5em; }
