@@ -12588,7 +12588,6 @@
     }
     if (g.opp && !isCopy) for (const q of (tableHas(g.opp, 'talion') ? g.opp.battlefield.slice() : NONE)) if (q.card.a.talion && [inst.card.a.mv, inst.card.a.isCreature ? inst.card.a.power : null, inst.card.a.isCreature ? inst.card.a.toughness : null].includes(2)) { damageOpp(g.opp, 2, ev, q, true); if (g.opp.library.length) draw(g.opp, 1, ev); }          // Talion: the chosen number is 2
     if (!isCopy && !a.isCreature) { const ts = turnSeq(g); if (g.ncSeq !== ts) { g.ncSeq = ts; g.ncN = 0; } g.ncN++; }          // noncreature spells this turn (Esper Sentinel)
-    if (!isCopy && !g.dry && a.isInstantSorcery) { if (g.isT !== g.turn) { g.isT = g.turn; g.isN = 0; } g.isN++; }          // instants and sorceries this turn (Rionya)
     if (!isCopy && !g.dry && a.isInstantSorcery && g.isN === 1) { const an = g.battlefield.find(q => !q.phased && q.card.a.statics.tcCasualty); if (an) tcCasualty(g, inst, an, ev); }          // Anhelo: the first one each turn has casualty 2
     if (!isCopy && !g.dry && a.isInstantSorcery && g.dvTurn !== g.turn) { const dv = (tableHas(g, 'doubleVision') ? g.battlefield.filter(q => q.card.a.doubleVision) : []).length; if (dv) { g.dvTurn = g.turn; ev.push({ type: 'note', text: `Double Vision: ${inst.card.name} is copied` }); copySpell(g, inst, ev, dv); } }          // Double Vision
     if (!isCopy && !g.dry && inst.lurrusCast) { inst.lurrusCast = false; g.lurrusTurn = g.turn; }          // Lurrus: used for this turn

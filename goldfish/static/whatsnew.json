@@ -1,869 +1,876 @@
 {
-  "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
-  "entries": [
-    {
-      "v": 282,
-      "lines": [
-        "In full-screen table mode there is now a ✕ in the top-right corner to leave it, and the controls handle sits beside it instead of covering the stats.",
-        "In Practice's full-screen table, Next turn and + Token now sit in the bottom-right corner under the exile pile."
-      ]
-    },
-    {
-      "v": 281,
-      "lines": [
-        "The Practice table now shows which step of the turn you are in (Untap, Upkeep, Draw, Main 1, Combat, Main 2, End) next to the turn counter, and the Game log names each step.",
-        "In a replay, pressing skip-to-end or Step while the dice are still rolling no longer changes how the game ends.",
-        "ICEYfish now lives at iceyfish.com."
-      ]
-    },
-    {
-      "v": 280,
-      "lines": [
-        "Fastest win now keeps every winning game it finds: open the ⓘ on the Fastest-win box, pick \"Wins by round\", and tap a turn (T3, T6 …) to watch a win from that round, then step to the next one."
-      ]
-    },
-    {
-      "v": 279,
-      "lines": [
-        "The table now takes the whole screen on phones, foldables, iPads and computers. The round, pause, speed, log and other controls wait in a drawer: tap the small handle at the top centre (or pull down from the top) to open it. The Fastest-win title on the Build tab now wraps so you can read all of it."
-      ]
-    },
-    {
-      "v": 278,
-      "lines": [
-        "Ten new card animations: Sol Ring, Rhystic Study, Mana Drain, Swords to Plowshares, Demonic Tutor, Smothering Tithe, Counterspell, Brainstorm, Toxic Deluge and Wheel of Fortune join Lightning Bolt and Cyclonic Rift. People who ask their device for less motion get a gentle fade instead."
-      ]
-    },
-    {
-      "v": 277,
-      "lines": [
-        "Card lines: more than a hundred cards now play exactly as printed, from Ignite the Future and Imoen to Sulfurous Blast, Valduk, Reflector Mage, the council-vote cards (Tivit, Plea for Power, Prisoner's Dilemma) and opponent-choice cards like Rakdos, Patron of Chaos. Several were wrong before: Nightmare Shepherd and Myrkul copied at full size without exiling the dead creature, Herigast and Highway Robbery drew for free, and Temple of the Dragon Queen always entered untapped.",
-        "New rules in the engine: cast cards from exile with the exact permission the card gives (this turn, next turn, free), per-opponent life loss, \"any amount\" choices, gifts, ending the turn, an extra turn for an opponent, descend, and \"mana spent to cast\"."
-      ]
-    },
-    {
-      "v": 276,
-      "lines": [
-        "The slow replay now shows the table as it stood after each step, so you watch cards arrive and leave one event at a time instead of only the end of the turn."
-      ]
-    },
-    {
-      "v": 275,
-      "lines": [
-        "\"Destroy target nonblack creature\" and its cousins (nonartifact, nonlegendary, non-Vampire and so on) now only take legal targets: Doom Blade is no longer cast when the only creatures are black, and Shriekmaw leaves black creatures alone."
-      ]
-    },
-    {
-      "v": 274,
-      "lines": [
-        "Faramir, Prince of Ithilien works as printed: at your end step you choose an opponent, and at their next end step you draw a card if they did not attack you that turn, or get three Soldiers if they did."
-      ]
-    },
-    {
-      "v": 273,
-      "lines": [
-        "New on the Fastest-win replay: 🐌 Slow walks the winning turn one step at a time with a plain-words caption, the card brought forward, Prev, Next and Pause (swipe or arrow keys work too), and 💡 Explain shows each card of the combo large, what it does, and how the combo works. After a real game ends, the result bar offers \"Watch how it won\" (Replay) for a combo win and \"Watch the win\" otherwise, and it opens that very game in the slow replay.",
-        "Six works as written (when it attacks, mill three and you may put a land from among them into your hand), and Chain of Smog is checked line by line. Eluge, All-Out Assault and Etched Slith read exactly too.",
-        "The log now reads naturally when a Chain spell is copied back at you (\"You copy Chain of Smog\")."
-      ]
-    },
-    {
-      "v": 272,
-      "lines": [
-        "Build tab: the Fastest-win box moved next to the stat tiles, the view goes back to default when you load a different deck, and the previous seeds and Search-again progress stay with each deck (they no longer vanish when the app updates).",
-        "Every card in the built-in decks now reads exactly as written (Chain of Vapor, Comet Storm, Abdel Adrian, Bumi Unleashed and the rest), and about 40 more cards across A to Z read exactly: Karlach, Godo, Grim Reaper's Sprint, From Under the Floorboards, Avacyn's Judgment, Dragonhawk, Consuming Tide, Sun Droplet, Thousand Moons Smithy, Strength of the Tajuru and others.",
-        "Rules fixes: Floorboards makes its Zombies, Dragonhawk deals 2 per unplayed card, Consuming Tide and Bane do what they say, Practiced Offense puts its counters on your creatures, Sun Droplet only gains life after you are dealt damage, and Thousand Moons Smithy needs five tapped creatures or artifacts."
-      ]
-    },
-    {
-      "v": 271,
-      "lines": [
-        "Vines of Vastwood works as written: the creature can't be targeted by your opponents' spells or abilities this turn, and kicked it also gets +4/+4. Kicker is asked as a question when kicking is worth it, and the log says when a spell was cast kicked.",
-        "Many more cards read exactly as written: threaten spells (Portent of Betrayal, Spreading Insurrection, Word of Seizing), Prophetic Bolt, Pulse of Murasa, Reckless Spite, Skull Storm, Xolatoyac, Sevinne's Reclamation, Lethal Scheme and others, plus Mirkwood Elk, Nasty End, Ob Nixilis the Fallen, Malevolent Rumble, Masked Vandal and Liliana's Triumph.",
-        "What's new now lists every update from the menu, newest first: swipe, or use Prev and Next, to go through them all."
-      ]
-    },
-    {
-      "v": 270,
-      "lines": [
-        "Nine more cards read exactly as written (Comet Storm, Abdel Adrian, Bumi Unleashed, Auratouched Mage, Charming Prince and others). Three rules fixes: \"Destroy ... its controller draws a card\" now draws for the target's controller, Auratouched Mage fetches an Aura that can enchant it and attaches it, and Charming Prince returns its creature at the next end step."
-      ]
-    },
-    {
-      "v": 269,
-      "lines": [
-        "Inti, Seneschal of the Sun and Mount Velus Manticore work exactly as written, and counters on \"target attacking creature\" now find their target (they never did before)."
-      ]
-    },
-    {
-      "v": 268,
-      "lines": [
-        "Every step of a big interaction is now in the log and on the table: a planeswalker enters with its loyalty (and a doubler shows), each loyalty ability shows its cost and new loyalty, and a proliferate is one grouped entry that names what triggered it.",
-        "Poison kills explain themselves: each poison change shows its source and total, and the game result says why it ended (poison, commander damage, life, empty library, a win effect or a combo)."
-      ]
-    },
-    {
-      "v": 267,
-      "lines": [
-        "Chain Lightning (the victim may pay {R}{R} to copy it), Malcolm, Alluring Scoundrel and Exhume work as written."
-      ]
-    },
-    {
-      "v": 266,
-      "lines": [
-        "Demonic Consultation now names its card first, then reveals the exiled cards one at a time until it finds the named card, with every card in the log."
-      ]
-    },
-    {
-      "v": 265,
-      "lines": [
-        "Puzzles are played on the tabletop like a Duel, with your own playmat and sleeves. The goal stays on top; the objective and log fold behind the info button."
-      ]
-    },
-    {
-      "v": 264,
-      "lines": [
-        "Kozilek's Return now works from the graveyard: casting an Eldrazi creature spell with mana value 7 or more lets you exile it for 5 damage to each creature. Casting it from your hand no longer deals that damage too."
-      ]
-    },
-    {
-      "v": 263,
-      "lines": [
-        "New deck: Welcome to the Darkside (Mikaeus, the Unhallowed), checked at Commander Bracket 4."
-      ]
-    },
-    {
-      "v": 262,
-      "lines": [
-        "Links can carry a source tag (?src=name) and the app counts anonymous visits per day to see which links bring people in. Nothing about your decks or you is sent; the footer note has a \"Turn off visit counting\" switch, and Do Not Track is honoured."
-      ]
-    },
-    {
-      "v": 261,
-      "lines": [
-        "During games the top bar stays out of the way. Pull down from the top edge, or change page, and it slides in."
-      ]
-    },
-    {
-      "v": 260,
-      "lines": [
-        "Eight more cards read exactly as written, from your Teach requests."
-      ]
-    },
-    {
-      "v": 259,
-      "lines": [
-        "Kozilek, the Broken Reality (manifest from your hand) and Undying Evil (real undying) work as written."
-      ]
-    },
-    {
-      "v": 258,
-      "lines": [
-        "The Fastest-win line has a Search button until a win is found, and Search again plays a fresh set of games so it can find a different, possibly faster, win."
-      ]
-    },
-    {
-      "v": 257,
-      "lines": [
-        "The same top bar, with the same full-screen button, now appears on every tab and every device."
-      ]
-    },
-    {
-      "v": 256,
-      "lines": [
-        "The footer shows the copyright line above the Wizards of the Coast notice."
-      ]
-    },
-    {
-      "v": 255,
-      "lines": [
-        "The Fastest-win replay highlights the cards that make the combo and adds captions for each step."
-      ]
-    },
-    {
-      "v": 254,
-      "lines": [
-        "Twelve more cards read exactly as written (Phelia, Vendilion Clique, Atraxa, Court of Vantress, Ripples of Potential, Myr Battlesphere and others) from your Teach requests."
-      ]
-    },
-    {
-      "v": 253,
-      "lines": [
-        "88 more cards with triggers and spells now read exactly, and control-changing effects follow the rules (an effect that took control of something ends when it should; abilities you gain or lose follow the layer rules)."
-      ]
-    },
-    {
-      "v": 252,
-      "lines": [
-        "Layer rules grew: Blood Moon and Urborg now work together the way the rules say, and the base power and toughness layers handle dependencies. 26 more cards read exactly."
-      ]
-    },
-    {
-      "v": 251,
-      "lines": [
-        "Two more decks: Storm (Commander Bracket 4) and Fae Accompli (Bracket 4)."
-      ]
-    },
-    {
-      "v": 250,
-      "lines": [
-        "The \"Teach these cards\" and \"Request Cards\" buttons now send straight to the project."
-      ]
-    },
-    {
-      "v": 249,
-      "lines": [
-        "Fae Accompli's cards (Eternal Scourge, Mayhem Devil, Beseech the Mirror, Veil of Summer, Animate Dead, Necromancy) read exactly, Mystic Sanctuary enters tapped only when it should, and Find fastest win now searches 3,000 goldfish games and 100 Duels."
-      ]
-    },
-    {
-      "v": 248,
-      "lines": [
-        "More cards from the Storm deck read exactly as written."
-      ]
-    },
-    {
-      "v": 247,
-      "lines": [
-        "Layer rules, power and toughness: when two effects each set a creature's base power and toughness, the later one wins, and it replaces abilities that define its size (Body of Knowledge under Biomass Mutation is a 2/2). Counters and pumps still apply on top.",
-        "Taught on the built-in decks: Archdruid's Charm and Bridgeworks Battle fight as one effect; Snakeskin Veil, Felidar Retreat, Inspiring Call and Tamiyo's Safekeeping grant their keywords; Legion Warboss's Goblin attacks."
-      ]
-    },
-    {
-      "v": 246,
-      "lines": [
-        "Groundwork for the layer rules (CR 613): every permanent now carries a timestamp, and ICEYfish can list each effect that changes a creature's power, toughness and abilities, in rules order. Nothing plays differently yet; the layer fixes build on this."
-      ]
-    },
-    {
-      "v": 245,
-      "lines": [
-        "Honest reading for triggers and spells: a card counts as understood only when ICEYfish plays every sentence of its text. About 440 lines that skipped a sentence now show as not fully understood, so you can request them.",
-        "Fixed along the way: Ponder lets you arrange the top three and shuffle (it was scry 3); \"you may pay ... if you do\" triggers really pay (Dawn of Hope, Smuggler's Copter's loot); Temporal Mastery and Time Spiral exile themselves. Taught: Syphon Mind, Plaguecrafter, Coalition Relic, Loyal Apprentice and more."
-      ]
-    },
-    {
-      "v": 244,
-      "lines": [
-        "Activated and loyalty abilities now use the stack: you pay the cost, then each player can respond before the effect happens. That covers loyalty, equip, cycling, channel, abilities from your hand or the command zone, and the autopilot's own abilities (CR 602, 606).",
-        "A planeswalker that drops to 0 loyalty from its cost dies while its ability waits on the stack, as the rules say."
-      ]
-    },
-    {
-      "v": 243,
-      "lines": [
-        "More abilities choose their targets on the stack: pumps, counters, fight, flicker, goad, steal, copy and graveyard targets. If the target is gone when the ability resolves, it does nothing to it.",
-        "Taught: Humble Defector, Ashling, Will Kenrith, both Tamiyos' last abilities, Tevesh Szat's \u221210, Tezzeret's emblem, The Eternal Wanderer, Estrid's \u22127, Jeweled Amulet, Hithlain Rope and Pendant of Prosperity."
-      ]
-    },
-    {
-      "v": 242,
-      "lines": [
-        "Tap a card anywhere to open it: the Odds picker (Add or Remove is its button), the Mulligan sample hands (Use this hand) and the Priority sheet (Cast or Use). The magnifier corner is gone.",
-        "Each deck's Build tab offers its fastest legal win: watch a stored Duel against a real deck from the dice roll, with every combo step shown. Also taught: Den of the Bugbear, Dalkovan Encampment, Minas Morgul, Tyrite Sanctum, Stitcher Geralf, Alaundo the Seer, Agatha's Soul Cauldron, Luck Bobblehead."
-      ]
-    },
-    {
-      "v": 241,
-      "lines": [
-        "Taught: Korvold, Fae-Cursed King. When it enters or attacks you sacrifice another permanent, and every sacrifice gives it a +1/+1 counter and draws you a card.",
-        "Every kind of sacrifice now counts for \"whenever you sacrifice\" cards: costs, fetch lands, edicts, upkeep costs, Sagas and the rest (also Juri, Havoc Jester, Blood Aspirant)."
-      ]
-    },
-    {
-      "v": 240,
-      "lines": [
-        "What's new now shows one card per update. Swipe, or use Back and Next, to read older ones.",
-        "Cards the simulator doesn't fully understand yet have one button: Request Cards to be added. It sends only the card names, never your list."
-      ]
-    },
-    {
-      "v": 239,
-      "lines": [
-        "Triggered and activated abilities now choose their targets when they go on the stack, as the rules require. If a response removes the target, the ability does nothing to it; it never picks a new one."
-      ]
-    },
-    {
-      "v": 238,
-      "lines": [
-        "Combo wins are now checked for legality: each combo pays its startup cost (Basalt Monolith + Rings needs its first 5 mana), Underworld Breach needs real fuel and a finisher you can cast, and the game log lists every combo step.",
-        "Mox Amber makes only the colours of your legendary creatures and planeswalkers, Reflecting Pool only what your other lands make, and Arcane Signet and Command Tower only your commander's colours."
-      ]
-    },
-    {
-      "v": 237,
-      "lines": [
-        "Tap any card in Practice, Duel or Pod, including the cards on a question sheet, to open it large with its actions as buttons: Cast, Play land, abilities, loyalty, attack or block, pick a target. Swipe to the next card in the same row.",
-        "Planeswalker ultimates taught: Ral Crackling Wit, both Tamiyos, Wrenn and Seven, Tezzeret Master of the Bridge, Ral Zarek, Saheeli the Gifted, plus Teferi Who Slows the Sunset, Ral Storm Conduit and Estrid's +2. More \"Activate only if\u2026\" limits are enforced (Sea Gate Wreckage, Resonating Lute, Endless Atlas, Luminarch Ascension\u2026)."
-      ]
-    },
-    {
-      "v": 236,
-      "lines": [
-        "Taught in full: Nahiri the Harbinger, Nahiri the Lithomancer, Ob Nixilis of the Black Oath (+2), Lord Windgrace, Minsc & Boo (\u22122), Sorin Imperious Bloodlord (+1), Tevesh Szat (+1), Tezzeret Cruel Captain (0), Tyvar Kell (+1), Kaito Cunning Infiltrator (+1) and Professor Onyx.",
-        "Chandra, Awakened Inferno's \u2212X can now hit a planeswalker as well as a creature."
-      ]
-    },
-    {
-      "v": 235,
-      "lines": [
-        "Planeswalker abilities with \u2212X that deal damage now really remove X loyalty. You pick X; the autopilot pays the smallest X that does the job.",
-        "Taught in full: Chandra, Awakened Inferno; Chandra, Flamecaller; Commodore Guff; Dihada; Domri; Jace, Mirror Mage; Kaito, Bane of Nightmares; Narset of the Ancient Way; and Jaya Ballard's +1. Mana that can only be spent on certain spells is now tracked."
-      ]
-    },
-    {
-      "v": 234,
-      "lines": [
-        "Honest card reading: a planeswalker or activated ability now counts as understood only when ICEYfish plays every sentence of it. Cards that dropped part of their text now show as not fully understood, so you can teach them.",
-        "Taught in full: Nicol Bolas, Dragon-God; both Ugins; Elspeth, Storm Slayer; Nissa, Who Shakes the World; Grist; Thrasios; Raging Ravine; Liliana, Death's Majesty; and 20 more cards from the built-in decks. \"Activate only if…\" limits (Minas Tirith, Idol of Oblivion…) are now enforced."
-      ]
-    },
-    {
-      "v": 233,
-      "lines": [
-        "Swipe through cards: with a card open large, swipe left or right (or use the arrow keys) to move to the card next to it in the same row. It stops at the ends and shows \"3 of 7\". Puzzle first; the other tables follow.",
-        "Top of your library: with Bolas's Citadel, Mystic Forge, Future Sight, Courser of Kruphix or Experimental Frenzy in play, tap the face-up top card to play it: Play land, Cast, or Cast for N life (Citadel, plus any tax like Thalia's). What isn't allowed shows greyed with the reason.",
-        "X can now be 0 when you cast an X spell.",
-        "Tidal Loop (Hakbal): its Drive name now says Bracket 5; ICEYfish's check keeps it at Bracket 4 (Bracket 5 needs a win before turn 4 on average; its median is turn 7)."
-      ]
-    },
-    {
-      "v": 232,
-      "lines": [
-        "Taught: Ajani, Sleeper Agent. His +1 reveals the top card (creature or planeswalker to hand, otherwise you may bottom it), −3 lets you split three +1/+1 counters, and Compleated loyalty is right.",
-        "Taught: Chandra, Torch of Defiance. Her first +1 exiles the top card and lets you cast it, or deals 2 damage to each opponent if you don't; her −7 makes the emblem that deals 5 damage whenever you cast a spell."
-      ]
-    },
-    {
-      "v": 231,
-      "lines": [
-        "On a phone, Practice, Duel and Pod now show the tabs in two rows of four, like every other screen."
-      ]
-    },
-    {
-      "v": 230,
-      "lines": [
-        "New built-in deck: Blood Bank (Edgar Markov). Its Drive name says Bracket 4; ICEYfish's check puts it at Bracket 3 (3 Game Changers, no cheap combo, turn-7 median kill).",
-        "Taught: Master of Dark Rites. Tap it and sacrifice another creature for {B}{B}{B}, which only pays for Vampire, Cleric or Demon spells."
-      ]
-    },
-    {
-      "v": 229,
-      "lines": [
-        "Full priority is on: spells, triggers and abilities now go on a real stack, the way the Comprehensive Rules have it, so you and the autopilot can respond to each one in turn.",
-        "Cast triggers now resolve before the spell that caused them, so a few game results shift slightly.",
-        "Rules Lawyers (Winota) is updated to its newest list from Drive (14 cards changed, still Bracket 4)."
-      ]
-    },
-    {
-      "v": 228,
-      "lines": [
-        "Taught: Sorin, Vengeful Bloodlord. Your creatures and planeswalkers have lifelink during your turn, and his −X returns a creature card with mana value X from your graveyard as a Vampire."
-      ]
-    },
-    {
-      "v": 227,
-      "lines": [
-        "Duel on an upright phone: the whole top bar fits on the screen again, with no sideways scrolling to reach the playmat, sound and help buttons.",
-        "New, off by default: Settings → Display → Guess unknown rules. A rules line ICEYfish can't read yet is played like the closest line it knows, marked \"guessed N%\" with the card it was matched to. Guesses can be wrong, so the card stays on the Teach list."
-      ]
-    },
-    {
-      "v": 226,
-      "lines": [
-        "Puzzles: tap a card to open it large, with its actions (Cast, Play, abilities, Attack) as buttons inside, next to its prices and printings.",
-        "New built-in deck: Rules Lawyers (Winota, Joiner of Forces), checked as Bracket 4."
-      ]
-    },
-    {
-      "v": 225,
-      "lines": [
-        "ICEYfish now carries its copyright notice (SWD Marketing, all rights reserved), and the app's own tests run more reliably."
-      ]
-    },
-    {
-      "v": 224,
-      "lines": [
-        "More groundwork for full priority: activated abilities now pay their cost and wait on the stack, so there is a chance to respond, and the autopilot can respond during blocks and damage. Still switched off, so games play as before."
-      ]
-    },
-    {
-      "v": 223,
-      "lines": [
-        "More groundwork for full priority: triggered abilities now wait on the stack with a chance to respond between each one. Still switched off, so games play as before."
-      ]
-    },
-    {
-      "v": 222,
-      "lines": [
-        "Groundwork for full priority and a real stack (the Comprehensive Rules' way of responding to spells and triggers). It stays switched off for now, so games play as before."
-      ]
-    },
-    {
-      "v": 221,
-      "lines": [
-        "Proliferate lets you choose: pick which permanents and players get one more of each counter they have.",
-        "Timing follows the rules more closely: extra turns are no longer capped, beginning-of-combat triggers fire in every combat, deaths and lifelink resolve between first-strike and regular damage, and \"next end step\" effects wait for the next end step.",
-        "The speed bar and table controls should look sharp on iPhone and iPad."
-      ]
-    },
-    {
-      "v": 220,
-      "lines": [
-        "Puzzles: you choose how each cost is paid (Rocks before the dragon can be won by hand now), and the Puzzle tab fits phones: two rows of tabs up to 430 px wide.",
-        "Duel on phones: a 🔁 Loop button on the game bar. Simulate's sample games replay on the real Practice table, where you can take over at any turn.",
-        "Entrancing Melody: choose X, then a creature with mana value X to take."
-      ]
-    },
-    {
-      "v": 219,
-      "lines": [
-        "Taught on request: Cemetery Gatekeeper, Cori Mountain Monastery, Shadow Alley Denizen and Vampire Nocturnus. Intimidate now limits blockers as it should."
-      ]
-    },
-    {
-      "v": 218,
-      "lines": [
-        "Groundwork for sending card corrections without signing in to anything: once it's switched on, \"Teach these cards\" and deck saves go straight to ICEYfish."
-      ]
-    },
-    {
-      "v": 217,
-      "lines": [
-        "Mana Tithe now gets cast against you and asks if you'll pay {1}. Demonic Consultation lets you name the card, even one that isn't in your library.",
-        "Basalt and Grim Monolith loops can be played by hand: untap from the card menu, then pick how much mana to make. Port Razer gets its extra combat."
-      ]
-    },
-    {
-      "v": 216,
-      "lines": [
-        "Puzzles: the Medium and Hard fast wins now end four different ways (Thassa's Oracle, Jace, Laboratory Maniac, a Vito drain), and you cast every piece yourself; the order matters."
-      ]
-    },
-    {
-      "v": 215,
-      "lines": [
-        "New deck: Winota (Winota, Joiner of Forces), Bracket 4.",
-        "More cards read exactly: Aether Vial, Breath of Fury, Clarion Conqueror, Spirit of the Labyrinth, Greymond, Slicer, Zurzoth, High Noon and others. Signal Pest's battle cry works now."
-      ]
-    },
-    {
-      "v": 214,
-      "lines": [
-        "The Puzzle tab is back with 12 new puzzles: win by turn 2–3 from your opening hand, or find the one line that finishes a late game. Easy, Medium and Hard; the opponent's hand stays hidden.",
-        "A wrong play plays out; afterwards you get hints (never the answer), and every puzzle ends with the mechanic it teaches."
-      ]
-    },
-    {
-      "v": 213,
-      "lines": [
-        "More cards answer spells as they're cast: Return the Favor, Wandering Archaic, Ricochet Trap, Hydroelectric Specimen, Disrupting Shoal, Orim's Chant, Autumn's Veil, Royal Treatment and Legolas's Quick Reflexes. Boromir counters spells cast without mana.",
-        "Redirect Lightning can now redirect bounce and burn spells too."
-      ]
-    },
-    {
-      "v": 212,
-      "lines": [
-        "Two new Avatar decks: Heavy Metal Landfall (Toph, the First Metalbender, Bracket 3) and Landslide Victory (Bumi, Unleashed, Bracket 4).",
-        "Decks are listed by their official bracket (or by color); win rates and kill turns are gone from the deck menus for now.",
-        "Cards can now answer a spell as it's cast: Redirect Lightning and Hullbreaker Horror. Also read exactly: Selvala, Hanweir Battlements, Sword of the Paruns, Teysa, Firestorm, Avarice Totem and 11 more.",
-        "The Puzzle tab is hidden while the puzzles are rebuilt."
-      ]
-    },
-    {
-      "v": 211,
-      "lines": [
-        "On phones and iPads a tap selects a card first (lifted and enlarged with its options); nothing is played until you tap an option. Undo can't take back a play that revealed new cards.",
-        "Change a card's printing from the card viewer anywhere (Build, Practice, Duel, Pod): one tap switches it everywhere the deck shows it.",
-        "\"Save to my Drive\" puts a pasted deck straight into your Drive folder for teaching. New: the Puzzle tab (win by turn 2, Easy to Hard, with score and streaks) and a \"The fastest deck\" tutorial.",
-        "Floating mana now empties at the end of each step and phase, and more cards are read exactly (Clock of Omens, Liquimetal, Cursed Mirror and others)."
-      ]
-    },
-    {
-      "v": 210,
-      "lines": [
-        "More cards read exactly: Noxious Gearhulk gains life equal to the destroyed creature's toughness, Heliod's Intervention destroys X targets, Demon of Fate's Design casts enchantments for life, Ramos makes mana, River Kelpie and Neyali (graveyards and attacking tokens)."
-      ]
-    },
-    {
-      "v": 209,
-      "lines": [
-        "You choose which lands and sources pay (on by default, in Settings), with no wasted mana and a warning before floating mana is lost. Rhystic Study and Smothering Tithe taxes use the same sheet.",
-        "The top bar is sharp, the step strip stays still on every phone, and Practice shows the steps too. The default table felt has no glow.",
-        "Firebending, Waterbend and Airbend work as written."
-      ]
-    },
-    {
-      "v": 208,
-      "lines": [
-        "Signets make mana now (pay {1}, get two colours). They were doing nothing before, so the 11 decks that play them get faster.",
-        "A deck you paste that has cards ICEYfish doesn't fully read gets a \"Save to Drive for teaching\" button: save it in your ManaBox folder and its cards are taught within the hour."
-      ]
-    },
-    {
-      "v": 207,
-      "lines": [
-        "Earthbend works as written: any land you control (stack counters on one already earthbent), chosen as it's cast, and it comes back tapped once. Toph, the First Metalbender turns artifacts into lands.",
-        "Twinflame copies as many of your creatures as you pay Strive for. Teferi, Temporal Archmage's −1 untaps four permanents.",
-        "Settings: the Spacing choice is gone; everyone gets Standard."
-      ]
-    },
-    {
-      "v": 206,
-      "lines": [
-        "Springleaf Drum works: tap it and an untapped creature (even one that just arrived) for one mana of any colour. Survivors' Encampment and similar lands now need that creature too."
-      ]
-    },
-    {
-      "v": 205,
-      "lines": [
-        "Every card in the built-in decks is now fully understood: Gisa and Kaervek's crimes count when a spell is cast, Gideon's +1 makes a real 5/5, plus Chrome Dome, Okina and Multiversal Passage."
-      ]
-    },
-    {
-      "v": 204,
-      "lines": [
-        "Computer players pay a Rhystic Study or Smothering Tithe tax only with mana they don't need this turn."
-      ]
-    },
-    {
-      "v": 203,
-      "lines": [
-        "Phyrexian mana costs what the card says: the colour or 2 life (Dismember, Gitaxian Probe, Mental Misstep…). Before, it was free. When you can do either, you choose."
-      ]
-    },
-    {
-      "v": 202,
-      "lines": [
-        "While you choose attackers: \"Attacking for N\" counts your damage as you go (double strike, poison, commander damage, LETHAL). Defending shows what's incoming and what gets through.",
-        "A poison counter (☠ N/10) sits next to each player's commander damage, red from 8."
-      ]
-    },
-    {
-      "v": 201,
-      "lines": [
-        "Settings has \"Choose how I pay mana\": pick which lands and sources pay, and which colour each makes. Off by default.",
-        "Sylvan Library plays out in full: draw two more, then pay 4 life or put back each of two cards. Imprint cards (Chrome Mox, Isochron Scepter…) let you choose the card.",
-        "Play a friend reconnects by itself after a phone sleeps or the network drops, codes games included.",
-        "Duel, Pod and Play a friend: a turn timer (90 seconds for your first 5 turns, 60 after). Run out and your turn ends, womp womp. Switch it off in Settings."
-      ]
-    },
-    {
-      "v": 200,
-      "lines": [
-        "Fierce Guardianship and friends can always answer a spell (free with your commander out). Rhystic Study, Smothering Tithe and similar cards ask the player to pay or not."
-      ]
-    },
-    {
-      "v": 199,
-      "lines": [
-        "Five more of your Drive decks are in the deck chooser, bracket-checked. Settings has a Deck order: bracket then rank (the default), color then bracket, or color then rank.",
-        "Duel and Pod: the roll-for-first dice now show on every screen (they could be heard but not seen on some phones).",
-        "Proliferate (Atraxa, Praetors' Voice and friends) lets you pick from every permanent with a counter, an opponent's too, and the log says what it added."
-      ]
-    },
-    {
-      "v": 198,
-      "lines": [
-        "Mystic Forge, Bolas's Citadel, Future Sight and similar cards show your top card face up (only to you). Courser of Kruphix and friends show it to everyone.",
-        "Explore shows the revealed card to every player. Urza's Saga's chapter III lets you choose the artifact, and Sagas now count up after your draw."
-      ]
-    },
-    {
-      "v": 197,
-      "lines": [
-        "Against an opponent, a spell's target is chosen when it is cast, as the rules say. Before you decide whether to counter, you see what it targets (\"Targeting your Serra Angel\" or \"Targeting you\"). If the target is gone when it resolves, the spell does nothing to it."
-      ]
-    },
-    {
-      "v": 196,
-      "lines": [
-        "Bill the Pony, Meriadoc Brandybuck and Spike Feeder play as written."
-      ]
-    },
-    {
-      "v": 195,
-      "lines": [
-        "When a game ends: Play again, Change deck or Leave. In Play a friend your friend gets a rematch request, and Leave tells them you left.",
-        "Play a friend has no autopilot: each player makes every choice themselves."
-      ]
-    },
-    {
-      "v": 194,
-      "lines": [
-        "Tags starts fully folded, groups too: tap its header to open it.",
-        "Odds: the Draw odds graph shows straight away (your ramp, else card draw, else lands). Pick other cards under Choose cards."
-      ]
-    },
-    {
-      "v": 193,
-      "lines": [
-        "More cards play as written: life lost this turn (Essence Channeler, Luminarch Ascension), manifest (Ugin's Mastery), Fiend Artisan, dice rolls (Wyll, Component Pouch, Treasure Chest), copy spells (Fire Lord Azula, Double Major) and finality counters (Meathook Massacre II)."
-      ]
-    },
-    {
-      "v": 192,
-      "lines": [
-        "Isochron Scepter: the Vitalize combo with creatures that untap the Scepter now works, and split cards like Fire // Ice can't go under it (their mana value is the total).",
-        "Transmute fetches the missing combo piece, can find lands (Tolaria West), only works when you could cast a sorcery, and is used instead of casting the card when that gets to a combo sooner. All 14 transmute cards are in."
-      ]
-    },
-    {
-      "v": 191,
-      "lines": [
-        "Table fixes: 540-px-high sideways screens get the side-by-side table, Confirm blocks stays in view on short screens, and crowded Pod opponents no longer run off the edge."
-      ]
-    },
-    {
-      "v": 190,
-      "lines": [
-        "29 more popular cards play as written, among them Zimone, Underrealm Lich, Wall of Roots, Aetherworks Marvel and Sidisi. Mill triggers and rad counters now work too."
-      ]
-    },
-    {
-      "v": 189,
-      "lines": [
-        "Tables fit every iPhone and iPad, upright and sideways, and 1920×1080 screens. On a dual-screen device, each side of the table gets its own screen, with nothing under the hinge."
-      ]
-    },
-    {
-      "v": 188,
-      "lines": [
-        "Pages are much more compact: report boxes fold to their headers (tap a header to open it).",
-        "Practice and Duel/Pod tables fill the whole screen. ☰ brings the menu back, and ⛶ goes full screen where your browser allows it."
-      ]
-    },
-    {
-      "v": 187,
-      "lines": [
-        "A second run starts faster: the app keeps its game workers warm between runs."
-      ]
-    },
-    {
-      "v": 186,
-      "lines": [
-        "The A/B deck test and its card check run on every core too, and a run that loses a helper carries on instead of stopping."
-      ]
-    },
-    {
-      "v": 185,
-      "lines": [
-        "Tune, Tune to the next bracket and the Policy lab use every core of your device: about twice as fast, with the same answers."
-      ]
-    },
-    {
-      "v": 184,
-      "lines": [
-        "Play a friend: on the same Wi-Fi your friend shows up under Nearby. Tap their name, they accept, and you play: no codes. On different networks, both type the same room name.",
-        "A dropped connection now comes back by itself, and the screen stays awake during a game."
-      ]
-    },
-    {
-      "v": 183,
-      "lines": [
-        "Raise your combo odds: \"Try your own\" refuses a card outside your commander's colours, and Apply leaves your Sideboard alone and survives a reload."
-      ]
-    },
-    {
-      "v": 182,
-      "lines": [
-        "Simulate, Mirror match and Pod runs use every core of your device, so they finish much faster, with the same results as before."
-      ]
-    },
-    {
-      "v": 181,
-      "lines": [
-        "Eight more cards play as written: Brutalizer Exarch, Great Oak Guardian, Llanowar Loamspeaker, Marvin, Prime Speaker Vannifar, Riptide Shapeshifter, The Notary Hobbits and Michelangelo, the Heart."
-      ]
-    },
-    {
-      "v": 178,
-      "lines": [
-        "Play a friend connects directly (WebRTC) only: no relay server any more. If a direct connection can't be made, it says so and suggests the same Wi-Fi or another network."
-      ]
-    },
-    {
-      "v": 177,
-      "lines": [
-        "Two new built-in decks: Short Circuit (Vivi Ornitier), checked at Bracket 4, and Dead Ringers (Ratadrabik of Urborg), checked at Bracket 3.",
-        "Ten more cards understood, including Solemnity (its persist and undying loops now play out as a combo), Mikaeus, the Unhallowed, Fiend Hunter and Marionette Apprentice. Fixed rare endless-loop crashes."
-      ]
-    },
-    {
-      "v": 176,
-      "lines": [
-        "Combos: the autopilot keeps and assembles your combos and plays them out to the win. In Practice you're told when one is assembled and asked what to do: go off, how much mana (∞ for infinite), mill, draw your deck, or wait.",
-        "Infinite mana shows as ∞ in the mana pool."
-      ]
-    },
-    {
-      "v": 175,
-      "lines": [
-        "Cauldron of Souls gives your creatures persist when they're at risk, and Aerie Ouphes (new) can shoot down an opponent's flyer and come back with persist."
-      ]
-    },
-    {
-      "v": 173,
-      "lines": [
-        "Raise your combo odds suggests only cards in your commander's colours (and legal in Commander), shows a progress bar, and has a ✕ on each suggestion that brings in the next best piece."
-      ]
-    },
-    {
-      "v": 172,
-      "lines": [
-        "Simulate: Tune to the next bracket finds card swaps and play changes that make your deck kill faster, checks them over 2,000 games, and tells you what to change. Apply one or all; nothing changes until you do."
-      ]
-    },
-    {
-      "v": 171,
-      "lines": [
-        "New built-in deck: Overtime at the Treasure Mine (Magda, Brazen Outlaw), checked at Bracket 4.",
-        "More cards understood, including Master Biomancer, Saruman, the White Hand, Geode Golem (it still pays the commander tax) and Joraga Treespeaker."
-      ]
-    },
-    {
-      "v": 170,
-      "lines": [
-        "Mobile Garrison untaps another artifact or creature when it attacks, and Fire-Belly Changeling's pump stops after two a turn."
-      ]
-    },
-    {
-      "v": 169,
-      "lines": [
-        "Odds: a Combo odds box shows your chance of having every piece of a combo by each turn. Simulate: Raise your combo odds suggests one-card additions and lets you try your own swap.",
-        "A deck the Commander rule refuses no longer leaves the deck menu on the wrong deck."
-      ]
-    },
-    {
-      "v": 167,
-      "lines": [
-        "Fixed rare game errors (a creature with echo that lost its abilities; a blanked mana rock). Blockers' damage is doubled by Uncivil Unrest, Neriv and the like too.",
-        "Policy lab: a short run says it needs more turns instead of guessing a bracket."
-      ]
-    },
-    {
-      "v": 166,
-      "lines": [
-        "Rune of Flight on an Equipment gives the equipped creature flying. Every card from your Teach requests is now fully understood."
-      ]
-    },
-    {
-      "v": 165,
-      "lines": [
-        "27 more cards play by their rules, among them Shalai and Hallar, Neriv, The Ooze and Galadriel. The Sound of Drums and Inquisitor's Flail double combat damage only."
-      ]
-    },
-    {
-      "v": 163,
-      "lines": [
-        "A Commander deck must be 100 cards: a commander and 99, or two commanders and 98. Build says what is off; a bigger deck loads when its list has a // Specialty line.",
-        "Every built-in deck's bracket was checked over 20,000 games and the official bracket rules. Mermaids, The King's Gambit and Tidecaller are bracket 4."
-      ]
-    },
-    {
-      "v": 162,
-      "lines": [
-        "⚔️ A little battle plays under the progress bar while games run (switch it off in the Sound panel 🔊).",
-        "Magda, Return the Favor, Axgard Cavalry, Vault Robber, Óin the Brave and Dwarven Bloodboiler now play by their rules; in Duel and Pod you're asked before each one acts.",
-        "Play a friend: the connection bar no longer stays on \"Not connected\" after a quiet moment."
-      ]
-    },
-    {
-      "v": 161,
-      "lines": [
-        "Duel and Pod ask how many times to pay squad, and which mode of a Will card to choose (one or both with your commander out).",
-        "Play a friend on phones and tablets: a game no longer sometimes fails to start, and taps on the table are no longer lost."
-      ]
-    },
-    {
-      "v": 160,
-      "lines": [
-        "Took's Adventure is no longer a built-in deck. A game with Luminous Broodmoth and Elesh Norn no longer stops with an error."
-      ]
-    },
-    {
-      "v": 159,
-      "lines": [
-        "More than 30 more cards now play by their rules, among them Sliver Legion, March of the World Ooze, Kykar and Elenda. Squad and the Will cards' modes work too.",
-        "When a card pumps an attacker of your choice, Duel and Pod ask you which one."
-      ]
-    },
-    {
-      "v": 158,
-      "lines": [
-        "The Practice sample game says when the autopilot plays on to a turn, and lets you go on while it plays."
-      ]
-    },
-    {
-      "v": 156,
-      "lines": [
-        "On a PC the app now uses the whole screen: Practice fits one 1920×1080 screen, and Simulate shows three charts a row.",
-        "Build → More rules: mulligan down to, your starting life, no maximum hand size, and Reset. Display: spacing and tab-switch speed.",
-        "Simulate → Policy lab → Tune toward a goal: make the deck kill earlier or hit its land drops more often, and see the bracket speed it reaches."
-      ]
-    },
-    {
-      "v": 155,
-      "lines": [
-        "The Duel tours now show Play a friend, with a one-time tip if you have seen them before."
-      ]
-    },
-    {
-      "v": 153,
-      "lines": [
-        "🎲 Turn the dice and coin animations on or off in the Sound panel (🔊).",
-        "With your commander out, choose one mode or both on Jeska's Will and Akroma's Will, and pick the creature Hostage Taker or Gilded Drake takes."
-      ]
-    },
-    {
-      "v": 146,
-      "lines": [
-        "Simulations start at 2,000 games, so results come back faster. Type a bigger number for more precision."
-      ]
-    },
-    {
-      "v": 142,
-      "lines": [
-        "Every feature: a long tour of each tab, or of every tab, under ?."
-      ]
-    },
-    {
-      "v": 141,
-      "lines": [
-        "Play a friend is back: duel someone on another device from the Duel tab.",
-        "New to ICEYfish? Tap ? for a sample game, your first goals and this list.",
-        "Shock lands ask whether to pay 2 life, and more cards ask you before they decide."
-      ]
-    },
-    {
-      "v": 137,
-      "lines": [
-        "Tours: each tab explains itself the first time you open it. Tap ? to see a tour again."
-      ]
-    },
-    {
-      "v": 136,
-      "lines": [
-        "ICEYfish remembers where you were: your tab, deck, settings and Practice game survive a reload."
-      ]
-    },
-    {
-      "v": 134,
-      "lines": [
-        "Duel and Pod: everyone rolls a d20 to see who goes first."
-      ]
-    },
-    {
-      "v": 130,
-      "lines": [
-        "Melded cards come together with an animation."
-      ]
-    },
-    {
-      "v": 121,
-      "lines": [
-        "3D dice and coins."
-      ]
-    }
-  ]
+ "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
+ "entries": [
+  {
+   "v": 284,
+   "lines": [
+    "About 150 more commander cards are now fully understood: their abilities (tap-a-Wizard draws, madness, discard and exile payoffs, experience and verse counters, role tokens, and more) are played by the rules.",
+    "Cards that were only partly built now list as fully understood in the card library."
+   ]
+  },
+  {
+   "v": 282,
+   "lines": [
+    "In full-screen table mode there is now a ✕ in the top-right corner to leave it, and the controls handle sits beside it instead of covering the stats.",
+    "In Practice's full-screen table, Next turn and + Token now sit in the bottom-right corner under the exile pile."
+   ]
+  },
+  {
+   "v": 281,
+   "lines": [
+    "The Practice table now shows which step of the turn you are in (Untap, Upkeep, Draw, Main 1, Combat, Main 2, End) next to the turn counter, and the Game log names each step.",
+    "In a replay, pressing skip-to-end or Step while the dice are still rolling no longer changes how the game ends.",
+    "ICEYfish now lives at iceyfish.com."
+   ]
+  },
+  {
+   "v": 280,
+   "lines": [
+    "Fastest win now keeps every winning game it finds: open the ⓘ on the Fastest-win box, pick \"Wins by round\", and tap a turn (T3, T6 …) to watch a win from that round, then step to the next one."
+   ]
+  },
+  {
+   "v": 279,
+   "lines": [
+    "The table now takes the whole screen on phones, foldables, iPads and computers. The round, pause, speed, log and other controls wait in a drawer: tap the small handle at the top centre (or pull down from the top) to open it. The Fastest-win title on the Build tab now wraps so you can read all of it."
+   ]
+  },
+  {
+   "v": 278,
+   "lines": [
+    "Ten new card animations: Sol Ring, Rhystic Study, Mana Drain, Swords to Plowshares, Demonic Tutor, Smothering Tithe, Counterspell, Brainstorm, Toxic Deluge and Wheel of Fortune join Lightning Bolt and Cyclonic Rift. People who ask their device for less motion get a gentle fade instead."
+   ]
+  },
+  {
+   "v": 277,
+   "lines": [
+    "Card lines: more than a hundred cards now play exactly as printed, from Ignite the Future and Imoen to Sulfurous Blast, Valduk, Reflector Mage, the council-vote cards (Tivit, Plea for Power, Prisoner's Dilemma) and opponent-choice cards like Rakdos, Patron of Chaos. Several were wrong before: Nightmare Shepherd and Myrkul copied at full size without exiling the dead creature, Herigast and Highway Robbery drew for free, and Temple of the Dragon Queen always entered untapped.",
+    "New rules in the engine: cast cards from exile with the exact permission the card gives (this turn, next turn, free), per-opponent life loss, \"any amount\" choices, gifts, ending the turn, an extra turn for an opponent, descend, and \"mana spent to cast\"."
+   ]
+  },
+  {
+   "v": 276,
+   "lines": [
+    "The slow replay now shows the table as it stood after each step, so you watch cards arrive and leave one event at a time instead of only the end of the turn."
+   ]
+  },
+  {
+   "v": 275,
+   "lines": [
+    "\"Destroy target nonblack creature\" and its cousins (nonartifact, nonlegendary, non-Vampire and so on) now only take legal targets: Doom Blade is no longer cast when the only creatures are black, and Shriekmaw leaves black creatures alone."
+   ]
+  },
+  {
+   "v": 274,
+   "lines": [
+    "Faramir, Prince of Ithilien works as printed: at your end step you choose an opponent, and at their next end step you draw a card if they did not attack you that turn, or get three Soldiers if they did."
+   ]
+  },
+  {
+   "v": 273,
+   "lines": [
+    "New on the Fastest-win replay: 🐌 Slow walks the winning turn one step at a time with a plain-words caption, the card brought forward, Prev, Next and Pause (swipe or arrow keys work too), and 💡 Explain shows each card of the combo large, what it does, and how the combo works. After a real game ends, the result bar offers \"Watch how it won\" (Replay) for a combo win and \"Watch the win\" otherwise, and it opens that very game in the slow replay.",
+    "Six works as written (when it attacks, mill three and you may put a land from among them into your hand), and Chain of Smog is checked line by line. Eluge, All-Out Assault and Etched Slith read exactly too.",
+    "The log now reads naturally when a Chain spell is copied back at you (\"You copy Chain of Smog\")."
+   ]
+  },
+  {
+   "v": 272,
+   "lines": [
+    "Build tab: the Fastest-win box moved next to the stat tiles, the view goes back to default when you load a different deck, and the previous seeds and Search-again progress stay with each deck (they no longer vanish when the app updates).",
+    "Every card in the built-in decks now reads exactly as written (Chain of Vapor, Comet Storm, Abdel Adrian, Bumi Unleashed and the rest), and about 40 more cards across A to Z read exactly: Karlach, Godo, Grim Reaper's Sprint, From Under the Floorboards, Avacyn's Judgment, Dragonhawk, Consuming Tide, Sun Droplet, Thousand Moons Smithy, Strength of the Tajuru and others.",
+    "Rules fixes: Floorboards makes its Zombies, Dragonhawk deals 2 per unplayed card, Consuming Tide and Bane do what they say, Practiced Offense puts its counters on your creatures, Sun Droplet only gains life after you are dealt damage, and Thousand Moons Smithy needs five tapped creatures or artifacts."
+   ]
+  },
+  {
+   "v": 271,
+   "lines": [
+    "Vines of Vastwood works as written: the creature can't be targeted by your opponents' spells or abilities this turn, and kicked it also gets +4/+4. Kicker is asked as a question when kicking is worth it, and the log says when a spell was cast kicked.",
+    "Many more cards read exactly as written: threaten spells (Portent of Betrayal, Spreading Insurrection, Word of Seizing), Prophetic Bolt, Pulse of Murasa, Reckless Spite, Skull Storm, Xolatoyac, Sevinne's Reclamation, Lethal Scheme and others, plus Mirkwood Elk, Nasty End, Ob Nixilis the Fallen, Malevolent Rumble, Masked Vandal and Liliana's Triumph.",
+    "What's new now lists every update from the menu, newest first: swipe, or use Prev and Next, to go through them all."
+   ]
+  },
+  {
+   "v": 270,
+   "lines": [
+    "Nine more cards read exactly as written (Comet Storm, Abdel Adrian, Bumi Unleashed, Auratouched Mage, Charming Prince and others). Three rules fixes: \"Destroy ... its controller draws a card\" now draws for the target's controller, Auratouched Mage fetches an Aura that can enchant it and attaches it, and Charming Prince returns its creature at the next end step."
+   ]
+  },
+  {
+   "v": 269,
+   "lines": [
+    "Inti, Seneschal of the Sun and Mount Velus Manticore work exactly as written, and counters on \"target attacking creature\" now find their target (they never did before)."
+   ]
+  },
+  {
+   "v": 268,
+   "lines": [
+    "Every step of a big interaction is now in the log and on the table: a planeswalker enters with its loyalty (and a doubler shows), each loyalty ability shows its cost and new loyalty, and a proliferate is one grouped entry that names what triggered it.",
+    "Poison kills explain themselves: each poison change shows its source and total, and the game result says why it ended (poison, commander damage, life, empty library, a win effect or a combo)."
+   ]
+  },
+  {
+   "v": 267,
+   "lines": [
+    "Chain Lightning (the victim may pay {R}{R} to copy it), Malcolm, Alluring Scoundrel and Exhume work as written."
+   ]
+  },
+  {
+   "v": 266,
+   "lines": [
+    "Demonic Consultation now names its card first, then reveals the exiled cards one at a time until it finds the named card, with every card in the log."
+   ]
+  },
+  {
+   "v": 265,
+   "lines": [
+    "Puzzles are played on the tabletop like a Duel, with your own playmat and sleeves. The goal stays on top; the objective and log fold behind the info button."
+   ]
+  },
+  {
+   "v": 264,
+   "lines": [
+    "Kozilek's Return now works from the graveyard: casting an Eldrazi creature spell with mana value 7 or more lets you exile it for 5 damage to each creature. Casting it from your hand no longer deals that damage too."
+   ]
+  },
+  {
+   "v": 263,
+   "lines": [
+    "New deck: Welcome to the Darkside (Mikaeus, the Unhallowed), checked at Commander Bracket 4."
+   ]
+  },
+  {
+   "v": 262,
+   "lines": [
+    "Links can carry a source tag (?src=name) and the app counts anonymous visits per day to see which links bring people in. Nothing about your decks or you is sent; the footer note has a \"Turn off visit counting\" switch, and Do Not Track is honoured."
+   ]
+  },
+  {
+   "v": 261,
+   "lines": [
+    "During games the top bar stays out of the way. Pull down from the top edge, or change page, and it slides in."
+   ]
+  },
+  {
+   "v": 260,
+   "lines": [
+    "Eight more cards read exactly as written, from your Teach requests."
+   ]
+  },
+  {
+   "v": 259,
+   "lines": [
+    "Kozilek, the Broken Reality (manifest from your hand) and Undying Evil (real undying) work as written."
+   ]
+  },
+  {
+   "v": 258,
+   "lines": [
+    "The Fastest-win line has a Search button until a win is found, and Search again plays a fresh set of games so it can find a different, possibly faster, win."
+   ]
+  },
+  {
+   "v": 257,
+   "lines": [
+    "The same top bar, with the same full-screen button, now appears on every tab and every device."
+   ]
+  },
+  {
+   "v": 256,
+   "lines": [
+    "The footer shows the copyright line above the Wizards of the Coast notice."
+   ]
+  },
+  {
+   "v": 255,
+   "lines": [
+    "The Fastest-win replay highlights the cards that make the combo and adds captions for each step."
+   ]
+  },
+  {
+   "v": 254,
+   "lines": [
+    "Twelve more cards read exactly as written (Phelia, Vendilion Clique, Atraxa, Court of Vantress, Ripples of Potential, Myr Battlesphere and others) from your Teach requests."
+   ]
+  },
+  {
+   "v": 253,
+   "lines": [
+    "88 more cards with triggers and spells now read exactly, and control-changing effects follow the rules (an effect that took control of something ends when it should; abilities you gain or lose follow the layer rules)."
+   ]
+  },
+  {
+   "v": 252,
+   "lines": [
+    "Layer rules grew: Blood Moon and Urborg now work together the way the rules say, and the base power and toughness layers handle dependencies. 26 more cards read exactly."
+   ]
+  },
+  {
+   "v": 251,
+   "lines": [
+    "Two more decks: Storm (Commander Bracket 4) and Fae Accompli (Bracket 4)."
+   ]
+  },
+  {
+   "v": 250,
+   "lines": [
+    "The \"Teach these cards\" and \"Request Cards\" buttons now send straight to the project."
+   ]
+  },
+  {
+   "v": 249,
+   "lines": [
+    "Fae Accompli's cards (Eternal Scourge, Mayhem Devil, Beseech the Mirror, Veil of Summer, Animate Dead, Necromancy) read exactly, Mystic Sanctuary enters tapped only when it should, and Find fastest win now searches 3,000 goldfish games and 100 Duels."
+   ]
+  },
+  {
+   "v": 248,
+   "lines": [
+    "More cards from the Storm deck read exactly as written."
+   ]
+  },
+  {
+   "v": 247,
+   "lines": [
+    "Layer rules, power and toughness: when two effects each set a creature's base power and toughness, the later one wins, and it replaces abilities that define its size (Body of Knowledge under Biomass Mutation is a 2/2). Counters and pumps still apply on top.",
+    "Taught on the built-in decks: Archdruid's Charm and Bridgeworks Battle fight as one effect; Snakeskin Veil, Felidar Retreat, Inspiring Call and Tamiyo's Safekeeping grant their keywords; Legion Warboss's Goblin attacks."
+   ]
+  },
+  {
+   "v": 246,
+   "lines": [
+    "Groundwork for the layer rules (CR 613): every permanent now carries a timestamp, and ICEYfish can list each effect that changes a creature's power, toughness and abilities, in rules order. Nothing plays differently yet; the layer fixes build on this."
+   ]
+  },
+  {
+   "v": 245,
+   "lines": [
+    "Honest reading for triggers and spells: a card counts as understood only when ICEYfish plays every sentence of its text. About 440 lines that skipped a sentence now show as not fully understood, so you can request them.",
+    "Fixed along the way: Ponder lets you arrange the top three and shuffle (it was scry 3); \"you may pay ... if you do\" triggers really pay (Dawn of Hope, Smuggler's Copter's loot); Temporal Mastery and Time Spiral exile themselves. Taught: Syphon Mind, Plaguecrafter, Coalition Relic, Loyal Apprentice and more."
+   ]
+  },
+  {
+   "v": 244,
+   "lines": [
+    "Activated and loyalty abilities now use the stack: you pay the cost, then each player can respond before the effect happens. That covers loyalty, equip, cycling, channel, abilities from your hand or the command zone, and the autopilot's own abilities (CR 602, 606).",
+    "A planeswalker that drops to 0 loyalty from its cost dies while its ability waits on the stack, as the rules say."
+   ]
+  },
+  {
+   "v": 243,
+   "lines": [
+    "More abilities choose their targets on the stack: pumps, counters, fight, flicker, goad, steal, copy and graveyard targets. If the target is gone when the ability resolves, it does nothing to it.",
+    "Taught: Humble Defector, Ashling, Will Kenrith, both Tamiyos' last abilities, Tevesh Szat's −10, Tezzeret's emblem, The Eternal Wanderer, Estrid's −7, Jeweled Amulet, Hithlain Rope and Pendant of Prosperity."
+   ]
+  },
+  {
+   "v": 242,
+   "lines": [
+    "Tap a card anywhere to open it: the Odds picker (Add or Remove is its button), the Mulligan sample hands (Use this hand) and the Priority sheet (Cast or Use). The magnifier corner is gone.",
+    "Each deck's Build tab offers its fastest legal win: watch a stored Duel against a real deck from the dice roll, with every combo step shown. Also taught: Den of the Bugbear, Dalkovan Encampment, Minas Morgul, Tyrite Sanctum, Stitcher Geralf, Alaundo the Seer, Agatha's Soul Cauldron, Luck Bobblehead."
+   ]
+  },
+  {
+   "v": 241,
+   "lines": [
+    "Taught: Korvold, Fae-Cursed King. When it enters or attacks you sacrifice another permanent, and every sacrifice gives it a +1/+1 counter and draws you a card.",
+    "Every kind of sacrifice now counts for \"whenever you sacrifice\" cards: costs, fetch lands, edicts, upkeep costs, Sagas and the rest (also Juri, Havoc Jester, Blood Aspirant)."
+   ]
+  },
+  {
+   "v": 240,
+   "lines": [
+    "What's new now shows one card per update. Swipe, or use Back and Next, to read older ones.",
+    "Cards the simulator doesn't fully understand yet have one button: Request Cards to be added. It sends only the card names, never your list."
+   ]
+  },
+  {
+   "v": 239,
+   "lines": [
+    "Triggered and activated abilities now choose their targets when they go on the stack, as the rules require. If a response removes the target, the ability does nothing to it; it never picks a new one."
+   ]
+  },
+  {
+   "v": 238,
+   "lines": [
+    "Combo wins are now checked for legality: each combo pays its startup cost (Basalt Monolith + Rings needs its first 5 mana), Underworld Breach needs real fuel and a finisher you can cast, and the game log lists every combo step.",
+    "Mox Amber makes only the colours of your legendary creatures and planeswalkers, Reflecting Pool only what your other lands make, and Arcane Signet and Command Tower only your commander's colours."
+   ]
+  },
+  {
+   "v": 237,
+   "lines": [
+    "Tap any card in Practice, Duel or Pod, including the cards on a question sheet, to open it large with its actions as buttons: Cast, Play land, abilities, loyalty, attack or block, pick a target. Swipe to the next card in the same row.",
+    "Planeswalker ultimates taught: Ral Crackling Wit, both Tamiyos, Wrenn and Seven, Tezzeret Master of the Bridge, Ral Zarek, Saheeli the Gifted, plus Teferi Who Slows the Sunset, Ral Storm Conduit and Estrid's +2. More \"Activate only if…\" limits are enforced (Sea Gate Wreckage, Resonating Lute, Endless Atlas, Luminarch Ascension…)."
+   ]
+  },
+  {
+   "v": 236,
+   "lines": [
+    "Taught in full: Nahiri the Harbinger, Nahiri the Lithomancer, Ob Nixilis of the Black Oath (+2), Lord Windgrace, Minsc & Boo (−2), Sorin Imperious Bloodlord (+1), Tevesh Szat (+1), Tezzeret Cruel Captain (0), Tyvar Kell (+1), Kaito Cunning Infiltrator (+1) and Professor Onyx.",
+    "Chandra, Awakened Inferno's −X can now hit a planeswalker as well as a creature."
+   ]
+  },
+  {
+   "v": 235,
+   "lines": [
+    "Planeswalker abilities with −X that deal damage now really remove X loyalty. You pick X; the autopilot pays the smallest X that does the job.",
+    "Taught in full: Chandra, Awakened Inferno; Chandra, Flamecaller; Commodore Guff; Dihada; Domri; Jace, Mirror Mage; Kaito, Bane of Nightmares; Narset of the Ancient Way; and Jaya Ballard's +1. Mana that can only be spent on certain spells is now tracked."
+   ]
+  },
+  {
+   "v": 234,
+   "lines": [
+    "Honest card reading: a planeswalker or activated ability now counts as understood only when ICEYfish plays every sentence of it. Cards that dropped part of their text now show as not fully understood, so you can teach them.",
+    "Taught in full: Nicol Bolas, Dragon-God; both Ugins; Elspeth, Storm Slayer; Nissa, Who Shakes the World; Grist; Thrasios; Raging Ravine; Liliana, Death's Majesty; and 20 more cards from the built-in decks. \"Activate only if…\" limits (Minas Tirith, Idol of Oblivion…) are now enforced."
+   ]
+  },
+  {
+   "v": 233,
+   "lines": [
+    "Swipe through cards: with a card open large, swipe left or right (or use the arrow keys) to move to the card next to it in the same row. It stops at the ends and shows \"3 of 7\". Puzzle first; the other tables follow.",
+    "Top of your library: with Bolas's Citadel, Mystic Forge, Future Sight, Courser of Kruphix or Experimental Frenzy in play, tap the face-up top card to play it: Play land, Cast, or Cast for N life (Citadel, plus any tax like Thalia's). What isn't allowed shows greyed with the reason.",
+    "X can now be 0 when you cast an X spell.",
+    "Tidal Loop (Hakbal): its Drive name now says Bracket 5; ICEYfish's check keeps it at Bracket 4 (Bracket 5 needs a win before turn 4 on average; its median is turn 7)."
+   ]
+  },
+  {
+   "v": 232,
+   "lines": [
+    "Taught: Ajani, Sleeper Agent. His +1 reveals the top card (creature or planeswalker to hand, otherwise you may bottom it), −3 lets you split three +1/+1 counters, and Compleated loyalty is right.",
+    "Taught: Chandra, Torch of Defiance. Her first +1 exiles the top card and lets you cast it, or deals 2 damage to each opponent if you don't; her −7 makes the emblem that deals 5 damage whenever you cast a spell."
+   ]
+  },
+  {
+   "v": 231,
+   "lines": [
+    "On a phone, Practice, Duel and Pod now show the tabs in two rows of four, like every other screen."
+   ]
+  },
+  {
+   "v": 230,
+   "lines": [
+    "New built-in deck: Blood Bank (Edgar Markov). Its Drive name says Bracket 4; ICEYfish's check puts it at Bracket 3 (3 Game Changers, no cheap combo, turn-7 median kill).",
+    "Taught: Master of Dark Rites. Tap it and sacrifice another creature for {B}{B}{B}, which only pays for Vampire, Cleric or Demon spells."
+   ]
+  },
+  {
+   "v": 229,
+   "lines": [
+    "Full priority is on: spells, triggers and abilities now go on a real stack, the way the Comprehensive Rules have it, so you and the autopilot can respond to each one in turn.",
+    "Cast triggers now resolve before the spell that caused them, so a few game results shift slightly.",
+    "Rules Lawyers (Winota) is updated to its newest list from Drive (14 cards changed, still Bracket 4)."
+   ]
+  },
+  {
+   "v": 228,
+   "lines": [
+    "Taught: Sorin, Vengeful Bloodlord. Your creatures and planeswalkers have lifelink during your turn, and his −X returns a creature card with mana value X from your graveyard as a Vampire."
+   ]
+  },
+  {
+   "v": 227,
+   "lines": [
+    "Duel on an upright phone: the whole top bar fits on the screen again, with no sideways scrolling to reach the playmat, sound and help buttons.",
+    "New, off by default: Settings → Display → Guess unknown rules. A rules line ICEYfish can't read yet is played like the closest line it knows, marked \"guessed N%\" with the card it was matched to. Guesses can be wrong, so the card stays on the Teach list."
+   ]
+  },
+  {
+   "v": 226,
+   "lines": [
+    "Puzzles: tap a card to open it large, with its actions (Cast, Play, abilities, Attack) as buttons inside, next to its prices and printings.",
+    "New built-in deck: Rules Lawyers (Winota, Joiner of Forces), checked as Bracket 4."
+   ]
+  },
+  {
+   "v": 225,
+   "lines": [
+    "ICEYfish now carries its copyright notice (SWD Marketing, all rights reserved), and the app's own tests run more reliably."
+   ]
+  },
+  {
+   "v": 224,
+   "lines": [
+    "More groundwork for full priority: activated abilities now pay their cost and wait on the stack, so there is a chance to respond, and the autopilot can respond during blocks and damage. Still switched off, so games play as before."
+   ]
+  },
+  {
+   "v": 223,
+   "lines": [
+    "More groundwork for full priority: triggered abilities now wait on the stack with a chance to respond between each one. Still switched off, so games play as before."
+   ]
+  },
+  {
+   "v": 222,
+   "lines": [
+    "Groundwork for full priority and a real stack (the Comprehensive Rules' way of responding to spells and triggers). It stays switched off for now, so games play as before."
+   ]
+  },
+  {
+   "v": 221,
+   "lines": [
+    "Proliferate lets you choose: pick which permanents and players get one more of each counter they have.",
+    "Timing follows the rules more closely: extra turns are no longer capped, beginning-of-combat triggers fire in every combat, deaths and lifelink resolve between first-strike and regular damage, and \"next end step\" effects wait for the next end step.",
+    "The speed bar and table controls should look sharp on iPhone and iPad."
+   ]
+  },
+  {
+   "v": 220,
+   "lines": [
+    "Puzzles: you choose how each cost is paid (Rocks before the dragon can be won by hand now), and the Puzzle tab fits phones: two rows of tabs up to 430 px wide.",
+    "Duel on phones: a 🔁 Loop button on the game bar. Simulate's sample games replay on the real Practice table, where you can take over at any turn.",
+    "Entrancing Melody: choose X, then a creature with mana value X to take."
+   ]
+  },
+  {
+   "v": 219,
+   "lines": [
+    "Taught on request: Cemetery Gatekeeper, Cori Mountain Monastery, Shadow Alley Denizen and Vampire Nocturnus. Intimidate now limits blockers as it should."
+   ]
+  },
+  {
+   "v": 218,
+   "lines": [
+    "Groundwork for sending card corrections without signing in to anything: once it's switched on, \"Teach these cards\" and deck saves go straight to ICEYfish."
+   ]
+  },
+  {
+   "v": 217,
+   "lines": [
+    "Mana Tithe now gets cast against you and asks if you'll pay {1}. Demonic Consultation lets you name the card, even one that isn't in your library.",
+    "Basalt and Grim Monolith loops can be played by hand: untap from the card menu, then pick how much mana to make. Port Razer gets its extra combat."
+   ]
+  },
+  {
+   "v": 216,
+   "lines": [
+    "Puzzles: the Medium and Hard fast wins now end four different ways (Thassa's Oracle, Jace, Laboratory Maniac, a Vito drain), and you cast every piece yourself; the order matters."
+   ]
+  },
+  {
+   "v": 215,
+   "lines": [
+    "New deck: Winota (Winota, Joiner of Forces), Bracket 4.",
+    "More cards read exactly: Aether Vial, Breath of Fury, Clarion Conqueror, Spirit of the Labyrinth, Greymond, Slicer, Zurzoth, High Noon and others. Signal Pest's battle cry works now."
+   ]
+  },
+  {
+   "v": 214,
+   "lines": [
+    "The Puzzle tab is back with 12 new puzzles: win by turn 2–3 from your opening hand, or find the one line that finishes a late game. Easy, Medium and Hard; the opponent's hand stays hidden.",
+    "A wrong play plays out; afterwards you get hints (never the answer), and every puzzle ends with the mechanic it teaches."
+   ]
+  },
+  {
+   "v": 213,
+   "lines": [
+    "More cards answer spells as they're cast: Return the Favor, Wandering Archaic, Ricochet Trap, Hydroelectric Specimen, Disrupting Shoal, Orim's Chant, Autumn's Veil, Royal Treatment and Legolas's Quick Reflexes. Boromir counters spells cast without mana.",
+    "Redirect Lightning can now redirect bounce and burn spells too."
+   ]
+  },
+  {
+   "v": 212,
+   "lines": [
+    "Two new Avatar decks: Heavy Metal Landfall (Toph, the First Metalbender, Bracket 3) and Landslide Victory (Bumi, Unleashed, Bracket 4).",
+    "Decks are listed by their official bracket (or by color); win rates and kill turns are gone from the deck menus for now.",
+    "Cards can now answer a spell as it's cast: Redirect Lightning and Hullbreaker Horror. Also read exactly: Selvala, Hanweir Battlements, Sword of the Paruns, Teysa, Firestorm, Avarice Totem and 11 more.",
+    "The Puzzle tab is hidden while the puzzles are rebuilt."
+   ]
+  },
+  {
+   "v": 211,
+   "lines": [
+    "On phones and iPads a tap selects a card first (lifted and enlarged with its options); nothing is played until you tap an option. Undo can't take back a play that revealed new cards.",
+    "Change a card's printing from the card viewer anywhere (Build, Practice, Duel, Pod): one tap switches it everywhere the deck shows it.",
+    "\"Save to my Drive\" puts a pasted deck straight into your Drive folder for teaching. New: the Puzzle tab (win by turn 2, Easy to Hard, with score and streaks) and a \"The fastest deck\" tutorial.",
+    "Floating mana now empties at the end of each step and phase, and more cards are read exactly (Clock of Omens, Liquimetal, Cursed Mirror and others)."
+   ]
+  },
+  {
+   "v": 210,
+   "lines": [
+    "More cards read exactly: Noxious Gearhulk gains life equal to the destroyed creature's toughness, Heliod's Intervention destroys X targets, Demon of Fate's Design casts enchantments for life, Ramos makes mana, River Kelpie and Neyali (graveyards and attacking tokens)."
+   ]
+  },
+  {
+   "v": 209,
+   "lines": [
+    "You choose which lands and sources pay (on by default, in Settings), with no wasted mana and a warning before floating mana is lost. Rhystic Study and Smothering Tithe taxes use the same sheet.",
+    "The top bar is sharp, the step strip stays still on every phone, and Practice shows the steps too. The default table felt has no glow.",
+    "Firebending, Waterbend and Airbend work as written."
+   ]
+  },
+  {
+   "v": 208,
+   "lines": [
+    "Signets make mana now (pay {1}, get two colours). They were doing nothing before, so the 11 decks that play them get faster.",
+    "A deck you paste that has cards ICEYfish doesn't fully read gets a \"Save to Drive for teaching\" button: save it in your ManaBox folder and its cards are taught within the hour."
+   ]
+  },
+  {
+   "v": 207,
+   "lines": [
+    "Earthbend works as written: any land you control (stack counters on one already earthbent), chosen as it's cast, and it comes back tapped once. Toph, the First Metalbender turns artifacts into lands.",
+    "Twinflame copies as many of your creatures as you pay Strive for. Teferi, Temporal Archmage's −1 untaps four permanents.",
+    "Settings: the Spacing choice is gone; everyone gets Standard."
+   ]
+  },
+  {
+   "v": 206,
+   "lines": [
+    "Springleaf Drum works: tap it and an untapped creature (even one that just arrived) for one mana of any colour. Survivors' Encampment and similar lands now need that creature too."
+   ]
+  },
+  {
+   "v": 205,
+   "lines": [
+    "Every card in the built-in decks is now fully understood: Gisa and Kaervek's crimes count when a spell is cast, Gideon's +1 makes a real 5/5, plus Chrome Dome, Okina and Multiversal Passage."
+   ]
+  },
+  {
+   "v": 204,
+   "lines": [
+    "Computer players pay a Rhystic Study or Smothering Tithe tax only with mana they don't need this turn."
+   ]
+  },
+  {
+   "v": 203,
+   "lines": [
+    "Phyrexian mana costs what the card says: the colour or 2 life (Dismember, Gitaxian Probe, Mental Misstep…). Before, it was free. When you can do either, you choose."
+   ]
+  },
+  {
+   "v": 202,
+   "lines": [
+    "While you choose attackers: \"Attacking for N\" counts your damage as you go (double strike, poison, commander damage, LETHAL). Defending shows what's incoming and what gets through.",
+    "A poison counter (☠ N/10) sits next to each player's commander damage, red from 8."
+   ]
+  },
+  {
+   "v": 201,
+   "lines": [
+    "Settings has \"Choose how I pay mana\": pick which lands and sources pay, and which colour each makes. Off by default.",
+    "Sylvan Library plays out in full: draw two more, then pay 4 life or put back each of two cards. Imprint cards (Chrome Mox, Isochron Scepter…) let you choose the card.",
+    "Play a friend reconnects by itself after a phone sleeps or the network drops, codes games included.",
+    "Duel, Pod and Play a friend: a turn timer (90 seconds for your first 5 turns, 60 after). Run out and your turn ends, womp womp. Switch it off in Settings."
+   ]
+  },
+  {
+   "v": 200,
+   "lines": [
+    "Fierce Guardianship and friends can always answer a spell (free with your commander out). Rhystic Study, Smothering Tithe and similar cards ask the player to pay or not."
+   ]
+  },
+  {
+   "v": 199,
+   "lines": [
+    "Five more of your Drive decks are in the deck chooser, bracket-checked. Settings has a Deck order: bracket then rank (the default), color then bracket, or color then rank.",
+    "Duel and Pod: the roll-for-first dice now show on every screen (they could be heard but not seen on some phones).",
+    "Proliferate (Atraxa, Praetors' Voice and friends) lets you pick from every permanent with a counter, an opponent's too, and the log says what it added."
+   ]
+  },
+  {
+   "v": 198,
+   "lines": [
+    "Mystic Forge, Bolas's Citadel, Future Sight and similar cards show your top card face up (only to you). Courser of Kruphix and friends show it to everyone.",
+    "Explore shows the revealed card to every player. Urza's Saga's chapter III lets you choose the artifact, and Sagas now count up after your draw."
+   ]
+  },
+  {
+   "v": 197,
+   "lines": [
+    "Against an opponent, a spell's target is chosen when it is cast, as the rules say. Before you decide whether to counter, you see what it targets (\"Targeting your Serra Angel\" or \"Targeting you\"). If the target is gone when it resolves, the spell does nothing to it."
+   ]
+  },
+  {
+   "v": 196,
+   "lines": [
+    "Bill the Pony, Meriadoc Brandybuck and Spike Feeder play as written."
+   ]
+  },
+  {
+   "v": 195,
+   "lines": [
+    "When a game ends: Play again, Change deck or Leave. In Play a friend your friend gets a rematch request, and Leave tells them you left.",
+    "Play a friend has no autopilot: each player makes every choice themselves."
+   ]
+  },
+  {
+   "v": 194,
+   "lines": [
+    "Tags starts fully folded, groups too: tap its header to open it.",
+    "Odds: the Draw odds graph shows straight away (your ramp, else card draw, else lands). Pick other cards under Choose cards."
+   ]
+  },
+  {
+   "v": 193,
+   "lines": [
+    "More cards play as written: life lost this turn (Essence Channeler, Luminarch Ascension), manifest (Ugin's Mastery), Fiend Artisan, dice rolls (Wyll, Component Pouch, Treasure Chest), copy spells (Fire Lord Azula, Double Major) and finality counters (Meathook Massacre II)."
+   ]
+  },
+  {
+   "v": 192,
+   "lines": [
+    "Isochron Scepter: the Vitalize combo with creatures that untap the Scepter now works, and split cards like Fire // Ice can't go under it (their mana value is the total).",
+    "Transmute fetches the missing combo piece, can find lands (Tolaria West), only works when you could cast a sorcery, and is used instead of casting the card when that gets to a combo sooner. All 14 transmute cards are in."
+   ]
+  },
+  {
+   "v": 191,
+   "lines": [
+    "Table fixes: 540-px-high sideways screens get the side-by-side table, Confirm blocks stays in view on short screens, and crowded Pod opponents no longer run off the edge."
+   ]
+  },
+  {
+   "v": 190,
+   "lines": [
+    "29 more popular cards play as written, among them Zimone, Underrealm Lich, Wall of Roots, Aetherworks Marvel and Sidisi. Mill triggers and rad counters now work too."
+   ]
+  },
+  {
+   "v": 189,
+   "lines": [
+    "Tables fit every iPhone and iPad, upright and sideways, and 1920×1080 screens. On a dual-screen device, each side of the table gets its own screen, with nothing under the hinge."
+   ]
+  },
+  {
+   "v": 188,
+   "lines": [
+    "Pages are much more compact: report boxes fold to their headers (tap a header to open it).",
+    "Practice and Duel/Pod tables fill the whole screen. ☰ brings the menu back, and ⛶ goes full screen where your browser allows it."
+   ]
+  },
+  {
+   "v": 187,
+   "lines": [
+    "A second run starts faster: the app keeps its game workers warm between runs."
+   ]
+  },
+  {
+   "v": 186,
+   "lines": [
+    "The A/B deck test and its card check run on every core too, and a run that loses a helper carries on instead of stopping."
+   ]
+  },
+  {
+   "v": 185,
+   "lines": [
+    "Tune, Tune to the next bracket and the Policy lab use every core of your device: about twice as fast, with the same answers."
+   ]
+  },
+  {
+   "v": 184,
+   "lines": [
+    "Play a friend: on the same Wi-Fi your friend shows up under Nearby. Tap their name, they accept, and you play: no codes. On different networks, both type the same room name.",
+    "A dropped connection now comes back by itself, and the screen stays awake during a game."
+   ]
+  },
+  {
+   "v": 183,
+   "lines": [
+    "Raise your combo odds: \"Try your own\" refuses a card outside your commander's colours, and Apply leaves your Sideboard alone and survives a reload."
+   ]
+  },
+  {
+   "v": 182,
+   "lines": [
+    "Simulate, Mirror match and Pod runs use every core of your device, so they finish much faster, with the same results as before."
+   ]
+  },
+  {
+   "v": 181,
+   "lines": [
+    "Eight more cards play as written: Brutalizer Exarch, Great Oak Guardian, Llanowar Loamspeaker, Marvin, Prime Speaker Vannifar, Riptide Shapeshifter, The Notary Hobbits and Michelangelo, the Heart."
+   ]
+  },
+  {
+   "v": 178,
+   "lines": [
+    "Play a friend connects directly (WebRTC) only: no relay server any more. If a direct connection can't be made, it says so and suggests the same Wi-Fi or another network."
+   ]
+  },
+  {
+   "v": 177,
+   "lines": [
+    "Two new built-in decks: Short Circuit (Vivi Ornitier), checked at Bracket 4, and Dead Ringers (Ratadrabik of Urborg), checked at Bracket 3.",
+    "Ten more cards understood, including Solemnity (its persist and undying loops now play out as a combo), Mikaeus, the Unhallowed, Fiend Hunter and Marionette Apprentice. Fixed rare endless-loop crashes."
+   ]
+  },
+  {
+   "v": 176,
+   "lines": [
+    "Combos: the autopilot keeps and assembles your combos and plays them out to the win. In Practice you're told when one is assembled and asked what to do: go off, how much mana (∞ for infinite), mill, draw your deck, or wait.",
+    "Infinite mana shows as ∞ in the mana pool."
+   ]
+  },
+  {
+   "v": 175,
+   "lines": [
+    "Cauldron of Souls gives your creatures persist when they're at risk, and Aerie Ouphes (new) can shoot down an opponent's flyer and come back with persist."
+   ]
+  },
+  {
+   "v": 173,
+   "lines": [
+    "Raise your combo odds suggests only cards in your commander's colours (and legal in Commander), shows a progress bar, and has a ✕ on each suggestion that brings in the next best piece."
+   ]
+  },
+  {
+   "v": 172,
+   "lines": [
+    "Simulate: Tune to the next bracket finds card swaps and play changes that make your deck kill faster, checks them over 2,000 games, and tells you what to change. Apply one or all; nothing changes until you do."
+   ]
+  },
+  {
+   "v": 171,
+   "lines": [
+    "New built-in deck: Overtime at the Treasure Mine (Magda, Brazen Outlaw), checked at Bracket 4.",
+    "More cards understood, including Master Biomancer, Saruman, the White Hand, Geode Golem (it still pays the commander tax) and Joraga Treespeaker."
+   ]
+  },
+  {
+   "v": 170,
+   "lines": [
+    "Mobile Garrison untaps another artifact or creature when it attacks, and Fire-Belly Changeling's pump stops after two a turn."
+   ]
+  },
+  {
+   "v": 169,
+   "lines": [
+    "Odds: a Combo odds box shows your chance of having every piece of a combo by each turn. Simulate: Raise your combo odds suggests one-card additions and lets you try your own swap.",
+    "A deck the Commander rule refuses no longer leaves the deck menu on the wrong deck."
+   ]
+  },
+  {
+   "v": 167,
+   "lines": [
+    "Fixed rare game errors (a creature with echo that lost its abilities; a blanked mana rock). Blockers' damage is doubled by Uncivil Unrest, Neriv and the like too.",
+    "Policy lab: a short run says it needs more turns instead of guessing a bracket."
+   ]
+  },
+  {
+   "v": 166,
+   "lines": [
+    "Rune of Flight on an Equipment gives the equipped creature flying. Every card from your Teach requests is now fully understood."
+   ]
+  },
+  {
+   "v": 165,
+   "lines": [
+    "27 more cards play by their rules, among them Shalai and Hallar, Neriv, The Ooze and Galadriel. The Sound of Drums and Inquisitor's Flail double combat damage only."
+   ]
+  },
+  {
+   "v": 163,
+   "lines": [
+    "A Commander deck must be 100 cards: a commander and 99, or two commanders and 98. Build says what is off; a bigger deck loads when its list has a // Specialty line.",
+    "Every built-in deck's bracket was checked over 20,000 games and the official bracket rules. Mermaids, The King's Gambit and Tidecaller are bracket 4."
+   ]
+  },
+  {
+   "v": 162,
+   "lines": [
+    "⚔️ A little battle plays under the progress bar while games run (switch it off in the Sound panel 🔊).",
+    "Magda, Return the Favor, Axgard Cavalry, Vault Robber, Óin the Brave and Dwarven Bloodboiler now play by their rules; in Duel and Pod you're asked before each one acts.",
+    "Play a friend: the connection bar no longer stays on \"Not connected\" after a quiet moment."
+   ]
+  },
+  {
+   "v": 161,
+   "lines": [
+    "Duel and Pod ask how many times to pay squad, and which mode of a Will card to choose (one or both with your commander out).",
+    "Play a friend on phones and tablets: a game no longer sometimes fails to start, and taps on the table are no longer lost."
+   ]
+  },
+  {
+   "v": 160,
+   "lines": [
+    "Took's Adventure is no longer a built-in deck. A game with Luminous Broodmoth and Elesh Norn no longer stops with an error."
+   ]
+  },
+  {
+   "v": 159,
+   "lines": [
+    "More than 30 more cards now play by their rules, among them Sliver Legion, March of the World Ooze, Kykar and Elenda. Squad and the Will cards' modes work too.",
+    "When a card pumps an attacker of your choice, Duel and Pod ask you which one."
+   ]
+  },
+  {
+   "v": 158,
+   "lines": [
+    "The Practice sample game says when the autopilot plays on to a turn, and lets you go on while it plays."
+   ]
+  },
+  {
+   "v": 156,
+   "lines": [
+    "On a PC the app now uses the whole screen: Practice fits one 1920×1080 screen, and Simulate shows three charts a row.",
+    "Build → More rules: mulligan down to, your starting life, no maximum hand size, and Reset. Display: spacing and tab-switch speed.",
+    "Simulate → Policy lab → Tune toward a goal: make the deck kill earlier or hit its land drops more often, and see the bracket speed it reaches."
+   ]
+  },
+  {
+   "v": 155,
+   "lines": [
+    "The Duel tours now show Play a friend, with a one-time tip if you have seen them before."
+   ]
+  },
+  {
+   "v": 153,
+   "lines": [
+    "🎲 Turn the dice and coin animations on or off in the Sound panel (🔊).",
+    "With your commander out, choose one mode or both on Jeska's Will and Akroma's Will, and pick the creature Hostage Taker or Gilded Drake takes."
+   ]
+  },
+  {
+   "v": 146,
+   "lines": [
+    "Simulations start at 2,000 games, so results come back faster. Type a bigger number for more precision."
+   ]
+  },
+  {
+   "v": 142,
+   "lines": [
+    "Every feature: a long tour of each tab, or of every tab, under ?."
+   ]
+  },
+  {
+   "v": 141,
+   "lines": [
+    "Play a friend is back: duel someone on another device from the Duel tab.",
+    "New to ICEYfish? Tap ? for a sample game, your first goals and this list.",
+    "Shock lands ask whether to pay 2 life, and more cards ask you before they decide."
+   ]
+  },
+  {
+   "v": 137,
+   "lines": [
+    "Tours: each tab explains itself the first time you open it. Tap ? to see a tour again."
+   ]
+  },
+  {
+   "v": 136,
+   "lines": [
+    "ICEYfish remembers where you were: your tab, deck, settings and Practice game survive a reload."
+   ]
+  },
+  {
+   "v": 134,
+   "lines": [
+    "Duel and Pod: everyone rolls a d20 to see who goes first."
+   ]
+  },
+  {
+   "v": 130,
+   "lines": [
+    "Melded cards come together with an animation."
+   ]
+  },
+  {
+   "v": 121,
+   "lines": [
+    "3D dice and coins."
+   ]
+  }
+ ]
 }
