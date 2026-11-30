@@ -76,5 +76,31 @@ check('the order of the real library is never read (reversed library, same seed:
   for (let i = 0; i < N1; i++) { const g = G.newGame(deck, Object.assign({}, O, { turns: T }), 5000 + i); G.mulligan(g); const k = I.forwardSync(g, { samples: 1, horizon: T, seed: 77 + i }).kills; k.forEach(x => { n2++; if (x != null && x <= T) fwd++; }); }
   check('forward simulation agrees with plain games (share dead by turn 6, within 0.05)', Math.abs(plain / N1 - fwd / n2) < 0.05, `plain ${(plain / N1).toFixed(3)}, forward ${(fwd / n2).toFixed(3)}`);
 }
+
+// ---- review of PR #292 (Codex): the refresh key sees every change to a permanent, and a replayed sample's end step is not run twice ----
+{
+  const g = game(21, 4); const perm = g.battlefield.find(q => !q.asLand) || g.battlefield[0];
+  check('there is a permanent to change', !!perm);
+  const k0 = I.keyOf(g);
+  perm.counters = (perm.counters || 0) + 1; const k1 = I.keyOf(g);
+  check('adding a counter from the card menu changes the key', k1 !== k0);
+  perm.sick = !perm.sick; const k2 = I.keyOf(g);
+  check('toggling summoning sickness changes the key', k2 !== k1);
+  perm.loyalty = (perm.loyalty || 0) + 2; const k3 = I.keyOf(g);
+  check('changing loyalty changes the key', k3 !== k2);
+  const other = g.battlefield.find(q => q !== perm); perm.attachedTo = other; const k4 = I.keyOf(g);
+  check('attaching an equipment/aura changes the key', k4 !== k3);
+  check('the same position gives the same key', I.keyOf(g) === k4);
+}
+{
+  const g = game(22, 3); g.turnDone = true;
+  let calls = 0; const orig = G.endTurn; G.endTurn = function (x) { calls++; return orig.apply(this, arguments); };
+  try {
+    g.endedTurn = g.turn; I.finishTurn(g);
+    check('a position whose turn playTurn already ended (a replayed Simulate sample) does not run the end step again', calls === 0, calls);
+    const h = game(23, 3); h.turnDone = true; calls = 0; I.finishTurn(h);
+    check('an autopilot position whose end step is still pending runs it once', calls === 1, calls);
+  } finally { G.endTurn = orig; }
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

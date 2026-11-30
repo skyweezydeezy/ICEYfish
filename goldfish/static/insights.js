@@ -78,7 +78,7 @@
       if (!G.matchOver(g) && g.killTurn == null) { if (!g.combatDone) G.combat(g); }
       if (!G.matchOver(g) && g.killTurn == null) G.postCombat(g);
     }
-    G.endTurn(g);
+    if (g.endedTurn !== g.turn) G.endTurn(g);          // a replayed sample (Simulate -> Practice) was ended by playTurn already: its end step must not run twice
   }
   // one sample: a copy of the game with the unknown library shuffled with this seed; play the rest of this turn and `horizon` more turns; the turn it died on, or null
   function sampleOnce(data, deck, seed, horizon) {
@@ -140,7 +140,19 @@
       oppLeft: Math.max(0, g.opts.oppLife - g.damage), damage: g.damage, trend: damageTrend(g), killed: g.killTurn != null ? g.killTurn : null };
   }
 
-  const api = { libraryFacts, landsNext, comboStatus, comboOdds, finishTurn, sampleOnce, forward, forwardSync, killSummary, deckMedian, damageTrend, quick };
+  // what the forecast depends on: a signature of every permanent (counters, summoning sickness, loyalty, attachments, tapped ... every own field except the card itself),
+  // so a card-menu change (add a counter, attach an equipment) re-runs the simulation, not only a change in which permanents exist
+  const permSig = p => Object.keys(p).filter(k => k !== 'card').map(k => {
+    const v = p[k]; if (v == null || typeof v === 'function') return '';
+    if (typeof v !== 'object') return k + '=' + v;
+    if (v.iid != null) return k + '=#' + v.iid;
+    try { return k + '=' + JSON.stringify(v, (kk, x) => (kk !== '' && x && typeof x === 'object' && x.iid != null ? '#' + x.iid : x)); } catch (e) { return k + '=?'; }
+  }).join(',');
+  function keyOf(g) {
+    return [g.turn, g.damage, g.life, g.killTurn, g.library.length, g.hand.map(i => i.iid).join(','), g.battlefield.map(permSig).join(';'), g.graveyard.length, g.exile.length, g.landsPlayedThisTurn, !!g.turnDone, g.endedTurn].join('|');
+  }
+
+  const api = { keyOf, permSig, libraryFacts, landsNext, comboStatus, comboOdds, finishTurn, sampleOnce, forward, forwardSync, killSummary, deckMedian, damageTrend, quick };
   root.Insights = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
@@ -250,9 +262,6 @@
   function fit() {
     const els = () => [...panel.querySelectorAll('[data-p]')].filter(e => +e.dataset.p >= 4);
     for (let n = 0; n < 12 && panel.scrollHeight > panel.clientHeight + 1; n++) { const l = els().sort((a, b) => b.dataset.p - a.dataset.p)[0]; if (!l) break; const p = l.dataset.p; panel.querySelectorAll(`[data-p="${p}"]`).forEach(e => e.remove()); }
-  }
-  function keyOf(g) {
-    return [g.turn, g.damage, g.life, g.killTurn, g.library.length, g.hand.map(i => i.iid).join(','), g.battlefield.map(p => p.iid + (p.tapped ? 't' : '')).join(','), g.graveyard.length, g.exile.length, g.landsPlayedThisTurn, !!g.turnDone].join('|');
   }
   function cancel() { clearTimeout(timer); clearTimeout(tickT); if (run) run.cancel(); run = null; }
   async function refresh(g, gen) {

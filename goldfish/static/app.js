@@ -3397,7 +3397,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const g = gameAtTurn(seed, o, turns);
     if (!turns) startTableGame(g);
     else {
-      g.turnDone = true;                                              // the turn is over (playTurn ended it): Next turn begins the next one
+      g.turnDone = true; g.endedTurn = g.turn;                  // the turn is over (playTurn ended it, endedTurn says so for the Game insights): Next turn begins the next one
       resumeTableGame(g, `<li class="turn">Sample game</li><li>Replayed from its seed to the end of turn ${g.turn}${g.killTurn != null ? ' (goldfish dead)' : ''}: play on from here.</li>`);
       stepP('end');
     }
