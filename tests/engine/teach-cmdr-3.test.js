@@ -21,11 +21,12 @@ const ELF = card('Homebrew Elf', 'Creature — Elf Scout', '', { mana_cost: '{G}
 const THRILL = card('Homebrew Thrill', 'Instant', 'As an additional cost to cast this spell, discard a card.\nDraw two cards.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], qty: 2 });
 const MOX = card('Homebrew Mox', 'Artifact', '{T}: Add {C}.', { mana_cost: '{0}', cmc: 0, qty: 2 });
 const SURGE = card('Homebrew Surge', 'Sorcery', 'Draw X cards.', { mana_cost: '{X}{U}', cmc: 1, colors: ['U'], qty: 2 });
+const RUMMAGE = card('Homebrew Rummage', 'Sorcery', 'Draw a card, then discard a card.', { mana_cost: '{R}', cmc: 1, colors: ['R'], qty: 2 });
 const SPARK = card('Homebrew Spark', 'Sorcery', 'Draw a card.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], qty: 20 });
 const BOLT = card('Homebrew Bolt', 'Instant', 'Homebrew Bolt deals 3 damage to any target.', { mana_cost: '{R}', cmc: 1, colors: ['R'], qty: 5 });
 const FOREST = card('Forest', 'Basic Land — Forest', '{T}: Add {G}.', { qty: 10 });
 const SWAMP = card('Swamp', 'Basic Land — Swamp', '{T}: Add {B}.', { qty: 10 });
-const cards = NAMES.map(find).concat([THRILL, MOX, SURGE, ELF, GREENBOLT, MANTLE, VEIL, GRAND, SPARK, BOLT, PEEK, ROD, ENGINE, BLADE, FOREST, SWAMP]);
+const cards = NAMES.map(find).concat([RUMMAGE, THRILL, MOX, SURGE, ELF, GREENBOLT, MANTLE, VEIL, GRAND, SPARK, BOLT, PEEK, ROD, ENGINE, BLADE, FOREST, SWAMP]);
 const deck = G.buildDeck(cards, []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 let pass = 0, fail = 0;
@@ -319,6 +320,19 @@ T('review 7, until-end-of-turn effects end with the shared turn, not the owner\'
   const [a] = duel(); const minsc = putOn(a, 'Minsc, Beloved Ranger'); const boo = a.battlefield.find(q => q.token && q.card.name === 'Boo'); const ab = minsc.card.a.activated.find(x => x.fx.some(f => f.type === 'giantX'));
   a.xValue = 5; G.applyEffects(a, ab.fx, minsc, [], null); a.xValue = null; const t = a.battlefield.find(q => q.baseTurn);
   check('5/5 now', G.powerOf(a, t) === 5); nextSeq(a); check('an opponent\'s turn begins (a.turn unchanged): back to 1/1 and no Giant', G.powerOf(a, t) === 1 && !G.typesOf(a, t).subtypes.has('Giant'), G.powerOf(a, t));
+});
+
+T('Oskar (PR 285): a discard inside a spell\'s resolution still offers the cast (the trigger is queued, the card travels with it)', () => {
+  const [a] = duel(); putOn(a, 'Oskar, Rubbish Reclaimer'); const ru = inst(a, 'Homebrew Rummage'), sp = inst(a, 'Homebrew Spark'); a.hand = [ru, sp]; a.library.unshift(inst(a, 'Homebrew Bolt')); mana(a, 3);          // the Rummage draws the Bolt and discards the worse card
+  const ev = G.castCard(a, ru) || [];
+  check('the Rummage discarded a card and Oskar cast it back from the graveyard', evs(ev, 'note').some(e => /Oskar, Rubbish Reclaimer: Homebrew \w+ is cast from your graveyard/.test(e.text)), evs(ev, 'note').map(e => e.text).join(' | ').slice(0, 300));
+});
+
+T('Oskar (PR 285): a cleanup discard (inside an action) still offers the cast', () => {
+  const [a] = duel(); a.opp.opp = a; putOn(a, 'Oskar, Rubbish Reclaimer'); putOn(a, 'Homebrew Mox'); const sp = inst(a, 'Homebrew Rod'); a.hand = [sp]; for (let i = 0; i < 8; i++) a.hand.push(inst(a, 'Forest'));
+  const lands = a.battlefield.length; a.floating = [];
+  const ev = G.endTurn(a) || []; const txt = evs(ev, 'note').map(e => e.text).join(' | ');
+  check('the discarded Rod was cast from the graveyard (paid with the Mox)', a.battlefield.some(q => q.inst === sp), txt.slice(0, 250));
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

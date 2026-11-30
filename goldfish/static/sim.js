@@ -1337,7 +1337,7 @@
         if (/^you may cast artifact spells from your graveyard by paying 3 life in addition to paying their other costs\. if you cast a spell this way, that artifact enters with a finality counter on it\.?$/i.test(line)) { a.noctis = true; rec.status = 'ok'; continue; }          // Noctis, Prince of Lucis (castPhaseInner marks the graveyard artifacts, castCard pays the life, the finality counter comes with it)
         if (/^at the beginning of your upkeep, exile the top x cards of your library, where x is the number of card types among other nonland permanents you control\. you may play those cards this turn\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'lootExile' }]); continue; }          // Loot, the Key to Everything
         if (/^whenever ~ attacks, exile the top four cards of your library\. until end of turn, you may cast noncreature spells from among those cards without paying their mana costs\.?$/i.test(line)) { TR(['attack'], [{ type: 'narsetExile', n: 4 }]); continue; }          // Narset, Enlightened Master
-        if (/^whenever you discard a nonland card, you may cast it from your graveyard\.?$/i.test(line)) { TR(['discard'], [{ type: 'castDiscarded' }], { filter: '' }); continue; }          // Oskar, Rubbish Reclaimer
+        if (/^whenever you discard a nonland card, you may cast it from your graveyard\.?$/i.test(line)) { TR(['discard'], [{ type: 'castDiscarded' }], { filter: '', tc2Subj: true }); continue; }          // Oskar, Rubbish Reclaimer
         if (/^if you would lose unspent mana, that mana becomes black instead\.?$/i.test(line)) { a.ozaiMana = 'B'; rec.status = 'ok'; continue; }          // Omnath, Locus of All (Ozai's rule with another colour)
         if (/^whenever you cast an instant or sorcery spell with mana value greater than the number of experience counters you have, you get an experience counter\.?$/i.test(line)) { TR(['cast'], [{ type: 'experience' }], { filter: 'instant or sorcery', mvOverXp: true }); continue; }          // Mizzix of the Izmagnus
         if (/^whenever ~ attacks, you may discard your hand\. if you do, draw a card for each player being attacked\.?$/i.test(line)) { TR(['attack'], [{ type: 'discardHandDraw', per: 'attacked' }]); continue; }          // Amber Gristle O'Maul (T-145)
@@ -10716,7 +10716,7 @@
           for (const m of ms) if (m && m.fx.length) applyEffects(g, m.fx, source, ev, m.fx.some(x => x.type === 'copyToken') ? (g.battlefield.filter(q => !q.token && !q.asLand && (isCreaturePerm(q) || q.card.a.isArtifact) && !q.card.a.isLegendary).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0] || subject) : subject);
           break;
         }
-        case 'castDiscarded': { castFromYardNow(g, g._discarded, ev, source); break; }          // Oskar, Rubbish Reclaimer: you may cast the nonland card you discarded from your graveyard
+        case 'castDiscarded': { castFromYardNow(g, (subject && subject.card ? subject : null) || g._discarded, ev, source); break; }          // Oskar, Rubbish Reclaimer: you may cast the nonland card you discarded from your graveyard
         case 'narsetExile': {          // Narset, Enlightened Master: exile the top four cards; until end of turn you may cast the noncreature spells among them without paying their mana costs (lands and creatures stay exiled)
           if (g.dry) break;
           const top = g.library.splice(0, Math.min(f.n || 4, g.library.length)), castable = [];
