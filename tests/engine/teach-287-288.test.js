@@ -14,10 +14,11 @@ const HELPERS = ['Sol Ring', 'Mountain', 'Island', 'Chrome Host Seedshark'];
 const card = (name, type, text, extra) => Object.assign({ name, type_line: type, oracle_text: text, mana_cost: '{1}', cmc: 1, colors: [], color_identity: [], keywords: [], qty: 1, rarity: 'common' }, extra || {});
 const PING = card('Homebrew Pinger', 'Creature — Human', '', { mana_cost: '{R}', cmc: 1, power: '1', toughness: '1', colors: ['R'] });
 const ELF = card('Homebrew Elf', 'Creature — Elf', '{T}: Add {G}.', { mana_cost: '{G}', cmc: 1, power: '1', toughness: '1', colors: ['G'], produced_mana: ['G'] });
+const CHILL = card('Homebrew Chill', 'Instant', 'Tap target creature.', { mana_cost: '{U}', cmc: 1, colors: ['U'] });
 const GIANT = card('Homebrew Giant', 'Creature — Giant', '', { mana_cost: '{4}{R}', cmc: 5, power: '5', toughness: '5', colors: ['R'] });
 const BOLT = card('Homebrew Spark', 'Instant', 'Homebrew Spark deals 1 damage to any target.', { mana_cost: '{R}', cmc: 1, colors: ['R'] });
 const all = NAMES.concat(HELPERS);
-const cards = base.cards.filter(c => !all.includes(c.name)).slice(0, 30).concat(all.map(n => base.cards.find(c => c.name === n) || find(n))).concat([PING, GIANT, BOLT, ELF]);
+const cards = base.cards.filter(c => !all.includes(c.name)).slice(0, 30).concat(all.map(n => base.cards.find(c => c.name === n) || find(n))).concat([PING, GIANT, BOLT, ELF, CHILL]);
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 let pass = 0, fail = 0;
@@ -103,6 +104,16 @@ T('harbinger', () => {
   const base0 = G.effectiveCost(a, hb); a.activeTurn = true; const own = G.effectiveCost(a, hb); a.activeTurn = false;
   check('Harbinger costs {2} more with flash (another player\'s turn), not on your own turn', base0.generic === own.generic + 2, own.generic + ' / ' + base0.generic);
   check('the autopilot is never offered it at instant speed; a seated person is', !G.instantSpeedFor(a, hb.card) && (() => { a.ask = () => null; const r = G.instantSpeedFor(a, hb.card); a.ask = undefined; return r; })());
+});
+
+T('other taps: a tap-target-creature spell and an opponent-tapping effect', () => {
+  const [a, b] = duel(); const fs2 = putOn(b, 'Fallowsage'), q = putOn(b, 'Quest for Renewal'), big = putOn(b, 'Homebrew Giant'); putOn(a, 'Island'); putOn(a, 'Island');
+  const spell = { iid: a.nextIid++, card: by('Homebrew Chill') }; a.hand.push(spell); big.tapped = false; fs2.tapped = true;
+  const hb = b.hand.length; const r = G.applyEffects(a, [{ type: 'tapOpp', what: 'all' }], null, [], null);
+  check('an effect that taps their creatures: Quest for Renewal on their side counts the Giant', counters(q, 'quest') >= 1 && big.tapped, counters(q, 'quest'));
+  const [c, d] = duel(); const f3 = putOn(d, 'Fallowsage'), q3 = putOn(d, 'Quest for Renewal'); putOn(c, 'Island'); const sp = { iid: c.nextIid++, card: by('Homebrew Chill') }; c.hand.push(sp);
+  const h0 = d.hand.length; const res = G.castCard(c, sp);
+  check('a tap-target-creature spell cast through the engine: their Fallowsage draws and Quest gets a counter', res && f3.tapped && d.hand.length === h0 + 1 && counters(q3, 'quest') === 1, `${!!res} ${f3.tapped} hand ${d.hand.length - h0} quest ${counters(q3, 'quest')}`);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

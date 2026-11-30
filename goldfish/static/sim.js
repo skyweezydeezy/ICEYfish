@@ -7488,9 +7488,23 @@
     return out.sort((a, b) => b.seq - a.seq).map(({ seq, ...r }) => r);
   }
   // an action: abilities that trigger during it wait, and when it is done they go on the stack and resolve
+  // "Becomes tapped" for every effect that taps a permanent (a tap-target-creature spell, an opponent-tapping effect, a hand-coded {T} cost): the outermost action takes
+  // a snapshot of every battlefield and, when it ends, fires tapEvent for each permanent that was untapped before and is tapped now (one that entered tapped was not on the
+  // snapshot; one that tapEvent already reported is marked _tapSeen). Nothing is done unless some card at the table watches taps.
+  let TAP_DEPTH = 0;
+  function tapSnap(g) {
+    if (g.dry || !(tableHas(g, 'tapWatch') || tableHas(g, 'questTap') || tableHas(g, 'tapTreasure'))) return null;
+    const games = [g].concat(otherPlayers(g)), was = new Map();
+    for (const gg of games) for (const q of gg.battlefield) { q._tapSeen = false; was.set(q, q.tapped); }
+    return { games, was };
+  }
+  function tapDiff(sn) {
+    for (const gg of sn.games) for (const q of gg.battlefield.slice()) { if (sn.was.get(q) === false && q.tapped && !q._tapSeen && gg.battlefield.includes(q)) tapEvent(gg, q, []); q._tapSeen = false; }
+  }
   function acting(g, fn) {
     g.acts = (g.acts || 0) + 1; let out;
-    try { out = fn(); } finally { g.acts--; }
+    const sn = TAP_DEPTH === 0 ? tapSnap(g) : null; if (sn) TAP_DEPTH++;
+    try { out = fn(); if (sn) { TAP_DEPTH--; tapDiff(sn); } } catch (e) { if (sn) TAP_DEPTH--; throw e; } finally { g.acts--; }
     if (!g.acts) { const ev = Array.isArray(out) ? out : out && Array.isArray(out.ev) ? out.ev : []; settle(g, ev); }
     return out;
   }
@@ -10547,7 +10561,7 @@
           const ts = L ? [L.t] : f.what === 'all' ? ups : ups.slice(0, 1).concat(ups.length || f.noLand ? [] : d.battlefield.filter(q => q.asLand && !q.tapped && targetable(d, q)).sort((x, y) => (y.produce ? y.produce.amount : 0) - (x.produce ? x.produce.amount : 0)).slice(0, 1));
           if (lockRec) { if (ts[0]) { lockRec.map.set(f, { t: ts[0] }); lockRec.taken.add(ts[0]); } break; }
           if (single && ts[0] && tgtGo(g, source, ts[0], ev)) break;          // T-TGT
-          ts.forEach(q => { q.tapped = true; }); if (ts.length) ev.push({ type: 'note', text: `Tapped ${ts.map(q => q.card.name).join(', ')}`, source });
+          ts.forEach(q => { q.tapped = true; tapEvent(d, q, ev); }); if (ts.length) ev.push({ type: 'note', text: `Tapped ${ts.map(q => q.card.name).join(', ')}`, source });          // their permanent becomes tapped (Fallowsage, Quest for Renewal on their side)
         } break;
         case 'skrelv': {                                                                                  // Skrelv: toxic for the best other attacker; in a match the color its likely blockers share
           const cands = g.battlefield.filter(q => isCreaturePerm(q) && q !== source && canAttack(g, q) && !q.eotToxic).sort((x, y) => (hasKw(g, y, 'double strike') ? 1 : 0) - (hasKw(g, x, 'double strike') ? 1 : 0) || powerOf(g, y) - powerOf(g, x));
@@ -19047,6 +19061,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // everything that taps a permanent (not entering tapped): Magda's Treasure, "whenever ~ becomes tapped", Quest for Renewal. skipTreasure: the attack made them in one batch
   function tapEvent(g, q, ev, skipTreasure) {
     if (g.dry || !q || !q.card || !q.card.a) return;
+    q._tapSeen = true;          // acting() does not report it a second time
     if (!skipTreasure && !q.asLand) magdaTap(g, q, ev);
     if (q.card.a.tapWatch && !q.phased) for (const t of q.card.a.triggers) if (t.kinds.includes('selfTapped')) fire(g, t, q, ev || [], q);
     if (tableHas(g, 'questTap') && isCreaturePerm(q)) for (const qf of g.battlefield) if (qf.card.a.questTap && !qf.phased) addCounters(g, qf, 'quest', 1, ev || [], qf);          // you control both: the engine's board is yours

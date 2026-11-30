@@ -68,7 +68,7 @@ T('vanguard', () => { const g = bare(); top(g, 'Opt', 'Opt', 'Opt', 'Opt'); cons
   for (let i = 0; i < 4; i++) G.useAbilities(g); check('Legion Vanguard: {1} and a spare token, it explores (twice a turn at most)', v.counters === 2 && g.battlefield.filter(p => p.card.name === 'Vampire').length === 1 && g.floating.length === 1, `${v.counters} counters`); });
 T('dungeoneer', () => { const g = bare(); top(g, 'Opt', 'Opt'); const d = putOn(g, 'Seasoned Dungeoneer'); G.combat(g); check('Seasoned Dungeoneer: when you attack, an attacking Cleric, Rogue, Warrior or Wizard explores', d.counters >= 1 || /Warrior|Cleric|Rogue|Wizard/.test(d.card.type_line) === false, `${d.card.type_line} ${d.counters}`); });
 T('tapped', () => { const g = bare(); g.library = g.library.slice(0, 10); const s = putOn(g, 'Shoal Caller'); const h0 = g.hand.length; G.combat(g); check('"whenever ~ becomes tapped": attacking taps it, the trigger happens', s.tapped && g.hand.length === h0 + 1, g.hand.length - h0);
-  const v = by('Shoal Caller').a.coverage.find(x => /becomes tapped/.test(x.text)); check('...labelled as approximated (attacking and tapping for mana, not other costs)', v.tag === 'approx'); });
+  const v = by('Shoal Caller').a.coverage.find(x => /becomes tapped/.test(x.text)); check('...reads ok: every way a permanent becomes tapped goes through one event (tapEvent)', v.status === 'ok' && v.tag !== 'approx', v.status + ' ' + v.tag); });
 
 // ---------- Hakbal: the beginning of combat comes before attackers are chosen, once ----------
 T('hakbal', () => { const g = bare(); top(g, 'Opt', 'Forest', 'Opt', 'Opt'); const h = putOn(g, 'Hakbal of the Surging Soul'); const r = putOn(g, 'Reef Pathfinder'); g.hand = []; const c0 = (h.counters || 0) + (r.counters || 0);
