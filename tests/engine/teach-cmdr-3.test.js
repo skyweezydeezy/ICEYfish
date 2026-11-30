@@ -7,15 +7,17 @@ const D = path.join(ROOT, 'goldfish', 'static', 'data', 'sets');
 const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), store = {};
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
-const NAMES = ['Lord of the Nazgûl', 'Mizzix of the Izmagnus', 'Omnath, Locus of All', 'Oskar, Rubbish Reclaimer', 'Narset, Enlightened Master', 'Loot, the Key to Everything', 'Noctis, Prince of Lucis', 'Lady Octopus, Inspired Inventor', 'Othelm, Sigardian Outcast', 'Old Stickfingers', 'Minsc, Beloved Ranger'];
+const NAMES = ['Lord of the Nazgûl', 'Mizzix of the Izmagnus', 'Omnath, Locus of All', 'Oskar, Rubbish Reclaimer', 'Narset, Enlightened Master', 'Loot, the Key to Everything', 'Noctis, Prince of Lucis', 'Lady Octopus, Inspired Inventor', 'Othelm, Sigardian Outcast', 'Old Stickfingers', 'Minsc, Beloved Ranger', 'Koll, the Forgemaster', "Mm'menon, the Right Hand"];
 const card = (name, type, text, extra) => Object.assign({ name, type_line: type, oracle_text: text, mana_cost: '', cmc: 0, colors: [], color_identity: [], keywords: [], qty: 1, rarity: 'common' }, extra || {});
 const ROD = card('Homebrew Rod', 'Artifact', '{T}: Add {C}.', { mana_cost: '{1}', cmc: 1, qty: 3 });
 const ENGINE = card('Homebrew Engine', 'Artifact', '{T}: Add {C}{C}.', { mana_cost: '{3}', cmc: 3, qty: 2 });
+const BLADE = card('Homebrew Blade', 'Artifact — Equipment', 'Equipped creature gets +1/+0.\nEquip {1}', { mana_cost: '{1}', cmc: 1, qty: 2 });
+const PEEK = card('Homebrew Peek', 'Sorcery', 'Draw a card.', { mana_cost: '{U}', cmc: 1, colors: ['U'], qty: 4 });
 const SPARK = card('Homebrew Spark', 'Sorcery', 'Draw a card.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], qty: 20 });
 const BOLT = card('Homebrew Bolt', 'Instant', 'Homebrew Bolt deals 3 damage to any target.', { mana_cost: '{R}', cmc: 1, colors: ['R'], qty: 5 });
 const FOREST = card('Forest', 'Basic Land — Forest', '{T}: Add {G}.', { qty: 10 });
 const SWAMP = card('Swamp', 'Basic Land — Swamp', '{T}: Add {B}.', { qty: 10 });
-const cards = NAMES.map(find).concat([SPARK, BOLT, ROD, ENGINE, FOREST, SWAMP]);
+const cards = NAMES.map(find).concat([SPARK, BOLT, PEEK, ROD, ENGINE, BLADE, FOREST, SWAMP]);
 const deck = G.buildDeck(cards, []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 let pass = 0, fail = 0;
@@ -162,6 +164,31 @@ T('Minsc, Beloved Ranger: Boo comes with him; {X}: a creature gets base X/X and 
   check('a log line says so', evs(ev, 'note').some(e => /has base power and toughness 5\/5 and is a Giant until end of turn/.test(e.text)));
   hit.counters = 2; check('+1/+1 counters still add on top of the base (7/7)', G.powerOf(a, hit) === 7, G.powerOf(a, hit)); hit.counters = 0;
   a.turn++; check('the next turn it is itself again (1/1, no longer a Giant)', G.powerOf(a, hit) === 1 && !G.typesOf(a, hit).subtypes.has('Giant'), G.powerOf(a, hit));
+});
+
+T('Koll, the Forgemaster: an enchanted or equipped nontoken creature that dies goes back to hand; equipped tokens get +1/+1', () => {
+  const [a] = duel(); putOn(a, 'Koll, the Forgemaster'); const lord = putOn(a, 'Lord of the Nazgûl'), blade = putOn(a, 'Homebrew Blade'); blade.attachedTo = lord.iid;
+  const ev = []; G.leavePerm(a, lord, ev); G.flushLeaves(a, ev);
+  check('the equipped creature returned to its owner\'s hand instead of staying dead', a.hand.some(i => i.card.name === 'Lord of the Nazgûl') && !a.graveyard.some(i => i.card.name === 'Lord of the Nazgûl'), a.hand.length + '/' + a.graveyard.length);
+  check('a log line says so', evs(ev, 'note').some(e => /Koll, the Forgemaster: Lord of the Nazgûl was enchanted or equipped, it returns to its owner's hand/.test(e.text)));
+  const [b] = duel(); putOn(b, 'Koll, the Forgemaster'); const l2 = putOn(b, 'Lord of the Nazgûl'); G.leavePerm(b, l2, []); G.flushLeaves(b, []);
+  check('not equipped or enchanted: it stays in the graveyard', b.graveyard.some(i => i.card.name === 'Lord of the Nazgûl') && b.hand.length === 0);
+  const [c] = duel(); putOn(c, 'Koll, the Forgemaster'); wraith(c); const tok = c.battlefield.find(q => q.token); const before = G.powerOf(c, tok);
+  const bl = putOn(c, 'Homebrew Blade'); bl.attachedTo = tok.iid;
+  check('an equipped creature token gets +1/+1 (Koll)', G.powerOf(c, tok) === before + 1 && G.toughnessOf(c, tok) === 4, G.powerOf(c, tok) + '/' + G.toughnessOf(c, tok));
+  const t2 = wraith(c) || c.battlefield.filter(q => q.token)[1]; check('an unequipped token does not', G.powerOf(c, c.battlefield.filter(q => q.token)[1]) === before);
+  const [d] = duel(); const l4 = putOn(d, 'Lord of the Nazgûl'), b4 = putOn(d, 'Homebrew Blade'); b4.attachedTo = l4.iid; G.leavePerm(d, l4, []); G.flushLeaves(d, []);
+  check('without Koll nothing returns', d.graveyard.some(i => i.card.name === 'Lord of the Nazgûl'));
+});
+
+T("Mm'menon, the Right Hand: artifacts tap for {U} only to cast spells from anywhere other than your hand", () => {
+  const [a] = duel(); putOn(a, "Mm'menon, the Right Hand"); putOn(a, 'Homebrew Blade'); const pk = inst(a, 'Homebrew Peek'); a.hand = [pk];
+  G.castCard(a, pk); check('a spell cast from your hand cannot use that mana', a.hand.includes(pk) && !a.graveyard.includes(pk), 'hand ' + a.hand.length + ' yard ' + a.graveyard.length + ' bf ' + a.battlefield.map(q => q.card.name + (q.tapped ? '(T)' : '')).join(','));
+  const [b] = duel(); putOn(b, "Mm'menon, the Right Hand"); const bl = putOn(b, 'Homebrew Blade'); const p2 = inst(b, 'Homebrew Peek'); b.graveyard = [p2];
+  G.grantPlay(b, p2, { until: 'turn', from: 'graveyard', backYard: true }); G.castCard(b, p2);
+  check('the same spell cast from the graveyard is paid with the Blade\'s {U}', !b.hand.includes(p2) && b.graveyard.includes(p2) && bl.tapped === true, 'tapped ' + bl.tapped);
+  const [c] = duel(); const bl3 = putOn(c, 'Homebrew Blade'); const p3 = inst(c, 'Homebrew Peek'); c.graveyard = [p3]; G.grantPlay(c, p3, { until: 'turn', from: 'graveyard', backYard: true }); G.castCard(c, p3);
+  check('without Mm\'menon the Blade makes no mana', c.hand.includes(p3) && bl3.tapped === false, 'tapped ' + bl3.tapped);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
