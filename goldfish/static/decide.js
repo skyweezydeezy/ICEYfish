@@ -220,6 +220,7 @@
     scry: ['scry: which cards stay on top?', 'Tap the cards that stay on top of your library, in the order you want them (the first one you tap is the top card). Every card you do not tap goes to {rest}. Tap none to put all of them there.'],
     surveil: ['surveil: which cards stay on top?', 'Tap the cards that stay on top of your library, in the order you want them (the first one you tap is the top card). Every card you do not tap goes to {rest}. Tap none to put all of them there.'],
     putBack: ['put cards from your hand on top of your library', 'Choose {n} card(s) from your hand and tap them in the order they go on top of your library: the first one you tap is the top card, the one you draw next.'],
+    bottom: ['put the rest on the bottom in any order', 'Tap the cards in the order they go on the bottom of your library: the first one you tap is the highest of them, the last one you tap is the very bottom card.'],
     take: ['choose the cards for your hand', 'Choose {n} of the cards you looked at to put into your hand. The rest go to {rest}.'],
     put: ['put which cards onto the battlefield?', 'Choose up to {n} of the cards you looked at to put onto the battlefield (none is allowed). The rest go to {rest}.'],
   };
@@ -315,7 +316,7 @@
       q.none = 'Draw a card instead';
     } else if (d.kind === 'arrange') {                                                                    // ENG-LOOK: cards you look at: put them in order, keep some on top, take some (Ponder, Brainstorm, scry, surveil, Impulse, Collected Company)
       const w = ARRANGE_WORDS[d.what] || ARRANGE_WORDS.order, restW = d.rest === 'graveyard' ? 'the graveyard' : 'the bottom of your library';
-      q.title = `${sn || 'Look at the top'}: ${w[0]}`; q.text = w[1].replace('{rest}', restW).replace('{n}', max);
+      q.title = `${sn || 'Look at the top'}: ${w[0]}`; q.text = w[1].replace('{rest}', restW).replace('{n}', max); if (d.seen) q.text += ` You looked at: ${d.seen}.`;
       if (src) { q.spell = src; q.spellNote = 'yours'; }
     } else if (d.kind === 'may') {                                                                        // a plain yes/no: the title and text come with the question
       q.title = d.title || `${sn || 'Choose'}?`; q.text = d.text || '';

@@ -659,7 +659,7 @@
     if (/search your library for a (?:nonlegendary )?card, put (?:that card|it) into your graveyard/i.test(text)) fx.push({ type: 'entomb' });          // Entomb
     else if ((m = text.match(/search your library for an? (artifact|creature|land|enchantment) card, put (?:that card|it) into your graveyard/i))) fx.push({ type: 'entomb', filter: m[1].toLowerCase() });          // Goblin Engineer
     // reveal / look at the top cards and take a matching one (Vivien Reid, Narset, Carth, Ajani) or one of each type (Atraxa, Grand Unifier)
-    if ((m = text.match(/look at the top (\w+) cards? of your library\. you may reveal an? ([a-z, ]+?) card from among them and put it into your hand/i))) fx.push({ type: 'lookFilter', look: num(m[1]), spec: m[2].toLowerCase() });
+    if ((m = text.match(/look at the top (\w+) cards? of your library\. you may reveal an? ([a-z, ]+?) card from among them and put it into your hand/i))) fx.push({ type: 'lookFilter', look: num(m[1]), spec: m[2].toLowerCase(), anyOrder: /put the rest on the bottom of your library in any order/i.test(text) });          // anyOrder: only 'in any order' lets a person order the rest ('in a random order' does not: Horn of the Mark, Vivien Reid)
     else if ((m = text.match(/reveal the top card of your library\. if it's an? ([a-z ]+?) card, put it into your hand/i))) fx.push({ type: 'lookFilter', look: 1, spec: m[1].toLowerCase() });
     if (/reveal the top ten cards of your library\. for each card type, you may put a card of that type from among the revealed cards into your hand/i.test(text)) fx.push({ type: 'revealTypes', look: 10 });
     if ((m = text.match(/(?:^|\. )mill (\w+) cards?(?:\. you may put an? ([a-z]+) card from among the milled cards into your hand|, then you may return an? ([a-z]+) card from your graveyard to your hand)/i))) {
@@ -2162,6 +2162,7 @@
         if (/^whenever damage that would be dealt to you is prevented, put that many \+1\/\+1 counters on ~\.?$/i.test(line)) { a.squire = true; MIRD(); continue; }          // Selfless Squire
         if (/^at the beginning of your first main phase, you may tap five untapped artifacts and\/or creatures you control\. if you do, transform ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['main'], fx: [{ type: 'tapTransform', n: 5 }], text: raw }); rec.status = 'ok'; continue; }          // T-145 batch 6: Thousand Moons Smithy
         if (/^whenever you're dealt damage, put that many charge counters on ~\.?$/i.test(line)) { a.sunDroplet = true; rec.status = 'ok'; continue; }          // T-145 batch 6: Sun Droplet (dealToOpp adds the counters when the damage lands)
+        { const rm = line.match(/^at the beginning of each upkeep, if (no spells were cast last turn|a player cast two or more spells last turn), transform ~\.?$/i); if (rm) { a.triggers.push({ kinds: ['upkeep'], each: true, cond: { kind: 'castLast', min: /^no/i.test(rm[1]) ? 0 : 2, back: !!card.isBackFace }, fx: [{ type: 'transform', same: true, wolf: true }], text: raw }); rec.status = 'ok'; continue; } }          // teach CT46: werewolves (Duskwatch Recruiter): every player's upkeep, "last turn" = the previous turn of any player
         if (/^at the beginning of each upkeep, you may remove a charge counter from ~\. if you do, you gain 1 life\.?$/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], each: true, fx: [{ type: 'ctrGain', kind: 'charge', life: 1 }], text: raw }); rec.status = 'ok'; continue; }          // T-145 batch 6: Sun Droplet (every player's upkeep)
         if (/^(?:1—9 \| x is one|10—19 \| x is two|20 \| x is three)\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Wand of Wonder's d20 table (its ability looks through an opponent's library)
         if (/^whenever an artifact is put into a graveyard from the battlefield, you may have target opponent lose 1 life\.?$/i.test(line)) { a.discipleVault = true; rec.status = 'ok'; continue; }          // Disciple of the Vault
@@ -6542,10 +6543,18 @@
     return best;
   }
   // "if you gained 3 or more life this turn", "if ~ is your Ring-bearer and the Ring has tempted you two or more times"
+  // teach CT46: how many spells each player cast in the turn before this one (the shared sequence: every player's turn counts, extra turns too). null: there was no turn before.
+  // A goldfish has no opponent turns: at its own upkeep the last turn was the goldfish opponent's (no spells); at that opponent's upkeep (c.ghost, set by ghostTurn) it was the player's own turn.
+  function castsLastTurn(g, ghost) {
+    const seq = turnSeq(g), last = seq - 1; if (last < 1) return null;
+    if (!g.opp && !g.match) { if (!ghost) return []; const h = g.castHist; return [h && h.cur === last ? h.n : h && h.prevSeq === last ? h.prevN : 0]; }
+    return (g.match && g.match.players ? g.match.players : [g].concat(otherPlayers(g))).map(x => { const h = x.castHist; return h && h.cur === last ? h.n : h && h.prevSeq === last ? h.prevN : 0; });
+  }
   function condMet(g, c, source) {
     switch (c.kind) {
       case 'oppMore': { const cnt = (x) => c.what === 'lands' ? x.battlefield.filter(q => q.asLand && !q.phased).length : c.what === 'creatures' ? x.battlefield.filter(q => isCreaturePerm(q) && !q.phased).length : c.what === 'life' ? x.life : x.hand.length; const mine = cnt(g); return otherPlayers(g).some(o => !o.dead && cnt(o) > mine); }          // T-145: "if an opponent controls more lands / has more life ... than you" (Claim Jumper, Beza)
       case 'deliriumN': { const ty = new Set(); for (const i of g.graveyard) for (const t of ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Instant', 'Kindred', 'Land', 'Planeswalker', 'Sorcery', 'Tribal']) if (new RegExp('\\b' + t + '\\b').test((i.card.type_line || '').split('//')[0])) ty.add(t); return ty.size >= c.n; }          // T-145: Fear of Missing Out (four or more card types in your graveyard)
+      case 'castLast': { if (!!(source && source.card && source.card.isBackFace) !== !!c.back) return false; const n = castsLastTurn(g, c.ghost); return n == null ? false : c.min === 0 ? n.every(x => x === 0) : n.some(x => x >= c.min); }          // teach CT46: werewolves ("if no spells were cast last turn" / "if a player cast two or more spells last turn"); c.back: only the back face's trigger
       case 'toughMin': return g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).reduce((t, q) => t + Math.max(0, toughnessOf(g, q)), 0) >= c.n;          // T-145: Betor, Kin to All (total toughness)
       case 'paidMin': return !!(g.lastCast && (g.lastCast.paidMana || 0) >= c.n);          // T-145 CT37: "if at least N mana was spent to cast it" (the spell just cast)
       case 'srcPowerIs': return !!source && g.battlefield.includes(source) && powerOf(g, source) === c.n;          // Amalia Benavides Aguirre: its power is exactly 20
@@ -9155,7 +9164,7 @@
         }
         case 'countersByToughness': for (const q of g.battlefield.slice()) if (q !== source && isCreaturePerm(q)) { const k = toughnessOf(g, q); if (k > 0) addCounters(g, q, '+1/+1', k, ev, source); } break;          // Canopy Gargantuan
         case 'lifeHalfStart': { const half = Math.ceil(((g.opts && g.opts.startLife) || 40) / 2); if (g.life !== half) { g.life = half; ev.push({ type: 'note', text: `${source ? source.card.name : 'The Endstone'}: your life total becomes ${half}`, source }); } break; }          // The Endstone
-        case 'transform': if (source) transformPerm(g, source, ev, f.same); break;
+        case 'transform': if (source) { const nm0 = source.card.name; if (f.wolf && g.battlefield.includes(source) && !g.dry) ev.push({ type: 'note', text: `${nm0.split(' // ')[0]}: ${source.card.isBackFace ? 'a player cast two or more spells last turn' : 'no spells were cast last turn'}, it transforms`, source, explained: true }); transformPerm(g, source, ev, f.same); } break;
         case 'scry': scry(g, Math.min(n, 5), ev, source); if (!g.dry && n > 0) eachTrigger(g, 'scried', ev); break;          // Matoya: whenever you scry or surveil
         case 'surveilHand': {
           const top = g.library[0];
@@ -12189,10 +12198,15 @@
         }
         case 'lookFilter': {                                                                                 // look at the top N, take the best card of the right kind, bottom the rest
           const top = g.library.splice(0, Math.min(f.look, g.library.length)), ctx = tutorContext(g);
-          const ms = top.filter(i => typeMatch(i.card, f.spec) && (!f.tribe || matchesFilter(i.card, f.tribe))).sort((x, y) => tutorScore(g, y, ctx) - tutorScore(g, x, ctx));
-          if (ms.length) { const t = ms[0]; top.splice(top.indexOf(t), 1); g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); }
-          if (f.look === 1 && top.length) { if (wantsBottom(g, top[0])) g.library.push(top[0]); else g.library.unshift(top[0]); }
-          else top.forEach(i => g.library.push(i));
+          const looked = top.slice(), ms = top.filter(i => typeMatch(i.card, f.spec) && (!f.tribe || matchesFilter(i.card, f.tribe))).sort((x, y) => tutorScore(g, y, ctx) - tutorScore(g, x, ctx));
+          let t = ms[0] || null;
+          if (g.ask && !g.dry && ms.length && f.look > 1) { const pk = decide(g, { kind: 'arrange', what: 'take', options: ms.slice(), def: [t], multi: true, pick: 1, upTo: true, rest: 'bottom', seen: looked.map(i => i.card.name).join(', '), source }); if (Array.isArray(pk)) t = pk.find(i => ms.includes(i)) || null; }          // teach CT46: a person sees the cards and chooses whether to reveal a card of the kind, and which (only those can be taken)
+          if (t) { top.splice(top.indexOf(t), 1); g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); }
+          let rest = top.slice();
+          if (f.look > 1 && f.anyOrder && rest.length > 1 && g.ask && !g.dry) { const od = decide(g, { kind: 'arrange', what: 'bottom', options: rest.slice(), def: rest.slice(), ordered: true, multi: true, pick: rest.length, source }); if (Array.isArray(od) && od.length === rest.length) rest = od; }          // "in any order": the default is the order they lay in (the autopilot's)
+          if (f.look > 1 && !g.dry) ev.push({ type: 'note', text: `${lookName(g, source)}: looked at ${looked.map(i => i.card.name).join(', ')}${t ? `; revealed ${t.card.name} and put it into the hand` : `; no ${f.spec} card taken`}${rest.length ? `; ${rest.map(i => i.card.name).join(', ')} on the bottom of the library` : ''}`, source });
+          if (f.look === 1 && rest.length) { if (wantsBottom(g, rest[0])) g.library.push(rest[0]); else g.library.unshift(rest[0]); }
+          else rest.forEach(i => g.library.push(i));
           break;
         }
         case 'revealTypes': {                                                                                // Atraxa, Grand Unifier: one card of each type
@@ -13145,7 +13159,7 @@
     if (!isCopy && !g.dry) {
       g._firstX = !!(a.cost && a.cost.x) && g.xCastTurn !== g.turn;          // "your first spell with {X} in its mana cost each turn" (Zimone)
       if (a.cost && a.cost.x) g.xCastTurn = g.turn;
-      { const ts = turnSeq(g); if (g.castSeqT !== ts) { g.castSeqT = ts; g.castSeqN = 0; } g.castSeqN++; if (!a.isArtifact) g.nonArtSeq = ts; }          // Rule of Law, Ethersworn Canonist: spells cast this turn
+      { const ts = turnSeq(g); if (g.castSeqT !== ts) { g.castSeqT = ts; g.castSeqN = 0; } g.castSeqN++; if (!a.isArtifact) g.nonArtSeq = ts; }          { const ts = turnSeq(g), h = g.castHist || (g.castHist = { cur: -1, n: 0, prevSeq: -1, prevN: 0 }); if (h.cur !== ts) { h.prevSeq = h.cur; h.prevN = h.n; h.cur = ts; h.n = 0; } h.n++; }          // teach CT46: spells cast per turn of the shared sequence, this turn and the one before (Duskwatch Recruiter's werewolf conditions)          // Rule of Law, Ethersworn Canonist: spells cast this turn
       if (g.ajaniPoison && (a.isCreature || a.isPlaneswalker) && g.killTurn == null && !matchOver(g)) addPoison(g, g.ajaniPoison, ev, null, "Ajani's emblem");          // Ajani, Sleeper Agent: two poison counters for each creature or planeswalker spell
       if (g.castEmblems && g.killTurn == null && !matchOver(g)) for (const em of g.castEmblems) { g.lastCast = inst; applyEffects(g, [{ type: 'damage', n: em.n, any: true }], null, ev, null); ev.push({ type: 'note', text: `Emblem: ${a.name || inst.card.name} was cast, ${em.n} damage to any target` }); }          // Chandra, Torch of Defiance's emblem
       g.mvCast = { turn: g.turn, n: (g.mvCast && g.mvCast.turn === g.turn ? g.mvCast.n : 0) + (a.mv || 0) };          // Call Forth the Tempest
@@ -17136,7 +17150,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     ghostDraws(g, 1 + extra, ev, true);
     for (const b of (tableHas(g, 'puzzleBox') ? g.battlefield : NONE)) if (b.card.a.puzzleBox && g.oppHand > 0) { ev.push({ type: 'note', text: `${b.card.name}: the opponent redraws ${g.oppHand} cards`, source: b }); const oh = g.oppHand; g.oppHand = 0; ghostDraws(g, oh, ev); }          // Teferi's Puzzle Box on its draw step (ghostDraws adds, so halve back)
     for (const v of (tableHas(g, 'upkeepBurn') ? g.battlefield.slice() : NONE)) if (v.card.a.upkeepBurn && g.killTurn == null) { ev.push({ type: 'note', text: `${v.card.name} deals ${v.card.a.upkeepBurn} damage to the opponent in their upkeep`, source: v }); damageOpp(g, v.card.a.upkeepBurn, ev, v); }          // Sulfuric Vortex in its upkeep
-    eachTurnTriggers(g, 'upkeep', ev);
+    for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.each && t.kinds.includes('upkeep') && g.battlefield.includes(q)) { const wolf = t.cond && t.cond.kind === 'castLast'; fire(g, wolf ? Object.assign({}, t, { cond: Object.assign({}, t.cond, { ghost: true }) }) : t, q, ev, null); if (wolf) settle(g, ev); }          // a werewolf's flip resolves before the player's own upkeep looks at the last turn          // the goldfish opponent's upkeep: "last turn" was the player's own (castsLastTurn)
     for (const b of (tableHas(g, 'pitEach') ? g.battlefield : NONE)) if (b.card.a.pitEach) ghostDiscards(g, 1, ev);          // Bottomless Pit in the opponent's upkeep
     eachTurnTriggers(g, 'end', ev);
     g.oppHand = Math.max(0, g.oppHand - 1);                                             // it plays a card

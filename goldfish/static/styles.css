@@ -1701,3 +1701,15 @@ body.tfocus[data-view=table] .pile-label { white-space: nowrap; font-size: min(1
 .mull-dist { margin: 8px 0 0; }
 .keep-more { margin: 6px 0 0; grid-column: 1 / -1; }
 #keepRules .grid2 { margin-top: 4px; }
+
+/* ---- scrollable strips (ui-scroll, app.js hscroll): touch momentum, no vertical bar, an edge fade only on the side that has more ---- */
+.hs { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.hs:focus-visible { outline: 2px solid var(--accent, #4ab3ff); outline-offset: -2px; }
+.hs.more-r:not(.more-l) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.hs.more-l:not(.more-r) { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
+.hs.more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+.table-controls.hs, .hud.hs, .ch-stack-list.hs, .vs-bar.hs, .cs-dots.hs, .tabs.hs { overflow-x: auto; overflow-y: hidden; }
+.ch-stack-list { scroll-snap-type: x proximity; padding-left: 6px; padding-right: 6px; }
+.ch-stack-item { scroll-snap-align: start; }
+.cs-dots { max-width: 100%; overflow-x: auto; }
+@media (max-width: 1000px) and (orientation: landscape) and (max-height: 520px) { body[data-view=table] .hand-zone { overflow-x: auto; overflow-y: hidden; } }
