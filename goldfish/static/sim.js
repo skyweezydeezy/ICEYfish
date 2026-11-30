@@ -1343,6 +1343,7 @@
         if (/^at the beginning of your upkeep, exile the top x cards of your library, where x is the number of card types among other nonland permanents you control\. you may play those cards this turn\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'lootExile' }]); continue; }          // Loot, the Key to Everything
         if (/^whenever ~ attacks, exile the top four cards of your library\. until end of turn, you may cast noncreature spells from among those cards without paying their mana costs\.?$/i.test(line)) { TR(['attack'], [{ type: 'narsetExile', n: 4 }]); continue; }          // Narset, Enlightened Master
         if (/^whenever you discard a nonland card, you may cast it from your graveyard\.?$/i.test(line)) { TR(['discard'], [{ type: 'castDiscarded' }], { filter: '', tc2Subj: true }); continue; }          // Oskar, Rubbish Reclaimer
+        if (/^if you would lose unspent mana, that mana becomes colorless instead\.?$/i.test(line)) { a.ozaiMana = 'C'; rec.status = 'ok'; continue; }          // Omnath, Locus of the Void: the pool never empties, what would be lost becomes {C}
         if (/^if you would lose unspent mana, that mana becomes black instead\.?$/i.test(line)) { a.ozaiMana = 'B'; rec.status = 'ok'; continue; }          // Omnath, Locus of All (Ozai's rule with another colour)
         if (/^whenever you cast an instant or sorcery spell with mana value greater than the number of experience counters you have, you get an experience counter\.?$/i.test(line)) { TR(['cast'], [{ type: 'experience' }], { filter: 'instant or sorcery', mvOverXp: true }); continue; }          // Mizzix of the Izmagnus
         if (/^whenever ~ attacks, you may discard your hand\. if you do, draw a card for each player being attacked\.?$/i.test(line)) { TR(['attack'], [{ type: 'discardHandDraw', per: 'attacked' }]); continue; }          // Amber Gristle O'Maul (T-145)
@@ -3578,7 +3579,7 @@
       if (/^if one or more \+1\/\+1 counters would be put on a creature, twice that many \+1\/\+1 counters are put on that creature instead/i.test(line)) { a.statics.branching = (a.statics.branching || 0) + 1; rec.status = 'ok'; continue; }
       if (/^whenever a permanent you control enters tapped, untap it/i.test(line)) { a.statics.amulet = true; rec.status = 'ok'; continue; }          // Amulet of Vigor
       if (/^~ enters with x charge counters on it/i.test(line) || /^\{t\}: choose a color\. add one mana of that color for each charge counter on ~/i.test(line)) { a.cornucopia = true; rec.status = 'ok'; continue; }          // Astral Cornucopia
-      { const pe = line.match(/^~ gets \+(\d+)\/\+(\d+) for each ([^.]+?)\.?$/i); if (pe && !/until end of turn/i.test(line) && !/color among|artifact you control/i.test(pe[3]) && /graveyard|you control|in your hand|poison counters? your opponents have/i.test(pe[3])) { a.perEach = { p: +pe[1], t: +pe[2], what: pe[3].toLowerCase() }; rec.status = 'ok'; continue; } }          // Wight of the Reliquary, Vishgraz
+      { const pe = line.match(/^~ gets \+(\d+)\/\+(\d+) for each ([^.]+?)\.?$/i); if (pe && !/until end of turn/i.test(line) && !/color among|artifact you control/i.test(pe[3]) && /graveyard|you control|in your hand|poison counters? your opponents have|^unspent mana you have$/i.test(pe[3])) { a.perEach = { p: +pe[1], t: +pe[2], what: pe[3].toLowerCase() }; rec.status = 'ok'; continue; } }          // Wight of the Reliquary, Vishgraz
       { const hg = line.match(/^((?:\{[^}]+\})+), \{t\}: target creature gets \+(\d+)\/\+(\d+) and gains (?:vigilance and )?haste until end of turn/i); if (hg) { a.hasteGive = { cost: parseCost(hg[1]), p: +hg[2] }; rec.status = 'ok'; continue; } }          // Slayers' Stronghold
       { const hg = line.match(/^((?:\{[^}]+\})+), \{t\}: target creature gains haste until end of turn\.?$/i); if (hg) { a.hasteGive = { cost: parseCost(hg[1]), p: 0 }; rec.status = 'ok'; continue; } }          // Hanweir Battlements: the Stronghold's loop with no pump
       { const mh = line.match(/^((?:\{[^}]+\})+), \{t\}: if you both own and control (?:~|this land) and a creature named hanweir garrison, exile them, then meld them into hanweir, the writhing township\.?$/i); if (mh) { a.activated.push({ cost: parseCost(mh[1]), tap: true, gate: 'meldTown', fx: [{ type: 'meld', other: 'Hanweir Garrison', into: HANWEIR }], text: raw }); rec.status = 'ok'; continue; } }          // Hanweir Battlements: melds into a 7/4 that brings two 3/2 Werewolves each attack
@@ -12247,6 +12248,7 @@
   const COUNT_KINDS = new Map();
   function countKind(what) {
     const w = what.toLowerCase();
+    if (/^unspent mana you have$/.test(w)) return { id: 'unspent' };          // Omnath, Locus of the Void: one unit of g.floating per mana
     if (/^your life total$/.test(w)) return { id: 'life' };          // Serra Avatar, Soul of Eternity
     if (/^poison counters? your opponents have/.test(w)) return { id: 'poison' };          // Vishgraz
     if (/greatest mana value among artifacts you control/.test(w)) return { id: 'artMv' };          // Karn, Legacy Reforged
@@ -12271,6 +12273,7 @@
     const bf = g.battlefield; let n = 0;
     switch (k.id) {
       case 'life': return Math.max(0, g.life);
+      case 'unspent': return g.floating ? g.floating.length : 0;
       case 'poison': return g.poisonDealt || 0;
       case 'artMv': return bf.filter(q => q.card.a.isArtifact).reduce((m, q) => Math.max(m, q.card.a.mv || 0), 0);
       case 'maxPower': return bf.filter(isCreaturePerm).reduce((m, q) => Math.max(m, powerOf(g, q)), 0);
