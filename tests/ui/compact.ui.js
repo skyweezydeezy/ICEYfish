@@ -124,6 +124,7 @@ async function checkSize(p, name, w, h, spanned) {
     const f1 = await sh();
     check('a click on the header opens it', f1 && !f1.closed && f1.bodyShown, JSON.stringify(f1));
     await show(p, 'table'); await p.waitForTimeout(600);
+    await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(400);          // T-152: the ☰ is in the drawer behind the handle
     await p.click('.table-controls .focus-menu'); await p.waitForTimeout(300);
     const open = await p.evaluate(() => { const t = document.querySelector('.topbar').getBoundingClientRect(); return { h: Math.round(t.height), top: Math.round(t.top), tab: !!document.querySelector('.tab[data-tab=duel]').offsetParent }; });
     check('☰ brings the tabs back over the table', open.h > 20 && open.top >= 0 && open.tab, JSON.stringify(open));
