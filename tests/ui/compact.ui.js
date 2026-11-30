@@ -43,7 +43,7 @@ async function loadDeck(p, feature, vp) {
 }
 const show = (p, t) => p.evaluate(t => window.__isfShowTab(t), t);
 async function startGames(p) {
-  await show(p, 'table'); await p.check('#tFast'); await p.fill('#tAutoToN', '4'); await p.click('#tAutoTo', { position: { x: 12, y: 12 } }); await p.waitForTimeout(9000);
+  await show(p, 'table'); await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && document.body.classList.contains('tfocus') && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(450); await p.check('#tFast'); await p.fill('#tAutoToN', '4'); await p.click('#tAutoTo', { position: { x: 12, y: 12 } }); await p.waitForTimeout(9000);
   for (const mode of ['duel', 'pod']) {
     await show(p, mode);
     for (const sel of await p.$$(`#tab-${mode} .vs-opp`)) await sel.selectOption('');
