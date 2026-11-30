@@ -1666,3 +1666,4 @@ body.tfocus[data-view=table] .pile-label { font-size: 11px; }
 body.tfocus[data-view=table] #zLibrary .card-back { width: max(24px, min(calc(var(--pile-w) - 16px), calc((100cqh - 40px) * .7176))); }
 body.tfocus[data-view=table] .pile-cards .mtg, body.tfocus[data-view=table] #zCommand .pile-cards .mtg { --card-w: max(24px, min(calc(var(--pile-w) - 16px), calc((100cqh - 40px) * .7176))); width: var(--card-w); }
 body.tfocus[data-view=table] #zCommand .pile-cards:has(.mtg + .mtg) .mtg { --card-w: max(24px, min(calc((var(--pile-w) - 16px) / 1.28), calc((100cqh - 40px) * .7176))); }          /* two commanders fan: both fit the box */
+body.tfocus[data-view=table] .pile-label { white-space: nowrap; font-size: min(11px, 14.2cqw); line-height: 1.2; margin-bottom: 3px; }          /* one line always: the text shrinks to the pile's width instead of wrapping */

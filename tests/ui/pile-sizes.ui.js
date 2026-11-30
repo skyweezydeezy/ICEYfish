@@ -39,7 +39,7 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
       const R = s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
       const ids = ['#zLibrary', '#zCommand', '#zGrave', '#zExile'], piles = ids.map(R), tb = R('.table'), others = ['#tNext', '#tToken', '#zHand', '.fs-exit', '.fs-handle'].map(s => [s, R(s)]);
       const inner = ids.map(s => { const e = document.querySelector(s), lab = e.querySelector('.pile-label'), c = ([...e.querySelectorAll('.mtg')].pop() || e.querySelector('.card-back')); const r = c && c.getBoundingClientRect(), pr = e.getBoundingClientRect();
-        return { label: lab ? parseFloat(getComputedStyle(lab).fontSize) : 0, cardIn: !r || (r.left >= pr.left - 1 && r.right <= pr.right + 1 && r.top >= pr.top - 1 && r.bottom <= pr.bottom + 1), cardW: r ? Math.round(r.width) : 0 }; });
+        return { label: lab ? parseFloat(getComputedStyle(lab).fontSize) : 0, one: !lab || (lab.getBoundingClientRect().height < parseFloat(getComputedStyle(lab).fontSize) * 1.6 && lab.scrollWidth <= lab.clientWidth + 1), cardIn: !r || (r.left >= pr.left - 1 && r.right <= pr.right + 1 && r.top >= pr.top - 1 && r.bottom <= pr.bottom + 1), cardW: r ? Math.round(r.width) : 0 }; });
       const overlaps = [];
       for (let i = 0; i < 4; i++) { for (let j = i + 1; j < 4; j++) if (hit(piles[i], piles[j])) overlaps.push(ids[i] + '+' + ids[j]); for (const [s, o] of others) if (o && o.width > 1 && hit(piles[i], o)) overlaps.push(ids[i] + '+' + s); }
       const ex = document.querySelector('#zExile .mtg');
@@ -53,7 +53,7 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
       check(`${L}: every pile is tall enough to show a card (>= 60px)`, Math.min(...hs) >= 60, hs.join('/'));
       check(`${L}: no pile overlaps another pile, the buttons, the hand, the ✕ or the handle`, g.overlaps.length === 0, g.overlaps.join(','));
       check(`${L}: the piles stay on the screen and the page does not scroll`, g.inside && g.page <= g.H + 2, `page ${g.page}/${g.H}`);
-      check(`${L}: the card art stays inside its pile and the labels are readable (>= 11px)`, g.inner.every(i => i.cardIn) && g.inner.every(i => i.label >= 11), JSON.stringify(g.inner.map(i => [i.label, i.cardIn, i.cardW])));
+      check(`${L}: the card art stays inside its pile and the labels are one line and readable (>= 7.5px)`, g.inner.every(i => i.cardIn) && g.inner.every(i => i.label >= 7.5) && g.inner.every(i => i.one), JSON.stringify(g.inner.map(i => [i.label, i.cardIn, i.cardW])));
     };
     await verify(`${name} Exile empty`, await geo()); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${tag}-empty.jpg`), type: 'jpeg', quality: 70 });
     // two cards into the exile and one into the graveyard (the draw re-renders the table)
