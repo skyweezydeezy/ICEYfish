@@ -62,6 +62,6 @@ The app now sends one anonymous ping per browser per day (which `?src=` link, ap
 2. Run **setup** once (▶). It creates the `Visits` tab. Approve the permissions again if Google asks.
 3. **Deploy → Manage deployments → ✏ (edit) → Version: New version → Deploy.** Do **not** use "New deployment": editing the existing one keeps the same `/exec` URL, so `goldfish/static/ticket-config.js` stays as it is.
 4. Tag your links: `https://…/?src=flyer`, `?src=discord`, `?src=reddit` (letters, digits, `-` and `_`, up to 24 characters). The first tag a browser arrives with is remembered.
-5. To read the results: in the editor choose **weeklyVisits** and run it (▶). The `Summary` tab shows visits and unique browsers per source per day, and visits, unique browsers and new browsers per week. The raw rows are in `Visits`.
+5. To read the results: open the Sheet's `Summary` tab. Nothing to run: it refreshes itself whenever a visit arrives. On top: visits, unique browsers and new browsers per week, newest week first. Below: visits and unique browsers per source per day (days in UTC). The raw rows are in `Visits`. (Once `Visits` holds more than 5,000 rows it refreshes at most once an hour; **weeklyVisits** in the editor (▶) refreshes it at any time.)
 
 Visitors can turn it off with the footer link ("Turn off visit counting"); Do Not Track and Global Privacy Control are honoured automatically.

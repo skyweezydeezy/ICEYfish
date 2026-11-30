@@ -1,6 +1,7 @@
 // T-150: visit counting. tools/google/ticket-endpoint.gs run in a sandbox with Google's services mocked: a 'visit' ping stores one row in the "Visits" tab
 // with only the allowed fields, a bad or oversized src is dropped / cut, honeypot and rate limit hold, nothing else of the request is stored, the ticket
-// flow is untouched, and weeklyVisits() writes the Summary tab (visits per src per day, unique browsers per week).
+// flow is untouched, and weeklyVisits() writes the Summary tab (unique browsers per week on top, then visits per src per day). A visit refreshes the
+// Summary by itself: every time while the Visits tab is small, once an hour when it is large, and a failed refresh never loses the visit row.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const src = fs.readFileSync(path.join(__dirname, '..', '..', 'tools', 'google', 'ticket-endpoint.gs'), 'utf8');
 let pass = 0, fail = 0;
@@ -19,7 +20,7 @@ function world() {
     ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 1 } } };
   vm.createContext(sb); vm.runInContext(src, sb);
   const post = (b, extra) => JSON.parse(sb.doPost({ postData: { contents: typeof b === 'string' ? b : JSON.stringify(b) }, parameter: { ip: '1.2.3.4' }, ...extra }).s);
-  return { sb, tabs, post };
+  return { sb, tabs, post, cache };
 }
 const V = o => Object.assign({ v: 1, kind: 'visit', src: 'flyer', vid: '123e4567-e89b-12d3-a456-426614174000', version: 'v258', device: 'phone', ref: 'www.reddit.com', first: true, hp: '' }, o);
 let w = world();
@@ -54,9 +55,23 @@ w.sb.tab_('Visits', w.sb.VISIT_HEADERS);
 [D('2026-11-23', 'flyer', 'A', true), D('2026-11-23', 'flyer', 'B', true), D('2026-11-23', 'flyer', 'A', false), D('2026-11-24', 'discord', 'C', true), D('2026-11-24', '', 'A', false),
  D('2026-11-30', 'flyer', 'A', false), D('2026-12-01', 'flyer', 'D', true)].forEach(x => w.tabs.Visits.rows.push(x));
 const sum = w.sb.weeklyVisits(), S = w.tabs.Summary.rows.map(x => x.join('|'));
-check('weeklyVisits makes the Summary tab', !!w.tabs.Summary && S[0] === 'Per day and source|||');
+check('weeklyVisits makes the Summary tab, the weekly table on top and the newest week first', !!w.tabs.Summary && S[0] === 'Per week|||' && S[2] === '2026-11-30|2|2|1' && S[3] === '2026-11-23|5|3|3' && S.indexOf('Per day and source|||') > 3, S.slice(0, 6).join(' / '));
+check('the days are newest first too', S.indexOf('2026-12-01|flyer|1|1') < S.indexOf('2026-11-23|flyer|3|2'));
 check('visits and unique browsers per src per day', S.includes('2026-11-23|flyer|3|2') && S.includes('2026-11-24|discord|1|1') && S.includes('2026-11-24|(none)|1|1') && S.includes('2026-12-01|flyer|1|1'), S.join(' / '));
 check('visits, unique browsers and new browsers per week (weeks start Monday)', S.includes('2026-11-23|5|3|3') && S.includes('2026-11-30|2|2|1'), S.join(' / '));
 check('weeklyVisits is repeatable (clears the tab first)', (w.sb.weeklyVisits(), w.tabs.Summary.rows.filter(x => x[0] === 'Per week').length === 1));
 check('the client files hold no secret and the script stores no IP (no getIp / remoteAddress / userAgent)', !/getIp|remoteAddress|userAgent|e\.parameter|e\.headers/i.test(src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')));
+// the Summary refreshes itself when a visit arrives
+const weekRow = () => ((w.tabs.Summary && w.tabs.Summary.rows[2]) || []).slice(1).join();          // visits, unique browsers, new browsers of the newest week
+w = world(); w.post(V({ vid: 'browser-one-abc' }));
+check('one visit, no editor run: the Summary tab exists and shows 1 visit, 1 browser, 1 new', weekRow() === '1,1,1', weekRow());
+w.post(V({ vid: 'browser-two-abc' })); w.post(V({ vid: 'browser-one-abc', first: false }));
+check('every further visit refreshes it while the Visits tab is small: 3 visits, 2 browsers, 2 new', weekRow() === '3,2,2', weekRow());
+w = world(); w.sb.SUMMARY_LIVE_ROWS = 1; w.post(V({ vid: 'browser-one-abc' })); w.post(V({ vid: 'browser-two-abc' }));
+check('a large Visits tab: the second visit inside the hour is stored but the Summary waits', w.tabs.Visits.rows.length === 3 && weekRow() === '1,1,1', weekRow());
+delete w.cache.summary; w.post(V({ vid: 'browser-3-abcdef' }));
+check('...and the first visit after the hour brings it up to date', weekRow() === '3,3,3', weekRow());
+w = world(); w.sb.tab_('Summary'); w.tabs.Summary.getRange = () => { throw new Error('quota'); };
+r = w.post(V());
+check('a failing Summary refresh never loses the visit: answered ok, the row is stored', r.ok === true && w.tabs.Visits.rows.length === 2, JSON.stringify(r));
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
