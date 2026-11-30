@@ -161,7 +161,7 @@ const shot = process.env.VERSUS_SHOTS;
   check('the 1v1 table has the turtle-to-rabbit speed slider', !!(await p.$('#tab-duel .speed-bar input[type=range]')));
   const setSpeed = v => p.$eval('#tab-duel .speed-bar input', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, String(v));
   await setSpeed(8);
-  check('moving it also moves the Goldfish Table\'s slider (one shared setting)', (await p.$eval('#tSpeed', e => e.value)) === '8' && /3× slower/.test(await p.$eval('#tab-duel .speed-txt', e => e.textContent)));
+  check('moving it also moves the Goldfish Table\'s slider (one shared setting)', (await p.$eval('#tSpeed', e => e.value)) === '8' && /^1 card every 3 s$/.test(await p.$eval('#tab-duel .speed-txt', e => e.textContent)));
   const timePlay = async v => {
     await setSpeed(v);
     const n0 = await p.evaluate(() => window.__isfVersus.duel.game.games.reduce((t, g) => t + g.turn, 0)), t0 = Date.now();

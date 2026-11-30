@@ -34,3 +34,27 @@ if (!process.env.ISF_NO_SCRY_CACHE && typeof globalThis.fetch === 'function' && 
     return last;
   };
 }
+
+// The app's default autopilot pace is 1 card every 4 s (T-pace). Every browser test would wait that long for each card, so each new
+// context starts with the pace at full speed (isf_pace = 10), once per tab: a test that removes the saved pace and reloads sees the real default.
+// ISF_REAL_PACE=1 turns this off.
+if (!process.env.ISF_REAL_PACE && !globalThis.__isfPaceSeeded) {
+  globalThis.__isfPaceSeeded = true;
+  const Module = require('module'), load = Module._load;
+  const seed = () => { try { if (!sessionStorage.getItem('isf_pace_seeded')) { sessionStorage.setItem('isf_pace_seeded', '1'); localStorage.setItem('isf_pace', '10'); } } catch (e) { /* no storage on this page */ } };
+  Module._load = function (request, ...rest) {
+    const m = load.call(this, request, ...rest);
+    if (request === 'playwright' || request === 'playwright-core') {
+      for (const bt of ['chromium', 'firefox', 'webkit']) {
+        const t = m && m[bt]; if (!t || t.__isfPace) continue; t.__isfPace = true;
+        const launch = t.launch.bind(t);
+        t.launch = async (...a) => {
+          const b = await launch(...a), nc = b.newContext.bind(b);
+          b.newContext = async (...c) => { const ctx = await nc(...c); await ctx.addInitScript(seed); return ctx; };
+          return b;
+        };
+      }
+    }
+    return m;
+  };
+}

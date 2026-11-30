@@ -1,0 +1,43 @@
+{
+ "id": "e27ed185-eb2b-42dd-b48e-3c8d4456268b",
+ "name": "Monk Gyatso",
+ "layout": "normal",
+ "rarity": "rare",
+ "mana_cost": "{3}{W}",
+ "cmc": 4,
+ "type_line": "Legendary Creature — Human Monk",
+ "full_type_line": "Legendary Creature — Human Monk",
+ "oracle_text": "Whenever another creature you control becomes the target of a spell or ability, you may airbend that creature. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)",
+ "front_oracle": "Whenever another creature you control becomes the target of a spell or ability, you may airbend that creature. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)",
+ "power": "3",
+ "toughness": "3",
+ "loyalty": null,
+ "colors": [
+  "W"
+ ],
+ "color_identity": [
+  "W"
+ ],
+ "produced_mana": [],
+ "keywords": [
+  "Airbend"
+ ],
+ "legal_commander": "legal",
+ "set": "tle",
+ "cn": "81",
+ "faces": [],
+ "remote_images": [
+  "https://cards.scryfall.io/normal/front/e/2/e27ed185-eb2b-42dd-b48e-3c8d4456268b.jpg?1783904834"
+ ],
+ "token_refs": [],
+ "cov": {
+  "status": "approx",
+  "lines": 1,
+  "unsupported": [],
+  "approx": [
+   "Whenever another creature you control becomes the target of a spell or ability, you may airbend that creature."
+  ],
+  "opp": 0,
+  "solo": 0
+ }
+}

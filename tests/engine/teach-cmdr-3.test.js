@@ -41,7 +41,7 @@ const evs = (ev, t) => (ev || []).filter(e => e.type === t);
 const nextSeq = g => { const h = g.match || g; h.seq = (h.seq || 0) + 1; };          // the shared turn sequence: every player's turn counts (g.turn only moves for its owner)
 const wraith = (g, ev) => G.createTokens(g, { name: 'Wraith', creature: true, p: 3, t: 3, colors: ['B'], subtypes: ['Wraith'], keywords: ['menace'], n: 1 }, 1, ev || [], null);
 
-const LEFT = ['Monk Gyatso', 'Maralen, Fae Ascendant'];          // left honestly partial, with the reason in docs/agents/teach-cmdr-3.md
+const LEFT = ['Maralen, Fae Ascendant'];          // left honestly partial, with the reason in docs/agents/teach-cmdr-3.md
 T('coverage', () => { for (const n of NAMES.filter(n => !LEFT.includes(n))) { const bad = by(n).a.coverage.filter(r => r.status !== 'ok' && r.status !== 'neutral'); check(`${n}: every line ok or neutral`, !bad.length, bad.map(r => r.status + ' ' + r.text.slice(0, 50)).join(' / ')); } });
 
 T('Lord of the Nazgûl: a 3/3 menace Wraith per instant or sorcery; with nine Wraiths they all become 9/9 until end of turn', () => {
@@ -262,9 +262,9 @@ T("Monk Gyatso (the opponent's half): a creature of yours that an opponent's spe
   const ev = G.castCard(b, bolt) || []; const gone = !a.battlefield.includes(lord);
   if (gone) {
     check('the creature the Bolt aimed at was airbent: exiled, castable for {2}', a.exile.includes(lord.inst) && lord.inst.airbent === true);
-    check('a log line says Gyatso did it', evs(ev, 'note').some(e => /Monk Gyatso: Lord of the Nazgûl became the target of a spell an opponent controls, you airbend it/.test(e.text)));
+    check('a log line says Gyatso did it', evs(ev, 'note').some(e => /Lord of the Nazgûl becomes the target of Homebrew Bolt: Monk Gyatso triggers/.test(e.text)));
   } else check('(the opponent aimed the Bolt at your face instead: no target, nothing to airbend)', a.life < 40, a.life);
-  const [c, d] = duel(); putOn(c, 'Monk Gyatso'); c.opp = d; d.opp = c; check('the line stays partial on purpose (your own targeting is not an event in the engine)', by('Monk Gyatso').a.coverage.some(r => r.status === 'partial' && /becomes the target/.test(r.text)));
+  const [c, d] = duel(); putOn(c, 'Monk Gyatso'); c.opp = d; d.opp = c; check('the line reads ok: the becomes-the-target event covers your own spells and abilities too (tests/engine/target-event.test.js)', by('Monk Gyatso').a.coverage.every(r => r.status === 'ok'));
 });
 
 T("Maralen, Fae Ascendant: Elves and Faeries entering exile two of their cards; once a turn one may be cast free (mana value at most your Elves and Faeries)", () => {

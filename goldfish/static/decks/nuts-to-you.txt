@@ -1,0 +1,92 @@
+// Nuts to You (Chatterfang, Squirrel General)
+// Bracket 3
+// Checked by ICEYfish (v284, 20,000 games): median kill T8, 1.8% by T5, 29.9% by T7; fastest T4: 0% by T2, 0% by T3, 0.1% by T4; 3 Game Changers; was B4 -> B3: card rules B3, speed B2
+// COMMANDER
+1 Chatterfang, Squirrel General
+// MAINBOARD
+1 Abrupt Decay
+1 Academy Manufactor
+1 Arcane Signet
+1 Ashnod's Altar
+1 Assassin's Trophy
+1 Bastion of Remembrance
+1 Beast Within
+1 Beastmaster Ascension
+1 Birds of Paradise
+1 Bitterblossom
+1 Blood Artist
+1 Bojuka Bog
+1 Boseiju, Who Endures
+1 Cauldron Familiar
+1 Command Tower
+1 Craterhoof Behemoth
+1 Cryptolith Rite
+1 Deadly Rollick
+1 Deathcap Glade
+1 Deep Forest Hermit
+1 Demonic Tutor
+1 Diabolic Intent
+1 Doubling Season
+1 Elvish Mystic
+1 Esika's Chariot
+1 Farseek
+1 Feed the Swarm
+1 Finale of Devastation
+1 Gaea's Cradle
+1 Gilded Goose
+1 Grave Pact
+1 Green Sun's Zenith
+1 Grim Haruspex
+1 Hazel of the Rootbloom
+1 High Market
+1 Hissing Quagmire
+1 Idol of Oblivion
+1 Infernal Grasp
+1 Jadar, Ghoulcaller of Nephalia
+1 Krosan Grip
+1 Llanowar Elves
+1 Llanowar Wastes
+1 Marsh Flats
+1 Mazirek, Kraul Death Priest
+1 Midnight Reaper
+1 Mirkwood Bats
+1 Misty Rainforest
+1 Moldervine Reclamation
+1 Nadier's Nightblade
+1 Nature's Lore
+1 Overgrown Tomb
+1 Parallel Lives
+1 Peregrin Took
+1 Phyrexian Altar
+1 Phyrexian Tower
+1 Pitiless Plunderer
+1 Poison-Tip Archer
+1 Polluted Delta
+1 Prismatic Vista
+1 Restless Cottage
+1 Scurry Oak
+1 Second Harvest
+1 Skullclamp
+1 Sol Ring
+1 Song of the Dryads
+1 Squirrel Nest
+1 Sylvan Library
+1 Talisman of Resilience
+1 Three Tree City
+1 Three Visits
+1 Tireless Provisioner
+1 Tireless Tracker
+1 Toxic Deluge
+1 Twilight Mire
+1 Underground Mortuary
+1 Urborg, Tomb of Yawgmoth
+1 Utopia Sprawl
+1 Vampiric Tutor
+1 Verdant Catacombs
+1 Viscera Seer
+1 Warren Soultrader
+1 Woodland Cemetery
+1 Yawgmoth, Thran Physician
+1 Zulaport Cutthroat
+8 Forest
+7 Swamp

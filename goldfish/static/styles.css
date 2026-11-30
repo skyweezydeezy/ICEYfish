@@ -1432,8 +1432,7 @@ body.tfocus .vs-opps > .vs-seat:last-child .vs-plate { margin-right: var(--fs-co
 body.tfocus[data-view=table] .table-act { display: flex; flex-direction: column; gap: 6px; position: fixed; z-index: 290; right: max(2px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 2px); width: 62px; }
 body.tfocus[data-view=table] .table-act button { min-width: 44px; min-height: 44px; width: 100%; padding: 4px; }
 body.tfocus[data-view=table] .table-act .bl { display: none; }
-body.tfocus[data-view=table] #zExile { margin-bottom: 102px; }
-@media (max-height: 560px) and (orientation: landscape) { body.tfocus[data-view=table] .table-act { flex-direction: row; width: auto; } body.tfocus[data-view=table] .table-act button { width: 52px; } body.tfocus[data-view=table] #zExile, body.tfocus[data-view=table] #zGrave { margin-bottom: 52px; } }
+@media (max-height: 560px) and (orientation: landscape) { body.tfocus[data-view=table] .table-act { flex-direction: row; width: auto; } body.tfocus[data-view=table] .table-act button { width: 52px; } }
 body.tfocus .pz-drawer .pz-goal, body.tfocus .pz-drawer .pz-fold, body.tfocus .pz-drawer .pz-result { margin: 8px 0 0; }
 .pz-result { order: 3; }
 @media (prefers-reduced-motion: reduce) { body.tfocus .fs-drawer, body.tfocus.fs-open .fs-drawer, body.tfocus .fs-handle { transition: none; } }
@@ -1646,3 +1645,29 @@ body.tfocus .vs-me .row:has(.vs-block-go), body.tfocus .vs-me > .row:last-child 
 .hud-item.hud-steps { flex: none; }
 body[data-view=table] .hud-item.hud-steps > .vs-steps { font-size: 11px; font-weight: 400; }
 .table-log li.step { list-style: none; margin: 4px 0 1px -18px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+
+/* =====================================================================
+   T-155: the four piles (Library, Command zone, Graveyard, Exile) are the same size (owner, v282: "Exile container is so small").
+   T-154 used to make room for Next turn and + Token with a margin under Exile alone, which shrank that one pile. Now the room is a row of its own
+   at the foot of the table grid (--acts-h, under the pile column only: the battlefield and the hand run through it), so every pile row is the same height.
+   The art inside each pile scales to the pile box (container query units), never clipped; the label stays 11px.
+   ===================================================================== */
+body.tfocus[data-view=table] { --acts-h: 102px; }
+@media (max-height: 560px) and (orientation: landscape) { body.tfocus[data-view=table] { --acts-h: 52px; } }
+body.tfocus[data-view=table] .table { grid-template-rows: auto repeat(4, minmax(0, 1fr)) var(--acts-h); }
+body.tfocus[data-view=table] .table-main { grid-row: 2 / 7; }
+@media (max-width: 1180px) and (max-height: 500px), (any-pointer: coarse) and (max-width: 1400px) and (max-height: 500px) {
+  body.tfocus[data-view=table] .table { grid-template-rows: auto repeat(2, minmax(0, 1fr)) var(--acts-h); }
+  body.tfocus[data-view=table] .table-main { grid-row: 2 / 5; }
+}
+@media (horizontal-viewport-segments: 2) { body.tfocus[data-view=table] .table { grid-template-rows: auto repeat(4, minmax(0, 1fr)) var(--acts-h); } body.tfocus[data-view=table] .table-main { grid-row: 1 / 8; } }
+body.tfocus[data-view=table] .zone-pile { container-type: size; }
+body.tfocus[data-view=table] .pile-label { font-size: 11px; }
+body.tfocus[data-view=table] #zLibrary .card-back { width: max(24px, min(calc(var(--pile-w) - 16px), calc((100cqh - 40px) * .7176))); }
+body.tfocus[data-view=table] .pile-cards .mtg, body.tfocus[data-view=table] #zCommand .pile-cards .mtg { --card-w: max(24px, min(calc(var(--pile-w) - 16px), calc((100cqh - 40px) * .7176))); width: var(--card-w); }
+body.tfocus[data-view=table] #zCommand .pile-cards:has(.mtg + .mtg) .mtg { --card-w: max(24px, min(calc((var(--pile-w) - 16px) / 1.28), calc((100cqh - 40px) * .7176))); }          /* two commanders fan: both fit the box */
+body.tfocus[data-view=table] .pile-label { white-space: nowrap; font-size: min(11px, 14.2cqw); line-height: 1.2; margin-bottom: 3px; }          /* one line always: the text shrinks to the pile's width instead of wrapping */
+/* T-155 fix: a foldable with a horizontal hinge (vertical-viewport-segments: 2) keeps its own Practice rows (hinge row, then the hand and log in --s1h): the equal-pile rows above must not replace them */
+@media (vertical-viewport-segments: 2) {
+  body.tfocus[data-view=table] .table { grid-template-rows: auto repeat(3, minmax(0, 1fr)) var(--hingeH) var(--s1h); }
+}

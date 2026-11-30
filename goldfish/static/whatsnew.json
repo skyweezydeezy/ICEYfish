@@ -2,6 +2,21 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 285,
+      "lines": [
+        "The version number now ends in b: ICEYfish is in beta.",
+        "On the Practice table, Library, Command zone, Graveyard and Exile are now the same size, with one-line labels.",
+        "Cards that react to being targeted by a spell or ability (Goldspan Dragon, Battle Mammoth, Bonecrusher Giant, Thunderbreak Regent, Monk Gyatso and others) now trigger when it happens, and each such moment shows in the log.",
+        "Mazirek, Kraul Death Priest and Squirrel Nest are now fully understood: Mazirek grows your creatures whenever any player sacrifices another permanent, and an enchanted land makes a Squirrel.",
+        "Fallowsage, Surgespanner, Quest for Renewal, Attuma, Merrow Commerce, Harbinger of the Tides and Ghyrson Starn are now fully understood, with one shared \"becomes tapped\" rule.",
+        "The dungeons are in: Lost Mine of Phandelver, Dungeon of the Mad Mage and Tomb of Annihilation, with your choice of room, every room shown in the log. Sefris of the Hidden Ways is now fully understood.",
+        "Falco Spara can now cast spells from the top of your library by removing a counter, and Jeleva exiles cards from every library and casts a spell from them for free when she attacks.",
+        "Five new built-in decks: Gnome Improvement (Jan Jansen), Nuts to You (Chatterfang), Tap Water (Kumena), Triple Tap (Ghyrson Starn) and Void Where Prohibited (Omnath). Nuts to You rates a bracket 3 here.",
+        "Autopilot pace is now in seconds per card: the default is one card every 4 seconds in every game and scenario, and the slowest setting is one card every 10 seconds. Full speed is still at the rabbit end.",
+        "When a combo wins the game, the slow replay plays every step at 7 seconds per card, with what each card says, and does not speed up with the slider."
+      ]
+    },
+    {
       "v": 284,
       "lines": [
         "About 150 more commander cards are now fully understood: their abilities (tap-a-Wizard draws, madness, discard and exile payoffs, experience and verse counters, role tokens, and more) are played by the rules.",

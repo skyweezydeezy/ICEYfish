@@ -28,7 +28,7 @@ const notes = ev => ev.filter(e => e.type === 'note').map(e => e.text).join(' | 
 const red = g => g.floating.filter(u => u.colors.has('R')).length;
 
 // Named exceptions: a bender card that is honestly partial, and why. Remove the entry the day the reason is gone (the test below fails then).
-const KNOWN_PARTIAL = { 'Monk Gyatso': { re: /becomes the target of a spell or ability/, why: 'waits for the becomes-the-target event (ENG-TARGET): only an opponent\'s spell or ability is read' } };
+const KNOWN_PARTIAL = {};          // Monk Gyatso left it: the becomes-the-target event (targeted() in sim.js) reads both halves
 T('coverage: every bender card reads ok or neutral', () => {
   const seen = {}, bad = [], partial = {}; let n = 0;
   for (const f of Object.values(store)) for (const c of f.cards) { if (c.ref || seen[c.name]) continue; const t = (c.oracle_text || '') + (c.faces || []).map(x => x.oracle_text || '').join(''); if (!/firebending|waterbend|airbend/i.test(t)) continue; seen[c.name] = 1; n++;
