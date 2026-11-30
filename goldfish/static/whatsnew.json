@@ -2,6 +2,31 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 277,
+      "lines": [
+        "Card lines: more than a hundred cards now play exactly as printed, from Ignite the Future and Imoen to Sulfurous Blast, Valduk, Reflector Mage, the council-vote cards (Tivit, Plea for Power, Prisoner's Dilemma) and opponent-choice cards like Rakdos, Patron of Chaos. Several were wrong before: Nightmare Shepherd and Myrkul copied at full size without exiling the dead creature, Herigast and Highway Robbery drew for free, and Temple of the Dragon Queen always entered untapped.",
+        "New rules in the engine: cast cards from exile with the exact permission the card gives (this turn, next turn, free), per-opponent life loss, \"any amount\" choices, gifts, ending the turn, an extra turn for an opponent, descend, and \"mana spent to cast\"."
+      ]
+    },
+    {
+      "v": 276,
+      "lines": [
+        "The slow replay now shows the table as it stood after each step, so you watch cards arrive and leave one event at a time instead of only the end of the turn."
+      ]
+    },
+    {
+      "v": 275,
+      "lines": [
+        "\"Destroy target nonblack creature\" and its cousins (nonartifact, nonlegendary, non-Vampire and so on) now only take legal targets: Doom Blade is no longer cast when the only creatures are black, and Shriekmaw leaves black creatures alone."
+      ]
+    },
+    {
+      "v": 274,
+      "lines": [
+        "Faramir, Prince of Ithilien works as printed: at your end step you choose an opponent, and at their next end step you draw a card if they did not attack you that turn, or get three Soldiers if they did."
+      ]
+    },
+    {
       "v": 273,
       "lines": [
         "New on the Fastest-win replay: 🐌 Slow walks the winning turn one step at a time with a plain-words caption, the card brought forward, Prev, Next and Pause (swipe or arrow keys work too), and 💡 Explain shows each card of the combo large, what it does, and how the combo works. After a real game ends, the result bar offers \"Watch how it won\" (Replay) for a combo win and \"Watch the win\" otherwise, and it opens that very game in the slow replay.",

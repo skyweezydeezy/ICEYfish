@@ -1105,6 +1105,50 @@ details.fold > summary:hover b { color: var(--ice-2, #d6f1ff); }
 .fx-mist { animation: fx-churn .7s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 @keyframes fx-churn { from { transform: skewX(-4deg) scaleX(.97); } to { transform: skewX(4deg) scaleX(1.03); } }
 
+/* ---- ten more card effects (card-effects.js): own block, UI-animation task. Everything is pointer-events none, under the menus. ---- */
+.fx-stage { position: fixed; z-index: 478; pointer-events: none; overflow: hidden; }
+.fx-stage > * { position: absolute; pointer-events: none; }
+/* Sol Ring: amber rings */
+.fx-sr-ring { border-radius: 50%; border: 4px solid #ffb938; box-shadow: 0 0 22px 4px rgba(255, 170, 40, .7), inset 0 0 18px rgba(255, 200, 90, .5); }
+.fx-sr-core { border-radius: 50%; background: radial-gradient(circle, #fff6d6 0%, #ffc547 45%, rgba(255, 150, 20, 0) 72%); }
+.fx-sr-spark { width: 6px; height: 6px; border-radius: 50%; background: #ffe7a0; box-shadow: 0 0 8px 2px #ffa51f; }
+/* Rhystic Study: violet eye and scanning line */
+.fx-rs-eye { filter: drop-shadow(0 0 14px rgba(150, 110, 255, .8)); transform-origin: 50% 50%; }
+.fx-rs-scan { left: 0; top: 0; width: 100%; height: 14%; background: linear-gradient(to bottom, rgba(170, 130, 255, 0), rgba(170, 130, 255, .32) 80%, rgba(220, 200, 255, .9) 98%, rgba(170, 130, 255, 0)); }
+/* Mana Drain: whirlpool */
+.fx-md-arm { fill: none; stroke: #9f7bff; stroke-width: 5; stroke-linecap: round; }
+.fx-md-whirl { filter: drop-shadow(0 0 10px rgba(110, 120, 255, .85)); }
+.fx-md-orbit { width: 0; height: 0; }
+.fx-md-mote { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #d8e4ff; box-shadow: 0 0 10px 3px #6a7cff; }
+.fx-md-pulse { border-radius: 50%; background: radial-gradient(circle, #fff 0%, #cdbbff 40%, rgba(120, 90, 255, 0) 72%); }
+/* Swords to Plowshares: white blade, column of light, feathers */
+.fx-sw-beam { background: linear-gradient(to bottom, rgba(255, 250, 225, 0), rgba(255, 248, 215, .55) 60%, rgba(255, 255, 255, .85)); filter: blur(5px); transform-origin: 50% 100%; }
+.fx-sw-blade { filter: drop-shadow(0 0 12px rgba(255, 244, 200, .95)); }
+.fx-sw-ring { border-radius: 50%; border: 3px solid rgba(255, 245, 205, .9); box-shadow: 0 0 18px rgba(255, 240, 190, .8); }
+.fx-sw-feather { width: 9px; height: 20px; border-radius: 0 100% 0 100%; background: linear-gradient(135deg, #fff, #ffeab0); box-shadow: 0 0 8px rgba(255, 240, 200, .9); }
+/* Demonic Tutor: crimson portal */
+.fx-dt-portal { filter: drop-shadow(0 0 16px rgba(220, 30, 60, .85)); }
+.fx-dt-rune { transform-box: view-box; transform-origin: 100px 100px; }
+.fx-dt-card { border-radius: 6px; background: linear-gradient(160deg, #3a0814, #14040a); border: 2px solid #ff5a46; box-shadow: 0 0 18px 3px rgba(255, 60, 50, .75); }
+.fx-dt-ember { width: 5px; height: 5px; border-radius: 50%; background: #ff7a5c; box-shadow: 0 0 8px 2px #d41c36; }
+/* Smothering Tithe: gold coins */
+.fx-tt-coin { display: grid; place-items: center; }
+.fx-tt-coin i { display: block; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f2c230 55%, #b27d0a); box-shadow: inset 0 0 0 3px rgba(150, 100, 0, .45), 0 2px 8px rgba(0, 0, 0, .45); }
+/* Counterspell: blue sigil and glass shards */
+.fx-cs-sigil { filter: drop-shadow(0 0 14px rgba(90, 190, 255, .9)); }
+.fx-cs-card { border-radius: 6px; background: linear-gradient(160deg, rgba(190, 235, 255, .85), rgba(90, 160, 235, .6)); border: 2px solid #dff6ff; box-shadow: 0 0 16px rgba(120, 200, 255, .8); }
+.fx-cs-shard { background: linear-gradient(135deg, #f2fcff, #6cc4ff); clip-path: polygon(50% 0, 100% 90%, 8% 70%); box-shadow: 0 0 6px #9fe0ff; }
+/* Brainstorm: a fan of cards and thought dots */
+.fx-bs-card { border-radius: 6px; background: linear-gradient(160deg, #e9f1ff, #8fb0ff 55%, #4c63d9); border: 2px solid #fff; box-shadow: 0 0 16px rgba(130, 160, 255, .85); }
+.fx-bs-dot { width: 7px; height: 7px; border-radius: 50%; background: #dfe8ff; box-shadow: 0 0 8px 2px #7f9bff; }
+/* Toxic Deluge: sludge wave */
+.fx-td-wave { background: linear-gradient(90deg, rgba(8, 16, 6, 0) 0%, rgba(14, 30, 8, .6) 50%, rgba(46, 96, 18, .72) 90%, rgba(170, 235, 70, .9) 99%, rgba(170, 235, 70, 0) 100%); }
+.fx-td-bub { border-radius: 50%; border: 2px solid #a5e04a; background: rgba(120, 190, 40, .25); }
+.fx-td-skull { color: #b5ee5a; text-shadow: 0 0 10px #6fb61e; line-height: 1; }
+/* Wheel of Fortune: spinning flaming wheel */
+.fx-wf-wheel { filter: drop-shadow(0 0 16px rgba(255, 110, 20, .9)); }
+.fx-wf-card { border-radius: 4px; background: #fff1d0; border: 2px solid #ff7a1a; box-shadow: 0 0 12px rgba(255, 120, 30, .9); }
+
 /* Practice table on a tablet (iPad, upright or sideways): the stats are one line (label beside the number) and the speed bar is slim,
    so the battlefield rows get the height and the cards on them are bigger. The speed bar sits above the game buttons. */
 @media (min-width: 700px) and (min-height: 501px) and (max-width: 1180px), (any-pointer: coarse) and (min-width: 700px) and (min-height: 501px) and (max-width: 1400px) {

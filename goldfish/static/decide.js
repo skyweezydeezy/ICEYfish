@@ -218,6 +218,7 @@
       else if (d.kind === 'counter') { item.name = o.c.card.name; item.card = o.c.card; item.iid = o.c.iid; item.note = o.how === 'pitchX' ? `counter it (X is its mana value): exile ${o.pitch.card.name}` : o.how === 'pitch' ? `counter it: exile ${o.pitch.card.name}${o.c.card.a.pitch.life ? ' and pay ' + o.c.card.a.pitch.life + ' life' : ''}` : (HOW[o.how] || '') + (o.free && o.how === 'respond' ? ' (free: you control a commander)' : ''); }
       else if (d.kind === 'resolve') { item.name = o.card.name; item.card = o.card; item.iid = o.iid; item.note = HOW.respond; }
       else if (d.kind === 'protect') { item.name = o; }
+      else if (d.kind === 'vote' && !(o && o.card)) { item.name = d.labels && d.labels[o] != null ? d.labels[o] : String(o); item.note = d.notes && d.notes[o] ? d.notes[o] : ''; }          // CT-PZ3: a vote (Plea for Power, Sail into the West, Tivit...) or a secret number (Wheel of Misfortune)
       else if (d.kind === 'combo') { item.name = o.label; item.note = o.note || ''; item.id = o.id; }
       else if (d.kind === 'shock') { item.name = o === 'pay' ? `Pay ${d.life} life` : 'Enter tapped'; item.note = o === 'pay' ? `it enters untapped · you go to ${g.life - d.life} life` : 'no life paid · it can\'t tap for mana this turn'; }
       else if (d.kind === 'tax') { item.name = o === 'pay' ? `Pay {${d.cost}}` : 'Do not pay'; item.note = o === 'pay' ? `you have ${G.allUnits(g).length} untapped mana` : taxThen(d, g, m); }          // T-080: "unless that player pays"
@@ -225,6 +226,7 @@
       else if (d.kind === 'color') { item.name = d.basic ? { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' }[o] + ' (' + (G.COLOR_NAME[o] || o) + ')' : G.COLOR_NAME[o] || o; const n = (d.counts || {})[o] || 0; item.note = `${n} card${n === 1 ? '' : 's'} left in your library and hand`; }
       else if (d.kind === 'player') { item.name = m && m.names ? m.names[o.pid] : 'Opponent'; item.owner = o.pid; item.note = `${o.life} life · ${o.hand.length} card${o.hand.length === 1 ? '' : 's'} in hand · ${o.battlefield.filter(p => G.isCreaturePerm(p)).length} creatures`; }
       else if (d.kind === 'x' && d.what === 'squad') { item.name = o ? `Pay squad ${o === 1 ? 'once' : o + ' times'}` : 'Don\'t pay squad'; item.note = o ? `${o} token cop${o === 1 ? 'y' : 'ies'} of it as it enters` : 'just the card'; }
+      else if (d.kind === 'x' && d.what === 'amount') { item.name = o === 0 ? 'None' : o + ' ' + (d.unit === 'life' ? 'life' : d.unit || ''); item.note = o === opts[opts.length - 1] ? 'the most you can' : ''; }          // T-145 CT35: "any amount / any number"
       else if (d.kind === 'x' && d.what === 'prelate') { item.name = 'Number ' + o; item.note = 'noncreature spells with mana value ' + o + ' can\'t be cast'; }
       else if (d.kind === 'x') { item.name = 'X = ' + o; item.note = o === opts[opts.length - 1] ? 'all the mana you can pay' : ''; }
       else if (d.kind === 'tribe') { item.name = o; const n = (d.counts || {})[o] || 0; item.note = (o === d.learned ? (d.spellAsk ? 'the autopilot\'s pick · ' : 'learned · ') : '') + (n ? `${n} creature card${n === 1 ? '' : 's'}${d.spellAsk ? ' in your graveyard' : ''}` : 'named by your cards'); }
@@ -328,6 +330,8 @@
       q.title = `${sn}: pay squad how many times?`;
       q.text = `Squad${cs ? ' ' + cs : ''}: each time you pay it, a token copy of it enters with it. Up to ${opts[opts.length - 1]} with the mana you have.`;
       q.spell = src; q.spellNote = 'being cast';
+    } else if (d.kind === 'x' && d.what === 'amount') {                                                   // T-145 CT35: "any amount of life" / "any number of cards"
+      q.title = d.why || `${sn}: choose a number`; q.text = 'Choose any number, including none.';
     } else if (d.kind === 'x' && d.what === 'prelate') {
       q.title = `${sn}: choose a number`; q.text = 'Noncreature spells with mana value equal to the chosen number can\'t be cast.';
     } else if (d.kind === 'x') {
@@ -385,6 +389,10 @@
       q.title = `${sn || 'Land'}: pay ${d.life} life?`;
       q.text = `As it enters, you may pay ${d.life} life. If you don't, it enters tapped.`;
       if (src) { q.spell = src; q.spellNote = 'entering'; }
+    } else if (d.kind === 'vote') {                                                                       // CT-PZ3: each player votes in turn order starting with the caster; a secret vote is shown together at the end
+      q.title = `${d.why || sn || 'Vote'}: ${d.perm ? 'vote for a creature' : d.options.every(x => typeof x === 'number') ? 'choose a number' : d.again ? 'your extra vote' : 'cast your vote'}`;
+      q.text = (d.secret ? 'A secret choice: nobody sees it until every player has chosen, then all are revealed together. ' : 'Players vote in turn order, starting with the caster' + (d.round ? ` (this is vote ${d.round} of ${d.of})` : '') + '. ') + (d.soFar && d.soFar.length ? 'So far: ' + d.soFar.join('; ') + '. ' : '') + 'The other players vote by the autopilot\'s rule for this card. ★ is the autopilot\'s pick for you.';
+      if (src) { q.spell = src; q.spellNote = 'voting'; }
     } else if (d.kind === 'protect') {                                                                    // an answer the autopilot would give for you: Heroic Intervention, Spellskite, Cursecatcher, Teferi at their end step
       q.title = `${d.why}: respond?`;
       q.text = d.def == null ? 'You can answer it this way; the autopilot would let it happen. Choose it, or "Not now".' : 'The autopilot would answer it this way. Choose it, or "Not now" to let it happen.';
