@@ -18,7 +18,7 @@
   function tiles(q) {
     const out = [], by = new Map();
     for (const o of q.options) {
-      const key = [o.name, o.note, o.owner].join('|');
+      const key = q.ordered ? 'k' + o.k : [o.name, o.note, o.owner].join('|');          // an order of cards: each card is its own tile
       let t = by.get(key);
       if (!t) { t = { ks: [], o, def: 0 }; by.set(key, t); out.push(t); }
       if (o.def) { t.ks.splice(t.def, 0, o.k); t.def++; t.o = o; } else t.ks.push(o.k);
@@ -167,6 +167,8 @@
     return new Promise((resolve, reject) => {
       const ts = tiles(q), take = new Map();                  // tile -> how many of its cards are chosen
       ts.forEach(t => { if (t.def) take.set(t, q.multi ? t.def : 1); });
+      if (q.ordered) { take.clear(); for (const k of q.def) { const t = ts.find(x => x.ks.includes(k)); if (t) take.set(t, 1); } }          // the autopilot's order, top first
+      let fresh = !!q.ordered;                                // the first tap of an order starts it over: tap the cards in the order you want
       if (!q.multi) { let one = false; ts.forEach(t => { if (take.has(t)) { if (one) take.delete(t); one = true; } }); }
       const fan = !!q.fan && ts.every(t => t.o.card);
       const el = h('div', 'ch-sheet ' + q.kind + (fan ? ' fanned' : ''));
@@ -218,14 +220,14 @@
         shown.forEach((b, i) => { const x = n > 1 ? i / (n - 1) - 0.5 : 0; b.style.setProperty('--rot', arc ? (x * Math.min(28, n * 3.2)).toFixed(1) + 'deg' : '0deg'); b.style.setProperty('--dip', arc ? (x * x * Math.min(36, n * 4)).toFixed(1) + 'px' : '0px'); b.style.zIndex = String(i + 1); b.style.marginLeft = i === 0 ? '0' : arc ? `calc(var(--fan-w) * ${n <= 5 ? -0.12 : n <= 9 ? -0.3 : -0.42})` : ''; });          // a few cards barely overlap
       };
       const count = () => [...take.values()].reduce((a, b) => a + b, 0);
-      const picks = () => { const ks = []; for (const [t, n] of take) ks.push(...t.ks.slice(0, n)); return ks.sort((x, y) => x - y); };
+      const picks = () => { if (q.ordered) return [...take.keys()].map(t => t.ks[0]); const ks = []; for (const [t, n] of take) ks.push(...t.ks.slice(0, n)); return ks.sort((x, y) => x - y); };
       const refresh = () => {
-        box.querySelectorAll('.ch-opt').forEach(b => { const t = ts[+b.dataset.t], n = take.get(t) || 0; b.classList.toggle('sel', n > 0); b.setAttribute('aria-pressed', n > 0 ? 'true' : 'false'); b.querySelector('.ch-took').textContent = n > 1 ? '×' + n : ''; });
+        box.querySelectorAll('.ch-opt').forEach(b => { const t = ts[+b.dataset.t], n = take.get(t) || 0; b.classList.toggle('sel', n > 0); b.setAttribute('aria-pressed', n > 0 ? 'true' : 'false'); b.querySelector('.ch-took').textContent = q.ordered ? (n > 0 ? String([...take.keys()].indexOf(t) + 1) : '') : n > 1 ? '×' + n : ''; });
         const ok = $('.ch-ok'), n = count(), word = q.kind === 'search' ? 'Submit' : null;
         ok.hidden = !ts.length;                               // nothing to pick (a spell on the stack you cannot answer): only "Let it resolve"
         if (q.multi) {
           ok.disabled = n < q.min || n > q.max;
-          ok.textContent = word ? (n ? `Submit (${n})` : 'Submit: take nothing') : q.kind === 'mode' ? 'Choose these' : `Confirm ${n} card${n === 1 ? '' : 's'}`;
+          ok.textContent = q.ordered ? (n ? `Confirm this order (${n})` : 'Keep none on top') : word ? (n ? `Submit (${n})` : 'Submit: take nothing') : q.kind === 'mode' ? 'Choose these' : `Confirm ${n} card${n === 1 ? '' : 's'}`;
           $('.ch-count').textContent = q.min === q.max ? `${n} of ${q.max} chosen.` : q.min === 0 ? `${n} of up to ${q.max} chosen.` : `${n} chosen (${q.min} to ${q.max}).`;
         } else {
           const t = [...take.keys()][0];
@@ -234,10 +236,12 @@
           if (flip) { const fi = $('.ch-faceinfo'); if (fi && t) fi.innerHTML = `<b>${esc(t.o.name)}</b><small>${esc(t.o.note || '')}</small><span class="hint">${t.o.face ? 'Back face' : 'Front face'} · ⟲ turns the card over</span>`; }
         }
         const pk = $('.ch-picked');
-        if (pk && q.kind === 'search') pk.textContent = n ? 'Selected: ' + picks().map(k => q.options[k].name).join(', ') : 'Nothing selected yet.'; else if (pk) pk.remove();
+        if (pk && (q.kind === 'search' || q.ordered)) pk.textContent = n ? (q.ordered ? 'Top first: ' : 'Selected: ') + picks().map(k => q.options[k].name).join(q.ordered ? ', then ' : ', ') : (q.ordered && q.min === 0 ? 'None stay on top.' : 'Nothing selected yet.'); else if (pk) pk.remove();
       };
       const pickTile = tile => {
         const has = take.get(tile) || 0;
+        if (q.ordered && fresh) { fresh = false; take.clear(); take.set(tile, 1); return refresh(); }
+        if (q.ordered && !has && count() >= q.max) return;
         if (!q.multi) { const was = has; take.clear(); if (!was || !fan) take.set(tile, 1); }
         else if (has < tile.ks.length && count() < q.max) take.set(tile, has + 1);
         else if (has < tile.ks.length && q.max === 1) { take.clear(); take.set(tile, 1); }

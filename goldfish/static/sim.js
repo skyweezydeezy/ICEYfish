@@ -886,6 +886,7 @@
     if (/^put a \+1\/\+1 counter on each creature target player controls\. target creature gains your choice of double strike or lifelink until end of turn\.?$/i.test(text.trim())) { fx.push({ type: 'kwTarget', keywords: ['double strike', 'lifelink'], pickOne: true }); neutral = false; }          // T-145 batch 5: Practiced Offense (your choice of one keyword: lifelink when your life is low, else double strike)
     if (/^exile target creature you control, then return that card to the battlefield under its owner's control\. create /i.test(text.trim())) fx.unshift({ type: 'flickerOwn' });          // T-145 batch 5: Personify
     if (/^(?:• )?you may sacrifice a permanent\. if you do, draw two cards\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'sacDrawSub', sub: null, n: 2 }); neutral = false; }          // T-145 batch 5: Witherbloom Charm (mode 1)
+    if (/\b(?:scry|surveil) \d+(?:\.|,)\s*(?:then )?(?:you )?draws? (?:a|one|two|three|\d+) cards?/i.test(text) && !/draw[^.]*\.[^.]*\b(?:scry|surveil) \d/i.test(text)) { const si = fx.findIndex(f => f.type === 'scry' || f.type === 'surveil'), di = fx.findIndex(f => f.type === 'draw'); if (si >= 0 && di >= 0 && di < si) { const [df] = fx.splice(di, 1); fx.splice(si, 0, df); } }          // ENG-LOOK: "Scry 2, then draw a card" (Preordain, Opt): the steps run in the card's order, the scry first
     if (/^put an oil counter on ~, then create an x\/1 red phyrexian horror creature token with trample and haste, where x is the number of oil counters on ~\./i.test(text.trim())) { const c0 = fx.findIndex(f => f.type === 'counters' && f.kind === 'oil'), t0 = fx.findIndex(f => f.type === 'token'); if (c0 > t0 && t0 >= 0) { const [cf] = fx.splice(c0, 1); fx.splice(t0, 0, cf); } for (const f of fx) if (f.type === 'token') f.xOil = true; }          // T-145 batch 5: Urabrask's Forge: the counter first, then X = the oil counters
     if (/^put a \+1\/\+1 counter on each creature you control\. untap those creatures\.?$/i.test(text.trim())) for (const f of fx) if (f.type === 'counters' && f.scope === 'each') f.untapThem = true;          // T-145 batch 6: Virtue of Loyalty
     if (/^choose target creature, then choose another target creature for each time (?:~|this spell) was kicked\. put x \+1\/\+1 counters on each of them\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'counters', kind: '+1/+1', n: 'X', scope: 'upTo', upTo: 'KICKS1', other: false, excl: false, types: [] }); neutral = false; }          // T-145 batch 6: Strength of the Tajuru (one target, one more for each kick)
@@ -11050,6 +11051,16 @@
         case 'selfTop': if (source && g.battlefield.includes(source) && source.inst) { removePerm(g, source); g.library.unshift(source.inst); ev.push({ type: 'note', text: `${source.card.name} goes on top of the library`, source }); } break;
         case 'arrange': {                                                                                    // Sensei's Divining Top: the best of the top three on top
           const top = g.library.splice(0, Math.min(n, g.library.length)), ctx = tutorContext(g);
+          if (g.ask && !g.dry && top.length) {                                                               // ENG-LOOK: a seated person sees the cards, puts them back in the order they choose, and decides whether Ponder shuffles
+            const auto = top.slice().sort((x, y) => (wantsBottom(g, x) - wantsBottom(g, y)) || tutorScore(g, y, ctx) - tutorScore(g, x, ctx)), nm = lookName(g, source);
+            const ord = top.length > 1 ? (decide(g, { kind: 'arrange', what: 'order', options: top.slice(), def: auto, ordered: true, multi: true, pick: top.length, source }) || auto) : auto;
+            g.library.unshift(...ord);
+            let shuf = false;
+            if (f.shuffle) shuf = decide(g, { kind: 'may', options: ['yes', 'no'], def: wantsBottom(g, ord[0]) && g.library.length > 3 ? 'yes' : 'no', title: `${nm}: shuffle your library?`, text: 'You put the cards back in the order you chose. You may shuffle your library: the cards you just put on top are mixed in with the rest.', yes: 'Shuffle', no: 'Do not shuffle', source }) === 'yes';
+            if (shuf) shuffle(g.library, g.rnd);
+            ev.push({ type: 'note', text: `${nm}: looked at ${top.map(i => i.card.name).join(', ')}; put ${ord[0].card.name} on top${ord.slice(1).map(i => ', then ' + i.card.name).join('')}${f.shuffle ? (shuf ? '; shuffled the library' : '; did not shuffle') : ''}`, source });
+            break;
+          }
           top.sort((x, y) => (wantsBottom(g, x) - wantsBottom(g, y)) || tutorScore(g, y, ctx) - tutorScore(g, x, ctx)); g.library.unshift(...top);
           if (top.length) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${top[0].card.name} on top`, source });
           if (f.shuffle && top.length && wantsBottom(g, top[0]) && g.library.length > 3) { shuffle(g.library, g.rnd); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}nothing worth drawing: the library is shuffled`, source }); }          // T-145: Ponder's "You may shuffle"
@@ -11059,7 +11070,8 @@
           const look = f.look === 'X' ? (g.xValue || 0) : f.look, maxMv = f.maxMv === 'X' ? (g.xValue || 0) : f.maxMv === 'LANDS' ? g.battlefield.filter(q => q.asLand).length : f.maxMv;          // Loot: mana value up to your land count
           const top = g.library.splice(0, Math.min(look, g.library.length));
           const ok = i => typeMatch(i.card, f.spec) && (!f.tribe || matchesFilter(i.card, f.tribe)) && (maxMv == null || (i.card.a.mv || 0) <= maxMv) && !(f.notType && matchesFilter(i.card, f.notType)) && !entryBlocked(g, i.card, 'lib');
-          const picks = top.filter(ok).sort((x, y) => permReturnValue(g, y) - permReturnValue(g, x)).slice(0, f.take === 'X' ? (g.xValue || 0) : f.take);
+          let picks = top.filter(ok).sort((x, y) => permReturnValue(g, y) - permReturnValue(g, x)).slice(0, f.take === 'X' ? (g.xValue || 0) : f.take);
+          if (g.ask && !g.dry && top.some(ok)) { const mx = f.take === 'X' ? (g.xValue || 0) : f.take; if (mx > 0) { const cs = top.filter(ok), pk = decide(g, { kind: 'arrange', what: 'put', options: cs, def: picks, multi: true, pick: Math.min(mx, cs.length), upTo: true, rest: f.rest === 'graveyard' ? 'graveyard' : 'bottom', source }); if (Array.isArray(pk)) picks = pk; } }          // ENG-LOOK: a person chooses which of the right cards enter
           for (const c of picks) { if (g.battlefield.length >= 250) break; top.splice(top.indexOf(c), 1); const perm = enterWithTriggers(g, c, {}, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${c.card.name} onto the battlefield`, source }); if (perm.asLand) ev.push({ type: 'rampLand', inst: c, perm, source }); }
           if (f.rest === 'graveyard') { g.graveyard.push(...top); top.filter(i => i.card.a.isLand).forEach(() => landToYard(g, ev, false)); if (top.some(i => i.card.a.isCreature)) creatureYard(g, ev); } else g.library.push(...top);
           break;
@@ -11178,10 +11190,15 @@
         case 'extraTurn': if (f.loseEnd) g.fortuneEnd = g.turn + 1; g.extraTurns = (g.extraTurns || 0) + (f.n || 1); ev.push({ type: 'note', text: 'Takes an extra turn after this one', source }); break;
         case 'lookTake': {                                                                                    // look at the top N cards, keep the best K, the rest go to the bottom
           const top = g.library.splice(0, Math.min(f.look === 'LANDS' ? g.battlefield.filter(q => q.asLand).length : f.look === '2X' ? 2 * (g.xValue || 0) : f.look, g.library.length));          // rules batch 74: Consult the Star Charts (X = your lands)
-          const ctx = tutorContext(g);
+          const ctx = tutorContext(g), looked = top.slice();
           top.sort((x, y) => tutorScore(g, y, ctx) - tutorScore(g, x, ctx));
           const take = f.takeIfInstSorc && g.graveyard.some(i => /\bInstant\b/.test(i.card.type_line || '')) && g.graveyard.some(i => /\bSorcery\b/.test(i.card.type_line || '')) ? f.takeIfInstSorc : f.take === 'X' ? (g.xValue || 0) : f.take;          // Flow State: with an instant and a sorcery in your graveyard, two
-          const keep = top.slice(0, take), rest = top.slice(take);
+          let keep = top.slice(0, take), rest = top.slice(take);
+          if (g.ask && !g.dry && take > 0 && top.length > take) {                                            // ENG-LOOK: a person sees the cards and chooses which go to the hand
+            keep = decide(g, { kind: 'arrange', what: 'take', options: looked, def: keep, multi: true, pick: take, rest: f.toYard ? 'graveyard' : 'bottom', source }) || keep;
+            rest = top.filter(i => !keep.includes(i));
+            ev.push({ type: 'note', text: `${lookName(g, source)}: looked at ${looked.map(i => i.card.name).join(', ')}; took ${keep.map(i => i.card.name).join(', ')}; ${rest.length} ${f.toYard ? 'into the graveyard' : 'to the bottom of the library'}`, source });
+          }
           keep.forEach(i => { g.hand.push(i); ev.push({ type: 'tutor', inst: i, source }); });
           rest.forEach(i => (f.toYard ? g.graveyard : g.library).push(i));
           if (f.gainIfArt && keep.some(i => i.card.a.isArtifact)) gainLife(g, f.gainIfArt, ev, source);          // Chrome Courier
@@ -12031,6 +12048,17 @@
         }
         case 'discardSelf': for (let k = 0; k < Math.min(n, 5); k++) discardWorst(g, ev); break;
         case 'putBack': {                                                                                 // Brainstorm: the cards you least want go back on top
+          if (g.ask && !g.dry && g.hand.length) {                                                          // ENG-LOOK: a person chooses which cards go back and in what order (the first one chosen is the top card)
+            const kk = Math.min(n, 5, g.hand.length), lands = g.battlefield.filter(p => p.asLand).length, pool = g.hand.slice(), seq = [];
+            for (let k = 0; k < kk; k++) { let worst = null, ws = Infinity; for (const i of pool) { const a = i.card.a; const v = a.isLand ? (lands >= 5 ? 0 : 9) : 2 + Math.min(8, a.castMv) * 0.5 + (a.comboRole ? 20 : 0); if (v < ws) { ws = v; worst = i; } } pool.splice(pool.indexOf(worst), 1); seq.push(worst); }
+            const def = seq.slice().reverse();          // the autopilot puts its worst card back first, so the next one lands on top of it
+            const ord = decide(g, { kind: 'arrange', what: 'putBack', options: g.hand.slice(), def, ordered: true, multi: true, pick: kk, source }) || def;
+            for (const i of ord) g.hand.splice(g.hand.indexOf(i), 1);
+            g.library.unshift(...ord);
+            ev.push({ type: 'note', text: `${lookName(g, source)}: put ${ord.map((i, x) => (x ? ', then ' : '') + i.card.name).join('')} back on top of the library${ord.length > 1 ? ' (the first is the top card)' : ''}`, source });
+            if (!g.dry) crackHeld(g, ev, 1);
+            break;
+          }
           for (let k = 0; k < Math.min(n, 5) && g.hand.length; k++) {
             const lands = g.battlefield.filter(p => p.asLand).length;
             let worst = null, ws = Infinity;
@@ -12579,7 +12607,22 @@
   // Crop Rotation's search: the land that makes the most mana as it enters
   function swapLand(g) { return g.library.filter(c => c.card.a.isLand && !c.card.a.entersTapped && !c.card.a.tapCond).sort((x, y) => landNow(g, y) - landNow(g, x))[0] || null; }
   // surveil: the cards you don't want go to the graveyard, the rest stay on top in the same order
+  // ENG-LOOK: what a seated person is shown for a card that looks at the top of the library (scry, surveil): the cards in library order, the ones
+  // kept on top chosen in the order they go back (the rest go to the bottom, or the graveyard for a surveil). The autopilot's answer is its own rule.
+  const lookName = (g, source) => source && source.card ? source.card.name : g.lastCast && g.lastCast.card ? g.lastCast.card.name : 'Look at the top';
+  function lookKeep(g, n, ev, source, yard) {
+    const look = g.library.slice(0, n), bot = [];
+    for (const c of look) { if (wantsBottom(g, c)) bot.push(c); else if (!yard) break; }          // scry stops at the first card it keeps; surveil judges every card
+    const def = look.filter(c => !bot.includes(c)), nm = lookName(g, source), verb = yard ? 'Surveil' : 'Scry';
+    const keep = decide(g, { kind: 'arrange', what: yard ? 'surveil' : 'scry', options: look.slice(), def, ordered: true, multi: true, pick: look.length, upTo: true, rest: yard ? 'graveyard' : 'bottom', source }) || def;
+    const out = look.filter(c => !keep.includes(c));
+    g.library.splice(0, look.length);
+    if (yard) { for (const c of out) { g.graveyard.push(c); yardIn(g, ev, c, false); } g.library.unshift(...keep); libYardEvent(g, out, ev); if (out.length) yardShuffle(g, ev); }          // the same order of steps as the autopilot's surveil
+    else { g.library.unshift(...keep); g.library.push(...out); }
+    ev.push({ type: 'note', text: `${nm}: ${verb} ${n}: looked at ${look.map(i => i.card.name).join(', ')}; ${keep.length ? 'kept ' + keep[0].card.name + ' on top' + keep.slice(1).map(i => ', then ' + i.card.name).join('') : 'kept none on top'}${out.length ? '; ' + out.map(i => i.card.name).join(', ') + (yard ? ' into the graveyard' : ' to the bottom') : ''}`, source });
+  }
   function surveil(g, n, ev, source) {
+    if (g.ask && !g.dry && n > 0 && g.library.length >= n) return lookKeep(g, n, ev, source, true);          // ENG-LOOK: a person looks at all the cards and chooses
     const top = g.library.splice(0, Math.min(n, g.library.length)), keep = [];
     for (const c of top) { if (wantsBottom(g, c)) { g.graveyard.push(c); ev.push({ type: 'note', text: `Surveil: ${c.card.name} into the graveyard`, source }); yardIn(g, ev, c, false); } else keep.push(c); }
     g.library.unshift(...keep);
@@ -12781,6 +12824,7 @@
     return dmg >= oppLifeLeft(g) || (g.poisonDealt || 0) + psn >= 10;
   }
   function scry(g, n, ev, source) {
+    if (g.ask && !g.dry && n > 0 && g.library.length >= n) return lookKeep(g, n, ev, source, false);          // ENG-LOOK: a person looks at all the cards and chooses
     for (let k = 0; k < n && g.library.length; k++) {
       const top = g.library[0];
       if (wantsBottom(g, top)) { g.library.push(g.library.shift()); ev.push({ type: 'note', text: `Scry: ${top.card.name} to the bottom`, source }); }

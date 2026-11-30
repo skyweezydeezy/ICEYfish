@@ -204,6 +204,16 @@
     earthbend: ['choose a land', 'Choose the land that becomes a 0/0 creature with haste and gets the +1/+1 counters.'],
     flicker: ['flicker which creature?', 'Choose the creature to exile and return to the battlefield (it comes back untapped, its enter effects happen again).'],
   };
+  // ENG-LOOK: the one question for every card that arranges cards you look at (kind 'arrange'). options are the cards as they lie (top first);
+  // ordered: the picks are the order they go back in (the first pick is the top card); rest: where the cards you do not pick go.
+  const ARRANGE_WORDS = {
+    order: ['put the cards back in any order', 'Tap the cards in the order they go back on top of your library: the first one you tap is the top card, the one you draw next.'],
+    scry: ['scry: which cards stay on top?', 'Tap the cards that stay on top of your library, in the order you want them (the first one you tap is the top card). Every card you do not tap goes to {rest}. Tap none to put all of them there.'],
+    surveil: ['surveil: which cards stay on top?', 'Tap the cards that stay on top of your library, in the order you want them (the first one you tap is the top card). Every card you do not tap goes to {rest}. Tap none to put all of them there.'],
+    putBack: ['put cards from your hand on top of your library', 'Choose {n} card(s) from your hand and tap them in the order they go on top of your library: the first one you tap is the top card, the one you draw next.'],
+    take: ['choose the cards for your hand', 'Choose {n} of the cards you looked at to put into your hand. The rest go to {rest}.'],
+    put: ['put which cards onto the battlefield?', 'Choose up to {n} of the cards you looked at to put onto the battlefield (none is allowed). The rest go to {rest}.'],
+  };
   function question(g, d) {
     const opts = d.options || [], multi = !!d.multi, m = g.match;
     if (!opts.length && !d.always) return null;          // always: asked with nothing to pick too (a spell on the stack: "does it resolve?")
@@ -211,11 +221,11 @@
     const optional = !multi && (!!d.optional || d.def == null);
     let min = 1, max = 1;
     if (multi) {
-      if (typeof d.pick === 'number') { max = Math.min(d.pick, opts.length); min = d.upTo ? 0 : max; if (opts.length <= d.pick && !d.upTo) return null;  if (d.min != null) min = Math.min(d.min, max); }
+      if (typeof d.pick === 'number') { max = Math.min(d.pick, opts.length); min = d.upTo ? 0 : max; if (opts.length <= d.pick && !d.upTo && !(d.ordered && opts.length > 1)) return null;  if (d.min != null) min = Math.min(d.min, max); }
       else { max = opts.length; min = defs.length ? 1 : 0; }
     } else if (opts.length === 1 && !optional && !d.pain) return null;          // d.pain: a person always chooses the mana of a pain land, even with one
     const src = srcOf(d, g), sn = src ? src.name : null, owner = p => (m && m.players ? m.players.find(x => x.battlefield.includes(p)) : null) || g;
-    const q = { kind: d.kind, what: d.what || null, seat: g.pid, multi, min, max, optional, source: src, none: null, title: '', text: '', options: [], def: [] };
+    const q = { kind: d.kind, what: d.what || null, seat: g.pid, multi, min, max, optional, source: src, none: null, title: '', text: '', options: [], def: [], ordered: !!d.ordered, rest: d.rest || null };
     opts.forEach((o, k) => {
       const item = { k, name: '', card: null, iid: null, note: '', owner: null, def: defs.includes(o), smart: !!(d.smart && d.smart.includes(o)) };
       if (d.kind === 'pay') {                                                                             // T-089: one (source, role) pair of a payment
@@ -254,6 +264,7 @@
       if (item.def) q.def.push(k);
       q.options.push(item);
     });
+    if (d.ordered) q.def = defs.map(o => opts.indexOf(o)).filter(k => k >= 0);          // ENG-LOOK: the autopilot's order, top first
     const by = d.by && m && m.names ? m.names[d.by.pid] : 'An opponent';
     if (d.kind === 'search') {
       const f = d.f || {}, tapped = f.tapped ? ', tapped' : '';
@@ -293,6 +304,10 @@
       q.title = `${sn || 'Effect'}: put a land onto the battlefield?`;
       q.text = 'Choose a land card from your hand to put onto the battlefield. If you do not, you draw a card.';
       q.none = 'Draw a card instead';
+    } else if (d.kind === 'arrange') {                                                                    // ENG-LOOK: cards you look at: put them in order, keep some on top, take some (Ponder, Brainstorm, scry, surveil, Impulse, Collected Company)
+      const w = ARRANGE_WORDS[d.what] || ARRANGE_WORDS.order, restW = d.rest === 'graveyard' ? 'the graveyard' : 'the bottom of your library';
+      q.title = `${sn || 'Look at the top'}: ${w[0]}`; q.text = w[1].replace('{rest}', restW).replace('{n}', max);
+      if (src) { q.spell = src; q.spellNote = 'yours'; }
     } else if (d.kind === 'may') {                                                                        // a plain yes/no: the title and text come with the question
       q.title = d.title || `${sn || 'Choose'}?`; q.text = d.text || '';
       if (src) { q.spell = src; q.spellNote = 'yours'; }
@@ -439,7 +454,7 @@
     if (a.pick === 'auto' || a.pick == null) return d.def;
     if (a.pick === 'smart') return d.smart || d.def;          // T-099: a person's "Pay automatically": the payment that wastes no mana
     if (q.multi) {
-      const ks = [...new Set([].concat(a.pick))].filter(k => Number.isInteger(k) && k >= 0 && k < d.options.length).sort((x, y) => x - y);
+      const ks0 = [...new Set([].concat(a.pick))].filter(k => Number.isInteger(k) && k >= 0 && k < d.options.length), ks = d.ordered ? ks0 : ks0.sort((x, y) => x - y);          // ENG-LOOK: an ordered pick keeps the order it was made in
       if (!(ks.length >= q.min && ks.length <= q.max)) return d.def;
       const list = ks.map(k => d.options[k]);
       return d.valid && !d.valid(list) ? d.def : list;          // a payment (T-089) must pay the cost exactly
