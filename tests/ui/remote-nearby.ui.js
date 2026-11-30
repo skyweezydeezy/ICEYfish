@@ -1,10 +1,11 @@
-// Browser test: how "Play a friend" finds a friend with no codes (remote.js): Nearby, room names, automatic reconnect, no false drops, the
+// Browser test: how "Play a friend" finds a friend on the same Wi-Fi, with no codes (remote.js): Nearby, automatic reconnect, no false drops, the
 // screen wake lock. The meeting point (a public MQTT broker over WebSocket) is a local mock (tests/fixtures/mock-broker.js) that Playwright
 // puts in place of broker.hivemq.com and broker.emqx.io, so no internet is used for it; Scryfall is still needed for the decks.
 // Pair 1 (same public address): the Nearby list shows the friend and not a stranger behind another address, a request is declined,
 // then accepted, and the game starts; the channel is killed and both devices connect again by themselves (also when the meeting point
 // dropped them in between); a short silence is not a lost connection; the wake lock is taken, let go in the background and taken again.
-// Pair 2 (different addresses, the first broker down): the same room word typed differently finds the friend through the second broker.
+// Pair 2 (the first broker down): Nearby finds the friend through the second broker; the turn clock, rematch and leaving. Last: neither broker
+// answers, and the list says so (there is no other way to connect to fall back on).
 const { chromium } = require('playwright');
 const viewerPick = require('./viewer-pick.helper.js');
 const fs = require('fs'), path = require('path');
@@ -74,16 +75,16 @@ const tap = async (p, sel, ms) => {
   await Promise.all([load(A, deckA, 'wifi-1'), load(B, deckB, 'wifi-1'), load(C, null, 'wifi-2')]);
   await A.fill('#tab-duel .rm-name', 'Alex'); await B.fill('#tab-duel .rm-name', 'Sam'); await C.fill('#tab-duel .rm-name', 'Cy');
   check('before the list of what is shared is accepted there is no Nearby list and nothing is announced', await A.$eval('#tab-duel .rm-near', e => e.hidden) && broker.log.length === 0 && broker.count() === 0);
-  check('the list of what is shared is version 5 and names the meeting point, the address and who can see the name',
-    await A.evaluate(() => { const R = window.__isfRemote, t = R.DISCLOSURE.join(' '); return R.DISCLOSURE_VERSION === 5 && /broker\.hivemq\.com/.test(t) && /broker\.emqx\.io/.test(t) && /same Wi-Fi/.test(t) && /same room name/.test(t) && /Nothing starts until you accept/.test(t); }));
+  check('the list of what is shared is version 6 and names the meeting point, the address and who can see the name (and no room names)',
+    await A.evaluate(() => { const R = window.__isfRemote, t = R.DISCLOSURE.join(' '); return R.DISCLOSURE_VERSION === 6 && /broker\.hivemq\.com/.test(t) && /broker\.emqx\.io/.test(t) && /same Wi-Fi/.test(t)  && !/room name/.test(t) && /Nothing starts until you accept/.test(t); }));
   for (const p of [A, B, C]) await p.check('#tab-duel .rm-tick');
   await wait(A, () => document.querySelectorAll('#tab-duel .rm-peerlist li').length === 1, null, 20000);
   await wait(B, () => document.querySelectorAll('#tab-duel .rm-peerlist li').length === 1, null, 20000);
   check('Alex sees Sam under Nearby, and Sam sees Alex: no code, no link', (await near(A)).join() === 'Sam' && (await near(B)).join() === 'Alex' && !(await A.$('#tab-duel .rm-mine')));
   check('a stranger behind another address sees no one, and no one sees them', (await near(C)).length === 0 && !(await near(A)).includes('Cy'));
-  check('Nearby is the whole screen to start: the codes are folded under "Other ways to connect"', await A.$eval('#tab-duel .rm-other', e => !e.open && /Other ways to connect/.test(e.textContent)));
+  check('Nearby is the whole screen: no room name, no codes, no other way to connect', await A.$eval('#tab-duel .rm-box', e => !e.querySelector('.rm-room, .rm-other, .rm-invite, .rm-join')));
   const topics = [...new Set(broker.log.map(m => m.topic))];
-  check('the topic is a hash: it does not contain the address, and the two Wi-Fi networks have different topics', topics.length === 2 && topics.every(t => /^isf5\/[0-9a-f]{40}$/.test(t) && !/wifi/.test(t)), topics.join(' '));
+  check('the topic is a hash: it does not contain the address, and the two Wi-Fi networks have different topics', topics.length === 2 && topics.every(t => /^isf6\/[0-9a-f]{40}$/.test(t) && !/wifi/.test(t)), topics.join(' '));
 
   // a request declined
   await tap(A, '#tab-duel .rm-ask');
@@ -228,26 +229,23 @@ const tap = async (p, sel, ms) => {
   check('no page errors in pair 1', !errs.length, errs.slice(0, 3).join(' | '));
   for (const p of [A, B, C]) await p.context().close();
 
-  // ================= pair 2: a room name, the first broker down =================
+  // ================= pair 2: the first broker down =================
   const broker2 = mockBroker();
   const D = await device('D', broker2, true), E = await device('E', broker2, true);
-  await Promise.all([load(D, deckA, 'wifi-3'), load(E, deckB, 'wifi-4')]);
+  await Promise.all([load(D, deckA, 'wifi-3'), load(E, deckB, 'wifi-3')]);
   await D.fill('#tab-duel .rm-name', 'Dana'); await E.fill('#tab-duel .rm-name', 'Eli');
   await D.check('#tab-duel .rm-tick'); await E.check('#tab-duel .rm-tick');
-  await wait(D, () => /Could not work out|No one nearby|Looking/.test(document.querySelector('#tab-duel .rm-near').textContent), null, 10000);
-  await D.fill('#tab-duel .rm-room', 'Dragon  FIRE!'); await tap(D, '#tab-duel .rm-roomgo');
-  await E.fill('#tab-duel .rm-room', 'dragon fire'); await E.press('#tab-duel .rm-room', 'Enter');
   await wait(D, () => document.querySelectorAll('#tab-duel .rm-peerlist li').length === 1, null, 30000);
   await wait(E, () => document.querySelectorAll('#tab-duel .rm-peerlist li').length === 1, null, 30000);
-  check('different networks: the same word typed differently ("Dragon  FIRE!" and "dragon fire") finds the friend, through the second broker', (await near(D)).join() === 'Eli' && (await near(E)).join() === 'Dana' && broker2.count() === 2);
-  check('the room is named on screen, and the topic is a hash of the word', /dragon fire/.test(await text(D, '#tab-duel .rm-neartitle')) && broker2.log.every(m => /^isf5\/[0-9a-f]{40}$/.test(m.topic)));
+  check('the first broker is down: Nearby finds the friend through the second broker', (await near(D)).join() === 'Eli' && (await near(E)).join() === 'Dana');
+  check('the topic is a hash on the second broker too', broker2.log.length > 0 && broker2.log.every(m => /^isf6\/[0-9a-f]{40}$/.test(m.topic)));
   await tap(E, '#tab-duel .rm-ask');
   await wait(D, () => !!document.querySelector('#tab-duel .rm-yes'), null, 20000);
   check('the same ask and accept: "Eli wants to play. Accept?"', /Eli wants to play\. Accept\?/.test(await text(D, '#tab-duel .rm-incoming')));
   await tap(D, '#tab-duel .rm-yes');
   await Promise.all([D, E].map(p => wait(p, () => { const g = window.__isfVersus.duel.game; return g && g.remote != null && g.phase === 'mull' && window.__isfRemote.connected(); }, null, 40000)));
   const [d0, e0] = [await st(D), await st(E)];
-  check('the room game starts on both devices: Eli (who asked) is seat 0', d0.local === 1 && e0.local === 0 && d0.names.join() === 'Eli,Dana' && d0.fp === e0.fp, d0.names.join());
+  check('the game starts on both devices: Eli (who asked) is seat 0', d0.local === 1 && e0.local === 0 && d0.names.join() === 'Eli,Dana' && d0.fp === e0.fp, d0.names.join());
   // ---- the turn clock on Play a friend: both pages show the same clock, it stops while someone else is waited for or the link is down,
   // and only the active player's device ends the turn at 0
   const drive = p => p.evaluate(() => { const g = window.__isfVersus.duel.game; if (!g) return;
@@ -312,13 +310,13 @@ const tap = async (p, sel, ms) => {
   check('...and the player who started it has no saved game against the friend left behind', await E.evaluate(() => !window.__isfRemote.state.game && localStorage.getItem('isf_remote') === null));
   check('no page errors in pair 2', !errs.length, errs.slice(0, 3).join(' | '));
 
-  // ================= neither broker reachable: say so, and show the codes =================
+  // ================= neither broker reachable: say so =================
   const brokerOff = await device('F', broker2, true);
   await brokerOff.context().routeWebSocket(/broker\.emqx\.io/, ws => ws.close({ code: 1011 }));
   await load(brokerOff, null, 'wifi-5');
   await brokerOff.check('#tab-duel .rm-tick');
   await wait(brokerOff, () => /Couldn't reach the meeting point/.test(document.querySelector('#tab-duel .rm-nearstat').textContent), null, 40000);
-  check('neither broker answers: the list says it could not reach the meeting point, and the codes are opened', await brokerOff.$eval('#tab-duel .rm-other', e => e.open) && !!(await brokerOff.$('#tab-duel .rm-other .rm-invite')), await text(brokerOff, '#tab-duel .rm-nearstat'));
+  check('neither broker answers: the list says it could not reach the meeting point, and there are no codes to fall back on', !(await brokerOff.$('#tab-duel .rm-other, .rm-invite')) && /keeps trying/.test(await text(brokerOff, '#tab-duel .rm-nearstat')), await text(brokerOff, '#tab-duel .rm-nearstat'));
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

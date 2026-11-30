@@ -256,8 +256,8 @@ const bubbleIn = p => p.evaluate(() => { const b = document.querySelector('.tut-
     check('friend: the short Duel tour shows Play a friend, the spotlight on its box', !!hit && hit[0] && hit[1] <= 3, JSON.stringify(hit));
     await p.waitForTimeout(2000);
     check('friend: … and after that tour no tip repeats it', !(await p.$('.tut-tip[data-tip=friend]')));
-    const fl = await p.evaluate(() => window.ISFTutorial.full.duel.map(s => s.title).filter(t => /friend|Invite|shared/.test(t)).join('|') + ' / pod: ' + window.ISFTutorial.full.pod.some(s => /friend/.test(s.title)));
-    check('friend: "Every feature" for Duel has Play a friend, What is shared, Invite or join (not Pod)', fl === 'Play a friend|What is shared|Invite or join / pod: false', fl);
+    const fl = await p.evaluate(() => window.ISFTutorial.full.duel.map(s => s.title).filter(t => /friend|Nearby|shared/.test(t)).join('|') + ' / pod: ' + window.ISFTutorial.full.pod.some(s => /friend/.test(s.title)));
+    check('friend: "Every feature" for Duel has Play a friend, What is shared, Nearby (not Pod)', fl === 'Play a friend|What is shared|Nearby / pod: false', fl);
     check('friend: no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
     await ctx.close();
   }

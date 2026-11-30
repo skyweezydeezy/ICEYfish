@@ -103,7 +103,7 @@ Commits `012cd8f`, `9b97287` and `5c039db` on `claude/tutorial`, plus this hando
 
 ## Tutorial 2: T-027, Play a friend in the tours
 
-- The short Duel tour has one step on the Play a friend box (`.rm-box`, built by `remote.js`). "Every feature" for Duel has three: the box, What is shared (`.rm-terms`), Invite or join (`.rm-start`). Pod has none: the box is on the Duel tab only.
+- The short Duel tour has one step on the Play a friend box (`.rm-box`, built by `remote.js`). "Every feature" for Duel has three: the box, What is shared (`.rm-terms`), Nearby (`.rm-near`). Pod has none: the box is on the Duel tab only.
 - A first-time tip `friend` for people who saw the Duel tour before the step existed. It is not shown after a tour shows the box, or after Invite, Join or Rejoin is tapped.
 - Engine addition: a step's `uses: 'id'` marks that feature as used when the step shows, so its tip is not needed.
 - Every tour step's target was checked on Version 150 (PC and iPhone): all found. The only gaps were steps that wait for a deck or a game.

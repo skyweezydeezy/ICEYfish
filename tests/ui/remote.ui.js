@@ -1,18 +1,21 @@
-// Browser test for Duel against a friend on another device (remote.js): two browser profiles, each its own "device" with its own deck
-// and storage, connected over WebRTC with the invite and reply codes. Needs playwright, a static server on :8800 and Scryfall.
-// Covers: the list of what is shared (and that nothing connects before it is accepted), the invite link, both opening hands, each
+// Browser test for Duel against a friend on the same Wi-Fi (remote.js): two browser profiles, each its own "device" with its own deck
+// and storage, finding each other under Nearby (the meeting point is the local mock broker, tests/fixtures/mock-broker.js) and playing over a
+// real WebRTC connection with host candidates only (no STUN, no relay). Needs playwright, a static server on :8800 and Scryfall.
+// Covers: the list of what is shared (and that nothing connects before it is accepted), both opening hands, each
 // player's seat at the bottom and the other's hand as card backs, the same table on both devices at every step (and the devices'
 // own comparison before every move), a land and a spell each, a spell of one player countered by the other, an attack blocked by
 // the other player, a reload and rejoin with the game going on where it was, and a winner on both devices.
 const { chromium } = require('playwright');
 const viewerPick = require('./viewer-pick.helper.js');
 const fs = require('fs'), path = require('path');
+const mockBroker = require('../fixtures/mock-broker');
 const UA = 'goldfish-calc-test/0.1';
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail !== undefined ? '   [' + detail + ']' : '')); };
 const deckA = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.txt'), 'utf8');      // Swords to Plowshares
 const deckB = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'veyran.txt'), 'utf8');     // Counterspell
 const BASE = 'http://127.0.0.1:8800/';
+const broker = mockBroker();
 let pages = [];          // the two devices, for the message when a step times out
 
 (async () => {
@@ -22,6 +25,7 @@ let pages = [];          // the two devices, for the message when a step times o
     const ctx = await b.newContext({ viewport: { width: 1280, height: 950 }, serviceWorkers: 'block' });
     await ctx.addInitScript(() => { try { const d = JSON.parse(localStorage.getItem('isf_display') || '{}'); if (d.payChoose == null) { d.payChoose = false; localStorage.setItem('isf_display', JSON.stringify(d)); } } catch (e) {} });          // T-099: the pay sheet is on by default; these tests answer other questions, so the setting is off
     await ctx.addInitScript(() => { try { const s = JSON.parse(localStorage.getItem('isf_sound') || '{}'); s.bg = false; s.sfx = false; s.music = false; localStorage.setItem('isf_sound', JSON.stringify(s)); } catch (e) {} });
+    await ctx.routeWebSocket(/broker\.(hivemq\.com|emqx\.io)/, ws => broker.attach(ws, label));
     await ctx.route(u => /scryfall\.(com|io)$/.test(u.hostname), async route => {
       const r = route.request();
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -41,9 +45,9 @@ let pages = [];          // the two devices, for the message when a step times o
     await p.evaluate(t => { document.querySelector('#deckText').value = t; document.querySelector('#loadDeck').click(); }, text);
     await wait(p, () => window.__isf && window.__isf.deck, null, 120000);
   };
-  // the test machine has no internet STUN: local addresses only. And the roll for first without the 3D dice: a remote game rolls them
+  // the test machine has no internet STUN: the "public address" is given, as the STUN reply would give it (one Wi-Fi for both). And the roll for first without the 3D dice: a remote game rolls them
   // even with dice switched off, and their WebGL in this headless browser can stop a page drawing (then a click waits for ever)
-  const noStun = p => p.evaluate(() => { window.__isfRemote.ice = []; if (window.Dice) window.Dice.rollInto = null; });
+  const noStun = p => p.evaluate(() => { window.__isfRemote.ice = []; window.__isfRemote.address = 'wifi-1'; if (window.Dice) window.Dice.rollInto = null; });
   const A = await device('A'), B = await device('B');
   pages = [A, B];
   // Under a heavy load (other browser tests side by side) these pages draw only a few frames a second, at times none for many seconds,
@@ -64,41 +68,28 @@ let pages = [];          // the two devices, for the message when a step times o
 
   // ---- the list of what is shared comes first
   await tap(A, '[data-tab=duel]');
-  await A.evaluate(() => { document.querySelector('#tab-duel .rm-other').open = true; });          // the codes are under "Other ways to connect"
   check('the Duel tab has a "Play a friend" box with the tagline and the full list of what is shared',
-    await A.$eval('#tab-duel .rm-box', e => /Play a friend/.test(e.textContent) && /Do this with good friends\. Don't be a victim\./.test(e.textContent) && e.querySelectorAll('.rm-list li').length >= 8 && !!e.querySelector('.rm-tick')));
-  check('...the list says the hand, library and seed are in the other device\'s memory, and names the IP address and Google\'s STUN server',
-    await A.$eval('#tab-duel .rm-list', e => /seed/.test(e.textContent) && /IP address/.test(e.textContent) && /STUN/.test(e.textContent)));
+    await A.$eval('#tab-duel .rm-box', e => /Play a friend/.test(e.textContent) && /Do this with good friends\. Don't be a victim\./.test(e.textContent) && e.querySelectorAll('.rm-list li').length === 7 && !!e.querySelector('.rm-tick')));
+  check('...the list says the hand, library and seed are in the other device\'s memory, and names the IP address and Google\'s STUN server, asked for the address only',
+    await A.$eval('#tab-duel .rm-list', e => /seed/.test(e.textContent) && /IP address/.test(e.textContent) && /Google's public STUN server for its public IP address/.test(e.textContent)));
+  check('...and has no room names, no codes and no other network: the box is Wi-Fi only',
+    await A.$eval('#tab-duel .rm-box', e => !/room name|different places|other ways to connect/i.test(e.textContent) && !e.querySelector('.rm-room, .rm-invite, .rm-join, .rm-other, .rm-qr')));
   await A.fill('#tab-duel .rm-name', 'Alex');
-  await tap(A, '#tab-duel .rm-invite');
-  check('Invite without ticking "I understand and accept" makes no code and says why', !(await A.$('#tab-duel .rm-mine')) && /accept/.test(await A.$eval('#tab-duel .rm-status', e => e.textContent)));
+  check('before the list is accepted there is no Nearby list and nothing reaches the meeting point', await A.$eval('#tab-duel .rm-near', e => e.hidden) && broker.log.length === 0 && broker.count() === 0);
   await A.check('#tab-duel .rm-tick');
-  await tap(A, '#tab-duel .rm-invite');
-  await A.waitForSelector('#tab-duel .rm-mine', { state: 'attached', timeout: 20000 });
-  const invite = await A.$eval('#tab-duel .rm-mine', e => e.value);
-  check('ticking it and Invite makes an invite code, short enough for a QR code', /^ISF2z?\.[A-Za-z0-9_-]{40,}$/.test(invite) && invite.length < 400, invite.length + ' characters');
-  const qr = await A.evaluate(() => { const q = document.querySelector('#tab-duel .rm-qr'); return q && { link: q.dataset.link, svg: !!q.querySelector('svg path'), w: q.getBoundingClientRect().width }; });
-  check('...shown as a QR code of the invite link, for the friend to scan with the phone\'s camera', qr && qr.svg && qr.link === BASE + '#isf-join=' + invite && qr.w >= 150, JSON.stringify(qr && { w: qr.w, link: (qr.link || '').slice(0, 60) }));
+  await A.waitForSelector('#tab-duel .rm-what', { timeout: 5000 });
   check('...after which the list folds to one line under the tagline', !!(await A.$('#tab-duel .rm-what')) && !(await A.$('#tab-duel .rm-tick')));
 
-  // ---- the friend opens the invite link
-  await B.goto(BASE + '#isf-join=' + invite);
+  // ---- the friend opens the site on the same Wi-Fi: Nearby shows them, one tap, and the game connects
+  await B.goto(BASE);
   await loadDeck(B, deckB); await noStun(B);
-  check('the invite link opens the Duel tab with the invite ready to join', (await B.$eval('#tab-duel .rm-theirs', e => e.value)) === invite && (await B.evaluate(() => document.body.dataset.view)) === 'duel');
+  await tap(B, '[data-tab=duel]');
   await B.fill('#tab-duel .rm-name', 'Sam');
   await B.check('#tab-duel .rm-tick');
-  await tap(B, '#tab-duel .rm-reply');
-  await B.waitForSelector('#tab-duel .rm-mine', { state: 'attached', timeout: 20000 });
-  const reply = await B.$eval('#tab-duel .rm-mine', e => e.value);
-  const rqr = await B.evaluate(() => { const q = document.querySelector('#tab-duel .rm-qr'); return q && q.dataset.link; });
-  check('the friend gets a reply, shown as a QR code of the reply link', /^ISF2z?\./.test(reply) && reply !== invite && rqr === BASE + '#isf-reply=' + reply);
-  // Alex scans it with the camera: it opens in a new tab of the same browser, which hands it to the tab with the invite
-  const A2 = await A.context().newPage();
-  await A2.goto(BASE + '#isf-reply=' + reply);
-  await A2.waitForSelector('#tab-duel .rm-box', { timeout: 30000 });
-  check('the scanned reply opens a new tab that says to go back to the tab with the invite', /Go back to the ICEYfish tab with your invite/.test(await A2.$eval('#tab-duel .rm-step', e => e.textContent)));
-  await A.bringToFront();
-  await A.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await Promise.all([A, B].map(p => wait(p, () => document.querySelectorAll('#tab-duel .rm-peerlist li').length === 1, null, 30000)));
+  check('Alex sees Sam under Nearby and Sam sees Alex', (await A.$eval('#tab-duel .rm-pname', e => e.textContent)) === 'Sam' && (await B.$eval('#tab-duel .rm-pname', e => e.textContent)) === 'Alex');
+  await tap(A, '#tab-duel .rm-ask');
+  await tap(B, '#tab-duel .rm-yes');
   // what each device's link and game look like, for a message when a wait runs out
   const linkState = p => p.evaluate(() => { const R = window.__isfRemote, L = R.state.link, g = window.__isfVersus.duel.game;
     return { visible: document.visibilityState, focus: document.hasFocus(), pc: L && L.pc.connectionState, ice: L && L.pc.iceConnectionState, channel: L && L.ch && L.ch.readyState, answered: L && L.answered, game: !!R.state.game, phase: g && g.phase, remote: g && g.remote,
@@ -106,7 +97,7 @@ let pages = [];          // the two devices, for the message when a step times o
   const started = p => wait(p, () => { const g = window.__isfVersus.duel.game; return g && g.remote != null && g.phase === 'mull'; }, null, 30000);
   const t0 = Date.now();
   await Promise.all([started(A), started(B)]).catch(async e => { throw new Error('both devices start the game: ' + e.message.split('\n')[0] + ' A: ' + await linkState(A) + ' B: ' + await linkState(B)); });
-  console.log('(both devices started the game ' + (Date.now() - t0) + ' ms after the reply)');
+  console.log('(both devices started the game ' + (Date.now() - t0) + ' ms after Accept)');
 
   // ---- helpers: the state of a page, the same table on both, and answering whatever a page is asked on the way
   const st = p => p.evaluate(() => {
@@ -146,7 +137,7 @@ let pages = [];          // the two devices, for the message when a step times o
 
   // ---- both opening hands
   const a0 = await st(A), b0 = await st(B);
-  check('each device plays its own seat: the inviter seat 0, the friend seat 1, and both are named', a0.local === 0 && b0.local === 1 && a0.names.join() === 'Alex,Sam' && b0.names.join() === 'Alex,Sam', a0.names.join());
+  check('each device plays its own seat: the one who asked seat 0, the friend seat 1, and both are named', a0.local === 0 && b0.local === 1 && a0.names.join() === 'Alex,Sam' && b0.names.join() === 'Alex,Sam', a0.names.join());
   check('both devices built the same game from the same seed and decks', a0.fp === b0.fp, a0.fp);
   check('each device draws its own seat along the bottom, with its own hand face up', (await A.$eval('#tab-duel .vs-seat.me', e => +e.dataset.pid)) === 0 && (await B.$eval('#tab-duel .vs-seat.me', e => +e.dataset.pid)) === 1 &&
     (await B.$$('#tab-duel .vs-seat.me .vs-hand .vs-card')).length === 7);
@@ -205,20 +196,9 @@ let pages = [];          // the two devices, for the message when a step times o
   await B.waitForTimeout(1500);
   const rejoined = await st(B);
   check('Sam\'s device replays the saved game to exactly where it was', rejoined.fp === beforeReload.fp && rejoined.active === beforeReload.active, rejoined.fp + ' / ' + beforeReload.fp);
-  // (the game began with codes: no meeting point, so no automatic reconnect; the codes under "Other ways to connect" mend it)
-  await tap(A, '#tab-duel .rm-other .rm-invite');
-  await A.waitForSelector('#tab-duel .rm-mine', { state: 'attached', timeout: 20000 });
-  const invite2 = await A.$eval('#tab-duel .rm-mine', e => e.value);
-  await B.evaluate(() => { document.querySelector('#tab-duel .rm-other').open = true; });
-  await tap(B, '#tab-duel .rm-join');
-  await B.fill('#tab-duel .rm-theirs', invite2);
-  await tap(B, '#tab-duel .rm-reply');
-  await B.waitForSelector('#tab-duel .rm-mine', { state: 'attached', timeout: 20000 });
-  await tap(A, '#tab-duel .rm-paste summary');          // this time Alex pastes the reply (the fallback)
-  await A.fill('#tab-duel .rm-theirs', await B.$eval('#tab-duel .rm-mine', e => e.value));
-  await tap(A, '#tab-duel .rm-connect');
-  await Promise.all([A, B].map(p => wait(p, () => window.__isfRemote.connected(), null, 30000)));
-  check('a new pair of codes connects the two devices again, into the same game', true);
+  // the game's own topic on the meeting point mends the link: no action on either device
+  await Promise.all([A, B].map(p => wait(p, () => window.__isfRemote.connected(), null, 60000)));
+  check('after the rejoin the two devices connect again by themselves, into the same game', true);
   await same('the same table after the rejoin');
   await endTurn(second);
   await same('the game goes on after the rejoin: the same table after the next turn begins');
