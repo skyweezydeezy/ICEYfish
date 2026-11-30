@@ -7,13 +7,15 @@ const D = path.join(ROOT, 'goldfish', 'static', 'data', 'sets');
 const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), store = {};
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
-const NAMES = ['Lord of the Nazgûl', 'Mizzix of the Izmagnus', 'Omnath, Locus of All', 'Oskar, Rubbish Reclaimer', 'Narset, Enlightened Master', 'Loot, the Key to Everything'];
+const NAMES = ['Lord of the Nazgûl', 'Mizzix of the Izmagnus', 'Omnath, Locus of All', 'Oskar, Rubbish Reclaimer', 'Narset, Enlightened Master', 'Loot, the Key to Everything', 'Noctis, Prince of Lucis', 'Lady Octopus, Inspired Inventor'];
 const card = (name, type, text, extra) => Object.assign({ name, type_line: type, oracle_text: text, mana_cost: '', cmc: 0, colors: [], color_identity: [], keywords: [], qty: 1, rarity: 'common' }, extra || {});
+const ROD = card('Homebrew Rod', 'Artifact', '{T}: Add {C}.', { mana_cost: '{1}', cmc: 1, qty: 3 });
+const ENGINE = card('Homebrew Engine', 'Artifact', '{T}: Add {C}{C}.', { mana_cost: '{3}', cmc: 3, qty: 2 });
 const SPARK = card('Homebrew Spark', 'Sorcery', 'Draw a card.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], qty: 20 });
 const BOLT = card('Homebrew Bolt', 'Instant', 'Homebrew Bolt deals 3 damage to any target.', { mana_cost: '{R}', cmc: 1, colors: ['R'], qty: 5 });
 const FOREST = card('Forest', 'Basic Land — Forest', '{T}: Add {G}.', { qty: 10 });
 const SWAMP = card('Swamp', 'Basic Land — Swamp', '{T}: Add {B}.', { qty: 10 });
-const cards = NAMES.map(find).concat([SPARK, BOLT, FOREST, SWAMP]);
+const cards = NAMES.map(find).concat([SPARK, BOLT, ROD, ENGINE, FOREST, SWAMP]);
 const deck = G.buildDeck(cards, []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 let pass = 0, fail = 0;
@@ -95,6 +97,32 @@ T('Loot, the Key to Everything: upkeep exiles X cards (X = card types among your
   check('the log line says the types', evs(ev, 'note').some(e => /2 card types among your other nonland permanents \((Creature, Artifact|Artifact, Creature)\)/.test(e.text)), evs(ev, 'note').map(e => e.text).join('|').slice(0, 200));
   const [b] = duel(); const l2 = putOn(b, 'Loot, the Key to Everything'); const t2 = l2.card.a.triggers.find(t => t.kinds.includes('upkeep')); const n0 = b.library.length; G.applyEffects(b, t2.fx, l2, [], null);
   check('nothing else on the table: X = 0, nothing exiled', b.library.length === n0 && b.hand.length === 0);
+});
+
+T('Noctis, Prince of Lucis: artifacts castable from the graveyard for 3 life more, entering with a finality counter', () => {
+  const [a] = duel(); putOn(a, 'Noctis, Prince of Lucis'); const rod = inst(a, 'Homebrew Rod'), sp = inst(a, 'Homebrew Spark'); a.graveyard = [rod, sp]; mana(a, 1); a.life = 40;
+  const ev = G.castPhase(a).ev || [];
+  const perm = a.battlefield.find(q => q.inst === rod);
+  check('the Rod was cast from the graveyard, paying {1} and 3 life', !!perm && a.life === 37 && a.floating.length === 0, a.life);
+  check('it entered with a finality counter', !!perm && perm.other && perm.other.finality === 1, perm && JSON.stringify(perm.other));
+  check('the Spark (not an artifact) stayed in the graveyard', a.graveyard.includes(sp));
+  check('a log line says the cost', evs(ev, 'note').some(e => /Noctis.*pay 3 life.*Homebrew Rod/.test(e.text)), evs(ev, 'note').map(e => e.text).join('|').slice(0, 160));
+  const [b] = duel(); const r2 = inst(b, 'Homebrew Rod'); b.graveyard = [r2]; mana(b, 1); G.castPhase(b); check('no Noctis: the Rod stays in the graveyard', b.graveyard.includes(r2));
+  const [c] = duel(); putOn(c, 'Noctis, Prince of Lucis'); const r3 = inst(c, 'Homebrew Rod'); c.graveyard = [r3]; mana(c, 1); c.life = 3; G.castPhase(c);
+  check('with 3 life or less it cannot pay the life: stays', c.graveyard.includes(r3) && c.life === 3, c.life);
+  const p3 = perm; if (p3) { G.removePerm; }
+});
+
+T('Lady Octopus: ingenuity counters for the first two cards drawn each turn; {T}: a free artifact up to that mana value from your hand', () => {
+  const [a] = duel(); const oct = putOn(a, 'Lady Octopus, Inspired Inventor'); a.drawSeq = 0; const ev = []; G.draw(a, 3, ev);
+  check('three cards drawn: only the first two count (2 counters)', oct.other && oct.other.ingenuity === 2, JSON.stringify(oct.other));
+  const ab = oct.card.a.activated.find(x => x.fx.some(f => f.type === 'octopusCast')); check('the ability exists (tap, no mana)', !!ab && ab.tap);
+  const rod = inst(a, 'Homebrew Rod'), eng = inst(a, 'Homebrew Engine'); a.hand = [eng, rod]; const e2 = []; G.applyEffects(a, ab.fx, oct, e2, null);
+  check('the Rod (mv 1) was cast for free; the Engine (mv 3 > 2) was not', a.battlefield.some(q => q.inst === rod) && a.hand.includes(eng) && a.floating.length === 0);
+  check('a log line says so', evs(e2, 'note').some(e => /Lady Octopus, Inspired Inventor: Homebrew Rod is cast from your hand without paying/.test(e.text)));
+  oct.other.ingenuity = 3; const e3 = []; G.applyEffects(a, ab.fx, oct, e3, null); check('with 3 counters the Engine is cast', a.battlefield.some(q => q.inst === eng));
+  const e4 = []; G.applyEffects(a, ab.fx, oct, e4, null); check('nothing in hand: a log line, nothing cast', evs(e4, 'note').some(e => /no artifact spell with mana value 3 or less is cast/.test(e.text)));
+  a.drawSeq = 5; const c0 = oct.other.ingenuity; G.draw(a, 1, []); check('a later draw this turn adds none', oct.other.ingenuity === c0);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

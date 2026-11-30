@@ -1238,6 +1238,9 @@
         if (/^at the beginning of your upkeep, you may discard all the cards in your hand\. if you do, draw that many cards\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'discardHandDraw', per: 'hand' }]); continue; }          // Forgotten Creation (T-145)
         if (/^whenever ~ attacks, mill three cards\. you may put a land card from among them into your hand\.?$/i.test(line)) { TR(['attack'], [{ type: 'millLandHand', n: 3 }]); continue; }          // Six (Teach #262)
         // ---- Teach commanders slice 3 (tests/engine/teach-cmdr-3.test.js)
+        if (/^whenever you draw your first or second card each turn, put an ingenuity counter on ~\.?$/i.test(line)) { TR(['onDraw'], [{ type: 'counters', kind: 'ingenuity', n: 1, scope: 'self', other: false, excl: false, types: [] }], { drawMax: 2 }); continue; }          // Lady Octopus (drawMax: the first or second card of the turn)
+        if (/^\{t\}: you may cast an artifact spell from your hand with mana value less than or equal to the number of ingenuity counters on ~ without paying its mana cost\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{0}'), tap: true, gate: 'octopus', fx: [{ type: 'octopusCast' }], text: raw }); rec.status = 'ok'; continue; }          // Lady Octopus
+        if (/^you may cast artifact spells from your graveyard by paying 3 life in addition to paying their other costs\. if you cast a spell this way, that artifact enters with a finality counter on it\.?$/i.test(line)) { a.noctis = true; rec.status = 'ok'; continue; }          // Noctis, Prince of Lucis (castPhaseInner marks the graveyard artifacts, castCard pays the life, the finality counter comes with it)
         if (/^at the beginning of your upkeep, exile the top x cards of your library, where x is the number of card types among other nonland permanents you control\. you may play those cards this turn\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'lootExile' }]); continue; }          // Loot, the Key to Everything
         if (/^whenever ~ attacks, exile the top four cards of your library\. until end of turn, you may cast noncreature spells from among those cards without paying their mana costs\.?$/i.test(line)) { TR(['attack'], [{ type: 'narsetExile', n: 4 }]); continue; }          // Narset, Enlightened Master
         if (/^whenever you discard a nonland card, you may cast it from your graveyard\.?$/i.test(line)) { TR(['discard'], [{ type: 'castDiscarded' }], { filter: '' }); continue; }          // Oskar, Rubbish Reclaimer
@@ -4866,7 +4869,7 @@
       if (ev && g.opp && !g.dry) for (const q of g.opp.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('oppDraw') && (!t.drawNth || t.drawNth === g.drawSeq) && (!t.offTurn || g.activeTurn === false) && (!t.redPerm || g.opp.battlefield.some(x => colorsOf(g.opp, x.card).includes('R')))) {                 // Sheoldred, Smothering Tithe: the other player's draws (Faerie Mastermind: its second each turn)
         if (t.unlessPay && payUnless(g, t.unlessPay, q, '{who} ' + taxThen(t.fx), `${q.card.name}: you drew a card.`)) ev.push({ type: 'note', text: `Paid ${t.unlessPay} to ${q.card.name}` }); else fire(g.opp, t, q, ev, null);
       }
-      if (ev) { ev.push({ type: 'draw', inst: c }); if (!g.dry) for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('onDraw') && (!t.drawNth || t.drawNth === g.drawSeq) && g.battlefield.includes(q)) fire(g, t, q, ev, null, 1); }
+      if (ev) { ev.push({ type: 'draw', inst: c }); if (!g.dry) for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('onDraw') && (!t.drawNth || t.drawNth === g.drawSeq) && (!t.drawMax || g.drawSeq <= t.drawMax) && g.battlefield.includes(q)) fire(g, t, q, ev, null, 1); }
     }
     if (out.length < n && !g.library.length && !g.dry && !lich && tableHas(g, 'tombsDraw') && g.battlefield.some(q => q.card.a.tombsDraw)) {          // rules batch 77: Out of the Tombs replaces each draw from an empty library: a creature card from your graveyard returns, or you lose the game
       const tb = g.battlefield.find(q => q.card.a.tombsDraw);
@@ -8028,6 +8031,11 @@
     if (g.hand.includes(c)) { g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); c.temp = null; c.backYard = false; c.finalityOnEnter = false; return false; }          // it could not be cast: it stays in the graveyard
     ev.push({ type: 'note', text: `${name}: ${c.card.name} is cast from your graveyard${o.free ? ' without paying its mana cost' : ''}`, source }); if (ce) ev.push(...ce); return true;
   }
+  // Lady Octopus: the artifact card in hand she can put into play free right now (mana value at most her ingenuity counters, at least 1)
+  function octopusPick(g, p) {
+    const k = (p.other && p.other.ingenuity) || 0; if (k < 1) return null;
+    return g.hand.filter(i => i.card.a.isArtifact && !i.card.a.isLand && !i.card.commander && (i.card.a.mv || 0) >= 1 && (i.card.a.mv || 0) <= k && !castBlocked(g, i)).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0] || null;
+  }
   function createTokens(g, spec, n, ev, source) {
     g._tokBatch = (g._tokBatch || 0) + 1;                                                              // "one or more tokens enter" triggers once for the whole batch
     if (n > 0 && !g.dry) g.tokenTurn = g.turn;          // T-139: "Activate only if you created a token this turn" (Idol of Oblivion)
@@ -10254,6 +10262,15 @@
           for (const c of top) grantPlay(g, c, { until: 'turn' });
           ev.push({ type: 'note', text: `${source.card.name}: ${tys.size} card type${tys.size === 1 ? '' : 's'} among your other nonland permanents (${[...tys].join(', ') || 'none'}): ${top.length ? 'exiled ' + top.map(c => c.card.name).join(', ') + '; you may play ' + (top.length === 1 ? 'it' : 'them') + ' this turn' : 'nothing is exiled'}`, source });
           break;
+        }
+        case 'octopusCast': {          // Lady Octopus: {T}: you may cast an artifact spell from your hand with mana value at most her ingenuity counters without paying its mana cost
+          if (g.dry || !source) break;
+          const k = (source.other && source.other.ingenuity) || 0, opts = g.hand.filter(i => i.card.a.isArtifact && !i.card.a.isLand && !i.card.commander && (i.card.a.mv || 0) <= k && !castBlocked(g, i));
+          let c = octopusPick(g, source) || opts[0] || null;
+          if (c && g.ask && opts.length) c = decide(g, { kind: 'target', what: 'hand', options: opts.slice(), def: c, optional: true, source });
+          if (!c || !opts.includes(c)) { ev.push({ type: 'note', text: `${source.card.name}: no artifact spell with mana value ${k} or less is cast`, source }); break; }
+          c.freeCast = true; const ce = castCard(g, c, true); c.freeCast = false;
+          ev.push({ type: 'note', text: `${source.card.name}: ${c.card.name} is cast from your hand without paying its mana cost (${k} ingenuity counter${k === 1 ? '' : 's'})`, source }); if (ce) ev.push(...ce); break;
         }
         case 'wraithMass': {                                                                                 // Lord of the Nazgul: with nine or more Wraiths, every Wraith you control has base power and toughness 9/9 until end of turn
           const wr = g.battlefield.filter(q => isCreaturePerm(q) && /\bwraith\b/.test(permTypeLine(g, q) || (q.card.type_line || '').toLowerCase()));
@@ -13100,6 +13117,7 @@
     } else if (inst.retracing && g.graveyard.includes(inst)) {
       const ls = g.hand.filter(h => h.card.a.isLand).sort((x, y) => discardValue(g, x) - discardValue(g, y)); n = pay(g, effectiveCost(g, inst));
       if (n != null && ls[0]) { g.hand.splice(g.hand.indexOf(ls[0]), 1); g.graveyard.push(ls[0]); ev.push({ type: 'note', text: `Retrace: discarded ${ls[0].card.name} to cast ${inst.card.name} from the graveyard` }); inst.retracing = false; }
+    } else if (inst.noctisCast && g.graveyard.includes(inst) && g.life > 3) { n = pay(g, effectiveCost(g, inst)); if (n != null) { g.life -= 3; inst.finalityOnEnter = true; ev.push({ type: 'note', text: `Noctis, Prince of Lucis: you pay 3 life to cast ${inst.card.name} from your graveyard (it enters with a finality counter)`, source: null }); }          // Noctis: 3 life in addition to the other costs
     } else if (inst.quilledCost && g.graveyard.includes(inst)) { n = pay(g, effectiveCost(g, inst)); if (n != null) { let left = inst.card.a.quilledYard; for (const q of g.battlefield.filter(isCreaturePerm).sort((x, y) => (y.counters || 0) - (x.counters || 0))) { const k = Math.min(left, q.counters || 0); q.counters -= k; left -= k; if (!left) break; } inst.quilledCost = false; ev.push({ type: 'note', text: `${inst.card.name} cast from the graveyard, six counters removed` }); } }          // Quilled Greatwurm
     else if (g.hand.includes(inst) && (inst._dl || (effectiveCost(g, inst), inst._dl)) && lifeEnchLeft(g) > 0) { n = 0; g.life -= (inst.card.a.mv || 0); inst._dl = false; if (g._leT !== turnSeq(g)) { g._leT = turnSeq(g); g._leN = 0; } g._leN++; ev.push({ type: 'note', text: `Demon of Fate's Design: ${inst.card.name} cast for ${inst.card.a.mv || 0} life instead of its mana cost` }); }
     else if (inst.lifeCast && g.hand.includes(inst)) { n = 0; g.life -= (inst.card.a.mv || 0); inst.lifeCast = false; ev.push({ type: 'note', text: `${inst.card.name}: paid ${inst.card.a.mv || 0} life instead of its mana cost` }); }          // Nashi
@@ -13183,6 +13201,7 @@
     if (inst.alt === 'evoke') { inst.alt = null; const vp = g.battlefield.find(q => q.inst === inst); if (vp) { sacEvent(g, vp, ev); leavePerm(g, vp, ev); ev.push({ type: 'note', text: `${inst.card.name} is evoked: sacrificed as it enters`, source: vp }); } }
     if ((inst._resuspend || inst.card.a.resuspend) && g.graveyard.includes(inst)) { g.graveyard.splice(g.graveyard.indexOf(inst), 1); inst.suspendN = inst._resuspend || inst.card.a.resuspend; inst._resuspend = 0; g.exile.push(inst); }          // Inspiring Refrain
     if (inst.escapedNow) { inst.escapedNow = false; inst.escaping = false; const ep = g.battlefield.find(q => q.inst === inst); if (ep && inst.card.a.escape.counters) addCounters(g, ep, '+1/+1', inst.card.a.escape.counters, ev, ep); }
+    if (inst.finalityOnEnter) { inst.finalityOnEnter = false; const fp = g.battlefield.find(q => q.inst === inst); if (fp) { addCounters(g, fp, 'finality', 1, ev, fp, true); ev.push({ type: 'note', text: `${inst.card.name} enters with a finality counter (it is exiled instead of dying)`, source: fp }); } }          // Noctis (and castFromYardNow with o.finality)
     if (flashVictims) { const gi = g.graveyard.indexOf(inst); if (gi >= 0) { g.graveyard.splice(gi, 1); g.exile.push(inst); } inst.flashing = false; }
     flushLeaves(g, ev);
     return ev;
@@ -14674,6 +14693,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'defectorWorth') return !g.dry && g.library.length > 3 && g.activeTurn !== false;          // Humble Defector: two cards for the body, once it has attacked
     if (ab.gate === 'ropeLand') return !g.dry && g.battlefield.filter(q => q.asLand).length < (g.opts.maxLands || 5) + 1 && g.library.some(i => i.card.a.isLand && /\bBasic\b/.test(i.card.type_line || ''));          // Hithlain Rope: a land while you need lands
     if (ab.gate === 'ropeDraw') return !g.dry && g.library.length > 3 && g.battlefield.filter(q => q.asLand).length >= (g.opts.maxLands || 5) + 1;
+    if (ab.gate === 'octopus') return !g.dry && !!octopusPick(g, p);          // Lady Octopus: a free artifact worth casting
     if (ab.gate === 'never') return false;          // a person's ability: the autopilot has no use for it
     if (ab.gate === 'oppLib') return !g.dry && !!g.opp && g.opp.library.length > 0;          // Knacksaw Clique: always worth a card
     if (ab.gate === 'oppYardWorth') return !g.dry && !!g.opp && otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) >= 4));          // Soul-Guide Lantern: a graveyard with something to reanimate
@@ -15116,6 +15136,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function castPhaseInner(g, dry) {
     if (!g.dry && g.activeTurn !== false && g.lurrusTurn !== g.turn && g.lurrusMark !== g.turn) { const lu = (tableHas(g, 'lurrus') ? g.battlefield.find(q => q.card.a.lurrus) : undefined); if (lu) { const t = g.graveyard.filter(i => i.card.a.isPermanent && !i.card.a.isLand && (i.card.a.mv || 0) <= lu.card.a.lurrus).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (t) { g.lurrusMark = g.turn; t.yardCastTurn = g.turn; t.lurrusCast = true; } } }          // Lurrus of the Dream-Den
     if (!g.dry && g.activeTurn !== false && g.gyTypeTurn !== g.turn && tableHas(g, 'gyTypeCast')) { const q0 = g.battlefield.find(q => q.card.a.gyTypeCast); if (q0) { const ty = q0.card.a.gyTypeCast; const t = g.graveyard.filter(i => !i.card.a.isLand && !i.card.commander && (ty === 'instsorc' ? i.card.a.isInstantSorcery : i.card.a.isCreature && cardHasType(i.card, ty))).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (t) { g.gyTypeTurn = g.turn; t.yardCastTurn = g.turn; } } }          // rules batch 56: Gisa and Geralf, Rivaz of the Claw, Kess (one card a turn, as Lurrus)
+    if (!g.dry && g.activeTurn !== false && tableHas(g, 'noctis') && g.battlefield.some(q => q.card.a.noctis && !q.phased)) for (const i of g.graveyard) if (i.card.a.isArtifact && !i.card.a.isLand && !i.card.commander && g.life > 3 && (g.ask || g.life > 3 + lifeFloor(g, 15))) { i.yardCastTurn = g.turn; i.noctisCast = true; }          // Noctis, Prince of Lucis: artifact spells from your graveyard for 3 life
     if (!g.dry) for (const i of g.exile.slice()) if (i.plottedTurn != null && i.plottedTurn < g.turn && g.activeTurn !== false) { g.exile.splice(g.exile.indexOf(i), 1); i.plottedTurn = null; i.freeCast = true; i.temp = g.turn; i.exileInstead = false; g.hand.push(i); }          // a plotted card: free this turn
     if (!g.dry) for (const i of g.graveyard) if (i.card.a.indomitable && g.battlefield.filter(q => q.tapped && (matchesFilter(q.card, 'pirate') || /\bVehicle\b/.test(q.card.type_line || ''))).length >= i.card.a.indomitable) i.yardCastTurn = g.turn;          // The Indomitable
     if (!dry && !g.dry) { const og = (tableHas(g, 'lifeMana') ? g.battlefield.find(q => q.card.a.lifeMana) : undefined); if (og) { const U = allUnits(g), want = g.hand.filter(c => !c.card.a.isLand && !castBlocked(g, c) && !canPay(effectiveCost(g, c), U)).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];          // Treasonous Ogre: 3 life for each missing {R}
