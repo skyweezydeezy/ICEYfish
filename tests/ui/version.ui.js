@@ -18,7 +18,7 @@ const shot = process.env.SHOTS;
     const m = await p.evaluate(() => { const v = document.querySelector('#appVersion'), s = document.querySelector('#mirrorStatus'), r = v.getBoundingClientRect(), q = s.getBoundingClientRect();
       return { text: v.textContent, shown: !v.hidden && r.width > 10, inView: r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0, near: Math.abs((r.top + r.bottom) / 2 - (q.top + q.bottom) / 2) < 6 && r.left >= q.right - 1 && r.left - q.right < 30 }; });
     if (shot) await p.screenshot({ path: path.join(shot, `version-${name}.png`), clip: { x: 0, y: 0, width: opts.viewport ? opts.viewport.width : 1440, height: 140 } });
-    check(`${name}: the top bar shows v${V}`, m.shown && m.text === 'v' + V, m.text);
+    check(`${name}: the top bar shows v${V}`, m.shown && m.text === 'v' + V + 'b', m.text);
     check(`${name}: it sits just right of the card-source pill, on screen`, m.near && m.inView);
     await ctx.close();
   }
@@ -30,17 +30,18 @@ const shot = process.env.SHOTS;
     await p.reload(); await p.waitForFunction(() => !document.querySelector('#appVersion').hidden, null, { timeout: 15000 }).catch(() => {});
     const asked = await p.evaluate(() => new Promise(res => { const ch = new MessageChannel(); ch.port1.onmessage = e => res(e.data.version); navigator.serviceWorker.controller.postMessage('version', [ch.port2]); setTimeout(() => res(null), 2000); }));
     check('the service worker says which version it runs', asked === 'isf-v' + V, asked);
-    check(`with it installed the pill shows v${V}`, (await p.textContent('#appVersion')) === 'v' + V);
+    check(`with it installed the pill shows v${V}`, (await p.textContent('#appVersion')) === 'v' + V + 'b');
+    check('ISF_VERSION stays a plain integer, channel is b, versionLabel joins them', await p.evaluate(() => Number.isInteger(self.ISF_VERSION) && self.ISF_CHANNEL === 'b' && self.versionLabel(self.ISF_VERSION) === 'v' + self.ISF_VERSION + 'b'));
     await ctx.route('**/version.js', async route => { try { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace('ISF_VERSION = ' + V, 'ISF_VERSION = ' + (V + 1)) }); } catch (e) { /* the page reloaded while this request was on its way: the next request is served */ } });
     await p.reload(); await p.waitForFunction(() => document.querySelector('#appVersion').classList.contains('update'), null, { timeout: 15000 }).catch(() => {});
     const t = await p.textContent('#appVersion'), cls = await p.$eval('#appVersion', e => e.className);
-    check(`when v${V + 1} is deployed it still shows only v${V}, and offers the update (outline, tap)`, t === `v${V}` && /update/.test(cls), t);
+    check(`when v${V + 1} is deployed it still shows only v${V}, and offers the update (outline, tap)`, t === `v${V}b` && /update/.test(cls), t);
     // one tap must land on the new version. (It used to ask the service worker to update and reload at once; the reload came before the
     // new worker was ready, so the old cached copy opened again and the pill kept offering the update.)
     await Promise.all([p.waitForNavigation({ timeout: 15000 }).catch(() => {}), p.click('#appVersion')]);
-    await p.waitForFunction(v => { const e = document.querySelector('#appVersion'); return e && !e.hidden && e.textContent === 'v' + v; }, V + 1, { timeout: 20000 }).catch(() => {});
+    await p.waitForFunction(v => { const e = document.querySelector('#appVersion'); return e && !e.hidden && e.textContent === 'v' + v + 'b'; }, V + 1, { timeout: 20000 }).catch(() => {});
     const after = await p.evaluate(async () => ({ t: document.querySelector('#appVersion').textContent, update: document.querySelector('#appVersion').classList.contains('update'), caches: await caches.keys() }));
-    check(`one tap on the pill opens v${V + 1}, and the old offline copy is gone`, after.t === `v${V + 1}` && !after.update && !after.caches.includes('isf-v' + V), JSON.stringify(after));
+    check(`one tap on the pill opens v${V + 1}, and the old offline copy is gone`, after.t === `v${V + 1}b` && !after.update && !after.caches.includes('isf-v' + V), JSON.stringify(after));
     await ctx.close(); }
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed`);
