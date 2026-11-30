@@ -8560,7 +8560,7 @@
           let t = cs.slice().sort((x, y) => spellScore(g, y) - spellScore(g, x))[0];
           if (g.ask) t = gyAsk(g, t, cs, 'yardCast', source); if (!t) break;
           t.yardCastTurn = g.turn; t.exileInstead = true; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}casts ${t.card.name} from the graveyard`, source });
-          castCard(g, t, true); break; }
+          castCard(g, t); break; }
         case 'tc2Grenzo': {          // Grenzo, Dungeon Warden: the bottom card of your library into your graveyard; a creature card with power <= Grenzo's power goes onto the battlefield
           if (!g.library.length) break;
           const c = g.library.pop(); g.graveyard.push(c); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the bottom card of the library, ${c.card.name}, goes to the graveyard`, source }); milledEvent(g, [c], ev);
