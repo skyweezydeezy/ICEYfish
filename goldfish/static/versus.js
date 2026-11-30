@@ -258,7 +258,7 @@
     render(mode);
     if (dice) {
       let told = false;
-      const tell = () => { if (told) return; told = true; gm.onRoll = null; document.querySelectorAll(`.vs-dice[data-mode="${mode}"]`).forEach(d => d.remove()); if (st.game === gm) { announce(); render(mode); if (!gm.busy && !gm.over) advance(mode, 9999, true); } };          // the dice have landed: the game plays itself
+      const tell = () => { if (told) return; told = true; gm.onRoll = null; document.querySelectorAll(`.vs-dice[data-mode="${mode}"]`).forEach(d => d.remove()); if (st.game === gm) { announce(); render(mode); if (!gm.busy && !gm.over && !gm.rollSkip) advance(mode, 9999, true); } };          // the dice have landed: the game plays itself
       gm.onRoll = tell;
       showRoll(mode, roll, names).then(tell, tell);
     } else if (ply) { gm.fast = true; await advanceRun(mode, ply, false); gm.fast = false; }
@@ -585,7 +585,7 @@
   // pace = true: keep playing, one step per pause of the 🐢…🐇 slider, until the game ends or Pause is pressed.
   async function advanceRun(mode, howMany, pace) {
     const st = V[mode], gm = st.game; if (!gm || gm.busy) return;
-    if (gm.onRoll) gm.onRoll();                               // the dice for who goes first are still tumbling: skip them
+    if (gm.onRoll) { gm.rollSkip = true; try { gm.onRoll(); } finally { gm.rollSkip = false; } }          // the dice for who goes first are still tumbling: skip them (a replay's dice callback must not also start its own autoplay: two runs at once changed the game)
     gm.busy = true; gm.playing = !!pace;
     gm.quiet = gm.human == null && !pace && howMany > 1;       // every seat on autopilot, played out at once: no sound
     try {
