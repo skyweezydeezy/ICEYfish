@@ -372,5 +372,14 @@ T('review fixes: Jaws pings for an artifact destroyed by a sweep', () => {
   check('the Gizmo is gone and Jaws dealt 1', !b.battlefield.some(q => q.card.name === 'Test Gizmo') && b.life === l0 - 1, l0 + ' -> ' + b.life);
 });
 
+T('Grolnok: when Grolnok leaves, a card granted from exile can no longer be cast or played', () => {
+  const h = bare(3); const gr2 = putOn(h, 'Grolnok, the Omnivore'); lands(h, 2); const b2 = inst(h, 'Grizzly Bears'); b2.exCtr = 'croak'; h.exile.push(b2);
+  G.landStep(h); const granted = h.hand.includes(b2);
+  G.leavePerm(h, gr2, [], 'graveyard'); G.flushLeaves(h, []);
+  G.castOne(h);
+  check('it was granted while Grolnok was there', granted);
+  check('after Grolnok left it is not cast and is back in exile', !h.battlefield.some(q => q.card.name === 'Grizzly Bears') && h.exile.includes(b2), h.battlefield.map(q => q.card.name).join(','));
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
