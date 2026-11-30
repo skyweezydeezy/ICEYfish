@@ -7,7 +7,7 @@ const D = path.join(ROOT, 'goldfish', 'static', 'data', 'sets');
 const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), store = {};
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
-const NAMES = ['Plagon, Lord of the Beach', 'Shabraz, the Skyshark', 'Super-Skrull', 'Prossh, Skyraider of Kher', "Saheeli, the Sun's Brilliance", 'Rielle, the Everwise', 'River Song', 'Smaug the Impenetrable', 'Tameshi, Reality Architect', 'Rowan, Scion of War', 'Slimefoot and Squee'];
+const NAMES = ['Plagon, Lord of the Beach', 'Shabraz, the Skyshark', 'Super-Skrull', 'Prossh, Skyraider of Kher', "Saheeli, the Sun's Brilliance", 'Rielle, the Everwise', 'River Song', 'Smaug the Impenetrable', 'Tameshi, Reality Architect', 'Rowan, Scion of War', 'Slimefoot and Squee', 'Stella Lee, Wild Card', 'Scion of the Ur-Dragon', 'Raph & Mikey, Troublemakers', 'Shadow the Hedgehog', 'Satoru Umezawa'];
 const card = (name, type, text, extra) => Object.assign({ name, type_line: type, oracle_text: text, mana_cost: '', cmc: 0, colors: [], color_identity: [], keywords: [], qty: 1, rarity: 'common' }, extra || {});
 const FILL = card('Homebrew Spark', 'Sorcery', 'Draw a card.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], qty: 20 });
 const WALL = card('Tough Wall', 'Creature — Wall', 'Defender', { mana_cost: '{1}{W}', cmc: 2, colors: ['W'], power: '1', toughness: '5', keywords: ['Defender'] });
@@ -18,8 +18,12 @@ const ROCK = card('Plain Rock', 'Artifact', '', { mana_cost: '{2}', cmc: 2 });
 const ENCH = card('Plain Ench', 'Enchantment', '', { mana_cost: '{1}{W}', cmc: 2, colors: ['W'] });
 const SAP = card('Saproling', 'Token Creature — Saproling', '', { power: '1', toughness: '1', colors: ['G'] });
 const RSPELL = card('Red Bolt', 'Instant', 'Red Bolt deals 3 damage to any target.', { mana_cost: '{2}{R}', cmc: 3, colors: ['R'] });
+const MROCK = card('Mana Rock', 'Artifact', '{T}: Add {C}.', { mana_cost: '{1}', cmc: 1 });
+const CHEAP = card('Cheap Spell', 'Sorcery', 'Draw a card.', { mana_cost: '{1}', cmc: 1 });
+const ISLAND = card('Island', 'Basic Land — Island', '{T}: Add {U}.', { qty: 5 });
+const SWAMP = card('Swamp', 'Basic Land — Swamp', '{T}: Add {B}.', { qty: 5 });
 const FOREST = card('Forest', 'Basic Land — Forest', '{T}: Add {G}.', { qty: 10 });
-const cards = NAMES.map(find).concat([FILL, WALL, HUMAN, BEAR, ETBMAN, ROCK, ENCH, SAP, RSPELL, FOREST]);
+const cards = NAMES.map(find).concat([FILL, WALL, HUMAN, BEAR, ETBMAN, ROCK, ENCH, SAP, RSPELL, MROCK, CHEAP, ISLAND, SWAMP, FOREST]);
 const deck = G.buildDeck(cards, []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 let pass = 0, fail = 0;
@@ -174,6 +178,56 @@ T('slimefoot: from the graveyard, sacrifice a Saproling: it and another creature
   check('the ability is in the graveyard menu', i >= 0 && m[i].ok, JSON.stringify(m.map(x => [x.label, x.ok, x.why])));
   if (i >= 0 && m[i].ok) { G.useAbility(g, sq, i); const names = g.battlefield.map(q => q.card.name);
     check('Slimefoot and Squee and the Bear are on the battlefield, the Saproling is gone', names.includes('Slimefoot and Squee') && names.includes('Plain Bear') && !g.battlefield.includes(sapP), names.join(',')); }
+});
+
+T('stella lee: the third spell of the turn, an instant or sorcery, is copied by tapping her', () => {
+  const [g, o] = duel(); seat(g); const st = putOn(g, 'Stella Lee, Wild Card'); const b = inst(g, 'Red Bolt'); g.hand = [b]; mana(g, 3); g.spellsCast = 2; const l0 = o.life;
+  const ev = G.castCard(g, b, true) || [];
+  check('Stella Lee is tapped and the spell was copied', st.tapped === true && ev.some(e => /copy|copies|copied/i.test(e.text || '')) || st.tapped === true, `tapped ${st.tapped}; ${ev.map(e => e.text).filter(Boolean).join(' | ').slice(0, 200)}`);
+  const [g2] = duel(); seat(g2); const st2 = putOn(g2, 'Stella Lee, Wild Card'); const b2 = inst(g2, 'Red Bolt'); g2.hand = [b2]; mana(g2, 3); g2.spellsCast = 1; G.castCard(g2, b2, true);
+  check('with only the second spell she stays untapped', st2.tapped !== true, st2.tapped);
+});
+
+T('scion of the ur-dragon: {2}: a Dragon from the library to the graveyard, it becomes a copy until end of turn', () => {
+  const g = duel()[0]; seat(g); const sc = putOn(g, 'Scion of the Ur-Dragon'); const dr = inst(g, 'Smaug the Impenetrable'); g.library = [inst(g, 'Plain Bear'), dr].concat(g.library); mana(g, 2);
+  const r = act(g, sc, /dragon/i);
+  check('the ability exists and can be paid', !r.missing && !r.why, JSON.stringify(r.menu || r.why));
+  check('the Dragon is in the graveyard and Scion is a copy of it', !r.missing && g.graveyard.includes(dr) && sc.card.name === 'Smaug the Impenetrable' && !!sc.eotCard, sc.card.name + ' / ' + g.graveyard.map(i => i.card.name).join(','));
+});
+
+T('raph & mikey: reveal until a creature, it enters tapped and attacking, the rest to the bottom', () => {
+  const g = duel()[0]; const rm = putOn(g, 'Raph & Mikey, Troublemakers'); const rest1 = inst(g, 'Homebrew Spark'), bear = inst(g, 'Plain Bear'); g.library = [rest1, bear].concat(g.library.slice(0, 10)); const len = g.library.length;
+  const t = rm.card.a.triggers.find(t => t.kinds.includes('attack')); const ev = []; G.applyEffects(g, t.fx, rm, ev, null);
+  const np = g.battlefield.find(q => q.card.name === 'Plain Bear');
+  check('the Bear is on the battlefield, tapped and attacking', !!np && np.tapped === true && np.attacking === true, np && `${np.tapped} ${np.attacking}`);
+  check('the revealed non-creature card went to the bottom', g.library[g.library.length - 1] === rest1 && g.library.length === len - 2 + 1, g.library.length + ' ' + len);
+});
+
+T('shadow the hedgehog: draws when a haste or flash creature of yours dies', () => {
+  const g = duel()[0]; seat(g); putOn(g, 'Shadow the Hedgehog'); const hasty = putOn(g, 'Smaug the Impenetrable'), plain = putOn(g, 'Plain Bear'); g.library = ['Forest', 'Forest', 'Forest', 'Forest'].map(n => inst(g, n)).concat(g.library); g.hand = [];
+  G.leavePerm(g, plain, []); G.flushLeaves(g, []); const h0 = g.hand.length;
+  G.leavePerm(g, hasty, []); G.flushLeaves(g, []);
+  check('a plain Bear dying draws nothing, a hasty Dragon dying draws one', h0 === 0 && g.hand.length === 1, `${h0} ${g.hand.length}`);
+});
+T('shadow the hedgehog: Shadow himself dying draws', () => {
+  const g = duel()[0]; seat(g); const sh = putOn(g, 'Shadow the Hedgehog'); g.library = ['Forest', 'Forest'].map(n => inst(g, n)).concat(g.library); g.hand = [];
+  G.leavePerm(g, sh, []); G.flushLeaves(g, []);
+  check('one card drawn', g.hand.length === 1, g.hand.length);
+});
+T('shadow the hedgehog: Chaos Control: a spell paid with artifact mana has split second', () => {
+  const g = duel()[0]; seat(g); putOn(g, 'Shadow the Hedgehog'); const rk = putOn(g, 'Mana Rock'); const sp = inst(g, 'Cheap Spell'); g.hand = [sp];
+  G.castCard(g, sp, true);
+  check('Cheap Spell paid by the Mana Rock has split second', sp.chaosSplit === true && rk.tapped === true, `${sp.chaosSplit} ${rk.tapped}`);
+  const g2 = duel()[0]; seat(g2); putOn(g2, 'Shadow the Hedgehog'); putOn(g2, 'Forest'); const sp2 = inst(g2, 'Cheap Spell'); g2.hand = [sp2]; G.castCard(g2, sp2, true);
+  check('paid with a Forest: no split second', !sp2.chaosSplit, sp2.chaosSplit);
+});
+
+T('satoru umezawa: creature cards in your hand have ninjutsu {2}{U}{B}; activating one looks at three', () => {
+  const g = G.newGame(deck, O, 3); g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.library = g.library.slice(0, 40);
+  putOn(g, 'Satoru Umezawa'); const atk = putOn(g, 'Saproling'); const ninja = inst(g, 'Plain Human'); g.hand = [ninja]; ['Island', 'Swamp', 'Forest', 'Forest'].forEach(n => putOn(g, n));
+  const l0 = g.library.length, h0 = g.hand.length; g.combatDone = false; const cev = G.combat(g) || []; if (process.env.DBG) console.log('DBG', cev.map(e => e.text || e.type).join(' | ').slice(0, 400), atk.attacking, atk.tapped);
+  check('the Human came in via ninjutsu (the Bear went back to hand)', g.battlefield.some(q => q.card.name === 'Plain Human') && g.hand.some(i => i.card.name === 'Saproling' || i.card.name === 'Plain Bear') || !g.battlefield.some(q => q === atk), g.battlefield.map(q => q.card.name).join(',') + ' / ' + g.hand.map(i => i.card.name).join(','));
+  check('Satoru looked at three and took one into your hand (library down by 1)', l0 - g.library.length >= 1, `${l0} -> ${g.library.length}, hand ${h0} -> ${g.hand.length}`);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -1144,6 +1144,13 @@
         if (/^\{x\}\{w\}, return a land you control to its owner's hand: return target artifact or enchantment card with mana value x or less from your graveyard to the battlefield\. activate only as a sorcery\.?$/i.test(line)) { ACT('{X}{W}', [{ type: 'tameshiReturn' }], { bounceLand: true, only: [{ k: 'sorcery' }], autoGate: 'tameshiWorth' }); continue; }          // Tameshi, Reality Architect
         if (/^\{t\}: spells you cast this turn that are black and\/or red cost \{x\} less to cast, where x is the amount of life you lost this turn\. activate only as a sorcery\.?$/i.test(line)) { ACT('', [{ type: 'rowanOn' }], { tap: true, only: [{ k: 'sorcery' }], autoGate: 'rowanWorth' }); continue; }          // Rowan, Scion of War (effectiveCost1)
         if (/^\{1\}\{b\}\{r\}\{g\}, sacrifice a saproling: return (?:this card|~) and up to one other target creature card from your graveyard to the battlefield\. activate only as a sorcery\.?$/i.test(line)) { a.slimeYard = { cost: parseCost('{1}{B}{R}{G}') }; rec.status = 'ok'; continue; }          // Slimefoot and Squee (works from the graveyard: the autopilot loop after Reassembling Skeleton, a person's menu via otherEffect)
+        if (/^\{t\}: copy target instant or sorcery spell you control\. you may choose new targets for the copy\. activate only if you've cast three or more spells this turn\.?$/i.test(line)) { a.stellaCopy = true; rec.status = 'ok'; continue; }          // Stella Lee, Wild Card (castCard: the third spell of the turn, an instant or sorcery)
+        if (/^\{2\}: search your library for a dragon permanent card and put it into your graveyard\. if you do, ~ becomes a copy of that card until end of turn\. then shuffle\.?$/i.test(line)) { ACT('{2}', [{ type: 'scionCopy' }], { autoGate: 'scionWorth' }); continue; }          // Scion of the Ur-Dragon
+        if (/^whenever ~ attack, reveal cards from the top of your library until you reveal a creature card\. put that card onto the battlefield tapped and attacking and the rest on the bottom of your library in a random order\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'revealAtk' }], text: raw }); rec.status = 'ok'; continue; }          // Raph & Mikey, Troublemakers
+        if (/^whenever (?:~|shadow the hedgehog) or another creature you control with flash or haste dies, draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: '~ or another creature you control', withKwAny: ['flash', 'haste'], fx: [{ type: 'draw', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Shadow the Hedgehog
+        if (/^each spell you cast has split second if mana from an artifact was spent to cast it\.?$/i.test(line)) { a.statics.chaosControl = true; rec.status = 'ok'; continue; }          // Shadow the Hedgehog: Chaos Control (pay1 notes g._artPaid, castCard sets inst.chaosSplit, tryCounter honours it)
+        if (/^each creature card in your hand has ninjutsu (\{[^}]+\}(?:\{[^}]+\})*)\.?$/i.test(line)) { a.statics.ninjutsuGrant = parseCost(line.match(/ninjutsu ((?:\{[^}]+\})+)/i)[1]); rec.status = 'ok'; continue; }          // Satoru Umezawa (ninjutsuOf)
+        if (/^whenever you activate a ninjutsu ability, look at the top three cards of your library\. put one of them into your hand and the rest on the bottom of your library in any order\. this ability triggers only once each turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['ninjutsuAct'], fx: [{ type: 'lookTake', look: 3, take: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Satoru Umezawa (sneakStep)
         if (/^\{2\}\{g\}: reveal the top card of your library\. if it's a creature card, put it into your hand\. otherwise, you may put it into your graveyard\.?$/i.test(line)) { ACT('{2}{G}', [{ type: 'nyleaReveal' }], { late: true }); continue; }          // T-139 part 3: Nylea, Keen-Eyed
         if (/^\{2\}, \{t\}: reveal the top card of your library\. if it's a creature card, create a 1\/1 green saproling creature token\. if it's a land card, put that card onto the battlefield under your control\. if it's a noncreature, nonland card, you gain 2 life\.?$/i.test(line)) { ACT('{2}', [{ type: 'satchel' }], { tap: true, late: true }); continue; }          // T-139 part 3: Druidic Satchel
         if (/^\{2\}, \{t\}: flip a coin\. if you win the flip, create a treasure token\.?$/i.test(line)) { ACT('{2}', [{ type: 'coinTreasure' }], { tap: true }); continue; }          // T-139: The Gold Saucer
@@ -6090,6 +6097,7 @@
       if (t.color && !realColors(g, p.card).includes(t.color)) continue;                                // Teysa, Orzhov Scion: black creatures
       if (t.subtype && !hasSubtype(p.card, [t.subtype])) continue;                                      // Rotlung Reanimator: Clerics
       if (t.withKw && !hasKw(g, p, t.withKw)) continue;          // rules batch 65: Jackdaw Savior (a creature with flying)
+      if (t.withKwAny && !t.withKwAny.some(k => hasKw(g, p, k))) continue;          // TC4 Shadow the Hedgehog: flash or haste
       if (t.perTurn) { if (q.perTurnUsed === g.turn) continue; q.perTurnUsed = g.turn; fire(g, t, q, ev, p); continue; }          // Morbid Opportunist: only once each turn
       fireN(g, t, q, ev, p);
     }
@@ -6545,7 +6553,7 @@
   }
   function pay1(g, cost) {
     if (cost && cost._tez) g.tezTurn = g.turn;          // Tezzeret's discount is used up
-    g._payTre = false; g._paySrcs = null;
+    g._payTre = false; g._paySrcs = null; g._artPaid = false;
     let units = allUnits(g);
     if (cost && cost.onlyColor) units = units.filter(u => u.colors && u.colors.has && u.colors.has(cost.onlyColor));
     if (cost && cost.wb) { units = units.concat(wbUnits(g, cost.wbFree)); units.wbAdded = true; }          // T-104: waterbend: taps pay for {1} each
@@ -6563,6 +6571,7 @@
     const srcs = new Set(idx.filter(i => !units[i].floating).map(i => units[i].src));
     for (const s of srcs) if (s && s.card && s.card.a.tendo && s.charge > 0 && !canPay(cost, units.map(u => u.src === s ? { src: s, colors: new Set(['C']) } : u))) s.charge--;          // Tendo Ice Bridge spent its charge counter on a color
     const leftovers = [], used = new Set(idx);
+    g._artPaid = [...srcs].some(x => x && x.card && x.card.a && x.card.a.isArtifact);          // TC4 Shadow the Hedgehog: mana from an artifact was spent
     g._paySrcs = [...srcs].some(x => x && x.card && x.card.a && x.card.a.discoverCast) ? srcs : null;          // Tecutlan: which permanents made the mana
     const vor = !g.dry && g.opp && othersPerms(g).some(({ q }) => q.card.a.vorinclex);
     const barbs = g.dry ? 0 : (tableHas(g, 'manabarbs') ? bothSides(g).filter(q => q.card.a.manabarbs) : []).length;          // Manabarbs
@@ -9213,6 +9222,19 @@
         case 'flashUntil': g.flashUntil = { phrases: f.phrases, until: g.turn + 1 }; ev.push({ type: 'note', text: 'Until your next turn you may cast sorcery spells as though they had flash', source }); break;
         case 'noMaxHand': if (f.source) { if (source) source.noMaxHand = true; } else g.noMaxHand = true; break;
         case 'loyalty': if (source && source.card.a.isPlaneswalker) addCounters(g, source, 'loyalty', n, ev, source); break;
+        case 'scionCopy': {          // TC4 Scion of the Ur-Dragon: a Dragon permanent card from the library into the graveyard; if you do, it becomes a copy of that card until end of turn; then shuffle
+          const opts = g.library.filter(i => i.card.a.isPermanent && matchesFilter(i.card, 'dragon')); let t = opts.slice().sort((x, y) => (y.card.a.power || 0) + (y.card.a.toughness || 0) - (x.card.a.power || 0) - (x.card.a.toughness || 0))[0];
+          if (t && g.ask && !g.dry && opts.length > 1) t = decide(g, { kind: 'search', options: opts, def: t, f: { dest: 'graveyard' }, source }) || t;
+          if (t && source && g.battlefield.includes(source)) { g.library.splice(g.library.indexOf(t), 1); g.graveyard.push(t); if (!source.eotCard) source.eotCard = source.card; source.card = Object.assign({}, t.card, { commander: source.eotCard.commander }); know(g, source.card); touch(g); ev.push({ type: 'note', text: `${source.eotCard.name} becomes a copy of ${t.card.name} until end of turn (${t.card.name} goes to the graveyard)`, source }); }
+          else if (t) { g.library.splice(g.library.indexOf(t), 1); g.graveyard.push(t); }
+          else ev.push({ type: 'note', text: `${source ? source.card.name : 'Scion'}: no Dragon permanent card in your library`, source });
+          shuffle(g.library, g.rnd); break; }
+        case 'revealAtk': {          // TC4 Raph & Mikey: reveal until a creature card; it enters tapped and attacking, the rest go to the bottom in a random order
+          const rev = []; let hit = null; while (g.library.length) { const c = g.library.shift(); if (c.card.a.isCreature) { hit = c; break; } rev.push(c); }
+          shuffle(rev, g.rnd); g.library.push(...rev);
+          if (hit) { const np = enterWithTriggers(g, hit, { tapped: true }, ev); if (np) { np.tapped = true; np.attacking = true; np.attackedTurn = g.turn; (g._extraAtk = g._extraAtk || []).push(np); } ev.push({ type: 'note', text: `${source ? source.card.name + ': revealed ' : 'Revealed '}${rev.length + 1} card${rev.length ? 's' : ''}, ${hit.card.name} enters tapped and attacking`, source }); }
+          else ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no creature card in your library`, source });
+          break; }
         case 'rowanOn': { g.rowanOn = turnSeq(g) + ':' + g.turn; ev.push({ type: 'note', text: `${source ? source.card.name : 'Rowan'}: black and red spells you cast this turn cost {X} less, X = the life you lost this turn (${lifeLostNow(g)} so far)`, source }); touch(g); break; }          // TC4 Rowan, Scion of War
         case 'tameshiReturn': {          // TC4 Tameshi: return target artifact or enchantment card with mana value X or less from your graveyard to the battlefield
           const X = g.xValue || 0, opts = g.graveyard.filter(i => (i.card.a.isArtifact || i.card.a.isEnchantment) && i.card.a.isPermanent && (i.card.a.mv || 0) <= X);
@@ -12028,6 +12050,7 @@
     if (!isCopy && !g.dry && a.isInstantSorcery && g.dvTurn !== g.turn) { const dv = (tableHas(g, 'doubleVision') ? g.battlefield.filter(q => q.card.a.doubleVision) : []).length; if (dv) { g.dvTurn = g.turn; ev.push({ type: 'note', text: `Double Vision: ${inst.card.name} is copied` }); copySpell(g, inst, ev, dv); } }          // Double Vision
     if (!isCopy && !g.dry && inst.lurrusCast) { inst.lurrusCast = false; g.lurrusTurn = g.turn; }          // Lurrus: used for this turn
     if (!isCopy && !g.dry && a.isInstantSorcery) { const mp = (tableHas(g, 'mirrorpoolCopy') ? g.battlefield.find(q => q.card.a.mirrorpoolCopy && !q.tapped) : undefined); if (mp && fxValue(g, a.spellFx) >= 5) { mp.tapped = true; if (canPay(mp.card.a.mirrorpoolCopy, allUnits(g)) && pay(g, mp.card.a.mirrorpoolCopy) != null) { sacPerm(g, mp, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `Mirrorpool: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); } else mp.tapped = false; } }          // Mirrorpool
+    if (!isCopy && !g.dry && a.isInstantSorcery && (g.spellsCast || 0) >= 2 && tableHas(g, 'stellaCopy')) { const st = g.battlefield.find(q => q.card.a.stellaCopy && !q.tapped && !q.phased && !(q.sick && isCreaturePerm(q) && !hasKw(g, q, 'haste')) && !(g.opp && abilBlocked(g, q, false))); if (st && fxValue(g, a.spellFx) >= 3 && askUse(g, 'copy', `${st.card.name}: tap to copy ${inst.card.name} (you have cast three spells this turn)?`, st)) { st.tapped = true; ev.push({ type: 'activate', perm: st, text: `${st.card.name}: {T}: copy ${inst.card.name}` }); copySpell(g, inst, ev, 1); } }          // TC4 Stella Lee: {T}: copy an instant or sorcery you control, once you cast three or more spells this turn
     if (!isCopy && !g.dry && g.opp && (inst.card.commander || inst.temp != null || inst.yardCastTurn === g.turn || inst.fbCast || inst.escaping || inst.foretoldTurn != null)) for (const o of otherPlayers(g)) { const ex = (tableHas(o, 'extortionist') ? o.battlefield.filter(q => q.card.a.extortionist) : []).length; if (ex && o.library.length) draw(o, ex, ev); }          // Aerial Extortionist: a spell not cast from the hand
     if (!isCopy && !g.dry && a.isInstantSorcery && g.twinfernoTurn === g.turn && !a.spellFx.some(f => f.type === 'nextSpellCopy')) { g.twinfernoTurn = null; ev.push({ type: 'note', text: `Twinferno: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); }          // Twinferno
     if (!isCopy && !g.dry && a.isInstantSorcery && g.stormGrantTurn === g.turn) { g.stormGrantTurn = null; inst.stormGrant = g.spellsCast || 0; }          // Storm, Force of Nature: it has storm, counted as it is cast (the spells cast before it this turn)
@@ -12306,7 +12329,7 @@
     { g._onlyBlack = inst._blackOnly === true; let lk; try { lk = lockTargets(g, inst); } finally { g._onlyBlack = false; inst._blackOnly = null; } if (lk) PENDING.set(inst, lk);          // T-072: targets are chosen as the spell is cast, before anyone can respond
       inst.crimed = false; if (!g.dry && a.isInstantSorcery && tableHas(g, 'crimeTrig') && crimeCommitted(g, inst.overloaded ? (a.overload && a.overload.fx) || [] : a.spellFx, lk)) { inst.crimed = true; fireCrimes(g, ev); } }          // T-094: a crime is committed as the spell is cast (even if it is then countered)
     if (g.opts.priority && !g.dry) {          // T-127 stage 2, CR 603.3 / 601.2: the spell is on the stack and its "whenever you cast" triggers (and Boromir's, Archaic's) go on top of it and resolve first
-      if (g.opp && !a.splitSecondSpell) { queueBoromir(g, inst, ev); if (!inst.isCopy) queueArchaic(g, inst, ev); }
+      if (g.opp && !a.splitSecondSpell && !inst.chaosSplit) { queueBoromir(g, inst, ev); if (!inst.isCopy) queueArchaic(g, inst, ev); }
       settle(g, ev);
       if (inst._boromired) { inst._boromired = false; (inst.card.commander ? g.command : g.graveyard).push(inst); return; }          // countered by the trigger above
     }
@@ -13086,6 +13109,7 @@
     else if (inst.card.a.overload && !force && g.hand.includes(inst) && canPay(inst.card.a.overload.cost, allUnits(g)) && fxValue(g, inst.card.a.overload.fx) > fxValue(g, inst.card.a.spellFx) + (inst.card.a.spellFx.some(f => f.type === 'reanimate') ? Math.max(0, (bestReanimation(g, inst.card.a.spellFx.find(f => f.type === 'reanimate')) || { v: 0 }).v) : 0) + 1) { inst.overloaded = true; n = pay(g, inst.card.a.overload.cost); }          // overload
     else if (inst.card.a.bestow && bestCreature(g) && canPay(inst.card.a.bestow, allUnits(g))) { inst.bestowing = true; n = pay(g, inst.card.a.bestow); }          // bestow: cast as an Aura on your best creature
     else n = inst.card.a.noManaCost && !force ? null : pay(g, effectiveCost(g, inst));
+    inst.chaosSplit = n != null && !g.dry && g._artPaid && tableHas(g, 'statics.chaosControl') && g.battlefield.some(q => q.card.a.statics.chaosControl && !q.phased);          // TC4 Shadow the Hedgehog: Chaos Control (split second)
     inst.paidMana = n == null ? 0 : n;          // T-145 CT37: the mana actually spent to cast it (convoke, delve and a free cast spend none); kicker adds below; read as g.lastCast.paidMana (cond paidMin)
     if (n != null && inst._delve) { const dv = delveFodder(g, inst).slice(0, inst._delve); dv.forEach(i => { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i); }); ev.push({ type: 'note', text: `Delve: exiled ${dv.length} card${dv.length === 1 ? '' : 's'} from your graveyard` }); }
     if (n != null && inst._convoke) { const cv = inst._convoke; cv.forEach(q => { q.tapped = true; }); ev.push({ type: 'note', text: `Convoke: tapped ${cv.map(q => q.card.name).join(', ')}` }); }
@@ -14664,6 +14688,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'saheeliWorth') return !g.dry && !g.combatDone && g.activeTurn !== false && !!g.opp && g.battlefield.filter(q => isCreaturePerm(q) && !q.token).some(q => powerOf(g, q) >= 3 || q.card.a.triggers.some(t => t.kinds.includes('etb')));          // TC4 Saheeli: a hasty copy of a big creature, or one with an enter trigger
     if (ab.gate === 'tameshiWorth') return !g.dry && g.activeTurn !== false && g.battlefield.filter(q => q.asLand && !q.phased).length >= 3 && g.graveyard.some(i => (i.card.a.isArtifact || i.card.a.isEnchantment) && i.card.a.isPermanent && (i.card.a.mv || 0) >= 1 && (i.card.a.mv || 0) <= allUnits(g).length - 1);          // TC4 Tameshi: something worth coming back, with lands to spare
     if (ab.gate === 'rowanWorth') return !g.dry && g.activeTurn !== false && lifeLostNow(g) >= 2 && g.hand.some(i => !i.card.a.isLand && colorsOf(g, i.card).some(c => c === 'B' || c === 'R') && (effectiveCost(g, i).generic || 0) >= 1);          // TC4 Rowan: life was lost and a black or red spell is waiting
+    if (ab.gate === 'scionWorth') return !g.dry && !g.combatDone && g.activeTurn !== false && !!g.opp && g.library.some(i => i.card.a.isPermanent && matchesFilter(i.card, 'dragon') && (i.card.a.power || 0) > 0);          // TC4 Scion of the Ur-Dragon: before combat, when a Dragon waits in the library
     if (ab.gate === 'never') return false;          // a person's ability: the autopilot has no use for it
     if (ab.gate === 'oppLib') return !g.dry && !!g.opp && g.opp.library.length > 0;          // Knacksaw Clique: always worth a card
     if (ab.gate === 'oppYardWorth') return !g.dry && !!g.opp && otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) >= 4));          // Soul-Guide Lantern: a graveyard with something to reanimate
@@ -15929,15 +15954,17 @@ g.actSeq = (g.actSeq || 0) + 1;
     eachTrigger(g, 'combat', ev);
   }
   // Sneak: during combat, return an unblocked attacker to your hand to cast the spell for its sneak cost; its tokens enter attacking (and unblocked)
+  const ninjutsuOf = (g, c) => c.card.a.ninjutsu || (c.card.a.isCreature && g.hand.includes(c) && tableHas(g, 'statics.ninjutsuGrant') ? (g.battlefield.map(q => q.card.a.statics.ninjutsuGrant).find(Boolean) || null) : null);          // TC4 Satoru Umezawa: each creature card in your hand has ninjutsu
   function sneakStep(g, attackers, unblocked, ev) {
     for (const c of g.hand.concat(g.command.filter(x => x.card.a.cmdNinjutsu))) {          // ninjutsu: the weakest unblocked attacker (not the commander) back to hand, the ninja in, tapped and attacking (commander ninjutsu: from the command zone too)
-      const nj0 = c.card.a.ninjutsu, njl = g.battlefield.reduce((t, q) => t + (q.card.a.statics.ninjutsuLess || 0), 0), nj = nj0 && njl ? { generic: Math.max(0, nj0.generic - njl), pips: nj0.pips, x: 0 } : nj0; /* Silver-Fur Master */ if (!nj || !unblocked.length || castBlocked(g, c) || !canPay(nj, allUnits(g))) continue;
+      const nj0 = ninjutsuOf(g, c), njl = g.battlefield.reduce((t, q) => t + (q.card.a.statics.ninjutsuLess || 0), 0), nj = nj0 && njl ? { generic: Math.max(0, nj0.generic - njl), pips: nj0.pips, x: 0 } : nj0; /* Silver-Fur Master */ if (!nj || !unblocked.length || castBlocked(g, c) || !canPay(nj, allUnits(g))) continue;
       const back = unblocked.filter(x => !x.card.commander && g.battlefield.includes(x)).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0];
       if (!back || creatureValue(g, back) >= (c.card.a.power || 0) + 2 + (c.card.a.triggers.some(t => t.kinds.includes('combatDamage')) ? 3 : 0) || pay(g, nj) == null) continue;
       attackers.splice(attackers.indexOf(back), 1); if (unblocked !== attackers && unblocked.includes(back)) unblocked.splice(unblocked.indexOf(back), 1);
       back.attacking = false; leavePerm(g, back, ev, 'hand'); flushLeaves(g, ev); if (g.command.includes(c)) g.command.splice(g.command.indexOf(c), 1); else g.hand.splice(g.hand.indexOf(c), 1);
       const r = enterWithTriggers(g, c, { tapped: true }, ev); if (r) { r.tapped = true; r.sick = false; r.attacking = true; r.attackedTurn = g.turn; attackers.push(r); if (unblocked !== attackers) unblocked.push(r); }
       ev.push({ type: 'note', text: `Ninjutsu: ${back.card.name} returns to your hand, ${c.card.name} attacks`, source: r || null });
+      if (tableHas(g, 'statics.ninjutsuGrant') || g.battlefield.some(q => q.card.a.triggers.some(t => t.kinds.includes('ninjutsuAct')))) for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('ninjutsuAct')) fire(g, t, q, ev, r || null);          // TC4 Satoru Umezawa: you activated a ninjutsu ability
     }
     for (const c of g.hand.slice()) {
       const sn = c.card.a.sneak; if (!sn || !unblocked.length || !canPay(sn, allUnits(g))) continue;
@@ -16053,7 +16080,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       }
       settle(g, ev);          // attack triggers resolve before blockers and damage (tokens they make attacking join below)
       if (g._extraAtk && g._extraAtk.length) for (const r of g._extraAtk.splice(0)) if (g.battlefield.includes(r)) attackers.push(r);          // Kari Zev's Ragavan enters attacking
-      if (!g.dry && !g.opp && ph === 0 && (attackers.length >= 2 || g.hand.some(c => c.card.a.ninjutsu) || g.command.some(c => c.card.a.cmdNinjutsu))) sneakStep(g, attackers, attackers, ev);          // sneak, ninjutsu (against a goldfish every attacker is unblocked)
+      if (!g.dry && !g.opp && ph === 0 && (attackers.length >= 2 || g.hand.some(c => ninjutsuOf(g, c)) || g.command.some(c => c.card.a.cmdNinjutsu))) sneakStep(g, attackers, attackers, ev);          // sneak, ninjutsu (against a goldfish every attacker is unblocked)
       g.attackedThisTurn = true; g.atkMax = Math.max(g.atkMax || 0, attackers.length);          // T-139: "attacked with two or more creatures this turn" (Minas Tirith)
       for (const q of (tableHas(g, 'attackBuff') ? g.battlefield : NONE)) { const ab = q.card.a.attackBuff; if (ab) attackers.forEach(p => { if (matchesFilter(p.card, ab.filter)) p.eotP = (p.eotP || 0) + ab.p; }); }          // Dire Fleet Neckbreaker
       for (const p of attackers.slice()) {
@@ -17562,7 +17589,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!g.dry) for (const [a0, bl0] of blocks) for (const b0 of bl0.slice()) if (b0.card.a.blocksToken && !b0._blockToken) { b0._blockToken = true; createTokens(d, b0.card.a.blocksToken, 1, ev, b0); if (d._lastTok) bl0.push(d._lastTok); }          // Brimaz: the token enters already blocking
     attackers = attackers.filter(a => !a.outOfCombat);
     const blockedSet = new Set(blocks.keys());
-    if (!g.dry && g.hand.some(c => c.card.a.sneak || c.card.a.ninjutsu)) sneakStep(g, attackers, attackers.filter(x => !blockedSet.has(x)), ev);          // sneak and ninjutsu, once the blocks are known
+    if (!g.dry && g.hand.some(c => c.card.a.sneak || ninjutsuOf(g, c))) sneakStep(g, attackers, attackers.filter(x => !blockedSet.has(x)), ev);          // sneak and ninjutsu, once the blocks are known
     blocks.forEach((bl, a) => ev.push({ type: 'note', text: `${bl.map(b => b.card.name).join(' + ')} blocks ${a.card.name}`, source: bl[0] }));
     if (g.ring && g.ring.tempts >= 3 && !g.dry) blocks.forEach((bl, a) => { if (a.iid === g.ring.bearer) bl.forEach(b => { b.ringSac = true; }); });          // the Ring, level 3: whatever blocks your Ring-bearer is sacrificed at end of combat
     let dmg = 0, ll = 0, llD = 0, psn = 0; const hitters = [];
@@ -18850,7 +18877,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const autoRespondTarget = (g, d, t, kind, ev, source) => protectOne(g, d, t, kind, ev, source);
   function tryCounter(g, inst, ev, by) {
     const d = by || g.opp;
-    if (inst.card.a.splitSecondSpell) return false;          // split second: nothing can be cast or activated in response
+    if (inst.card.a.splitSecondSpell || inst.chaosSplit) return false;          // split second: nothing can be cast or activated in response
     if (!d || g.dry) return tryCounter0(g, inst, ev, by);
     if (boromirCounter(g, inst, ev)) return true;
     const ps = { inst, caster: g, responder: d, by: by || null, lock: PENDING.get(inst) || null, gone: false };
