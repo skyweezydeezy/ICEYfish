@@ -522,7 +522,52 @@
    "importedAt": "2026-11-29T05:36:40.489Z",
    "verified": 4,
    "verifiedAt": "2026-11-29"
+  },
+  "Gnome Improvement [B4] (Jan Jansen, Chaos Crafter).txt": {
+   "deck": "gnome-improvement.txt",
+   "bracket": 4,
+   "id": "16MEXw-M2TJLDmtwDxMWN4ShkWb5SKQqt",
+   "modifiedTime": "2026-11-30T11:31:42.431Z",
+   "importedAt": "2026-11-30T14:24:58.186Z",
+   "verified": 4,
+   "verifiedAt": "2026-11-30"
+  },
+  "Nuts to You [B4] (Chatterfang, Squirrel General).txt": {
+   "deck": "nuts-to-you.txt",
+   "bracket": 4,
+   "id": "15w88S6d24uKZdVs5SfDt6qNyjUqJuh69",
+   "modifiedTime": "2026-11-30T10:37:08.069Z",
+   "importedAt": "2026-11-30T14:24:58.190Z",
+   "verified": 3,
+   "verifiedAt": "2026-11-30"
+  },
+  "Tap Water [B3] (Kumena, Tyrant of Orazca).txt": {
+   "deck": "tap-water.txt",
+   "bracket": 3,
+   "id": "1hlPnhR0J8HUfC-874k6RiPuCCkUPafGM",
+   "modifiedTime": "2026-11-30T11:31:50.836Z",
+   "importedAt": "2026-11-30T14:24:58.191Z",
+   "verified": 3,
+   "verifiedAt": "2026-11-30"
+  },
+  "Triple Tap [B4] (Ghyrson Starn, Kelermorph).txt": {
+   "deck": "triple-tap.txt",
+   "bracket": 4,
+   "id": "1WxaT7JGv9F7aeAhSnWhobV3ByxcGcXpF",
+   "modifiedTime": "2026-11-30T11:29:37.730Z",
+   "importedAt": "2026-11-30T14:24:58.193Z",
+   "verified": 4,
+   "verifiedAt": "2026-11-30"
+  },
+  "Void Where Prohibited [B4] (Omnath, Locus of the Void).txt": {
+   "deck": "void-where-prohibited.txt",
+   "bracket": 4,
+   "id": "1I27ee2F5yMhxLWxMkNcC-agB7GziAHC5",
+   "modifiedTime": "2026-11-30T12:12:28.616Z",
+   "importedAt": "2026-11-30T14:24:58.193Z",
+   "verified": 4,
+   "verifiedAt": "2026-11-30"
   }
  },
- "checkedAt": "2026-11-29T05:36:40.495Z"
+ "checkedAt": "2026-11-30T14:24:58.193Z"
 }
