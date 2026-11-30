@@ -1151,6 +1151,10 @@
         if (/^each spell you cast has split second if mana from an artifact was spent to cast it\.?$/i.test(line)) { a.statics.chaosControl = true; rec.status = 'ok'; continue; }          // Shadow the Hedgehog: Chaos Control (pay1 notes g._artPaid, castCard sets inst.chaosSplit, tryCounter honours it)
         if (/^each creature card in your hand has ninjutsu (\{[^}]+\}(?:\{[^}]+\})*)\.?$/i.test(line)) { a.statics.ninjutsuGrant = parseCost(line.match(/ninjutsu ((?:\{[^}]+\})+)/i)[1]); rec.status = 'ok'; continue; }          // Satoru Umezawa (ninjutsuOf)
         if (/^whenever you activate a ninjutsu ability, look at the top three cards of your library\. put one of them into your hand and the rest on the bottom of your library in any order\. this ability triggers only once each turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['ninjutsuAct'], fx: [{ type: 'lookTake', look: 3, take: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Satoru Umezawa (sneakStep)
+        if (/^whenever you cast an instant or sorcery spell during your turn, flip a coin\. if you lose the flip, ~ deals 1 damage to you\. if you win the flip, you may exile ~\. if you do, return him to the battlefield transformed under his owner's control\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], filter: 'n instant or sorcery', ownTurn: true, fx: [{ type: 'ralCoin' }], text: raw }); rec.status = 'ok'; continue; }          // Ral, Monsoon Mage (fireCastTriggers: t.ownTurn)
+        if (/^~ enters with an additional loyalty counter on him for each instant and sorcery spell you've cast this turn\.?$/i.test(line)) { a.ralEnter = true; rec.status = 'ok'; continue; }          // Ral, Leyline Prodigy (enter: g.isN)
+        if (/^\+1: until your next turn, instant and sorcery spells you cast cost \{1\} less to cast\.?$/i.test(line)) { a.pwAbilities.push({ cost: 1, x: false, fx: [{ type: 'ralLess' }], text: raw }); rec.status = 'ok'; continue; }          // Ral, Leyline Prodigy (effectiveCost1: g.ralLess)
+        if (/^[−-]8: exile the top eight cards of your library\. you may cast instant and sorcery spells from among them this turn without paying their mana costs\.?$/i.test(line)) { a.pwAbilities.push({ cost: -8, x: false, fx: [{ type: 'ralUlt' }], text: raw }); rec.status = 'ok'; continue; }          // Ral, Leyline Prodigy
         if (/^\{2\}\{g\}: reveal the top card of your library\. if it's a creature card, put it into your hand\. otherwise, you may put it into your graveyard\.?$/i.test(line)) { ACT('{2}{G}', [{ type: 'nyleaReveal' }], { late: true }); continue; }          // T-139 part 3: Nylea, Keen-Eyed
         if (/^\{2\}, \{t\}: reveal the top card of your library\. if it's a creature card, create a 1\/1 green saproling creature token\. if it's a land card, put that card onto the battlefield under your control\. if it's a noncreature, nonland card, you gain 2 life\.?$/i.test(line)) { ACT('{2}', [{ type: 'satchel' }], { tap: true, late: true }); continue; }          // T-139 part 3: Druidic Satchel
         if (/^\{2\}, \{t\}: flip a coin\. if you win the flip, create a treasure token\.?$/i.test(line)) { ACT('{2}', [{ type: 'coinTreasure' }], { tap: true }); continue; }          // T-139: The Gold Saucer
@@ -6714,6 +6718,7 @@
     { const da = bfInfo(g).docAurlock; if (da && c.generic > 0 && (g.graveyard.includes(inst) || g.exile.includes(inst) || inst.temp != null || inst.yardCastTurn === g.turn)) c = Object.assign({}, c, { generic: Math.max(0, c.generic - da), pips: c.pips }); }          // Doc Aurlock
     { const oh = bfInfo(g).offHandLess; if (oh && c.generic > 0 && !g.hand.includes(inst) && (g.command.includes(inst) || g.graveyard.includes(inst) || g.exile.includes(inst) || inst.temp != null || inst.yardCastTurn === g.turn)) c = Object.assign({}, c, { generic: Math.max(0, c.generic - oh), pips: c.pips }); }          // Bilbo, Thief in the Night: cast from anywhere but your hand
     if (inst.card.a.blackReduce && c.generic > 0 && !g.dry && beatBlack(g, inst)) c = Object.assign({}, c, { generic: Math.max(0, c.generic - inst.card.a.blackReduce), pips: c.pips });          // Bouncer's Beatdown: {2} less when it targets a black permanent
+    if (g.ralLess && g.ralLess.turn === g.turn && inst.card.a.isInstantSorcery && c.generic > 0) c = Object.assign({}, c, { generic: c.generic - 1, pips: c.pips });          // TC4 Ral, Leyline Prodigy +1: until your next turn
     if (g.rowanOn && g.rowanOn === turnSeq(g) + ':' + g.turn && c.generic > 0 && !inst.card.a.isLand && colorsOf(g, inst.card).some(k => k === 'B' || k === 'R')) { const lx = lifeLostNow(g); if (lx > 0) c = Object.assign({}, c, { generic: Math.max(0, c.generic - lx), pips: c.pips }); }          // TC4 Rowan, Scion of War: {X} less, X = the life you lost this turn
     if (!(g.triniSeen || (g.opp && g.opp.triniSeen))) return c;
     const tot = c.generic + c.pips.length;
@@ -6844,6 +6849,7 @@
     perm.ts = nextTs(g);          // T-146: CR 613.7 timestamp, shared by the whole match so two players' effects can be ordered
     perm.enteredSeq = turnSeq(g);          // the shared turn sequence (a match's turns, not only this player's): Neriv's "entered this turn"
     if (o.addType) { perm.card = Object.assign({}, inst.card, { type_line: /—/.test(inst.card.type_line || '') ? inst.card.type_line + ' ' + o.addType : (inst.card.type_line || '') + ' — ' + o.addType }); perm.cv = { over: perm.card, base: inst.card }; };          // Sorin, Vengeful Bloodlord: a Vampire in addition to its other types
+    if (a.ralEnter && !g.dry) { const rn = g.isT === g.turn ? (g.isN || 0) : 0; if (rn > 0) { perm.loyalty = (perm.loyalty || 0) + rn; } }          // TC4 Ral, Leyline Prodigy: an additional loyalty counter for each instant and sorcery spell you've cast this turn
     if (a.compleated && inst._phyPaid) { perm.loyalty = Math.max(0, perm.loyalty - inst._phyPaid); inst._phyPaid = 0; }          // Compleated: two fewer loyalty counters for each {P} paid with life (inst._phyPaid is the life paid)
     if (o.noCreature) perm.noCreature = true;          // Enduring creatures return as enchantments: not a creature as it enters (so -X/-X from Elesh Norn cannot kill it, again and again)
     if (o.flyCounter) perm.flyCounter = true;          // the counters a returning creature comes back with are on it as it enters (Luminous Broodmoth, persist, undying,
@@ -9235,6 +9241,16 @@
           if (hit) { const np = enterWithTriggers(g, hit, { tapped: true }, ev); if (np) { np.tapped = true; np.attacking = true; np.attackedTurn = g.turn; (g._extraAtk = g._extraAtk || []).push(np); } ev.push({ type: 'note', text: `${source ? source.card.name + ': revealed ' : 'Revealed '}${rev.length + 1} card${rev.length ? 's' : ''}, ${hit.card.name} enters tapped and attacking`, source }); }
           else ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no creature card in your library`, source });
           break; }
+        case 'ralCoin': {          // TC4 Ral, Monsoon Mage: flip a coin; lose: 1 damage to you; win: you may exile him and return him transformed
+          const win = g.rnd() < 0.5; ev.push({ type: 'note', text: `${source ? source.card.name : 'Ral'}: flip a coin: ${win ? 'you win the flip' : 'you lose the flip'}`, source });
+          if (!win) { if (!g.dry) { g.life -= 1; checkDeath(g, ev); } ev.push({ type: 'note', text: `${source ? source.card.name : 'Ral'} deals 1 damage to you`, source }); break; }
+          if (source && g.battlefield.includes(source) && source.card.a.backCard && askUse(g, 'exile', `${source.card.name}: exile him and return him transformed?`, source)) applyEffects(g, [{ type: 'flipExile' }], source, ev, null);
+          break; }
+        case 'ralLess': g.ralLess = { turn: g.turn }; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}instant and sorcery spells you cast cost {1} less until your next turn`, source }); touch(g); break;          // TC4 Ral, Leyline Prodigy +1
+        case 'ralUlt': {          // TC4 Ral, Leyline Prodigy -8: exile the top eight; you may cast the instants and sorceries among them this turn for free
+          const top = g.library.splice(0, Math.min(8, g.library.length)); let n = 0;
+          for (const i of top) { if (i.card.a.isInstantSorcery) { n++; g.exile.push(i); grantPlay(g, i, { until: 'turn', free: true, from: 'exile' }); } else g.exile.push(i); }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiled the top ${top.length} cards; you may cast ${n} instant or sorcery spell${n === 1 ? '' : 's'} from among them this turn without paying their mana costs`, source }); break; }
         case 'rowanOn': { g.rowanOn = turnSeq(g) + ':' + g.turn; ev.push({ type: 'note', text: `${source ? source.card.name : 'Rowan'}: black and red spells you cast this turn cost {X} less, X = the life you lost this turn (${lifeLostNow(g)} so far)`, source }); touch(g); break; }          // TC4 Rowan, Scion of War
         case 'tameshiReturn': {          // TC4 Tameshi: return target artifact or enchantment card with mana value X or less from your graveyard to the battlefield
           const X = g.xValue || 0, opts = g.graveyard.filter(i => (i.card.a.isArtifact || i.card.a.isEnchantment) && i.card.a.isPermanent && (i.card.a.mv || 0) <= X);
@@ -12036,9 +12052,11 @@
     // Veyran: casting or copying an instant or sorcery makes your triggered abilities trigger an additional time
     let times = 1;
     if (a.isInstantSorcery) for (const q of (tableHas(g, 'statics.castDouble') ? g.battlefield : NONE)) if (q.card.a.statics.castDouble) times += q.card.a.statics.castDouble;
+    if (!isCopy && !g.dry && a.isInstantSorcery) { if (g.isT !== g.turn) { g.isT = g.turn; g.isN = 0; } g.isN++; }          // instants and sorceries this turn (Rionya); counted before the cast triggers (TC4: Ral enters with a loyalty counter for each, this spell included)
     for (const q of g.battlefield.slice()) {
       for (const t of q.card.a.triggers) {
         if (!t.kinds.includes('cast') || (isCopy && !a.isInstantSorcery)) continue;
+        if (t.ownTurn && g.activeTurn === false) continue;          // TC4 Ral, Monsoon Mage: during your turn
         if (t.firstX === undefined) t.firstX = /your first spell with \{x\} in its mana cost each turn/i.test(t.text || '');
         if (t.firstX && (isCopy || !g._firstX)) continue;          // only the first X spell of the turn, not every spell
         if (castFilterOk(t, inst, g)) for (let k = 0; k < times; k++) fire(g, t, q, ev, null);
@@ -12046,7 +12064,6 @@
     }
     if (g.opp && !isCopy) for (const q of (tableHas(g.opp, 'talion') ? g.opp.battlefield.slice() : NONE)) if (q.card.a.talion && [inst.card.a.mv, inst.card.a.isCreature ? inst.card.a.power : null, inst.card.a.isCreature ? inst.card.a.toughness : null].includes(2)) { damageOpp(g.opp, 2, ev, q, true); if (g.opp.library.length) draw(g.opp, 1, ev); }          // Talion: the chosen number is 2
     if (!isCopy && !a.isCreature) { const ts = turnSeq(g); if (g.ncSeq !== ts) { g.ncSeq = ts; g.ncN = 0; } g.ncN++; }          // noncreature spells this turn (Esper Sentinel)
-    if (!isCopy && !g.dry && a.isInstantSorcery) { if (g.isT !== g.turn) { g.isT = g.turn; g.isN = 0; } g.isN++; }          // instants and sorceries this turn (Rionya)
     if (!isCopy && !g.dry && a.isInstantSorcery && g.dvTurn !== g.turn) { const dv = (tableHas(g, 'doubleVision') ? g.battlefield.filter(q => q.card.a.doubleVision) : []).length; if (dv) { g.dvTurn = g.turn; ev.push({ type: 'note', text: `Double Vision: ${inst.card.name} is copied` }); copySpell(g, inst, ev, dv); } }          // Double Vision
     if (!isCopy && !g.dry && inst.lurrusCast) { inst.lurrusCast = false; g.lurrusTurn = g.turn; }          // Lurrus: used for this turn
     if (!isCopy && !g.dry && a.isInstantSorcery) { const mp = (tableHas(g, 'mirrorpoolCopy') ? g.battlefield.find(q => q.card.a.mirrorpoolCopy && !q.tapped) : undefined); if (mp && fxValue(g, a.spellFx) >= 5) { mp.tapped = true; if (canPay(mp.card.a.mirrorpoolCopy, allUnits(g)) && pay(g, mp.card.a.mirrorpoolCopy) != null) { sacPerm(g, mp, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `Mirrorpool: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); } else mp.tapped = false; } }          // Mirrorpool

@@ -7,7 +7,7 @@ const D = path.join(ROOT, 'goldfish', 'static', 'data', 'sets');
 const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), store = {};
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
-const NAMES = ['Plagon, Lord of the Beach', 'Shabraz, the Skyshark', 'Super-Skrull', 'Prossh, Skyraider of Kher', "Saheeli, the Sun's Brilliance", 'Rielle, the Everwise', 'River Song', 'Smaug the Impenetrable', 'Tameshi, Reality Architect', 'Rowan, Scion of War', 'Slimefoot and Squee', 'Stella Lee, Wild Card', 'Scion of the Ur-Dragon', 'Raph & Mikey, Troublemakers', 'Shadow the Hedgehog', 'Satoru Umezawa'];
+const NAMES = ['Plagon, Lord of the Beach', 'Shabraz, the Skyshark', 'Super-Skrull', 'Prossh, Skyraider of Kher', "Saheeli, the Sun's Brilliance", 'Rielle, the Everwise', 'River Song', 'Smaug the Impenetrable', 'Tameshi, Reality Architect', 'Rowan, Scion of War', 'Slimefoot and Squee', 'Stella Lee, Wild Card', 'Scion of the Ur-Dragon', 'Raph & Mikey, Troublemakers', 'Shadow the Hedgehog', 'Satoru Umezawa', 'Ral, Monsoon Mage // Ral, Leyline Prodigy'];
 const card = (name, type, text, extra) => Object.assign({ name, type_line: type, oracle_text: text, mana_cost: '', cmc: 0, colors: [], color_identity: [], keywords: [], qty: 1, rarity: 'common' }, extra || {});
 const FILL = card('Homebrew Spark', 'Sorcery', 'Draw a card.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], qty: 20 });
 const WALL = card('Tough Wall', 'Creature — Wall', 'Defender', { mana_cost: '{1}{W}', cmc: 2, colors: ['W'], power: '1', toughness: '5', keywords: ['Defender'] });
@@ -228,6 +228,37 @@ T('satoru umezawa: creature cards in your hand have ninjutsu {2}{U}{B}; activati
   const l0 = g.library.length, h0 = g.hand.length; g.combatDone = false; const cev = G.combat(g) || []; if (process.env.DBG) console.log('DBG', cev.map(e => e.text || e.type).join(' | ').slice(0, 400), atk.attacking, atk.tapped);
   check('the Human came in via ninjutsu (the Bear went back to hand)', g.battlefield.some(q => q.card.name === 'Plain Human') && g.hand.some(i => i.card.name === 'Saproling' || i.card.name === 'Plain Bear') || !g.battlefield.some(q => q === atk), g.battlefield.map(q => q.card.name).join(',') + ' / ' + g.hand.map(i => i.card.name).join(','));
   check('Satoru looked at three and took one into your hand (library down by 1)', l0 - g.library.length >= 1, `${l0} -> ${g.library.length}, hand ${h0} -> ${g.hand.length}`);
+});
+
+const RAL = 'Ral, Monsoon Mage // Ral, Leyline Prodigy';
+T('ral: casting an instant on your turn flips a coin; a win flips him into the walker with a loyalty counter per spell cast', () => {
+  const g = duel()[0]; seat(g); g.rnd = () => 0.1; g.activeTurn = true; const ral = putOn(g, RAL); const b = inst(g, 'Red Bolt'); g.hand = [b]; mana(g, 3);
+  const ev = G.castCard(g, b, true) || []; G.settle && G.settle(g, ev);
+  const w = g.battlefield.find(q => q.card.name === 'Ral, Leyline Prodigy');
+  check('Ral, Leyline Prodigy is on the battlefield (the creature is gone)', !!w && !g.battlefield.includes(ral), g.battlefield.map(q => q.card.name).join(','));
+  check('he entered with 2 loyalty + 1 (one instant cast this turn)', !!w && w.loyalty === 3, w && w.loyalty);
+});
+T('ral: losing the flip: 1 damage to you, he stays a creature', () => {
+  const g = duel()[0]; seat(g); g.rnd = () => 0.9; g.activeTurn = true; const ral = putOn(g, RAL); const b = inst(g, 'Red Bolt'); g.hand = [b]; mana(g, 3); const l0 = g.life;
+  const ev = G.castCard(g, b, true) || []; G.settle && G.settle(g, ev);
+  check('1 damage to you and Ral stays', l0 - g.life === 1 && g.battlefield.includes(ral), `${l0} -> ${g.life}`);
+});
+T('ral: not during an opponent turn', () => {
+  const g = duel()[0]; seat(g); g.rnd = () => 0.1; g.activeTurn = false; const ral = putOn(g, RAL); const b = inst(g, 'Red Bolt'); g.hand = [b]; mana(g, 3);
+  const ev = G.castCard(g, b, true) || []; G.settle && G.settle(g, ev);
+  check('no flip: Ral is still the creature', g.battlefield.includes(ral) && !g.battlefield.some(q => q.card.name === 'Ral, Leyline Prodigy'));
+});
+T('ral: +1 makes instants and sorceries cost {1} less until your next turn; -8 exiles eight and lets you cast the spells free', () => {
+  const g = duel()[0]; seat(g); const rl = putOn(g, RAL); const bolt = inst(g, 'Red Bolt'); g.hand = [bolt]; const c0 = G.effectiveCost(g, bolt).generic;
+  const back = rl.card.a.backCard, ab = back.a.pwAbilities;
+  check('the walker has +1 and -8 abilities built', ab.some(x => x.fx.some(f => f.type === 'ralLess')) && ab.some(x => x.fx.some(f => f.type === 'ralUlt')), ab.map(x => x.fx.map(f => f.type)).join('|'));
+  G.applyEffects(g, [{ type: 'ralLess' }], rl, [], null);
+  check('the bolt costs {1} less', G.effectiveCost(g, bolt).generic === c0 - 1, `${c0} -> ${G.effectiveCost(g, bolt).generic}`);
+  g.turn += 1; check('on your next turn it is over', G.effectiveCost(g, bolt).generic === c0);
+  const spells = ['Red Bolt', 'Red Bolt', 'Plain Bear', 'Cheap Spell'].map(n => inst(g, n)); g.library = spells.concat(g.library); const lib0 = g.library.length;
+  G.applyEffects(g, [{ type: 'ralUlt' }], rl, [], null);
+  const pp = G.playPermission ? spells.filter(i => G.playPermission(g, i)) : [];
+  check('eight cards exiled; the three instants/sorceries can be cast free this turn', lib0 - g.library.length === 8 && (!G.playPermission || (pp.length === 3 && pp.every(i => G.playPermission(g, i).free))), `${lib0 - g.library.length} ${pp.length}`);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
