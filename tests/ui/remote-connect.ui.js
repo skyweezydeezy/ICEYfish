@@ -1,9 +1,11 @@
-// Browser test: how "Play a friend" connects (remote.js). WebRTC peer to peer only: the connection is configured with public STUN
-// servers and no relay (no TURN, no login). No way through: both codes stripped of their addresses, so instead of "Connecting…" for ever
-// both devices say "Couldn't connect directly. Try both on the same Wi-Fi, or a different network." after the time-out. Needs playwright,
-// the :8800 server and Scryfall.
+// Browser test: how "Play a friend" connects (remote.js), same Wi-Fi only. The game's own WebRTC connection is made with no ice servers
+// at all (host candidates: the local network), so no STUN or relay server is contacted for it; a public STUN server is asked once, for
+// the device's public address, which is what finds the Wi-Fi (Nearby). Every RTCPeerConnection the page makes is recorded to show it.
+// No way through (both devices' addresses taken out): neither device says "Connecting…" for ever; both say the Wi-Fi did not work.
+// The meeting point is the local mock broker. Needs playwright, the :8800 server and Scryfall.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
+const mockBroker = require('../fixtures/mock-broker');
 const UA = 'goldfish-calc-test/0.1';
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail !== undefined ? '   [' + detail + ']' : '')); };
@@ -11,11 +13,21 @@ const deck = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.txt')
 
 (async () => {
   const b = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
-  const errs = [];
+  const errs = [], broker = mockBroker();
   const device = async label => {
     const ctx = await b.newContext({ serviceWorkers: 'block' });
-    await ctx.addInitScript(() => { try { const d = JSON.parse(localStorage.getItem('isf_display') || '{}'); if (d.payChoose == null) { d.payChoose = false; localStorage.setItem('isf_display', JSON.stringify(d)); } } catch (e) {} });          // T-099: the pay sheet is on by default; these tests answer other questions, so the setting is off
+    await ctx.addInitScript(() => { try { const d = JSON.parse(localStorage.getItem('isf_display') || '{}'); if (d.payChoose == null) { d.payChoose = false; localStorage.setItem('isf_display', JSON.stringify(d)); } } catch (e) {} });
     await ctx.addInitScript(() => { localStorage.setItem('isf_sound', JSON.stringify({ bg: false, sfx: false, music: false })); });
+    // every connection the page makes is recorded with its ice servers; with window.__blind the local description has no addresses in it
+    await ctx.addInitScript(() => {
+      window.__pcs = [];
+      const Real = window.RTCPeerConnection;
+      window.RTCPeerConnection = function (cfg) { window.__pcs.push(JSON.stringify((cfg && cfg.iceServers) || [])); return new Real(cfg); };
+      window.RTCPeerConnection.prototype = Real.prototype;
+      const d = Object.getOwnPropertyDescriptor(Real.prototype, 'localDescription');
+      Object.defineProperty(Real.prototype, 'localDescription', { get() { const v = d.get.call(this); return window.__blind && v ? { type: v.type, sdp: v.sdp.split(/\r?\n/).filter(l => !/^a=candidate/.test(l)).join('\r\n') } : v; } });
+    });
+    await ctx.routeWebSocket(/broker\.(hivemq\.com|emqx\.io)/, ws => broker.attach(ws, label));
     await ctx.route(u => /scryfall\.(com|io)$/.test(u.hostname), async route => {
       const r = route.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
@@ -29,45 +41,54 @@ const deck = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.txt')
     await p.goto('http://127.0.0.1:8800/');
     await p.evaluate(t => { document.querySelector('#deckText').value = t; document.querySelector('#loadDeck').click(); }, deck);
     await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 120000 });
-    await p.evaluate(() => { const R = window.__isfRemote; R.ice = []; R.state.failAfter = 3000; localStorage.setItem('isf_remote_ack', String(R.DISCLOSURE_VERSION)); });
-    await p.click('[data-tab=duel]');
-    await p.evaluate(() => { document.querySelector('#tab-duel .rm-other').open = true; });          // the codes are under "Other ways to connect"
+    await p.evaluate(() => { const R = window.__isfRemote; R.state.failAfter = 3000; if (window.Dice) window.Dice.rollInto = null; });
     return p;
   };
+  const W = (p, fn, arg, ms) => p.waitForFunction(fn, arg, { timeout: ms || 30000, polling: 200 });
+  const duel = async (p, name, address) => {
+    await p.evaluate(a => { window.__isfRemote.address = a; }, address);          // null: ask the STUN server (there is none to be reached from here)
+    await p.click('[data-tab=duel]'); await p.fill('#tab-duel .rm-name', name); await p.check('#tab-duel .rm-tick');
+  };
+
+  // ---- the STUN server is asked for the public address, and only for that
+  const C = await device('C');
+  await duel(C, 'Cy', null);
+  await W(C, () => /Could not work out which Wi-Fi/.test(document.querySelector('#tab-duel .rm-nearstat').textContent), null, 40000);
+  const cfg = await C.evaluate(() => window.__pcs);
+  const stun = cfg.map(x => JSON.parse(x)).flat().flatMap(s => [].concat(s.urls));
+  check('as shipped, Nearby asks public STUN servers for the device\'s public address: stun: URIs only, no TURN, no login', stun.length > 0 && stun.every(u => /^stun:/.test(u)) && cfg.every(x => !/username|credential|turn/.test(x)), stun.join(', '));
+  check('...and without it the list says it could not work out which Wi-Fi this is, with no room name to fall back on', !/room/i.test(await C.$eval('#tab-duel .rm-near', e => e.textContent)));
+  check('...and the list of what is shared (version 6) has no relay line and says what STUN is asked', await C.evaluate(() => { const R = window.__isfRemote; return R.DISCLOSURE_VERSION === 6 && !R.DISCLOSURE.some(t => /relay/i.test(t)) && R.DISCLOSURE.some(t => /STUN server for its public IP address/.test(t)); }));
+  await C.context().close();
+
+  // ---- the game's connection: no ice servers at all
   const [A, B] = [await device('A'), await device('B')];
+  await duel(A, 'Alex', 'wifi-1'); await duel(B, 'Sam', 'wifi-1');
+  await Promise.all([A, B].map(p => W(p, () => document.querySelectorAll('#tab-duel .rm-peerlist li').length === 1)));
+  await A.evaluate(() => { document.querySelector('#tab-duel .rm-ask').click(); });
+  await W(B, () => !!document.querySelector('#tab-duel .rm-yes'));
+  await B.evaluate(() => { document.querySelector('#tab-duel .rm-yes').click(); });
+  await Promise.all([A, B].map(p => W(p, () => window.__isfRemote.connected() && window.__isfRemote.state.game, null, 40000)));
+  const links = [await A.evaluate(() => window.__pcs), await B.evaluate(() => window.__pcs)];
+  check('the game\'s connection is made with no ice servers on both devices: no STUN, no TURN, only the local network', links.every(l => l.length >= 1 && l.every(x => x === '[]')), JSON.stringify(links));
+  const cands = await A.evaluate(() => { const L = window.__isfRemote.state.link; return L.pc.localDescription.sdp.match(/a=candidate:[^\n]*/g) || []; });
+  check('...so every address it offered is a local one (host), none from a STUN server', cands.length > 0 && cands.every(c => / typ host/.test(c)), cands.length + ' candidates');
+  await A.context().close(); await B.context().close();
 
-  // ---- WebRTC only: STUN for discovery, no relay
-  await A.evaluate(() => { const R = window.__isfRemote; R.ice = null; R.state.failAfter = 60000; });
-  await A.click('#tab-duel .rm-invite');
-  await A.waitForSelector('#tab-duel .rm-mine', { state: 'attached', timeout: 30000 });
-  const built = await A.evaluate(() => window.__isfRemote.state.link.pc.getConfiguration().iceServers.map(s => ({ urls: [].concat(s.urls), login: !!(s.username || s.credential) })));
-  const all = built.flatMap(s => s.urls);
-  check('as shipped, the site connects with public STUN servers only: no TURN, no login', all.length > 0 && all.every(u => /^stun:/.test(u)) && built.every(s => !s.login), all.join(', '));
-  check('...and the list of what is shared (version 5) has no relay line', await A.evaluate(() => { const R = window.__isfRemote; return R.DISCLOSURE_VERSION === 5 && !R.DISCLOSURE.some(t => /relay/i.test(t)); }));
-  await A.evaluate(() => { const R = window.__isfRemote; R.ice = []; R.state.failAfter = 3000; });
-
-  // ---- no way through
-  await A.click('#tab-duel .rm-invite');
-  await A.waitForSelector('#tab-duel .rm-mine', { state: 'attached', timeout: 20000 });
-  const invite = await A.$eval('#tab-duel .rm-mine', e => e.value);
-  check('the invite code says what it offers: a local address here', await A.evaluate(async c => { const R = window.__isfRemote, k = R.kinds((await R.unpack(c)).sdp); return k.local + k.hidden > 0; }, invite));
-  // both codes with every address taken out: the two devices have no way to each other
-  const strip = c => A.evaluate(async c => { const R = window.__isfRemote, o = await R.unpack(c); o.sdp = o.sdp.split(/\r?\n/).filter(l => !/^a=candidate/.test(l)).join('\r\n'); return R.pack(o); }, c);
-  await B.click('#tab-duel .rm-join');
-  await B.fill('#tab-duel .rm-theirs', await strip(invite));
-  await B.click('#tab-duel .rm-reply');
-  await B.waitForSelector('#tab-duel .rm-mine', { state: 'attached', timeout: 20000 });
-  const reply = await B.$eval('#tab-duel .rm-mine', e => e.value);
-  const blind = await strip(reply);
-  await A.click('#tab-duel .rm-paste summary');
-  await A.fill('#tab-duel .rm-theirs', blind);
-  await A.click('#tab-duel .rm-connect');
-  await A.waitForFunction(() => /connect directly/.test(document.querySelector('#tab-duel .rm-status').textContent), null, { timeout: 15000 }).catch(() => {});
-  const msg = await A.$eval('#tab-duel .rm-status', e => e.textContent);
-  check('no way through: the inviter is told it could not connect directly, not "Connecting…" for ever', /Couldn't connect directly/.test(msg), msg.slice(0, 120));
-  check('...in plain words, with the way out, and with no mention of a relay', msg.trim() === "Couldn't connect directly. Try both on the same Wi-Fi, or a different network." && !/relay/i.test(msg), msg);
-  await B.waitForFunction(() => /connect directly/.test(document.querySelector('#tab-duel .rm-status').textContent), null, { timeout: 15000 }).catch(() => {});
-  check('the friend\'s device says so too', /connect directly/.test(await B.$eval('#tab-duel .rm-status', e => e.textContent)));
+  // ---- no way through: both descriptions without addresses
+  const [D, E] = [await device('D'), await device('E')];
+  for (const p of [D, E]) await p.evaluate(() => { window.__blind = true; });
+  await duel(D, 'Dana', 'wifi-2'); await duel(E, 'Eli', 'wifi-2');
+  await Promise.all([D, E].map(p => W(p, () => document.querySelectorAll('#tab-duel .rm-peerlist li').length === 1)));
+  await D.evaluate(() => { document.querySelector('#tab-duel .rm-ask').click(); });
+  await W(E, () => !!document.querySelector('#tab-duel .rm-yes'));
+  await E.evaluate(() => { document.querySelector('#tab-duel .rm-yes').click(); });
+  const said = p => W(p, () => /Couldn't connect over the Wi-Fi/.test(document.querySelector('#tab-duel .rm-status').textContent), null, 30000).then(() => true, () => false);
+  const [sd, se] = await Promise.all([said(D), said(E)]);
+  const msg = await D.$eval('#tab-duel .rm-status', e => e.textContent);
+  check('no way through: the device that asked is told it could not connect over the Wi-Fi, not "Connecting…" for ever', sd, msg.slice(0, 160));
+  check('...in plain words, with what to try, and with no mention of a relay, a code or another network', /same Wi-Fi/.test(msg) && !/relay|code|room|different network/i.test(msg), msg);
+  check('the friend\'s device says so too', se);
   check('no page errors', !errs.length, errs.slice(0, 3).join(' | '));
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed`);

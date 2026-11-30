@@ -4,7 +4,7 @@
 //   (d) while the other player is away, the waiting player's screen says so, and recovers;
 //   (b) a device reloads mid-game and taps Rejoin (the saved game is replayed, the missing moves are sent again);
 //   (c) a device closes its tab and opens the app again later: Play a friend → the saved game → Rejoin;
-//   (e) a drop while the other player has an open question (a counterspell question), and while a game started with codes;
+//   (e) a drop while the other player has an open question (a counterspell question);
 // After each path both devices must be in the same game (id), have the same move count (what one sent the other has) and the same
 // fingerprint, and play must go on. Needs playwright, the :8800 server and Scryfall.
 const { chromium } = require('playwright');
@@ -208,23 +208,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await Promise.all(pages().map(p => wait(p, () => { const g = window.__isfVersus.duel.game; return g && !g.over && g.phase === 'mull' && window.__isfRemote.connected(); }, null, 40000))).catch(() => {});
     check('(h) ...Sam sees the request again and accepts: a new game starts on both devices', (await st(A)).phase === 'mull' && (await st(B)).phase === 'mull' && (await st(A)).id === (await st(B)).id);
   }
-
-  // ---- (g) a game that began with codes, not Nearby or a room: a drop mends itself too
-  const C = await open(await device('C'), 'C', deckA), D = await open(await device('D'), 'D', deckB);
-  for (const p of [C, D]) { await tap(p, '[data-tab=duel]'); await p.evaluate(() => { document.querySelector('#tab-duel .rm-other').open = true; }); await p.fill('#tab-duel .rm-name', p === C ? 'Cy' : 'Di'); await p.check('#tab-duel .rm-tick'); }
-  await tap(C, '#tab-duel .rm-invite'); await C.waitForSelector('#tab-duel .rm-mine', { state: 'attached', timeout: 30000 });
-  const inv = await C.$eval('#tab-duel .rm-mine', e => e.value);
-  await tap(D, '#tab-duel .rm-join'); await D.fill('#tab-duel .rm-theirs', inv); await tap(D, '#tab-duel .rm-reply'); await D.waitForSelector('#tab-duel .rm-mine', { state: 'attached', timeout: 30000 });
-  const rep = await D.$eval('#tab-duel .rm-mine', e => e.value);
-  await tap(C, '#tab-duel .rm-paste summary'); await C.fill('#tab-duel .rm-theirs', rep); await tap(C, '#tab-duel .rm-connect');
-  await Promise.all([C, D].map(p => wait(p, () => { const g = window.__isfVersus.duel.game; return g && g.remote != null && g.phase === 'mull' && window.__isfRemote.connected(); }, null, 40000)));
-  await tap(C, '#tab-duel .vs-keep'); await tap(D, '#tab-duel .vs-keep');
-  await Promise.all([C, D].map(p => wait(p, () => { const g = window.__isfVersus.duel.game; return g.phase === 'main' && !g.acting; }, null, 40000)));
-  A = C; B = D;
-  await C.evaluate(() => { const L = window.__isfRemote.state.link; if (L && L.ch) L.ch.close(); });
-  await sleep(5000);
-  await together('(g) a game begun with codes: after a drop both devices connect again by themselves (no new codes), same game and move count', 150000);
-  await playOn('(g) ...and play goes on');
 
   check('no page errors', !errs.length, errs.slice(0, 3).join(' | '));
   await b.close();
