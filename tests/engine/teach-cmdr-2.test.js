@@ -17,10 +17,15 @@ const MOUNTAIN = card('Mountain', 'Basic Land — Mountain', '{T}: Add {R}.', { 
 const DESERT = card('Test Desert', 'Land — Desert', '{T}: Add {C}.', { mana_cost: '', cmc: 0, produced_mana: ['C'] });
 const GEAR = card('Test Gizmo', 'Artifact', '{T}: Add {C}{C}{C}.', { mana_cost: '{2}', cmc: 2, produced_mana: ['C'] });
 const ISLAND = card('Island', 'Basic Land — Island', '{T}: Add {U}.', { mana_cost: '', cmc: 0, qty: 30, produced_mana: ['U'] });
+const PLAINS = card('Plains', 'Basic Land — Plains', '{T}: Add {W}.', { mana_cost: '', cmc: 0, qty: 30, produced_mana: ['W'] });
 const WIZ = card('Test Wizard', 'Creature — Human Wizard', '', { mana_cost: '{U}', cmc: 1, power: '1', toughness: '1', colors: ['U'] });
 const LEG = n => card(n, 'Legendary Creature — Elf', '', { mana_cost: '{1}', cmc: 1, power: '1', toughness: '1' });
-const NAMES = ['Extus, Oriq Overlord // Awaken the Blood Avatar', 'Kalamax, the Stormsire', 'Ketramose, the New Dawn', "Hashaton, Scarab's Fist", 'Inalla, Archmage Ritualist', 'Kethis, the Hidden Hand', 'Flubs, the Fool', 'Katara, Waterbending Master', 'Halana, Kessig Ranger', 'Jan Jansen, Chaos Crafter', 'Jaws, Relentless Predator', 'Jeska, Thrice Reborn', 'Gorma, the Gullet', 'Hazezon, Shaper of Sand', 'Kess, Dissident Mage'];
-const cards = NAMES.map(get).concat([BEAR, BIG, BOLT, FOREST, MOUNTAIN, DESERT, GEAR, ISLAND, WIZ, LEG('Elf One'), LEG('Elf Two'), LEG('Elf Three')]);
+const SORC = card('Test Lash', 'Sorcery', 'Test Lash deals 2 damage to any target.', { mana_cost: '{R}', cmc: 1, colors: ['R'] });
+const ASSN = card('Test Assassin', 'Creature — Human Assassin', '', { mana_cost: '{4}{B}{B}', cmc: 6, power: '3', toughness: '3', colors: ['B'] });
+const VAMP = card('Test Vampire', 'Creature — Vampire', '', { mana_cost: '{B}', cmc: 1, power: '1', toughness: '1', colors: ['B'] });
+const SWAMP = card('Swamp', 'Basic Land — Swamp', '{T}: Add {B}.', { mana_cost: '', cmc: 0, qty: 30, produced_mana: ['B'] });
+const NAMES = ['Ezio Auditore da Firenze', 'Gale, Waterdeep Prodigy', 'Grenzo, Dungeon Warden', 'Grolnok, the Omnivore', 'Evelyn, the Covetous', 'Haldan, Avid Arcanist', 'Extus, Oriq Overlord // Awaken the Blood Avatar', 'Kalamax, the Stormsire', 'Ketramose, the New Dawn', "Hashaton, Scarab's Fist", 'Inalla, Archmage Ritualist', 'Kethis, the Hidden Hand', 'Flubs, the Fool', 'Katara, Waterbending Master', 'Halana, Kessig Ranger', 'Jan Jansen, Chaos Crafter', 'Jaws, Relentless Predator', 'Jeska, Thrice Reborn', 'Gorma, the Gullet', 'Hazezon, Shaper of Sand', 'Kess, Dissident Mage'];
+const cards = NAMES.map(get).concat([BEAR, BIG, BOLT, FOREST, MOUNTAIN, DESERT, GEAR, ISLAND, PLAINS, WIZ, SORC, ASSN, VAMP, SWAMP, LEG('Elf One'), LEG('Elf Two'), LEG('Elf Three')]);
 const deck = G.buildDeck(cards, []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };
 let pass = 0, fail = 0;
@@ -269,6 +274,86 @@ T('Kethis: exile two legendary cards from the graveyard: the third may be cast f
 T('Kethis: two legendary cards alone: nothing to play, nothing exiled', () => {
   const g = bare(3); putOn(g, 'Kethis, the Hidden Hand'); lands(g, 2); g.graveyard = [inst(g, 'Elf One'), inst(g, 'Elf Two')];
   G.useAbilities(g); check('nothing exiled', g.exile.length === 0 && g.graveyard.length === 2);
+});
+
+T('Ezio: Assassin spells have freerunning {B}{B} after an Assassin or your commander dealt combat damage this turn', () => {
+  const g = bare(3); g.hand = [inst(g, 'Test Assassin')]; const c0 = G.effectiveCost(g, g.hand[0]);
+  putOn(g, 'Ezio Auditore da Firenze'); g.freerunTurn = g.turn; const c1 = G.effectiveCost(g, g.hand[0]);
+  check('full price without Ezio: six mana', c0.generic + c0.pips.length === 6, JSON.stringify(c0));
+  check('freerunning {B}{B} with Ezio', c1.generic === 0 && c1.pips.length === 2, JSON.stringify(c1));
+  g.freerunTurn = null; const c2 = G.effectiveCost(g, g.hand[0]);
+  check('no combat damage this turn: full price', c2.generic + c2.pips.length === 6, JSON.stringify(c2));
+});
+T('Ezio: combat damage to a player with 10 or less life, pay {W}{U}{B}{R}{G}: that player loses the game', () => {
+  const [g, b] = oppBoard(); putOn(g, 'Ezio Auditore da Firenze'); for (const n of ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest']) putOn(g, n); b.life = 5; g.combatDone = false;
+  G.combat(g); G.flushLeaves(g, []);
+  check('the opponent lost the game', G.matchOver(g) || b.dead || b.life <= 0, 'life ' + b.life + ' over ' + G.matchOver(g));
+  const [h, c] = oppBoard(); putOn(h, 'Ezio Auditore da Firenze'); for (const n of ['Plains', 'Island', 'Swamp', 'Mountain']) putOn(h, n); c.life = 30; h.combatDone = false;
+  G.combat(h); G.flushLeaves(h, []);
+  check('three damage only (no mana / too much life): not lost', !G.matchOver(h) && !c.dead && c.life > 0, 'life ' + c.life);
+});
+
+T('Gale: casting an instant from your hand casts a sorcery from your graveyard; it is exiled afterwards', () => {
+  const [g, b] = oppBoard(); putOn(g, 'Gale, Waterdeep Prodigy'); lands(g, 2, 'Mountain'); g.hand = [inst(g, 'Test Bolt')]; g.graveyard = [inst(g, 'Test Lash')]; const l0 = b.life;
+  G.castCard(g, g.hand[0], true); G.flushLeaves(g, []);
+  check('Bolt 3 + Lash 2 damage', b.life === l0 - 5, l0 + ' -> ' + b.life);
+  check('the Lash is exiled, not in the graveyard', g.exile.some(i => i.card.name === 'Test Lash') && !g.graveyard.some(i => i.card.name === 'Test Lash'), 'exile ' + g.exile.length);
+});
+T('Gale: an instant in the graveyard is not cast by an instant (other type only)', () => {
+  const [g, b] = oppBoard(); putOn(g, 'Gale, Waterdeep Prodigy'); lands(g, 2, 'Mountain'); g.hand = [inst(g, 'Test Bolt')]; g.graveyard = [inst(g, 'Test Bolt')]; const l0 = b.life;
+  G.castCard(g, g.hand[0], true); G.flushLeaves(g, []);
+  check('only the one Bolt', b.life === l0 - 3, l0 + ' -> ' + b.life);
+});
+
+T('Grenzo: {2}: the bottom card goes to the graveyard; a creature with power <= Grenzo\'s comes onto the battlefield', () => {
+  const g = bare(3); const gr = putOn(g, 'Grenzo, Dungeon Warden'); lands(g, 2); lib(g, 'Forest', 2); g.library.push(inst(g, 'Grizzly Bears')); g.combatDone = true;
+  G.useAbilities(g); G.flushLeaves(g, []);
+  check('the Bears (power 2) entered', g.battlefield.some(q => q.card.name === 'Grizzly Bears'), g.battlefield.map(q => q.card.name).join(','));
+  check('it was the bottom card', g.library.length === 2 && g.library.every(i => i.card.name === 'Forest'));
+  const h = bare(3); putOn(h, 'Grenzo, Dungeon Warden'); lands(h, 2); lib(h, 'Forest', 2); h.library.push(inst(h, 'Big Dragon')); h.combatDone = true;
+  G.useAbilities(h); G.flushLeaves(h, []);
+  check('a 6-power Dragon stays in the graveyard', !h.battlefield.some(q => q.card.name === 'Big Dragon') && h.graveyard.some(i => i.card.name === 'Big Dragon'));
+});
+
+T('Grolnok: a permanent card milled is exiled with a croak counter and may be played from exile', () => {
+  const g = bare(3); putOn(g, 'Grolnok, the Omnivore'); lands(g, 2); lib(g, 'Forest', 1); g.library.unshift(inst(g, 'Test Bolt')); g.library.unshift(inst(g, 'Grizzly Bears'));
+  G.applyEffects(g, [{ type: 'mill', n: 2 }], null, [], null);
+  const bears = g.exile.find(i => i.card.name === 'Grizzly Bears');
+  check('the Bears are exiled with a croak counter', bears && bears.exCtr === 'croak' && !g.graveyard.some(i => i.card.name === 'Grizzly Bears'));
+  check('an instant stays in the graveyard', g.graveyard.some(i => i.card.name === 'Test Bolt') && !g.exile.some(i => i.card.name === 'Test Bolt'));
+  G.castPhase(g);
+  check('the Bears were cast from exile', g.battlefield.some(q => q.card.name === 'Grizzly Bears'), g.battlefield.map(q => q.card.name).join(','));
+});
+T('Grolnok: without Grolnok a milled card goes to the graveyard', () => {
+  const g = bare(3); lib(g, 'Grizzly Bears', 1); G.applyEffects(g, [{ type: 'mill', n: 1 }], null, [], null);
+  check('graveyard', g.graveyard.length === 1 && g.exile.length === 0);
+});
+
+T('Evelyn: she or another Vampire entering exiles the top card of each player\'s library with a collection counter', () => {
+  const [g, b] = oppBoard(); lib(g, 'Forest', 2); lib(b, 'Grizzly Bears', 2);
+  G.enterWithTriggers(g, inst(g, 'Evelyn, the Covetous'), {}, []); G.flushLeaves(g, []); G.useAbilities(g);
+  const ex = g.exile.concat(b.exile).filter(i => i.exCtr === 'collection');
+  check('two cards exiled with collection counters (one from each library)', ex.length === 2 && g.library.length === 1 && b.library.length === 1, ex.length + ' ' + g.library.length + ' ' + b.library.length);
+  G.enterWithTriggers(g, inst(g, 'Test Vampire'), {}, []); G.flushLeaves(g, []); G.useAbilities(g);
+  check('another Vampire does it too', g.exile.concat(b.exile).filter(i => i.exCtr === 'collection').length === 4);
+  const g2 = bare(3), b2 = bare(4); G.linkMatch(g2, b2); lib(g2, 'Forest', 2); lib(b2, 'Grizzly Bears', 2); G.enterWithTriggers(g2, inst(g2, 'Evelyn, the Covetous'), {}, []); G.enterWithTriggers(g2, inst(g2, 'Grizzly Bears'), {}, []); G.flushLeaves(g2, []);
+  check('a non-Vampire does not', g2.exile.length + b2.exile.length === 2);
+});
+T('Evelyn: once each turn one exiled card may be played, with mana of any color', () => {
+  const [g, b] = oppBoard(); putOn(g, 'Evelyn, the Covetous'); lands(g, 3); lib(g, 'Forest', 2); lib(b, 'Test Bolt', 2);
+  G.applyEffects(g, [{ type: 'tc2Evelyn' }], null, [], null); G.applyEffects(g, [{ type: 'tc2Evelyn' }], null, [], null);
+  G.castPhase(g);
+  const granted = g.hand.filter(i => i.temp != null && i.anyMana), cast = g.graveyard.concat(g.exile).filter(i => i.card.name === 'Test Bolt' || i.card.name === 'Forest');
+  check('one Bolt was played from exile, the other stays (once each turn)', g.exile.filter(i => i.card.name === 'Test Bolt').length === 1 && g.exile.length === 3, g.exile.map(i => i.card.name).join(','));
+  check('Evelyn\'s permission was used once (g.tc2EvelynTurn)', g.tc2EvelynTurn === g.turn);
+});
+
+T('Haldan: a noncreature card exiled with a fetch counter may be played with mana of any color; a creature may not', () => {
+  const g = bare(3); putOn(g, 'Haldan, Avid Arcanist'); lands(g, 1, 'Forest'); const bolt = inst(g, 'Test Bolt'), bear = inst(g, 'Grizzly Bears');
+  for (const i of [bolt, bear]) { i.exCtr = 'fetch'; i.exBy = g; g.exile.push(i); }
+  G.castPhase(g);
+  check('the Bolt is playable (cast with a Forest: any color)', !g.exile.includes(bolt), g.exile.map(i => i.card.name).join(','));
+  check('the creature stays in exile', g.exile.includes(bear));
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
