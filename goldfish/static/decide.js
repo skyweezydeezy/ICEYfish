@@ -213,7 +213,7 @@
     if (multi) {
       if (typeof d.pick === 'number') { max = Math.min(d.pick, opts.length); min = d.upTo ? 0 : max; if (opts.length <= d.pick && !d.upTo) return null;  if (d.min != null) min = Math.min(d.min, max); }
       else { max = opts.length; min = defs.length ? 1 : 0; }
-    } else if (opts.length === 1 && !optional) return null;
+    } else if (opts.length === 1 && !optional && !d.pain) return null;          // d.pain: a person always chooses the mana of a pain land, even with one
     const src = srcOf(d, g), sn = src ? src.name : null, owner = p => (m && m.players ? m.players.find(x => x.battlefield.includes(p)) : null) || g;
     const q = { kind: d.kind, what: d.what || null, seat: g.pid, multi, min, max, optional, source: src, none: null, title: '', text: '', options: [], def: [] };
     opts.forEach((o, k) => {
@@ -235,6 +235,7 @@
       else if (d.kind === 'shock') { item.name = o === 'pay' ? `Pay ${d.life} life` : 'Enter tapped'; item.note = o === 'pay' ? `it enters untapped · you go to ${g.life - d.life} life` : 'no life paid · it can\'t tap for mana this turn'; }
       else if (d.kind === 'tax') { item.name = o === 'pay' ? `Pay {${d.cost}}` : 'Do not pay'; item.note = o === 'pay' ? `you have ${G.allUnits(g).length} untapped mana` : taxThen(d, g, m); }          // T-080: "unless that player pays"
       else if (d.kind === 'may') { item.name = o === 'yes' ? d.yes || 'Yes' : d.no || 'No'; if (o === 'yes' && d.yesWhy) { item.disabled = true; item.note = d.yesWhy; } }          // T-090: a plain "you may" (Sylvan Library)
+      else if (d.kind === 'color' && d.pain) { item.name = o === 'C' ? 'Colorless {C}' : (G.COLOR_NAME[o] || o) + ' {' + o + '}'; item.note = d.pain.cols.has(o) ? (d.pain.life ? `pay ${d.pain.dmg} life` : `${d.pain.dmg} damage to you`) : 'no damage'; if (o === d.def) item.note += ' · the autopilot\'s pick'; }          // a pain land: which mana
       else if (d.kind === 'color') { item.name = d.basic ? { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' }[o] + ' (' + (G.COLOR_NAME[o] || o) + ')' : G.COLOR_NAME[o] || o; const n = (d.counts || {})[o] || 0; item.note = `${n} card${n === 1 ? '' : 's'} left in your library and hand`; }
       else if (d.kind === 'player') { item.name = m && m.names ? m.names[o.pid] : 'Opponent'; item.owner = o.pid; item.note = `${o.life} life · ${o.hand.length} card${o.hand.length === 1 ? '' : 's'} in hand · ${o.battlefield.filter(p => G.isCreaturePerm(p)).length} creatures`; }
       else if (d.kind === 'x' && d.what === 'squad') { item.name = o ? `Pay squad ${o === 1 ? 'once' : o + ' times'}` : 'Don\'t pay squad'; item.note = o ? `${o} token cop${o === 1 ? 'y' : 'ies'} of it as it enters` : 'just the card'; }
@@ -373,6 +374,9 @@
       q.title = `${sn || 'Spell'}: choose an opponent`;
       q.text = 'It targets an opponent. ★ is the player you are facing this turn (the autopilot\'s pick).';
       if (src) { q.spell = src; q.spellNote = 'resolving'; }
+    } else if (d.kind === 'color' && d.pain) {                                                            // a pain land, a Talisman: which mana is made (colorless costs nothing)
+      q.title = `${sn || 'This land'}: which mana?`;
+      q.text = `Tapping it for colorless mana costs nothing; for a color it ${d.pain.life ? 'costs you ' + d.pain.dmg + ' life' : 'deals ' + d.pain.dmg + ' damage to you'}. ★ is the autopilot's pick.`;
     } else if (d.kind === 'color') {                                                                      // "As ~ enters, choose a color": Caged Sun, Utopia Sprawl, the Thriving lands
       q.title = d.basic ? `${sn || 'This land'}: choose a basic land type` : `${sn || 'This permanent'}: choose a color`;
       q.text = d.basic ? 'As it enters you choose a basic land type. The land is that type, so it taps for that color (and only that color).' : 'As it enters it names a color, and plays with that color from now on. ★ is the autopilot\'s pick: the color most of your remaining cards have.';
@@ -425,7 +429,7 @@
       if (st.length) q.stack = st.map(x => ({ name: x.card ? x.card.name : 'An ability', card: x.card, kind: x.kind, text: x.text || '', who: x.pid === g.pid ? 'You' : (m && m.names ? m.names[x.pid] : 'Opponent') })); }
     if (!q.optional) q.none = null;
     // every option the same card (two Swamps for Cultivate's battlefield half, five identical Soldier tokens): there is nothing to choose
-    if (!q.optional && q.min === q.max && new Set(q.options.map(o => [o.name, o.note, o.owner].join('|'))).size === 1) return null;
+    if (!d.pain && !q.optional && q.min === q.max && new Set(q.options.map(o => [o.name, o.note, o.owner].join('|'))).size === 1) return null;
     q.sig = [d.kind, d.what || '', min, max, q.options.map(o => o.name + (o.iid == null ? '' : '#' + o.iid)).join('|')].join('/');
     return q;
   }
