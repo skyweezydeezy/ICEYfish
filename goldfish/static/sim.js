@@ -103,7 +103,7 @@
   // "Spend this mana only to cast ...": the mana a permanent makes for anything (base) and the mana it makes only for some spells (restrict)
   function restrictParse(text) {
     const lines = text.split('\n');
-    const rl = lines.map(l => l.match(/^((?:\{[^}]+\})*(?:, )?)\{T\}(?:, Pay 1 life)?: Add ([^.]+)\. Spend this mana only (?:to cast |on )(.+?)(?:, and that spell can't be countered)?\.(?: Activate only if you control (\w+) or more lands\.)?$/i)).find(Boolean);
+    const rl = lines.map(l => l.match(/^((?:\{[^}]+\})*(?:, )?)\{T\}(?:, Pay \d+ life)?: Add ([^.]+)\. Spend this mana only (?:to cast |on )(.+?)(?:, and that spell can't be countered)?\.(?: Activate only if you control (\w+) or more lands\.)?$/i)).find(Boolean);
     if (!rl || /for each/i.test(rl[2])) return null;
     const w = rl[3].toLowerCase(); let R = null;
     if (/^colorless eldrazi spells/.test(w)) R = { k: 'eldrazi', abil: /abilities/.test(w) };
@@ -114,6 +114,7 @@
     else if (/^colorless spells/.test(w)) R = { k: 'colorless' };
     else if (/^artifact spells/.test(w)) R = { k: 'artifact' };
     else if (/^an instant or sorcery spell/.test(w)) R = { k: 'instantSorcery' };
+    else if (/^spells you don't own/.test(w)) R = { k: 'notOwned' };          // CT43: Thieving Varmint (a spell cast from the other player's cards: inst.foreign)
     else if (/^a planeswalker spell/.test(w)) R = { k: 'planeswalker' };          // T-139: Commodore Guff's Wizard token
     else if (/^an? (\w+) spell$/.test(w)) R = { k: 'type', t: w.match(/^an? (\w+) spell$/)[1], anySpell: true };
     if (!R) return null;
@@ -122,7 +123,8 @@
     R.colors = pr.colors; R.amount = pr.amount - paid; R.needLands = paid ? paid : 0; R.minLands = rl[4] ? (NUM[rl[4].toLowerCase()] || +rl[4]) : 0;
     const bl = lines.filter(l => l !== rl[0] && /^\{T\}: Add /i.test(l)).map(l => parseAdd(l)).filter(Boolean);
     const base = bl.length ? { colors: new Set(bl.flatMap(b => [...b.colors])), amount: Math.max(...bl.map(b => b.amount)) } : null;
-    return { base, restrict: R };
+    const lf = rl[0].match(/\{T\}, Pay (\d+) life/i); if (/any one color/i.test(rl[2])) R.one = true;          // CT43: "two mana of any one color": the units share one colour
+    return { base, restrict: R, life: lf ? +lf[1] : 0 };          // life: "Pay N life" is part of the restricted ability only, never of the {T}: Add {C} beside it
   }
   // is the spell (or the ability) being paid for one that restricted mana can pay?
   function restrictOk(g, R, ctx) {
@@ -132,6 +134,7 @@
     const a = ctx.card.a, c = ctx.card;
     switch (R.k) {
       case 'anySpell': return true;          // T-145 CT35: Klauth (spells only, no abilities)
+      case 'notOwned': return !!ctx.foreign;          // CT43: Thieving Varmint: spells you don't own
       case 'notHand': return !g.hand.includes(ctx) || ctx.temp != null || !!ctx.foreign;          // Mm'menon, the Right Hand: a spell cast from anywhere other than your hand (the top of the library, the graveyard, exile, the command zone)
       case 'artSpell': return a.isArtifact;          // T-145 CT35: Karn, Legacy Reforged (can't cast nonartifact spells)
       case 'creature': return a.isCreature;
@@ -4639,9 +4642,24 @@
       if (m) { const pr = parseAdd(m[0]); if (pr) { a.produce = pr; if (/sacrifice/i.test(m[0])) a.sacMana = true; if (!/\{T\}/i.test(m[0])) a.noTapMana = true; if (a.produce) { const tp = text.match(/(?:^|\n)\{T\}, pay (\d+) life: add/i) || text.match(/(?:^|\n)\{T\}: add [^\n]*?deals? (\d+) damage to you/i) || text.match(/(?:^|\n)\{T\}: add [^\n]*?each player loses (\d+) life/i); if (tp) { a.tapPain = +tp[1]; if (/each player loses/i.test(m[0])) a.tapOpp = +tp[1]; } } } }          // Eldrazi Spawn: no {T}, so summoning sickness does not stop it
     }
     if (a.fodderMana) { const F = a.fodderMana; if (!a.produce || !a.isLand) a.produce = { colors: F.colors || new Set(COLORS), amount: F.amount }; else if (F.colors) a.produce = Object.assign({}, a.produce, { colors: F.colors, amount: F.amount }); }          // T-097: the mana it makes (manaUnits adds the permanent it taps)
+    if (!a.isLand && !a.produce) {          // CT43: mana abilities with a cost the {T}: Add forms do not read
+      const lm = text.match(/(?:^|\n)Pay (\d+) life: Add (\{[WUBRGC]\}|one mana of any color)\.?(?=\n|$)/i);          // Treasonous Ogre: no {T}, 3 life for each {R}, as often as you like
+      if (lm) { a.lifeMana = +lm[1]; a.produce = parseAdd('add ' + lm[2]); a.noTapMana = true; }
+      if (/(?:^|\n)(?:Grand Summon — )?\{T\}: Add one mana of any color\. When you next cast a creature spell this turn, that creature enters with two additional \+1\/\+1 counters on it\.?(?=\n|$)/i.test(text)) { a.yunaGrand = 2; a.produce = { colors: new Set(COLORS), amount: 1 }; }          // Yuna, Grand Summoner: the mana, and the counters on the next creature that enters this turn (g.nextCreatureCounter)
+      const hm = text.match(/(?:^|\n)\{T\}, Pay (\d+) life, Tap X untapped tokens you control: Add X mana in any combination of colors\.?(?=\n|$)/i);          // Hazel of the Rootbloom: X is the number of tokens tapped
+      if (hm) { a.xTapMana = +hm[1]; a.tapPain = +hm[1]; a.produce = { colors: new Set(COLORS), amount: 1 }; }
+    }
+    if (a.produce && !a.fetch) {          // CT43: a mana ability whose amount or colour depends on the game: Sarevok's Tome (the initiative), Muraganda Raceway (max speed), River of Tears (a land played this turn)
+      const cm = [], base = (m, k) => { const b = parseAdd('add ' + m[1]); if (b && k === 0) a.produce = Object.assign({}, a.produce, { colors: b.colors, amount: b.amount }); };
+      let m;
+      if ((m = text.match(/(?:^|\n)\{T\}: Add ([^.\n]*)\. If you have the initiative, add ([^.\n]*?) instead\./i))) { base(m, 0); cm.push({ when: 'initiative', produce: parseAdd('add ' + m[2]) }); }
+      if ((m = text.match(/(?:^|\n)\{T\}: Add ([^.\n]*)\. If you played a land this turn, add ([^.\n]*?) instead\./i))) { base(m, 0); cm.push({ when: 'landPlayed', produce: parseAdd('add ' + m[2]) }); }
+      if (/start your engines/i.test(text) && (m = text.match(/(?:^|\n)Max speed — \{T\}: Add ([^.\n]*)\./i))) cm.push({ when: 'maxSpeed', produce: parseAdd('add ' + m[1]) });
+      if (cm.length && cm.every(c => c.produce)) a.condMana = cm;
+    }
     { const pm = text.match(/(?:^|\n)\{T\}: Add \{[WUBRGC]\} for each ([^.\n]+?)\.?(?=\n|$)/i), per = pm && manaPer(pm[1]);          // Gaea's Cradle, Elvish Archdruid, Priest of Titania, Gyre Sage
       if (per && a.produce) a.produce = Object.assign({}, a.produce, { per, floor: /(?:^|\n)\{T\}: Add (?:\{[WUBRGC]\})+\.?(?=\n|$)/i.test(text) ? 1 : 0 }); }
-    { const rp = !a.fetch && restrictParse(text); if (rp) a.produce = Object.assign(rp.base ? { colors: rp.base.colors, amount: rp.base.amount } : { colors: rp.restrict.colors, amount: 0 }, { restrict: rp.restrict }); }          // Cavern of Souls, Eldrazi Temple, Mishra's Workshop, Castle Garenbrig: mana only for some spells
+    { const rp = !a.fetch && restrictParse(text); if (rp) { a.produce = Object.assign(rp.base ? { colors: rp.base.colors, amount: rp.base.amount } : { colors: rp.restrict.colors, amount: 0 }, { restrict: rp.restrict }); if (rp.life && rp.base) { a.restrictPain = rp.life; a.tapPain = 0; } } }          // a land or creature that also taps for painless {C}: the life belongs to the restricted mana alone (a source with no other mana keeps its tap cost: Memory of Toshiro, Thieving Varmint)          // Cavern of Souls, Eldrazi Temple, Mishra's Workshop, Castle Garenbrig: mana only for some spells
     { const pm = a.produce && !a.produce.restrict && !a.fetch && painModeParse(text, a.produce.colors, tl);          // Pain lands, Talismans, Hashep Oasis, Tarnished Citadel...: {T}: Add {C} and a second ability for colours that costs life or damage. The cost belongs to the coloured mana only
       if (pm) { a.painMode = pm; a.tapPain = 0; a.produce = Object.assign({}, a.produce, { colors: new Set([...pm.free, ...pm.cols]) }); } }
     if (a.urzaSaga && !a.produce) a.produce = { colors: new Set(['C']), amount: 1 };                          // Urza's Saga, chapter I
@@ -4852,7 +4870,18 @@
   }
 
   // ---------- Paying mana ----------
+  // CT43: units that share one colour ("Add two mana of any one color": u.one is the shared group): each group is tried one colour at a time, then the plain matching below runs
   function canPay(cost, units) {
+    let tags = null; for (const u of units) if (u.one) (tags || (tags = new Set())).add(u.one);
+    return tags ? payOne(cost, units, [...tags], 0) : canPay0(cost, units);
+  }
+  function payOne(cost, units, tags, k) {
+    if (k === tags.length) return canPay0(cost, units);
+    const t = tags[k], cs = new Set(); for (const u of units) if (u.one === t) u.colors.forEach(c => cs.add(c));
+    for (const c of cs) { const nu = units.map(u => u.one === t ? Object.assign({}, u, { colors: new Set([c]), one: null }) : u); nu.wbAdded = units.wbAdded; const r = payOne(cost, nu, tags, k + 1); if (r) return r; }
+    return null;
+  }
+  function canPay0(cost, units) {
     if (cost.h2 && cost.h2.length) {          // {2/W} (CR 107.4e): {W}, or {2} when that is how it can be paid; the cheaper way first
       const rest = cost.h2.slice(1), base = { generic: cost.generic, pips: cost.pips, x: cost.x };
       if (rest.length) base.h2 = rest;
@@ -4866,7 +4895,7 @@
     if (cost.generic + cost.pips.length > n) return null;
     const pips = cost.pips.map((p, i) => ({ p, i })).sort((x, y) => x.p.length - y.p.length);
     const match = new Array(n).fill(-1);
-    const flex = units.map(u => u.colors.size + (u.src && u.src.sacMana ? 10 : 0) + (u.led ? 20 : 0) + (u.wb ? (u.wbFree ? -0.5 : 5) : 0));          // sacrificed sources and Lion's Eye Diamond last
+    const flex = units.map(u => u.colors.size + (u.src && u.src.sacMana ? 10 : 0) + (u.led ? 20 : 0) + (u.wb ? (u.wbFree ? -0.5 : 5) : 0) + (u.src && u.src.lifePay ? 15 : 0) + (u.xtap ? 8 : 0));          // sacrificed sources and Lion's Eye Diamond last
     function tryPip(pi, seen) {
       const allowed = pips[pi].p;
       const order = [];
@@ -5725,6 +5754,15 @@
     if (F.tap) { const f = pool.find(q => !taken.has(q)); if (f) { taken.add(f); units.push({ src: p, colors: cols, fodder: f, pool }); } return; }
     for (const f of pool) if (!taken.has(f)) { taken.add(f); for (let k = 0; k < F.amount; k++) units.push({ src: { pseudo: true, fodderOf: p, produce: p.produce }, colors: cols, fodder: f, pool }); }          // no {T}: the permanent is not tapped, each cost makes mana
   }
+  // CT43: Hazel of the Rootbloom, "{T}, Pay 2 life, Tap X untapped tokens you control: Add X mana in any combination of colors." One unit for each untapped token (any colour): the payment chooses X by
+  // the units it takes. The Hazel unit list is one source, so the {T} and the life are paid once however many tokens are tapped; a token that makes mana itself is not counted (tapping a Treasure would lose it).
+  function xTapUnits(g, p, info, taken, units) {
+    if (!g.ask && g.life <= p.card.a.xTapMana) return;          // the autopilot never pays its last life
+    const makesMana = q => q.produce && !q.tapped && !q.held && !(q.sick && isCreaturePerm(q) && !info.abilityHaste && !hasKw(g, q, 'haste') && !q.card.a.noTapMana);
+    const pool = g.battlefield.filter(q => q !== p && q.token && !q.tapped && !q.phased && !makesMana(q) && !q.card.a.fodderMana && !q.card.a.xTapMana && !taken.has(q))
+      .sort((x, y) => ((y.sick ? 1 : 0) - (x.sick ? 1 : 0)) || (creatureValue(g, x) - creatureValue(g, y)) || (x.iid - y.iid));
+    for (const f of pool) { taken.add(f); units.push({ src: p, colors: ANY_COLOR, fodder: f, pool, xtap: true }); }
+  }
   // T-104: waterbend {N}: "While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}." Every untapped artifact and creature you control is a unit
   // that pays one generic mana by being tapped (summoning sickness does not matter, it is not a {T} cost); one that makes mana now counts as that mana instead. The autopilot taps what it
   // does not need first: a creature that cannot attack (and is not needed to block) or a plain artifact, then mana, and a creature it would use last (freeOnly leaves those out).
@@ -5750,10 +5788,10 @@
     for (const [t, c] of Object.entries(BASIC_TYPES)) if (new RegExp('\\b' + t + '\\b').test(tl || '')) free.add(c);          // the reminder text is gone from the text: a Forest type is the painless {G} (Murmuring Bosk)
     if (!free.size) return null;
     for (const l of lines) {
-      const m = l.match(/^\{T\}(?:, Pay (\d+) life)?: Add ((?:\{[WUBRG]\}(?: or )?)+|one mana of any color)\.(?: (?:This [a-z ]+|~) deals (\d+) damage to you\.)?$/i);
+      const m = l.match(/^\{T\}(?:, Pay (\d+) life)?: Add ((?:\{[WUBRG]\}(?: or )?)+|one mana of any color)\.(?: (?:This [a-z ]+|~) deals (\d+) damage to you\.)?(?: Activate only if you control an (artifact)\.)?$/i);          // CT43: Spire of Industry: the coloured ability needs an artifact
       if (!m || (!m[1] && !m[3])) continue;
       const cols = /any color/i.test(m[2]) ? [...(had || ANY_COLOR)].filter(c => c !== 'C' && !free.has(c)) : (m[2].match(/[WUBRG]/g) || []).filter(c => !free.has(c));
-      if (cols.length) return { cols: new Set(cols), free, dmg: +(m[1] || m[3]), life: !!m[1] };
+      if (cols.length) return { cols: new Set(cols), free, dmg: +(m[1] || m[3]), life: !!m[1], gate: m[4] ? m[4].toLowerCase() : null };
     }
     return null;
   }
@@ -5766,7 +5804,13 @@
     const moon = !fxT && (info.moonSeen || otherPlayers(g).some(o => bfInfo(o).moonSeen)) ? moonOf(g) : null;          // Blood Moon (layers off)
     const fodTaken = new Set();          // T-097: the permanents already promised as the "tap an untapped ..." cost of another source
     for (const p of info.producers) {
+      if (p.card.a.lifeMana && p.produce && !p.phased && !p.held && !(abilAny && abilBlocked(g, p, true))) {          // CT43: Treasonous Ogre: "Pay 3 life: Add {R}": no {T}, one unit per payment, each costing the life (the autopilot never pays its last life)
+        const n = p.card.a.lifeMana, cap = Math.min(10, Math.floor((g.ask ? g.life : g.life - 1) / n));
+        for (let k = 0; k < cap; k++) units.push({ src: { pseudo: true, lifePay: n, perm: p, produce: p.produce }, colors: p.produce.colors });
+        continue;
+      }
       if (p.tapped || p.held || !p.produce) continue;          // held: kept untapped for a counterspell
+      { const cmn = p.card.a.condMana; if (cmn) { if (p.produce0 === undefined) p.produce0 = p.produce; const hit = cmn.find(c => c.when === 'initiative' ? g.initiative : c.when === 'landPlayed' ? g.landsPlayedThisTurn > 0 : (g.speed || 0) >= 4); p.produce = hit ? Object.assign({}, p.produce0, hit.produce) : p.produce0; } }          // CT43: the amount or colour it makes now
       { const pl = p.card.a.produceLevel; if (pl && ((p.level || 0) < pl.min || (pl.max != null && (p.level || 0) > pl.max))) continue; }          // level up: its mana ability is not there yet (Joraga Treespeaker below level 1)
       if (g.opp && g.opp.splendorSeen && isCreaturePerm(p) && splendored(g)) continue;
       if (stony && (p.card.a.isArtifact || p.sacMana && p.token)) continue;                              // Stony Silence (Treasures too)
@@ -5774,7 +5818,8 @@
       if (moon && p.asLand && !isBasicLand(p)) { units.push({ src: p, colors: new Set([moon]) }); continue; }          // Blood Moon: a Mountain (layers off)
       if (p.sick && isCreaturePerm(p) && !info.abilityHaste && !hasKw(g, p, 'haste') && !p.card.a.noTapMana) continue;
       let lfx = null; if (fxT && p.asLand) { lfx = landFx(g, p, g); if (lfx.lost) { units.push({ src: p, colors: info.landsAnyColor ? ANY_COLOR : lfx.blight ? new Set([...landTypeColors(lfx.types), 'C']) : landTypeColors(lfx.types) }); continue; } }          // Blood Moon: only the mana of its new type (305.7); an ability granted to every land (Great Divide Guide) is layer 6 and still there
-      if (p.card.a.fodderMana) { fodderUnits(g, p, info, fodTaken, units); continue; }          // T-097: Springleaf Drum and the others: {T}, tap an untapped creature you control
+      if (p.card.a.fodderMana) { fodderUnits(g, p, info, fodTaken, units); continue; }
+      if (p.card.a.xTapMana) { xTapUnits(g, p, info, fodTaken, units); continue; }          // CT43: Hazel of the Rootbloom          // T-097: Springleaf Drum and the others: {T}, tap an untapped creature you control
       if (p.card.a.metalMana && g.battlefield.filter(q => artOn(g, q)).length < 3) continue;          // Mox Opal: metalcraft
       if (p.produce.dynamic === 'colors') { info.colors.forEach(c => units.push({ src: p, colors: new Set([c]) })); continue; }   // Faeburrow Elder
       let cols = ((info.landsAnyColor || (!fxT && info.landsEveryType)) && p.asLand) ? ANY_COLOR : fxT ? (lfx && lfx.applied.length ? landColorsPlus(p.produce.colors, lfx.types) : p.produce.colors) : (info.allSwamps && p.asLand && !p.produce.colors.has('B')) ? new Set([...p.produce.colors, 'B', ...(info.allForests ? ['G'] : [])]) : (info.allForests && p.asLand && !p.produce.colors.has('G')) ? new Set([...p.produce.colors, 'G']) : p.produce.colors;          // Urborg: every land also taps for {B}; Dryad: every basic type (layer 4); Wrenn: any colour
@@ -5790,7 +5835,10 @@
       }
       if (info.lute && p.asLand && g._payFor && g._payFor.card && !g._payFor.abilityOf && g._payFor.card.a.isInstantSorcery) { units.push({ src: p, colors: ANY_COLOR }, { src: p, colors: ANY_COLOR }); continue; }          // Resonating Lute
       if (info.landAnyAura && p.asLand && (tableHas(g, 'landAnyColor') && g.battlefield.some(q => q.card.a.landAnyColor && q.attachedTo === p.iid))) { for (let k = 0; k < (p.produce.amount || 1); k++) units.push({ src: p, colors: ANY_COLOR }); continue; }          // Abundant Growth
-      { const R = p.produce.restrict; if (R && restrictOk(g, R, g._payFor) && !(R.minLands && info.lands < R.minLands) && !(R.needLands && g.battlefield.filter(q => q.asLand && !q.tapped && q !== p).length < R.needLands)) { for (let k = 0; k < R.amount; k++) units.push({ src: p, colors: R.colors }); continue; } }          // restricted mana for a spell it may pay for (Castle Garenbrig's six {G} net of its {2}{G}{G})
+      { const R = p.produce.restrict; if (R && restrictOk(g, R, g._payFor) && !(R.minLands && info.lands < R.minLands) && !(R.needLands && g.battlefield.filter(q => q.asLand && !q.tapped && q !== p).length < R.needLands)) {
+        const rpn = p.card.a.restrictPain, free = rpn ? new Set(p.produce.colors) : null, one = R.one ? {} : null;          // CT43: Great Hall of the Biblioplex, Corrupted Crossroads: {C} is free, a colour costs the life and may be spent on those spells only (the unit's pain, chosen like a pain land's)
+        for (let k = 0; k < R.amount; k++) { const u = { src: p, colors: rpn ? new Set([...free, ...R.colors]) : R.colors }; if (rpn) u.pain = { free, cols: new Set([...R.colors].filter(c => !free.has(c))), dmg: rpn, life: true }; if (one) u.one = one; units.push(u); }          // Thieving Varmint: "two mana of any one color": the two units share one colour (canPay, payAssign)
+        continue; } }          // restricted mana for a spell it may pay for (Castle Garenbrig's six {G} net of its {2}{G}{G})
       for (let k = 0, n = (p.produce.per ? perAmount(g, p) : p.produce.amount) + (info.goldspan && p.sacMana && p.token && /Treasure/.test(p.card.name || '') ? 1 : 0); k < n; k++) units.push({ src: p, colors: p.card.a.tendo && !(p.charge > 0) ? new Set(['C']) : cols });          // Goldspan Dragon: Treasures make two
       if (p.card.a.druidUntap && !p.druidUsed && toughnessOf(g, p) >= 2) units.push({ src: p, colors: cols, druid: true });          // Devoted Druid: a -1/-1 counter to untap, once
       if (info.forestDouble && p.asLand && landIs(g, p, 'Forest')) units.push({ src: p, colors: new Set(['G']) });          // Nissa, Who Shakes the World: a Forest taps for an additional {G}
@@ -5890,7 +5938,7 @@
     if (!g.dry && tableHas(g, 'wallMana')) for (const q of g.battlefield) if (q.card.a.wallMana && q.wallTurn !== g.turn && toughnessOf(g, q) > 1 && !abilBlocked(g, q, true)) units.push({ src: { pseudo: true, wallOf: q, produce: { colors: new Set(['G']), amount: 1 } }, colors: new Set(['G']) });          // rules batch 73: Wall of Roots (a -0/-1 counter for {G}, once each turn; never its last point of toughness)
     if (!g.dry) for (const q of (tableHas(g, 'counterMana') ? g.battlefield : NONE)) if (q.card.a.counterMana && (q.counters || 0) > 0 && !abilBlocked(g, q, true)) for (let k = 0; k < q.counters; k++) units.push({ src: { pseudo: true, counterOf: q, produce: { colors: ANY_COLOR, amount: 1 } }, colors: ANY_COLOR });          // Crystalline Crawler
     if (!g.dry && (tableHas(g, 'discardMana') && g.battlefield.some(q => q.card.a.discardMana && !abilBlocked(g, q, true)))) { const spare = g.hand.filter(i => i.card.a.isLand && (g.landsPlayedThisTurn >= landsAllowed(g) || g.battlefield.filter(q => q.asLand).length >= 6)); for (const i of spare) units.push({ src: { pseudo: true, discardCard: i, produce: { colors: new Set(['B']), amount: 1 } }, colors: new Set(['B']) }); }          // Skirge Familiar: spare lands discarded for {B}
-    for (const u of units) if (u.src && !u.floating && u.src.card && u.src.card.a.painMode && [...u.src.card.a.painMode.free].some(c => u.colors.has(c))) u.pain = u.src.card.a.painMode;          // a pain land's unit: coloured mana from it costs life or damage, {C} nothing
+    for (const u of units) if (u.src && !u.floating && u.src.card && u.src.card.a.painMode && [...u.src.card.a.painMode.free].some(c => u.colors.has(c))) { const pm = u.src.card.a.painMode; if (pm.gate === 'artifact' && !g.battlefield.some(q => artOn(g, q))) u.colors = new Set([...u.colors].filter(c => pm.free.has(c))); else u.pain = pm; }          // CT43: Spire of Industry: without an artifact only the painless {C}          // a pain land's unit: coloured mana from it costs life or damage, {C} nothing
     return units;
   }
   const ANY_COLOR = new Set(COLORS);
@@ -6673,8 +6721,9 @@
     const order = pips.map((p, i) => i).sort((a, b) => pips[a].length - pips[b].length);
     const can = (k, c) => { const f = items[k].force, u = units[items[k].i]; return !!u && u.colors.has(c) && (f == null || f === c); };
     const sig = k => { const u = units[items[k].i]; return [...u.colors].sort().join('') + '/' + (items[k].force || ''); };
+    const oneOk = () => { let m = null; for (let k = 0; k < n; k++) { const u = units[items[k].i]; if (!u || !u.one || !roles[k] || roles[k] === 'generic') continue; m = m || new Map(); const t = m.get(u.one); if (t && t !== roles[k]) return false; m.set(u.one, roles[k]); } return true; };          // CT43: the units of one "any one color" ability make the same colour
     function go(pi) {
-      if (pi === order.length) { let left = 0; for (let k = 0; k < n; k++) if (!taken[k]) { const f = items[k].force; if (f && f !== 'generic') return false; left++; } return left === gen; }
+      if (pi === order.length) { let left = 0; for (let k = 0; k < n; k++) if (!taken[k]) { const f = items[k].force; if (f && f !== 'generic') return false; left++; } return left === gen && oneOk(); }
       for (const c of pips[order[pi]]) { const tried = new Set(); for (let k = 0; k < n; k++) { if (taken[k] || !can(k, c)) continue; const sg = sig(k); if (tried.has(sg)) continue; tried.add(sg); taken[k] = true; roles[k] = c; if (go(pi + 1)) return true; taken[k] = false; roles[k] = null; } }
       return false;
     }
@@ -6687,8 +6736,9 @@
     if (u.floating || !s) return ['floating mana'];
     const a = s.card && s.card.a;
     if (u.fodder) out.push('taps ' + u.fodder.card.name);          // T-097
-    if (s.pseudo) { if (s.handCard) out.push('exiles it from your hand'); if (s.foods) out.push('taps ' + s.foods.length + ' permanents'); if (s.counterOf) out.push('removes a counter'); return out; }
+    if (s.pseudo) { if (s.lifePay) out.push(s.lifePay + ' life'); if (s.handCard) out.push('exiles it from your hand'); if (s.foods) out.push('taps ' + s.foods.length + ' permanents'); if (s.counterOf) out.push('removes a counter'); return out; }
     if (!a) return out;
+    if (u.pain && !a.painMode) out.push(u.pain.dmg + ' life if it makes a color');          // CT43: Great Hall, Corrupted Crossroads
     if (a.painMode && u.pain) out.push((a.painMode.life ? a.painMode.dmg + ' life' : a.painMode.dmg + ' damage to you') + ' if it makes a color'); if (a.tapPain) out.push(a.tapPain + ' damage to you'); if (a.manaPing) out.push(a.manaPing + ' damage to the opponent');
     if (s.sacMana) out.push('sacrificed'); if (a.led) out.push('sacrificed, discards your hand');
     if (u.druid || a.druidUntap && u.druid) out.push('a -1/-1 counter'); if (a.tapRoll) out.push('rolls a d20');
@@ -6704,7 +6754,7 @@
   // [{ src, name, made, left }] for the sources that would leave some. `used` is the set of unit indices the payment takes.
   function payWaste(units, used) {
     const by = new Map(), out = [];
-    units.forEach((u, i) => { if (!u.src || u.floating || u.druid) return; const e = by.get(u.src) || { src: u.src, name: u.src.card ? u.src.card.name : 'Mana', made: 0, taken: 0 }; e.made++; if (used.has(i)) e.taken++; by.set(u.src, e); });
+    units.forEach((u, i) => { if (!u.src || u.floating || u.druid || u.xtap) return; const e = by.get(u.src) || { src: u.src, name: u.src.card ? u.src.card.name : 'Mana', made: 0, taken: 0 }; e.made++; if (used.has(i)) e.taken++; by.set(u.src, e); });
     for (const e of by.values()) if (e.taken > 0 && e.taken < e.made) out.push({ src: e.src, name: e.name, made: e.made, left: e.made - e.taken });
     return out;
   }
@@ -6783,7 +6833,7 @@
   }
   function painNotes(g, ev) {
     const L = g._painLog; if (!L || !L.length) return; g._painLog = [];
-    for (const e of L) { if (e.turn !== g.turn) continue; const nm = e.src && e.src.card ? e.src.card.name : 'Pain land'; ev.push({ type: 'note', text: e.col === 'C' ? `${nm} tapped for {C}: no damage` : e.dmg ? `${nm} tapped for {${e.col}}: ${e.dmg} ${e.life ? 'life paid' : 'damage to you'}` : `${nm} tapped for {${e.col}}`, source: e.src }); }
+    for (const e of L) { if (e.turn !== g.turn) continue; const nm = e.src && e.src.card ? e.src.card.name : 'Pain land'; if (e.paid) { ev.push({ type: 'note', text: `${nm}: paid ${e.dmg} life for {${e.col}}`, source: e.src }); continue; } ev.push({ type: 'note', text: e.col === 'C' ? `${nm} tapped for {C}: no damage` : e.dmg ? `${nm} tapped for {${e.col}}: ${e.dmg} ${e.life ? 'life paid' : 'damage to you'}` : `${nm} tapped for {${e.col}}`, source: e.src }); }
   }
   function pay(g, cost) {
     if (cost && cost.wb && !cost._wbDone && !g.dry) { const n = pay(g, Object.assign({}, cost, { _wbDone: true })); if (n != null) bendDid(g, 'water', []); return n; }          // TC1: a waterbend cost was paid: "whenever you waterbend"
@@ -6865,6 +6915,8 @@
       if (s.token && s.card && /Treasure/.test(s.card.name || '')) g._payTre = true;          // Rain of Riches
       if (s.card && s.card.a && s.card.a.orchard && g.opp && !g.dry) createTokens(g.opp, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: [], subtypes: ['Spirit'], keywords: [], artifact: false, name: 'Spirit' }, 1, [], s);          // Forbidden Orchard: the other player gets a Spirit
       if (s.card && s.card.a && s.card.a.tapCounter) s.other = Object.assign({}, s.other, { [s.card.a.tapCounter]: ((s.other && s.other[s.card.a.tapCounter]) || 0) + 1 });          // Twitching Doll: a nest counter each time it taps for mana
+      if (s.lifePay) { g.life -= s.lifePay; checkDeath(g, []); const ui = units.findIndex((u, i) => u.src === s && used.has(i)); g._painLog.push({ src: s.perm, col: ui >= 0 && painBy.get(s) ? painBy.get(s).col : [...(units[ui] ? units[ui].colors : ['?'])][0], dmg: s.lifePay, life: true, paid: true, turn: g.turn }); }          // CT43: Treasonous Ogre: the life of each payment
+      if (s.card && s.card.a && s.card.a.yunaGrand && !g.dry) { g.nextCreatureCounter = g.turn; g.nextCreatureN = s.card.a.yunaGrand; }          // Yuna: "when you next cast a creature spell this turn": two additional counters
       if (s.card && s.card.a && s.card.a.tapPain) { g.life -= s.card.a.tapPain; checkDeath(g, []); }
       if (s.card && s.card.a && s.card.a.tapOpp && !g.dry) for (const o of otherPlayers(g)) { o.life -= s.card.a.tapOpp; checkDeath(o, []); }          // Cryptolith Fragment: each player loses 1 life
       { const pr = painBy.get(s); if (pr && pr.dmg) { g.life -= pr.dmg; checkDeath(g, []); } }          // a pain land tapped for a colour (never for {C})
@@ -6877,7 +6929,7 @@
       if (s.discardCard) { const hi = g.hand.indexOf(s.discardCard); if (hi >= 0) { g.hand.splice(hi, 1); g.graveyard.push(s.discardCard); yardIn(g, [], s.discardCard, false); madness(g, s.discardCard, []); } }          // Skirge Familiar
       if (s.foods) s.foods.forEach(f => { f.tapped = true; });         // Cabbage Merchant taps the two Foods
       if (s.handCard) { const hi = g.hand.indexOf(s.handCard); if (hi >= 0) { g.hand.splice(hi, 1); g.exile.push(s.handCard); } }          // Simian Spirit Guide: exiled from the hand
-      units.forEach((u, i) => { if (u.src === s && !used.has(i) && !u.druid) leftovers.push({ src: null, colors: u.colors, floating: true }); });
+      units.forEach((u, i) => { if (u.src === s && !used.has(i) && !u.druid && !u.xtap) leftovers.push({ src: null, colors: u.colors, floating: true }); });          // (a Hazel unit not taken is a token left untapped, not mana)
       if (s.card && s.card.a) {
         if (s.card.a.druidUntap && idx.some(i => units[i].src === s && units[i].druid)) { s.druidUsed = true; if (!bfInfo(g).vizier) s.counters = (s.counters || 0) - 1; }          // Vizier of Remedies: no counter          // Devoted Druid took its -1/-1 counter
         if (s.card.a.deathrite) { const y = g.graveyard.some(i => i.card.a.isLand) ? g : (g.opp && g.opp.graveyard.some(i => i.card.a.isLand) ? g.opp : null); if (y) { const l = y.graveyard.find(i => i.card.a.isLand); y.graveyard.splice(y.graveyard.indexOf(l), 1); y.exile.push(l); } }
@@ -7275,7 +7327,7 @@
       if (g.ask) c = askImprint(g, perm, g.hand.filter(i => !(i.card.colors || []).length && (i.card.a.mv || 0) >= 7), c || null, 'a colorless card with mana value 7 or greater');
       if (c) { g.hand.splice(g.hand.indexOf(c), 1); perm.imprinted = c; perm.produce = { colors: new Set(['C']), amount: 2 }; touch(g); (ev || []).push({ type: 'note', text: `${inst.card.name}: imprinted ${c.card.name} (taps for {C}{C})`, source: perm }); }
     }
-    if (g.nextCreatureCounter === g.turn && !g.dry && isCreaturePerm(perm) && !perm.token) { g.nextCreatureCounter = null; addCounters(g, perm, '+1/+1', 1, ev, perm); }          // "the next creature spell enters with an additional counter"
+    if (g.nextCreatureCounter === g.turn && !g.dry && isCreaturePerm(perm) && !perm.token) { const nn = g.nextCreatureN || 1; g.nextCreatureCounter = null; g.nextCreatureN = 0; addCounters(g, perm, '+1/+1', nn, ev, perm); }          // "the next creature spell enters with an additional counter"
     if (a.fading) perm.fade = a.fading;
     if (a.vanishing) perm.other = Object.assign({}, perm.other, { time: a.vanishing });
     if (a.chosenBasic) {                                                                                  // Multiversal Passage: "choose a basic land type": it is that type and taps for its color (a person chooses, the autopilot's pick is the default)
@@ -10416,7 +10468,7 @@
         case 'pumpN': g.battlefield.filter(isCreaturePerm).sort((x, y) => powerOf(g, y) - powerOf(g, x)).slice(0, f.n).forEach(q => { q.eotP = (q.eotP || 0) + f.p; q.eotT = (q.eotT || 0) + f.t; grantKw(g, q, [...f.keywords]); }); break;
         case 'pumpLore': { const t = bestCreature(g); if (t && source) { t.eotP = (t.eotP || 0) + (source.lore || 1); grantKw(g, t, ['trample']); } break; }
         case 'pumpLands': { const t = bestCreature(g, source); const X = g.battlefield.filter(q => q.asLand).length; if (t) { t.eotP = (t.eotP || 0) + X; t.eotT = (t.eotT || 0) + X; grantKw(g, t, ['trample']); } break; }
-        case 'nextCreatureCounter': g.nextCreatureCounter = g.turn; break;
+        case 'nextCreatureCounter': g.nextCreatureCounter = g.turn; g.nextCreatureN = 1; break;
         case 'tempReduce': (g.tempReduce = (g.tempReduce || []).filter(x => x.turn === g.turn)).push({ turn: g.turn, filter: f.filter, n: f.n }); break;
         case 'psycheDamage': if (g.battlefield.filter(q => artOn(g, q)).length >= 3) { const d = g.opp ? (g.opp.drawnTurnN || 0) : (g.oppDrawnTurn || 0); if (d > 0) { ev.push({ type: 'note', text: `Metalcraft: ${d} damage for the cards drawn this turn`, source }); damageOpp(g, d, ev, source); } } break;
         case 'stealAllCreatures': if (g.opp) for (const t of g.opp.battlefield.filter(isCreaturePerm)) stealPerm(g, t, ev, false); break;
