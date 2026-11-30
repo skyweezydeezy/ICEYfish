@@ -12727,7 +12727,7 @@
     const look = g.library.slice(0, n), bot = [];
     for (const c of look) { if (wantsBottom(g, c)) bot.push(c); else if (!yard) break; }          // scry stops at the first card it keeps; surveil judges every card
     const def = look.filter(c => !bot.includes(c)), nm = lookName(g, source), verb = yard ? 'Surveil' : 'Scry';
-    const keep = decide(g, { kind: 'arrange', what: yard ? 'surveil' : 'scry', options: look.slice(), def, ordered: true, multi: true, pick: look.length, upTo: true, rest: yard ? 'graveyard' : 'bottom', source }) || def;
+    const ans = decide(g, { kind: 'arrange', what: yard ? 'surveil' : 'scry', options: look.slice(), def, ordered: true, multi: true, pick: look.length, upTo: true, rest: yard ? 'graveyard' : 'bottom', source }), keep = Array.isArray(ans) ? ans : def;          // a scripted or single-valued answer is not an order: take the default
     const out = look.filter(c => !keep.includes(c));
     g.library.splice(0, look.length);
     if (yard) { for (const c of out) { g.graveyard.push(c); yardIn(g, ev, c, false); } g.library.unshift(...keep); libYardEvent(g, out, ev); if (out.length) yardShuffle(g, ev); }          // the same order of steps as the autopilot's surveil

@@ -71,7 +71,7 @@ const named = (q, n) => q.options.findIndex(o => o.name === n);
 { const p = table([VY, ZA]), [a, b] = p.games; lands(b, 3, 'Swamp'); const nw = toHand(b, "Night's Whisper");
   const ev = G.castCard(b, nw);          // the page's "Autopilot decides": the engine is called directly, nothing is asked
   check('with "Autopilot decides" the game is not stopped: the default is taken and the spell resolves', !!ev && b.graveyard.some(i => i.card.name === "Night's Whisper") && b.hand.length === 2); }
-{ const d = G.buildDeck(VY.cards, VY.tokens), g = G.newGame(d, O, 3); g.hand = []; g.battlefield = []; D.seat(g); let asked = 0; g.ask = (gg, dd) => { asked++; return dd.def; };
+{ const d = G.buildDeck(VY.cards, VY.tokens), g = G.newGame(d, O, 3); g.hand = []; g.battlefield = []; D.seat(g); let asked = 0; g.ask = (gg, dd) => { if (dd.kind === 'resolve' || dd.kind === 'counter') asked++; return dd.def; };          // only 'does it resolve?' questions: Ponder itself now asks the person for the order of the top cards
   for (let k = 0; k < 2; k++) putOn(g, d.unique.find(c => c.name === 'Island'));
   const pd = { iid: g.nextIid++, card: d.unique.find(c => c.name === 'Ponder') }; g.hand.push(pd); G.castCard(g, pd);
   check('a goldfish game (Practice: no other player) never stops: resolving only matters with an opponent', asked === 0 && g.graveyard.includes(pd)); }

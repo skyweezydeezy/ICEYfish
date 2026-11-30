@@ -54,7 +54,8 @@ T('Lost Mine of Phandelver, the autopilot path: Cave Entrance, Goblin Lair, Stor
 });
 T('a person chooses the dungeon and the room (decide kind "mode"); Dark Pool drains, Mad Mage and Tomb run to the bottom', () => {
   const { a, b } = two(); const l0 = b.life, al0 = a.life; let n = 0;
-  const qs = seated(a, d => { n++; const pick = x => d.options.find(o => o.mode === x) || d.options[0]; return d.title && /which dungeon/.test(d.title) ? pick('dungeon:Lost Mine of Phandelver') : pick(n === 2 ? 'room:2' : n === 3 ? 'room:4' : d.options[0].mode); }, () => { venture(a); venture(a); venture(a); venture(a); });
+  const qsAll = seated(a, d => { if (d.kind === 'arrange') return d.def; n++; const pick = x => d.options.find(o => o.mode === x) || d.options[0]; return d.title && /which dungeon/.test(d.title) ? pick('dungeon:Lost Mine of Phandelver') : pick(n === 2 ? 'room:2' : n === 3 ? 'room:4' : d.options[0].mode); }, () => { venture(a); venture(a); venture(a); venture(a); });
+  const qs = qsAll.filter(x => !(x.q && x.q.kind === 'arrange'));          // Cave Entrance's Scry 1 now asks the person for the order too (ENG-LOOK): not a dungeon question
   const kinds = qs.map(x => x.q && x.q.title); check('a person was asked for the dungeon, then at each branch (Cave Entrance, Mine Tunnels)', qs.length === 3 && /which dungeon/.test(kinds[0]) && /which room next/.test(kinds[1]), kinds.join(' | '));
   check('the room list shows the room names with their text', qs[1].q.options.some(o => /Mine Tunnels: Create a Treasure/.test(o.name)), qs[1].q.options.map(o => o.name).join(' | '));
   check('Cave Entrance > Mine Tunnels (a Treasure) > Dark Pool (opponent -1, you +1) > Temple (completes)', names(a, /Treasure/).length === 1 && b.life === l0 - 1 && a.life === al0 + 1 && a.dungeonsDone === 1, `opp ${l0}->${b.life} me ${al0}->${a.life} done ${a.dungeonsDone}`);
