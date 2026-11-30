@@ -146,6 +146,12 @@
     breath: ['attach Breath of Fury to which creature?', 'The enchanted creature is sacrificed: choose another creature you control to enchant. Then untap all your creatures and there is an additional combat phase.'],
     redirect: ['choose the new target', 'Change the target of the spell to another legal target: the spell then does what it says to that permanent.'],
     strive: ['choose the creatures to copy', 'Choose any number of creatures you control: each gets a token copy with haste, exiled at the beginning of the next end step. Each target beyond the first costs {2}{R} more.'],
+    tcRole: ['attach the Role to which creature?', 'Choose another creature you control: the Virtuous Role token enchants it (the enchanted creature gets +1/+1 for each enchantment you control). A Role of yours already on it goes to the graveyard.'],
+    tcFree: ['cast which spell for free?', 'You have eleven or more cards in hand: you may cast an instant or sorcery spell from your hand without paying its mana cost. Choose none to cast nothing.'],
+    tcBreyaDmg: ['3 damage to a planeswalker?', 'Choose a planeswalker to take the 3 damage (it loses that much loyalty), or none to deal it to the player.'],
+    tcTap: ['tap which creature?', 'Choose the untapped creature to tap as the cost of the ability.'],
+    tcShark: ['which Shark gains trample?', 'Choose the Shark that gains trample until end of turn.'],
+    tcShrink: ['which creature gets -4/-4?', 'Choose the creature that gets -4/-4 until end of turn: it dies if its toughness drops to 0 or less.'],
     untapMany: ['untap which permanents?', 'Choose up to the number of permanents the ability names, none if you like: each is untapped.'],
     demandCost: ['sacrifice an artifact or discard a card', 'Choose what you give up as an additional cost to cast it: an artifact you control, or a card from your hand.'],
     lookBf: ['put a creature onto the battlefield?', 'Choose a creature card from the cards you looked at: it enters the battlefield, and the rest go to the bottom of your library in a random order.'],
@@ -303,7 +309,7 @@
       q.none = 'Don\'t imprint';
     } else if (d.kind === 'sacrifice') {
       const w = d.what || 'creature';                                                                     // what: 'land' (Crop Rotation)
-      q.title = d.ability ? `${d.ability}: sacrifice a ${w}` : d.cost ? `${sn}: sacrifice a ${w} to cast it` : d.by ? `${by} makes you sacrifice a ${w}` : `${sn || 'Effect'}: sacrifice a ${w}`;          // no by: your own card's effect (Roiling Regrowth)
+      q.title = d.ability ? `${d.ability}: sacrifice ${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}` : d.cost ? `${sn}: sacrifice a ${w} to cast it` : d.by ? `${by} makes you sacrifice a ${w}` : `${sn || 'Effect'}: sacrifice a ${w}`;          // no by: your own card's effect (Roiling Regrowth)
       q.text = `Choose the ${w} to sacrifice.` + (d.cost && d.def == null ? ' The autopilot would not cast this: it has nothing it wants to give up.' : '');
       q.none = d.ability ? 'Cancel' : 'Do not cast it';
     } else if (d.kind === 'legend') {                                                                       // the legend rule (state-based action)
