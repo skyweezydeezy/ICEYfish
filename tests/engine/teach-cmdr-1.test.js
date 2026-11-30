@@ -10,8 +10,10 @@ idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS,
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
 const NAMES = ['Azami, Lady of Scrolls', 'Cecily, Haunted Mage', 'Anje Falkenrath', 'Brallin, Skyshark Rider', 'Marauding Mako', 'Captain Sisay', 'Breya, Etherium Shaper', 'Cormela, Glamour Thief', 'Ellivere of the Wild Court',
-  'Fiery Temper', 'Lightning Bolt', 'Sol Ring', 'Mind Stone', 'Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Elvish Mystic', 'Counterspell', 'Shabraz, the Skyshark', 'Goblin Chieftain', 'Avatar Aang // Aang, Master of Elements', 'Borborygmos and Fblthp', 'Grizzly Bears', 'Mons\'s Goblin Raiders', 'Wrath of God'];
+  'Fiery Temper', 'Lightning Bolt', 'Sol Ring', 'Mind Stone', 'Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Elvish Mystic', 'Counterspell', 'Shabraz, the Skyshark', 'Goblin Chieftain', 'Avatar Aang // Aang, Master of Elements', 'Borborygmos and Fblthp', 'Grizzly Bears', 'Mons\'s Goblin Raiders', 'Wrath of God', 'Anhelo, the Painter', 'Ashling, the Limitless', 'Ashling, Flame Dancer', 'Regal Force'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
+const fake = Object.assign({}, find('Regal Force'), { id: 'fake-test-elemental', front_oracle: 'When this creature enters, draw three cards.', faces: [], cov: null, name: 'Test Elemental', mana_cost: '{6}{R}', cmc: 7, oracle_text: 'When this creature enters, draw three cards.', power: '5', toughness: '5', type_line: 'Creature — Elemental' });          // a big Elemental whose enter trigger is worth {4}
+cards.push(fake);
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 let pass = 0, fail = 0;
@@ -183,6 +185,43 @@ T('Avatar Aang: four kinds of bending in a turn transform him; Aang, Master of E
   const bg = bare(); const a2 = putOn(bg, 'Avatar Aang // Aang, Master of Elements'); G.pay(bg, { generic: 1, pips: [], x: 0, wb: true }); G.pay(bg, { generic: 1, pips: [], x: 0, wb: true });
   check('the same kind twice does not count as four', !a2.transformed && a2.card.name !== 'Aang, Master of Elements');
   const cg = bare(); const a3 = putOn(cg, 'Avatar Aang // Aang, Master of Elements'); G.transformPerm ? G.transformPerm(cg, a3, [], true) : null;
+});
+
+T('Anhelo, the Painter: the first instant or sorcery each turn has casualty 2', () => {
+  const g = bare(); const an = putOn(g, 'Anhelo, the Painter'); const fodder = putOn(g, 'Elvish Mystic'); fodder.card.a.power = 2; lands(g, 6, 'Mountain');
+  const b1 = inst(g, 'Lightning Bolt'), b2 = inst(g, 'Lightning Bolt'), b3 = inst(g, 'Lightning Bolt'); g.hand = [b1, b2, b3]; const d0 = g.damage;
+  const qs = seated(g, d => d.kind === 'sacrifice' ? fodder : undefined, () => G.castCard(g, b1));
+  const first = g.damage - d0;
+  check('a person is asked to sacrifice a creature with power 2 or greater (Anhelo himself has 2, the Mystic is given a 2 here): copy resolves, 6 damage in all', qs.some(x => x.d.kind === 'sacrifice' && /Casualty 2/.test(x.d.ability) && x.d.optional) && !g.battlefield.includes(fodder) && first === 6, `damage ${first}`);
+  const qs2 = seated(g, d => d.kind === 'sacrifice' ? an : undefined, () => G.castCard(g, b2));
+  check('the second instant this turn has no casualty: no question, 3 damage', !qs2.some(x => x.d.kind === 'sacrifice') && g.battlefield.includes(an) && g.damage - d0 === first + 3, `damage ${g.damage - d0}`);
+  const h = bare(); const a2 = putOn(h, 'Anhelo, the Painter'); lands(h, 3, 'Mountain'); const bb = inst(h, 'Lightning Bolt'); h.hand = [bb]; const e0 = h.damage;
+  seated(h, d => d.kind === 'sacrifice' ? null : undefined, () => G.castCard(h, bb));
+  check('a person may decline the sacrifice: one Bolt, 3 damage, Anhelo stays', h.damage - e0 === 3 && h.battlefield.includes(a2));
+  const i = bare(); putOn(i, 'Anhelo, the Painter'); const sm = putOn(i, 'Elvish Mystic'); sm.card.a.power = 1; lands(i, 3, 'Mountain');
+  const bc = inst(i, 'Lightning Bolt'); i.hand = [bc]; const f0 = i.damage; const qs3 = seated(i, d => d.kind === 'sacrifice' ? d.options[0] : undefined, () => G.castCard(i, bc));
+  check('only creatures with power 2 or greater are offered (Anhelo 2/2 counts, the 1-power Mystic does not)', qs3.every(x => !x.d.options || x.d.options.every(o => G.powerOf(i, o) >= 2)), qs3.length);
+});
+
+T('Ashling, the Limitless: evoke {4} for Elementals; a sacrificed nontoken Elemental is copied', () => {
+  const g = bare(); const as = putOn(g, 'Ashling, the Limitless'); const fd = putOn(g, 'Ashling, Flame Dancer');
+  const sac = (gg, q) => { const sv = gg.battlefield.slice(); gg.battlefield = gg.battlefield.filter(x => x === q || x.card.name === 'Ashling, the Limitless'); const own = gg.battlefield.find(x => x.card.name === 'Ashling, the Limitless'); G.applyEffects(gg, [{ type: 'sacAnother' }], own, [], null); };
+  sac(g, fd);
+  const tok = g.battlefield.find(q => q.token && q.card.name === fd.card.name);
+  check('sacrificing a nontoken Elemental makes a token copy with haste', !!tok && !tok.sick && G.hasKw(g, tok, 'haste'), g.battlefield.map(q => q.card.name + (q.token ? '*' : '')).join());
+  if (tok) sac(g, tok);
+  check('sacrificing the token does not copy again', g.battlefield.filter(q => q.token && q.card.name === fd.card.name).length === 0);
+  const h = bare(); putOn(h, 'Ashling, the Limitless'); const f2 = putOn(h, 'Ashling, Flame Dancer'); sac(h, f2); const t2 = h.battlefield.find(q => q.token && q.card.name === f2.card.name);
+  lands(h, 5, 'Mountain'); h.activeTurn = true;
+  check('with no five colours of mana the token is sacrificed at the end step', !!t2 && (G.endTurn(h), !h.battlefield.includes(t2)));
+  const i = bare(); putOn(i, 'Ashling, the Limitless'); const f3 = putOn(i, 'Ashling, Flame Dancer'); sac(i, f3); const t3 = i.battlefield.find(q => q.token && q.card.name === f3.card.name);
+  for (const n of ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest']) putOn(i, n);
+  check('with {W}{U}{B}{R}{G} available it is paid and the token stays', !!t3 && (G.endTurn(i), i.battlefield.includes(t3)));
+  const j = bare(); putOn(j, 'Ashling, the Limitless'); lands(j, 4, 'Mountain'); for (let k = 0; k < 2; k++) putOn(j, 'Elvish Mystic'); const rf = inst(j, 'Test Elemental'); j.hand = [rf];
+  G.castPhase(j);
+  check('a seven-mana Elemental with a draw-two enter trigger is cast for evoke {4}: it enters and is sacrificed', !j.hand.includes(rf) && (j.graveyard.includes(rf) || j.battlefield.some(q => q.inst === rf)), `hand ${j.hand.length} gy ${j.graveyard.map(i => i.card.name)}`);
+  const k = bare(); const mk = inst(k, 'Mountain'); k.hand = [inst(k, 'Test Elemental')]; lands(k, 4, 'Mountain'); for (let n = 0; n < 2; n++) putOn(k, 'Elvish Mystic'); G.castPhase(k);
+  check('without Ashling, it stays in hand (no evoke)', k.hand.some(i => i.card.name === 'Test Elemental'));
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
