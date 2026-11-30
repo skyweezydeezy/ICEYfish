@@ -1,0 +1,100 @@
+// Teach commanders, slice 3 (lines 101-150 of docs/teach/commanders-2026-11-30.txt): every rules line of these commanders reads 'ok' or 'neutral', each rule has a behaviour check.
+// Cards are listed per batch in docs/agents/teach-cmdr-3.md.
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..', '..');
+const G = require(path.join(ROOT, 'goldfish', 'static', 'sim.js'));
+const D = path.join(ROOT, 'goldfish', 'static', 'data', 'sets');
+const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), store = {};
+idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
+const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
+const NAMES = ['Lord of the Nazgûl', 'Mizzix of the Izmagnus', 'Omnath, Locus of All', 'Oskar, Rubbish Reclaimer', 'Narset, Enlightened Master', 'Loot, the Key to Everything'];
+const card = (name, type, text, extra) => Object.assign({ name, type_line: type, oracle_text: text, mana_cost: '', cmc: 0, colors: [], color_identity: [], keywords: [], qty: 1, rarity: 'common' }, extra || {});
+const SPARK = card('Homebrew Spark', 'Sorcery', 'Draw a card.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], qty: 20 });
+const BOLT = card('Homebrew Bolt', 'Instant', 'Homebrew Bolt deals 3 damage to any target.', { mana_cost: '{R}', cmc: 1, colors: ['R'], qty: 5 });
+const FOREST = card('Forest', 'Basic Land — Forest', '{T}: Add {G}.', { qty: 10 });
+const SWAMP = card('Swamp', 'Basic Land — Swamp', '{T}: Add {B}.', { qty: 10 });
+const cards = NAMES.map(find).concat([SPARK, BOLT, FOREST, SWAMP]);
+const deck = G.buildDeck(cards, []);
+const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
+let pass = 0, fail = 0;
+const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
+const by = n => deck.unique.find(c => c.name === n);
+const T = (name, fn) => { try { fn(); } catch (e) { check(name + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } };
+const inst = (g, n) => ({ iid: g.nextIid++, card: by(n) });
+const duel = () => { const p = G.newPod([deck, deck], [O, O], 5, ['you', 'them'], 0); p.games.forEach(x => { x.turn = 6; x.hand = []; x.battlefield = []; x.graveyard = []; x.exile = []; x.command = []; x.library = x.library.slice(0, 40); }); return p.games; };
+const putOn = (g, n) => { const p = G.enterWithTriggers(g, inst(g, n), {}, []); p.sick = false; p.tapped = false; p.enteredTurn = 1; return p; };
+const mana = (g, n) => { for (let i = 0; i < n; i++) g.floating.push({ src: null, colors: new Set(['W', 'U', 'B', 'R', 'G', 'C']), floating: true }); };
+const evs = (ev, t) => (ev || []).filter(e => e.type === t);
+const wraith = (g, ev) => G.createTokens(g, { name: 'Wraith', creature: true, p: 3, t: 3, colors: ['B'], subtypes: ['Wraith'], keywords: ['menace'], n: 1 }, 1, ev || [], null);
+
+T('coverage', () => { for (const n of NAMES) { const bad = by(n).a.coverage.filter(r => r.status !== 'ok' && r.status !== 'neutral'); check(`${n}: every line ok or neutral`, !bad.length, bad.map(r => r.status + ' ' + r.text.slice(0, 50)).join(' / ')); } });
+
+T('Lord of the Nazgûl: a 3/3 menace Wraith per instant or sorcery; with nine Wraiths they all become 9/9 until end of turn', () => {
+  const [a] = duel(); const lord = putOn(a, 'Lord of the Nazgûl'); const sp = inst(a, 'Homebrew Spark'); a.hand = [sp]; mana(a, 2);
+  const n0 = a.battlefield.length; G.castCard(a, sp, true);
+  const toks = a.battlefield.filter(q => q.token); check('one Wraith token (3/3 menace)', toks.length === 1 && G.powerOf(a, toks[0]) === 3 && G.toughnessOf(a, toks[0]) === 3, toks.length);
+  // the lord itself is a Wraith: with 7 more tokens that is nine Wraiths
+  for (let i = 0; i < 7; i++) wraith(a);
+  check('before the ninth: still 3/3', G.powerOf(a, a.battlefield.find(q => q.token)) === 3);
+  const sp2 = inst(a, 'Homebrew Spark'); a.hand = [sp2]; mana(a, 2); const ev = G.castCard(a, sp2, true) || [];
+  const w = a.battlefield.filter(q => /Wraith/.test(q.card.type_line || '') || q.token);
+  check('now nine or more Wraiths: all 9/9', w.length >= 9 && w.every(q => G.powerOf(a, q) === 9 && G.toughnessOf(a, q) === 9), w.map(q => G.powerOf(a, q) + '/' + G.toughnessOf(a, q)).join(' '));
+  check('the Wraith Lord itself is 9/9 too (it is a Wraith)', G.powerOf(a, lord) === 9, G.powerOf(a, lord));
+  a.turn++; check('ends with the turn', G.powerOf(a, a.battlefield.find(q => q.token)) === 3);
+});
+
+T('Mizzix of the Izmagnus: an experience counter only for a spell with mana value above the counters you have', () => {
+  const [a] = duel(); putOn(a, 'Mizzix of the Izmagnus'); a.experience = 0;
+  const cast = n => { const i = inst(a, n); a.hand = [i]; mana(a, 4); G.castCard(a, i, true); };
+  cast('Homebrew Spark'); check('mv 2 > 0 counters: you get one', a.experience === 1, a.experience);
+  cast('Homebrew Bolt'); check('mv 1 is not greater than 1 counter: none', a.experience === 1, a.experience);
+  cast('Homebrew Spark'); check('mv 2 > 1: a second counter', a.experience === 2, a.experience);
+  cast('Homebrew Spark'); check('mv 2 is not greater than 2: none', a.experience === 2, a.experience);
+  check('your instants and sorceries cost {1} less for each counter (the other line)', G.effectiveCost(a, inst(a, 'Homebrew Spark')).generic === 0, JSON.stringify(G.effectiveCost(a, inst(a, 'Homebrew Spark'))));
+});
+
+T('Omnath, Locus of All: mana you would lose becomes black and stays; without him it is lost', () => {
+  const [a] = duel(); a.floating = [{ src: null, colors: new Set(['G']), floating: true }, { src: null, colors: new Set(['U']), floating: true }];
+  G.emptyPool(a); check('no Omnath: the pool empties', a.floating.length === 0, a.floating.length);
+  putOn(a, 'Omnath, Locus of All'); a.floating = [{ src: null, colors: new Set(['G']), floating: true }, { src: null, colors: new Set(['U']), floating: true }];
+  G.emptyPool(a); check('with Omnath: two mana stay, both black', a.floating.length === 2 && a.floating.every(u => u.colors.size === 1 && u.colors.has('B')), a.floating.map(u => [...u.colors].join('')).join(','));
+  G.emptyPool(a, true); check('...and the black mana becomes black again at the end of the turn (still not lost)', a.floating.length === 2 && a.floating.every(u => u.colors.has('B')), a.floating.length);
+});
+
+T('Oskar, Rubbish Reclaimer: a discarded nonland card may be cast from the graveyard (paid); a land cannot; a person is asked', () => {
+  const [a] = duel(); putOn(a, 'Oskar, Rubbish Reclaimer'); const sp = inst(a, 'Homebrew Spark'); a.hand = [sp]; a.library.unshift(inst(a, 'Forest')); mana(a, 2);
+  const ev = []; G.discardWorst(a, ev);
+  check('the Spark was cast from the graveyard (it paid {1}{R})', evs(ev, 'note').some(e => /Oskar.*Homebrew Spark is cast from your graveyard/.test(e.text)) && a.floating.length === 0, ev.map(e => e.text).filter(Boolean).join(' | ').slice(0, 200));
+  check('...and it resolved: it is in the graveyard again (a sorcery) after drawing', a.graveyard.includes(sp));
+  const [b] = duel(); putOn(b, 'Oskar, Rubbish Reclaimer'); const fo = inst(b, 'Forest'); b.hand = [fo]; mana(b, 2); const e2 = []; G.discardWorst(b, e2);
+  check('a land is not cast', b.graveyard.includes(fo) && !evs(e2, 'note').some(e => /is cast from your graveyard/.test(e.text)));
+  const [c] = duel(); putOn(c, 'Oskar, Rubbish Reclaimer'); const s3 = inst(c, 'Homebrew Spark'); c.hand = [s3]; mana(c, 2); const asked = [];
+  c.ask = (g, d) => { if (d.kind === 'protect' && /Oskar/.test(d.why || '')) { asked.push(d); return null; } return undefined; };
+  const e3 = []; G.discardWorst(c, e3);
+  check('a person is asked, and declining leaves it in the graveyard', asked.length >= 1 && c.graveyard.includes(s3) && c.floating.length === 2, asked.length);
+  const [d] = duel(); putOn(d, 'Oskar, Rubbish Reclaimer'); const s4 = inst(d, 'Homebrew Spark'); d.hand = [s4]; const e4 = []; G.discardWorst(d, e4);
+  check('no mana: it stays in the graveyard, with a log line', d.graveyard.includes(s4) && evs(e4, 'note').some(e => /cannot pay for Homebrew Spark/.test(e.text)));
+});
+
+T('Narset, Enlightened Master: attacking exiles four, the noncreature spells among them are castable free this turn', () => {
+  const [a] = duel(); const nar = putOn(a, 'Narset, Enlightened Master'); const sp = inst(a, 'Homebrew Spark'), bo = inst(a, 'Homebrew Bolt'), fo = inst(a, 'Forest'), lord = inst(a, 'Lord of the Nazgûl');
+  a.library.unshift(sp, bo, fo, lord); const t = nar.card.a.triggers.find(t => t.kinds.includes('attack')); const ev = []; G.applyEffects(a, t.fx, nar, ev, null);
+  check('four cards exiled', [sp, bo, fo, lord].every(c => !a.library.includes(c)) && a.exile.includes(fo) && a.exile.includes(lord), a.exile.length);
+  check('the Spark and Bolt may be cast (in hand with a free permission, from exile)', [sp, bo].every(c => a.hand.includes(c) && G.playPermission(a, c) && G.playPermission(a, c).free && G.playPermission(a, c).from === 'exile'));
+  check('the land and the creature may not', !a.hand.includes(fo) && !a.hand.includes(lord));
+  check('a log line names them', evs(ev, 'note').some(e => /Narset.*Homebrew Spark.*without paying/.test(e.text)), evs(ev, 'note').map(e => e.text).join(' | ').slice(0, 200));
+  const n0 = a.hand.length; G.castCard(a, sp, true); check('cast the Spark with no mana (free)', !a.hand.includes(sp) && a.graveyard.includes(sp), a.floating.length);
+  a.turn++; G.endTurn && 0; 
+});
+
+T('Loot, the Key to Everything: upkeep exiles X cards (X = card types among your other nonland permanents), you may play them this turn', () => {
+  const [a] = duel(); const loot = putOn(a, 'Loot, the Key to Everything'); putOn(a, 'Lord of the Nazgûl'); putOn(a, 'Forest');
+  G.createTokens(a, { name: 'Treasure', creature: false, artifact: true, n: 1 }, 1, []);
+  const t = loot.card.a.triggers.find(t => t.kinds.includes('upkeep')); const top = a.library.slice(0, 3); const ev = []; G.applyEffects(a, t.fx, loot, ev, null);
+  check('Creature + Artifact (Treasure) = 2 types: two cards exiled and playable (the Forest is a land and Loot is not counted)', top.slice(0, 2).every(c => a.hand.includes(c) && G.playPermission(a, c) && G.playPermission(a, c).from === 'exile') && a.library[0] === top[2], a.hand.length);
+  check('the log line says the types', evs(ev, 'note').some(e => /2 card types among your other nonland permanents \((Creature, Artifact|Artifact, Creature)\)/.test(e.text)), evs(ev, 'note').map(e => e.text).join('|').slice(0, 200));
+  const [b] = duel(); const l2 = putOn(b, 'Loot, the Key to Everything'); const t2 = l2.card.a.triggers.find(t => t.kinds.includes('upkeep')); const n0 = b.library.length; G.applyEffects(b, t2.fx, l2, [], null);
+  check('nothing else on the table: X = 0, nothing exiled', b.library.length === n0 && b.hand.length === 0);
+});
+
+console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
