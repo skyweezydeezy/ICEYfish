@@ -7311,6 +7311,13 @@
   // Ketramose: the number of cards in exile (every player's) and "whenever one or more cards are put into exile from graveyards and/or the battlefield during your turn"
   const exileCount = g => [g].concat(otherPlayers(g)).reduce((t, x) => t + x.exile.length, 0);
   // Grolnok, Evelyn, Haldan: cards in exile with a counter may be played (a turn's permission: grantPlay, which sends them back to exile at the end of the turn)
+  // the permission is a static ability: when its source has left the battlefield, a granted card goes back to exile and cannot be played (checked at play time)
+  function tc2ExileRevoke(g, inst) {
+    if (!inst.exCtr || inst.temp == null || !g.hand.includes(inst)) return false;
+    const key = inst.exCtr === 'croak' ? 'tc2GrolnokPlay' : inst.exCtr === 'fetch' ? 'tc2HaldanPlay' : inst.exCtr === 'collection' ? 'tc2EvelynPlay' : null;
+    if (!key || g.battlefield.some(q => q.card.a[key] && !q.phased)) return false;
+    g.hand.splice(g.hand.indexOf(inst), 1); inst.temp = null; g.exile.push(inst); return true;
+  }
   function tc2ExilePerm(g, ev) {
     if (g.dry || g.activeTurn === false || !(tableHas(g, 'tc2GrolnokPlay') || tableHas(g, 'tc2EvelynPlay') || tableHas(g, 'tc2HaldanPlay'))) return;
     const has = k => g.battlefield.some(q => q.card.a[k] && !q.phased), gro = has('tc2GrolnokPlay'), eve = has('tc2EvelynPlay'), hal = has('tc2HaldanPlay');
@@ -16035,6 +16042,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function playLandCard(g, inst, asMdfc) {
     const ev = evArr(g);
+    if (inst.exCtr && tc2ExileRevoke(g, inst)) return ev;          // Grolnok, Haldan, Evelyn: the source is gone
     if (g.hand.includes(inst)) g.hand.splice(g.hand.indexOf(inst), 1);
     else if (g.library[0] === inst) { g.library.shift(); const sl = g.battlefield.find(q => q.card.a.statics.landsFromTop || (q.card.a.citadel && q.card.a.topLook) || chipOn(g, q)); ev.push({ type: 'note', text: `${inst.card.name} played from the top of the library${sl ? ' (' + sl.card.name + ')' : ''}` }); }          // T-135
     const perm = enterWithTriggers(g, inst, { asMdfcLand: asMdfc }, ev);
@@ -19259,6 +19267,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // T-135: Experimental Frenzy: you can't play lands or cast spells from your hand. The card that says so (null: nothing does)
   function handBan(g) { if (!tableHas(g, 'noHandPlay')) return null; const q = g.battlefield.find(x => x.card.a.noHandPlay); return q ? q.card.name : null; }
   function castBlocked(g, inst) {
+    if (inst.exCtr && tc2ExileRevoke(g, inst)) return true;          // Grolnok, Haldan, Evelyn: the source is gone
     const a = inst.card.a; if (a.isLand) return false;
     if (g.nameBan && g.nameBan.length && g.nameBan.some(x => x.name === inst.card.name && x.by.turn === x.turn)) return true;          // Reflector Mage: not that name until its controller's next turn
     if (g.hand.includes(inst) && handBan(g)) return true;
