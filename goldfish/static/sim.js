@@ -849,6 +849,7 @@
     if (count) fx.forEach(f => { f.count = count; if (/for each/i.test(text) && f.n !== 'X') f.mult = true; });
     if (CRIME_RE.test(text)) for (const f of fx) { if (CRIME_FX.has(f.type)) f.crime = true; }          // T-025: "you commit a crime" (Gisa, Kaervek): this effect targets an opponent or what they control
     else { const ct = text.match(CRIMET_RE); if (ct) for (const f of fx) if (CRIMET_FX.has(f.type)) f.crimeT = ct[1].toLowerCase(); }          // T-094: "target creature" (no owner named) is a crime when the target is an opponent's: checked as it is cast or activated (crimeCommitted)
+    if (/\bdestroy target creature if it's tapped\b/i.test(text)) for (const f of fx) if (f.type === 'removal') f.tapped = true;          // Deathbringer Liege (CT44)
     if (fx.some(f => f.type === 'lookTake' && (f.gainIfArt || f.gainPowerYard))) for (let i = fx.length - 1; i >= 0; i--) if (fx[i].type === 'gainLife') fx.splice(i, 1);          // T-145: that life is the lookTake's own
     if (/if that (?:creature|permanent|creature or planeswalker) would die this turn, exile it instead/i.test(text)) for (const f of fx) if (f.type === 'burnCreature') f.exileDies = true;          // T-145: Fanged Flames
     if (/^~ deals \d+ damage to any target\. if a permanent dealt damage this way would die this turn, exile it instead\.?$/i.test(text.trim())) for (const f of fx) if (f.type === 'damage') f.exileDies = true;          // T-145 batch 4: Spikefield Hazard
@@ -18861,6 +18862,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.excl && !exclOk(g, d, p, f.excl)) continue;          // T-146: Doom Blade, Go for the Throat, Cast Down ...
       if (f.nontoken && p.token) continue;          // Skyclave Apparition
       if (f.noncreature && isCreaturePerm(p)) continue;          // Thief of Existence
+      if (f.tapped && !p.tapped) continue;          // Deathbringer Liege: "destroy target creature if it's tapped" (CT44): an untapped creature is no legal target
       if (f.how === 'destroy' && indestructible(d, p)) continue;
       out.push(p);
     }
