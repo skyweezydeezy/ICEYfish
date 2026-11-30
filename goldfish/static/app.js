@@ -3880,6 +3880,8 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const paint = () => { if (btn) { const on = visitsOn(); btn.textContent = on ? 'Turn off visit counting' : 'Turn on visit counting'; btn.setAttribute('aria-pressed', on ? 'false' : 'true'); } };
     if (btn) btn.addEventListener('click', e => { e.preventDefault(); lsSet('isf_visits', visitsOn() ? '0' : '1'); paint(); });
     paint(); visitSrc();
+    const ab = document.getElementById('aboutToggle'), box = document.getElementById('aboutBox');
+    if (ab && box) ab.addEventListener('click', () => { box.hidden = !box.hidden; ab.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); });
     setTimeout(visitPing, 1500);
   })();
   // handle for versus.js (the 1v1 and Pod tabs): the loaded deck and the deck-list helpers

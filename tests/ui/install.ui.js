@@ -8,6 +8,8 @@ const URL = 'http://127.0.0.1:8800/';
 (async () => {
   const b = await chromium.launch();
   const page = async (opts, init) => { const ctx = await b.newContext({ ...opts, serviceWorkers: 'block' }); await ctx.addInitScript(() => { try { const d = JSON.parse(localStorage.getItem('isf_display') || '{}'); if (d.payChoose == null) { d.payChoose = false; localStorage.setItem('isf_display', JSON.stringify(d)); } } catch (e) {} }); if (init) await ctx.addInitScript(init); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); return [ctx, p]; };
+  // the music prompt appears at the first tap and is fixed over the bottom of a phone, where the one-line footer now sits: click the link itself
+  const noAsk = p => p.evaluate(() => document.querySelector('.site-footer a[href="#install"]').click());
   const sheet = p => p.evaluate(() => { const s = document.querySelector('#installSheet'); return { open: s.classList.contains('show'), text: s.innerText }; });
 
   // iPhone: the note, the link, the two taps
@@ -16,7 +18,7 @@ const URL = 'http://127.0.0.1:8800/';
     const foot = await p.evaluate(() => { const n = document.querySelector('.site-footer .data-limit'); return n && !n.hidden ? n.innerText : ''; });
     check('iPhone: the footer says data is saved in this browser only, with the 7-day limit', /this browser only/.test(foot) && /7 days/.test(foot), foot.slice(0, 90));
     check('...with a link to install the app', await p.isVisible('.site-footer a[href="#install"]'));
-    await p.click('.site-footer a[href="#install"]');
+    await noAsk(p);
     let s = await sheet(p);
     check('...the link opens the install sheet with the Safari steps (Share, Add to Home Screen)', s.open && /Share/.test(s.text) && /Add to Home Screen/.test(s.text), s.text.slice(0, 120));
     check('...and says why it takes two taps on iPhone, and how to take the decks along', /Apple lets no web page/.test(s.text) && /Export all/.test(s.text));
@@ -40,7 +42,7 @@ const URL = 'http://127.0.0.1:8800/';
   { const [ctx, p] = await page({ ...devices['Pixel 7'] });
     await p.goto(URL); await p.waitForTimeout(400);
     await p.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__prompted = true; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
-    await p.click('.site-footer a[href="#install"]');
+    await noAsk(p);
     check('Android: the sheet offers one Install button', await p.isVisible('#installSheet .in-go'));
     await p.click('#installSheet .in-go'); await p.waitForTimeout(200);
     check('...which opens the browser\'s own Install prompt, and the sheet closes when it is accepted', await p.evaluate(() => window.__prompted === true) && !(await sheet(p)).open);

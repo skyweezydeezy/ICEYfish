@@ -353,6 +353,12 @@ label.small { font-size: 12px; }
 .site-footer p { margin: 0 0 8px; }
 .site-footer a { color: var(--text-secondary); }
 .site-footer .visit-note { font-size: 11px; opacity: .85; }
+.site-footer { padding-top: 10px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.site-footer .foot-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0; }
+.site-footer .foot-line .data-limit { margin: 0; }
+.site-footer .foot-line a { white-space: nowrap; }
+.site-footer .foot-about { margin-top: 10px; }
+.site-footer .foot-about[hidden] { display: none; }
 .site-footer .linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--text-secondary); text-decoration: underline; cursor: pointer; }
 .site-footer a.donate { color: #7fb3f0; font-weight: 600; }
 .lightbox { position: fixed; inset: 0; z-index: 500; display: none; background: rgba(0,0,0,.88); overflow: auto; -webkit-overflow-scrolling: touch; }
