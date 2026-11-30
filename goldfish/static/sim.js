@@ -1066,6 +1066,9 @@
         if (/^you may play lands and cast spells from among cards you own in exile with croak counters on them\.?$/i.test(line)) { a.tc2GrolnokPlay = true; rec.status = 'ok'; continue; }          // Grolnok (tc2ExilePerm)
         if (/^whenever ~ or another vampire you control enters, exile the top card of each player's library with a collection counter on it\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tc2Evelyn' }], text: raw }, { kinds: ['permEtb'], other: true, filter: 'vampire', fx: [{ type: 'tc2Evelyn' }], text: raw }); rec.status = 'ok'; continue; }          // Evelyn, the Covetous
         if (/^once each turn, you may play a card from exile with a collection counter on it if it was exiled by an ability you controlled, and you may spend mana as though it were mana of any color to cast it\.?$/i.test(line)) { a.tc2EvelynPlay = true; rec.status = 'ok'; continue; }          // Evelyn (tc2ExilePerm)
+        if (/^when ~ enters, each player exiles the top x cards of their library, where x is the amount of mana spent to cast ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'jelevaExile' }], text: raw }); rec.status = 'ok'; continue; }          // CT40 Jeleva, Nephalia's Scourge (cards are kept on the permanent: jelevaCards)
+        if (/^whenever ~ attacks, you may cast an instant or sorcery spell from among cards exiled with ~ without paying its mana cost\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'jelevaCast' }], text: raw }); rec.status = 'ok'; continue; }          // CT40 Jeleva
+        if (/^you may cast spells from the top of your library by removing a counter from a creature you control in addition to paying their other costs\.?$/i.test(line)) { a.topCounter = true; rec.status = 'ok'; continue; }          // CT40 Falco Spara (topCounterSrc / topCounterList)
         if (/^you may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells\.?$/i.test(line)) { a.tc2HaldanPlay = true; rec.status = 'ok'; continue; }          // Haldan, Avid Arcanist (tc2ExilePerm: the cards carry exCtr 'fetch')
         if (/^whenever you cast or copy an instant or sorcery spell, return target nonlegendary creature card from your graveyard to your hand\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], fx: [{ type: 'gyReturn', filter: 'creature', nonleg: true }], text: raw, filter: 'instant or sorcery' }); rec.status = 'ok'; continue; }          // Extus, Oriq Overlord (magecraft)
         if (/^whenever you cast your first instant spell each turn, if ~ is tapped, copy that spell\. you may choose new targets for the copy\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], fx: [{ type: 'tc2Kalamax' }], text: raw, filter: 'instant', tc2FirstInst: true }); rec.status = 'ok'; continue; }          // Kalamax, the Stormsire
@@ -7070,6 +7073,7 @@
     if (a.ralEnter && !g.dry) { const rn = g.isT === g.turn ? (g.isN || 0) : 0; if (rn > 0) { perm.loyalty = (perm.loyalty || 0) + rn; } }          // TC4 Ral, Leyline Prodigy: an additional loyalty counter for each instant and sorcery spell you've cast this turn
     if (a.tc2Jeska) { const k = Object.values(g.cmdrCasts || {}).reduce((t, x) => t + x, 0); perm.loyalty += Math.floor(k * counterMult(g)); }          // Jeska, Thrice Reborn: a loyalty counter for each time you've cast a commander from the command zone this game
     if (a.compleated && inst._phyPaid) { perm.loyalty = Math.max(0, perm.loyalty - inst._phyPaid); inst._phyPaid = 0; }          // Compleated: two fewer loyalty counters for each {P} paid with life (inst._phyPaid is the life paid)
+    if (o.castPaid != null) perm.castPaid = o.castPaid;          // CT40: the mana spent to cast it (Jeleva's X); a permanent that was not cast has none (X = 0)
     if (o.noCreature) perm.noCreature = true;          // Enduring creatures return as enchantments: not a creature as it enters (so -X/-X from Elesh Norn cannot kill it, again and again)
     if (o.flyCounter) perm.flyCounter = true;          // the counters a returning creature comes back with are on it as it enters (Luminous Broodmoth, persist, undying,
     if (o.counters) perm.counters = (perm.counters || 0) + o.counters;          // Undying Malice), so dying at once (Elesh Norn's -X/-X) does not bring it back again and again
@@ -8896,6 +8900,30 @@
         case 'tc2Evelyn': {          // Evelyn, the Covetous: exile the top card of each player's library with a collection counter on it
           for (const x of [g].concat(otherPlayers(g))) { const c = x.library.shift(); if (!c) continue; c.exCtr = 'collection'; c.exBy = g; c.foreign = x !== g; g.exile.push(c); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiles ${c.card.name} with a collection counter`, source }); }
           break; }
+        case 'jelevaExile': {          // CT40 Jeleva, Nephalia's Scourge: each player exiles the top X cards of their library, X = the mana spent to cast Jeleva (0 when it was not cast); remembered on this permanent (a new object after it leaves)
+          if (g.dry || !source) break;
+          const X = Math.max(0, source.castPaid || 0), by = source.card.name + ': ', mine = source.jelevaCards = source.jelevaCards || [];
+          const os = otherPlayers(g);
+          for (const x of [g].concat(os)) {
+            const cs = x.library.splice(0, Math.min(X, x.library.length));
+            for (const c of cs) { c.foreign = x !== g; g.exile.push(c); mine.push(c); }
+            ev.push({ type: 'note', text: `${by}${x === g ? 'you exile' : 'the opponent exiles'} the top ${cs.length} card${cs.length === 1 ? '' : 's'} of ${x === g ? 'your' : 'their'} library (X = ${X})${cs.length ? ': ' + cs.map(c => c.card.name).join(', ') : ''}`, source });
+          }
+          if (!os.length) { const lib = ghostLib(g), k = Math.min(lib, X); g.oppLib = lib - k; ev.push({ type: 'note', text: `${by}the opponent exiles the top ${k} card${k === 1 ? '' : 's'} of its library (${g.oppLib} left)`, source }); }
+          break; }
+        case 'jelevaCast': {          // CT40 Jeleva: on attack you may cast an instant or sorcery from among the cards exiled with Jeleva without paying its mana cost (costs that are not mana are still paid; a card not cast stays exiled)
+          if (g.dry || !source) break;
+          const by = source.card.name + ': ', mine = source.jelevaCards = (source.jelevaCards || []).filter(c => g.exile.includes(c));          // a card that left exile is a new object
+          const opts = mine.filter(c => c.card.a.isInstantSorcery && !castBlocked(g, c));
+          const auto = opts.filter(c => lockWorth(g, c) && fxValue(g, c.card.a.spellFx) > 0).sort((x, y) => fxValue(g, y.card.a.spellFx) - fxValue(g, x.card.a.spellFx))[0] || null;
+          let c = auto;
+          if (g.ask && opts.length) c = decide(g, { kind: 'target', what: 'jelevaCast', options: opts, def: auto, optional: true, source });
+          if (!c || !opts.includes(c)) { ev.push({ type: 'note', text: `${by}${opts.length ? 'no spell is cast' : 'no instant or sorcery is exiled with it'}`, source }); break; }
+          const fg = !!c.foreign; grantPlay(g, c, { until: 'turn', free: true, foreign: fg });
+          const ce = castCard(g, c); c.freeCast = false; c.temp = null; c.permUntil = null;
+          if (g.hand.includes(c)) { g.hand.splice(g.hand.indexOf(c), 1); g.exile.push(c); ev.push({ type: 'note', text: `${by}${c.card.name} could not be cast (an additional cost cannot be paid); it stays exiled`, source }); break; }
+          source.jelevaCards = source.jelevaCards.filter(x => x !== c);
+          ev.push({ type: 'note', text: `${by}${c.card.name} is cast from exile without paying its mana cost`, source }); if (ce) ev.push(...ce); break; }
         case 'tc2Kalamax': {          // Kalamax, the Stormsire: if it is tapped, copy that (first instant) spell
           const sp = g.lastCast; if (!source || !g.battlefield.includes(source) || !source.tapped || !sp) break;
           ev.push({ type: 'note', text: `${source.card.name}: copies ${sp.card.name}`, source }); copySpell(g, sp, ev, 1); break; }
@@ -13055,7 +13083,7 @@
       break;
     }
     if (a.isPermanent) {
-      castEv.perm = enterWithTriggers(g, inst, {}, ev);
+      castEv.perm = enterWithTriggers(g, inst, { castPaid: inst.paidMana || 0 }, ev);
       if (inst._mtmte && castEv.perm && a.backCard) { inst._mtmte = false; transformPerm(g, castEv.perm, ev, true); ev.push({ type: 'note', text: `${inst.card.name} is cast converted` }); }          // More Than Meets the Eye
       if (!g.dry && a.isCreature) for (const q of (tableHas(g, 'statics.copyType') ? g.battlefield.slice() : NONE)) {                                  // Reflections of Littjara: copy a spell of the chosen type (a creature spell's copy is a token)
         const ct = q.card.a.statics.copyType;
@@ -13549,7 +13577,39 @@
   const topFilterOk = (card, f) => f.split('|').some(x => x === 'colorless' ? !(card.colors || []).length : matchesFilter(card, x));
   function topCastSrc(g, t) { return g.battlefield.find(q => { const a = q.card.a; return (a.topCast && (a.topCast === 'any' || (a.topCast === 'mv4+' ? (t.card.a.mv || 0) >= 4 : a.topCast === 'power4c' ? (t.card.a.isCreature && (+t.card.a.power || 0) >= 4) : a.topCast === 'afterSpell' ? (g.spellsCast || 0) > 0 : topFilterOk(t.card, a.topCast)))) || chipOn(g, q) || (a.topCastCoven && t.card.a.isCreature && covenOk(g)); }); }
   function topCastOk(g) { const t = g.library[0]; return !!t && !t.card.a.isLand && !t.card.a.cost.x && !!topCastSrc(g, t); }
-  function topCastable(g) { return citadelOk(g) || topCastOk(g); }
+  // CT40 Falco Spara, Pactweaver: "You may cast spells from the top of your library by removing a counter from a creature you control in addition to paying their other costs."
+  // The counter is an additional cost (CR 601.2f): it is chosen before the mana is paid and removed once the cost is paid; a cast that cannot pay it does not happen (also a free cast or a forced one).
+  // The permission is read from the battlefield each time (topCounterSrc), so it ends when Falco leaves. The autopilot uses it only for a counter it can spare (topCounterSpare): a counter that hurts
+  // its own creature (-1/-1, stun), or a +1/+1 counter off a creature with two or more that stays at 2 toughness or more, for a spell worth at least 3 mana.
+  const topCounterSrc = g => g.battlefield.find(q => q.card.a.topCounter && !q.phased);
+  function topCounterList(g) {          // one entry for each counter on a creature you control: { q, kind, rank }
+    const out = tc5CounterList(g);
+    for (const q of g.battlefield) { if (!isCreaturePerm(q)) continue; for (let i = 0; i < Math.max(0, -(q.counters || 0)); i++) out.push({ q, kind: '-1/-1', rank: -1 }); for (let i = 0; i < Math.max(0, q.stun || 0); i++) out.push({ q, kind: 'stun', rank: -1 }); }
+    return out;
+  }
+  function topCounterSpare(g, t) {
+    const list = topCounterList(g); let e = list.find(x => x.kind === '-1/-1' || x.kind === 'stun'); if (e) return e;
+    if ((t.card.a.castMv || 0) < 3) return null;
+    return list.filter(x => x.kind === '+1/+1' && (x.q.counters || 0) >= 2 && toughnessOf(g, x.q) - 1 >= 2).sort((x, y) => (y.q.counters || 0) - (x.q.counters || 0))[0] || null;
+  }
+  const counterTopOk = g => { const t = g.library[0]; return !!t && !t.card.a.isLand && !t.card.a.cost.x && !!topCounterSrc(g) && !!topCounterSpare(g, t); };          // the autopilot's rule
+  function topCounterPick(g, inst) {          // the counter paid as the cost: the autopilot's spare one (also the default of a seated person); a person chooses the creature and the kind; null = no cast
+    const list = topCounterList(g), auto = topCounterSpare(g, inst); if (!list.length) return null;
+    if (!g.ask || g.dry) return auto || (g.dry ? list[0] : null);
+    const perms = [...new Set(list.map(x => x.q))], src = topCounterSrc(g);
+    const q = decide(g, { kind: 'target', what: 'topCounterCreature', options: perms, def: auto ? auto.q : perms[0], optional: true, source: src }); if (!q || !perms.includes(q)) return null;
+    const mine = list.filter(x => x.q === q), kinds = [...new Set(mine.map(x => x.kind))], lab = k => k.replace(/^kw:/, '') + ' counter';
+    let kind = auto && auto.q === q ? auto.kind : kinds[0];
+    if (kinds.length > 1) { const pk = decide(g, { kind: 'counterKind', options: kinds.map(lab), def: lab(kind), perm: q, source: src }); kind = kinds.find(k => lab(k) === pk) || kind; }
+    return mine.find(x => x.kind === kind) || mine[0];
+  }
+  function topCounterRemove(g, e, ev, src) {
+    const q = e.q;
+    if (e.kind.indexOf('kw:') === 0) { const ks = new Set(q.kwCounters); ks.delete(e.kind.slice(3)); q.kwCounters = ks; } else if (e.kind === '+1/+1') q.counters -= 1; else if (e.kind === '-1/-1') q.counters += 1; else if (e.kind === 'stun') q.stun = Math.max(0, (q.stun || 0) - 1); else q.other = Object.assign({}, q.other, { [e.kind]: q.other[e.kind] - 1 });
+    ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}removed ${/^[aeiou]/i.test(e.kind.replace(/^kw:/, '')) ? 'an' : 'a'} ${e.kind.replace(/^kw:/, '')} counter from ${q.card.name} (the additional cost)`, source: src }); touch(g);
+    if (toughnessOf(g, q) <= 0) { leavePerm(g, q, ev); flushLeaves(g, ev); }
+  }
+  function topCastable(g) { return citadelOk(g) || topCastOk(g) || counterTopOk(g); }
   // ---------- T-135: the top card of your library, played by a person ----------
   // topPlay(g): null when the top card is not open to its player (Mystic Forge, Bolas's Citadel: "look at the top card any time"; Courser, Future Sight:
   // "play with the top card revealed"), else { inst, view, options: [{ via: 'land'|'mana'|'life', label, source, ok, why }] }. Options the cards in play
@@ -13593,6 +13653,11 @@
         else { const was = t.extraX; t.extraX = 0; try { if (!canPay(effectiveCost(g, t), allUnits(g))) why = 'Not enough mana'; } finally { t.extraX = was; } }
         out.options.push({ via: 'mana', label: '▶ Cast', source: any.card.name, ok: !why, why });
       }
+      const fc = topCounterSrc(g);
+      if (fc) {          // CT40 Falco Spara: the same spell for its mana cost and a counter removed from a creature you control
+        const why = castBlocked(g, t) ? 'Something stops you from casting it' : !topCounterList(g).length ? 'No creature you control has a counter' : (() => { const was = t.extraX; t.extraX = 0; try { return canPay(effectiveCost(g, t), allUnits(g)) ? null : 'Not enough mana'; } finally { t.extraX = was; } })();
+        out.options.push({ via: 'counter', label: '▶ Cast (remove a counter)', source: fc.card.name, ok: !why, why });
+      }
       const bo = g.battlefield.find(q => q.card.a.citadel && q.card.a.topLook);
       if (bo && tableHas(g, 'citadel')) {
         const mv = lifeMv(a), ex = lifeExtra(g, t).generic, why = castBlocked(g, t) ? 'Something stops you from casting it' : g.life < mv ? `Not enough life (costs ${mv}, you have ${g.life})` : ex && !canPay(lifeExtra(g, t), allUnits(g)) ? `Not enough mana for the {${ex}} extra cost` : null;
@@ -13607,8 +13672,8 @@
     if (!o || !o.ok) return null;
     const inst = tp.inst;
     if (via === 'land') { const le = playLandCard(g, inst, false); return [le].concat(le.ev); }
-    inst.fromTop = true; inst.viaCitadel = via === 'life'; inst._topSrc = o.source; if (via === 'life') inst.extraX = 0;
-    try { return castCard(g, inst, false); } finally { inst.viaCitadel = false; inst.fromTop = false; inst._topSrc = null; }
+    inst.fromTop = true; inst.viaCitadel = via === 'life'; inst._topSrc = o.source; inst._counterTop = via === 'counter'; if (via === 'life') inst.extraX = 0;
+    try { return castCard(g, inst, false); } finally { inst.viaCitadel = false; inst.fromTop = false; inst._topSrc = null; inst._counterTop = false; }
   }
   // Deeproot Historian: Merfolk and Druid cards in the graveyard have retrace (cast them by discarding a land card as an additional cost)
   function retraceOk(g, i) {
@@ -13632,7 +13697,7 @@
     const mv = mistriseHold(g, inst);          // Mistrise Village is kept out of the payment of a spell it should protect
     const item = { kind: 'spell', controller: g, source: inst, inst, seq: stackDepth(g) };
     tableStack(g).push(item);          // on the stack while it is cast and resolves (a rehearsal's copy gets its own empty stack: cloneState)
-    try { const r = castCard0(g, inst, force); if (g._lootOwed) tc5LootFlush(g, r || []); if (r && g._silEv) { r.unshift(...g._silEv); } return r; } finally { inst._phyPick = null; inst.xZero = false; { const st = tableStack(g), at = st.lastIndexOf(item); if (at >= 0) st.splice(at, 1); } g._silEv = null; g._payFor = prev; if (mv && mv._hold) { mv._hold = false; mv.tapped = false; } }
+    try { const r = castCard0(g, inst, force); if (g._lootOwed) tc5LootFlush(g, r || []); if (r && g._silEv) { r.unshift(...g._silEv); } return r; } finally { inst._phyPick = null; inst.xZero = false; inst._counterTop = false; inst._counterPick = null; { const st = tableStack(g), at = st.lastIndexOf(item); if (at >= 0) st.splice(at, 1); } g._silEv = null; g._payFor = prev; if (mv && mv._hold) { mv._hold = false; mv.tapped = false; } }
   }
   function silenceFirst(g, inst) {
     if (!g.opp || g.dry || inst.card.a.silence) return;
@@ -13737,6 +13802,11 @@
         if (pk === 0) { inst.xZero = true; inst.extraX = 0; } else inst.extraX = pk - 1;
       }
     }
+    inst._counterPick = null;
+    if (inst._counterTop && g.library[0] === inst) {          // CT40 Falco Spara: the counter is part of the cost: no creature with a counter (or Falco gone) and the spell is not cast, however it is paid for
+      const pk = topCounterSrc(g) ? topCounterPick(g, inst) : null; if (!pk) return null;
+      inst._counterPick = pk;
+    }
     const ev = evArr(g);
     let n;
     let flashVictims = null;
@@ -13836,7 +13906,7 @@
       }
       inst.broodCast = null; inst.chainerCast = null; inst.mayhemTurn = null;
     }
-    else if (g.library[0] === inst) { { const ts = topCastSrc(g, inst); if (ts && ts.card.a.statics.topHaste) inst.tzHaste = true; } g.library.shift(); if (!g.dry) { const sc = inst._topSrc || (topCastSrc(g, inst) || {}).card; ev.push({ type: 'note', text: `${inst.card.name} cast from the top of the library${sc ? ' (' + (sc.name || sc) + ')' : ''}` }); } }
+    else if (g.library[0] === inst) { if (inst._counterPick) { const fs = topCounterSrc(g); topCounterRemove(g, inst._counterPick, ev, fs); inst._counterPick = null; } { const ts = topCastSrc(g, inst); if (ts && ts.card.a.statics.topHaste) inst.tzHaste = true; } g.library.shift(); if (!g.dry) { const sc = inst._topSrc || (topCastSrc(g, inst) || topCounterSrc(g) || {}).card; ev.push({ type: 'note', text: `${inst.card.name} cast from the top of the library${sc ? ' (' + (sc.name || sc) + ')' : ''}` }); } }
     else if (g.exile.includes(inst)) { g.exile.splice(g.exile.indexOf(inst), 1); inst.heldBy = null; inst.airbent = false; }
     resolveSpell(g, inst, ev);
     if (inst.tzHaste) { inst.tzHaste = false; const hp = g.battlefield.find(q => q.inst === inst); if (hp) { hp.sick = false; hp.eotKw = new Set([...(hp.eotKw || []), 'haste']); } }          // Thundermane Dragon: a creature cast from the top gains haste until end of turn
@@ -14044,7 +14114,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (c.card.a.strive) { striveChoice(g, c, units, false); if (!c.striveTargets.length) continue; }          // T-100: Twinflame with nothing worth copying is not cast
       if (c.card.a.cost.x) c.extraX = Math.max(0, Math.min(20, Math.floor((units.length - (c.card.a.cost.generic + c.card.a.cost.pips.length) - (g.opp ? holdSize(g) : 0) + xDiscountNow(g)) / (c.card.a.cost.x || 1))));      // X spells: put all spare mana into X (Zimone's discount pays for X too)
       if (c.card.a.cost.x && 1 + (c.extraX || 0) < (+pol(g, 'xMin') || 1)) continue;          // the Policy lab: wait until X is big enough
-      c.fromTop = g.library[0] === c; c.viaCitadel = c.fromTop && citadelOk(g) && !(topCastOk(g) && canPay(effectiveCost(g, c), units)); c.retracing = !!(g.graveyard.includes(c) && retraceOk(g, c) && !(c.card.a.yardCastIfZombie || c.zulCast === g.turn || c.card.a.escape || (g.wrennEmblem && c.card.a.isPermanent)));
+      c.fromTop = g.library[0] === c; c._counterTop = !!(c.fromTop && !citadelOk(g) && !topCastOk(g) && counterTopOk(g)); c.viaCitadel = c.fromTop && citadelOk(g) && !(topCastOk(g) && canPay(effectiveCost(g, c), units)); c.retracing = !!(g.graveyard.includes(c) && retraceOk(g, c) && !(c.card.a.yardCastIfZombie || c.zulCast === g.turn || c.card.a.escape || (g.wrennEmblem && c.card.a.isPermanent)));
       c.escaping = !!(c.card.a.escape && g.graveyard.includes(c) && !c.card.a.yardCastIfZombie);
       c.breaching = !!(g.graveyard.includes(c) && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (c.card.a.isEnchantment && g.graveyard.length > 3)))) && !c.retracing && !c.escaping && !(c.card.a.yardCastIfZombie || c.zulCast === g.turn || c.yardCastTurn === g.turn || (g.wrennEmblem && c.card.a.isPermanent)));
       c.warpYardNow = !!(g.graveyard.includes(c) && warpYardOk(g, c) && !c.retracing && !c.escaping && !c.breaching && c.yardCastTurn !== g.turn);          // Timeline Culler: cast from the graveyard for its warp cost

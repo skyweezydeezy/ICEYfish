@@ -165,6 +165,8 @@
     tc5Blue: ['make which creature a blue artifact?', 'Choose the creature you control that becomes a blue artifact in addition to its other colors and types until end of turn (Unctus gives other artifact creatures +1/+1 and other blue creatures a loot when they tap).'],
     tc5Transform: ['transform which double-faced artifact?', 'Choose up to one other double-faced artifact you control to transform, or none.'],
     tc5CraftFodder: ['exile which artifact for the craft?', 'Craft with six artifacts: choose an artifact from among your other permanents and/or your graveyard to exile with this card. Six are needed, one choice at a time.'],
+    jelevaCast: ['cast which spell for free?', 'Cast an instant or sorcery card from among the cards exiled with Jeleva without paying its mana cost (other costs are still paid), or none: it stays exiled.'],
+    topCounterCreature: ['remove a counter from which creature?', 'Cast it from the top of your library by removing a counter from a creature you control, in addition to paying its other costs. Choose the creature (the counter comes next if it has more than one kind), or none to not cast it.'],
     tc5Counters: ['remove a counter from which creature?', 'Choose a creature you control to remove one counter from. The cost removes the counters one at a time; keyword counters go before +1/+1 counters unless you choose otherwise.'],
     becomeArtifact: ['make which permanent an artifact?', 'Choose the permanent that becomes an artifact in addition to its other types until end of turn.'],
     yardBottom: ['put which card on the bottom?', 'Choose a card from your graveyard to put on the bottom of your library.'],
@@ -227,7 +229,7 @@
       else if (o && o.ability) { item.name = `${o.card.name}: ${o.label}`; item.card = o.card; item.iid = o.iid; item.note = 'in response: activate' + (o.cost ? ` (${o.cost})` : ''); item.ability = true; }          // one of your permanents' abilities, used in response
       else if (d.kind === 'counter') { item.name = o.c.card.name; item.card = o.c.card; item.iid = o.c.iid; item.note = o.how === 'pitchX' ? `counter it (X is its mana value): exile ${o.pitch.card.name}` : o.how === 'pitch' ? `counter it: exile ${o.pitch.card.name}${o.c.card.a.pitch.life ? ' and pay ' + o.c.card.a.pitch.life + ' life' : ''}` : (HOW[o.how] || '') + (o.free && o.how === 'respond' ? ' (free: you control a commander)' : ''); }
       else if (d.kind === 'resolve') { item.name = o.card.name; item.card = o.card; item.iid = o.iid; item.note = HOW.respond; }
-      else if (d.kind === 'protect') { item.name = o; }
+      else if (d.kind === 'protect' || d.kind === 'counterKind') { item.name = o; }
       else if (d.kind === 'vote' && !(o && o.card)) { item.name = d.labels && d.labels[o] != null ? d.labels[o] : String(o); item.note = d.notes && d.notes[o] ? d.notes[o] : ''; }          // CT-PZ3: a vote (Plea for Power, Sail into the West, Tivit...) or a secret number (Wheel of Misfortune)
       else if (d.kind === 'combo') { item.name = o.label; item.note = o.note || ''; item.id = o.id; }
       else if (d.kind === 'shock') { item.name = o === 'pay' ? `Pay ${d.life} life` : 'Enter tapped'; item.note = o === 'pay' ? `it enters untapped · you go to ${g.life - d.life} life` : 'no life paid · it can\'t tap for mana this turn'; }
@@ -403,6 +405,10 @@
       q.title = `${d.why || sn || 'Vote'}: ${d.perm ? 'vote for a creature' : d.options.every(x => typeof x === 'number') ? 'choose a number' : d.again ? 'your extra vote' : 'cast your vote'}`;
       q.text = (d.secret ? 'A secret choice: nobody sees it until every player has chosen, then all are revealed together. ' : 'Players vote in turn order, starting with the caster' + (d.round ? ` (this is vote ${d.round} of ${d.of})` : '') + '. ') + (d.soFar && d.soFar.length ? 'So far: ' + d.soFar.join('; ') + '. ' : '') + 'The other players vote by the autopilot\'s rule for this card. ★ is the autopilot\'s pick for you.';
       if (src) { q.spell = src; q.spellNote = 'voting'; }
+    } else if (d.kind === 'counterKind') {          // CT40 Falco Spara: which kind of counter to remove from the creature you chose
+      q.title = `${sn || 'Cost'}: remove which counter from ${d.perm && d.perm.card ? d.perm.card.name : 'that creature'}?`;
+      q.text = 'The additional cost removes one counter of any kind from a creature you control. This creature has more than one kind: choose which one is removed.';
+      if (d.perm && d.perm.card) { q.spell = d.perm.card; q.spellNote = 'removing a counter'; }
     } else if (d.kind === 'protect') {                                                                    // an answer the autopilot would give for you: Heroic Intervention, Spellskite, Cursecatcher, Teferi at their end step
       q.title = `${d.why}: respond?`;
       q.text = d.def == null ? 'You can answer it this way; the autopilot would let it happen. Choose it, or "Not now".' : 'The autopilot would answer it this way. Choose it, or "Not now" to let it happen.';
