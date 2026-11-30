@@ -59,7 +59,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (t === 'table' && S.deck && !S.game) newTableGame();
     if (t === 'sim') { fillMirror(); renderLabSaved(); renderComboRaise(); }          // recomputes only when the deck or play/draw changed
     if (t === 'sim' && S.sim) renderSim();
-    if (t === 'odds' && S.deck) renderOdds();
+    if (t === 'odds' && S.deck) { renderOdds(); renderComboRaise(); }          // the Raise box lives under Combo odds
     dirty();
   }
 
@@ -90,6 +90,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   foldBoxes();
   { let ft; new MutationObserver(() => { clearTimeout(ft); ft = setTimeout(foldBoxes, 120); }).observe(document.querySelector('main'), { childList: true, subtree: true }); }
 
+  { const cr = document.getElementById('comboRaise'), lk = document.getElementById('raiseLink');          // Simulate keeps a pointer to the Raise box now on Odds, shown while the box is
+    if (cr && lk) { const sync = () => { lk.hidden = cr.hidden; }; new MutationObserver(sync).observe(cr, { attributes: true, attributeFilter: ['hidden'] }); sync(); } }
+  document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-goto]'); if (g) { e.preventDefault(); showTab(g.dataset.goto); } });
   Source.init().then(st => {
     const el = $('#mirrorStatus');
     if (st.mode === 'local') {
@@ -1176,19 +1179,13 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     }
     C.bars($('#chartOpenLands'), data, { labelAll: true, name: 'Probability' });
     const pKeep = data.reduce((s, d, k) => s + (k >= o.minLands && k <= o.maxLands ? d.v : 0), 0);
-    const ramp = S.deck.library.filter(i => i.card.a.role === 'ramp').length;
-    const drawc = S.deck.library.filter(i => i.card.a.role === 'draw').length;
     const kv = [
       ['Lands in library', `${K} of ${N}`],
       ['Expected lands in 7', (7 * K / N).toFixed(2)],
       ['P(keepable 7 by your rules)', pct(pKeep)],
       ['P(keep by 2nd look)', pct(1 - (1 - pKeep) ** 2)],
-      ['P(≥1 ramp piece in 7)', pct(G.hyperAtLeast(N, ramp, 7, 1))],
-      ['P(≥1 draw spell in 7)', pct(G.hyperAtLeast(N, drawc, 7, 1))],
-      ['P(≥3 lands by turn 3, on the draw)', pct(G.hyperAtLeast(N, K, 9, 3))],
-      ['P(≥4 lands by turn 4, on the draw)', pct(G.hyperAtLeast(N, K, 10, 4))],
-    ];
-    $('#keepStats').innerHTML = kv.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
+    ];          // the ramp, draw and land-drop odds are the Odds tab's (category odds, draw odds): one home for exact math
+    $('#keepStats').innerHTML = kv.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('') + '<p class="hint keep-more">Ramp, card draw and land-drop odds: <button type="button" class="linklike" data-goto="odds">Odds tab</button>.</p>';
   }
 
 
@@ -3763,7 +3760,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const ok = await loadDeck({ quiet: true, text: out.text });          // quiet: no extra saved copy; the loaded deck is the one that changed
     if (!ok) { $('#deckText').value = text; return; }
     localStorage.setItem('gf_last', out.text);          // a reload brings back the swapped list
-    toast(`Swapped ${cut} for ${add}`); showTab('sim');
+    toast(`Swapped ${cut} for ${add}`); showTab('odds');
   }
   // the swap checked by simulation: 2,000 goldfish games of each deck, the same shuffles
   let raiseWorker = null;

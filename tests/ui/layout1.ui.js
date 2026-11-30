@@ -58,6 +58,12 @@ const frodo = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.txt'
     await p.click('.pz-score .pz-more > summary'); await p.waitForTimeout(200);
     pz1.push(await vis(p, '.pz-score .pz-more span'));
     check(`${name}: Puzzle: the score line shows "N of 12 solved" and the streak; best streak, no-hint and hints used are behind More`, pz1.every(Boolean), pz1.join(','));
+    // ---- step 5: Odds holds Raise; Mulligan keeps only keep-rule numbers
+    await tab(p, 'deck'); await loadDeck(p);
+    check(`${name}: Odds holds "Raise your combo odds" (ids kept); Simulate keeps a link to it`, await p.evaluate(() => !!document.querySelector('#tab-odds #comboRaise #raiseCut') && !document.querySelector('#tab-sim #comboRaise') && !!document.querySelector('#tab-sim #raiseLink [data-goto="odds"]')));
+    await tab(p, 'hands'); await p.click('#drawHand'); await p.waitForTimeout(500);
+    const ks = await p.evaluate(() => [...document.querySelectorAll('#keepStats > span')].map(e => e.textContent));
+    check(`${name}: Mulligan: the numbers are the keep-rule ones (lands, expected, keepable, keep by 2nd look), the rest points to Odds`, ks.length === 4 && ks.some(x => /keepable/.test(x)) && !ks.some(x => /ramp|draw spell|turn 3|turn 4/.test(x)) && !!(await p.$('#keepStats [data-goto="odds"]')), ks.join(' | '));
     check(`${name}: no page errors`, !p.errs.length, p.errs.join(' | ')); await ctx.close();
   }
   await b.close();
