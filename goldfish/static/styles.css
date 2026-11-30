@@ -353,6 +353,12 @@ label.small { font-size: 12px; }
 .site-footer p { margin: 0 0 8px; }
 .site-footer a { color: var(--text-secondary); }
 .site-footer .visit-note { font-size: 11px; opacity: .85; }
+.site-footer { padding-top: 10px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.site-footer .foot-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0; }
+.site-footer .foot-line .data-limit { margin: 0; }
+.site-footer .foot-line a { white-space: nowrap; }
+.site-footer .foot-about { margin-top: 10px; }
+.site-footer .foot-about[hidden] { display: none; }
 .site-footer .linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--text-secondary); text-decoration: underline; cursor: pointer; }
 .site-footer a.donate { color: #7fb3f0; font-weight: 600; }
 .lightbox { position: fixed; inset: 0; z-index: 500; display: none; background: rgba(0,0,0,.88); overflow: auto; -webkit-overflow-scrolling: touch; }
@@ -1671,3 +1677,27 @@ body.tfocus[data-view=table] .pile-label { white-space: nowrap; font-size: min(1
 @media (vertical-viewport-segments: 2) {
   body.tfocus[data-view=table] .table { grid-template-rows: auto repeat(3, minmax(0, 1fr)) var(--hingeH) var(--s1h); }
 }
+
+/* ---------- Symmetric alignment (ui-layout1, owner 2026-11-30): one left edge and one right edge for every box, row and grid ---------- */
+:root { --ctl-h: 36px; --ctl-gap: 8px; }
+@media (pointer: coarse) { :root { --ctl-h: 42px; } }
+.panel > *, .card-box > * { box-sizing: border-box; max-width: 100%; }
+.cat-table { max-width: none; }
+.odds-picker { justify-content: center; }
+/* A row of controls (Build, Mulligan, Simulate, Odds, Duel, Pod, Puzzle; not Practice's table or a game screen) fills the box from edge to edge:
+   its controls grow evenly, share one height and one vertical centre, and a text field or a labelled field takes a whole line when it will not fit beside the rest. */
+.panel:not(#tab-table) .row:not(.vs-game .row) { gap: var(--ctl-gap); align-items: stretch; }
+.panel:not(#tab-table) .row:not(.vs-game .row) > :is(button:not(.info-tog):not(.linklike):not(.look-shop), select, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]), label:not(.check)) { flex: 1 1 auto; box-sizing: border-box; min-height: var(--ctl-h); }
+.panel:not(#tab-table) .row:not(.vs-game .row) > :is(input[type=text], input[type=search], input:not([type])) { flex: 3 1 220px; min-width: min(100%, 180px); }
+.panel:not(#tab-table) .row:not(.vs-game .row) > label:not(.check) { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.panel:not(#tab-table) .row:not(.vs-game .row) > label:not(.check) > :is(select, input:not([type=checkbox]):not([type=radio]):not([type=range])) { flex: 1 1 auto; min-width: 0; width: auto; box-sizing: border-box; min-height: var(--ctl-h); }
+.panel:not(#tab-table) .row > .verdict:empty { display: none; }
+@media (max-width: 600px) { .panel:not(#tab-table) .row > .sep { display: none; } }
+.panel:not(#tab-table) .row:not(.vs-game .row) :is(button:not(.info-tog):not(.linklike):not(.look-shop), select, input[type=text], input[type=search], input[type=number], input:not([type])) { border-radius: 8px; }
+.panel:not(#tab-table) .row:not(.vs-game .row) input:is([type=text], [type=search], [type=number], :not([type])) { background: var(--surface-2); border: 1px solid var(--border); padding: 5px 10px; }
+.hand-why { margin: 2px 0 8px; font-size: 13px; color: var(--text-secondary); text-align: center; min-height: 1.2em; }
+.hand-why:empty { display: none; }
+.mini-hand .why { font-size: 11px; line-height: 1.3; padding: 2px 4px 0; text-align: center; }
+.mull-dist { margin: 8px 0 0; }
+.keep-more { margin: 6px 0 0; grid-column: 1 / -1; }
+#keepRules .grid2 { margin-top: 4px; }

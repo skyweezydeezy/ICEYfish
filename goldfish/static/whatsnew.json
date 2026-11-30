@@ -2,6 +2,19 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 286,
+      "lines": [
+        "Every box, row and control now lines up on the same edges and heights. The footer is one line, with the small print under About.",
+        "Odds now holds Raise your combo odds. Mulligan holds the Keep rules, says why each hand is a keep or a mulligan, and shows how often you mulligan. Play a friend starts folded, and Simulate folds its secondary charts.",
+        "Play a friend now works on the same Wi-Fi only: room names, codes and QR codes are gone, and the consent text is shorter.",
+        "Pain lands only hurt when you tap them for a colour, and colourless mana is free. You choose the mana every time. Elves of Deep Shadow, Myr Convert and other life-cost sources now charge what they should.",
+        "Ponder, Preordain, Brainstorm, scry, surveil and the look-at-the-top cards now show you the cards and let you choose the order and what stays. Preordain now scries before it draws.",
+        "Goblin Matron and 40 other searches now find only the cards their text allows, and your choice list shows only those cards. Aang's Journey, Ringsight, Iron Man and The Hunger Tide Rises are fully understood.",
+        "Deceiver Exarch, Pestermite, Retreat to Coralhelm and Deathbringer Liege really tap, untap or destroy as written, and you choose the mode and the target.",
+        "Hazel of the Rootbloom, Treasonous Ogre, Thieving Varmint, Spire of Industry, Great Hall of the Biblioplex, Corrupted Crossroads, Yuna, Sarevok's Tome, Muraganda Raceway and River of Tears now make the right mana and charge life only when they should."
+      ]
+    },
+    {
       "v": 285,
       "lines": [
         "The version number now ends in b: ICEYfish is in beta.",

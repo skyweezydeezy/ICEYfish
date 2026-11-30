@@ -1,12 +1,13 @@
 // Browser test: "Play a friend" (remote.js) on phones and tablets. Playwright's iPhone 13 and iPad (gen 7) emulation (touch, the
 // device's size and user agent), upright and sideways: two games, an upright iPhone with a sideways iPad, then an upright iPad with
-// a sideways iPhone. Each goes the whole way a person goes: open the Duel tab, accept what is shared, Invite (a QR code and a code),
-// the friend opens the invite link, Join (the reply), the reply link handed back, both devices start, both keep, and a turn passes.
-// At each step the Play a friend box, its buttons, the QR code and the table's bar fit the screen with nothing to scroll sideways.
+// a sideways iPhone. Each goes the whole way a person goes: open the Duel tab, accept what is shared, see the friend under Nearby (the
+// meeting point is the local mock broker), tap Play, the friend taps Accept, both devices start, both keep, and a turn passes.
+// At each step the Play a friend box and its buttons and the table's bar fit the screen with nothing to scroll sideways.
 // Needs playwright, the :8800 server and Scryfall. Run it with --jobs 1 (the WebRTC waits, like remote.ui). Every wait polls on a timer:
 // a page this headless browser is not drawing gets no animation frames, which Playwright's default waits run on.
 const { chromium, devices } = require('playwright');
 const fs = require('fs'), path = require('path');
+const mockBroker = require('../fixtures/mock-broker');
 const UA = 'goldfish-calc-test/0.1';
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail !== undefined ? '   [' + detail + ']' : '')); };
@@ -22,10 +23,11 @@ const PAIRS = [['iPhone upright', 'iPad sideways'], ['iPad upright', 'iPhone sid
 (async () => {
   const b = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const errs = [];
-  const device = async label => {
+  const device = async (label, broker) => {
     const ctx = await b.newContext({ ...DEV[label], deviceScaleFactor: 1, serviceWorkers: 'block' });
     await ctx.addInitScript(() => { try { const d = JSON.parse(localStorage.getItem('isf_display') || '{}'); if (d.payChoose == null) { d.payChoose = false; localStorage.setItem('isf_display', JSON.stringify(d)); } } catch (e) {} });          // T-099: the pay sheet is on by default; these tests answer other questions, so the setting is off
     await ctx.addInitScript(() => { localStorage.setItem('isf_sound', JSON.stringify({ bg: false, sfx: false, music: false })); localStorage.setItem('isf_dice', '0'); });
+    await ctx.routeWebSocket(/broker\.(hivemq\.com|emqx\.io)/, ws => broker.attach(ws, label));
     await ctx.route(u => /scryfall\.(com|io)$/.test(u.hostname), async route => {
       const r = route.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
@@ -42,9 +44,9 @@ const PAIRS = [['iPhone upright', 'iPad sideways'], ['iPad upright', 'iPhone sid
   const loadDeck = async (p, text) => {
     await p.evaluate(t => { document.querySelector('#deckText').value = t; document.querySelector('#loadDeck').click(); }, text);
     await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 120000, polling: 200 });
-    // the test machine has no internet STUN: local addresses only. And the roll for first without the 3D dice: a remote game rolls
+    // the test machine has no internet STUN: the "public address" is given (one Wi-Fi for both). And the roll for first without the 3D dice: a remote game rolls
     // them even with dice switched off, and their WebGL in this headless browser can stop a page drawing (then no click lands)
-    await p.evaluate(() => { window.__isfRemote.ice = []; if (window.Dice) window.Dice.rollInto = null; });
+    await p.evaluate(() => { window.__isfRemote.ice = []; window.__isfRemote.address = 'wifi-1'; if (window.Dice) window.Dice.rollInto = null; });
   };
   // what does not fit: sideways scrolling, and any of these elements (when shown) poking out of the screen's width
   const fits = (p, sels) => p.evaluate(sels => {
@@ -68,60 +70,42 @@ const PAIRS = [['iPhone upright', 'iPad sideways'], ['iPad upright', 'iPhone sid
   // animation frames, and once the duel table is up this headless browser at times draws a page no frames for many seconds; the steps
   // before the game are tapped.
   const press = async (p, sel) => { await p.bringToFront(); await settle(p, sel); await p.evaluate(s => document.querySelector(s).click(), sel); };
-  const BOX = ['#tab-duel .rm-box', '#tab-duel .rm-box button', '#tab-duel .rm-box input', '#tab-duel .rm-box textarea', '#tab-duel .rm-qr'];
+  const BOX = ['#tab-duel .rm-box', '#tab-duel .rm-box button', '#tab-duel .rm-box input'];
 
   for (const [la, lb] of PAIRS) {
-    const A = await device(la), B = await device(lb), tag = `${la} + ${lb}:`;
+    const broker = mockBroker(), A = await device(la, broker), B = await device(lb, broker), tag = `${la} + ${lb}:`;
     await A.goto(BASE); await loadDeck(A, deckA);
     await A.tap('[data-tab=duel]');
     await A.waitForSelector('#tab-duel .rm-box');
-    await A.evaluate(() => { document.querySelector('#tab-duel .rm-other').open = true; });          // the codes are under "Other ways to connect"
     let bad = await fits(A, BOX);
     check(`${tag} ${la}: the Play a friend box and the list of what is shared fit the screen`, !bad.length, bad.join('; '));
-    let t = await taps(A, '#tab-duel .rm-box button');
-    check(`${tag} ${la}: Invite and Join are big enough to tap`, tapsOk(t), brief(t));
     await A.fill('#tab-duel .rm-name', 'Alex');
     await A.tap('#tab-duel .rm-tick');
-    await A.tap('#tab-duel .rm-invite');
-    await A.waitForSelector('#tab-duel .rm-mine', { state: 'attached', timeout: 20000 });
-    const invite = await A.$eval('#tab-duel .rm-mine', e => e.value);
-    const qr = await A.evaluate(() => { const q = document.querySelector('#tab-duel .rm-qr'), r = q.getBoundingClientRect(); return { link: q.dataset.link, w: Math.round(r.width), h: Math.round(r.height), W: innerWidth }; });
-    check(`${tag} ${la}: Invite shows the invite link as a QR code, square, at least 150 px and inside the screen`, qr.link === BASE + '#isf-join=' + invite && qr.w >= 150 && Math.abs(qr.w - qr.h) <= 2 && qr.w <= qr.W, JSON.stringify(qr).replace(/"link":"[^"]*",/, ''));
+    await A.waitForSelector('#tab-duel .rm-what', { timeout: 5000 });
     bad = await fits(A, BOX);
-    check(`${tag} ${la}: with the code shown, nothing pokes out of the screen`, !bad.length, bad.join('; '));
-    t = await taps(A, '#tab-duel .rm-box button');
-    check(`${tag} ${la}: the share buttons are big enough to tap`, tapsOk(t), brief(t));
+    check(`${tag} ${la}: with the list folded, nothing pokes out of the screen`, !bad.length, bad.join('; '));
 
-    // the friend opens the invite link (scanned with the camera, or from Messages)
-    await B.goto(BASE + '#isf-join=' + invite);
+    // the friend opens the site on the same Wi-Fi
+    await B.goto(BASE);
     await loadDeck(B, deckB);
-    check(`${tag} ${lb}: the invite link opens the Duel tab with the invite ready to join`, (await B.$eval('#tab-duel .rm-theirs', e => e.value)) === invite && (await B.evaluate(() => document.body.dataset.view)) === 'duel');
-    bad = await fits(B, BOX);
-    check(`${tag} ${lb}: the join step fits the screen`, !bad.length, bad.join('; '));
+    await B.tap('[data-tab=duel]');
+    await B.waitForSelector('#tab-duel .rm-box');
     await B.fill('#tab-duel .rm-name', 'Sam');
     await B.tap('#tab-duel .rm-tick');
-    t = await taps(B, '#tab-duel .rm-reply');
-    check(`${tag} ${lb}: Join is big enough to tap`, tapsOk(t), brief(t));
-    await B.tap('#tab-duel .rm-reply');
-    await B.waitForSelector('#tab-duel .rm-mine', { state: 'attached', timeout: 20000 });
-    const reply = await B.$eval('#tab-duel .rm-mine', e => e.value);
-    const rqr = await B.evaluate(() => { const q = document.querySelector('#tab-duel .rm-qr'), r = q.getBoundingClientRect(); return { link: q.dataset.link, w: Math.round(r.width), W: innerWidth }; });
-    check(`${tag} ${lb}: the reply is a QR code of the reply link, inside the screen`, rqr.link === BASE + '#isf-reply=' + reply && rqr.w >= 150 && rqr.w <= rqr.W, rqr.w + ' of ' + rqr.W);
-    bad = await fits(B, BOX);
-    check(`${tag} ${lb}: with the reply shown, nothing pokes out of the screen`, !bad.length, bad.join('; '));
-
-    // the inviter scans the reply: a new tab of the same browser hands it to the tab with the invite
-    const A2 = await A.context().newPage();
-    await A2.goto(BASE + '#isf-reply=' + reply);
-    await A2.waitForSelector('#tab-duel .rm-box', { timeout: 30000 });
-    check(`${tag} ${la}: the scanned reply opens a tab that says to go back to the invite`, /Go back to the ICEYfish tab with your invite/.test(await A2.$eval('#tab-duel .rm-step', e => e.textContent)));
-    await A.bringToFront();
-    await A.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await Promise.all([A, B].map(p => p.waitForFunction(() => document.querySelectorAll('#tab-duel .rm-peerlist li').length === 1, null, { timeout: 30000, polling: 200 })));
+    bad = await fits(A, BOX); const bad2 = await fits(B, BOX);
+    check(`${tag} the Nearby list fits the screen on both devices`, !bad.length && !bad2.length, bad.concat(bad2).join('; '));
+    let t = await taps(A, '#tab-duel .rm-ask');
+    check(`${tag} ${la}: Play is big enough to tap`, tapsOk(t), brief(t));
+    await A.tap('#tab-duel .rm-ask');
+    await B.waitForSelector('#tab-duel .rm-yes', { timeout: 20000 });
+    t = await taps(B, '#tab-duel .rm-incoming button');
+    check(`${tag} ${lb}: Accept and Decline are big enough to tap`, tapsOk(t), brief(t));
+    await B.tap('#tab-duel .rm-yes');
     const started = p => p.waitForFunction(() => { const g = window.__isfVersus.duel.game; return g && g.remote != null && g.phase === 'mull'; }, null, { timeout: 30000, polling: 200 });
     try { await Promise.all([started(A), started(B)]); }
     catch (e) { for (const p of [A, B]) console.log('LINK ' + p.label + ' ' + JSON.stringify(await p.evaluate(() => { const S = window.__isfRemote.state, L = S.link || {}, pc = L.pc;
       return { inviter: L.inviter, answered: L.answered, conn: pc && pc.connectionState, ice: pc && pc.iceConnectionState, sig: pc && pc.signalingState, ch: L.ch && L.ch.readyState, reply: localStorage.getItem('isf_remote_reply'), status: (document.querySelector('#tab-duel .rm-status') || {}).textContent, game: !!(window.__isfVersus.duel.game), parts: [...S.parts].map(([, v]) => v.got + '/' + v.n), quiet: Date.now() - S.lastSeen }; }))); throw e; }
-    await A2.close();
     check(`${tag} both devices start the game`, true);
 
     // ---- the table on both: each its own seat, the bar says connected, the mulligan buttons on the screen

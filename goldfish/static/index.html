@@ -67,9 +67,6 @@
             <label>Format
               <select id="optFormat"><option value="commander">Commander (40 life, free mull)</option><option value="60">60-card (20 life)</option></select></label>
             <label>Turns to simulate <input id="optTurns" type="number" min="3" max="20" value="10"></label>
-            <label>Keep 7 with lands ≥ <input id="optMinLands" type="number" min="0" max="7" value="2"></label>
-            <label>…and lands ≤ <input id="optMaxLands" type="number" min="0" max="7" value="5"></label>
-            <label class="check"><input id="optFreeMull" type="checkbox" checked> First mulligan free</label>
             <label class="check"><input id="optOnPlay" type="checkbox"> On the play (skip T1 draw)</label>
             <label class="check"><input id="optCmdrFirst" type="checkbox" checked> Prioritize casting commander</label>
             <label>Opponent life <input id="optLife" type="number" min="1" max="200" value="40"></label>
@@ -78,8 +75,6 @@
           <details id="moreRules" class="settings-more">
             <summary>More rules</summary>
             <div class="grid2">
-              <label title="The autopilot mulligans a hand it would not keep until it is down to this many cards, then keeps what it has. 7: it never mulligans.">Mulligan down to
-                <select id="optMullTo"><option value="7">7 (never)</option><option value="6">6</option><option value="5" selected>5</option><option value="4">4</option></select></label>
               <label title="Your life when the game starts. In Duel and Pod every player starts with it.">Starting life <input id="optMyLife" type="number" min="1" max="200" value="40"></label>
               <label class="check" title="Duel, Pod and Play a friend: 90 seconds for each of your first 5 turns and 60 after that. When the time runs out the turn ends. Against a friend, the player who invites decides."><input id="optTurnTimer" type="checkbox" checked> Turn timer</label>
               <label class="check" title="Nobody discards down to seven at the end of the turn"><input id="optNoMaxHand" type="checkbox"> No maximum hand size</label>
@@ -150,12 +145,24 @@
       <span id="handVerdict" class="verdict"></span>
       <button class="ghost open-looks hands-looks" title="Choose a playmat and sleeves">🎨 Playmat &amp; sleeves</button>
     </div>
+    <p id="handWhy" class="hand-why"></p>
     <div id="handStage" class="hand-stage"><div class="empty-note">Load a deck, then draw a hand.</div></div>
+    <div class="card-box" id="keepRules">
+      <div class="box-head"><h2>Keep rules</h2><span class="hint">Which opening sevens the autopilot keeps and how far it mulligans. The same rules the Simulate tab, Practice and the sample hands use; the verdict above follows them.</span></div>
+      <div class="grid2">
+        <label>Keep 7 with lands ≥ <input id="optMinLands" type="number" min="0" max="7" value="2"></label>
+        <label>…and lands ≤ <input id="optMaxLands" type="number" min="0" max="7" value="5"></label>
+        <label class="check"><input id="optFreeMull" type="checkbox" checked> First mulligan free</label>
+        <label title="The autopilot mulligans a hand it would not keep until it is down to this many cards, then keeps what it has. 7: it never mulligans.">Mulligan down to
+                <select id="optMullTo"><option value="7">7 (never)</option><option value="6">6</option><option value="5" selected>5</option><option value="4">4</option></select></label>
+      </div>
+    </div>
     <div id="handGrid" class="hand-grid"></div>
     <div class="two-col">
       <div class="card-box">
         <div class="box-head"><h2>Lands in your opening 7</h2><span class="hint">Exact hypergeometric odds</span></div>
         <div id="chartOpenLands" class="chart"></div>
+        <p id="mullDist" class="hint mull-dist"></p>
       </div>
       <div class="card-box">
         <div class="box-head"><h2>What a keepable hand looks like</h2></div>
@@ -232,15 +239,7 @@
     <div id="simTiles" class="tiles"></div>
     <div id="simSuggest" class="card-box suggest" hidden><div class="box-head"><h2>Suggestions</h2><span class="hint">From this run only, against a goldfish that never interacts. Nothing is saved or sent.</span></div><div id="suggestList"></div></div>
     <div id="simWins" class="card-box suggest" hidden><div class="box-head"><h2>How games end</h2><span class="hint">What won each simulated game: a combo the engine knows, a card that says you win, commander damage, poison, an empty library, or plain damage and life loss (combat, burn, drain). Against a goldfish that never interacts.</span></div><div id="winList"></div></div>
-    <div id="comboRaise" class="card-box suggest" hidden>
-      <div class="box-head"><h2>Raise your combo odds</h2><span class="hint">What one swap does to the chance of drawing every piece of at least one combo by turn 6, 8 and 10 (the Odds tab's "Combo odds"). The additions are the cards Commander Spellbook says complete a combo with this deck, in your colours; each is tried in place of the card to cut. The default cut is the card your last simulation drew most often without casting, or, before any run, the costliest card that is in no combo. Exact math, natural draws only (no tutors). "Simulate" plays 2,000 goldfish games with and without the swap. The ✕ on a suggestion removes it from the list and the next best takes its place (the deck is not changed; "Show removed" brings them back). Nothing changes in your deck until you press Apply.</span></div>
-      <div class="row wrap raise-ctl"><label>Cut <select id="raiseCut"></select></label><span id="raiseWhy" class="hint"></span></div>
-      <div id="raiseProg" class="raise-prog" hidden><div class="progress" role="progressbar" aria-label="Raise your combo odds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><span id="raiseProgTxt" class="hint" aria-live="polite"></span></div>
-      <div id="raiseBody"></div>
-      <div class="row wrap raise-try"><label>Try your own: add <input id="raiseAdd" type="text" list="raiseAddList" autocomplete="off" spellcheck="false" placeholder="Card name" size="22"></label><datalist id="raiseAddList"></datalist><button id="raiseGo" class="ghost">Try</button></div>
-      <div id="raiseOwn"></div>
-      <div id="raiseSim"></div>
-    </div>
+    <p id="raiseLink" class="hint raise-link" hidden>Raise your combo odds (what one swap does to your combo chances) is now on the <button type="button" class="linklike" data-goto="odds">Odds tab</button>.</p>
     <div class="two-col">
       <div class="card-box"><div class="box-head"><h2>Mana available by turn</h2><span class="hint">Median line, shaded 10th–90th percentile</span></div><div id="chartMana" class="chart"></div></div>
       <div class="card-box"><div class="box-head"><h2>Hitting every land drop</h2><span class="hint">P(at least N lands on turn N)</span></div><div id="chartLands" class="chart"></div></div>
@@ -369,6 +368,15 @@
       <div class="box-head"><h2>Combo odds</h2><span class="hint">The chance you have drawn every piece of at least one combo in this deck: the Commander Spellbook combos that have all their cards in the list. The commander counts as always available. Natural draws only: tutors, extra card draw and mulligans are not counted, so the real odds are higher in a deck with tutors. Exact math (hypergeometric); when the combos use more than 20 different cards, 100,000 seeded shuffles, with the 95% margin shown.</span></div>
       <div id="comboOddsBody"></div>
     </div>
+    <div id="comboRaise" class="card-box suggest" hidden>
+      <div class="box-head"><h2>Raise your combo odds</h2><span class="hint">What one swap does to the chance of drawing every piece of at least one combo by turn 6, 8 and 10 (the Odds tab's "Combo odds"). The additions are the cards Commander Spellbook says complete a combo with this deck, in your colours; each is tried in place of the card to cut. The default cut is the card your last simulation drew most often without casting, or, before any run, the costliest card that is in no combo. Exact math, natural draws only (no tutors). "Simulate" plays 2,000 goldfish games with and without the swap. The ✕ on a suggestion removes it from the list and the next best takes its place (the deck is not changed; "Show removed" brings them back). Nothing changes in your deck until you press Apply.</span></div>
+      <div class="row wrap raise-ctl"><label>Cut <select id="raiseCut"></select></label><span id="raiseWhy" class="hint"></span></div>
+      <div id="raiseProg" class="raise-prog" hidden><div class="progress" role="progressbar" aria-label="Raise your combo odds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><span id="raiseProgTxt" class="hint" aria-live="polite"></span></div>
+      <div id="raiseBody"></div>
+      <div class="row wrap raise-try"><label>Try your own: add <input id="raiseAdd" type="text" list="raiseAddList" autocomplete="off" spellcheck="false" placeholder="Card name" size="22"></label><datalist id="raiseAddList"></datalist><button id="raiseGo" class="ghost">Try</button></div>
+      <div id="raiseOwn"></div>
+      <div id="raiseSim"></div>
+    </div>
     <div class="card-box" id="oddsBox">
       <div class="box-head"><h2>Draw odds (exact math)</h2><span class="hint">What are the odds you see at least <i>k</i> of a group of cards by each turn? It starts with your ramp (or card draw, or lands); choose other cards, a tag or a quick group below the graph.</span></div>
       <div id="oddsTitle" class="odds-title"></div>
@@ -400,13 +408,15 @@
 </main>
 
 <footer class="site-footer">
-  <p class="data-limit">Your decks and settings are saved in this browser only, and browsers limit how long they keep them (Safari: 7 days without a visit). <a href="#install">📲 Install ICEYfish on your Home Screen</a> to keep them.</p>
-  <p class="copyright">&copy; 2026 SWD Marketing. All rights reserved.</p>
-  <p class="visit-note" id="visitNote">ICEYfish counts anonymous visits (which link you came from, app version, device size) to see what works. No deck or personal data. <button type="button" class="linklike" id="visitToggle">Turn off visit counting</button></p>
-  <p><b>ICEYfish</b> is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. &copy;Wizards of the Coast LLC.</p>
-  <div class="tip">
-    <a href="https://cash.app/$SWDMark" target="_blank" rel="noopener" class="tip-qr" title="Tip the developer on Cash App"><img src="donate-qr.jpg" alt="Cash App QR code for tips" width="96" height="96" loading="lazy"></a>
-    <p>Card data and images are provided by <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a> and are not endorsed by Scryfall. Free to use, with no sign-up. If it's useful, you can <a class="donate" href="https://cash.app/$SWDMark" target="_blank" rel="noopener">tip the developer on Cash App ($SWDMark)</a>, or scan the code. Totally optional.</p>
+  <p class="foot-line"><span class="copyright">&copy; 2026 SWD Marketing</span><span class="data-limit">Saved in this browser only (Safari clears it after 7 days without a visit). <a href="#install">📲 Install</a></span><button type="button" class="linklike" id="aboutToggle" aria-expanded="false" aria-controls="aboutBox">About</button></p>
+  <div id="aboutBox" class="foot-about" hidden>
+    <p class="hint">Browsers limit how long they keep saved decks and settings. Installing ICEYfish on your Home Screen keeps them. More in Saved decks.</p>
+    <p class="visit-note" id="visitNote">ICEYfish counts anonymous visits (which link you came from, app version, device size) to see what works. No deck or personal data. <button type="button" class="linklike" id="visitToggle">Turn off visit counting</button></p>
+    <p><b>ICEYfish</b> is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. &copy;Wizards of the Coast LLC.</p>
+    <div class="tip">
+      <a href="https://cash.app/$SWDMark" target="_blank" rel="noopener" class="tip-qr" title="Tip the developer on Cash App"><img src="donate-qr.jpg" alt="Cash App QR code for tips" width="96" height="96" loading="lazy"></a>
+      <p>Card data and images are provided by <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a> and are not endorsed by Scryfall. Free to use, with no sign-up. If it's useful, you can <a class="donate" href="https://cash.app/$SWDMark" target="_blank" rel="noopener">tip the developer on Cash App ($SWDMark)</a>, or scan the code. Totally optional.</p>
+    </div>
   </div>
 </footer>
 
@@ -464,7 +474,6 @@
 <script src="choices.js"></script>
 <script src="combo-spotlight.js"></script>
 <script src="versus.js"></script>
-<script src="qr.js"></script>
 <script src="remote.js"></script>
 <script src="remember.js"></script>
 <script src="install.js"></script>

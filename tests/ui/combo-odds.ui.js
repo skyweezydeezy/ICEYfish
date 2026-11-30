@@ -63,7 +63,7 @@ const PLAIN = ['20 Grizzly Bears', '20 Forest'].join('\n');
       window.__prog = []; const bar = document.querySelector('#raiseProg');
       new MutationObserver(() => window.__prog.push({ hidden: bar.hidden, w: parseFloat(bar.querySelector('.progress div').style.width) || 0, now: +bar.querySelector('.progress').getAttribute('aria-valuenow'), t: bar.querySelector('#raiseProgTxt').textContent })).observe(bar, { attributes: true, childList: true, subtree: true, characterData: true });
     });
-    await p.click('.tab[data-tab="sim"]');
+    await p.click('.tab[data-tab="odds"]');
     await p.waitForFunction(() => window.__isf.comboRaise && window.__isf.comboRaise.done, null, { timeout: 60000 }); await p.waitForTimeout(300);
     const prog = await p.evaluate(() => window.__prog), vis = prog.filter(x => !x.hidden);
     check(`${name}: T-059 a progress bar appears while the additions are checked, with "Checking N of M…"`, vis.length > 2 && vis.some(x => /^Checking \d+ of \d+…$/.test(x.t)), vis.length + ' updates, last: ' + (vis.length && vis[vis.length - 1].t));
@@ -90,7 +90,7 @@ const PLAIN = ['20 Grizzly Bears', '20 Forest'].join('\n');
     check(`${name}: a removed card stays removed after another cut is chosen`, await p.$$eval('#raiseBody tr[data-add]', (ts, c) => !ts.some(t => t.dataset.add === c), rm0.shown[0]));
     await p.click('#raiseBody .raise-reset');
     await p.selectOption('#raiseCut', rm0.cut); await p.waitForFunction(c => window.__isf.comboRaise.done && window.__isf.comboRaise.cut === c, rm0.cut, { timeout: 60000 }); await p.waitForTimeout(300);
-    check(`${name}: Simulate shows "Raise your combo odds" without a run`, await p.$eval('#comboRaise', e => !e.hidden && /Raise your combo odds/.test(e.querySelector('h2').textContent)));
+    check(`${name}: Odds shows "Raise your combo odds" without a run`, await p.$eval('#comboRaise', e => !e.hidden && /Raise your combo odds/.test(e.querySelector('h2').textContent)));
     check(`${name}: its explanation sits behind the ⓘ`, await p.$eval('#comboRaise .box-head', e => !!e.querySelector('.info-tog') && e.querySelector('.hint').classList.contains('folded')));
     const cr = await p.evaluate(() => { const r = window.__isf.comboRaise; return { cut: r.cut, base: r.base.any.p, rows: r.rows.map(x => ({ card: x.card, p: x.r.any.p, gain: x.gain })) }; });
     const pieces = await p.evaluate(() => [...new Set((window.__isf.comboRaise.rows || []).flatMap(x => x.combos.flatMap(c => c.cards.filter(n => n !== c.missing))))]);
@@ -113,9 +113,9 @@ const PLAIN = ['20 Grizzly Bears', '20 Forest'].join('\n');
     // leaving Simulate and coming back keeps your cut and your results, and recomputes nothing
     await p.fill('#raiseAdd', cr.rows[0].card); await p.click('#raiseGo'); await p.waitForTimeout(300);
     await p.evaluate(() => { window.__isf.comboRaise.mark = 1; });
-    await p.click('.tab[data-tab="odds"]'); await p.waitForTimeout(300); await p.click('.tab[data-tab="sim"]'); await p.waitForTimeout(800);
+    await p.click('.tab[data-tab="sim"]'); await p.waitForTimeout(300); await p.click('.tab[data-tab="odds"]'); await p.waitForTimeout(800);
     const kept = await p.evaluate(() => ({ cut: document.querySelector('#raiseCut').value, own: document.querySelector('#raiseOwn').textContent.length, same: window.__isf.comboRaise.mark === 1 }));
-    check(`${name}: coming back to Simulate keeps the cut you chose and your own swap, without recomputing`, kept.cut === pick && kept.own > 0 && kept.same, JSON.stringify(kept));
+    check(`${name}: coming back to Odds keeps the cut you chose and your own swap, without recomputing`, kept.cut === pick && kept.own > 0 && kept.same, JSON.stringify(kept));
     check(`${name}: the box fits the screen width`, await p.$eval('#comboRaise', e => e.getBoundingClientRect().right <= innerWidth + 1 && [...e.querySelectorAll('table')].every(t => t.getBoundingClientRect().right <= e.getBoundingClientRect().right + 1)));
     await p.$eval('#comboRaise', e => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -90); }); await p.waitForTimeout(200);
     if (shot) await p.screenshot({ path: `${shot}/combo-raise-${name}.png` });
@@ -144,7 +144,7 @@ const PLAIN = ['20 Grizzly Bears', '20 Forest'].join('\n');
 
     // a list written in lower case still finds the card to cut
     await p.click('.tab[data-tab="deck"]'); await load(DECK.replace('1 Sol Ring', '1 sol ring'));
-    await p.click('.tab[data-tab="sim"]'); await p.waitForFunction(() => window.__isf.comboRaise && window.__isf.comboRaise.done, null, { timeout: 60000 });
+    await p.click('.tab[data-tab="odds"]'); await p.waitForFunction(() => window.__isf.comboRaise && window.__isf.comboRaise.done, null, { timeout: 60000 });
     await p.selectOption('#raiseCut', 'Sol Ring'); await p.waitForFunction(() => window.__isf.comboRaise.done && window.__isf.comboRaise.cut === 'Sol Ring', null, { timeout: 60000 });
     await p.fill('#raiseAdd', "Ashnod's Altar"); await p.click('#raiseGo'); await p.waitForTimeout(300);
     await p.click('#raiseOwn button.raise-apply');
@@ -157,7 +157,7 @@ const PLAIN = ['20 Grizzly Bears', '20 Forest'].join('\n');
     check(`${name}: "Try your own" refuses a red card for a white commander`, await p.evaluate(() => !window.__isf.comboRaiseOwn && !document.querySelector('#raiseOwn button.raise-apply')));
     // T-065: Apply leaves a Sideboard copy alone, and a reload brings back the swapped list
     await p.click('.tab[data-tab="deck"]'); await load(DECK + '\n\nSideboard\n1 Ashnod\'s Altar\n1 Sol Ring');
-    await p.click('.tab[data-tab="sim"]'); await p.waitForFunction(() => window.__isf.comboRaise && window.__isf.comboRaise.done, null, { timeout: 60000 });
+    await p.click('.tab[data-tab="odds"]'); await p.waitForFunction(() => window.__isf.comboRaise && window.__isf.comboRaise.done, null, { timeout: 60000 });
     await p.selectOption('#raiseCut', 'Sol Ring'); await p.waitForFunction(() => window.__isf.comboRaise.done && window.__isf.comboRaise.cut === 'Sol Ring', null, { timeout: 60000 });
     await p.fill('#raiseAdd', "Ashnod's Altar"); await p.click('#raiseGo'); await p.waitForTimeout(300);
     await p.click('#raiseOwn button.raise-apply');

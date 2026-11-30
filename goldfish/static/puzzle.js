@@ -53,7 +53,7 @@
     root.innerHTML = `<div class="pz-body">
       <div class="pz-head"><h2>Puzzle</h2><button type="button" class="ghost pz-info" aria-expanded="false" title="What is this?">ⓘ</button></div>
       <p class="hint pz-intro" hidden>Each puzzle is a real position you play with the real cards. You never see the opponent's hand. Easy: the opponent only blocks. Medium: it holds one hidden piece of interaction. Hard: a full hidden hand that plays back. A wrong play plays out until it can no longer be won; then you get hints (never the answer) and the lesson. The opponent plays like the engine's autopilot: it blocks, it counters or answers the first thing it can, and it uses removal at the end of your turn.</p>
-      <div class="pz-score" role="status"><span><b>${sc.done}</b> of ${sc.total} solved</span><span>Streak <b>${sc.streak}</b></span><span>Best streak <b>${sc.best}</b></span><span>No hint: <b>${sc.clean}</b></span><span>Hints used: <b>${sc.hints}</b></span></div>
+      <div class="pz-score" role="status"><span><b>${sc.done}</b> of ${sc.total} solved</span><span>Streak <b>${sc.streak}</b></span><details class="pz-more"><summary>More</summary><div class="pz-more-body"><span>Best streak <b>${sc.best}</b></span><span>No hint: <b>${sc.clean}</b></span><span>Hints used: <b>${sc.hints}</b></span></div></details></div>
       ${['fast', 'endgame'].map(sec).join('')}
     </div>`;
     const info = root.querySelector('.pz-info'), intro = root.querySelector('.pz-intro');

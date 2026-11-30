@@ -1,19 +1,23 @@
-/* ICEYfish - Duel against a friend on another device.
+/* ICEYfish - Duel against a friend on the same Wi-Fi.
 
    Both devices run the whole game from the same seed, decks and options; only moves and answers cross between them (versus.js makes
    the moves: startRemote, feed). This file owns the rest: the list of what is shared and each player's acceptance of it, the
-   connection (WebRTC, set up by passing two codes by hand: no server of ours), the message log, the comparison of the two games, and
-   rejoining a saved game after a reload or a lost connection.
+   connection (WebRTC between the two devices), the message log, the comparison of the two games, and rejoining a saved game after a reload
+   or a lost connection.
 
-   - Setup: the two devices find each other through a free public meeting point (MQTT over WebSocket, see BROKERS): "Nearby" (devices
-     behind the same public address) or a room name (the same word typed on both). Only the connection setup passes through it (the offer
-     and answer, each device's address, the player's name and deck name); decks and moves stay on the direct WebRTC data channel. The
-     inviter's offer and the friend's answer are the same codes as before, passed over the topic instead of by hand; the two codes by
-     hand remain as a fallback. Both then send hello (the version of the list they accepted, the app's version, their name and deck).
-     The inviter deals: seed, who goes first, the options.
+   Same Wi-Fi only (the owner's word, 2026-11-30: "scaled back to work on WiFi only"). There are no room names, no codes by hand and no way
+   to connect devices in different places.
+   - Finding each other: "Nearby". A free public meeting point (MQTT over WebSocket, see BROKERS) carries the connection setup. The topic
+     is a hash of this device's public address, so devices behind one Wi-Fi share a topic. The public address is the one thing that needs
+     a public STUN server (Google's): a page cannot read its own public address any other way. STUN is used for that and for nothing else.
+   - The game's own connection is WebRTC with NO ice servers: host candidates only, which is to say the local network. It cannot leave the
+     Wi-Fi, and no STUN or TURN server is contacted for it. Only the connection setup passes through the meeting point (the offer and
+     answer, each device's local address, the player's name and deck name); decks and moves stay on the direct WebRTC data channel. Both
+     then send hello (the version of the list they accepted, the app's version, their name and deck). The inviter deals: seed, who goes
+     first, the options.
    - Every move and answer is numbered and saved here. After a lost connection the two devices connect again by themselves through the
-     same topic (or with new codes, for a game that began with codes), say how many of the other's messages they have, and send what is
-     missing. A short gap is not a lost connection: a background tab's timers are slow and 'disconnected' often mends itself. After a reload the saved game is replayed first.
+     same topic, say how many of the other's messages they have, and send what is missing. A short gap is not a lost connection: a
+     background tab's timers are slow and 'disconnected' often mends itself. After a reload the saved game is replayed first.
    - Before each move both devices fingerprint the game (a hash of decide.js's dump) and compare. If they ever differ, the game stops:
      a guess would only make it worse. */
 (function () {
@@ -28,23 +32,18 @@
   // Shown to each player before their first connection. Nothing is sent until that player ticks "I understand and accept"; each side
   // sends the version it accepted in its hello, and a side whose version differs is refused, so both players always agreed to the same
   // text. Any change to what is shared must change this list and bump the version.
-  // Version 2 was accepted by the user (the project owner) on 2026-11-21, and version 3 (a relay) on 2026-11-21. The relay was removed on
-  // the user's word ("Change relay to 100% WebRTC"): the list is again what version 2 said, as version 4, so every player accepts it again.
-  // Play a friend is WebRTC peer to peer only: public STUN servers to find each device's address, no relay (TURN) of any kind.
-  // Version 5 was chosen by the user on 2026-11-25 ("Go with the Nearby plan and room names"): a free public meeting point (MQTT over
-  // WebSocket, BROKERS) carries only the connection setup, so two devices on one Wi-Fi, or with one room name, find each other without
-  // codes. It sees each device's network address, the name and the deck's name; decks and moves never go through it. Every player accepts again.
-  const DISCLOSURE_VERSION = 5;
+  // History: version 5 (2025-11-25) added the meeting point and room names. Version 6 (2026-11-30, the owner: "the play a friend option should
+  // be scaled back to work on WiFi only") removes room names, codes and every way to connect devices in different places; the game's
+  // connection no longer contacts any STUN server (Google's STUN is asked once, for the public address that finds the Wi-Fi). Every
+  // player accepts the shorter list again.
+  const DISCLOSURE_VERSION = 6;
   const DISCLOSURE_TAGLINE = 'Do this with good friends. Don\'t be a victim.';
   const DISCLOSURE = [
-    'Your whole deck list, your deck\'s autopilot settings and its name are sent to the other player\'s device.',
-    'Both devices run the whole game, so the other device holds your hand, your library and the game\'s seed in memory. With the seed, a player who reads that memory can work out every card either of you will draw. The app does not show it, but it cannot stop someone who looks.',
-    'If you connect with codes, the code holds your device\'s network address (your public IP address). Whoever receives the code, and whatever app you send it through, can see it.',
-    'To connect devices in different places, both devices contact Google\'s public STUN servers, which learn both devices\' network addresses. It does not see your deck or your moves.',
-    'To find each other, both devices contact a free public meeting point (broker.hivemq.com, or broker.emqx.io if that one is down). It sees each device\'s network address, your name and your deck\'s name, and the connection setup. It never sees your deck or your moves: those go straight to the other device. While a game is open the app stays connected to it, so a lost connection can mend itself.',
-    'Anyone behind the same public address as you (on the same Wi-Fi) or who types the same room name can see your name and your deck\'s name, and ask to play. Nothing starts until you accept. Pick a room name only your friend would guess.',
-    'Your name for the game and every move you make go to the other device.',
-    'The other device\'s app could be changed by its owner. Moves it sends are checked before they are played, but what it can see cannot be hidden.',
+    'Your whole deck list, your deck\'s autopilot settings, its name, your name and every move you make are sent to the other player\'s device.',
+    'Both devices run the whole game, so the other device holds your hand, your library and the game\'s seed in memory. With the seed, a player who reads that memory can work out every card either of you will draw. The app does not show it, but it cannot stop someone who looks. Its owner could also change the app: moves it sends are checked before they are played, but what it can see cannot be hidden.',
+    'To find friends on your Wi-Fi, your device asks Google\'s public STUN server for its public IP address. Google sees that address and nothing else: not your name, your deck or your moves.',
+    'To meet, both devices use a free public meeting point (broker.hivemq.com, or broker.emqx.io if that one is down). It sees each device\'s network addresses, your name and your deck\'s name, and the connection setup. It never sees your deck or your moves: those go straight to the other device over your Wi-Fi. While a game is open the app stays connected to it, so a lost connection can mend itself.',
+    'Anyone behind the same public address as you (on the same Wi-Fi) can see your name and your deck\'s name, and ask to play. Nothing starts until you accept.',
     'The game\'s moves and both deck lists are saved in this browser so a game can be rejoined. They stay until you delete the game.',
     'Your device downloads the other player\'s card pictures from Scryfall, as it does for your own deck.',
   ];
@@ -59,9 +58,10 @@
   const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64 = s => { const t = atob(s.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
   async function squeeze(bytes, how) { const s = new Blob([bytes]).stream().pipeThrough(how); return new Uint8Array(await new Response(s).arrayBuffer()); }
-  // A connection code: the offer or answer, cut down to what is not the same in every one (the connection keys, the security
-  // fingerprint, the addresses) so that it fits in a QR code; the rest of the description is written back on arrival.
-  const SETUP = { actpass: 'a', active: 'c', passive: 'p' }, TYP = { host: 'h', srflx: 's', prflx: 's' };
+  // The offer or answer as it crosses the meeting point: cut down to what is not the same in every one (the connection keys, the security
+  // fingerprint, the addresses); the rest of the description is written back on arrival, so only plain values from the other device reach
+  // the connection.
+  const SETUP = { actpass: 'a', active: 'c', passive: 'p' }, TYP = { host: 'h' };          // only the local network's addresses: the connection has no STUN
   function shrink(kind, sdp) {
     const one = re => { const m = re.exec(sdp); return m ? m[1].trim() : ''; };
     const fp = one(/a=fingerprint:(\S+ \S+)/), hex = fp.split(' ')[1] || '';
@@ -76,10 +76,10 @@
   function grow(o) {
     const setup = Object.keys(SETUP).find(k => SETUP[k] === o.s) || 'actpass';
     const fp = Array.from(unb64(o.f)).map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(':');
-    const name = { h: 'host', s: 'srflx' }, base = { h: 2130706431, s: 1694498815 };
+    const base = 2130706431;
     const lines = ['v=0', 'o=- 1 2 IN IP4 127.0.0.1', 's=-', 't=0 0', `a=group:BUNDLE ${o.m}`, 'a=msid-semantic: WMS', 'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
       `a=ice-ufrag:${o.u}`, `a=ice-pwd:${o.p}`, `a=fingerprint:${o.h || 'sha-256'} ${fp}`, `a=setup:${setup}`, `a=mid:${o.m}`, 'a=sctp-port:5000', 'a=max-message-size:262144'];
-    o.c.forEach(([t, addr, port], i) => lines.push(`a=candidate:${i + 1} 1 udp ${base[t] - i} ${addr} ${port} typ ${name[t]}${t === 'h' ? '' : ' raddr 0.0.0.0 rport 0'} generation 0`));
+    o.c.forEach(([t, addr, port], i) => lines.push(`a=candidate:${i + 1} 1 udp ${base - i} ${addr} ${port} typ host generation 0`));
     return lines.join('\r\n') + '\r\n';
   }
   const SAFE = /^[A-Za-z0-9+/=._:\- ]*$/;
@@ -89,15 +89,15 @@
     return 'ISF2.' + b64(raw);
   }
   async function unpack(code) {
-    code = String(code || '').trim().replace(/^.*#isf-(join|reply)=/, '').replace(/\s+/g, '');
-    const m = /^ISF(\d)(z?)\.([A-Za-z0-9_-]+)$/.exec(code); if (!m) throw new Error('That is not an ICEYfish code.');
-    if (+m[1] !== PROTO) throw new Error('That code is from a different version of the app. Reload both devices and try again.');
+    code = String(code || '').trim().replace(/\s+/g, '');
+    const m = /^ISF(\d)(z?)\.([A-Za-z0-9_-]+)$/.exec(code); if (!m) throw new Error('That is not an ICEYfish message.');
+    if (+m[1] !== PROTO) throw new Error('That message is from a different version of the app. Reload both devices and try again.');
     let bytes = unb64(m[3]);
-    if (m[2]) { if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot read that code. Update it and try again.'); bytes = await squeeze(bytes, new DecompressionStream('deflate-raw')); }
+    if (m[2]) { if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot read that message. Update it and try again.'); bytes = await squeeze(bytes, new DecompressionStream('deflate-raw')); }
     const o = JSON.parse(new TextDecoder().decode(bytes));
     // what came from the other device goes into a connection description: only plain values, in their expected shapes
     if (!o || (o.k !== 'o' && o.k !== 'a') || ![o.m, o.u, o.p, o.h, o.f].every(x => typeof x === 'string' && x.length < 300 && SAFE.test(x)) || !Array.isArray(o.c) || o.c.length > 40 ||
-      !o.c.every(x => Array.isArray(x) && 'hsr'.includes(x[0]) && typeof x[1] === 'string' && /^[A-Za-z0-9.:\-]{1,64}$/.test(x[1]) && Number.isInteger(x[2]) && x[2] > 0 && x[2] < 65536)) throw new Error('That code is damaged.');
+      !o.c.every(x => Array.isArray(x) && x[0] === 'h' && typeof x[1] === 'string' && /^[A-Za-z0-9.:\-]{1,64}$/.test(x[1]) && Number.isInteger(x[2]) && x[2] > 0 && x[2] < 65536)) throw new Error('That message is damaged.');
     return { proto: PROTO, kind: o.k === 'o' ? 'offer' : 'answer', sdp: grow(o) };
   }
 
@@ -165,12 +165,11 @@
       close() { closed = true; clearTimeout(retry); clearInterval(ping); clearInterval(watch); if (ws) { tx(Uint8Array.of(0xe0, 0)); try { ws.close(); } catch (e) {} } },
     };
   }
-  // a topic is a hash of what the players share (the public address, or the room word) and the app's salt: strangers do not meet by accident
+  // a topic is a hash of what the players share (the public address) and the app's salt: strangers do not meet by accident
   async function hash(text) {
     if (crypto.subtle && crypto.subtle.digest) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
     let o = ''; for (let k = 0; k < 4; k++) o += fingerprint(k + '|' + text); return o;
   }
-  const roomKey = w => String(w || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().slice(0, 40);
 
   // ---------- what may come from the other device ----------
   // A deck is data the engine only reads. It is checked for shape and size, and card pictures are only ever loaded from Scryfall.
@@ -212,7 +211,7 @@
   // ---------- the saved game ----------
   // { id, local, out: [numbered messages sent], inbox: [numbered messages received], ended } and, kept apart, the setup (both decks).
   let saved = null;
-  function load() { try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) saved.setup = JSON.parse(localStorage.getItem(KEY + '_setup') || 'null'); } catch (e) { saved = null; } if (saved && !saved.setup) saved = null; return saved; }
+  function load() { try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved && !saved.topic) saved = null; if (saved) saved.setup = JSON.parse(localStorage.getItem(KEY + '_setup') || 'null'); } catch (e) { saved = null; } if (saved && !saved.setup) saved = null; return saved; }
   function save() {
     if (!S.game) return;
     const g = S.game;
@@ -227,7 +226,7 @@
   // S.link: { pc, ch, inviter }. S.game: the game in progress, whether or not the link is up.
   // silentMs: how long the other device may say nothing before the link counts as lost (ping silence is not judged while either tab is in
 // the background, where timers run slowly); discGrace: how long 'disconnected' may last before it counts as lost (it often mends itself).
-const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pending: null, failAfter: 20000, silentMs: 45000, discGrace: 10000, grace: 0, peerHidden: false, wl: null, addr: null };
+const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), failAfter: 20000, silentMs: 45000, discGrace: 10000, grace: 0, peerHidden: false, wl: null, addr: null };
   const PART = 15000;
   function open() { return !!(S.link && S.link.ch && S.link.ch.readyState === 'open'); }
   function raw(m) {
@@ -237,7 +236,7 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
     else { const id = rid(), n = Math.ceil(t.length / PART); for (let i = 0; i < n; i++) S.link.ch.send(JSON.stringify({ t: 'part', id, i, n, d: t.slice(i * PART, (i + 1) * PART) })); }
     return true;
   }
-  // gathering: the candidates go inside the code, so wait for them (at most a few seconds: a STUN server that cannot be reached is skipped)
+  // gathering: the candidates go inside the offer or answer, so wait for them (host candidates come at once)
   function gathered(pc) {
     return new Promise(done => {
       if (pc.iceGatheringState === 'complete') return done();
@@ -247,22 +246,14 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
   }
   function wireChannel(ch) {
     S.link.ch = ch;
-    // the codes are used up. The inviter says hello first, and the friend answers its hello: the friend's side of the channel opens
+    // The inviter says hello first, and the friend answers its hello: the friend's side of the channel opens
     // before the inviter's, and what it sent in that moment could be lost (Chrome dropped the first piece of the friend's hello)
-    ch.onopen = () => { S.lastSeen = Date.now(); S.pending = null; S.peerHidden = false; clearTimeout(S.link.timer); status(''); meetBusy(); if (S.link.inviter) hello(); show(); redraw(); };
+    ch.onopen = () => { S.lastSeen = Date.now(); S.peerHidden = false; clearTimeout(S.link.timer); status(''); meetBusy(); if (S.link.inviter) hello(); show(); redraw(); };
     ch.onclose = () => { if (S.link && S.link.ch === ch) lost('closed'); };
     ch.onmessage = e => { S.lastSeen = Date.now(); let m; try { m = JSON.parse(e.data); } catch (err) { return; } receive(m); };
   }
-  // What kinds of address a code carries: a local one (hidden behind a .local name by Safari), a public one (from the STUN server).
-  function kinds(sdp) {
-    const k = { local: 0, hidden: 0, public: 0 };
-    for (const m of String(sdp || '').matchAll(/a=candidate:\S+ \d+ \w+ \d+ (\S+) \d+ typ (\w+)/g)) {
-      if (m[2] === 'host') k[/\.local$/.test(m[1]) ? 'hidden' : 'local']++; else if (m[2] === 'srflx' || m[2] === 'prflx') k.public++;
-    }
-    return k;
-  }
-  const NO_DIRECT = 'Couldn\'t connect directly. Try both on the same Wi-Fi, or a different network.';
-  // No connection after the codes: say so, and why, instead of "Connecting…" for ever
+  const NO_DIRECT = 'Couldn\'t connect over the Wi-Fi. Both devices must be on the same Wi-Fi network (not a guest network that keeps devices apart). Try again.';
+  // No connection after the offer and answer: say so, and why, instead of "Connecting…" for ever
   function watch() {
     const L = S.link; if (!L) return;
     clearTimeout(L.timer);
@@ -273,12 +264,13 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
     L.failedSaid = true;
     if (!(S.game && !S.game.ended && S.game.topic)) status(NO_DIRECT);          // a game that mends itself keeps trying: no need to say so
   }
-  // The servers to connect through: public STUN servers only (they tell each device its own public address; no traffic goes through them).
+  // Public STUN servers, asked once for this device's public address (publicAddress, below), which finds the Wi-Fi. Nothing else uses them:
+  // the game's own connection is made with no ice servers, so it can only go over the local network.
   const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
   async function iceServers() { return S.ice || STUN; }
   async function newPeer(inviter) {
     if (S.link && S.link.pc) try { S.link.pc.close(); } catch (e) {}
-    const pc = new RTCPeerConnection({ iceServers: await iceServers() });
+    const pc = new RTCPeerConnection({ iceServers: [] });          // host candidates only: the same Wi-Fi, no STUN, no TURN
     S.link = { pc, ch: null, inviter, made: Date.now() };
     // 'disconnected' often mends itself (a moment of bad signal, a tab waking up): it counts as lost only after discGrace. 'failed' does not mend.
     pc.onconnectionstatechange = () => {
@@ -297,14 +289,14 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
     return pack({ proto: PROTO, kind: 'offer', sdp: pc.localDescription.sdp });
   }
   async function acceptReply(code) {
-    const o = await unpack(code); if (o.kind !== 'answer') throw new Error('Paste the reply code your friend got after pasting your invite.');
-    if (!S.link || !S.link.inviter) throw new Error('Make an invite first.');
+    const o = await unpack(code); if (o.kind !== 'answer') throw new Error('That is not an answer to an offer.');
+    if (!S.link || !S.link.inviter) throw new Error('There is no offer waiting for an answer.');
     await S.link.pc.setRemoteDescription({ type: 'answer', sdp: o.sdp });
     S.link.answered = true;
     watch();
   }
   async function join(code) {
-    const o = await unpack(code); if (o.kind !== 'offer') throw new Error('That is a reply code. Paste the invite your friend sent you.');
+    const o = await unpack(code); if (o.kind !== 'offer') throw new Error('That is an answer, not an offer.');
     const pc = await newPeer(false);
     pc.ondatachannel = e => wireChannel(e.channel);
     await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp });
@@ -326,7 +318,7 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
     const g = S.game; if (!g) return;
     if (open() && !document.hidden && !S.peerHidden && Date.now() > S.grace && Date.now() - S.lastSeen > S.silentMs) lost('silent');
     if (g.gm && g.gm.over && !g.ended) { g.ended = 'over'; save(); show(); }          // a finished game is kept, but not offered for rejoining
-    syncWake(); keep();
+    syncWake(); keep(); syncNearby();
     // the table again only when the connection differs from what the bar shows (S.shownOn, set by io.connected): a redraw replaces
     // the buttons, and a tap that lands on one while it is replaced is lost (on a phone, the touch ends on a button no longer there)
     if (connected() !== S.shownOn) redraw();
@@ -334,16 +326,16 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
   const connected = () => open() && (document.hidden || S.peerHidden || Date.now() < S.grace || Date.now() - S.lastSeen < S.silentMs);
 
   // ---------- finding each other: Nearby, room names, and mending a lost connection ----------
-  // One topic at a time on the meeting point. Nearby: a hash of this device's public address (from the STUN reply) and the app's salt;
-  // devices on one Wi-Fi share a public address, so they see each other. A room: a hash of the normalised word and the salt. A game
-  // that began on a topic keeps listening on it, so a lost connection is mended through it.
+  // One topic at a time on the meeting point: a hash of this device's public address (from the STUN reply) and the app's salt. Devices
+  // on one Wi-Fi share a public address, so they see each other. A game that began on a topic keeps listening on it, so a lost connection
+  // is mended through it.
   // Messages (JSON, all with the sender's id; "to" means only that device reads it):
   //   here  {name, deck, re}  a device in the list (re: 1 = an answer to a newcomer's "here", so nobody answers it again)
   //   gone                    it left the list
   //   ask / yes / no {to}     "<name> wants to play. Accept?"
-  //   offer / answer {to, code}  the same codes as the manual way, passed over the topic. g (a hash of the game's id) marks a reconnect
+  //   offer / answer {to, code}  the connection setup (pack/unpack). g (a hash of the game's id) marks a reconnect
   //   again {g}               "this device lost the connection of game g": the seat that invited sends the offer
-  const M = { unreachable: false, mq: null, up: false, topic: null, room: '', id: rid(), peers: new Map(), incoming: new Map(), asked: new Map(), okd: new Map(), visible: false, recon: false, reconAt: 0, beat: null, seq: 0, note: '', failedAt: 0 };
+  const M = { unreachable: false, mq: null, up: false, topic: null, id: rid(), peers: new Map(), incoming: new Map(), asked: new Map(), okd: new Map(), visible: false, recon: false, reconAt: 0, beat: null, seq: 0, note: '', failedAt: 0 };
   // a game still needs its link while it is being played, and for a rematch being asked, answered or chosen
   const wantLink = g => !!g && (!g.ended || !!(g.end && (g.end.asked || g.end.incoming || g.end.choosing || (g.end.yes && Date.now() - g.end.yes < 120000))));
   const needTopic = () => !!(S.game && wantLink(S.game) && S.game.topic);
@@ -365,14 +357,14 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
       });
     } catch (e) { return null; } finally { try { pc.close(); } catch (e) {} }
   }
-  const topicOf = async text => 'isf5/' + (await hash(text + '|' + SALT)).slice(0, 40);
+  const topicOf = async text => 'isf6/' + (await hash(text + '|' + SALT)).slice(0, 40);
   function deckLabel() { try { const c = (A.S.deck && A.S.deck.commanders) || []; return str(c.map(x => x.card.name.split(',')[0]).join(' + ') || (A.S.cards && A.S.cards.length ? 'a deck' : ''), 40); } catch (e) { return ''; } }
   const say = m => !!(M.mq && M.topic && M.mq.pub(M.topic, JSON.stringify(Object.assign({ id: M.id }, m))));
   const hereMsg = re => ({ t: 'here', re: re ? 1 : 0, name: myName(), deck: deckLabel() });
   function meetJoin(topic) {
     if (M.topic && M.topic !== topic) meetLeaveTopic();
     if (!M.mq) M.mq = mqttClient(S.brokers || BROKERS, onMeet, up => { M.up = up; if (up) { M.unreachable = false; meetUp(); } renderNear(); },
-      () => { M.unreachable = true; renderNear(); if (box) box.querySelector('.rm-other').open = true; });
+      () => { M.unreachable = true; renderNear(); });
     if (M.topic !== topic) { M.topic = topic; M.mq.sub(topic); }
     if (!M.beat) M.beat = setInterval(beat, 20000);
     if (M.up) meetUp();
@@ -387,28 +379,20 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
   async function syncNearby() {
     if (!wantNearby()) { if (M.visible || (M.mq && !needTopic())) meetStop(); return; }
     if (M.visible && M.topic) return;
-    if (!M.room && Date.now() - M.failedAt < 30000) return;
+    if (Date.now() - M.failedAt < 30000) return;
     const k = ++M.seq;
-    let topic;
-    if (M.room) topic = await topicOf('room|' + M.room);
-    else {
-      M.note = 'Looking for friends on this Wi-Fi…'; renderNear();
-      const a = await publicAddress(); if (k !== M.seq) return;
-      if (!a) { M.failedAt = Date.now(); M.note = 'Could not work out which Wi-Fi this is. Use a room name instead.'; return renderNear(); }
-      topic = await topicOf('net|' + a);
-    }
+    M.note = 'Looking for friends on this Wi-Fi…'; renderNear();
+    const a = await publicAddress(); if (k !== M.seq) return;
+    if (!a) { M.failedAt = Date.now(); M.note = 'Could not work out which Wi-Fi this is. Check that you are online; it tries again in a moment.'; return renderNear(); }
+    const topic = await topicOf('net|' + a);
     if (k !== M.seq || !wantNearby()) return;
     M.visible = true; M.note = ''; meetJoin(topic); renderNear();
   }
-  function setRoom(word) { M.room = roomKey(word); M.seq++; M.failedAt = 0; meetStop(); M.note = ''; renderNear(); return syncNearby(); }
   // the game's own topic: listen on it always, and while the connection is lost say "again" until the other device answers
   function keep() {
     const g = S.game;
     if (!g || !wantLink(g)) { M.recon = false; return; }
-    if (!g.topic) {                                          // a game begun with codes has no topic yet: both devices work out the same one from the game's id (known only to them) when the link is lost
-      if (!connected() && !g.topicBusy) { g.topicBusy = true; topicOf('rejoin|' + g.id).then(t => { if (S.game === g) { g.topic = t; save(); keep(); } }); }
-      return;
-    }
+    if (!g.topic) return;
     if (M.topic !== g.topic || !M.mq) { M.visible = false; M.peers.clear(); M.incoming.clear(); meetJoin(g.topic); renderNear(); }
     if (!g.gh) return;
     if (connected()) { M.recon = false; return; }
@@ -716,20 +700,15 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
     const tab = document.querySelector('#tab-duel'); if (!tab) return;
     box = h('div', 'card-box rm-box');
     box.innerHTML = `
-      <div class="box-head"><h2>Play a friend <span class="pill approx">beta</span></h2><span class="hint">Two devices, one game: each of you plays the deck loaded on your own Build tab. Friends on the same Wi-Fi find each other under Nearby: tap a name. On different networks, both type the same room name. No account, no codes. A free public meeting point sets up the connection; your deck and moves go straight to your friend.</span></div>
+      <div class="box-head"><h2>Play a friend <span class="pill approx">beta</span></h2><span class="hint">Two devices on the same Wi-Fi, one game: each of you plays the deck loaded on your own Build tab. Friends on the same Wi-Fi find each other under Nearby: tap a name. No account, no codes. A free public meeting point sets up the connection; your deck and moves go straight to your friend over the Wi-Fi.</span></div>
       <div class="rm-terms"></div>
       <div class="row wrap rm-who"><label>Your name <input class="rm-name" maxlength="24" autocomplete="nickname"></label></div>
       <div class="rm-near" hidden>
-        <div class="rm-nearhead"><b class="rm-neartitle">Nearby</b> <span class="hint rm-nearstat"></span> <button class="ghost rm-roomleave" hidden>Back to Nearby</button></div>
+        <div class="rm-nearhead"><b class="rm-neartitle">Nearby</b> <span class="hint rm-nearstat"></span></div>
         <div class="rm-incoming"></div>
         <ul class="rm-peerlist"></ul>
-        <div class="row wrap rm-roomrow"><label>Room name <input class="rm-room" maxlength="40" placeholder="a word you both type" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="rm-roomgo">Go</button></div>
       </div>
       <div class="rm-sv"></div>
-      <details class="rm-other"><summary>Other ways to connect</summary>
-        <div class="row wrap rm-start"><button class="primary rm-invite">Invite</button><button class="rm-join">Join</button></div>
-        <div class="rm-step"></div>
-      </details>
       <div class="rm-status hint"></div>`;
     const first = tab.querySelector('.card-box');
     first.after(box);
@@ -737,8 +716,7 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
     box.querySelector('.rm-name').value = localStorage.getItem(NAME_KEY) || '';
     box.querySelector('.rm-name').addEventListener('input', e => localStorage.setItem(NAME_KEY, cleanName(e.target.value)));
     box.querySelector('.rm-name').addEventListener('change', () => { if (M.visible) say(hereMsg(true)); });
-    box.querySelector('.rm-room').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); roomGo(); } });
-    // ticking is the whole acceptance for Nearby and rooms: they start at once, and the list folds a moment later
+    // ticking is the whole acceptance for Nearby: it starts at once, and the list folds a moment later
     box.addEventListener('change', e => {
       if (!e.target.classList || !e.target.classList.contains('rm-tick') || !e.target.checked) return;
       localStorage.setItem(ACK_KEY, String(DISCLOSURE_VERSION)); status(''); box.querySelector('.rm-near').hidden = !!(S.game && !S.game.ended); syncNearby(); setTimeout(show, 500);
@@ -754,16 +732,12 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
     return `<div class="rm-accept"><p class="rm-tag"><b>${esc(DISCLOSURE_TAGLINE)}</b></p><p>Before you connect, know what is shared with the other player:</p>${list}
       <label class="check rm-ok"><input type="checkbox" class="rm-tick"> I understand and accept this, and I am responsible for who I play with.</label></div>`;
   }
-  function show(step) {
+  function show() {
     if (!box) return;
-    if (step !== undefined) S.pending = step;
-    if (step) box.querySelector('.rm-other').open = true;                // a code step belongs to "Other ways to connect": show it
     box.querySelector('.rm-terms').innerHTML = termsHtml();
     const g = S.game, live = g && !g.ended, sv = !g && load(), playing = live && connected();
     box.querySelector('.rm-near').hidden = !accepted() || !!live || !!(g && g.end && open());
-    box.querySelector('.rm-other').hidden = !!playing || !!(g && open() && g.end && doneGame(g));
-    const sc = box.querySelector('.rm-sv'), el = box.querySelector('.rm-step');
-    el.innerHTML = playing ? '' : stepHtml();
+    const sc = box.querySelector('.rm-sv');
     const side = g && g.end && !V[MODE].game && (g.end.choosing || g.end.incoming || g.end.left) ? g : null;
     if (side) {
       const e = side.end, who = esc(them(side));
@@ -773,7 +747,7 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
           ${e.asked ? `<div class="hint">Waiting for ${who} to accept…</div>` : ''}${e.note ? `<div class="hint">${esc(e.note)}</div>` : ''}${e.peerChoosing ? `<div class="hint">${who} is choosing a deck.</div>` : ''}
           <div class="row wrap">${e.choosing ? `<button class="primary rm-rematch"${e.asked || !open() ? ' disabled' : ''}>Offer a rematch with ${esc(deckLabel() || 'this deck')}</button>` : ''}<button class="ghost rm-leave">Leave</button></div></div>`;
     } else if (playing) sc.innerHTML = `<div class="hint">Playing ${esc(g.setup.names[1 - g.local])}. The table is below.</div>`;
-    else if (live) sc.innerHTML = `<div class="rm-lost"><b>Not connected to ${esc(g.setup.names[1 - g.local])}.</b> <span class="hint">The game waits. Both devices connect again by themselves; nothing to do. (Other ways to connect, below, also work: new codes go on in the same game.)</span></div>`;
+    else if (live) sc.innerHTML = `<div class="rm-lost"><b>Not connected to ${esc(g.setup.names[1 - g.local])}.</b> <span class="hint">The game waits. Both devices connect again by themselves; nothing to do.</span></div>`;
     else sc.innerHTML = (sv && !sv.ended ? `<div class="rm-saved"><b>Your game against ${esc(sv.them || 'your friend')} is saved.</b> <div class="row wrap"><button class="primary rm-rejoin">Rejoin</button><button class="ghost rm-delete">Delete it</button></div></div>` : '') +
       (sv && sv.ended ? `<div class="rm-saved hint">Your last game against ${esc(sv.them || 'your friend')} is saved. <button class="ghost rm-delete">Delete it</button></div>` : '');
     renderNear(); syncNearby(); syncWake();
@@ -783,40 +757,9 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
     if (!box) return;
     const near = box.querySelector('.rm-near'); if (!near || near.hidden) return;
     const peers = [...M.peers.values()].sort((a, b) => a.name.localeCompare(b.name));
-    near.querySelector('.rm-neartitle').textContent = M.room ? 'Room “' + M.room + '”' : 'Nearby';
-    near.querySelector('.rm-roomleave').hidden = !M.room;
-    near.querySelector('.rm-roomrow').hidden = !!M.room;
-    near.querySelector('.rm-nearstat').textContent = M.unreachable && !M.up ? 'Couldn\'t reach the meeting point (broker.hivemq.com or broker.emqx.io). Use the codes under Other ways to connect.' : M.note || (!M.visible ? '' : !M.up ? 'Connecting to the meeting point…' : peers.length ? '' : M.room ? 'Waiting for your friend to type the same word.' : 'No one nearby yet. Open Play a friend on the other device.');
+    near.querySelector('.rm-nearstat').textContent = M.unreachable && !M.up ? 'Couldn\'t reach the meeting point (broker.hivemq.com or broker.emqx.io). Check that you are online; it keeps trying.' : M.note || (!M.visible ? '' : !M.up ? 'Connecting to the meeting point…' : peers.length ? '' : 'No one nearby yet. Open Play a friend on the other device, on the same Wi-Fi.');
     near.querySelector('.rm-incoming').innerHTML = [...M.incoming.values()].map(p => `<div class="rm-ask-in row wrap"><span><b>${esc(p.name)}</b> wants to play. Accept?</span><button class="primary rm-yes" data-id="${esc(p.id)}">Accept</button><button class="ghost rm-no" data-id="${esc(p.id)}">Decline</button></div>`).join('');
     near.querySelector('.rm-peerlist').innerHTML = peers.map(p => `<li><span class="rm-pname">${esc(p.name)}</span> <span class="hint">${esc(p.deck)}</span> ${M.asked.has(p.id) ? '<span class="hint">asked…</span>' : `<button class="rm-ask" data-id="${esc(p.id)}">Play</button>`}</li>`).join('');
-  }
-  function roomGo() {
-    if (needAccept()) return;
-    const w = roomKey(box.querySelector('.rm-room').value);
-    if (w.length < 3) return status('Pick a room name of at least 3 letters or numbers. Your friend types the same word.');
-    status(''); return setRoom(w);
-  }
-  // The codes as QR codes: the friend scans the invite with the phone's camera, which opens the site ready to join; the inviter scans
-  // the friend's reply the same way, and the tab it opens hands the reply to the tab with the invite (both are this browser's).
-  // Copying and pasting stays as the fallback.
-  const linkFor = (kind, code) => location.origin + location.pathname + (kind === 'reply' ? '#isf-reply=' : '#isf-join=') + code;
-  const qrHtml = text => { try { return `<div class="rm-qr" data-link="${esc(text)}">${window.__isfQR.svg(text)}</div>`; } catch (e) { return ''; } };
-  const homeScreen = () => !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
-  function stepHtml() {
-    const p = S.pending; if (!p) return '';
-    const mine = code => `<textarea class="rm-code rm-mine" readonly rows="2" hidden>${esc(code)}</textarea>`;
-    if (p.kind === 'invite') return `<div class="rm-codes"><p><b>1.</b> Your friend scans this with their phone's camera.</p>${qrHtml(linkFor('invite', p.code))}${mine(p.code)}
-      <div class="row wrap"><button class="rm-copy" data-what="link">Share the link instead</button></div>
-      <p><b>2.</b> Then scan the code on their screen with your camera. It opens in a new tab: come back to this one and the game connects.</p>
-      ${homeScreen() ? '<p class="hint">You opened ICEYfish from the home screen: the camera opens links in Safari instead, so play in Safari, or paste their reply below.</p>' : ''}
-      <details class="rm-paste"${homeScreen() ? ' open' : ''}><summary>Or paste their reply</summary><textarea class="rm-code rm-theirs" rows="2" placeholder="Their reply code"></textarea><div class="row wrap"><button class="primary rm-connect">Connect</button></div></details></div>`;
-    if (p.kind === 'join') return `<div class="rm-codes">${p.code ? '<p><b>1.</b> Your friend\'s invite is here.</p>' : ''}
-      <details class="rm-paste"${p.code ? '' : ' open'}><summary>${p.code ? 'The invite' : 'Paste the invite your friend sent you'}</summary><textarea class="rm-code rm-theirs" rows="2" placeholder="Their invite">${esc(p.code || '')}</textarea></details>
-      <div class="row wrap"><button class="primary rm-reply">Join</button></div></div>`;
-    if (p.kind === 'reply') return `<div class="rm-codes"><p><b>2.</b> Show this to your friend: they scan it with their camera, and the game starts.</p>${qrHtml(linkFor('reply', p.code))}${mine(p.code)}
-      <div class="row wrap"><button class="rm-copy" data-what="link">Share the reply instead</button></div></div>`;
-    if (p.kind === 'handed') return `<div class="rm-codes"><p><b>Got your friend's reply.</b> Go back to the ICEYfish tab with your invite: the game connects there. You can close this tab.</p></div>`;
-    return '';
   }
   function needAccept() {
     if (accepted()) return false;
@@ -825,15 +768,8 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
     status('Read what is shared and tick "I understand and accept" first.');
     return true;
   }
-  const busy = (btn, p) => { btn.disabled = true; return p.catch(e => status(e.message || String(e))).finally(() => { btn.disabled = false; }); };
   function onClick(e) {
     const t = e.target, hit = c => t.closest('.' + c);
-    if (hit('rm-invite')) {
-      if (needAccept()) return;
-      if (!S.game || S.game.ended) { try { myDeck(); } catch (err) { return status(err.message); } }
-      status('Making an invite…'); show(null);
-      return busy(hit('rm-invite'), invite().then(code => { status(''); show({ kind: 'invite', code }); }));
-    }
     if (hit('rm-rm-yes')) return answerRematch(S.game, true);
     if (hit('rm-rm-no')) return answerRematch(S.game, false);
     if (hit('rm-rematch')) return offerRematch(S.game);
@@ -841,47 +777,10 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
     if (hit('rm-ask')) return ask(hit('rm-ask').dataset.id);
     if (hit('rm-yes')) return answerAsk(hit('rm-yes').dataset.id, true);
     if (hit('rm-no')) return answerAsk(hit('rm-no').dataset.id, false);
-    if (hit('rm-roomgo')) return roomGo();
-    if (hit('rm-roomleave')) { box.querySelector('.rm-room').value = ''; return setRoom(''); }
-    if (hit('rm-join')) { if (needAccept()) return; status(''); return show({ kind: 'join', code: '' }); }
-    if (hit('rm-reply')) {
-      if (needAccept()) return;
-      if (!S.game || S.game.ended) { try { myDeck(); } catch (err) { return status(err.message); } }
-      status('Making your reply…');
-      return busy(hit('rm-reply'), join(box.querySelector('.rm-theirs').value).then(code => { status(''); show({ kind: 'reply', code }); }));
-    }
-    if (hit('rm-connect')) { status('Connecting…'); return busy(hit('rm-connect'), acceptReply(box.querySelector('.rm-theirs').value).then(() => status('Connecting…'))); }
-    if (hit('rm-copy')) {
-      const link = hit('rm-copy').dataset.what === 'link', code = box.querySelector('.rm-mine').value, text = link ? linkFor(S.pending && S.pending.kind, code) : code;
-      const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => status('Copied.'), () => { box.querySelector('.rm-mine').select(); status('Select the code and copy it.'); });
-      if (navigator.share && /iPhone|iPad|Android/i.test(navigator.userAgent)) return navigator.share(link ? { title: S.pending && S.pending.kind === 'reply' ? 'ICEYfish: my reply' : 'ICEYfish: join my game', url: text } : { text }).catch(e => { if (!e || e.name !== 'AbortError') copy(); });          // on a phone: the share sheet (Messages)
-      return copy();
-    }
-    if (hit('rm-rejoin')) { const sv = load(); if (!sv) return show(); status(''); S.pending = null; begin(sv.id, sv.local, sv.setup, sv); return; }
+    if (hit('rm-rejoin')) { const sv = load(); if (!sv) return show(); status(''); begin(sv.id, sv.local, sv.setup, sv); return; }
     if (hit('rm-delete')) { if (!confirm('Delete the saved game? It cannot be rejoined afterwards.')) return; forget(); S.game = null; show(); }
   }
-  // Opened from a link (or a scanned QR code). An invite: the Duel tab, ready to join. A reply: handed to the tab that made the invite.
-  const REPLY_KEY = 'isf_remote_reply';
-  function fromLink() {
-    const m = /#isf-(join|reply)=([A-Za-z0-9_.-]+)/.exec(location.hash); if (!m) return;
-    history.replaceState(null, '', location.pathname + location.search);
-    const tab = document.querySelector('[data-tab=duel]'); if (tab) tab.click();
-    if (m[1] === 'reply') { localStorage.setItem(REPLY_KEY, JSON.stringify({ code: m[2], at: Date.now() })); show({ kind: 'handed' }); }
-    else show({ kind: 'join', code: m[2] });
-    box.scrollIntoView({ block: 'start' });
-  }
-  // the tab with the invite takes a reply another tab was handed, as soon as it is seen (or when this tab comes back to the front)
-  function takeReply() {
-    const L = S.link; if (!L || !L.inviter || open() || L.answered) return;
-    let r; try { r = JSON.parse(localStorage.getItem(REPLY_KEY) || 'null'); } catch (e) { r = null; }
-    if (!r || typeof r.code !== 'string' || !(r.at >= L.made)) return;
-    localStorage.removeItem(REPLY_KEY);
-    L.answered = true;
-    status('Connecting…');
-    acceptReply(r.code).catch(e => { L.answered = false; status(e.message || String(e)); });
-  }
-  window.addEventListener('storage', e => { if (e.key === REPLY_KEY) takeReply(); });
-  // Back from sleep or from another network: is the meeting point still there, and is the other device still answering? If not, say so now
+  // Back from sleep or from another Wi-Fi: is the meeting point still there, and is the other device still answering? If not, say so now
   // instead of waiting for the long time-outs.
   function probeAll() {
     if (M.mq) M.mq.probe();
@@ -893,16 +792,15 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), pe
   // A tab coming back to the front is not a lost connection: give the other device a few seconds to be heard, ask it to say hello, and
   // take the screen lock again. Going to the background tells the other device, which then stops judging silence.
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { S.grace = Date.now() + 8000; S.wlAt = 0; takeReply(); probeAll(); }
+    if (!document.hidden) { S.grace = Date.now() + 8000; S.wlAt = 0; probeAll(); }
     raw({ t: 'ping', h: document.hidden ? 1 : 0 });
     syncWake(); keep(); syncNearby();
   });
   window.addEventListener('online', () => { probeAll(); keep(); syncNearby(); });
   window.addEventListener('pageshow', () => probeAll());
   window.addEventListener('pagehide', () => { if (M.visible) say({ t: 'gone' }); });
-  window.addEventListener('focus', takeReply);
 
-  build(); fromLink();
-  window.__isfRemote = { DISCLOSURE, DISCLOSURE_VERSION, DISCLOSURE_TAGLINE, fingerprint, fp, pack, unpack, kinds, state: S, connected,
-    NO_DIRECT, BROKERS, M, set ice(v) { S.ice = v; }, get ice() { return S.ice; }, set address(v) { S.addr = v; }, get address() { return S.addr; }, roomKey, syncWake, dropIdle };
+  build();
+  window.__isfRemote = { DISCLOSURE, DISCLOSURE_VERSION, DISCLOSURE_TAGLINE, fingerprint, fp, pack, unpack, state: S, connected,
+    NO_DIRECT, BROKERS, M, set ice(v) { S.ice = v; }, get ice() { return S.ice; }, set address(v) { S.addr = v; }, get address() { return S.addr; }, syncWake, dropIdle };
 })();

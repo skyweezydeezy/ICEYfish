@@ -90,3 +90,8 @@
 .pz-perm.can { box-shadow: 0 0 0 3px #7fd69a, 0 0 12px rgba(127,214,154,.6); cursor: pointer; }
 .pz-perm.picked { box-shadow: 0 0 0 3px #ffb347, 0 0 14px rgba(255,179,71,.8); translate: 0 -8px; }
 @media (max-width: 520px) { .pz-top { flex-wrap: nowrap; } .pz-title { flex-basis: 4em; font-size: 15px; } .pz-sub { display: none; } .pz-bar button { flex: 1 1 calc(33% - 6px); min-width: 0; padding: 6px 4px; font-size: 14px; } .pz-lives { margin-left: 0; } }
+.pz-score { align-items: center; }
+.pz-score .pz-more { margin-left: auto; }
+.pz-score .pz-more-body { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+.pz-score .pz-more > summary { cursor: pointer; color: var(--accent); }
+.pz-score .pz-more[open] { flex: 1 1 100%; }

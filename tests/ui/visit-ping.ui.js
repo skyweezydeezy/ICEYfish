@@ -52,7 +52,8 @@ const NOTE = 'ICEYfish counts anonymous visits (which link you came from, app ve
   // 3. footer note + switch
   t = await mk(HOOK); await t.p.goto(BASE + '?src=flyer'); await t.p.waitForSelector('#visitNote', { state: 'attached' });
   const txt = async () => (await t.p.textContent('#visitNote')).replace(/\s+/g, ' ').trim();
-  check('footer note text is shown under the copyright line, with a "Turn off visit counting" switch', (await txt()).startsWith(NOTE) && /Turn off visit counting$/.test(await txt()) && await t.p.evaluate(() => { const c = document.querySelector('.site-footer .copyright'), n = document.getElementById('visitNote'); return c.nextElementSibling === n; }));
+  check('footer note text is shown inside the About box, with a "Turn off visit counting" switch', (await txt()).startsWith(NOTE) && /Turn off visit counting$/.test(await txt()) && await t.p.evaluate(() => { const n = document.getElementById('visitNote'); return n.closest('#aboutBox') && n.closest('.site-footer'); }));
+  await t.p.click('#aboutToggle');
   await t.p.waitForTimeout(2600);
   check('before the switch is used the ping was sent', t.posts.length === 1);
   await t.p.click('#visitToggle');
@@ -61,7 +62,7 @@ const NOTE = 'ICEYfish counts anonymous visits (which link you came from, app ve
   await visit(t.p, BASE + '?src=flyer');
   check('off persists across a reload: label stays "Turn on" and no ping is sent', /Turn on visit counting$/.test(await txt()) && t.posts.length === 1, t.posts.length);
   await t.p.screenshot({ path: process.env.VISIT_SHOT || '/tmp/visit-note-off.jpg', type: 'jpeg', quality: 55, clip: { x: 0, y: 0, width: 1360, height: 900 }, fullPage: false }).catch(() => {});
-  await t.p.click('#visitToggle');
+  await t.p.click('#aboutToggle'); await t.p.click('#visitToggle');
   check('switch on again: isf_visits = 1, label back to "Turn off", pings resume next load', await t.p.evaluate(() => localStorage.getItem('isf_visits')) === '1' && /Turn off visit counting$/.test(await txt()));
   await visit(t.p, BASE + '?src=flyer'); check('ping sent after turning it back on', t.posts.length === 2, t.posts.length);
   check('no page errors', !t.errs.length, t.errs.join(' | ')); await t.ctx.close();

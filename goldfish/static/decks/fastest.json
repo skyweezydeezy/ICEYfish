@@ -1,6 +1,6 @@
 {
  "about": "Fastest real win of each built-in deck in a 1v1 Duel against one standard opponent (T-137). Rebuild with: node tools/fastest-kill.js. Seat 0 is this deck; first = the seat that goes first; rarity.oneIn = about 1 goldfish game in N kills by that turn; interaction = what the opponent did (blocks, counterspells, removal). v = engine version it was found on.",
- "v": 284,
+ "v": 285,
  "standard": "second-draw.txt",
  "fallback": "dead-ringers.txt",
  "stage1": 20000,
@@ -365,22 +365,22 @@
   },
   "friendship-is-magic.txt": {
    "opp": "second-draw.txt",
-   "seed": 12729,
+   "seed": 15776,
    "first": 1,
    "turn": 6,
    "round": 6,
    "interaction": {
-    "blocks": 3,
+    "blocks": 2,
     "counters": 0,
     "removal": 0,
-    "total": 3
+    "total": 2
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 45,
-    "oneIn": 444
+    "atOrBelow": 28,
+    "oneIn": 714
    },
-   "v": 238,
+   "v": 285,
    "stage1": 20000,
    "stage2": 400
   },
@@ -881,10 +881,10 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 11,
-    "oneIn": 1818
+    "atOrBelow": 10,
+    "oneIn": 2000
    },
-   "v": 238,
+   "v": 285,
    "stage1": 20000,
    "stage2": 400
   },
@@ -953,22 +953,22 @@
   },
   "spectrum-of-extinction.txt": {
    "opp": "second-draw.txt",
-   "seed": 17358,
+   "seed": 2899,
    "first": 1,
    "turn": 5,
    "round": 5,
    "interaction": {
     "blocks": 0,
     "counters": 0,
-    "removal": 0,
-    "total": 0
+    "removal": 1,
+    "total": 1
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 5,
-    "oneIn": 4000
+    "atOrBelow": 10,
+    "oneIn": 2000
    },
-   "v": 238,
+   "v": 285,
    "stage1": 20000,
    "stage2": 400
   },

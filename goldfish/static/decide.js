@@ -150,12 +150,14 @@
     tcFree: ['cast which spell for free?', 'You have eleven or more cards in hand: you may cast an instant or sorcery spell from your hand without paying its mana cost. Choose none to cast nothing.'],
     tcBreyaDmg: ['3 damage to a planeswalker?', 'Choose a planeswalker to take the 3 damage (it loses that much loyalty), or none to deal it to the player.'],
     tcTap: ['tap which creature?', 'Choose the untapped creature to tap as the cost of the ability.'],
+    tapUntap: ['tap or untap which permanent?', 'Choose the target: a permanent you control to untap, or a permanent an opponent controls to tap. Only legal targets are listed (hexproof, shroud and protection stop an opponent).'],
     tcShark: ['which Shark gains trample?', 'Choose the Shark that gains trample until end of turn.'],
     tcShrink: ['which creature gets -4/-4?', 'Choose the creature that gets -4/-4 until end of turn: it dies if its toughness drops to 0 or less.'],
     untapMany: ['untap which permanents?', 'Choose up to the number of permanents the ability names, none if you like: each is untapped.'],
     demandCost: ['sacrifice an artifact or discard a card', 'Choose what you give up as an additional cost to cast it: an artifact you control, or a card from your hand.'],
     lookBf: ['put a creature onto the battlefield?', 'Choose a creature card from the cards you looked at: it enters the battlefield, and the rest go to the bottom of your library in a random order.'],
     sozin: ['put which creature cards onto the battlefield?', 'Choose creature cards from that player\'s graveyard with total mana value up to what you can pay for {X}: each enters the battlefield under your control.'],
+    sacMany: ['sacrifice which creatures?', 'Choose any number of creatures you control to sacrifice (none is allowed): you then search your library and/or graveyard for a creature card with mana value up to the number you sacrificed.'],
     airbendMany: ['airbend which permanents?', 'Choose any number of other nonland permanents you control (none is allowed): each is exiled, and while it is exiled you may cast it for {2} rather than its mana cost.'],
     goad: ['goad which creature?', 'Choose the creature an opponent controls that is goaded: until your next turn it attacks each combat if able.'],
     yardExile: ['exile which card?', 'Choose a card from a graveyard to exile (or none).'],
@@ -204,6 +206,16 @@
     earthbend: ['choose a land', 'Choose the land that becomes a 0/0 creature with haste and gets the +1/+1 counters.'],
     flicker: ['flicker which creature?', 'Choose the creature to exile and return to the battlefield (it comes back untapped, its enter effects happen again).'],
   };
+  // ENG-LOOK: the one question for every card that arranges cards you look at (kind 'arrange'). options are the cards as they lie (top first);
+  // ordered: the picks are the order they go back in (the first pick is the top card); rest: where the cards you do not pick go.
+  const ARRANGE_WORDS = {
+    order: ['put the cards back in any order', 'Tap the cards in the order they go back on top of your library: the first one you tap is the top card, the one you draw next.'],
+    scry: ['scry: which cards stay on top?', 'Tap the cards that stay on top of your library, in the order you want them (the first one you tap is the top card). Every card you do not tap goes to {rest}. Tap none to put all of them there.'],
+    surveil: ['surveil: which cards stay on top?', 'Tap the cards that stay on top of your library, in the order you want them (the first one you tap is the top card). Every card you do not tap goes to {rest}. Tap none to put all of them there.'],
+    putBack: ['put cards from your hand on top of your library', 'Choose {n} card(s) from your hand and tap them in the order they go on top of your library: the first one you tap is the top card, the one you draw next.'],
+    take: ['choose the cards for your hand', 'Choose {n} of the cards you looked at to put into your hand. The rest go to {rest}.'],
+    put: ['put which cards onto the battlefield?', 'Choose up to {n} of the cards you looked at to put onto the battlefield (none is allowed). The rest go to {rest}.'],
+  };
   function question(g, d) {
     const opts = d.options || [], multi = !!d.multi, m = g.match;
     if (!opts.length && !d.always) return null;          // always: asked with nothing to pick too (a spell on the stack: "does it resolve?")
@@ -211,11 +223,11 @@
     const optional = !multi && (!!d.optional || d.def == null);
     let min = 1, max = 1;
     if (multi) {
-      if (typeof d.pick === 'number') { max = Math.min(d.pick, opts.length); min = d.upTo ? 0 : max; if (opts.length <= d.pick && !d.upTo) return null;  if (d.min != null) min = Math.min(d.min, max); }
+      if (typeof d.pick === 'number') { max = Math.min(d.pick, opts.length); min = d.upTo ? 0 : max; if (opts.length <= d.pick && !d.upTo && !(d.ordered && opts.length > 1)) return null;  if (d.min != null) min = Math.min(d.min, max); }
       else { max = opts.length; min = defs.length ? 1 : 0; }
-    } else if (opts.length === 1 && !optional) return null;
+    } else if (opts.length === 1 && !optional && !d.pain) return null;          // d.pain: a person always chooses the mana of a pain land, even with one
     const src = srcOf(d, g), sn = src ? src.name : null, owner = p => (m && m.players ? m.players.find(x => x.battlefield.includes(p)) : null) || g;
-    const q = { kind: d.kind, what: d.what || null, seat: g.pid, multi, min, max, optional, source: src, none: null, title: '', text: '', options: [], def: [] };
+    const q = { kind: d.kind, what: d.what || null, seat: g.pid, multi, min, max, optional, source: src, none: null, title: '', text: '', options: [], def: [], ordered: !!d.ordered, rest: d.rest || null };
     opts.forEach((o, k) => {
       const item = { k, name: '', card: null, iid: null, note: '', owner: null, def: defs.includes(o), smart: !!(d.smart && d.smart.includes(o)) };
       if (d.kind === 'pay') {                                                                             // T-089: one (source, role) pair of a payment
@@ -235,6 +247,7 @@
       else if (d.kind === 'shock') { item.name = o === 'pay' ? `Pay ${d.life} life` : 'Enter tapped'; item.note = o === 'pay' ? `it enters untapped · you go to ${g.life - d.life} life` : 'no life paid · it can\'t tap for mana this turn'; }
       else if (d.kind === 'tax') { item.name = o === 'pay' ? `Pay {${d.cost}}` : 'Do not pay'; item.note = o === 'pay' ? `you have ${G.allUnits(g).length} untapped mana` : taxThen(d, g, m); }          // T-080: "unless that player pays"
       else if (d.kind === 'may') { item.name = o === 'yes' ? d.yes || 'Yes' : d.no || 'No'; if (o === 'yes' && d.yesWhy) { item.disabled = true; item.note = d.yesWhy; } }          // T-090: a plain "you may" (Sylvan Library)
+      else if (d.kind === 'color' && d.pain) { item.name = o === 'C' ? 'Colorless {C}' : (G.COLOR_NAME[o] || o) + ' {' + o + '}'; item.note = d.pain.cols.has(o) ? (d.pain.life ? `pay ${d.pain.dmg} life` : `${d.pain.dmg} damage to you`) : 'no damage'; if (o === d.def) item.note += ' · the autopilot\'s pick'; }          // a pain land: which mana
       else if (d.kind === 'color') { item.name = d.basic ? { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' }[o] + ' (' + (G.COLOR_NAME[o] || o) + ')' : G.COLOR_NAME[o] || o; const n = (d.counts || {})[o] || 0; item.note = `${n} card${n === 1 ? '' : 's'} left in your library and hand`; }
       else if (d.kind === 'player') { item.name = m && m.names ? m.names[o.pid] : 'Opponent'; item.owner = o.pid; item.note = `${o.life} life · ${o.hand.length} card${o.hand.length === 1 ? '' : 's'} in hand · ${o.battlefield.filter(p => G.isCreaturePerm(p)).length} creatures`; }
       else if (d.kind === 'x' && d.what === 'squad') { item.name = o ? `Pay squad ${o === 1 ? 'once' : o + ' times'}` : 'Don\'t pay squad'; item.note = o ? `${o} token cop${o === 1 ? 'y' : 'ies'} of it as it enters` : 'just the card'; }
@@ -253,6 +266,7 @@
       if (item.def) q.def.push(k);
       q.options.push(item);
     });
+    if (d.ordered) q.def = defs.map(o => opts.indexOf(o)).filter(k => k >= 0);          // ENG-LOOK: the autopilot's order, top first
     const by = d.by && m && m.names ? m.names[d.by.pid] : 'An opponent';
     if (d.kind === 'search') {
       const f = d.f || {}, tapped = f.tapped ? ', tapped' : '';
@@ -292,6 +306,10 @@
       q.title = `${sn || 'Effect'}: put a land onto the battlefield?`;
       q.text = 'Choose a land card from your hand to put onto the battlefield. If you do not, you draw a card.';
       q.none = 'Draw a card instead';
+    } else if (d.kind === 'arrange') {                                                                    // ENG-LOOK: cards you look at: put them in order, keep some on top, take some (Ponder, Brainstorm, scry, surveil, Impulse, Collected Company)
+      const w = ARRANGE_WORDS[d.what] || ARRANGE_WORDS.order, restW = d.rest === 'graveyard' ? 'the graveyard' : 'the bottom of your library';
+      q.title = `${sn || 'Look at the top'}: ${w[0]}`; q.text = w[1].replace('{rest}', restW).replace('{n}', max);
+      if (src) { q.spell = src; q.spellNote = 'yours'; }
     } else if (d.kind === 'may') {                                                                        // a plain yes/no: the title and text come with the question
       q.title = d.title || `${sn || 'Choose'}?`; q.text = d.text || '';
       if (src) { q.spell = src; q.spellNote = 'yours'; }
@@ -373,6 +391,9 @@
       q.title = `${sn || 'Spell'}: choose an opponent`;
       q.text = 'It targets an opponent. ★ is the player you are facing this turn (the autopilot\'s pick).';
       if (src) { q.spell = src; q.spellNote = 'resolving'; }
+    } else if (d.kind === 'color' && d.pain) {                                                            // a pain land, a Talisman: which mana is made (colorless costs nothing)
+      q.title = `${sn || 'This land'}: which mana?`;
+      q.text = `Tapping it for colorless mana costs nothing; for a color it ${d.pain.life ? 'costs you ' + d.pain.dmg + ' life' : 'deals ' + d.pain.dmg + ' damage to you'}. ★ is the autopilot's pick.`;
     } else if (d.kind === 'color') {                                                                      // "As ~ enters, choose a color": Caged Sun, Utopia Sprawl, the Thriving lands
       q.title = d.basic ? `${sn || 'This land'}: choose a basic land type` : `${sn || 'This permanent'}: choose a color`;
       q.text = d.basic ? 'As it enters you choose a basic land type. The land is that type, so it taps for that color (and only that color).' : 'As it enters it names a color, and plays with that color from now on. ★ is the autopilot\'s pick: the color most of your remaining cards have.';
@@ -425,7 +446,7 @@
       if (st.length) q.stack = st.map(x => ({ name: x.card ? x.card.name : 'An ability', card: x.card, kind: x.kind, text: x.text || '', who: x.pid === g.pid ? 'You' : (m && m.names ? m.names[x.pid] : 'Opponent') })); }
     if (!q.optional) q.none = null;
     // every option the same card (two Swamps for Cultivate's battlefield half, five identical Soldier tokens): there is nothing to choose
-    if (!q.optional && q.min === q.max && new Set(q.options.map(o => [o.name, o.note, o.owner].join('|'))).size === 1) return null;
+    if (!d.pain && !q.optional && q.min === q.max && new Set(q.options.map(o => [o.name, o.note, o.owner].join('|'))).size === 1) return null;
     q.sig = [d.kind, d.what || '', min, max, q.options.map(o => o.name + (o.iid == null ? '' : '#' + o.iid)).join('|')].join('/');
     return q;
   }
@@ -435,7 +456,7 @@
     if (a.pick === 'auto' || a.pick == null) return d.def;
     if (a.pick === 'smart') return d.smart || d.def;          // T-099: a person's "Pay automatically": the payment that wastes no mana
     if (q.multi) {
-      const ks = [...new Set([].concat(a.pick))].filter(k => Number.isInteger(k) && k >= 0 && k < d.options.length).sort((x, y) => x - y);
+      const ks0 = [...new Set([].concat(a.pick))].filter(k => Number.isInteger(k) && k >= 0 && k < d.options.length), ks = d.ordered ? ks0 : ks0.sort((x, y) => x - y);          // ENG-LOOK: an ordered pick keeps the order it was made in
       if (!(ks.length >= q.min && ks.length <= q.max)) return d.def;
       const list = ks.map(k => d.options[k]);
       return d.valid && !d.valid(list) ? d.def : list;          // a payment (T-089) must pay the cost exactly

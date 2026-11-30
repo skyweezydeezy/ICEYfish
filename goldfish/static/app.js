@@ -59,23 +59,27 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (t === 'table' && S.deck && !S.game) newTableGame();
     if (t === 'sim') { fillMirror(); renderLabSaved(); renderComboRaise(); }          // recomputes only when the deck or play/draw changed
     if (t === 'sim' && S.sim) renderSim();
-    if (t === 'odds' && S.deck) renderOdds();
+    if (t === 'odds' && S.deck) { renderOdds(); renderComboRaise(); }          // the Raise box lives under Combo odds
     dirty();
   }
 
   tidy(document.querySelector('main'));
   // ---- T-069: every report box folds to its header (click the header; ▾ shows it). The long reference boxes start folded; on a phone so do the charts.
-  const FOLD_SHUT = /^(Curve wall|Lands & mana|How the engine reads|Sample games|When each card gets played|What a keepable|Play many games|Tags|Lands in your opening|Combos and win|Mirror match|Two-faced|Policy lab|Tune|A\/B test|Swaps|Raise your combo)/i;
+  const FOLD_SHUT = /^(Curve wall|Lands & mana|How the engine reads|Sample games|When each card gets played|What a keepable|Play many games|Tags|Lands in your opening|Combos and win|Mirror match|Two-faced|Policy lab|Tune|A\/B test|Swaps|Raise your combo|Play a friend|Commander cast|Total damage|Board power by)/i;
   const FOLD_SHUT_PHONE = /^(Mana available|Hitting every|Commander cast|Goldfish kill|Total damage|Board power)/i;
   const foldDefault = () => { try { const f = localStorage.getItem('isf_fold'); if (f) return f === 'on'; } catch (e) {} return !navigator.webdriver; };   // scripted browsers keep every box open unless isf_fold = on
   const shutByDefault = title => foldDefault() && (FOLD_SHUT.test(title) || (window.matchMedia('(max-width: 700px)').matches && FOLD_SHUT_PHONE.test(title)));
   function foldBoxes() {
     document.querySelectorAll('main .card-box:not([data-fold])').forEach(box => {
-      if (box.closest('.vs-game') || box.classList.contains('deck-input') || box.classList.contains('rm-box')) return;
+      if (box.closest('.vs-game') || box.classList.contains('deck-input')) return;
       const hd = box.querySelector(':scope > .box-head, :scope > h2'); if (!hd) return;
       const title = (hd.querySelector('h2') || hd).textContent.trim();
       box.dataset.fold = '1';
       if (shutByDefault(title)) box.classList.add('box-closed');
+      if (box.classList.contains('rm-box')) {          // Play a friend (remote.js) folds to its header; a person asking to play, a code step or a status line opens it again
+        const wake = () => { if (box.querySelector('.rm-incoming > *, .rm-other[open]') || (box.querySelector('.rm-status') || {}).textContent) box.classList.remove('box-closed'); };
+        new MutationObserver(wake).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'], characterData: true });
+      }
     });
   }
   document.addEventListener('click', e => {
@@ -86,6 +90,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   foldBoxes();
   { let ft; new MutationObserver(() => { clearTimeout(ft); ft = setTimeout(foldBoxes, 120); }).observe(document.querySelector('main'), { childList: true, subtree: true }); }
 
+  { const cr = document.getElementById('comboRaise'), lk = document.getElementById('raiseLink');          // Simulate keeps a pointer to the Raise box now on Odds, shown while the box is
+    if (cr && lk) { const sync = () => { lk.hidden = cr.hidden; }; new MutationObserver(sync).observe(cr, { attributes: true, attributeFilter: ['hidden'] }); sync(); } }
+  document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-goto]'); if (g) { e.preventDefault(); showTab(g.dataset.goto); } });
   Source.init().then(st => {
     const el = $('#mirrorStatus');
     if (st.mode === 'local') {
@@ -1099,9 +1106,20 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const v = $('#handVerdict');
     v.className = 'verdict ' + (ok || kept.length <= o.minHandSize ? 'keep' : 'mull');
     v.textContent = `${H.mulls ? `Mulligan ${H.mulls}${k ? ` (bottom ${k})` : ' (free)'} · ` : ''}${lands} land${lands === 1 ? '' : 's'} · ${ok ? 'Keep' : (kept.length <= o.minHandSize ? 'Keep (at minimum size)' : 'Autopilot would mulligan')}`;
+    { const w = $('#handWhy'); if (w) w.textContent = handWhy(g, o, ok, G.landCount(g.hand), earlyPlays(g, G.landCount(g.hand)), kept.length <= o.minHandSize); }
     dirty();
   }
 
+  // Why a hand is a keep or a mulligan, from what the engine already counts: lands and the colours they make, early plays, your keep range.
+  function handWhy(g, o, ok, lands, cheap, atMin, short) {
+    const cols = new Set(); g.hand.forEach(c => { const a = c.card.a; if (a.isLand && a.produce && a.produce.colors) a.produce.colors.forEach(x => { if ('WUBRG'.includes(x)) cols.add(x); }); });
+    const ord = [...'WUBRG'].filter(x => cols.has(x)).join('');
+    const rule = ok ? `inside your keep range of ${o.minLands}–${o.maxLands} lands` : lands < o.minLands ? `under your minimum of ${o.minLands} lands` : `over your maximum of ${o.maxLands} lands`;
+    const verdict = `${ok ? 'Keep' : atMin ? 'Keep (smallest hand you allow)' : 'Mulligan'}: ${rule}`;
+    if (short) return (ord ? `Lands make ${ord} · ` : '') + verdict;          // the sample hands already print lands and early plays
+    return `${lands} land${lands === 1 ? '' : 's'}${ord ? ' making ' + ord : ''} · ${cheap} early play${cheap === 1 ? '' : 's'} · ${verdict}`;
+  }
+  const earlyPlays = (g, lands) => g.hand.filter(c => !c.card.a.isLand && c.card.a.castMv <= Math.max(1, Math.min(lands + 1, 3))).length;
   function chooseBottom(hand, k, o) {
     const hh = hand.slice(), out = [];
     for (let i = 0; i < k; i++) {
@@ -1147,6 +1165,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       g.hand.slice().sort((a, b) => (b.card.a.isLand - a.card.a.isLand) || a.card.a.mv - b.card.a.mv).forEach(c => cards.appendChild(cardEl(c.card, { eager: true })));
       box.appendChild(cards);
       box.appendChild(h('div', 'meta', `<span>${lands} land${lands === 1 ? '' : 's'} · ${cheap} early play${cheap === 1 ? '' : 's'}</span><span class="verdict ${ok ? 'keep' : 'mull'}">${ok ? 'Keep' : 'Mulligan'}</span>`));
+      box.appendChild(h('div', 'why hint', esc(handWhy(g, o, ok, lands, cheap, false, true))));
       const acts = h('div', 'acts');
       acts.appendChild(h('button', 'pick ghost', 'Use this hand'));
       acts.appendChild(h('button', 'go primary', 'Goldfish ▶'));
@@ -1162,6 +1181,14 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     grid.querySelectorAll('.cards').forEach(c => fitRow(c, 0.28));
   });
 
+  // How often you mulligan, from the last simulation (r.mulligans[k] = share of games that kept after k mulligans); nothing is measured until a run exists
+  function renderMullDist() {
+    const el = $('#mullDist'); if (!el) return;
+    const r = S.sim;
+    if (!r || !r.mulligans) { el.textContent = 'How often you mulligan: run a simulation (Simulate tab) to measure it with your keep rules.'; return; }
+    const m = r.mulligans, avg = m.reduce((s, v, i) => s + v * i, 0);
+    el.innerHTML = '<b>Mulligans in your last simulation:</b> ' + m.map((v, i) => [i, v]).filter(([i, v]) => v >= 0.0005 || i === 0).map(([i, v]) => `${i}: ${pct(v)}`).join(' · ') + ` · average ${avg.toFixed(2)}`;
+  }
   function renderOpenLandsChart() {
     const N = S.deck.library.length, K = S.deck.library.filter(i => i.card.a.isLand).length, o = opts();
     const data = [];
@@ -1172,19 +1199,14 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     }
     C.bars($('#chartOpenLands'), data, { labelAll: true, name: 'Probability' });
     const pKeep = data.reduce((s, d, k) => s + (k >= o.minLands && k <= o.maxLands ? d.v : 0), 0);
-    const ramp = S.deck.library.filter(i => i.card.a.role === 'ramp').length;
-    const drawc = S.deck.library.filter(i => i.card.a.role === 'draw').length;
     const kv = [
       ['Lands in library', `${K} of ${N}`],
       ['Expected lands in 7', (7 * K / N).toFixed(2)],
       ['P(keepable 7 by your rules)', pct(pKeep)],
       ['P(keep by 2nd look)', pct(1 - (1 - pKeep) ** 2)],
-      ['P(≥1 ramp piece in 7)', pct(G.hyperAtLeast(N, ramp, 7, 1))],
-      ['P(≥1 draw spell in 7)', pct(G.hyperAtLeast(N, drawc, 7, 1))],
-      ['P(≥3 lands by turn 3, on the draw)', pct(G.hyperAtLeast(N, K, 9, 3))],
-      ['P(≥4 lands by turn 4, on the draw)', pct(G.hyperAtLeast(N, K, 10, 4))],
-    ];
-    $('#keepStats').innerHTML = kv.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
+    ];          // the ramp, draw and land-drop odds are the Odds tab's (category odds, draw odds): one home for exact math
+    renderMullDist();
+    $('#keepStats').innerHTML = kv.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('') + '<p class="hint keep-more">Ramp, card draw and land-drop odds: <button type="button" class="linklike" data-goto="odds">Odds tab</button>.</p>';
   }
 
 
@@ -2458,7 +2480,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
         S.sim = e.data.result; S.simOpts = o; fillTune();
         $('#simInfo').textContent = `${o.n.toLocaleString()} games × ${o.turns} turns in ${((performance.now() - t0) / 1000).toFixed(1)}s`;
         renderSim();
-        renderComboRaise({ simDone: true });          // a cut you did not choose yourself now comes from this run
+        renderMullDist(); renderComboRaise({ simDone: true });          // a cut you did not choose yourself now comes from this run
       }
     };
     worker.onerror = err => { $('#runSim').disabled = false; $('#simInfo').textContent = 'Simulation error: ' + err.message; };
@@ -3759,7 +3781,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const ok = await loadDeck({ quiet: true, text: out.text });          // quiet: no extra saved copy; the loaded deck is the one that changed
     if (!ok) { $('#deckText').value = text; return; }
     localStorage.setItem('gf_last', out.text);          // a reload brings back the swapped list
-    toast(`Swapped ${cut} for ${add}`); showTab('sim');
+    toast(`Swapped ${cut} for ${add}`); showTab('odds');
   }
   // the swap checked by simulation: 2,000 goldfish games of each deck, the same shuffles
   let raiseWorker = null;
@@ -3880,6 +3902,8 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const paint = () => { if (btn) { const on = visitsOn(); btn.textContent = on ? 'Turn off visit counting' : 'Turn on visit counting'; btn.setAttribute('aria-pressed', on ? 'false' : 'true'); } };
     if (btn) btn.addEventListener('click', e => { e.preventDefault(); lsSet('isf_visits', visitsOn() ? '0' : '1'); paint(); });
     paint(); visitSrc();
+    const ab = document.getElementById('aboutToggle'), box = document.getElementById('aboutBox');
+    if (ab && box) ab.addEventListener('click', () => { box.hidden = !box.hidden; ab.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); });
     setTimeout(visitPing, 1500);
   })();
   // handle for versus.js (the 1v1 and Pod tabs): the loaded deck and the deck-list helpers

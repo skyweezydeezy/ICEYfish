@@ -491,7 +491,7 @@
       { el: '#tab-duel .vs-you', title: 'Your seat', text: 'Play it yourself, or watch the autopilot play it.' },
       { el: '#tab-duel .vs-ask', title: 'Your choices', text: 'Be asked for targets and searches, or let the autopilot decide.' },
       { el: '#tab-duel .vs-new', title: 'New game', text: 'A d20 roll decides who goes first.' },
-      { el: '#tab-duel .rm-box', optional: true, uses: 'friend', title: 'Play a friend', text: 'Two devices, one game: one of you invites, the other joins.' },
+      { el: '#tab-duel .rm-box', optional: true, uses: 'friend', title: 'Play a friend', text: 'Two devices on the same Wi-Fi, one game: you find each other under Nearby.' },
       { el: () => { const e = $('#tab-duel .vs-run'); return e && e.closest('.card-box'); }, title: 'Play many games', text: 'Every seat on autopilot. See who wins how often.' },
     ],
     pod: [
@@ -525,8 +525,6 @@
       { el: '#manageDecks', title: 'Manage', text: 'Rename, copy, export, import or delete saved decks. Reset is in its footer.' },
       { el: '#optFormat', title: 'Format', text: 'Commander (40 life, a free mulligan) or 60-card (20 life).' },
       { el: '#optTurns', title: 'Turns to simulate', text: 'How many turns each simulated game lasts.' },
-      { el: '#optMinLands', title: 'Keepable lands', text: 'The autopilot keeps a 7 with this many lands up to the next box, else it mulligans.' },
-      { el: () => { const e = document.querySelector('#optFreeMull'); return e && e.closest('label'); }, title: 'First mulligan free', text: 'Commander\'s free first mulligan.' },
       { el: () => { const e = document.querySelector('#optOnPlay'); return e && e.closest('label'); }, title: 'On the play', text: 'Skip the draw on turn 1.' },
       { el: () => { const e = document.querySelector('#optCmdrFirst'); return e && e.closest('label'); }, title: 'Commander first', text: 'The autopilot casts the commander as soon as it can.' },
       { el: '#optLife', title: 'Opponent life', text: 'The goldfish\'s life: the damage needed to kill it.' },
@@ -550,6 +548,8 @@
       { el: '#handVerdict', optional: true, title: 'Verdict', text: 'Would the autopilot keep this hand, and why.' },
       { el: '#tab-hands .hands-looks', title: 'Playmat & sleeves', text: 'Choose the look of your table and card backs.' },
       { el: '#handStage', title: 'Your hand', text: 'Tap a card to see it large.' },
+      { el: '#keepRules', title: 'Keep rules', text: 'Set which sevens the autopilot keeps: the land range, a free first mulligan, and how far it mulligans. The verdict above, the sample hands and every simulation follow them.' },
+      { el: '#handWhy', optional: true, title: 'Why', text: 'The reason for the verdict: lands and the colours they make, early plays, and your keep range.' },
       { el: box('#chartOpenLands'), title: 'Lands in your 7', text: 'The exact odds of each land count.' },
       { el: box('#keepStats'), title: 'A keepable hand', text: 'How often the autopilot keeps, and what a good 7 holds.' },
     ],
@@ -620,9 +620,9 @@
     { el: vs(m, '.vs-new'), title: 'New game', text: 'Everyone rolls a d20. The highest goes first.' },
     { el: vs(m, '.vs-what'), title: 'What you are asked', text: 'The list of choices you make, and what the autopilot still decides.' },
     ...(m === 'duel' ? [
-      { el: '#tab-duel .rm-box', optional: true, uses: 'friend', title: 'Play a friend', text: 'A Duel against a friend on another device. Each of you plays the deck on your own Build tab.' },
+      { el: '#tab-duel .rm-box', optional: true, uses: 'friend', title: 'Play a friend', text: 'A Duel against a friend on another device on the same Wi-Fi. Each of you plays the deck on your own Build tab.' },
       { el: '#tab-duel .rm-box .rm-terms', optional: true, title: 'What is shared', text: 'Read what the other player gets to see, and accept it once, before you connect.' },
-      { el: '#tab-duel .rm-box .rm-other', optional: true, title: 'Invite or join', text: 'Friends on the same Wi-Fi tap each other\'s name under Nearby; on other networks you both type the same room name. If that does not work, here one of you taps Invite and the other Join, and you pass two codes (or scan two QR codes). No account needed.' },
+      { el: '#tab-duel .rm-box .rm-near', optional: true, title: 'Nearby', text: 'Friends on the same Wi-Fi appear here. Tap Play next to a name; they accept, and the game starts. No account and no codes.' },
     ] : []),
     { el: [vs(m, '.vs-game:not([hidden]) .vs-bar')], title: 'Game bar', text: 'The round, the steps of the turn, and buttons to play on.' },
     { el: [vs(m, '.vs-game:not([hidden]) .vs-arena')], title: 'The table', text: 'Every player\'s cards in play. Glowing cards can be played. Tap any card to read it.' },
@@ -756,11 +756,11 @@
   const used = k => !!(load().used || {})[k];
   function markUsed(k) { const p = load(); p.used = p.used || {}; if (p.used[k]) return; p.used[k] = 1; save(p); }
   document.addEventListener('input', e => { if (e.target && e.target.id === 'tSpeed') markUsed('speed'); }, true);
-  document.addEventListener('click', e => { const t = e.target.closest ? e.target : null; if (!t) return; if (t.closest('#tLoop, .vs-loop')) markUsed('loop'); if (t.closest('.ch-auto, .ch-ok, .ch-none')) markUsed('sheet'); if (t.closest('.rm-invite, .rm-join, .rm-rejoin')) markUsed('friend'); }, true);
+  document.addEventListener('click', e => { const t = e.target.closest ? e.target : null; if (!t) return; if (t.closest('#tLoop, .vs-loop')) markUsed('loop'); if (t.closest('.ch-auto, .ch-ok, .ch-none')) markUsed('sheet'); if (t.closest('.rm-ask, .rm-yes, .rm-rejoin')) markUsed('friend'); }, true);
   const TIPS = [
     { id: 'friend', when: () => view() === 'duel' && visible(document.querySelector('#tab-duel .rm-box')), el: () => document.querySelector('#tab-duel .rm-box .box-head') || document.querySelector('#tab-duel .rm-box'),
-      skip: () => used('friend'), text: 'New: play a friend on another device. One of you invites, the other joins.',
-      show: () => start('', [{ el: '#tab-duel .rm-box', uses: 'friend', title: 'Play a friend', text: 'Tap Invite and send the code, or Join with the code you got. Each of you plays your own deck.' }]) },
+      skip: () => used('friend'), text: 'New: play a friend on another device on the same Wi-Fi.',
+      show: () => start('', [{ el: '#tab-duel .rm-box', uses: 'friend', title: 'Play a friend', text: 'Open this on both devices, on the same Wi-Fi, and tap Play next to your friend\'s name under Nearby. Each of you plays your own deck.' }]) },
     { id: 'sheet', when: () => document.querySelector('.ch-sheet'), el: () => document.querySelector('.ch-sheet .ch-head') || document.querySelector('.ch-sheet'),
       skip: () => used('sheet'), text: 'The game asks you. ★ marks the autopilot\'s pick, or tap Let the autopilot decide.' },
     { id: 'd20', when: () => document.querySelector('.vs-dice'), el: () => document.querySelector('.vs-dice'), text: 'A d20 each: the highest roll goes first.' },
