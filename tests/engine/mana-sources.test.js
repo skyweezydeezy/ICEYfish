@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
 const by = n => L.db().byName.get(n);
 const NO_MANA = ['Citanul Stalwart', 'Three Tree Mascot'];
-const OTHER = { 'Hazel of the Rootbloom': 'tap X untapped tokens', 'Food Chain': 'exile a creature', 'Krark-Clan Ironworks': 'sacrifice', 'Phyrexian Altar': 'sacrifice', "Ashnod's Altar": 'sacrifice', 'Skirk Prospector': 'sacrifice', 'Elvish Spirit Guide': 'from hand', 'Simian Spirit Guide': 'from hand', "Lion's Eye Diamond": 'discard', 'Chrome Mox': 'imprint', 'Vivi Ornitier': 'X mana', 'Gilded Goose': 'Food', 'Pili-Pala': 'untap cost', 'Grand Architect': 'restricted', 'Gyre Sage': 'counters', 'The Cabbage Merchant': 'Foods', 'Mox Opal': 'metalcraft', 'Mishra\'s Workshop': 'restricted', 'Giada, Font of Hope': 'restricted', 'Master of Dark Rites': 'sacrifice, restricted', 'Gwenna, Eyes of Gaea': 'restricted', 'Bag End Banquet': 'per Food' };
+const OTHER = { 'Food Chain': 'exile a creature', 'Krark-Clan Ironworks': 'sacrifice', 'Phyrexian Altar': 'sacrifice', "Ashnod's Altar": 'sacrifice', 'Skirk Prospector': 'sacrifice', 'Elvish Spirit Guide': 'from hand', 'Simian Spirit Guide': 'from hand', "Lion's Eye Diamond": 'discard', 'Chrome Mox': 'imprint', 'Vivi Ornitier': 'X mana', 'Gilded Goose': 'Food', 'Pili-Pala': 'untap cost', 'Grand Architect': 'restricted', 'Gyre Sage': 'counters', 'The Cabbage Merchant': 'Foods', 'Mox Opal': 'metalcraft', 'Mishra\'s Workshop': 'restricted', 'Giada, Font of Hope': 'restricted', 'Master of Dark Rites': 'sacrifice, restricted', 'Gwenna, Eyes of Gaea': 'restricted', 'Bag End Banquet': 'per Food' };
 const MANA = /^[^:"]*:\s*add\b/im, seen = new Map();
 for (const d of L.index().decks) for (const c of L.loadDeck(d)) if (!seen.has(c.name)) seen.set(c.name, c);
 const FOD = [['Gigantosaurus', 2], ['Ornithopter', 3], ['Swamp', 3]];
@@ -27,7 +27,9 @@ for (const [name, c] of seen) {
   if (OTHER[name] || NO_MANA.includes(name.split(' // ')[0])) continue;
   n++;
   try {
-    const { g, put } = bare(c, EXTRA[name]); for (const [f, k] of FOD) for (let i = 0; i < k; i++) put(f); for (const f of EXTRA[name] || []) put(f); G.flushLeaves(g, []); G.touch(g);
+    const { g, put } = bare(c, EXTRA[name]); for (const [f, k] of FOD) for (let i = 0; i < k; i++) put(f); for (const f of EXTRA[name] || []) put(f);
+    if (name === 'Hazel of the Rootbloom') G.createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: [], subtypes: ['Squirrel'], keywords: [], artifact: false, name: 'Squirrel' }, 2, [], null);          // CT43: Hazel taps untapped tokens: two Squirrels beside it
+    G.flushLeaves(g, []); G.touch(g);
     const base = G.allUnits(g).length, p = put(c.name.split(' // ')[0] === c.name ? c.name : g.battlefield[0].card.name && (c.name)); G.flushLeaves(g, []); G.touch(g);
     const now = G.allUnits(g);
     if (!(now.length > base || now.some(u => u.src === p))) bad.push(name);
