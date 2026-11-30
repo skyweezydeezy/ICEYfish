@@ -4642,6 +4642,8 @@
     { const pm = text.match(/(?:^|\n)\{T\}: Add \{[WUBRGC]\} for each ([^.\n]+?)\.?(?=\n|$)/i), per = pm && manaPer(pm[1]);          // Gaea's Cradle, Elvish Archdruid, Priest of Titania, Gyre Sage
       if (per && a.produce) a.produce = Object.assign({}, a.produce, { per, floor: /(?:^|\n)\{T\}: Add (?:\{[WUBRGC]\})+\.?(?=\n|$)/i.test(text) ? 1 : 0 }); }
     { const rp = !a.fetch && restrictParse(text); if (rp) a.produce = Object.assign(rp.base ? { colors: rp.base.colors, amount: rp.base.amount } : { colors: rp.restrict.colors, amount: 0 }, { restrict: rp.restrict }); }          // Cavern of Souls, Eldrazi Temple, Mishra's Workshop, Castle Garenbrig: mana only for some spells
+    { const pm = a.produce && !a.produce.restrict && !a.fetch && painModeParse(text, a.produce.colors);          // Pain lands, Talismans, Hashep Oasis, Tarnished Citadel...: {T}: Add {C} and a second ability for colours that costs life or damage. The cost belongs to the coloured mana only
+      if (pm) { a.painMode = pm; a.tapPain = 0; a.produce = Object.assign({}, a.produce, { colors: new Set(['C', ...pm.cols]) }); } }
     if (a.urzaSaga && !a.produce) a.produce = { colors: new Set(['C']), amount: 1 };                          // Urza's Saga, chapter I
     if (a.chosenBasic) a.produce = { colors: new Set(deckColors.filter(c => c !== 'C')), amount: 1 };          // Multiversal Passage
     if (a.produceLuck && a.produce) a.produce = { colors: new Set(COLORS), amount: 1 };                     // Gemstone Caverns (with its luck counter: it always starts on the battlefield that way here)
@@ -5739,6 +5741,19 @@
     }
     return out;
   }
+  // Pain lands (Adarkar Wastes, Caves of Koilos, the Talismans, Tarnished Citadel, Hashep Oasis...): a painless "{T}: Add {C}." and a second ability "{T}[, Pay N life]: Add <colours>. [This land deals N damage to you.]".
+  // The cost is paid only when the mana made is one of the colours. Gives { cols, dmg, life } or null (restricted mana and the lands that cost life on every tap stay as they are).
+  function painModeParse(text, had) {
+    const lines = String(text || '').split('\n').map(l => l.replace(/\s*\([^)]*\)\s*$/, '').trim());
+    if (!lines.some(l => /^\{T\}: Add \{C\}\.?$/i.test(l))) return null;
+    for (const l of lines) {
+      const m = l.match(/^\{T\}(?:, Pay (\d+) life)?: Add ((?:\{[WUBRG]\}(?: or )?)+|one mana of any color)\.(?: (?:This [a-z ]+|~) deals (\d+) damage to you\.)?$/i);
+      if (!m || (!m[1] && !m[3])) continue;
+      const cols = /any color/i.test(m[2]) ? [...(had || ANY_COLOR)].filter(c => c !== 'C') : (m[2].match(/[WUBRG]/g) || []);
+      if (cols.length) return { cols: new Set(cols), dmg: +(m[1] || m[3]), life: !!m[1] };
+    }
+    return null;
+  }
   function manaUnits(g) {
     const units = [];
     const info = bfInfo(g);
@@ -5872,6 +5887,7 @@
     if (!g.dry && tableHas(g, 'wallMana')) for (const q of g.battlefield) if (q.card.a.wallMana && q.wallTurn !== g.turn && toughnessOf(g, q) > 1 && !abilBlocked(g, q, true)) units.push({ src: { pseudo: true, wallOf: q, produce: { colors: new Set(['G']), amount: 1 } }, colors: new Set(['G']) });          // rules batch 73: Wall of Roots (a -0/-1 counter for {G}, once each turn; never its last point of toughness)
     if (!g.dry) for (const q of (tableHas(g, 'counterMana') ? g.battlefield : NONE)) if (q.card.a.counterMana && (q.counters || 0) > 0 && !abilBlocked(g, q, true)) for (let k = 0; k < q.counters; k++) units.push({ src: { pseudo: true, counterOf: q, produce: { colors: ANY_COLOR, amount: 1 } }, colors: ANY_COLOR });          // Crystalline Crawler
     if (!g.dry && (tableHas(g, 'discardMana') && g.battlefield.some(q => q.card.a.discardMana && !abilBlocked(g, q, true)))) { const spare = g.hand.filter(i => i.card.a.isLand && (g.landsPlayedThisTurn >= landsAllowed(g) || g.battlefield.filter(q => q.asLand).length >= 6)); for (const i of spare) units.push({ src: { pseudo: true, discardCard: i, produce: { colors: new Set(['B']), amount: 1 } }, colors: new Set(['B']) }); }          // Skirge Familiar: spare lands discarded for {B}
+    for (const u of units) if (u.src && !u.floating && u.src.card && u.src.card.a.painMode && u.colors.has('C')) u.pain = u.src.card.a.painMode;          // a pain land's unit: coloured mana from it costs life or damage, {C} nothing
     return units;
   }
   const ANY_COLOR = new Set(COLORS);
@@ -6670,7 +6686,7 @@
     if (u.fodder) out.push('taps ' + u.fodder.card.name);          // T-097
     if (s.pseudo) { if (s.handCard) out.push('exiles it from your hand'); if (s.foods) out.push('taps ' + s.foods.length + ' permanents'); if (s.counterOf) out.push('removes a counter'); return out; }
     if (!a) return out;
-    if (a.tapPain) out.push(a.tapPain + ' damage to you'); if (a.manaPing) out.push(a.manaPing + ' damage to the opponent');
+    if (a.painMode && u.pain) out.push((a.painMode.life ? a.painMode.dmg + ' life' : a.painMode.dmg + ' damage to you') + ' if it makes a color'); if (a.tapPain) out.push(a.tapPain + ' damage to you'); if (a.manaPing) out.push(a.manaPing + ' damage to the opponent');
     if (s.sacMana) out.push('sacrificed'); if (a.led) out.push('sacrificed, discards your hand');
     if (u.druid || a.druidUntap && u.druid) out.push('a -1/-1 counter'); if (a.tapRoll) out.push('rolls a d20');
     if (a.deathrite) out.push('exiles a land card'); if (u.improv) out.push('improvise');
@@ -6762,6 +6778,10 @@
     for (const x of poolSplit(g, false)) { if (!x.lost) continue; const u = x.u; n++; const cs = [...u.colors]; const k = cs.length > 1 ? 'any' : cs[0]; colors[k] = (colors[k] || 0) + 1; }
     return { n, colors, when: 'the end of the step' };          // T-101: unspent mana empties as each step and phase ends (CR 106.4); what a permanent lets you keep is not counted
   }
+  function painNotes(g, ev) {
+    const L = g._painLog; if (!L || !L.length) return; g._painLog = [];
+    for (const e of L) { const nm = e.src && e.src.card ? e.src.card.name : 'Pain land'; ev.push({ type: 'note', text: e.col === 'C' ? `${nm} tapped for {C}: no damage` : e.dmg ? `${nm} tapped for {${e.col}}: ${e.dmg} ${e.life ? 'life paid' : 'damage to you'}` : `${nm} tapped for {${e.col}}`, source: e.src }); }
+  }
   function pay(g, cost) {
     if (cost && cost.wb && !cost._wbDone && !g.dry) { const n = pay(g, Object.assign({}, cost, { _wbDone: true })); if (n != null) bendDid(g, 'water', []); return n; }          // TC1: a waterbend cost was paid: "whenever you waterbend"
     if (cost && (cost._krrikLife || cost.life) && !g.dry) {          // K'rrik (2 life for each {B} of an ability), a warp cost's "pay 2 life": the life goes with the mana
@@ -6775,6 +6795,30 @@
       return n;
     }
     return pay1(g, cost);
+  }
+  // Pain lands and the Talismans (a.painMode): the cost of the colour made, never of {C}. For every pain-land unit that pays, the mana it makes is chosen here. The autopilot takes {C}
+  // whenever {C} pays what the unit pays for (a generic cost, a {C} pip) and the colour a pip needs otherwise; pips go to the painless sources first. A seated person is always asked
+  // (decide kind 'color', pain: the damage is shown on the coloured options), even when only one mana would pay; the autopilot's pick is the default. Gives a Map unit index -> { col, dmg, life }.
+  function painPlan(g, cost, units, idx) {
+    const pains = idx.filter(i => units[i].pain);
+    if (!pains.length) return null;
+    const order = idx.filter(i => !units[i].pain).concat(pains), forces = new Map(), out = new Map();
+    const run = fm => payAssign(cost, units, order.map(i => ({ i, force: fm.get(i) || null })));
+    const fits = (fm, i, f) => { const m = new Map(fm); m.set(i, f); return !!run(m); };
+    for (const i of pains) {
+      const u = units[i], pm = u.pain, r0 = run(forces), role = r0 ? r0[order.indexOf(i)] : 'generic';
+      const auto = role !== 'generic' && u.colors.has(role) ? role : (u.colors.has('C') ? 'C' : [...u.colors][0]);
+      let pick = auto;
+      if (g.ask && !g.dry && !g._noPayAsk) {
+        const cs = ['C'].concat(COLORS.filter(c => u.colors.has(c))).filter(c => u.colors.has(c));
+        let legal = cs.filter(c => fits(forces, i, c) || fits(forces, i, 'generic')); if (!legal.length) legal = cs;
+        const got = decide(g, { kind: 'color', pain: { dmg: pm.dmg, life: pm.life, cols: pm.cols }, options: legal, def: legal.includes(auto) ? auto : legal[0], source: u.src });
+        pick = legal.includes(got) ? got : (legal.includes(auto) ? auto : legal[0]);
+      }
+      forces.set(i, [pick, 'generic'].find(f => fits(forces, i, f) || f === 'generic'));
+      out.set(i, { col: pick, dmg: pm.cols.has(pick) ? pm.dmg : 0, life: pm.life });
+    }
+    return out;
   }
   function pay1(g, cost) {
     if (cost && cost._tez) g.tezTurn = g.turn;          // Tezzeret's discount is used up
@@ -6791,6 +6835,8 @@
         const pick = decide(g, { kind: 'target', what: 'tapCost', options: alts, def: u.fodder, source: u.src.pseudo ? u.src.fodderOf : u.src }); if (pick && pick !== u.fodder) { taking.delete(u.fodder); taking.add(pick); u.fodder = pick; } }
     }
     for (const i of idx) { const f = units[i].fodder; if (f) { f.tapped = true; touch(g); } }          // the permanent tapped as part of the cost
+    const pain = painPlan(g, cost, units, idx), painBy = new Map(); g._painLog = [];          // pain lands: the mana each one makes, and what it costs
+    if (pain) for (const [i, r] of pain) { painBy.set(units[i].src, r); g._painLog.push({ src: units[i].src, col: r.col, dmg: r.dmg, life: r.life }); }
     if (g._payFor && g._payFor.abilityOf && g._payFor.abilityOf.card.a.amuletMana) g._paidCols = idx.map(i => units[i].colors ? [...units[i].colors] : []);          // T-139 part 3: what paid (Jeweled Amulet notes the type of mana spent); only recorded while an Amulet ability is being paid
     const usedFloat = new Set(idx.filter(i => units[i].floating).map(i => units[i]));
     const srcs = new Set(idx.filter(i => !units[i].floating).map(i => units[i].src));
@@ -6810,6 +6856,7 @@
       if (s.card && s.card.a && s.card.a.orchard && g.opp && !g.dry) createTokens(g.opp, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: [], subtypes: ['Spirit'], keywords: [], artifact: false, name: 'Spirit' }, 1, [], s);          // Forbidden Orchard: the other player gets a Spirit
       if (s.card && s.card.a && s.card.a.tapCounter) s.other = Object.assign({}, s.other, { [s.card.a.tapCounter]: ((s.other && s.other[s.card.a.tapCounter]) || 0) + 1 });          // Twitching Doll: a nest counter each time it taps for mana
       if (s.card && s.card.a && s.card.a.tapPain) { g.life -= s.card.a.tapPain; checkDeath(g, []); }
+      { const pr = painBy.get(s); if (pr && pr.dmg) { g.life -= pr.dmg; checkDeath(g, []); } }          // a pain land tapped for a colour (never for {C})
       if (s.card && s.card.a && s.card.a.tapRoll && !g.dry) rollDice(g, 20, 1, [], s);          // rules batch 79: Vexing Puzzlebox rolls a d20 as it taps for mana
       if (barbs && s.asLand) { g.life -= barbs * twinMult(g); checkDeath(g, []); }          // Manabarbs          // City of Brass, Ancient Tomb, Mana Confluence
       if (s.counterOf && s.counterKind) s.counterOf.other = Object.assign({}, s.counterOf.other, { [s.counterKind]: Math.max(0, ((s.counterOf.other && s.counterOf.other[s.counterKind]) || 0) - 1) });          // rules batch 73: Pentad Prism
@@ -13968,6 +14015,7 @@
     else if (inst.card.a.overload && !force && g.hand.includes(inst) && canPay(inst.card.a.overload.cost, allUnits(g)) && fxValue(g, inst.card.a.overload.fx) > fxValue(g, inst.card.a.spellFx) + (inst.card.a.spellFx.some(f => f.type === 'reanimate') ? Math.max(0, (bestReanimation(g, inst.card.a.spellFx.find(f => f.type === 'reanimate')) || { v: 0 }).v) : 0) + 1) { inst.overloaded = true; n = pay(g, inst.card.a.overload.cost); }          // overload
     else if (inst.card.a.bestow && bestCreature(g) && canPay(inst.card.a.bestow, allUnits(g))) { inst.bestowing = true; n = pay(g, inst.card.a.bestow); }          // bestow: cast as an Aura on your best creature
     else n = inst.card.a.noManaCost && !force ? null : pay(g, effectiveCost(g, inst));
+    if (n != null && !g.dry) painNotes(g, ev);          // pain lands: 'tapped for {C}: no damage' / 'tapped for {W}: 1 damage'
     inst.chaosSplit = n != null && !g.dry && g._artPaid && tableHas(g, 'statics.chaosControl') && g.battlefield.some(q => q.card.a.statics.chaosControl && !q.phased);          // TC4 Shadow the Hedgehog: Chaos Control (split second)
     inst.paidMana = n == null ? 0 : n;          // T-145 CT37: the mana actually spent to cast it (convoke, delve and a free cast spend none); kicker adds below; read as g.lastCast.paidMana (cond paidMin)
     if (n != null && inst._delve) { const dv = delveFodder(g, inst).slice(0, inst._delve); dv.forEach(i => { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i); }); ev.push({ type: 'note', text: `Delve: exiled ${dv.length} card${dv.length === 1 ? '' : 's'} from your graveyard` }); }
@@ -14968,7 +15016,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const it = abilityList(g, p)[i];
     if (!it || !it.ok) return null;
     return acting(g, () => {
-      const ev = [], o0 = ABIL_STATS.other, l0 = ABIL_STATS.legacy; it.run(ev); touch(g);
+      const ev = [], o0 = ABIL_STATS.other, l0 = ABIL_STATS.legacy; it.run(ev); painNotes(g, ev); touch(g);
       if (ABIL_STATS.other !== o0 || ABIL_STATS.legacy !== l0) { /* stackRun counted it */ }
       else if (g.opts.priority && !g.dry && it.stacked) { ABIL_STATS.stacked++; settle(g, ev); }          // T-127 stage 4: an ability that went on the stack resolves before the caller looks at the board again
       else ABIL_STATS.legacy++;
@@ -19827,6 +19875,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function tryCounter0(g, inst, ev, by) {
     const d = by || g.opp, a = inst.card.a;
     if (!d) return false;
+    if (!g.dry && (g.dead || matchOver(g))) return false;          // the caster died paying for the spell (a pain land at 1 life): the game is decided, nobody answers it (the person's loop below already stopped; the autopilot kept going)
     const unc = uncounterable(g, inst), asked = !!d.ask && !g.dry && !d.dead;          // a person is asked about every spell, one that cannot be countered too
     if (unc && !asked) return false;
     if (unc) { personAnswer(g, d, inst, ev, [], null); return false; }
@@ -20483,7 +20532,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     comparePolicies, tribeOf, labChoices, LAB_CHOICES, pol, crackFetch, matchMonteCarlo, comparePoliciesPart, comparePoliciesMerge, matchMonteCarloPart, matchMonteCarloMerge, matchLog, linkMatch, matchOver, chooseBlocks,
     chooseAttackers, duel, canBlock, checkKill, flushLeaves, touch, sacrificeFoods, addCounters, temptRing, ringBearer, RING_TEXT, decide,
     payEnergy, tutorOptions, removalTargets, counterTarget, discardValue, maxHandSize, cleanupDiscard, newPod, podTurn, podTurnPre, podTurnPost, previewAttack, beginCombatOnly,
-    postCombatTriggers, chosenOf, COLOR_NAME, chosenFor, deckTribes, cardForTribe, instantSpeedFor, chainVeilState, useChainVeil, loyaltyState, useLoyalty, autoLoyalty, activateLoyalty, landcycleCard, transmuteCard, cycleLands, transmuteTargets, faceChoice, castBackFace, canCastBack, backFaceCost, faceCards,
+    postCombatTriggers, painNotes, chosenOf, COLOR_NAME, chosenFor, deckTribes, cardForTribe, instantSpeedFor, chainVeilState, useChainVeil, loyaltyState, useLoyalty, autoLoyalty, activateLoyalty, landcycleCard, transmuteCard, cycleLands, transmuteTargets, faceChoice, castBackFace, canCastBack, backFaceCost, faceCards,
     dealOpening, keepOpening, mullCost, podFocus, podAlive, podMonteCarlo, podMonteCarloPart, podMonteCarloMerge, podLog, turnSummary, eliminate, canAttack,
     snapStart, snapStop, snapOf, snapView, parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, ABIL_STATS, instantPick, priorityRound, yardCastable, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
   };
