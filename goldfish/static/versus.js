@@ -114,7 +114,7 @@
   // every autopilot control are not offered, and nothing of a remote seat is ever answered for it.
   const asking = mode => { const g = V[mode].game; if (g && g.remote != null) return true; const s = V[mode].q('.vs-ask'); return !s || s.value !== 'auto'; };
   // the pace of the table's own pauses: the 🐢…🐇 slider sets it, except in a game against a person on another device, where it is fixed at full speed
-  const slowOf = gm => (gm && gm.remote != null ? 1 : A.slow());
+  const slowOf = gm => (gm && gm.remote != null ? 1 : A.slowDuel());
   const alive = gm => gm.human != null && !gm.games[gm.human].dead;
   // Whose priority it is. gm.human is the seat played on this device; in a game against a person on another device (remote.js) that
   // person's seat is gm.remote, and their turn runs through the same functions as yours.
@@ -633,7 +633,7 @@
     s.games++; const w = gm.match.winner != null ? gm.match.names[gm.match.winner] : 'No winner'; s.wins[w] = (s.wins[w] || 0) + 1;
     const tally = Object.entries(s.wins).sort((a, b) => b[1] - a[1]).map(([n, k]) => `${n} ${k}`).join(' · ');
     info(mode, `🔁 Loop · ${s.games} game${s.games === 1 ? '' : 's'}: ${tally}. Next game in a moment (untick Loop to stop).`);
-    await sleep(2500 * (A.slow ? A.slow() : 1));
+    await sleep(2500 * Math.min(A.slow ? A.slow() : 1, 2));
     if (!q('.vs-loop').checked || st.game !== gm) return;
     st.looping = true;
     try { await newGame(mode); } catch (e) { info(mode, 'Loop stopped: ' + (e.message || e)); } finally { st.looping = false; }
