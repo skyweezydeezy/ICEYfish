@@ -4,7 +4,8 @@
     {
       "v": 289,
       "lines": [
-        "On a desktop (a wide screen with a mouse) the shortened buttons now say what they do, such as Add token, Undo last move, Save deck and Turn 6. Toasts, the game log, choice sheets and tour bubbles are wider and larger. Phones and tablets are unchanged."
+        "On a desktop (a wide screen with a mouse) the shortened buttons now say what they do, such as Add token, Undo last move, Save deck and Turn 6. Toasts, the game log, choice sheets and tour bubbles are wider and larger. Phones and tablets are unchanged.",
+        "Practice on a desktop now shows live Game insights in the empty corner: your chance to kill next turn, the likely kill turn with a small graph, and the odds of drawing a land or a combo piece. It updates after every move."
       ]
     },
     {
