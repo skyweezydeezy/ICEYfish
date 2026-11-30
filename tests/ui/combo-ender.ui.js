@@ -110,6 +110,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.waitForFunction(() => document.body.dataset.view === 'duel', null, { timeout: 60000 });
   await p.waitForSelector('.cs-ov', { timeout: 120000 }); await p.click('.cs-skip');
   await p.waitForFunction(() => { const g = window.__isfVersus.duel.game; return g && g.over; }, null, { timeout: 180000 });
+  await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(500);          // T-152: the controls (Leave) wait in the drawer behind the handle
   const lv = await p.evaluate(() => { const e = document.querySelector('.vs-leave'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, top = document.elementFromPoint(x, y); return { x, y, focus: document.body.classList.contains('tfocus'), hit: !!(top && top.closest('.vs-leave')), top: top ? top.tagName + '.' + top.className : '' }; });
   check('Leave is not covered at 1280x900 in focus mode (real element at its centre; focus mode: ' + lv.focus + ')', lv.hit, JSON.stringify(lv));
   await p.mouse.click(lv.x, lv.y);

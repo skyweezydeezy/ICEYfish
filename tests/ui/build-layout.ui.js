@@ -31,6 +31,9 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     check(name + ': nothing overflows the page', g.over <= 1, g.over);
     const hint = '#deckWatch .hint';
     check(name + ': the hint starts folded; the i opens it and shuts it again', await p.isHidden(hint) && (await p.click('#deckWatch .info-tog'), await p.isVisible(hint)) && (await p.click('#deckWatch .info-tog'), await p.isHidden(hint)));
+    { const fit = await p.evaluate(() => { const w = document.querySelector('#deckWatch'), l = w.querySelector('.dw-line'), h = w.querySelector('.hint'); h.classList.remove('folded'); const wr = w.getBoundingClientRect(), hr = h.getBoundingClientRect();
+        const vis = [...l.querySelectorAll('.dw-full, .dw-short')].find(e => getComputedStyle(e).display !== 'none'), r = vis ? vis.getBoundingClientRect() : l.getBoundingClientRect(); const out = { cut: l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1, turn: /(turn|T)\s?\d+/.test(l.textContent) || /not searched/.test(l.textContent), hintIn: hr.left >= wr.left - 1 && hr.right <= wr.right + 1 && h.scrollWidth <= h.clientWidth + 1, lineIn: r.right <= wr.right + 1 }; h.classList.add('folded'); return out; });
+      check(name + ': the Fastest-win title is not cut off (it wraps) and the opened (i) text fits the box', !fit.cut && fit.turn && fit.hintIn && fit.lineIn, JSON.stringify(fit)); }
     check(name + ': Search/Watch/Search again hooks are there', await p.locator('#deckWatch .dw-line, #deckWatch .dw-find, #deckWatch .dw-go').count() === 3);
     await p.locator('#deckTiles').scrollIntoViewIfNeeded(); await p.locator('.deck-view').screenshot({ path: path.join(__dirname, '..', '..', 'docs', 'mockups', 'build-tab', name + '.png'), clip: undefined }).catch(() => {});
     check(name + ': no page errors', errs.length === 0, errs.join(' | '));

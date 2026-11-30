@@ -1729,7 +1729,24 @@
   }, true);
   document.querySelectorAll('.fs-btn').forEach(b => { b.hidden = !fsOk; });
   document.addEventListener('fullscreenchange', () => document.querySelectorAll('.fs-btn').forEach(b => b.classList.toggle('on', fsOn())));
-  window.__isfFocus = { apply: applyFocus, reveal: revealBar, hide: hideBar };
+  // T-152: the controls drawer. With table focus on, the strips that used to sit above the table (round / pause / skip / loop / playmat / sound / speed, Practice's buttons, a puzzle's goal)
+  // are in a .fs-drawer that drops from the top edge. One small handle opens it; a tap on the table, Esc, or a button inside it (not the speed slider) puts it away.
+  const fsHandle = document.createElement('button'); fsHandle.type = 'button'; fsHandle.className = 'fs-handle'; fsHandle.setAttribute('aria-label', 'Table controls'); fsHandle.setAttribute('aria-expanded', 'false'); fsHandle.title = 'Controls: round, speed, log, sound'; fsHandle.innerHTML = '<span aria-hidden="true">▾</span>';
+  document.body.appendChild(fsHandle);
+  const fsDrawer = () => document.querySelector('#tab-' + document.body.dataset.view + ' .fs-drawer');
+  const fsOpen = () => document.body.classList.contains('fs-open');
+  const fsPlace = () => { const d = fsDrawer(); fsHandle.style.top = fsOpen() && d ? d.offsetHeight + 'px' : ''; };
+  const fsSet = on => { if (on && !document.body.classList.contains('tfocus')) on = false; document.body.classList.toggle('fs-open', on); fsHandle.setAttribute('aria-expanded', on ? 'true' : 'false'); fsPlace(); };
+  fsHandle.addEventListener('click', e => { e.stopPropagation(); if (barOpen()) hideBar(); fsSet(!fsOpen()); });
+  document.addEventListener('click', e => { if (!fsOpen()) return; const t = e.target.closest ? e.target : e.target.parentElement; if (!t || t.closest('.fs-handle')) return;
+    if (!t.closest('.fs-drawer')) { fsSet(false); return; }
+    const b = t.closest('button'); if (b && !b.closest('.speed-bar') && !b.classList.contains('open-sound') && !b.classList.contains('open-looks')) setTimeout(() => fsSet(false), 0); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && fsOpen()) fsSet(false); });
+  window.addEventListener('resize', fsPlace);
+  new MutationObserver(() => { if (fsOpen()) fsPlace(); }).observe(document.querySelector('main'), { subtree: true, childList: true });
+  new MutationObserver(() => { if (!document.body.classList.contains('tfocus') && fsOpen()) fsSet(false); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(ms => { if (ms.some(m => m.target.dataset && m.target.dataset.phase === 'over')) fsSet(true); }).observe(document.querySelector('#tab-puzzle'), { subtree: true, attributes: true, attributeFilter: ['data-phase'] });          // a puzzle ends: the result and hints drop down
+  window.__isfFocus = { apply: applyFocus, reveal: revealBar, hide: hideBar, drawer: fsSet, drawerOpen: fsOpen };
   applyFocus();
   // game log: a drawer on phones and tablets
   const logBox = $('.table-log');

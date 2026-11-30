@@ -1383,19 +1383,42 @@ body.tfocus.tbar-open .topbar { transform: none; visibility: visible; transition
 body.tfocus, body.tfocus main { overscroll-behavior: none; }   /* a pull from the top edge shows the bar; it must not also refresh the page on iOS Safari */
 @media (prefers-reduced-motion: reduce) { body.tfocus .topbar, body.tfocus.tbar-open .topbar { transition: none; } }
 body.tfocus .site-footer, body.tfocus .teach-banner { display: none; }
-body.tfocus main { padding: calc(4px + env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(6px, env(safe-area-inset-left, 0px)); max-width: none; }
+body.tfocus main { padding: env(safe-area-inset-top, 0px) max(2px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(2px, env(safe-area-inset-left, 0px)); max-width: none; }
 body.tfocus .focus-menu { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; min-height: 36px; padding: 2px 8px; font-size: 18px; line-height: 1; flex: none; }
 body.tfocus[data-view=duel] .topbar .focus-leave, body.tfocus[data-view=pod] .topbar .focus-leave { display: inline-flex; align-items: center; position: absolute; top: 100%; right: max(8px, env(safe-area-inset-right)); margin-top: 6px; background: var(--surface-2); }   /* T-147: hangs under the bar, so the bar itself is the same on every tab */
 body.tfocus[data-view=duel] #tab-duel > :not(.vs-game), body.tfocus[data-view=pod] #tab-pod > :not(.vs-game) { display: none !important; }
 body.tfocus[data-view=puzzle] #tab-puzzle > :not(.pz-body) { display: none !important; }          /* a puzzle on its table: nothing but the table (T-149 as Duel) */
-body.tfocus .vs-screen { min-height: 0; height: calc(100vh - var(--topbar-h) - 8px); height: calc(100dvh - var(--topbar-h) - 8px); }
+/* T-152: the table takes the whole screen. Everything that is not the table (round / pause / skip / loop / playmat / sound / autopilot speed / the log button; the puzzle's goal and notes)
+   waits in a drawer that drops from the top edge behind a small handle (app.js sets body.fs-open); it takes no permanent space and never moves the table. */
+.fs-drawer { display: contents; }
+.fs-handle { display: none; }
+body.tfocus .vs-game:not([hidden]) { display: block; }          /* the log is a drawer, not a column */
+body.tfocus .fs-drawer { display: block; position: fixed; left: 0; right: 0; top: 0; z-index: 310; box-sizing: border-box; margin: 0; max-height: 72vh; max-height: 72dvh; overflow: auto; overscroll-behavior: contain;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 12px max(10px, env(safe-area-inset-left, 0px));
+  background: rgba(8, 18, 28, .97); border-bottom: 1px solid var(--border); border-radius: 0 0 16px 16px; box-shadow: 0 14px 40px rgba(0,0,0,.65);
+  transform: translateY(-110%); visibility: hidden; transition: transform .2s ease, visibility 0s .2s; }
+body.tfocus.fs-open .fs-drawer { transform: none; visibility: visible; transition: transform .2s ease, visibility 0s; }
+body.tfocus .fs-drawer.vs-top { display: flex; max-width: none; }
+body.tfocus .fs-drawer .speed-bar, body.tfocus .fs-drawer .table-controls { margin: 0 0 8px; }
+body.tfocus .fs-drawer .table-controls { flex-wrap: wrap; overflow: visible; }
+body.tfocus .fs-drawer .table-controls .bl, body.tfocus[data-view=table] .fs-drawer .table-controls .bl { display: inline; }
+body.tfocus .fs-drawer button { min-height: 44px; }
+body.tfocus .fs-drawer .vs-bar { flex-wrap: wrap; white-space: normal; overflow: visible; }
+body.tfocus .fs-drawer .vs-bar .hint[data-status] { width: auto; max-width: 14em; }
+body.tfocus .fs-drawer .vs-top { display: flex; }
+body.tfocus .fs-handle { display: flex; align-items: flex-start; justify-content: center; position: fixed; z-index: 305; top: env(safe-area-inset-top, 0px); left: 50%; transform: translateX(-50%); width: 84px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: top .2s ease; }
+body.tfocus .fs-handle > span { display: block; width: 46px; height: 18px; line-height: 16px; text-align: center; font-size: 12px; color: #cfe8ff; border-radius: 0 0 11px 11px; background: rgba(8, 18, 28, .78); border: 1px solid rgba(160, 200, 235, .35); border-top: 0; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
+body.tfocus .fs-handle:focus-visible > span { outline: 2px solid #4db3f5; }
+body.tfocus.fs-open .fs-handle { z-index: 315; }
+body.tfocus.fs-open .fs-handle > span { transform: scaleY(-1); }
+body.tfocus.tbar-open .fs-handle { visibility: hidden; }
+body.tfocus .pz-drawer .pz-goal, body.tfocus .pz-drawer .pz-fold, body.tfocus .pz-drawer .pz-result { margin: 8px 0 0; }
+.pz-result { order: 3; }
+@media (prefers-reduced-motion: reduce) { body.tfocus .fs-drawer, body.tfocus.fs-open .fs-drawer, body.tfocus .fs-handle { transition: none; } }
+body.tfocus .vs-screen { min-height: 0; margin: 0; gap: 0; height: calc(100vh - var(--topbar-h)); height: calc(100dvh - var(--topbar-h)); }
 .vs-logtog { display: none; }
-@media (min-width: 1401px) and (min-height: 600px), (min-width: 1181px) and (min-height: 600px) and (not (any-pointer: coarse)) {
-  body.tfocus .vs-game > .card-box { height: calc(100vh - var(--topbar-h) - 8px); height: calc(100dvh - var(--topbar-h) - 8px); margin-bottom: 0; }
-  body.tfocus .vs-game:not([hidden]) { gap: 8px; }
-}
-/* phones and tablets: the game log is a drawer over the table (the 📜 button beside ☰), like Practice's */
-@media (max-width: 1180px), (any-pointer: coarse) and (max-width: 1400px) {
+/* T-152: at every size the game log is a drawer over the table (the 📜 button in the controls drawer), like Practice's: the table takes the whole screen */
+@media all {
   body.tfocus .vs-logtog { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; min-height: 36px; padding: 2px 8px; flex: none; }
   body.tfocus .vs-game > .card-box { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; margin: 0; max-height: 55vh; max-height: 55dvh; overflow: auto; border-radius: 16px 16px 0 0;
     padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateY(105%); transition: transform .25s ease; box-shadow: 0 -10px 40px rgba(0,0,0,.6); }
@@ -1404,7 +1427,7 @@ body.tfocus .vs-screen { min-height: 0; height: calc(100vh - var(--topbar-h) - 8
   body.tfocus .vs-game .vs-log { max-height: 38vh; max-height: 38dvh; overflow: auto; }
 }
 @media (max-width: 1180px), (any-pointer: coarse) and (max-width: 1400px) {
-  body.tfocus[data-view=table] #tab-table.active { height: calc(100vh - var(--topbar-h) - 4px); height: calc(100dvh - var(--topbar-h) - 4px); }
+  body.tfocus[data-view=table] #tab-table.active { height: calc(100vh - var(--topbar-h)); height: calc(100dvh - var(--topbar-h)); }
 }
 
 /* T-069: report boxes fold to their header (app.js foldBoxes) */
@@ -1557,8 +1580,9 @@ body.tfocus .vs-me .row:has(.vs-block-go), body.tfocus .vs-me > .row:last-child 
 .lb-cov .guessed { border-color: #fab219; }
 /* T-137: the Build tab's "Fastest win" line, and a replay on the Duel tab (both hands face up) */
 #deckWatch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-#deckWatch .dw-line { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }          /* one line: the full text is its title */
-#deckWatch .hint { flex: 1 1 100%; }
+#deckWatch { min-width: 0; overflow: visible; }
+#deckWatch .dw-line { flex: 1 1 12em; min-width: 0; white-space: normal; overflow-wrap: anywhere; }          /* wraps, so the turn and the 1-in-N odds are never cut off (an iPad's narrow box) */
+#deckWatch .hint { flex: 1 1 100%; min-width: 0; max-width: 100%; white-space: normal; overflow: visible; overflow-wrap: anywhere; }          /* the opened (i) text fits the box */
 .deck-speed .dw-go, .deck-speed .dw-find { padding: 2px 8px; font-size: .85rem; }
 .vs-seat.opp .vs-hand { justify-content: center; margin: 0 0 4px; }
 .vs-bar .vs-jump { max-width: 8.5em; }

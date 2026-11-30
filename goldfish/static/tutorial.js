@@ -30,8 +30,9 @@
   const visible = e => { if (!e || !e.isConnected) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
   // a step may point into a folded section or at the top bar while a table has put it away (T-069): open it first
   let opened = [];          // what a step unfolded (T-074): folded again when the tour moves on or ends, so a tip never leaves the Tags box open
-  const unreveal = () => { for (const o of opened.reverse()) if (o.el.isConnected) { if (o.box) o.el.classList.add('box-closed'); else o.el.open = false; } opened = []; };
-  const reveal = e => { let b; while ((b = e.closest('.box-closed'))) { b.classList.remove('box-closed'); opened.push({ el: b, box: true }); } while ((b = e.closest('details:not([open])'))) { b.open = true; opened.push({ el: b }); } if (document.body.classList.contains('tfocus') && e.closest('.topbar')) document.body.classList.add('tbar-open'); };
+  let drawerByTour = false;          // T-152: a step that points into the table's controls drawer opens it; it shuts when the step is left
+  const unreveal = () => { if (drawerByTour) { drawerByTour = false; const F = window.__isfFocus; if (F && F.drawer) F.drawer(false); } for (const o of opened.reverse()) if (o.el.isConnected) { if (o.box) o.el.classList.add('box-closed'); else o.el.open = false; } opened = []; };
+  const reveal = e => { let b; while ((b = e.closest('.box-closed'))) { b.classList.remove('box-closed'); opened.push({ el: b, box: true }); } while ((b = e.closest('details:not([open])'))) { b.open = true; opened.push({ el: b }); } if (document.body.classList.contains('tfocus') && e.closest('.topbar')) document.body.classList.add('tbar-open'); if (document.body.classList.contains('tfocus') && e.closest('.fs-drawer')) { const F = window.__isfFocus; if (F && F.drawer && !F.drawerOpen()) { F.drawer(true); drawerByTour = true; } } };
   function findEl(step) {
     if (step.sheets) { const sh = document.querySelector('.ch-sheet'); if (sh && visible(sh)) return sh; }          // a question the game asks takes the spotlight while it is open
     if (!step.el) return null;
@@ -777,7 +778,8 @@
   function showTip(t) {
     const p = load(); p.tips = p.tips || {}; p.tips[t.id] = 1; save(p);
     closeTip();
-    const anchor = t.el && t.el();
+    let anchor = t.el && t.el();
+    if (anchor && anchor.closest && anchor.closest('.fs-drawer') && document.body.classList.contains('tfocus')) anchor = document.querySelector('.fs-handle');          // T-152: the controls wait in the drawer: the tip points at its handle
     const b = document.createElement('div'); b.className = 'tut-tip'; b.setAttribute('role', 'status'); b.dataset.tip = t.id;
     b.innerHTML = `<span class="tut-tip-text">${esc(t.text)}</span><span class="tut-tip-btns">${t.show ? '<button type="button" class="ghost tut-tip-show">Show me</button>' : ''}<button type="button" class="ghost tut-tip-ok">Got it</button></span>`;
     b.querySelector('.tut-tip-ok').addEventListener('click', closeTip);

@@ -82,6 +82,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await watch(file2); await p.waitForSelector('.cs-ov', { timeout: 120000 });
   const cap = await text('.cs-ov .cs-cap'), nm2 = await names();
   check('a win with no combo: "The winning turn" and the cards that cast, triggered or dealt damage', /The winning turn/.test(cap) && nm2.includes('Vivi Ornitier'), cap + ' ' + nm2.join('|'));
+  await p.waitForTimeout(400);          // let the overlay settle before the click
   await p.click('.cs-skip'); await done();
   s = await state(); check('...and the replay ends in the same win', s.winner === 0 && s.turn === st2.turn);
   await p.click('.vs-leave'); await p.waitForFunction(() => document.body.dataset.view === 'deck', null, { timeout: 10000 });
