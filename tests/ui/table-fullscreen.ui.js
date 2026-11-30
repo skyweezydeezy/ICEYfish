@@ -78,7 +78,8 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
           const s = await strip(label, `#tab-${mode}`);
           check(`${label}: no round/pause/speed/sound strip takes permanent space`, s && s.found.length === 0, JSON.stringify(s && s.found));
           check(`${label}: a handle opens the controls drawer`, s && s.handle);
-          if (s && s.handle) { await p.evaluate(() => document.querySelector('.fs-handle').click()); await p.waitForTimeout(400); await shot(mode + '-drawer');
+          if (s && s.handle) { await p.evaluate(() => document.querySelector('.fs-handle').click()); await p.waitForTimeout(400); await p.waitForFunction(() => { const e = document.querySelector('body.fs-open #tab-' + document.body.dataset.view + ' .fs-drawer'); if (!e) return false; const t = getComputedStyle(e).transform; return t === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(t); }, null, { timeout: 3000 }).catch(() => {});          // the drawer has finished sliding in
+            await shot(mode + '-drawer');
             const d = await p.evaluate(() => { const e = document.querySelector('body.fs-open #tab-' + document.body.dataset.view + ' .fs-drawer'); if (!e) return null; const r = e.getBoundingClientRect(); return { inside: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1, txt: e.textContent }; });
             check(`${label}: the drawer holds the game controls and fits the screen`, d && d.inside && /Pause|Skip|Loop/.test(d.txt) && /speed/i.test(d.txt), d && String(d.inside));
             await p.evaluate(() => document.querySelector('.fs-handle').click()); await p.waitForTimeout(300); }
@@ -93,7 +94,8 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
           const s = await strip(label, '#tab-table');
           check(`${label}: no control strip takes permanent space`, s && s.found.length === 0, JSON.stringify(s && s.found));
           check(`${label}: a handle opens the controls drawer`, s && s.handle);
-          await p.evaluate(() => document.querySelector('.fs-handle').click()); await p.waitForTimeout(400); await shot('practice-drawer');
+          await p.evaluate(() => document.querySelector('.fs-handle').click()); await p.waitForTimeout(400); await p.waitForFunction(() => { const e = document.querySelector('body.fs-open #tab-' + document.body.dataset.view + ' .fs-drawer'); if (!e) return false; const t = getComputedStyle(e).transform; return t === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(t); }, null, { timeout: 3000 }).catch(() => {});          // the drawer has finished sliding in
+            await shot('practice-drawer');
           const d = await p.evaluate(() => { const e = document.querySelector('body.fs-open #tab-table .fs-drawer'); if (!e) return null; const r = e.getBoundingClientRect(); return { inside: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1, txt: e.textContent }; });
           check(`${label}: the drawer holds the speed slider and the game buttons and fits the screen`, d && d.inside && /speed/i.test(d.txt) && /New game|Next turn|Loop/.test(d.txt), d && String(d.inside));
           await p.evaluate(() => document.querySelector('.fs-handle').click()); await p.waitForTimeout(300);
@@ -109,7 +111,8 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
           check(`${label}: the page does not scroll`, f && f.page <= f.H + 2 && f.sw <= f.W + 2, f && `${f.page}/${f.H}`);
           const g = await p.evaluate(() => { const r = document.querySelector('#tab-puzzle .vs-arena').getBoundingClientRect(), t = document.querySelector('#tab-puzzle .pz-goal').getBoundingClientRect(); return { arenaTop: Math.round(r.top), goalHidden: t.bottom <= 0 || getComputedStyle(document.querySelector('.pz-drawer')).visibility === 'hidden' }; });
           check(`${label}: the goal and notes wait in the drawer, the table starts at the top`, g.goalHidden && g.arenaTop <= 8, JSON.stringify(g));
-          await p.evaluate(() => document.querySelector('.fs-handle').click()); await p.waitForTimeout(400); await shot('puzzle-drawer');
+          await p.evaluate(() => document.querySelector('.fs-handle').click()); await p.waitForTimeout(400); await p.waitForFunction(() => { const e = document.querySelector('body.fs-open #tab-' + document.body.dataset.view + ' .fs-drawer'); if (!e) return false; const t = getComputedStyle(e).transform; return t === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(t); }, null, { timeout: 3000 }).catch(() => {});          // the drawer has finished sliding in
+            await shot('puzzle-drawer');
           const d = await p.evaluate(() => { const e = document.querySelector('body.fs-open .pz-drawer'); return e && /Goal/.test(e.textContent) && e.getBoundingClientRect().bottom <= innerHeight + 1; });
           check(`${label}: the handle opens the goal, notes and menu`, !!d);
           await p.evaluate(() => document.querySelector('.fs-handle').click()); await p.waitForTimeout(300);
