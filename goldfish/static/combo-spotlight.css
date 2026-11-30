@@ -34,6 +34,9 @@ body:has(.cs-ov) .zoom { z-index: 950; }          /* hovering a card of the spot
 .cs-slt { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-height: 7.5em; overflow: auto; }
 .cs-sln { font-size: 10.5px; color: #8fa8ba; }
 .cs-slx { color: #e8f4ff; }
+.cs-slo { display: block; color: #9bb8cc; font-size: .92em; margin-top: 2px; max-height: 4.2em; overflow: auto; white-space: pre-line; }
+.cs-slo:empty { display: none; }
+.cs-slsec { color: #f5d17a; font-size: .9em; white-space: nowrap; }
 .cs-slb { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
 .cs-slb button, .cs-slb select { min-height: 32px; }
 .vs-game .mtg.cs-hl, .table .mtg.cs-hl { outline: 3px solid #f5d17a; outline-offset: 1px; box-shadow: 0 0 18px 4px rgba(245, 209, 122, .7); z-index: 5; position: relative; }

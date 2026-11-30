@@ -923,7 +923,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
 
   // ---- keeping your data: ask the browser to keep this site's storage, and remember when you last made a backup ----
   function keepData() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* older browser */ } }
-  const BACKUP_KEYS = ['gf_policy', 'gf_tags', 'isf_look', 'isf_matfit', 'isf_sound', 'isf_speed10', 'isf_autosave'];          // besides the decks: lab choices, your tags, playmat and sleeves, playmat positions, sound, speed
+  const BACKUP_KEYS = ['gf_policy', 'gf_tags', 'isf_look', 'isf_matfit', 'isf_sound', 'isf_speed10', 'isf_pace', 'isf_autosave'];          // besides the decks: lab choices, your tags, playmat and sleeves, playmat positions, sound, speed
   function backupInfo() {
     const t = +localStorage.getItem('isf_last_backup') || 0, el = $('#dmBackup'); if (!el) return;
     const n = Object.keys(getDecks()).length;
@@ -1225,24 +1225,45 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     return r;
   }
   // ======================= goldfish table =======================
-  // autopilot speed: the 🐢…🐇 slider slows everything down up to 5× (🐇 = the original speed); ⚡ Fast still applies on top
-  // One setting for the whole app: every 🐢…🐇 slider (Goldfish Table, 1v1, Pod) shows and changes the same speed.
-  // slider 1 (turtle) … 10 (rabbit) → 10× … 1× slower. A speed saved on the old 1…5 scale (isf_speed) keeps its pace: old v is new v + 5.
-  const oldSpeed = +localStorage.getItem('isf_speed');
-  let speedVal = Math.max(1, Math.min(10, +localStorage.getItem('isf_speed10') || (oldSpeed ? oldSpeed + 5 : 10)));
-  const slow = () => 11 - speedVal;
+  // autopilot pace: the 🐢…🐇 slider sets how long the autopilot takes per card played; ⚡ Fast still applies on top.
+  // One setting for the whole app: every 🐢…🐇 slider (Goldfish Table, 1v1, Pod, Puzzle) shows and changes the same pace.
+  // Slider 10 (rabbit) = full speed. The default position (PACE_DEF) = 1 card every 4 s, slider 1 (turtle) = 1 card every 10 s.
+  // slow() is the pause multiplier the engine pauses use (1 = full speed). Measured on the Practice table, one card played takes about
+  // PACE_SEC s per unit of slow() (T-pace: 1.0 s at full speed, 9.1 s at the old 10×); the 1v1/Pod tables need more of it per second
+  // (slowDuel, below), because their beats are shorter.
+  // Saved settings: isf_pace is the position on this scale. A pace saved by the older sliders (isf_speed10: 1…10 = 10×…1× slower, or the
+  // first 1…5 slider, isf_speed) keeps its pace in seconds: the position whose slow() is the same as theirs, so nobody's speed jumps.
+  const PACE_DEF = 7, PACE_SEC = 0.91, SLOW_DEF = 4 / PACE_SEC, SLOW_MAX = 10 / PACE_SEC;
+  const slowAt = v => v >= PACE_DEF ? 1 + (SLOW_DEF - 1) * (10 - v) / (10 - PACE_DEF) : SLOW_DEF + (SLOW_MAX - SLOW_DEF) * (PACE_DEF - v) / (PACE_DEF - 1);
+  const posOf = m => m <= SLOW_DEF ? 10 - (m - 1) * (10 - PACE_DEF) / (SLOW_DEF - 1) : PACE_DEF - (m - SLOW_DEF) * (PACE_DEF - 1) / (SLOW_MAX - SLOW_DEF);
+  const clampPos = v => Math.max(1, Math.min(10, Math.round(v * 2) / 2));
+  const savedPace = (() => {
+    const own = +localStorage.getItem('isf_pace'); if (own) return clampPos(own);
+    const v10 = +localStorage.getItem('isf_speed10'), v5 = +localStorage.getItem('isf_speed');
+    if (v10) return clampPos(v10 >= 10 ? 10 : posOf(11 - v10));              // the old slider: 10 = full speed stays full speed
+    if (v5) return clampPos(posOf(6 - v5));                                  // the first slider: old v is (6 - v)× slower, 5 = full speed
+    return PACE_DEF;
+  })();
+  let speedVal = savedPace;
+  const slow = () => slowAt(speedVal);
+  const slowDuel = () => { const m = slow(); return m <= 1 ? 1 : 1 + (m - 1) * 1.7; };          // the same pace on the 1v1 / Pod tables (measured: 1 card per 5.5 s at slow 10)
+  const paceText = () => {
+    if (speedVal >= 10) return 'Full speed';
+    const sec = Math.round(slow() * PACE_SEC * 2) / 2;
+    return '1 card every ' + sec + ' s' + (speedVal === PACE_DEF ? ' (default)' : speedVal <= 1 ? ' (slowest)' : '');
+  };
   const speedBars = [];
   function paintSpeed() {
-    const txt = slow() === 1 ? 'Full speed' : slow() === 10 ? '10× slower (slowest)' : slow() + '× slower';
+    const txt = paceText();
     speedBars.forEach(([box, lbl]) => { box.value = speedVal; box.title = 'Autopilot speed: ' + txt; if (lbl) lbl.textContent = txt; });
   }
   function bindSpeed(box, lbl) {
     speedBars.push([box, lbl]);
-    box.addEventListener('input', () => { speedVal = Math.max(1, Math.min(10, +box.value || 10)); localStorage.setItem('isf_speed10', speedVal); paintSpeed(); });
+    box.addEventListener('input', () => { speedVal = clampPos(+box.value || PACE_DEF); localStorage.setItem('isf_pace', speedVal); paintSpeed(); });
   }
   function speedBar() {                                   // a new speed bar for another tab, already wired to the shared setting
     const bar = h('div', 'speed-bar', '<span class="speed-name">Autopilot speed</span><label class="speed" title="Autopilot speed"><span aria-hidden="true">🐢</span>' +
-      '<input type="range" min="1" max="10" step="0.5" value="10" aria-label="Autopilot speed, turtle to rabbit"><span aria-hidden="true">🐇</span></label><span class="speed-txt"></span>');
+      '<input type="range" min="1" max="10" step="0.5" value="7" aria-label="Autopilot speed, turtle to rabbit"><span aria-hidden="true">🐇</span></label><span class="speed-txt"></span>');
     bindSpeed(bar.querySelector('input'), bar.querySelector('.speed-txt')); paintSpeed();
     return bar;
   }
@@ -1332,7 +1353,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
         const avg = L.kills.length ? L.kills.reduce((a, b) => a + b, 0) / L.kills.length : 0;
         const line = `Loop · game ${L.games}: ${g.killTurn != null ? 'goldfish dead on turn ' + g.killTurn : 'no kill by turn ' + g.turn} · killed in ${L.kills.length} of ${L.games}${L.kills.length ? ', average turn ' + avg.toFixed(1) : ''}`;
         log(`<b>${esc(line)}</b>`); toast(line);
-        await sleep(2500 * slow());
+        await sleep(2500 * Math.min(slow(), 2));
       }
     } finally { if (tableLoop === L) tableLoop = null; loopBtn(false); }
   }
@@ -3862,7 +3883,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     setTimeout(visitPing, 1500);
   })();
   // handle for versus.js (the 1v1 and Pod tabs): the loaded deck and the deck-list helpers
-  window.__isfApi = { attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, speedBar, imprintOf, noteImprints, getDecks, markCommander, currentPolicy, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
+  window.__isfApi = { attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, currentPolicy, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
     // the tutorial's sample game: load a decklist without touching the decklist box, the saved decks or "Save every deck I load"; setDeck(r) puts a deck back
     useDeck: async text => { await Source.init(); const r = await Source.loadDeck(text); r.specialty = SPECIALTY_RE.test(text); if (r.cards.length) setDeck(r); return r; }, setDeck };
 })();

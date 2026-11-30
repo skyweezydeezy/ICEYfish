@@ -21,7 +21,8 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://127.0.0.1:8800/');
-  await p.evaluate(() => { localStorage.removeItem('isf_speed'); localStorage.removeItem('isf_speed10'); });
+  await p.evaluate(() => { localStorage.removeItem('isf_speed'); localStorage.removeItem('isf_speed10'); localStorage.removeItem('isf_pace'); });          // the test run seeds full speed; a new browser has none
+  await p.reload(); await p.waitForFunction(() => window.__isf);
   await p.fill('#deckText', fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.txt'), 'utf8'));
   await p.click('#loadDeck');
   await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 });
@@ -66,7 +67,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   check('Ctrl-click acts at once (play or tap) instead of opening the viewer', !(await p.isVisible('#ctxMenu')) && !(await p.isVisible('#lightbox.show')));
   await p.keyboard.press('Escape');
 
-  // autopilot speed: time one autopilot turn at full speed, then at turtle speed (same seeded game)
+  // autopilot speed: time one autopilot turn at full speed, then at turtle speed (a fresh game each time)
   const timeTurn = async v => {
     await p.$eval('#tSpeed', (e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }, String(v));
     await p.click('#tNew'); await p.waitForTimeout(800);
@@ -76,15 +77,30 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     await p.waitForFunction(() => !window.__isf.busy, null, { timeout: 120000 });
     return Date.now() - t0;
   };
-  check('the slider starts at full speed (rabbit), and goes down to 10× slower', (await p.$eval('#tSpeed', e => e.value)) === '10' && (await p.$eval('#tSpeed', e => e.min + '-' + e.max)) === '1-10');
-  const fast = await timeTurn(10), slowT = await timeTurn(6);          // 5× slower: enough to measure, quicker than the 10× end
-  check('turtle speed plays the autopilot clearly slower than rabbit', slowT > fast * 2, `rabbit ${fast} ms, turtle ${slowT} ms`);
+  const txt = () => p.textContent('#tSpeedTxt');
+  check('a new browser starts at the default pace: 1 card every 4 s', (await p.$eval('#tSpeed', e => e.value)) === '7' && (await p.$eval('#tSpeed', e => e.min + '-' + e.max)) === '1-10' && (await txt()) === '1 card every 4 s (default)', await txt());
+  check('the Duel and Pod sliders show the same default', /1 card every 4 s/.test(await p.evaluate(() => { const b = window.__isfApi.speedBar(); return b.querySelector('.speed-txt').textContent; })));
+  const def = await timeTurn(7), fast = await timeTurn(10), slowT = await timeTurn(6);
+  check('the rabbit end plays the autopilot much faster than the default', def > fast * 2, `default ${def} ms, rabbit ${fast} ms`);
+  check('a lower slider position is slower than the default', slowT > def, `default ${def} ms, 6: ${slowT} ms`);
   await p.reload(); await p.waitForTimeout(800);
-  check('the chosen speed is remembered after a reload', (await p.$eval('#tSpeed', e => e.value)) === '6');
+  check('the chosen speed is remembered after a reload', (await p.$eval('#tSpeed', e => e.value)) === '6', await txt());
   await p.$eval('#tSpeed', e => { e.value = '1'; e.dispatchEvent(new Event('input')); });
-  check('the turtle end says 10× slower', /10× slower/.test(await p.textContent('#tSpeedTxt')), await p.textContent('#tSpeedTxt'));
-  await p.evaluate(() => { localStorage.removeItem('isf_speed10'); localStorage.setItem('isf_speed', '3'); }); await p.reload(); await p.waitForTimeout(800);
-  check('a speed saved on the old 1–5 slider keeps its pace (old 3 = 3× slower)', (await p.$eval('#tSpeed', e => e.value)) === '8' && /3× slower/.test(await p.textContent('#tSpeedTxt')), await p.textContent('#tSpeedTxt'));
+  check('the turtle end says 1 card every 10 s (slowest)', (await txt()) === '1 card every 10 s (slowest)', await txt());
+  await p.$eval('#tSpeed', e => { e.value = '10'; e.dispatchEvent(new Event('input')); });
+  check('the rabbit end says Full speed', (await txt()) === 'Full speed', await txt());
+  // saved speeds from the older sliders keep their pace in seconds (old 3× slower = about 3 s per card), and a saved full speed stays full speed
+  const migrate = async (keys) => { await p.evaluate(k => { ['isf_pace', 'isf_speed', 'isf_speed10'].forEach(x => localStorage.removeItem(x)); Object.entries(k).forEach(([a, b]) => localStorage.setItem(a, b)); }, keys); await p.reload(); await p.waitForTimeout(800); return [await p.$eval('#tSpeed', e => e.value), await txt()]; };
+  let m = await migrate({ isf_speed10: '8' });
+  check('a speed saved on the 1–10 slider keeps its pace (old 8 = 3× slower)', /^1 card every [23](\.5)? s$/.test(m[1]) && +m[0] > 7 && +m[0] < 10, m.join(' | '));
+  m = await migrate({ isf_speed10: '10' });
+  check('a saved full speed stays full speed', m[0] === '10' && m[1] === 'Full speed', m.join(' | '));
+  m = await migrate({ isf_speed10: '1' });
+  check('a saved old turtle (10× slower) keeps its pace, a little under the new slowest', /^1 card every (9|9\.5) s$/.test(m[1]), m.join(' | '));
+  m = await migrate({ isf_speed: '3' });
+  check('a speed saved on the first 1–5 slider keeps its pace (old 3 = 3× slower)', /^1 card every [23](\.5)? s$/.test(m[1]), m.join(' | '));
+  m = await migrate({});
+  check('with nothing saved: the default', m[0] === '7', m.join(' | '));
   await p.evaluate(() => { localStorage.removeItem('isf_speed'); localStorage.removeItem('isf_speed10'); });
   check('no page errors', errs.length === 0, errs.join(' | '));
   await b.close();
