@@ -284,7 +284,7 @@
     } else if (d.kind === 'mode' && d.will) {                                                              // Jeska's Will: you control a commander
       q.title = `${sn || 'Spell'}: choose one or both`; q.text = 'You control a commander, so you may choose both modes.';
     } else if (d.kind === 'mode') {
-      q.title = `${sn || 'Spell'}: choose ${typeof d.pick === 'number' ? (d.pick === 1 ? 'one' : d.pick === 2 ? 'two' : d.pick) : 'one or more'}`;
+      q.title = d.title || `${sn || 'Spell'}: choose ${typeof d.pick === 'number' ? (d.pick === 1 ? 'one' : d.pick === 2 ? 'two' : d.pick) : 'one or more'}`;
       q.text = 'Only the modes the engine can play are listed.';
     } else if (d.kind === 'land') {                                                                        // Hakbal: a land from your hand, or a card
       q.title = `${sn || 'Effect'}: put a land onto the battlefield?`;

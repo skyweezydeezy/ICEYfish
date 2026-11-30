@@ -605,7 +605,8 @@
     if ((m = text.match(/\benters with (a|an|one|two|three|four|five|\d+) \+1\/\+1 counters? on it(?! for each| equal)/i))) fx.push({ type: 'counters', kind: '+1/+1', n: NUM[m[1].toLowerCase()] || +m[1] || 1, scope: 'self', types: [] });          // "enters with two +1/+1 counters"
     if (/\benters with a \+1\/\+1 counter on it for each other creature you control/i.test(text)) fx.push({ type: 'counters', kind: '+1/+1', n: 'OTHERC', scope: 'self', types: [] });
     if (/\byou become the monarch\b/i.test(text)) fx.push({ type: 'monarch' });                                                                   // the monarch draws an extra card each end step
-    if (/\byou take the initiative\b/i.test(text)) fx.push({ type: 'initiative' });                                                              // the Undercity
+    if (/\byou take the initiative\b/i.test(text)) fx.push({ type: 'initiative' });
+    if (/(?:^|\. |, )venture into the dungeon\b/i.test(text)) fx.push({ type: 'venture' });          // ENG-DUNGEON                                                              // the Undercity
     if ((m = text.match(/(?:look at|reveal) the top (\w+) cards of your library\. put (\w+) of them into your hand/i))) fx.push(Object.assign({ type: 'lookTake', look: num(m[1]), take: num(m[2]) }, /\b(?:the rest|the other) into your graveyard/i.test(text) ? { toYard: true } : {}));          // T-145 part B: the rest go to the graveyard when the text says so (Forbidden Alchemy, Bitter Revelation, Chrome Courier)
     { const lt = fx.find(f => f.type === 'lookTake'), ca = text.match(/if you put an artifact card into your hand this way, you gain (\d+) life/i);
       if (lt && ca) lt.gainIfArt = +ca[1];          // Chrome Courier: the life only when the card taken is an artifact (the plain gainLife is dropped at the end)
@@ -4149,6 +4150,8 @@
         if (/^whenever enchanted creature deals damage, you gain that much life\.?$/i.test(line)) { a.attachBonus = Object.assign({ p: 0, t: 0, keywords: [] }, a.attachBonus || {}); a.attachBonus.keywords = a.attachBonus.keywords.concat(['lifelink']); rec.status = 'ok'; continue; }          // Spirit Link: lifelink in all but name
         if (/^at the beginning of your upkeep, put a number of \+1\/\+1 counters on each other creature you control equal to that creature's toughness\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'countersByToughness' }]); continue; }          // Canopy Gargantuan
         if (/^at the beginning of your end step, your life total becomes half your starting life total, rounded up\.?$/i.test(line)) { TR(['end'], [{ type: 'lifeHalfStart' }]); continue; }          // The Endstone
+        if (/^whenever one or more creature cards are put into your graveyard from anywhere, venture into the dungeon\. this ability triggers only once each turn\.?$/i.test(line)) { a.creatureToYard = true; TR(['creatureToYard'], [{ type: 'venture' }], { onceTurn: true, text: raw + ' This ability triggers only once each turn.' }); continue; }          // Sefris of the Hidden Ways (ENG-DUNGEON)
+        if ((bm = line.match(/^(?:[a-z' ]+ — )?whenever (you|a player|an opponent) completes? a dungeon, (.+)$/i)) && (bm.r = parseEffects(bm[2])).fx.length && !bm.r.approx) { a.dungeonDone = true; TR(['dungeonDone'], bm.r.fx, { whose: /^you$/i.test(bm[1]) ? 'you' : /^a player$/i.test(bm[1]) ? 'any' : 'opp' }); continue; }          // Sefris, Loot Dispute (ENG-DUNGEON)
         if (/^whenever one or more land cards are put into your graveyard from anywhere for the first time each turn, create a 1\/1 green insect creature token\.?$/i.test(line)) { TR(['landToYard'], [{ type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['G'], subtypes: ['Insect'], keywords: [], artifact: false, name: 'Insect' }], { anywhere: true, onceTurn: true, text: raw + ' This ability triggers only once each turn.' }); continue; }          // Crawling Sensation
         if ((bm = line.match(/^~ enters with (a|an|two|three|four|five|six|\d+) ([a-z]+|-1\/-1) counters? on it\.?$/i)) && !/^(?:\+1\/\+1|loyalty)$/i.test(bm[2])) { TR(['etbStatic'], [{ type: 'counters', kind: bm[2].toLowerCase(), n: /^an?$/i.test(bm[1]) ? 1 : num(bm[1]), scope: 'self', other: false, excl: false, types: [] }]); continue; }          // Peter Parker's Camera, Gemstone Mine, Reckoner Bankbuster, Carnifex Demon
         if (/^exile any number of target players' graveyards\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Thraben Charm's third mode
@@ -5444,7 +5447,7 @@
   function oppMinusOf(g, k) { if (!g.opp) return 0; if (!isPod(g) && !bfInfo(g.opp).oppMinus) return 0; let n = 0; for (const o of otherPlayers(g)) { const bi = bfInfo(o); if (!bi.oppMinus) continue; for (const q of (tableHas(o, 'statics.oppMinus') ? o.battlefield : NONE)) { const om = q.card.a.statics.oppMinus; if (om) n += k === 'p' ? om.p : om.t; } } return n; }
   function powerRaw(g, p) {
     if (!isCreaturePerm(p)) return 0;
-    const v = powerLegacy(g, p);
+    const v = powerLegacy(g, p) + (p.dunMod ? p.dunMod.p : 0);          // ENG-DUNGEON: Fungi Cavern -4/-0 until the venturer's next turn
     return g.opts && g.opts.layers && setActive(g, p) ? layer7(g, p, 'p', v) : v;
   }
   function powerLegacy(g, p) {
@@ -6174,6 +6177,7 @@
     if (dest === 'hand' && !wasCreature && !g.dry && tableHas(g, 'bounceNC')) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield.slice()) if (q !== p) for (const t of q.card.a.triggers) if (t.kinds.includes('bounceNC')) fire(x, t, q, ev || [], p);          // TC4 Tameshi: a noncreature permanent was returned to a hand
     }
     if (!g.dry && (dest == null || dest === 'graveyard')) artYard(g, p, ev);          // Disciple of the Vault
+    if (!g.dry && wasCreature && !p.token && p.inst && (dest == null || dest === 'graveyard') && (p.owner || g).graveyard.includes(p.inst)) creatureYard(p.owner || g, ev);          // ENG-DUNGEON: a creature card put into its owner's graveyard (Sefris of the Hidden Ways)
     if (!g.dry && p.token && wasCreature) for (const z of (tableHas(g, 'zurgo') ? g.battlefield.filter(q => q.card.a.zurgo) : [])) { if (p.attacking) { if (g.library.length) draw(g, 1, ev); } else damageOpp(g, 1, ev, z, false, true); }          // Zurgo Stormrender
     for (const t of p.card.a.triggers) if (t.kinds.includes('leave')) fire(g, t, p, ev, p, pw);
     if (!g.dry && wasCreature && dest != null && dest !== 'graveyard' && tableHas(g, 'xpLeave')) g._xpLeave = true;          // Aang, Airbending Master: a creature left without dying (the counter comes once the leaving is settled, flushLeaves)
@@ -6562,7 +6566,7 @@
     if (g.ask) worst = decide(g, { kind: 'discard', options: g.hand.slice(), def: worst, cleanup: cleanup || null });
     g.hand.splice(g.hand.indexOf(worst), 1); g.graveyard.push(worst);
     ev.push({ type: 'note', text: `Discarded ${worst.card.name}` });
-    if (worst.card.a.isLand) landToYard(g, ev, false);
+    yardIn(g, ev, worst, false);
     madness(g, worst, ev); yardShuffle(g, ev);
   }
   // Madness: a card discarded can be cast for its madness cost instead of staying in the graveyard
@@ -6808,7 +6812,7 @@
       else if (s.counterOf) s.counterOf.counters = Math.max(0, (s.counterOf.counters || 0) - 1);          // Crystalline Crawler
       if (s.signetOf) { s.signetOf.tapped = true; const other = units.find((u, i) => !used.has(i) && !u.floating && u.src && !(u.src.card && u.src.card.a.signet) && !u.src.signetOf && (u.src.pseudo ? !!u.src.fodderOf : !u.src.tapped && !srcs.has(u.src))); if (other) { if (other.src.pseudo) { other.src.fodderOf.tapped = true; if (other.fodder) other.fodder.tapped = true; } else { other.src.tapped = true; srcs.add(other.src); } } }          // T-098: the {1} a Signet costs is paid by another source (a fodder source of T-097 taps its Drum and the creature)
       if (s.wallOf) { s.wallOf.wallTurn = g.turn; s.wallOf.other = Object.assign({}, s.wallOf.other, { '-0/-1': (((s.wallOf.other && s.wallOf.other['-0/-1']) || 0)) + 1 }); }          // rules batch 73: Wall of Roots
-      if (s.discardCard) { const hi = g.hand.indexOf(s.discardCard); if (hi >= 0) { g.hand.splice(hi, 1); g.graveyard.push(s.discardCard); if (s.discardCard.card.a.isLand) landToYard(g, [], false); madness(g, s.discardCard, []); } }          // Skirge Familiar
+      if (s.discardCard) { const hi = g.hand.indexOf(s.discardCard); if (hi >= 0) { g.hand.splice(hi, 1); g.graveyard.push(s.discardCard); yardIn(g, [], s.discardCard, false); madness(g, s.discardCard, []); } }          // Skirge Familiar
       if (s.foods) s.foods.forEach(f => { f.tapped = true; });         // Cabbage Merchant taps the two Foods
       if (s.handCard) { const hi = g.hand.indexOf(s.handCard); if (hi >= 0) { g.hand.splice(hi, 1); g.exile.push(s.handCard); } }          // Simian Spirit Guide: exiled from the hand
       units.forEach((u, i) => { if (u.src === s && !used.has(i) && !u.druid) leftovers.push({ src: null, colors: u.colors, floating: true }); });
@@ -6819,7 +6823,7 @@
       }   // unused mana from a multi-mana source floats
       if (s.card && s.card.a && s.card.a.led) {                                                       // Lion's Eye Diamond: sacrificed, and the hand (but the spell being cast) is discarded
         sacEvent(g, s, []); removePerm(g, s); if (s.inst) g.graveyard.push(s.inst);
-        for (const c of g.hand.filter(h => h !== g._casting)) { g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); if (c.card.a.isLand) landToYard(g, [], false); }
+        for (const c of g.hand.filter(h => h !== g._casting)) { g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); yardIn(g, [], c, false); }
       }
       if (s.sacMana) { sacEvent(g, s, []); removePerm(g, s); if (s.token && /Treasure/.test(s.card.name || '')) for (const q of (tableHas(g, 'statics.treasureSacPump') ? g.battlefield : NONE)) if (q.card.a.statics.treasureSacPump) q.eotP = (q.eotP || 0) + 1; }
     });
@@ -8917,7 +8921,7 @@
             let c = pool().sort((x, y) => discardValue(g, x) - discardValue(g, y))[0];
             if (g.ask && !g.dry && (pool().length > 1 || f.may)) { const pick = decide(g, { kind: 'discard', options: pool(), def: c, optional: !!(f.may && k === 0), source }); if (!pick && f.may && k === 0) break; c = pick || c; }
             g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); last = c; ev.push({ type: 'note', text: `Discarded ${c.card.name}`, source }); did++;
-            if (c.card.a.isLand) landToYard(g, ev, false); madness(g, c, ev); yardShuffle(g, ev);
+            yardIn(g, ev, c, false); madness(g, c, ev); yardShuffle(g, ev);
           }
           g.fdBatch = fd0;
           if (f.typesX && did) { const tl = (last.card.type_line || ''), k = ['Artifact', 'Creature', 'Enchantment', 'Instant', 'Land', 'Planeswalker', 'Sorcery', 'Battle', 'Kindred', 'Tribal'].filter(t => new RegExp('\\b' + t + '\\b', 'i').test(tl.split('—')[0])).length - (/\bKindred\b/i.test(tl) && /\bTribal\b/i.test(tl) ? 1 : 0); ev.push({ type: 'note', text: `${last.card.name} has ${k} card type${k === 1 ? '' : 's'}: X is ${k}`, source }); if (k > 0) applyEffects(g, f.then.map(x => Object.assign({}, x, { n: k })), source, ev, subject); break; }
@@ -8932,7 +8936,7 @@
           let c = (f.what ? g.hand.filter(is).sort(byWorst)[0] : null) || g.hand.slice().sort(byWorst)[0];          // the card that ends it at once (an artifact, a land), else the worst card
           if (g.ask && g.hand.length > 1) c = decide(g, { kind: 'discard', options: g.hand.slice(), def: c, source }) || c;
           g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); ev.push({ type: 'note', text: `Discarded ${c.card.name}`, source });
-          if (c.card.a.isLand) landToYard(g, ev, false); madness(g, c, ev); yardShuffle(g, ev);
+          yardIn(g, ev, c, false); madness(g, c, ev); yardShuffle(g, ev);
           if (f.n > 1 && !is(c)) discardWorst(g, ev);
           break; }
         case 'flickerOwn': { const opts = g.battlefield.filter(isCreaturePerm); let q = opts.slice().sort((x, y) => Math.max(0, ...y.card.a.triggers.filter(z => z.kinds.includes('etb')).map(z => fxValue(g, z.fx))) - Math.max(0, ...x.card.a.triggers.filter(z => z.kinds.includes('etb')).map(z => fxValue(g, z.fx))))[0];          // Ephemerate
@@ -10024,13 +10028,14 @@
           break;
         }
         case 'monarch': g.monarch = true; if (g.opp) g.opp.monarch = false; ev.push({ type: 'note', text: 'You become the monarch', source }); break;
+        case 'venture': ventureDungeon(g, ev, source); break;          // ENG-DUNGEON
         case 'initiative': g.initiative = true; if (g.opp) g.opp.initiative = false; ev.push({ type: 'note', text: 'You take the initiative', source }); venture(g, ev, source); break;
         case 'discardOrSacLand': {          // Highway Robbery: "you may discard a card or sacrifice a land. If you do, ..." (the autopilot discards its worst card, else gives up a land only with six or more)
           const hand = g.hand.filter(i => i !== g._casting), lands = g.battlefield.filter(q => q.asLand && !q.phased && !q.token);
           const worst = hand.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y))[0], landOk = lands.length >= 6;
           if (!worst && !landOk) break;
           if (!askUse(g, 'discard', `${source ? source.card.name : 'Highway Robbery'}: discard ${worst ? worst.card.name : 'a card'} or sacrifice a land to draw two cards?`, source)) break;
-          if (worst && (!landOk || discardValue(g, worst) <= 3)) { g.hand.splice(g.hand.indexOf(worst), 1); g.graveyard.push(worst); ev.push({ type: 'note', text: `Discarded ${worst.card.name}`, source }); if (worst.card.a.isLand) landToYard(g, ev, false); madness(g, worst, ev); yardShuffle(g, ev); }
+          if (worst && (!landOk || discardValue(g, worst) <= 3)) { g.hand.splice(g.hand.indexOf(worst), 1); g.graveyard.push(worst); ev.push({ type: 'note', text: `Discarded ${worst.card.name}`, source }); yardIn(g, ev, worst, false); madness(g, worst, ev); yardShuffle(g, ev); }
           else { const l = lands.slice().sort((x, y) => x.iid - y.iid)[0]; ev.push({ type: 'note', text: `Sacrificed ${l.card.name}`, source }); sacPerm(g, l, ev); flushLeaves(g, ev); }
           applyEffects(g, f.then, source, ev, subject); break; }
         case 'exileHandDraw': {          // Herigast: "you may exile your hand. If you do, draw three cards" (the autopilot does it when the hand is worth less than the cards: two or fewer live cards)
@@ -10307,7 +10312,7 @@
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you sacrifice ${mine.length} land${mine.length === 1 ? '' : 's'}: ${mine.map(q => q.card.name).join(', ')}`, source });
           for (const q of mine) { sacEvent(g, q, ev); leavePerm(g, q, ev); } flushLeaves(g, ev);
           applyEffects(g, [{ type: 'ramp', bf: mine.length, hand: 0, tapped: true, basicOnly: false }], source, ev, null); break; }
-        case 'discardHand': { g.discardBatch = (g.discardBatchN = (g.discardBatchN || 0) + 1); try { for (const c of g.hand.splice(0)) { g.graveyard.push(c); if (c.card.a.isLand) landToYard(g, ev, false); madness(g, c, ev); } } finally { g.discardBatch = null; } break; }
+        case 'discardHand': { g.discardBatch = (g.discardBatchN = (g.discardBatchN || 0) + 1); try { for (const c of g.hand.splice(0)) { g.graveyard.push(c); yardIn(g, ev, c, false); madness(g, c, ev); } } finally { g.discardBatch = null; } break; }
         case 'tempCreatureMana': g.tempCreatureMana = g.turn + 1; touch(g); break;
         case 'putFromHand': for (let k = 0; k < (f.n || 1); k++) { const ok = c => !c.card.commander && !entryBlocked(g, c.card, 'other') && (c.card.a.mv || 0) <= f.maxMv && (!f.vial || (c.card.a.mv || 0) === ((source && source.other && source.other.charge) || 0)) && (f.kind === 'planeswalker' ? c.card.a.isPlaneswalker : f.kind === 'artifact' ? c.card.a.isArtifact : f.kind === 'creature' ? c.card.a.isCreature : f.kind === 'spacecraft' ? /Spacecraft/.test(c.card.type_line || '') : (c.card.a.isPermanent && !c.card.a.saga && !c.card.a.isLand)); const cl = g.hand.filter(c => ok(c) && (!f.filter || matchesFilter(c.card, f.filter))).sort((x, y) => y.card.a.mv - x.card.a.mv); let c = cl[0]; if (f.vial && g.ask && !g.dry && cl.length) c = decide(g, { kind: 'target', what: 'lookBf', options: cl, def: cl[0], optional: true, source }) || null; if (!c) break; g.hand.splice(g.hand.indexOf(c), 1); enterWithTriggers(g, c, {}, ev); ev.push({ type: 'note', text: `${c.card.name} is put onto the battlefield`, source }); } break;
         case 'damageEachCreature': { const mine = g.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g, q) <= n), theirs = g.opp ? g.opp.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g.opp, q) <= n) : []; theirs.forEach(q => leavePerm(g.opp, q, ev)); mine.forEach(q => leavePerm(g, q, ev)); if (g.opp) flushLeaves(g.opp, ev); flushLeaves(g, ev); break; }
@@ -10872,7 +10877,7 @@
         case 'millGrab': {                                                                                   // Smuggler's Surprise: mill four, up to two creature and/or land cards among them to your hand
           const top = g.library.splice(0, Math.min(f.n, g.library.length)), lands = g.battlefield.filter(q => q.asLand).length;
           const take = top.filter(i => i.card.a.isCreature || i.card.a.isLand).sort((x, y) => (y.card.a.isLand ? (lands < 5 ? 9 : 1) : 2 + (y.card.a.mv || 0)) - (x.card.a.isLand ? (lands < 5 ? 9 : 1) : 2 + (x.card.a.mv || 0))).slice(0, f.take);
-          for (const i of top) { if (take.includes(i)) g.hand.push(i); else { g.graveyard.push(i); if (i.card.a.isLand) landToYard(g, ev, false); } }
+          for (const i of top) { if (take.includes(i)) g.hand.push(i); else { g.graveyard.push(i); yardIn(g, ev, i, false); } }
           ev.push({ type: 'note', text: `Milled ${top.length}: ${take.length ? take.map(i => i.card.name).join(' and ') + ' to your hand' : 'nothing taken'}`, source }); break;
         }
         case 'putCreatures': {                                                                               // up to N creature cards from your hand onto the battlefield
@@ -10969,14 +10974,14 @@
           const ok = i => typeMatch(i.card, f.spec) && (!f.tribe || matchesFilter(i.card, f.tribe)) && (maxMv == null || (i.card.a.mv || 0) <= maxMv) && !(f.notType && matchesFilter(i.card, f.notType)) && !entryBlocked(g, i.card, 'lib');
           const picks = top.filter(ok).sort((x, y) => permReturnValue(g, y) - permReturnValue(g, x)).slice(0, f.take === 'X' ? (g.xValue || 0) : f.take);
           for (const c of picks) { if (g.battlefield.length >= 250) break; top.splice(top.indexOf(c), 1); const perm = enterWithTriggers(g, c, {}, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${c.card.name} onto the battlefield`, source }); if (perm.asLand) ev.push({ type: 'rampLand', inst: c, perm, source }); }
-          if (f.rest === 'graveyard') { g.graveyard.push(...top); top.filter(i => i.card.a.isLand).forEach(() => landToYard(g, ev, false)); } else g.library.push(...top);
+          if (f.rest === 'graveyard') { g.graveyard.push(...top); top.filter(i => i.card.a.isLand).forEach(() => landToYard(g, ev, false)); if (top.some(i => i.card.a.isCreature)) creatureYard(g, ev); } else g.library.push(...top);
           break;
         }
         case 'nameReveal': {                                                                                 // Tamiyo: name the nonland card the library holds most of, reveal the top N
           const cnt = new Map(); for (const i of g.library) if (!i.card.a.isLand) cnt.set(i.card.name, (cnt.get(i.card.name) || 0) + 1);
           const ctx = tutorContext(g), nm = [...cnt.keys()].sort((x, y) => (cnt.get(y) - cnt.get(x)) || tutorScore(g, g.library.find(i => i.card.name === y), ctx) - tutorScore(g, g.library.find(i => i.card.name === x), ctx))[0];
           const top = g.library.splice(0, Math.min(n, g.library.length)), hit = top.filter(i => i.card.name === nm);
-          g.hand.push(...hit); g.graveyard.push(...top.filter(i => !hit.includes(i))); top.filter(i => !hit.includes(i) && i.card.a.isLand).forEach(() => landToYard(g, ev, false));
+          g.hand.push(...hit); g.graveyard.push(...top.filter(i => !hit.includes(i))); top.filter(i => !hit.includes(i) && i.card.a.isLand).forEach(() => landToYard(g, ev, false)); if (top.some(i => !hit.includes(i) && i.card.a.isCreature)) creatureYard(g, ev);
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}named ${nm || 'a card'}: ${hit.length ? hit.length + ' to the hand, ' : ''}${top.length - hit.length} into the graveyard`, source }); yardShuffle(g, ev);
           break;
         }
@@ -11331,7 +11336,7 @@
           if (!draws || (mine.length && mine.reduce((t, i) => t + discardValue(g, i), 0) / mine.length > 3.5)) break;
           if (!askUse(g, 'discard', `${source ? source.card.name : 'Trigger'}: discard your hand and draw ${draws}?`, source)) break;
           g.hand = g.hand.filter(i => !mine.includes(i)); g.graveyard.push(...mine);
-          if (!g.dry && mine.length) { g.discardBatch = (g.discardBatchN = (g.discardBatchN || 0) + 1); try { mine.forEach(c => { if (c.card.a.isLand) landToYard(g, ev, false); madness(g, c, ev); }); } finally { g.discardBatch = null; } }
+          if (!g.dry && mine.length) { g.discardBatch = (g.discardBatchN = (g.discardBatchN || 0) + 1); try { mine.forEach(c => { yardIn(g, ev, c, false); madness(g, c, ev); }); } finally { g.discardBatch = null; } }
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}discards ${mine.length} card${mine.length === 1 ? '' : 's'}, draws ${draws}`, source }); draw(g, draws, ev); break; }
         case 'cascadeMv': cascade(g, f.mv || 9, ev, source ? source.card.name : 'Cascade', false); break;          // rules batch 56: Breaching Dragonstorm
         case 'recklessEndeavor': { const r1 = 1 + Math.floor(g.rnd() * 12), r2 = 1 + Math.floor(g.rnd() * 12), lo = Math.min(r1, r2), hi = Math.max(r1, r2);          // rules batch 56: the low roll for damage, the high one for Treasures
@@ -11478,7 +11483,7 @@
         }
         case 'windgraceLoot': {                                                                            // T-139: Lord Windgrace +2: discard a card, then draw; a land discarded draws an additional card
           let did = false, land = false;
-          if (g.hand.length) { let c = g.hand.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y))[0]; if (g.ask && !g.dry && g.hand.length > 1) c = decide(g, { kind: 'discard', options: g.hand.slice(), def: c, source }) || c; g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); did = true; land = !!c.card.a.isLand; ev.push({ type: 'note', text: `Discarded ${c.card.name}`, source }); if (land) landToYard(g, ev, false); }
+          if (g.hand.length) { let c = g.hand.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y))[0]; if (g.ask && !g.dry && g.hand.length > 1) c = decide(g, { kind: 'discard', options: g.hand.slice(), def: c, source }) || c; g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); did = true; land = !!c.card.a.isLand; ev.push({ type: 'note', text: `Discarded ${c.card.name}`, source }); yardIn(g, ev, c, false); }
           draw(g, 1, ev); if (did && land) draw(g, 1, ev); break;
         }
         case 'yardLands': {                                                                                // T-139: Lord Windgrace -3: up to two land cards from your graveyard onto the battlefield
@@ -12260,7 +12265,7 @@
   // Initiative: venture into the Undercity each upkeep (a simplified path: land, counters, Treasure, card, Skeleton, then the best creature of the top ten)
   function venture(g, ev, source) {
     if (g.dry) return;
-    const room = g.undercity || 0; g.undercity = (room + 1) % 6; if (room === 5) g.dungeonsDone = (g.dungeonsDone || 0) + 1;          // the last room: a dungeon completed (Caves of Chaos Adventurer)
+    const room = g.undercity || 0; g.undercity = (room + 1) % 6; if (room === 5) dungeonCompleted(g, ev, 'Undercity', source);          // the last room: a dungeon completed (Caves of Chaos Adventurer)
     switch (room) {
       case 0: applyEffects(g, [{ type: 'ramp', bf: 0, hand: 1, tapped: false, basicOnly: true }], source, ev, null); break;                              // Secret Entrance
       case 1: { const t = bestCreature(g); if (t) addCounters(g, t, '+1/+1', 2, ev, source); break; }                                                     // Forge
@@ -12272,6 +12277,119 @@
     }
     ev.push({ type: 'note', text: `Undercity: room ${room + 1} of 6 (simplified)`, source });
   }
+  // ENG-DUNGEON: the real dungeons (CR 309). "Venture into the dungeon" = enter the first room of a dungeon you choose, or advance to the next room; the bottom room's ability resolves and the dungeon is completed
+  // (state action CR 309.7, so a new venture starts a new dungeon). One dungeon at a time per player: g.dun = { name, room }. The initiative's Undercity stays the simplified path above (venture()); it also reports its completion here.
+  const DUNGEONS = {
+    'Lost Mine of Phandelver': [
+      { n: 'Cave Entrance', t: 'Scry 1.', next: [1, 2] }, { n: 'Goblin Lair', t: 'Create a 1/1 red Goblin creature token.', next: [3, 4] }, { n: 'Mine Tunnels', t: 'Create a Treasure token.', next: [4, 5] },
+      { n: 'Storeroom', t: 'Put a +1/+1 counter on target creature.', next: [6] }, { n: 'Dark Pool', t: 'Each opponent loses 1 life and you gain 1 life.', next: [6] },
+      { n: 'Fungi Cavern', t: 'Target creature gets -4/-0 until your next turn.', next: [6] }, { n: 'Temple of Dumathoin', t: 'Draw a card.', next: [] }],
+    'Dungeon of the Mad Mage': [
+      { n: 'Yawning Portal', t: 'You gain 1 life.', next: [1] }, { n: 'Dungeon Level', t: 'Scry 1.', next: [2, 3] }, { n: 'Goblin Bazaar', t: 'Create a Treasure token.', next: [4] },
+      { n: 'Twisted Caverns', t: "Target creature can't attack until your next turn.", next: [4] }, { n: 'Lost Level', t: 'Scry 2.', next: [5, 6] },
+      { n: 'Runestone Caverns', t: 'Exile the top two cards of your library. You may play them this turn.', next: [7] }, { n: "Muiral's Graveyard", t: 'Create two 1/1 black Skeleton creature tokens.', next: [7] },
+      { n: 'Deep Mines', t: 'Scry 3.', next: [8] }, { n: "Mad Wizard's Lair", t: 'Draw three cards and reveal them. You may cast one of them without paying its mana cost.', next: [] }],
+    'Tomb of Annihilation': [
+      { n: 'Trapped Entry', t: 'Each player loses 1 life.', next: [1, 2] }, { n: 'Veils of Fear', t: 'Each player loses 2 life unless they discard a card.', next: [3] },
+      { n: 'Oubliette', t: 'Discard a card and sacrifice an artifact, a creature, and a land.', next: [3] }, { n: 'Sandfall Cell', t: 'Each player loses 2 life unless they sacrifice an artifact, a creature, or a land.', next: [4] },
+      { n: 'Cradle of the Death God', t: 'Create The Atropal, a legendary 4/4 black God Horror creature token with deathtouch.', next: [] }],
+  };
+  const DUNGEON_NAMES = Object.keys(DUNGEONS);
+  const dunNote = (ev, source, text) => ev.push({ type: 'note', text, source: source || null });
+  // sacrifice one permanent of a kind (an artifact, a creature, a land): a person chooses, the autopilot gives up the cheapest
+  function dunSacrifice(g, ev, source, kind) {
+    const c = g.battlefield.filter(p => kind === 'land' ? p.asLand : kind === 'creature' ? isCreaturePerm(p) : artOn(g, p));
+    if (!c.length) return false;
+    const val = p => kind === 'creature' ? creatureValue(g, p) : kind === 'land' ? landWorth(g, p) : (p.token ? 0 : 1 + (p.card.a.mv || 0));
+    let v = c.slice().sort((x, y) => val(x) - val(y))[0];
+    if (g.ask && !g.dry && c.length > 1) v = decide(g, { kind: 'sacrifice', options: c.slice(), def: v, ability: 'Tomb of Annihilation', optional: false, source }) || v;
+    sacPerm(g, v, ev); flushLeaves(g, ev); dunNote(ev, source, `Dungeon: sacrificed ${v.card.name}`); return true;
+  }
+  // "loses N life unless they discard a card / sacrifice an artifact, a creature, or a land": a person decides for themselves, the autopilot pays when it is cheap; the opponents lose the life (their choice is not modelled)
+  function dunUnless(g, ev, source, n, how) {
+    const can = how === 'discard' ? g.hand.length > 0 : g.battlefield.some(p => p.asLand || isCreaturePerm(p) || artOn(g, p));
+    const cheap = how === 'discard' ? can && discardValue(g, g.hand.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y))[0]) <= 2 : can && g.battlefield.some(p => p.token && (isCreaturePerm(p) || artOn(g, p)));
+    const label = how === 'discard' ? 'Discard a card' : 'Sacrifice an artifact, a creature, or a land';
+    const pay = can && (g.ask && !g.dry ? decide(g, { kind: 'protect', options: [label], def: cheap ? label : null, optional: true, why: `${source ? source.card.name + ': ' : ''}Dungeon room: ${label.toLowerCase()} or lose ${n} life`, source }) != null : cheap);
+    if (pay) { if (how === 'discard') discardWorst(g, ev, null); else { const k = g.battlefield.some(p => p.token && artOn(g, p)) ? 'artifact' : g.battlefield.some(p => p.token && isCreaturePerm(p)) ? 'creature' : 'land'; dunSacrifice(g, ev, source, g.ask ? ['land', 'creature', 'artifact'].find(x => g.battlefield.some(p => x === 'land' ? p.asLand : x === 'creature' ? isCreaturePerm(p) : artOn(g, p))) : k); } }
+    else { g.life -= n; checkDeath(g, ev); dunNote(ev, source, `Dungeon: you lose ${n} life`); }
+    damageOpp(g, n, ev, source, false, true);
+  }
+  // a target creature for a room: a person picks it, the autopilot hits an opponent's best (or helps its own best); announced like any target
+  function dunTarget(g, ev, source, helpful) {
+    const mine = bestCreature(g), theirs = bestOppCreature(g);
+    let t = helpful ? mine : theirs || null;
+    if (g.ask && !g.dry) { const all = g.battlefield.filter(isCreaturePerm).concat(otherPlayers(g).reduce((a, o) => a.concat(o.battlefield.filter(isCreaturePerm)), [])); if (all.length) t = decide(g, { kind: 'target', what: 'protect', options: all, def: t || all[0], source }) || t; }
+    if (!t || targeted(g, source, [t], ev, { kind: 'other' })) return null;
+    return t;
+  }
+  function dunRoom(g, name, ev, source) {
+    const gen = { type: 'token', n: 1, tapped: false, creature: true, artifact: false, keywords: [] };
+    switch (name) {
+      case 'Cave Entrance': case 'Dungeon Level': scry(g, 1, ev, source); break;
+      case 'Lost Level': scry(g, 2, ev, source); break;
+      case 'Deep Mines': scry(g, 3, ev, source); break;
+      case 'Goblin Lair': createTokens(g, Object.assign({}, gen, { p: 1, t: 1, colors: ['R'], subtypes: ['Goblin'], name: 'Goblin' }), 1, ev, source); break;
+      case 'Mine Tunnels': case 'Goblin Bazaar': createTokens(g, { type: 'token', n: 1, tapped: false, creature: false, name: 'Treasure', artifact: true }, 1, ev, source); break;
+      case 'Storeroom': { const t = dunTarget(g, ev, source, true); if (t) addCounters(g, t, '+1/+1', 1, ev, source); break; }
+      case 'Dark Pool': damageOpp(g, 1, ev, source, false, true); gainLife(g, 1, ev, source); break;
+      case 'Yawning Portal': gainLife(g, 1, ev, source); break;
+      case 'Fungi Cavern': { const t = dunTarget(g, ev, source, false); if (t) { const h = holderOf(g, t) || g; t.dunMod = { by: g, p: -4 }; touch(h); dunNote(ev, source, `${t.card.name} gets -4/-0 until your next turn`); } break; }
+      case 'Twisted Caverns': { const t = dunTarget(g, ev, source, false); if (t) { t.dunNoAtk = { by: g }; touch(holderOf(g, t) || g); dunNote(ev, source, `${t.card.name} can't attack until your next turn`); } break; }
+      case 'Temple of Dumathoin': if (g.library.length) draw(g, 1, ev); break;
+      case 'Runestone Caverns': applyEffects(g, [{ type: 'impulseOwn', n: 2 }], source, ev, null); break;
+      case "Muiral's Graveyard": createTokens(g, Object.assign({}, gen, { p: 1, t: 1, colors: ['B'], subtypes: ['Skeleton'], name: 'Skeleton' }), 2, ev, source); break;
+      case "Mad Wizard's Lair": {
+        const before = g.hand.slice(); if (g.library.length) draw(g, Math.min(3, g.library.length), ev);
+        const got = g.hand.filter(i => !before.includes(i)); if (!got.length) break;
+        dunNote(ev, source, `Mad Wizard's Lair: revealed ${got.map(i => i.card.name).join(', ')}`);
+        const cs = got.filter(i => !i.card.a.isLand).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0)); if (!cs.length) break;
+        let pick = cs[0];
+        if (g.ask && !g.dry) { const labs = cs.map(i => 'Cast ' + i.card.name + ' for free'); const r = decide(g, { kind: 'protect', options: labs, def: labs[0], optional: true, why: "Mad Wizard's Lair: cast one of the revealed cards without paying its mana cost", source }); pick = r == null ? null : cs[labs.indexOf(r)] || cs[0]; }
+        if (pick && g.hand.includes(pick)) { pick.freeCast = true; try { const ce = castCard(g, pick, true); if (ce) ev.push({ type: 'note', text: `${pick.card.name} is cast for free (Mad Wizard's Lair)`, source }, ...ce); } finally { pick.freeCast = false; } }
+        break; }
+      case 'Trapped Entry': g.life -= 1; checkDeath(g, ev); dunNote(ev, source, 'Dungeon: you lose 1 life'); damageOpp(g, 1, ev, source, false, true); break;
+      case 'Veils of Fear': dunUnless(g, ev, source, 2, 'discard'); break;
+      case 'Oubliette': discardWorst(g, ev, null); for (const k of ['artifact', 'creature', 'land']) dunSacrifice(g, ev, source, k); break;
+      case 'Sandfall Cell': dunUnless(g, ev, source, 2, 'sac'); break;
+      case 'Cradle of the Death God': createTokens(g, Object.assign({}, gen, { p: 4, t: 4, colors: ['B'], subtypes: ['God', 'Horror'], keywords: ['deathtouch'], name: 'The Atropal', legendary: true }), 1, ev, source); break;
+    }
+  }
+  // "Whenever you complete a dungeon" (kinds 'dungeonDone'; trig.whose: 'you' by default, 'any' for a player, 'opp' for an opponent): the completing player's own permanents, or every player's
+  function dungeonCompleted(g, ev, name, source) {
+    g.dungeonsDone = (g.dungeonsDone || 0) + 1; (g.dungeonsList = g.dungeonsList || []).push(name);
+    dunNote(ev, source, `Dungeon completed: ${name} (${g.dungeonsDone} so far)`);
+    if (g.dry || !tableHas(g, 'dungeonDone')) return;
+    const sides = [g].concat(otherPlayers(g));
+    for (const h of sides) for (const q of h.battlefield.slice()) for (const t of q.card.a.triggers) {
+      if (!t.kinds.includes('dungeonDone')) continue;
+      const w = t.whose || 'you'; if ((w === 'you' && h !== g) || (w === 'opp' && h === g)) continue;
+      fire(h, t, q, ev, null);
+    }
+  }
+  function ventureDungeon(g, ev, source) {
+    if (g.dry) return;
+    let dn = g.dun;
+    if (!dn) {
+      const done = g.dungeonsList || [], order = DUNGEON_NAMES.filter(n => !done.includes(n)).concat(DUNGEON_NAMES.filter(n => done.includes(n)));          // the autopilot takes the first it has not finished: Lost Mine, Mad Mage, Tomb
+      let name = order[0];
+      if (g.ask) { const lst = order.map(n => ({ mode: 'dungeon:' + n, text: n + ' (' + DUNGEONS[n].length + ' rooms)' })); const o = decide(g, { kind: 'mode', title: `${source ? source.card.name + ': ' : ''}venture into which dungeon?`, options: lst, def: lst[0], pick: 1, source }); if (o && o.mode) name = o.mode.replace(/^dungeon:/, ''); }
+      dn = g.dun = { name, room: -1 };
+    }
+    const rooms = DUNGEONS[dn.name]; let next = 0;
+    if (dn.room >= 0) {
+      const opts = rooms[dn.room].next; next = opts[0];
+      if (opts.length > 1 && g.ask) { const lst = opts.map(i => ({ mode: 'room:' + i, text: rooms[i].n + ': ' + rooms[i].t })); const o = decide(g, { kind: 'mode', title: `${dn.name}: which room next?`, options: lst, def: lst[0], pick: 1, source }); if (o && o.mode) next = +o.mode.replace(/^room:/, ''); }
+    }
+    dn.room = next;
+    const rm = rooms[next];
+    dunNote(ev, source, `Dungeon: ${dn.name}, room ${next + 1} of ${rooms.length}: ${rm.n} (${rm.t})`);
+    dunRoom(g, rm.n, ev, source);
+    if (!rm.next.length) { g.dun = null; dungeonCompleted(g, ev, dn.name, source); }
+  }
+  // creature cards put into a graveyard from anywhere ("one or more", once per batch; Sefris of the Hidden Ways): the owner's permanents with a 'creatureToYard' trigger
+  function creatureYard(g, ev) { if (g.dry || !tableHas(g, 'creatureToYard')) return; for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('creatureToYard')) fire(g, t, q, ev, null); }
+  function yardIn(g, ev, inst, fromBf) { if (g.dry) return; if (inst.card.a.isLand) landToYard(g, ev, fromBf); if (inst.card.a.isCreature) creatureYard(g, ev); }
   // one Saga chapter: the usual effect parser plus the effects only Sagas use
   function sagaChapter(txt) {
     const fin = txt.match(/^(.*?)\s*exile (?:this saga|~), then return it to the battlefield\s*(?:transformed under your control)?\s*\.?$/i);          // the last chapter of a Saga that turns into (or back into) a creature
@@ -12374,7 +12492,7 @@
   // surveil: the cards you don't want go to the graveyard, the rest stay on top in the same order
   function surveil(g, n, ev, source) {
     const top = g.library.splice(0, Math.min(n, g.library.length)), keep = [];
-    for (const c of top) { if (wantsBottom(g, c)) { g.graveyard.push(c); ev.push({ type: 'note', text: `Surveil: ${c.card.name} into the graveyard`, source }); if (c.card.a.isLand) landToYard(g, ev, false); } else keep.push(c); }
+    for (const c of top) { if (wantsBottom(g, c)) { g.graveyard.push(c); ev.push({ type: 'note', text: `Surveil: ${c.card.name} into the graveyard`, source }); yardIn(g, ev, c, false); } else keep.push(c); }
     g.library.unshift(...keep);
     libYardEvent(g, top.filter(c => !keep.includes(c)), ev);          // rules batch 76: Sidisi (surveil puts cards into the graveyard from the library; it is not a mill)
     if (keep.length < top.length) yardShuffle(g, ev);
@@ -12417,6 +12535,7 @@
   }
   // creature cards put into your graveyard from your library by any means (Sidisi, Brood Tyrant)
   function libYardEvent(g, cards, ev) {
+    if (!g.dry && cards.some(c => c.card.a.isCreature)) creatureYard(g, ev);          // ENG-DUNGEON: Sefris (milled creature cards)
     if (g.dry || !cards.length || !tableHas(g, 'libYardTrig')) return;
     const cr = cards.filter(c => c.card.a.isCreature).length; if (!cr) return;
     for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('libToYard')) fire(g, t, q, ev, null);
@@ -12431,7 +12550,7 @@
     const cs = g.library.splice(0, Math.min(g.rad, g.library.length)); g.graveyard.push(...cs);
     const nl = cs.filter(c => !c.card.a.isLand).length;
     ev.push({ type: 'note', text: `Rad counters: mills ${cs.length}${nl ? `, ${nl} nonland: lose ${nl} life and ${nl} rad counter${nl > 1 ? 's' : ''}` : ''}`, source: null });
-    for (const c of cs) if (c.card.a.isLand) landToYard(g, ev, false);
+    for (const c of cs) yardIn(g, ev, c, false);
     if (nl) { g.rad = Math.max(0, g.rad - nl); g.life -= nl; checkDeath(g, ev); }
     milledEvent(g, cs, ev); libYardEvent(g, cs, ev);
   }
@@ -13685,13 +13804,13 @@
     if (inst.card.a.sacLandCost && !g.battlefield.some(q => q.asLand) && !force) return null;
     if (inst.card.a.enchantLand && !g.battlefield.some(q => q.asLand) && !force) return null;
     let victim = null;
-    if (inst.card.a.discardCost) { const dn = inst.card.a.discardCost === true ? 1 : inst.card.a.discardCost; let ds = g.hand.filter(h => h !== inst).sort((x, y) => discardValue(g, x) - discardValue(g, y)).slice(0, dn); if (ds.length < dn && !force) return null; if (g.ask && ds.length === dn) ds = decide(g, { kind: 'discard', options: g.hand.filter(h => h !== inst), def: ds, multi: true, pick: dn, cost: true, source: inst }); const fd0 = g.fdBatch; if (ds.length > 1) g.fdBatch = (g.fdBatchN = (g.fdBatchN || 0) + 1); try { for (const d of ds) { g.hand.splice(g.hand.indexOf(d), 1); g.graveyard.push(d); if (d.card.a.isLand) landToYard(g, [], false); madness(g, d, []); } } finally { g.fdBatch = fd0; } }
+    if (inst.card.a.discardCost) { const dn = inst.card.a.discardCost === true ? 1 : inst.card.a.discardCost; let ds = g.hand.filter(h => h !== inst).sort((x, y) => discardValue(g, x) - discardValue(g, y)).slice(0, dn); if (ds.length < dn && !force) return null; if (g.ask && ds.length === dn) ds = decide(g, { kind: 'discard', options: g.hand.filter(h => h !== inst), def: ds, multi: true, pick: dn, cost: true, source: inst }); const fd0 = g.fdBatch; if (ds.length > 1) g.fdBatch = (g.fdBatchN = (g.fdBatchN || 0) + 1); try { for (const d of ds) { g.hand.splice(g.hand.indexOf(d), 1); g.graveyard.push(d); yardIn(g, [], d, false); madness(g, d, []); } } finally { g.fdBatch = fd0; } }
     if (inst.card.a.firestorm) {          // Firestorm: discard X cards (a person chooses X and the cards; the autopilot's X was planned in spellScore)
       const rest = g.hand.filter(h => h !== inst).sort((x, y) => discardValue(g, x) - discardValue(g, y)); let X = Math.min(inst.fsX || 0, rest.length);
       if (g.ask && !g.dry && !force && rest.length) { const xs = []; for (let x = 1; x <= Math.min(rest.length, 12); x++) xs.push(x); X = decide(g, { kind: 'x', options: xs, def: Math.min(inst.fsX || 1, xs.length), source: inst }); }
       if (X < 1 && !force) return null;
       let ds = rest.slice(0, X); if (g.ask && !g.dry && ds.length === X && X < rest.length) ds = decide(g, { kind: 'discard', options: rest, def: ds, multi: true, pick: X, cost: true, source: inst });
-      { const fd0 = g.fdBatch; if (ds.length > 1) g.fdBatch = (g.fdBatchN = (g.fdBatchN || 0) + 1); try { for (const d of ds) { g.hand.splice(g.hand.indexOf(d), 1); g.graveyard.push(d); if (d.card.a.isLand) landToYard(g, [], false); madness(g, d, []); } } finally { g.fdBatch = fd0; } }          // TC4: discarding two cards as a cost is one discard event (Rielle)
+      { const fd0 = g.fdBatch; if (ds.length > 1) g.fdBatch = (g.fdBatchN = (g.fdBatchN || 0) + 1); try { for (const d of ds) { g.hand.splice(g.hand.indexOf(d), 1); g.graveyard.push(d); yardIn(g, [], d, false); madness(g, d, []); } } finally { g.fdBatch = fd0; } }          // TC4: discarding two cards as a cost is one discard event (Rielle)
       inst.fsX = ds.length;
     }
     if (inst.card.a.sacArtifactCost) { victim = pickArtifactFodder(g); if (!victim && !force) return null; }
@@ -13700,7 +13819,7 @@
       let give = fod || others.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y))[0] || null;
       if (g.ask && !g.dry && !force && (arts.length || others.length)) give = decide(g, { kind: 'target', what: 'demandCost', options: arts.concat(others), def: give, source: inst }) || give;
       if (!give && !force) return null;
-      if (give && g.battlefield.includes(give)) victim = give; else if (give) { g.hand.splice(g.hand.indexOf(give), 1); g.graveyard.push(give); if (give.card.a.isLand) landToYard(g, [], false); madness(g, give, []); }
+      if (give && g.battlefield.includes(give)) victim = give; else if (give) { g.hand.splice(g.hand.indexOf(give), 1); g.graveyard.push(give); yardIn(g, [], give, false); madness(g, give, []); }
     }
     inst.lateCast = !!(g.inWindow || g.inResponse || g.inRespond || g.activeTurn === false);          // cast any time a sorcery couldn't have been cast (Necromancy)
     inst.bargained = false;
@@ -16446,7 +16565,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     try { for (let k = 0; k < n && g.hand.length; k++) {
       const c = g.hand[Math.floor(g.rnd() * g.hand.length)];
       g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); ev.push({ type: 'note', text: `${why}: ${c.card.name} discarded at random` });
-      if (c.card.a.isLand) landToYard(g, ev, false);
+      yardIn(g, ev, c, false);
       madness(g, c, ev);
     } } finally { g.fdBatch = fd0; }
   }
@@ -16489,6 +16608,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function beginTurn0(g) {
     g.yardStartIds = new Set(g.graveyard.map(i => i.iid));          // descend: the graveyard as the turn starts
     g.protFrom = null;          // Eon Frolicker: the protection lasts until your next turn
+    for (const o of [g].concat(otherPlayers(g))) for (const q of o.battlefield) if ((q.dunMod && q.dunMod.by === g) || (q.dunNoAtk && q.dunNoAtk.by === g)) { q.dunMod = null; q.dunNoAtk = null; touch(o); }          // ENG-DUNGEON: Fungi Cavern, Twisted Caverns last until your next turn
     trackLife(g); trackYard(g);          // rules batch 77/82: a restored game gets the life and graveyard tracking now
     for (const o of otherPlayers(g)) for (const q of o.battlefield) if (q.baseTimed && q.baseTimed.by === g) { q.baseTimed = null; touch(o); }          // T-139 part 3: Will Kenrith's +2 lasts until your next turn
     g.turn++; g.turnStartLife = g.life;          // Children of Korlis: the life lost this turn is what was there at the start, plus what was gained, minus what is left
@@ -16613,6 +16733,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function canAttack(g, p) {
     if (!isCreaturePerm(p) || p.tapped || (p.card.a.defender && p.defOk !== g.turn && !bfInfo(g).defendersAttack && !(p.card.a.sentinels && g.opp && g.opp.battlefield.some(q => q.attackedTurn === g.opp.turn)))) return false;
     if (bfInfo(g).noAttack) return false;          // Glacial Chasm
+    if (p.dunNoAtk) return false;          // Twisted Caverns
     if (p.card.a.tc2KetraGate && exileCount(g) < p.card.a.tc2KetraGate) return false;          // Ketramose: seven or more cards in exile
     if (g.noAttackSeq != null && g.noAttackSeq === turnSeq(g)) return false;          // Orim's Chant, kicked
     if ((g.isCast || 0) > 0 && arbiterOn(g)) return false;          // Angelic Arbiter: you cast a spell this turn
@@ -17117,7 +17238,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (cs.what === 'spells' ? (g.isCast || 0) >= cs.n : g.battlefield.filter(x => cs.what === 'land' ? x.asLand : cs.what === 'creature' ? isCreaturePerm(x) : cs.what === 'artifact' ? x.card.a.isArtifact : x.card.a.isEnchantment).length >= cs.n) { q.solved = true; stageSync(g, q); ev.push({ type: 'note', text: `${q.card.name} is solved`, source: q }); } }
     if (!g.dry) for (const q of (tableHas(g, 'impending') ? g.battlefield : NONE)) if (q.card.a.impending && q.noCreature && q.other && q.other.time > 0) { q.other = Object.assign({}, q.other, { time: q.other.time - 1 }); if (!q.other.time) { q.noCreature = false; q.sick = false; touch(g); ev.push({ type: 'note', text: `${q.card.name}: the last time counter is removed, it is a creature`, source: q }); } }          // impending
     if (!g.dry) { const vx = (tableHas(g, 'valakutEnd') ? g.battlefield.find(q => q.card.a.valakutEnd) : undefined), left = vx ? g.hand.filter(i => i.valakutEx) : [];          // Valakut Exploration: the cards still exiled go to the graveyard, that much damage to each opponent
-      if (left.length) { for (const i of left) { g.hand.splice(g.hand.indexOf(i), 1); i.valakutEx = false; i.temp = null; g.graveyard.push(i); if (i.card.a.isLand) landToYard(g, ev, false); } ev.push({ type: 'note', text: `${vx.card.name}: ${left.length} exiled card${left.length === 1 ? '' : 's'} to the graveyard`, source: vx }); damageOpp(g, left.length, ev, vx); } }
+      if (left.length) { for (const i of left) { g.hand.splice(g.hand.indexOf(i), 1); i.valakutEx = false; i.temp = null; g.graveyard.push(i); yardIn(g, ev, i, false); } ev.push({ type: 'note', text: `${vx.card.name}: ${left.length} exiled card${left.length === 1 ? '' : 's'} to the graveyard`, source: vx }); damageOpp(g, left.length, ev, vx); } }
     if (!g.dry && !bothSides(g).some(isCreaturePerm)) for (const x of [g].concat(otherPlayers(g))) for (const ps of (tableHas(x, 'pestEnd') ? x.battlefield.slice() : NONE)) if (ps.card.a.pestEnd) { sacPerm(x, ps, ev); ev.push({ type: 'note', text: `${ps.card.name} is sacrificed (no creatures on the battlefield)`, source: ps }); }          // Pestilence
     eachTrigger(g, 'end', ev); settle(g, ev);          // the end step's triggers resolve before the cleanup step (discard to hand size)
     if (!g.dry && g.fortuneEnd === g.turn) { g.fortuneEnd = null; ev.push({ type: 'note', text: 'Final Fortune: you lose the game at the end of this extra turn', source: null }); loseGame(g, ev, 'fortune'); }          // T-145
@@ -18143,7 +18264,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const at = g.library.findIndex(i => i.card.a.isCreature); const worth = at >= 0 && at < g.library.length - 1;
     if (g.ask ? decide(g, { kind: 'protect', options: ['Reveal cards until a creature (Oath of Druids)'], def: worth ? 'Reveal cards until a creature (Oath of Druids)' : null, optional: true, why: 'The other player controls more creatures', source: oaths[0] }) == null : !worth) return;
     const revealed = at >= 0 ? g.library.splice(0, at + 1) : g.library.splice(0), c = at >= 0 ? revealed.pop() : null;
-    for (const i of revealed) { g.graveyard.push(i); if (i.card.a.isLand) landToYard(g, ev, false); }
+    for (const i of revealed) { g.graveyard.push(i); yardIn(g, ev, i, false); }
     if (c) enterWithTriggers(g, c, {}, ev);
     ev.push({ type: 'note', text: `Oath of Druids: ${revealed.length + (c ? 1 : 0)} card${revealed.length + (c ? 1 : 0) === 1 ? '' : 's'} revealed${c ? ': ' + c.card.name + ' enters, the rest go to the graveyard' : ', no creature'}`, source: oaths[0] });
   }
@@ -19998,7 +20119,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     for (const q of out) {
       if (x.k === 'tap') { q.tapped = true; ev.push({ type: 'note', text: `${p.card.name}: tapped ${q.card.name}`, source: p }); }
-      else if (x.k === 'discard') { g.hand.splice(g.hand.indexOf(q), 1); g.graveyard.push(q); ev.push({ type: 'note', text: `${p.card.name}: discarded ${q.card.name}`, source: p }); if (q.card.a.isLand) landToYard(g, ev, false); madness(g, q, ev); }
+      else if (x.k === 'discard') { g.hand.splice(g.hand.indexOf(q), 1); g.graveyard.push(q); ev.push({ type: 'note', text: `${p.card.name}: discarded ${q.card.name}`, source: p }); yardIn(g, ev, q, false); madness(g, q, ev); }
       else { sacPerm(g, q, ev); }
     }
     if (x.k === 'sac') flushLeaves(g, ev);
@@ -20280,7 +20401,7 @@ g.actSeq = (g.actSeq || 0) + 1;
 
   const api = {
     lifeLostNow, lifeLostGame, oppsWhoLost, chooseAmount,          // T-145 CT35: shared life-loss and "any amount" helpers
-    parseEffects, analyze, attackedBy, attackedYouLast, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
+    DUNGEONS, ventureDungeon, parseEffects, analyze, attackedBy, attackedYouLast, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
     traceCoverage: on => { TRACING = !!on; }, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,
     postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, removePerm, applyEffects, damageOpp,
     topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, starfieldSync, fxTable, fxList, landFx, landIs, colorsOf, typesOf, matchesPerm, moonOf, nextTs, switchPT, layers: { LAYER_ORDER, order: layerOrder, evaluate: evaluateLayers, dependsOn, cloneSt }, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
