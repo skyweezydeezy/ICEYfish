@@ -1701,3 +1701,31 @@ body.tfocus[data-view=table] .pile-label { white-space: nowrap; font-size: min(1
 .mull-dist { margin: 8px 0 0; }
 .keep-more { margin: 6px 0 0; grid-column: 1 / -1; }
 #keepRules .grid2 { margin-top: 4px; }
+
+/* =====================================================================
+   Desktop wording (ui-desktext, owner 2026-11-30): on a wide screen with a mouse, every control that is shortened for a phone shows its full words.
+   ONE mechanism, ONE query: <span class="sf"><span class="s">Token</span><span class="f">Add token</span></span> shows "Token" on phones and tablets and
+   "Add token" here; <span class="dk"> Sound</span> adds a word to an icon-only button here and is absent elsewhere. aria-labels carry the full text everywhere.
+   The same query makes the text bubbles (toasts, log lines, the choice sheet, tour bubbles) larger and wider. Phones and tablets keep their short text.
+   ===================================================================== */
+.sf .f, .dk { display: none; }
+@media (min-width: 1100px) and (pointer: fine) {
+  .sf .s { display: none; }
+  .sf .f { display: inline; }
+  .dk { display: inline; }
+  .topbar .dk { display: none; }                /* the top bar is full at 1280 px: its words come back from 1500 px (below) */
+  /* Practice: the toolbar words come back at every desktop width (they were icon-only between 1181 and 1599 px); the bar wraps instead of overflowing */
+  body[data-view=table] .table-controls .bl { display: inline; }
+  body[data-view=table] .table-controls { flex-wrap: wrap; }
+  /* text bubbles use the room */
+  .toast { max-width: min(760px, 70vw); font-size: 15px; line-height: 1.4; }
+  .table-log ol { font-size: 14px; }
+  .table-log li.step { font-size: 12px; }
+  .vs-log { font-size: 14px; line-height: 1.4; }
+  .ch-sheet { width: min(1180px, calc(100vw - 32px)); font-size: 15px; }
+  .tut-text { font-size: 15px; }
+  .tut-title { font-size: 17px; }
+  .cs-cap { max-width: min(820px, 80vw); font-size: 15px; }
+  .cs-sl { width: min(860px, 80vw); font-size: 14px; }
+}
+@media (min-width: 1500px) and (pointer: fine) { .topbar .dk { display: inline; } }
