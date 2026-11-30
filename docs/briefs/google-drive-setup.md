@@ -1,5 +1,7 @@
 # One-time Google setup: "Save to my Drive" in ICEYfish
 
+> **Not in use.** The "Save to my Drive" button was removed from the app in T-142 (2026-11-28); decks now reach Drive through the ticket endpoint (`docs/briefs/ticket-endpoint-setup.md`), which needs none of this. Kept as the design record. The site address below is the current one, https://iceyfish.com.
+
 About 10 minutes. Nothing you create here is a password or secret. The three values you send back are public IDs, made to sit inside a web page.
 
 ## 1. Create a project
@@ -20,13 +22,13 @@ About 10 minutes. Nothing you create here is a password or secret. The three val
 ## 4. The sign-in ID
 10. Menu ☰ → **APIs & Services → Credentials → Create credentials → OAuth client ID**.
 11. Application type: **Web application**. Name: `ICEYfish web`.
-12. Under **Authorized JavaScript origins**, click **Add URI** and enter exactly `https://skyweezydeezy.github.io`. Leave **Authorized redirect URIs** empty.
+12. Under **Authorized JavaScript origins**, click **Add URI** and enter exactly `https://iceyfish.com`. Leave **Authorized redirect URIs** empty.
 13. Click **Create**. Copy the **Client ID** (it ends in `.apps.googleusercontent.com`). Ignore the "client secret": don't copy or send it.
 
 ## 5. The picker key
 14. Still in **Credentials**: **Create credentials → API key**. Copy the key.
 15. Click the key to edit it:
-    - **Application restrictions:** Websites, add `https://skyweezydeezy.github.io/*`.
+    - **Application restrictions:** Websites, add `https://iceyfish.com/*`.
     - **API restrictions:** Restrict key, choose **Google Picker API** only.
     - Click **Save**.
 

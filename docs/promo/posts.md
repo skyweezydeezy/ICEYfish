@@ -33,10 +33,10 @@ Fill in after reading: rule name and number followed: ______ · flair used: ____
 >
 > Card data and images come from Scryfall. The rules engine doesn't know every card yet, so I'd love to hear about cards it gets wrong, or anything that's confusing.
 >
-> https://skyweezydeezy.github.io/ICEYfish/
+> https://iceyfish.com/
 
 ## Discord message
-> Hey! I made **ICEYfish**, a free goldfish simulator for Commander decks: <https://skyweezydeezy.github.io/ICEYfish/>
+> Hey! I made **ICEYfish**, a free goldfish simulator for Commander decks: <https://iceyfish.com/>
 > Paste a list and get opening hands (London mulligan), 2,000 simulated games (mana by turn, kill turn), draw odds, and you can play it against computer opponents or a friend on another device (beta). No sign-up, works on phones, card data from Scryfall.
 > Feedback welcome, especially cards it misreads. Mods: happy to move or delete this if it's in the wrong channel.
 

@@ -3,7 +3,7 @@
 // Text lives in TABS/LINES below; check every claim against the live app before printing.
 const fs = require('fs'), path = require('path');
 const dir = __dirname, promo = path.join(dir, '..'), root = path.join(promo, '..', '..');
-const URL = 'skyweezydeezy.github.io/ICEYfish';
+const URL = 'iceyfish.com';
 const qr = fs.readFileSync(path.join(promo, 'goldfish-qr-logo.png')).toString('base64');
 const logo = fs.readFileSync(path.join(root, 'goldfish', 'static', 'logo.svg'), 'utf8')
   .replace(/<\?xml[^>]*>/, '').replace(/<svg\b/, '<svg x="70" y="62" width="128" height="128"');
