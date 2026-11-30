@@ -803,7 +803,8 @@
       if (mvm) tf.maxMv = /x/i.test(mvm[1]) ? 'X' : +mvm[1];                                                   // Finale of Devastation: mana value X or less
       if (mvm && /x/i.test(mvm[1]) && /where x is 2 plus the sacrificed creature's mana value/i.test(text)) tf.maxMv = 'SAC2';          // Eldritch Evolution
       if (/search your library and\/or graveyard/i.test(text)) tf.yard = true;                                  // ...and it may come from the graveyard
-      fx.push(tf);
+      if (tf.alts && /you may sacrifice a noncreature artifact\. if you do, search your library for an artifact card with mana value equal to 1 plus the sacrificed artifact's mana value/i.test(text)) fx.push({ type: 'sacArtTutor', tutor: tf });          // Iron Man (CT44): the sacrifice decides the search
+      else fx.push(tf);
       const big = text.match(/if x is (\d+) or more, creatures you control get \+x\/\+x(?: and gain ([a-z ,]+?))? until end of turn/i);
       if (big) fx.push({ type: 'pumpAll', p: 0, t: 0, keywords: [], xKeywords: kwList(big[2]), minX: +big[1] });   // Finale of Devastation with X of 10 or more
     }
@@ -3027,10 +3028,11 @@
         if (/^(?:ninjutsu|foretell|emerge)\b/i.test(line)) continue;          // not built yet: "In development"
         // "If this spell was kicked, ..." on an instant or sorcery: an extra effect, or one that replaces the first ("instead")
         if (a.isInstantSorcery && (mk = line.match(/^(.*?)\s*\bif (?:this spell|~) was kicked, (.*)$/i))) {
-          const base = mk[1].trim(), inst0 = /\binstead\.?$/i.test(mk[2]);
+          const base = mk[1].trim(), inst0 = /\binstead\.?$/i.test(mk[2]) || /^instead,? search your library\b/i.test(mk[2]);
           const kt = mk[2].replace(/,? instead\.?$/i, '').replace(/^instead,? /i, '').replace(/^it deals (\w+) damage$/i, '~ deals $1 damage to any target').replace(/^that creature/i, 'target creature');
           const nCopies = kt.match(/^create (\w+) of those tokens/i);
-          const kr = nCopies ? null : parseEffects(kt), kick = nCopies ? Array.from({ length: num(nCopies[1]) }, () => ({ type: 'copyToken', target: true })) : kr.fx;
+          const two = kt.match(/^search your library for a basic land card and an? ([A-Za-z]+) card[,.] reveal those cards, put them into your hand, then shuffle\.?$/i);          // Aang's Journey (CT44): kicked, a basic land AND a Shrine card, each its own search
+          const kr = nCopies ? null : two ? { fx: [{ type: 'ramp', bf: 0, hand: 1, tapped: false, basicOnly: true }, Object.assign({ type: 'tutor', dest: 'hand' }, (() => { const sp = searchSpec(two[1][0].toUpperCase() + two[1].slice(1) + ' card'); return { filters: sp.filters, alts: sp.alts, words: 'a ' + two[1] + ' card' }; })())] } : parseEffects(kt), kick = nCopies ? Array.from({ length: num(nCopies[1]) }, () => ({ type: 'copyToken', target: true })) : kr.fx;
           const bfx = base ? parseEffects(base).fx : [];
           if (inst0) a.spellFx.push({ type: 'kickSwap', base: bfx, kick }); else { a.spellFx.push(...bfx); if (kick.length) a.spellFx.push({ type: 'ifKicked', fx: kick }); }
           rec.status = kick.length ? (kr && kr.approx && kr.fx.some(f => f.type === 'ramp' || f.type === 'tutor') ? 'partial' : 'ok') : bfx.length ? 'partial' : 'ignored'; if (rec.status === 'partial') rec.tag = 'approx';          // an unread search qualifier in the kicked half (Aang's Journey: a Shrine card too) is not ok
@@ -9193,6 +9195,33 @@
         case 'reanimateAllX': { const X = f.max != null ? f.max : (g.xValue || 0); const ls = g.graveyard.filter(i => (i.card.a.isCreature || (!f.creaturesOnly && i.card.a.isPlaneswalker)) && !i.card.a.isLand && (i.card.a.mv || 0) <= X); /* Raise the Past: a fixed mana value */ for (const i of ls) { g.graveyard.splice(g.graveyard.indexOf(i), 1); enterWithTriggers(g, i, {}, ev); } ev.push({ type: 'note', text: `X = ${X}: ${ls.length} card${ls.length === 1 ? '' : 's'} return`, source }); break; }          // Ascend from Avernus
         case 'wrennReveal': { const top = g.library.splice(0, f.n || 4); if (f.onePerm) { const pm = top.filter(i => !i.card.a.isInstantSorcery).sort((x, y) => discardValue(g, y) - discardValue(g, x))[0]; for (const i of top) (i === pm ? g.hand : g.graveyard).push(i); ev.push({ type: 'note', text: `Revealed ${top.length}: ${pm ? pm.card.name + ' to your hand' : 'no permanent card'}, the rest to the graveyard`, source }); break; }  for (const i of top) (i.card.a.isLand ? g.hand : g.graveyard).push(i); ev.push({ type: 'note', text: `Revealed ${top.length}: ${top.filter(i => i.card.a.isLand).length} land${top.filter(i => i.card.a.isLand).length === 1 ? '' : 's'} to your hand, the rest to the graveyard`, source }); break; }          // Wrenn and Seven +1
         case 'landsFromHand': { const ls = g.hand.filter(i => i.card.a.isLand); for (const l of ls) { g.hand.splice(g.hand.indexOf(l), 1); enterWithTriggers(g, l, { tapped: true }, ev); } if (ls.length) ev.push({ type: 'note', text: `${ls.length} land${ls.length === 1 ? '' : 's'} from your hand onto the battlefield tapped`, source }); break; }          // Wrenn and Seven 0
+        case 'sacArtTutor': {          // Iron Man (CT44): you may sacrifice a noncreature artifact; if you do, search for an artifact with mana value 1 more, onto the battlefield tapped
+          const cands = g.battlefield.filter(q => artOn(g, q) && !isCreaturePerm(q) && !q.phased); if (!cands.length) break;
+          const prevSt = g._sacStats; let v = null;
+          for (const q of cands.filter(q => !q.asLand && (q.token || !(q.card.a.mv || 0))).sort((x, y) => (y.token ? 1 : 0) - (x.token ? 1 : 0))) { g._sacStats = { mv: 0, n: 1 }; if (bestTutorTarget(g, f.tutor)) { v = q; break; } }          // the autopilot only gives up a token or a mana value 0 artifact (a Treasure), and only when the search finds one
+          g._sacStats = prevSt;
+          if (g.ask && !g.dry) v = decide(g, { kind: 'sacrifice', what: 'noncreature artifact', ability: 'Iron Man', options: cands, def: v, source });
+          if (!v || !cands.includes(v)) break;
+          g._sacStats = { p: 0, t: 0, mv: v.token ? 0 : (v.card.a.mv || 0), n: 1 };
+          sacEvent(g, v, ev); leavePerm(g, v, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}sacrificed ${v.card.name}`, source });
+          tutor(g, f.tutor, ev, source); break; }
+        case 'sacManyTutor': {          // The Hunger Tide Rises IV (CT44): sacrifice any number of creatures, then a creature card with mana value up to that number (library and/or graveyard) onto the battlefield
+          const cands = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased), prevSt = g._sacStats;
+          const order = cands.filter(q => !q.card.commander).sort((x, y) => creatureValue(g, x) - creatureValue(g, y));
+          let pick = [], bestGain = -Infinity;
+          for (let k = 0; k <= order.length; k++) {          // the autopilot: the cheapest k creatures, the k that gains the most (and at least 2 when something is given up)
+            g._sacStats = { p: 0, t: 0, mv: 0, n: k }; const t = bestTutorTarget(g, f.tutor); if (!t) continue;
+            const gain = cardValue(t.inst.card) - order.slice(0, k).reduce((sum, q) => sum + creatureValue(g, q), 0);
+            if (gain > bestGain && (k === 0 || gain >= 2)) { bestGain = gain; pick = order.slice(0, k); }
+          }
+          g._sacStats = prevSt;
+          if (g.ask && !g.dry && cands.length) { const r = decide(g, { kind: 'target', what: 'sacMany', multi: true, pick: cands.length, upTo: true, min: 0, options: cands, def: pick, source }); if (Array.isArray(r)) pick = r.filter(q => cands.includes(q)); }
+          for (const q of pick) sacEvent(g, q, ev);
+          for (const q of pick) leavePerm(g, q, ev); flushLeaves(g, ev);
+          g._sacStats = { p: 0, t: 0, mv: 0, n: pick.length };
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}sacrificed ${pick.length} creature${pick.length === 1 ? '' : 's'}${pick.length ? ' (' + pick.map(q => q.card.name).join(', ') + ')' : ''}`, source });
+          if (!bestTutorTarget(g, f.tutor)) { shuffle(g.library, g.rnd); ev.push({ type: 'note', text: 'Searched the library: nothing to find', source }); break; }
+          tutor(g, f.tutor, ev, source); break; }
         case 'sacTutorUp': {          // Prime Speaker Vannifar: sacrifice another creature, fetch a creature with mana value 1 more onto the battlefield
           const pk = sacUpPick(g, source); if (!pk || (g.ask && !askUse(g, `sacrifice ${pk.v.card.name} for ${pk.t.card.name}`, 'Prime Speaker Vannifar', source, pk.v))) break;
           const mv = pk.v.token ? 0 : (pk.v.card.a.mv || 0); leavePerm(g, pk.v, ev); flushLeaves(g, ev); sacEvent(g, pk.v, ev);
@@ -12522,6 +12551,7 @@
   function sagaChapter1(txt) {
     if (/^(?:~|this creature) gains "whenever (?:~|this creature) deals combat damage to a player, that player loses the game\."$/i.test(txt)) return { fx: [{ type: 'odinWin' }] };          // Summon: Primal Odin
     if (/^put all creature cards from all graveyards onto the battlefield under your control/i.test(txt)) return { fx: [{ type: 'massReanimate' }] };
+    if (/^sacrifice any number of creatures\. search your library and\/or graveyard for a creature card with mana value less than or equal to the number of creatures sacrificed this way and put it onto the battlefield\. if you search your library this way, shuffle\.?$/i.test(txt)) { const sp = searchSpec('creature card with mana value less than or equal to the number of creatures sacrificed this way'); return { fx: [{ type: 'sacManyTutor', tutor: { type: 'tutor', filters: sp.filters, alts: sp.alts, yard: true, dest: 'battlefield', words: 'a creature card with mana value up to the number of creatures sacrificed' } }] }; }          // The Hunger Tide Rises IV (CT44)
     const fx = []; let m;
     if (/^exile (?:this saga|~), then return it to the battlefield transformed under your control/i.test(txt)) return { fx: [{ type: 'transform' }] };
     const kws = t => kwList(String(t || '').replace(/\band\b/g, ','));
@@ -13686,7 +13716,9 @@
       while (tail) {          // the words after "card"
         if ((mm = tail.match(/^with mana value (\d+|x) or less\b/i))) base.forEach(b => { b.mvMax = /x/i.test(mm[1]) ? 'X' : +mm[1]; });
         else if ((mm = tail.match(/^with mana value less than or equal to (?:the number of lands you control|your devotion to (white|blue|black|red|green))$/i))) base.forEach(b => { b.mvMax = mm[1] ? 'DEVO' + SD_COLORS[mm[1].toLowerCase()] : 'LANDS'; });          // Beseech the Queen, Grim Servant
-        else if ((mm = tail.match(/^with mana value equal to 1 plus the sacrificed creature's mana value$/i)) && base.every(b => b.all.includes('creature'))) base.forEach(b => { b.mvEq = 'SAC1'; });          // Neoform (the sacrifice is its additional cost: g._sacStats)
+        else if ((mm = tail.match(/^with mana value equal to 1 plus the sacrificed (creature|artifact)'s mana value$/i)) && base.every(b => b.all.includes(mm[1].toLowerCase()))) base.forEach(b => { b.mvEq = 'SAC1'; });          // Iron Man: the sacrificed artifact's too
+        else if ((mm = tail.match(/^with mana value less than or equal to the number of creatures sacrificed this way$/i)) && base.every(b => b.all.includes('creature'))) base.forEach(b => { b.mvMax = 'SACN'; });          // The Hunger Tide Rises (g._sacStats.n: counted as they are sacrificed)
+        else if ((mm = tail.match(/^that shares a colou?r with a legendary creature you control$/i))) base.forEach(b => { b.shareLeg = true; });          // Ringsight: a colour of any legendary creature you control (none = nothing is legal)          // Neoform (the sacrifice is its additional cost: g._sacStats)
         else if ((mm = tail.match(/^with mana value (\d+) or greater\b/i))) base.forEach(b => { b.mvMin = +mm[1]; });
         else if ((mm = tail.match(/^(?:with|that has|that have) mana value (\d+)(?!\d| or)/i))) base.forEach(b => { b.mvEq = +mm[1]; });
         else if ((mm = tail.match(/^with (power|toughness) (\d+) or less\b/i))) base.forEach(b => { b[mm[1].toLowerCase() === 'power' ? 'powMax' : 'touMax'] = +mm[2]; });
@@ -13699,7 +13731,7 @@
     }
     if (!alts.length) return null;
     const typeUnion = alts.every(a => a.all.some(w => SD_LEGACY.has(w) || w === 'land')) ? [...new Set([].concat(...alts.map(a => a.all.filter(w => SD_LEGACY.has(w) || w === 'land'))))] : [];
-    const plain = a => (a.mvMax == null || typeof a.mvMax === 'number' || a.mvMax === 'X') && !a.not.length && !a.sub.length && !a.names && !a.colorless && a.mvMin == null && a.mvEq == null && a.powMax == null && a.touMax == null && !a.kw && !a.all.some(w => !SD_LEGACY.has(w));
+    const plain = a => (a.mvMax == null || typeof a.mvMax === 'number' || a.mvMax === 'X') && !a.not.length && !a.sub.length && !a.names && !a.colorless && a.mvMin == null && a.mvEq == null && a.powMax == null && a.touMax == null && !a.kw && !a.shareLeg && !a.all.some(w => !SD_LEGACY.has(w));
     const legacy = alts.length === 1 ? plain(alts[0]) && alts[0].all.length <= 1 : alts.every(a => plain(a) && a.all.length === 1 && !a.colors && a.mvMax === alts[0].mvMax);          // "an instant or sorcery card with mana value 2 or less": the old maxMv reads it
     const landSimple = alts.every(a => !a.not.length && !a.names && !a.colorless && !a.colors && a.mvMax == null && a.mvMin == null && a.mvEq == null && a.powMax == null && a.touMax == null && !a.kw && a.all.length && a.all.every(w => w === 'land' || w === 'basic') && a.all.includes('land') && a.sub.every(w => SD_LANDS.has(w)) || (!a.not.length && a.all.length === 0 && a.sub.length && a.sub.every(w => SD_LANDS.has(w)) && !a.names && !a.colors && a.mvMax == null && a.mvMin == null && a.mvEq == null && !a.kw))
       || (alts.length === 1 && alts[0].all.length === 1 && alts[0].all[0] === 'basic' && alts[0].sub.length && alts[0].sub.every(w => SD_LANDS.has(w)));          // "a basic Forest", "a Plains or Island card"
@@ -13713,8 +13745,9 @@
       for (const w of al.not) if (w === 'creature' ? (tw.has('creature') || a.creatureOffField) : tw.has(w)) return false;
       if (al.colors && !al.colors.some(x => colorsOf(g, c).includes(x))) return false;
       if (al.colorless && colorsOf(g, c).length) return false;
+      if (al.shareLeg) { const lc = new Set(); for (const q of g.battlefield) if (isCreaturePerm(q) && !q.phased && q.card.a.isLegendary) colorsOf(g, q.card).forEach(x => lc.add(x)); if (!colorsOf(g, c).some(x => lc.has(x))) return false; }          // Ringsight
       const mv = a.mv || 0;
-      if (al.mvMax != null && mv > (al.mvMax === 'X' ? (g.xValue || 0) : al.mvMax === 'LANDS' ? g.battlefield.filter(q => q.asLand && !q.phased).length : /^DEVO/.test(al.mvMax) ? devotionTo(g, al.mvMax[4]) : al.mvMax)) return false;
+      if (al.mvMax != null && mv > (al.mvMax === 'X' ? (g.xValue || 0) : al.mvMax === 'LANDS' ? g.battlefield.filter(q => q.asLand && !q.phased).length : /^DEVO/.test(al.mvMax) ? devotionTo(g, al.mvMax[4]) : al.mvMax === 'SACN' ? (g._sacStats && g._sacStats.n) || 0 : al.mvMax)) return false;
       if (al.mvMin != null && mv < al.mvMin) return false;
       if (al.mvEq != null && mv !== (al.mvEq === 'SAC1' ? 1 + ((g._sacStats && g._sacStats.mv) || 0) : al.mvEq)) return false;
       if (al.powMax != null && !(a.isCreature && a.power <= al.powMax)) return false;

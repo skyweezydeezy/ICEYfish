@@ -61,7 +61,7 @@ check('a card named: only that card', eq(found(S('a card named Sol Ring'), ...AL
 { const g = fresh(); lib(g, 'Sol Ring', 'Forest', 'Mind Stone'); g.battlefield.push({ iid: 900, card: card('Forest'), asLand: true }, { iid: 901, card: card('Forest'), asLand: true });
   const bq = fxOf(S('a card with mana value less than or equal to the number of lands you control')); lib(g, 'Sol Ring', 'Forest', 'Mind Stone', 'Woodland Bellower');
   check('Beseech the Queen style: mana value up to the number of lands you control (2)', eq(G.tutorOptions(g, bq).map(i => i.card.name).sort(), ['Forest', 'Mind Stone', 'Sol Ring'])); }
-check("Aang's Journey (kicked: a basic land and a Shrine) reads partial, not ok", L.engine().analyze(Object.assign({ qty: 1 }, L.db().byName.get("Aang's Journey")), ['W', 'U', 'B', 'R', 'G']).coverage.some(r => /search your library/i.test(r.text) && r.status === 'partial'));
+check("Aang's Journey (kicked: a basic land and a Shrine) reads ok now: the kicked search is built (teach-ct44)", L.engine().analyze(Object.assign({ qty: 1 }, L.db().byName.get("Aang's Journey")), ['W', 'U', 'B', 'R', 'G']).coverage.every(r => r.status === 'ok'));
 
 // ---- readings that were already right stay as they were
 check('a plain "a creature card" is unchanged (filters only)', (f => f.filters[0] === 'creature' && !f.alts)(fxOf(S('a creature card'))));
@@ -70,12 +70,12 @@ check('creature card with mana value X or less keeps maxMv X', fxOf(S('a creatur
 check('Auratouched Mage still searches for an Aura that could enchant it', (f => f.subtype === 'Aura' && f.auraFor === 'creature')(fxOf('Search your library for an Aura card that could enchant it. If Auratouched Mage is still on the battlefield, put that Aura card onto the battlefield attached to it. Otherwise, reveal the Aura card and put it into your hand. Then shuffle.')));
 
 // ---- an unreadable qualifier no longer reads ok
-for (const [d, why] of [['a card that shares a color with a legendary creature you control', 'shares a colour'], ['a card with a funny quality', 'unknown words'], ['an artifact card with mana value equal to 1 plus the sacrificed artifact\'s mana value', 'dynamic value']]) {
+for (const [d, why] of [['a card with a funny quality', 'unknown words'], ['a card that shares a color with the sacrificed creature', 'a colour limit the reader cannot name'], ['an artifact card with mana value equal to the number of cards in your hand', 'dynamic value it cannot name']]) {          // (CT44 built "shares a colour with a legendary creature you control" and "1 plus the sacrificed artifact's mana value")
   const r = G.parseEffects(S(d));
   check(`unreadable (${why}) is approx, not ok`, r.approx === true, JSON.stringify(r).slice(0, 120));
 }
 check('a readable one is not approx', G.parseEffects(S('a Goblin card')).approx === false);
-check('Ringsight reads partial', (c => (c.a || c).coverage.some(r => /search your library/i.test(r.text) && r.status === 'partial'))(L.engine().analyze(Object.assign({ qty: 1 }, L.db().byName.get('Ringsight')), ['W', 'U', 'B', 'R', 'G'])));
+check('Ringsight reads ok now: the colour-sharing search is built (teach-ct44)', (c => (c.a || c).coverage.every(r => r.status === 'ok'))(L.engine().analyze(Object.assign({ qty: 1 }, L.db().byName.get('Ringsight')), ['W', 'U', 'B', 'R', 'G'])));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
