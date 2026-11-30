@@ -766,7 +766,12 @@
     m = text.match(/(~|target creature(?: you control)?|it) gets \+(\d+|x)\/\+(\d+|x)(?: and gains ([a-z ,]+?))? until end of turn/i);
     if (m) fx.push(Object.assign({ type: 'pumpOne', self: m[1] === '~' || m[1] === 'it', p: num(m[2]), t: num(m[3]), keywords: kwList(m[4]) }, m[1] !== '~' && m[1] !== 'it' && /\. untap it\.?$/i.test(text) ? { untap: true } : {}));          // T-145: Shore Up
 
-    if (/search your library for[^.]*(land|Forest|Island|Swamp|Mountain|Plains) cards?/i.test(text)) {
+    const sfull = (text.match(/search your library(?: and\/or graveyard)? for (?:a|an|one) ([^,.]*)/i) || [])[1], ssd = sfull ? searchSpec(sfull) : null;          // tutor filter: every qualifier of "a Goblin card", "a noncreature artifact card" ... is read, or the line is not ok
+    const sauraT = /^an aura card that could enchant (?:it|this creature|~)\b/i.test((sfull || '').trim()) || /search your library for an aura card that could enchant (?:it|this creature)\./i.test(text);
+    const sramp = /search your library for[^.]*(land|Forest|Island|Swamp|Mountain|Plains) cards?/i.test(text) && !(ssd && !ssd.landSimple);
+    const sTwo = /for an? (basic )?(Forest|Island|Swamp|Mountain|Plains) card and an? (basic )?(Forest|Island|Swamp|Mountain|Plains) card/i.test(text);
+    if (!sauraT && !sTwo && (!ssd && sfull || [...text.matchAll(/search your library(?: and\/or graveyard)? for (?:a|an|one) ([^,.]*)/gi)].some(x => !searchSpec(x[1])))) approx = true;          // a qualifier the search reader does not understand: never an 'ok' line that finds the wrong card
+    if (sramp) {
       const sentence = (text.match(/search your library for[^]*?(?:\.|$)[^]*?(?:\.|$)/i) || [text])[0];
       let n = 1;
       const um = sentence.match(/(up to )?(a|one|two|three|four) [^.]*?(land|Forest|Island|Swamp|Mountain|Plains) cards?/i);
@@ -792,8 +797,9 @@
       const dest = /\bon top\b/i.test(text) ? 'top' : /onto the battlefield/i.test(text) ? 'battlefield' : 'hand';
       const colors = [['white', 'W'], ['blue', 'U'], ['black', 'B'], ['red', 'R'], ['green', 'G']].filter(([w]) => new RegExp('\\b' + w + '\\b').test(words)).map(([, c]) => c);          // "a green creature card" (Natural Order)
       const tf = Object.assign({ type: 'tutor', filters, dest }, colors.length ? { colors } : {});
+      if (ssd && !ssd.legacy && !sauraT) { delete tf.colors; tf.filters = ssd.filters; tf.alts = ssd.alts; tf.words = (/^[aeiou]/i.test(sfull) ? 'an ' : 'a ') + sfull.replace(/\s+and (?:exile|reveal|cast|put)\b.*$/i, ''); if (/onto the battlefield tapped/i.test(text)) tf.tapped = true; }          // a Goblin card, a noncreature artifact card, an Aura or Equipment card, a card with mana value 3: the whole description is kept (searchSpec)
       if (/^an aura card that could enchant (?:it|this creature|~)\b/i.test((m[1] || '').trim() + 'card') || /search your library for an aura card that could enchant (?:it|this creature)\./i.test(text)) { tf.subtype = 'Aura'; tf.auraFor = 'creature'; if (/put that aura card onto the battlefield attached to it/i.test(text)) tf.auraAttach = true; }          // T-145 Auratouched Mage
-      const mvm = (m[1] || '').match(/with mana value (x|\d+) or less/i) || text.match(/card with mana value (x|\d+) or less/i);
+      const mvm = tf.alts ? null : (m[1] || '').match(/with mana value (x|\d+) or less/i) || text.match(/card with mana value (x|\d+) or less/i);
       if (mvm) tf.maxMv = /x/i.test(mvm[1]) ? 'X' : +mvm[1];                                                   // Finale of Devastation: mana value X or less
       if (mvm && /x/i.test(mvm[1]) && /where x is 2 plus the sacrificed creature's mana value/i.test(text)) tf.maxMv = 'SAC2';          // Eldritch Evolution
       if (/search your library and\/or graveyard/i.test(text)) tf.yard = true;                                  // ...and it may come from the graveyard
@@ -1163,7 +1169,7 @@
       { let bm;
         if (/^whenever ~ deals damage to a player, you may put a goblin permanent card from your hand onto the battlefield\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: '~', fx: [{ type: 'cheatFromHand', n: 1, filter: 'goblin' }], text: raw }); rec.status = 'ok'; continue; }          // Goblin Lackey
         if (/^as long as the top card of your library is a goblin card, ~ has all activated abilities of that card\.?$/i.test(line)) { a.snoop = 'goblin'; rec.status = 'ok'; continue; }          // Conspicuous Snoop
-        if ((bm = line.match(/^((?:\{[^}]+\})+), \{t\}: search your library for a goblin permanent card, put it onto the battlefield, then shuffle\.?$/i))) { a.activated.push({ cost: parseCost(bm[1]), tap: true, fx: [{ type: 'tutor', filters: ['goblin'], dest: 'battlefield' }], text: raw }); rec.status = 'ok'; continue; }          // Moggcatcher
+        if ((bm = line.match(/^((?:\{[^}]+\})+), \{t\}: search your library for a goblin permanent card, put it onto the battlefield, then shuffle\.?$/i))) { a.activated.push({ cost: parseCost(bm[1]), tap: true, fx: [{ type: 'tutor', filters: ['goblin'], permanent: true, dest: 'battlefield' }], text: raw }); rec.status = 'ok'; continue; }          // Moggcatcher
         if (/^when ~ enters, search your library for any number of goblin cards, reveal them, then shuffle and put those cards on top in any order\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'stackTop', filter: 'goblin' }], text: raw }); rec.status = 'ok'; continue; }          // Goblin Recruiter
         if (/^sacrifice another creature or artifact: ~ deals damage equal to 2 plus the sacrificed permanent's mana value to any target\.?$/i.test(line) && /^Boast/i.test(raw)) { a.bombardiers = true; rec.status = 'ok'; continue; }          // Broadside Bombardiers
         if (/^whenever you cast an instant or sorcery spell that targets only ~, copy that spell for each other creature you control that the spell could target/i.test(line)) { a.zada = true; rec.status = 'ok'; continue; }          // Zada: pumps that target one creature (pumpOne) aim at Zada and are copied for the rest          // Zada, Hedron Grinder: its copies are not made (a pump on Zada stays one pump)
@@ -3024,10 +3030,10 @@
           const base = mk[1].trim(), inst0 = /\binstead\.?$/i.test(mk[2]);
           const kt = mk[2].replace(/,? instead\.?$/i, '').replace(/^instead,? /i, '').replace(/^it deals (\w+) damage$/i, '~ deals $1 damage to any target').replace(/^that creature/i, 'target creature');
           const nCopies = kt.match(/^create (\w+) of those tokens/i);
-          const kick = nCopies ? Array.from({ length: num(nCopies[1]) }, () => ({ type: 'copyToken', target: true })) : parseEffects(kt).fx;
+          const kr = nCopies ? null : parseEffects(kt), kick = nCopies ? Array.from({ length: num(nCopies[1]) }, () => ({ type: 'copyToken', target: true })) : kr.fx;
           const bfx = base ? parseEffects(base).fx : [];
           if (inst0) a.spellFx.push({ type: 'kickSwap', base: bfx, kick }); else { a.spellFx.push(...bfx); if (kick.length) a.spellFx.push({ type: 'ifKicked', fx: kick }); }
-          rec.status = kick.length ? 'ok' : bfx.length ? 'partial' : 'ignored'; if (!kick.length && bfx.length) rec.tag = 'approx';
+          rec.status = kick.length ? (kr && kr.approx && kr.fx.some(f => f.type === 'ramp' || f.type === 'tutor') ? 'partial' : 'ok') : bfx.length ? 'partial' : 'ignored'; if (rec.status === 'partial') rec.tag = 'approx';          // an unread search qualifier in the kicked half (Aang's Journey: a Shrine card too) is not ok
           continue;
         }
         if ((mk = line.match(/^(when [^,]+ enters|when you cast this spell), if [^,]+ was kicked, (.*)$/i))) {
@@ -13646,6 +13652,94 @@
     const yardFatty = g.graveyard.some(i => i.card.a.isCreature && reanimateValue(g, i) >= 10), reanimInHand = g.hand.some(isRe);
     return { roles, names, lands, mana, tokenMaker, yardFatty, reanimInHand };
   }
+  // Tutor filter: the words of "search your library for a <qualifiers> card" read into alternatives (searchSpec) and checked on a card (altsMatch).
+  // Each alternative needs ALL of its words: all (types and supertypes: "legendary creature"), sub (creature/land/artifact types, a Changeling fits any creature type: "Goblin"),
+  // none of not ("noncreature"), one of colors, colorless, a mana value / power / toughness limit, a keyword, a name. null = a word the reader does not understand.
+  const SD_TYPES = new Set(['creature', 'artifact', 'enchantment', 'instant', 'sorcery', 'planeswalker', 'land', 'battle', 'legendary', 'basic', 'snow', 'permanent']);
+  const SD_COLORS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+  const SD_LEGACY = new Set(['creature', 'artifact', 'enchantment', 'instant', 'sorcery', 'planeswalker', 'legendary']);          // what the old reader could keep: one of these words, OR-ed
+  const SD_LANDS = new Set(['forest', 'island', 'swamp', 'mountain', 'plains']);
+  function searchSpec(desc) {
+    const d = String(desc || '').replace(/\s+and (?:exile|reveal|cast|put)\b.*$/i, '').replace(/\band\/or\b/gi, 'or').trim();
+    if (!d || /\band an?\b/i.test(d)) return null;          // "a Forest card and a Plains card" is two searches: its own reader
+    const alts = [];
+    for (const seg of d.split(/(?:\s+or an?|(?<=\bcards?)\s+or)\s+/i)) {          // "an X card or a Y card", "a basic land card or Gate card"
+      const cm = seg.match(/^(.*?)\bcards?\b(.*)$/i), pre = cm ? cm[1].trim() : seg.trim(); let tail = cm ? cm[2].trim() : '';
+      const groups = pre ? pre.split(/\s+or\s+/i) : [''], base = []; let colorsPend = null;
+      for (const grp of groups) {
+        const spec = { all: [], sub: [], not: [] }, words = grp.split(/\s+/).filter(Boolean);
+        if (words.length && words.every(w => SD_COLORS[w.toLowerCase()])) { colorsPend = (colorsPend || []).concat(words.map(w => SD_COLORS[w.toLowerCase()])); continue; }          // "red or white instant card"
+        for (const w of words) {
+          const lw = w.toLowerCase();
+          if (SD_COLORS[lw]) spec.colors = (spec.colors || []).concat(SD_COLORS[lw]);
+          else if (lw === 'colorless') spec.colorless = true;
+          else if (SD_TYPES.has(lw)) spec.all.push(lw);
+          else if (/^non-?[a-z]+$/.test(lw)) spec.not.push(lw.replace(/^non-?/, ''));
+          else if (/^[A-Z][a-z]+$/.test(w)) spec.sub.push(lw);
+          else return null;
+        }
+        if (colorsPend) { spec.colors = (spec.colors || []).concat(colorsPend); colorsPend = null; }
+        base.push(spec);
+      }
+      if (colorsPend) return null;
+      let mm;
+      while (tail) {          // the words after "card"
+        if ((mm = tail.match(/^with mana value (\d+|x) or less\b/i))) base.forEach(b => { b.mvMax = /x/i.test(mm[1]) ? 'X' : +mm[1]; });
+        else if ((mm = tail.match(/^with mana value less than or equal to (?:the number of lands you control|your devotion to (white|blue|black|red|green))$/i))) base.forEach(b => { b.mvMax = mm[1] ? 'DEVO' + SD_COLORS[mm[1].toLowerCase()] : 'LANDS'; });          // Beseech the Queen, Grim Servant
+        else if ((mm = tail.match(/^with mana value equal to 1 plus the sacrificed creature's mana value$/i)) && base.every(b => b.all.includes('creature'))) base.forEach(b => { b.mvEq = 'SAC1'; });          // Neoform (the sacrifice is its additional cost: g._sacStats)
+        else if ((mm = tail.match(/^with mana value (\d+) or greater\b/i))) base.forEach(b => { b.mvMin = +mm[1]; });
+        else if ((mm = tail.match(/^(?:with|that has|that have) mana value (\d+)(?!\d| or)/i))) base.forEach(b => { b.mvEq = +mm[1]; });
+        else if ((mm = tail.match(/^with (power|toughness) (\d+) or less\b/i))) base.forEach(b => { b[mm[1].toLowerCase() === 'power' ? 'powMax' : 'touMax'] = +mm[2]; });
+        else if ((mm = tail.match(/^with (flash|flying|haste|reach|trample|lifelink|deathtouch|vigilance|menace|defender)\b/i))) base.forEach(b => { b.kw = mm[1].toLowerCase(); });
+        else if ((mm = tail.match(/^named (.+)$/i))) { base.forEach(b => { b.names = mm[1].split(/\s+or\s+/i).map(x => x.trim().toLowerCase()); }); tail = ''; break; }
+        else return null;
+        tail = tail.slice(mm[0].length).trim();
+      }
+      alts.push(...base);
+    }
+    if (!alts.length) return null;
+    const typeUnion = alts.every(a => a.all.some(w => SD_LEGACY.has(w) || w === 'land')) ? [...new Set([].concat(...alts.map(a => a.all.filter(w => SD_LEGACY.has(w) || w === 'land'))))] : [];
+    const plain = a => (a.mvMax == null || typeof a.mvMax === 'number' || a.mvMax === 'X') && !a.not.length && !a.sub.length && !a.names && !a.colorless && a.mvMin == null && a.mvEq == null && a.powMax == null && a.touMax == null && !a.kw && !a.all.some(w => !SD_LEGACY.has(w));
+    const legacy = alts.length === 1 ? plain(alts[0]) && alts[0].all.length <= 1 : alts.every(a => plain(a) && a.all.length === 1 && !a.colors && a.mvMax === alts[0].mvMax);          // "an instant or sorcery card with mana value 2 or less": the old maxMv reads it
+    const landSimple = alts.every(a => !a.not.length && !a.names && !a.colorless && !a.colors && a.mvMax == null && a.mvMin == null && a.mvEq == null && a.powMax == null && a.touMax == null && !a.kw && a.all.length && a.all.every(w => w === 'land' || w === 'basic') && a.all.includes('land') && a.sub.every(w => SD_LANDS.has(w)) || (!a.not.length && a.all.length === 0 && a.sub.length && a.sub.every(w => SD_LANDS.has(w)) && !a.names && !a.colors && a.mvMax == null && a.mvMin == null && a.mvEq == null && !a.kw))
+      || (alts.length === 1 && alts[0].all.length === 1 && alts[0].all[0] === 'basic' && alts[0].sub.length && alts[0].sub.every(w => SD_LANDS.has(w)));          // "a basic Forest", "a Plains or Island card"
+    return { alts, filters: typeUnion, legacy, landSimple };
+  }
+  function altsMatch(g, alts, i) {
+    const c = i.card, a = c.a, tl = lowerType(c), tw = new Set(tl.split(/[^a-z']+/).filter(Boolean)), cng = !!(a.isCreature && (c.keywords || []).includes('Changeling'));
+    return alts.some(al => {
+      for (const w of al.all) { if (w === 'permanent' ? !a.isPermanent : w === 'creature' ? !(tw.has('creature') || a.creatureOffField) : !tw.has(w)) return false; }
+      for (const w of al.sub) if (!tw.has(w) && !cng) return false;
+      for (const w of al.not) if (w === 'creature' ? (tw.has('creature') || a.creatureOffField) : tw.has(w)) return false;
+      if (al.colors && !al.colors.some(x => colorsOf(g, c).includes(x))) return false;
+      if (al.colorless && colorsOf(g, c).length) return false;
+      const mv = a.mv || 0;
+      if (al.mvMax != null && mv > (al.mvMax === 'X' ? (g.xValue || 0) : al.mvMax === 'LANDS' ? g.battlefield.filter(q => q.asLand && !q.phased).length : /^DEVO/.test(al.mvMax) ? devotionTo(g, al.mvMax[4]) : al.mvMax)) return false;
+      if (al.mvMin != null && mv < al.mvMin) return false;
+      if (al.mvEq != null && mv !== (al.mvEq === 'SAC1' ? 1 + ((g._sacStats && g._sacStats.mv) || 0) : al.mvEq)) return false;
+      if (al.powMax != null && !(a.isCreature && a.power <= al.powMax)) return false;
+      if (al.touMax != null && !(a.isCreature && a.toughness <= al.touMax)) return false;
+      if (al.kw && !((c.keywords || []).some(k => k.toLowerCase() === al.kw) || new RegExp('(?:^|\\n)' + al.kw + '\\b', 'i').test(c.oracle_text || ''))) return false;
+      if (al.names && !al.names.includes((c.name || '').toLowerCase()) && !al.names.includes((c.name || '').split(' // ')[0].toLowerCase())) return false;
+      return true;
+    });
+  }
+  // Can this card in the library (or graveyard) be found by this search? One rule for the autopilot's pick and a seated person's list.
+  function tutorLegal(g, f, i) {
+    if (!tutorMatches(i, f.filters)) return false;
+    if (f.alts && !altsMatch(g, f.alts, i)) return false;
+    if (f.colors && !f.colors.some(c => colorsOf(g, i.card).includes(c))) return false;
+    if (f.colorless && colorsOf(g, i.card).length) return false;          // T-145: Sanctum of Ugin, "a colorless creature card"
+    if (f.eqMv != null && (i.card.a.mv || 0) !== f.eqMv) return false;
+    if (f.manaCost && !f.manaCost.test(i.card.mana_cost || '')) return false;          // Urza's Saga III: a mana cost of {0} or {1}, not just mana value 0 or 1
+    if (f.notLand && i.card.a.isLand) return false;          // Prime Speaker Vannifar: exactly 1 more than the sacrificed creature
+    if (f.auraFor && !(/^enchant creature\b/im.test(i.card.oracle_text || '') && !/you don't control|an opponent controls|in a graveyard|that's attacking|tapped|nonland|artifact/i.test(((i.card.oracle_text || '').match(/^enchant [^\n]*/im) || [''])[0]))) return false;          // Auratouched Mage: an Aura that could enchant it
+    if (f.subtype && !subtypesOf(i.card).some(w => w.toLowerCase() === f.subtype.toLowerCase()) && !(i.card.a.isCreature && (i.card.keywords || []).includes('Changeling'))) return false;          // Demonic Counsel: a Demon card
+    if (f.maxMv != null && (i.card.a.mv || 0) > (f.maxMv === 'X' ? (g.xValue || 0) : f.maxMv === 'SAC2' ? 2 + ((g._sacStats && g._sacStats.mv) || 0) : f.maxMv)) return false;
+    if (tutorExtraOut(g, f, i)) return false;
+    if (f.permanent && (!i.card.a.isPermanent || i.card.a.isLand && !f.lands)) return false;
+    return true;
+  }
   function tutorMatches(inst, filters) {
     if (!filters || !filters.length) return true;
     const a = inst.card.a, tl = (inst.card.type_line || '').toLowerCase();
@@ -13663,17 +13757,7 @@
     const chooser = g._agent || g, ctx = tutorContext(chooser);
     let best = null, bs = -Infinity;
     for (const i of (f.yard ? g.library.concat(g.graveyard) : g.library)) {
-      if (!tutorMatches(i, f.filters)) continue;
-      if (f.colors && !f.colors.some(c => colorsOf(g, i.card).includes(c))) continue;
-      if (f.colorless && colorsOf(g, i.card).length) continue;          // T-145: Sanctum of Ugin, "a colorless creature card"
-      if (f.eqMv != null && (i.card.a.mv || 0) !== f.eqMv) continue;
-      if (f.manaCost && !f.manaCost.test(i.card.mana_cost || '')) continue;          // Urza's Saga III: a mana cost of {0} or {1}, not just mana value 0 or 1
-      if (f.notLand && i.card.a.isLand) continue;          // Prime Speaker Vannifar: exactly 1 more than the sacrificed creature
-      if (f.auraFor && !(/^enchant creature\b/im.test(i.card.oracle_text || '') && !/you don't control|an opponent controls|in a graveyard|that's attacking|tapped|nonland|artifact/i.test(((i.card.oracle_text || '').match(/^enchant [^\n]*/im) || [''])[0]))) continue;          // Auratouched Mage: an Aura that could enchant it
-      if (f.subtype && !subtypesOf(i.card).some(w => w.toLowerCase() === f.subtype.toLowerCase()) && !(i.card.a.isCreature && (i.card.keywords || []).includes('Changeling'))) continue;          // Demonic Counsel: a Demon card
-      if (f.maxMv != null && (i.card.a.mv || 0) > (f.maxMv === 'X' ? (g.xValue || 0) : f.maxMv === 'SAC2' ? 2 + ((g._sacStats && g._sacStats.mv) || 0) : f.maxMv)) continue;
-      if (tutorExtraOut(g, f, i)) continue;
-      if (f.permanent && (!i.card.a.isPermanent || i.card.a.isLand && !f.lands)) continue;
+      if (!tutorLegal(g, f, i)) continue;
       if (f.dest === 'battlefield' && i.card.a.cost && i.card.a.cost.x && i.card.a.isCreature && !(i.card.a.toughness > 0)) continue;          // a 0/0 that "enters with X counters": put onto the battlefield without being cast, X is 0 and it dies
       const s = f.biggest ? (i.card.a.mv || 0) + tutorScore(chooser, i, ctx) * 0.001 : tutorScore(chooser, i, ctx);          // Natural Order: the biggest one
       if (s > bs) { bs = s; best = i; }
@@ -17523,7 +17607,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     k.wheel = T(/each player discards their hand, then draws seven cards/i);          // Wheel of Fortune
     // one spell and a card that punishes
     k.approach = a.spellFx.some(f => f.cond && f.cond.kind === 'secondCast');          // Approach of the Second Sun
-    k.anyTutor = [a.spellFx].concat(a.triggers.map(x => x.fx), a.activated.map(x => x.fx)).some(fx => (fx || []).some(f => f.type === 'tutor' && (!(f.filters || []).length || (f.filters || []).includes('sorcery')) && f.dest !== 'battlefield'));
+    k.anyTutor = [a.spellFx].concat(a.triggers.map(x => x.fx), a.activated.map(x => x.fx)).some(fx => (fx || []).some(f => f.type === 'tutor' && !f.alts && (!(f.filters || []).length || (f.filters || []).includes('sorcery')) && f.dest !== 'battlefield'));
     k.peer = T(/target player draws cards equal to half the number of cards in their library/i);          // Peer into the Abyss
     const od = t.match(/whenever an opponent draws a card, [^.]*?(?:deals? (\d+) damage to (?:that player|them)|(?:that player|they) loses? (\d+) life)/i);
     k.oppDrawPing = od ? +(od[1] || od[2]) : 0;          // Nekusar, Underworld Dreams, Sheoldred, Razorkin Needlehead
@@ -20341,7 +20425,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return null;
   }
   function decide(g, d) { if (!g.ask || g.dry) return d.def; const r = g.ask(g, d); return r === undefined ? d.def : r; }
-  function tutorOptions(g, f) { return (f.yard ? g.library.concat(g.graveyard) : g.library).filter(i => tutorMatches(i, f.filters) && !(f.colorless && colorsOf(g, i.card).length) && !(f.maxMv != null && (i.card.a.mv || 0) > f.maxMv) && !tutorExtraOut(g, f, i) && !(f.eqMv != null && (i.card.a.mv || 0) !== f.eqMv) && !(f.manaCost && !f.manaCost.test(i.card.mana_cost || '')) && !(f.notLand && i.card.a.isLand) && !(f.permanent && (!i.card.a.isPermanent || i.card.a.isLand && !f.lands))); }          // (the seated person's search fan: the same rules as the autopilot's)
+  function tutorOptions(g, f) { return (f.yard ? g.library.concat(g.graveyard) : g.library).filter(i => tutorLegal(g, f, i)); }          // (the seated person's search fan: the same rules as the autopilot's, tutorLegal)
   function pickSearch(g, t, f, source) { if (t && g.ask) t.inst = decide(g, { kind: 'search', options: tutorOptions(g, f), def: t.inst, f, source }); return t; }
   // Jeska's Will and the other "Will" cards: with a commander of yours on the battlefield a person may choose one mode or both (both,
   // the autopilot's play, is the default). Only the cards whose two modes are one effect each; without a commander the engine plays both
@@ -20583,7 +20667,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, removePerm, applyEffects, damageOpp,
     topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, starfieldSync, fxTable, fxList, landFx, landIs, colorsOf, typesOf, matchesPerm, moonOf, nextTs, switchPT, layers: { LAYER_ORDER, order: layerOrder, evaluate: evaluateLayers, dependsOn, cloneSt }, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
     topCastable, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
-    lockUpkeep, ghostTurn, castBlocked, abilBlocked, searchRule, comboLines, infiniteMana, bestTutorTarget, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,
+    lockUpkeep, ghostTurn, castBlocked, abilBlocked, searchRule, comboLines, infiniteMana, bestTutorTarget, searchSpec, altsMatch, tutorLegal, tutorOptions, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,
     comparePolicies, tribeOf, labChoices, LAB_CHOICES, pol, crackFetch, matchMonteCarlo, comparePoliciesPart, comparePoliciesMerge, matchMonteCarloPart, matchMonteCarloMerge, matchLog, linkMatch, matchOver, chooseBlocks,
     chooseAttackers, duel, canBlock, checkKill, flushLeaves, touch, sacrificeFoods, addCounters, temptRing, ringBearer, RING_TEXT, decide,
     payEnergy, tutorOptions, removalTargets, counterTarget, discardValue, maxHandSize, cleanupDiscard, newPod, podTurn, podTurnPre, podTurnPost, previewAttack, beginCombatOnly,
