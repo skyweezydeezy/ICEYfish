@@ -38,6 +38,7 @@ const putOn = (g, n) => { const p = G.enterWithTriggers(g, inst(g, n), {}, []); 
 const mana = (g, n) => { for (let i = 0; i < n; i++) g.floating.push({ src: null, colors: new Set(['W', 'U', 'B', 'R', 'G', 'C']), floating: true }); };
 const evs = (ev, t) => (ev || []).filter(e => e.type === t);
 const trig = (p, kind) => p.card.a.triggers.find(t => t.kinds.includes(kind));
+const ability = (p, t) => p.card.a.activated.find(x => x.fx.some(f => f.type === t));
 const squirrels = g => g.battlefield.filter(q => q.token && /Squirrel/.test(q.card.name + (q.card.type_line || '')));
 
 T('coverage', () => { for (const n of NAMES) { const bad = by(n).a.coverage.filter(r => r.status !== 'ok' && r.status !== 'neutral'); check(`${n}: every line ok or neutral`, !bad.length, bad.map(r => r.status + ' ' + r.text.slice(0, 50)).join(' / ')); } });
@@ -63,15 +64,18 @@ T('minstrel: other creatures get +X/+X for X Towns, not itself', () => {
   check('the Minstrel itself does not', G.powerOf(g, wm) === pm, G.powerOf(g, wm) + ' vs ' + pm);
 });
 
-T('yisan: each activation adds a verse counter and fetches a creature of that mana value', () => {
-  const [g] = duel(); const ys = putOn(g, 'Yisan, the Wanderer Bard'); const ab = ys.card.a.activated.find(x => x.fx.some(f => f.type === 'tc5Yisan')); check('the ability is read', !!ab && ab.tap);
+T('yisan: the verse counter is an activation cost (not copied with the ability); each activation fetches a creature of that mana value', () => {
+  const [g] = duel(); const ys = putOn(g, 'Yisan, the Wanderer Bard'); const ab = ability(ys, 'tc5Yisan'); check('the ability is read, the counter is a cost', !!ab && ab.tap && ab.verseCost);
   g.library = [inst(g, 'Forest'), inst(g, 'Homebrew Bear'), inst(g, 'Homebrew Cub'), inst(g, 'Forest')];
   G.applyEffects(g, ab.fx, ys, [], null);
-  check('first: a verse counter and the 1-drop', ys.other && ys.other.verse === 1 && g.battlefield.some(q => q.card.name === 'Homebrew Cub') && !g.battlefield.some(q => q.card.name === 'Homebrew Bear'), JSON.stringify(ys.other) + ' ' + g.battlefield.map(q => q.card.name));
-  G.applyEffects(g, ab.fx, ys, [], null);
-  check('second: two counters and the 2-drop', ys.other.verse === 2 && g.battlefield.some(q => q.card.name === 'Homebrew Bear'), JSON.stringify(ys.other));
-  const noMatch = g.library.length; G.applyEffects(g, ab.fx, ys, [], null);
-  check('third: the counter still goes on, nothing of mana value 3 to find', ys.other.verse === 3 && g.library.length === noMatch, ys.other.verse);
+  check('the resolving effect alone (a copy of the ability) puts no counter on it', !ys.other || !ys.other.verse, JSON.stringify(ys.other));
+  g.library = [inst(g, 'Forest'), inst(g, 'Homebrew Bear'), inst(g, 'Homebrew Cub'), inst(g, 'Forest')]; ys.other = null; mana(g, 3); G.useAbilities(g, []);
+  check('first activation: a verse counter and the 1-drop', ys.other && ys.other.verse === 1 && g.battlefield.some(q => q.card.name === 'Homebrew Cub') && !g.battlefield.some(q => q.card.name === 'Homebrew Bear'), JSON.stringify(ys.other));
+  ys.tapped = false; ys.actUsed = undefined; mana(g, 3); G.useAbilities(g, []);
+  check('second activation: two counters and the 2-drop', ys.other.verse === 2 && g.battlefield.some(q => q.card.name === 'Homebrew Bear'), JSON.stringify(ys.other));
+  const [h] = duel(); const y2 = putOn(h, 'Yisan, the Wanderer Bard'); h.library = [inst(h, 'Homebrew Cub'), inst(h, 'Forest')]; mana(h, 3);
+  const idx = G.abilityMenu(h, y2).findIndex(x => /Search your library/i.test(x.label)); G.useAbility(h, y2, idx);
+  check('a person paying it also gets the counter once', y2.other && y2.other.verse === 1 && h.battlefield.some(q => q.card.name === 'Homebrew Cub'), JSON.stringify(y2.other));
 });
 
 T('yidris: after it connects, a spell cast from your hand has cascade (once; not the next turn)', () => {
@@ -104,7 +108,6 @@ T('vohar: sacrifice it, cast an instant or sorcery from the graveyard this turn;
 });
 
 // ---------------------------------------------------------------- batch 2
-const ability = (p, t) => p.card.a.activated.find(x => x.fx.some(f => f.type === t));
 const oppLife = g => g.opp ? g.opp.life : 0;
 
 T('great goblin: counters on a Goblin, Orc or Army you control are 2 damage to the opponent; other creatures do not count', () => {
@@ -252,6 +255,53 @@ T('tetzin: a double-faced artifact entering mills three, an artifact may come to
   const [g2] = duel(); const te2 = putOn(g2, 'Tetzin, Gnome Champion // The Golden-Gear Colossus'); for (let i = 0; i < 5; i++) g2.graveyard.push(inst(g2, 'Homebrew Trinket'));
   G.applyEffects(g2, ab.fx, te2, [], null);
   check('five artifacts are not enough: it stays Tetzin', te2.card.name !== 'The Golden-Gear Colossus' && g2.graveyard.length >= 5, te2.card.name);
+});
+
+
+// ---------------------------------------------------------------- review fixes (Codex P2 findings on PR #282)
+T('review 1: the Colossus transforms another artifact in place (stays tapped, keeps counters)', () => {
+  const [g] = duel(); const col = putOn(g, 'Tetzin, Gnome Champion // The Golden-Gear Colossus'); G.transformPerm(g, col, []); const other = putOn(g, 'Tetzin, Gnome Champion // The Golden-Gear Colossus'); other.tapped = true; other.counters = 3; other.sick = false;
+  G.applyEffects(g, col.card.a.triggers.find(t => t.kinds.includes('attack')).fx, col, [], null);
+  check('the other one transformed but stayed tapped with its 3 counters, not summoning sick', other.card.name === 'The Golden-Gear Colossus' && other.tapped && other.counters === 3 && !other.sick, `${other.card.name} tapped ${other.tapped} counters ${other.counters} sick ${other.sick}`);
+});
+T('review 2: a Doctor milled by another effect earlier this turn can be copied', () => {
+  const [g] = duel(); const dr = inst(g, 'Homebrew Doctor'); g.library = [dr, inst(g, 'Forest')].concat(g.library.slice(0, 20));
+  G.applyEffects(g, [{ type: 'mill', n: 1 }], null, [], null);
+  check('the Doctor was milled', g.graveyard.includes(dr)); const doc14 = inst(g, 'The Fourteenth Doctor'); g.hand = [doc14]; g.library = g.library.filter(i => i !== dr && i.card.name !== 'Homebrew Doctor'); mana(g, 3); G.castCard(g, doc14, true);
+  check('it entered as a copy of the milled Doctor', g.battlefield.some(q => q.copyOf === 'Homebrew Doctor'), g.battlefield.map(q => q.card.name).join(','));
+});
+T('review 3: Yidris gives cascade to spells cast from the hand only, not to a spell cast through a play permission', () => {
+  const [g] = duel(); const yd = putOn(g, 'Yidris, Maelstrom Wielder'); G.applyEffects(g, trig(yd, 'combatDamage').fx, yd, [], null);
+  const rite = inst(g, 'Homebrew Rite'); g.graveyard = [rite]; G.grantPlay(g, rite, { until: 'turn', from: 'graveyard', backYard: true }); g.library = [inst(g, 'Homebrew Bolt'), inst(g, 'Forest')]; mana(g, 4);
+  const ev = G.castCard(g, rite, true) || [];
+  check('a spell cast from the graveyard has no cascade', !JSON.stringify(ev).includes('cascade'), JSON.stringify(ev.filter(e => e.type === 'note').map(e => e.text)).slice(0, 160));
+});
+T('review 4: Unctus loots once per tap even with Magda out', () => {
+  const MAGDA = card('Homebrew Magda', 'Legendary Creature — Dwarf', 'Whenever a Dwarf you control becomes tapped, create a Treasure token.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], power: '2', toughness: '2' });
+  const DW = card('Homebrew Blue Dwarf', 'Creature — Dwarf', '{T}: Add {U}.', { mana_cost: '{U}', cmc: 1, colors: ['U'], power: '1', toughness: '1' });
+  const SP = card('Homebrew Blue Draw', 'Sorcery', 'Draw a card.', { mana_cost: '{U}', cmc: 1, colors: ['U'] });
+  const d2 = G.buildDeck([find('Unctus, Grand Metatect'), MAGDA, DW, SP, FOREST], []); const p = G.newPod([d2, d2], [O, O], 5, ['you', 'them'], 0); const g = p.games[0];
+  g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.library = g.library.slice(0, 30);
+  const mk = n => { const c = d2.unique.find(x => x.name === n); const pp = G.enterWithTriggers(g, { iid: g.nextIid++, card: c }, {}, []); pp.sick = false; pp.tapped = false; pp.enteredTurn = 1; return pp; };
+  mk('Unctus, Grand Metatect'); mk('Homebrew Magda'); const dw = mk('Homebrew Blue Dwarf'); const sp = { iid: g.nextIid++, card: d2.unique.find(x => x.name === 'Homebrew Blue Draw') }; g.hand = [sp];
+  const l0 = g.library.length; G.castCard(g, sp, true);
+  check('the spell drew one and the tapped blue Dwarf looted once (2 cards, not 3)', dw.tapped && l0 - g.library.length === 2, 'drew ' + (l0 - g.library.length));
+});
+T('review 5: a person can activate Tayam with three +1/+1 counters (only the autopilot prefers other counters)', () => {
+  const [g] = duel(); const ty = putOn(g, 'Tayam, Luminous Enigma'); const b = putOn(g, 'Homebrew Bear'); b.kwCounters = new Set(); b.counters = 3; mana(g, 3); g.graveyard = [inst(g, 'Homebrew Cub')];
+  const m = G.abilityMenu(g, ty).find(x => /Mill three/i.test(x.label)); check('the menu entry is enabled', !!m && m.ok, JSON.stringify(m));
+});
+T('review 6: Thada Adel can take an artifact land', () => {
+  const [g, o] = duel(); const th = putOn(g, 'Thada Adel, Acquisitor'); const AL = card('Homebrew Artifact Land', 'Artifact Land', '{T}: Add {C}.', { qty: 1 }); const i = { iid: o.nextIid++, card: Object.assign({}, deck.unique.find(c => c.name === 'Homebrew Trinket'), { name: 'Homebrew Artifact Land' }) };
+  i.card = Object.assign({}, i.card); i.card.a = Object.assign({}, i.card.a, { isLand: true, isArtifact: true }); o.library = [inst(o, 'Forest'), i];
+  G.applyEffects(g, th.card.a.triggers.find(t => t.kinds.includes('combatDamage')).fx, th, [], null);
+  check('the artifact land was exiled from their library for you', g.hand.includes(i), g.hand.length);
+});
+T('review 7: the Sixth Doctor allowance is once per game turn, whoever owns it (keyed to the shared turn counter)', () => {
+  const [g] = duel(); putOn(g, 'The Sixth Doctor'); g.hand = [inst(g, 'Homebrew Trinket'), inst(g, 'Homebrew Trinket')]; mana(g, 2);
+  G.castCard(g, g.hand[0], true); g.match.seq = (g.match.seq || 0) + 1;
+  G.castCard(g, g.hand[0], true);
+  check('a new game turn (same g.turn number): copied again', g.battlefield.filter(q => q.card.name === 'Homebrew Trinket' && q.token).length === 2, g.battlefield.filter(q => q.token).length);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -1448,7 +1448,7 @@
         let tm;
         if (/^(?:do you like squirrels\? — )?whenever ~ enters or attacks, create a 1\/1 green squirrel creature token\.?$/i.test(line)) { TR(['etb', 'attack'], [{ type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['G'], subtypes: ['Squirrel'], keywords: [], artifact: false, name: 'Squirrel' }], { who: '~' }); continue; }          // The Unbeatable Squirrel Girl: both triggers
         if ((tm = line.match(/^(\{3\}\{w\}\{u\}\{b\}\{r\}\{g\}): other creatures you control get \+x\/\+x until end of turn, where x is the number of towns you control\.?$/i))) { ACT(tm[1], [{ type: 'tc5TownPump' }], { gate: 'tc5Town' }); continue; }          // The Wandering Minstrel
-        if ((tm = line.match(/^(\{2\}\{g\}), \{t\}, put a verse counter on ~: search your library for a creature card with mana value equal to the number of verse counters on ~, put it onto the battlefield, then shuffle\.?$/i))) { ACT(tm[1], [{ type: 'tc5Yisan' }], { tap: true, gate: 'tc5Yisan' }); continue; }          // Yisan, the Wanderer Bard
+        if ((tm = line.match(/^(\{2\}\{g\}), \{t\}, put a verse counter on ~: search your library for a creature card with mana value equal to the number of verse counters on ~, put it onto the battlefield, then shuffle\.?$/i))) { ACT(tm[1], [{ type: 'tc5Yisan' }], { tap: true, gate: 'tc5Yisan', verseCost: true }); continue; }          // Yisan, the Wanderer Bard
         if (/^whenever ~ deals combat damage to a player, as you cast spells from your hand this turn, they gain cascade\.?$/i.test(line)) { TR(['combatDamage'], [{ type: 'tc5Yidris' }], { who: '~' }); continue; }          // Yidris, Maelstrom Wielder
         if (/^instant and sorcery spells you cast have affinity for creatures\.?$/i.test(line)) { a.statics.reducers.push({ filter: 'affCreatures', n: 1 }); rec.status = 'ok'; continue; }          // Witherbloom, the Balancer
         if ((tm = line.match(/^(\{2\}), sacrifice ~: you may cast target instant or sorcery card from your graveyard this turn\. if that spell would be put into your graveyard, exile it instead\. activate only as a sorcery\.?$/i))) { ACT(tm[1], [{ type: 'tc5Vohar' }], { sacSelf: true, gate: 'tc5Vohar', only: [{ k: 'sorcery' }] }); continue; }          // Vohar, Vodalian Desecrator
@@ -1457,7 +1457,7 @@
         if (/^~ has all activated abilities of all elf cards in your graveyard\.?$/i.test(line)) { a.thranduil = true; rec.status = 'ok'; continue; }          // Thranduil, the Elvenking: the abilities menu, the autopilot's loop and its mana
         if (/^whenever another legendary elf you control enters, draw two cards, then discard a card\.?$/i.test(line)) { TR(['permEtb'], [{ type: 'draw', n: 2 }, { type: 'discardSelf', n: 1 }], { other: true, nontoken: false, filter: 'Elf', legendaryOnly: true }); continue; }          // Thranduil
         if (/^each other creature you control enters with an additional vigilance counter on it\.?$/i.test(line)) { a.statics.enterKw = 'vigilance'; rec.status = 'ok'; continue; }          // Tayam, Luminous Enigma
-        if ((tm = line.match(/^(\{3\}), remove three counters from among creatures you control: mill three cards, then return a permanent card with mana value 3 or less from your graveyard to the battlefield\.?$/i))) { ACT(tm[1], [{ type: 'mill', n: 3 }, { type: 'reanimate', permanent: true, maxMv: 3 }], { gate: 'tc5Tayam', only: [{ k: 'tc5Counters', n: 3 }], remAmong: 3 }); continue; }          // Tayam
+        if ((tm = line.match(/^(\{3\}), remove three counters from among creatures you control: mill three cards, then return a permanent card with mana value 3 or less from your graveyard to the battlefield\.?$/i))) { ACT(tm[1], [{ type: 'mill', n: 3 }, { type: 'reanimate', permanent: true, maxMv: 3 }], { autoGate: 'tc5Tayam', only: [{ k: 'tc5Counters', n: 3 }], remAmong: 3 }); continue; }          // Tayam
         if (/^each enchantment card in your graveyard has escape\. the escape cost is equal to the card's mana cost plus exile three other cards from your graveyard\.?$/i.test(line)) { a.breach = 'ench'; rec.status = 'ok'; continue; }          // The Master of Keys
         if (/^(?:time lord's prerogative — )?whenever you cast a historic spell, copy it, except the copy isn't legendary\. this ability triggers only once each turn\.?$/i.test(line)) { a.statics.sixthDoc = true; rec.status = 'ok'; continue; }          // The Sixth Doctor (the cast code copies it)
         if (/^land cards in your graveyard have dredge 2\.?$/i.test(line)) { a.necrobloom = true; rec.status = 'ok'; continue; }          // The Necrobloom (draw())
@@ -8404,10 +8404,10 @@
           for (const q of others) { q.eotP = (q.eotP || 0) + x; q.eotT = (q.eotT || 0) + x; }
           ev.push({ type: 'pump', perms: others, p: x, t: x, source }); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}other creatures you control get +${x}/+${x} until end of turn (${x} Town${x === 1 ? '' : 's'})`, source }); break; }
         case 'tc5Yisan': {          // Yisan: a verse counter on it, then a creature card with mana value equal to the verse counters onto the battlefield
-          if (!source) break; addCounters(g, source, 'verse', 1, ev, source); const n = (source.other && source.other.verse) || 0;
+          if (!source) break; const n = (source.other && source.other.verse) || 0;
           ev.push({ type: 'note', text: `${source.card.name}: verse counters ${n}, searching for a creature with mana value ${n}`, source }); tutor(g, { filters: ['creature'], dest: 'battlefield', eqMv: n }, ev, source); break; }
         case 'tc5Yidris': {          // Yidris: spells you cast from your hand this turn gain cascade (one for each time it connected)
-          g.yidris = { turn: g.turn, n: (g.yidris && g.yidris.turn === g.turn ? g.yidris.n : 0) + 1 };
+          g.yidris = { turn: turnSeq(g), n: (g.yidris && g.yidris.turn === turnSeq(g) ? g.yidris.n : 0) + 1 };
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}spells you cast from your hand this turn gain cascade`, source }); break; }
         case 'tc5Vohar': {          // Vohar: you may cast target instant or sorcery card from your graveyard this turn; it is exiled if it would go to the graveyard
           const opts = g.graveyard.filter(i => i.card.a.isInstantSorcery && !i.card.commander), room = allUnits(g).length;
@@ -8426,7 +8426,7 @@
           createTokens(g, CLUE, 1 + inv, ev, source); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you investigate ${1 + inv} time${inv ? 's' : ''}`, source }); break; }
         case 'tc5Thada': {          // Thada Adel: search the damaged player's library for an artifact card and exile it, they shuffle, you may play it until end of turn
           const o = g.opp; if (!o || !o.library || g.dry) break;
-          const arts = o.library.filter(i => i.card.a.isArtifact && !i.card.a.isLand); o.library = o.library; shuffle(o.library, o.rnd);
+          const arts = o.library.filter(i => i.card.a.isArtifact); o.library = o.library; shuffle(o.library, o.rnd);
           if (!arts.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no artifact card in their library; they shuffle`, source }); break; }
           const room = allUnits(g).length, def = arts.slice().sort((x, y) => ((y.card.a.mv || 0) <= room ? 100 : 0) + (y.card.a.mv || 0) - (((x.card.a.mv || 0) <= room ? 100 : 0) + (x.card.a.mv || 0)))[0];
           const pick = g.ask ? decide(g, { kind: 'search', options: arts, def, f: { filters: ['artifact'], dest: 'exile' }, source }) || def : def;
@@ -8441,14 +8441,14 @@
           touch(g); ev.push({ type: 'note', text: `${t.card.name} is a blue artifact until end of turn`, source }); break; }
         case 'tc5Doc14': {          // The Fourteenth Doctor: reveal the top fourteen cards, the Doctors to the graveyard, the rest to the bottom in a random order
           if (g.dry) break; const top = g.library.splice(0, 14), docs = top.filter(i => /\bDoctor\b/.test(i.card.type_line || '')), rest = top.filter(i => !docs.includes(i));
-          docs.forEach(i => { i.doc14 = turnSeq(g); g.graveyard.push(i); }); shuffle(rest, g.rnd); g.library.push(...rest);
+          docs.forEach(i => { i.libYard = turnSeq(g); g.graveyard.push(i); }); shuffle(rest, g.rnd); g.library.push(...rest);
           ev.push({ type: 'note', text: `${source ? source.card.name : 'The Fourteenth Doctor'}: revealed ${top.length} cards, ${docs.length} Doctor${docs.length === 1 ? '' : 's'} to the graveyard (${docs.map(i => i.card.name).join(', ') || 'none'}), the rest on the bottom`, source }); break; }
         case 'tc5TransformDfc': {          // The Golden-Gear Colossus: transform up to one other target double-faced artifact you control
           const c = g.battlefield.filter(q => q !== source && artOn(g, q) && (q.card.a.backCard || q.frontCard));
           const worth = q => { const to = q.card.a.backCard || q.frontCard; return to ? cardValue(to) - cardValue(q.card) : -1; };
           let t = c.slice().sort((x, y) => worth(y) - worth(x))[0]; if (t && worth(t) <= 0) t = null;
           if (g.ask && !g.dry && c.length) t = decide(g, { kind: 'target', what: 'tc5Transform', options: c, def: t, optional: true, source }) || null;
-          if (t) transformPerm(g, t, ev); else ev.push({ type: 'note', text: 'No double-faced artifact transformed', source }); break; }
+          if (t) transformPerm(g, t, ev, true); else ev.push({ type: 'note', text: 'No double-faced artifact transformed', source }); break; }
         case 'tc5Craft': {          // Tetzin: exile it and six artifacts from among your other permanents and/or graveyard cards, then it returns transformed
           if (!source || !g.battlefield.includes(source)) break;
           const six = [], pool = () => g.graveyard.filter(i => i.card.a.isArtifact && !six.includes(i)).map(i => ({ i, yard: true, v: -1 })).concat(g.battlefield.filter(q => q !== source && artOn(g, q) && !six.includes(q)).map(q => ({ i: q, yard: false, v: q.token ? 0 : (q.card.a.mv || 0) + 1 })));
@@ -8670,7 +8670,7 @@
           for (let k = 0; k < Math.min(n, 10) && g.library.length; k++) {
             const c = g.library.shift(); if (c.card.a.isCreature) milledCr.push(c);
             if (c.card.a.isLand && bfInfo(g).millLands && !g.dry) { enterWithTriggers(g, c, { tapped: true }, ev); ev.push({ type: 'note', text: `Milled ${c.card.name}: onto the battlefield tapped`, source }); continue; }          // Hedge Shredder
-            g.graveyard.push(c); milledAll.push(c);
+            c.libYard = turnSeq(g); g.graveyard.push(c); milledAll.push(c);
             ev.push({ type: 'note', text: `Milled ${c.card.name}`, source });
             if (f.insect && source && /\bInsect\b/.test(c.card.type_line || '') && (g.millDepth || 0) < 5) {       // an Insect card milled: a loyalty counter, and repeat the whole ability
               addCounters(g, source, 'loyalty', 1, ev, source);
@@ -11105,7 +11105,7 @@
           break;
         }
         case 'stitcher': {          // T-139 part 3: Stitcher Geralf: each player mills three, exile up to two creature cards put into graveyards this way, an X/X Zombie (X: their total power)
-          const got = []; for (const o of [g].concat(otherPlayers(g))) { const cs = []; for (let k = 0; k < 3 && o.library.length; k++) { const c = o.library.shift(); o.graveyard.push(c); cs.push(c); got.push({ c, o }); ev.push({ type: 'note', text: `${o === g ? 'You mill' : 'They mill'} ${c.card.name}`, source }); } if (cs.length && !g.dry) milledEvent(o, cs, ev); }
+          const got = []; for (const o of [g].concat(otherPlayers(g))) { const cs = []; for (let k = 0; k < 3 && o.library.length; k++) { const c = o.library.shift(); c.libYard = turnSeq(o); o.graveyard.push(c); cs.push(c); got.push({ c, o }); ev.push({ type: 'note', text: `${o === g ? 'You mill' : 'They mill'} ${c.card.name}`, source }); } if (cs.length && !g.dry) milledEvent(o, cs, ev); }
           const cr = got.filter(x => x.c.card.a.isCreature && x.o.graveyard.includes(x.c)).sort((x, y) => (y.c.card.a.power || 0) - (x.c.card.a.power || 0)).slice(0, 2);
           const X = cr.reduce((t, x) => t + (x.c.card.a.power || 0), 0);
           for (const x of cr) { x.o.graveyard.splice(x.o.graveyard.indexOf(x.c), 1); x.o.exile.push(x.c); ev.push({ type: 'note', text: `${x.c.card.name} is exiled (power ${x.c.card.a.power || 0})`, source }); }
@@ -11450,7 +11450,7 @@
         }
         case 'tzMillTake': {                                                                                     // Terra: mill N, put up to one card of a type milled this way into your hand
           if (g.dry || lockRec) break;
-          const milled = []; for (let k = 0; k < n && g.library.length; k++) { const c = g.library.shift(); g.graveyard.push(c); milled.push(c); ev.push({ type: 'note', text: `Milled ${c.card.name}`, source }); }
+          const milled = []; for (let k = 0; k < n && g.library.length; k++) { const c = g.library.shift(); c.libYard = turnSeq(g); g.graveyard.push(c); milled.push(c); ev.push({ type: 'note', text: `Milled ${c.card.name}`, source }); }
           const ok = milled.filter(i => f.filter === 'enchantment' ? i.card.a.isEnchantment : f.filter === 'artifact' ? i.card.a.isArtifact : false);
           let t = ok.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
           if (t) t = gyAsk(g, t, ok, 'hand', source) || null;
@@ -12106,7 +12106,7 @@
       { const fromHand = !(inst.freeCast || inst.fbCast || inst.escaping || inst.retracing || inst.breaching), info = bfInfo(g);          // cascade: printed on the card, or given by Zhulodok / Quandrix, the Proof
         let casc = a.kw && a.kw.has('cascade') && !/have ["“]?cascade/i.test(inst.card.oracle_text || '') ? ((inst.card.oracle_text || '').replace(/\([^)]*\)/g, '').match(/\bcascade\b/gi) || []).length : 0;
         if (fromHand && info.cascaders) for (const q of info.cascaders) { const gc = q.card.a.statics.grantCascade; if (gc.kind === 'colorless7' ? (!(inst.card.colors || []).length && (a.mv || 0) >= 7 && !a.isLand) : gc.kind === 'mv' ? (!a.isLand && (a.mv || 0) >= gc.min) : gc.kind === 'ench' ? (!a.isLand && a.isEnchantment) : gc.kind === 'type' ? (!a.isLand && cardHasType(inst.card, gc.t)) : gc.kind === 'first' ? (!a.isLand && (g.spellsCast || 0) === 0) : a.isInstantSorcery) casc += gc.n; }
-        if (fromHand && g.yidris && g.yidris.turn === g.turn) casc += g.yidris.n;          // Yidris: spells cast from your hand this turn have cascade
+        if (fromHand && inst._handCast && inst.temp == null && g.yidris && g.yidris.turn === turnSeq(g)) casc += g.yidris.n;          // Yidris: spells cast from your hand this turn have cascade
         if (a.isPermanent && inst._paidBy) for (const sp of inst._paidBy) if (sp && sp.card && sp.card.a.discoverCast && g.battlefield.includes(sp)) { ev.push({ type: 'note', text: `${sp.card.name}: its mana cast a permanent spell, discover ${a.mv || 0}`, source: sp }); applyEffects(g, [{ type: 'discover', n: a.mv || 0 }], sp, ev, null); }          // Tecutlan
         inst._paidBy = null;
         if (info.rainRiches && inst._tre && g.rainTurn !== g.turn && !a.isLand) { g.rainTurn = g.turn; casc++; ev.push({ type: 'note', text: `Rain of Riches: Treasure mana was spent, ${inst.card.name} has cascade` }); }
@@ -12195,7 +12195,7 @@
         if (isS && fxValue(g, a.spellFx) < 3) continue;
         if (canPay(lc, allUnits(g).filter(u => u.src !== q))) { q.tapped = true; if (pay(g, lc) != null) { copies++; ev.push({ type: 'note', text: `${q.card.name}: paid {${lc.generic}} to copy ${inst.card.name}`, source: q }); } else q.tapped = false; }
       }
-      if (tableHas(g, 'statics.sixthDoc') && isHistoric(inst.card)) for (const q of g.battlefield) if (q.card.a.statics.sixthDoc && q.sixthTurn !== g.turn && !q.phased) { q.sixthTurn = g.turn; copies++; inst._copyNoLegend = true; ev.push({ type: 'note', text: `${q.card.name} (Time Lord's Prerogative): ${inst.card.name} is historic, a copy is made`, source: q }); }          // The Sixth Doctor: once each turn
+      if (tableHas(g, 'statics.sixthDoc') && isHistoric(inst.card)) for (const q of g.battlefield) if (q.card.a.statics.sixthDoc && q.sixthTurn !== turnSeq(g) && !q.phased) { q.sixthTurn = turnSeq(g); copies++; inst._copyNoLegend = true; ev.push({ type: 'note', text: `${q.card.name} (Time Lord's Prerogative): ${inst.card.name} is historic, a copy is made`, source: q }); }          // The Sixth Doctor: once each turn
       if (a.cost.x && a.isInstantSorcery && bfInfo(g).xCopy && a.spellFx.length) { copies += bfInfo(g).xCopy; ev.push({ type: 'note', text: `Unbound Flourishing: ${inst.card.name} is copied` }); }
       if (copies) inst._copies = (inst._copies || 0) + copies;
     }
@@ -12428,7 +12428,7 @@
     }
     if (a.delugeCost) { g.life -= inst.deluge || 0; g.delugeX = inst.deluge || 0; checkDeath(g, ev); }
     if (a.cloneYardDoctor && !g.dry) {          // The Fourteenth Doctor: enters as a copy of a Doctor card put into your graveyard from your library this turn, with haste
-      const pool = g.graveyard.filter(i => i.doc14 === turnSeq(g) && i !== inst).sort((x, y) => cardValue(y.card) - cardValue(x.card));
+      const pool = g.graveyard.filter(i => i.libYard === turnSeq(g) && /\bDoctor\b/.test(i.card.type_line || '') && i !== inst).sort((x, y) => cardValue(y.card) - cardValue(x.card));
       let src = pool[0] && cardValue(pool[0].card) > cardValue(inst.card) ? pool[0] : null;
       if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'copy', options: pool, def: src, optional: true, source: inst }); src = pk === undefined ? src : pk; }
       if (src) { const np = enterWithTriggers(g, { iid: inst.iid, card: src.card }, {}, ev); np.inst = inst; np.copyOf = src.card.name; np.copyTs = nextTs(g); grantKw(g, np, ['haste']); np.sick = false; ev.push({ type: 'note', text: `${inst.card.name} enters as a copy of ${src.card.name} and gains haste until end of turn`, source: np }); castEv.perm = np; return; }
@@ -13980,7 +13980,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.tap) p.tapped = true;
         const prev = g._payFor; g._payFor = { abilityOf: p }; pay(g, ab.cost.x ? { generic: c0.generic + X * ab.cost.x, pips: c0.pips, x: 0, wb: ab.wb } : c); g._payFor = prev;
         if (ab.only && ab.only.some(c => c.k === 'once')) p.onceUsed = Object.assign({}, p.onceUsed, { [ab.text]: g.turn });          // T-139: once each turn
-        ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) magdaTap(g, p, ev);
+        ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) { tc5TapLoot(g, p, ev); magdaTap(g, p, ev); }
         if (ab.sacFood) sacrificeFoods(g, ab.sacFood, ev);
         if (ab.sacTreasure) { const tr = g.battlefield.find(q => q.token && /Treasure/.test(q.card.name || '')); if (tr) { sacEvent(g, tr, ev); leavePerm(g, tr, ev); flushLeaves(g, ev); } }          // Glóin: sacrifice a Treasure as the cost
         if (ab.sacGoblin) { const gb = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0]; if (gb) { sacEvent(g, gb, ev); leavePerm(g, gb, ev); flushLeaves(g, ev); } }          // Goblin Trashmaster: the least valuable Goblin is the cost
@@ -13988,6 +13988,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.exileSelf) { leavePerm(g, p, ev, 'exile'); flushLeaves(g, ev); }          // Abstergo Entertainment: exiled as a cost
         if (ab.remCounter) { p.counters -= ab.remCounter; touch(g); if (toughnessOf(g, p) <= 0) { leavePerm(g, p, ev); flushLeaves(g, ev); } }          // Spike Feeder
         if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p);          // Tayam
+        if (ab.verseCost) addCounters(g, p, 'verse', 1, ev, p);          // Yisan: the verse counter is a cost
         const xv = g.xValue; if (X) g.xValue = X;
         try {
           // T-127 stage 4 (CR 602.2): with the priority rule on, the cost is paid above and the effect goes on the stack as an activated ability; it resolves after the triggers the cost caused
@@ -15013,11 +15014,12 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.only && ab.only.some(c => c.k === 'once')) p.onceUsed = Object.assign({}, p.onceUsed, { [ab.text]: g.turn });          // T-139: once each turn
         if (ab.exhaust) p.exhausted = true;          // exhaust: "Activate each exhaust ability only once" 
         if (ab.untapSelf) p.tapped = false;
-        ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) magdaTap(g, p, ev);
+        ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) { tc5TapLoot(g, p, ev); magdaTap(g, p, ev); }
         if (ab.sacSelf) { sacPerm(g, p, ev); flushLeaves(g, ev); }                                // Magus of the Wheel
         if (ab.exileSelf) { leavePerm(g, p, ev, 'exile'); flushLeaves(g, ev); }          // Abstergo Entertainment
         if (ab.remCounter) { p.counters -= ab.remCounter; touch(g); if (toughnessOf(g, p) <= 0) { leavePerm(g, p, ev); flushLeaves(g, ev); } }          // Spike Feeder: sacrificed as part of the cost
         if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p);          // Tayam: three counters from among your creatures
+        if (ab.verseCost) addCounters(g, p, 'verse', 1, ev, p);          // Yisan: the verse counter is a cost
         { const xv = g.xValue; if (xs) g.xValue = xs; try { applyEffects(g, ab.fx, p, ev, null); abilityCopy(g, ab.fx, p, ev); if (xs && bfInfo(g).xCopy) { ev.push({ type: 'note', text: `Unbound Flourishing: the ability of ${p.card.name} is copied`, source: p }); applyEffects(g, ab.fx, p, ev, null); } } finally { g.xValue = xv; } }
         if (p.card.a.pages && g.battlefield.includes(p)) { p.pageN = (p.pageN || 0) + 1; if (p.pageN >= p.card.a.pages) { removePerm(g, p); if (p.inst) g.exile.push(p.inst); gainLife(g, 4, ev, p); ev.push({ type: 'note', text: `${p.card.name}: four page counters, exiled for 4 life`, source: p }); } }
       }
@@ -15040,7 +15042,7 @@ g.actSeq = (g.actSeq || 0) + 1;
             if (gyf && !gyTarget(g, gyf)) break;                                // Samwise: as often as the Foods allow, but only with something worth returning
             if (ab.tap) p.tapped = true;
             pay(g, ab.cost);
-            ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) magdaTap(g, p, ev);
+            ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) { tc5TapLoot(g, p, ev); magdaTap(g, p, ev); }
             sacrificeFoods(g, ab.sacFood, ev);
             applyEffects(g, ab.fx, p, ev, null);
           }
@@ -18405,7 +18407,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
   }
   function askUse(g, what, why, source, target) { return !g.ask || decide(g, { kind: 'protect', options: [what], def: what, optional: true, why, target: target || null, source: source || null }) != null; }
-  function magdaTap(g, q, ev) { tc5TapLoot(g, q, ev); if (g.dry || !q || !q.card || !tableHas(g, 'tapTreasure') || !isCreaturePerm(q)) return; for (const mg of g.battlefield.filter(x => x.card.a.tapTreasure)) if (matchesFilter(q.card, mg.card.a.tapTreasure)) createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Treasure' }, 1, ev || [], mg); }
+  function magdaTap(g, q, ev) { if (g.dry || !q || !q.card || !tableHas(g, 'tapTreasure') || !isCreaturePerm(q)) return; for (const mg of g.battlefield.filter(x => x.card.a.tapTreasure)) if (matchesFilter(q.card, mg.card.a.tapTreasure)) createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Treasure' }, 1, ev || [], mg); }
   const storyCount = g => g.battlefield.filter(q => artOn(g, q) || q.card.a.isLegendary || /\bSaga\b/.test(q.card.type_line || '')).length;
   function enduringStory(g) { return !!g.story || (g.battlefield.some(q => q.card.a.storyBuff) && storyCount(g) >= 3); }          // storied: read only (g.story is set as a permanent enters, in enter)
   const blockersWanted = g => !!g.opp && otherPlayers(g).some(o => !o.dead && o.battlefield.some(q => isCreaturePerm(q) && powerOf(o, q) > 0));          // in a match: a creature tapped now stays tapped through their turn
