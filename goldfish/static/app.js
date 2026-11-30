@@ -3646,7 +3646,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (!db || S.deck !== deck) return;
       const o = opts(), found = Combos.find(db, deck.unique.map(c => c.name), deckIdentity(deck)), turns = comboTurns(o.turns || 10);
       const r = Combos.comboOdds(deck, found.included, turns, o.onPlay);
-      const head = '<tr><th></th>' + turns.map(t => `<th>${t ? 'T' + t : 'Hand'}</th>`).join('') + '</tr>';
+      const head = '<tr><th></th>' + turns.map(t => `<th>${t ? '<span class="sf"><span class="s">T' + t + '</span><span class="f">Turn ' + t + '</span></span>' : 'Hand'}</th>`).join('') + '</tr>';
       const line = (name, x, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${name}</td>` + x.p.map((p, i) => `<td class="num">${comboPct(p, x.err && x.err[i])}</td>`).join('') + '</tr>';
       let html;
       if (!r.rows.length) html = `<p>No Commander Spellbook combo has every piece in this deck.${found.almost.length ? ` ${found.almost.length} are one card away: the Simulate tab's "Raise your combo odds" shows what adding one would do.` : ''}</p>`;
@@ -3703,7 +3703,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const found = Combos.find(db, deck.unique.map(c => c.name), id);
       const base = Combos.comboOdds(deck, found.included, RAISE_TURNS, o.onPlay, { anyOnly: true });
       S.comboRaise = { base, rows: [], cut, done: false };
-      const head = '<tr><th></th>' + RAISE_TURNS.map(t => `<th>T${t}</th>`).join('') + '</tr>';
+      const head = '<tr><th></th>' + RAISE_TURNS.map(t => `<th><span class="sf"><span class="s">T${t}</span><span class="f">Turn ${t}</span></span></th>`).join('') + '</tr>';
       const body = $('#raiseBody');
       body.innerHTML = `<table class="cat-table combo-odds raise"><thead>${head}</thead><tbody><tr class="any"><td>Now <span class="hint">${found.included.length} combo${found.included.length === 1 ? '' : 's'}</span></td>${raiseCells(base)}</tr></tbody></table>`;
       box.hidden = false; tidy(box);
@@ -3845,7 +3845,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const turns = RAISE_TURNS.filter(t => t <= o.turns);
       const row = (name, r) => `<tr><td>${name}</td>${turns.map(t => `<td class="num">${pct(wonBy(r, t))}</td>`).join('')}<td class="num">${pct(r.winBy && r.winBy.combo || 0)}</td><td class="num">${median(r)}</td></tr>`;
       S.comboRaiseSim = { add, cut, a, b };
-      out.innerHTML = `<h3>Simulated <span class="pill approx">2,000 games</span></h3><table class="cat-table combo-odds raise"><thead><tr><th>Goldfish won by</th>${turns.map(t => `<th>T${t}</th>`).join('')}<th>By combo</th><th>Median kill</th></tr></thead><tbody>${row('Now', a)}${row(`+ ${esc(add)} − ${esc(cut)}`, b)}</tbody></table>` +
+      out.innerHTML = `<h3>Simulated <span class="pill approx">2,000 games</span></h3><table class="cat-table combo-odds raise"><thead><tr><th>Goldfish won by</th>${turns.map(t => `<th><span class="sf"><span class="s">T${t}</span><span class="f">Turn ${t}</span></span></th>`).join('')}<th>By combo</th><th>Median kill</th></tr></thead><tbody>${row('Now', a)}${row(`+ ${esc(add)} − ${esc(cut)}`, b)}</tbody></table>` +
         `<p class="hint" data-fold>Simulated, not exact: ${n.toLocaleString()} autopiloted games of each deck against a goldfish, the same shuffles for both, with tutors and card draw. "By combo" counts the games a combo won. The odds above are exact math on natural draws.</p>`;
       tidy(out);
     } catch (e) { out.innerHTML = `<p class="hint">Could not simulate: ${esc(e.message || e)}</p>`; } finally { raiseProgress(null, tok); }

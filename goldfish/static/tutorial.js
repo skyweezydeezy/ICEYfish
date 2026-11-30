@@ -4,6 +4,7 @@
    (navigator.webdriver) or with localStorage "isf_tutorial_off" = "1"; "isf_tutorial_force" = "1" turns them back on (tests/ui/tutorial.ui.js). */
 (function () {
   'use strict';
+  const D = (short, full) => matchMedia('(min-width: 1100px) and (pointer: fine)').matches ? full : short;          // a button's name in a step: the desktop wording on a PC (styles.css, "Desktop wording")
   const KEY = 'isf_tutorial';
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -181,7 +182,7 @@
       x = Math.max(rc.left - pad, 2); y = Math.max(rc.top - pad, 2); w = Math.min(rc.right + pad, W - 2) - x; ht = Math.min(rc.bottom + pad, H - 2) - y;
       if (w < 0) w = 0; if (ht < 0) ht = 0;
     }
-    const bw = Math.min(320, W - 2 * m), bb = r.bubble;
+    const bw = Math.min(matchMedia('(min-width: 1100px) and (pointer: fine)').matches ? 420 : 320, W - 2 * m), bb = r.bubble;
     const key = [x, y, w, ht, W, H, bb.offsetHeight].map(Math.round).join(',');
     if (key === r.last) return; r.last = key;
     const B = r.blockers;
@@ -519,10 +520,10 @@
       { el: '.topbar .top-help', title: 'Help', text: 'Tours, sample games, first goals and what\'s new.' },
       { el: '#deckText', title: 'Paste a decklist', text: 'Moxfield, Archidekt, MTGO or plain text. Mark commanders with a Commander section or *CMDR*.' },
       { el: '#loadDeck', title: 'Load deck', text: 'Looks up every card. Then every tab works with the deck.' },
-      { el: '#clearDeck', title: 'Clear', text: 'Empties the box for a new list. The loaded deck stays until you load another.' },
-      { el: '#saveDeck', title: 'Save', text: 'Keeps the list in this browser.' },
+      { el: '#clearDeck', title: D('Clear', 'Clear the box'), text: 'Empties the box for a new list. The loaded deck stays until you load another.' },
+      { el: '#saveDeck', title: D('Save', 'Save deck'), text: 'Keeps the list in this browser.' },
       { el: '#savedDecks', title: 'Choose a deck', text: 'Built-in decks, grouped by bracket and colors, and the ones you saved.' },
-      { el: '#manageDecks', title: 'Manage', text: 'Rename, copy, export, import or delete saved decks. Reset is in its footer.' },
+      { el: '#manageDecks', title: D('Manage', 'Manage saved decks'), text: 'Rename, copy, export, import or delete saved decks. Reset is in its footer.' },
       { el: '#optFormat', title: 'Format', text: 'Commander (40 life, a free mulligan) or 60-card (20 life).' },
       { el: '#optTurns', title: 'Turns to simulate', text: 'How many turns each simulated game lasts.' },
       { el: () => { const e = document.querySelector('#optOnPlay'); return e && e.closest('label'); }, title: 'On the play', text: 'Skip the draw on turn 1.' },
@@ -560,11 +561,11 @@
       { el: '#tAutoTo', title: 'Autopilot to turn', text: 'It plays on to the turn in the box.' },
       { el: '#tLoop', title: 'Loop', text: 'Game after game until the goldfish is dead, with a tally of kill turns. Tap again to stop.' },
       { el: '#tNext', title: 'Next turn', text: 'Attack with everything, then untap and draw.' },
-      { el: '#tToken', title: 'Token', text: 'Make any token by hand.' },
-      { el: '#tUndo', title: 'Undo', text: 'Take back the last action.' },
+      { el: '#tToken', title: D('Token', 'Add token'), text: 'Make any token by hand.' },
+      { el: '#tUndo', title: D('Undo', 'Undo last move'), text: 'Take back the last action.' },
       { el: '#tLog', optional: true, title: 'Log', text: 'Open the game log (on wide screens it is always beside the table).' },
       { el: '#tab-table .table-controls .open-looks', title: 'Playmat & sleeves', text: 'The look of your table.' },
-      { el: () => { const e = document.querySelector('#tFast'); return e && e.closest('label'); }, title: 'Fast', text: 'Shorter animations.' },
+      { el: () => { const e = document.querySelector('#tFast'); return e && e.closest('label'); }, title: D('Fast', 'Fast animations'), text: 'Shorter animations.' },
       { el: '#hTurn', title: 'Turn', text: 'The turn you are on.' },
       { el: '.hud-mana', title: 'Mana open', text: 'The mana you can still spend, by color.' },
       { el: '#hLife', title: 'Opponent life', text: 'The goldfish. Tap it to deal damage by hand.' },
@@ -607,8 +608,8 @@
       { el: '#oddsTag', title: 'Select by tag', text: 'Pick cards with a tag search.' },
       { el: '#oddsGroup', title: 'Quick groups', text: 'All lands, ramp, card draw or creatures.' },
       { el: '#oddsK', title: 'At least', text: 'How many of the picked cards you need.' },
-      { el: '#oddsClear', title: 'Clear', text: 'Start the pick over.' },
-      { el: box('#oddsPicker'), title: 'Pick cards', text: 'Tap any cards. They count as one group; Clear goes back to the ramp.' },
+      { el: '#oddsClear', title: D('Clear', 'Clear the cards'), text: 'Start the pick over.' },
+      { el: box('#oddsPicker'), title: 'Pick cards', text: 'Tap any cards. They count as one group; ' + D('Clear', 'Clear the cards') + ' goes back to the ramp.' },
     ],
   };
   const vsFull = m => [
@@ -694,7 +695,7 @@
   function offMenu(e) { const m = $('#tutMenu'); if (m && !m.contains(e.target)) { if (e.target.closest && e.target.closest('.tut-help')) { e.stopPropagation(); } closeMenu(); } }
   function escMenu(e) { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); } }
   function addButtons() {
-    const mk = cls => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost tut-help ' + cls; b.textContent = '?';
+    const mk = cls => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost tut-help ' + cls; b.innerHTML = '?<span class="dk"> Help</span>';
       b.title = 'Help: tours of each tab'; b.setAttribute('aria-label', 'Help and tours'); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
       return b; };
     const top = document.querySelector('.topbar .top-sound');
@@ -785,7 +786,7 @@
     b.querySelector('.tut-tip-ok').addEventListener('click', closeTip);
     if (t.show) b.querySelector('.tut-tip-show').addEventListener('click', () => { closeTip(); markUsed(t.id); t.show(); });
     document.body.appendChild(b); tipEl = b;
-    const W = innerWidth, H = innerHeight, bw = Math.min(340, W - 16); b.style.width = bw + 'px';
+    const W = innerWidth, H = innerHeight, bw = Math.min(matchMedia('(min-width: 1100px) and (pointer: fine)').matches ? 420 : 340, W - 16); b.style.width = bw + 'px';
     let x = (W - bw) / 2, y = H - b.offsetHeight - 16;
     if (anchor) { const r = anchor.getBoundingClientRect(); x = Math.max(8, Math.min(r.left + r.width / 2 - bw / 2, W - bw - 8)); y = r.bottom + 8 + b.offsetHeight < H ? r.bottom + 8 : Math.max(8, r.top - b.offsetHeight - 8); }
     b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px';
