@@ -258,7 +258,7 @@ class RealAppTests(unittest.TestCase):
         tracked = set(subprocess.run(["git", "ls-files", "goldfish/static"], cwd=REPO_ROOT, capture_output=True, text=True).stdout.split())
         if not tracked:
             self.skipTest("not a git checkout")
-        for f in ("remote.js", "qr.js"):
+        for f in ("remote.js",):          # qr.js is gone: Play a friend is same-Wi-Fi only (no QR codes)
             self.assertIn(f, shell)
         self.assertEqual([f for f in shell if "goldfish/static/" + f not in tracked], [])
 
