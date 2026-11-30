@@ -1741,9 +1741,9 @@
    "reprints": 4,
    "missing": 0,
    "coverage": {
-    "full": 42,
+    "full": 43,
     "approx": 5,
-    "partial": 7,
+    "partial": 6,
     "none": 0
    }
   },
@@ -3307,9 +3307,9 @@
    "reprints": 5,
    "missing": 0,
    "coverage": {
-    "full": 13,
+    "full": 14,
     "approx": 0,
-    "partial": 1,
+    "partial": 0,
     "none": 0
    }
   },

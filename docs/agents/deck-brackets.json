@@ -3646,28 +3646,28 @@
     "by3": 0,
     "by4": 0,
     "by5": 0.1,
-    "by6": 3.8,
-    "by7": 30.8,
-    "by8": 70.9,
-    "byT": 97.7,
+    "by6": 3.9,
+    "by7": 31.2,
+    "by8": 71.2,
+    "byT": 97.8,
     "earliestKill": 5,
     "killHist": [
      0,
      0,
      0,
      0,
-     0.09,
-     3.695,
-     27.055,
-     40.01,
-     20.84,
-     6.02,
-     2.29
+     0.115,
+     3.78,
+     27.275,
+     40.025,
+     20.615,
+     5.97,
+     2.22
     ],
     "cmdrMedian": 3,
     "mana4": 4.61,
     "winBy": {
-     "damage": 97,
+     "damage": 97.1,
      "commander": 0.7
     },
     "topLine": null
@@ -3690,7 +3690,7 @@
    },
    "speedBracket": 2,
    "reason": "speed says B2 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
-   "version": 284,
+   "version": 286,
    "date": "2026-11-30"
   },
   {
@@ -5434,6 +5434,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 90,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "tap-water.txt"
+   ],
+   "version": 286,
+   "date": "2026-11-30",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 323,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 94,
    "jobs": 4
   }
  ]
