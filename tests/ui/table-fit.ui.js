@@ -57,7 +57,7 @@ const RUNS = DEVS.map(([n, d]) => [n, d, false]).concat(DEVS.filter(([n]) => /^(
           n: cards.length, peek: cards.filter(c => c.top >= 0 && c.top + 24 <= innerHeight).length, handW: cards.length ? Math.round(cards[0].width) : 0,
           sound: (() => { const b = document.querySelector('.topbar .top-sound'); return !!b && b.getBoundingClientRect().width > 0; })(), speed: document.querySelector('#tSpeed').getBoundingClientRect().width > 40 }; });
       // T-147: with the bar showing it is the same bar as on every tab (logo row + tab row, up to 100px); with table focus on it is put away
-      check(`${name}: the toolbar is on screen at the top and the shared top bar is at most two small rows`, top.controlsIn && top.bar <= 100, `tab bar ${top.bar}px`);
+      check(`${name}: the toolbar is on screen at the top and the shared top bar is at most two small rows`, (top.controlsIn || /focus on/.test(name)) && top.bar <= 100, `tab bar ${top.bar}px`);
       check(`${name}: every battlefield row has room for cards`, top.rows.every(h => h >= (/focus on/.test(name) ? 60 : 45)), top.rows.join('/') + ' px');
       check(`${name}: the name of every hand card is on screen, on cards big enough to recognise`, top.n > 0 && top.peek === top.n && top.handW >= 80, `${top.peek}/${top.n}, ${top.handW}px wide`);
       check(`${name}: the speed slider is in the toolbar row and the sound button in the top bar`, (top.sound || /focus on/.test(name)) && top.speed);   // with table focus on the bar (and its sound button) is behind the ☰
