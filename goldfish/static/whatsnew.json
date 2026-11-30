@@ -2,6 +2,14 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 281,
+      "lines": [
+        "The Practice table now shows which step of the turn you are in (Untap, Upkeep, Draw, Main 1, Combat, Main 2, End) next to the turn counter, and the Game log names each step.",
+        "In a replay, pressing skip-to-end or Step while the dice are still rolling no longer changes how the game ends.",
+        "ICEYfish now lives at iceyfish.com."
+      ]
+    },
+    {
       "v": 280,
       "lines": [
         "Fastest win now keeps every winning game it finds: open the ⓘ on the Fastest-win box, pick \"Wins by round\", and tap a turn (T3, T6 …) to watch a win from that round, then step to the next one."
