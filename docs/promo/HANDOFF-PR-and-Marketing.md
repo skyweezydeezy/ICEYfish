@@ -6,11 +6,11 @@ Superseded by session_01K5kL4YpS91PFE97JzdhaDg ("PR and Marketing 2").
 
 ## Current facts (2026-11-23, Version 142; these override the older text below)
 - MAIN is session_01K5kL4WjxCpfdEjqWh1igWP. Promotion work branch: `claude/promo`. The handoff was accepted by MAIN (recorded in PROJECT_STATE.md).
-- Live site: https://skyweezydeezy.github.io/ICEYfish/ (the old /Goldfish-/ address redirects).
+- Live site: https://iceyfish.com/ since 2026-11-30 (the owner's domain; https://skyweezydeezy.github.io/ICEYfish/ redirects to it, the older /Goldfish-/ address answers 404).
 - QR codes regenerated for the ICEYfish address in T-019 (the old ones encoded /Goldfish-/). Verified by decoding, not yet by a phone scan or a print.
 - Play a friend is live again since Version 141 (a beta box on the Duel tab), so promo text may mention it. The "do not mention" rule below is obsolete.
 - Tabs: Build, Mulligan, Practice, Simulate, Odds, Duel, Pod. `primer-blurbs.md` now uses these names and its claims were checked against the app code at Version 142.
-- Still open: nothing posted; no Reddit/Discord posts or flyer; site self-promotion rules unchecked; no analytics; custom domain undecided; who owns promotion is a pending user decision. Posting anything needs the user's yes.
+- Still open: nothing posted; no Reddit/Discord posts or flyer; site self-promotion rules unchecked; no analytics; custom domain done 2026-11-30 (iceyfish.com; the QR images still encode the github.io address); who owns promotion is a pending user decision. Posting anything needs the user's yes.
 
 ---
 Original note (historical):
@@ -49,7 +49,7 @@ My own branch: `claude/site-promotion-qr-code-s3b13i`, head `a3c38f1` (before th
 - Blurb claims (features in blurb 3) were written from the README and not tested in the running app.
 - Self-promotion rules for Moxfield, Archidekt, r/EDH, r/mtg and Discord were not checked.
 - No analytics or tracking, so visits from posts can't be attributed.
-- Consider a custom domain before printing QR codes; the github.io address can't be updated once printed.
+- Consider a custom domain before printing QR codes; the github.io address can't be updated once printed. (Done 2026-11-30: iceyfish.com. Regenerate the QR codes for it before printing.)
 - Earlier commits on my retired branch still contain the old app name and the private local-data name (history not rewritten).
 - The user's local PC now needs `ICEYFISH_DATA_DIR` or `--data-dir`; not tested against their real folder.
 
