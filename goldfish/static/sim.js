@@ -11895,7 +11895,7 @@
       const d = holderOf(g, t); if (!d) continue;
       if (!source && !g.dry && t.card.a.sacOnTarget && d === g && g.battlefield.includes(t)) { ev.push({ type: 'note', text: `${t.card.name} became the target of a spell: it is sacrificed`, source: t }); sacPerm(g, t, ev); flushLeaves(g, ev); gone = true; continue; }          // Departed Deckhand
       if (!tableHas(g, 'tgtWatch')) continue;
-      const sides = isPod(g) ? podAlive(g) : g.match && g.opp ? [g, g.opp] : [g];
+      const sides = isPod(g) ? [g].concat(podAlive(g)) : g.match && g.opp ? [g, g.opp] : [g];
       for (const s of sides) for (const q of s.battlefield.slice()) {
         if (!q.card.a.tgtWatch || q.phased) continue;
         for (const trig of q.card.a.triggers) {

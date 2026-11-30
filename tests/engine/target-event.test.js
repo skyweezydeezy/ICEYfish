@@ -152,5 +152,11 @@ T('Thunderbreak Regent: a Dragon you control becomes the target of an opponent\'
   const ev = cast(b, 'Murder');
   check('the caster took 3 (or 6 when it was Thunderbreak Regent itself: it is a Dragon too)', b.life === l0 - 3 || b.life === l0 - 6, `${l0} -> ${b.life}`);
 });
+T('in a pod (three players) the watcher of the player being targeted still sees it (podAlive leaves the player out)', () => {
+  const a = bare(3), b = bare(4), c = bare(5); G.linkPod([a, b, c]); on(a); on(b); on(c);
+  const gy = putOn(a, 'Monk Gyatso'), angel = putOn(a, 'Serra Angel'); lands(a, 4, 'Plains'); lands(b, 6, 'Swamp'); b.hand.push(inst(b, 'Murder')); G.podFocus(b, a);
+  const ev = cast(b, 'Murder');
+  check('Serra Angel is airbent in a pod too', airbent(a, angel) && !a.battlefield.includes(angel), a.battlefield.map(x => x.card.name).join(','));
+});
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
