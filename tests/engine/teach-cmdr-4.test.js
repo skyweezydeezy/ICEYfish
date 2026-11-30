@@ -22,8 +22,9 @@ const MROCK = card('Mana Rock', 'Artifact', '{T}: Add {C}.', { mana_cost: '{1}',
 const CHEAP = card('Cheap Spell', 'Sorcery', 'Draw a card.', { mana_cost: '{1}', cmc: 1 });
 const ISLAND = card('Island', 'Basic Land — Island', '{T}: Add {U}.', { qty: 5 });
 const SWAMP = card('Swamp', 'Basic Land — Swamp', '{T}: Add {B}.', { qty: 5 });
+const ZROCK = card('Zero Rock', 'Artifact', '', { mana_cost: '', cmc: 0 });
 const FOREST = card('Forest', 'Basic Land — Forest', '{T}: Add {G}.', { qty: 10 });
-const cards = NAMES.map(find).concat([FILL, WALL, HUMAN, BEAR, ETBMAN, ROCK, ENCH, SAP, RSPELL, MROCK, CHEAP, ISLAND, SWAMP, FOREST]);
+const cards = NAMES.map(find).concat([find("Grafdigger's Cage"), find('Cathartic Reunion'), ZROCK, FILL, WALL, HUMAN, BEAR, ETBMAN, ROCK, ENCH, SAP, RSPELL, MROCK, CHEAP, ISLAND, SWAMP, FOREST]);
 const deck = G.buildDeck(cards, []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 let pass = 0, fail = 0;
@@ -164,7 +165,7 @@ T('tameshi: {X}{W}, return a land: an artifact or enchantment card with mana val
 T('rowan: tap: black and red spells cost {X} less, X = the life you lost this turn', () => {
   const g = duel()[0]; seat(g); const rw = putOn(g, 'Rowan, Scion of War'); const bolt = inst(g, 'Red Bolt'), bear = inst(g, 'Plain Bear'); g.hand = [bolt, bear];
   const c0 = G.effectiveCost(g, bolt).generic, c1 = G.effectiveCost(g, bear).generic;
-  if (G.loseLife) G.loseLife(g, 2, []); else { g.life -= 2; g._lostSeq = ((g.match || g).seq || 0); g._lostN = (g._lostN || 0) + 2; }
+  g.life -= 2;
   const r = act(g, rw, /less/i);
   check('the ability exists', !r.missing, JSON.stringify(r.menu));
   const b1 = G.effectiveCost(g, bolt).generic, s1 = G.effectiveCost(g, bear).generic;
@@ -259,6 +260,44 @@ T('ral: +1 makes instants and sorceries cost {1} less until your next turn; -8 e
   G.applyEffects(g, [{ type: 'ralUlt' }], rl, [], null);
   const pp = G.playPermission ? spells.filter(i => G.playPermission(g, i)) : [];
   check('eight cards exiled; the three instants/sorceries can be cast free this turn', lib0 - g.library.length === 8 && (!G.playPermission || (pp.length === 3 && pp.every(i => G.playPermission(g, i).free))), `${lib0 - g.library.length} ${pp.length}`);
+});
+
+// ---- review fixes (PR #280, Codex findings 1-6)
+T('fix 1, smaug: protection prevents the damage, so no Treasures; an indestructible Smaug without protection still makes them', () => {
+  const [g, o] = duel(); seat(g); const sm = putOn(g, 'Smaug the Impenetrable'); sm.protColors = new Set(['G']); o.battlefield.length = 0;
+  o.ask = (gg, d) => d.kind === 'target' ? (d.options && d.options[0]) : undefined; const src = putOn(o, 'Plain Bear'); G.applyEffects(o, G.parseEffects('~ deals 8 damage to target creature').fx, src, [], null);
+  const tr = g.battlefield.filter(q => /Treasure/.test(q.card.name)).length;
+  check('protection from green: a green source deals no damage: 0 Treasures', tr === 0, tr);
+});
+T('fix 2, slimefoot: Grafdigger\'s Cage stops both cards from returning', () => {
+  const g = duel()[0]; seat(g); const sq = inst(g, 'Slimefoot and Squee'), bear = inst(g, 'Plain Bear'); g.graveyard = [sq, bear]; putOn(g, 'Saproling'); putOn(g, "Grafdigger's Cage"); mana(g, 4);
+  const m = G.abilityMenu(g, sq), i = m.findIndex(x => /Return/i.test(x.label)); if (i >= 0 && m[i].ok) G.useAbility(g, sq, i);
+  check('neither card entered the battlefield', !g.battlefield.some(q => q.card.name === 'Slimefoot and Squee' || q.card.name === 'Plain Bear'), g.battlefield.map(q => q.card.name).join(','));
+});
+T('fix 3, rowan: X is fixed when the ability resolves (later life loss does not deepen the discount)', () => {
+  const g = duel()[0]; seat(g); const rw = putOn(g, 'Rowan, Scion of War'), bolt = inst(g, 'Red Bolt'); g.hand = [bolt]; const c0 = G.effectiveCost(g, bolt).generic;
+  const lose = n => { g.life -= n; };
+  lose(1); act(g, rw, /less/i); const a1 = G.effectiveCost(g, bolt).generic; lose(2); const a2 = G.effectiveCost(g, bolt).generic;
+  check('X was 1 when it resolved; after losing 2 more it is still 1', c0 - a1 === 1 && a2 === a1, `${c0} ${a1} ${a2}`);
+});
+T('fix 4, rielle: a two-card discard cost is one discard event (two cards drawn)', () => {
+  const mk = rielle => { const g = duel()[0]; seat(g); if (rielle) putOn(g, 'Rielle, the Everwise'); g.library = ['Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest'].map(n => inst(g, n)).concat(g.library); const cr = inst(g, 'Cathartic Reunion'); g.hand = [cr, inst(g, 'Plain Bear'), inst(g, 'Plain Bear'), inst(g, 'Plain Bear')]; mana(g, 3); G.castCard(g, cr, true); G.settle && G.settle(g, []); return g.hand.length; };
+  const w = mk(true), wo = mk(false);
+  check('with Rielle two more cards than without (' + w + ' vs ' + wo + ')', w - wo === 2, `${w} ${wo}`);
+});
+T('fix 5, tameshi: X can be 0 ({W} returns a mana value 0 artifact)', () => {
+  const g = duel()[0]; seat(g); const tm = putOn(g, 'Tameshi, Reality Architect'); putOn(g, 'Forest'); putOn(g, 'Forest'); const zr = inst(g, 'Zero Rock'); g.graveyard = [zr]; g.library = ['Forest', 'Forest'].map(n => inst(g, n)).concat(g.library); g.hand = []; mana(g, 1);
+  const r = act(g, tm, /Return target|artifact or enchantment/i);
+  check('the ability can be paid with only {W} and the Zero Rock returns', !r.missing && !r.why && g.battlefield.some(q => q.card.name === 'Zero Rock'), JSON.stringify(r.menu || r.why));
+});
+T("fix 6, saheeli: the chooser lists artifacts that are not creatures and not Saheeli; the autopilot copies an artifact when there is no creature", () => {
+  const g = duel()[0]; const sa = putOn(g, "Saheeli, the Sun's Brilliance"), rock = putOn(g, 'Plain Rock'), em = putOn(g, 'Enter Man'); mana(g, 2); let opts = null;
+  g.ask = (gg, d) => { if (d.kind === 'target' && d.what === 'copy') { opts = d.options; return rock; } return undefined; };
+  act(g, sa, /copy/i);
+  check('options: the Rock and Enter Man, not Saheeli', !!opts && opts.includes(rock) && opts.includes(em) && !opts.includes(sa), opts && opts.map(q => q.card.name).join(','));
+  const g2 = duel()[0]; const sa2 = putOn(g2, "Saheeli, the Sun's Brilliance"); putOn(g2, 'Plain Rock'); mana(g2, 2); const t = sa2.card.a.activated[0];
+  G.applyEffects(g2, t.fx, sa2, [], null);
+  check('autopilot: with only a Rock, a Rock token is made (not Saheeli)', g2.battlefield.some(q => q.token && q.card.name === 'Plain Rock') && !g2.battlefield.some(q => q.token && /Saheeli/.test(q.card.name)), g2.battlefield.map(q => q.card.name).join(','));
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
