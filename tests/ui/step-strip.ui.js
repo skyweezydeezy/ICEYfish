@@ -67,25 +67,26 @@ async function acrossSteps(p, label, barSel, stripSel, narrow) {
     // Practice
     await p.evaluate(() => document.querySelector('.tab[data-tab="table"]').click()); await p.waitForSelector('#tSteps', { state: 'visible' });
     check(`${name} Practice: the strip is in the bar before a game starts`, await p.evaluate(() => { const s = document.querySelector('#tSteps'); return !!s && s.offsetWidth > 20 && s.querySelectorAll('i').length === 7 && !s.hidden; }));
-    const pre = await p.evaluate(boxes('.table-controls', '#tSteps'));
+    const pre = await p.evaluate(boxes('.hud', '#tSteps'));
     await p.evaluate(() => document.querySelector('#tNew').click()); await p.waitForFunction(() => window.__isfApi && __isfApi.S.game, null, { timeout: 120000 });
-    const post = await p.evaluate(boxes('.table-controls', '#tSteps'));
+    const post = await p.evaluate(boxes('.hud', '#tSteps'));
     check(`${name} Practice: the strip does not move or resize when the game starts`, JSON.stringify(pre.strip) === JSON.stringify(post.strip), JSON.stringify([pre.strip, post.strip]));
     const lit = () => p.evaluate(() => { const i = document.querySelector('#tSteps i.on'); return i ? i.dataset.step : null; });
+    await p.waitForFunction(() => { const i = document.querySelector('#tSteps i.on'); return i && i.dataset.step === 'main1'; }, null, { timeout: 20000 }).catch(() => {});          // T-157: the beginning of the turn is walked Untap > Upkeep > Draw first
     const l0 = await lit();
-    check(`${name} Practice: a fresh game lights Main`, l0 === 'main1', l0);
+    check(`${name} Practice: a fresh game lights Main 1`, l0 === 'main1', l0);
     // a played turn: sample the strip and the bar while the autopilot takes it
     const rects = new Set();
     await p.evaluate(() => { const w = window.__pSeen = { steps: new Set() }; new MutationObserver(() => { const i = document.querySelector('#tSteps i.on'); if (i) w.steps.add(i.dataset.step); }).observe(document.querySelector('#tSteps'), { subtree: true, attributes: true }); });
     await p.evaluate(() => document.querySelector('#tAuto').click());
     for (const t0 = Date.now(); Date.now() - t0 < 60000;) {          // until the turn has passed combat (or a minute)
-      const r = await p.evaluate(boxes('.table-controls', '#tSteps', true)); rects.add(JSON.stringify(r.strip));
+      const r = await p.evaluate(boxes('.hud', '#tSteps', true)); rects.add(JSON.stringify(r.strip));
       if (await p.evaluate(() => ['combat', 'main2'].every(k => window.__pSeen.steps.has(k)))) break; await p.waitForTimeout(40); }
     const steps = new Set(await p.evaluate(() => [...window.__pSeen.steps]));
     check(`${name} Practice: the strip keeps its box while the autopilot plays a turn`, rects.size === 1, [...rects].join(' | '));
     check(`${name} Practice: the steps lit follow the turn`, steps.has('main1') && steps.has('combat') && steps.has('main2'), [...steps].join(','));
-    await acrossSteps(p, `${name} Practice`, '.table-controls', '#tSteps', narrow);
-    if (shot) { fs.mkdirSync(shot, { recursive: true }); await p.evaluate(light('combat')); await p.locator('.table-controls').screenshot({ path: path.join(shot, `practice-${w}x${h}.png`) }); }
+    await acrossSteps(p, `${name} Practice`, '.hud', '#tSteps', narrow);
+    if (shot) { fs.mkdirSync(shot, { recursive: true }); await p.evaluate(light('combat')); await p.locator('.hud').screenshot({ path: path.join(shot, `practice-${w}x${h}.png`) }); }
     // Duel
     await p.evaluate(() => document.querySelector('.tab[data-tab="duel"]').click()); await p.waitForSelector('#tab-duel .vs-new', { state: 'visible' });
     const you = await p.$('#tab-duel .vs-you'); if (you) await you.selectOption('auto').catch(() => {});
