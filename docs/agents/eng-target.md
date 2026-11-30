@@ -15,6 +15,4 @@ Monk Gyatso (both halves, `airbendThat`, `mayAirbend`: the autopilot saves a cre
 
 ## Not wired (a target picked there is not announced yet)
 Effect types with an inline pick that were not touched: `copy`, `yardExileOne`/`yardBottom`/`graveyard` picks (graveyard cards are not permanents), `proliferate`, `untap*`, `becomeArtifact`, `skate`, `domeCopy`, `blightLand`, `courtCopy`, `hostage`, `fiendHunter`, `drakeSwap`/`totemSwap`, `redirect`, `phelia`, `needle`, `ripples`, `gate`, `tide`, `flood`, `breath`, `strive`, `distribute`, `divideDamage`, `ignition`, `jenova`, `payDouble`, and loyalty abilities' targets. Hostile picks among them that reach `answered()` are announced anyway.
-
-## Exact next action
-When Teach commanders slice 3 (PR #283) lands: merge live, delete its Monk Gyatso reader (`a.gyatso`, `partial`) and its `answered()` block (this branch's `targeted` line stays), and change its test's Gyatso checks (the log wording is `X becomes the target of Y: Monk Gyatso triggers`, the status is `ok`).
+Done (merged live Version 284): TC3's Monk Gyatso reader and answered() block are gone, the t104 exception is removed, cov/SETS regenerated. Nothing else pending.
