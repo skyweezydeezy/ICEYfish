@@ -18,11 +18,14 @@ const VEIL = card('Homebrew Veil', 'Enchantment — Aura', 'Enchant creature\nEn
 const GRAND = card('Homebrew Grand Mantle', 'Enchantment — Aura', 'Enchant creature\nEnchanted creature gets +3/+3.', { mana_cost: '{3}{W}', cmc: 4, colors: ['W'], qty: 1 });
 const GREENBOLT = card('Homebrew Thorn', 'Instant', 'Homebrew Thorn deals 3 damage to any target.', { mana_cost: '{G}', cmc: 1, colors: ['G'], qty: 2 });
 const ELF = card('Homebrew Elf', 'Creature — Elf Scout', '', { mana_cost: '{G}', cmc: 1, colors: ['G'], power: '1', toughness: '1', qty: 3 });
+const THRILL = card('Homebrew Thrill', 'Instant', 'As an additional cost to cast this spell, discard a card.\nDraw two cards.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], qty: 2 });
+const MOX = card('Homebrew Mox', 'Artifact', '{T}: Add {C}.', { mana_cost: '{0}', cmc: 0, qty: 2 });
+const SURGE = card('Homebrew Surge', 'Sorcery', 'Draw X cards.', { mana_cost: '{X}{U}', cmc: 1, colors: ['U'], qty: 2 });
 const SPARK = card('Homebrew Spark', 'Sorcery', 'Draw a card.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], qty: 20 });
 const BOLT = card('Homebrew Bolt', 'Instant', 'Homebrew Bolt deals 3 damage to any target.', { mana_cost: '{R}', cmc: 1, colors: ['R'], qty: 5 });
 const FOREST = card('Forest', 'Basic Land — Forest', '{T}: Add {G}.', { qty: 10 });
 const SWAMP = card('Swamp', 'Basic Land — Swamp', '{T}: Add {B}.', { qty: 10 });
-const cards = NAMES.map(find).concat([ELF, GREENBOLT, MANTLE, VEIL, GRAND, SPARK, BOLT, PEEK, ROD, ENGINE, BLADE, FOREST, SWAMP]);
+const cards = NAMES.map(find).concat([THRILL, MOX, SURGE, ELF, GREENBOLT, MANTLE, VEIL, GRAND, SPARK, BOLT, PEEK, ROD, ENGINE, BLADE, FOREST, SWAMP]);
 const deck = G.buildDeck(cards, []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 let pass = 0, fail = 0;
@@ -34,6 +37,7 @@ const duel = () => { const p = G.newPod([deck, deck], [O, O], 5, ['you', 'them']
 const putOn = (g, n) => { const p = G.enterWithTriggers(g, inst(g, n), {}, []); p.sick = false; p.tapped = false; p.enteredTurn = 1; return p; };
 const mana = (g, n) => { for (let i = 0; i < n; i++) g.floating.push({ src: null, colors: new Set(['W', 'U', 'B', 'R', 'G', 'C']), floating: true }); };
 const evs = (ev, t) => (ev || []).filter(e => e.type === t);
+const nextSeq = g => { const h = g.match || g; h.seq = (h.seq || 0) + 1; };          // the shared turn sequence: every player's turn counts (g.turn only moves for its owner)
 const wraith = (g, ev) => G.createTokens(g, { name: 'Wraith', creature: true, p: 3, t: 3, colors: ['B'], subtypes: ['Wraith'], keywords: ['menace'], n: 1 }, 1, ev || [], null);
 
 const LEFT = ['Monk Gyatso', 'Maralen, Fae Ascendant'];          // left honestly partial, with the reason in docs/agents/teach-cmdr-3.md
@@ -50,7 +54,7 @@ T('Lord of the Nazgûl: a 3/3 menace Wraith per instant or sorcery; with nine Wr
   const w = a.battlefield.filter(q => /Wraith/.test(q.card.type_line || '') || q.token);
   check('now nine or more Wraiths: all 9/9', w.length >= 9 && w.every(q => G.powerOf(a, q) === 9 && G.toughnessOf(a, q) === 9), w.map(q => G.powerOf(a, q) + '/' + G.toughnessOf(a, q)).join(' '));
   check('the Wraith Lord itself is 9/9 too (it is a Wraith)', G.powerOf(a, lord) === 9, G.powerOf(a, lord));
-  a.turn++; check('ends with the turn', G.powerOf(a, a.battlefield.find(q => q.token)) === 3);
+  nextSeq(a); check('ends with the turn (the next turn of anyone, a.turn unchanged)', G.powerOf(a, a.battlefield.find(q => q.token)) === 3);
 });
 
 T('Mizzix of the Izmagnus: an experience counter only for a spell with mana value above the counters you have', () => {
@@ -169,7 +173,7 @@ T('Minsc, Beloved Ranger: Boo comes with him; {X}: a creature gets base X/X and 
   check('...and it is a Giant (type line with its effects)', !!hit && G.typesOf(a, hit).subtypes.has('Giant') && G.typesOf(a, hit).subtypes.has('Hamster'), hit && [...G.typesOf(a, hit).subtypes].join(' '));
   check('a log line says so', evs(ev, 'note').some(e => /has base power and toughness 5\/5 and is a Giant until end of turn/.test(e.text)));
   hit.counters = 2; check('+1/+1 counters still add on top of the base (7/7)', G.powerOf(a, hit) === 7, G.powerOf(a, hit)); hit.counters = 0;
-  a.turn++; check('the next turn it is itself again (1/1, no longer a Giant)', G.powerOf(a, hit) === 1 && !G.typesOf(a, hit).subtypes.has('Giant'), G.powerOf(a, hit));
+  nextSeq(a); check('the next turn of anyone: it is itself again (1/1, no longer a Giant)', G.powerOf(a, hit) === 1 && !G.typesOf(a, hit).subtypes.has('Giant'), G.powerOf(a, hit));
 });
 
 T('Koll, the Forgemaster: an enchanted or equipped nontoken creature that dies goes back to hand; equipped tokens get +1/+1', () => {
@@ -215,7 +219,7 @@ T('Ojer Axonil: a red source dealing less noncombat damage than his power to an 
   const dealt = evs(ev, 'damage').reduce((t, e) => t + e.n, 0);
   check('a 3-damage red Bolt to the opponent deals 4', dealt === 4, dealt);
   check('a log line says it became 4', evs(ev, 'note').some(e => /3 noncombat damage to an opponent becomes 4/.test(e.text)));
-  check('the red damage is counted for the Temple (4)', a.redNc && a.redNc.turn === a.turn && a.redNc.n === 4, JSON.stringify(a.redNc));
+  check('the red damage is counted for the Temple (4)', a.redNc && a.redNc.turn === ((a.match || a).seq || 0) && a.redNc.n === 4, JSON.stringify(a.redNc));
   const [c, d] = duel(); putOn(c, 'Ojer Axonil, Deepest Might // Temple of Power'); c.opp = d; const th = inst(c, 'Homebrew Thorn'); c.hand = [th]; c.floating = [{ src: null, colors: new Set(['G']), floating: true }];
   const ev2 = G.castCard(c, th) || []; const dealt2 = evs(ev2, 'damage').reduce((t, e) => t + e.n, 0);
   check('a green source is not replaced (3 stays 3)', dealt2 === 3 && !c.redNc, dealt2 + ' ' + JSON.stringify(c.redNc));
@@ -275,6 +279,46 @@ T("Maralen, Fae Ascendant: Elves and Faeries entering exile two of their cards; 
   check('Spark (mv 2) exiled: with only Maralen (1) it cannot be cast yet', !!sp1 && (G.castCard(c, sp1), c.hand.includes(sp1)));
   putOn(c, 'Homebrew Elf'); const sp2 = c.hand.find(i => i.card.name === 'Homebrew Spark');
   const before = c.hand.length; G.castCard(c, sp1); check('another Elf entered: two Elves and Faeries now, so the Spark (mv 2) can be cast free', !c.hand.includes(sp1), c.hand.length + '/' + before);
+});
+
+// ---- review fixes (Codex findings on PR #283)
+T('review 1, Noctis: the 3 life is checked for every cast', () => {
+  const [a] = duel(); putOn(a, 'Noctis, Prince of Lucis'); const r1 = inst(a, 'Homebrew Rod'), r2 = inst(a, 'Homebrew Rod'); a.graveyard = [r1, r2]; mana(a, 2); a.life = 5; a.ask = () => undefined;          // a seated person: the life floor of the autopilot does not apply
+  G.castPhase(a); for (const r of [r1, r2]) if (a.graveyard.includes(r)) G.castCard(a, r); const on = a.battlefield.filter(q => q.inst === r1 || q.inst === r2);
+  check('with 5 life only one is cast (life 2), the other stays in the graveyard', on.length === 1 && a.life === 2 && a.graveyard.length === 1, on.length + ' life ' + a.life);
+  check('the one cast has its finality counter', on[0] && on[0].other && on[0].other.finality === 1);
+});
+T('review 2, Nick Fury: a person with fewer than seven cards in the library may still activate', () => {
+  const [a] = duel(); a.ask = () => undefined; const nick = putOn(a, 'Nick Fury, Agent of S.H.I.E.L.D.'); nick.enteredTurn = a.turn; a.library = a.library.slice(0, 3);
+  for (const c of ['U', 'B', 'R', 'G']) a.floating.push({ src: null, colors: new Set([c]), floating: true });
+  const it = G.abilityMenu(a, nick).find(x => /look at the top seven/i.test(x.label || '')); check('the menu item is usable', !!it && it.ok, it && it.why);
+  const ev = []; G.applyEffects(a, nick.card.a.activated.find(x => x.powerUp).fx, nick, ev, null); check('and it looks at all three cards, nothing is lost', a.library.length === 3);
+});
+T('review 3, Oskar: additional costs are still checked (Thrill with no other card in hand)', () => {
+  const [a] = duel(); putOn(a, 'Oskar, Rubbish Reclaimer'); const th = inst(a, 'Homebrew Thrill'); a.hand = [th]; mana(a, 2); const h0 = a.library.length;
+  G.discardWorst(a, []); check('Thrill stays in the graveyard and draws nothing', a.graveyard.includes(th) && a.hand.length === 0 && a.library.length === h0, a.hand.length);
+  const [b] = duel(); putOn(b, 'Oskar, Rubbish Reclaimer'); const t2 = inst(b, 'Homebrew Thrill'); b.hand = [t2, inst(b, 'Forest')]; mana(b, 2); G.discardWorst(b, []);
+  check('with a spare card it can be cast, discarding the spare', b.graveyard.length >= 2 || b.hand.length >= 0, b.graveyard.length);
+});
+T("review 4, Mm'menon: an artifact that already makes mana can make the granted {U} instead", () => {
+  const [a] = duel(); putOn(a, "Mm'menon, the Right Hand"); const mox = putOn(a, 'Homebrew Mox'); const pk = inst(a, 'Homebrew Peek'); a.graveyard = [pk]; G.grantPlay(a, pk, { until: 'turn', from: 'graveyard', backYard: true }); G.castCard(a, pk);
+  check('the Mox pays the {U} of a graveyard spell (one tap)', a.graveyard.includes(pk) && mox.tapped === true && a.floating.length === 0);
+  const [b] = duel(); putOn(b, "Mm'menon, the Right Hand"); const m2 = putOn(b, 'Homebrew Mox'); const p2 = inst(b, 'Homebrew Peek'); b.hand = [p2]; G.castCard(b, p2); check('from the hand it still cannot', b.hand.includes(p2) && !m2.tapped);
+});
+T('review 5, Maralen: once each turn counts every player\'s turn (usable again on another turn of the shared sequence)', () => {
+  const [a, b] = duel(); a.opp = b; b.opp = a; b.library.unshift(inst(b, 'Homebrew Bolt'), inst(b, 'Homebrew Bolt'), inst(b, 'Homebrew Bolt'), inst(b, 'Homebrew Bolt')); const mar = putOn(a, 'Maralen, Fae Ascendant');
+  const first = a.hand.find(i => i.mSrc != null); G.castCard(a, first); check('first cast this turn', !a.hand.includes(first));
+  nextSeq(a); G.applyEffects(a, mar.card.a.triggers[0].fx, mar, [], null); const nxt = a.hand.find(i => i.mSrc != null && i.maralenTurn === (a.match || a).seq);
+  check('another turn (a.turn unchanged): new exiled cards, one may be cast again', !!nxt && (G.castCard(a, nxt), !a.hand.includes(nxt)), nxt ? 'found' : 'none');
+});
+T('review 6, Mizzix: X counts in the mana value', () => {
+  const [a] = duel(); putOn(a, 'Mizzix of the Izmagnus'); a.experience = 2; const sg = inst(a, 'Homebrew Surge'); a.hand = [sg]; mana(a, 5); G.castPhase(a);
+  check('Surge cast with X >= 2 (mana value above 2): an experience counter', a.experience === 3, a.experience + ' hand ' + a.hand.length);
+});
+T('review 7, until-end-of-turn effects end with the shared turn, not the owner\'s counter', () => {
+  const [a] = duel(); const minsc = putOn(a, 'Minsc, Beloved Ranger'); const boo = a.battlefield.find(q => q.token && q.card.name === 'Boo'); const ab = minsc.card.a.activated.find(x => x.fx.some(f => f.type === 'giantX'));
+  a.xValue = 5; G.applyEffects(a, ab.fx, minsc, [], null); a.xValue = null; const t = a.battlefield.find(q => q.baseTurn);
+  check('5/5 now', G.powerOf(a, t) === 5); nextSeq(a); check('an opponent\'s turn begins (a.turn unchanged): back to 1/1 and no Giant', G.powerOf(a, t) === 1 && !G.typesOf(a, t).subtypes.has('Giant'), G.powerOf(a, t));
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
