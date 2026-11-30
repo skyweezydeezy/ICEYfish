@@ -356,5 +356,21 @@ T('Haldan: a noncreature card exiled with a fetch counter may be played with man
   check('the creature stays in exile', g.exile.includes(bear));
 });
 
+T('review fixes: Kalamax does not copy a sorcery cast after the first instant', () => {
+  const [g, b] = oppBoard(); const k = putOn(g, 'Kalamax, the Stormsire'); k.tapped = true; lands(g, 2, 'Mountain'); g.hand = [inst(g, 'Test Bolt'), inst(g, 'Test Lash')];
+  G.castCard(g, g.hand[0], true); G.flushLeaves(g, []); const l1 = b.life; G.castCard(g, g.hand[0], true); G.flushLeaves(g, []);
+  check('the Lash is not copied (2 damage)', b.life === l1 - 2, l1 + ' -> ' + b.life);
+});
+T('review fixes: Kethis exiles the two cards as the cost, before the effect resolves', () => {
+  const g = bare(3); putOn(g, 'Kethis, the Hidden Hand'); lands(g, 2); g.graveyard = [inst(g, 'Elf One'), inst(g, 'Elf Two'), inst(g, 'Elf Three')];
+  G.useAbilities(g);
+  check('two exiled at once', g.exile.length === 2);
+});
+T('review fixes: Jaws pings for an artifact destroyed by a sweep', () => {
+  const [g, b] = oppBoard(); putOn(g, 'Jaws, Relentless Predator'); putOn(b, 'Test Gizmo'); const l0 = b.life;
+  G.applyEffects(g, [{ type: 'sweep', what: 'artifact' }], null, [], null);
+  check('the Gizmo is gone and Jaws dealt 1', !b.battlefield.some(q => q.card.name === 'Test Gizmo') && b.life === l0 - 1, l0 + ' -> ' + b.life);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
