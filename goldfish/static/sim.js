@@ -1244,6 +1244,9 @@
         if (/^at the beginning of your upkeep, you may discard all the cards in your hand\. if you do, draw that many cards\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'discardHandDraw', per: 'hand' }]); continue; }          // Forgotten Creation (T-145)
         if (/^whenever ~ attacks, mill three cards\. you may put a land card from among them into your hand\.?$/i.test(line)) { TR(['attack'], [{ type: 'millLandHand', n: 3 }]); continue; }          // Six (Teach #262)
         // ---- Teach commanders slice 3 (tests/engine/teach-cmdr-3.test.js)
+        if (/^whenever ~ or another elf or faerie you control enters, exile the top two cards of target opponent's library\.?$/i.test(line)) { TR(['etb'], [{ type: 'maralenExile' }]); a.triggers.push({ kinds: ['permEtb'], other: true, filter: 'elf|faerie', fx: [{ type: 'maralenExile' }], text: raw }); continue; }          // Maralen, Fae Ascendant (her own entering is the etb trigger)
+        if (/^once each turn, you may cast a spell with mana value less than or equal to the number of elves and faeries you control from among cards exiled with ~ this turn without paying its mana cost\.?$/i.test(line)) { a.maralen = true; rec.status = 'ok'; continue; }          // Maralen, Fae Ascendant (maralenExile grants the permission, castBlocked enforces the cap and the once-a-turn)
+        if (/^whenever another creature you control becomes the target of a spell or ability, you may airbend that creature\.?(?: \(.*\))?$/i.test(line)) { a.gyatso = true; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Monk Gyatso: only a spell or ability an OPPONENT aims at it (answered()); the engine has no event for a creature becoming the target of your own spells and abilities
         if (/^(?:power-up — )?\{w\}\{u\}\{b\}\{r\}\{g\}: put two \+1\/\+1 counters on ~, then look at the top seven cards of your library\. you may put a hero, equipment, or vehicle card from among them onto the battlefield\. if it's a double-faced card, you may transform it\. put the rest on the bottom of your library in a random order\.?(?: \(.*\))?$/i.test(line)) { a.activated.push({ cost: parseCost('{W}{U}{B}{R}{G}'), exhaust: true, powerUp: true, gate: 'powerUp', fx: [{ type: 'counters', kind: '+1/+1', n: 2, scope: 'self', other: false, excl: false, types: [] }, { type: 'powerUpLook', n: 7 }], text: raw }); rec.status = 'ok'; continue; }          // Nick Fury, Agent of S.H.I.E.L.D. (power-up: once, {W} less the turn he enters)
         if (/^artifacts you control have "\{t\}: add \{u\}\. spend this mana only to cast a spell from anywhere other than your hand\."$/i.test(line)) { a.statics.mmenon = true; rec.status = 'ok'; continue; }          // Mm'menon, the Right Hand (manaUnits: restrictOk 'notHand')
         if (/^whenever another nontoken creature you control dies, if it was enchanted or equipped, return it to its owner's hand\.?$/i.test(line)) { a.koll = true; rec.status = 'ok'; continue; }          // Koll, the Forgemaster (leavePerm queues it, flushLeaves returns it)
@@ -8065,6 +8068,8 @@
   const othelmPool = g => g.graveyard.filter(i => i.card.a.isCreature && i.bfYard === turnSeq(g) && !i.card.commander).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x));
   // Minsc, Beloved Ranger: the creature worth {X}: before combat the one that gains the most as an X/X attacker (trample and flying count extra)
   function minscPicks(g, X) { return g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(g, q)).map(q => ({ q, score: (X - Math.max(0, powerOf(g, q))) + (canAttack(g, q) ? 1 : -3) + (hasKw(g, q, 'trample') ? 2 : 0) + (hasKw(g, q, 'flying') ? 2 : 0) + (hasKw(g, q, 'haste') ? 1 : 0) })).sort((x, y) => y.score - x.score); }
+  // Maralen: the Elves and Faeries you control (changelings are both)
+  const maralenCount = g => g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && matchesFilter(q.card, 'elf|faerie')).length;
   function createTokens(g, spec, n, ev, source) {
     g._tokBatch = (g._tokBatch || 0) + 1;                                                              // "one or more tokens enter" triggers once for the whole batch
     if (n > 0 && !g.dry) g.tokenTurn = g.turn;          // T-139: "Activate only if you created a token this turn" (Idol of Oblivion)
@@ -10335,6 +10340,13 @@
           }
           break;
         }
+        case 'maralenExile': {          // Maralen, Fae Ascendant: exile the top two cards of target opponent's library; once each turn you may cast one of them (mana value at most your Elves and Faeries) for free
+          if (g.dry || !source) break;
+          const o = g.opp; if (!o || !o.library.length) { ev.push({ type: 'note', text: `${source.card.name}: no opponent's library to exile from`, source }); break; }
+          const top = o.library.splice(0, Math.min(2, o.library.length)), names = [];
+          for (const c of top) { names.push(c.card.name); if (c.card.a.isLand) { o.exile.push(c); continue; } c.mSrc = source.iid; c.maralenTurn = g.turn; c.foreign = true; grantPlay(g, c, { until: 'turn', free: true, foreign: true }); c.mSrc = source.iid; c.maralenTurn = g.turn; }
+          ev.push({ type: 'note', text: `${source.card.name}: exiled ${names.join(' and ')} from the top of their library; this turn you may cast one of them without paying its mana cost if its mana value is at most ${maralenCount(g)}`, source }); break;
+        }
         case 'wraithMass': {                                                                                 // Lord of the Nazgul: with nine or more Wraiths, every Wraith you control has base power and toughness 9/9 until end of turn
           const wr = g.battlefield.filter(q => isCreaturePerm(q) && /\bwraith\b/.test(permTypeLine(g, q) || (q.card.type_line || '').toLowerCase()));
           if (wr.length >= (f.min || 9)) { const ts = nextTs(g); for (const q of wr) q.baseTurn = { p: f.p, t: f.t, turn: g.turn, ts }; touch(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you control ${wr.length} Wraiths: they have base power and toughness ${f.p}/${f.t} until end of turn`, source }); }
@@ -12131,6 +12143,7 @@
     if (!isCopy && !g.dry && a.isInstantSorcery) { if (g.isT !== g.turn) { g.isT = g.turn; g.isN = 0; } g.isN++; }          // instants and sorceries this turn (Rionya)
     if (!isCopy && !g.dry && a.isInstantSorcery && g.dvTurn !== g.turn) { const dv = (tableHas(g, 'doubleVision') ? g.battlefield.filter(q => q.card.a.doubleVision) : []).length; if (dv) { g.dvTurn = g.turn; ev.push({ type: 'note', text: `Double Vision: ${inst.card.name} is copied` }); copySpell(g, inst, ev, dv); } }          // Double Vision
     if (!isCopy && !g.dry && inst.lurrusCast) { inst.lurrusCast = false; g.lurrusTurn = g.turn; }          // Lurrus: used for this turn
+    if (!isCopy && !g.dry && inst.mSrc != null && inst.maralenTurn === g.turn) { g.maralenUsed = g.turn; inst.mSrc = null; for (const o of g.hand.filter(x => x !== inst && x.mSrc != null && x.maralenTurn === g.turn)) { g.hand.splice(g.hand.indexOf(o), 1); o.temp = null; o.freeCast = false; o.mSrc = null; g.exile.push(o); } ev.push({ type: 'note', text: `Maralen: ${inst.card.name} was cast without paying its mana cost (once each turn); the other exiled cards can no longer be cast`, source: null }); }          // Maralen, Fae Ascendant
     if (!isCopy && !g.dry && a.isInstantSorcery) { const mp = (tableHas(g, 'mirrorpoolCopy') ? g.battlefield.find(q => q.card.a.mirrorpoolCopy && !q.tapped) : undefined); if (mp && fxValue(g, a.spellFx) >= 5) { mp.tapped = true; if (canPay(mp.card.a.mirrorpoolCopy, allUnits(g)) && pay(g, mp.card.a.mirrorpoolCopy) != null) { sacPerm(g, mp, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `Mirrorpool: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); } else mp.tapped = false; } }          // Mirrorpool
     if (!isCopy && !g.dry && g.opp && (inst.card.commander || inst.temp != null || inst.yardCastTurn === g.turn || inst.fbCast || inst.escaping || inst.foretoldTurn != null)) for (const o of otherPlayers(g)) { const ex = (tableHas(o, 'extortionist') ? o.battlefield.filter(q => q.card.a.extortionist) : []).length; if (ex && o.library.length) draw(o, ex, ev); }          // Aerial Extortionist: a spell not cast from the hand
     if (!isCopy && !g.dry && a.isInstantSorcery && g.twinfernoTurn === g.turn && !a.spellFx.some(f => f.type === 'nextSpellCopy')) { g.twinfernoTurn = null; ev.push({ type: 'note', text: `Twinferno: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); }          // Twinferno
@@ -17861,6 +17874,10 @@ g.actSeq = (g.actSeq || 0) + 1;
   function answered(g, t, kind, source, ev) {
     const d = g.opp;
     if (t && t.card.a.exileOnTarget && d && d !== g && d.battlefield.includes(t) && !g.dry) { ev.push({ type: 'note', text: `${t.card.name} became the target of ${source ? 'an ability' : 'a spell'} an opponent controls: it is exiled, the effect does nothing`, source: t }); leavePerm(d, t, ev, 'exile'); flushLeaves(d, ev); return true; }          // Eternal Scourge (CR 603.3: the trigger resolves before the spell or ability)
+    if (t && d && d !== g && !g.dry && t.inst && !t.token && !t.card.commander && isCreaturePerm(t) && d.battlefield.includes(t) && tableHas(d, 'gyatso')) {          // Monk Gyatso: another creature you control becomes the target of an opponent's spell or ability: you may airbend it (the effect then does nothing)
+      const gy = d.battlefield.find(q => q.card.a.gyatso && q !== t && !q.phased);
+      if (gy && creatureValue(d, t) >= 3 && askUse(d, `airbend ${t.card.name}`, `${gy.card.name}: ${t.card.name} became the target of ${source ? 'an ability' : 'a spell'}`, gy, t)) { ev.push({ type: 'note', text: `${gy.card.name}: ${t.card.name} became the target of ${source ? 'an ability' : 'a spell'} an opponent controls, you airbend it`, source: gy }); airbendPerm(d, t, ev, gy); ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the effect does nothing`, source }); return true; }
+    }
     const r = autoRespondTarget(g, d, t, kind, ev, source);
     if (!r) return false;
     if (r === 'fizzle' || !d.battlefield.includes(t)) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the effect does nothing`, source }); return true; }
@@ -18727,6 +18744,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const a = inst.card.a; if (a.isLand) return false;
     if (g.nameBan && g.nameBan.length && g.nameBan.some(x => x.name === inst.card.name && x.by.turn === x.turn)) return true;          // Reflector Mage: not that name until its controller's next turn
     if (g.hand.includes(inst) && handBan(g)) return true;
+    if (inst.mSrc != null && inst.maralenTurn === g.turn && g.hand.includes(inst)) { const mq = g.battlefield.find(q => q.iid === inst.mSrc && !q.phased); if (!mq || g.maralenUsed === g.turn || (a.mv || 0) > maralenCount(g)) return true; }          // Maralen: once each turn, mana value at most the Elves and Faeries you control
     const fromHand = g.hand.includes(inst) && !inst.foreign, n = castsThisTurn(g), ts = turnSeq(g);
     const all = g.battlefield.map(q => ({ q, o: g })).concat(othersPerms(g));
     for (const { q, o } of all) {

@@ -7,7 +7,7 @@ const D = path.join(ROOT, 'goldfish', 'static', 'data', 'sets');
 const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), store = {};
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
-const NAMES = ['Lord of the Nazgûl', 'Mizzix of the Izmagnus', 'Omnath, Locus of All', 'Oskar, Rubbish Reclaimer', 'Narset, Enlightened Master', 'Loot, the Key to Everything', 'Noctis, Prince of Lucis', 'Lady Octopus, Inspired Inventor', 'Othelm, Sigardian Outcast', 'Old Stickfingers', 'Minsc, Beloved Ranger', 'Koll, the Forgemaster', "Mm'menon, the Right Hand", "Light-Paws, Emperor's Voice", 'Ojer Axonil, Deepest Might // Temple of Power', 'Nick Fury, Agent of S.H.I.E.L.D.'];
+const NAMES = ['Lord of the Nazgûl', 'Mizzix of the Izmagnus', 'Omnath, Locus of All', 'Oskar, Rubbish Reclaimer', 'Narset, Enlightened Master', 'Loot, the Key to Everything', 'Noctis, Prince of Lucis', 'Lady Octopus, Inspired Inventor', 'Othelm, Sigardian Outcast', 'Old Stickfingers', 'Minsc, Beloved Ranger', 'Koll, the Forgemaster', "Mm'menon, the Right Hand", "Light-Paws, Emperor's Voice", 'Ojer Axonil, Deepest Might // Temple of Power', 'Nick Fury, Agent of S.H.I.E.L.D.', 'Monk Gyatso', 'Maralen, Fae Ascendant'];
 const card = (name, type, text, extra) => Object.assign({ name, type_line: type, oracle_text: text, mana_cost: '', cmc: 0, colors: [], color_identity: [], keywords: [], qty: 1, rarity: 'common' }, extra || {});
 const ROD = card('Homebrew Rod', 'Artifact', '{T}: Add {C}.', { mana_cost: '{1}', cmc: 1, qty: 3 });
 const ENGINE = card('Homebrew Engine', 'Artifact', '{T}: Add {C}{C}.', { mana_cost: '{3}', cmc: 3, qty: 2 });
@@ -17,11 +17,12 @@ const MANTLE = card('Homebrew Mantle', 'Enchantment — Aura', 'Enchant creature
 const VEIL = card('Homebrew Veil', 'Enchantment — Aura', 'Enchant creature\nEnchanted creature gets +0/+2.', { mana_cost: '{W}', cmc: 1, colors: ['W'], qty: 2 });
 const GRAND = card('Homebrew Grand Mantle', 'Enchantment — Aura', 'Enchant creature\nEnchanted creature gets +3/+3.', { mana_cost: '{3}{W}', cmc: 4, colors: ['W'], qty: 1 });
 const GREENBOLT = card('Homebrew Thorn', 'Instant', 'Homebrew Thorn deals 3 damage to any target.', { mana_cost: '{G}', cmc: 1, colors: ['G'], qty: 2 });
+const ELF = card('Homebrew Elf', 'Creature — Elf Scout', '', { mana_cost: '{G}', cmc: 1, colors: ['G'], power: '1', toughness: '1', qty: 3 });
 const SPARK = card('Homebrew Spark', 'Sorcery', 'Draw a card.', { mana_cost: '{1}{R}', cmc: 2, colors: ['R'], qty: 20 });
 const BOLT = card('Homebrew Bolt', 'Instant', 'Homebrew Bolt deals 3 damage to any target.', { mana_cost: '{R}', cmc: 1, colors: ['R'], qty: 5 });
 const FOREST = card('Forest', 'Basic Land — Forest', '{T}: Add {G}.', { qty: 10 });
 const SWAMP = card('Swamp', 'Basic Land — Swamp', '{T}: Add {B}.', { qty: 10 });
-const cards = NAMES.map(find).concat([GREENBOLT, MANTLE, VEIL, GRAND, SPARK, BOLT, PEEK, ROD, ENGINE, BLADE, FOREST, SWAMP]);
+const cards = NAMES.map(find).concat([ELF, GREENBOLT, MANTLE, VEIL, GRAND, SPARK, BOLT, PEEK, ROD, ENGINE, BLADE, FOREST, SWAMP]);
 const deck = G.buildDeck(cards, []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 let pass = 0, fail = 0;
@@ -35,7 +36,8 @@ const mana = (g, n) => { for (let i = 0; i < n; i++) g.floating.push({ src: null
 const evs = (ev, t) => (ev || []).filter(e => e.type === t);
 const wraith = (g, ev) => G.createTokens(g, { name: 'Wraith', creature: true, p: 3, t: 3, colors: ['B'], subtypes: ['Wraith'], keywords: ['menace'], n: 1 }, 1, ev || [], null);
 
-T('coverage', () => { for (const n of NAMES) { const bad = by(n).a.coverage.filter(r => r.status !== 'ok' && r.status !== 'neutral'); check(`${n}: every line ok or neutral`, !bad.length, bad.map(r => r.status + ' ' + r.text.slice(0, 50)).join(' / ')); } });
+const LEFT = ['Monk Gyatso', 'Maralen, Fae Ascendant'];          // left honestly partial, with the reason in docs/agents/teach-cmdr-3.md
+T('coverage', () => { for (const n of NAMES.filter(n => !LEFT.includes(n))) { const bad = by(n).a.coverage.filter(r => r.status !== 'ok' && r.status !== 'neutral'); check(`${n}: every line ok or neutral`, !bad.length, bad.map(r => r.status + ' ' + r.text.slice(0, 50)).join(' / ')); } });
 
 T('Lord of the Nazgûl: a 3/3 menace Wraith per instant or sorcery; with nine Wraiths they all become 9/9 until end of turn', () => {
   const [a] = duel(); const lord = putOn(a, 'Lord of the Nazgûl'); const sp = inst(a, 'Homebrew Spark'); a.hand = [sp]; mana(a, 2);
@@ -247,6 +249,32 @@ T('Nick Fury (a person): the power-up costs {W} less the turn he enters, can be 
   const [b] = duel(); b.ask = () => undefined; const n2 = putOn(b, 'Nick Fury, Agent of S.H.I.E.L.D.'); n2.enteredTurn = b.turn - 2;
   for (const c of ['U', 'B', 'R', 'G']) b.floating.push({ src: null, colors: new Set([c]), floating: true });
   const it3 = G.abilityMenu(b, n2).find(x => /look at the top seven/i.test(x.label || '')); check('another turn: full cost, {U}{B}{R}{G} is not enough', !!it3 && !it3.ok, it3 && it3.why);
+});
+
+T("Monk Gyatso (the opponent's half): a creature of yours that an opponent's spell targets may be airbent in response", () => {
+  const [a, b] = duel(); putOn(a, 'Monk Gyatso'); const lord = putOn(a, 'Lord of the Nazgûl'); a.life = 40; b.life = 40; b.opp = a; a.opp = b;
+  const bolt = inst(b, 'Homebrew Bolt'); b.hand = [bolt]; b.floating = [{ src: null, colors: new Set(['R']), floating: true }];
+  const ev = G.castCard(b, bolt) || []; const gone = !a.battlefield.includes(lord);
+  if (gone) {
+    check('the creature the Bolt aimed at was airbent: exiled, castable for {2}', a.exile.includes(lord.inst) && lord.inst.airbent === true);
+    check('a log line says Gyatso did it', evs(ev, 'note').some(e => /Monk Gyatso: Lord of the Nazgûl became the target of a spell an opponent controls, you airbend it/.test(e.text)));
+  } else check('(the opponent aimed the Bolt at your face instead: no target, nothing to airbend)', a.life < 40, a.life);
+  const [c, d] = duel(); putOn(c, 'Monk Gyatso'); c.opp = d; d.opp = c; check('the line stays partial on purpose (your own targeting is not an event in the engine)', by('Monk Gyatso').a.coverage.some(r => r.status === 'partial' && /becomes the target/.test(r.text)));
+});
+
+T("Maralen, Fae Ascendant: Elves and Faeries entering exile two of their cards; once a turn one may be cast free (mana value at most your Elves and Faeries)", () => {
+  const [a, b] = duel(); a.opp = b; b.opp = a; const top = [inst(b, 'Homebrew Bolt'), inst(b, 'Lord of the Nazgûl'), inst(b, 'Homebrew Spark'), inst(b, 'Forest')]; b.library.unshift(...top);
+  const mar = putOn(a, 'Maralen, Fae Ascendant');
+  check('her own entering exiled two cards of theirs', !b.library.includes(top[0]) && !b.library.includes(top[1]) && b.library[0] === top[2], b.library.length);
+  check('both are in your hand with a free permission from exile', a.hand.includes(top[0]) && a.hand.includes(top[1]) && G.playPermission(a, top[0]) && G.playPermission(a, top[0]).free);
+  const lordEv = G.castCard(a, top[1]); check('casting the Lord (mv 5 > 1, above the 1 Elf or Faerie) does nothing', a.hand.includes(top[1]) && !a.battlefield.some(q => q.inst === top[1]));
+  const ev = G.castCard(a, top[0]) || []; check('the Bolt (mv 1) was cast without paying (it is in its owner's graveyard now)', !a.hand.includes(top[0]) && (a.graveyard.includes(top[0]) || b.graveyard.includes(top[0])) && a.floating.length === 0, 'mine ' + a.graveyard.includes(top[0]) + ' theirs ' + b.graveyard.includes(top[0]) + ' exile ' + a.exile.includes(top[0]) + ' hand ' + a.hand.includes(top[0]));
+  check('the other exiled card can no longer be cast this turn (once each turn)', !a.hand.includes(top[1]) && a.exile.includes(top[1]));
+  check('a log line says it', evs(ev, 'note').some(e => /Maralen: Homebrew Bolt was cast without paying its mana cost \(once each turn\)/.test(e.text)));
+  const [c, d] = duel(); c.opp = d; d.opp = c; d.library.unshift(inst(d, 'Homebrew Spark'), inst(d, 'Forest'), inst(d, 'Homebrew Spark'), inst(d, 'Forest')); const mr = putOn(c, 'Maralen, Fae Ascendant'); const sp1 = c.hand.find(i => i.card.name === 'Homebrew Spark');
+  check('Spark (mv 2) exiled: with only Maralen (1) it cannot be cast yet', !!sp1 && (G.castCard(c, sp1), c.hand.includes(sp1)));
+  putOn(c, 'Homebrew Elf'); const sp2 = c.hand.find(i => i.card.name === 'Homebrew Spark');
+  const before = c.hand.length; G.castCard(c, sp1); check('another Elf entered: two Elves and Faeries now, so the Spark (mv 2) can be cast free', !c.hand.includes(sp1), c.hand.length + '/' + before);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
