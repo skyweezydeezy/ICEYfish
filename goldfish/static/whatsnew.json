@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 294,
+      "lines": [
+        "Settings now live behind a gear in the top bar, and the top bar wraps instead of running off the screen. The tour has a step for the gear.",
+        "Disruptor Flute, Ranger of Eos, Scrapyard Recombiner and Soul Partition are now fully simulated: the Flute taxes the card name you choose for every player, Ranger finds up to two cheap creatures, the Recombiner turns an artifact into a Construct, and Soul Partition lets you (or an opponent, at +{2}) replay what it exiles."
+      ]
+    },
+    {
       "v": 293,
       "lines": [
         "Edgar Markov now really makes a Vampire token when you cast another Vampire, from the command zone or the battlefield.",

@@ -421,6 +421,7 @@
     [f => f.endTurn, /^if it's your turn, end the turn\.?$/i],          // Day's Undoing
     [f => f.type === 'oppExtraTurn', /^until your next turn, you and planeswalkers you control gain protection from that player\.?$/i],          // Eon Frolicker
     [f => f.type === 'removal' && f.ownerCast, /^for as long as that card remains exiled, its owner may cast it\.?$/i],          // Aerial Extortionist
+    [f => f.type === 'removal' && f.ownerPlay, /^(?:for as long as that card remains exiled, its owner may play it|a spell cast by an opponent this way costs \{2\} more to cast)\.?$/i],          // CT50 Soul Partition
     [f => f.exileLeave, /^if that creature would leave the battlefield, exile it instead of putting it anywhere else\.?$/i],          // From the Catacombs
     [f => f.type === 'oreskos', /^reveal those cards, put them into your hand, then shuffle\.?$/i],          // Oreskos Explorer
     [f => f.type === 'boreTransform', /^then if there are three or more bore counters on it, remove those counters and transform it\.?$/i],          // Brass's Tunnel-Grinder
@@ -471,6 +472,7 @@
     if (/^(?:if you cast it, )?target opponent takes an extra turn after this one\. until your next turn, you and planeswalkers you control gain protection from that player\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'oppExtraTurn', ifCast: /^if you cast it/i.test(t) }); rep = true; }          // Eon Frolicker
     if (/^search your library for up to x plains cards, where x is the number of players who control more lands than you\. reveal those cards, put them into your hand, then shuffle\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'oreskos' }); rep = true; }          // Oreskos Explorer
     if (/^put target creature card from a graveyard onto the battlefield under your control with a corpse counter on it\. you take the initiative\. if that creature would leave the battlefield, exile it instead of putting it anywhere else\.?$/i.test(t)) for (const f of fx) if (f.type === 'reanimate') f.exileLeave = true;          // From the Catacombs
+    if (/^exile target nonland permanent\. for as long as that card remains exiled, its owner may play it\. a spell cast by an opponent this way costs \{2\} more to cast\.?$/i.test(t)) for (const f of fx) if (f.type === 'removal') f.ownerPlay = 2;          // CT50 Soul Partition
     if (/(?:^|, )exile up to one target nonland permanent\. for as long as that card remains exiled, its owner may cast it\.?$/i.test(t)) for (const f of fx) if (f.type === 'removal') f.ownerCast = true;          // Aerial Extortionist
     if (/^(?:if you descended this turn, )?put a bore counter on ~\. then if there are three or more bore counters on it, remove those counters and transform it\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'boreTransform' }); rep = true; }          // Brass's Tunnel-Grinder
     if (/^exchange control of two target creatures controlled by different players\. if you control neither creature, draw three cards\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'exchangeControl' }); rep = true; }          // Modify Memory
@@ -807,7 +809,9 @@
     const sramp = /search your library for[^.]*(land|Forest|Island|Swamp|Mountain|Plains) cards?/i.test(text) && !(ssd && !ssd.landSimple);
     const sTwo = /for an? (basic )?(Forest|Island|Swamp|Mountain|Plains) card and an? (basic )?(Forest|Island|Swamp|Mountain|Plains) card/i.test(text);
     if (!sauraT && !sTwo && (!ssd && sfull || [...text.matchAll(/search your library(?: and\/or graveyard)? for (?:a|an|one) ([^,.]*)/gi)].some(x => !searchSpec(x[1])))) approx = true;          // a qualifier the search reader does not understand: never an 'ok' line that finds the wrong card
-    if (sramp) {
+    const sUp = text.match(/search your library for up to (one|two|three|four) ([^,.]*?cards?\b[^,.]*), reveal (?:them|it), put (?:them|it) into your hand, then shuffle/i), sUpSpec = sUp ? searchSpec(sUp[2].replace(/\bcards\b/i, 'card')) : null;          // CT50 Ranger of Eos: "up to two creature cards with mana value 1 or less"
+    if (sUp && sUpSpec && !sramp) fx.push({ type: 'tutor', dest: 'hand', filters: sUpSpec.filters, alts: sUpSpec.alts, words: sUp[1].toLowerCase() === 'one' ? 'a ' + sUp[2].replace(/\bcards\b/i, 'card') : sUp[2], upTo: true, n: NUM[sUp[1].toLowerCase()] || 1, may: /you may search/i.test(text) });
+    else if (sramp) {
       const sentence = (text.match(/search your library for[^]*?(?:\.|$)[^]*?(?:\.|$)/i) || [text])[0];
       let n = 1;
       const um = sentence.match(/(up to )?(a|one|two|three|four) [^.]*?(land|Forest|Island|Swamp|Mountain|Plains) cards?/i);
@@ -1749,6 +1753,7 @@
             if (/^\{x\}, \{t\}: untap x target noncreature artifacts\.?$/i.test(line)) { a.synodUntap = true; C48('{X}', true, { tgt: { side: 'any', what: 'noncreature artifact' } }, [{ type: 'untapTargets', n: 'X', what: 'noncreature artifact' }], { xTgt: { side: 'any', what: 'noncreature artifact' } }); rec.status = 'ok'; continue; }          // Synod Artificer (a.synodUntap: the autopilot's deckAbilities)
             if (/^(?:conjure elemental — )?\{8\}: untap target land you control\. it becomes an 8\/8 elemental creature with trample and haste until end of turn\. it's still a land\.?$/i.test(line)) { C48('{8}', false, { tgt: { side: 'own', what: 'land' } }, [{ type: 'animateLands', n: 1, p: 8, t: 8, kw: ['trample', 'haste'] }]); rec.status = 'ok'; continue; }          // Silvanus's Invoker
             if (/^sacrifice another serpent: tap target permanent\. its activated abilities can't be activated this turn\.?$/i.test(line)) { C48('', false, { sac: 'serpent', tgt: { side: 'any', what: 'permanent' } }, [{ type: 'sacCost', what: 'serpent', other: true }, { type: 'tapMany', n: 1, upTo: false, side: 'any', what: 'permanent', noAct: true }]); a.komaTap = true; MIRX(); continue; }          // Koma, Cosmos Serpent (a.komaTap: the autopilot's own routine)
+            if (/^\{t\}, sacrifice an artifact: search your library for a construct card, reveal it, put it into your hand, then shuffle\.?$/i.test(line)) { const sp = searchSpec('Construct card'); C48('', true, { sacArt: true }, [{ type: 'sacCost', what: 'artifact', any: true }, { type: 'tutor', dest: 'hand', filters: sp.filters, alts: sp.alts, words: 'a Construct card' }]); rec.status = 'ok'; continue; }          // CT50 Scrapyard Recombiner (the artifact is chosen as it is activated, autoGate 'never': the autopilot has no use for it)
             if (/^sacrifice another serpent: ~ gains indestructible until end of turn\.?$/i.test(line)) { C48('', false, { sac: 'serpent' }, [{ type: 'sacCost', what: 'serpent', other: true }, { type: 'pumpOne', self: true, p: 0, t: 0, keywords: ['indestructible'] }]); a.sacInd = 'serpent'; rec.status = 'ok'; continue; }          // Koma, Cosmos Serpent (a.sacInd: the autopilot's own routine)
             if (/^remove a charge counter from ~: untap target land\.?$/i.test(line)) { C48('', false, { counter: 'charge', tgt: { side: 'any', what: 'land' } }, [{ type: 'counterCost', kind: 'charge', n: 1 }, { type: 'untapTargets', n: 1, what: 'land' }]); rec.status = 'ok'; continue; }          // Lost Jitte
             if (/^remove a charge counter from ~: target creature can't block this turn\.?$/i.test(line)) { C48('', false, { counter: 'charge', tgt: { side: 'any', what: 'creature' } }, [{ type: 'counterCost', kind: 'charge', n: 1 }, { type: 'cantBlockOne' }]); rec.status = 'ok'; continue; }          // Lost Jitte
@@ -2625,6 +2630,8 @@
         if (/^if an opponent would begin an extra turn, that player skips that turn instead/i.test(line)) { a.skipExtra = true; MIRS(); continue; }          // Stranglehold, Trouble in Pairs
         if (/^activated abilities of (artifacts|creatures) your opponents control can't be activated\.?$/i.test(line)) { a.abilStax = line.match(/of (artifacts|creatures)/i)[1].toLowerCase(); MIRS(); continue; }          // Karn, the Great Creator; Linvala, Keeper of Silence
         if (/^activated abilities of sources with the chosen name can't be activated( unless they're mana abilities)?/i.test(line)) { a.abilStax = /unless they're mana abilities/i.test(line) ? 'needle' : 'revoker'; MIRS(); continue; }          // Pithing Needle, Phyrexian Revoker
+        if (/^as ~ enters, choose a card name\.?$/i.test(line) && /spells with the chosen name cost \{3\} more to cast/i.test(text)) { a.statics.taxNamed = 3; rec.status = 'ok'; continue; }          // CT50 Disruptor Flute: the name is chosen as it enters (a person names any card), the tax is taxOf
+        if (/^spells with the chosen name cost \{3\} more to cast\.?$/i.test(line)) { a.statics.taxNamed = 3; rec.status = 'ok'; continue; }          // CT50 Disruptor Flute: every player's spells with that name
         if (/^as ~ enters, choose a (?:nonland )?card name\.?$/i.test(line) && /activated abilities of sources with the chosen name/i.test(text)) { MIRS(); continue; }
         if ((sm = line.match(/^(?:spells your opponents cast|abilities your opponents activate) that target an? ([a-z]+) you control cost \{(\d+)\} more to (?:cast|activate)/i))) { (a.statics.wardGive = a.statics.wardGive || []).filter(w => w.filter === sm[1].toLowerCase()).length || (a.statics.wardGive = (a.statics.wardGive || []).concat({ filter: singular(sm[1]).toLowerCase(), n: +sm[2] })); MIRS(); continue; }          // Kopala: a tax like ward
         if ((sm = line.match(/^spells your opponents cast that target ~ cost an additional (\d+) life to cast/i))) { a.ward = { n: 0, life: +sm[1] }; MIRS(); continue; }          // Terror of the Peaks
@@ -6358,6 +6365,7 @@
     } else {
     if (p.card.a.godEternal && !p.token && p.inst && !p.card.commander && !g.dry && (dest == null || dest === 'graveyard' || dest === 'exile')) dest = 'library3';          // God-Eternal Oketra
     const H = p.owner || g;                                                                               // a stolen permanent goes to its owner's zones
+    if (p.inst && p.inst.ownerTax) { const pi = p.inst; pi.ownerTax = 0; pi.temp = null; pi.permFrom = null; pi.permUntil = null; pi.freeCast = false; }          // Soul Partition: a card that left the battlefield is a new object (CR 400.7); the exile permission and its {2} tax are over
     if (p.origCard) { p.card = p.origCard; p.origCard = null; }
     if (!p.token && p.inst) { if (dest === 'library3') H.library.splice(Math.min(2, H.library.length), 0, p.inst); else if (dest === 'library' && !p.card.commander) H.library.unshift(p.inst); else if (dest === 'libraryBottom' && !p.card.commander) H.library.push(p.inst); else (p.card.commander ? H.command : dest === 'exile' ? H.exile : dest === 'hand' ? H.hand : H.graveyard).push(p.inst); }
     if (dest === 'hand' && !wasCreature && !g.dry && tableHas(g, 'bounceNC')) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield.slice()) if (q !== p) for (const t of q.card.a.triggers) if (t.kinds.includes('bounceNC')) fire(x, t, q, ev || [], p);          // TC4 Tameshi: a noncreature permanent was returned to a hand
@@ -7158,7 +7166,7 @@
     const r = phyResolve(g, c, inst._phyPick, !!inst.card.a.compleated); inst._phyLife = r.life; return r.cost;
   }
   // the cost increases (Sphere of Resistance, Thalia...): how many generic mana a spell costs more (CR 601.2f; they apply on top of an alternative cost too)
-  function taxOf(g, inst) { let t = 0; for (const q of bothSides(g)) { const st = q.card.a.statics; if (st.taxAll) t += st.taxAll; if (st.taxNoncreature && !inst.card.a.isCreature) t += st.taxNoncreature; if (st.taxOpp && !g.battlefield.includes(q)) t += st.taxOpp; if (st.taxOffTurn && g.activeTurn === false) t += st.taxOffTurn; } return t; }
+  function taxOf(g, inst) { let t = 0; for (const q of bothSides(g)) { const st = q.card.a.statics; if (st.taxAll) t += st.taxAll; if (st.taxNoncreature && !inst.card.a.isCreature) t += st.taxNoncreature; if (st.taxOpp && !g.battlefield.includes(q)) t += st.taxOpp; if (st.taxOffTurn && g.activeTurn === false) t += st.taxOffTurn; if (st.taxNamed && q.named && !inst.card.a.isLand && String(inst.card.name || '').split(' // ').some(n => n === q.named)) t += st.taxNamed; } return t; }          // Disruptor Flute: spells with the chosen name cost {3} more (a double-faced or split card by either name)
   function effectiveCost1(g, inst) {
     let c = effectiveCost0(g, inst);
     inst._krrik = 0; inst._defiler = 0; inst._spree = 0;          // _spree: the chosen mode's number, from 1 (0 = none)
@@ -7175,6 +7183,7 @@
       } }
     if (bfInfo(g).krrik && !inst.card.a.isLand) { const room = Math.max(0, Math.floor((g.life - 15) / 2)), pips = c.pips.slice(); let k = 0; while (k < room) { const i = pips.findIndex(x => x.length === 1 && x[0] === 'B'); if (i < 0) break; pips.splice(i, 1); k++; } if (k) { inst._krrik = k; c = Object.assign({}, c, { generic: c.generic, pips }); } }          // K'rrik: 2 life for a {B}, keeping 15 life
     for (const q of (tableHas(g, 'statics.pipReduce') ? g.battlefield : NONE)) { const pr = q.card.a.statics.pipReduce; if (!pr || inst.card.a.isLand || q.card === inst.card || !matchesFilter(inst.card, pr.filter)) continue; const pips = c.pips.slice(); for (const col of pr.colors) { const i = pips.findIndex(x => x.length === 1 && x[0] === col); if (i >= 0) pips.splice(i, 1); } c = Object.assign({}, c, { generic: c.generic, pips }); }          // Morophon: one less of each colored mana
+    if (inst.ownerTax && inst.permFrom === 'exile' && inst.temp != null && g.hand.includes(inst)) c = Object.assign({}, c, { generic: c.generic + inst.ownerTax, pips: c.pips });          // Soul Partition: an opponent's cast from exile costs {2} more
     if (g.taxSeen || (g.opp && g.opp.taxSeen)) {                                                          // Sphere of Resistance, Thalia, Thorn of Amethyst: both players pay more
       const t = taxOf(g, inst);          // God-Pharaoh's Statue, Defense Grid
       if (t) c = Object.assign({}, c, { generic: c.generic + t, pips: c.pips });
@@ -7506,7 +7515,7 @@
       const sv = bfInfo(g).sovereigns;
       if (sv && !perm.token && !o.silent && (a.mv || 0) >= 3) for (const q of sv) { const sc = q.card.a.statics.sovereign; if (q !== perm && canPay(sc, allUnits(g)) && pay(g, sc) != null) { const cp = enterWithTriggers(g, { iid: g.nextIid++, card: inst.card }, { token: true }, ev); cp.token = true; (ev || []).push({ type: 'note', text: `${q.card.name}: a token copy of ${inst.card.name}`, source: q }); break; } }          // Bramble Sovereign
     }
-    { const st = a.statics; if (st.taxAll || st.taxNoncreature || st.taxOpp || st.taxOffTurn) g.taxSeen = true; if (st.stony) g.stonySeen = true; if (st.torpor) g.torporSeen = true; if (st.cage) g.cageSeen = true; if (st.breachLand) g.breachSeen = true; }
+    { const st = a.statics; if (st.taxAll || st.taxNoncreature || st.taxOpp || st.taxOffTurn || st.taxNamed) g.taxSeen = true; if (st.stony) g.stonySeen = true; if (st.torpor) g.torporSeen = true; if (st.cage) g.cageSeen = true; if (st.breachLand) g.breachSeen = true; }
     if (a.rip && !g.dry) { g.ripSeen = true; ripSweep(g); (ev || []).push({ type: 'note', text: `${inst.card.name}: every graveyard is exiled`, source: perm }); }
     if (a.splendor) g.splendorSeen = true;
     if (a.notionThief) g.thiefSeen = true;
@@ -7524,7 +7533,8 @@
     if (!g.dry && g.opp && !perm.tapped && othersPerms(g).some(({ q }) => { const et = q.card.a.oppEntersTapped; return et && ((et.artifact && a.isArtifact) || (et.creature && isCreaturePerm(perm)) || (et.land && perm.asLand) || (et.nonbasic && perm.asLand && !isBasicLand(perm))); })) perm.tapped = true;          // Kismet, Blind Obedience, Thalia, Archon of Emeria
     if (a.prelate && !g.dry) { perm.prelateN = prelateNumber(g); if (g.ask) { const pn = decide(g, { kind: 'x', what: 'prelate', options: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], def: perm.prelateN, source: perm }); if (pn != null) perm.prelateN = pn; }          // a person chooses the number
       ev.push({ type: 'note', text: `${inst.card.name} names ${perm.prelateN}`, source: perm }); }          // Sanctum Prelate
-    if ((a.abilStax === 'needle' || a.abilStax === 'revoker') && !g.dry) { perm.named = needleName(g, a.abilStax); if (g.ask && a.abilStax !== 'needle' || g.ask && a.abilStax === 'needle') { const nc = bothSides(g).filter(q => !q.token && !q.asLand && (q.card.a.isPlaneswalker || (q.card.a.activated || []).length || q.card.a.equip || (q.produce && !q.asLand)) && q !== perm); const seen = new Set(), opts = nc.filter(q => !seen.has(q.card.name) && seen.add(q.card.name)); if (opts.length) { const pk = decide(g, { kind: 'target', what: 'needle', options: opts, def: opts.find(q => q.card.name === perm.named) || opts[0], optional: true, source: perm }); perm.named = pk ? pk.card.name : null; } }          // a person names a card (the cards on the table with an ability)
+    if (a.statics.taxNamed && !g.dry) { perm.named = fluteName(g, perm); if (g.ask) { const opts = fluteNames(g, perm), mo = opts.map(n => ({ mode: n, text: n })), pk = opts.length ? decide(g, { kind: 'mode', what: 'flute', options: mo, def: mo.find(o => o.mode === perm.named) || mo[0], source: perm }) : null; if (pk && pk.mode) perm.named = pk.mode; } if (perm.named) { g.needleSeen = true; ev.push({ type: 'note', text: `${inst.card.name} names ${perm.named}: spells with that name cost {3} more`, source: perm }); touch(g); } }          // CT50 Disruptor Flute
+    else if ((a.abilStax === 'needle' || a.abilStax === 'revoker') && !g.dry) { perm.named = needleName(g, a.abilStax); if (g.ask && a.abilStax !== 'needle' || g.ask && a.abilStax === 'needle') { const nc = bothSides(g).filter(q => !q.token && !q.asLand && (q.card.a.isPlaneswalker || (q.card.a.activated || []).length || q.card.a.equip || (q.produce && !q.asLand)) && q !== perm); const seen = new Set(), opts = nc.filter(q => !seen.has(q.card.name) && seen.add(q.card.name)); if (opts.length) { const pk = decide(g, { kind: 'target', what: 'needle', options: opts, def: opts.find(q => q.card.name === perm.named) || opts[0], optional: true, source: perm }); perm.named = pk ? pk.card.name : null; } }          // a person names a card (the cards on the table with an ability)
       g.needleSeen = true; if (perm.named) ev.push({ type: 'note', text: `${inst.card.name} names ${perm.named}`, source: perm }); }          // Pithing Needle
     if (a.ringProt && g.lastCast === inst && !g.dry && !o.silent) { g.protAll = true; ev.push({ type: 'note', text: `${a._name || inst.card.name}: you have protection from everything until your next turn`, source: perm }); }          // The One Ring                                 // a card of theirs you cast: you control it but don't own it (Don Andres)
     if (a.allTribe && !g.dry) for (const q of g.battlefield) applyAllTribe(g, q);
@@ -9979,7 +9989,7 @@
           break;
         }
         case 'loseLife': g.life -= n; ev.push({ type: 'note', text: `You lose ${n} life (${g.life})`, source }); checkDeath(g, ev); break;
-        case 'tutor': { const tf = f.delirAny && deliriumTypes(g) >= 4 ? Object.assign({}, f, { subtype: null, delirAny: false }) : f;          // Demonic Counsel: delirium, "instead search for any card"
+        case 'tutor': { if (f.upTo) { tutorUpTo(g, f, ev, source); break; } const tf = f.delirAny && deliriumTypes(g) >= 4 ? Object.assign({}, f, { subtype: null, delirAny: false }) : f;          // Demonic Counsel: delirium, "instead search for any card"
           tutor(g, tf.maxMv === 'SUBJ' ? Object.assign({}, tf, { maxMv: subject && subject.card ? (subject.card.a.mv || 0) : 0 }) : tf, ev, source); break; }          // Light-Paws: up to the entering Aura's mana value
         case 'flashUntil': g.flashUntil = { phrases: f.phrases, until: g.turn + 1 }; ev.push({ type: 'note', text: 'Until your next turn you may cast sorcery spells as though they had flash', source }); break;
         case 'noMaxHand': if (f.source) { if (source) source.noMaxHand = true; } else g.noMaxHand = true; break;
@@ -10818,8 +10828,8 @@
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}returned ${v.card.name} to its owner's hand as the cost`, source }); break; }
         case 'sacCost': {          // CT48: "Sacrifice another Serpent" (Koma): chosen by a person, paid as the ability is activated
           if (g.dry || lockRec) break;
-          const pool = g.battlefield.filter(q => !q.phased && !(f.other && q === source) && isCreaturePerm(q) && (!f.what || matchesFilter(q.card, f.what)));
-          let v = pool.slice().sort((x, y) => (y.token ? 1 : 0) - (x.token ? 1 : 0) || creatureValue(g, x) - creatureValue(g, y))[0];
+          const pool = g.battlefield.filter(q => !q.phased && !(f.other && q === source) && (f.any ? artOn(g, q) : isCreaturePerm(q)) && (!f.what || f.any || matchesFilter(q.card, f.what)));          // f.any: any artifact (Scrapyard Recombiner), itself included
+          let v = pool.slice().sort((x, y) => (f.any ? (x === source ? 1 : 0) - (y === source ? 1 : 0) || (y.token ? 1 : 0) - (x.token ? 1 : 0) || (x.card.a.mv || 0) - (y.card.a.mv || 0) : (y.token ? 1 : 0) - (x.token ? 1 : 0) || creatureValue(g, x) - creatureValue(g, y)))[0];
           if (v && g.ask && pool.length > 1) v = decide(g, { kind: 'sacrifice', options: pool.slice(), def: v, ability: source ? source.card.name : 'the ability', optional: false, source }) || v;
           if (!v || !g.battlefield.includes(v)) break;
           sacPerm(g, v, ev); flushLeaves(g, ev);
@@ -14286,6 +14296,20 @@
     ag.hand.push(inst); ev.push({ type: 'note', text: `Opposition Agent: ${inst.card.name} is exiled, and the other player may play it`, source });
   }
   function tutor(g, f, ev, source) { return searching(g, ev, source, () => tutor0(g, f, ev, source)); }
+  // CT50 Ranger of Eos: "search your library for up to N <cards>, reveal them, put them into your hand, then shuffle". The autopilot takes the best N it can find (one at a time); a person
+  // chooses none, one or up to N of the cards the search can find (one question, the autopilot's cards as the default).
+  function tutorUpTo(g, f, ev, source) {
+    return searching(g, ev, source, () => {
+      const f1 = Object.assign({}, f, { upTo: false }), picked = [];
+      for (let k = 0; k < f.n; k++) { const lib0 = g.library; g.library = lib0.filter(i => !picked.includes(i)); let t; try { t = bestTutorTarget(g, f1); } finally { g.library = lib0; } if (!t) break; picked.push(t.inst); }
+      let got = picked;
+      if (g.ask && !g.dry) { const pool = tutorOptions(g, f1); got = pool.length ? decide(g, { kind: 'search', options: pool, def: picked.slice(), multi: true, pick: f.n, upTo: true, optional: true, f: Object.assign({}, f1, { n: f.n }), source }) : []; got = Array.isArray(got) ? got.slice(0, f.n) : []; }
+      got.forEach(i => g.library.splice(g.library.indexOf(i), 1));
+      if (g._agent) got.forEach(i => agentTake(g, i, ev, source)); else got.forEach(i => { g.hand.push(i); ev.push({ type: 'tutor', inst: i, source }); });
+      if (!got.length) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}searched the library: nothing taken`, source });
+      shuffle(g.library, g.rnd);
+    });
+  }
   function tutor0(g, f, ev, source) {
     if (f.auraAttach && f.newAuraName && !(source && g.battlefield.includes(source))) { ev.push({ type: 'note', text: `${source ? source.card.name : 'The creature'} is no longer on the battlefield: no Aura can be put onto it`, source }); return; }          // Light-Paws
     if (f.maxMv === 'X') f = Object.assign({}, f, { maxMv: g.xValue || 0 });                                // "mana value X or less": the X it was cast with
@@ -15125,6 +15149,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (c.tapN && c.tapN !== 'X' && g.battlefield.filter(q => !q.tapped && !q.phased && !(c.notSelf && q === p) && untapMatch(g, q, c.tapWhat)).length < c.tapN) return 'you control too few untapped ' + String(c.tapWhat).replace(/^type:/, '') + 's to tap';
     if (c.tapN && c.tapN !== 'X' && !ab.cost.x && !tapsKeepCost(g, g.battlefield.filter(q => !q.tapped && !q.phased && !(c.notSelf && q === p) && untapMatch(g, q, c.tapWhat)), c.tapN, p, { cost: abCost0(g, p, ab), src: ab.tap ? p : null })) return 'tapping them leaves too little mana for the rest of the cost';
     if (c.bounce && !g.battlefield.some(q => !q.phased && !q.card.commander && untapMatch(g, q, c.bounce))) return 'you control nothing to return to your hand';
+    if (c.sacArt && !g.battlefield.some(q => !q.phased && q.card.a.isArtifact)) return 'you control no artifact to sacrifice';
     if (c.sac && !g.battlefield.some(q => q !== p && !q.phased && isCreaturePerm(q) && matchesFilter(q.card, c.sac))) return 'you control no other ' + c.sac;
     if (c.sacAny && !g.battlefield.some(q => !q.phased && isCreaturePerm(q) && matchesFilter(q.card, c.sacAny))) return 'you control no ' + c.sacAny;          // CT49: a sacrifice that may be the source itself
     if (c.discard && !g.hand.length) return 'your hand is empty';
@@ -19438,7 +19463,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // CR 608.2b: the target must still be on the battlefield, of the right kind and not hexproof / shroud / protected now
   function lockLegal(g, t, f) {
     const o = holderOf(g, t);
-    return !!o && (f.noTarget || o === g || targetable(o, t)) && tuKind(g, o, t, f.what) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl)) && (f.powerMax == null || powerOf(o, t) <= (f.powerMax === 'X' ? (g.xValue || 0) : f.powerMax));          // CT48: Aryel ("power X or less"), Octopus Umbra ("power 8 or less"): the limit is read again when the ability resolves
+    return !!o && (f.noTarget || (o === g ? !hasKw(g, t, 'shroud') : targetable(o, t))) && tuKind(g, o, t, f.what) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl)) && (f.powerMax == null || powerOf(o, t) <= (f.powerMax === 'X' ? (g.xValue || 0) : f.powerMax));          // CT48: Aryel ("power X or less"), Octopus Umbra ("power 8 or less"): the limit is read again when the ability resolves
   }
   const lockLegalCtr = (g, t) => !!t && g.battlefield.includes(t) && isCreaturePerm(t);          // T-143 (B): counters go on your own creature, which must still be there
   // T-143 group F: a card in a graveyard stays a legal target while it is still in that graveyard (CR 608.2b)
@@ -19490,7 +19515,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const L = lockRec ? null : tgtLock(g, f);
     let t = L ? L.t : pickRemovalTarget(g, f);
     if (L && !(t && lockLegal(g, t, f))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: ${source ? 'the ability' : 'the spell'} does nothing`, source }); return; }          // CR 608.2b
-    if (g.ask && !L) t = decide(g, { kind: 'target', what: 'removal', options: eachFoe(g, () => removalTargets(g, f)), def: t, f, source });
+    if (g.ask && !L) t = decide(g, { kind: 'target', what: 'removal', options: eachFoe(g, () => removalTargets(g, f)).concat(f.ownerPlay ? g.battlefield.filter(q => !q.asLand && !q.phased && lockLegal(g, q, f)) : []), def: t, f, source });          // Soul Partition: any nonland permanent, yours too (a person's choice; the autopilot's pick stays an opponent's)
     if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } return; }
     if (g.ask) { if (t) return against(g, t, () => answered(g, t, f.how === 'exile' || f.how === 'tuck' || f.how === 'bottom' ? 'exile' : 'destroy', source, ev) || removalOf(g, f, source, ev, t)); }
     if (t) against(g, t, () => { if (f.noTarget || !answered(g, t, f.how === 'exile' || f.how === 'tuck' || f.how === 'bottom' || f.how === 'warp' ? 'exile' : 'destroy', source, ev)) removalOf(g, f, source, ev, t); });
@@ -19540,6 +19565,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const th = f.gainToughCaster ? Math.max(0, toughnessOf(d, t)) : 0;
     leavePerm(d, t, ev, f.how === 'exile' ? 'exile' : f.how === 'tuck' ? 'library3' : f.how === 'bottom' ? 'libraryBottom' : 'graveyard');
     if (f.how === 'destroy' && !d.battlefield.includes(t)) jawsPing(g, t, ev);          // Jaws, Relentless Predator
+    if (f.ownerPlay && !t.token && t.inst && !t.card.a.isLand) { const H = [t.owner, d].filter(Boolean).find(x => x.exile.includes(t.inst)); if (H) { grantPlay(H, t.inst, { until: 'remains', from: 'exile' }); t.inst.ownerTax = H !== g ? f.ownerPlay : 0; ev.push({ type: 'note', text: `${t.card.name} stays exiled: its owner may play it${t.inst.ownerTax ? ' (a spell cast by an opponent this way costs {2} more)' : ''}`, source }); } }          // CT50 Soul Partition: the owner may play it from exile for as long as it remains there (it waits in their hand with a permission that does not run out); {2} more when its owner is an opponent of Soul Partition's controller
     if (f.ownerCast && d !== g && !t.token && t.inst && d.exile.includes(t.inst)) { t.inst.ownerCast = true; ev.push({ type: 'note', text: `${t.card.name} stays exiled: its owner may cast it`, source }); }          // Aerial Extortionist
     flushLeaves(d, ev);
     if (f.suspend && !t.token && t.inst && !d.battlefield.includes(t)) { const at = d.exile.indexOf(t.inst); if (at >= 0) { t.inst.suspendN = f.suspend; ev.push({ type: 'note', text: `${t.card.name} is exiled with ${f.suspend} time counters and has suspend`, source }); } }          // Suspend: counts down at its owner's upkeep, then it is cast free (haste)
@@ -19705,6 +19731,18 @@ g.actSeq = (g.actSeq || 0) + 1;
   // by: a person in a pod who is not the player being attacked may answer the spell too (the autopilot only answers for the attacked player).
   // Pithing Needle, Phyrexian Revoker: the other player's permanent whose activated abilities matter most (a planeswalker, an engine), else its
   // commander; none against a goldfish
+  // Disruptor Flute: the autopilot names the other players' commander (it is cast again and again), else the card on their table that matters most (needleName); a person may name any card they know of
+  function fluteName(g, perm) {
+    const os = otherPlayers(g); if (!os.length) return null;
+    const cm = os.flatMap(o => o.command).filter(i => !i.card.a.isLand).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
+    return cm ? cm.card.name : needleName(g, 'needle');
+  }
+  function fluteNames(g, perm) {
+    const seen = new Set(), out = [], add = n => { if (n && !seen.has(n)) { seen.add(n); out.push(n); } };
+    add(perm.named);
+    for (const o of otherPlayers(g)) { o.command.forEach(i => add(i.card.name)); o.battlefield.forEach(q => !q.token && add(q.card.name)); o.graveyard.forEach(i => add(i.card.name)); o.exile.forEach(i => add(i.card.name)); }
+    return out.concat([...new Set((g.deck.unique || []).filter(c => !c.isToken && !c.commander).map(c => c.name))].sort().filter(n => !seen.has(n)));
+  }
   function needleName(g, kind) {
     const os = otherPlayers(g); if (!os.length) return null;
     const hasAb = q => q.card.a.isPlaneswalker || (q.card.a.activated || []).length || q.card.a.equip || (kind === 'revoker' && q.produce && !q.asLand);

@@ -57,7 +57,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const w = await p.$('#hMana .mana-warn');
   check('floating mana shows a warning that it will be lost', !!w && /1 floating/.test(await w.textContent()), w && await w.textContent());
   // off: the spell is cast with no sheet
-  await p.click('[data-tab=deck]'); await p.click('#displaySettings > summary'); await p.uncheck('#dispPayChoose'); await p.click('[data-tab=table]');
+  await p.click('[data-tab=deck]'); await p.evaluate(() => { document.querySelector('#displaySettings').open = true; }); await p.evaluate(() => { const e = document.querySelector('#dispPayChoose'); if (e.checked !== false) e.click(); }); await p.click('[data-tab=table]');
   await p.evaluate(() => { window.__isf.game.floating = []; });
   iid = await arrange(); await cast(iid); await p.waitForTimeout(700);
   check('setting off: no payment sheet, the Signet is cast', !(await p.$('.ch-sheet.pay')) && await p.evaluate(() => window.__isf.game.battlefield.some(q => q.card.name === 'Arcane Signet')));

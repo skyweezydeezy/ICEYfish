@@ -14,7 +14,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.click('#loadDeck');
   await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 });
   await p.waitForTimeout(2500);
-  await p.click('[data-tab=deck]'); await p.fill('#optN', '300');
+  await p.click('[data-tab=deck]'); await p.fill('#optN', '300', { force: true });
   await p.click('[data-tab=sim]'); await p.click('#runSim');
   await p.waitForSelector('#sampleButtons button', { timeout: 120000 });
   await p.click('#sampleButtons button'); await p.waitForTimeout(800);

@@ -17,7 +17,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://127.0.0.1:8800/');
-  await p.selectOption('#optFormat', '60');
+  await p.selectOption('#optFormat', '60', { force: true });
   await p.fill('#deckText', ['30 Island', '2 Isochron Scepter', '2 Dramatic Reversal', '2 Sol Ring', '2 Arcane Signet', '2 Walking Ballista', '20 Brainstorm'].join('\n'));
   await p.click('#loadDeck');
   await p.waitForFunction(() => window.__isf && window.__isf.deck && window.__isf.cards.some(c => c.name === 'Dramatic Reversal'), null, { timeout: 90000 });

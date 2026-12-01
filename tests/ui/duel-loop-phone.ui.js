@@ -32,7 +32,7 @@ const ONLY = process.env.LOOP_ONLY ? new RegExp(process.env.LOOP_ONLY) : null;
     });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto('http://127.0.0.1:8800/');
-    await p.selectOption('#optFormat', '60');
+    await p.selectOption('#optFormat', '60', { force: true });
     await p.fill('#deckText', ['30 Island', '4 Basalt Monolith', '4 Kinnan, Bonder Prodigy', '22 Brainstorm'].join('\n'));
     await p.click('#loadDeck');
     await p.waitForFunction(() => window.__isf && window.__isf.deck && window.__isf.cards.some(c => c.name === 'Basalt Monolith'), null, { timeout: 90000 });

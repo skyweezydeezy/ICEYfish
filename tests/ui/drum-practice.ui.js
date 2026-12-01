@@ -19,7 +19,7 @@ const DECK = ['1 Springleaf Drum', '4 Lightning Bolt', '4 Goblin Guide', '4 Llan
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://127.0.0.1:8800/');
-  await p.selectOption('#optFormat', '60');
+  await p.selectOption('#optFormat', '60', { force: true });
   await p.fill('#deckText', DECK);
   await p.click('#loadDeck');
   await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 });

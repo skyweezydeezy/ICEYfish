@@ -19,7 +19,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://127.0.0.1:8800/');
-  await p.selectOption('#optFormat', '60');
+  await p.selectOption('#optFormat', '60', { force: true });
   await p.fill('#deckText', ['4 Gilded Goose', '4 Sam, Loyal Attendant', '4 Hakbal of the Surging Soul', '4 Llanowar Elves', '4 Stonecoil Serpent', '20 Forest', '20 Island'].join('\n'));
   await p.click('#loadDeck');
   await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 });
