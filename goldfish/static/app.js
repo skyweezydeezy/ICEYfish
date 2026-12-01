@@ -554,10 +554,10 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const cm = cs => (cs || []).filter(c => c.commander).map(c => c.name).sort().join('|');
     return cm(prev) !== cm(next) || both / Math.max(a.size, b.size, 1) < 0.8;          // another commander, or fewer than 80% of the cards in common
   }
-  const BUILD_DEFAULT_OPEN = new Map([...document.querySelectorAll('#tab-deck details')].map(d => [d, d.open]));
+  const BUILD_DEFAULT_OPEN = new Map([...document.querySelectorAll('#tab-deck details, #settingsPanel details')].map(d => [d, d.open]));
   function resetBuildView() {
     const tab = $('#tab-deck'); if (!tab) return;
-    BUILD_DEFAULT_OPEN.forEach((open, d) => { d.open = open; });
+    BUILD_DEFAULT_OPEN.forEach((open, d) => { d.open = open; });          // includes the folds in the settings gear panel
     tab.querySelectorAll('.card-box[data-fold]').forEach(box => { const hd = box.querySelector(':scope > .box-head, :scope > h2'); box.classList.toggle('box-closed', !!hd && shutByDefault((hd.querySelector('h2') || hd).textContent.trim())); });
     tab.querySelectorAll('.info-tog.on').forEach(t => t.click());          // every ⓘ hint folded again
     const gaps = $('#covOnlyGaps'); if (gaps) gaps.checked = true;          // the filters and search boxes of the tab (the tag search is cleared by foldTags)
