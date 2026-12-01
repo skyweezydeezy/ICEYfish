@@ -210,7 +210,7 @@
       const pod = G.newPod(decks, optsList, seed, ps.map(p => p.name), first, human ? [0] : null);
       pod.match.round = 1;
       if (human) D.seat(pod.games[0]);                        // your seat can be asked; every other seat is the autopilot's
-      st.game = { turnTimer: o.turnTimer !== false, games: pod.games, match: pod.match, idx: 0, human: human ? 0 : null, remote: null, phase: human ? 'mull' : null, mulling: human ? { 0: true } : {}, bottom: new Set(), block: null, rounds: o.turns, over: null, busy: false, token: {}, pick: new Set(), target: null, playing: false,
+      st.game = { turnTimer: o.turnTimer === true, games: pod.games, match: pod.match, idx: 0, human: human ? 0 : null, remote: null, phase: human ? 'mull' : null, mulling: human ? { 0: true } : {}, bottom: new Set(), block: null, rounds: o.turns, over: null, busy: false, token: {}, pick: new Set(), target: null, playing: false,
         step: null, preview: null, choice: null, respond: null, acting: false, noStop: false };
       st.nodes = new Map(); st.backs = new Map(); st.drawn = false; st.last = null; st.life = {}; st.note = '';
       st.game.looks = dealLooks(ps.length);                   // every player gets a random playmat-and-sleeves set
@@ -359,7 +359,7 @@
     pod.match.round = 1;
     pod.games.forEach(g => D.seat(g));
     const me = setup.local, them = 1 - me;
-    st.game = { turnTimer: setup.opts.turnTimer !== false, games: pod.games, match: pod.match, idx: 0, human: me, remote: them, io, phase: 'mull', mulling: { 0: true, 1: true }, bottom: new Set(), block: null, rounds: setup.opts.turns, over: null, busy: false, token: {}, pick: new Set(), target: null, playing: false,
+    st.game = { turnTimer: setup.opts.turnTimer === true, games: pod.games, match: pod.match, idx: 0, human: me, remote: them, io, phase: 'mull', mulling: { 0: true, 1: true }, bottom: new Set(), block: null, rounds: setup.opts.turns, over: null, busy: false, token: {}, pick: new Set(), target: null, playing: false,
       step: null, preview: null, choice: null, respond: null, acting: false, noStop: false, noStops: new Set(), inputs: { 0: [], 1: [] }, picks: { 0: [], 1: [] }, pickWait: {}, moves: 0, waiting: null };
     st.nodes = new Map(); st.backs = new Map(); st.drawn = false; st.last = null; st.life = {}; st.note = '';
     st.game.looks = dealLooks(2, me);
@@ -1119,7 +1119,11 @@
   }
   function plateEl(st, gm, g, mine) {
     const m = gm.match, active = !gm.over && cur(gm).pid === g.pid;
-    const cmd = g.deck.commanders.map(c => c.card.name.split(',')[0]).join(' + ');
+    // Name plates (owner, 2026-12-01): an opponent is named by its commander's short name only ("Atraxa", "Vivi", "Kenrith"), no deck name and no second line, so the plate leaves room for what is happening; your own plate keeps "You" and the short commander name
+    const TITLES = /^(the|a|an|lord|lady|king|queen|sir|captain|general|mother|father|old|saint|dame|doctor|professor)$/i;
+    const cmdShort = n => { const t = String(n).trim(), c = t.split(',')[0].trim(), w = c.split(/\s+/); return t.indexOf(',') >= 0 || w.length < 2 || TITLES.test(w[0]) ? c : w[0]; };
+    const cmd = g.deck.commanders.map(c => cmdShort(c.card.name)).join(' + ');
+    const plateName = x => (x.pid === gm.human || !x.deck.commanders.length) ? m.names[x.pid] : x.deck.commanders.map(c => cmdShort(c.card.name)).join(' + ');
     let cd = 0;                                               // the most commander damage this player has taken from one commander
     gm.games.forEach(o => Object.keys(o.cmdrDamage || {}).forEach(k => { if (String(k).endsWith('>' + g.pid)) cd = Math.max(cd, o.cmdrDamage[k]); }));
     let ps = 0;                                               // the poison counters this player has: what the players attacking it have dealt (the engine keeps one count for each attacker, on the player it attacks)
@@ -1127,11 +1131,11 @@
     const prev = st.life[g.pid]; st.life[g.pid] = g.life;
     const flash = prev == null || g.dead ? '' : g.life < prev ? ' down' : g.life > prev ? ' up' : '';
     const backs = mine ? '' : '<span class="vs-backs-slot"></span>';          // filled below with the kept fan of backs (backsEl)
-    const turn = !active ? '' : `<span class="vs-turn">▶ ${g.opp && !g.opp.dead && m.players.length > 2 ? 'attacking ' + esc(m.names[g.opp.pid]) : 'turn ' + (g.turn || 1)}</span>`;
+    const turn = !active ? '' : `<span class="vs-turn">▶ ${g.opp && !g.opp.dead && m.players.length > 2 ? 'attacking ' + esc(plateName(g.opp)) : 'turn ' + (g.turn || 1)}</span>`;
     const set = st.lookName[g.pid] ? `<span class="vs-set" title="Playmat and sleeves: ${esc(st.lookName[g.pid])}">🎨 ${esc(st.lookName[g.pid])}</span>` : '';
     const rl = g.ring && g.ring.tempts > 0 ? Math.min(4, g.ring.tempts) : 0;
     const ring = rl ? `<span class="vs-ring" title="The Ring has tempted ${g.pid === gm.human ? 'you' : 'this player'} ${g.ring.tempts}×. ${esc(G.RING_TEXT.slice(0, rl).join(' '))}">💍 ${g.ring.tempts}</span>` : '';
-    const plate = h('div', 'vs-plate', `<span class="vs-who"><b>${esc(m.names[g.pid])}</b>${cmd ? `<small>${esc(cmd)}</small>` : ''}</span>${turn}${g.dead ? '' : backs}${set}` +
+    const plate = h('div', 'vs-plate', `<span class="vs-who"><b>${esc(plateName(g))}</b>${cmd && g.pid === gm.human ? `<small>${esc(cmd)}</small>` : ''}</span>${turn}${g.dead ? '' : backs}${set}` +
       `${ring}${cd ? `<span class="vs-cd" title="Most commander damage taken from one commander (21 loses the game)">⚔ ${cd}/21</span>` : ''}${ps > 0 ? `<span class="vs-ps${ps >= 8 ? ' hot' : ''}" title="Poison counters (10 loses the game)">☠ ${ps}/10</span>` : ''}${(() => { const oc = g.dead && ((m.out || []).find(q => q.pid === g.pid) || {}).cause || (g.dead && m.cause && m.cause.victim === g.pid ? m.cause : null); return oc ? `<span class="vs-cause" title="${esc(oc.text)}">☠ ${esc(oc.short.replace(/^.* lost to /, 'lost to ').replace(/^.* lost on /, 'lost on '))}</span>` : ''; })()}<span class="vs-life${flash}" title="Life">${g.dead ? '☠' : g.life}</span>`);
     plate.dataset.pid = g.pid;
     const slot = plate.querySelector('.vs-backs-slot'); if (slot) slot.replaceWith(backsEl(st, g));
