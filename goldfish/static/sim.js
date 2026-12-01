@@ -5215,17 +5215,17 @@
     if (n > 0 && !g.dry) { const sv = (tableHas(g, 'spitefulVisions') ? bothSides(g).filter(q => q.card.a.spitefulVisions) : []).length; if (sv) { g.life -= Math.min(n, g.library.length) * sv * twinMult(g); checkDeath(g, ev || []); } }          // Spiteful Visions
     if (g.opp && g.opp.thiefSeen && n > 0 && !g._firstDraw && !g.dry && (tableHas(g.opp, 'notionThief') && g.opp.battlefield.some(q => q.card.a.notionThief)) && !(tableHas(g, 'notionThief') && g.battlefield.some(q => q.card.a.notionThief))) { if (ev) ev.push({ type: 'note', text: `Notion Thief: the other player draws ${n} card${n === 1 ? '' : 's'} instead` }); draw(g.opp, n, ev); return []; }
     if (n > 0) g.drawnTurnN = (g.drawnTurnN || 0) + n;
-    const out = []; const lich = !g.dry && tableHas(g, 'lichDraw') && g.battlefield.some(q => q.card.a.lichDraw);
+    const out = []; let swapped = 0; const lich = !g.dry && tableHas(g, 'lichDraw') && g.battlefield.some(q => q.card.a.lichDraw);          // swapped: draws replaced by Lich / dredge (not draws from an empty library)
     for (let i = 0; i < n && (g.library.length || lich); i++) {
       if (lich) {          // rules batch 72: Underrealm Lich replaces each draw: look at the top three, one to hand, the rest to the graveyard (not a draw)
-        const top = g.library.splice(0, 3); if (!top.length) continue;
+        const top = g.library.splice(0, 3); swapped++; if (!top.length) continue;
         const ctx = tutorContext(g); let pick = top[0], bs = -Infinity; for (const x of top) { const sc = tutorScore(g, x, ctx); if (sc > bs) { bs = sc; pick = x; } }
         g.hand.push(pick); if (ev) ev.push({ type: 'tutor', inst: pick, source: null });
         for (const x of top) if (x !== pick) { g.graveyard.push(x); if (ev) ev.push({ type: 'note', text: `Underrealm Lich: ${x.card.name} to the graveyard`, source: null }); }
         continue;
       }
-      if (!g.dry && tableHas(g, 'necrobloom') && g.battlefield.some(q => q.card.a.necrobloom) && dredgeDraw(g, ev)) continue;
-      if (!g.dry && tableHas(g, 'dredge') && g.graveyard.some(i => i.card.a.dredge) && dredgeCard(g, ev)) continue;          // Life from the Loam: dredge 3          // The Necrobloom: dredge 2
+      if (!g.dry && tableHas(g, 'necrobloom') && g.battlefield.some(q => q.card.a.necrobloom) && dredgeDraw(g, ev)) { swapped++; continue; }
+      if (!g.dry && tableHas(g, 'dredge') && g.graveyard.some(i => i.card.a.dredge) && dredgeCard(g, ev)) { swapped++; continue; }          // Life from the Loam: dredge 3          // The Necrobloom: dredge 2
       if (!g.dry && g._bf && g._bf.abundance) {                                                         // Abundance: a land while you need lands, otherwise a spell; the cards revealed on the way go to the bottom
         const wantLand = g.battlefield.filter(q => q.asLand).length + g.hand.filter(h => h.card.a.isLand).length < (g.opts.maxLands || 5) + 1;
         const at = g.library.findIndex(x => !!x.card.a.isLand === wantLand);
@@ -5241,16 +5241,16 @@
       }
       if (ev) { ev.push({ type: 'draw', inst: c }); if (!g.dry) for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('onDraw') && (!t.drawNth || t.drawNth === g.drawSeq) && (!t.drawMax || g.drawSeq <= t.drawMax) && g.battlefield.includes(q)) fire(g, t, q, ev, null, 1); }
     }
-    if (out.length < n && !g.library.length && !g.dry && !lich && tableHas(g, 'tombsDraw') && g.battlefield.some(q => q.card.a.tombsDraw)) {          // rules batch 77: Out of the Tombs replaces each draw from an empty library: a creature card from your graveyard returns, or you lose the game
+    if (out.length + swapped < n && !g.library.length && !g.dry && !lich && tableHas(g, 'tombsDraw') && g.battlefield.some(q => q.card.a.tombsDraw)) {          // rules batch 77: Out of the Tombs replaces each draw from an empty library: a creature card from your graveyard returns, or you lose the game
       const tb = g.battlefield.find(q => q.card.a.tombsDraw);
-      for (let k = out.length; k < n && !matchOver(g) && g.killTurn == null; k++) {
+      for (let k = out.length + swapped; k < n && !matchOver(g) && g.killTurn == null; k++) {
         const t = g.graveyard.filter(i => i.card.a.isCreature && !i.card.commander).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0];
         if (t) { g.graveyard.splice(g.graveyard.indexOf(t), 1); const np = enterWithTriggers(g, t, {}, ev || []); (ev || []).push({ type: 'note', text: `${tb.card.name}: the draw from an empty library returns ${t.card.name} from the graveyard instead`, source: tb }); }
         else { (ev || []).push({ type: 'note', text: `${tb.card.name}: no creature card to return, you lose the game`, source: tb }); loseGame(g, ev || [], 'decked'); break; }
       }
       return out;
     }
-    if (out.length < n && !g.library.length && !g.dry && !lich) {                                 // a draw from an empty library: Laboratory Maniac and Jace, Wielder of Mysteries win the game instead
+    if (out.length + swapped < n && !g.library.length && !g.dry && !lich) {                                 // a draw from an empty library: Laboratory Maniac and Jace, Wielder of Mysteries win the game instead
       const lm = (tableHas(g, 'statics.drawWin') ? g.battlefield.find(q => q.card.a.statics.drawWin) : undefined);
       if (lm) { const we = ev || []; we.push({ type: 'note', text: `${lm.card.name}: you would draw from an empty library, so you win the game`, source: lm }); applyEffects(g, [{ type: 'win' }], lm, we, null); }
       else if (g.opp && !matchOver(g)) { (ev || []).push({ type: 'note', text: 'A draw from an empty library: that player loses', source: null }); loseGame(g, ev || [], 'decked'); }
@@ -5793,6 +5793,7 @@
   // the layer 7b record Humility makes for Rules 3's baseSets (latest timestamp wins): { ts, src, text, pv, tv }, or null
   function humilityBase(g, p) { if (!layersOn(g) || !tableHas(g, 'statics.humility') || !isCreaturePerm(p)) return null; let s = null; for (const q of bothSides(g)) if (q.card.a.statics.humility && !q.phased && (!s || (q.ts || 0) >= (s.ts || 0))) s = q; return s ? { ts: s.ts || 0, src: s, text: 'base power and toughness 1/1 (Humility)', pv: 1, tv: 1 } : null; }
   function fts(g, pred) { let m = 0; for (const q of g.battlefield) if (pred(q) && (q.ts || 0) > m) m = q.ts || 0; return m; }
+  const shadowStripped = (g, p, k) => p.stripSeq != null && p.stripSeq === turnSeq(g) && !(p.kwFx && p.kwFx.some(e => e.gain && e.ts > p.stripTs && e.gain.includes(k)));          // Shadowspear: this permanent lost k until end of turn, unless k was granted after that
   function grantKw(g, p, kws) { p.eotKw = new Set([...(p.eotKw || []), ...kws]); p.kwFx = (p.kwFx || []).concat([{ ts: nextTs(g), gain: kws.slice() }]); return p; }          // "gains ... until end of turn"; copy on write: a dry-run copy of the board shares the array
   function loseKw(g, p, what, text) { p.kwFx = (p.kwFx || []).concat([{ ts: nextTs(g), lose: what === true ? true : [].concat(what), text: text || null }]); p.kwLose = true; touch(g); return p; }          // "loses all abilities" / "loses flying"
   function kwCut(g, p, k) {          // the timestamp of the newest effect that takes k away from p (-1: none)
@@ -5818,7 +5819,7 @@
     const A = () => { if (!col) return true; col.a = true; return false; }, B = ts => { if (!col) return true; if (ts > col.b) col.b = ts; return false; };
     if (k === 'vigilance' && p.asLand && p.animated && tableHas(g, 'statics.landVigil') && g.battlefield.some(q => q.card.a.statics.landVigil)) { if (B(col ? fts(g, q => q.card.a.statics.landVigil) : 0)) return true; }          // Aang, Destined Savior: land creatures you control have vigilance
     if (k === 'trample' && !g.dry && g.opp && otherPlayers(g).some(o => (tableHas(o, 'noTrampleOpp') && o.battlefield.some(q => q.card.a.noTrampleOpp)))) { if (col) col.no = true; return false; }          // Archetype of Aggression: can't have trample, whatever the order
-    if ((k === 'hexproof' || k === 'indestructible') && g.stripSeq != null && g.stripSeq === turnSeq(g)) { if (col) col.no = true; return false; }          // Shadowspear: lost until end of turn
+    if ((k === 'hexproof' || k === 'indestructible') && shadowStripped(g, p, k)) { if (col) col.no = true; return false; }          // Shadowspear: lost until end of turn (a grant made after it works again)
     if (k === 'hexproof' && !g.dry && g.opp && isCreaturePerm(p) && otherPlayers(g).some(o => (tableHas(o, 'noHexOpp') && o.battlefield.some(q => q.card.a.noHexOpp)))) { if (col) col.no = true; return false; }          // Archetype of Endurance
     if (k === 'double strike' && bfInfo(g).halvar && isCreaturePerm(p) && g.battlefield.includes(p) && ((tableHas(g, 'isAura') || tableHas(g, 'isEquipment')) && g.battlefield.some(q => q.attachedTo === p.iid && (q.card.a.isAura || q.card.a.isEquipment)))) { if (B(col ? fts(g, q => q.card.a.halvar) : 0)) return true; }          // Halvar, God of Battle
     if (k === 'flying' && p.card.a.jumpFly && g.activeTurn !== false) { if (A()) return true; }          // Cid: jump
@@ -6418,6 +6419,7 @@
     if (dest == null && p.exileDies != null && p.exileDies === turnSeq(g)) dest = 'exile';          // Bouncer's Beatdown: exiled instead of dying this turn
     if (dest == null && p.other && p.other.finality > 0) dest = 'exile';          // rules batch 81: a permanent with a finality counter is exiled instead of dying (CR 122.1c)
     if (dest == null && !g.dry && ripOn(g)) dest = 'exile';                                                // Rest in Peace: it is exiled instead of dying
+    if ((dest == null || dest === 'graveyard') && !p.token && p.inst && !g.dry && voidOn(p.owner || g)) { dest = 'exile'; p.inst.voidCtr = true; }          // Dauthi Voidwalker: a card of an opponent is exiled with a void counter instead of dying (no dies trigger, no persist)
     if (g.trawlerSeen && !g.dry && p.card.a.isArtifact && dest == null && (!p.token || p.card.a.trawler)) scrapTrawl(g, p, ev);
     if (p.slime && g.opp && !g.dry && dest == null && isCreaturePerm(p)) { for (const o of toxOwners(g)) { const k = o.battlefield.filter(q => q.card.a.toxrill).length; if (k) createTokens(o, SLUG, k, ev || [], null); } }          // Toxrill: a slimed creature died
     const hadFly = hasKw(g, p, 'flying');
@@ -6691,7 +6693,18 @@
   }
   // Dauthi Voidwalker: a card that would be put into an opponent's graveyard is exiled with a void counter instead (swept wherever Rest in Peace is swept)
   const voidOn = g => { if (g.dry || !tableHas(g, 'voidwalker')) return false; for (const o of otherPlayers(g)) if (o.battlefield.some(q => q.card.a.voidwalker && !q.phased)) return true; return false; };
-  function voidSweep(g) { for (const x of [g].concat(otherPlayers(g))) if (x.graveyard.length && voidOn(x)) for (const i of x.graveyard.splice(0)) { i.voidCtr = true; x.exile.push(i); } }
+  // The graveyard as it was when the first Voidwalker came out is kept (voidMark): only a card that arrives later is replaced (a card that left and comes back counts as new)
+  const voidMark = x => Object.defineProperty(x, '_vkeep', { value: new Set(x.graveyard), writable: true, configurable: true, enumerable: false });
+  function voidSweep(g) {
+    for (const x of [g].concat(otherPlayers(g))) {
+      if (!voidOn(x)) { if (x._vkeep) x._vkeep = null; continue; }
+      const keep = x._vkeep; if (keep) for (const i of keep) if (!x.graveyard.includes(i)) keep.delete(i);
+      if (!x.graveyard.length) continue;
+      const stay = [], go = []; for (const i of x.graveyard) (keep && keep.has(i) ? stay : go).push(i);
+      if (!go.length) continue;
+      x.graveyard.splice(0, x.graveyard.length, ...stay); for (const i of go) { i.voidCtr = true; x.exile.push(i); }
+    }
+  }
   // Thranduil: the activated abilities of every Elf card in your graveyard
   const KNACK_AB = { cost: { generic: 0, pips: [], x: 0 }, tap: true, autoGate: 'never', fx: [{ type: 'bounce', what: 'nonland' }], text: "{T}: Return target nonland permanent to its owner's hand." };          // Banishing Knack (CT52): the ability a creature is given until end of turn (a person uses it from the menu)
   const thranGrants = (g, p) => (p.card.a.thranduil ? [].concat(...g.graveyard.filter(i => /\bElf\b/.test(String(i.card.type_line || '').split('—')[1] || '')).map(i => i.card.a.activated || [])) : []).concat(p.knackTurn === g.turn && g.battlefield.includes(p) ? [KNACK_AB] : []);
@@ -7538,6 +7551,7 @@
   }
   function enterWithTriggers(g, inst, o, ev) {
     o = o || {};
+    if (inst.card.a.voidwalker && !g.dry) for (const x of otherPlayers(g)) if (!voidOn(x)) voidMark(x);          // Dauthi Voidwalker: the graveyard as it is now stays
     if (OLOG && !inst.card.isToken) olUnread(g, inst.card, ev);
     if (g.xValue > 0 && !inst.card.isToken && inst.card.a.cost && inst.card.a.cost.x && g.lastCast && g.lastCast.iid !== inst.iid && !g.lastCast.card.a.isPermanent) {          // X is the cast spell's: a card that spell puts onto the battlefield (Finale of Devastation finding The Goose Mother) enters with X = 0
       const xv = g.xValue; g.xValue = 0; try { return enterWithTriggers(g, inst, o, ev); } finally { g.xValue = xv; }
@@ -10218,8 +10232,8 @@
         case 'loseLife': g.life -= n; ev.push({ type: 'note', text: `You lose ${n} life (${g.life})`, source }); checkDeath(g, ev); break;
         case 'tutor': { if (f.upTo) { tutorUpTo(g, f, ev, source); break; } const tf = f.delirAny && deliriumTypes(g) >= 4 ? Object.assign({}, f, { subtype: null, delirAny: false }) : f;          // Demonic Counsel: delirium, "instead search for any card"
           tutor(g, tf.maxMv === 'SUBJ' ? Object.assign({}, tf, { maxMv: subject && subject.card ? (subject.card.a.mv || 0) : 0 }) : tf, ev, source); break; }          // Light-Paws: up to the entering Aura's mana value
-        case 'flashThisTurn': g.flashUntil = { phrases: [[]], until: g.turn + 1, seq: turnSeq(g) }; ev.push({ type: 'note', text: 'This turn you may cast spells as though they had flash', source }); break;          // Borne Upon a Wind
-        case 'stripProt': for (const o of otherPlayers(g)) { o.stripSeq = turnSeq(g); touch(o); } ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}permanents your opponents control lose hexproof and indestructible until end of turn`, source }); break;          // Shadowspear
+        case 'flashThisTurn': g.flashTurn = { seq: turnSeq(g) }; ev.push({ type: 'note', text: 'This turn you may cast spells as though they had flash', source }); break;          // Borne Upon a Wind
+        case 'stripProt': for (const o of otherPlayers(g)) { const ts = nextTs(g); for (const q of o.battlefield) { q.stripSeq = turnSeq(g); q.stripTs = ts; } touch(o); } ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}permanents your opponents control lose hexproof and indestructible until end of turn`, source }); break;          // Shadowspear
         case 'flashUntil': g.flashUntil = { phrases: f.phrases, until: g.turn + 1 }; ev.push({ type: 'note', text: 'Until your next turn you may cast sorcery spells as though they had flash', source }); break;
         case 'noMaxHand': if (f.source) { if (source) source.noMaxHand = true; } else g.noMaxHand = true; break;
         case 'loyalty': if (source && source.card.a.isPlaneswalker) addCounters(g, source, 'loyalty', n, ev, source); break;
@@ -16872,7 +16886,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (card && card.a && card.a.flashSelf) return true;          // Necromancy: cast as though it had flash
     if (card && card.a && card.a.flashTax && g && g.ask) return true;          // Harbinger of the Tides: flash for {2} more (effectiveCost1); only a person is offered it, the autopilot never casts a creature at instant speed
     if (!g || !card || !card.a || card.a.isLand) return false;
-    if (g.flashUntil && (g.flashUntil.seq != null ? g.flashUntil.seq === turnSeq(g) : g.turn < g.flashUntil.until) && flashMatch(g.flashUntil.phrases, card)) return true;          // Teferi, Time Raveler: until your next turn
+    if (g.flashTurn && g.flashTurn.seq === turnSeq(g)) return true;          // Borne Upon a Wind: every spell, this turn (its own slot: Teferi's flashUntil is not touched)
+    if (g.flashUntil && g.turn < g.flashUntil.until && flashMatch(g.flashUntil.phrases, card)) return true;          // Teferi, Time Raveler: until your next turn
     return g.battlefield.some(q => q.card.a.statics.flash && flashMatch(q.card.a.statics.flash, card));
   }
 
@@ -19817,7 +19832,7 @@ g.actSeq = (g.actSeq || 0) + 1;
 
   // ---------- Interaction: removal, bounce, burn at creatures, counterspells (mirror matches only) ----------
   const targetable = (d, p) => !p._sacrificing && !hasKw(d, p, 'hexproof') && !hasKw(d, p, 'shroud') && !((p.eotHexColor || p.protColors) && d.opp && d.opp.lastCast && colorsOf(d.opp, d.opp.lastCast.card).some(c => c === p.eotHexColor || (p.protColors && p.protColors.has(c))));          // Skrelv: hexproof from a color; Mother of Runes: protection from it
-  const indestructible = (d, p) => hasKw(d, p, 'indestructible') || (p.other && p.other.indestructible > 0 && !(d.stripSeq != null && d.stripSeq === turnSeq(d)));
+  const indestructible = (d, p) => hasKw(d, p, 'indestructible') || (p.other && p.other.indestructible > 0 && !shadowStripped(d, p, 'indestructible'));
   // how much do I want this permanent of the other player gone?
   function threat(d, g, p) {
     const a = p.card.a;
