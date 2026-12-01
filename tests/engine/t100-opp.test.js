@@ -60,8 +60,8 @@ T('Soul-Guide Lantern and Endurance: graveyards', () => {
   check('...and {T}, sacrifice exiles each opponent\'s graveyard when it holds something to reanimate', c.graveyard.length === 0 && !h.battlefield.includes(lan), `${c.graveyard.length}`);
   const [e, f] = match2(); f.graveyard = [inst(f, 'Wurmcoil Engine')]; const lib0 = f.library.length; putOn(e, 'Endurance');
   check('Endurance: their graveyard goes to the bottom of their library (their Wurmcoil is no longer in it)', f.graveyard.length === 0 && f.library.length === lib0 + 1 && f.library.some(i => i.card.name === 'Wurmcoil Engine'));
-  const [i, j] = match2(); j.graveyard = [inst(j, 'Wurmcoil Engine')]; const qs = seated(i, d => d.kind === 'protect' ? null : undefined, () => putOn(i, 'Endurance'));
-  check('a person is asked whose graveyard (and may choose none)', qs.some(x => x.d.kind === 'protect' && /Their graveyard/.test(JSON.stringify(x.d.options))) && j.graveyard.length === 1);
+  const [i, j] = match2(); j.graveyard = [inst(j, 'Wurmcoil Engine')]; const qs = seated(i, d => d.kind === 'player' ? null : undefined, () => putOn(i, 'Endurance'));
+  check('a person is asked whose graveyard (and may choose none)', qs.some(x => x.d.kind === 'player' && x.d.what === 'yardBottom') && j.graveyard.length === 1);
 });
 
 T('Sink into Stupor, Talon Gates of Madara, Sunfall', () => {

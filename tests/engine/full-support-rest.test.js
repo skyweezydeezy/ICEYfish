@@ -99,7 +99,7 @@ T('citadel siege', () => { const g = bare(); const cs = putOn(g, 'Citadel Siege'
   const gh = find1(b, 'Ghalta, Primal Hunger'); gh.sick = false; turnOf(b, a); b.combatDone = false; const l0 = a.life; G.combat(b); check("...which taps it at the beginning of their combat", gh.tapped && a.life === l0); });
 
 T('labels', () => { const mir = [['Bojuka Bog', 'When'], ['Quandrix Command', 'Target player shuffles'], ['Wash Away', 'Cleave'], ['Time Stop', 'End'], ['Commandeer', 'You may'], ['Commandeer', 'Gain'], ['Not of This World', '~ costs'],
-    ["Tishana's Tidebinder", 'When'], ['Mindslaver', '{4}'], ["Ugin's Binding", 'Whenever'], ['Koma, Cosmos Serpent', 'Sacrifice another Serpent: Tap'], ['Tinybones, Bauble Burglar', 'Whenever'], ['Tinybones, Bauble Burglar', 'During'],
+    ["Tishana's Tidebinder", 'When'], ["Ugin's Binding", 'Whenever'], ['Koma, Cosmos Serpent', 'Sacrifice another Serpent: Tap'], ['Tinybones, Bauble Burglar', 'Whenever'], ['Tinybones, Bauble Burglar', 'During'],
     ['Aminatou, the Fateshifter', '−6'], ['Dawnbreak Reclaimer', 'At'], ['Gix, Yawgmoth Praetor', '{4}'], ['Citadel Siege', '• Dragons']];
   const bad = mir.filter(([n, st]) => { const v = lineOf(n, st); return !v || !v.mirror; }).map(([n, st]) => n + ' ' + st);
   check('these lines say "Mirror matches only" (they said "Needs opponent" and did nothing anywhere)', bad.length === 0, bad.join(', '));

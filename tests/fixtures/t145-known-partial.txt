@@ -19,3 +19,8 @@ Shadowspear: {1}: Permanents your opponents control lose hexproof and ind
 Snapback: You may exile a blue card from your hand rather than pay ~'s
 Song of the Dryads: Enchanted permanent is a colorless Forest land.
 Worldgorger Dragon: When ~ enters, exile all other permanents you control.
+Kopala, Warden of Waves: Spells your opponents cast that target a Merfolk you control
+Kopala, Warden of Waves: Abilities your opponents activate that target a Merfolk you 
+Mindslaver: {4}, {T}, Sacrifice ~: You control target player during that
+Emrakul, the Promised End: When you cast ~, you gain control of target opponent during 
+Terror of the Peaks: Spells your opponents cast that target ~ cost an additional 

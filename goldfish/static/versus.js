@@ -239,7 +239,7 @@
   // log, speed slider and Play / Pause / Step buttons. The game is rebuilt from its seed, so Back, Jump and Restart replay it up to the place asked for.
   // REPLAY_OPTS must equal DUEL_OPTS in tools/lib/fastest.js: every viewer sees the game the tool found, whatever their own Goldfish rules say.
   const REPLAY_OPTS = { turns: 25, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, startLife: 40, prioritizeCommander: true, idealLandRatio: 0.42, noMaxHand: false, turnTimer: false, bookCombos: [] };
-  const shortName = n => String(n).replace(/\s*\([^)]*\)\s*$/, '');
+  const shortName = (n, keepNo) => String(n).replace(keepNo ? /\s*\([^)]*\)(\s*#\d+)?\s*$/ : /\s*\([^)]*\)\s*$/, keepNo ? '$1' : '');          // keepNo: "Blood Bank (Edgar Markov) #2" -> "Blood Bank #2"
   async function watchGame(mode, spec, ply, dice) {
     const st = V[mode], q = st.q, ps = [spec.self ? mySeat(spec.name) : await loadOpp('builtin:' + spec.file, t => info(mode, t)), await loadOpp('builtin:' + spec.opp, t => info(mode, t))];
     info(mode, '');
@@ -395,7 +395,7 @@
     if (gm.idx === 0) { gm.match.round++; if (gm.match.round > gm.rounds) gm.over = `No winner after ${gm.rounds} rounds.`; }
   }
   function finished(gm) {
-    if (gm.match.winner != null && !gm.over) { gm.over = `${gm.match.names[gm.match.winner]} ${gm.match.names[gm.match.winner] === 'You' ? 'win' : 'wins'} the game in round ${gm.match.round}.`; const cz = gm.match.cause; if (cz) { gm.overWhy = cz.short; gm.overDetail = cz.text; } }          // T-151: the cause chip, from the engine's own record
+    if (gm.match.winner != null && !gm.over) { gm.over = `${gm.match.names[gm.match.winner] === 'You' ? 'You' : shortName(gm.match.names[gm.match.winner], true)} ${gm.match.names[gm.match.winner] === 'You' ? 'win' : 'wins'} the game in round ${gm.match.round}.`; const cz = gm.match.cause; if (cz) { gm.overWhy = cz.short; gm.overDetail = cz.text; } }          // T-151: the cause chip, from the engine's own record; the game-over dialog names an opponent by the short deck name (shortName: "Blood Bank", not "Blood Bank (Edgar Markov)")
     return !!gm.over;
   }
   function announce(mode) { const gm = V[mode].game; if (finished(gm) && !gm.said) { gm.said = true; gm.phase = null; gm.step = null; say(mode, null, '🏁 ' + gm.over); } return !!gm.over; }
