@@ -1,5 +1,5 @@
 // The battle scene (battle.js) under the progress bars while games run: it appears beneath the bar's row when a run starts and is gone
-// when it ends (Simulate, Mirror match, Duel "Play many games"); a new run replaces it; an error or a result ends it; it pauses while the
+// when it ends (Simulate, Mirror match, Duel "Matchup"); a new run replaces it; an error or a result ends it; it pauses while the
 // page is hidden; the Sound panel's switch and reduced motion keep it off. Needs playwright, a static server on :8800 and Scryfall.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -66,6 +66,7 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
   await log();
 
   // ---- Mirror match: two sides ----
+  await p.click('[data-tab=duel]'); await p.click('#tab-duel .vs-more summary');          // Mirror match now lives in the Duel tab's Matchup (More)
   await p.fill('#mmN', '60'); await p.fill('#mmT', '15');
   await p.click('#mmRun');
   await p.waitForSelector('#mmTiles .tile', { timeout: 120000 });

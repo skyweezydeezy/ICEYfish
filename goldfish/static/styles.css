@@ -117,6 +117,7 @@ button.primary:hover { background: #4a95ee; }
 button.ghost, select.ghost { background: transparent; }
 button input { width: 46px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 5px; padding: 1px 4px; }
 select, input[type=number] { background: var(--surface-2); border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px; }
+label[hidden] { display: none; }   /* the label rule below would override the hidden attribute */
 label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
 label.check { flex-direction: row; align-items: center; gap: 7px; }
 label.small { font-size: 12px; }
@@ -1801,3 +1802,9 @@ details.engine-check[open] > summary { margin-bottom: 8px; }
 .hud-recap .recap-line .miss { color: var(--critical); }
 .hud-recap .recap-line .rc-cast:empty { display: none; }
 body[data-view=table] .hud-recap { flex: none; }
+
+/* Matchup (step 10): Mirror match sits folded under "More" in the Duel tab's Matchup box; the shared Opponents box */
+.vs-more { margin-top: 12px; }
+.vs-more > summary { cursor: pointer; font-weight: 600; }
+.vs-more .vs-more-slot > .card-box { border: 0; box-shadow: none; background: none; padding: 8px 0 0; margin: 0; }
+.mm-opp-note, .ab-opp-note { align-self: center; }

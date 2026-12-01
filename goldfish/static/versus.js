@@ -54,10 +54,13 @@
         <div class="card-box"><div class="box-head"><h2>Game log</h2><span class="hint">Newest at the bottom</span></div><div class="vs-log"></div></div>
       </div>
       <div class="card-box">
-        <div class="box-head"><h2>Play many games</h2><span class="hint">Every seat on autopilot, with the decks chosen above. The first seat rotates.</span></div>
+        <div class="box-head"><h2>Matchup</h2><span class="hint">Every seat on autopilot, with the decks chosen above: how often each wins. The first seat rotates.${mode === 'duel' ? ' "More" has the deeper report: why games are won, the cards that stand out, pairs and tags.' : ''}</span></div>
         <div class="row wrap"><label>Games <input class="vs-n" title="2,000 games: every percentage is within about ±2 points of the true value (95% of the time). More games are more precise but slower: 5,000 → ±1.4, 10,000 → ±1." type="number" min="20" max="20000" value="2000"></label><button class="primary vs-run">${SF('Run', 'Run the games')}</button><div class="progress vs-prog"><div></div></div></div>
         <div class="vs-sinfo hint"></div><div class="tiles vs-tiles"></div><div class="row wrap vs-samples"></div><div class="vs-slog"></div>
+        ${mode === 'duel' ? '<details class="vs-more"><summary>More: mirror match report</summary><div class="vs-more-slot"></div></details>' : ''}
       </div>`;
+    if (mode === 'duel') { const mm = $('#mirrorBox'), slot = root.querySelector('.vs-more-slot'); if (mm && slot) slot.appendChild(mm); }          // Mirror match (app.js, ids kept) lives here: its opponent is the 1v1 opponent above
+    if (A.tidy) A.tidy(root);
     const q = s => root.querySelector(s);
     st.q = q; st.root = root; st.mode = mode;
     st.nodes = new Map(); st.backs = new Map(); st.life = {};

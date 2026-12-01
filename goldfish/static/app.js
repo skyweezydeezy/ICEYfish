@@ -85,6 +85,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (t === 'hands' && S.deck) renderOpenLandsChart();
     requestAnimationFrame(refit);
     if (t === 'table' && S.deck && !S.game) newTableGame();
+    if (t === 'duel') fillMirror();
     if (t === 'sim') { fillMirror(); renderLabSaved(); renderComboRaise(); }          // recomputes only when the deck or play/draw changed
     if (t === 'sim' && S.sim) renderSim();
     if (t === 'odds' && S.deck) { renderOdds(); renderComboRaise(); }          // the Raise box lives under Combo odds
@@ -2542,16 +2543,30 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   const mmCache = new Map();
   function fillMirror() {
     const sel = $('#mmOpp'), cur = sel.value, names = Object.keys(getDecks()).sort((a, b) => a.localeCompare(b));
-    sel.innerHTML = '<option value="">This deck (mirror)</option>' + builtinOptions() +
+    sel.innerHTML = '<option value="">This deck (mirror)</option>' + (BUILTIN.length ? '<option value="random">Random built-in deck</option>' : '') + builtinOptions() +
       (names.length ? `<optgroup label="Saved in this browser">${names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>` : '');
     sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
+    syncMirrorOpp('duel');
   }
   function markCommander(cards) {
     const total = cards.reduce((s, c) => s + c.qty, 0);
     if (!cards.some(c => c.commander) && total === 100) { const cand = cards.find(c => /Legendary/.test(c.type_line) && /Creature/.test(c.type_line) && c.qty === 1); if (cand) cand.commander = true; }
     return cards;
   }
-  async function mirrorOpponent() { return loadOpponent($('#mmOpp').value, $('#mmInfo')); }
+  // the opponent is the one chosen in the 1v1 box (Duel tab); #mmOpp stays as a hidden copy that follows it, both ways
+  const duelOppSel = () => document.querySelector('#tab-duel .vs-opp');
+  function syncMirrorOpp(from) {
+    const d = duelOppSel(), m = $('#mmOpp'); if (!d || !m) return;
+    if (from === 'mm') { if ([...d.options].some(o => o.value === m.value)) { d.value = m.value; d.dataset.touched = '1'; } }
+    else if ([...m.options].some(o => o.value === d.value)) m.value = d.value;
+  }
+  document.addEventListener('change', e => { if (e.target.id === 'mmOpp') syncMirrorOpp('mm'); else if (e.target.matches && e.target.matches('#tab-duel .vs-opp')) syncMirrorOpp('duel'); });
+  async function mirrorOpponent() {
+    syncMirrorOpp('duel');
+    let v = ($('#mmOpp').value || '');
+    if (v === 'random') { const l = BUILTIN.filter(d => (d.commanders.length > 0) === (S.deck.commanders.length > 0)); const pool = l.length ? l : BUILTIN; v = pool.length ? 'builtin:' + pool[Math.floor(Math.random() * pool.length)].file : ''; }
+    return loadOpponent(v, $('#mmInfo'));
+  }
   // a built-in ("builtin:file") or saved deck as an opponent, with its learned choices; '' is your own deck (the mirror)
   async function loadOpponent(value, info) {
     const b = builtinByValue(value), name = b ? b.name : value;
@@ -2853,8 +2868,8 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   function showLabOpponents() {
     const field = $('#plMode').value === 'field', sel = $('#plOpp').value === 'selected';
     const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };                              // labels are styled with display, so the hidden attribute alone is not enough
-    show('#plOppWrap', field); show('#plOppNWrap', field && !sel); show('#plOppListWrap', field && sel);
-    if (field && sel && !$('#plOppList').options.length) fillLabOpponents();
+    show('#plOppWrap', true); show('#plOppNWrap', !sel); show('#plOppListWrap', sel);
+    if (sel && !$('#plOppList').options.length) fillLabOpponents();
   }
   $('#plMode').addEventListener('change', showLabOpponents);
 
@@ -3153,22 +3168,25 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   let abWorker = null, abOpps = null, abV2 = null;
   const abGames = () => Math.max(100, Math.min(20000, +$('#abN').value || 2000));
   const abKey = () => S.deck ? S.deck.commanders.map(i => i.card.name).join(' + ') || 'deck' : 'deck';
+  // the opponents are the one "Opponents" choice (#oppBox: #plOpp, #plOppN, #plOppList); #abOpp, #abOppN and #abOppList stay as hidden copies that follow it
   function abShow() {
-    const sel = $('#abOpp').value === 'selected', show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
-    show('#abOppNWrap', !sel); show('#abOppListWrap', sel);
-    if (sel && !$('#abOppList').options.length) $('#abOppList').innerHTML = $('#plOppList').innerHTML || BUILTIN.map(d => `<option value="builtin:${esc(d.file)}">${esc(d.name)}</option>`).join('');
+    if ($('#plOpp').value === 'selected' && !$('#plOppList').options.length) fillLabOpponents();
+    $('#abOpp').value = $('#plOpp').value; $('#abOppN').value = $('#plOppN').value;
+    $('#abOppList').innerHTML = $('#plOppList').innerHTML;
+    [...$('#abOppList').options].forEach((o, i) => { const l = $('#plOppList').options[i]; o.selected = !!(l && l.selected); });
   }
-  $('#abOpp').addEventListener('change', abShow); abShow();
+  ['#plOpp', '#plOppN', '#plOppList'].forEach(id => $(id).addEventListener('change', () => { abShow(); abOpps = null; })); abShow();
   // the opponents are picked once per deck and kept for version 2, so both versions meet the same decks
   async function abOpponents(fresh) {
     if (abOpps && !fresh) return abOpps;
     let picks;
-    if ($('#abOpp').value === 'selected') picks = [...$('#abOppList').selectedOptions].map(o => o.value);
+    abShow();
+    if ($('#plOpp').value === 'selected') picks = [...$('#plOppList').selectedOptions].map(o => o.value);
     else {
       const mine = S.deck.commanders.length > 0, me = S.deck.commanders.map(i => i.card.name).join('+');
       picks = BUILTIN.filter(d => (d.commanders.length > 0) === mine && d.commanders.join('+') !== me).map(d => 'builtin:' + d.file);
       for (let i = picks.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [picks[i], picks[j]] = [picks[j], picks[i]]; }
-      picks = picks.slice(0, Math.max(1, Math.min(20, +$('#abOppN').value || 8)));
+      picks = picks.slice(0, Math.max(1, Math.min(20, +$('#plOppN').value || 8)));
     }
     const out = [];
     for (const v of picks) { const x = await loadOpponent(v, $('#abInfo')); if (x.cards.length) out.push({ name: x.name, cards: x.cards, tokens: x.tokens, policy: x.policy || {} }); }
@@ -3344,6 +3362,21 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   }
   abRenderLog();
   $('#plOpp').addEventListener('change', showLabOpponents);
+  // ---- the Opponents choice is kept for each deck: the Duel opponent and the lab / A/B opponents (saved in this browser) ----
+  const OPP_KEY = 'isf_opps';          // keyed by deckKey() (the card list's own identity), not abKey(): that is commanders only, so 'deck' for every 60-card list
+  const oppAll = () => { try { return JSON.parse(localStorage.getItem(OPP_KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const oppNow = () => { const d = duelOppSel(); return { duel: d ? d.value : '', mode: $('#plOpp').value, n: $('#plOppN').value, list: [...$('#plOppList').selectedOptions].map(o => o.value) }; };
+  function oppSave() { if (!S.deck) return; try { const all = oppAll(); all[deckKey()] = oppNow();  const ks = Object.keys(all); if (ks.length > 60) delete all[ks[0]]; localStorage.setItem(OPP_KEY, JSON.stringify(all)); } catch (e) { /* storage full or blocked */ } }
+  function oppRestore() {
+    const v = S.deck && oppAll()[deckKey()]; if (!v) return;
+    const d = duelOppSel(); if (d && [...d.options].some(o => o.value === v.duel)) { d.value = v.duel; d.dataset.touched = '1'; syncMirrorOpp('duel'); }
+    $('#plOpp').value = v.mode === 'selected' ? 'selected' : 'random'; if (v.n) $('#plOppN').value = v.n;
+    showLabOpponents(); const on = new Set(v.list || []); [...$('#plOppList').options].forEach(o => { o.selected = on.has(o.value); });
+    abShow(); abOpps = null;
+  }
+  document.addEventListener('change', e => { if (e.target.matches && e.target.matches('#tab-duel .vs-opp, #plOpp, #plOppN, #plOppList')) oppSave(); });
+  window.addEventListener('isf-build-reset', () => setTimeout(oppRestore, 400));
+  window.__isfOpps = { save: oppSave, restore: oppRestore };
   showLabOpponents();
 
   function medianTurn(hist) { let c = 0; for (let i = 0; i < hist.length - 1; i++) { c += hist[i]; if (c >= 0.5) return i + 1; } return null; }
@@ -3957,7 +3990,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     setTimeout(visitPing, 1500);
   })();
   // handle for versus.js (the 1v1 and Pod tabs): the loaded deck and the deck-list helpers
-  window.__isfApi = { hscroll, comboDb: loadComboDb, deckIdentity, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, currentPolicy, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
+  window.__isfApi = { hscroll, comboDb: loadComboDb, deckIdentity, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, tidy, currentPolicy, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
     // the tutorial's sample game: load a decklist without touching the decklist box, the saved decks or "Save every deck I load"; setDeck(r) puts a deck back
     useDeck: async text => { await Source.init(); const r = await Source.loadDeck(text); r.specialty = SPECIALTY_RE.test(text); if (r.cards.length) setDeck(r); return r; }, setDeck };
 })();
