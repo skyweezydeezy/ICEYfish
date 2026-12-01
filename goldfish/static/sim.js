@@ -1179,6 +1179,11 @@
       if (/^whenever ~ enters or attacks, sacrifice another permanent\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], who: '~', fx: [{ type: 'sacAnother' }], text: raw }); rec.status = 'ok'; continue; }          // Korvold, Fae-Cursed King
       if (/^when ~ enters, if it's on the battlefield, it (?:loses "enchant creature card in a graveyard" and gains|becomes an aura with) "enchant creature put onto the battlefield with ~\."[\s\S]*that creature's controller sacrifices it\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'reanimAura', from: 'any', necro: /becomes an aura/i.test(line) }], text: raw }); a.reanimAura = true; a.reanimLeaves = true; rec.status = 'ok'; continue; }          // Animate Dead, Necromancy: the creature card is the target (one graveyard card, locked as the trigger goes on the stack), the Aura leaving makes its controller sacrifice the creature
       if (/^you may cast ~ as though it had flash\. if you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step\.?$/i.test(line)) { a.flashSelf = true; rec.status = 'ok'; continue; }          // Necromancy (instantSpeedFor; inst.lateCast; reanimAura sets sacEnd)
+      // ---- H-001 (Shadowspear, Dauthi Voidwalker, Borne Upon a Wind, Life from the Loam)
+      if (/^you may cast spells this turn as though they had flash\.?$/i.test(line)) { a.spellFx.push({ type: 'flashThisTurn' }); rec.status = 'ok'; continue; }          // Borne Upon a Wind (instantSpeedFor: every spell at instant speed until the turn ends)
+      if (/^if a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it\.?$/i.test(line)) { a.voidwalker = true; rec.status = 'ok'; continue; }          // Dauthi Voidwalker (voidSweep: an opponent's graveyard card is exiled with a void counter)
+      { const dr = line.match(/^dredge (\d+)\.?(?: \(.*\))?$/i); if (dr) { a.dredge = +dr[1]; rec.status = 'ok'; continue; } }          // Life from the Loam (dredgeCard in draw())
+      if (/^\{1\}: permanents your opponents control lose hexproof and indestructible until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{1}'), tap: false, gate: 'ct48', autoGate: 'never', c48: {}, fx: [{ type: 'stripProt' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Shadowspear: a person's menu; the autopilot never pays for it (stripProt: hasKw / indestructible honour it)
       if (/^bargain\b/i.test(line)) { a.bargain = true; rec.status = 'ok'; continue; }          // an optional additional cost (CR 702.166): sacrifice an artifact, enchantment or token as you cast it; the cards that read it set a.bargainUse
       if (/^search your library for a card, exile it face down, then shuffle\. if (?:~|this spell) was bargained, you may cast the exiled card without paying its mana cost if that spell's mana value is 4 or less\. put the exiled card into your hand if it wasn't cast this way\.?$/i.test(line)) { a.spellFx.push({ type: 'beseech', maxMv: 4 }); a.bargainUse = true; rec.status = 'ok'; continue; }          // Beseech the Mirror
       if (/^draw a card if an opponent has cast a blue or black spell this turn\. spells you control can't be countered this turn\. you and permanents you control gain hexproof from blue and from black until end of turn\./i.test(line)) { a.prot = 'veil'; a.vos = true; a.spellFx.push({ type: 'veil', summer: true }); rec.status = 'ok'; continue; }          // Veil of Summer (d.vosSeq: uncounterable, protectOne, playerHexed)
@@ -4543,7 +4548,7 @@
     const HURTS_OPP = /\bopponents?\b[^.]*\bloses?\b|\bdeals? [^.]*damage to (each|target|any)/i;   // damage/drain to the goldfish DOES matter
     const OPP_ONLY = /\bopponents?\b|\bgain control of target\b|\bcounter (target|that)\b|\b(destroy|exile) (target|all|each)\b|\bcan't (block|be blocked|attack|be countered|be targeted|cast)\b|\bhexproof\b|\bindestructible\b|\bprotection from\b|\bphases? out\b|\btap target\b|\bfights?\b|\bprevent\b|\bgoad\b|\bgets? [+\-−]?[\dX]+\/[\-−][\dX]+|\bdeals? combat damage to you\b/i;
     // ...and lines that were labelled "no solo effect" although what they do is to an opponent (or to every player alike)
-    const CT51_UNBUILT = [/^enchanted permanent is a colorless forest land\.?$/i, /^sacrifice ~: creatures you control with power less than ~'s power gain indestructible until end of turn\.?$/i, /^sacrifice ~: creature tokens you control gain indestructible until end of turn\.?$/i, /^\{1\}: permanents your opponents control lose hexproof and indestructible until end of turn\.?$/i, /^you may cast spells this turn as though they had flash\.?$/i, /^during your turn, ~ has hexproof\.?$/i, /^when ~ enters, exile all other permanents you control\.?$/i, /^if a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it\.?$/i, /^when ~ enters, exile target spell\. it becomes plotted\.?$/i, /^as long as it's nighttime, ~ gets \+2\/\+2 and has menace\.?$/i, /^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i, /^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i, /^[−-]14: restart the game, leaving in exile all non-aura permanent cards exiled with ~/i, /^family gathering — at the beginning of your end step, put a toy you own onto the battlefield/i, /^at the beginning of your end step, choose a random nonland magic card name\. until your next end step/i, /^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls\. stare down/i, /^whenever you cast a spell with a smile in its art, create a tapped treasure token\.?$/i, /^\{1\}, \{t\}, reveal a my little pony® toy you own: until end of turn, another target creature gains protection from each color/i, /^spells your opponents cast that target ~ cost an additional \d+ life to cast\.?$/i, /^spells your opponents cast that target a merfolk you control cost \{2\} more to cast\.?$/i, /^abilities your opponents activate that target a merfolk you control cost \{2\} more to activate\.?$/i, /^\{4\}, \{t\}, sacrifice ~: you control target player during that player's next turn\.?$/i, /^when you cast ~, you gain control of target opponent during that player's next turn\. after that turn, that player takes an extra turn\.?$/i];          // Song of the Dryads, Lena, Ainok Strike Leader, Shadowspear, Borne Upon a Wind, Avatar Kyoshi, Worldgorger Dragon, Dauthi Voidwalker, Aven Interrupter; CT53: Kopala (a ward-like tax, the spell is countered, not uncastable), Mindslaver and Emrakul, the Promised End (their turn is skipped, nobody controls it)
+    const CT51_UNBUILT = [/^enchanted permanent is a colorless forest land\.?$/i, /^sacrifice ~: creatures you control with power less than ~'s power gain indestructible until end of turn\.?$/i, /^sacrifice ~: creature tokens you control gain indestructible until end of turn\.?$/i, /^during your turn, ~ has hexproof\.?$/i, /^when ~ enters, exile all other permanents you control\.?$/i, /^when ~ enters, exile target spell\. it becomes plotted\.?$/i, /^as long as it's nighttime, ~ gets \+2\/\+2 and has menace\.?$/i, /^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i, /^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i, /^[−-]14: restart the game, leaving in exile all non-aura permanent cards exiled with ~/i, /^family gathering — at the beginning of your end step, put a toy you own onto the battlefield/i, /^at the beginning of your end step, choose a random nonland magic card name\. until your next end step/i, /^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls\. stare down/i, /^whenever you cast a spell with a smile in its art, create a tapped treasure token\.?$/i, /^\{1\}, \{t\}, reveal a my little pony® toy you own: until end of turn, another target creature gains protection from each color/i, /^spells your opponents cast that target ~ cost an additional \d+ life to cast\.?$/i, /^spells your opponents cast that target a merfolk you control cost \{2\} more to cast\.?$/i, /^abilities your opponents activate that target a merfolk you control cost \{2\} more to activate\.?$/i, /^\{4\}, \{t\}, sacrifice ~: you control target player during that player's next turn\.?$/i, /^when you cast ~, you gain control of target opponent during that player's next turn\. after that turn, that player takes an extra turn\.?$/i];          // Song of the Dryads, Lena, Ainok Strike Leader, Shadowspear, Borne Upon a Wind, Avatar Kyoshi, Worldgorger Dragon, Dauthi Voidwalker, Aven Interrupter; CT53: Kopala (a ward-like tax, the spell is countered, not uncastable), Mindslaver and Emrakul, the Promised End (their turn is skipped, nobody controls it)
     const OPP_TOO = /^return all attacking creatures|^when ~ dies, you gain control of all enchantments|can block only creatures with flying|^the owner of target permanent shuffles it|^revolt — destroy|^other \w+ creatures you control attack each combat if able|return target spell you don't control|^target player discards|target player exiles a card from their hand|^−\d+: separate all permanents target player controls|you control target player during that player's next turn|^as ~ enters, choose a (?:nonland )?card name|^~ has first strike during your turn|^as ~ enters, choose a number|gains shroud until end of turn|look at the top three cards of that player's library|return each nonland permanent you don't control|^when ~ enters, return target spell or permanent|^untap ~ during each other player's untap step|^\{u\}: tap enchanted creature|^as ~ enters, choose khans or dragons|^each player sacrifices|^each player chooses from among the permanents they control|^return all lands to their owners' hands|counter it unless you sacrifice a land|that player sacrifices a land of their choice|^when there are no lands on the battlefield, sacrifice|for each soot counter on ~|each player gains control of all nonland permanents/i;
     // lines the broad "doesn't matter solo" filter swallowed, although they change a solo game
     const REAL_SOLO_EFFECT = /reveal the top [^.]*cards of your library\. put all|gains? twice that much life|you gain life equal|create a token that's a copy|search your library for (a|an|up to [a-z]+) (?!basic land)[^.]*cards?\b|sacrifice an? [a-z ]+: add \{|\bloses? life equal\b|\btransform|\bexile ~, then return|return [^.]*from your graveyard/i;
@@ -5212,7 +5217,8 @@
         for (const x of top) if (x !== pick) { g.graveyard.push(x); if (ev) ev.push({ type: 'note', text: `Underrealm Lich: ${x.card.name} to the graveyard`, source: null }); }
         continue;
       }
-      if (!g.dry && tableHas(g, 'necrobloom') && g.battlefield.some(q => q.card.a.necrobloom) && dredgeDraw(g, ev)) continue;          // The Necrobloom: dredge 2
+      if (!g.dry && tableHas(g, 'necrobloom') && g.battlefield.some(q => q.card.a.necrobloom) && dredgeDraw(g, ev)) continue;
+      if (!g.dry && tableHas(g, 'dredge') && g.graveyard.some(i => i.card.a.dredge) && dredgeCard(g, ev)) continue;          // Life from the Loam: dredge 3          // The Necrobloom: dredge 2
       if (!g.dry && g._bf && g._bf.abundance) {                                                         // Abundance: a land while you need lands, otherwise a spell; the cards revealed on the way go to the bottom
         const wantLand = g.battlefield.filter(q => q.asLand).length + g.hand.filter(h => h.card.a.isLand).length < (g.opts.maxLands || 5) + 1;
         const at = g.library.findIndex(x => !!x.card.a.isLand === wantLand);
@@ -5805,6 +5811,7 @@
     const A = () => { if (!col) return true; col.a = true; return false; }, B = ts => { if (!col) return true; if (ts > col.b) col.b = ts; return false; };
     if (k === 'vigilance' && p.asLand && p.animated && tableHas(g, 'statics.landVigil') && g.battlefield.some(q => q.card.a.statics.landVigil)) { if (B(col ? fts(g, q => q.card.a.statics.landVigil) : 0)) return true; }          // Aang, Destined Savior: land creatures you control have vigilance
     if (k === 'trample' && !g.dry && g.opp && otherPlayers(g).some(o => (tableHas(o, 'noTrampleOpp') && o.battlefield.some(q => q.card.a.noTrampleOpp)))) { if (col) col.no = true; return false; }          // Archetype of Aggression: can't have trample, whatever the order
+    if ((k === 'hexproof' || k === 'indestructible') && g.stripSeq != null && g.stripSeq === turnSeq(g)) { if (col) col.no = true; return false; }          // Shadowspear: lost until end of turn
     if (k === 'hexproof' && !g.dry && g.opp && isCreaturePerm(p) && otherPlayers(g).some(o => (tableHas(o, 'noHexOpp') && o.battlefield.some(q => q.card.a.noHexOpp)))) { if (col) col.no = true; return false; }          // Archetype of Endurance
     if (k === 'double strike' && bfInfo(g).halvar && isCreaturePerm(p) && g.battlefield.includes(p) && ((tableHas(g, 'isAura') || tableHas(g, 'isEquipment')) && g.battlefield.some(q => q.attachedTo === p.iid && (q.card.a.isAura || q.card.a.isEquipment)))) { if (B(col ? fts(g, q => q.card.a.halvar) : 0)) return true; }          // Halvar, God of Battle
     if (k === 'flying' && p.card.a.jumpFly && g.activeTurn !== false) { if (A()) return true; }          // Cid: jump
@@ -6317,6 +6324,7 @@
     ev.push({ type: 'note', text: all ? `${all.card.name}: the graveyard (${moved.length} cards) is shuffled into the library` : `${self.map(i => i.card.name).join(', ')}: shuffled into the library instead` });
   }
   function flushLeaves(g, ev) {
+    if (voidOn(g)) voidSweep(g);          // Dauthi Voidwalker
     if (g._xpLeave) { g._xpLeave = false; for (const q of g.battlefield.slice()) if (q.card.a.xpLeave && !q.phased) applyEffects(g, [{ type: 'experience' }], q, ev || [], null); }
     if (g.linkQueue && g.linkQueue.length) linkFlush(g, ev || []);
     if (g.betrayQ && g.betrayQ.length) betrayFlush(g, ev || []);
@@ -6661,6 +6669,22 @@
     g.graveyard.splice(g.graveyard.indexOf(pick), 1); g.hand.push(pick); if (ev) ev.push({ type: 'note', text: `${src.card.name}: dredge 2, ${pick.card.name} returns to your hand instead of a draw`, source: src });
     return true;
   }
+  // H-001: dredge N (a card with it in your graveyard): instead of drawing, mill N and return it to your hand. The autopilot dredges while its library is deep and it has a land in the graveyard to fetch (or lands to find)
+  function dredgeCard(g, ev) {
+    const cs = g.graveyard.filter(i => i.card.a.dredge && g.library.length >= i.card.a.dredge && !i.card.commander); if (!cs.length) return false;
+    let pick = cs.sort((x, y) => y.card.a.dredge - x.card.a.dredge)[cs.length - 1];
+    const lands = g.hand.filter(h => h.card.a.isLand).length + g.battlefield.filter(q => q.asLand).length;
+    let want = g.library.length > 12 && (g.graveyard.some(i => i.card.a.isLand) || lands < (g.opts.maxLands || 5));
+    if (g.ask) { want = decide(g, { kind: 'may', options: ['yes', 'no'], def: want ? 'yes' : 'no', title: `${pick.card.name}: dredge ${pick.card.a.dredge}?`, text: `Instead of drawing, you may mill ${pick.card.a.dredge} cards and return ${pick.card.name} from your graveyard to your hand (dredge ${pick.card.a.dredge}).`, yes: `Dredge ${pick.card.a.dredge}`, no: 'Draw a card', source: null }) === 'yes'; if (want && cs.length > 1) pick = gyAsk(g, pick, cs, 'hand', null) || pick; }
+    if (!want) return false;
+    applyEffects(g, [{ type: 'mill', n: pick.card.a.dredge }], null, ev || [], null);
+    const at = g.graveyard.indexOf(pick); if (at < 0) return true;
+    g.graveyard.splice(at, 1); g.hand.push(pick); if (ev) ev.push({ type: 'note', text: `${pick.card.name}: dredge ${pick.card.a.dredge}, it returns to your hand instead of a draw`, source: null });
+    return true;
+  }
+  // Dauthi Voidwalker: a card that would be put into an opponent's graveyard is exiled with a void counter instead (swept wherever Rest in Peace is swept)
+  const voidOn = g => { if (g.dry || !tableHas(g, 'voidwalker')) return false; for (const o of otherPlayers(g)) if (o.battlefield.some(q => q.card.a.voidwalker && !q.phased)) return true; return false; };
+  function voidSweep(g) { for (const x of [g].concat(otherPlayers(g))) if (x.graveyard.length && voidOn(x)) for (const i of x.graveyard.splice(0)) { i.voidCtr = true; x.exile.push(i); } }
   // Thranduil: the activated abilities of every Elf card in your graveyard
   const KNACK_AB = { cost: { generic: 0, pips: [], x: 0 }, tap: true, autoGate: 'never', fx: [{ type: 'bounce', what: 'nonland' }], text: "{T}: Return target nonland permanent to its owner's hand." };          // Banishing Knack (CT52): the ability a creature is given until end of turn (a person uses it from the menu)
   const thranGrants = (g, p) => (p.card.a.thranduil ? [].concat(...g.graveyard.filter(i => /\bElf\b/.test(String(i.card.type_line || '').split('—')[1] || '')).map(i => i.card.a.activated || [])) : []).concat(p.knackTurn === g.turn && g.battlefield.includes(p) ? [KNACK_AB] : []);
@@ -10141,6 +10165,8 @@
         case 'loseLife': g.life -= n; ev.push({ type: 'note', text: `You lose ${n} life (${g.life})`, source }); checkDeath(g, ev); break;
         case 'tutor': { if (f.upTo) { tutorUpTo(g, f, ev, source); break; } const tf = f.delirAny && deliriumTypes(g) >= 4 ? Object.assign({}, f, { subtype: null, delirAny: false }) : f;          // Demonic Counsel: delirium, "instead search for any card"
           tutor(g, tf.maxMv === 'SUBJ' ? Object.assign({}, tf, { maxMv: subject && subject.card ? (subject.card.a.mv || 0) : 0 }) : tf, ev, source); break; }          // Light-Paws: up to the entering Aura's mana value
+        case 'flashThisTurn': g.flashUntil = { phrases: [[]], until: g.turn + 1, seq: turnSeq(g) }; ev.push({ type: 'note', text: 'This turn you may cast spells as though they had flash', source }); break;          // Borne Upon a Wind
+        case 'stripProt': for (const o of otherPlayers(g)) { o.stripSeq = turnSeq(g); touch(o); } ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}permanents your opponents control lose hexproof and indestructible until end of turn`, source }); break;          // Shadowspear
         case 'flashUntil': g.flashUntil = { phrases: f.phrases, until: g.turn + 1 }; ev.push({ type: 'note', text: 'Until your next turn you may cast sorcery spells as though they had flash', source }); break;
         case 'noMaxHand': if (f.source) { if (source) source.noMaxHand = true; } else g.noMaxHand = true; break;
         case 'loyalty': if (source && source.card.a.isPlaneswalker) addCounters(g, source, 'loyalty', n, ev, source); break;
@@ -13931,7 +13957,7 @@
         if (a.isPermanent) for (let k = 0; k < n && g.battlefield.length < 250; k++) { const np = enterWithTriggers(g, { iid: g.nextIid++, card: k < nl ? unlegendary(g, inst.card) : inst.card }, { token: true }, ev); np.token = true; ev.push({ type: 'note', text: `A token copy of ${inst.card.name} enters${k < nl ? ' (not legendary)' : ''}` }); }
         else copySpell(g, inst, ev, n);
       }
-    } finally { g.xValue = null; g._striveTargets = null; if (g._oppWas) { const o0 = g._oppWas; g._oppWas = null; g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } if (g._castTribe) { g._castTribe = null; if (inst.card.tribeBase) inst.card = inst.card.tribeBase; } if (!g.dry && ripOn(g)) ripSweep(g); }          // the spell's chosen type ends with it
+    } finally { g.xValue = null; g._striveTargets = null; if (g._oppWas) { const o0 = g._oppWas; g._oppWas = null; g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } if (g._castTribe) { g._castTribe = null; if (inst.card.tribeBase) inst.card = inst.card.tribeBase; } if (!g.dry && ripOn(g)) ripSweep(g); if (voidOn(g)) voidSweep(g); }          // the spell's chosen type ends with it
   }
   function resolveSpellInner(g, inst, ev, a) {
     if (g.castTurn[inst.card.uid] == null) g.castTurn[inst.card.uid] = g.turn;
@@ -16709,7 +16735,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (card && card.a && card.a.flashSelf) return true;          // Necromancy: cast as though it had flash
     if (card && card.a && card.a.flashTax && g && g.ask) return true;          // Harbinger of the Tides: flash for {2} more (effectiveCost1); only a person is offered it, the autopilot never casts a creature at instant speed
     if (!g || !card || !card.a || card.a.isLand) return false;
-    if (g.flashUntil && g.turn < g.flashUntil.until && flashMatch(g.flashUntil.phrases, card)) return true;          // Teferi, Time Raveler: until your next turn
+    if (g.flashUntil && (g.flashUntil.seq != null ? g.flashUntil.seq === turnSeq(g) : g.turn < g.flashUntil.until) && flashMatch(g.flashUntil.phrases, card)) return true;          // Teferi, Time Raveler: until your next turn
     return g.battlefield.some(q => q.card.a.statics.flash && flashMatch(q.card.a.statics.flash, card));
   }
 
@@ -17656,6 +17682,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       ev.push({ type: 'note', text: `${i.card.name}: the last time counter is removed, it is cast for free` }); if (ce) ev.push(...ce);
     }
     if (ripOn(g)) ripSweep(g);
+    if (voidOn(g)) voidSweep(g);
     for (const p of g.battlefield.slice()) if (p.inst && p.inst.card.a.cloneOf === 'own enchantment' && p.enteredTurn < g.turn) {          // Estrid's Invocation: move to a better enchantment
       const b = g.battlefield.filter(q => q !== p && q.card.a.isEnchantment && !q.asLand && q.card.name !== p.card.name && !(q.inst && q.inst.card.a.cloneOf)).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
       if (b && (b.card.a.mv || 0) > (p.card.a.mv || 0)) { const orig = p.inst; removePerm(g, p); const np = enterWithTriggers(g, { iid: orig.iid, card: b.card }, {}, ev); np.inst = orig; np.copyOf = b.card.name; ev.push({ type: 'note', text: `${orig.card.name} returns as a copy of ${b.card.name}`, source: np }); }
@@ -18356,6 +18383,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const p of g.battlefield.slice()) if (p.warped && !g.dry) { p.warped = false; const wi = p.inst; leavePerm(g, p, [], 'exile'); if (wi && g.exile.includes(wi)) wi.warpCast = true; }          // warp: exiled at the end step, castable from exile later
     for (const p of g.battlefield) if (p.wood) { p.card = p.wood.card; know(g, p.card); p.produce = p.wood.produce; p.asLand = p.wood.asLand !== false; p.wood = null; touch(g); }          // Shifting Woodland is a land again; Hall of Echoes, Mirage Mirror are themselves again
     if (!g.dry && ripOn(g)) ripSweep(g);
+    if (voidOn(g)) voidSweep(g);
     if (!g.dry && (g.portalSeen || (g.opp && g.opp.portalSeen)) && (tableHas(g, 'portalEnd') && bothSides(g).some(q => q.card.a.portalEnd))) {          // Possessed Portal: discard a card or sacrifice a permanent
       if (g.hand.length) discardWorst(g, []);
       else { const v = g.battlefield.filter(q => !q.card.a.portalEnd).sort((x, y) => (y.token ? 1 : 0) - (x.token ? 1 : 0) || (x.card.a.mv || 0) - (y.card.a.mv || 0))[0]; if (v) { sacPerm(g, v, []); flushLeaves(g, []); } }
@@ -19652,7 +19680,7 @@ g.actSeq = (g.actSeq || 0) + 1;
 
   // ---------- Interaction: removal, bounce, burn at creatures, counterspells (mirror matches only) ----------
   const targetable = (d, p) => !p._sacrificing && !hasKw(d, p, 'hexproof') && !hasKw(d, p, 'shroud') && !((p.eotHexColor || p.protColors) && d.opp && d.opp.lastCast && colorsOf(d.opp, d.opp.lastCast.card).some(c => c === p.eotHexColor || (p.protColors && p.protColors.has(c))));          // Skrelv: hexproof from a color; Mother of Runes: protection from it
-  const indestructible = (d, p) => hasKw(d, p, 'indestructible') || (p.other && p.other.indestructible > 0);
+  const indestructible = (d, p) => hasKw(d, p, 'indestructible') || (p.other && p.other.indestructible > 0 && !(d.stripSeq != null && d.stripSeq === turnSeq(d)));
   // how much do I want this permanent of the other player gone?
   function threat(d, g, p) {
     const a = p.card.a;
@@ -21650,7 +21678,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     traceCoverage: on => { TRACING = !!on; }, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,
     postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, removePerm, applyEffects, damageOpp,
     topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, starfieldSync, fxTable, fxList, landFx, landIs, colorsOf, typesOf, matchesPerm, moonOf, nextTs, switchPT, layers: { LAYER_ORDER, order: layerOrder, evaluate: evaluateLayers, dependsOn, cloneSt }, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
-    topCastable, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
+    topCastable, instantSpeedFor, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
     lockUpkeep, ghostTurn, castBlocked, abilBlocked, searchRule, comboLines, infiniteMana, bestTutorTarget, searchSpec, altsMatch, tutorLegal, tutorOptions, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,
     comparePolicies, tribeOf, labChoices, LAB_CHOICES, pol, crackFetch, matchMonteCarlo, comparePoliciesPart, comparePoliciesMerge, matchMonteCarloPart, matchMonteCarloMerge, matchLog, linkMatch, matchOver, chooseBlocks,
     chooseAttackers, duel, canBlock, checkKill, flushLeaves, touch, sacrificeFoods, addCounters, temptRing, ringBearer, RING_TEXT, decide,
