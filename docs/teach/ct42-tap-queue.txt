@@ -1,3 +1,4 @@
+# CT47 batch 2 (claude/teach-ct47): lines marked DONE ct47 are built (tapMany with hold / goad / stun / all / defending / cmpPower, untapTargets with upTo, costLife / costEnergy as activation costs, in sim.js; tests/engine/teach-ct47.test.js). Also fixed: a skipped untap step (Stasis) no longer uses up stun counters, 'next untap step' holds, Vorinclex's hold or Hazoret's land hold; Fear of Sleep Paralysis keeps their stun counters. Still open (25 lines): Nissa Steward -6, Devout Chaplain, Forbidden Orchard, Inalla, Octopus Umbra, Silvanus's Invoker, Synod Artificer (X targets), Aryel, Tiller Engine (modal), Hidden Strings, Ral Zarek +1 (two targets), Reconnaissance, Citadel Siege (modal), Sword of the Paruns, Dwarven Bloodboiler, Koma, Merrow Reejerey, Captivating Vampire, Whirler Rogue, Wirewood Symbiote, Quirion Ranger, Earthcraft, Lost Jitte, Maze of Ith.
 # CT45 batch 1 (claude/teach-ct45): lines marked DONE ct45 are built (tapMany / untapTargets / tapCost / collectEvidence / drawTapped / stealWhile / sonicWings / vaultPlay in sim.js, tests/engine/teach-ct45.test.js). Not done: Tishana's Tidebinder (its text has no tap or untap: nothing to build).
 # CT42 tap/untap audit (tools/engine/tap-audit.js --all), after the Exarch / Pestermite / Retreat to Coralhelm / Deathbringer Liege build
 # A line is listed when it reads ok/neutral and no trigger, ability or spell effect with that text was built. Some 'ok' lines are real rules whose text the check cannot match (mana-source readers: Kiora's Follower family); the neutral ones are the queue.
@@ -11,43 +12,43 @@ neutral  1679   Forbidden Orchard | Whenever you tap ~ for mana, target opponent
 DONE ct45  ok       2836   Minamo, School at Water's Edge | {U}, {T}: Untap target legendary permanent.
 ok       1081   Inalla, Archmage Ritualist | Tap five untapped Wizards you control: Target player loses 7 life.
 ok       3795   Octopus Umbra | Enchanted creature has base power and toughness 8/8 and has "Whenever ~ attacks, you may tap target creature with power 8 or less."
-neutral  4351   Merchant Raiders | Whenever ~ or another Pirate you control enters, tap up to one target creature. That creature doesn't untap during its controller's untap step for as long as yo
-neutral  4283   Hammers of Moradin | Whenever ~ attacks, for each opponent, tap up to one target creature that player controls.
-neutral  4283   Juvenile Mist Dragon | Confounding Clouds — When ~ enters, for each opponent, tap up to one target creature that player controls. Each of those creatures doesn't untap during its cont
-neutral  4283   Oceanus Dragon | When ~ enters, tap target creature an opponent controls. Goad it.
+DONE ct47 neutral  4351   Merchant Raiders | Whenever ~ or another Pirate you control enters, tap up to one target creature. That creature doesn't untap during its controller's untap step for as long as yo
+DONE ct47 neutral  4283   Hammers of Moradin | Whenever ~ attacks, for each opponent, tap up to one target creature that player controls.
+DONE ct47 neutral  4283   Juvenile Mist Dragon | Confounding Clouds — When ~ enters, for each opponent, tap up to one target creature that player controls. Each of those creatures doesn't untap during its cont
+DONE ct47 neutral  4283   Oceanus Dragon | When ~ enters, tap target creature an opponent controls. Goad it.
 neutral  4346   Silvanus's Invoker | Conjure Elemental — {8}: Untap target land you control. It becomes an 8/8 Elemental creature with trample and haste until end of turn. It's still a land.
-neutral  4346   Patriar's Seal | {1}, {T}: Untap target legendary creature you control.
-neutral  3642   Manifold Key | {1}, {T}: Untap another target artifact.
+DONE ct47 neutral  4346   Patriar's Seal | {1}, {T}: Untap target legendary creature you control.
+DONE ct47 neutral  3642   Manifold Key | {1}, {T}: Untap another target artifact.
 neutral  3208   Synod Artificer | {X}, {T}: Tap X target noncreature artifacts.
 ok       3209   Synod Artificer | {X}, {T}: Untap X target noncreature artifacts.
 DONE ct45  ok       3964   Voltaic Construct | {2}: Untap target artifact creature.
-neutral  4346   Magewright's Stone | {1}, {T}: Untap target creature that has an activated ability with {T} in its cost.
-neutral  3642   Sonic Screwdriver | {1}, {T}: Untap another target artifact.
+DONE ct47 neutral  4346   Magewright's Stone | {1}, {T}: Untap target creature that has an activated ability with {T} in its cost.
+DONE ct47 neutral  3642   Sonic Screwdriver | {1}, {T}: Untap another target artifact.
 DONE ct45  neutral  4283   Merfolk Trickster | When ~ enters, tap target creature an opponent controls. It loses all abilities until end of turn.
-neutral  2612   Time of Ice | I, II — Tap target creature an opponent controls. It doesn't untap during its controller's untap step for as long as you control ~.
+DONE ct47 neutral  2612   Time of Ice | I, II — Tap target creature an opponent controls. It doesn't untap during its controller's untap step for as long as you control ~.
 neutral  4346   Aryel, Knight of Windgrace | {B}, {T}, Tap X untapped Knights you control: Destroy target creature with power X or less.
 neutral  4283   Tiller Engine | Whenever a land you control enters tapped, Tap target nonland permanent an opponent controls.
 neutral  4058   Hidden Strings | You may tap or untap target permanent, then you may tap or untap another target permanent.
 neutral  3887   Ral Zarek | +1: Tap target permanent, then untap another target permanent.
-neutral  1562   Fear of Sleep Paralysis | Eerie — Whenever ~ or another enchantment you control enters and whenever you fully unlock a Room, tap up to one target creature and put a stun counter on it.
-neutral  4283   Elder Deep-Fiend | When you cast ~, tap up to four target permanents.
-neutral  4283   Niblis of Frost | Whenever you cast an instant or sorcery spell, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
-neutral  3887   Tamiyo, Field Researcher | −2: Tap up to two target nonland permanents. They don't untap during their controller's next untap step.
+DONE ct47 neutral  1562   Fear of Sleep Paralysis | Eerie — Whenever ~ or another enchantment you control enters and whenever you fully unlock a Room, tap up to one target creature and put a stun counter on it.
+DONE ct47 neutral  4283   Elder Deep-Fiend | When you cast ~, tap up to four target permanents.
+DONE ct47 neutral  4283   Niblis of Frost | Whenever you cast an instant or sorcery spell, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
+DONE ct47 neutral  3887   Tamiyo, Field Researcher | −2: Tap up to two target nonland permanents. They don't untap during their controller's next untap step.
 neutral  4301   Reconnaissance | {0}: Remove target attacking creature you control from combat and untap it.
 DONE ct45  ok       2612   Vault 112: Sadistic Simulation | I, II — Tap up to one target creature and put a stun counter on it. You get {E}{E} .
 neutral  2366   Citadel Siege | • Dragons — At the beginning of combat on each opponent's turn, tap target creature that player controls.
-neutral  4351   Elite Scaleguard | Whenever a creature you control with a +1/+1 counter on it attacks, tap target creature defending player controls.
+DONE ct47 neutral  4351   Elite Scaleguard | Whenever a creature you control with a +1/+1 counter on it attacks, tap target creature defending player controls.
 DONE ct45  ok       1739   Clock of Omens | Tap two untapped artifacts you control: Untap target artifact.
 DONE ct45  ok       2836   Staff of Domination | {3}, {T}: Untap target creature.
 DONE ct45  neutral  2499   Staff of Domination | {4}, {T}: Tap target creature.
 DONE ct45  ok       2612   Summon: Shiva | I, II — Heavenly Strike — Tap target creature an opponent controls. Put a stun counter on it.
-neutral  4346   Ring of the Lucii | {2}, {T}, Pay 1 life: Tap target nonland permanent.
+DONE ct47 neutral  4346   Ring of the Lucii | {2}, {T}, Pay 1 life: Tap target nonland permanent.
 DONE ct45  ok       2612   Summon: Valefor | II, III, IV — Tap up to one target creature and put a stun counter on it.
-neutral  4356   Conformer Shuriken | Equipped creature has "Whenever ~ attacks, tap target creature defending player controls. If that creature has greater power than ~, put a number of +1/+1 count
-neutral  4283   Karazikar, the Eye Tyrant | Whenever you attack a player, tap target creature that player controls and goad it.
-neutral  4283   Court Street Denizen | Whenever another white creature you control enters, tap target creature an opponent controls.
+DONE ct47 neutral  4356   Conformer Shuriken | Equipped creature has "Whenever ~ attacks, tap target creature defending player controls. If that creature has greater power than ~, put a number of +1/+1 count
+DONE ct47 neutral  4283   Karazikar, the Eye Tyrant | Whenever you attack a player, tap target creature that player controls and goad it.
+DONE ct47 neutral  4283   Court Street Denizen | Whenever another white creature you control enters, tap target creature an opponent controls.
 ok       2261   Sword of the Paruns | {3}: You may tap or untap equipped creature.
-neutral  3580   Saryth, the Viper's Fang | {1}, {T}: Untap another target creature or land you control.
+DONE ct47 neutral  3580   Saryth, the Viper's Fang | {1}, {T}: Untap another target creature or land you control.
 DONE ct45  neutral  4283   Tempest Caller | When ~ enters, tap all creatures target opponent controls.
 ok       2021   Dwarven Bloodboiler | Tap an untapped Dwarf you control: Target creature gets +2/+0 until end of turn.
 neutral  2366   Koma, Cosmos Serpent | Sacrifice another Serpent: Tap target permanent. Its activated abilities can't be activated this turn.
@@ -55,40 +56,40 @@ ok       2642   Merrow Reejerey | Whenever you cast a Merfolk spell, you may tap
 DONE ct45  ok       2836   Thousand-Year Elixir | {1}, {T}: Untap target creature.
 neutral  null   Captivating Vampire | Tap five untapped Vampires you control: Gain control of target creature. It becomes a Vampire in addition to its other types.
 neutral  null   Whirler Rogue | Tap two untapped artifacts you control: Target creature can't be blocked this turn.
-neutral  4351   Captain America's Shield | Whenever equipped creature attacks, tap target creature defending player controls.
+DONE ct47 neutral  4351   Captain America's Shield | Whenever equipped creature attacks, tap target creature defending player controls.
 DONE ct45  ok       2612   Kang Dynasty | I, II — For each opponent, tap up to one target creature that player controls. Goad those creatures. Until your next turn, whenever any of those creatures deals
 DONE ct45  ok       2612   Origin of Captain America | III — Tap up to one target creature and put a stun counter on it.
-neutral  2612   Origin of Iron Man | I — Tap up to one target creature. It doesn't untap during its controller's untap step for as long as ~ remains on the battlefield.
-neutral  2499   Rishadan Port | {1}, {T}: Tap target land.
-neutral  4283   Junk Winder | Whenever a token you control enters, tap target nonland permanent an opponent controls. It doesn't untap during its controller's next untap step.
-neutral  2499   Rishadan Dockhand | {1}, {T}: Tap target land.
-neutral  4346   Solstice Zealot | {T}, Pay {E}: Tap target creature.
-neutral  4346   Bespoke Battlewagon | {T}, Pay {E}{E}: Tap target creature.
+DONE ct47 neutral  2612   Origin of Iron Man | I — Tap up to one target creature. It doesn't untap during its controller's untap step for as long as ~ remains on the battlefield.
+DONE ct47 neutral  2499   Rishadan Port | {1}, {T}: Tap target land.
+DONE ct47 neutral  4283   Junk Winder | Whenever a token you control enters, tap target nonland permanent an opponent controls. It doesn't untap during its controller's next untap step.
+DONE ct47 neutral  2499   Rishadan Dockhand | {1}, {T}: Tap target land.
+DONE ct47 neutral  4346   Solstice Zealot | {T}, Pay {E}: Tap target creature.
+DONE ct47 neutral  4346   Bespoke Battlewagon | {T}, Pay {E}{E}: Tap target creature.
 DONE ct45  ok       2641   Forensic Researcher | {T}: Untap another target permanent you control.
 DONE ct45  neutral  4346   Forensic Researcher | {T}, Collect evidence 3: Tap target creature you don't control.
-neutral  4346   Deserted Temple | {1}, {T}: Untap target land.
-neutral  4346   Aphetto Alchemist | {T}: Untap target artifact or creature.
-neutral  4346   Wirewood Lodge | {G}, {T}: Untap target Elf.
-neutral  3887   Tyvar, Jubilant Brawler | +1: Untap up to one target creature.
-neutral  4346   Verity Circle | {4}{U}: Tap target creature without flying.
-neutral  4283   Sharktocrab | Whenever one or more +1/+1 counters are put on ~, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
+DONE ct47 neutral  4346   Deserted Temple | {1}, {T}: Untap target land.
+DONE ct47 neutral  4346   Aphetto Alchemist | {T}: Untap target artifact or creature.
+DONE ct47 neutral  4346   Wirewood Lodge | {G}, {T}: Untap target Elf.
+DONE ct47 neutral  3887   Tyvar, Jubilant Brawler | +1: Untap up to one target creature.
+DONE ct47 neutral  4346   Verity Circle | {4}{U}: Tap target creature without flying.
+DONE ct47 neutral  4283   Sharktocrab | Whenever one or more +1/+1 counters are put on ~, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 neutral  4356   Wirewood Symbiote | Return an Elf you control to its owner's hand: Untap target creature. Activate only once each turn.
 DONE ct45  ok       2641   Kelpie Guide | {T}: Untap another target permanent you control.
 DONE ct45  neutral  4346   Kelpie Guide | {T}: Tap target permanent. Activate only if you control eight or more lands.
-neutral  4351   Lossarnach Captain | Whenever ~ or another Human you control enters, tap target creature an opponent controls.
+DONE ct47 neutral  4351   Lossarnach Captain | Whenever ~ or another Human you control enters, tap target creature an opponent controls.
 neutral  4356   Earthcraft | Tap an untapped creature you control: Untap target basic land.
-neutral  4346   Seeker of Skybreak | {T}: Untap target creature.
+DONE ct47 neutral  4346   Seeker of Skybreak | {T}: Untap target creature.
 neutral  4356   Lost Jitte | Remove a charge counter from ~: Untap target land.
 neutral  4301   Maze of Ith | {T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.
 DONE ct45  ok       2641   Ioreth of the Healing House | {T}: Untap another target permanent.
 DONE ct45  ok       2242   Ioreth of the Healing House | {T}: Untap two other target legendary creatures.
 DONE ct45  ok       2612   Scroll of Isildur | II — Tap up to two target creatures. Put a stun counter on each of them.
 DONE ct45  ok       2612   Scroll of Isildur | III — Draw a card for each tapped creature target opponent controls.
-neutral  2612   Kiora Bests the Sea God | II — Tap all nonland permanents target opponent controls. They don't untap during their controller's next untap step.
-neutral  3579   Thassa, Deep-Dwelling | {3}{U}: Tap another target creature.
+DONE ct47 neutral  2612   Kiora Bests the Sea God | II — Tap all nonland permanents target opponent controls. They don't untap during their controller's next untap step.
+DONE ct47 neutral  3579   Thassa, Deep-Dwelling | {3}{U}: Tap another target creature.
 DONE ct45  neutral  4351   Shipbreaker Kraken | When ~ becomes monstrous, tap up to four target creatures. Those creatures don't untap during their controllers' untap steps for as long as you control ~.
 DONE ct45  ok       2836   Voltaic Key | {1}, {T}: Untap target artifact.
 neutral  4356   Quirion Ranger | Return a Forest you control to its owner's hand: Untap target creature. Activate only once each turn.
-neutral  3887   Kiora, Behemoth Beckoner | −1: Untap target permanent.
-neutral  4346   Arbor Elf | {T}: Untap target Forest.
+DONE ct47 neutral  3887   Kiora, Behemoth Beckoner | −1: Untap target permanent.
+DONE ct47 neutral  4346   Arbor Elf | {T}: Untap target Forest.
 DONE ct45  neutral  4283   Lorthos, the Tidemaker | Whenever ~ attacks, you may pay {8}. If you do, tap up to eight target permanents. Those permanents don't untap during their controllers' next untap steps.
