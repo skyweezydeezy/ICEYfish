@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 299,
+      "lines": [
+        "Cards whose lines only matter against an opponent are now really played in a duel: removal respects its conditions (Cut Down, Bloodchief's Thirst, Despark), riders go to the right player, Smallpox hits everyone, counters like Memory Lapse and Arcane Denial work, and lines that were never built now read partial instead of neutral.",
+        "The Duel log now shows when Edgar Markov's Eminence triggers, including from the command zone."
+      ]
+    },
+    {
       "v": 298,
       "lines": [
         "Settings can always be closed: a bigger Close button that stays clear of the phone's notch and status bar, plus a Done button at the end of the panel."
