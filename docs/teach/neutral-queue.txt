@@ -1,0 +1,489 @@
+# CT51 neutral-line queue: 487 lines on 399 cards in the built-in decks. NO TEST first, then by number of decks.
+# "tested" only means a test file names the card: check by hand that it plays the line in a match.
+TODO Tergrid, God of Fright // Tergrid's Lantern :: Whenever an opponent sacrifices a nontoken permanent or discards a permanent card, you may put that card from a graveyard onto the battlefield under y :: [opp] :: 4 decks :: NO TEST
+TODO Aven Interrupter :: Spells your opponents cast from graveyards or from exile cost {2} more to cast. :: [opp] :: 2 decks :: NO TEST
+TODO Shatterskull Smashing // Shatterskull, the Hammer Pass :: ~ deals X damage divided as you choose among up to two target creatures and/or planeswalkers. If X is 6 or more, ~ deals twice X damage divided as you :: [opp] :: 2 decks :: NO TEST
+TODO Winota, Joiner of Forces :: Whenever a non-Human creature you control attacks, look at the top six cards of your library. You may put a Human creature card from among them onto t :: [opp] :: 2 decks :: NO TEST
+TODO Banishing Knack :: Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner's hand." :: [opp] :: 1 decks :: NO TEST
+TODO Birgi, God of Storytelling // Harnfel, Horn of Bounty :: Creatures you control can boast twice during each of your turns rather than once. :: [solo] :: 1 decks :: NO TEST
+TODO Dauthi Voidwalker :: {T}, Sacrifice ~: Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost. :: [opp] :: 1 decks :: NO TEST
+TODO Deeproot Pilgrimage :: Whenever one or more nontoken Merfolk you control become tapped, create a 1/1 blue Merfolk creature token with hexproof. :: [opp] :: 1 decks :: NO TEST
+TODO Nightmare Moon // Princess Luna :: As long as it's nighttime, ~ gets +2/+2 and has menace. :: [unsim] :: 1 decks :: NO TEST
+TODO Nightmare Moon // Princess Luna :: {6}: Transform ~. Anypony may activate this ability or help pay the cost. When they do, they become your friend. :: [unsim] :: 1 decks :: NO TEST
+TODO Nightmare Moon // Princess Luna :: When ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art, then exile those cards. As long as those card :: [unsim] :: 1 decks :: NO TEST
+TODO Powerbalance :: Whenever an opponent casts a spell, you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the :: [opp] :: 1 decks :: NO TEST
+TODO Sword of Hearth and Home :: Whenever equipped creature deals combat damage to a player, exile up to one target creature you own, then search your library for a basic land card. P :: [opp] :: 1 decks :: NO TEST
+TODO Cyclonic Rift :: Return target nonland permanent you don't control to its owner's hand. :: [opp] :: 30 decks :: tested
+TODO Cyclonic Rift :: Overload {6}{U} :: [opp] :: 30 decks :: tested
+TODO Fierce Guardianship :: If you control a commander, you may cast ~ without paying its mana cost. :: [opp] :: 29 decks :: tested
+TODO Fierce Guardianship :: Counter target noncreature spell. :: [opp] :: 29 decks :: tested
+TODO Force of Will :: You may pay 1 life and exile a blue card from your hand rather than pay ~'s mana cost. :: [opp] :: 29 decks :: tested
+TODO Force of Will :: Counter target spell. :: [opp] :: 29 decks :: tested
+TODO Mana Drain :: Counter target spell. At the beginning of your next main phase, add an amount of {C} equal to that spell's mana value. :: [opp] :: 27 decks :: tested
+TODO Mystic Remora :: Whenever an opponent casts a noncreature spell, you may draw a card unless that player pays {4}. :: [opp] :: 26 decks :: tested
+TODO Swan Song :: Counter target enchantment, instant, or sorcery spell. Its controller creates a 2/2 blue Bird creature token with flying. :: [opp] :: 26 decks :: tested
+TODO Swords to Plowshares :: Exile target creature. Its controller gains life equal to its power. :: [opp] :: 25 decks :: tested
+TODO Otawara, Soaring City :: Channel — {3}{U}, Discard ~: Return target artifact, creature, enchantment, or planeswalker to its owner's hand. This ability costs {1} less to activa :: [opp] :: 22 decks :: tested
+TODO Pact of Negation :: Counter target spell. :: [opp] :: 20 decks :: tested
+TODO Pact of Negation :: At the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game. :: [opp] :: 20 decks :: tested
+TODO Boseiju, Who Endures :: Channel — {1}{G}, Discard ~: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a l :: [opp] :: 19 decks :: tested
+TODO Teferi's Protection :: Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. :: [opp] :: 19 decks :: tested
+TODO The One Ring :: When ~ enters, if you cast it, you gain protection from everything until your next turn. :: [opp] :: 19 decks :: tested
+TODO Counterspell :: Counter target spell. :: [opp] :: 17 decks :: tested
+TODO Force of Negation :: If it's not your turn, you may exile a blue card from your hand rather than pay ~'s mana cost. :: [opp] :: 17 decks :: tested
+TODO Force of Negation :: Counter target noncreature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard. :: [opp] :: 17 decks :: tested
+TODO Path to Exile :: Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle. :: [opp] :: 16 decks :: tested
+TODO An Offer You Can't Refuse :: Counter target noncreature spell. Its controller creates two Treasure tokens. :: [opp] :: 15 decks :: tested
+TODO Deflecting Swat :: If you control a commander, you may cast ~ without paying its mana cost. :: [opp] :: 14 decks :: tested
+TODO Deflecting Swat :: You may choose new targets for target spell or ability. :: [opp] :: 14 decks :: tested
+TODO Esper Sentinel :: Whenever an opponent casts their first noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power. :: [opp] :: 14 decks :: tested
+TODO Flusterstorm :: Counter target instant or sorcery spell unless its controller pays {1}. :: [opp] :: 13 decks :: tested
+TODO Heroic Intervention :: Permanents you control gain hexproof and indestructible until end of turn. :: [opp] :: 13 decks :: tested
+TODO Mental Misstep :: Counter target spell with mana value 1. :: [opp] :: 10 decks :: tested
+TODO Opposition Agent :: You control your opponents while they're searching their libraries. :: [opp] :: 10 decks :: tested
+TODO Opposition Agent :: While an opponent is searching their library, they exile each card they find. You may play those cards for as long as they remain exiled, and you may  :: [opp] :: 10 decks :: tested
+TODO Strip Mine :: {T}, Sacrifice ~: Destroy target land. :: [opp] :: 10 decks :: tested
+TODO Rogue's Passage :: {4}, {T}: Target creature can't be blocked this turn. :: [opp] :: 9 decks :: tested
+TODO Wasteland :: {T}, Sacrifice ~: Destroy target nonbasic land. :: [opp] :: 9 decks :: tested
+TODO Beast Within :: Destroy target permanent. Its controller creates a 3/3 green Beast creature token. :: [opp] :: 8 decks :: tested
+TODO Chaos Warp :: The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto t :: [opp] :: 8 decks :: tested
+TODO Grand Abolisher :: During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments. :: [opp] :: 8 decks :: tested
+TODO Silence :: Your opponents can't cast spells this turn. :: [opp] :: 8 decks :: tested
+TODO Tishana's Tidebinder :: When ~ enters, counter up to one target activated or triggered ability. If an ability of an artifact, creature, or planeswalker is countered this way, :: [opp] :: 8 decks :: tested
+TODO Void Winnower :: Your opponents can't cast spells with even mana values. :: [opp] :: 8 decks :: tested
+TODO Void Winnower :: Your opponents can't block with creatures with even mana values. :: [opp] :: 8 decks :: tested
+TODO Anguished Unmaking :: Exile target nonland permanent. You lose 3 life. :: [opp] :: 7 decks :: tested
+TODO Drannith Magistrate :: Your opponents can't cast spells from anywhere other than their hands. :: [opp] :: 7 decks :: tested
+TODO Gitaxian Probe :: Look at target player's hand. :: [solo] :: 7 decks :: tested
+TODO Mindbreak Trap :: If an opponent cast three or more spells this turn, you may pay {0} rather than pay ~'s mana cost. :: [opp] :: 7 decks :: tested
+TODO Mindbreak Trap :: Exile any number of target spells. :: [opp] :: 7 decks :: tested
+TODO Rapid Hybridization :: Destroy target creature. It can't be regenerated. That creature's controller creates a 3/3 green Frog Lizard creature token. :: [opp] :: 7 decks :: tested
+TODO Snuff Out :: Destroy target nonblack creature. It can't be regenerated. :: [opp] :: 7 decks :: tested
+TODO Teferi, Time Raveler :: Each opponent can cast spells only any time they could cast a sorcery. :: [opp] :: 7 decks :: tested
+TODO Ugin, Eye of the Storms :: When you cast ~, exile up to one target permanent that's one or more colors. :: [opp] :: 7 decks :: tested
+TODO Ugin, Eye of the Storms :: Whenever you cast a colorless spell, exile up to one target permanent that's one or more colors. :: [opp] :: 7 decks :: tested
+TODO Assassin's Trophy :: Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffl :: [opp] :: 6 decks :: tested
+TODO Karn, the Great Creator :: Activated abilities of artifacts your opponents control can't be activated. :: [opp] :: 6 decks :: tested
+TODO Kozilek, the Great Distortion :: Discard a card with mana value X: Counter target spell with mana value X. :: [opp] :: 6 decks :: tested
+TODO Kumena, Tyrant of Orazca :: Tap another untapped Merfolk you control: ~ can't be blocked this turn. :: [opp] :: 6 decks :: tested
+TODO Svyelun of Sea and Sky :: Other Merfolk you control have ward {1}. :: [opp] :: 6 decks :: tested
+TODO Ulamog, the Ceaseless Hunger :: When you cast ~, exile two target permanents. :: [opp] :: 6 decks :: tested
+TODO Vorinclex, Voice of Hunger :: Whenever an opponent taps a land for mana, that land doesn't untap during its controller's next untap step. :: [opp] :: 6 decks :: tested
+TODO Deadly Rollick :: If you control a commander, you may cast ~ without paying its mana cost. :: [opp] :: 5 decks :: tested
+TODO Deadly Rollick :: Exile target creature. :: [opp] :: 5 decks :: tested
+TODO Eiganjo, Seat of the Empire :: Channel — {2}{W}, Discard ~: It deals 4 damage to target attacking or blocking creature. This ability costs {1} less to activate for each legendary cr :: [opp] :: 5 decks :: tested
+TODO Emrakul, the Promised End :: When you cast ~, you gain control of target opponent during that player's next turn. After that turn, that player takes an extra turn. :: [opp] :: 5 decks :: tested
+TODO Generous Gift :: Destroy target permanent. Its controller creates a 3/3 green Elephant creature token. :: [opp] :: 5 decks :: tested
+TODO Herald of Secret Streams :: Creatures you control with +1/+1 counters on them can't be blocked. :: [opp] :: 5 decks :: tested
+TODO Merfolk Sovereign :: {T}: Target Merfolk creature can't be blocked this turn. :: [opp] :: 5 decks :: tested
+TODO Muddle the Mixture :: Counter target instant or sorcery spell. :: [opp] :: 5 decks :: tested
+TODO Pyroblast :: • Counter target spell if it's blue. :: [opp] :: 5 decks :: tested
+TODO Pyroblast :: • Destroy target permanent if it's blue. :: [opp] :: 5 decks :: tested
+TODO Red Elemental Blast :: Counter target blue spell. :: [opp] :: 5 decks :: tested
+TODO Red Elemental Blast :: Destroy target blue permanent. :: [opp] :: 5 decks :: tested
+TODO Ulamog, the Infinite Gyre :: When you cast ~, destroy target permanent. :: [opp] :: 5 decks :: tested
+TODO Vodalian Hexcatcher :: Sacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}. :: [opp] :: 5 decks :: tested
+TODO Cursecatcher :: Sacrifice ~: Counter target instant or sorcery spell unless its controller pays {1}. :: [opp] :: 4 decks :: tested
+TODO Deathrite Shaman :: {T}: Exile target land card from a graveyard. Add one mana of any color. :: [opp] :: 4 decks :: tested
+TODO Deathrite Shaman :: {B}, {T}: Exile target instant or sorcery card from a graveyard. Each opponent loses 2 life. :: [opp] :: 4 decks :: tested
+TODO Deathrite Shaman :: {G}, {T}: Exile target creature card from a graveyard. You gain 2 life. :: [opp] :: 4 decks :: tested
+TODO Dispel :: Counter target instant spell. :: [opp] :: 4 decks :: tested
+TODO Fatal Push :: Destroy target creature if it has mana value 2 or less. :: [opp] :: 4 decks :: tested
+TODO Fatal Push :: Revolt — Destroy that creature if it has mana value 4 or less instead if a permanent left the battlefield under your control this turn. :: [opp] :: 4 decks :: tested
+TODO Feed the Swarm :: Destroy target creature or enchantment an opponent controls. You lose life equal to that permanent's mana value. :: [opp] :: 4 decks :: tested
+TODO Gravecrawler :: ~ can't block. :: [opp] :: 4 decks :: tested
+TODO Hullbreaker Horror :: ~ can't be countered. :: [opp] :: 4 decks :: tested
+TODO Hullbreaker Horror :: Whenever you cast a spell, Return target spell you don't control to its owner's hand. :: [opp] :: 4 decks :: tested
+TODO Hullbreaker Horror :: Whenever you cast a spell, Return target nonland permanent to its owner's hand. :: [opp] :: 4 decks :: tested
+TODO Jace, the Mind Sculptor :: −1: Return target creature to its owner's hand. :: [opp] :: 4 decks :: tested
+TODO Mondrak, Glory Dominus :: {1}{W/P}{W/P}, Sacrifice two other artifacts and/or creatures: Put an indestructible counter on ~. :: [opp] :: 4 decks :: tested
+TODO Niv-Mizzet, Parun :: ~ can't be countered. :: [opp] :: 4 decks :: tested
+TODO Plaza of Heroes :: {3}, {T}, Exile ~: Target legendary creature gains hexproof and indestructible until end of turn. :: [opp] :: 4 decks :: tested
+TODO Ranger-Captain of Eos :: Sacrifice ~: Your opponents can't cast noncreature spells this turn. :: [opp] :: 4 decks :: tested
+TODO Skyclave Apparition :: When ~ enters, exile up to one target nonland, nontoken permanent you don't control with mana value 4 or less. :: [opp] :: 4 decks :: tested
+TODO Skyclave Apparition :: When ~ leaves the battlefield, the exiled card's owner creates an X/X blue Illusion creature token, where X is the mana value of the exiled card. :: [opp] :: 4 decks :: tested
+TODO Staff of Domination :: {4}, {T}: Tap target creature. :: [opp] :: 4 decks :: tested
+TODO Vindicate :: Destroy target permanent. :: [opp] :: 4 decks :: tested
+TODO Warping Wail :: Exile target creature with power or toughness 1 or less. :: [opp] :: 4 decks :: tested
+TODO Warping Wail :: Counter target sorcery spell. :: [opp] :: 4 decks :: tested
+TODO Abrupt Decay :: ~ can't be countered. :: [opp] :: 3 decks :: tested
+TODO Abrupt Decay :: Destroy target nonland permanent with mana value 3 or less. :: [opp] :: 3 decks :: tested
+TODO Arcane Denial :: Counter target spell. Its controller may draw up to two cards at the beginning of the next turn's upkeep. :: [opp] :: 3 decks :: tested
+TODO Archon of Emeria :: Nonbasic lands your opponents control enter tapped. :: [opp] :: 3 decks :: tested
+TODO Aven Mindcensor :: If an opponent would search a library, that player searches the top four cards of that library instead. :: [opp] :: 3 decks :: tested
+TODO Bojuka Bog :: When ~ enters, exile target player's graveyard. :: [opp] :: 3 decks :: tested
+TODO Boromir, Warden of the Tower :: Whenever an opponent casts a spell, if no mana was spent to cast it, counter that spell. :: [opp] :: 3 decks :: tested
+TODO Brazen Borrower // Petty Theft :: ~ can block only creatures with flying. :: [opp] :: 3 decks :: tested
+TODO Carrion Feeder :: ~ can't block. :: [opp] :: 3 decks :: tested
+TODO Chain of Vapor :: Return target nonland permanent to its owner's hand. Then that permanent's controller may sacrifice a land of their choice. If the player does, they m :: [opp] :: 3 decks :: tested
+TODO Commandeer :: You may exile two blue cards from your hand rather than pay ~'s mana cost. :: [opp] :: 3 decks :: tested
+TODO Commandeer :: Gain control of target noncreature spell. You may choose new targets for it. :: [opp] :: 3 decks :: tested
+TODO Elspeth, Storm Slayer :: −3: Destroy target creature an opponent controls with mana value 3 or greater. :: [opp] :: 3 decks :: tested
+TODO Endurance :: When ~ enters, up to one target player puts all the cards from their graveyard on the bottom of their library in a random order. :: [opp] :: 3 decks :: tested
+TODO Farewell :: Exile all graveyards. :: [opp] :: 3 decks :: tested
+TODO Fiery Confluence :: • Destroy target artifact. :: [opp] :: 3 decks :: tested
+TODO Go for the Throat :: Destroy target nonartifact creature. :: [opp] :: 3 decks :: tested
+TODO Grand Arbiter Augustin IV :: Spells your opponents cast cost {1} more to cast. :: [opp] :: 3 decks :: tested
+TODO Imprisoned in the Moon :: Enchanted permanent is a colorless land with "{T}: Add {C}" and loses all other card types and abilities. :: [opp] :: 3 decks :: tested
+TODO It That Betrays :: Whenever an opponent sacrifices a nontoken permanent, put that card onto the battlefield under your control. :: [opp] :: 3 decks :: tested
+TODO Karn Liberated :: −3: Exile target permanent. :: [opp] :: 3 decks :: tested
+TODO Karn Liberated :: −14: Restart the game, leaving in exile all non-Aura permanent cards exiled with ~. Then put those cards onto the battlefield under your control. :: [unsim] :: 3 decks :: tested
+TODO Kopala, Warden of Waves :: Spells your opponents cast that target a Merfolk you control cost {2} more to cast. :: [opp] :: 3 decks :: tested
+TODO Kopala, Warden of Waves :: Abilities your opponents activate that target a Merfolk you control cost {2} more to activate. :: [opp] :: 3 decks :: tested
+TODO Liliana, Dreadhorde General :: −9: Each opponent chooses a permanent they control of each permanent type and sacrifices the rest. :: [opp] :: 3 decks :: tested
+TODO Mindslaver :: {4}, {T}, Sacrifice ~: You control target player during that player's next turn. :: [opp] :: 3 decks :: tested
+TODO Mother of Runes :: {T}: Target creature you control gains protection from the color of your choice until end of turn. :: [opp] :: 3 decks :: tested
+TODO Orim's Chant :: Target player can't cast spells this turn. If ~ was kicked, creatures can't attack this turn. :: [opp] :: 3 decks :: tested
+TODO Pemmin's Aura :: {U}: Enchanted creature gains flying until end of turn. :: [opp] :: 3 decks :: tested
+TODO Pemmin's Aura :: {U}: Enchanted creature gains shroud until end of turn. :: [opp] :: 3 decks :: tested
+TODO Phyrexian Revoker :: As ~ enters, choose a nonland card name. :: [opp] :: 3 decks :: tested
+TODO Phyrexian Revoker :: Activated abilities of sources with the chosen name can't be activated. :: [opp] :: 3 decks :: tested
+TODO Settle the Wreckage :: Exile all attacking creatures target player controls. That player may search their library for that many basic land cards, put those cards onto the ba :: [opp] :: 3 decks :: tested
+TODO Skrelv, Defector Mite :: ~ can't block. :: [opp] :: 3 decks :: tested
+TODO Spell Pierce :: Counter target noncreature spell unless its controller pays {2}. :: [opp] :: 3 decks :: tested
+TODO Toxrill, the Corrosive :: At the beginning of each end step, put a slime counter on each creature you don't control. :: [opp] :: 3 decks :: tested
+TODO Toxrill, the Corrosive :: Creatures you don't control get -1/-1 for each slime counter on them. :: [opp] :: 3 decks :: tested
+TODO Toxrill, the Corrosive :: Whenever a creature you don't control with a slime counter on it dies, create a 1/1 black Slug creature token. :: [opp] :: 3 decks :: tested
+TODO Toxrill, the Corrosive :: {U}{B}, Sacrifice a Slug: Draw a card. :: [opp] :: 3 decks :: tested
+TODO Unexpectedly Absent :: Put target nonland permanent into its owner's library just beneath the top X cards of that library. :: [opp] :: 3 decks :: tested
+TODO Voice of Victory :: Your opponents can't cast spells during your turn. :: [opp] :: 3 decks :: tested
+TODO Yahenni, Undying Partisan :: Sacrifice another creature: ~ gains indestructible until end of turn. :: [opp] :: 3 decks :: tested
+TODO Abrade :: ~ deals 3 damage to target creature. :: [opp] :: 2 decks :: tested
+TODO Abrade :: Destroy target artifact. :: [opp] :: 2 decks :: tested
+TODO Altar of Dementia :: Sacrifice a creature: Target player mills cards equal to the sacrificed creature's power. :: [solo] :: 2 decks :: tested
+TODO Archivist of Oghma :: Whenever an opponent searches their library, you gain 1 life and draw a card. :: [opp] :: 2 decks :: tested
+TODO Badgermole :: Creatures you control with +1/+1 counters on them have trample. :: [opp] :: 2 decks :: tested
+TODO Bloodghast :: ~ can't block. :: [opp] :: 2 decks :: tested
+TODO Carpet of Flowers :: At the beginning of each of your main phases, if you haven't added mana with this ability this turn, you may add X mana of any one color, where X is t :: [opp] :: 2 decks :: tested
+TODO Chandra, Torch of Defiance :: −3: ~ deals 4 damage to target creature. :: [opp] :: 2 decks :: tested
+TODO Chatterfang, Squirrel General :: {B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn. :: [opp] :: 2 decks :: tested
+TODO Council's Judgment :: Will of the council — Starting with you, each player votes for a nonland permanent you don't control. Exile each permanent with the most votes or tied :: [opp] :: 2 decks :: tested
+TODO Curse of the Swine :: Exile X target creatures. For each creature exiled this way, its controller creates a 2/2 green Boar creature token. :: [opp] :: 2 decks :: tested
+TODO Cut Down :: Destroy target creature with total power and toughness 5 or less. :: [opp] :: 2 decks :: tested
+TODO Daze :: You may return an Island you control to its owner's hand rather than pay ~'s mana cost. :: [opp] :: 2 decks :: tested
+TODO Daze :: Counter target spell unless its controller pays {1}. :: [opp] :: 2 decks :: tested
+TODO Deafening Silence :: Each player can't cast more than one noncreature spell each turn. :: [opp] :: 2 decks :: tested
+TODO Deceiver Exarch :: When ~ enters, Tap target permanent an opponent controls. :: [opp] :: 2 decks :: tested
+TODO Defense Grid :: Each spell costs {3} more to cast except during its controller's turn. :: [opp] :: 2 decks :: tested
+TODO Despark :: Exile target permanent with mana value 4 or greater. :: [opp] :: 2 decks :: tested
+TODO Eldrazi Confluence :: • Target creature gets +3/-3 until end of turn. :: [opp] :: 2 decks :: tested
+TODO Eldrazi Confluence :: • Exile target nonland permanent, then return it to the battlefield tapped under its owner's control. :: [opp] :: 2 decks :: tested
+TODO Elesh Norn, Grand Cenobite :: Creatures your opponents control get -2/-2. :: [opp] :: 2 decks :: tested
+TODO Elesh Norn, Mother of Machines :: Permanents entering don't cause abilities of permanents your opponents control to trigger. :: [opp] :: 2 decks :: tested
+TODO Fire // Ice :: Tap target permanent. :: [opp] :: 2 decks :: tested
+TODO Flawless Maneuver :: If you control a commander, you may cast ~ without paying its mana cost. :: [opp] :: 2 decks :: tested
+TODO Forbidden Orchard :: Whenever you tap ~ for mana, target opponent creates a 1/1 colorless Spirit creature token. :: [opp] :: 2 decks :: tested
+TODO Ghost Quarter :: {T}, Sacrifice ~: Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle. :: [opp] :: 2 decks :: tested
+TODO Giver of Runes :: {T}: Another target creature you control gains protection from colorless or from the color of your choice until end of turn. :: [opp] :: 2 decks :: tested
+TODO Gix, Yawgmoth Praetor :: {4}{B}{B}{B}, Discard X cards: Exile the top X cards of target opponent's library. You may play lands and cast spells from among cards exiled this way :: [opp] :: 2 decks :: tested
+TODO Glacial Chasm :: Prevent all damage that would be dealt to you. :: [opp] :: 2 decks :: tested
+TODO Goblin Rabblemaster :: Other Goblin creatures you control attack each combat if able. :: [opp] :: 2 decks :: tested
+TODO Herald's Horn :: At the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into y :: [solo] :: 2 decks :: tested
+TODO Hope of Ghirapur :: Sacrifice ~: Until your next turn, target player who was dealt combat damage by ~ this turn can't cast noncreature spells. :: [opp] :: 2 decks :: tested
+TODO Infernal Grasp :: Destroy target creature. You lose 2 life. :: [opp] :: 2 decks :: tested
+TODO Kor Haven :: {1}{W}, {T}: Prevent all combat damage that would be dealt by target attacking creature this turn. :: [opp] :: 2 decks :: tested
+TODO Krosan Grip :: Destroy target artifact or enchantment. :: [opp] :: 2 decks :: tested
+TODO Linvala, Keeper of Silence :: Activated abilities of creatures your opponents control can't be activated. :: [opp] :: 2 decks :: tested
+TODO Maze of Ith :: {T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn. :: [opp] :: 2 decks :: tested
+TODO Mikaeus, the Unhallowed :: Whenever a Human deals damage to you, destroy it. :: [solo] :: 2 decks :: tested
+TODO Misdirection :: You may exile a blue card from your hand rather than pay ~'s mana cost. :: [opp] :: 2 decks :: tested
+TODO Misdirection :: Change the target of target spell with a single target. :: [opp] :: 2 decks :: tested
+TODO Mistrise Village :: {U}, {T}: The next spell you cast this turn can't be countered. :: [opp] :: 2 decks :: tested
+TODO Nature's Claim :: Destroy target artifact or enchantment. Its controller gains 4 life. :: [opp] :: 2 decks :: tested
+TODO Not of This World :: Counter target spell or ability that targets a permanent you control. :: [opp] :: 2 decks :: tested
+TODO Not of This World :: ~ costs {7} less to cast if it targets a spell or ability that targets a creature you control with power 7 or greater. :: [opp] :: 2 decks :: tested
+TODO Oblivion Ring :: When ~ enters, exile another target nonland permanent. :: [opp] :: 2 decks :: tested
+TODO Oblivion Ring :: When ~ leaves the battlefield, return the exiled card to the battlefield under its owner's control. :: [opp] :: 2 decks :: tested
+TODO Oko, Thief of Crowns :: −5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less. :: [opp] :: 2 decks :: tested
+TODO Pithing Needle :: As ~ enters, choose a card name. :: [opp] :: 2 decks :: tested
+TODO Pithing Needle :: Activated abilities of sources with the chosen name can't be activated unless they're mana abilities. :: [opp] :: 2 decks :: tested
+TODO Platinum Angel :: You can't lose the game and your opponents can't win the game. :: [opp] :: 2 decks :: tested
+TODO Pongify :: Destroy target creature. It can't be regenerated. Its controller creates a 3/3 green Ape creature token. :: [opp] :: 2 decks :: tested
+TODO Pyrokinesis :: ~ deals 4 damage divided as you choose among any number of target creatures. :: [opp] :: 2 decks :: tested
+TODO Reclamation Sage :: When ~ enters, you may destroy target artifact or enchantment. :: [opp] :: 2 decks :: tested
+TODO Redirect Lightning :: As an additional cost to cast ~, pay 5 life or pay {2}. :: [opp] :: 2 decks :: tested
+TODO Redirect Lightning :: Change the target of target spell or ability with a single target. :: [opp] :: 2 decks :: tested
+TODO Remand :: Counter target spell. If that spell is countered this way, put it into its owner's hand instead of into that player's graveyard. :: [opp] :: 2 decks :: tested
+TODO Sen Triplets :: At the beginning of your upkeep, choose target opponent. This turn, that player can't cast spells or activate abilities and plays with their hand reve :: [opp] :: 2 decks :: tested
+TODO Sheoldred's Edict :: Each opponent sacrifices a nontoken creature of their choice. :: [opp] :: 2 decks :: tested
+TODO Sheoldred's Edict :: Each opponent sacrifices a creature token of their choice. :: [opp] :: 2 decks :: tested
+TODO Sheoldred's Edict :: Each opponent sacrifices a planeswalker of their choice. :: [opp] :: 2 decks :: tested
+TODO Signal Pest :: ~ can't be blocked except by creatures with flying or reach. :: [opp] :: 2 decks :: tested
+TODO Skithiryx, the Blight Dragon :: {B}{B}: Regenerate ~. :: [opp] :: 2 decks :: tested
+TODO Slicer, Hired Muscle // Slicer, High-Speed Antagonist :: At the beginning of each opponent's upkeep, you may have that player gain control of ~ until end of turn. If you do, untap ~, goad it, and it can't be :: [opp] :: 2 decks :: tested
+TODO Solitude :: When ~ enters, exile up to one other target creature. That creature's controller gains life equal to its power. :: [opp] :: 2 decks :: tested
+TODO Soulless Jailer :: Permanent cards in graveyards can't enter the battlefield. :: [opp] :: 2 decks :: tested
+TODO Soulless Jailer :: Players can't cast noncreature spells from graveyards or exile. :: [opp] :: 2 decks :: tested
+TODO Spatial Contortion :: Target creature gets +3/-3 until end of turn. :: [opp] :: 2 decks :: tested
+TODO Steel Hellkite :: {X}: Destroy each nonland permanent with mana value X whose controller was dealt combat damage by ~ this turn. Activate only once each turn. :: [opp] :: 2 decks :: tested
+TODO Stranglehold :: Your opponents can't search libraries. :: [opp] :: 2 decks :: tested
+TODO Stranglehold :: If an opponent would begin an extra turn, that player skips that turn instead. :: [opp] :: 2 decks :: tested
+TODO Sylvan Safekeeper :: Sacrifice a land: Target creature you control gains shroud until end of turn. :: [opp] :: 2 decks :: tested
+TODO Tekuthal, Inquiry Dominus :: {1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on ~. :: [opp] :: 2 decks :: tested
+TODO Terror of the Peaks :: Spells your opponents cast that target ~ cost an additional 3 life to cast. :: [opp] :: 2 decks :: tested
+TODO Thalia, Heretic Cathar :: Creatures and nonbasic lands your opponents control enter tapped. :: [opp] :: 2 decks :: tested
+TODO The Cabbage Merchant :: Whenever an opponent casts a noncreature spell, create a Food token. :: [opp] :: 2 decks :: tested
+TODO The Cabbage Merchant :: Whenever a creature deals combat damage to you, sacrifice a Food token. :: [opp] :: 2 decks :: tested
+TODO Thieving Skydiver :: When ~ enters, if it was kicked, gain control of target artifact with mana value X or less. If that artifact is an Equipment, attach it to ~. :: [opp] :: 2 decks :: tested
+TODO Touch the Spirit Realm :: When ~ enters, exile up to one target artifact or creature until ~ leaves the battlefield. :: [opp] :: 2 decks :: tested
+TODO Touch the Spirit Realm :: Channel — {1}{W}, Discard ~: Exile target artifact or creature. Return it to the battlefield under its owner's control at the beginning of the next en :: [opp] :: 2 decks :: tested
+TODO Ugin, the Ineffable :: −3: Destroy target permanent that's one or more colors. :: [opp] :: 2 decks :: tested
+TODO Ugin's Binding :: Return target nonland permanent you don't control to its owner's hand. :: [opp] :: 2 decks :: tested
+TODO Ugin's Binding :: Whenever you cast a colorless spell with mana value 7 or greater, you may exile ~ from your graveyard. When you do, return each nonland permanent you  :: [opp] :: 2 decks :: tested
+TODO Vandalblast :: Destroy target artifact you don't control. :: [opp] :: 2 decks :: tested
+TODO Vandalblast :: Overload {4}{R} :: [opp] :: 2 decks :: tested
+TODO Vivien Reid :: −3: Destroy target artifact, enchantment, or creature with flying. :: [opp] :: 2 decks :: tested
+TODO Vorinclex, Monstrous Raider :: If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent o :: [opp] :: 2 decks :: tested
+TODO Witch Enchanter // Witch-Blessed Meadow :: When ~ enters, destroy target artifact or enchantment an opponent controls. :: [opp] :: 2 decks :: tested
+TODO Aetherize :: Return all attacking creatures to their owner's hand. :: [opp] :: 1 decks :: tested
+TODO Aetherspouts :: For each attacking creature, its owner puts it on their choice of the top or bottom of their library. :: [opp] :: 1 decks :: tested
+TODO Agent of Treachery :: When ~ enters, gain control of target permanent. :: [opp] :: 1 decks :: tested
+TODO Ajani, Strength of the Pride :: 0: If you have at least 15 life more than your starting life total, exile ~ and each artifact and creature your opponents control. :: [opp] :: 1 decks :: tested
+TODO Alexios, Deimos of Kosmos :: ~ attacks each combat if able, can't be sacrificed, and can't attack its owner. :: [opp] :: 1 decks :: tested
+TODO Altered Ego :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+TODO Aminatou, the Fateshifter :: −6: Choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction. :: [opp] :: 1 decks :: tested
+TODO Aminatou, the Fateshifter :: ~ can be your commander. :: [solo] :: 1 decks :: tested
+TODO Angel of Serenity :: When ~ enters, you may exile up to three other target creatures from the battlefield and/or creature cards from graveyards. :: [opp] :: 1 decks :: tested
+TODO Angel of Serenity :: When ~ leaves the battlefield, return the exiled cards to their owners' hands. :: [opp] :: 1 decks :: tested
+TODO Angel's Grace :: You can't lose the game this turn and your opponents can't win the game this turn. Until end of turn, damage that would reduce your life total to less :: [opp] :: 1 decks :: tested
+TODO Angelic Arbiter :: Each opponent who cast a spell this turn can't attack with creatures. :: [opp] :: 1 decks :: tested
+TODO Angelic Arbiter :: Each opponent who attacked with a creature this turn can't cast spells. :: [opp] :: 1 decks :: tested
+TODO Applejack :: Family Gathering — At the beginning of your end step, put a toy you own onto the battlefield as a 2/2 creature token with that toy's name, colors, and :: [unsim] :: 1 decks :: tested
+TODO Aqueous Form :: Enchanted creature can't be blocked. :: [opp] :: 1 decks :: tested
+TODO Archangel of Tithes :: As long as ~ is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures. :: [opp] :: 1 decks :: tested
+TODO Archangel of Tithes :: As long as ~ is attacking, creatures can't block unless their controller pays {1} for each of those creatures. :: [opp] :: 1 decks :: tested
+TODO Archdruid's Charm :: Exile target artifact or enchantment. :: [opp] :: 1 decks :: tested
+TODO Ashiok, Dream Render :: Spells and abilities your opponents control can't cause their controller to search their library. :: [opp] :: 1 decks :: tested
+TODO Aura Thief :: When ~ dies, you gain control of all enchantments. :: [opp] :: 1 decks :: tested
+TODO Autumn's Veil :: Spells you control can't be countered by blue or black spells this turn, and creatures you control can't be the targets of blue or black spells this t :: [opp] :: 1 decks :: tested
+TODO Avarice Totem :: {5}: Exchange control of ~ and target nonland permanent. :: [opp] :: 1 decks :: tested
+TODO Balefire Dragon :: Whenever ~ deals combat damage to a player, it deals that much damage to each creature that player controls. :: [opp] :: 1 decks :: tested
+TODO Beloved Princess :: ~ can't be blocked by creatures with power 3 or greater. :: [opp] :: 1 decks :: tested
+TODO Blighted Agent :: ~ can't be blocked. :: [opp] :: 1 decks :: tested
+TODO Blind Obedience :: Artifacts and creatures your opponents control enter tapped. :: [opp] :: 1 decks :: tested
+TODO Bloodchief's Thirst :: Destroy target creature or planeswalker with mana value 2 or less. If ~ was kicked, instead destroy target creature or planeswalker. :: [opp] :: 1 decks :: tested
+TODO Boros Charm :: Permanents you control gain indestructible until end of turn. :: [opp] :: 1 decks :: tested
+TODO Bouncer's Beatdown :: ~ costs {2} less to cast if it targets a black permanent. :: [opp] :: 1 decks :: tested
+TODO Cabal Therapy :: Choose a nonland card name. Target player reveals their hand and discards all cards with that name. :: [opp] :: 1 decks :: tested
+TODO Captivating Vampire :: Tap five untapped Vampires you control: Gain control of target creature. It becomes a Vampire in addition to its other types. :: [opp] :: 1 decks :: tested
+TODO Champion of Lambholt :: Creatures with power less than ~'s power can't block creatures you control. :: [opp] :: 1 decks :: tested
+TODO Changeling Outcast :: ~ can't block and can't be blocked. :: [opp] :: 1 decks :: tested
+TODO Chimil, the Inner Sun :: Spells you control can't be countered. :: [opp] :: 1 decks :: tested
+TODO Chittering Witch :: {1}{B}, Sacrifice a creature: Target creature gets -2/-2 until end of turn. :: [opp] :: 1 decks :: tested
+TODO Citadel Siege :: • Dragons — At the beginning of combat on each opponent's turn, tap target creature that player controls. :: [opp] :: 1 decks :: tested
+TODO Cityscape Leveler :: When you cast ~ and whenever ~ attacks, destroy up to one target nonland permanent. Its controller creates a tapped Powerstone token. :: [opp] :: 1 decks :: tested
+TODO Collective Resistance :: Destroy target artifact. :: [opp] :: 1 decks :: tested
+TODO Collective Resistance :: Destroy target enchantment. :: [opp] :: 1 decks :: tested
+TODO Colossal Skyturtle :: Channel — {1}{U}, Discard ~: Return target creature to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Corsairs of Umbar :: {2}{U}: Target Goblin, Orc, or Pirate can't be blocked this turn. :: [opp] :: 1 decks :: tested
+TODO Cryptic Command :: Counter target spell. :: [opp] :: 1 decks :: tested
+TODO Cryptic Command :: Return target permanent to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Cryptic Command :: Tap all creatures your opponents control. :: [opp] :: 1 decks :: tested
+TODO Daring Saboteur :: {2}{U}: ~ can't be blocked this turn. :: [opp] :: 1 decks :: tested
+TODO Darksteel Mutation :: Enchanted creature is an Insect artifact creature with base power and toughness 0/1 and has indestructible, and it loses all other abilities, card typ :: [opp] :: 1 decks :: tested
+TODO Dawnbreak Reclaimer :: At the beginning of your end step, choose a creature card in an opponent's graveyard, then that player chooses a creature card in your graveyard. You  :: [opp] :: 1 decks :: tested
+TODO Decisive Denial :: Target creature you control fights target creature you don't control. :: [opp] :: 1 decks :: tested
+TODO Decisive Denial :: Counter target noncreature spell unless its controller pays {3}. :: [opp] :: 1 decks :: tested
+TODO Deekah, Fractal Theorist :: {3}{U}: Target creature token can't be blocked this turn. :: [opp] :: 1 decks :: tested
+TODO Departed Deckhand :: When ~ becomes the target of a spell, sacrifice it. :: [opp] :: 1 decks :: tested
+TODO Departed Deckhand :: ~ can't be blocked except by Spirits. :: [opp] :: 1 decks :: tested
+TODO Departed Deckhand :: {3}{U}: Another target creature you control can't be blocked this turn except by Spirits. :: [opp] :: 1 decks :: tested
+TODO Dimensional Infiltrator :: {1}{C}: Target opponent exiles the top card of their library. If it's a land card, you may return ~ to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Dire Fleet Daredevil :: When ~ enters, exile target instant or sorcery card from an opponent's graveyard. You may cast it this turn, and mana of any type can be spent to cast :: [opp] :: 1 decks :: tested
+TODO Discord, Lord of Disharmony :: At the beginning of your end step, choose a random nonland Magic card name. Until your next end step, you may cast a copy of a spell with that name, a :: [unsim] :: 1 decks :: tested
+TODO Dispatch :: Tap target creature. :: [opp] :: 1 decks :: tested
+TODO Dispatch :: Metalcraft — If you control three or more artifacts, exile that creature. :: [opp] :: 1 decks :: tested
+TODO Disrupting Shoal :: You may exile a blue card with mana value X from your hand rather than pay ~'s mana cost. :: [opp] :: 1 decks :: tested
+TODO Disrupting Shoal :: Counter target spell if its mana value is X. :: [opp] :: 1 decks :: tested
+TODO Doom Blade :: Destroy target nonblack creature. :: [opp] :: 1 decks :: tested
+TODO Dosan the Falling Leaf :: Players can cast spells only during their own turns. :: [opp] :: 1 decks :: tested
+TODO Dovin's Veto :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+TODO Dovin's Veto :: Counter target noncreature spell. :: [opp] :: 1 decks :: tested
+TODO Dragonlord Dromoka :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+TODO Dragonlord Dromoka :: Your opponents can't cast spells during your turn. :: [opp] :: 1 decks :: tested
+TODO Dust Bowl :: {3}, {T}, Sacrifice a land: Destroy target nonbasic land. :: [opp] :: 1 decks :: tested
+TODO Eiganjo Castle :: {W}, {T}: Prevent the next 2 damage that would be dealt to target legendary creature this turn. :: [opp] :: 1 decks :: tested
+TODO Eldritch Immunity :: Target creature you control gains protection from each color until end of turn. :: [opp] :: 1 decks :: tested
+TODO Eldritch Immunity :: Overload {4}{C} :: [opp] :: 1 decks :: tested
+TODO Electrickery :: ~ deals 1 damage to target creature you don't control. :: [opp] :: 1 decks :: tested
+TODO Electrickery :: Overload {1}{R} :: [opp] :: 1 decks :: tested
+TODO Endbringer :: {C}, {T}: Target creature can't attack or block this turn. :: [opp] :: 1 decks :: tested
+TODO Entrancing Melody :: Gain control of target creature with mana value X. :: [opp] :: 1 decks :: tested
+TODO Fateful Absence :: Destroy target creature or planeswalker. Its controller investigates. :: [opp] :: 1 decks :: tested
+TODO Field of Ruin :: {2}, {T}, Sacrifice ~: Destroy target nonbasic land an opponent controls. Each player searches their library for a basic land card, puts it onto the b :: [opp] :: 1 decks :: tested
+TODO Fiend Hunter :: When ~ leaves the battlefield, return the exiled card to the battlefield under its owner's control. :: [opp] :: 1 decks :: tested
+TODO Firestorm :: As an additional cost to cast ~, discard X cards. :: [opp] :: 1 decks :: tested
+TODO Firestorm :: ~ deals X damage to each of X targets. :: [opp] :: 1 decks :: tested
+TODO Flash Photography :: You may cast ~ as though it had flash if it targets a permanent you control. :: [solo] :: 1 decks :: tested
+TODO Fluttershy :: {1}, {T}: Put a +1/+1 counter on each creature with a tail target player controls. Stare down up to one target creature until end of turn. :: [unsim] :: 1 decks :: tested
+TODO Force of Vigor :: Destroy up to two target artifacts and/or enchantments. :: [solo] :: 1 decks :: tested
+TODO Forensic Researcher :: {T}, Collect evidence 3: Tap target creature you don't control. :: [opp] :: 1 decks :: tested
+TODO Fracture :: Destroy target artifact, enchantment, or planeswalker. :: [opp] :: 1 decks :: tested
+TODO Fractured Identity :: Exile target nonland permanent. Each player other than its controller creates a token that's a copy of it. :: [opp] :: 1 decks :: tested
+TODO Francisco, Fowl Marauder :: ~ can't block. :: [opp] :: 1 decks :: tested
+TODO Frodo, Adventurous Hobbit :: Partner with Sam, Loyal Attendant :: [solo] :: 1 decks :: tested
+TODO Fury :: When ~ enters, it deals 4 damage divided as you choose among any number of target creatures and/or planeswalkers. :: [opp] :: 1 decks :: tested
+TODO Ghostly Prison :: Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you. :: [opp] :: 1 decks :: tested
+TODO Ghyrson Starn, Kelermorph :: Ward {2} :: [opp] :: 1 decks :: tested
+TODO Gingerbrute :: {1}: ~ can't be blocked this turn except by creatures with haste. :: [opp] :: 1 decks :: tested
+TODO Gisa, the Hellraiser :: Ward—{2}, Pay 2 life. :: [opp] :: 1 decks :: tested
+TODO Gleaming Splendor :: Whenever an opponent draws their second card each turn, you create a Treasure token. :: [opp] :: 1 decks :: tested
+TODO Glóin, Dwarf Emissary :: {T}, Sacrifice a Treasure: Goad target creature. :: [opp] :: 1 decks :: tested
+TODO Goblin Cratermaker :: {1}, Sacrifice ~: ~ deals 2 damage to target creature. :: [opp] :: 1 decks :: tested
+TODO Goblin Cratermaker :: {1}, Sacrifice ~: Destroy target colorless nonland permanent. :: [opp] :: 1 decks :: tested
+TODO Goblin Trashmaster :: Sacrifice a Goblin: Destroy target artifact. :: [opp] :: 1 decks :: tested
+TODO God-Pharaoh's Statue :: Spells your opponents cast cost {2} more to cast. :: [opp] :: 1 decks :: tested
+TODO Grinding Station :: {T}, Sacrifice an artifact: Target player mills three cards. :: [solo] :: 1 decks :: tested
+TODO Grist, the Hunger Tide :: −2: You may sacrifice a creature. When you do, destroy target creature or planeswalker. :: [opp] :: 1 decks :: tested
+TODO Hagra Mauling // Hagra Broodpit :: ~ costs {1} less to cast if an opponent controls no basic lands. :: [opp] :: 1 decks :: tested
+TODO Hagra Mauling // Hagra Broodpit :: Destroy target creature. :: [opp] :: 1 decks :: tested
+TODO Harbinger of the Tides :: When ~ enters, you may return target tapped creature an opponent controls to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Hazoret, Godseeker :: {1}, {T}: Target creature with power 2 or less can't be blocked this turn. :: [opp] :: 1 decks :: tested
+TODO Hexing Squelcher :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+TODO Hexing Squelcher :: Spells you control can't be countered. :: [opp] :: 1 decks :: tested
+TODO Hexing Squelcher :: Other creatures you control have "Ward—Pay 2 life." :: [opp] :: 1 decks :: tested
+TODO Hideous Taskmaster :: When you cast ~, for each opponent, gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain :: [opp] :: 1 decks :: tested
+TODO High-Speed Hoverbike :: When ~ enters, tap up to one target creature. :: [opp] :: 1 decks :: tested
+TODO Hydroelectric Specimen // Hydroelectric Laboratory :: When ~ enters, you may change the target of target instant or sorcery spell with a single target to ~. :: [opp] :: 1 decks :: tested
+TODO Ichorclaw Myr :: Whenever ~ becomes blocked, it gets +2/+2 until end of turn. :: [opp] :: 1 decks :: tested
+TODO Imposter Mech :: You may have ~ enter as a copy of a creature an opponent controls, except it's a Vehicle artifact with crew 3 and it loses all other card types. :: [opp] :: 1 decks :: tested
+TODO Innkeeper's Talent :: Permanents you control with counters on them have ward {1}. :: [opp] :: 1 decks :: tested
+TODO Inscription of Abundance :: Target creature you control fights target creature you don't control. :: [opp] :: 1 decks :: tested
+TODO Insufferable Balladeer :: Vicious Mockery — When ~ enters, target creature an opponent controls can't block this turn. Goad it. :: [opp] :: 1 decks :: tested
+TODO Ixhel, Scion of Atraxa :: Corrupted — At the beginning of your end step, each opponent who has three or more poison counters exiles the top card of their library face down. You :: [opp] :: 1 decks :: tested
+TODO Jin-Gitaxias, Progress Tyrant :: Whenever an opponent casts an artifact, instant, or sorcery spell, counter that spell. This ability triggers only once each turn. :: [opp] :: 1 decks :: tested
+TODO Kaya the Inexorable :: −3: Exile target nonland permanent. :: [opp] :: 1 decks :: tested
+TODO Kenrith's Transformation :: Enchanted creature loses all abilities and is a green Elk creature with base power and toughness 3/3. :: [opp] :: 1 decks :: tested
+TODO Key to the City :: {T}, Discard a card: Up to one target creature can't be blocked this turn. :: [opp] :: 1 decks :: tested
+TODO Kismet :: Artifacts, creatures, and lands your opponents control enter tapped. :: [opp] :: 1 decks :: tested
+TODO Knacksaw Clique :: {1}{U}, {Q}: Target opponent exiles the top card of their library. Until end of turn, you may play that card. :: [opp] :: 1 decks :: tested
+TODO Kolaghan's Command :: Destroy target artifact. :: [opp] :: 1 decks :: tested
+TODO Koma, Cosmos Serpent :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+TODO Koma, Cosmos Serpent :: Sacrifice another Serpent: Tap target permanent. Its activated abilities can't be activated this turn. :: [opp] :: 1 decks :: tested
+TODO Kraum, Ludevic's Opus :: Whenever an opponent casts their second spell each turn, draw a card. :: [opp] :: 1 decks :: tested
+TODO Legolas's Quick Reflexes :: Untap target creature. Until end of turn, it gains reach, hexproof, and "Whenever ~ becomes tapped, it deals damage equal to its power to up to one ta :: [opp] :: 1 decks :: tested
+TODO Leonin Relic-Warder :: When ~ enters, you may exile target artifact or enchantment. :: [opp] :: 1 decks :: tested
+TODO Leonin Relic-Warder :: When ~ leaves the battlefield, return the exiled card to the battlefield under its owner's control. :: [opp] :: 1 decks :: tested
+TODO Lethal Scheme :: Destroy target creature or planeswalker. Each creature that convoked ~ connives. :: [opp] :: 1 decks :: tested
+TODO Liliana of the Veil :: −2: Target player sacrifices a creature. :: [opp] :: 1 decks :: tested
+TODO Liliana of the Veil :: −6: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice. :: [opp] :: 1 decks :: tested
+TODO Liliana, the Last Hope :: +1: Up to one target creature gets -2/-1 until your next turn. :: [opp] :: 1 decks :: tested
+TODO Loran of the Third Path :: When ~ enters, destroy up to one target artifact or enchantment. :: [opp] :: 1 decks :: tested
+TODO Maha, Its Feathers Night :: Creatures your opponents control have base toughness 1. :: [opp] :: 1 decks :: tested
+TODO Mana Tithe :: Counter target spell unless its controller pays {1}. :: [opp] :: 1 decks :: tested
+TODO March of Otherworldly Light :: Exile target artifact, creature, or enchantment with mana value X or less. :: [opp] :: 1 decks :: tested
+TODO Memory Lapse :: Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into that player's graveyard. :: [opp] :: 1 decks :: tested
+TODO Merfolk Trickster :: When ~ enters, tap target creature an opponent controls. It loses all abilities until end of turn. :: [opp] :: 1 decks :: tested
+TODO Meteor Golem :: When ~ enters, destroy target nonland permanent an opponent controls. :: [opp] :: 1 decks :: tested
+TODO Mnemonic Betrayal :: Exile all opponents' graveyards. You may cast spells from among those cards this turn, and mana of any type can be spent to cast them. At the beginnin :: [opp] :: 1 decks :: tested
+TODO Monologue Tax :: Whenever an opponent casts their second spell each turn, you create a Treasure token. :: [opp] :: 1 decks :: tested
+TODO Mortify :: Destroy target creature or enchantment. :: [opp] :: 1 decks :: tested
+TODO Mystic Confluence :: • Counter target spell unless its controller pays {3}. :: [opp] :: 1 decks :: tested
+TODO Mystic Confluence :: • Return target creature to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Nazgûl :: A deck can have up to nine cards named ~. :: [solo] :: 1 decks :: tested
+TODO Negate :: Counter target noncreature spell. :: [opp] :: 1 decks :: tested
+TODO Nicol Bolas, Dragon-God :: −3: Destroy target creature or planeswalker. :: [opp] :: 1 decks :: tested
+TODO Null Elemental Blast :: Counter target multicolored spell. :: [opp] :: 1 decks :: tested
+TODO Null Elemental Blast :: Destroy target multicolored permanent. :: [opp] :: 1 decks :: tested
+TODO Oath of Druids :: At the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent. The first  :: [opp] :: 1 decks :: tested
+TODO Oubliette :: When ~ enters, target creature phases out until ~ leaves the battlefield. Tap that creature as it phases in this way. :: [opp] :: 1 decks :: tested
+TODO Overwhelming Splendor :: Creatures enchanted player controls lose all abilities and have base power and toughness 1/1. :: [opp] :: 1 decks :: tested
+TODO Overwhelming Splendor :: Enchanted player can't activate abilities that aren't mana abilities or loyalty abilities. :: [opp] :: 1 decks :: tested
+TODO Pathrazer of Ulamog :: ~ can't be blocked except by three or more creatures. :: [opp] :: 1 decks :: tested
+TODO Peerless Recycling :: Gift a card :: [opp] :: 1 decks :: tested
+TODO Permission Denied :: Counter target noncreature spell. Your opponents can't cast noncreature spells this turn. :: [opp] :: 1 decks :: tested
+TODO Pinkie Pie :: Whenever you cast a spell with a smile in its art, create a tapped Treasure token. :: [unsim] :: 1 decks :: tested
+TODO Pinkie Pie :: Everypony's Invited — Your party consists of each creature you control, and your party is always full. :: [solo] :: 1 decks :: tested
+TODO Plaguecrafter :: When ~ enters, each player sacrifices a creature or planeswalker of their choice. Each player who can't discards a card. :: [opp] :: 1 decks :: tested
+TODO Pollywog Prodigy :: Whenever an opponent casts a noncreature spell with mana value less than ~'s power, draw a card. :: [opp] :: 1 decks :: tested
+TODO Polukranos, Unchained :: If damage would be dealt to ~ while it has a +1/+1 counter on it, prevent that damage and remove that many +1/+1 counters from it. :: [opp] :: 1 decks :: tested
+TODO Polukranos, Unchained :: {1}{B}{G}: ~ fights another target creature. :: [opp] :: 1 decks :: tested
+TODO Portal to Phyrexia :: When ~ enters, each opponent sacrifices three creatures of their choice. :: [opp] :: 1 decks :: tested
+TODO Quandrix Command :: Return target creature or planeswalker to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Quandrix Command :: Counter target artifact or enchantment spell. :: [opp] :: 1 decks :: tested
+TODO Quandrix Command :: Target player shuffles up to three target cards from their graveyard into their library. :: [opp] :: 1 decks :: tested
+TODO Ram Through :: Target creature you control deals damage equal to its power to target creature you don't control. If the creature you control has trample, excess dama :: [opp] :: 1 decks :: tested
+TODO Rankle, Master of Pranks :: • Each player sacrifices a creature of their choice. :: [opp] :: 1 decks :: tested
+TODO Rarity :: {1}, {T}, Reveal a My Little Pony® toy you own: Until end of turn, another target creature gains protection from each color in that toy's coat, mane,  :: [unsim] :: 1 decks :: tested
+TODO Razorkin Needlehead :: ~ has first strike during your turn. :: [opp] :: 1 decks :: tested
+TODO Reconnaissance :: {0}: Remove target attacking creature you control from combat and untap it. :: [opp] :: 1 decks :: tested
+TODO Repulse :: Return target creature to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Restoration Angel :: When ~ enters, you may exile target non-Angel creature you control, then return that card to the battlefield under your control. :: [opp] :: 1 decks :: tested
+TODO Return the Favor :: + {1} — Change the target of target spell or ability with a single target. :: [opp] :: 1 decks :: tested
+TODO Rhythm of the Wild :: Creature spells you control can't be countered. :: [opp] :: 1 decks :: tested
+TODO Ricochet Trap :: If an opponent cast a blue spell this turn, you may pay {R} rather than pay ~'s mana cost. :: [opp] :: 1 decks :: tested
+TODO Ricochet Trap :: Change the target of target spell with a single target. :: [opp] :: 1 decks :: tested
+TODO Rimrock Knight // Boulder Rush :: ~ can't block. :: [opp] :: 1 decks :: tested
+TODO Rishadan Port :: {1}, {T}: Tap target land. :: [opp] :: 1 decks :: tested
+TODO Rite of Oblivion :: Exile target nonland permanent. :: [opp] :: 1 decks :: tested
+TODO Roaming Throne :: Ward {2} :: [opp] :: 1 decks :: tested
+TODO Royal Treatment :: Target creature you control gains hexproof until end of turn. Create a Royal Role token attached to that creature. :: [opp] :: 1 decks :: tested
+TODO Ruthless Lawbringer :: When ~ enters, you may sacrifice another creature. When you do, destroy target nonland permanent. :: [opp] :: 1 decks :: tested
+TODO Sam, Loyal Attendant :: Partner with Frodo, Adventurous Hobbit :: [solo] :: 1 decks :: tested
+TODO Samut, Tyrant of Naktamun :: Instant and sorcery spells you control have split second. :: [opp] :: 1 decks :: tested
+TODO Sandbenders' Storm :: Destroy target creature with power 4 or greater. :: [opp] :: 1 decks :: tested
+TODO Scour from Existence :: Exile target permanent. :: [opp] :: 1 decks :: tested
+TODO Seal Away :: When ~ enters, exile target tapped creature an opponent controls until ~ leaves the battlefield. :: [opp] :: 1 decks :: tested
+TODO Sejiri Shelter // Sejiri Glacier :: Target creature you control gains protection from the color of your choice until end of turn. :: [opp] :: 1 decks :: tested
+TODO Selfless Spirit :: Sacrifice ~: Creatures you control gain indestructible until end of turn. :: [opp] :: 1 decks :: tested
+TODO Shelter :: Target creature you control gains protection from the color of your choice until end of turn. :: [opp] :: 1 decks :: tested
+TODO Sheoldred, Whispering One :: At the beginning of each opponent's upkeep, that player sacrifices a creature of their choice. :: [opp] :: 1 decks :: tested
+TODO Shinka, the Bloodsoaked Keep :: {R}, {T}: Target legendary creature gains first strike until end of turn. :: [opp] :: 1 decks :: tested
+TODO Sink into Stupor // Soporific Springs :: Return target spell or nonland permanent an opponent controls to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Sire of Stagnation :: Whenever a land an opponent controls enters, that player exiles the top two cards of their library and you draw two cards. :: [opp] :: 1 decks :: tested
+TODO Siren Stormtamer :: {U}, Sacrifice ~: Counter target spell or ability that targets you or a creature you control. :: [opp] :: 1 decks :: tested
+TODO Smallpox :: Each player loses 1 life, discards a card, sacrifices a creature of their choice, then sacrifices a land of their choice. :: [opp] :: 1 decks :: tested
+TODO Snapback :: Return target creature to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Soul-Guide Lantern :: When ~ enters, exile target card from a graveyard. :: [opp] :: 1 decks :: tested
+TODO Soul-Guide Lantern :: {T}, Sacrifice ~: Exile each opponent's graveyard. :: [opp] :: 1 decks :: tested
+TODO Spellskite :: {U/P}: Change a target of target spell or ability to ~. :: [opp] :: 1 decks :: tested
+TODO Sphinx of the Final Word :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+TODO Sphinx of the Final Word :: Instant and sorcery spells you control can't be countered. :: [opp] :: 1 decks :: tested
+TODO Stasis Snare :: When ~ enters, exile target creature an opponent controls until ~ leaves the battlefield. :: [opp] :: 1 decks :: tested
+TODO Steal Enchantment :: You control enchanted enchantment. :: [opp] :: 1 decks :: tested
+TODO Steelbane Hydra :: {2}{G}, Remove a +1/+1 counter from ~: Destroy target artifact or enchantment. :: [opp] :: 1 decks :: tested
+TODO Storm Fleet Sprinter :: ~ can't be blocked. :: [opp] :: 1 decks :: tested
+TODO Sublime Epiphany :: Counter target spell. :: [opp] :: 1 decks :: tested
+TODO Sublime Epiphany :: Counter target activated or triggered ability. :: [opp] :: 1 decks :: tested
+TODO Sublime Epiphany :: Return target nonland permanent to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Sundering Growth :: Destroy target artifact or enchantment, then populate. :: [opp] :: 1 decks :: tested
+TODO Sunfall :: Exile all creatures. Incubate X, where X is the number of creatures exiled this way. :: [opp] :: 1 decks :: tested
+TODO Supreme Verdict :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+TODO Surgespanner :: Whenever ~ becomes tapped, you may pay {1}{U}. If you do, return target permanent to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Syr Konrad, the Grim :: {1}{B}: Each player mills a card. :: [solo] :: 1 decks :: tested
+TODO Syr Vondam, Sunstar Exemplar :: When ~ dies or is put into exile while its power is 4 or greater, destroy up to one target nonland permanent. :: [opp] :: 1 decks :: tested
+TODO Talon Gates of Madara :: When ~ enters, up to one target creature phases out. :: [opp] :: 1 decks :: tested
+TODO Tamiyo, Collector of Tales :: Spells and abilities your opponents control can't cause you to discard cards or sacrifice permanents. :: [opp] :: 1 decks :: tested
+TODO Tectonic Edge :: {1}, {T}, Sacrifice ~: Destroy target nonbasic land. Activate only if an opponent controls four or more lands. :: [opp] :: 1 decks :: tested
+TODO Teferi, Mage of Zhalfir :: Each opponent can cast spells only any time they could cast a sorcery. :: [opp] :: 1 decks :: tested
+TODO Teferi, Master of Time :: −3: Target creature you don't control phases out. :: [opp] :: 1 decks :: tested
+TODO Teferi, Temporal Archmage :: −10: You get an emblem with "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant." :: [solo] :: 1 decks :: tested
+TODO Teferi, Temporal Archmage :: ~ can be your commander. :: [solo] :: 1 decks :: tested
+TODO Tempest Caller :: When ~ enters, tap all creatures target opponent controls. :: [opp] :: 1 decks :: tested
+TODO Teysa, Orzhov Scion :: Sacrifice three white creatures: Exile target creature. :: [opp] :: 1 decks :: tested
+TODO Thief of Existence :: When you cast ~, exile up to one target noncreature, nonland permanent an opponent controls with mana value 4 or less. If you do, ~ gains "When ~ leav :: [opp] :: 1 decks :: tested
+TODO Thief of Sanity :: Whenever ~ deals combat damage to a player, look at the top three cards of that player's library, exile one of them face down, then put the rest into  :: [opp] :: 1 decks :: tested
+TODO Tidespout Tyrant :: Whenever you cast a spell, return target permanent to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Time Stop :: End the turn. :: [opp] :: 1 decks :: tested
+TODO Tinder Wall :: {R}, Sacrifice ~: It deals 2 damage to target creature it's blocking. :: [opp] :: 1 decks :: tested
+TODO Tinybones, Bauble Burglar :: Whenever an opponent discards a card, exile it from their graveyard with a stash counter on it. :: [opp] :: 1 decks :: tested
+TODO Tinybones, Bauble Burglar :: During your turn, you may play cards you don't own with stash counters on them from exile, and mana of any type can be spent to cast those spells. :: [opp] :: 1 decks :: tested
+TODO Titania's Command :: Exile target player's graveyard. You gain 1 life for each card exiled this way. :: [opp] :: 1 decks :: tested
+TODO Trouble in Pairs :: If an opponent would begin an extra turn, that player skips that turn instead. :: [opp] :: 1 decks :: tested
+TODO Valorous Stance :: Target creature gains indestructible until end of turn. :: [opp] :: 1 decks :: tested
+TODO Valorous Stance :: Destroy target creature with toughness 4 or greater. :: [opp] :: 1 decks :: tested
+TODO Venser, Shaper Savant :: When ~ enters, return target spell or permanent to its owner's hand. :: [opp] :: 1 decks :: tested
+TODO Vexing Bauble :: Whenever a player casts a spell, if no mana was spent to cast it, counter that spell. :: [opp] :: 1 decks :: tested
+TODO Wan Shi Tong, Librarian :: Whenever an opponent searches their library, put a +1/+1 counter on ~ and draw a card. :: [opp] :: 1 decks :: tested
+TODO Wandering Archaic // Explore the Vastlands :: Whenever an opponent casts an instant or sorcery spell, they may pay {2}. If they don't, you may copy that spell. You may choose new targets for the c :: [opp] :: 1 decks :: tested
+TODO Wash Away :: Cleave {1}{U}{U} :: [opp] :: 1 decks :: tested
+TODO Wash Away :: Counter target spell [that wasn't cast from its owner's hand]. :: [opp] :: 1 decks :: tested
+TODO Welding Jar :: Sacrifice ~: Regenerate target artifact. :: [opp] :: 1 decks :: tested
+TODO Whispersilk Cloak :: Equipped creature can't be blocked and has shroud. :: [opp] :: 1 decks :: tested
+TODO Wild Magic Surge :: Destroy target permanent an opponent controls. Its controller reveals cards from the top of their library until they reveal a permanent card that shar :: [opp] :: 1 decks :: tested
+TODO Winds of Abandon :: Exile target creature you don't control. For each creature exiled this way, its controller searches their library for a basic land card. Those players :: [opp] :: 1 decks :: tested
+TODO Winds of Abandon :: Overload {4}{W}{W} :: [opp] :: 1 decks :: tested
+TODO Witch of the Moors :: At the beginning of your end step, if you gained life this turn, each opponent sacrifices a creature of their choice and you return up to one target c :: [opp] :: 1 decks :: tested
+TODO World Breaker :: When you cast ~, exile target artifact, enchantment, or land. :: [opp] :: 1 decks :: tested
+TODO Worldgorger Dragon :: When ~ leaves the battlefield, return the exiled cards to the battlefield under their owners' control. :: [opp] :: 1 decks :: tested
+TODO Zegana, Utopian Speaker :: Each creature you control with a +1/+1 counter on it has trample. :: [opp] :: 1 decks :: tested

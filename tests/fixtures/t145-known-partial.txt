@@ -1,1 +1,12 @@
-
+Ainok Strike Leader: Sacrifice ~: Creature tokens you control gain indestructible
+Avatar Kyoshi, Earthbender: During your turn, ~ has hexproof.
+Aven Interrupter: When ~ enters, exile target spell. It becomes plotted.
+Borne Upon a Wind: You may cast spells this turn as though they had flash.
+Dauthi Voidwalker: If a card would be put into an opponent's graveyard from any
+Force of Vigor: If it's not your turn, you may exile a green card from your 
+Lena, Selfless Champion: Sacrifice ~: Creatures you control with power less than ~'s 
+Pyrokinesis: You may exile a red card from your hand rather than pay ~'s 
+Shadowspear: {1}: Permanents your opponents control lose hexproof and ind
+Snapback: You may exile a blue card from your hand rather than pay ~'s
+Song of the Dryads: Enchanted permanent is a colorless Forest land.
+Worldgorger Dragon: When ~ enters, exile all other permanents you control.
