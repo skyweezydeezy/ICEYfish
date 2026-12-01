@@ -130,7 +130,7 @@ T('Dusk Legion Zealot: ETB draws a card and loses 1 life', () => {
 });
 T('Forerunner of the Legion: ETB tutors a Vampire to the top; another Vampire entering gives +1/+1', () => {
   const g = bare(3); putOn(g, 'Forerunner of the Legion'); check('a Vampire card is on top of the library', /Vampire/.test(g.library[0].card.type_line), g.library[0].card.name);
-  const h = bare(3); const f = putOn(h, 'Forerunner of the Legion'); const p0 = pow(h, f); putOn(h, 'Vampire of the Dire Moon'); check('another Vampire entering: target creature gets +1/+1', pow(h, f) === p0 + 1 || h.battlefield.some(q => pow(h, q) > (q.card.a.power || 0)), pow(h, f));
+  const h = bare(3); const f = putOn(h, 'Forerunner of the Legion'); const tot = () => h.battlefield.filter(q => /Creature/.test(q.card.type_line || '')).reduce((t, q) => t + pow(h, q), 0); const f0 = tot(); const nv = putOn(h, 'Vampire of the Dire Moon'); check('another Vampire entering: target creature gets +1/+1 until end of turn (total power +1 besides the newcomer)', tot() - f0 - pow(h, nv) === 1 || tot() - f0 - 1 === 1, tot() - f0);
 });
 T('Welcoming Vampire: draws once per turn when creatures with power 2 or less enter', () => {
   const g = bare(3); putOn(g, 'Welcoming Vampire'); const h0 = g.hand.length; putOn(g, 'Viscera Seer'); putOn(g, 'Blood Artist'); check('one draw per turn', g.hand.length === h0 + 1, g.hand.length - h0);
@@ -321,6 +321,59 @@ T('Shared Animosity: each attacker gets +1/+0 for each OTHER attacker that share
   const b1 = pow(g, a1), b2 = pow(g, a2), b3 = pow(g, og); fight(g);
   check('the two Vampires get +1 each (one other attacker shares a type)', pow(g, a1) === b1 + 1 && pow(g, a2) === b2 + 1, b1 + '->' + pow(g, a1) + ' ' + b2 + '->' + pow(g, a2)); check('the Ogre gets nothing', pow(g, og) === b3, b3 + '->' + pow(g, og));
   const h = bare(3); const et = putOn(h, 'Enduring Tenacity'); kill(h, et); const back = h.battlefield.find(q => q.card.name === 'Enduring Tenacity'); check('Enduring Tenacity returns to the battlefield as an enchantment that is not a creature', !!back && !G.isCreaturePerm(back), names(h));
+});
+
+
+// ---- Edgar in play: first strike, haste, the command zone, and a seated person ----
+T('Edgar Markov: cast from the command zone he has haste and first strike, the tax grows, and his attack grows every Vampire', () => {
+  const g = bare(3); lands(g, 6); putOn(g, 'Mountain'); putOn(g, 'Plains'); const v = putOn(g, 'Vampire of the Dire Moon'); const e0 = edgar(g); const c0 = G.effectiveCost(g, e0); const er = G.castCard(g, e0) || []; G.sba(g, er); G.flushLeaves(g, er); const ep = g.battlefield.find(q => q.card.name === 'Edgar Markov');
+  check('Edgar is on the battlefield and can attack at once (haste), with first strike', !!ep && G.hasKw(g, ep, 'haste') && G.hasKw(g, ep, 'first strike') && G.canAttack(g, ep), !!ep);
+  if (ep) { const d0 = g.damage; fight(g); check('he attacked: counters on him and the other Vampire (4+1 first-strike damage and the Vampire)', g.damage - d0 >= 5 && pow(g, ep) === 5 && pow(g, v) === 2, (g.damage - d0) + ' ' + pow(g, ep) + ' ' + pow(g, v)); kill(g, ep); const e1 = g.command.find(i => i.card.name === 'Edgar Markov'); check('after he dies he goes back to the command zone and costs {2} more', !!e1 && G.effectiveCost(g, e1).generic === c0.generic + 2, e1 ? G.effectiveCost(g, e1).generic + ' vs ' + c0.generic : 'not in the command zone'); }
+});
+T('Edgar Markov, a seated person: the eminence token is made without a question and Edgar\'s own cast is not "another" Vampire', () => {
+  const g = bare(3); lands(g, 6); putOn(g, 'Mountain'); putOn(g, 'Plains'); const qs = seated(g, null, () => { cast(g, 'Blood Artist'); const er2 = G.castCard(g, edgar(g)) || []; G.sba(g, er2); }); check('one token for Blood Artist, none for Edgar', tokens(g, 'Vampire').length === 1, names(g));
+});
+T('Edgar Markov in a match: a Vampire cast by the opponent never makes a token for you', () => {
+  const s = duel(); lands(s.b, 8); const n0 = tokens(s.a, 'Vampire').length; cast(s.b, 'Bloodghast'); check('no token for me for the other player\'s spell (their own Edgar makes theirs)', tokens(s.a, 'Vampire').length === n0 && tokens(s.b, 'Vampire').length === 1, names(s.a) + ' / ' + names(s.b));
+});
+T('Lethal Scheme: destroys the target; creatures that cannot attack convoke (a mana of their color); each creature that convoked connives (draw, discard; a +1/+1 counter for a nonland discard)', () => {
+  const s = duel(); const c1 = putOn(s.a, 'Gifted Aetherborn'), c2 = putOn(s.a, 'Bloodghast'); c1.sick = c2.sick = true; lands(s.a, 2); const tgt = putOn(s.b, 'Bloodthirsty Conqueror'); const sp = inst(s.a, 'Lethal Scheme'); s.a.hand = [sp, inst(s.a, 'Swamp')]; const sw = s.a.hand[1]; s.a.library.unshift(inst(s.a, 'Demonic Tutor'), inst(s.a, 'Blood Artist')); const p1 = pow(s.a, c1), p2 = pow(s.a, c2);
+  const e = G.castCard(s.a, sp) || []; G.sba(s.a, e); G.flushLeaves(s.a, e);
+  check('the target is destroyed', !s.b.battlefield.includes(tgt), names(s.b)); check('both creatures convoked (tapped) with two lands tapped for the generic mana', c1.tapped && c2.tapped, c1.tapped + ',' + c2.tapped);
+  const grew = [pow(s.a, c1) - p1, pow(s.a, c2) - p2]; check('each convoker connived: drew two cards (Demonic Tutor, Blood Artist), discarded the worst each; a counter only where a nonland card was discarded', s.a.hand.length === 1 && s.a.hand[0] === sw && grew[0] === 1 && grew[1] === 1 && s.a.graveyard.filter(i => /Demonic Tutor|Blood Artist/.test(i.card.name)).length === 2, 'hand ' + s.a.hand.map(i => i.card.name).join() + ' grew ' + grew + ' yard ' + s.a.graveyard.map(i => i.card.name).join());
+});
+
+
+T('Voldaren Estate: its any-color mana (1 life) can only be spent on a Vampire spell', () => {
+  const g = bare(3); putOn(g, 'Voldaren Estate'); putOn(g, 'Swamp'); const l0 = g.life; const v = inst(g, 'Vampire Socialite'); g.hand.push(v); const e = G.castCard(g, v) || null; check('a Vampire spell {B}{R} is castable with Estate (R) and a Swamp (B), paying 1 life', e !== null && g.battlefield.some(q => q.card.name === 'Vampire Socialite') && g.life === l0 - 1, e === null ? 'not cast' : g.life - l0);
+  const h = bare(3); putOn(h, 'Voldaren Estate'); putOn(h, 'Swamp'); const w = inst(h, 'Boros Charm'); h.hand.push(w);  const r = G.castCard(h, w, false); check('Boros Charm {R}{W} is not cast with the Vampire-only mana', !h.graveyard.some(i => i.card.name === 'Boros Charm') && h.hand.includes(w), r === null ? 'not cast' : 'cast');
+});
+
+
+T('Boros Charm: the indestructible mode gives every permanent you control indestructible until end of turn (creatures, artifacts, lands)', () => {
+  const g = bare(3); lands(g, 2); const c = putOn(g, 'Vampire of the Dire Moon'), ar = putOn(g, 'Sol Ring'); const sw = g.battlefield.find(q => q.asLand);
+  seated(g, d => { if (d.kind === 'mode') return [d.options.find(o => /indestrAll/.test(JSON.stringify(o))) || d.options[1]]; }, () => { cast(g, 'Boros Charm', true); });
+  check('creature, artifact and land are indestructible', G.hasKw(g, c, 'indestructible') && G.hasKw(g, ar, 'indestructible') && G.hasKw(g, sw, 'indestructible'), [c, ar, sw].map(q => G.hasKw(g, q, 'indestructible')).join());
+});
+
+
+T('Bloodghast cannot block (a match)', () => {
+  const s = duel(); const bg = putOn(s.b, 'Bloodghast'), gifted = putOn(s.b, 'Gifted Aetherborn'); const atk = putOn(s.a, 'Vampire of the Dire Moon'); atk.attacking = true;
+  check('Bloodghast cannot block, Gifted Aetherborn can', !G.canBlock(s.a, atk, s.b, bg) && G.canBlock(s.a, atk, s.b, gifted), G.canBlock(s.a, atk, s.b, bg) + ',' + G.canBlock(s.a, atk, s.b, gifted));
+});
+
+
+T('Akroma\'s Will, a seated person with a commander out: offered "one or both"; choosing both gives all six abilities; choosing one gives only that mode', () => {
+  for (const [pickBoth, label] of [[true, 'both'], [false, 'first only']]) { const h = bare(3); lands(h, 6); const e = edgar(h); h.command.splice(h.command.indexOf(e), 1); G.enterWithTriggers(h, e, {}, []); const c2 = putOn(h, 'Gifted Aetherborn'); let offered = null;
+    seated(h, d => { if (d.kind === 'mode') { offered = d; return pickBoth ? d.options.slice() : [d.options[0]]; } }, () => { cast(h, 'Akroma\'s Will', true); });
+    check('(' + label + ') the mode question allows more than one (will)', !!offered && offered.will === true && offered.pick === 2, offered ? offered.pick + ' ' + offered.will : 'not asked');
+    const k1 = G.hasKw(h, c2, 'flying') && G.hasKw(h, c2, 'double strike'), k2 = G.hasKw(h, c2, 'lifelink') && G.hasKw(h, c2, 'indestructible') && !!c2.protColors && c2.protColors.size === 5;
+    check('(' + label + ') the abilities granted', pickBoth ? k1 && k2 : (k1 !== k2), 'first ' + k1 + ' second ' + k2); }
+});
+T('Edgar Markov: what a player sees: the cast shows the Eminence trigger and the token, both with Edgar as the source', () => {
+  const g = bare(3); lands(g, 8); const r = cast(g, 'Bloodghast'); const tr = r.ev.find(e => e.type === 'trigger' && /Eminence/.test(e.text || '')), tk = r.ev.find(e => e.type === 'token');
+  check('a trigger event names Edgar Markov and a token event follows it', !!tr && tr.source && tr.source.card.name === 'Edgar Markov' && !!tk && tk.source && tk.source.card.name === 'Edgar Markov' && r.ev.indexOf(tr) < r.ev.indexOf(tk), r.ev.map(e => e.type).join());
+  const t = tokens(g, 'Vampire')[0]; check('the token is a 1/1 black Vampire creature', !!t && pow(g, t) === 1 && G.toughnessOf(g, t) === 1 && /Vampire/.test(t.card.type_line) && (t.card.colors || []).includes('B'), t ? t.card.type_line + ' ' + (t.card.colors || []) : 'none');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
