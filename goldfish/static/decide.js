@@ -141,6 +141,7 @@
   // titles and help for the targets of activated abilities (G.abilityMenu): what -> [title, text]
   const TARGET_WORDS = {
     channel: ['channel: choose the attacking creature', 'Choose the attacking creature that takes 4 damage (damage is marked: a bigger creature survives it).'],
+    redirect: ['choose the new target', 'Choose the new target for the spell or ability (a legal target on the other side of the table).'],
     swine: ['choose the creatures to exile', 'Choose up to X target creatures (any player\'s): each is exiled, and its controller creates a 2/2 green Boar. The targets are chosen as the spell is cast.'],
     keepOne: ['choose the permanent to keep', 'Choose the permanent you keep of this type (one permanent may count for two types); you sacrifice every permanent you do not keep.'],
     florian: ['exile which card?', 'Look at the top cards of your library (as many as the life your opponents lost this turn): exile one, you may play it this turn; the rest go to the bottom in a random order.'],
