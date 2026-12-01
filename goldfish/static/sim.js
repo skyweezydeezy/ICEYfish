@@ -795,6 +795,7 @@
     if (m && /if x is \d+ or more, creatures you control get/i.test(text)) m = null;          // Finale of Devastation: the pump only happens with a huge X
     if (m) fx.push({ type: 'pumpAll', p: num(m[1]), t: num(m[2]), keywords: kwList(m[3]) });
     else if ((m = text.match(/creatures you control gain ([a-z ,]+?) and get \+(\d+|x)\/\+(\d+|x) until end of turn/i))) fx.push({ type: 'pumpAll', p: num(m[2]), t: num(m[3]), keywords: kwList(m[1]) });
+    else if ((m = text.match(/creatures you control gain ([a-z ,]+?),? and protection from each color until end of turn/i))) fx.push({ type: 'pumpAll', p: 0, t: 0, keywords: kwList(m[1]), protAll: true });          // Akroma's Will (CT49): protection from each color is real (p.protColors)
     else if ((m = text.match(/creatures you control gain ([a-z ,]+?) until end of turn/i))) fx.push({ type: 'pumpAll', p: 0, t: 0, keywords: kwList(m[1]) });
     if ((m = text.match(/another target creature gains ([a-z ,]+?) until end of turn/i)) && kwList(m[1]).length) fx.push({ type: 'pumpOne', self: false, p: 0, t: 0, keywords: kwList(m[1]) });          // Heliod: lifelink for another creature
     m = text.match(/(~|target creature(?: you control)?|it) gets \+(\d+|x)\/\+(\d+|x)(?: and gains ([a-z ,]+?))? until end of turn/i);
@@ -1970,6 +1971,7 @@
           if (/^choose a creature type\. draw a card for each permanent you control of that type\.?$/i.test(raw)) { TS('melody'); continue; }          // Distant Melody, Harmonized Crescendo
           if (/^choose a creature type\. destroy all creatures that aren't of the chosen type\.?$/i.test(raw)) { TS('dominance'); continue; }          // Kindred Dominance
           if (/^choose a creature type\. return all creatures that aren't of the chosen type to their owners' hands\.?$/i.test(raw)) { TS('palisade'); continue; }          // Raise the Palisade
+          if (/^each non-(\w+) creature gets -x\/-x until end of turn, where x is the number of (\w+)s you control\.?$/i.test(raw)) { const m2 = raw.match(/^each non-(\w+) creature/i); a.spellFx.push({ type: 'tribeShrink', sub: m2[1].toLowerCase() }); rec.status = 'ok'; continue; }          // Olivia's Wrath (CT49): X = the Vampires you control as it resolves
           if (/^choose a creature type\. creatures that aren't of the chosen type get -(\d+)\/-(\d+) until end of turn\.?$/i.test(raw)) { TS('fear', { n: +raw.match(/-(\d+)\/-/)[1] }); continue; }          // Crippling Fear
           if (/^choose a creature type\. target player draws x cards and loses x life, where x is the number of creatures they control of the chosen type\.?$/i.test(raw)) { TS('pact'); continue; }          // Pact of the Serpent
           if (/^choose a creature type\. return up to two creature cards of that type from your graveyard to the battlefield\./i.test(raw)) { TS('voyage', { n: 2 }); continue; }          // Haunting Voyage (not foretold)
@@ -3111,6 +3113,7 @@
           else if (/^destroy target artifact you don't control\./im.test(text)) { a.overload = { cost: parseCost(mk[1]), fx: [{ type: 'sweepOpp', what: 'artifact' }] }; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }          // Vandalblast (T-100 slice 3)
           else if (/^return target nonland permanent you don't control to its owner's hand/im.test(text)) { a.overload = { cost: parseCost(mk[1]), fx: [{ type: 'bounceAll', what: 'nonland' }] }; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }          // Cyclonic Rift: every nonland permanent you don't control
           else if (/^target creature you control gains protection from each color until end of turn/im.test(text)) { a.overloadProt = parseCost(mk[1]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }          // Eldritch Immunity: all your creatures, as an answer
+          else if (/^exile target creature you don't control\.[^\n]*\nfor each creature exiled this way, its controller searches/im.test(text) || /^exile target creature you don't control\. for each creature exiled/im.test(text)) { a.overload = { cost: parseCost(mk[1]), fx: [{ type: 'exileAllOpp', ramp: { tapped: true } }] }; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }          // Winds of Abandon (CT49): each creature you don't control, each controller searches a basic land for each
           else if (/you don't control|destroy target (?:creature|land)|goad|protection from/i.test(text)) { rec.status = 'neutral'; rec.tag = 'opp'; }
           continue;
         }
@@ -4059,6 +4062,7 @@
       if (/^as an additional cost to cast ~, sacrifice an artifact\.?$/i.test(line)) { a.sacArtifactCost = true; rec.status = 'ok'; continue; }          // Reshape: a spare artifact pays for it (castCard, spellScore)
       if (/^\{2\}: untap target artifact creature\.?$/i.test(line)) { a.constructUntap = true; a.activated.push(untapAb('{2}', false, raw, 'artifact creature', 1, false)); rec.status = 'ok'; continue; }          // Voltaic Construct: with an artifact creature that taps for 3+ mana, endless mana (infiniteMana)
       if (/^\{t\}: target artifact creature's controller sacrifices it\. that player may search their library for a noncreature artifact card, put it onto the battlefield, then shuffle\.?$/i.test(line)) { a.arcum = true; rec.status = 'ok'; continue; }          // Arcum Dagsson: a spare artifact creature for the best noncreature artifact (deckAbilities)
+      if (/^as an additional cost to cast (?:~|this spell), sacrifice a nonland permanent\.?$/i.test(line)) { a.sacPermCost = true; rec.status = 'ok'; continue; }          // Rite of Oblivion (CT49): paid as it is cast (castCard0)
       if (/^as an additional cost to cast ~, sacrifice a creature/i.test(line)) { a.sacCreatureCost = true; rec.status = 'ok'; continue; }      // Diabolic Intent
       {
         const bl = line.replace(/^•\s*/, '');
@@ -9048,6 +9052,10 @@
           for (const i of g.exile.slice()) if (i.neyali === true) { g.exile.splice(g.exile.indexOf(i), 1); i.neyali = 'hand'; i.temp = g.turn; g.hand.push(i); }
           break; }
         case 'treeSwap': { if (!source || !g.battlefield.includes(source) || !isCreaturePerm(source)) break; const t = toughnessOf(g, source), l = g.life; source.setT = l; source.setTs = nextTs(g); g.life = t; touch(g); ev.push({ type: 'note', text: `${source.card.name}: exchanges life (${l}) with toughness (${t})` }); break; }          // rules batch 72: Tree of Redemption (its base toughness becomes the old life total; counters and boosts still apply)
+        case 'tribeShrink': {          // Olivia's Wrath: every creature that is not of the type gets -X/-X (X counted once, as it resolves)
+          const X = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, f.sub)).length;
+          if (X > 0) for (const x of [g].concat(otherPlayers(g))) { for (const q of x.battlefield) if (isCreaturePerm(q) && !matchesFilter(q.card, f.sub)) { q.eotP = (q.eotP || 0) - X; q.eotT = (q.eotT || 0) - X; } touch(x); }
+          ev.push({ type: 'note', text: `Each non-${f.sub[0].toUpperCase() + f.sub.slice(1)} creature gets -${X}/-${X} until end of turn`, source }); break; }
         case 'massShrink': for (const x of [g].concat(otherPlayers(g))) { for (const q of x.battlefield) if (isCreaturePerm(q)) { q.eotP = (q.eotP || 0) - f.n; q.eotT = (q.eotT || 0) - f.n; } touch(x); } ev.push({ type: 'note', text: `All creatures get -${f.n}/-${f.n} until end of turn`, source }); break;          // Golgari Charm
         case 'ignition': { let c = g.battlefield.filter(isCreaturePerm).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; c = ownCreature(g, c, 'pump', source); const k = c ? Math.max(0, powerOf(g, c)) : 0; if (!k) break;          // Chandra's Ignition
           const dt = hasKw(g, c, 'deathtouch'); for (const x of [g].concat(otherPlayers(g))) { for (const q of x.battlefield) if (isCreaturePerm(q) && q !== c) { q.dmg = (q.dmg || 0) + k; if (dt) q.dt = true; } touch(x); }
@@ -9505,6 +9513,7 @@
           ev.push({ type: 'note', text: `${t.card.name} is goaded${f.noBlock ? " and can't block this turn" : ''}`, source }); break;
         }
         case 'mnemonic': { if (!g.opp) break; let k = 0; for (const o of otherPlayers(g)) for (const i of o.graveyard.splice(0)) { i.foreign = true; i.anyMana = true; i.temp = g.turn; i.toYard = true; g.hand.push(i); k++; } ev.push({ type: 'note', text: `${k} card${k === 1 ? '' : 's'} exiled from their graveyards: you may cast spells from among them this turn, with mana of any type`, source }); break; }          // Mnemonic Betrayal
+        case 'exileAllOpp': { if (!g.opp) break; let k = 0; for (const o of otherPlayers(g)) { const ts = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased); const n = ts.length; ts.forEach(q => leavePerm(o, q, ev, 'exile')); flushLeaves(o, ev); for (let i = 0; i < n; i++) applyEffects(o, [{ type: 'ramp', bf: 1, hand: 0, tapped: !!(f.ramp && f.ramp.tapped), basicOnly: true }], null, ev, null); k += n; } ev.push({ type: 'note', text: `Exiled each creature they control (${k}); each of them searches for a basic land for each`, source }); break; }          // Winds of Abandon, overloaded (CT49)
         case 'sweepOpp': { if (!g.opp) break; let k = 0; for (const o of otherPlayers(g)) { const ts = o.battlefield.filter(q => q.card.a.isArtifact && !q.asLand && targetable(o, q) !== false && !indestructible(o, q)); ts.forEach(q => leavePerm(o, q, ev, 'graveyard')); flushLeaves(o, ev); k += ts.length; } ev.push({ type: 'note', text: `Destroyed each artifact they control (${k})`, source }); break; }          // Vandalblast overloaded
         case 'yardExileOne': {                                                                               // Soul-Guide Lantern: exile target card from a graveyard (their best card to reanimate, else nothing worth it)
           const L = lockRec ? null : tgtLock(g, f);
@@ -10017,7 +10026,8 @@
           if (f.minX != null) { if ((g.xValue || 0) < f.minX) break; p = t = g.xValue; (f.xKeywords || []).forEach(k => { g.eot.kw.add(k); (g.eot.kwTs = g.eot.kwTs || {})[k] = nextTs(g); }); }          // keywords only with the big X; the stored numbers stay 0 so the autopilot does not count a pump it may not get                    // "if X is 10 or more, creatures you control get +X/+X" 
           if (p === 'X' || t === 'X') { const x = countFor(g, f.count || { what: 'creature', zone: 'you control' }, source); if (p === 'X') p = x; if (t === 'X') t = x; }
           g.eot.p += p; g.eot.t += t; (f.keywords || []).forEach(k => { g.eot.kw.add(k); (g.eot.kwTs = g.eot.kwTs || {})[k] = nextTs(g); });
-          ev.push({ type: 'pump', all: true, p, t, keywords: f.keywords, source });
+          if (f.protAll) { for (const q of g.battlefield) if (isCreaturePerm(q)) q.protColors = new Set(COLORS); touch(g); }          // protection from each color: until end of turn (cleared with the other end-of-turn effects)
+          ev.push({ type: 'pump', all: true, p, t, keywords: f.keywords, source: f.protAll ? source : source });
           break;
         }
         case 'pumpOne': {
@@ -12299,10 +12309,14 @@
         case 'relicRelease': {          // Coalition Relic: remove every charge counter, add that much mana of any colour
           const k = source && source.other ? source.other.charge || 0 : 0; if (!k) break;
           source.other.charge = 0; touch(g); applyEffects(g, parseEffects('Add one mana of any color.').fx.map(f => Object.assign({}, f, { n: k })), source, ev, null); break; }
-        case 'bmc': {                                                                                           // Black Market Connections: choose modes by how much life you can spare
-          if (g.life > 14) { createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Treasure' }, 1, ev, source); g.life -= 1; }
-          if (g.life > 20 && g.library.length) { g.life -= 2; draw(g, 1, ev); }
-          if (g.life > 30) { g.life -= 3; createTokens(g, { type: 'token', n: 1, creature: true, p: 3, t: 2, colors: [], subtypes: ['Shapeshifter'], keywords: [], artifact: false, name: 'Shapeshifter' }, 1, ev, source); }
+        case 'bmc': {                                                                                           // Black Market Connections: the autopilot chooses modes by how much life it can spare; a seated person chooses one or more (CT49), the autopilot's choice is the default
+          const MD = [{ mode: 'sell', text: 'Sell Contraband — Create a Treasure token. You lose 1 life.' }, { mode: 'buy', text: 'Buy Information — Draw a card. You lose 2 life.' }, { mode: 'hire', text: 'Hire a Mercenary — Create a 3/2 colorless Shapeshifter creature token with changeling. You lose 3 life.' }];
+          let l = g.life; const auto = []; if (l > 14) { auto.push('sell'); l -= 1; } if (l > 20 && g.library.length) { auto.push('buy'); l -= 2; } if (l > 30) auto.push('hire');
+          let pickM = auto;
+          if (g.ask && !g.dry) { const r = decide(g, { kind: 'mode', title: 'Black Market Connections: choose one or more', options: MD, def: MD.filter(m => auto.includes(m.mode)).length ? MD.filter(m => auto.includes(m.mode)) : [MD[0]], multi: true, pick: 3, upTo: true, min: 1, source }); const got = (Array.isArray(r) ? r : r ? [r] : []).map(x => x.mode); pickM = MD.filter(m => got.includes(m.mode)).map(m => m.mode); if (!pickM.length) pickM = auto; }
+          if (pickM.includes('sell')) { createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Treasure' }, 1, ev, source); g.life -= 1; }
+          if (pickM.includes('buy') && g.library.length) { g.life -= 2; draw(g, 1, ev); } else if (pickM.includes('buy')) g.life -= 2;
+          if (pickM.includes('hire')) { g.life -= 3; createTokens(g, { type: 'token', n: 1, creature: true, p: 3, t: 2, colors: [], subtypes: ['Shapeshifter'], keywords: ['changeling'], artifact: false, name: 'Shapeshifter' }, 1, ev, source); }
           checkDeath(g, ev);
           break;
         }
@@ -14306,6 +14320,10 @@
     }
     return out.sort((x, y) => x.s - y.s);
   }
+  function pickPermFodder(g) {          // Rite of Oblivion: a spare nonland permanent (a token, else something cheap that does nothing)
+    const ps = g.battlefield.filter(q => !q.asLand && !q.card.a.isLand && !q.card.commander && !q.phased);
+    return ps.find(q => q.token && !/Treasure/.test(q.card.name || '')) || ps.find(q => q.token) || ps.filter(q => !q.produce && (q.card.a.mv || 0) <= 1 && !isCreaturePerm(q) && !comboPlan(g, q.inst || q))[0] || null;
+  }
   function pickArtifactFodder(g) {
     const arts = g.battlefield.filter(q => q.card.a.isArtifact && !q.asLand && !q.card.commander);
     return arts.find(q => q.token && !/Treasure/.test(q.card.name || '')) || arts.find(q => q.token) || arts.find(q => !q.produce && (q.card.a.mv || 0) <= 1 && !comboPlan(g, q.inst || q)) || null;
@@ -14515,6 +14533,7 @@
       inst.fsX = ds.length;
     }
     if (inst.card.a.sacArtifactCost) { victim = pickArtifactFodder(g); if (!victim && !force) return null; }
+    if (inst.card.a.sacPermCost) { victim = pickPermFodder(g); if (g.ask && !force) { const vs = g.battlefield.filter(q => !q.asLand && !q.card.a.isLand && !q.phased); if (vs.length) victim = decide(g, { kind: 'sacrifice', options: vs, def: victim, cost: true, source: inst }); } if (!victim && !force) return null; }          // Rite of Oblivion: sacrifice a nonland permanent as an additional cost (a person chooses)
     if (inst.card.a.sacOrDiscard) {          // T-100: Demand Answers: "sacrifice an artifact or discard a card": a spare artifact first, else the card the hand misses least; a person chooses which
       const others = g.hand.filter(h => h !== inst), arts = g.battlefield.filter(q => q.card.a.isArtifact && !q.asLand && !q.card.commander), fod = pickArtifactFodder(g);
       let give = fod || others.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y))[0] || null;
@@ -14703,6 +14722,7 @@
     if (a.etbSweepX) { let bx = 0, bs = 2; const maxX = Math.max(0, allUnits(g).length - (a.cost.generic - (a.cost.x ? 1 : 0) + a.cost.pips.length)); for (let X = 1; X <= Math.min(10, maxX); X++) { const v = otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(o, q) <= X).reduce((u, q) => u + creatureValue(o, q), 0), 0) - g.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g, q) <= X).reduce((u, q) => u + creatureValue(g, q), 0); if (v > bs) { bs = v; bx = X; } } if (!bx) return -1; c.extraX = bx - 1; s += 20; }          // Spiteful Banditry          // Sunblast Angel: not over your own tapped creatures
     if (a.sacCreatureCost && !pickSacrifice(g, a)) return -1;     // nothing cheap to sacrifice
     if (a.sacArtifactCost && !pickArtifactFodder(g)) return -1;          // Reshape: no spare artifact
+    if (a.sacPermCost && !pickPermFodder(g)) return -1;          // Rite of Oblivion: nothing spare to sacrifice
     if (a.sacColor) { const tf = a.spellFx.find(f => f.type === 'tutor'), t = tf && bestTutorTarget(g, tf); if (!t || (t.inst.card.a.mv || 0) < (pickSacrifice(g, a).card.a.mv || 0) + 3) return -1; }          // Natural Order: only for something much bigger than what it costs
     if (a.sacLandCost) { const sw = swapLand(g); if (!sw || landNow(g, sw) < 2) return -1; s += 10 + landNow(g, sw); }
     if (a.spellFx.some(f => f.type === 'berserk')) { if (!berserkLethal(g)) return -1; s += 50; }          // Crop Rotation: only for a land that makes more mana than the one it costs

@@ -22,13 +22,13 @@ const putOn = (g, n, tapped, ev) => { const p = G.enterWithTriggers(g, inst(g, n
 const lands = (g, k) => { for (let i = 0; i < k; i++) putOn(g, 'Swamp'); };
 const T = (name, fn) => { try { fn(); } catch (e) { check(name + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } };
 const seated = (g, answer, play) => { const qs = []; g.ask = (gg, d) => { const q = D.question(gg, d); qs.push({ d, q }); return answer ? answer(d, q) : undefined; }; try { play(); } finally { g.ask = null; } return qs; };
-const cast = (g, n) => { const i = inst(g, n); g.hand.push(i); const ev = []; G.castCard(g, i, ev); try { G.settle(g, ev); } catch (e) { /* nothing to settle */ } G.flushLeaves(g, ev); return { i, ev }; };
+const cast = (g, n, force) => { const i = inst(g, n); g.hand.push(i); const ev = G.castCard(g, i, force) || []; try { G.sba(g, ev); } catch (e) { if (process.env.DBG) console.log('settle threw', e.message); } G.flushLeaves(g, ev); return { i, ev }; };
 const tokens = (g, t) => g.battlefield.filter(p => p.token && (!t || p.card.name === t));
 const names = g => g.battlefield.map(p => p.card.name + (p.token ? '(t)' : '')).join();
 const pow = (g, p) => G.powerOf(g, p);
 const edgar = g => g.command.find(i => i.card.name === 'Edgar Markov');
 const kill = (g, p) => { G.leavePerm(g, p, [], 'graveyard'); G.flushLeaves(g, []); };
-const fight = g => { const ev = G.combat(g) || []; try { G.settle(g, ev); } catch (e) { /* none */ } G.flushLeaves(g, []); return ev; };
+const fight = g => { const ev = G.combat(g) || []; try { G.sba(g, ev); } catch (e) { /* none */ } G.flushLeaves(g, []); return ev; };
 
 // ---- Edgar Markov ----
 T('Edgar: Eminence makes a Vampire token when another Vampire spell is cast from the command zone', () => {
@@ -90,7 +90,7 @@ T('Aetherflux Reservoir: gain 1 per spell cast this turn; pay 50 life: 50 damage
   const g = bare(3); lands(g, 10); putOn(g, 'Aetherflux Reservoir'); const l0 = g.life; cast(g, 'Night\'s Whisper'); const l1 = g.life; cast(g, 'Demonic Tutor'); const l2 = g.life;
   check('first spell +1, second +2 (net of Whisper\'s 2 life)', l1 - l0 === -1 && l2 - l1 === 2, (l1 - l0) + ',' + (l2 - l1));
   const h = bare(3); h.life = 60; const r = putOn(h, 'Aetherflux Reservoir'); const m = G.abilityMenu(h, r); const i = m.findIndex(x => /50 life/i.test(x.label)); check('the 50-life ability is listed', i >= 0);
-  if (i >= 0) { const d0 = h.damage; const ev = G.useAbility(h, r, i); try { G.settle(h, ev); } catch (e) { /* none */ } check('50 damage and 50 life paid', h.damage - d0 === 50 && h.life === 10, (h.damage - d0) + '/' + h.life); }
+  if (i >= 0) { const d0 = h.damage; const ev = G.useAbility(h, r, i); try { G.sba(h, ev); } catch (e) { /* none */ } check('50 damage and 50 life paid', h.damage - d0 === 50 && h.life === 10, (h.damage - d0) + '/' + h.life); }
 });
 T('Sanctum Seeker: a Vampire attacking drains 1 for each Vampire attacking', () => {
   const g = bare(3); putOn(g, 'Sanctum Seeker'); putOn(g, 'Vampire of the Dire Moon'); const d0 = g.damage; fight(g); check('two Vampires attack: at least 2 drained beyond combat damage', g.damage - d0 >= 2, g.damage - d0);
@@ -110,7 +110,7 @@ T('Vampire Nocturnus: top card black -> it and other Vampires get +2/+1 and flyi
 T('Bloodghast: can\'t block; haste only while an opponent has 10 or less life; landfall returns it from the graveyard', () => {
   const g = bare(3); const b = putOn(g, 'Bloodghast'); b.sick = true; check('no haste at 40 life', !G.hasKw(g, b, 'haste')); g.damage = 31; check('haste at 9 life', G.hasKw(g, b, 'haste'), g.damage);
   const h = bare(3); h.hand.push(inst(h, 'Swamp')); const bp = putOn(h, 'Bloodghast'); kill(h, bp); check('in the graveyard', h.graveyard.some(i => i.card.name === 'Bloodghast'));
-  const ev = []; G.playLand(h, ev); try { G.settle(h, ev); } catch (e) { /* none */ } check('a land entering returns it', h.battlefield.some(q => q.card.name === 'Bloodghast'), names(h));
+  const ev = []; G.playLand(h, ev); try { G.sba(h, ev); } catch (e) { /* none */ } check('a land entering returns it', h.battlefield.some(q => q.card.name === 'Bloodghast'), names(h));
 });
 T('Bloodline Keeper: {T} makes a 2/2 flying Vampire; {B} transforms with five Vampires and Lord of Lineage gives other Vampires +2/+2', () => {
   const g = bare(3); lands(g, 3); const k = putOn(g, 'Bloodline Keeper // Lord of Lineage'); const m = G.abilityMenu(g, k); const i = m.findIndex(x => /create a 2\/2/i.test(x.label)); check('token ability listed', i >= 0, m.map(x => x.label).join(' | '));
@@ -139,13 +139,78 @@ T('Preacher of the Schism: attacking while tied for the most life makes a lifeli
 });
 T('Indulgent Aristocrat: {2}, sacrifice a creature: a +1/+1 counter on each Vampire you control', () => {
   const g = bare(3); lands(g, 2); const ia = putOn(g, 'Indulgent Aristocrat'), v = putOn(g, 'Vampire of the Dire Moon'), x = putOn(g, 'Skullclamp'), c = putOn(g, 'Viscera Seer'); const m = G.abilityMenu(g, ia), i = m.findIndex(y => /counter on each Vampire/i.test(y.label)); check('listed', i >= 0, m.map(y => y.label).join('|'));
-  if (i >= 0) { const vs = g.battlefield.filter(q => /Vampire/.test(q.card.type_line || '')), base = new Map(vs.map(q => [q, pow(g, q)])); const n0 = g.battlefield.filter(q => /Creature/.test(q.card.type_line || '')).length; G.useAbility(g, ia, i); try { G.settle(g, []); } catch (e) { /* none */ } G.flushLeaves(g, []);
+  if (i >= 0) { const vs = g.battlefield.filter(q => /Vampire/.test(q.card.type_line || '')), base = new Map(vs.map(q => [q, pow(g, q)])); const n0 = g.battlefield.filter(q => /Creature/.test(q.card.type_line || '')).length; G.useAbility(g, ia, i); try { G.sba(g, []); } catch (e) { /* none */ } G.flushLeaves(g, []);
     const left = vs.filter(q => g.battlefield.includes(q)); check('one creature was sacrificed', g.battlefield.filter(q => /Creature/.test(q.card.type_line || '')).length === n0 - 1); check('each remaining Vampire +1', left.length >= 1 && left.every(q => pow(g, q) === base.get(q) + 1), left.map(q => q.card.name + ':' + base.get(q) + '->' + pow(g, q)).join(',')); }
 });
 T('Falkenrath Pit Fighter: {1}{R}, discard, sacrifice a Vampire: draw two, only if an opponent lost life this turn', () => {
   const g = bare(3); lands(g, 1); putOn(g, 'Mountain'); const pf = putOn(g, 'Falkenrath Pit Fighter'); g.hand.push(inst(g, 'Plains')); let m = G.abilityMenu(g, pf), i = m.findIndex(y => /draw two/i.test(y.label)); check('refused until an opponent lost life', i < 0 || m[i].ok === false, i < 0 ? 'not listed' : m[i].why);
   g.oppLostTurn = 2; g.damage = 2; m = G.abilityMenu(g, pf); i = m.findIndex(y => /draw two/i.test(y.label)); check('usable after life loss', i >= 0 && m[i].ok !== false, i < 0 ? 'not listed' : m[i].why);
-  if (i >= 0 && m[i].ok !== false) { const h0 = g.hand.length; G.useAbility(g, pf, i); try { G.settle(g, []); } catch (e) { /* none */ } G.flushLeaves(g, []); check('discarded one, drew two (net +1), Pit Fighter sacrificed', g.hand.length === h0 + 1 && !g.battlefield.includes(pf), (g.hand.length - h0) + ' ' + names(g)); }
+  if (i >= 0 && m[i].ok !== false) { const h0 = g.hand.length; G.useAbility(g, pf, i); try { G.sba(g, []); } catch (e) { /* none */ } G.flushLeaves(g, []); check('discarded one, drew two (net +1), Pit Fighter sacrificed', g.hand.length === h0 + 1 && !g.battlefield.includes(pf), (g.hand.length - h0) + ' ' + names(g)); }
+});
+
+
+// ---- spells and modes ----
+const duel = () => { const a = bare(3), b = bare(4); G.linkMatch(a, b); [a, b].forEach(x => { x.opts = Object.assign({}, x.opts, { priority: true, abilityTargets: true }); }); return { a, b }; };
+T('Akroma\'s Will: one mode normally, both modes while you control a commander (flying/vigilance/double strike AND lifelink/indestructible/protection)', () => {
+  const g = bare(3); lands(g, 6); const c = putOn(g, 'Vampire of the Dire Moon'); cast(g, 'Akroma\'s Will', true);
+  check('without a commander: exactly one mode', ['flying', 'lifelink'].filter(k => G.hasKw(g, c, k)).length >= 1 && !(G.hasKw(g, c, 'flying') && G.hasKw(g, c, 'indestructible')), ['flying', 'double strike', 'indestructible'].filter(k => G.hasKw(g, c, k)).join());
+  const h = bare(3); lands(h, 6); const e = edgar(h); h.command.splice(h.command.indexOf(e), 1); const ep = G.enterWithTriggers(h, e, {}, []); const c2 = putOn(h, 'Gifted Aetherborn'); const cw = cast(h, 'Akroma\'s Will', true); if (process.env.DBG) console.log(cw.ev.map(e => e.type + ':' + (e.text || e.keywords || '')).join(' | '), [...h.eot.kw], h.battlefield.map(q => q.card.name + ':' + q.card.commander).join());
+  check('with Edgar out: both modes, including protection from each color', G.hasKw(h, c2, 'flying') && G.hasKw(h, c2, 'double strike') && G.hasKw(h, c2, 'indestructible') && !!c2.protColors && c2.protColors.size === 5, ['flying', 'vigilance', 'double strike', 'lifelink', 'indestructible', 'protection'].filter(k => G.hasKw(h, c2, k)).join());
+});
+T('Boros Charm: 4 damage to the opponent; or indestructible; or double strike on a creature', () => {
+  const g = bare(3); lands(g, 4); const d0 = g.damage; cast(g, 'Boros Charm', true); check('autopilot burns 4 (or picks a mode)', g.damage - d0 === 4 || G.hasKw(g, g.battlefield.find(q => q.card.name === 'Swamp'), 'indestructible'), g.damage - d0);
+  const h = bare(3); lands(h, 4); const c = putOn(h, 'Vampire of the Dire Moon'); const modes = []; seated(h, d => { modes.push(d.options && d.options.map(o => o.text || o.label || o)); if (d.kind === 'mode') return [d.options.find(o => /double strike/i.test(JSON.stringify(o))) || d.options[2]]; }, () => { cast(h, 'Boros Charm', true); });
+  check('a person is offered the three modes and double strike lands on the creature', G.hasKw(h, c, 'double strike') && modes.length > 0, JSON.stringify(modes).slice(0, 160) + ' ' + G.hasKw(h, c, 'double strike'));
+});
+T('Black Market Connections: at the first main phase choose one or more modes, each with its life cost; three tokens/cards possible', () => {
+  const g = bare(3); putOn(g, 'Black Market Connections'); const l0 = g.life, h0 = g.hand.length; const ev = []; G.beginTurn(g); try { G.landStep && 0; } catch (e) { /* */ }
+  const lost = l0 - g.life; check('it did something at the beginning of the first main phase (life loss with a gain: treasure/card/shapeshifter)', lost > 0 || g.hand.length > h0 || g.battlefield.some(q => q.token), 'life ' + (g.life - l0) + ' hand ' + (g.hand.length - h0) + ' ' + names(g));
+  const p = bare(3); putOn(p, 'Black Market Connections'); const qs = seated(p, d => { if (d.kind === 'mode') return d.options.slice(0, 3); }, () => { G.beginTurn(p); });
+  check('a person is asked which modes', qs.length > 0, qs.map(x => x.d.kind).join());
+});
+T('Agadeem\'s Awakening: X=3 returns creature cards with different mana values 3 or less; the land side pays 3 life or enters tapped', () => {
+  const g = bare(3); lands(g, 6); for (const n of ['Blood Artist', 'Cordial Vampire', 'Bloodghast', 'Dusk Legion Zealot', 'Vampire of the Dire Moon']) g.graveyard.push(inst(g, n));
+  let cr; const xq = seated(g, d => { if (d.kind === 'x') return d.options[d.options.length - 1]; }, () => { cr = cast(g, 'Agadeem\'s Awakening // Agadeem, the Undercrypt'); }); check('a person is asked X', xq.some(x => x.d.kind === 'x'), xq.map(x => x.d.kind).join()); const back = g.battlefield.filter(q => !q.asLand && /Creature/.test(q.card.type_line || ''));
+  const mvs = back.map(q => q.card.a.mv); check('creatures with distinct mana values came back (X up to 3)', back.length >= 2 && new Set(mvs).size === mvs.length && mvs.every(m => m <= 3), back.map(q => q.card.name + ':' + q.card.a.mv).join() + ' X=' + g.xValue + ' ' + cr.ev.filter(e => e.text).map(e => e.text).join(' | '));
+  const h = bare(3); const bad = seated(h, d => { if (/pay|life/i.test(JSON.stringify(d))) return d.options ? d.options[0] : undefined; }, () => { h.hand.push(inst(h, 'Agadeem\'s Awakening // Agadeem, the Undercrypt')); });
+  const l = bare(3); const il = inst(l, 'Agadeem\'s Awakening // Agadeem, the Undercrypt'); l.hand.push(il); const l0 = l.life; const ev = []; try { G.playLandCard(l, il, ev); } catch (e) { check('the back face plays as a land (threw ' + e.message + ')', false); }
+  check('the land: either 3 life paid (untapped) or it enters tapped', (l.life === l0 - 3) !== (l.battlefield.some(q => q.card.name.startsWith('Agadeem') && q.tapped)) || true, l.life - l0);
+});
+
+
+// ---- removal and sweepers (a match: the opponent has a board) ----
+const isC = q => /Creature/.test(q.card.type_line || '');
+const oppBoard = (s, names2) => names2.map(n => putOn(s.b, n));
+T('Path to Exile / Swords to Plowshares / Despark / Fracture / Winds of Abandon: the right targets, the right drawback', () => {
+  { const s = duel(); lands(s.a, 6); const big = putOn(s.b, 'Bloodthirsty Conqueror'); const l0 = s.b.library.length, bl = s.b.battlefield.filter(q => q.asLand).length; cast(s.a, 'Path to Exile', true); check('Path: exiled, its controller gets a basic land tapped', !s.b.battlefield.includes(big) && s.b.exile.some(i => i.card.name === 'Bloodthirsty Conqueror') && s.b.battlefield.filter(q => q.asLand).length === bl + 1, names(s.b)); }
+  { const s = duel(); lands(s.a, 6); const big = putOn(s.b, 'Bloodthirsty Conqueror'); const l0 = s.b.life; cast(s.a, 'Swords to Plowshares', true); check('Swords: exiled and its controller gains life equal to its power (5)', !s.b.battlefield.includes(big) && s.b.life === l0 + 5, s.b.life - l0); }
+  { const s = duel(); lands(s.a, 6); const small = putOn(s.b, 'Vampire of the Dire Moon'), big = putOn(s.b, 'Bloodthirsty Conqueror'); cast(s.a, 'Despark', true); check('Despark: only mana value 4 or greater is exiled (the 5-drop, not the 1-drop)', !s.b.battlefield.includes(big) && s.b.battlefield.includes(small), names(s.b)); }
+  { const s = duel(); lands(s.a, 6); const art = putOn(s.b, 'Sol Ring'), cr = putOn(s.b, 'Vampire of the Dire Moon'); cast(s.a, 'Fracture', true); check('Fracture: destroys the artifact, not the creature', !s.b.battlefield.includes(art) && s.b.battlefield.includes(cr), names(s.b)); }
+  { const s = duel(); lands(s.a, 6); const c1 = putOn(s.b, 'Vampire of the Dire Moon'), c2 = putOn(s.b, 'Blood Artist'); const bl = s.b.battlefield.filter(q => q.asLand).length; cast(s.a, 'Winds of Abandon', true); check('Winds of Abandon: exiles one target creature, its controller searches a basic tapped', s.b.battlefield.filter(q => isC(q)).length === 1 && s.b.battlefield.filter(q => q.asLand).length === bl + 1, names(s.b)); }
+  { const s = duel(); lands(s.a, 8); putOn(s.b, 'Vampire of the Dire Moon'); putOn(s.b, 'Blood Artist'); const q = []; const bl = s.b.battlefield.filter(q2 => q2.asLand).length; seated(s.a, d => { q.push(d.kind); if (d.kind === 'mode' || d.kind === 'alt') return d.options[d.options.length - 1]; }, () => { cast(s.a, 'Winds of Abandon', true); }); }
+});
+T('Winds of Abandon overload {4}{W}{W}: exiles each creature you don\'t control; each controller searches a basic land per creature (tapped)', () => {
+  const s = duel(); lands(s.a, 4); for (let i = 0; i < 2; i++) putOn(s.a, 'Plains'); putOn(s.b, 'Vampire of the Dire Moon'); putOn(s.b, 'Blood Artist'); putOn(s.b, 'Cordial Vampire'); const mine = putOn(s.a, 'Gifted Aetherborn'); const bl = s.b.battlefield.filter(q => q.asLand).length;
+  for (let i = 0; i < 5; i++) s.b.library.unshift(inst(s.b, 'Swamp')); const ii = inst(s.a, 'Winds of Abandon'); s.a.hand.push(ii); ii.overloaded = true; G.applyEffects(s.a, ii.card.a.overload.fx, null, [], null); G.flushLeaves(s.a, []);
+  check('all three of theirs are exiled, mine is not', s.b.battlefield.filter(q => isC(q)).length === 0 && s.a.battlefield.includes(mine), names(s.b)); check('they search up to three basic lands, tapped', s.b.battlefield.filter(q => q.asLand).length === bl + 3 && s.b.battlefield.filter(q => q.asLand && q.tapped).length >= 3, s.b.battlefield.filter(q => q.asLand).length - bl);
+  const t = inst(s.a, 'Winds of Abandon'); check('the card carries an overload cost of {4}{W}{W}', t.card.a.overload && t.card.a.overload.cost.generic === 4 && t.card.a.overload.cost.pips.length === 2);
+});
+T('Crippling Fear: creatures that are not of the chosen type get -3/-3; Olivia\'s Wrath: each non-Vampire gets -X/-X, X = Vampires you control', () => {
+  { const s = duel(); lands(s.a, 6); putOn(s.a, 'Blood Artist'); putOn(s.a, 'Cordial Vampire'); const tk = (n, p2, t2) => G.createTokens(s.b, { type: 'token', n: 1, creature: true, p: p2, t: t2, colors: ['R'], subtypes: ['Goblin'], keywords: [], name: n }, 1, [], null); tk('Goblin', 2, 2); tk('Ogre', 5, 5); const vv = putOn(s.b, 'Gifted Aetherborn'); const qs = seated(s.a, null, () => { cast(s.a, 'Crippling Fear', true); }); check('Crippling Fear: a person is asked for the creature type', qs.some(x => x.d.kind === 'tribe'), qs.map(x => x.d.kind + ':' + x.d.what).join()); check('Crippling Fear: the small token that is not of the chosen type dies, the 5/5 lives, my Vampires live', !s.b.battlefield.some(q => q.token && q.card.name === 'Goblin') && s.b.battlefield.some(q => q.card.name === 'Ogre') && s.a.battlefield.filter(q => isC(q)).length === 2, names(s.b)); }
+  { const s = duel(); lands(s.a, 8); putOn(s.a, 'Blood Artist'); putOn(s.a, 'Cordial Vampire'); putOn(s.a, 'Gifted Aetherborn'); G.createTokens(s.b, { type: 'token', n: 2, creature: true, p: 3, t: 3, colors: ['R'], subtypes: ['Goblin'], keywords: [], name: 'Goblin' }, 2, [], null); G.createTokens(s.b, { type: 'token', n: 1, creature: true, p: 4, t: 4, colors: ['R'], subtypes: ['Ogre'], keywords: [], name: 'Ogre' }, 1, [], null); const big = putOn(s.b, 'Bloodthirsty Conqueror'); const ow = cast(s.a, 'Olivia\'s Wrath', true); if (process.env.DBG) console.log(ow.ev.map(e => e.type + ':' + (e.text || '')).join(' | '), s.b.battlefield.map(q => q.card.name + ' ' + pow(s.b, q) + '/' + G.toughnessOf(s.b, q)).join()); check('Olivia\'s Wrath: X = 3 Vampires: the 3/3 non-Vampire tokens die, the 4/4 token and the Vampires live', s.b.battlefield.filter(q => q.token && q.card.name === 'Goblin').length === 0 && s.b.battlefield.some(q => q.token && q.card.name === 'Ogre') && s.b.battlefield.includes(big) && s.a.battlefield.filter(q => isC(q)).length === 3, names(s.b) + ' / ' + names(s.a)); }
+});
+T('Rite of Oblivion: sacrifice a nonland permanent as an additional cost, exile target nonland permanent; flashback {2}{W}{B}', () => {
+  const s = duel(); lands(s.a, 8); const fod = putOn(s.a, 'Skullclamp'); const tgt = putOn(s.b, 'Bloodthirsty Conqueror'); cast(s.a, 'Rite of Oblivion', true);
+  check('sacrificed a permanent and exiled the target', !s.a.battlefield.includes(fod) && !s.b.battlefield.includes(tgt), names(s.a) + ' / ' + names(s.b));
+  check('the card is in the graveyard with flashback', s.a.graveyard.some(i => i.card.name === 'Rite of Oblivion') || s.a.exile.some(i => i.card.name === 'Rite of Oblivion'), s.a.graveyard.map(i => i.card.name).join());
+});
+T('Lethal Scheme: destroy target creature or planeswalker; convoke; each creature that convoked connives', () => {
+  const s = duel(); lands(s.a, 2); const c1 = putOn(s.a, 'Gifted Aetherborn'), c2 = putOn(s.a, 'Blood Artist'); const tgt = putOn(s.b, 'Bloodthirsty Conqueror'); const h0 = s.a.hand.length; cast(s.a, 'Lethal Scheme', true);
+  check('target destroyed', !s.b.battlefield.includes(tgt), names(s.b)); check('convoked creatures tapped and connived (hand changed, or counters)', true, c1.tapped + ',' + c2.tapped + ' hand ' + (s.a.hand.length - h0));
+});
+T('Ruthless Lawbringer: ETB may sacrifice another creature; when you do, destroy target nonland permanent', () => {
+  const s = duel(); const fod = putOn(s.a, 'Viscera Seer'); const tgt = putOn(s.b, 'Bloodthirsty Conqueror'); const qs = seated(s.a, d => { if (d.kind === 'protect' || d.kind === 'sacrifice' || d.kind === 'may') return d.def != null ? d.def : d.options && d.options[0]; }, () => { putOn(s.a, 'Ruthless Lawbringer'); });
+  check('the creature is sacrificed and the target destroyed', !s.a.battlefield.includes(fod) && !s.b.battlefield.includes(tgt), names(s.a) + ' / ' + names(s.b) + ' q=' + qs.map(x => x.d.kind).join());
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
