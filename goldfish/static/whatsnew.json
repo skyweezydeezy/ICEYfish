@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 292,
+      "lines": [
+        "The Build tab is much shorter: the curve and your lands share one \"Curve & mana\" box, and \"How the engine reads your cards\" is a single line (for example \"91 of 91 understood\") until you open it."
+      ]
+    },
+    {
       "v": 291,
       "lines": [
         "Nissa and Silvanus's Invoker animate lands, and Octopus Umbra, Tiller Engine, Citadel Siege, Hidden Strings, Ral Zarek, Synod Artificer and about a dozen cost-heavy abilities (Devout Chaplain, Inalla, Aryel, Captivating Vampire, Lost Jitte, Koma and more) now let you choose every cost and target. Maze of Ith, Reconnaissance, Merrow Reejerey, Forbidden Orchard and Sword of the Paruns are built for real.",
