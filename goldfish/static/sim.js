@@ -432,6 +432,32 @@
     [f => f.type === 'wraithMass', /^then if you control nine or more wraiths, wraiths you control have base power and toughness 9\/9 until end of turn\.?$/i],          // Lord of the Nazgul
   ];
   // Teach commanders slice 3: whole-text readers that add an effect to what parseEffects read (returns true when it did)
+  // CT47 (tap queue, batch 2): whole-text readers for the "tap / untap target ..." effects of triggers, Saga chapters and loyalty abilities (tapMany / untapTargets, see applyEffects):
+  // a person chooses (up to N, none allowed when the text says "up to"), the autopilot taps the creature worth it; a hold is "doesn't untap during its controller's next untap step" (holdNext) or "for as long as you control ~" (holdBy)
+  function partCT47(text, fx) {
+    const t = text.trim().replace(/\s+/g, ' '); let m;
+    const IT = "(?:that creature|it|they|those creatures|each of those creatures)", SRC = "(?:~|this (?:saga|creature|artifact|enchantment|permanent))";
+    const TM = o => { fx.length = 0; fx.push(Object.assign({ type: 'tapMany', n: 1, upTo: false, side: 'opp', what: 'creature', whole47: true }, o)); return true; };
+    const HOLD = "(?:" + IT + " doesn't untap during its controller's untap step for as long as (?:you control " + SRC + "|" + SRC + " remains on the battlefield))";
+    const NEXT = "(?:" + IT + " (?:doesn't|don't) untap during (?:its|their) controller's next untap steps?)";
+    if (new RegExp("^tap up to one target creature\\. " + HOLD + "\\.?$", 'i').test(t)) return TM({ upTo: true, side: 'any', hold: 'src' });          // Merchant Raiders, Origin of Iron Man I
+    if (new RegExp("^tap target creature an opponent controls\\. " + HOLD + "\\.?$", 'i').test(t)) return TM({ hold: 'src' });          // Time of Ice I, II
+    if (new RegExp("^for each opponent, tap up to one target creature that player controls\\. " + NEXT + "\\.?$", 'i').test(t)) return TM({ upTo: true, perOpp: true, hold: 'next' });          // Juvenile Mist Dragon
+    if (/^for each opponent, tap up to one target creature that player controls\.?$/i.test(t)) return TM({ upTo: true, perOpp: true });          // Hammers of Moradin
+    if (/^tap target creature an opponent controls\. goad it\.?$/i.test(t)) return TM({ goad: true });          // Oceanus Dragon
+    if (/^tap target creature an opponent controls\.?$/i.test(t)) return TM({});          // Lossarnach Captain, Court Street Denizen
+    if (new RegExp("^tap target creature (?:an opponent controls|defending player controls)\\. " + NEXT + "\\.?$", 'i').test(t)) return TM({ hold: 'next' });          // Niblis of Frost, Sharktocrab
+    if (new RegExp("^tap target nonland permanent an opponent controls\\. " + NEXT + "\\.?$", 'i').test(t)) return TM({ what: 'nonland', hold: 'next' });          // Junk Winder
+    if (/^tap up to four target permanents\.?$/i.test(t)) return TM({ n: 4, upTo: true, side: 'any', what: 'permanent' });          // Elder Deep-Fiend
+    if (new RegExp("^tap all nonland permanents target opponent controls\\. " + NEXT + "\\.?$", 'i').test(t)) return TM({ all: true, what: 'nonland', hold: 'next' });          // Kiora Bests the Sea God II
+    if (new RegExp("^tap up to two target nonland permanents\\. " + NEXT + "\\.?$", 'i').test(t)) return TM({ n: 2, upTo: true, side: 'any', what: 'nonland', hold: 'next' });          // Tamiyo, Field Researcher -2
+    if (/^tap target creature defending player controls\.?$/i.test(t)) return TM({ defending: true });          // Captain America's Shield, Elite Scaleguard
+    if (/^tap target creature that player controls and goad it\.?$/i.test(t)) return TM({ defending: true, goad: true });          // Karazikar
+    if ((m = t.match(/^tap target creature defending player controls\. if that creature has greater power than (?:~|this creature), put a number of \+1\/\+1 counters on (?:~|this creature) equal to the difference\.?$/i))) return TM({ defending: true, cmpPower: true });          // Conformer Shuriken
+    if (/^untap target permanent\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'untapTargets', n: 1, what: 'permanent', whole47: true }); return true; }          // Kiora, Behemoth Beckoner -1
+    if (/^untap up to one target creature\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'untapTargets', n: 1, what: 'creature', upTo: true, whole47: true }); return true; }          // Tyvar, Jubilant Brawler +1
+    return false;
+  }
   function partTC3(text, fx) {
     const t = text.trim(); let rep = false;
     if (/^create a 3\/3 black wraith creature token with menace\. then if you control nine or more wraiths, wraiths you control have base power and toughness 9\/9 until end of turn\.?$/i.test(t) && fx.length && fx[0].type === 'token') { fx.push({ type: 'wraithMass', min: 9, p: 9, t: 9 }); rep = true; }          // Lord of the Nazgul
@@ -455,7 +481,7 @@
   }
   function parseEffectsWhole(text) {
     const r = parseEffects(text);
-    if (!r.fx.length || WHOLE_READ.test(String(text).trim()) || r.fx.some(f => f.gj) || WHOLE_AO.test(String(text).trim())) return r;          // f.gj: CT34 reads the whole text into one effect
+    if (!r.fx.length || WHOLE_READ.test(String(text).trim()) || r.fx.some(f => f.gj || f.whole47) || WHOLE_AO.test(String(text).trim())) return r;          // f.gj: CT34 reads the whole text into one effect
     const parts = [];
     for (const s of String(text).replace(/\([^)]*\)/g, '').split(/(?<=[.!?]["”]?)\s+(?=[A-Z~"“•{(])/)) {
       const t = s.trim(); if (!t) continue;
@@ -935,6 +961,7 @@
     if (parseS(text, fx)) neutral = false;
     if (partAO(text, fx)) neutral = false;          // T-145 part S
     if (partTC3(text, fx)) neutral = false;          // Teach commanders slice 3
+    if (partCT47(text, fx)) neutral = false;          // CT47: tap / untap target ...
     return { fx, neutral, approx };
   }
   const CRIME_RE = /\btarget (?:opponent|player)\b|\bany target\b|\btarget [^.]*?(?:an opponent controls|you don't control)|\btarget [^.]*?opponent's graveyard/i;
@@ -1573,7 +1600,9 @@
         if (/^whenever you cast a dragon creature spell from your graveyard, it gains "when ~ dies, exile it\."$/i.test(line)) { rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Rivaz of the Claw (the Dragon is not exiled when it dies)
         if (/^[−-]10: you get an emblem with "you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant\."$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }          // Teferi, Temporal Archmage (the autopilot uses loyalty in its own main phase)
         if (/^\{3\}\{g\}\{g\}: monstrosity x, where x is the number of counters among creatures you control\.?$/i.test(line)) { a.monstrosity = { cost: parseCost('{3}{G}{G}'), n: 'COUNTERS' }; rec.status = 'ok'; continue; }          // Maester Seymour
-        if (/^(?:eerie — whenever ~ or another enchantment you control enters and whenever you fully unlock a room, tap up to one target creature and put a stun counter on it|whenever ~ deals combat damage to a player, exile the top seven cards of that player's library, then put a creature card from among them onto the battlefield under your control)\.?$/i.test(raw.replace(new RegExp((card.name || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '~'))) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Fear of Sleep Paralysis (an opponent's creature), Lord of the Void (an opponent's library)
+        if (/^eerie — whenever ~ or another enchantment you control enters and whenever you fully unlock a room, tap up to one target creature and put a stun counter on it\.?$/i.test(raw.replace(new RegExp((card.name || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '~'))) { const fx47 = () => [{ type: 'tapMany', n: 1, upTo: true, side: 'any', what: 'creature', stun: true, whole47: true }]; a.triggers.push({ kinds: ['etb'], fx: fx47(), text: raw }, { kinds: ['permEtb'], other: true, nontoken: false, filter: 'enchantment', fx: fx47(), text: raw }); rec.status = 'ok'; continue; }          // Fear of Sleep Paralysis (CT47; the engine has no Rooms, so "fully unlock a Room" cannot happen)
+        if (/^stun counters can't be removed from permanents your opponents control\.?$/i.test(line)) { a.stunLock = true; rec.status = 'ok'; continue; }          // Fear of Sleep Paralysis: see untapStep (the counter stays, the permanent stays tapped)
+        if (/^(?:whenever ~ deals combat damage to a player, exile the top seven cards of that player's library, then put a creature card from among them onto the battlefield under your control)\.?$/i.test(raw.replace(new RegExp((card.name || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '~'))) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Fear of Sleep Paralysis (an opponent's creature), Lord of the Void (an opponent's library)
       }
       // ---- Teach commanders slice 5 (TC5): the owner's commander list, lines 201-250
       { const TR = (kinds, fx, extra, st) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = st || 'ok'; if (st === 'partial') rec.tag = 'approx'; };
@@ -1702,6 +1731,9 @@
           if (/^when ~ enters, tap all creatures target opponent controls\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tapOpp', what: 'all' }], text: raw }); MIRX(); continue; }          // Tempest Caller (CT45: the opponent is chosen in a pod: trigOpp)
           if (/^whenever ~ attacks, you may pay \{8\}\. if you do, tap up to eight target permanents\. those permanents don't untap during their controllers' next untap steps\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'payThen', cost: parseCost('{8}'), costText: '{8}', then: [{ type: 'tapMany', n: 8, upTo: true, side: 'any', what: 'permanent', hold: 'next' }] }], text: raw }); MIRX(); continue; }          // Lorthos, the Tidemaker (CT45)
           if (/^when ~ becomes monstrous, tap up to four target creatures\. those creatures don't untap during their controllers' untap steps for as long as you control ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['monstrous'], fx: [{ type: 'tapMany', n: 4, upTo: true, side: 'any', what: 'creature', hold: 'src' }], text: raw }); MIRX(); continue; }          // Shipbreaker Kraken (CT45)
+          if (/^whenever a creature you control with a \+1\/\+1 counter on it attacks, tap target creature defending player controls\.?$/i.test(line)) { a.triggers.push({ kinds: ['attackAny'], counterAtk: true, once: false, fx: [{ type: 'tapMany', n: 1, upTo: false, side: 'opp', what: 'creature', defending: true, whole47: true }], text: raw }); MIRX(); continue; }          // Elite Scaleguard (CT47)
+          if (/^whenever you attack a player, tap target creature that player controls and goad it\.?$/i.test(line)) { a.triggers.push({ kinds: ['attackAny'], once: true, fx: [{ type: 'tapMany', n: 1, upTo: false, side: 'opp', what: 'creature', defending: true, goad: true, whole47: true }], text: raw }); MIRX(); continue; }          // Karazikar, the Eye Tyrant (CT47): once for the player attacked
+          if (/^equipped creature has "whenever ~ attacks, tap target creature defending player controls\. if that creature has greater power than ~, put a number of \+1\/\+1 counters on ~ equal to the difference\."$/i.test(line)) { a.triggers.push({ kinds: ['equippedAttack'], fx: [{ type: 'tapMany', n: 1, upTo: false, side: 'opp', what: 'creature', defending: true, cmpPower: true, whole47: true }], text: raw }); MIRX(); continue; }          // Conformer Shuriken (CT47): the equipped creature is the subject
           if (/^exile all opponents' graveyards\. you may cast spells from among those cards this turn, and mana of any type can be spent to cast them\. at the beginning of the next end step, if any of those cards remain exiled, return them to their owners' graveyards\.?$/i.test(line)) { a.spellFx.push({ type: 'mnemonic' }); MIRX(); continue; }          // Mnemonic Betrayal
           if (/^at the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent\./i.test(line)) { a.oathDruids = true; MIRX(); continue; }          // Oath of Druids (oathOfDruids)
           if (/^\{t\}, sacrifice a treasure: goad target creature\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: true, sacTreasure: true, autoGate: 'never', fx: [{ type: 'goad' }], text: raw }); MIRX(); continue; }          // Glóin, Dwarf Emissary (a person's ability)
@@ -2527,7 +2559,7 @@
         if ((lm = line.match(/^nonbasic lands are (mountains|islands|forests|swamps|plains)\.?$/i))) { a.statics.moon = { mountains: 'R', islands: 'U', forests: 'G', swamps: 'B', plains: 'W' }[lm[1].toLowerCase()]; rec.status = 'ok'; continue; }          // Blood Moon, Magus of the Moon, Harbinger of the Seas
         if ((lm = line.match(/^((?:artifacts|creatures|lands|nonbasic lands)(?:,? (?:and )?(?:artifacts|creatures|lands|nonbasic lands))*) your opponents control enter tapped\.?$/i))) { const w = lm[1].toLowerCase(); a.oppEntersTapped = { artifact: /artifacts/.test(w), creature: /creatures/.test(w), land: /(^|[ ,])lands/.test(w.replace(/nonbasic lands/, '')), nonbasic: /nonbasic lands/.test(w) }; MIRL(); continue; }          // Kismet, Blind Obedience, Thalia, Archon of Emeria
         if (/^whenever an opponent taps a land for mana, that land doesn't untap during its controller's next untap step/i.test(line)) { a.vorinclex = true; MIRL(); continue; }          // Vorinclex, Voice of Hunger
-        if ((lm = line.match(/^((?:\{[^}]+\})+), \{t\}: tap target land\.?$/i))) { a.portTap = parseCost(lm[1].replace(/\{T\}/gi, '')); MIRL(); continue; }          // Rishadan Port
+        if ((lm = line.match(/^((?:\{[^}]+\})+), \{t\}: tap target land\.?$/i))) { a.portTap = parseCost(lm[1].replace(/\{T\}/gi, '')); a.activated.push({ cost: parseCost(lm[1].replace(/\{T\}/gi, '')), tap: true, gate: 'personUntap', autoGate: 'never', fx: [{ type: 'tapMany', n: 1, upTo: false, side: 'any', what: 'land' }], text: raw, need: { n: 1, what: 'land', dir: 'tap', side: 'any' } }); MIRL(); continue; }          // Rishadan Port
         if (/^at the beginning of each of your main phases, if you haven't added mana with this ability this turn, you may add x mana of any one color, where x is the number of islands target opponent controls/i.test(line)) { a.carpet = true; MIRL(); continue; }          // Carpet of Flowers
         if (/^as ~ enters, choose a number\.?$/i.test(line) && /noncreature spells with mana value equal to the chosen number can't be cast/i.test(text)) { rec.status = 'ok'; continue; }
         if (/^noncreature spells with mana value equal to the chosen number can't be cast/i.test(line)) { a.prelate = true; rec.status = 'ok'; continue; }          // Sanctum Prelate: the number is chosen to hurt the other player (none against a goldfish)
@@ -2855,7 +2887,15 @@
       { let mu;                                                                                     // untap a mana permanent for a price: Voltaic Key, Thousand-Year Elixir, Staff of Domination, Minamo
         { let tm2;          // CT45: a person's "tap target ..." abilities (the autopilot has no use for them: gate personUntap)
           const TAPAB = (cost, tapIt, what, side, extraNeed, extraFx) => { a.activated.push({ cost: cost ? parseCost(cost) : { generic: 0, pips: [], x: 0 }, tap: !!tapIt, gate: 'personUntap', autoGate: 'never', fx: (extraFx || []).concat([{ type: 'tapMany', n: 1, upTo: false, side, what }]), text: raw, need: Object.assign({ n: 1, what, dir: 'tap', side }, extraNeed || {}) }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; };
-          if (/^\{t\}: tap target permanent\. activate only if you control eight or more lands\.?$/i.test(line)) { TAPAB('', true, 'permanent', 'any', { lands: 8 }); continue; }          // Kelpie Guide
+          if (/^\{t\}: tap target permanent\. activate only if you control eight or more lands\.?$/i.test(line)) { TAPAB('', true, 'permanent', 'any', { lands: 8 }); continue; }
+          // CT47: more tap abilities (costs are paid as the ability is activated: mana, {T}, life, energy; a person chooses the target, locked on activation)
+          { let tc;
+            if ((tc = line.match(/^((?:\{[^t}][^}]*\})+)?(?:, )?(\{t\})?(?:, )?(?:pay (1 life|\{e\}\{e\}|\{e\}))?: tap (another )?target (land|nonland permanent|creature without flying|creature)\.?$/i)) && (tc[1] || tc[2])) {
+              const W = { 'land': 'land', 'nonland permanent': 'nonland', 'creature without flying': 'creature nofly', 'creature': 'creature' }[tc[5].toLowerCase()], P = tc[3] ? tc[3].toLowerCase() : '', xfx = P === '1 life' ? [{ type: 'costLife', n: 1 }] : P ? [{ type: 'costEnergy', n: P.length / 3 }] : [], need = P === '1 life' ? { life: 1 } : P ? { energy: P.length / 3 } : {};
+              a.activated.push({ cost: tc[1] ? parseCost(tc[1].toUpperCase()) : { generic: 0, pips: [], x: 0 }, tap: !!tc[2], gate: 'personUntap', autoGate: 'never', fx: xfx.concat([{ type: 'tapMany', n: 1, upTo: false, side: 'any', what: W, other: !!tc[4] }]), text: raw, need: Object.assign({ n: 1, what: W, dir: 'tap', side: 'any', other: !!tc[4] }, need) }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }
+            if (!/^\{(\d|u)\}, \{t\}: untap target (artifact|creature|legendary permanent)\.?$/i.test(line) && ((tc = line.match(/^((?:\{[^t}][^}]*\})+)?(?:, )?\{t\}: untap (another )?target (artifact or creature|artifact|creature|land|elf|forest|legendary creature you control|creature or land you control|creature that has an activated ability with \{t\} in its cost)\.?$/i)) || (tc = line.match(/^()()\{t\}: untap target (forest)\.?$/i)))) {
+              const W0 = tc[3].toLowerCase(), mine = /you control$/.test(W0), W = /^creature that has/.test(W0) ? 'tapab' : W0.replace(/ you control$/, '');
+              a.activated.push(untapAb(tc[1] ? tc[1].toUpperCase() : '', true, raw, W, 1, !!tc[2], mine)); rec.status = 'ok'; continue; } }          // Kelpie Guide
           if (/^\{t\}, collect evidence 3: tap target creature you don't control\.?$/i.test(line)) { TAPAB('', true, 'creature', 'opp', { evidence: 3 }, [{ type: 'collectEvidence', n: 3 }]); continue; }          // Forensic Researcher
         }
         if ((mu = line.match(/^\{(\d|u)\}, \{t\}: untap target (artifact|creature|legendary permanent)\.?$/i))) { a.untapper = { what: mu[2].split(' ')[0].toLowerCase(), cost: /u/i.test(mu[1]) ? 1 : +mu[1] }; a.activated.push(untapAb('{' + mu[1].toUpperCase() + '}', true, raw, mu[2].toLowerCase(), 1, false)); rec.status = 'ok'; continue; }
@@ -10582,10 +10622,11 @@
           if (g.dry) break;
           const L = lockRec ? null : tgtLock(g, f);          // the targets were chosen as the ability went on the stack (abilityTargets); at resolution each must still be legal (608.2b)
           const sName = source ? source.card.name : 'Tap', W = f.what || 'creature', N = f.n || 1;
-          const all = tuPool(g, 'tap', f.side || 'any', W), groups = f.perOpp ? otherPlayers(g).filter(o => !o.dead).map(o => all.filter(x => x.o === o)) : [all];
+          const all = tuPool(g, 'tap', f.side || 'any', W).filter(x => !(f.other && x.q === source)).filter(x => !(f.defending && g.opp && x.o !== g && x.o !== g.opp)), groups = f.all ? [all.filter(x => x.o === g.opp && x.o !== g)] : f.perOpp ? otherPlayers(g).filter(o => !o.dead).map(o => all.filter(x => x.o === o)) : [all];
           const score = x => x.o === g ? -1 : (f.stun ? 2 + Math.max(0, threat(x.o, g, x.q)) / 4 - (x.q.tapped ? 2 : 0) : tuTapWorth(g, x.o, x.q));
           const taken = [];
-          if (L) { for (const x of L.ts) { const o = holderOf(g, x.q); if (o && lockLegal(g, x.q, f)) taken.push({ o, q: x.q }); else ev.push({ type: 'note', text: `${x.q.card.name} is no longer a legal target`, source }); } }
+          if (f.all) { if (lockRec) break; for (const q of g.opp ? g.opp.battlefield : []) if (!q.phased && (W !== 'nonland' || !q.asLand)) taken.push({ o: g.opp, q }); }          // CT47: "tap all nonland permanents target opponent controls" (Kiora Bests the Sea God): the opponent is the target, not each permanent
+          else if (L) { for (const x of L.ts) { const o = holderOf(g, x.q); if (o && lockLegal(g, x.q, f)) taken.push({ o, q: x.q }); else ev.push({ type: 'note', text: `${x.q.card.name} is no longer a legal target`, source }); } }
           else for (const pool of groups) {
             if (!pool.length) continue;
             const ranked = pool.map((x, i) => ({ x, i, sc: score(x) })).sort((a, b) => b.sc - a.sc || a.i - b.i);
@@ -10595,8 +10636,9 @@
           }
           if (lockRec) { lockRec.map.set(f, { ts: taken.map(x => ({ q: x.q })) }); taken.forEach(x => lockRec.taken.add(x.q)); break; }
           for (const { o, q } of taken) {
-            if (tgtGo(g, source, q, ev)) continue;
+            if (!f.all && tgtGo(g, source, q, ev)) continue;
             const was = q.tapped; q.tapped = true; touch(o); if (!was) tapEvent(o, q, ev);
+            if (f.cmpPower && subject && g.battlefield.includes(subject)) { const d = powerOf(o, q) - powerOf(g, subject); if (d > 0) addCounters(g, subject, '+1/+1', d, ev, source); }          // Conformer Shuriken: the equipped creature gets counters equal to how much more power that creature has
             if (f.stun) q.stun = (q.stun || 0) + 1;
             if (f.goad) q.goaded = turnSeq(g) + 1;
             if (f.draw) q.kangDraw = { who: g, until: turnSeq(g) + 1 };
@@ -10656,13 +10698,16 @@
           const N = f.n || 1, sName = source ? source.card.name : (f.name || 'Untap');
           const pool = tuPool(g, 'untap', f.mine ? 'own' : 'any', null).filter(x => untapMatch(g, x.q, f.what) && !(f.other && x.q === source));
           if (L) { for (const x of L.ts) { if (!x.q || !holderOf(g, x.q) || !lockLegal(g, x.q, f)) { ev.push({ type: 'note', text: `${x.q ? x.q.card.name : 'The target'} is no longer a legal target`, source }); continue; } const was = x.q.tapped; x.q.tapped = false; touch(holderOf(g, x.q)); ev.push({ type: 'note', text: `${sName}: untapped ${x.q.card.name}${was ? '' : ' (it was not tapped)'}`, source }); } break; }
-          if (pool.length < N) { ev.push({ type: 'note', text: `${sName}: not enough legal targets`, source }); break; }
+          const upTo = !!f.upTo;          // CT47: "untap up to one target creature" (Tyvar): a person may choose none, the autopilot untaps only what is worth it
+          if (!upTo && pool.length < N) { ev.push({ type: 'note', text: `${sName}: not enough legal targets`, source }); break; }
           const ranked = pool.map((x, i) => ({ x, i, sc: x.o === g ? tuUntapWorth(g, x.q) : -1 })).sort((a1, b1) => b1.sc - a1.sc || a1.i - b1.i);
-          let ps = ranked.slice(0, N).map(r => r.x.q);
-          if (g.ask && pool.length > N) { const pk = decide(g, { kind: 'target', what: 'untapTargets', multi: true, pick: N, upTo: false, options: pool.map(x => x.q), def: ps, f, source }); if (Array.isArray(pk) && pk.length === N) ps = pk; }
+          let ps = ranked.filter(r => !upTo || r.sc > 0.1).slice(0, N).map(r => r.x.q);
+          if (g.ask && (pool.length > N || upTo)) { const pk = decide(g, { kind: 'target', what: 'untapTargets', multi: true, pick: N, upTo, min: upTo ? 0 : N, options: pool.map(x => x.q), def: ps, f, source }); if (Array.isArray(pk) && (upTo ? pk.length <= N : pk.length === N)) ps = pk; }
           if (lockRec) { lockRec.map.set(f, { ts: ps.map(q => ({ q })) }); ps.forEach(q => lockRec.taken.add(q)); break; }
           for (const q of ps) { const x = pool.find(y => y.q === q); if (!x || tgtGo(g, source, q, ev)) continue; const was = q.tapped; q.tapped = false; touch(x.o); ev.push({ type: 'note', text: `${sName}: untapped ${q.card.name}${was ? '' : ' (it was not tapped)'}`, source }); }
           break; }
+        case 'costLife': { if (g.dry || lockRec) break; g.life -= f.n || 1; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid ${f.n || 1} life as the cost`, source }); checkDeath(g, ev); break; }          // CT47: "Pay 1 life" in an activation cost (Ring of the Lucii): paid as the ability is activated
+        case 'costEnergy': { if (g.dry || lockRec) break; payEnergy(g, f.n || 1); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid ${f.n || 1} energy as the cost`, source }); break; }          // CT47: "Pay {E}" (Solstice Zealot, Bespoke Battlewagon)
         case 'collectEvidence': {          // CT45: Forensic Researcher: "collect evidence N" is part of the cost: exile cards with total mana value N or more from your graveyard (a person chooses, else the fewest and cheapest to spare)
           if (g.dry || lockRec) break;
           const N = f.n || 1, pool = g.graveyard.slice(); if (pool.reduce((t, i) => t + (i.card.a.mv || 0), 0) < N) break;
@@ -14829,9 +14874,9 @@ g.actSeq = (g.actSeq || 0) + 1;
 
   // CT42 (tapUntap): the legal targets as {o, q} (o = the permanent's controller). Untap your own permanent (shroud stops even you) or tap an opponent's (hexproof, shroud, protection and Skrelv's color hexproof stop it); side 'any' (Pestermite) allows both.
   function tuPool(g, _dir, side, what) {
-    const out = [], ok = q => what !== 'creature' || isCreaturePerm(q);
-    if (side !== 'opp') for (const q of g.battlefield) if (!q.phased && !q._sacrificing && !hasKw(g, q, 'shroud') && ok(q)) out.push({ o: g, q });
-    if (side !== 'own') for (const o of otherPlayers(g)) for (const q of o.battlefield) if (!q.phased && targetable(o, q) && ok(q)) out.push({ o, q });
+    const out = [], ok = (o, q) => (what !== 'creature' && what !== 'creature nofly' || isCreaturePerm(q)) && (what !== 'nonland' || !q.asLand) && (what !== 'land' || !!q.asLand) && (what !== 'creature nofly' || !hasKw(o, q, 'flying'));          // CT47: 'nonland' (Junk Winder, Ring of the Lucii), 'land' (Rishadan Port), 'creature nofly' (Verity Circle)
+    if (side !== 'opp') for (const q of g.battlefield) if (!q.phased && !q._sacrificing && !hasKw(g, q, 'shroud') && ok(g, q)) out.push({ o: g, q });
+    if (side !== 'own') for (const o of otherPlayers(g)) for (const q of o.battlefield) if (!q.phased && targetable(o, q) && ok(o, q)) out.push({ o, q });
     return out;
   }
   // worth of untapping q for its controller (mana now, a creature that can attack or block again) and of tapping an opponent's q (their best blocker or attacker, else their best mana source)
@@ -14840,11 +14885,17 @@ g.actSeq = (g.actSeq || 0) + 1;
   // CT45: "artifact creature", "legendary permanent" ...: does q fit the kind an untap or tap cost names
   function untapMatch(g, q, what) {
     const w = String(what || 'permanent'), a = q.card.a;
+    if (w === 'tapab') return isCreaturePerm(q) && ((a.activated || []).some(x => x.tap) || (!!q.produce && !a.noTapMana));          // CT47: Magewright's Stone: a creature with an activated ability with {T} in its cost (a mana ability counts)
+    if (w === 'artifact or creature') return a.isArtifact || isCreaturePerm(q);          // Aphetto Alchemist
+    if (w === 'creature or land') return isCreaturePerm(q) || !!q.asLand;          // Saryth
+    if (w === 'forest' || w === 'elf') return w === 'forest' ? (!!q.asLand && matchesFilter(q.card, 'forest')) : matchesFilter(q.card, 'elf');          // Arbor Elf (a Forest land), Wirewood Lodge (an Elf)
     return (/legendary/.test(w) ? a.isLegendary : true) && (/artifact/.test(w) ? a.isArtifact : true) && (/creature/.test(w) ? isCreaturePerm(q) : true) && (/\bland\b/.test(w) ? q.asLand : true);
   }
   // why a person's untap ability cannot be used now (null when it can): its targets and the permanents it taps as a cost must exist
   function untapNeed(g, p, ab) {
     const nd = ab.need; if (!nd || nd.self) return nd && nd.self && !p.tapped ? 'it is not tapped' : null;
+    if (nd.life && g.life < nd.life) return 'you cannot pay the life';
+    if (nd.energy && (g.energy || 0) < nd.energy) return 'you have not enough energy';
     if (nd.lands && g.battlefield.filter(q => q.asLand && !q.phased).length < nd.lands) return `you control fewer than ${nd.lands} lands`;
     if (nd.evidence && g.graveyard.reduce((t, i) => t + (i.card.a.mv || 0), 0) < nd.evidence) return `your graveyard has less than ${nd.evidence} total mana value`;
     if (nd.tapN && g.battlefield.filter(q => !q.tapped && !q.phased && untapMatch(g, q, nd.tapWhat)).length < nd.tapN) return 'it needs two untapped artifacts';
@@ -15222,7 +15273,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       add(ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), ab.text.split(':')[0], why || (ab.tap ? (() => { p.tapped = true; const r = payWhy(c); p.tapped = false; return r; })() : payWhy(c)), ev => {
         let X = xs; if ((xs > 1 || (ab.xZero && xs >= 1)) && g.ask) { const opts = []; for (let k = ab.xZero ? 0 : 1; k <= xs; k++) opts.push(k); X = decide(g, { kind: 'x', options: opts, def: xs, source: p }); }          // {X} in the cost: you choose X
         let xcDone = null; if (ab.xc) { xcDone = xcPay(g, p, ab, ev); if (!xcDone) return; }          // TC1: an extra cost (tap a Wizard, discard, sacrifice artifacts) is chosen before the rest is paid
-        const costFx = ab.fx.filter(f => f.type === 'tapCost' || f.type === 'collectEvidence'), effFx = costFx.length ? ab.fx.filter(f => !costFx.includes(f)) : ab.fx;          // CT45: Clock of Omens' "tap two untapped artifacts", Forensic Researcher's "collect evidence 3" are costs: paid now, not when the ability resolves
+        const costFx = ab.fx.filter(f => f.type === 'tapCost' || f.type === 'collectEvidence' || f.type === 'costLife' || f.type === 'costEnergy'), effFx = costFx.length ? ab.fx.filter(f => !costFx.includes(f)) : ab.fx;          // CT45: Clock of Omens' "tap two untapped artifacts", Forensic Researcher's "collect evidence 3" are costs: paid now, not when the ability resolves
         if (costFx.length) applyEffects(g, costFx, p, ev, null);
         if (ab.tap) p.tapped = true;
         const prev = g._payFor; g._payFor = { abilityOf: p }; pay(g, ab.cost.x ? { generic: c0.generic + X * ab.cost.x, pips: c0.pips, x: 0, wb: ab.wb } : c); g._payFor = prev;
@@ -16895,12 +16946,13 @@ g.actSeq = (g.actSeq || 0) + 1;
   function untapStep(g, ev) {
     if (!g.dry) otherUntaps(g);
     const locks = g.dry ? [] : activeLocks(g);
-    const stunned = new Set(); g.battlefield.forEach(p => { if (p.stun > 0 && p.tapped) { p.stun--; stunned.add(p); } });          // a stun counter is removed instead of untapping
-    const vors = new Set(); g.battlefield.forEach(p => { if (p.vorSkip) { p.vorSkip = false; if (p.tapped) vors.add(p); } });          // Vorinclex: tapped for mana last turn, it stays tapped
+    const stasisNow = !g.dry && locks.some(x => x.L.stasis);          // a skipped untap step (Stasis) does not use up "next untap step", a stun counter or Vorinclex's hold (CT47: stun counters and vorSkip were consumed while the step was skipped)
+    const stunKept = !g.dry && otherPlayers(g).some(o => o.battlefield.some(q => q.card.a.stunLock && !q.phased));          // Fear of Sleep Paralysis: an opponent's stun counters on your permanents are never removed
+    const stunned = new Set(); g.battlefield.forEach(p => { if (p.stun > 0 && p.tapped && !stasisNow) { if (!stunKept) p.stun--; stunned.add(p); } });          // a stun counter is removed instead of untapping
+    const vors = new Set(); g.battlefield.forEach(p => { if (p.vorSkip && !stasisNow) { p.vorSkip = false; if (p.tapped) vors.add(p); } });          // Vorinclex: tapped for mana last turn, it stays tapped
     const held = new Set(); tableHas(g, 'auraNoUntap') && g.battlefield.forEach(q => { if (q.card.a.auraNoUntap && q.attachedTo != null) held.add(q.attachedTo); });
     { const mk = bothSides(g).reduce((m, q) => q.card.a.meekstone ? Math.min(m, q.card.a.meekstone) : m, 99); if (mk < 99 && !g.dry) g.battlefield.forEach(q => { if (isCreaturePerm(q) && powerOf(g, q) >= mk) held.add(q.iid); }); }          // Meekstone          // Dance of the Dead: the enchanted creature stays tapped
-    const landHold = !g.dry && g.noLandUntap; if (landHold) g.noLandUntap = false;          // Hazoret's Undying Fury: lands stay tapped through this untap step
-    const stasisNow = !g.dry && locks.some(x => x.L.stasis);          // a skipped untap step (Stasis) does not use up "next untap step"
+    const landHold = !g.dry && g.noLandUntap; if (landHold && !stasisNow) g.noLandUntap = false;          // Hazoret's Undying Fury: lands stay tapped through this untap step
     g.battlefield.forEach(p => { if (p.holdNext && !stasisNow) { p.holdNext = false; if (p.tapped) held.add(p.iid); } if (p.holdBy) { if (p.holdBy.o.battlefield.includes(p.holdBy.src)) held.add(p.iid); else p.holdBy = null; } });          // CT45: Lorthos (the next untap step), Shipbreaker Kraken (while its controller keeps it)
     const can = p => !p.card.a.noUntap && p.exerted !== g.turn && !stunned.has(p) && !vors.has(p) && !held.has(p.iid) && !(landHold && p.asLand);                                           // an exerted permanent (Arena of Glory) stays tapped
     if (!locks.length) { g.battlefield.forEach(p => { if (can(p)) p.tapped = false; }); return; }
@@ -17451,7 +17503,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (t.minAttackers && attackers.length < t.minAttackers) continue;
         if (t.tokenAtk && !attackers.some(p => p.token)) continue;          // rules batch 82: Neyali, Suns' Vanguard (one or more tokens attack)
         if (t.minTotalPower && attackers.reduce((sum, p) => sum + Math.max(0, powerOf(g, p)), 0) < t.minTotalPower) continue;          // rules batch 78: Ugin's Mastery (total power of the attackers)
-        for (let k = 0; k < atkM; k++) { if (t.once) { if (!t.filter || attackers.some(p => matchesFilter(p.card, t.filter))) fire(g, t, q, ev, null); } else attackers.forEach(p => { if (!(t.notSelf && p === q) && (!t.filter || matchesFilter(p.card, t.filter)) && (!t.cmdr || p.card.commander) && !(t.maxPow != null && powerOf(g, p) > t.maxPow)) fire(g, t, q, ev, p); }); }          // General Kreat: once, when one or more Goblins attack
+        for (let k = 0; k < atkM; k++) { if (t.once) { if (!t.filter || attackers.some(p => matchesFilter(p.card, t.filter))) fire(g, t, q, ev, null); } else attackers.forEach(p => { if (!(t.notSelf && p === q) && (!t.filter || matchesFilter(p.card, t.filter)) && (!t.cmdr || p.card.commander) && !(t.maxPow != null && powerOf(g, p) > t.maxPow) && !(t.counterAtk && !(p.counters > 0))) fire(g, t, q, ev, p); }); }          // General Kreat: once, when one or more Goblins attack
       }
       settle(g, ev);          // attack triggers resolve before blockers and damage (tokens they make attacking join below)
       if (g._extraAtk && g._extraAtk.length) for (const r of g._extraAtk.splice(0)) if (g.battlefield.includes(r)) attackers.push(r);          // Kari Zev's Ragavan enters attacking
