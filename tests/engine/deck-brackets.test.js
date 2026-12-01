@@ -14,7 +14,7 @@ check('with at least 20,000 goldfish games each and 20,000 matches (decks not ye
   Math.min(...doc.decks.map(v => v.goldfish.games)) + ' / ' + Math.min(...doc.decks.filter(v => v.field).map(v => v.field.games)));
 check('engine errors stay under 0.1% of the games', doc.decks.every(v => v.goldfish.errors + (v.field ? v.field.errors : 0) <= 0.001 * (v.goldfish.games + (v.field ? v.field.games : 0))));
 const checked = decks.filter(L => /^\/\/ Checked by ICEYfish/m.test(L.text));
-check('the checked decks carry exactly one check line, right under the bracket line', checked.every(L => { const ls = L.text.split('\n'), i = ls.findIndex(l => /^\/\/ Checked by ICEYfish/.test(l)); return ls.filter(l => /^\/\/ Checked by ICEYfish/.test(l)).length === 1 && (!L.cmdr || /^\/\/ Bracket \d$/.test(ls[i - 1])); }), checked.length + ' decks');
+check('the checked decks carry exactly one check line, right under the bracket line', checked.every(L => { const ls = L.text.split(/\r?\n/), i = ls.findIndex(l => /^\/\/ Checked by ICEYfish/.test(l)); return ls.filter(l => /^\/\/ Checked by ICEYfish/.test(l)).length === 1 && (!L.cmdr || /^\/\/ Bracket \d$/.test(ls[i - 1])); }), checked.length + ' decks');
 check('the deck parser ignores the check line (card counts unchanged)', checked.every(L => Source.parseDecklist(L.text).reduce((s, e) => s + e.qty, 0) === (index.find(d => d.file === L.d.file) || {}).cards));
 const off = checked.filter(L => L.cmdr).filter(L => { const v = doc.decks.find(x => x.file === L.d.file); return !v || L.d.bracket !== v.verified; });
 check('each checked Commander deck is filed under its verified bracket (deck file and index)', off.length === 0, off.map(L => L.d.file).join(', ') || undefined);
