@@ -442,7 +442,7 @@
     return pick;
   }
   // a pick is an option number when it names one: anything else from the other device is the autopilot's choice
-  const optionPick = (q, pick) => (pick === 'auto' || pick === 'none' || (Number.isInteger(pick) && pick >= 0 && pick < q.options.length) ? pick : 'auto');
+  const optionPick = (q, pick) => (pick === 'auto' || pick === 'none' || (pick === 'cancel' && q.cancel) || (Number.isInteger(pick) && pick >= 0 && pick < q.options.length) ? pick : 'auto');
   function halt(mode, gm, why) {
     gm.over = why; gm.halted = true; gm.phase = null; gm.step = null; C.close();
     if (V[mode].game === gm) { say(mode, null, '⚠ ' + why); render(mode); }
@@ -466,6 +466,7 @@
     sfxEv(mode, ev);
     if (window.Dice) window.Dice.fromEvents(ev);                          // a die rolled or a coin flipped: show it in 3D
     if (t.length || lead) say(mode, g, (lead ? lead + (t.length ? ' ' : '') : '') + t.join('; '), stepKey);
+    if (ev && ev.length && G.oracleLog()) for (const ot of D.oracleLines(g, ev, bottomSeat(V[mode].game))) { const row = h('div', 'vs-line vs-oracle ' + (g ? SEAT[g.pid] : 'sys')); row.textContent = ot; const box = V[mode].q('.vs-log'); box.appendChild(row); box.scrollTop = box.scrollHeight; }          // 'Oracle: <line> → <result>' (Display: Show Oracle lines in the log)
     else if (always && stepKey) say(mode, g, 'nothing happens', stepKey, true);
     let n = 0;
     for (const e of ev || []) if (e.type === 'cast' && e.inst && /\b(Instant|Sorcery)\b/.test(e.inst.card.type_line || '')) { const ch = G.chosenFor(g, e.inst.card); if (ch) { say(mode, g, `${e.inst.card.name}: the chosen ${ch.what} is ${ch.name}`, stepKey); n++; } }          // Kindred Dominance
@@ -678,7 +679,7 @@
   const askHere = (mode, gm, q) => answer(mode, gm, q, async () => { gm.choice = q; render(mode); try { return await C.ask(q); } finally { gm.choice = null; } }).then(p => optionPick(q, p));
   // a counterspell is not cast from your hand in your main phase (there is nothing to counter): you are asked when an opponent casts a spell
   const reply = i => !!i.card.a.counter && !i.card.a.spellFx.length;
-  const castable = (g, i) => !reply(i) && (G.canPay(G.effectiveCost(g, i), G.allUnits(g)) || G.canCastBack(g, i));          // a two-faced card glows when either face can be paid for
+  const castable = (g, i) => !reply(i) && (G.canPay(G.effectiveCost(g, i), G.allUnits(g)) || G.canCastBack(g, i) || G.altWays(g, i).length > 0);          // a two-faced card glows when either face can be paid for
   const playCard = (mode, seat, iid, asLand) => mine(mode, seat, async (gm, g) => {
     const resp = respOf(gm, g.pid); if (!mainOf(gm, g.pid) && !resp) return;
     const find = gs => gs[g.pid].hand.concat(gs[g.pid].command).find(i => i.iid === iid), inst = find(gm.games); if (!inst) return;
@@ -696,9 +697,10 @@
     const fq = !resp && D.faceQuestion(g, inst);
     if (fq) {
       if (fq.only) face = fq.options[0].face;
-      else { const pick = await askHere(mode, gm, fq); face = (pick === 'auto' || pick === 'none' ? fq.options[fq.def[0]] : fq.options[pick]).face; }
+      else { const pick = await askHere(mode, gm, fq); if (pick === 'cancel') return note(mode, gm, g, ''); face = (pick === 'auto' || pick === 'none' ? fq.options[fq.def[0]] : fq.options[pick]).face; }
     }
     const ev = await act(mode, gs => face === 1 ? G.castBackFace(gs[g.pid], find(gs)) : G.castCard(gs[g.pid], find(gs)));
+    if (ev === D.CANCEL) return note(mode, gm, g, '');          // cancel-cast: backed out before anything was spent; the card is where it was and you still have priority
     if (!ev) return note(mode, gm, g, `${inst.card.name} was not cast.`);
     note(mode, gm, g, ''); humanDone(mode, ev, null, g);
   });
@@ -713,6 +715,7 @@
     const tp = G.topPlay(g), o = tp && tp.options.find(x => x.via === via); if (!o) return;
     const why = topTiming(gm, g, tp, o) || (o.ok ? null : o.why); if (why) return nope(mode, gm, g, why);
     const name = tp.inst.card.name, ev = await act(mode, gs => G.playTop(gs[g.pid], via));
+    if (ev === D.CANCEL) return note(mode, gm, g, '');
     if (!ev) return note(mode, gm, g, `${name} was not played.`);
     note(mode, gm, g, ''); humanDone(mode, ev, null, g);
   });
@@ -764,6 +767,7 @@
     const pick = await askHere(mode, gm, q);
     if (pick == null || pick === 'none' || pick === 'auto' || !q.options[pick] || q.options[pick].disabled) return render(mode);
     const ev = await act(mode, gs => G.useAbility(gs[g.pid], gs[g.pid].battlefield.find(x => x.iid === iid), q.options[pick].i));
+    if (ev === D.CANCEL) return note(mode, gm, g, '');
     if (!ev) return note(mode, gm, g, `${perm.card.name} cannot use that ability now.`);
     note(mode, gm, g, ''); say(mode, g, `${perm.card.name}: ${q.options[pick].name}`, gm.step);
     humanDone(mode, ev, null, g);

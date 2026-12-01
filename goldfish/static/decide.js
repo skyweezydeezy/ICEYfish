@@ -145,6 +145,7 @@
     shrink: ['choose the creature', 'Choose the creature that gets +3/-3 until end of turn. It dies if its toughness drops to 0 or less.'],
     swine: ['choose the creatures to exile', 'Choose up to X target creatures (any player\'s): each is exiled, and its controller creates a 2/2 green Boar. The targets are chosen as the spell is cast.'],
     keepOne: ['choose the permanent to keep', 'Choose the permanent you keep of this type (one permanent may count for two types); you sacrifice every permanent you do not keep.'],
+    divide: ['divide the damage: choose the creatures', 'Choose any number of target creatures (any creature on the table): you then choose how the damage is divided among them. The damage is marked on each; what it kills dies.'],
     florian: ['exile which card?', 'Look at the top cards of your library (as many as the life your opponents lost this turn): exile one, you may play it this turn; the rest go to the bottom in a random order.'],
     steal: ['gain control of which creature?', 'Choose a creature an opponent controls with mana value equal to X: you gain control of it (for good). It is chosen as the spell is cast.'],
     gate: ['exile a card from a graveyard', 'Choose a card from any graveyard to exile. Whenever a player plays a land or casts a spell that shares a card type with it, that player takes 2 damage.'],
@@ -250,6 +251,7 @@
     } else if (opts.length === 1 && !optional && !d.pain) return null;          // d.pain: a person always chooses the mana of a pain land, even with one
     const src = srcOf(d, g), sn = src ? src.name : null, owner = p => (m && m.players ? m.players.find(x => x.battlefield.includes(p)) : null) || g;
     const q = { kind: d.kind, what: d.what || null, seat: g.pid, multi, min, max, optional, source: src, none: null, title: '', text: '', options: [], def: [], ordered: !!d.ordered, rest: d.rest || null };
+    if (d.cancel) q.cancel = String(d.cancel);          // cancel-cast: asked while a person casts (or activates): the sheet offers Cancel, which aborts the whole action before anything is changed (the name of the card)
     opts.forEach((o, k) => {
       const item = { k, name: '', card: null, iid: null, note: '', owner: null, def: defs.includes(o), smart: !!(d.smart && d.smart.includes(o)) };
       if (d.kind === 'pay') {                                                                             // T-089: one (source, role) pair of a payment
@@ -261,7 +263,7 @@
       else if (d.kind === 'mode') { item.name = fxLabel(o.mode); const same = opts.filter(x => fxLabel(x.mode) === item.name); if (same.length > 1) item.name += ` (mode ${(d.f && d.f.modes ? d.f.modes.indexOf(o.mode) : k) + 1} on the card)`; }
       else if (d.kind === 'explore') { item.name = o ? 'Put it into your graveyard' : 'Keep it on top of your library'; item.note = o ? 'mill it: you draw something else next' : 'you draw it next'; }
       else if (o && o.ability) { item.name = `${o.card.name}: ${o.label}`; item.card = o.card; item.iid = o.iid; item.note = 'in response: activate' + (o.cost ? ` (${o.cost})` : ''); item.ability = true; }          // one of your permanents' abilities, used in response
-      else if (d.kind === 'counter') { item.name = o.c.card.name; item.card = o.c.card; item.iid = o.c.iid; item.note = o.how === 'pitchX' ? `counter it (X is its mana value): exile ${o.pitch.card.name}` : o.how === 'pitch' ? `counter it: exile ${o.pitch.card.name}${o.c.card.a.pitch.life ? ' and pay ' + o.c.card.a.pitch.life + ' life' : ''}` : (HOW[o.how] || '') + (o.free && o.how === 'respond' ? ' (free: you control a commander)' : ''); }
+      else if (d.kind === 'counter') { item.name = o.c.card.name; item.card = o.c.card; item.iid = o.c.iid; item.note = o.how === 'pitchX' ? `counter it (X is its mana value): exile ${o.pitch.card.name}` : o.how === 'pitch' ? `counter it: exile ${o.pitch.card.name}${o.c.card.a.pitch.life ? ' and pay ' + o.c.card.a.pitch.life + ' life' : ''}` : o.how === 'pitch2' ? `counter it (and gain control of it): exile ${o.pitch.map(x => x.card.name).join(' and ')}` : o.how === 'foil' ? `counter it: discard ${o.pitch.map(x => x.card.name).join(' and ')}` : (HOW[o.how] || '') + (o.free && o.how === 'respond' ? ' (free: you control a commander)' : ''); }
       else if (d.kind === 'resolve') { item.name = o.card.name; item.card = o.card; item.iid = o.iid; item.note = HOW.respond; }
       else if (d.kind === 'protect' || d.kind === 'counterKind') { item.name = o; }
       else if (d.kind === 'vote' && !(o && o.card)) { item.name = d.labels && d.labels[o] != null ? d.labels[o] : String(o); item.note = d.notes && d.notes[o] ? d.notes[o] : ''; }          // CT-PZ3: a vote (Plea for Power, Sail into the West, Tivit...) or a secret number (Wheel of Misfortune)
@@ -312,6 +314,7 @@
       else if (d.what === 'biter' || d.what === 'fighter') { q.title = `${sn || 'Fight'}: choose your creature`; q.text = d.what === 'biter' ? 'Choose your creature: it deals damage equal to its power to a creature you choose next.' : 'Choose your creature: it fights a creature you choose next (each deals damage equal to its power to the other).'; }
       else if (d.what === 'bitten' || d.what === 'fought') { const fn = d.fighter ? d.fighter.card.name : 'your creature'; q.title = `${sn || 'Fight'}: choose what ${fn} ${d.what === 'bitten' ? 'damages' : 'fights'}`; q.text = d.what === 'bitten' ? `${fn} deals damage equal to its power to the creature you choose.` : `${fn} and the creature you choose each deal damage equal to their power to the other.`; }
       else if (d.what === 'pumpAttacker') { const f = d.f || {}; q.title = `${sn || 'Attack'}: choose an attacking creature`; q.text = `Choose the attacking creature that gets +${f.p || 0}/+${f.t || 0}${(f.kw || []).length ? ' and gains ' + f.kw.join(', ') : ''} until end of turn.`; }
+      else if (d.what === 'tapCost' && multi && d.f && d.f.what) { const w = String(d.f.what).replace(/^type:/, ''), pl = /s$/.test(w) ? w : w === 'merfolk' ? w : w + 's', nm = pl.charAt(0).toUpperCase() + pl.slice(1); q.title = `${sn || 'Ability'}: choose which ${nm} to tap`; q.text = `Choose ${max === 1 ? 'the untapped ' + w : max + ' untapped ' + pl} you tap as the cost of the ability. They are tapped now, before the ability goes on the stack.`; }          // "Tap N untapped X you control" (Kumena, Devout Chaplain, Baylen...): which ones is the person's choice
       else if (TARGET_WORDS[d.what]) { const [t, x] = TARGET_WORDS[d.what]; q.title = `${sn || 'Ability'}: ${t}`; q.text = x; if (d.what === 'lookBf') q.none = 'Put none of them onto the battlefield'; }          // the activated abilities' targets (G.abilityMenu)
       else { q.title = `${sn || 'Effect'}: choose a creature`; q.text = 'Choose the creature that gets the bonus.'; }
     } else if (d.kind === 'mode' && d.spree) {                                                            // spree: a mode is paid for as the spell is cast, more may be added
@@ -340,6 +343,7 @@
       else { q.title = `${sn}: which card goes on top?`; q.text = 'You put two cards back. The one you choose goes on top of your library, so you draw it next.'; }
     } else if (d.kind === 'discard') {
       if (d.rack) { q.title = `${sn}: which cards go on top of your library?`; q.text = 'Choose any number of cards from your hand. They go on top of your library, and you take that many cards from the top first.'; }
+      else if (d.pitchAlt) { q.title = `${sn || 'Spell'}: exile which card from your hand?`; q.text = `Choose the card you exile from your hand rather than paying ${sn ? sn + "'s" : 'its'} mana cost.`; q.none = 'Do not cast it'; }
       else if (d.manifest) { q.title = `${sn || 'Manifest'}: manifest which card from your hand?`; q.text = 'It goes onto the battlefield face down as a 2/2 creature. A creature card can be turned face up any time for its mana cost; any other card stays a 2/2.'; }
       else {
       q.title = d.cost ? `${sn}: discard ${max === 1 ? 'a card' : max + ' cards'} to cast it` : d.cleanup ? `End of turn: discard down to ${d.cleanup.max}` : 'Discard a card';
@@ -488,6 +492,10 @@
     return Number.isInteger(a.pick) && a.pick >= 0 && a.pick < d.options.length ? d.options[a.pick] : d.def;          // an option may itself be false (explore: "keep it on top")
   }
   const PENDING = { pending: true };
+  // cancel-cast: the pick 'cancel' answers a question marked q.cancel; resolve() then gives CANCEL back and the real call is never made
+  // (every question is asked on a copy of the game, so nothing was spent, tapped or moved: the person is back where they were).
+  const CANCEL = Object.freeze({ castCancelled: true });
+  const cancels = (q, pick) => pick === 'cancel' && !!q.cancel;
   // the chooser of a seat a person plays. It keeps nothing itself: the answers and the place in them live on the game (g.choices),
   // so a copy of the game carries its own.
   function ask(g, d) {
@@ -518,7 +526,8 @@
     for (;;) {
       const r = attempt(games, pid, run, answers);
       if (r.done) return r.result;
-      answers.push({ sig: r.ask.sig, pick: await choose(r.ask, r.view) });
+      const pick = await choose(r.ask, r.view); if (cancels(r.ask, pick)) return CANCEL;
+      answers.push({ sig: r.ask.sig, pick });
     }
   }
   // The same with several seats played by people at once (a game between two people: your removal spell asks you for its target, and
@@ -536,7 +545,8 @@
     for (;;) {
       const r = attemptSeats(games, pids, run, answers);
       if (r.done) return r.result;
-      (answers[r.ask.seat] = answers[r.ask.seat] || []).push({ sig: r.ask.sig, pick: await choose(r.ask, r.view) });
+      const pick = await choose(r.ask, r.view); if (cancels(r.ask, pick)) return CANCEL;
+      (answers[r.ask.seat] = answers[r.ask.seat] || []).push({ sig: r.ask.sig, pick });
     }
   }
   function resolveSync(games, pid, run, choose) {
@@ -544,7 +554,8 @@
     for (;;) {
       const r = attempt(games, pid, run, answers);
       if (r.done) return r.result;
-      answers.push({ sig: r.ask.sig, pick: choose(r.ask, r.view) });
+      const pick = choose(r.ask, r.view); if (cancels(r.ask, pick)) return CANCEL;
+      answers.push({ sig: r.ask.sig, pick });
     }
   }
 
@@ -615,6 +626,14 @@
     return out;
   }
 
+  // the Oracle lines the engine applied or did not apply in these events ('Oracle: <line> → <result>'), one string each. Another seat's result is the
+  // public part only (zone sizes, life), never a card name from their hand or library.
+  function oracleLines(g, ev, viewer) {
+    const mine = viewer == null || g.pid === viewer, out = [];
+    for (const e of ev || []) if (e.type === 'oracle') out.push(mine || !e.applied ? G.oracleText(e) : 'Oracle: ' + e.line + ' → ' + e.pub);
+    return out;
+  }
+
   // ---------- a planeswalker's loyalty abilities: the menu ----------
   // Opened by clicking your planeswalker when you have priority (your main phase, nothing else waiting). One tile per ability with its
   // cost (+1, 0, −3, −X); an ability that cannot be used now is shown but cannot be picked, with the reason (not enough loyalty, already
@@ -665,7 +684,7 @@
     if (back) options.push({ face: 1, name: bc.name || half(c.name, 1), card: c, note: [bc.mana_cost, bc.type_line || half(c.type_line, 1)].filter(Boolean).join(' · ') });
     options.forEach((o, k) => { o.k = k; o.def = false; });
     const d = options.find(o => o.face === (set === 'back' ? 1 : 0)) || options[0]; d.def = true;
-    const q = { kind: 'face', what: null, seat: g.pid, multi: false, min: 1, max: 1, optional: false, none: null, source: c, options, def: [d.k], only: options.length === 1,
+    const q = { kind: 'face', what: null, seat: g.pid, multi: false, min: 1, max: 1, optional: false, none: null, source: c, options, def: [d.k], only: options.length === 1, cancel: half(c.name, 0),
       title: `${half(c.name, 0)}: which face do you cast?`,
       text: `A two-faced card: you choose the face as you cast it. ${options.length < 2 ? '' : 'Both faces can be paid for now. '}The starting pick is ${set === 'auto' ? 'the front face' : 'the face set for this card on the Simulation tab'}.` };
     q.sig = 'face/' + options.map(o => o.name).join('|');
@@ -678,7 +697,7 @@
   // spell is cast.
   const instantSpeed = card => /\bInstant\b/.test(card.type_line || '') || (card.keywords || []).includes('Flash');
   function instants(g) {
-    return g.hand.concat(g.command).filter(i => !i.card.a.isLand && !i.card.a.counter && G.instantSpeedFor(g, i.card) && G.canPay(G.effectiveCost(g, i), G.allUnits(g)));
+    return g.hand.concat(g.command).filter(i => !i.card.a.isLand && !i.card.a.counter && G.instantSpeedFor(g, i.card) && (G.canPay(G.effectiveCost(g, i), G.allUnits(g)) || G.altWays(g, i).length));          // CT54: an alternative cost (Force of Vigor, Fury...) counts
   }
   // planeswalkers that may activate a loyalty ability now, on another player's turn (Teferi, Master of Time)
   function otherTurnWalkers(g, active) {
@@ -702,7 +721,7 @@
     try { return instantAbilities(copy[pid]).filter(e => e.type !== 'note' || e.source).length > 0; } catch (e) { return false; }
   }
 
-  const api = { loyaltyQuestion, abilityQuestion, faceQuestion, filterWords, clonePod, dump, question, ask, seat, attempt, resolve, resolveSync, attemptSeats, resolveSeats, SCRATCH, PENDING, STEPS, STEP_NAME, turn, beginSteps, turnPlan, playPlan, summary, fxLabel, instantSpeed, instants, otherTurnWalkers, instantAbilities, wouldUseAbilities, quietBeginCombat };
+  const api = { CANCEL, loyaltyQuestion, abilityQuestion, faceQuestion, filterWords, clonePod, dump, question, ask, seat, attempt, resolve, resolveSync, attemptSeats, resolveSeats, SCRATCH, PENDING, STEPS, STEP_NAME, turn, beginSteps, turnPlan, playPlan, summary, oracleLines, fxLabel, instantSpeed, instants, otherTurnWalkers, instantAbilities, wouldUseAbilities, quietBeginCombat };
   root.Decide = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -1,0 +1,211 @@
+# Oracle probe watch list (not a failure): lines that were applied but changed nothing the probe could see (NOOP: a board that could not show it, or a line that does nothing), and lines the engine says it only approximates (PARTIAL).
+NOOP :: Abdel Adrian, Gorion's Ward | When ~ enters, exile any number of other nonland permanents you control until ~ leaves the battlefie
+NOOP :: Akroma's Will | Creatures you control gain flying, vigilance, and double strike until end of turn.
+NOOP :: Ancient Animus | Put a +1/+1 counter on target creature you control if it's legendary. Then it fights target creature
+NOOP :: Animation Module | {3}, {T}: Choose a counter on target permanent or player. Give that permanent or player another coun
+NOOP :: Applied Geometry | Create a token that's a copy of target non-Aura permanent you control, except it's a 0/0 Fractal cre
+NOOP :: Axgard Cavalry | {T}: Target creature gains haste until end of turn.
+NOOP :: Banishing Knack | Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner's hand."
+NOOP :: Basalt Monolith | {3}: Untap ~.
+NOOP :: Battle Cry Goblin | {1}{R}: Goblins you control get +1/+0 and gain haste until end of turn.
+NOOP :: Become Immense | Target creature gets +6/+6 until end of turn.
+NOOP :: Benevolent Hydra | {T}, Remove a +1/+1 counter from ~: Put a +1/+1 counter on another target creature you control.
+NOOP :: Benevolent Hydra | ~ enters with X +1/+1 counters on it.
+NOOP :: Berserk | Target creature gains trample and gets +X/+0 until end of turn, where X is its power. At the beginni
+NOOP :: Bloodchief's Thirst | Destroy target creature or planeswalker with mana value 2 or less. If ~ was kicked, instead destroy 
+NOOP :: Blossoming Defense | Target creature you control gets +2/+2 and gains hexproof until end of turn.
+NOOP :: Boromir, Warden of the Tower | Sacrifice ~: Creatures you control gain indestructible until end of turn. The Ring tempts you.
+NOOP :: Bouncer's Beatdown | ~ deals X damage to target creature or planeswalker, where X is the greatest power among creatures y
+NOOP :: Bridgeworks Battle // Tanglespan Bridgeworks | Target creature you control gets +2/+2 until end of turn. It fights up to one target creature you do
+NOOP :: Brightstone Ritual | Add {R} for each Goblin on the battlefield.
+NOOP :: Bruna, the Fading Light | When you cast ~, you may return target Angel or Human creature card from your graveyard to the battl
+NOOP :: Cabal Ritual | Add {B}{B}{B}.
+NOOP :: Cabal Ritual | Threshold — Add {B}{B}{B}{B}{B} instead if there are seven or more cards in your graveyard.
+NOOP :: Cackling Counterpart | Create a token that's a copy of target creature you control.
+NOOP :: Camaraderie | You gain X life and draw X cards, where X is the number of creatures you control. Creatures you cont
+NOOP :: Captivating Crew | {3}{R}: Gain control of target creature an opponent controls until end of turn. Untap that creature.
+NOOP :: Carrion Feeder | Sacrifice a creature: Put a +1/+1 counter on ~.
+NOOP :: Chrome Mox | Imprint — When ~ enters, you may exile a nonartifact, nonland card from your hand.
+NOOP :: Coalition Relic | {T}: Put a charge counter on ~.
+NOOP :: Contagion Engine | When ~ enters, put a -1/-1 counter on each creature target player controls.
+NOOP :: Craterhoof Behemoth | When ~ enters, creatures you control gain trample and get +X/+X until end of turn, where X is the nu
+NOOP :: Culling the Weak | Add {B}{B}{B}{B}.
+NOOP :: Cut Down | Destroy target creature with total power and toughness 5 or less.
+NOOP :: Dark Ritual | Add {B}{B}{B}.
+NOOP :: Decisive Denial | Target creature you control fights target creature you don't control.
+NOOP :: Derevi, Empyrial Tactician | When ~ enters and whenever a creature you control deals combat damage to a player, you may tap or un
+NOOP :: Desperate Ritual | Add {R}{R}{R}.
+NOOP :: Dire Fleet Daredevil | When ~ enters, exile target instant or sorcery card from an opponent's graveyard. You may cast it th
+NOOP :: Diregraf Colossus | ~ enters with a +1/+1 counter on it for each Zombie card in your graveyard.
+NOOP :: Disciple of Freyalise // Garden of Freyalise | When ~ enters, you may sacrifice another creature. If you do, you gain X life and draw X cards, wher
+NOOP :: Dispatch | Metalcraft — If you control three or more artifacts, exile that creature.
+NOOP :: Dualcaster Mage | When ~ enters, copy target instant or sorcery spell. You may choose new targets for the copy.
+NOOP :: Dwarven Bloodboiler | Tap an untapped Dwarf you control: Target creature gets +2/+0 until end of turn.
+NOOP :: Earthbender Ascension | Landfall — Whenever a land you control enters, put a quest counter on ~. When you do, if it has four
+NOOP :: Eldrazi Confluence | • Target creature gets +3/-3 until end of turn.
+NOOP :: Electrickery | ~ deals 1 damage to target creature you don't control.
+NOOP :: Emry, Lurker of the Loch | {T}: Choose target artifact card in your graveyard. You may cast that card this turn.
+NOOP :: Endurance | When ~ enters, up to one target player puts all the cards from their graveyard on the bottom of thei
+NOOP :: Entrancing Melody | Gain control of target creature with mana value X.
+NOOP :: Etali, Primal Conqueror // Etali, Primal Sickness | {9}{G/P}: Transform ~. Activate only as a sorcery.
+NOOP :: Explore | You may play an additional land this turn.
+NOOP :: Fain, the Broker | {T}, Sacrifice a creature: Put two +1/+1 counters on target creature.
+NOOP :: Farewell | Exile all graveyards.
+NOOP :: Fatal Push | Destroy target creature if it has mana value 2 or less.
+NOOP :: Felidar Guardian | When ~ enters, you may exile another target permanent you control, then return that card to the batt
+NOOP :: Fertilid | ~ enters with two +1/+1 counters on it.
+NOOP :: Fire-Belly Changeling | {R}: ~ gets +1/+0 until end of turn. Activate no more than twice each turn.
+NOOP :: Firestorm | ~ deals X damage to each of X targets.
+NOOP :: Flash Photography | Create a token that's a copy of target permanent.
+NOOP :: Flashback | Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback co
+NOOP :: Flawless Maneuver | Creatures you control gain indestructible until end of turn.
+NOOP :: Formidable Speaker | When ~ enters, you may discard a card. If you do, search your library for a creature card, reveal it
+NOOP :: Germination Practicum | Put two +1/+1 counters on each creature you control.
+NOOP :: Ghave, Guru of Spores | {1}, Sacrifice a creature: Put a +1/+1 counter on target creature.
+NOOP :: Ghave, Guru of Spores | ~ enters with five +1/+1 counters on it.
+NOOP :: Ghoulraiser | When ~ enters, return a Zombie card at random from your graveyard to your hand.
+NOOP :: Goblin Bushwhacker | When ~ enters, if it was kicked, creatures you control get +1/+0 and gain haste until end of turn.
+NOOP :: Goblin Cratermaker | {1}, Sacrifice ~: ~ deals 2 damage to target creature.
+NOOP :: Goldvein Hydra | ~ enters with X +1/+1 counters on it.
+NOOP :: Grim Monolith | {4}: Untap ~.
+NOOP :: Hangarback Walker | {1}, {T}: Put a +1/+1 counter on ~.
+NOOP :: Hangarback Walker | ~ enters with X +1/+1 counters on it.
+NOOP :: Heat Shimmer | Create a token that's a copy of target creature, except it has haste and "At the beginning of the en
+NOOP :: Helix Pinnacle | {X}: Put X tower counters on ~.
+NOOP :: Hooded Hydra | ~ enters with X +1/+1 counters on it.
+NOOP :: Hydroelectric Specimen // Hydroelectric Laboratory | When ~ enters, you may change the target of target instant or sorcery spell with a single target to 
+NOOP :: Hydroid Krasis | When you cast ~, you gain half X life and draw half X cards. Round down each time.
+NOOP :: Hydroid Krasis | ~ enters with X +1/+1 counters on it.
+NOOP :: Hymn to Tourach | Target player discards two cards at random.
+NOOP :: Indulgent Aristocrat | {2}, Sacrifice a creature: Put a +1/+1 counter on each Vampire you control.
+NOOP :: Inferno Titan | {R}: ~ gets +1/+0 until end of turn.
+NOOP :: Inscription of Abundance | Put two +1/+1 counters on target creature.
+NOOP :: Inspiring Call | Draw a card for each creature you control with a +1/+1 counter on it. Those creatures gain indestruc
+NOOP :: Isochron Scepter | Imprint — When ~ enters, you may exile an instant card with mana value 2 or less from your hand.
+NOOP :: Isochron Scepter | {2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cos
+NOOP :: Jeska's Will | • Add {R} for each card in target opponent's hand.
+NOOP :: Kalonian Hydra | ~ enters with four +1/+1 counters on it.
+NOOP :: Kenrith, the Returned King | {R}: All creatures gain trample and haste until end of turn.
+NOOP :: Kitesail Freebooter | When ~ enters, target opponent reveals their hand. You choose a noncreature, nonland card from it. E
+NOOP :: Knight of the White Orchid | When ~ enters, if an opponent controls more lands than you, you may search your library for a Plains
+NOOP :: Kozilek, the Broken Reality | When you cast ~, up to two target players each manifest two cards from their hands. For each card ma
+NOOP :: Lathliss, Dragon Queen | {1}{R}: Dragons you control get +1/+0 until end of turn.
+NOOP :: Legolas's Quick Reflexes | Untap target creature. Until end of turn, it gains reach, hexproof, and "Whenever ~ becomes tapped, 
+NOOP :: Lifeblood Hydra | ~ enters with X +1/+1 counters on it.
+NOOP :: Manamorphose | Add two mana in any combination of colors.
+NOOP :: Mantle of the Ancients | When ~ enters, return any number of target Aura and/or Equipment cards from your graveyard to the ba
+NOOP :: Marionette Apprentice | Fabricate 1
+NOOP :: Merfolk Skydiver | When ~ enters, put a +1/+1 counter on target creature you control.
+NOOP :: Mind Twist | Target player discards X cards at random.
+NOOP :: Mizzix's Mastery | Exile target card that's an instant or sorcery from your graveyard. For each card exiled this way, c
+NOOP :: Molten Psyche | Metalcraft — If you control three or more artifacts, ~ deals damage to each opponent equal to the nu
+NOOP :: Mossborn Hydra | ~ enters with a +1/+1 counter on it.
+NOOP :: Mutagenic Growth | Target creature gets +2/+2 until end of turn.
+NOOP :: Nature's Lore | Search your library for a Forest card, put that card onto the battlefield, then shuffle.
+NOOP :: Nazgûl | When ~ enters, the Ring tempts you.
+NOOP :: Nazgûl | Whenever the Ring tempts you, put a +1/+1 counter on each Wraith you control.
+NOOP :: Null Elemental Blast | Destroy target multicolored permanent.
+NOOP :: Oath of Teferi | When ~ enters, exile another target permanent you control. Return it to the battlefield under its ow
+NOOP :: Plague Belcher | When ~ enters, put two -1/-1 counters on target creature you control.
+NOOP :: Polukranos, Unchained | ~ enters with six +1/+1 counters on it. It escapes with twelve +1/+1 counters on it instead.
+NOOP :: Primal Might | Target creature you control gets +X/+X until end of turn. Then it fights up to one target creature y
+NOOP :: Primo, the Unbounded | ~ enters with twice X +1/+1 counters on it.
+NOOP :: Primordial Hydra | ~ enters with X +1/+1 counters on it.
+NOOP :: Purphoros, God of the Forge | {2}{R}: Creatures you control get +1/+0 until end of turn.
+NOOP :: Pyretic Ritual | Add {R}{R}{R}.
+NOOP :: Pyroblast | • Destroy target permanent if it's blue.
+NOOP :: Quandrix Command | Put two +1/+1 counters on target creature.
+NOOP :: Ram Through | Target creature you control deals damage equal to its power to target creature you don't control. If
+NOOP :: Red Elemental Blast | Destroy target blue permanent.
+NOOP :: Regal Force | When ~ enters, draw a card for each green creature you control.
+NOOP :: Return of the Wildspeaker | Draw cards equal to the greatest power among non-Human creatures you control.
+NOOP :: Return the Favor | + {1} — Copy target instant spell, sorcery spell, activated ability, or triggered ability. You may c
+NOOP :: Rishkar's Expertise | Draw cards equal to the greatest power among creatures you control.
+NOOP :: Rishkar's Expertise | You may cast a spell with mana value 5 or less from your hand without paying its mana cost.
+NOOP :: Rishkar, Peema Renegade | When ~ enters, put a +1/+1 counter on each of up to two target creatures.
+NOOP :: Rite of Flame | Add {R}{R}, then add {R} for each card named ~ in each graveyard.
+NOOP :: Rite of Replication | Create a token that's a copy of target creature. If ~ was kicked, create five of those tokens instea
+NOOP :: Roalesk, Apex Hybrid | When ~ enters, put two +1/+1 counters on another target creature you control.
+NOOP :: Rockalanche | Earthbend X, where X is the number of Forests you control.
+NOOP :: Rosie Cotton of South Lane | Whenever you create a token, put a +1/+1 counter on target creature you control other than ~.
+NOOP :: Royal Treatment | Target creature you control gains hexproof until end of turn. Create a Royal Role token attached to 
+NOOP :: Ruthless Lawbringer | When ~ enters, you may sacrifice another creature. When you do, destroy target nonland permanent.
+NOOP :: Samwise the Stouthearted | When Samwise enters, choose up to one target permanent card in your graveyard that was put there fro
+NOOP :: Scourge of Valkas | {R}: ~ gets +1/+0 until end of turn.
+NOOP :: Seal Away | When ~ enters, exile target tapped creature an opponent controls until ~ leaves the battlefield.
+NOOP :: Second Harvest | For each token you control, create a token that's a copy of that permanent.
+NOOP :: Seething Song | Add {R}{R}{R}{R}{R}.
+NOOP :: Selfless Spirit | Sacrifice ~: Creatures you control gain indestructible until end of turn.
+NOOP :: Shamanic Revelation | Draw a card for each creature you control.
+NOOP :: Shamanic Revelation | Ferocious — You gain 4 life for each creature you control with power 4 or greater.
+NOOP :: Shatterskull Smashing // Shatterskull, the Hammer Pass | ~ deals X damage divided as you choose among up to two target creatures and/or planeswalkers. If X i
+NOOP :: Singer of Swift Rivers | When ~ enters, put a shield counter on another target creature you control.
+NOOP :: Skrelv, Defector Mite | {W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that
+NOOP :: Skyclave Pick-Axe | When ~ enters, attach it to target creature you control.
+NOOP :: Skyshroud Claim | Search your library for up to two Forest cards, put them onto the battlefield, then shuffle.
+NOOP :: Snakeskin Veil | Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.
+NOOP :: Snapcaster Mage | When ~ enters, target instant or sorcery card in your graveyard gains flashback until end of turn. T
+NOOP :: Sneak Attack | {R}: You may put a creature card from your hand onto the battlefield. That creature gains haste. Sac
+NOOP :: Spatial Contortion | Target creature gets +3/-3 until end of turn.
+NOOP :: Steel Hellkite | {2}: ~ gets +1/+0 until end of turn.
+NOOP :: Steelbane Hydra | ~ enters with X +1/+1 counters on it.
+NOOP :: Stonecoil Serpent | ~ enters with X +1/+1 counters on it.
+NOOP :: Sublime Epiphany | Create a token that's a copy of target creature you control.
+NOOP :: Summoner's Pact | At the beginning of your next upkeep, pay {2}{G}{G}. If you don't, you lose the game.
+NOOP :: Syphon Mind | Each other player discards a card. You draw a card for each card discarded this way.
+NOOP :: Tainted Strike | Target creature gets +1/+0 and gains infect until end of turn.
+NOOP :: Tanazir Quandrix | When ~ enters, double the number of +1/+1 counters on target creature you control.
+NOOP :: Temur Battle Rage | Target creature gains double strike until end of turn.
+NOOP :: Thalia's Lieutenant | When ~ enters, put a +1/+1 counter on each other Human you control.
+NOOP :: Thassa's Oracle | When ~ enters, look at the top X cards of your library, where X is your devotion to blue. Put up to 
+NOOP :: The Goose Mother | ~ enters with X +1/+1 counters on it.
+NOOP :: Three Visits | Search your library for a Forest card, put it onto the battlefield, then shuffle.
+NOOP :: Tifa's Limit Break | • Somersault — {0} — Target creature gets +2/+2 until end of turn.
+NOOP :: Tinder Wall | {R}, Sacrifice ~: It deals 2 damage to target creature it's blocking.
+NOOP :: Tinybones, Pocket Nuisance | When ~ enters, each opponent discards a card.
+NOOP :: Titania's Command | Put two +1/+1 counters on each creature you control.
+NOOP :: Titans' Vanguard | When you cast ~ and whenever ~ attacks, put a +1/+1 counter on each colorless creature you control.
+NOOP :: Torrential Gearhulk | When ~ enters, you may cast target instant card from your graveyard without paying its mana cost. If
+NOOP :: Transmute Artifact | Sacrifice an artifact. If you do, search your library for an artifact card. If that card's mana valu
+NOOP :: Treachery | When ~ enters, untap up to five lands.
+NOOP :: Triskelion | ~ enters with three +1/+1 counters on it.
+NOOP :: Triumph of the Hordes | Until end of turn, creatures you control get +1/+1 and gain trample and infect.
+NOOP :: Twinflame | Choose any number of target creatures you control. For each of them, create a token that's a copy of
+NOOP :: Tyvar's Stand | Target creature you control gets +X/+X and gains hexproof and indestructible until end of turn.
+NOOP :: Ulamog, the Defiler | ~ enters with a number of +1/+1 counters on it equal to the greatest mana value among cards in exile
+NOOP :: Unbreakable Formation | Addendum — If you cast ~ during your main phase, put a +1/+1 counter on each of those creatures and 
+NOOP :: Unbreakable Formation | Creatures you control gain indestructible until end of turn.
+NOOP :: Undying Evil | Target creature gains undying until end of turn.
+NOOP :: Ureni of the Unwritten | Whenever ~ enters or attacks, look at the top eight cards of your library. You may put a Dragon crea
+NOOP :: Uruk-hai Berserker | When ~ enters, the Ring tempts you.
+NOOP :: Vendilion Clique | When ~ enters, look at target player's hand. You may choose a nonland card from it. If you do, that 
+NOOP :: Verdurous Gearhulk | When ~ enters, distribute four +1/+1 counters among any number of target creatures you control.
+NOOP :: Victimize | Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chos
+NOOP :: Vines of Vastwood | Target creature can't be the target of spells or abilities your opponents control this turn. If ~ wa
+NOOP :: Walking Atlas | {T}: You may put a land card from your hand onto the battlefield.
+NOOP :: Walking Ballista | {4}: Put a +1/+1 counter on ~.
+NOOP :: Walking Ballista | ~ enters with X +1/+1 counters on it.
+NOOP :: Wall of Blood | Pay 1 life: ~ gets +1/+1 until end of turn.
+NOOP :: Wan Shi Tong, Librarian | When ~ enters, put X +1/+1 counters on him. Then draw half X cards, rounded down.
+NOOP :: Wood Elves | When ~ enters, search your library for a Forest card, put that card onto the battlefield, then shuff
+PARTIAL :: Ainok Strike Leader | Sacrifice ~: Creature tokens you control gain indestructible until end of turn.
+PARTIAL :: Applejack | Family Gathering — At the beginning of your end step, put a toy you own onto the battlefield as a 2/
+PARTIAL :: Avatar Kyoshi, Earthbender | During your turn, ~ has hexproof.
+PARTIAL :: Aven Interrupter | When ~ enters, exile target spell. It becomes plotted.
+PARTIAL :: Borne Upon a Wind | You may cast spells this turn as though they had flash.
+PARTIAL :: Dauthi Voidwalker | If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void coun
+PARTIAL :: Discord, Lord of Disharmony | At the beginning of your end step, choose a random nonland Magic card name. Until your next end step
+PARTIAL :: Fluttershy | {1}, {T}: Put a +1/+1 counter on each creature with a tail target player controls. Stare down up to 
+PARTIAL :: Force of Vigor | If it's not your turn, you may exile a green card from your hand rather than pay ~'s mana cost.
+PARTIAL :: Karn Liberated | −14: Restart the game, leaving in exile all non-Aura permanent cards exiled with ~. Then put those c
+PARTIAL :: Lena, Selfless Champion | Sacrifice ~: Creatures you control with power less than ~'s power gain indestructible until end of t
+PARTIAL :: Nightmare Moon // Princess Luna | As long as it's nighttime, ~ gets +2/+2 and has menace.
+PARTIAL :: Nightmare Moon // Princess Luna | When ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their 
+PARTIAL :: Nightmare Moon // Princess Luna | {6}: Transform ~. Anypony may activate this ability or help pay the cost. When they do, they become 
+PARTIAL :: Pinkie Pie | Whenever you cast a spell with a smile in its art, create a tapped Treasure token.
+PARTIAL :: Pyrokinesis | You may exile a red card from your hand rather than pay ~'s mana cost.
+PARTIAL :: Rarity | {1}, {T}, Reveal a My Little Pony® toy you own: Until end of turn, another target creature gains pro
+PARTIAL :: Shadowspear | {1}: Permanents your opponents control lose hexproof and indestructible until end of turn.
+PARTIAL :: Snapback | You may exile a blue card from your hand rather than pay ~'s mana cost.
+PARTIAL :: Song of the Dryads | Enchanted permanent is a colorless Forest land.
+PARTIAL :: Worldgorger Dragon | When ~ enters, exile all other permanents you control.
