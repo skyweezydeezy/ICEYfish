@@ -3482,13 +3482,13 @@
    "set_type": "draft_innovation",
    "icon": "https://svgs.scryfall.io/sets/mh1.svg?1794805200",
    "partial": true,
-   "cards": 68,
-   "originals": 66,
+   "cards": 69,
+   "originals": 67,
    "reprints": 2,
    "missing": 0,
    "coverage": {
     "full": 62,
-    "approx": 3,
+    "approx": 4,
     "partial": 3,
     "none": 0
    }
@@ -4670,15 +4670,15 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/ala.svg?1794805200",
    "partial": true,
-   "cards": 33,
-   "originals": 33,
+   "cards": 34,
+   "originals": 34,
    "reprints": 0,
    "missing": 0,
    "coverage": {
     "full": 32,
     "approx": 0,
     "partial": 1,
-    "none": 0
+    "none": 1
    }
   },
   {
@@ -5066,13 +5066,13 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/bro.svg?1794805200",
    "partial": true,
-   "cards": 34,
-   "originals": 34,
+   "cards": 35,
+   "originals": 35,
    "reprints": 0,
    "missing": 0,
    "coverage": {
     "full": 32,
-    "approx": 2,
+    "approx": 3,
     "partial": 0,
     "none": 0
    }
