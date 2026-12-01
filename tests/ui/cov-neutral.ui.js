@@ -29,6 +29,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.waitForTimeout(2000);
 
   // T-100 slice 4: the neutral lines of "How the engine reads your cards" fold under one header per card, grouped by why
+  await p.evaluate(() => { const d = document.getElementById('engineCheck'); if (d) d.open = true; }); 
   if (await p.isChecked('#covOnlyGaps')) { await p.uncheck('#covOnlyGaps'); await p.waitForTimeout(300); }
   const cov = await p.$$eval('#coverage .cov-card', cs => cs.map(c => ({
     name: (c.querySelector('.lines b') || {}).textContent || '',

@@ -42,6 +42,7 @@ G.setFuzzy(null);
     await p.click('#loadDeck');
     await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 });
     await p.waitForTimeout(1500);
+    await p.evaluate(() => { const d = document.getElementById('engineCheck'); if (d) d.open = true; }); 
     if (await p.isChecked('#covOnlyGaps')) await p.uncheck('#covOnlyGaps');
   };
   const set = on => p.evaluate(on => { const e = document.querySelector('#dispFuzzy'); e.checked = on; e.dispatchEvent(new Event('change', { bubbles: true })); }, on);
