@@ -27,7 +27,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.click('#loadDeck');
   await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 });
   await p.waitForTimeout(1500);
-  await p.click('[data-tab=sim]');
+  await p.click('[data-tab=improve]');
 
   // less is more: a header with an ⓘ, a goal, a target and one button
   check('the explanation is folded behind the ⓘ next to "Tune toward a goal"', await p.evaluate(() => { const h = document.querySelector('#tnBox h3'); return !!(h && h.querySelector('.info-tog') && document.querySelector('#tnBox p.hint').classList.contains('folded')); }));

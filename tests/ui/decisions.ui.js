@@ -437,7 +437,7 @@ const shot = process.env.VERSUS_SHOTS;
   // ================= a two-faced card: Esika, God of the Tree // The Prismatic Bridge =================
   await loadDeck('frodo', 'Esika, God of the Tree // The Prismatic Bridge', '1 Esika, God of the Tree // The Prismatic Bridge\n1 Island\n1 Mountain');
   // the Simulation tab: the face Esika is goldfished for
-  await p.click('[data-tab=sim]');
+  await p.click('[data-tab=deck]');
   const fb = await p.evaluate(() => { const b = document.querySelector('#faceBox'); return { shown: b && !b.hidden, rows: [...document.querySelectorAll('#faceList .face-row')].map(r => r.textContent.slice(0, 80)), opts: [...document.querySelectorAll('#faceList select option')].map(o => o.textContent) }; });
   const esel = '#faceList select[data-card="Esika, God of the Tree // The Prismatic Bridge"]';
   const eo = await p.$$eval(esel + ' option', os => os.map(o => o.textContent));
@@ -490,7 +490,7 @@ const shot = process.env.VERSUS_SHOTS;
   await p.waitForFunction(() => !document.querySelector('.ch-sheet') && !window.__isfVersus.duel.game.acting, null, { timeout: 15000 });
   const dv = await p.evaluate(() => { const me = window.__isfVersus.duel.game.games[0]; return { esika: me.battlefield.some(q => q.card.layout === 'modal_dfc' && /^Esika/.test(q.card.name)), bridge: me.battlefield.some(q => q.card.name === 'The Prismatic Bridge') }; });
   check('in a 1v1 game the same question comes up; choosing the front casts Esika', dv.esika && !dv.bridge, JSON.stringify(dv));
-  await p.click('[data-tab=sim]'); await p.selectOption(esel, 'auto');          // leave the deck's choices as they were
+  await p.click('[data-tab=deck]'); await p.selectOption(esel, 'auto');          // leave the deck's choices as they were
 
   // ================= the Goldfish Table asks too: Imperial Seal, and the cleanup discard =================
   await loadDeck('frodo', 'Imperial Seal', '1 Imperial Seal\n1 The Chain Veil\n1 Metallic Mimic');

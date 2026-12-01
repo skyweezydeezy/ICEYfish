@@ -3,7 +3,7 @@
 const { chromium, devices } = require('playwright');
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail !== undefined ? '   [' + detail + ']' : '')); };
-const TABS = ['deck', 'hands', 'table', 'sim', 'odds', 'duel', 'pod'];
+const TABS = ['deck', 'hands', 'table', 'sim', 'odds', 'improve', 'duel', 'pod'];
 const URL = 'http://127.0.0.1:8800/';
 const quiet = () => { try { localStorage.setItem('isf_sound', JSON.stringify({ bg: false })); localStorage.setItem('isf_autosave', '0'); } catch (e) {} };
 
@@ -285,7 +285,7 @@ const bubbleIn = p => p.evaluate(() => { const b = document.querySelector('.tut-
       await tapc('.tut-next'); await p.waitForTimeout(120);
     }
     await tapc('[data-tab=deck]'); await p.waitForTimeout(500);
-    check(`${name} every feature: it walks through all seven tabs to the end`, views.size === 7 && k < 200, [...views].join(','));
+    check(`${name} every feature: it walks through all eight tabs to the end`, views.size === 8 && k < 200, [...views].join(','));
     check(`${name} every feature: the spotlight sits on each element, the bubble on screen`, worst <= 3 && inView, `worst ${worst}px at ${worstAt}`);
     // the step count names the tab; "Next tab ›" jumps ahead
     await tapc('.top-help'); await tapc('.tut-m-fullall'); await p.waitForFunction(() => /\d/.test((document.querySelector('.tut-count') || {}).textContent || ''));

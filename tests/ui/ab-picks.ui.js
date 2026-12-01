@@ -24,7 +24,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.fill('#deckText', fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.txt'), 'utf8'));
   await p.click('#loadDeck');
   await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 }); await p.waitForTimeout(800);
-  await p.click('[data-tab=sim]');
+  await p.click('[data-tab=improve]');
   // a cut list like the one Diagnose draws, for a removal spell of the deck
   const name = await p.evaluate(() => {
     const c = window.__isf.cards.find(x => Profile.roles(x).has('removal') && !/Land/.test(x.type_line)) || window.__isf.cards.find(x => /Creature/.test(x.type_line));

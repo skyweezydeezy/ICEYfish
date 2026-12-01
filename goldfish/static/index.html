@@ -31,6 +31,7 @@
     <button class="tab" data-tab="table" title="Play your deck by hand against a goldfish">Practice</button>
     <button class="tab" data-tab="sim" title="Thousands of autopiloted games: kill turn, mana, suggestions">Simulate</button>
     <button class="tab" data-tab="odds" title="The chance of drawing the cards you need, turn by turn">Odds</button>
+    <button class="tab" data-tab="improve" title="What to change: tune the deck, swaps, the Policy lab and the A/B test">Improve</button>
     <button class="tab" data-tab="duel" title="Play one opponent, Arena-style">Duel</button>
     <button class="tab" data-tab="pod" title="Play a four-player Commander pod">Pod</button>
     <button class="tab" data-tab="puzzle" title="Puzzles that teach how cards work: a fast win or an endgame">Puzzle</button>
@@ -84,6 +85,10 @@
           <div id="tagResults" class="tags-results"></div>
           <div id="tagChips" class="tag-chips"></div>
         </div>
+    <div class="card-box" id="faceBox" hidden>
+      <div class="box-head"><h2>Two-faced cards</h2><span class="hint">A card like Esika // The Prismatic Bridge is cast as one face or the other, chosen as it is cast. Pick the face the autopilot goldfishes for: in the simulation, the Goldfish Table's autopilot, the opening hands and the 1v1 and Pod games. When you play a card yourself you are asked each time, starting on this pick.</span></div>
+      <div id="faceList" class="face-list"></div>
+    </div>
         <div class="card-box" id="deckCurve">
           <div class="box-head"><h2>Curve &amp; mana</h2><span class="hint">Every non-land card stacked by mana value. Hover any card to zoom. The lands and the colors they make are folded below it.</span></div>
           <div id="curveWall" class="curve-wall empty-note">Load a deck to see its curve.</div>
@@ -234,10 +239,71 @@
       <div class="row wrap" id="mmSamples"></div>
       <div id="mmLog" class="replay"></div>
     </div>
-    <div class="card-box" id="faceBox" hidden>
-      <div class="box-head"><h2>Two-faced cards</h2><span class="hint">A card like Esika // The Prismatic Bridge is cast as one face or the other, chosen as it is cast. Pick the face the autopilot goldfishes for: in the simulation, the Goldfish Table's autopilot, the opening hands and the 1v1 and Pod games. When you play a card yourself you are asked each time, starting on this pick.</span></div>
-      <div id="faceList" class="face-list"></div>
+    <div class="card-box">
+      <div class="box-head"><h2>Sample games</h2><span class="hint">Pick a game from the distribution and replay it on the Practice table</span></div>
+      <div class="row wrap" id="sampleButtons"></div>
+      <div id="replay" class="replay"></div>
     </div>
+    <div class="card-box">
+      <div class="box-head"><h2>When each card gets played</h2><span class="hint">Color shows P(played by turn T). Sort by any column; hover a name for the card.</span></div>
+      <div id="heatmap" class="heatmap"></div>
+    </div>
+  </section>
+
+  <!-- ============ ODDS ============ -->
+  <section id="tab-odds" class="panel">
+    <div class="card-box" id="catOdds">
+      <div class="box-head"><h2>Odds by category</h2><span class="hint">The chance you have seen at least one card of each kind. Tap a row to pick those cards and see their turn-by-turn odds below.</span></div>
+      <div class="cat-ctl">
+        <span class="cat-lbl">Having drawn</span>
+        <input id="catN" type="number" min="1" max="60" value="7" aria-label="Cards drawn">
+        <span class="cat-lbl">cards</span>
+        <span class="cat-step"><button id="catMinus" class="ghost" aria-label="One card fewer">−</button><button id="catPlus" class="ghost" aria-label="One card more">+</button></span>
+        <span id="catWhen" class="hint"></span>
+      </div>
+      <table class="cat-table"><thead><tr><th>Category</th><th><span class="sf"><span class="s">Qty</span><span class="f">Quantity</span></span></th><th>Odds</th></tr></thead><tbody id="catBody"></tbody></table>
+    </div>
+    <div class="card-box suggest" id="comboOdds" hidden>
+      <div class="box-head"><h2>Combo odds</h2><span class="hint">The chance you have drawn every piece of at least one combo in this deck: the Commander Spellbook combos that have all their cards in the list. The commander counts as always available. Natural draws only: tutors, extra card draw and mulligans are not counted, so the real odds are higher in a deck with tutors. Exact math (hypergeometric); when the combos use more than 20 different cards, 100,000 seeded shuffles, with the 95% margin shown.</span></div>
+      <div id="comboOddsBody"></div>
+    </div>
+    <div id="comboRaise" class="card-box suggest" hidden>
+      <div class="box-head"><h2>Raise your combo odds</h2><span class="hint">What one swap does to the chance of drawing every piece of at least one combo by turn 6, 8 and 10 (the Odds tab's "Combo odds"). The additions are the cards Commander Spellbook says complete a combo with this deck, in your colours; each is tried in place of the card to cut. The default cut is the card your last simulation drew most often without casting, or, before any run, the costliest card that is in no combo. Exact math, natural draws only (no tutors). "Simulate" plays 2,000 goldfish games with and without the swap. The ✕ on a suggestion removes it from the list and the next best takes its place (the deck is not changed; "Show removed" brings them back). Nothing changes in your deck until you press Apply.</span></div>
+      <div class="row wrap raise-ctl"><label>Cut <select id="raiseCut"></select></label><span id="raiseWhy" class="hint"></span></div>
+      <div id="raiseProg" class="raise-prog" hidden><div class="progress" role="progressbar" aria-label="Raise your combo odds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><span id="raiseProgTxt" class="hint" aria-live="polite"></span></div>
+      <div id="raiseBody"></div>
+      <div class="row wrap raise-try"><label>Try your own: add <input id="raiseAdd" type="text" list="raiseAddList" autocomplete="off" spellcheck="false" placeholder="Card name" size="22"></label><datalist id="raiseAddList"></datalist><button id="raiseGo" class="ghost"><span class="sf"><span class="s">Try</span><span class="f">Try this card</span></span></button></div>
+      <div id="raiseOwn"></div>
+      <div id="raiseSim"></div>
+    </div>
+    <div class="card-box" id="oddsBox">
+      <div class="box-head"><h2>Draw odds (exact math)</h2><span class="hint">What are the odds you see at least <i>k</i> of a group of cards by each turn? It starts with your ramp (or card draw, or lands); choose other cards, a tag or a quick group below the graph.</span></div>
+      <div id="oddsTitle" class="odds-title"></div>
+      <div id="chartOdds" class="chart"></div>
+      <details class="odds-tab"><summary>Table</summary><div id="oddsTable"></div></details>
+      <details id="oddsChoose" class="odds-choose"><summary>Choose cards</summary>
+        <div class="row wrap">
+          <input id="oddsTag" type="text" list="tagList" autocomplete="off" spellcheck="false" placeholder="Select by tag, e.g. role:ramp -type:land" size="32">
+          <button id="oddsTagGo" class="ghost"><span class="sf"><span class="s">Select</span><span class="f">Select these cards</span></span></button>
+          <select id="oddsGroup">
+            <option value="">Quick groups…</option>
+            <option value="land">All lands</option>
+            <option value="ramp">All ramp</option>
+            <option value="draw">All card draw</option>
+            <option value="creature">All creatures</option>
+          </select>
+          <label>At least <input id="oddsK" type="number" min="1" max="20" value="1"></label>
+          <button id="oddsClear" class="ghost"><span class="sf"><span class="s">Clear</span><span class="f">Clear the cards</span></span></button>
+        </div>
+        <div id="oddsSelected" class="odds-selected"></div>
+        <div id="oddsPicker" class="odds-picker"></div>
+      </details>
+    </div>
+  </section>
+  <!-- ============ 1v1 and POD (versus.js) ============ -->
+  <!-- ============ IMPROVE ============ -->
+  <section id="tab-improve" class="panel">
+    <p class="hint improve-intro" data-fold>What should I change? Play the deck against other decks and try changes one at a time. Run a simulation on the Simulate tab first for the measured numbers.</p>
     <div class="card-box" id="oppBox">
       <div class="box-head"><h2>Opponents</h2><span class="hint">The other decks the Policy lab and the A/B test play against: random decks, or ones you select. Mirror match and Matchup use the opponent chosen in the 1v1 box on the Duel tab. Remembered for each deck.</span></div>
       <div class="row wrap">
@@ -315,68 +381,8 @@
       <div id="abOut"></div>
       <div id="abLog"></div>
     </div>
-    <div class="card-box">
-      <div class="box-head"><h2>Sample games</h2><span class="hint">Pick a game from the distribution and replay it on the Practice table</span></div>
-      <div class="row wrap" id="sampleButtons"></div>
-      <div id="replay" class="replay"></div>
-    </div>
-    <div class="card-box">
-      <div class="box-head"><h2>When each card gets played</h2><span class="hint">Color shows P(played by turn T). Sort by any column; hover a name for the card.</span></div>
-      <div id="heatmap" class="heatmap"></div>
-    </div>
   </section>
 
-  <!-- ============ ODDS ============ -->
-  <section id="tab-odds" class="panel">
-    <div class="card-box" id="catOdds">
-      <div class="box-head"><h2>Odds by category</h2><span class="hint">The chance you have seen at least one card of each kind. Tap a row to pick those cards and see their turn-by-turn odds below.</span></div>
-      <div class="cat-ctl">
-        <span class="cat-lbl">Having drawn</span>
-        <input id="catN" type="number" min="1" max="60" value="7" aria-label="Cards drawn">
-        <span class="cat-lbl">cards</span>
-        <span class="cat-step"><button id="catMinus" class="ghost" aria-label="One card fewer">−</button><button id="catPlus" class="ghost" aria-label="One card more">+</button></span>
-        <span id="catWhen" class="hint"></span>
-      </div>
-      <table class="cat-table"><thead><tr><th>Category</th><th><span class="sf"><span class="s">Qty</span><span class="f">Quantity</span></span></th><th>Odds</th></tr></thead><tbody id="catBody"></tbody></table>
-    </div>
-    <div class="card-box suggest" id="comboOdds" hidden>
-      <div class="box-head"><h2>Combo odds</h2><span class="hint">The chance you have drawn every piece of at least one combo in this deck: the Commander Spellbook combos that have all their cards in the list. The commander counts as always available. Natural draws only: tutors, extra card draw and mulligans are not counted, so the real odds are higher in a deck with tutors. Exact math (hypergeometric); when the combos use more than 20 different cards, 100,000 seeded shuffles, with the 95% margin shown.</span></div>
-      <div id="comboOddsBody"></div>
-    </div>
-    <div id="comboRaise" class="card-box suggest" hidden>
-      <div class="box-head"><h2>Raise your combo odds</h2><span class="hint">What one swap does to the chance of drawing every piece of at least one combo by turn 6, 8 and 10 (the Odds tab's "Combo odds"). The additions are the cards Commander Spellbook says complete a combo with this deck, in your colours; each is tried in place of the card to cut. The default cut is the card your last simulation drew most often without casting, or, before any run, the costliest card that is in no combo. Exact math, natural draws only (no tutors). "Simulate" plays 2,000 goldfish games with and without the swap. The ✕ on a suggestion removes it from the list and the next best takes its place (the deck is not changed; "Show removed" brings them back). Nothing changes in your deck until you press Apply.</span></div>
-      <div class="row wrap raise-ctl"><label>Cut <select id="raiseCut"></select></label><span id="raiseWhy" class="hint"></span></div>
-      <div id="raiseProg" class="raise-prog" hidden><div class="progress" role="progressbar" aria-label="Raise your combo odds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><span id="raiseProgTxt" class="hint" aria-live="polite"></span></div>
-      <div id="raiseBody"></div>
-      <div class="row wrap raise-try"><label>Try your own: add <input id="raiseAdd" type="text" list="raiseAddList" autocomplete="off" spellcheck="false" placeholder="Card name" size="22"></label><datalist id="raiseAddList"></datalist><button id="raiseGo" class="ghost"><span class="sf"><span class="s">Try</span><span class="f">Try this card</span></span></button></div>
-      <div id="raiseOwn"></div>
-      <div id="raiseSim"></div>
-    </div>
-    <div class="card-box" id="oddsBox">
-      <div class="box-head"><h2>Draw odds (exact math)</h2><span class="hint">What are the odds you see at least <i>k</i> of a group of cards by each turn? It starts with your ramp (or card draw, or lands); choose other cards, a tag or a quick group below the graph.</span></div>
-      <div id="oddsTitle" class="odds-title"></div>
-      <div id="chartOdds" class="chart"></div>
-      <details class="odds-tab"><summary>Table</summary><div id="oddsTable"></div></details>
-      <details id="oddsChoose" class="odds-choose"><summary>Choose cards</summary>
-        <div class="row wrap">
-          <input id="oddsTag" type="text" list="tagList" autocomplete="off" spellcheck="false" placeholder="Select by tag, e.g. role:ramp -type:land" size="32">
-          <button id="oddsTagGo" class="ghost"><span class="sf"><span class="s">Select</span><span class="f">Select these cards</span></span></button>
-          <select id="oddsGroup">
-            <option value="">Quick groups…</option>
-            <option value="land">All lands</option>
-            <option value="ramp">All ramp</option>
-            <option value="draw">All card draw</option>
-            <option value="creature">All creatures</option>
-          </select>
-          <label>At least <input id="oddsK" type="number" min="1" max="20" value="1"></label>
-          <button id="oddsClear" class="ghost"><span class="sf"><span class="s">Clear</span><span class="f">Clear the cards</span></span></button>
-        </div>
-        <div id="oddsSelected" class="odds-selected"></div>
-        <div id="oddsPicker" class="odds-picker"></div>
-      </details>
-    </div>
-  </section>
-  <!-- ============ 1v1 and POD (versus.js) ============ -->
   <section id="tab-duel" class="panel"></section>
   <section id="tab-pod" class="panel"></section>
   <section id="tab-puzzle" class="panel"></section>

@@ -20,7 +20,7 @@ const VIEWS = [[390, 844], [844, 390], [820, 1180], [1280, 800], [1920, 1080]];
   const v = await p.$eval('#tab-duel .vs-opp', e => e.value);
   check('the Duel opponent is the Mirror opponent', await p.$eval('#mmOpp', e => e.value) === v, v);
   // the shared Opponents box: the lab and the A/B test read it
-  await p.click('[data-tab=sim]');
+  await p.click('[data-tab=improve]');
   await p.selectOption('#plOpp', 'selected'); await p.waitForTimeout(200);
   const opt = await p.$eval('#plOppList option:nth-child(2)', e => e.value || e.textContent).catch(() => null);
   await p.evaluate(() => { const l = document.querySelector('#plOppList'); [...l.options].forEach((o, i) => { o.selected = i < 2; }); l.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -30,7 +30,7 @@ const VIEWS = [[390, 844], [844, 390], [820, 1180], [1280, 800], [1920, 1080]];
   check('the choice is remembered in this browser (per deck key)', await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('isf_opps') || 'null'); return m == null || typeof m === 'object'; }));
   for (const [w, h] of VIEWS) {
     await p.setViewportSize({ width: w, height: h });
-    for (const tab of ['sim', 'duel', 'pod']) {
+    for (const tab of ['sim', 'improve', 'duel', 'pod']) {
       await p.click('[data-tab=' + tab + ']'); await p.waitForTimeout(150);
       const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(`no sideways overflow: ${tab} at ${w}x${h}`, over <= 1, over);

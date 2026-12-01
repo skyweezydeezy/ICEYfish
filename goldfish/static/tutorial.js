@@ -486,6 +486,11 @@
       { el: () => { const e = $('#chartOdds'); return e && e.closest('.card-box'); }, title: 'Turn by turn', text: 'The chance to see them by each turn. It starts with your ramp.' },
       { el: '#oddsChoose', title: 'Choose cards', text: 'Open it to pick any cards. They count as one group.' },
     ],
+    improve: [
+      { el: '#oppBox', title: 'Opponents', text: 'The decks the lab and the A/B test play against.' },
+      { el: '#labBox', title: 'Policy lab', text: 'Tune the deck, or let the engine try each option.' },
+      { el: '#abBox', title: 'A/B test', text: 'Diagnose each card, cut one, try a replacement.' },
+    ],
     duel: [
       { el: '#tab-duel .vs-opp', title: 'Choose an opponent', text: 'A built-in deck, a saved one, or a copy of yours.' },
       { el: '#tab-duel .vs-you', title: 'Your seat', text: 'Play it yourself, or watch the autopilot play it.' },
@@ -501,7 +506,7 @@
       { el: () => { const e = $('#tab-pod .vs-run'); return e && e.closest('.card-box'); }, title: 'Matchup', text: 'See how often each deck wins the pod.' },
     ],
   };
-  const NAMES = { deck: 'Build', hands: 'Mulligan', table: 'Practice', sim: 'Simulate', odds: 'Odds', duel: 'Duel', pod: 'Pod', puzzle: 'Puzzle' };
+  const NAMES = { deck: 'Build', hands: 'Mulligan', table: 'Practice', sim: 'Simulate', odds: 'Odds', improve: 'Improve', duel: 'Duel', pod: 'Pod', puzzle: 'Puzzle' };
   const view = () => document.body.dataset.view || 'deck';
   const blocked = () => !!document.querySelector('.modal.show, .lightbox.show, .ch-sheet');          // another sheet is open: wait
 
@@ -512,7 +517,8 @@
   const vsBox = (m, sel) => () => { const e = document.querySelector(vs(m, sel)); return e && (e.closest('.card-box') || e); };
   const FULL = {
     deck: [
-      { el: '.tabs', title: 'Seven tabs', text: 'Build reads your deck. Mulligan, Practice, Simulate, Odds, Duel and Pod use it.' },
+      { el: '.tabs', title: 'Eight tabs', text: 'Build reads your deck. Mulligan, Practice, Simulate, Odds, Improve, Duel and Pod use it.' },
+      { el: ['#faceBox:not([hidden])'], optional: true, title: 'Two-faced cards', text: 'Which face the autopilot casts.' },
       { el: '#mirrorStatus', title: 'Card data', text: 'Where the cards come from: Scryfall, live in your browser.' },
       { el: '#appVersion', title: 'Version', text: 'The version you run. An outline means a newer one is out: tap to update.' },
       { el: '.topbar .top-sound', title: 'Sound', text: 'Music and sound effects, each with its own volume.' },
@@ -587,12 +593,13 @@
       { el: box('#chartKill'), title: 'Kill turn', text: 'When the goldfish dies: combat, burn, drain and commander damage.' },
       { el: box('#chartDamage'), title: 'Damage by turn', text: 'Total damage dealt so far.' },
       { el: box('#chartPower'), title: 'Board power', text: 'The power on your side each turn.' },
-      { el: '#oppBox', title: 'Opponents', text: 'The decks the Policy lab and the A/B test play against, remembered for each deck. Mirror match moved to the Duel tab.' },
-      { el: ['#faceBox:not([hidden])'], title: 'Two-faced cards', text: 'Which face the autopilot casts.' },
-      { el: '#labBox', title: 'Policy lab', text: 'Trial and error: the engine tries each option and keeps the better one for this deck.' },
-      { el: '#abBox', title: 'A/B test', text: 'Diagnose each card, cut one, try a replacement, and compare.' },
       { el: box('#sampleButtons'), title: 'Sample games', text: 'Replay a fast, typical or slow game on the Practice table.' },
       { el: box('#heatmap'), title: 'When cards get played', text: 'The chance each card is played by each turn. Sort any column.' },
+    ],
+    improve: [
+      { el: '#oppBox', title: 'Opponents', text: 'The decks the Policy lab and the A/B test play against, remembered for each deck. Mirror match and Matchup use the opponent chosen on the Duel tab.' },
+      { el: '#labBox', title: 'Policy lab', text: 'Trial and error: the engine tries each option and keeps the better one for this deck.' },
+      { el: '#abBox', title: 'A/B test', text: 'Diagnose each card, cut one, try a replacement, and compare.' },
     ],
     odds: [
       { el: '#catOdds', title: 'Odds by category', text: 'The chance you have seen a land, ramp, draw and so on.' },
@@ -628,7 +635,7 @@
   FULL.duel = vsFull('duel'); FULL.pod = vsFull('pod');
   // every tab, one after another: each tab's long tour, opening the tab first
   function fullAll() {
-    const order = ['deck', 'hands', 'table', 'sim', 'odds', 'duel', 'pod'], steps = [];
+    const order = ['deck', 'hands', 'table', 'sim', 'odds', 'improve', 'duel', 'pod'], steps = [];
     for (const t of order) FULL[t].forEach((st, i) => steps.push(Object.assign({}, st, { chapter: NAMES[t] }, i ? {} : { before: () => { onTabNow(t); return sleep(350); } })));
     return start('full:all', steps);
   }

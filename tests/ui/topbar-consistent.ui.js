@@ -11,7 +11,7 @@ const phone = (w, h, base) => ({ ...devices[base || 'iPhone 13'], viewport: { wi
 const SIZES = [['iPhone 390x844', phone(390, 844), true], ['iPhone 844x390', phone(844, 390), true],
   ['iPad 820x1180', phone(820, 1180, 'iPad (gen 7)'), true], ['iPad 1180x820', phone(1180, 820, 'iPad (gen 7)'), true],
   ['desktop 1440x900', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, false]];
-const TABS = ['deck', 'hands', 'table', 'sim', 'odds', 'duel', 'pod', 'puzzle'];
+const TABS = ['deck', 'hands', 'table', 'sim', 'odds', 'improve', 'duel', 'pod', 'puzzle'];
 const ONLY = process.env.TOPBAR_ONLY ? new RegExp(process.env.TOPBAR_ONLY) : null;
 const shots = process.env.TOPBAR_SHOTS; if (shots) fs.mkdirSync(shots, { recursive: true });
 const R = n => Math.round(n * 10) / 10;
