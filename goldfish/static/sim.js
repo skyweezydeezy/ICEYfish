@@ -554,6 +554,7 @@
       if (c.k === 'legendTarget' && !g.battlefield.some(q => isCreaturePerm(q) && q.card.a.isLegendary && !q.phased)) return 'you control no legendary creature';
       if (c.k === 'noCharge' && ((p.other && p.other.charge) || 0) > 0) return 'it has a charge counter';
       if (c.k === 'once' && p.onceUsed && p.onceUsed[ab.text] === g.turn) return 'only once each turn';
+      if (c.k === 'onceSeq' && p.onceSeq && p.onceSeq[ab.text] === turnSeq(g)) return 'only once each turn';          // CT48: any player's turn counts (Quirion Ranger is used on their turn too)
       if (c.k === 'energySpent' && !(g.energySpentTurn === g.turn && (g.energySpent || 0) >= c.n)) return `you have not paid or lost ${c.n} or more {E} this turn`;
       if (c.k === 'lifeOver' && g.life < (g.opts.startLife || 40) + c.n) return `it needs ${c.n} more life than your starting life total`;
     }
@@ -1119,7 +1120,7 @@
         if (/^whenever one or more cards are put into exile from graveyards and\/or the battlefield during your turn, you draw a card and lose 1 life\.?$/i.test(line)) { a.tc2Ketra = true; a.triggers.push({ kinds: ['tc2Exile'], fx: [{ type: 'draw', n: 1 }, { type: 'loseLife', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Ketramose (tc2ExileCheck + leavePerm)
         if (/^whenever you discard a creature card, you may pay \{2\}\{u\}\. if you do, create a tapped token that's a copy of that card, except it's a 4\/4 black zombie\.?$/i.test(line)) { a.triggers.push({ kinds: ['discard'], tc2Subj: true, fx: [{ type: 'tc2Hashaton', cost: parseCost('{2}{U}') }], text: raw }); rec.status = 'ok'; continue; }          // Hashaton, Scarab's Fist
         if (/^eminence — whenever another nontoken wizard you control enters, if ~ is in the command zone or on the battlefield, you may pay \{1\}\. if you do, create a token that's a copy of that wizard\. the token gains haste\. exile it at the beginning of the next end step\.?$/i.test(raw)) { a.tc2Inalla = true; a.triggers.push({ kinds: ['permEtb'], other: true, nontoken: true, filter: 'wizard', fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', then: [{ type: 'copyToken', haste: true, exileEnd: true }] }], text: raw }); rec.status = 'ok'; continue; }          // Inalla, Archmage Ritualist (enterWithTriggers also looks in the command zone)
-        if (/^tap five untapped wizards you control: target player loses 7 life\.?$/i.test(line)) { a.tc2InallaDrain = true; rec.status = 'ok'; continue; }          // Inalla (the autopilot's policy is in deckAbilities; a person has the menu entry)
+        if (/^tap five untapped wizards you control: target player loses 7 life\.?$/i.test(line)) { a.tc2InallaDrain = true; a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: false, gate: 'ct48', autoGate: 'never', c48: { tapN: 5, tapWhat: 'type:wizard' }, fx: [{ type: 'tapCost', n: 5, what: 'type:wizard' }, { type: 'targetDrain', n: 7 }], text: raw }); rec.status = 'ok'; continue; }          // Inalla (CT48: a person has the menu entry: five Wizards tapped as the cost, the player chosen as it goes on the stack; the autopilot's policy is in deckAbilities)
         if (/^exile two legendary cards from your graveyard: until end of turn, each legendary card in your graveyard gains "you may play this card from your graveyard\."$/i.test(line.replace(/~/g, 'this card'))) { a.tc2Kethis = true; rec.status = 'ok'; continue; }          // Kethis, the Hidden Hand
         if (/^you may play desert lands from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = 'Desert'; rec.status = 'ok'; continue; }          // Hazezon, Shaper of Sand (the Titania rule with the land type Desert)
         if (/^nontoken creatures you control enter with an additional \+1\/\+1 counter on them for each creature that died under your control this turn\.?$/i.test(line)) { a.statics.enterCounter = { filter: '', n: 'DIED', nontoken: true, self: true }; rec.status = 'ok'; continue; }          // Gorma, the Gullet (enter: g.tc2DiedN)
@@ -1727,6 +1728,27 @@
           if (/^(?:landfall — )?whenever a land you control enters, you may tap or untap target creature\.?$/i.test(line)) { a.triggers.push({ kinds: ['landfall'], fx: [{ type: 'tapUntap', dir: 'either', side: 'any', what: 'creature', may: true }], text: raw }); rec.status = 'ok'; continue; }          // Retreat to Coralhelm (CT42; the other mode, scry 1, is its own line)
           if ((tcL = line.match(/^whenever you cast a (white|blue|black|red|green) spell, you may tap target creature\.?$/i))) { a.triggers.push({ kinds: ['cast'], filter: tcL[1].toLowerCase(), fx: [{ type: 'tapUntap', dir: 'tap', side: 'any', what: 'creature', may: true }], text: raw }); rec.status = 'ok'; continue; }          // Deathbringer Liege (CT42)
           if (/^when ~ enters, you may tap or untap target permanent\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tapUntap', dir: 'either', side: 'any', may: true }], text: raw }); rec.status = 'ok'; continue; }          // Pestermite (CT42)
+          // ---- CT48 (tap/untap queue, batch 3): costs a person pays as the ability is activated (tap N, return a permanent, sacrifice, remove a counter), targets chosen then and checked again as it resolves (sim.js: ct48Why, tapCost / bounceCost / sacCost / counterCost, tapSeq, animateLands)
+          { const Z = () => ({ generic: 0, pips: [], x: 0 }), C48 = (cost, tap, c, fx, extra) => a.activated.push(Object.assign({ cost: cost ? parseCost(cost) : Z(), tap: !!tap, gate: 'ct48', autoGate: 'never', c48: c, fx, text: raw }, extra || {})); let m48;
+            if (/^\{t\}, tap two untapped humans you control: exile target artifact or enchantment\.?$/i.test(line)) { C48('', true, { tapN: 2, tapWhat: 'type:human', notSelf: true, tgt: { side: 'opp', what: 'artOrEnch' } }, [{ type: 'tapCost', n: 2, what: 'type:human', notSelf: true }, { type: 'removal', how: 'exile', what: 'artOrEnch', crimeT: 'artifact or enchantment' }]); MIRX(); continue; }          // Devout Chaplain
+            if (/^\{b\}, \{t\}, tap x untapped knights you control: destroy target creature with power x or less\.?$/i.test(line)) { C48('{B}', true, { tgt: { side: 'opp', what: 'creature' } }, [{ type: 'tapCost', n: 'X', what: 'type:knight', notSelf: true }, { type: 'removal', how: 'destroy', what: 'creature', crimeT: 'creature', powerMax: 'X' }]); MIRX(); continue; }          // Aryel, Knight of Windgrace (X is chosen with the cost)
+            if (/^tap an untapped dwarf you control: target creature gets \+2\/\+0 until end of turn\.?$/i.test(line)) { a.tribeTapPump = { type: 'dwarf', p: 2 }; C48('', false, { tapN: 1, tapWhat: 'type:dwarf', tgt: { side: 'own', what: 'creature' } }, [{ type: 'tapCost', n: 1, what: 'type:dwarf' }, { type: 'pumpOne', self: false, p: 2, t: 0, keywords: [] }]); rec.status = 'ok'; continue; }          // Dwarven Bloodboiler (a.tribeTapPump: the autopilot's dwarfPump)
+            if (/^tap five untapped vampires you control: gain control of target creature\. it becomes a vampire in addition to its other types\.?$/i.test(line)) { C48('', false, { tapN: 5, tapWhat: 'type:vampire', tgt: { side: 'opp', what: 'creature' } }, [{ type: 'tapCost', n: 5, what: 'type:vampire' }, { type: 'stealOne', what: 'creature', choose: true, addType: 'Vampire' }]); MIRX(); continue; }          // Captivating Vampire
+            if (/^tap two untapped artifacts you control: target creature can't be blocked this turn\.?$/i.test(line)) { C48('', false, { tapN: 2, tapWhat: 'artifact', tgt: { side: 'own', what: 'creature' } }, [{ type: 'tapCost', n: 2, what: 'artifact' }, { type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['unblockable'] }]); rec.status = 'ok'; continue; }          // Whirler Rogue
+            if (/^tap an untapped creature you control: untap target basic land\.?$/i.test(line)) { C48('', false, { tapN: 1, tapWhat: 'creature', tgt: { side: 'any', what: 'basic land' } }, [{ type: 'tapCost', n: 1, what: 'creature' }, { type: 'untapTargets', n: 1, what: 'basic land' }]); rec.status = 'ok'; continue; }          // Earthcraft
+            if ((m48 = line.match(/^return an? (elf|forest) you control to its owner's hand: untap target creature\. activate only once each turn\.?$/i))) { const w = m48[1].toLowerCase() === 'elf' ? 'type:elf' : 'forest'; C48('', false, { bounce: w, tgt: { side: 'any', what: 'creature' } }, [{ type: 'bounceCost', what: w }, { type: 'untapTargets', n: 1, what: 'creature' }], { only: [{ k: 'onceSeq' }] }); rec.status = 'ok'; continue; }          // Wirewood Symbiote, Quirion Ranger
+            if (/^\{x\}, \{t\}: tap x target noncreature artifacts\.?$/i.test(line)) { C48('{X}', true, { tgt: { side: 'any', what: 'noncreature artifact' } }, [{ type: 'tapMany', n: 'X', upTo: false, side: 'any', what: 'noncreature artifact' }], { xTgt: { side: 'any', what: 'noncreature artifact' } }); MIRX(); continue; }          // Synod Artificer
+            if (/^\{x\}, \{t\}: untap x target noncreature artifacts\.?$/i.test(line)) { a.synodUntap = true; C48('{X}', true, { tgt: { side: 'any', what: 'noncreature artifact' } }, [{ type: 'untapTargets', n: 'X', what: 'noncreature artifact' }], { xTgt: { side: 'any', what: 'noncreature artifact' } }); rec.status = 'ok'; continue; }          // Synod Artificer (a.synodUntap: the autopilot's deckAbilities)
+            if (/^(?:conjure elemental — )?\{8\}: untap target land you control\. it becomes an 8\/8 elemental creature with trample and haste until end of turn\. it's still a land\.?$/i.test(line)) { C48('{8}', false, { tgt: { side: 'own', what: 'land' } }, [{ type: 'animateLands', n: 1, p: 8, t: 8, kw: ['trample', 'haste'] }]); rec.status = 'ok'; continue; }          // Silvanus's Invoker
+            if (/^sacrifice another serpent: tap target permanent\. its activated abilities can't be activated this turn\.?$/i.test(line)) { C48('', false, { sac: 'serpent', tgt: { side: 'any', what: 'permanent' } }, [{ type: 'sacCost', what: 'serpent', other: true }, { type: 'tapMany', n: 1, upTo: false, side: 'any', what: 'permanent', noAct: true }]); a.komaTap = true; MIRX(); continue; }          // Koma, Cosmos Serpent (a.komaTap: the autopilot's own routine)
+            if (/^sacrifice another serpent: ~ gains indestructible until end of turn\.?$/i.test(line)) { C48('', false, { sac: 'serpent' }, [{ type: 'sacCost', what: 'serpent', other: true }, { type: 'pumpOne', self: true, p: 0, t: 0, keywords: ['indestructible'] }]); a.sacInd = 'serpent'; rec.status = 'ok'; continue; }          // Koma, Cosmos Serpent (a.sacInd: the autopilot's own routine)
+            if (/^remove a charge counter from ~: untap target land\.?$/i.test(line)) { C48('', false, { counter: 'charge', tgt: { side: 'any', what: 'land' } }, [{ type: 'counterCost', kind: 'charge', n: 1 }, { type: 'untapTargets', n: 1, what: 'land' }]); rec.status = 'ok'; continue; }          // Lost Jitte
+            if (/^remove a charge counter from ~: target creature can't block this turn\.?$/i.test(line)) { C48('', false, { counter: 'charge', tgt: { side: 'any', what: 'creature' } }, [{ type: 'counterCost', kind: 'charge', n: 1 }, { type: 'cantBlockOne' }]); rec.status = 'ok'; continue; }          // Lost Jitte
+            if (/^remove a charge counter from ~: put a \+1\/\+1 counter on equipped creature\.?$/i.test(line)) { C48('', false, { counter: 'charge', equipped: true }, [{ type: 'counterCost', kind: 'charge', n: 1 }, { type: 'counters', kind: '+1/+1', n: 1, scope: 'equipped' }]); rec.status = 'ok'; continue; }          // Lost Jitte
+            if (/^you may tap or untap target permanent, then you may tap or untap another target permanent\.?$/i.test(line)) { a.spellFx.push({ type: 'tapSeq', steps: [{ dir: 'either', may: true }, { dir: 'either', may: true }] }); rec.status = 'ok'; continue; }          // Hidden Strings
+            if (/^whenever you cast a merfolk spell, you may tap or untap target permanent\.?$/i.test(line)) { a.statics.castMana = 'merfolk'; a.personCast = { filter: 'merfolk', trig: { kinds: ['cast'], fx: [{ type: 'tapSeq', merrow: true, steps: [{ dir: 'either', may: true }] }], text: raw } }; rec.status = 'ok'; continue; }          // Merrow Reejerey (castMana: the autopilot's floating mana; a seated person gets the real trigger, fired in fireCastTriggers: the autopilot's games never see it)
+            if (/^enchanted creature has base power and toughness 8\/8 and has "whenever (?:~|this creature) attacks, you may tap target creature with power 8 or less\."$/i.test(line)) { a.attachBase = { p: 8, t: 8 }; a.attachBonus = a.attachBonus || { p: 0, t: 0, keywords: [] }; a.triggers.push({ kinds: ['equippedAttack'], fx: [{ type: 'tapMany', n: 1, upTo: true, side: 'any', what: 'creature', powerMax: 8 }], text: raw }); rec.status = 'ok'; continue; }          // Octopus Umbra
+          }
           if (/^when ~ enters, tap target creature an opponent controls\. it loses all abilities until end of turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tapMany', n: 1, upTo: false, side: 'opp', what: 'creature', blank: true }], text: raw }); MIRX(); continue; }          // Merfolk Trickster (CT45)
           if (/^when ~ enters, tap all creatures target opponent controls\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tapOpp', what: 'all' }], text: raw }); MIRX(); continue; }          // Tempest Caller (CT45: the opponent is chosen in a pod: trigOpp)
           if (/^whenever ~ attacks, you may pay \{8\}\. if you do, tap up to eight target permanents\. those permanents don't untap during their controllers' next untap steps\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'payThen', cost: parseCost('{8}'), costText: '{8}', then: [{ type: 'tapMany', n: 8, upTo: true, side: 'any', what: 'permanent', hold: 'next' }] }], text: raw }); MIRX(); continue; }          // Lorthos, the Tidemaker (CT45)
@@ -3870,6 +3892,8 @@
           : /^exile the top card of your library\. you may cast that card\. if you don't, ~ deals (\d+) damage to each opponent\.?$/i.test(pwt) ? { fx: [{ type: 'chandraExile', n: +pwt.match(/deals (\d+)/i)[1] }] }          // Chandra, Torch of Defiance +1
           : /^you get an emblem with "whenever you cast a spell, this emblem deals (\d+) damage to any target\."$/i.test(pwt) ? { fx: [{ type: 'castEmblem', n: +pwt.match(/deals (\d+)/i)[1] }] }          // Chandra, Torch of Defiance -7
           : /^search your library for up to two creature and\/or planeswalker cards, put them onto the battlefield, then shuffle\.?$/i.test(pwt) ? { fx: [{ type: 'tutor', filters: ['creature', 'planeswalker'], dest: 'battlefield' }, { type: 'tutor', filters: ['creature', 'planeswalker'], dest: 'battlefield' }] }          // Samut, the Tested -7: two searches stand for one (the library is shuffled after each)
+          : /^tap target permanent, then untap another target permanent\.?$/i.test(pwt) ? { fx: [{ type: 'tapSeq', steps: [{ dir: 'tap' }, { dir: 'untap' }] }] }          // CT48: Ral Zarek +1 (two different targets, in this order)
+          : /^untap up to two target lands you control\. they become 5\/5 elemental creatures with flying and haste until end of turn\. they're still lands\.?$/i.test(pwt) ? { fx: [{ type: 'animateLands', n: 2, upTo: true, p: 5, t: 5, kw: ['flying', 'haste'] }] }          // CT48: Nissa, Steward of the Elements -6
           : /^untap two target lands\.?$/i.test(pwt) ? { fx: [{ type: 'untapLands', n: 2 }] }          // Garruk Wildspeaker
           : /^untap up to four target permanents\.?$/i.test(pwt) ? { fx: [{ type: 'untapPerms', n: 4 }] }          // T-100: Teferi, Temporal Archmage
           : /^put all creature cards from all graveyards onto the battlefield under your control\.?$/i.test(pwt) ? { fx: [{ type: 'massReanimate' }] }
@@ -5571,7 +5595,7 @@
   // T-146 stage 1: layer 7 (CR 613.4). 7a characteristic-defining abilities, 7b effects that set base power and/or toughness (the one with the latest timestamp wins, 613.7),
   // 7c modifications (anthems, counters, pumps: additive, so timestamps do not matter), 7d switching. The old formulas stay for every board where no effect sets a base:
   // setActive() says when one might (Biomass Mutation, March of the World Ooze, Porcelain Gallery, Will Kenrith's +2, Tree of Perdition's swap).
-  function setActive(g, p) { return !!(p.baseTimed || (p.baseTurn && p.baseTurn.turn === turnSeq(g)) || p.setT != null || (g.baseEot && g.baseEot.turn === g.turn) || bfInfo(g).porcelain || bfInfo(g).worldOoze || (tableHas(g, 'statics.humility') && !!humilityBase(g, p))); }
+  function setActive(g, p) { return !!(p.baseTimed || (p.baseTurn && p.baseTurn.turn === turnSeq(g)) || p.setT != null || (g.baseEot && g.baseEot.turn === g.turn) || bfInfo(g).porcelain || bfInfo(g).worldOoze || (tableHas(g, 'statics.humility') && !!humilityBase(g, p)) || (tableHas(g, 'attachBase') && g.battlefield.some(q => q.attachedTo === p.iid && q.card.a.attachBase))); }          // CT48: Octopus Umbra
   // every effect that sets the base size of p right now: { ts, src, text, pv, tv } (pv / tv null = that stat is not set)
   function baseSets(g, p) {
     const out = [], info = bfInfo(g), mine = g.battlefield.includes(p), cr = isCreaturePerm(p);
@@ -5584,6 +5608,7 @@
     if (info.worldOoze && mine && cr) { const s = src(q => q.card.a.worldOoze); out.push({ ts: s ? s.ts || 0 : 0, src: s, text: 'base power and toughness 6/6', pv: 6, tv: 6 }); }
     if (p.setT != null && cr) out.push({ ts: p.setTs || 0, src: null, text: 'base toughness ' + p.setT, pv: null, tv: p.setT });
     if (p.animated && !p.animated.printed && cr) { const l = p.animated.lands ? g.battlefield.filter(q => q.asLand).length : 0; out.push({ ts: p.animated.ts || 0, src: null, text: 'becomes a creature with base power and toughness', pv: p.animated.p + l, tv: p.animated.t + l }); }
+    if (cr && tableHas(g, 'attachBase')) for (const q of g.battlefield) if (q.attachedTo === p.iid && q.card.a.attachBase) out.push({ ts: q.ts || 0, src: q, text: 'base power and toughness ' + q.card.a.attachBase.p + '/' + q.card.a.attachBase.t, pv: q.card.a.attachBase.p, tv: q.card.a.attachBase.t });          // CT48: Octopus Umbra: the enchanted creature has base power and toughness 8/8
     if (g.opp && g.opp.splendorSeen && cr && splendored(g)) { const s = g.opp.battlefield.find(q => q.card.a.splendor); out.push({ ts: s ? s.ts || 0 : 0, src: s || null, text: 'base power and toughness 1/1', pv: 1, tv: 1 }); }
     if (cr && mahaOn(g)) { const s = otherPlayers(g).map(o => o.battlefield.find(q => q.card.a.statics.maha)).find(Boolean); out.push({ ts: s ? s.ts || 0 : 0, src: s || null, text: 'base toughness 1', pv: null, tv: 1 }); }
     return out;
@@ -5867,7 +5892,7 @@
     const units = [];
     const info = bfInfo(g);
     const stony = (g.stonySeen || (g.opp && g.opp.stonySeen)) && (tableHas(g, 'statics.stony') && bothSides(g).some(q => q.card.a.statics.stony));
-    const abilAny = info.abilStax || g.senSeq === turnSeq(g) || otherPlayers(g).some(o => bfInfo(o).abilStax);          // Karn, Linvala, Pithing Needle, Sen Triplets
+    const abilAny = info.abilStax || g.senSeq === turnSeq(g) || g.noActAny === turnSeq(g) || otherPlayers(g).some(o => bfInfo(o).abilStax);          // Karn, Linvala, Pithing Needle, Sen Triplets
     const fxT = fxTable(g);          // T-146 part B: Blood Moon, Urborg, Yavimaya, Dryad ...: land types with their timestamps (landFx); with layers off the old flags below
     const moon = !fxT && (info.moonSeen || otherPlayers(g).some(o => bfInfo(o).moonSeen)) ? moonOf(g) : null;          // Blood Moon (layers off)
     const fodTaken = new Set();          // T-097: the permanents already promised as the "tap an untapped ..." cost of another source
@@ -6990,7 +7015,7 @@
       if (!g.dry) tapEvent(g, s, []);          // Magda, Quest for Renewal, "whenever ~ becomes tapped": tapped for mana
       if (vor && s.asLand) s.vorSkip = true;          // Vorinclex, Voice of Hunger
       if (s.token && s.card && /Treasure/.test(s.card.name || '')) g._payTre = true;          // Rain of Riches
-      if (s.card && s.card.a && s.card.a.orchard && g.opp && !g.dry) createTokens(g.opp, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: [], subtypes: ['Spirit'], keywords: [], artifact: false, name: 'Spirit' }, 1, [], s);          // Forbidden Orchard: the other player gets a Spirit
+      if (s.card && s.card.a && s.card.a.orchard && g.opp && !g.dry) onOpp(g, s, () => createTokens(g.opp, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: [], subtypes: ['Spirit'], keywords: [], artifact: false, name: 'Spirit' }, 1, [], s));          // Forbidden Orchard: the other player gets a Spirit
       if (s.card && s.card.a && s.card.a.tapCounter) s.other = Object.assign({}, s.other, { [s.card.a.tapCounter]: ((s.other && s.other[s.card.a.tapCounter]) || 0) + 1 });          // Twitching Doll: a nest counter each time it taps for mana
       if (s.lifePay) { g.life -= s.lifePay; checkDeath(g, []); const ui = units.findIndex((u, i) => u.src === s && used.has(i)); g._painLog.push({ src: s.perm, col: ui >= 0 && painBy.get(s) ? painBy.get(s).col : [...(units[ui] ? units[ui].colors : ['?'])][0], dmg: s.lifePay, life: true, paid: true, turn: g.turn }); }          // CT43: Treasonous Ogre: the life of each payment
       if (s.card && s.card.a && s.card.a.yunaGrand && !g.dry) { g.nextCreatureCounter = g.turn; g.nextCreatureN = s.card.a.yunaGrand; }          // Yuna: "when you next cast a creature spell this turn": two additional counters
@@ -7310,7 +7335,16 @@
     const watchers = normEtbOn(g) ? [] : bfInfo(g).watchers.slice();                   // only permanents that care about things entering (big token boards stay fast); Elesh Norn, Mother of Machines: none
     const em = etbMult(g, perm);
     if (perm.tapped && !g.dry && bfInfo(g).amulet) perm.tapped = false;                                 // Amulet of Vigor
-    if (perm.tapped && perm.asLand && !g.dry && tableHas(g, 'tiller') && g.battlefield.some(q => q.card.a.tiller)) perm.tapped = false;          // Tiller Engine
+    if (perm.tapped && perm.asLand && !g.dry && tableHas(g, 'tiller')) for (const tl of g.battlefield.filter(q => q.card.a.tiller && !q.phased)) {          // Tiller Engine: "whenever a land you control enters tapped, choose one" (CT48: a person chooses the mode; the autopilot untaps the land)
+      if (!g.ask) { perm.tapped = false; break; }
+      const tp = tuPool(g, 'tap', 'opp', 'nonland'), modes = [{ mode: 'untap', text: 'Untap that land' }, { mode: 'tap', text: 'Tap target nonland permanent an opponent controls' }].filter(m => m.mode === 'untap' || tp.length);
+      const o = modes.length > 1 ? decide(g, { kind: 'mode', title: `${tl.card.name}: ${perm.card.name} entered tapped`, options: modes, def: modes[0], pick: 1, source: tl }) : modes[0], m = Array.isArray(o) ? o[0] : o;
+      if (!m || m.mode === 'untap') { perm.tapped = false; ev.push({ type: 'note', text: `${tl.card.name}: untapped ${perm.card.name}`, source: tl }); continue; }
+      const bt = tuBest(g, 'tap', 'opp', 'nonland'); let pk = bt.pick || tp[0];
+      const t = decide(g, { kind: 'target', what: 'tapUntap', options: tp.map(x => x.q), def: pk.q, optional: false, source: tl }); pk = tp.find(x => x.q === t) || pk;
+      if (tgtGo(g, tl, pk.q, ev)) continue;
+      const was = pk.q.tapped; pk.q.tapped = true; touch(pk.o); if (!was) tapEvent(pk.o, pk.q, ev); ev.push({ type: 'note', text: `${tl.card.name}: ${was ? pk.q.card.name + ' was already tapped' : 'tapped ' + pk.q.card.name}`, source: tl });
+    }
     if (perm.asLand && !g.dry && landIs(g, perm, 'Mountain')) for (const q of (tableHas(g, 'valakut') ? g.battlefield : NONE)) if (q.card.a.valakut && g.battlefield.filter(l => l !== perm && l.asLand && landIs(g, l, 'Mountain')).length >= 5) damageOpp(g, 3, ev, q);          // Valakut
     if (perm.asLand && !g.dry) for (const q of (tableHas(g, 'fieldDead') ? g.battlefield : NONE)) if (q.card.a.fieldDead && new Set(g.battlefield.filter(l => l.asLand).map(l => l.card.name)).size >= 7) createTokens(g, { type: 'token', n: 1, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'], keywords: [], artifact: false, name: 'Zombie' }, 1, ev, q);          // Field of the Dead
     for (const q of watchers) {
@@ -7424,6 +7458,7 @@
     if (a.hollowmurk) perm.siegeMode = g.battlefield.filter(isCreaturePerm).length >= 2 ? 'abzan' : 'sultai';          // rules batch 59: Hollowmurk Siege
     if (a.frostcliff) perm.siegeMode = g.battlefield.filter(isCreaturePerm).length >= 4 ? 'temur' : 'frostJeskai';          // Frostcliff Siege: Temur with a wide board, else a card each combat
     if (a.citadel) { const ob = g.opp ? g.opp.battlefield.filter(isCreaturePerm).reduce((m, q) => Math.max(m, powerOf(g.opp, q)), 0) : 0, mb = g.battlefield.filter(isCreaturePerm).reduce((m, q) => Math.max(m, powerOf(g, q)), 0); perm.siegeMode = g.opp && !g.dry && ob >= 5 && ob > mb ? 'dragons' : 'khans'; }          // Citadel Siege: Dragons against a bigger threat
+    if (a.citadel && g.ask && !g.dry) { const opts = [{ mode: 'khans', text: 'Khans — at the beginning of combat on your turn, put two +1/+1 counters on target creature you control' }, { mode: 'dragons', text: "Dragons — at the beginning of combat on each opponent's turn, tap target creature that player controls" }], c = decide(g, { kind: 'mode', title: `${perm.card.name}: choose Khans or Dragons`, options: opts, def: opts.find(x => x.mode === perm.siegeMode) || opts[0], pick: 1, source: perm }), m = Array.isArray(c) ? c[0] : c; if (m && m.mode) perm.siegeMode = m.mode; }          // CT48: a person chooses the mode as it enters
     if (a.windcrag) perm.siegeMode = g.battlefield.filter(q => q !== perm && q.card.a.triggers.some(t => t.kinds.includes('attack') || t.kinds.includes('attackAny'))).length >= 2 ? 'mardu' : 'jeskai';          // Windcrag Siege: Mardu with two or more attack triggers, else Jeskai
     if (a.vilis) g._vlife = g.life;
     if (a.noDraw) g.portalSeen = true;
@@ -7715,6 +7750,11 @@
     if (!(/\btarget opponent\b/i.test(t) || (/\btarget player\b/i.test(t) && trig.fx.some(f => HOSTILE_FX.has(f.type))))) return null;
     const os = podAlive(g); if (os.length < 2 || !os.includes(g.opp)) return null;
     return os;
+  }
+  // CT48: "target opponent" in a pod: a person chooses which one (a 'player' question); fn runs with g.opp set to it, the autopilot keeps g.opp
+  function onOpp(g, source, fn) {
+    if (g.ask && !g.dry && isPod(g)) { const os = podAlive(g); if (os.length > 1 && os.includes(g.opp)) { const o = decide(g, { kind: 'player', options: os, def: g.opp, source: source && source.card ? source : null }); if (o && o !== g.opp && os.includes(o)) { const o0 = g.opp; g.opp = o; try { return fn(); } finally { g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } } } }
+    return fn();
   }
   function fireNow(g, trig, source, ev, subject, amount) {
     const os = trigOpp(g, trig);
@@ -9728,10 +9768,11 @@
           if (f.kickX && !(X > 0)) break;
           const L = lockRec ? null : tgtLock(g, f); let t;
           if (L) { t = L.t; if (!(t && lockLegal(g, t, f) && (!f.mvX || (t.card.a.mv || 0) === X) && (!f.mvMaxX || (t.card.a.mv || 0) <= X) && (!f.kickX || (t.card.a.mv || 0) <= X) && (f.what !== 'artifact' || (t.card.a.isArtifact && !t.asLand)))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: ${f.mvX ? 'the spell' : 'the ability'} does nothing`, source }); break; } }          // CR 608.2b: still a creature of theirs with mana value X
-          else { t = stealPick(g, g.opp, f, X); if (f.eot && g.ask && !g.dry) { const opts = g.opp.battlefield.filter(q => targetable(g.opp, q) && !q.card.commander); if (opts.length) t = decide(g, { kind: 'target', what: 'steal', options: opts, def: t || opts[0], source }) || t; } if (f.mvX && g.ask && !g.dry) { const opts = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !q.card.commander && (q.card.a.mv || 0) === X); if (opts.length) t = decide(g, { kind: 'target', what: 'steal', options: opts, def: t || opts[0], source }) || t; } }          // a person chooses among the creatures with mana value X, as the spell is cast (locked)
+          else { t = stealPick(g, g.opp, f, X); if ((f.eot || f.choose) && g.ask && !g.dry) { const opts = g.opp.battlefield.filter(q => targetable(g.opp, q) && !q.card.commander && (f.what !== 'creature' || isCreaturePerm(q))); if (opts.length) t = decide(g, { kind: 'target', what: 'steal', options: opts, def: t || opts[0], source }) || t; } if (f.mvX && g.ask && !g.dry) { const opts = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !q.card.commander && (q.card.a.mv || 0) === X); if (opts.length) t = decide(g, { kind: 'target', what: 'steal', options: opts, def: t || opts[0], source }) || t; } }          // a person chooses among the creatures with mana value X, as the spell is cast (locked)
           if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
           if (!t || answered(g, t, 'exile', source, ev)) break;
-          stealPerm(g, t, ev, !!f.eot); if (f.plusP) t.eotP = (t.eotP || 0) + f.plusP; if (f.untap) t.tapped = false; if (f.haste) { t.sick = false; t.eotKw = new Set([...(t.eotKw || []), 'haste']); } if (f.kickX && t.card.a.isEquipment && source && g.battlefield.includes(source)) t.attachedTo = source.iid;
+          stealPerm(g, t, ev, !!f.eot); if (f.addType) { t.addTypes = [...new Set([...(t.addTypes || []), f.addType])]; touch(g); }          // CT48: Captivating Vampire: it becomes a Vampire in addition to its other types
+          if (f.plusP) t.eotP = (t.eotP || 0) + f.plusP; if (f.untap) t.tapped = false; if (f.haste) { t.sick = false; t.eotKw = new Set([...(t.eotKw || []), 'haste']); } if (f.kickX && t.card.a.isEquipment && source && g.battlefield.includes(source)) t.attachedTo = source.iid;
           if (f.copyIf5 && X >= 5 && g.battlefield.includes(t)) applyEffects(g, [{ type: 'copyToken' }], source, ev, t);          // Blue Sun's Twilight: with X of 5 or more, a token copy of it too
         } break;
         case 'firestorm': if (g.opp) {          // Firestorm: X damage to each of X targets (the discards were paid as it was cast)
@@ -9818,7 +9859,7 @@
           else if (pick === 'perm') doBounce(g, { type: 'bounce', what: 'nonland' }, source, ev);
           break;
         }
-        case 'paruns': { const e = source && source.attachedTo != null ? g.battlefield.find(x => x.iid === source.attachedTo && isCreaturePerm(x)) : null; if (e) { e.tapped = !!f.tap; touch(g); ev.push({ type: 'note', text: `${source.card.name}: ${e.card.name} is ${f.tap ? 'tapped' : 'untapped'}`, source }); } break; }          // Sword of the Paruns
+        case 'paruns': { const e = source && source.attachedTo != null ? g.battlefield.find(x => x.iid === source.attachedTo && isCreaturePerm(x)) : null; if (e) { const was = e.tapped; e.tapped = !!f.tap; touch(g); if (f.tap && !was) tapEvent(g, e, ev); ev.push({ type: 'note', text: `${source.card.name}: ${e.card.name} is ${f.tap ? 'tapped' : 'untapped'}`, source }); } break; }          // Sword of the Paruns (CT48: a tap event only when it was untapped)
         case 'totemSwap': if (g.opp && source && g.battlefield.includes(source)) {          // Avarice Totem: for their best nonland permanent
           const L = lockRec ? null : tgtLock(g, f); let t;          // T-143: the target is chosen as the ability goes on the stack
           if (L) { t = L.t; if (!(t && !t.asLand && lockLegal(g, t, f))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: the ability does nothing`, source }); break; } }          // CR 608.2b
@@ -10600,7 +10641,7 @@
           break;
         }
         case 'tapUntap': {          // CT42: Deceiver Exarch ("untap target permanent you control" / "tap target permanent an opponent controls"), Pestermite ("you may tap or untap target permanent"), Retreat to Coralhelm, Deathbringer Liege: the targets are legal ones only, the autopilot's pick is tuBest
-          if (g.dry) break;
+          if (g.dry || (f.person && !g.ask)) break;          // CT48: f.person: the autopilot keeps its own model of this card (Merrow Reejerey's floating mana)
           const sName = source ? source.card.name : 'Tap or untap', W = f.what;
           let dir = f.dir;
           if (f.may && f.dir === 'either') {          // "you may tap or untap": a person is asked which (or none), the autopilot's pick is the default
@@ -10621,8 +10662,8 @@
         case 'tapMany': {          // CT45: "tap up to N target creatures (and put a stun counter on each)" (Summon: Shiva / Valefor, Vault 112, Origin of Captain America, Scroll of Isildur, Kang Dynasty): a person chooses, the autopilot taps the creatures worth it, targets through tgtGo
           if (g.dry) break;
           const L = lockRec ? null : tgtLock(g, f);          // the targets were chosen as the ability went on the stack (abilityTargets); at resolution each must still be legal (608.2b)
-          const sName = source ? source.card.name : 'Tap', W = f.what || 'creature', N = f.n || 1;
-          const all = tuPool(g, 'tap', f.side || 'any', W).filter(x => !(f.other && x.q === source)).filter(x => !(f.defending && g.opp && x.o !== g && x.o !== g.opp)), groups = f.all ? [all.filter(x => x.o === g.opp && x.o !== g)] : f.perOpp ? otherPlayers(g).filter(o => !o.dead).map(o => all.filter(x => x.o === o)) : [all];
+          const sName = source ? source.card.name : 'Tap', W = f.what || 'creature', N = f.n === 'X' ? Math.max(0, g.xValue || 0) : (f.n || 1);          // CT48: X targets (Synod Artificer)
+          const all = tuPool(g, 'tap', f.side || 'any', W).filter(x => !(f.other && x.q === source)).filter(x => !(f.defending && g.opp && x.o !== g && x.o !== g.opp)).filter(x => f.powerMax == null || powerOf(x.o, x.q) <= f.powerMax), groups = f.all ? [all.filter(x => x.o === g.opp && x.o !== g)] : f.perOpp ? otherPlayers(g).filter(o => !o.dead).map(o => all.filter(x => x.o === o)) : [all];
           const score = x => x.o === g ? -1 : (f.stun ? 2 + Math.max(0, threat(x.o, g, x.q)) / 4 - (x.q.tapped ? 2 : 0) : tuTapWorth(g, x.o, x.q));
           const taken = [];
           if (f.all) { if (lockRec) break; let ko = g.opp; if (g.ask && isPod(g)) { const os = podAlive(g); if (os.length > 1) { const ch = decide(g, { kind: 'player', options: os, def: g.opp && os.includes(g.opp) ? g.opp : os[0], source: source && source.card ? source : null }); if (ch && os.includes(ch)) ko = ch; } }          // a person picks the target opponent in a pod (the autopilot keeps g.opp)
@@ -10632,13 +10673,14 @@
             if (!pool.length) continue;
             const ranked = pool.map((x, i) => ({ x, i, sc: score(x) })).sort((a, b) => b.sc - a.sc || a.i - b.i);
             let ps = ranked.filter(r => r.sc > (f.upTo === false ? -2 : 0.1)).slice(0, N).map(r => r.x.q);
-            if (g.ask && (pool.length > N || f.upTo !== false)) { const pk = decide(g, { kind: 'target', what: 'tapMany', multi: true, pick: N, upTo: f.upTo !== false, min: f.upTo === false ? N : 0, options: pool.map(x => x.q), def: ps, f, source }); if (Array.isArray(pk)) ps = pk.slice(0, N); }
+            if (g.ask && N > 0 && (pool.length > N || f.upTo !== false)) { const pk = decide(g, { kind: 'target', what: 'tapMany', multi: true, pick: N, upTo: f.upTo !== false, min: f.upTo === false ? N : 0, options: pool.map(x => x.q), def: ps, f, source }); if (Array.isArray(pk)) ps = pk.slice(0, N); }
             for (const q of ps) taken.push(pool.find(x => x.q === q));
           }
           if (lockRec) { lockRec.map.set(f, { ts: taken.map(x => ({ q: x.q })) }); taken.forEach(x => lockRec.taken.add(x.q)); break; }
           for (const { o, q } of taken) {
             if (!f.all && tgtGo(g, source, q, ev)) continue;
             const was = q.tapped; q.tapped = true; touch(o); if (!was) tapEvent(o, q, ev);
+            if (f.noAct) { q.noActSeq = turnSeq(g); o.noActAny = turnSeq(g); touch(o); }          // Koma: its activated abilities can't be activated this turn (abilBlocked)
             if (f.cmpPower && subject && g.battlefield.includes(subject)) { const d = powerOf(o, q) - powerOf(g, subject); if (d > 0) addCounters(g, subject, '+1/+1', d, ev, source); }          // Conformer Shuriken: the equipped creature gets counters equal to how much more power that creature has
             if (f.stun) q.stun = (q.stun || 0) + 1;
             if (f.goad) q.goaded = turnSeq(g) + 1;
@@ -10688,15 +10730,18 @@
           break; }
         case 'tapCost': {          // CT45: Clock of Omens: "Tap two untapped artifacts you control" (the cost, chosen by a person; the ability is only listed when two can be tapped)
           if (g.dry || lockRec) break;
-          const N = f.n || 1, pool = g.battlefield.filter(q => !q.tapped && !q.phased && untapMatch(g, q, f.what));
-          let ps = pool.slice().sort((x, y) => (x === source ? 1 : 0) - (y === source ? 1 : 0) || tuUntapWorth(g, x) - tuUntapWorth(g, y) || 0).slice(0, N);
-          if (g.ask && pool.length > N) { const pk = decide(g, { kind: 'target', what: 'tapCost', multi: true, pick: N, upTo: false, options: pool, def: ps, f, source }); if (Array.isArray(pk) && pk.length === N) ps = pk; }
+          const pool = g.battlefield.filter(q => !q.tapped && !q.phased && !(f.notSelf && q === source) && untapMatch(g, q, f.what));          // CT48: notSelf: the source taps itself for {T}, so it is not one of the permanents tapped here
+          let N = f.n || 1;
+          if (N === 'X') { const hi = pool.length, def = Math.min(hi, otherPlayers(g).reduce((m, o) => Math.max(m, ...o.battlefield.filter(q => isCreaturePerm(q) && targetable(o, q) && powerOf(o, q) <= hi && threat(o, g, q) >= 2.5).map(q => Math.max(0, powerOf(o, q)))), 0)); N = chooseAmount(g, 0, hi, def, source, 'x', 'Tap X untapped ' + String(f.what || '').replace(/^type:/, '') + 's you control: X is the greatest power of the creature you destroy'); g.xValue = N; }          // Aryel: X is chosen with the cost (the creature's power limit is read from it)
+          if (pool.length < N) break;
+          let ps = pool.slice().sort((x, y) => (x === source ? 1 : 0) - (y === source ? 1 : 0) || tuUntapWorth(g, x) - tuUntapWorth(g, y) || tcWorth(g, x) - tcWorth(g, y)).slice(0, N);
+          if (g.ask && pool.length > N && N > 0) { const pk = decide(g, { kind: 'target', what: 'tapCost', multi: true, pick: N, upTo: false, options: pool, def: ps, f, source }); if (Array.isArray(pk) && pk.length === N) ps = pk; }
           ps.forEach(q => { q.tapped = true; touch(g); tapEvent(g, q, ev); });
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}tapped ${ps.map(q => q.card.name).join(', ')} as the cost`, source }); break; }
         case 'untapTargets': {          // CT45: a person's "untap target ..." ability (Kiora's Follower family, Minamo, Voltaic Key, Thousand-Year Elixir, Staff of Domination, Ioreth, Clock of Omens, Voltaic Construct): legal targets only, the default is the tapped permanent worth most
           if (g.dry) break;
           const L = lockRec ? null : tgtLock(g, f);          // chosen on activation, checked again at resolution
-          const N = f.n || 1, sName = source ? source.card.name : (f.name || 'Untap');
+          const N = f.n === 'X' ? Math.max(0, g.xValue || 0) : (f.n || 1), sName = source ? source.card.name : (f.name || 'Untap');          // CT48: X targets (Synod Artificer)
           const pool = tuPool(g, 'untap', f.mine ? 'own' : 'any', null).filter(x => untapMatch(g, x.q, f.what) && !(f.other && x.q === source));
           if (L) { for (const x of L.ts) { if (!x.q || !holderOf(g, x.q) || !lockLegal(g, x.q, f) || !untapMatch(g, x.q, f.what) || (f.other && x.q === source)) { ev.push({ type: 'note', text: `${x.q ? x.q.card.name : 'The target'} is no longer a legal target`, source }); continue; } const was = x.q.tapped; x.q.tapped = false; touch(holderOf(g, x.q)); ev.push({ type: 'note', text: `${sName}: untapped ${x.q.card.name}${was ? '' : ' (it was not tapped)'}`, source }); } break; }
           const upTo = !!f.upTo;          // CT47: "untap up to one target creature" (Tyvar): a person may choose none, the autopilot untaps only what is worth it
@@ -10709,6 +10754,88 @@
           break; }
         case 'costLife': { if (g.dry || lockRec) break; g.life -= f.n || 1; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid ${f.n || 1} life as the cost`, source }); checkDeath(g, ev); break; }          // CT47: "Pay 1 life" in an activation cost (Ring of the Lucii): paid as the ability is activated
         case 'costEnergy': { if (g.dry || lockRec) break; payEnergy(g, f.n || 1); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid ${f.n || 1} energy as the cost`, source }); break; }          // CT47: "Pay {E}" (Solstice Zealot, Bespoke Battlewagon)
+        case 'bounceCost': {          // CT48: "Return an Elf / a Forest you control to its owner's hand" as a cost (Wirewood Symbiote, Quirion Ranger): a person chooses it, it is paid as the ability is activated
+          if (g.dry || lockRec) break;
+          const pool = g.battlefield.filter(q => !q.phased && !q.card.commander && untapMatch(g, q, f.what));
+          let v = pool.slice().sort((x, y) => (y.tapped ? 1 : 0) - (x.tapped ? 1 : 0) || tcWorth(g, x) - tcWorth(g, y))[0];          // the autopilot's pick: a tapped one, the cheapest
+          if (v && g.ask && pool.length > 1) v = decide(g, { kind: 'target', what: 'bounceCost', options: pool.slice(), def: v, source }) || v;
+          if (!v || !g.battlefield.includes(v)) break;
+          leavePerm(g, v, ev, 'hand'); flushLeaves(g, ev); touch(g);
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}returned ${v.card.name} to its owner's hand as the cost`, source }); break; }
+        case 'sacCost': {          // CT48: "Sacrifice another Serpent" (Koma): chosen by a person, paid as the ability is activated
+          if (g.dry || lockRec) break;
+          const pool = g.battlefield.filter(q => !q.phased && !(f.other && q === source) && isCreaturePerm(q) && (!f.what || matchesFilter(q.card, f.what)));
+          let v = pool.slice().sort((x, y) => (y.token ? 1 : 0) - (x.token ? 1 : 0) || creatureValue(g, x) - creatureValue(g, y))[0];
+          if (v && g.ask && pool.length > 1) v = decide(g, { kind: 'sacrifice', options: pool.slice(), def: v, ability: source ? source.card.name : 'the ability', optional: false, source }) || v;
+          if (!v || !g.battlefield.includes(v)) break;
+          sacPerm(g, v, ev); flushLeaves(g, ev);
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}sacrificed ${v.card.name} as the cost`, source }); break; }
+        case 'counterCost': { if (g.dry || lockRec || !source) break; const k = f.kind || 'charge'; if (((source.other && source.other[k]) || 0) < (f.n || 1)) break; source.other = Object.assign({}, source.other, { [k]: source.other[k] - (f.n || 1) }); touch(g); ev.push({ type: 'note', text: `${source.card.name}: removed ${f.n || 1} ${k} counter as the cost`, source }); break; }          // CT48: Lost Jitte ("Remove a charge counter from ~")
+        case 'tapSeq': {          // CT48: Hidden Strings ("you may tap or untap target permanent, then you may tap or untap another target permanent") and Ral Zarek +1 ("tap target permanent, then untap another target permanent"): two different targets in the card's order, chosen as the spell or ability goes on the stack, checked again as it resolves; tap or untap is decided on resolution
+          if (g.dry || (f.person && !g.ask)) break;          // f.person: the autopilot keeps its own model of the card (Merrow Reejerey's floating mana)
+          const sName = source ? source.card.name : (f.name || 'Tap or untap'), steps = f.steps, L = lockRec ? null : tgtLock(g, f), picks = [];
+          if (L) steps.forEach((st, i) => { const k = L.idx.indexOf(i), x = k < 0 ? null : L.ts[k]; picks[i] = x && x.q ? { o: holderOf(g, x.q) || g, q: x.q } : null; });
+          else for (let i = 0; i < steps.length; i++) {
+            const st = steps[i], excl = i > 0 && picks[0] ? picks[0].q : null, pool = tuPool(g, 'tap', st.side || 'any', st.what || null).filter(x => x.q !== excl);
+            if (!pool.length) { picks[i] = null; continue; }
+            const b = tuBest(g, st.dir, st.side || 'any', st.what || null, excl), harm = x => st.dir === 'untap' ? (x.o !== g && x.q.tapped ? 1 : 0) : (x.q.tapped ? 0 : isCreaturePerm(x.q) ? 1 + Math.max(0, creatureValue(x.o, x.q)) : (x.q.produce ? 3 * x.q.produce.amount : 0.5)); let pick = b.pick || pool.slice().sort((x, y) => harm(x) - harm(y))[0];          // no worthwhile target: the one that does the least harm
+            if (g.ask && !g.dry) { const t = decide(g, { kind: 'target', what: i ? 'tapSeq2' : 'tapSeq1', options: pool.map(x => x.q), def: pick.q, optional: false, source }); pick = pool.find(x => x.q === t) || pick; }
+            picks[i] = pick;
+          }
+          if (lockRec) { const ts = [], idx = []; picks.forEach((p, i) => { if (p) { ts.push({ q: p.q }); idx.push(i); lockRec.taken.add(p.q); } }); lockRec.map.set(f, { ts, idx }); break; }
+          for (let i = 0; i < steps.length; i++) {
+            const st = steps[i], pk = picks[i]; if (!pk) continue;
+            const { o, q } = pk;
+            if (q.phased || !lockLegal(g, q, { what: st.what })) { if (g._tgtSkip) g._tgtSkip.delete(q); ev.push({ type: 'note', text: `${q.card.name} is no longer a legal target`, source }); continue; }          // CR 608.2b (the shared kind table); a locked target that is not announced again is taken off the skip list
+            if (tgtGo(g, source, q, ev)) continue;          // with a lock: announced already (it only takes the target off the skip list)
+            let dir = st.dir;
+            if (st.dir === 'either') {
+              const opts = [{ mode: 'untap', text: 'Untap ' + q.card.name }, { mode: 'tap', text: 'Tap ' + q.card.name }], worth = o === g ? (q.tapped ? tuUntapWorth(g, q) : 0) : (q.tapped ? 0 : tuTapWorth(o, g, q)), auto = f.merrow ? null : worth > 0.1 ? (o === g ? 'untap' : 'tap') : null;          // Merrow Reejerey: the default is the model the autopilot plays (a floating mana for the untap), so an answer of defaults plays the autopilot's game
+              if (g.ask) { const m = decide(g, { kind: 'mode', title: `${sName}: tap or untap ${q.card.name}?`, options: opts, def: opts.find(x => x.mode === auto) || null, pick: 1, optional: !!st.may, source }); const mm = Array.isArray(m) ? m[0] : m; dir = mm ? mm.mode : null; }
+              else dir = auto;
+            }
+            if (!dir) continue;
+            if (f.merrow) { const ui = g.floating.findIndex(u => u.merrow); if (ui >= 0) g.floating.splice(ui, 1); }          // a real choice replaces the model's floating mana
+            if (dir === 'untap') { q.tapped = false; touch(o); ev.push({ type: 'note', text: `${sName}: untapped ${q.card.name}`, source }); }
+            else { const was = q.tapped; q.tapped = true; touch(o); if (!was) tapEvent(o, q, ev); ev.push({ type: 'note', text: `${sName}: ${was ? q.card.name + ' was already tapped' : 'tapped ' + q.card.name}`, source }); }
+          }
+          if (L) g._tgtSkip = null;          // a person-only trigger leaves no skip list behind (the autopilot's game never made one)
+          break; }
+        case 'cantBlockOne': {          // CT48: Lost Jitte: target creature can't block this turn (chosen as the ability goes on the stack, checked again as it resolves)
+          if (g.dry) break;
+          const L = lockRec ? null : tgtLock(g, f), pool = tuPool(g, 'tap', 'any', 'creature');
+          let pk;
+          if (L) { const x = L.ts[0]; pk = x && holderOf(g, x.q) && !x.q.phased && lockLegal(g, x.q, Object.assign({}, f, { what: 'creature' })) ? { o: holderOf(g, x.q), q: x.q } : null; if (!pk) { if (x && g._tgtSkip) g._tgtSkip.delete(x.q); ev.push({ type: 'note', text: `${x ? x.q.card.name : 'The target'} is no longer a legal target`, source }); break; } }
+          else { if (!pool.length) break; pk = pool.filter(x => x.o !== g).sort((x, y) => threat(y.o, g, y.q) - threat(x.o, g, x.q))[0] || pool[0]; if (g.ask) { const t = decide(g, { kind: 'target', what: 'cantBlock', options: pool.map(x => x.q), def: pk.q, optional: false, source }); pk = pool.find(x => x.q === t) || pk; } }
+          if (lockRec) { lockRec.map.set(f, { ts: [{ q: pk.q }] }); lockRec.taken.add(pk.q); break; }
+          if (tgtGo(g, source, pk.q, ev)) break;
+          pk.q.cantBlockTurn = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${pk.q.card.name} can't block this turn`, source }); break; }
+        case 'targetDrain': {          // CT48: Inalla: target player loses N life (a person chooses which in a pod, as the ability goes on the stack; the autopilot aims at the opponent)
+          if (g.dry) break;
+          const L = lockRec ? null : tgtLock(g, f); let o = g.opp;
+          if (L) { o = L.pl; if (!o || o.dead) { ev.push({ type: 'note', text: 'The target player is no longer legal', source }); break; } }
+          else if (g.ask && isPod(g)) { const os = podAlive(g); if (os.length > 1 && os.includes(g.opp)) { const c = decide(g, { kind: 'player', options: os, def: g.opp, source: source && source.card ? source : null }); if (c && os.includes(c)) o = c; } }
+          if (lockRec) { lockRec.map.set(f, { ts: [], pl: o }); break; }
+          if (!o) { damageOpp(g, f.n, ev, source, false, true); break; }
+          if (o === g.opp) damageOpp(g, f.n, ev, source, false, true); else { const o0 = g.opp; g.opp = o; try { damageOpp(g, f.n, ev, source, false, true); } finally { g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } }
+          break; }
+        case 'animateLands': {          // CT48: Nissa, Steward of the Elements -6 ("untap up to two target lands you control; they become 5/5 Elemental creatures with flying and haste until end of turn; they're still lands") and Silvanus's Invoker ({8}: untap target land you control; it becomes an 8/8 Elemental with trample and haste until end of turn)
+          if (g.dry) break;
+          const L = lockRec ? null : tgtLock(g, f), N = f.n || 1, sName = source ? source.card.name : 'Animate';
+          const pool = g.battlefield.filter(q => q.asLand && !q.phased && !hasKw(g, q, 'shroud'));
+          let ps;
+          if (L) ps = L.ts.map(x => x.q).filter(q => { const ok = g.battlefield.includes(q) && q.asLand && !q.phased; if (!ok && g._tgtSkip) g._tgtSkip.delete(q); if (!ok) ev.push({ type: 'note', text: `${q.card.name} is no longer a legal target`, source }); return ok; });
+          else {
+            ps = pool.slice().sort((x, y) => (x.tapped ? 0 : 1) - (y.tapped ? 0 : 1) || (y.card.a.mv || 0) - (x.card.a.mv || 0)).slice(0, N);          // the autopilot's pick: lands that are tapped (the untap is part of the effect)
+            if (g.ask && pool.length && (pool.length > N || f.upTo)) { const pk = decide(g, { kind: 'target', what: 'animateLands', multi: true, pick: N, upTo: !!f.upTo, min: f.upTo ? 0 : Math.min(N, pool.length), options: pool, def: ps, f, source }); if (Array.isArray(pk)) ps = pk.slice(0, N); }
+          }
+          if (lockRec) { lockRec.map.set(f, { ts: ps.map(q => ({ q })) }); ps.forEach(q => lockRec.taken.add(q)); break; }
+          for (const q of ps) {
+            if (tgtGo(g, source, q, ev)) continue;
+            q.tapped = false; q.animated = { ts: nextTs(g), p: f.p, t: f.t, perm: false, untilTurn: null, kw: (f.kw || []).slice(), sub: ['Elemental'] }; q.sick = false; touch(g);
+            ev.push({ type: 'note', text: `${sName}: ${q.card.name} untaps and becomes a ${f.p}/${f.t} Elemental creature with ${(f.kw || []).join(' and ')} until end of turn; it's still a land`, source });
+          }
+          break; }
         case 'collectEvidence': {          // CT45: Forensic Researcher: "collect evidence N" is part of the cost: exile cards with total mana value N or more from your graveyard (a person chooses, else the fewest and cheapest to spare)
           if (g.dry || lockRec) break;
           const N = f.n || 1, pool = g.graveyard.slice(); if (pool.reduce((t, i) => t + (i.card.a.mv || 0), 0) < N) break;
@@ -13296,7 +13423,8 @@
       }
     }
     if (!isCopy && !g.dry) for (const q of ((tableHas(g, 'statics.castUntap') || tableHas(g, 'statics.foreignTreasure')) ? g.battlefield : NONE)) { const cu = q.card.a.statics.castUntap; if (cu && matchesFilter(inst.card, cu)) q.tapped = false; if (q.card.a.statics.foreignTreasure && inst.foreign && !a.isCreature) createTokens(g, { type: 'token', n: 2, tapped: true, creature: false, name: 'Treasure', artifact: true }, 2, ev, q); }          // Lightning-Rig Crew untaps; Don Andres makes Treasure
-    if (!isCopy && !g.dry) for (const q of (tableHas(g, 'statics.castMana') ? g.battlefield : NONE)) { const cm = q.card.a.statics.castMana; if (cm && matchesFilter(inst.card, cm)) g.floating.push({ src: null, colors: new Set(['W', 'U', 'B', 'R', 'G']), floating: true }); }          // Merrow Reejerey: untap a land
+    if (!isCopy && !g.dry) for (const q of (tableHas(g, 'statics.castMana') ? g.battlefield : NONE)) { const cm = q.card.a.statics.castMana; if (cm && matchesFilter(inst.card, cm)) g.floating.push({ src: null, colors: new Set(['W', 'U', 'B', 'R', 'G']), floating: true, merrow: !!g.ask }); }          // Merrow Reejerey: untap a land (the autopilot's model, and the default answer of a person: see personCast below)
+    if (!isCopy && !g.dry && g.ask) for (const q of g.battlefield.slice()) { const pc = q.card.a.personCast; if (pc && !q.phased && matchesFilter(inst.card, pc.filter)) fire(g, pc.trig, q, ev, inst); }          // CT48: Merrow Reejerey for a person: "you may tap or untap target permanent" (a real trigger, target chosen as it goes on the stack)
     let extraCast = 0;
     if (!isCopy && !g.dry && !a.isLand) {                                                             // Echoes of Eternity and Ulalek: copies of the spell, and of its cast triggers
       const colorless = !realColors(g, inst.card).length;
@@ -14884,6 +15012,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     nonland: (g, o, q) => !q.asLand,
     land: (g, o, q) => !!q.asLand,
     'creature nofly': (g, o, q) => isCreaturePerm(q) && !hasKw(o, q, 'flying'),
+    'noncreature artifact': (g, o, q) => !!q.card.a.isArtifact && !q.asLand && !isCreaturePerm(q),          // CT48: Synod Artificer ("X target noncreature artifacts")
+    'basic land': (g, o, q) => !!q.asLand && isBasicLand(q),          // CT48: Earthcraft
+    'attacking creature': (g, o, q) => isCreaturePerm(q) && !!q.attacking,          // CT48: Maze of Ith, Reconnaissance
+    artOrEnch: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment),          // CT48: Devout Chaplain ("exile target artifact or enchantment")
   };
   const tuKind = (g, o, q, what) => { const k = TU_KIND[what]; return !k || k(g, o, q); };
   function tuPool(g, _dir, side, what) {
@@ -14898,12 +15030,28 @@ g.actSeq = (g.actSeq || 0) + 1;
   // CT45: "artifact creature", "legendary permanent" ...: does q fit the kind an untap or tap cost names
   function untapMatch(g, q, what) {
     const w = String(what || 'permanent'), a = q.card.a;
+    if (/^type:/.test(w)) return isCreaturePerm(q) && matchesFilter(q.card, w.slice(5));          // CT48: "Tap two untapped Humans / Wizards / Vampires / Knights / Dwarves you control"
+    if (w === 'basic land') return !!q.asLand && isBasicLand(q);
+    if (w === 'noncreature artifact') return !!a.isArtifact && !q.asLand && !isCreaturePerm(q);
     if (w === 'tapab') return isCreaturePerm(q) && ((a.activated || []).some(x => x.tap) || (!!q.produce && !a.noTapMana));          // CT47: Magewright's Stone: a creature with an activated ability with {T} in its cost (a mana ability counts)
     if (w === 'artifact or creature') return a.isArtifact || isCreaturePerm(q);          // Aphetto Alchemist
     if (w === 'creature or land') return isCreaturePerm(q) || !!q.asLand;          // Saryth
     if (w === 'forest' || w === 'elf') return w === 'forest' ? (!!q.asLand && matchesFilter(q.card, 'forest')) : matchesFilter(q.card, 'elf');          // Arbor Elf (a Forest land), Wirewood Lodge (an Elf)
     return (/legendary/.test(w) ? a.isLegendary : true) && (/artifact/.test(w) ? a.isArtifact : true) && (/creature/.test(w) ? isCreaturePerm(q) : true) && (/\bland\b/.test(w) ? q.asLand : true);
   }
+  // CT48: why a person's cost-heavy ability cannot be used now (null when it can): the permanents it taps / returns / sacrifices, the counter it removes, and its targets must all exist (the ability's own c48 record)
+  function ct48Why(g, p, ab) {
+    const c = ab.c48; if (!c) return null;
+    if (c.tapN && c.tapN !== 'X' && g.battlefield.filter(q => !q.tapped && !q.phased && !(c.notSelf && q === p) && untapMatch(g, q, c.tapWhat)).length < c.tapN) return 'you control too few untapped ' + String(c.tapWhat).replace(/^type:/, '') + 's to tap';
+    if (c.bounce && !g.battlefield.some(q => !q.phased && !q.card.commander && untapMatch(g, q, c.bounce))) return 'you control nothing to return to your hand';
+    if (c.sac && !g.battlefield.some(q => q !== p && !q.phased && isCreaturePerm(q) && matchesFilter(q.card, c.sac))) return 'you control no other ' + c.sac;
+    if (c.counter && !((p.other && p.other[c.counter]) > 0)) return 'it has no ' + c.counter + ' counter';
+    if (c.equipped && !(p.attachedTo != null && g.battlefield.some(q => q.iid === p.attachedTo && isCreaturePerm(q)))) return 'it is not attached to a creature';
+    if (c.tgt && !tuPool(g, 'tap', c.tgt.side || 'any', c.tgt.what).some(x => (!c.tgt.other || x.q !== p) )) return 'there is no legal target';
+    return null;
+  }
+  // CT48: X for an ability whose X is also the number of targets (Synod Artificer): no more than there are legal targets
+  function xClamp(g, ab, xs) { if (!ab.xTgt) return xs; return Math.min(xs, tuPool(g, 'tap', ab.xTgt.side || 'any', ab.xTgt.what).length); }
   // why a person's untap ability cannot be used now (null when it can): its targets and the permanents it taps as a cost must exist
   function untapNeed(g, p, ab) {
     const nd = ab.need; if (!nd || nd.self) return nd && nd.self && !p.tapped ? 'it is not tapped' : null;
@@ -14915,8 +15063,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const pool = tuPool(g, nd.dir || 'untap', nd.dir === 'tap' ? (nd.side || 'any') : ab.fx.some(f => f.mine) ? 'own' : 'any', null).filter(x => untapMatch(g, x.q, nd.what) && !(nd.other && x.q === p) && !(nd.dir === 'tap' && nd.side === 'opp' && x.o === g));
     return pool.length < nd.n ? 'no legal target' : null;
   }
-  function tuBest(g, dir, side, what) {          // { dir, pick: {o, q}, score } (the first of equal picks in table order, so it never depends on chance); 'either' compares the best untap with the best tap
-    const best = d => { let b = null; for (const x of tuPool(g, d, side, what)) { if (d === 'untap' ? x.o !== g : x.o === g) continue; const sc = d === 'untap' ? tuUntapWorth(g, x.q) : tuTapWorth(g, x.o, x.q); if (!b || sc > b.score) b = { dir: d, pick: x, score: sc }; } return b; };
+  function tuBest(g, dir, side, what, excl) {          // { dir, pick: {o, q}, score } (the first of equal picks in table order, so it never depends on chance); 'either' compares the best untap with the best tap
+    const best = d => { let b = null; for (const x of tuPool(g, d, side, what)) { if (x.q === excl || (d === 'untap' ? x.o !== g : x.o === g)) continue; const sc = d === 'untap' ? tuUntapWorth(g, x.q) : tuTapWorth(g, x.o, x.q); if (!b || sc > b.score) b = { dir: d, pick: x, score: sc }; } return b; };
     if (dir !== 'either') return best(dir) || { dir, pick: null, score: 0 };
     const u = best('untap'), t = best('tap');
     return !u ? t : !t ? u : t.score > u.score ? t : u;
@@ -15279,18 +15427,18 @@ g.actSeq = (g.actSeq || 0) + 1;
       });
     }
     (a.activated || []).concat(thranGrants(g, p)).forEach(ab => {
-      const c0 = abCost0(g, p, ab), xs = ab.cost.x ? Math.max(0, Math.floor(((ab.wb ? allUnits(g).concat(wbUnits(g, false)) : allUnits(g)).filter(u => !(ab.tap && u.src === p)).length - c0.generic - c0.pips.length) / ab.cost.x)) : 0;          // {T} is part of the cost: its own mana cannot pay
+      const c0 = abCost0(g, p, ab), xs = xClamp(g, ab, ab.cost.x ? Math.max(0, Math.floor(((ab.wb ? allUnits(g).concat(wbUnits(g, false)) : allUnits(g)).filter(u => !(ab.tap && u.src === p)).length - c0.generic - c0.pips.length) / ab.cost.x)) : 0);          // {T} is part of the cost: its own mana cannot pay
       const c = ab.wb ? Object.assign({}, ab.cost.x ? { generic: c0.generic + xs * ab.cost.x, pips: c0.pips, x: 0 } : c0, { wb: true }) : ab.cost.x ? { generic: c0.generic + xs * ab.cost.x, pips: c0.pips, x: 0 } : c0;          // T-104: a waterbend cost may be paid with taps
-      const why = blocked || (ab.xc ? xcWhy(g, p, ab) : null) || (ab.exhaust && p.exhausted ? 'each exhaust or power-up ability can be activated only once' : null) || (ab.only ? actOnlyWhy(g, p, ab) : null) || (ab.sacTreasure && !g.battlefield.some(q => q.token && /Treasure/.test(q.card.name || '')) ? 'it needs a Treasure' : null) || (ab.sacGoblin && !g.battlefield.some(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')) ? 'it needs a Goblin' : null) || (ab.sacAnother && !g.battlefield.some(q => q !== p && isCreaturePerm(q)) ? 'you control no other creature' : null) || (ab.bounceLand && !g.battlefield.some(q => q.asLand && !q.phased) ? 'you control no land' : null) || (ab.tap ? sickTap(g, p) : null) || (ab.sacFood && foodsOf(g).length < ab.sacFood ? `it needs ${ab.sacFood === 1 ? 'a Food' : ab.sacFood + ' Foods'}` : null) || (ab.remCounter && (p.counters || 0) < ab.remCounter ? 'it has no +1/+1 counter to remove' : null) || (ab.cost.x && xs < 1 && !ab.xZero ? 'not enough mana' : null) || (ab.gate && !ab.remCounter && !abilityGate(g, p, ab) ? 'not now' : null);          // (a person decides for themselves when to spend a counter)
+      const why = blocked || (ab.xc ? xcWhy(g, p, ab) : null) || (ab.c48 ? ct48Why(g, p, ab) : null) || (ab.exhaust && p.exhausted ? 'each exhaust or power-up ability can be activated only once' : null) || (ab.only ? actOnlyWhy(g, p, ab) : null) || (ab.sacTreasure && !g.battlefield.some(q => q.token && /Treasure/.test(q.card.name || '')) ? 'it needs a Treasure' : null) || (ab.sacGoblin && !g.battlefield.some(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')) ? 'it needs a Goblin' : null) || (ab.sacAnother && !g.battlefield.some(q => q !== p && isCreaturePerm(q)) ? 'you control no other creature' : null) || (ab.bounceLand && !g.battlefield.some(q => q.asLand && !q.phased) ? 'you control no land' : null) || (ab.tap ? sickTap(g, p) : null) || (ab.sacFood && foodsOf(g).length < ab.sacFood ? `it needs ${ab.sacFood === 1 ? 'a Food' : ab.sacFood + ' Foods'}` : null) || (ab.remCounter && (p.counters || 0) < ab.remCounter ? 'it has no +1/+1 counter to remove' : null) || (ab.cost.x && xs < 1 && !ab.xZero ? 'not enough mana' : null) || (ab.gate && !ab.remCounter && !abilityGate(g, p, ab) ? 'not now' : null);          // (a person decides for themselves when to spend a counter)
       let me = null;
       add(ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), ab.text.split(':')[0], why || (ab.tap ? (() => { p.tapped = true; const r = payWhy(c); p.tapped = false; return r; })() : payWhy(c)), ev => {
         let X = xs; if ((xs > 1 || (ab.xZero && xs >= 1)) && g.ask) { const opts = []; for (let k = ab.xZero ? 0 : 1; k <= xs; k++) opts.push(k); X = decide(g, { kind: 'x', options: opts, def: xs, source: p }); }          // {X} in the cost: you choose X
         let xcDone = null; if (ab.xc) { xcDone = xcPay(g, p, ab, ev); if (!xcDone) return; }          // TC1: an extra cost (tap a Wizard, discard, sacrifice artifacts) is chosen before the rest is paid
-        const costFx = ab.fx.filter(f => f.type === 'tapCost' || f.type === 'collectEvidence' || f.type === 'costLife' || f.type === 'costEnergy'), effFx = costFx.length ? ab.fx.filter(f => !costFx.includes(f)) : ab.fx;          // CT45: Clock of Omens' "tap two untapped artifacts", Forensic Researcher's "collect evidence 3" are costs: paid now, not when the ability resolves
+        const xv0 = g.xValue, costFx = ab.fx.filter(f => f.type === 'tapCost' || f.type === 'collectEvidence' || f.type === 'costLife' || f.type === 'costEnergy' || f.type === 'bounceCost' || f.type === 'sacCost' || f.type === 'counterCost'), effFx = costFx.length ? ab.fx.filter(f => !costFx.includes(f)) : ab.fx;          // CT45: Clock of Omens' "tap two untapped artifacts", Forensic Researcher's "collect evidence 3" are costs: paid now, not when the ability resolves
         if (costFx.length) applyEffects(g, costFx, p, ev, null);
         if (ab.tap) p.tapped = true;
         const prev = g._payFor; g._payFor = { abilityOf: p }; pay(g, ab.cost.x ? { generic: c0.generic + X * ab.cost.x, pips: c0.pips, x: 0, wb: ab.wb } : c); g._payFor = prev;
-        if (ab.only && ab.only.some(c => c.k === 'once')) p.onceUsed = Object.assign({}, p.onceUsed, { [ab.text]: g.turn });          // T-139: once each turn
+        if (ab.only && ab.only.some(c => c.k === 'once')) p.onceUsed = Object.assign({}, p.onceUsed, { [ab.text]: g.turn }); if (ab.only && ab.only.some(c => c.k === 'onceSeq')) p.onceSeq = Object.assign({}, p.onceSeq, { [ab.text]: turnSeq(g) });          // T-139: once each turn
         if (ab.exhaust) p.exhausted = true;          // a person's exhaust / power-up: only once
         ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) { tc5TapLoot(g, p, ev); tapEvent(g, p, ev); } tc5LootFlush(g, ev);
         if (ab.sacFood) sacrificeFoods(g, ab.sacFood, ev);
@@ -15304,7 +15452,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p);          // Tayam
         if (ab.verseCost) addCounters(g, p, 'verse', 1, ev, p);          // Yisan: the verse counter is a cost
         if (ab.craftCost) tc5CraftPay(g, p, ev);          // Tetzin: craft's exile is a cost
-        const xv = g.xValue; if (X || ab.xZero) g.xValue = X;
+        const xv = xv0; if (X || ab.xZero) g.xValue = X;          // CT48: the X a cost chose (Aryel's Knights) stays for the effect and the stack object, then it is put back
         try {
           // T-127 stage 4 (CR 602.2): with the priority rule on, the cost is paid above and the effect goes on the stack as an activated ability; it resolves after the triggers the cost caused
           if (g.opts.priority && !g.dry && actingHost(g)) { me.stacked = true; queueRun(g, p, ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), e => applyEffects(g, effFx, p, e, null), 'activated', lockAbilityFx(g, effFx, p, null, ev) || undefined); }
@@ -16115,6 +16263,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'domeWorth') return !g.dry && g.activeTurn !== false && !!domePick(g, p);          // Chrome Dome: only for a copy worth {5}
     if (ab.gate === 'artisan') return !g.dry && !g.combatDone && g.activeTurn !== false && !!artisanPick(g, p, Math.max(0, allUnits(g).length - 1));          // rules batch 78: Fiend Artisan, sorcery speed, with all the spare mana as X
     if (ab.gate === 'personUntap') return !g.dry && !untapNeed(g, p, ab);          // CT45: a person's untap / tap ability, listed when it has its targets and the permanents it taps as a cost; the autopilot never uses it (autoGate 'never': its untaps are the mana readers, a seat taking every default plays the autopilot's game)
+    if (ab.gate === 'ct48') return !g.dry;          // CT48: a person's ability with its own cost and target checks (ct48Why)
     if (ab.gate === 'personOnly') return !!g.ask && !g.dry;          // rules batch 78: an ability the autopilot never has a use for (Magus of the Candelabra)
     if (ab.gate === 'counterMove') return !g.combatDone && !g.dry && (p.counters || 0) >= 2 && g.battlefield.some(q => q !== p && isCreaturePerm(q) && creatureValue(g, q) > creatureValue(g, p));          // Spike Feeder: only to a better creature, and never its last counter
     if (ab.gate === 'gnomes') return !g.dry && g.hand.some(i => i.card.a.isArtifact && !i.card.a.isLand && !i.card.commander && (i.card.a.mv || 0) >= 6 && !canPay(effectiveCost(g, i), allUnits(g)));          // Copper Gnomes: an artifact worth {4} and the Gnomes that cannot be cast the normal way
@@ -16354,7 +16503,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         const abCost = (cc => ab.wb ? Object.assign({}, cc, { wb: true, wbFree: !ab.wbAll }) : cc)(ab.cost.x ? (c0 => ({ generic: c0.generic + xs * ab.cost.x, pips: c0.pips, x: 0 }))(abCost0(g, p, ab)) : abCost0(g, p, ab));
         { const prev = g._payFor; g._payFor = { abilityOf: p }; const ok = canPay(abCost, allUnits(g)) && pay(g, abCost) != null; g._payFor = prev; if (!ok) { if (ab.tap) p.tapped = false; continue; } }
         if (ab.key) p.abUsed = Object.assign({}, p.abUsed, { [ab.key]: g.turn }); else p.actUsed = g.turn;
-        if (ab.only && ab.only.some(c => c.k === 'once')) p.onceUsed = Object.assign({}, p.onceUsed, { [ab.text]: g.turn });          // T-139: once each turn
+        if (ab.only && ab.only.some(c => c.k === 'once')) p.onceUsed = Object.assign({}, p.onceUsed, { [ab.text]: g.turn }); if (ab.only && ab.only.some(c => c.k === 'onceSeq')) p.onceSeq = Object.assign({}, p.onceSeq, { [ab.text]: turnSeq(g) });          // T-139: once each turn
         if (ab.exhaust) p.exhausted = true;          // exhaust: "Activate each exhaust ability only once" 
         if (ab.untapSelf) p.tapped = false;
         ev.push({ type: 'activate', perm: p, text: ab.text }); if (ab.tap) { tc5TapLoot(g, p, ev); tapEvent(g, p, ev); } tc5LootFlush(g, ev);
@@ -17372,7 +17521,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function combatStart(g, ev) {
     g.combatDone = true;
     if (!g.dry && bfInfo(g).defenderAttack) for (const q of (tableHas(g, 'defender') ? g.battlefield.filter(x => x.card.a.defender && isCreaturePerm(x) && !x.tapped && !x.sick && x.defOk !== g.turn && dmgPow(g, x) >= 3) : [])) { if (!canPay(bfInfo(g).defenderAttack, allUnits(g)) || pay(g, bfInfo(g).defenderAttack) == null) break; q.defOk = g.turn; }          // Assault Formation: {G}, a defender attacks
-    if (!g.dry && g.opp) for (const { q } of othersPerms(g)) if (q.card.a.citadelDragons && q.siegeMode === 'dragons') { const t = g.battlefield.filter(x => isCreaturePerm(x) && !x.tapped && targetable(g, x)).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (t) { t.tapped = true; ev.push({ type: 'note', text: `${q.card.name} (Dragons): ${t.card.name} is tapped`, source: q }); } }          // Citadel Siege
+    if (!g.dry && g.opp) for (const { q, o: sg } of othersPerms(g)) if (q.card.a.citadelDragons && q.siegeMode === 'dragons') { const pool = g.battlefield.filter(x => isCreaturePerm(x) && !x.phased && targetable(g, x)); let t = pool.filter(x => !x.tapped).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (sg.ask && !sg.dry && pool.length) t = decide(sg, { kind: 'target', what: 'tapUntap', options: pool, def: t || null, optional: true, source: q }) || null; if (t && !tgtGo(sg, q, t, ev)) { const was = t.tapped; t.tapped = true; touch(g); if (!was) tapEvent(g, t, ev); ev.push({ type: 'note', text: `${q.card.name} (Dragons): ${was ? t.card.name + ' was already tapped' : t.card.name + ' is tapped'}`, source: q }); } }          // CT48: the Siege's controller chooses the creature (a person), through the target rules and tapEvent          // Citadel Siege
     for (const q of (tableHas(g, 'hasteAll') ? g.battlefield : NONE)) if (q.card.a.hasteAll && !q.tapped && g.battlefield.some(c => isCreaturePerm(c) && c.sick)) { q.tapped = true; g.battlefield.forEach(c => { if (isCreaturePerm(c)) c.sick = false; }); }          // Crashing Drawbridge
     for (const q of (tableHas(g, 'hasteGive') ? g.battlefield : NONE)) { const hg = q.card.a.hasteGive; if (hg && !q.tapped) { const t = g.battlefield.filter(c => isCreaturePerm(c) && c.sick && !c.tapped && powerOf(g, c) >= 2).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (t && canPay(hg.cost, allUnits(g).filter(u => u.src !== q))) { q.tapped = true; pay(g, hg.cost); t.sick = false; t.eotP = (t.eotP || 0) + hg.p; } } }          // Slayers' Stronghold
     if (!g.dry) hasteTaps(g, ev);          // Axgard Cavalry: here, at the beginning of combat, so the attack preview (previewAttack) sees the hasted creature too
@@ -18993,14 +19142,17 @@ g.actSeq = (g.actSeq || 0) + 1;
       for (const [a, bl] of [...blocks]) { if (bl.length <= left) { left -= bl.length; paid += bl.length; } else blocks.delete(a); }
       if (paid) { pay(d, { generic: bt * paid, pips: [], x: 0 }); ev.push({ type: 'note', text: `The defender paid {${bt * paid}} to block with ${paid} creature${paid > 1 ? 's' : ''} (Archangel of Tithes)` }); } }
     blocks.forEach((bl, a) => { const bp = a.card.a.blockedPump; if (bp && bl.length) { a.eotP = (a.eotP || 0) + bp.p; a.eotT = (a.eotT || 0) + bp.t; ev.push({ type: 'note', text: `${a.card.name} is blocked: +${bp.p}/+${bp.t}`, source: a }); } });
-    if ((tableHas(g, 'recon') && g.battlefield.some(q => q.card.a.recon))) for (const [a, bl] of [...blocks]) {          // Reconnaissance
-      const r = bl.length === 1 ? duel(g, a, d, bl[0]) : { aDies: true, bDies: false };
-      if (r.aDies && !r.bDies) { blocks.delete(a); a.outOfCombat = true; a.tapped = false; a.attacking = false; ev.push({ type: 'note', text: `Reconnaissance: ${a.card.name} leaves combat and untaps`, source: a }); }
+    if ((tableHas(g, 'recon') && g.battlefield.some(q => q.card.a.recon))) {          // Reconnaissance: {0}, any number of times (CT48: a person chooses which attacking creatures leave combat; the autopilot takes back a creature that would die for nothing)
+      const auto = [];
+      for (const [a, bl] of [...blocks]) { const r = bl.length === 1 ? duel(g, a, d, bl[0]) : { aDies: true, bDies: false }; if (r.aDies && !r.bDies) auto.push(a); }
+      let pick = auto;
+      if (g.ask && !g.dry) { const opts = attackers.filter(x => !x.outOfCombat && g.battlefield.includes(x)); if (opts.length) { const pk = decide(g, { kind: 'target', what: 'recon', multi: true, pick: opts.length, upTo: true, min: 0, options: opts, def: auto.filter(x => opts.includes(x)), source: g.battlefield.find(q => q.card.a.recon) }); if (Array.isArray(pk)) pick = pk.filter(x => opts.includes(x)); } }
+      for (const a of pick) { if (tgtGo(g, g.battlefield.find(q => q.card.a.recon), a, ev)) continue; blocks.delete(a); a.outOfCombat = true; a.tapped = false; a.attacking = false; ev.push({ type: 'note', text: `Reconnaissance: ${a.card.name} leaves combat and untaps`, source: a }); }
     }
     const unblocked = () => attackers.filter(a => !a.outOfCombat && !blocks.has(a) && !a.noDmgBy && g.battlefield.includes(a)).sort((x, y) => powerOf(g, y) * (hasKw(g, y, 'double strike') ? 2 : 1) - powerOf(g, x) * (hasKw(g, x, 'double strike') ? 2 : 1));
     for (const q of d.battlefield.slice()) {
       if (q.tapped) continue;
-      if (q.card.a.maze) { const t = unblocked()[0]; if (t && powerOf(g, t) >= 2) { q.tapped = true; t.tapped = false; t.noDmgBy = true; t.noDmgTo = true; ev.push({ type: 'note', text: `${q.card.name}: ${t.card.name} untaps and deals no combat damage`, source: q }); } }
+      if (q.card.a.maze) { let t = unblocked()[0]; if (!(t && powerOf(g, t) >= 2)) t = null; if (d.ask && !d.dry) { const opts = attackers.filter(x => !x.outOfCombat && g.battlefield.includes(x) && targetable(g, x)); if (opts.length) t = decide(d, { kind: 'target', what: 'maze', options: opts, def: t, optional: true, source: q }) || null; } if (t && !tgtGo(d, q, t, ev)) { q.tapped = true; tapEvent(d, q, ev); t.tapped = false; t.noDmgBy = true; t.noDmgTo = true; ev.push({ type: 'note', text: `${q.card.name}: ${t.card.name} untaps and deals no combat damage`, source: q }); } }          // CT48: the defender (a person) chooses any attacking creature; {T} is paid first, then the target is checked
       else if (q.card.a.korHaven) { const t = unblocked()[0]; if (t && powerOf(g, t) >= 2) { q.tapped = true; if (canPay(q.card.a.korHaven.cost, allUnits(d)) && pay(d, q.card.a.korHaven.cost) != null) { t.noDmgBy = true; ev.push({ type: 'note', text: `${q.card.name}: ${t.card.name} deals no combat damage`, source: q }); } else q.tapped = false; } }
     }
     for (const [a, bl] of [...blocks]) for (const b of bl.slice()) {          // Wall of Blood: pay life while it makes the block better (it lives, or kills the attacker), never below the life floor
@@ -19146,6 +19298,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.excl && !exclOk(g, d, p, f.excl)) continue;          // T-146: Doom Blade, Go for the Throat, Cast Down ...
       if (f.nontoken && p.token) continue;          // Skyclave Apparition
       if (f.noncreature && isCreaturePerm(p)) continue;          // Thief of Existence
+      if (f.powerMax != null && powerOf(d, p) > (f.powerMax === 'X' ? (g.xValue || 0) : f.powerMax)) continue;          // CT48: Aryel: power X or less
       if (f.tapped && !p.tapped) continue;          // Deathbringer Liege: "destroy target creature if it's tapped" (CT44): an untapped creature is no legal target
       if (f.how === 'destroy' && indestructible(d, p)) continue;
       out.push(p);
@@ -19166,17 +19319,17 @@ g.actSeq = (g.actSeq || 0) + 1;
   let lockRec = null;                                          // { map: effect -> { t, face, none }, taken: Set } while targets are being chosen
   const LOCKS = new WeakMap(), PENDING = new WeakMap();        // game -> locks in force while its spell resolves; spell instance -> locks (for the counter question)
   const tgtLock = (g, f) => { const m = LOCKS.get(g); if (!m || !m.map.has(f)) return undefined; const L = m.map.get(f); m.map.delete(f); g._tgtSkip = new Set(L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.t, L.m] : [L.t]) : []); return L; };          // used once; its targets were announced (targeted()) when it was locked, so the resolution does not announce them again
-  const lockableBase = f => f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all') || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'kwTarget' || !!f.vines;          // f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
+  const lockableBase = f => f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all') || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'kwTarget' || !!f.vines;          // f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
-  const lockableB = f => (f.type === 'counters' && !/^(?:opp|each|tapped|subject|upTo|self|lastToken)$/.test(f.scope || '')) || f.type === 'distribute';          // counters (target scope), distribute
+  const lockableB = f => (f.type === 'counters' && !/^(?:opp|each|tapped|subject|upTo|self|lastToken|equipped)$/.test(f.scope || '')) || f.type === 'distribute';          // counters (target scope), distribute
   //
   const lockableC = f => f.type === 'fight' || f.type === 'flickerOne' || f.type === 'flickerwisp' || f.type === 'flicker';          // fight, flickerOne / flickerTwo / flickerAll / flickerwisp / flicker (oath)
   //
   const lockableD = f => f.type === 'goad' || f.type === 'hostage' || f.type === 'fiendHunter' || f.type === 'drakeSwap' || f.type === 'totemSwap' || (f.type === 'stealOne' && !f.mvX);          // goad, stealOne (without mvX), threaten, hostage, fiendHunter, drakeSwap / totemSwap / gateExile / breathFury
   //
-  const lockableE = f => f.type === 'courtCopy' || f.type === 'blightLand' || f.type === 'untapPerms' || f.type === 'untapAnother' || f.type === 'tapMany' || f.type === 'untapTargets' || f.type === 'becomeArtifact' || f.type === 'skate' || f.type === 'domeCopy' || (f.type === 'animateArtifacts' && !!f.one) || (f.type === 'copyToken' && !!f.target && !f.self);          // (mirrorCopy is left out: it is a replacement as the artifact enters, not a target) untapPerms, untapAnother, becomeArtifact, animateArtifacts, skate, mirrorCopy, copyToken, domeCopy
+  const lockableE = f => f.type === 'animateLands' || f.type === 'cantBlockOne' || f.type === 'targetDrain' || f.type === 'courtCopy' || f.type === 'blightLand' || f.type === 'untapPerms' || f.type === 'untapAnother' || f.type === 'tapMany' || f.type === 'untapTargets' || f.type === 'becomeArtifact' || f.type === 'skate' || f.type === 'domeCopy' || (f.type === 'animateArtifacts' && !!f.one) || (f.type === 'copyToken' && !!f.target && !f.self);          // (mirrorCopy is left out: it is a replacement as the artifact enters, not a target) untapPerms, untapAnother, becomeArtifact, animateArtifacts, skate, mirrorCopy, copyToken, domeCopy
   //
   const lockableF = f => f.type === 'yardExileOne' || f.type === 'yardBottom' || f.type === 'bounceUp' || f.type === 'reanimAura';          // graveyard and other non-battlefield targets: yardExileOne, yardBottom, sozinReanimate, deathReturn, returnOwn, bounceUp
   //
@@ -19187,7 +19340,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // CR 608.2b: the target must still be on the battlefield, of the right kind and not hexproof / shroud / protected now
   function lockLegal(g, t, f) {
     const o = holderOf(g, t);
-    return !!o && (f.noTarget || o === g || targetable(o, t)) && tuKind(g, o, t, f.what) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl));
+    return !!o && (f.noTarget || o === g || targetable(o, t)) && tuKind(g, o, t, f.what) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl)) && (f.powerMax == null || powerOf(o, t) <= (f.powerMax === 'X' ? (g.xValue || 0) : f.powerMax));          // CT48: Aryel ("power X or less"), Octopus Umbra ("power 8 or less"): the limit is read again when the ability resolves
   }
   const lockLegalCtr = (g, t) => !!t && g.battlefield.includes(t) && isCreaturePerm(t);          // T-143 (B): counters go on your own creature, which must still be there
   // T-143 group F: a card in a graveyard stays a legal target while it is still in that graveyard (CR 608.2b)
@@ -19465,6 +19618,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function abilBlocked(g, p, mana) {
     if (!p || !p.card) return false;
     if (p.baseTimed) return true;          // Will Kenrith's +2: no abilities
+    if (p.noActSeq != null && p.noActSeq === turnSeq(g)) return true;          // CT48: Koma, Cosmos Serpent: its activated abilities can't be activated this turn (mana abilities too)
     if (g.senSeq === turnSeq(g)) return true;          // Sen Triplets
     if (p.asLand && !mana && p.other && p.other.blight > 0) return true;          // Ultima's blight counter: the land has lost its abilities
     if (p.asLand && !isBasicLand(p) && !mana && moonOf(g)) return true;          // Blood Moon: a nonbasic land is only a Mountain

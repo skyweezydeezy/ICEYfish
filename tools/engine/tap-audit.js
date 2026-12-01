@@ -19,6 +19,8 @@ for (const card of cards) {
     // built = a trigger / activated / loyalty ability whose text covers the line and has effects, any spell effect on an instant or sorcery, or a modal effect (the last line's trace compares against the end of the parse, so it is not reliable)
     const nz = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), ln = nz(r.text.replace(/^[^—]*— /, '')), parts = [].concat(a.triggers || [], a.activated || [], a.pwAbilities || [], a.saga ? a.saga.chapters : [], a.cycleFx ? [{ fx: a.cycleFx.fx, text: r.text }] : [], a.tapAb ? [{ fx: [1], text: r.text }] : []);          // CT45: Saga chapters, a cycling trigger (cycleFx) and Staff of Domination's tap ability (tapAb) count as built
     const built = parts.some(t => t && t.fx && t.fx.length && t.text && (nz(t.text).includes(ln) || ln.includes(nz(t.text)))) || ((a.spellFx || []).length > 0 && /\b(instant|sorcery)\b/i.test(card.type_line || '')) || /"modal"/.test(JSON.stringify(parts));
+    // CT48: rules built as a flag the combat / entering / payment code reads (Forbidden Orchard in pay, Tiller Engine in fireEnterWatchers, Reconnaissance and Maze of Ith in afterBlocks, Citadel Siege's Dragons in combatStart, Merrow Reejerey's person trigger in fireCastTriggers, Sword of the Paruns' two abilities)
+    if (['orchard', 'tiller', 'recon', 'citadelDragons', 'personCast', 'maze'].some(k => a[k]) || (a.activated || []).some(x => x.key === 'parunsTap' || x.key === 'parunsUntap')) continue;
     if (built) continue;
     hits.push({ card: card.name, status: r.status, src: r.trace ? r.trace.src : null, line: r.text.slice(0, 160) });
   }
