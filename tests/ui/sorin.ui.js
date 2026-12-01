@@ -30,6 +30,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   // a fresh load must carry the real back-face loyalty from Scryfall
   const info = await p.evaluate(() => { const c = window.__isf.deck.unique.find(x => x.name.startsWith('Sorin')); return { loy: c.a.backCard && c.a.backCard.a.loyalty, imgs: c.a.backCard && c.a.backCard.remote_images.length, name: c.a.backCard && c.a.backCard.name }; });
   check('a fresh load reads Sorin\'s back-face loyalty (3) and back art from Scryfall', info.loy === 3 && info.imgs === 1, JSON.stringify(info));
+  await p.evaluate(() => { const d = document.getElementById('engineCheck'); if (d) d.open = true; }); 
   if (await p.isChecked('#covOnlyGaps')) { await p.uncheck('#covOnlyGaps'); await p.waitForTimeout(300); }
   const cov = await p.$$eval('#coverage .cov-card', cs => cs.filter(c => /Sorin of House Markov/.test(c.textContent)).map(c => ({ back: c.querySelectorAll('.pill.back').length, dev: c.querySelectorAll('.pill.dev').length, opp: c.querySelectorAll('.pill.opp').length })));
   check('the Deck tab shows Sorin with the back-face lines marked and only the -6 as "Needs opponent"', cov.length === 1 && cov[0].back === 4 && cov[0].dev === 0 && cov[0].opp === 1, JSON.stringify(cov));

@@ -1768,3 +1768,14 @@ body.tfocus[data-view=table] .pile-label { white-space: nowrap; font-size: min(1
   .insights .ins-cap { color: var(--muted); font-size: 10px; }
   .insights .ins-fold ul { margin: 4px 0 0; padding-left: 16px; } .insights .ins-fold li { margin-bottom: 4px; }
 }
+
+/* step 7: Build's merged "Curve & mana" box (the lands fold under the curve) and the one-line engine check */
+.land-fold { margin-top: 8px; }
+.land-fold > summary b { font-size: 14px; }
+.land-fold > .fold-body { padding-left: 0; }
+details.engine-check > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+details.engine-check > summary::-webkit-details-marker { display: none; }
+details.engine-check > summary h2 { margin: 0; flex: 0 1 auto; }
+details.engine-check > summary::after { content: "▾"; margin-left: auto; color: var(--muted); font-size: 13px; transition: transform .15s; }
+details.engine-check:not([open]) > summary::after { transform: rotate(90deg); }
+details.engine-check[open] > summary { margin-bottom: 8px; }

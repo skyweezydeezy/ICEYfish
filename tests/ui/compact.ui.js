@@ -117,10 +117,10 @@ async function checkSize(p, name, w, h, spanned) {
   // 1. the menu, the folds and the Settings button, once, on an iPhone
   if (!ONLY) { const { ctx, p } = await setup(b, { ...phone, viewport: { width: 390, height: 844 } });
     await loadDeck(p);
-    const sh = () => p.evaluate(() => { const bx = [...document.querySelectorAll('#tab-deck .card-box[data-fold]')].find(x => /^Curve wall/.test(x.textContent.trim())); return bx ? { closed: bx.classList.contains('box-closed'), bodyShown: [...bx.children].filter(c => !c.matches('.box-head')).some(c => c.getBoundingClientRect().height > 0) } : null; });
+    const sh = () => p.evaluate(() => { const bx = [...document.querySelectorAll('#tab-deck .card-box[data-fold]')].find(x => /^Curve & mana/.test(x.textContent.trim())); return bx ? { closed: bx.classList.contains('box-closed'), bodyShown: [...bx.children].filter(c => !c.matches('.box-head')).some(c => c.getBoundingClientRect().height > 0) } : null; });
     const f0 = await sh();
-    check('Curve wall starts folded to its header', f0 && f0.closed && !f0.bodyShown, JSON.stringify(f0));
-    await p.evaluate(() => [...document.querySelectorAll('#tab-deck .card-box[data-fold] h2')].find(h => /^Curve wall/.test(h.textContent)).click());
+    check('Curve & mana starts folded to its header', f0 && f0.closed && !f0.bodyShown, JSON.stringify(f0));
+    await p.evaluate(() => [...document.querySelectorAll('#tab-deck .card-box[data-fold] h2')].find(h => /^Curve & mana/.test(h.textContent)).click());
     const f1 = await sh();
     check('a click on the header opens it', f1 && !f1.closed && f1.bodyShown, JSON.stringify(f1));
     await show(p, 'table'); await p.waitForTimeout(600);
