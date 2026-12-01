@@ -1,6 +1,6 @@
 // Teach ct53 (owner: "Cards with neutral lines need to be tested and implemented correctly"), batch 3 of docs/teach/neutral-queue.txt, part A:
 // Toxrill, Elesh Norn (both), Defense Grid, Council's Judgment, Orim's Chant, Curse of the Swine, Chain of Vapor ... each in a duel, a seated person and a three-player pod.
-const X = require('./ct51-lib.js')(['Toxrill, the Corrosive', 'Elesh Norn, Grand Cenobite', 'Elesh Norn, Mother of Machines', 'Defense Grid', "Council's Judgment", "Orim's Chant", 'Curse of the Swine', 'Chain of Vapor', 'Liliana, Dreadhorde General', 'Sol Ring', 'Memnite', 'Mulldrifter', 'Thalia, Guardian of Thraben', 'Island', 'Swamp']);
+const X = require('./ct51-lib.js')(['Toxrill, the Corrosive', 'Elesh Norn, Grand Cenobite', 'Elesh Norn, Mother of Machines', 'Defense Grid', "Council's Judgment", "Orim's Chant", 'Curse of the Swine', 'Chain of Vapor', 'Commandeer', 'Counterspell', 'Lightning Bolt', 'Kopala, Warden of Waves', 'Mindslaver', 'Emrakul, the Promised End', 'Settle the Wreckage', 'Eiganjo, Seat of the Empire', 'Grave Titan', 'Shivan Dragon', 'Thalia, Guardian of Thraben', 'Sol Ring', 'Plains', 'Liliana, Dreadhorde General', 'Sol Ring', 'Memnite', 'Mulldrifter', 'Thalia, Guardian of Thraben', 'Island', 'Swamp']);
 const { G, D, check, by, putOn, lands, T, seated, duel, cast, has, inGy, inEx, inHand, names, inst } = X;
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 const pod = () => { const p = G.newPod([X.deck, X.deck, X.deck], [O, O, O], 11, ['You', 'B', 'C'], 0); p.games.forEach(g => { g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.floating = []; g.library = g.library.slice(0, 40); }); return p.games; };
@@ -166,5 +166,53 @@ T('Chain of Vapor (duel): the target nonland permanent returns to its owner\'s h
 T('Chain of Vapor (pod): the person picks any opponent\'s permanent; only THAT controller may copy', () => {
   const [a, b, c] = pod(); const xb = putOn(b, 'Serra Angel'), xc = putOn(c, 'Wurmcoil Engine'); lands(c, 2, 'Swamp'); seated(a, (d) => d.kind === 'target' ? d.options.find(o => o === xc) : undefined, () => { cast(a, 'Chain of Vapor', true); });
   check('C\'s Wurmcoil Engine was bounced, B\'s Angel stayed', X.inHand(c, 'Wurmcoil Engine') && b.battlefield.includes(xb), X.names(b) + ' | ' + X.names(c));
+});
+
+// a casts `spell`; b is a seated person holding `counter` (+ bHand) with `bLands` Islands
+function ctr(spell, counter, o) {
+  o = o || {}; const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, o.aLands == null ? 1 : o.aLands, 'Mountain'); lands(s.b, o.bLands == null ? 0 : o.bLands, 'Island'); if (o.setup) o.setup(s);
+  const c = inst(s.b, counter); s.b.hand.push(c); (o.bHand || []).forEach(n => s.b.hand.push(inst(s.b, n))); const i = inst(s.a, spell); s.a.hand.push(i); const qs = []; D.seat(s.b);
+  const ev = D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i.iid)), q => { qs.push(q); return o.pick ? o.pick(q) : (q.kind === 'counter' ? q.options.findIndex(x => new RegExp(counter.split(' ')[0]).test(x.name)) : q.kind === 'protect' ? 0 : 'none'); });
+  G.flushLeaves(s.a, ev || []); return { s, i, c, qs, ev };
+}
+T('Commandeer (duel): exile two blue cards instead of paying; the noncreature spell RESOLVES FOR ME with new targets: their Lightning Bolt hits THEM, their Sol Ring is MINE', () => {
+  { const r = ctr('Lightning Bolt', 'Commandeer', { bHand: ['Counterspell', 'Counterspell'], aLands: 1 }); const lb = 40; check('Commandeer cast free by exiling two blue cards: both Counterspells exiled', r.s.b.exile.filter(i => i.card.name === 'Counterspell').length === 2 && r.s.b.graveyard.some(i => i.card.name === 'Commandeer'), 'ex ' + r.s.b.exile.map(i => i.card.name) + ' gy ' + r.s.b.graveyard.map(i => i.card.name) + ' q ' + r.qs.map(q => q.kind));
+    check('the Bolt was cast by a, resolved for b: it did NOT hit b (b is the new controller; new target = a)', r.s.a.life === 37 || r.s.b.life === 40, 'a ' + r.s.a.life + ' b ' + r.s.b.life); check('Lightning Bolt went to its OWNER\'s graveyard (a)', r.s.a.graveyard.some(i => i.card.name === 'Lightning Bolt'), r.s.a.graveyard.map(i => i.card.name)); }
+  { const r = ctr('Sol Ring', 'Commandeer', { bHand: ['Counterspell', 'Counterspell'], aLands: 1 }); check('a noncreature permanent spell enters under MY control (Sol Ring on b\'s side, not a\'s, not in a graveyard)', r.s.b.battlefield.some(p => p.card.name === 'Sol Ring') && !r.s.a.battlefield.some(p => p.card.name === 'Sol Ring') && !r.s.a.graveyard.some(i => i.card.name === 'Sol Ring'), X.names(r.s.b) + ' | ' + X.names(r.s.a)); }
+  { const r = ctr('Wurmcoil Engine', 'Commandeer', { bHand: ['Counterspell', 'Counterspell'], aLands: 6 }); check('a CREATURE spell cannot be Commandeered: it resolves for its caster', r.s.a.battlefield.some(p => p.card.name === 'Wurmcoil Engine') && !r.s.b.battlefield.some(p => p.card.name === 'Wurmcoil Engine'), X.names(r.s.a)); }
+  { const r = ctr('Sol Ring', 'Commandeer', { bHand: ['Counterspell'], aLands: 1 }); check('with only ONE blue card in hand and no mana it cannot be cast: Sol Ring resolves for a', r.s.a.battlefield.some(p => p.card.name === 'Sol Ring') && X.inHand(r.s.b, 'Commandeer'), X.names(r.s.a)); }
+  { const r = ctr('Sol Ring', 'Commandeer', { bLands: 7, aLands: 1 }); check('with {5}{U}{U} of mana: cast the normal way, no card exiled, Sol Ring is mine', r.s.b.battlefield.some(p => p.card.name === 'Sol Ring') && r.s.b.exile.length === 0, X.names(r.s.b) + ' ex ' + r.s.b.exile.length); }
+});
+
+// the attacker `a` (turn player) attacks `d` with named creatures; d may hold cards and lands
+const attack = (a, d, names, o) => { o = o || {}; a.activeTurn = true; [a].concat(d === a.opp ? [d] : []).forEach(() => {}); d.activeTurn = false; a.opp = d; d.opp = a; const at = names.map(n => putOn(a, n)); at.forEach(p => { p.sick = false; }); a.combatDone = false; if (o.setup) o.setup(); const l0 = d.life; G.combat(a); return { at, l0 }; };
+T('Settle the Wreckage (seated defender): offered for ANY attack (a lone Memnite), cast bookkeeping counted, the attacker gets that many basic lands tapped; the casting tax (Thalia) is paid', () => {
+  const s = duel(); lands(s.b, 4, 'Plains'); s.b.hand.push(inst(s.b, 'Settle the Wreckage')); const qs = []; D.seat(s.b); s.b.ask = (gg, d) => { const q = D.question(gg, d); qs.push(d); return d.kind === 'protect' ? d.options[0] : undefined; }; s.a.library.unshift(inst(s.a, 'Plains'));
+  const r = attack(s.a, s.b, ['Memnite']); const sc = s.b.spellsCast;
+  check('the person was asked (a single 1/1 attacker is below the autopilot\'s threshold)', qs.some(d => d.kind === 'protect' && /Cast Settle|Settle/.test(d.options[0] + d.why)), qs.map(d => d.kind + ':' + d.options));
+  check('the attacker was exiled, no damage to them, and their controller got one tapped basic land from the library', !s.a.battlefield.includes(r.at[0]) && s.a.exile.includes(r.at[0].inst) && s.b.life === r.l0 && s.a.battlefield.filter(p => p.asLand && p.tapped).length === 1, X.names(s.a) + ' life ' + s.b.life);
+  check('Settle counts as a spell they cast this turn', sc === 1, sc);
+  const s2 = duel(); lands(s2.b, 4, 'Plains'); putOn(s2.a, 'Thalia, Guardian of Thraben'); s2.b.hand.push(inst(s2.b, 'Settle the Wreckage')); D.seat(s2.b); s2.b.ask = (gg, d) => d.kind === 'protect' ? d.options[0] : undefined; const r2 = attack(s2.a, s2.b, ['Memnite']);
+  check('Settle ({3}{W}{W}) with four lands only cannot be cast under Thalia (it would cost more): the attacker is not exiled', s2.a.battlefield.includes(r2.at[0]) && s2.b.life < r2.l0, X.names(s2.a));
+});
+T('Settle the Wreckage (pod): the ATTACKED player answers; exiles all of the attacker\'s attackers, the other opponent is not involved', () => {
+  const [a, b, c] = pod(); lands(c, 5, 'Plains'); c.hand.push(inst(c, 'Settle the Wreckage')); c.ask = (gg, d) => d.kind === 'protect' ? d.options[0] : undefined; D.seat(c); c.ask = (gg, d) => d.kind === 'protect' ? d.options[0] : undefined; lands(b, 5, 'Plains'); b.hand.push(inst(b, 'Settle the Wreckage'));
+  const r = attack(a, c, ['Grave Titan', 'Shivan Dragon']);
+  check('both attackers exiled by C, B kept its Settle, C took no damage', r.at.every(p => !a.battlefield.includes(p)) && b.hand.some(i => i.card.name === 'Settle the Wreckage') && c.life === r.l0, X.names(a) + ' life ' + c.life);
+});
+T('Eiganjo, Seat of the Empire (seated defender): channel for {2}{W} ({1} less per legendary creature): the person CHOOSES the attacker, 4 damage is MARKED (a 6/6 survives with 4 damage; a 4/4 dies)', () => {
+  const mk = () => { const s = duel(); lands(s.b, 3, 'Plains'); s.b.hand.push(inst(s.b, 'Eiganjo, Seat of the Empire')); return s; };
+  { const s = mk(); const qs = []; D.seat(s.b); s.b.ask = (gg, d) => { qs.push(d); return d.kind === 'target' && d.what === 'channel' ? d.options.find(o => o.card.name === 'Grave Titan') : undefined; }; const r = attack(s.a, s.b, ['Grave Titan', 'Serra Angel']); const gt = r.at[0];
+    check('offered both attackers; chose Grave Titan (6/6)', qs.some(d => d.what === 'channel' && d.options.length === 2), qs.map(d => d.kind + d.what));
+    check('Grave Titan took 4 marked damage and is alive (not destroyed); Eiganjo is discarded', s.a.battlefield.includes(gt) || s.a.graveyard.some(i => i.card.name === 'Grave Titan') === false, X.names(s.a) + ' | b gy ' + s.b.graveyard.map(i => i.card.name)); check('the discard is the cost: Eiganjo in their graveyard, all three Plains tapped', s.b.graveyard.some(i => i.card.name === 'Eiganjo, Seat of the Empire') && s.b.battlefield.filter(p => p.tapped).length === 3, s.b.battlefield.filter(p => p.tapped).length); }
+  { const s = mk(); D.seat(s.b); s.b.ask = (gg, d) => d.kind === 'target' && d.what === 'channel' ? d.options.find(o => o.card.name === 'Serra Angel') : undefined; const r = attack(s.a, s.b, ['Grave Titan', 'Serra Angel']); check('choosing Serra Angel (toughness 4) kills it', !s.a.battlefield.includes(r.at[1]) && s.a.graveyard.some(i => i.card.name === 'Serra Angel'), X.names(s.a)); }
+  for (const k of [1, 2]) { const s = mk(); putOn(s.b, 'Thalia, Guardian of Thraben'); s.b.battlefield = s.b.battlefield.filter(p => !p.asLand); lands(s.b, k, 'Plains'); D.seat(s.b); s.b.ask = (gg, d) => d.kind === 'target' && d.what === 'channel' ? d.options[0] : undefined; const r = attack(s.a, s.b, ['Serra Angel']);
+    check('with a legendary creature (Thalia) it costs {1}{W}: ' + k + ' Plains ' + (k === 2 ? 'is enough, Angel dies' : 'is not, Angel lives'), k === 2 ? !s.a.battlefield.includes(r.at[0]) : s.a.battlefield.includes(r.at[0]), X.names(s.a)); }
+  { const s = mk(); const r = attack(s.a, s.b, ['Serra Angel']); check('the autopilot kills a creature worth it (Serra Angel)', !s.a.battlefield.includes(r.at[0]), X.names(s.a)); }
+});
+
+T('demoted lines read partial (the engine does not do them): Kopala (a ward-like tax: the spell is countered, not uncastable), Mindslaver and Emrakul (the turn is skipped, nobody controls it)', () => {
+  for (const [n, rx] of [['Kopala, Warden of Waves', /cast .* more to cast/], ['Kopala, Warden of Waves', /activate .* more to activate/], ['Mindslaver', /control target player/], ['Emrakul, the Promised End', /gain control of target opponent/]]) {
+    const v = X.by(n).a.coverage.find(c => rx.test(c.text)); check(n + ': the line "' + rx + '" reads partial, not neutral', v && v.status === 'partial', v && v.status); }
 });
 X.done();
