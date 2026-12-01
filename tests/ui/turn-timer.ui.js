@@ -52,8 +52,12 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
 
   // ---- the clock for a seated person
   await p.evaluate(() => { window.__turnTimerScale = 1; });
+  check('the Turn timer is OFF by default (the checkbox starts unticked)', await p.evaluate(() => !document.querySelector('#optTurnTimer').checked));
   await newGame();
-  check('a new game with the setting on: the game carries the Turn timer (on by default) and no clock shows during the opening hand', (await G()).timer === true && (await clockEl()).hidden);
+  check('a new game with the default setting carries no Turn timer', (await G()).timer === false);
+  await p.evaluate(() => { const c = document.querySelector('#optTurnTimer'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });          // the rest of this test is about a game with the timer switched on
+  await newGame();
+  check('a new game with the setting on: the game carries the Turn timer and no clock shows during the opening hand', (await G()).timer === true && (await clockEl()).hidden);
   await myMain();
   await p.waitForFunction(() => { const g = window.__isfVersus.duel.game; return g.clock && g.clock.run; }, null, { timeout: 10000, polling: 100 });
   let g = await G(), ce = await clockEl();
@@ -103,7 +107,7 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
   await newGame(); await myMain(); await p.waitForTimeout(800);
   check('the setting Turn timer off: no clock in my main phase, and the game does not carry one', (await clockEl()).hidden && (await G()).timer === false);
   await p.evaluate(() => { const c = document.querySelector('#optTurnTimer'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
-  check('the setting is on by default (it was a checkbox ticked at the start)', await p.evaluate(() => document.querySelector('#optTurnTimer').checked));
+  check('the setting can be switched back on', await p.evaluate(() => document.querySelector('#optTurnTimer').checked));
 
   // ---- Pod: a clock for me only
   await p.click('[data-tab=duel]').then(() => p.click('#tab-duel .vs-mode[data-mode=pod]'));
