@@ -466,6 +466,7 @@
     sfxEv(mode, ev);
     if (window.Dice) window.Dice.fromEvents(ev);                          // a die rolled or a coin flipped: show it in 3D
     if (t.length || lead) say(mode, g, (lead ? lead + (t.length ? ' ' : '') : '') + t.join('; '), stepKey);
+    if (ev && ev.length && G.oracleLog()) for (const ot of D.oracleLines(g, ev, bottomSeat(V[mode].game))) { const row = h('div', 'vs-line vs-oracle ' + (g ? SEAT[g.pid] : 'sys')); row.textContent = ot; const box = V[mode].q('.vs-log'); box.appendChild(row); box.scrollTop = box.scrollHeight; }          // 'Oracle: <line> → <result>' (Display: Show Oracle lines in the log)
     else if (always && stepKey) say(mode, g, 'nothing happens', stepKey, true);
     let n = 0;
     for (const e of ev || []) if (e.type === 'cast' && e.inst && /\b(Instant|Sorcery)\b/.test(e.inst.card.type_line || '')) { const ch = G.chosenFor(g, e.inst.card); if (ch) { say(mode, g, `${e.inst.card.name}: the chosen ${ch.what} is ${ch.name}`, stepKey); n++; } }          // Kindred Dominance

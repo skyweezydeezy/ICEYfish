@@ -1108,7 +1108,10 @@
       if (modes.length) a.triggers.push(Object.assign({}, ts[0], { fx: modes.length === 1 && modes[0].some(f => f.type === 'horrorChoice') ? modes[0] : [{ type: 'modal', modes }] }));          // Hullbreaker Horror makes its own choice (horrorChoice)
       curGid = null;
     };
+    let olRec = null, olFrom = 0;          // Oracle log: the effects each line adds to a.spellFx are tagged with the line (f.ol), so the log can print 'Oracle: <line> -> <result>'
+    const olTagPrev = () => { if (olRec) { for (let k = olFrom; k < a.spellFx.length; k++) { const f = a.spellFx[k]; if (f && f.ol == null) Object.defineProperty(f, 'ol', { value: olRec.text, enumerable: false, writable: true, configurable: true }); } olRec = null; } };
     for (const rawIn of lines) {
+      olTagPrev();
       let raw = rawIn, gid = null; const mk = raw.indexOf('\u2063'); if (mk >= 0) { gid = raw.slice(mk + 1); raw = raw.slice(0, mk); }
       if (curGid != null && gid !== curGid) mergeModal();
       if (gid && curGid == null) { curGid = gid; gStart = modalSpell[gid] ? a.spellFx.length : modalSaga[gid] ? (a.saga ? a.saga.chapters.length : 0) : a.triggers.length; modeStarts = []; }
@@ -1118,6 +1121,7 @@
       const line = raw.replace(/^[A-Z][A-Za-z' ]{2,30} — /, '');
       const rec = { text: stPre + raw, status: 'ignored' };
       a.coverage.push(rec);
+      olRec = rec; olFrom = a.spellFx.length;
       if (TRACING) traceStart(a, rec);
       // ---- Teach commanders, slice 2 (lines 51-100 of docs/teach/commanders-2026-11-30.txt): each line here is read whole, then built by a tc2* effect
       { let tm;
@@ -4573,6 +4577,7 @@
     for (const ab of a.activated) if (/^boast\b/i.test(ab.text || '') && !ab.boast) { ab.boast = true; ab.only = (ab.only || []).concat([{ k: 'boast' }]); }          // CT52: Boast — only if the creature attacked this turn, once each turn (twice with Birgi)
     for (const rec of a.coverage) if (rec.status === 'neutral' && CT51_UNBUILT.some(rx => rx.test(rec.text))) { rec.status = 'partial'; rec.tag = rec.tag === 'unsim' ? 'unsim' : 'approx'; delete rec.mirror; }          // a line that was labelled 'Not simulated' keeps that honest label
     // CT54: the exile-a-card cost of a non-counter spell (Pyrokinesis, Snapback, Force of Vigor) is built for a person too (altWays, personAlt): the hand menu lights the card, the cast asks which card to exile; these lines no longer read partial
+    olTagPrev();
     mergeModal();
     a.watch = a.triggers.some(t => t.kinds.some(k => k === 'landfall' || k === 'tokenEnter' || k === 'permEtb' || k === 'countersPut'));
     // lifeWatch: pays off for EVERY point of life you gain (Sanguine Bond, Treebeard). lifeThreshold: only needs N life once a turn (Frodo: 3).
@@ -7509,6 +7514,7 @@
   }
   function enterWithTriggers(g, inst, o, ev) {
     o = o || {};
+    if (OLOG && !inst.card.isToken) olUnread(g, inst.card, ev);
     if (g.xValue > 0 && !inst.card.isToken && inst.card.a.cost && inst.card.a.cost.x && g.lastCast && g.lastCast.iid !== inst.iid && !g.lastCast.card.a.isPermanent) {          // X is the cast spell's: a card that spell puts onto the battlefield (Finale of Devastation finding The Goose Mother) enters with X = 0
       const xv = g.xValue; g.xValue = 0; try { return enterWithTriggers(g, inst, o, ev); } finally { g.xValue = xv; }
     }
@@ -7670,7 +7676,7 @@
   // T-144 (CR 602, 606): the effect half of an activated or loyalty ability, after its cost was paid, goes on the stack when the priority rule is on (and an action is open); otherwise `fn(ev)` runs at once, exactly as before.
   // `fx`: the effects, when the ability's targets should be locked as it goes on the stack (T-132); `X`: the X it was paid with. It settles at once so the caller sees the finished board (unless a settle is already running: then the ability resolves in turn).
   function stackRun(g, source, text, ev, fn, fx, X) {
-    if (!(g.opts.priority && !g.dry && actingHost(g))) { ABIL_STATS.legacy++; fn(ev); return false; }
+    if (!(g.opts.priority && !g.dry && actingHost(g))) { ABIL_STATS.legacy++; olRun(g, source, text, ev, () => fn(ev)); return false; }
     const xp = g.xValue; if (X != null) g.xValue = X;
     try { queueRun(g, source, text, fn, 'activated', fx ? lockAbilityFx(g, fx, source, null, ev) || undefined : undefined); } finally { g.xValue = xp; }
     ABIL_STATS.other++;
@@ -7775,7 +7781,7 @@
         x.xValue = it.x; x.lastCast = it.last; x.thatMuch = it.much; x.spellsCast = it.sc;          // what the ability remembers from when it triggered (the spell's X, the amount, the spells cast before it)
         const v0 = tableVer(h);
         const lw = LOCKS.get(x); if (it.lock) LOCKS.set(x, it.lock);          // T-132: the targets chosen as it went on the stack are used (and checked) as it resolves
-        try { if (it.run) it.run(ev); else fireNow(x, it.trig, it.source, ev, it.subject, it.amount); } finally { x.xValue = px; x.lastCast = pl; x.thatMuch = pm; x.spellsCast = ps; if (it.lock) { if (lw) LOCKS.set(x, lw); else LOCKS.delete(x); } }
+        try { if (it.run) olRun(x, it.source, it.trig && it.trig.text, ev, () => it.run(ev)); else fireNow(x, it.trig, it.source, ev, it.subject, it.amount); } finally { x.xValue = px; x.lastCast = pl; x.thatMuch = pm; x.spellsCast = ps; if (it.lock) { if (lw) LOCKS.set(x, lw); else LOCKS.delete(x); } }
         dirty = tableVer(h) !== v0 || !sbaSafe(it);
       }
     } finally { h.acts--; h.settling = false; }
@@ -8428,7 +8434,7 @@
   function fireOnce(g, trig, source, ev, subject, amount) {
     if (g.match && g.match.winner != null) return;                         // the match is over: nothing else happens
     if (g.opp && g.opp.splendorSeen && source && source.card && g.battlefield.includes(source) && isCreaturePerm(source) && splendored(g)) return;          // Overwhelming Splendor: this player's creatures have no abilities
-    if (trig.cond && !condMet(g, trig.cond, source)) return;           // an "if you gained 3 or more life this turn" trigger that does not apply
+    if (trig.cond && !condMet(g, trig.cond, source)) { if (OLOG && !g.dry && trig.text) olNot(g, ev, trig.text, 'its condition was not met', source); return; }           // an "if you gained 3 or more life this turn" trigger that does not apply
     g.depth = (g.depth || 0) + 1;
     if (amount > 0 && g.depth > 18 && g.killTurn == null) {
       // A trigger loop that keeps feeding itself with a non-zero amount (Exquisite Blood + Sanguine Bond) never ends: the goldfish is drained.
@@ -8444,6 +8450,7 @@
         fx = trig.nth[Math.min(prev, trig.nth.length - 1)] && prev < trig.nth.length ? trig.nth[prev] : [];
       }
       ev.push({ type: 'trigger', source, text: trig.text });
+      if (OLOG && !g.dry) { const ol0 = olLine; olLine = trig.text; try { applyEffects(g, fx, source, ev, subject); } finally { olLine = ol0; } } else
       applyEffects(g, fx, source, ev, subject);
       g.thatMuch = prevThat;
     }
@@ -8773,13 +8780,56 @@
     return false;
   }
   function fireCrimes(g, ev) { for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('crime')) fire(g, t, q, ev, null); }          // Gisa, Kaervek
+  // ---- Oracle log: one 'oracle' event per Oracle line the engine applies ({ type:'oracle', line, result, applied, moved, why, source }: strings, numbers, booleans only).
+  // Off unless setOracleLog(true) (the game log's switch); when off, none of this runs and no string is built. It only reads the game: the outcome never changes.
+  let OLOG = false, olPend = null, olLine = null;
+  const olCut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+  const olSnap = g => { const o = g.opp; return [g.life, g.hand.length, g.library.length, g.graveyard.length, g.exile.length, g.battlefield.length, o ? o.life : 0, o ? o.hand.length : 0, o ? o.library.length : 0, o ? o.graveyard.length : 0, o ? o.exile.length : 0, o ? o.battlefield.length : 0]; };
+  const OL_ZONES = ['life', 'cards in hand', 'library', 'graveyard', 'exile', 'permanents'];
+  function olDelta(a, b) { const out = []; for (let k = 0; k < 12; k++) if (a[k] !== b[k]) out.push(`${k < 6 ? 'your' : "the opponent's"} ${OL_ZONES[k % 6]} ${b[k] > a[k] ? '+' : ''}${b[k] - a[k]}`); return out; }
+  function olOpen(g, ev, line, source) { return { line, source: source && source.card ? source.card.name : '', n0: ev.length, s0: olSnap(g) }; }
+  function olShut(g, ev, p) {
+    if (!p) return;
+    const notes = []; for (let k = p.n0; k < ev.length; k++) { const e = ev[k]; if (e && e.text && e.type !== 'trigger' && e.type !== 'oracle') notes.push(e.text); }
+    const d = olDelta(p.s0, olSnap(g)), moved = notes.length > 0 || d.length > 0;
+    ev.push({ type: 'oracle', line: olCut(p.source ? p.line.split('~').join(p.source) : p.line, 120), result: olCut(notes.length ? notes.slice(0, 3).join('; ') + (d.length ? ' (' + d.slice(0, 3).join(', ') + ')' : '') : d.length ? d.slice(0, 4).join(', ') : 'applied, nothing visible changed', 150), applied: true, moved, why: '', pub: d.length ? olCut(d.slice(0, 4).join(', '), 100) : moved ? 'applied' : 'applied, nothing visible changed', source: p.source });
+  }
+  function olNot(g, ev, line, why, source) { const nm = source && source.card ? source.card.name : (source || ''); ev.push({ type: 'oracle', line: olCut(nm ? String(line).split('~').join(nm) : line, 120), result: '', applied: false, moved: false, why, source: nm }); }
+  function olRun(g, source, line, ev, fn) { if (!OLOG || g.dry || !ev || !line) return fn(); const p = olOpen(g, ev, line, source); try { return fn(); } finally { olShut(g, ev, p); } }
+  // 'Oracle: <line> -> <result>' / 'Oracle: <line> -> NOT APPLIED (<why>)': the one text every reader prints
+  function oracleText(e) { return 'Oracle: ' + e.line + ' → ' + (e.applied ? e.result : 'NOT APPLIED (' + e.why + ')'); }
+  // a card cast or entered: its lines the engine does not read (or only approximates) are said once per game
+  function olUnread(g, card, ev) {
+    if (!OLOG || g.dry || !ev || !card || !card.a || !card.a.coverage) return;
+    const seen = g._olSeen || (g._olSeen = {}); if (seen[card.name]) return; seen[card.name] = 1;
+    for (const r of card.a.coverage) if (r.status === 'ignored' || r.status === 'partial' || r.status === 'unread') olNot(g, ev, r.text, r.status === 'partial' ? 'the engine only approximates this line' : 'the engine does not read this line', card.name);
+  }
+  // an ability used from the menu: the log names the card's own Oracle line (the one that starts with its cost), whatever the engine called it inside
+  function olAbility(g, p, it, ev) {
+    const c = String(it.cost || '').toLowerCase().replace(/\s+/g, ''); if (!c) return null;
+    const recs = (p.card.a.coverage || []).filter(r => { const t = String(r.text || '').toLowerCase().replace(/\s+/g, ''); return t.startsWith(c + ':') || t.startsWith(c + ','); });
+    if (!recs.length) return null;
+    const words = String(it.label || '').toLowerCase().split(/\W+/).filter(w => w.length > 2), score = r => words.filter(w => String(r.text).toLowerCase().includes(w)).length;
+    return olOpen(g, ev, recs.sort((x, y) => score(y) - score(x))[0].text, p);
+  }
+  function olAbilityEnd(g, ev, op) {
+    const line = olCut(op.source ? op.line.split('~').join(op.source) : op.line, 120); let any = false;
+    for (let k = op.n0; k < ev.length; k++) if (ev[k] && ev[k].type === 'oracle') { ev[k].line = line; any = true; }
+    if (!any) olShut(g, ev, op);
+  }
   function applyEffects(g, fx, source, ev, subject) {
+    if (!OLOG || !ev || g.dry) return applyEffectsRaw(g, fx, source, ev, subject);
+    const sv = olPend; olPend = null;
+    try { return applyEffectsRaw(g, fx, source, ev, subject); } finally { olShut(g, ev, olPend); olPend = sv; }
+  }
+  function applyEffectsRaw(g, fx, source, ev, subject) {
     if (fx && fx.length && !g.dry && !lockRec && tableHas(g, 'crimeTrig') && fx !== g._crimedFx && crimeCommitted(g, fx, null)) fireCrimes(g, ev);          // T-025: you commit a crime (Gisa, Kaervek); a spell did so as it was cast (castCard)
     for (const f of fx) {
       if (f.type === 'abCount') { if (!g.dry && !lockRec) { const ab = g._abN && g._abN.turn === g.turn ? g._abN : (g._abN = { turn: g.turn, m: {} }), k = f.key + ':' + (source ? source.iid : 0); ab.m[k] = (ab.m[k] || 0) + 1; } continue; }          // T-145 go3: "if this is the second time this ability has resolved this turn" (Ms. Bumbleflower, Nissa)
       if (f.ifFirst && g._abN && g._abN.turn === g.turn && g._abN.m[f.ifFirst + ':' + (source ? source.iid : 0)] === 2) continue;          // Scythecat Cub: the second resolution doubles the counters instead
       if (f.ifSecond && !(g._abN && g._abN.turn === g.turn && g._abN.m[f.ifSecond + ':' + (source ? source.iid : 0)] === 2)) continue;
       if (f.cond && !condMet(g, f.cond, source)) { if (f.cond.kind === 'secondCast' && !g.dry && !lockRec) g.winSpellCasts = (g.winSpellCasts || 0) + 1; continue; }             // e.g. Frodo's draw only while he is the Ring-bearer; Approach of the Second Sun remembers its first cast
+      if (OLOG && ev && !g.dry && !lockRec && (f.ol || olLine)) { const ln = f.ol || olLine; if (!olPend || olPend.line !== ln) { olShut(g, ev, olPend); olPend = olOpen(g, ev, ln, source); } }          // Oracle log: a new line starts here, the last one is reported
       if (g._tgtSkip) g._tgtSkip = null;          // T-TGT: a locked target is announced once, by the effect that uses it
       let n = f.n;
       if (f.thatMany && g.thatMuch > 0) n = g.thatMuch;
@@ -13960,6 +14010,7 @@
     const castEv = { type: 'cast', inst, toGrave: !a.isPermanent };
     ev.push(castEv);
     const castWin = g._castOpen; g._castOpen = null;          // cancel-cast: the cast triggers are not part of the window; the targets are
+    if (OLOG) olUnread(g, inst.card, ev);
     fireCastTriggers(g, inst, ev);
     if (a.isCreature) g.crCastTurn = g.turn;
     if (a.isArtifact) g.artCastTurn = g.turn;          // rules batch 54: Artificer Class
@@ -16121,10 +16172,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function useAbility0(g, p, it) {
     return acting(g, () => {
-      const ev = [], o0 = ABIL_STATS.other, l0 = ABIL_STATS.legacy; it.run(ev); painNotes(g, ev); touch(g);
+      const ev = [], o0 = ABIL_STATS.other, l0 = ABIL_STATS.legacy, op = OLOG && !g.dry ? olAbility(g, p, it, ev) : null; it.run(ev); painNotes(g, ev); touch(g);
       if (ABIL_STATS.other !== o0 || ABIL_STATS.legacy !== l0) { /* stackRun counted it */ }
       else if (g.opts.priority && !g.dry && it.stacked) { ABIL_STATS.stacked++; settle(g, ev); }          // T-127 stage 4: an ability that went on the stack resolves before the caller looks at the board again
       else ABIL_STATS.legacy++;
+      if (op) olAbilityEnd(g, ev, op);
       return ev;
     });
   }
@@ -21753,6 +21805,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     snapStart, snapStop, snapOf, snapView, parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, ABIL_STATS, instantPick, priorityRound, yardCastable, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
   };
   Object.assign(api, { controllerOf, sendHome, handOver, stealPermToOpp, nextTs, grantKw, loseKw, kwCut, copiableCard, humilityTs, humilityBase, answerAttack, resolveSpell });          // T-146 part C (kept out of the list above)
+  api.setOracleLog = on => { OLOG = !!on; }; api.oracleText = oracleText; api.oracleLog = () => OLOG;          // the game log's Oracle lines (default off)
   api.setFuzzy = setFuzzy; api.fuzzyMatch = fzMatch; api.fuzzyShape = fzShape;          // T-131 (kept out of the list above)
   root.Goldfish = api;
   if (typeof module !== 'undefined') module.exports = api;

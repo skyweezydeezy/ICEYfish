@@ -1,0 +1,30 @@
+# Oracle probe (TASK: Drive watcher session, at the user's request, 2026-12-01)
+
+The user: "most cards that say they are learned are simply applied by their power and toughness ... Eldrazi, when they enter the battlefield and exile cards, and you can play cards exiled ... the Oracle text applicable to that card being played needs to be printed into the log, and then executed as intended ... we need a way to diagnose each card that's added."
+
+`tools/engine/oracle-probe.js` (v1, tools only, no change to sim.js) plays each card in a linked 1v1 match (14 lands, stocked library and opponent), reads the events `castCard` returns and the state it moved, and gives every Oracle line a verdict:
+
+| Verdict | Meaning |
+|---|---|
+| FIRED | a `trigger`/`note` event carries the line, with the state change printed in the header (`oppLib 40->20`) |
+| SILENT | the line reads ok/neutral, is a when-you-cast / when-enters line, and nothing in the log shows it (the bug to chase) |
+| STATIC | keyword, replacement, cost change or an activated ability: v1 does not exercise these |
+| STATIC-WAIT | a trigger that waits for a later game event (attack, death, an opponent's spell): listed, not judged |
+| IGNORED / PARTIAL | the engine itself says it does not read the line (the app already lists these) |
+
+```
+node tools/engine/oracle-probe.js "Ulamog, the Defiler"          one card, every line
+node tools/engine/oracle-probe.js --type Eldrazi --silent        every Eldrazi with a SILENT line
+node tools/engine/oracle-probe.js --text "exile the top"         every card whose Oracle text has the phrase
+node tools/engine/oracle-probe.js --deck "Fae Accompli" --json out.json
+```
+
+First run (81 Eldrazi, no errors): 34 lines FIRED, 4 SILENT (all neutral lines that need a target or an opponent spell), 16 triggers waiting for a later event, 135 static/activated lines not exercised, 16 the engine says it does not read.
+
+## v2 (claude/oracle-log): the engine prints the lines, the probe reads them
+- **The log.** With the Oracle log on (`Goldfish.setOracleLog(true)`; Settings gear > Display > "Show Oracle lines in the log", default on) the engine adds `{ type:'oracle', line, result, applied, moved, why, pub, source }` events (strings, numbers, booleans only; no `text` field, so `turnSummary` and every reader keyed on `text` ignore them). `Goldfish.oracleText(e)` gives `Oracle: <line> → <result>` or `Oracle: <line> → NOT APPLIED (<why>)`. Emitted at: spell effects (each `a.spellFx` entry carries its Oracle line, `f.ol`, set where the card is read), triggers (`fireOnce`; an intervening-if that fails says `its condition was not met`), activated abilities (`useAbility` names the card's own `{cost}: ...` line; `stackRun`/the stack for the hand-coded ones), and once per game per card the lines the engine does not read / only approximates when the card is cast or enters. Off, none of it runs. The result is the notes the engine already wrote plus the zone and life changes (yours and the opponent's).
+- **Display.** Practice (`.log-oracle`) and the Duel/Pod log (`.vs-oracle`, via `decide.oracleLines`) print them as a quiet muted row with an ⓘ; another seat's row shows only the public part (`pub`).
+- **Fingerprint.** Oracle events are not in `turnSummary`, so the autopilot fingerprint is the same with the log on or off: `node tools/autopilot-fingerprint.js <root> <out> --olog` must equal the plain run (d9aee1b7ed2963403d337ef9cffaf173 on v301).
+- **The probe** (`tools/engine/oracle-probe.js`): cast, every activated and loyalty ability, the exile play-permission check, and the autopilot over the deck. A line is EXECUTED iff an applied oracle event names it. `--all-decks` runs the whole built-in library (~1,500 cards, ~30 s) and `--write-queue docs/teach/oracle-probe-queue.txt` writes the worklist (SILENT lines, errors, missing play permission) and `oracle-probe-queue-weak.txt` (NOOP/PARTIAL watch list).
+- **The test** `tests/engine/oracle-probe.test.js` fails on any SILENT line, error or missing play permission that is not in the queue. Fix a line, then delete it from the queue.
+- Not done: forcing every waiting trigger (attack, a creature dying, an opponent's spell): WAIT lines are listed and only upgraded when the autopilot's real games apply them (EXECUTED(autopilot)).

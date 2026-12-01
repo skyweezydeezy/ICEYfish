@@ -5,6 +5,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = process.argv[2];
 const G = require(path.join(root, 'goldfish/static/sim.js'));
+if (process.argv.includes('--olog') && G.setOracleLog) G.setOracleLog(true);          // the Oracle log on: the hash must not change (oracle events are not in turnSummary)
 const fx = path.join(root, 'tests/fixtures');
 const names = fs.readdirSync(fx).filter(f => f.endsWith('-loaded.json')).map(f => f.replace('-loaded.json', '')).filter(n => !/combo-pieces|punishers|locks|chosen/.test(n));
 const P = names.map(n => { const r = JSON.parse(fs.readFileSync(path.join(fx, n + '-loaded.json'), 'utf8')); return { cards: r.cards, tokens: r.tokens, name: n, policy: {} }; });

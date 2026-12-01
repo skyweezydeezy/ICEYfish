@@ -1,0 +1,224 @@
+#!/usr/bin/env node
+// Oracle probe v2: does every Oracle line the engine calls 'ok' actually DO something when the card is played?
+// The static coverage report (false-ok.js) only checks that a rule was matched. This plays the card and reads the engine's own
+// 'oracle' events (goldfish/static/sim.js: { type:'oracle', line, result, applied, moved, why }): a line is EXECUTED iff an
+// applied oracle event names it. Phases per card (a linked 1v1 match, 14 lands, a stocked library and opponent):
+//   1. cast it (spell lines, when-you-cast and enters lines)      2. activate every activated ability and loyalty ability on the menu
+//   3. check the "you may play cards exiled this way" permission  4. (--autopilot) play the deck as the autopilot and collect the lines it applied in real games
+// Usage:
+//   node tools/engine/oracle-probe.js "Ulamog, the Defiler" "Kozilek, Butcher of Truth"   probe these cards, print every line
+//   node tools/engine/oracle-probe.js --type Eldrazi [--limit 200] [--silent]               every card whose type line has the word
+//   node tools/engine/oracle-probe.js --text "exile the top" --silent                       every card whose Oracle text has the phrase
+//   node tools/engine/oracle-probe.js --deck "Fae Accompli" [--autopilot]                   the cards of one built-in deck (by name or file)
+//   --silent  print only cards with a SILENT line   --json out.json  write every result
+// Verdict per line:
+//   EXECUTED     an applied oracle event names the line (NOOP: it was applied but nothing visible changed: worth a look)
+//   SILENT       the line reads ok/neutral, it is a spell effect, a when-you-cast / enters line or an activated ability the probe ran, and nothing was logged: the bug to chase
+//   STATIC       keyword, replacement, cost change, anthem: a rule that is not an event
+//   WAIT         a trigger that waits for a later game event (attack, death, an opponent's spell) and did not happen here: listed, not judged
+//   COND         a trigger whose intervening 'if' was false on the probe's board (the engine says so in the log)
+//   MANA         a mana ability (no stack, no event)
+//   UNUSED       an activated ability that could not be used in the probe's board (cost, target): listed, not judged
+//   IGNORED / PARTIAL   the engine itself says it does not read / only approximates the line (the 🧠 view lists these)
+const fs = require('fs'), path = require('path'), L = require('./lib.js'), G = L.engine();
+const ROOT = L.ROOT;
+const arg = k => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
+const has = k => process.argv.includes(k);
+const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
+const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
+const norm = (s, name) => String(s || '').toLowerCase().split(String(name || '').toLowerCase()).join('~').replace(/[^a-z0-9~{}+\-/ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const same = (a, b) => { const h = a.slice(0, 40), k = b.slice(0, 40); return !!h && !!k && (a.includes(k) || b.includes(h) || h === k) && Math.min(a.length, b.length) > 8; };
+const snap = (g, b) => ({ oppLib: b.library.length, oppGrave: b.graveyard.length, oppExile: b.exile.length, oppBf: b.battlefield.length, oppHand: b.hand.length, oppLife: b.life, lib: g.library.length, hand: g.hand.length, grave: g.graveyard.length, exile: g.exile.length, bf: g.battlefield.length, life: g.life });
+const arr = x => (Array.isArray(x) ? x : []);
+
+// cards that give a spell something to target (an artifact, an enchantment, a big creature on the other side, a creature of ours, a creature card in each graveyard)
+const FILL = ['Sol Ring', 'Phyrexian Arena', 'Serra Angel', 'Grizzly Bears', 'Llanowar Elves'];
+const fillCards = () => FILL.map(n => L.db().byName.get(n)).filter(Boolean).map(c => Object.assign({}, c, { qty: 1 }));
+function setup(deck, seed) {
+  const g = G.newGame(deck, O, seed || 3), b = G.newGame(deck, O, (seed || 3) + 1); G.linkMatch(g, b);
+  g.turn = 8; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.floating = [];
+  b.turn = 8; b.hand = b.hand.slice(0, 5); b.library = b.library.slice(0, 40); b.graveyard = []; b.exile = [];
+  const land = deck.unique.find(x => /Basic Land/.test(x.type_line || '') && /Mountain/.test(x.name)) || deck.unique.find(x => /Land/.test(x.type_line || ''));
+  for (let i = 0; i < 14; i++) G.enterWithTriggers(g, { iid: g.nextIid++, card: land }, {}, []);
+  const refresh = () => g.battlefield.forEach(p => { p.sick = false; p.tapped = false; p.enteredTurn = 1; });
+  const put = (who, name, o) => { const c = deck.unique.find(x => x.name === name); if (c) G.enterWithTriggers(who, { iid: who.nextIid++, card: c }, o || {}, []); return c; };
+  for (const n of ['Sol Ring', 'Phyrexian Arena', 'Serra Angel']) put(b, n);
+  put(g, 'Grizzly Bears');
+  const gy = (who, name) => { const c = deck.unique.find(x => x.name === name); if (c) who.graveyard.push({ iid: who.nextIid++, card: c }); };
+  gy(g, 'Llanowar Elves'); gy(b, 'Llanowar Elves');
+  b.battlefield.forEach(p => { p.sick = false; p.enteredTurn = 1; });
+  refresh(); g.library = g.library.slice(0, 40);
+  return { g, b, refresh };
+}
+
+// the lines an event list applied (normalized) and the ones it said it did NOT apply
+function lineSets(events, name) {
+  const done = [], not = [];
+  for (const e of arr(events)) if (e && e.type === 'oracle') (e.applied ? done : not).push({ n: norm(e.line, name), noop: e.applied && !e.moved, e });
+  return { done, not };
+}
+
+function probe(card) {
+  const name = card.name, res = { card: name, lines: [], error: null, abilities: [], permission: null, oracle: [] };
+  try {
+    const deck = G.buildDeck(base.cards.slice(0, 40).concat(fillCards(), [Object.assign({}, card, { qty: 1 })]), base.tokens);
+    const mine = deck.unique.find(c => c.name === name);
+    if (!mine) { res.error = 'not in the built deck'; return res; }
+    const an = mine.a, cov = an.coverage || [];
+    const { g, b, refresh } = setup(deck, 3);
+    const before = snap(g, b);
+    const inst = { iid: g.nextIid++, card: mine }; g.hand.push(inst);
+    const all = [];
+    let ev = []; try { ev = G.castCard(g, inst, true) || []; } catch (e) { res.error = 'cast threw: ' + String(e && e.message || e).slice(0, 120); }
+    all.push(...arr(ev));
+    const after = snap(g, b);
+    const moved = Object.keys(before).filter(k => before[k] !== after[k]);
+    const perm = g.battlefield.find(p => p.card === mine || p.inst === inst);
+    res.cast = perm || g.graveyard.some(x => x.card === mine) || g.exile.some(x => x.card === mine) ? 'resolved' : 'did-not-resolve';
+    res.moved = moved.map(k => k + ' ' + before[k] + '->' + after[k]);
+    // phase 2: every activated ability on the menu, then every loyalty ability
+    let ran = 0;
+    if (perm) {
+      try {
+        const menu = G.abilityMenu(g, perm);
+        for (let i = 0; i < menu.length; i++) {
+          refresh(); perm.tapped = false; perm.sick = false; g.floating = [];
+          const m = G.abilityMenu(g, perm)[i]; if (!m || !m.ok) { res.abilities.push({ i, label: m ? m.label : '?', cost: m && m.cost, ok: false, why: m && m.why }); continue; }
+          let e2 = null; try { e2 = G.useAbility(g, perm, i); } catch (e) { res.abilities.push({ i, label: m.label, ok: true, error: String(e && e.message || e).slice(0, 100) }); continue; }
+          ran++; res.abilities.push({ i, label: m.label, cost: m.cost, ok: true, ran: true }); all.push(...arr(e2));
+        }
+        if (perm.card.a.isPlaneswalker) {
+          const st = G.loyaltyState(g, perm, true);
+          for (let i = 0; i < st.list.length; i++) {
+            refresh(); perm.pwTurn = -1; perm.pwN = 0; perm.loyalty = Math.max(perm.loyalty, 8); g.floating = [];
+            const it = G.loyaltyState(g, perm, true).list[i]; if (!it || !it.ok) { res.abilities.push({ i, label: it ? it.label : '?', ok: false, why: it && it.why, loyalty: true }); continue; }
+            let e2 = null; try { e2 = G.useLoyalty(g, perm, i, true); } catch (e) { res.abilities.push({ i, label: it.label, ok: true, loyalty: true, error: String(e && e.message || e).slice(0, 100) }); continue; }
+            ran++; res.abilities.push({ i, label: it.label, ok: true, ran: true, loyalty: true, cost: it.label }); all.push(...arr(e2));
+          }
+        }
+      } catch (e) { res.error = (res.error ? res.error + '; ' : '') + 'abilities threw: ' + String(e && e.message || e).slice(0, 100); }
+    }
+    // phase 3: "you may play / cast cards exiled this way": the exiled cards must come back as playable (g.hand with a permission)
+    if (/\byou may (?:play|cast)\b[^.]*\bexiled (?:this way|with)\b|\bexile\b[^.]*\.[^.]*\byou may (?:play|cast) (?:it|them|that card|those cards)\b/i.test(mine.oracle_text || '') && (g.exile.length || b.exile.length)) {
+      const flagged = i => ['ownerCast', 'heldBy', 'warpCast', 'airbent', 'foreign', 'anyMana', 'permUntil', 'freeCast', 'castExile'].some(k => i[k] != null && i[k] !== false);          // the engine keeps a play permission in several places
+      const playable = g.hand.filter(i => i !== inst && G.playPermission(g, i)).length + g.exile.concat(b.exile).filter(flagged).length;
+      res.permission = playable > 0 ? 'granted (' + playable + ' card' + (playable === 1 ? '' : 's') + ')' : 'NOT GRANTED';
+    }
+    const { done, not } = lineSets(all, name);
+    res.oracle = all.filter(e => e && e.type === 'oracle').map(e => G.oracleText(e));
+    res.notApplied = not.map(x => x.e.line + ' [' + x.e.why + ']');
+    const isSpell = !!an.isInstantSorcery;
+    const modes = new Set(String(mine.oracle_text || '').split('\n').filter(x => /^•/.test(x.trim())).map(x => norm(x.replace(/^•\s*/, '').replace(/^[^—]{2,40} — /, ''), name)));          // a mode the probe did not choose is not a missing line
+    for (const r of cov) {
+      const t = norm(r.text, name), st = r.status, raw = r.text.replace(/\bthis\b/gi, '~');
+      const hit = done.find(x => same(x.n, t)), notHit = not.find(x => same(x.n, t));
+      const nowTrig = /^(when(ever)? (~|this)[^,]*(enters|is put onto the battlefield)|when you cast|when ~ enters|when this)/i.test(raw);
+      const waits = /^(when|whenever|at the beginning|at end of|at the end of|if you would|if a|if an|if one or more|as long as|you may|each|during|once each)/i.test(raw) && !nowTrig;
+      const act = /^(\{[^}]+\}|[a-z0-9 ,.'-]+? —)[^:]*:/i.test(r.text) && !/^(when|whenever|at )/i.test(r.text);
+      const keyw = /^[a-z ,'-]+(—.*)?$/i.test(r.text) && r.text.length < 40 && !/:/.test(r.text);
+      let v;
+      if (st === 'ignored' || st === 'partial' || st === 'unread') v = st.toUpperCase();
+      else if (hit) v = hit.noop ? 'NOOP' : 'EXECUTED';
+      else if (act && /\badd (\{|one |two |three |that much|an amount|x )/i.test(r.text)) v = 'MANA';          // a mana ability: no stack, no event
+      else if (act) { const flat = String(r.text).toLowerCase().replace(/\s+/g, ''); v = res.abilities.some(a => a.ran && a.cost && (flat.startsWith(String(a.cost).toLowerCase().replace(/\s+/g, '') + ':') || flat.startsWith(String(a.cost).toLowerCase().replace(/\s+/g, '') + ','))) ? 'SILENT' : 'UNUSED'; }
+      else if (/^(as an additional cost|as you cast|if you control [^,]*, you may cast|if it's not your turn, you may|you may (pay|exile|sacrifice|discard|return)[^.]*(rather than|instead of) pay|~ can't be (countered|blocked)|exile ~\.?$)/i.test(raw) || /rather than pay ~'s mana cost/i.test(raw)) v = 'STATIC';          // a cost rule or a self-exile: nothing to log by itself
+      else if (modes.size && [...modes].some(m => same(m, t))) v = hit ? 'EXECUTED' : 'WAIT';          // a mode of a modal card
+      else if (/^(•|\+ \{|choose |escalate|strive|harmonize|transmute|multikicker|x can't be|cast ~ only|~ costs \{[^}]+\} (less|more) to cast|spell mastery|ferocious|revolt)/i.test(raw)) v = hit ? 'EXECUTED' : 'WAIT';          // a mode that was not chosen, an alternative or additional cost, a cast restriction
+      else if (/ \/\/ /.test(name)) v = 'WAIT';          // the other face of a split / adventure / modal card is not the one that was cast
+      else if (notHit && /condition/.test(notHit.e.why)) v = 'COND';          // a trigger whose "if" was not true on the probe's board
+      else if (/^counter (target|it|that)\b|^change the target|^exile any number of target spells/i.test(raw)) v = 'WAIT';          // needs another spell on the stack
+      else if (nowTrig) v = 'SILENT';
+      else if (isSpell && !keyw && !waits && !/^(flashback|kicker|buyback|cycling|storm|cascade|convoke|delve|escape|overload|entwine|casualty|replicate|retrace|madness|miracle|foretell|jump-start|splice|flash|aftermath|rebound|affinity|echo|evoke|prototype|bargain|spree|offspring|gift|squad|exploit|cleave|disturb|ward|partner|companion|suspend)\b/i.test(r.text)) v = 'SILENT';
+      else if (waits) v = 'WAIT';
+      else v = 'STATIC';
+      res.lines.push({ status: st, verdict: v, line: r.text.slice(0, 160), src: r.trace && r.trace.src, changed: r.trace && r.trace.changed });
+    }
+  } catch (e) { res.error = String(e && e.message || e).slice(0, 160); }
+  return res;
+}
+
+// phase 4: the autopilot plays a deck against a fixed deck; every oracle event of every turn is collected by card name.
+function autopilot(cards, tokens, games, turns) {
+  const exec = new Map();
+  const dA = G.buildDeck(cards, tokens), dB = G.buildDeck(base.cards, base.tokens);
+  const opts = Object.assign({}, O, { turns: turns || 14 });
+  for (let k = 0; k < (games || 4); k++) {
+    try {
+      G.playMatch(dA, dB, opts, 31 + k * 7, k % 2 === 0, (g, t, ev) => {
+        for (const e of arr(ev)) if (e && e.type === 'oracle' && e.applied) {
+          const nm = e.source || '';
+          if (!exec.has(nm)) exec.set(nm, new Set());
+          exec.get(nm).add(norm(e.line, nm));
+        }
+      });
+    } catch (e) { /* a game that throws ends this seed */ }
+  }
+  return { exec };
+}
+// lines the autopilot applied in real games upgrade a WAIT/SILENT/UNUSED verdict
+function upgrade(r, ap) {
+  const set = ap && ap.exec.get(r.card); if (!set) return;
+  for (const l of r.lines) if (['WAIT', 'SILENT', 'UNUSED'].includes(l.verdict) && [...set].some(x => same(x, norm(l.line, r.card)))) l.verdict = 'EXECUTED(autopilot)';
+}
+
+// every card of the chosen built-in decks (all of them by default): the findings, one { card, key, verdict, line } each. key is the line the queue file names.
+function runDecks(filter, games, turns) {
+  const rows = [], seen = new Set(), cards = [];
+  for (const d of L.index().decks) {
+    if (filter && !filter(d)) continue;
+    const dc = L.loadDeck(d), ap = autopilot(dc, [], games || 3, turns || 14);
+    for (const c of dc) {
+      if ((c.type_line || '').includes('Land') || seen.has(c.name)) continue; seen.add(c.name); cards.push(c.name);
+      const r = probe(c); upgrade(r, ap);
+      if (r.error) rows.push({ card: r.card, verdict: 'ERROR', line: r.error, key: r.card + ' | ERROR' });
+      if (r.cast === 'did-not-resolve') rows.push({ card: r.card, verdict: 'NO-RESOLVE', line: 'cast did not resolve', key: r.card + ' | NO-RESOLVE' });
+      if (r.permission === 'NOT GRANTED') rows.push({ card: r.card, verdict: 'PLAY-PERMISSION', line: 'cards it exiles for you to play have no play permission', key: r.card + ' | PLAY-PERMISSION' });
+      for (const l of r.lines) rows.push({ card: r.card, verdict: l.verdict, status: l.status, line: l.line, key: r.card + ' | ' + l.line.replace(/\s+/g, ' ').slice(0, 100) });
+    }
+  }
+  return { rows, cards };
+}
+const FAILING = ['SILENT', 'ERROR', 'PLAY-PERMISSION'];          // NO-RESOLVE (a cast the red-only probe board cannot pay for) is only counted
+
+module.exports = { probe, autopilot, upgrade, runDecks, setup, FAILING, norm, same, G };
+if (require.main === module) {
+  G.setOracleLog(true);
+  if (has('--all-decks')) {          // the whole built-in library: prints the verdict counts; --write-queue FILE writes the worklist (docs/teach/oracle-probe-queue.txt)
+    const { rows, cards } = runDecks(null, 3, 14), cnt = {}; rows.forEach(r => { cnt[r.verdict] = (cnt[r.verdict] || 0) + 1; });
+    console.log(cards.length + ' cards', JSON.stringify(cnt));
+    const q = arg('--write-queue');
+    if (q) {
+      const bad = [...new Set(rows.filter(r => FAILING.includes(r.verdict)).map(r => r.verdict + ' :: ' + r.key))].sort();
+      fs.writeFileSync(q, ['# Oracle probe worklist: lines of cards in the built-in decks that read ok/neutral but the engine never logged as applied (SILENT), plus errors and missing play permissions.',
+        '# One per line: VERDICT :: card | line. The test (tests/engine/oracle-probe.test.js) fails on any line that is NOT listed here; fix a line, then delete it here.',
+        '# Regenerate: node tools/engine/oracle-probe.js --all-decks --write-queue docs/teach/oracle-probe-queue.txt'].concat(bad).join('\n') + '\n');
+      console.log(bad.length + ' queued lines written to ' + q);
+      const weak = [...new Set(rows.filter(r => r.verdict === 'NOOP' || r.verdict === 'PARTIAL').map(r => r.verdict + ' :: ' + r.key))].sort();          // applied but nothing visible changed on the probe board / the engine says it only approximates it: look at these next
+      fs.writeFileSync(q.replace(/\.txt$/, '') + '-weak.txt', ['# Oracle probe watch list (not a failure): lines that were applied but changed nothing the probe could see (NOOP: a board that could not show it, or a line that does nothing), and lines the engine says it only approximates (PARTIAL).'].concat(weak).join('\n') + '\n');
+      console.log(weak.length + ' watch-list lines written');
+    }
+    process.exit(0);
+  }
+  const names = process.argv.slice(2).filter((x, i, a) => !x.startsWith('--') && !['--type', '--text', '--limit', '--json', '--deck'].includes(a[i - 1]));
+  let cards = [], deckCards = null;
+  if (names.length) cards = names.map(n => L.db().byName.get(n)).filter(Boolean);
+  else if (arg('--type')) { const w = arg('--type').toLowerCase(); cards = L.db().all.filter(c => !(c.type_line || '').includes('Land') && (c.type_line || '').toLowerCase().includes(w)); }
+  else if (arg('--text')) { const w = arg('--text').toLowerCase(); cards = L.db().all.filter(c => !(c.type_line || '').includes('Land') && ((c.oracle_text || '').toLowerCase().includes(w))); }
+  else if (arg('--deck')) { const d = L.index().decks.find(d => d.name === arg('--deck') || d.file === arg('--deck') || d.name.startsWith(arg('--deck'))); if (!d) { console.error('no such deck'); process.exit(2); } deckCards = L.loadDeck(d); cards = deckCards.filter(c => !(c.type_line || '').includes('Land')); }
+  else { console.error('give card names, or --type X, --text "phrase", or --deck NAME'); process.exit(2); }
+  const seen = new Set(); cards = cards.filter(c => !seen.has(c.name) && seen.add(c.name));
+  cards = cards.slice(0, +(arg('--limit') || 200));
+  const ap = has('--autopilot') && deckCards ? autopilot(deckCards, [], 4, 14) : null;
+  const out = []; let bad = 0;
+  for (const c of cards) {
+    const r = probe(c); out.push(r); upgrade(r, ap);
+    const silent = r.lines.filter(l => l.verdict === 'SILENT'), unread = r.lines.filter(l => ['IGNORED', 'PARTIAL', 'UNREAD'].includes(l.verdict));
+    if (silent.length || r.error || r.cast === 'did-not-resolve' || unread.length || r.permission === 'NOT GRANTED') bad++;
+    if (has('--silent') && !(silent.length || r.error)) continue;
+    console.log(`\n${r.card}  [${r.cast || 'n/a'}]${r.error ? '  ERROR ' + r.error : ''}   state: ${r.moved && r.moved.length ? r.moved.join(', ') : 'nothing moved'}${r.permission ? '   play permission: ' + r.permission : ''}`);
+    for (const t of r.oracle) console.log('    ' + t);
+    for (const l of r.lines) console.log(`  ${l.verdict.padEnd(11)} ${String(l.status).padEnd(8)} ${l.line}`);
+  }
+  console.log(`\n${cards.length} cards probed, ${bad} with a SILENT/unread line, an error, no resolve or no play permission`);
+  const j = arg('--json'); if (j) fs.writeFileSync(j, JSON.stringify(out, null, 1));
+}
