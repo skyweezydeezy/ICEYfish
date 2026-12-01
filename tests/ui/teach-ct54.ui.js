@@ -6,11 +6,12 @@ const viewerPick = require('./viewer-pick.helper.js');
 const UA = 'goldfish-calc-test/0.1';
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail !== undefined ? '   [' + detail + ']' : '')); };
-const deckText = ['1 Pyrokinesis', '1 Lightning Bolt', '1 Chain Lightning', '1 Serra Angel', '1 Llanowar Elves *CMDR*', '35 Mountain', '30 Forest', '30 Swamp'].join('\n');
+const deckText = ['1 Pyrokinesis', '1 Lightning Bolt', '1 Chain Lightning', '1 Serra Angel', '1 Llanowar Elves *CMDR*', '35 Mountain', '1 Cyclonic Rift', '29 Forest', '30 Island'].join('\n');
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1360, height: 1000 }, serviceWorkers: 'block' });
   await ctx.addInitScript(() => { try { const d = JSON.parse(localStorage.getItem('isf_display') || '{}'); if (d.payChoose == null) { d.payChoose = false; localStorage.setItem('isf_display', JSON.stringify(d)); } } catch (e) {} localStorage.setItem('isf_dice', '{}'); });
+  await ctx.addInitScript(() => { try { const s = JSON.parse(localStorage.getItem('isf_sound') || '{}'); s.bg = false; s.sfx = false; s.music = false; localStorage.setItem('isf_sound', JSON.stringify(s)); } catch (e) {} });
   await ctx.route(u => /scryfall\.(com|io)$/.test(u.hostname), async route => {
     const r = route.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
@@ -67,6 +68,19 @@ const deckText = ['1 Pyrokinesis', '1 Lightning Bolt', '1 Chain Lightning', '1 S
   const r2 = await p.evaluate(() => { const gm = window.__isfVersus.duel.game, op = gm.games[1]; return { ang: op.battlefield.some(q => q.card.name === 'Serra Angel') ? op.battlefield.find(q => q.card.name === 'Serra Angel').dmg || 0 : 'dead', el: op.battlefield.some(q => q.card.name === 'Llanowar Elves'), ex: gm.games[0].exile.map(i => i.card.name).join() }; });
   check('Duel: the damage was marked (the Angel survives with damage, or died to its share) and the Bolt was exiled', r2.ex === 'Lightning Bolt' && (r2.ang === 'dead' || r2.ang > 0), JSON.stringify(r2));
 
+  // ---- Cyclonic Rift: with seven lands the cast sheet offers the normal cast and the overload
+  const rid = await p.evaluate(() => { const G = window.Goldfish, gm = window.__isfVersus.duel.game, me = gm.games[0]; me.battlefield = me.battlefield.filter(q => !q.asLand);
+    for (let i = 0; i < 7; i++) { const q = G.enterWithTriggers(me, { iid: me.nextIid++, card: me.deck.unique.find(c => c.name === 'Island') }, {}, []); q.sick = false; q.tapped = false; }
+    const rift = me.deck.unique.find(c => c.name === 'Cyclonic Rift'); const i = { iid: me.nextIid++, card: rift }; me.hand.push(i); window.__isfVersus.redraw('duel'); return i.iid; });
+  await p.waitForTimeout(500);
+  await p.click(`#tab-duel .vs-card[data-iid="${rid}"]`); await viewerPick(p);
+  await p.waitForSelector('.ch-sheet', { timeout: 15000 });
+  const rt = await p.textContent('.ch-sheet .ch-title'), ro = await p.$$eval('.ch-sheet .ch-opt', es => es.map(e => e.textContent.replace(/\s+/g, ' ')));
+  check('Cyclonic Rift with 7 Islands: the cast sheet offers the normal cast and the overload, each with its mana cost', /how do you cast it/i.test(rt) && ro.length === 2 && ro.some(t => /Pay its mana cost \{1\}\{U\}/.test(t)) && ro.some(t => /Overload \{6\}\{U\}/.test(t)), rt + ' / ' + ro.join(' || '));
+  await p.click(`.ch-sheet .ch-opt >> nth=${ro.findIndex(t => /^Overload/.test(t.trim()))}`); await viewerPick(p); { const ok = await p.$('.ch-sheet .ch-ok'); if (ok && await ok.isEnabled()) await ok.click(); }
+  await until(() => { const g = window.__isfVersus.duel.game; return !g.choice && !g.acting && g.games[0].graveyard.some(i => i.card.name === 'Cyclonic Rift'); }, 'duel', 60000).catch(() => {});
+  check('the overload was cast: all seven Islands are tapped and the opponent has no nonland permanent', await p.evaluate(() => { const gm = window.__isfVersus.duel.game; return gm.games[0].battlefield.filter(q => q.asLand && q.tapped).length === 7 && !gm.games[1].battlefield.some(q => !q.asLand); }));
+  check('no page errors', errs.length === 0, errs.slice(0, 3).join(' || '));
   // ---- Pod: the same lit hand card
   await p.click('#tab-duel .vs-leave').catch(() => {}); await p.waitForTimeout(300);
   await p.click('[data-tab=duel]'); await p.click('#tab-duel .vs-mode[data-mode=pod]').catch(() => {});

@@ -14720,6 +14720,8 @@
     return g.hand.filter(i => i !== inst && !i.card.commander && (i.card.colors || []).includes(a.pitch.color)).sort((x, y) => discardValue(g, x) - discardValue(g, y))[0] || null;
   }
   // CT54: every alternative cost a PERSON may take when casting a spell from the hand (the autopilot keeps its own rules: pitchAlt, snuffAlt, altCost). Counterspells (Force of Will...) are cast through the response window (tryCounter), not here; a redirect (Misdirection, Deflecting Swat) is answered in the protection window (stackProtect), not here. The casting-cost increase (Thalia, Sphere) is still paid on top of an alternative cost (CR 118.9d), so a way that cannot pay it is not offered.
+  // the autopilot's rule for overload: the overload cost is payable and the overloaded spell is worth more than the plain one (a person's default answer)
+  const overloadWanted = (g, inst) => { const a = inst.card.a; return !!(a.overload && canPay(a.overload.cost, allUnits(g)) && fxValue(g, a.overload.fx) > fxValue(g, a.spellFx) + (a.spellFx.some(f => f.type === 'reanimate') ? Math.max(0, (bestReanimation(g, a.spellFx.find(f => f.type === 'reanimate')) || { v: 0 }).v) : 0) + 1); };
   function altWays(g, inst) {
     const a = inst.card.a, ways = []; if (g.dry || !a || a.isLand || !g.hand.includes(inst) || inst.freeCast || inst.flashing || inst.viaCitadel || a.counter || a.redirect) return ways;
     const tax = (g.taxSeen || (g.opp && g.opp.taxSeen)) ? taxOf(g, inst) : 0, units = allUnits(g), plus = c => ({ generic: (c.generic || 0) + tax, pips: c.pips || [], x: 0 });
@@ -14730,6 +14732,7 @@
     if (a.freeIfCommander && g.battlefield.some(q => q.card.commander && !q.phased)) add('free', 'Cast it without paying its mana cost (you control a commander)', {});          // Deadly Rollick, Flawless Maneuver
     const evk = a.evoke || tcEvokeGrant(g, inst);
     if (evk && a.isCreature) { if (evk.pitch) { const cs = cands(evk.pitch); if (cs.length) add('evoke', `Evoke: exile ${/^[aeiou]/i.test(COLOR_NAME[evk.pitch]) ? 'an' : 'a'} ${COLOR_NAME[evk.pitch].toLowerCase()} card from your hand (it is sacrificed when it enters)`, { cands: cs, evoke: true }); } else if (evk.cost) add('evoke', `Evoke ${costText(evk.cost)} (it is sacrificed when it enters)`, { cost: evk.cost, evoke: true }); }          // Solitude, Fury, Endurance, Subtlety, Grief, Mulldrifter, Reveillark
+    if (a.overload && !a.isLand) add('overload', `Overload ${costText(a.overload.cost)} (it affects every permanent or creature it could target)`, { cost: a.overload.cost, overload: true });          // CT54: Cyclonic Rift, Winds of Abandon, Electrickery, Vandalblast, Mizzix's Mastery: the person chooses whenever the overload cost can be paid
     return ways;
   }
   // a person is asked which way to cast it (the mana cost, or an alternative cost) and which cards to exile; the default is what the autopilot would do. null = no alternative on offer (the normal cast); { way: null } = the person paid the mana cost; { cancel: true } = they changed their mind
@@ -14737,8 +14740,8 @@
     if (!g.ask || g.dry || force) return null;
     const ways = altWays(g, inst); if (!ways.length) return null;
     const a = inst.card.a, units = allUnits(g), full = !a.noManaCost && canPay(effectiveCost(g, inst), units);
-    const au = !full ? (altCost(g, inst, units) || null) : null, pitchDef = !full && !au ? (snuffAlt(g, inst) ? 'life' : pitchAlt(g, inst) ? 'pitch' : null) : null;
-    const defId = full ? 'mana' : au ? (au.kind === 'evoke' ? 'evoke' : null) || ways[0].id : pitchDef || ways[0].id;
+    const au = !full ? (altCost(g, inst, units) || null) : null, ovDef = overloadWanted(g, inst) && ways.some(w => w.id === 'overload'), pitchDef = !full && !au ? (snuffAlt(g, inst) ? 'life' : pitchAlt(g, inst) ? 'pitch' : null) : null;
+    const defId = ovDef ? 'overload' : full ? 'mana' : au ? (au.kind === 'evoke' ? 'evoke' : null) || ways[0].id : pitchDef || ways[0].id;
     const opts = (full ? [{ mode: 'mana', text: `Pay its mana cost ${costText(effectiveCost(g, inst))}` }] : []).concat(ways.map(w => ({ mode: w.id, text: w.label + (w.tax ? ` (and {${w.tax}} more: a cost increase)` : '') })));
     let pick = defId;
     if (opts.length > 1) { const o = decide(g, { kind: 'mode', title: `${inst.card.name}: how do you cast it?`, what: 'altCost', options: opts, def: opts.find(x => x.mode === defId) || opts[0], pick: 1, source: inst }); pick = o ? (o.mode || o) : null; if (pick == null) return { cancel: true }; }
@@ -14757,8 +14760,8 @@
     let n = 0; if (base) { n = pay(g, base); if (n == null) return null; }
     for (const c of pa.cards) { g.hand.splice(g.hand.indexOf(c), 1); g.exile.push(c); }
     if (w.life) { g.life -= w.life; checkDeath(g, ev); }
-    if (w.evoke) inst.alt = 'evoke';
-    ev.push({ type: 'note', text: `${inst.card.name}: ${w.id === 'free' ? 'cast without paying its mana cost' : w.id === 'life' ? 'paid ' + w.life + ' life instead of its mana cost' : w.evoke ? 'evoked' + (pa.cards.length ? ', exiling ' + pa.cards[0].card.name + ' from your hand' : '') : 'exiled ' + pa.cards[0].card.name + ' from your hand rather than paying its mana cost' + (w.life ? ' and paid ' + w.life + ' life' : '')}` });
+    if (w.evoke) inst.alt = 'evoke'; if (w.overload) inst.overloaded = true;
+    ev.push({ type: 'note', text: `${inst.card.name}: ${w.id === 'free' ? 'cast without paying its mana cost' : w.id === 'life' ? 'paid ' + w.life + ' life instead of its mana cost' : w.overload ? 'overloaded' : w.evoke ? 'evoked' + (pa.cards.length ? ', exiling ' + pa.cards[0].card.name + ' from your hand' : '') : 'exiled ' + pa.cards[0].card.name + ' from your hand rather than paying its mana cost' + (w.life ? ' and paid ' + w.life + ' life' : '')}` });
     return n;
   }
   // the commander tax: {2} for each time it was cast from the command zone before (Command Beacon's put caps it at that ability's extra)
@@ -14919,7 +14922,7 @@
     else if (inst.miracleNow) { n = pay(g, inst.card.a.miracle); }
     else if (inst.card.a.dash && !g.combatDone && !g.dry && !inst.foreign && canPay(inst.card.a.dash.cost, allUnits(g))) { inst.dashing = true; n = pay(g, inst.card.a.dash.cost); }
     else if (!force && altCost(g, inst, allUnits(g))) { const alt = altCost(g, inst, allUnits(g)); n = pay(g, alt.cost); if (n != null) { inst.alt = alt.kind; if (alt.pitch) { g.hand.splice(g.hand.indexOf(alt.pitch), 1); g.exile.push(alt.pitch); } ev.push({ type: 'note', text: `${inst.card.name}: ${alt.kind}${alt.pitch ? ', exiling ' + alt.pitch.card.name + ' from your hand' : ''}` }); } }          // warp, evoke, suspend
-    else if (inst.card.a.overload && !force && g.hand.includes(inst) && canPay(inst.card.a.overload.cost, allUnits(g)) && fxValue(g, inst.card.a.overload.fx) > fxValue(g, inst.card.a.spellFx) + (inst.card.a.spellFx.some(f => f.type === 'reanimate') ? Math.max(0, (bestReanimation(g, inst.card.a.spellFx.find(f => f.type === 'reanimate')) || { v: 0 }).v) : 0) + 1) { inst.overloaded = true; n = pay(g, inst.card.a.overload.cost); }          // overload
+    else if (inst.card.a.overload && !force && !pw && g.hand.includes(inst) && overloadWanted(g, inst)) { inst.overloaded = true; n = pay(g, inst.card.a.overload.cost); }          // overload
     else if (inst.card.a.bestow && bestCreature(g) && canPay(inst.card.a.bestow, allUnits(g))) { inst.bestowing = true; n = pay(g, inst.card.a.bestow); }          // bestow: cast as an Aura on your best creature
     else n = inst.card.a.noManaCost && !force ? null : pay(g, effectiveCost(g, inst));
     if (n != null && !g.dry) painNotes(g, ev);          // pain lands: 'tapped for {C}: no damage' / 'tapped for {W}: 1 damage'
