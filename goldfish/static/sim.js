@@ -10625,8 +10625,9 @@
           const all = tuPool(g, 'tap', f.side || 'any', W).filter(x => !(f.other && x.q === source)).filter(x => !(f.defending && g.opp && x.o !== g && x.o !== g.opp)), groups = f.all ? [all.filter(x => x.o === g.opp && x.o !== g)] : f.perOpp ? otherPlayers(g).filter(o => !o.dead).map(o => all.filter(x => x.o === o)) : [all];
           const score = x => x.o === g ? -1 : (f.stun ? 2 + Math.max(0, threat(x.o, g, x.q)) / 4 - (x.q.tapped ? 2 : 0) : tuTapWorth(g, x.o, x.q));
           const taken = [];
-          if (f.all) { if (lockRec) break; for (const q of g.opp ? g.opp.battlefield : []) if (!q.phased && (W !== 'nonland' || !q.asLand)) taken.push({ o: g.opp, q }); }          // CT47: "tap all nonland permanents target opponent controls" (Kiora Bests the Sea God): the opponent is the target, not each permanent
-          else if (L) { for (const x of L.ts) { const o = holderOf(g, x.q); if (o && lockLegal(g, x.q, f)) taken.push({ o, q: x.q }); else ev.push({ type: 'note', text: `${x.q.card.name} is no longer a legal target`, source }); } }
+          if (f.all) { if (lockRec) break; let ko = g.opp; if (g.ask && isPod(g)) { const os = podAlive(g); if (os.length > 1) { const ch = decide(g, { kind: 'player', options: os, def: g.opp && os.includes(g.opp) ? g.opp : os[0], source: source && source.card ? source : null }); if (ch && os.includes(ch)) ko = ch; } }          // a person picks the target opponent in a pod (the autopilot keeps g.opp)
+            for (const q of ko ? ko.battlefield : []) if (!q.phased && (W !== 'nonland' || !q.asLand)) taken.push({ o: ko, q }); }          // CT47: "tap all nonland permanents target opponent controls" (Kiora Bests the Sea God): the opponent is the target, not each permanent
+          else if (L) { for (const x of L.ts) { const o = holderOf(g, x.q); if (o && lockLegal(g, x.q, f) && !(f.other && x.q === source)) taken.push({ o, q: x.q }); else ev.push({ type: 'note', text: `${x.q.card.name} is no longer a legal target`, source }); } }
           else for (const pool of groups) {
             if (!pool.length) continue;
             const ranked = pool.map((x, i) => ({ x, i, sc: score(x) })).sort((a, b) => b.sc - a.sc || a.i - b.i);
@@ -10697,7 +10698,7 @@
           const L = lockRec ? null : tgtLock(g, f);          // chosen on activation, checked again at resolution
           const N = f.n || 1, sName = source ? source.card.name : (f.name || 'Untap');
           const pool = tuPool(g, 'untap', f.mine ? 'own' : 'any', null).filter(x => untapMatch(g, x.q, f.what) && !(f.other && x.q === source));
-          if (L) { for (const x of L.ts) { if (!x.q || !holderOf(g, x.q) || !lockLegal(g, x.q, f)) { ev.push({ type: 'note', text: `${x.q ? x.q.card.name : 'The target'} is no longer a legal target`, source }); continue; } const was = x.q.tapped; x.q.tapped = false; touch(holderOf(g, x.q)); ev.push({ type: 'note', text: `${sName}: untapped ${x.q.card.name}${was ? '' : ' (it was not tapped)'}`, source }); } break; }
+          if (L) { for (const x of L.ts) { if (!x.q || !holderOf(g, x.q) || !lockLegal(g, x.q, f) || !untapMatch(g, x.q, f.what) || (f.other && x.q === source)) { ev.push({ type: 'note', text: `${x.q ? x.q.card.name : 'The target'} is no longer a legal target`, source }); continue; } const was = x.q.tapped; x.q.tapped = false; touch(holderOf(g, x.q)); ev.push({ type: 'note', text: `${sName}: untapped ${x.q.card.name}${was ? '' : ' (it was not tapped)'}`, source }); } break; }
           const upTo = !!f.upTo;          // CT47: "untap up to one target creature" (Tyvar): a person may choose none, the autopilot untaps only what is worth it
           if (!upTo && pool.length < N) { ev.push({ type: 'note', text: `${sName}: not enough legal targets`, source }); break; }
           const ranked = pool.map((x, i) => ({ x, i, sc: x.o === g ? tuUntapWorth(g, x.q) : -1 })).sort((a1, b1) => b1.sc - a1.sc || a1.i - b1.i);
@@ -14183,9 +14184,11 @@
   // The permission is read from the battlefield each time (topCounterSrc), so it ends when Falco leaves. The autopilot uses it only for a counter it can spare (topCounterSpare): a counter that hurts
   // its own creature (-1/-1, stun), or a +1/+1 counter off a creature with two or more that stays at 2 toughness or more, for a spell worth at least 3 mana.
   const topCounterSrc = g => g.battlefield.find(q => q.card.a.topCounter && !q.phased);
+  // Fear of Sleep Paralysis: "stun counters can't be removed from permanents your opponents control": true while a player other than g has it in play. Every way to remove a stun counter asks here (the untap step, Falco Spara's cost).
+  const stunLocked = g => otherPlayers(g).some(o => o.battlefield.some(q => q.card.a.stunLock && !q.phased));
   function topCounterList(g) {          // one entry for each counter on a creature you control: { q, kind, rank }
     const out = tc5CounterList(g);
-    for (const q of g.battlefield) { if (!isCreaturePerm(q)) continue; for (let i = 0; i < Math.max(0, -(q.counters || 0)); i++) out.push({ q, kind: '-1/-1', rank: -1 }); for (let i = 0; i < Math.max(0, q.stun || 0); i++) out.push({ q, kind: 'stun', rank: -1 }); }
+    for (const q of g.battlefield) { if (!isCreaturePerm(q)) continue; for (let i = 0; i < Math.max(0, -(q.counters || 0)); i++) out.push({ q, kind: '-1/-1', rank: -1 }); if (!stunLocked(g)) for (let i = 0; i < Math.max(0, q.stun || 0); i++) out.push({ q, kind: 'stun', rank: -1 }); }          // a stun counter that can't be removed is not a payable cost
     return out;
   }
   function topCounterSpare(g, t) {
@@ -14206,6 +14209,7 @@
   }
   function topCounterRemove(g, e, ev, src) {
     const q = e.q;
+    if (e.kind === 'stun' && stunLocked(g)) return false;          // the removal itself refuses too (a caller that holds an old list)
     if (e.kind.indexOf('kw:') === 0) { const ks = new Set(q.kwCounters); ks.delete(e.kind.slice(3)); q.kwCounters = ks; } else if (e.kind === '+1/+1') q.counters -= 1; else if (e.kind === '-1/-1') q.counters += 1; else if (e.kind === 'stun') q.stun = Math.max(0, (q.stun || 0) - 1); else q.other = Object.assign({}, q.other, { [e.kind]: q.other[e.kind] - 1 });
     ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}removed ${/^[aeiou]/i.test(e.kind.replace(/^kw:/, '')) ? 'an' : 'a'} ${e.kind.replace(/^kw:/, '')} counter from ${q.card.name} (the additional cost)`, source: src }); touch(g);
     if (toughnessOf(g, q) <= 0) { leavePerm(g, q, ev); flushLeaves(g, ev); }
@@ -14873,8 +14877,17 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
 
   // CT42 (tapUntap): the legal targets as {o, q} (o = the permanent's controller). Untap your own permanent (shroud stops even you) or tap an opponent's (hexproof, shroud, protection and Skrelv's color hexproof stop it); side 'any' (Pestermite) allows both.
+  // the kinds of target a tap / untap effect names, one table for choosing (tuPool) and for checking again when the ability resolves (lockLegal, CR 608.2b)
+  // CT47: 'nonland' (Junk Winder, Ring of the Lucii), 'land' (Rishadan Port), 'creature nofly' (Verity Circle); o = the permanent's controller
+  const TU_KIND = {
+    creature: (g, o, q) => isCreaturePerm(q),
+    nonland: (g, o, q) => !q.asLand,
+    land: (g, o, q) => !!q.asLand,
+    'creature nofly': (g, o, q) => isCreaturePerm(q) && !hasKw(o, q, 'flying'),
+  };
+  const tuKind = (g, o, q, what) => { const k = TU_KIND[what]; return !k || k(g, o, q); };
   function tuPool(g, _dir, side, what) {
-    const out = [], ok = (o, q) => (what !== 'creature' && what !== 'creature nofly' || isCreaturePerm(q)) && (what !== 'nonland' || !q.asLand) && (what !== 'land' || !!q.asLand) && (what !== 'creature nofly' || !hasKw(o, q, 'flying'));          // CT47: 'nonland' (Junk Winder, Ring of the Lucii), 'land' (Rishadan Port), 'creature nofly' (Verity Circle)
+    const out = [], ok = (o, q) => tuKind(g, o, q, what);
     if (side !== 'opp') for (const q of g.battlefield) if (!q.phased && !q._sacrificing && !hasKw(g, q, 'shroud') && ok(g, q)) out.push({ o: g, q });
     if (side !== 'own') for (const o of otherPlayers(g)) for (const q of o.battlefield) if (!q.phased && targetable(o, q) && ok(o, q)) out.push({ o, q });
     return out;
@@ -16947,7 +16960,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry) otherUntaps(g);
     const locks = g.dry ? [] : activeLocks(g);
     const stasisNow = !g.dry && locks.some(x => x.L.stasis);          // a skipped untap step (Stasis) does not use up "next untap step", a stun counter or Vorinclex's hold (CT47: stun counters and vorSkip were consumed while the step was skipped)
-    const stunKept = !g.dry && otherPlayers(g).some(o => o.battlefield.some(q => q.card.a.stunLock && !q.phased));          // Fear of Sleep Paralysis: an opponent's stun counters on your permanents are never removed
+    const stunKept = !g.dry && stunLocked(g);          // Fear of Sleep Paralysis: an opponent's stun counters on your permanents are never removed (stunLocked)
     const stunned = new Set(); g.battlefield.forEach(p => { if (p.stun > 0 && p.tapped && !stasisNow) { if (!stunKept) p.stun--; stunned.add(p); } });          // a stun counter is removed instead of untapping
     const vors = new Set(); g.battlefield.forEach(p => { if (p.vorSkip && !stasisNow) { p.vorSkip = false; if (p.tapped) vors.add(p); } });          // Vorinclex: tapped for mana last turn, it stays tapped
     const held = new Set(); tableHas(g, 'auraNoUntap') && g.battlefield.forEach(q => { if (q.card.a.auraNoUntap && q.attachedTo != null) held.add(q.attachedTo); });
@@ -19174,7 +19187,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // CR 608.2b: the target must still be on the battlefield, of the right kind and not hexproof / shroud / protected now
   function lockLegal(g, t, f) {
     const o = holderOf(g, t);
-    return !!o && (f.noTarget || o === g || targetable(o, t)) && (f.what !== 'creature' || isCreaturePerm(t)) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl));
+    return !!o && (f.noTarget || o === g || targetable(o, t)) && tuKind(g, o, t, f.what) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl));
   }
   const lockLegalCtr = (g, t) => !!t && g.battlefield.includes(t) && isCreaturePerm(t);          // T-143 (B): counters go on your own creature, which must still be there
   // T-143 group F: a card in a graveyard stays a legal target while it is still in that graveyard (CR 608.2b)
