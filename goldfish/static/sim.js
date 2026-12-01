@@ -7680,6 +7680,7 @@
     const xp = g.xValue; if (X != null) g.xValue = X;
     try { queueRun(g, source, text, fn, 'activated', fx ? lockAbilityFx(g, fx, source, null, ev) || undefined : undefined); } finally { g.xValue = xp; }
     ABIL_STATS.other++;
+    g._abilOpen = null;          // review 308: the costs are paid and the targets locked: the cancel window is closed before the ability resolves (a loot's discard is not cancellable)
     settle(g, ev);
     return true;
   }
@@ -12010,14 +12011,14 @@
             if (g.ask && !g.dry) {          // a person chooses the targets (any creature on the table) and then how the damage is divided
               const pool = [].concat(...[g].concat(otherPlayers(g).length ? otherPlayers(g) : [g.opp]).map(o => o.battlefield)).filter(q => legal(q) && !taken(q)); const src = source || g._casting;
               if (pool.length) {
-                const pk = decide(g, { kind: 'target', what: 'divide', multi: true, upTo: true, min: 0, pick: pool.length, options: pool, def: picks.map(x => x.q), n: f.n, source: src });
+                const pk = decide(g, { kind: 'target', what: 'divide', multi: true, upTo: true, min: 0, pick: Math.min(pool.length, f.n), options: pool, def: picks.map(x => x.q), n: f.n, source: src });
                 if (Array.isArray(pk)) {
-                  const chosen = pk.filter(q => pool.includes(q)); let rest = f.n; const out = [];
+                  const chosen = pk.filter((q, i) => pool.includes(q) && pk.indexOf(q) === i).slice(0, f.n); let rest = f.n; const out = [];          // review 308: at most N targets (each needs at least 1), no repeats
                   chosen.forEach((q, i) => { const dflt = picks.find(x => x.q === q), last = i === chosen.length - 1, room = rest - (chosen.length - 1 - i); let n = room;
                     if (!last) { const base = dflt ? Math.min(dflt.n, room) : Math.min(need(q), room), opts = []; for (let k = 1; k <= room; k++) opts.push({ mode: String(k), text: `${k} damage` });
                       const o = decide(g, { kind: 'mode', title: `${src ? src.card.name + ': ' : ''}how much of the ${f.n} damage goes to ${q.card.name}?`, what: 'divideShare', options: opts, def: opts[Math.max(0, base - 1)], pick: 1, source: src }); n = o ? Math.max(1, Math.min(room, +(o.mode || o) || base)) : base; }
                     out.push({ q, n }); rest -= n; });
-                  shares = out;
+                  if (!out.length || (out.every(x => x.n >= 1) && out.reduce((t, x) => t + x.n, 0) === f.n)) shares = out;          // review 308: only a full, positive allocation is locked (else the autopilot's split stays)
                 }
               }
             }
@@ -14824,7 +14825,7 @@
   const overloadWanted = (g, inst) => { const a = inst.card.a; return !!(a.overload && canPay(a.overload.cost, allUnits(g)) && fxValue(g, a.overload.fx) > fxValue(g, a.spellFx) + (a.spellFx.some(f => f.type === 'reanimate') ? Math.max(0, (bestReanimation(g, a.spellFx.find(f => f.type === 'reanimate')) || { v: 0 }).v) : 0) + 1); };
   function altWays(g, inst) {
     const a = inst.card.a, ways = []; if (g.dry || !a || a.isLand || !g.hand.includes(inst) || inst.freeCast || inst.flashing || inst.viaCitadel || a.counter || a.redirect) return ways;
-    const tax = (g.taxSeen || (g.opp && g.opp.taxSeen)) ? taxOf(g, inst) : 0, units = allUnits(g), plus = c => ({ generic: (c.generic || 0) + tax, pips: c.pips || [], x: 0 });
+    const tax = taxSeenAny(g) ? taxOf(g, inst) : 0, units = allUnits(g), plus = c => ({ generic: (c.generic || 0) + tax, pips: c.pips || [], x: 0 });
     const cands = col => g.hand.filter(i => i !== inst && !i.card.commander && (i.card.colors || []).includes(col));
     const add = (id, label, o) => { if (canPay(plus(o.cost || { generic: 0, pips: [] }), units)) ways.push(Object.assign({ id, label, cost: o.cost || { generic: 0, pips: [], x: 0 }, tax, cands: [], life: 0 }, o)); };
     if (a.pitch && !(a.pitch.notYours && g.activeTurn !== false) && g.life >= a.pitch.life) { const cs = cands(a.pitch.color); if (cs.length) add('pitch', `Exile ${/^[aeiou]/i.test(COLOR_NAME[a.pitch.color]) ? 'an' : 'a'} ${COLOR_NAME[a.pitch.color].toLowerCase()} card from your hand${a.pitch.life ? ' and pay ' + a.pitch.life + ' life' : ''}`, { cands: cs, life: a.pitch.life }); }          // Pyrokinesis, Snapback, Force of Vigor ("if it's not your turn")
@@ -14989,7 +14990,7 @@
     let flashVictims = null;
     const pw = !inst.miracleNow && !inst.lifeCast && !inst.fbCast && !inst.escaping && !inst.breaching ? personAlt(g, inst, force) : null;          // CT54: a person chooses the way it is cast and the cards it exiles
     if (pw && pw.cancel) return null;
-    if (pw && pw.way) { n = payAlt(g, inst, pw, ev); if (n == null) return null; }
+    if (pw && pw.way) { n = payAlt(g, inst, pw, ev); if (n == null) return null; inst._krrik = 0; inst._defiler = 0; inst._spree = 0; inst._spreeWant = 0; inst._phyLife = 0; }          // review 308: effectiveCost planned the NORMAL mana cost (K'rrik / Defiler life for a pip, a spree mode, Phyrexian life); the chosen alternative cost replaces it, so none of that is charged
     else if (inst.flashing && g.graveyard.includes(inst)) {
       const fl = fodderList(g, true).slice(0, inst.card.a.flashSac);
       if (fl.length < inst.card.a.flashSac && !force) return null;
@@ -16174,7 +16175,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return acting(g, () => {
       const ev = [], o0 = ABIL_STATS.other, l0 = ABIL_STATS.legacy, op = OLOG && !g.dry ? olAbility(g, p, it, ev) : null; it.run(ev); painNotes(g, ev); touch(g);
       if (ABIL_STATS.other !== o0 || ABIL_STATS.legacy !== l0) { /* stackRun counted it */ }
-      else if (g.opts.priority && !g.dry && it.stacked) { ABIL_STATS.stacked++; settle(g, ev); }          // T-127 stage 4: an ability that went on the stack resolves before the caller looks at the board again
+      else if (g.opts.priority && !g.dry && it.stacked) { ABIL_STATS.stacked++; g._abilOpen = null; settle(g, ev); }          // T-127 stage 4: an ability that went on the stack resolves before the caller looks at the board again
       else ABIL_STATS.legacy++;
       if (op) olAbilityEnd(g, ev, op);
       return ev;
@@ -21202,7 +21203,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (how === 'mana') { pay(d, cost); if (c._phyLife && !d.dry) { d.life -= c._phyLife; checkDeath(d, ev); ev.push({ type: 'note', text: `${c.card.name}: paid ${c._phyLife} life for Phyrexian mana` }); } }          // CT52: Mental Misstep's {U/P} paid with life (castCard pays it for a spell; this counter path paid nothing)
       else if (how === 'cleave') pay(d, ca.cleave);
       else if (how === 'pitchX') { d.hand.splice(d.hand.indexOf(pitch), 1); d.exile.push(pitch); ev.push({ type: 'note', text: `${c.card.name}: exiled ${pitch.card.name} (mana value ${pitch.card.a.mv || 0}) instead of paying its mana cost` }); }
-      else if (how === 'foil') { pitch.forEach(pc => { d.hand.splice(d.hand.indexOf(pc), 1); d.graveyard.push(pc); }); ev.push({ type: 'note', text: `${c.card.name}: discarded ${pitch.map(pc => pc.card.name).join(' and ')} instead of paying its mana cost` }); }
+      else if (how === 'foil') { ev.push({ type: 'note', text: `${c.card.name}: discarded ${pitch.map(pc => pc.card.name).join(' and ')} instead of paying its mana cost` }); d.discardBatch = (d.discardBatchN = (d.discardBatchN || 0) + 1); try { pitch.forEach(pc => { d.hand.splice(d.hand.indexOf(pc), 1); d.graveyard.push(pc); }); pitch.forEach(pc => { yardIn(d, ev, pc, false); madness(d, pc, ev); }); } finally { d.discardBatch = null; } }          // review 308: a real discard: yardIn, madness and the discard triggers, the two cards one batch
       else if (how === 'pitch2') { pitch.forEach(pc => { d.hand.splice(d.hand.indexOf(pc), 1); d.exile.push(pc); }); ev.push({ type: 'note', text: `${c.card.name}: exiled ${pitch.map(pc => pc.card.name).join(' and ')} instead of paying its mana cost` }); }
       else if (how === 'daze') { const isl = d.battlefield.filter(q => q.asLand && landIs(d, q, 'Island')).sort((x, y) => (y.tapped ? 1 : 0) - (x.tapped ? 1 : 0))[0]; leavePerm(d, isl, ev, 'hand'); ev.push({ type: 'note', text: `${c.card.name}: ${isl.card.name} returns to its owner's hand instead of paying` }); }
       else if (how === 'pitch') { d.hand.splice(d.hand.indexOf(pitch), 1); d.exile.push(pitch); d.life -= ca.pitch.life; checkDeath(d, ev); ev.push({ type: 'note', text: `${c.card.name}: exiled ${pitch.card.name}${ca.pitch.life ? ' and paid ' + ca.pitch.life + ' life' : ''}` }); }
