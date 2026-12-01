@@ -107,7 +107,7 @@ const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tru
       const label = `${name} ${mode}`;
       try {
         if (mode === 'duel' || mode === 'pod') {
-          await p.click(`.tab[data-tab=${mode}]`, { force: true }).catch(() => p.evaluate(m => document.querySelector(`.tab[data-tab=${m}]`).click(), mode));
+          await p.evaluate(m => window.__isfShowTab(m), mode);
           await p.evaluate(m => document.querySelector(`#tab-${m} .vs-new`).click(), mode);
           await p.waitForFunction(() => document.body.classList.contains('tfocus'), null, { timeout: 30000 });
           await p.waitForFunction(m => { const v = window.__isfVersus[m].game; return v && v.phase; }, mode, { timeout: 60000 });

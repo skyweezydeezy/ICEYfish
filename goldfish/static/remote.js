@@ -722,6 +722,7 @@ const S = { link: null, game: null, ice: null, lastSeen: 0, parts: new Map(), fa
       localStorage.setItem(ACK_KEY, String(DISCLOSURE_VERSION)); status(''); box.querySelector('.rm-near').hidden = !!(S.game && !S.game.ended); syncNearby(); setTimeout(show, 500);
     });
     document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => setTimeout(() => { syncNearby(); keep(); }, 0)));
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.vs-mode')) setTimeout(() => { syncNearby(); keep(); }, 0); });          // the 2 / 4 players switch changes the view too (Nearby is for 2 players only); its buttons are made later, so listen on the page
     box.addEventListener('click', onClick);
     show();
   }

@@ -58,7 +58,8 @@ function diff(ref, got) {                      // what differs from the referenc
       const label = `${name}, bar ${focus === 'off' ? 'always shown' : 'opened with ☰'}`;
       const seen = {};
       for (const t of TABS) {
-        if (t === 'pod') { await tap(`.tabs .tab[data-tab=duel]`); await p.evaluate(() => window.__isfShowTab('pod')); }          // Versus in 4-player mode (a duel game in focus hides the 2 / 4 switch, so the test goes through showTab) else await tap(`#topbarTabs .tab[data-tab=${t}], .tabs .tab[data-tab=${t}]`.split(',').pop().trim()).catch(async () => { await p.evaluate(t => document.querySelector(`.tab[data-tab=${t}]`).click(), t); });
+        if (t === 'pod') { await tap(`.tabs .tab[data-tab=duel]`); await p.evaluate(() => window.__isfShowTab('pod')); }          // Versus in 4-player mode (a duel game in focus hides the 2 / 4 switch, so the test goes through showTab)
+        else await tap(`#topbarTabs .tab[data-tab=${t}], .tabs .tab[data-tab=${t}]`.split(',').pop().trim()).catch(async () => { await p.evaluate(t => document.querySelector(`.tab[data-tab=${t}]`).click(), t); });
         if (focus === 'on') {                                    // Practice opens a table at once; Duel and Pod need a game started
           if (t === 'duel' || t === 'pod') { await p.evaluate(t => { document.querySelector(`#tab-${t} .vs-new`).click(); }, t); await p.waitForFunction(() => document.body.classList.contains('tfocus'), null, { timeout: 15000 }).catch(() => {}); }
           if (await p.evaluate(() => document.body.classList.contains('tfocus'))) {
