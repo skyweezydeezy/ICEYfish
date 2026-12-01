@@ -214,11 +214,13 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const fade = $('#dispFade').value;          // one spacing for everyone: Standard (the user, 2026-11-26: Compact and Roomy removed)
       const ord = $('#dispDeckOrder').value; if (ord !== deckOrder) { deckOrder = ord; if (decksListed) refillDeckMenus(); }
       document.documentElement.style.setProperty('--mode-fade', FADE[fade] || FADE.smooth);
+      G.setOracleLog($('#dispOracle').checked);          // the engine writes the 'Oracle: <line> → <result>' events only while this is on
       window.__isfPayChoose = $('#dispPayChoose').checked;          // T-089: read by the question sheet (choices.js)
       window.__isfAutoPass = $('#dispStop').value;          // T-130: "Stop to respond": Smart = 'smart', At every step = 'never', Never = 'always' (opts.autoPass, read by opts())
     };
     if (d.fade && FADE[d.fade]) $('#dispFade').value = d.fade;
     { const o = LEGACY_ORDER[d.deckOrder] || d.deckOrder; if (o && DECK_ORDERS.includes(o)) $('#dispDeckOrder').value = o; }
+    $('#dispOracle').checked = d.oracle !== false;          // on unless the person switched it off
     $('#dispPayChoose').checked = d.payChoose !== false;          // T-099: on unless the person switched it off
     if (['smart', 'never', 'always'].includes(d.stop)) $('#dispStop').value = d.stop;
     $('#dispFuzzy').checked = d.fuzzy === true;          // T-131: off unless the person turned it on
@@ -233,9 +235,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     };
     if (d.fuzzy === true) setTimeout(applyFuzzy, 0);
     apply();
-    for (const id of ['#dispFade', '#dispDeckOrder', '#dispPayChoose', '#dispStop', '#dispFuzzy']) $(id).addEventListener('change', () => {
+    for (const id of ['#dispFade', '#dispDeckOrder', '#dispPayChoose', '#dispOracle', '#dispStop', '#dispFuzzy']) $(id).addEventListener('change', () => {
       apply(); if (id === '#dispFuzzy') applyFuzzy();
-      try { localStorage.setItem(KEY, JSON.stringify({ fade: $('#dispFade').value, deckOrder: $('#dispDeckOrder').value, payChoose: $('#dispPayChoose').checked, stop: $('#dispStop').value, fuzzy: $('#dispFuzzy').checked })); } catch (e) { /* storage blocked */ }
+      try { localStorage.setItem(KEY, JSON.stringify({ fade: $('#dispFade').value, deckOrder: $('#dispDeckOrder').value, payChoose: $('#dispPayChoose').checked, oracle: $('#dispOracle').checked, stop: $('#dispStop').value, fuzzy: $('#dispFuzzy').checked })); } catch (e) { /* storage blocked */ }
     });
   })();
 
@@ -1578,6 +1580,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
         case 'rampLand': log(`↳ ${esc(e.inst.card.name)} onto the battlefield${e.perm.tapped ? ' tapped' : ''}`); break;
         case 'tutor': log(`↳ ${esc(e.inst.card.name)} into hand`); break;
         case 'draw': log(`${S.game && S.game.turnDrawLogged ? '↳ drew' : 'Drew'} ${esc(e.inst.card.name)}`); break;
+        case 'oracle': { const li = h('li', 'log-oracle', ''); li.textContent = G.oracleText(e); const ol = $('#gameLog'); ol.appendChild(li); ol.parentElement.scrollTop = ol.parentElement.scrollHeight; break; }          // Display: Show Oracle lines in the log
         case 'trigger': log(`<span class="trig">⚡ ${nm(e.source)}${times(e.count)}</span>: <i>${esc(e.text.length > 90 ? e.text.slice(0, 88) + '…' : e.text)}</i>`); break;
         case 'token': log(`↳ created ${e.count > 1 ? e.count + ' × ' : ''}${esc(e.inst.card.name)}${e.perm.card.a.isCreature ? ` ${G.powerOf(S.game, e.perm)}/${G.toughnessOf(S.game, e.perm)}` : ''} token${e.count > 1 ? 's' : ''}`); break;
         case 'damage': log(`↳ <b>${e.n}</b> damage to the goldfish (${e.total} total)`); break;
@@ -1696,7 +1699,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     // a two-faced card (Esika // The Prismatic Bridge): choose the face as it is cast (the sheet from choices.js)
     const fq = !force && window.Decide && window.Decide.faceQuestion(g, inst);
     if (fq && !fq.only && window.__isfChoices) {
-      window.__isfChoices.ask(fq).then(pick => castFace(inst, (pick === 'auto' || pick == null ? fq.options[fq.def[0]] : fq.options[pick]).face, el)).catch(() => {});
+      window.__isfChoices.ask(fq).then(pick => pick === 'cancel' ? undefined : castFace(inst, (pick === 'auto' || pick == null ? fq.options[fq.def[0]] : fq.options[pick]).face, el)).catch(() => {});
       return;
     }
     if (fq && fq.only && fq.options[0].face === 1) return castFace(inst, 1, el);
@@ -1707,9 +1710,10 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   function playFromTop(via, el) {
     const g = S.game; if (!g || S.busy) return;
     snap();
-    quiet(yoursC(x => G.playTop(x, via)).then(ev => { if (!ev) { S.undo.pop(); sfx('error'); return toast('It cannot be played from the top of your library now'); } play(ev); }));
+    quiet(yoursC(x => G.playTop(x, via)).then(ev => { if (ev === window.Decide.CANCEL) { S.undo.pop(); return render(); } if (!ev) { S.undo.pop(); sfx('error'); return toast('It cannot be played from the top of your library now'); } play(ev); }));
   }
   function castDone(ev, inst, el, a) {
+    if (ev === window.Decide.CANCEL) { S.undo.pop(); return render(); }          // cancel-cast: backed out before anything was spent; the card is still in the hand
     if (!ev) { S.undo.pop(); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); sfx('error'); return toast(a.isAura ? 'You need a creature to enchant. Shift-click to cast anyway.' : 'Not enough mana. Shift-click to cast it anyway.'); }
     play(ev);
   }
@@ -1732,10 +1736,11 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   function useAbilityUI(obj, zone, i, ab) {
     if (!ab.ok) { sfx('error'); return toast(`${obj.card.name}: not now (${ab.why})`); }
     snap();
-    quiet(yoursC(x => G.useAbility(x, x[zone].find(y => y.iid === obj.iid), i)).then(ev => { if (!ev) { S.undo.pop(); sfx('error'); return toast('That ability cannot be used now'); } play(ev); }));
+    quiet(yoursC(x => G.useAbility(x, x[zone].find(y => y.iid === obj.iid), i)).then(ev => { if (ev === window.Decide.CANCEL) { S.undo.pop(); return render(); } if (!ev) { S.undo.pop(); sfx('error'); return toast('That ability cannot be used now'); } play(ev); }));
   }
   function castFace(inst, face, el) { snap(); quiet(yoursC(x => face === 1 ? G.castBackFace(x, sameInst(x, inst)) : G.castCard(x, sameInst(x, inst))).then(ev => faceDone(ev, inst, face, el))); }
   function faceDone(ev, inst, face, el) {
+    if (ev === window.Decide.CANCEL) { S.undo.pop(); return render(); }
     if (!ev) { S.undo.pop(); if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } sfx('error'); return toast(`Not enough mana for ${face === 1 ? 'the back face' : 'the front face'} of ${inst.card.name.split(' // ')[0]}`); }
     play(ev);
   }
@@ -2325,7 +2330,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     hand.replaceChildren(...g.hand.map(i => {
       const e = tableEl(i.card, i.iid, 0, used);
       clearState(e);
-      if (!i.card.a.isLand && (G.canPay(G.effectiveCost(g, i), units) || G.canCastBack(g, i))) e.classList.add('castable');          // a two-faced card: either face
+      if (!i.card.a.isLand && (G.canPay(G.effectiveCost(g, i), units) || G.canCastBack(g, i) || G.altWays(g, i).length)) e.classList.add('castable');          // a two-faced card: either face
       if (i.card.a.isLand && G.canPlayLand(g)) e.classList.add('castable');
       return e;
     }));

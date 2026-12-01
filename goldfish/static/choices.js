@@ -10,7 +10,13 @@
   const CANCELLED = { cancelled: true };                     // the game the question belonged to is gone (a new game was started)
   let open = null;
 
+  // cancel-cast: a question asked while a person casts a spell (q.cancel = the card's name) has a Cancel button next to the primary one; Escape does the same
+  const cancelBtn = q => q.cancel ? `<button class="ghost ch-cancel" type="button" aria-label="Cancel casting ${esc(q.cancel)}" title="Back out: nothing is spent or changed">Cancel</button>` : '';
   function close() { const o = open; if (!o) return; open = null; o.el.remove(); o.reject(CANCELLED); }
+  // Escape that only closes the card viewer (#lightbox) must not also cancel the cast behind it: note whether the viewer was open when the key went down (capture phase runs before any handler closes it)
+  let lbOpenAtKey = false;
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') { const lb = document.getElementById('lightbox'); lbOpenAtKey = !!(lb && lb.classList.contains('show')); } }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && open.q && open.q.cancel && !e.defaultPrevented && !lbOpenAtKey) { e.preventDefault(); finish('cancel'); } });
   function finish(pick) { const o = open; if (!o) return; open = null; o.el.remove(); o.resolve(pick); }
 
   // Identical options share one tile (four Swamps in a library, five Soldier tokens). A tile holds every option it stands for (the
@@ -48,7 +54,7 @@
           <div class="ch-paycost"><b>${esc(P.text)}</b> <span class="ch-count"></span></div>
           <div class="ch-opts ch-paychips"></div>
           <div class="ch-paywaste" role="status" hidden></div>
-          <div class="row wrap ch-btns"><button class="primary ch-ok">Confirm</button><button class="ghost ch-auto" title="Tap the sources that waste no mana">Pay automatically</button></div>
+          <div class="row wrap ch-btns"><button class="primary ch-ok">Confirm</button>${cancelBtn(q)}<button class="ghost ch-auto" title="Tap the sources that waste no mana">Pay automatically</button></div>
         </div>`;
       const $ = s => el.querySelector(s), box = $('.ch-opts');
       const picks = () => P.solve([...sel].map(([u, force]) => ({ u, force })));
@@ -87,6 +93,7 @@
         const cb = t.closest('.ch-col'); if (cb) { sel.set(+cb.dataset.u, cb.dataset.col || null); return render(); }
         const b = t.closest('.ch-opt');
         if (b) { const u = +b.dataset.u; if (sel.has(u)) sel.delete(u); else if (sel.size < P.n) sel.set(u, null); return render(); }
+        if (t.closest('.ch-cancel')) return finish('cancel');
         if (t.closest('.ch-auto')) return finish('smart');
         if (t.closest('.ch-ok') && !$('.ch-ok').disabled) return finish(picks());
       });
@@ -186,7 +193,7 @@
           <div class="ch-main"><div class="ch-spell"></div><div class="ch-opts"></div></div>
           <div class="ch-picked"></div>
           <div class="row wrap ch-btns">
-            <button class="primary ch-ok"></button>
+            <button class="primary ch-ok"></button>${cancelBtn(q)}
             ${q.none ? `<button class="ch-none">${esc(q.none)}</button>` : ''}
             ${q.noAuto ? '' : `<button class="ghost ch-auto" title="Take what the autopilot would choose">Let the autopilot decide<small> · ${esc(defNames.length ? defNames.join(', ') : (q.none || 'nothing'))}</small></button>`}
           </div>
@@ -263,6 +270,7 @@
         if (b) return pickTile(ts[+b.dataset.t]);
         if (t.closest('.ch-mana-go') && !t.closest('.ch-mana-go').disabled) return finish({ mana: Math.floor(+$('.ch-mana-n').value) });
         if (t.closest('.ch-mana-inf')) { const k = q.options.findIndex(o => o.id === 'mana:inf'); if (k >= 0) return finish(k); }
+        if (t.closest('.ch-cancel')) return finish('cancel');
         if (t.closest('.ch-auto')) return finish('auto');
         if (t.closest('.ch-none')) return finish('none');
         if (t.closest('.ch-ok') && !$('.ch-ok').disabled) return finish(q.multi ? picks() : picks()[0]);

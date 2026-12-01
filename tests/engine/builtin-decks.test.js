@@ -14,7 +14,7 @@ const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' :
 const loaded = [];
 // T-145: lines of built-in decks that read 'partial' on purpose (a sentence the engine cannot build yet) are listed in tests/fixtures/t145-known-partial.txt, one "Card: line start" per line.
 // The deck still shows them as not fully understood; the test fails for a NEW partial line and for a listed line that now reads ok (remove it from the list).
-const KNOWN = new Set(fs.existsSync(path.join(ROOT, 'tests/fixtures/t145-known-partial.txt')) ? fs.readFileSync(path.join(ROOT, 'tests/fixtures/t145-known-partial.txt'), 'utf8').split('\n').filter(Boolean) : []), seenKnown = new Set();
+const KNOWN = new Set(fs.existsSync(path.join(ROOT, 'tests/fixtures/t145-known-partial.txt')) ? fs.readFileSync(path.join(ROOT, 'tests/fixtures/t145-known-partial.txt'), 'utf8').split(/\r?\n/).filter(Boolean) : []), seenKnown = new Set();
 let unread = 0, missing = 0;
 for (const d of index.decks) {
   const entries = Source.parseDecklist(fs.readFileSync(path.join(DECKS, d.file), 'utf8')), cards = [], gone = [];
