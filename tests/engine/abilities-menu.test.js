@@ -122,7 +122,7 @@ const find = (g, p, re) => G.abilityMenu(g, p).findIndex(x => re.test(x.label));
 (() => {
   const g = fresh(); const nec = put(g, 'Necropotence'); const h0 = g.hand.length, l0 = g.life;
   G.useAbility(g, nec, 0);
-  check('Necropotence: pay 1 life for a card', g.life === l0 - 1 && g.hand.length === h0 + 1);
+  check('Necropotence: pay 1 life exiles a card face down; it reaches the hand at the end step (CT49)', g.life === l0 - 1 && g.hand.length === h0 && (g.necroHold || []).length === 1);
 })();
 (() => {
   const g = fresh(); const forest = deck.unique.find(c => c.name === 'Forest'); const l = G.enter(g, { iid: g.nextIid++, card: forest }, {}); l.tapped = false;
