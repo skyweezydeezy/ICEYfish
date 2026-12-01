@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 304,
+      "lines": [
+        "An opponent's name plate now shows only its commander's short name (Atraxa, Vivi, Kenrith), with no deck name, so there is more room for what is happening.",
+        "The Turn timer is now off by default (switch it on under Settings > Goldfish rules)."
+      ]
+    },
+    {
       "v": 303,
       "lines": [
         "Changed your mind while casting? Every choice sheet (choose X, targets, kicker, costs, modes) now has a Cancel button, and Esc on a desktop, that backs out with nothing spent.",
