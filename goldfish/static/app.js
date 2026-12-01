@@ -2343,10 +2343,20 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     $('#hLife').textContent = Math.max(0, g.opts.oppLife - g.damage);
     $('#hMyLife').textContent = g.life;
     renderRing(g);
-    $('#hSpent').textContent = g.manaSpent + (g.spentThisTurn || 0);
     const cd = Object.values(g.cmdrDamage || {});
     $('#hCmdr').textContent = cd.length ? Math.max(...cd) + ' / 21' : '0 / 21';
+    { const on = (id, v) => { const e = $(id); if (e) e.hidden = !v; }; on('#hudCmdr', cd.length && Math.max(...cd) > 0); on('#hudPoison', (g.poisonDealt || 0) > 0); on('#hudRing', g.ring && g.ring.tempts > 0); }          // step 9: these rows show only when they matter
     { const ps = $('#hPoison'); if (ps) { ps.textContent = (g.poisonDealt || 0) + ' / 10'; ps.classList.toggle('hot', (g.poisonDealt || 0) >= 8); ps.title = 'Poison counters on the opponent (10 loses the game)'; } }          // the engine counts them on the opponent: the goldfish table has no attacker of its own
+    { const rc = $('#turnRecap'), lastT = g.turns && g.turns[g.turns.length - 1], spent = g.spentThisTurn || 0, open = units.length, made = Math.max(g.manaAvailThisTurn || 0, spent + open);          // the turn recap: this turn so far, last turn in the hover text
+      if (rc) { rc.hidden = !g.turn;
+        const li = [...document.querySelectorAll('#gameLog li')], at = li.map(e => e.classList.contains('turn')).lastIndexOf(true);
+        const casts = li.slice(at + 1).map(e => (e.textContent.match(/^Cast ([^↳(→]+?)\s*$/) || [])[1]).filter(Boolean);
+        const land = (g.landsPlayedThisTurn || 0) > 0;
+        const q = k => rc.querySelector('[data-k=' + k + ']');
+        q('land').textContent = land ? 'land ✓' : 'no land'; q('land').classList.toggle('miss', !land);
+        $('#hSpent').textContent = spent + '/' + made;
+        q('cast').textContent = casts.length ? 'cast ' + casts.length : ''; q('cast').title = casts.join(', ');
+        rc.title = 'This turn so far: ' + (land ? 'land played' : 'no land played yet') + ', ' + spent + ' of ' + made + ' mana spent' + (casts.length ? ', cast ' + casts.join(', ') : ', nothing cast') + '. Spent over the game: ' + (g.manaSpent + spent) + '.' + (lastT ? ' Last turn (' + lastT.turn + '): ' + (lastT.missedDrop ? 'missed the land drop' : 'land played') + ', ' + lastT.spent + ' of ' + lastT.manaAvail + ' mana spent.' : ''); } }
     $('#hPower').textContent = g.battlefield.reduce((s, p) => s + Math.max(0, G.powerOf(g, p)), 0);
     { const chip = $('#tDmg');                                       // what "Next turn" attacks for: the autopilot's attackers, from the engine's numbers
       const sum = chip && attackSum(g, G.chooseAttackers(g, g.battlefield.filter(p => G.canAttack(g, p))), null);

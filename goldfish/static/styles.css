@@ -1794,3 +1794,10 @@ details.engine-check[open] > summary { margin-bottom: 8px; }
   .settings-panel .modal-head { top: -16px; margin: -16px -14px 8px; padding-left: 14px; padding-right: 14px; border-radius: 0; }
   .settings-panel .grid2 { grid-template-columns: 1fr; }
 }
+
+/* ---- Practice, audit step 9: conditional HUD rows and the turn recap ---- */
+.hud-item[hidden] { display: none !important; }
+.hud-recap .recap-line { display: inline-flex; gap: 10px; flex-wrap: nowrap; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.hud-recap .recap-line .miss { color: var(--critical); }
+.hud-recap .recap-line .rc-cast:empty { display: none; }
+body[data-view=table] .hud-recap { flex: none; }
