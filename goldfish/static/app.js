@@ -3363,12 +3363,12 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   abRenderLog();
   $('#plOpp').addEventListener('change', showLabOpponents);
   // ---- the Opponents choice is kept for each deck: the Duel opponent and the lab / A/B opponents (saved in this browser) ----
-  const OPP_KEY = 'isf_opps';
+  const OPP_KEY = 'isf_opps';          // keyed by deckKey() (the card list's own identity), not abKey(): that is commanders only, so 'deck' for every 60-card list
   const oppAll = () => { try { return JSON.parse(localStorage.getItem(OPP_KEY) || '{}') || {}; } catch (e) { return {}; } };
   const oppNow = () => { const d = duelOppSel(); return { duel: d ? d.value : '', mode: $('#plOpp').value, n: $('#plOppN').value, list: [...$('#plOppList').selectedOptions].map(o => o.value) }; };
-  function oppSave() { if (!S.deck) return; try { const all = oppAll(); all[abKey()] = oppNow(); const ks = Object.keys(all); if (ks.length > 60) delete all[ks[0]]; localStorage.setItem(OPP_KEY, JSON.stringify(all)); } catch (e) { /* storage full or blocked */ } }
+  function oppSave() { if (!S.deck) return; try { const all = oppAll(); all[deckKey()] = oppNow();  const ks = Object.keys(all); if (ks.length > 60) delete all[ks[0]]; localStorage.setItem(OPP_KEY, JSON.stringify(all)); } catch (e) { /* storage full or blocked */ } }
   function oppRestore() {
-    const v = S.deck && oppAll()[abKey()]; if (!v) return;
+    const v = S.deck && oppAll()[deckKey()]; if (!v) return;
     const d = duelOppSel(); if (d && [...d.options].some(o => o.value === v.duel)) { d.value = v.duel; d.dataset.touched = '1'; syncMirrorOpp('duel'); }
     $('#plOpp').value = v.mode === 'selected' ? 'selected' : 'random'; if (v.n) $('#plOppN').value = v.n;
     showLabOpponents(); const on = new Set(v.list || []); [...$('#plOppList').options].forEach(o => { o.selected = on.has(o.value); });

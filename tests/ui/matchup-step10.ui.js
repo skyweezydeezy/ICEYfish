@@ -14,7 +14,7 @@ const VIEWS = [[390, 844], [844, 390], [820, 1180], [1280, 800], [1920, 1080]];
   check('Mirror match is not in Simulate', await p.evaluate(() => !document.querySelector('#tab-sim #mirrorBox')));
   check('Mirror match sits in the Duel Matchup, under a folded More', await p.evaluate(() => { const d = document.querySelector('#tab-duel .vs-more'); return !!d && !d.open && !!d.querySelector('#mirrorBox') && /^Matchup/.test(d.closest('.card-box').querySelector('h2').textContent); }));
   check('the Pod has a Matchup heading and no Mirror', await p.evaluate(() => /^Matchup/.test([...document.querySelectorAll('#tab-pod h2')].pop().textContent) && !document.querySelector('#tab-pod #mirrorBox')));
-  check('one visible Opponent choice for Matchup and Mirror: #mmOpp is hidden', await p.evaluate(() => { const l = document.getElementById('mmOpp').closest('label'); return l.hidden; }));
+  check('one visible Opponent choice for Matchup and Mirror: #mmOpp is hidden', await p.evaluate(() => { const l = document.getElementById('mmOpp').closest('label'), r = l.getBoundingClientRect(); return l.hidden && getComputedStyle(l).display === 'none' && r.width === 0; }));
   await p.click('[data-tab=duel]');
   await p.selectOption('#tab-duel .vs-opp', { index: 3 });
   const v = await p.$eval('#tab-duel .vs-opp', e => e.value);

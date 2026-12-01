@@ -117,6 +117,7 @@ button.primary:hover { background: #4a95ee; }
 button.ghost, select.ghost { background: transparent; }
 button input { width: 46px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 5px; padding: 1px 4px; }
 select, input[type=number] { background: var(--surface-2); border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px; }
+label[hidden] { display: none; }   /* the label rule below would override the hidden attribute */
 label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
 label.check { flex-direction: row; align-items: center; gap: 7px; }
 label.small { font-size: 12px; }
