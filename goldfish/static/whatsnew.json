@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 291,
+      "lines": [
+        "Nissa and Silvanus's Invoker animate lands, and Octopus Umbra, Tiller Engine, Citadel Siege, Hidden Strings, Ral Zarek, Synod Artificer and about a dozen cost-heavy abilities (Devout Chaplain, Inalla, Aryel, Captivating Vampire, Lost Jitte, Koma and more) now let you choose every cost and target. Maze of Ith, Reconnaissance, Merrow Reejerey, Forbidden Orchard and Sword of the Paruns are built for real.",
+        "Nuts to You is now matched to your Bracket 3 Drive copy."
+      ]
+    },
+    {
       "v": 290,
       "lines": [
         "Cards that tap or untap a target now really do it, and you choose the target: Hammers of Moradin, Time of Ice, Elder Deep-Fiend, Rishadan Port, Ring of the Lucii, Patriar's Seal, Sonic Screwdriver and about thirty more.",
