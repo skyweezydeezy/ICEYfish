@@ -1696,7 +1696,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     // a two-faced card (Esika // The Prismatic Bridge): choose the face as it is cast (the sheet from choices.js)
     const fq = !force && window.Decide && window.Decide.faceQuestion(g, inst);
     if (fq && !fq.only && window.__isfChoices) {
-      window.__isfChoices.ask(fq).then(pick => castFace(inst, (pick === 'auto' || pick == null ? fq.options[fq.def[0]] : fq.options[pick]).face, el)).catch(() => {});
+      window.__isfChoices.ask(fq).then(pick => pick === 'cancel' ? undefined : castFace(inst, (pick === 'auto' || pick == null ? fq.options[fq.def[0]] : fq.options[pick]).face, el)).catch(() => {});
       return;
     }
     if (fq && fq.only && fq.options[0].face === 1) return castFace(inst, 1, el);
@@ -1707,9 +1707,10 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   function playFromTop(via, el) {
     const g = S.game; if (!g || S.busy) return;
     snap();
-    quiet(yoursC(x => G.playTop(x, via)).then(ev => { if (!ev) { S.undo.pop(); sfx('error'); return toast('It cannot be played from the top of your library now'); } play(ev); }));
+    quiet(yoursC(x => G.playTop(x, via)).then(ev => { if (ev === window.Decide.CANCEL) { S.undo.pop(); return render(); } if (!ev) { S.undo.pop(); sfx('error'); return toast('It cannot be played from the top of your library now'); } play(ev); }));
   }
   function castDone(ev, inst, el, a) {
+    if (ev === window.Decide.CANCEL) { S.undo.pop(); return render(); }          // cancel-cast: backed out before anything was spent; the card is still in the hand
     if (!ev) { S.undo.pop(); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); sfx('error'); return toast(a.isAura ? 'You need a creature to enchant. Shift-click to cast anyway.' : 'Not enough mana. Shift-click to cast it anyway.'); }
     play(ev);
   }
@@ -1732,10 +1733,11 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   function useAbilityUI(obj, zone, i, ab) {
     if (!ab.ok) { sfx('error'); return toast(`${obj.card.name}: not now (${ab.why})`); }
     snap();
-    quiet(yoursC(x => G.useAbility(x, x[zone].find(y => y.iid === obj.iid), i)).then(ev => { if (!ev) { S.undo.pop(); sfx('error'); return toast('That ability cannot be used now'); } play(ev); }));
+    quiet(yoursC(x => G.useAbility(x, x[zone].find(y => y.iid === obj.iid), i)).then(ev => { if (ev === window.Decide.CANCEL) { S.undo.pop(); return render(); } if (!ev) { S.undo.pop(); sfx('error'); return toast('That ability cannot be used now'); } play(ev); }));
   }
   function castFace(inst, face, el) { snap(); quiet(yoursC(x => face === 1 ? G.castBackFace(x, sameInst(x, inst)) : G.castCard(x, sameInst(x, inst))).then(ev => faceDone(ev, inst, face, el))); }
   function faceDone(ev, inst, face, el) {
+    if (ev === window.Decide.CANCEL) { S.undo.pop(); return render(); }
     if (!ev) { S.undo.pop(); if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } sfx('error'); return toast(`Not enough mana for ${face === 1 ? 'the back face' : 'the front face'} of ${inst.card.name.split(' // ')[0]}`); }
     play(ev);
   }

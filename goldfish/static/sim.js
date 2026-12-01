@@ -10444,7 +10444,7 @@
           let chosen = pick === 'any' ? scored.filter(x => x.v > 0) : scored.slice(0, pick);
           if (g.ask) { const will = f.pickIf && f.pickIf.filter === 'commander', src = source ? source.card : g.lastCast && g.lastCast.card, bl = will && src ? String(src.oracle_text || '').split('\n').filter(l => /^• /.test(l)) : [];          // the "Will" cards: one mode, or one or both with your commander out
             if (bl.length === f.modes.length) scored.forEach(x => { x.text = bl[f.modes.indexOf(x.mode)].slice(2); });
-            chosen = will && pick === 2 ? decide(g, { kind: 'mode', will: true, options: scored, def: chosen, multi: true, pick, upTo: true, min: 1, f, source }) || chosen : decide(g, { kind: 'mode', options: scored, def: chosen, multi: true, pick, f, source }); }
+            chosen = will && pick === 2 ? decide(g, { kind: 'mode', will: true, castMode: true, options: scored, def: chosen, multi: true, pick, upTo: true, min: 1, f, source }) || chosen : decide(g, { kind: 'mode', castMode: true, options: scored, def: chosen, multi: true, pick, f, source }); }          // castMode: a spell's own "choose one" is a choice made as it is cast (the engine asks it as the effects begin): cancellable
           if (g.lastCast && g.lastCast.entwined && g.lastCast.card.a.spellFx.includes(f)) chosen = f.modes.map(mode => ({ mode }));          // entwine paid: both modes
           { const esc = g.lastCast && g.lastCast.card.a.escalate && g.lastCast.card.a.spellFx.includes(f) ? g.lastCast.card.a.escalate : null;          // Collective Resistance: each mode beyond the first costs {G}
             if (esc && !g.dry && chosen.length > 1) { const keep = chosen.slice(0, 1); for (const c of chosen.slice(1)) { if (canPay(esc, allUnits(g)) && pay(g, esc) != null) keep.push(c); else { ev.push({ type: 'note', text: 'Escalate: no mana for another mode, it is not chosen', source }); break; } } chosen = keep; } }
@@ -13891,6 +13891,7 @@
     if (inst.card.commander) { if (g.commanderCast == null) g.commanderCast = g.turn; g.cmdrCasts[inst.iid] = (g.cmdrCasts[inst.iid] || 0) + 1; }
     const castEv = { type: 'cast', inst, toGrave: !a.isPermanent };
     ev.push(castEv);
+    const castWin = g._castOpen; g._castOpen = null;          // cancel-cast: the cast triggers are not part of the window; the targets are
     fireCastTriggers(g, inst, ev);
     if (a.isCreature) g.crCastTurn = g.turn;
     if (a.isArtifact) g.artCastTurn = g.turn;          // rules batch 54: Artificer Class
@@ -13903,12 +13904,13 @@
       if (!land) { ev.push({ type: 'note', text: `${inst.card.name} is countered: no land to sacrifice` }); g.graveyard.push(inst); return; }
       ev.push({ type: 'note', text: `${inst.card.name}: sacrificed ${land.card.name}` }); sacPerm(g, land, ev); flushLeaves(g, ev);
     }
+    g._castOpen = castWin;
     if (g.ask && !g.dry && a.isInstantSorcery && isPod(g) && !g._oppWas && (/\btarget opponent\b/i.test(inst.card.oracle_text || '') || (/\btarget player\b/i.test(inst.card.oracle_text || '') && (a.spellFx || []).some(f => HOSTILE_FX.has(f.type))))) {          // or "target player" when it is done to an opponent (Traumatize)          // in a pod a person chooses the opponent ("target opponent")
       const os = podAlive(g);
       if (os.length > 1 && os.includes(g.opp)) { const o = decide(g, { kind: 'player', options: os, def: g.opp, source: { card: inst.card } }); if (o && o !== g.opp) { g._oppWas = g.opp; g.opp = o; } }
     }
     g._striveTargets = inst.card.a.strive ? (inst.striveTargets || []) : null;
-    { g._onlyBlack = inst._blackOnly === true; let lk; try { lk = lockTargets(g, inst, ev); } finally { g._onlyBlack = false; inst._blackOnly = null; } if (lk) PENDING.set(inst, lk);          // T-072: targets are chosen as the spell is cast, before anyone can respond
+    { g._onlyBlack = inst._blackOnly === true; let lk; try { lk = lockTargets(g, inst, ev); } finally { g._onlyBlack = false; inst._blackOnly = null; } g._castOpen = null; if (lk) PENDING.set(inst, lk);          // T-072: targets are chosen as the spell is cast, before anyone can respond
       inst.crimed = false; if (!g.dry && a.isInstantSorcery && tableHas(g, 'crimeTrig') && crimeCommitted(g, inst.overloaded ? (a.overload && a.overload.fx) || [] : a.spellFx, lk)) { inst.crimed = true; fireCrimes(g, ev); } }          // T-094: a crime is committed as the spell is cast (even if it is then countered)
     if (g.opts.priority && !g.dry) {          // T-127 stage 2, CR 603.3 / 601.2: the spell is on the stack and its "whenever you cast" triggers (and Boromir's, Archaic's) go on top of it and resolve first
       if (g.opp && !a.splitSecondSpell && !inst.chaosSplit) { queueBoromir(g, inst, ev); if (!inst.isCopy) queueArchaic(g, inst, ev); }
@@ -14702,11 +14704,12 @@
   function cmdTax(g, inst) { const a = inst.card.a, t = 2 * ((g.cmdrCasts || {})[inst.iid] || 0); return a.cmdPut ? Math.min(t, a.cmdPut.extra) : t; }
   function castCard(g, inst, force) {
     const prev = g._payFor; g._payFor = inst;
+    const topCast = !g._castDepth && !g._abilOpen && !!g.ask && !g.dry && !force && !inst.freeCast; g._castDepth = (g._castDepth || 0) + 1; if (topCast) g._castOpen = g._castTop = inst.card.name;          // cancel-cast: a person's own cast has a window in which every question may be answered "cancel" (decide.js); nothing is changed before it closes
     silenceFirst(g, inst);          // Silence, Ranger-Captain of Eos before a big spell
     const mv = mistriseHold(g, inst);          // Mistrise Village is kept out of the payment of a spell it should protect
     const item = { kind: 'spell', controller: g, source: inst, inst, seq: stackDepth(g) };
     tableStack(g).push(item);          // on the stack while it is cast and resolves (a rehearsal's copy gets its own empty stack: cloneState)
-    try { const r = castCard0(g, inst, force); if (g._lootOwed) tc5LootFlush(g, r || []); if (r && g._silEv) { r.unshift(...g._silEv); } return r; } finally { inst._phyPick = null; inst.xZero = false; inst._counterTop = false; inst._counterPick = null; { const st = tableStack(g), at = st.lastIndexOf(item); if (at >= 0) st.splice(at, 1); } g._silEv = null; g._payFor = prev; if (mv && mv._hold) { mv._hold = false; mv.tapped = false; } }
+    try { const r = castCard0(g, inst, force); if (g._lootOwed) tc5LootFlush(g, r || []); if (r && g._silEv) { r.unshift(...g._silEv); } return r; } finally { g._castDepth--; if (topCast) g._castOpen = g._castTop = null; inst._phyPick = null; inst.xZero = false; inst._counterTop = false; inst._counterPick = null; { const st = tableStack(g), at = st.lastIndexOf(item); if (at >= 0) st.splice(at, 1); } g._silEv = null; g._payFor = prev; if (mv && mv._hold) { mv._hold = false; mv.tapped = false; } }
   }
   function silenceFirst(g, inst) {
     if (!g.opp || g.dry || inst.card.a.silence) return;
@@ -15094,6 +15097,10 @@
   function backFaceCost(g, c) { const k = c.card.a.backCard.a.cost; return c.card.commander ? Object.assign({}, k, { generic: k.generic + 2 * (g.cmdrCasts[c.iid] || 0) }) : k; }
   function canCastBack(g, c) { const bc = c && c.card.a.backCard; return !!(bc && c.card.layout === 'modal_dfc' && bc.mana_cost && !bc.a.isLand && (g.hand.includes(c) || g.command.includes(c)) && !(c.card.commander && bc.a.isLegendary && g.battlefield.some(p => p.card.name === bc.name)) && canPay(backFaceCost(g, c), allUnits(g))); }
   function castBackFace(g, c) {
+    const top = !g._castDepth && !g._abilOpen && !!g.ask && !g.dry; g._castDepth = (g._castDepth || 0) + 1; if (top) g._castOpen = g._castTop = c.card.name;
+    try { return castBackFace0(g, c); } finally { g._castDepth--; if (top) g._castOpen = g._castTop = null; }
+  }
+  function castBackFace0(g, c) {
     if (!canCastBack(g, c)) return null;
     const bi = { iid: c.iid, card: c.card.a.backCard, front: c.card };
     const evB = [];
@@ -15982,6 +15989,10 @@ g.actSeq = (g.actSeq || 0) + 1;
   function useAbility(g, p, i) {
     const it = abilityList(g, p)[i];
     if (!it || !it.ok) return null;
+    const top = !g._castDepth && !g._abilOpen && !!g.ask && !g.dry; if (top) g._abilOpen = p.card.name;
+    try { return useAbility0(g, p, it); } finally { if (top) g._abilOpen = null; }
+  }
+  function useAbility0(g, p, it) {
     return acting(g, () => {
       const ev = [], o0 = ABIL_STATS.other, l0 = ABIL_STATS.legacy; it.run(ev); painNotes(g, ev); touch(g);
       if (ABIL_STATS.other !== o0 || ABIL_STATS.legacy !== l0) { /* stackRun counted it */ }
@@ -15991,6 +16002,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     });
   }
   // T-127 stage 4: how many activations went on the stack and how many still run in one piece (hand-coded closures); the share of the legacy ones is the stage report's counter
+  const ABIL_CANCEL = new Set(['x', 'mode', 'pay', 'target', 'sacrifice', 'discard']);          // cancel-cast: the questions of an activation that are about its cost or target (its resolution is not told apart from them)
   const ABIL_STATS = { stacked: 0, legacy: 0, other: 0 };          // other: stackRun's (loyalty abilities and the autopilot's own routines)
 
   // Planeswalkers, equip, activated abilities, clues. Returns events (empty if nothing done).
@@ -21326,7 +21338,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (g.life <= 10) return { mode: 2 };
     return null;
   }
-  function decide(g, d) { if (!g.ask || g.dry) return d.def; const r = g.ask(g, d); return r === undefined ? d.def : r; }
+  function decide(g, d) { if (!g.ask || g.dry) return d.def; const cn = g._castOpen || (g._abilOpen && ABIL_CANCEL.has(d.kind) ? g._abilOpen : null) || ((d.castMode || d.kind === 'target') && g._castTop && g._spellInst ? g._castTop : null); if (cn) d.cancel = cn; const r = g.ask(g, d); return r === undefined ? d.def : r; }
   function tutorOptions(g, f) { return (f.yard ? g.library.concat(g.graveyard) : g.library).filter(i => tutorLegal(g, f, i)); }          // (the seated person's search fan: the same rules as the autopilot's, tutorLegal)
   function pickSearch(g, t, f, source) { if (t && g.ask) t.inst = decide(g, { kind: 'search', options: tutorOptions(g, f), def: t.inst, f, source }); return t; }
   // Jeska's Will and the other "Will" cards: with a commander of yours on the battlefield a person may choose one mode or both (both,

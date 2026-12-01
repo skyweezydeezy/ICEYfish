@@ -244,6 +244,7 @@
     } else if (opts.length === 1 && !optional && !d.pain) return null;          // d.pain: a person always chooses the mana of a pain land, even with one
     const src = srcOf(d, g), sn = src ? src.name : null, owner = p => (m && m.players ? m.players.find(x => x.battlefield.includes(p)) : null) || g;
     const q = { kind: d.kind, what: d.what || null, seat: g.pid, multi, min, max, optional, source: src, none: null, title: '', text: '', options: [], def: [], ordered: !!d.ordered, rest: d.rest || null };
+    if (d.cancel) q.cancel = String(d.cancel);          // cancel-cast: asked while a person casts (or activates): the sheet offers Cancel, which aborts the whole action before anything is changed (the name of the card)
     opts.forEach((o, k) => {
       const item = { k, name: '', card: null, iid: null, note: '', owner: null, def: defs.includes(o), smart: !!(d.smart && d.smart.includes(o)) };
       if (d.kind === 'pay') {                                                                             // T-089: one (source, role) pair of a payment
@@ -482,6 +483,10 @@
     return Number.isInteger(a.pick) && a.pick >= 0 && a.pick < d.options.length ? d.options[a.pick] : d.def;          // an option may itself be false (explore: "keep it on top")
   }
   const PENDING = { pending: true };
+  // cancel-cast: the pick 'cancel' answers a question marked q.cancel; resolve() then gives CANCEL back and the real call is never made
+  // (every question is asked on a copy of the game, so nothing was spent, tapped or moved: the person is back where they were).
+  const CANCEL = Object.freeze({ castCancelled: true });
+  const cancels = (q, pick) => pick === 'cancel' && !!q.cancel;
   // the chooser of a seat a person plays. It keeps nothing itself: the answers and the place in them live on the game (g.choices),
   // so a copy of the game carries its own.
   function ask(g, d) {
@@ -512,7 +517,8 @@
     for (;;) {
       const r = attempt(games, pid, run, answers);
       if (r.done) return r.result;
-      answers.push({ sig: r.ask.sig, pick: await choose(r.ask, r.view) });
+      const pick = await choose(r.ask, r.view); if (cancels(r.ask, pick)) return CANCEL;
+      answers.push({ sig: r.ask.sig, pick });
     }
   }
   // The same with several seats played by people at once (a game between two people: your removal spell asks you for its target, and
@@ -530,7 +536,8 @@
     for (;;) {
       const r = attemptSeats(games, pids, run, answers);
       if (r.done) return r.result;
-      (answers[r.ask.seat] = answers[r.ask.seat] || []).push({ sig: r.ask.sig, pick: await choose(r.ask, r.view) });
+      const pick = await choose(r.ask, r.view); if (cancels(r.ask, pick)) return CANCEL;
+      (answers[r.ask.seat] = answers[r.ask.seat] || []).push({ sig: r.ask.sig, pick });
     }
   }
   function resolveSync(games, pid, run, choose) {
@@ -538,7 +545,8 @@
     for (;;) {
       const r = attempt(games, pid, run, answers);
       if (r.done) return r.result;
-      answers.push({ sig: r.ask.sig, pick: choose(r.ask, r.view) });
+      const pick = choose(r.ask, r.view); if (cancels(r.ask, pick)) return CANCEL;
+      answers.push({ sig: r.ask.sig, pick });
     }
   }
 
@@ -659,7 +667,7 @@
     if (back) options.push({ face: 1, name: bc.name || half(c.name, 1), card: c, note: [bc.mana_cost, bc.type_line || half(c.type_line, 1)].filter(Boolean).join(' · ') });
     options.forEach((o, k) => { o.k = k; o.def = false; });
     const d = options.find(o => o.face === (set === 'back' ? 1 : 0)) || options[0]; d.def = true;
-    const q = { kind: 'face', what: null, seat: g.pid, multi: false, min: 1, max: 1, optional: false, none: null, source: c, options, def: [d.k], only: options.length === 1,
+    const q = { kind: 'face', what: null, seat: g.pid, multi: false, min: 1, max: 1, optional: false, none: null, source: c, options, def: [d.k], only: options.length === 1, cancel: half(c.name, 0),
       title: `${half(c.name, 0)}: which face do you cast?`,
       text: `A two-faced card: you choose the face as you cast it. ${options.length < 2 ? '' : 'Both faces can be paid for now. '}The starting pick is ${set === 'auto' ? 'the front face' : 'the face set for this card on the Simulation tab'}.` };
     q.sig = 'face/' + options.map(o => o.name).join('|');
@@ -696,7 +704,7 @@
     try { return instantAbilities(copy[pid]).filter(e => e.type !== 'note' || e.source).length > 0; } catch (e) { return false; }
   }
 
-  const api = { loyaltyQuestion, abilityQuestion, faceQuestion, filterWords, clonePod, dump, question, ask, seat, attempt, resolve, resolveSync, attemptSeats, resolveSeats, SCRATCH, PENDING, STEPS, STEP_NAME, turn, beginSteps, turnPlan, playPlan, summary, fxLabel, instantSpeed, instants, otherTurnWalkers, instantAbilities, wouldUseAbilities, quietBeginCombat };
+  const api = { CANCEL, loyaltyQuestion, abilityQuestion, faceQuestion, filterWords, clonePod, dump, question, ask, seat, attempt, resolve, resolveSync, attemptSeats, resolveSeats, SCRATCH, PENDING, STEPS, STEP_NAME, turn, beginSteps, turnPlan, playPlan, summary, fxLabel, instantSpeed, instants, otherTurnWalkers, instantAbilities, wouldUseAbilities, quietBeginCombat };
   root.Decide = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof self !== 'undefined' ? self : this);
