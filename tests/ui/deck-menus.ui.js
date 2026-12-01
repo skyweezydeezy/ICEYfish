@@ -14,7 +14,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.evaluate(() => { const m = document.querySelector('#plMode'), o = document.querySelector('#plOpp'); if (m && o) { m.value = 'field'; m.dispatchEvent(new Event('change', { bubbles: true })); o.value = 'selected'; o.dispatchEvent(new Event('change', { bubbles: true })); } });
   await p.waitForTimeout(300);
   const read = sel => p.$$eval(sel, els => els.map(el => [...el.querySelectorAll('optgroup')].map(g => ({ label: g.label, n: g.children.length, colors: [...g.children].map(o => (o.textContent.split(' · ')[1] || '').trim()) }))));
-  for (const [name, sel] of [['Build: deck list', '#savedDecks'], ['Simulate: mirror opponent', '#mmOpp'], ['Duel: opponent', '#tab-duel .vs-opp'], ['Pod: opponents', '#tab-pod .vs-opp'], ['Lab: opponent list', '#plOppList']]) {
+  for (const [name, sel] of [['Build: deck list', '#savedDecks'], ['Mirror opponent (hidden copy of the Duel one)', '#mmOpp'], ['Duel: opponent', '#tab-duel .vs-opp'], ['Pod: opponents', '#tab-pod .vs-opp'], ['Lab: opponent list', '#plOppList']]) {
     const lists = await read(sel);
     check(`${name}: the dropdown is there`, lists.length > 0, lists.length + ' dropdown(s)');
     for (const groups of lists.slice(0, 1)) {

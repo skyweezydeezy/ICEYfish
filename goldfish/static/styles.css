@@ -1801,3 +1801,9 @@ details.engine-check[open] > summary { margin-bottom: 8px; }
 .hud-recap .recap-line .miss { color: var(--critical); }
 .hud-recap .recap-line .rc-cast:empty { display: none; }
 body[data-view=table] .hud-recap { flex: none; }
+
+/* Matchup (step 10): Mirror match sits folded under "More" in the Duel tab's Matchup box; the shared Opponents box */
+.vs-more { margin-top: 12px; }
+.vs-more > summary { cursor: pointer; font-weight: 600; }
+.vs-more .vs-more-slot > .card-box { border: 0; box-shadow: none; background: none; padding: 8px 0 0; margin: 0; }
+.mm-opp-note, .ab-opp-note { align-self: center; }

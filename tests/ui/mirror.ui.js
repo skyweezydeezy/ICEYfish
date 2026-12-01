@@ -1,4 +1,4 @@
-// Browser test for the Mirror match card on the Simulation tab (needs playwright, a static server on :8800 and internet access to Scryfall).
+// Browser test for the Mirror match report in the Duel tab's Matchup (More) (needs playwright, a static server on :8800 and internet access to Scryfall).
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), os = require('os');
 const UA = 'goldfish-calc-test/0.1';
@@ -31,7 +31,9 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
 
   // save the same list under a name so it appears in the opponent menu
   await p.evaluate(text => { localStorage.setItem('gf_decks', JSON.stringify({ 'Copy of the deck': text })); }, deckText);
-  await p.click('[data-tab=sim]');
+  await p.click('[data-tab=duel]');
+  check('Mirror match is no longer on the Simulate tab', await p.evaluate(() => !document.querySelector('#tab-sim #mirrorBox') && !!document.querySelector('#tab-duel .vs-more #mirrorBox')));
+  await p.click('#tab-duel .vs-more summary');
   const opts = await p.$$eval('#mmOpp option', os => os.map(o => o.textContent));
   check('the Mirror match card lists the mirror option and your saved decks', opts.length >= 2 && /mirror/i.test(opts[0]) && opts[opts.length - 1] === 'Copy of the deck', opts.length + ' options');
   await p.fill('#mmN', '60'); await p.fill('#mmT', '15');
@@ -48,7 +50,8 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
   check('a sample game replays as turn-by-turn rows for both players', rows >= 4, rows);
 
   // opponent chosen from saved decks
-  await p.selectOption('#mmOpp', 'Copy of the deck');
+  await p.selectOption('#tab-duel .vs-opp', 'Copy of the deck');          // the one opponent choice (#mmOpp follows it)
+  check('the hidden #mmOpp follows the Duel opponent', await p.$eval('#mmOpp', e => e.value) === 'Copy of the deck');
   await p.fill('#mmN', '40');
   await p.click('#mmRun');
   await p.waitForFunction(() => /matches in/.test(document.querySelector('#mmInfo').textContent), null, { timeout: 120000 });

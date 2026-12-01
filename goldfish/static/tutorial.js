@@ -478,7 +478,6 @@
       { el: '#runSim', title: 'Run a simulation', text: 'Thousands of autopiloted games in seconds.' },
       { el: ['#simTiles:not(:empty)', '#tab-sim .two-col'], title: 'The key numbers', text: 'Kill turn, mana and land drops at a glance.' },
       { el: '#simSuggest', optional: true, title: 'Suggestions', text: 'Cards to add or cut, from this run.' },
-      { el: '#mirrorBox', title: 'Mirror match', text: 'Your deck against another, both on autopilot.' },
       { el: ['#sampleButtons:not(:empty)', () => { const e = $('#sampleButtons'); return e && e.closest('.card-box'); }], title: 'Sample games', text: 'Replay one game on the Practice table.' },
     ],
     odds: [
@@ -493,13 +492,14 @@
       { el: '#tab-duel .vs-ask', title: 'Your choices', text: 'Be asked for targets and searches, or let the autopilot decide.' },
       { el: '#tab-duel .vs-new', title: 'New game', text: 'A d20 roll decides who goes first.' },
       { el: '#tab-duel .rm-box', optional: true, uses: 'friend', title: 'Play a friend', text: 'Two devices on the same Wi-Fi, one game: you find each other under Nearby.' },
-      { el: () => { const e = $('#tab-duel .vs-run'); return e && e.closest('.card-box'); }, title: 'Play many games', text: 'Every seat on autopilot. See who wins how often.' },
+      { el: () => { const e = $('#tab-duel .vs-run'); return e && e.closest('.card-box'); }, title: 'Matchup', text: 'Every seat on autopilot. See who wins how often.' },
+      { el: '#tab-duel .vs-more summary', title: 'More: mirror match', text: 'Your deck against the opponent above, with why games are won, standout cards, pairs and tags.' },
     ],
     pod: [
       { el: () => { const e = $('#tab-pod .vs-opp'); return e && e.closest('.row'); }, title: 'Four players', text: 'Pick a deck for each opponent, and who plays yours.' },
       { el: '#tab-pod .vs-ask', title: 'Your choices', text: 'Be asked, or let the autopilot decide.' },
       { el: '#tab-pod .vs-new', title: 'New game', text: 'Everyone rolls a d20. The highest goes first.' },
-      { el: () => { const e = $('#tab-pod .vs-run'); return e && e.closest('.card-box'); }, title: 'Play many games', text: 'See how often each deck wins the pod.' },
+      { el: () => { const e = $('#tab-pod .vs-run'); return e && e.closest('.card-box'); }, title: 'Matchup', text: 'See how often each deck wins the pod.' },
     ],
   };
   const NAMES = { deck: 'Build', hands: 'Mulligan', table: 'Practice', sim: 'Simulate', odds: 'Odds', duel: 'Duel', pod: 'Pod', puzzle: 'Puzzle' };
@@ -588,7 +588,7 @@
       { el: box('#chartKill'), title: 'Kill turn', text: 'When the goldfish dies: combat, burn, drain and commander damage.' },
       { el: box('#chartDamage'), title: 'Damage by turn', text: 'Total damage dealt so far.' },
       { el: box('#chartPower'), title: 'Board power', text: 'The power on your side each turn.' },
-      { el: '#mirrorBox', title: 'Mirror match', text: 'Your deck against another, or itself, both on autopilot: win rate and why.' },
+      { el: '#oppBox', title: 'Opponents', text: 'The decks the Policy lab and the A/B test play against, remembered for each deck. Mirror match moved to the Duel tab.' },
       { el: ['#faceBox:not([hidden])'], title: 'Two-faced cards', text: 'Which face the autopilot casts.' },
       { el: '#labBox', title: 'Policy lab', text: 'Trial and error: the engine tries each option and keeps the better one for this deck.' },
       { el: '#abBox', title: 'A/B test', text: 'Diagnose each card, cut one, try a replacement, and compare.' },
@@ -623,7 +623,8 @@
     { el: [vs(m, '.vs-game:not([hidden]) .vs-bar')], title: 'Game bar', text: 'The round, the steps of the turn, and buttons to play on.' },
     { el: [vs(m, '.vs-game:not([hidden]) .vs-arena')], title: 'The table', text: 'Every player\'s cards in play. Glowing cards can be played. Tap any card to read it.' },
     { el: [vs(m, '.vs-game:not([hidden]) .vs-log')], title: 'Game log', text: 'Every play, newest at the bottom.' },
-    { el: vsBox(m, '.vs-run'), title: 'Play many games', text: 'Every seat on autopilot: win rates, and sample games to replay.' },
+    { el: vsBox(m, '.vs-run'), title: 'Matchup', text: 'Every seat on autopilot: win rates, and sample games to replay.' },
+    ...(m === 'duel' ? [{ el: '#tab-duel .vs-more summary', title: 'More: mirror match', text: 'The deeper report against the opponent above: why games are won, outliers, pairs and tags.' }] : []),
   ];
   FULL.duel = vsFull('duel'); FULL.pod = vsFull('pod');
   // every tab, one after another: each tab's long tour, opening the tab first
