@@ -17,7 +17,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     return { mm: shown(document.getElementById('mmOpp').closest('label')), mmSel: shown(document.getElementById('mmOpp')) };
   });
   check('mirror report expanded: the #mmOpp picker is really not shown', !vis.mm && !vis.mmSel, JSON.stringify(vis));
-  await p.click('[data-tab=sim]');
+  await p.click('[data-tab=improve]');
   const ab = await p.evaluate(() => ['abOpp', 'abOppN', 'abOppList'].map(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return getComputedStyle(e).display !== 'none' && r.width > 0 && r.height > 0; }));
   check('the A/B copies #abOpp #abOppN #abOppList are not shown', ab.every(x => !x), ab.join());
   // 2. per-deck opponent memory for two 60-card decks

@@ -26,7 +26,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.click('#loadDeck');
   await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 });
   await p.waitForTimeout(1500);
-  await p.click('[data-tab=sim]');
+  await p.click('[data-tab=improve]');
   check('the Policy lab says nothing is learned yet', /Nothing learned/.test(await p.textContent('#plSaved')));
   // the lab lists more choices now (opening hand, mulligans...) and tests against other decks by default: pick fetch land timing, goldfish
   await p.selectOption('#plDecision', 'fetch');
@@ -50,7 +50,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const pol = await p.evaluate(() => window.__isf.game && window.__isf.game.opts && window.__isf.game.opts.policy);
   check('a new game on the table carries the learned policy', pol && pol.fetchHold === 'untilNeeded', JSON.stringify(pol));
   // reset
-  await p.click('[data-tab=sim]');
+  await p.click('[data-tab=improve]');
   await p.click('#plReset');
   check('Reset goes back to the default choices', /Nothing learned/.test(await p.textContent('#plSaved')) && !/untilNeeded/.test(await p.evaluate(() => localStorage.getItem('gf_policy') || '')));
   console.log('errors:', errs);

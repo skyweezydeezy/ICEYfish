@@ -26,8 +26,8 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.click('#loadDeck');
   await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 });
   await p.waitForTimeout(1500);
-  await p.click('[data-tab=sim]');
-  await p.click('[data-tab=sim]');
+  await p.click('[data-tab=improve]');
+  await p.click('[data-tab=improve]');
 
   // less is more: a header with an ⓘ, a target and one button; the deck's bracket now
   check('the explanation is folded behind the ⓘ next to "Tune to the next bracket"', await p.evaluate(() => { const h = document.querySelector('#nbBox h3'); return !!(h && h.querySelector('.info-tog') && document.querySelector('#nbBox p.hint').classList.contains('folded')); }));
@@ -48,7 +48,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.waitForFunction(t => window.__isf.deckText && window.__isf.deckText !== t, deckA, { timeout: 90000 });
   await p.waitForTimeout(2500);
   check('loading another deck clears the old result (no Apply left)', !(await p.$('#nbAll')) && !(await p.$('.nb-apply')) && (await p.textContent('#nbOut')).trim() === '');
-  await p.click('[data-tab=sim]');
+  await p.click('[data-tab=improve]');
   const other = await p.evaluate(() => window.__isf.deckText);
   await p.evaluate(() => window.__isf.nbTest.apply([0]));
   check('...and Apply on the old result changes nothing', await p.evaluate(t => window.__isf.deckText === t, other));
@@ -57,7 +57,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.click('#loadDeck');
   await p.waitForFunction(t => window.__isf.deckText && window.__isf.deckText !== t, other, { timeout: 90000 });
   await p.waitForTimeout(2000);
-  await p.click('[data-tab=sim]');
+  await p.click('[data-tab=improve]');
   const deckBefore = await p.evaluate(() => ({ text: window.__isf.deckText, cards: window.__isf.cards.reduce((s, c) => s + (c.qty || 1), 0) }));
 
   // Stop: the run ends at once and nothing changes

@@ -1237,6 +1237,7 @@ details.fold > summary:hover b { color: var(--ice-2, #d6f1ff); }
   #tab-sim.active > #simSuggest:has(+ #simWins[hidden]), #tab-sim.active > #simSuggest[hidden] + #simWins { grid-column: 1 / -1; }
   #tab-sim .two-col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #tab-sim .two-col + .card-box { margin-top: 14px; }
+  #tab-improve .card-box + .card-box { margin-top: 14px; }
 
   /* Duel: the game's settings beside Play a friend */
   #tab-duel.active:has(> .rm-box) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; align-items: start; }
@@ -1808,3 +1809,5 @@ body[data-view=table] .hud-recap { flex: none; }
 .vs-more > summary { cursor: pointer; font-weight: 600; }
 .vs-more .vs-more-slot > .card-box { border: 0; box-shadow: none; background: none; padding: 8px 0 0; margin: 0; }
 .mm-opp-note, .ab-opp-note { align-self: center; }
+/* Improve (step 11): nine tabs in the top bar: where the bar is only about 560px wide (iPad landscape, small desktops) the tabs take less padding so all nine fit without scrolling */
+@media (min-width: 701px) and (max-width: 1260px) { .tabs { gap: 1px; } .tab { padding-left: 6px; padding-right: 6px; } }

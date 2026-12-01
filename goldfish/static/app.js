@@ -86,7 +86,8 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     requestAnimationFrame(refit);
     if (t === 'table' && S.deck && !S.game) newTableGame();
     if (t === 'duel') fillMirror();
-    if (t === 'sim') { fillMirror(); renderLabSaved(); renderComboRaise(); }          // recomputes only when the deck or play/draw changed
+    if (t === 'sim') { fillMirror(); renderComboRaise(); }
+    if (t === 'improve') { fillMirror(); renderLabSaved(); }          // recomputes only when the deck or play/draw changed
     if (t === 'sim' && S.sim) renderSim();
     if (t === 'odds' && S.deck) { renderOdds(); renderComboRaise(); }          // the Raise box lives under Combo odds
     dirty();

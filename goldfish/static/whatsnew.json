@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 297,
+      "lines": [
+        "New Improve tab: the Policy lab, Tune to a bracket or goal, Swaps by role and the A/B test now live there, so Simulate is shorter and just shows how your deck performs. Two-faced cards moved to the Build deck view."
+      ]
+    },
+    {
       "v": 296,
       "lines": [
         "Mirror match moved from Simulate into the Duel tab's Matchup (under \"More\"), and the Policy lab and A/B test share one Opponents choice. Your opponent choices are remembered per deck."

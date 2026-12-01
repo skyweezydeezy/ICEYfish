@@ -47,7 +47,7 @@ const DEVS = [
     await noSideScroll('Build');
     // tab names stay one word each
     const tabs = await p.$$eval('.tabs .tab', es => es.map(e => e.innerText.trim()));
-    check(`${name}: the tabs keep their one-word names`, tabs.join(',') === 'Build,Mulligan,Practice,Simulate,Odds,Duel,Pod,Puzzle', tabs.join(','));
+    check(`${name}: the tabs keep their one-word names`, tabs.join(',') === 'Build,Mulligan,Practice,Simulate,Odds,Improve,Duel,Pod,Puzzle', tabs.join(','));
     // top bar: words from 1500px on a PC; icons only elsewhere
     const wide = desk && opts.viewport.width >= 1500;
     const sound = await txt('.topbar .top-sound'), help = await txt('.topbar .tut-help');
