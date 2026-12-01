@@ -2554,7 +2554,7 @@
         if ((rm = line.match(/^destroy target creature if it has mana value (\d+) or less\.?$/i))) { a.spellFx.push({ type: 'removal', how: 'destroy', what: 'creature', mvMax: +rm[1] }); MIR9(); continue; }          // Fatal Push
         if ((rm = line.match(/^destroy that creature if it has mana value (\d+) or less instead if a permanent left the battlefield under your control this turn\.?$/i))) { const f0 = a.spellFx.find(f => f.type === 'removal' && f.mvMax != null); if (f0) { f0.revolt = +rm[1]; MIR9(); continue; } }          // Fatal Push, revolt
         if (/^the owner of target permanent shuffles it into their library, then reveals the top card of their library\. if it's a permanent card, they put it onto the battlefield\.?$/i.test(line)) { a.spellFx.push({ type: 'removal', how: 'warp', what: 'permanent' }); MIR9(); continue; }          // Chaos Warp
-        if (/^starting with you, each player votes for a nonland permanent you don't control\. exile each permanent with the most votes or tied for most votes\.?$/i.test(line)) { a.spellFx.push({ type: 'removal', how: 'exile', what: 'nonland', noTarget: true }); MIR9(); continue; }          // Council's Judgment: they vote with you, so one is exiled
+        if (/^starting with you, each player votes for a nonland permanent you don't control\. exile each permanent with the most votes or tied for most votes\.?$/i.test(line)) { a.spellFx.push({ type: 'removal', how: 'exile', what: 'nonland', noTarget: true, vote: true }); MIR9(); continue; }          // Council's Judgment: CT53: every player votes (castVote), each permanent with the most votes or tied is exiled
         if (/^exile x target creatures\. for each creature exiled this way, its controller creates a 2\/2 green boar creature token\.?$/i.test(line)) { a.spellFx.push({ type: 'swine' }); MIR9(); continue; }          // Curse of the Swine
         if ((rm = line.match(/^each opponent sacrifices an? (nontoken creature|creature token|planeswalker) of their choice\.?$/i))) { a.spellFx.push(Object.assign({ type: 'edict', each: true, n: 1 }, /planeswalker/i.test(rm[1]) ? { pw: true } : /token$/i.test(rm[1]) ? { tokenOnly: true } : { nontoken: true })); MIR9(); continue; }          // Sheoldred's Edict
         if (/^at the beginning of each opponent's upkeep, that player sacrifices a creature of their choice\.?$/i.test(line)) { a.upkeepEdict = true; MIR9(); continue; }          // Sheoldred, Whispering One
@@ -5623,12 +5623,15 @@
   function landLike(g, q) { return q.asLand || (q.card.a.isArtifact && !q.token && !q.phased && tableHas(g, 'statics.artifactLands') && g.battlefield.some(x => x.card.a.statics.artifactLands)); }
   function isCreaturePerm(p) { return (p.card.a.isCreature && !p.asLand && !p.noCreature) || !!p.animated; }          // a manland (Restless Cottage) is a creature while animated
   const splendored = g => !!g.opp && (tableHas(g.opp, 'splendor') && g.opp.battlefield.some(q => q.card.a.splendor));                         // Overwhelming Splendor sits on the other side, enchanting this player
-  const slimeOn = (g, p) => (g.opp && (tableHas(g.opp, 'toxrill') && g.opp.battlefield.some(q => q.card.a.toxrill))) ? p.slime : 0;          // Toxrill: -1/-1 for each slime counter while it is out
+  const toxOwners = g => (g.opp || (g.match && g.match.players) ? otherPlayers(g).filter(o => tableHas(o, 'toxrill') && o.battlefield.some(q => q.card.a.toxrill)) : []);          // CT53: the other players with a Toxrill out (a pod has several)
+  const slimeOn = (g, p) => toxOwners(g).length ? p.slime : 0;          // Toxrill: -1/-1 for each slime counter while it is out
   const SLUG = { type: 'token', n: 1, creature: true, p: 1, t: 1, colors: ['B'], subtypes: ['Slug'], keywords: [], artifact: false, name: 'Slug' };
-  function toxrillEnd(g, ev) {                                                                              // each end step: a slime counter on each creature the Toxrill player does not control
+  function toxrillEnd(g, ev) {                                                                              // each end step (CT53: every player's, table-wide): a slime counter on each creature a Toxrill player does not control
     if (!g.opp || g.dry) return;
-    for (const [me, them] of [[g, g.opp], [g.opp, g]]) {
-      const n = (tableHas(me, 'toxrill') ? me.battlefield.filter(q => q.card.a.toxrill) : []).length; if (!n) continue;
+    const all = (g.match && g.match.players ? g.match.players : [g, g.opp]).filter(x => !x.dead);
+    const owners = all.filter(me => tableHas(me, 'toxrill') && me.battlefield.some(q => q.card.a.toxrill)); if (!owners.length) return;
+    for (const them of all) {
+      const n = owners.filter(me => me !== them).reduce((k, me) => k + me.battlefield.filter(q => q.card.a.toxrill).length, 0); if (!n) continue;
       const cs = them.battlefield.filter(isCreaturePerm); cs.forEach(q => { q.slime = (q.slime || 0) + n; }); touch(them);
       for (const q of cs) if (toughnessOf(them, q) <= 0) { ev.push({ type: 'note', text: `${q.card.name} dies to its slime counters` }); leavePerm(them, q, ev); }
       flushLeaves(them, ev);
@@ -6398,7 +6401,7 @@
     if (dest == null && p.other && p.other.finality > 0) dest = 'exile';          // rules batch 81: a permanent with a finality counter is exiled instead of dying (CR 122.1c)
     if (dest == null && !g.dry && ripOn(g)) dest = 'exile';                                                // Rest in Peace: it is exiled instead of dying
     if (g.trawlerSeen && !g.dry && p.card.a.isArtifact && dest == null && (!p.token || p.card.a.trawler)) scrapTrawl(g, p, ev);
-    if (p.slime && g.opp && !g.dry && dest == null && isCreaturePerm(p)) { const k = (tableHas(g.opp, 'toxrill') ? g.opp.battlefield.filter(q => q.card.a.toxrill) : []).length; if (k) createTokens(g.opp, SLUG, k, ev || [], null); }          // Toxrill: a slimed creature died
+    if (p.slime && g.opp && !g.dry && dest == null && isCreaturePerm(p)) { for (const o of toxOwners(g)) { const k = o.battlefield.filter(q => q.card.a.toxrill).length; if (k) createTokens(o, SLUG, k, ev || [], null); } }          // Toxrill: a slimed creature died
     const hadFly = hasKw(g, p, 'flying');
     p.lastPower = isCreaturePerm(p) ? Math.max(0, powerOf(g, p)) : 0;
     const hadUndying = undyingNow(g, p);          // undying: the keyword, Mikaeus's grant, Cauldron-style grants, read while it is still here
@@ -7856,7 +7859,7 @@
   }
   // In a pod a person chooses the opponent a triggered ability aims at ("target opponent", or "target player" when what it does is
   // done to an opponent: Bojuka Bog, the Desert lands' damage, a mill). The autopilot's pick is the player they are facing.
-  const HOSTILE_FX = new Set(['oppYard', 'millOpp', 'millTarget', 'oppDiscard', 'edict']);
+  const HOSTILE_FX = new Set(['oppYard', 'millOpp', 'millTarget', 'oppDiscard', 'edict', 'chantCast']);
   function trigOpp(g, trig) {
     if (!g.ask || g.dry || g._oppWas || !g.match || !isPod(g) || !trig.fx || !trig.fx.length) return null;
     const t = trig.text || '';
@@ -9919,10 +9922,19 @@
           const t = pickRemovalTarget(g, { what: 'creature', how: 'exile' }); if (!t || answered(g, t, 'exile', source, ev)) break;
           removePerm(g.opp, t); g.opp.phased = (g.opp.phased || []).concat(t); ev.push({ type: 'note', text: `${t.card.name} phases out until its controller's next turn`, source });
         } break;
-        case 'swine': if (g.opp) {          // Curse of the Swine: X of their creatures exiled, a 2/2 Boar each
-          const X = xOfInst(g.lastCast), ts = swineTargets(g).slice(0, X);
-          for (const t of ts) { if (answered(g, t, 'exile', source, ev)) continue; const o = g.opp; leavePerm(o, t, ev, 'exile'); flushLeaves(o, ev); createTokens(o, { type: 'token', n: 1, creature: true, p: 2, t: 2, colors: ['G'], subtypes: ['Boar'], keywords: [], artifact: false, name: 'Boar' }, 1, ev, null); }
-          ev.push({ type: 'note', text: `Curse of the Swine: ${ts.length} creature${ts.length === 1 ? '' : 's'} exiled, a 2/2 Boar for each`, source });
+        case 'swine': if (g.opp && !g.dry) {          // Curse of the Swine (CT53): X target creatures of ANY player, announced as it is cast and checked again on resolution; each exiled creature's controller gets a 2/2 Boar
+          const L = lockRec ? null : tgtLock(g, f), BOAR = { type: 'token', n: 1, creature: true, p: 2, t: 2, colors: ['G'], subtypes: ['Boar'], keywords: [], artifact: false, name: 'Boar' };
+          const legal = q => { const o = holderOf(g, q); return !!o && isCreaturePerm(q) && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
+          let picks = [];
+          if (L) { picks = L.ts.map(x => x.q).filter(q => { const ok = legal(q); if (!ok) ev.push({ type: 'note', text: `${q.card.name} is no longer a legal target`, source }); return ok; }); }
+          else {
+            const X = xOfInst(lockRec ? g._casting : g.lastCast), pool = [g].concat(otherPlayers(g)).flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q))));
+            const best = otherPlayers(g).flatMap(o => o.battlefield.filter(q => legal(q) && creatureValue(o, q) >= 4.5 && !(lockRec && lockRec.taken.has(q))).map(q => ({ q, v: threat(o, g, q) }))).sort((x, y) => y.v - x.v).slice(0, X).map(x => x.q);
+            picks = best; if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'swine', multi: true, pick: X, upTo: true, min: 0, options: pool, def: best, f, source }); if (Array.isArray(pk)) picks = pk.filter(q => pool.includes(q)).slice(0, X); }
+          }
+          if (lockRec) { if (picks.length) { lockRec.map.set(f, { ts: picks.map(q => ({ q })) }); picks.forEach(q => lockRec.taken.add(q)); } break; }
+          let n = 0; for (const t of picks) { const o = holderOf(g, t); if (!o || !o.battlefield.includes(t)) continue; if (!L && o !== g && answered(g, t, 'exile', source, ev)) continue; leavePerm(o, t, ev, 'exile'); flushLeaves(o, ev); createTokens(o, BOAR, 1, ev, null); n++; }
+          ev.push({ type: 'note', text: `Curse of the Swine: ${n} creature${n === 1 ? '' : 's'} exiled, a 2/2 Boar for each`, source });
         } break;
         case 'selective': {          // Selective Obliteration: each player keeps the color that saves the most (and colorless things)
           for (const x of [g].concat(otherPlayers(g))) { const c = selectiveColor(g, x), ls = x.battlefield.filter(q => selectiveHit(x, q, c)); ls.forEach(q => leavePerm(x, q, ev, 'exile')); flushLeaves(x, ev); ev.push({ type: 'note', text: `${x === g ? 'You choose' : 'The other player chooses'} ${c || 'a color'}: ${ls.length} exiled`, source }); }
@@ -11231,10 +11243,19 @@
           const ls = x.battlefield.filter(q => colorsOf(x, q.card).length > 0); ls.forEach(q => sacPerm(x, q, ev)); flushLeaves(x, ev);
           ev.push({ type: 'note', text: `${x === g ? 'You' : 'The other player'}: ${ls.length} colored permanent${ls.length === 1 ? '' : 's'} sacrificed`, source });
         } break;
-        case 'keepOneEach': for (const x of (f.who === 'opp' ? [] : [g]).concat(otherPlayers(g))) {          // Cataclysm, Liliana's -9: one artifact, creature, enchantment, land (and planeswalker) kept, the best of each
-          const keep = keepOneSet(g, x, f);
-          const ls = x.battlefield.filter(q => !keep.has(q)); ls.forEach(q => sacPerm(x, q, ev)); flushLeaves(x, ev);
-          ev.push({ type: 'note', text: `${x === g ? 'You keep' : 'The other player keeps'} ${keep.size}, ${ls.length} sacrificed`, source });
+        case 'keepOneEach': {          // Cataclysm, Liliana's -9: one artifact, creature, enchantment, land (and planeswalker) kept, the best of each. CT53: every player chooses first, then everyone sacrifices (simultaneous), a seated player chooses
+          const plan = [];
+          for (const x of (f.who === 'opp' ? [] : [g]).concat(otherPlayers(g))) {
+            const keep = keepOneSet(g, x, f);
+            if (x.ask && !x.dry) {
+              const tys = ['artifact', 'creature', 'enchantment', 'land'].concat(f.who === 'opp' ? ['planeswalker'] : []), is = (q, ty) => ty === 'creature' ? isCreaturePerm(q) : ty === 'land' ? q.asLand : ty === 'artifact' ? q.card.a.isArtifact : ty === 'enchantment' ? q.card.a.isEnchantment : q.card.a.isPlaneswalker;
+              const mine = new Set(); for (const ty of tys) { const opts = x.battlefield.filter(q => is(q, ty)); if (!opts.length) continue; const def = opts.find(q => keep.has(q)) || opts[0]; const pk = opts.length > 1 ? decide(x, { kind: 'target', what: 'keepOne', ty, options: opts, def, source: source && source.card ? source : null }) : def; mine.add(pk && opts.includes(pk) ? pk : def); }
+              keep.clear(); mine.forEach(q => keep.add(q));
+            }
+            plan.push({ x, keep });
+          }
+          for (const { x, keep } of plan) { const ls = x.battlefield.filter(q => !keep.has(q)); ls.forEach(q => sacPerm(x, q, ev)); ev.push({ type: 'note', text: `${x === g ? 'You keep' : 'The other player keeps'} ${keep.size}, ${ls.length} sacrificed`, source }); }
+          for (const { x } of plan) flushLeaves(x, ev);
         } break;
         case 'decree': for (const x of [g].concat(otherPlayers(g))) {          // Decree of Annihilation: artifacts, creatures, lands, graveyards and hands, every player's
           const ls = x.battlefield.filter(q => q.asLand || isCreaturePerm(q) || q.card.a.isArtifact); ls.forEach(q => leavePerm(x, q, ev, 'exile')); flushLeaves(x, ev);
@@ -19675,7 +19696,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   //
   const lockableD = f => f.type === 'goad' || f.type === 'hostage' || f.type === 'fiendHunter' || f.type === 'drakeSwap' || f.type === 'totemSwap' || (f.type === 'stealOne' && !f.mvX);          // goad, stealOne (without mvX), threaten, hostage, fiendHunter, drakeSwap / totemSwap / gateExile / breathFury
   //
-  const lockableE = f => f.type === 'protColor' || f.type === 'animateLands' || f.type === 'cantBlockOne' || f.type === 'targetDrain' || f.type === 'unlessSacDisc' || f.type === 'knackGrant' || f.type === 'divideX' || f.type === 'courtCopy' || f.type === 'blightLand' || f.type === 'untapPerms' || f.type === 'untapAnother' || f.type === 'tapMany' || f.type === 'untapTargets' || f.type === 'becomeArtifact' || f.type === 'skate' || f.type === 'domeCopy' || (f.type === 'animateArtifacts' && !!f.one) || (f.type === 'copyToken' && !!f.target && !f.self);          // (mirrorCopy is left out: it is a replacement as the artifact enters, not a target) untapPerms, untapAnother, becomeArtifact, animateArtifacts, skate, mirrorCopy, copyToken, domeCopy
+  const lockableE = f => f.type === 'protColor' || f.type === 'animateLands' || f.type === 'cantBlockOne' || f.type === 'targetDrain' || f.type === 'unlessSacDisc' || f.type === 'swine' || f.type === 'knackGrant' || f.type === 'divideX' || f.type === 'courtCopy' || f.type === 'blightLand' || f.type === 'untapPerms' || f.type === 'untapAnother' || f.type === 'tapMany' || f.type === 'untapTargets' || f.type === 'becomeArtifact' || f.type === 'skate' || f.type === 'domeCopy' || (f.type === 'animateArtifacts' && !!f.one) || (f.type === 'copyToken' && !!f.target && !f.self);          // (mirrorCopy is left out: it is a replacement as the artifact enters, not a target) untapPerms, untapAnother, becomeArtifact, animateArtifacts, skate, mirrorCopy, copyToken, domeCopy
   //
   const lockableF = f => f.type === 'yardExileOne' || f.type === 'yardBottom' || f.type === 'bounceUp' || f.type === 'reanimAura';          // graveyard and other non-battlefield targets: yardExileOne, yardBottom, sozinReanimate, deathReturn, returnOwn, bounceUp
   //
@@ -19733,7 +19754,21 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (g.opp && !out.some(x => x.kind === 'player') && a.isInstantSorcery && /\btarget (opponent|player)\b/i.test(inst.card.oracle_text || '') && (a.spellFx || []).some(f => HOSTILE_FX.has(f.type) || f.type === 'drain' || (f.type === 'damage' && !f.any))) out.push({ kind: 'player', pid: g.opp.pid });
     return out;
   }
+  // CT53: Council's Judgment: starting with the caster, each player votes for a nonland permanent the caster does not control (nothing is targeted); each permanent with the most votes or tied is exiled.
+  // The autopilot caster votes for the best permanent; an opponent goes along with the leader (a tie would cost them more); a seated person chooses.
+  function councilJudgment(g, f, source, ev) {
+    if (g.dry) return;
+    const holders = otherPlayers(g).filter(o => !o.dead), cands = []; for (const o of holders) for (const q of o.battlefield) if (!q.asLand && !q.phased) cands.push(q);
+    if (!cands.length) { ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Vote'}: no nonland permanent to vote for`, source }); return; }
+    const owner = q => holders.find(o => o.battlefield.includes(q)) || g.opp;
+    const best = cands.slice().sort((x, y) => threat(owner(y), g, y) - threat(owner(x), g, x))[0];
+    const r = castVote(g, source, ev, { options: cands, why: "Council's Judgment", auto: (v, gg, votes) => votes.length ? votes[0].option : best });
+    const tally = new Map(); for (const v of r.votes) tally.set(v.option, (tally.get(v.option) || 0) + 1);
+    const top = Math.max(0, ...tally.values()), gone = [...tally].filter(([, n]) => n === top).map(([q]) => q);
+    for (const q of gone) { const o = owner(q); if (!o.battlefield.includes(q)) continue; ev.push({ type: 'note', text: `Exiled ${q.card.name} (${top} vote${top === 1 ? '' : 's'})`, source }); if (source && source.card && source.card.a.linkReturn && !q.token && q.inst && !q.card.commander) (source.linked = source.linked || []).push({ inst: q.inst, owner: q.owner || o, how: source.card.a.linkReturn }); leavePerm(o, q, ev, 'exile'); flushLeaves(o, ev); }
+  }
   function doRemoval(g, f, source, ev) {
+    if (f.vote) { if (!lockRec) councilJudgment(g, f, source, ev); return; }
     if (f.metal && g.battlefield.filter(q => artOn(g, q)).length < 3) return;          // Dispatch: metalcraft
     const L = lockRec ? null : tgtLock(g, f);
     let t = L ? L.t : pickRemovalTarget(g, f);
@@ -21424,7 +21459,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const dflt = vapor ? g.battlefield.some(q => !q.asLand && threat(g, d, q) > 2) && lands.length > 2 : g.hand.length > 0;
       const yes = d.ask && !d.dry ? decide(d, { kind: 'protect', options: [vapor ? 'Sacrifice a land and copy' : 'Copy'], def: dflt ? (vapor ? 'Sacrifice a land and copy' : 'Copy') : null, optional: true, why: `Copy ${name} with a new target`, source: source || null }) != null : dflt;
       if (!yes) { ev.push({ type: 'chain', phase: 'decline', text: `${who(d)} ${d === g0 ? 'may copy' : 'may copy'} ${name} but ${d === g0 ? 'do' : 'does'} not` }); return; }
-      if (vapor) sacPerm(d, lands[0], ev);
+      if (vapor) { let ls = lands[0]; if (d.ask && !d.dry && lands.length > 1) ls = decide(d, { kind: 'sacrifice', what: 'land', options: lands, def: ls, ability: name, source: source || null }) || ls; sacPerm(d, ls, ev); }          // CT53: a person chooses the land to sacrifice
       ev.push({ type: 'chain', phase: 'pay', player: d, text: `${who(d)} ${vapor ? (d === g0 ? 'sacrifice' : 'sacrifices') + ' a land and ' : ''}${d === g0 ? 'copy' : 'copies'} ${name}, aimed at ${g === g0 ? 'you' : 'the opponent'}`, source });
       chainCopy(d, f, null, ev, depth + 1, g0, name);
     } finally { d.opp = o0; }
