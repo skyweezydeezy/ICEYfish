@@ -2,8 +2,6 @@ Ainok Strike Leader: Sacrifice ~: Creature tokens you control gain indestructibl
 Applejack: Family Gathering — At the beginning of your end step, put a 
 Avatar Kyoshi, Earthbender: During your turn, ~ has hexproof.
 Aven Interrupter: When ~ enters, exile target spell. It becomes plotted.
-Borne Upon a Wind: You may cast spells this turn as though they had flash.
-Dauthi Voidwalker: If a card would be put into an opponent's graveyard from any
 Discord, Lord of Disharmony: At the beginning of your end step, choose a random nonland M
 Fluttershy: {1}, {T}: Put a +1/+1 counter on each creature with a tail t
 Karn Liberated: −14: Restart the game, leaving in exile all non-Aura permane
@@ -13,7 +11,6 @@ Nightmare Moon // Princess Luna: When ~ transforms into ~, choose up to six card
 Nightmare Moon // Princess Luna: {6}: Transform ~. Anypony may activate this ability or help 
 Pinkie Pie: Whenever you cast a spell with a smile in its art, create a 
 Rarity: {1}, {T}, Reveal a My Little Pony® toy you own: Until end of
-Shadowspear: {1}: Permanents your opponents control lose hexproof and ind
 Song of the Dryads: Enchanted permanent is a colorless Forest land.
 Worldgorger Dragon: When ~ enters, exile all other permanents you control.
 Kopala, Warden of Waves: Spells your opponents cast that target a Merfolk you control
