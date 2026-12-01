@@ -142,6 +142,7 @@
   const TARGET_WORDS = {
     channel: ['channel: choose the attacking creature', 'Choose the attacking creature that takes 4 damage (damage is marked: a bigger creature survives it).'],
     redirect: ['choose the new target', 'Choose the new target for the spell or ability (a legal target on the other side of the table).'],
+    shrink: ['choose the creature', 'Choose the creature that gets +3/-3 until end of turn. It dies if its toughness drops to 0 or less.'],
     swine: ['choose the creatures to exile', 'Choose up to X target creatures (any player\'s): each is exiled, and its controller creates a 2/2 green Boar. The targets are chosen as the spell is cast.'],
     keepOne: ['choose the permanent to keep', 'Choose the permanent you keep of this type (one permanent may count for two types); you sacrifice every permanent you do not keep.'],
     florian: ['exile which card?', 'Look at the top cards of your library (as many as the life your opponents lost this turn): exile one, you may play it this turn; the rest go to the bottom in a random order.'],
@@ -168,6 +169,7 @@
     tapSeq2: ['second target', 'Choose the second target: another permanent, not the first one.'],
     animateLands: ['untap and animate which lands?', 'Choose the land(s) you control that untap and become creatures until end of turn (they are still lands). Up to the number the card names.'],
     cantBlock: ['which creature can\'t block?', 'Choose the creature that can\'t block this turn.'],
+    korHaven: ['prevent the damage of which attacker?', 'Choose an attacking creature: all combat damage it would deal this turn is prevented. It costs {1}{W} and tapping Kor Haven.'],
     maze: ['untap which attacking creature?', 'Choose an attacking creature: it untaps and all combat damage dealt to and by it is prevented this turn. Tapping the land is the cost (none to keep it untapped).'],
     recon: ['remove which attackers from combat?', 'Choose attacking creatures you control (none is allowed): each is removed from combat and untaps, for {0} each.'],
     evidence: ['collect evidence: exile which cards?', 'Choose cards from your graveyard with total mana value equal to or greater than the number shown: they are exiled as the cost.'],

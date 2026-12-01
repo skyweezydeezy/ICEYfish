@@ -23,3 +23,4 @@ Kopala, Warden of Waves: Spells your opponents cast that target a Merfolk you co
 Kopala, Warden of Waves: Abilities your opponents activate that target a Merfolk you 
 Mindslaver: {4}, {T}, Sacrifice ~: You control target player during that
 Emrakul, the Promised End: When you cast ~, you gain control of target opponent during 
+Terror of the Peaks: Spells your opponents cast that target ~ cost an additional 
