@@ -25,7 +25,7 @@ const PLAIN = ['20 Grizzly Bears', '20 Forest'].join('\n');
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto('http://127.0.0.1:8800/');
     const load = async text => { await p.evaluate(() => { window.__isf.deck = null; }); await p.fill('#deckText', text); await p.click('#loadDeck'); await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 }); await p.waitForTimeout(1500); };
-    await p.selectOption('#optFormat', '60').catch(() => {});
+    await p.selectOption('#optFormat', '60', { force: true }).catch(() => {});
     await load(COMBO);
     await p.$eval('#deckCombos', e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(300);
     check(`${name}: the Build tab shows "Combos and win conditions"`, await p.$eval('#deckCombos', e => !e.hidden && /Combos and win conditions/.test(e.querySelector('h2').textContent)));
@@ -50,7 +50,7 @@ const PLAIN = ['20 Grizzly Bears', '20 Forest'].join('\n');
 
     check(`${name}: the Commander Spellbook combos the goldfish counts are handed to the simulation`, await p.evaluate(() => Array.isArray(window.__isf.bookCombos) && window.__isf.bookCombos.every(c => c.goldfish && c.cards.length)));
     // Simulate: how the games were won
-    await p.fill('#optN', '300');
+    await p.fill('#optN', '300', { force: true });
     await p.click('.tab[data-tab="sim"]'); await p.click('#runSim');
     await p.waitForFunction(() => window.__isf.sim && !window.__isf.busy, null, { timeout: 120000 }); await p.waitForTimeout(500);
     const head = await p.$eval('#winList .sg summary', e => e.textContent);

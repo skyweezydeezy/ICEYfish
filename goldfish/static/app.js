@@ -554,10 +554,10 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const cm = cs => (cs || []).filter(c => c.commander).map(c => c.name).sort().join('|');
     return cm(prev) !== cm(next) || both / Math.max(a.size, b.size, 1) < 0.8;          // another commander, or fewer than 80% of the cards in common
   }
-  const BUILD_DEFAULT_OPEN = new Map([...document.querySelectorAll('#tab-deck details')].map(d => [d, d.open]));
+  const BUILD_DEFAULT_OPEN = new Map([...document.querySelectorAll('#tab-deck details, #settingsPanel details')].map(d => [d, d.open]));
   function resetBuildView() {
     const tab = $('#tab-deck'); if (!tab) return;
-    BUILD_DEFAULT_OPEN.forEach((open, d) => { d.open = open; });
+    BUILD_DEFAULT_OPEN.forEach((open, d) => { d.open = open; });          // includes the folds in the settings gear panel
     tab.querySelectorAll('.card-box[data-fold]').forEach(box => { const hd = box.querySelector(':scope > .box-head, :scope > h2'); box.classList.toggle('box-closed', !!hd && shutByDefault((hd.querySelector('h2') || hd).textContent.trim())); });
     tab.querySelectorAll('.info-tog.on').forEach(t => t.click());          // every ⓘ hint folded again
     const gaps = $('#covOnlyGaps'); if (gaps) gaps.checked = true;          // the filters and search boxes of the tab (the tag search is cleared by foldTags)
@@ -1032,6 +1032,15 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   $('#dmClose').addEventListener('click', closeManager);
   dm.addEventListener('click', e => { if (e.target === dm) closeManager(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && dm.classList.contains('show')) closeManager(); });
+  // Settings gear (audit step 8): the Goldfish rules and Display boxes live in #settingsPanel (same nodes, same ids), opened from the top bar
+  const sp = $('#settingsPanel');
+  function openSettings() { sp.classList.add('show'); document.body.classList.add('modal-open'); $('#settingsGear').setAttribute('aria-expanded', 'true'); }
+  function closeSettings() { sp.classList.remove('show'); if (!document.querySelector('.modal.show')) document.body.classList.remove('modal-open'); $('#settingsGear').setAttribute('aria-expanded', 'false'); }
+  $('#settingsGear').addEventListener('click', () => (sp.classList.contains('show') ? closeSettings() : openSettings()));
+  $('#spClose').addEventListener('click', closeSettings);
+  sp.addEventListener('click', e => { if (e.target === sp) closeSettings(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sp.classList.contains('show')) closeSettings(); });
+  window.__isfSettings = { open: openSettings, close: closeSettings };
   $('#dmSaveCurrent').addEventListener('click', () => { $('#saveDeck').click(); setTimeout(renderManager, 50); });
   $('#dmExportAll').addEventListener('click', () => {
     const all = getDecks();

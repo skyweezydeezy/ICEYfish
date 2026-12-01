@@ -38,6 +38,7 @@
   <div id="mirrorStatus" class="status-pill">checking card data…</div>
   <button id="appVersion" class="status-pill app-ver" type="button" hidden title="ICEYfish version"></button>
   <button class="ghost open-sound top-sound" title="Music and sound effects"><span class="sound-ic">🔊</span><span class="dk"> Sound</span></button>
+  <button id="settingsGear" class="ghost top-gear" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settingsPanel" title="Settings: format, game rules and display"><span class="gear-ic" aria-hidden="true">⚙</span><span class="dk"> Settings</span></button>
   <button class="ghost fs-btn" type="button" hidden title="Full screen on or off" aria-label="Full screen">⛶<span class="dk"> Full screen</span></button>
   <button class="ghost focus-leave" type="button" title="Leave the table: back to this tab's settings">⚙<span class="bl"> Settings</span></button>
 </header>
@@ -61,40 +62,7 @@
         <div id="deckSpeed" class="deck-speed" hidden><span class="ds-line"></span> <button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
           <p class="hint folded">The earliest turn this deck won in ICEYfish's goldfish games (the best case), and the share of games won by turn 2, 3 and 4. They come from the deck's last check; the median kill turn is in the deck menu.</p></div>
 <div id="deckMsgs"></div>
-        <details class="settings" open>
-          <summary>Goldfish rules</summary>
-          <div class="grid2">
-            <label>Format
-              <select id="optFormat"><option value="commander">Commander (40 life, free mull)</option><option value="60">60-card (20 life)</option></select></label>
-            <label>Turns to simulate <input id="optTurns" type="number" min="3" max="20" value="10"></label>
-            <label class="check"><input id="optOnPlay" type="checkbox"> On the play (skip T1 draw)</label>
-            <label class="check"><input id="optCmdrFirst" type="checkbox" checked> Prioritize casting commander</label>
-            <label>Opponent life <input id="optLife" type="number" min="1" max="200" value="40"></label>
-            <label>Games per simulation <input id="optN" title="2,000 games: every percentage is within about ±2 points of the true value (95% of the time). More games are more precise but slower: 5,000 → ±1.4, 10,000 → ±1." type="number" min="200" max="50000" step="100" value="2000"></label>
-          </div>
-          <details id="moreRules" class="settings-more">
-            <summary>More rules</summary>
-            <div class="grid2">
-              <label title="Your life when the game starts. In Duel and Pod every player starts with it.">Starting life <input id="optMyLife" type="number" min="1" max="200" value="40"></label>
-              <label class="check" title="Duel, Pod and Play a friend: 90 seconds for each of your first 5 turns and 60 after that. When the time runs out the turn ends. Against a friend, the player who invites decides."><input id="optTurnTimer" type="checkbox" checked> Turn timer</label>
-              <label class="check" title="Nobody discards down to seven at the end of the turn"><input id="optNoMaxHand" type="checkbox"> No maximum hand size</label>
-            </div>
-            <div class="row"><button id="optReset" class="ghost" type="button" title="Every rule back to its default for the chosen format">Reset rules to defaults</button></div>
-          </details>
-        </details>
-        <details id="displaySettings" class="settings">
-          <summary>Display</summary>
-          <div class="grid2">
-            <label title="How a tab appears when you switch to it">Tab switch
-              <select id="dispFade"><option value="smooth">Smooth fade</option><option value="quick">Quick fade</option><option value="off">Instant</option></select></label>
-            <label title="How the built-in decks are ordered in every deck menu. The bracket is the official Commander Bracket filed on each deck">Deck order
-              <select id="dispDeckOrder"><option value="bracket">Bracket</option><option value="color-bracket">Color, then bracket</option><option value="color">Color</option></select></label>
-            <label class="check" title="When you pay a cost in Practice, Duel, Pod or Play a friend, pick which lands, mana creatures, Treasures and floating mana pay, and the colour each makes. Off: nothing is asked and the payment that wastes no mana is made for you."><input id="dispPayChoose" type="checkbox" checked> Choose how I pay mana</label>
-            <label title="Smart: you are stopped only when you hold something you can cast or use right now, at the moments it could matter. At every step: you are asked at each step of every turn (slow, but complete). Never: you are not stopped, and the game plays on without asking.">Stop to respond
-              <select id="dispStop"><option value="smart">Smart</option><option value="never">At every step</option><option value="always">Never</option></select></label>
-            <label class="check" title="Off by default. A rules line the engine can't read is compared with the lines it can, and played like the closest one if it is a close match. The guess can be wrong: it is marked 'guessed' with how sure it is, the card stays on the Teach list, and simulations and rankings never use it."><input id="dispFuzzy" type="checkbox"> Guess unknown rules</label>
-          </div>
-        </details>
+        <p class="hint settings-pointer">Settings (format, game rules, display) are in the ⚙ gear at the top.</p>
       </div>
       <div class="deck-view">
         <div id="deckTiles" class="tiles"></div>
@@ -419,6 +387,47 @@
     </div>
   </div>
 </footer>
+
+<div id="settingsPanel" class="modal settings-panel" role="dialog" aria-modal="true" aria-labelledby="spTitle">
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="spTitle">Settings</h2><button id="spClose" class="ghost" type="button" aria-label="Close settings">✕<span class="dk"> Close</span></button></div>
+    <p class="hint">They apply to every tab and are remembered on this device.</p>
+        <details class="settings" open>
+          <summary>Goldfish rules</summary>
+          <div class="grid2">
+            <label>Format
+              <select id="optFormat"><option value="commander">Commander (40 life, free mull)</option><option value="60">60-card (20 life)</option></select></label>
+            <label>Turns to simulate <input id="optTurns" type="number" min="3" max="20" value="10"></label>
+            <label class="check"><input id="optOnPlay" type="checkbox"> On the play (skip T1 draw)</label>
+            <label class="check"><input id="optCmdrFirst" type="checkbox" checked> Prioritize casting commander</label>
+            <label>Opponent life <input id="optLife" type="number" min="1" max="200" value="40"></label>
+            <label>Games per simulation <input id="optN" title="2,000 games: every percentage is within about ±2 points of the true value (95% of the time). More games are more precise but slower: 5,000 → ±1.4, 10,000 → ±1." type="number" min="200" max="50000" step="100" value="2000"></label>
+          </div>
+          <details id="moreRules" class="settings-more">
+            <summary>More rules</summary>
+            <div class="grid2">
+              <label title="Your life when the game starts. In Duel and Pod every player starts with it.">Starting life <input id="optMyLife" type="number" min="1" max="200" value="40"></label>
+              <label class="check" title="Duel, Pod and Play a friend: 90 seconds for each of your first 5 turns and 60 after that. When the time runs out the turn ends. Against a friend, the player who invites decides."><input id="optTurnTimer" type="checkbox" checked> Turn timer</label>
+              <label class="check" title="Nobody discards down to seven at the end of the turn"><input id="optNoMaxHand" type="checkbox"> No maximum hand size</label>
+            </div>
+            <div class="row"><button id="optReset" class="ghost" type="button" title="Every rule back to its default for the chosen format">Reset rules to defaults</button></div>
+          </details>
+        </details>
+        <details id="displaySettings" class="settings">
+          <summary>Display</summary>
+          <div class="grid2">
+            <label title="How a tab appears when you switch to it">Tab switch
+              <select id="dispFade"><option value="smooth">Smooth fade</option><option value="quick">Quick fade</option><option value="off">Instant</option></select></label>
+            <label title="How the built-in decks are ordered in every deck menu. The bracket is the official Commander Bracket filed on each deck">Deck order
+              <select id="dispDeckOrder"><option value="bracket">Bracket</option><option value="color-bracket">Color, then bracket</option><option value="color">Color</option></select></label>
+            <label class="check" title="When you pay a cost in Practice, Duel, Pod or Play a friend, pick which lands, mana creatures, Treasures and floating mana pay, and the colour each makes. Off: nothing is asked and the payment that wastes no mana is made for you."><input id="dispPayChoose" type="checkbox" checked> Choose how I pay mana</label>
+            <label title="Smart: you are stopped only when you hold something you can cast or use right now, at the moments it could matter. At every step: you are asked at each step of every turn (slow, but complete). Never: you are not stopped, and the game plays on without asking.">Stop to respond
+              <select id="dispStop"><option value="smart">Smart</option><option value="never">At every step</option><option value="always">Never</option></select></label>
+            <label class="check" title="Off by default. A rules line the engine can't read is compared with the lines it can, and played like the closest one if it is a close match. The guess can be wrong: it is marked 'guessed' with how sure it is, the card stays on the Teach list, and simulations and rankings never use it."><input id="dispFuzzy" type="checkbox"> Guess unknown rules</label>
+          </div>
+        </details>
+  </div>
+</div>
 
 <div id="deckManager" class="modal" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
   <div class="modal-card">

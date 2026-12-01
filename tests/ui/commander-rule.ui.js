@@ -119,22 +119,22 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     await p.unroute('**/decks/' + encodeURIComponent(withPol.file)); }
   await load(frodo);
   // 6. switching Format to Commander re-checks the deck that is loaded
-  await p.selectOption('#optFormat', '60');
+  await p.selectOption('#optFormat', '60', { force: true });
   r = await load(['24 Forest', '24 Mountain', '12 Llanowar Elves'].join('\n'));
-  await p.selectOption('#optFormat', 'commander'); await p.waitForTimeout(300);
+  await p.selectOption('#optFormat', 'commander', { force: true }); await p.waitForTimeout(300);
   { const f = await p.evaluate(() => ({ fmt: document.querySelector('#optFormat').value, msg: document.querySelector('#deckMsgs').textContent }));
     check('switching to Commander with a 60-card deck loaded: the rule\'s message, and the format stays 60-card', f.fmt === '60' && rule(f.msg), JSON.stringify(f).slice(0, 160)); }
   // switching to Commander runs the commander guess, as loading does: an unmarked 100-card list stays on Commander
-  await p.selectOption('#optFormat', '60');
+  await p.selectOption('#optFormat', '60', { force: true });
   r = await load(frodo.replace('// COMMANDER\n', ''));
-  await p.selectOption('#optFormat', 'commander'); await p.waitForTimeout(300);
+  await p.selectOption('#optFormat', 'commander', { force: true }); await p.waitForTimeout(300);
   { const f = await p.evaluate(() => ({ fmt: document.querySelector('#optFormat').value, cmdr: window.__isf.deck.commanders.map(i => i.card.name).join('+'), msg: document.querySelector('#deckMsgs').textContent }));
     check('switching to Commander with an unmarked 100-card list: the commander is guessed and the format stays Commander', f.fmt === 'commander' && f.cmdr && !/Not loaded/.test(f.msg), JSON.stringify(f).slice(0, 160)); }
   // non-Commander: a 60-card list
-  await p.selectOption('#optFormat', '60');
+  await p.selectOption('#optFormat', '60', { force: true });
   r = await load(sixty);
   check('a 60-card list loads with the format on 60-card', r.loaded && !rule(r.msg), r.msg.slice(0, 80));
-  r = await load(frodo); await p.selectOption('#optFormat', 'commander');
+  r = await load(frodo); await p.selectOption('#optFormat', 'commander', { force: true });
   await p.evaluate(() => { document.querySelector('#deckMsgs').innerHTML = ''; });
   // built-in decks: every one is 100 cards with one or two commanders, so they load without the message (all 42, from their files)
   const bad = (idx.decks || idx).filter(d => { const e = Source.parseDecklist(fs.readFileSync(path.join(D, d.file), 'utf8')), n = e.reduce((s, c) => s + c.qty, 0), c = e.filter(x => x.commander).length; return !(c >= 1 && c <= 2 && (n === 100 || /^\s*\/\/\s*specialty\b/im.test(fs.readFileSync(path.join(D, d.file), 'utf8')))); });
@@ -150,7 +150,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.reload(); await p.waitForFunction(() => document.body.dataset.restored === '1', null, { timeout: 120000 }); await p.waitForTimeout(500);
   { const back = await p.evaluate(() => ({ deck: !!window.__isf.deck, n: (window.__isf.cards || []).reduce((s, c) => s + c.qty, 0) })); check('a remembered 99-card deck from before the rule comes back after a reload', back.deck && back.n === 99, JSON.stringify(back)); }
   // a deck link opened at startup is checked against the saved format: a 60-card link, saved format 60-card, is not refused
-  await p.selectOption('#optFormat', '60'); await load(frodo); await p.waitForTimeout(1500);
+  await p.selectOption('#optFormat', '60', { force: true }); await load(frodo); await p.waitForTimeout(1500);
   const sixtyLink = 'http://127.0.0.1:8800/?link=1#deck=p.' + Buffer.from(['24 Forest', '24 Mountain', '12 Llanowar Elves'].join('\n')).toString('base64url') + '&name=Sixty';
   await p.goto(sixtyLink); await p.waitForFunction(() => document.body.dataset.restored === '1', null, { timeout: 120000 }); await p.waitForTimeout(1500);
   { const f = await p.evaluate(() => ({ fmt: document.querySelector('#optFormat').value, seen: !!window.__ruleSeen, saved: Object.keys(JSON.parse(localStorage.getItem('gf_decks') || '{}')) }));
@@ -161,11 +161,11 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   { const f = await p.evaluate(() => ({ fmt: document.querySelector('#optFormat').value, seen: !!window.__ruleSeen }));
     check('settings saved by an older version: the saved 60-card format is not restored, so the 60-card link meets the Commander rule', f.fmt === 'commander' && f.seen, JSON.stringify(f)); }
   // T-065: the deck link opened at startup is the deck that is loaded (the remembered deck does not load over it)
-  await p.selectOption('#optFormat', '60'); await load(frodo); await p.waitForTimeout(1500);
+  await p.selectOption('#optFormat', '60', { force: true }); await load(frodo); await p.waitForTimeout(1500);
   await p.goto(sixtyLink.replace('?link=1', '?link=3').replace('name=Sixty', 'name=SixtyThree')); await p.waitForFunction(() => document.body.dataset.restored === '1', null, { timeout: 120000 }); await p.waitForTimeout(2500);
   { const n = await p.evaluate(() => (window.__isf.cards || []).reduce((s, c) => s + c.qty, 0)); check('a deck link opened at startup wins: the remembered deck does not load over it', n === 60, 'cards ' + n); }
   // T-065: a built-in picked, then Load deck on it again: the menu keeps naming it, so a refused deck puts it back
-  await p.selectOption('#optFormat', 'commander');
+  await p.selectOption('#optFormat', 'commander', { force: true });
   await p.selectOption('#savedDecks', first);
   await p.waitForFunction(() => window.__isf.deck, null, { timeout: 120000 }); await p.waitForTimeout(500);
   await p.click('#loadDeck'); await p.waitForFunction(() => !document.querySelector('#loadDeck').disabled, null, { timeout: 120000 }); await p.waitForTimeout(500);

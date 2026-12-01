@@ -96,7 +96,7 @@
     const NOT = new Set(['deckText', 'savedDecks', 'tSpeed', 'dmFile', 'dmAutoSave']);
     function controls() {
       const out = [];
-      document.querySelectorAll('main .panel').forEach(panel => {
+      document.querySelectorAll('main .panel, #settingsPanel').forEach(panel => {          // the settings gear panel sits outside main but holds the rule and Display controls
         const seen = {};
         panel.querySelectorAll('input, select, textarea').forEach(el => {
           if (el.type === 'file' || el.type === 'button' || NOT.has(el.id) || el.closest('.vs-game, .table, .speed')) return;
@@ -115,7 +115,7 @@
       return true;
     }
     // the sections you opened or closed that are part of the page itself (not the folds of a report, which is drawn again each time)
-    const sections = () => [...document.querySelectorAll('main details')].filter(d => !d.closest('.sg, .fold-body, .vs-game, .table')).map((d, i) => [d.id || (d.closest('.panel') || {}).id + ' ' + i, d]);
+    const sections = () => [...document.querySelectorAll('main details, #settingsPanel details')].filter(d => !d.closest('.sg, .fold-body, .vs-game, .table')).map((d, i) => [d.id || (d.closest('.panel, #settingsPanel') || {}).id + ' ' + i, d]);
 
     let restoring = true, timer = null, running = null;
     let buildReset = false; window.addEventListener('isf-build-reset', () => { buildReset = true; });          // app.js: a different deck went into the Build tab (only the view resets; saved data and settings stay)
