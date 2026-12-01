@@ -49,7 +49,7 @@ const shot = process.env.VERSUS_SHOTS;
     throw new Error('timed out waiting for the game');
   };
   const tabs = await p.$$eval('.tab:not([hidden])', ts => ts.map(t => t.textContent.trim()));          // the Puzzle tab is back (T-115)
-  check('the tab bar has one word per tab, ending Pod and Puzzle (T-115)', tabs.length === 8 && tabs.join(' ') === 'Build Mulligan Practice Simulate Odds Duel Pod Puzzle' && tabs.every(t => !/\s/.test(t)), tabs.join(' | '));
+  check('the tab bar has one word per tab, ending Versus and Puzzle (T-115)', tabs.length === 8 && tabs.join(' ') === 'Build Mulligan Practice Simulate Odds Improve Versus Puzzle' && tabs.every(t => !/\s/.test(t)), tabs.join(' | '));
 
   // ---- 1v1, you play ----
   await p.click('[data-tab=duel]');
@@ -199,7 +199,7 @@ const shot = process.env.VERSUS_SHOTS;
   check('a sample game can be replayed as a log', (await p.$$('#tab-duel .vs-slog .vs-line')).length > 4);
 
   // ---- pod ----
-  await p.click('[data-tab=pod]');
+  await p.click('[data-tab=duel]').then(() => p.click('#tab-duel .vs-mode[data-mode=pod]'));
   check('Pod: three opponent menus', (await p.$$('#tab-pod .vs-opp')).length === 3);
   check('Pod: every opponent starts on a random built-in deck', await p.$$eval('#tab-pod .vs-opp', es => es.every(e => e.value === 'random')));
   for (const sel of await p.$$('#tab-pod .vs-opp')) await sel.selectOption('');

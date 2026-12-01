@@ -83,7 +83,7 @@ const MEASURE = function (arg) {
     await p.goto(BASE); await p.waitForTimeout(500);
     await p.fill('#deckText', frodo); await p.click('#loadDeck');
     await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 }); await p.waitForTimeout(1200);
-    const tab = async t => { await p.evaluate(t => document.querySelector(`.tab[data-tab="${t}"]`).click(), t); await p.waitForTimeout(700); };
+    const tab = async t => { await p.evaluate(t => t === 'pod' ? window.__isfShowTab('pod') : document.querySelector(`.tab[data-tab="${t}"]`).click(), t); await p.waitForTimeout(700); };
     const run = async (label, panel) => {
       const r = await p.evaluate(MEASURE, { panel, tol: TOL, except: EXCEPT });
       if (process.env.ALIGN_REPORT) r.bad.forEach(x => console.log('   ' + name + ' ' + label + ': ' + x));

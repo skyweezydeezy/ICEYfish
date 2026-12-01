@@ -3,7 +3,7 @@
 const { chromium, devices } = require('playwright');
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail !== undefined ? '   [' + detail + ']' : '')); };
-const TABS = ['deck', 'hands', 'table', 'sim', 'odds', 'improve', 'duel', 'pod'];
+const TABS = ['deck', 'hands', 'table', 'sim', 'odds', 'improve', 'duel'];          // Duel and Pod are one tab, Versus: one first-visit tour (the 4-player mode does not show it again)
 const URL = 'http://127.0.0.1:8800/';
 const quiet = () => { try { localStorage.setItem('isf_sound', JSON.stringify({ bg: false })); localStorage.setItem('isf_autosave', '0'); } catch (e) {} };
 
@@ -70,6 +70,9 @@ const bubbleIn = p => p.evaluate(() => { const b = document.querySelector('.tut-
     await p.click('[data-tab=deck]'); await p.waitForTimeout(900); await p.click('[data-tab=table]'); await p.waitForTimeout(900);
     check('a tour shows only once', !(await p.$('.tut-bubble')));
     const prog = await p.evaluate(() => Object.keys(ISFTutorial.progress().seen).sort().join(','));
+    await p.evaluate(() => window.__isfShowTab('pod')); await p.waitForTimeout(1500);
+    check('pod (4 players): the Versus first-visit tour is not shown again', await p.evaluate(() => !window.ISFTutorial.active));
+    await p.click('[data-tab=table]'); await p.waitForTimeout(600);
     check('progress is saved in localStorage', TABS.every(t => prog.includes('tab:' + t)), prog);
     // replay from "?", then Skip
     await p.click('.top-help');
@@ -119,7 +122,7 @@ const bubbleIn = p => p.evaluate(() => { const b = document.querySelector('.tut-
   }
 
   // ---- iPhone portrait and landscape, iPad ----
-  for (const [name, dev, tabs] of [['iPhone portrait', devices['iPhone 13'], ['deck', 'duel', 'table']], ['iPhone landscape', devices['iPhone 13 landscape'], ['table', 'pod']], ['iPad', devices['iPad (gen 7)'], ['deck', 'table', 'sim']]]) {
+  for (const [name, dev, tabs] of [['iPhone portrait', devices['iPhone 13'], ['deck', 'duel', 'table']], ['iPhone landscape', devices['iPhone 13 landscape'], ['table', 'duel']], ['iPad', devices['iPad (gen 7)'], ['deck', 'table', 'sim']]]) {
     const ctx = await b.newContext({ ...dev, serviceWorkers: 'block' });
     await ctx.addInitScript(() => { try { const d = JSON.parse(localStorage.getItem('isf_display') || '{}'); if (d.payChoose == null) { d.payChoose = false; localStorage.setItem('isf_display', JSON.stringify(d)); } } catch (e) {} });          // T-099: the pay sheet is on by default; these tests answer other questions, so the setting is off
     await ctx.addInitScript(() => { localStorage.setItem('isf_tutorial_force', '1'); if (!localStorage.getItem('isf_tutorial')) localStorage.setItem('isf_tutorial', JSON.stringify({ seen: {}, welcome: 1 })); });          // past the welcome card (stage 4 tests it)

@@ -31,7 +31,7 @@ const VIEWS = [[390, 844], [844, 390], [820, 1180], [1280, 800], [1920, 1080]];
   for (const [w, h] of VIEWS) {
     await p.setViewportSize({ width: w, height: h });
     for (const tab of ['sim', 'improve', 'duel', 'pod']) {
-      await p.click('[data-tab=' + tab + ']'); await p.waitForTimeout(150);
+      await (tab === 'pod' ? p.evaluate(() => window.__isfShowTab('pod')) : p.click('[data-tab=' + tab + ']')); await p.waitForTimeout(150);
       const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(`no sideways overflow: ${tab} at ${w}x${h}`, over <= 1, over);
     }

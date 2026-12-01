@@ -79,8 +79,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   $$('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   const dirty = () => window.dispatchEvent(new Event('isf-dirty'));          // something worth remembering changed (remember.js saves it shortly)
   function showTab(t) {
+    if (t === 'versus') t = 'duel';          // Duel and Pod are one tab, Versus: 'duel' = 2 players, 'pod' = 4 (the old names still work: remembered tabs, deep links, tests)
     document.body.dataset.view = t; document.body.classList.remove('tleft', 'tbar-open'); if (window.__isfFocus) { window.__isfFocus.apply(); window.__isfFocus.reveal(); }   // T-149: moving to a page shows the bar (over a table)
-    $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === (t === 'pod' ? 'duel' : t)));          // the Versus button stays lit in 4-player mode
     $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + t));
     if (t === 'hands' && S.deck) renderOpenLandsChart();
     requestAnimationFrame(refit);

@@ -506,7 +506,7 @@
       { el: () => { const e = $('#tab-pod .vs-run'); return e && e.closest('.card-box'); }, title: 'Matchup', text: 'See how often each deck wins the pod.' },
     ],
   };
-  const NAMES = { deck: 'Build', hands: 'Mulligan', table: 'Practice', sim: 'Simulate', odds: 'Odds', improve: 'Improve', duel: 'Duel', pod: 'Pod', puzzle: 'Puzzle' };
+  const NAMES = { deck: 'Build', hands: 'Mulligan', table: 'Practice', sim: 'Simulate', odds: 'Odds', improve: 'Improve', duel: 'Versus', pod: 'Versus', puzzle: 'Puzzle' };
   const view = () => document.body.dataset.view || 'deck';
   const blocked = () => !!document.querySelector('.modal.show, .lightbox.show, .ch-sheet');          // another sheet is open: wait
 
@@ -517,7 +517,7 @@
   const vsBox = (m, sel) => () => { const e = document.querySelector(vs(m, sel)); return e && (e.closest('.card-box') || e); };
   const FULL = {
     deck: [
-      { el: '.tabs', title: 'Eight tabs', text: 'Build reads your deck. Mulligan, Practice, Simulate, Odds, Improve, Duel and Pod use it.' },
+      { el: '.tabs', title: 'Eight tabs', text: 'Build reads your deck. Mulligan, Practice, Simulate, Odds, Improve and Versus (one opponent or a four-player pod) use it.' },
       { el: ['#faceBox:not([hidden])'], optional: true, title: 'Two-faced cards', text: 'Which face the autopilot casts.' },
       { el: '#mirrorStatus', title: 'Card data', text: 'Where the cards come from: Scryfall, live in your browser.' },
       { el: '#appVersion', title: 'Version', text: 'The version you run. An outline means a newer one is out: tap to update.' },
@@ -614,6 +614,7 @@
     ],
   };
   const vsFull = m => [
+    { el: vs(m, '.vs-modes'), title: '2 or 4 players', text: 'One tab for real games: you against one opponent, or a four-player Commander pod. Switch here; each mode keeps its own settings.' },
     { el: vs(m, '.vs-opp'), title: m === 'pod' ? 'Opponents' : 'Opponent', text: 'A built-in deck, a random one, a saved one, or a copy of yours.' },
     { el: vs(m, '.vs-you'), title: 'Your seat', text: 'Play your deck yourself, or watch the autopilot play it.' },
     { el: vs(m, '.vs-ask'), title: 'My choices', text: 'Be asked for targets, searches, modes and blocks, or let the autopilot decide.' },
@@ -648,11 +649,12 @@
 
   // the first visit to a tab: its tour, once (a short wait lets the tab draw itself first)
   let pending = 0;
+  const seenTab = t => { const s = load().seen; return !!(s['tab:' + t] || ((t === 'duel' || t === 'pod') && (s['tab:duel'] || s['tab:pod']))); };          // Versus is one tab: a tour of either mode counts
   function maybeAuto() {
     if (!autoOn() || run || load().quiet) return;          // quiet: the person chose Skip on the welcome card; tours stay under ?
-    const t = view(); if (!TOURS[t] || load().seen['tab:' + t]) return;
+    const t = view(); if (!TOURS[t] || seenTab(t)) return;
     clearTimeout(pending);
-    pending = setTimeout(() => { if (run || view() !== t || load().seen['tab:' + t]) return; if (blocked()) return void (pending = setTimeout(maybeAuto, 1500)); tour(t); }, 450);
+    pending = setTimeout(() => { if (run || view() !== t || seenTab(t)) return; if (blocked()) return void (pending = setTimeout(maybeAuto, 1500)); tour(t); }, 450);
   }
   new MutationObserver(() => { if (run && run.id && run.id.startsWith('tab:') && run.id !== 'tab:' + view()) stop('left'); maybeAuto(); })
     .observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
