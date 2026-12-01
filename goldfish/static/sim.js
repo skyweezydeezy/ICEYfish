@@ -15923,7 +15923,9 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (a.indCounterAb && a.indCounterAb.sac) { const ic = a.indCounterAb, fod = g.battlefield.filter(q => q !== p && (isCreaturePerm(q) || q.card.a.isArtifact) && !q.asLand).sort((x, y) => (y.token ? 1 : 0) - (x.token ? 1 : 0) || creatureValue(g, x) - creatureValue(g, y)).slice(0, ic.sac);
       add(`Sacrifice ${fod.length === ic.sac ? fod.map(q => q.card.name).join(' and ') : 'two other artifacts and/or creatures'}: an indestructible counter on ${p.card.name}`, ic.cost, blocked || (fod.length === ic.sac ? null : 'not enough other artifacts or creatures') || payWhy(ic.cost), ev => {
-        pay(g, ic.cost); fod.forEach(q => sacPerm(g, q, ev)); flushLeaves(g, ev);
+        if (pay(g, ic.cost) == null) { ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; }          // CT53: the ability needs its payment
+        let chosen = fod.slice(); if (g.ask && !g.dry) { const pool = g.battlefield.filter(q => q !== p && (isCreaturePerm(q) || q.card.a.isArtifact) && !q.asLand); chosen = []; for (let k = 0; k < ic.sac; k++) { const opts = pool.filter(q => !chosen.includes(q)), pk = opts.length > 1 ? decide(g, { kind: 'sacrifice', what: 'artifact or creature', options: opts, def: fod[k], ability: p.card.name, cost: true, source: p }) : opts[0]; chosen.push(pk && opts.includes(pk) ? pk : fod[k]); } }          // a person chooses the two
+        chosen.forEach(q => sacPerm(g, q, ev)); flushLeaves(g, ev);
         resolveAs(ev, `Put an indestructible counter on ${p.card.name}.`, e => { p.other = Object.assign({}, p.other, { indestructible: 1 }); touch(g);
           e.push({ type: 'note', text: `${p.card.name}: an indestructible counter`, source: p }); });
       }); }

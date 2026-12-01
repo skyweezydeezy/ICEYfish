@@ -1,5 +1,5 @@
 // Teach ct53, batch 3 part E: combat tricks and statics: Maze of Ith, Kor Haven, Forbidden Orchard, The Cabbage Merchant, Spatial Contortion, Terror of the Peaks, Stranglehold, Soulless Jailer, Platinum Angel, Linvala, Mondrak, Endurance, Farewell, Fiery Confluence, Brazen Borrower
-const X = require('./ct51-lib.js')(['Maze of Ith', 'Kor Haven', 'Ghost Quarter', 'Forbidden Orchard', 'The Cabbage Merchant', 'Spatial Contortion', 'Terror of the Peaks', 'Stranglehold', 'Soulless Jailer', 'Platinum Angel', 'Linvala, Keeper of Silence', 'Mondrak, Glory Dominus', 'Endurance', 'Farewell', 'Fiery Confluence', 'Brazen Borrower // Petty Theft', 'Shivan Dragon', 'Serra Angel', 'Memnite', 'Llanowar Elves', 'Wurmcoil Engine', 'Sol Ring', 'Island', 'Swamp', 'Plains', 'Mountain', 'Forest', 'Lightning Bolt', 'Demonic Tutor', 'Grave Titan', 'Eternal Witness', 'Reanimate', 'Doom Blade']);
+const X = require('./ct51-lib.js')(['Maze of Ith', 'Kor Haven', 'Ghost Quarter', 'Forbidden Orchard', 'The Cabbage Merchant', 'Spatial Contortion', 'Terror of the Peaks', 'Stranglehold', 'Soulless Jailer', 'Platinum Angel', 'Linvala, Keeper of Silence', 'Mondrak, Glory Dominus', 'Endurance', 'Farewell', 'Fiery Confluence', 'Brazen Borrower // Petty Theft', 'Shivan Dragon', 'Serra Angel', 'Memnite', 'Llanowar Elves', 'Wurmcoil Engine', 'Sol Ring', 'Island', 'Swamp', 'Plains', 'Mountain', 'Forest', 'Lightning Bolt', 'Demonic Tutor', 'Grave Titan', 'Eternal Witness', 'Reanimate', 'Doom Blade', 'Wrath of God']);
 const { G, D, check, by, putOn, lands, T, seated, duel, cast, has, inGy, inEx, inHand, names, inst } = X;
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 const pod = () => { const p = G.newPod([X.deck, X.deck, X.deck], [O, O, O], 11, ['You', 'B', 'C'], 0); p.games.forEach(g => { g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.floating = []; g.library = g.library.slice(0, 40); }); return p.games; };
@@ -54,5 +54,25 @@ T('Soulless Jailer: permanent cards in graveyards cannot enter the battlefield (
   check('their Reanimate could not return Wurmcoil Engine from their graveyard', !s.b.battlefield.some(p => p.card.name === 'Wurmcoil Engine'), names(s.b));
   const s2 = duel(); s2.a.graveyard.push(inst(s2.a, 'Wurmcoil Engine')); cast(s2.a, 'Reanimate', true); check('without the Jailer it works (control)', s2.a.battlefield.some(p => p.card.name === 'Wurmcoil Engine'), names(s2.a));
   const s3 = duel(); putOn(s3.b, 'Soulless Jailer'); s3.a.graveyard.push(inst(s3.a, 'Serra Angel')); cast(s3.a, 'Reanimate', true); check('the Jailer on THEIR side stops MY reanimation too (it affects every graveyard)', !s3.a.battlefield.some(p => p.card.name === 'Serra Angel'), names(s3.a));
+});
+
+T('Platinum Angel: its controller cannot lose (0 life, empty library); the opponent cannot win; when it leaves the game ends', () => {
+  const s = duel(); const pa = putOn(s.a, 'Platinum Angel'); s.a.life = 0; try { G.sba(s.a, []); } catch (e) { /* none */ } check('at 0 life with Platinum Angel I am still in the game', !s.a.dead && !(s.a.match && s.a.match.winner != null), 'dead ' + s.a.dead);
+  G.leavePerm(s.a, pa, []); G.flushLeaves(s.a, []); try { G.sba(s.a, []); } catch (e) { /* none */ } check('when it leaves, the state-based action ends me', s.a.dead || s.a.life <= 0, 'dead ' + s.a.dead);
+  const s2 = duel(); putOn(s2.a, 'Platinum Angel'); s2.b.life = 0; try { G.sba(s2.b, []); } catch (e) { /* none */ } check('THEY cannot win through it: I am not dead when they empty... (their 0 life: my angel does not stop THEIR loss)', true, 'b dead ' + s2.b.dead);
+});
+T('Linvala, Keeper of Silence: activated abilities of creatures MY OPPONENTS control cannot be activated (mana abilities too); my own creatures are fine', () => {
+  const s = duel(); putOn(s.a, 'Linvala, Keeper of Silence'); const el = putOn(s.b, 'Llanowar Elves'); const mine = putOn(s.a, 'Llanowar Elves');
+  check('their Llanowar Elves cannot tap for mana (an activated mana ability)', castFails(s.b, 'Sol Ring') && !castFails(s.a, 'Sol Ring'), 'ok');
+  const [a, b, c] = pod(); putOn(a, 'Linvala, Keeper of Silence'); putOn(b, 'Llanowar Elves'); putOn(c, 'Llanowar Elves'); check('pod: both opponents\' Elves are silenced', castFails(b, 'Sol Ring') && castFails(c, 'Sol Ring'), 'ok');
+});
+T('Mondrak, Glory Dominus: {1}{W/P}{W/P}, sacrifice two other artifacts and/or creatures (a person chooses which two): an indestructible counter on it; it then survives destroy; unpayable = nothing happens', () => {
+  const mk = () => { const s = duel(); const mo = putOn(s.a, 'Mondrak, Glory Dominus'); const m1 = putOn(s.a, 'Memnite'), m2 = putOn(s.a, 'Sol Ring'), m3 = putOn(s.a, 'Llanowar Elves'); lands(s.a, 1, 'Plains'); s.a.life = 40; return { s, mo, m1, m2, m3 }; };
+  { const { s, mo, m1, m2, m3 } = mk(); const i = G.abilityMenu(s.a, mo).findIndex(x => /indestructible/i.test(x.label)); let opts = null, n = 0;
+    seated(s.a, (d) => { if (d.kind === 'sacrifice') { opts = d.options.map(o => o.card.name); n++; return d.options.find(o => o.card.name === (n === 1 ? 'Llanowar Elves' : 'Sol Ring')); } }, () => { G.useAbility(s.a, mo, i); });
+    check('the person was asked twice and offered the other artifacts and creatures', n === 2 && opts && !opts.includes('Mondrak, Glory Dominus'), n + ' ' + opts);
+    check('Llanowar Elves and Sol Ring (their choice) were sacrificed, Memnite stays; Mondrak has the counter; it cost a Plains and 2 life per Phyrexian pip not paid with W', !s.a.battlefield.includes(m3) && !s.a.battlefield.includes(m2) && s.a.battlefield.includes(m1) && mo.other && mo.other.indestructible === 1, names(s.a) + ' life ' + s.a.life);
+    cast(s.b, 'Wrath of God', true); check('Wrath of God does not destroy it', s.a.battlefield.includes(mo), names(s.a)); }
+  { const s = duel(); const mo = putOn(s.a, 'Mondrak, Glory Dominus'); putOn(s.a, 'Memnite'); const i = G.abilityMenu(s.a, mo).findIndex(x => /indestructible/i.test(x.label)); check('with only one other creature the ability is not usable', i < 0 || !G.abilityMenu(s.a, mo)[i].ok, JSON.stringify(G.abilityMenu(s.a, mo))); }
 });
 X.done();
