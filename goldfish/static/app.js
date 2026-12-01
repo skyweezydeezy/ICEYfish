@@ -93,7 +93,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
 
   tidy(document.querySelector('main'));
   // ---- T-069: every report box folds to its header (click the header; ▾ shows it). The long reference boxes start folded; on a phone so do the charts.
-  const FOLD_SHUT = /^(Curve wall|Lands & mana|How the engine reads|Sample games|When each card gets played|What a keepable|Play many games|Tags|Lands in your opening|Combos and win|Mirror match|Two-faced|Policy lab|Tune|A\/B test|Swaps|Raise your combo|Play a friend|Commander cast|Total damage|Board power by)/i;
+  const FOLD_SHUT = /^(Curve & mana|Curve wall|Lands & mana|How the engine reads|Sample games|When each card gets played|What a keepable|Play many games|Tags|Lands in your opening|Combos and win|Mirror match|Two-faced|Policy lab|Tune|A\/B test|Swaps|Raise your combo|Play a friend|Commander cast|Total damage|Board power by)/i;
   const FOLD_SHUT_PHONE = /^(Mana available|Hitting every|Commander cast|Goldfish kill|Total damage|Board power)/i;
   const foldDefault = () => { try { const f = localStorage.getItem('isf_fold'); if (f) return f === 'on'; } catch (e) {} return !navigator.webdriver; };   // scripted browsers keep every box open unless isf_fold = on
   const shutByDefault = title => foldDefault() && (FOLD_SHUT.test(title) || (window.matchMedia('(max-width: 700px)').matches && FOLD_SHUT_PHONE.test(title)));
@@ -688,6 +688,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     }
     // lands
     const lw = $('#landWall'); lw.innerHTML = '';
+    { const n = S.deck.unique.filter(c => c.a.isLand && !c.commander).reduce((t, c) => t + c.qty, 0); $('#landCount').textContent = n + (n === 1 ? ' land' : ' lands'); }
     S.deck.unique.filter(c => c.a.isLand && !c.commander).sort((a, b) => b.qty - a.qty).forEach(c => {
       const g = h('div', 'group'); const p = h('div', 'pile');
       for (let j = 0; j < Math.min(c.qty, 5); j++) { const e = cardEl(c); e.style.left = j * 4 + 'px'; e.style.top = j * 4 + 'px'; p.appendChild(e); }
@@ -759,6 +760,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const list = S.deck.unique.filter(c => !(c.a.isLand && /Basic/.test(c.type_line)));
     let ok = 0, part = 0, none = 0;
     list.forEach(c => { const l = c.a.coverageLevel; if (l === 'ok') ok++; else if (l === 'partial') part++; else none++; });
+    $('#covLine').textContent = `${ok} of ${list.length} understood${part + none ? ` · ${part + none} in development` : ''}`;
     $('#covSummary').textContent = `${ok} fully understood · ${part} partly in development · ${none} in development (of ${list.length} non-basic cards)`;
     list.sort((a, b) => ({ none: 0, partial: 1, ok: 2 }[a.a.coverageLevel] - { none: 0, partial: 1, ok: 2 }[b.a.coverageLevel]) || a.name.localeCompare(b.name))
       .filter(c => !only || c.a.coverageLevel !== 'ok')

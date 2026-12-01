@@ -75,6 +75,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   };
   await p.click('[data-tab=deck]'); await p.waitForTimeout(500);
   await group('Build: the curve', '#curveWall .mtg');
+  await p.evaluate(() => { const d = document.getElementById('landsFold'); if (d) d.open = true; });
   await group('Build: the lands', '#landWall .mtg');
   await p.click('[data-tab=hands]'); await p.click('#drawHand'); await p.waitForTimeout(1500);
   await group('Mulligan: the hand', '#handStage .mtg');

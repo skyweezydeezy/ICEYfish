@@ -1,0 +1,42 @@
+{
+ "open phone-390x844": {
+  "tab": 8421,
+  "doc": 8670
+ },
+ "open phone-land-844x390": {
+  "tab": 4849,
+  "doc": 5013
+ },
+ "open tablet-820x1180": {
+  "tab": 4815,
+  "doc": 4980
+ },
+ "open desk-1280x800": {
+  "tab": 3871,
+  "doc": 4011
+ },
+ "open desk-1920x1080": {
+  "tab": 3031,
+  "doc": 3171
+ },
+ "folded phone-390x844": {
+  "tab": 1679,
+  "doc": 1928
+ },
+ "folded phone-land-844x390": {
+  "tab": 1619,
+  "doc": 1784
+ },
+ "folded tablet-820x1180": {
+  "tab": 1619,
+  "doc": 1784
+ },
+ "folded desk-1280x800": {
+  "tab": 892,
+  "doc": 1032
+ },
+ "folded desk-1920x1080": {
+  "tab": 800,
+  "doc": 1080
+ }
+}

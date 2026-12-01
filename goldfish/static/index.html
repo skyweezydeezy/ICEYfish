@@ -116,20 +116,20 @@
           <div id="tagResults" class="tags-results"></div>
           <div id="tagChips" class="tag-chips"></div>
         </div>
-        <div class="card-box">
-          <div class="box-head"><h2>Curve wall</h2><span class="hint">Every non-land card stacked by mana value. Hover any card to zoom.</span></div>
+        <div class="card-box" id="deckCurve">
+          <div class="box-head"><h2>Curve &amp; mana</h2><span class="hint">Every non-land card stacked by mana value. Hover any card to zoom. The lands and the colors they make are folded below it.</span></div>
           <div id="curveWall" class="curve-wall empty-note">Load a deck to see its curve.</div>
+          <details class="fold land-fold" id="landsFold"><summary><b>Lands &amp; mana</b> <span class="fold-n" id="landCount"></span></summary><div class="fold-body"><div id="landWall" class="land-wall"></div></div></details>
         </div>
-        <div class="card-box">
-          <div class="box-head"><h2>Lands &amp; mana</h2></div>
-          <div id="landWall" class="land-wall"></div>
-        </div>
-        <div class="card-box">
-          <div class="box-head"><h2>How the engine reads your cards</h2><span class="hint">Each line of rules text is tagged: <span class="cov ok">simulated</span> <span class="cov neutral">needs an opponent / no solo effect</span> <span class="cov partial">approximated</span> <span class="cov ignored">in development</span></span></div>
-          <div class="row wrap"><label class="check small"><input id="covOnlyGaps" type="checkbox" checked> Only show cards with parts in development</label><span id="covSummary" class="hint"></span></div>
-          <div id="coverage" class="coverage"></div>
-          <div id="tokenWall" class="token-wall"></div>
-        </div>
+        <details class="card-box engine-check" id="engineCheck">
+          <summary><h2>How the engine reads your cards</h2><span id="covLine" class="fold-n"></span></summary>
+          <div class="engine-body">
+            <div class="hint">Each line of rules text is tagged: <span class="cov ok">simulated</span> <span class="cov neutral">needs an opponent / no solo effect</span> <span class="cov partial">approximated</span> <span class="cov ignored">in development</span></div>
+            <div class="row wrap"><label class="check small"><input id="covOnlyGaps" type="checkbox" checked> Only show cards with parts in development</label><span id="covSummary" class="hint"></span></div>
+            <div id="coverage" class="coverage"></div>
+            <div id="tokenWall" class="token-wall"></div>
+          </div>
+        </details>
       </div>
     </div>
   </section>
