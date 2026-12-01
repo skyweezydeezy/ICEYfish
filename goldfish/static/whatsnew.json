@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 301,
+      "lines": [
+        "Tergrid's Lantern, Syr Konrad, Archivist of Oghma, Hope of Ghirapur, Winota, Deeproot Pilgrimage, Powerbalance, Banishing Knack, Shatterskull Smashing and many free counters (Mental Misstep, Force of Negation, Mindbreak Trap, casting taxes) now work in real duels, and nine cards that cannot be simulated now say partial."
+      ]
+    },
+    {
       "v": 300,
       "lines": [
         "Duel and Pod are now one Versus tab with a 2 players / 4 players switch. Play a friend and the mirror report stay in 2-player mode."

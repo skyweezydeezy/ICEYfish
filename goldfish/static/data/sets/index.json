@@ -3757,8 +3757,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 35,
-    "approx": 1,
+    "full": 34,
+    "approx": 2,
     "partial": 2,
     "none": 0
    }
@@ -4045,8 +4045,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 3,
-    "approx": 0,
+    "full": 1,
+    "approx": 2,
     "partial": 0,
     "none": 0
    }
@@ -4513,8 +4513,8 @@
    "reprints": 52,
    "missing": 0,
    "coverage": {
-    "full": 84,
-    "approx": 0,
+    "full": 80,
+    "approx": 4,
     "partial": 0,
     "none": 0
    }
@@ -4531,8 +4531,8 @@
    "reprints": 3,
    "missing": 0,
    "coverage": {
-    "full": 3,
-    "approx": 0,
+    "full": 2,
+    "approx": 1,
     "partial": 0,
     "none": 0
    }
