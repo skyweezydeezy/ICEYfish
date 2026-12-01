@@ -9712,7 +9712,7 @@
           const who = [g].concat(otherPlayers(g)); let t = null;
           const worth = x => x.graveyard.reduce((v, i) => v + Math.max(0, reanimateValue(g, i)), 0);
           const o = otherPlayers(g).sort((x, y) => worth(y) - worth(x))[0]; if (o && worth(o) >= 4) t = o;
-          if (g.ask && !g.dry && o && o.graveyard.length) { const what = 'Their graveyard goes to the bottom of their library'; t = decide(g, { kind: 'protect', options: [what], def: t ? what : null, optional: true, why: 'Endurance: up to one target player', source }) != null ? o : null; }
+          if (g.ask && !g.dry && who.some(x => x.graveyard.length && !x.dead)) { const os = who.filter(x => !x.dead && !(x !== g && (x.protAll || hexOn(x)))); const pk = decide(g, { kind: 'player', options: os, def: t || null, optional: true, what: 'yardBottom', source: source && source.card ? source : null }); t = pk && os.includes(pk) ? pk : null; }          // CT53: a person chooses any player (themselves too) or nobody
           if (!t || !t.graveyard.length) break; const k = t.graveyard.length; t.library.push(...shuffle(t.graveyard.splice(0), g.rnd)); ev.push({ type: 'note', text: `${k} card${k === 1 ? '' : 's'} from ${t === g ? 'your' : 'their'} graveyard go to the bottom of the library`, source }); break;
         }
         case 'oppExileOne': { if (!g.opp) break; const c = g.opp.library.shift(); if (!c) break; g.opp.exile.push(c); ev.push({ type: 'note', text: `${c.card.name} is exiled from their library`, source }); if (f.landBack && c.card.a.isLand && source && g.battlefield.includes(source) && askUse(g, 'Return ' + source.card.name + ' to your hand', 'A land card was exiled', source)) { leavePerm(g, source, ev, 'hand'); flushLeaves(g, ev); } break; }          // Dimensional Infiltrator
@@ -11918,6 +11918,12 @@
             const lethal = face * 2 >= oppLifeLeft(g) ? 100 : 0;
             const sc = gain - loss + artGain + face * 2 * 0.7 + lethal;
             if (sc > bs) { bs = sc; best = { k, ar, face }; }
+          }
+          if (g.ask && !g.dry) {          // CT53: a person chooses each of the three modes (the autopilot's plan is the default of each)
+            const plan = [].concat(Array(best.k).fill('creatures'), Array(best.ar).fill('artifact'), Array(best.face).fill('face')), got = { k: 0, ar: 0, face: 0 };
+            const mo = [{ mode: 'creatures', text: '1 damage to each creature' }, { mode: 'face', text: '2 damage to each opponent' }, { mode: 'artifact', text: 'Destroy target artifact' }];
+            for (let i = 0; i < 3; i++) { const dm = mo.find(x => x.mode === plan[i]) || mo[0], pk = decide(g, { kind: 'mode', what: 'confluence', options: mo, def: dm, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); const m = pk && pk.mode ? pk.mode : dm.mode; if (m === 'creatures') got.k++; else if (m === 'artifact') got.ar++; else got.face++; }
+            best = got;
           }
           if (best.k) applyEffects(g, [{ type: 'sweepDamage', n: best.k, noExile: true }], source, ev, null);
           for (let i = 0; i < best.ar; i++) applyEffects(g, [{ type: 'removal', how: 'destroy', what: 'artifact' }], source, ev, null);
