@@ -741,7 +741,8 @@
       const rf = { type: 'removal', how: m[1].toLowerCase(), what };
       if (excl) rf.excl = excl;
       if (/^tapped /.test(w)) rf.tapped = true;          // CT51: Seal Away: only a tapped creature is a target
-      { const tl = text.slice(m.index + m[0].length); let qm;          // CT51: the condition after the target ("with total power and toughness 5 or less", "with mana value 4 or greater") is part of what can be targeted
+      { const tl = text.slice(m.index + m[0].length).replace(/^ (?:an opponent controls|you don't control|your opponents control)/i, ''); let qm;          // CT53: "target creature an opponent controls with mana value 3 or greater" (Elspeth, Storm Slayer)
+                 // CT51: the condition after the target ("with total power and toughness 5 or less", "with mana value 4 or greater") is part of what can be targeted
         if ((qm = tl.match(/^ with total power and toughness (\d+) or less/i))) rf.totPT = +qm[1]; else if ((qm = tl.match(/^ with power or toughness (\d+) or less/i))) rf.powOrTou = +qm[1]; else if ((qm = tl.match(/^ with power (\d+) or greater/i))) rf.powerMin = +qm[1];
         else if ((qm = tl.match(/^ with mana value (\d+) or less/i))) rf.mvMax = +qm[1]; else if ((qm = tl.match(/^ with mana value (\d+) or greater/i))) rf.mvMin = +qm[1]; }
       let gm = text.match(new RegExp('(?:its|that (?:creature|permanent)\'s|their) controller creates ' + NRE + ' (tapped )?(?:(\\d+|x)\\/(\\d+|x) )?([a-z ,]*?)((?:artifact |enchantment )*)creature tokens?(?: with ([a-z ,]+?))?(?=\\.|,|$)', 'i'));
@@ -761,7 +762,7 @@
       if ((gm = text.match(/(?:its|that (?:creature|permanent)'s) controller draws (a|one|two|three|\d+) cards?/i))) rf.oppDraw = num(gm[1]);          // T-145 Ertai Resurrected: the controller of what was destroyed draws                                                                                            // Swords to Plowshares
       fx.push(rf);
     }
-    if ((m = text.match(/\breturn target (nonland permanent|permanent|creature)(?! you control)[^.]*to its owner's hand/i)) && !/from (a|your) graveyard/i.test(text)) fx.push({ type: 'bounce', what: m[1].toLowerCase() === 'creature' ? 'creature' : m[1].toLowerCase() === 'permanent' ? 'permanent' : 'nonland' });
+    if ((m = text.match(/\breturn target (nonland permanent|permanent|creature)(?! you control)[^.]*to its owner's hand/i)) && !/from (a|your) graveyard/i.test(text)) fx.push({ type: 'bounce', what: m[1].toLowerCase() === 'creature' ? 'creature' : m[1].toLowerCase() === 'permanent' ? 'permanent' : 'nonland', own: !/an opponent controls|you don't control|an opponent's|your opponents? control/i.test(m[0]) });          // own: CT53: any target, mine too (a person is offered them)
     if ((m = text.match(new RegExp('deals ' + NRE + ' damage to target creature(?! you control)', 'i')))) fx.push({ type: 'burnCreature', n: num(m[1]) });
     if (/(?:each opponent|target opponent|target player|each other player) sacrifices (?:a|one) creature/i.test(text)) fx.push({ type: 'edict' });
     { let sw; if ((sw = text.match(/\bdestroy all (artifacts|enchantments)\b(?! (?:you|that))/i))) fx.push({ type: 'sweep', what: sw[1].toLowerCase().replace(/s$/, '') });          // Austere Command's modes
@@ -7231,7 +7232,9 @@
     const r = phyResolve(g, c, inst._phyPick, !!inst.card.a.compleated); inst._phyLife = r.life; return r.cost;
   }
   // the cost increases (Sphere of Resistance, Thalia...): how many generic mana a spell costs more (CR 601.2f; they apply on top of an alternative cost too)
-  function taxOf(g, inst) { let t = 0; for (const q of bothSides(g)) { const st = q.card.a.statics; if (st.taxAll) t += st.taxAll; if (st.taxNoncreature && !inst.card.a.isCreature) t += st.taxNoncreature; if (st.taxOpp && !g.battlefield.includes(q)) t += st.taxOpp; if (st.taxOffTurn && g.activeTurn === false) t += st.taxOffTurn; if (st.taxNamed && q.named && !inst.card.a.isLand && String(inst.card.name || '').split(' // ').some(n => n === q.named)) t += st.taxNamed; } return t; }          // Disruptor Flute: spells with the chosen name cost {3} more (a double-faced or split card by either name)
+  const taxSeenAny = g => !!(g.taxSeen || (g.match && g.match.players ? g.match.players.some(o => o !== g && o.taxSeen) : g.opp && g.opp.taxSeen));          // CT53: a tax card on any seat of the table
+  function taxOf(g, inst) { let t = 0; for (const q of (g.match && g.match.players ? g.battlefield.concat(...otherPlayers(g).map(o => o.battlefield)) : bothSides(g))) {          // CT53: table-wide (a pod's third player's Thalia, Sphere, Defense Grid and Grand Arbiter count too)
+ const st = q.card.a.statics; if (st.taxAll) t += st.taxAll; if (st.taxNoncreature && !inst.card.a.isCreature) t += st.taxNoncreature; if (st.taxOpp && !g.battlefield.includes(q)) t += st.taxOpp; if (st.taxOffTurn && g.activeTurn === false) t += st.taxOffTurn; if (st.taxNamed && q.named && !inst.card.a.isLand && String(inst.card.name || '').split(' // ').some(n => n === q.named)) t += st.taxNamed; } return t; }          // Disruptor Flute: spells with the chosen name cost {3} more (a double-faced or split card by either name)
   function effectiveCost1(g, inst) {
     let c = effectiveCost0(g, inst);
     inst._krrik = 0; inst._defiler = 0; inst._spree = 0;          // _spree: the chosen mode's number, from 1 (0 = none)
@@ -7249,7 +7252,7 @@
     if (bfInfo(g).krrik && !inst.card.a.isLand) { const room = Math.max(0, Math.floor((g.life - 15) / 2)), pips = c.pips.slice(); let k = 0; while (k < room) { const i = pips.findIndex(x => x.length === 1 && x[0] === 'B'); if (i < 0) break; pips.splice(i, 1); k++; } if (k) { inst._krrik = k; c = Object.assign({}, c, { generic: c.generic, pips }); } }          // K'rrik: 2 life for a {B}, keeping 15 life
     for (const q of (tableHas(g, 'statics.pipReduce') ? g.battlefield : NONE)) { const pr = q.card.a.statics.pipReduce; if (!pr || inst.card.a.isLand || q.card === inst.card || !matchesFilter(inst.card, pr.filter)) continue; const pips = c.pips.slice(); for (const col of pr.colors) { const i = pips.findIndex(x => x.length === 1 && x[0] === col); if (i >= 0) pips.splice(i, 1); } c = Object.assign({}, c, { generic: c.generic, pips }); }          // Morophon: one less of each colored mana
     if (inst.ownerTax && inst.permFrom === 'exile' && inst.temp != null && g.hand.includes(inst)) c = Object.assign({}, c, { generic: c.generic + inst.ownerTax, pips: c.pips });          // Soul Partition: an opponent's cast from exile costs {2} more
-    if (g.taxSeen || (g.opp && g.opp.taxSeen)) {                                                          // Sphere of Resistance, Thalia, Thorn of Amethyst: both players pay more
+    if (taxSeenAny(g)) {                                                          // Sphere of Resistance, Thalia, Thorn of Amethyst: both players pay more
       const t = taxOf(g, inst);          // God-Pharaoh's Statue, Defense Grid
       if (t) c = Object.assign({}, c, { generic: c.generic + t, pips: c.pips });
     }
@@ -14589,7 +14592,7 @@
   // casting from the top of the library: Bolas's Citadel (life), Emperor Mihail II and Realmwalker (mana, for Merfolk)
   // Bolas's Citadel itself (Citadel Siege also sets a.citadel, but it cannot play cards from the top: T-135)
   function bolasOn(g) { return tableHas(g, 'citadel') && g.battlefield.some(q => q.card.a.citadel && q.card.a.topLook); }
-  function citadelOk(g) { const t = g.library[0]; return !!t && bolasOn(g) && !t.card.a.isLand && !t.card.a.cost.x && g.life > t.card.a.castMv + (g.opp ? 14 : 10) && (!(g.taxSeen || (g.opp && g.opp.taxSeen) || g.triniSeen || (g.opp && g.opp.triniSeen)) || canPay(lifeExtra(g, t), allUnits(g))); }
+  function citadelOk(g) { const t = g.library[0]; return !!t && bolasOn(g) && !t.card.a.isLand && !t.card.a.cost.x && g.life > t.card.a.castMv + (g.opp ? 14 : 10) && (!(taxSeenAny(g) || g.triniSeen || (g.opp && g.opp.triniSeen)) || canPay(lifeExtra(g, t), allUnits(g))); }
   const chipOn = (g, q) => q.card.a.chipTop && q.attachedTo != null && g.battlefield.some(h => h.iid === q.attachedTo);
   const covenOk = g => new Set(g.battlefield.filter(isCreaturePerm).map(q => powerOf(g, q))).size >= 3;
   // T-135: the permanent that lets g cast this top card with mana (undefined: none). A filter is a card type, a list ("a|b"), or "colorless" (Mystic Forge).
@@ -19865,15 +19868,15 @@ g.actSeq = (g.actSeq || 0) + 1;
       const sc = threat(d, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0);
       if (sc > bs) { bs = sc; best = p; }
     }
-    if (lockRec) { if (g.ask) best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p))), def: best, f, source }); if (best) { lockRec.map.set(f, { t: best }); lockRec.taken.add(best); } return; }
-    if (g.ask) { best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p))), def: best, f, source }); if (best) return against(g, best, () => bounceOf(g, best, source, ev)); }
+    if (lockRec) { if (g.ask) best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && !p.phased && !hasKw(g, p, 'shroud')) : []), def: best, f, source }); if (best) { lockRec.map.set(f, { t: best }); lockRec.taken.add(best); } return; }
+    if (g.ask) { best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && !p.phased && !hasKw(g, p, 'shroud')) : []), def: best, f, source }); if (best) return against(g, best, () => bounceOf(g, best, source, ev)); }
     if (best) bounceOf(g, best, source, ev);
   }
   function bounceOf(g, best, source, ev) {
-    const d = g.opp;
-    if (answered(g, best, 'bounce', source, ev)) return;
+    const d = holderOf(g, best) || g.opp;          // CT53: a person may return their own permanent
+    if (d !== g && answered(g, best, 'bounce', source, ev)) return;
     if (best.card.a.sacOnTarget && !source) { ev.push({ type: 'note', text: `${best.card.name} became the target of a spell: its controller sacrifices it`, source }); sacPerm(d, best, ev); flushLeaves(d, ev); return; }          // Departed Deckhand
-    ev.push({ type: 'note', text: `Returned the opponent's ${best.card.name} to hand`, source });
+    ev.push({ type: 'note', text: `Returned ${d === g ? 'your' : "the opponent's"} ${best.card.name} to hand`, source });
     leavePerm(d, best, ev, 'hand');
     flushLeaves(d, ev);
     if (g._noSame && !g.dry) { (d.nameBan = d.nameBan || []).push({ name: best.card.name, by: g, turn: g.turn }); ev.push({ type: 'note', text: `${best.card.name}: its owner can't cast spells with that name until your next turn`, source }); }          // Reflector Mage
@@ -20998,7 +21001,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (pitch) { how = 'pitch'; if (!(big && d.life > ca.pitch.life + 6)) auto = false; }
       }
       if (!how) continue;
-      let wtax = 0; if (how !== 'mana' && (d.taxSeen || g.taxSeen || (d.opp && d.opp.taxSeen))) { wtax = taxOf(d, c); if (wtax > 0 && !canPay({ generic: wtax, pips: [], x: 0 }, units)) continue; }          // CT52: an alternative cost (pitch, free) replaces only the mana cost: Thalia's / Sphere's increase is still paid
+      let wtax = 0; if (how !== 'mana' && (taxSeenAny(d) || taxSeenAny(g))) { wtax = taxOf(d, c); if (wtax > 0 && !canPay({ generic: wtax, pips: [], x: 0 }, units)) continue; }          // CT52: an alternative cost (pitch, free) replaces only the mana cost: Thalia's / Sphere's increase is still paid
       ways.push({ c, how, pitch, cost, auto, tax: wtax });
       if (stop < 0 && auto) stop = d.hand.indexOf(c);          // the autopilot passes over a counterspell it would not use (a Pact it cannot pay for next turn)
       if (!person) break;
