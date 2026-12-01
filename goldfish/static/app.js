@@ -214,11 +214,13 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const fade = $('#dispFade').value;          // one spacing for everyone: Standard (the user, 2026-11-26: Compact and Roomy removed)
       const ord = $('#dispDeckOrder').value; if (ord !== deckOrder) { deckOrder = ord; if (decksListed) refillDeckMenus(); }
       document.documentElement.style.setProperty('--mode-fade', FADE[fade] || FADE.smooth);
+      G.setOracleLog($('#dispOracle').checked);          // the engine writes the 'Oracle: <line> → <result>' events only while this is on
       window.__isfPayChoose = $('#dispPayChoose').checked;          // T-089: read by the question sheet (choices.js)
       window.__isfAutoPass = $('#dispStop').value;          // T-130: "Stop to respond": Smart = 'smart', At every step = 'never', Never = 'always' (opts.autoPass, read by opts())
     };
     if (d.fade && FADE[d.fade]) $('#dispFade').value = d.fade;
     { const o = LEGACY_ORDER[d.deckOrder] || d.deckOrder; if (o && DECK_ORDERS.includes(o)) $('#dispDeckOrder').value = o; }
+    $('#dispOracle').checked = d.oracle !== false;          // on unless the person switched it off
     $('#dispPayChoose').checked = d.payChoose !== false;          // T-099: on unless the person switched it off
     if (['smart', 'never', 'always'].includes(d.stop)) $('#dispStop').value = d.stop;
     $('#dispFuzzy').checked = d.fuzzy === true;          // T-131: off unless the person turned it on
@@ -233,9 +235,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     };
     if (d.fuzzy === true) setTimeout(applyFuzzy, 0);
     apply();
-    for (const id of ['#dispFade', '#dispDeckOrder', '#dispPayChoose', '#dispStop', '#dispFuzzy']) $(id).addEventListener('change', () => {
+    for (const id of ['#dispFade', '#dispDeckOrder', '#dispPayChoose', '#dispOracle', '#dispStop', '#dispFuzzy']) $(id).addEventListener('change', () => {
       apply(); if (id === '#dispFuzzy') applyFuzzy();
-      try { localStorage.setItem(KEY, JSON.stringify({ fade: $('#dispFade').value, deckOrder: $('#dispDeckOrder').value, payChoose: $('#dispPayChoose').checked, stop: $('#dispStop').value, fuzzy: $('#dispFuzzy').checked })); } catch (e) { /* storage blocked */ }
+      try { localStorage.setItem(KEY, JSON.stringify({ fade: $('#dispFade').value, deckOrder: $('#dispDeckOrder').value, payChoose: $('#dispPayChoose').checked, oracle: $('#dispOracle').checked, stop: $('#dispStop').value, fuzzy: $('#dispFuzzy').checked })); } catch (e) { /* storage blocked */ }
     });
   })();
 
@@ -1578,6 +1580,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
         case 'rampLand': log(`↳ ${esc(e.inst.card.name)} onto the battlefield${e.perm.tapped ? ' tapped' : ''}`); break;
         case 'tutor': log(`↳ ${esc(e.inst.card.name)} into hand`); break;
         case 'draw': log(`${S.game && S.game.turnDrawLogged ? '↳ drew' : 'Drew'} ${esc(e.inst.card.name)}`); break;
+        case 'oracle': { const li = h('li', 'log-oracle', ''); li.textContent = G.oracleText(e); const ol = $('#gameLog'); ol.appendChild(li); ol.parentElement.scrollTop = ol.parentElement.scrollHeight; break; }          // Display: Show Oracle lines in the log
         case 'trigger': log(`<span class="trig">⚡ ${nm(e.source)}${times(e.count)}</span>: <i>${esc(e.text.length > 90 ? e.text.slice(0, 88) + '…' : e.text)}</i>`); break;
         case 'token': log(`↳ created ${e.count > 1 ? e.count + ' × ' : ''}${esc(e.inst.card.name)}${e.perm.card.a.isCreature ? ` ${G.powerOf(S.game, e.perm)}/${G.toughnessOf(S.game, e.perm)}` : ''} token${e.count > 1 ? 's' : ''}`); break;
         case 'damage': log(`↳ <b>${e.n}</b> damage to the goldfish (${e.total} total)`); break;

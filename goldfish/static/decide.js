@@ -609,6 +609,14 @@
     return out;
   }
 
+  // the Oracle lines the engine applied or did not apply in these events ('Oracle: <line> → <result>'), one string each. Another seat's result is the
+  // public part only (zone sizes, life), never a card name from their hand or library.
+  function oracleLines(g, ev, viewer) {
+    const mine = viewer == null || g.pid === viewer, out = [];
+    for (const e of ev || []) if (e.type === 'oracle') out.push(mine || !e.applied ? G.oracleText(e) : 'Oracle: ' + e.line + ' → ' + e.pub);
+    return out;
+  }
+
   // ---------- a planeswalker's loyalty abilities: the menu ----------
   // Opened by clicking your planeswalker when you have priority (your main phase, nothing else waiting). One tile per ability with its
   // cost (+1, 0, −3, −X); an ability that cannot be used now is shown but cannot be picked, with the reason (not enough loyalty, already
@@ -696,7 +704,7 @@
     try { return instantAbilities(copy[pid]).filter(e => e.type !== 'note' || e.source).length > 0; } catch (e) { return false; }
   }
 
-  const api = { loyaltyQuestion, abilityQuestion, faceQuestion, filterWords, clonePod, dump, question, ask, seat, attempt, resolve, resolveSync, attemptSeats, resolveSeats, SCRATCH, PENDING, STEPS, STEP_NAME, turn, beginSteps, turnPlan, playPlan, summary, fxLabel, instantSpeed, instants, otherTurnWalkers, instantAbilities, wouldUseAbilities, quietBeginCombat };
+  const api = { loyaltyQuestion, abilityQuestion, faceQuestion, filterWords, clonePod, dump, question, ask, seat, attempt, resolve, resolveSync, attemptSeats, resolveSeats, SCRATCH, PENDING, STEPS, STEP_NAME, turn, beginSteps, turnPlan, playPlan, summary, oracleLines, fxLabel, instantSpeed, instants, otherTurnWalkers, instantAbilities, wouldUseAbilities, quietBeginCombat };
   root.Decide = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof self !== 'undefined' ? self : this);
