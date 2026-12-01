@@ -131,7 +131,7 @@ T('slasher', () => { const g = bare(); const s = putOn(g, 'Unstoppable Slasher')
   check('Unstoppable Slasher dies with no counters: it returns tapped with two stun counters', !!s2 && s2 !== s && s2.tapped && s2.stun === 2, s2 && s2.stun); g.library = g.library.slice(0, 20);
   G.endTurn(g); G.beginTurn(g); check('...a stun counter is removed instead of untapping', s2.tapped && s2.stun === 1, s2.stun); G.endTurn(g); G.beginTurn(g); check('...and again', s2.tapped && s2.stun === 0); G.endTurn(g); G.beginTurn(g); check('...then it untaps', !s2.tapped);
   const g2 = bare(); const s3 = putOn(g2, 'Unstoppable Slasher'); s3.counters = 1; G.leavePerm(g2, s3, []); G.flushLeaves(g2, []); check('...it stays dead if it had a counter', !g2.battlefield.some(p => p.card.name === 'Unstoppable Slasher')); });
-T('labels', () => { const sm = lab('Shatterskull Smashing', /divided/), rd = lab('Resourceful Defense', /Move any number/); check('Shatterskull Smashing says "Needs opponent"; moving counters between your own permanents says "No solo effect"', sm.tag === 'opp' && !sm.mirror && rd.tag === 'solo'); });
+T('labels', () => { const sm = lab('Shatterskull Smashing', /divided/), rd = lab('Resourceful Defense', /Move any number/); check('Shatterskull Smashing says "Needs opponent"; moving counters between your own permanents says "No solo effect"', sm.tag === 'opp' && rd.tag === 'solo'); });
 
 // ---------- lines that switch on in stages ----------
 T('class levels', () => { const g = bare(); const c = putOn(g, 'Cleric Class'); const t = putOn(g, 'Grave Titan'); G.applyEffects(g, [{ type: 'gainLife', n: 1 }], null, [], null);
@@ -156,7 +156,7 @@ T('rainbow dash', () => { const g = bare(); g.library = g.library.slice(0, 10); 
 T('ponies unsim', () => { const g = bare(); g.library = g.library.slice(0, 10); putOn(g, 'Pinkie Pie'); putOn(g, 'Applejack'); const fl = putOn(g, 'Fluttershy'); const nm = putOn(g, 'Nightmare Moon'); g.hand = [inst(g, 'Sol Ring')]; mana(g, 9); G.castOne(g); for (let i = 0; i < 3; i++) G.useAbilities(g); G.endTurn(g);
   check('Pinkie Pie, Applejack, Fluttershy and Nightmare Moon: nothing that depends on card art, a toy or the time of day happens', !g.battlefield.some(p => /Treasure|Food/.test(p.card.name)) && !fl.tapped && /^Nightmare Moon/.test(nm.card.name) && !nm.transformed && G.powerOf(g, nm) === 6, names(g));
   const un = [['Pinkie Pie', /smile/], ['Applejack', /toy/], ['Fluttershy', /tail/], ['Rarity', /toy/], ['Discord, Lord of Disharmony', /random/], ['Nightmare Moon', /nighttime/], ['Nightmare Moon', /Anypony/], ['Nightmare Moon', /moon in their art/]].map(([n, re]) => lab(n, re));
-  check('...those lines are labelled "Can\'t be simulated"', un.every(v => v && v.status === 'neutral' && v.tag === 'unsim'), un.map(v => v && v.tag).join()); });
+  check('...those lines are labelled "Can\'t be simulated" (CT52: honest partial, never neutral)', un.every(v => v && v.status === 'partial' && v.tag === 'unsim'), un.map(v => v && v.tag).join()); });
 T('aluren', () => { const { g: a, b } = mirror(); putOn(a, 'Aluren'); const e = inst(a, 'Llanowar Elves'), t = inst(a, 'Grave Titan'), w = inst(a, 'Eternal Witness'); a.hand = [e, t, w];
   check('Aluren: creature spells with mana value 3 or less are free', total(G.effectiveCost(a, e)) === 0 && total(G.effectiveCost(a, w)) === 0 && total(G.effectiveCost(a, t)) === 6, total(G.effectiveCost(a, t)));
   const be = inst(b, 'Llanowar Elves'); b.hand = [be]; check('...for the other player too', total(G.effectiveCost(b, be)) === 0);

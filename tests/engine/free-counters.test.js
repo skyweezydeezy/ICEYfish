@@ -107,10 +107,10 @@ T('Mindbreak Trap: free after the caster has cast two spells this turn, not befo
   check('the second spell: not offered', !q || !opt(q, /Mindbreak/));
 });
 T('Force of Negation (pitch): offered for a noncreature spell, never a creature spell', () => {
-  let r = setup('Sol Ring', { person: true, counter: 'Force of Negation' }); r.b.hand.push({ iid: r.b.nextIid++, card: by('Counterspell') });
+  let r = setup('Sol Ring', { person: true, counter: 'Force of Negation' }); r.b.activeTurn = false; r.b.hand.push({ iid: r.b.nextIid++, card: by('Counterspell') });
   let x = castAsking(r.g, r.b, r.inst, q => 'none'); let q = cq(x.qs);
   check('noncreature: offered', !!opt(q, /Force of Negation/), q && q.options.map(y => y.name).join(', '));
-  r = setup('Llanowar Elves', { person: true, counter: 'Force of Negation' }); r.b.hand.push({ iid: r.b.nextIid++, card: by('Counterspell') });
+  r = setup('Llanowar Elves', { person: true, counter: 'Force of Negation' }); r.b.activeTurn = false; r.b.hand.push({ iid: r.b.nextIid++, card: by('Counterspell') });
   x = castAsking(r.g, r.b, r.inst, q2 => 'none'); q = cq(x.qs);
   check('creature: not offered', !q || !opt(q, /Force of Negation/));
 });
