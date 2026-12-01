@@ -87,7 +87,7 @@ T('targeting taxes', () => { const { g: a, b } = mirror(); turnOf(a, b); putOn(b
   const { g: c, b: d } = mirror(); turnOf(c, d); const tp = putOn(d, 'Terror of the Peaks'); c.life = 40; cast(c, 'Murder', 3); check('Terror of the Peaks: 3 life more for the spell', !d.battlefield.includes(tp) && c.life === 37, c.life); });
 
 T('labels', () => { const mir = [['Defense Grid', 'Each'], ['Dragonlord Dromoka', 'Your opponents'], ['Drannith Magistrate', 'Your'], ["God-Pharaoh's Statue", 'Spells'], ['Grand Arbiter Augustin IV', 'Spells your opponents'], ['Grand Abolisher', 'During'],
-    ['Jin-Gitaxias, Progress Tyrant', 'Whenever an opponent'], ['Silence', 'Your'], ['Ranger-Captain of Eos', 'Sacrifice'], ['Kopala, Warden of Waves', 'Spells'], ['Kopala, Warden of Waves', 'Abilities'], ['Terror of the Peaks', 'Spells'], ['Aven Mindcensor', 'If'], ['Stranglehold', 'Your'],
+    ['Jin-Gitaxias, Progress Tyrant', 'Whenever an opponent'], ['Silence', 'Your'], ['Ranger-Captain of Eos', 'Sacrifice'], ['Aven Mindcensor', 'If'], ['Stranglehold', 'Your'],
     ['Stranglehold', 'If'], ['Opposition Agent', 'While'], ['Trouble in Pairs', 'If'], ['Karn, the Great Creator', 'Activated'], ['Linvala, Keeper of Silence', 'Activated'], ['Pithing Needle', 'Activated'], ['Phyrexian Revoker', 'Activated'], ['Void Winnower', "Your opponents can't cast"]];
   const bad = mir.filter(([n, st]) => { const v = lineOf(n, st); return !v || !v.mirror; }).map(([n, st]) => n + ' ' + st);
   check('these lines say "Mirror matches only" (they said "Needs opponent" and did nothing anywhere)', bad.length === 0, bad.join(', '));

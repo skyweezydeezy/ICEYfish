@@ -11268,7 +11268,7 @@
             const keep = keepOneSet(g, x, f);
             if (x.ask && !x.dry) {
               const tys = ['artifact', 'creature', 'enchantment', 'land'].concat(f.who === 'opp' ? ['planeswalker'] : []), is = (q, ty) => ty === 'creature' ? isCreaturePerm(q) : ty === 'land' ? q.asLand : ty === 'artifact' ? q.card.a.isArtifact : ty === 'enchantment' ? q.card.a.isEnchantment : q.card.a.isPlaneswalker;
-              const mine = new Set(); for (const ty of tys) { const opts = x.battlefield.filter(q => is(q, ty)); if (!opts.length) continue; const def = opts.find(q => keep.has(q)) || opts[0]; const pk = opts.length > 1 ? decide(x, { kind: 'target', what: 'keepOne', ty, options: opts, def, source: source && source.card ? source : null }) : def; mine.add(pk && opts.includes(pk) ? pk : def); }
+              const mine = new Set(); for (const ty of tys) { const opts = x.battlefield.filter(q => is(q, ty)); if (!opts.length) continue; const def = keep.by && keep.by[ty] || opts[0]; const pk = opts.length > 1 ? decide(x, { kind: 'target', what: 'keepOne', ty, options: opts, def, source: source && source.card ? source : null }) : def; mine.add(pk && opts.includes(pk) ? pk : def); }
               keep.clear(); mine.forEach(q => keep.add(q));
             }
             plan.push({ x, keep });
@@ -20681,7 +20681,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const keep = new Set(), tys = ['artifact', 'creature', 'enchantment', 'land'].concat(f.who === 'opp' ? ['planeswalker'] : []);
     const is = (q, ty) => ty === 'creature' ? isCreaturePerm(q) : ty === 'land' ? q.asLand : ty === 'artifact' ? q.card.a.isArtifact : ty === 'enchantment' ? q.card.a.isEnchantment : q.card.a.isPlaneswalker;
     const wv = q => threat(x, g, q) + (q.asLand ? landWorth(x, q) : 0);
-    for (const ty of tys) { const k = x.battlefield.filter(q => !keep.has(q) && is(q, ty)).sort((p1, p2) => wv(p2) - wv(p1))[0]; if (k) keep.add(k); }
+    keep.by = {}; for (const ty of tys) { const k = x.battlefield.filter(q => !keep.has(q) && is(q, ty)).sort((p1, p2) => wv(p2) - wv(p1))[0]; if (k) { keep.add(k); keep.by[ty] = k; } }
     return keep;
   }
   function massValue(g, f) {
