@@ -146,10 +146,10 @@ const js = (p, sel) => p.evaluate(s => document.querySelector(s).click(), sel);
     // with "7 (never)" the autopilot keeps every opening seven
     const kept = await p.evaluate(() => { let m = 0; const o = window.__isfApi.opts(); for (let s = 1; s <= 40; s++) { const g = Goldfish.newGame(window.__isf.deck, Object.assign({}, o, { turns: 1 }), s); Goldfish.mulligan(g); m += g.mulligans || 0; } return m; });
     check('settings: Mulligan down to reaches the autopilot (7: it never mulligans)', o7 === 7 && kept === 0, 'minHandSize ' + o7 + ', mulligans in 40 games: ' + kept);
-    await p.fill('#optMyLife', '30', { force: true }); await p.check('#optNoMaxHand', { force: true });
+    await p.fill('#optMyLife', '30', { force: true }); await p.evaluate(() => { const e = document.querySelector('#optNoMaxHand'); if (e.checked !== true) e.click(); });
     const o2 = await p.evaluate(() => { const o = window.__isfApi.opts(); return { s: o.startLife, n: o.noMaxHand, life: Goldfish.newGame(window.__isf.deck, o, 1).life }; });
     check('settings: Starting life and No maximum hand size reach the engine', o2.s === 30 && o2.n === true && o2.life === 30, JSON.stringify(o2));
-    await p.fill('#optTurns', '14', { force: true }); await p.fill('#optLife', '33', { force: true }); await p.uncheck('#optCmdrFirst', { force: true });
+    await p.fill('#optTurns', '14', { force: true }); await p.fill('#optLife', '33', { force: true }); await p.evaluate(() => { const e = document.querySelector('#optCmdrFirst'); if (e.checked !== false) e.click(); });
     await p.click('#optReset', { force: true });
     const back = await p.evaluate(() => { const v = s => document.querySelector(s).value; return { t: v('#optTurns'), l: v('#optLife'), c: document.querySelector('#optCmdrFirst').checked, m: v('#optMullTo'), f: v('#optFormat'), my: v('#optMyLife'), nm: document.querySelector('#optNoMaxHand').checked }; });
     check('settings: Reset rules to defaults puts every rule back (the format stays)', back.t === '10' && back.l === '40' && back.c && back.m === '5' && back.f === 'commander' && back.my === '40' && !back.nm, JSON.stringify(back));
