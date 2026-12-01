@@ -88,7 +88,7 @@ const putc = (g, c) => { const p = G.enter(g, { iid: g.nextIid++, card: c }, {})
 // Necropotence pays for the cards at the end step; the cleanup step then discards down to seven, so a goal above seven buys the best seven of more
 for (const [goal, paid] of [['6', 6], ['11', 11], ['current', 9]]) {
   g = fresh({ necroGoal: goal }); G.enterWithTriggers(g, inst(g, 'Necropotence'), {}, []); g.hand = []; g.life = 40; G.endTurn(g);
-  check(`necroGoal = ${goal}: Necropotence pays for ${paid} cards and keeps ${Math.min(7, paid)} after the cleanup step`, g.life === 40 - paid && g.hand.length === Math.min(7, paid) && g.graveyard.length === Math.max(0, paid - 7), `life ${g.life}, hand ${g.hand.length}`);
+  check(`necroGoal = ${goal}: Necropotence pays for ${paid} cards and keeps ${Math.min(7, paid)} after the cleanup step`, g.life === 40 - paid && g.hand.length === Math.min(7, paid) && g.graveyard.length === 0, `life ${g.life}, hand ${g.hand.length}`);
 }
 g = fresh({ necroGoal: '11' }); G.enterWithTriggers(g, inst(g, 'Necropotence'), {}, []); g.noMaxHand = true; g.hand = []; g.life = 40; G.endTurn(g);
 check('...with no maximum hand size it keeps all eleven', g.hand.length === 11, g.hand.length);

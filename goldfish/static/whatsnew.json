@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 293,
+      "lines": [
+        "Edgar Markov now really makes a Vampire token when you cast another Vampire, from the command zone or the battlefield.",
+        "A round of Blood Bank cards (Necropotence, Twilight Prophet, Florian, Falkenrath Pit Fighter, Bloodline Keeper, Verge lands, Black Market Connections, Akroma's Will and more) now do everything their text says."
+      ]
+    },
+    {
       "v": 292,
       "lines": [
         "The Build tab is much shorter: the curve and your lands share one \"Curve & mana\" box, and \"How the engine reads your cards\" is a single line (for example \"91 of 91 understood\") until you open it."

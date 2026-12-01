@@ -50,7 +50,7 @@ scene('The One Ring', /burden/, a => putOn(a, 'The One Ring'),
   a => a.hand.length, (a, h) => a.battlefield.find(q => q.card.name === 'The One Ring').burden === 1 && a.hand.length === h + 1);
 scene('Necropotence', /^Pay 1 life/, a => putOn(a, 'Necropotence'),
   a => ({ ok: a.life === 39 && a.hand.length === 0 }),
-  a => a.life, (a, l) => a.life === l - 1 && a.hand.length === 1);
+  a => a.life, (a, l) => a.life === l - 1 && a.hand.length === 0 && (a.necroHold || []).length === 1);   // CT49: the card is exiled face down until the end step
 scene('Fauna Shaman', /^Discard a creature card/, a => { lands(a, 1, 'Forest'); a.hand.push(inst(a, 'Shivan Dragon')); a.library.unshift(inst(a, 'Serra Angel')); return putOn(a, 'Fauna Shaman'); },
   a => ({ ok: a.hand.length === 0 && a.graveyard.length === 1 && !a.hand.some(i => i.card.name === 'Serra Angel') }),
   a => 0, a => a.hand.length === 1 && a.hand[0].card.a.isCreature);
