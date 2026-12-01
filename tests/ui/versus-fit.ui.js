@@ -37,7 +37,7 @@ const shot = process.env.SHOTS;
     const until = async (cond, arg, ms = 90000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await p.evaluate(cond, arg)) return; await answer(); await p.waitForTimeout(120); } throw new Error('timed out waiting for the game'); };
     for (const mode of ['duel', 'pod']) {
       const label = `${name} ${mode === 'duel' ? '1v1' : 'Pod'}`;
-      await p.click(`[data-tab=${mode}]`);
+      await p.evaluate(m => window.__isfShowTab(m), mode);
       for (const sel of await p.$$(`#tab-${mode} .vs-opp`)) await sel.selectOption('');
       await p.selectOption(`#tab-${mode} .vs-you`, 'human');
       await p.click(`#tab-${mode} .vs-new`);

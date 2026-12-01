@@ -32,8 +32,7 @@
     <button class="tab" data-tab="sim" title="Thousands of autopiloted games: kill turn, mana, suggestions">Simulate</button>
     <button class="tab" data-tab="odds" title="The chance of drawing the cards you need, turn by turn">Odds</button>
     <button class="tab" data-tab="improve" title="What to change: tune the deck, swaps, the Policy lab and the A/B test">Improve</button>
-    <button class="tab" data-tab="duel" title="Play one opponent, Arena-style">Duel</button>
-    <button class="tab" data-tab="pod" title="Play a four-player Commander pod">Pod</button>
+    <button class="tab" data-tab="duel" title="Play a real game: one opponent, Arena-style, or a four-player Commander pod">Versus</button>
     <button class="tab" data-tab="puzzle" title="Puzzles that teach how cards work: a fast win or an endgame">Puzzle</button>
   </nav>
   <div id="mirrorStatus" class="status-pill">checking card data…</div>
@@ -67,7 +66,7 @@
       </div>
       <div class="deck-view">
         <div id="deckTiles" class="tiles"></div>
-        <div id="deckWatch" class="deck-speed" hidden><span class="dw-line"></span><span class="dw-slot"></span><button type="button" class="ghost dw-go" title="Watch this game in the Duel tab, from the dice roll">▶ Watch</button><button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
+        <div id="deckWatch" class="deck-speed" hidden><span class="dw-line"></span><span class="dw-slot"></span><button type="button" class="ghost dw-go" title="Watch this game in the Versus tab, from the dice roll">▶ Watch</button><button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
           <p class="hint folded">This deck's fastest real win in a 1v1 Duel against one standard opponent, with both seats on the autopilot. Built-in decks come with theirs; for any deck, Find searches in this browser (about a minute). <span class="dw-detail"></span> <span class="dw-slot2"></span></p>
           <details class="dw-wins" hidden><summary>Wins by round</summary><p class="dw-wins-hint">Every winning game the searches found, by the turn it was won on. Tap a round to watch a win on that turn; tap it again for the next one.</p><div class="dw-chips"></div></details></div>
                 <div id="deckProfile" class="card-box suggest" hidden><div class="box-head"><h2>Strengths and weaknesses</h2><span class="hint">Read from the decklist with common deckbuilding rules of thumb. Run the simulation to add how fast it kills.</span></div><div id="profileList"></div></div>
@@ -305,7 +304,7 @@
   <section id="tab-improve" class="panel">
     <p class="hint improve-intro" data-fold>What should I change? Play the deck against other decks and try changes one at a time. Run a simulation on the Simulate tab first for the measured numbers.</p>
     <div class="card-box" id="oppBox">
-      <div class="box-head"><h2>Opponents</h2><span class="hint">The other decks the Policy lab and the A/B test play against: random decks, or ones you select. Mirror match and Matchup use the opponent chosen in the 1v1 box on the Duel tab. Remembered for each deck.</span></div>
+      <div class="box-head"><h2>Opponents</h2><span class="hint">The other decks the Policy lab and the A/B test play against: random decks, or ones you select. Mirror match and Matchup use the opponent chosen in the 1v1 box on the Versus tab (2 players). Remembered for each deck.</span></div>
       <div class="row wrap">
         <label id="plOppWrap">Opponents <select id="plOpp"><option value="random" selected>Random decks</option><option value="selected">Selected decks</option></select></label>
         <label id="plOppNWrap">How many <input id="plOppN" type="number" min="1" max="20" value="5" title="The Policy lab uses at most 12 of them, the A/B test up to 20."></label>

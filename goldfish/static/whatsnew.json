@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 300,
+      "lines": [
+        "Duel and Pod are now one Versus tab with a 2 players / 4 players switch. Play a friend and the mirror report stay in 2-player mode."
+      ]
+    },
+    {
       "v": 299,
       "lines": [
         "Cards whose lines only matter against an opponent are now really played in a duel: removal respects its conditions (Cut Down, Bloodchief's Thirst, Despark), riders go to the right player, Smallpox hits everyone, counters like Memory Lapse and Arcane Denial work, and lines that were never built now read partial instead of neutral.",

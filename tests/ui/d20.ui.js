@@ -59,7 +59,7 @@ const shots = process.env.D20_SHOTS;
   await p.fill('#deckText', deckText); await clickIn(p, '#loadDeck');
   await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000, polling: POLL });
   for (const mode of ['duel', 'pod']) {
-    await clickIn(p, `[data-tab=${mode}]`);
+    await p.evaluate(m => window.__isfShowTab(m), mode);
     for (const sel of await p.$$(`#tab-${mode} .vs-opp`)) await sel.selectOption('');
     await p.selectOption(`#tab-${mode} .vs-you`, 'auto');
     const loop = await p.$(`#tab-${mode} .vs-loop`); if (loop && await loop.isChecked()) await loop.uncheck();

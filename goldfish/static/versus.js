@@ -31,6 +31,7 @@
     let opp = '';
     for (let i = 1; i < M.seats; i++) opp += `<label>Opponent${M.seats > 2 ? ' ' + i : ''} <select class="vs-opp" data-seat="${i}"></select></label>`;
     root.innerHTML = `
+      <div class="vs-modes" role="group" aria-label="Players"><button type="button" class="ghost vs-mode${mode === 'duel' ? ' on' : ''}" data-mode="duel" aria-pressed="${mode === 'duel'}" title="You against one opponent">2 players</button><button type="button" class="ghost vs-mode${mode === 'pod' ? ' on' : ''}" data-mode="pod" aria-pressed="${mode === 'pod'}" title="You against three opponents: a Commander pod">4 players</button></div>
       <div class="card-box">
         <div class="box-head"><h2>${M.title} <span class="pill approx">${SF('beta', 'in beta')}</span></h2><span class="hint">${M.blurb} Computer players use the same autopilot as the simulation. When you play, you choose your mulligans, lands, spells, attackers, who to attack and your blocks, and you are asked about library searches, targets, modes, discards, sacrifices and counterspells (the autopilot's pick is always offered). Triggers and which abilities to use are handled for you.</span></div>
         <div class="row wrap">${opp}
@@ -66,6 +67,7 @@
     st.nodes = new Map(); st.backs = new Map(); st.life = {};
     q('.vs-top').appendChild(A.speedBar());                       // the same 🐢…🐇 speed setting as the Goldfish Table
     st.clockEl = h('span', 'vs-clock'); st.clockEl.hidden = true; st.clockEl.setAttribute('role', 'timer'); q('.vs-top').appendChild(st.clockEl);          // the turn clock (see "the turn clock")
+    root.querySelectorAll('.vs-mode').forEach(b => b.addEventListener('click', () => { if (b.dataset.mode !== mode && window.__isfShowTab) window.__isfShowTab(b.dataset.mode); }));          // the 2 / 4 players switch: one tab, two modes
     q('.vs-new').addEventListener('click', () => { V[mode].loopStats = null; newGame(mode).catch(e => info(mode, 'Could not start: ' + (e.message || e))); });
     q('.vs-loop').addEventListener('change', e => { if (e.target.checked && q('.vs-you').value === 'human') info(mode, 'Loop plays games by themselves: set Your seat to "Autopilot plays my deck", then press New game.'); });
     q('.vs-run').addEventListener('click', () => runSeries(mode).catch(e => { q('.vs-sinfo').textContent = 'Could not run: ' + (e.message || e); q('.vs-run').disabled = false; }));
@@ -1640,5 +1642,5 @@
   for (const mode of Object.keys(MODES)) { build(mode); wire(mode); }
   // you changed your playmat or sleeves with 🎨: redraw your seat on any table in play
   window.addEventListener('isf-look', () => { for (const mode of Object.keys(MODES)) { const st = V[mode]; if (st.game && st.table) { settleLooks(st.game); st.lookKey[bottomSeat(st.game)] = null; render(mode); } } });
-  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { if (MODES[b.dataset.tab]) fill(b.dataset.tab); }));
+  new MutationObserver(() => { const v = document.body.dataset.view; if (MODES[v]) fill(v); }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });          // opening either mode (the Versus tab or its 2 / 4 players switch) lists the decks again
 })();

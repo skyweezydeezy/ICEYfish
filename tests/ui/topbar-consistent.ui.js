@@ -58,7 +58,8 @@ function diff(ref, got) {                      // what differs from the referenc
       const label = `${name}, bar ${focus === 'off' ? 'always shown' : 'opened with ☰'}`;
       const seen = {};
       for (const t of TABS) {
-        await tap(`#topbarTabs .tab[data-tab=${t}], .tabs .tab[data-tab=${t}]`.split(',').pop().trim()).catch(async () => { await p.evaluate(t => document.querySelector(`.tab[data-tab=${t}]`).click(), t); });
+        if (t === 'pod') { await tap(`.tabs .tab[data-tab=duel]`); await p.evaluate(() => window.__isfShowTab('pod')); }          // Versus in 4-player mode (a duel game in focus hides the 2 / 4 switch, so the test goes through showTab)
+        else await tap(`#topbarTabs .tab[data-tab=${t}], .tabs .tab[data-tab=${t}]`.split(',').pop().trim()).catch(async () => { await p.evaluate(t => document.querySelector(`.tab[data-tab=${t}]`).click(), t); });
         if (focus === 'on') {                                    // Practice opens a table at once; Duel and Pod need a game started
           if (t === 'duel' || t === 'pod') { await p.evaluate(t => { document.querySelector(`#tab-${t} .vs-new`).click(); }, t); await p.waitForFunction(() => document.body.classList.contains('tfocus'), null, { timeout: 15000 }).catch(() => {}); }
           if (await p.evaluate(() => document.body.classList.contains('tfocus'))) {
@@ -73,7 +74,7 @@ function diff(ref, got) {                      // what differs from the referenc
       const ref = seen.deck;
       for (const t of TABS.slice(1)) { const d = diff(ref, seen[t]); check(`${label}: ${t} has the same bar as Build`, !d.length, d.slice(0, 4).join('; ')); }
       check(`${label}: the full-screen button is in the bar on every tab`, TABS.every(t => seen[t]['fs-btn']), TABS.filter(t => !seen[t]['fs-btn']).join(','));
-      check(`${label}: the logo, the version and the eight tabs are in the bar on every tab`, TABS.every(t => seen[t].brand && seen[t].appVersion && TABS.every(x => seen[t]['tab:' + x])), TABS.filter(t => !(seen[t].brand && seen[t].appVersion)).join(','));
+      check(`${label}: the logo, the version and the eight tabs (Versus is Duel and Pod) are in the bar on every tab`, TABS.every(t => seen[t].brand && seen[t].appVersion && TABS.filter(x => x !== 'pod').every(x => seen[t]['tab:' + x])), TABS.filter(t => !(seen[t].brand && seen[t].appVersion)).join(','));
       // the full-screen button toggles (Chromium headless honours requestFullscreen), from a table tab and from a plain one
       // the full-screen button is tapped for real: the browser only allows full screen after a tap
       const tapAt = async sel => { const r = await p.evaluate(sel => { const b = document.querySelector(sel).getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, sel); if (touch) await p.touchscreen.tap(r[0], r[1]); else await p.mouse.click(r[0], r[1]); };
@@ -82,7 +83,7 @@ function diff(ref, got) {                      // what differs from the referenc
       for (const t of ['deck', 'table']) {
         await p.evaluate(() => { try { localStorage.setItem('isf_fs', '0'); } catch (e) {} if (document.fullscreenElement) document.exitFullscreen(); });   // the app re-enters full screen on a table tab once chosen: start clean
         await waitFs(false);
-        await p.evaluate(t => document.querySelector(`.tab[data-tab=${t}]`).click(), t); await p.waitForTimeout(200);
+        await p.evaluate(t => (window.__isfShowTab(t)), t); await p.waitForTimeout(200);
         if (focus === 'on' && t === 'table' && !(await p.evaluate(() => document.body.classList.contains('tbar-open')))) await p.evaluate(() => document.querySelector('.focus-menu').click());
         const before = await isFs();
         await tapAt('.fs-btn');   const on = await waitFs(true);

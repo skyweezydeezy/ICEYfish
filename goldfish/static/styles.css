@@ -1242,7 +1242,7 @@ details.fold > summary:hover b { color: var(--ice-2, #d6f1ff); }
   /* Duel: the game's settings beside Play a friend */
   #tab-duel.active:has(> .rm-box) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; align-items: start; }
   #tab-duel.active > * { grid-column: 1 / -1; }
-  #tab-duel.active > .card-box:first-child, #tab-duel.active > .rm-box { grid-column: auto; }
+  #tab-duel.active > .vs-modes + .card-box, #tab-duel.active > .rm-box { grid-column: auto; }
 
   /* Duel and Pod: the game log beside the table, as tall as the table */
   .vs-game:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 17vw, 380px); gap: 12px; align-items: start; }

@@ -425,3 +425,9 @@
 .vs-why-d { display: block; margin-top: 4px; max-width: 46ch; font-weight: 400; white-space: normal; }
 .vs-endp .vs-why { display: block; margin: 4px 0 0; }
 .vs-cause { flex: none; font-size: 11px; color: #ffd9de; background: rgba(192,57,43,.3); border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
+
+/* Versus: the 2 / 4 players switch (Duel and Pod are one tab) */
+.vs-modes { display: inline-flex; margin: 0 0 8px; border: 1px solid var(--line, #4a5568); border-radius: 8px; overflow: hidden; max-width: 100%; }
+.vs-modes .vs-mode { border: 0; border-radius: 0; margin: 0; padding: 6px 14px; min-height: 36px; font-weight: 600; }
+.vs-modes .vs-mode + .vs-mode { border-left: 1px solid var(--line, #4a5568); }
+.vs-modes .vs-mode.on { background: var(--accent, #3b82f6); color: #fff; }

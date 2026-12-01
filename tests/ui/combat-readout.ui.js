@@ -126,7 +126,7 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
   await p.evaluate(() => { const gm = window.__isfVersus.duel.game; gm.block = null; gm.phase = 'main'; window.__isfVersus.redraw('duel'); });
 
   // ---- Pod: one chip per defending player
-  await p.click('[data-tab=pod]');
+  await p.click('[data-tab=duel]').then(() => p.click('#tab-duel .vs-mode[data-mode=pod]'));
   await toMain('pod');
   ids = await board('pod', 0, [['Bear', 3, 3], ['Duelist', 2, 2, ['double strike']]]);
   await p.evaluate(() => { const g = window.__isfVersus.pod.game.games; g[1].life = 40; g[2].life = 7; g[3].life = 40; });

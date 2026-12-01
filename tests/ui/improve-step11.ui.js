@@ -12,7 +12,7 @@ const IDS = ['oppBox', 'plOpp', 'plOppN', 'plOppList', 'labBox', 'plDecision', '
   await p.goto('http://127.0.0.1:8800/');
   await p.waitForFunction(() => document.body.dataset.restored === '1', null, { timeout: 60000 });
   const order = await p.$$eval('.tabs .tab', es => es.map(e => e.dataset.tab).join());
-  check('the tab order is Build, Mulligan, Practice, Simulate, Odds, Improve, Duel, Pod, Puzzle', order === 'deck,hands,table,sim,odds,improve,duel,pod,puzzle', order);
+  check('the tab order is Build, Mulligan, Practice, Simulate, Odds, Improve, Versus (data-tab duel), Puzzle', order === 'deck,hands,table,sim,odds,improve,duel,puzzle', order);
   check('the tab says Improve (one word)', await p.$eval('.tab[data-tab=improve]', e => e.textContent.trim() === 'Improve'));
   check('every tool id is in the Improve panel', await p.evaluate(ids => ids.filter(i => !document.querySelector('#tab-improve #' + i)), IDS).then(m => !m.length), IDS.join(' '));
   check('Simulate no longer holds them', await p.evaluate(ids => ids.filter(i => document.querySelector('#tab-sim #' + i)).length === 0, IDS));

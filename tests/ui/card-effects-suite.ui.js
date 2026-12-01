@@ -17,7 +17,7 @@ const cast = name => [{ type: 'cast', inst: { card: { name } } }];
   check('the ten effects are registered', NAMES.every(n => ['Lightning Bolt', 'Cyclonic Rift'].concat(NAMES).includes(n)) && await p.evaluate(n => n.every(x => __isfFx.cards().includes(x)), NAMES));
 
   for (const where of [['Practice table', 'table', undefined], ['Duel', 'duel', 'duel'], ['Pod', 'pod', 'pod']]) {
-    await p.click(`[data-tab=${where[1]}]`); await p.waitForTimeout(600);
+    await p.evaluate(t => window.__isfShowTab(t), where[1]); await p.waitForTimeout(600);
     for (const n of NAMES) {
       await p.evaluate(([c, m]) => __isfFx.events(c, m ? { mode: m } : {}), [cast(n), where[2]]);
       await p.waitForTimeout(450);

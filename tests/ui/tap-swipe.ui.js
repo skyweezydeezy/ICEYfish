@@ -89,7 +89,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await screen('Practice', '#zHand .mtg', () => window.__isf.game.hand.map(i => i.card.name));
   // ---- Duel and Pod: keep the seven, then the table
   for (const [mode, tab] of [['duel', '#tab-duel'], ['pod', '#tab-pod']]) {
-    await p.click(`[data-tab=${mode}]`);
+    await p.evaluate(m => window.__isfShowTab(m), mode);
     for (const sel of await p.$$(`${tab} .vs-opp`)) await sel.selectOption('').catch(() => {});
     await p.selectOption(`${tab} .vs-you`, 'human'); await p.selectOption(`${tab} .vs-ask`, 'ask'); await p.click(`${tab} .vs-new`);
     await p.waitForFunction(m => { const g = window.__isfVersus[m].game; return g && g.phase === 'mull'; }, mode, { timeout: 60000 });

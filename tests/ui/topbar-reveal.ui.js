@@ -37,7 +37,7 @@ const shots = process.env.TOPBAR_SHOTS; if (shots) fs.mkdirSync(shots, { recursi
     const shot = async n => { if (shots) await p.screenshot({ path: path.join(shots, n + '.jpg'), type: 'jpeg', quality: 55, clip: { x: 0, y: 0, width: dev.viewport.width, height: Math.min(dev.viewport.height, 260) } }); };
     for (const tab of ['table', 'duel', 'pod']) {
       const L = `${name}, ${tab === 'table' ? 'Practice' : tab === 'duel' ? 'Duel' : 'Pod'}`;
-      await p.evaluate(t => document.querySelector(`.tab[data-tab=${t}]`).click(), tab);
+      await p.evaluate(t => window.__isfShowTab(t), tab);
       if (tab !== 'table') await p.evaluate(t => document.querySelector(`#tab-${t} .vs-new`).click(), tab);
       await p.waitForFunction(() => document.body.classList.contains('tfocus'), null, { timeout: 20000 });
       await p.waitForTimeout(300);
