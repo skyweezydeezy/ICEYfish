@@ -42,7 +42,7 @@ const base = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', '
 
 // ---- 2. the probe over the built-in decks
 const qf = path.join(__dirname, '..', '..', 'docs', 'teach', 'oracle-probe-queue.txt');
-const queued = new Set(fs.readFileSync(qf, 'utf8').split('\n').filter(l => l && !l.startsWith('#')));
+const queued = new Set(fs.readFileSync(qf, 'utf8').split(/\r?\n/).filter(l => l && !l.startsWith('#')));
 const { rows, cards } = P.runDecks(null, 3, 14);
 check('the probe ran over the built-in decks', cards.length > 1000, cards.length + ' cards');
 const cnt = {}; rows.forEach(r => { cnt[r.verdict] = (cnt[r.verdict] || 0) + 1; });
