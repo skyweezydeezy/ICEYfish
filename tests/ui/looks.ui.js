@@ -18,7 +18,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const bg0 = await bg(), back0 = await back();
   check('starts with the built-in frozen mat and no sleeves', /gradient/.test(bg0) && !(await p.$eval('html', e => e.classList.contains('sleeved'))));
 
-  await p.click('#tab-table .open-looks');
+  await p.click('#settingsGear'); await p.click('#displaySettings summary'); await p.click('#settingsPanel .open-looks');   // step 9: Playmat and sleeves moved off the game row into Settings
   check('the picker opens from the Goldfish Table', await p.isVisible('#lookPicker'));
   const nMats = await p.$$eval('#lkMats .look-sw', x => x.length), nSleeves = await p.$$eval('#lkSleeves .look-sw', x => x.length);
   check('it lists playmats and sleeves', nMats >= 6 && nSleeves >= 6, nMats + ' mats, ' + nSleeves + ' sleeves');

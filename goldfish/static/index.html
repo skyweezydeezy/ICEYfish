@@ -158,8 +158,6 @@
       <button id="tToken" title="Create a token" aria-label="Add token">＋<span class="bl"> <span class="sf"><span class="s">Token</span><span class="f">Add token</span></span></span></button>
       <button id="tUndo" class="ghost" title="Undo" aria-label="Undo last move">↶<span class="bl"> <span class="sf"><span class="s">Undo</span><span class="f">Undo last move</span></span></span></button>
       <button id="tLog" class="ghost" title="Show the game log" aria-expanded="false">📜<span class="bl"> Log</span></button>
-      <button class="ghost open-looks" title="Choose a playmat and sleeves" aria-label="Playmat and sleeves">🎨<span class="bl"> Playmat &amp; sleeves</span></button>
-      <button class="ghost open-sound table-sound" title="Music and sound effects" aria-label="Sound"><span class="sound-ic">🔊</span><span class="bl"> Sound</span></button>
       <label class="check small" title="Fast animations"><input id="tFast" type="checkbox"> ⚡<span class="bl"> <span class="sf"><span class="s">Fast</span><span class="f">Fast animations</span></span></span></label>
       <span class="hint" data-fold>Click any card for its menu: play or tap it, View card (prices, printings, shops), counters, moving it. Ctrl/⌘-click plays or taps it at once; Shift-click casts it ignoring mana.</span>
     </div>
@@ -175,11 +173,11 @@
           <div class="hud-item hud-mana"><span class="lbl">Mana open</span><span id="hMana" class="mana-pips"></span></div>
           <div class="hud-item"><span class="lbl">Opponent life <small>(click to deal damage)</small></span><span id="hLife" class="big clickable">40</span></div>
           <div class="hud-item"><span class="lbl">Your life</span><span id="hMyLife">40</span></div>
-          <div class="hud-item"><span class="lbl">The Ring</span><span id="hRing">—</span></div>
-          <div class="hud-item"><span class="lbl">Commander damage</span><span id="hCmdr">0 / 21</span></div>
-          <div class="hud-item"><span class="lbl">Poison</span><span id="hPoison">0 / 10</span></div>
+          <div class="hud-item hud-recap" id="turnRecap" hidden title="This turn so far"><span class="lbl">Turn recap</span><span id="hRecap" class="recap-line"><span class="rc-land" data-k="land"></span><span class="rc-mana" data-k="mana">spent <b id="hSpent">0</b></span><span class="rc-cast" data-k="cast"></span></span></div>
+          <div class="hud-item hud-cond" id="hudRing" hidden><span class="lbl">The Ring</span><span id="hRing">—</span></div>
+          <div class="hud-item hud-cond" id="hudCmdr" hidden><span class="lbl">Commander damage</span><span id="hCmdr">0 / 21</span></div>
+          <div class="hud-item hud-cond" id="hudPoison" hidden><span class="lbl">Poison</span><span id="hPoison">0 / 10</span></div>
           <div class="hud-item"><span class="lbl">Board power</span><span id="hPower">0</span></div>
-          <div class="hud-item"><span class="lbl">Mana spent</span><span id="hSpent">0</span></div>
         </div>
         <div id="ringPanel" class="ring-panel" hidden></div>
         <div class="zone-pile" id="zLibrary"><div class="pile-label">Library <b id="cLibrary">0</b></div><div class="card-back pile"></div><div class="lib-top" hidden></div></div>
@@ -425,6 +423,7 @@
               <select id="dispStop"><option value="smart">Smart</option><option value="never">At every step</option><option value="always">Never</option></select></label>
             <label class="check" title="Off by default. A rules line the engine can't read is compared with the lines it can, and played like the closest one if it is a close match. The guess can be wrong: it is marked 'guessed' with how sure it is, the card stays on the Teach list, and simulations and rankings never use it."><input id="dispFuzzy" type="checkbox"> Guess unknown rules</label>
           </div>
+          <div class="row"><button class="ghost open-looks" type="button" title="Choose a playmat and sleeves">🎨 Playmat &amp; sleeves</button></div>
         </details>
   </div>
 </div>
