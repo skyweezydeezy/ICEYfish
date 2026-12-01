@@ -51,7 +51,7 @@ const shot = process.env.VERSUS_SHOTS;
     throw new Error('timed out waiting for the game');
   };
   const start = async mode => {
-    await p.click('[data-tab=' + mode + ']');
+    await p.evaluate(m => window.__isfShowTab(m), mode);
     for (const sel of await p.$$('#tab-' + mode + ' .vs-opp')) await sel.selectOption('');
     await p.selectOption('#tab-' + mode + ' .vs-you', 'human');
     await p.selectOption('#tab-' + mode + ' .vs-ask', 'ask');

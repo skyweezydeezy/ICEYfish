@@ -78,7 +78,7 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
 
   // ---- Pod
   await p.click('[data-tab=odds]');
-  await p.click('[data-tab=pod]');
+  await p.click('[data-tab=duel]').then(() => p.click('#tab-duel .vs-mode[data-mode=pod]'));
   await start('pod');
   await ev(() => { const V = window.__isfVersus, g = V.pod.game; g.games[0].dead = true; V.redraw('pod'); });
   await p.waitForSelector('#tab-pod .vs-outbar', { timeout: 5000 });

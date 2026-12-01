@@ -106,7 +106,7 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
   check('the setting is on by default (it was a checkbox ticked at the start)', await p.evaluate(() => document.querySelector('#optTurnTimer').checked));
 
   // ---- Pod: a clock for me only
-  await p.click('[data-tab=pod]');
+  await p.click('[data-tab=duel]').then(() => p.click('#tab-duel .vs-mode[data-mode=pod]'));
   await p.evaluate(() => { window.__turnTimerScale = 1; });
   await p.evaluate(() => document.querySelector('#tab-pod .vs-new').click());
   await p.waitForFunction(() => { const g = window.__isfVersus.pod.game; return g && g.phase === 'mull'; }, null, { timeout: 60000, polling: 200 });
