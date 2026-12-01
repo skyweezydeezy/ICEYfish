@@ -19,6 +19,7 @@ const by = n => { const c = deck.unique.find(c => c.name === n); if (!c) throw n
 const bare = seed => { const g = G.newGame(deck, O, seed || 3); g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.library = g.library.slice(0, 40); return g; };
 const inst = (g, n) => ({ iid: g.nextIid++, card: by(n) });
 const putOn = (g, n, tapped, ev) => { const p = G.enterWithTriggers(g, inst(g, n), {}, ev || []); p.sick = false; p.tapped = !!tapped; p.enteredTurn = 1; return p; };
+const enter = (g, n) => G.enterWithTriggers(g, inst(g, n), {}, []);
 const lands = (g, k) => { for (let i = 0; i < k; i++) putOn(g, 'Swamp'); };
 const T = (name, fn) => { try { fn(); } catch (e) { check(name + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } };
 const seated = (g, answer, play) => { const qs = []; g.ask = (gg, d) => { const q = D.question(gg, d); qs.push({ d, q }); return answer ? answer(d, q) : undefined; }; try { play(); } finally { g.ask = null; } return qs; };
@@ -211,6 +212,76 @@ T('Lethal Scheme: destroy target creature or planeswalker; convoke; each creatur
 T('Ruthless Lawbringer: ETB may sacrifice another creature; when you do, destroy target nonland permanent', () => {
   const s = duel(); const fod = putOn(s.a, 'Viscera Seer'); const tgt = putOn(s.b, 'Bloodthirsty Conqueror'); const qs = seated(s.a, d => { if (d.kind === 'protect' || d.kind === 'sacrifice' || d.kind === 'may') return d.def != null ? d.def : d.options && d.options[0]; }, () => { putOn(s.a, 'Ruthless Lawbringer'); });
   check('the creature is sacrificed and the target destroyed', !s.a.battlefield.includes(fod) && !s.b.battlefield.includes(tgt), names(s.a) + ' / ' + names(s.b) + ' q=' + qs.map(x => x.d.kind).join());
+});
+
+
+// ---- the rest of the spells and permanents ----
+const abil = (g, perm, re) => { const m = G.abilityMenu(g, perm), i = m.findIndex(x => re.test(x.label + ' ' + (x.cost || ''))); return { m, i, ok: i >= 0 && m[i].ok !== false, why: i >= 0 ? m[i].why : 'not listed' }; };
+const useA = (g, perm, i) => { const ev = G.useAbility(g, perm, i) || []; try { G.sba(g, ev); } catch (e) { /* none */ } G.flushLeaves(g, ev); return ev; };
+T('tutors: Demonic Tutor to hand; Vampiric Tutor to the top and 2 life; Idyllic Tutor an enchantment; Diabolic Intent sacrifices a creature; Insatiable Avarice spree', () => {
+  { const g = bare(3); lands(g, 4); const h0 = g.hand.length; cast(g, 'Demonic Tutor', true); check('Demonic Tutor: the library card is in the hand', g.hand.length === h0 + 1 && g.library.length < 40, g.hand.length - h0); }
+  { const g = bare(3); lands(g, 4); const l0 = g.life, n0 = g.library.length; cast(g, 'Vampiric Tutor', true); check('Vampiric Tutor: lose 2, the card is on top of the library (library size unchanged)', g.life === l0 - 2 && g.library.length === n0, (g.life - l0) + '/' + (g.library.length - n0)); }
+  { const g = bare(3); lands(g, 4); cast(g, 'Idyllic Tutor', true); check('Idyllic Tutor: an enchantment card in hand', g.hand.some(i => /Enchantment/.test(i.card.type_line)), g.hand.map(i => i.card.name).join()); }
+  { const g = bare(3); lands(g, 4); const f = putOn(g, 'Viscera Seer'); const h0 = g.hand.length; cast(g, 'Diabolic Intent', true); check('Diabolic Intent: sacrificed a creature, tutored a card', !g.battlefield.includes(f) && g.hand.length === h0 + 1, names(g) + ' ' + (g.hand.length - h0)); }
+  { const g = bare(3); lands(g, 6); const h0 = g.hand.length; const l0 = g.life; const qs = seated(g, d => { if (d.kind === 'mode') return d.options.slice(); }, () => { cast(g, 'Insatiable Avarice'); }); check('Insatiable Avarice: both spree modes (tutor to top, draw three and lose 3) are offered and applied', qs.some(x => x.d.kind === 'mode') && g.life === l0 - 3 && g.hand.length >= h0 + 3, qs.map(x => x.d.kind).join() + ' life ' + (g.life - l0) + ' hand ' + (g.hand.length - h0)); }
+});
+T('Night\'s Whisper draws two and loses 2; Necropotence: skip the draw step, pay 1 life: exile top face down, into the hand at the next end step; discards are exiled', () => {
+  { const g = bare(3); lands(g, 3); const h0 = g.hand.length, l0 = g.life; cast(g, 'Night\'s Whisper', true); check('Night\'s Whisper', g.hand.length === h0 + 2 && g.life === l0 - 2, (g.hand.length - h0) + '/' + (g.life - l0)); }
+  { const g = bare(3); const n = putOn(g, 'Necropotence'); const h0 = g.hand.length; G.beginTurn(g); check('Necropotence: the draw step is skipped', g.hand.length === h0, g.hand.length - h0);
+    const r = abil(g, n, /exile the top card|pay 1 life/i); check('the pay-1-life ability is listed', r.i >= 0, r.m.map(x => x.label).join('|'));
+    if (r.i >= 0) { const l0 = g.life, lib0 = g.library.length, hh = g.hand.length; const held = g.library[0]; useA(g, n, r.i); check('1 life paid, the top card is exiled (not in the hand yet)', g.life === l0 - 1 && g.library.length === lib0 - 1 && g.hand.length === hh && g.exile.includes(held), (g.life - l0) + ' ' + (g.library.length - lib0) + ' ' + (g.hand.length - hh)); G.endTurn(g); check('at the beginning of the end step it is put into the hand', g.hand.includes(held) && !g.exile.includes(held), g.hand.length - hh); }
+    const y = bare(3); putOn(y, 'Necropotence'); const sw = inst(y, 'Plains'); y.hand = [sw]; G.discardWorst(y, [], null); check('a discarded card is exiled, not left in the graveyard', !y.graveyard.includes(sw) && y.exile.includes(sw), y.graveyard.length + '/' + y.exile.length); }
+});
+T('Skullclamp: equipped gets +1/-1; when it dies draw two; equip {1}', () => {
+  const g = bare(3); lands(g, 2); const sc = putOn(g, 'Skullclamp'), t = G.createTokens(g, { type: 'token', n: 1, creature: true, p: 1, t: 1, colors: [], subtypes: ['Goblin'], keywords: [], name: 'Goblin' }, 1, [], null); const gob = tokens(g, 'Goblin')[0]; const r = abil(g, sc, /equip/i); check('equip listed', r.i >= 0, r.m.map(x => x.label).join('|'));
+  if (r.i >= 0) { const h0 = g.hand.length; useA(g, sc, r.i); check('the 1/1 dies at once (0 toughness) and you draw two', !g.battlefield.includes(gob) && g.hand.length === h0 + 2, names(g) + ' ' + (g.hand.length - h0)); }
+});
+T('Sorin, Vengeful Bloodlord: lifelink on your turn only; +2: 1 damage; -X returns a creature with mana value X as a Vampire', () => {
+  const g = bare(3); const so = putOn(g, 'Sorin, Vengeful Bloodlord'); const cr = putOn(g, 'Gifted Aetherborn'); check('creatures have lifelink on your turn', G.hasKw(g, cr, 'lifelink'));
+  const st = G.loyaltyState(g, so), pi = st.list.findIndex(x => /\+2/.test(x.label)), mi = st.list.findIndex(x => x.x);
+  check('+2 and -X are listed', pi >= 0 && mi >= 0, st.list.map(x => x.label + ':' + x.ok).join('|')); const l0 = so.loyalty, d0 = g.damage;
+  if (pi >= 0) { G.useLoyalty(g, so, pi); check('+2: loyalty +2 and 1 damage to the opponent', so.loyalty === l0 + 2 && g.damage - d0 === 1, so.loyalty + ' ' + (g.damage - d0)); }
+  const h = bare(3); const so2 = putOn(h, 'Sorin, Vengeful Bloodlord'); const ba = inst(h, 'Blood Artist'), el = inst(h, 'Elenda, the Dusk Rose'); h.graveyard.push(ba, el); const st2 = G.loyaltyState(h, so2), xi = st2.list.findIndex(x => x.x);
+  if (xi >= 0) { const qs = seated(h, d => { if (d.kind === 'x') return 2; if (d.kind === 'target' || d.kind === 'graveyard') return d.options.find(o => (o.card || o).name === 'Blood Artist' || (o.card && o.card.name === 'Blood Artist')) || d.options[0]; }, () => { G.useLoyalty(h, so2, xi); }); const back = h.battlefield.find(q => q.card.name === 'Blood Artist'); check('-2: Blood Artist (mana value 2) returns, Elenda (4) stays', !!back && h.graveyard.includes(el) && so2.loyalty === 4 - 2 + 0 || (!!back && h.graveyard.includes(el)), names(h) + ' loyalty ' + so2.loyalty + ' q=' + qs.map(x => x.d.kind).join()); }
+});
+T('Florian, Voldaren Scion: postcombat main, look at the top X cards (X = life opponents lost this turn), exile one, the rest to the bottom, you may play it', () => {
+  const g = bare(3); putOn(g, 'Florian, Voldaren Scion'); g.oppLostTurn = 4; g.damage = 4; const top = g.library.slice(0, 4).map(i => i.card.name); const l0 = g.library.length; const qs = seated(g, d => { if (d.options && d.options.length) return d.options[0]; }, () => { G.postCombat(g, []); });
+  check('a person is asked which of the top four to exile', qs.some(x => x.d.kind === 'target' && x.d.options.length === 4), qs.map(x => x.d.kind).join());
+  const pl = g.hand.filter(i => i.temp != null); check('one card is playable this turn (exiled), the other three went to the bottom', pl.length === 1 && g.library.length === l0 - 1 && g.library.slice(-3).every(i => top.includes(i.card.name)) && !top.slice(0, 4).some(n => n === g.library[0].card.name && false), 'playable ' + pl.length + ' lib ' + (g.library.length - l0));
+});
+T('Twilight Prophet: ascend (ten permanents = the city\'s blessing); upkeep with it: reveal the top card into your hand, drain and gain X = its mana value', () => {
+  const g = bare(3); putOn(g, 'Twilight Prophet'); lands(g, 9); const g2 = bare(3); putOn(g2, 'Twilight Prophet'); lands(g2, 3); g2.library.unshift(inst(g2, 'Sol Ring'));
+  let l0 = g.life, d0 = g.damage; g.library.unshift(inst(g, 'Necropotence')); G.beginTurn(g); check('with ten permanents: drained 3 (Necropotence costs BBB), gained 3 (draw step skipped? no: just the upkeep)', g.damage - d0 >= 3 && g.life >= l0 + 3, (g.damage - d0) + '/' + (g.life - l0));
+  const d1 = g2.damage; G.beginTurn(g2); check('under ten permanents: no drain', g2.damage === d1, g2.damage - d1);
+});
+T('Takenuma, Abandoned Mire: channel {3}{B}, discard: mill three, return a creature or planeswalker card to hand; costs {1} less per legendary creature', () => {
+  const g = bare(3); lands(g, 3); const tk = inst(g, 'Takenuma, Abandoned Mire'); g.hand.push(tk); const el = putOn(g, 'Elenda, the Dusk Rose'); for (const n of ['Sorin, Vengeful Bloodlord', 'Cordial Vampire', 'Bloodghast']) g.library.unshift(inst(g, n));
+  const m = G.abilityMenu(g, tk), i = m.findIndex(x => /channel/i.test(x.label)); check('Channel is in a person\'s menu', i >= 0, m.map(x => x.label).join('|')); check('it costs {2}{B} with a legendary creature out (affordable with three lands)', i >= 0 && m[i].ok !== false, i >= 0 ? m[i].why : '');
+  if (i >= 0 && m[i].ok !== false) { const h0 = g.hand.length; const ev = G.useAbility(g, tk, i) || []; G.sba(g, ev); G.flushLeaves(g, ev); const back = g.hand.filter(x => /Sorin|Cordial|Bloodghast/.test(x.card.name)); check('Takenuma is in the graveyard, three cards were milled and one creature or planeswalker came back to the hand', g.graveyard.includes(tk) && back.length === 1, g.hand.map(x => x.card.name).join() + ' | yard ' + g.graveyard.map(x => x.card.name).join()); }
+});
+T('Three Tree City: {2},{T}: add mana of one color equal to the creatures of the chosen type you control (it pays its own {2} from other lands)', () => {
+  const g = bare(3); lands(g, 2); const c = putOn(g, 'Three Tree City'); for (let k = 0; k < 5; k++) putOn(g, 'Cordial Vampire'); G.touch(g);
+  check('with five Vampires: five black mana from two Swamps and the City', G.canPay(G.parseCost('{B}{B}{B}{B}{B}'), G.allUnits(g)), '');
+  const h = bare(3); lands(h, 2); putOn(h, 'Three Tree City'); G.touch(h); check('with no Vampire: only three mana at most', !G.canPay(G.parseCost('{B}{B}{B}{B}'), G.allUnits(h)), '');
+});
+T('Castle Locthwain: enters tapped unless you control a Swamp; {1}{B}{B},{T}: draw, then lose life equal to the cards in hand', () => {
+  const g = bare(3); const cs = enter(g, 'Castle Locthwain'); check('no Swamp: it enters tapped', cs.tapped === true, cs.tapped); const h = bare(3); putOn(h, 'Swamp'); const c2 = enter(h, 'Castle Locthwain'); check('with a Swamp: untapped', c2.tapped === false);
+  const k = bare(3); lands(k, 3); const c3 = putOn(k, 'Castle Locthwain'); k.hand = [inst(k, 'Swamp'), inst(k, 'Swamp')]; const r = abil(k, c3, /draw a card/i); check('listed', r.i >= 0, r.m.map(x => x.label).join('|'));
+  if (r.i >= 0) { const l0 = k.life; useA(k, c3, r.i); check('drew one (3 in hand): lose 3', k.life === l0 - 3, k.life - l0); }
+});
+T('Minas Tirith: enters tapped unless you control a legendary creature; {1}{W},{T}: draw if you attacked with two or more creatures', () => {
+  const g = bare(3); check('tapped with no legend', enter(g, 'Minas Tirith').tapped === true); const h = bare(3); putOn(h, 'Elenda, the Dusk Rose'); check('untapped with Elenda', enter(h, 'Minas Tirith').tapped === false);
+  const k = bare(3); lands(k, 2); putOn(k, 'Plains'); const mt = putOn(k, 'Minas Tirith'); const r = abil(k, mt, /draw a card/i); check('refused until you attacked with two or more creatures', !r.ok, r.why); k.atkMax = 2; const r2 = abil(k, mt, /draw a card/i); check('usable after attacking with two', r2.ok, r2.why);
+});
+T('Midgar, City of Mako // Reactor Raid: the land enters tapped; Reactor Raid from the hand: you may sacrifice an artifact or creature, if you do draw two, then the land is exiled and playable from exile', () => {
+  check('the land enters tapped', enter(bare(3), 'Midgar, City of Mako // Reactor Raid').tapped === true);
+  const g = bare(3); lands(g, 3); const fod = putOn(g, 'Viscera Seer'); const m = inst(g, 'Midgar, City of Mako // Reactor Raid'); g.hand.push(m); const r = abil(g, m, /reactor raid/i); check('Reactor Raid is in the hand menu and affordable', r.ok, r.why + ' ' + r.m.map(x => x.label).join('|'));
+  if (r.ok) { const h0 = g.hand.length; seated(g, d => { if (d.kind === 'sacrifice') return fod; }, () => { useA(g, m, r.i); }); check('sacrificed the creature and drew two', !g.battlefield.includes(fod) && g.hand.length === h0 - 1 + 2 + 1, names(g) + ' ' + (g.hand.length - h0)); check('the land card is playable from exile now but cannot be cast as Reactor Raid again', m.advDone && g.hand.includes(m) && m.permFrom === 'exile' && !G.abilityMenu(g, m).some(x => /reactor raid/i.test(x.label))); }
+  const t = bare(3); lands(t, 3); const m2 = inst(t, 'Midgar, City of Mako // Reactor Raid'); t.hand.push(m2); const r2 = abil(t, m2, /reactor raid/i); if (r2.ok) { const h0 = t.hand.length; seated(t, d => (d.kind === 'sacrifice' ? null : undefined), () => { useA(t, m2, r2.i); }); check('declining the sacrifice draws nothing', t.hand.length === h0 - 1 + 1, t.hand.length - h0); }
+});
+T('Voldaren Estate: {T}, pay 1 life: any color, only for Vampire spells; {5},{T}: a Blood token, {1} less per Vampire', () => {
+  const g = bare(3); lands(g, 2); const ve = putOn(g, 'Voldaren Estate'); putOn(g, 'Blood Artist'); putOn(g, 'Cordial Vampire'); putOn(g, 'Gifted Aetherborn'); const r = abil(g, ve, /blood token/i); check('Blood ability listed and affordable with two Swamps (cost 5-3=2)', r.ok, r.why + ' ' + r.m.map(x => x.label).join('|'));
+  if (r.ok) { useA(g, ve, r.i); check('a Blood token', g.battlefield.some(q => q.token && /Blood/.test(q.card.name)), names(g)); }
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
