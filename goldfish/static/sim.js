@@ -6365,6 +6365,7 @@
     } else {
     if (p.card.a.godEternal && !p.token && p.inst && !p.card.commander && !g.dry && (dest == null || dest === 'graveyard' || dest === 'exile')) dest = 'library3';          // God-Eternal Oketra
     const H = p.owner || g;                                                                               // a stolen permanent goes to its owner's zones
+    if (p.inst && p.inst.ownerTax) { const pi = p.inst; pi.ownerTax = 0; pi.temp = null; pi.permFrom = null; pi.permUntil = null; pi.freeCast = false; }          // Soul Partition: a card that left the battlefield is a new object (CR 400.7); the exile permission and its {2} tax are over
     if (p.origCard) { p.card = p.origCard; p.origCard = null; }
     if (!p.token && p.inst) { if (dest === 'library3') H.library.splice(Math.min(2, H.library.length), 0, p.inst); else if (dest === 'library' && !p.card.commander) H.library.unshift(p.inst); else if (dest === 'libraryBottom' && !p.card.commander) H.library.push(p.inst); else (p.card.commander ? H.command : dest === 'exile' ? H.exile : dest === 'hand' ? H.hand : H.graveyard).push(p.inst); }
     if (dest === 'hand' && !wasCreature && !g.dry && tableHas(g, 'bounceNC')) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield.slice()) if (q !== p) for (const t of q.card.a.triggers) if (t.kinds.includes('bounceNC')) fire(x, t, q, ev || [], p);          // TC4 Tameshi: a noncreature permanent was returned to a hand
@@ -10827,7 +10828,7 @@
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}returned ${v.card.name} to its owner's hand as the cost`, source }); break; }
         case 'sacCost': {          // CT48: "Sacrifice another Serpent" (Koma): chosen by a person, paid as the ability is activated
           if (g.dry || lockRec) break;
-          const pool = g.battlefield.filter(q => !q.phased && !(f.other && q === source) && (f.any ? q.card.a.isArtifact : isCreaturePerm(q)) && (!f.what || f.any || matchesFilter(q.card, f.what)));          // f.any: any artifact (Scrapyard Recombiner), itself included
+          const pool = g.battlefield.filter(q => !q.phased && !(f.other && q === source) && (f.any ? artOn(g, q) : isCreaturePerm(q)) && (!f.what || f.any || matchesFilter(q.card, f.what)));          // f.any: any artifact (Scrapyard Recombiner), itself included
           let v = pool.slice().sort((x, y) => (f.any ? (x === source ? 1 : 0) - (y === source ? 1 : 0) || (y.token ? 1 : 0) - (x.token ? 1 : 0) || (x.card.a.mv || 0) - (y.card.a.mv || 0) : (y.token ? 1 : 0) - (x.token ? 1 : 0) || creatureValue(g, x) - creatureValue(g, y)))[0];
           if (v && g.ask && pool.length > 1) v = decide(g, { kind: 'sacrifice', options: pool.slice(), def: v, ability: source ? source.card.name : 'the ability', optional: false, source }) || v;
           if (!v || !g.battlefield.includes(v)) break;
@@ -19462,7 +19463,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // CR 608.2b: the target must still be on the battlefield, of the right kind and not hexproof / shroud / protected now
   function lockLegal(g, t, f) {
     const o = holderOf(g, t);
-    return !!o && (f.noTarget || o === g || targetable(o, t)) && tuKind(g, o, t, f.what) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl)) && (f.powerMax == null || powerOf(o, t) <= (f.powerMax === 'X' ? (g.xValue || 0) : f.powerMax));          // CT48: Aryel ("power X or less"), Octopus Umbra ("power 8 or less"): the limit is read again when the ability resolves
+    return !!o && (f.noTarget || (o === g ? !hasKw(g, t, 'shroud') : targetable(o, t))) && tuKind(g, o, t, f.what) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl)) && (f.powerMax == null || powerOf(o, t) <= (f.powerMax === 'X' ? (g.xValue || 0) : f.powerMax));          // CT48: Aryel ("power X or less"), Octopus Umbra ("power 8 or less"): the limit is read again when the ability resolves
   }
   const lockLegalCtr = (g, t) => !!t && g.battlefield.includes(t) && isCreaturePerm(t);          // T-143 (B): counters go on your own creature, which must still be there
   // T-143 group F: a card in a graveyard stays a legal target while it is still in that graveyard (CR 608.2b)
@@ -19514,7 +19515,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const L = lockRec ? null : tgtLock(g, f);
     let t = L ? L.t : pickRemovalTarget(g, f);
     if (L && !(t && lockLegal(g, t, f))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: ${source ? 'the ability' : 'the spell'} does nothing`, source }); return; }          // CR 608.2b
-    if (g.ask && !L) t = decide(g, { kind: 'target', what: 'removal', options: eachFoe(g, () => removalTargets(g, f)).concat(f.ownerPlay ? g.battlefield.filter(q => !q.asLand && !q.phased) : []), def: t, f, source });          // Soul Partition: any nonland permanent, yours too (a person's choice; the autopilot's pick stays an opponent's)
+    if (g.ask && !L) t = decide(g, { kind: 'target', what: 'removal', options: eachFoe(g, () => removalTargets(g, f)).concat(f.ownerPlay ? g.battlefield.filter(q => !q.asLand && !q.phased && lockLegal(g, q, f)) : []), def: t, f, source });          // Soul Partition: any nonland permanent, yours too (a person's choice; the autopilot's pick stays an opponent's)
     if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } return; }
     if (g.ask) { if (t) return against(g, t, () => answered(g, t, f.how === 'exile' || f.how === 'tuck' || f.how === 'bottom' ? 'exile' : 'destroy', source, ev) || removalOf(g, f, source, ev, t)); }
     if (t) against(g, t, () => { if (f.noTarget || !answered(g, t, f.how === 'exile' || f.how === 'tuck' || f.how === 'bottom' || f.how === 'warp' ? 'exile' : 'destroy', source, ev)) removalOf(g, f, source, ev, t); });
@@ -19739,8 +19740,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   function fluteNames(g, perm) {
     const seen = new Set(), out = [], add = n => { if (n && !seen.has(n)) { seen.add(n); out.push(n); } };
     add(perm.named);
-    for (const o of otherPlayers(g)) { o.command.forEach(i => add(i.card.name)); o.battlefield.forEach(q => !q.token && !q.asLand && add(q.card.name)); o.graveyard.forEach(i => add(i.card.name)); o.exile.forEach(i => add(i.card.name)); }
-    return out.concat([...new Set((g.deck.unique || []).filter(c => !c.isToken && !c.commander && !c.a.isLand).map(c => c.name))].sort().filter(n => !seen.has(n)));
+    for (const o of otherPlayers(g)) { o.command.forEach(i => add(i.card.name)); o.battlefield.forEach(q => !q.token && add(q.card.name)); o.graveyard.forEach(i => add(i.card.name)); o.exile.forEach(i => add(i.card.name)); }
+    return out.concat([...new Set((g.deck.unique || []).filter(c => !c.isToken && !c.commander).map(c => c.name))].sort().filter(n => !seen.has(n)));
   }
   function needleName(g, kind) {
     const os = otherPlayers(g); if (!os.length) return null;
