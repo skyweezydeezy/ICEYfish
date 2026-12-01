@@ -44,7 +44,7 @@ T('Memory Lapse: the countered spell goes on top of its owner\'s library, not th
 T('Arcane Denial: counters any spell; the countered spell\'s controller draws up to two and the caster draws one at the next upkeep', () => {
   const r = counterScene('Sol Ring', 'Arcane Denial'); const hit = !r.s.a.battlefield.some(p => p.card.name === 'Sol Ring'); const h = [r.s.a.hand.length, r.s.b.hand.length]; for (const g of [r.s.a, r.s.b]) { const t = g.delayed || g.pending || null; }
   check('Sol Ring is countered', hit, r.qs.map(q => q.kind).join());
-  const la = r.s.a.library.length, lb = r.s.b.library.length; const ha = r.s.a.hand.length, hb = r.s.b.hand.length; r.s.a.opts.__t = 1; G.beginTurn ? 0 : 0; r.s.a.pendingDraw = r.s.a.pendingDraw; check('Arcane Denial: both players have a draw waiting for the next upkeep (a: up to 2, b: 1)', r.s.a.pendingDraw === 2 && r.s.b.pendingDraw === 1, r.s.a.pendingDraw + '/' + r.s.b.pendingDraw);
+  const la = r.s.a.library.length, lb = r.s.b.library.length; const ha = r.s.a.hand.length, hb = r.s.b.hand.length; r.s.a.opts.__t = 1; G.beginTurn ? 0 : 0; r.s.a.pendingDraw = r.s.a.pendingDraw; check('Arcane Denial: both players have a draw waiting for the next upkeep (a: up to 2, b: 1)', r.s.a.pendingDraw === 2 && r.s.b.pendingDrawMust === 1, r.s.a.pendingDraw + '/' + r.s.b.pendingDrawMust);
 });
 T('Permission Denied: counters a noncreature spell and its controller (an opponent) cannot cast noncreature spells this turn', () => {
   const r = counterScene('Sol Ring', 'Permission Denied'); check('Sol Ring countered', !r.s.a.battlefield.some(p => p.card.name === 'Sol Ring'), r.qs.map(q => q.kind).join());
