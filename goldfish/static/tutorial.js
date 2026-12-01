@@ -492,8 +492,7 @@
       { el: '#tab-duel .vs-ask', title: 'Your choices', text: 'Be asked for targets and searches, or let the autopilot decide.' },
       { el: '#tab-duel .vs-new', title: 'New game', text: 'A d20 roll decides who goes first.' },
       { el: '#tab-duel .rm-box', optional: true, uses: 'friend', title: 'Play a friend', text: 'Two devices on the same Wi-Fi, one game: you find each other under Nearby.' },
-      { el: () => { const e = $('#tab-duel .vs-run'); return e && e.closest('.card-box'); }, title: 'Matchup', text: 'Every seat on autopilot. See who wins how often.' },
-      { el: '#tab-duel .vs-more summary', title: 'More: mirror match', text: 'Your deck against the opponent above, with why games are won, standout cards, pairs and tags.' },
+      { el: () => { const e = $('#tab-duel .vs-run'); return e && e.closest('.card-box'); }, title: 'Matchup', text: 'Every seat on autopilot. See who wins how often; "More" has the mirror match report.' },
     ],
     pod: [
       { el: () => { const e = $('#tab-pod .vs-opp'); return e && e.closest('.row'); }, title: 'Four players', text: 'Pick a deck for each opponent, and who plays yours.' },
