@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 295,
+      "lines": [
+        "Practice shows only the status that matters: Ring, Commander damage and Poison appear only when they apply, and a turn recap tells you whether you played a land, how much mana you spent and what you cast. Playmat & sleeves moved into Settings."
+      ]
+    },
+    {
       "v": 294,
       "lines": [
         "Settings now live behind a gear in the top bar, and the top bar wraps instead of running off the screen. The tour has a step for the gear.",
