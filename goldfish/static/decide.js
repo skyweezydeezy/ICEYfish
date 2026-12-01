@@ -145,6 +145,7 @@
     shrink: ['choose the creature', 'Choose the creature that gets +3/-3 until end of turn. It dies if its toughness drops to 0 or less.'],
     swine: ['choose the creatures to exile', 'Choose up to X target creatures (any player\'s): each is exiled, and its controller creates a 2/2 green Boar. The targets are chosen as the spell is cast.'],
     keepOne: ['choose the permanent to keep', 'Choose the permanent you keep of this type (one permanent may count for two types); you sacrifice every permanent you do not keep.'],
+    divide: ['divide the damage: choose the creatures', 'Choose any number of target creatures (any creature on the table): you then choose how the damage is divided among them. The damage is marked on each; what it kills dies.'],
     florian: ['exile which card?', 'Look at the top cards of your library (as many as the life your opponents lost this turn): exile one, you may play it this turn; the rest go to the bottom in a random order.'],
     steal: ['gain control of which creature?', 'Choose a creature an opponent controls with mana value equal to X: you gain control of it (for good). It is chosen as the spell is cast.'],
     gate: ['exile a card from a graveyard', 'Choose a card from any graveyard to exile. Whenever a player plays a land or casts a spell that shares a card type with it, that player takes 2 damage.'],
@@ -261,7 +262,7 @@
       else if (d.kind === 'mode') { item.name = fxLabel(o.mode); const same = opts.filter(x => fxLabel(x.mode) === item.name); if (same.length > 1) item.name += ` (mode ${(d.f && d.f.modes ? d.f.modes.indexOf(o.mode) : k) + 1} on the card)`; }
       else if (d.kind === 'explore') { item.name = o ? 'Put it into your graveyard' : 'Keep it on top of your library'; item.note = o ? 'mill it: you draw something else next' : 'you draw it next'; }
       else if (o && o.ability) { item.name = `${o.card.name}: ${o.label}`; item.card = o.card; item.iid = o.iid; item.note = 'in response: activate' + (o.cost ? ` (${o.cost})` : ''); item.ability = true; }          // one of your permanents' abilities, used in response
-      else if (d.kind === 'counter') { item.name = o.c.card.name; item.card = o.c.card; item.iid = o.c.iid; item.note = o.how === 'pitchX' ? `counter it (X is its mana value): exile ${o.pitch.card.name}` : o.how === 'pitch' ? `counter it: exile ${o.pitch.card.name}${o.c.card.a.pitch.life ? ' and pay ' + o.c.card.a.pitch.life + ' life' : ''}` : (HOW[o.how] || '') + (o.free && o.how === 'respond' ? ' (free: you control a commander)' : ''); }
+      else if (d.kind === 'counter') { item.name = o.c.card.name; item.card = o.c.card; item.iid = o.c.iid; item.note = o.how === 'pitchX' ? `counter it (X is its mana value): exile ${o.pitch.card.name}` : o.how === 'pitch' ? `counter it: exile ${o.pitch.card.name}${o.c.card.a.pitch.life ? ' and pay ' + o.c.card.a.pitch.life + ' life' : ''}` : o.how === 'pitch2' ? `counter it (and gain control of it): exile ${o.pitch.map(x => x.card.name).join(' and ')}` : o.how === 'foil' ? `counter it: discard ${o.pitch.map(x => x.card.name).join(' and ')}` : (HOW[o.how] || '') + (o.free && o.how === 'respond' ? ' (free: you control a commander)' : ''); }
       else if (d.kind === 'resolve') { item.name = o.card.name; item.card = o.card; item.iid = o.iid; item.note = HOW.respond; }
       else if (d.kind === 'protect' || d.kind === 'counterKind') { item.name = o; }
       else if (d.kind === 'vote' && !(o && o.card)) { item.name = d.labels && d.labels[o] != null ? d.labels[o] : String(o); item.note = d.notes && d.notes[o] ? d.notes[o] : ''; }          // CT-PZ3: a vote (Plea for Power, Sail into the West, Tivit...) or a secret number (Wheel of Misfortune)
@@ -341,6 +342,7 @@
       else { q.title = `${sn}: which card goes on top?`; q.text = 'You put two cards back. The one you choose goes on top of your library, so you draw it next.'; }
     } else if (d.kind === 'discard') {
       if (d.rack) { q.title = `${sn}: which cards go on top of your library?`; q.text = 'Choose any number of cards from your hand. They go on top of your library, and you take that many cards from the top first.'; }
+      else if (d.pitchAlt) { q.title = `${sn || 'Spell'}: exile which card from your hand?`; q.text = `Choose the card you exile from your hand rather than paying ${sn ? sn + "'s" : 'its'} mana cost.`; q.none = 'Do not cast it'; }
       else if (d.manifest) { q.title = `${sn || 'Manifest'}: manifest which card from your hand?`; q.text = 'It goes onto the battlefield face down as a 2/2 creature. A creature card can be turned face up any time for its mana cost; any other card stays a 2/2.'; }
       else {
       q.title = d.cost ? `${sn}: discard ${max === 1 ? 'a card' : max + ' cards'} to cast it` : d.cleanup ? `End of turn: discard down to ${d.cleanup.max}` : 'Discard a card';
@@ -679,7 +681,7 @@
   // spell is cast.
   const instantSpeed = card => /\bInstant\b/.test(card.type_line || '') || (card.keywords || []).includes('Flash');
   function instants(g) {
-    return g.hand.concat(g.command).filter(i => !i.card.a.isLand && !i.card.a.counter && G.instantSpeedFor(g, i.card) && G.canPay(G.effectiveCost(g, i), G.allUnits(g)));
+    return g.hand.concat(g.command).filter(i => !i.card.a.isLand && !i.card.a.counter && G.instantSpeedFor(g, i.card) && (G.canPay(G.effectiveCost(g, i), G.allUnits(g)) || G.altWays(g, i).length));          // CT54: an alternative cost (Force of Vigor, Fury...) counts
   }
   // planeswalkers that may activate a loyalty ability now, on another player's turn (Teferi, Master of Time)
   function otherTurnWalkers(g, active) {

@@ -678,7 +678,7 @@
   const askHere = (mode, gm, q) => answer(mode, gm, q, async () => { gm.choice = q; render(mode); try { return await C.ask(q); } finally { gm.choice = null; } }).then(p => optionPick(q, p));
   // a counterspell is not cast from your hand in your main phase (there is nothing to counter): you are asked when an opponent casts a spell
   const reply = i => !!i.card.a.counter && !i.card.a.spellFx.length;
-  const castable = (g, i) => !reply(i) && (G.canPay(G.effectiveCost(g, i), G.allUnits(g)) || G.canCastBack(g, i));          // a two-faced card glows when either face can be paid for
+  const castable = (g, i) => !reply(i) && (G.canPay(G.effectiveCost(g, i), G.allUnits(g)) || G.canCastBack(g, i) || G.altWays(g, i).length > 0);          // a two-faced card glows when either face can be paid for
   const playCard = (mode, seat, iid, asLand) => mine(mode, seat, async (gm, g) => {
     const resp = respOf(gm, g.pid); if (!mainOf(gm, g.pid) && !resp) return;
     const find = gs => gs[g.pid].hand.concat(gs[g.pid].command).find(i => i.iid === iid), inst = find(gm.games); if (!inst) return;

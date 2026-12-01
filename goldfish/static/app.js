@@ -2325,7 +2325,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     hand.replaceChildren(...g.hand.map(i => {
       const e = tableEl(i.card, i.iid, 0, used);
       clearState(e);
-      if (!i.card.a.isLand && (G.canPay(G.effectiveCost(g, i), units) || G.canCastBack(g, i))) e.classList.add('castable');          // a two-faced card: either face
+      if (!i.card.a.isLand && (G.canPay(G.effectiveCost(g, i), units) || G.canCastBack(g, i) || G.altWays(g, i).length)) e.classList.add('castable');          // a two-faced card: either face
       if (i.card.a.isLand && G.canPlayLand(g)) e.classList.add('castable');
       return e;
     }));
