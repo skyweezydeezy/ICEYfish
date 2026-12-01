@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 302,
+      "lines": [
+        "Toxrill, Council's Judgment, Curse of the Swine, Liliana -9, Orim's Chant, Settle the Wreckage, Soulless Jailer, Imprisoned in the Moon and about 40 more neutral cards now work in real duels and 3-player pods. Kopala, Mindslaver, Emrakul and Terror of the Peaks now say honestly that they are only partly simulated.",
+        "The Game over box names an opponent by the short deck name (\"Black Mage Blackout\", not \"Black Mage Blackout (Vivi Ornitier)\")."
+      ]
+    },
+    {
       "v": 301,
       "lines": [
         "Tergrid's Lantern, Syr Konrad, Archivist of Oghma, Hope of Ghirapur, Winota, Deeproot Pilgrimage, Powerbalance, Banishing Knack, Shatterskull Smashing and many free counters (Mental Misstep, Force of Negation, Mindbreak Trap, casting taxes) now work in real duels, and nine cards that cannot be simulated now say partial."
