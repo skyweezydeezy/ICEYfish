@@ -7716,9 +7716,9 @@
   }
   // Syr Konrad, the Grim: a creature card put into ANY graveyard from anywhere other than the battlefield (milled, discarded, a countered spell), and one leaving the controller's own graveyard, 1 damage to each opponent apiece (seen by comparing the graveyards since the last look)
   function konradCheck(h, ev) {
-    if (h.dry) return; const all = [h].concat(otherPlayers(h)); if (!all.some(x => tableHas(x, 'konrad'))) { h._konSeen = null; return; }
+    if (h.dry) return; const all = [h].concat(otherPlayers(h)), tb = h.match || h; if (!all.some(x => tableHas(x, 'konrad'))) { tb._konSeen = null; return; }          // one snapshot per table (review 306): every player's settle() shares it
     const cur = new Map(); for (const x of all) for (const i of x.graveyard) if (i.card.a.isCreature) cur.set(i, x);
-    const prev = h._konSeen; h._konSeen = cur; if (!prev) return;
+    const prev = tb._konSeen; tb._konSeen = cur; if (!prev) return;
     let arrived = 0; for (const [i, x] of cur) if (!prev.has(i) && !(i.bfYard != null && i.bfYard === turnSeq(x))) arrived++;
     for (const k of all) { if (k.dead || !tableHas(k, 'konrad')) continue;
       let left = 0; for (const [i, x] of prev) if (x === k && !(cur.has(i) && cur.get(i) === k)) left++;
@@ -9323,8 +9323,12 @@
           yardIn(g, ev, c, false); madness(g, c, ev); yardShuffle(g, ev);
           if (f.n > 1 && !is(c)) discardWorst(g, ev);
           break; }
-        case 'flickerOwn': { const opts = g.battlefield.filter(x => isCreaturePerm(x) && !(f.notSubject && x === subject)); if (f.needEtb && !opts.some(x => x.card.a.triggers.some(z => z.kinds.includes('etb')))) break; let q = opts.slice().sort((x, y) => Math.max(0, ...y.card.a.triggers.filter(z => z.kinds.includes('etb')).map(z => fxValue(g, z.fx))) - Math.max(0, ...x.card.a.triggers.filter(z => z.kinds.includes('etb')).map(z => fxValue(g, z.fx))))[0];          // Ephemerate
-          q = ownCreatureT(g, q, 'flicker', source, ev, f.notSubject ? subject : undefined); if (!q) break;
+        case 'flickerOwn': { const all = g.battlefield.filter(x => isCreaturePerm(x)), pref = f.notSubject || f.needEtb, hasEtb = x => x.card.a.triggers.some(z => z.kinds.includes('etb')), opts = all.filter(x => !(f.notSubject && x === subject)); let q;          // Ephemerate. notSubject / needEtb are the AUTOPILOT's preferences only (Sword of Hearth and Home, review 306): a person is offered every creature of theirs
+          if (!(pref && g.ask) && f.needEtb && !opts.some(hasEtb)) break;
+          q = (f.needEtb ? opts.filter(hasEtb) : opts).slice().sort((x, y) => Math.max(0, ...y.card.a.triggers.filter(z => z.kinds.includes('etb')).map(z => fxValue(g, z.fx))) - Math.max(0, ...x.card.a.triggers.filter(z => z.kinds.includes('etb')).map(z => fxValue(g, z.fx))))[0];
+          if (pref && g.ask) { if (!all.length) break; const pk = decide(g, { kind: 'target', what: 'flicker', options: all, def: q || null, optional: true, source }); q = pk && all.includes(pk) ? pk : q; if (q && tgtGo(g, source, q, ev)) q = null; }
+          else q = ownCreatureT(g, q, 'flicker', source, ev, f.notSubject ? subject : undefined);
+          if (!q) break;
           const inst = q.inst || { iid: q.iid, card: q.card }; leavePerm(g, q, ev, 'exile'); flushLeaves(g, ev);
           const k = g.exile.findIndex(i => i.iid === inst.iid); if (k < 0) break; const back = g.exile.splice(k, 1)[0];
           const perm = enterWithTriggers(g, back, {}, ev); ev.push({ type: 'rampLand', inst: back, perm, source });
@@ -10121,7 +10125,7 @@
           let pick = humans.slice().sort((x, y) => (y.card.a.castMv || 0) - (x.card.a.castMv || 0) || (y.card.a.power || 0) - (x.card.a.power || 0))[0] || null;
           if (humans.length && g.ask) { const pk = decide(g, { kind: 'search', options: humans, def: pick, optional: true, f: { dest: 'battlefield' }, source }); pick = pk && humans.includes(pk) ? pk : null; }
           const rest = top.filter(i => i !== pick); shuffle(rest, g.rnd); g.library.push(...rest);
-          if (pick) { const np = enterWithTriggers(g, pick, { tapped: true }, ev); if (np && g.battlefield.includes(np)) { np.tapped = true; np.sick = false; np.attacking = true; np.attackedTurn = g.turn; grantKw(g, np, ['indestructible']); (g._extraAtk = g._extraAtk || []).push(np); } ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}looked at ${top.length} cards, ${pick.card.name} enters tapped and attacking (indestructible this turn)`, source }); }
+          if (pick) { const np = enterWithTriggers(g, pick, { tapped: true }, ev); if (np && g.battlefield.includes(np)) { np.tapped = true; np.attacking = true; np.attackedTurn = g.turn; grantKw(g, np, ['indestructible']); (g._extraAtk = g._extraAtk || []).push(np); } ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}looked at ${top.length} cards, ${pick.card.name} enters tapped and attacking (indestructible this turn)`, source }); }
           else ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}looked at ${top.length} cards, no Human creature put onto the battlefield`, source });
           break; }
         case 'knackGrant': {          // Banishing Knack (CT52): target creature gains "{T}: Return target nonland permanent to its owner's hand" until end of turn (its controller may use it; a creature with summoning sickness cannot). The target is announced as the spell is cast and checked again as it resolves.
@@ -11025,7 +11029,7 @@
           if (o.ask && !o.dry) { const mo = [{ mode: 'life', text: 'Lose ' + f.n + ' life' }]; if (perms.length) mo.push({ mode: 'sac', text: 'Sacrifice a nonland permanent' }); if (o.hand.length) mo.push({ mode: 'discard', text: 'Discard a card' }); const pk = decide(o, { kind: 'mode', what: 'unlessSacDisc', options: mo, def: mo.find(x => x.mode === how) || mo[0], source: source && source.card ? source : null }); how = pk && pk.mode ? pk.mode : how; }
           if (how === 'sac' && perms.length) { let v = cheap; if (o.ask && !o.dry) { const pk = decide(o, { kind: 'sacrifice', options: perms, def: cheap, ability: source ? source.card.name : '', source: source && source.card ? source : null }); if (pk && perms.includes(pk)) v = pk; } if (v && o.battlefield.includes(v)) { sacPerm(o, v, ev); flushLeaves(o, ev); ev.push({ type: 'note', text: nm + `they sacrifice ${v.card.name} instead of losing ${f.n} life`, source }); break; } }
           if (how === 'discard' && o.hand.length) { discardWorst(o, ev); ev.push({ type: 'note', text: nm + `they discard a card instead of losing ${f.n} life`, source }); break; }
-          { const o0 = g.opp; g.opp = o; try { damageOpp(g, f.n, ev, source, false, true); } finally { g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } }
+          { const o0 = g.opp; g.opp = o; try { damageOpp(g, f.n, ev, source, true, true); } finally { g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } }
           break; }
         case 'hopeLock': {          // Hope of Ghirapur (CT52): the player it dealt combat damage to this turn can't cast noncreature spells until your next turn (legality checked again as the ability resolves)
           const w = source && source.hitOpp && source.hitOpp.turn === g.turn ? source.hitOpp.who : null;
@@ -11038,7 +11042,7 @@
           else if (g.ask && isPod(g)) { const os = podAlive(g); if (os.length > 1 && os.includes(g.opp)) { const c = decide(g, { kind: 'player', options: os, def: g.opp, source: source && source.card ? source : null }); if (c && os.includes(c)) o = c; } }
           if (lockRec) { lockRec.map.set(f, { ts: [], pl: o }); break; }
           if (!o) { damageOpp(g, f.n, ev, source, false, true); break; }
-          if (o === g.opp) damageOpp(g, f.n, ev, source, false, true); else { const o0 = g.opp; g.opp = o; try { damageOpp(g, f.n, ev, source, false, true); } finally { g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } }
+          if (o === g.opp) damageOpp(g, f.n, ev, source, false, true); else { const o0 = g.opp; g.opp = o; try { damageOpp(g, f.n, ev, source, true, true); } finally { g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } }
           break; }
         case 'animateLands': {          // CT48: Nissa, Steward of the Elements -6 ("untap up to two target lands you control; they become 5/5 Elemental creatures with flying and haste until end of turn; they're still lands") and Silvanus's Invoker ({8}: untap target land you control; it becomes an 8/8 Elemental with trample and haste until end of turn)
           if (g.dry) break;
@@ -11883,17 +11887,17 @@
         }
         case 'mastery': for (let k = 0; k < (f.all ? 20 : 1); k++) { const t = masteryTarget(g); if (!t) break; g.graveyard.splice(g.graveyard.indexOf(t), 1); g.exile.push(t); ev.push({ type: 'note', text: `Copy of ${t.card.name} cast for free` }); copySpell(g, t, ev, 1); } break;          // overloaded: every one
         case 'divideX': if (g.opp && !g.dry) {          // Shatterskull Smashing (CT52): X damage divided among up to two target creatures and/or planeswalkers (twice X when X is 6 or more); the targets are announced as it is cast and the damage is marked
-          const X = Math.max(0, g.xValue || 0), N = X >= 6 ? 2 * X : X, d = g.opp; const L = lockRec ? null : tgtLock(g, f); let picks = [];
+          const X = Math.max(0, g.xValue || 0), N = X >= 6 ? 2 * X : X, d = g.opp; const L = lockRec ? null : tgtLock(g, f); let picks = [], shares = [];
           const legal = q => d.battlefield.includes(q) && (isCreaturePerm(q) || q.card.a.isPlaneswalker) && targetable(d, q);
-          if (L) { picks = L.ts.map(x => x.q).filter(q => { const ok = legal(q); if (!ok) ev.push({ type: 'note', text: `${q.card.name} is no longer a legal target`, source }); return ok; }); }
+          if (L) { shares = L.ts.filter(x => { const ok = legal(x.q); if (!ok) ev.push({ type: 'note', text: `${x.q.card.name} is no longer a legal target`, source }); return ok; }); }          // the division was announced at cast (review 306): a survivor keeps only its own recorded share
           else {
             const pool = d.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q))), hp = q => q.card.a.isPlaneswalker ? Math.max(1, q.loyalty || 1) : Math.max(1, toughnessOf(d, q) - (q.dmg || 0));
             let left = N; for (const q of pool.sort((x, y) => threat(d, g, y) - threat(d, g, x))) { if (picks.length >= 2) break; if (hp(q) <= left && threat(d, g, q) > 1.5) { picks.push(q); left -= hp(q); } }
             if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'divideX', multi: true, pick: 2, upTo: true, min: 0, options: pool, def: picks, f, source }); if (Array.isArray(pk)) picks = pk.filter(q => pool.includes(q)).slice(0, 2); }
           }
-          if (lockRec) { if (picks.length) { lockRec.map.set(f, { ts: picks.map(q => ({ q })) }); picks.forEach(q => lockRec.taken.add(q)); } break; }
-          let left = N; const hp2 = q => q.card.a.isPlaneswalker ? Math.max(1, q.loyalty || 1) : Math.max(1, toughnessOf(d, q) - (q.dmg || 0));
-          picks.forEach((q, i) => { const n = i === picks.length - 1 ? left : Math.min(left, hp2(q)); left -= n; if (n <= 0) return; if (q.card.a.isPlaneswalker && !isCreaturePerm(q)) { q.loyalty = Math.max(0, (q.loyalty || 0) - n); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${q.card.name}`, source }); } else { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${q.card.name}`, source }); hurtCreature(d, q, n, g, source || g._spellInst, ev); } });
+          if (lockRec) { if (picks.length) { let rest = N; const hp2 = q => q.card.a.isPlaneswalker ? Math.max(1, q.loyalty || 1) : Math.max(1, toughnessOf(d, q) - (q.dmg || 0)); lockRec.map.set(f, { ts: picks.map((q, i) => { const n = i === picks.length - 1 ? rest : Math.min(rest, hp2(q)); rest -= n; return { q, n }; }) }); picks.forEach(q => lockRec.taken.add(q)); } break; }          // each share is fixed as the spell is cast
+          if (!L) { let left = N; const hp2 = q => q.card.a.isPlaneswalker ? Math.max(1, q.loyalty || 1) : Math.max(1, toughnessOf(d, q) - (q.dmg || 0)); shares = picks.map((q, i) => { const n = i === picks.length - 1 ? left : Math.min(left, hp2(q)); left -= n; return { q, n }; }); }          // no lock (cast without a stack): divide now
+          shares.forEach(({ q, n }) => { if (n <= 0) return; if (q.card.a.isPlaneswalker && !isCreaturePerm(q)) { q.loyalty = Math.max(0, (q.loyalty || 0) - n); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${q.card.name}`, source }); } else { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${q.card.name}`, source }); hurtCreature(d, q, n, g, source || g._spellInst, ev); } });
           flushLeaves(d, ev); try { sba(d, ev); } catch (e) { /* none */ }
         } break;
         case 'divideDamage': if (g.opp) {                                                                    // Pyrokinesis: 4 damage divided among creatures (the division is chosen as it is cast, T-072)
@@ -15618,9 +15622,12 @@ g.actSeq = (g.actSeq || 0) + 1;
       const perm = enterWithTriggers(g, back, { tapped: true }, ev); if (perm) perm.tapped = true; ev.push({ type: 'rampLand', inst: back, perm, source: p }); };
     if ((m = t.match(/^each opponent with no cards in hand loses (\d+) life$/i))) return (g, p, ev) => { const o0 = g.opp; try { for (const o of otherPlayers(g)) if (!o.dead && !o.hand.length) { g.opp = o; damageOpp(g, +m[1], ev, p, true, true); } } finally { g.opp = o0; } };          // Tinybones, Trinket Thief
     if (/^target player mills cards equal to the sacrificed creature's power$/i.test(t)) return (g, p, ev, gone) => {          // Altar of Dementia: target player. In a match a person chooses who mills; the autopilot mills the opponent only when it empties their library, else itself (its own graveyard)
-      const n = Math.max(0, (gone && gone[0] && gone[0]._pow) || 0); let oppT = !!(g.opp && n && g.opp.library.length <= n);
-      if (n && g.opp && g.ask && !g.dry) { const mo = [{ mode: 'opp', text: 'An opponent mills ' + n }, { mode: 'me', text: 'You mill ' + n }], pk = decide(g, { kind: 'mode', what: 'millWho', options: mo, def: mo.find(o => o.mode === (oppT ? 'opp' : 'me')), source: p }); oppT = (pk && pk.mode) === 'opp'; }
-      if (n && oppT) millOpp(g, Math.min(n, 200), ev, p); else if (n) applyEffects(g, [{ type: 'mill', n }], p, ev, null); ev.push({ type: 'note', text: `${p.card.name}: ${oppT ? 'an opponent mills' : 'you mill'} ${n} card${n === 1 ? '' : 's'}`, source: p }); };
+      const n = Math.max(0, (gone && gone[0] && gone[0]._pow) || 0), os = g.opp ? (isPod(g) ? podAlive(g) : otherPlayers(g).filter(x => !x.dead)) : [];
+      let tgt = os.find(x => x.library.length <= n && n) || null;          // the autopilot's pick: an opponent it empties, else itself
+      if (n && g.opp && g.ask && !g.dry) { const mo = os.length > 1 ? os.map(o => ({ mode: 'opp', pl: o, text: (g.match && g.match.names && g.match.names[o.pid] || 'An opponent') + ' mills ' + n })).concat([{ mode: 'me', text: 'You mill ' + n }]) : [{ mode: 'opp', pl: os[0], text: 'An opponent mills ' + n }, { mode: 'me', text: 'You mill ' + n }], pk = decide(g, { kind: 'mode', what: 'millWho', options: mo, def: tgt ? mo.find(o => o.pl === tgt) : mo.find(o => o.mode === 'me'), source: p }); tgt = pk && pk.mode === 'opp' ? (pk.pl || os[0] || null) : null; }
+      const oppT = !!tgt;
+      if (n && oppT) { const o = tgt, cs = o.library.splice(0, Math.min(n, 200)); o.graveyard.push(...cs); yardShuffle(o, ev); milledEvent(o, cs, ev); libYardEvent(o, cs, ev); }          // ONE player's library (review 306: not every opponent)
+      else if (n) applyEffects(g, [{ type: 'mill', n }], p, ev, null); ev.push({ type: 'note', text: `${p.card.name}: ${oppT ? (tgt && tgt.pid != null && g.match && g.match.names ? g.match.names[tgt.pid] : 'an opponent') + ' mills' : 'you mill'} ${n} card${n === 1 ? '' : 's'}`, source: p }); };
     if ((m = t.match(/^[Tt]arget ([A-Z][a-z]+)(?: creature)? (?:gets ([+-]\d+\/[+-]\d+))?(?: and )?(?:gains ([a-z ,]+?))? until end of turn$/))) return (g, p, ev) => {          // Otepec Huntmaster, Brallin, Blinkmoth Nexus: a creature of a type
       const opts = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, m[1].toLowerCase())); let q = opts.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x))[0];
       if (q && g.ask) q = decide(g, { kind: 'target', what: 'pump', options: opts, def: q, source: p }); if (q) { pump(g, q, ...pt(m[2]), grantList(m[3]), false); ev.push({ type: 'note', text: `${p.card.name}: ${q.card.name} ${m[2] ? 'gets ' + m[2] : 'gains ' + grantList(m[3]).join(', ')}`, source: p }); } };
@@ -19658,7 +19665,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   let lockRec = null;                                          // { map: effect -> { t, face, none }, taken: Set } while targets are being chosen
   const LOCKS = new WeakMap(), PENDING = new WeakMap();        // game -> locks in force while its spell resolves; spell instance -> locks (for the counter question)
   const tgtLock = (g, f) => { const m = LOCKS.get(g); if (!m || !m.map.has(f)) return undefined; const L = m.map.get(f); m.map.delete(f); g._tgtSkip = new Set(L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.t, L.m] : [L.t]) : []); return L; };          // used once; its targets were announced (targeted()) when it was locked, so the resolution does not announce them again
-  const lockableBase = f => f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all') || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'kwTarget' || !!f.vines;          // f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
+  const lockableBase = f => f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all') || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'kwTarget' || !!f.vines;          // f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
@@ -19685,7 +19692,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // T-143 group F: a card in a graveyard stays a legal target while it is still in that graveyard (CR 608.2b)
   const lockLegalYard = (g, i, own) => !!i && (g.graveyard.includes(i) || (!own && !!g.opp && g.opp.graveyard.includes(i)));
   // T-TGT: every target locked as a spell or ability goes on the stack becomes a target now (CR 601.2c, 603.3d), before it resolves
-  function lockKind(f) { return f.type === 'removal' ? (f.how === 'exile' || f.how === 'tuck' || f.how === 'bottom' || f.how === 'warp' ? 'exile' : 'destroy') : f.type === 'bounce' || f.type === 'bounceUp' ? 'bounce' : f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'damage' ? 'damage' : 'other'; }
+  function lockKind(f) { return f.type === 'removal' ? (f.how === 'exile' || f.how === 'tuck' || f.how === 'bottom' || f.how === 'warp' ? 'exile' : 'destroy') : f.type === 'bounce' || f.type === 'bounceUp' ? 'bounce' : f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || f.type === 'damage' ? 'damage' : 'other'; }
   function announceLocks(g, source, rec, ev, inst) {
     if (!rec || !ev || g.dry) return;
     for (const [f, L] of rec.map) { const ts = L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.m, L.t] : [L.t]) : []; if (ts.length) targeted(g, source, ts, ev, { kind: lockKind(f), spell: inst }); }
