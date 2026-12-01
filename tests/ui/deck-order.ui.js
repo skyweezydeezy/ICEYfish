@@ -15,7 +15,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const brk = t => +((/· B(\d)/.exec(t) || [])[1] || 0), nm = t => t.split(' · ')[0], sorted = a => a.every((x, i) => !i || a[i - 1].localeCompare(x) <= 0);
   const desc = a => a.every((x, i) => !i || x <= a[i - 1]);
   const MENUS = [['Build', '#savedDecks'], ['Duel opponent', '#tab-duel .vs-opp']];
-  const set = async v => { await p.evaluate(() => document.querySelector('#displaySettings').open = true); await p.selectOption('#dispDeckOrder', v); await p.waitForTimeout(300); };
+  const set = async v => { await p.evaluate(() => document.querySelector('#displaySettings').open = true); await p.selectOption('#dispDeckOrder', v, { force: true }); await p.waitForTimeout(300); };
   const COLOR_HEAD = ['White', 'Blue', 'Black', 'Red', 'Green', 'Azorius', 'Orzhov', 'Boros', 'Selesnya', 'Dimir', 'Izzet', 'Simic', 'Rakdos', 'Golgari', 'Gruul', 'Esper', 'Jeskai', 'Bant', 'Mardu', 'Abzan', 'Naya', 'Grixis', 'Sultai', 'Temur', 'Jund'];
   const colorPos = l => { const i = COLOR_HEAD.indexOf(l); return i >= 0 ? i : l.startsWith('Four') ? 100 + 'WUBRG'.indexOf(({ White: 'W', Blue: 'U', Black: 'B', Red: 'R', Green: 'G' })[l.replace(/.*no /, '').replace(')', '')]) : l === 'Five colors' ? 200 : l === 'Colorless' ? 300 : -1; };
 

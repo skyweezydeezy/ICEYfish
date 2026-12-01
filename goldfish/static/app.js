@@ -1032,6 +1032,15 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   $('#dmClose').addEventListener('click', closeManager);
   dm.addEventListener('click', e => { if (e.target === dm) closeManager(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && dm.classList.contains('show')) closeManager(); });
+  // Settings gear (audit step 8): the Goldfish rules and Display boxes live in #settingsPanel (same nodes, same ids), opened from the top bar
+  const sp = $('#settingsPanel');
+  function openSettings() { sp.classList.add('show'); document.body.classList.add('modal-open'); $('#settingsGear').setAttribute('aria-expanded', 'true'); }
+  function closeSettings() { sp.classList.remove('show'); if (!document.querySelector('.modal.show')) document.body.classList.remove('modal-open'); $('#settingsGear').setAttribute('aria-expanded', 'false'); }
+  $('#settingsGear').addEventListener('click', () => (sp.classList.contains('show') ? closeSettings() : openSettings()));
+  $('#spClose').addEventListener('click', closeSettings);
+  sp.addEventListener('click', e => { if (e.target === sp) closeSettings(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sp.classList.contains('show')) closeSettings(); });
+  window.__isfSettings = { open: openSettings, close: closeSettings };
   $('#dmSaveCurrent').addEventListener('click', () => { $('#saveDeck').click(); setTimeout(renderManager, 50); });
   $('#dmExportAll').addEventListener('click', () => {
     const all = getDecks();

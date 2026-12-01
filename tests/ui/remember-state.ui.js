@@ -28,7 +28,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 }); await p.waitForTimeout(500);
 
   // settings on three tabs
-  await p.fill('#optTurns', '12'); await p.uncheck('#optCmdrFirst');
+  await p.fill('#optTurns', '12', { force: true }); await p.uncheck('#optCmdrFirst', { force: true });
   await p.click('[data-tab=odds]'); await p.click('#oddsChoose > summary'); await p.fill('#oddsK', '2');          // "At least k" sits in the folded Choose cards (T-076); the value comes back into the closed box after the reload
   await p.click('[data-tab=duel]'); await p.fill('#tab-duel .vs-rounds', '31'); await p.selectOption('#tab-duel .vs-you', 'auto');
   // an opening hand after one mulligan

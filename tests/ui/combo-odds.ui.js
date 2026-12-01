@@ -166,7 +166,7 @@ const PLAIN = ['20 Grizzly Bears', '20 Forest'].join('\n');
       check(`${name}: Apply swaps in the main deck, keeps the Sideboard lines, and remembers the swapped list`, r.size === 100 && /Sideboard\n1 Ashnod's Altar\n1 Sol Ring\s*$/.test(r.text) && r.last === r.text, JSON.stringify({ size: r.size, tail: r.text.slice(-60), same: r.last === r.text })); }
 
     // a list with no combo
-    await p.click('.tab[data-tab="deck"]'); await p.selectOption('#optFormat', '60').catch(() => {}); await load(PLAIN);
+    await p.click('.tab[data-tab="deck"]'); await p.selectOption('#optFormat', '60', { force: true }).catch(() => {}); await load(PLAIN);
     await p.click('.tab[data-tab="odds"]'); await p.waitForTimeout(800);
     check(`${name}: a list of Grizzly Bears says it has no combo`, await p.$eval('#comboOdds', e => !e.hidden && /No Commander Spellbook combo/.test(e.textContent)));
     check(`${name}: no page errors`, errs.length === 0, errs.join(' | '));

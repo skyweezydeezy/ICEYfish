@@ -1779,3 +1779,18 @@ details.engine-check > summary h2 { margin: 0; flex: 0 1 auto; }
 details.engine-check > summary::after { content: "▾"; margin-left: auto; color: var(--muted); font-size: 13px; transition: transform .15s; }
 details.engine-check:not([open]) > summary::after { transform: rotate(90deg); }
 details.engine-check[open] > summary { margin-bottom: 8px; }
+
+/* Audit step 8: settings in a top-bar gear. The bar always wraps onto a second row instead of running off the screen. */
+.topbar { flex-wrap: wrap; }
+.top-gear { white-space: nowrap; }
+.top-gear .gear-ic { font-size: 16px; line-height: 1; }
+.settings-pointer { margin: 8px 0 0; }
+.settings-panel .modal-card { max-width: 640px; }
+.settings-panel .modal-head { position: sticky; top: -16px; z-index: 1; margin: -16px -18px 8px; padding: 12px 18px 8px; background: #172a3a; border-radius: 14px 14px 0 0; align-items: center; }
+.settings-panel .settings:first-of-type { border-top: 0; margin-top: 0; }
+@media (max-width: 700px) {
+  .settings-panel { padding: 0; }
+  .settings-panel .modal-card { max-width: none; min-height: 100%; border-radius: 0; border-width: 0; padding: 16px 14px calc(24px + env(safe-area-inset-bottom)); box-shadow: none; }
+  .settings-panel .modal-head { top: -16px; margin: -16px -14px 8px; padding-left: 14px; padding-right: 14px; border-radius: 0; }
+  .settings-panel .grid2 { grid-template-columns: 1fr; }
+}

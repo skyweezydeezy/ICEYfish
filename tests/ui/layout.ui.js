@@ -53,7 +53,7 @@ const js = (p, sel) => p.evaluate(s => document.querySelector(s).click(), sel);
 
     // Simulate: a short run, then the layout
     await noTour(p);
-    await p.fill('#optN', '200');
+    await p.fill('#optN', '200', { force: true });
     await p.click('[data-tab=sim]'); await noTour(p);
     await js(p, '#runSim');
     await p.waitForFunction(() => !document.querySelector('#simSuggest').hidden || !document.querySelector('#simWins').hidden, null, { timeout: 120000 });
@@ -133,10 +133,12 @@ const js = (p, sel) => p.evaluate(s => document.querySelector(s).click(), sel);
   // ---------- settings ----------
   {
     const { ctx, p } = await open(b, { viewport: { width: 1440, height: 900 } });
-    check('settings: the tour targets stay visible (Format … Games per simulation)', await p.evaluate(() => ['#optFormat', '#optTurns', '#optOnPlay', '#optCmdrFirst', '#optLife', '#optN'].every(s => document.querySelector(s).getBoundingClientRect().width > 0)));
+    check('settings: Format … Games per simulation are inside the gear panel, hidden until it opens', await p.evaluate(() => ['#optFormat', '#optTurns', '#optOnPlay', '#optCmdrFirst', '#optLife', '#optN'].every(s => document.querySelector(s).closest('#settingsPanel') && !document.querySelector(s).checkVisibility())));
+    await p.click('#settingsGear');
+    check('settings: after the gear opens they are all visible', await p.evaluate(() => ['#optFormat', '#optTurns', '#optOnPlay', '#optCmdrFirst', '#optLife', '#optN'].every(s => document.querySelector(s).getBoundingClientRect().width > 0)));
     check('settings: More rules is folded', await p.evaluate(() => !document.querySelector('#moreRules').open && !document.querySelector('#optMyLife').checkVisibility()));
     check('settings: the keep rules (lands min/max, free mulligan, Mulligan down to) are on Mulligan, not on Build', await p.evaluate(() => ['#optMinLands', '#optMaxLands', '#optFreeMull', '#optMullTo'].every(s => document.querySelector(s).closest('#tab-hands #keepRules')) && !document.querySelector('#tab-deck #optMinLands')));
-    await p.click('#moreRules > summary');
+    await p.evaluate(() => { document.querySelector('#moreRules').open = true; });
     await p.evaluate(() => { document.querySelector('.tab[data-tab="hands"]').click(); });
     await p.selectOption('#optMullTo', '7');
     await p.evaluate(() => { document.querySelector('.tab[data-tab="deck"]').click(); });
@@ -144,16 +146,16 @@ const js = (p, sel) => p.evaluate(s => document.querySelector(s).click(), sel);
     // with "7 (never)" the autopilot keeps every opening seven
     const kept = await p.evaluate(() => { let m = 0; const o = window.__isfApi.opts(); for (let s = 1; s <= 40; s++) { const g = Goldfish.newGame(window.__isf.deck, Object.assign({}, o, { turns: 1 }), s); Goldfish.mulligan(g); m += g.mulligans || 0; } return m; });
     check('settings: Mulligan down to reaches the autopilot (7: it never mulligans)', o7 === 7 && kept === 0, 'minHandSize ' + o7 + ', mulligans in 40 games: ' + kept);
-    await p.fill('#optMyLife', '30'); await p.check('#optNoMaxHand');
+    await p.fill('#optMyLife', '30', { force: true }); await p.check('#optNoMaxHand', { force: true });
     const o2 = await p.evaluate(() => { const o = window.__isfApi.opts(); return { s: o.startLife, n: o.noMaxHand, life: Goldfish.newGame(window.__isf.deck, o, 1).life }; });
     check('settings: Starting life and No maximum hand size reach the engine', o2.s === 30 && o2.n === true && o2.life === 30, JSON.stringify(o2));
-    await p.fill('#optTurns', '14'); await p.fill('#optLife', '33'); await p.uncheck('#optCmdrFirst');
-    await p.click('#optReset');
+    await p.fill('#optTurns', '14', { force: true }); await p.fill('#optLife', '33', { force: true }); await p.uncheck('#optCmdrFirst', { force: true });
+    await p.click('#optReset', { force: true });
     const back = await p.evaluate(() => { const v = s => document.querySelector(s).value; return { t: v('#optTurns'), l: v('#optLife'), c: document.querySelector('#optCmdrFirst').checked, m: v('#optMullTo'), f: v('#optFormat'), my: v('#optMyLife'), nm: document.querySelector('#optNoMaxHand').checked }; });
     check('settings: Reset rules to defaults puts every rule back (the format stays)', back.t === '10' && back.l === '40' && back.c && back.m === '5' && back.f === 'commander' && back.my === '40' && !back.nm, JSON.stringify(back));
-    await p.click('#displaySettings > summary');
+    await p.evaluate(() => { document.querySelector('#displaySettings').open = true; });
     check('settings: there is no Spacing choice: Standard for everyone (the user, 2026-11-26)', !(await p.$('#dispDensity')) && !(await p.evaluate(() => /dense-/.test(document.body.className))));
-    await p.selectOption('#dispFade', 'off');
+    await p.selectOption('#dispFade', 'off', { force: true });
     const a = await p.evaluate(() => ({ fade: getComputedStyle(document.documentElement).getPropertyValue('--mode-fade').trim() }));
     check('settings: Display applies at once (instant tab switch)', a.fade === '0s', JSON.stringify(a));
     await p.reload(); await p.waitForTimeout(1500);

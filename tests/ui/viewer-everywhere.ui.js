@@ -57,7 +57,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     check('Opening Hands: pressing it swaps that hand in and closes the viewer', !(await p.isVisible('#lightbox.show')) && (await p.$$eval('.mini-hand.selected', x => x.length)) === 1);
   }
   check('Opening Hands: sample hand card, right-click', await opens('.mini-hand .mtg', 'right') === true);
-  await p.click('[data-tab=deck]'); await p.fill('#optN', '500');          // a sample game is all this needs: the default 10,000 games took over two minutes
+  await p.click('[data-tab=deck]'); await p.fill('#optN', '500', { force: true });          // a sample game is all this needs: the default 10,000 games took over two minutes
   await p.click('[data-tab=sim]'); await p.click('#runSim');
   await p.waitForSelector('#sampleButtons button', { timeout: 120000 });
   await p.click('#sampleButtons button'); await p.waitForTimeout(1500);
