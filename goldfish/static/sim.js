@@ -15957,7 +15957,10 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ln.anyCounter) { let q = ctrPool.slice().sort((x, y) => (y.counters || 0) - (x.counters || 0))[0]; if (g.ask && ctrPool.length > 1) q = decide(g, { kind: 'target', what: 'uncounter', options: ctrPool, def: q, source: p }) || q; if (q.counters > 0) q.counters--; else if (q.card.a.isPlaneswalker && q.loyalty > 0) q.loyalty--; else { const kk = Object.keys(q.other || {}).find(x => q.other[x] > 0); if (kk) q.other = Object.assign({}, q.other, { [kk]: q.other[kk] - 1 }); } touch(g); }
         if (ln.untapN) untapPool.slice(0, ln.untapN).forEach(q => { q.tapped = false; });
         if (ln.tap) p.tapped = true;
-        if (ln.tapN) tapPool.slice().sort((x, y) => (isCreaturePerm(x) ? powerOf(g, x) : 0) - (isCreaturePerm(y) ? powerOf(g, y) : 0)).slice(0, ln.tapN.n).forEach(q => { q.tapped = true; });
+        if (ln.tapN) {          // the cost is paid as it is activated; the autopilot's own pick is the weakest, a seated person chooses which permanents to tap (Kumena, Tyrant of Orazca and every other "Tap N untapped X you control")
+          let tp = tapPool.slice().sort((x, y) => (isCreaturePerm(x) ? powerOf(g, x) : 0) - (isCreaturePerm(y) ? powerOf(g, y) : 0)).slice(0, ln.tapN.n);
+          if (g.ask && tapPool.length > ln.tapN.n) { const pk = decide(g, { kind: 'target', what: 'tapCost', multi: true, pick: ln.tapN.n, upTo: false, options: tapPool, def: tp, f: { what: ln.tapN.what }, source: p }); if (Array.isArray(pk) && pk.length === ln.tapN.n && new Set(pk).size === pk.length && pk.every(q => tapPool.includes(q))) tp = pk; }
+          tp.forEach(q => { q.tapped = true; touch(g); tapEvent(g, q, ev); }); }
         const prev = g._payFor; g._payFor = { abilityOf: p }; pay(g, c); g._payFor = prev;
         if (ln.counters) { p.counters -= ln.counters; touch(g); }
         if (ln.other) { p.other = Object.assign({}, p.other, { [ln.other.kind]: p.other[ln.other.kind] - ln.other.n }); touch(g); }
