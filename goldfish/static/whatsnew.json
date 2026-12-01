@@ -2,6 +2,15 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 303,
+      "lines": [
+        "Changed your mind while casting? Every choice sheet (choose X, targets, kicker, costs, modes) now has a Cancel button, and Esc on a desktop, that backs out with nothing spent.",
+        "You can now cast Pyrokinesis, Snapback, Force of Vigor, Snuff Out, evoke cards and overload spells such as Cyclonic Rift by choosing the way (exile a card, pay life, overload) right from your hand. Pyrokinesis lets you pick the creatures and split the damage.",
+        "Kumena and every \"Tap N untapped creatures\" ability now ask you which creatures to tap.",
+        "The game log can print each Oracle line a card applies (\"Oracle: ... → result\") and says NOT APPLIED for lines the engine does not read. Switch it off under Settings > Display."
+      ]
+    },
+    {
       "v": 302,
       "lines": [
         "Toxrill, Council's Judgment, Curse of the Swine, Liliana -9, Orim's Chant, Settle the Wreckage, Soulless Jailer, Imprisoned in the Moon and about 40 more neutral cards now work in real duels and 3-player pods. Kopala, Mindslaver, Emrakul and Terror of the Peaks now say honestly that they are only partly simulated.",

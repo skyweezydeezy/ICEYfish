@@ -13,7 +13,10 @@
   // cancel-cast: a question asked while a person casts a spell (q.cancel = the card's name) has a Cancel button next to the primary one; Escape does the same
   const cancelBtn = q => q.cancel ? `<button class="ghost ch-cancel" type="button" aria-label="Cancel casting ${esc(q.cancel)}" title="Back out: nothing is spent or changed">Cancel</button>` : '';
   function close() { const o = open; if (!o) return; open = null; o.el.remove(); o.reject(CANCELLED); }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && open.q && open.q.cancel && !e.defaultPrevented) { e.preventDefault(); finish('cancel'); } });
+  // Escape that only closes the card viewer (#lightbox) must not also cancel the cast behind it: note whether the viewer was open when the key went down (capture phase runs before any handler closes it)
+  let lbOpenAtKey = false;
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') { const lb = document.getElementById('lightbox'); lbOpenAtKey = !!(lb && lb.classList.contains('show')); } }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && open.q && open.q.cancel && !e.defaultPrevented && !lbOpenAtKey) { e.preventDefault(); finish('cancel'); } });
   function finish(pick) { const o = open; if (!o) return; open = null; o.el.remove(); o.resolve(pick); }
 
   // Identical options share one tile (four Swamps in a library, five Soldier tokens). A tile holds every option it stands for (the
