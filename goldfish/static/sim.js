@@ -1107,7 +1107,7 @@
       curGid = null;
     };
     let olRec = null, olFrom = 0;          // Oracle log: the effects each line adds to a.spellFx are tagged with the line (f.ol), so the log can print 'Oracle: <line> -> <result>'
-    const olTagPrev = () => { if (olRec) { for (let k = olFrom; k < a.spellFx.length; k++) { const f = a.spellFx[k]; if (f && f.ol == null) f.ol = olRec.text; } olRec = null; } };
+    const olTagPrev = () => { if (olRec) { for (let k = olFrom; k < a.spellFx.length; k++) { const f = a.spellFx[k]; if (f && f.ol == null) Object.defineProperty(f, 'ol', { value: olRec.text, enumerable: false, writable: true, configurable: true }); } olRec = null; } };
     for (const rawIn of lines) {
       olTagPrev();
       let raw = rawIn, gid = null; const mk = raw.indexOf('\u2063'); if (mk >= 0) { gid = raw.slice(mk + 1); raw = raw.slice(0, mk); }
