@@ -1,0 +1,5 @@
+const X = require('./ct51-lib.js')(['Mental Misstep','Counterspell','Force of Negation']);
+const { G, D, check, by, inst, putOn, lands, T, seated, duel, cast, has, inGy, inEx, inHand, names, offered } = X;
+function ctr(spell, counter, o) { o = o || {}; const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, o.aLands||1, 'Mountain'); lands(s.b, o.bLands||0, 'Island'); const c = inst(s.b, counter); s.b.hand.push(c); const i = inst(s.a, spell); s.a.hand.push(i); const qs = []; D.seat(s.b);
+  const ev = D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i.iid)), q => { qs.push(q); return q.kind === 'counter' ? q.options.findIndex(x => /Misstep/.test(x.name)) : 'none'; }); G.flushLeaves(s.a, ev || []); return { s, qs, ev }; }
+const r = ctr('Wurmcoil Engine', 'Mental Misstep', {aLands:6}); console.log(r.s.b.life, r.qs.map(q=>q.kind+':'+(q.options||[]).map(o=>o.name).join('/')).join('|'), (r.ev||[]).map(e=>e.text).filter(Boolean).join(' | '));

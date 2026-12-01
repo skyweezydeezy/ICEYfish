@@ -4145,9 +4145,12 @@
       }
       if (a.isInstantSorcery && ((m = line.match(/^counter target ([a-z, ]*?)spell(?: unless its controller pays \{(\d+)\}( for each other[^.]*)?)?/i)) || /^exile any number of target spells/i.test(line))) {            // Counterspells: held back and cast in answer to the other player's spells
         a.counter = { filter: m ? (m[1] || '').trim().toLowerCase() : '', unless: m && m[2] ? +m[2] : 0, perSpell: !!(m && m[3]) };
+        { const mvm = line.match(/^counter target spell with mana value (\d+)/i); if (mvm) a.counter.filter = 'mv' + mvm[1]; }          // CT52: Mental Misstep (only a mana value 1 spell)
         if (/\[that wasn't cast from its owner's hand\]/i.test(line)) a.counter.filter = 'notFromHand';          // Wash Away: only cleaved for a spell cast from the hand
         if (/put it into its owner's hand instead/i.test(line)) a.counter.remand = true;                                   // Remand
+        if (/^exile any number of target spells/i.test(line)) a.counter.exileIt = true;          // CT52: Mindbreak Trap exiles the spell
         if (/put it on top of its owner's library instead/i.test(line)) a.counter.top = true;                              // CT51: Memory Lapse
+        if (/exile it instead of putting it into its owner's graveyard/i.test(line)) a.counter.exileIt = true;          // CT52: Force of Negation
         if (/its controller may draw up to (\w+) cards? at the beginning of the next turn's upkeep/i.test(line)) a.counter.denial = num(line.match(/may draw up to (\w+) cards?/i)[1]);          // CT51: Arcane Denial: the countered spell's controller draws up to two and you draw one at the next upkeep
         if (/your opponents can't cast noncreature spells this turn/i.test(line)) a.counter.lockNoncreature = true;         // CT51: Permission Denied
         if (/add an amount of \{C\} equal to that spell's mana value/i.test(line)) a.counter.drain = true;                  // Mana Drain
@@ -6433,7 +6436,7 @@
       const yi = (dest === 'exile' ? g.exile : g.graveyard).indexOf(p.inst); if (yi >= 0) (dest === 'exile' ? g.exile : g.graveyard).splice(yi, 1); g.hand.push(p.inst);
       createTokens(g, { type: 'token', n: 1, creature: true, p: 1, t: 1, colors: ['W'], subtypes: ['Spirit'], keywords: ['flying'], artifact: false, name: 'Spirit' }, 1, ev, p);
     }
-    if (wasCreature && dest !== 'exile' && dest !== 'hand') { fireDies(g, p, equippers, ev); dieAbilities(g, p, ev); }
+    if (wasCreature && dest !== 'exile' && dest !== 'hand' && dest !== 'library' && dest !== 'library3' && dest !== 'libraryBottom') { fireDies(g, p, equippers, ev); dieAbilities(g, p, ev); }          // CT52: shuffled or tucked into a library (Chaos Warp, Hostage Taker...) is not dying
     else if (wasCreature && dest === 'exile' && !g.dry && g.killTurn == null) {          // Syr Vondam: "dies or is put into exile"
       for (const t of p.card.a.triggers) if (t.orExile && t.kinds.includes('dies') && /^~/.test(t.who) && !(t.lkiPower != null && powerOf(g, p) < t.lkiPower)) fire(g, t, p, ev, p);
       for (const q of g.battlefield.slice()) if (q !== p) for (const t of q.card.a.triggers) if (t.orExile && t.kinds.includes('dies') && t.who !== '~') fire(g, t, q, ev, p);
@@ -19126,6 +19129,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function castProtection(d, c, ev, ok) {          // a protection instant from the hand: paid, cast, gone
     if (ok && !ok(`Cast ${c.card.name}`)) return false;
     if (castBlocked(d, c) || !canPay(effectiveCost(d, c), allUnits(d)) || pay(d, effectiveCost(d, c)) == null) return false;
+    if (c._phyLife && !d.dry) { d.life -= c._phyLife; checkDeath(d, ev); }          // CT52: Phyrexian mana paid with life
     d.hand.splice(d.hand.indexOf(c), 1); (c.card.a.prot === 'tp' ? d.exile : d.graveyard).push(c); fireCastTriggers(d, c, ev);
     ev.push({ type: 'note', text: `In response, the other player casts ${c.card.name}`, source: null }); return true;
   }
@@ -19828,6 +19832,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!f) return true;
     if (f === 'notFromHand' || f === 'targetsMine') return false;          // Wash Away's base mode; Not of This World (see protectOne)
     if (f === 'blue') return (card.colors || []).includes('U');
+    if (/^mv\d+$/.test(f)) return (a.mv || 0) === +f.slice(2);          // Mental Misstep
     if (/noncreature/.test(f)) return !a.isCreature;
     if (/^creature/.test(f)) return a.isCreature;
     if (/instant|sorcery|enchantment|artifact/.test(f)) return (/instant/.test(f) && /Instant/.test(card.type_line)) || (/sorcery/.test(f) && /Sorcery/.test(card.type_line)) || (/enchantment/.test(f) && a.isEnchantment) || (/artifact/.test(f) && a.isArtifact);
@@ -20921,13 +20926,14 @@ g.actSeq = (g.actSeq || 0) + 1;
       else if (canPay(cost, units)) how = 'mana';
       else if (ca.pitch2 && (big || person) && d.hand.filter(i => i !== c && (i.card.colors || []).includes(ca.pitch2)).length >= 2) { pitch = d.hand.filter(i => i !== c && (i.card.colors || []).includes(ca.pitch2)).sort((x, y) => x.card.a.castMv - y.card.a.castMv).slice(0, 2); how = 'pitch2'; }          // Commandeer
       else if (ca.dazeAlt && d.battlefield.some(q => q.asLand && landIs(d, q, 'Island'))) how = 'daze';
-      else if (ca.pitch && (big || person) && d.life > ca.pitch.life + (person ? 0 : 6)) {
+      else if (ca.pitch && !(ca.pitch.notYours && d.activeTurn !== false) && (big || person) && d.life > ca.pitch.life + (person ? 0 : 6)) {          // Force of Negation: only when it is not your turn
         pitch = d.hand.filter(i => i !== c && (i.card.colors || []).includes(ca.pitch.color) && !i.card.a.counter).sort((x, y) => x.card.a.castMv - y.card.a.castMv)[0]
           || d.hand.filter(i => i !== c && (i.card.colors || []).includes(ca.pitch.color))[0];
         if (pitch) { how = 'pitch'; if (!(big && d.life > ca.pitch.life + 6)) auto = false; }
       }
       if (!how) continue;
-      ways.push({ c, how, pitch, cost, auto });
+      let wtax = 0; if (how !== 'mana' && (d.taxSeen || g.taxSeen || (d.opp && d.opp.taxSeen))) { wtax = taxOf(d, c); if (wtax > 0 && !canPay({ generic: wtax, pips: [], x: 0 }, units)) continue; }          // CT52: an alternative cost (pitch, free) replaces only the mana cost: Thalia's / Sphere's increase is still paid
+      ways.push({ c, how, pitch, cost, auto, tax: wtax });
       if (stop < 0 && auto) stop = d.hand.indexOf(c);          // the autopilot passes over a counterspell it would not use (a Pact it cannot pay for next turn)
       if (!person) break;
     }
@@ -20942,7 +20948,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!taxLate && unless && payUnless(g, unless, { card: c.card }, `${inst.card.name} is countered`, `${c.card.name} counters ${inst.card.name} unless you pay.`, d)) {                      // "unless its controller pays": a player with spare mana just pays (a person is asked, T-080)
         ev.push({ type: 'note', text: `${inst.card.name}'s controller pays ${unless} for ${c.card.name}` }); return false;
       }
-      if (how === 'mana') pay(d, cost);
+      if (way.tax) pay(d, { generic: way.tax, pips: [], x: 0 });          // CT52: the casting-cost increase on an alternative cost
+      if (how === 'mana') { pay(d, cost); if (c._phyLife && !d.dry) { d.life -= c._phyLife; checkDeath(d, ev); ev.push({ type: 'note', text: `${c.card.name}: paid ${c._phyLife} life for Phyrexian mana` }); } }          // CT52: Mental Misstep's {U/P} paid with life (castCard pays it for a spell; this counter path paid nothing)
       else if (how === 'cleave') pay(d, ca.cleave);
       else if (how === 'pitchX') { d.hand.splice(d.hand.indexOf(pitch), 1); d.exile.push(pitch); ev.push({ type: 'note', text: `${c.card.name}: exiled ${pitch.card.name} (mana value ${pitch.card.a.mv || 0}) instead of paying its mana cost` }); }
       else if (how === 'pitch2') { pitch.forEach(pc => { d.hand.splice(d.hand.indexOf(pc), 1); d.exile.push(pc); }); ev.push({ type: 'note', text: `${c.card.name}: exiled ${pitch.map(pc => pc.card.name).join(' and ')} instead of paying its mana cost` }); }
@@ -20961,6 +20968,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       fireCastTriggers(d, c, ev); }
       if (extraDraw > 0) draw(d, extraDraw, ev);          // Mystic Confluence's other modes
       if (k.remand && !inst.card.commander) { g.hand.push(inst); draw(d, 1, ev); }
+      else if (k.exileIt && !inst.card.commander && !g.dry) { g.exile.push(inst); ev.push({ type: 'note', text: `${inst.card.name} is exiled instead of going to the graveyard` }); }          // Force of Negation
       else if (k.top && !inst.card.commander && !g.dry) { g.library.unshift(inst); ev.push({ type: 'note', text: `${inst.card.name} is put on top of its owner's library` }); }          // Memory Lapse
       else (inst.card.commander ? g.command : g.graveyard).push(inst);
       if (k.denial && !g.dry) { g.pendingDraw = (g.pendingDraw || 0) + k.denial; d.pendingDrawMust = (d.pendingDrawMust || 0) + 1; ev.push({ type: 'note', text: `${c.card.name}: ${inst.card.name}'s controller may draw up to ${k.denial} cards and you draw a card at the beginning of the next upkeep` }); }          // Arcane Denial
