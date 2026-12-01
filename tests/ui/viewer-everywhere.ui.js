@@ -40,6 +40,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   check('Deck: curve wall card', await opens('#curveWall .curve-col:nth-child(3) .mtg:last-child') === true);
   await p.evaluate(() => { const d = document.getElementById('landsFold'); if (d) d.open = true; });
   check('Deck: land pile', await opens('#landWall .mtg') === true);
+  await p.evaluate(() => { const d = document.getElementById('engineCheck'); if (d) d.open = true; });
   check('Deck: token', await opens('#tokenWall .mtg') === true);
   await p.evaluate(() => { const d = document.getElementById('engineCheck'); if (d) d.open = true; }); await p.uncheck('#covOnlyGaps'); await p.waitForTimeout(400);
   check('Deck: card in "How the engine reads your cards"', await opens('#coverage .mtg') === true);
