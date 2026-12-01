@@ -40,8 +40,9 @@ const SIZES = [[390, 844], [844, 390], [820, 1180], [1280, 800], [1920, 1080]];
       await p.evaluate(() => { document.querySelector('#displaySettings').open = true; }); await p.selectOption('#dispStop', 'never'); await p.check('#dispFuzzy');
       const o = await p.evaluate(() => { const x = window.__isfApi.opts(); return { turns: x.turns, onPlay: x.onPlay, cmdr: x.prioritizeCommander, ap: x.autoPass }; });
       check(`${n}: the settings reach the engine options`, o.turns === 12 && o.onPlay === true && o.cmdr === false && o.ap === 'never', JSON.stringify(o));
+      await p.waitForTimeout(2500);          // Guess unknown rules loads its rules index: a reload during that fetch (not a real use) turns it back off
       await p.reload(); await p.waitForTimeout(1500);
-      const r = await p.evaluate(() => ({ s: document.querySelector('#dispStop').value, z: document.querySelector('#dispFuzzy').checked }));
+      const r = await p.evaluate(() => ({ s: document.querySelector('#dispStop').value, z: document.querySelector('#dispFuzzy').checked, ls: localStorage.getItem('isf_display') }));
       check(`${n}: Display is remembered after a reload`, r.s === 'never' && r.z, JSON.stringify(r));
       await p.evaluate(() => { const a = document.getElementById('bgAsk'); if (a) a.remove(); window.__isfSettings.open(); });
       await p.evaluate(() => { document.querySelector('#moreRules').open = true; }); await p.fill('#optTurns', '14'); await p.click('#optReset');
