@@ -203,7 +203,7 @@
   function cleanSetup(s) {
     if (!s || !Array.isArray(s.decks) || s.decks.length !== 2 || !Array.isArray(s.names) || s.names.length !== 2) throw new Error('the game it sent is not a 1v1');
     const o = s.opts && typeof s.opts === 'object' ? JSON.parse(JSON.stringify(s.opts)) : {};
-    o.turnTimer = o.turnTimer !== false;                     // the inviter's Turn timer setting is the game's
+    o.turnTimer = o.turnTimer === true;                     // the inviter's Turn timer setting is the game's
     o.turns = Math.max(5, Math.min(40, +o.turns || 25)); o.onPlay = false;
     return { seed: (+s.seed >>> 0), first: s.first === 1 ? 1 : 0, names: s.names.map(cleanName), decks: s.decks.map(cleanDeck), opts: o };
   }

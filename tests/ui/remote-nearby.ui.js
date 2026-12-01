@@ -62,6 +62,7 @@ const tap = async (p, sel, ms) => {
     } else await wait(p, () => window.__isfRemote, null, 60000);
     // no internet STUN here: the "public address" is given, as the STUN reply would give it; and no 3D dice for the roll for first
     await p.evaluate(a => { const R = window.__isfRemote; R.ice = []; R.address = a; if (window.Dice) window.Dice.rollInto = null; }, address);
+    await p.evaluate(() => { const c = document.querySelector('#optTurnTimer'); if (c) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } });          // the Turn timer is OFF by default now; this test is about its clock, so the inviter switches it on
     await tap(p, '[data-tab=duel]');
   };
   const near = p => p.$$eval('#tab-duel .rm-peerlist li', l => l.map(e => e.querySelector('.rm-pname').textContent));
