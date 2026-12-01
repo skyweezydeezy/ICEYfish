@@ -19563,7 +19563,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // CR 608.2b: the target must still be on the battlefield, of the right kind and not hexproof / shroud / protected now
   function lockLegal(g, t, f) {
     const o = holderOf(g, t);
-    return !!o && (f.noTarget || (o === g ? !hasKw(g, t, 'shroud') : targetable(o, t))) && tuKind(g, o, t, f.what) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl)) && condOk(g, o, t, f) && (f.mvMax == null || typeof f.mvMax !== 'number' || (t.card.a.mv || 0) <= f.mvMax) && (f.powerMax == null || powerOf(o, t) <= (f.powerMax === 'X' ? (g.xValue || 0) : f.powerMax));          // CT48: Aryel ("power X or less"), Octopus Umbra ("power 8 or less"): the limit is read again when the ability resolves
+    return !!o && (f.noTarget || (o === g ? !hasKw(g, t, 'shroud') : targetable(o, t))) && tuKind(g, o, t, f.what) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl)) && condOk(g, o, t, f) && (f.mvMax == null || typeof f.mvMax !== 'number' || (t.card.a.mv || 0) <= (f.revolt && g.leftSeq === turnSeq(g) ? f.revolt : f.mvMax)) && (f.powerMax == null || powerOf(o, t) <= (f.powerMax === 'X' ? (g.xValue || 0) : f.powerMax));          // CT48: Aryel ("power X or less"), Octopus Umbra ("power 8 or less"): the limit is read again when the ability resolves
   }
   const lockLegalCtr = (g, t) => !!t && g.battlefield.includes(t) && isCreaturePerm(t);          // T-143 (B): counters go on your own creature, which must still be there
   // T-143 group F: a card in a graveyard stays a legal target while it is still in that graveyard (CR 608.2b)
