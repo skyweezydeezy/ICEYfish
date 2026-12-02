@@ -172,4 +172,25 @@ T('Etali, Primal Conqueror: {9}{G/P}: transform (sorcery speed)', () => {
   const s = mine(); lands(s.a, 2, 'Forest'); const e = putOn(s.a, 'Etali, Primal Conqueror // Etali, Primal Sickness'); const ev = abil(s.a, e, /Transform/);
   check('Etali is the transformed face (Primal Sickness, indestructible) and 9+ lands were tapped', e.transformed && /Primal Sickness/.test(e.card.name) && s.a.battlefield.filter(q => q.asLand !== false && q.tapped && /Land/.test(q.card.type_line || '')).length >= 9, e.card.name + ' tapped lands ' + s.a.battlefield.filter(q => q.tapped && /Land/.test(q.card.type_line || '')).length);
 });
+
+// ---- batch 6
+T('Earthbender Ascension: ETB earthbend 2 + basic land; landfall quest counters; at four, +1/+1 counter and trample', () => {
+  const s = mine(); cast(s.a, 'Earthbender Ascension', true); const p = s.a.battlefield.find(q => q.card.name === 'Earthbender Ascension');
+  check('enters: a tapped basic land came and a land is earthbent (a creature with counters)', s.a.battlefield.some(q => q.asLand !== false && (q.counters || 0) >= 2), s.a.battlefield.map(q => q.card.name + ':' + q.counters).slice(-3).join());
+  check('the entering basic is landfall: quest 1', p.other && p.other.quest === 1, JSON.stringify(p.other));
+  p.other = { quest: 3 }; const an = putOn(s.a, 'Serra Angel'); const L = inst(s.a, 'Forest'); s.a.hand = [L]; s.a.landsPlayedThisTurn = 0; s.a.landThisTurn = null; G.playLand(s.a);
+  check('fourth quest counter: Serra Angel gets a +1/+1 counter and trample', p.other.quest === 4 && an.counters === 1 && G.hasKw(s.a, an, 'trample'), JSON.stringify(p.other) + ' ' + an.counters);
+});
+T('Dualcaster Mage: flashed in when my spell is worth copying; the copy resolves (counters doubled)', () => {
+  const s = mine(); const an = putOn(s.a, 'Serra Angel'); putOn(s.b, 'Memnite'); const dm = inst(s.a, 'Dualcaster Mage'); s.a.hand.push(dm); const gp = fresh('Germination Practicum', s.a); G.castCard(s.a, gp);
+  check('Angel has 4 counters (original + copy) and the Mage is on the battlefield', an.counters === 4 && s.a.battlefield.some(q => q.card.name === 'Dualcaster Mage'), an.counters + ' ' + names(s.a).slice(-30));
+});
+T('Derevi, Empyrial Tactician: enters: untaps one of my lands (the autopilot untaps mana)', () => {
+  const s = mine(); const l = s.a.battlefield.find(q => q.card.type_line && /Land/.test(q.card.type_line)); l.tapped = true; const r = cast(s.a, 'Derevi, Empyrial Tactician', true);
+  check('a tapped land of mine was untapped by the trigger', /untapped/i.test(txt(r.ev)), txt(r.ev).slice(0, 160));
+});
+T('Derevi, Empyrial Tactician: whenever a creature of mine deals combat damage to a player, tap or untap target permanent', () => {
+  const s = mine(); const dv = putOn(s.a, 'Derevi, Empyrial Tactician'); putOn(s.a, 'Serra Angel'); const l = s.a.battlefield.find(q => /Land/.test(q.card.type_line || '')); l.tapped = true; s.a.combatDone = false;
+  const ev = G.combat(s.a) || []; check('damage was dealt and the trigger untapped my land', s.b.life < 40 && !l.tapped, 'life ' + s.b.life + ' ' + txt(ev).slice(0, 160));
+});
 X.done();
