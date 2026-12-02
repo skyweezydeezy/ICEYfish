@@ -205,6 +205,8 @@
     tap: ['tap what?', 'Choose the permanent to tap.'],
     fiendhunter: ['exile which creature?', 'Choose the creature to exile until Fiend Hunter leaves the battlefield.'],
     hostage: ['exile which creature or artifact?', 'Choose the creature or artifact to exile until it leaves the battlefield. You may cast that card while it stays exiled, with mana of any type.'],
+    okoTheirs: ['take which creature?', 'Oko, Thief of Crowns: choose the creature with power 3 or less an opponent controls. You gain control of it and they gain control of your artifact or creature.'],
+    okoMine: ['give which permanent?', 'Oko, Thief of Crowns: choose the artifact or creature you control that they gain control of in the exchange.'],
     drake: ['exchange for which creature?', 'Choose the creature of theirs you gain control of; they gain control of this creature.'],
     threaten: ['gain control of which creature?', 'Choose the creature you gain control of until end of turn. It untaps and gains haste.'],
     astral: ['copy which permanent?', 'Choose the noncreature permanent: you create two tokens that are copies of it, 3/3 flying Dragon creatures as well.'],
