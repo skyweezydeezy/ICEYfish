@@ -211,8 +211,8 @@ T('4 filter lands in play: the autopilot casts a {B}{G} spell with a Forest and 
 T('4 {1},{T}: Add {U}{B} lands (Darkwater Catacombs): one {C} alone, the pair when another source pays the {1}; two lands never make three mana', () => {
   const pay = (names, cost) => { const g = bare(); names.forEach(n => putOn(g, n)); G.touch(g); return !!G.canPay(cost, G.manaUnits(g)); };
   const UB = { generic: 0, pips: [['U'], ['B']], x: 0 };
-  check('Darkwater Catacombs alone cannot make {U}{B}', !pay(['Darkwater Catacombs'], UB)); check('alone it makes {C}', pay(['Darkwater Catacombs'], { generic: 1, pips: [], x: 0 }));
-  check('Catacombs + Island make {U}{B} (the Island\'s mana pays the {1}: the same net-mana model as the Signets)', pay(['Darkwater Catacombs', 'Island'], UB)); check('Catacombs + Mountain make two mana of {C}', pay(['Darkwater Catacombs', 'Mountain'], { generic: 2, pips: [], x: 0 })); check('Catacombs + Island still make only two mana', !pay(['Darkwater Catacombs', 'Island'], { generic: 3, pips: [], x: 0 }));
+  check('Darkwater Catacombs alone cannot make {U}{B}', !pay(['Darkwater Catacombs'], UB)); check('alone it makes no mana at all (FIX329-A: no separate {T}: Add {C})', !pay(['Darkwater Catacombs'], { generic: 1, pips: [], x: 0 }) && !pay(['Darkwater Catacombs'], { generic: 0, pips: [['C']], x: 0 }));
+  check('Catacombs + Island make {U}{B} (the Island\'s mana pays the {1}: the same net-mana model as the Signets)', pay(['Darkwater Catacombs', 'Island'], UB)); check('Catacombs + Mountain make two mana of {C} and {U}{B}', pay(['Darkwater Catacombs', 'Mountain'], UB) && pay(['Darkwater Catacombs', 'Mountain'], { generic: 2, pips: [], x: 0 })); check('Catacombs + Island still make only two mana', !pay(['Darkwater Catacombs', 'Island'], { generic: 3, pips: [], x: 0 }));
 });
 T('4 filter lands never make a free {B}: Twilight Mire alone, Mire + Mountain', () => {
   const pay = (names, cost) => { const g = bare(); names.forEach(n => putOn(g, n)); G.touch(g); return !!G.canPay(cost, G.manaUnits(g)); }; const B = { generic: 0, pips: [['B']], x: 0 };

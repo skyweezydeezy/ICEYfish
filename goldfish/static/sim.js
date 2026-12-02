@@ -4893,7 +4893,7 @@
         if (fl) a.fetchSpec = { types: /basic land/i.test(fl[2]) ? 'basic' : Object.keys(BASIC_TYPES).filter(t => new RegExp('\\b' + t + '\\b').test(fl[2])), tapped: !!fl[3], life: fl[1] ? +fl[1] : 0 };
       }
       a.produce = noMana ? null : { colors, amount };
-      if (a.signet && a.isLand && a.produce) a.produce = { colors: new Set(['C', ...a.signet]), amount: 1 };          // GAPS8: Darkwater Catacombs & co ({1},{T}: Add {U}{B}): one mana alone ({C}); the pair needs another source's mana to pay the {1} (manaUnits), so two lands never make three mana
+      if (a.signet && a.isLand && a.produce) a.produce = { colors: new Set(a.signet), amount: 1 };          // GAPS8: Darkwater Catacombs & co ({1},{T}: Add {U}{B}): no mana alone (no separate {T}: Add {C}); with another source its mana pays the {1} and is replaced by the pair, one of each colour (manaUnits / canPay, FIX329-A), so two lands never make three mana
       { const vm = text.match(/(?:^|\n)\{T\}: Add \{([WUBRG])\}\.\n\{T\}: Add \{([WUBRG])\}\. Activate only if you control an? (\w+) or an? (\w+)\.?(?=\n|$)/i); if (vm && a.produce) a.verge = { always: vm[1].toUpperCase(), cond: vm[2].toUpperCase(), types: [vm[3], vm[4]] }; }          // Verge lands (CT49): the second color only while you control one of the two land types
       a.entersTapped = (/enters( the battlefield)? tapped/i.test(text) && !/unless|you may (pay|reveal)|if you don't|if you control two or fewer/i.test(text)) || (a.fetch && !a.fetchSpec && /tapped/i.test(lower));
       // Conditional lands decide whether they enter tapped at the moment they enter (see landEntersTapped):
@@ -5154,8 +5154,34 @@
   // ---------- Paying mana ----------
   // CT43: units that share one colour ("Add two mana of any one color": u.one is the shared group): each group is tried one colour at a time, then the plain matching below runs
   function canPay(cost, units) {
-    let tags = null; for (const u of units) if (u.one) (tags || (tags = new Set())).add(u.one);
+    let tags = null, fl = null; for (const u of units) { if (u.one) (tags || (tags = new Set())).add(u.one); if (u.filt) (fl || (fl = new Set())).add(u.filt.id); }
+    if (fl) return payFilt(cost, units, [...fl].slice(0, 4));
     return tags ? payOne(cost, units, [...tags], 0) : canPay0(cost, units);
+  }
+  // FIX329-A: a filter land and the source that pays its cost are a pair (manaUnits: units.filt { id, role: 'f' | 'p', out }). Apart, the payer makes its own mana and the filter
+  // makes its own ({C} for Twilight Mire, nothing for a {1},{T}: Add {U}{B} land: its unit is a ghost and is left out). Filtered, the payer's mana is gone and the two units become the
+  // filter's two mana (the result carries .filt: the copies with those colours and no filt, so the payer pays with exactly what was found); both lands tap, even when the cost needs only one of them.
+  function payFilt(cost, units, ids) {
+    const gr = ids.map(id => { let a = -1, b = -1; units.forEach((u, i) => { if (u.filt && u.filt.id === id) { if (u.filt.role === 'f') a = i; else b = i; } }); return { id, a, b }; });
+    const K = gr.length;
+    for (let m = 0; m < (1 << K); m++) {
+      const nu = units.slice(), dropped = new Set(); let ok = true;
+      gr.forEach((x, k) => {
+        if (m & (1 << k)) { if (x.a < 0 || x.b < 0) { ok = false; return; } const f = units[x.a].filt; nu[x.a] = Object.assign({}, units[x.a], { colors: new Set(f.out[0]), filt: null, ghost: false, filtId: x.id }); nu[x.b] = Object.assign({}, units[x.b], { colors: new Set(f.out[1]), filt: null, filtId: x.id }); }
+        else if (x.a >= 0 && units[x.a].ghost) dropped.add(x.a);
+      });
+      if (!ok) continue;
+      const keep = []; nu.forEach((u, i) => { if (!dropped.has(i)) keep.push(i); });
+      const arr = keep.map(i => nu[i]); arr.wbAdded = units.wbAdded;
+      let tags = null; for (const u of arr) if (u.one) (tags || (tags = new Set())).add(u.one);
+      let r = tags ? payOne(cost, arr, [...tags], 0) : canPay0(cost, arr);
+      if (!r) continue;
+      r = r.map(j => j < keep.length ? keep[j] : j - keep.length + units.length);          // (waterbend units are appended after the permanents)
+      const sw = []; gr.forEach((x, k) => { if (m & (1 << k)) for (const i of [x.a, x.b]) { if (!r.includes(i)) r.push(i); sw.push([i, nu[i]]); } });
+      if (sw.length) r.filt = sw;          // the filtered copies: pay1 puts them in its units before it pays (canPay itself leaves the units as they were, so the same list can be asked again)
+      return r;
+    }
+    return null;
   }
   function payOne(cost, units, tags, k) {
     if (k === tags.length) return canPay0(cost, units);
@@ -6180,11 +6206,19 @@
     }
     if (info.tokenCreatureMana) for (const q of g.battlefield) if (q.token && isCreaturePerm(q) && !q.tapped && !q.produce && !(q.sick && !info.abilityHaste && !hasKw(g, q, 'haste'))) units.push({ src: q, colors: ANY_COLOR });          // Insidious Roots
     if (info.tokenMana) for (const q of g.battlefield) if (q.token && !q.tapped && !q.produce && !(isCreaturePerm(q) && q.sick && !info.abilityHaste && !hasKw(g, q, 'haste'))) units.push({ src: q, colors: new Set([info.tokenMana]) });          // Jaheira
-    if (tableHas(g, 'filterPair') || tableHas(g, 'signet')) for (const u of units) {          // GAPS8: a filter land taps for {C} alone; with another source that can pay its {B/G} it also makes the pair (one more of those colours: the other source's mana moves into the filter, so the count is the same)
-      const fp = u.src && u.src.card && (u.src.card.a.filterPair || (u.src.card.a.isLand && u.src.card.a.signet)); if (!fp || u.floating) continue;
-      const nat = new Set([...u.colors].filter(c => !fp.has(c)));          // what the land makes without the filter (its {C})
-      const paid = units.some(v => v !== u && !v.floating && v.src !== u.src && v.colors && !(v.src && v.src.card && (v.src.card.a.filterPair || (v.src.card.a.isLand && v.src.card.a.signet))) && (!u.src.card.a.filterPair || [...fp].some(c => v.colors.has(c))));          // a {1} filter takes any other source, a {B/G} one a source of its colours
-      u.colors = paid ? new Set([...nat, ...fp]) : (nat.size ? nat : new Set(['C']));
+    if (tableHas(g, 'filterPair') || tableHas(g, 'signet')) {          // GAPS8 / FIX329-A: filter lands. Twilight Mire ({T}: {C}; {B/G},{T}: two of the pair) keeps its {C}; Darkwater Catacombs ({1},{T}: {U}{B}) has no other ability, so it makes nothing alone. With another source to pay the cost the two are a PAIR: canPay tries the lands apart (the payer's own mana, the Mire's {C}) or filtered (the payer's mana is gone, the filter's two mana take its place: units.filt, see payFilt)
+      const isF = v => !!(v.src && v.src.card && v.src.card.a && (v.src.card.a.filterPair || (v.src.card.a.isLand && v.src.card.a.signet)));
+      const mate = new Set(), drop = new Set(); let fid = 0;
+      units.forEach((u, ui) => {
+        if (!isF(u) || u.floating) return;
+        const fp = u.src.card.a.filterPair || u.src.card.a.signet, sig = !u.src.card.a.filterPair;
+        const vi = units.findIndex((v, j) => j !== ui && !mate.has(j) && !v.floating && v.src !== u.src && v.colors && !isF(v) && !v.restrict && !v.one && !v.pain && !v.xtap && !v.druid && !v.led && !v.wb && !(v.src && (v.src.pseudo || v.src.lifePay)) && (sig || [...fp].some(c => v.colors.has(c))));          // a {1} filter takes any other source, a {B/G} one a source of its colours
+        if (vi < 0) { if (sig) drop.add(ui); else { const nat = new Set([...u.colors].filter(c => !fp.has(c))); u.colors = nat.size ? nat : new Set(['C']); } return; }
+        mate.add(vi); const id = 'f' + (fid++), pair = [...fp], out = sig ? [new Set([pair[0]]), new Set([pair[1] || pair[0]])] : [new Set(fp), new Set(fp)];
+        if (sig) u.ghost = true; else { const nat = new Set([...u.colors].filter(c => !fp.has(c))); u.colors = nat.size ? nat : new Set(['C']); }
+        u.filt = { id, role: 'f', out }; units[vi] = Object.assign({}, units[vi], { filt: { id, role: 'p', out } });
+      });
+      if (drop.size) { const keep = units.filter((_, i) => !drop.has(i)); units.length = 0; units.push(...keep); }
     }
     if (!g.dry || true) { if (units.length && tableHas(g, 'signet')) for (const q of g.battlefield) if (q.card.a.signet && !q.asLand && !q.card.a.isLand && !q.tapped && !(q.sick && isCreaturePerm(q) && !info.abilityHaste && !hasKw(g, q, 'haste'))) units.push({ src: { pseudo: true, signetOf: q, produce: { colors: q.card.a.signet, amount: 1 } }, colors: q.card.a.signet }); }          // T-098: a Signet pays {1} (one of the other mana) and makes two colors: one more mana than it uses
     for (const q of info.dynMana) {                                                                    // Nykthos, Three Tree City: {2}, {T}: mana of one color equal to devotion / your tribe (the {2} comes out of the pool)
@@ -7188,7 +7222,7 @@
     let smartOpts = defOpts;          // T-099: the person's own starting payment
     { const si = paySmart(g, cost, units, idx), sr = payAssign(cost, units, si.map(i => ({ i, force: null })));
       const so = sr ? si.map((i, k) => options.find(o => o.u === i && o.role === sr[k])).filter(Boolean) : []; if (so.length === si.length) smartOpts = so; }
-    const valid = list => Array.isArray(list) && list.length === total && new Set(list.map(o => o.u)).size === total && list.every(o => options.includes(o)) && !!payAssign(cost, units, list.map(o => ({ i: o.u, force: o.role })));
+    const valid = list => Array.isArray(list) && list.length === total && new Set(list.map(o => o.u)).size === total && list.every(o => options.includes(o)) && list.every(o => !units[o.u].filtId || units.every((v, j) => v.filtId !== units[o.u].filtId || list.some(q => q.u === j))) && !!payAssign(cost, units, list.map(o => ({ i: o.u, force: o.role })));          // (a filtered pair is paid with both lands or neither)
     const src = g._taxFor || g._payFor && g._payFor.abilityOf || g._casting || null;          // T-099: a tax is titled after the card that taxes
     const got = decide(g, { kind: 'pay', multi: true, pick: total, options, def: defOpts, smart: smartOpts, cost, units, valid, side: u => paySide(g, u), source: src });
     return valid(got) ? got.map(o => o.u).sort((x, y) => x - y) : idx;
@@ -7250,6 +7284,7 @@
     if (cost && cost.wb) { units = units.concat(wbUnits(g, cost.wbFree)); units.wbAdded = true; }          // T-104: waterbend: taps pay for {1} each
     let idx = canPay(cost, units);
     if (!idx) return null;
+    if (idx.filt) idx.filt.forEach(([i, u]) => { units[i] = u; });          // FIX329-A: a filter land and its payer, paid as the pair
     if (g.ask && !g.dry && !g._noPayAsk) idx = payPick(g, cost, units, idx);          // T-089: a person may choose which sources pay and which colour each makes (a game without a chooser never gets here)
     if (g.ask && !g.dry && !g._noPayAsk && idx.some(i => units[i].pool)) {          // T-097: a person chooses which permanent a "tap an untapped creature you control" cost taps (the autopilot's pick is the default)
       const taking = new Set(idx.map(i => units[i].fodder).filter(Boolean));
@@ -7268,6 +7303,7 @@
       const dm = painPlan(g, cost, units, idx); let tot = 0; if (dm) for (const r of dm.values()) tot += r.dmg;
       if (tot > 0 && tot >= g.life) {
         const safe = units.map(u => u.pain ? Object.assign({}, u, { colors: new Set([...u.colors].filter(c => u.pain.free.has(c))) }) : u), ni = canPay(cost, safe);
+        if (ni && ni.filt) ni.filt.forEach(([i, u]) => { safe[i] = u; units[i] = u; });
         if (ni) { ni.forEach(i => { if (units[i].pain) units[i] = safe[i]; }); idx = ni; }
       }
     }
@@ -12166,7 +12202,7 @@
         case 'devotionDamage': damageOpp(g, devotionTo(g, f.color), ev, source); break;          // Fanatic of Mogis
         case 'selfTop': if (source && g.battlefield.includes(source) && source.inst) { removePerm(g, source); g.library.unshift(source.inst); ev.push({ type: 'note', text: `${source.card.name} goes on top of the library`, source }); } break;
         case 'arrange': {                                                                                    // Sensei's Divining Top: the best of the top three on top
-          let own = g; if (f.target && g.ask && !g.dry) { const os = [g].concat(otherPlayers(g)); if (os.length > 1) { const r = decide(g, { kind: 'player', options: os, def: g, source: source && source.card ? source : null }); if (r && os.includes(r)) own = r; } }          // GAPS8: Portent: target player's library (a person chooses the player; the autopilot arranges its own)
+          let own = g; if (f.target && g.ask && !g.dry) { const os = [g].concat(otherPlayers(g)).filter(x => x === g || (!x.dead && !x.protAll && !hexOn(x) && !vosHexed(x, g, source))); if (os.length > 1) { const r = decide(g, { kind: 'player', options: os, def: g, source: source && source.card ? source : null }); if (r && os.includes(r)) own = r; } }          // GAPS8: Portent: target player's library (a person chooses the player; the autopilot arranges its own)
           if (own !== g) { const top = own.library.splice(0, Math.min(n, own.library.length)), ctx = tutorContext(own), nm = lookName(g, source);          // their library: a person puts the best card of theirs at the bottom of the three and the worst on top
             const auto = top.slice().sort((x, y) => tutorScore(own, x, ctx) - tutorScore(own, y, ctx));
             const ord = top.length > 1 ? (decide(g, { kind: 'arrange', what: 'order', options: top.slice(), def: auto, ordered: true, multi: true, pick: top.length, source }) || auto) : auto;
@@ -20749,12 +20785,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     const d = g.opp;
     if (t && t.card.a.exileOnTarget && d && d !== g && d.battlefield.includes(t) && !g.dry) { ev.push({ type: 'note', text: `${t.card.name} became the target of ${source ? 'an ability' : 'a spell'} an opponent controls: it is exiled, the effect does nothing`, source: t }); leavePerm(d, t, ev, 'exile'); flushLeaves(d, ev); return true; }          // Eternal Scourge (CR 603.3: the trigger resolves before the spell or ability)
     if (t && !g.dry && targeted(g, source, t, ev, { late: true, kind })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the effect does nothing`, source }); return true; }          // T-TGT: a trigger (Monk Gyatso) may take it away before the effect
-    if (kind === 'destroy' && !indestructible(d, t) && shieldHit(d, t, ev, 'destroy')) return true;          // GAPS8: a shield counter instead
-    const r = autoRespondTarget(g, d, t, kind, ev, source);
-    if (!r) return false;
+    const r = autoRespondTarget(g, d, t, kind, ev, source);          // FIX329-A: ward (and the other answers to a target) come first: a spell countered by unpaid ward never reaches the destruction, so it never spends the shield counter
+    if (!r) return kind === 'destroy' && !indestructible(d, t) && shieldHit(d, t, ev, 'destroy');          // GAPS8: a shield counter instead
     if (r === 'fizzle' || !d.battlefield.includes(t)) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the effect does nothing`, source }); return true; }
     if (kind === 'destroy' && (indestructible(d, t) || t.regenShield)) { if (t.regenShield) { t.regenShield = false; t.tapped = true; t.dmg = 0; } ev.push({ type: 'note', text: `${t.card.name} survives`, source }); return true; }
-    return false;
+    return kind === 'destroy' && shieldHit(d, t, ev, 'destroy');
   }
   // Eiganjo Castle: {W}, {T}: prevent 2 of the damage dealt to a legendary creature, when that saves it
   function shieldAbsorb(q, n) { if (q.shield > 0 && n > 0) { const k = Math.min(q.shield, n); q.shield -= k; n -= k; } return n; }          // Eiganjo Castle: the next damage to a shielded creature is prevented (every path that writes q.dmg directly uses this)
