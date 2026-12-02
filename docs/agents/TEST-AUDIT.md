@@ -12,6 +12,14 @@ TASK session TEST-AUDIT (TESTS workstream). Analysis only: no test or engine cod
 | `ui-timings.csv` | every UI file: seconds, result, Scryfall requests (see section 5) |
 | `scripts/` | the measuring scripts (profile preload, per-file coverage runner, coverage merge, mutation runner) so execution sessions can re-measure |
 
+**Headline.** The engine suite (480 files, 13,884 checks, all green) takes 656 s locally and a median of 902 s on GitHub (p90 1,209, max 1,371).
+It is throughput-bound: wall = CPU / 4. 69 % of the CPU is full games, mostly repeated sample sizes in about 30 files; 15 % is the first deck
+build in each process; module and data loading is under 2 %. Whole-file redundancy is small (a coverage cover still needs 399 of 479 files),
+but 13 Frodo-deck files replay the same smoke games (life, food and ring make the identical 500-game call), and the equivalence tests use 3-5x
+the N they need. Plan: shard the GitHub job 4 ways (P1) and cut N with non-emptiness guards (P2-P7): *estimate* 150-180 s per shard, about 420 s
+locally. Flaky: 3 engine timeouts at 300 s in 229 runs and one wall-clock check; in the UI, 4 files fail every time (stale expectations
+after T-149, the v286 step labels and the ticket config) and 6 are flaky (timing, fullscreen, layout settle, one possible remote desync).
+
 Every number below was measured in this session unless marked *estimate*. "Local" = this cloud container, 4 cores, Node 22.23.
 GitHub = `ubuntu-latest` (4 cores, Node 22): per file it is 1.4-1.6x slower than local.
 
@@ -216,7 +224,8 @@ appends to: not worth the merge conflicts.
 | fastest-duel | 14 | golden data out of date on that branch | process, not flaky | none |
 | decisions, interaction, t118, rules-batch17, dungeon, stack, explore... | 1-5 each, on single work branches | real regressions on that branch, fixed before merge | product (caught) | none |
 
-No engine test failed twice in a row on the default branch without a code change. Two full local runs: 480/480 green both times.
+All 24 runs on the default branch in the window passed; every failure was on a work branch (a regression fixed before merge, or a timeout).
+Two full local runs: 480/480 green both times.
 
 ### UI (4 runs of each failing file: the full cold-cache run + 3 repeats with a warm cache, `--jobs 3`)
 
@@ -259,7 +268,7 @@ files the package edits; no two packages in the same wave own the same file.
 
 | # | Package | Owns (files) | Saves (GitHub wall / local wall) | Risk | Proof nothing was lost | Model |
 |---|---|---|---|---|---|---|
-| P1 | **Runner: shards + longest first.** `run.js --shard k/n` balanced by a checked-in `tests/timings.json` (greedy longest-first); within a run start the longest files first; run only `*.test.js` / `*.ui.js`. `tests.yml`: a 4-way matrix (public repo: free runners, 20 concurrent jobs) and `fail-fast: false` | tests/run.js, .github/workflows/tests.yml, tests/timings.json (new), tests/README.md (runner lines only) | ~900 -> ~260 s (4 shards); local tail -40 s | low (workflow change: tell MAIN, it is a shared file) | same file list and pass counts per shard sum to the unsharded run | Sonnet, medium |
+| P1 | **Runner: shards + longest first.** `run.js --shard k/n` balanced by a checked-in `tests/timings.json` (greedy longest-first); within a run start the longest files first; run only `*.test.js` / `*.ui.js`. `tests.yml`: a 4-way matrix (public repo: free runners, 20 concurrent jobs), `fail-fast: false`, and no second run of the same commit (31 of the last 100 commits ran twice: `push` on `claude/**` and `pull_request`; e.g. keep `push` for the default branch and branches without a PR, or a concurrency group keyed on the SHA) | tests/run.js, .github/workflows/tests.yml, tests/timings.json (new), tests/README.md (runner lines only) | ~900 -> ~260 s (4 shards); local tail -40 s | low (workflow change: tell MAIN, it is a shared file) | same file list and pass counts per shard sum to the unsharded run | Sonnet, medium |
 | P2 | **Equivalence tests at small N**: tune-pool-failure (n 20), tune-parallel (n 30/30, next-bracket 60, pool 150), compare-parallel (diagnose ≥ 10 rows, A/B 60), parallel-parts (half), impact (40); each gets a guard that the compared result is non-empty (≥ 1 kept change / ≥ 10 rows / a head-to-head), see 2.1 | those 5 files | ~ -95 s / -65 s | low | equal-result checks still pass; mutation trial on tune.js (revert a joinParts line) still fails | Sonnet, medium |
 | P3 | **One Frodo smoke file**: delete the game loops of the 13 Frodo files (keep every scenario check), add `frodo-smoke.test.js` with one 600-game `simulate` sweep + one monteCarlo 500 (seed 9) and the logs that were printed | the 13 files + the new file | ~ -85 s / -57 s | low | coverage union unchanged (measured: the 13 loops add 0 unique chars); the new file fails on an injected throw in `simulate` | Sonnet, low |
 | P4 | **Deck-fixture smoke and shape N**: spellslinger, loyalty-program, second-breakfast, policy, fetchlands, lab-scenarios (numbers in section 2); keep the STAT checks' N where the margin is not wide | those 6 files | ~ -75 s / -50 s | low-medium | every STAT check prints its margin; none within 25 % of its threshold after the cut | Sonnet, medium |
@@ -308,3 +317,13 @@ coverage (the review group: 4,130 unique characters). Coverage subset is not red
 (2) Three reverted fixes are caught by no file under 10 s: candidate test gaps (or the slow files catch them; run them to know) for P8.
 (3) The protocol for every execution package: run the mutants of 3e step 3 before and after; the set of caught mutants must not shrink.
 Raw: 17 mutants, about 12 minutes of 4-core time.
+
+## 8. Hand-over
+
+- Done: everything above; branch `claude/test-audit` (docs only), draft PR #327 (checks green on earlier heads).
+- Not done: mutants with files of 10 s or more; the other 20 revertible hunks; the pre-review-findings commits; a coverage diff of an actual
+  slimmed branch (that is the execution sessions' proof step); a trace for combat-remote's one divergence.
+- Gotchas: a full UI run takes about 36 min and leaves `docs/mockups/*.jpg` modified (restore with `git checkout -- docs/mockups`); a cold
+  Scryfall cache is 186 MB (`ISF_SCRY_CACHE`); the coverage run is 1.3x slower per file and its reduction step is single-threaded; the
+  combo-odds 3 s check fails under coverage.
+- Exact next action (MAIN): decide the four questions in section 6, then assign wave 1 (P1-P6, P8, P9) from the table, each from the live version.
