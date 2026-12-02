@@ -2257,6 +2257,7 @@
         if ((bm = line.match(/^spells you cast with mana value (\d+) or greater have cascade\.?$/i))) { a.statics.grantCascade = { n: 1, kind: 'mv', min: +bm[1] }; rec.status = 'ok'; continue; }          // Imoti
         if (/^if a triggered ability of equipped creature triggers, that ability triggers an additional time\.?$/i.test(line)) { a.wizardStaff = true; rec.status = 'ok'; continue; }          // Wizard's Staff
         if (/^at the beginning of each player's upkeep, ~ deals 1 damage to them\.?$/i.test(line)) { a.roilingVortex = true; rec.status = 'ok'; continue; }          // Roiling Vortex
+        if (/^\{t\}, tap two untapped creatures you control: ~ becomes prepared\.?$/i.test(line)) { a.preparable = true; rec.status = 'ok'; continue; }          // NL-UW: Harmonized Trio (a seated person: the generic ability menu; the autopilot: deckAbilities)
         if (/^at the beginning of your end step, if two or more creatures died this turn, ~ becomes prepared\.?$/i.test(line)) { a.reprepare = 2; rec.status = 'ok'; continue; }          // Emeritus of Woe
         if (/^~ deals damage equal to the number of creatures you control to target creature or planeswalker\.?$/i.test(line)) { a.spellFx.push({ type: 'burnCreature', n: 'CREATURES' }); MIRE(); continue; }          // Kabira Takedown
         if (/^whenever a dinosaur you control is dealt damage, it deals that much damage to any target that isn't a dinosaur\.?$/i.test(line)) { a.wrathfulRaptors = true; rec.status = 'ok'; continue; }          // Wrathful Raptors
@@ -15895,6 +15896,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const pump = (g, q, dp, dt, kws, unb) => { if (dp) q.eotP = (q.eotP || 0) + dp; if (dt) q.eotT = (q.eotT || 0) + dt; if (kws.length || unb) grantKw(g, q, [...kws, ...(unb ? ['unblockable'] : [])]); touch(g); };
     const pt = x => { const k = (x || '').match(/([+-]\d+)\/([+-]\d+)/); return k ? [+k[1], +k[2]] : [0, 0]; };
     if (/^untap ~$/i.test(t)) return (g, p) => { p.tapped = false; touch(g); };
+    if (/ becomes prepared$/i.test(t)) return (g, p, ev) => { if (!p.prepared) { p.prepared = true; ev.push({ type: 'note', text: `${p.card.name} becomes prepared: you may cast a copy of its spell`, source: p }); } };          // NL-UW: Harmonized Trio
     if (/^double the amount of each type of unspent mana you have$/i.test(t)) return (g, p, ev) => { const pool = g.floating.slice(); for (const u of pool) g.floating.push({ src: null, colors: u.colors, floating: true }); ev.push({ type: 'note', text: `${p.card.name}: doubles the unspent mana (${pool.length} -> ${pool.length * 2})`, source: p }); };          // rules batch 73: Doubling Cube (a person's ability; each unit in the pool is copied)
     if ((m = t.match(/^untap (?:another )?target (artifact creature|creature|artifact|permanent|land)$/i))) return (g, p, ev) => {
       const w = m[1].toLowerCase(), opts = g.battlefield.filter(q => q !== p && q.tapped && (w === 'permanent' || (w === 'artifact creature' ? isCreaturePerm(q) && q.card.a.isArtifact : w === 'creature' ? isCreaturePerm(q) : w === 'land' ? q.asLand : q.card.a.isArtifact)));
@@ -16011,7 +16013,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         else if ((k = part.match(/^sacrifice (a|an|another|two|three|four|five|six|seven|ten|\d+) (?:other )?([a-z]+(?: or [a-z]+| [a-z]+)?)$/i))) ln.sac = { n: /^(?:a|an|another)$/i.test(k[1]) ? 1 : num(k[1]) || ({ four: 4, five: 5, six: 6, seven: 7, ten: 10 })[k[1].toLowerCase()] || 1, other: /another|other/i.test(part), what: singular(k[2]).toLowerCase() };
         else if ((k = part.match(/^pay (\d+) life$/i))) ln.life += +k[1];
         else if ((k = part.match(/^discard (a|an|two) (creature |land )?cards?$/i))) ln.discard = { n: num(k[1]), what: (k[2] || '').trim().toLowerCase() };
-        else if ((k = part.match(/^tap (an|another|two|three|four|five|\d+) untapped ([a-z]+(?: [a-z]+)?) you control$/i))) ln.tapN = { n: /^an/i.test(k[1]) ? 1 : num(k[1]), other: /another/i.test(k[1]), what: singular(k[2]).toLowerCase() };
+        else if ((k = part.match(/^tap (an|another|two|three|four|five|\d+) untapped ([a-z]+(?: [a-z]+)?) you control$/i))) ln.tapN = { n: /^an/i.test(k[1]) ? 1 : num(k[1]), other: /another/i.test(k[1]) || ln.tap, what: singular(k[2]).toLowerCase() };
         else ok = false;
       }
       if (!ok) continue;
@@ -16288,6 +16290,14 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     // Any other "{cost}: effect" line of the card whose cost and effect the engine can read as written (the autopilot plays many of these
     // by its own special rules; a person just activates them). Costs: mana, {T}, remove +1/+1 counters from it, sacrifice it, pay life.
+    if (onBf && p.prepared && a.prepSpell && a.prepSpell.fx.length) {          // NL-UW: a prepared creature: you may cast a copy of its spell (CR: it is unprepared; an X spell gets the most X you can pay)
+      const c = a.prepSpell.cost, base = c.generic + c.pips.length, X = c.x ? Math.max(0, Math.floor((allUnits(g).length - base) / c.x)) : 0, full = { generic: c.generic + X * c.x, pips: c.pips, x: 0 };
+      add(`Cast a copy of its spell (${a.prepSpell.name || 'prepared'})`, c, c.x && X < 1 ? 'not enough mana' : payWhy(full), ev => {
+        if (pay(g, full) == null) return; p.prepared = false; const xp = g.xValue; g.xValue = c.x ? X : null;
+        try { resolveAs(ev, `Cast a copy of ${p.card.name}'s prepared spell.`, e => { g.xValue = c.x ? X : null; try { applyEffects(g, a.prepSpell.fx, p, e, null); } finally { g.xValue = xp; } }); } finally { g.xValue = xp; }
+        ev.push({ type: 'note', text: `${p.card.name}: casts a copy of its prepared spell${c.x ? ' with X = ' + X : ''}`, source: p });
+      });
+    }
     for (const ln of (foodsOf(g).includes(p) ? [] : otherAbilities(p.card).filter(x => !!(x.run && x.run.yard) === inYard))) {          // a Food's own ability is above (with Sam's discount)
       const c = actCost(g, p, ln.cost);
       const isWhat = (q, w) => /^(?:white|blue|black|red|green) creature$/.test(w) ? isCreaturePerm(q) && realColors(g, q.card).includes(w[0].toUpperCase() === 'B' && w[2] === 'u' ? 'U' : w[0].toUpperCase()) : w === 'legendary permanent' ? !!q.card.a.isLegendary : / or /.test(w) ? w.split(' or ').some(x => isWhat(q, singular(x))) : w === 'creature' ? isCreaturePerm(q) : w === 'artifact' ? q.card.a.isArtifact && !q.asLand : w === 'land' ? !!q.asLand : w === 'permanent' || w === 'nonland permanent' ? !q.asLand : matchesFilter(q.card, w);
@@ -18684,6 +18694,12 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     for (const p of g.battlefield.slice()) if (p.decayed && p.attackedTurn === g.turn) { ev.push({ type: 'note', text: `${p.card.name} (decayed) is sacrificed after attacking`, source: p }); sacPerm(g, p, ev); }
     kumenaUse(g, ev);
+    if (!g.dry && tableHas(g, 'preparable')) for (const p of g.battlefield.slice()) {          // NL-UW: Harmonized Trio: after combat tap it and the two weakest untapped creatures (they did not need to attack or block: a cost, so summoning sickness does not matter) to become prepared; its spell is cast next turn with the spare mana
+      if (!p.card.a.preparable || p.prepared || p.tapped || p.sick || !isCreaturePerm(p) || !p.card.a.prepSpell || !p.card.a.prepSpell.fx.length) continue;
+      const free = g.battlefield.filter(q => q !== p && !q.tapped && isCreaturePerm(q)).sort((x, y) => powerOf(g, x) - powerOf(g, y)); if (free.length < 3) continue;          // keep a blocker back
+      p.tapped = true; free.slice(0, 2).forEach(q => { q.tapped = true; touch(g); tapEvent(g, q, ev); });
+      stackRun(g, p, '{T}, Tap two untapped creatures you control: ~ becomes prepared.', ev, e => { p.prepared = true; e.push({ type: 'note', text: `${p.card.name} becomes prepared: you may cast a copy of its spell`, source: p }); });
+    }
     for (let again = 0, did = true; did && again < 13; again++) { did = false;          // once more for each extra combat it pays for
     for (const q of (tableHas(g, 'aggravated') ? g.battlefield.slice() : NONE)) {                                                            // Aggravated Assault: untap everything and fight again, when the board is big enough to matter
       const ag = q.card.a.aggravated;

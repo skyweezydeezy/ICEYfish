@@ -163,4 +163,27 @@ T('Ugin, Eye of the Storms -11: every colourless nonland card is exiled and cast
   seated(s2.a, d => { asked.push(d.kind); return d.kind === 'may' || d.kind === 'protect' ? (d.options && d.options[1] ? d.options[1] : false) : undefined; }, () => { G.useLoyalty(s2.a, u2.l, u2.i); });
   check('a seated person is asked for each card (declining leaves it exiled)', asked.length >= 2, asked.join());
 });
+// ---- part 4: Harmonized Trio ("prepared")
+T('Harmonized Trio: {T}, tap two untapped creatures: it becomes prepared; then a copy of Brainstorm can be cast (draw three, put two back); it unprepares', () => {
+  const s = mk(); const trio = putOn(s.a, 'Harmonized Trio // Brainstorm'), c1 = putOn(s.a, 'Memnite'), c2 = putOn(s.a, 'Llanowar Elves'); const c3 = putOn(s.a, 'Serra Angel');
+  let m = G.abilityMenu(s.a, trio); const k = m.findIndex(x => /prepared/i.test(x.label));
+  check('the prepare ability is on the menu and usable', k >= 0 && m[k].ok, JSON.stringify(m.map(x => x.label + ':' + x.ok + ':' + x.why)));
+  check('no "cast a copy" entry before it is prepared', !m.some(x => /Cast a copy/.test(x.label)));
+  let asked = []; seated(s.a, d => { asked.push(d.kind + ':' + (d.what || '')); return undefined; }, () => { G.useAbility(s.a, trio, k); });
+  check('it is prepared and tapped, two other creatures tapped (a person chose them: default weakest)', trio.prepared === true && trio.tapped && [c1, c2, c3].filter(c => c.tapped).length === 2, [c1, c2, c3].map(c => c.tapped) + ' ' + trio.prepared + ' q ' + asked.join());
+  m = G.abilityMenu(s.a, trio); const j = m.findIndex(x => /Cast a copy/.test(x.label)); check('now "Cast a copy of its spell" is on the menu', j >= 0 && m[j].ok, JSON.stringify(m.map(x => x.label)));
+  s.a.hand.length = 0; s.a.library.length = 0; for (const n of ['Island', 'Plains', 'Sol Ring', 'Mind Stone', 'Forest']) s.a.library.push(inst(s.a, n));
+  const qs = []; seated(s.a, d => { qs.push(d.kind + ':' + (d.what || '')); return undefined; }, () => { G.useAbility(s.a, trio, j); });
+  check('Brainstorm resolved: drew three, put two back on top: 1 card in hand, library 5-3+2 = 4', s.a.hand.length === 1 && s.a.library.length === 4, 'hand ' + s.a.hand.length + ' lib ' + s.a.library.length + ' q ' + qs.join());
+  check('a person was asked which two go back', qs.some(q => /arrange/.test(q)), qs.join());
+  check('it is no longer prepared, and cannot be cast again', trio.prepared === false && !G.abilityMenu(s.a, trio).some(x => /Cast a copy/.test(x.label)));
+});
+T('Harmonized Trio: the autopilot prepares it after combat (holding a blocker back) and casts the Brainstorm copy next turn with spare mana', () => {
+  const s = mk(); putOn(s.b, 'Grave Titan'); putOn(s.b, 'Wurmcoil Engine'); const trio = putOn(s.a, 'Harmonized Trio // Brainstorm'); for (let i = 0; i < 4; i++) putOn(s.a, 'Memnite');
+  s.a.library.length = 0; for (let i = 0; i < 30; i++) s.a.library.push(inst(s.a, i % 2 ? 'Island' : 'Plains')); const log = [];
+  for (let t = 0; t < 2; t++) log.push(...(G.playTurn(s.a) || []).map(e => e.text || ''));
+  const txt = log.join('|');
+  check('it became prepared after combat', /Harmonized Trio[^|]*becomes prepared/.test(txt), txt.slice(0, 200));
+  check('and the next turn the autopilot cast the copy of its spell', /casts a copy of its prepared spell/.test(txt), txt.slice(0, 300));
+});
 X.done();
