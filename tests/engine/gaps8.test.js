@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Falco Spara, Pactweaver', 'Diamond City', 'Protection Magic', 'Singer of Swift Rivers', 'Titan of Industry', 'Lightning Bolt', 'Doom Blade', 'Serra Angel', 'Llanowar Elves', 'Wrath of God', 'Goliath Paladin', 'Safana, Calimport Cutthroat', 'Rilsa Rael, Kingpin', 'Tomb of Horrors Adventurer', 'Dungeon Delver', "Sarevok's Tome", 'Jin-Gitaxias // The Great Synthesis', 'Sheoldred // The True Scriptures', 'Urabrask // The Great Work', 'Elesh Norn // The Argent Etchings', 'Vincent Valentine // Galian Beast', 'Ajani, Nacatl Pariah // Ajani, Nacatl Avenger', 'Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time', 'Twilight Mire', 'Fire-Lit Thicket', 'Mystic Gate', 'Golgari Charm', 'Maelstrom Pulse', 'Orzhov Signet', 'Darkwater Catacombs', 'Telling Time', 'Portent', 'Mountain', 'Island', 'Forest', 'Swamp', 'Plains'];
+const NAMES = ['Falco Spara, Pactweaver', 'Diamond City', 'Protection Magic', 'Singer of Swift Rivers', 'Titan of Industry', 'Lightning Bolt', 'Doom Blade', 'Serra Angel', 'Llanowar Elves', 'Wrath of God', 'Goliath Paladin', 'Safana, Calimport Cutthroat', 'Rilsa Rael, Kingpin', 'Tomb of Horrors Adventurer', 'Dungeon Delver', "Sarevok's Tome", 'Jin-Gitaxias // The Great Synthesis', 'Sheoldred // The True Scriptures', 'Urabrask // The Great Work', 'Elesh Norn // The Argent Etchings', 'Vincent Valentine // Galian Beast', 'Ajani, Nacatl Pariah // Ajani, Nacatl Avenger', 'Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time', 'Twilight Mire', 'Fire-Lit Thicket', 'Mystic Gate', 'Golgari Charm', 'Maelstrom Pulse', 'Orzhov Signet', 'Darkwater Catacombs', 'Telling Time', 'Portent', 'Huatli, Poet of Unity // Roar of the Fifth People', 'Citanul Stalwart', 'Mountain', 'Island', 'Forest', 'Swamp', 'Plains'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(find));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -248,5 +248,22 @@ T('5 Portent: a seated person chooses the player, arranges that library and may 
 T('5 Index (not in the card database): the text reads as an arrange of the top five', () => {
   const a = G.analyze({ name: 'Index', type_line: 'Sorcery', mana_cost: '{U}', cmc: 1, oracle_text: 'Look at the top five cards of your library, then put them back in any order.', colors: ['U'], qty: 1 }), aa = a.a || a;
   check('one arrange effect of five cards, line ok', aa.spellFx.length === 1 && aa.spellFx[0].type === 'arrange' && aa.spellFx[0].n === 5 && aa.coverage.every(l => l.status === 'ok'), JSON.stringify(aa.spellFx) + aa.coverage.map(l => l.status));
+});
+
+// ---- 7 leftovers: Huatli, Poet of Unity // Roar of the Fifth People; Citanul Stalwart
+T('7 Huatli: after chapter II every creature taps for {R}, {G} or {W} only (not any colour), for as long as the Saga stays', () => {
+  const g = bare(); const h = putOn(g, 'Huatli, Poet of Unity // Roar of the Fifth People'); lands(g, 5, 'Mountain'); G.touch(g); G.useAbility(g, h, 0);
+  const dino = g.battlefield.find(q => q.card.name === 'Dinosaur'); const cols = () => [...(G.manaUnits(g).find(u => u.src === dino) || { colors: [] }).colors].sort().join('');
+  check('after chapter I the Dinosaur token makes no mana', cols() === '', cols());
+  g.turn++; G.beginTurn(g); dino.sick = false; dino.tapped = false;
+  check('after chapter II it taps for R, G or W', cols() === 'GRW', cols());
+  g.turn++; G.beginTurn(g); dino.sick = false; dino.tapped = false; check('and still does on the next turn (chapter III): the Saga keeps the ability', cols() === 'GRW', cols());
+  const BU = { generic: 0, pips: [['U']], x: 0 }; check('a {U} cannot be paid by it', !G.canPay(BU, G.manaUnits(g).filter(u => u.src === dino)));
+});
+T('7 Citanul Stalwart: {T}, tap an untapped artifact or creature that makes no mana: one mana of any colour', () => {
+  const pay = (names, cost) => { const g = bare(); names.forEach(n => putOn(g, n)); G.touch(g); return !!G.canPay(cost, G.manaUnits(g)); };
+  check('Citanul alone makes nothing', !pay(['Citanul Stalwart'], { generic: 1, pips: [], x: 0 }));
+  check('Citanul + Serra Angel (it taps the Angel) make {U}', pay(['Citanul Stalwart', 'Serra Angel'], { generic: 0, pips: [['U']], x: 0 }));
+  check('...but only one mana, not two (the Angel is tapped for it)', !pay(['Citanul Stalwart', 'Serra Angel'], { generic: 2, pips: [], x: 0 }));
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
