@@ -985,6 +985,7 @@
     { let fm;          // T-145: "Put a +1/+1 counter on target creature you control. It deals damage equal to its power to target creature you don't control." / "Target creature you control gets +2/+2 until end of turn. It fights up to one target creature you don't control." (the pump or counter belongs to the creature that fights)
       if ((fm = text.trim().match(/^put a \+1\/\+1 counter on target creature you control\. it deals damage equal to its power to target creature you don't control\.?$/i))) { fx.length = 0; fx.push({ type: 'fight', bite: true, counter: 1 }); neutral = false; }
       else if (/^put a \+1\/\+1 counter on target creature you control if it's legendary\. then it fights target creature an opponent controls\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'fight', counter: 1, ifLegendary: true }); neutral = false; }          // Ancient Animus (WK-AC): the counter only if the creature is legendary, then the fight
+      else if (/^(?:~|this creature) fights up to one target creature an opponent controls\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'fight', selfFight: true }); neutral = false; }          // MODES-A: Summon: Magus Sisters' Fight! mode
       else if (/^target creature you control gets \+x\/\+x until end of turn\. then it fights up to one target creature you don't control\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'fight', plusX: true }); neutral = false; }          // WK-OS: Primal Might (the +X/+X comes first, then the fight)
       else if ((fm = text.trim().match(/^target creature you control gets \+(\d+)\/\+(\d+) until end of turn\. it fights (?:up to one )?target creature you don't control\.?$/i))) { fx.length = 0; fx.push({ type: 'fight', plusP: +fm[1], plusT: +fm[2] }); neutral = false; } }
     if (/(?:^|\. )that token gains haste until end of turn(?: and attacks this combat if able)?\.?$/i.test(text)) for (const f of fx) if (f.type === 'token' && f.creature) { if (!(f.keywords || []).includes('haste')) f.keywords = (f.keywords || []).concat('haste'); if (/attacks this combat if able/i.test(text)) f.mustAtk = true; }          // T-145: Loyal Apprentice (haste that lapses at end of turn changes nothing after it)
@@ -1088,7 +1089,7 @@
     a.triggers = []; a.spellFx = []; a.statics = { anthems: [], reducers: [], extraLands: 0, tokenRepl: [], counterDouble: false, selfPerColor: null, foodDiscount: 0 };
     a.pwAbilities = []; a.coverage = []; a.equip = null; a.attachBonus = null; a.sacMana = false; a.activated = [];
     const lines0 = text.split('\n').map(s => s.trim()).filter(Boolean);
-    const lines = []; let mg = 0, willHdr = false; const modalSpell = {}, modalSaga = {};
+    const lines = []; let mg = 0, willHdr = false; const modalSpell = {}, modalSaga = {}, modalTrigPick = {};
     for (let i = 0; i < lines0.length; i++) {
       const wz0 = lines0[i].match(/^choose one\. if you control an? (\w+) as you cast ~, you may choose (?:two|both) instead\.$/i) && !/add \{R\} for each card in target opponent's hand/i.test(text) ? lines0[i].match(/^choose one\. if you control an? (\w+) as you cast ~/i) : null;          // Flame of Anor; the Will cards (T-036: both modes only with a commander out; Jeska's Will keeps its own rule)
       const sm0 = (wz0 ? [lines0[i], 'one'] : null) || lines0[i].match(/^choose (one|two|one or more|one or both|any number of them|up to two) —\s*$/i) || (/^choose one\. if [^.]* was kicked, choose any number instead\.$/i.test(lines0[i]) ? [lines0[i], 'one'] : null);          // Inscription of Abundance: read as "choose one"
@@ -1099,10 +1100,10 @@
         continue;
       }                                                  // "When ~ enters, choose one —" followed by bullets: one synthetic line per mode, merged into one modal trigger below
       const sgm = lines0[i].match(/^((?:[IVX]+)(?:, [IVX]+)* — )choose one(?: at random)? —$/i);
-      if (sgm && lines0[i + 1] && /^•/.test(lines0[i + 1])) { const gid = 's' + (mg++); modalSaga[gid] = true; while (lines0[i + 1] && /^•/.test(lines0[i + 1])) { i++; let b = lines0[i].replace(/^•\s*/, ''); const nm = b.match(/^([A-Z][^—.]{2,40}) — (.*)$/); if (nm && nm[1].split(' ').length <= 5) b = nm[2]; lines.push(sgm[1] + b + '\u2063' + gid); } continue; }
+      if (sgm && lines0[i + 1] && /^•/.test(lines0[i + 1])) { const gid = 's' + (mg++); modalSaga[gid] = / at random/i.test(lines0[i]) ? 'random' : true; while (lines0[i + 1] && /^•/.test(lines0[i + 1])) { i++; let b = lines0[i].replace(/^•\s*/, ''); const nm = b.match(/^([A-Z][^—.]{2,40}) — (.*)$/); if (nm && nm[1].split(' ').length <= 5) b = nm[2]; lines.push(sgm[1] + b + '\u2063' + gid); } continue; }
       const hm = lines0[i].match(/^(.*?(?:,|:) )choose (?:one|two|up to one) —$/i);
       if (hm && !/^choose /i.test(lines0[i]) && lines0[i + 1] && /^•/.test(lines0[i + 1])) {
-        const gid = 'g' + (mg++);
+        const gid = 'g' + (mg++); if (/choose two —$/i.test(lines0[i])) modalTrigPick[gid] = 2;          // MODES-A: Titan of Industry's "choose two" really is two modes
         while (lines0[i + 1] && /^•/.test(lines0[i + 1])) { i++; let b = lines0[i].replace(/^•\s*/, ''); const nm = b.match(/^([A-Z][^—]{2,40}) — (.*)$/); if (nm && nm[1].split(' ').length <= 5) b = nm[2]; lines.push(hm[1] + b + '\u2063' + gid); }
       } else lines.push(lines0[i]);
     }
@@ -1119,12 +1120,12 @@
         curGid = null; modeStarts = []; return;
       }
       if (modalSaga[curGid]) {                                                                        // a modal Saga chapter: the chapters added by the synthetic lines become one chapter with modes
-        if (a.saga) { const added = a.saga.chapters.splice(gStart); const by = {}; added.forEach(c => { (by[c.n] = by[c.n] || []).push(c.fx); }); for (const n of Object.keys(by)) { const modes = by[n].filter(f => f.length); a.saga.chapters.push({ n: +n, fx: modes.length ? [{ type: 'modal', modes }] : [], text: 'choose one' }); } }
+        if (a.saga) { const added = a.saga.chapters.splice(gStart); const by = {}; added.forEach(c => { (by[c.n] = by[c.n] || []).push(c.fx); }); for (const n of Object.keys(by)) { const modes = by[n].filter(f => f.length); a.saga.chapters.push({ n: +n, fx: modes.length ? [Object.assign({ type: 'modal', modes }, modalSaga[curGid] === 'random' ? { random: true } : {})] : [], text: 'choose one' }); } }
         curGid = null; return;
       }
       const ts = a.triggers.splice(gStart);
       const modes = ts.map(t => t.fx).filter(f => f && f.length);
-      if (modes.length) a.triggers.push(Object.assign({}, ts[0], { fx: modes.length === 1 && modes[0].some(f => f.type === 'horrorChoice') ? modes[0] : [{ type: 'modal', modes }] }));          // Hullbreaker Horror makes its own choice (horrorChoice)
+      if (modes.length) a.triggers.push(Object.assign({}, ts[0], { fx: modes.length === 1 && modes[0].some(f => f.type === 'horrorChoice') ? modes[0] : [Object.assign({ type: 'modal', modes }, modalTrigPick[curGid] && modes.length >= 2 ? { pick: modalTrigPick[curGid] } : {})] }));          // Hullbreaker Horror makes its own choice (horrorChoice)
       curGid = null;
     };
     let olRec = null, olFrom = 0;          // Oracle log: the effects each line adds to a.spellFx are tagged with the line (f.ol), so the log can print 'Oracle: <line> -> <result>'
@@ -3360,6 +3361,7 @@
         if ((mv = line.match(/^((?:\{[^}]+\})+), \{t\}, sacrifice five creatures: transform ~, then untap it/i))) { a.abbey = parseCost(mv[1]); rec.status = 'ok'; continue; }          // Westvale Abbey
         if (/^\{t\}: add one mana of any color\. put a nest counter on ~/i.test(line)) a.tapCounter = 'nest';          // Twitching Doll: read on as a mana ability
         if (/^\{t\}, sacrifice ~: create a 2\/2 green spider creature token with reach for each counter on ~/i.test(line)) { a.dollSpiders = true; rec.status = 'ok'; continue; }          // Twitching Doll
+        { const tm = line.match(/^when ~ enters, target player gains (\d+) life\.?$/i); if (tm) { a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'gainLife', n: +tm[1] }], text: raw }); rec.status = 'ok'; continue; } }          // MODES-A: Titan of Industry's mode (the player is you: giving the life to an opponent is never the play)
         if (/^target player gains twice x life/i.test(line)) { a.spellFx.push({ type: 'gainLife', n: 'TWOX' }); rec.status = 'ok'; continue; }          // Heliod's Intervention
         if (/^whenever a permanent you control leaves the battlefield, if it had counters on it, put those counters on target permanent you control/i.test(line)) { a.statics.resourceful = true; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Resourceful Defense: +1/+1 counters, onto your best creature
         if (/^\{4\}\{w\}: move any number of counters from target permanent you control onto a second target permanent you control/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }
@@ -10416,7 +10418,15 @@
           if (swapPerms(g, mine, t, ev)) ev.push({ type: 'note', text: `Oko: ${mine.card.name} for ${t.card.name}`, source });
         } break;
         case 'stealEnchantments': for (const o of otherPlayers(g)) for (const q of o.battlefield.filter(x => x.card.a.isEnchantment && !x.card.a.isAura && !x.asLand)) stealPerm(g, q, ev, false, o); break;          // Aura Thief: the Auras stay where they are
-        case 'fight': if (!g.opp) { if (!lockRec) fightPumpOnly(g, f, source, ev); } else if (g.opp) {          // Decisive Denial, Inscription of Abundance: fight; Ram Through: one-way, trample over
+        case 'fight': if (f.selfFight) {          // MODES-A: "~ fights up to one target creature an opponent controls": the source fights, any opponent's creature (a Pod: every opponent); up to one, so the autopilot fights only when it wins
+          if (lockRec || !g.opp || !source || !g.battlefield.includes(source) || !isCreaturePerm(source)) break;
+          const cands = eachFoe(g, () => g.opp.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(g.opp, q)));
+          const win = q => { const o = isPod(g) ? g.match.players.find(x => x !== g && x.battlefield.includes(q)) || g.opp : g.opp; return powerOf(g, source) >= toughnessOf(o, q) - (q.dmg || 0) && powerOf(o, q) < toughnessOf(g, source) - (source.dmg || 0); };
+          let t = cands.filter(win).sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0];
+          if (g.ask && !g.dry && cands.length) t = decide(g, { kind: 'target', what: 'fought', options: cands.slice(), def: t, source, fighter: source, upTo: true }) || t;
+          if (!t) { ev.push({ type: 'note', text: `${source.card.name} fights no creature`, source }); break; }
+          against(g, t, () => { const d = g.opp; if (tgtGo(g, source, source, ev) || answered(g, t, 'damage', source, ev) || !g.battlefield.includes(source)) return; const pm = Math.max(0, powerOf(g, source)), pt = Math.max(0, powerOf(d, t)); ev.push({ type: 'note', text: `${source.card.name} fights ${t.card.name}`, source }); hurtCreature(d, t, pm, g, source, ev); hurtCreature(g, source, pt, d, t, ev); });
+        } else if (!g.opp) { if (!lockRec) fightPumpOnly(g, f, source, ev); } else if (g.opp) {          // Decisive Denial, Inscription of Abundance: fight; Ram Through: one-way, trample over
           const d = g.opp, L = lockRec ? null : tgtLock(g, f); let m, t;          // T-143: the fighter and the fought creature are chosen as the ability goes on the stack
           if (L) { m = L.m; t = L.t; if (!(m && t && g.battlefield.includes(m) && d.battlefield.includes(t) && lockLegal(g, m, { what: 'creature' }) && lockLegal(g, t, { what: 'creature' }))) { ev.push({ type: 'note', text: `${t ? t.card.name : 'A target'} or ${m ? m.card.name : 'the other creature'} is no longer a legal target: the ability does nothing`, source }); break; } }          // CR 608.2b
           else { const pr = fightPair(g, f), any = !pr && g.ask && !g.dry ? fightAny(g) : null; if (!pr && !any) { if (!lockRec) fightPumpOnly(g, f, source, ev); break; } m = pr ? pr.m : null; t = pr ? pr.t : any.t; }          // NL-OR: a person may choose a fight (Ram Through, a bite) even when the autopilot sees no kill; the default then is no fight (every default = the autopilot's game), and a picked fighter defaults to their biggest threat
@@ -10844,7 +10854,8 @@
           const scored = f.modes.map(mode => ({ mode, v: fxValue(g, mode) + modeAdj(mode) + (mode.some(x => x.type === 'removal' || x.type === 'counter') && !g.opp ? -50 : 0) })).sort((x, y) => y.v - x.v);
           const pick = f.pickIf && (f.pickIf.kicked ? !!(g.lastCast && g.lastCast.kicked) : f.pickIf.filter === 'commander' ? g.battlefield.some(q => q.card.commander) : g.battlefield.some(q => matchesFilter(q.card, f.pickIf.filter))) ? f.pickIf.pick : f.pick == null ? 1 : f.pick;          // 'commander': the Will cards (T-036)
           let chosen = pick === 'any' ? scored.filter(x => x.v > 0) : scored.slice(0, pick);
-          if (g.ask) { const will = f.pickIf && f.pickIf.filter === 'commander', src = source ? source.card : g.lastCast && g.lastCast.card, bl = will && src ? String(src.oracle_text || '').split('\n').filter(l => /^• /.test(l)) : [];          // the "Will" cards: one mode, or one or both with your commander out
+          if (f.random) { const ri = g.dry ? 0 : Math.floor(g.rnd() * f.modes.length); chosen = [{ mode: f.modes[ri] }]; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}random mode ${ri + 1} of ${f.modes.length}`, source }); }          // MODES-A: "choose one at random" (Summon: Magus Sisters): the dice choose, nobody else; a person is not asked
+          else if (g.ask) { const will = f.pickIf && f.pickIf.filter === 'commander', src = source ? source.card : g.lastCast && g.lastCast.card, bl = will && src ? String(src.oracle_text || '').split('\n').filter(l => /^• /.test(l)) : [];          // the "Will" cards: one mode, or one or both with your commander out
             if (bl.length === f.modes.length) scored.forEach(x => { x.text = bl[f.modes.indexOf(x.mode)].slice(2); });
             chosen = will && pick === 2 ? decide(g, { kind: 'mode', will: true, castMode: true, options: scored, def: chosen, multi: true, pick, upTo: true, min: 1, f, source }) || chosen : decide(g, { kind: 'mode', castMode: true, options: scored, def: chosen, multi: true, pick, f, source }); }          // castMode: a spell's own "choose one" is a choice made as it is cast (the engine asks it as the effects begin): cancellable
           if (g.lastCast && g.lastCast.entwined && g.lastCast.card.a.spellFx.includes(f)) chosen = f.modes.map(mode => ({ mode }));          // entwine paid: both modes
@@ -20706,6 +20717,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (f.metal && g.battlefield.filter(q => artOn(g, q)).length < 3) return;          // Dispatch: metalcraft
     const L = lockRec ? null : tgtLock(g, f);
     let t = L ? L.t : pickRemovalTarget(g, f);
+    if (!t && !L && !g.dry && isPod(g)) { const o0 = g.opp; try { for (const o of podAlive(g)) { if (o === g || o === o0) continue; g.opp = o; t = pickRemovalTarget(g, f); if (t) break; } } finally { g.opp = o0; } }          // MODES-A: a Pod: the next opponent has nothing to hit, another opponent does (Doom Blade at the third seat's creature)
     if (L && !(t && lockLegal(g, t, f))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: ${source ? 'the ability' : 'the spell'} does nothing`, source }); return; }          // CR 608.2b
     if (g.ask && !L) t = decide(g, { kind: 'target', what: 'removal', options: eachFoe(g, () => removalTargets(g, f)).concat(f.ownerPlay ? g.battlefield.filter(q => !q.asLand && !q.phased && lockLegal(g, q, f)) : []), def: t, f, source });          // Soul Partition: any nonland permanent, yours too (a person's choice; the autopilot's pick stays an opponent's)
     if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } return; }
