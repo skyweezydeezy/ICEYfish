@@ -124,7 +124,7 @@ T('Thrasios, Triton Hero: {4}: scry 1, reveal the top card: a land enters tapped
 
 T('Raging Ravine: {2}{R}{G} becomes a 3/3 until end of turn, gets a +1/+1 counter when it attacks', () => {
   const a = by('Raging Ravine').a;
-  check('built as a self-animating land with an attack trigger', a.selfAnimate && a.selfAnimate.p === 3 && a.selfAnimate.t === 3 && a.selfAnimate.eot === true && a.triggers.some(t => t.kinds.includes('attack') && t.fx[0].type === 'counters' && t.fx[0].scope === 'self'));
+  check('built as a creature land (3/3 Elemental until end of turn) with an attack trigger', a.animate && a.animate.p === 3 && a.animate.t === 3 && a.animate.sub.includes('Elemental') && a.triggers.some(t => t.kinds.includes('attack') && t.fx[0].type === 'counters' && t.fx[0].scope === 'self'));          // LAND-1: the creature-land path (the person's menu too)
   const g = bare(); const r = putOn(g, 'Raging Ravine'); g.hand = [];
   for (const n of ['Mountain', 'Forest', 'Mountain', 'Forest']) putOn(g, n);
   r.sick = false; G.playTurn ? 0 : 0;

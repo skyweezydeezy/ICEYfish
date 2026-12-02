@@ -178,6 +178,12 @@
     tapSeq2: ['second target', 'Choose the second target: another permanent, not the first one.'],
     animateLands: ['untap and animate which lands?', 'Choose the land(s) you control that untap and become creatures until end of turn (they are still lands). Up to the number the card names.'],
     cantBlock: ['which creature can\'t block?', 'Choose the creature that can\'t block this turn.'],
+    pumpWorker: ['which Assembly-Worker gets +1/+1?', 'Choose the Assembly-Worker creature that gets +1/+1 until end of turn (an animated Mishra\'s Factory is one).'],          // LAND-1: land abilities in a person's menu
+    landCopy: ['copy which permanent?', 'Choose the target: this land becomes a copy of it (Hall of Echoes: until end of turn).'],
+    pumpWolf: ['which creature gets +X/+0 and trample?', 'Choose the creature that gets +X/+0 and gains trample until end of turn (any player\'s creature).'],
+    landPump: ['which legendary creature?', 'Choose the legendary creature that gains hexproof and indestructible until end of turn.'],
+    commander: ['which commander goes to your hand?', 'Choose the commander that is put into your hand from the command zone.'],
+    landFromHand: ['put which land onto the battlefield?', 'Choose the land card from your hand that is put onto the battlefield (tapped if the ability says so).'],
     korHaven: ['prevent the damage of which attacker?', 'Choose an attacking creature: all combat damage it would deal this turn is prevented. It costs {1}{W} and tapping Kor Haven.'],
     maze: ['untap which attacking creature?', 'Choose an attacking creature: it untaps and all combat damage dealt to and by it is prevented this turn. Tapping the land is the cost (none to keep it untapped).'],
     ctlAttack: ['attack with which creatures?', "You control this player during this turn: choose which of their creatures attack (none is allowed, unless one must attack)."],
