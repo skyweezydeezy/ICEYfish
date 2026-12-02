@@ -3976,6 +3976,7 @@
       if ((m = line.match(/^\{[^}]+\}(?:, \{T\})?: add .*shares a creature type with your commander, scry (\d+)/i))) { a.scryOnType = +m[1]; rec.status = 'ok'; continue; }          // Path of Ancestry: approximated, the mana is not tracked
       if (/^\{2\}, \{t\}: add \{b\} for each swamp you control/i.test(line)) { a.coffers = true; rec.status = 'ok'; continue; }                                                               // Cabal Coffers
       if (/^(\{T\}|\{T\}, sacrifice ~|sacrifice ~)(?:, [^:]*)?: add/i.test(line)) { rec.status = 'ok'; if (/sacrifice ~/i.test(line)) a.sacMana = true; continue; }
+      if ((m = line.match(/^\{([wubrg])\/([wubrg])\}, \{T\}: add \{(\1)\}\{\1\}, \{\1\}\{\2\}, or \{\2\}\{\2\}\.?$/i))) { a.filterPair = new Set([m[1].toUpperCase(), m[2].toUpperCase()]); rec.status = 'ok'; continue; }          // GAPS8: filter lands (Twilight Mire): {T}: Add {C}, or pay {B/G} (another source) for two of the pair; manaUnits gives the pair only when another source can pay it
       if ((m = line.match(/^\{1\}, \{T\}: add \{([wubrgc])\}\{([wubrgc])\}\.?$/i))) { a.signet = new Set([m[1].toUpperCase(), m[2].toUpperCase()]); rec.status = 'ok'; continue; }          // T-098: the Signets: {1}, {T}: add two colors
       if (/^\{[^}]+\}(?:, \{T\})?: add/i.test(line)) { rec.status = 'ok'; continue; }
       if ((m = line.match(/^(equipped|enchanted) creature gets ([+-]\d+)\/([+-]\d+)(.*)$/i))) {          // the bonus, "for each ..." (Ethereal Armor, Cranial Plating), and the keywords however they are joined (Angelic Destiny)
@@ -4839,6 +4840,7 @@
         if (fl) a.fetchSpec = { types: /basic land/i.test(fl[2]) ? 'basic' : Object.keys(BASIC_TYPES).filter(t => new RegExp('\\b' + t + '\\b').test(fl[2])), tapped: !!fl[3], life: fl[1] ? +fl[1] : 0 };
       }
       a.produce = noMana ? null : { colors, amount };
+      if (a.signet && a.isLand && a.produce) a.produce = { colors: new Set(['C', ...a.signet]), amount: 1 };          // GAPS8: Darkwater Catacombs & co ({1},{T}: Add {U}{B}): one mana alone ({C}); the pair needs another source's mana to pay the {1} (manaUnits), so two lands never make three mana
       { const vm = text.match(/(?:^|\n)\{T\}: Add \{([WUBRG])\}\.\n\{T\}: Add \{([WUBRG])\}\. Activate only if you control an? (\w+) or an? (\w+)\.?(?=\n|$)/i); if (vm && a.produce) a.verge = { always: vm[1].toUpperCase(), cond: vm[2].toUpperCase(), types: [vm[3], vm[4]] }; }          // Verge lands (CT49): the second color only while you control one of the two land types
       a.entersTapped = (/enters( the battlefield)? tapped/i.test(text) && !/unless|you may (pay|reveal)|if you don't|if you control two or fewer/i.test(text)) || (a.fetch && !a.fetchSpec && /tapped/i.test(lower));
       // Conditional lands decide whether they enter tapped at the moment they enter (see landEntersTapped):
@@ -6114,6 +6116,12 @@
     }
     if (info.tokenCreatureMana) for (const q of g.battlefield) if (q.token && isCreaturePerm(q) && !q.tapped && !q.produce && !(q.sick && !info.abilityHaste && !hasKw(g, q, 'haste'))) units.push({ src: q, colors: ANY_COLOR });          // Insidious Roots
     if (info.tokenMana) for (const q of g.battlefield) if (q.token && !q.tapped && !q.produce && !(isCreaturePerm(q) && q.sick && !info.abilityHaste && !hasKw(g, q, 'haste'))) units.push({ src: q, colors: new Set([info.tokenMana]) });          // Jaheira
+    if (tableHas(g, 'filterPair') || tableHas(g, 'signet')) for (const u of units) {          // GAPS8: a filter land taps for {C} alone; with another source that can pay its {B/G} it also makes the pair (one more of those colours: the other source's mana moves into the filter, so the count is the same)
+      const fp = u.src && u.src.card && (u.src.card.a.filterPair || (u.src.card.a.isLand && u.src.card.a.signet)); if (!fp || u.floating) continue;
+      const nat = new Set([...u.colors].filter(c => !fp.has(c)));          // what the land makes without the filter (its {C})
+      const paid = units.some(v => v !== u && !v.floating && v.src !== u.src && v.colors && !(v.src && v.src.card && (v.src.card.a.filterPair || (v.src.card.a.isLand && v.src.card.a.signet))) && (!u.src.card.a.filterPair || [...fp].some(c => v.colors.has(c))));          // a {1} filter takes any other source, a {B/G} one a source of its colours
+      u.colors = paid ? new Set([...nat, ...fp]) : (nat.size ? nat : new Set(['C']));
+    }
     if (!g.dry || true) { if (units.length && tableHas(g, 'signet')) for (const q of g.battlefield) if (q.card.a.signet && !q.asLand && !q.card.a.isLand && !q.tapped && !(q.sick && isCreaturePerm(q) && !info.abilityHaste && !hasKw(g, q, 'haste'))) units.push({ src: { pseudo: true, signetOf: q, produce: { colors: q.card.a.signet, amount: 1 } }, colors: q.card.a.signet }); }          // T-098: a Signet pays {1} (one of the other mana) and makes two colors: one more mana than it uses
     for (const q of info.dynMana) {                                                                    // Nykthos, Three Tree City: {2}, {T}: mana of one color equal to devotion / your tribe (the {2} comes out of the pool)
       if (q.tapped) continue;

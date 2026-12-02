@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Falco Spara, Pactweaver', 'Diamond City', 'Protection Magic', 'Singer of Swift Rivers', 'Titan of Industry', 'Lightning Bolt', 'Doom Blade', 'Serra Angel', 'Llanowar Elves', 'Wrath of God', 'Goliath Paladin', 'Safana, Calimport Cutthroat', 'Rilsa Rael, Kingpin', 'Tomb of Horrors Adventurer', 'Dungeon Delver', "Sarevok's Tome", 'Jin-Gitaxias // The Great Synthesis', 'Sheoldred // The True Scriptures', 'Urabrask // The Great Work', 'Elesh Norn // The Argent Etchings', 'Vincent Valentine // Galian Beast', 'Ajani, Nacatl Pariah // Ajani, Nacatl Avenger', 'Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time', 'Mountain', 'Island', 'Forest', 'Swamp', 'Plains'];
+const NAMES = ['Falco Spara, Pactweaver', 'Diamond City', 'Protection Magic', 'Singer of Swift Rivers', 'Titan of Industry', 'Lightning Bolt', 'Doom Blade', 'Serra Angel', 'Llanowar Elves', 'Wrath of God', 'Goliath Paladin', 'Safana, Calimport Cutthroat', 'Rilsa Rael, Kingpin', 'Tomb of Horrors Adventurer', 'Dungeon Delver', "Sarevok's Tome", 'Jin-Gitaxias // The Great Synthesis', 'Sheoldred // The True Scriptures', 'Urabrask // The Great Work', 'Elesh Norn // The Argent Etchings', 'Vincent Valentine // Galian Beast', 'Ajani, Nacatl Pariah // Ajani, Nacatl Avenger', 'Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time', 'Twilight Mire', 'Fire-Lit Thicket', 'Mystic Gate', 'Golgari Charm', 'Maelstrom Pulse', 'Orzhov Signet', 'Darkwater Catacombs', 'Mountain', 'Island', 'Forest', 'Swamp', 'Plains'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(find));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -189,5 +189,34 @@ T('3 Ojer Pakpatiq (its Temple face): {2}{U},{T}: transform only with no time co
   const run = k => { const g = bare(); const p = putOn(g, 'Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time'); G.transformPerm(g, p, []); p.other = { time: k }; p.tapped = false; p.sick = false; lands(g, 4, 'Island'); G.touch(g);
     const idx = p.card.a.activated.findIndex(x => /transform/i.test(x.text)); G.useAbility(g, p, idx); return { idx, front: g.battlefield.some(q => q.card.name.startsWith('Ojer Pakpatiq')) }; };
   let r = run(0); check('no time counters: it transforms back to Ojer Pakpatiq', r.idx >= 0 && r.front, JSON.stringify(r)); r = run(3); check('three time counters: it stays the Temple', r.idx >= 0 && !r.front, JSON.stringify(r));
+});
+
+// ---- 4 filter mana: payment planning
+T('4 filter lands in payment planning (canPay): a filter turns one colour into two of its pair, only if its own cost can be paid by another source', () => {
+  const need = (names, cost) => { const g = bare(); names.forEach(n => putOn(g, n)); G.touch(g); return G.canPay(cost, G.manaUnits ? G.manaUnits(g) : G.allUnits(g)); };
+  const BG = { generic: 0, pips: [['B'], ['G']], x: 0 }, BB = { generic: 0, pips: [['B'], ['B']], x: 0 };
+  check('Forest + Twilight Mire pay {B}{G}', need(['Forest', 'Twilight Mire'], BG)); check('Swamp + Twilight Mire pay {B}{G}', need(['Swamp', 'Twilight Mire'], BG));
+  check('Mountain + Twilight Mire cannot pay {B}{G} (the Mire\'s {B/G} cannot be paid by Mountain)', !need(['Mountain', 'Twilight Mire'], BG));
+  check('Swamp + Twilight Mire pay {B}{B} (Swamp pays the filter cost, the filter gives {B}{B})', need(['Swamp', 'Twilight Mire'], BB));
+  check('a filter cannot pay for itself: Twilight Mire alone cannot make {B}', !need(['Twilight Mire'], { generic: 0, pips: [['B']], x: 0 }));
+  check('Orzhov Signet + Plains pay {W}{B}... the Signet\'s {1} paid by Plains, adding {W}{B}: {B}{W} total from two permanents', need(['Plains', 'Orzhov Signet'], { generic: 0, pips: [['W'], ['B']], x: 0 }));
+});
+T('4 filter lands in play: the autopilot casts a {B}{G} spell with a Forest and Twilight Mire, and a seated person is not asked for an impossible payment', () => {
+  const play = (names, seat) => { const { a, b } = duel(); names.forEach(n => putOn(a, n)); b.hand = []; putOn(b, 'Llanowar Elves'); a.hand = [inst(a, 'Golgari Charm')]; G.touch(a); const qs = [];
+    if (seat) a.ask = (gg, d) => { const q = D.question(gg, d); qs.push(d.kind); return undefined; }; let ev = null; try { ev = G.castCard(a, a.hand[0]); } finally { a.ask = null; } return { cast: !a.hand.length || !a.hand.some(i => i.card.name === 'Golgari Charm'), qs }; };
+  let r = play(['Forest', 'Twilight Mire'], false); check('autopilot: Golgari Charm is cast (Forest pays the filter, the Mire makes {B}{G})', r.cast);
+  r = play(['Forest', 'Twilight Mire'], true); check('seated person: Golgari Charm is cast too', r.cast, r.qs.join());
+  r = play(['Mountain', 'Twilight Mire'], false); check('Mountain + Mire: it cannot be cast', !r.cast);
+});
+T('4 {1},{T}: Add {U}{B} lands (Darkwater Catacombs): one {C} alone, the pair when another source pays the {1}; two lands never make three mana', () => {
+  const pay = (names, cost) => { const g = bare(); names.forEach(n => putOn(g, n)); G.touch(g); return !!G.canPay(cost, G.manaUnits(g)); };
+  const UB = { generic: 0, pips: [['U'], ['B']], x: 0 };
+  check('Darkwater Catacombs alone cannot make {U}{B}', !pay(['Darkwater Catacombs'], UB)); check('alone it makes {C}', pay(['Darkwater Catacombs'], { generic: 1, pips: [], x: 0 }));
+  check('Catacombs + Island make {U}{B} (the Island\'s mana pays the {1}: the same net-mana model as the Signets)', pay(['Darkwater Catacombs', 'Island'], UB)); check('Catacombs + Mountain make two mana of {C}', pay(['Darkwater Catacombs', 'Mountain'], { generic: 2, pips: [], x: 0 })); check('Catacombs + Island still make only two mana', !pay(['Darkwater Catacombs', 'Island'], { generic: 3, pips: [], x: 0 }));
+});
+T('4 filter lands never make a free {B}: Twilight Mire alone, Mire + Mountain', () => {
+  const pay = (names, cost) => { const g = bare(); names.forEach(n => putOn(g, n)); G.touch(g); return !!G.canPay(cost, G.manaUnits(g)); }; const B = { generic: 0, pips: [['B']], x: 0 };
+  check('Mire alone: no {B}', !pay(['Twilight Mire'], B)); check('Mire + Mountain: no {B}', !pay(['Twilight Mire', 'Mountain'], B)); check('Mire + Swamp: {B}{B}', pay(['Twilight Mire', 'Swamp'], { generic: 0, pips: [['B'], ['B']], x: 0 }));
+  check('Mire + Plains: two mana of any kind it can make ({W} and {C})', pay(['Twilight Mire', 'Plains'], { generic: 1, pips: [['W']], x: 0 }));
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
