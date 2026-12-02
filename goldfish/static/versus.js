@@ -1021,7 +1021,7 @@
   };
   const sum = (g, ev, viewer) => { noteImprints(g, ev); flashReveals(g, ev, viewer); return D.summary(g, ev, viewer || 0); };          // viewer: whose secrets the log may name
   // creatures of g that must attack this combat ("attacks each combat if able", goaded): the attack screen keeps them picked
-  const mustIds = g => new Set(g.battlefield.filter(p => G.canAttack(g, p) && G.mustAttack(g, p)).map(p => p.iid));
+  const mustIds = g => new Set(g.battlefield.filter(p => G.canAttack(g, p) && G.mustAttackNow(g, p)).map(p => p.iid));          // not when an attack tax applies: the player may decline to pay it (CR 508.1d)
   // identical lands and tokens in the same state share a stack (up to three pictures and a ×N count)
   function stacks(st, gm, g, perms) {
     const picking = !!gm.picking && gm.human === g.pid && myMain(gm), groups = new Map();
@@ -1045,7 +1045,7 @@
       if (ps.length > 1) s.appendChild(h('span', 'vs-cnt', '×' + ps.length));
       if (picking) {
         const can = ps.filter(p => G.isCreaturePerm(p) && G.canAttack(g, p));
-        if (can.length && can.every(p => G.mustAttack(g, p))) { s.classList.add('must'); s.title = 'Attacks each combat if able'; }
+        if (can.length && can.every(p => G.mustAttackNow(g, p))) { s.classList.add('must'); s.title = 'Attacks each combat if able'; }
         if (can.length) { s.classList.add('pickable'); s.dataset.iids = can.map(p => p.iid).join(','); if (can.every(p => gm.pick.has(p.iid))) s.classList.add('picked'); }
       }
       return s;
