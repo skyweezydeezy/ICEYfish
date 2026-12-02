@@ -9554,7 +9554,7 @@
         case 'sweep': {                                                                                        // destroy all artifacts / enchantments / creatures of a mana value range (both players)
           const hit = (gg, q) => f.what === 'nonland' ? (!q.asLand && !q.card.a.isLand && (f.mvMax == null || (q.card.a.mv || 0) <= f.mvMax)) : f.what === 'creature' ? (isCreaturePerm(q) && (f.mvMax == null || (q.card.a.mv || 0) <= f.mvMax) && (f.mvMin == null || (q.card.a.mv || 0) >= f.mvMin)) : f.what === 'artifact' ? (q.card.a.isArtifact && !q.asLand) : (q.card.a.isEnchantment && !q.asLand);
           if (f.mode && massValue(g, f) <= 0) break;          // Farewell: only the modes that take more from them
-          const exile = f.how === 'exile', keep = (gg, q) => !exile && (indestructible(gg, q) || regenerates(gg, q, ev));          // Farewell exiles: indestructible does not help
+          const exile = f.how === 'exile', keep = (gg, q) => !exile && (indestructible(gg, q) || regenerates(gg, q, ev));          // (regenerates asks for a shield counter first)          // Farewell exiles: indestructible does not help
           for (const o of otherPlayers(g)) protectAll(g, o, q => hit(o, q) && !keep(o, q), exile ? 'exile' : 'destroy', ev);
           const mine = g.battlefield.filter(q => hit(g, q) && !keep(g, q)); let theirs = [];
           for (const o of otherPlayers(g)) { const t = o.battlefield.filter(q => hit(o, q) && !keep(o, q)); theirs = theirs.concat(t); t.forEach(q => leavePerm(o, q, ev, exile ? 'exile' : 'graveyard')); flushLeaves(o, ev); if (!exile) t.forEach(q => { if (!o.battlefield.includes(q)) jawsPing(g, q, ev); }); }
@@ -10275,7 +10275,7 @@
           ev.push({ type: 'note', text: `${t.card.name} gets -${f.t} toughness and dies`, source }); leavePerm(g.opp, t, ev); flushLeaves(g.opp, ev);
         } break;
         case 'massDestroy': {          // Jokulhaups, Akroma's Vengeance: every player's permanents of those types (indestructible ones stay)
-          const hit = (gg, q) => massHit(q, f.types), keep = (gg, q) => indestructible(gg, q) || (!f.noRegen && regenerates(gg, q, ev));
+          const hit = (gg, q) => massHit(q, f.types), keep = (gg, q) => indestructible(gg, q) || shieldHit(gg, q, ev, 'destroy') || (!f.noRegen && regenerates(gg, q, ev));
           for (const o of otherPlayers(g)) protectAll(g, o, q => hit(o, q) && !keep(o, q), 'destroy', ev);
           let n0 = 0, n1 = 0; for (const x of [g].concat(otherPlayers(g))) { const ls = x.battlefield.filter(q => hit(x, q) && !keep(x, q)); if (x === g) n0 = ls.length; else n1 += ls.length; ls.forEach(q => leavePerm(x, q, ev)); flushLeaves(x, ev); ls.forEach(q => { if (!x.battlefield.includes(q)) jawsPing(g, q, ev); }); if (ls.some(q => q.asLand)) touch(x); }
           ev.push({ type: 'note', text: `Destroyed all ${f.types.map(t => t + 's').join(', ')}: ${n0} of yours and ${n1} of theirs`, source });
@@ -10286,7 +10286,7 @@
           if (f.minX != null && (g.xValue || 0) < f.minX) { g.battlefield.forEach(q => { delete q.marked; }); break; }          // T-145: Martial Coup, only with X of 5 or more
           const hitW = (gg, q) => wrathHit(gg, q, f) && !(f.except && q === source);          // Hour of Reckoning, Crux of Fate, Liliana's -7
           for (const o of otherPlayers(g)) protectAll(g, o, q => hitW(o, q) && !indestructible(o, q), 'destroy', ev);          // Heroic Intervention, Teferi's Protection, Selfless Spirit
-          const survives = (gg, q) => indestructible(gg, q) || (!f.noRegen && regenerates(gg, q, ev));          // "destroy" spares indestructible creatures (it did not) and regenerating ones
+          const survives = (gg, q) => indestructible(gg, q) || shieldHit(gg, q, ev, 'destroy') || (!f.noRegen && regenerates(gg, q, ev));          // "destroy" spares indestructible creatures (it did not) and regenerating ones
           const dead = g.battlefield.filter(q => hitW(g, q) && !survives(g, q)), necro = f.necroSel ? [] : null;
           if (necro) for (const q of dead) if (!q.token && q.inst && isCreaturePerm(q)) necro.push({ o: g, i: q.inst });
           dead.forEach(q => leavePerm(g, q, ev));
@@ -15716,7 +15716,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'revealToBf') v += 5;
       if (f.type === 'win' && !(f.unlessOppLegend && g.opp && g.opp.battlefield.some(q => q.card.a.isLegendary && (isCreaturePerm(q) || q.card.a.isPlaneswalker))) && (!f.cond || condMet(g, f.cond, null) || (f.cond.kind === 'libraryEmpty' && g.library.length <= fx.slice(0, fx.indexOf(f)).reduce((t, x) => t + (x.type === 'draw' && typeof x.n === 'number' ? x.n : 0), 0)))) v += 1000;          // a conditional win counts only when it would happen (Jace's -8: when the cards it draws empty the library)
       if (f.type === 'damage' || f.type === 'drain') v += n;
-      if (f.type === 'counters') v += n * (f.scope === 'each' ? 2 : 1);
+      if (f.type === 'counters') v += n * (f.kind === 'shield' ? 3 : f.scope === 'each' ? 2 : 1);          // GAPS8: a shield counter is worth a removal or a damage spell to its creature
       if (f.type === 'ramp') v += 2;
       if (f.type === 'gyReturn') v += 2;
       if (f.type === 'lookFilter') v += 2;
@@ -20038,7 +20038,7 @@ g.actSeq = (g.actSeq || 0) + 1;
           if (m.from.card.commander && !(d.protAll || d.lifeLock || bfInfo(d).preventDmg)) { const ck = isPod(g) ? m.from.iid + '>' + d.pid : m.from.iid; g.cmdrDamage[ck] = (g.cmdrDamage[ck] || 0) + m.n; }          // prevented damage is not commander damage
         } else if (m.to.protColors && colorsOf(m.game, m.from.card).some(c => m.to.protColors.has(c))) { /* protection from that color: the damage is prevented */ }
         else if (m.to.card.a.polukranos && (m.to.counters || 0) > 0) { m.to.counters = Math.max(0, m.to.counters - m.n); }          // Polukranos: counters instead of damage
-        else { if (!g.dry && m.n > 0) m.n *= twinMult(g) * ownMult(m.game || g); m.to.dmg = (m.to.dmg || 0) + m.n; if (m.n > 0 && !g.dry) { const tg = m.game === g ? g.opp : g; if (tg && m.to.card.a.bodyKnow) draw(tg, m.n, ev); if (tg) dealtDamageHooks(tg, m.to, m.n, ev, undefined, undefined, true); } /* Body of Knowledge, Stuffy Doll, Wrathful Red Dragon */ if (deathtouch(m.game, m.from)) m.to.dt = true; if (m.to.card.a.taunter && !g.dry && m.n > 0) { const own = m.game === g ? d : g; ev.push({ type: 'note', text: `${m.to.card.name} is dealt ${m.n} damage and deals that much to its opponent`, source: m.to }); damageOpp(own, m.n, ev, m.to, true); } }          // Brash Taunter
+        else { if (!g.dry && m.n > 0) m.n *= twinMult(g) * ownMult(m.game || g); if (m.n > 0 && !g.dry && shieldHit(g, m.to, ev, 'damage')) m.n = 0; m.to.dmg = (m.to.dmg || 0) + m.n; if (m.n > 0 && !g.dry) { const tg = m.game === g ? g.opp : g; if (tg && m.to.card.a.bodyKnow) draw(tg, m.n, ev); if (tg) dealtDamageHooks(tg, m.to, m.n, ev, undefined, undefined, true); } /* Body of Knowledge, Stuffy Doll, Wrathful Red Dragon */ if (deathtouch(m.game, m.from)) m.to.dt = true; if (m.to.card.a.taunter && !g.dry && m.n > 0) { const own = m.game === g ? d : g; ev.push({ type: 'note', text: `${m.to.card.name} is dealt ${m.n} damage and deals that much to its opponent`, source: m.to }); damageOpp(own, m.n, ev, m.to, true); } }          // Brash Taunter
         if (hasKw(m.game, m.from, 'lifelink')) { if (m.game === g) ll += m.n; else llD += m.n; }
       }
       if (!g.dry) { const dd = new Set(); for (const m of marks) if (m.n > 0 && m.from && m.game && m.from.drawWatch === m.game.turn) dd.add(m); for (const m of dd) if (m.game.library.length) { draw(m.game, 1, ev); ev.push({ type: 'note', text: `Tamiyo: ${m.from.card.name} dealt combat damage: a card is drawn`, source: m.from }); } }          // T-139 part 3: Tamiyo, Field Researcher +1
@@ -20243,6 +20243,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const d = g.opp;
     if (t && t.card.a.exileOnTarget && d && d !== g && d.battlefield.includes(t) && !g.dry) { ev.push({ type: 'note', text: `${t.card.name} became the target of ${source ? 'an ability' : 'a spell'} an opponent controls: it is exiled, the effect does nothing`, source: t }); leavePerm(d, t, ev, 'exile'); flushLeaves(d, ev); return true; }          // Eternal Scourge (CR 603.3: the trigger resolves before the spell or ability)
     if (t && !g.dry && targeted(g, source, t, ev, { late: true, kind })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the effect does nothing`, source }); return true; }          // T-TGT: a trigger (Monk Gyatso) may take it away before the effect
+    if (kind === 'destroy' && !indestructible(d, t) && shieldHit(d, t, ev, 'destroy')) return true;          // GAPS8: a shield counter instead
     const r = autoRespondTarget(g, d, t, kind, ev, source);
     if (!r) return false;
     if (r === 'fizzle' || !d.battlefield.includes(t)) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the effect does nothing`, source }); return true; }
@@ -20255,8 +20256,15 @@ g.actSeq = (g.actSeq || 0) + 1;
     const ec = e.card.a.eiganjo; if ((p.dmg || 0) - ec.n >= toughnessOf(g, p) || !canPay(ec.cost, allUnits(g).filter(u => u.src !== e))) return false;
     e.tapped = true; pay(g, ec.cost); p.dmg = Math.max(0, (p.dmg || 0) - ec.n); ev.push({ type: 'note', text: `${e.card.name}: ${ec.n} damage to ${p.card.name} prevented`, source: e }); return true;
   }
+  // GAPS8 shield counters (CR 122.1c): "If it would be dealt damage or destroyed, remove a shield counter from it instead." One shared replacement: damage paths and destroy paths ask here.
+  function shieldHit(g, q, ev, what) {
+    if (!q || !q.other || !(q.other.shield > 0)) return false;
+    q.other = Object.assign({}, q.other, { shield: q.other.shield - 1 }); if (!q.other.shield) delete q.other.shield; touch(g);
+    ev.push({ type: 'note', text: `${q.card.name}: a shield counter is removed instead (${what === 'destroy' ? 'it is not destroyed' : 'the damage is prevented'})`, source: q }); return true;
+  }
   // a creature about to be destroyed regenerates when its controller pays for it (Skithiryx): tapped, its damage removed
   function regenerates(g, q, ev) {
+    if (shieldHit(g, q, ev, 'destroy')) return true;
     if (q.regenShield) { q.regenShield = false; q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${q.card.name} regenerates`, source: q }); return true; }
     if (!q.card.a.regen && !g.dry) for (const r of (tableHas(g, 'regenOther') ? g.battlefield : NONE)) { const ro = r.card.a.regenOther; if (!ro || (ro.other && r === q) || (ro.tap && r.tapped) || !hasSubtype(q.card, ro.types) || abilBlocked(g, r, false)) continue;          // Accursed Duneyard, Ezuri
       if (ro.tap) r.tapped = true; if (!canPay(ro.cost, allUnits(g)) || pay(g, ro.cost) == null) { if (ro.tap) r.tapped = false; continue; }
@@ -21066,6 +21074,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!gg.dry) n *= twinMult(gg) * (sg ? ownMult(sg) : 1);          // Dictate of the Twin Gods, Angrath's Marauders          // Lightning, Army of One: stagger doubles damage to their permanents too
     if (sg && !sg.dry && n > 0 && srcColors(sg, src).includes('R')) sg.redNc = { turn: turnSeq(sg), n: (sg.redNc && sg.redNc.turn === turnSeq(sg) ? sg.redNc.n : 0) + n };          // Temple of Power: noncombat damage dealt by a red source you control
     if (q.protColors && colorsOf(sg, src.card).some(c => q.protColors.has(c))) return;
+    if (shieldHit(gg, q, ev, 'damage')) return;          // GAPS8: a shield counter takes the damage instead
     if (q.card.a.polukranos && (q.counters || 0) > 0) { q.counters = Math.max(0, q.counters - n); if (toughnessOf(gg, q) <= 0) { leavePerm(gg, q, ev); flushLeaves(gg, ev); } return; }
     q.dmg = (q.dmg || 0) + n; if (q.card.a.bodyKnow) draw(gg, n, ev); dealtDamageHooks(gg, q, n, ev); if (n === 1 && sg && sg !== gg && !sg.dry && sg.opp === gg) ghyrsonEcho(sg, src, q, ev);          // Ghyrson Starn          // Body of Knowledge, Stuffy Doll
     if (!defer) lethalCheck(gg, q, sg, src, ev);
