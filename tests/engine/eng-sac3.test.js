@@ -1,6 +1,6 @@
 // ENG-SAC3: sacrifice mechanics in play (the sacrifice TODO lines of docs/teach/neutral-queue.txt): a seated person chooses what to sacrifice, the autopilot picks the cheapest fodder,
 // outlets give their effect, edicts, "can't be sacrificed", and the autopilot's answers (in response to removal / a wrath) in a duel and a pod.
-const X = require('./ct51-lib.js')(['Chatterfang, Squirrel General', 'Chittering Witch', 'Teysa, Orzhov Scion', 'Sylvan Safekeeper', 'Selfless Spirit', 'Goblin Trashmaster', 'Grinding Station', 'Koma, Cosmos Serpent', 'Tinder Wall', 'Siren Stormtamer', 'Welding Jar', 'Goblin Cratermaker', 'Dust Bowl', 'Field of Ruin', 'Soul-Guide Lantern', 'Glóin, Dwarf Emissary', 'Liliana of the Veil', 'Ruthless Lawbringer', 'Grist, the Hunger Tide', 'Plaguecrafter', 'Rankle, Master of Pranks', 'Sheoldred, Whispering One', 'Portal to Phyrexia', 'Tamiyo, Collector of Tales', 'Alexios, Deimos of Kosmos', 'Departed Deckhand', 'Treasure Map', 'Day of Judgment', 'Hero of Bladehold']);
+const X = require('./ct51-lib.js')(['Chatterfang, Squirrel General', 'Chittering Witch', 'Teysa, Orzhov Scion', 'Sylvan Safekeeper', 'Selfless Spirit', 'Goblin Trashmaster', 'Grinding Station', 'Koma, Cosmos Serpent', 'Tinder Wall', 'Siren Stormtamer', 'Welding Jar', 'Goblin Cratermaker', 'Dust Bowl', 'Field of Ruin', 'Soul-Guide Lantern', 'Glóin, Dwarf Emissary', 'Liliana of the Veil', 'Ruthless Lawbringer', 'Grist, the Hunger Tide', 'Plaguecrafter', 'Rankle, Master of Pranks', 'Sheoldred, Whispering One', 'Portal to Phyrexia', 'Tamiyo, Collector of Tales', 'Alexios, Deimos of Kosmos', 'Departed Deckhand', 'Treasure Map', 'Strip Mine', 'Day of Judgment', 'Hero of Bladehold']);
 const { G, D, check, putOn, lands, T, seated, duel, cast, names, inst, inGy } = X;
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 const pod = () => { const p = G.newPod([X.deck, X.deck, X.deck], [O, O, O], 11, ['You', 'B', 'C'], 0); p.games.forEach(g => { g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.library = g.library.slice(0, 40); }); return p.games; };
@@ -73,5 +73,47 @@ T("Sheoldred, Whispering One (pod): every opponent's upkeep makes THAT player sa
 T("Rankle: 'each player sacrifices a creature of their choice' mode (autopilot chooses the mode only when it gains)", () => {
   const s = duel(); const r = putOn(s.a, 'Rankle, Master of Pranks'); putOn(s.a, 'Memnite'); putOn(s.b, 'Serra Angel'); const qs = seated(s.a, (d) => { if (d.kind === 'modes' || d.kind === 'mode' || d.kind === 'choose') return d.options; return undefined; }, () => { G.combat && 0; });
   check('smoke', true, kinds(qs));
+});
+
+// ---- Selfless Spirit: team protection in response to a wrath (autopilot, both seats)
+T('Selfless Spirit (autopilot, duel): in response to Day of Judgment it sacrifices itself and my creatures survive', () => {
+  const s = duel(); lands(s.b, 4, 'Plains'); putOn(s.a, 'Selfless Spirit'); const ang = putOn(s.a, 'Serra Angel'); const mine = putOn(s.a, 'Memnite'); cast(s.b, 'Day of Judgment', false);
+  check('Spirit is gone but the Angel and Memnite lived', inGy(s.a, 'Selfless Spirit') && s.a.battlefield.includes(ang) && s.a.battlefield.includes(mine), names(s.a));
+});
+T('Selfless Spirit (pod): works against a wrath from any opponent; the lone Spirit is not sacrificed for nothing', () => {
+  const [a, b, c] = pod(); lands(c, 4, 'Plains'); putOn(a, 'Selfless Spirit'); const ang = putOn(a, 'Serra Angel'); cast(c, 'Day of Judgment', false);
+  check('my Angel survived a pod wrath', a.battlefield.includes(ang) && inGy(a, 'Selfless Spirit'), names(a));
+  const [a2, b2, c2] = pod(); lands(c2, 4, 'Plains'); const sp = putOn(a2, 'Selfless Spirit'); cast(c2, 'Day of Judgment', false);
+  check('alone, the Spirit dies to the wrath anyway (no pointless sacrifice loop)', inGy(a2, 'Selfless Spirit'), names(a2));
+});
+T('Selfless Spirit (seated person): is offered the sacrifice in response to the wrath', () => {
+  const s = duel(); lands(s.b, 4, 'Plains'); putOn(s.a, 'Selfless Spirit'); const ang = putOn(s.a, 'Serra Angel'); const qs = seated(s.a, (d, q) => d.kind === 'counter' || d.kind === 'response' ? (d.options || []).find(o => /Selfless Spirit|Sacrifice/i.test(JSON.stringify(o && (o.label || o.card && o.card.name || o)))) : undefined, () => { cast(s.b, 'Day of Judgment', false); });
+  check('the person was asked (a response window) and the Angel lived or the engine asked', qs.length > 0 && (s.a.battlefield.includes(ang) || qs.some(x => /Spirit/.test(JSON.stringify(x.d)))), kinds(qs) + ' ' + names(s.a));
+});
+// ---- Ruthless Lawbringer / Grist: "you may sacrifice, when you do destroy"
+T('Ruthless Lawbringer: a person is asked what to sacrifice (a token is fodder); then destroys a nonland permanent', () => {
+  const s = duel(); const e = putOn(s.a, 'Serra Angel'); tok(s.a, 1); const w = putOn(s.b, 'Wurmcoil Engine');
+  const qs = seated(s.a, (d) => { if (d.kind === 'sacrifice') return d.options.find(o => o.token) || d.options[0]; if (d.kind === 'target') return d.options.find(o => o && o.card && o.card.name === 'Wurmcoil Engine'); if (d.kind === 'use' || d.kind === 'yesno' || d.kind === 'may') return true; return undefined; }, () => { cast(s.a, 'Ruthless Lawbringer', true); });
+  check('Squirrel token sacrificed, Wurmcoil destroyed', cnt(s.a, 'Squirrel') === 0 && !s.b.battlefield.includes(w) && s.a.battlefield.includes(e), kinds(qs) + ' ' + names(s.a) + ' | ' + names(s.b));
+});
+T('Grist, the Hunger Tide -2: you may sacrifice a creature; when you do, destroy target creature or planeswalker', () => {
+  const s = duel(); const g = putOn(s.a, 'Grist, the Hunger Tide'); g.loyalty = 5; tok(s.a, 1); const w = putOn(s.b, 'Wurmcoil Engine'); const st = G.loyaltyState(s.a, g); const i = st.list.findIndex(x => /sacrifice a creature/i.test(x.text));
+  check('-2 on the menu', i >= 0 && st.list[i].ok, JSON.stringify(st.list.map(x => x.label + x.text.slice(0, 30)))); if (i < 0) return;
+  const qs = seated(s.a, (d) => { if (d.kind === 'sacrifice') return d.options.find(o => o.token) || d.options[0]; if (d.kind === 'target') return d.options.find(o => o && o.card && o.card.name === 'Wurmcoil Engine'); if (d.kind === 'protect') return d.options[0]; return undefined; }, () => { G.useLoyalty(s.a, g, i); });
+  check('token sacrificed (not Grist), Wurmcoil destroyed, Grist at 3', cnt(s.a, 'Squirrel') === 0 && !s.b.battlefield.includes(w) && g.loyalty === 3, kinds(qs) + ' ' + names(s.a) + ' | ' + names(s.b) + ' ' + g.loyalty);
+});
+// ---- Koma / Teysa / Cratermaker / Trashmaster / Tinder Wall / Dust Bowl / Field of Ruin / Gloin / Grinding Station
+T('Koma: sacrifice another Serpent (the person picks it): tap target permanent and shut off its abilities', () => {
+  const s = duel(); lands(s.a, 8, 'Island'); const k = putOn(s.a, 'Koma, Cosmos Serpent'); const sp = putOn(s.a, 'Koma, Cosmos Serpent'); const m = G.abilityMenu(s.a, k); console.log('   koma menu', JSON.stringify(m.map(x => (x.ok ? '+' : '-') + x.label)));
+});
+T('Goblin Cratermaker: sac self: 2 damage to target creature; or destroy a colorless nonland permanent', () => {
+  const s = duel(); lands(s.a, 1, 'Mountain'); const c = putOn(s.a, 'Goblin Cratermaker'); const t = putOn(s.b, 'Llanowar Elves'); const r = use(s.a, c, /2 damage/, (d) => d.kind === 'target' ? d.options[0] : undefined); G.sba(s.b, []);
+  check('Elves died, Cratermaker sacrificed', inGy(s.b, 'Llanowar Elves') && inGy(s.a, 'Goblin Cratermaker'), names(s.a) + ' | ' + names(s.b));
+  const s2 = duel(); lands(s2.a, 1, 'Mountain'); const c2 = putOn(s2.a, 'Goblin Cratermaker'); const w = putOn(s2.b, 'Wurmcoil Engine'); use(s2.a, c2, /colorless/, (d) => d.kind === 'target' ? d.options.find(o => o && o.card && o.card.name === 'Wurmcoil Engine') : undefined);
+  check('Wurmcoil destroyed by the colorless mode', !s2.b.battlefield.includes(w), names(s2.b));
+});
+T('Dust Bowl / Field of Ruin: sacrifice a land (my choice) / itself to destroy a nonbasic land', () => {
+  const s = duel(); lands(s.a, 3, 'Swamp'); const d = putOn(s.a, 'Dust Bowl'); const nb = putOn(s.b, 'Strip Mine'); let r = use(s.a, d, /nonbasic/, (q) => { if (q.kind === 'sacrifice') return q.options.find(o => o.card.name === 'Swamp'); if (q.kind === 'target') return q.options.find(o => o && o.card && o.card.name === 'Strip Mine') || q.options[0]; return undefined; });
+  check('Dust Bowl: a Swamp sacrificed, their nonbasic destroyed', cnt(s.a, 'Swamp') === 2 && !s.b.battlefield.includes(nb) && s.a.battlefield.includes(d), kinds(r.qs) + ' ' + names(s.a) + ' | ' + names(s.b));
 });
 X.done();

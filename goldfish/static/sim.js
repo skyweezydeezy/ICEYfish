@@ -9061,9 +9061,11 @@
           g.graveyard.splice(g.graveyard.indexOf(cc), 1); g.exile.push(cc); ev.push({ type: 'note', text: `${cc.card.name} is exiled from your graveyard`, source });
           doRemoval(g, Object.assign({}, f, { yardCost: false }), source, ev); break;
         } else if (g.opp && f.sacCreature) {          // T-139: Grist -2: "You may sacrifice a creature. When you do, destroy target creature or planeswalker."
-          const vs = g.battlefield.filter(q => isCreaturePerm(q) && q !== source && !q.phased).sort((x, y) => creatureValue(g, x) - creatureValue(g, y)), v = vs[0];
+          if (lockRec) break;          // ENG-SAC3: the sacrifice is not a target: nothing happens while targets are being locked (the reflexive trigger chooses its target after the sacrifice)
+          const vs = g.battlefield.filter(q => isCreaturePerm(q) && q !== source && !q.phased).sort((x, y) => creatureValue(g, x) - creatureValue(g, y)); let v = vs[0];
           const tg = g.opp.battlefield.filter(q => (isCreaturePerm(q) || q.card.a.isPlaneswalker) && targetable(g.opp, q)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0];
           if (!v || !tg || (!g.ask && threat(g.opp, g, tg) < 3) || (g.ask && !askUse(g, `sacrifice ${v.card.name}: destroy ${tg.card.name}`, source ? source.card.name : 'Grist', source, v))) break;
+          if (g.ask && !g.dry && vs.length > 1) v = decide(g, { kind: 'sacrifice', options: vs.slice(), def: v, ability: source ? source.card.name : 'Grist', optional: false, source }) || v;
           sacEvent(g, v, ev); leavePerm(g, v, ev); flushLeaves(g, ev);
           doRemoval(g, Object.assign({}, f, { sacCreature: false }), source, ev); break;
         } else if (g.opp) for (let k = 0, m = f.count === 'X' ? Math.max(1, g.xValue || 1) : 1; k < m; k++) doRemoval(g, f, source, ev); break;          // count 'X': X targets (Heliod's Intervention)
