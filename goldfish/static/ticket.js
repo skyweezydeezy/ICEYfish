@@ -5,7 +5,7 @@
    The request is "simple" (Content-Type text/plain), so the browser sends no CORS preflight, which Apps Script cannot answer. */
 (function (root) {
   'use strict';
-  const LIM = { cards: 40, lines: 4, line: 240, name: 120, deckText: 20000, file: 160, note: 500, version: 16 };
+  const LIM = { cards: 40, lines: 4, line: 240, name: 120, deckText: 20000, file: 160, note: 500, version: 16, mode: 16 };
   const cut = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n);
   const scry = name => 'https://scryfall.com/search?q=' + encodeURIComponent('!"' + name + '"');
   // kind: 'teach' (cards and their unread lines) or 'deck' (a deck .txt for the ManaBox folder, plus the cards it needs taught).
@@ -15,7 +15,7 @@
     const cards = (o.cards || []).filter(c => c && c.name).slice(0, LIM.cards).map(c => ({
       name: cut(c.name, LIM.name), scryfall: scry(cut(c.name, LIM.name)), lines: (c.lines || []).slice(0, LIM.lines).map(t => cut(t, LIM.line)) }));
     const d = o.deck && o.deck.text ? { file: cut(o.deck.file, LIM.file), text: cut(o.deck.text, LIM.deckText) } : null;
-    return { v: 1, kind: kind === 'deck' ? 'deck' : 'teach', version: cut(o.version, LIM.version), source: cut(o.source || 'banner', 24),
+    return { v: 1, kind: kind === 'deck' ? 'deck' : 'teach', version: cut(o.version, LIM.version), source: cut(o.source || 'banner', 24), mode: cut(o.mode, LIM.mode),
       cid: cut(o.cid, 24), ts: o.ts || Date.now(), cards, deck: kind === 'deck' ? d : null, note: cut(o.note, LIM.note), hp: '' };
   }
   const isUrl = u => /^https:\/\/script\.google(usercontent)?\.com\/\S+$/.test(String(u || ''));
