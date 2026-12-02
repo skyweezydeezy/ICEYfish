@@ -8509,7 +8509,8 @@
   function podAlive(g) { return g.match.players.filter(x => !x.dead && x !== g); }
   function threatOf(o) { return o.battlefield.filter(isCreaturePerm).reduce((t, q) => t + Math.max(0, powerOf(o, q)), 0) + o.hand.length * 0.6 + o.battlefield.filter(q => q.produce).length * 0.4; }
   function pickTarget(g) {                                                                                 // the biggest threat, leaning towards a player who is nearly out
-    const os = podAlive(g); if (!os.length) return null;
+    let os = podAlive(g); if (!os.length) return null;
+    { const av = goadAvoid(g), ok = os.filter(o => !av.has(o.pid)); if (ok.length) os = ok; }          // a goaded creature attacks a player other than the one who goaded it, when it can
     const mine = g.battlefield.filter(isCreaturePerm).reduce((t, q) => t + Math.max(0, powerOf(g, q)), 0);
     const score = o => threatOf(o) + (40 - Math.min(40, o.life)) * 0.25 + (o.life <= mine ? 30 : 0) - ((o.pid - g.pid + g.match.players.length) % g.match.players.length) * 0.001;          // ties: the next player around the table
     return os.sort((x, y) => score(y) - score(x))[0];
@@ -8550,7 +8551,7 @@
     shareFacts(games);
     return m;
   }
-  function podFocus(g, target) { const t = target && !target.dead && target !== g ? target : pickTarget(g); if (t) { g.opp = t; t.opp = g; } return t; }          // the attacked player answers this player for the turn
+  function podFocus(g, target) { const av = goadAvoid(g), t = target && !target.dead && target !== g && !(av.has(target.pid) && podAlive(g).some(o => !av.has(o.pid))) ? target : pickTarget(g); if (t) { g.opp = t; t.opp = g; } return t; }          // the attacked player answers this player for the turn
   function setWinner(g, ev, why) {
     if (!g.match || g.match.winner != null) return;
     if (otherPlayers(g).some(cantLose)) { (ev || []).push({ type: 'note', text: `The other player can't lose the game (${why})`, source: null }); return; }          // Platinum Angel, Angel's Grace
@@ -9138,7 +9139,7 @@
             const oPow = o.battlefield.reduce((t, q) => isCreaturePerm(q) ? t + Math.max(0, powerOf(o, q)) : t, 0);
             if (f.noAttack && oPow > myPow) { ev.push({ type: 'note', text: `${nm}the opponent declines the counters (they would rather attack)`, source }); continue; }
             addCounters(o, c, '+1/+1', f.n, ev, source);
-            if (f.goad) { c.goaded = turnSeq(g) + 1; ev.push({ type: 'note', text: `${nm}the opponent puts ${f.n} counters on ${c.card.name}: it is goaded`, source }); }
+            if (f.goad) { goadMark(g, c); ev.push({ type: 'note', text: `${nm}the opponent puts ${f.n} counters on ${c.card.name}: it is goaded`, source }); }
             if (f.noAttack) { const ps = g.match && g.match.players, d = ps ? (ps.indexOf(o) - ps.indexOf(g) + ps.length) % ps.length : 1; o.noAttackSeq = turnSeq(g) + (d || 1); ev.push({ type: 'note', text: `${nm}the opponent puts ${f.n} counters on ${c.card.name}: their creatures can't attack you until your next turn`, source }); }
           } break; }
         case 'alaniaCopy': {          // Alania, Divergent Storm: the first instant, the first sorcery or the first Otter spell each turn: they draw, you copy it
@@ -9732,7 +9733,7 @@
           }
           if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
           if (!t || against(g, t, () => answered(g, t, 'exile', source, ev))) break;
-          t.goaded = turnSeq(g) + 1; if (f.noBlock) t.cantBlockTurn = turnSeq(g);
+          goadMark(g, t); if (f.noBlock) t.cantBlockTurn = turnSeq(g);
           ev.push({ type: 'note', text: `${t.card.name} is goaded${f.noBlock ? " and can't block this turn" : ''}`, source }); break;
         }
         case 'mnemonic': { if (!g.opp) break; let k = 0; for (const o of otherPlayers(g)) for (const i of o.graveyard.splice(0)) { i.foreign = true; i.anyMana = true; i.temp = g.turn; i.toYard = true; g.hand.push(i); k++; } ev.push({ type: 'note', text: `${k} card${k === 1 ? '' : 's'} exiled from their graveyards: you may cast spells from among them this turn, with mana of any type`, source }); break; }          // Mnemonic Betrayal
@@ -11007,7 +11008,7 @@
             if (f.noAct) { q.noActSeq = turnSeq(g); o.noActAny = turnSeq(g); touch(o); }          // Koma: its activated abilities can't be activated this turn (abilBlocked)
             if (f.cmpPower && subject && g.battlefield.includes(subject)) { const d = powerOf(o, q) - powerOf(g, subject); if (d > 0) addCounters(g, subject, '+1/+1', d, ev, source); }          // Conformer Shuriken: the equipped creature gets counters equal to how much more power that creature has
             if (f.stun) q.stun = (q.stun || 0) + 1;
-            if (f.goad) q.goaded = turnSeq(g) + 1;
+            if (f.goad) goadMark(g, q);
             if (f.draw) q.kangDraw = { who: g, until: turnSeq(g) + 1 };
             if (f.hold === 'next') q.holdNext = true;          // "doesn't untap during its controller's next untap step"
             if (f.hold === 'src' && source) q.holdBy = { o: g, src: source };          // "...for as long as you control ~"
@@ -18175,7 +18176,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const landOnly = ph > 0 && g.landOnlyNext; if (ph > 0) g.landOnlyNext = false;          // T-145 Bumi, Unleashed: only land creatures can attack during that extra combat
       let attackers = g.battlefield.filter(p => canAttack(g, p) && (!landOnly || p.card.a.isLand));
       if (g.opp && !g.dry && !g.forceAttackers && attackers.length) preAttack(g, attackers, ev);          // Rogue's Passage, Kumena, Endbringer, Pemmin's Aura
-      if (g.forceAttackers) attackers = attackers.filter(p => g.forceAttackers.includes(p.iid));          // a human chose the attackers
+      if (g.forceAttackers) attackers = attackers.filter(p => g.forceAttackers.includes(p.iid) || mustAttack(g, p));          // a human chose the attackers; a creature that attacks each combat if able (Alexios, goaded, Rabblemaster's Goblins) goes anyway (CR 508.1d)
       else if (g.opp) attackers = chooseAttackers(g, attackers);              // mirror match: the autopilot weighs the other player's blockers
       if (!attackers.length) break;
       { const tax = attackTaxFor(g); if (tax > 0) {          // Ghostly Prison, Archangel of Tithes: {N} for each attacker, paid with mana that does not tap an attacker
@@ -19579,6 +19580,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   const arbiterOn = g => g.activeTurn !== false && !!g.opp && otherPlayers(g).some(o => bfInfo(o).arbiter);
   // what attacking costs: Ghostly Prison and Propaganda ({2} each), an untapped Archangel of Tithes ({1} each), on the defending player's side
   const attackTaxFor = g => g.opp ? g.opp.battlefield.reduce((t, q) => t + (q.card.a.attackTax && !(q.card.a.attackTax.untapped && q.tapped) ? q.card.a.attackTax.n : 0), 0) : 0;
+  // goad (CR 701.38): until the goader's next turn the creature attacks each combat if able, and attacks a player other than the goader if able.
+  // goaded = the last turn (match.seq) it is still goaded: the goader's next turn is one table-round later; goadedBy = the goader's seat.
+  const goadMark = (g, t) => { t.goaded = turnSeq(g) + (isPod(g) ? Math.max(1, podAlive(g).length) : 1); t.goadedBy = g.pid == null ? 0 : g.pid; };
+  // the seats a player may not attack with a goaded creature while another opponent is alive (the engine has one defending player per combat)
+  const goadAvoid = g => { const s = new Set(); if (!isPod(g)) return s; for (const q of g.battlefield) if (isCreaturePerm(q) && q.goadedBy != null && q.goaded != null && q.goaded >= turnSeq(g) && !q.phased) s.add(q.goadedBy); return s; };
   // "attacks each combat if able": the creature itself, or another creature of a type (Goblin Rabblemaster)
   const mustAttack = (g, a) => a.card.a.mustAttack || a.mustAtk === g.turn || (a.goaded != null && a.goaded >= turnSeq(g)) || (tableHas(g, 'forceAttack') && g.battlefield.some(q => q !== a && q.card.a.forceAttack && matchesFilter(a.card, q.card.a.forceAttack)));
   // can blocker b (of game d) block attacker a (of game g)?
@@ -21855,7 +21861,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     topCastable, instantSpeedFor, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
     lockUpkeep, ghostTurn, altWays, castBlocked, abilBlocked, searchRule, comboLines, infiniteMana, bestTutorTarget, searchSpec, altsMatch, tutorLegal, tutorOptions, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,
     comparePolicies, tribeOf, labChoices, LAB_CHOICES, pol, crackFetch, matchMonteCarlo, comparePoliciesPart, comparePoliciesMerge, matchMonteCarloPart, matchMonteCarloMerge, matchLog, linkMatch, matchOver, chooseBlocks,
-    chooseAttackers, duel, canBlock, checkKill, flushLeaves, touch, sacrificeFoods, addCounters, temptRing, ringBearer, RING_TEXT, decide,
+    chooseAttackers, duel, canBlock, mustAttack, needBlockers, goadAvoid, checkKill, flushLeaves, touch, sacrificeFoods, addCounters, temptRing, ringBearer, RING_TEXT, decide,
     payEnergy, tutorOptions, removalTargets, counterTarget, discardValue, maxHandSize, cleanupDiscard, newPod, podTurn, podTurnPre, podTurnPost, previewAttack, beginCombatOnly,
     postCombatTriggers, painNotes, chosenOf, COLOR_NAME, chosenFor, deckTribes, cardForTribe, instantSpeedFor, chainVeilState, useChainVeil, loyaltyState, useLoyalty, autoLoyalty, activateLoyalty, landcycleCard, transmuteCard, cycleLands, transmuteTargets, faceChoice, castBackFace, canCastBack, backFaceCost, faceCards,
     dealOpening, keepOpening, mullCost, podFocus, podAlive, podMonteCarlo, podMonteCarloPart, podMonteCarloMerge, podLog, turnSummary, eliminate, canAttack,
