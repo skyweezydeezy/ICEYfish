@@ -7,7 +7,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Agent of Treachery', 'Oko, Thief of Crowns', 'Avarice Totem', 'Aura Thief', 'Hideous Taskmaster', 'Captivating Vampire', 'Entrancing Melody', 'Thieving Skydiver', 'Aminatou, the Fateshifter', 'Slicer, Hired Muscle // Slicer, High-Speed Antagonist', 'Vampire Nighthawk', 'Bloodghast', 'Rhystic Study', 'Phyrexian Arena', 'Steal Enchantment', 'Control Magic', 'Serra Angel', 'Shivan Dragon', 'Llanowar Elves', 'Lightning Bolt', 'Sol Ring', 'Forest', 'Plains', 'Mountain', 'Island'];
+const NAMES = ['Coercive Recruiter', 'Agent of Treachery', 'Oko, Thief of Crowns', 'Avarice Totem', 'Aura Thief', 'Hideous Taskmaster', 'Captivating Vampire', 'Entrancing Melody', 'Thieving Skydiver', 'Aminatou, the Fateshifter', 'Slicer, Hired Muscle // Slicer, High-Speed Antagonist', 'Vampire Nighthawk', 'Bloodghast', 'Rhystic Study', 'Phyrexian Arena', 'Steal Enchantment', 'Control Magic', 'Serra Angel', 'Shivan Dragon', 'Llanowar Elves', 'Lightning Bolt', 'Sol Ring', 'Forest', 'Plains', 'Mountain', 'Island'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => find(n)));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -59,6 +59,12 @@ T('Agent of Treachery in a pod: the best permanent of ANY opponent is taken, fro
   const [a, b, c] = pod3(); lands(a, 7, 'Island'); putOn(b, 'Llanowar Elves'); const sd = putOn(c, 'Shivan Dragon'); const ag = inst(a, 'Agent of Treachery'); a.hand = [ag]; a.opp = b;
   G.castCard(a, ag);
   check('Shivan Dragon (player 3, not the focused opponent) is taken', a.battlefield.includes(sd) && sd.owner === c && !c.battlefield.includes(sd));
+});
+
+T('Coercive Recruiter (BUNDLE307): the creature it takes has haste, so it can attack the turn it is taken', () => {
+  const [g, b] = match2(); lands(g, 8, 'Mountain'); const sa = putOn(b, 'Serra Angel'); const cr = inst(g, 'Coercive Recruiter'); g.hand = [cr];
+  G.castCard(g, cr);
+  check('Serra Angel is on g\'s side and able to attack at once', g.battlefield.includes(sa) && G.canAttack(g, sa));
 });
 
 T('Hideous Taskmaster: their creature until end of turn, untapped, with haste, trample and annihilator; it goes home at the end step (summoning sick for its owner, whose turn comes next)', () => {
