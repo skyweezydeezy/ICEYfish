@@ -3346,6 +3346,7 @@
         if (/^until end of turn, target creature gains "when ~ dies, return it to the battlefield tapped under its owner's control with a \+1\/\+1 counter on it\."/i.test(line)) { NOSOLO(); continue; }          // Undying Malice: an answer to removal
         if (/^during your turn, you may play cards exiled with ~\. if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost/i.test(line)) { NOSOLO(); continue; }          // Valgavoth: needs another player's cards
         if (/^at the beginning of each player's upkeep, that player gains control of ~, untaps it, and puts a \+1\/\+1 counter on it\. it gains haste until end of turn/i.test(line)) { T5(['upkeep'], [{ type: 'alexios' }], { each: true }); rec.status = 'ok'; continue; }          // Alexios: the counter every upkeep; it does not change sides
+        if (/^at the beginning of each opponent's upkeep, you may have that player gain control of ~ until end of turn\. if you do, untap ~, goad it, and it can't be sacrificed this turn\. if you don't, convert it\.?$/i.test(line)) { T5(['upkeep'], [{ type: 'slicerGift' }], { each: true, oppOnly: true }); rec.status = 'ok'; continue; }          // ENG-COMBAT2: Slicer, Hired Muscle
         if (/^whenever ~ becomes untapped, you may pay \{2\}\. if you do, draw a card/i.test(line)) { a.keyCity = true; rec.status = 'ok'; continue; }          // Key to the City
         if ((mw = line.match(/^sacrifice an? (\w+): add \{([wubrgc])\}/i)) && !/^(creature|artifact|land|permanent|treasure|food|clue)$/i.test(mw[1])) { a.tribeAltar = { filter: singular(mw[1]).toLowerCase(), color: mw[2].toUpperCase() }; rec.status = 'ok'; continue; }          // Skirk Prospector
         if ((mw = line.match(/^outlast ((?:\{[^}]+\})+)/i))) { a.outlast = parseCost(mw[1]); rec.status = 'ok'; continue; }          // outlast: used when the creature stayed home
@@ -11608,6 +11609,14 @@
         }
         case 'returnEquipment': { const c = g.graveyard.filter(i => /\bEquipment\b/.test(i.card.type_line || '')).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (c) { g.graveyard.splice(g.graveyard.indexOf(c), 1); enterWithTriggers(g, c, {}, ev); ev.push({ type: 'note', text: `${c.card.name} returns to the battlefield`, source }); } break; }
         case 'throttle': g.throttleTurn = g.turn; break;
+        case 'slicerGift': {          // ENG-COMBAT2 Slicer, Hired Muscle: at an opponent's upkeep its owner MAY hand it over until end of turn; it untaps, is goaded (it must attack, and not the goader if another player is alive) and cannot be sacrificed
+          if (!source || !g.battlefield.includes(source)) break; const to = source._upkeepOf; source._upkeepOf = null; if (!to || to === g || g.dry) break;
+          const others = otherPlayers(g).filter(o => o !== to), want = isPod(g) && others.length > 0 && threatOf(to) <= Math.min(...otherPlayers(g).map(threatOf)) + 0.0001;          // the autopilot gifts it only in a pod, to the weakest player, who has to point it at someone else
+          const txt = `Give ${source.card.name} to ${plName(g, to)} until end of turn (it is goaded)`;
+          if ((g.ask ? decide(g, { kind: 'protect', options: [txt], def: want ? txt : null, optional: true, why: `${plName(g, to)}'s upkeep (declining converts it)`, source }) : (want ? txt : null)) == null) { transformPerm(g, source, ev, true); break; }          // "if you don't, convert it"
+          stealPerm(to, source, ev, true, g); source.tapped = false; goadMark(g, source); source.noSacTurn = turnSeq(g);
+          ev.push({ type: 'note', text: `${source.card.name}: ${plName(g, to)} gains control of it until end of turn; it untaps, is goaded and can't be sacrificed this turn`, source }); break;
+        }
         case 'alexios': if (source) { const to = source._upkeepOf; source._upkeepOf = null; if (to && to !== g && g.battlefield.includes(source)) { stealPerm(to, source, ev, false, g); addCounters(to, source, '+1/+1', 1, ev, source); source.tapped = false; source.sick = false; grantKw(g, source, ['haste']); break; }          // their upkeep: the other player gains control of it, and it grows on their side
           addCounters(g, source, '+1/+1', 1, ev, source); source.tapped = false; source.sick = false; grantKw(g, source, ['haste']); } break;
         case 'hallcreeper': if (source && g.battlefield.includes(source)) {                                  // Silent Hallcreeper: each mode once, counters, then a card, then a copy
@@ -17626,7 +17635,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ---------- Turn structure ----------
   function eachTrigger(g, kind, ev) {
     if (kind === 'combat' && g.tezEmblem && g.activeTurn !== false && !g.dry) tezCombat(g, ev);          // T-139 part 3: Tezzeret, Cruel Captain's emblem (the beginning of combat on your turn)
-    for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes(kind) && g.battlefield.includes(q)) fire(g, t, q, ev, null);
+    for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes(kind) && !t.oppOnly && g.battlefield.includes(q)) fire(g, t, q, ev, null);
   }
 
   // ---------- Symmetrical locks ----------
@@ -18072,6 +18081,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (bfInfo(g).noAttack) return false;          // Glacial Chasm
     if (p.card.a.maxSpeedOnly && (g.speed || 0) < 4) return false;          // Hazoret, Godseeker: not without max speed
     if (p.dunNoAtk) return false;          // Twisted Caverns
+    if (p.noAtkTurn != null && p.noAtkTurn === g.turn) return false;          // Endbringer: it can't attack this turn
     if (p.card.a.noAttackOwner && g.opp && (p.owner || g) === g.opp) return false;          // Alexios: it can't attack its owner (the player it would attack)
     if (p.card.a.tc2KetraGate && exileCount(g) < p.card.a.tc2KetraGate) return false;          // Ketramose: seven or more cards in exile
     if (g.noAttackSeq != null && g.noAttackSeq === turnSeq(g)) return false;          // Orim's Chant, kicked
@@ -18097,6 +18107,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry && g.opp) for (const { q, o: sg } of othersPerms(g)) if (q.card.a.citadelDragons && q.siegeMode === 'dragons') { const pool = g.battlefield.filter(x => isCreaturePerm(x) && !x.phased && targetable(g, x)); let t = pool.filter(x => !x.tapped).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (sg.ask && !sg.dry && pool.length) t = decide(sg, { kind: 'target', what: 'tapUntap', options: pool, def: t || null, optional: true, source: q }) || null; if (t && !tgtGo(sg, q, t, ev)) { const was = t.tapped; t.tapped = true; touch(g); if (!was) tapEvent(g, t, ev); ev.push({ type: 'note', text: `${q.card.name} (Dragons): ${was ? t.card.name + ' was already tapped' : t.card.name + ' is tapped'}`, source: q }); } }          // CT48: the Siege's controller chooses the creature (a person), through the target rules and tapEvent          // Citadel Siege
     for (const q of (tableHas(g, 'hasteAll') ? g.battlefield : NONE)) if (q.card.a.hasteAll && !q.tapped && g.battlefield.some(c => isCreaturePerm(c) && c.sick)) { q.tapped = true; g.battlefield.forEach(c => { if (isCreaturePerm(c)) c.sick = false; }); }          // Crashing Drawbridge
     for (const q of (tableHas(g, 'hasteGive') ? g.battlefield : NONE)) { const hg = q.card.a.hasteGive; if (hg && !q.tapped) { const t = g.battlefield.filter(c => isCreaturePerm(c) && c.sick && !c.tapped && powerOf(g, c) >= 2).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (t && canPay(hg.cost, allUnits(g).filter(u => u.src !== q))) { q.tapped = true; pay(g, hg.cost); t.sick = false; t.eotP = (t.eotP || 0) + hg.p; } } }          // Slayers' Stronghold
+    if (g.opp && !g.dry) stopAttackers(g, ev);          // the defender's Endbringer, at the beginning of combat (also in the preview a person sees before choosing attackers)
     if (!g.dry) hasteTaps(g, ev);          // Axgard Cavalry: here, at the beginning of combat, so the attack preview (previewAttack) sees the hasted creature too
     g._wonder = g.graveyard.some(i => i.card.a.wonderFly) && g.battlefield.some(q => q.asLand && landIs(g, q, 'Island'));
     g._anger = g.graveyard.some(i => i.card.a.angerHaste) && g.battlefield.some(q => q.asLand && landIs(g, q, 'Mountain'));
@@ -19679,6 +19690,18 @@ g.actSeq = (g.actSeq || 0) + 1;
     return res;
   }
 
+  // Endbringer on the defending side ({C}, {T}: target creature can't attack or block this turn): at the beginning of combat it stops the biggest attacker (power 3 or more).
+  // A seated defender is asked (the autopilot's choice is the default). Its own turn is preAttack: it stops the blocker that would stop the most.
+  function stopAttackers(g, ev) {
+    const d = g.opp; if (!d || !tableHas(d, 'noBlockAb')) return;
+    for (const p of d.battlefield.slice()) {
+      const e = p.card.a.noBlockAb; if (!e || p.tapped || (p.sick && isCreaturePerm(p) && !hasKw(d, p, 'haste')) || !canPay(e.cost, allUnits(d).filter(u => u.src !== p))) continue;
+      const big = g.battlefield.filter(q => canAttack(g, q) && targetable(g, q)).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (!big || powerOf(g, big) < 3) return;
+      if (!askUse(d, `${p.card.name}: ${big.card.name} can't attack this turn`, `${big.card.name} would attack you`, p, big)) continue;
+      p.tapped = true; pay(d, e.cost); big.noAtkTurn = g.turn; touch(g); touch(d);
+      ev.push({ type: 'note', text: `${p.card.name}: ${big.card.name} can't attack this turn`, source: p });
+    }
+  }
   // Before attacking in a match: "can't be blocked this turn" abilities (Rogue's Passage, Merfolk Sovereign, Kumena, Deekah, Departed Deckhand)
   // on the biggest attacker a blocker could stop, Endbringer on the blocker that would stop the most, Pemmin's Aura's flying.
   function preAttack(g, cands, ev) {
