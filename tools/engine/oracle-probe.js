@@ -45,7 +45,7 @@ function setup(deck, seed) {
   for (const n of ['Sol Ring', 'Phyrexian Arena', 'Serra Angel']) put(b, n);
   put(g, 'Grizzly Bears');
   const gy = (who, name) => { const c = deck.unique.find(x => x.name === name); if (c) who.graveyard.push({ iid: who.nextIid++, card: c }); };
-  gy(g, 'Llanowar Elves'); gy(b, 'Llanowar Elves');
+  gy(g, 'Llanowar Elves'); gy(b, 'Llanowar Elves'); gy(g, 'Serra Angel');          // a second creature card in our graveyard: collect evidence 3 can be paid (Forensic Researcher)
   b.battlefield.forEach(p => { p.sick = false; p.enteredTurn = 1; });
   refresh(); g.library = g.library.slice(0, 40);
   return { g, b, refresh };
@@ -73,7 +73,7 @@ function probe(card) {
     all.push(...arr(ev));
     const after = snap(g, b);
     const moved = Object.keys(before).filter(k => before[k] !== after[k]);
-    const perm = g.battlefield.find(p => p.card === mine || p.inst === inst);
+    let perm = g.battlefield.find(p => p.card === mine || p.inst === inst);
     res.cast = perm || g.graveyard.some(x => x.card === mine) || g.exile.some(x => x.card === mine) ? 'resolved' : 'did-not-resolve';
     res.moved = moved.map(k => k + ' ' + before[k] + '->' + after[k]);
     // phase 2: every activated ability on the menu, then every loyalty ability
@@ -83,6 +83,7 @@ function probe(card) {
         const menu = G.abilityMenu(g, perm);
         for (let i = 0; i < menu.length; i++) {
           refresh(); perm.tapped = false; perm.sick = false; g.floating = [];
+          if (!g.battlefield.includes(perm)) { const np = G.enterWithTriggers(g, { iid: g.nextIid++, card: perm.card }, {}, []); if (np) { perm = np; refresh(); } }          // the last ability sacrificed it (Goblin Cratermaker): a fresh copy for the next one
           const m = G.abilityMenu(g, perm)[i]; if (!m || !m.ok) { res.abilities.push({ i, label: m ? m.label : '?', cost: m && m.cost, ok: false, why: m && m.why }); continue; }
           let e2 = null; try { e2 = G.useAbility(g, perm, i); } catch (e) { res.abilities.push({ i, label: m.label, ok: true, error: String(e && e.message || e).slice(0, 100) }); continue; }
           ran++; res.abilities.push({ i, label: m.label, cost: m.cost, ok: true, ran: true }); all.push(...arr(e2));
@@ -126,7 +127,7 @@ function probe(card) {
       else if (/^(•|\+ \{|choose |escalate|strive|harmonize|transmute|multikicker|x can't be|cast ~ only|~ costs \{[^}]+\} (less|more) to cast|spell mastery|ferocious|revolt)/i.test(raw)) v = hit ? 'EXECUTED' : 'WAIT';          // a mode that was not chosen, an alternative or additional cost, a cast restriction
       else if (/ \/\/ /.test(name)) v = 'WAIT';          // the other face of a split / adventure / modal card is not the one that was cast
       else if (notHit && /condition/.test(notHit.e.why)) v = 'COND';          // a trigger whose "if" was not true on the probe's board
-      else if (/^counter (target|it|that)\b|^change the target|^exile any number of target spells/i.test(raw)) v = 'WAIT';          // needs another spell on the stack
+      else if (/^counter (target|it|that)\b|^change the target|^exile any number of target spells|^gain control of target (noncreature )?spell/i.test(raw)) v = 'WAIT';          // needs another spell on the stack
       else if (nowTrig) v = 'SILENT';
       else if (isSpell && !keyw && !waits && !/^(flashback|kicker|buyback|cycling|storm|cascade|convoke|delve|escape|overload|entwine|casualty|replicate|retrace|madness|miracle|foretell|jump-start|splice|flash|aftermath|rebound|affinity|echo|evoke|prototype|bargain|spree|offspring|gift|squad|exploit|cleave|disturb|ward|partner|companion|suspend)\b/i.test(r.text)) v = 'SILENT';
       else if (waits) v = 'WAIT';

@@ -67,7 +67,7 @@ T('counters', () => { const { g: a, b } = fresh(); b.hand.push(inst(b, 'Wash Awa
   const { g: o, b: q } = fresh(); q.hand.push(inst(q, 'Not of This World')); lands(q, 7, 'Island'); cast(o, 'Grave Titan', 6); check('...and never as a counter for a spell that targets nothing of theirs', has(o, 'Grave Titan')); });
 
 // ---- Tishana's Tidebinder, Mindslaver, Aminatou
-T('tidebinder', () => { const { g: a, b } = fresh(); const ba = putOn(b, 'Blood Artist'); const el = putOn(b, 'Serra Angel'); const tb = putOn(a, "Tishana's Tidebinder");
+T('tidebinder', () => { const { g: a, b } = fresh(); const ba = putOn(b, 'Blood Artist'); const el = putOn(b, 'Serra Angel'); a._abilCtr = { source: ba, done: false }; const tb = putOn(a, "Tishana's Tidebinder"); a._abilCtr = null;          // ENG-RESP1: it blanks the permanent whose ability it counters (cast in response to that ability), not a free pick
   check("Tishana's Tidebinder: their best creature with abilities (Blood Artist) loses them", ba.card.a.triggers.length === 0 && ba.origCard);
   const l0 = a.life; gone(b, el); check('...so a creature dying drains nothing', a.life === l0);
   gone(a, tb); check('...and it is itself again when the Tidebinder leaves', ba.card.a.triggers.length > 0 && ba.card.name === 'Blood Artist'); });
