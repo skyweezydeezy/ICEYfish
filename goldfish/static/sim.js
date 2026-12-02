@@ -15032,7 +15032,7 @@
     const mv = mistriseHold(g, inst);          // Mistrise Village is kept out of the payment of a spell it should protect
     const item = { kind: 'spell', controller: g, source: inst, inst, seq: stackDepth(g) };
     tableStack(g).push(item);          // on the stack while it is cast and resolves (a rehearsal's copy gets its own empty stack: cloneState)
-    try { const r = castCard0(g, inst, force); if (g._lootOwed) tc5LootFlush(g, r || []); if (r && g._silEv) { r.unshift(...g._silEv); } return r; } finally { g._castDepth--; if (topCast) g._castOpen = g._castTop = null; inst._phyPick = null; inst.xZero = false; inst._counterTop = false; inst._counterPick = null; { const st = tableStack(g), at = st.lastIndexOf(item); if (at >= 0) st.splice(at, 1); } g._silEv = null; g._payFor = prev; if (mv && mv._hold) { mv._hold = false; mv.tapped = false; } }
+    try { const r = castCard0(g, inst, force); if (r && inst.tinyStash && !g.dry) inst.tinyStash = false; /* review #10: cast, so no longer stashed */ if (g._lootOwed) tc5LootFlush(g, r || []); if (r && g._silEv) { r.unshift(...g._silEv); } return r; } finally { g._castDepth--; if (topCast) g._castOpen = g._castTop = null; inst._phyPick = null; inst.xZero = false; inst._counterTop = false; inst._counterPick = null; { const st = tableStack(g), at = st.lastIndexOf(item); if (at >= 0) st.splice(at, 1); } g._silEv = null; g._payFor = prev; if (mv && mv._hold) { mv._hold = false; mv.tapped = false; } }
   }
   function silenceFirst(g, inst) {
     if (!g.opp || g.dry || inst.card.a.silence) return;
@@ -21211,7 +21211,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function castBlocked(g, inst, W) {
     if (inst.exCtr && tc2ExileRevoke(g, inst)) return blk(W, 'the permanent that exiled it is gone');          // Grolnok, Haldan, Evelyn: the source is gone
     const a = inst.card.a; if (a.isLand) return false;
-    if (inst.tinyStash && g.activeTurn === false) return blk(W, 'Tinybones: stashed cards can only be played during your turn');          // Tinybones (NL-ST)
+    if (inst.tinyStash && g.hand.includes(inst) && g.activeTurn === false) return blk(W, 'Tinybones: stashed cards can only be played during your turn');          // Tinybones (NL-ST)
     if (g.nameBan && g.nameBan.length && g.nameBan.some(x => x.name === inst.card.name && x.by.turn === x.turn)) return blk(W, 'Reflector Mage: not that name until its controller\'s next turn');          // Reflector Mage: not that name until its controller's next turn
     if (g.hand.includes(inst) && handBan(g)) return blk(W, 'you cannot cast spells from your hand');
     if (inst.noctisCast && g.graveyard.includes(inst) && (g.life <= 3 || !g.battlefield.some(q => q.card.a.noctis && !q.phased))) return blk(W, 'Noctis: you need 3 life to pay and Noctis must still be here');          // Noctis: the 3 life is part of the cost, checked for every cast (and Noctis must still be here)

@@ -181,6 +181,22 @@ T('Teferi, Temporal Archmage: -10 emblem lets every planeswalker activate on the
   check('Teferi, Temporal Archmage starts in the command zone as a commander', g.command.some(i => i.card.name === 'Teferi, Temporal Archmage'), g.command.map(i => i.card.name).join());
 });
 
+T('review #9: with the Temporal Archmage emblem a seated person gets other-turn menu entries for every walker (decide.otherTurnWalkers)', () => {
+  const s = duel(); lands(s.a, 6, 'Island'); const c = putOn(s.a, 'Chandra, Torch of Defiance'); c.loyalty = 4; s.a.activeTurn = false; s.b.activeTurn = true;
+  check('control: no emblem, no walkers offered', X.D.otherTurnWalkers(s.a, s.b).length === 0);
+  s.a.pwAnyTurn = true; const w = X.D.otherTurnWalkers(s.a, s.b);
+  check('emblem: Chandra is offered on their turn', w.length === 1 && w[0] === c, w.map(p => p.card.name).join());
+});
+T('review #10: a card cast out of the Tinybones stash is no longer blocked off-turn', () => {
+  const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 2, 'Swamp'); lands(s.a, 5, 'Island'); putOn(s.a, 'Tinybones, Bauble Burglar');
+  const ang = inst(s.b, 'Serra Angel'); s.b.hand.push(ang); X.cast(s.a, 'Hymn to Tourach'); const c = s.a.hand.find(i => i.card.name === 'Serra Angel');
+  check('stashed and blocked on their turn', !!c && c.tinyStash === true && (s.a.activeTurn = false, !!G.castBlocked(s.a, c)));
+  s.a.activeTurn = true; G.castCard(s.a, c); check('cast: the flag is cleared', c.tinyStash === false, String(c.tinyStash));
+  s.a.battlefield = s.a.battlefield.filter(p => p.card.name !== 'Serra Angel'); s.a.graveyard.push(c); s.a.hand.push(c); s.a.graveyard.pop(); s.a.activeTurn = false;
+  check('back in hand off-turn: not blocked by Tinybones', !G.castBlocked(s.a, c), String(G.castBlocked(s.a, c)));
+  const d = inst(s.b, 'Serra Angel'); d.tinyStash = true; s.a.graveyard.push(d); s.a.activeTurn = false;
+  check('a stale flag in the graveyard does not block', !G.castBlocked(s.a, d), String(G.castBlocked(s.a, d)));
+});
 // ---- a seated person chooses the targets
 const offered = (g, fn, kinds) => { const seen = []; X.seated(g, (d) => { if (!kinds || kinds.includes(d.kind)) seen.push({ kind: d.kind, opts: (d.options || []).map(o => o && o.card ? o.card.name : String(o)) }); return d.kind === 'target' ? d.options[0] : undefined; }, fn); return seen; };
 T('a seated person chooses the target of Steal Enchantment, Steelbane Hydra, Tidespout Tyrant, Thief of Existence', () => {
