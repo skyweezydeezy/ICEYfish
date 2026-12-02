@@ -61,6 +61,14 @@ T('Ram Through: my creature deals damage equal to its power to theirs (one-way);
   { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 2, 'Forest'); const me = putOn(s.a, 'Wurmcoil Engine'); const t = putOn(s.b, 'Memnite'); const life = s.b.life; X.seated(s.a, d => (d.kind === 'target' ? (d.what === 'bitten' ? t : me) : undefined), () => { cast(s.a, 'Ram Through', true); });
     check('no trample (Wurmcoil Engine): the player takes nothing', !s.b.battlefield.includes(t) && s.b.life === life, 'life ' + life + '->' + s.b.life); }
 });
+T('Ram Through (review #8): a person taking every default gets the autopilot\'s game (no pointless fight); choosing a fighter still bites', () => {
+  { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 2, 'Forest'); const me = putOn(s.a, 'Memnite'); const t = putOn(s.b, 'Shivan Dragon'); cast(s.a, 'Ram Through', true);
+    check('autopilot: a 1/1 against a 5/5 does nothing', !(t.dmg > 0) && !(me.dmg > 0), 'dmg ' + t.dmg); }
+  { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 2, 'Forest'); const me = putOn(s.a, 'Memnite'); const t = putOn(s.b, 'Shivan Dragon'); X.seated(s.a, null, () => { cast(s.a, 'Ram Through', true); });
+    check('person on every default: the same (no damage dealt)', !(t.dmg > 0) && s.b.battlefield.includes(t) && s.a.battlefield.includes(me), 'dmg ' + t.dmg); }
+  { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 2, 'Forest'); const me = putOn(s.a, 'Memnite'); const t = putOn(s.b, 'Shivan Dragon'); X.seated(s.a, d => (d.kind === 'target' ? (d.what === 'bitten' ? t : me) : undefined), () => { cast(s.a, 'Ram Through', true); });
+    check('person who picks the 1/1: it deals 1', t.dmg === 1, 'dmg ' + t.dmg); }
+});
 T('Overwhelming Splendor: their creatures lose abilities and are 1/1; they cannot activate non-mana abilities', () => {
   const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 3, 'Island'); const t = putOn(s.b, 'Serra Angel'); const w = putOn(s.b, 'Wurmcoil Engine'); const mine = putOn(s.a, 'Serra Angel');
   const before = [G.powerOf(s.b, t), G.powerOf(s.b, w)]; cast(s.a, 'Overwhelming Splendor', true);
