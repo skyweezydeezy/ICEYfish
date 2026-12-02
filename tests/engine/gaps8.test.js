@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Falco Spara, Pactweaver', 'Diamond City', 'Protection Magic', 'Singer of Swift Rivers', 'Titan of Industry', 'Lightning Bolt', 'Doom Blade', 'Serra Angel', 'Llanowar Elves', 'Wrath of God', 'Mountain', 'Island', 'Forest', 'Swamp', 'Plains'];
+const NAMES = ['Falco Spara, Pactweaver', 'Diamond City', 'Protection Magic', 'Singer of Swift Rivers', 'Titan of Industry', 'Lightning Bolt', 'Doom Blade', 'Serra Angel', 'Llanowar Elves', 'Wrath of God', 'Goliath Paladin', 'Safana, Calimport Cutthroat', 'Mountain', 'Island', 'Forest', 'Swamp', 'Plains'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(find));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -71,5 +71,39 @@ T('1 Falco Spara: a person can pay its counter cost with its own shield counter 
   check('the autopilot keeps its only (shield) counter: Falco still has it', sh(g2.battlefield.find(q => q.card.name.startsWith('Falco'))) === 1);
   g.ask = () => undefined; G.playTop(g, 'counter'); g.ask = null; G.flushLeaves(g, []);
   check('a person casting from the top with it: the counter is spent', sh(f) === 0 && g.library[0].card.name !== 'Lightning Bolt', sh(f) + ' ' + g.library[0].card.name);
+});
+
+// ---- 2 dungeons: the real Undercity
+const texts = ev => ev.filter(e => e && e.text).map(e => e.text);
+T('2 the Undercity is the nine-room dungeon; the autopilot walks the first listed branch to the Throne and the dungeon completes', () => {
+  const g = bare(); g.initiative = true; const ev = []; const rooms = [];
+  for (let i = 0; i < 5; i++) { const e = []; G.ventureDungeon(g, e, null, 'Undercity'); rooms.push(...texts(e).filter(t => /^Dungeon: Undercity/.test(t)).map(t => t.replace(/^Dungeon: Undercity, room (\d+) of 9: ([^(]+) .*/, '$1 $2'))); }
+  check('Secret Entrance, Forge, Trap, Archives, Throne of the Dead Three', rooms.join(' | ') === '1 Secret Entrance | 2 Forge | 4 Trap | 7 Archives | 9 Throne of the Dead Three', rooms.join(' | '));
+  check('the dungeon is completed once and the marker cleared', g.dungeonsDone === 1 && !g.dunU && g.dungeonsList.includes('Undercity'), g.dungeonsDone);
+});
+T('2 a seated person chooses the Undercity path (Lost Well, Stash, Catacombs) and every room does what it says', () => {
+  const g = bare(); const el = putOn(g, 'Llanowar Elves'); g.library.unshift(inst(g, 'Plains')); const path = ['room:2', 'room:5', 'room:7']; const asked = [];
+  g.ask = (gg, d) => { if (d.kind === 'mode') { asked.push(d.title); const want = path[asked.length - 1]; return d.options.find(o => o.mode === want) || undefined; } };
+  const n0 = g.battlefield.length, h0 = g.hand.length;
+  G.ventureDungeon(g, [], null, 'Undercity'); check('Secret Entrance puts a basic land in hand', g.hand.length === h0 + 1, g.hand.length);
+  G.ventureDungeon(g, [], null, 'Undercity'); check('the person is asked which room next, and goes to Lost Well', g.dunU && g.dunU.room === 2, JSON.stringify(g.dunU));
+  G.ventureDungeon(g, [], null, 'Undercity'); check('Stash makes a Treasure', g.battlefield.some(q => q.card.name === 'Treasure'));
+  G.ventureDungeon(g, [], null, 'Undercity'); const sk = g.battlefield.find(q => q.card.name === 'Skeleton');
+  check('Catacombs makes a 4/1 Skeleton with menace', !!sk && G.powerOf(g, sk) === 4 && G.toughnessOf(g, sk) === 1 && G.hasKw(g, sk, 'menace'), sk && G.powerOf(g, sk));
+  g.ask = null;
+});
+T('2 Forge puts two +1/+1 counters, Trap takes 5 life, Arena goads, the Throne puts a creature in with three counters and hexproof until your next turn', () => {
+  const { a, b } = duel(); const el = putOn(a, 'Llanowar Elves'); const foe = putOn(b, 'Llanowar Elves'); const life = b.life;
+  const go = room => { a.dunU = { name: 'Undercity', room: room - 1 }; a.dunU.room = room; };
+  a.dunU = { name: 'Undercity', room: 0 }; G.ventureDungeon(a, [], null, 'Undercity');          // Forge
+  check('Forge: two +1/+1 counters on a creature', a.battlefield.some(q => (q.counters || 0) === 2), a.battlefield.map(q => q.counters).join());
+  a.dunU = { name: 'Undercity', room: 1 }; G.ventureDungeon(a, [], null, 'Undercity');          // Trap
+  check('Trap: the opponent loses 5 life', b.life === life - 5, b.life);
+  a.dunU = { name: 'Undercity', room: 2 }; G.ventureDungeon(a, [], null, 'Undercity');          // Lost Well (first branch from room 2 is 4: Arena)
+  check('moving on from Lost Well enters the Arena: the opponent\'s creature is goaded', foe.goaded != null, foe.goaded);
+  a.library.unshift(inst(a, 'Serra Angel')); a.dunU = { name: 'Undercity', room: 6 }; G.ventureDungeon(a, [], null, 'Undercity');          // Archives is room 7: its next is 9
+  a.library.unshift(inst(a, 'Serra Angel')); a.dunU = { name: 'Undercity', room: 7 }; G.ventureDungeon(a, [], null, 'Undercity');
+  const an = a.battlefield.find(q => q.card.name === 'Serra Angel');
+  check('Throne: Serra Angel enters with three +1/+1 counters and hexproof', !!an && an.counters === 3 && G.hasKw(a, an, 'hexproof'), an && an.counters);
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

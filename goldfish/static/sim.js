@@ -13303,19 +13303,11 @@
     }
   }
   // Initiative: venture into the Undercity each upkeep (a simplified path: land, counters, Treasure, card, Skeleton, then the best creature of the top ten)
+  // GAPS8: the Undercity is the real nine-room dungeon (UNDERCITY below), entered by the initiative; a person chooses the path, the autopilot takes the first listed branch.
+  // g.undercity counts the ventures made (kept for the tests and the log), g.dunU = { room } is where the Undercity marker is.
   function venture(g, ev, source) {
     if (g.dry) return;
-    const room = g.undercity || 0; g.undercity = (room + 1) % 6; if (room === 5) dungeonCompleted(g, ev, 'Undercity', source);          // the last room: a dungeon completed (Caves of Chaos Adventurer)
-    switch (room) {
-      case 0: applyEffects(g, [{ type: 'ramp', bf: 0, hand: 1, tapped: false, basicOnly: true }], source, ev, null); break;                              // Secret Entrance
-      case 1: { const t = bestCreature(g); if (t) addCounters(g, t, '+1/+1', 2, ev, source); break; }                                                     // Forge
-      case 2: createTokens(g, { type: 'token', n: 1, tapped: false, creature: false, name: 'Treasure', artifact: true }, 1, ev, source); break;          // Stash
-      case 3: if (g.library.length) draw(g, 1, ev); break;                                                                                                // Archives
-      case 4: createTokens(g, { type: 'token', n: 1, creature: true, p: 4, t: 1, colors: ['B'], subtypes: ['Skeleton'], keywords: ['menace'], artifact: false, name: 'Skeleton' }, 1, ev, source); break;          // Catacombs
-      default: { const top = g.library.slice(0, 10).filter(i => i.card.a.isCreature).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0];    // Throne of the Dead Three
-        if (top) { g.library.splice(g.library.indexOf(top), 1); const np = enterWithTriggers(g, top, {}, ev); addCounters(g, np, '+1/+1', 3, ev, source); } }
-    }
-    ev.push({ type: 'note', text: `Undercity: room ${room + 1} of 6 (simplified)`, source });
+    g.undercity = (g.undercity || 0) + 1; ventureDungeon(g, ev, source, 'Undercity');
   }
   // ENG-DUNGEON: the real dungeons (CR 309). "Venture into the dungeon" = enter the first room of a dungeon you choose, or advance to the next room; the bottom room's ability resolves and the dungeon is completed
   // (state action CR 309.7, so a new venture starts a new dungeon). One dungeon at a time per player: g.dun = { name, room }. The initiative's Undercity stays the simplified path above (venture()); it also reports its completion here.
@@ -13334,7 +13326,14 @@
       { n: 'Oubliette', t: 'Discard a card and sacrifice an artifact, a creature, and a land.', next: [3] }, { n: 'Sandfall Cell', t: 'Each player loses 2 life unless they sacrifice an artifact, a creature, or a land.', next: [4] },
       { n: 'Cradle of the Death God', t: 'Create The Atropal, a legendary 4/4 black God Horror creature token with deathtouch.', next: [] }],
   };
-  const DUNGEON_NAMES = Object.keys(DUNGEONS);
+  const DUNGEON_NAMES = Object.keys(DUNGEONS);          // (before Undercity is added)
+  const UNDERCITY = [          // CR 309: the initiative's dungeon (not a choice of "venture into the dungeon")
+    { n: 'Secret Entrance', t: 'Search your library for a basic land card, reveal it, put it into your hand, then shuffle.', next: [1, 2] }, { n: 'Forge', t: 'Put two +1/+1 counters on target creature.', next: [3, 4] },
+    { n: 'Lost Well', t: 'Scry 2.', next: [4, 5] }, { n: 'Trap', t: 'Target player loses 5 life.', next: [6] }, { n: 'Arena', t: 'Goad target creature.', next: [6, 7] },
+    { n: 'Stash', t: 'Create a Treasure token.', next: [7] }, { n: 'Archives', t: 'Draw a card.', next: [8] },
+    { n: 'Catacombs', t: 'Create a 4/1 black Skeleton creature token with menace.', next: [8] },
+    { n: 'Throne of the Dead Three', t: 'Reveal the top ten cards of your library. Put a creature card from among them onto the battlefield with three +1/+1 counters on it. It gains hexproof until your next turn. Then shuffle.', next: [] }];
+  DUNGEONS['Undercity'] = UNDERCITY;          // DUNGEON_NAMES (taken before this line) stays the three dungeons a "venture into the dungeon" can choose
   const dunNote = (ev, source, text) => ev.push({ type: 'note', text, source: source || null });
   // sacrifice one permanent of a kind (an artifact, a creature, a land): a person chooses, the autopilot gives up the cheapest
   function dunSacrifice(g, ev, source, kind) {
@@ -13388,6 +13387,19 @@
         if (g.ask && !g.dry) { const labs = cs.map(i => 'Cast ' + i.card.name + ' for free'); const r = decide(g, { kind: 'protect', options: labs, def: labs[0], optional: true, why: "Mad Wizard's Lair: cast one of the revealed cards without paying its mana cost", source }); pick = r == null ? null : cs[labs.indexOf(r)] || cs[0]; }
         if (pick && g.hand.includes(pick)) { pick.freeCast = true; try { const ce = castCard(g, pick, true); if (ce) ev.push({ type: 'note', text: `${pick.card.name} is cast for free (Mad Wizard's Lair)`, source }, ...ce); } finally { pick.freeCast = false; } }
         break; }
+      case 'Secret Entrance': applyEffects(g, [{ type: 'ramp', bf: 0, hand: 1, tapped: false, basicOnly: true }], source, ev, null); break;
+      case 'Forge': { const t = dunTarget(g, ev, source, true); if (t) addCounters(g, t, '+1/+1', 2, ev, source); break; }
+      case 'Lost Well': scry(g, 2, ev, source); break;
+      case 'Trap': { const os = otherPlayers(g); let o = os[0] || null; if (g.ask && !g.dry && os.length > 1) { const r = decide(g, { kind: 'player', options: os, def: o, why: 'Trap: target player loses 5 life', source }); if (r && os.includes(r)) o = r; }
+        if (o && isPod(g)) { o.life -= shieldPlayer(o, 5, true); checkKill(g, ev); dunNote(ev, source, 'Trap: a player loses 5 life'); } else damageOpp(g, 5, ev, source, false, true); break; }
+      case 'Arena': applyEffects(g, [{ type: 'goad' }], source, ev, null); break;
+      case 'Stash': createTokens(g, { type: 'token', n: 1, tapped: false, creature: false, name: 'Treasure', artifact: true }, 1, ev, source); break;
+      case 'Archives': if (g.library.length) draw(g, 1, ev); break;
+      case 'Catacombs': createTokens(g, Object.assign({}, gen, { p: 4, t: 1, colors: ['B'], subtypes: ['Skeleton'], keywords: ['menace'], name: 'Skeleton' }), 1, ev, source); break;
+      case 'Throne of the Dead Three': { const top = g.library.slice(0, 10).filter(i => i.card.a.isCreature); let pick = top.slice().sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0];
+        if (g.ask && !g.dry && top.length) pick = decide(g, { kind: 'search', options: top, def: pick, f: { filters: ['creature'], dest: 'battlefield' }, source }) || pick;
+        if (pick) { g.library.splice(g.library.indexOf(pick), 1); const np = enterWithTriggers(g, pick, {}, ev); if (np) { addCounters(g, np, '+1/+1', 3, ev, source); np.kwUntil = Object.assign({}, np.kwUntil, { hexproof: g.turn + 1 }); touch(g); } }
+        shuffle(g.library, g.rnd); dunNote(ev, source, `Throne of the Dead Three: ${pick ? pick.card.name + ' enters with three +1/+1 counters and hexproof until your next turn' : 'no creature among the top ten'}`); break; }
       case 'Trapped Entry': g.life -= 1; checkDeath(g, ev); dunNote(ev, source, 'Dungeon: you lose 1 life'); damageOpp(g, 1, ev, source, false, true); break;
       case 'Veils of Fear': dunUnless(g, ev, source, 2, 'discard'); break;
       case 'Oubliette': discardWorst(g, ev, null); for (const k of ['artifact', 'creature', 'land']) dunSacrifice(g, ev, source, k); break;
@@ -13407,9 +13419,10 @@
       fire(h, t, q, ev, null);
     }
   }
-  function ventureDungeon(g, ev, source) {
+  function ventureDungeon(g, ev, source, forced) {
     if (g.dry) return;
-    let dn = g.dun;
+    let dn = forced ? g.dunU : g.dun;          // GAPS8: the Undercity (forced by the initiative) has its own marker, beside any other dungeon
+    if (!dn && forced) dn = g.dunU = { name: forced, room: -1 };
     if (!dn) {
       const done = g.dungeonsList || [], order = DUNGEON_NAMES.filter(n => !done.includes(n)).concat(DUNGEON_NAMES.filter(n => done.includes(n)));          // the autopilot takes the first it has not finished: Lost Mine, Mad Mage, Tomb
       let name = order[0];
@@ -13425,7 +13438,7 @@
     const rm = rooms[next];
     dunNote(ev, source, `Dungeon: ${dn.name}, room ${next + 1} of ${rooms.length}: ${rm.n} (${rm.t})`);
     dunRoom(g, rm.n, ev, source);
-    if (!rm.next.length) { g.dun = null; dungeonCompleted(g, ev, dn.name, source); }
+    if (!rm.next.length) { if (forced) g.dunU = null; else g.dun = null; dungeonCompleted(g, ev, dn.name, source); }
   }
   // creature cards put into a graveyard from anywhere ("one or more", once per batch; Sefris of the Hidden Ways): the owner's permanents with a 'creatureToYard' trigger
   function creatureYard(g, ev) { if (g.dry || !tableHas(g, 'creatureToYard')) return; for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('creatureToYard')) fire(g, t, q, ev, null); }
