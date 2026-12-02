@@ -4,7 +4,12 @@
     {
       "v": 310,
       "lines": [
-        "Mind into Matter now does both halves: it draws X cards, then you may put a permanent card with mana value X or less from your hand onto the battlefield tapped (you choose which card, or none)."
+        "Mind into Matter now does both halves: it draws X cards, then you may choose a permanent card with mana value X or less from your hand to put onto the battlefield tapped.",
+        "The new Q & A deck is built in, and its cards (Q, Quantum Riddler, Fable of the Mirror-Breaker, Faebloom Trick) play out in every mode.",
+        "Many more cards now work the same in Practice, Duel, Pod and Play a friend: Titan of Industry (choose two), Summon: Magus Sisters, Sheoldred, Urabrask and Jin-Gitaxias chapters, Elesh Norn, Portent, Falco Spara, the Undercity rooms and more.",
+        "Filter lands pay the right colors: Mountain plus Darkwater Catacombs can pay {U}{B}, and a lone Catacombs makes no mana. Land cards that say \"reveal a Forest or Island\" now show the reveal.",
+        "Pod fixes: a removal spell finds a target on any opponent, and a controlled turn between two people stays in sync on both devices.",
+        "Mana Pool: saved decks have a \"Buy on Mana Pool\" button and card viewers show the Mana Pool partner badge. Card Kingdom links are gone."
       ]
     },
     {
