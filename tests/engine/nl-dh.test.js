@@ -1,6 +1,6 @@
 // NL-DH (TEACH task): the neutral-queue lines of cards named D, E, F, G, H are played in a linked 1v1 (and a Pod where it matters).
 // Each test casts or activates the card and checks the real state change, not just that a rule matched. Method: docs/agents/ct53.md, oracle log: tools/engine/oracle-probe.js.
-const NAMES = ['Deceiver Exarch', 'Fire // Ice', 'Dispatch', 'Decisive Denial', 'Eldritch Immunity', 'Entrancing Melody', 'Fiend Hunter', 'Firestorm', 'Fury', 'Hideous Taskmaster', 'Darksteel Mutation', 'Dire Fleet Daredevil', 'Fractured Identity', 'Flash Photography', 'Force of Vigor', 'Fracture', 'Doom Blade', 'Mind Stone', 'Dimensional Infiltrator', 'Dosan the Falling Leaf', 'Disrupting Shoal', 'Dawnbreak Reclaimer', 'Gix, Yawgmoth Praetor', "Herald's Horn", 'Eiganjo Castle', 'Eiganjo, Seat of the Empire', 'Ghyrson Starn, Kelermorph', 'Gisa, the Hellraiser', 'Gleaming Splendor', "God-Pharaoh's Statue", 'High-Speed Hoverbike', 'Hydroelectric Specimen // Hydroelectric Laboratory', 'Frodo, Adventurous Hobbit', 'Glóin, Dwarf Emissary', 'Treasure Map', 'Brainstorm', 'Mulldrifter', 'Lightning Bolt', 'Shock', 'Cancel', 'Mother of Runes', 'Giant Growth', 'Grave Titan', 'Rhystic Study'];
+const NAMES = ['Deceiver Exarch', 'Fire // Ice', 'Dispatch', 'Decisive Denial', 'Eldritch Immunity', 'Entrancing Melody', 'Fiend Hunter', 'Firestorm', 'Fury', 'Hideous Taskmaster', 'Darksteel Mutation', 'Dire Fleet Daredevil', 'Fractured Identity', 'Flash Photography', 'Force of Vigor', 'Fracture', 'Doom Blade', 'Mind Stone', 'Dimensional Infiltrator', 'Dosan the Falling Leaf', 'Disrupting Shoal', 'Dawnbreak Reclaimer', 'Gix, Yawgmoth Praetor', "Herald's Horn", 'Eiganjo Castle', 'Eiganjo, Seat of the Empire', 'Ghyrson Starn, Kelermorph', 'Gisa, the Hellraiser', 'Gleaming Splendor', "God-Pharaoh's Statue", 'High-Speed Hoverbike', 'Hydroelectric Specimen // Hydroelectric Laboratory', 'Frodo, Adventurous Hobbit', 'Glóin, Dwarf Emissary', 'Treasure Map', 'Brainstorm', 'Mulldrifter', 'Lightning Bolt', 'Shock', 'Cancel', 'Mother of Runes', 'Giant Growth', 'Grave Titan', 'Rhystic Study', 'Wear // Tear', 'Sol Ring', 'Plains', 'Swamp', 'Forest', 'Polukranos, Unchained'];
 const X = require('./ct51-lib.js')(NAMES);
 const { G, D, check, inst, putOn, lands, T, duel, seated, cast } = X;
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -297,4 +297,32 @@ T('Gix (autopilot): discards its least useful cards at 7 mana and plays their to
   const s = duel(); s.a.activeTurn = true; s.a.combatDone = false; lands(s.a, 7, 'Swamp'); putOn(s.a, 'Gix, Yawgmoth Praetor'); for (let k = 0; k < 3; k++) s.a.hand.push(inst(s.a, 'Giant Growth')); const lib0 = s.b.library.length; G.castPhase(s.a);
   check('the autopilot used Gix: their library lost cards and my graveyard gained the discards', s.b.library.length < lib0 && s.a.graveyard.length >= 2, 'lib ' + (lib0 - s.b.library.length) + ' gy ' + s.a.graveyard.length);
 });
+
+// ---- FIX-ACDH #4: Eiganjo's shield on a third player's legendary creature ends with the turn too
+T('Eiganjo Castle (pod): a shield on the third player\'s legendary creature is cleared by the end of the caster\'s turn', () => {
+  const [A, B, C] = pod(); A.activeTurn = true; const gix = putOn(C, 'Gix, Yawgmoth Praetor'); gix.shield = 2; check('A.opp is not C', A.opp !== C);
+  G.endTurn(A); check('shield gone from C\'s Gix', !gix.shield, String(gix.shield));
+});
+// ---- FIX-ACDH #7: the shield also applies to a fight (Polukranos, Unchained fights another creature)
+T('Eiganjo shield: a shielded legendary creature loses 2 of the damage in a fight', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 1, 'Swamp'); lands(s.a, 2, 'Forest'); const pk = putOn(s.a, 'Polukranos, Unchained'); const gix = putOn(s.b, 'Gix, Yawgmoth Praetor'); gix.shield = 2;
+  const m = G.abilityMenu(s.a, pk), k = m.findIndex(x => /fights/i.test(x.label)); check('Polukranos has a fight ability on the menu', k >= 0, m.map(x => x.label).join('|')); if (k < 0) return;
+  G.useAbility(s.a, pk, k);
+  check('shield was used up before any damage marked (Gix took power-2 at most)', !gix.shield && (gix.dmg || 0) < 6, 'shield ' + gix.shield + ' dmg ' + gix.dmg);
+});
+// ---- FIX-ACDH #5: split fuse cards keep fuse
+T('Wear // Tear: with both halves payable, the autopilot still destroys the artifact AND the enchantment (fuse); one half stays a legal cast', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 2, 'Plains'); lands(s.a, 2, 'Mountain'); putOn(s.b, 'Sol Ring'); putOn(s.b, 'Rhystic Study');
+  const { ev } = cast(s.a, 'Wear // Tear', true); check('both Sol Ring and Rhystic Study are destroyed', s.b.battlefield.length === 0, X.names(s.b) + ' | ' + txt(ev).slice(0, 160));
+  const s2 = duel(); s2.a.activeTurn = true; lands(s2.a, 1, 'Plains'); putOn(s2.b, 'Sol Ring'); putOn(s2.b, 'Rhystic Study'); cast(s2.a, 'Wear // Tear', true);
+  check('with only {W} available exactly one half resolves', s2.b.battlefield.length === 1, X.names(s2.b));
+});
+// ---- FIX-ACDH #6: a hostile Aura is not cast when there is no creature anywhere
+T('Darksteel Mutation: not cast (no mana spent) with no creature anywhere; cast on their creature when there is one', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 4, 'Plains'); const i = inst(s.a, 'Darksteel Mutation'); s.a.hand.push(i); const r = G.castCard(s.a, i);
+  check('not cast, nothing tapped, nothing on the table', !r && s.a.battlefield.every(p => !p.tapped) && !s.a.battlefield.some(p => p.card.name === 'Darksteel Mutation'), String(r) + ' ' + X.names(s.a));
+  const s2 = duel(); s2.a.activeTurn = true; lands(s2.a, 4, 'Plains'); const t = putOn(s2.b, 'Grave Titan'); const j = inst(s2.a, 'Darksteel Mutation'); s2.a.hand.push(j); G.castCard(s2.a, j);
+  check('cast with a creature of theirs on the table', s2.a.battlefield.some(p => p.card.name === 'Darksteel Mutation') || s2.b.battlefield.some(p => p.card.name === 'Darksteel Mutation'), X.names(s2.a) + ' / ' + X.names(s2.b));
+});
+
 X.done();
