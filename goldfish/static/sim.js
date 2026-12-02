@@ -1824,7 +1824,7 @@
           if (/^\{t\}, sacrifice ~: exile each opponent's graveyard\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: true, sacSelf: true, autoGate: 'oppYardWorth', fx: [{ type: 'yardExileAll' }], text: raw }); MIRX(); continue; }          // Soul-Guide Lantern
           if (/^when ~ enters, up to one target player puts all the cards from their graveyard on the bottom of their library in a random order\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'yardBottomAll' }], text: raw }); MIRX(); continue; }          // Endurance
           if (/^return target spell or nonland permanent an opponent controls to its owner's hand\.?$/i.test(line) && a.isInstantSorcery) { a.spellFx.push({ type: 'bounce', what: 'nonland' }); MIRX(); continue; }          // Sink into Stupor (the spell half needs the stack)
-          if (/^when ~ enters, up to one target creature phases out\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'phaseOut' }], text: raw }); MIRX(); continue; }          // Talon Gates of Madara
+          if (/^when ~ enters, up to one target creature phases out\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'phaseOut', any: true, upTo: true }], text: raw }); MIRX(); continue; }          // Talon Gates of Madara
           if (/^exile all creatures\. incubate x, where x is the number of creatures exiled this way\.?$/i.test(line)) { a.spellFx.push({ type: 'sweep', what: 'creature', how: 'exile' }, { type: 'incubateSwept' }); MIRX(); continue; }          // Sunfall
           if (/^\{1\}, sacrifice ~: destroy target colorless nonland permanent\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{1}'), sacSelf: true, autoGate: 'craterC', fx: [{ type: 'removal', how: 'destroy', what: 'nonland', colorless: true, crimeT: 'permanent' }], text: raw }); MIRX(); continue; }          // Goblin Cratermaker: the second mode
           if (/^sacrifice a goblin: destroy target artifact\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, sacGoblin: true, autoGate: 'never', fx: [{ type: 'removal', how: 'destroy', what: 'artifact', crimeT: 'artifact' }], text: raw }); MIRX(); continue; }          // Goblin Trashmaster (a person's ability)
@@ -10080,9 +10080,13 @@
           const t = pickRemovalTarget(g, { what: 'creature', how: 'exile' }); if (!t || answered(g, t, 'exile', source, ev)) break;
           removePerm(g.opp, t); flushLeaves(g.opp, ev); (source.phaseLinked = source.phaseLinked || []).push({ perm: t, owner: g.opp }); ev.push({ type: 'note', text: `${t.card.name} phases out until ${source.card.name} leaves`, source });
         } break;
-        case 'phaseOut': if (g.opp) {          // Teferi, Master of Time -3: their best creature phases out until their next turn
-          const t = pickRemovalTarget(g, { what: 'creature', how: 'exile' }); if (!t || answered(g, t, 'exile', source, ev)) break;
-          removePerm(g.opp, t); g.opp.phased = (g.opp.phased || []).concat(t); ev.push({ type: 'note', text: `${t.card.name} phases out until its controller's next turn`, source });
+        case 'phaseOut': if (g.opp) {          // Teferi, Master of Time -3 (a creature you don't control) / Talon Gates of Madara (up to one target creature, yours too): it phases out until its controller's next turn. A person chooses (NL-ST); the autopilot takes their best creature.
+          const foes = otherPlayers(g), pool = foes.flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(o, q))).concat(f.any ? g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !hasKw(g, q, 'shroud')) : []);
+          let t = pickRemovalTarget(g, { what: 'creature', how: 'exile' });
+          if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'phase', options: pool, def: t, optional: !!f.upTo, source }); t = pk && pool.includes(pk) ? pk : (f.upTo ? null : t); }
+          if (!t || answered(g, t, 'exile', source, ev)) break;
+          const o = holderOf(g, t); if (!o) break;
+          removePerm(o, t); o.phased = (o.phased || []).concat(t); ev.push({ type: 'note', text: `${t.card.name} phases out until its controller's next turn`, source });
         } break;
         case 'swine': if (g.opp && !g.dry) {          // Curse of the Swine (CT53): X target creatures of ANY player, announced as it is cast and checked again on resolution; each exiled creature's controller gets a 2/2 Boar
           const L = lockRec ? null : tgtLock(g, f), BOAR = { type: 'token', n: 1, creature: true, p: 2, t: 2, colors: ['G'], subtypes: ['Boar'], keywords: [], artifact: false, name: 'Boar' };
@@ -15868,7 +15872,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const foodCostOf = g => ({ generic: Math.max(0, 2 - bfInfo(g).foodDiscount), pips: [], x: 0 });
   // the card's activated-ability lines that are not handled by a rule of their own above, read as written; once per card
   const OTHER_AB = new WeakMap();
-  const OWN_RULE = /^sacrifice (?:a|another) creature(?: or artifact)?: (?:scry|surveil|add)|^sacrifice ~: search your library for a basic|remove a \+1\/\+1 counter from ~: (?:it|~) deals 1 damage to any target|^pay 50 life|sacrifice (?:a|an|one|two|three|\d+) foods?|burden counter|^pay 1 life: exile the top|^\{1\}, \{t\}: exile any number of cards from your hand|you may cast target zombie creature card|sacrifice a creature you control with mana value x|^\{g\}, \{t\}, discard a creature card: search|card from a graveyard\. (?:add|each opponent|you gain)|indestructible counter on ~|^equip\b|^cycling\b|^[+−-]?\d+:|^[−-]x:|loyalty abilit/i;
+  const OWN_RULE = /^sacrifice (?:a|another) creature(?: or artifact)?: (?:scry|surveil|add)|^sacrifice ~: search your library for a basic|remove a \+1\/\+1 counter from ~: (?:it|~) deals 1 damage to any target|^pay 50 life|sacrifice (?:a|an|one|two|three|\d+) foods?|burden counter|^pay 1 life: exile the top|^\{1\}, \{t\}: exile any number of cards from your hand|you may cast target zombie creature card|sacrifice a creature you control with mana value x|^\{g\}, \{t\}, discard a creature card: search|card from a graveyard\. (?:add|each opponent|you gain)|indestructible counter on ~|it deals \d+ damage to target creature it's blocking|^equip\b|^cycling\b|^[+−-]?\d+:|^[−-]x:|loyalty abilit/i;
   const KW_GRANT = ['flying', 'first strike', 'double strike', 'deathtouch', 'haste', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance', 'shroud'];
   const grantList = t => KW_GRANT.filter(k => new RegExp('\\b' + k + '\\b', 'i').test(t || ''));
   // effects parseEffects does not read, for a person's activation: untap, pumps and keywords until end of turn, can't be blocked, adapt
@@ -16221,6 +16225,28 @@ g.actSeq = (g.actSeq || 0) + 1;
         chosen.forEach(q => sacPerm(g, q, ev)); flushLeaves(g, ev);
         resolveAs(ev, `Put an indestructible counter on ${p.card.name}.`, e => { p.other = Object.assign({}, p.other, { indestructible: 1 }); touch(g);
           e.push({ type: 'note', text: `${p.card.name}: an indestructible counter`, source: p }); });
+      }); }
+    if (a.hellkite && onBf) {          // Steel Hellkite (NL-ST): {X}, once each turn, after it dealt combat damage to a player: destroy each nonland permanent with mana value X that player controls
+      const hit = g.opp && g.lastHitTurn === g.turn && (g.lastHitters || []).includes(p), U = allUnits(g).length;
+      add('{X}: Destroy each nonland permanent with mana value X whose controller was dealt combat damage by ' + p.card.name + ' this turn', '{X}', blocked || (p.hellTurn === g.turn ? 'only once each turn' : !hit ? 'it has not dealt combat damage to a player this turn' : U < 0 ? 'not enough mana' : null), ev => {
+        const d = g.opp, xs = []; for (let k = 0; k <= U; k++) xs.push(k);
+        let X = 0, bv = -1; for (const k of xs) { const v = d.battlefield.filter(q => !q.asLand && (q.card.a.mv || 0) === k && !indestructible(d, q)).reduce((t, q) => t + Math.max(0.5, threat(d, g, q)), 0); if (v > bv) { bv = v; X = k; } }
+        if (g.ask && !g.dry) { const v = decide(g, { kind: 'x', what: 'hellkite', options: xs, def: X, source: p }); if (typeof v === 'number' && xs.includes(v)) X = v; }
+        const xc = { generic: X, pips: [], x: 0 }; if (pay(g, xc) == null) { ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; }
+        p.hellTurn = g.turn;
+        resolveAs(ev, `Destroy each nonland permanent with mana value ${X} that ${p.card.name} dealt combat damage to its controller this turn.`, e => {
+          const ls = d.battlefield.filter(q => !q.asLand && (q.card.a.mv || 0) === X && !indestructible(d, q)); ls.forEach(q => leavePerm(d, q, e)); flushLeaves(d, e);
+          e.push({ type: 'note', text: `${p.card.name}: X = ${X}, ${ls.length} of their permanents destroyed`, source: p }); });
+      }); }
+    if (a.indCounterAb && a.indCounterAb.counters && onBf) {          // Tekuthal (NL-ST): remove three counters from among other artifacts, creatures and planeswalkers you control
+      const ic = a.indCounterAb, counterTotal = q => q.card.a.isPlaneswalker ? Math.max(0, q.loyalty || 0) : (q.counters || 0) + Object.values(q.other || {}).reduce((t, v) => t + (typeof v === 'number' ? v : 0), 0),
+        removeOneCounter = (gg, q) => { if (q.card.a.isPlaneswalker) q.loyalty -= 1; else if ((q.counters || 0) > 0) q.counters -= 1; else { const key = Object.keys(q.other || {}).find(x => typeof q.other[x] === 'number' && q.other[x] > 0); if (key) q.other = Object.assign({}, q.other, { [key]: q.other[key] - 1 }); } touch(gg); },
+        hold = () => g.battlefield.filter(q => q !== p && (isCreaturePerm(q) || q.card.a.isArtifact || q.card.a.isPlaneswalker) && !q.asLand && counterTotal(q) > 0), tot = hold().reduce((t, q) => t + counterTotal(q), 0);
+      add('Remove three counters from among other artifacts, creatures and planeswalkers you control: an indestructible counter on ' + p.card.name, ic.cost, blocked || (tot >= ic.counters ? null : 'fewer than three counters on your other permanents') || payWhy(ic.cost), ev => {
+        if (pay(g, ic.cost) == null) { ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; }
+        let need = ic.counters; const pool = hold().sort((x, y) => (x.card.a.isPlaneswalker ? 1 : 0) - (y.card.a.isPlaneswalker ? 1 : 0) || counterTotal(x) - counterTotal(y));
+        while (need > 0) { const opts = hold(); if (!opts.length) break; let q = pool.find(z => opts.includes(z)) || opts[0]; if (g.ask && !g.dry && opts.length > 1) { const pk = decide(g, { kind: 'target', what: 'counter', options: opts, def: q, ability: p.card.name, cost: true, source: p }); if (pk && opts.includes(pk)) q = pk; } removeOneCounter(g, q); need--; }
+        resolveAs(ev, `Put an indestructible counter on ${p.card.name}.`, e => { p.other = Object.assign({}, p.other, { indestructible: 1 }); touch(g); e.push({ type: 'note', text: `${p.card.name}: an indestructible counter`, source: p }); });
       }); }
     if (a.squirrelShrink) { const sq = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, 'squirrel'));
       add('Sacrifice X Squirrels: target creature gets +X/-X until end of turn', a.squirrelShrink, blocked || (sq.length ? null : 'you control no Squirrel') || payWhy(a.squirrelShrink), ev => {
@@ -19984,7 +20010,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     for (const [a, bl] of [...blocks]) for (const b of bl.slice()) {          // Tinder Wall
       const tw = b.card.a.tinderWall; if (!tw || !d.battlefield.includes(b) || !g.battlefield.includes(a) || indestructible(g, a)) continue;
-      if (toughnessOf(g, a) - (a.dmg || 0) > tw.n || !canPay(tw.cost, allUnits(d)) || pay(d, tw.cost) == null) continue;
+      if ((!d.ask || g.dry) && toughnessOf(g, a) - (a.dmg || 0) > tw.n) continue;          // the autopilot only finishes a creature off; a seated person may use it whenever it is payable (NL-ST)
+      if (!canPay(tw.cost, allUnits(d)) || (d.ask && !g.dry && !askUse(d, `${costText(tw.cost)}, sacrifice ${b.card.name}: ${tw.n} damage to ${a.card.name}`, `${b.card.name}, blocking ${a.card.name}`, b, a)) || pay(d, tw.cost) == null) continue;
       ev.push({ type: 'note', text: `${b.card.name} is sacrificed: ${tw.n} damage to ${a.card.name}`, source: b });
       leavePerm(d, b, ev); a.dmg = (a.dmg || 0) + tw.n; if (a.dmg >= toughnessOf(g, a)) { ev.push({ type: 'note', text: `${a.card.name} dies`, source: a }); leavePerm(g, a, ev); }
     }
@@ -20981,7 +21008,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   // Thief of Sanity, Ixhel: one of the top cards of their library, castable for as long as it stays exiled (any mana)
   function thiefLook(g, d, n, ev, src, keepRest) {
     const top = d.library.splice(0, n); if (!top.length) return;
-    const best = top.slice().sort((x, y) => ((y.card.a.isLand ? 1 : y.card.a.castMv || 0) - (x.card.a.isLand ? 1 : x.card.a.castMv || 0)))[0];
+    let best = top.slice().sort((x, y) => ((y.card.a.isLand ? 1 : y.card.a.castMv || 0) - (x.card.a.isLand ? 1 : x.card.a.castMv || 0)))[0];
+    if (g.ask && !g.dry && top.length > 1) { const pk = decide(g, { kind: 'search', options: top.slice(), def: best, f: { dest: 'exile', filters: ['card'] }, source: src || null }); if (pk && top.includes(pk)) best = pk; }          // a person looks at the top three and chooses the one to exile (NL-ST)
     best.anyMana = true; best.foreign = true; best.temp = g.turn + 999; g.hand.push(best);
     const rest = top.filter(i => i !== best); if (keepRest) d.library.unshift(...rest); else d.graveyard.push(...rest);
     ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}${best.card.name} exiled face down, castable for as long as it stays exiled${rest.length && !keepRest ? '; ' + rest.length + ' into their graveyard' : ''}`, source: src || null });
@@ -21407,6 +21435,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function tryCounter(g, inst, ev, by) {
     const d = by || g.opp;
     if (inst.card.a.splitSecondSpell || inst.chaosSplit) return false;          // split second: nothing can be cast or activated in response
+    if (inst.card.a.isInstantSorcery && !inst.isCopy && bfInfo(g).splitSecond) return false;          // Samut, Tyrant of Naktamun: the caster's instants and sorceries have split second (NL-ST)
     if (!d || g.dry) return tryCounter0(g, inst, ev, by);
     if (boromirCounter(g, inst, ev)) return true;
     const ps = { inst, caster: g, responder: d, by: by || null, lock: PENDING.get(inst) || null, gone: false };
