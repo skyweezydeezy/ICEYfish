@@ -1,39 +1,4 @@
 # Oracle probe watch list (not a failure): lines that were applied but changed nothing the probe could see (NOOP: a board that could not show it, or a line that does nothing), and lines the engine says it only approximates (PARTIAL).
-NOOP :: Tainted Strike | Target creature gets +1/+0 and gains infect until end of turn.
-NOOP :: Tanazir Quandrix | When ~ enters, double the number of +1/+1 counters on target creature you control.
-NOOP :: Temur Battle Rage | Target creature gains double strike until end of turn.
-NOOP :: Thalia's Lieutenant | When ~ enters, put a +1/+1 counter on each other Human you control.
-NOOP :: Thassa's Oracle | When ~ enters, look at the top X cards of your library, where X is your devotion to blue. Put up to 
-NOOP :: The Goose Mother | ~ enters with X +1/+1 counters on it.
-NOOP :: Three Visits | Search your library for a Forest card, put it onto the battlefield, then shuffle.
-NOOP :: Tifa's Limit Break | • Somersault — {0} — Target creature gets +2/+2 until end of turn.
-NOOP :: Tinder Wall | {R}, Sacrifice ~: It deals 2 damage to target creature it's blocking.
-NOOP :: Tinybones, Pocket Nuisance | When ~ enters, each opponent discards a card.
-NOOP :: Titania's Command | Put two +1/+1 counters on each creature you control.
-NOOP :: Titans' Vanguard | When you cast ~ and whenever ~ attacks, put a +1/+1 counter on each colorless creature you control.
-NOOP :: Torrential Gearhulk | When ~ enters, you may cast target instant card from your graveyard without paying its mana cost. If
-NOOP :: Transmute Artifact | Sacrifice an artifact. If you do, search your library for an artifact card. If that card's mana valu
-NOOP :: Treachery | When ~ enters, untap up to five lands.
-NOOP :: Triskelion | ~ enters with three +1/+1 counters on it.
-NOOP :: Triumph of the Hordes | Until end of turn, creatures you control get +1/+1 and gain trample and infect.
-NOOP :: Twinflame | Choose any number of target creatures you control. For each of them, create a token that's a copy of
-NOOP :: Tyvar's Stand | Target creature you control gets +X/+X and gains hexproof and indestructible until end of turn.
-NOOP :: Ulamog, the Defiler | ~ enters with a number of +1/+1 counters on it equal to the greatest mana value among cards in exile
-NOOP :: Unbreakable Formation | Addendum — If you cast ~ during your main phase, put a +1/+1 counter on each of those creatures and 
-NOOP :: Unbreakable Formation | Creatures you control gain indestructible until end of turn.
-NOOP :: Undying Evil | Target creature gains undying until end of turn.
-NOOP :: Ureni of the Unwritten | Whenever ~ enters or attacks, look at the top eight cards of your library. You may put a Dragon crea
-NOOP :: Uruk-hai Berserker | When ~ enters, the Ring tempts you.
-NOOP :: Vendilion Clique | When ~ enters, look at target player's hand. You may choose a nonland card from it. If you do, that 
-NOOP :: Verdurous Gearhulk | When ~ enters, distribute four +1/+1 counters among any number of target creatures you control.
-NOOP :: Victimize | Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chos
-NOOP :: Vines of Vastwood | Target creature can't be the target of spells or abilities your opponents control this turn. If ~ wa
-NOOP :: Walking Atlas | {T}: You may put a land card from your hand onto the battlefield.
-NOOP :: Walking Ballista | {4}: Put a +1/+1 counter on ~.
-NOOP :: Walking Ballista | ~ enters with X +1/+1 counters on it.
-NOOP :: Wall of Blood | Pay 1 life: ~ gets +1/+1 until end of turn.
-NOOP :: Wan Shi Tong, Librarian | When ~ enters, put X +1/+1 counters on him. Then draw half X cards, rounded down.
-NOOP :: Wood Elves | When ~ enters, search your library for a Forest card, put that card onto the battlefield, then shuff
 PARTIAL :: Applejack | Family Gathering — At the beginning of your end step, put a toy you own onto the battlefield as a 2/
 # WK-DG: left (cannot be built honestly): a random nonland Magic card name needs the whole card pool and a copy-cast permission; labelled partial/unsim, never ok.
 PARTIAL :: Discord, Lord of Disharmony | At the beginning of your end step, choose a random nonland Magic card name. Until your next end step

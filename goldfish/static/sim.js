@@ -924,6 +924,7 @@
     if (/(?:^|\. )you gain hexproof until your next turn\.?(?: |$)/i.test(text) && !fx.some(f => f.type === 'hexSelf')) fx.unshift({ type: 'hexSelf' });          // T-145: Blossoming Calm
     if (/you gain life equal to the number of counters on it/i.test(text)) for (const f of fx) if (f.type === 'removal') f.gainCounters = true;          // T-145: Flay Essence
     { const em = text.match(/\bthey gain (vigilance|menace|trample|haste|flying|reach) until end of turn\.?$/i); if (em) for (const f of fx) if (f.type === 'counters' && f.scope === 'each') f.eotKw = [em[1].toLowerCase()]; }          // T-145: Ardbert (the counters and the keyword for each legendary creature)
+    if (/^(?:addendum — )?if you cast (?:~|this spell) during your main phase, put a \+1\/\+1 counter on each of those creatures and they gain vigilance until end of turn/i.test(text)) for (const f of fx) if (f.type === 'counters' && f.scope === 'each') { f.types = []; f.mainOnly = true; }          // WK-TW: Unbreakable Formation ("those creatures" are all your creatures; only when cast in your main phase)
     if (/(?:^|\. )you gain life equal to the number of cards you've discarded this turn\.?$/i.test(text)) fx.push({ type: 'gainLife', n: 'DISCARDEDN' });          // T-145: Dihada's Ploy
     if (!fx.some(f => f.type === 'massShrink') && (m = text.match(/(?:^|\. )all creatures get -(\d+)\/-(\d+) until end of turn/i)) && m[1] === m[2]) fx.push({ type: 'massShrink', n: +m[1] });          // T-145: Drown in Sorrow, Feast of Succession (Golgari Charm and Languish read it as a mode)
     if (/(?:^|\. )you gain life equal to the damage dealt this way\.?$/i.test(text)) for (const f of fx) if (f.type === 'damage') f.gainDealt = true;          // T-145: Creeping Bloodsucker
@@ -1025,6 +1026,7 @@
     [/^when(?:ever)? ~ enters(?: the battlefield)?(?: or dies)?,?\s*/i, ['etb']],
     [/^when(?:ever)? ~ attacks(?:,? (?:or )?blocks,?)? or becomes the target of a spell( or ability)?( an opponent controls)?,\s*(?!choose )/i, ['attack', 'becomesTarget']],          // T-TGT: Goldspan Dragon, Giggling Skitterspike (the attack and the target halves share one effect)
     [/^when(?:ever)? ~ attacks(?: or blocks)?,?\s*/i, ['attack']],
+    [/^when you cast ~ and whenever ~ attacks,?\s*/i, ['selfcast', 'attack']],          // WK-TW: Titans' Vanguard
     [/^when you cast ~,?\s*/i, ['selfcast']],
     [/^whenever (?:a|one or more) lands? (?:you control )?enters?(?: the battlefield)?(?: under your control)?,?\s*/i, ['landfall']],
     [/^whenever you play a land,?\s*/i, ['landfall']],
@@ -6638,6 +6640,8 @@
   // ---------- Counters ----------
   // Every counter goes through addCounters: it applies Doubling Season, keeps +1/+1 and -1/-1 cancelling out (p.counters is the NET),
   // keeps other kinds in p.other (indestructible, shield...), loyalty in p.loyalty, and fires "whenever you put +1/+1 counters on a creature".
+  // WK-TW: the X of a pump: counted from its "where X is ..." clause, else the X the spell was cast with (Tyvar's Stand {X}{G})
+  function pumpX(g, f, source) { return f.count ? countFor(g, f.count, source) : (g.xValue === 0 ? 0 : g.xValue || 1); }
   function hasSubtype(card, types) {
     if (!types || !types.length) return true;
     const tl = (card.type_line || '').toLowerCase();
@@ -10486,7 +10490,8 @@
           let targets = [];
           const kind = f.kind || '+1/+1';
           if (f.scope === 'opp') { if (g.opp) { for (const p of g.opp.battlefield.filter(isCreaturePerm)) addCounters(g.opp, p, kind, n, ev, source); } break; }
-          if (f.scope === 'each') targets = g.battlefield.filter(p => isCreaturePerm(p) && (!f.other || p !== source) && hasSubtype(p.card, f.types));
+          if (f.mainOnly && (g.activeTurn === false || g._inCombat)) break;          // Unbreakable Formation: the addendum needs a main phase of yours
+          if (f.scope === 'each') targets = g.battlefield.filter(p => isCreaturePerm(p) && (!f.other || p !== source) && (f.types && f.types.length && f.types.every(w => w === 'colorless') ? !colorsOf(g, p.card).length : hasSubtype(p.card, f.types)));          // WK-TW: "each colorless creature" (Titans' Vanguard) is about colour, not a subtype
           else if (f.scope === 'tapped') targets = g.battlefield.filter(p => isCreaturePerm(p) && p.tapped);          // Aang and La: each tapped creature you control
           else if (f.scope === 'subject') targets = subject && g.battlefield.includes(subject) && isCreaturePerm(subject) ? [subject] : [];          // the Ordeals: the creature that attacked
           else if (f.scope === 'upTo') { const k = /^(?:stun|-1\/-1)$/.test(kind) ? 0 : f.upTo === 'X' ? (g.xValue || 0) : f.upTo === 'KICKS1' ? 1 + Math.max(0, (g.lastCast && g.lastCast.kicks) || 0) : f.upTo === 'MILLNL' ? (g._milledNL || 0) : f.upTo; targets = g.battlefield.filter(p => isCreaturePerm(p) && !((f.other || f.excl) && p === source) && hasSubtype(p.card, f.types)).sort((x, y) => creatureValue(g, y) - creatureValue(g, x)); const best = targets.slice(0, k); if (k && g.ask && !g.dry && targets.length) { const pk = decide(g, { kind: 'target', what: 'counters', options: targets, def: best, multi: true, pick: k, upTo: true, f, n, source }); targets = Array.isArray(pk) ? pk : best; } else targets = best; }          // the best N, as support does; a person picks up to N (stun and -1/-1 counters are for the other players' creatures)
@@ -10526,7 +10531,7 @@
           const zada = !source && !f.self && g.lastCast && g.lastCast.card.a.isInstantSorcery && g.battlefield.find(q => q.card.a.zada && isCreaturePerm(q) && !q.phased);
           if (zada) {
             const others = g.battlefield.filter(q => q !== zada && isCreaturePerm(q) && !q.phased);
-            const p = f.p === 'DRAWN' ? (g.drawnTurnN || 0) : f.p === 'X' ? countFor(g, f.count, source) : f.p, t = f.t === 'X' ? countFor(g, f.count, source) : f.t;
+            const p = f.p === 'DRAWN' ? (g.drawnTurnN || 0) : f.p === 'X' ? pumpX(g, f, source) : f.p, t = f.t === 'X' ? pumpX(g, f, source) : f.t;
             for (const q of [zada].concat(others)) { q.eotP = (q.eotP || 0) + p; q.eotT = (q.eotT || 0) + t; grantKw(g, q, f.keywords || []); }
             ev.push({ type: 'pump', perms: [zada].concat(others), p, t, source });
             ev.push({ type: 'note', text: `${zada.card.name}: the spell targets only Zada and is copied for ${others.length} other creature${others.length === 1 ? '' : 's'}`, source: zada });
@@ -10546,7 +10551,7 @@
           if (target && !f.self && !g.dry && targeted(g, source, target, ev, { late: true })) { ev.push({ type: 'note', text: `${target.card.name} is no longer a legal target: the ${source ? 'ability' : 'spell'} does nothing`, source }); break; }          // T-TGT: it becomes the target before the pump (Venerated Rotpriest, Monk Gyatso)
           if (target) {
             const kk = f.kickPT && g.lastCast && g.lastCast.kicked ? f.kickPT : null;          // Vines of Vastwood: kicked, the same creature also gets +4/+4
-            const p = (f.p === 'DRAWN' ? (g.drawnTurnN || 0) : f.p === 'X' ? countFor(g, f.count, source) : f.p) + (kk ? kk.p : 0), t = (f.t === 'X' ? countFor(g, f.count, source) : f.t) + (kk ? kk.t : 0);
+            const p = (f.p === 'DRAWN' ? (g.drawnTurnN || 0) : f.p === 'X' ? pumpX(g, f, source) : f.p) + (kk ? kk.p : 0), t = (f.t === 'X' ? pumpX(g, f, source) : f.t) + (kk ? kk.t : 0);
             target.eotP = (target.eotP || 0) + p; target.eotT = (target.eotT || 0) + t;
             grantKw(g, target, f.keywords || []);
             if (f.vines) { const vn = g.lastCast ? g.lastCast.card.name : 'Vines of Vastwood'; ev.push({ type: 'vines', phase: 'hex', text: `${vn}: ${target.card.name} can't be targeted by opponents' spells or abilities this turn`, source }); if (kk) ev.push({ type: 'vines', phase: 'pump', text: `${vn} (kicked): ${target.card.name} gets +${kk.p}/+${kk.t} until end of turn`, source }); }
@@ -12390,7 +12395,12 @@
           if (entryBlocked(g, { a: { isCreature: true } }, 'gy')) { ev.push({ type: 'note', text: 'Nothing returns: creature cards cannot enter the battlefield from a graveyard (Grafdigger\'s Cage, Containment Priest)', source }); break; }
           const copied = !!(f.copyIfYard && g._spellInst && g._spellInst.castYardNow), k = (f.n || 1) * (copied ? 2 : 1);          // Sevinne's Reclamation cast with flashback: copied, the copy has a new target
           if (copied) ev.push({ type: 'note', text: `${g._spellInst.card.name} was cast from a graveyard: you copy it and choose a new target for the copy`, source });
-          if (f.sacrifice) { const fl = fodderList(g, true); if (!fl.length) break; sacPerm(g, fl[0].p, ev); }
+          let sacHeld = null;          // Victimize: the two targets are chosen before the sacrifice, so the creature sacrificed for it can not be one of them
+          if (f.sacrifice) {
+            const fl = fodderList(g, true); let v = fl.length ? fl[0].p : null;
+            if (g.ask && !g.dry) { const all = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased); if (all.length) v = decide(g, { kind: 'sacrifice', options: all, def: v || all[0], ability: g.lastCast && g.lastCast.card ? g.lastCast.card.name : 'Sacrifice a creature', optional: false, source }) || v; }          // WK-TW: a seated person picks the creature (it is not optional: "Sacrifice a creature")
+            if (!v) break; const vi = v.inst; sacPerm(g, v, ev); flushLeaves(g, ev); const gi = vi ? g.graveyard.indexOf(vi) : -1; if (gi >= 0) { sacHeld = g.graveyard.splice(gi, 1)[0]; }
+          }
           const topInst = f.topOnly ? (g.graveyard.slice().reverse().find(i => i.card.a.isCreature && !i.card.commander) || {}) : null;          // Shallow Grave: the top creature card of your graveyard (the last one put there)
           for (let r = 0; r < k; r++) {
             const all = g.ask && !g.dry ? [] : null; let b = bestReanimation(g, topInst ? Object.assign({}, f, { onlyInst: topInst }) : f, all);
@@ -12415,6 +12425,7 @@
             ev.push({ type: 'rampLand', inst: b.i, perm: np, source });
             if (f.aura && source === null) g._lastReanim = np;
           }
+          if (sacHeld) g.graveyard.push(sacHeld);
           if (f.aura) { /* Animate Dead stays on the battlefield attached to it: handled in resolveSpell */ }
           if (f.exhume && !g.dry) {          // Exhume (Teach #249): every other player puts a creature card from their own graveyard onto the battlefield too (the autopilot picks its best; with no good one, the most expensive)
             for (const o of otherPlayers(g)) {
