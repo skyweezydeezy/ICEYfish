@@ -3,7 +3,7 @@
 const L = require(require('path').join(__dirname, '..', '..', 'tools', 'engine', 'lib.js'));
 const proto = L.db().byName.get('Fervor');
 const HUM = 'All creatures lose all abilities and have base power and toughness 1/1.';
-const PMT = 'Imprint — {X}, {T}: You may exile an instant or sorcery card with mana value X from your hand.\nAt the beginning of your upkeep, you may copy a card exiled with Panoptic Mirror. If you do, you may cast the copy without paying its mana cost.';
+const PMT = 'Imprint — {X}, {T}: You may exile an instant or sorcery card with mana value X from your hand.\nAt the beginning of your upkeep, you may copy a card exiled with this artifact. If you do, you may cast the copy without paying its mana cost.';
 L.db().byName.set('Humility', Object.assign({}, proto, { id: 'ct57-humility', name: 'Humility', mana_cost: '{2}{W}{W}', cmc: 4, colors: ['W'], color_identity: ['W'], type_line: 'Enchantment', oracle_text: HUM, front_oracle: HUM }));
 L.db().byName.set('Panoptic Mirror', Object.assign({}, proto, { id: 'ct57-mirror', name: 'Panoptic Mirror', mana_cost: '{5}', cmc: 5, colors: [], color_identity: [], type_line: 'Artifact', oracle_text: PMT, front_oracle: PMT }));
 const X = require('./ct51-lib.js')(['Humility', 'Panoptic Mirror', 'Lord of Atlantis', 'Merfolk Looter', 'Swiftfoot Boots', 'Bonesplitter', 'Rancor', 'Lightning Bolt', 'Brainstorm', 'Doom Blade', 'Counterspell', 'Dryad Arbor', 'Lightning Greaves', 'Time Warp', 'Pyrokinesis', 'Dramatic Reversal', 'Stony Silence', 'Llanowar Elves']);
