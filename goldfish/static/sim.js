@@ -12669,14 +12669,16 @@
           break;
         }
         case 'sacrificeEach': {                                                                                // Plaguecrafter, Liliana: each player sacrifices creature(s); you give up the cheapest
-          const cands = (x) => x.battlefield.filter(q => !q.phased && (isCreaturePerm(q) || (f.pw && q.card.a.isPlaneswalker)) && !q.card.commander).sort((p, q) => (isCreaturePerm(p) ? creatureValue(x, p) : 99) - (isCreaturePerm(q) ? creatureValue(x, q) : 99));          // T-145: Plaguecrafter also takes a planeswalker, last
+          const cands = (x) => x.battlefield.filter(q => !q.phased && !q.card.a.cantSac && (isCreaturePerm(q) || (f.pw && q.card.a.isPlaneswalker)) && !q.card.commander).sort((p, q) => (isCreaturePerm(p) ? creatureValue(x, p) : 99) - (isCreaturePerm(q) ? creatureValue(x, q) : 99));          // T-145: Plaguecrafter also takes a planeswalker, last
+          const pickFor = (x, by) => { const cs = cands(x); let v = cs[0]; if (v && cs.length > 1 && x.ask && !x.dry) v = decide(x, { kind: 'sacrifice', what: f.pw ? 'creature or planeswalker' : 'creature', options: cs.slice(), def: v, by, source }) || v; return v; };          // ENG-SAC3: a seated player chooses what they give up
+          const foes = isPod(g) ? otherPlayers(g).filter(x => !x.dead) : (g.opp ? [g.opp] : []);
           for (let k = 0; k < f.n; k++) {
-            const mine = cands(g)[0];
+            const mine = pickFor(g, g);
             if (mine) { sacPerm(g, mine, ev); if (f.back) { flushLeaves(g, ev); const bk = g.graveyard.filter(i => i.card.a.isPermanent && i !== mine.inst && !i.card.commander).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (bk) { g.graveyard.splice(g.graveyard.indexOf(bk), 1); g.hand.push(bk); ev.push({ type: 'tutor', inst: bk, source }); } } } else if (f.discardNone) discardWorst(g, ev);          // Deadly Brew: if you sacrificed a permanent, another permanent card from your graveyard to your hand          // "Each player who can't discards a card"
             if (f.reanim) { for (const o of otherPlayers(g)) { const t = cands(o)[0]; if (t) sacPerm(o, t, ev); } if (!otherPlayers(g).length && g.opp) { const t = cands(g.opp)[0]; if (t) sacPerm(g.opp, t, ev); } if (mine) { flushLeaves(g, ev); const cs = g.graveyard.filter(i => i.card.a.isPermanent && i !== mine.inst && !i.card.commander), bs = cs.map(i => ({ i, v: reanimWorth(i) })).sort((x, y) => y.v - x.v)[0]; let bk = bs && bs.v > 0 ? bs.i : null; if (g.ask && !g.dry && cs.length) bk = gyAsk(g, bk, cs, 'battlefield', source); if (bk) { g.graveyard.splice(g.graveyard.indexOf(bk), 1); enterWithTriggers(g, bk, {}, ev); ev.push({ type: 'note', text: `Rise of the Witch-king: ${bk.card.name} returns to the battlefield`, source }); } } for (const o of otherPlayers(g)) flushLeaves(o, ev); continue; }          // Rise of the Witch-king: each player, and if you sacrificed one, another permanent card of yours comes back
-            if (g.opp) { const t = cands(g.opp)[0]; if (t) sacPerm(g.opp, t, ev); else if (f.discardNone) discardWorst(g.opp, ev); }
+            for (const o of foes) { if (bfInfo(o).tamiyo) continue; const t = pickFor(o, g); if (t) sacPerm(o, t, ev); else if (f.discardNone) discardWorst(o, ev); }          // Tamiyo, Collector of Tales: not them
           }
-          flushLeaves(g, ev); if (g.opp) flushLeaves(g.opp, ev);
+          flushLeaves(g, ev); for (const o of foes) flushLeaves(o, ev);
           break;
         }
         case 'syphon': {          // Syphon Mind: each other player discards a card; you draw one for each card discarded

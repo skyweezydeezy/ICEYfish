@@ -145,11 +145,11 @@ T('Grinding Station: {T}, sacrifice an artifact (the person chooses it): target 
 });
 T('Departed Deckhand: a spell that targets it makes its controller sacrifice it (the person is not asked; a pump of their own is fine)', () => {
   const s = duel(); lands(s.b, 1, 'Mountain'); const d = putOn(s.a, 'Departed Deckhand'); const r = seated(s.b, (q) => q.kind === 'target' ? q.options.find(o => o && o.card && o.card.name === 'Departed Deckhand') : undefined, () => { cast(s.b, 'Lightning Bolt', true); });
-  check('Bolt aimed at Deckhand: it was sacrificed (not just damaged)', inGy(s.a, 'Departed Deckhand') || !s.a.battlefield.includes(d), kinds(r) + ' ' + names(s.a));
+  check('Bolt aimed at Deckhand: it was sacrificed (not just damaged)', inGy(s.a, 'Departed Deckhand') && !s.a.battlefield.includes(d), kinds(r) + ' ' + names(s.a));
 });
 T('Siren Stormtamer: {U}, sacrifice: counter a spell that targets me or my creature (autopilot in response)', () => {
   const s = duel(); lands(s.a, 2, 'Island'); lands(s.b, 1, 'Mountain'); putOn(s.a, 'Siren Stormtamer'); const big = putOn(s.a, 'Wurmcoil Engine'); const hp = s.a.life; cast(s.b, 'Lightning Bolt', true);
-  check('Bolt was countered by the Stormtamer sacrifice OR hit something; Stormtamer or its target accounted for', inGy(s.a, 'Siren Stormtamer') || s.a.life < hp || s.a.battlefield.some(q => q.dmg), names(s.a) + ' life ' + s.a.life + ' gy ' + s.a.graveyard.map(i => i.card.name));
+  check('the Stormtamer was sacrificed to counter the Bolt aimed at it or my creature (no damage dealt)', inGy(s.a, 'Siren Stormtamer') && s.a.life === hp && !s.a.battlefield.some(q => q.dmg), names(s.a) + ' life ' + s.a.life + ' gy ' + s.a.graveyard.map(i => i.card.name));
 });
 T('Welding Jar: sacrifice: regenerate target artifact (in response to destroy)', () => {
   const s = duel(); lands(s.b, 1, 'Mountain'); putOn(s.a, 'Welding Jar'); const w = putOn(s.a, 'Wurmcoil Engine'); cast(s.b, 'Abrade', true);
@@ -167,5 +167,35 @@ T('Alexios: under its non-owner it cannot attack its owner in a duel; under its 
   const s = duel(); const al = putOn(s.b, 'Alexios, Deimos of Kosmos'); al.owner = s.b; s.b.battlefield.splice(s.b.battlefield.indexOf(al), 1); s.a.battlefield.push(al); al.sick = false; al.tapped = false;
   check('held by me (owner: them) it cannot attack', !G.canAttack(s.a, al), String(G.canAttack(s.a, al)));
   const s2 = duel(); const a2 = putOn(s2.a, 'Alexios, Deimos of Kosmos'); check('held by its owner it can attack', G.canAttack(s2.a, a2), String(G.canAttack(s2.a, a2)));
+});
+T('Chittering Witch: {1}{B}, sacrifice a creature of my choice (the Rat token): target creature gets -2/-2', () => {
+  const s = duel(); lands(s.a, 2, 'Swamp'); const c = putOn(s.a, 'Chittering Witch'); const t = putOn(s.b, 'Llanowar Elves'); G.sba(s.a, []);
+  const r = use(s.a, c, /-2\/-2/, (d) => { if (d.kind === 'sacrifice') return d.options.find(o => o.token) || d.options[0]; if (d.kind === 'target') return d.options.find(o => o && o.card && o.card.name === 'Llanowar Elves'); return undefined; }); G.sba(s.b, []);
+  check('a Rat was sacrificed (Witch stays), Elves died to -2/-2, mana paid', cnt(s.a, 'Rat') === 0 && s.a.battlefield.includes(c) && inGy(s.b, 'Llanowar Elves') && s.a.battlefield.filter(q => q.asLand && q.tapped).length === 2, kinds(r.qs) + ' ' + names(s.a) + ' | ' + names(s.b));
+});
+T('Field of Ruin: {2}, {T}, sacrifice it: destroy target nonbasic land an opponent controls; each player searches for a basic', () => {
+  const s = duel(); lands(s.a, 2, 'Swamp'); const f = putOn(s.a, 'Field of Ruin'); const nb = putOn(s.b, 'Strip Mine'); const r = use(s.a, f, /nonbasic/, (d) => d.kind === 'target' ? d.options.find(o => o && o.card && o.card.name === 'Strip Mine') : undefined);
+  check('their Strip Mine is destroyed and Field of Ruin is gone', !s.b.battlefield.includes(nb) && inGy(s.a, 'Field of Ruin') && inGy(s.b, 'Strip Mine'), kinds(r.qs) + ' ' + names(s.a) + ' | ' + names(s.b));
+});
+T('Soul-Guide Lantern: {T}, sacrifice: exile each opponent graveyard', () => {
+  const s = duel(); const l = putOn(s.a, 'Soul-Guide Lantern'); s.b.graveyard.push(inst(s.b, 'Serra Angel'), inst(s.b, 'Memnite')); const r = use(s.a, l, /Exile each opponent/);
+  check('their graveyard is exiled and the Lantern is sacrificed', s.b.graveyard.length === 0 && s.b.exile.length >= 2 && inGy(s.a, 'Soul-Guide Lantern'), names(s.a) + ' bgy ' + s.b.graveyard.length + ' bex ' + s.b.exile.length);
+});
+T('Rankle (autopilot, duel): hits, "each player sacrifices a creature of their choice" when it is good for the autopilot', () => {
+  const s = duel(); const r = putOn(s.a, 'Rankle, Master of Pranks'); putOn(s.b, 'Wurmcoil Engine'); putOn(s.a, 'Memnite'); r.sick = false; const ev = G.combat ? G.combat(s.a) : []; console.log('   rankle', ev && ev.length);
+});
+T('Plaguecrafter (duel, both seated): each player chooses their own creature (or planeswalker) to sacrifice', () => {
+  const s = duel(); putOn(s.a, 'Serra Angel'); putOn(s.a, 'Memnite'); putOn(s.b, 'Wurmcoil Engine'); putOn(s.b, 'Llanowar Elves');
+  const qa = seated(s.a, (d) => d.kind === 'sacrifice' ? d.options.find(o => o.card.name === 'Serra Angel') : undefined, () => { const qb = seated(s.b, (d) => d.kind === 'sacrifice' ? d.options.find(o => o.card.name === 'Wurmcoil Engine') : undefined, () => { cast(s.a, 'Plaguecrafter', true); }); s.qb = qb; });
+  check('I gave up the Angel (my choice), they gave up the Wurmcoil (their choice)', inGy(s.a, 'Serra Angel') && !inGy(s.a, 'Memnite') && inGy(s.b, 'Wurmcoil Engine') && !inGy(s.b, 'Llanowar Elves'), kinds(qa) + ' / ' + kinds(s.qb) + ' ' + names(s.a) + ' | ' + names(s.b));
+});
+T('Plaguecrafter (pod): every other player sacrifices too; Tamiyo, Collector of Tales protects her controller; Alexios is skipped', () => {
+  const [a, b, c] = pod(); putOn(b, 'Serra Angel'); putOn(b, 'Memnite'); putOn(c, 'Tamiyo, Collector of Tales'); putOn(c, 'Memnite'); cast(a, 'Plaguecrafter', true);
+  check('B lost the Memnite; C (Tamiyo) kept everything', inGy(b, 'Memnite') && !inGy(c, 'Memnite'), names(b) + ' | ' + names(c));
+  const [a2, b2] = pod(); const al = putOn(b2, 'Alexios, Deimos of Kosmos'); cast(a2, 'Plaguecrafter', true); check('Alexios cannot be sacrificed: it stays', b2.battlefield.includes(al), names(b2));
+});
+T('Rankle (autopilot): the sacrifice mode is played when I have a token to give; the opponent loses a creature', () => {
+  const s = duel(); const r = putOn(s.a, 'Rankle, Master of Pranks'); tok(s.a, 1); putOn(s.b, 'Wurmcoil Engine'); s.a.hand = [inst(s.a, 'Memnite')]; const ev = []; G.applyEffects(s.a, [{ type: 'rankle' }], r, ev, null);
+  check('Squirrel token and their Wurmcoil were sacrificed', cnt(s.a, 'Squirrel') === 0 && inGy(s.b, 'Wurmcoil Engine'), names(s.a) + ' | ' + names(s.b));
 });
 X.done();
