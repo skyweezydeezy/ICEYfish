@@ -1,0 +1,480 @@
+file,covered_chars,unique_chars,unique_lines,seconds_cov_run,result,smallest_superset_file,superset_covered_chars,top_unique_lines
+remote-ice.test.js,0,0,0,0.1,11 passed 0 failed,version.test.js,0,
+version.test.js,0,0,0,0.2,12 passed 0 failed,remote-ice.test.js,0,
+visit.test.js,0,0,0,0.1,23 passed 0 failed,remote-ice.test.js,0,
+brackets.test.js,3219,0,0,0.3,12 passed 0 failed,decks.test.js,3405,
+deck-ranking.test.js,4675,0,0,0.1,11 passed 0 failed,deck-brackets.test.js,858777,
+tribe.test.js,176280,0,0,0.3,15 passed 0 failed,,,
+target-words.test.js,185832,0,0,0.1,10 passed 0 failed,,,
+shock-tapped.test.js,576498,0,0,0.3,3 passed 0 failed,lab-scenarios.test.js,1151786,
+mobile-garrison-fire-belly.test.js,606681,0,0,0.5,10 passed 0 failed,,,
+copper-assault.test.js,610177,0,0,0.8,2 passed 0 failed,,,
+review291.test.js,615278,0,0,0.6,2 passed 0 failed,sets.test.js,1009705,
+one-on-one.test.js,632421,0,0,0.7,5 passed 0 failed,,,
+field-of-the-dead.test.js,657718,0,0,1.0,8 passed 0 failed,,,
+t146-c-copy.test.js,659766,0,0,0.5,8 passed 0 failed,,,
+teach-ct41.test.js,663125,0,0,0.5,14 passed 0 failed,,,
+attach-double-combat.test.js,666944,0,0,0.5,4 passed 0 failed,,,
+timing-next-end-step.test.js,670316,0,0,0.6,2 passed 0 failed,,,
+return-counters-loop.test.js,673183,0,0,0.7,4 passed 0 failed,,,
+timing-cleanup.test.js,676902,0,0,0.6,1 passed 0 failed,,,
+t145-b.test.js,682403,0,0,0.8,17 passed 0 failed,,,
+timing-combat-phases.test.js,688711,0,0,0.7,2 passed 0 failed,,,
+teach-ct44b.test.js,696950,0,0,0.5,5 passed 0 failed,,,
+rules-batch85.test.js,697085,0,0,0.6,16 passed 0 failed,,,
+t145-j.test.js,697244,0,0,0.8,5 passed 0 failed,,,
+t145-e.test.js,698149,0,0,0.8,9 passed 0 failed,,,
+combo-legality.test.js,702155,0,0,0.9,12 passed 0 failed,,,
+batch62-followups.test.js,704489,0,0,0.6,6 passed 0 failed,,,
+t145-a.test.js,709853,0,0,0.8,16 passed 0 failed,,,
+grand-architect.test.js,710737,0,0,0.6,6 passed 0 failed,,,
+mystic-sanctuary.test.js,713055,0,0,1.0,22 passed 0 failed,,,
+end-step-proliferate.test.js,713762,0,0,0.8,14 passed 0 failed,,,
+t145-d.test.js,716124,0,0,0.7,4 passed 0 failed,,,
+t145-f.test.js,717936,0,0,0.7,9 passed 0 failed,,,
+timing-first-strike-step.test.js,721230,0,0,0.6,2 passed 0 failed,,,
+explain-interactions.test.js,729954,0,0,0.8,20 passed 0 failed,,,
+timing-extra-turns.test.js,740781,0,0,0.8,9 passed 0 failed,,,
+t144-loyalty.test.js,744699,0,0,0.7,6 passed 0 failed,,,
+bridge-casting.test.js,745377,0,0,0.7,13 passed 0 failed,,,
+tax-spare.test.js,746981,0,0,0.7,7 passed 0 failed,,,
+t145-g.test.js,750687,0,0,0.8,20 passed 0 failed,,,
+free-counters.test.js,751145,0,0,0.8,22 passed 0 failed,,,
+t144-k.test.js,755001,0,0,0.7,24 passed 0 failed,,,
+rules-batch68.test.js,755723,0,0,4.0,8 passed 0 failed,,,
+tax-choice.test.js,759285,0,0,0.8,20 passed 0 failed,,,
+priority-stage2.test.js,762229,0,0,0.9,5 passed 0 failed,,,
+t144-i.test.js,769467,0,0,0.7,26 passed 0 failed,,,
+once-each-turn.test.js,776539,0,0,1.2,4 passed 0 failed,,,
+rules-batch71.test.js,781409,0,0,4.4,7 passed 0 failed,rules-batch70.test.js,781540,
+review307.test.js,782707,0,0,1.0,11 passed 0 failed,,,
+priority-seats.test.js,784437,0,0,1.0,6 passed 0 failed,,,
+stack-group-b.test.js,795253,0,0,1.1,24 passed 0 failed,,,
+token-copies.test.js,798707,0,0,1.2,5 passed 0 failed,,,
+teach-ct51.test.js,800628,0,0,0.8,24 passed 0 failed,,,
+cast-targets.test.js,800650,0,0,0.7,21 passed 0 failed,,,
+teach-ct54a.test.js,803596,0,0,0.7,33 passed 0 failed,,,
+pod-rehearsal.test.js,805273,0,0,3.1,11 passed 0 failed,,,
+punishers.test.js,805306,0,0,2.8,18 passed 0 failed,,,
+finale-of-devastation.test.js,809135,0,0,2.9,15 passed 0 failed,,,
+t146-nonblack-targets.test.js,809945,0,0,0.9,12 passed 0 failed,,,
+ability-targets.test.js,813054,0,0,0.8,7 passed 0 failed,,,
+trigger-stack.test.js,813592,0,0,1.4,4 passed 0 failed,,,
+state-based.test.js,814323,0,0,1.5,10 passed 0 failed,,,
+named-tokens.test.js,815837,0,0,1.9,10 passed 0 failed,,,
+priority-stage3.test.js,826725,0,0,1.0,4 passed 0 failed,,,
+stack-view.test.js,827284,0,0,1.2,3 passed 0 failed,stack.test.js,1122488,
+keyword-mechanics.test.js,828853,0,0,0.9,23 passed 0 failed,,,
+teach-ct52c.test.js,842035,0,0,0.9,34 passed 0 failed,,,
+review308.test.js,849360,0,0,0.9,18 passed 0 failed,,,
+deck-brackets.test.js,858777,0,0,11.2,9 passed 0 failed,,,
+teach-ct53b.test.js,869474,0,0,0.9,24 passed 0 failed,,,
+combo-lines.test.js,883454,0,0,4.7,26 passed 0 failed,,,
+combo-plan.test.js,884629,0,0,5.3,13 passed 0 failed,,,
+second-card.test.js,903881,0,0,8.1,17 passed 0 failed,,,
+builtin-cards.test.js,920867,0,0,4.7,25 passed 0 failed,,,
+soul-brokers.test.js,928098,0,0,4.5,23 passed 0 failed,,,
+mermaids.test.js,928969,0,0,7.0,38 passed 0 failed,,,
+tune-pool-failure.test.js,929220,0,0,228.4,5 passed 0 failed,,,
+spare-foods.test.js,933563,0,0,27.6,8 passed 0 failed,,,
+scry.test.js,933619,0,0,32.1,11 passed 0 failed,,,
+sorin.test.js,933716,0,0,30.3,16 passed 0 failed,ring.test.js,941561,
+liliana.test.js,933804,0,0,26.7,8 passed 0 failed,,,
+confidant-shehulk.test.js,933835,0,0,35.4,8 passed 0 failed,graveyard.test.js,935363,
+grist-lands-jennifer.test.js,934401,0,0,28.5,18 passed 0 failed,,,
+boromir.test.js,934724,0,0,30.2,10 passed 0 failed,,,
+zul-ashur.test.js,934860,0,0,4.5,47 passed 0 failed,,,
+graveyard.test.js,935363,0,0,28.6,21 passed 0 failed,,,
+life.test.js,939014,0,0,29.1,30 passed 0 failed,,,
+food.test.js,939035,0,0,25.3,30 passed 0 failed,,,
+tutors.test.js,939389,0,0,29.9,23 passed 0 failed,,,
+tokens.test.js,940814,0,0,22.9,43 passed 0 failed,,,
+ring.test.js,941561,0,0,55.7,31 passed 0 failed,,,
+death-tax.test.js,943745,0,0,3.6,30 passed 0 failed,,,
+fetchlands.test.js,944857,0,0,27.3,21 passed 0 failed,,,
+broodmoth-loop.test.js,966654,0,0,1.5,2 passed 0 failed,,,
+mirror.test.js,991341,0,0,23.0,26 passed 0 failed,,,
+sets.test.js,1009705,0,0,17.3,659 passed 0 failed,,,
+stack.test.js,1122488,0,0,4.1,24 passed 0 failed,,,
+t144-l.test.js,816477,3,1,0.9,35 passed 0 failed,,,sim.js:17058=3
+stax-wheels.test.js,922339,3,1,1.9,26 passed 0 failed,,,sim.js:11164=3
+priority-stage5.test.js,759243,4,1,0.8,6 passed 0 failed,,,sim.js:6303=4
+red-rum-raiders.test.js,931445,4,1,6.7,53 passed 0 failed,,,sim.js:10737=4
+t145-h.test.js,686049,6,2,0.8,8 passed 0 failed,,,sim.js:11507=3 sim.js:11511=3
+approach-rack.test.js,695319,6,1,0.6,5 passed 0 failed,,,sim.js:16987=6
+teach-ct52f.test.js,784171,6,1,0.7,11 passed 0 failed,,,sim.js:12334=6
+graveyard-target.test.js,831363,6,1,1.5,12 passed 0 failed,,,sim.js:12417=6
+sorin-vengeful.test.js,855901,6,1,3.9,16 passed 0 failed,,,sim.js:11621=6
+full-support-lands.test.js,957934,6,1,4.5,34 passed 0 failed,,,sim.js:21478=6
+second-breakfast.test.js,1101385,6,1,81.2,49 passed 0 failed,,,sim.js:14255=6
+lab-choices.test.js,988368,7,1,5.3,20 passed 0 failed,,,sim.js:18902=7
+teach-ct51d.test.js,803336,8,1,1.0,25 passed 0 failed,,,sim.js:16258=8
+null-cost-errors.test.js,681582,9,1,0.6,3 passed 0 failed,,,sim.js:18467=9
+interaction.test.js,1000083,9,1,17.5,33 passed 0 failed,,,sim.js:21926=9
+t125.test.js,754461,11,1,1.0,5 passed 0 failed,,,sim.js:10247=11
+t100-solo.test.js,800805,11,1,0.9,18 passed 0 failed,,,sim.js:15315=11
+issue-78-seated.test.js,966319,12,1,4.9,9 passed 0 failed,,,sim.js:8001=12
+cancel-cast.test.js,893649,13,1,2.7,36 passed 0 failed,,,decide.js:556=13
+tune-kill.test.js,941210,13,2,75.7,5 passed 0 failed,,,compare.js:136=9 compare.js:135=4
+rule-options.test.js,690650,14,1,0.8,8 passed 0 failed,,,sim.js:9601=14
+rules-batch46.test.js,691777,14,1,1.0,26 passed 0 failed,,,sim.js:10507=14
+t144-m.test.js,765673,15,2,0.8,18 passed 0 failed,,,sim.js:8182=12 sim.js:8417=3
+choose-x.test.js,820031,15,1,1.0,19 passed 0 failed,,,sim.js:14438=15
+t100-opp.test.js,898227,16,2,1.0,34 passed 0 failed,,,sim.js:9824=11 sim.js:9979=5
+paruns.test.js,735202,17,1,1.0,11 passed 0 failed,,,sim.js:10339=17
+mana-sources.test.js,758295,17,1,2.2,52 passed 0 failed,,,sim.js:7630=17
+priority-stage1.test.js,797520,17,1,1.0,9 passed 0 failed,,,sim.js:7947=17
+fix-kumena.test.js,766681,18,1,1.0,26 passed 0 failed,,,decide.js:325=18
+t145-c.test.js,704257,19,1,0.9,13 passed 0 failed,,,sim.js:12982=19
+t101-pool-empties.test.js,685308,20,1,0.6,14 passed 0 failed,,,sim.js:18868=20
+chosen-color.test.js,641959,21,1,0.6,11 passed 0 failed,,,sim.js:7634=21
+false-ok.test.js,830289,21,1,7.1,5 passed 0 failed,,,sim.js:1075=21
+review297.test.js,873834,21,1,1.2,12 passed 0 failed,,,sim.js:16263=21
+teach-ct53d.test.js,831787,23,1,0.9,24 passed 0 failed,,,sim.js:7739=23
+teach-ct52e.test.js,863415,23,1,0.8,34 passed 0 failed,,,sim.js:16443=23
+sweep0.test.js,1090927,25,2,4.8,11 passed 0 failed,,,sim.js:21614=22 sim.js:15349=3
+consult-reveal.test.js,756105,27,1,1.1,12 passed 0 failed,,,sim.js:22417=27
+five-color.test.js,846704,27,1,1.1,13 passed 0 failed,,,sim.js:15236=27
+t146-b-land-types.test.js,688810,28,2,0.8,33 passed 0 failed,,,sim.js:6276=19 sim.js:6290=9
+pay-choice.test.js,755216,28,3,0.7,20 passed 0 failed,,,decide.js:454=11 sim.js:7037=11 decide.js:496=6
+construct-size.test.js,667311,30,1,0.7,6 passed 0 failed,,,sim.js:8896=30
+full-support-stax.test.js,953841,32,2,4.1,32 passed 0 failed,,,sim.js:17331=30 sim.js:20784=2
+return-counters-modifiers.test.js,681585,33,2,0.8,7 passed 0 failed,,,sim.js:6542=28 sim.js:6696=5
+table-facts.test.js,1378197,33,2,50.2,7 passed 0 failed,,,sim.js:5613=22 sim.js:5191=11
+stack-model.test.js,795795,35,4,1.0,16 passed 0 failed,,,sim.js:10335=17 sim.js:21651=7 sim.js:21736=6 sim.js:10334=5
+teach-ct51b.test.js,815671,35,1,0.8,27 passed 0 failed,,,sim.js:20589=35
+priority-stage4.test.js,772325,36,1,0.8,9 passed 0 failed,,,sim.js:16354=36
+teach-storm.test.js,886682,36,3,1.0,38 passed 0 failed,,,sim.js:18086=20 sim.js:18088=10 sim.js:14349=6
+t145-i.test.js,762158,38,1,0.8,9 passed 0 failed,,,sim.js:6629=38
+fix-deckabilities-copy.test.js,1125081,38,1,10.6,5 passed 0 failed,,,sim.js:12627=38
+locks-eldrazi.test.js,843765,40,1,4.8,30 passed 0 failed,,,sim.js:17894=40
+teach-t081.test.js,700565,44,2,0.7,28 passed 0 failed,,,sim.js:17232=41 sim.js:9664=3
+t100-opp2.test.js,775082,44,1,0.8,11 passed 0 failed,,,sim.js:16342=44
+hand-size.test.js,1049081,47,2,7.0,30 passed 0 failed,,,sim.js:6323=44 sim.js:10921=3
+review289.test.js,818455,48,3,1.0,18 passed 0 failed,,,sim.js:6071=34 sim.js:11198=9 sim.js:11200=5
+t145-s-3.test.js,711927,55,1,0.8,10 passed 0 failed,,,sim.js:18819=55
+t097.test.js,759092,57,1,0.8,22 passed 0 failed,,,sim.js:7209=57
+teach-ct42.test.js,768706,58,4,0.9,33 passed 0 failed,,,sim.js:11199=39 sim.js:11200=7 sim.js:11194=6 sim.js:11197=6
+t139-part3-c.test.js,701677,61,2,0.7,12 passed 0 failed,,,sim.js:12672=48 sim.js:12873=13
+rules-batch49.test.js,740304,70,2,0.8,28 passed 0 failed,,,sim.js:9010=37 sim.js:7759=33
+review294.test.js,817104,71,6,1.2,9 passed 0 failed,,,sim.js:15869=53 sim.js:11280=5 sim.js:15882=5 sim.js:20427=3
+teach-ct51e.test.js,825330,73,3,0.8,19 passed 0 failed,,,sim.js:20092=33 sim.js:10553=24 sim.js:10554=16
+rules-batch70.test.js,781540,75,2,4.7,10 passed 0 failed,,,sim.js:6165=42 sim.js:6166=33
+mana-pick.test.js,741764,84,1,0.7,20 passed 0 failed,,,decide.js:453=84
+look-arrange.test.js,690357,85,4,0.9,21 passed 0 failed,,,sim.js:12222=26 sim.js:12072=25 sim.js:12073=25 sim.js:12220=9
+approach-necro.test.js,711878,86,1,0.6,3 passed 0 failed,,,sim.js:14272=86
+rules-batch84.test.js,678700,88,2,0.7,8 passed 0 failed,,,sim.js:20602=59 sim.js:20588=29
+t079.test.js,722689,89,1,1.0,24 passed 0 failed,,,sim.js:18502=89
+rules-batch38.test.js,742666,89,2,0.8,25 passed 0 failed,,,sim.js:5107=58 sim.js:7597=31
+korvold-fae-cursed.test.js,836121,90,1,1.0,15 passed 0 failed,,,sim.js:13029=90
+fastest-duel.test.js,1259581,92,1,14.1,10 passed 0 failed,,,sim.js:19478=92
+voltaic-loops.test.js,671935,97,2,0.6,4 passed 0 failed,,,sim.js:19366=50 sim.js:19365=47
+rules-batch40.test.js,748208,104,2,0.9,24 passed 0 failed,,,sim.js:12062=72 sim.js:11147=32
+rules-batch35.test.js,690132,105,1,0.8,7 passed 0 failed,,,sim.js:891=105
+teach-287-288.test.js,794624,108,3,0.9,30 passed 0 failed,,,sim.js:7384=91 sim.js:17292=11 sim.js:11757=6
+decks.test.js,3405,110,4,0.1,81 passed 0 failed,,,source.js:51=69 source.js:52=27 source.js:50=9 source.js:54=5
+t146-stage0.test.js,1049455,113,8,8.1,10 passed 0 failed,,,sim.js:5951=55 sim.js:12214=20 sim.js:5946=18 sim.js:5947=9
+rules-batch51.test.js,702245,115,3,0.9,17 passed 0 failed,,,sim.js:9005=87 sim.js:9004=25 sim.js:9571=3
+fix-edgar-duel.test.js,840174,118,1,1.9,no result,,,decide.js:630=118
+pain-lands.test.js,726289,119,6,0.9,28 passed 0 failed,,,sim.js:7250=79 sim.js:5337=23 sim.js:5310=8 sim.js:4962=3
+full-support-counters.test.js,930949,119,2,4.1,21 passed 0 failed,,,sim.js:14391=109 sim.js:21915=10
+rules-batch4.test.js,897169,121,3,3.2,53 passed 0 failed,,,sim.js:18567=57 sim.js:5906=52 sim.js:17014=12
+thief-splendor-toxrill.test.js,912083,122,2,2.6,20 passed 0 failed,,,sim.js:18169=113 sim.js:18170=9
+policy.test.js,1066345,122,5,99.3,39 passed 0 failed,,,sim.js:18902=53 sim.js:17954=40 sim.js:17949=22 sim.js:14269=4
+t145-af-10.test.js,742173,124,2,1.2,13 passed 0 failed,,,sim.js:9252=115 sim.js:9248=9
+rules-batch39.test.js,762227,124,3,0.7,17 passed 0 failed,,,sim.js:9536=69 sim.js:9519=49 sim.js:9436=6
+t145-pz-2.test.js,805155,125,2,0.9,22 passed 0 failed,,,sim.js:12407=123 sim.js:12406=2
+eng-combat2.test.js,895791,131,6,1.0,42 passed 0 failed,,,sim.js:20084=42 sim.js:8647=37 sim.js:20129=29 sim.js:8707=9
+rules-batch1.test.js,888785,142,2,2.3,35 passed 0 failed,,,sim.js:6553=92 sim.js:10920=50
+mana-costs.test.js,758326,146,7,1.0,51 passed 0 failed,,,sim.js:7059=36 decide.js:430=29 sim.js:6078=26 decide.js:282=23
+teach-ct51c.test.js,779311,147,2,0.8,20 passed 0 failed,,,sim.js:21535=75 sim.js:21864=72
+selvala.test.js,709799,149,1,0.7,18 passed 0 failed,,,sim.js:7571=149
+full-support-poison.test.js,972388,151,8,4.0,50 passed 0 failed,,,sim.js:6856=57 sim.js:18202=46 sim.js:16959=26 sim.js:11558=9
+parallel-parts.test.js,1146864,156,9,44.3,7 passed 0 failed,,,sim.js:21976=26 sim.js:19815=20 sim.js:21986=20 sim.js:22049=20
+review298.test.js,785834,159,5,0.8,10 passed 0 failed,,,sim.js:6514=97 sim.js:20778=29 sim.js:20773=23 sim.js:7738=7
+rules-batch33.test.js,720436,161,5,0.7,6 passed 0 failed,,,sim.js:9538=42 sim.js:9539=38 sim.js:9536=36 sim.js:9535=26
+stack-group-c.test.js,838455,164,2,1.0,25 passed 0 failed,,,sim.js:19910=121 sim.js:21788=43
+full-support-punishers.test.js,984234,164,9,4.1,40 passed 0 failed,,,sim.js:18441=73 sim.js:13869=40 sim.js:13877=18 sim.js:21303=9
+meld-art.test.js,570286,165,3,0.4,6 passed 0 failed,,,source.js:99=111 source.js:70=28 source.js:88=26
+t143-b.test.js,809622,167,1,0.9,10 passed 0 failed,,,sim.js:13118=167
+rules-batch43.test.js,738561,168,3,1.0,25 passed 0 failed,,,sim.js:5614=103 sim.js:8984=46 sim.js:6123=19
+review318.test.js,852087,169,3,0.8,19 passed 0 failed,,,sim.js:9842=145 sim.js:21359=18 sim.js:10253=6
+artifact-combo.test.js,972026,172,3,2.2,38 passed 0 failed,,,sim.js:8063=150 sim.js:8062=19 sim.js:16994=3
+t145-tz-4.test.js,730919,177,2,0.7,8 passed 0 failed,,,sim.js:13266=114 sim.js:6837=63
+loyalty-menu.test.js,1091143,178,9,6.8,16 passed 0 failed,,,sim.js:16008=61 sim.js:22329=48 decide.js:661=21 sim.js:8615=14
+teach-ct54d.test.js,798168,185,1,0.6,16 passed 0 failed,,,sim.js:15924=185
+two-faced.test.js,961443,192,4,9.3,15 passed 0 failed,,,sim.js:15655=154 decide.js:689=18 decide.js:697=18 decide.js:694=2
+t145-af-6.test.js,829567,203,1,1.7,29 passed 0 failed,,,sim.js:14987=203
+teach-ct53f.test.js,803948,204,4,0.8,16 passed 0 failed,,,sim.js:16292=132 decide.js:105=44 sim.js:9978=24 sim.js:16295=4
+tutor-filter.test.js,699648,208,3,0.7,34 passed 0 failed,,,sim.js:14883=115 sim.js:14877=52 sim.js:14872=41
+field-counter.test.js,843491,208,3,1.2,11 passed 0 failed,,,sim.js:21598=105 sim.js:21597=72 sim.js:21885=31
+missing-interactions.test.js,775401,210,5,0.8,21 passed 0 failed,,,sim.js:20700=129 sim.js:20697=39 sim.js:8181=31 sim.js:8182=8
+t118.test.js,825165,212,2,0.8,17 passed 0 failed,,,sim.js:19666=209 decide.js:438=3
+teach-ct53c.test.js,837300,213,2,0.8,20 passed 0 failed,,,sim.js:16129=109 sim.js:16128=104
+teach-ct52d.test.js,886938,221,4,1.0,47 passed 0 failed,,,sim.js:21835=129 sim.js:10334=72 sim.js:16289=13 sim.js:16295=7
+teach-ct46.test.js,792470,222,4,0.6,35 passed 0 failed,,,sim.js:13094=199 sim.js:6827=11 sim.js:6835=6 sim.js:13091=6
+teach-ct54b.test.js,828160,222,6,0.9,44 passed 0 failed,,,sim.js:15200=81 sim.js:12368=46 sim.js:15232=34 sim.js:15212=28
+t100-group-c.test.js,755731,227,1,0.8,8 passed 0 failed,,,sim.js:9827=227
+combo-board.test.js,873497,231,4,13.8,61 passed 0 failed,,,sim.js:19379=210 sim.js:14685=9 sim.js:19411=9 sim.js:19391=3
+t146-b-colors.test.js,680940,233,4,0.7,14 passed 0 failed,,,sim.js:6309=101 sim.js:6267=68 sim.js:2397=48 sim.js:5968=16
+rules-batch44.test.js,738183,234,3,1.1,30 passed 0 failed,,,sim.js:8985=113 sim.js:8987=103 sim.js:6123=18
+tune-next-bracket.test.js,945548,235,6,68.8,6 passed 0 failed,,,tune.js:332=92 tune.js:327=52 tune.js:329=42 tune.js:326=27
+wk-tw.test.js,916130,238,3,0.9,59 passed 0 failed,,,sim.js:12411=223 sim.js:20284=9 sim.js:10503=6
+t143-f.test.js,819783,242,3,0.8,15 passed 0 failed,,,sim.js:9944=84 sim.js:10016=84 sim.js:9989=74
+win-conditions.test.js,834259,245,4,1.0,50 passed 0 failed,,,sim.js:6863=104 sim.js:6862=94 sim.js:6864=44 sim.js:6865=3
+rules-batch53.test.js,731323,249,6,0.8,32 passed 0 failed,,,sim.js:6229=84 sim.js:6670=53 sim.js:5540=40 sim.js:15065=37
+wk-dg.test.js,954590,256,4,1.1,61 passed 0 failed,,,sim.js:16557=124 sim.js:16581=69 sim.js:12314=53 sim.js:11788=10
+rules-batch63.test.js,714647,259,4,0.7,16 passed 0 failed,,,sim.js:13918=92 sim.js:5264=56 sim.js:8803=56 sim.js:7239=55
+artifact-engine-cards.test.js,789955,259,4,0.7,32 passed 0 failed,,,sim.js:8213=205 sim.js:15046=25 sim.js:19337=18 sim.js:15309=11
+hanweir.test.js,717937,266,2,0.8,10 passed 0 failed,,,sim.js:3673=245 sim.js:17238=21
+sylvan-library.test.js,713411,273,3,0.6,18 passed 0 failed,,,decide.js:350=169 sim.js:14246=98 sim.js:14254=6
+rules-batch32.test.js,709451,274,2,0.9,13 passed 0 failed,,,sim.js:9563=235 sim.js:9557=39
+remember-snapshot.test.js,1054514,276,3,14.2,19 passed 0 failed,,,remember.js:75=135 remember.js:74=101 remember.js:62=40
+proliferate-choice.test.js,724355,279,8,0.9,17 passed 0 failed,,,sim.js:12163=88 sim.js:12150=64 sim.js:12148=55 decide.js:290=35
+rules-batch55.test.js,739640,286,5,0.9,22 passed 0 failed,,,sim.js:10932=129 sim.js:12594=118 sim.js:6479=19 sim.js:12139=18
+t146-c-control.test.js,686693,295,6,0.7,17 passed 0 failed,,,sim.js:5972=169 sim.js:13439=54 sim.js:13436=38 sim.js:5976=16
+rules-batch31.test.js,690552,303,2,1.0,14 passed 0 failed,,,sim.js:9556=222 sim.js:9564=81
+teach-159.test.js,719128,304,6,0.6,15 passed 0 failed,,,sim.js:17231=133 sim.js:17482=60 sim.js:17503=46 sim.js:16326=28
+rules-batch47.test.js,730192,304,6,0.9,30 passed 0 failed,,,sim.js:9162=72 sim.js:7445=62 sim.js:8696=56 sim.js:6875=46
+t145-go-a.test.js,736226,304,5,1.0,28 passed 0 failed,,,sim.js:9112=107 sim.js:9030=78 sim.js:10432=76 sim.js:9632=34
+rules-batch59.test.js,748543,315,7,0.9,20 passed 0 failed,,,sim.js:6857=101 sim.js:12571=69 sim.js:12565=60 sim.js:18819=36
+review293.test.js,796739,323,5,1.0,9 passed 0 failed,,,sim.js:11213=193 sim.js:13732=51 sim.js:15076=34 sim.js:15098=30
+t143-g.test.js,811851,323,3,0.9,5 passed 0 failed,,,sim.js:9670=233 sim.js:9669=85 sim.js:9667=5
+eng-ctrl4.test.js,951678,329,9,2.0,64 passed 0 failed,,,sim.js:6970=120 sim.js:11848=82 sim.js:10346=75 sim.js:6969=26
+loyalty-cost.test.js,916072,341,15,2.0,5 passed 0 failed,,,sim.js:11295=76 sim.js:12738=69 sim.js:16010=46 sim.js:11333=25
+wk-os.test.js,929292,349,2,1.0,67 passed 0 failed,,,sim.js:16144=234 sim.js:19011=115
+abilities-menu.test.js,806464,350,7,1.0,31 passed 0 failed,,,sim.js:16316=247 sim.js:16319=73 sim.js:16277=19 sim.js:16446=4
+spellslinger.test.js,1076918,350,5,135.4,61 passed 0 failed,,,sim.js:14489=234 sim.js:8764=86 sim.js:12374=17 sim.js:19931=7
+planeswalker-extras.test.js,1098906,357,7,5.5,39 passed 0 failed,,,sim.js:17315=196 sim.js:17314=83 decide.js:661=39 sim.js:13868=20
+review290.test.js,804648,358,2,1.1,19 passed 0 failed,,,sim.js:18808=221 sim.js:13396=137
+teach-ct51f.test.js,821018,360,4,0.9,22 passed 0 failed,,,sim.js:9896=297 sim.js:16289=39 sim.js:9901=12 sim.js:9903=12
+chosen-type.test.js,1045687,362,2,18.4,37 passed 0 failed,,,sim.js:10991=345 sim.js:22020=17
+phyrexian-mana.test.js,732730,371,3,0.7,25 passed 0 failed,,,sim.js:5130=206 sim.js:5134=147 sim.js:5133=18
+rules-batch75.test.js,814498,371,4,5.3,12 passed 0 failed,,,sim.js:6470=245 sim.js:6469=113 sim.js:13829=7 sim.js:13836=6
+teach-ct54c.test.js,818105,373,7,0.8,29 passed 0 failed,,,sim.js:19930=76 sim.js:21818=60 sim.js:21817=58 sim.js:19927=53
+rules-batch48.test.js,706169,374,3,0.9,27 passed 0 failed,,,sim.js:9161=305 sim.js:9557=43 sim.js:5521=26
+full-support-protection.test.js,986140,386,6,3.8,45 passed 0 failed,,,sim.js:19951=106 sim.js:20556=103 sim.js:8650=92 sim.js:20555=52
+rules-batch74.test.js,821602,401,3,5.6,13 passed 0 failed,,,sim.js:9325=228 sim.js:5639=132 sim.js:12214=41
+t100-group-a.test.js,888863,416,2,1.1,16 passed 0 failed,,,sim.js:21322=415 sim.js:17490=1
+t100-twinflame.test.js,774566,418,5,1.0,14 passed 0 failed,,,sim.js:22242=146 sim.js:22241=121 sim.js:9055=100 sim.js:9053=35
+rules-batch57.test.js,687828,423,3,0.6,8 passed 0 failed,,,sim.js:12586=319 sim.js:6481=97 sim.js:13509=7
+t145-go-c.test.js,696272,426,1,0.9,9 passed 0 failed,,,sim.js:9530=426
+full-support-combat.test.js,945153,441,8,4.2,43 passed 0 failed,,,sim.js:20572=153 sim.js:20251=112 sim.js:10559=85 sim.js:20250=49
+rules-batch73.test.js,828318,451,3,5.8,25 passed 0 failed,,,sim.js:6202=190 sim.js:7254=142 sim.js:7650=119
+hermit-maniac.test.js,714077,462,7,0.6,5 passed 0 failed,,,sim.js:19530=196 sim.js:19529=117 sim.js:19523=47 sim.js:19525=34
+rules-batch62.test.js,694312,465,4,0.7,15 passed 0 failed,,,sim.js:12575=196 sim.js:20836=184 sim.js:5637=82 sim.js:20898=3
+cycling-transmute.test.js,1030613,469,6,6.2,13 passed 0 failed,,,sim.js:14751=177 sim.js:14766=129 sim.js:14744=66 decide.js:112=48
+umbral-mantle.test.js,696621,476,3,0.6,7 passed 0 failed,,,sim.js:16514=256 sim.js:16513=213 sim.js:19337=7
+rules-batch-h001.test.js,728583,482,4,0.7,32 passed 0 failed,,,sim.js:6756=354 sim.js:5850=96 sim.js:5881=21 sim.js:17294=11
+tune.test.js,942437,488,9,125.1,17 passed 0 failed,,,tune.js:298=208 tune.js:33=90 tune.js:297=73 tune.js:30=63
+teach-284.test.js,688650,496,2,0.8,9 passed 0 failed,,,sim.js:8222=283 sim.js:8220=213
+teach-ct52b.test.js,879275,511,11,0.9,33 passed 0 failed,,,sim.js:10463=136 sim.js:21277=108 sim.js:21281=97 sim.js:10471=67
+t139-deck-cards.test.js,819798,512,8,1.1,49 passed 0 failed,,,sim.js:12666=192 sim.js:12658=134 sim.js:12667=85 sim.js:5895=54
+rules-batch30.test.js,738303,523,3,0.9,21 passed 0 failed,,,sim.js:9572=230 sim.js:9573=178 sim.js:9574=115
+rules-batch2.test.js,867585,531,3,2.0,20 passed 0 failed,,,sim.js:10846=329 sim.js:10845=187 sim.js:17123=15
+chandra-torch.test.js,886180,532,4,0.9,22 passed 0 failed,,,sim.js:13064=323 sim.js:13059=152 decide.js:281=40 sim.js:13071=17
+rules-batch29.test.js,726026,537,4,1.0,33 passed 0 failed,,,sim.js:16199=296 sim.js:9600=169 sim.js:16192=55 sim.js:9601=17
+sagas.test.js,898478,537,6,1.4,26 passed 0 failed,,,sim.js:11009=209 sim.js:11010=117 sim.js:8992=74 sim.js:11146=66
+t144-h.test.js,765303,544,4,0.7,42 passed 0 failed,,,sim.js:16250=221 sim.js:16252=147 sim.js:16251=115 sim.js:16249=61
+t145-af-11.test.js,794769,544,4,1.1,6 passed 0 failed,,,sim.js:9258=208 sim.js:9255=186 sim.js:9257=82 sim.js:9256=68
+t146-b-type-effects.test.js,683241,555,8,0.6,28 passed 0 failed,,,sim.js:20884=203 sim.js:7660=128 sim.js:20883=91 sim.js:6336=52
+t145-ko-2.test.js,686099,556,5,0.8,19 passed 0 failed,,,sim.js:9117=256 sim.js:21248=130 sim.js:9118=126 sim.js:21245=30
+tune-parallel.test.js,947751,558,8,167.3,3 passed 0 failed,,,tune.js:341=142 tune.js:342=139 tune.js:133=108 tune.js:333=88
+full-support-exact.test.js,958441,558,7,4.3,31 passed 0 failed,,,sim.js:18909=168 sim.js:8385=155 sim.js:18907=78 sim.js:17102=62
+imprint-choice.test.js,741186,572,8,0.7,18 passed 0 failed,,,sim.js:12011=126 sim.js:7680=123 decide.js:362=109 sim.js:20841=77
+t145-pz-1.test.js,694571,576,6,0.8,23 passed 0 failed,,,sim.js:9262=167 sim.js:9265=122 sim.js:9264=105 sim.js:9261=88
+ajani-sleeper-agent.test.js,876409,582,3,0.9,29 passed 0 failed,,,sim.js:13119=301 sim.js:13124=156 sim.js:13121=125
+rules-batch58.test.js,721652,584,6,0.8,19 passed 0 failed,,,sim.js:5633=157 sim.js:17253=143 sim.js:5634=106 sim.js:10975=74
+review306.test.js,862896,589,6,0.8,12 passed 0 failed,,,sim.js:11370=182 sim.js:9548=164 sim.js:16184=132 sim.js:12331=76
+rules-batch60.test.js,690353,591,10,0.7,18 passed 0 failed,,,sim.js:6578=160 sim.js:5766=116 sim.js:18941=89 sim.js:12572=70
+teach-142.test.js,744907,595,10,0.9,36 passed 0 failed,,,sim.js:9747=149 sim.js:9750=123 sim.js:9748=114 sim.js:9751=102
+tune-next-limits.test.js,994238,597,11,131.2,4 passed 0 failed,,,tune.js:234=229 tune.js:322=142 tune.js:236=57 tune.js:333=50
+t145-tz-3.test.js,683661,600,7,0.8,10 passed 0 failed,,,sim.js:5991=249 sim.js:5989=126 sim.js:7508=78 sim.js:9517=66
+compare-parallel.test.js,1107197,603,9,50.2,2 passed 0 failed,,,compare.js:129=162 compare.js:130=146 compare.js:75=108 compare.js:89=108
+t094.test.js,854827,605,8,0.9,37 passed 0 failed,,,sim.js:7688=222 sim.js:10821=140 decide.js:315=100 sim.js:9042=72
+t100-group-b.test.js,848425,612,6,1.0,21 passed 0 failed,,,sim.js:15334=298 sim.js:7340=114 sim.js:15336=110 sim.js:16346=46
+rules-batch45.test.js,738900,628,4,0.9,19 passed 0 failed,,,sim.js:7876=452 sim.js:7464=83 sim.js:8986=52 sim.js:9557=41
+t145-go-b.test.js,751383,628,12,0.9,29 passed 0 failed,,,sim.js:10525=206 sim.js:11773=92 sim.js:11769=73 sim.js:10529=65
+rules-batch67.test.js,810234,629,4,4.6,12 passed 0 failed,,,sim.js:11030=359 sim.js:5265=113 sim.js:7759=88 sim.js:11031=69
+t145-go-f.test.js,716413,630,5,1.1,4 passed 0 failed,,,sim.js:9228=194 sim.js:9229=132 sim.js:9226=126 sim.js:9227=120
+abilities-read.test.js,835580,630,9,1.6,24 passed 0 failed,,,sim.js:16595=145 sim.js:16142=141 sim.js:16141=106 sim.js:16138=91
+remote.test.js,1196849,631,14,32.8,10 passed 0 failed,,,sim.js:20806=147 decide.js:104=137 sim.js:11462=107 decide.js:609=89
+t144-j.test.js,769162,641,6,0.7,42 passed 0 failed,,,sim.js:16493=232 sim.js:16488=196 sim.js:16494=62 sim.js:16491=53
+rules-batch76.test.js,817975,641,8,5.0,20 passed 0 failed,,,sim.js:13823=183 sim.js:13814=162 sim.js:13809=147 sim.js:13812=62
+rules-batch69.test.js,696986,652,3,3.8,9 passed 0 failed,,,sim.js:11026=528 sim.js:7406=69 sim.js:15393=55
+fae-accompli.test.js,910145,652,6,1.0,40 passed 0 failed,,,sim.js:13047=336 sim.js:12399=130 sim.js:15325=110 sim.js:19874=47
+t143-d.test.js,827420,653,7,0.9,38 passed 0 failed,,,sim.js:9879=109 sim.js:10750=109 sim.js:10264=104 sim.js:10760=104
+wk-ac.test.js,889211,660,8,1.1,56 passed 0 failed,,,sim.js:16165=242 sim.js:10979=191 sim.js:21247=154 sim.js:9115=35
+rules-batch7.test.js,910731,666,9,3.7,40 passed 0 failed,,,sim.js:10989=197 sim.js:7586=133 sim.js:6665=124 sim.js:10966=87
+nl-ac.test.js,939649,669,9,1.1,50 passed 0 failed,,,sim.js:16052=368 sim.js:16053=79 sim.js:21654=60 decide.js:101=58
+scepter-transmute.test.js,775556,679,9,0.9,16 passed 0 failed,,,sim.js:19326=331 sim.js:19325=120 sim.js:19609=94 sim.js:19607=70
+rules-batch64.test.js,719768,684,6,0.7,14 passed 0 failed,,,sim.js:12576=282 sim.js:14168=126 sim.js:7759=93 sim.js:5562=64
+rules-batch82.test.js,846285,693,5,4.8,12 passed 0 failed,,,sim.js:9375=245 sim.js:9376=196 sim.js:9374=111 sim.js:14049=87
+tribe-spells.test.js,623671,695,2,0.7,16 passed 0 failed,,,sim.js:9586=567 sim.js:9585=128
+teach-ct53a.test.js,899685,696,8,0.8,81 passed 0 failed,,,sim.js:10216=196 sim.js:19984=170 sim.js:22303=122 sim.js:20522=91
+t145-pz-3.test.js,812913,710,7,0.9,37 passed 0 failed,,,sim.js:14350=230 sim.js:9196=183 sim.js:18138=160 sim.js:10714=58
+wk-hn.test.js,938363,713,8,1.0,48 passed 0 failed,,,sim.js:9329=444 decide.js:355=180 sim.js:19974=27 sim.js:21717=25
+t143-a.test.js,787520,716,12,0.7,22 passed 0 failed,,,sim.js:12049=166 sim.js:11866=159 sim.js:12566=156 sim.js:11868=59
+t103-earthbend.test.js,826442,721,8,1.2,25 passed 0 failed,,,sim.js:11169=156 sim.js:18422=139 sim.js:11170=103 sim.js:6524=85
+impact.test.js,1021419,730,6,42.2,17 passed 0 failed,,,suggest.js:288=237 suggest.js:188=207 suggest.js:194=204 suggest.js:175=54
+t143-e.test.js,871444,731,11,0.9,25 passed 0 failed,,,sim.js:11151=180 sim.js:9041=137 sim.js:11180=114 sim.js:10996=108
+rules-batch65.test.js,694158,733,6,0.7,12 passed 0 failed,,,sim.js:6977=286 sim.js:6480=227 sim.js:13356=107 sim.js:12404=54
+issue-67.test.js,918933,743,7,4.9,47 passed 0 failed,,,sim.js:5904=247 sim.js:18990=149 sim.js:7387=125 sim.js:10834=83
+rules-batch42.test.js,714895,755,7,0.9,23 passed 0 failed,,,sim.js:6192=199 sim.js:9558=157 sim.js:18472=156 sim.js:9561=112
+teach-ct53e.test.js,867115,764,5,1.0,29 passed 0 failed,,,sim.js:16449=359 sim.js:20267=266 sim.js:10400=121 sim.js:18232=11
+explore.test.js,978291,770,5,3.6,39 passed 0 failed,,,sim.js:8398=320 sim.js:8400=198 sim.js:10740=188 sim.js:18761=62
+rules-batch34.test.js,717339,772,3,0.7,9 passed 0 failed,,,sim.js:9385=371 sim.js:9428=261 sim.js:9386=140
+unlearned-cards.test.js,734331,774,6,0.6,18 passed 0 failed,,,sim.js:9648=294 sim.js:10545=195 sim.js:10544=130 sim.js:10542=97
+rules-batch6.test.js,901825,777,13,3.8,45 passed 0 failed,,,sim.js:10963=194 sim.js:18562=175 sim.js:18467=94 sim.js:7591=83
+krosan-verge.test.js,1028346,783,5,8.3,18 passed 0 failed,,,sim.js:10599=330 sim.js:10603=185 decide.js:309=181 sim.js:17107=68
+rules-batch79.test.js,842323,792,8,5.3,21 passed 0 failed,,,sim.js:9354=288 sim.js:13795=199 sim.js:9355=111 sim.js:13791=76
+teach-ct47.test.js,785284,795,15,0.8,178 passed 0 failed,,,sim.js:11302=161 sim.js:11303=153 sim.js:11228=133 sim.js:15873=77
+rules-batch52.test.js,762853,803,7,0.9,35 passed 0 failed,,,sim.js:8408=312 sim.js:11002=229 sim.js:7452=152 sim.js:7451=53
+dead-ringers-cards.test.js,832369,843,7,0.8,48 passed 0 failed,,,sim.js:21167=277 sim.js:19445=173 sim.js:19449=162 sim.js:19448=118
+review303.test.js,831340,867,7,0.9,21 passed 0 failed,,,sim.js:8724=264 sim.js:15447=176 sim.js:18460=144 sim.js:9904=113
+rules-batch50.test.js,727621,870,5,0.9,30 passed 0 failed,,,sim.js:9160=368 sim.js:7464=205 sim.js:7443=159 sim.js:6874=122
+loyalty-program.test.js,1137671,877,8,113.4,66 passed 0 failed,,,sim.js:13164=352 sim.js:13162=309 sim.js:13166=149 sim.js:18481=43
+t145-go-e.test.js,721862,889,5,0.8,18 passed 0 failed,,,sim.js:10702=366 sim.js:10703=282 sim.js:12616=205 sim.js:10704=19
+t139-activated.test.js,702729,899,5,1.0,58 passed 0 failed,,,sim.js:558=303 sim.js:12789=247 sim.js:557=179 sim.js:559=124
+rules-batch61.test.js,745061,905,8,0.8,18 passed 0 failed,,,sim.js:12583=252 sim.js:12584=184 sim.js:17252=141 sim.js:18669=132
+teach-ct55.test.js,947176,911,11,2.0,45 passed 0 failed,,,sim.js:18365=255 sim.js:20221=174 sim.js:20583=137 sim.js:18363=113
+rules-batch8.test.js,903014,913,5,4.7,39 passed 0 failed,,,sim.js:10992=396 sim.js:10995=278 sim.js:14479=151 sim.js:7604=51
+rules-batch3.test.js,898470,932,11,3.4,46 passed 0 failed,,,sim.js:12453=269 sim.js:10423=156 sim.js:6174=153 sim.js:12456=98
+rules-batch41.test.js,720299,933,10,0.8,23 passed 0 failed,,,sim.js:12060=309 sim.js:12055=181 sim.js:12054=127 sim.js:12058=120
+winota-teach.test.js,844399,934,7,0.9,36 passed 0 failed,,,sim.js:10283=241 sim.js:10277=173 sim.js:7736=138 decide.js:399=107
+t145-gj-1.test.js,759402,937,7,0.8,27 passed 0 failed,,,sim.js:19041=315 sim.js:10919=169 sim.js:15478=145 sim.js:19040=117
+tags.test.js,1083481,949,21,8.6,46 passed 0 failed,,,tags.js:139=304 tags.js:132=240 tags.js:129=164 tags.js:144=107
+rules-batch5.test.js,906907,968,12,4.2,48 passed 0 failed,,,sim.js:10939=272 sim.js:10949=122 sim.js:7607=119 sim.js:6133=113
+t145-pz-5.test.js,787548,972,10,0.9,32 passed 0 failed,,,sim.js:9208=279 sim.js:9210=202 sim.js:9026=134 sim.js:9211=100
+t145-af-8.test.js,767509,979,10,1.6,10 passed 0 failed,,,sim.js:9412=248 sim.js:18657=184 sim.js:9413=101 sim.js:9415=100
+eng-resp1.test.js,894439,996,8,1.6,91 passed 0 failed,,,sim.js:19943=345 sim.js:9831=228 sim.js:22256=211 sim.js:19969=142
+target-event.test.js,832353,999,15,0.9,44 passed 0 failed,,,sim.js:10047=156 sim.js:9547=128 sim.js:10561=119 sim.js:10581=111
+nl-or.test.js,950218,999,11,1.1,60 passed 0 failed,,,sim.js:21386=227 sim.js:20119=209 sim.js:21362=172 sim.js:21361=154
+cauldron-ouphes.test.js,702459,1003,3,0.6,15 passed 0 failed,,,sim.js:20824=514 sim.js:20822=307 sim.js:20823=182
+teach-vines.test.js,728626,1003,6,0.7,22 passed 0 failed,,,sim.js:19893=542 sim.js:19887=216 sim.js:19888=123 sim.js:19950=74
+teach-ct20b.test.js,1149617,1003,8,9.4,32 passed 0 failed,,,sim.js:9092=293 sim.js:20249=167 sim.js:9094=162 sim.js:12198=159
+rules-batch66.test.js,671444,1020,6,0.6,5 passed 0 failed,,,sim.js:12580=248 sim.js:12577=222 sim.js:12578=204 sim.js:12582=170
+teach-ct50.test.js,825915,1028,9,0.8,45 passed 0 failed,,,sim.js:14961=512 sim.js:14968=147 sim.js:14966=111 sim.js:7361=102
+t145-go-d.test.js,757527,1029,7,0.9,21 passed 0 failed,,,sim.js:9713=293 sim.js:9173=238 sim.js:9171=150 sim.js:9133=138
+t145-af-9.test.js,873861,1077,11,1.7,21 passed 0 failed,,,sim.js:9221=245 sim.js:9220=196 sim.js:22319=159 sim.js:9224=153
+t143-c.test.js,836058,1092,13,0.8,30 passed 0 failed,,,sim.js:10367=271 sim.js:10068=153 sim.js:13135=117 sim.js:10971=111
+choice-batch.test.js,858130,1114,11,2.0,22 passed 0 failed,,,sim.js:13016=344 sim.js:10926=265 decide.js:102=140 sim.js:12025=128
+teach-ct24.test.js,748819,1115,6,0.5,16 passed 0 failed,,,sim.js:11972=388 sim.js:11969=310 sim.js:11965=239 sim.js:11968=145
+choice-batch-2.test.js,879829,1137,10,2.0,26 passed 0 failed,,,sim.js:10164=317 sim.js:9660=176 sim.js:13012=162 sim.js:10996=131
+rules-batch80.test.js,834909,1140,10,5.9,12 passed 0 failed,,,sim.js:11738=297 sim.js:14466=195 sim.js:11737=131 sim.js:11794=128
+loaded-dice.test.js,953360,1142,18,12.0,26 passed 0 failed,,,sim.js:14514=252 sim.js:17235=178 sim.js:19361=164 sim.js:19702=104
+teach-ct23.test.js,730297,1172,8,0.6,26 passed 0 failed,,,sim.js:12445=339 sim.js:12440=200 sim.js:22282=166 sim.js:12443=152
+rules-batch77.test.js,822587,1186,8,5.0,16 passed 0 failed,,,sim.js:5298=492 sim.js:18332=198 sim.js:5302=139 sim.js:5303=136
+t145-ko-1.test.js,725461,1190,8,0.8,24 passed 0 failed,,,sim.js:10641=315 sim.js:10680=252 sim.js:10678=216 sim.js:10677=158
+full-support-removal.test.js,1009131,1225,13,3.8,69 passed 0 failed,,,sim.js:16936=305 sim.js:16939=288 sim.js:16941=274 sim.js:16938=220
+lab-scenarios.test.js,1151786,1226,21,27.6,62 passed 0 failed,,,sim.js:20754=339 sim.js:20639=159 sim.js:13307=144 sim.js:17939=135
+t145-pz-6.test.js,714619,1240,9,0.8,23 passed 0 failed,,,sim.js:9212=411 sim.js:9218=217 sim.js:9215=196 sim.js:9216=158
+rules-batch56.test.js,787761,1262,7,1.0,25 passed 0 failed,,,sim.js:12560=423 sim.js:16864=363 sim.js:14508=235 sim.js:16865=112
+teach-ct49.test.js,1012870,1268,19,1.1,197 passed 0 failed,,,sim.js:19006=213 sim.js:10961=185 sim.js:16265=160 sim.js:11320=131
+nl-in.test.js,923107,1271,13,1.0,65 passed 0 failed,,,sim.js:10229=321 sim.js:10230=237 sim.js:10410=222 sim.js:10236=201
+master-of-dark-rites.test.js,818062,1272,6,0.9,20 passed 0 failed,,,sim.js:15752=402 sim.js:16383=375 sim.js:16380=314 sim.js:15751=129
+decisions.test.js,1238512,1274,26,33.6,88 passed 0 failed,,,decide.js:593=186 sim.js:18927=150 decide.js:631=128 decide.js:715=127
+chosen-tag.test.js,836227,1326,16,1.2,28 passed 0 failed,,,sim.js:9810=282 sim.js:7693=260 decide.js:421=177 decide.js:433=118
+stack-cards.test.js,808409,1346,10,1.0,17 passed 0 failed,,,sim.js:21634=489 sim.js:21639=264 sim.js:11733=160 sim.js:21643=149
+teach-188.test.js,761344,1365,7,0.8,13 passed 0 failed,,,sim.js:10297=525 sim.js:21624=253 sim.js:10294=156 sim.js:21622=146
+full-support-wipes.test.js,989983,1408,7,4.0,60 passed 0 failed,,,sim.js:19972=426 sim.js:8120=400 sim.js:8122=340 sim.js:15587=147
+combo-play.test.js,758539,1423,12,0.9,29 passed 0 failed,,,sim.js:19243=465 sim.js:19278=243 decide.js:498=218 sim.js:19291=157
+t139-part3-e.test.js,700070,1427,15,0.8,15 passed 0 failed,,,sim.js:6201=290 sim.js:12882=169 sim.js:12883=153 sim.js:12884=148
+pod.test.js,1137000,1440,12,19.3,23 passed 0 failed,,,sim.js:22427=580 sim.js:22424=187 sim.js:10922=179 sim.js:14160=99
+t146-stage1.test.js,691015,1449,17,0.9,28 passed 0 failed,,,sim.js:16423=231 sim.js:5793=211 sim.js:16420=177 sim.js:5768=176
+review325.test.js,872770,1458,16,0.9,39 passed 0 failed,,,sim.js:12321=291 sim.js:12318=193 sim.js:12315=186 sim.js:21848=160
+full-support-solo.test.js,1036644,1476,21,4.7,103 passed 0 failed,,,sim.js:19047=316 sim.js:8447=250 sim.js:5721=185 sim.js:6386=178
+teach-ct52a.test.js,890844,1480,14,0.8,37 passed 0 failed,,,sim.js:11377=343 sim.js:11382=237 sim.js:11378=168 sim.js:11384=146
+t100-solo2.test.js,784985,1481,10,0.8,24 passed 0 failed,,,sim.js:8111=260 sim.js:16809=236 sim.js:6594=234 sim.js:9987=213
+t146-c-abilities.test.js,1052607,1518,26,11.8,29 passed 0 failed,,,sim.js:5848=185 sim.js:5975=152 sim.js:6425=122 sim.js:5846=121
+t145-tz-5.test.js,742948,1519,9,0.8,13 passed 0 failed,,,sim.js:13273=427 sim.js:13269=304 sim.js:13267=169 sim.js:7352=165
+t135.test.js,753739,1525,20,0.8,59 passed 0 failed,,,sim.js:15132=307 sim.js:15153=256 sim.js:18003=221 sim.js:15142=204
+issue-78.test.js,917305,1590,13,4.5,38 passed 0 failed,,,sim.js:21178=275 sim.js:21155=243 sim.js:21184=197 sim.js:21157=175
+rules-batch83.test.js,729752,1602,9,0.6,13 passed 0 failed,,,sim.js:7409=401 sim.js:15779=384 sim.js:15391=242 sim.js:15776=225
+rules-batch78.test.js,843595,1614,11,5.9,16 passed 0 failed,,,sim.js:14999=342 sim.js:9353=296 sim.js:9344=193 sim.js:9350=179
+oracle-probe.test.js,1543508,1675,73,41.2,10 passed 0 failed,,,sim.js:16161=149 sim.js:16160=97 sim.js:16558=86 sim.js:16569=80
+eng-sac3.test.js,945821,1694,20,1.0,51 passed 0 failed,,,sim.js:9390=572 sim.js:16293=222 sim.js:11693=172 sim.js:12978=109
+replay-snapshots.test.js,990213,1733,14,4.2,17 passed 0 failed,,,sim.js:17776=366 sim.js:17763=320 sim.js:17750=180 sim.js:17757=164
+rules-batch54.test.js,763640,1739,9,0.9,34 passed 0 failed,,,sim.js:16862=408 sim.js:12596=355 sim.js:14510=245 sim.js:14509=211
+t145-af-2.test.js,777107,1752,13,1.8,44 passed 0 failed,,,sim.js:10385=402 sim.js:10387=323 sim.js:10589=269 sim.js:10390=148
+t145-tz-2.test.js,703815,1771,11,1.0,19 passed 0 failed,,,sim.js:13259=425 sim.js:13245=323 sim.js:13250=234 sim.js:13252=187
+t146-dependency.test.js,903032,1775,8,1.4,20 passed 0 failed,,,sim.js:5814=658 sim.js:5827=401 sim.js:5803=177 sim.js:5804=151
+faramir.test.js,778361,1793,17,0.8,20 passed 0 failed,,,sim.js:20040=256 sim.js:20043=243 sim.js:9873=210 sim.js:9868=200
+compare.test.js,1136071,1793,23,144.3,19 passed 0 failed,,,compare.js:175=341 compare.js:185=194 compare.js:156=193 compare.js:160=188
+t036-dp-blockers.test.js,764913,1825,15,0.9,20 passed 0 failed,,,sim.js:6413=376 sim.js:18807=226 sim.js:12589=183 sim.js:10969=160
+winseeds.test.js,1115583,1869,7,10.7,13 passed 0 failed,,,winseeds.js:1=878 winseeds.js:12=440 winseeds.js:23=199 winseeds.js:28=176
+t145-pz-4.test.js,838270,1882,14,1.0,40 passed 0 failed,,,sim.js:9194=309 sim.js:9627=287 sim.js:9336=259 sim.js:10521=210
+combos-book.test.js,836372,1890,29,3.5,37 passed 0 failed,,,sim.js:19656=279 sim.js:19620=269 sim.js:19613=190 sim.js:19637=182
+t145-go-g.test.js,790021,1897,11,1.5,25 passed 0 failed,,,sim.js:10439=406 sim.js:9238=382 sim.js:9253=253 sim.js:10438=199
+combo-more.test.js,968719,1929,20,12.0,101 passed 0 failed,,,sim.js:19491=444 sim.js:19568=243 sim.js:19459=157 sim.js:19465=157
+rules-batch9.test.js,902088,1983,14,8.7,49 passed 0 failed,,,sim.js:17065=419 sim.js:18720=413 sim.js:11008=328 sim.js:11006=232
+t145-af-1.test.js,776740,2038,13,1.6,41 passed 0 failed,,,sim.js:10378=617 sim.js:10383=277 sim.js:11760=269 sim.js:11759=235
+teach-ct21.test.js,766767,2046,19,0.8,50 passed 0 failed,,,sim.js:14427=304 sim.js:13325=279 sim.js:7161=238 sim.js:15372=207
+full-support-rest.test.js,996814,2078,8,4.0,36 passed 0 failed,,,sim.js:16914=396 sim.js:19925=372 sim.js:16912=300 sim.js:16922=298
+rules-batch81.test.js,821561,2090,15,4.9,14 passed 0 failed,,,sim.js:9361=495 sim.js:9365=293 sim.js:9368=280 sim.js:9356=272
+choice-batch-3.test.js,865883,2111,14,2.5,38 passed 0 failed,,,sim.js:15330=432 sim.js:10985=249 decide.js:324=184 decide.js:318=172
+rules-batch72.test.js,855512,2170,16,6.3,28 passed 0 failed,,,sim.js:5274=516 sim.js:9322=447 sim.js:9321=336 sim.js:9379=274
+t145-s-2.test.js,781065,2176,17,0.9,31 passed 0 failed,,,sim.js:11032=369 sim.js:11040=345 sim.js:11037=243 sim.js:11039=182
+eng-lock5.test.js,857812,2399,27,1.1,60 passed 0 failed,,,sim.js:7211=306 sim.js:16298=243 sim.js:7214=216 sim.js:12203=204
+t145-tz-1.test.js,753079,2407,15,0.9,23 passed 0 failed,,,sim.js:13204=408 sim.js:13210=296 sim.js:13227=275 sim.js:13237=194
+t139-pw-batch4.test.js,790173,2446,19,0.9,23 passed 0 failed,,,sim.js:12756=338 sim.js:12781=234 sim.js:12776=229 sim.js:12783=201
+ticket.test.js,2469,2469,10,0.1,35 passed 0 failed,,,ticket.js:1=1062 ticket.js:16=559 ticket.js:28=255 ticket.js:26=191
+teach-ct44.test.js,748519,2591,11,0.7,37 passed 0 failed,,,sim.js:9725=1161 sim.js:9718=387 sim.js:9739=294 sim.js:9715=236
+t139-part3-d.test.js,830261,2616,19,1.0,30 passed 0 failed,,,sim.js:12901=348 sim.js:18554=326 sim.js:12903=220 sim.js:12921=214
+nl-st.test.js,1018247,2718,25,1.4,75 passed 0 failed,,,sim.js:16473=443 sim.js:16458=278 sim.js:7745=202 sim.js:16460=196
+unrun-rules.test.js,873112,2757,16,1.0,34 passed 0 failed,,,sim.js:17119=395 sim.js:11156=304 sim.js:10936=286 sim.js:17056=279
+builtin-rules.test.js,1067959,2771,19,4.8,155 passed 0 failed,,,sim.js:8174=479 sim.js:8387=360 sim.js:8382=340 sim.js:11674=281
+t145-af-4.test.js,784718,2816,19,1.5,27 passed 0 failed,,,sim.js:12513=349 sim.js:12522=250 sim.js:12519=245 sim.js:12517=234
+t139-part3-a.test.js,733480,3019,25,0.9,52 passed 0 failed,,,sim.js:12809=457 sim.js:12818=380 sim.js:17174=251 sim.js:584=231
+profile.test.js,695004,3064,30,0.9,93 passed 0 failed,,,profile.js:254=297 profile.js:259=282 profile.js:241=244 profile.js:223=190
+t145-pz-9.test.js,769148,3293,18,0.9,29 passed 0 failed,,,sim.js:11493=527 sim.js:9628=390 sim.js:11483=351 sim.js:11489=290
+nl-dh.test.js,1000143,3332,29,1.2,120 passed 0 failed,,,sim.js:9854=358 sim.js:9857=330 sim.js:9863=313 sim.js:9851=290
+teach-ct45.test.js,830191,3406,33,0.8,96 passed 0 failed,,,sim.js:11248=270 sim.js:16362=248 sim.js:16360=219 sim.js:16365=192
+teach-ct40.test.js,808671,3472,24,0.6,36 passed 0 failed,,,sim.js:9495=1062 sim.js:9483=388 decide.js:464=275 sim.js:9489=248
+t145-af-7.test.js,820761,3494,24,1.5,25 passed 0 failed,,,sim.js:9393=336 sim.js:9400=331 sim.js:9397=275 sim.js:19042=230
+t145-ko-3.test.js,713641,3649,18,0.8,26 passed 0 failed,,,sim.js:10654=675 sim.js:10663=478 sim.js:10660=432 sim.js:10667=325
+rules-batch12.test.js,965447,3753,22,4.4,53 passed 0 failed,,,sim.js:8243=544 sim.js:8127=479 sim.js:8250=402 sim.js:18811=271
+t145-gj-2.test.js,790472,3769,20,0.9,46 passed 0 failed,,,sim.js:10879=572 sim.js:10858=394 sim.js:10853=290 sim.js:9169=276
+tool-headers.test.js,7826,3869,53,0.2,5 passed 0 failed,,,source.js:200=316 source.js:166=310 source.js:184=293 source.js:208=287
+suggest.test.js,944922,3999,16,22.1,10 passed 0 failed,,,suggest.js:27=1506 suggest.js:68=482 suggest.js:94=439 suggest.js:81=395
+t139-pw-batch2.test.js,772206,4038,29,1.1,30 passed 0 failed,,,sim.js:17338=471 sim.js:12943=368 sim.js:9167=287 sim.js:17343=268
+t145-gj-3.test.js,732066,4059,18,0.9,23 passed 0 failed,,,sim.js:10894=747 sim.js:10901=576 sim.js:10914=343 sim.js:10890=294
+t145-af-3.test.js,788497,4107,24,1.9,54 passed 0 failed,,,sim.js:12534=403 sim.js:12549=377 sim.js:12544=333 sim.js:12555=329
+t104-benders.test.js,875185,4142,38,1.1,55 passed 0 failed,,,sim.js:10024=595 sim.js:15410=394 sim.js:9668=297 sim.js:10046=274
+rules-batch23.test.js,953497,4297,30,3.9,41 passed 0 failed,,,sim.js:21218=465 sim.js:16835=355 sim.js:16834=342 sim.js:8787=339
+builtin-decks.test.js,1679516,4322,158,128.9,6 passed 0 failed,,,sim.js:8411=312 sim.js:8412=252 sim.js:18249=220 sim.js:17703=198
+t145-s-1.test.js,808587,4383,28,0.9,37 passed 0 failed,,,sim.js:20596=551 sim.js:9186=543 sim.js:11139=341 sim.js:11121=334
+dungeon.test.js,778185,4454,26,0.9,45 passed 0 failed,,,sim.js:13583=868 sim.js:13633=707 sim.js:13627=420 sim.js:13605=410
+t139-pw-batch3.test.js,785455,4456,34,0.8,30 passed 0 failed,,,sim.js:12686=455 sim.js:12712=293 sim.js:12697=240 sim.js:12749=239
+t139-part3-b.test.js,762674,4484,28,1.0,36 passed 0 failed,,,sim.js:12849=568 sim.js:12864=353 sim.js:12857=280 sim.js:12828=245
+nl-uw.test.js,979380,4634,26,1.3,81 passed 0 failed,,,sim.js:18955=494 sim.js:12238=442 sim.js:16542=367 sim.js:8332=351
+rules-batch28.test.js,936330,4872,21,4.6,29 passed 0 failed,,,sim.js:16791=663 sim.js:9655=508 sim.js:18681=421 sim.js:19028=412
+combo-odds.test.js,14729,4887,30,10.3,38 passed 1 failed,,,combos.js:115=518 combos.js:174=471 combos.js:109=465 combos.js:142=316
+rules-batch10.test.js,978025,5251,28,5.3,44 passed 0 failed,,,sim.js:8320=663 sim.js:11795=549 sim.js:8316=470 sim.js:8308=447
+rules-batch24.test.js,974074,5392,27,4.3,35 passed 0 failed,,,sim.js:9691=629 sim.js:9696=615 sim.js:16828=592 sim.js:16831=469
+t145-af-5.test.js,796173,5497,33,2.1,43 passed 0 failed,,,sim.js:12471=496 sim.js:12507=483 sim.js:12499=395 sim.js:12468=350
+fuzzy-rules.test.js,1162500,5642,19,39.1,20 passed 0 failed,,,sim.js:4677=1452 sim.js:4661=806 sim.js:4735=657 sim.js:4711=648
+rules-batch27.test.js,962824,5727,27,4.4,40 passed 0 failed,,,sim.js:16795=785 sim.js:16799=543 sim.js:9673=523 sim.js:16793=466
+teach-ct48.test.js,910967,5830,55,0.9,150 passed 0 failed,,,sim.js:11402=504 sim.js:11397=382 sim.js:7577=331 sim.js:11362=327
+rules-batch26.test.js,955535,5832,34,4.3,36 passed 0 failed,,,sim.js:16801=395 sim.js:18436=373 sim.js:16803=331 sim.js:6205=328
+rules-batch16.test.js,969143,5864,28,4.4,31 passed 0 failed,,,sim.js:8152=658 sim.js:8414=594 sim.js:18506=517 sim.js:8422=475
+rules-batch11.test.js,960533,5965,37,4.8,43 passed 0 failed,,,sim.js:11809=598 sim.js:8262=550 sim.js:8265=340 sim.js:8255=339
+rules-batch19.test.js,960913,6327,34,4.7,51 passed 0 failed,,,sim.js:20294=485 sim.js:16866=476 sim.js:21220=446 sim.js:15504=445
+rules-batch20.test.js,947066,6797,40,4.1,51 passed 0 failed,,,sim.js:18692=429 sim.js:16848=387 sim.js:18791=387 sim.js:18793=320
+rules-batch22.test.js,964862,7714,40,5.7,44 passed 0 failed,,,sim.js:16841=478 sim.js:16838=465 sim.js:7646=425 sim.js:16845=416
+insights.test.js,947851,7882,31,23.0,29 passed 0 failed,,,insights.js:1=908 insights.js:47=874 insights.js:78=686 insights.js:117=627
+rules-batch18.test.js,973282,7992,46,5.0,36 passed 0 failed,,,sim.js:16752=825 sim.js:16878=773 sim.js:16874=551 sim.js:10096=380
+t145-pz-8.test.js,769300,8084,33,1.1,40 passed 0 failed,,,sim.js:21021=630 sim.js:12983=545 sim.js:21001=532 sim.js:20977=444
+rules-batch15.test.js,969590,8257,39,4.7,36 passed 0 failed,,,sim.js:8455=775 sim.js:8156=642 sim.js:12026=625 sim.js:8481=489
+teach-cmdr-4.test.js,863586,8267,51,1.1,94 passed 0 failed,,,sim.js:10474=509 sim.js:16104=448 sim.js:16102=443 sim.js:10455=394
+rules-batch25.test.js,945396,8430,38,4.4,34 passed 0 failed,,,sim.js:9683=694 sim.js:16814=515 sim.js:16824=500 sim.js:7670=459
+t145-pz-7.test.js,745536,8556,31,1.0,47 passed 0 failed,,,sim.js:21036=1280 sim.js:21103=1084 sim.js:21058=774 sim.js:21087=746
+teach-cmdr-2.test.js,904722,9671,67,1.0,105 passed 0 failed,,,sim.js:7857=503 sim.js:7842=432 sim.js:9479=364 sim.js:13807=313
+rules-batch21.test.js,977189,9921,54,5.2,50 passed 0 failed,,,sim.js:18689=618 sim.js:20831=578 sim.js:20814=544 sim.js:9762=508
+rules-batch14.test.js,984347,10112,65,4.9,71 passed 0 failed,,,sim.js:11997=595 sim.js:8165=470 sim.js:8502=452 sim.js:7372=385
+rules-batch13.test.js,981324,10201,58,5.4,103 passed 0 failed,,,sim.js:11872=646 sim.js:8511=603 sim.js:8520=601 sim.js:8541=522
+teach-cmdr-1.test.js,925972,11488,80,1.0,70 passed 0 failed,,,sim.js:11083=539 sim.js:19045=458 sim.js:11062=427 sim.js:11055=421
+puzzles.test.js,1174840,11559,56,14.2,99 passed 0 failed,,,puzzle-core.js:135=839 puzzle-core.js:12=790 puzzle-core.js:1=748 puzzle-core.js:250=651
+teach-cmdr-3.test.js,861602,11816,78,1.1,126 passed 0 failed,,,sim.js:11955=516 sim.js:11897=436 sim.js:14114=398 sim.js:8869=362
+rules-batch17.test.js,981027,11905,71,5.1,42 passed 0 failed,,,sim.js:16904=592 sim.js:16882=474 sim.js:16896=443 sim.js:16910=437
+teach-cmdr-5.test.js,872315,11913,100,1.0,96 passed 0 failed,,,sim.js:9287=333 sim.js:9318=322 sim.js:14421=308 sim.js:14181=303

@@ -1,0 +1,46 @@
+file,line,kind,name
+dungeon.test.js,87,or-true,Twisted Caverns (second branch is Goblin Bazaar; first Twisted Caverns... autopilot takes the first): the target can\
+dungeon.test.js,118,literal-true,the Undercity completion counts as a completed dungeon
+eng-lock5.test.js,71,literal-true,Mistrise Village is a menu entry for a person: {U};{T}
+eng-resp1.test.js,94,literal-true,control
+eng-sac3.test.js,75,literal-true,smoke
+eng-sac3.test.js,144,literal-true,no artifact to sacrifice besides itself: the ability can still use Grinding Station itself
+eng-sac3.test.js,156,literal-true,smoke: scene played without error
+graveyard.test.js,42,or-true,...but never sacrifices for an ordinary spell
+grist-lands-jennifer.test.js,58,literal-true,without a library basic it needs; it keeps making colorless
+mobile-garrison-fire-belly.test.js,35,literal-true,with nothing tapped it does nothing and does not throw
+nl-ac.test.js,58,or-true,a person is asked left or right (3 players); and the ring moved the permanents
+nl-st.test.js,239,literal-true,it ends at end of turn
+rules-batch28.test.js,59,or-true,Summer Bloom: three more land drops this turn
+spellslinger.test.js,127,literal-true,Chrome Mox is not cast without a cheap coloured card to imprint
+stack-group-b.test.js,45,or-true,his own free spells are not countered (opponents only)
+stack-model.test.js,40,or-true,Murder resolves on the Elves (nothing they would redirect for: a 1-mana creature)
+t100-opp2.test.js,49,or-true,with no opponent (a goldfish) the menu says it cannot be used or has no target
+t100-twinflame.test.js,43,literal-true,a creature worth nothing to copy (a 1/1 mana dork) is not worth the autopilot\
+t103-earthbend.test.js,89,or-true,a nontoken artifact entering is a land entering: landfall (Toph; Earthbending Master) sees it
+t139-deck-cards.test.js,131,literal-true,(the attack and counter are exercised by the full-game sweep: a game with the Ravine runs)
+t139-part3-b.test.js,50,literal-true,the autopilot does not pay for it with nothing that can attack
+t143-d.test.js,77,literal-true,the autopilot never activated the Totem (no test possible)
+t143-d.test.js,83,literal-true,ran without error
+t145-af-3.test.js,83,literal-true,Edgar; Charmed Groom: the line the back face carries is read
+t145-af-6.test.js,52,literal-true,Abdel Adrian: (no creature with an enters trigger in the fixture)
+t145-af-6.test.js,66,literal-true,Auratouched Mage: (no creature Aura in the fixture)
+t145-ko-1.test.js,57,literal-true,Nahiri\
+t145-tz-2.test.js,34,literal-true,Twisted Riddlekeeper: goldfish (no opponent) does nothing and does not throw
+t146-b-land-types.test.js,45,literal-true,a land with no mana ability of its own would also tap for {B} (checked below with Strip Mine)
+teach-cmdr-5.test.js,233,or-true,no artifact: nothing happens
+teach-ct45.test.js,168,literal-true,(a person answering with the defaults pays; like the autopilot)
+teach-ct48.test.js,195,literal-true,"another": the first target is not offered as the second
+teach-ct48.test.js,275,or-true,with every default nothing is tapped and the model\
+teach-ct49.test.js,178,or-true,the land: either 3 life paid (untapped) or it enters tapped
+teach-ct49.test.js,210,literal-true,convoked creatures tapped and connived (hand changed; or counters)
+teach-ct49.test.js,303,literal-true,(any color) pays a Vampire spell {B}{B}? only one source: no
+teach-ct51b.test.js,42,literal-true,Repulse (person): only creatures an opponent controls... (mine is a legal target too in real rules; never the autopilot\
+teach-ct51c.test.js,36,literal-true,control test builds
+teach-ct52e.test.js,47,literal-true,Archon of Emeria: their nonbasic land (Command Tower) enters TAPPED; a basic Swamp does not
+teach-ct53a.test.js,45,or-true,a new turn: they can cast again
+teach-ct53e.test.js,62,literal-true,THEY cannot win through it: I am not dead when they empty... (their 0 life: my angel does not stop THEIR loss)
+teach-ct54c.test.js,87,or-true,on B\
+teach-ct55.test.js,57,literal-true,no throw; the controller was offered the choice or none came up (the autopilot targets the only sensible thing)
+teach-ct55.test.js,182,or-true,control: on its own (uncontrolled) turn the same Angel attacks as before
+winota-teach.test.js,105,or-true,(front face) a hit does nothing to it
