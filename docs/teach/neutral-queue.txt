@@ -7,7 +7,7 @@ TODO Chandra, Torch of Defiance :: −3: ~ deals 4 damage to target creature. ::
 TODO Chatterfang, Squirrel General :: {B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn. :: [opp] :: 2 decks :: tested
 TODO Deceiver Exarch :: When ~ enters, Tap target permanent an opponent controls. :: [opp] :: 2 decks :: tested
 TODO Fire // Ice :: Tap target permanent. :: [opp] :: 2 decks :: tested
-TODO Flawless Maneuver :: If you control a commander, you may cast ~ without paying its mana cost. :: [opp] :: 2 decks :: tested
+DONE Flawless Maneuver :: If you control a commander, you may cast ~ without paying its mana cost. :: [opp] :: 2 decks :: tested
 TODO Gix, Yawgmoth Praetor :: {4}{B}{B}{B}, Discard X cards: Exile the top X cards of target opponent's library. You may play lands and cast spells from among cards exiled this way :: [opp] :: 2 decks :: tested
 TODO Goblin Rabblemaster :: Other Goblin creatures you control attack each combat if able. :: [opp] :: 2 decks :: tested
 TODO Herald's Horn :: At the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into y :: [solo] :: 2 decks :: tested
@@ -15,8 +15,8 @@ TODO Mikaeus, the Unhallowed :: Whenever a Human deals damage to you, destroy it
 DONE Mistrise Village :: {U}, {T}: The next spell you cast this turn can't be countered. :: [opp] :: 2 decks :: tested
 TODO Oko, Thief of Crowns :: −5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less. :: [opp] :: 2 decks :: tested
 TODO Pyrokinesis :: ~ deals 4 damage divided as you choose among any number of target creatures. :: [opp] :: 2 decks :: tested
-TODO Redirect Lightning :: As an additional cost to cast ~, pay 5 life or pay {2}. :: [opp] :: 2 decks :: tested
-TODO Redirect Lightning :: Change the target of target spell or ability with a single target. :: [opp] :: 2 decks :: tested
+DONE Redirect Lightning :: As an additional cost to cast ~, pay 5 life or pay {2}. :: [opp] :: 2 decks :: tested
+DONE Redirect Lightning :: Change the target of target spell or ability with a single target. :: [opp] :: 2 decks :: tested
 DONE Remand :: Counter target spell. If that spell is countered this way, put it into its owner's hand instead of into that player's graveyard. :: [opp] :: 2 decks :: tested
 TODO Sen Triplets :: At the beginning of your upkeep, choose target opponent. This turn, that player can't cast spells or activate abilities and plays with their hand reve :: [opp] :: 2 decks :: tested
 TODO Signal Pest :: ~ can't be blocked except by creatures with flying or reach. :: [opp] :: 2 decks :: tested
@@ -158,7 +158,7 @@ TODO Mystic Confluence :: • Return target creature to its owner's hand. :: [op
 TODO Nazgûl :: A deck can have up to nine cards named ~. :: [solo] :: 1 decks :: tested
 DONE Negate :: Counter target noncreature spell. :: [opp] :: 1 decks :: tested
 TODO Nicol Bolas, Dragon-God :: −3: Destroy target creature or planeswalker. :: [opp] :: 1 decks :: tested
-TODO Null Elemental Blast :: Counter target multicolored spell. :: [opp] :: 1 decks :: tested
+DONE Null Elemental Blast :: Counter target multicolored spell. :: [opp] :: 1 decks :: tested
 TODO Null Elemental Blast :: Destroy target multicolored permanent. :: [opp] :: 1 decks :: tested
 TODO Oath of Druids :: At the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent. The first  :: [opp] :: 1 decks :: tested
 TODO Oubliette :: When ~ enters, target creature phases out until ~ leaves the battlefield. Tap that creature as it phases in this way. :: [opp] :: 1 decks :: tested

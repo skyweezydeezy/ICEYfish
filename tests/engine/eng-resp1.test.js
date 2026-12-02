@@ -1,6 +1,6 @@
 // ENG-RESP1 (owner's #1 engine priority): the response instants are real on the stack, for a seated person and for the autopilot.
 // Slice 1: protection/safety instants (Heroic Intervention, Eldritch Immunity, Shelter, Teferi's Protection, Angel's Grace, Silence, Time Stop).
-const X = require('./ct51-lib.js')(['Heroic Intervention', 'Eldritch Immunity', 'Shelter', "Teferi's Protection", "Angel's Grace", 'Silence', 'Time Stop', 'Doom Blade', 'Swords to Plowshares', 'Lightning Bolt', 'Sol Ring', 'Aetherize', 'Aetherspouts', 'Settle the Wreckage', 'Grave Titan', 'Shivan Dragon', 'Restoration Angel', 'Harbinger of the Tides', 'Forensic Researcher', 'Goblin Cratermaker', 'Mana Vortex', 'Commandeer', 'Remand', 'Cryptic Command', 'Decisive Denial', "Dovin's Veto", 'Mana Tithe', 'Mystic Confluence', 'Negate', 'Quandrix Command', 'Wash Away', 'Disrupting Shoal', 'Llanowar Elves', 'Rhystic Study', 'Mind Stone', "Tishana's Tidebinder", 'Sublime Epiphany', 'Siren Stormtamer', 'Mistrise Village', 'Jin-Gitaxias, Progress Tyrant', 'Counterspell']);
+const X = require('./ct51-lib.js')(['Heroic Intervention', 'Eldritch Immunity', 'Shelter', "Teferi's Protection", "Angel's Grace", 'Silence', 'Time Stop', 'Doom Blade', 'Swords to Plowshares', 'Lightning Bolt', 'Sol Ring', 'Aetherize', 'Aetherspouts', 'Settle the Wreckage', 'Grave Titan', 'Shivan Dragon', 'Restoration Angel', 'Harbinger of the Tides', 'Forensic Researcher', 'Goblin Cratermaker', 'Mana Vortex', 'Commandeer', 'Remand', 'Cryptic Command', 'Decisive Denial', "Dovin's Veto", 'Mana Tithe', 'Mystic Confluence', 'Negate', 'Quandrix Command', 'Wash Away', 'Disrupting Shoal', 'Llanowar Elves', 'Rhystic Study', 'Mind Stone', "Tishana's Tidebinder", 'Sublime Epiphany', 'Siren Stormtamer', 'Redirect Lightning', 'Flawless Maneuver', 'Null Elemental Blast', 'Terminate', 'Wrath of God', 'Mistrise Village', 'Jin-Gitaxias, Progress Tyrant', 'Counterspell']);
 const { G, D, check, inst, putOn, lands, T, duel } = X;
 
 // a (active) casts `spell` at b's Wurmcoil Engine (target 0); b holds `prot` with mana of every colour and a Sol Ring; b is a seated person unless `auto`
@@ -56,7 +56,7 @@ for (const mode of ['person', 'auto']) {
   T(`${mode}: Aetherspouts puts the attackers on top or bottom of their owner's library`, () => { const r = attack('Aetherspouts', { auto: mode === 'auto' }); check('attackers left the battlefield into the library, b took no damage', r.at.every(p => !r.s.a.battlefield.includes(p) && r.s.a.library.some(i => i === p.inst)) && r.s.b.life === 20, 'b life ' + r.s.b.life); });
 }
 T('a seated attacking player chooses top or bottom for Aetherspouts', () => {
-  const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; const at = ['Grave Titan', 'Shivan Dragon', 'Restoration Angel', 'Harbinger of the Tides', 'Forensic Researcher', 'Goblin Cratermaker', 'Mana Vortex', 'Commandeer', 'Remand', 'Cryptic Command', 'Decisive Denial', "Dovin's Veto", 'Mana Tithe', 'Mystic Confluence', 'Negate', 'Quandrix Command', 'Wash Away', 'Disrupting Shoal', 'Llanowar Elves', 'Rhystic Study', 'Mind Stone', "Tishana's Tidebinder", 'Sublime Epiphany', 'Siren Stormtamer', 'Mistrise Village', 'Jin-Gitaxias, Progress Tyrant', 'Counterspell'].map(n => putOn(s.a, n)); at.forEach(p => { p.sick = false; });
+  const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; const at = ['Grave Titan', 'Shivan Dragon', 'Restoration Angel', 'Harbinger of the Tides', 'Forensic Researcher', 'Goblin Cratermaker', 'Mana Vortex', 'Commandeer', 'Remand', 'Cryptic Command', 'Decisive Denial', "Dovin's Veto", 'Mana Tithe', 'Mystic Confluence', 'Negate', 'Quandrix Command', 'Wash Away', 'Disrupting Shoal', 'Llanowar Elves', 'Rhystic Study', 'Mind Stone', "Tishana's Tidebinder", 'Sublime Epiphany', 'Siren Stormtamer', 'Redirect Lightning', 'Flawless Maneuver', 'Null Elemental Blast', 'Terminate', 'Wrath of God', 'Mistrise Village', 'Jin-Gitaxias, Progress Tyrant', 'Counterspell'].map(n => putOn(s.a, n)); at.forEach(p => { p.sick = false; });
   for (let i = 0; i < 3; i++) s.a.library.unshift(inst(s.a, 'Plains')); s.b.hand.push(inst(s.b, 'Aetherspouts')); lands(s.b, 3, 'Island'); lands(s.b, 2, 'Plains'); s.b.life = 20; s.a.combatDone = false;
   const modes = []; s.a.ask = (gg, d) => { D.question(gg, d); if (d.kind === 'mode') { modes.push(d.options.length); return d.options[1]; } return undefined; };
   try { G.combat(s.a); } finally { s.a.ask = null; }
@@ -163,4 +163,24 @@ for (const mode of ['person', 'auto']) {
     check('Wurmcoil Engine survives and Sublime Epiphany was cast', s.b.battlefield.includes(w) && s.b.graveyard.some(x => x.card.name === 'Sublime Epiphany'), ev.map(e => e.text || '').join('|').slice(0, 220));
   });
 }
+
+// ---- Redirect Lightning (pay {2} or 5 life), Flawless Maneuver (free with a commander), Null Elemental Blast (a multicolored spell / permanent)
+for (const mode of ['person', 'auto']) {
+  T(`${mode}: Redirect Lightning changes Doom Blade's target to a creature of its caster`, () => {
+    const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 3, 'Swamp'); lands(s.b, 3, 'Mountain'); const w = putOn(s.b, 'Wurmcoil Engine'), mine = putOn(s.a, 'Serra Angel'); s.b.hand.push(inst(s.b, 'Redirect Lightning')); if (mode === 'person') D.seat(s.b);
+    const i = inst(s.a, 'Doom Blade'); s.a.hand.push(i); const ev = D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], i), q => (q.kind === 'counter' || q.kind === 'resolve' || q.kind === 'protect' || q.kind === 'instant' || q.kind === 'target' ? 0 : undefined)) || []; G.flushLeaves(s.a, ev);
+    check('the Wurmcoil Engine lives, the caster\'s Angel dies instead', s.b.battlefield.includes(w) && !s.a.battlefield.includes(mine), ev.map(e => e.text || '').join('|').slice(0, 220));
+  });
+  T(`${mode}: Flawless Maneuver (free with a commander) keeps the creatures alive through Wrath of God`, () => {
+    const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 4, 'Plains'); const w = putOn(s.b, 'Wurmcoil Engine'); const cm = putOn(s.b, 'Serra Angel'); cm.card.commander = true; s.b.hand.push(inst(s.b, 'Flawless Maneuver')); if (mode === 'person') D.seat(s.b);
+    const i = inst(s.a, 'Wrath of God'); s.a.hand.push(i); const ev = D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], i), q => (q.kind === 'counter' || q.kind === 'resolve' || q.kind === 'protect' || q.kind === 'instant' ? 0 : undefined)) || []; G.flushLeaves(s.b, ev); cm.card.commander = false;
+    check('b\'s creatures survive and Flawless Maneuver was cast without mana', s.b.battlefield.includes(w) && s.b.graveyard.some(x => x.card.name === 'Flawless Maneuver') && s.b.battlefield.filter(p => p.asLand).length === 0, ev.map(e => e.text || '').join('|').slice(0, 220));
+  });
+}
+T('Null Elemental Blast: counters a multicolored spell (not a mono-colored one)', () => {
+  { const r = counterScene('Terminate', 'Null Elemental Blast', { need: 0 }); void r; }
+  const sc = (spell, o) => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 1, 'Swamp'); lands(s.a, 1, 'Mountain'); lands(s.a, 2, 'Plains'); lands(s.b, 2, 'Island'); putOn(s.b, 'Sol Ring'); s.b.hand.push(inst(s.b, 'Null Elemental Blast')); s.b.hand.push(inst(s.b, 'Island')); D.seat(s.b); const w = putOn(s.b, 'Wurmcoil Engine'); void w; const i = inst(s.a, spell); s.a.hand.push(i); const ev = D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], i), q => (q.kind === 'counter' ? q.options.findIndex(x => x.name === 'Null Elemental Blast') : q.kind === 'target' ? 0 : undefined)) || []; return { s, ev, txt: ev.map(e => e.text || '').join('|') }; };
+  { const r = sc('Terminate'); check('Terminate (B/R) is countered by Null Elemental Blast', /Null Elemental Blast counters Terminate/.test(r.txt), r.txt.slice(0, 200)); }
+  { const r = sc('Doom Blade'); check('Doom Blade (mono-colored) is not a legal target for it', !/Null Elemental Blast counters/.test(r.txt), r.txt.slice(0, 200)); }
+});
 X.done();

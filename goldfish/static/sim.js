@@ -4538,6 +4538,7 @@
     if (a._wrathModes) { a.spellFx.push({ type: 'modal', modes: a._wrathModes, pick: 1 }); a._wrathModes = null; }
     if (!a.linkReturn && /\bexile [^.]*until ~ leaves the battlefield/i.test(text)) a.linkReturn = 'battlefield';
     if (a.citadel) for (const t of a.triggers) if (t.kinds.includes('combat')) t.cond = { kind: 'siege', mode: 'khans' };
+    if (a.isInstantSorcery && !a.prot && /(^|\n)creatures you control gain indestructible until end of turn\.?(\n|$)/i.test(card.oracle_text || '')) a.prot = 'flawless';          // ENG-RESP1: Flawless Maneuver (the spell's own effect is already read): the autopilot answers a wrath or lethal damage with it
     if (a.metalDmg) for (const f of a.spellFx) if (f.type === 'damage' && f.n === 2) f.n = 'METAL24';          // Galvanic Blast: 4 with metalcraft
     if (a.astarionFeed) a.triggers = a.triggers.filter(t => !(t.kinds.includes('end') && t.fx.some(f => f.type === 'gainLife' && f.n === 'LIFEGAINED')));          // Astarion: Friends is the other mode of the same trigger (astarionPick)          // Citadel Siege: Khans or Dragons
     if (a.smokestack) for (const t of a.triggers) if (t.kinds.includes('upkeep') && t.fx.some(f => f.type === 'counters' && f.kind === 'soot')) t.cond = { kind: 'smokeWorth' };          // Smokestack: a soot counter only when it hurts them more          // Banishing Light: the exiled card returns when it leaves          // Crux of Fate: the better of its two modes
@@ -19417,7 +19418,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   function respondGate(d, why, t, source) { return what => !d.ask || decide(d, { kind: 'protect', options: [what], def: what, optional: true, why, target: t || null, source: source || null }) != null; }
   function castProtection(d, c, ev, ok) {          // a protection instant from the hand: paid, cast, gone
     if (ok && !ok(`Cast ${c.card.name}`)) return false;
-    if (castBlocked(d, c) || !canPay(effectiveCost(d, c), allUnits(d)) || pay(d, effectiveCost(d, c)) == null) return false;
+    const fr = freeNow(d, c);          // ENG-RESP1: Flawless Maneuver with a commander out costs nothing
+    if (castBlocked(d, c) || (!fr && (!canPay(effectiveCost(d, c), allUnits(d)) || pay(d, effectiveCost(d, c)) == null))) return false;
     if (c._phyLife && !d.dry) { d.life -= c._phyLife; checkDeath(d, ev); }          // CT52: Phyrexian mana paid with life
     d.hand.splice(d.hand.indexOf(c), 1); (c.card.a.prot === 'tp' ? d.exile : d.graveyard).push(c); fireCastTriggers(d, c, ev);
     ev.push({ type: 'note', text: `In response, the other player casts ${c.card.name}`, source: null }); return true;
@@ -19480,7 +19482,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (ra) { d._blinkPick = t; const was = d.inWindow, wr = d.inResponse; d.inWindow = true; d.inResponse = true; let r = null; try { r = castCard(d, ra); resolveMyTriggers(d, r || ev); } finally { d.inWindow = was; d.inResponse = wr; d._blinkPick = null; } if (r) { ev.push({ type: 'note', text: `In response, the other player casts ${ra.card.name}`, source: null }, ...r); if (!d.battlefield.includes(t)) return 'fizzle'; } }
     }
     for (const c of d.hand.slice()) {
-      const pr = c.card.a.prot; if (!pr || !canPay(effectiveCost(d, c), units())) continue;
+      const pr = c.card.a.prot; if (!pr || (!canPay(effectiveCost(d, c), units()) && !freeNow(d, c))) continue;
       if (pr === 'hexOne' && isCreaturePerm(t)) { if (castProtection(d, c, ev, ok)) { royalTreat(d, t, ev, c); return 'fizzle'; } }          // Royal Treatment
       if (pr === 'reflex' && isCreaturePerm(t)) { if (castProtection(d, c, ev, ok)) { legolasReflex(d, t, ev, c); return 'fizzle'; } }          // Legolas's Quick Reflexes
      if (pr === 'veil' && ((isCreaturePerm(t) && source == null) || c.card.a.vos) && cols.some(x => x === 'U' || x === 'B')) { if (castProtection(d, c, ev, ok)) { d.veilSeq = turnSeq(d); if (c.card.a.vos) d.vosSeq = turnSeq(d); return 'fizzle'; } }          // Autumn's Veil
@@ -19489,6 +19491,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (pr === 'protOne' && isCreaturePerm(t) && cols.length) { if (castProtection(d, c, ev, ok)) { t.protColors = new Set([...(t.protColors || []), ...(/each color/i.test(c.card.oracle_text || '') ? COLORS : cols)]); if (c.card.a.spellFx.some(f => f.type === 'draw')) draw(d, 1, ev); return 'fizzle'; } }
       if (pr === 'heroic' && val >= 5) { if (castProtection(d, c, ev, ok)) { d.battlefield.forEach(q => { grantKw(g, q, ['hexproof', 'indestructible']); }); return 'fizzle'; } }
       if (pr === 'tp' && (val >= 8 || t.card.commander)) { if (castProtection(d, c, ev, ok)) { teferiProtect(d, ev, t.card.name); return 'fizzle'; } }
+      if (pr === 'flawless' && lethal && isCreaturePerm(t) && val >= 3) { if (castProtection(d, c, ev, ok)) { d.battlefield.forEach(q => { if (isCreaturePerm(q)) grantKw(g, q, ['indestructible']); }); return 'saved'; } }          // ENG-RESP1: Flawless Maneuver
     }
     return false;
   }
@@ -19499,8 +19502,9 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (lost.length < 2 && val < 6) return;
     const ok = respondGate(d, `A spell is about to ${kind === 'exile' ? 'exile' : kind === 'damage' ? 'damage' : kind === 'bounce' ? 'return' : 'destroy'} ${lost.length} of your permanents`, null, null);
     for (const c of d.hand.slice()) {
-      const pr = c.card.a.prot; if (!pr || !canPay(effectiveCost(d, c), allUnits(d))) continue;
+      const pr = c.card.a.prot; if (!pr || (!canPay(effectiveCost(d, c), allUnits(d)) && !freeNow(d, c))) continue;
       if (pr === 'heroic' && kind !== 'exile') { if (castProtection(d, c, ev, ok)) { d.battlefield.forEach(q => { grantKw(g, q, ['hexproof', 'indestructible']); }); return; } }
+      if (pr === 'flawless' && (kind === 'destroy' || kind === 'damage')) { if (castProtection(d, c, ev, ok)) { d.battlefield.forEach(q => { if (isCreaturePerm(q)) grantKw(g, q, ['indestructible']); }); return; } }          // ENG-RESP1: Flawless Maneuver
       if (pr === 'tp' && (val >= 8 || lost.length >= 3)) { if (castProtection(d, c, ev, ok)) { teferiProtect(d, ev, 'a wipe'); return; } }
     }
     if (kind === 'damage') { const ei = d.hand.find(c => c.card.a.overloadProt && canPay(c.card.a.overloadProt, allUnits(d)) && !castBlocked(d, c)); if (ei && ok(`Cast ${ei.card.name} with overload: protection from each color`)) { pay(d, ei.card.a.overloadProt); d.hand.splice(d.hand.indexOf(ei), 1); d.graveyard.push(ei); d.battlefield.forEach(q => { if (isCreaturePerm(q)) q.protColors = new Set(COLORS); }); ev.push({ type: 'note', text: `${ei.card.name}, overloaded: every creature of the other player gains protection from each color`, source: null }); return; } }          // Eldritch Immunity
@@ -19536,7 +19540,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (open < d.life) return;
     const ok = respondGate(d, `This attack is lethal: ${open} damage`, null, null);
     for (const c of d.hand.slice()) {
-      const pr = c.card.a.prot; if (!pr || !canPay(effectiveCost(d, c), allUnits(d))) continue;
+      const pr = c.card.a.prot; if (!pr || (!canPay(effectiveCost(d, c), allUnits(d)) && !freeNow(d, c))) continue;
       if (pr === 'grace') { if (castProtection(d, c, ev, ok)) { d.graceSeq = turnSeq(d); ev.push({ type: 'note', text: "Angel's Grace: the player can't lose this turn, and damage leaves it at 1 life" }); return; } }
       if (pr === 'tp') { if (castProtection(d, c, ev, ok)) { teferiProtect(d, ev, 'a lethal attack'); return; } }
     }
@@ -20149,6 +20153,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (f === 'notFromHand' || f === 'targetsMine') return false;          // Wash Away's base mode; Not of This World (see protectOne)
     if (f === 'blue') return (card.colors || []).includes('U');
     if (/^mv\d+$/.test(f)) return (a.mv || 0) === +f.slice(2);          // Mental Misstep
+    if (/multicolored/.test(f)) return (card.colors || []).length >= 2;          // ENG-RESP1: Null Elemental Blast used to match every spell
     if (/noncreature/.test(f)) return !a.isCreature;
     if (/^creature/.test(f)) return a.isCreature;
     if (/instant|sorcery|enchantment|artifact/.test(f)) return (/instant/.test(f) && /Instant/.test(card.type_line)) || (/sorcery/.test(f) && /Sorcery/.test(card.type_line)) || (/enchantment/.test(f) && a.isEnchantment) || (/artifact/.test(f) && a.isArtifact);
