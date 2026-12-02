@@ -5,6 +5,7 @@ const { G, D, check, inst, putOn, lands, T, duel, cast, names, has, inGy, inEx, 
 G.setOracleLog(true);
 const txt = ev => ev.map(e => e.text || (e.type === 'oracle' ? G.oracleText(e) : '')).join(' | ');
 const mine = () => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 6, 'Swamp'); lands(s.a, 4, 'Mountain'); lands(s.a, 2, 'Forest'); return s; };
+const isCreature = q => /Creature/.test(q.card.type_line || '');
 const pow = (g, p) => G.powerOf(g, p), tou = (g, p) => G.toughnessOf(g, p);
 
 T('Dark Ritual / Desperate Ritual add three mana of their colour (floating pool)', () => {
@@ -66,10 +67,15 @@ T('Fertilid / Goldvein Hydra / Ghave: enter with counters (fixed, X, five)', () 
 });
 
 // ---- batch 3
-T('Disciple of Freyalise: sacrifice another creature, gain X life and draw X cards (X = its toughness)', () => {
+T('Disciple of Freyalise: sacrifice another creature, gain X life and draw X cards (X = its power)', () => {
   const s = mine(); const sac = putOn(s.a, 'Serra Angel'); s.a.life = 10; const h0 = s.a.hand.length;
-  const r = cast(s.a, 'Disciple of Freyalise // Garden of Freyalise', true);
-  const gone = !has(s.a, sac); console.log('INFO disciple gone', gone, 'life', s.a.life, 'hand', s.a.hand.length - h0, txt(r.ev).slice(0, 200));
+  const qs = X.seated(s.a, d => (d.kind === 'target' || d.kind === 'sacrifice' || d.kind === 'pick') && d.options && d.options.length ? d.options.find(o => o === sac) || d.options[0] : (d.kind === 'confirm' || d.kind === 'use' ? true : undefined), () => cast(s.a, 'Disciple of Freyalise // Garden of Freyalise', true));
+  s.a.hand.length; check('Serra Angel (power 4) was sacrificed: +4 life, +4 cards', !has(s.a, sac) && s.a.life === 14 && s.a.hand.length - h0 === 4, 'gone ' + !has(s.a, sac) + ' life ' + s.a.life + ' hand +' + (s.a.hand.length - h0) + ' asked ' + qs.map(q => q.d.kind).join());
+});
+T('Disciple of Freyalise (autopilot): sacrifices a 1/1 for 1 life + 1 card, keeps a Serra Angel', () => {
+  let s = mine(); const m = putOn(s.a, 'Memnite'); s.a.life = 10; let h0 = s.a.hand.length; cast(s.a, 'Disciple of Freyalise // Garden of Freyalise', true);
+  check('Memnite sacrificed, +1 life, +1 card', !has(s.a, m) && s.a.life === 11 && s.a.hand.length - h0 === 1, 'life ' + s.a.life + ' hand +' + (s.a.hand.length - h0));
+  s = mine(); const an = putOn(s.a, 'Serra Angel'); cast(s.a, 'Disciple of Freyalise // Garden of Freyalise', true); check('Serra Angel (worth 7.8, payoff 1.5 x 4 = 6) is kept', has(s.a, an) && s.a.life === 40, 'life ' + s.a.life);
 });
 T('Dispatch: taps the creature; metalcraft exiles it', () => {
   let s = mine(); let op = putOn(s.b, 'Shivan Dragon'); putOn(s.a, 'Sol Ring'); putOn(s.a, 'Thran Dynamo'); putOn(s.a, 'Wurmcoil Engine'); let r = cast(s.a, 'Dispatch', true);
@@ -84,5 +90,51 @@ T('Eldrazi Confluence: three modes, the autopilot kills what +3/-3 can kill, els
   check('it is not Fiery Confluence any more', !/Fiery Confluence/.test(txt(r.ev)), '');
   s = mine(); putOn(s.b, 'Shivan Dragon'); const qs = X.seated(s.a, (d) => d.kind === 'mode' ? d.options.find(o => o.mode === 'scion') : undefined, () => cast(s.a, 'Eldrazi Confluence', true));
   check('a seated person is asked for three modes and gets three Scions', qs.filter(q => q.d.kind === 'mode').length === 3 && s.a.battlefield.filter(q => q.card.name === 'Eldrazi Scion').length === 3, qs.map(q => q.d.kind).join() + ' ' + names(s.a));
+});
+
+// ---- batch 4
+T('Endurance: the targeted player puts their whole graveyard on the bottom of their library (autopilot: when it is worth reanimating from; a person chooses any player)', () => {
+  let s = mine(); s.b.graveyard.push(inst(s.b, 'Wurmcoil Engine'), inst(s.b, 'Serra Angel'), inst(s.b, 'Sol Ring')); const l0 = s.b.library.length; cast(s.a, 'Endurance', true);
+  check('their 3-card graveyard is now at the bottom of their library', s.b.graveyard.length === 0 && s.b.library.length === l0 + 3, 'gy ' + s.b.graveyard.length + ' lib +' + (s.b.library.length - l0));
+  s = mine(); s.a.graveyard.push(inst(s.a, 'Memnite'), inst(s.a, 'Sol Ring')); const la = s.a.library.length;
+  const qs = X.seated(s.a, d => d.kind === 'player' ? d.options.find(o => o === s.a) : undefined, () => cast(s.a, 'Endurance', true));
+  check('a seated person is asked which player and may pick themselves', qs.some(q => q.d.kind === 'player') && s.a.graveyard.length === 0 && s.a.library.length === la + 2, qs.map(q => q.d.kind).join() + ' gy ' + s.a.graveyard.length);
+});
+T('Entrancing Melody: gain control of a creature with mana value X', () => {
+  const s = mine(); const op = putOn(s.b, 'Llanowar Elves'), big = putOn(s.b, 'Shivan Dragon'); const r = cast(s.a, 'Entrancing Melody', true);
+  const stolen = s.a.battlefield.find(q => q.card.name === 'Shivan Dragon' || q.card.name === 'Llanowar Elves'); check('I control one of their creatures now', !!stolen && !s.b.battlefield.includes(stolen), names(s.a) + ' | ' + names(s.b) + ' ' + txt(r.ev).slice(0, 160));
+  check('the Dragon (mv 6, X=6 affordable with 12 lands incl. UU?) or the Elves moved', !!stolen, '');
+});
+T('Ghoulraiser: returns a Zombie card from my graveyard to my hand', () => {
+  const s = mine(); s.a.graveyard.push(inst(s.a, 'Diregraf Colossus'), inst(s.a, 'Memnite')); cast(s.a, 'Ghoulraiser', true);
+  check('Diregraf Colossus is in hand, Memnite stays in the yard', inHand(s.a, 'Diregraf Colossus') && inGy(s.a, 'Memnite'), 'hand ' + s.a.hand.map(i => i.card.name));
+  const s2 = mine(); s2.a.graveyard.push(inst(s2.a, 'Memnite')); const h = s2.a.hand.length; cast(s2.a, 'Ghoulraiser', true); check('no Zombie: nothing returns', s2.a.hand.length === h, String(s2.a.hand.length - h));
+});
+T('Formidable Speaker: may discard a card, then fetch a creature card from the library', () => {
+  const s = mine(); s.a.library.push(inst(s.a, 'Serra Angel')); s.a.hand.push(inst(s.a, 'Sol Ring')); const r = cast(s.a, 'Formidable Speaker', true);
+  check('discarded Sol Ring, fetched a creature card into hand, library shrank', inGy(s.a, 'Sol Ring') && s.a.hand.some(i => /Creature/.test(i.card.type_line || '')), s.a.hand.map(i => i.card.name) + ' ' + txt(r.ev).slice(0, 100));
+});
+T('Felidar Guardian: blinks another permanent I control (its enter effect happens again)', () => {
+  const s = mine(); const e = putOn(s.a, 'Ghoulraiser'); s.a.graveyard.push(inst(s.a, 'Diregraf Colossus')); const r = cast(s.a, 'Felidar Guardian', true);
+  check('Ghoulraiser re-entered: its Zombie return fired again (Colossus in hand)', inHand(s.a, 'Diregraf Colossus') && has(s.a, s.a.battlefield.find(q => q.card.name === 'Ghoulraiser')), names(s.a).slice(-40) + txt(r.ev).slice(0, 100));
+});
+T('Flash Photography: a token copy of target permanent', () => {
+  const s = mine(); putOn(s.a, 'Serra Angel'); const r = cast(s.a, 'Flash Photography', true);
+  check('two Serra Angels, one a token', s.a.battlefield.filter(q => q.card.name === 'Serra Angel').length === 2 && s.a.battlefield.some(q => q.card.name === 'Serra Angel' && q.token), names(s.a).slice(-50) + txt(r.ev).slice(0, 120));
+});
+T('Flashback: a graveyard instant is cast for its mana cost and exiled', () => {
+  const s = mine(); s.a.graveyard.push(inst(s.a, 'Lightning Bolt')); const r = cast(s.a, 'Flashback', true);
+  check('Lightning Bolt was cast from the graveyard (3 damage) and exiled', s.b.life === 37 && inEx(s.a, 'Lightning Bolt') && !inGy(s.a, 'Lightning Bolt'), 'life ' + s.b.life + ' ' + txt(r.ev).slice(0, 160));
+});
+T('Firestorm: discard X cards, X damage to each of X targets (a seated person chooses X=2)', () => {
+  const s = mine(); lands(s.a, 2, 'Mountain'); putOn(s.b, 'Llanowar Elves'); putOn(s.b, 'Memnite'); s.a.hand.push(inst(s.a, 'Sol Ring'), inst(s.a, 'Sol Ring')); const i = fresh('Firestorm', s.a);
+  const qs = X.seated(s.a, d => d.kind === 'x' ? 2 : undefined, () => G.castCard(s.a, i));
+  check('both their creatures died, two cards discarded', !s.b.battlefield.some(q => isCreature(q)) && s.a.graveyard.filter(x => x.card.name === 'Sol Ring').length === 2, names(s.b) + ' asked ' + qs.map(q => q.d.kind));
+});
+T('Goblin Bushwhacker: kicked, my creatures get +1/+0 and haste; unkicked does nothing', () => {
+  let s = mine(); let a = putOn(s.a, 'Serra Angel'); a.sick = true; let i = fresh('Goblin Bushwhacker', s.a); G.castCard(s.a, i);
+  check('kicked: Angel is 5/4 with haste', G.powerOf(s.a, a) === 5 && G.hasKw(s.a, a, 'haste'), G.powerOf(s.a, a) + ' ' + G.hasKw(s.a, a, 'haste'));
+  s = mine(); lands(s.a, 0); a = putOn(s.a, 'Serra Angel'); a.sick = true; s.a.floating = []; for (const p of s.a.battlefield.filter(q => q.asLand)) p.tapped = true; lands(s.a, 1, 'Mountain'); i = fresh('Goblin Bushwhacker', s.a); G.castCard(s.a, i);
+  check('unkicked (only one Mountain untapped): no pump', G.powerOf(s.a, a) === 4 && !G.hasKw(s.a, a, 'haste'), G.powerOf(s.a, a));
 });
 X.done();
