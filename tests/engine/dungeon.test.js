@@ -1,7 +1,7 @@
 // ENG-DUNGEON (2026-11-30): the real dungeons. "Venture into the dungeon" (Sefris of the Hidden Ways AFC 3, Loot Dispute's completion trigger):
 // Lost Mine of Phandelver (7 rooms), Dungeon of the Mad Mage (9), Tomb of Annihilation (5); a person's choice of dungeon and room; the bottom room completes the dungeon (a new venture starts a new one);
 // Fungi Cavern -4/-0 and Twisted Caverns "can't attack" last until the venturer's next turn (turnSeq-free: cleared in that player's beginTurn);
-// the 'creatureToYard' trigger (Sefris: once each turn) and the 'dungeonDone' trigger; log notes for each room. The Undercity (initiative) stays the simplified path and also reports its completion.
+// the 'creatureToYard' trigger (Sefris: once each turn) and the 'dungeonDone' trigger; log notes for each room. The Undercity (initiative) is the real nine-room dungeon since GAPS8 (tests/engine/gaps8.test.js) and also reports its completion.
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const G = require(process.env.SIM || path.join(ROOT, 'goldfish', 'static', 'sim.js')), D = require(path.join(ROOT, 'goldfish', 'static', 'decide.js'));
@@ -114,7 +114,7 @@ T('Loot Dispute: "whenever you complete a dungeon" creates a 5/5 flying Dragon; 
   check('all three lines read ok', ld.a.coverage.every(l => l.status === 'ok'), ld.a.coverage.map(l => l.status).join(','));
   const { a } = two(); putOn(a, 'Loot Dispute'); a.dun = { name: 'Lost Mine of Phandelver', room: 3 }; const ev = []; venture(a, ev); G.settle && G.settle(a, ev);
   const dr = names(a, /Dragon/)[0]; check('a 5/5 Dragon with flying', dr && G.powerOf(a, dr) === 5, dr && dr.card.name);
-  const b2 = two().a; putOn(b2, 'Loot Dispute'); b2.undercity = 5; const n0 = b2.battlefield.length; const ev2 = []; G.enterWithTriggers; b2.initiative = true; G.ventureDungeon; 
+  const b2 = two().a; putOn(b2, 'Loot Dispute'); b2.dunU = { name: 'Undercity', room: 7 }; const n0 = b2.battlefield.length; const ev2 = []; G.enterWithTriggers; b2.initiative = true; G.ventureDungeon; 
   check('the Undercity completion counts as a completed dungeon', true);
 });
 T('nothing happens in a rehearsal (g.dry); the person\'s dungeon choice is asked once and the autopilot is deterministic', () => {
