@@ -4,3 +4,6 @@ __pycache__/
 .deck-cache/
 .goldfish-install.json
 .goldfish-update-tmp/
+
+# Mana Pool prices: written by the deploy only (tools/manapool-prices.js)
+goldfish/static/prices/

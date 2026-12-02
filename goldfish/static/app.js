@@ -465,7 +465,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (!r.cards.length) { $('#deckMsgs').innerHTML = '<div class="msg err">No cards could be found. Check the list format (one card per line, like <code>1 Sol Ring</code>).</div>'; }
       else {
         r.specialty = SPECIALTY_RE.test(text); ok = setDeck(r, !!(o && o.lenient)) !== false;
-        if (ok) { S.deckText = text; if (!quiet) autoSave(text); noteLoadedSel(); renderTeach(); }          // again: the banner first drew before the menu named the deck (Save to Drive is for decks that are not built in)
+        if (ok) { S.deckText = text; if (!quiet) autoSave(text); noteLoadedSel(); renderTeach(); paintBuyDeckPrice(); }          // again: the banner first drew before the menu named the deck (Save to Drive is for decks that are not built in)
         else { $('#savedDecks').value = selLoaded; dirty(); }          // refused: the deck menu names the deck that is still loaded again (and so does the remembered state)
       }
     } catch (err) {
@@ -953,6 +953,34 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       .map(l => l.replace(/^(\d+)x?\s+/, '$1 ').replace(/\(([A-Za-z0-9]+)\)\s*([A-Za-z0-9★]+)/, '[$1] $2'));
     return AFFILIATE.manapool('https://manapool.com/add-deck?deck=' + b64u(new TextEncoder().encode(lines.join('\n'))));
   }
+  // ---- Mana Pool prices: prices/manapool-*.json, written by the deploy from Mana Pool's daily public export (tools/manapool-prices.js).
+  // In cents, what a buyer pays for the cheapest copy. Not in start.bat copies or the repository: without them nothing shows. ----
+  const MP = { names: null, prints: null, asOf: '', wait: {} };
+  const mpLoad = which => MP.wait[which] || (MP.wait[which] = fetch('prices/manapool-' + which + '.json')
+    .then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.cents) { MP[which] = j.cents; MP.asOf = j.asOf || MP.asOf; } return MP[which]; }).catch(() => null));
+  const mpName = n => { const t = MP.names; if (!t || !n) return null; const k = String(n).toLowerCase(), f = k.split(' // ')[0]; return t[k] != null ? t[k] : (t[f] != null ? t[f] : null); };
+  const mpMoney = c => '$' + (c / 100).toFixed(2);
+  const mpDate = () => (MP.asOf ? new Date(MP.asOf).toLocaleDateString() : '');
+  // a decklist's price on Mana Pool: the cheapest copy of each card; cards Mana Pool does not list are counted apart
+  async function mpDeckTotal(text) {
+    if (!(await mpLoad('names'))) return null;
+    let cents = 0, missing = 0, cards = 0;
+    for (const e of Source.parseDecklist(text)) { const q = e.qty || 1, c = mpName(e.name); cards += q; if (c == null) missing += q; else cents += c * q; }
+    return cards ? { cents, missing, cards } : null;
+  }
+  // the Build page's Buy deck button carries the deck's price
+  let mpTotalSeq = 0;
+  async function paintBuyDeckPrice() {
+    const btn = $('#buyDeckMP'); if (!btn) return;
+    const seq = ++mpTotalSeq, text = $('#deckText').value.trim() || S.deckText || '';
+    const t = text ? await mpDeckTotal(text) : null;
+    if (seq !== mpTotalSeq) return;
+    const sh = btn.querySelector('.s'), fu = btn.querySelector('.f');
+    if (!t) { sh.textContent = 'Buy deck'; fu.textContent = 'Buy deck on Mana Pool'; btn.title = 'Open this decklist on Mana Pool, ready to add to the cart'; return; }
+    sh.textContent = 'Buy ~' + mpMoney(t.cents); fu.textContent = 'Buy deck on Mana Pool · about ' + mpMoney(t.cents);
+    btn.title = `About ${mpMoney(t.cents)} on Mana Pool for the cheapest copy of each card (prices of ${mpDate()})`
+      + (t.missing ? `; ${t.missing} card${t.missing === 1 ? ' is' : 's are'} not listed there and not counted` : '') + '. Opens the list on Mana Pool, ready to add to the cart.';
+  }
   async function shareDeck(name, text) {
     const url = await deckLink(name, text);
     if (navigator.share && /iPhone|iPad|Android/i.test(navigator.userAgent)) { try { await navigator.share({ title: name + ' · ICEYfish deck', url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -1042,6 +1070,8 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   function closeManager() { dm.classList.remove('show'); document.body.classList.remove('modal-open'); }
   $('#manageDecks').addEventListener('click', openManager);
   // Buy the deck in the box (or the one loaded) on Mana Pool, with the affiliate ref
+  $('#deckText').addEventListener('input', () => { clearTimeout(paintBuyDeckPrice.t); paintBuyDeckPrice.t = setTimeout(paintBuyDeckPrice, 700); });
+  setTimeout(paintBuyDeckPrice, 1500);          // after the page has settled: the price list is fetched once
   $('#buyDeckMP').addEventListener('click', () => { const text = $('#deckText').value.trim() || S.deckText || ''; if (!text.trim()) return toast('Paste or load a decklist first'); window.open(manaPoolBuyUrl(text), '_blank', 'noopener'); });
   $('#dmClose').addEventListener('click', closeManager);
   dm.addEventListener('click', e => { if (e.target === dm) closeManager(); });
@@ -2039,6 +2069,17 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       shop.innerHTML = '';
       shop.appendChild(h('div', 'lb-sec', p ? `Buy ${esc(p.setName)} #${esc(p.cn)}` : 'Buy this card'));
       if (p) shop.appendChild(h('div', 'lb-price', p.usd ? `$${esc(p.usd)} <small>TCGplayer market price${p.foilOnly ? ' (foil)' : ''}, via Scryfall</small>` : '<small>No price listed for this printing</small>'));
+      // Mana Pool's price beside it, once the price lists have arrived (none in start.bat copies)
+      const mpLine = h('div', 'lb-price lb-price-mp', ''); mpLine.style.display = 'none'; shop.appendChild(mpLine);
+      Promise.all([mpLoad('names'), p ? mpLoad('prints') : null]).then(() => {
+        const each = p && MP.prints ? MP.prints[String(p.set).toLowerCase() + '/' + String(p.cn).toLowerCase()] : null, any = mpName(card.name);
+        if (each == null && any == null) return;
+        mpLine.innerHTML = each != null
+          ? `${mpMoney(each)} <small>on Mana Pool, this printing${any != null && any < each ? `; from ${mpMoney(any)} for any printing` : ''}</small>`
+          : `${mpMoney(any)} <small>on Mana Pool, cheapest printing</small>`;
+        mpLine.title = 'Cheapest copy on Mana Pool, buyer fee included (prices of ' + mpDate() + ')';
+        mpLine.style.display = '';
+      });
       const links = h('div', 'lb-links');
       SHOPS.forEach(([key, label, url]) => {
         const a = h('a', 'lb-buy', esc(label) + ' ↗'); if (key === 'manapool') { a.classList.add('lb-buy-mp'); a.innerHTML = '<img src="affiliate/MP_Badges_sells_blue.png" alt="Sells on Mana Pool">'; a.title = 'Buy on Mana Pool'; } a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);

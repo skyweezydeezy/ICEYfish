@@ -3,13 +3,16 @@ on:
   push:
     branches: [main, master, iceymain, 'claude/visual-goldfish-calculator-1ztks5']          # only the default branch is published; other branches are refused by the Pages environment
   workflow_dispatch:
+  # Once a day: publish the same version again with fresh Mana Pool prices (no new version number, nothing committed).
+  schedule:
+    - cron: '43 10 * * *'
 permissions:
   contents: write          # the deploy gives each merge a new version number and commits it
   pages: write
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}          # the daily price refresh waits for a merge's deploy instead of cancelling it
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -22,6 +25,7 @@ jobs:
       # start.bat copies carry the same number as the site. A push made with the workflow's own token starts no new run.
       - name: New version number
         id: version
+        if: github.event_name != 'schedule'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -44,6 +48,18 @@ jobs:
             echo "Mana Pool referral code filled in for this deploy" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "No Mana Pool referral code set; Mana Pool links go out without a ref" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # Mana Pool prices: the public singles export (no key), cut down to two small files in the uploaded copy only.
+      # The daily refresh stops if the download fails, so the site keeps yesterday's prices; a merge's deploy goes ahead without them.
+      - name: Mana Pool prices (deploy copy only)
+        run: |
+          if curl -fsSL --retry 3 --max-time 300 -o "$RUNNER_TEMP/mp-singles.json" https://manapool.com/api/v1/prices/singles \
+             && node tools/manapool-prices.js "$RUNNER_TEMP/mp-singles.json" goldfish/static/prices >> "$GITHUB_STEP_SUMMARY"; then
+            echo "Mana Pool prices added" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "Could not get Mana Pool prices; the site keeps the ones it has" >&2; exit 1
+          else
+            echo "::warning::Could not get Mana Pool prices; this deploy has none"
           fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

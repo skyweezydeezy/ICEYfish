@@ -7,6 +7,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
   await ctx.addInitScript(() => { try { const d = JSON.parse(localStorage.getItem('isf_display') || '{}'); if (d.payChoose == null) { d.payChoose = false; localStorage.setItem('isf_display', JSON.stringify(d)); } } catch (e) {} });          // T-099: the pay sheet is on by default; these tests answer other questions, so the setting is off
   await ctx.addInitScript(() => { try { localStorage.setItem('isf_sound', JSON.stringify({ bg: false })); localStorage.setItem('gf_decks', JSON.stringify({ 'My brew': '1 Forest' })); } catch (e) {} });
+  await ctx.route(/\/prices\/manapool-names\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ asOf: '2026-12-02T10:00:00Z', cents: { 'sol ring': 150, forest: 5 } }) }));
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://127.0.0.1:8800/');
   await p.waitForFunction(() => document.querySelectorAll('#savedDecks option[value^="builtin:"]').length > 10, null, { timeout: 30000 });
@@ -28,6 +29,8 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await ctx.route(/manapool\.com/, r => r.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }));
   await p.keyboard.press('Escape'); await p.click('[data-tab=deck]'); await p.waitForTimeout(300);
   await p.fill('#deckText', '1 Sol Ring (C21) 263\n// note\n2x Forest');
+  await p.waitForTimeout(1200);
+  check('Build page: the Buy deck button shows the deck price on Mana Pool', /about \$1\.60/.test(await p.textContent('#buyDeckMP')), await p.textContent('#buyDeckMP'));
   const [pop] = await Promise.all([ctx.waitForEvent('page'), p.click('#buyDeckMP')]);
   const mpUrl = new URL(pop.url()); await pop.close();
   const sent = Buffer.from(mpUrl.searchParams.get('deck') || '', 'base64url').toString('utf8');
