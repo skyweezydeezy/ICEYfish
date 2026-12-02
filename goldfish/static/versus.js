@@ -970,7 +970,7 @@
     if (myResp(gm)) return !!(p.card.a.masterTime || g.pwAnyTurn) && G.loyaltyState(g, p, gm.respond.g).list.some(it => it.ok);
     return myMain(gm) && (p.card.a.chainVeil ? !G.chainVeilState(g, p) : G.loyaltyState(g, p).list.some(it => it.ok)); };
   // a permanent of yours with an activated ability you can use right now (you have priority: your main phase, or a response)
-  const canActivate = (gm, g, p) => gm.human === g.pid && !gm.over && !gm.picking && !gm.choice && !gm.acting && !g.dead && !p.asLand
+  const canActivate = (gm, g, p) => gm.human === g.pid && !gm.over && !gm.picking && !gm.choice && !gm.acting && !g.dead          // LAND-1: lands too (War Room, Mutavault, Strip Mine, a held fetch land...): their abilities were only reachable through the autopilot's "Use abilities" pass
     && (myMain(gm) || myResp(gm)) && G.abilityMenu(g, p).some(it => it.ok);
   function permEl(st, gm, g, p) {
     const e = node(st, `b${g.pid}:${p.iid}:${p.mdfc ? 1 : 0}:${p.card.uid}`, p.card, p.mdfc ? 1 : 0);
@@ -1032,7 +1032,7 @@
     perms.forEach(p => {
       const cre = G.isCreaturePerm(p), im = imprintOf(p);
       const k = (p.asLand || p.token) && !im ? [p.card.uid, p.card.name, p.tapped ? 1 : 0, p.mdfc ? 1 : 0, cre ? pt(g, p) + (p.sick ? 's' : '') + (p.counters || 0) : '',
-        attacking(gm, g, p) ? 'a' : '', picking && cre ? (G.canAttack(g, p) ? (gm.pick.has(p.iid) ? 'P' : 'c') : 'n') : ''].join('|') : 'solo' + p.iid;
+        attacking(gm, g, p) ? 'a' : '', picking && cre ? (G.canAttack(g, p) ? (gm.pick.has(p.iid) ? 'P' : 'c') : 'n') : '', p.asLand && !p.card.a.isPlaneswalker && canActivate(gm, g, p) ? 'act' : ''].join('|') : 'solo' + p.iid;          // (a land whose ability can be used now glows on its own stack)
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(p);
     });
