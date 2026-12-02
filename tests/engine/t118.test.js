@@ -52,9 +52,9 @@ T('Mana Tithe, a person holds it: asked, casts it; autopilot caster with spare m
   check('the autopilot with spare mana paid the {1}: the Wurmcoil Engine resolved', g.battlefield.some(q => q.card.name === 'Wurmcoil Engine'));
 });
 
-T('Mana Tithe, both autopilots: unchanged (the holder does not cast it into spare mana)', () => {
+T('Mana Tithe, both autopilots: the Tithe is cast first and the caster pays the {1} (the same game as a person who takes the defaults; SWEEP0)', () => {
   const [g, b, tithe] = mt(); const w = hand(g, 'Wurmcoil Engine'); G.castCard(g, w);
-  check('the Wurmcoil resolves and the Tithe stays in hand', g.battlefield.some(q => q.card.name === 'Wurmcoil Engine') && b.hand.includes(tithe));
+  check('the Wurmcoil resolves and the Tithe was cast and spent (in the graveyard)', g.battlefield.some(q => q.card.name === 'Wurmcoil Engine') && !b.hand.includes(tithe) && b.graveyard.includes(tithe));
 });
 
 const setLib = (g, names) => { g.library = names.map(n => inst(g, n)); };
