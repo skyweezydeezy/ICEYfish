@@ -4146,7 +4146,7 @@
       {
         const bl = line.replace(/^•\s*/, '');
         let bm;
-        if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && !/damage/i.test(text)) { a.mysticConf = true; a.spellFx.push({ type: 'mysticConf' }); rec.status = 'ok'; continue; }          // Mystic Confluence (NL-IN): was read as Fiery Confluence's 2 damage to each opponent
+        if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /counter target spell unless its controller pays/i.test(text)) { a.mysticConf = true; a.spellFx.push({ type: 'mysticConf' }); rec.status = 'ok'; continue; }          // Mystic Confluence (NL-IN): was read as Fiery Confluence's 2 damage to each opponent
         if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line)) { a.spellFx.push({ type: 'confluence' }); a.confluence = true; rec.status = 'ok'; continue; }          // Fiery Confluence
         if (a.confluence && /^(~ deals \d+ damage to each (creature|opponent)|destroy target artifact)/i.test(bl)) { rec.status = 'ok'; continue; }
         if (/^choose one\. if you control a commander as you cast ~, you may choose both instead/i.test(line)) { a.jeska = true; rec.status = 'ok'; continue; }          // Jeska's Will
@@ -10111,7 +10111,8 @@
             const all = d.battlefield.slice(), pk = decide(g, { kind: 'sacrifice', multi: true, options: all, def: big.slice(), min: 0, max: all.length, what: 'pile', title: `${source && source.card ? source.card.name : 'Piles'}: separate the permanents into two piles`, text: 'Choose the permanents of pile 1; the rest make pile 2. Their controller sacrifices all of the pile they choose.', source }) || big;
             const set = new Set([].concat(pk)); P1 = all.filter(q => set.has(q)); P2 = all.filter(q => !set.has(q));
           }
-          let lose = tot(P1) <= tot(P2) ? P1 : P2;
+          const sameAs = (A, B) => A.length === B.length && A.every(q => B.includes(q));
+          let lose = sameAs(P1, big) || sameAs(P1, small) ? small : tot(P1) <= tot(P2) ? P1 : P2;          // the autopilot's own split (also when a person leaves the default): they give up the smaller pile
           if (d.ask && !d.dry && P1.length + P2.length > 0) {
             const nm = P => P.length ? P.map(q => q.card.name).join(', ') : 'nothing', mo = [{ mode: 'p1', text: `Pile 1: ${nm(P1)}` }, { mode: 'p2', text: `Pile 2: ${nm(P2)}` }], dm = lose === P1 ? mo[0] : mo[1];
             const pk = decide(d, { kind: 'mode', what: 'piles', options: mo, def: dm, title: `${source && source.card ? source.card.name : 'Piles'}: sacrifice a pile`, source });
