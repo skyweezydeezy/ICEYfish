@@ -24,6 +24,15 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
       check(`${name}: saved decks come last, under their own heading`, groups[groups.length - 1].label === 'Saved in this browser' && groups[groups.length - 1].n === 1);
     }
   }
+  // Buy deck on Mana Pool (Build page): opens Mana Pool's add-deck link with the list in the box, "(SET) 123" as "[SET] 123"
+  await ctx.route(/manapool\.com/, r => r.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }));
+  await p.keyboard.press('Escape'); await p.click('[data-tab=deck]'); await p.waitForTimeout(300);
+  await p.fill('#deckText', '1 Sol Ring (C21) 263\n// note\n2x Forest');
+  const [pop] = await Promise.all([ctx.waitForEvent('page'), p.click('#buyDeckMP')]);
+  const mpUrl = new URL(pop.url()); await pop.close();
+  const sent = Buffer.from(mpUrl.searchParams.get('deck') || '', 'base64url').toString('utf8');
+  check('Build page: Buy deck opens Mana Pool add-deck with the list', mpUrl.hostname === 'manapool.com' && mpUrl.pathname === '/add-deck' && sent === '1 Sol Ring [C21] 263\n2 Forest', sent);
+  check('the saved decks screen has Buy on Mana Pool for each deck', await (async () => { await p.click('#manageDecks'); await p.waitForTimeout(300); const ok = await p.$$eval('button', bs => bs.some(x => x.textContent.trim() === 'Buy on Mana Pool')); await p.keyboard.press('Escape'); return ok; })());
   check('no page errors', !errs.length, errs[0]);
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed`);

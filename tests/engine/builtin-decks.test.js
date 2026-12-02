@@ -1,5 +1,5 @@
 // Every built-in deck (goldfish/static/decks): all its cards are in the set database, every rules line is read by the engine,
-// and the deck plays goldfish games, matches against the next deck and a four-player pod without an engine error.
+// and the deck plays goldfish games without an engine error. (Matches and pods: builtin-decks-play.test.js, split so the two halves run in parallel under the runner's 300 s timeout.)
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const G = require(path.join(ROOT, 'goldfish', 'static', 'sim.js')), Source = require(path.join(ROOT, 'goldfish', 'static', 'source.js'));
@@ -33,12 +33,6 @@ check(`every line in t145-known-partial.txt is still partial (taught lines come 
 { let errs = 0, first = null, games = 0;
   for (const L of loaded) { const r = G.monteCarlo(L.cards, Object.assign({}, O, { n: 12 }), 12, 11, null, []); games += 12; if (r.errors) { errs += r.errors; first = first || L.d.name + ': ' + String(r.firstError).slice(0, 300); } }
   check(`${games} goldfish games (twelve with each deck) run without an engine error`, errs === 0, first || undefined); }
-{ let errs = 0, first = null, games = 0; const cmd = loaded.filter(L => L.d.commanders.length);
-  for (let i = 0; i < cmd.length; i++) { const A = cmd[i], B = cmd[(i + 1) % cmd.length]; const r = G.matchMonteCarlo(A.cards, [], B.cards, [], Object.assign({}, O, { turns: 14 }), 4, 5 + i); games += 4; if (r.errors) { errs += r.errors; first = first || A.d.name + ' vs ' + B.d.name + ': ' + String(r.firstError).slice(0, 300); } }
-  check(`${games} matches (each commander deck against the next one) run without an engine error`, errs === 0, first || undefined); }
-{ let errs = 0, first = null, games = 0; const cmd = loaded.filter(L => L.d.commanders.length);
-  for (let i = 0; i + 3 < cmd.length; i += 4) { const ps = cmd.slice(i, i + 4).map(L => ({ cards: L.cards, tokens: [], name: L.d.name, policy: {} })); const r = G.podMonteCarlo(ps, Object.assign({}, O, { turns: 16 }), 3, 9 + i); games += 3; if (r.errors) { errs += r.errors; first = first || ps.map(p => p.name).join(' / ') + ': ' + String(r.firstError).slice(0, 300); } }
-  check(`${games} four-player pod games across the commander decks run without an engine error`, errs === 0, first || undefined); }
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

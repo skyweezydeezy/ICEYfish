@@ -1041,6 +1041,8 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   function openManager() { renderManager(); backupInfo(); dm.classList.add('show'); document.body.classList.add('modal-open'); }
   function closeManager() { dm.classList.remove('show'); document.body.classList.remove('modal-open'); }
   $('#manageDecks').addEventListener('click', openManager);
+  // Buy the deck in the box (or the one loaded) on Mana Pool, with the affiliate ref
+  $('#buyDeckMP').addEventListener('click', () => { const text = $('#deckText').value.trim() || S.deckText || ''; if (!text.trim()) return toast('Paste or load a decklist first'); window.open(manaPoolBuyUrl(text), '_blank', 'noopener'); });
   $('#dmClose').addEventListener('click', closeManager);
   dm.addEventListener('click', e => { if (e.target === dm) closeManager(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && dm.classList.contains('show')) closeManager(); });
@@ -1888,10 +1890,11 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // While it is still the placeholder, Mana Pool links go out without a ref.
   const MANAPOOL_REF = '__MANAPOOL_REF__';
   const AFFILIATE = { tcgplayer: u => u, manapool: u => (!MANAPOOL_REF.startsWith('__') && /^[A-Za-z0-9_-]+$/.test(MANAPOOL_REF) ? u + (u.includes('?') ? '&' : '?') + 'ref=' + enc(MANAPOOL_REF) : u) };
+  { const mp = document.getElementById('mpPartner'); if (mp) mp.href = AFFILIATE.manapool('https://manapool.com/'); }   // the partner badge in About
   const slugOf = n => n.toLowerCase().replace(/\s*\/\/.*$/, '').replace(/['’,.:!?"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const SHOPS = [
     ['tcgplayer', 'TCGplayer', (c, p) => p && p.tcg ? `https://www.tcgplayer.com/product/${p.tcg}` : `https://www.tcgplayer.com/search/magic/product?productLineName=magic&q=${enc(c.name)}`],
-    ['manapool', 'ManaPool', (c, p) => (p || c.set) && (p ? p.cn : c.cn) ? `https://manapool.com/card/${enc((p ? p.set : c.set))}/${enc(p ? p.cn : c.cn)}/${slugOf(c.name)}` : `https://manapool.com/cards?q=${enc(c.name)}`],
+    ['manapool', 'Manapool', (c, p) => (p || c.set) && (p ? p.cn : c.cn) ? `https://manapool.com/card/${enc((p ? p.set : c.set))}/${enc(p ? p.cn : c.cn)}/${slugOf(c.name)}` : `https://manapool.com/cards?q=${enc(c.name)}`],
   ];
   const LB_SCOPE = '.mini-hand, .ch-stack-list, .ch-targets, .ch-opts, .ch-spell, .pz-tiles, .vs-hand, .vs-row, .bf-row, .hand-zone, .pile-cards, .table, .vs-seat, .tags-results, .curve-wall, .land-wall, .coverage, .token-wall, .odds-picker, .replay, .hand-grid, .hand-stage';
   const lb = { list: [], i: 0, sel: null, els: [], at: 0 };
@@ -2038,7 +2041,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (p) shop.appendChild(h('div', 'lb-price', p.usd ? `$${esc(p.usd)} <small>TCGplayer market price${p.foilOnly ? ' (foil)' : ''}, via Scryfall</small>` : '<small>No price listed for this printing</small>'));
       const links = h('div', 'lb-links');
       SHOPS.forEach(([key, label, url]) => {
-        const a = h('a', 'lb-buy', esc(label) + ' ↗'); if (key === 'manapool') { a.classList.add('lb-buy-badge'); a.innerHTML = '<img src="affiliate/MP_Badges_partner_blue.png" alt="Mana Pool Partner" height="22">'; a.title = 'Buy on ManaPool'; } a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);
+        const a = h('a', 'lb-buy', esc(label) + ' ↗'); if (key === 'manapool') { a.classList.add('lb-buy-mp'); a.innerHTML = '<img src="affiliate/MP_Badges_sells_blue.png" alt="Sells on Mana Pool">'; a.title = 'Buy on Mana Pool'; } a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);
       });
       shop.appendChild(links);
     };

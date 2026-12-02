@@ -60,6 +60,8 @@ g = fresh(); put(g, 'Belladonna'); check('The Shire: untapped with a legendary c
 g = fresh(); const tomb = put(g, 'Overgrown Tomb');
 check('Overgrown Tomb (shock land): pays 2 life to enter untapped', tomb.tapped === false && g.life === 38, `tapped ${tomb.tapped}, life ${g.life}`);
 g = fresh(); g.hand.push({ iid: g.nextIid++, card: byName('Swamp') }); check('Necroblossom Snarl: untapped when you reveal a Swamp from hand', enter(g, 'Necroblossom Snarl') === false);
+g = fresh(); { const ev = []; g.hand.push({ iid: g.nextIid++, card: byName('Forest') }); const pm = G.enterWithTriggers(g, { iid: g.nextIid++, card: byName('Necroblossom Snarl') }, {}, ev); check('Snarl: the reveal is logged and the land is untapped', !pm.tapped && ev.some(e => /revealed Forest from hand/.test(e.text || '')), JSON.stringify(ev.map(e => e.text))); }
+g = fresh(); { const ev = []; g.battlefield.push({ iid: g.nextIid++, card: byName('Forest'), asLand: true, tapped: false }); const pm = G.enterWithTriggers(g, { iid: g.nextIid++, card: byName('Necroblossom Snarl') }, {}, ev); check('Snarl: a Forest on the battlefield (none in hand) is no reveal: enters tapped, nothing logged', pm.tapped && !ev.some(e => /revealed/.test(e.text || ''))); }
 g = fresh(); check('Necroblossom Snarl: tapped with no Swamp/Forest in hand', enter(g, 'Necroblossom Snarl') === true);
 g = fresh(); check('Undergrowth Stadium: tapped in a one-opponent game', enter(g, 'Undergrowth Stadium') === true);
 g = fresh(); check('Indatha Triome (plain taplands) still enter tapped', enter(g, 'Indatha Triome') === true);

@@ -14,7 +14,11 @@
    "by5": 0,
    "by7": 1.5,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": ">10",
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "captains-lockdown.txt",
@@ -29,7 +33,11 @@
    "by5": 5.5,
    "by7": 45.9,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "friendship-is-magic.txt",
@@ -42,7 +50,32 @@
    "bracket": 4,
    "checkedMedian": 9,
    "by5": 0,
-   "by7": 7.1
+   "by7": 7.1,
+   "medianKill": 9,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
+  },
+  {
+   "file": "q-a.txt",
+   "name": "Q & A (Q, Your Illustrious Host)",
+   "commanders": [
+    "Q, Your Illustrious Host"
+   ],
+   "colors": "WUBRG",
+   "cards": 100,
+   "bracket": 4,
+   "checkedMedian": 8,
+   "by5": 8.9,
+   "by7": 27.3,
+   "earliestKill": 2,
+   "by2": 0,
+   "by3": 2,
+   "by4": 5.6,
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-12-02"
   },
   {
    "file": "scorched-sky.txt",
@@ -57,7 +90,11 @@
    "by5": 4.8,
    "by7": 54.7,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 7,
+   "floor": 4,
+   "speedBracket": 3,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "spectrum-of-extinction.txt",
@@ -89,7 +126,11 @@
    "by5": 10.3,
    "by7": 48.1,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "ulalek-titanstorm.txt",
@@ -118,7 +159,11 @@
     }
    ],
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 9,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "unified-misery.txt",
@@ -133,7 +178,11 @@
    "by5": 4.3,
    "by7": 62.4,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 7,
+   "floor": 4,
+   "speedBracket": 3,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "compleat-contagion.txt",
@@ -148,7 +197,11 @@
    "by5": 13.6,
    "by7": 74.3,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 7,
+   "floor": 4,
+   "speedBracket": 3,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "compound-interest.txt",
@@ -163,7 +216,11 @@
    "by5": 1.3,
    "by7": 39.7,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "fine-print-fatal-clause.txt",
@@ -196,7 +253,11 @@
    "by5": 0.8,
    "by7": 14,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 9,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "tidewoven.txt",
@@ -212,7 +273,11 @@
    "by5": 18,
    "by7": 47.5,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "blood-bank.txt",
@@ -262,7 +327,11 @@
     }
    ],
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 9,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "fae-accompli.txt",
@@ -340,7 +409,11 @@
    "by5": 7.2,
    "by7": 36.8,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "odds-and-ends.txt",
@@ -369,7 +442,11 @@
     }
    ],
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 10,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "red-rum-raiders.txt",
@@ -384,7 +461,11 @@
    "by5": 1.5,
    "by7": 74.3,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 7,
+   "floor": 4,
+   "speedBracket": 3,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "salt-mine.txt",
@@ -399,7 +480,11 @@
    "by5": 4.8,
    "by7": 49.9,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "samut-haz-samut-ty-mamacusa.txt",
@@ -436,7 +521,11 @@
    "by5": 2.2,
    "by7": 31.3,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "black-mage-blackout.txt",
@@ -451,7 +540,11 @@
    "by5": 1.4,
    "by7": 6.9,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": ">10",
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "current-without-end.txt",
@@ -481,7 +574,11 @@
    "bracket": 3,
    "checkedMedian": 8,
    "by5": 7.2,
-   "by7": 36.4
+   "by7": 36.4,
+   "medianKill": 8,
+   "floor": 3,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-24"
   },
   {
    "file": "dead-sea.txt",
@@ -510,7 +607,11 @@
     }
    ],
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 9,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "death-tax.txt",
@@ -539,7 +640,11 @@
     }
    ],
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 9,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "double-down.txt",
@@ -568,7 +673,11 @@
     }
    ],
    "learnedAt": "2026-11-20",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "finale-of-the-floodborn.txt",
@@ -597,7 +706,11 @@
     }
    ],
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 7,
+   "floor": 3,
+   "speedBracket": 3,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "gnome-alone.txt",
@@ -612,7 +725,11 @@
    "by5": 6.8,
    "by7": 76.5,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 7,
+   "floor": 3,
+   "speedBracket": 3,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "hatsune-miku.txt",
@@ -641,7 +758,11 @@
     }
    ],
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "landslide-victory.txt",
@@ -677,7 +798,11 @@
    "by5": 10.3,
    "by7": 80,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 7,
+   "floor": 4,
+   "speedBracket": 3,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "nuts-to-you.txt",
@@ -713,7 +838,11 @@
    "by5": 2.6,
    "by7": 37.1,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 3,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "permafrost-prodigy.txt",
@@ -728,7 +857,11 @@
    "by5": 6.8,
    "by7": 26.4,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 9,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "rules-lawyers.txt",
@@ -762,7 +895,11 @@
    "bracket": 4,
    "checkedMedian": 9,
    "by5": 2,
-   "by7": 13.3
+   "by7": 13.3,
+   "medianKill": 9,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-24"
   },
   {
    "file": "soul-brokers.txt",
@@ -777,7 +914,11 @@
    "by5": 0,
    "by7": 8.8,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 9,
+   "floor": 3,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "tap-water.txt",
@@ -881,7 +1022,11 @@
     }
    ],
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 9,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "triple-tap.txt",
@@ -952,7 +1097,11 @@
     }
    ],
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "counter-culture.txt",
@@ -967,7 +1116,11 @@
    "by5": 0.7,
    "by7": 24.5,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 9,
+   "floor": 3,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "final-heaven.txt",
@@ -980,7 +1133,11 @@
    "bracket": 3,
    "checkedMedian": 7,
    "by5": 18.9,
-   "by7": 74.4
+   "by7": 74.4,
+   "medianKill": 7,
+   "floor": 3,
+   "speedBracket": 3,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "ice-age-engine.txt",
@@ -995,7 +1152,11 @@
    "by5": 0.1,
    "by7": 1.9,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": ">10",
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "mob-storm.txt",
@@ -1008,7 +1169,11 @@
    "bracket": 3,
    "checkedMedian": 7,
    "by5": 11.4,
-   "by7": 85
+   "by7": 85,
+   "medianKill": 7,
+   "floor": 3,
+   "speedBracket": 3,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "moving-parts.txt",
@@ -1021,7 +1186,11 @@
    "bracket": 4,
    "checkedMedian": 9,
    "by5": 5,
-   "by7": 27
+   "by7": 27,
+   "medianKill": 9,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "overtime-at-the-treasure-mine.txt",
@@ -1034,7 +1203,11 @@
    "bracket": 4,
    "checkedMedian": 7,
    "by5": 2.7,
-   "by7": 54.9
+   "by7": 54.9,
+   "medianKill": 7,
+   "floor": 4,
+   "speedBracket": 3,
+   "checkedAt": "2026-11-24"
   },
   {
    "file": "second-draw.txt",
@@ -1049,7 +1222,11 @@
    "by5": 1.3,
    "by7": 32.1,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 3,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "sodium-seraphim.txt",
@@ -1064,7 +1241,11 @@
    "by5": 0.4,
    "by7": 24.3,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "tookens.txt",
@@ -1077,7 +1258,11 @@
    "bracket": 3,
    "checkedMedian": 7,
    "by5": 1.2,
-   "by7": 58.9
+   "by7": 58.9,
+   "medianKill": 7,
+   "floor": 3,
+   "speedBracket": 3,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "undead-witches.txt",
@@ -1092,7 +1277,11 @@
    "by5": 0.6,
    "by7": 37.8,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 3,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "value-meal.txt",
@@ -1143,7 +1332,11 @@
    "bracket": 4,
    "checkedMedian": 8,
    "by5": 1.5,
-   "by7": 45.1
+   "by7": 45.1,
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "void-tax.txt",
@@ -1158,7 +1351,11 @@
    "by5": 6.8,
    "by7": 46.5,
    "learnedAt": "2026-11-19",
-   "learnedVs": "field"
+   "learnedVs": "field",
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-11-23"
   },
   {
    "file": "void-where-prohibited.txt",

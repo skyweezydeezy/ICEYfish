@@ -1,4 +1,4 @@
-// Every card on every tab can be opened in the card viewer (price, printings, TCGplayer / ManaPool):
+// Every card on every tab can be opened in the card viewer (price, printings, TCGplayer / Manapool):
 // a tap or click (T-134: where a card has an action, it is a button in the viewer), or a right-click.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -33,7 +33,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     const at = how === 'corner' ? [bb.x + bb.width - 12, bb.y + 12] : how === 'cornerL' ? [bb.x + 12, bb.y + 12] : [bb.x + bb.width / 2, bb.y + Math.min(bb.height / 2, 40)];
     await p.mouse.click(at[0], at[1], how === 'right' ? { button: 'right' } : {});
     await p.waitForTimeout(500);
-    const ok = await p.isVisible('#lightbox.show') && (await p.$$eval('.lb-buy', x => x.length)) === 3;
+    const ok = await p.isVisible('#lightbox.show') && (await p.$$eval('.lb-buy', x => x.length)) === 2;
     if (await p.isVisible('#lightbox.show')) { await p.keyboard.press('Escape'); await p.waitForTimeout(200); }
     return ok;
   };
