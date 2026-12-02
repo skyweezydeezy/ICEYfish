@@ -140,10 +140,40 @@ T('Humility: equipment that entered BEFORE Humility and was attached before it l
   const g = X.bare(); g.opts = Object.assign({}, g.opts, { layers: true }); lands(g, 4, 'Plains'); g.activeTurn = true;
   const an = putOn(g, 'Serra Angel'), boots = putOn(g, 'Swiftfoot Boots'); equipTo(g, boots, an); check('before Humility: hexproof and haste', G.hasKw(g, an, 'hexproof') && G.hasKw(g, an, 'haste'));
   cast(g, 'Humility', true); check('Humility cast later: both are gone', !G.hasKw(g, an, 'hexproof') && !G.hasKw(g, an, 'haste'));
-  const mf = putOn(g, 'Merfolk Looter'); G.useAbility(g, boots, 0); const to = g.battlefield.find(q => q.iid === boots.attachedTo); check('moved after Humility: the Boots\' ability applies again on the creature it was (re)attached to (new timestamp, CR 613.7e), which is still a 1/1', to && G.hasKw(g, to, 'hexproof') && G.hasKw(g, to, 'haste') && pt(g, to) === '1/1' && !G.hasKw(g, to, 'flying'), to && (to.card.name + ' ' + kws(g, to)));
+  const mf = putOn(g, 'Merfolk Looter'); X.seated(g, d => d.kind === 'target' ? mf : undefined, () => G.useAbility(g, boots, 0)); const to = g.battlefield.find(q => q.iid === boots.attachedTo); check('moved after Humility: the Boots\' ability applies again on the creature it was (re)attached to (new timestamp, CR 613.7e), which is still a 1/1', to && G.hasKw(g, to, 'hexproof') && G.hasKw(g, to, 'haste') && pt(g, to) === '1/1' && !G.hasKw(g, to, 'flying'), to && (to.card.name + ' ' + kws(g, to)));
 });
 T('Panoptic Mirror holding Dramatic Reversal is NOT an Isochron Scepter: no infinite-mana shortcut (Codex review)', () => {
   const g = X.bare(); g.activeTurn = true; lands(g, 3, 'Island'); putOn(g, 'Sol Ring'); putOn(g, 'Mind Stone'); const m = putOn(g, 'Panoptic Mirror'); const dr = inst(g, 'Dramatic Reversal'); g.hand.push(dr); useImprint(g, m); m.tapped = false;
   check('the Mirror has the card imprinted, yet infiniteMana reports nothing', m.imprinted === dr && !G.infiniteMana(g), JSON.stringify(G.infiniteMana(g)));
+});
+
+// ---------------- Codex P2 review findings on PR #330 (three fixes, each checked in every mode)
+T('Mirror changes controller (Codex P2 #1): the imprinted card stays in its OWNER\'s exile, the NEW controller\'s upkeep still makes the copy (Duel auto | Duel seated | Pod; Practice and Goldfish have no second player to hand it to)', () => {
+  const run = (mode) => {
+    const pd = mode === 'pod' ? pod() : null, s = pd ? { a: pd[0], b: pd[1] } : duel(); const a = s.a, b = s.b; a.activeTurn = true; b.activeTurn = false; lands(a, 8, 'Island'); lands(b, 2, 'Island');
+    const m = putOn(a, 'Panoptic Mirror'), bolt = inst(a, 'Lightning Bolt'); a.hand.push(bolt); useImprint(a, m); G.handOver(a, m, b); m.tapped = false; a.activeTurn = false; b.activeTurn = true;
+    const life = a.life; b.turn++; if (mode === 'seated') X.seated(b, () => undefined, () => { G.beginTurn(b); }); else G.beginTurn(b);
+    return { dmg: life - a.life, stays: a.exile.includes(bolt) && !b.graveyard.includes(bolt) && !a.graveyard.includes(bolt) };
+  };
+  for (const mode of ['auto', 'seated', 'pod']) { const r = run(mode); check(mode + ': the new controller\'s upkeep copy hit the old controller for 3, the Bolt stays in the owner\'s exile', r.dmg === 3 && r.stays, JSON.stringify(r)); }
+});
+T('Equipping the creature it is already attached to does nothing (Codex P2 #2, CR 301.5c): no new timestamp, so Humility keeps silencing Swiftfoot Boots (Practice | Goldfish | Duel auto | Duel seated | Pod)', () => {
+  const trial = (g, who, pickSame) => { g.opts = Object.assign({}, g.opts, { layers: true }); lands(g, 6, 'Plains'); g.activeTurn = true; const an = putOn(g, 'Serra Angel'), mf = putOn(g, 'Merfolk Looter'), boots = putOn(g, 'Swiftfoot Boots'); equipTo(g, boots, an); cast(g, 'Humility', true);
+    check(who + ' before: Humility silences the older Boots', boots.attachedTo === an.iid && !G.hasKw(g, an, 'hexproof') && !G.hasKw(g, an, 'haste'), kws(g, an)); const ts = boots.ts;
+    g.battlefield.forEach(p => { p.tapped = false; }); const m = G.abilityMenu(g, boots), i = m.findIndex(x => /^Equip/.test(x.label)); if (i < 0 || !m[i].ok) throw new Error('equip not usable');
+    const go = () => G.useAbility(g, boots, i); if (pickSame) X.seated(g, d => d.kind === 'target' ? an : undefined, go); else go();
+    check(who + ': equipped again to ' + (boots.attachedTo === an.iid ? 'the same creature' : 'another creature (autopilot chose differently, nothing to check)'), boots.attachedTo !== an.iid || (boots.ts === ts && !G.hasKw(g, an, 'hexproof') && !G.hasKw(g, an, 'haste')), ts + ' -> ' + boots.ts + ' ' + kws(g, an)); return boots.attachedTo === an.iid; };
+  const same = [];
+  same.push(trial(X.bare(), 'Practice/Goldfish', false)); { const s = duel(); s.a.opts.layers = true; same.push(trial(s.a, 'Duel auto', false)); } { const s = duel(); s.a.opts.layers = true; same.push(trial(s.a, 'Duel seated', true)); } { const [a] = pod(); same.push(trial(a, 'Pod seated', true)); }
+  check('the seated runs really re-equipped the same creature (the test exercises the bug)', same[2] && same[3], same.join());
+});
+T('The free Mirror copy can be answered (Codex P2 #3): an opponent with a payable Counterspell counters the imprinted Time Warp copy; the card stays exiled (Duel auto | Duel seated | Pod)', () => {
+  const run = (mode) => { const pd = mode === 'pod' ? pod() : null, s = pd ? { a: pd[0], b: pd[1] } : duel(); const a = s.a, b = s.b; a.activeTurn = true; b.activeTurn = false; lands(a, 8, 'Island'); lands(b, 2, 'Island');
+    const m = putOn(a, 'Panoptic Mirror'), tw = inst(a, 'Time Warp'); a.hand.push(tw); useImprint(a, m); m.tapped = false; const cs = inst(b, 'Counterspell'); b.hand.push(cs); const ex0 = a.extraTurns || 0;
+    a.turn++; let ev; if (mode === 'seated') X.seated(a, () => undefined, () => { ev = G.beginTurn(a); }); else ev = G.beginTurn(a);
+    return { cs: b.graveyard.includes(cs), extra: (a.extraTurns || 0) - ex0, stays: a.exile.includes(tw) && !a.graveyard.includes(tw), log: ev.map(e => e.text || '').filter(t => /Mirror|ounter|Time Warp/.test(t)).join('|') }; };
+  for (const mode of ['auto', 'seated', 'pod']) { const r = run(mode); check(mode + ': Counterspell answered the copy (no extra turn, Counterspell in their graveyard), Time Warp stays exiled', r.cs && r.extra === 0 && r.stays, JSON.stringify(r)); }
+  const g = X.bare(); lands(g, 8, 'Island'); const m = putOn(g, 'Panoptic Mirror'), tw = inst(g, 'Time Warp'); g.hand.push(tw); useImprint(g, m); m.tapped = false; g.turn++; const e0 = g.extraTurns || 0; G.beginTurn(g);
+  check('Practice (no opponent to answer): the copy resolves as before (an extra turn is taken) and Time Warp stays exiled', (g.extraTurns || 0) > e0 && g.exile.includes(tw), 'extra ' + e0 + '->' + g.extraTurns);
 });
 X.done();

@@ -12238,7 +12238,8 @@
         }
         case 'panopticCopy': {          // CT57: Panoptic Mirror: at the beginning of your upkeep you may copy a card exiled with it and cast the copy free. A copy: the card stays exiled, nothing moves
           if (!source || g.dry) break;
-          const pool = (source.panopticCards || []).filter(i => g.exile.includes(i) && i.card.a.isInstantSorcery);
+          const zones = [g].concat(otherPlayers(g));          // the linked cards stay in their OWNERS' exile zones, which is not always the controller's after a control change
+          const pool = (source.panopticCards || []).filter(i => i.card.a.isInstantSorcery && zones.some(o => o.exile.includes(i)));
           if (!pool.length) break;
           const worth = i => i.card.a.counter ? -5 : fxValue(g, i.card.a.spellFx) + (i.card.a.draw ? 1 : 0);
           let pick = pool.slice().sort((x, y) => worth(y) - worth(x))[0];
@@ -16418,7 +16419,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         const t = ownCreature(g, bestCreature(g, p) || cs[0], 'equip', p, p); if (!t) return;
         pay(g, c);          // T-144 (CR 702.6): the cost now, the attach on resolution if both are still there and the target is still a creature
         if (!g.dry) targeted(g, p, t, ev, { late: true });          // T-TGT: the equip ability targets the creature as it is activated
-        resolveAs(ev, `Attach ${p.card.name} to ${t.card.name}.`, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(t) || !isCreaturePerm(t)) return; p.attachedTo = t.iid; p.ts = nextTs(g); touch(g); e.push({ type: 'equip', perm: p, target: t }); });
+        resolveAs(ev, `Attach ${p.card.name} to ${t.card.name}.`, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(t) || !isCreaturePerm(t)) return; if (p.attachedTo !== t.iid) { p.attachedTo = t.iid; p.ts = nextTs(g); } touch(g); e.push({ type: 'equip', perm: p, target: t }); });          // CR 301.5c: equipping the creature it is already attached to changes nothing (no new timestamp)
       }); out[out.length - 1].slow = true;
     }
     if (a.oneRing) add('Put a burden counter on it, then draw a card for each burden counter', '{T}', blocked || (p.tapped ? 'it is tapped' : null), ev => {
@@ -17468,7 +17469,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if ((g.opp || g.needleSeen) && abilBlocked(g, p, false)) continue;          // Karn: no equip
       const freeEq = bfInfo(g).freeEquip && g.freeEquipTurn !== g.turn;                                     // Forge Anew: the first equip each turn is free
       const eqc = freeEq ? { generic: 0, pips: [], x: 0 } : actCost(g, p, eqBase(g, p)) !== eqBase(g, p) ? actCost(g, p, eqBase(g, p)) : (tableHas(g, 'statics.equipZero') && g.battlefield.some(q => q.card.a.statics.equipZero)) && g.battlefield.filter(q => q.card.a.isArtifact).length >= 3 ? { generic: 0, pips: [], x: 0 } : p.card.a.equip.cost;          // Puresteel Paladin
-      if (pay(g, eqc) != null) { if (freeEq) g.freeEquipTurn = g.turn; if (!g.dry && targeted(g, p, target, ev, { late: true })) continue; p.attachedTo = target.iid; if (!g.dry) p.ts = nextTs(g);          /* CT57 (CR 613.7e): an Equipment gets a new timestamp when it becomes attached */
+      if (pay(g, eqc) != null) { if (freeEq) g.freeEquipTurn = g.turn; if (!g.dry && targeted(g, p, target, ev, { late: true })) continue; if (p.attachedTo !== target.iid && !g.dry) p.ts = nextTs(g); p.attachedTo = target.iid;          /* CT57 (CR 613.7e): an Equipment gets a new timestamp when it becomes attached */
        if (p.card.a.reconfigure) { p.noCreature = true; p.reconf = true; } touch(g); ev.push({ type: 'equip', perm: p, target }); }
     }
     for (const p of g.battlefield.slice()) {
@@ -17613,7 +17614,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         const vs = g.battlefield.filter(q => isCreaturePerm(q) && q.token && !q.card.commander && toughnessOf(g, q) <= 1);
         if (!vs.length) break;
         const v = vs.sort((x, y) => (x.sick ? 0 : 1) - (y.sick ? 0 : 1))[0];
-        pay(g, p.card.a.equip.cost); if (targeted(g, p, v, ev, { late: true })) continue; p.attachedTo = v.iid; if (!g.dry) p.ts = nextTs(g); touch(g);          // T-TGT
+        pay(g, p.card.a.equip.cost); if (targeted(g, p, v, ev, { late: true })) continue; if (p.attachedTo !== v.iid && !g.dry) p.ts = nextTs(g); p.attachedTo = v.iid; touch(g);          // T-TGT
         ev.push({ type: 'equip', perm: p, target: v });
         if (toughnessOf(g, v) <= 0) leavePerm(g, v, ev);
         flushLeaves(g, ev);
@@ -20939,7 +20940,9 @@ g.actSeq = (g.actSeq || 0) + 1;
   // The autopilot's choice is the default and "Don't imprint" is always offered; a person with no legal card is not asked.
   function panopticCast(g, p, i, ev) {          // CT57: cast a free copy of an exiled card (a copy: never moved; the card stays exiled); X is 0
     ev.push({ type: 'note', text: `${p.card.name}: free copy of ${i.card.name}`, source: p });
-    g.spellsCast = (g.spellsCast || 0) + 1; fireCastTriggers(g, i, ev);
+    const cp = { iid: g.nextIid++, card: Object.assign({}, copiableCard(i), { isToken: true }), isCopy: true };          // a separate copy instance: the original stays exiled, the copy is a spell the opponents may answer
+    g.spellsCast = (g.spellsCast || 0) + 1; fireCastTriggers(g, cp, ev);
+    if (g.opp && !g.dry && (tryCounter(g, cp, ev) || (isPod(g) && g.match.players.some(x => x.ask && x !== g && x !== g.opp && !x.dead && tryCounter(g, cp, ev, x))))) { touch(g); return; }          // answered by a counterspell: it never resolves
     const xp = g.xValue; g.xValue = 0; try { applyEffects(g, i.card.a.spellFx, null, ev, null); } finally { g.xValue = xp; } touch(g);
   }
   function askImprint(g, source, options, def, what, must, words) { if (!g.ask || g.dry) return def; if (!options.length) return null; const r = decide(g, Object.assign({ kind: 'imprint', options, def, optional: !must, what, source }, words || {})); return r || null; }
