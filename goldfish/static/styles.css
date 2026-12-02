@@ -1795,12 +1795,16 @@ details.engine-check[open] > summary { margin-bottom: 8px; }
 .top-gear .gear-ic { font-size: 16px; line-height: 1; }
 .settings-pointer { margin: 8px 0 0; }
 .settings-panel .modal-card { max-width: 640px; }
-.settings-panel .modal-head { position: sticky; top: -16px; z-index: 1; margin: -16px -18px 8px; padding: 12px 18px 8px; background: #172a3a; border-radius: 14px 14px 0 0; align-items: center; }
+.settings-panel .modal-head { position: sticky; top: 0; z-index: 1; margin: -16px -18px 8px; padding: 12px 18px 8px; background: #172a3a; border-radius: 14px 14px 0 0; align-items: center; }
 .settings-panel .settings:first-of-type { border-top: 0; margin-top: 0; }
 @media (max-width: 700px) {
   .settings-panel { padding: 0; }
   .settings-panel .modal-card { max-width: none; min-height: 100%; border-radius: 0; border-width: 0; padding: 16px 14px calc(24px + env(safe-area-inset-bottom)); box-shadow: none; }
-  .settings-panel .modal-head { top: -16px; margin: -16px -14px 8px; padding-left: 14px; padding-right: 14px; border-radius: 0; }
+  /* phone: the sheet fills the screen, so its header (title + Close) sits BELOW the status bar / notch, pinned, and always reachable (installed app: viewport-fit=cover draws under the status bar) */
+  .settings-panel .modal-card { padding-top: 0; }
+  .settings-panel .modal-head { top: 0; margin: 0 -14px 8px; padding: calc(12px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left)); border-radius: 0; border-bottom: 1px solid var(--border); }
+  .settings-panel #spClose { min-height: 44px; }
+  .settings-panel #spClose .dk { display: inline; }   /* "✕ Close" with its word on phones too */
   .settings-panel .grid2 { grid-template-columns: 1fr; }
 }
 
