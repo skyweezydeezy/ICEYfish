@@ -57,4 +57,15 @@ T('Mikaeus, no prevention: both Humans are destroyed', () => {
 T('Mikaeus, everything prevented: no Human is destroyed', () => {
   const r = mikaeus(1, true); check('both stay (life 1: nothing dealt)', has(r.s.a, r.big) && has(r.s.a, r.mage), names(r.s.a));
 });
+// ---- (3) neutral-audit: regeneration keeps DONE lines DONE, and the DONE tests include the nl-/eng-/wk-/review/gaps8/robust9 files
+T('neutral-audit: a regeneration keeps every DONE line of docs/teach/neutral-queue.txt DONE (and reads the widened test files)', () => {
+  const fs = require('fs'), path = require('path'), cp = require('child_process'); const ROOT = path.join(__dirname, '..', '..');
+  const src = fs.readFileSync(path.join(ROOT, 'tools', 'engine', 'neutral-audit.js'), 'utf8');
+  check('the DONE regex covers nl-, eng-, wk-, review, gaps8, robust9', /teach-ct5\[123\]\|nl-\|eng-\|wk-\|review\|gaps8\|robust9/.test(src));
+  const q = fs.readFileSync(path.join(ROOT, 'docs', 'teach', 'neutral-queue.txt'), 'utf8').split('\n').filter(l => /^DONE /.test(l)).map(l => l.split(' :: ').slice(0, 2).join(' :: '));
+  const out = cp.execFileSync('node', [path.join(ROOT, 'tools', 'engine', 'neutral-audit.js'), '--stdout'], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n');
+  const now = new Map(out.filter(l => /^(DONE|TODO) /.test(l)).map(l => [l.slice(5).split(' :: ').slice(0, 2).join(' :: '), l.slice(0, 4)]));
+  const bad = q.filter(k => now.has(k.slice(5)) && now.get(k.slice(5)) !== 'DONE');
+  check('no DONE line came back as TODO (' + q.length + ' DONE lines checked)', bad.length === 0, bad.slice(0, 3).join(' | '));
+});
 X.done();
