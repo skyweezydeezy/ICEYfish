@@ -947,6 +947,12 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     keepData(); loadDeck();
     return true;
   }
+  // Mana Pool's add-deck link: the list as "4 Name" lines ("(SET) 123" written as "[SET] 123"), base64url-encoded, then the affiliate ref.
+  function manaPoolBuyUrl(text) {
+    const lines = String(text).split(/\r?\n/).map(l => l.trim()).filter(l => /^\d+x?\s+\S/.test(l))
+      .map(l => l.replace(/^(\d+)x?\s+/, '$1 ').replace(/\(([A-Za-z0-9]+)\)\s*([A-Za-z0-9★]+)/, '[$1] $2'));
+    return AFFILIATE.manapool('https://manapool.com/add-deck?deck=' + b64u(new TextEncoder().encode(lines.join('\n'))));
+  }
   async function shareDeck(name, text) {
     const url = await deckLink(name, text);
     if (navigator.share && /iPhone|iPad|Android/i.test(navigator.userAgent)) { try { await navigator.share({ title: name + ' · ICEYfish deck', url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -1019,6 +1025,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
         catch (e) { $('#deckText').value = all[name]; toast('Could not use the clipboard, so the list was put in the box instead'); closeManager(); }
       }, 'Copy the decklist text');
       btn('Share link', 'ghost', () => shareDeck(name, all[name]), 'A link that adds this deck to anyone\'s saved decks when they open it');
+      btn('Buy on Mana Pool', 'ghost', () => window.open(manaPoolBuyUrl(all[name]), '_blank', 'noopener'), 'Opens Mana Pool with every card of this list ready to add to the cart');
       btn('Export', 'ghost', () => download(fileSafe(name) + '.txt', all[name]), 'Download as a .txt file');
       btn('Delete', 'ghost danger', () => {
         if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
@@ -1877,11 +1884,13 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // Card viewer: move between the cards around the one you opened, change printing, and shop for it.
   // Shop links are plain links for now; to earn from them later, add each store's affiliate parameters in AFFILIATE below.
   const enc = encodeURIComponent;
-  const AFFILIATE = { tcgplayer: u => u, cardkingdom: u => u, manapool: u => u };
+  // The Mana Pool referral code is not kept in the repository: the deploy fills in MANAPOOL_REF from a secret.
+  // While it is still the placeholder, Mana Pool links go out without a ref.
+  const MANAPOOL_REF = '__MANAPOOL_REF__';
+  const AFFILIATE = { tcgplayer: u => u, manapool: u => (!MANAPOOL_REF.startsWith('__') && /^[A-Za-z0-9_-]+$/.test(MANAPOOL_REF) ? u + (u.includes('?') ? '&' : '?') + 'ref=' + enc(MANAPOOL_REF) : u) };
   const slugOf = n => n.toLowerCase().replace(/\s*\/\/.*$/, '').replace(/['’,.:!?"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const SHOPS = [
     ['tcgplayer', 'TCGplayer', (c, p) => p && p.tcg ? `https://www.tcgplayer.com/product/${p.tcg}` : `https://www.tcgplayer.com/search/magic/product?productLineName=magic&q=${enc(c.name)}`],
-    ['cardkingdom', 'Card Kingdom', (c) => `https://www.cardkingdom.com/catalog/search?search=header&filter%5Bname%5D=${enc(c.name)}`],
     ['manapool', 'ManaPool', (c, p) => (p || c.set) && (p ? p.cn : c.cn) ? `https://manapool.com/card/${enc((p ? p.set : c.set))}/${enc(p ? p.cn : c.cn)}/${slugOf(c.name)}` : `https://manapool.com/cards?q=${enc(c.name)}`],
   ];
   const LB_SCOPE = '.mini-hand, .ch-stack-list, .ch-targets, .ch-opts, .ch-spell, .pz-tiles, .vs-hand, .vs-row, .bf-row, .hand-zone, .pile-cards, .table, .vs-seat, .tags-results, .curve-wall, .land-wall, .coverage, .token-wall, .odds-picker, .replay, .hand-grid, .hand-stage';
@@ -2029,7 +2038,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (p) shop.appendChild(h('div', 'lb-price', p.usd ? `$${esc(p.usd)} <small>TCGplayer market price${p.foilOnly ? ' (foil)' : ''}, via Scryfall</small>` : '<small>No price listed for this printing</small>'));
       const links = h('div', 'lb-links');
       SHOPS.forEach(([key, label, url]) => {
-        const a = h('a', 'lb-buy', esc(label) + ' ↗'); a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);
+        const a = h('a', 'lb-buy', esc(label) + ' ↗'); if (key === 'manapool') { a.classList.add('lb-buy-badge'); a.innerHTML = '<img src="affiliate/MP_Badges_partner_blue.png" alt="Mana Pool Partner" height="22">'; a.title = 'Buy on ManaPool'; } a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);
       });
       shop.appendChild(links);
     };

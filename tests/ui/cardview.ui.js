@@ -52,7 +52,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const nPrint = await p.$$eval('.lb-print', x => x.length);
   check('printings are listed with prices', nPrint > 1, nPrint + ' printings');
   const shop = await p.$$eval('.lb-buy', x => x.map(a => a.href));
-  check('shop links for TCGplayer, Card Kingdom and ManaPool', shop.length === 3 && /tcgplayer\.com/.test(shop[0]) && /cardkingdom\.com/.test(shop[1]) && /manapool\.com/.test(shop[2]));
+  check('shop links for TCGplayer and ManaPool', shop.length === 2 && /tcgplayer\.com/.test(shop[0]) && /manapool\.com/.test(shop[1]));
   // the link follows the printing: a product page when Scryfall knows the printing's TCGplayer id, a search link when it does not.
   // So try printings until one has an id (the check still fails when none does).
   // T-112: tapping a printing of a card of your deck uses it at once (no Use button) and says so. The card's own printing says nothing new,
