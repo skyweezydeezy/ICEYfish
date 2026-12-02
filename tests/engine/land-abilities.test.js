@@ -18,7 +18,7 @@ const abilLines = c => (c.oracle_text || (c.card_faces || []).map(f => f.oracle_
 const LANDS = [...deckLands.values()].filter(c => abilLines(c).length).map(c => c.name).sort();
 
 const SUPPORT = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Desert', "Atraxa, Praetors' Voice", 'Thalia, Guardian of Thraben', 'Shivan Dragon', 'Wurmcoil Engine', 'Memnite',
-  'Llanowar Elves', 'Serra Angel', 'Sol Ring', 'Mind Stone', 'Rhystic Study', 'Lightning Bolt', 'Brainstorm', 'Ornithopter', 'Hanweir Garrison'];
+  'Llanowar Elves', 'Serra Angel', 'Sol Ring', 'Mind Stone', 'Rhystic Study', 'Lightning Bolt', 'Brainstorm', 'Ornithopter', 'Hanweir Garrison', 'Flumph'];
 const cards = [...new Set(LANDS.concat(SUPPORT))].map(find); cards.find(c => c.name === "Atraxa, Praetors' Voice").commander = true;
 const deck = G.buildDeck(cards, []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -289,6 +289,29 @@ for (const [n, kind] of [['Maze of Ith', 'maze'], ['Kor Haven', 'korHaven'], ['E
   let e3 = 0; for (let s = 1; s <= 2; s++) { try { G.playPod([deck, deck, deck, deck], [O, O, O, O].map(o => Object.assign({}, o, { turns: 8 })), s, ['A', 'B', 'C', 'D'], s % 4); } catch (e) { e3++; msg = msg || String(e.stack).split('\n').slice(0, 3).join(' | '); } }
   check('Pod auto: 2 autopilot pod games finish', e3 === 0, e3 + ' ' + msg);
   for (const n of LANDS) mark(n, 'goldfish', err ? 'FAIL' : 'ok'); }
+
+// ---- PR #341 review (Codex): each finding reproduced here first
+const ent = (g, p, re) => { const m = G.abilityMenu(g, p); const i = m.findIndex(e => re.test(e.label)); return { i, e: m[i], m }; };
+{ const { g } = scene('practice', 81); mana(g); const v = put(g, 'Treasure Vault'); v.tapped = true; const { e } = ent(g, v, /Treasure/);
+  check('#341-1 Treasure Vault, tapped: asking for its menu leaves it tapped, and the sacrifice is not usable', v.tapped === true && e && !e.ok, 'tapped ' + v.tapped + ' ' + JSON.stringify(e)); }
+{ const { g } = scene('practice', 82); mana(g); const dd = put(g, 'Dark Depths'), st = put(g, "Thespian's Stage"); const { i } = ent(g, st, /copy of target land/); G.useAbility(g, st, i);
+  check("#341-2 Thespian's Stage copies Dark Depths: no ice counters (it did not enter), so Marit Lage is created; the original Dark Depths stays", g.battlefield.some(p => p.token && /Marit Lage/.test(p.card.name)) && g.battlefield.includes(dd) && !g.battlefield.includes(st), nm(g)); }
+{ const { g } = scene('practice', 83); mana(g); const mf = put(g, "Mishra's Factory"); mf.enteredTurn = g.turn; mf.sick = true; G.useAbility(g, mf, ent(g, mf, /Becomes/).i);
+  const { e } = ent(g, mf, /Assembly-Worker/); check("#341-3 Mishra's Factory animated the turn it entered: its {T} pump is not usable (summoning sickness)", G.isCreaturePerm(mf) && e && !e.ok && /summoning/.test(e.why), JSON.stringify(e));
+  const cc = G.copiableCard(mf); check("#341-4 an animated Mishra's Factory's copiable values are the land's (no Creature, not an artifact)", !/Creature|Artifact/.test(cc.type_line) && !cc.a.isArtifact, cc.type_line + ' art ' + cc.a.isArtifact); }
+{ const { g, os } = scene('seat', 84); mana(g); mana(os[0]); const mv = put(g, 'Mutavault'); g.activeTurn = false; os[0].activeTurn = true; G.useAbility(g, mv, ent(g, mv, /Becomes/).i);
+  const was = G.isCreaturePerm(mv); G.endTurn(os[0]);
+  check("#341-5 Mutavault animated on the opponent's turn is only a land after that turn's cleanup", was && !G.isCreaturePerm(mv) && !/Creature/.test(mv.card.type_line) && mv.card.name === 'Mutavault', 'was ' + was + ' now ' + mv.card.type_line); }
+{ const { g } = scene('practice', 85); mana(g); const pz = put(g, 'Plaza of Heroes'), at = put(g, "Atraxa, Praetors' Voice"); G.grantKw(g, at, ['shroud']); const { e } = ent(g, pz, /legendary creature/);
+  check('#341-6 Plaza of Heroes: a shrouded legendary creature is not a legal target (nothing else: not usable)', e && !e.ok, JSON.stringify(e));
+  const th = put(g, 'Thalia, Guardian of Thraben'); const r = ent(g, pz, /legendary creature/); let opts = null; g.ask = (gg, d) => { if (d.what === 'landPump') opts = d.options.map(q => q.card.name); return undefined; };
+  try { G.useAbility(g, pz, r.i); } finally { g.ask = null; }
+  check('#341-6 ...with Thalia too: only Thalia is offered and gets hexproof', (!opts || (opts.length === 1 && opts[0] === 'Thalia, Guardian of Thraben')) && G.hasKw(g, th, 'hexproof') && !G.hasKw(g, at, 'indestructible'), JSON.stringify(opts)); }
+{ const { g, os } = scene('pod', 86); const fl = by('Flumph').a; const fx = fl.enrage || (fl.triggers.find(t => /each draw/.test(t.text || '')) || {}).fx;
+  const h0 = [g].concat(os).map(x => x.hand.length); G.applyEffects(g, fx, null, [], null); const d = [g].concat(os).map((x, k) => x.hand.length - h0[k]);
+  check('#341-7 Flumph in a pod: you and one opponent draw, not every seat', d[0] === 1 && d.slice(1).filter(v => v === 1).length === 1 && d.slice(1).filter(v => v === 0).length === 2, d.join());
+  const h1 = [g].concat(os).map(x => x.hand.length); G.applyEffects(g, G.parseEffects('Each player draws a card.').fx, null, [], null);
+  check('#341-7 ...a table-wide "each player draws a card" still draws for every seat', [g].concat(os).every((x, k) => x.hand.length === h1[k] + 1), [g].concat(os).map((x, k) => x.hand.length - h1[k]).join()); }
 
 // ---- the matrix (one row per land)
 if (process.env.MATRIX) { const cols = ['practice', 'goldfish', 'auto', 'seat', 'pod', 'remote']; console.log('| Land | ' + cols.join(' | ') + ' |'); for (const n of LANDS) { const r = matrix[n] || {}; console.log('| ' + n + ' | ' + cols.map(c => (c === 'practice' && r.practice === 'ok' && r.practiceAuto !== 'ok' ? 'FAIL' : r[c] || 'not tested')).join(' | ') + ' |'); } }
