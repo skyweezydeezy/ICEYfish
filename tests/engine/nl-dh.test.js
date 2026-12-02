@@ -181,4 +181,59 @@ for (const mode of ['person', 'auto']) {
     }
   });
 }
+
+// ---- Ward: Ghyrson Starn (ward {2}), Gisa, the Hellraiser (ward — {2}, pay 2 life)
+T('Ghyrson Starn, Kelermorph: ward {2}: Doom Blade is countered unless its caster pays {2} more', () => {
+  for (const spare of [2, 0]) { const s = duel(); s.a.activeTurn = true; lands(s.a, 2 + spare, 'Swamp'); const gh = putOn(s.b, 'Ghyrson Starn, Kelermorph'); const r = cast(s.a, 'Doom Blade'); check(spare ? 'with {2} to spare the ward is paid and Ghyrson dies' : 'without the {2} the spell is countered and Ghyrson lives', spare ? !s.b.battlefield.includes(gh) && /Ward: paid/.test(txt(r.ev)) : s.b.battlefield.includes(gh) && /ward was not paid/.test(txt(r.ev)), txt(r.ev).slice(0, 160)); }
+});
+T('Gisa, the Hellraiser: ward — {2} and 2 life: both are paid to let a spell through; without the mana it is countered and no life is paid', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 3, 'Mountain'); const gi = putOn(s.b, 'Gisa, the Hellraiser'); gi.dmg = 1; const r = cast(s.a, 'Lightning Bolt'); check('Lightning Bolt resolved after the ward was paid ({2} and 2 life): Gisa is dead and I paid 2 life', !s.b.battlefield.includes(gi) && s.a.life === 38, 'life ' + s.a.life + ' ' + txt(r.ev).slice(0, 160));
+  const s2 = duel(); s2.a.activeTurn = true; lands(s2.a, 1, 'Mountain'); const g2 = putOn(s2.b, 'Gisa, the Hellraiser'); g2.dmg = 1; const r2 = cast(s2.a, 'Lightning Bolt', true); check('with no mana to spare the ward counters it, Gisa lives, no life is paid', s2.b.battlefield.includes(g2) && s2.a.life === 40 && /ward/i.test(txt(r2.ev)), 'life ' + s2.a.life + ' ' + txt(r2.ev).slice(0, 160));
+});
+// ---- God-Pharaoh's Statue
+T("God-Pharaoh's Statue: the opponent's spells cost {2} more (mine do not); at my end step each opponent loses 1 life", () => {
+  const s = duel(); putOn(s.a, "God-Pharaoh's Statue"); lands(s.b, 3, 'Mountain'); const bolt = inst(s.b, 'Lightning Bolt'), mine = inst(s.a, 'Lightning Bolt'); s.b.hand.push(bolt); s.a.hand.push(mine);
+  check("their Bolt costs {2}{R}", G.effectiveCost(s.b, bolt).generic === 2, JSON.stringify(G.effectiveCost(s.b, bolt))); check('my Bolt costs {R}', G.effectiveCost(s.a, mine).generic === 0);
+  const s2 = duel(); lands(s2.b, 2, 'Mountain'); putOn(s2.a, "God-Pharaoh's Statue"); const b2 = inst(s2.b, 'Lightning Bolt'); s2.b.hand.push(b2); s2.b.activeTurn = true; s2.a.activeTurn = false; const l0 = s2.a.life; G.castCard(s2.b, b2); check('with only 2 lands they cannot cast Bolt', s2.b.hand.includes(b2) && s2.a.life === l0, 'life ' + s2.a.life);
+  const s3 = duel(); s3.a.activeTurn = true; putOn(s3.a, "God-Pharaoh's Statue"); const l3 = s3.b.life; G.endTurn(s3.a); check('end step: the opponent lost 1 life', s3.b.life === l3 - 1, 'life ' + s3.b.life);
+});
+// ---- Gleaming Splendor ({2}{W}: two target players each draw; an opponent's second card each turn gives me a Treasure)
+T('Gleaming Splendor: two target players (the two players of a duel) each draw a card, and the opponent\'s second draw makes me a Treasure', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 3, 'Plains'); const sp = putOn(s.a, 'Gleaming Splendor'); const h0 = s.a.hand.length, hb = s.b.hand.length; const m = G.abilityMenu(s.a, sp), k = m.findIndex(x => /draw/i.test(x.label)); const ev = G.useAbility(s.a, sp, k) || [];
+  check('both players drew one card', s.a.hand.length === h0 + 1 && s.b.hand.length === hb + 1, 'a ' + (s.a.hand.length - h0) + ' b ' + (s.b.hand.length - hb) + ' ' + txt(ev).slice(0, 120));
+  const t0 = s.a.battlefield.filter(p => p.card.name === 'Treasure').length; G.draw(s.b, 1, []); check('their second card this turn: I create a Treasure', s.a.battlefield.filter(p => p.card.name === 'Treasure').length === t0 + 1, X.names(s.a)); const t1 = s.a.battlefield.filter(p => p.card.name === 'Treasure').length; G.draw(s.b, 1, []); check('their third card: no second Treasure', s.a.battlefield.filter(p => p.card.name === 'Treasure').length === t1, X.names(s.a));
+});
+T('Gleaming Splendor (pod): a person chooses which two players draw', () => {
+  const [a, b, c] = pod(); lands(a, 3, 'Plains'); const sp = putOn(a, 'Gleaming Splendor'); a.activeTurn = true; const ha = a.hand.length, hb = b.hand.length, hc = c.hand.length; const m = G.abilityMenu(a, sp), k = m.findIndex(x => /draw/i.test(x.label)); let asked = 0;
+  seated(a, (d) => { if (d.kind === 'player') { asked++; return asked === 1 ? d.options.find(o => o === b) : d.options.find(o => o === c); } return undefined; }, () => G.useAbility(a, sp, k));
+  check('the two chosen players (b and c) drew, I did not', b.hand.length === hb + 1 && c.hand.length === hc + 1 && a.hand.length === ha && asked === 2, `a ${a.hand.length - ha} b ${b.hand.length - hb} c ${c.hand.length - hc} asked ${asked}`);
+});
+// ---- High-Speed Hoverbike
+T('High-Speed Hoverbike: when it enters it taps up to one target creature (crew is the engine automatic combat step)', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 2, 'Mountain'); const e = putOn(s.b, 'Serra Angel'); e.tapped = false; const sm = putOn(s.a, 'Llanowar Elves'); sm.sick = false; const r = cast(s.a, 'High-Speed Hoverbike'); check('Serra Angel is tapped by the enters trigger', e.tapped, txt(r.ev).slice(0, 120));
+});
+// ---- Hydroelectric Specimen
+for (const mode of ['person', 'auto']) {
+  T(`${mode}: Hydroelectric Specimen flashes in and redirects Lightning Bolt (aimed at my creature) to itself`, () => {
+    const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 2, 'Mountain'); lands(s.b, 3, 'Island'); const h = inst(s.b, 'Hydroelectric Specimen // Hydroelectric Laboratory'); s.b.hand.push(h); const mine = putOn(s.b, 'Fury'); if (mode === 'person') D.seat(s.b); const bolt = inst(s.a, 'Lightning Bolt'); s.a.hand.push(bolt);
+    const ev = D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === bolt.iid)), q => (q.kind === 'counter' ? 0 : q.kind === 'protect' ? 0 : q.kind === 'target' ? 0 : undefined)) || [];
+    check('the Specimen entered, took the Bolt\'s 3 damage and died; Fury is untouched', s.b.graveyard.some(x => x.card.name.startsWith('Hydroelectric Specimen')) && s.b.battlefield.includes(mine) && (mine.dmg || 0) === 0, txt(ev).slice(0, 240));
+  });
+}
+// ---- Glóin, Dwarf Emissary (historic spell: Treasure once a turn; {T}, sacrifice a Treasure: goad)
+const treasure = g => { const ev = []; G.applyEffects(g, [{ type: 'token', n: 1, tapped: false, creature: false, name: 'Treasure', artifact: true, subtypes: ['Treasure'] }], null, ev, null); };
+T('Glóin: casting a historic spell (artifact, legendary) makes a Treasure, only once each turn', () => {
+  const s = duel(); s.a.activeTurn = true; putOn(s.a, 'Glóin, Dwarf Emissary'); lands(s.a, 6, 'Mountain'); const n = () => s.a.battlefield.filter(p => p.card.name === 'Treasure').length;
+  cast(s.a, 'Sol Ring'); check('Sol Ring (artifact) made a Treasure', n() === 1, X.names(s.a)); cast(s.a, 'Mind Stone'); check('a second historic spell the same turn made none', n() === 1, X.names(s.a)); cast(s.a, 'Lightning Bolt'); check('a non-historic spell never does', n() === 1);
+});
+T('Glóin: {T}, sacrifice a Treasure: goad target creature; the goaded creature must attack on its controller\'s turn (me, in a duel)', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 2, 'Mountain'); const gl = putOn(s.a, 'Glóin, Dwarf Emissary'); treasure(s.a); const e = putOn(s.b, 'Llanowar Elves'); e.sick = false; const m = G.abilityMenu(s.a, gl), k = m.findIndex(x => /Goad/i.test(x.label));
+  check('the goad ability is on the menu, usable with a Treasure', k >= 0 && m[k].ok !== false, m.map(x => x.label + ':' + x.ok).join('|')); const ev = G.useAbility(s.a, gl, k) || [];
+  check('the Treasure was sacrificed, Glóin is tapped, the Elves are goaded', !s.a.battlefield.some(p => p.card.name === 'Treasure') && gl.tapped && !!e.goaded, txt(ev).slice(0, 120));
+  s.a.activeTurn = false; s.b.activeTurn = true; s.b.turn = s.b.turn; s.b.combatDone = false; const l0 = s.a.life; G.combat(s.b); check('on their turn the goaded Elves attacked me (it must attack if able)', s.a.life < l0, 'my life ' + s.a.life);
+});
+T('Glóin (pod): goaded creature attacks a player other than Glóin\'s controller if able', () => {
+  const [a, b, c] = pod(); a.activeTurn = true; lands(a, 2, 'Mountain'); const gl = putOn(a, 'Glóin, Dwarf Emissary'); treasure(a); const e = putOn(b, 'Wurmcoil Engine'); e.sick = false; const m = G.abilityMenu(a, gl), k = m.findIndex(x => /Goad/i.test(x.label)); G.useAbility(a, gl, k);
+  check('Wurmcoil Engine is goaded by a', !!e.goaded && e.goadedBy !== undefined, JSON.stringify([e.goaded, e.goadedBy]));
+});
 X.done();

@@ -981,6 +981,7 @@
     if (/^choose an opponent\. you and that player each sacrifice a creature\. each player who sacrificed a creature this way draws two cards\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'infernalSac', gj: true }); neutral = false; }          // T-145 CT34: Infernal Offering (first paragraph; it used to draw two cards whatever happened)
     if (/^choose an opponent\. return a creature card from your graveyard to the battlefield, then that player returns a creature card from their graveyard to the battlefield\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'infernalReturn', gj: true }); neutral = false; }          // T-145 CT34: Infernal Offering (second paragraph)
     if (/^you may discard a card or sacrifice a land\. if you do, draw two cards\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'discardOrSacLand', then: [{ type: 'draw', n: 2 }] }); neutral = false; }          // T-145 CT34: Highway Robbery (it used to draw two for free)
+    if (/^two target players each draw a card\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'twoDraw' }); neutral = false; }          // Gleaming Splendor: two different players, so both in a duel (the opponent's second card each turn makes the Treasure)
     if (/^exile up to one target card from a graveyard\. draw a card\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'yardExileOne' }, { type: 'draw', n: 1 }); neutral = false; }          // T-145 CT34: Heritage Reclamation (third mode)
     if (/^~ deals x damage to target creature\. create a number of tapped treasure tokens equal to the amount of excess damage dealt to that creature this way\.?$/i.test(text.trim())) for (const f of fx) if (f.type === 'burnCreature') f.excessTreasure = true;          // T-145 CT34: Hell to Pay
     { const rs = text.match(/(?:^|\. )exile ~ with (one|two|three|four|five|\d+) time counters? on it\.?$/i); if (rs && fx.length) { fx.push({ type: 'resuspendSelf', n: num(rs[1]) }); neutral = false; } }          // T-145 CT34: Inspiring Refrain (the spell exiles itself with time counters as it resolves)
@@ -12258,6 +12259,11 @@
           for (const c of pool.slice(0, 30)) { if (g.battlefield.length >= 250) break; c.y.splice(c.y.indexOf(c.i), 1); const np = enterWithTriggers(g, c.i, {}, ev); if (c.y !== g.graveyard) { np.owner = g.opp; np.stolen = true; } }
           ev.push({ type: 'note', text: `${pool.length} creature cards return to the battlefield under your control`, source }); break;
         }
+        case 'twoDraw': {          // two target DIFFERENT players each draw a card: a duel is both players; in a pod a person picks two (me first), the autopilot takes me and the opponent it faces
+          const all = isPod(g) ? [g].concat(podAlive(g)) : (g.opp ? [g, g.opp] : [g]); let ps = all.length <= 2 ? all : (g.opp ? [g, g.opp] : [g]);
+          if (all.length > 2 && g.ask && !g.dry) { const a1 = decide(g, { kind: 'player', options: all, def: ps[0], source }) || ps[0], rest = all.filter(x => x !== a1), a2 = decide(g, { kind: 'player', options: rest, def: rest.includes(ps[1]) ? ps[1] : rest[0], source }) || rest[0]; ps = [a1, a2]; }
+          for (const q of ps) if (q && !q.dead) draw(q, 1, ev);
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${ps.map(q => plName(g, q)).join(' and ')} each draw a card`, source }); break; }
         case 'eachDraw': if (g.library.length || g.battlefield.some(q => q.card.a.statics.drawWin)) draw(g, 1, ev);          // with an empty library only for Laboratory Maniac (it wins)
           if (g.opp && g.opp.library.length) draw(g.opp, 1, []); else ghostDraws(g, 1, ev); break;
         case 'wheel': wheel(g, f, ev); if (f.endTurn && g.activeTurn !== false && !g.dry) { g.timeStopped = g.turn; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : (g.lastCast ? g.lastCast.card.name + ': ' : '')}the turn ends`, source }); } break;
