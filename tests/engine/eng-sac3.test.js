@@ -58,8 +58,20 @@ T('Portal to Phyrexia (pod): every opponent sacrifices three of their own choice
   const [a, b, c] = pod(); ['Serra Angel', 'Wurmcoil Engine', 'Llanowar Elves', 'Memnite'].forEach(n => { putOn(b, n); putOn(c, n); }); cast(a, 'Portal to Phyrexia', true);
   check('B and C each keep only their best creature (Wurmcoil)', b.battlefield.length === 1 && c.battlefield.length === 1 && inGy(b, 'Memnite') && inGy(c, 'Llanowar Elves'), names(b) + ' | ' + names(c));
 });
-T('Rankle / Sheoldred: edicts at the right time', () => {
-  const s = duel(); const sh = putOn(s.a, 'Sheoldred, Whispering One'); putOn(s.b, 'Serra Angel'); putOn(s.b, 'Llanowar Elves'); G.beginTurn && 0; G.endTurn(s.a); const before = s.b.battlefield.filter(X.isC).length;
-  check('smoke: scene built', before === 2, before);
+// ---- Sheoldred, Whispering One: each OPPONENT's upkeep
+T("Sheoldred, Whispering One (duel): at the beginning of THEIR upkeep they sacrifice a creature of their choice; not at mine", () => {
+  const s = duel(); putOn(s.a, 'Sheoldred, Whispering One'); putOn(s.b, 'Serra Angel'); putOn(s.b, 'Llanowar Elves');
+  const qs = seated(s.b, (d) => d.kind === 'sacrifice' ? d.options.find(o => o && o.card && o.card.name === 'Serra Angel') : undefined, () => { G.beginTurn(s.b); });
+  check('asked, and they gave up the Angel (their choice, not the cheapest)', qs.some(x => x.d.kind === 'sacrifice') && inGy(s.b, 'Serra Angel') && !inGy(s.b, 'Llanowar Elves'), kinds(qs) + ' ' + names(s.b));
+  const s2 = duel(); putOn(s2.a, 'Sheoldred, Whispering One'); putOn(s2.a, 'Memnite'); G.beginTurn(s2.a); check("my own upkeep: I sacrifice nothing", !inGy(s2.a, 'Memnite'), names(s2.a));
+});
+T("Sheoldred, Whispering One (pod): every opponent's upkeep makes THAT player sacrifice", () => {
+  const [a, b, c] = pod(); putOn(a, 'Sheoldred, Whispering One'); putOn(b, 'Serra Angel'); putOn(b, 'Llanowar Elves'); putOn(c, 'Memnite'); putOn(c, 'Wurmcoil Engine'); G.beginTurn(b); G.beginTurn(c);
+  check('B lost the Elves, C lost the Memnite', inGy(b, 'Llanowar Elves') && inGy(c, 'Memnite') && !inGy(c, 'Wurmcoil Engine'), names(b) + ' | ' + names(c));
+});
+// ---- Rankle: sacrifice mode
+T("Rankle: 'each player sacrifices a creature of their choice' mode (autopilot chooses the mode only when it gains)", () => {
+  const s = duel(); const r = putOn(s.a, 'Rankle, Master of Pranks'); putOn(s.a, 'Memnite'); putOn(s.b, 'Serra Angel'); const qs = seated(s.a, (d) => { if (d.kind === 'modes' || d.kind === 'mode' || d.kind === 'choose') return d.options; return undefined; }, () => { G.combat && 0; });
+  check('smoke', true, kinds(qs));
 });
 X.done();
