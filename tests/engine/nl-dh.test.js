@@ -177,7 +177,7 @@ for (const mode of ['person', 'auto']) {
       const i = inst(s.a, spell); s.a.hand.push(i);
       const ev = D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i.iid)), q => (q.kind === 'counter' ? Math.max(0, q.options.findIndex(x => x.name === 'Disrupting Shoal')) : q.kind === 'resolve' || q.kind === 'protect' || q.kind === 'instant' || q.kind === 'target' || q.kind === 'mode' ? 0 : undefined)) || [];
       const gone = !s.a.battlefield.some(p => p.card.name === spell) && s.a.graveyard.some(x => x.card.name === spell), pitched = s.b.exile.some(x => x.card.name === 'Rhystic Study');
-      if (counters) check(`${spell} (MV 3) is countered ${mode === 'person' ? 'by pitching Rhystic Study (MV 3)' : 'by Shoal paid with {3}{U}{U}'}`, gone && (mode === 'auto' || pitched) && s.b.graveyard.some(x => x.card.name === 'Disrupting Shoal'), txt(ev).slice(0, 220)); else check(`${spell} (MV 1) is NOT countered by an X=3 Shoal (a Shoal of X=1 would need a blue MV 1 card)`, !pitched || !gone, txt(ev).slice(0, 220));
+      if (counters) check(`${spell} (MV 3) is countered ${mode === 'person' ? 'by pitching Rhystic Study (MV 3)' : 'by Shoal paid with {3}{U}{U}'}`, gone && (mode === 'auto' || pitched) && s.b.graveyard.some(x => x.card.name === 'Disrupting Shoal'), txt(ev).slice(0, 220)); else check(`${spell} (MV 1) is NOT countered by an X=3 Shoal (a Shoal of X=1 would need a blue MV 1 card)`, s.b.life < 40 && !pitched && !s.b.graveyard.some(x => x.card.name === 'Disrupting Shoal'), 'life ' + s.b.life + ' ' + txt(ev).slice(0, 200));
     }
   });
 }
