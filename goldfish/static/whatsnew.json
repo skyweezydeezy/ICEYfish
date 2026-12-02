@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 314,
+      "lines": [
+        "Land update: every land in the built-in decks now does what its card says, with the right timing. War Room's pay-life draw works, and in Duel and Pod you can click a land to use its ability (Strip Mine, Wasteland, Maze of Ith, fetch lands and more).",
+        "Fixes along the way: Buried Ruin, Geier Reach Sanitarium, Minamo, Myriad Landscape, Raging Ravine, Fabled Passage, Three Tree City and Thawing Glaciers. You are now asked whether to crack a fetch land or hold it."
+      ]
+    },
+    {
       "v": 313,
       "lines": [
         "Settings on iPhone: the Close button now sits below the status bar and always stays in reach, so you can leave Settings without closing the app.",
