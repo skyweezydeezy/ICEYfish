@@ -73,6 +73,13 @@ const EP = 'https://script.google.com/macros/s/TESTID/exec';
       const [pop] = await Promise.all([p.waitForEvent('popup', { timeout: 5000 }).catch(() => null), p.click(btn)]);
       check(`${L}: the next tap opens the GitHub link and sends nothing more`, !!pop && /github\.com/.test(pop.url()) && posts.length === 1);
     }
+    if (mode === 'ok') {          // Codex P2: typing in the note must not drive the viewer's keyboard shortcuts (Left/Right turn the card, f flips it)
+      const names = await p.evaluate(() => { const u = window.__isf.deck.unique, a = u[u.length - 2], c = u[u.length - 1]; window.__isfApi.viewCard(a, [a, c]); return [a.name, c.name]; });
+      await p.waitForSelector('#lightbox.show .lb-report-note', { timeout: 5000 });
+      await p.click('#lightbox .lb-report-note'); await p.keyboard.type('f'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowRight');
+      const after = await p.evaluate(() => ({ name: (document.querySelector('#lightbox .lb-name') || {}).textContent, note: (document.querySelector('#lightbox .lb-report-note') || {}).value }));
+      check(`${L}: arrow keys and f typed in the note do not turn or flip the card, and the note keeps its text`, after.name === names[0] && after.note === 'f', JSON.stringify(after) + ' ' + names[0]);
+    }
     check(`${L}: no page errors`, !errs.length, errs.join('; '));
     await ctx.close();
   }

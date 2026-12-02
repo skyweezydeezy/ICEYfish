@@ -2183,6 +2183,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   document.addEventListener('keydown', e => {
     if (!lightbox.classList.contains('show')) return;
     if (e.key === 'Escape') lbClose();
+    else if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;          // typing a note must not turn the card or flip it
     else if (e.key === 'ArrowRight') lbGo(1);
     else if (e.key === 'ArrowLeft') lbGo(-1);
     else if ((e.key === 'f' || e.key === 'F') && lb.flip) lb.flip.turn();

@@ -80,7 +80,7 @@ function allow_(cid) {
 }
 
 function dupKey_(t) {
-  var src = t.cards.map(function (c) { return c.name; }).sort().join('|');
+  var src = (t.source === 'report' ? 'report:' : '') + t.cards.map(function (c) { return c.name; }).sort().join('|');          // a user report has its own identity: an ordinary Teach request for the same card must not swallow it
   var h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, src);
   return 'dup' + Utilities.base64EncodeWebSafe(h).slice(0, 40);
 }
