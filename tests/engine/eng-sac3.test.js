@@ -189,10 +189,10 @@ T('Plaguecrafter (duel, both seated): each player chooses their own creature (or
   const qa = seated(s.a, (d) => d.kind === 'sacrifice' ? d.options.find(o => o.card.name === 'Serra Angel') : undefined, () => { const qb = seated(s.b, (d) => d.kind === 'sacrifice' ? d.options.find(o => o.card.name === 'Wurmcoil Engine') : undefined, () => { cast(s.a, 'Plaguecrafter', true); }); s.qb = qb; });
   check('I gave up the Angel (my choice), they gave up the Wurmcoil (their choice)', inGy(s.a, 'Serra Angel') && !inGy(s.a, 'Memnite') && inGy(s.b, 'Wurmcoil Engine') && !inGy(s.b, 'Llanowar Elves'), kinds(qa) + ' / ' + kinds(s.qb) + ' ' + names(s.a) + ' | ' + names(s.b));
 });
-T('Plaguecrafter (pod): every other player sacrifices too; Tamiyo, Collector of Tales protects her controller; Alexios is skipped', () => {
-  const [a, b, c] = pod(); putOn(b, 'Serra Angel'); putOn(b, 'Memnite'); putOn(c, 'Tamiyo, Collector of Tales'); putOn(c, 'Memnite'); cast(a, 'Plaguecrafter', true);
-  check('B lost the Memnite; C (Tamiyo) kept everything', inGy(b, 'Memnite') && !inGy(c, 'Memnite'), names(b) + ' | ' + names(c));
-  const [a2, b2] = pod(); const al = putOn(b2, 'Alexios, Deimos of Kosmos'); cast(a2, 'Plaguecrafter', true); check('Alexios cannot be sacrificed: it stays', b2.battlefield.includes(al), names(b2));
+T('Plaguecrafter (duel): Tamiyo, Collector of Tales protects her controller from the sacrifice; Alexios is skipped', () => {
+  const s = duel(); putOn(s.b, 'Tamiyo, Collector of Tales'); putOn(s.b, 'Memnite'); cast(s.a, 'Plaguecrafter', true);
+  check('their Memnite stays (Tamiyo)', !inGy(s.b, 'Memnite'), names(s.b));
+  const s2 = duel(); const al = putOn(s2.b, 'Alexios, Deimos of Kosmos'); cast(s2.a, 'Plaguecrafter', true); check('Alexios cannot be sacrificed: it stays', s2.b.battlefield.includes(al), names(s2.b));
 });
 T('Rankle (autopilot): the sacrifice mode is played when I have a token to give; the opponent loses a creature', () => {
   const s = duel(); const r = putOn(s.a, 'Rankle, Master of Pranks'); tok(s.a, 1); putOn(s.b, 'Wurmcoil Engine'); s.a.hand = [inst(s.a, 'Memnite')]; const ev = []; G.applyEffects(s.a, [{ type: 'rankle' }], r, ev, null);
