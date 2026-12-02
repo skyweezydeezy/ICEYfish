@@ -19,8 +19,8 @@ const asOf = (doc.meta && doc.meta.as_of) || new Date().toISOString();
 const names = {}, prints = {};
 const low = (t, k, c) => { if (!(k in t) || c < t[k]) t[k] = c; };
 for (const r of rows) {
-  const c = r.price_cents || r.price_cents_foil || r.price_cents_etched;
-  if (!c || !r.name) continue;
+  const c = Math.min(...[r.price_cents, r.price_cents_foil, r.price_cents_etched].filter(x => x > 0), Infinity);          // the cheapest finish that is for sale
+  if (!isFinite(c) || !r.name) continue;
   const n = String(r.name).toLowerCase();
   low(names, n, c);
   if (n.includes(' // ')) low(names, n.split(' // ')[0], c);
