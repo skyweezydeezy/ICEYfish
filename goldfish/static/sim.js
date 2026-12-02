@@ -1186,7 +1186,8 @@
       if (/^you may cast ~ as though it had flash\. if you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step\.?$/i.test(line)) { a.flashSelf = true; rec.status = 'ok'; continue; }          // Necromancy (instantSpeedFor; inst.lateCast; reanimAura sets sacEnd)
       // ---- H-001 (Shadowspear, Dauthi Voidwalker, Borne Upon a Wind, Life from the Loam)
       if (/^you may cast spells this turn as though they had flash\.?$/i.test(line)) { a.spellFx.push({ type: 'flashThisTurn' }); rec.status = 'ok'; continue; }          // Borne Upon a Wind (instantSpeedFor: every spell at instant speed until the turn ends)
-      if (/^if a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it\.?$/i.test(line)) { a.voidwalker = true; rec.status = 'ok'; continue; }          // Dauthi Voidwalker (voidSweep: an opponent's graveyard card is exiled with a void counter)
+      if (/^if a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it\.?$/i.test(line)) { a.voidwalker = true; rec.status = 'ok'; continue; }
+      if (/^\{t\}, sacrifice ~: choose an exiled card an opponent owns with a void counter on it\. you may play it this turn without paying its mana cost\.?$/i.test(line)) { a.activated.push({ cost: parseCost(''), tap: true, sacSelf: true, gate: 'voidPlay', fx: [{ type: 'voidPlay' }], text: raw }); rec.status = 'ok'; continue; }          // WK-DG Dauthi Voidwalker: the card it exiled can be played free this turn          // Dauthi Voidwalker (voidSweep: an opponent's graveyard card is exiled with a void counter)
       { const dr = line.match(/^dredge (\d+)\.?(?: \(.*\))?$/i); if (dr) { a.dredge = +dr[1]; rec.status = 'ok'; continue; } }          // Life from the Loam (dredgeCard in draw())
       if (/^\{1\}: permanents your opponents control lose hexproof and indestructible until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{1}'), tap: false, gate: 'ct48', autoGate: 'never', c48: {}, fx: [{ type: 'stripProt' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Shadowspear: a person's menu; the autopilot never pays for it (stripProt: hasKw / indestructible honour it)
       if (/^bargain\b/i.test(line)) { a.bargain = true; rec.status = 'ok'; continue; }          // an optional additional cost (CR 702.166): sacrifice an artifact, enchantment or token as you cast it; the cards that read it set a.bargainUse
@@ -6713,6 +6714,7 @@
     g.graveyard.splice(at, 1); g.hand.push(pick); if (ev) ev.push({ type: 'note', text: `${pick.card.name}: dredge ${pick.card.a.dredge}, it returns to your hand instead of a draw`, source: null });
     return true;
   }
+  function voidPick(g) { return otherPlayers(g).flatMap(o => o.exile.filter(i => i.voidCtr)).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0] || null; }          // WK-DG: the costliest card exiled with a void counter
   // Dauthi Voidwalker: a card that would be put into an opponent's graveyard is exiled with a void counter instead (swept wherever Rest in Peace is swept)
   const voidOn = g => { if (g.dry || !tableHas(g, 'voidwalker')) return false; for (const o of otherPlayers(g)) if (o.battlefield.some(q => q.card.a.voidwalker && !q.phased)) return true; return false; };
   // The graveyard as it was when the first Voidwalker came out is kept (voidMark): only a card that arrives later is replaced (a card that left and comes back counts as new)
@@ -10629,6 +10631,13 @@
           if (lockRec) { lockRec.map.set(f, t ? { t } : { none: true }); if (t) lockRec.taken.add(t); break; }
           if (t) { removePerm(g.opp, t); if (!t.token && t.inst) { t.inst.heldBy = source.iid; t.inst.homeZone = 'bf'; g.exile.push(t.inst); } ev.push({ type: 'note', text: `${source.card.name} exiles ${t.card.name}`, source }); }
         } break;
+        case 'voidPlay': {          // WK-DG Dauthi Voidwalker: choose a card an opponent owns, exiled with a void counter: play it this turn without paying its mana cost
+          const cands = otherPlayers(g).flatMap(o => o.exile.filter(i => i.voidCtr).map(i => ({ o, i })));
+          if (!cands.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no card with a void counter is exiled`, source }); break; }
+          let pk = voidPick(g); if (g.ask && !g.dry) pk = gyAsk(g, pk, cands.map(x => x.i), 'voidPlay', source, true) || pk;
+          const hit = cands.find(x => x.i === pk) || cands[0]; hit.o.exile.splice(hit.o.exile.indexOf(hit.i), 1); const c = hit.i;
+          c.voidCtr = false; c.temp = g.turn; c.freeCast = !c.card.a.isLand; g.hand.push(c);
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you may play ${c.card.name} (exiled with a void counter) this turn without paying its mana cost`, source }); break; }
         case 'daredevil': if (g.opp) {                                                                         // Dire Fleet Daredevil: cast an instant or sorcery from their graveyard this turn
           const cs = g.opp.graveyard.filter(i => i.card.a.isInstantSorcery && !i.card.a.counter).sort((x, y) => y.card.a.mv - x.card.a.mv);
           const c = cs[0]; if (c) { g.opp.graveyard.splice(g.opp.graveyard.indexOf(c), 1); c.anyMana = true; c.foreign = true; c.exileInstead = true; c.temp = g.turn; g.hand.push(c); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you may cast ${c.card.name} from their graveyard this turn`, source }); }
@@ -16948,6 +16957,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'forgeCmdr') return g.battlefield.some(q => q.card.commander && q.enteredTurn === g.turn && (isCreaturePerm(q) || q.card.a.isPlaneswalker));          // T-139: Forge of Heroes
     if (ab.gate === 'hasteSick') return !g.dry && !g.combatDone && g.activeTurn !== false && g.battlefield.filter(q => isCreaturePerm(q) && q.sick && !hasKw(g, q, 'haste') && !q.tapped).reduce((t, q) => t + Math.max(0, powerOf(g, q)), 0) >= 3;          // Goro-Goro: before combat, for creatures that came this turn
     if (ab.gate === 'yardWant') { if (g.dry) return false; const f = ab.fx[0], w = f.what === 'creature' ? i => i.card.a.isCreature : i => i.card.a.isPermanent || i.card.a.isLand; return otherPlayers(g).some(o => o.graveyard.some(w)) || g.graveyard.some(i => w(i) && !i.card.commander && reanimateValue(g, i) < 3 && !i.card.a.yardActivate && !i.card.a.landfallReturn); }          // Lion Sash, General's Enforcer: only for a card that pays off
+    if (ab.gate === 'voidPlay') { if (g.dry || g.activeTurn === false) return false; const c = voidPick(g); return !!c && (c.card.a.mv || 0) >= 3 && (c.card.a.isPermanent || c.card.a.isInstantSorcery);          // WK-DG Dauthi Voidwalker: only for a card worth more than the Walker
+    }
     if (ab.gate === 'attackSoon') return !g.dry && !g.combatDone && g.activeTurn !== false && g.battlefield.some(q => canAttack(g, q));          // Dalkovan Encampment: before combat, with something that can attack
     if (ab.gate === 'shadowWorth') return !g.dry && !g.combatDone && g.activeTurn !== false && !!g.opp && g.battlefield.some(q => canAttack(g, q) && !hasKw(g, q, 'shadow') && !hasKw(g, q, 'flying') && powerOf(g, q) >= 2);          // Minas Morgul: an attacker that blockers would stop
     if (ab.gate === 'alaundoWorth') return !g.dry && g.library.length > 3 && g.hand.some(i => !i.card.a.isLand && (i.card.a.mv || 0) >= 1 && (i.card.a.mv || 0) <= 4 && !canPay(effectiveCost(g, i), allUnits(g)));          // Alaundo: a card that is not cast this turn anyway, for later and free

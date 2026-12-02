@@ -193,4 +193,14 @@ T('Derevi, Empyrial Tactician: whenever a creature of mine deals combat damage t
   const s = mine(); const dv = putOn(s.a, 'Derevi, Empyrial Tactician'); putOn(s.a, 'Serra Angel'); const l = s.a.battlefield.find(q => /Land/.test(q.card.type_line || '')); l.tapped = true; s.a.combatDone = false;
   const ev = G.combat(s.a) || []; check('damage was dealt and the trigger untapped my land', s.b.life < 40 && !l.tapped, 'life ' + s.b.life + ' ' + txt(ev).slice(0, 160));
 });
+
+// ---- batch 7: the PARTIAL lines
+T('Dauthi Voidwalker: their dying card is exiled with a void counter; {T}, sacrifice: play it free this turn', () => {
+  const s = mine(); const dv = putOn(s.a, 'Dauthi Voidwalker'), an = putOn(s.b, 'Serra Angel'); G.leavePerm(s.b, an, []);
+  const ex = s.b.exile.find(i => i.card.name === 'Serra Angel'); check('Serra Angel is exiled with a void counter, not in the graveyard', ex && ex.voidCtr && !s.b.graveyard.some(i => i.card.name === 'Serra Angel'), String(ex && ex.voidCtr));
+  const m = G.abilityMenu(s.a, dv), k = m.findIndex(x => /void counter/.test(x.label)); G.useAbility(s.a, dv, k);
+  check('the Walker was sacrificed and the Angel is in my hand to play free this turn', !has(s.a, dv) && s.a.hand.some(i => i.card.name === 'Serra Angel' && i.freeCast && i.temp === s.a.turn), s.a.hand.map(i => i.card.name));
+  for (const q of s.a.battlefield.filter(q => /Land/.test(q.card.type_line || ''))) q.tapped = true; const ang = s.a.hand.find(i => i.card.name === 'Serra Angel'); G.castCard(s.a, ang);
+  check('cast for no mana with every land tapped', s.a.battlefield.some(q => q.card.name === 'Serra Angel'), names(s.a).slice(-30));
+});
 X.done();
