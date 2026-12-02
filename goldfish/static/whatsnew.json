@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 313,
+      "lines": [
+        "Settings on iPhone: the Close button now sits below the status bar and always stays in reach, so you can leave Settings without closing the app.",
+        "New in the card viewer: a quiet \"Not working as intended\" button on every card. One tap sends the card to the teaching queue so we can re-check it; a note is optional."
+      ]
+    },
+    {
       "v": 312,
       "lines": [
         "Mana Pool prices: the card viewer shows the Mana Pool price under TCGplayer's, and \"Buy deck on Mana Pool\" shows the deck total. Prices refresh once a day."
