@@ -1877,7 +1877,10 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // Card viewer: move between the cards around the one you opened, change printing, and shop for it.
   // Shop links are plain links for now; to earn from them later, add each store's affiliate parameters in AFFILIATE below.
   const enc = encodeURIComponent;
-  const AFFILIATE = { tcgplayer: u => u, manapool: u => u };
+  // The Mana Pool referral code is not kept in the repository: the deploy fills in MANAPOOL_REF from a secret.
+  // While it is still the placeholder, Mana Pool links go out without a ref.
+  const MANAPOOL_REF = '__MANAPOOL_REF__';
+  const AFFILIATE = { tcgplayer: u => u, manapool: u => (/^MP-[A-Za-z0-9]+$/.test(MANAPOOL_REF) ? u + (u.includes('?') ? '&' : '?') + 'ref=' + enc(MANAPOOL_REF) : u) };
   const slugOf = n => n.toLowerCase().replace(/\s*\/\/.*$/, '').replace(/['’,.:!?"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const SHOPS = [
     ['tcgplayer', 'TCGplayer', (c, p) => p && p.tcg ? `https://www.tcgplayer.com/product/${p.tcg}` : `https://www.tcgplayer.com/search/magic/product?productLineName=magic&q=${enc(c.name)}`],
