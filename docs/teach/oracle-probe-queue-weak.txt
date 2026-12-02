@@ -68,43 +68,6 @@ NOOP :: Goblin Bushwhacker | When ~ enters, if it was kicked, creatures you cont
 NOOP :: Goblin Cratermaker | {1}, Sacrifice ~: ~ deals 2 damage to target creature.
 NOOP :: Goldvein Hydra | ~ enters with X +1/+1 counters on it.
 NOOP :: Grim Monolith | {4}: Untap ~.
-NOOP :: Hangarback Walker | {1}, {T}: Put a +1/+1 counter on ~.
-NOOP :: Hangarback Walker | ~ enters with X +1/+1 counters on it.
-NOOP :: Heat Shimmer | Create a token that's a copy of target creature, except it has haste and "At the beginning of the en
-NOOP :: Helix Pinnacle | {X}: Put X tower counters on ~.
-NOOP :: Hooded Hydra | ~ enters with X +1/+1 counters on it.
-NOOP :: Hydroelectric Specimen // Hydroelectric Laboratory | When ~ enters, you may change the target of target instant or sorcery spell with a single target to 
-NOOP :: Hydroid Krasis | When you cast ~, you gain half X life and draw half X cards. Round down each time.
-NOOP :: Hydroid Krasis | ~ enters with X +1/+1 counters on it.
-NOOP :: Hymn to Tourach | Target player discards two cards at random.
-NOOP :: Indulgent Aristocrat | {2}, Sacrifice a creature: Put a +1/+1 counter on each Vampire you control.
-NOOP :: Inferno Titan | {R}: ~ gets +1/+0 until end of turn.
-NOOP :: Inscription of Abundance | Put two +1/+1 counters on target creature.
-NOOP :: Inspiring Call | Draw a card for each creature you control with a +1/+1 counter on it. Those creatures gain indestruc
-NOOP :: Isochron Scepter | Imprint — When ~ enters, you may exile an instant card with mana value 2 or less from your hand.
-NOOP :: Isochron Scepter | {2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cos
-NOOP :: Jeska's Will | • Add {R} for each card in target opponent's hand.
-NOOP :: Kalonian Hydra | ~ enters with four +1/+1 counters on it.
-NOOP :: Kenrith, the Returned King | {R}: All creatures gain trample and haste until end of turn.
-NOOP :: Kitesail Freebooter | When ~ enters, target opponent reveals their hand. You choose a noncreature, nonland card from it. E
-NOOP :: Knight of the White Orchid | When ~ enters, if an opponent controls more lands than you, you may search your library for a Plains
-NOOP :: Kozilek, the Broken Reality | When you cast ~, up to two target players each manifest two cards from their hands. For each card ma
-NOOP :: Lathliss, Dragon Queen | {1}{R}: Dragons you control get +1/+0 until end of turn.
-NOOP :: Legolas's Quick Reflexes | Untap target creature. Until end of turn, it gains reach, hexproof, and "Whenever ~ becomes tapped, 
-NOOP :: Lifeblood Hydra | ~ enters with X +1/+1 counters on it.
-NOOP :: Manamorphose | Add two mana in any combination of colors.
-NOOP :: Mantle of the Ancients | When ~ enters, return any number of target Aura and/or Equipment cards from your graveyard to the ba
-NOOP :: Marionette Apprentice | Fabricate 1
-NOOP :: Merfolk Skydiver | When ~ enters, put a +1/+1 counter on target creature you control.
-NOOP :: Mind Twist | Target player discards X cards at random.
-NOOP :: Mizzix's Mastery | Exile target card that's an instant or sorcery from your graveyard. For each card exiled this way, c
-NOOP :: Molten Psyche | Metalcraft — If you control three or more artifacts, ~ deals damage to each opponent equal to the nu
-NOOP :: Mossborn Hydra | ~ enters with a +1/+1 counter on it.
-NOOP :: Mutagenic Growth | Target creature gets +2/+2 until end of turn.
-NOOP :: Nature's Lore | Search your library for a Forest card, put that card onto the battlefield, then shuffle.
-NOOP :: Nazgûl | When ~ enters, the Ring tempts you.
-NOOP :: Nazgûl | Whenever the Ring tempts you, put a +1/+1 counter on each Wraith you control.
-NOOP :: Null Elemental Blast | Destroy target multicolored permanent.
 NOOP :: Oath of Teferi | When ~ enters, exile another target permanent you control. Return it to the battlefield under its ow
 NOOP :: Plague Belcher | When ~ enters, put two -1/-1 counters on target creature you control.
 NOOP :: Polukranos, Unchained | ~ enters with six +1/+1 counters on it. It escapes with twelve +1/+1 counters on it instead.
@@ -197,8 +160,7 @@ PARTIAL :: Dauthi Voidwalker | If a card would be put into an opponent's graveya
 PARTIAL :: Discord, Lord of Disharmony | At the beginning of your end step, choose a random nonland Magic card name. Until your next end step
 PARTIAL :: Fluttershy | {1}, {T}: Put a +1/+1 counter on each creature with a tail target player controls. Stare down up to 
 PARTIAL :: Force of Vigor | If it's not your turn, you may exile a green card from your hand rather than pay ~'s mana cost.
-PARTIAL :: Karn Liberated | −14: Restart the game, leaving in exile all non-Aura permanent cards exiled with ~. Then put those c
-PARTIAL :: Lena, Selfless Champion | Sacrifice ~: Creatures you control with power less than ~'s power gain indestructible until end of t
+# WK-HN: Nightmare Moon stays: the engine has no day/night state (nothing makes it night or day), no transform for 'Anypony may help pay', and no cards from outside the game; the coverage label stays partial
 PARTIAL :: Nightmare Moon // Princess Luna | As long as it's nighttime, ~ gets +2/+2 and has menace.
 PARTIAL :: Nightmare Moon // Princess Luna | When ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their 
 PARTIAL :: Nightmare Moon // Princess Luna | {6}: Transform ~. Anypony may activate this ability or help pay the cost. When they do, they become 
