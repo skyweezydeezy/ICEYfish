@@ -7553,7 +7553,11 @@
       case 'otherLands': return lands.length < tc.min;                                        // slow lands
       case 'basicLands': return lands.filter(p => /\bBasic\b/.test(p.card.type_line || '')).length < tc.min;
       case 'fewLands': return lands.length > tc.max;                                          // fast lands
-      case 'reveal': return !g.hand.some(c => hasType(c.card.type_line, tc.types)) && !(tc.orControl && g.battlefield.some(p => isCreaturePerm(p) && hasType(p.card.type_line, tc.types)));           // reveal lands (Snarls, Bosk); Temple of the Dragon Queen: or you control a Dragon
+      case 'reveal': {          // "you may reveal a Forest or Island card from your hand. If you don't, it enters tapped": the reveal is a real step, so it is logged (inst.revealed) and only a card IN HAND counts (a Forest on the battlefield does not)
+        const rc = g.hand.find(c => c !== inst && hasType(c.card.type_line, tc.types));
+        if (rc) { if (inst && !g.dry) inst.revealed = rc; return false; }
+        return !(tc.orControl && g.battlefield.some(p => isCreaturePerm(p) && hasType(p.card.type_line, tc.types)));
+      }           // reveal lands (Snarls, Bosk); Temple of the Dragon Queen: or you control a Dragon
       case 'shock': {          // pay the life: untapped
         let pay = g.life - tc.life >= lifeFloor(g, 1);
         if (g.ask && !g.dry && inst) pay = decide(g, { kind: 'shock', options: ['pay', 'tapped'], def: pay ? 'pay' : 'tapped', life: tc.life, source: inst }) === 'pay';          // a person chooses
@@ -7702,6 +7706,7 @@
       if (t) { const np = enterWithTriggers(g, { iid: inst.iid, card: copiableCard(t) }, Object.assign({}, o, { tapped: true }), ev); np.inst = inst; np.copyOf = copiableCard(t).name; np.copyTs = nextTs(g); (ev || []).push({ type: 'note', text: `${inst.card.name} enters tapped as a copy of ${t.card.name}` }); return np; }
     }
     const perm = enter(g, inst, o);
+    if (inst.revealed) { if (ev) ev.push({ type: 'note', text: `${inst.card.name}: revealed ${inst.revealed.card.name} from hand, enters untapped`, source: perm }); inst.revealed = null; }          // Snarls and the Bosk land: the reveal is shown
     const a = inst.card.a;
     if (a.isPlaneswalker) pwEnterExplain(g, perm, ev);          // T-151: its printed loyalty and what changed it
     if (!g.dry) { const yo = inst._yardOut, castYard = !!(inst.fbCast || inst.escaping || inst.retracing || inst.breaching); if (castYard) perm.castYard = true; else if (yo && yo.seq === ((g.match || g).seq || 0) && yo.act === (g.actSeq || 0)) perm.fromYard = true; }          // rules batch 82
