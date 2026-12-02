@@ -4146,6 +4146,7 @@
       {
         const bl = line.replace(/^•\s*/, '');
         let bm;
+        if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && !/damage/i.test(text)) { a.mysticConf = true; a.spellFx.push({ type: 'mysticConf' }); rec.status = 'ok'; continue; }          // Mystic Confluence (NL-IN): was read as Fiery Confluence's 2 damage to each opponent
         if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line)) { a.spellFx.push({ type: 'confluence' }); a.confluence = true; rec.status = 'ok'; continue; }          // Fiery Confluence
         if (a.confluence && /^(~ deals \d+ damage to each (creature|opponent)|destroy target artifact)/i.test(bl)) { rec.status = 'ok'; continue; }
         if (/^choose one\. if you control a commander as you cast ~, you may choose both instead/i.test(line)) { a.jeska = true; rec.status = 'ok'; continue; }          // Jeska's Will
@@ -4552,6 +4553,7 @@
     if (a.metalDmg) for (const f of a.spellFx) if (f.type === 'damage' && f.n === 2) f.n = 'METAL24';          // Galvanic Blast: 4 with metalcraft
     if (a.astarionFeed) a.triggers = a.triggers.filter(t => !(t.kinds.includes('end') && t.fx.some(f => f.type === 'gainLife' && f.n === 'LIFEGAINED')));          // Astarion: Friends is the other mode of the same trigger (astarionPick)          // Citadel Siege: Khans or Dragons
     if (a.smokestack) for (const t of a.triggers) if (t.kinds.includes('upkeep') && t.fx.some(f => f.type === 'counters' && f.kind === 'soot')) t.cond = { kind: 'smokeWorth' };          // Smokestack: a soot counter only when it hurts them more          // Banishing Light: the exiled card returns when it leaves          // Crux of Fate: the better of its two modes
+    if (a.mysticConf) a.spellFx = [{ type: 'mysticConf' }];          // Mystic Confluence: the cast modes (bounce / draw) are chosen as one fx; the counter mode is the stack's
     if (a.sacLandCost) a.spellFx = a.spellFx.map(f => f.type === 'ramp' ? { type: 'landSwap' } : f);
     if (a.sacColor) a.spellFx.forEach(f => { if (f.type === 'tutor') f.biggest = true; });          // Natural Order: a creature is paid, so the biggest one comes
     a.activated.sort((x, y) => (x.late ? 1 : 0) - (y.late ? 1 : 0));          // end-of-turn abilities (scry) come after the others of the same permanent (Mazemind Tome draws first)          // Crop Rotation: the land it finds replaces the one sacrificed
@@ -10103,8 +10105,20 @@
           break;
         }
         case 'piles': if (g.opp) {          // Liliana of the Veil -6: two piles of equal worth; they sacrifice the smaller one
-          const d = g.opp, [, small] = pilesOf(g, d); small.forEach(q => sacPerm(d, q, ev)); flushLeaves(d, ev);
-          ev.push({ type: 'note', text: `Two piles: the other player sacrifices ${small.length} permanent${small.length === 1 ? '' : 's'}`, source });
+          const d = g.opp, wp = q => Math.max(0.5, threat(d, g, q)) + (q.asLand ? landWorth(d, q) : 0), tot = P => P.reduce((t, q) => t + wp(q), 0);
+          let [big, small] = pilesOf(g, d), P1 = big, P2 = small;
+          if (g.ask && !g.dry && d.battlefield.length > 1) {          // NL-IN: a seated caster separates the piles (the autopilot's split is the default), a seated target chooses the pile to sacrifice
+            const all = d.battlefield.slice(), pk = decide(g, { kind: 'sacrifice', multi: true, options: all, def: big.slice(), min: 0, max: all.length, what: 'pile', title: `${source && source.card ? source.card.name : 'Piles'}: separate the permanents into two piles`, text: 'Choose the permanents of pile 1; the rest make pile 2. Their controller sacrifices all of the pile they choose.', source }) || big;
+            const set = new Set([].concat(pk)); P1 = all.filter(q => set.has(q)); P2 = all.filter(q => !set.has(q));
+          }
+          let lose = tot(P1) <= tot(P2) ? P1 : P2;
+          if (d.ask && !d.dry && P1.length + P2.length > 0) {
+            const nm = P => P.length ? P.map(q => q.card.name).join(', ') : 'nothing', mo = [{ mode: 'p1', text: `Pile 1: ${nm(P1)}` }, { mode: 'p2', text: `Pile 2: ${nm(P2)}` }], dm = lose === P1 ? mo[0] : mo[1];
+            const pk = decide(d, { kind: 'mode', what: 'piles', options: mo, def: dm, title: `${source && source.card ? source.card.name : 'Piles'}: sacrifice a pile`, source });
+            lose = pk && pk.mode === 'p1' ? P1 : pk && pk.mode === 'p2' ? P2 : lose;
+          }
+          lose.forEach(q => sacPerm(d, q, ev)); flushLeaves(d, ev); small = lose;
+          ev.push({ type: 'note', text: `Two piles: the other player sacrifices ${small.length} permanent${small.length === 1 ? '' : 's'}${small.length ? ' (' + small.map(q => q.card.name).join(', ') + ')' : ''}`, source });
         } break;
         case 'stealOne': if (g.opp) {          // Agent of Treachery, Entrancing Melody (mana value X), Thieving Skydiver (kicked: an artifact with mana value X or less)
           const X = f.mvX || f.mvMaxX ? xOfInst(g.lastCast) : f.kickX ? ((source && source.inst && source.inst.kickX) || (g.lastCast && g.lastCast.kicked && g.lastCast.kickX) || 0) : null;
@@ -12097,6 +12111,18 @@
           break;
         }
         case 'jeskaMana': if (g.battlefield.some(q => q.card.commander)) { const k = g.opp ? g.opp.hand.length : 4; for (let i = 0; i < Math.min(k, 12); i++) g.floating.push({ src: null, colors: new Set(['R']), floating: true }); ev.push({ type: 'mana', n: k, source }); } break;
+        case 'mysticConf': {          // Mystic Confluence (NL-IN): choose three, the same mode more than once: return target creature / draw a card (the counter mode needs a spell on the stack, see counterAnswer)
+          const BF = { type: 'bounce', what: 'creature', own: true, crimeT: 'creature' }, mo = [{ mode: 'bounce', text: "Return target creature to its owner's hand" }, { mode: 'draw', text: 'Draw a card' }];
+          let nb = 0, nd = 0;
+          for (let i = 0; i < 3; i++) {
+            let m;
+            if (g.ask && !g.dry) { const dm = mo[1], pk = decide(g, { kind: 'mode', what: 'confluence', options: mo, def: dm, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); m = pk && pk.mode ? pk.mode : dm.mode; }
+            else { const n0 = (g.opp ? g.opp.battlefield.length : 0) + g.battlefield.length; applyEffects(g, [BF], source, ev, null); m = (g.opp ? g.opp.battlefield.length : 0) + g.battlefield.length < n0 ? 'done' : 'draw'; if (m === 'done') { nb++; continue; } }
+            if (m === 'bounce') { applyEffects(g, [BF], source, ev, null); nb++; } else { draw(g, 1, ev); nd++; }
+          }
+          ev.push({ type: 'note', text: `Mystic Confluence: ${nb}× return target creature, ${nd}× draw a card`, source });
+          break;
+        }
         case 'confluence': {                                                                                // Fiery Confluence: choose three modes (damage to each creature / 2 to each opponent / destroy an artifact)
           let best = null, bs = -Infinity;
           const oppC = g.opp ? g.opp.battlefield.filter(isCreaturePerm) : [], myC = g.battlefield.filter(isCreaturePerm);
