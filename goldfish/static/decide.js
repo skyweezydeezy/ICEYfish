@@ -361,6 +361,7 @@
       q.title = `${sn || 'Imprint'}: ${zone === 'graveyard' ? 'exile the creature that died?' : zone === 'anygrave' ? 'exile which creature card from a graveyard?' : 'imprint which card?'}`;
       q.text = zone === 'anygrave' ? 'Exile a creature card from a graveyard (yours or an opponent\'s) as it comes in. Until end of turn it can become a copy of that card.' : zone === 'graveyard' ? 'You may exile the creature card that just died. If you do, the card already exiled with it returns to its owner\'s graveyard.' : `You may exile ${/^a[n]? /.test(d.what) ? d.what : 'a card'} ${zone === 'battlefield' ? '' : 'from your hand '}as it comes in. Only the cards its text allows are listed.`.replace(/ +/g, ' ');
       q.none = 'Don\'t imprint';
+      if (d.title) q.title = d.title; if (d.text) q.text = d.text; if (d.none) q.none = d.none;          // CT57: Panoptic Mirror words its own two questions (exile with {X}; copy at upkeep)
     } else if (d.kind === 'sacrifice') {
       const w = d.what || 'creature';                                                                     // what: 'land' (Crop Rotation)
       q.title = d.title ? d.title : d.ability ? `${d.ability}: sacrifice ${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}` : d.cost ? `${sn}: sacrifice a ${w} to cast it` : d.by ? `${by} makes you sacrifice a ${w}` : `${sn || 'Effect'}: sacrifice a ${w}`;          // no by: your own card's effect (Roiling Regrowth)
