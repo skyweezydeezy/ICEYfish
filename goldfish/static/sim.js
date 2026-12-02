@@ -1268,8 +1268,8 @@
         if (/^sacrifice another creature or artifact: ~ deals damage equal to 2 plus the sacrificed permanent's mana value to any target\.?$/i.test(line) && /^Boast/i.test(raw)) { a.bombardiers = true; rec.status = 'ok'; continue; }          // Broadside Bombardiers
         if (/^whenever you cast an instant or sorcery spell that targets only ~, copy that spell for each other creature you control that the spell could target/i.test(line)) { a.zada = true; rec.status = 'ok'; continue; }          // Zada: pumps that target one creature (pumpOne) aim at Zada and are copied for the rest          // Zada, Hedron Grinder: its copies are not made (a pump on Zada stays one pump)
         if (/^whenever a creature dies, untap ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: 'a creature', fx: [{ type: 'untapSelfAb' }], text: raw }); rec.status = 'ok'; continue; }          // Goblin Sharpshooter
-        if (/^\{2\}\{u\}, \{t\}: transform ~\. activate only if it has no time counters on it and only as a sorcery\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{2}{U}'), tap: true, only: [{ k: 'sorcery' }, { k: 'noTimeCtr' }], fx: [{ type: 'transform' }], text: raw }); rec.status = 'ok'; continue; }          // GAPS8: Ojer Pakpatiq, Deepest Epoch
-        if (/^whenever ~ attacks, you may transform (?:it|him|her)\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'transform' }], text: raw }); rec.status = 'ok'; continue; }          // GAPS8: Vincent Valentine // Galian Beast
+        if (/^\{2\}\{u\}, \{t\}: transform ~\. activate only if it has no time counters on it and only as a sorcery\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{2}{U}'), tap: true, only: [{ k: 'sorcery' }, { k: 'noTimeCtr' }], fx: [{ type: 'transform', same: true }], text: raw }); rec.status = 'ok'; continue; }          // GAPS8: Ojer Pakpatiq, Deepest Epoch
+        if (/^whenever ~ attacks, you may transform (?:it|him|her)\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'transform', same: true }], text: raw }); rec.status = 'ok'; continue; }          // GAPS8: Vincent Valentine // Galian Beast
         if (/^whenever one or more other cats you control die, you may exile ~, then return (?:him|her|it) to the battlefield transformed under (?:his|her|its) owner's control\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: 'another cat you control', subtype: 'cat', fx: [{ type: 'flipExile' }], text: raw }); rec.status = 'ok'; continue; }          // GAPS8: Ajani, Nacatl Pariah (once for each cat that dies at once: it flips on the first)
         if (/^whenever another goblin you control is put into a graveyard from the battlefield, you may have ~ deal 1 damage to target player or planeswalker\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: 'another goblin you control', subtype: 'goblin', fx: [{ type: 'damage', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Boggart Shenanigans
         if (/^whenever a creature you control attacks, ~ deals 1 damage to the player or planeswalker it's attacking\.?$/i.test(line)) { a.triggers.push({ kinds: ['attackAny'], fx: [{ type: 'damage', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Hellrider
@@ -1660,7 +1660,7 @@
       { const TR = (kinds, fx, extra, st) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = st || 'ok'; if (st === 'partial') rec.tag = 'approx'; };
         if (a.isInstantSorcery && /^exile the top seven cards of your library\. until end of turn, you may cast spells from among them\.?$/i.test(line)) { a.spellFx.push({ type: 'impulseOwn', n: 7 }); rec.status = 'ok'; continue; }          // Apex of Power
         if (a.isInstantSorcery && /^exile the top x cards of your library\. until the end of your next turn, you may play those cards\.?$/i.test(line)) { a.spellFx.push({ type: 'impulseOwn', n: 'X', xN: true, next: true }); rec.status = 'ok'; continue; }          // Commune with Lava
-        if (/^when you attack with three or more creatures, transform ~\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'transform' }], { once: true, minAttackers: 3 }); continue; }          // Legion's Landing
+        if (/^when you attack with three or more creatures, transform ~\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'transform', same: true }], { once: true, minAttackers: 3 }); continue; }          // Legion's Landing
         if (/^when ~ enters, exile cards from the top of your library until you exile a nonland card\. you may cast it without paying its mana cost if that spell's mana value is 8 or less\. if you don't, put that card into your hand\.?$/i.test(line)) { TR(['etb'], [{ type: 'cascadeMv', mv: 9 }], null, 'partial'); continue; }          // Breaching Dragonstorm (a nonland card under 9, as cascade; one it skips is not put into your hand)
         if (a.isInstantSorcery && /^roll two d12 and choose one result\. ~ deals damage equal to that result to each creature\. then create a number of treasure tokens equal to the other result\.?$/i.test(line)) { a.spellFx.push({ type: 'recklessEndeavor' }); rec.status = 'ok'; continue; }          // Reckless Endeavor
         if (/^\{3\}, \{t\}: exile cards from the top of your library until you exile a nonland card\. you may cast that card without paying its mana cost\. activate only if you've completed a dungeon\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{3}'), tap: true, fx: [{ type: 'cascadeMv', mv: 1000 }], only: [{ k: 'dungeonDone' }], text: raw }); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // GAPS8: Sarevok's Tome (like cascade: the other exiled cards go to the bottom of the library, not stay in exile)
@@ -13846,7 +13846,7 @@
     const rm = rooms[next];
     dunNote(ev, source, `Dungeon: ${dn.name}, room ${next + 1} of ${rooms.length}: ${rm.n} (${rm.t})`);
     dunRoom(g, rm.n, ev, source);
-    if (tableHas(g, 'statics.dunTwice') && g.battlefield.some(q => q.card.a.statics.dunTwice && !q.phased) && g.battlefield.some(q => q.card.commander && isCreaturePerm(q))) { dunNote(ev, source, `Dungeon Delver: ${rm.n} triggers an additional time`); dunRoom(g, rm.n, ev, source); }          // GAPS8: Dungeon Delver (Background): a commander creature you own has "room abilities of dungeons you own trigger an additional time"
+    if (tableHas(g, 'statics.dunTwice')) { const extra = g.battlefield.filter(q => q.card.a.statics.dunTwice && !q.phased).length * g.battlefield.filter(q => q.card.commander && isCreaturePerm(q)).length; for (let k = 0; k < extra && g.killTurn == null && !matchOver(g); k++) { dunNote(ev, source, `Dungeon Delver: ${rm.n} triggers an additional time`); dunRoom(g, rm.n, ev, source); } }          // GAPS8: Dungeon Delver (Background): a commander creature you own has "room abilities of dungeons you own trigger an additional time"
     if (!rm.next.length && (forced ? g.dunU : g.dun) === dn) { if (forced) g.dunU = null; else g.dun = null; dungeonCompleted(g, ev, dn.name, source); }
   }
   // creature cards put into a graveyard from anywhere ("one or more", once per batch; Sefris of the Hidden Ways): the owner's permanents with a 'creatureToYard' trigger
@@ -14268,6 +14268,7 @@
   function fireOpp(oc, g, t, q, ev) { const o0 = oc.opp; oc.opp = g; try { fire(oc, t, q, ev, null); } finally { oc.opp = o0 && !o0.dead ? o0 : g; } }          // CT53: a cast trigger of another seat: its "that player" is the caster
   function fireCastTriggers(g, inst, ev, isCopy) {
     const a = inst.card.a;
+    if (!isCopy && !g.dry && a.isInstantSorcery) g.istCast = (g.istCast || 0) + 1;          // GAPS8: Urabrask // The Great Work: a spell CAST counts (countered or free too); a copy is not a cast
     if (!isCopy && !g.dry) { const ck = g.castKinds && g.castKinds.seq === turnSeq(g) ? g.castKinds : (g.castKinds = { seq: turnSeq(g), i: 0, s: 0, o: 0 }), tl = inst.card.type_line || '', isI = /\bInstant\b/.test(tl), isS = /\bSorcery\b/.test(tl), isO = /\bOtter\b/.test(tl) && !/^Alania\b/.test(inst.card.name); inst._first = { i: isI && !ck.i, s: isS && !ck.s, o: isO && !ck.o }; if (isI) ck.i++; if (isS) ck.s++; if (isO) ck.o++; }          // the first instant, sorcery and Otter spell this turn (Alania)
     if (!isCopy && !g.dry) {
       g._firstX = !!(a.cost && a.cost.x) && g.xCastTurn !== g.turn;          // "your first spell with {X} in its mana cost each turn" (Zimone)
@@ -14431,7 +14432,7 @@
     ev.push({ type: 'cast', inst, toGrave: false });
     fireCastTriggers(g, inst, ev);
     g.spellsCast = (g.spellsCast || 0) + 1;
-    g.isCast = (g.isCast || 0) + 1; if (inst.card.a.isInstantSorcery) g.istCast = (g.istCast || 0) + 1;
+    g.isCast = (g.isCast || 0) + 1;
     inst.castYardNow = true; g._spellInst = inst;          // cast from a graveyard (Snapcaster Mage's flashback): "if ~ was cast from a graveyard" effects see it
     try { applyEffects(g, a.spellFx, null, ev, null); } finally { g._spellInst = null; inst.castYardNow = false; }
     g.exile.push(inst);
@@ -14560,7 +14561,7 @@
     if (inst.stormGrant != null) { const n = inst.stormGrant; inst.stormGrant = null; if (!(a.storm || (a.isInstantSorcery && (bfInfo(g).stormAll || g.stormEmblem))) && n > 0 && !g.dry) { ev.push({ type: 'note', text: `Storm: ${n} cop${n === 1 ? 'y' : 'ies'} of ${inst.card.name}` }); copySpell(g, inst, ev, n); } }
     if (a.cmdrStorm && !g.dry) { const k = Object.values(g.cmdrCasts || {}).reduce((t, x) => t + x, 0); if (k > 0) { ev.push({ type: 'note', text: `${inst.card.name}: you have cast your commander from the command zone ${k} time${k === 1 ? '' : 's'}: ${k} cop${k === 1 ? 'y' : 'ies'}` }); copySpell(g, inst, ev, k); } }          // Skull Storm: when you cast it, a copy for each time you've cast your commander from the command zone this game
     if ((a.storm || (a.isInstantSorcery && (bfInfo(g).stormAll || g.stormEmblem))) && (g.spellsCast || 0) > 1) { ev.push({ type: 'note', text: `Storm: ${g.spellsCast - 1} cop${g.spellsCast === 2 ? 'y' : 'ies'} of ${inst.card.name}` }); copySpell(g, inst, ev, g.spellsCast - 1); }
-    g.isCast = (g.isCast || 0) + 1; if (a.isInstantSorcery) g.istCast = (g.istCast || 0) + 1;          // GAPS8: Urabrask // The Great Work
+    g.isCast = (g.isCast || 0) + 1;
     if (a.spellFx.length && a.castMv <= 4 && fxValue(g, a.spellFx) >= 2) {
       const c = g.hand.find(i => i.card.a.copyOne && a.castMv <= i.card.a.copyOne.mv && canPay(effectiveCost(g, i), allUnits(g)));
       if (c) {
