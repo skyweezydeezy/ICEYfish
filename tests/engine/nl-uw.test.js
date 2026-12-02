@@ -1,5 +1,5 @@
 // NL-UW (TEACH): neutral-queue lines U-V-W, oracle-probe leftovers, Geometer's Arthropod (look at the top X), Harmonized Trio, Dermotaxi.
-const X = require('./ct51-lib.js')(['Ugin, the Ineffable', "Ugin's Binding", 'Vandalblast', 'Vivien Reid', 'Vorinclex, Monstrous Raider', 'Valorous Stance', 'Venser, Shaper Savant', 'Wan Shi Tong, Librarian', 'Wandering Archaic // Explore the Vastlands', 'Wash Away', 'Wild Magic Surge', 'Winds of Abandon', 'World Breaker', 'Mind Stone', 'Counterspell', 'Rampant Growth', 'Gitaxian Probe', 'Wurmcoil Engine', "Geometer's Arthropod", 'Fireball', 'Gitaxian Probe', 'Opt', 'The One Ring', 'Etali, Primal Conqueror // Etali, Primal Sickness', 'Ugin, Eye of the Storms', 'Harmonized Trio // Brainstorm', 'Dermotaxi', 'Grave Titan', 'Doom Blade', 'Lightning Bolt']);
+const X = require('./ct51-lib.js')(['Ugin, the Ineffable', "Ugin's Binding", 'Vandalblast', 'Vivien Reid', 'Vorinclex, Monstrous Raider', 'Valorous Stance', 'Venser, Shaper Savant', 'Wan Shi Tong, Librarian', 'Wandering Archaic // Explore the Vastlands', 'Wash Away', 'Wild Magic Surge', 'Winds of Abandon', 'World Breaker', 'Mind Stone', 'Counterspell', 'Llanowar Elves', 'Rampant Growth', 'Gitaxian Probe', 'Wurmcoil Engine', "Geometer's Arthropod", 'Fireball', 'Gitaxian Probe', 'Opt', 'The One Ring', 'Etali, Primal Conqueror // Etali, Primal Sickness', 'Ugin, Eye of the Storms', 'Harmonized Trio // Brainstorm', 'Dermotaxi', 'Grave Titan', 'Doom Blade', 'Lightning Bolt']);
 const { G, D, check, inst, putOn, lands, T, duel, bare, cast, inHand, inGy, inEx, has, names, seated } = X;
 const lo = (g, p) => G.loyaltyState(g, p).list;
 const loyal = (g, n, re, loy) => { const l = putOn(g, n); l.loyalty = loy || 6; const i = lo(g, l).findIndex(x => re.test(x.label)); return { l, i }; };
@@ -185,5 +185,30 @@ T('Harmonized Trio: the autopilot prepares it after combat (holding a blocker ba
   const txt = log.join('|');
   check('it became prepared after combat', /Harmonized Trio[^|]*becomes prepared/.test(txt), txt.slice(0, 200));
   check('and the next turn the autopilot cast the copy of its spell', /casts a copy of its prepared spell/.test(txt), txt.slice(0, 300));
+});
+// ---- part 4: Dermotaxi
+T('Dermotaxi: imprints a creature card from a graveyard (a person chooses, either player\'s), then two tapped creatures make it a copy (and a Vehicle artifact) until end of turn', () => {
+  const s = mk(); const mine = inst(s.a, 'Serra Angel'), theirs = inst(s.b, 'Grave Titan'); s.a.graveyard.push(mine); s.b.graveyard.push(theirs); const c1 = putOn(s.a, 'Memnite'), c2 = putOn(s.a, 'Llanowar Elves');
+  let offered = []; const i = inst(s.a, 'Dermotaxi'); s.a.hand.push(i);
+  seated(s.a, d => { if (d.kind === 'imprint') { offered = d.options.map(o => o.card.name); return d.options.find(o => o.card.name === 'Grave Titan'); } }, () => { G.castCard(s.a, i, true); });
+  const dx = s.a.battlefield.find(p => p.card.name === 'Dermotaxi');
+  check('both graveyards\' creature cards were offered', offered.includes('Serra Angel') && offered.includes('Grave Titan'), String(offered));
+  check('Grave Titan is exiled from THEIR graveyard and imprinted; Serra Angel stays', !!dx && dx.imprinted && dx.imprinted.card.name === 'Grave Titan' && inEx(s.b, 'Grave Titan') && s.a.graveyard.includes(mine), dx && dx.imprinted && dx.imprinted.card.name);
+  const m = G.abilityMenu(s.a, dx), k = m.findIndex(x => /copy of the exiled/.test(x.label)); check('the copy ability is usable (two untapped creatures)', k >= 0 && m[k].ok, JSON.stringify(m));
+  G.useAbility(s.a, dx, k); G.settle && G.settle(s.a, []);
+  check('Dermotaxi is now a copy of Grave Titan: a creature 6/6, still an artifact (Vehicle)', dx.card.name === 'Grave Titan' && G.toughnessOf(s.a, dx) === 6 && dx.card.a.isArtifact && /Vehicle/.test(dx.card.type_line) && /Creature/.test(dx.card.type_line), dx.card.name + ' ' + dx.card.type_line);
+  check('the two creatures were tapped as the cost', c1.tapped && c2.tapped);
+  check('as a copy it has the copied card\'s abilities, not Dermotaxi\'s (no second copy ability)', !G.abilityMenu(s.a, dx).some(x => /copy of the exiled/.test(x.label)));
+  G.endTurn(s.a); check('at the end of turn it is Dermotaxi again (a plain artifact Vehicle, not a creature)', dx.card.name === 'Dermotaxi' && !/Creature/.test(dx.card.type_line), dx.card.name);
+  check('the imprinted card is still exiled with it for next time', dx.imprinted && dx.imprinted.card.name === 'Grave Titan');
+});
+T('Dermotaxi: with nothing to imprint it says so; the ability stays unusable', () => {
+  const s = mk(); s.a.graveyard.length = 0; s.b.graveyard.length = 0; cast(s.a, 'Dermotaxi', true); const dx = s.a.battlefield.find(p => p.card.name === 'Dermotaxi');
+  const m = G.abilityMenu(s.a, dx).find(x => /copy of the exiled/.test(x.label)); check('"nothing is exiled with it"', m && !m.ok && /nothing is exiled/.test(m.why), JSON.stringify(m));
+});
+T('Dermotaxi: the autopilot imprints the best creature (an opponent\'s first) and attacks as the copy when it beats the two creatures it taps', () => {
+  const s = mk(); s.b.life = 40; s.b.graveyard.push(inst(s.b, 'Grave Titan')); s.a.graveyard.push(inst(s.a, 'Memnite')); const ev0 = []; const pk = G.enterWithTriggers(s.a, inst(s.a, 'Dermotaxi'), {}, ev0); check('autopilot imprinted Grave Titan from their graveyard', pk.imprinted && pk.imprinted.card.name === 'Grave Titan', pk.imprinted && pk.imprinted.card.name);
+  pk.enteredTurn = 1; putOn(s.a, 'Memnite'); putOn(s.a, 'Memnite'); const ev = G.playTurn(s.a) || []; const txt = ev.map(e => e.text || '').join('|');
+  check('it became a copy of Grave Titan (log) after tapping two Memnites', /becomes a copy of Grave Titan until end of turn/.test(txt), txt.slice(0, 300));
 });
 X.done();

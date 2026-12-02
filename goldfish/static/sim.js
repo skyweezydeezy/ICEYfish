@@ -4169,6 +4169,8 @@
         if (/^at the beginning of your upkeep, you may pay \{4\}\. if you do, untap/i.test(line)) { a.vaultUntap = true; rec.status = 'ok'; continue; }          // Mana Vault
         if (/^at the beginning of your draw step, if ~ is tapped, it deals 1 damage to you/i.test(line)) { a.vaultDamage = true; rec.status = 'ok'; continue; }
         if (/^when ~ enters, you may exile a nonartifact, nonland card from your hand/i.test(line)) { a.imprint = 'mox'; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'imprint', kind: 'mox' }], text: raw }); rec.status = 'ok'; continue; }          // Chrome Mox
+        if (/^(?:imprint — )?as ~ enters, exile a creature card from a graveyard\.?$/i.test(line)) { a.imprint = 'dermo'; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'imprint', kind: 'dermo' }], text: raw }); rec.status = 'ok'; continue; }          // NL-UW: Dermotaxi (imprint a creature card from any graveyard)
+        if (/^tap two untapped creatures you control: until end of turn, ~ becomes a copy of the exiled card, except it's a vehicle artifact in addition to its other types\.?$/i.test(line)) { a.dermotaxi = true; rec.status = 'ok'; continue; }          // NL-UW: Dermotaxi (the menu entry is in abilityList, the autopilot in deckAbilities)
         if (/^when ~ enters, you may exile an instant card with mana value 2 or less from your hand/i.test(line)) { a.imprint = 'scepter'; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'imprint', kind: 'scepter' }], text: raw }); rec.status = 'ok'; continue; }          // Isochron Scepter
         if (/^\{2\}, \{T\}: you may copy the exiled card\. if you do, you may cast the copy without paying its mana cost/i.test(line)) { a.scepter = true; rec.status = 'ok'; continue; }
         if (/^when ~ enters, look at the top x cards of your library, where x is your devotion to blue/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'thassa' }], text: raw }); rec.status = 'ok'; continue; }          // Thassa's Oracle
@@ -8268,6 +8270,10 @@
           return true;
         }
       }
+      if (a.dermotaxi && p.imprinted && !p.eotCard && !g.combatDone && p.enteredTurn < g.turn && !g.dry && g.opp) {          // NL-UW: Dermotaxi: before combat, when the copy hits much harder than the two weakest creatures it taps (they stay home)
+        const free = g.battlefield.filter(q => q !== p && isCreaturePerm(q) && !q.tapped && !q.phased).sort((x, y) => powerOf(g, x) - powerOf(g, y)).slice(0, 2), cp = Math.max(0, +p.imprinted.card.a.power || 0);
+        if (free.length === 2 && cp >= powerOf(g, free[0]) + powerOf(g, free[1]) + 2) { free.forEach(q => { q.tapped = true; touch(g); tapEvent(g, q, ev); }); stackRun(g, p, "Tap two untapped creatures you control: Until end of turn, ~ becomes a copy of the exiled card, except it's a Vehicle artifact in addition to its other types.", ev, e => dermoCopy(g, p, e)); return true; }
+      }
       if (p.prepared && a.prepSpell && a.prepSpell.fx.length) {                                              // a prepared creature: cast a copy of its spell (all spare mana into X)
         const c = a.prepSpell.cost, base = c.generic + c.pips.length, X = c.x ? Math.floor((units().length - base) / c.x) : 0;
         const full = { generic: c.generic + X * c.x, pips: c.pips, x: 0 };
@@ -12085,7 +12091,14 @@
           if (l) { leavePerm(g, l, ev, 'hand'); ev.push({ type: 'note', text: `${l.card.name} returns to your hand`, source }); }
           break;
         }
-        case 'imprint': if (f.kind === 'anvil') {          // Semblance Anvil: the nonland card whose type the rest of your spells share most, the cheapest of those
+        case 'imprint': if (f.kind === 'dermo') {          // NL-UW: Dermotaxi: exile a creature card from a graveyard (any player's): the autopilot takes the best creature, an opponent's first (it denies their reanimation); a person chooses
+          if (!source || g.dry) break; const pool = [g].concat(otherPlayers(g)).flatMap(o => o.graveyard.filter(i => i.card.a.isCreature).map(i => ({ o, i })));
+          if (!pool.length) { ev.push({ type: 'note', text: `${source.card.name}: no creature card in a graveyard to imprint`, source }); break; }
+          const rank = x => reanimateValue(g, x.i) + (x.o !== g ? 1 : 0); pool.sort((x, y) => rank(y) - rank(x));
+          let pk = pool[0]; if (g.ask) { const r = askImprint(g, source, pool.map(x => x.i), pk.i, 'a creature card from a graveyard'); pk = pool.find(x => x.i === r) || pk; }
+          pk.o.graveyard.splice(pk.o.graveyard.indexOf(pk.i), 1); pk.o.exile.push(pk.i); source.imprinted = pk.i; touch(g);
+          ev.push({ type: 'note', text: `Imprint: ${source.card.name} exiles ${pk.i.card.name} from ${pk.o === g ? 'your' : "the opponent's"} graveyard`, source }); break;
+        } if (f.kind === 'anvil') {          // Semblance Anvil: the nonland card whose type the rest of your spells share most, the cheapest of those
           if (!source || g.dry) break; const tys = ['creature', 'artifact', 'enchantment', 'instant', 'sorcery', 'planeswalker'], pool = g.hand.filter(i => !i.card.a.isLand && !i.card.commander);
           const score = i => tys.filter(t => cardHasType(i.card, t)).reduce((s0, t) => s0 + g.hand.concat(g.library.slice(0, 20)).filter(j => j !== i && !j.card.a.isLand && cardHasType(j.card, t)).length, 0) - (i.card.a.mv || 0) * 0.3;
           const auto = pool.slice().sort((x, y) => score(y) - score(x))[0], pick = askImprint(g, source, g.hand.filter(i => !i.card.a.isLand), auto || null, 'a nonland card'); if (!pick) break;
@@ -16298,6 +16311,16 @@ g.actSeq = (g.actSeq || 0) + 1;
         ev.push({ type: 'note', text: `${p.card.name}: casts a copy of its prepared spell${c.x ? ' with X = ' + X : ''}`, source: p });
       });
     }
+    if (onBf && a.dermotaxi) {          // NL-UW: Dermotaxi: tap two untapped creatures you control: until end of turn it becomes a copy of the exiled card (and is a Vehicle artifact as well)
+      const im = p.imprinted, pool = g.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && !q.phased);
+      add('Become a copy of the exiled card', 'Tap two untapped creatures you control', !im ? 'nothing is exiled with it' : p.eotCard ? 'it is already a copy this turn' : pool.length < 2 ? 'fewer than two untapped creatures' : null, ev => {
+        let tp = pool.slice().sort((x, y) => powerOf(g, x) - powerOf(g, y)).slice(0, 2);
+        if (g.ask && pool.length > 2) { const pk = decide(g, { kind: 'target', what: 'tapCost', multi: true, pick: 2, upTo: false, options: pool, def: tp, f: { what: 'creature' }, source: p }); if (pk && pk.length === 2) tp = pk; }
+        tp.forEach(q => { q.tapped = true; touch(g); tapEvent(g, q, ev); });
+        ev.push({ type: 'activate', perm: p, text: `Tap two untapped creatures you control: until end of turn, ${p.card.name} becomes a copy of ${im.card.name}` });
+        stackRun(g, p, `Tap two untapped creatures you control: Until end of turn, ~ becomes a copy of the exiled card, except it's a Vehicle artifact in addition to its other types.`, ev, e => dermoCopy(g, p, e));
+      });
+    }
     for (const ln of (foodsOf(g).includes(p) ? [] : otherAbilities(p.card).filter(x => !!(x.run && x.run.yard) === inYard))) {          // a Food's own ability is above (with Sam's discount)
       const c = actCost(g, p, ln.cost);
       const isWhat = (q, w) => /^(?:white|blue|black|red|green) creature$/.test(w) ? isCreaturePerm(q) && realColors(g, q.card).includes(w[0].toUpperCase() === 'B' && w[2] === 'u' ? 'U' : w[0].toUpperCase()) : w === 'legendary permanent' ? !!q.card.a.isLegendary : / or /.test(w) ? w.split(' or ').some(x => isWhat(q, singular(x))) : w === 'creature' ? isCreaturePerm(q) : w === 'artifact' ? q.card.a.isArtifact && !q.asLand : w === 'land' ? !!q.asLand : w === 'permanent' || w === 'nonland permanent' ? !q.asLand : matchesFilter(q.card, w);
@@ -16895,6 +16918,12 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function spend2(g, p, cost) { p.tapped = true; if (canPay(cost, allUnits(g)) && pay(g, cost) != null) return true; p.tapped = false; return false; }
   // Kumena: tap untapped Merfolk (they need not be able to attack) to draw cards, or to grow the whole tribe
+  function dermoCopy(g, p, ev) {          // NL-UW: Dermotaxi: until end of turn p is a copy of the imprinted card; it is also a Vehicle artifact (isArtifact, type line); eotCard puts the Vehicle back at the cleanup step
+    const im = p.imprinted; if (!im || p.eotCard || !g.battlefield.includes(p)) return;
+    const base = im.card, tl = String(base.type_line || '');
+    p.eotCard = p.card; p.card = Object.assign({}, base, { a: Object.assign({}, base.a, { isArtifact: true }), type_line: /\bArtifact\b/.test(tl) ? tl : 'Artifact ' + tl.replace(/( — .*)?$/, m => (m ? m + ' Vehicle' : ' — Vehicle')), uid: 'dermo:' + (base.uid || base.name) });
+    know(g, p.card); touch(g); ev.push({ type: 'note', text: `${p.eotCard.name} becomes a copy of ${base.name} until end of turn (it is also a Vehicle artifact)`, source: p });
+  }
   function kumenaUse(g, ev) {
     const k = (tableHas(g, 'kumena') ? g.battlefield.find(q => q.card.a.kumena) : undefined);
     if (!k || g.dry) return;
