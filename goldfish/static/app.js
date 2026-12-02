@@ -947,6 +947,12 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     keepData(); loadDeck();
     return true;
   }
+  // Mana Pool's add-deck link: the list as "4 Name" lines ("(SET) 123" written as "[SET] 123"), base64url-encoded, then the affiliate ref.
+  function manaPoolBuyUrl(text) {
+    const lines = String(text).split(/\r?\n/).map(l => l.trim()).filter(l => /^\d+x?\s+\S/.test(l))
+      .map(l => l.replace(/^(\d+)x?\s+/, '$1 ').replace(/\(([A-Za-z0-9]+)\)\s*([A-Za-z0-9★]+)/, '[$1] $2'));
+    return AFFILIATE.manapool('https://manapool.com/add-deck?deck=' + b64u(new TextEncoder().encode(lines.join('\n'))));
+  }
   async function shareDeck(name, text) {
     const url = await deckLink(name, text);
     if (navigator.share && /iPhone|iPad|Android/i.test(navigator.userAgent)) { try { await navigator.share({ title: name + ' · ICEYfish deck', url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -1019,6 +1025,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
         catch (e) { $('#deckText').value = all[name]; toast('Could not use the clipboard, so the list was put in the box instead'); closeManager(); }
       }, 'Copy the decklist text');
       btn('Share link', 'ghost', () => shareDeck(name, all[name]), 'A link that adds this deck to anyone\'s saved decks when they open it');
+      btn('Buy on Mana Pool', 'ghost', () => window.open(manaPoolBuyUrl(all[name]), '_blank', 'noopener'), 'Opens Mana Pool with every card of this list ready to add to the cart');
       btn('Export', 'ghost', () => download(fileSafe(name) + '.txt', all[name]), 'Download as a .txt file');
       btn('Delete', 'ghost danger', () => {
         if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
@@ -1880,7 +1887,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // The Mana Pool referral code is not kept in the repository: the deploy fills in MANAPOOL_REF from a secret.
   // While it is still the placeholder, Mana Pool links go out without a ref.
   const MANAPOOL_REF = '__MANAPOOL_REF__';
-  const AFFILIATE = { tcgplayer: u => u, manapool: u => (/^MP-[A-Za-z0-9]+$/.test(MANAPOOL_REF) ? u + (u.includes('?') ? '&' : '?') + 'ref=' + enc(MANAPOOL_REF) : u) };
+  const AFFILIATE = { tcgplayer: u => u, manapool: u => (MANAPOOL_REF !== '__MANAPOOL_REF__' && /^[A-Za-z0-9_-]+$/.test(MANAPOOL_REF) ? u + (u.includes('?') ? '&' : '?') + 'ref=' + enc(MANAPOOL_REF) : u) };
   const slugOf = n => n.toLowerCase().replace(/\s*\/\/.*$/, '').replace(/['’,.:!?"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const SHOPS = [
     ['tcgplayer', 'TCGplayer', (c, p) => p && p.tcg ? `https://www.tcgplayer.com/product/${p.tcg}` : `https://www.tcgplayer.com/search/magic/product?productLineName=magic&q=${enc(c.name)}`],
