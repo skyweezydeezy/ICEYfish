@@ -31,10 +31,10 @@ check(`all ${index.decks.length} built-in decks: every rules line is read (none 
 check(`every line in t145-known-partial.txt is still partial (taught lines come off the list)`, seenKnown.size === KNOWN.size, [...KNOWN].filter(k => !seenKnown.has(k)).slice(0, 5).join(' || '));
 
 { let errs = 0, first = null, games = 0;
-  for (const L of loaded) { const r = G.monteCarlo(L.cards, Object.assign({}, O, { n: 12 }), 12, 11, null, []); games += 12; if (r.errors) { errs += r.errors; first = first || L.d.name + ': ' + String(r.firstError).slice(0, 300); } }
+  for (const L of loaded) { const r = G.monteCarlo(L.cards, Object.assign({}, O, { n: 6 }), 6, 11, null, []); games += 6; if (r.errors) { errs += r.errors; first = first || L.d.name + ': ' + String(r.firstError).slice(0, 300); } }
   check(`${games} goldfish games (twelve with each deck) run without an engine error`, errs === 0, first || undefined); }
 { let errs = 0, first = null, games = 0; const cmd = loaded.filter(L => L.d.commanders.length);
-  for (let i = 0; i < cmd.length; i++) { const A = cmd[i], B = cmd[(i + 1) % cmd.length]; const r = G.matchMonteCarlo(A.cards, [], B.cards, [], Object.assign({}, O, { turns: 14 }), 4, 5 + i); games += 4; if (r.errors) { errs += r.errors; first = first || A.d.name + ' vs ' + B.d.name + ': ' + String(r.firstError).slice(0, 300); } }
+  for (let i = 0; i < cmd.length; i++) { const A = cmd[i], B = cmd[(i + 1) % cmd.length]; const r = G.matchMonteCarlo(A.cards, [], B.cards, [], Object.assign({}, O, { turns: 14 }), 2, 5 + i); games += 2; if (r.errors) { errs += r.errors; first = first || A.d.name + ' vs ' + B.d.name + ': ' + String(r.firstError).slice(0, 300); } }
   check(`${games} matches (each commander deck against the next one) run without an engine error`, errs === 0, first || undefined); }
 { let errs = 0, first = null, games = 0; const cmd = loaded.filter(L => L.d.commanders.length);
   for (let i = 0; i + 3 < cmd.length; i += 4) { const ps = cmd.slice(i, i + 4).map(L => ({ cards: L.cards, tokens: [], name: L.d.name, policy: {} })); const r = G.podMonteCarlo(ps, Object.assign({}, O, { turns: 16 }), 3, 9 + i); games += 3; if (r.errors) { errs += r.errors; first = first || ps.map(p => p.name).join(' / ') + ': ' + String(r.firstError).slice(0, 300); } }

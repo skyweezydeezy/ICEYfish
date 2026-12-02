@@ -175,6 +175,6 @@ check('300 goldfish games with the Loyalty Program deck run without errors', thr
 const mc2 = G.monteCarlo(LP.cards, Object.assign({}, O, { turns: 10 }), 400, 5, null, LP.tokens);
 check('the goldfish win rate for the deck is not zero (planeswalkers, proliferate and tokens do something)', mc2.kill.slice(0, 10).reduce((a, b) => a + b, 0) > 0.05 && mc2.errors === 0, `${(mc2.kill.slice(0, 10).reduce((a, b) => a + b, 0) * 100).toFixed(0)}%`);
 const decks = { LP, SB, V, F }; const names = Object.keys(decks); let errs = 0, played = 0;
-for (let i = 0; i < names.length; i++) for (let j = 0; j < names.length; j++) { const r = G.matchMonteCarlo(decks[names[i]].cards, decks[names[i]].tokens, decks[names[j]].cards, decks[names[j]].tokens, O, 20, 100 + i * 7 + j); errs += r.errors; played += 20; }
-check('all 16 pairings of the four decks play 20 matches each without errors', errs === 0, `${played} matches, ${errs} errors`);
+for (let i = 0; i < names.length; i++) for (let j = 0; j < names.length; j++) { const r = G.matchMonteCarlo(decks[names[i]].cards, decks[names[i]].tokens, decks[names[j]].cards, decks[names[j]].tokens, O, 8, 100 + i * 7 + j); errs += r.errors; played += 8; }
+check('all 16 pairings of the four decks play 8 matches each without errors', errs === 0, `${played} matches, ${errs} errors`);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

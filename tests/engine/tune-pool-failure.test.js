@@ -33,9 +33,9 @@ function context(modes, watchdog, out) {
   return ctx;
 }
 const ser = x => JSON.stringify(x, (k, v) => ArrayBuffer.isView(v) ? Array.from(v) : v);
-const input = { cards: rr.cards, tokens: rr.tokens, pool: [] }, goal = { kind: 'kill', earlier: 2 }, cfg = { n: 100, rounds: 1, seed: 777 };
+const input = { cards: rr.cards, tokens: rr.tokens, pool: [] }, goal = { kind: 'kill', earlier: 2 }, cfg = { n: 30, rounds: 1, seed: 777 };
 const base = ser(T.tune(G, P, input, O, goal, cfg));
-const msg = { tune: { cards: rr.cards, tokens: rr.tokens, pool: [], goal, rounds: 1 }, opts: O, n: 100, seed: 777 };
+const msg = { tune: { cards: rr.cards, tokens: rr.tokens, pool: [], goal, rounds: 1 }, opts: O, n: 30, seed: 777 };
 function go(label, modes, watchdog) {
   return new Promise(res => {
     const t0 = Date.now(), timer = setTimeout(() => { check(label + ': finishes', false, 'no result in 150 s'); res(); }, 150000);

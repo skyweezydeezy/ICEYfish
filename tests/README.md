@@ -4,7 +4,7 @@ Scenario tests for the simulation engine (`goldfish/static/sim.js`). They use a 
 (`fixtures/frodo-loaded.json` and `fixtures/veyran-loaded.json` and `fixtures/second-breakfast-loaded.json` and `fixtures/loyalty-program-loaded.json` and `fixtures/zul-ashur-loaded.json` and `fixtures/death-tax-loaded.json`, and others, real Scryfall data) so they run offline.
 
 ```
-node tests/run.js          # engine tests: no network; the files run side by side, one per processor (about 4 minutes on 4 processors)
+node tests/run.js          # engine tests: no network; the files run side by side, one per processor (about 11 minutes on 4 processors; the sample sizes of the search and compare tests are kept small, see the commit)
 node tests/run.js pod rules-batch29   # only the files whose names contain one of these;  --jobs 2 chooses how many at a time
 node tests/run.js --ui     # browser tests: needs `npm i playwright`, a Chromium, and internet (Scryfall); starts its own static server on :8800
 python tests/launch/test_launch.py   # launch tests: the self-updater and the local server; no internet (a local server plays GitHub)
