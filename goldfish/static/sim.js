@@ -9824,7 +9824,7 @@
         case 'sweepOpp': { if (!g.opp) break; let k = 0; for (const o of otherPlayers(g)) { const ts = o.battlefield.filter(q => q.card.a.isArtifact && !q.asLand && targetable(o, q) !== false && !indestructible(o, q)); ts.forEach(q => leavePerm(o, q, ev, 'graveyard')); flushLeaves(o, ev); k += ts.length; } ev.push({ type: 'note', text: `Destroyed each artifact they control (${k})`, source }); break; }          // Vandalblast overloaded
         case 'serenityYard': {          // NL-AC Angel of Serenity: the rest of "up to three other target creatures from the battlefield and/or creature cards from graveyards": creature cards in graveyards, returned to their owners' hands when it leaves
           if (lockRec || !source || !source.card || !source.card.a.linkReturn) break;
-          let left = 3 - (source.linked || []).length; if (left <= 0) break;
+          let left = 3 - (source.slotsUsed || 0); if (left <= 0) break;
           const pl = isPod(g) ? g.match.players.filter(Boolean) : [g, g.opp].filter(Boolean);
           const opts = []; for (const o of pl) for (const i of o.graveyard) if (i.card.a.isCreature) opts.push({ i, y: o });
           const val = x => (x.y === g ? -1 : reanimateValue(g, x.i));
@@ -20297,6 +20297,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (top && top.card.a.isPermanent && !H.dry) { H.library.shift(); enterWithTriggers(H, top, {}, ev); ev.push({ type: 'note', text: `${top.card.name} is put onto the battlefield`, source }); }
       return;
     }
+    if (source && source.card && source.card.a.linkReturn === 'hand' && f.how === 'exile') source.slotsUsed = (source.slotsUsed || 0) + 1;          // Angel of Serenity: every exiled target uses a slot, tokens and commanders included
     if (source && source.card && source.card.a.linkReturn && f.how === 'exile' && !t.token && t.inst && !t.card.commander) (source.linked = source.linked || []).push({ inst: t.inst, owner: t.owner || d, how: source.card.a.linkReturn });          // Oblivion Ring, Skyclave Apparition, Angel of Serenity: until it leaves
     if (source && source.card && source.card.a.karnLib && f.how === 'exile' && !t.token && t.inst && !t.card.commander && !g.dry) (source.karnExiled = source.karnExiled || []).push({ inst: t.inst, owner: t.owner || d });          // Karn Liberated -3: exiled with it
     if (f.thief && g._casting) g._casting.oppDrawOnLeave = true;          // Thief of Existence: when it leaves, the other player draws a card
@@ -21340,7 +21341,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const c = responseCards(d, null).filter(x => !x.card.a.stackOnly).sort((x, y) => (x.card.a.castMv || 0) - (y.card.a.castMv || 0))[0];
       if (c && respondWith(d, c, ev, inst) && ps.gone) return;
     }
-    const lethalFx = a.isInstantSorcery && a.spellFx.some(f => f.type === 'damage' && f.any && f.n >= d.life) && !(ps.lock && [...ps.lock.map.values()].some(v => v.t));          // NL-AC: lethal burn at my face: Angel's Grace in response (the autopilot, like a person)
+    const lethalFx = a.isInstantSorcery && a.spellFx.some(f => f.type === 'damage' && f.any && f.n >= d.life) && !(ps.lock && [...ps.lock.map.values()].some(v => v.t || v.none)) && !hexOn(d) && !vosHexed(d, g, inst);          // NL-AC: lethal burn at my face (not a creature, and not a no-target lock or a hexproof me; a pod's noncombat face damage hits every opponent, so in a pod I am hit too):  at my face: Angel's Grace in response (the autopilot, like a person)
     if (lethalFx && !d.lifeLock && d.graceSeq !== turnSeq(d)) { const gr = responseCards(d, null).find(x => x.card.a.prot === 'grace'); if (gr && respondWith(d, gr, ev, inst)) return; }
     const L = ps.lock && ps.lock.map.size === 1 ? [...ps.lock.map.entries()][0] : null;
     if (L && L[1].t && holderOf(g, L[1].t) === d && threat(d, g, L[1].t) >= 3) {          // their spell aims at something of mine that matters

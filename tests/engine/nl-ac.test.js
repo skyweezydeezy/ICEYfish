@@ -188,4 +188,30 @@ T("Cryptic Command: the bounce mode returns their permanent, the tap mode taps a
   check('one permanent of theirs went back to hand', [bo.w, bo.sa].filter(p => !alive(bo.s.b, p)).length === 1 && bo.s.b.hand.length >= 1, X.names(bo.s.b)); check('both their creatures are tapped', tp.w.tapped && tp.sa.tapped, [tp.w.tapped, tp.sa.tapped].join());
 });
 
+// ---- FIX-ACDH #1: Angel of Serenity: "up to three targets in all": exiled tokens use slots too
+T('Angel of Serenity: three exiled tokens use all three targets, so no graveyard card is exiled', () => {
+  const s = duel(); s.a.activeTurn = true; for (let k = 0; k < 3; k++) { const t = putOn(s.b, 'Shivan Dragon'); t.token = true; }
+  s.b.graveyard.push(inst(s.b, 'Serra Angel'), inst(s.b, 'Vampire Nighthawk'), inst(s.b, 'Shivan Dragon')); lands(s.a, 7, 'Plains');
+  const { ev } = X.cast(s.a, 'Angel of Serenity', true);
+  check('the three tokens are gone and the graveyard keeps all three cards', s.b.battlefield.filter(p => p.token).length === 0 && s.b.graveyard.length === 3 && s.b.exile.length === 0, 'bf ' + X.names(s.b) + ' yard ' + yard(s.b).join() + ' exile ' + s.b.exile.length + ' | ' + txt(ev).slice(0, 120));
+});
+T('Angel of Serenity: one token and a creature exiled leave exactly one graveyard slot', () => {
+  const s = duel(); s.a.activeTurn = true; const t = putOn(s.b, 'Shivan Dragon'); t.token = true; putOn(s.b, 'Grave Titan');
+  s.b.graveyard.push(inst(s.b, 'Serra Angel'), inst(s.b, 'Vampire Nighthawk'), inst(s.b, 'Bloodghast')); lands(s.a, 7, 'Plains');
+  X.cast(s.a, 'Angel of Serenity', true);
+  check('two removed from the table, exactly one card exiled from the graveyard', s.b.graveyard.length === 2 && s.b.exile.filter(c => !c.token).length === 2 /* Shivan Dragon + one yard card */, 'yard ' + yard(s.b).join() + ' exile ' + s.b.exile.map(c => c.card.name).join());
+});
+
+// ---- FIX-ACDH #2/#3: the autopilot casts Angel's Grace only when the burn is aimed at it
+const bolt3 = (loseTo) => { const [A, B, C] = pod(3); A.activeTurn = true; B.activeTurn = false; C.activeTurn = false; lands(A, 2, 'Mountain'); lands(B, 1, 'Plains'); B.life = 3; C.life = 2; B.hand.push(inst(B, "Angel's Grace"));
+  const bl = inst(A, 'Lightning Bolt'); A.hand.push(bl); const ev = D.resolveSync([A, B, C], 0, gs => G.castCard(gs[0], bl), q => (['target', 'counter', 'resolve', 'protect', 'instant'].includes(q.kind) ? 0 : undefined)) || []; return { A, B, C, ev }; };
+T("pod: a Bolt hits every other player (engine pod rule), so the responder at 3 life is hit and the autopilot's Angel's Grace is not wasted (FIX-ACDH #3 is not a defect)", () => {
+  const r = bolt3('B'); check("B cast Angel's Grace and is at 1", yard(r.B).includes("Angel's Grace") && r.B.life === 1 && r.C.dead, 'life ' + r.B.life + ' ' + txt(r.ev).slice(0, 160));
+});
+T("hexproof responder: a Bolt with no legal target does not make the autopilot cast Angel's Grace", () => {
+  const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 2, 'Mountain'); lands(s.b, 1, 'Plains'); s.b.life = 2; s.b.hand.push(inst(s.b, "Angel's Grace")); s.b.hexUntil = s.b.turn + 1;
+  const bl = inst(s.a, 'Lightning Bolt'); s.a.hand.push(bl); D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], bl), q => (['target', 'counter', 'resolve', 'protect', 'instant'].includes(q.kind) ? 0 : undefined));
+  check("Grace was not wasted on a Bolt that has no target", !yard(s.b).includes("Angel's Grace"), 'yard ' + yard(s.b).join());
+});
+
 X.done();
