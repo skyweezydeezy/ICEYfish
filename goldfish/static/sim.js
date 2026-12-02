@@ -736,9 +736,9 @@
     if (/return up to one target artifact, creature, or enchantment to its owner's hand/i.test(text)) fx.push({ type: 'bounce', what: 'nonland' });          // Teferi, Time Raveler
     // Interaction (used in mirror matches; inert against a goldfish): removal, bounce, burn at a creature, edicts, sweepers
     if (/^destroy up to two target artifacts and\/or enchantments\.?$/im.test(text)) { fx.push({ type: 'removal', how: 'destroy', what: 'artOrEnch' }); fx.push({ type: 'removal', how: 'destroy', what: 'artOrEnch' }); }          // CT54: Force of Vigor: two targets, each its own locked target (a target already taken is not picked twice)
-    if (!/^destroy up to two target artifacts and\/or enchantments\.?$/im.test(text) && (m = text.match(/\b(destroy|exile) (?:up to one |another )?target (nonland permanent|permanent|creature or planeswalker|creature or enchantment|artifact, enchantment, or nonbasic land|artifact or enchantment|artifact|enchantment|planeswalker|(?:(?:non-?[a-z]+,? (?:(?:and|or) )?)+|attacking |tapped )?creature)\b(?! you control)/i))) {
+    if (!/^destroy up to two target artifacts and\/or enchantments\.?$/im.test(text) && (m = text.match(/\b(destroy|exile) (?:up to one |another )?target (nonland permanent|permanent|creature or planeswalker|creature or enchantment|artifact, enchantment, or nonbasic land|artifact, enchantment, or planeswalker|artifact or enchantment|artifact|enchantment|planeswalker|(?:(?:non-?[a-z]+,? (?:(?:and|or) )?)+|attacking |tapped )?creature)\b(?! you control)/i))) {
       const w = m[2].toLowerCase(), excl = /^non/.test(w) && /creature$/.test(w) ? parseExcl(w) : null;          // T-146: "nonblack", "nonartifact", "non-Vampire, non-Werewolf" creature: the colour / type exclusion is kept on the effect
-      const what = excl ? 'creature' : /nonland/.test(w) ? 'nonland' : w === 'permanent' ? 'permanent' : /creature or planeswalker/.test(w) ? 'creatureOrPw' : /creature or enchantment/.test(w) ? 'creatureOrEnch' : /nonbasic land/.test(w) ? 'artEnchNbl' : /artifact or enchantment/.test(w) ? 'artOrEnch' : w === 'artifact' ? 'artifact' : w === 'enchantment' ? 'enchantment' : w === 'planeswalker' ? 'planeswalker' : 'creature';
+      const what = excl ? 'creature' : /nonland/.test(w) ? 'nonland' : w === 'permanent' ? 'permanent' : /creature or planeswalker/.test(w) ? 'creatureOrPw' : /creature or enchantment/.test(w) ? 'creatureOrEnch' : /nonbasic land/.test(w) ? 'artEnchNbl' : /artifact, enchantment, or planeswalker/.test(w) ? 'artEnchPw' : /artifact or enchantment/.test(w) ? 'artOrEnch' : w === 'artifact' ? 'artifact' : w === 'enchantment' ? 'enchantment' : w === 'planeswalker' ? 'planeswalker' : 'creature';
       const rf = { type: 'removal', how: m[1].toLowerCase(), what };
       if (excl) rf.excl = excl;
       if (/^tapped /.test(w)) rf.tapped = true;          // CT51: Seal Away: only a tapped creature is a target
@@ -1109,7 +1109,7 @@
       curGid = null;
     };
     let olRec = null, olFrom = 0;          // Oracle log: the effects each line adds to a.spellFx are tagged with the line (f.ol), so the log can print 'Oracle: <line> -> <result>'
-    const olTagPrev = () => { if (olRec) { for (let k = olFrom; k < a.spellFx.length; k++) { const f = a.spellFx[k]; if (f && f.ol == null) Object.defineProperty(f, 'ol', { value: olRec.text, enumerable: false, writable: true, configurable: true }); } olRec = null; } };
+    const olTagPrev = () => { if (olRec) { for (let k = olFrom; k < a.spellFx.length; k++) { const f = a.spellFx[k]; if (f && f.ol == null) Object.defineProperty(f, 'ol', { value: olRec.text, enumerable: false, writable: true, configurable: true }); if (f && f.half == null) Object.defineProperty(f, 'half', { value: half, enumerable: false, writable: true, configurable: true }); } olRec = null; } };
     for (const rawIn of lines) {
       olTagPrev();
       let raw = rawIn, gid = null; const mk = raw.indexOf('\u2063'); if (mk >= 0) { gid = raw.slice(mk + 1); raw = raw.slice(0, mk); }
@@ -3184,7 +3184,7 @@
           else if (/^destroy target artifact you don't control\./im.test(text)) { a.overload = { cost: parseCost(mk[1]), fx: [{ type: 'sweepOpp', what: 'artifact' }] }; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }          // Vandalblast (T-100 slice 3)
           else if (/^~ deals (\d+) damage to target creature you don't control\./im.test(text) && (text.match(/^~ deals (\d+) damage to target creature you don't control\./im))) { a.overload = { cost: parseCost(mk[1]), fx: [{ type: 'oppDmgAll', n: +text.match(/^~ deals (\d+) damage/im)[1] }] }; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }          // CT51: Electrickery: overloaded, each creature you don't control
           else if (/^return target nonland permanent you don't control to its owner's hand/im.test(text)) { a.overload = { cost: parseCost(mk[1]), fx: [{ type: 'bounceAll', what: 'nonland' }] }; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }          // Cyclonic Rift: every nonland permanent you don't control
-          else if (/^target creature you control gains protection from each color until end of turn/im.test(text)) { a.overloadProt = parseCost(mk[1]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }          // Eldritch Immunity: all your creatures, as an answer
+          else if (/^target creature you control gains protection from each color until end of turn/im.test(text)) { a.overloadProt = parseCost(mk[1]); a.overload = { cost: parseCost(mk[1]), fx: [{ type: 'protAllMine' }] }; rec.status = 'ok'; }          // Eldritch Immunity: all your creatures, as an answer
           else if (/^exile target creature you don't control\.[^\n]*\nfor each creature exiled this way, its controller searches/im.test(text) || /^exile target creature you don't control\. for each creature exiled/im.test(text)) { a.overload = { cost: parseCost(mk[1]), fx: [{ type: 'exileAllOpp', ramp: { tapped: true } }] }; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }          // Winds of Abandon (CT49): each creature you don't control, each controller searches a basic land for each
           else if (/you don't control|destroy target (?:creature|land)|goad|protection from/i.test(text)) { rec.status = 'neutral'; rec.tag = 'opp'; }
           continue;
@@ -4784,6 +4784,13 @@
     a.loyalty = parseInt(card.loyalty, 10) || 0;
 
     analyzeAbilities(card, a);
+    if (card.layout === 'split' && !a.aftermath && !a.spree && Array.isArray(card.faces) && card.faces.length === 2 && a.isInstantSorcery) {          // NL-DH: a split card is cast as ONE half (CR 708.4): its two halves are modes with their own costs, exactly one is paid for (spree machinery, splitCard stops more being added)
+      const hc = card.faces.map(f => parseCost(f.mana_cost || '')), halves = [1, 2].map(h => a.spellFx.filter(f => f.half === h));
+      if (hc.every(c => !c.x && !c.phy && !c.h2) && halves.every(h => h.length) && a.spellFx.every(f => f.half === 1 || f.half === 2)) {
+        a.spree = card.faces.map((f, i) => ({ cost: hc[i], fx: halves[i], text: f.name + ': ' + String(f.oracle_text || '').replace(/\s*\n\s*/g, ' ') }));
+        a.spellFx = [{ type: 'spree', modes: a.spree }]; a.splitCard = true; a.cost = parseCost(''); a.castMv = Math.min(...hc.map(c => c.generic + c.pips.length));
+      }
+    }
 
     a.mdfcLand = !a.isLand && card.layout === 'modal_dfc' && card.faces && card.faces[1] && /\bLand\b/.test(card.faces[1].type_line || '');
     if (a.mdfcLand) {
@@ -9761,6 +9768,7 @@
           let cols = COLORS.slice();
           if (!f.each) { const sc = ps && ps.inst ? colorsOf(ps.caster, ps.inst.card) : []; let col = sc[0] || (g.opp && bestOppCreature(g) ? colorsOf(g.opp, bestOppCreature(g).card)[0] : null) || 'B'; if (g.ask && !g.dry) col = decide(g, { kind: 'color', basic: true, options: COLORS, def: col, source }) || col; cols = [col]; }
           t.protColors = new Set([...(t.protColors || []), ...cols]); touch(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${t.card.name} gains protection from ${f.each ? 'each color' : cols[0]} until end of turn`, source }); break; }
+        case 'protAllMine': { let k = 0; for (const q of g.battlefield) if (isCreaturePerm(q) && !q.phased) { q.protColors = new Set(COLORS); k++; } touch(g); ev.push({ type: 'note', text: `${source ? source.card.name : (g.lastCast ? g.lastCast.card.name : 'Eldritch Immunity')}, overloaded: ${k} creature${k === 1 ? '' : 's'} you control gain${k === 1 ? 's' : ''} protection from each color until end of turn`, source }); break; }          // Eldritch Immunity, overload: each creature you control
         case 'royalTreat': { const t = ownCreatureT(g, bestCreature(g), 'pump', source, ev); if (t) royalTreat(g, t, ev, source); break; }          // Royal Treatment
         case 'veil': { if (f.summer) { if (otherPlayers(g).some(o => o.castColsSeq === turnSeq(g) && o.castCols && (o.castCols.has('U') || o.castCols.has('B')))) draw(g, 1, ev); g.vosSeq = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Veil of Summer'}: your spells can't be countered, and you and your permanents have hexproof from blue and from black, this turn`, source }); }
           g.veilSeq = turnSeq(g); ev.push({ type: 'note', text: `Autumn's Veil: your spells can't be countered by blue or black spells, and your creatures can't be targeted by them, this turn`, source }); break; }
@@ -15050,7 +15058,7 @@
     const can = a.spree.filter(m => canPay(plus(m), un)); if (can.length < 2) return;
     effectiveCost(g, inst); const def = a.spree[inst._spree - 1];
     const opts = can.map(m => ({ mode: m.fx, text: m.text, cost: m.cost, m }));
-    const pick = decide(g, { kind: 'mode', spree: 'first', options: opts, def: opts.find(o => o.m === def) || opts[0], source: { card: inst.card } });
+    const pick = decide(g, { kind: 'mode', spree: 'first', split: !!a.splitCard, options: opts, def: opts.find(o => o.m === def) || opts[0], source: { card: inst.card } });
     if (pick && pick.m) inst._spreeWant = a.spree.indexOf(pick.m) + 1;
   }
   function castCard0(g, inst, force) {
@@ -15207,7 +15215,7 @@
     if (n != null && inst._defiler && !g.dry) { g.life -= 2 * inst._defiler; ev.push({ type: 'note', text: `Paid ${2 * inst._defiler} life: ${inst.card.name} costs less` }); inst._defiler = 0; checkDeath(g, ev); }
     if (n != null && inst.card.a.spree) {                                                                  // spree: the mode already paid for, then any others worth it that the rest of your mana covers
       const all = inst.card.a.spree, chosen = inst._spree > 0 ? [inst._spree - 1] : [];
-      if (!g.dry && chosen.length && !inst.card.a.tiered && g.ask) {          // a person adds modes one at a time while they can pay; the autopilot's next mode is the default
+      if (!g.dry && chosen.length && !inst.card.a.tiered && !inst.card.a.splitCard && g.ask) {          // a person adds modes one at a time while they can pay; the autopilot's next mode is the default
         for (let k = 0; k < all.length; k++) {
           const rest = all.filter((m, ix) => !chosen.includes(ix) && canPay(m.cost, allUnits(g))); if (!rest.length) break;
           const auto = spreeModes(g, inst.card.a).find(m => rest.includes(m)) || null, opts = rest.map(m => ({ mode: m.fx, text: m.text, cost: m.cost, m }));
@@ -15215,9 +15223,9 @@
           if (!pick || !pick.m || pay(g, pick.m.cost) == null) break;
           chosen.push(all.indexOf(pick.m));
         }
-      } else if (!g.dry && chosen.length && !inst.card.a.tiered) for (const m of spreeModes(g, inst.card.a)) { const ix = all.indexOf(m); if (chosen.includes(ix) || !canPay(m.cost, allUnits(g)) || pay(g, m.cost) == null) continue; chosen.push(ix); }
+      } else if (!g.dry && chosen.length && !inst.card.a.tiered && !inst.card.a.splitCard) for (const m of spreeModes(g, inst.card.a)) { const ix = all.indexOf(m); if (chosen.includes(ix) || !canPay(m.cost, allUnits(g)) || pay(g, m.cost) == null) continue; chosen.push(ix); }
       inst.spreeModes = chosen; inst._spreeWant = 0;
-      if (!g.dry && chosen.length) ev.push({ type: 'note', text: `${inst.card.a.tiered ? 'Tiered' : 'Spree'}: ${chosen.map(ix => all[ix].text.replace(/\.$/, '')).join('; ')}` });
+      if (!g.dry && chosen.length) ev.push({ type: 'note', text: `${inst.card.a.tiered ? 'Tiered' : inst.card.a.splitCard ? 'Split card' : 'Spree'}: ${chosen.map(ix => all[ix].text.replace(/\.$/, '')).join('; ')}` });
     }
     if (n != null && inst._krrik && !g.dry) { g.life -= 2 * inst._krrik; ev.push({ type: 'note', text: `K'rrik: paid ${2 * inst._krrik} life instead of {B}` }); inst._krrik = 0; checkDeath(g, ev); }
     if (n != null && inst.card.a.offspring && !inst.freeCast && !g.dry && canPay(inst.card.a.offspring, allUnits(g))) { pay(g, inst.card.a.offspring); inst.offspringPaid = true; }          // offspring: a 1/1 token copy
@@ -15627,6 +15635,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     'basic land': (g, o, q) => !!q.asLand && isBasicLand(q),          // CT48: Earthcraft
     'attacking creature': (g, o, q) => isCreaturePerm(q) && !!q.attacking,          // CT48: Maze of Ith, Reconnaissance
     artOrEnch: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment),
+    artEnchPw: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment || q.card.a.isPlaneswalker),          // NL-DH: Fracture ("artifact, enchantment, or planeswalker" used to read as an artifact only)
     artEnchNbl: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment || (q.asLand && !isBasicLand(q))),          // CT51: Boseiju, Who Endures
     creatureOrEnch: (g, o, q) => isCreaturePerm(q) || !!q.card.a.isEnchantment,          // CT51: Mortify, Feed the Swarm          // CT48: Devout Chaplain ("exile target artifact or enchantment")
   };
@@ -20113,7 +20122,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const a = p.card.a;
       const ok = f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : f.what === 'nonland' ? !p.asLand
         : f.what === 'artifact' ? a.isArtifact : f.what === 'enchantment' ? a.isEnchantment : f.what === 'planeswalker' ? a.isPlaneswalker
-        : f.what === 'creatureOrPw' ? (isCreaturePerm(p) || a.isPlaneswalker) : f.what === 'creatureOrEnch' ? (isCreaturePerm(p) || a.isEnchantment) : f.what === 'artEnchNbl' ? (a.isArtifact || a.isEnchantment || (p.asLand && !isBasicLand(p))) : f.what === 'artOrEnch' ? (a.isArtifact || a.isEnchantment) : false;
+        : f.what === 'creatureOrPw' ? (isCreaturePerm(p) || a.isPlaneswalker) : f.what === 'creatureOrEnch' ? (isCreaturePerm(p) || a.isEnchantment) : f.what === 'artEnchNbl' ? (a.isArtifact || a.isEnchantment || (p.asLand && !isBasicLand(p))) : f.what === 'artOrEnch' ? (a.isArtifact || a.isEnchantment) : f.what === 'artEnchPw' ? (a.isArtifact || a.isEnchantment || a.isPlaneswalker) : false;
       if (!ok || (!f.noTarget && !targetable(d, p))) continue;          // Council's Judgment does not target
       if (f.color && !realColors(g, p.card).includes(f.color)) continue;           // Pyroblast: only blue permanents
       if (f.multi && colorsOf(d, p.card).length < 2) continue;          // Null Elemental Blast: multicolored
