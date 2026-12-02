@@ -4146,6 +4146,7 @@
       {
         const bl = line.replace(/^•\s*/, '');
         let bm;
+        if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /target creature gets \+3\/-3 until end of turn/i.test(text)) { a.spellFx.push({ type: 'eldraziConf' }); a.eldConf = true; rec.status = 'ok'; continue; }          // WK-DG Eldrazi Confluence: its own three modes (+3/-3, blink, Eldrazi Scion), not Fiery Confluence's
         if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line)) { a.spellFx.push({ type: 'confluence' }); a.confluence = true; rec.status = 'ok'; continue; }          // Fiery Confluence
         if (a.confluence && /^(~ deals \d+ damage to each (creature|opponent)|destroy target artifact)/i.test(bl)) { rec.status = 'ok'; continue; }
         if (/^choose one\. if you control a commander as you cast ~, you may choose both instead/i.test(line)) { a.jeska = true; rec.status = 'ok'; continue; }          // Jeska's Will
@@ -4597,6 +4598,11 @@
     // CT54: the exile-a-card cost of a non-counter spell (Pyrokinesis, Snapback, Force of Vigor) is built for a person too (altWays, personAlt): the hand menu lights the card, the cast asks which card to exile; these lines no longer read partial
     olTagPrev();
     mergeModal();
+    if (a.eldConf) {          // WK-DG: the three bullet lines were read as plain effects; they are the modes of one 'eldraziConf' effect
+      const shr = a.spellFx.find(f => f.type === 'shrinkOne'), tok = a.spellFx.find(f => f.type === 'token');
+      const ec = a.spellFx.find(f => f.type === 'eldraziConf'); ec.shrink = shr; ec.token = tok; a.spellFx = [ec];
+      for (const r of a.coverage) if (/^• /.test(r.text)) { r.status = 'ok'; delete r.tag; delete r.mirror; }
+    }
     a.watch = a.triggers.some(t => t.kinds.some(k => k === 'landfall' || k === 'tokenEnter' || k === 'permEtb' || k === 'countersPut'));
     // lifeWatch: pays off for EVERY point of life you gain (Sanguine Bond, Treebeard). lifeThreshold: only needs N life once a turn (Frodo: 3).
     a.lifeWatch = a.triggers.some(t => t.kinds.includes('lifeGain'));
@@ -12120,6 +12126,29 @@
           for (let i = 0; i < best.ar; i++) applyEffects(g, [{ type: 'removal', how: 'destroy', what: 'artifact' }], source, ev, null);
           if (best.face) damageOpp(g, best.face * 2, ev, source);
           ev.push({ type: 'note', text: `Fiery Confluence: ${best.k}× 1 damage to each creature, ${best.ar}× destroy an artifact, ${best.face}× 2 damage to each opponent`, source });
+          break;
+        }
+        case 'eldraziConf': {          // WK-DG Eldrazi Confluence: choose three modes (the same one may repeat): +3/-3 to a creature, blink a nonland permanent (it returns tapped), a 1/1 Eldrazi Scion; each is chosen with the board as it is then
+          const opp = g.opp, killable = () => opp ? opp.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(opp, q) && !q.protColors && toughnessOf(opp, q) - (q.dmg || 0) <= 3).sort((x, y) => creatureValue(opp, y) - creatureValue(opp, x)) : [];
+          const theirTok = () => opp ? opp.battlefield.filter(q => q.token && !q.asLand && !q.phased && targetable(opp, q)).sort((x, y) => threat(opp, g, y) - threat(opp, g, x)) : [];
+          const mineEtb = () => g.battlefield.filter(q => !q.token && !q.asLand && q.inst && !q.phased && q.card.a.triggers.some(t => t.kinds.includes('etb')) && !hasKw(g, q, 'shroud'));
+          const mo = [{ mode: 'shrink', text: 'Target creature gets +3/-3 until end of turn' }, { mode: 'blink', text: 'Exile target nonland permanent, then return it to the battlefield tapped under its owner\'s control' }, { mode: 'scion', text: 'Create a 1/1 colorless Eldrazi Scion creature token with "Sacrifice this token: Add {C}."' }];
+          for (let i = 0; i < 3; i++) {
+            const k = killable()[0], tk = theirTok()[0], me = mineEtb()[0];
+            const vs = { shrink: k ? creatureValue(opp, k) : -1, blink: Math.max(tk ? creatureValue(opp, tk) : -1, me ? 2 : -1), scion: 1.5 };
+            let m = Object.keys(vs).sort((x, y) => vs[y] - vs[x])[0];
+            if (g.ask && !g.dry) { const dm = mo.find(x => x.mode === m), pk = decide(g, { kind: 'mode', what: 'confluence', options: mo, def: dm, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); m = pk && pk.mode ? pk.mode : m; }
+            if (m === 'shrink') { applyEffects(g, [f.shrink], source, ev, null); continue; }
+            if (m === 'scion') { applyEffects(g, [f.token], source, ev, null); continue; }
+            const pool = [g].concat(otherPlayers(g)).flatMap(o => o.battlefield.filter(q => !q.asLand && !q.phased && q.inst && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q))).map(q => ({ o, q })));
+            let c = tk ? { o: opp, q: tk } : me ? { o: g, q: me } : null;
+            if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'flicker', options: pool.map(x => x.q), def: c ? c.q : null, source }); c = pk ? pool.find(x => x.q === pk) || c : c; }
+            if (!c || (c.o !== g && answered(g, c.q, 'exile', source, ev))) continue;
+            const was = c.q; removePerm(c.o, was);
+            if (was.token) { ev.push({ type: 'note', text: `${was.card.name} (a token) is exiled and does not return`, source }); continue; }
+            const np = enterWithTriggers(c.o, was.inst, {}, ev); if (c.o.battlefield.includes(np)) np.tapped = true;
+            ev.push({ type: 'note', text: `${was.card.name} is exiled and returns tapped under its owner's control`, source });
+          }
           break;
         }
         case 'mastery': for (let k = 0; k < (f.all ? 20 : 1); k++) { const t = masteryTarget(g); if (!t) break; g.graveyard.splice(g.graveyard.indexOf(t), 1); g.exile.push(t); ev.push({ type: 'note', text: `Copy of ${t.card.name} cast for free` }); copySpell(g, t, ev, 1); } break;          // overloaded: every one
