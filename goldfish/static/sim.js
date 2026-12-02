@@ -736,15 +736,17 @@
     if (/return up to one target artifact, creature, or enchantment to its owner's hand/i.test(text)) fx.push({ type: 'bounce', what: 'nonland' });          // Teferi, Time Raveler
     // Interaction (used in mirror matches; inert against a goldfish): removal, bounce, burn at a creature, edicts, sweepers
     if (/^destroy up to two target artifacts and\/or enchantments\.?$/im.test(text)) { fx.push({ type: 'removal', how: 'destroy', what: 'artOrEnch' }); fx.push({ type: 'removal', how: 'destroy', what: 'artOrEnch' }); }          // CT54: Force of Vigor: two targets, each its own locked target (a target already taken is not picked twice)
-    if (!/^destroy up to two target artifacts and\/or enchantments\.?$/im.test(text) && (m = text.match(/\b(destroy|exile) (?:up to one |another )?target (nonland permanent|permanent|creature or planeswalker|creature or enchantment|artifact, creature, or enchantment|artifact, enchantment, or nonbasic land|artifact, enchantment, or planeswalker|artifact or enchantment|artifact|enchantment|planeswalker|(?:(?:non-?[a-z]+,? (?:(?:and|or) )?)+|attacking |tapped )?creature)\b(?! you control)/i))) {
+    if (!/^destroy up to two target artifacts and\/or enchantments\.?$/im.test(text) && (m = text.match(/\b(destroy|exile) (?:up to one |another )?target (nonland permanent|permanent that's one or more colors|permanent|creature or planeswalker|creature or enchantment|artifact, creature, or enchantment|artifact, enchantment, or nonbasic land|artifact, enchantment, or land|artifact, enchantment, or creature with flying|artifact, enchantment, or planeswalker|artifact or enchantment|artifact|enchantment|planeswalker|(?:(?:non-?[a-z]+,? (?:(?:and|or) )?)+|attacking |tapped )?creature)\b(?! you control)/i))) {
       const w = m[2].toLowerCase(), excl = /^non/.test(w) && /creature$/.test(w) ? parseExcl(w) : null;          // T-146: "nonblack", "nonartifact", "non-Vampire, non-Werewolf" creature: the colour / type exclusion is kept on the effect
-      const what = excl ? 'creature' : /nonland/.test(w) ? 'nonland' : w === 'permanent' ? 'permanent' : /creature or planeswalker/.test(w) ? 'creatureOrPw' : /creature or enchantment/.test(w) ? 'creatureOrEnch' : /artifact, creature, or enchantment/.test(w) ? 'artCreatEnch' : /nonbasic land/.test(w) ? 'artEnchNbl' : /artifact, enchantment, or planeswalker/.test(w) ? 'artEnchPw' : /artifact or enchantment/.test(w) ? 'artOrEnch' : w === 'artifact' ? 'artifact' : w === 'enchantment' ? 'enchantment' : w === 'planeswalker' ? 'planeswalker' : 'creature';
+      const what = excl ? 'creature' : /nonland/.test(w) ? 'nonland' : /^permanent/.test(w) ? 'permanent' : /creature or planeswalker/.test(w) ? 'creatureOrPw' : /creature or enchantment/.test(w) ? 'creatureOrEnch' : /artifact, creature, or enchantment/.test(w) ? 'artCreatEnch' : /nonbasic land/.test(w) ? 'artEnchNbl' : /or land$/.test(w) ? 'artEnchLand' : /creature with flying/.test(w) ? 'artEnchFlier' : /artifact, enchantment, or planeswalker/.test(w) ? 'artEnchPw' : /artifact or enchantment/.test(w) ? 'artOrEnch' : w === 'artifact' ? 'artifact' : w === 'enchantment' ? 'enchantment' : w === 'planeswalker' ? 'planeswalker' : 'creature';
       const rf = { type: 'removal', how: m[1].toLowerCase(), what };
       if (excl) rf.excl = excl;
+      if (/one or more colors/.test(w)) rf.colored = true;          // NL-UW: Ugin, the Ineffable -3: a colourless permanent is no legal target
       if (/^tapped /.test(w)) rf.tapped = true;          // CT51: Seal Away: only a tapped creature is a target
       { const tl = text.slice(m.index + m[0].length).replace(/^ (?:an opponent controls|you don't control|your opponents control)/i, ''); let qm;          // CT53: "target creature an opponent controls with mana value 3 or greater" (Elspeth, Storm Slayer)
                  // CT51: the condition after the target ("with total power and toughness 5 or less", "with mana value 4 or greater") is part of what can be targeted
         if ((qm = tl.match(/^ with total power and toughness (\d+) or less/i))) rf.totPT = +qm[1]; else if ((qm = tl.match(/^ with power or toughness (\d+) or less/i))) rf.powOrTou = +qm[1]; else if ((qm = tl.match(/^ with power (\d+) or greater/i))) rf.powerMin = +qm[1];
+        else if ((qm = tl.match(/^ with toughness (\d+) or greater/i))) rf.toughMin = +qm[1];          // NL-UW: Valorous Stance
         else if ((qm = tl.match(/^ with mana value (\d+|x) or less/i))) rf.mvMax = /x/i.test(qm[1]) ? 'X' : +qm[1]; else if ((qm = tl.match(/^ with mana value (\d+) or greater/i))) rf.mvMin = +qm[1]; }
       let gm = text.match(new RegExp('(?:its|that (?:creature|permanent)\'s|their) controller creates ' + NRE + ' (tapped )?(?:(\\d+|x)\\/(\\d+|x) )?([a-z ,]*?)((?:artifact |enchantment )*)creature tokens?(?: with ([a-z ,]+?))?(?=\\.|,|$)', 'i'));
       if (!gm && /(?:its|that (?:creature|permanent)'s|their) controller investigates/i.test(text)) rf.give = { type: 'token', n: 1, creature: false, artifact: true, name: 'Clue' };          // Fateful Absence
@@ -1820,6 +1822,7 @@
           if (/^whenever an opponent casts a noncreature spell with mana value less than ~'s power, draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['oppCast'], fx: [{ type: 'draw', n: 1 }], nonCreature: true, mvLessPower: true, text: raw }); MIRX(); continue; }          // Pollywog Prodigy
           if (/^whenever you tap ~ for mana, target opponent creates a 1\/1 colorless spirit creature token\.?$/i.test(line)) { a.orchard = true; MIRX(); continue; }          // Forbidden Orchard (pay)
           if (/^whenever an opponent searches their library, you gain 1 life and draw a card\.?$/i.test(line)) { a.archivist = true; MIRX(); continue; }          // Archivist of Oghma (searching)
+          if (/^when ~ enters, put x \+1\/\+1 counters on (?:him|~|it)\. then draw half x cards, rounded down\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'counters', kind: '+1/+1', n: 'X', scope: 'self', types: [] }, { type: 'draw', n: 'HALFXF' }], text: raw }); rec.status = 'ok'; continue; }          // NL-UW: Wan Shi Tong, Librarian (flash)
           if (/^whenever an opponent searches their library, put a \+1\/\+1 counter on ~ and draw a card\.?$/i.test(line)) { a.wanShi = true; MIRX(); continue; }          // Wan Shi Tong, Librarian (searching)
           if (/^when ~ enters, exile target card from a graveyard\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'yardExileOne' }], text: raw }); MIRX(); continue; }          // Soul-Guide Lantern
           if (/^\{t\}, sacrifice ~: exile each opponent's graveyard\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: true, sacSelf: true, autoGate: 'oppYardWorth', fx: [{ type: 'yardExileAll' }], text: raw }); MIRX(); continue; }          // Soul-Guide Lantern
@@ -2255,6 +2258,7 @@
         if ((bm = line.match(/^spells you cast with mana value (\d+) or greater have cascade\.?$/i))) { a.statics.grantCascade = { n: 1, kind: 'mv', min: +bm[1] }; rec.status = 'ok'; continue; }          // Imoti
         if (/^if a triggered ability of equipped creature triggers, that ability triggers an additional time\.?$/i.test(line)) { a.wizardStaff = true; rec.status = 'ok'; continue; }          // Wizard's Staff
         if (/^at the beginning of each player's upkeep, ~ deals 1 damage to them\.?$/i.test(line)) { a.roilingVortex = true; rec.status = 'ok'; continue; }          // Roiling Vortex
+        if (/^\{t\}, tap two untapped creatures you control: ~ becomes prepared\.?$/i.test(line)) { a.preparable = true; rec.status = 'ok'; continue; }          // NL-UW: Harmonized Trio (a seated person: the generic ability menu; the autopilot: deckAbilities)
         if (/^at the beginning of your end step, if two or more creatures died this turn, ~ becomes prepared\.?$/i.test(line)) { a.reprepare = 2; rec.status = 'ok'; continue; }          // Emeritus of Woe
         if (/^~ deals damage equal to the number of creatures you control to target creature or planeswalker\.?$/i.test(line)) { a.spellFx.push({ type: 'burnCreature', n: 'CREATURES' }); MIRE(); continue; }          // Kabira Takedown
         if (/^whenever a dinosaur you control is dealt damage, it deals that much damage to any target that isn't a dinosaur\.?$/i.test(line)) { a.wrathfulRaptors = true; rec.status = 'ok'; continue; }          // Wrathful Raptors
@@ -4160,7 +4164,7 @@
         if (a.isInstantSorcery && /^exile target card that's an instant or sorcery from your graveyard\. for each card exiled this way, copy it/i.test(line)) { a.spellFx.push({ type: 'mastery' }); rec.status = 'ok'; continue; }          // Mizzix's Mastery
         if (/^(~ )?costs \{1\} more to cast for each target beyond the first/i.test(line) || /^~ costs \{1\} more to cast for each target beyond the first/i.test(line)) { rec.status = 'ok'; continue; }           // Fireball (one target is all a goldfish needs)
         if ((bm = line.match(/^~ deals (\d+) damage divided as you choose among any number of target creatures/i))) { a.spellFx.push({ type: 'divideDamage', n: +bm[1] }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Pyrokinesis
-        if (/^look at target player's hand\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }                                                                              // Gitaxian Probe
+        if (/^look at target player's hand\.?$/i.test(line)) { a.spellFx.push({ type: 'lookHand' }); rec.status = 'ok'; continue; }          // NL-UW: Gitaxian Probe: you see their hand (the log names the cards); in a pod you choose the player
         if (/counter up to one target activated or triggered ability|^you may choose new targets for target spell or ability/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Tishana's Tidebinder, Deflecting Swat: need the stack
         if (/^this artifact doesn't untap during your untap step|^~ doesn't untap during your untap step/i.test(line)) { a.noUntap = true; rec.status = 'ok'; continue; }
         { const ut = line.match(/^at the beginning of your upkeep, sacrifice ~ unless you pay ((?:\{[WUBRGC0-9]\})+)/i); if (ut) { const pm = ut[1].match(/\{([^}]+)\}/g).map(x => x.slice(1, -1)); a.upkeepTax = { generic: pm.filter(x => /^\d+$/.test(x)).reduce((s, x) => s + +x, 0), pips: pm.filter(x => !/^\d+$/.test(x)).map(x => [x]), x: 0 }; rec.status = 'ok'; continue; } }          // Stasis
@@ -4168,6 +4172,8 @@
         if (/^at the beginning of your upkeep, you may pay \{4\}\. if you do, untap/i.test(line)) { a.vaultUntap = true; rec.status = 'ok'; continue; }          // Mana Vault
         if (/^at the beginning of your draw step, if ~ is tapped, it deals 1 damage to you/i.test(line)) { a.vaultDamage = true; rec.status = 'ok'; continue; }
         if (/^when ~ enters, you may exile a nonartifact, nonland card from your hand/i.test(line)) { a.imprint = 'mox'; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'imprint', kind: 'mox' }], text: raw }); rec.status = 'ok'; continue; }          // Chrome Mox
+        if (/^(?:imprint — )?as ~ enters, exile a creature card from a graveyard\.?$/i.test(line)) { a.imprint = 'dermo'; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'imprint', kind: 'dermo' }], text: raw }); rec.status = 'ok'; continue; }          // NL-UW: Dermotaxi (imprint a creature card from any graveyard)
+        if (/^tap two untapped creatures you control: until end of turn, ~ becomes a copy of the exiled card, except it's a vehicle artifact in addition to its other types\.?$/i.test(line)) { a.dermotaxi = true; rec.status = 'ok'; continue; }          // NL-UW: Dermotaxi (the menu entry is in abilityList, the autopilot in deckAbilities)
         if (/^when ~ enters, you may exile an instant card with mana value 2 or less from your hand/i.test(line)) { a.imprint = 'scepter'; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'imprint', kind: 'scepter' }], text: raw }); rec.status = 'ok'; continue; }          // Isochron Scepter
         if (/^\{2\}, \{T\}: you may copy the exiled card\. if you do, you may cast the copy without paying its mana cost/i.test(line)) { a.scepter = true; rec.status = 'ok'; continue; }
         if (/^when ~ enters, look at the top x cards of your library, where x is your devotion to blue/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'thassa' }], text: raw }); rec.status = 'ok'; continue; }          // Thassa's Oracle
@@ -7686,7 +7692,7 @@
     if (a.statics.taxNamed && !g.dry) { perm.named = fluteName(g, perm); if (g.ask) { const opts = fluteNames(g, perm), mo = opts.map(n => ({ mode: n, text: n })), pk = opts.length ? decide(g, { kind: 'mode', what: 'flute', options: mo, def: mo.find(o => o.mode === perm.named) || mo[0], source: perm }) : null; if (pk && pk.mode) perm.named = pk.mode; } if (perm.named) { g.needleSeen = true; ev.push({ type: 'note', text: `${inst.card.name} names ${perm.named}: spells with that name cost {3} more`, source: perm }); touch(g); } }          // CT50 Disruptor Flute
     else if ((a.abilStax === 'needle' || a.abilStax === 'revoker') && !g.dry) { perm.named = needleName(g, a.abilStax); if (g.ask && a.abilStax !== 'needle' || g.ask && a.abilStax === 'needle') { const nc = bothSides(g).filter(q => !q.token && !q.asLand && (q.card.a.isPlaneswalker || (q.card.a.activated || []).length || q.card.a.equip || (q.produce && !q.asLand)) && q !== perm); const seen = new Set(), opts = nc.filter(q => !seen.has(q.card.name) && seen.add(q.card.name)); if (opts.length) { const pk = decide(g, { kind: 'target', what: 'needle', options: opts, def: opts.find(q => q.card.name === perm.named) || opts[0], optional: true, source: perm }); perm.named = pk ? pk.card.name : null; } }          // a person names a card (the cards on the table with an ability)
       g.needleSeen = true; if (perm.named) ev.push({ type: 'note', text: `${inst.card.name} names ${perm.named}`, source: perm }); }          // Pithing Needle
-    if (a.ringProt && g.lastCast === inst && !g.dry && !o.silent) { g.protAll = true; ev.push({ type: 'note', text: `${a._name || inst.card.name}: you have protection from everything until your next turn`, source: perm }); }          // The One Ring                                 // a card of theirs you cast: you control it but don't own it (Don Andres)
+    if (a.ringProt && g.lastCast === inst && !g.dry && !o.silent) olRun(g, perm, 'When ~ enters, if you cast it, you gain protection from everything until your next turn.', ev, () => { g.protAll = true; ev.push({ type: 'note', text: `${a._name || inst.card.name}: you have protection from everything until your next turn`, source: perm }); });          // NL-UW: the Oracle log names the line          // The One Ring                                 // a card of theirs you cast: you control it but don't own it (Don Andres)
     if (a.allTribe && !g.dry) for (const q of g.battlefield) applyAllTribe(g, q);
     else if (!g.dry && isCreaturePerm(perm) && (tableHas(g, 'allTribe') && g.battlefield.some(q => q.card.a.allTribe))) applyAllTribe(g, perm);
     if (a.hostileAura && !g.dry) hostileAuraOn(g, perm, ev);          // Darksteel Mutation, Kenrith's Transformation, Imprisoned in the Moon: on the other player's best one
@@ -7951,7 +7957,7 @@
   }
   // In a pod a person chooses the opponent a triggered ability aims at ("target opponent", or "target player" when what it does is
   // done to an opponent: Bojuka Bog, the Desert lands' damage, a mill). The autopilot's pick is the player they are facing.
-  const HOSTILE_FX = new Set(['oppYard', 'millOpp', 'millTarget', 'oppDiscard', 'edict', 'chantCast']);
+  const HOSTILE_FX = new Set(['lookHand', 'oppYard', 'millOpp', 'millTarget', 'oppDiscard', 'edict', 'chantCast']);
   function trigOpp(g, trig) {
     if (!g.ask || g.dry || g._oppWas || !g.match || !isPod(g) || !trig.fx || !trig.fx.length) return null;
     const t = trig.text || '';
@@ -8275,6 +8281,10 @@
           stackRun(g, p, '{3}{R}{R}{R}{T}: ~ fights target creature. Deals damage to each opponent equal to that creature\'s power.', ev, e => { damageOpp(g, dmg, e, p, true); if (kill) { leavePerm(t.gg, t.q, e); flushLeaves(t.gg, e); } });
           return true;
         }
+      }
+      if (a.dermotaxi && p.imprinted && !p.eotCard && !g.combatDone && p.enteredTurn < g.turn && !g.dry && g.opp) {          // NL-UW: Dermotaxi: before combat, when the copy hits much harder than the two weakest creatures it taps (they stay home)
+        const free = g.battlefield.filter(q => q !== p && isCreaturePerm(q) && !q.tapped && !q.phased).sort((x, y) => powerOf(g, x) - powerOf(g, y)).slice(0, 2), cp = Math.max(0, +p.imprinted.card.a.power || 0);
+        if (free.length === 2 && cp >= powerOf(g, free[0]) + powerOf(g, free[1]) + 2) { free.forEach(q => { q.tapped = true; touch(g); tapEvent(g, q, ev); }); stackRun(g, p, "Tap two untapped creatures you control: Until end of turn, ~ becomes a copy of the exiled card, except it's a Vehicle artifact in addition to its other types.", ev, e => dermoCopy(g, p, e)); return true; }
       }
       if (p.prepared && a.prepSpell && a.prepSpell.fx.length) {                                              // a prepared creature: cast a copy of its spell (all spare mana into X)
         const c = a.prepSpell.cost, base = c.generic + c.pips.length, X = c.x ? Math.floor((units().length - base) / c.x) : 0;
@@ -8929,6 +8939,7 @@
       else if (n === 'METAL24') n = g.battlefield.filter(q => artOn(g, q)).length >= 3 ? 4 : 2;          // Galvanic Blast: metalcraft
       else if (n === 'SAMENAME') n = source ? g.battlefield.filter(q => q !== source && isCreaturePerm(q) && q.card.name === source.card.name).length : 0;          // Hare Apparent
       else if (n === 'POW2X') n = Math.max(0, Math.min(Math.pow(2, g.xValue || 1), g.library.length - 3));
+      else if (n === 'HALFXF') n = Math.floor((g.xValue || 0) / 2);          // NL-UW: Wan Shi Tong, Librarian: half X, rounded down
       else if (n === 'HALFX') n = Math.ceil((g.xValue === 0 ? 0 : g.xValue || 1) / 2);
       else if (n === 'TWOX') n = 2 * (g.xValue || 1);
       else if (n === 'OTHERMV') n = g.battlefield.reduce((t, q) => t + (q !== source && !q.token ? (q.card.a.mv || 0) : 0), 0);
@@ -11363,6 +11374,12 @@
           for (const o of f.each ? os : [os.includes(g.opp) ? g.opp : os[0]].filter(x => !x.protAll && !hexOn(x) && !vosHexed(x, g, source))) { if (f.random) discardRandom(o, n, ev, source ? source.card.name : 'Discard'); else for (let i = 0; i < n && o.hand.length; i++) discardWorst(o, ev); }
           break;
         }
+        case 'lookHand': {          // NL-UW: "Look at target player's hand" (Gitaxian Probe): you see the cards; the log of the player who looks names them, the other seats only see that the hand was looked at
+          const o = g.opp; if (!o || o === g || g.dry) break; if (o.protAll || bfInfo(o).playerHex) break;
+          const nm = o.hand.map(i => i.card.name);
+          g.handSeen = { of: o, turn: g.turn, names: nm };
+          ev.push({ type: 'note', text: `${source ? source.card.name : (g.lastCast ? g.lastCast.card.name : 'Look')}: looks at ${isPod(g) ? 'an opponent' : "the opponent"}'s hand: ${nm.length ? nm.join(', ') : 'no cards'}`, source, look: nm });
+          break; }
         case 'handPick': {          // T-145 Thoughtseize, Duress, Vendilion Clique: look at their hand, choose a card (nonland / noncreature, nonland), it is discarded (or goes to the bottom and they draw)
           const os = otherPlayers(g);
           if (!os.length) { if (!g.dry) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the opponent's hand is looked at`, source }); if (!f.bottom) ghostDiscards(g, 1, ev); } break; }
@@ -12119,7 +12136,7 @@
           if (pick.card.a.isCreature) { (fromTop ? g.library : g.hand).splice((fromTop ? g.library : g.hand).indexOf(pick), 1); enterWithTriggers(g, pick, {}, ev); ev.push({ type: 'note', text: `${pick.card.name} goes onto the battlefield`, source }); }
           break; }
         case 'lookTake': {                                                                                    // look at the top N cards, keep the best K, the rest go to the bottom
-          const top = g.library.splice(0, Math.min(f.look === 'LANDS' ? g.battlefield.filter(q => q.asLand).length : f.look === '2X' ? 2 * (g.xValue || 0) : f.look === 'XTAP' ? (g.xValue || 0) : f.look, g.library.length));          // rules batch 74: Consult the Star Charts (X = your lands)
+          const top = g.library.splice(0, Math.min(f.look === 'LANDS' ? g.battlefield.filter(q => q.asLand).length : f.look === '2X' ? 2 * (g.xValue || 0) : f.look === 'XTAP' ? (g.xValue || 0) : f.look === 'X' ? (g.xValue != null ? g.xValue : g.lastCast && g.lastCast.card.a.cost && g.lastCast.card.a.cost.x ? xOfInst(g.lastCast) : 0) : f.look, g.library.length));          // rules batch 74: Consult the Star Charts (X = your lands)
           const ctx = tutorContext(g), looked = top.slice();
           top.sort((x, y) => tutorScore(g, y, ctx) - tutorScore(g, x, ctx));
           const take = f.takeIfInstSorc && g.graveyard.some(i => /\bInstant\b/.test(i.card.type_line || '')) && g.graveyard.some(i => /\bSorcery\b/.test(i.card.type_line || '')) ? f.takeIfInstSorc : f.take === 'X' ? (g.xValue || 0) : f.take;          // Flow State: with an instant and a sorcery in your graveyard, two
@@ -12142,7 +12159,14 @@
           if (l) { leavePerm(g, l, ev, 'hand'); ev.push({ type: 'note', text: `${l.card.name} returns to your hand`, source }); }
           break;
         }
-        case 'imprint': if (f.kind === 'anvil') {          // Semblance Anvil: the nonland card whose type the rest of your spells share most, the cheapest of those
+        case 'imprint': if (f.kind === 'dermo') {          // NL-UW: Dermotaxi: exile a creature card from a graveyard (any player's): the autopilot takes the best creature, an opponent's first (it denies their reanimation); a person chooses
+          if (!source || g.dry) break; const pool = [g].concat(otherPlayers(g)).flatMap(o => o.graveyard.filter(i => i.card.a.isCreature).map(i => ({ o, i })));
+          if (!pool.length) { ev.push({ type: 'note', text: `${source.card.name}: no creature card in a graveyard to imprint`, source }); break; }
+          const rank = x => reanimateValue(g, x.i) + (x.o !== g ? 1 : 0); pool.sort((x, y) => rank(y) - rank(x));
+          let pk = pool[0]; if (g.ask) { const r = askImprint(g, source, pool.map(x => x.i), pk.i, 'a creature card from a graveyard', true); pk = pool.find(x => x.i === r) || pk; }          // mandatory (review #11): askImprint is told 'must', so no "Don't imprint" is offered
+          pk.o.graveyard.splice(pk.o.graveyard.indexOf(pk.i), 1); pk.o.exile.push(pk.i); source.imprinted = pk.i; touch(g);
+          ev.push({ type: 'note', text: `Imprint: ${source.card.name} exiles ${pk.i.card.name} from ${pk.o === g ? 'your' : "the opponent's"} graveyard`, source }); break;
+        } if (f.kind === 'anvil') {          // Semblance Anvil: the nonland card whose type the rest of your spells share most, the cheapest of those
           if (!source || g.dry) break; const tys = ['creature', 'artifact', 'enchantment', 'instant', 'sorcery', 'planeswalker'], pool = g.hand.filter(i => !i.card.a.isLand && !i.card.commander);
           const score = i => tys.filter(t => cardHasType(i.card, t)).reduce((s0, t) => s0 + g.hand.concat(g.library.slice(0, 20)).filter(j => j !== i && !j.card.a.isLand && cardHasType(j.card, t)).length, 0) - (i.card.a.mv || 0) * 0.3;
           const auto = pool.slice().sort((x, y) => score(y) - score(x))[0], pick = askImprint(g, source, g.hand.filter(i => !i.card.a.isLand), auto || null, 'a nonland card'); if (!pick) break;
@@ -15715,6 +15739,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     'attacking creature': (g, o, q) => isCreaturePerm(q) && !!q.attacking,          // CT48: Maze of Ith, Reconnaissance
     artOrEnch: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment),
     artEnchPw: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment || q.card.a.isPlaneswalker),          // NL-DH: Fracture ("artifact, enchantment, or planeswalker" used to read as an artifact only)
+    artEnchLand: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment || q.asLand),          // NL-UW: World Breaker
+    artEnchFlier: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment || (isCreaturePerm(q) && hasKw(o, q, 'flying'))),          // NL-UW: Vivien Reid -3
     artEnchNbl: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment || (q.asLand && !isBasicLand(q))),          // CT51: Boseiju, Who Endures
     artCreatEnch: (g, o, q) => isCreaturePerm(q) || !!(q.card.a.isArtifact || q.card.a.isEnchantment),          // NL-IN: March of Otherworldly Light
     creatureOrEnch: (g, o, q) => isCreaturePerm(q) || !!q.card.a.isEnchantment,          // CT51: Mortify, Feed the Swarm          // CT48: Devout Chaplain ("exile target artifact or enchantment")
@@ -15976,6 +16002,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const pump = (g, q, dp, dt, kws, unb) => { if (dp) q.eotP = (q.eotP || 0) + dp; if (dt) q.eotT = (q.eotT || 0) + dt; if (kws.length || unb) grantKw(g, q, [...kws, ...(unb ? ['unblockable'] : [])]); touch(g); };
     const pt = x => { const k = (x || '').match(/([+-]\d+)\/([+-]\d+)/); return k ? [+k[1], +k[2]] : [0, 0]; };
     if (/^untap ~$/i.test(t)) return (g, p) => { p.tapped = false; touch(g); };
+    if (/ becomes prepared$/i.test(t)) return (g, p, ev) => { if (!p.prepared) { p.prepared = true; ev.push({ type: 'note', text: `${p.card.name} becomes prepared: you may cast a copy of its spell`, source: p }); } };          // NL-UW: Harmonized Trio
     if (/^double the amount of each type of unspent mana you have$/i.test(t)) return (g, p, ev) => { const pool = g.floating.slice(); for (const u of pool) g.floating.push({ src: null, colors: u.colors, floating: true }); ev.push({ type: 'note', text: `${p.card.name}: doubles the unspent mana (${pool.length} -> ${pool.length * 2})`, source: p }); };          // rules batch 73: Doubling Cube (a person's ability; each unit in the pool is copied)
     if ((m = t.match(/^untap (?:another )?target (artifact creature|creature|artifact|permanent|land)$/i))) return (g, p, ev) => {
       const w = m[1].toLowerCase(), opts = g.battlefield.filter(q => q !== p && q.tapped && (w === 'permanent' || (w === 'artifact creature' ? isCreaturePerm(q) && q.card.a.isArtifact : w === 'creature' ? isCreaturePerm(q) : w === 'land' ? q.asLand : q.card.a.isArtifact)));
@@ -16092,7 +16119,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         else if ((k = part.match(/^sacrifice (a|an|another|two|three|four|five|six|seven|ten|\d+) (?:other )?([a-z]+(?: or [a-z]+| [a-z]+)?)$/i))) ln.sac = { n: /^(?:a|an|another)$/i.test(k[1]) ? 1 : num(k[1]) || ({ four: 4, five: 5, six: 6, seven: 7, ten: 10 })[k[1].toLowerCase()] || 1, other: /another|other/i.test(part), what: singular(k[2]).toLowerCase() };
         else if ((k = part.match(/^pay (\d+) life$/i))) ln.life += +k[1];
         else if ((k = part.match(/^discard (a|an|two) (creature |land )?cards?$/i))) ln.discard = { n: num(k[1]), what: (k[2] || '').trim().toLowerCase() };
-        else if ((k = part.match(/^tap (an|another|two|three|four|five|\d+) untapped ([a-z]+(?: [a-z]+)?) you control$/i))) ln.tapN = { n: /^an/i.test(k[1]) ? 1 : num(k[1]), other: /another/i.test(k[1]), what: singular(k[2]).toLowerCase() };
+        else if ((k = part.match(/^tap (an|another|two|three|four|five|\d+) untapped ([a-z]+(?: [a-z]+)?) you control$/i))) ln.tapN = { n: /^an/i.test(k[1]) ? 1 : num(k[1]), other: /another/i.test(k[1]) || ln.tap, what: singular(k[2]).toLowerCase() };
         else ok = false;
       }
       if (!ok) continue;
@@ -16391,6 +16418,24 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     // Any other "{cost}: effect" line of the card whose cost and effect the engine can read as written (the autopilot plays many of these
     // by its own special rules; a person just activates them). Costs: mana, {T}, remove +1/+1 counters from it, sacrifice it, pay life.
+    if (onBf && p.prepared && a.prepSpell && a.prepSpell.fx.length) {          // NL-UW: a prepared creature: you may cast a copy of its spell (CR: it is unprepared; an X spell gets the most X you can pay)
+      const c = a.prepSpell.cost, base = c.generic + c.pips.length, X = c.x ? Math.max(0, Math.floor((allUnits(g).length - base) / c.x)) : 0, full = { generic: c.generic + X * c.x, pips: c.pips, x: 0 };
+      add(`Cast a copy of its spell (${a.prepSpell.name || 'prepared'})`, c, c.x && X < 1 ? 'not enough mana' : payWhy(full), ev => {
+        if (pay(g, full) == null) return; p.prepared = false; const xp = g.xValue; g.xValue = c.x ? X : null;
+        try { resolveAs(ev, `Cast a copy of ${p.card.name}'s prepared spell.`, e => { g.xValue = c.x ? X : null; try { applyEffects(g, a.prepSpell.fx, p, e, null); } finally { g.xValue = xp; } }); } finally { g.xValue = xp; }
+        ev.push({ type: 'note', text: `${p.card.name}: casts a copy of its prepared spell${c.x ? ' with X = ' + X : ''}`, source: p });
+      });
+    }
+    if (onBf && a.dermotaxi) {          // NL-UW: Dermotaxi: tap two untapped creatures you control: until end of turn it becomes a copy of the exiled card (and is a Vehicle artifact as well)
+      const im = p.imprinted, pool = g.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && !q.phased);
+      add('Become a copy of the exiled card', 'Tap two untapped creatures you control', !im ? 'nothing is exiled with it' : p.eotCard ? 'it is already a copy this turn' : pool.length < 2 ? 'fewer than two untapped creatures' : null, ev => {
+        let tp = pool.slice().sort((x, y) => powerOf(g, x) - powerOf(g, y)).slice(0, 2);
+        if (g.ask && pool.length > 2) { const pk = decide(g, { kind: 'target', what: 'tapCost', multi: true, pick: 2, upTo: false, options: pool, def: tp, f: { what: 'creature' }, source: p }); if (pk && pk.length === 2) tp = pk; }
+        tp.forEach(q => { q.tapped = true; touch(g); tapEvent(g, q, ev); });
+        ev.push({ type: 'activate', perm: p, text: `Tap two untapped creatures you control: until end of turn, ${p.card.name} becomes a copy of ${im.card.name}` });
+        stackRun(g, p, `Tap two untapped creatures you control: Until end of turn, ~ becomes a copy of the exiled card, except it's a Vehicle artifact in addition to its other types.`, ev, e => dermoCopy(g, p, e));
+      });
+    }
     for (const ln of (foodsOf(g).includes(p) ? [] : otherAbilities(p.card).filter(x => !!(x.run && x.run.yard) === inYard))) {          // a Food's own ability is above (with Sam's discount)
       const c = actCost(g, p, ln.cost);
       const isWhat = (q, w) => /^(?:white|blue|black|red|green) creature$/.test(w) ? isCreaturePerm(q) && realColors(g, q.card).includes(w[0].toUpperCase() === 'B' && w[2] === 'u' ? 'U' : w[0].toUpperCase()) : w === 'legendary permanent' ? !!q.card.a.isLegendary : / or /.test(w) ? w.split(' or ').some(x => isWhat(q, singular(x))) : w === 'creature' ? isCreaturePerm(q) : w === 'artifact' ? q.card.a.isArtifact && !q.asLand : w === 'land' ? !!q.asLand : w === 'permanent' || w === 'nonland permanent' ? !q.asLand : matchesFilter(q.card, w);
@@ -16988,6 +17033,12 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function spend2(g, p, cost) { p.tapped = true; if (canPay(cost, allUnits(g)) && pay(g, cost) != null) return true; p.tapped = false; return false; }
   // Kumena: tap untapped Merfolk (they need not be able to attack) to draw cards, or to grow the whole tribe
+  function dermoCopy(g, p, ev) {          // NL-UW: Dermotaxi: until end of turn p is a copy of the imprinted card; it is also a Vehicle artifact (isArtifact, type line); eotCard puts the Vehicle back at the cleanup step
+    const im = p.imprinted; if (!im || p.eotCard || !g.battlefield.includes(p)) return;
+    const base = im.card, tl = String(base.type_line || '');
+    p.eotCard = p.card; p.card = Object.assign({}, base, { a: Object.assign({}, base.a, { isArtifact: true }), type_line: /\bArtifact\b/.test(tl) ? tl : 'Artifact ' + tl.replace(/( — .*)?$/, m => (m ? m + ' Vehicle' : ' — Vehicle')), uid: 'dermo:' + (base.uid || base.name) });
+    know(g, p.card); touch(g); ev.push({ type: 'note', text: `${p.eotCard.name} becomes a copy of ${base.name} until end of turn (it is also a Vehicle artifact)`, source: p });
+  }
   function kumenaUse(g, ev) {
     const k = (tableHas(g, 'kumena') ? g.battlefield.find(q => q.card.a.kumena) : undefined);
     if (!k || g.dry) return;
@@ -18788,6 +18839,12 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     for (const p of g.battlefield.slice()) if (p.decayed && p.attackedTurn === g.turn) { ev.push({ type: 'note', text: `${p.card.name} (decayed) is sacrificed after attacking`, source: p }); sacPerm(g, p, ev); }
     kumenaUse(g, ev);
+    if (!g.dry && tableHas(g, 'preparable')) for (const p of g.battlefield.slice()) {          // NL-UW: Harmonized Trio: after combat tap it and the two weakest untapped creatures (they did not need to attack or block: a cost, so summoning sickness does not matter) to become prepared; its spell is cast next turn with the spare mana
+      if (!p.card.a.preparable || p.prepared || p.tapped || p.sick || !isCreaturePerm(p) || !p.card.a.prepSpell || !p.card.a.prepSpell.fx.length) continue;
+      const free = g.battlefield.filter(q => q !== p && !q.tapped && isCreaturePerm(q)).sort((x, y) => powerOf(g, x) - powerOf(g, y)); if (free.length < 3) continue;          // keep a blocker back
+      p.tapped = true; free.slice(0, 2).forEach(q => { q.tapped = true; touch(g); tapEvent(g, q, ev); });
+      stackRun(g, p, '{T}, Tap two untapped creatures you control: ~ becomes prepared.', ev, e => { p.prepared = true; e.push({ type: 'note', text: `${p.card.name} becomes prepared: you may cast a copy of its spell`, source: p }); });
+    }
     for (let again = 0, did = true; did && again < 13; again++) { did = false;          // once more for each extra combat it pays for
     for (const q of (tableHas(g, 'aggravated') ? g.battlefield.slice() : NONE)) {                                                            // Aggravated Assault: untap everything and fight again, when the board is big enough to matter
       const ag = q.card.a.aggravated;
@@ -20226,6 +20283,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (f.totPT != null && powerOf(o, p) + toughnessOf(o, p) > f.totPT) return false;
     if (f.powOrTou != null && powerOf(o, p) > f.powOrTou && toughnessOf(o, p) > f.powOrTou) return false;
     if (f.powerMin != null && powerOf(o, p) < f.powerMin) return false;
+    if (f.toughMin != null && toughnessOf(o, p) < f.toughMin) return false;
     if (f.mvMin != null && (p.card.a.mv || 0) < f.mvMin) return false;
     if (f.tapped && !p.tapped) return false;
     return true;
@@ -20237,7 +20295,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const a = p.card.a;
       const ok = f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : f.what === 'nonland' ? !p.asLand
         : f.what === 'artifact' ? a.isArtifact : f.what === 'enchantment' ? a.isEnchantment : f.what === 'planeswalker' ? a.isPlaneswalker
-        : f.what === 'creatureOrPw' ? (isCreaturePerm(p) || a.isPlaneswalker) : f.what === 'creatureOrEnch' ? (isCreaturePerm(p) || a.isEnchantment) : f.what === 'artEnchNbl' ? (a.isArtifact || a.isEnchantment || (p.asLand && !isBasicLand(p))) : f.what === 'artOrEnch' ? (a.isArtifact || a.isEnchantment) : f.what === 'artEnchPw' ? (a.isArtifact || a.isEnchantment || a.isPlaneswalker)  : f.what === 'artCreatEnch' ? (isCreaturePerm(p) || a.isArtifact || a.isEnchantment) : false;
+        : f.what === 'artEnchLand' ? (a.isArtifact || a.isEnchantment || !!p.asLand) : f.what === 'artEnchFlier' ? (a.isArtifact || a.isEnchantment || (isCreaturePerm(p) && hasKw(d, p, 'flying'))) : f.what === 'creatureOrPw' ? (isCreaturePerm(p) || a.isPlaneswalker) : f.what === 'creatureOrEnch' ? (isCreaturePerm(p) || a.isEnchantment) : f.what === 'artEnchNbl' ? (a.isArtifact || a.isEnchantment || (p.asLand && !isBasicLand(p))) : f.what === 'artOrEnch' ? (a.isArtifact || a.isEnchantment) : f.what === 'artEnchPw' ? (a.isArtifact || a.isEnchantment || a.isPlaneswalker)  : f.what === 'artCreatEnch' ? (isCreaturePerm(p) || a.isArtifact || a.isEnchantment) : false;
       if (!ok || (!f.noTarget && !targetable(d, p))) continue;          // Council's Judgment does not target
       if (f.color && !realColors(g, p.card).includes(f.color)) continue;           // Pyroblast: only blue permanents
       if (f.multi && colorsOf(d, p.card).length < 2) continue;          // Null Elemental Blast: multicolored
@@ -20717,7 +20775,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // a seated person is asked before each of these (the autopilot's choice is the default, so taking every default plays the autopilot's game)
   // T-086: a seated person chooses the card an imprint ability exiles, from the cards the card's text allows (the caller lists them, in the zone the text names).
   // The autopilot's choice is the default and "Don't imprint" is always offered; a person with no legal card is not asked.
-  function askImprint(g, source, options, def, what) { if (!g.ask || g.dry) return def; if (!options.length) return null; const r = decide(g, { kind: 'imprint', options, def, optional: true, what, source }); return r || null; }
+  function askImprint(g, source, options, def, what, must) { if (!g.ask || g.dry) return def; if (!options.length) return null; const r = decide(g, { kind: 'imprint', options, def, optional: !must, what, source }); return r || null; }
   // ---------- T-145 CT-PZ3: votes (CR 701.38) ----------
   // castVote: each player votes in turn order starting with the caster (o.oppOnly: only the caster's opponents). A seated person is asked
   // (decide kind 'vote'); every other player votes by the card's documented autopilot rule o.auto(voter, g, votesSoFar, ownVotes). In a game
