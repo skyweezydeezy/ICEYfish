@@ -1,3 +1,5 @@
 # Oracle probe worklist: lines of cards in the built-in decks that read ok/neutral but the engine never logged as applied (SILENT), plus errors and missing play permissions.
 # One per line: VERDICT :: card | line. The test (tests/engine/oracle-probe.test.js) fails on any line that is NOT listed here; fix a line, then delete it here.
 # Regenerate: node tools/engine/oracle-probe.js --all-decks --write-queue docs/teach/oracle-probe-queue.txt
+# Aven Interrupter: needs an opposing spell on the stack to answer; built, and played in tests/engine/wk-ac.test.js (WK-AC)
+SILENT :: Aven Interrupter | When ~ enters, exile target spell. It becomes plotted.
