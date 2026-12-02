@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01",
+ "updated": "2026-12-02",
  "sets": [
   {
    "code": "30a",
@@ -1651,8 +1651,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 31,
-    "approx": 2,
+    "full": 32,
+    "approx": 1,
     "partial": 1,
     "none": 1
    }
@@ -2083,8 +2083,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 26,
-    "approx": 1,
+    "full": 27,
+    "approx": 0,
     "partial": 0,
     "none": 0
    }
@@ -3433,8 +3433,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 55,
-    "approx": 3,
+    "full": 56,
+    "approx": 2,
     "partial": 0,
     "none": 2
    }
@@ -3523,8 +3523,8 @@
    "reprints": 54,
    "missing": 0,
    "coverage": {
-    "full": 230,
-    "approx": 24,
+    "full": 231,
+    "approx": 23,
     "partial": 43,
     "none": 12
    }
@@ -3541,8 +3541,8 @@
    "reprints": 22,
    "missing": 0,
    "coverage": {
-    "full": 20,
-    "approx": 2,
+    "full": 21,
+    "approx": 1,
     "partial": 0,
     "none": 0
    }
@@ -3757,8 +3757,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 34,
-    "approx": 2,
+    "full": 35,
+    "approx": 1,
     "partial": 2,
     "none": 0
    }
@@ -4189,8 +4189,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 45,
-    "approx": 4,
+    "full": 49,
+    "approx": 0,
     "partial": 2,
     "none": 2
    }
@@ -4531,8 +4531,8 @@
    "reprints": 3,
    "missing": 0,
    "coverage": {
-    "full": 2,
-    "approx": 1,
+    "full": 3,
+    "approx": 0,
     "partial": 0,
     "none": 0
    }
@@ -4909,8 +4909,8 @@
    "reprints": 237,
    "missing": 0,
    "coverage": {
-    "full": 289,
-    "approx": 17,
+    "full": 290,
+    "approx": 16,
     "partial": 30,
     "none": 5
    }
@@ -5179,8 +5179,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 85,
-    "approx": 4,
+    "full": 86,
+    "approx": 3,
     "partial": 0,
     "none": 1
    }
@@ -5251,8 +5251,8 @@
    "reprints": 2,
    "missing": 0,
    "coverage": {
-    "full": 51,
-    "approx": 1,
+    "full": 52,
+    "approx": 0,
     "partial": 4,
     "none": 1
    }

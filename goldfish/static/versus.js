@@ -391,6 +391,7 @@
   V.startRemote = startRemote; V.feed = feed; V.halt = (mode, why) => { const gm = V[mode].game; if (gm && gm.remote != null && !gm.halted) halt(mode, gm, why); };
   const cur = gm => gm.match.order[gm.idx];
   function step(gm) {                                        // move to the next seat; a new round when the order wraps
+    if (G.restartTaken(gm.match)) { gm.idx = 0; return; }          // Karn Liberated restarted the game: the seat that goes first (the engine rotated match.order) takes the first turn
     gm.idx = (gm.idx + 1) % gm.match.order.length;
     if (gm.idx === 0) { gm.match.round++; if (gm.match.round > gm.rounds) gm.over = `No winner after ${gm.rounds} rounds.`; }
   }
@@ -612,7 +613,7 @@
       while (!finished(gm) && st.game === gm) {
         const g = cur(gm);
         if (g.dead) { step(gm); continue; }
-        if (g.pid === gm.human || g.pid === gm.remote) { await startHuman(mode, g); break; }
+        if ((g.pid === gm.human || g.pid === gm.remote) && !G.controlNext(g)) { await startHuman(mode, g); break; }          // Mindslaver, Emrakul: another player plays this seat's next turn
         if (n <= 0) break;
         if (gm.replay && gm.replay.spot && !gm.fast && localStorage.getItem('isf_spotlight') !== '0' && gm.ply === gm.replay.spot.winPly && !gm.spotShown) { gm.spotShown = true; render(mode); await window.ISFSpot.show({ plan: gm.replay.spot, cardEl: A.cardEl }); if (st.game !== gm) return; }          // T-148: the spotlight, before the winning turn; Skip or Play it out carries on
         await computerTurn(mode, g, pace);

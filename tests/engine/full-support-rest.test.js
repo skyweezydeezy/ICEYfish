@@ -74,7 +74,7 @@ T('tidebinder', () => { const { g: a, b } = fresh(); const ba = putOn(b, 'Blood 
 T('mindslaver', () => { const { g: a, b } = fresh(); const ms = putOn(a, 'Mindslaver'); lands(a, 4); a.combatDone = true; G.useAbilities(a);
   check('Mindslaver: {4}, {T}, sacrificed: you control their next turn', !a.battlefield.includes(ms) && b.slaveNext);
   putOn(b, 'Serra Angel').sick = false; b.hand.push(inst(b, 'Grave Titan')); lands(b, 6); const l0 = a.life; const ev = G.playTurn(b);
-  check('...which they spend doing nothing (no spell, no attack)', !has(b, 'Grave Titan') && a.life === l0); });
+  check('...which they play for you now (CT55: control, not a skipped turn): the log says who controls it', ev.some(e => e.type === 'note' && /controls this turn/.test(e.text)) && !b.controlledBy); });
 T('aminatou', () => { const { g: a, b } = fresh(); const am = putOn(a, 'Aminatou, the Fateshifter'); am.loyalty = 6; const mine = putOn(a, 'Llanowar Elves'); const gt = putOn(b, 'Grave Titan'), sd = putOn(b, 'Shivan Dragon');
   G.applyEffects(a, [{ type: 'aminaSwap' }], am, [], null); check("Aminatou -6 in a 1v1: the nonland permanents change hands (Aminatou stays)", a.battlefield.includes(gt) && a.battlefield.includes(sd) && b.battlefield.includes(mine) && a.battlefield.includes(am)); });
 
@@ -106,7 +106,7 @@ T('labels', () => { const mir = [['Bojuka Bog', 'When'], ['Quandrix Command', 'T
   const ok = [['Demonic Consultation', 'Choose'], ['Intuition', 'Search'], ['Rest in Peace', 'When'], ['Scavenger Grounds', '{2}'], ['Worldslayer', 'Whenever'], ['Azlask, the Swelling Scourge', '{W}'], ['Citadel Siege', 'As']];
   const bad2 = ok.filter(([n, st]) => { const v = lineOf(n, st); return !v || v.status !== 'ok'; }).map(([n, st]) => n + ' ' + st);
   check('...these work in any game', bad2.length === 0, bad2.join(', '));
-  const kl = lineOf('Karn Liberated', '−14'); check("...and Karn Liberated's restart says Not simulated", kl && kl.tag === 'unsim'); });
+  const kl = lineOf('Karn Liberated', '−14'); check("...and Karn Liberated's restart (CT55: a new game, played in matches) is neutral, an opponent-only line", kl && kl.tag === 'opp' && kl.status === 'neutral'); });
 T('games', () => { const r = G.monteCarlo(cards, Object.assign({}, O, { turns: 8 }), 80, 5, null, base.tokens); check('eighty goldfish games with these cards run clean', r.errors === 0, r.firstError && r.firstError.slice(0, 200));
   const mm = G.matchMonteCarlo(cards, base.tokens, cards, base.tokens, Object.assign({}, O, { turns: 10 }), 16, 7); check('sixteen matches run clean', mm.errors === 0, mm.firstError && mm.firstError.slice(0, 200)); });
 

@@ -4,7 +4,6 @@ Avatar Kyoshi, Earthbender: During your turn, ~ has hexproof.
 Aven Interrupter: When ~ enters, exile target spell. It becomes plotted.
 Discord, Lord of Disharmony: At the beginning of your end step, choose a random nonland M
 Fluttershy: {1}, {T}: Put a +1/+1 counter on each creature with a tail t
-Karn Liberated: −14: Restart the game, leaving in exile all non-Aura permane
 Lena, Selfless Champion: Sacrifice ~: Creatures you control with power less than ~'s 
 Nightmare Moon // Princess Luna: As long as it's nighttime, ~ gets +2/+2 and has menace.
 Nightmare Moon // Princess Luna: When ~ transforms into ~, choose up to six cards you own fro
@@ -15,6 +14,4 @@ Song of the Dryads: Enchanted permanent is a colorless Forest land.
 Worldgorger Dragon: When ~ enters, exile all other permanents you control.
 Kopala, Warden of Waves: Spells your opponents cast that target a Merfolk you control
 Kopala, Warden of Waves: Abilities your opponents activate that target a Merfolk you 
-Mindslaver: {4}, {T}, Sacrifice ~: You control target player during that
-Emrakul, the Promised End: When you cast ~, you gain control of target opponent during 
 Terror of the Peaks: Spells your opponents cast that target ~ cost an additional 

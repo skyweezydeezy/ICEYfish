@@ -250,7 +250,7 @@
       else { max = opts.length; min = defs.length ? 1 : 0; }
     } else if (opts.length === 1 && !optional && !d.pain) return null;          // d.pain: a person always chooses the mana of a pain land, even with one
     const src = srcOf(d, g), sn = src ? src.name : null, owner = p => (m && m.players ? m.players.find(x => x.battlefield.includes(p)) : null) || g;
-    const q = { kind: d.kind, what: d.what || null, seat: g.pid, multi, min, max, optional, source: src, none: null, title: '', text: '', options: [], def: [], ordered: !!d.ordered, rest: d.rest || null };
+    const q = { kind: d.kind, what: d.what || null, seat: d.seatPid != null ? d.seatPid : g.pid, multi, min, max, optional, source: src, none: null, title: '', text: '', options: [], def: [], ordered: !!d.ordered, rest: d.rest || null };
     if (d.cancel) q.cancel = String(d.cancel);          // cancel-cast: asked while a person casts (or activates): the sheet offers Cancel, which aborts the whole action before anything is changed (the name of the card)
     opts.forEach((o, k) => {
       const item = { k, name: '', card: null, iid: null, note: '', owner: null, def: defs.includes(o), smart: !!(d.smart && d.smart.includes(o)) };
