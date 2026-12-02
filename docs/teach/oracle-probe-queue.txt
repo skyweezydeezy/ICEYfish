@@ -5,4 +5,5 @@ PLAY-PERMISSION :: Etali, Primal Conqueror // Etali, Primal Sickness | PLAY-PERM
 PLAY-PERMISSION :: Ugin, Eye of the Storms | PLAY-PERMISSION
 SILENT :: Gitaxian Probe | Look at target player's hand.
 SILENT :: Opt | Scry 1.
+SILENT :: Spellstutter Sprite | When ~ enters, counter target spell with mana value X or less, where X is the number of Faeries you 
 SILENT :: The One Ring | When ~ enters, if you cast it, you gain protection from everything until your next turn.
