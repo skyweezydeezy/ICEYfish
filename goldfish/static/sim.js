@@ -19818,7 +19818,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // Oath of Druids: at each player's upkeep, if the other player controls more creatures, that player may reveal cards until a creature: it enters, the rest go to the graveyard
   function oathOfDruids(g, ev) {
     const oaths = bothSides(g).filter(q => q.card.a.oathDruids && !q.phased); if (!oaths.length || !g.opp) return;
-    if (!(g.opp.battlefield.filter(isCreaturePerm).length > g.battlefield.filter(isCreaturePerm).length)) return;
+    const mineN = g.battlefield.filter(isCreaturePerm).length; if (!otherPlayers(g).some(o => !o.dead && o.battlefield.filter(isCreaturePerm).length > mineN)) return;          // NL-OR: any opponent with more creatures (a pod has several)
     const at = g.library.findIndex(i => i.card.a.isCreature); const worth = at >= 0 && at < g.library.length - 1;
     if (g.ask ? decide(g, { kind: 'protect', options: ['Reveal cards until a creature (Oath of Druids)'], def: worth ? 'Reveal cards until a creature (Oath of Druids)' : null, optional: true, why: 'The other player controls more creatures', source: oaths[0] }) == null : !worth) return;
     const revealed = at >= 0 ? g.library.splice(0, at + 1) : g.library.splice(0), c = at >= 0 ? revealed.pop() : null;

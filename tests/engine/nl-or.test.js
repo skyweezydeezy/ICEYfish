@@ -1,6 +1,6 @@
 // NL-OR (TEACH): the neutral lines of the cards named O, P, Q, R are played in a linked 1v1 and the effect is read off the state.
 // Method: tests/engine/ct51-lib.js; each test casts or activates the card and checks the board, never only the log.
-const X = require('./ct51-lib.js')(['Oko, Thief of Crowns', 'Pyrokinesis', 'Rishadan Port', 'Oubliette', 'Rite of Oblivion', 'Ram Through', 'Reconnaissance', 'Overwhelming Splendor', 'Oath of Druids', 'Peerless Recycling', 'Pollywog Prodigy', 'Polukranos, Unchained', 'Quandrix Command', 'Razorkin Needlehead', 'Return the Favor', 'Ricochet Trap', 'Roaming Throne', 'Royal Treatment', 'Rampaging Baloths', 'Doom Blade', 'Lightning Bolt', 'Memnite', 'Shivan Dragon', 'Grave Titan', 'Giant Growth', 'Restoration Angel', 'Llanowar Elves']);
+const X = require('./ct51-lib.js')(['Oko, Thief of Crowns', 'Pyrokinesis', 'Rishadan Port', 'Oubliette', 'Rite of Oblivion', 'Ram Through', 'Reconnaissance', 'Overwhelming Splendor', 'Oath of Druids', 'Peerless Recycling', 'Pollywog Prodigy', 'Polukranos, Unchained', 'Quandrix Command', 'Razorkin Needlehead', 'Return the Favor', 'Ricochet Trap', 'Roaming Throne', 'Royal Treatment', 'Rampaging Baloths', 'Brainstorm', 'Wrath of God', 'Sol Ring', 'Doom Blade', 'Lightning Bolt', 'Memnite', 'Shivan Dragon', 'Grave Titan', 'Giant Growth', 'Restoration Angel', 'Llanowar Elves']);
 const { G, D, check, inst, putOn, lands, T, duel, cast } = X;
 const txt = ev => (ev || []).map(e => e.text || e.type).join('|');
 const ask = (log, f) => d => { log.push(d.kind + (d.what ? ':' + d.what : '')); return f ? f(d) : undefined; };
@@ -86,5 +86,67 @@ T('Royal Treatment: hexproof until end of turn and a Royal Role token attached (
   const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 1, 'Island'); const mine = putOn(s.a, 'Serra Angel'); const r = cast(s.a, 'Royal Treatment', true);
   check('the Angel is hexproof and a Royal Role is attached', G.hasKw(s.a, mine, 'hexproof') && mine.role === 'royal', X.names(s.a) + ' ' + txt(r.ev).slice(0, 120));
   check('the Role gives +1/+1 and ward {1}: the Angel is 5/5', G.powerOf(s.a, mine) === 5, 'power ' + G.powerOf(s.a, mine));
+});
+
+const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
+const pod = () => { const p = G.newPod([X.deck, X.deck, X.deck], [O, O, O], 11, ['You', 'B', 'C'], 0); p.games.forEach(g => { g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.floating = []; g.library = g.library.slice(0, 40); }); return p.games; };
+
+// ---- Oath of Druids
+T('Oath of Druids (duel): at my upkeep, with fewer creatures than the opponent, I may reveal until a creature: it enters, the rest go to the graveyard', () => {
+  for (const person of [false, true]) {
+    const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; putOn(s.a, 'Oath of Druids'); putOn(s.b, 'Llanowar Elves'); putOn(s.b, 'Memnite');
+    s.a.library = [X.inst(s.a, 'Island'), X.inst(s.a, 'Island'), X.inst(s.a, 'Grave Titan'), X.inst(s.a, 'Plains')]; const qs = [];
+    const run = () => G.beginTurn(s.a);
+    if (person) X.seated(s.a, d => { qs.push(d.kind); return undefined; }, run); else run();
+    check((person ? 'person' : 'auto') + ': Grave Titan entered, the two Islands went to the graveyard', s.a.battlefield.some(p => p.card.name === 'Grave Titan') && s.a.graveyard.filter(i => i.card.name === 'Island').length === 2, X.names(s.a) + ' gy ' + s.a.graveyard.map(i => i.card.name) + ' ' + qs.join());
+  }
+  { const s = duel(); s.a.activeTurn = true; putOn(s.a, 'Oath of Druids'); putOn(s.a, 'Llanowar Elves'); putOn(s.b, 'Memnite'); s.a.library = [X.inst(s.a, 'Island'), X.inst(s.a, 'Grave Titan')]; G.beginTurn(s.a);
+    check('no more creatures on their side than mine: Oath does nothing', !s.a.battlefield.some(p => p.card.name === 'Grave Titan')); }
+  { const [a, b, c] = pod(); a.activeTurn = true; putOn(a, 'Oath of Druids'); putOn(c, 'Llanowar Elves'); a.library = [X.inst(a, 'Island'), X.inst(a, 'Grave Titan'), X.inst(a, 'Plains')]; G.beginTurn(a);
+    check('pod: the third player controls more creatures than I do: Oath works', a.battlefield.some(p => p.card.name === 'Grave Titan'), X.names(a)); }
+});
+
+// ---- Ricochet Trap and Return the Favor: a response on the stack that changes Doom Blade's target (a seated person and the autopilot)
+const respond = (spell, prot, mode, setup) => {
+  const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 3, 'Swamp'); const w = putOn(s.b, 'Wurmcoil Engine'), mine = putOn(s.a, 'Serra Angel'); setup(s); const c = inst(s.b, prot); s.b.hand.push(c); if (mode === 'person') D.seat(s.b);
+  const i = inst(s.a, spell); s.a.hand.push(i); const qs = [];
+  const ev = D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], i), q => { qs.push(q.kind); return q.kind === 'mode' ? Math.max(0, q.options.findIndex(x => /Change the target/.test(x.name || x.text || String(x)))) : q.kind === 'counter' || q.kind === 'resolve' || q.kind === 'protect' || q.kind === 'instant' || q.kind === 'target' ? 0 : undefined; }) || []; G.flushLeaves(s.a, ev); G.flushLeaves(s.b, ev);
+  return { s, w, mine, ev, qs, text: txt(ev) };
+};
+for (const mode of ['person', 'auto']) {
+  T(`${mode}: Ricochet Trap (full cost) changes Doom Blade's target to a creature of its caster`, () => {
+    const r = respond('Doom Blade', 'Ricochet Trap', mode, s => { lands(s.b, 4, 'Mountain'); });
+    check('Wurmcoil Engine lives, the caster\'s own Serra Angel dies', r.s.b.battlefield.includes(r.w) && !r.s.a.battlefield.includes(r.mine) && r.s.b.graveyard.some(x => x.card.name === 'Ricochet Trap'), r.text.slice(0, 200));
+  });
+  T(`${mode}: Ricochet Trap for {R} after an opponent cast a blue spell this turn`, () => {
+    const r = respond('Doom Blade', 'Ricochet Trap', mode, s => { lands(s.b, 1, 'Mountain'); const bs = inst(s.a, 'Brainstorm'); s.a.hand.push(bs); lands(s.a, 1, 'Island'); G.castCard(s.a, bs, true); });
+    check('with a single Mountain, the trap was cast for {R} and redirected the Doom Blade', r.s.b.battlefield.includes(r.w) && r.s.b.graveyard.some(x => x.card.name === 'Ricochet Trap'), r.text.slice(0, 200));
+  });
+  T(`${mode}: Ricochet Trap cannot be cast for {R} when no blue spell was cast this turn`, () => {
+    const r = respond('Doom Blade', 'Ricochet Trap', mode, s => { lands(s.b, 1, 'Mountain'); });
+    check('one Mountain is not enough: the Wurmcoil Engine dies', !r.s.b.battlefield.includes(r.w) && !r.s.b.graveyard.some(x => x.card.name === 'Ricochet Trap'), r.text.slice(0, 200));
+  });
+  T(`${mode}: Return the Favor (spree, + {1}: change the target) redirects Doom Blade`, () => {
+    const r = respond('Doom Blade', 'Return the Favor', mode, s => { lands(s.b, 3, 'Mountain'); });
+    check('Wurmcoil Engine lives, the caster\'s Angel dies, Return the Favor is in the graveyard', r.s.b.battlefield.includes(r.w) && !r.s.a.battlefield.includes(r.mine) && r.s.b.graveyard.some(x => x.card.name === 'Return the Favor'), r.text.slice(0, 200) + ' ' + r.qs.join());
+  });
+}
+
+// ---- Pollywog Prodigy, Razorkin Needlehead
+T('Pollywog Prodigy: draws when an opponent casts a noncreature spell with mana value LESS than its power (not a creature, not an equal mv)', () => {
+  const s = duel(); s.a.activeTurn = false; s.b.activeTurn = true; const pp = putOn(s.a, 'Pollywog Prodigy'); pp.counters = 2; lands(s.b, 5, 'Mountain'); lands(s.b, 1, 'Swamp'); lands(s.b, 1, 'Plains');
+  check('Prodigy power is 3 with two counters', G.powerOf(s.a, pp) === 3, String(G.powerOf(s.a, pp)));
+  const h = () => s.a.hand.length;
+  let h0 = h(); X.cast(s.b, 'Lightning Bolt', true); check('Lightning Bolt (mv 1 < 3): I draw a card', h() === h0 + 1, h0 + '->' + h());
+  h0 = h(); X.cast(s.b, 'Doom Blade', true); check('Doom Blade (mv 2 < 3): I draw a card', h() === h0 + 1, h0 + '->' + h());
+  h0 = h(); X.cast(s.b, 'Wrath of God', true); check('Wrath of God (mv 4, not less than 3): no draw', h() === h0, h0 + '->' + h());
+  h0 = h(); X.cast(s.b, 'Memnite', true); check('a creature spell (Memnite, mv 0) never draws', h() === h0, h0 + '->' + h());
+});
+T('Razorkin Needlehead: first strike during my turn only; 1 damage to an opponent each time they draw a card', () => {
+  const s = duel(); const rz = putOn(s.a, 'Razorkin Needlehead'); s.a.activeTurn = true; s.b.activeTurn = false; const mine = G.hasKw(s.a, rz, 'first strike'); s.a.activeTurn = false; s.b.activeTurn = true; const theirs = G.hasKw(s.a, rz, 'first strike');
+  check('first strike on my turn, none on theirs', mine === true && theirs === false, mine + '/' + theirs);
+  const l0 = s.b.life; G.draw ? G.draw(s.b, 1, []) : 0; const ev = []; G.draw && G.draw(s.b, 2, ev);
+  check('each card they draw costs them 1 life (3 cards = 3 life)', s.b.life === l0 - 3, 'life ' + l0 + '->' + s.b.life);
+  const m0 = s.a.life; G.draw(s.a, 1, []); check('my own draws cost me nothing', s.a.life === m0, m0 + '->' + s.a.life);
 });
 X.done();
