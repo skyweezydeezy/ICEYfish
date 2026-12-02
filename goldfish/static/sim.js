@@ -10287,8 +10287,8 @@
         case 'fight': if (g.opp) {          // Decisive Denial, Inscription of Abundance: fight; Ram Through: one-way, trample over
           const d = g.opp, L = lockRec ? null : tgtLock(g, f); let m, t;          // T-143: the fighter and the fought creature are chosen as the ability goes on the stack
           if (L) { m = L.m; t = L.t; if (!(m && t && g.battlefield.includes(m) && d.battlefield.includes(t) && lockLegal(g, m, { what: 'creature' }) && lockLegal(g, t, { what: 'creature' }))) { ev.push({ type: 'note', text: `${t ? t.card.name : 'A target'} or ${m ? m.card.name : 'the other creature'} is no longer a legal target: the ability does nothing`, source }); break; } }          // CR 608.2b
-          else { const pr = fightPair(g, f); if (!pr) break; m = pr.m; t = pr.t; }
-          if (g.ask && !g.dry && !L) { m = decide(g, { kind: 'target', what: f.bite ? 'biter' : 'fighter', options: g.battlefield.filter(isCreaturePerm), def: m, source }) || m; t = decide(g, { kind: 'target', what: f.bite ? 'bitten' : 'fought', options: d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q)), def: t, source, fighter: m }) || t; }          // a person picks both creatures
+          else { const pr = fightPair(g, f), any = !pr && g.ask && !g.dry ? fightAny(g) : null; if (!pr && !any) break; m = pr ? pr.m : null; t = pr ? pr.t : any.t; }          // NL-OR: a person may choose a fight (Ram Through, a bite) even when the autopilot sees no kill; the default then is no fight (every default = the autopilot's game), and a picked fighter defaults to their biggest threat
+          if (g.ask && !g.dry && !L) { m = decide(g, { kind: 'target', what: f.bite ? 'biter' : 'fighter', options: g.battlefield.filter(isCreaturePerm), def: m, source }) || m; if (!m) break; t = decide(g, { kind: 'target', what: f.bite ? 'bitten' : 'fought', options: d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q)), def: t, source, fighter: m }) || t; }          // a person picks both creatures
           if (lockRec) { lockRec.map.set(f, { t, m }); lockRec.taken.add(t); lockRec.taken.add(m); break; }
           if (tgtGo(g, source, m, ev) || answered(g, t, 'damage', source, ev) || !g.battlefield.includes(m)) break;          // T-TGT: both creatures are targets
           if (f.counter) addCounters(g, m, '+1/+1', f.counter, ev, source); if (f.plusP) { m.eotP = (m.eotP || 0) + f.plusP; m.eotT = (m.eotT || 0) + f.plusT; }          // T-145: the counter / pump first, then the damage
@@ -16024,8 +16024,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       const opts = eachFoe(g, () => g.opp ? g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q)) : []).concat(g.battlefield.filter(q => q !== p && isCreaturePerm(q)));
       let q = opts[0]; if (q && g.ask) q = decide(g, { kind: 'target', what: 'fight', options: opts, def: q, source: p }); if (!q) return;
       const o = g.battlefield.includes(q) ? g : otherPlayers(g).find(x => x.battlefield.includes(q)) || g, mine = Math.max(0, powerOf(g, p)), theirs = Math.max(0, powerOf(o, q));
-      const mine2 = shieldAbsorb(q, mine), theirs2 = shieldAbsorb(p, theirs); q.dmg = (q.dmg || 0) + mine2; if (hasKw(g, p, 'deathtouch') && mine2) q.dt = true; p.dmg = (p.dmg || 0) + theirs2; if (hasKw(o, q, 'deathtouch') && theirs2) p.dt = true; touch(g); touch(o);
-      ev.push({ type: 'note', text: `${p.card.name} fights ${q.card.name} (${mine} and ${theirs} damage)`, source: p }); };
+      ev.push({ type: 'note', text: `${p.card.name} fights ${q.card.name} (${mine} and ${theirs} damage)`, source: p });
+      hurtCreature(o, q, mine, g, p, ev); hurtCreature(g, p, theirs, o, q, ev); touch(g); touch(o); };          // NL-OR: through the damage rules (Polukranos's counters soak it, protection, prevention) like every other fight
     if (/^regenerate ~$/i.test(t)) return (g, p, ev) => { p.regenShield = true; touch(g); ev.push({ type: 'note', text: `${p.card.name} will regenerate the next time it would be destroyed this turn`, source: p }); };
     if (/^exile another target creature, then return it to the battlefield tapped under its owner's control$/i.test(t)) return (g, p, ev) => {          // Eldrazi Displacer: one of yours, for its enter trigger again
       const opts = g.battlefield.filter(q => q !== p && isCreaturePerm(q)); let q = opts.slice().sort((x, y) => (y.card.a.triggers.some(tr => tr.kinds.includes('etb')) ? 1 : 0) - (x.card.a.triggers.some(tr => tr.kinds.includes('etb')) ? 1 : 0))[0];
@@ -19911,7 +19911,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // Oath of Druids: at each player's upkeep, if the other player controls more creatures, that player may reveal cards until a creature: it enters, the rest go to the graveyard
   function oathOfDruids(g, ev) {
     const oaths = bothSides(g).filter(q => q.card.a.oathDruids && !q.phased); if (!oaths.length || !g.opp) return;
-    if (!(g.opp.battlefield.filter(isCreaturePerm).length > g.battlefield.filter(isCreaturePerm).length)) return;
+    const mineN = g.battlefield.filter(isCreaturePerm).length; if (!otherPlayers(g).some(o => !o.dead && o.battlefield.filter(isCreaturePerm).length > mineN)) return;          // NL-OR: any opponent with more creatures (a pod has several)
     const at = g.library.findIndex(i => i.card.a.isCreature); const worth = at >= 0 && at < g.library.length - 1;
     if (g.ask ? decide(g, { kind: 'protect', options: ['Reveal cards until a creature (Oath of Druids)'], def: worth ? 'Reveal cards until a creature (Oath of Druids)' : null, optional: true, why: 'The other player controls more creatures', source: oaths[0] }) == null : !worth) return;
     const revealed = at >= 0 ? g.library.splice(0, at + 1) : g.library.splice(0), c = at >= 0 ? revealed.pop() : null;
@@ -21141,6 +21141,10 @@ g.actSeq = (g.actSeq || 0) + 1;
   // the legal targets of gain-control effects (stealOne): the same predicate picks the autopilot's target and fills a person's list (review 318: the person's list ignored the mana-value limit and the artifact-only restriction)
   const stealOk = (d, q, f, X) => targetable(d, q) && !q.card.commander && (f.what === 'creature' ? isCreaturePerm(q) : f.what === 'artifact' ? q.card.a.isArtifact && !q.asLand : true) && (!f.mvX || (q.card.a.mv || 0) === X) && (!f.mvMaxX || (q.card.a.mv || 0) <= X) && (!f.kickX || (q.card.a.mv || 0) <= X);
   // A fight or a bite: your creature that kills their best creature, and survives if it can
+  function fightAny(g) {          // NL-OR: a pair for a seated person's fight when no pair kills: the strongest creature of mine, their most dangerous targetable creature
+    const d = g.opp; if (!d) return null; const ms = g.battlefield.filter(q => isCreaturePerm(q)).sort((x, y) => powerOf(g, y) - powerOf(g, x)), ts = d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q)).sort((x, y) => threat(d, g, y) - threat(d, g, x));
+    return ms.length && ts.length ? { m: ms[0], t: ts[0] } : null;
+  }
   function fightPair(g, f) {
     const d = g.opp; if (!d) return null; let best = null, bs = removalBar(g);
     for (const m of g.battlefield.filter(q => isCreaturePerm(q) && powerOf(g, q) > 0)) for (const t of d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q))) {
