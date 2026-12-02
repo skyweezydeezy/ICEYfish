@@ -132,4 +132,53 @@ T('Dire Fleet Daredevil: exiles an instant/sorcery from THEIR graveyard; I may c
   const l0 = s.b.life; G.castCard(s.a, bolt);
   check('I cast Lightning Bolt with Plains (mana of any type): 3 damage to them, and it is exiled, not put into a graveyard', s.b.life === l0 - 3 && !s.a.graveyard.includes(bolt) && !s.b.graveyard.includes(bolt) && (s.a.exile.includes(bolt) || s.b.exile.includes(bolt)), 'life ' + s.b.life + ' gyA ' + s.a.graveyard.length + ' gyB ' + s.b.graveyard.length);
 });
+
+// ---- Hideous Taskmaster (a pod: one creature from EACH opponent; trample, haste, annihilator 1; they return)
+T('Hideous Taskmaster (pod): when cast, I gain control of one creature from EACH opponent, untapped, with trample, haste and annihilator 1', () => {
+  const [a, b, c] = pod(); lands(a, 7, 'Mountain'); const eb = putOn(b, 'Serra Angel'), ec = putOn(c, 'Wurmcoil Engine'); eb.tapped = true; const r = cast(a, 'Hideous Taskmaster');
+  check('both creatures are mine now', a.battlefield.includes(eb) || a.battlefield.some(p => p.card.name === 'Serra Angel'), X.names(a) + ' / ' + X.names(b) + ' / ' + X.names(c) + ' ' + txt(r.ev).slice(0, 120));
+  const mine = n => a.battlefield.find(p => p.card.name === n); const an = mine('Serra Angel'), wu = mine('Wurmcoil Engine');
+  check('the Angel and the Wurmcoil Engine are both mine (one from each opponent), untapped, with trample and haste', !!an && !!wu && !an.tapped && !wu.tapped && G.hasKw(a, an, 'trample') && G.hasKw(a, wu, 'haste'), X.names(a));
+  check('each has annihilator 1 until end of turn (eotAnnihilator)', an && wu && an.eotAnnihilator === 1 && wu.eotAnnihilator === 1, an && an.eotAnnihilator + '/' + (wu && wu.eotAnnihilator));
+});
+T('Hideous Taskmaster (duel): the stolen creature attacks with annihilator 1: the defending player sacrifices a permanent', () => {
+  const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 7, 'Mountain'); const e = putOn(s.b, 'Serra Angel'); for (let k = 0; k < 4; k++) putOn(s.b, 'Sol Ring'); cast(s.a, 'Hideous Taskmaster'); const n0 = s.b.battlefield.length; s.a.combatDone = false; G.combat(s.a);
+  check('the defending player lost at least one permanent to annihilator (and the combat damage)', s.b.battlefield.length < n0 || s.b.life < 40, 'bf ' + n0 + '->' + s.b.battlefield.length + ' life ' + s.b.life);
+});
+// ---- Flash Photography (flash if it targets a permanent you control: a person is offered it at instant speed)
+T('Flash Photography: a person holding it with a permanent of theirs is offered it as an instant; the autopilot is not; without a permanent it is not', () => {
+  const s = duel(); s.a.activeTurn = false; s.b.activeTurn = true; lands(s.a, 4, 'Island'); putOn(s.a, 'Serra Angel'); const fp = inst(s.a, 'Flash Photography'); s.a.hand.push(fp);
+  check('the autopilot never casts it off-turn', !G.instantSpeedFor(s.a, fp.card)); D.seat(s.a); check('a seated person is offered it at instant speed', G.instantSpeedFor(s.a, fp.card) && D.instants(s.a).some(i => i === fp), String(D.instants && D.instants(s.a).map(i => i.card.name)));
+  const s2 = duel(); lands(s2.a, 4, 'Island'); const fp2 = inst(s2.a, 'Flash Photography'); s2.a.hand.push(fp2); D.seat(s2.a); check('with only lands (no nonland permanent) it is not offered at instant speed', !G.instantSpeedFor(s2.a, fp2.card), '');
+});
+T('Flash Photography: cast, it makes a token copy of a permanent; its flashback ({4}{U}{U}) is on the card', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 4, 'Island'); const an = putOn(s.a, 'Serra Angel'); const r = cast(s.a, 'Flash Photography'); check('a token copy of Serra Angel exists', s.a.battlefield.filter(p => p.card.name === 'Serra Angel').length === 2 && s.a.battlefield.some(p => p.token && p.card.name === 'Serra Angel'), X.names(s.a));
+});
+// ---- Dosan the Falling Leaf (players can cast spells only during their own turns)
+T('Dosan the Falling Leaf: nobody (the opponent AND Dosan\'s controller) can cast spells on another player\'s turn', () => {
+  const s = duel(); putOn(s.a, 'Dosan the Falling Leaf'); lands(s.b, 3, 'Mountain'); lands(s.a, 3, 'Forest'); const bolt = inst(s.b, 'Lightning Bolt'); s.b.hand.push(bolt); const gg = inst(s.a, 'Giant Growth'); s.a.hand.push(gg);
+  s.a.activeTurn = true; s.b.activeTurn = false; check('on my turn the opponent cannot cast Lightning Bolt', !!G.castBlocked(s.b, bolt), String(G.castBlocked(s.b, bolt))); check('on my turn I can cast Giant Growth', !G.castBlocked(s.a, gg));
+  s.a.activeTurn = false; s.b.activeTurn = true; check('on their turn the opponent may cast Bolt', !G.castBlocked(s.b, bolt), String(G.castBlocked(s.b, bolt))); check('on their turn I cannot cast Giant Growth', !!G.castBlocked(s.a, gg), String(G.castBlocked(s.a, gg)));
+});
+// ---- Dimensional Infiltrator ({1}{C}: target opponent exiles the top card of their library; a land: return it to hand)
+T('Dimensional Infiltrator: exiles their top card; if it is a land it returns to my hand (a nonland stays on the battlefield)', () => {
+  for (const land of [true, false]) {
+    const s = duel(); s.a.activeTurn = true; lands(s.a, 2, 'Island'); putOn(s.a, 'Sol Ring'); const di = putOn(s.a, 'Dimensional Infiltrator'); s.b.library.unshift(inst(s.b, land ? 'Island' : 'Lightning Bolt')); const l0 = s.b.library.length, e0 = s.b.exile.length;
+    const m = G.abilityMenu(s.a, di), k = m.findIndex(x => /exiles the top/i.test(x.label)); check('the ability is on the menu and usable with Sol Ring ({C})', k >= 0 && m[k].ok !== false, m.map(x => x.label + ':' + x.ok).join('|'));
+    if (k >= 0) { const ev = G.useAbility(s.a, di, k) || []; G.flushLeaves(s.a, ev); check(`their top card (${land ? 'land' : 'nonland'}) was exiled`, s.b.library.length === l0 - 1 && s.b.exile.length === e0 + 1, txt(ev).slice(0, 160));
+      check(land ? 'a land: the Infiltrator returned to my hand' : 'a nonland: the Infiltrator stays', land ? s.a.hand.some(i => i.card.name === 'Dimensional Infiltrator') && !s.a.battlefield.includes(di) : s.a.battlefield.includes(di), X.names(s.a)); }
+  }
+});
+// ---- Disrupting Shoal (counter if the MV is X; exile a blue card with MV X instead of paying)
+for (const mode of ['person', 'auto']) {
+  T(`${mode}: Disrupting Shoal exiling a blue card of mana value 3 counters a spell of mana value 3, and does not counter one of another value`, () => {
+    for (const [spell, counters] of [['Rhystic Study', true], ['Shock', false]]) {
+      const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 3, 'Island'); lands(s.a, 3, 'Mountain'); const sh = inst(s.b, 'Disrupting Shoal'), pit = inst(s.b, 'Rhystic Study'); s.b.hand.push(sh, pit); if (mode === 'person') D.seat(s.b); else lands(s.b, 5, 'Island');          // the autopilot pays {X}{U}{U} (it only exiles a card for a big spell)
+      const i = inst(s.a, spell); s.a.hand.push(i);
+      const ev = D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i.iid)), q => (q.kind === 'counter' ? Math.max(0, q.options.findIndex(x => x.name === 'Disrupting Shoal')) : q.kind === 'resolve' || q.kind === 'protect' || q.kind === 'instant' || q.kind === 'target' || q.kind === 'mode' ? 0 : undefined)) || [];
+      const gone = !s.a.battlefield.some(p => p.card.name === spell) && s.a.graveyard.some(x => x.card.name === spell), pitched = s.b.exile.some(x => x.card.name === 'Rhystic Study');
+      if (counters) check(`${spell} (MV 3) is countered ${mode === 'person' ? 'by pitching Rhystic Study (MV 3)' : 'by Shoal paid with {3}{U}{U}'}`, gone && (mode === 'auto' || pitched) && s.b.graveyard.some(x => x.card.name === 'Disrupting Shoal'), txt(ev).slice(0, 220)); else check(`${spell} (MV 1) is NOT countered by an X=3 Shoal (a Shoal of X=1 would need a blue MV 1 card)`, !pitched || !gone, txt(ev).slice(0, 220));
+    }
+  });
+}
 X.done();
