@@ -6,3 +6,5 @@ PLAY-PERMISSION :: Ugin, Eye of the Storms | PLAY-PERMISSION
 SILENT :: Gitaxian Probe | Look at target player's hand.
 SILENT :: Opt | Scry 1.
 SILENT :: The One Ring | When ~ enters, if you cast it, you gain protection from everything until your next turn.
+# Aven Interrupter: needs an opposing spell on the stack to answer; built, and played in tests/engine/wk-ac.test.js (WK-AC)
+SILENT :: Aven Interrupter | When ~ enters, exile target spell. It becomes plotted.
