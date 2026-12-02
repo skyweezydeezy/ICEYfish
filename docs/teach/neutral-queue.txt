@@ -4,7 +4,7 @@ TODO Tishana's Tidebinder :: When ~ enters, counter up to one target activated o
 TODO Badgermole :: Creatures you control with +1/+1 counters on them have trample. :: [opp] :: 2 decks :: tested
 TODO Carpet of Flowers :: At the beginning of each of your main phases, if you haven't added mana with this ability this turn, you may add X mana of any one color, where X is t :: [opp] :: 2 decks :: tested
 TODO Chandra, Torch of Defiance :: −3: ~ deals 4 damage to target creature. :: [opp] :: 2 decks :: tested
-TODO Chatterfang, Squirrel General :: {B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn. :: [opp] :: 2 decks :: tested
+DONE Chatterfang, Squirrel General :: {B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn. :: [opp] :: 2 decks :: tested
 TODO Deceiver Exarch :: When ~ enters, Tap target permanent an opponent controls. :: [opp] :: 2 decks :: tested
 TODO Fire // Ice :: Tap target permanent. :: [opp] :: 2 decks :: tested
 TODO Flawless Maneuver :: If you control a commander, you may cast ~ without paying its mana cost. :: [opp] :: 2 decks :: tested
@@ -37,7 +37,7 @@ TODO Aetherize :: Return all attacking creatures to their owner's hand. :: [opp]
 TODO Aetherspouts :: For each attacking creature, its owner puts it on their choice of the top or bottom of their library. :: [opp] :: 1 decks :: tested
 TODO Agent of Treachery :: When ~ enters, gain control of target permanent. :: [opp] :: 1 decks :: tested
 TODO Ajani, Strength of the Pride :: 0: If you have at least 15 life more than your starting life total, exile ~ and each artifact and creature your opponents control. :: [opp] :: 1 decks :: tested
-TODO Alexios, Deimos of Kosmos :: ~ attacks each combat if able, can't be sacrificed, and can't attack its owner. :: [opp] :: 1 decks :: tested
+DONE Alexios, Deimos of Kosmos :: ~ attacks each combat if able, can't be sacrificed, and can't attack its owner. :: [opp] :: 1 decks :: tested
 TODO Altered Ego :: ~ can't be countered. :: [opp] :: 1 decks :: tested
 TODO Aminatou, the Fateshifter :: −6: Choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction. :: [opp] :: 1 decks :: tested
 TODO Aminatou, the Fateshifter :: ~ can be your commander. :: [solo] :: 1 decks :: tested
