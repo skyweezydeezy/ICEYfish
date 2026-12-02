@@ -168,6 +168,9 @@
     stealArt: ['gain control of which artifact?', 'Choose an artifact an opponent controls (none is allowed): you control it for as long as you control the Saga.'],
     vaultPlay: ['play which exiled card for free?', 'Choose one of the exiled cards to play without paying its mana cost (a land counts as your land drop). Choose none to play nothing.'],
     sonicWings: ['return which creature?', 'Choose a creature you control with the greatest mana value: it returns to its owner\'s hand.'],
+    rummageUpTo: ['discard up to two cards', 'You may discard up to two cards. If you do, you draw that many cards. Choose none, one or two.'],
+    tapReflex: ['tap which creature?', 'The Faeries are created. When you do, tap target creature an opponent controls: choose it.'],
+    kikiCopy: ['copy which creature?', 'Choose another nonlegendary creature you control: the token is a copy of it, except it has haste, and it is sacrificed at the beginning of the next end step.'],
     untapTargets: ['untap which permanent?', 'Choose the target(s) of the ability: each chosen permanent is untapped. Only legal targets are listed.'],
     tapCost: ['tap which permanents?', 'Choose the untapped permanents you tap as the cost of the ability.'],
     bounceCost: ['return which permanent to your hand?', 'Choose the permanent you control that returns to its owner\'s hand as the cost of the ability (a token ceases to exist).'],
@@ -183,6 +186,7 @@
     tapMany: ['tap which creatures?', 'Choose up to the number of creatures the ability names (none is allowed): each is tapped and the ability\'s other effects (a stun counter, goad) are applied to it. Only legal targets are listed.'],
     untapMany: ['untap which permanents?', 'Choose up to the number of permanents the ability names, none if you like: each is untapped.'],
     demandCost: ['sacrifice an artifact or discard a card', 'Choose what you give up as an additional cost to cast it: an artifact you control, or a card from your hand.'],
+    putPerm: ['put a permanent onto the battlefield?', 'Choose a permanent card from your hand with mana value X or less (lands count): it enters the battlefield tapped. None is allowed.'],
     lookBf: ['put a creature onto the battlefield?', 'Choose a creature card from the cards you looked at: it enters the battlefield, and the rest go to the bottom of your library in a random order.'],
     sozin: ['put which creature cards onto the battlefield?', 'Choose creature cards from that player\'s graveyard with total mana value up to what you can pay for {X}: each enters the battlefield under your control.'],
     sacMany: ['sacrifice which creatures?', 'Choose any number of creatures you control to sacrifice (none is allowed): you then search your library and/or graveyard for a creature card with mana value up to the number you sacrificed.'],
@@ -244,6 +248,7 @@
     surveil: ['surveil: which cards stay on top?', 'Tap the cards that stay on top of your library, in the order you want them (the first one you tap is the top card). Every card you do not tap goes to {rest}. Tap none to put all of them there.'],
     putBack: ['put cards from your hand on top of your library', 'Choose {n} card(s) from your hand and tap them in the order they go on top of your library: the first one you tap is the top card, the one you draw next.'],
     bottom: ['put the rest on the bottom in any order', 'Tap the cards in the order they go on the bottom of your library: the first one you tap is the highest of them, the last one you tap is the very bottom card.'],
+    ontop: ['which card goes on top?', 'Tap the card that goes on top of your library, the one you draw next. The other one goes on the bottom of your library.'],
     take: ['choose the cards for your hand', 'Choose {n} of the cards you looked at to put into your hand. The rest go to {rest}.'],
     put: ['put which cards onto the battlefield?', 'Choose up to {n} of the cards you looked at to put onto the battlefield (none is allowed). The rest go to {rest}.'],
   };
@@ -323,7 +328,7 @@
       else if (d.what === 'bitten' || d.what === 'fought') { const fn = d.fighter ? d.fighter.card.name : 'your creature'; q.title = `${sn || 'Fight'}: choose what ${fn} ${d.what === 'bitten' ? 'damages' : 'fights'}`; q.text = d.what === 'bitten' ? `${fn} deals damage equal to its power to the creature you choose.` : `${fn} and the creature you choose each deal damage equal to their power to the other.`; }
       else if (d.what === 'pumpAttacker') { const f = d.f || {}; q.title = `${sn || 'Attack'}: choose an attacking creature`; q.text = `Choose the attacking creature that gets +${f.p || 0}/+${f.t || 0}${(f.kw || []).length ? ' and gains ' + f.kw.join(', ') : ''} until end of turn.`; }
       else if (d.what === 'tapCost' && multi && d.f && d.f.what) { const w = String(d.f.what).replace(/^type:/, ''), pl = /s$/.test(w) ? w : w === 'merfolk' ? w : w + 's', nm = pl.charAt(0).toUpperCase() + pl.slice(1); q.title = `${sn || 'Ability'}: choose which ${nm} to tap`; q.text = `Choose ${max === 1 ? 'the untapped ' + w : max + ' untapped ' + pl} you tap as the cost of the ability. They are tapped now, before the ability goes on the stack.`; }          // "Tap N untapped X you control" (Kumena, Devout Chaplain, Baylen...): which ones is the person's choice
-      else if (TARGET_WORDS[d.what]) { const [t, x] = TARGET_WORDS[d.what]; q.title = `${sn || 'Ability'}: ${t}`; q.text = x; if (d.what === 'lookBf') q.none = 'Put none of them onto the battlefield'; }          // the activated abilities' targets (G.abilityMenu)
+      else if (TARGET_WORDS[d.what]) { const [t, x] = TARGET_WORDS[d.what]; q.title = `${sn || 'Ability'}: ${t}`; q.text = x; if (d.what === 'lookBf') q.none = 'Put none of them onto the battlefield'; if (d.what === 'putPerm') q.none = 'Put no permanent onto the battlefield'; }          // the activated abilities' targets (G.abilityMenu)
       else { q.title = `${sn || 'Effect'}: choose a creature`; q.text = 'Choose the creature that gets the bonus.'; }
     } else if (d.kind === 'mode' && d.spree) {                                                            // spree: a mode is paid for as the spell is cast, more may be added
       q.title = d.spree === 'first' && d.split ? `${sn || 'Split card'}: which half do you cast?` : d.spree === 'first' ? `${sn || 'Spree'}: choose a mode to cast it with` : `${sn || 'Spree'}: add another mode?`;
