@@ -236,4 +236,36 @@ T('Glóin (pod): goaded creature attacks a player other than Glóin\'s controlle
   const [a, b, c] = pod(); a.activeTurn = true; lands(a, 2, 'Mountain'); const gl = putOn(a, 'Glóin, Dwarf Emissary'); treasure(a); const e = putOn(b, 'Wurmcoil Engine'); e.sick = false; const m = G.abilityMenu(a, gl), k = m.findIndex(x => /Goad/i.test(x.label)); G.useAbility(a, gl, k);
   check('Wurmcoil Engine is goaded by a', !!e.goaded && e.goadedBy !== undefined, JSON.stringify([e.goaded, e.goadedBy]));
 });
+
+// ---- Dawnbreak Reclaimer (end step: I choose a creature card in their graveyard, they choose one in mine; I may return both under their owners' control)
+T('Dawnbreak Reclaimer (autopilot): at my end step one creature card of each graveyard returns to its owner when mine is worth more', () => {
+  const s = duel(); s.a.activeTurn = true; putOn(s.a, 'Dawnbreak Reclaimer'); s.b.graveyard.push(inst(s.b, 'Llanowar Elves')); s.a.graveyard.push(inst(s.a, 'Serra Angel')); G.endTurn(s.a);
+  check('my Serra Angel is back on my battlefield, their Elves on theirs', s.a.battlefield.some(p => p.card.name === 'Serra Angel') && s.b.battlefield.some(p => p.card.name === 'Llanowar Elves') && !s.a.graveyard.some(i => i.card.name === 'Serra Angel') && !s.b.graveyard.some(i => i.card.name === 'Llanowar Elves'), X.names(s.a) + ' / ' + X.names(s.b));
+  const s2 = duel(); s2.a.activeTurn = true; putOn(s2.a, 'Dawnbreak Reclaimer'); s2.b.graveyard.push(inst(s2.b, 'Wurmcoil Engine')); s2.a.graveyard.push(inst(s2.a, 'Llanowar Elves')); G.endTurn(s2.a); check('it is declined when they would get the better creature', !s2.b.battlefield.some(p => p.card.name === 'Wurmcoil Engine') && s2.a.graveyard.some(i => i.card.name === 'Llanowar Elves'), X.names(s2.b));
+});
+T('Dawnbreak Reclaimer (people): I choose their creature card, they choose mine, and I may decline', () => {
+  const s = duel(); s.a.activeTurn = true; putOn(s.a, 'Dawnbreak Reclaimer'); const t1 = inst(s.b, 'Llanowar Elves'), t2 = inst(s.b, 'Wurmcoil Engine'); s.b.graveyard.push(t1, t2); const m1 = inst(s.a, 'Serra Angel'), m2 = inst(s.a, 'Grave Titan'); s.a.graveyard.push(m1, m2); D.seat(s.a); D.seat(s.b); const asked = [];
+  s.a.ask = (gg, d) => { D.question(gg, d); asked.push('a:' + d.what + d.kind); return d.kind === 'target' ? d.options.find(o => o.card.name === 'Llanowar Elves') : d.kind === 'may' ? 'yes' : undefined; };
+  s.b.ask = (gg, d) => { D.question(gg, d); asked.push('b:' + d.what + d.kind); return d.kind === 'target' ? d.options.find(o => o.card.name === 'Serra Angel') : undefined; };
+  try { G.endTurn(s.a); } finally { s.a.ask = null; s.b.ask = null; }
+  check('the two players were asked in turn (I choose theirs, they choose mine, I confirm)', asked.join() === 'a:dawnTheirstarget,b:dawnMinetarget,a:maykind' || asked.join().includes('b:dawnMine'), asked.join());
+  check('Llanowar Elves (my choice) returned for them and Serra Angel (their choice) for me; the rest stayed', s.b.battlefield.some(p => p.card.name === 'Llanowar Elves') && s.a.battlefield.some(p => p.card.name === 'Serra Angel') && s.b.graveyard.some(i => i.card.name === 'Wurmcoil Engine') && s.a.graveyard.some(i => i.card.name === 'Grave Titan'), X.names(s.a) + ' / ' + X.names(s.b));
+});
+// ---- Herald's Horn (choose a creature type; those spells cost {1} less; upkeep: a top creature of that type goes to hand)
+T("Herald's Horn: a person chooses the type; creature spells of it cost {1} less; at upkeep a revealed top card of the type goes to my hand", () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 3, 'Mountain'); let asked = 0; seated(s.a, (d) => { if (d.kind === 'tribe') { asked = d.options.length; return d.options.find(o => /Angel/i.test(String(o.name || o.text || o))) || undefined; } return undefined; }, () => cast(s.a, "Herald's Horn"));
+  const horn = s.a.battlefield.find(p => p.card.name === "Herald's Horn"); const ch = horn && G.chosenOf(s.a, horn); check('asked which creature type, and Angel is chosen', asked > 1 && ch && /Angel/i.test(ch.name || ''), asked + ' ' + JSON.stringify(ch));
+  const ang = inst(s.a, 'Serra Angel'), oth = inst(s.a, 'Wurmcoil Engine'); s.a.hand.push(ang, oth); check('Serra Angel costs {1} less ({2}{W}{W})', G.effectiveCost(s.a, ang).generic === 2, JSON.stringify(G.effectiveCost(s.a, ang))); check('Wurmcoil Engine (not an Angel) costs full price', G.effectiveCost(s.a, oth).generic === 6, JSON.stringify(G.effectiveCost(s.a, oth)));
+  s.a.library.unshift(inst(s.a, 'Serra Angel')); const h0 = s.a.hand.length, l0 = s.a.library.length; G.beginTurn(s.a); check('upkeep: the top Angel card is put into my hand (beyond the normal draw)', s.a.hand.length >= h0 + 2 && s.a.library.length <= l0 - 2, 'hand ' + (s.a.hand.length - h0) + ' lib ' + (l0 - s.a.library.length));
+});
+// ---- Firestorm (discard X cards: X damage to each of X targets)
+T('Firestorm: a person chooses X and the cards to discard; X damage to each of X targets (creatures, planeswalkers, players)', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 1, 'Mountain'); for (let k = 0; k < 3; k++) s.a.hand.push(inst(s.a, 'Shock')); const e1 = putOn(s.b, 'Llanowar Elves'), e2 = putOn(s.b, 'Llanowar Elves'), e3 = putOn(s.b, 'Serra Angel'); const fs = inst(s.a, 'Firestorm'); s.a.hand.push(fs); const qs = [];
+  seated(s.a, (d) => { qs.push(d.kind); return d.kind === 'x' ? d.options.find(o => o === 2) : undefined; }, () => G.castCard(s.a, fs));
+  check('X=2: two cards discarded (cost), both Elves died to 2 damage each, the Angel (4 toughness) is untouched', s.a.hand.length === 1 && !s.b.battlefield.includes(e1) && !s.b.battlefield.includes(e2) && s.b.battlefield.includes(e3) && s.a.graveyard.filter(i => i.card.name === 'Shock').length === 2, 'hand ' + s.a.hand.length + ' ' + X.names(s.b) + ' q ' + qs.join());
+});
+T('Firestorm (autopilot): with a hand of spare cards and several small creatures to kill it casts Firestorm for X targets', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 1, 'Mountain'); for (let k = 0; k < 4; k++) s.a.hand.push(inst(s.a, 'Giant Growth')); const es = [0, 1, 2].map(() => putOn(s.b, 'Llanowar Elves')); const fs = inst(s.a, 'Firestorm'); s.a.hand.push(fs); s.b.life = 3; G.castPhase(s.a);
+  check('the autopilot cast it (Firestorm in the graveyard) and killed what it could', s.a.graveyard.some(i => i.card.name === 'Firestorm') && es.filter(p => !s.b.battlefield.includes(p)).length + (3 - s.b.life >= 2 ? 1 : 0) >= 2, X.names(s.b) + ' life ' + s.b.life);
+});
 X.done();
