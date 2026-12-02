@@ -117,41 +117,41 @@ DONE Harbinger of the Tides :: When ~ enters, you may return target tapped creat
 DONE Hideous Taskmaster :: When you cast ~, for each opponent, gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain :: [opp] :: 1 decks :: tested :: NL-DH test
 DONE High-Speed Hoverbike :: When ~ enters, tap up to one target creature. :: [opp] :: 1 decks :: tested :: NL-DH test
 DONE Hydroelectric Specimen // Hydroelectric Laboratory :: When ~ enters, you may change the target of target instant or sorcery spell with a single target to ~. :: [opp] :: 1 decks :: tested :: NL-DH test
-TODO Ichorclaw Myr :: Whenever ~ becomes blocked, it gets +2/+2 until end of turn. :: [opp] :: 1 decks :: tested
-TODO Imposter Mech :: You may have ~ enter as a copy of a creature an opponent controls, except it's a Vehicle artifact with crew 3 and it loses all other card types. :: [opp] :: 1 decks :: tested
-TODO Innkeeper's Talent :: Permanents you control with counters on them have ward {1}. :: [opp] :: 1 decks :: tested
-TODO Inscription of Abundance :: Target creature you control fights target creature you don't control. :: [opp] :: 1 decks :: tested
+DONE Ichorclaw Myr :: Whenever ~ becomes blocked, it gets +2/+2 until end of turn. :: [opp] :: 1 decks :: tested
+DONE Imposter Mech :: You may have ~ enter as a copy of a creature an opponent controls, except it's a Vehicle artifact with crew 3 and it loses all other card types. :: [opp] :: 1 decks :: tested
+DONE Innkeeper's Talent :: Permanents you control with counters on them have ward {1}. :: [opp] :: 1 decks :: tested
+DONE Inscription of Abundance :: Target creature you control fights target creature you don't control. :: [opp] :: 1 decks :: tested
 DONE Insufferable Balladeer :: Vicious Mockery — When ~ enters, target creature an opponent controls can't block this turn. Goad it. :: [opp] :: 1 decks :: tested
-TODO Ixhel, Scion of Atraxa :: Corrupted — At the beginning of your end step, each opponent who has three or more poison counters exiles the top card of their library face down. You :: [opp] :: 1 decks :: tested
+DONE Ixhel, Scion of Atraxa :: Corrupted — At the beginning of your end step, each opponent who has three or more poison counters exiles the top card of their library face down. You :: [opp] :: 1 decks :: tested
 DONE Jin-Gitaxias, Progress Tyrant :: Whenever an opponent casts an artifact, instant, or sorcery spell, counter that spell. This ability triggers only once each turn. :: [opp] :: 1 decks :: tested
-TODO Kaya the Inexorable :: −3: Exile target nonland permanent. :: [opp] :: 1 decks :: tested
-TODO Kenrith's Transformation :: Enchanted creature loses all abilities and is a green Elk creature with base power and toughness 3/3. :: [opp] :: 1 decks :: tested
+DONE Kaya the Inexorable :: −3: Exile target nonland permanent. :: [opp] :: 1 decks :: tested
+DONE Kenrith's Transformation :: Enchanted creature loses all abilities and is a green Elk creature with base power and toughness 3/3. :: [opp] :: 1 decks :: tested
 DONE Key to the City :: {T}, Discard a card: Up to one target creature can't be blocked this turn. :: [opp] :: 1 decks :: tested
-TODO Kismet :: Artifacts, creatures, and lands your opponents control enter tapped. :: [opp] :: 1 decks :: tested
-TODO Knacksaw Clique :: {1}{U}, {Q}: Target opponent exiles the top card of their library. Until end of turn, you may play that card. :: [opp] :: 1 decks :: tested
+DONE Kismet :: Artifacts, creatures, and lands your opponents control enter tapped. :: [opp] :: 1 decks :: tested
+DONE Knacksaw Clique :: {1}{U}, {Q}: Target opponent exiles the top card of their library. Until end of turn, you may play that card. :: [opp] :: 1 decks :: tested
 DONE Koma, Cosmos Serpent :: ~ can't be countered. :: [opp] :: 1 decks :: tested
 DONE Koma, Cosmos Serpent :: Sacrifice another Serpent: Tap target permanent. Its activated abilities can't be activated this turn. :: [opp] :: 1 decks :: tested
-TODO Kraum, Ludevic's Opus :: Whenever an opponent casts their second spell each turn, draw a card. :: [opp] :: 1 decks :: tested
-TODO Legolas's Quick Reflexes :: Untap target creature. Until end of turn, it gains reach, hexproof, and "Whenever ~ becomes tapped, it deals damage equal to its power to up to one ta :: [opp] :: 1 decks :: tested
-TODO Leonin Relic-Warder :: When ~ enters, you may exile target artifact or enchantment. :: [opp] :: 1 decks :: tested
-TODO Leonin Relic-Warder :: When ~ leaves the battlefield, return the exiled card to the battlefield under its owner's control. :: [opp] :: 1 decks :: tested
-TODO Lethal Scheme :: Destroy target creature or planeswalker. Each creature that convoked ~ connives. :: [opp] :: 1 decks :: tested
+DONE Kraum, Ludevic's Opus :: Whenever an opponent casts their second spell each turn, draw a card. :: [opp] :: 1 decks :: tested
+DONE Legolas's Quick Reflexes :: Untap target creature. Until end of turn, it gains reach, hexproof, and "Whenever ~ becomes tapped, it deals damage equal to its power to up to one ta :: [opp] :: 1 decks :: tested
+DONE Leonin Relic-Warder :: When ~ enters, you may exile target artifact or enchantment. :: [opp] :: 1 decks :: tested
+DONE Leonin Relic-Warder :: When ~ leaves the battlefield, return the exiled card to the battlefield under its owner's control. :: [opp] :: 1 decks :: tested
+DONE Lethal Scheme :: Destroy target creature or planeswalker. Each creature that convoked ~ connives. :: [opp] :: 1 decks :: tested
 DONE Liliana of the Veil :: −2: Target player sacrifices a creature. :: [opp] :: 1 decks :: tested
-TODO Liliana of the Veil :: −6: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice. :: [opp] :: 1 decks :: tested
-TODO Liliana, the Last Hope :: +1: Up to one target creature gets -2/-1 until your next turn. :: [opp] :: 1 decks :: tested
-TODO Maha, Its Feathers Night :: Creatures your opponents control have base toughness 1. :: [opp] :: 1 decks :: tested
+DONE Liliana of the Veil :: −6: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice. :: [opp] :: 1 decks :: tested
+DONE Liliana, the Last Hope :: +1: Up to one target creature gets -2/-1 until your next turn. :: [opp] :: 1 decks :: tested
+DONE Maha, Its Feathers Night :: Creatures your opponents control have base toughness 1. :: [opp] :: 1 decks :: tested
 DONE Mana Tithe :: Counter target spell unless its controller pays {1}. :: [opp] :: 1 decks :: tested
-TODO March of Otherworldly Light :: Exile target artifact, creature, or enchantment with mana value X or less. :: [opp] :: 1 decks :: tested
-TODO Merfolk Trickster :: When ~ enters, tap target creature an opponent controls. It loses all abilities until end of turn. :: [opp] :: 1 decks :: tested
-TODO Mnemonic Betrayal :: Exile all opponents' graveyards. You may cast spells from among those cards this turn, and mana of any type can be spent to cast them. At the beginnin :: [opp] :: 1 decks :: tested
-TODO Monologue Tax :: Whenever an opponent casts their second spell each turn, you create a Treasure token. :: [opp] :: 1 decks :: tested
+DONE March of Otherworldly Light :: Exile target artifact, creature, or enchantment with mana value X or less. :: [opp] :: 1 decks :: tested
+DONE Merfolk Trickster :: When ~ enters, tap target creature an opponent controls. It loses all abilities until end of turn. :: [opp] :: 1 decks :: tested
+DONE Mnemonic Betrayal :: Exile all opponents' graveyards. You may cast spells from among those cards this turn, and mana of any type can be spent to cast them. At the beginnin :: [opp] :: 1 decks :: tested
+DONE Monologue Tax :: Whenever an opponent casts their second spell each turn, you create a Treasure token. :: [opp] :: 1 decks :: tested
 DONE Mystic Confluence :: • Counter target spell unless its controller pays {3}. :: [opp] :: 1 decks :: tested
-TODO Mystic Confluence :: • Return target creature to its owner's hand. :: [opp] :: 1 decks :: tested
-TODO Nazgûl :: A deck can have up to nine cards named ~. :: [solo] :: 1 decks :: tested
+DONE Mystic Confluence :: • Return target creature to its owner's hand. :: [opp] :: 1 decks :: tested
+DONE Nazgûl :: A deck can have up to nine cards named ~. :: [solo] :: 1 decks :: tested :: stays neutral: a deck-building rule (nothing to play in a match)
 DONE Negate :: Counter target noncreature spell. :: [opp] :: 1 decks :: tested
-TODO Nicol Bolas, Dragon-God :: −3: Destroy target creature or planeswalker. :: [opp] :: 1 decks :: tested
+DONE Nicol Bolas, Dragon-God :: −3: Destroy target creature or planeswalker. :: [opp] :: 1 decks :: tested
 DONE Null Elemental Blast :: Counter target multicolored spell. :: [opp] :: 1 decks :: tested
-TODO Null Elemental Blast :: Destroy target multicolored permanent. :: [opp] :: 1 decks :: tested
+DONE Null Elemental Blast :: Destroy target multicolored permanent. :: [opp] :: 1 decks :: tested
 TODO Oath of Druids :: At the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent. The first  :: [opp] :: 1 decks :: tested
 TODO Oubliette :: When ~ enters, target creature phases out until ~ leaves the battlefield. Tap that creature as it phases in this way. :: [opp] :: 1 decks :: tested
 TODO Overwhelming Splendor :: Creatures enchanted player controls lose all abilities and have base power and toughness 1/1. :: [opp] :: 1 decks :: tested
