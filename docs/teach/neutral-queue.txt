@@ -21,9 +21,9 @@ DONE Sen Triplets :: At the beginning of your upkeep, choose target opponent. Th
 DONE Signal Pest :: ~ can't be blocked except by creatures with flying or reach. :: [opp] :: 2 decks :: tested
 DONE Skithiryx, the Blight Dragon :: {B}{B}: Regenerate ~. :: [opp] :: 2 decks :: tested
 DONE Slicer, Hired Muscle // Slicer, High-Speed Antagonist :: At the beginning of each opponent's upkeep, you may have that player gain control of ~ until end of turn. If you do, untap ~, goad it, and it can't be :: [opp] :: 2 decks :: tested
-TODO Steel Hellkite :: {X}: Destroy each nonland permanent with mana value X whose controller was dealt combat damage by ~ this turn. Activate only once each turn. :: [opp] :: 2 decks :: tested
+DONE Steel Hellkite :: {X}: Destroy each nonland permanent with mana value X whose controller was dealt combat damage by ~ this turn. Activate only once each turn. :: [opp] :: 2 decks :: tested
 DONE Sylvan Safekeeper :: Sacrifice a land: Target creature you control gains shroud until end of turn. :: [opp] :: 2 decks :: tested
-TODO Tekuthal, Inquiry Dominus :: {1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on ~. :: [opp] :: 2 decks :: tested
+DONE Tekuthal, Inquiry Dominus :: {1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on ~. :: [opp] :: 2 decks :: tested
 TODO Ugin, the Ineffable :: −3: Destroy target permanent that's one or more colors. :: [opp] :: 2 decks :: tested
 TODO Ugin's Binding :: Return target nonland permanent you don't control to its owner's hand. :: [opp] :: 2 decks :: tested
 TODO Ugin's Binding :: Whenever you cast a colorless spell with mana value 7 or greater, you may exile ~ from your graveyard. When you do, return each nonland permanent you  :: [opp] :: 2 decks :: tested
@@ -178,41 +178,41 @@ DONE Rite of Oblivion :: Exile target nonland permanent. :: [opp] :: 1 decks :: 
 DONE Roaming Throne :: Ward {2} :: [opp] :: 1 decks :: tested
 DONE Royal Treatment :: Target creature you control gains hexproof until end of turn. Create a Royal Role token attached to that creature. :: [opp] :: 1 decks :: tested
 DONE Ruthless Lawbringer :: When ~ enters, you may sacrifice another creature. When you do, destroy target nonland permanent. :: [opp] :: 1 decks :: tested
-TODO Sam, Loyal Attendant :: Partner with Frodo, Adventurous Hobbit :: [solo] :: 1 decks :: tested
-TODO Samut, Tyrant of Naktamun :: Instant and sorcery spells you control have split second. :: [opp] :: 1 decks :: tested
+DONE Sam, Loyal Attendant :: Partner with Frodo, Adventurous Hobbit :: [solo] :: 1 decks :: tested
+DONE Samut, Tyrant of Naktamun :: Instant and sorcery spells you control have split second. :: [opp] :: 1 decks :: tested
 DONE Selfless Spirit :: Sacrifice ~: Creatures you control gain indestructible until end of turn. :: [opp] :: 1 decks :: tested
 DONE Sheoldred, Whispering One :: At the beginning of each opponent's upkeep, that player sacrifices a creature of their choice. :: [opp] :: 1 decks :: tested
-TODO Shinka, the Bloodsoaked Keep :: {R}, {T}: Target legendary creature gains first strike until end of turn. :: [opp] :: 1 decks :: tested
-TODO Sink into Stupor // Soporific Springs :: Return target spell or nonland permanent an opponent controls to its owner's hand. :: [opp] :: 1 decks :: tested
-TODO Sire of Stagnation :: Whenever a land an opponent controls enters, that player exiles the top two cards of their library and you draw two cards. :: [opp] :: 1 decks :: tested
+DONE Shinka, the Bloodsoaked Keep :: {R}, {T}: Target legendary creature gains first strike until end of turn. :: [opp] :: 1 decks :: tested
+DONE Sink into Stupor // Soporific Springs :: Return target spell or nonland permanent an opponent controls to its owner's hand. :: [opp] :: 1 decks :: tested
+DONE Sire of Stagnation :: Whenever a land an opponent controls enters, that player exiles the top two cards of their library and you draw two cards. :: [opp] :: 1 decks :: tested
 DONE Siren Stormtamer :: {U}, Sacrifice ~: Counter target spell or ability that targets you or a creature you control. :: [opp] :: 1 decks :: tested
 DONE Soul-Guide Lantern :: When ~ enters, exile target card from a graveyard. :: [opp] :: 1 decks :: tested
-TODO Spellskite :: {U/P}: Change a target of target spell or ability to ~. :: [opp] :: 1 decks :: tested
+DONE Spellskite :: {U/P}: Change a target of target spell or ability to ~. :: [opp] :: 1 decks :: tested
 DONE Sphinx of the Final Word :: ~ can't be countered. :: [opp] :: 1 decks :: tested
-TODO Steal Enchantment :: You control enchanted enchantment. :: [opp] :: 1 decks :: tested
-TODO Steelbane Hydra :: {2}{G}, Remove a +1/+1 counter from ~: Destroy target artifact or enchantment. :: [opp] :: 1 decks :: tested
+DONE Steal Enchantment :: You control enchanted enchantment. :: [opp] :: 1 decks :: tested
+DONE Steelbane Hydra :: {2}{G}, Remove a +1/+1 counter from ~: Destroy target artifact or enchantment. :: [opp] :: 1 decks :: tested
 DONE Storm Fleet Sprinter :: ~ can't be blocked. :: [opp] :: 1 decks :: tested
 DONE Sublime Epiphany :: Counter target spell. :: [opp] :: 1 decks :: tested
-TODO Sublime Epiphany :: Return target nonland permanent to its owner's hand. :: [opp] :: 1 decks :: tested
-TODO Sunfall :: Exile all creatures. Incubate X, where X is the number of creatures exiled this way. :: [opp] :: 1 decks :: tested
+DONE Sublime Epiphany :: Return target nonland permanent to its owner's hand. :: [opp] :: 1 decks :: tested
+DONE Sunfall :: Exile all creatures. Incubate X, where X is the number of creatures exiled this way. :: [opp] :: 1 decks :: tested
 DONE Supreme Verdict :: ~ can't be countered. :: [opp] :: 1 decks :: tested
-TODO Surgespanner :: Whenever ~ becomes tapped, you may pay {1}{U}. If you do, return target permanent to its owner's hand. :: [opp] :: 1 decks :: tested
-TODO Talon Gates of Madara :: When ~ enters, up to one target creature phases out. :: [opp] :: 1 decks :: tested
+DONE Surgespanner :: Whenever ~ becomes tapped, you may pay {1}{U}. If you do, return target permanent to its owner's hand. :: [opp] :: 1 decks :: tested
+DONE Talon Gates of Madara :: When ~ enters, up to one target creature phases out. :: [opp] :: 1 decks :: tested
 DONE Tamiyo, Collector of Tales :: Spells and abilities your opponents control can't cause you to discard cards or sacrifice permanents. :: [opp] :: 1 decks :: tested
-TODO Teferi, Master of Time :: −3: Target creature you don't control phases out. :: [opp] :: 1 decks :: tested
-TODO Teferi, Temporal Archmage :: −10: You get an emblem with "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant." :: [solo] :: 1 decks :: tested
-TODO Teferi, Temporal Archmage :: ~ can be your commander. :: [solo] :: 1 decks :: tested
-TODO Tempest Caller :: When ~ enters, tap all creatures target opponent controls. :: [opp] :: 1 decks :: tested
+DONE Teferi, Master of Time :: −3: Target creature you don't control phases out. :: [opp] :: 1 decks :: tested
+DONE Teferi, Temporal Archmage :: −10: You get an emblem with "You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant." :: [solo] :: 1 decks :: tested
+DONE Teferi, Temporal Archmage :: ~ can be your commander. :: [solo] :: 1 decks :: tested
+DONE Tempest Caller :: When ~ enters, tap all creatures target opponent controls. :: [opp] :: 1 decks :: tested
 DONE Teysa, Orzhov Scion :: Sacrifice three white creatures: Exile target creature. :: [opp] :: 1 decks :: tested
-TODO Thief of Existence :: When you cast ~, exile up to one target noncreature, nonland permanent an opponent controls with mana value 4 or less. If you do, ~ gains "When ~ leav :: [opp] :: 1 decks :: tested
-TODO Thief of Sanity :: Whenever ~ deals combat damage to a player, look at the top three cards of that player's library, exile one of them face down, then put the rest into  :: [opp] :: 1 decks :: tested
-TODO Tidespout Tyrant :: Whenever you cast a spell, return target permanent to its owner's hand. :: [opp] :: 1 decks :: tested
-TODO Time Stop :: End the turn. :: [opp] :: 1 decks :: tested
-TODO Tinder Wall :: {R}, Sacrifice ~: It deals 2 damage to target creature it's blocking. :: [opp] :: 1 decks :: tested
-TODO Tinybones, Bauble Burglar :: Whenever an opponent discards a card, exile it from their graveyard with a stash counter on it. :: [opp] :: 1 decks :: tested
-TODO Tinybones, Bauble Burglar :: During your turn, you may play cards you don't own with stash counters on them from exile, and mana of any type can be spent to cast those spells. :: [opp] :: 1 decks :: tested
-TODO Titania's Command :: Exile target player's graveyard. You gain 1 life for each card exiled this way. :: [opp] :: 1 decks :: tested
-TODO Trouble in Pairs :: If an opponent would begin an extra turn, that player skips that turn instead. :: [opp] :: 1 decks :: tested
+DONE Thief of Existence :: When you cast ~, exile up to one target noncreature, nonland permanent an opponent controls with mana value 4 or less. If you do, ~ gains "When ~ leav :: [opp] :: 1 decks :: tested
+DONE Thief of Sanity :: Whenever ~ deals combat damage to a player, look at the top three cards of that player's library, exile one of them face down, then put the rest into  :: [opp] :: 1 decks :: tested
+DONE Tidespout Tyrant :: Whenever you cast a spell, return target permanent to its owner's hand. :: [opp] :: 1 decks :: tested
+DONE Time Stop :: End the turn. :: [opp] :: 1 decks :: tested
+DONE Tinder Wall :: {R}, Sacrifice ~: It deals 2 damage to target creature it's blocking. :: [opp] :: 1 decks :: tested
+DONE Tinybones, Bauble Burglar :: Whenever an opponent discards a card, exile it from their graveyard with a stash counter on it. :: [opp] :: 1 decks :: tested
+DONE Tinybones, Bauble Burglar :: During your turn, you may play cards you don't own with stash counters on them from exile, and mana of any type can be spent to cast those spells. :: [opp] :: 1 decks :: tested
+DONE Titania's Command :: Exile target player's graveyard. You gain 1 life for each card exiled this way. :: [opp] :: 1 decks :: tested
+DONE Trouble in Pairs :: If an opponent would begin an extra turn, that player skips that turn instead. :: [opp] :: 1 decks :: tested
 TODO Valorous Stance :: Target creature gains indestructible until end of turn. :: [opp] :: 1 decks :: tested
 TODO Valorous Stance :: Destroy target creature with toughness 4 or greater. :: [opp] :: 1 decks :: tested
 TODO Venser, Shaper Savant :: When ~ enters, return target spell or permanent to its owner's hand. :: [opp] :: 1 decks :: tested
