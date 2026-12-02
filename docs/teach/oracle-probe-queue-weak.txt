@@ -1,36 +1,4 @@
 # Oracle probe watch list (not a failure): lines that were applied but changed nothing the probe could see (NOOP: a board that could not show it, or a line that does nothing), and lines the engine says it only approximates (PARTIAL).
-NOOP :: Abdel Adrian, Gorion's Ward | When ~ enters, exile any number of other nonland permanents you control until ~ leaves the battlefie
-NOOP :: Akroma's Will | Creatures you control gain flying, vigilance, and double strike until end of turn.
-NOOP :: Ancient Animus | Put a +1/+1 counter on target creature you control if it's legendary. Then it fights target creature
-NOOP :: Animation Module | {3}, {T}: Choose a counter on target permanent or player. Give that permanent or player another coun
-NOOP :: Applied Geometry | Create a token that's a copy of target non-Aura permanent you control, except it's a 0/0 Fractal cre
-NOOP :: Axgard Cavalry | {T}: Target creature gains haste until end of turn.
-NOOP :: Banishing Knack | Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner's hand."
-NOOP :: Basalt Monolith | {3}: Untap ~.
-NOOP :: Battle Cry Goblin | {1}{R}: Goblins you control get +1/+0 and gain haste until end of turn.
-NOOP :: Become Immense | Target creature gets +6/+6 until end of turn.
-NOOP :: Benevolent Hydra | {T}, Remove a +1/+1 counter from ~: Put a +1/+1 counter on another target creature you control.
-NOOP :: Benevolent Hydra | ~ enters with X +1/+1 counters on it.
-NOOP :: Berserk | Target creature gains trample and gets +X/+0 until end of turn, where X is its power. At the beginni
-NOOP :: Bloodchief's Thirst | Destroy target creature or planeswalker with mana value 2 or less. If ~ was kicked, instead destroy 
-NOOP :: Blossoming Defense | Target creature you control gets +2/+2 and gains hexproof until end of turn.
-NOOP :: Boromir, Warden of the Tower | Sacrifice ~: Creatures you control gain indestructible until end of turn. The Ring tempts you.
-NOOP :: Bouncer's Beatdown | ~ deals X damage to target creature or planeswalker, where X is the greatest power among creatures y
-NOOP :: Bridgeworks Battle // Tanglespan Bridgeworks | Target creature you control gets +2/+2 until end of turn. It fights up to one target creature you do
-NOOP :: Brightstone Ritual | Add {R} for each Goblin on the battlefield.
-NOOP :: Bruna, the Fading Light | When you cast ~, you may return target Angel or Human creature card from your graveyard to the battl
-NOOP :: Cabal Ritual | Add {B}{B}{B}.
-NOOP :: Cabal Ritual | Threshold — Add {B}{B}{B}{B}{B} instead if there are seven or more cards in your graveyard.
-NOOP :: Cackling Counterpart | Create a token that's a copy of target creature you control.
-NOOP :: Camaraderie | You gain X life and draw X cards, where X is the number of creatures you control. Creatures you cont
-NOOP :: Captivating Crew | {3}{R}: Gain control of target creature an opponent controls until end of turn. Untap that creature.
-NOOP :: Carrion Feeder | Sacrifice a creature: Put a +1/+1 counter on ~.
-NOOP :: Chrome Mox | Imprint — When ~ enters, you may exile a nonartifact, nonland card from your hand.
-NOOP :: Coalition Relic | {T}: Put a charge counter on ~.
-NOOP :: Contagion Engine | When ~ enters, put a -1/-1 counter on each creature target player controls.
-NOOP :: Craterhoof Behemoth | When ~ enters, creatures you control gain trample and get +X/+X until end of turn, where X is the nu
-NOOP :: Culling the Weak | Add {B}{B}{B}{B}.
-NOOP :: Cut Down | Destroy target creature with total power and toughness 5 or less.
 NOOP :: Dark Ritual | Add {B}{B}{B}.
 NOOP :: Decisive Denial | Target creature you control fights target creature you don't control.
 NOOP :: Derevi, Empyrial Tactician | When ~ enters and whenever a creature you control deals combat damage to a player, you may tap or un
@@ -188,11 +156,7 @@ NOOP :: Walking Ballista | ~ enters with X +1/+1 counters on it.
 NOOP :: Wall of Blood | Pay 1 life: ~ gets +1/+1 until end of turn.
 NOOP :: Wan Shi Tong, Librarian | When ~ enters, put X +1/+1 counters on him. Then draw half X cards, rounded down.
 NOOP :: Wood Elves | When ~ enters, search your library for a Forest card, put that card onto the battlefield, then shuff
-PARTIAL :: Ainok Strike Leader | Sacrifice ~: Creature tokens you control gain indestructible until end of turn.
 PARTIAL :: Applejack | Family Gathering — At the beginning of your end step, put a toy you own onto the battlefield as a 2/
-PARTIAL :: Avatar Kyoshi, Earthbender | During your turn, ~ has hexproof.
-PARTIAL :: Aven Interrupter | When ~ enters, exile target spell. It becomes plotted.
-PARTIAL :: Borne Upon a Wind | You may cast spells this turn as though they had flash.
 PARTIAL :: Dauthi Voidwalker | If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void coun
 PARTIAL :: Discord, Lord of Disharmony | At the beginning of your end step, choose a random nonland Magic card name. Until your next end step
 PARTIAL :: Fluttershy | {1}, {T}: Put a +1/+1 counter on each creature with a tail target player controls. Stare down up to 
