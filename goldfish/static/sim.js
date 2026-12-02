@@ -1106,7 +1106,7 @@
         while (lines0[i + 1] && /^•/.test(lines0[i + 1])) { i++; let b = lines0[i].replace(/^•\s*/, ''); const nm = b.match(/^([A-Z][^—]{2,40}) — (.*)$/); if (nm && nm[1].split(' ').length <= 5) b = nm[2]; lines.push(hm[1] + b + '\u2063' + gid); }
       } else lines.push(lines0[i]);
     }
-    a.verge = null; a.amuletMana = false; a.lordReturn = false; a.reaper = false; a.kalitasSac = false; a.kalitas = false; a.gisaR = false; a.sidisi = false; a.fain = false; a.castle = false; a.coffers = false; a.flashSac = 0; a.escape = null; a.morph = null; a.faceUpCounters = 0; a.paidSac = null; a.metalMana = false; a.copyTurn = null; a.familiarAdapt = false; a.whitePitch = 0; a.selfAnimate = null; a.tiered = false; a.sacColor = null; a.sacSurveil = false; a.chasm = false; a.noTapMana = false; a.selfPumpAct = null; a.landAnimate = null; a.sneak = null; a.flickerform = null; a.ancientMove = false; a.outpost = false; a.swashLoot = false; a.crewToken = false; a.lifeSurveil = null; a.selfExile = false; a.shuffleBack = false; a.yardShuffle = false; a.tendo = false; a.graftSac = false; a.destinyBack = false; a.untapper = null; a.selfUntap = null; a.auraUntapU = false; a.led = false; a.etbTapped = false; a.traitors = false; a.sacLandCost = false; a.monumentSac = false; a.pestEnd = false; a.tabernacle = false; a.pitEach = false; a.braidsEach = false; a.foretell = null; a.cauldron = null; a.unlockFx = null; a.unlockCost = null; a.multaniBack = null; a.fungus = null; a.chosenBasic = false; a.boast = null; a.hoardDragon = false; a.quartzwood = false; a.mikaeus = false; a.attackLoot = null; a.sunforger = null; a.thrasher = false; a.freerunning = null; a.frogGrow = false; a.blitz = null; a.jaxis = false; a.baradDur = false; a.impending = null; a.firemane = false; a.nyxReturn = null; a.season = false; a.talion = false; a.aetherspark = false; a.fling = null; a.jaradBack = false; a.matzTransform = null; a.artGrow = null; a.enchDiesDraw = false; a.razaketh = false; a.affinity = null; a.delve = false; a.convoke = false; a.storm = false; a.exalted = false; a.kicker = null; a.evoke = null; a.suspend = null; a.resuspend = 0; a.overload = null; a.mapToken = false; a.sacExplore = null; a.tapWatch = false; a.spree = null; a.earthbendAct = null; a.valakutEnd = false; a.sacPing = null; a.discoverCast = false; a.mayhem = null; a.chainer = false; a.bracers = false; a.colossusBack = false; a.doublePower = null; a.teval = false; a.staffCopy = null; a.steamMana = false; a.shepherd = null; a.tapCounter = null; a.ponyWin = null; a.coolGain = 0; a.rainboom = false; a.workerPump = false; a.ringDraw = false; a.witherUntap = false; a.hallcreeper = false; a.chargeMana = false; a.soulbondBlink = null; a.roots = false; a.adagia = null; a.abbey = null; a.dollSpiders = false; a.tortured = null; a.templePower = null; a.frostcliff = false; a.portBounce = null; a.caseSolve = null; a.slasher = false; a.vanishing = 0; a.engineer = null; a.kediss = false; a.superNova = false; a.tapTreasure = null; a.questTap = false; a.ghyrson = false; a.flashTax = 0; a.magdaTutor = false; a.soulcleaver = false; a.cycleShark = false; a.warp = null; a.spectacle = null; a.enchGrave = false; a.wightLand = false; a.keyCity = false; a.tribeAltar = null; a.outlast = null; a.kraken = false; a.gardens = false; a.archway = false; a.dieTransform = false; a.templeCiv = null; a.moria = null; a.kardur = false; a.celebrant = false; a.spinner = null; a.reconfigure = false; a.chipTop = false; a.marvin = false; a.darkCrystal = false; a.crystalReturn = null; a.vilis = false; a.windcrag = false; a.topCastCoven = null; a.revealOrPay = null; a.faceBreaker = false; a.ozolith = false; a.woodland = null; a.vault = false; a.bombard = false; a.altB13 = false; a.harnfel = false; a.respondCopy = null; a.midnight = false; a.bestow = null; a.ghostform = false; a.saiDraw = null; a.offspring = null; a.worldTreeGods = null; a.taunter = false; a.taunterFight = null; a.sacDrawColor = null; a.noDraw = false; a.portalEnd = false; a.rankle = false; a.soulbondDraw = false; a.druidUntap = false; a.stage = false; a.exertHaste = false; a.channel = null; a.channel2 = null; a.teysaExile = false; a.firestorm = false; a.dazeAlt = false; a.encore = null; a.moduleCounter = false; a.hydraMove = false; a.devour = 0; a.displacer = null; a.hoardDraw = false; a.fertilid = null; a.tokenDraw = null; a.ghaveToken = null; a.cumulativeLife = 0; a.groveToken = null; a.populateAct = null; a.haloWin = null; a.havenDragon = null; a.hermit = null; a.entersPrepared = false; a.prepSpell = null; a.teamHaste = null; a.kenrithRe = null; a.selfHaste = null; a.forgemaster = false; a.graft = 0; a.pages = 0; a.bridgeTutor = null; a.sneak = null; a.harness = null; a.thiefDrain = null; a.stationMana = null; a.worldBreaker = null; a.rip = false; a.kwIfCounters = null; a.cdaDevotion = null; a.eminenceReduce = null; a.altTapFliers = null; a.metalworker = false; a.levelUp = null; a.notionThief = false; a.splendor = false; a.toxrill = false; a.slugDraw = null; a.kci = false; a.trigCopy = null; a.lithoform = false; a.rings = false; a.trawler = false; a.scrollRack = false; a.bolasAll = false; a.extraUpkeep = false; a.extraBeginning = false; a.labyrinth = false; a.cloneLand = false; a.fading = 0; a.tangle = false; a.trini = false; a.puzzleBox = false; a.upkeepBurn = 0; a.noLifeGain = false; a.pestilence = null; a.miracle = null; a.sisay = null; a.cmdPut = null; a.saga = null; a.crew = 0; a.dsGive = null; a.creaturePut = null; a.pod = null; a.equipMana = false; a.flashback = null; a.darkDepths = false; a.landPut = null; a.sacUnlessEscaped = false; a.cornucopia = false; a.perEach = null; a.hasteGive = null; a.valakut = false; a.unearth = null; a.staffDraw = null; a.echo = null; a.lifeBuff = null; a.mirrorEntity = false; a.stoneforge = false; a.reclaim = null; a.hasteAll = false; a.toxic = 0; a.muldrotha = false; a.teamPump = null; a.transmute = null; a.whip = false; a.urzaSpin = false; a.rancor = false; a.billDouble = null; a.angerHaste = false; a.powerMana = false; a.levels = null; a.levelFx = null; a.wishclaw = false; a.urzaSaga = false; a.lifeDraw = null; a.openStart = null; a.enduring = false; a.yardTopAb = null; a.handMana = null; a.breach = false; a.eternalize = null; a.wolfRun = null; a.questAnthem = null; a.fieldDead = false; a.beacon = false; a.forgeExile = false; a.discardCost = false; a.condReduce = null; a.nykthos = null; a.enchantLand = false; a.landAura = null; a.cloneOf = null; a.sacAb = null; a.modular = 0; a.madness = null; a.typecycle = null; a.pumpAb = null; a.dynReduce = null; a.cda = null; a.sacTutor = null; a.sacFetch = null; a.dash = null; a.allTribe = null; a.attackBuff = null; a.fathom = false; a.warkite = false; a.aggravated = null; a.sacDraw = null; a.threatenAb = null; a.attackOnce = false; a.protean = false; a.treachery = false; a.unblockAb = null; a.topCast = null; a.retrace = null; a.kioraUntap = false; a.vorel = false; a.survival = false; a.adapt = null; a.kumena = false; a.exileOpp = false; a.liesa = false; a.afterlife = 0; a.splice = null; a.sacArtifactAlso = false; a.broodmoth = false; a.citadel = false; a.citadelSac = false; a.yawg = false; a.yawgProl = false; a.priest = false; a.tapSac = false; a.sacTreasure = false; a.multikick = 0; a.chalice = false; a.lifeAlt = 0; a.bmc = false; a.zulAshur = false; a.reanimAura = false; a.landfallReturn = false; a.yardActivate = null; a.yardCastIfZombie = false; a.dieReturn = null; a.dieReanim = false; a.sacOutlet = false; a.sacCounter = false; a.discardZombie = false; a.zombieDraw = false; a.cumulative = false; a.sparkDouble = false; a.tapPain = 0; a.proliferateAb = null; a.chainVeil = false; a.masterTime = false; a.oath = false; a.fetchSpec = null; a.reservoir = false; a.skipDraw = false; a.necroDig = false; a.sylvan = false; a.delugeCost = false; a.moxDiamond = false; a.sacRamp = false; a.fauna = false; a.devotionCreature = null; a.oneRing = false; a.deathrite = false; a.clamp = false; a.confluence = false; a.jeska = false; a.chooseOne = false; a.noUntap = false; a.vaultUntap = false; a.vaultDamage = false; a.imprint = null; a.scepter = false; a.copyOne = null; a.pingCounter = false; a.pact = false; a.pitch = null; a.freeIfCommander = false; a.freeIfThree = false; a.counter = null; a.cantBlock = /(^|\n)~ can't block/i.test(text); a.sacScry = 0; a.scryOnType = 0; a.sacTempt = false; a.animate = null; a.transformAbility = false; a.aftermath = /^aftermath\b/im.test(text); a.aftermathFx = []; a.gyReturn = null; a.altar = null; a.blackReduce = 0; a.escalate = null; a.giftReturn = false; a.boromir = false; a.shoalPitch = false; a.kickAsk = false;
+    a.verge = null; a.amuletMana = false; a.lordReturn = false; a.reaper = false; a.kalitasSac = false; a.kalitas = false; a.gisaR = false; a.sidisi = false; a.fain = false; a.castle = false; a.coffers = false; a.flashSac = 0; a.escape = null; a.morph = null; a.faceUpCounters = 0; a.paidSac = null; a.metalMana = false; a.copyTurn = null; a.familiarAdapt = false; a.whitePitch = 0; a.selfAnimate = null; a.tiered = false; a.sacColor = null; a.sacSurveil = false; a.chasm = false; a.noTapMana = false; a.selfPumpAct = null; a.landAnimate = null; a.sneak = null; a.flickerform = null; a.ancientMove = false; a.outpost = false; a.swashLoot = false; a.crewToken = false; a.lifeSurveil = null; a.selfExile = false; a.shuffleBack = false; a.yardShuffle = false; a.tendo = false; a.graftSac = false; a.destinyBack = false; a.untapper = null; a.selfUntap = null; a.auraUntapU = false; a.led = false; a.etbTapped = false; a.traitors = false; a.sacLandCost = false; a.monumentSac = false; a.pestEnd = false; a.tabernacle = false; a.pitEach = false; a.braidsEach = false; a.foretell = null; a.cauldron = null; a.unlockFx = null; a.unlockCost = null; a.multaniBack = null; a.fungus = null; a.chosenBasic = false; a.boast = null; a.hoardDragon = false; a.quartzwood = false; a.mikaeus = false; a.attackLoot = null; a.sunforger = null; a.thrasher = false; a.freerunning = null; a.frogGrow = false; a.blitz = null; a.jaxis = false; a.baradDur = false; a.impending = null; a.firemane = false; a.nyxReturn = null; a.season = false; a.talion = false; a.aetherspark = false; a.fling = null; a.jaradBack = false; a.matzTransform = null; a.artGrow = null; a.enchDiesDraw = false; a.razaketh = false; a.affinity = null; a.delve = false; a.convoke = false; a.storm = false; a.exalted = false; a.kicker = null; a.evoke = null; a.suspend = null; a.resuspend = 0; a.overload = null; a.mapToken = false; a.sacExplore = null; a.tapWatch = false; a.spree = null; a.earthbendAct = null; a.valakutEnd = false; a.sacPing = null; a.discoverCast = false; a.mayhem = null; a.chainer = false; a.bracers = false; a.colossusBack = false; a.doublePower = null; a.teval = false; a.staffCopy = null; a.steamMana = false; a.shepherd = null; a.tapCounter = null; a.ponyWin = null; a.coolGain = 0; a.rainboom = false; a.workerPump = false; a.ringDraw = false; a.witherUntap = false; a.hallcreeper = false; a.chargeMana = false; a.soulbondBlink = null; a.roots = false; a.adagia = null; a.abbey = null; a.dollSpiders = false; a.tortured = null; a.templePower = null; a.frostcliff = false; a.portBounce = null; a.caseSolve = null; a.slasher = false; a.vanishing = 0; a.engineer = null; a.kediss = false; a.superNova = false; a.tapTreasure = null; a.questTap = false; a.ghyrson = false; a.flashTax = 0; a.magdaTutor = false; a.soulcleaver = false; a.cycleShark = false; a.warp = null; a.spectacle = null; a.enchGrave = false; a.wightLand = false; a.keyCity = false; a.tribeAltar = null; a.outlast = null; a.kraken = false; a.gardens = false; a.archway = false; a.dieTransform = false; a.templeCiv = null; a.moria = null; a.kardur = false; a.celebrant = false; a.spinner = null; a.reconfigure = false; a.chipTop = false; a.marvin = false; a.darkCrystal = false; a.crystalReturn = null; a.vilis = false; a.windcrag = false; a.topCastCoven = null; a.revealOrPay = null; a.faceBreaker = false; a.ozolith = false; a.woodland = null; a.vault = false; a.bombard = false; a.altB13 = false; a.harnfel = false; a.respondCopy = null; a.midnight = false; a.bestow = null; a.ghostform = false; a.saiDraw = null; a.offspring = null; a.worldTreeGods = null; a.taunter = false; a.taunterFight = null; a.sacDrawColor = null; a.noDraw = false; a.portalEnd = false; a.rankle = false; a.soulbondDraw = false; a.druidUntap = false; a.stage = false; a.exertHaste = false; a.channel = null; a.channel2 = null; a.teysaExile = false; a.firestorm = false; a.dazeAlt = false; a.encore = null; a.moduleCounter = false; a.hydraMove = false; a.devour = 0; a.displacer = null; a.hoardDraw = false; a.fertilid = null; a.tokenDraw = null; a.ghaveToken = null; a.cumulativeLife = 0; a.groveToken = null; a.populateAct = null; a.haloWin = null; a.havenDragon = null; a.hermit = null; a.entersPrepared = false; a.prepSpell = null; a.teamHaste = null; a.kenrithRe = null; a.selfHaste = null; a.forgemaster = false; a.graft = 0; a.pages = 0; a.bridgeTutor = null; a.sneak = null; a.harness = null; a.thiefDrain = null; a.stationMana = null; a.worldBreaker = null; a.rip = false; a.kwIfCounters = null; a.cdaDevotion = null; a.eminenceReduce = null; a.altTapFliers = null; a.metalworker = false; a.levelUp = null; a.notionThief = false; a.splendor = false; a.toxrill = false; a.slugDraw = null; a.kci = false; a.trigCopy = null; a.lithoform = false; a.rings = false; a.trawler = false; a.scrollRack = false; a.bolasAll = false; a.extraUpkeep = false; a.extraBeginning = false; a.labyrinth = false; a.cloneLand = false; a.fading = 0; a.tangle = false; a.trini = false; a.puzzleBox = false; a.upkeepBurn = 0; a.noLifeGain = false; a.pestilence = null; a.miracle = null; a.sisay = null; a.cmdPut = null; a.saga = null; a.crew = 0; a.dsGive = null; a.creaturePut = null; a.pod = null; a.equipMana = false; a.flashback = null; a.darkDepths = false; a.landPut = null; a.sacUnlessEscaped = false; a.cornucopia = false; a.perEach = null; a.hasteGive = null; a.valakut = false; a.unearth = null; a.staffDraw = null; a.echo = null; a.lifeBuff = null; a.mirrorEntity = false; a.stoneforge = false; a.reclaim = null; a.hasteAll = false; a.toxic = 0; a.muldrotha = false; a.teamPump = null; a.transmute = null; a.whip = false; a.urzaSpin = false; a.rancor = false; a.billDouble = null; a.angerHaste = false; a.powerMana = false; a.levels = null; a.levelFx = null; a.wishclaw = false; a.urzaSaga = false; a.lifeDraw = null; a.openStart = null; a.enduring = false; a.yardTopAb = null; a.handMana = null; a.breach = false; a.eternalize = null; a.wolfRun = null; a.questAnthem = null; a.fieldDead = false; a.beacon = false; a.forgeExile = false; a.discardCost = false; a.condReduce = null; a.nykthos = null; a.enchantLand = false; a.landAura = null; a.cloneOf = null; a.sacAb = null; a.modular = 0; a.madness = null; a.typecycle = null; a.pumpAb = null; a.dynReduce = null; a.cda = null; a.sacTutor = null; a.sacFetch = null; a.dash = null; a.allTribe = null; a.attackBuff = null; a.fathom = false; a.warkite = false; a.aggravated = null; a.sacDraw = null; a.threatenAb = null; a.attackOnce = false; a.protean = false; a.treachery = false; a.unblockAb = null; a.topCast = null; a.retrace = null; a.kioraUntap = false; a.vorel = false; a.survival = false; a.adapt = null; a.kumena = false; a.exileOpp = false; a.liesa = false; a.afterlife = 0; a.splice = null; a.sacArtifactAlso = false; a.broodmoth = false; a.citadel = false; a.citadelSac = false; a.yawg = false; a.yawgProl = false; a.priest = false; a.tapSac = false; a.sacTreasure = false; a.multikick = 0; a.chalice = false; a.lifeAlt = 0; a.bmc = false; a.zulAshur = false; a.reanimAura = false; a.landfallReturn = false; a.yardActivate = null; a.yardCastIfZombie = false; a.dieReturn = null; a.dieReanim = false; a.sacOutlet = false; a.sacCounter = false; a.discardZombie = false; a.zombieDraw = false; a.cumulative = false; a.sparkDouble = false; a.tapPain = 0; a.proliferateAb = null; a.chainVeil = false; a.masterTime = false; a.oath = false; a.fetchSpec = null; a.reservoir = false; a.skipDraw = false; a.necroDig = false; a.sylvan = false; a.delugeCost = false; a.moxDiamond = false; a.sacRamp = false; a.fauna = false; a.devotionCreature = null; a.oneRing = false; a.deathrite = false; a.clamp = false; a.confluence = false; a.jeska = false; a.chooseOne = false; a.noUntap = false; a.vaultUntap = false; a.vaultDamage = false; a.imprint = null; a.scepter = false; a.panoptic = false; a.copyOne = null; a.pingCounter = false; a.pact = false; a.pitch = null; a.freeIfCommander = false; a.freeIfThree = false; a.counter = null; a.cantBlock = /(^|\n)~ can't block/i.test(text); a.sacScry = 0; a.scryOnType = 0; a.sacTempt = false; a.animate = null; a.transformAbility = false; a.aftermath = /^aftermath\b/im.test(text); a.aftermathFx = []; a.gyReturn = null; a.altar = null; a.blackReduce = 0; a.escalate = null; a.giftReturn = false; a.boromir = false; a.shoalPitch = false; a.kickAsk = false;
     if (willHdr) a.jeska = true;          // T-036: the Will cards
     let half = 1;                                  // Dusk // Dawn: after the divider the lines belong to the aftermath half, cast from the graveyard
     let curGid = null, gStart = 0, modeStarts = [];
@@ -2332,7 +2332,7 @@
         if (/^whenever a player casts their first spell each turn, choose another target player\. ~ deals damage equal to that spell's mana value to the chosen player\.?$/i.test(line)) { a.lordOfPain = true; rec.status = 'ok'; continue; }          // The Lord of Pain
         if (/^\{t\}, pay 3 life, sacrifice ~: return target creature card from your graveyard to the battlefield\. activate only as a sorcery\.?$/i.test(line)) { a.fellRites = 3; rec.status = 'ok'; continue; }          // Priest of Fell Rites
         if (/^whenever one or more non-toy creatures you control attack a player, create a 1\/1 white toy artifact creature token\.?$/i.test(line)) { a.dollShop = true; rec.status = 'ok'; continue; }          // Dollmaker's Shop
-        if (/^creatures lose all abilities and have base power and toughness 1\/1\.?$/i.test(line)) { a.statics.humility = true; rec.status = 'ok'; continue; }          // Humility (T-146 part C: layer 6 and 7b; Opalescence's layer 4 and the dependency are stage 4)
+        if (/^(?:all )?creatures lose all abilities and have base power and toughness 1\/1\.?$/i.test(line)) { a.statics.humility = true; rec.status = 'ok'; continue; }          // Humility (T-146 part C: layer 6 and 7b; Opalescence's layer 4 and the dependency are stage 4)
         if (/^creatures you control have base power and toughness each equal to the number of creatures you control\.?$/i.test(line)) { a.porcelain = true; if (/\/\//.test(card.mana_cost || '')) a.unlockCost = parseCost(((card.mana_cost || '').split('//')[1] || '').trim()); rec.status = 'ok'; continue; }          // Porcelain Gallery (the second door)
         if (/^if one or more counters would be put on a creature, spacecraft, or planet you control, twice that many of each of those kinds of counters are put on it instead\.?$/i.test(line)) { a.statics.loadingZone = true; rec.status = 'ok'; continue; }          // Loading Zone
         if (/^whenever ~ deals combat damage to a player, you may cast target nonland permanent card from that player's graveyard, and mana of any type can be spent to cast that spell\.?$/i.test(line)) { a.pickpocket = true; MIRD(); continue; }          // Tinybones, the Pickpocket
@@ -4224,6 +4224,8 @@
         if (/^tap two untapped creatures you control: until end of turn, ~ becomes a copy of the exiled card, except it's a vehicle artifact in addition to its other types\.?$/i.test(line)) { a.dermotaxi = true; rec.status = 'ok'; continue; }          // NL-UW: Dermotaxi (the menu entry is in abilityList, the autopilot in deckAbilities)
         if (/^when ~ enters, you may exile an instant card with mana value 2 or less from your hand/i.test(line)) { a.imprint = 'scepter'; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'imprint', kind: 'scepter' }], text: raw }); rec.status = 'ok'; continue; }          // Isochron Scepter
         if (/^\{2\}, \{T\}: you may copy the exiled card\. if you do, you may cast the copy without paying its mana cost/i.test(line)) { a.scepter = true; rec.status = 'ok'; continue; }
+        if (/^(?:imprint — )?\{x\}, \{t\}: you may exile an instant or sorcery card with mana value x from your hand\.?$/i.test(line)) { a.panoptic = true; rec.status = 'ok'; continue; }          // CT57: Panoptic Mirror (imprint: the abilityList entry and the autopilot's extras step)
+        if (/^at the beginning of your upkeep, you may copy a card exiled with ~\. if you do, you may cast the copy without paying its mana cost\.?$/i.test(line)) { a.panoptic = true; a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'panopticCopy' }], text: raw }); rec.status = 'ok'; continue; }          // CT57: Panoptic Mirror (the copy is cast, never moved: the exiled card stays exiled)
         if (/^when ~ enters, look at the top x cards of your library, where x is your devotion to blue/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'thassa' }], text: raw }); rec.status = 'ok'; continue; }          // Thassa's Oracle
       }
       if (a.isInstantSorcery && ((m = line.match(/^counter target ([a-z, ]*?)spell(?: unless its controller pays \{(\d+)\}( for each other[^.]*)?)?/i)) || /^exile any number of target spells/i.test(line))) {            // Counterspells: held back and cast in answer to the other player's spells
@@ -5477,7 +5479,7 @@
     if (q.baseTimed) return;          // T-139 part 3: Will Kenrith's +2: it lost all abilities
     const a = q.card.a, st = a.statics;
     if (st.anthems.length && !(info.strip && info.strip(q))) { for (const an of st.anthems) { info.anthems.push({ src: q, an }); if (an.other) info.selfSrc.add(q); } info.byCard.clear(); }
-    if (q.attachedTo != null && a.attachBonus) { let l = info.attach.get(q.attachedTo); if (!l) info.attach.set(q.attachedTo, l = []); l.push(a.attachBonus.per ? Object.assign({ src: q }, a.attachBonus) : a.attachBonus); }          // a "for each" bonus keeps its Aura or Equipment (its own counters)
+    if (q.attachedTo != null && a.attachBonus) { let l = info.attach.get(q.attachedTo); if (!l) info.attach.set(q.attachedTo, l = []); l.push(Object.assign({ src: q }, a.attachBonus)); }          // a "for each" bonus keeps its Aura or Equipment (its own counters)
     if (q.produce) { info.producers.push(q); if (q.produce.restrict) info.restrictMana = true; }
     if (q.asLand || (a.isArtifact && !q.token && info.artLands)) info.lands++;
     if (a.birgi) info.birgi = true;          // Birgi: boast twice each turn
@@ -5877,9 +5879,9 @@
   // T-146 part C, layer 1 (CR 707.2): a copy takes the copiable values of the original: its card as the last copy effect left it, not what a type-adding, ability-removing or
   // control-changing effect did on top (p.cv = { over: the card that effect made, base: the card under it }; once a later copy replaces p.card the overlay no longer matches and is ignored).
   function copiableCard(p) { const cv = p.cv; return cv && cv.over === p.card ? cv.base : p.card; }
-  function humilityTs(g) { let m = -1; for (const q of bothSides(g)) if (q.card.a.statics.humility && !q.phased && (q.ts || 0) > m) m = q.ts || 0; return m; }          // the newest Humility on either side (-1: none)
+  function humilityTs(g) { let m = -1; for (const q of allSides(g)) if (q.card.a.statics.humility && !q.phased && (q.ts || 0) > m) m = q.ts || 0; return m; }          // the newest Humility on either side (-1: none)
   // the layer 7b record Humility makes for Rules 3's baseSets (latest timestamp wins): { ts, src, text, pv, tv }, or null
-  function humilityBase(g, p) { if (!layersOn(g) || !tableHas(g, 'statics.humility') || !isCreaturePerm(p)) return null; let s = null; for (const q of bothSides(g)) if (q.card.a.statics.humility && !q.phased && (!s || (q.ts || 0) >= (s.ts || 0))) s = q; return s ? { ts: s.ts || 0, src: s, text: 'base power and toughness 1/1 (Humility)', pv: 1, tv: 1 } : null; }
+  function humilityBase(g, p) { if (!layersOn(g) || !tableHas(g, 'statics.humility') || !isCreaturePerm(p)) return null; let s = null; for (const q of allSides(g)) if (q.card.a.statics.humility && !q.phased && (!s || (q.ts || 0) >= (s.ts || 0))) s = q; return s ? { ts: s.ts || 0, src: s, text: 'base power and toughness 1/1 (Humility)', pv: 1, tv: 1 } : null; }
   function fts(g, pred) { let m = 0; for (const q of g.battlefield) if (pred(q) && (q.ts || 0) > m) m = q.ts || 0; return m; }
   const shadowStripped = (g, p, k) => p.stripSeq != null && p.stripSeq === turnSeq(g) && !(p.kwFx && p.kwFx.some(e => e.gain && e.ts > p.stripTs && e.gain.includes(k)));          // Shadowspear: this permanent lost k until end of turn, unless k was granted after that
   function tokenGuard(g, d, ev, victims, ok) {          // Ainok Strike Leader (WK-AC): sacrifice it in answer to removal or a sweeper that would take creature tokens
@@ -5893,7 +5895,7 @@
     let cut = -1;
     if (p.kwFx) for (const e of p.kwFx) if (e.lose && (e.lose === true || e.lose.includes(k)) && e.ts > cut) cut = e.ts;
     if (p.baseTimed) cut = Math.max(cut, p.baseTimed.ts || 0);          // Will Kenrith's +2: base power and toughness 0/3 and loses all abilities
-    if (tableHas(g, 'statics.humility') && isCreaturePerm(p)) for (const q of bothSides(g)) if (q.card.a.statics.humility && !q.phased && (q.ts || 0) > cut) cut = q.ts || 0;          // Humility: creatures lose all abilities
+    if (tableHas(g, 'statics.humility') && isCreaturePerm(p)) for (const q of allSides(g)) if (q.card.a.statics.humility && !q.phased && (q.ts || 0) > cut) cut = q.ts || 0;          // Humility: creatures lose all abilities
     return cut;
   }
   function kwLayer6(g, p, k) {
@@ -6006,7 +6008,7 @@
     if (p.ctl) for (const e of p.ctl) fx6.push({ layer: '2', ts: e.ts, src: e.src == null ? null : (g.battlefield.find(q => q.iid === e.src) || null), text: 'controlled by player ' + (e.who.pid != null ? e.who.pid + 1 : '?') + (e.eot ? ' until end of turn' : ''), p: 0, t: 0, kw: null });
     if (p.kwFx) for (const e of p.kwFx) fx6.push({ layer: '6', ts: e.ts, src: p, text: e.gain ? 'gains ' + e.gain.join(', ') + ' until end of turn' : e.lose === true ? 'loses all abilities' : 'loses ' + e.lose.join(', '), p: 0, t: 0, kw: e.gain ? e.gain.slice() : null, lose: e.lose || null });
     if (p.baseTimed) fx6.push({ layer: '6', ts: p.baseTimed.ts || 0, src: p.baseTimed.src || null, text: 'loses all abilities until your next turn', p: 0, t: 0, kw: null, lose: true });
-    if (creature && tableHas(g, 'statics.humility')) for (const q of bothSides(g)) if (q.card.a.statics.humility && !q.phased) fx6.push({ layer: '6', ts: q.ts || 0, src: q, text: 'loses all abilities', p: 0, t: 0, kw: null, lose: true });
+    if (creature && tableHas(g, 'statics.humility')) for (const q of allSides(g)) if (q.card.a.statics.humility && !q.phased) fx6.push({ layer: '6', ts: q.ts || 0, src: q, text: 'loses all abilities', p: 0, t: 0, kw: null, lose: true });
     fx6.sort((x, y) => x.ts - y.ts); for (const e of fx6) eff.push(e);          // within a layer, timestamp order (CR 613.7)
     const kw = new Set(); if (c) for (const k of KEYWORDS) if (hasKw(g, p, k)) kw.add(k);
     eff.sort((a, b) => LAYER_ORDER.indexOf(a.layer) - LAYER_ORDER.indexOf(b.layer) || (a.ts || 0) - (b.ts || 0));          // the order CR 613 applies them in
@@ -6097,7 +6099,7 @@
     const units = [];
     const info = bfInfo(g);
     const stony = (g.stonySeen || (g.opp && g.opp.stonySeen)) && (tableHas(g, 'statics.stony') && bothSides(g).some(q => q.card.a.statics.stony));
-    const abilAny = info.abilStax || g.senSeq === turnSeq(g) || g.noActAny === turnSeq(g) || otherPlayers(g).some(o => bfInfo(o).abilStax);          // Karn, Linvala, Pithing Needle, Sen Triplets
+    const abilAny = humOn(g) || info.abilStax || g.senSeq === turnSeq(g) || g.noActAny === turnSeq(g) || otherPlayers(g).some(o => bfInfo(o).abilStax);          // Karn, Linvala, Pithing Needle, Sen Triplets
     const fxT = fxTable(g);          // T-146 part B: Blood Moon, Urborg, Yavimaya, Dryad ...: land types with their timestamps (landFx); with layers off the old flags below
     const moon = !fxT && (info.moonSeen || otherPlayers(g).some(o => bfInfo(o).moonSeen)) ? moonOf(g) : null;          // Blood Moon (layers off)
     const fodTaken = new Set();          // T-097: the permanents already promised as the "tap an untapped ..." cost of another source
@@ -12330,6 +12332,17 @@
           if (l) { leavePerm(g, l, ev, 'hand'); ev.push({ type: 'note', text: `${l.card.name} returns to your hand`, source }); }
           break;
         }
+        case 'panopticCopy': {          // CT57: Panoptic Mirror: at the beginning of your upkeep you may copy a card exiled with it and cast the copy free. A copy: the card stays exiled, nothing moves
+          if (!source || g.dry) break;
+          const zones = [g].concat(otherPlayers(g));          // the linked cards stay in their OWNERS' exile zones, which is not always the controller's after a control change
+          const pool = (source.panopticCards || []).filter(i => i.card.a.isInstantSorcery && zones.some(o => o.exile.includes(i)));
+          if (!pool.length) break;
+          const worth = i => i.card.a.counter ? -5 : fxValue(g, i.card.a.spellFx) + (i.card.a.draw ? 1 : 0);
+          let pick = pool.slice().sort((x, y) => worth(y) - worth(x))[0];
+          if (g.ask) pick = askImprint(g, source, pool, pick, 'a card exiled with ' + source.card.name, false, { title: source.card.name + ': copy an exiled card?', text: 'You may copy a card exiled with ' + source.card.name + '. If you do, you may cast the copy without paying its mana cost. The card itself stays exiled.', none: 'Don\'t copy' });
+          if (!pick) break;
+          panopticCast(g, source, pick, ev); break;
+        }
         case 'imprint': if (f.kind === 'dermo') {          // NL-UW: Dermotaxi: exile a creature card from a graveyard (any player's): the autopilot takes the best creature, an opponent's first (it denies their reanimation); a person chooses
           if (!source || g.dry) break; const pool = [g].concat(otherPlayers(g)).flatMap(o => o.graveyard.filter(i => i.card.a.isCreature).map(i => ({ o, i })));
           if (!pool.length) { ev.push({ type: 'note', text: `${source.card.name}: no creature card in a graveyard to imprint`, source }); break; }
@@ -14834,7 +14847,7 @@
     for (const line of lines) {
       const mine = line.filter(sl => SLOT[sl](inst.card));
       if (!mine.length) continue;
-      const filled = sl => have.some(x => SLOT[sl](x.card)) || (sl === 'untapAll' && g.battlefield.some(p => p.imprinted && SLOT.untapAll(p.imprinted.card)));
+      const filled = sl => have.some(x => SLOT[sl](x.card)) || (sl === 'untapAll' && g.battlefield.some(p => p.card.a.scepter && p.imprinted && SLOT.untapAll(p.imprinted.card)));
       if (mine.every(filled)) continue;                                                                  // that half is already here
       const left = line.filter(sl => !mine.includes(sl) && !filled(sl)).length;
       const sc = left === 0 ? 1000 : left === 1 ? (CHASE[pol(g, 'comboChase')] ?? 60) : 0;
@@ -16417,7 +16430,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (g.timeStopped === g.turn) return out;
     if (onBf) {
-    blocked = (g.opp || g.needleSeen) && abilBlocked(g, p, false) ? abilBlockWhy(g, p, false) : (a.isArtifact && stonyOn(g)) ? 'Stony Silence' : (!a.isPlaneswalker && splendored(g)) ? 'Overwhelming Splendor: you can activate only mana and loyalty abilities' : null;
+    blocked = abilGate(g) && abilBlocked(g, p, false) ? abilBlockWhy(g, p, false) : (a.isArtifact && stonyOn(g)) ? 'Stony Silence' : (!a.isPlaneswalker && splendored(g)) ? 'Overwhelming Splendor: you can activate only mana and loyalty abilities' : null;
     if (a.landKill && onBf && g.opp) {          // CT51: Strip Mine, Wasteland, Tectonic Edge, Ghost Quarter: a person's menu (the autopilot's use is landKillUse)
       const lk = a.landKill, why0 = blocked || (p.tapped ? 'it is tapped' : null) || (lk.oppLands && !otherPlayers(g).some(o => o.battlefield.filter(q => q.asLand).length >= lk.oppLands) ? 'an opponent must control four or more lands' : null) || (lk.sacLand && !g.battlefield.some(q => q.asLand && q !== p) ? 'no other land to sacrifice' : null) || (() => { const was = p.tapped; p.tapped = true; const r = payWhy(lk.cost); p.tapped = was; return r; })();          // the land taps for the activation: its own mana cannot pay
       add(`Destroy target ${lk.nonbasic ? 'nonbasic ' : ''}land`, lk.cost, why0, ev => {
@@ -16539,7 +16552,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         const t = ownCreature(g, bestCreature(g, p) || cs[0], 'equip', p, p); if (!t) return;
         pay(g, c);          // T-144 (CR 702.6): the cost now, the attach on resolution if both are still there and the target is still a creature
         if (!g.dry) targeted(g, p, t, ev, { late: true });          // T-TGT: the equip ability targets the creature as it is activated
-        resolveAs(ev, `Attach ${p.card.name} to ${t.card.name}.`, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(t) || !isCreaturePerm(t)) return; p.attachedTo = t.iid; touch(g); e.push({ type: 'equip', perm: p, target: t }); });
+        resolveAs(ev, `Attach ${p.card.name} to ${t.card.name}.`, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(t) || !isCreaturePerm(t)) return; if (p.attachedTo !== t.iid) { p.attachedTo = t.iid; p.ts = nextTs(g); } touch(g); e.push({ type: 'equip', perm: p, target: t }); });          // CR 301.5c: equipping the creature it is already attached to changes nothing (no new timestamp)
       }); out[out.length - 1].slow = true;
     }
     if (a.oneRing) add('Put a burden counter on it, then draw a card for each burden counter', '{T}', blocked || (p.tapped ? 'it is tapped' : null), ev => {
@@ -16637,6 +16650,17 @@ g.actSeq = (g.actSeq || 0) + 1;
       }); }
     if (a.selfDestroy && onBf) { const c = parseCost(a.selfDestroy);          // T-135: Experimental Frenzy
       add(`Destroy ${p.card.name}`, c, blocked || payWhy(c), ev => { pay(g, c); resolveAs(ev, `Destroy ${p.card.name}.`, e => { if (!g.battlefield.includes(p)) return; leavePerm(g, p, e); flushLeaves(g, e); e.push({ type: 'note', text: `${p.card.name} is destroyed`, source: p }); }); });
+    }
+    if (a.panoptic && onBf) {          // CT57: Panoptic Mirror: Imprint, {X}, {T}: exile an instant or sorcery card with mana value X from your hand (the player picks the card, so X is its mana value)
+      const un = allUnits(g).length, fodder = g.hand.filter(i => i.card.a.isInstantSorcery && (i.card.a.mv || 0) <= un);
+      add('Imprint: exile an instant or sorcery card with mana value X from your hand', '{X}, {T}', blocked || (p.tapped ? 'it is tapped' : null) || (fodder.length ? null : 'no instant or sorcery card in your hand that you can pay X for'), ev => {
+        const worth = i => i.card.a.counter ? -5 : fxValue(g, i.card.a.spellFx) - (i.card.a.mv || 0) * 0.1;
+        let c = fodder.slice().sort((x, y) => worth(y) - worth(x))[0];
+        if (g.ask) c = askImprint(g, p, fodder, c, 'an instant or sorcery card', false, { title: p.card.name + ': exile which instant or sorcery card?', text: 'Pay {X} where X is its mana value, and tap ' + p.card.name + '. At the beginning of each of your upkeeps you may copy a card exiled with it and cast the copy for free.', none: 'Cancel' });
+        if (!c) return; const X = c.card.a.mv || 0, cc = { generic: X, pips: [], x: 0 };
+        if (!canPay(cc, allUnits(g)) || pay(g, cc) == null) return; p.tapped = true;
+        resolveAs(ev, `Exile ${c.card.name} from your hand (imprint).`, e => { const hi = g.hand.indexOf(c); if (hi < 0) return; g.hand.splice(hi, 1); g.exile.push(c); (p.panopticCards = p.panopticCards || []).push(c); p.imprinted = c; touch(g); e.push({ type: 'note', text: `Imprint: ${p.card.name} exiles ${c.card.name} (X = ${X})`, source: p }); });
+      });
     }
     if (a.zulAshur) { const zs = g.graveyard.filter(i => i.card.a.isCreature && matchesFilter(i.card, 'zombie') && i.zulCast !== g.turn);          // Zul Ashur, Lich Lord: then cast it from the graveyard (its menu there)
       add('You may cast target Zombie creature card from your graveyard this turn', '{T}', blocked || sickTap(g, p) || (zs.length ? null : 'no Zombie creature card in your graveyard'), ev => {
@@ -17461,7 +17485,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function loyaltyAbilities(g, p) { return p.card.a.bolasAll ? p.card.a.pwAbilities.concat(...bothSides(g).filter(q => q !== p && q.card.a.isPlaneswalker).map(q => q.card.a.pwAbilities)) : p.card.a.pwAbilities; }          // Nicol Bolas, Dragon-God has the others' too
   function loyaltyBlocked(g, p) {
     if (bothSides(g).some(q => q.card.a.statics.noLoyalty)) return 'The Immortal Sun: no loyalty abilities can be activated';
-    if ((g.opp || g.needleSeen) && abilBlocked(g, p, false)) return abilBlockWhy(g, p, false);
+    if (abilGate(g) && abilBlocked(g, p, false)) return abilBlockWhy(g, p, false);
     return null;
   }
   // T-139: the X of a -X loyalty ability: the autopilot pays what the effect needs (the smallest X that kills the best target, or the X that sweeps most of their board and least of yours); a person chooses
@@ -17575,10 +17599,11 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (p.card.a.reconfigure && !p.card.a.chipTop && ((p.card.a.attachBonus || {}).p || 0) < powerOf(g, p)) continue;          // reconfigure only when the bonus beats the creature
       if (!target) continue;
       if (stonyOn(g)) continue;
-      if ((g.opp || g.needleSeen) && abilBlocked(g, p, false)) continue;          // Karn: no equip
+      if (abilGate(g) && abilBlocked(g, p, false)) continue;          // Karn: no equip
       const freeEq = bfInfo(g).freeEquip && g.freeEquipTurn !== g.turn;                                     // Forge Anew: the first equip each turn is free
       const eqc = freeEq ? { generic: 0, pips: [], x: 0 } : actCost(g, p, eqBase(g, p)) !== eqBase(g, p) ? actCost(g, p, eqBase(g, p)) : (tableHas(g, 'statics.equipZero') && g.battlefield.some(q => q.card.a.statics.equipZero)) && g.battlefield.filter(q => q.card.a.isArtifact).length >= 3 ? { generic: 0, pips: [], x: 0 } : p.card.a.equip.cost;          // Puresteel Paladin
-      if (pay(g, eqc) != null) { if (freeEq) g.freeEquipTurn = g.turn; if (!g.dry && targeted(g, p, target, ev, { late: true })) continue; p.attachedTo = target.iid; if (p.card.a.reconfigure) { p.noCreature = true; p.reconf = true; } touch(g); ev.push({ type: 'equip', perm: p, target }); }
+      if (pay(g, eqc) != null) { if (freeEq) g.freeEquipTurn = g.turn; if (!g.dry && targeted(g, p, target, ev, { late: true })) continue; if (p.attachedTo !== target.iid && !g.dry) p.ts = nextTs(g); p.attachedTo = target.iid;          /* CT57 (CR 613.7e): an Equipment gets a new timestamp when it becomes attached */
+       if (p.card.a.reconfigure) { p.noCreature = true; p.reconf = true; } touch(g); ev.push({ type: 'equip', perm: p, target }); }
     }
     for (const p of g.battlefield.slice()) {
       if ((p.card.a.postDraw || p.card.a.postReturn) && tradingPostUse(g, p, ev)) return ev;          // Trading Post's sacrifice abilities first
@@ -17587,7 +17612,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.sacFood) continue;                      // Food abilities are handled below, because they have to sacrifice the Foods
         if (p.card.a.abbey && g.battlefield.filter(q => q.token && isCreaturePerm(q) && powerOf(g, q) <= 2).length >= 5) continue;          // Westvale Abbey keeps its mana to become Ormendahl
         if (p.card.a.isArtifact && stonyOn(g)) continue;                                                // Stony Silence
-        if ((g.opp || g.needleSeen) && abilBlocked(g, p, false)) continue;          // Karn, Linvala, Pithing Needle, Grand Abolisher
+        if (abilGate(g) && abilBlocked(g, p, false)) continue;          // Karn, Linvala, Pithing Needle, Grand Abolisher
         if (ab.xc) { tcAuto(g, p, ab, ev); continue; }          // TC1: abilities with an extra cost have their own autopilot rules
         if (ab.key ? p.abUsed && p.abUsed[ab.key] === g.turn : p.actUsed === g.turn) continue;
         if (ab.exhaust && p.exhausted) continue;
@@ -17722,7 +17747,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         const vs = g.battlefield.filter(q => isCreaturePerm(q) && q.token && !q.card.commander && toughnessOf(g, q) <= 1);
         if (!vs.length) break;
         const v = vs.sort((x, y) => (x.sick ? 0 : 1) - (y.sick ? 0 : 1))[0];
-        pay(g, p.card.a.equip.cost); if (targeted(g, p, v, ev, { late: true })) continue; p.attachedTo = v.iid; touch(g);          // T-TGT
+        pay(g, p.card.a.equip.cost); if (targeted(g, p, v, ev, { late: true })) continue; if (p.attachedTo !== v.iid && !g.dry) p.ts = nextTs(g); p.attachedTo = v.iid; touch(g);          // T-TGT
         ev.push({ type: 'equip', perm: p, target: v });
         if (toughnessOf(g, v) <= 0) leavePerm(g, v, ev);
         flushLeaves(g, ev);
@@ -17737,6 +17762,19 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!pa.noTap) p.tapped = true; const ok = canPay(pc, allUnits(g)) && pay(g, pc) != null; if (!ok) { if (!pa.noTap) p.tapped = false; continue; }
       ev.push({ type: 'note', text: `${p.card.name}: proliferate${pa.n > 1 ? ' twice' : ''}`, source: p });
       for (let k = 0; k < pa.n; k++) applyEffects(g, [{ type: 'proliferate' }], p, ev, null);
+    }
+    // Panoptic Mirror (CT57): {X}, {T}: the autopilot imprints the best instant or sorcery it can pay for and keeps playing its mana (each upkeep the copy is cast free)
+    for (const p of (tableHas(g, 'panoptic') ? g.battlefield.slice() : NONE)) {
+      if (!p.card.a.panoptic || p.tapped || g.dry || (p.panopticCards || []).length >= 4) continue;
+      if (p.card.a.isArtifact && stonyOn(g)) continue;          // Stony Silence: the menu says no, so does the autopilot
+      if (abilGate(g) && abilBlocked(g, p, false)) continue;          // Karn, Linvala, Needle, Humility: the same restrictions as abilityMenu
+      const un = allUnits(g).filter(u => u.src !== p).length;
+      const cands = g.hand.filter(i => i.card.a.isInstantSorcery && !i.card.a.counter && !i.card.a.comboRole && i.card.a.spellFx.length && (i.card.a.mv || 0) <= un && fxValue(g, i.card.a.spellFx) >= 1).sort((x, y) => fxValue(g, y.card.a.spellFx) - fxValue(g, x.card.a.spellFx));
+      const c = cands[0]; if (!c) continue;
+      const X = c.card.a.mv || 0, cc = { generic: X, pips: [], x: 0 };
+      p.tapped = true; const ok = canPay(cc, allUnits(g)) && pay(g, cc) != null; if (!ok) { p.tapped = false; continue; }
+      g.hand.splice(g.hand.indexOf(c), 1); g.exile.push(c); (p.panopticCards = p.panopticCards || []).push(c); p.imprinted = c; touch(g);
+      ev.push({ type: 'note', text: `Imprint: ${p.card.name} exiles ${c.card.name} (X = ${X})`, source: p });
     }
     // Isochron Scepter: {2}, {T}: copy the imprinted instant and cast the copy for free
     for (const p of (tableHas(g, 'scepter') ? g.battlefield.slice() : NONE)) {
@@ -18357,6 +18395,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // Stax pieces that work in each player's upkeep or draw step. "g" is the player whose turn is starting; pieces on either side count.
   const bothSides = g => g.battlefield.concat(g.opp ? g.opp.battlefield : []);
+  const allSides = g => g.match && g.match.players ? g.battlefield.concat(...otherPlayers(g).map(o => o.battlefield)) : bothSides(g);          // CT57: every player's battlefield (a pod: all of them, not only the nearest opponent)
   const stonyOn = g => (g.stonySeen || (g.opp && g.opp.stonySeen)) && (tableHas(g, 'statics.stony') && bothSides(g).some(q => q.card.a.statics.stony));
   // Grafdigger's Cage (creature cards from a graveyard or library) and Containment Priest (any nontoken creature that was not cast)
   function entryBlocked(g, card, zone) {
@@ -19013,7 +19052,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function combatSinks(g, ev) {
     for (const p of g.battlefield.slice()) for (const ab of (p.card.a.activated || [])) {
       if (!ab.combatSink || p.actUsed === g.turn || p.phased) continue;
-      if ((g.opp || g.needleSeen) && abilBlocked(g, p, false)) continue;
+      if (abilGate(g) && abilBlocked(g, p, false)) continue;
       const prev = g._comOnly; g._comOnly = true;
       try { if (!canPay(ab.cost, allUnits(g))) continue; if (!askUse(g, 'Activate ' + ab.text.replace(/^[^:]*:\s*/, '').slice(0, 60), 'The firebending mana is lost at the end of combat', p)) continue; if (pay(g, ab.cost) == null) continue; } finally { g._comOnly = prev; }
       p.actUsed = g.turn; if (ab.boast) boastUsed(g, p); ev.push({ type: 'activate', perm: p, text: ab.text }); applyEffects(g, ab.fx, p, ev, null);
@@ -19454,7 +19493,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const amount = q => ((q.produce.per ? perAmount(g, q) : (q.produce.amount || 1)) + (kinnan ? 1 : 0) + (mon && q.produce.colors && q.produce.colors.size === 1 && q.produce.colors.has('C') ? 1 : 0)) * (trip ? 3 : 1);
     if (g.loopMana && g.loopMana.turn === g.turn) return g.loopMana.inf;          // a loop that already started this turn (Ulalek's copies)
     // B1: Isochron Scepter holding an untap-all-nonland instant
-    const scep = bf.find(q => q.imprinted && !q.tapped && q.imprinted.card.a.spellFx.some(f => f.type === 'untapAll' && f.what === 'nonland'));
+    const scep = bf.find(q => q.card.a.scepter && q.imprinted && !q.tapped && q.imprinted.card.a.spellFx.some(f => f.type === 'untapAll' && f.what === 'nonland'));
     if (scep && nonland.filter(q => q !== scep).reduce((s, q) => s + amount(q), 0) >= 3 && canPay({ generic: 2, pips: [], x: 0 }, allUnits(g))) return { how: `${scep.card.name} + ${scep.imprinted.card.name}`, colors: new Set(nonland.flatMap(q => [...(q.produce.colors || [])])), casts: true };
     // B1b: Isochron Scepter holding "untap all creatures you control": a creature untaps the Scepter, the copy untaps every creature, and the other creatures' mana (3 or more) pays for it
     { const sc2 = bf.find(q => q.imprinted && q.card.a.scepter && untapCreaturesCard(q.imprinted.card));
@@ -20929,8 +20968,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // can g activate an ability of p? mana: a mana ability (Pithing Needle allows those; Karn and Linvala do not)
   function abilBlockWhy(g, p, mana) { const W = {}; return abilBlocked(g, p, mana, W) ? (W.why || 'its abilities cannot be activated') : null; }
+  const humOn = g => layersOn(g) && tableHas(g, 'statics.humility') && humilityTs(g) >= 0;          // Humility (or a copy) is out and the layers are on: creatures have lost all abilities
+  const abilGate = g => !!(g.opp || g.needleSeen || humOn(g));          // when abilBlocked has to be asked at all
   function abilBlocked(g, p, mana, W) {
     if (!p || !p.card) return false;
+    if (isCreaturePerm(p) && !p.card.a.statics.humility && humOn(g)) return blk(W, 'Humility: creatures have lost all abilities');          // CR 613.1f: layer 6; a noncreature permanent (the Mirror, Boots) keeps its own
     if (p.baseTimed) return blk(W, 'Will Kenrith: it has no abilities');          // Will Kenrith's +2: no abilities
     if (p.noActSeq != null && p.noActSeq === turnSeq(g)) return blk(W, 'Koma: its activated abilities cannot be activated this turn');          // CT48: Koma, Cosmos Serpent: its activated abilities can't be activated this turn (mana abilities too)
     if (g.senSeq === turnSeq(g)) return blk(W, 'Sen Triplets: no abilities this turn');          // Sen Triplets
@@ -21043,7 +21085,14 @@ g.actSeq = (g.actSeq || 0) + 1;
   // a seated person is asked before each of these (the autopilot's choice is the default, so taking every default plays the autopilot's game)
   // T-086: a seated person chooses the card an imprint ability exiles, from the cards the card's text allows (the caller lists them, in the zone the text names).
   // The autopilot's choice is the default and "Don't imprint" is always offered; a person with no legal card is not asked.
-  function askImprint(g, source, options, def, what, must) { if (!g.ask || g.dry) return def; if (!options.length) return null; const r = decide(g, { kind: 'imprint', options, def, optional: !must, what, source }); return r || null; }
+  function panopticCast(g, p, i, ev) {          // CT57: cast a free copy of an exiled card (a copy: never moved; the card stays exiled); X is 0
+    ev.push({ type: 'note', text: `${p.card.name}: free copy of ${i.card.name}`, source: p });
+    const cp = { iid: g.nextIid++, card: Object.assign({}, copiableCard(i), { isToken: true }), isCopy: true };          // a separate copy instance: the original stays exiled, the copy is a spell the opponents may answer
+    g.spellsCast = (g.spellsCast || 0) + 1; fireCastTriggers(g, cp, ev);
+    if (g.opp && !g.dry && (tryCounter(g, cp, ev) || (isPod(g) && g.match.players.some(x => x.ask && x !== g && x !== g.opp && !x.dead && tryCounter(g, cp, ev, x))))) { touch(g); return; }          // answered by a counterspell: it never resolves
+    const xp = g.xValue; g.xValue = 0; try { applyEffects(g, i.card.a.spellFx, null, ev, null); } finally { g.xValue = xp; } touch(g);
+  }
+  function askImprint(g, source, options, def, what, must, words) { if (!g.ask || g.dry) return def; if (!options.length) return null; const r = decide(g, Object.assign({ kind: 'imprint', options, def, optional: !must, what, source }, words || {})); return r || null; }
   // ---------- T-145 CT-PZ3: votes (CR 701.38) ----------
   // castVote: each player votes in turn order starting with the caster (o.oppOnly: only the caster's opponents). A seated person is asked
   // (decide kind 'vote'); every other player votes by the card's documented autopilot rule o.auto(voter, g, votesSoFar, ownVotes). In a game
@@ -22308,7 +22357,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return false;
   }
   function tcAuto(g, p, ab, ev) {
-    if (g.opp || g.needleSeen) if (abilBlocked(g, p, false)) return;
+    if (abilGate(g)) if (abilBlocked(g, p, false)) return;
     for (let k = 0; k < 8 && g.battlefield.includes(p); k++) {
       if (!tcWorthIt(g, p, ab)) return;
       const c = abCost0(g, p, ab), prev = g._payFor; g._payFor = { abilityOf: p };
