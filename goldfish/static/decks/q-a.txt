@@ -1,5 +1,6 @@
-// Q & A [B4] (Q, Your Illustrious Host)
+// Q & A (Q, Your Illustrious Host)
 // Bracket 4
+// Checked by ICEYfish (v307, 20,000 games): median kill T8, 8.9% by T5, 27.3% by T7; fastest T2: 0% by T2, 2% by T3, 5.6% by T4; 14 Game Changers; B4 confirmed
 // COMMANDER
 1 Q, Your Illustrious Host
 // MAINBOARD

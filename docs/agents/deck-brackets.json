@@ -2818,6 +2818,139 @@
    "reason": "speed says B1 (median kill T9); card rules say at least B4 (17 Game Changers (B3 allows 3); mass land denial: Mana Breach, Stasis, Static Orb, Sunder, Vorinclex, Voice of Hunger, Winter Orb; 1 extra-turn card; 1 cheap two-card infinite combo (e.g. Kinnan, Bonder Prodigy + Basalt Monolith, 5 mana))"
   },
   {
+   "file": "q-a.txt",
+   "name": "Q & A (Q, Your Illustrious Host)",
+   "stated": 4,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 2,
+    "by4": 5.6,
+    "by5": 8.9,
+    "by6": 13.4,
+    "by7": 27.3,
+    "by8": 56.1,
+    "byT": 89.6,
+    "earliestKill": 2,
+    "killHist": [
+     0,
+     0.045,
+     2,
+     3.555,
+     3.295,
+     4.55,
+     13.895,
+     28.735,
+     23.205,
+     10.305,
+     10.415
+    ],
+    "cmdrMedian": 5,
+    "mana4": 4.71,
+    "winBy": {
+     "damage": 57.4,
+     "combo": 27.8,
+     "commander": 4.3,
+     "effect": 0.1
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "Demonic Consultation exiles the library, then Thassa's Oracle wins",
+     "share": 0.0876,
+     "avgTurn": 5.885844748858448
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Chrome Mox",
+     "Demonic Tutor",
+     "Enlightened Tutor",
+     "Fierce Guardianship",
+     "Force of Will",
+     "Gamble",
+     "Imperial Seal",
+     "Mana Vault",
+     "Mystical Tutor",
+     "Rhystic Study",
+     "Seedborn Muse",
+     "Thassa's Oracle",
+     "Vampiric Tutor",
+     "Worldly Tutor"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 13,
+    "cheapTwoCard": [
+     {
+      "cards": [
+       "Demonic Consultation",
+       "Thassa's Oracle"
+      ],
+      "mv": 3,
+      "does": [
+       "Win the game"
+      ]
+     },
+     {
+      "cards": [
+       "Tainted Pact",
+       "Thassa's Oracle"
+      ],
+      "mv": 4,
+      "does": [
+       "Win the game"
+      ]
+     },
+     {
+      "cards": [
+       "Dramatic Reversal",
+       "Isochron Scepter"
+      ],
+      "mv": 4,
+      "does": [
+       "Infinite mana nonland permanents you control can produce"
+      ]
+     },
+     {
+      "cards": [
+       "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki",
+       "Village Bell-Ringer"
+      ],
+      "mv": 6,
+      "does": [
+       "Infinite creature tokens with haste",
+       "Infinite mana creatures you control can produce"
+      ]
+     },
+     {
+      "cards": [
+       "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki",
+       "Intruder Alarm"
+      ],
+      "mv": 6,
+      "does": [
+       "Infinite creature tokens with haste",
+       "Infinite mana creatures you control can produce"
+      ]
+     }
+    ],
+    "floor": 4,
+    "why": [
+     "14 Game Changers (B3 allows 3)",
+     "5 cheap two-card infinite combos (e.g. Demonic Consultation + Thassa's Oracle, 3 mana)"
+    ]
+   },
+   "speedBracket": 2,
+   "reason": "speed says B2 (median kill T8); card rules say at least B4 (14 Game Changers (B3 allows 3); 5 cheap two-card infinite combos (e.g. Demonic Consultation + Thassa's Oracle, 3 mana))",
+   "version": 307,
+   "date": "2026-12-02"
+  },
+  {
    "file": "red-rum-raiders.txt",
    "name": "Red Rum Raiders (Admiral Beckett Brass)",
    "stated": 4,
@@ -5447,6 +5580,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 94,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "q-a.txt"
+   ],
+   "version": 307,
+   "date": "2026-12-02",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 318,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 337,
    "jobs": 4
   }
  ]
