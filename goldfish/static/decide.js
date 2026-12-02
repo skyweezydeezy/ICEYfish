@@ -140,6 +140,7 @@
   // pick, how many may be chosen. Returns null when there is nothing to choose between.
   // titles and help for the targets of activated abilities (G.abilityMenu): what -> [title, text]
   const TARGET_WORDS = {
+    hostileAura: ['choose the permanent to enchant', 'Choose the permanent this Aura is attached to (a legal one an opponent controls): it is changed as the Aura says for as long as the Aura stays.'],
     channel: ['channel: choose the attacking creature', 'Choose the attacking creature that takes 4 damage (damage is marked: a bigger creature survives it).'],
     redirect: ['choose the new target', 'Choose the new target for the spell or ability (a legal target on the other side of the table).'],
     shrink: ['choose the creature', 'Choose the creature that gets +3/-3 until end of turn. It dies if its toughness drops to 0 or less.'],

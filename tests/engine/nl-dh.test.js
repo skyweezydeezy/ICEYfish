@@ -81,4 +81,55 @@ T('Fractured Identity (pod): the exiled permanent is copied for EACH player othe
   const [a, b, c] = pod(); lands(a, 5, 'Plains'); lands(a, 2, 'Island'); const e = putOn(b, 'Serra Angel'); const r = cast(a, 'Fractured Identity', true);
   check('exiled from b', !b.battlefield.includes(e) && X.inEx(b, 'Serra Angel')); check('a and c each have a token copy, b has none', a.battlefield.some(p => p.token && p.card.name === 'Serra Angel') && c.battlefield.some(p => p.token && p.card.name === 'Serra Angel') && !b.battlefield.some(p => p.card.name === 'Serra Angel'), [a, b, c].map(x => X.names(x)).join(' / ') + ' ' + txt(r.ev).slice(0, 100));
 });
+
+// ---- Entrancing Melody ({X}{U}{U}: gain control of target creature with mana value X)
+for (const mode of ['person', 'auto']) {
+  T(`${mode}: Entrancing Melody steals a creature with mana value X (X chosen from the targets)`, () => {
+    const s = duel(); s.a.activeTurn = true; lands(s.a, 6, 'Island'); const big = putOn(s.b, 'Serra Angel'), sm = putOn(s.b, 'Llanowar Elves'); const i = inst(s.a, 'Entrancing Melody'); s.a.hand.push(i);
+    const ev = mode === 'person' ? (seated(s.a, (d) => { if (d.kind === 'x') return d.options.find(o => o === 5 || (o && o.n === 5)) || undefined; if (d.kind === 'target') return d.options.find(o => o.card && o.card.name === 'Serra Angel') || d.options[0]; return undefined; }, () => { G.castCard(s.a, i); }), []) : (G.castCard(s.a, i) || []);
+    const got = s.a.battlefield.filter(p => p.card.name === 'Serra Angel' || p.card.name === 'Llanowar Elves').map(p => p.card.name);
+    check('I control exactly one of their creatures, and it is the one whose mana value matches X', got.length === 1 && s.b.battlefield.filter(p => p.card.name === 'Serra Angel' || p.card.name === 'Llanowar Elves').length === 1, got.join() + ' | ' + X.names(s.b) + ' ' + txt(ev).slice(0, 120));
+    check('X paid is the creature\'s mana value (a 5 for the Angel, 1 for the Elves)', (got[0] === 'Serra Angel' && s.a.battlefield.filter(p => p.asLand && !p.tapped).length <= 6 - 5) || got[0] === 'Llanowar Elves', 'untapped lands ' + s.a.battlefield.filter(p => p.asLand && !p.tapped).length + ' got ' + got.join());
+  });
+}
+// ---- Fiend Hunter (exile another creature; when Fiend Hunter leaves, it comes back under its owner's control)
+T('Fiend Hunter: the exiled creature returns under its owner\'s control when Fiend Hunter leaves the battlefield', () => {
+  const s = duel(); s.a.activeTurn = true; const e = putOn(s.b, 'Serra Angel'); const fh = putOn(s.a, 'Fiend Hunter');
+  check('Serra Angel is exiled by the enters trigger (in its exile zone: Fiend Hunter\'s controller holds it)', !s.b.battlefield.includes(e) && (X.inEx(s.a, 'Serra Angel') || X.inEx(s.b, 'Serra Angel')), X.names(s.b) + ' exA ' + s.a.exile.length + ' exB ' + s.b.exile.length);
+  s.b.activeTurn = true; s.a.activeTurn = false; lands(s.b, 2, 'Swamp'); const r = cast(s.b, 'Doom Blade');
+  check('Fiend Hunter left (Doom Blade)', !s.a.battlefield.includes(fh), X.names(s.a)); check('Serra Angel is back on its OWNER\'s battlefield (b), not exiled', s.b.battlefield.some(p => p.card.name === 'Serra Angel') && !X.inEx(s.a, 'Serra Angel') && !X.inEx(s.b, 'Serra Angel'), X.names(s.b) + ' / ' + X.names(s.a) + ' ' + txt(r.ev).slice(0, 160));
+});
+// ---- Fury (4 damage divided among creatures/planeswalkers; evoke)
+T('Fury: 4 damage divided as chosen among creatures; a person divides it, the autopilot kills what it can', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 5, 'Mountain'); const e1 = putOn(s.b, 'Llanowar Elves'), e2 = putOn(s.b, 'Llanowar Elves'), big = putOn(s.b, 'Wurmcoil Engine'); const r = cast(s.a, 'Fury');
+  check('both 1-toughness Elves died (the damage was divided, 1 + 1 at least), Wurmcoil (6/6) survived', !s.b.battlefield.includes(e1) && !s.b.battlefield.includes(e2) && s.b.battlefield.includes(big), X.names(s.b) + ' ' + txt(r.ev).slice(0, 200));
+  check('Fury is on the battlefield with double strike', s.a.battlefield.some(p => p.card.name === 'Fury'));
+});
+T('Fury (evoke): exile a red card from hand instead of paying; Fury is sacrificed but the damage still happens', () => {
+  const s = duel(); s.a.activeTurn = true; const e1 = putOn(s.b, 'Llanowar Elves'); const pitch = inst(s.a, 'Shock'); s.a.hand.push(pitch); const i = inst(s.a, 'Fury'); s.a.hand.push(i);
+  const ways = G.altWays(s.a, i); check('evoke is offered (exile a red card)', ways.some(w => w.evoke), JSON.stringify(ways.map(w => w.id)));
+  seated(s.a, (d) => (d.kind === 'mode' && d.what === 'altCost' ? d.options.find(x => x.mode === 'evoke') : d.kind === 'discard' ? d.options[0] : undefined), () => G.castCard(s.a, i));
+  check('the Elves died, Fury was sacrificed (graveyard), Shock was exiled', !s.b.battlefield.includes(e1) && X.inGy(s.a, 'Fury') && X.inEx(s.a, 'Shock'), X.names(s.b) + ' gy ' + s.a.graveyard.map(x => x.card.name));
+});
+
+// ---- Darksteel Mutation (an Aura on THEIR creature, castable with no creature of mine; a person chooses the creature)
+T('Darksteel Mutation: castable with no creature of mine; the enchanted creature is a 0/1 indestructible Insect with no abilities, restored when the Aura leaves', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 2, 'Plains'); const e = putOn(s.b, 'Serra Angel'); const r = cast(s.a, 'Darksteel Mutation');
+  check('the Aura was cast and is attached: Serra Angel is an Insect 0/1', s.a.battlefield.some(p => p.card.name === 'Darksteel Mutation') && e.card.name === 'Insect' && G.powerOf(s.b, e) === 0 && G.toughnessOf(s.b, e) === 1, txt(r.ev).slice(0, 200) + ' ' + e.card.name);
+  check('it is indestructible and lost flying', G.hasKw(s.b, e, 'indestructible') && !G.hasKw(s.b, e, 'flying'));
+  s.a.activeTurn = false; s.b.activeTurn = true; lands(s.b, 1, 'Plains'); lands(s.b, 1, 'Swamp'); seated(s.b, (d) => (d.kind === 'target' ? d.options[0] : undefined), () => cast(s.b, 'Fracture'));
+  check('the Aura leaving gives Serra Angel back (a 4/4 flier again)', !s.a.battlefield.some(p => p.card.name === 'Darksteel Mutation') && e.card.name === 'Serra Angel' && G.hasKw(s.b, e, 'flying'), e.card.name + ' ' + X.names(s.a));
+});
+T('Darksteel Mutation: a seated person chooses which of their creatures is enchanted', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 2, 'Plains'); const big = putOn(s.b, 'Serra Angel'), sm = putOn(s.b, 'Llanowar Elves'); let n = 0;
+  seated(s.a, (d) => { if (d.kind === 'target' && d.what === 'hostileAura') { n = d.options.length; return d.options.find(o => o === sm); } return undefined; }, () => cast(s.a, 'Darksteel Mutation'));
+  check('asked among two creatures and the Llanowar Elves (not the best) became the Insect', n === 2 && sm.card.name === 'Insect' && big.card.name === 'Serra Angel', 'options ' + n + ' elves ' + sm.card.name);
+});
+// ---- Dire Fleet Daredevil
+T('Dire Fleet Daredevil: exiles an instant/sorcery from THEIR graveyard; I may cast it this turn with any mana; it is exiled afterwards', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 3, 'Plains'); const bolt = inst(s.b, 'Lightning Bolt'); s.b.graveyard.push(bolt); const r = cast(s.a, 'Dire Fleet Daredevil', true);
+  check('Lightning Bolt left their graveyard and I may cast it (it is in my castable cards)', !s.b.graveyard.includes(bolt) && (s.a.hand.includes(bolt) || s.a.exile.includes(bolt)), txt(r.ev).slice(0, 160));
+  const l0 = s.b.life; G.castCard(s.a, bolt);
+  check('I cast Lightning Bolt with Plains (mana of any type): 3 damage to them, and it is exiled, not put into a graveyard', s.b.life === l0 - 3 && !s.a.graveyard.includes(bolt) && !s.b.graveyard.includes(bolt) && (s.a.exile.includes(bolt) || s.b.exile.includes(bolt)), 'life ' + s.b.life + ' gyA ' + s.a.graveyard.length + ' gyB ' + s.b.graveyard.length);
+});
 X.done();
