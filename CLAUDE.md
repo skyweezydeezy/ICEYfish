@@ -53,6 +53,16 @@ This keeps merges in one place, so branches stop colliding on the live branch.
 - **Archive every session as soon as it is no longer needed** (the user, 2026-11-29: "Whenever a session is no longer needed archive it"): MAIN archives a TASK session once it has reported (or is stopped or idle), its work is pushed (`get_session` shows `unpushed_work` false) and nothing waits on it. The branch and `docs/agents/` note carry the work; a fresh session is briefed from them if more is needed. Do not wait for the merge.
 - A running session can't change model in place: MAIN replaces a TASK session on the wrong model with the right one, briefed from its note in `docs/agents/`, at its next natural break (its current task reported, or idle now).
 
+## Card work: confirm every card in every mode before it is pushed (the owner, 2026-12-02: "always confirm that cards are fully operational in all modes before push")
+- Applies to every card a session builds, fixes, teaches, verifies or imports, and to the cards waiting in the queues (docs/teach/neutral-queue.txt, the Oracle probe lists, Teach issues, new decks). A card is not done, and its branch is not pushed or reported, until each of its lines has been played in EVERY mode it can appear in, with the result checked against the Oracle text (state and log, not just a label):
+  1. Practice (the single-player table) and the goldfish simulation (Simulate / Odds runs: the card must not crash, hang, or silently do nothing);
+  2. Duel 1v1, the autopilot in both seats (a linked match, the opponent's cards included, e.g. what the card does when the OPPONENT controls or targets it);
+  3. Duel 1v1 with a seated person: every choice the card asks gets the right sheet with only legal options, Cancel works where a cast can be backed out, and a person who takes every default plays exactly the autopilot's game (node tools/every-default-sweep.js prints no divergence);
+  4. Pod (4 players): targets and effects across every opponent, not only the nearest one, and a seated person in a pod;
+  5. Play a friend (remote), when the card asks a question or reveals information (the question reaches the right device); say 'not applicable' with the reason when it does not.
+- A mode that does not apply is stated with the reason (for example 'goldfish: needs an opponent, labelled Mirror matches only'); a mode that was not tested counts as not verified, and the card stays partial or neutral (never 'ok') until it is.
+- Every TASK report that contains card work carries a short matrix, one row per card (or per group of cards that share a mechanism): Practice | Goldfish | Duel auto | Duel seated | Pod | Remote, each ok / n/a (reason) / not tested. MAIN reads the matrix before bundling and sends back any card with a gap; MAIN does not merge a card that is only proven in one mode. The test for each card lives in its test file (one check per mode that applies).
+
 ## Tests: keep them quick
 - GitHub runs the whole engine suite on every pull request and every push to a work branch (the "Tests" check). Locally, run the tests for what you changed (`node tests/run.js <name>`, `node tests/run.js --ui <name>`), then wait for the green check instead of running everything yourself.
 - The Visuals session merges the work that arrived together first and tests the batch once, not once per session.
