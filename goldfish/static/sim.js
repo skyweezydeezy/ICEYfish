@@ -1639,7 +1639,7 @@
         if (/^(?:lieutenant — as long as you control your commander, )?other creatures you control have melee\.?$/i.test(raw)) { TR(['attackAny'], [{ type: 'subjectPump', p: 1, t: 1 }], Object.assign({ notSelf: true }, /^lieutenant/i.test(raw) ? { cond: { kind: 'commander' } } : {})); continue; }          // Skyhunter Strike Force, Adriana (melee: one opponent attacked)
         { const gt = line.match(/^once during each of your turns, you may cast (?:an? (\w+) creature spell|an instant or sorcery spell) from your graveyard\.?(?: if a spell cast this way would be put into your graveyard, exile it instead\.?)?$/i); if (gt) { a.gyTypeCast = gt[1] ? gt[1].toLowerCase() : 'instsorc'; if (/exile it instead/i.test(line)) a.gyTypeExile = true; rec.status = 'ok'; continue; } }          // Gisa and Geralf, Rivaz of the Claw, Kess, Dissident Mage (Kess: the spell is exiled after, exileInstead)
         if (/^whenever you cast a dragon creature spell from your graveyard, it gains "when ~ dies, exile it\."$/i.test(line)) { rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Rivaz of the Claw (the Dragon is not exiled when it dies)
-        if (/^[−-]10: you get an emblem with "you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant\."$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }          // Teferi, Temporal Archmage (the autopilot uses loyalty in its own main phase)
+        if (/^[−-]10: you get an emblem with "you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant\."$/i.test(line)) { a.pwAbilities.push({ cost: -10, x: false, fx: [{ type: 'pwAnyTurnEmblem' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Teferi, Temporal Archmage -10 (NL-ST): the emblem lets every planeswalker you control activate on any player's turn
         if (/^\{3\}\{g\}\{g\}: monstrosity x, where x is the number of counters among creatures you control\.?$/i.test(line)) { a.monstrosity = { cost: parseCost('{3}{G}{G}'), n: 'COUNTERS' }; rec.status = 'ok'; continue; }          // Maester Seymour
         if (/^eerie — whenever ~ or another enchantment you control enters and whenever you fully unlock a room, tap up to one target creature and put a stun counter on it\.?$/i.test(raw.replace(new RegExp((card.name || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '~'))) { const fx47 = () => [{ type: 'tapMany', n: 1, upTo: true, side: 'any', what: 'creature', stun: true, whole47: true }]; a.triggers.push({ kinds: ['etb'], fx: fx47(), text: raw }, { kinds: ['permEtb'], other: true, nontoken: false, filter: 'enchantment', fx: fx47(), text: raw }); rec.status = 'ok'; continue; }          // Fear of Sleep Paralysis (CT47; the engine has no Rooms, so "fully unlock a Room" cannot happen)
         if (/^stun counters can't be removed from permanents your opponents control\.?$/i.test(line)) { a.stunLock = true; rec.status = 'ok'; continue; }          // Fear of Sleep Paralysis: see untapStep (the counter stays, the permanent stays tapped)
@@ -11368,7 +11368,9 @@
             if (lost) { o.life -= lost; ev.push({ type: 'note', text: `Torment of Hailfire: they lose ${lost} life (${o.life})`, source }); checkDeath(o, ev); } }
           break; }
         case 'exileYardGain': {          // Titania's Command: exile a graveyard (their best-stocked one), gain 1 life for each card
-          const ys = otherPlayers(g).concat([g]).filter(o => o.graveyard.length).sort((x, y) => y.graveyard.length - x.graveyard.length); const o = ys.find(x => x !== g) || null; if (!o) break;
+          const ys = otherPlayers(g).concat([g]).filter(o => o.graveyard.length).sort((x, y) => y.graveyard.length - x.graveyard.length); let o = ys.find(x => x !== g) || null;
+          if (g.ask && !g.dry && ys.length) { const pk = decide(g, { kind: 'player', options: ys.slice(), def: o || ys[0], source: source && source.card ? source : null }); if (pk && ys.includes(pk)) o = pk; }          // a person may exile any player's graveyard, their own too (NL-ST)
+          if (!o) break;
           const k = o.graveyard.length; o.exile.push(...o.graveyard.splice(0)); touch(o); gainLife(g, k, ev, source); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiled ${k} cards from their graveyard, you gain ${k} life`, source }); break; }
         case 'yennett': {          // Yennett: reveal the top card; with an odd mana value you may cast it for free, otherwise (or if you don't) you draw it
           const top = g.library[0]; if (!top) break;
@@ -12541,6 +12543,7 @@
           }
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}each opponent discards or loses 3 life, seven times`, source }); break;
         }
+        case 'pwAnyTurnEmblem': g.pwAnyTurn = true; ev.push({ type: 'note', text: "Emblem: you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant", source }); break;
         case 'stormEmblem': g.stormEmblem = true; ev.push({ type: 'note', text: 'Emblem: instant and sorcery spells you cast have storm', source }); break;
         case 'freeCastEmblem': g.freeCastEmblem = true; ev.push({ type: 'note', text: 'Emblem: you may cast spells from your hand without paying their mana costs', source }); break;
         case 'gyReturnPerm': {                                                                              // T-139: Wrenn and Seven -8: every permanent card from your graveyard to your hand
@@ -17053,7 +17056,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const turnKey = active => active.pid + ':' + active.turn;
   function loyaltyAllowed(g, p, active) {
     const oath = g.battlefield.filter(q => q.card.a.oath).length;
-    if (otherTurn(g, active)) return p.card.a.masterTime ? 1 + oath : 0;
+    if (otherTurn(g, active)) return p.card.a.masterTime || g.pwAnyTurn ? 1 + oath : 0;          // Teferi, Master of Time / the Temporal Archmage emblem (NL-ST)
     return 1 + oath + (g.pwBonusTurn === g.turn ? 1 : 0) + (p.card.a.masterTime && !g.opp ? 1 : 0);
   }
   // The Chain Veil: {4}, {T}: each planeswalker may activate one more loyalty ability this turn
@@ -20460,7 +20463,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       cast++;
     }
     // Teferi, Master of Time: a loyalty ability on the other player's turn too (the autopilot uses it at their end step; a person chooses it on the page)
-    if (step === 'end' && !matchOver(me)) for (const p of me.battlefield.slice()) if (p.card.a.masterTime && p.card.a.isPlaneswalker) {
+    if (step === 'end' && !matchOver(me)) for (const p of me.battlefield.slice()) if ((p.card.a.masterTime || me.pwAnyTurn) && p.card.a.isPlaneswalker) {
       const st = loyaltyState(me, p, me.opp);
       if (!st.why && st.auto && respondGate(me, `End of the other player's turn: ${p.card.name} may activate a loyalty ability`, p, null)(`${p.card.name}: ${st.auto.text}`)) { ev.push({ type: 'note', text: `On the other player's turn (end step): ${p.card.name} activates a loyalty ability`, source: p }); activateLoyalty(me, p, st.auto, ev, undefined, me.opp); }
     }

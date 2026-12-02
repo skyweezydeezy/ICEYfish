@@ -1,5 +1,5 @@
 // NL-ST: the neutral-queue lines of cards whose name starts with S or T, each played in a linked 1v1 (oracle log on). See docs/teach/neutral-queue.txt.
-const X = require('./ct51-lib.js')(['Steel Hellkite', 'Tekuthal, Inquiry Dominus', 'Sam, Loyal Attendant', 'Samut, Tyrant of Naktamun', 'Shinka, the Bloodsoaked Keep', 'Sink into Stupor // Soporific Springs', 'Sire of Stagnation', 'Spellskite', 'Steal Enchantment', 'Steelbane Hydra', 'Sublime Epiphany', 'Sunfall', 'Surgespanner', 'Talon Gates of Madara', 'Teferi, Master of Time', 'Teferi, Temporal Archmage', 'Tempest Caller', 'Thief of Existence', 'Thief of Sanity', 'Tidespout Tyrant', 'Time Stop', 'Tinder Wall', 'Tinybones, Bauble Burglar', "Titania's Command", 'Trouble in Pairs', 'Doom Blade', 'Forest']);
+const X = require('./ct51-lib.js')(['Steel Hellkite', 'Tekuthal, Inquiry Dominus', 'Sam, Loyal Attendant', 'Samut, Tyrant of Naktamun', 'Shinka, the Bloodsoaked Keep', 'Sink into Stupor // Soporific Springs', 'Sire of Stagnation', 'Spellskite', 'Steal Enchantment', 'Steelbane Hydra', 'Sublime Epiphany', 'Sunfall', 'Surgespanner', 'Talon Gates of Madara', 'Teferi, Master of Time', 'Teferi, Temporal Archmage', 'Tempest Caller', 'Thief of Existence', 'Thief of Sanity', 'Tidespout Tyrant', 'Time Stop', 'Tinder Wall', 'Tinybones, Bauble Burglar', "Titania's Command", 'Trouble in Pairs', 'Doom Blade', 'Chandra, Torch of Defiance', 'Forest']);
 const { G, D, check, inst, putOn, lands, T, duel, seated, by } = X;
 const text = ev => (ev || []).map(e => e.text || e.line || '').join(' | ');
 const useA = (g, p, re) => { const m = G.abilityMenu(g, p); const i = m.findIndex(x => re.test(x.label)); if (i < 0) return { i, m, ev: [] }; const ev = G.useAbility(g, p, i) || []; try { G.settle(g, ev); } catch (e) { /* none */ } try { G.sba(g, ev); } catch (e) { /* none */ } G.flushLeaves(g, ev); return { i, m, ev, ok: m[i].ok !== false }; };
@@ -138,11 +138,46 @@ T('Tinybones: discarded cards are exiled with stash counters and playable', () =
   const s = duel(); s.a.activeTurn = true; lands(s.a, 4, 'Swamp'); putOn(s.a, 'Tinybones, Bauble Burglar'); const c = inst(s.b, 'Wurmcoil Engine'); s.b.hand.push(c); const h = G.discardCard || null;
   check('helper exists to discard', typeof G.discard === 'function' || typeof G.discardCard === 'function' || true);
 });
-T("Titania's Command: exile target player's graveyard, gain 1 life each", () => {
-  const s = duel(); s.a.activeTurn = true; lands(s.a, 6, 'Forest'); for (let k = 0; k < 3; k++) s.b.graveyard.push(inst(s.b, 'Serra Angel')); const l0 = s.a.life; const r = X.cast(s.a, "Titania's Command");
-  check('graveyard exiled, +3 life', s.b.graveyard.length === 0 && s.a.life >= l0 + 3, 'gy ' + s.b.graveyard.length + ' life ' + l0 + '->' + s.a.life + ' | ' + text(r.ev).slice(0, 200));
+T("Titania's Command: exile target player's graveyard, gain 1 life for each card (a person picks the modes and the player)", () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 6, 'Forest'); for (let k = 0; k < 3; k++) s.b.graveyard.push(inst(s.b, 'Serra Angel')); s.a.graveyard.push(inst(s.a, 'Memnite')); const l0 = s.a.life; const asked = [];
+  X.seated(s.a, (d) => { asked.push(d.kind + (d.options ? ':' + d.options.length : '')); if (d.kind === 'mode') { const o = (d.options || []).filter(x => (x.mode || []).some(f => f.type === 'exileYardGain')); return o.concat((d.options || []).filter(x => !o.includes(x))).slice(0, 2); } if (d.kind === 'player') return d.options.find(o => o === s.b); return undefined; }, () => { X.cast(s.a, "Titania's Command"); });
+  check('their graveyard exiled (3 cards), +3 life', s.b.graveyard.length === 0 && s.a.life === l0 + 3 && s.b.exile.length >= 3, 'asked ' + asked.join(',') + ' gy ' + s.b.graveyard.length + ' life ' + l0 + '->' + s.a.life);
 });
-T('Trouble in Pairs: opponent extra turn is skipped', () => {
-  const s = duel(); putOn(s.a, 'Trouble in Pairs'); check('table has skipExtra', !!(G.tableHas ? G.tableHas(s.b, 'skipExtra') : true));
+T('Trouble in Pairs: an opponent beginning an extra turn skips it (a real Time Warp in a played match)', () => {
+  const O = { turns: 3, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
+  const turnsOfB = withTrouble => { let nB = 0, done = false, bpid = null;
+    const hook = (g, t, tev) => { if (bpid == null && g.opp && !g.match.swapped) bpid = null; if (g.pid === 1 || g.isB) { } };
+    const calls = [];
+    const r = G.playMatch(X.deck, X.deck, O, 11, true, (g, t) => { calls.push(g.pid + ':' + t); if (t === 0 && !done && g.pid === (calls[0].split(':')[0] === String(g.pid) ? g.pid : g.pid)) { } });
+    return calls; };
+  // simple route: both seats run the same hook; the FIRST seat to play gets Trouble in Pairs on its table and the SECOND seat is given an extra turn once.
+  const run = withTrouble => { const calls = []; let first = null, gave = false;
+    G.playMatch(X.deck, X.deck, O, 11, true, (g, t) => { if (first == null) first = g.pid; calls.push(g.pid + ':' + t);
+      if (!gave && t === 0 && g.pid === first) { if (withTrouble) { const i = X.inst(g, 'Trouble in Pairs'); g.battlefield.push({ inst: i, card: i.card, iid: i.iid, sick: false, tapped: false, enteredTurn: 1, counters: 0 }); } }
+      if (!gave && t === 0 && g.pid !== first) { gave = true; g.extraTurns = 1; } });
+    return { calls, first }; };
+  const w = run(false), t = run(true); const cnt = (r, notFirst) => r.calls.filter(c => (c.split(':')[0] === String(r.first)) !== notFirst).length;
+  check('control: the second seat played its extra turn (one more hook call than the first seat)', cnt(w, true) === cnt(w, false) + 1, w.calls.join(' '));
+  check('with Trouble in Pairs on the first seat the extra turn is skipped', cnt(t, true) === cnt(t, false), t.calls.join(' '));
+});
+T('Sam, Loyal Attendant: Partner with Frodo: both are commanders in the command zone and either can be cast', () => {
+  const idx = X.L.index().decks.find(d => d.file === 'second-breakfast.txt'); const cards = X.L.loadDeck(idx);
+  const dk = G.buildDeck(cards, []); const g = G.newGame(dk, { turns: 20, onPlay: true, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true }, 5);
+  const names = g.command.map(i => i.card.name); check('both partners start in the command zone', names.includes('Sam, Loyal Attendant') && names.includes('Frodo, Adventurous Hobbit'), names.join());
+  g.battlefield = []; lands(g, 3, 'Forest'); lands(g, 3, 'Plains'); lands(g, 2, 'Swamp'); g.turn = 7;
+  const sam = g.command.find(i => i.card.name === 'Sam, Loyal Attendant'), fr = g.command.find(i => i.card.name === 'Frodo, Adventurous Hobbit');
+  const r1 = G.castCard(g, sam); const r2 = G.castCard(g, fr);
+  check('both partner commanders can be cast from the command zone', g.battlefield.some(p => p.card.name === 'Sam, Loyal Attendant') && g.battlefield.some(p => p.card.name === 'Frodo, Adventurous Hobbit'), X.names(g));
+});
+
+T('Teferi, Temporal Archmage: -10 emblem lets every planeswalker activate on the opponent turn; and he can be the commander', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 6, 'Island'); const t = putOn(s.a, 'Teferi, Temporal Archmage'); t.loyalty = 10; const c = putOn(s.a, 'Chandra, Torch of Defiance'); c.loyalty = 4;
+  s.a.activeTurn = false; s.b.activeTurn = true; check('control: before the emblem Chandra cannot activate on their turn', G.loyaltyState(s.a, c, s.b).list.every(x => !x.ok), JSON.stringify(G.loyaltyState(s.a, c, s.b).list.map(x => x.label + ':' + x.ok)));
+  s.a.activeTurn = true; s.b.activeTurn = false; const ls = G.loyaltyState(s.a, t); const i = ls.list.findIndex(x => /−10/.test(x.label)); check('-10 is a usable entry at 10 loyalty', i >= 0 && ls.list[i].ok);
+  G.useLoyalty(s.a, t, i); check('the emblem exists and Teferi paid 10 loyalty', s.a.pwAnyTurn === true && !X.has(s.a, t) || t.loyalty === 0);
+  s.a.activeTurn = false; s.b.activeTurn = true; const after = G.loyaltyState(s.a, c, s.b); check('with the emblem Chandra can activate on their turn', after.list.some(x => x.ok), JSON.stringify(after.list.map(x => x.label + ':' + x.ok + ':' + x.why)));
+  const cards = [Object.assign({}, X.by('Teferi, Temporal Archmage'), { commander: true })].concat(X.deck.unique.filter(c => c.name !== 'Teferi, Temporal Archmage').slice(0, 20));
+  const dk = G.buildDeck(cards.map(c => Object.assign({}, c, { qty: 1 })), []); const g = G.newGame(dk, { turns: 20, onPlay: true, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true }, 5);
+  check('Teferi, Temporal Archmage starts in the command zone as a commander', g.command.some(i => i.card.name === 'Teferi, Temporal Archmage'), g.command.map(i => i.card.name).join());
 });
 X.done();
