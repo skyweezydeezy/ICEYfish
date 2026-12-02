@@ -4600,6 +4600,7 @@
     // CT54: the exile-a-card cost of a non-counter spell (Pyrokinesis, Snapback, Force of Vigor) is built for a person too (altWays, personAlt): the hand menu lights the card, the cast asks which card to exile; these lines no longer read partial
     olTagPrev();
     mergeModal();
+    if (a.pitch && a.pitch.notYours && a.isInstantSorcery && !a.counter && a.spellFx.length) for (const r of a.coverage) if (/rather than pay/i.test(r.text) && r.status === 'neutral') { r.status = 'ok'; delete r.tag; delete r.mirror; }          // WK-DG Force of Vigor: the free cast is built (a person is offered it, the autopilot's pitchAlt takes it), unlike Force of Will's counter-only pitch
     if (a.eldConf) {          // WK-DG: the three bullet lines were read as plain effects; they are the modes of one 'eldraziConf' effect
       const shr = a.spellFx.find(f => f.type === 'shrinkOne'), tok = a.spellFx.find(f => f.type === 'token');
       const ec = a.spellFx.find(f => f.type === 'eldraziConf'); ec.shrink = shr; ec.token = tok; a.spellFx = [ec];

@@ -203,4 +203,13 @@ T('Dauthi Voidwalker: their dying card is exiled with a void counter; {T}, sacri
   for (const q of s.a.battlefield.filter(q => /Land/.test(q.card.type_line || ''))) q.tapped = true; const ang = s.a.hand.find(i => i.card.name === 'Serra Angel'); G.castCard(s.a, ang);
   check('cast for no mana with every land tapped', s.a.battlefield.some(q => q.card.name === 'Serra Angel'), names(s.a).slice(-30));
 });
+T('Force of Vigor: not my turn, exile a green card instead of paying: destroys their artifact (person and autopilot)', () => {
+  for (const seat of [true, false]) {
+    const s = duel(); s.a.activeTurn = false; s.b.activeTurn = true; const sr = putOn(s.b, 'Sol Ring'); const fv = inst(s.a, 'Force of Vigor'); s.a.hand = [fv, inst(s.a, 'Llanowar Elves')];
+    if (seat) X.seated(s.a, d => d.kind === 'target' ? d.options[0] : undefined, () => G.castCard(s.a, fv)); else G.castCard(s.a, fv);
+    check((seat ? 'person' : 'autopilot') + ': Sol Ring destroyed, Llanowar Elves exiled from hand, no mana spent', !has(s.b, sr) && inEx(s.a, 'Llanowar Elves') && s.a.hand.length === 0, names(s.b) + ' ex ' + s.a.exile.map(i => i.card.name));
+  }
+  const s2 = duel(); s2.a.activeTurn = true; const fv2 = inst(s2.a, 'Force of Vigor'); s2.a.hand = [fv2, inst(s2.a, 'Llanowar Elves')];
+  check('on my own turn there is no free way (castBlocked: it costs {2}{G}{G})', !!G.castBlocked(s2.a, fv2) || !s2.a.exile.length, String(G.castBlocked(s2.a, fv2)));
+});
 X.done();
