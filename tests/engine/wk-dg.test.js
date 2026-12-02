@@ -137,4 +137,39 @@ T('Goblin Bushwhacker: kicked, my creatures get +1/+0 and haste; unkicked does n
   s = mine(); lands(s.a, 0); a = putOn(s.a, 'Serra Angel'); a.sick = true; s.a.floating = []; for (const p of s.a.battlefield.filter(q => q.asLand)) p.tapped = true; lands(s.a, 1, 'Mountain'); i = fresh('Goblin Bushwhacker', s.a); G.castCard(s.a, i);
   check('unkicked (only one Mountain untapped): no pump', G.powerOf(s.a, a) === 4 && !G.hasKw(s.a, a, 'haste'), G.powerOf(s.a, a));
 });
+
+// ---- batch 5: activated abilities (a real menu entry, paid, resolved)
+const abil = (g, p, re) => { const m = G.abilityMenu(g, p), i = m.findIndex(x => re.test(x.label)); if (i < 0) throw new Error('no ability ' + re + ' in ' + m.map(x => x.label).join(' || ')); return G.useAbility(g, p, i) || []; };
+T('Dwarven Bloodboiler: tap an untapped Dwarf (itself): target creature gets +2/+0', () => {
+  const s = mine(); const b = putOn(s.a, 'Dwarven Bloodboiler'), an = putOn(s.a, 'Serra Angel'); const ev = abil(s.a, b, /\+2\/\+0/);
+  check('Angel is 6/4 and a Dwarf is tapped', G.powerOf(s.a, an) === 6 && (b.tapped || an.tapped), G.powerOf(s.a, an) + ' ' + txt(ev).slice(0, 120));
+});
+T('Fain, the Broker: {T}, sacrifice a creature: two +1/+1 counters on target creature', () => {
+  const s = mine(); const f = putOn(s.a, 'Fain, the Broker'), m = putOn(s.a, 'Memnite'), an = putOn(s.a, 'Serra Angel'); const ev = abil(s.a, f, /two \+1\/\+1 counters/);
+  check('a creature was sacrificed and a creature got +2 counters', (!has(s.a, m) || !has(s.a, an) || !has(s.a, f)) && [f, m, an].some(q => q.counters === 2), [f, m, an].map(q => q.card.name + ':' + q.counters + (has(s.a, q) ? '' : '(gone)')) + ' ' + txt(ev).slice(0, 100));
+});
+T('Ghave, Guru of Spores: {1}, sacrifice a creature: a +1/+1 counter on target creature', () => {
+  const s = mine(); const g = putOn(s.a, 'Ghave, Guru of Spores'), m = putOn(s.a, 'Memnite'), an = putOn(s.a, 'Serra Angel'); const ev = abil(s.a, g, /\+1\/\+1 counter on target creature/);
+  check('one creature sacrificed, one got a counter', [g, m, an].filter(q => !has(s.a, q)).length === 1 && [g, m, an].filter(q => has(s.a, q)).reduce((t, q) => t + q.counters, 0) >= 1, [g, m, an].map(q => q.card.name + ':' + q.counters + (has(s.a, q) ? '' : '(gone)')) + ' ' + txt(ev).slice(0, 100));
+});
+T('Goblin Cratermaker: {1}, sacrifice it: 2 damage to target creature', () => {
+  const s = mine(); const c = putOn(s.a, 'Goblin Cratermaker'), e = putOn(s.b, 'Llanowar Elves'); const ev = abil(s.a, c, /deals 2 damage/);
+  check('Cratermaker sacrificed, their Elves dead', !has(s.a, c) && !has(s.b, e), names(s.b) + ' ' + txt(ev).slice(0, 100));
+});
+T('Fire-Belly Changeling: {R}: +1/+0, no more than twice each turn', () => {
+  const s = mine(); const f = putOn(s.a, 'Fire-Belly Changeling'); const p0 = G.powerOf(s.a, f); abil(s.a, f, /\+1\/\+0/); abil(s.a, f, /\+1\/\+0/); let third = null; try { third = abil(s.a, f, /\+1\/\+0/); } catch (e) { third = 'err'; }
+  check('power +2 after two uses, the third does nothing', G.powerOf(s.a, f) === p0 + 2, p0 + ' -> ' + G.powerOf(s.a, f));
+});
+T('Grim Monolith: {4}: untap it', () => {
+  const s = mine(); const m = putOn(s.a, 'Grim Monolith', true); const ev = abil(s.a, m, /^Untap Grim Monolith\.?$/);
+  check('untapped', !m.tapped, txt(ev).slice(0, 100));
+});
+T('Emry, Lurker of the Loch: {T}: an artifact card in my graveyard may be cast this turn', () => {
+  const s = mine(); const e = putOn(s.a, 'Emry, Lurker of the Loch'); s.a.graveyard.push(inst(s.a, 'Sol Ring')); const ev = abil(s.a, e, /artifact card in your graveyard/);
+  const sr = s.a.graveyard.find(i => i.card.name === 'Sol Ring'); check('Sol Ring is castable from the graveyard this turn', e.tapped && sr && sr.yardCastTurn === s.a.turn || (!inGy(s.a, 'Sol Ring') && s.a.battlefield.some(q => q.card.name === 'Sol Ring')), JSON.stringify(sr && { y: sr.yardCastTurn, t: s.a.turn }) + ' ' + txt(ev).slice(0, 100));
+});
+T('Etali, Primal Conqueror: {9}{G/P}: transform (sorcery speed)', () => {
+  const s = mine(); lands(s.a, 2, 'Forest'); const e = putOn(s.a, 'Etali, Primal Conqueror // Etali, Primal Sickness'); const ev = abil(s.a, e, /Transform/);
+  check('Etali is the transformed face (Primal Sickness, indestructible) and 9+ lands were tapped', e.transformed && /Primal Sickness/.test(e.card.name) && s.a.battlefield.filter(q => q.asLand !== false && q.tapped && /Land/.test(q.card.type_line || '')).length >= 9, e.card.name + ' tapped lands ' + s.a.battlefield.filter(q => q.tapped && /Land/.test(q.card.type_line || '')).length);
+});
 X.done();
