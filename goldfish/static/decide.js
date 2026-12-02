@@ -172,6 +172,7 @@
     cantBlock: ['which creature can\'t block?', 'Choose the creature that can\'t block this turn.'],
     korHaven: ['prevent the damage of which attacker?', 'Choose an attacking creature: all combat damage it would deal this turn is prevented. It costs {1}{W} and tapping Kor Haven.'],
     maze: ['untap which attacking creature?', 'Choose an attacking creature: it untaps and all combat damage dealt to and by it is prevented this turn. Tapping the land is the cost (none to keep it untapped).'],
+    ctlAttack: ['attack with which creatures?', "You control this player during this turn: choose which of their creatures attack (none is allowed, unless one must attack)."],
     recon: ['remove which attackers from combat?', 'Choose attacking creatures you control (none is allowed): each is removed from combat and untaps, for {0} each.'],
     evidence: ['collect evidence: exile which cards?', 'Choose cards from your graveyard with total mana value equal to or greater than the number shown: they are exiled as the cost.'],
     tapMany: ['tap which creatures?', 'Choose up to the number of creatures the ability names (none is allowed): each is tapped and the ability\'s other effects (a stun counter, goad) are applied to it. Only legal targets are listed.'],
@@ -250,7 +251,7 @@
       else { max = opts.length; min = defs.length ? 1 : 0; }
     } else if (opts.length === 1 && !optional && !d.pain) return null;          // d.pain: a person always chooses the mana of a pain land, even with one
     const src = srcOf(d, g), sn = src ? src.name : null, owner = p => (m && m.players ? m.players.find(x => x.battlefield.includes(p)) : null) || g;
-    const q = { kind: d.kind, what: d.what || null, seat: g.pid, multi, min, max, optional, source: src, none: null, title: '', text: '', options: [], def: [], ordered: !!d.ordered, rest: d.rest || null };
+    const q = { kind: d.kind, what: d.what || null, seat: d.seatPid != null ? d.seatPid : g.pid, multi, min, max, optional, source: src, none: null, title: '', text: '', options: [], def: [], ordered: !!d.ordered, rest: d.rest || null };
     if (d.cancel) q.cancel = String(d.cancel);          // cancel-cast: asked while a person casts (or activates): the sheet offers Cancel, which aborts the whole action before anything is changed (the name of the card)
     opts.forEach((o, k) => {
       const item = { k, name: '', card: null, iid: null, note: '', owner: null, def: defs.includes(o), smart: !!(d.smart && d.smart.includes(o)) };

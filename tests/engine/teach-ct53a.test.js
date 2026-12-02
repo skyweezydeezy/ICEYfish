@@ -211,8 +211,8 @@ T('Eiganjo, Seat of the Empire (seated defender): channel for {2}{W} ({1} less p
   { const s = mk(); const r = attack(s.a, s.b, ['Serra Angel']); check('the autopilot kills a creature worth it (Serra Angel)', !s.a.battlefield.includes(r.at[0]), X.names(s.a)); }
 });
 
-T('demoted lines read partial (the engine does not do them): Kopala (a ward-like tax: the spell is countered, not uncastable), Mindslaver and Emrakul (the turn is skipped, nobody controls it)', () => {
-  for (const [n, rx] of [['Kopala, Warden of Waves', /cast .* more to cast/], ['Kopala, Warden of Waves', /activate .* more to activate/], ['Mindslaver', /control target player/], ['Emrakul, the Promised End', /gain control of target opponent/]]) {
+T('demoted lines read partial (the engine does not do them): Kopala (a ward-like tax: the spell is countered, not uncastable); Mindslaver and Emrakul moved to teach-ct55 (control of the turn is built)', () => {
+  for (const [n, rx] of [['Kopala, Warden of Waves', /cast .* more to cast/], ['Kopala, Warden of Waves', /activate .* more to activate/]]) {
     const v = X.by(n).a.coverage.find(c => rx.test(c.text)); check(n + ': the line "' + rx + '" reads partial, not neutral', v && v.status === 'partial', v && v.status); }
 });
 X.done();

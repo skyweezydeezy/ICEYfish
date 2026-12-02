@@ -2517,7 +2517,7 @@
         if ((xm = line.match(/^((?:\{[^}]+\})+), discard x cards: exile the top x cards of target opponent's library\. you may play lands and cast spells from among cards exiled this way without paying their mana costs\.?$/i))) { a.gixAb = parseCost(xm[1]); MIR11(); continue; }          // Gix, Yawgmoth Praetor
         if (/^as ~ enters, choose khans or dragons\.?$/i.test(line) && /at the beginning of combat on each opponent's turn, tap target creature that player controls/i.test(text)) { a.citadel = true; rec.status = 'ok'; continue; }          // Citadel Siege: Khans, or Dragons against a bigger board
         if (/^(?:• )?(?:dragons — )?at the beginning of combat on each opponent's turn, tap target creature that player controls\.?$/i.test(line)) { a.citadelDragons = true; MIR11(); continue; }
-        if (/^−14: restart the game/i.test(line)) { rec.status = 'neutral'; rec.tag = 'unsim'; continue; }          // Karn Liberated: a restarted game is not simulated
+        if (/^[−-]14: restart the game, leaving in exile all non-aura permanent cards exiled with ~\. then put those cards onto the battlefield under your control\.?$/i.test(line)) { a.karnLib = true; a.pwAbilities.push({ cost: -14, x: false, fx: [{ type: 'restartGame' }], text: raw }); MIR11(); continue; }          // Karn Liberated: a new game for every player (needs opponents: neutral in a goldfish); see restartGame / doRestart
       }
       // ---- the other player's triggers and punishers (see fireCastTriggers, draw, betrayFlush, narsetOn, normEtbOn, castBlocked). A goldfish casts and draws nothing.
       { const MIR10 = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; };
@@ -3616,7 +3616,7 @@
       if (/^whenever you activate an ability, if it isn't a mana ability, you may pay \{2\}\. if you do, copy that ability/i.test(line)) { a.rings = true; rec.status = 'ok'; continue; }          // Rings of Brighthearth: loyalty abilities and plain "cost: effect" abilities
       if (/^whenever ~ dies or another artifact you control is put into a graveyard from the battlefield, return to your hand target artifact card in your graveyard with lesser mana value/i.test(line)) { a.trawler = true; rec.status = 'ok'; continue; }
       if (/^\{1\}, \{t\}: exile any number of cards from your hand face down\. put that many cards from the top of your library into your hand/i.test(line)) { a.scrollRack = true; rec.status = 'ok'; continue; }
-      if (/^when you cast (?:~|this spell), you gain control of target opponent during that player's next turn\. after that turn, that player takes an extra turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['selfcast'], fx: [{ type: 'slaveOpp' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Emrakul, the Promised End: modelled as Mindslaver is (the controlled turn is spent doing nothing), then the extra turn
+      if (/^when you cast (?:~|this spell), you gain control of target opponent during that player's next turn\. after that turn, that player takes an extra turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['selfcast'], fx: [{ type: 'slaveOpp' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Emrakul, the Promised End: you make the opponent's next turn's choices (see startControl), then they take an extra turn
       if (/^when you cast ~, gain control of all creatures target player controls/i.test(line)) { a.triggers.push({ kinds: ['selfcast'], fx: [{ type: 'stealAllCreatures' }], text: raw }); rec.status = 'ok'; continue; }          // Emrakul, the World Anew (a real opponent only)
       { const ml = line.match(/^madness—((?:\{[^}]+\})+), pay (\d+) life/i); if (ml) { a.madness = parseCost(ml[1]); a.madnessLife = +ml[2]; rec.status = 'ok'; continue; } }          // T-145 part S: Shadowgrange Archfiend, madness with life as part of the cost
       { const mp = line.match(/^madness—pay (\w+) \{c\}/i); if (mp) { const n = NUM[mp[1].toLowerCase()] || 6; a.madness = { generic: 0, pips: Array.from({ length: n }, () => ['C']), x: 0 }; rec.status = 'ok'; continue; } }
@@ -3638,7 +3638,7 @@
       { const ps = line.match(/^((?:\{[^}]+\})+): ~ deals 1 damage to each creature and each player/i); if (ps) { a.pestilence = { cost: parseCost(ps[1]) }; rec.status = 'ok'; continue; } }
       { const mi = line.match(/^miracle ((?:\{[^}]+\})+)/i); if (mi) { a.miracle = parseCost(mi[1]); rec.status = 'ok'; continue; } }
       if (/if you control three or more artifacts, ~ deals damage to each opponent equal to the number of cards that player has drawn this turn/i.test(line)) { a.spellFx.push({ type: 'psycheDamage' }); rec.status = 'ok'; continue; }
-      if (/^\{4\}, \{t\}, sacrifice ~: you control target player during that player's next turn/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }          // Mindslaver: nothing to take over in a goldfish game
+      if (/^\{4\}, \{t\}, sacrifice ~: you control target player during that player's next turn/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Mindslaver: nothing to take over in a goldfish game (matches: see startControl)
       // ---- five-color commanders (Najeela, Sisay, Derevi, Zur, Relic of Legends)
       if (/^whenever ~ attacks, create two 3\/2 red werewolf creature tokens that are tapped and attacking\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'attackToken', n: 2, tok: { type: 'token', n: 1, tapped: true, creature: true, p: 3, t: 2, colors: ['R'], subtypes: ['Werewolf'], keywords: [], artifact: false, name: 'Werewolf' } }], text: raw }); rec.status = 'ok'; continue; }          // Hanweir, the Writhing Township
       if (/^whenever a warrior attacks, you may have its controller create a 1\/1 white warrior creature token that's tapped and attacking/i.test(line)) { a.triggers.push({ kinds: ['attackAny'], filter: 'warrior', fx: [{ type: 'attackToken', tok: { type: 'token', n: 1, tapped: true, creature: true, p: 1, t: 1, colors: ['W'], subtypes: ['Warrior'], keywords: [], artifact: false, name: 'Warrior' } }], text: raw }); rec.status = 'ok'; continue; }          // Najeela, the Blade-Blossom
@@ -4554,7 +4554,7 @@
     const HURTS_OPP = /\bopponents?\b[^.]*\bloses?\b|\bdeals? [^.]*damage to (each|target|any)/i;   // damage/drain to the goldfish DOES matter
     const OPP_ONLY = /\bopponents?\b|\bgain control of target\b|\bcounter (target|that)\b|\b(destroy|exile) (target|all|each)\b|\bcan't (block|be blocked|attack|be countered|be targeted|cast)\b|\bhexproof\b|\bindestructible\b|\bprotection from\b|\bphases? out\b|\btap target\b|\bfights?\b|\bprevent\b|\bgoad\b|\bgets? [+\-−]?[\dX]+\/[\-−][\dX]+|\bdeals? combat damage to you\b/i;
     // ...and lines that were labelled "no solo effect" although what they do is to an opponent (or to every player alike)
-    const CT51_UNBUILT = [/^enchanted permanent is a colorless forest land\.?$/i, /^sacrifice ~: creatures you control with power less than ~'s power gain indestructible until end of turn\.?$/i, /^sacrifice ~: creature tokens you control gain indestructible until end of turn\.?$/i, /^during your turn, ~ has hexproof\.?$/i, /^when ~ enters, exile all other permanents you control\.?$/i, /^when ~ enters, exile target spell\. it becomes plotted\.?$/i, /^as long as it's nighttime, ~ gets \+2\/\+2 and has menace\.?$/i, /^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i, /^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i, /^[−-]14: restart the game, leaving in exile all non-aura permanent cards exiled with ~/i, /^family gathering — at the beginning of your end step, put a toy you own onto the battlefield/i, /^at the beginning of your end step, choose a random nonland magic card name\. until your next end step/i, /^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls\. stare down/i, /^whenever you cast a spell with a smile in its art, create a tapped treasure token\.?$/i, /^\{1\}, \{t\}, reveal a my little pony® toy you own: until end of turn, another target creature gains protection from each color/i, /^spells your opponents cast that target ~ cost an additional \d+ life to cast\.?$/i, /^spells your opponents cast that target a merfolk you control cost \{2\} more to cast\.?$/i, /^abilities your opponents activate that target a merfolk you control cost \{2\} more to activate\.?$/i, /^\{4\}, \{t\}, sacrifice ~: you control target player during that player's next turn\.?$/i, /^when you cast ~, you gain control of target opponent during that player's next turn\. after that turn, that player takes an extra turn\.?$/i];          // Song of the Dryads, Lena, Ainok Strike Leader, Shadowspear, Borne Upon a Wind, Avatar Kyoshi, Worldgorger Dragon, Dauthi Voidwalker, Aven Interrupter; CT53: Kopala (a ward-like tax, the spell is countered, not uncastable), Mindslaver and Emrakul, the Promised End (their turn is skipped, nobody controls it)
+    const CT51_UNBUILT = [/^enchanted permanent is a colorless forest land\.?$/i, /^sacrifice ~: creatures you control with power less than ~'s power gain indestructible until end of turn\.?$/i, /^sacrifice ~: creature tokens you control gain indestructible until end of turn\.?$/i, /^during your turn, ~ has hexproof\.?$/i, /^when ~ enters, exile all other permanents you control\.?$/i, /^when ~ enters, exile target spell\. it becomes plotted\.?$/i, /^as long as it's nighttime, ~ gets \+2\/\+2 and has menace\.?$/i, /^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i, /^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i, /^family gathering — at the beginning of your end step, put a toy you own onto the battlefield/i, /^at the beginning of your end step, choose a random nonland magic card name\. until your next end step/i, /^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls\. stare down/i, /^whenever you cast a spell with a smile in its art, create a tapped treasure token\.?$/i, /^\{1\}, \{t\}, reveal a my little pony® toy you own: until end of turn, another target creature gains protection from each color/i, /^spells your opponents cast that target ~ cost an additional \d+ life to cast\.?$/i, /^spells your opponents cast that target a merfolk you control cost \{2\} more to cast\.?$/i, /^abilities your opponents activate that target a merfolk you control cost \{2\} more to activate\.?$/i];          // Song of the Dryads, Lena, Ainok Strike Leader, Shadowspear, Borne Upon a Wind, Avatar Kyoshi, Worldgorger Dragon, Dauthi Voidwalker, Aven Interrupter; CT53: Kopala (a ward-like tax, the spell is countered, not uncastable), Mindslaver and Emrakul, the Promised End (their turn is skipped, nobody controls it)
     const OPP_TOO = /^return all attacking creatures|^when ~ dies, you gain control of all enchantments|can block only creatures with flying|^the owner of target permanent shuffles it|^revolt — destroy|^other \w+ creatures you control attack each combat if able|return target spell you don't control|^target player discards|target player exiles a card from their hand|^−\d+: separate all permanents target player controls|you control target player during that player's next turn|^as ~ enters, choose a (?:nonland )?card name|^~ has first strike during your turn|^as ~ enters, choose a number|gains shroud until end of turn|look at the top three cards of that player's library|return each nonland permanent you don't control|^when ~ enters, return target spell or permanent|^untap ~ during each other player's untap step|^\{u\}: tap enchanted creature|^as ~ enters, choose khans or dragons|^each player sacrifices|^each player chooses from among the permanents they control|^return all lands to their owners' hands|counter it unless you sacrifice a land|that player sacrifices a land of their choice|^when there are no lands on the battlefield, sacrifice|for each soot counter on ~|each player gains control of all nonland permanents/i;
     // lines the broad "doesn't matter solo" filter swallowed, although they change a solo game
     const REAL_SOLO_EFFECT = /reveal the top [^.]*cards of your library\. put all|gains? twice that much life|you gain life equal|create a token that's a copy|search your library for (a|an|up to [a-z]+) (?!basic land)[^.]*cards?\b|sacrifice an? [a-z ]+: add \{|\bloses? life equal\b|\btransform|\bexile ~, then return|return [^.]*from your graveyard/i;
@@ -8497,7 +8497,7 @@
   }
 
   // ---- mirror match links (g.opp is the other player's game; goldfish games have none) ----
-  function matchOver(g) { return !!(g.match && (g.match.winner != null || g.dead)); }
+  function matchOver(g) { return !!(g.match && (g.match.winner != null || g.dead || g.match.restart)); }          // CT55: a pending restart (Karn Liberated -14) ends the old game's turn too
   // ---- pods: more than two players (also used for a played 1v1 game). Each player has one focused opponent (g.opp): the one it attacks
   // this turn and the one whose blockers, counterspells and removal it meets. Non-combat damage and life loss hit every opponent.
   const isPod = g => !!(g.match && g.match.pod);
@@ -11315,11 +11315,17 @@
           leavePerm(holder, t, ev, 'exile'); flushLeaves(holder, ev);
           if (holder.exile.includes(inst)) { (holder.endFlicker = holder.endFlicker || []).push(inst); if (holder === g && !f.noCounter) inst.pheliaOf = source; ev.push({ type: 'note', text: `${t.card.name} is exiled until the end step`, source }); }
           break; }
+        case 'restartGame': {          // Karn Liberated -14: the game restarts (once this turn is over: endTurn runs doRestart); the non-Aura permanent cards exiled with Karn come back under its controller's control
+          if (!g.match || g.dry || g.match.restart) break;
+          const cards = karnCards(source).map(x => ({ card: x.inst.card, owner: x.owner }));
+          g.match.restart = { by: g, cards }; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the game restarts${cards.length ? ` (${cards.map(c => c.card.name).join(', ')} come back under your control)` : ''}`, source });
+          break;
+        }
         case 'oppHandExile': {                                                                            // Karn Liberated +4: the opponent exiles a card from its hand (not a discard)
           const os = otherPlayers(g);
           if (!os.length) { const h = g.oppHand == null ? 7 : g.oppHand; if (g.dry || !h) break; g.oppHand = h - 1; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the opponent exiles a card from its hand (${g.oppHand} left)`, source }); break; }
           const o = os.includes(g.opp) ? g.opp : os[0]; if (!o.hand.length || o.protAll || hexOn(o)) break;          // a player with hexproof or protection can't be targeted
-          const w = o.hand.slice().sort((x, y) => discardValue(o, x) - discardValue(o, y))[0]; o.hand.splice(o.hand.indexOf(w), 1); o.exile.push(w);
+          const w = o.hand.slice().sort((x, y) => discardValue(o, x) - discardValue(o, y))[0]; o.hand.splice(o.hand.indexOf(w), 1); o.exile.push(w); if (source && source.card.a.karnLib) (source.karnExiled = source.karnExiled || []).push({ inst: w, owner: o });          // Karn Liberated: exiled with it
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the opponent exiles ${w.card.name} from its hand`, source });
           break;
         }
@@ -11950,7 +11956,7 @@
             for (const p of out) if (g.battlefield.includes(p)) { removePerm(g, p); g.phased = (g.phased || []).concat(p); ev.push({ type: 'note', text: `${p.card.name} phases out until your next turn`, source }); }
           }
           break; }
-        case 'slaveOpp': if (g.opp && !g.dry) { const o = otherPlayers(g).filter(x => !x.dead).sort((x, y) => (y.life || 0) - (x.life || 0))[0] || g.opp; o.slaveNext = true; o.extraTurns = (o.extraTurns || 0) + 1; ev.push({ type: 'note', text: `You gain control of ${o.name || 'the opponent'} during their next turn (it is spent doing nothing); after it they take an extra turn`, source }); } break;          // Emrakul, the Promised End
+        case 'slaveOpp': if (g.opp && !g.dry) { const o = otherPlayers(g).filter(x => !x.dead).sort((x, y) => (y.life || 0) - (x.life || 0))[0] || g.opp; o.slaveNext = true; o.slaveBy = g; o.extraTurns = (o.extraTurns || 0) + 1; ev.push({ type: 'note', text: `You gain control of ${(o.match && o.match.names && o.match.names[o.pid]) || 'the opponent'} during their next turn: you make their choices with their cards and mana; after it they take an extra turn`, source }); } break;          // Emrakul, the Promised End
         case 'extraTurn': if (f.loseEnd) g.fortuneEnd = g.turn + 1; g.extraTurns = (g.extraTurns || 0) + (f.n || 1); ev.push({ type: 'note', text: 'Takes an extra turn after this one', source }); break;
         case 'lookTake': {                                                                                    // look at the top N cards, keep the best K, the rest go to the bottom
           const top = g.library.splice(0, Math.min(f.look === 'LANDS' ? g.battlefield.filter(q => q.asLand).length : f.look === '2X' ? 2 * (g.xValue || 0) : f.look, g.library.length));          // rules batch 74: Consult the Star Charts (X = your lands)
@@ -16525,7 +16531,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (theirs >= mine + 4 && ds.length && canPay(a.yardSweepAb, allUnits(g).filter(u => u.src !== p)) && pay(g, a.yardSweepAb) != null) { p.tapped = true; const dz = ds[0]; sacEvent(g, dz, ev); leavePerm(g, dz, ev); flushLeaves(g, ev); for (const x of [g].concat(otherPlayers(g))) x.exile.push(...x.graveyard.splice(0)); ev.push({ type: 'note', text: `${p.card.name}: ${dz.card.name} sacrificed, every graveyard exiled`, source: p }); return; }
       }
       if (a.mindslaver && g.opp && !g.dry && g.combatDone && !p.tapped && !abilBlocked(g, p, false) && !g.opp.slaveNext && canPay(a.mindslaver, allUnits(g).filter(u => u.src !== p))) {          // Mindslaver: their next turn is yours (and wasted)
-        p.tapped = true; pay(g, a.mindslaver); sacEvent(g, p, ev); leavePerm(g, p, ev); flushLeaves(g, ev); g.opp.slaveNext = true; ev.push({ type: 'note', text: `${p.card.name}: you control the other player's next turn`, source: p }); return;
+        p.tapped = true; pay(g, a.mindslaver); sacEvent(g, p, ev); leavePerm(g, p, ev); flushLeaves(g, ev); g.opp.slaveNext = true; g.opp.slaveBy = g; ev.push({ type: 'note', text: `${p.card.name}: you control the other player's next turn`, source: p }); return;
       }
       if (a.komaTap && g.opp && !g.dry && !g.combatDone && !abilBlocked(g, p, false)) {          // Koma: a Serpent for their best untapped blocker
         const sp = g.battlefield.filter(q => q !== p && q.token && isCreaturePerm(q) && matchesFilter(q.card, 'serpent')), bl = g.opp.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && targetable(g.opp, q)).sort((x, y) => creatureValue(g.opp, y) - creatureValue(g.opp, x))[0];
@@ -16950,8 +16956,11 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (xp && c === 0) continue;          // T-139: a -X that does nothing is not played
       if (p.loyalty + c < 0) continue;                              // cannot pay the loyalty cost
       if (!ab.fx.length && ab.cost < 0) continue;                    // an ultimate that needs an opponent (Sorin's -6) would only burn loyalty
+      if (ab.fx.some(f => f.type === 'restartGame') && !restartWorth(g, p)) continue;          // Karn Liberated -14
+
       let v = fxValue(g, ab.fx) + c * (+pol(g, 'pwLoyalty') || 0);
       if (ab.fx.some(f => f.type === 'pwAnimate')) v += p.enteredTurn !== g.turn && !g.combatDone ? ab.fx[0].p * 0.9 : 0;          // Gideon, Ally of Zendikar: only a Gideon that was here at the start of the turn attacks (he cannot be hurt: damage to him is prevented)
+      if (ab.fx.some(f => f.type === 'restartGame')) v += 1000;          // Karn Liberated -14 (only reached when restartWorth)
       if (ab.fx.some(f => f.n === 'GYCREATURES') && g.graveyard.filter(i => i.card.a.isCreature).length >= oppLifeLeft(g)) v += 1000;         // Grist's -5 as the finisher
       if (v > bs) { bs = v; best = ab; }
     }
@@ -16990,6 +16999,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       let no = null;
       if (!ab.x && p.loyalty + ab.cost < 0) no = `needs ${-ab.cost} loyalty (it has ${p.loyalty})`;
       else if (!ab.fx.length) no = 'the engine does not play this ability yet';
+      else if (ab.fx.some(f => f.type === 'restartGame') && !g.match) no = 'there is nobody to restart the game with: a solo game has no opponent';
       else if (ab.fx.some(f => f.type === 'reanimateX') && !xReanimateCands(g, p).length) no = 'no creature card in your graveyard that its loyalty can pay for';
       return { i, ab, label, text: String(ab.text || '').replace(/^[+−-]?(?:\d+|x|X):\s*/, ''), x: !!ab.x, ok: !no && !out.why, why: no || out.why, own: p.card.a.pwAbilities.includes(ab) };
     });
@@ -17934,6 +17944,64 @@ g.actSeq = (g.actSeq || 0) + 1;
     g.oppHand = Math.max(0, g.oppHand - 1);                                             // it plays a card
   }
 
+  // CT55: Karn Liberated -14. The cards "exiled with" Karn (its +4 and -3) that are still in exile, are permanent cards and are not Auras.
+  function karnCards(p) { return ((p && p.karnExiled) || []).filter(x => x.inst && x.owner && x.owner.exile.includes(x.inst) && x.inst.card.a.isPermanent && !/\baura\b/i.test(x.inst.card.type_line || '')); }
+  // the autopilot restarts when what it would get back is worth more than the game it is in: it is behind, or the exile holds a lot
+  function restartWorth(g, p) {
+    if (!g.match) return false;
+    const ex = karnCards(p), worth = ex.reduce((t, x) => t + Math.max(1, x.inst.card.a.castMv || 0), 0), foes = otherPlayers(g).filter(o => !o.dead);
+    const behind = g.life <= 10 || foes.some(o => o.life > g.life + 15);
+    return (ex.length >= 2 && (behind || worth >= 8)) || (ex.length >= 1 && g.life <= 6);
+  }
+  // The restart itself, run when the turn that started it is over (nothing of the old game is in flight): every player still in the game gets a fresh game of the
+  // same deck, IN PLACE (the page, the match record and each seat's chooser keep pointing at the same game objects): life, library, battlefield and graveyard are new,
+  // mulligans are taken, and the player who controlled the effect chooses who goes first (CR 723.3). Then the exiled permanent cards enter under that player's control.
+  const RESTART_KEEP = ['opp', 'match', 'pid', 'ask', 'choices', 'acts', 'name'];
+  function doRestart(m, ev) {
+    const r = m.restart; m.restart = null; if (!r) return;
+    const by = r.by, players = (m.players || [by, by.opp]).filter(x => x && !x.dead), n = (m.restarts = (m.restarts || 0) + 1);
+    if (!players.includes(by)) return;
+    const nextOf = x => { const ord = (m.order && m.order.length ? m.order : players).filter(y => players.includes(y)); const i = ord.indexOf(x); return ord[(i + 1) % ord.length]; };
+    let first = by;
+    if (players.length > 1 && by.ask) first = decide(by, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: 'Karn Liberated: the game restarts. Do you go first?', text: 'You control the effect that restarted the game, so you choose who takes the first turn.', yes: 'I go first', no: 'Another player goes first' }) === 'yes' ? by : nextOf(by);
+    for (const p of players) {
+      const keep = {}; for (const k of RESTART_KEEP) if (k in p) keep[k] = p[k];
+      const fresh = newGame(p.deck, Object.assign({}, p.opts, { onPlay: players.length === 2 && p === first }), ((p.seed >>> 0) + Math.imul(n, 0x85ebca6b)) >>> 0);
+      for (const k of Object.keys(p)) delete p[k];
+      Object.assign(p, fresh, keep); p.dead = false;
+    }
+    shareFacts(players);
+    for (const c of r.cards) { const o = c.owner, i = o && o.library ? o.library.findIndex(x => x.card === c.card) : -1; if (i >= 0) o.library.splice(i, 1); }          // the retained cards are in play for Karn's controller: not also in their owner's new library
+    if (m.pod) players.forEach(x => { x.opp = pickTarget(x); });
+    for (const p of players) mulligan(p);
+    if (m.order) { const i = m.order.indexOf(first); m.order = m.order.slice(i).concat(m.order.slice(0, i)); } else m.firstPid = first.pid;
+    m.turn = null;
+    ev.push({ type: 'note', text: `The game restarts: every player has a new game (life ${by.life}, a new library and hand). ${hasNames(first) ? pn(first) : 'A player'} goes first.`, source: null });
+    for (const c of r.cards) {
+      const q = enterWithTriggers(by, { iid: by.nextIid++, card: c.card }, {}, ev); if (!q) continue;
+      if (c.owner !== by) { q.owner = c.owner; q.stolen = true; }
+      ev.push({ type: 'note', text: `${c.card.name} is put onto the battlefield under ${hasNames(by) ? pn(by) + "'s" : 'your'} control`, source: q });
+    }
+  }
+  function restartTaken(m) { if (!m || (m.restarts || 0) <= (m._restartSeen || 0)) return false; m._restartSeen = m.restarts; return true; }          // the loops: a restart happened in the turn just played, so the round starts again with the chosen first player
+  // CT55: control of another player's turn (Mindslaver, Emrakul, the Promised End). The controlled player's cards, mana and permanents are used as always; the CHOICES
+  // are the controller's: a seated controller is asked every question of the turn (g.ask becomes ctrlAsk, the question carries the controller's seat), an autopilot
+  // controller plays it with its own policy, and a seated person whose turn it is answers nothing (their defaults are the autopilot's picks).
+  const hasNames = x => !!(x.match && x.match.names && x.match.names[x.pid]), pn = x => (x.match && x.match.names && x.match.names[x.pid]) || 'The other player';
+  function ctrlAsk(g, d) { const c = g.controlledBy; if (!c || !c.ask) return d.def; d.seatPid = c.pid; const sv = g.choices; g.choices = c.choices; try { return c.ask(g, d); } finally { g.choices = sv; } }
+  function startControl(g, ev) {
+    g.slaveNext = false; const c = g.slaveBy; g.slaveBy = null;
+    if (!c || c === g || c.dead) { ev.push({ type: 'note', text: 'The turn was to be controlled, but its controller is out of the game: it is played normally', source: null }); return; }
+    g.controlledBy = c; g._ctrlAsk = g.ask || null; g._ctrlOpts = g.opts; g.ask = c.ask ? ctrlAsk : null;
+    if (!c.ask) g.opts = Object.assign({}, g.opts, { policy: (c.opts && c.opts.policy) || {} });
+    ev.push({ type: 'note', text: hasNames(g) ? `${pn(c)} controls ${pn(g)} during this turn: they make every choice with ${pn(g)}'s cards and mana` : "Another player controls this turn: they make every choice with this player's cards and mana", source: null });
+  }
+  function endControl(g, ev) {
+    if (!g.controlledBy) return;
+    g.ask = g._ctrlAsk || null; g.opts = g._ctrlOpts || g.opts; g.controlledBy = null; g._ctrlAsk = null; g._ctrlOpts = null;
+    if (ev) ev.push({ type: 'note', text: 'The turn controlled by another player ends', source: null });
+  }
+  function controlNext(g) { return !!(g && g.slaveNext && g.slaveBy && !g.slaveBy.dead && g.slaveBy !== g); }          // the page: this player's next turn is played by another player (a person's own turn is then run like a computer's)
   function beginTurn(g) { return acting(g, () => { const ev = beginTurn0(g); emptyPool(g); return ev; }); }          // T-101: the draw step ends
   function beginTurn0(g) {
     g.yardStartIds = new Set(g.graveyard.map(i => i.iid));          // descend: the graveyard as the turn starts
@@ -17956,7 +18024,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     ghostTurn(g, ev);                                                                     // the goldfish opponent's turn happened just before this one
     if (!g.match) { g.discardSeen = false; emptyPool(g); }                             // ...and it is over (mana empties between steps)
     g.oppDrawnTurn = 0; g.drawnTurnN = 0; if (g.opp) g.opp.drawnTurnN = 0;
-    if (g.slaveNext && !g.dry) { g.slaveNext = false; g.timeStopped = g.turn; ev.push({ type: 'note', text: 'Mindslaver: the other player controls this turn, and spends it doing nothing', source: null }); }          // Mindslaver
+    if (g.slaveNext && !g.dry) startControl(g, ev);          // Mindslaver, Emrakul the Promised End: another player makes this turn's choices
     for (const x of (g.match && g.match.players) || [g, g.opp]) if (x) x.drawSeq = 0;                     // a new turn: every player's "second card each turn" count starts again
     untapStep(g, ev);                                                                     // symmetrical locks (Winter Orb, Static Orb, Stasis...) limit what untaps
     g.battlefield.forEach(p => { if (p.enteredTurn < g.turn) p.sick = false; });
@@ -18515,7 +18583,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return ev;
   }
 
-  function endTurn(g) { return acting(g, () => endTurn0(g)); }
+  function endTurn(g) { return acting(g, () => { const ev = g.match && g.match.restart ? [] : endTurn0(g); endControl(g, ev); if (g.match && g.match.restart && g.match.restart.by === g) doRestart(g.match, ev); return ev; }); }
   function endTurn0(g) {
     emptyPool(g);          // T-101: the second main phase ends
     // CR 603.7, 603.7b: "at the beginning of the next end step" returns that were set up before this end step happen in it; one set up during it (a creature that dies in the end-step window, a sacrifice at the end step) waits for the next turn's
@@ -19693,7 +19761,17 @@ g.actSeq = (g.actSeq || 0) + 1;
         grantKw(g, t, ['flying']); ev.push({ type: 'note', text: `${q.card.name}: ${t.card.name} gains flying`, source: q }); } }
   }
   // The attacking player (game g) picks attackers: everything that is not a bad attack, all-in when it is lethal, and nothing but vigilance when defending.
-  function chooseAttackers(g, cands) {
+  // CT55: a controlled turn (Mindslaver, Emrakul): the CONTROLLER declares the attackers. A seated controller is asked; an autopilot controller (and the default of a seated one)
+  // attacks another player with what its own policy would send, and never points the controlled creatures at itself (they attack only if one must).
+  function controlledAttackers(g, cands, c) {
+    if (g.opp === c) { const alt = otherPlayers(g).find(o => o !== c && !o.dead); if (alt) podFocus(g, alt); }
+    const must = cands.filter(a => mustAttack(g, a)), auto = g.opp && g.opp !== c ? chooseAttackers0(g, cands) : must;
+    if (!g.ask) return auto;
+    const pk = decide(g, { kind: 'target', what: 'ctlAttack', multi: true, pick: cands.length, upTo: true, min: 0, options: cands, def: auto, source: null });
+    return cands.filter(a => must.includes(a) || (pk || []).includes(a));
+  }
+  function chooseAttackers(g, cands) { return g.controlledBy && !g.dry && cands.length ? controlledAttackers(g, cands, g.controlledBy) : chooseAttackers0(g, cands); }
+  function chooseAttackers0(g, cands) {
     const d = g.opp;
     if (!cands.length || !d) return cands;
     const blocks = chooseBlocks(d, g, cands);
@@ -20043,6 +20121,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       return;
     }
     if (source && source.card && source.card.a.linkReturn && f.how === 'exile' && !t.token && t.inst && !t.card.commander) (source.linked = source.linked || []).push({ inst: t.inst, owner: t.owner || d, how: source.card.a.linkReturn });          // Oblivion Ring, Skyclave Apparition, Angel of Serenity: until it leaves
+    if (source && source.card && source.card.a.karnLib && f.how === 'exile' && !t.token && t.inst && !t.card.commander && !g.dry) (source.karnExiled = source.karnExiled || []).push({ inst: t.inst, owner: t.owner || d });          // Karn Liberated -3: exiled with it
     if (f.thief && g._casting) g._casting.oppDrawOnLeave = true;          // Thief of Existence: when it leaves, the other player draws a card
     ev.push({ type: 'note', text: `${f.how === 'exile' ? 'Exiled' : f.how === 'bottom' ? 'Put on the bottom of its owner\'s library:' : 'Destroyed'} ${d === g ? 'your' : "the opponent's"} ${t.card.name}`, source });
     const tgh0 = Math.max(0, toughnessOf(d, t));          // Saw in Half: half of what it was
@@ -21344,12 +21423,13 @@ g.actSeq = (g.actSeq || 0) + 1;
     const gB = newGame(deckB, Object.assign({}, optsB || opts, { onPlay: aOnPlay === false }), sB);
     const m = linkMatch(gA, gB);
     mulligan(gA); mulligan(gB);
-    const order = aOnPlay === false ? [gB, gA] : [gA, gB];
+    let order = aOnPlay === false ? [gB, gA] : [gA, gB];
     for (let t = 0; t < opts.turns && m.winner == null; t++) {
-      for (const g of order) {
+      for (const g of order.slice()) {
         if (m.winner != null) break;
         const tev = playTurn(g);
         if (hook) hook(g, t, tev);
+        if (restartTaken(m)) { order = m.firstPid === gB.pid ? [gB, gA] : [gA, gB]; break; }          // CT55: Karn Liberated restarted the game: the round starts again with the player who goes first
         if (g.extraTurns > 0 && othersPerms(g).some(({ q }) => q.card.a.skipExtra)) g.extraTurns = 0;          // Stranglehold: an extra turn is skipped
         for (let k = 0; g.extraTurns > 0 && k < EXTRA_TURN_LIMIT && m.winner == null; k++) { g.extraTurns--; const e2 = playTurn(g); if (hook) hook(g, t, e2); }
         if (m.winner == null && g.library.length === 0 && g.hand.length === 0) m.winner = g.opp.pid;       // nothing left to draw
@@ -21751,7 +21831,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function playPod(decks, optsList, seed, names, first, hook) {
     const pod = newPod(decks, optsList, seed, names, first), m = pod.match, T = optsList[0].turns;
-    for (let t = 0; t < T && m.winner == null; t++) { m.round = t + 1; for (const g of m.order) { if (m.winner != null) break; podTurn(g, hook); } }
+    for (let t = 0; t < T && m.winner == null; t++) { m.round = t + 1; for (const g of m.order.slice()) { if (m.winner != null) break; podTurn(g, hook); if (restartTaken(m)) break; } }
     return pod;
   }
   // Many pod games. players: [{ cards, tokens, policy, name }]. The first seat rotates so no deck always starts.
@@ -21836,7 +21916,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const api = {
     lifeLostNow, lifeLostGame, oppsWhoLost, chooseAmount,          // T-145 CT35: shared life-loss and "any amount" helpers
     DUNGEONS, ventureDungeon, parseEffects, analyze, attackedBy, attackedYouLast, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
-    traceCoverage: on => { TRACING = !!on; }, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,
+    traceCoverage: on => { TRACING = !!on; }, controlNext, restartTaken, doRestart, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,
     postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, removePerm, applyEffects, damageOpp,
     topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, starfieldSync, fxTable, fxList, landFx, landIs, colorsOf, typesOf, matchesPerm, moonOf, nextTs, switchPT, layers: { LAYER_ORDER, order: layerOrder, evaluate: evaluateLayers, dependsOn, cloneSt }, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
     topCastable, instantSpeedFor, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
