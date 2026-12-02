@@ -1887,7 +1887,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // The Mana Pool referral code is not kept in the repository: the deploy fills in MANAPOOL_REF from a secret.
   // While it is still the placeholder, Mana Pool links go out without a ref.
   const MANAPOOL_REF = '__MANAPOOL_REF__';
-  const AFFILIATE = { tcgplayer: u => u, manapool: u => (MANAPOOL_REF !== '__MANAPOOL_REF__' && /^[A-Za-z0-9_-]+$/.test(MANAPOOL_REF) ? u + (u.includes('?') ? '&' : '?') + 'ref=' + enc(MANAPOOL_REF) : u) };
+  const AFFILIATE = { tcgplayer: u => u, manapool: u => (!MANAPOOL_REF.startsWith('__') && /^[A-Za-z0-9_-]+$/.test(MANAPOOL_REF) ? u + (u.includes('?') ? '&' : '?') + 'ref=' + enc(MANAPOOL_REF) : u) };
   const slugOf = n => n.toLowerCase().replace(/\s*\/\/.*$/, '').replace(/['’,.:!?"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const SHOPS = [
     ['tcgplayer', 'TCGplayer', (c, p) => p && p.tcg ? `https://www.tcgplayer.com/product/${p.tcg}` : `https://www.tcgplayer.com/search/magic/product?productLineName=magic&q=${enc(c.name)}`],
@@ -2038,7 +2038,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (p) shop.appendChild(h('div', 'lb-price', p.usd ? `$${esc(p.usd)} <small>TCGplayer market price${p.foilOnly ? ' (foil)' : ''}, via Scryfall</small>` : '<small>No price listed for this printing</small>'));
       const links = h('div', 'lb-links');
       SHOPS.forEach(([key, label, url]) => {
-        const a = h('a', 'lb-buy', esc(label) + ' ↗'); a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);
+        const a = h('a', 'lb-buy', esc(label) + ' ↗'); if (key === 'manapool') { a.classList.add('lb-buy-badge'); a.innerHTML = '<img src="affiliate/MP_Badges_partner_blue.png" alt="Mana Pool Partner" height="22">'; a.title = 'Buy on ManaPool'; } a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);
       });
       shop.appendChild(links);
     };
