@@ -1,6 +1,8 @@
 // NL-UW (TEACH): neutral-queue lines U-V-W, oracle-probe leftovers, Geometer's Arthropod (look at the top X), Harmonized Trio, Dermotaxi.
-const X = require('./ct51-lib.js')(["Geometer's Arthropod", 'Fireball', 'Gitaxian Probe', 'Opt', 'The One Ring', 'Etali, Primal Conqueror // Etali, Primal Sickness', 'Ugin, Eye of the Storms', 'Harmonized Trio // Brainstorm', 'Dermotaxi', 'Grave Titan', 'Doom Blade', 'Lightning Bolt']);
-const { G, D, check, inst, putOn, lands, T, duel, bare, cast, inHand } = X;
+const X = require('./ct51-lib.js')(['Ugin, the Ineffable', "Ugin's Binding", 'Vandalblast', 'Vivien Reid', 'Vorinclex, Monstrous Raider', 'Valorous Stance', 'Venser, Shaper Savant', 'Wan Shi Tong, Librarian', 'Wandering Archaic // Explore the Vastlands', 'Wash Away', 'Wild Magic Surge', 'Winds of Abandon', 'World Breaker', 'Mind Stone', 'Counterspell', 'Rampant Growth', 'Gitaxian Probe', 'Wurmcoil Engine', "Geometer's Arthropod", 'Fireball', 'Gitaxian Probe', 'Opt', 'The One Ring', 'Etali, Primal Conqueror // Etali, Primal Sickness', 'Ugin, Eye of the Storms', 'Harmonized Trio // Brainstorm', 'Dermotaxi', 'Grave Titan', 'Doom Blade', 'Lightning Bolt']);
+const { G, D, check, inst, putOn, lands, T, duel, bare, cast, inHand, inGy, inEx, has, names, seated } = X;
+const lo = (g, p) => G.loyaltyState(g, p).list;
+const loyal = (g, n, re, loy) => { const l = putOn(g, n); l.loyalty = loy || 6; const i = lo(g, l).findIndex(x => re.test(x.label)); return { l, i }; };
 
 T("Geometer's Arthropod: casting a spell with {X} looks at the top X cards and puts one into the hand", () => {
   const g = bare(); lands(g, 6, 'Mountain'); putOn(g, "Geometer's Arthropod");
@@ -12,5 +14,109 @@ T("Geometer's Arthropod: casting a spell with {X} looks at the top X cards and p
   check('exactly one card of the top three went to the hand (library lost one, never NaN)', g.library.length === lib0 - 1, 'lib ' + lib0 + '->' + g.library.length);
   check('the best of the three (Grave Titan) is the card taken', inHand(g, 'Grave Titan'), g.hand.map(x => x.card.name).join());
   check('the rest went to the bottom', g.library.slice(-2).every(x => x.card.name === 'Plains'));
+});
+// ---- part 1: neutral-queue lines U, V, W (each played in a duel)
+const mk = () => { const s = duel(); lands(s.a, 8, 'Island'); lands(s.a, 4, 'Plains'); lands(s.a, 4, 'Mountain'); lands(s.a, 4, 'Forest'); lands(s.a, 4, 'Swamp'); return s; };
+T('Ugin, the Ineffable -3 destroys a coloured permanent and cannot hit a colourless one', () => {
+  const s = mk(); const col = putOn(s.b, 'Serra Angel'), colorless = putOn(s.b, 'Wurmcoil Engine'); const { l, i } = loyal(s.a, 'Ugin, the Ineffable', /−3/, 6);
+  check('-3 is usable', i >= 0 && lo(s.a, l)[i].ok, i); let opts = null;
+  seated(s.a, d => { if (d.kind === 'target') { opts = d.options.map(o => o.card.name); return d.options.find(o => o.card.name === 'Serra Angel'); } }, () => { G.useLoyalty(s.a, l, i); });
+  check('Serra Angel destroyed', !has(s.b, col) && inGy(s.b, 'Serra Angel'), names(s.b));
+  check('Wurmcoil Engine (colourless) was not offered', opts && !opts.includes('Wurmcoil Engine'), String(opts));
+});
+T("Ugin's Binding returns a nonland permanent I do not control to its owner's hand", () => {
+  const s = mk(); const w = putOn(s.b, 'Wurmcoil Engine'); putOn(s.a, 'Memnite'); cast(s.a, "Ugin's Binding", true);
+  check('Wurmcoil Engine is in their hand', inHand(s.b, 'Wurmcoil Engine') && !has(s.b, w), names(s.b));
+  check('my Memnite stays', s.a.battlefield.some(p => p.card.name === 'Memnite'));
+});
+T("Ugin's Binding: casting a colourless 7+ spell exiles it from the graveyard and bounces every nonland permanent I do not control", () => {
+  const s = mk(); const ub = inst(s.a, "Ugin's Binding"); s.a.graveyard.push(ub); putOn(s.b, 'Serra Angel'); putOn(s.b, 'Wurmcoil Engine'); lands(s.b, 2, 'Swamp'); putOn(s.a, 'Memnite');
+  const ev = cast(s.a, 'Ugin, the Ineffable', true).ev;   // MV 4: below 7, nothing happens
+  check('a 4-MV colourless-ish spell does not trigger it', s.a.graveyard.includes(ub) && s.b.battlefield.filter(p => !p.asLand).length === 2, names(s.b));
+  const big = inst(s.a, 'Wurmcoil Engine'); big.card = Object.assign({}, big.card, { type_line: big.card.type_line }); big.card.a = Object.assign({}, big.card.a, { mv: 7 });
+  s.a.hand.push(big); G.castCard(s.a, big, true);
+  check('with a MV 7 colourless spell: Binding exiled, their nonland permanents back in hand, lands stay', !s.a.graveyard.includes(ub) && s.a.exile.includes(ub) && s.b.battlefield.every(p => p.asLand) && inHand(s.b, 'Serra Angel') && inHand(s.b, 'Wurmcoil Engine'), names(s.b) + ' | exile ' + s.a.exile.length);
+  check('my own Memnite stays', s.a.battlefield.some(p => p.card.name === 'Memnite'));
+});
+T('Vandalblast destroys only an artifact I do not control; overload destroys every one', () => {
+  const s = mk(); const sol = putOn(s.b, 'Sol Ring'), mine = putOn(s.a, 'Mind Stone'); putOn(s.b, 'Serra Angel'); cast(s.a, 'Vandalblast', true);
+  check('their Sol Ring is destroyed, my Mind Stone and their Angel stay', !has(s.b, sol) && inGy(s.b, 'Sol Ring') && has(s.a, mine) && s.b.battlefield.some(p => p.card.name === 'Serra Angel'), names(s.b));
+  const s2 = mk(); const a1 = putOn(s2.b, 'Sol Ring'), a2 = putOn(s2.b, 'Wurmcoil Engine'), m2 = putOn(s2.a, 'Mind Stone'); const i = inst(s2.a, 'Vandalblast'); s2.a.hand.push(i);
+  const c = G.castOptions ? G.castOptions(s2.a, i) : null; let ok = false; try { G.castCard(s2.a, i); ok = !has(s2.b, a1) && !has(s2.b, a2); } catch (e) { /* none */ }
+  check('overload ({4}{R}) destroys every artifact I do not control (Sol Ring and Wurmcoil Engine), mine stays', ok && has(s2.a, m2), names(s2.b));
+});
+T('Vivien Reid -3 destroys an artifact, an enchantment or a creature with flying', () => {
+  for (const [what, nm] of [['artifact', 'Sol Ring'], ['enchantment', 'Rhystic Study'], ['flier', 'Serra Angel']]) {
+    const s = mk(); const t = putOn(s.b, nm), other = putOn(s.b, 'Memnite'); const { l, i } = loyal(s.a, 'Vivien Reid', /−3/, 5);
+    seated(s.a, d => (d.kind === 'target' ? d.options.find(o => o.card.name === nm) : undefined), () => { G.useLoyalty(s.a, l, i); });
+    check('Vivien Reid -3 destroys the ' + what + ' (' + nm + ')', !has(s.b, t) && has(s.b, other), names(s.b));
+  }
+  const s = mk(); putOn(s.b, 'Llanowar Elves'); const { l, i } = loyal(s.a, 'Vivien Reid', /−3/, 5); let opts = []; seated(s.a, d => { if (d.kind === 'target') opts = d.options.map(o => o.card.name); }, () => { G.useLoyalty(s.a, l, i); });
+  check('a plain ground creature is not a legal target', !opts.includes('Llanowar Elves'), String(opts));
+});
+T('Valorous Stance: destroys a creature with toughness 4+ only, or gives my creature indestructible', () => {
+  const s = mk(); const big = putOn(s.b, 'Wurmcoil Engine'), small = putOn(s.b, 'Memnite'); let opts = []; const i = inst(s.a, 'Valorous Stance'); s.a.hand.push(i);
+  seated(s.a, d => { if (d.kind === 'mode') { opts = d.options.map(o => (o.mode || []).map(f => f.type).join('+')); return [d.options.find(o => o.mode && o.mode.some(f => f.type === 'removal')) || d.options[1]]; } if (d.kind === 'target') return d.options.find(o => o.card.name === 'Wurmcoil Engine'); }, () => { G.castCard(s.a, i, true); });
+  check('Wurmcoil Engine (toughness 6) destroyed; Memnite stays', !has(s.b, big) && has(s.b, small), names(s.b) + ' modes ' + opts.join('/'));
+  const s2 = mk(); putOn(s2.b, 'Memnite'); const mine = putOn(s2.a, 'Serra Angel'); const j = inst(s2.a, 'Valorous Stance'); s2.a.hand.push(j);
+  seated(s2.a, d => { if (d.kind === 'mode') return [d.options.find(o => o.mode && o.mode.some(f => f.type === 'pumpOne')) || d.options[0]]; if (d.kind === 'target') return d.options.find(o => o.card.name === 'Serra Angel'); }, () => { G.castCard(s2.a, j, true); });
+  check('my Serra Angel is indestructible this turn', !!(mine.eotKw || (G.hasKeyword && G.hasKeyword(s2.a, mine, 'indestructible'))), JSON.stringify(Object.keys(mine).filter(k => /indes|kw|eot/i.test(k))));
+});
+T('Venser, Shaper Savant returns a target permanent to its owner\'s hand', () => {
+  const s = mk(); const w = putOn(s.b, 'Wurmcoil Engine'); cast(s.a, 'Venser, Shaper Savant', true);
+  check('their Wurmcoil Engine is back in hand', inHand(s.b, 'Wurmcoil Engine') && !has(s.b, w), names(s.b));
+});
+T('Wash Away, cleaved ({1}{U}{U}), counters a spell cast from the hand (a person and the autopilot)', () => {
+  for (const mode of ['person', 'auto']) {
+    const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 3, 'Island'); lands(s.b, 3, 'Island'); const c = inst(s.b, 'Wash Away'); s.b.hand.push(c); if (mode === 'person') D.seat(s.b);
+    const i = inst(s.a, 'Rhystic Study'); s.a.hand.push(i);
+    D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i.iid)), q => (q.kind === 'counter' ? q.options.findIndex(x => x.name === 'Wash Away') : undefined));
+    check(mode + ': Rhystic Study (from the hand) is countered by the cleaved Wash Away', !s.a.battlefield.some(p => p.card.name === 'Rhystic Study') && inGy(s.a, 'Rhystic Study') && inGy(s.b, 'Wash Away'), names(s.a));
+  }
+});
+const board = s => { putOn(s.b, 'Serra Angel'); putOn(s.b, 'Wurmcoil Engine'); putOn(s.b, 'Sol Ring'); };
+T('Vorinclex, Monstrous Raider: my counters are doubled, an opponent\'s are halved (rounded down)', () => {
+  const s = mk(); putOn(s.a, 'Vorinclex, Monstrous Raider'); const mine = putOn(s.a, 'Memnite'), theirs = putOn(s.b, 'Memnite');
+  G.addCounters(s.a, mine, '+1/+1', 3, [], null); G.addCounters(s.b, theirs, '+1/+1', 5, [], null);
+  const n = p => p.counters || 0;
+  check('I put 3: 6 counters', n(mine) === 6, JSON.stringify(mine.counters || mine.other));
+  check('they put 5: 2 counters (half, rounded down)', n(theirs) === 2, JSON.stringify(theirs.counters || theirs.other));
+  G.addCounters(s.b, theirs, '+1/+1', 1, [], null); check('they put 1: 0 more counters', n(theirs) === 2, n(theirs));
+});
+T('Wan Shi Tong, Librarian: an opponent searching their library gives it a +1/+1 counter and draws me a card', () => {
+  const s = mk(); const w = putOn(s.a, 'Wan Shi Tong, Librarian'); lands(s.b, 2, 'Forest'); s.b.library.unshift(inst(s.b, 'Forest')); s.a.library.unshift(inst(s.a, 'Plains'));
+  const h0 = s.a.hand.length, c0 = w.counters || 0; cast(s.b, 'Rampant Growth', true);
+  check('it got a +1/+1 counter', (w.counters || 0) === c0 + 1, w.counters);
+  check('I drew a card', s.a.hand.length === h0 + 1, h0 + '->' + s.a.hand.length);
+});
+T('Wan Shi Tong, Librarian enters with X counters and draws half X (rounded down)', () => {
+  const s = mk(); const h0 = s.a.hand.length; const wi = inst(s.a, 'Wan Shi Tong, Librarian'); wi.extraX = 3; s.a.hand.push(wi); h0 + 0; G.castCard(s.a, wi, true); const p = s.a.battlefield.find(q => q.card.name === 'Wan Shi Tong, Librarian');
+  check('it entered', !!p, names(s.a)); const n = p.counters || 0; check('X counters and half X cards (X=' + n + ')', n === 4 && s.a.hand.length === h0 + 2, n + ' / hand ' + h0 + '->' + s.a.hand.length);
+});
+// Wandering Archaic (pay {2} or they copy it): already proven in tests/engine/stack-cards.test.js ('Wandering Archaic: pay {2} or they copy it', 'Wandering Archaic, people')
+T('Wild Magic Surge: destroys a permanent; its controller reveals until a permanent card sharing a card type and puts it onto the battlefield', () => {
+  const s = mk(); const w = putOn(s.b, 'Wurmcoil Engine'); s.b.library.length = 0; for (let k = 0; k < 6; k++) s.b.library.push(inst(s.b, 'Island')); s.b.library.splice(3, 0, inst(s.b, 'Serra Angel'), inst(s.b, 'Sol Ring')); s.b.library.splice(1, 0, inst(s.b, 'Lightning Bolt'));
+  cast(s.a, 'Wild Magic Surge', true); const nm = names(s.b);
+  check('Wurmcoil Engine is destroyed', !has(s.b, w) && inGy(s.b, 'Wurmcoil Engine'), nm);
+  check('a permanent card sharing a type (Serra Angel is a creature; Wurmcoil Engine is an artifact creature) entered under their control', s.b.battlefield.some(p => p.card.name === 'Serra Angel') || s.b.battlefield.some(p => p.card.name === 'Sol Ring'), nm);
+  check('the revealed non-matching cards (Lightning Bolt, lands) went to the bottom of the library, not lost', s.b.library.some(i => i.card.name === 'Lightning Bolt'), s.b.library.map(i => i.card.name).join());
+});
+T('Winds of Abandon: exiles a creature I do not control; its controller searches for a basic land onto the battlefield tapped', () => {
+  const s = mk(); const w = putOn(s.b, 'Serra Angel'); s.b.library.unshift(inst(s.b, 'Island')); const l0 = s.b.battlefield.filter(p => p.asLand).length; cast(s.a, 'Winds of Abandon', true);
+  check('Serra Angel exiled', !has(s.b, w) && inEx(s.b, 'Serra Angel'), names(s.b));
+  check('they got a tapped basic land', s.b.battlefield.filter(p => p.asLand).length === l0 + 1 && s.b.battlefield.filter(p => p.asLand).pop().tapped, s.b.battlefield.filter(p => p.asLand).length + ' vs ' + l0);
+  const s2 = mk(); const c1 = putOn(s2.b, 'Serra Angel'), c2 = putOn(s2.b, 'Wurmcoil Engine'), mine = putOn(s2.a, 'Grave Titan'); const L0 = s2.b.battlefield.filter(p => p.asLand).length; const i = inst(s2.a, 'Winds of Abandon'); s2.a.hand.push(i); G.castCard(s2.a, i);
+  check('overloaded ({4}{W}{W}): every creature I do not control is exiled, mine stays, they search once per creature', !has(s2.b, c1) && !has(s2.b, c2) && has(s2.a, mine) && s2.b.battlefield.filter(p => p.asLand).length === L0 + 2, names(s2.b));
+});
+T('World Breaker: casting it exiles a target artifact, enchantment or land', () => {
+  const s = mk(); const sol = putOn(s.b, 'Sol Ring'); putOn(s.b, 'Serra Angel'); cast(s.a, 'World Breaker', true);
+  check('their Sol Ring is exiled by the cast trigger', !has(s.b, sol) && inEx(s.b, 'Sol Ring'), names(s.b));
+  const s2 = mk(); const ang = putOn(s2.b, 'Serra Angel'); const ld = putOn(s2.b, 'Forest'); let opts = []; seated(s2.a, d => { if (d.kind === 'target') { opts = d.options.map(o => o.card.name); return d.options.find(o => o.card.name === 'Forest'); } }, () => { cast(s2.a, 'World Breaker', true); });
+  check('a land is a legal target and the creature is not', opts.includes('Forest') && !opts.includes('Serra Angel'), String(opts)); check('a person chose their Forest: it is exiled, the Angel stays', has(s2.b, ang) && !has(s2.b, ld) && inEx(s2.b, 'Forest'), names(s2.b));
+});
+T('Valorous Stance cannot target a creature with toughness 3 or less (destroy mode)', () => {
+  const s = mk(); putOn(s.b, 'Memnite'); putOn(s.b, 'Serra Angel'); let opts = []; const i = inst(s.a, 'Valorous Stance'); s.a.hand.push(i);
+  seated(s.a, d => { if (d.kind === 'mode') return [d.options.find(o => o.mode && o.mode.some(f => f.type === 'removal')) || d.options[1]]; if (d.kind === 'target') { opts = d.options.map(o => o.card.name); return d.options[0]; } }, () => { G.castCard(s.a, i, true); });
+  check('only toughness 4+ is offered: no Memnite (0 toughness... 1/1) and no Serra Angel (4 toughness) is allowed, the Angel is', !opts.includes('Memnite'), String(opts));
 });
 X.done();
