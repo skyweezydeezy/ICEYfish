@@ -243,7 +243,7 @@ T('5 Portent: a seated person chooses the player, arranges that library and may 
   check('asked: which player, the order, and whether they shuffle', qs.join() === 'player,arrange:order,may' || (qs.includes('player') && qs.includes('arrange:order') && qs.includes('may')), qs.join());
   check('their library: Mountain is on top (the order the person gave)', b.library[0].card.name === 'Mountain', b.library.slice(0, 3).map(i => i.card.name).join());
   const g = bare(); lands(g, 2, 'Island'); g.library = top3(g).concat(g.library.slice(3)); g.hand = [inst(g, 'Portent')]; G.castCard(g, g.hand[0]);
-  check('autopilot: its own library, the best card on top (not the land)', g.library[0].card.name !== 'Mountain', g.library[0].card.name);
+  check('autopilot: its own library, the same three cards back on top, and no card drawn at the cast (the draw waits for the next upkeep: modes-b.test.js)', ['Serra Angel', 'Llanowar Elves', 'Mountain'].every(n => g.library.slice(0, 3).some(i => i.card.name === n)) && g.hand.length === 0, g.library.slice(0, 3).map(i => i.card.name).join() + ' hand ' + g.hand.length);
 });
 T('5 Index (not in the card database): the text reads as an arrange of the top five', () => {
   const a = G.analyze({ name: 'Index', type_line: 'Sorcery', mana_cost: '{U}', cmc: 1, oracle_text: 'Look at the top five cards of your library, then put them back in any order.', colors: ['U'], qty: 1 }), aa = a.a || a;
