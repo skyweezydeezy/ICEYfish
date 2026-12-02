@@ -21484,7 +21484,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const c = way.c, how = way.how, pitch = way.pitch, cost = way.cost, ca = c.card.a, k = ca.counter;
       let unless = k.perSpell ? 1 + (g.spellsCast || 0) : k.unless, extraDraw = 0;
       if (k.confluence) { const spare = allUnits(g).length, times = Math.min(3, Math.floor(spare / k.unless) + 1); unless = k.unless * times; extraDraw = 3 - times; }          // Mystic Confluence: the counter mode as often as needed to beat their spare mana, the rest draws
-      const taxLate = !!unless && !k.confluence && !!(g.ask || d.ask) && !g.dry;          // a person is in it: the counterspell is cast and paid for first, then the tax is asked (Mana Tithe: cast it, they may pay {1})
+      const taxLate = !!unless && !k.confluence && !g.dry;          // SWEEP0: for everyone (autopilot and person alike): the counterspell is cast and paid for first, then the tax is asked (Mana Tithe: cast it, they may pay {1})
       if (!taxLate && unless && payUnless(g, unless, { card: c.card }, `${inst.card.name} is countered`, `${c.card.name} counters ${inst.card.name} unless you pay.`, d)) {                      // "unless its controller pays": a player with spare mana just pays (a person is asked, T-080)
         ev.push({ type: 'note', text: `${inst.card.name}'s controller pays ${unless} for ${c.card.name}` }); return false;
       }
