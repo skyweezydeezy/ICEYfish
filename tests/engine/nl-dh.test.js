@@ -268,4 +268,19 @@ T('Firestorm (autopilot): with a hand of spare cards and several small creatures
   const s = duel(); s.a.activeTurn = true; lands(s.a, 1, 'Mountain'); for (let k = 0; k < 4; k++) s.a.hand.push(inst(s.a, 'Giant Growth')); const es = [0, 1, 2].map(() => putOn(s.b, 'Llanowar Elves')); const fs = inst(s.a, 'Firestorm'); s.a.hand.push(fs); s.b.life = 3; G.castPhase(s.a);
   check('the autopilot cast it (Firestorm in the graveyard) and killed what it could', s.a.graveyard.some(i => i.card.name === 'Firestorm') && es.filter(p => !s.b.battlefield.includes(p)).length + (3 - s.b.life >= 2 ? 1 : 0) >= 2, X.names(s.b) + ' life ' + s.b.life);
 });
+
+// ---- Eiganjo Castle ({W}, {T}: prevent the next 2 damage that would be dealt to target legendary creature this turn)
+T('Eiganjo Castle: a person activates it on a chosen legendary creature; Fury\'s 4 damage is cut by 2 (Gix has toughness 4: it lives); without the shield it dies', () => {
+  for (const shield of [false, true]) {
+    const s = duel(); s.a.activeTurn = false; s.b.activeTurn = true; lands(s.a, 1, 'Plains'); const ec = putOn(s.a, 'Eiganjo Castle'); const gix = putOn(s.a, 'Gix, Yawgmoth Praetor'); const dos = putOn(s.a, 'Dosan the Falling Leaf');
+    if (shield) { const m = G.abilityMenu(s.a, ec), k = m.findIndex(x => /prevent the next 2 damage/i.test(x.label)); check('the Castle ability is on the menu and usable ({W} and {T})', k >= 0 && m[k].ok !== false, m.map(x => x.label + ':' + x.ok).join('|'));
+      let asked = 0; seated(s.a, (d) => { if (d.kind === 'target' && d.what === 'shield') { asked = d.options.length; return d.options.find(o => o === gix); } return undefined; }, () => G.useAbility(s.a, ec, k)); check('asked among the two legendary creatures; Gix has the shield, the Castle is tapped', asked === 2 && gix.shield === 2 && ec.tapped, 'asked ' + asked + ' shield ' + gix.shield); }
+    s.a.hand = []; lands(s.b, 5, 'Mountain'); const fh = inst(s.b, 'Fury'); s.b.hand.push(fh); G.castCard(s.b, fh, true);
+    const gixAlive = s.a.battlefield.includes(gix), dosDead = !s.a.battlefield.includes(dos);
+    if (shield) check('Gix survived Fury (4 damage, 2 prevented: 2 marked)', gixAlive && (gix.dmg || 0) <= 2, 'gix alive ' + gixAlive + ' dmg ' + gix.dmg + ' dosan dead ' + dosDead + ' ' + X.names(s.a)); else check('without the Castle a damaged legendary creature does die to Fury\'s 4 damage (one of Gix/Dosan died)', !gixAlive || dosDead, X.names(s.a));
+  }
+});
+T('Eiganjo Castle: an unused shield ends with the turn', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 1, 'Plains'); const ec = putOn(s.a, 'Eiganjo Castle'); const gix = putOn(s.a, 'Gix, Yawgmoth Praetor'); const m = G.abilityMenu(s.a, ec), k = m.findIndex(x => /prevent the next 2 damage/i.test(x.label)); G.useAbility(s.a, ec, k); check('shield set', gix.shield === 2); G.endTurn(s.a); check('cleared at end of turn', !gix.shield, String(gix.shield));
+});
 X.done();
