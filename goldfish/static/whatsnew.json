@@ -2,6 +2,15 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 308,
+      "lines": [
+        "About 280 more cards were played out one by one and fixed where they did not do what they say: Primal Might and other X spells now use the X you paid, Split cards like Fire // Ice are cast as one half, and Eldrazi Confluence, Mystic Confluence, Applied Geometry, Inspiring Call, Cabal Ritual, Regal Force and Oath of Teferi work as printed.",
+        "More choices are yours: Liliana of the Veil's piles, which creature Victimize sacrifices, which half of a split card to cast, and Teferi's emblem turns.",
+        "Angel of Serenity, Dermotaxi, Harmonized Trio, Samut, Steel Hellkite, Tekuthal, Gix, Eiganjo Castle, shield counters and Lena now do what their cards say.",
+        "A counterspell that says 'unless you pay' (Mana Leak, Mana Tithe, Decisive Denial) is now always cast first and paid for afterwards, the same for the computer and for you."
+      ]
+    },
+    {
       "v": 307,
       "lines": [
         "Protection and counter cards now really work when you cast them in response in Duel and Pod (Heroic Intervention, Shelter, Teferi's Protection, Aetherize, Restoration Angel, Tishana's Tidebinder and more), and the autopilot holds and uses them too.",

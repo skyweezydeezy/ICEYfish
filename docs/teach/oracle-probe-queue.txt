@@ -1,8 +1,5 @@
 # Oracle probe worklist: lines of cards in the built-in decks that read ok/neutral but the engine never logged as applied (SILENT), plus errors and missing play permissions.
 # One per line: VERDICT :: card | line. The test (tests/engine/oracle-probe.test.js) fails on any line that is NOT listed here; fix a line, then delete it here.
 # Regenerate: node tools/engine/oracle-probe.js --all-decks --write-queue docs/teach/oracle-probe-queue.txt
-PLAY-PERMISSION :: Etali, Primal Conqueror // Etali, Primal Sickness | PLAY-PERMISSION
-PLAY-PERMISSION :: Ugin, Eye of the Storms | PLAY-PERMISSION
-SILENT :: Gitaxian Probe | Look at target player's hand.
-SILENT :: Opt | Scry 1.
-SILENT :: The One Ring | When ~ enters, if you cast it, you gain protection from everything until your next turn.
+# Aven Interrupter: needs an opposing spell on the stack to answer; built, and played in tests/engine/wk-ac.test.js (WK-AC)
+SILENT :: Aven Interrupter | When ~ enters, exile target spell. It becomes plotted.

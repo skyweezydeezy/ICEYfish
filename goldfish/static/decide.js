@@ -95,7 +95,7 @@
         case 'gainLife': return `gain ${n == null ? '' : n + ' '}life`;
         case 'loseLife': return `lose ${n == null ? '' : n + ' '}life`;
         case 'token': return `make ${n == null ? '' : n + ' '}${f.name || (f.subtypes || []).join(' ') || ''} token${n === 1 ? '' : 's'}`.replace(/\s+/g, ' ');
-        case 'removal': return `${f.how === 'exile' ? 'exile' : f.how === 'tuck' ? 'put into its owner\'s library' : 'destroy'} ${f.what === 'creature' ? 'a creature' : f.what === 'artifact' ? 'an artifact' : f.what === 'enchantment' ? 'an enchantment' : f.what === 'artOrEnch' ? 'an artifact or enchantment' : f.what === 'planeswalker' ? 'a planeswalker' : f.what === 'creatureOrPw' ? 'a creature or planeswalker' : f.what === 'nonland' ? 'a nonland permanent' : 'a permanent'}`;
+        case 'removal': return `${f.how === 'exile' ? 'exile' : f.how === 'tuck' ? 'put into its owner\'s library' : 'destroy'} ${f.what === 'creature' ? 'a creature' : f.what === 'artifact' ? 'an artifact' : f.what === 'enchantment' ? 'an enchantment' : f.what === 'artOrEnch' ? 'an artifact or enchantment' : f.what === 'artEnchPw' ? 'an artifact, enchantment or planeswalker' : f.what === 'planeswalker' ? 'a planeswalker' : f.what === 'creatureOrPw' ? 'a creature or planeswalker' : f.what === 'nonland' ? 'a nonland permanent' : 'a permanent'}`;
         case 'bounce': return `return ${f.what === 'creature' ? 'a creature' : 'a permanent'} to its owner's hand`;
         case 'counters': return `put ${n == null ? '' : n + ' '}${f.kind || '+1/+1'} counter${n === 1 ? '' : 's'} on ${f.scope === 'each' ? 'each creature' : f.scope === 'self' ? 'this' : 'a creature'}`;
         case 'tutor': return `search your library for ${filterWords(f)}`;
@@ -140,6 +140,10 @@
   // pick, how many may be chosen. Returns null when there is nothing to choose between.
   // titles and help for the targets of activated abilities (G.abilityMenu): what -> [title, text]
   const TARGET_WORDS = {
+    dawnTheirs: ['choose the creature card that returns for them', 'Choose a creature card in an opponent\'s graveyard: it returns to the battlefield under its owner\'s control (if you return both cards).'],
+    dawnMine: ['choose the creature card that returns for the other player', 'Choose a creature card in the other player\'s graveyard: it returns to the battlefield under its owner\'s control (if they return both cards).'],
+    shield: ['choose the legendary creature to protect', 'Choose the legendary creature: the next 2 damage that would be dealt to it this turn is prevented.'],
+    hostileAura: ['choose the permanent to enchant', 'Choose the permanent this Aura is attached to (a legal one an opponent controls): it is changed as the Aura says for as long as the Aura stays.'],
     channel: ['channel: choose the attacking creature', 'Choose the attacking creature that takes 4 damage (damage is marked: a bigger creature survives it).'],
     redirect: ['choose the new target', 'Choose the new target for the spell or ability (a legal target on the other side of the table).'],
     shrink: ['choose the creature', 'Choose the creature that gets +3/-3 until end of turn. It dies if its toughness drops to 0 or less.'],
@@ -262,7 +266,7 @@
         const u = d.units[o.u], same = d.units.filter((x, i) => i < o.u && x.src === u.src && x.src).length, sn2 = u.src && u.src.card ? u.src.card.name : (u.floating ? 'Floating mana' : 'Mana');
         item.name = sn2 + (same ? ' #' + (same + 1) : '') + ' → ' + (o.role === 'generic' ? 'generic' : (G.COLOR_NAME[o.role] || (o.role === 'C' ? 'colorless' : o.role))); item.iid = u.src && u.src.iid != null ? u.src.iid : null; item.card = u.src && u.src.card ? u.src.card : null;
         item.note = d.side(u).join(' · '); item.u = o.u; item.role = o.role;
-      } else if (d.kind === 'mode' && d.spree) { item.name = String(o.text || fxLabel(o.mode)).replace(/^\+\s*/, ''); const c = o.cost || {}, n = (c.generic || 0) + (c.pips || []).length; item.note = `costs ${n} more mana`; }
+      } else if (d.kind === 'mode' && d.spree) { item.name = String(o.text || fxLabel(o.mode)).replace(/^\+\s*/, ''); const c = o.cost || {}, n = (c.generic || 0) + (c.pips || []).length; item.note = d.split ? `costs ${n} mana` : `costs ${n} more mana`; }
       else if (d.kind === 'mode' && o.text) { item.name = o.text; }
       else if (d.kind === 'mode') { item.name = fxLabel(o.mode); const same = opts.filter(x => fxLabel(x.mode) === item.name); if (same.length > 1) item.name += ` (mode ${(d.f && d.f.modes ? d.f.modes.indexOf(o.mode) : k) + 1} on the card)`; }
       else if (d.kind === 'explore') { item.name = o ? 'Put it into your graveyard' : 'Keep it on top of your library'; item.note = o ? 'mill it: you draw something else next' : 'you draw it next'; }
@@ -322,8 +326,8 @@
       else if (TARGET_WORDS[d.what]) { const [t, x] = TARGET_WORDS[d.what]; q.title = `${sn || 'Ability'}: ${t}`; q.text = x; if (d.what === 'lookBf') q.none = 'Put none of them onto the battlefield'; }          // the activated abilities' targets (G.abilityMenu)
       else { q.title = `${sn || 'Effect'}: choose a creature`; q.text = 'Choose the creature that gets the bonus.'; }
     } else if (d.kind === 'mode' && d.spree) {                                                            // spree: a mode is paid for as the spell is cast, more may be added
-      q.title = d.spree === 'first' ? `${sn || 'Spree'}: choose a mode to cast it with` : `${sn || 'Spree'}: add another mode?`;
-      q.text = d.spree === 'first' ? 'Spree: you pay for at least one mode as you cast it. Only the modes you can pay for are listed; more can be added next.' : 'You can pay for another mode. Choose it, or cast the spell as it is.';
+      q.title = d.spree === 'first' && d.split ? `${sn || 'Split card'}: which half do you cast?` : d.spree === 'first' ? `${sn || 'Spree'}: choose a mode to cast it with` : `${sn || 'Spree'}: add another mode?`;
+      q.text = d.spree === 'first' && d.split ? 'A split card is cast as one half only; you pay that half\'s mana cost. Only the halves you can pay for are listed.' : d.spree === 'first' ? 'Spree: you pay for at least one mode as you cast it. Only the modes you can pay for are listed; more can be added next.' : 'You can pay for another mode. Choose it, or cast the spell as it is.';
       if (d.spree === 'more') q.none = 'No more modes';
       if (src) { q.spell = src; q.spellNote = 'being cast'; }
     } else if (d.kind === 'mode' && d.will) {                                                              // Jeska's Will: you control a commander
@@ -353,14 +357,14 @@
       q.title = d.cost ? `${sn}: discard ${max === 1 ? 'a card' : max + ' cards'} to cast it` : d.cleanup ? `End of turn: discard down to ${d.cleanup.max}` : 'Discard a card';
       q.text = d.cleanup ? `Your hand is over its maximum size of ${d.cleanup.max}. Choose a card to discard (${d.cleanup.left} to go).` : max === 1 ? 'Choose the card to discard.' : `Choose ${max} cards to discard.`; }
     } else if (d.kind === 'imprint') {                                                                      // T-086: Chrome Mox, Isochron Scepter, Semblance Anvil, Ugin's Labyrinth, Extraplanar Lens, Mimic Vat
-      const zone = /died/.test(d.what) ? 'graveyard' : /land you control/.test(d.what) ? 'battlefield' : 'hand';
-      q.title = `${sn || 'Imprint'}: ${zone === 'graveyard' ? 'exile the creature that died?' : 'imprint which card?'}`;
-      q.text = zone === 'graveyard' ? 'You may exile the creature card that just died. If you do, the card already exiled with it returns to its owner\'s graveyard.' : `You may exile ${/^a[n]? /.test(d.what) ? d.what : 'a card'} ${zone === 'battlefield' ? '' : 'from your hand '}as it comes in. Only the cards its text allows are listed.`.replace(/ +/g, ' ');
+      const zone = /died/.test(d.what) ? 'graveyard' : /land you control/.test(d.what) ? 'battlefield' : /from a graveyard/.test(d.what) ? 'anygrave' : 'hand';
+      q.title = `${sn || 'Imprint'}: ${zone === 'graveyard' ? 'exile the creature that died?' : zone === 'anygrave' ? 'exile which creature card from a graveyard?' : 'imprint which card?'}`;
+      q.text = zone === 'anygrave' ? 'Exile a creature card from a graveyard (yours or an opponent\'s) as it comes in. Until end of turn it can become a copy of that card.' : zone === 'graveyard' ? 'You may exile the creature card that just died. If you do, the card already exiled with it returns to its owner\'s graveyard.' : `You may exile ${/^a[n]? /.test(d.what) ? d.what : 'a card'} ${zone === 'battlefield' ? '' : 'from your hand '}as it comes in. Only the cards its text allows are listed.`.replace(/ +/g, ' ');
       q.none = 'Don\'t imprint';
     } else if (d.kind === 'sacrifice') {
       const w = d.what || 'creature';                                                                     // what: 'land' (Crop Rotation)
-      q.title = d.ability ? `${d.ability}: sacrifice ${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}` : d.cost ? `${sn}: sacrifice a ${w} to cast it` : d.by ? `${by} makes you sacrifice a ${w}` : `${sn || 'Effect'}: sacrifice a ${w}`;          // no by: your own card's effect (Roiling Regrowth)
-      q.text = `Choose the ${w} to sacrifice.` + (d.cost && d.def == null ? ' The autopilot would not cast this: it has nothing it wants to give up.' : '');
+      q.title = d.title ? d.title : d.ability ? `${d.ability}: sacrifice ${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}` : d.cost ? `${sn}: sacrifice a ${w} to cast it` : d.by ? `${by} makes you sacrifice a ${w}` : `${sn || 'Effect'}: sacrifice a ${w}`;          // no by: your own card's effect (Roiling Regrowth)
+      q.text = d.text ? d.text : `Choose the ${w} to sacrifice.` + (d.cost && d.def == null ? ' The autopilot would not cast this: it has nothing it wants to give up.' : '');
       q.none = d.ability ? 'Cancel' : 'Do not cast it';
     } else if (d.kind === 'legend') {                                                                       // the legend rule (state-based action)
       q.title = `Legend rule: you control ${opts.length} ${d.what}`;
@@ -703,9 +707,9 @@
   function instants(g) {
     return g.hand.concat(g.command).filter(i => !i.card.a.isLand && !i.card.a.counter && G.instantSpeedFor(g, i.card) && (G.canPay(G.effectiveCost(g, i), G.allUnits(g)) || G.altWays(g, i).length));          // CT54: an alternative cost (Force of Vigor, Fury...) counts
   }
-  // planeswalkers that may activate a loyalty ability now, on another player's turn (Teferi, Master of Time)
+  // planeswalkers that may activate a loyalty ability now, on another player's turn (Teferi, Master of Time; every walker you control with the Teferi, Temporal Archmage -10 emblem)
   function otherTurnWalkers(g, active) {
-    return g.battlefield.filter(p => p.card.a.isPlaneswalker && p.card.a.masterTime && G.loyaltyState(g, p, active).list.some(it => it.ok));
+    return g.battlefield.filter(p => p.card.a.isPlaneswalker && (p.card.a.masterTime || g.pwAnyTurn) && G.loyaltyState(g, p, active).list.some(it => it.ok));
   }
   // the autopilot's ability pass without what can only be done at sorcery speed (loyalty abilities, equipping)
   function instantAbilities(g) {

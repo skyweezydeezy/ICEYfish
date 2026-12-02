@@ -27,7 +27,7 @@ const has = k => process.argv.includes(k);
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 const norm = (s, name) => String(s || '').toLowerCase().split(String(name || '').toLowerCase()).join('~').replace(/[^a-z0-9~{}+\-/ ]+/g, ' ').replace(/\s+/g, ' ').trim();
-const same = (a, b) => { const h = a.slice(0, 40), k = b.slice(0, 40); return !!h && !!k && (a.includes(k) || b.includes(h) || h === k) && Math.min(a.length, b.length) > 8; };
+const same = (a, b) => { const h = a.slice(0, 40), k = b.slice(0, 40); return !!h && !!k && (h === k || (Math.min(a.length, b.length) > 8 && (a.includes(k) || b.includes(h)))); };          // NL-UW: an exact short line ("Scry 1.") counts
 const snap = (g, b) => ({ oppLib: b.library.length, oppGrave: b.graveyard.length, oppExile: b.exile.length, oppBf: b.battlefield.length, oppHand: b.hand.length, oppLife: b.life, lib: g.library.length, hand: g.hand.length, grave: g.graveyard.length, exile: g.exile.length, bf: g.battlefield.length, life: g.life });
 const arr = x => (Array.isArray(x) ? x : []);
 
@@ -100,9 +100,10 @@ function probe(card) {
       } catch (e) { res.error = (res.error ? res.error + '; ' : '') + 'abilities threw: ' + String(e && e.message || e).slice(0, 100); }
     }
     // phase 3: "you may play / cast cards exiled this way": the exiled cards must come back as playable (g.hand with a permission)
-    if (/\byou may (?:play|cast)\b[^.]*\bexiled (?:this way|with)\b|\bexile\b[^.]*\.[^.]*\byou may (?:play|cast) (?:it|them|that card|those cards)\b/i.test(mine.oracle_text || '') && (g.exile.length || b.exile.length)) {
+    if (/\byou may (?:play|cast)\b[^.]*\bexiled (?:this way|with)\b|\bexile\b[^.]*\.[^.]*\byou may (?:play|cast) (?:it|them|that card|those cards)\b/i.test(String(mine.oracle_text || '').split('\n').filter(l => !/^[+\u2212-]\s*(?:\d+|x)\s*:/i.test(l.trim())).join('\n')) && (g.exile.length || b.exile.length)) {          // NL-UW: a planeswalker's own ability lines are not on the cast, the probe does not run them (Ugin -11 is proven in tests/engine/nl-uw.test.js)
       const flagged = i => ['ownerCast', 'heldBy', 'warpCast', 'airbent', 'foreign', 'anyMana', 'permUntil', 'freeCast', 'castExile'].some(k => i[k] != null && i[k] !== false);          // the engine keeps a play permission in several places
-      const playable = g.hand.filter(i => i !== inst && G.playPermission(g, i)).length + g.exile.concat(b.exile).filter(flagged).length;
+      const castAtOnce = all.some(e => e && e.type === 'note' && /\bcasts? [^|]*(for free|without paying)|cast without paying its mana cost/i.test(e.text || '')) || (all.filter(e => e && e.type === 'cast' && e.inst && e.inst !== inst).length > 0 && /without paying/i.test(mine.oracle_text || ''));          // NL-UW: "cast ... without paying" done as the effect resolves (Etali, Ugin -11): the cards were cast, nothing is left to permit
+      const playable = g.hand.filter(i => i !== inst && G.playPermission(g, i)).length + g.exile.concat(b.exile).filter(flagged).length + (castAtOnce ? 1 : 0);
       res.permission = playable > 0 ? 'granted (' + playable + ' card' + (playable === 1 ? '' : 's') + ')' : 'NOT GRANTED';
     }
     const { done, not } = lineSets(all, name);

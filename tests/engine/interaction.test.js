@@ -111,7 +111,7 @@ check('with no untapped mana the counterspell cannot be cast', a.battlefield.som
 ({ a, b } = duel()); b.hand = [inst(b, cancel)]; lands(b, 3); a.hand = [inst(a, creature('Cheap', 1, 1, [], '{1}'))]; mana2(a, 5); G.castPhase(a);
 check('a cheap spell is not worth a counterspell', a.battlefield.some(p => p.card.name === 'Cheap') && b.hand.length === 1);
 ({ a, b } = duel()); b.hand = [inst(b, mana)]; lands(b, 3); a.hand = [inst(a, bigGuy)]; mana2(a, 8); G.castPhase(a);
-check('Mana Leak: a player with spare mana pays 3 and the spell resolves', a.battlefield.some(p => p.card.name === 'Big Guy') && b.hand.length === 1);
+check('Mana Leak: it is cast first, a player with spare mana pays 3 and the spell resolves (SWEEP0: the same game as a seated player on defaults)', a.battlefield.some(p => p.card.name === 'Big Guy') && b.hand.length === 0 && b.graveyard.some(i => i.card.name === 'Mana Leak'));
 // holding mana up: with a counterspell in hand the cheap creature is cast but 3 lands stay open
 ({ a, b } = duel()); a.hand = [inst(a, cancel), inst(a, creature('Cheap', 1, 1, [], '{1}')), inst(a, creature('Cheap2', 1, 1, [], '{1}'))]; lands(a, 4);
 G.castPhase(a);

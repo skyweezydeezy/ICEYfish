@@ -92,7 +92,7 @@ run("Jeska's Will", t => { if (!cmdr(t)) { console.log('SKIP  no commander'); re
   check("Jeska's Will with your commander out asks: one mode or both, both by default", !!q && q.title === "Jeska's Will: choose one or both" && q.min === 1 && q.max === 2 && q.def.length === 2 && /^Add \{R\}/.test(q.options[0].name), q && q.title + ' | ' + (q.options || []).map(o => o.name).join(' / '));
   check('...only the chosen mode happens (three cards to play this turn, no red mana)', t.a.hand.filter(i => i.temp != null).length === ex + 3 && t.a.floating.length === fl, t.a.hand.filter(i => i.temp != null).length - ex); });
 run("Jeska's Will", t => { let q = null; play(t, x => { if (x.kind === 'mode') q = x; return 'auto'; });
-  check("...without a commander out it is not asked (the engine plays it as before)", !q); });
+  check("...without a commander out it is asked ONE mode (WK-HN: 'choose one'); the autopilot's pick (exile and play) is the default", !!q && q.max === 1 && q.options.length === 2 && /^Exile the top three/.test(q.options[q.def[0] != null ? q.def[0] : 1].name), q && JSON.stringify([q.min, q.max, q.def])); });
 
 // the other players' creatures: the one a person picks, not the autopilot's
 for (const [name, what, gone] of [['Hostage Taker', 'hostage', 'exiled'], ['Gilded Drake', 'drake', 'yours'], ['Coercive Recruiter', 'threaten', 'yours']]) run(name, t => { const d = t.p.games[1]; let want = null, q = null;
