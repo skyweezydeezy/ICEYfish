@@ -1877,11 +1877,10 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // Card viewer: move between the cards around the one you opened, change printing, and shop for it.
   // Shop links are plain links for now; to earn from them later, add each store's affiliate parameters in AFFILIATE below.
   const enc = encodeURIComponent;
-  const AFFILIATE = { tcgplayer: u => u, cardkingdom: u => u, manapool: u => u };
+  const AFFILIATE = { tcgplayer: u => u, manapool: u => u };
   const slugOf = n => n.toLowerCase().replace(/\s*\/\/.*$/, '').replace(/['’,.:!?"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const SHOPS = [
     ['tcgplayer', 'TCGplayer', (c, p) => p && p.tcg ? `https://www.tcgplayer.com/product/${p.tcg}` : `https://www.tcgplayer.com/search/magic/product?productLineName=magic&q=${enc(c.name)}`],
-    ['cardkingdom', 'Card Kingdom', (c) => `https://www.cardkingdom.com/catalog/search?search=header&filter%5Bname%5D=${enc(c.name)}`],
     ['manapool', 'ManaPool', (c, p) => (p || c.set) && (p ? p.cn : c.cn) ? `https://manapool.com/card/${enc((p ? p.set : c.set))}/${enc(p ? p.cn : c.cn)}/${slugOf(c.name)}` : `https://manapool.com/cards?q=${enc(c.name)}`],
   ];
   const LB_SCOPE = '.mini-hand, .ch-stack-list, .ch-targets, .ch-opts, .ch-spell, .pz-tiles, .vs-hand, .vs-row, .bf-row, .hand-zone, .pile-cards, .table, .vs-seat, .tags-results, .curve-wall, .land-wall, .coverage, .token-wall, .odds-picker, .replay, .hand-grid, .hand-stage';

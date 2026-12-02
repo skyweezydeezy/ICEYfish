@@ -1,4 +1,4 @@
-// Every card on every tab can be opened in the card viewer (price, printings, TCGplayer / Card Kingdom / ManaPool):
+// Every card on every tab can be opened in the card viewer (price, printings, TCGplayer / ManaPool):
 // a tap or click (T-134: where a card has an action, it is a button in the viewer), or a right-click.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
