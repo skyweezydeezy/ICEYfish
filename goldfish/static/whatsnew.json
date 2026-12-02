@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 310,
+      "lines": [
+        "Mind into Matter now does both halves: it draws X cards, then you may put a permanent card with mana value X or less from your hand onto the battlefield tapped (you choose which card, or none)."
+      ]
+    },
+    {
       "v": 309,
       "lines": [
         "Panoptic Mirror and Humility are now fully understood: the Mirror imprints an instant or sorcery and casts a free copy each upkeep, and Humility makes every creature of every player (pods included) a 1/1 with no abilities, while equipment attached afterwards still works."
