@@ -22,7 +22,6 @@ T('Hangarback Walker: enters with X counters; {1},{T} adds one; dying makes a Th
   const ev = []; G.destroyPerm ? G.destroyPerm(g, p, ev) : null; const dead = !g.battlefield.includes(p);
   if (dead) { G.flushLeaves(g, ev); check('it died: four 1/1 flying Thopters', g.battlefield.filter(q => q.token && /Thopter/.test(q.card.name)).length === 4, names(g)); }
 });
-const hydras = [['Hooded Hydra', 8, 'X +1/+1 counters, X = 8 (10 lands, XGG)'], ['Lifeblood Hydra', 7, 'X = 7 (XXGG? 10 lands pays X=7 of {X}{X}{G}{G}... see cost)']];
 T('Hooded Hydra: enters with X counters (all spare mana into X)', () => { const g = bare(); lands(g, 6, 'Island'); lands(g, 4, 'Forest'); castX(g, 'Hooded Hydra'); const p = find(g, 'Hooded Hydra'); check('X counters = 8', ctr(p) === 8, String(ctr(p))); });
 T('Lifeblood Hydra: enters with X counters', () => { const g = bare(); lands(g, 6, 'Island'); lands(g, 4, 'Forest'); castX(g, 'Lifeblood Hydra'); const p = find(g, 'Lifeblood Hydra'); check('X counters > 1 and matches the mana paid', ctr(p) >= 5, String(ctr(p))); });
 T('Hydroid Krasis: X counters, and when cast: gain half X life and draw half X cards (rounded down)', () => {
