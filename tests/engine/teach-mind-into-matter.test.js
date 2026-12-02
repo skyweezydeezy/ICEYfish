@@ -1,6 +1,6 @@
 // Teach #331: Mind into Matter ({X}{G}{U}): "Draw X cards. Then you may put a permanent card with mana value X or less from your hand onto the battlefield tapped."
 // Every mode: Practice | Goldfish | Duel auto | Duel seated | Pod | Remote.
-const X = require('./ct51-lib.js')(['Mind into Matter', 'Forest', 'Island', 'Sol Ring', 'Wurmcoil Engine', 'Llanowar Elves', 'Serra Angel', 'Memnite', 'Lightning Bolt', 'Rhystic Study', 'Mind Stone']);
+const X = require('./ct51-lib.js')(['Mind into Matter', 'Forest', 'Island', 'Sol Ring', 'Wurmcoil Engine', 'Llanowar Elves', 'Serra Angel', 'Memnite', 'Lightning Bolt', 'Rhystic Study', 'Mind Stone', 'Amulet of Vigor']);
 const { G, D, check, inst, lands, T, by } = X;
 const O = { turns: 12, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 const MIM = 'Mind into Matter';
@@ -65,7 +65,7 @@ T('Duel seated: choosing a land, and choosing none, are honoured', () => {
   check('"none" keeps everything in hand', b.hand.some(i => i.card.name === 'Llanowar Elves') && !fresh(b, 'Llanowar Elves'), X.names(b));
 });
 T('Duel seated: nothing eligible asks no question; X = 0 asks only about mana value 0 cards', () => {
-  const { a } = X.duel(); a.library.splice(0, 8); const { qs } = seatedRun(a, 1, null, ['Wurmcoil Engine'], true);
+  const { a } = X.duel(); a.library.splice(0, 8); a.library = Array.from({ length: 40 }, () => inst(a, 'Wurmcoil Engine')); const { qs } = seatedRun(a, 1, null, ['Wurmcoil Engine'], true);
   check('no putPerm question when no card qualifies', !qs.some(q => q.kind === 'target'), qs.map(q => q.kind).join());
   const { a: b } = X.duel(); b.library.splice(0, 8); const r = seatedRun(b, 0, null, ['Llanowar Elves', 'Memnite'], true); const q = r.qs.find(q => q.kind === 'target'); const names = q && q.options.map(o => o.name || (o.card && o.card.name));
   check('X = 0: only Memnite is offered', q && names.length === 1 && names[0] === 'Memnite', String(names));
@@ -102,5 +102,13 @@ T('Goldfish: simulated games with Mind into Matter in the deck finish, and it is
   let cast = 0, err = 0;
   for (let s = 1; s <= 120; s++) { try { const r = G.simulate(X.deck, Object.assign({}, O, { turns: 12 }), s); if (!r) throw new Error('no result'); } catch (e) { err++; } }
   check('no game throws', err === 0, err + ' errors');
+});
+T('Codex P2 (#333): a permanent that enters tapped but is untapped by Amulet of Vigor stays untapped (the put step must not force it tapped again)', () => {
+  const g = X.bare(); const m = scene(g, 2); X.putOn(g, 'Amulet of Vigor'); const [mem] = hold(g, ['Memnite']);
+  play(g, m, 0);
+  const p = fresh(g, 'Memnite');
+  check('Memnite was put onto the battlefield and Amulet untapped it', !!p && !p.tapped, p ? 'tapped=' + p.tapped : 'not on the battlefield');
+  const h = X.bare(); const m2 = scene(h, 2); hold(h, ['Memnite']); play(h, m2, 0); const q = fresh(h, 'Memnite');
+  check('without Amulet it still enters tapped', !!q && q.tapped, q ? 'tapped=' + q.tapped : 'none');
 });
 X.done();
