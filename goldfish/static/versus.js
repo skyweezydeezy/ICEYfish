@@ -1045,7 +1045,7 @@
       if (ps.length > 1) s.appendChild(h('span', 'vs-cnt', '×' + ps.length));
       if (picking) {
         const can = ps.filter(p => G.isCreaturePerm(p) && G.canAttack(g, p));
-        if (can.length && can.every(p => G.mustAttackNow(g, p))) { s.classList.add('must'); s.title = 'Attacks each combat if able'; }
+        if (can.length && can.every(p => G.mustAttack(g, p))) { s.classList.add('must'); s.title = 'Attacks each combat if able'; }
         if (can.length) { s.classList.add('pickable'); s.dataset.iids = can.map(p => p.iid).join(','); if (can.every(p => gm.pick.has(p.iid))) s.classList.add('picked'); }
       }
       return s;
