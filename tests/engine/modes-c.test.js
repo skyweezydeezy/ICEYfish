@@ -115,7 +115,7 @@ R('Titan of Industry: the mode sheet and its targets go to the controller\'s sea
   for (const c of [0, 1]) {
     const mk = () => { const s = duel(); const g = s.gs[c]; putOn(g, 'Llanowar Elves'); putOn(s.gs[1 - c], 'Llanowar Elves'); const i = inst(g, 'Titan of Industry'); return { gs: s.gs, iid: i.iid, inst: i }; };
     const r = await remote(mk, (gs, x) => { G.enterWithTriggers(gs[c], x.inst, {}, []); },
-      q => { if (q.kind === 'mode') { modeQ = { multi: q.multi, min: q.min, max: q.max, names: q.options.map(o => o.name) }; return [q.options.findIndex(o => /shield/i.test(o.name))]; } return 'auto'; });
+      q => { if (q.kind === 'mode') { modeQ = { multi: q.multi, min: q.min, max: q.max, names: q.options.map(o => o.name) }; return [q.options.findIndex(o => /shield/i.test(o.name)), q.options.findIndex(o => /gains? 5 life/i.test(o.name))].filter(i => i >= 0); } return 'auto'; });
     rep('Titan of Industry (seat ' + c + ')', r, r.log.join(' '));
     check('Titan of Industry (seat ' + c + '): the mode sheet went to the controller (then its target) and was answered on that device', cardQs(r).join() === c + ':mode,' + c + ':target/counters' && localQs(r, c).length === 2 && localQs(r, 1 - c).length === 0, cardQs(r).join(' '));
     check('Titan of Industry (seat ' + c + '): the chosen shield-counter mode landed on the controller\'s creature on both devices; the other player\'s board is untouched', r.devs.every(d => d.gs[c].battlefield.some(p => sh(p) === 1) && !d.gs[1 - c].battlefield.some(p => sh(p) > 0) && !d.gs[c].battlefield.some(p => /Rhino/.test(nm(p)))), r.devs[0].gs[c].battlefield.map(p => nm(p) + sh(p)).join());
