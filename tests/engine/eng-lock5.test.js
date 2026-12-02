@@ -138,5 +138,11 @@ T('autopilot: Baylen never taps the tokens it needs to attack with', () => {
   const g = bare(); putOn(g, 'Baylen, the Haymaker'); for (let k = 0; k < 2; k++) { const t = mkTok(g, 'Soldier', true); } g.battlefield.filter(q => q.token).forEach(q => { q.sick = false; q.enteredTurn = 1; });
   check('before combat, two ready creature tokens give Baylen no mana (they would attack)', G.allUnits(g).length === 0, G.allUnits(g).length);
   g.battlefield.filter(q => q.token).forEach(q => { q.sick = true; }); check('the same tokens that cannot attack yet do give mana', G.allUnits(g).length === 1, G.allUnits(g).length); });
+T('autopilot: The Shire only after combat, and not when a tapped creature would leave them open', () => {
+  const mk = () => { const { g, b } = mirror(); turnOf(g, b); const sh = putOn(g, 'The Shire'); lands(g, 3, 'Forest'); const c = putOn(g, 'Shivan Dragon'); return { g, b, sh, c }; };
+  { const { g, sh, c } = mk(); g.combatDone = false; G.useAbilities(g); check('before combat the autopilot keeps the creature for attacking (no Food)', !g.battlefield.some(q => q.card.name === 'Food') && !c.tapped); }
+  { const { g, b, c } = mk(); g.combatDone = true; putOn(b, 'Serra Angel'); G.useAbilities(g); check('after combat, with an opposing creature able to attack back, it keeps the creature untapped (no Food)', !g.battlefield.some(q => q.card.name === 'Food') && !c.tapped); }
+  { const g = bare(); g.activeTurn = true; const sh = putOn(g, 'The Shire'); lands(g, 3, 'Forest'); const c = putOn(g, 'Shivan Dragon'); g.combatDone = true; G.useAbilities(g); check('goldfish, after combat: it makes the Food, tapping the creature as the cost', g.battlefield.some(q => q.card.name === 'Food') && c.tapped); }
+});
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

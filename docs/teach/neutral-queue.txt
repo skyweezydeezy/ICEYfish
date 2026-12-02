@@ -12,13 +12,13 @@ TODO Gix, Yawgmoth Praetor :: {4}{B}{B}{B}, Discard X cards: Exile the top X car
 TODO Goblin Rabblemaster :: Other Goblin creatures you control attack each combat if able. :: [opp] :: 2 decks :: tested
 TODO Herald's Horn :: At the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into y :: [solo] :: 2 decks :: tested
 TODO Mikaeus, the Unhallowed :: Whenever a Human deals damage to you, destroy it. :: [solo] :: 2 decks :: tested
-TODO Mistrise Village :: {U}, {T}: The next spell you cast this turn can't be countered. :: [opp] :: 2 decks :: tested
+DONE Mistrise Village :: {U}, {T}: The next spell you cast this turn can't be countered. :: [opp] :: 2 decks :: tested
 TODO Oko, Thief of Crowns :: −5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less. :: [opp] :: 2 decks :: tested
 TODO Pyrokinesis :: ~ deals 4 damage divided as you choose among any number of target creatures. :: [opp] :: 2 decks :: tested
 TODO Redirect Lightning :: As an additional cost to cast ~, pay 5 life or pay {2}. :: [opp] :: 2 decks :: tested
 TODO Redirect Lightning :: Change the target of target spell or ability with a single target. :: [opp] :: 2 decks :: tested
 TODO Remand :: Counter target spell. If that spell is countered this way, put it into its owner's hand instead of into that player's graveyard. :: [opp] :: 2 decks :: tested
-TODO Sen Triplets :: At the beginning of your upkeep, choose target opponent. This turn, that player can't cast spells or activate abilities and plays with their hand reve :: [opp] :: 2 decks :: tested
+DONE Sen Triplets :: At the beginning of your upkeep, choose target opponent. This turn, that player can't cast spells or activate abilities and plays with their hand reve :: [opp] :: 2 decks :: tested
 TODO Signal Pest :: ~ can't be blocked except by creatures with flying or reach. :: [opp] :: 2 decks :: tested
 TODO Skithiryx, the Blight Dragon :: {B}{B}: Regenerate ~. :: [opp] :: 2 decks :: tested
 TODO Slicer, Hired Muscle // Slicer, High-Speed Antagonist :: At the beginning of each opponent's upkeep, you may have that player gain control of ~ until end of turn. If you do, untap ~, goad it, and it can't be :: [opp] :: 2 decks :: tested
@@ -38,21 +38,21 @@ TODO Aetherspouts :: For each attacking creature, its owner puts it on their cho
 TODO Agent of Treachery :: When ~ enters, gain control of target permanent. :: [opp] :: 1 decks :: tested
 TODO Ajani, Strength of the Pride :: 0: If you have at least 15 life more than your starting life total, exile ~ and each artifact and creature your opponents control. :: [opp] :: 1 decks :: tested
 TODO Alexios, Deimos of Kosmos :: ~ attacks each combat if able, can't be sacrificed, and can't attack its owner. :: [opp] :: 1 decks :: tested
-TODO Altered Ego :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+DONE Altered Ego :: ~ can't be countered. :: [opp] :: 1 decks :: tested
 TODO Aminatou, the Fateshifter :: −6: Choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction. :: [opp] :: 1 decks :: tested
 TODO Aminatou, the Fateshifter :: ~ can be your commander. :: [solo] :: 1 decks :: tested
 TODO Angel of Serenity :: When ~ enters, you may exile up to three other target creatures from the battlefield and/or creature cards from graveyards. :: [opp] :: 1 decks :: tested
 TODO Angel of Serenity :: When ~ leaves the battlefield, return the exiled cards to their owners' hands. :: [opp] :: 1 decks :: tested
 TODO Angel's Grace :: You can't lose the game this turn and your opponents can't win the game this turn. Until end of turn, damage that would reduce your life total to less :: [opp] :: 1 decks :: tested
 TODO Angelic Arbiter :: Each opponent who cast a spell this turn can't attack with creatures. :: [opp] :: 1 decks :: tested
-TODO Angelic Arbiter :: Each opponent who attacked with a creature this turn can't cast spells. :: [opp] :: 1 decks :: tested
+DONE Angelic Arbiter :: Each opponent who attacked with a creature this turn can't cast spells. :: [opp] :: 1 decks :: tested
 TODO Aqueous Form :: Enchanted creature can't be blocked. :: [opp] :: 1 decks :: tested
 TODO Archangel of Tithes :: As long as ~ is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures. :: [opp] :: 1 decks :: tested
 TODO Archangel of Tithes :: As long as ~ is attacking, creatures can't block unless their controller pays {1} for each of those creatures. :: [opp] :: 1 decks :: tested
 TODO Archdruid's Charm :: Exile target artifact or enchantment. :: [opp] :: 1 decks :: tested
 TODO Ashiok, Dream Render :: Spells and abilities your opponents control can't cause their controller to search their library. :: [opp] :: 1 decks :: tested
 TODO Aura Thief :: When ~ dies, you gain control of all enchantments. :: [opp] :: 1 decks :: tested
-TODO Autumn's Veil :: Spells you control can't be countered by blue or black spells this turn, and creatures you control can't be the targets of blue or black spells this t :: [opp] :: 1 decks :: tested
+DONE Autumn's Veil :: Spells you control can't be countered by blue or black spells this turn, and creatures you control can't be the targets of blue or black spells this t :: [opp] :: 1 decks :: tested
 TODO Avarice Totem :: {5}: Exchange control of ~ and target nonland permanent. :: [opp] :: 1 decks :: tested
 TODO Balefire Dragon :: Whenever ~ deals combat damage to a player, it deals that much damage to each creature that player controls. :: [opp] :: 1 decks :: tested
 TODO Beloved Princess :: ~ can't be blocked by creatures with power 3 or greater. :: [opp] :: 1 decks :: tested
@@ -63,7 +63,7 @@ TODO Bouncer's Beatdown :: ~ costs {2} less to cast if it targets a black perman
 TODO Captivating Vampire :: Tap five untapped Vampires you control: Gain control of target creature. It becomes a Vampire in addition to its other types. :: [opp] :: 1 decks :: tested
 TODO Champion of Lambholt :: Creatures with power less than ~'s power can't block creatures you control. :: [opp] :: 1 decks :: tested
 TODO Changeling Outcast :: ~ can't block and can't be blocked. :: [opp] :: 1 decks :: tested
-TODO Chimil, the Inner Sun :: Spells you control can't be countered. :: [opp] :: 1 decks :: tested
+DONE Chimil, the Inner Sun :: Spells you control can't be countered. :: [opp] :: 1 decks :: tested
 TODO Chittering Witch :: {1}{B}, Sacrifice a creature: Target creature gets -2/-2 until end of turn. :: [opp] :: 1 decks :: tested
 TODO Citadel Siege :: • Dragons — At the beginning of combat on each opponent's turn, tap target creature that player controls. :: [opp] :: 1 decks :: tested
 TODO Collective Resistance :: Destroy target artifact. :: [opp] :: 1 decks :: tested
@@ -89,10 +89,10 @@ TODO Disrupting Shoal :: You may exile a blue card with mana value X from your h
 TODO Disrupting Shoal :: Counter target spell if its mana value is X. :: [opp] :: 1 decks :: tested
 TODO Doom Blade :: Destroy target nonblack creature. :: [opp] :: 1 decks :: tested
 TODO Dosan the Falling Leaf :: Players can cast spells only during their own turns. :: [opp] :: 1 decks :: tested
-TODO Dovin's Veto :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+DONE Dovin's Veto :: ~ can't be countered. :: [opp] :: 1 decks :: tested
 TODO Dovin's Veto :: Counter target noncreature spell. :: [opp] :: 1 decks :: tested
-TODO Dragonlord Dromoka :: ~ can't be countered. :: [opp] :: 1 decks :: tested
-TODO Dragonlord Dromoka :: Your opponents can't cast spells during your turn. :: [opp] :: 1 decks :: tested
+DONE Dragonlord Dromoka :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+DONE Dragonlord Dromoka :: Your opponents can't cast spells during your turn. :: [opp] :: 1 decks :: tested
 TODO Dust Bowl :: {3}, {T}, Sacrifice a land: Destroy target nonbasic land. :: [opp] :: 1 decks :: tested
 TODO Eiganjo Castle :: {W}, {T}: Prevent the next 2 damage that would be dealt to target legendary creature this turn. :: [opp] :: 1 decks :: tested
 TODO Eldritch Immunity :: Target creature you control gains protection from each color until end of turn. :: [opp] :: 1 decks :: tested
@@ -137,7 +137,7 @@ TODO Kenrith's Transformation :: Enchanted creature loses all abilities and is a
 TODO Key to the City :: {T}, Discard a card: Up to one target creature can't be blocked this turn. :: [opp] :: 1 decks :: tested
 TODO Kismet :: Artifacts, creatures, and lands your opponents control enter tapped. :: [opp] :: 1 decks :: tested
 TODO Knacksaw Clique :: {1}{U}, {Q}: Target opponent exiles the top card of their library. Until end of turn, you may play that card. :: [opp] :: 1 decks :: tested
-TODO Koma, Cosmos Serpent :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+DONE Koma, Cosmos Serpent :: ~ can't be countered. :: [opp] :: 1 decks :: tested
 TODO Koma, Cosmos Serpent :: Sacrifice another Serpent: Tap target permanent. Its activated abilities can't be activated this turn. :: [opp] :: 1 decks :: tested
 TODO Kraum, Ludevic's Opus :: Whenever an opponent casts their second spell each turn, draw a card. :: [opp] :: 1 decks :: tested
 TODO Legolas's Quick Reflexes :: Untap target creature. Until end of turn, it gains reach, hexproof, and "Whenever ~ becomes tapped, it deals damage equal to its power to up to one ta :: [opp] :: 1 decks :: tested
@@ -163,7 +163,7 @@ TODO Null Elemental Blast :: Destroy target multicolored permanent. :: [opp] :: 
 TODO Oath of Druids :: At the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent. The first  :: [opp] :: 1 decks :: tested
 TODO Oubliette :: When ~ enters, target creature phases out until ~ leaves the battlefield. Tap that creature as it phases in this way. :: [opp] :: 1 decks :: tested
 TODO Overwhelming Splendor :: Creatures enchanted player controls lose all abilities and have base power and toughness 1/1. :: [opp] :: 1 decks :: tested
-TODO Overwhelming Splendor :: Enchanted player can't activate abilities that aren't mana abilities or loyalty abilities. :: [opp] :: 1 decks :: tested
+DONE Overwhelming Splendor :: Enchanted player can't activate abilities that aren't mana abilities or loyalty abilities. :: [opp] :: 1 decks :: tested
 TODO Pathrazer of Ulamog :: ~ can't be blocked except by three or more creatures. :: [opp] :: 1 decks :: tested
 TODO Peerless Recycling :: Gift a card :: [opp] :: 1 decks :: tested
 TODO Plaguecrafter :: When ~ enters, each player sacrifices a creature or planeswalker of their choice. Each player who can't discards a card. :: [opp] :: 1 decks :: tested
@@ -197,8 +197,8 @@ TODO Siren Stormtamer :: {U}, Sacrifice ~: Counter target spell or ability that 
 TODO Soul-Guide Lantern :: When ~ enters, exile target card from a graveyard. :: [opp] :: 1 decks :: tested
 TODO Soul-Guide Lantern :: {T}, Sacrifice ~: Exile each opponent's graveyard. :: [opp] :: 1 decks :: tested
 TODO Spellskite :: {U/P}: Change a target of target spell or ability to ~. :: [opp] :: 1 decks :: tested
-TODO Sphinx of the Final Word :: ~ can't be countered. :: [opp] :: 1 decks :: tested
-TODO Sphinx of the Final Word :: Instant and sorcery spells you control can't be countered. :: [opp] :: 1 decks :: tested
+DONE Sphinx of the Final Word :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+DONE Sphinx of the Final Word :: Instant and sorcery spells you control can't be countered. :: [opp] :: 1 decks :: tested
 TODO Steal Enchantment :: You control enchanted enchantment. :: [opp] :: 1 decks :: tested
 TODO Steelbane Hydra :: {2}{G}, Remove a +1/+1 counter from ~: Destroy target artifact or enchantment. :: [opp] :: 1 decks :: tested
 TODO Storm Fleet Sprinter :: ~ can't be blocked. :: [opp] :: 1 decks :: tested
@@ -206,7 +206,7 @@ TODO Sublime Epiphany :: Counter target spell. :: [opp] :: 1 decks :: tested
 TODO Sublime Epiphany :: Counter target activated or triggered ability. :: [opp] :: 1 decks :: tested
 TODO Sublime Epiphany :: Return target nonland permanent to its owner's hand. :: [opp] :: 1 decks :: tested
 TODO Sunfall :: Exile all creatures. Incubate X, where X is the number of creatures exiled this way. :: [opp] :: 1 decks :: tested
-TODO Supreme Verdict :: ~ can't be countered. :: [opp] :: 1 decks :: tested
+DONE Supreme Verdict :: ~ can't be countered. :: [opp] :: 1 decks :: tested
 TODO Surgespanner :: Whenever ~ becomes tapped, you may pay {1}{U}. If you do, return target permanent to its owner's hand. :: [opp] :: 1 decks :: tested
 TODO Talon Gates of Madara :: When ~ enters, up to one target creature phases out. :: [opp] :: 1 decks :: tested
 TODO Tamiyo, Collector of Tales :: Spells and abilities your opponents control can't cause you to discard cards or sacrifice permanents. :: [opp] :: 1 decks :: tested
