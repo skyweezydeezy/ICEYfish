@@ -24,13 +24,13 @@ DONE Slicer, Hired Muscle // Slicer, High-Speed Antagonist :: At the beginning o
 TODO Steel Hellkite :: {X}: Destroy each nonland permanent with mana value X whose controller was dealt combat damage by ~ this turn. Activate only once each turn. :: [opp] :: 2 decks :: tested
 DONE Sylvan Safekeeper :: Sacrifice a land: Target creature you control gains shroud until end of turn. :: [opp] :: 2 decks :: tested
 TODO Tekuthal, Inquiry Dominus :: {1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on ~. :: [opp] :: 2 decks :: tested
-TODO Ugin, the Ineffable :: −3: Destroy target permanent that's one or more colors. :: [opp] :: 2 decks :: tested
-TODO Ugin's Binding :: Return target nonland permanent you don't control to its owner's hand. :: [opp] :: 2 decks :: tested
-TODO Ugin's Binding :: Whenever you cast a colorless spell with mana value 7 or greater, you may exile ~ from your graveyard. When you do, return each nonland permanent you  :: [opp] :: 2 decks :: tested
-TODO Vandalblast :: Destroy target artifact you don't control. :: [opp] :: 2 decks :: tested
-TODO Vandalblast :: Overload {4}{R} :: [opp] :: 2 decks :: tested
-TODO Vivien Reid :: −3: Destroy target artifact, enchantment, or creature with flying. :: [opp] :: 2 decks :: tested
-TODO Vorinclex, Monstrous Raider :: If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent o :: [opp] :: 2 decks :: tested
+DONE Ugin, the Ineffable :: −3: Destroy target permanent that's one or more colors. :: [opp] :: 2 decks :: tested
+DONE Ugin's Binding :: Return target nonland permanent you don't control to its owner's hand. :: [opp] :: 2 decks :: tested
+DONE Ugin's Binding :: Whenever you cast a colorless spell with mana value 7 or greater, you may exile ~ from your graveyard. When you do, return each nonland permanent you  :: [opp] :: 2 decks :: tested
+DONE Vandalblast :: Destroy target artifact you don't control. :: [opp] :: 2 decks :: tested
+DONE Vandalblast :: Overload {4}{R} :: [opp] :: 2 decks :: tested
+DONE Vivien Reid :: −3: Destroy target artifact, enchantment, or creature with flying. :: [opp] :: 2 decks :: tested
+DONE Vorinclex, Monstrous Raider :: If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent o :: [opp] :: 2 decks :: tested
 TODO Aetherize :: Return all attacking creatures to their owner's hand. :: [opp] :: 1 decks :: tested
 TODO Aetherspouts :: For each attacking creature, its owner puts it on their choice of the top or bottom of their library. :: [opp] :: 1 decks :: tested
 TODO Ajani, Strength of the Pride :: 0: If you have at least 15 life more than your starting life total, exile ~ and each artifact and creature your opponents control. :: [opp] :: 1 decks :: tested
@@ -213,18 +213,18 @@ TODO Tinybones, Bauble Burglar :: Whenever an opponent discards a card, exile it
 TODO Tinybones, Bauble Burglar :: During your turn, you may play cards you don't own with stash counters on them from exile, and mana of any type can be spent to cast those spells. :: [opp] :: 1 decks :: tested
 TODO Titania's Command :: Exile target player's graveyard. You gain 1 life for each card exiled this way. :: [opp] :: 1 decks :: tested
 TODO Trouble in Pairs :: If an opponent would begin an extra turn, that player skips that turn instead. :: [opp] :: 1 decks :: tested
-TODO Valorous Stance :: Target creature gains indestructible until end of turn. :: [opp] :: 1 decks :: tested
-TODO Valorous Stance :: Destroy target creature with toughness 4 or greater. :: [opp] :: 1 decks :: tested
+DONE Valorous Stance :: Target creature gains indestructible until end of turn. :: [opp] :: 1 decks :: tested
+DONE Valorous Stance :: Destroy target creature with toughness 4 or greater. :: [opp] :: 1 decks :: tested
 TODO Venser, Shaper Savant :: When ~ enters, return target spell or permanent to its owner's hand. :: [opp] :: 1 decks :: tested
-TODO Wan Shi Tong, Librarian :: Whenever an opponent searches their library, put a +1/+1 counter on ~ and draw a card. :: [opp] :: 1 decks :: tested
-TODO Wandering Archaic // Explore the Vastlands :: Whenever an opponent casts an instant or sorcery spell, they may pay {2}. If they don't, you may copy that spell. You may choose new targets for the c :: [opp] :: 1 decks :: tested
-TODO Wash Away :: Cleave {1}{U}{U} :: [opp] :: 1 decks :: tested
+DONE Wan Shi Tong, Librarian :: Whenever an opponent searches their library, put a +1/+1 counter on ~ and draw a card. :: [opp] :: 1 decks :: tested
+DONE Wandering Archaic // Explore the Vastlands :: Whenever an opponent casts an instant or sorcery spell, they may pay {2}. If they don't, you may copy that spell. You may choose new targets for the c :: [opp] :: 1 decks :: tested
+DONE Wash Away :: Cleave {1}{U}{U} :: [opp] :: 1 decks :: tested
 DONE Wash Away :: Counter target spell [that wasn't cast from its owner's hand]. :: [opp] :: 1 decks :: tested
 DONE Welding Jar :: Sacrifice ~: Regenerate target artifact. :: [opp] :: 1 decks :: tested
-TODO Wild Magic Surge :: Destroy target permanent an opponent controls. Its controller reveals cards from the top of their library until they reveal a permanent card that shar :: [opp] :: 1 decks :: tested
-TODO Winds of Abandon :: Exile target creature you don't control. For each creature exiled this way, its controller searches their library for a basic land card. Those players :: [opp] :: 1 decks :: tested
-TODO Winds of Abandon :: Overload {4}{W}{W} :: [opp] :: 1 decks :: tested
-TODO World Breaker :: When you cast ~, exile target artifact, enchantment, or land. :: [opp] :: 1 decks :: tested
+DONE Wild Magic Surge :: Destroy target permanent an opponent controls. Its controller reveals cards from the top of their library until they reveal a permanent card that shar :: [opp] :: 1 decks :: tested
+DONE Winds of Abandon :: Exile target creature you don't control. For each creature exiled this way, its controller searches their library for a basic land card. Those players :: [opp] :: 1 decks :: tested
+DONE Winds of Abandon :: Overload {4}{W}{W} :: [opp] :: 1 decks :: tested
+DONE World Breaker :: When you cast ~, exile target artifact, enchantment, or land. :: [opp] :: 1 decks :: tested
 DONE Zegana, Utopian Speaker :: Each creature you control with a +1/+1 counter on it has trample. :: [opp] :: 1 decks :: tested
 DONE Oko, Thief of Crowns :: −5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less. :: [opp] :: 2 decks :: tested
 DONE Slicer, Hired Muscle // Slicer, High-Speed Antagonist :: At the beginning of each opponent's upkeep, you may have that player gain control of ~ until end of turn. If you do, untap ~, goad it, and it can't be :: [opp] :: 2 decks :: tested

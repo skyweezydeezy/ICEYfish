@@ -4160,7 +4160,7 @@
         if (a.isInstantSorcery && /^exile target card that's an instant or sorcery from your graveyard\. for each card exiled this way, copy it/i.test(line)) { a.spellFx.push({ type: 'mastery' }); rec.status = 'ok'; continue; }          // Mizzix's Mastery
         if (/^(~ )?costs \{1\} more to cast for each target beyond the first/i.test(line) || /^~ costs \{1\} more to cast for each target beyond the first/i.test(line)) { rec.status = 'ok'; continue; }           // Fireball (one target is all a goldfish needs)
         if ((bm = line.match(/^~ deals (\d+) damage divided as you choose among any number of target creatures/i))) { a.spellFx.push({ type: 'divideDamage', n: +bm[1] }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Pyrokinesis
-        if (/^look at target player's hand\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }                                                                              // Gitaxian Probe
+        if (/^look at target player's hand\.?$/i.test(line)) { a.spellFx.push({ type: 'lookHand' }); rec.status = 'ok'; continue; }          // NL-UW: Gitaxian Probe: you see their hand (the log names the cards); in a pod you choose the player
         if (/counter up to one target activated or triggered ability|^you may choose new targets for target spell or ability/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Tishana's Tidebinder, Deflecting Swat: need the stack
         if (/^this artifact doesn't untap during your untap step|^~ doesn't untap during your untap step/i.test(line)) { a.noUntap = true; rec.status = 'ok'; continue; }
         { const ut = line.match(/^at the beginning of your upkeep, sacrifice ~ unless you pay ((?:\{[WUBRGC0-9]\})+)/i); if (ut) { const pm = ut[1].match(/\{([^}]+)\}/g).map(x => x.slice(1, -1)); a.upkeepTax = { generic: pm.filter(x => /^\d+$/.test(x)).reduce((s, x) => s + +x, 0), pips: pm.filter(x => !/^\d+$/.test(x)).map(x => [x]), x: 0 }; rec.status = 'ok'; continue; } }          // Stasis
@@ -7678,7 +7678,7 @@
     if (a.statics.taxNamed && !g.dry) { perm.named = fluteName(g, perm); if (g.ask) { const opts = fluteNames(g, perm), mo = opts.map(n => ({ mode: n, text: n })), pk = opts.length ? decide(g, { kind: 'mode', what: 'flute', options: mo, def: mo.find(o => o.mode === perm.named) || mo[0], source: perm }) : null; if (pk && pk.mode) perm.named = pk.mode; } if (perm.named) { g.needleSeen = true; ev.push({ type: 'note', text: `${inst.card.name} names ${perm.named}: spells with that name cost {3} more`, source: perm }); touch(g); } }          // CT50 Disruptor Flute
     else if ((a.abilStax === 'needle' || a.abilStax === 'revoker') && !g.dry) { perm.named = needleName(g, a.abilStax); if (g.ask && a.abilStax !== 'needle' || g.ask && a.abilStax === 'needle') { const nc = bothSides(g).filter(q => !q.token && !q.asLand && (q.card.a.isPlaneswalker || (q.card.a.activated || []).length || q.card.a.equip || (q.produce && !q.asLand)) && q !== perm); const seen = new Set(), opts = nc.filter(q => !seen.has(q.card.name) && seen.add(q.card.name)); if (opts.length) { const pk = decide(g, { kind: 'target', what: 'needle', options: opts, def: opts.find(q => q.card.name === perm.named) || opts[0], optional: true, source: perm }); perm.named = pk ? pk.card.name : null; } }          // a person names a card (the cards on the table with an ability)
       g.needleSeen = true; if (perm.named) ev.push({ type: 'note', text: `${inst.card.name} names ${perm.named}`, source: perm }); }          // Pithing Needle
-    if (a.ringProt && g.lastCast === inst && !g.dry && !o.silent) { g.protAll = true; ev.push({ type: 'note', text: `${a._name || inst.card.name}: you have protection from everything until your next turn`, source: perm }); }          // The One Ring                                 // a card of theirs you cast: you control it but don't own it (Don Andres)
+    if (a.ringProt && g.lastCast === inst && !g.dry && !o.silent) olRun(g, perm, 'When ~ enters, if you cast it, you gain protection from everything until your next turn.', ev, () => { g.protAll = true; ev.push({ type: 'note', text: `${a._name || inst.card.name}: you have protection from everything until your next turn`, source: perm }); });          // NL-UW: the Oracle log names the line          // The One Ring                                 // a card of theirs you cast: you control it but don't own it (Don Andres)
     if (a.allTribe && !g.dry) for (const q of g.battlefield) applyAllTribe(g, q);
     else if (!g.dry && isCreaturePerm(perm) && (tableHas(g, 'allTribe') && g.battlefield.some(q => q.card.a.allTribe))) applyAllTribe(g, perm);
     if (a.hostileAura && !g.dry) hostileAuraOn(g, perm, ev);          // Darksteel Mutation, Kenrith's Transformation, Imprisoned in the Moon: on the other player's best one
@@ -7942,7 +7942,7 @@
   }
   // In a pod a person chooses the opponent a triggered ability aims at ("target opponent", or "target player" when what it does is
   // done to an opponent: Bojuka Bog, the Desert lands' damage, a mill). The autopilot's pick is the player they are facing.
-  const HOSTILE_FX = new Set(['oppYard', 'millOpp', 'millTarget', 'oppDiscard', 'edict', 'chantCast']);
+  const HOSTILE_FX = new Set(['lookHand', 'oppYard', 'millOpp', 'millTarget', 'oppDiscard', 'edict', 'chantCast']);
   function trigOpp(g, trig) {
     if (!g.ask || g.dry || g._oppWas || !g.match || !isPod(g) || !trig.fx || !trig.fx.length) return null;
     const t = trig.text || '';
@@ -11301,6 +11301,12 @@
           for (const o of f.each ? os : [os.includes(g.opp) ? g.opp : os[0]].filter(x => !x.protAll && !hexOn(x) && !vosHexed(x, g, source))) { if (f.random) discardRandom(o, n, ev, source ? source.card.name : 'Discard'); else for (let i = 0; i < n && o.hand.length; i++) discardWorst(o, ev); }
           break;
         }
+        case 'lookHand': {          // NL-UW: "Look at target player's hand" (Gitaxian Probe): you see the cards; the log of the player who looks names them, the other seats only see that the hand was looked at
+          const o = g.opp; if (!o || o === g || g.dry) break; if (o.protAll || bfInfo(o).playerHex) break;
+          const nm = o.hand.map(i => i.card.name);
+          g.handSeen = { of: o, turn: g.turn, names: nm };
+          ev.push({ type: 'note', text: `${source ? source.card.name : (g.lastCast ? g.lastCast.card.name : 'Look')}: looks at ${isPod(g) ? 'an opponent' : "the opponent"}'s hand: ${nm.length ? nm.join(', ') : 'no cards'}`, source, look: nm });
+          break; }
         case 'handPick': {          // T-145 Thoughtseize, Duress, Vendilion Clique: look at their hand, choose a card (nonland / noncreature, nonland), it is discarded (or goes to the bottom and they draw)
           const os = otherPlayers(g);
           if (!os.length) { if (!g.dry) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the opponent's hand is looked at`, source }); if (!f.bottom) ghostDiscards(g, 1, ev); } break; }

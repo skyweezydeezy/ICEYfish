@@ -119,4 +119,48 @@ T('Valorous Stance cannot target a creature with toughness 3 or less (destroy mo
   seated(s.a, d => { if (d.kind === 'mode') return [d.options.find(o => o.mode && o.mode.some(f => f.type === 'removal')) || d.options[1]]; if (d.kind === 'target') { opts = d.options.map(o => o.card.name); return d.options[0]; } }, () => { G.castCard(s.a, i, true); });
   check('only toughness 4+ is offered: no Memnite (0 toughness... 1/1) and no Serra Angel (4 toughness) is allowed, the Angel is', !opts.includes('Memnite'), String(opts));
 });
+// ---- part 2: oracle-probe leftovers
+T('Gitaxian Probe: looks at the opponent\'s hand (the log names the cards) and draws', () => {
+  const s = mk(); s.b.hand.length = 0; s.b.hand.push(inst(s.b, 'Counterspell'), inst(s.b, 'Wurmcoil Engine')); G.setOracleLog(true);
+  const h0 = s.a.hand.length; const r = cast(s.a, 'Gitaxian Probe', true); const txt = r.ev.map(e => e.text || '').join('|');
+  check('the log names their hand: Counterspell, Wurmcoil Engine', /looks at the opponent's hand: Counterspell, Wurmcoil Engine/.test(txt), txt.slice(0, 260));
+  check('the Oracle line is logged as applied', r.ev.some(e => e.type === 'oracle' && /^Look at target player/.test(e.line) && e.applied), JSON.stringify(r.ev.filter(e => e.type === 'oracle').map(e => e.line + '=>' + e.applied)));
+  check('and I drew a card', s.a.hand.length === h0 + 1, h0 + '->' + s.a.hand.length);
+});
+T('Opt: the Oracle log names "Scry 1." as applied (probe fix: an exact short line counts) and the scry happens', () => {
+  const s = mk(); G.setOracleLog(true); s.a.library.unshift(inst(s.a, 'Plains')); const r = cast(s.a, 'Opt', true);
+  check('Scry 1. is an applied oracle event', r.ev.some(e => e.type === 'oracle' && e.line === 'Scry 1.' && e.applied), JSON.stringify(r.ev.filter(e => e.type === 'oracle').map(e => e.line)));
+  check('a Scry note is in the log', r.ev.some(e => /^Scry:/.test(e.text || '')), r.ev.map(e => e.text || '').join('|').slice(0, 200));
+});
+T('The One Ring: cast, I have protection from everything (the opponent\'s burn does nothing) until my next turn; the Oracle line is logged', () => {
+  const s = mk(); G.setOracleLog(true); const i = inst(s.a, 'The One Ring'); s.a.hand.push(i); const ev = G.castCard(s.a, i) || [];
+  check('the Oracle log names the line as applied', ev.some(e => e.type === 'oracle' && /protection from everything/.test(e.line) && e.applied), JSON.stringify(ev.filter(e => e.type === 'oracle').map(e => e.line)));
+  check('I have protection from everything', s.a.protAll === true);
+  s.b.activeTurn = true; s.a.activeTurn = false; lands(s.b, 2, 'Mountain'); const l0 = s.a.life; cast(s.b, 'Lightning Bolt', true);
+  check('their Lightning Bolt at me does no damage (life ' + l0 + ')', s.a.life === l0, s.a.life);
+  G.beginTurn(s.a); check('protection ends at the beginning of my next turn', !s.a.protAll, s.a.protAll);
+  const s2 = mk(); const j = inst(s2.a, 'The One Ring'); j.card = j.card; s2.a.hand.push(j); G.castCard(s2.a, j, true); check('(sanity) a forced cast still enters it', s2.a.battlefield.some(p => p.card.name === 'The One Ring'));
+});
+T('Etali, Primal Conqueror: each player exiles until a nonland card; I cast those nonland cards free (both players\' cards; lands stay exiled); a person is asked', () => {
+  for (const mode of ['auto', 'person']) {
+    const s = mk(); for (const o of [s.a, s.b]) { o.library.length = 0; for (const n of ['Mountain', 'Lightning Bolt', 'Grave Titan', 'Island', 'Sol Ring']) o.library.push(inst(o, n)); }
+    const qs = []; const i = inst(s.a, 'Etali, Primal Conqueror // Etali, Primal Sickness'); s.a.hand.push(i); const l0 = s.b.life;
+    let ev; if (mode === 'person') seated(s.a, d => { qs.push(d.kind); }, () => { ev = G.castCard(s.a, i, true) || []; }); else ev = G.castCard(s.a, i, true) || [];
+    const txt = ev.map(e => e.text || '').join('|');
+    check(mode + ': both Lightning Bolts (mine and theirs) were cast free: 6 damage to the opponent', s.b.life === l0 - 6 || (s.b.life < l0 && (txt.match(/Lightning Bolt for free/g) || []).length === 2), 'life ' + l0 + '->' + s.b.life + ' ' + txt.slice(0, 160));
+    check(mode + ': the exiled Mountains (lands) are not cast and stay exiled', inEx(s.a, 'Mountain') && inEx(s.b, 'Mountain'), s.a.exile.map(x => x.card.name) + '/' + s.b.exile.map(x => x.card.name));
+    if (mode === 'person') check('a seated person is asked (the spells are theirs to choose)', qs.length > 0, qs.join());
+  }
+});
+T('Ugin, Eye of the Storms -11: every colourless nonland card is exiled and cast free this turn; -11 is usable only at 11 loyalty', () => {
+  const s = mk(); s.a.library.length = 0; for (const n of ['Plains', 'Sol Ring', 'Wurmcoil Engine', 'Serra Angel', 'Mind Stone', 'Island']) s.a.library.push(inst(s.a, n));
+  const { l, i } = loyal(s.a, 'Ugin, Eye of the Storms', /−11/, 10); check('-11 is not usable at 10 loyalty', i >= 0 && !lo(s.a, l)[i].ok);
+  l.loyalty = 11; check('usable at 11', lo(s.a, l)[i].ok); const ev = G.useLoyalty(s.a, l, i) || [];
+  const bf = s.a.battlefield.map(p => p.card.name);
+  check('Sol Ring, Wurmcoil Engine and Mind Stone were cast without paying', ['Sol Ring', 'Wurmcoil Engine', 'Mind Stone'].every(n => bf.includes(n)), bf.join());
+  check('Serra Angel (coloured) was left in the library, nothing colourless is left exiled', !bf.includes('Serra Angel') && s.a.library.some(x => x.card.name === 'Serra Angel') && !s.a.exile.some(x => x.card.name === 'Sol Ring'), 'exile ' + s.a.exile.map(x => x.card.name));
+  const s2 = mk(); s2.a.library.length = 0; for (const n of ['Sol Ring', 'Wurmcoil Engine', 'Island']) s2.a.library.push(inst(s2.a, n)); const u2 = loyal(s2.a, 'Ugin, Eye of the Storms', /−11/, 11); const asked = [];
+  seated(s2.a, d => { asked.push(d.kind); return d.kind === 'may' || d.kind === 'protect' ? (d.options && d.options[1] ? d.options[1] : false) : undefined; }, () => { G.useLoyalty(s2.a, u2.l, u2.i); });
+  check('a seated person is asked for each card (declining leaves it exiled)', asked.length >= 2, asked.join());
+});
 X.done();
