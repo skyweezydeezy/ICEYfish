@@ -109,7 +109,8 @@ T('mondrak', () => { const { g: a, b } = mirror(); const mo = putOn(a, 'Mondrak,
 
 T('labels', () => { const mir = [["Teferi's Protection", 'Until'], ['Heroic Intervention', 'Permanents'], ['The One Ring', 'When'], ["Angel's Grace", 'You'], ['Platinum Angel', 'You'], ['Selfless Spirit', 'Sacrifice'], ['Mother of Runes', '{T}'],
     ['Valorous Stance', 'Target creature gains'], ['Eldritch Immunity', 'Target'], ['Shelter', 'Target'], ['Yahenni, Undying Partisan', 'Sacrifice'], ['Plaza of Heroes', '{3}'], ['Sylvan Safekeeper', 'Sacrifice'], ['Polukranos, Unchained', 'If damage'],
-    ['Eiganjo Castle', '{W}'], ['Mondrak, Glory Dominus', '{1}'], ['Svyelun of Sea and Sky', 'Other'], ["Innkeeper's Talent", 'Permanents'], ['Gisa, the Hellraiser', 'Ward'], ['Glacial Chasm', 'Prevent'], ['Skithiryx, the Blight Dragon', '{B}{B}'], ["Pemmin's Aura", '{U}: Enchanted creature gains shroud']];
+    ['Mondrak, Glory Dominus', '{1}'],          // NL-DH: Eiganjo Castle's ability is built for a person (ok)
+    ['Svyelun of Sea and Sky', 'Other'], ["Innkeeper's Talent", 'Permanents'], ['Gisa, the Hellraiser', 'Ward'], ['Glacial Chasm', 'Prevent'], ['Skithiryx, the Blight Dragon', '{B}{B}'], ["Pemmin's Aura", '{U}: Enchanted creature gains shroud']];
   const bad = mir.filter(([n, st]) => { const v = lineOf(n, st); return !v || !v.mirror; }).map(([n, st]) => n + ' ' + st);
   check('these lines say "Mirror matches only" (they said "Needs opponent" and did nothing anywhere)', bad.length === 0, bad.join(', '));
   const ok = [['Crested Sunmare', 'Other'], ['Avacyn, Angel of Hope', 'Other'], ["Sephara, Sky's Blade", 'Other'], ['Svyelun of Sea and Sky', '~ has'], ['Greater Auramancy', 'Other'], ['Sterling Grove', 'Other'], ['Elspeth, Knight-Errant', '−8']];
