@@ -202,6 +202,12 @@ T('Dermotaxi: imprints a creature card from a graveyard (a person chooses, eithe
   G.endTurn(s.a); check('at the end of turn it is Dermotaxi again (a plain artifact Vehicle, not a creature)', dx.card.name === 'Dermotaxi' && !/Creature/.test(dx.card.type_line), dx.card.name);
   check('the imprinted card is still exiled with it for next time', dx.imprinted && dx.imprinted.card.name === 'Grave Titan');
 });
+T('Dermotaxi (review #11): the imprint is mandatory, so the question offers no "Don\'t imprint"', () => {
+  const s = mk(); s.a.graveyard.push(inst(s.a, 'Serra Angel')); s.b.graveyard.push(inst(s.b, 'Grave Titan')); const i = inst(s.a, 'Dermotaxi'); s.a.hand.push(i); let q0 = null;
+  seated(s.a, (d, q) => { if (d.kind === 'imprint') q0 = q; }, () => { G.castCard(s.a, i, true); });
+  check('the question was asked, not optional, no decline button', !!q0 && q0.optional === false && !q0.none, q0 && JSON.stringify({ o: q0.optional, n: q0.none }));
+  const dx = s.a.battlefield.find(p => p.card.name === 'Dermotaxi'); check('a card is imprinted', !!(dx && dx.imprinted));
+});
 T('Dermotaxi: with nothing to imprint it says so; the ability stays unusable', () => {
   const s = mk(); s.a.graveyard.length = 0; s.b.graveyard.length = 0; cast(s.a, 'Dermotaxi', true); const dx = s.a.battlefield.find(p => p.card.name === 'Dermotaxi');
   const m = G.abilityMenu(s.a, dx).find(x => /copy of the exiled/.test(x.label)); check('"nothing is exiled with it"', m && !m.ok && /nothing is exiled/.test(m.why), JSON.stringify(m));

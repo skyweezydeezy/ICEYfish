@@ -12095,7 +12095,7 @@
           if (!source || g.dry) break; const pool = [g].concat(otherPlayers(g)).flatMap(o => o.graveyard.filter(i => i.card.a.isCreature).map(i => ({ o, i })));
           if (!pool.length) { ev.push({ type: 'note', text: `${source.card.name}: no creature card in a graveyard to imprint`, source }); break; }
           const rank = x => reanimateValue(g, x.i) + (x.o !== g ? 1 : 0); pool.sort((x, y) => rank(y) - rank(x));
-          let pk = pool[0]; if (g.ask) { const r = askImprint(g, source, pool.map(x => x.i), pk.i, 'a creature card from a graveyard'); pk = pool.find(x => x.i === r) || pk; }
+          let pk = pool[0]; if (g.ask) { const r = askImprint(g, source, pool.map(x => x.i), pk.i, 'a creature card from a graveyard', true); pk = pool.find(x => x.i === r) || pk; }          // mandatory (review #11): askImprint is told 'must', so no "Don't imprint" is offered
           pk.o.graveyard.splice(pk.o.graveyard.indexOf(pk.i), 1); pk.o.exile.push(pk.i); source.imprinted = pk.i; touch(g);
           ev.push({ type: 'note', text: `Imprint: ${source.card.name} exiles ${pk.i.card.name} from ${pk.o === g ? 'your' : "the opponent's"} graveyard`, source }); break;
         } if (f.kind === 'anvil') {          // Semblance Anvil: the nonland card whose type the rest of your spells share most, the cheapest of those
@@ -20649,7 +20649,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // a seated person is asked before each of these (the autopilot's choice is the default, so taking every default plays the autopilot's game)
   // T-086: a seated person chooses the card an imprint ability exiles, from the cards the card's text allows (the caller lists them, in the zone the text names).
   // The autopilot's choice is the default and "Don't imprint" is always offered; a person with no legal card is not asked.
-  function askImprint(g, source, options, def, what) { if (!g.ask || g.dry) return def; if (!options.length) return null; const r = decide(g, { kind: 'imprint', options, def, optional: true, what, source }); return r || null; }
+  function askImprint(g, source, options, def, what, must) { if (!g.ask || g.dry) return def; if (!options.length) return null; const r = decide(g, { kind: 'imprint', options, def, optional: !must, what, source }); return r || null; }
   // ---------- T-145 CT-PZ3: votes (CR 701.38) ----------
   // castVote: each player votes in turn order starting with the caster (o.oppOnly: only the caster's opponents). A seated person is asked
   // (decide kind 'vote'); every other player votes by the card's documented autopilot rule o.auto(voter, g, votesSoFar, ownVotes). In a game
