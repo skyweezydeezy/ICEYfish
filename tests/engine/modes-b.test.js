@@ -2,10 +2,13 @@
 // (== the autopilot's game), Pod (4 players, every opponent) and a bare single table (Practice / goldfish: the same engine path), the effect checked
 // against the Oracle text. Remote ('Play a friend'): see MODES-C. Sections: 1 Praetors (conditional transform), 2 Huatli, 3 the Undercity,
 // 4 Index (synthetic: not in the card database), 5 Portent (the draw waits for the next upkeep).
+const L0 = require('../../tools/engine/lib.js');
+// Index (M13) is not in the card database yet: a synthetic copy with Scryfall's exact Oracle text, put where the helper's find() looks (the real name resolves the same way once fetch-sets adds set m13)
+{ const db = L0.db(); if (!db.byName.get('Index')) db.byName.set('Index', Object.assign({}, db.byName.get('Ponder'), { name: 'Index', mana_cost: '{U}', cmc: 1, type_line: 'Sorcery', oracle_text: 'Look at the top five cards of your library, then put them back in any order.', colors: ['U'], color_identity: ['U'], id: 'synthetic-index', oracle_id: 'synthetic-index', front_oracle: 'Look at the top five cards of your library, then put them back in any order.', set: 'm13', cn: '55' })); }
 const X = require('./ct51-lib.js')(['Sheoldred // The True Scriptures', 'Urabrask // The Great Work', 'Elesh Norn // The Argent Etchings', 'Jin-Gitaxias // The Great Synthesis',
   'Vincent Valentine // Galian Beast', 'Ajani, Nacatl Pariah // Ajani, Nacatl Avenger', 'Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time',
   'Huatli, Poet of Unity // Roar of the Fifth People', 'Safana, Calimport Cutthroat', 'Rilsa Rael, Kingpin', 'Dungeon Delver', 'Tomb of Horrors Adventurer', "Sarevok's Tome",
-  'Portent', 'Lightning Bolt', 'Doom Blade', 'Wrath of God', 'Brainstorm', 'Ponder']);
+  'Runic Armasaur', 'Index', 'Portent', 'Lightning Bolt', 'Doom Blade', 'Wrath of God', 'Brainstorm', 'Ponder']);
 const { G, D, check, putOn, lands, T, duel, cast, inst, seated, bare } = X;
 const pod = () => { const gs = [bare(3), bare(4), bare(5), bare(6)]; G.linkPod(gs); gs.forEach((x, i) => { x.turn = 6 - i; x.opts = Object.assign({}, x.opts, { priority: true, abilityTargets: true }); }); gs[0].activeTurn = true; return gs; };
 const active = (a, b) => { a.activeTurn = true; b.activeTurn = false; };
@@ -94,3 +97,103 @@ T('Ojer Pakpatiq, Deepest Epoch: when it dies it returns tapped and transformed 
   for (const sc of ['duelA', 'duelB', 'pod3']) { const r = run(sc); check('Ojer ' + sc + ': it came back as the Temple, tapped, with three time counters', !!r && r.tapped && r.time === 3, JSON.stringify(r)); }
   check('Ojer Duel seated on defaults: the same', JSON.stringify(run('duelA', true)) === JSON.stringify(run('duelA')), JSON.stringify(run('duelA', true)));
 });
+
+// ---------------- 2 Huatli, Poet of Unity // Roar of the Fifth People ----------------
+T('Huatli: I two 3/3 Dinosaurs, II "creatures you control have {T}: Add {R}, {G} or {W}" (only R/G/W, only mine, only while the Saga stays), III a Dinosaur to hand, IV double strike and trample, then the Saga is sacrificed', () => {
+  const colsOf = (g, q) => [...(G.manaUnits(g).find(u => u.src === q) || { colors: [] }).colors].sort().join('');
+  const run = (sc, pp) => { const { g, rv } = SC[sc](); const h = putOn(g, 'Huatli, Poet of Unity // Roar of the Fifth People'); const mineElf = putOn(g, 'Serra Angel'); lands(g, 5, 'Mountain'); g.library.unshift(inst(g, 'Runic Armasaur')); G.touch(g);
+    const foeElf = rv[0] ? putOn(rv[0], 'Serra Angel') : null; const go = () => G.useAbility(g, h, 0); if (pp) person(g, go); else go();
+    const saga = g.battlefield.find(q => q.card.a.saga), dinos = g.battlefield.filter(q => q.card.name === 'Dinosaur'); const fresh = () => { dinos.forEach(d => { d.sick = false; d.tapped = false; }); if (foeElf) { foeElf.sick = false; foeElf.tapped = false; } G.touch(g); };
+    const s = { sc, g, rv, saga, dinos, hist: [] }; s.hist.push(['I', dinos.length, dinos.map(d => G.powerOf(g, d) + '/' + G.toughnessOf(g, d)).join(), colsOf(g, dinos[0])]);
+    g.turn++; G.beginTurn(g); fresh(); s.hist.push(['II', colsOf(g, dinos[0]), colsOf(g, dinos[1]), colsOf(g, foeElf), colsOf(g, mineElf)]);
+    g.turn++; G.beginTurn(g); fresh(); s.hist.push(['III', g.hand.some(i => i.card.name === 'Runic Armasaur'), colsOf(g, dinos[0])]);
+    g.turn++; G.beginTurn(g); s.hist.push(['IV', dinos.every(d => G.hasKw(g, d, 'double strike') && G.hasKw(g, d, 'trample')), !g.battlefield.includes(saga)]);
+    fresh(); s.hist.push(['after', colsOf(g, dinos[0])]); return s; };
+  for (const sc of ['practice', 'duelA', 'duelB', 'pod0', 'pod3']) { const s = run(sc), H = s.hist; const o = sc + ' ';
+    check('Huatli ' + o + 'chapter I: two 3/3 Dinosaur tokens, no mana yet', H[0][1] === 2 && H[0][2] === '3/3,3/3' && H[0][3] === '', JSON.stringify(H[0]));
+    check('Huatli ' + o + 'chapter II: each Dinosaur and my own Serra Angel tap for exactly R, G or W; an opposing creature does not', H[1][1] === 'GRW' && H[1][2] === 'GRW' && H[1][4] === 'GRW' && H[1][3] === '', JSON.stringify(H[1]));
+    check('Huatli ' + o + 'chapter III: the Saga still gives the mana, and Runic Armasaur (a Dinosaur) is in hand', H[2][1] === true && H[2][2] === 'GRW', JSON.stringify(H[2]));
+    check('Huatli ' + o + 'chapter IV: double strike and trample; the Saga is sacrificed and the mana ability is gone with it', H[3][1] === true && H[3][2] === true && H[4][1] === '', JSON.stringify(H[3]) + JSON.stringify(H[4])); }
+  const au = run('duelA'), pe = run('duelA', true); check('Huatli Duel seated on defaults: the same history as the autopilot', JSON.stringify(pe.hist) === JSON.stringify(au.hist), JSON.stringify(pe.hist));
+  const pp = run('pod0', true); check('Huatli Pod seated on defaults: the same history', JSON.stringify(pp.hist) === JSON.stringify(run('pod0').hist));
+});
+
+// ---------------- 3 the Undercity cards, one by one: Duel (autopilot both seats, seated) and Pod ----------------
+const trs = g => g.battlefield.filter(q => q.card.name === 'Treasure').length;
+T('initiative: one holder at a time in a Duel AND in a Pod (a new holder takes it from whoever had it, not only from the nearest opponent)', () => {
+  const gs = pod(); putOn(gs[1], 'Rilsa Rael, Kingpin'); putOn(gs[3], "Sarevok's Tome"); check('Pod: seat 3 took it from seat 1 (only one holder)', gs.map(x => !!x.initiative).join() === 'false,false,false,true', gs.map(x => !!x.initiative).join());
+  const s = duel(); putOn(s.a, 'Rilsa Rael, Kingpin'); putOn(s.b, 'Tomb of Horrors Adventurer'); check('Duel: the second taker has it, the first does not', !s.a.initiative && s.b.initiative);
+});
+T('Safana, Calimport Cutthroat: end step Treasure only for the initiative holder (3 after a completed dungeon): Duel both seats, seated, Pod', () => {
+  const run = (sc, init, done, pp) => { const { g, rv } = SC[sc](); putOn(g, 'Safana, Calimport Cutthroat'); g.initiative = init; rv.forEach(r => { r.initiative = !init; putOn(r, 'Safana, Calimport Cutthroat'); r.dungeonsDone = 0; }); g.dungeonsDone = done; const go = () => G.endTurn(g); if (pp) person(g, go); else go(); return [trs(g), rv.map(trs).join('')]; };
+  for (const sc of ['practice', 'duelA', 'duelB', 'pod0', 'pod3']) { const e = sc === 'practice' ? '' : '0'.repeat(SC[sc]().rv.length);
+    check('Safana ' + sc + ': initiative: one Treasure; the opponents\' Safanas (no initiative) make none', run(sc, true, 0)[0] === 1 && run(sc, true, 0)[1] === e, run(sc, true, 0));
+    check('Safana ' + sc + ': initiative + a completed dungeon: three Treasures', run(sc, true, 1)[0] === 3, run(sc, true, 1)[0]); check('Safana ' + sc + ': no initiative: none', run(sc, false, 1)[0] === 0, run(sc, false, 1)[0]); }
+  check('Safana Duel/Pod seated on defaults: same Treasures', run('duelA', true, 1, true)[0] === 3 && run('pod0', true, 0, true)[0] === 1);
+});
+T('Rilsa Rael, Kingpin: enters: initiative (Undercity); whenever you attack, the attacking creature gains deathtouch (+5/+0, first strike, menace after a completed dungeon): Duel seat B, seated, Pod seat 3', () => {
+  const run = (sc, done, pp) => { const { g, rv } = SC[sc](); const gs = [g].concat(rv); const r = putOn(g, 'Rilsa Rael, Kingpin'); const took = g.initiative && rv.every(x => !x.initiative); const el = putOn(g, 'Llanowar Elves'); g.dungeonsDone = done; G.touch(g); rv.forEach(G.touch);
+    g.forceAttackers = [el.iid]; g.combatDone = false; let qs = []; const go = () => G.combat(g); const evs = []; if (pp) qs = seated(g, () => undefined, () => { evs.push(...(go() || [])); }); else evs.push(...(go() || [])); g.forceAttackers = null;
+    return { took, dt: !!(el.eotKw && el.eotKw.has('deathtouch')) || evs.some(e => e.text && /deathtouch/.test(e.text)), p5: el.eotP === 5, txt: evs.map(e => e.text || '').join('|'), qs }; };
+  for (const sc of ['duelA', 'duelB', 'pod0', 'pod3']) { const a = run(sc, 0), b = run(sc, 1); check('Rilsa ' + sc + ': takes the initiative as it enters; the attacker gains deathtouch only', a.took && a.dt && !a.p5, a.took + ' ' + a.dt + ' ' + a.p5);
+    check('Rilsa ' + sc + ': after a completed dungeon +5/+0, first strike and menace as well', b.dt && b.p5 && /first strike/.test(b.txt) && /menace/.test(b.txt), b.txt.slice(0, 200)); }
+  const au = run('duelB', 1), pe = run('duelB', 1, true); check('Rilsa Duel seated on defaults: the same result as the autopilot (the target is a legal attacker)', pe.p5 === au.p5 && pe.dt === au.dt && pe.qs.filter(q => q.d.kind === 'target').every(q => (q.d.options || []).every(o => !o.card || o.card.name === 'Llanowar Elves' || o.card.name === 'Rilsa Rael, Kingpin')), pe.qs.map(q => q.d.kind));
+});
+T('Dungeon Delver: only the owner\'s commander creatures make THEIR dungeon\'s room abilities trigger twice (never the opponents\' dungeons) in a Duel and a Pod', () => {
+  const run = (sc, delver, cmdr, who) => { const { g, rv } = SC[sc](); const gs = [g].concat(rv), x = gs[who || 0]; x.initiative = false; const el = putOn(x, 'Llanowar Elves'); if (cmdr) el.card = Object.assign({}, el.card, { commander: true }); if (delver) putOn(x, 'Dungeon Delver');
+    gs.forEach(y => { if (y !== x) { putOn(y, 'Llanowar Elves'); } }); x.dun = { name: 'Lost Mine of Phandelver', room: 0 }; G.ventureDungeon(x, [], null); return x.battlefield.filter(q => q.card.name === 'Goblin').length; };
+  for (const sc of ['duelA', 'duelB', 'pod0', 'pod3']) { const who = sc === 'duelB' ? 1 : sc === 'pod3' ? 3 : 0; check('Delver ' + sc + ': Background + commander creature: two Goblins; either alone: one', run(sc, true, true, who) === 2 && run(sc, true, false, who) === 1 && run(sc, false, true, who) === 1, run(sc, true, true, who) + ' ' + run(sc, true, false, who) + ' ' + run(sc, false, true, who)); }
+  const { g, rv } = SC.pod0(); putOn(g, 'Dungeon Delver'); const el = putOn(g, 'Llanowar Elves'); el.card = Object.assign({}, el.card, { commander: true }); rv[1].dun = { name: 'Lost Mine of Phandelver', room: 0 }; G.ventureDungeon(rv[1], [], null); check('Delver Pod: my Delver does not double an opponent\'s room', rv[1].battlefield.filter(q => q.card.name === 'Goblin').length === 1, rv[1].battlefield.filter(q => q.card.name === 'Goblin').length);
+});
+T('Tomb of Horrors Adventurer: enters: initiative; the second spell each turn is copied (twice after a completed dungeon): Duel seat B (total damage to me), seated, Pod (total across the table)', () => {
+  const run = (sc, done, pp) => { const { g, rv } = SC[sc](); const gs = [g].concat(rv); putOn(g, 'Tomb of Horrors Adventurer'); g.dungeonsDone = done; lands(g, 6, 'Mountain'); g.hand.push(inst(g, 'Lightning Bolt'), inst(g, 'Lightning Bolt'), inst(g, 'Lightning Bolt')); const l0 = gs.map(x => x.life), bolt = () => g.hand.find(i => i.card.name === 'Lightning Bolt'); let qs = [];
+    const go = () => { G.castCard(g, bolt()); G.castCard(g, bolt()); }; if (pp) qs = seated(g, () => undefined, go); else go(); return { lost: Math.max(...gs.slice(1).map((x, i) => l0[i + 1] - x.life)), init: g.initiative, qs }; };          // the most any one opponent lost (a Pod's non-combat damage to a face reaches every opponent in this engine: reported to MAIN, not changed here)
+  for (const sc of ['duelA', 'duelB', 'pod0', 'pod3']) { const a = run(sc, 0), b = run(sc, 1); check('Tomb of Horrors ' + sc + ': Bolt #1 (3) + Bolt #2 (3) + one copy (3) = 9 damage in all, initiative taken', a.lost === 9 && a.init, a.lost + ' ' + a.init); check('Tomb of Horrors ' + sc + ': completed dungeon: two copies = 12 damage', b.lost === 12, b.lost); }
+  const au = run('duelA', 0), pe = run('duelA', 0, true); check('Tomb of Horrors Duel seated on defaults: 9 damage as the autopilot, a person was asked about new targets or took the defaults', pe.lost === au.lost, pe.lost + ' ' + pe.qs.map(q => q.d.kind));
+});
+T("Sarevok's Tome: enters: initiative; {T}: {C} ({C}{C} with the initiative); {3},{T}: cast the first nonland card free, only after a completed dungeon: Duel seat B, Pod", () => {
+  const mana = (g, init) => { const t = putOn(g, "Sarevok's Tome"); g.initiative = init; G.touch(g); return [...G.manaUnits(g)].filter(u => u.src === t).reduce((n, u) => n + (u.amount || 1), 0); };
+  for (const sc of ['practice', 'duelB', 'pod3']) { const { g } = SC[sc](); const t = putOn(g, "Sarevok's Tome"); check("Tome " + sc + ': taking the initiative as it enters', !!g.initiative); G.touch(g); const u2 = G.manaUnits(g).filter(u => u.src === t).reduce((n, u) => n + (u.amount || 1), 0); g.initiative = false; G.touch(g); const u1 = G.manaUnits(g).filter(u => u.src === t).reduce((n, u) => n + (u.amount || 1), 0); check("Tome " + sc + ': {C}{C} with the initiative, {C} without', u2 === 2 && u1 === 1, u2 + ' ' + u1); }
+  const cast = (sc, done) => { const { g, rv } = SC[sc](); const gs = [g].concat(rv); putOn(g, "Sarevok's Tome"); g.dungeonsDone = done; g.library = [inst(g, 'Island'), inst(g, 'Lightning Bolt')].concat(g.library); lands(g, 3, 'Mountain'); g.initiative = false; const l0 = gs.map(x => x.life); G.useAbilities(g); return Math.max(...gs.slice(1).map((x, i) => l0[i + 1] - x.life)); };
+  for (const sc of ['duelA', 'duelB', 'pod0', 'pod3']) check("Tome " + sc + ': no dungeon: nothing; a completed dungeon: the Island is skipped and Lightning Bolt (3) is cast free', cast(sc, 0) === 0 && cast(sc, 1) === 3, cast(sc, 0) + ' ' + cast(sc, 1));
+});
+T('Veils of Fear / Sandfall Cell (Tomb of Annihilation rooms): EACH player loses 2 life unless they discard a card / sacrifice an artifact, creature or land; every player decides for themselves, a seated one on their own seat (Pod)', () => {
+  const mk = (idx, setup) => { const gs = pod(); const a = gs[0]; a.dun = { name: 'Tomb of Annihilation', room: idx }; const qs = gs.map(() => []); gs.forEach((x, i) => { x.hand = [inst(x, 'Wrath of God'), inst(x, 'Island')]; x.battlefield = []; putOn(x, 'Mountain'); putOn(x, 'Llanowar Elves'); }); setup(gs, qs); const l0 = gs.map(x => x.life); G.ventureDungeon(a, [], null); return { gs, qs, lost: gs.map((x, i) => l0[i] - x.life) }; };
+  const seat = (g, qs, pay) => { g.ask = (gg, d) => { qs.push(d.kind + ':' + (d.why || '')); return d.kind === 'protect' ? (pay ? d.options[0] : null) : undefined; }; };
+  let r = mk(0, (gs, qs) => { seat(gs[1], qs[1], true); seat(gs[3], qs[3], false); });
+  check('Veils of Fear Pod: the seated seats 1 and 3 were asked on their own seat; seat 2 (autopilot) and seat 0 were not', r.qs[1].some(q => /discard a card or lose 2 life/.test(q)) && r.qs[3].some(q => /discard a card or lose 2 life/.test(q)) && r.qs[2].length === 0, JSON.stringify(r.qs));
+  check('Veils of Fear Pod: seat 1 discarded (no life lost, one card gone), seat 3 declined (lost 2, keeps both), the autopilot seat 2 does not throw a good card away (loses 2)', r.lost[1] === 0 && r.gs[1].hand.length === 1 && r.lost[3] === 2 && r.gs[3].hand.length === 2 && r.lost[2] === 2 && r.gs[2].hand.length === 2, r.lost + ' hands ' + r.gs.map(x => x.hand.length));
+  r = mk(1, (gs, qs) => { seat(gs[1], qs[1], true); seat(gs[3], qs[3], false); });
+  check('Sandfall Cell Pod: seat 1 sacrificed something instead of 2 life, seat 3 declined (lost 2), seat 2 (autopilot) kept its board or paid cheaply, seat 1 was asked on its own seat', r.lost[1] === 0 && r.gs[1].battlefield.length === 1 && r.lost[3] === 2 && r.gs[3].battlefield.length === 2 && r.qs[1].some(q => /sacrifice/i.test(q)) && r.qs[3].some(q => /sacrifice/i.test(q)), r.lost + ' bf ' + r.gs.map(x => x.battlefield.length) + ' ' + JSON.stringify(r.qs));
+  r = mk(1, () => { }); check('Sandfall Cell Pod, all autopilot: nobody is asked; every player resolves for themselves (no one loses more than 2)', r.lost.every(x => x <= 2), r.lost);
+  const d = duel(); d.a.dun = { name: 'Tomb of Annihilation', room: 0 }; d.b.hand = [inst(d.b, 'Wrath of God'), inst(d.b, 'Island')]; d.a.hand = []; const q2 = []; d.b.ask = (gg, dd) => { q2.push(dd.kind); return dd.kind === 'protect' ? null : undefined; }; const l0 = d.b.life; G.ventureDungeon(d.a, [], null);
+  check('Veils of Fear Duel: the seated opponent (not the venturer) is the one asked, and the autopilot venturer pays for itself', q2.includes('protect') && l0 - d.b.life === 2, q2.join());
+});
+
+// ---------------- 4 Index (synthetic, Oracle text from Scryfall: "Look at the top five cards of your library, then put them back in any order.") ----------------
+const fiveOf = g => ['Serra Angel', 'Mountain', 'Llanowar Elves', 'Wurmcoil Engine', 'Sol Ring'].map(n => inst(g, n));
+T('Index: reads as "arrange the top five of your library" (no draw, no shuffle, no target) and plays so in Practice, Duel (both seats), Duel seated and Pod', () => {
+  const a = X.by('Index').a; check('Index analyses as one arrange effect of five cards, every line ok', a.spellFx.length === 1 && a.spellFx[0].type === 'arrange' && a.spellFx[0].n === 5 && !a.spellFx[0].target && !a.spellFx[0].shuffle && a.coverage.every(l => l.status === 'ok'), JSON.stringify(a.spellFx));
+  const run = (sc, pp, order) => { const { g, rv } = SC[sc](); lands(g, 1, 'Island'); g.library = fiveOf(g).concat(g.library.slice(5)); g.hand = [inst(g, 'Index')]; const all = [g].concat(rv), lib0 = rv.map(r => r.library.map(i => i.iid).join()), n0 = g.library.length; let qs = [];
+    const go = () => G.castCard(g, g.hand[0]); if (pp) qs = seated(g, (d, q) => (d.kind === 'arrange' && order ? d.options.slice().sort((x, y) => order.indexOf(x.card.name) - order.indexOf(y.card.name)) : undefined), go); else go();
+    return { g, qs, same: rv.every((r, i) => r.library.map(i2 => i2.iid).join() === lib0[i]), top: g.library.slice(0, 5).map(i => i.card.name), n: g.library.length === n0 && g.hand.length === 0, cast: g.graveyard.some(i => i.card.name === 'Index') }; };
+  for (const sc of ['practice', 'duelA', 'duelB', 'pod0', 'pod3']) { const r = run(sc); check('Index ' + sc + ': the five cards are back on top (same five), nothing drawn, only my library touched, Index in the graveyard', r.cast && r.n && r.same && r.top.slice().sort().join() === ['Serra Angel', 'Mountain', 'Llanowar Elves', 'Wurmcoil Engine', 'Sol Ring'].sort().join(), r.top.join()); }
+  const au = run('duelA'), pe = run('duelA', true); check('Index Duel seated on defaults: asked once for the order of five cards (no player question), the same order as the autopilot', pe.top.join() === au.top.join() && pe.qs.filter(q => q.d.kind === 'arrange').length === 1 && pe.qs.find(q => q.d.kind === 'arrange').d.options.length === 5 && !pe.qs.some(q => q.d.kind === 'player'), pe.qs.map(q => q.d.kind + ':' + (q.d.options || []).length));
+  const want = ['Sol Ring', 'Wurmcoil Engine', 'Mountain', 'Llanowar Elves', 'Serra Angel']; const ch = run('pod3', true, want); check('Index Pod seated: the order the person chose is the order of the library', ch.top.join() === want.join(), ch.top.join());
+});
+
+// ---------------- 5 Portent: "Draw a card at the beginning of the next turn's upkeep" ----------------
+T('Portent: nothing is drawn when it is cast; the caster draws exactly one extra card at the next turn\'s upkeep (Practice, Duel both seats, seated, Pod; aimed at an opponent\'s library too)', () => {
+  const run = (sc, pp, ans) => { const { g, rv } = SC[sc](); lands(g, 2, 'Island'); g.hand = [inst(g, 'Portent')]; const all = [g].concat(rv); const nxt = rv[0] || g; const ctl = (() => { const c = SC[sc](); return null; })();
+    const h0 = g.hand.length - 1, l0 = g.library.length; let qs = []; const go = () => G.castCard(g, g.hand[0]); if (pp) qs = seated(g, ans || (() => undefined), go); else go();
+    const atCast = { hand: g.hand.length - h0, lib: g.library.length - l0, pending: g.pendingDrawMust || 0 };
+    // the next turn begins (the next player's, or mine in Practice): the draw is made at its upkeep, before that player's own draw step
+    const hb = g.hand.length, lb = g.library.length; const w = rv[0] || g; w.turn++; G.beginTurn(w); const ctrlHand = g.hand.length - hb, ctrlLib = lb - g.library.length;
+    return { atCast, drawn: ctrlHand, libDrop: ctrlLib, qs, g, rv, again: (() => { const h2 = g.hand.length; w.turn++; G.beginTurn(w); return g.hand.length - h2; })() }; };
+  for (const sc of ['practice', 'duelA', 'duelB', 'pod0', 'pod3']) { const r = run(sc); const own = sc === 'practice' ? 1 : 0;
+    check('Portent ' + sc + ': at the cast no card is drawn (hand and library unchanged) and a draw is waiting', r.atCast.hand === 0 && r.atCast.lib === 0 && r.atCast.pending === 1, JSON.stringify(r.atCast));
+    check('Portent ' + sc + ': at the next upkeep the caster draws exactly one card (' + (own ? 'plus the draw step of that turn' : 'on another player\'s turn') + '), and it is not drawn again the turn after', own ? (r.drawn === 2 && r.again === 1) : (r.drawn === 1 && r.again === 0), r.drawn + ' then ' + r.again); }
+  const au = run('duelA'), pe = run('duelA', true); check('Portent Duel seated on defaults: same hand and library as the autopilot at the cast and at the upkeep', JSON.stringify(pe.atCast) === JSON.stringify(au.atCast) && pe.drawn === au.drawn && pe.g.hand.length === au.g.hand.length, JSON.stringify(pe.atCast) + ' ' + pe.drawn);
+  const aim = run('pod0', true, (d, q) => d.kind === 'player' ? d.options.find(o => o !== d.options[0]) || d.options[0] : (d.kind === 'may' ? 'no' : undefined)); check('Portent Pod seated, aimed at ANOTHER player\'s library: the caster (not that player) still draws at the next upkeep', aim.atCast.hand === 0 && aim.drawn === 1 && aim.qs.some(q => q.d.kind === 'player'), JSON.stringify(aim.atCast) + ' ' + aim.drawn);
+});
+X.done();

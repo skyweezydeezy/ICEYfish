@@ -10908,9 +10908,10 @@
           if (c) { g.graveyard.splice(g.graveyard.indexOf(c), 1); if (c.card.a.mv <= (g.experience || 0)) { const np = enterWithTriggers(g, c, {}, ev); ev.push({ type: 'rampLand', inst: c, perm: np, source }); } else g.hand.push(c); ev.push({ type: 'note', text: `${c.card.name} comes back (${c.card.a.mv <= (g.experience || 0) ? 'to the battlefield' : 'to hand'})`, source }); }
           break;
         }
-        case 'monarch': g.monarch = true; if (g.opp) g.opp.monarch = false; ev.push({ type: 'note', text: 'You become the monarch', source }); break;
+        case 'monarch': g.monarch = true; for (const o of otherPlayers(g)) o.monarch = false; if (g.opp) g.opp.monarch = false; ev.push({ type: 'note', text: 'You become the monarch', source }); break;
         case 'venture': ventureDungeon(g, ev, source); break;          // ENG-DUNGEON
-        case 'initiative': g.initiative = true; if (g.opp) g.opp.initiative = false; ev.push({ type: 'note', text: 'You take the initiative', source }); venture(g, ev, source); break;
+        case 'initiative': g.initiative = true; for (const o of otherPlayers(g)) o.initiative = false; if (g.opp) g.opp.initiative = false;          // MODES-B: one holder in a Pod too
+           ev.push({ type: 'note', text: 'You take the initiative', source }); venture(g, ev, source); break;
         case 'discardOrSacLand': {          // Highway Robbery: "you may discard a card or sacrifice a land. If you do, ..." (the autopilot discards its worst card, else gives up a land only with six or more)
           const hand = g.hand.filter(i => i !== g._casting), lands = g.battlefield.filter(q => q.asLand && !q.phased && !q.token);
           const worst = hand.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y))[0], landOk = lands.length >= 6;
