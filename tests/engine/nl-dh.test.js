@@ -283,4 +283,18 @@ T('Eiganjo Castle: a person activates it on a chosen legendary creature; Fury\'s
 T('Eiganjo Castle: an unused shield ends with the turn', () => {
   const s = duel(); s.a.activeTurn = true; lands(s.a, 1, 'Plains'); const ec = putOn(s.a, 'Eiganjo Castle'); const gix = putOn(s.a, 'Gix, Yawgmoth Praetor'); const m = G.abilityMenu(s.a, ec), k = m.findIndex(x => /prevent the next 2 damage/i.test(x.label)); G.useAbility(s.a, ec, k); check('shield set', gix.shield === 2); G.endTurn(s.a); check('cleared at end of turn', !gix.shield, String(gix.shield));
 });
+
+// ---- Gix, Yawgmoth Praetor ({4}{B}{B}{B}, discard X: exile their top X; I may play lands / cast spells from among them without paying)
+T('Gix: a person chooses X and the cards to discard; their top X are exiled and I may cast the spells free and play the lands (no time limit)', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 7, 'Swamp'); const gx = putOn(s.a, 'Gix, Yawgmoth Praetor'); const dis = [inst(s.a, 'Giant Growth'), inst(s.a, 'Giant Growth'), inst(s.a, 'Mind Stone')]; s.a.hand.push(...dis);
+  const top = [inst(s.b, 'Lightning Bolt'), inst(s.b, 'Island')]; s.b.library.unshift(...top); const lib0 = s.b.library.length; const m = G.abilityMenu(s.a, gx), k = m.findIndex(x => /exile the top/i.test(x.label)); check('the ability is on the menu and usable with 7 mana', k >= 0 && m[k].ok !== false, m.map(x => x.label + ':' + x.ok).join('|'));
+  const qs = []; seated(s.a, (d) => { qs.push(d.kind); return d.kind === 'x' ? d.options.find(o => o === 2) : d.kind === 'discard' ? d.options.filter(o => o.card.name === 'Giant Growth') : undefined; }, () => G.useAbility(s.a, gx, k));
+  check('X=2: two Giant Growths discarded (cost), their top two cards left the library', s.a.graveyard.filter(i => i.card.name === 'Giant Growth').length === 2 && s.b.library.length === lib0 - 2 && qs.includes('x'), 'q ' + qs.join() + ' gy ' + s.a.graveyard.length + ' lib ' + (lib0 - s.b.library.length));
+  check('Lightning Bolt and the Island are mine to play (from exile, free)', s.a.hand.some(i => i === top[0]) && s.a.hand.some(i => i === top[1]) && top[0].freeCast && top[0].temp > s.a.turn + 100, JSON.stringify([top[0].temp, top[0].freeCast, s.a.turn]));
+  const l0 = s.b.life; lands(s.a, 0, 'Swamp'); G.castCard(s.a, top[0]); check('I cast their Lightning Bolt without paying: 3 damage', s.b.life === l0 - 3, 'life ' + s.b.life);
+});
+T('Gix (autopilot): discards its least useful cards at 7 mana and plays their top cards free', () => {
+  const s = duel(); s.a.activeTurn = true; s.a.combatDone = false; lands(s.a, 7, 'Swamp'); putOn(s.a, 'Gix, Yawgmoth Praetor'); for (let k = 0; k < 3; k++) s.a.hand.push(inst(s.a, 'Giant Growth')); const lib0 = s.b.library.length; G.castPhase(s.a);
+  check('the autopilot used Gix: their library lost cards and my graveyard gained the discards', s.b.library.length < lib0 && s.a.graveyard.length >= 2, 'lib ' + (lib0 - s.b.library.length) + ' gy ' + s.a.graveyard.length);
+});
 X.done();
