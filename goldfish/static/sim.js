@@ -6428,6 +6428,7 @@
   // triggers fire with its power (Rapacious Guest).
   function leavePerm(g, p, ev, dest) {
     if (!g.battlefield.includes(p)) return;
+    if (p._sacVeto) { p._sacVeto = false; return; }          // ROBUST9: sacEvent found it can't be sacrificed (cantSac / noSacTurn): it stays
     if (p.exileLeave && dest !== 'exile' && !p.token) dest = 'exile';          // From the Catacombs: exiled instead of going anywhere else
     if (dest === 'exile' && !p.token && !g.dry) g.tc2BfExile = true;          // Ketramose: a card put into exile from the battlefield
     if (p.card.a.cantLose && !g.dry) { try { return leavePerm0(g, p, ev, dest); } finally { if (!cantLose(g)) { if (g.opp && g.life <= 0) loseGame(g, ev || [], 'life'); else if (otherPlayers(g).some(o => (o.poisonDealt || 0) >= 10 && o.opp === g)) loseGame(g, ev || [], 'poison'); } } }          // Platinum Angel gone: a player at 0 life (or ten poison) loses now
@@ -6967,13 +6968,14 @@
     for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'discipleVault') ? x.battlefield.filter(y => y.card.a.discipleVault) : [])) damageOpp(x, 1, ev || [], q, false, true); }          // Disciple of the Vault
   // a sacrifice (CR 701.21): the "whenever you sacrifice" triggers see it while the permanent is still there, then it leaves the battlefield
   function sacBarred(g, q) { return !!(q.card.a.cantSac || (q.noSacTurn != null && q.noSacTurn === turnSeq(g))); }          // BUNDLE307: Alexios (cantSac) and Slicer (noSacTurn = this turn) can't be sacrificed; every pool that picks a victim checks it
-  function sacPerm(g, p, ev, dest) { if (p.noSacTurn != null && p.noSacTurn === turnSeq(g)) { (ev || []).push({ type: 'note', text: `${p.card.name} can't be sacrificed this turn`, source: p }); return null; } sacEvent(g, p, ev || []); return leavePerm(g, p, ev, dest); }          // Slicer, Hired Muscle: "can't be sacrificed this turn" (control cost paid elsewhere does not check this)
+  function sacOk(g, arr) { return arr.filter(q => !sacBarred(g, q)); }          // ROBUST9: the one filter every sacrifice pool goes through
+  function sacPerm(g, p, ev, dest) { if (sacBarred(g, p)) { (ev || []).push({ type: 'note', text: `${p.card.name} can't be sacrificed this turn`, source: p }); return null; } sacEvent(g, p, ev || []); return leavePerm(g, p, ev, dest); }          // Slicer, Hired Muscle: "can't be sacrificed this turn" (control cost paid elsewhere does not check this)
   // Jaws, Relentless Predator: a noncreature artifact (any player's) is sacrificed or destroyed: 1 damage to each opponent of every player who controls a Jaws
   function jawsPing(g, perm, ev) {
     if (g.dry || !perm || !perm.card || !perm.card.a.isArtifact || isCreaturePerm(perm) || !bothSides(g).some(q => q.card.a.tc2Jaws)) return;
     for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'tc2Jaws') ? x.battlefield.filter(y => y.card.a.tc2Jaws && !y.phased) : NONE)) { ev.push({ type: 'note', text: `${q.card.name}: ${perm.card.name} ${perm._sacrificing ? 'was sacrificed' : 'was destroyed'}: 1 damage to each opponent`, source: q }); damageOpp(x, 1, ev, q); }
   }
-  function sacEvent(g, perm, ev) { if (g.dry) return; perm._sacrificing = true; jawsPing(g, perm, ev); artYard(g, perm, ev);          // the permanent is already gone as the "whenever you sacrifice" triggers choose targets (targetable)
+  function sacEvent(g, perm, ev) { if (sacBarred(g, perm)) { perm._sacVeto = true; return; } if (g.dry) return; perm._sacrificing = true; jawsPing(g, perm, ev); artYard(g, perm, ev);          // the permanent is already gone as the "whenever you sacrifice" triggers choose targets (targetable)
     if (tableHas(g, 'riveteers') && isCreaturePerm(perm) && g.battlefield.includes(perm)) for (const q of g.battlefield) if (q.card.a.riveteers && q.rivTurn !== g.turn && gyTarget0(g, (perm.card.a.mv || 0) - 1)) { q.rivTurn = g.turn; applyEffects(g, [{ type: 'reanimate', from: 'own', zombie: false, maxMv: (perm.card.a.mv || 0) - 1, tapped: true }], q, ev || [], null); break; }          // rules batch 65: Riveteers Ascendancy, once a turn
     for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'carmen') ? x.battlefield.filter(y => y.card.a.carmen && y !== perm) : [])) { addCounters(x, q, '+1/+1', 1, ev || [], q); gainLife(x, 1, ev || [], q); } if (perm.token && /^Food$/.test(perm.card.name || '')) for (const q of (tableHas(g, 'camellia') ? g.battlefield.filter(x => x.card.a.camellia) : [])) createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['G'], subtypes: ['Squirrel'], keywords: [], artifact: false, name: 'Squirrel' }, 1, ev || [], q); if (g.opp && !perm.token && perm.inst) betrayQueue(g, perm.inst, false); for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) { if (t.kinds.includes('anySac') && !(t.another && q === perm)) fire(g, t, q, ev, perm); if (t.kinds.includes('artifactSac') && artOn(g, perm) && q !== perm) fire(g, t, q, ev, perm); }
     for (const o of otherPlayers(g)) for (const q of (tableHas(o, 'anyPlayerSac') ? o.battlefield.slice() : NONE)) for (const t of q.card.a.triggers) if (t.anyPlayer && t.kinds.includes('anySac')) fire(o, t, q, ev, perm); }          // "whenever a player sacrifices": the other players' sacrifices too (Mayhem Devil)
@@ -7266,11 +7268,11 @@
         if (s.card.a.deathrite) { const y = g.graveyard.some(i => i.card.a.isLand) ? g : (g.opp && g.opp.graveyard.some(i => i.card.a.isLand) ? g.opp : null); if (y) { const l = y.graveyard.find(i => i.card.a.isLand); y.graveyard.splice(y.graveyard.indexOf(l), 1); y.exile.push(l); } }
         if (s.card.a.exertHaste) s.exertUsed = g.turn;
       }   // unused mana from a multi-mana source floats
-      if (s.card && s.card.a && s.card.a.led) {                                                       // Lion's Eye Diamond: sacrificed, and the hand (but the spell being cast) is discarded
+      if (s.card && s.card.a && s.card.a.led && !sacBarred(g, s)) {                                                       // Lion's Eye Diamond: sacrificed, and the hand (but the spell being cast) is discarded
         sacEvent(g, s, []); removePerm(g, s); if (s.inst) g.graveyard.push(s.inst);
         for (const c of g.hand.filter(h => h !== g._casting)) { g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); yardIn(g, [], c, false); }
       }
-      if (s.sacMana) { sacEvent(g, s, []); removePerm(g, s); if (s.token && /Treasure/.test(s.card.name || '')) for (const q of (tableHas(g, 'statics.treasureSacPump') ? g.battlefield : NONE)) if (q.card.a.statics.treasureSacPump) q.eotP = (q.eotP || 0) + 1; }
+      if (s.sacMana && !sacBarred(g, s)) { sacEvent(g, s, []); removePerm(g, s); if (s.token && /Treasure/.test(s.card.name || '')) for (const q of (tableHas(g, 'statics.treasureSacPump') ? g.battlefield : NONE)) if (q.card.a.statics.treasureSacPump) q.eotP = (q.eotP || 0) + 1; }
     });
     g.floating = g.floating.filter(u => !usedFloat.has(u)).concat(leftovers);
     const sp0 = g.spentThisTurn || 0; g.spentThisTurn = sp0 + idx.length;
@@ -8171,7 +8173,7 @@
         const np = enterWithTriggers(g, { iid: g.nextIid++, card: i.card }, { token: true }, ev); np.token = true; np.sick = false; np.sacEnd = true;
         ev.push({ type: 'note', text: `Encore: a token copy of ${i.card.name} attacks this turn` }); return true;
       }
-      if (a.worldBreaker && landsOn >= 9 && canPay(a.worldBreaker, units())) { const l = g.battlefield.filter(q => q.asLand).sort((x, y) => (y.tapped ? 1 : 0) - (x.tapped ? 1 : 0))[0]; if (l && pay(g, a.worldBreaker) != null) { sacPerm(g, l, ev); flushLeaves(g, ev); stackRun(g, i, 'Sacrifice a land: Return this card from your graveyard to your hand.', ev, e => { const gi = g.graveyard.indexOf(i); if (gi >= 0) { g.graveyard.splice(gi, 1); g.hand.push(i); } }); ev.push({ type: 'note', text: `${i.card.name} returns from the graveyard to your hand (sacrificed ${l.card.name})` }); return true; } }
+      if (a.worldBreaker && landsOn >= 9 && canPay(a.worldBreaker, units())) { const l = g.battlefield.filter(q => q.asLand && !sacBarred(g, q)).sort((x, y) => (y.tapped ? 1 : 0) - (x.tapped ? 1 : 0))[0]; if (l && pay(g, a.worldBreaker) != null) { sacPerm(g, l, ev); flushLeaves(g, ev); stackRun(g, i, 'Sacrifice a land: Return this card from your graveyard to your hand.', ev, e => { const gi = g.graveyard.indexOf(i); if (gi >= 0) { g.graveyard.splice(gi, 1); g.hand.push(i); } }); ev.push({ type: 'note', text: `${i.card.name} returns from the graveyard to your hand (sacrificed ${l.card.name})` }); return true; } }
     }
     for (const p of g.battlefield.slice()) {
       const a = p.card.a;
@@ -8466,7 +8468,7 @@
         if (t && (t.card.a.mv || 0) >= 3 && payFor(p, a.nyxReturn, false)) { leavePerm(g, p, ev, 'exile'); flushLeaves(g, ev); stackRun(g, p, 'Exile ~: Return target card from your graveyard to your hand.', ev, e => { const gi = g.graveyard.indexOf(t); if (gi >= 0) { g.graveyard.splice(gi, 1); g.hand.push(t); } }); note(p, `exiled to return ${t.card.name}`); return true; }
       }
       if (a.fling && g.killTurn == null) {                                                                       // Jarad: sacrifice creatures for their power when that finishes the game
-        const per = actCost(g, p, a.fling), tot = per.generic + per.pips.length, cs = g.battlefield.filter(q => q !== p && isCreaturePerm(q)).sort((x, y) => powerOf(g, y) - powerOf(g, x));
+        const per = actCost(g, p, a.fling), tot = per.generic + per.pips.length, cs = g.battlefield.filter(q => q !== p && isCreaturePerm(q) && !sacBarred(g, q)).sort((x, y) => powerOf(g, y) - powerOf(g, x));
         let sum = 0, k = 0; for (const c of cs) { if (tot * (k + 1) > units().length) break; sum += Math.max(0, powerOf(g, c)); k++; }
         if (k && sum >= oppLifeLeft(g)) { for (const c of cs.slice(0, k)) { if (g.killTurn != null || !payFor(p, a.fling, false)) break; const pw = Math.max(0, powerOf(g, c)); sacEvent(g, c, ev); leavePerm(g, c, ev); damageOpp(g, pw, ev, p); } flushLeaves(g, ev); note(p, 'sacrificed creatures for their power'); return true; }
       }
@@ -8487,7 +8489,7 @@
         if (payFor(p, { generic: 2, pips: [], x: 0 }, true)) { sacPerm(g, p, ev); flushLeaves(g, ev); stackRun(g, p, '{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.', ev, e => { const l = g.library.find(i => i.card.a.isLand && /\bBasic\b/.test(i.card.type_line || '')); if (!l) return; g.library.splice(g.library.indexOf(l), 1); shuffle(g.library, g.rnd); enterWithTriggers(g, l, { tapped: true }, e); e.push({ type: 'note', text: `Lander: ${l.card.name} onto the battlefield tapped` }); }); return true; }
       }
       if (a.sacPing && g.battlefield.includes(p)) {                                                           // Siege-Gang Commander: Goblins become damage when that ends the game
-        const gob = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, a.sacPing.filter) && q !== p).concat([p]).filter(q => matchesFilter(q.card, a.sacPing.filter));
+        const gob = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, a.sacPing.filter) && q !== p && !sacBarred(g, q)).concat(sacBarred(g, p) ? [] : [p]).filter(q => matchesFilter(q.card, a.sacPing.filter));
         const per = actCost(g, p, a.sacPing.cost), tot = per.generic + per.pips.length, k = Math.min(gob.length, tot ? Math.floor(units().length / tot) : gob.length);
         if (k > 0 && k * a.sacPing.n >= oppLifeLeft(g) && g.killTurn == null) {
           let done = 0; for (const v of gob.slice(0, k)) { if (g.killTurn != null || matchOver(g) || !canPay(per, units()) || pay(g, per) == null) break; sacEvent(g, v, ev); leavePerm(g, v, ev); damageOpp(g, a.sacPing.n, ev, p, true); done++; }
@@ -9175,7 +9177,7 @@
           doRemoval(g, Object.assign({}, f, { yardCost: false }), source, ev); break;
         } else if (g.opp && f.sacCreature) {          // T-139: Grist -2: "You may sacrifice a creature. When you do, destroy target creature or planeswalker."
           if (lockRec) break;          // ENG-SAC3: the sacrifice is not a target: nothing happens while targets are being locked (the reflexive trigger chooses its target after the sacrifice)
-          const vs = g.battlefield.filter(q => isCreaturePerm(q) && q !== source && !q.phased).sort((x, y) => creatureValue(g, x) - creatureValue(g, y)); let v = vs[0];
+          const vs = g.battlefield.filter(q => isCreaturePerm(q) && q !== source && !q.phased && !sacBarred(g, q)).sort((x, y) => creatureValue(g, x) - creatureValue(g, y)); let v = vs[0];
           const tg = g.opp.battlefield.filter(q => (isCreaturePerm(q) || q.card.a.isPlaneswalker) && targetable(g.opp, q)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0];
           if (!v || !tg || (!g.ask && threat(g.opp, g, tg) < 3) || (g.ask && !askUse(g, `sacrifice ${v.card.name}: destroy ${tg.card.name}`, source ? source.card.name : 'Grist', source, v))) break;
           if (g.ask && !g.dry && vs.length > 1) v = decide(g, { kind: 'sacrifice', options: vs.slice(), def: v, ability: source ? source.card.name : 'Grist', optional: false, source }) || v;
@@ -9185,7 +9187,7 @@
         case 'bounce': if (g.opp) { if (f.chain === 'vapor' && !g.dry && !lockRec) chainCopy(g, f, source, ev, 0, g, 'Chain of Vapor'); else { g._noSame = !!f.noSame; try { doBounce(g, f, source, ev); } finally { g._noSame = false; } } } break;
         case 'edict': if (f.greatest) {          // Shadowgrange Archfiend: each opponent sacrifices the creature with the greatest power among those they control; you gain life equal to the greatest power sacrificed
           let best = 0;
-          for (const o of otherPlayers(g)) { const v = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased).sort((x, y) => powerOf(o, y) - powerOf(o, x))[0]; if (!v) continue; const pw = Math.max(0, powerOf(o, v)); best = Math.max(best, pw); ev.push({ type: 'note', text: `The other player sacrifices ${v.card.name} (power ${pw})`, source }); sacEvent(o, v, ev); leavePerm(o, v, ev); flushLeaves(o, ev); }
+          for (const o of otherPlayers(g)) { const v = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !sacBarred(o, q)).sort((x, y) => powerOf(o, y) - powerOf(o, x))[0]; if (!v) continue; const pw = Math.max(0, powerOf(o, v)); best = Math.max(best, pw); ev.push({ type: 'note', text: `The other player sacrifices ${v.card.name} (power ${pw})`, source }); sacEvent(o, v, ev); leavePerm(o, v, ev); flushLeaves(o, ev); }
           if (best > 0) gainLife(g, best, ev, source); break; }
         if (f.each || (f.n || 1) > 1) { for (const o of (f.each ? otherPlayers(g) : g.opp ? [g.opp] : [])) for (let k = 0; k < (f.n || 1); k++) { const pl = edictPool(g, o, f); let v = pl[0]; if (!v) break; if (pl.length > 1 && o.ask && !o.dry) v = decide(o, { kind: 'sacrifice', options: pl.slice(), def: v, by: g, source }) || v; ev.push({ type: 'note', text: `The other player sacrifices ${v.card.name}`, source }); sacEvent(o, v, ev); leavePerm(o, v, ev); flushLeaves(o, ev); } break; }          // Portal to Phyrexia: three, from each opponent
         else if (g.opp) {
@@ -9198,7 +9200,7 @@
         } break;
         case 'gainLife': gainLife(g, n, ev, source); break;
         case 'sacDrawSub': {          // Wilhelt (a Zombie), Witherbloom Charm (a permanent): "you may sacrifice ...; if you do, draw": the autopilot gives up only a token (or a decayed Zombie); a person is asked
-          const pool = g.battlefield.filter(q => !q.phased && !q.card.commander && (f.sub ? isCreaturePerm(q) && hasSubtype(q.card, [f.sub]) : true)).sort((x, y) => ((x.token || x.decayed) ? 0 : 1) - ((y.token || y.decayed) ? 0 : 1) || (isCreaturePerm(x) ? creatureValue(g, x) : 0) - (isCreaturePerm(y) ? creatureValue(g, y) : 0));
+          const pool = g.battlefield.filter(q => !q.phased && !q.card.commander && !sacBarred(g, q) && (f.sub ? isCreaturePerm(q) && hasSubtype(q.card, [f.sub]) : true)).sort((x, y) => ((x.token || x.decayed) ? 0 : 1) - ((y.token || y.decayed) ? 0 : 1) || (isCreaturePerm(x) ? creatureValue(g, x) : 0) - (isCreaturePerm(y) ? creatureValue(g, y) : 0));
           const v = pool.find(q => q.token || q.decayed);
           if (!v || (g.ask && !askUse(g, `sacrifice ${v.card.name}: draw ${f.n === 1 ? 'a card' : f.n + ' cards'}`, source ? source.card.name : 'Sacrifice', source, v))) break;
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you sacrifice ${v.card.name} and draw ${f.n === 1 ? 'a card' : f.n + ' cards'}`, source }); sacEvent(g, v, ev); leavePerm(g, v, ev); flushLeaves(g, ev); draw(g, f.n, ev); break; }
@@ -9427,21 +9429,21 @@
           break; }
         case 'attachSubject': if (subject && g.battlefield.includes(subject) && subject.card.a.isEquipment) { const t = ownCreatureT(g, bestCreature(g, subject), 'equip', subject, ev, subject); if (t) { subject.attachedTo = t.iid; touch(g); ev.push({ type: 'equip', perm: subject, target: t }); } } break;          // Sigarda's Aid, Hammer of Nazahn
         case 'sacLand': for (let k = 0; k < (f.n || 1); k++) {          // Roiling Regrowth, Springbloom Druid: a tapped land first, the least useful one
-          const ls = g.battlefield.filter(q => q.asLand); if (!ls.length) break;
+          const ls = g.battlefield.filter(q => q.asLand && !sacBarred(g, q)); if (!ls.length) break;
           let l = ls.slice().sort((x, y) => (y.tapped - x.tapped) || landNow(g, x) - landNow(g, y))[0];
           if (g.ask && !g.dry && ls.length > 1) l = decide(g, { kind: 'sacrifice', what: 'land', options: ls, def: l, source }) || l;
           sacEvent(g, l, ev); leavePerm(g, l, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `Sacrificed ${l.card.name}`, source }); }
           break;
         case 'sacPower': {          // Disciple of Bolas: another creature, the cheapest to lose; X = its power
-          const vs = g.battlefield.filter(q => q !== source && isCreaturePerm(q)); if (!vs.length) break;
-          const fd = fodderList(g, false).map(x => x.p).find(q => q !== source);
+          const vs = g.battlefield.filter(q => q !== source && isCreaturePerm(q) && !sacBarred(g, q)); if (!vs.length) break;
+          const fd = fodderList(g, false).map(x => x.p).find(q => q !== source && !sacBarred(g, q));
           let v = fd || vs.slice().sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0];
           if (g.ask && !g.dry && vs.length > 1) v = decide(g, { kind: 'sacrifice', options: vs, def: v, source }) || v;
           const X = Math.max(0, powerOf(g, v)); sacEvent(g, v, ev); leavePerm(g, v, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `Sacrificed ${v.card.name} (power ${X})`, source });
           if (X) { gainLife(g, X, ev, source); draw(g, Math.min(X, 30), ev); }
           break; }
         case 'transmuteArt': {          // Transmute Artifact: an artifact for one up to its mana value, more by paying the difference
-          const vs = g.battlefield.filter(q => artOn(g, q) && !q.asLand && !isCreaturePerm(q)); if (!vs.length) break;
+          const vs = g.battlefield.filter(q => artOn(g, q) && !q.asLand && !isCreaturePerm(q) && !sacBarred(g, q)); if (!vs.length) break;
           let v = vs.slice().sort((x, y) => (x.token ? 0 : x.card.a.mv || 0) - (y.token ? 0 : y.card.a.mv || 0))[0];
           if (g.ask && !g.dry && vs.length > 1) v = decide(g, { kind: 'sacrifice', what: 'artifact', options: vs, def: v, source }) || v;
           const smv = v.token ? 0 : (v.card.a.mv || 0); sacEvent(g, v, ev); leavePerm(g, v, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `Sacrificed ${v.card.name}`, source });
@@ -9678,11 +9680,11 @@
         case 'priceProgress': { const nb = x => x.battlefield.filter(q => q.asLand && !/\bBasic\b/.test(q.card.type_line || '')).length;          // Price of Progress: everyone, twice their nonbasic lands
           for (const x of [g].concat(otherPlayers(g))) { const k = (f.mult || 2) * nb(x); if (!k) continue; x.life -= k * twinMult(x); checkDeath(x, ev); } ev.push({ type: 'note', text: `Price of Progress: ${2 * nb(g)} damage to you${g.opp ? ', ' + 2 * nb(g.opp) + ' to them' : ''}`, source }); break; }
         case 'exploitTutor': {          // Sidisi, Undead Vizier: exploits a spare creature (or itself), then any card
-          const fod = g.battlefield.filter(q => isCreaturePerm(q) && q !== source && !q.card.commander && (q.token || creatureValue(g, q) < 2.5)).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0] || (source && g.battlefield.includes(source) ? source : null);
+          const fod = g.battlefield.filter(q => isCreaturePerm(q) && q !== source && !q.card.commander && !sacBarred(g, q) && (q.token || creatureValue(g, q) < 2.5)).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0] || (source && g.battlefield.includes(source) && !sacBarred(g, source) ? source : null);
           if (!fod || !g.library.length) break; leavePerm(g, fod, ev); flushLeaves(g, ev); sacEvent(g, fod, ev); applyEffects(g, [{ type: 'tutor', filters: [], dest: 'hand' }], source, ev, null); ev.push({ type: 'note', text: `Exploit: ${fod.card.name} sacrificed, a card from your library`, source }); break; }
         case 'lichKnights': {          // Lich-Knights' Conquest: spare tokens, artifacts and enchantments for that many creature cards
           const want = g.graveyard.filter(i => i.card.a.isCreature && !i.card.a.isLand && reanimateValue(g, i) >= 4).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x));
-          const fod = g.battlefield.filter(q => !q.asLand && (q.token || ((q.card.a.isArtifact || q.card.a.isEnchantment) && !isCreaturePerm(q) && (q.card.a.mv || 0) <= 2 && !q.produce))).sort((x, y) => (isCreaturePerm(x) ? creatureValue(g, x) : 0) - (isCreaturePerm(y) ? creatureValue(g, y) : 0));
+          const fod = g.battlefield.filter(q => !q.asLand && !sacBarred(g, q) && (q.token || ((q.card.a.isArtifact || q.card.a.isEnchantment) && !isCreaturePerm(q) && (q.card.a.mv || 0) <= 2 && !q.produce))).sort((x, y) => (isCreaturePerm(x) ? creatureValue(g, x) : 0) - (isCreaturePerm(y) ? creatureValue(g, y) : 0));
           const k = Math.min(want.length, fod.length); if (!k) break;
           for (const q of fod.slice(0, k)) { leavePerm(g, q, ev); sacEvent(g, q, ev); } flushLeaves(g, ev);
           for (const i of want.slice(0, k)) { if (!g.graveyard.includes(i)) continue; g.graveyard.splice(g.graveyard.indexOf(i), 1); enterWithTriggers(g, i, {}, ev); }
@@ -10099,7 +10101,7 @@
         }
         case 'odinWin': if (source) source.odinWin = true; break;          // Summon: Primal Odin, chapter II
         case 'artSwap': {          // Daretti, Scrap Savant -2: your least valuable artifact for the best artifact card in your graveyard
-          const back = g.graveyard.filter(i => i.card.a.isArtifact && i.card.a.isPermanent).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0], sac = g.battlefield.filter(q => artOn(g, q) && !q.asLand && q !== source).sort((x, y) => threat(g, g.opp || g, x) - threat(g, g.opp || g, y))[0];
+          const back = g.graveyard.filter(i => i.card.a.isArtifact && i.card.a.isPermanent).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0], sac = g.battlefield.filter(q => artOn(g, q) && !q.asLand && q !== source && !sacBarred(g, q)).sort((x, y) => threat(g, g.opp || g, x) - threat(g, g.opp || g, y))[0];
           if (!back || !sac) break; sacEvent(g, sac, ev); leavePerm(g, sac, ev); flushLeaves(g, ev); const bi = g.graveyard.indexOf(back); if (bi < 0) break; g.graveyard.splice(bi, 1); enterWithTriggers(g, back, {}, ev);
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${sac.card.name} sacrificed, ${back.card.name} returns`, source }); break;
         }
@@ -10906,7 +10908,7 @@
           break; }
         case 'infernalSac': {          // Infernal Offering: you and the chosen opponent (the one with the most creatures) each sacrifice a creature; each who did draws two cards
           const foes = otherPlayers(g); const o = foes.slice().sort((x, y) => y.battlefield.filter(isCreaturePerm).length - x.battlefield.filter(isCreaturePerm).length)[0];
-          const mine = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0];
+          const mine = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !sacBarred(g, q)).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0];
           if (mine) { ev.push({ type: 'note', text: `You sacrifice ${mine.card.name}`, source }); sacEvent(g, mine, ev); leavePerm(g, mine, ev); flushLeaves(g, ev); draw(g, 2, ev); }
           const v = o ? edictPool(g, o, {})[0] : null;
           if (v) { ev.push({ type: 'note', text: `The other player sacrifices ${v.card.name} and draws two cards`, source }); sacEvent(o, v, ev); leavePerm(o, v, ev); flushLeaves(o, ev); draw(o, 2, []); }
@@ -11137,7 +11139,7 @@
           const v = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (q.counters || 0) > 0).sort((x, y) => (y.counters || 0) - (x.counters || 0))[0];
           if (v) { const k = v.counters; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the +1/+1 counters on ${v.card.name} are doubled (${k} -> ${2 * k})`, source }); addCounters(g, v, '+1/+1', k, ev, source, true); } break; }
         case 'scapeshift': {          // Scapeshift: sacrifice any number of lands, then search for up to that many lands onto the battlefield tapped. The autopilot gives up only tapped basic lands (the fetched ones come in tapped too: no mana lost)
-          const inLib = g.library.filter(i => i.card.a.isLand).length, mine = g.battlefield.filter(q => q.asLand && q.tapped && !q.phased && /\bBasic\b/.test(q.card.type_line || '') && !q.card.commander).slice(0, inLib);
+          const inLib = g.library.filter(i => i.card.a.isLand).length, mine = g.battlefield.filter(q => q.asLand && q.tapped && !q.phased && !sacBarred(g, q) && /\bBasic\b/.test(q.card.type_line || '') && !q.card.commander).slice(0, inLib);
           if (!mine.length || (g.ask && !askUse(g, `sacrifice ${mine.length} tapped basic land${mine.length === 1 ? '' : 's'} and fetch as many lands`, source ? source.card.name : 'Scapeshift', source, null))) break;
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you sacrifice ${mine.length} land${mine.length === 1 ? '' : 's'}: ${mine.map(q => q.card.name).join(', ')}`, source });
           for (const q of mine) { sacEvent(g, q, ev); leavePerm(g, q, ev); } flushLeaves(g, ev);
@@ -11833,7 +11835,7 @@
           ev.push({ type: 'note', text: `Earthbend ${k2}: ${l.card.name} becomes a ${k2 + (l.counters && l.counters > k2 ? l.counters - k2 : 0)}-counter creature`, source }); bendDid(g, 'earth', ev); break;
         }
         case 'sacDraw': {                                                                                    // Sephiroth: sacrifice spare tokens, a card for each
-          const fod = g.battlefield.filter(q => q !== source && q.token && isCreaturePerm(q) && !q.attacking && powerOf(g, q) <= 2).sort((x, y) => powerOf(g, x) - powerOf(g, y)).slice(0, Math.min(f.max || 1, Math.max(0, g.library.length - 1)));
+          const fod = g.battlefield.filter(q => q !== source && !sacBarred(g, q) && q.token && isCreaturePerm(q) && !q.attacking && powerOf(g, q) <= 2).sort((x, y) => powerOf(g, x) - powerOf(g, y)).slice(0, Math.min(f.max || 1, Math.max(0, g.library.length - 1)));
           if (!fod.length) break; fod.forEach(q => { sacEvent(g, q, ev); leavePerm(g, q, ev); }); flushLeaves(g, ev); draw(g, fod.length, ev); break;
         }
         case 'sephiroth': {                                                                                  // drain 1; the fourth time in a turn it transforms
@@ -14999,7 +15001,7 @@
   function artisanPick(g, src, X) {
     let best = null;
     for (const v of g.battlefield) {
-      if (v === src || !isCreaturePerm(v) || v.card.commander) continue;
+      if (v === src || !isCreaturePerm(v) || v.card.commander || sacBarred(g, v)) continue;
       const t = bestTutorTarget(g, { filters: ['creature'], dest: 'battlefield', maxMv: X }); if (!t) continue;
       const gain = cardValue(t.inst.card) - creatureValue(g, v);
       if (gain >= 2 && (!best || gain > best.gain)) best = { v, t: t.inst, gain };
@@ -15009,7 +15011,7 @@
   function sacUpPick(g, src) {
     let best = null;
     for (const v of g.battlefield) {
-      if (v === src || !isCreaturePerm(v) || v.card.commander) continue;
+      if (v === src || !isCreaturePerm(v) || v.card.commander || sacBarred(g, v)) continue;
       const mv = v.token ? 0 : (v.card.a.mv || 0), t = bestTutorTarget(g, { filters: ['creature'], dest: 'battlefield', eqMv: mv + 1 });
       if (!t) continue;
       const gain = cardValue(t.inst.card) - creatureValue(g, v);
@@ -15029,7 +15031,7 @@
   function fodderList(g, altar) {
     const out = [];
     for (const p of g.battlefield) {
-      if (!isCreaturePerm(p) || p.card.commander) continue;
+      if (!isCreaturePerm(p) || p.card.commander || sacBarred(g, p)) continue;
       const pw = powerOf(g, p), a = p.card.a;
       const recur = altar && a.gyReturn && foodsOf(g).length > 0;
       if (!p.token && !recur && (pw > 1 || a.isLegendary || a.triggers.length || a.activated.length || a.statics.anthems.length || a.produce || (p.counters || 0) > 0)) continue;
@@ -18745,10 +18747,13 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (p.card.commander) { const ck = isPod(g) ? p.iid + '>' + g.opp.pid : p.iid; g.cmdrDamage[ck] = (g.cmdrDamage[ck] || 0) + pw; }
       }
       if (dmg || psn) {
-        if (dmg) dmg = dealToOpp(g, dmg, true);
+        const dmg0 = dmg; if (dmg) dmg = dealToOpp(g, dmg, true);
         if (g.opp && !g.dry && hitters.length && (dmg || psn) && tableHas(g.opp, 'humanHit') && g.opp.battlefield.some(q => q.card.a.humanHit && !q.phased)) {          // Mikaeus, the Unhallowed: "whenever a Human deals damage to you, destroy it" (indestructible and regeneration still save it); only after the damage was dealt, so a prevented hit (Glacial Chasm) destroys nothing
           const mk = g.opp.battlefield.find(q => q.card.a.humanHit && !q.phased);
-          for (const h of hitters.slice()) if (g.battlefield.includes(h) && matchesFilter(h.card, 'human')) { ev.push({ type: 'note', text: `${mk.card.name}: ${h.card.name} dealt damage to its controller, destroy it`, source: mk }); if (indestructible(g, h)) ev.push({ type: 'note', text: `${h.card.name} is indestructible and stays`, source: h }); else if (!regenerates(g, h, ev)) leavePerm(g, h, ev); }
+          // ROBUST9: under PARTIAL prevention only the Humans whose damage still got through are destroyed. The prevented amount is taken off the non-Humans first, then the weakest Humans (the defender, Mikaeus's controller, chooses what to prevent)
+          const hAmt = h => hasKw(g, h, 'infect') ? 0 : Math.max(0, dmgPow(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1), dealt = new Map(hitters.map(h => [h, hAmt(h)]));
+          let prev = Math.max(0, dmg0 - dmg); if (prev > 0) for (const h of hitters.slice().sort((x, y) => (matchesFilter(x.card, 'human') ? 1 : 0) - (matchesFilter(y.card, 'human') ? 1 : 0) || hAmt(x) - hAmt(y))) { const t = Math.min(prev, dealt.get(h)); dealt.set(h, dealt.get(h) - t); prev -= t; }
+          for (const h of hitters.slice()) if (g.battlefield.includes(h) && matchesFilter(h.card, 'human') && (dealt.get(h) > 0 || (psn && hasKw(g, h, 'infect')))) { ev.push({ type: 'note', text: `${mk.card.name}: ${h.card.name} dealt damage to its controller, destroy it`, source: mk }); if (indestructible(g, h)) ev.push({ type: 'note', text: `${h.card.name} is indestructible and stays`, source: h }); else if (!regenerates(g, h, ev)) leavePerm(g, h, ev); }
           flushLeaves(g, ev);
         }
         if (dmg) {
@@ -20947,7 +20952,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const lands = p => p.battlefield.filter(q => q.asLand && !q.phased).length;
     const others = () => otherPlayers(g);
     if (K === 'rakdos') {          // Rakdos, Patron of Chaos: the target opponent may sacrifice two nonland, nontoken permanents of its choice; if it doesn't, you draw two. It sacrifices when its two cheapest are worth 3 mana value or less together
-      const o = g.opp, cands = o ? o.battlefield.filter(q => !q.asLand && !q.token && !q.phased && !q.card.a.isLand).sort((x, y) => (x.card.a.mv || 0) - (y.card.a.mv || 0)) : [];
+      const o = g.opp, cands = o ? o.battlefield.filter(q => !q.asLand && !q.token && !q.phased && !q.card.a.isLand && !sacBarred(o, q)).sort((x, y) => (x.card.a.mv || 0) - (y.card.a.mv || 0)) : [];
       const worth = cands.slice(0, 2).reduce((t, q) => t + (q.card.a.mv || 0), 0), auto = cands.length >= 2 && worth <= 3 ? 'sacrifice' : 'draw';
       let pick = auto;
       if (o && o.ask && !g.dry && cands.length >= 2) pick = decide(o, { kind: 'vote', options: ['sacrifice', 'draw'], labels: { sacrifice: 'sacrifice two nonland, nontoken permanents', draw: 'let them draw two cards' }, def: auto, why: 'Rakdos, Patron of Chaos', source, soFar: [] }) || auto;
@@ -21405,7 +21410,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function annihilate(g, d, n, src, ev) {
     const w = q => Math.max(0.5, threat(d, g, q)) + (q.asLand ? landWorth(d, q) : 0) + (q.card.commander ? 5 : 0);
     if (bfInfo(d).tamiyo) return;          // Tamiyo, Collector of Tales
-    const vs = d.battlefield.slice().sort((x, y) => w(x) - w(y)).slice(0, n); vs.forEach(q => { sacEvent(d, q, ev); leavePerm(d, q, ev); }); flushLeaves(d, ev);
+    const vs = sacOk(d, d.battlefield).sort((x, y) => w(x) - w(y)).slice(0, n); vs.forEach(q => { sacEvent(d, q, ev); leavePerm(d, q, ev); }); flushLeaves(d, ev);
     if (vs.length) ev.push({ type: 'note', text: `Annihilator ${n}: the other player sacrifices ${vs.map(q => q.card.name).join(', ')}`, source: src });
   }
   // Darksteel Mutation, Kenrith's Transformation, Imprisoned in the Moon: what the enchanted permanent becomes
@@ -22454,7 +22459,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     snapStart, snapStop, snapOf, snapView, parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, ABIL_STATS, instantPick, priorityRound, yardCastable, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
   };
   Object.assign(api, { controllerOf, sendHome, handOver, stealPermToOpp, nextTs, grantKw, loseKw, kwCut, copiableCard, humilityTs, humilityBase, answerAttack, resolveSpell });          // T-146 part C (kept out of the list above)
-  Object.assign(api, { sacPerm, sacBarred });          // BUNDLE307
+  Object.assign(api, { sacPerm, sacBarred, sacOk, turnSeq, annihilate });          // BUNDLE307
   api.setOracleLog = on => { OLOG = !!on; }; api.oracleText = oracleText; api.oracleLog = () => OLOG;          // the game log's Oracle lines (default off)
   api.setFuzzy = setFuzzy; api.fuzzyMatch = fzMatch; api.fuzzyShape = fzShape;          // T-131 (kept out of the list above)
   root.Goldfish = api;
