@@ -18,6 +18,10 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
       route.fulfill({ status: res.status, headers: { ...c, 'content-type': res.headers.get('content-type') || '' }, body: Buffer.from(await res.arrayBuffer()) });
     } catch (e) { route.abort(); }
   });
+  // Mana Pool price lists (written by the deploy, so absent here): every card in the fixture deck at $1.23, no printing list
+  const mpNames = {}; fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.txt'), 'utf8').split('\n').forEach(l => { const m = l.trim().match(/^\d+x?\s+(.+?)(?:\s+\(|\s*$)/); if (m) mpNames[m[1].toLowerCase()] = 123; });
+  await ctx.route(/\/prices\/manapool-names\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ asOf: '2026-12-02T10:00:00Z', cents: mpNames }) }));
+  await ctx.route(/\/prices\/manapool-prints\.json/, r => r.fulfill({ status: 404, body: '' }));
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://127.0.0.1:8800/');
@@ -54,6 +58,8 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const shop = await p.$$eval('.lb-buy', x => x.map(a => a.href));
   check('shop links for TCGplayer and Manapool', shop.length === 2 && /tcgplayer\.com/.test(shop[0]) && /manapool\.com/.test(shop[1]));
   check('the Mana Pool shop button is the official "Sells on Mana Pool" button, the same size as the TCGplayer one', await p.$$eval('#lightbox .lb-buy', as => { const mp = as.find(a => a.querySelector('img[src$="MP_Badges_sells_blue.png"]')), tcg = as.find(a => /tcgplayer/.test(a.href)); if (!mp || !tcg) return false; const m = mp.getBoundingClientRect(), t = tcg.getBoundingClientRect(); return Math.abs(m.height - t.height) <= 1 && Math.abs(m.width - t.width) <= 1; }));
+  await p.waitForTimeout(500);
+  check('the viewer shows the Mana Pool price under the TCGplayer one', /\$1\.23\s*on Mana Pool, cheapest printing/.test(await p.textContent('#lightbox .lb-shop')), await p.textContent('#lightbox .lb-shop'));
   check('the Mana Pool Partner badge sits in About and links to manapool.com', await p.evaluate(() => { const a = document.querySelector('#aboutBox #mpPartner'); return !!(a && a.querySelector('img[src$="MP_Badges_partner_blue.png"]') && /^https:\/\/manapool\.com\//.test(a.href)); }));
   // the link follows the printing: a product page when Scryfall knows the printing's TCGplayer id, a search link when it does not.
   // So try printings until one has an id (the check still fails when none does).
