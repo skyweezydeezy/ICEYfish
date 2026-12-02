@@ -553,6 +553,8 @@
       if (c.k === 'attackers' && (g.atkMax || 0) < c.n) return `you have not attacked with ${c.n} or more creatures this turn`;
       if (c.k === 'blessing' && !cityBlessed(g)) return "you don't have the city's blessing";
       if (c.k === 'handMax' && g.hand.length > c.n) return 'you have cards in hand';
+      if (c.k === 'oppYardMin' && !otherPlayers(g).some(o => o.graveyard.length >= c.n)) return `no opponent has ${c.n} or more cards in their graveyard`;          // GAPS8: Sheoldred // The True Scriptures
+      if (c.k === 'istCast' && (g.istCast || 0) < c.n) return `you have cast ${g.istCast || 0} of ${c.n} instant and sorcery spells this turn`;          // GAPS8: Urabrask // The Great Work
       if (c.k === 'handMin' && g.hand.length < c.n) return `you need ${c.n} or more cards in hand`;
       if (c.k === 'sameLands') { const m = {}; for (const q of g.battlefield) if (q.asLand && !q.phased) m[q.card.name] = (m[q.card.name] || 0) + 1; if (Math.max(0, ...Object.values(m)) < c.n) return `you need ${c.n} lands with the same name`; }
       if (c.k === 'delirium') { const ty = new Set(); for (const i of g.graveyard) for (const t of ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Instant', 'Kindred', 'Land', 'Planeswalker', 'Sorcery', 'Tribal']) if (new RegExp('\\b' + t + '\\b').test((i.card.type_line || '').split('//')[0])) ty.add(t); if (ty.size < c.n) return `only ${ty.size} card types in your graveyard`; }
@@ -2950,7 +2952,18 @@
       if (/^~ enters with three wish counters on it/i.test(line)) { rec.status = 'ok'; continue; }
       if (/^\{1\}, \{t\}, remove a wish counter from ~: search your library for a card, put it into your hand/i.test(line)) { a.wishclaw = true; rec.status = 'ok'; continue; }          // Wishclaw: used once (the opponent never hands it back)
       { const mr = line.match(/^whenever another creature or artifact you control is put into a graveyard from the battlefield, (.*)$/i); if (mr) { const r = parseEffects(mr[1]); if (r.fx.length) { a.triggers.push({ kinds: ['dies'], who: 'another creature you control', fx: r.fx, text: raw }); rec.status = 'partial'; rec.tag = 'approx'; continue; } } }          // Marionette Apprentice: counted for creatures only
-      { const tx = line.match(/^(?:[A-Za-z' ]+ — )?((?:\{[^}]+\})+)(, \{t\})?(?:, sacrifice three other creatures)?: exile ~, then return (?:it|her|him) to the battlefield transformed under (?:its|her|his) owner's control\. activate only as a sorcery(.*)$/i); if (tx) { a.activated.push({ cost: parseCost(tx[1]), tap: !!tx[2], fx: [{ type: 'transform' }], text: raw }); rec.status = /only if|sacrifice three/i.test(line) ? 'partial' : 'ok'; if (rec.status === 'partial') rec.tag = 'approx'; continue; } }          // Praetors and Dominants: transform into their Saga
+      { const tx = line.match(/^(?:[A-Za-z' ]+ — )?((?:\{[^}]+\})+)(, \{t\})?(, sacrifice three other creatures)?: exile ~, then return (?:it|her|him) to the battlefield transformed under (?:its|her|his) owner's control\. activate only as a sorcery(.*)$/i);          // Praetors and Dominants: transform into their Saga (GAPS8: the "only if" part is a gate, the three sacrifices a cost)
+        if (tx) {
+          const tail = (tx[4] || '').replace(/^\.$/, ''), only = [{ k: 'sorcery' }]; let ok = true, m3;
+          if (tail.trim()) {
+            if ((m3 = tail.match(/^ and only if you have (seven) or more cards in hand\.?$/i))) only.push({ k: 'handMin', n: 7 });
+            else if ((m3 = tail.match(/^ and only if an opponent has (eight) or more cards in their graveyard\.?$/i))) only.push({ k: 'oppYardMin', n: 8 });
+            else if ((m3 = tail.match(/^ and only if you've cast (three) or more instant and\/or sorcery spells this turn\.?$/i))) only.push({ k: 'istCast', n: 3 });
+            else ok = false;
+          }
+          if (tx[3]) a.activated.push({ cost: parseCost(tx[1]), tap: !!tx[2], gate: 'ct48', autoGate: 'never', c48: { sacN: 3 }, only, fx: [{ type: 'sacCost', other: true }, { type: 'sacCost', other: true }, { type: 'sacCost', other: true }, { type: 'transform' }], text: raw });
+          else a.activated.push({ cost: parseCost(tx[1]), tap: !!tx[2], only, fx: [{ type: 'transform' }], text: raw });
+          rec.status = ok ? 'ok' : 'partial'; if (!ok) rec.tag = 'approx'; continue; } }
       // ---- Everflowing Chalice: each kick is a charge counter, and it taps for that much
       if (/enters with a charge counter on it for each time it was kicked/i.test(text)) {
         let mk;
@@ -14033,7 +14046,7 @@
     ev.push({ type: 'cast', inst, toGrave: false });
     fireCastTriggers(g, inst, ev);
     g.spellsCast = (g.spellsCast || 0) + 1;
-    g.isCast = (g.isCast || 0) + 1;
+    g.isCast = (g.isCast || 0) + 1; if (inst.card.a.isInstantSorcery) g.istCast = (g.istCast || 0) + 1;
     inst.castYardNow = true; g._spellInst = inst;          // cast from a graveyard (Snapcaster Mage's flashback): "if ~ was cast from a graveyard" effects see it
     try { applyEffects(g, a.spellFx, null, ev, null); } finally { g._spellInst = null; inst.castYardNow = false; }
     g.exile.push(inst);
@@ -14162,7 +14175,7 @@
     if (inst.stormGrant != null) { const n = inst.stormGrant; inst.stormGrant = null; if (!(a.storm || (a.isInstantSorcery && (bfInfo(g).stormAll || g.stormEmblem))) && n > 0 && !g.dry) { ev.push({ type: 'note', text: `Storm: ${n} cop${n === 1 ? 'y' : 'ies'} of ${inst.card.name}` }); copySpell(g, inst, ev, n); } }
     if (a.cmdrStorm && !g.dry) { const k = Object.values(g.cmdrCasts || {}).reduce((t, x) => t + x, 0); if (k > 0) { ev.push({ type: 'note', text: `${inst.card.name}: you have cast your commander from the command zone ${k} time${k === 1 ? '' : 's'}: ${k} cop${k === 1 ? 'y' : 'ies'}` }); copySpell(g, inst, ev, k); } }          // Skull Storm: when you cast it, a copy for each time you've cast your commander from the command zone this game
     if ((a.storm || (a.isInstantSorcery && (bfInfo(g).stormAll || g.stormEmblem))) && (g.spellsCast || 0) > 1) { ev.push({ type: 'note', text: `Storm: ${g.spellsCast - 1} cop${g.spellsCast === 2 ? 'y' : 'ies'} of ${inst.card.name}` }); copySpell(g, inst, ev, g.spellsCast - 1); }
-    g.isCast = (g.isCast || 0) + 1;
+    g.isCast = (g.isCast || 0) + 1; if (a.isInstantSorcery) g.istCast = (g.istCast || 0) + 1;          // GAPS8: Urabrask // The Great Work
     if (a.spellFx.length && a.castMv <= 4 && fxValue(g, a.spellFx) >= 2) {
       const c = g.hand.find(i => i.card.a.copyOne && a.castMv <= i.card.a.copyOne.mv && canPay(effectiveCost(g, i), allUnits(g)));
       if (c) {
@@ -15694,6 +15707,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (c.tapN && c.tapN !== 'X' && g.battlefield.filter(q => !q.tapped && !q.phased && !(c.notSelf && q === p) && untapMatch(g, q, c.tapWhat)).length < c.tapN) return 'you control too few untapped ' + String(c.tapWhat).replace(/^type:/, '') + 's to tap';
     if (c.tapN && c.tapN !== 'X' && !ab.cost.x && !tapsKeepCost(g, g.battlefield.filter(q => !q.tapped && !q.phased && !(c.notSelf && q === p) && untapMatch(g, q, c.tapWhat)), c.tapN, p, { cost: abCost0(g, p, ab), src: ab.tap ? p : null })) return 'tapping them leaves too little mana for the rest of the cost';
     if (c.bounce && !g.battlefield.some(q => !q.phased && !q.card.commander && untapMatch(g, q, c.bounce))) return 'you control nothing to return to your hand';
+    if (c.sacN && g.battlefield.filter(q => q !== p && !q.phased && isCreaturePerm(q) && !sacBarred(g, q)).length < c.sacN) return `you need ${c.sacN} other creatures to sacrifice`;
     if (c.sacArt && !g.battlefield.some(q => !q.phased && q.card.a.isArtifact)) return 'you control no artifact to sacrifice';
     if (c.sac && !g.battlefield.some(q => q !== p && !q.phased && isCreaturePerm(q) && matchesFilter(q.card, c.sac))) return 'you control no other ' + c.sac;
     if (c.sacAny && !g.battlefield.some(q => !q.phased && isCreaturePerm(q) && matchesFilter(q.card, c.sacAny))) return 'you control no ' + c.sacAny;          // CT49: a sacrifice that may be the source itself
@@ -18166,7 +18180,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     noteTurnOf(g); const faraEv = []; if (!g.opp && !g.match) faramirResolve(g, null, faraEv);          // Faramir: a goldfish's dummy opponent never attacks; its end step came before this turn
     g.protAll = false; g.lifeLock = false; if (g.phased && g.phased.length) { g.battlefield.push(...g.phased); g.phased = null; touch(g); }          // The One Ring, Teferi's Protection end; phased-out permanents phase in before the untap step
     g.pirateHits = 0; g.attackedThisTurn = false; g.atkMax = 0; g._extraAtk = []; g.oppLostTurn = 0;
-    emptyPool(g, true); g.spentThisTurn = 0; g.landThisTurn = null; g.landsPlayedThisTurn = 0; g.extraLandsThisTurn = 0; g.extraCombats = 0; g.landOnlyNext = false; g.nontokenCreatureEnters = 0; g.spellsCast = 0; g.lifeGainedThisTurn = 0; g.extortOwed = 0; g.combatDone = false; g.isCast = 0; g.pwBonus = 0;
+    emptyPool(g, true); g.istCast = 0; g.spentThisTurn = 0; g.landThisTurn = null; g.landsPlayedThisTurn = 0; g.extraLandsThisTurn = 0; g.extraCombats = 0; g.landOnlyNext = false; g.nontokenCreatureEnters = 0; g.spellsCast = 0; g.lifeGainedThisTurn = 0; g.extortOwed = 0; g.combatDone = false; g.isCast = 0; g.pwBonus = 0;
     const ev = evArr(g, [{ type: 'untap' }, ...faraEv]);
     if (tableHas(g, 'aangLeave')) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield.slice()) if (q.transformNext) { q.transformNext = false; transformPerm(x, q, ev); }          // "transform Aang at the beginning of the next upkeep": any player's
     (g.match || g).discardSeen = false;                                                   // "if a player discarded a card this turn": a new turn

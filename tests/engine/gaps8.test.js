@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Falco Spara, Pactweaver', 'Diamond City', 'Protection Magic', 'Singer of Swift Rivers', 'Titan of Industry', 'Lightning Bolt', 'Doom Blade', 'Serra Angel', 'Llanowar Elves', 'Wrath of God', 'Goliath Paladin', 'Safana, Calimport Cutthroat', 'Rilsa Rael, Kingpin', 'Tomb of Horrors Adventurer', 'Dungeon Delver', "Sarevok's Tome", 'Mountain', 'Island', 'Forest', 'Swamp', 'Plains'];
+const NAMES = ['Falco Spara, Pactweaver', 'Diamond City', 'Protection Magic', 'Singer of Swift Rivers', 'Titan of Industry', 'Lightning Bolt', 'Doom Blade', 'Serra Angel', 'Llanowar Elves', 'Wrath of God', 'Goliath Paladin', 'Safana, Calimport Cutthroat', 'Rilsa Rael, Kingpin', 'Tomb of Horrors Adventurer', 'Dungeon Delver', "Sarevok's Tome", 'Jin-Gitaxias // The Great Synthesis', 'Sheoldred // The True Scriptures', 'Urabrask // The Great Work', 'Elesh Norn // The Argent Etchings', 'Mountain', 'Island', 'Forest', 'Swamp', 'Plains'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(find));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -151,5 +151,27 @@ T('2 the Throne puts a creature in that takes the initiative: a venture from ins
   const g = bare(); g.library = g.library.filter(i => !i.card.a.isCreature); g.library.unshift(inst(g, 'Rilsa Rael, Kingpin')); g.dunU = { name: 'Undercity', room: 6 };
   G.ventureDungeon(g, [], null, 'Undercity');
   check('one completed dungeon, and a new Undercity at Secret Entrance', g.dungeonsDone === 1 && g.dunU && g.dunU.room === 0, g.dungeonsDone + ' ' + JSON.stringify(g.dunU));
+});
+
+// ---- 3 conditional-transform cards: the "activate only if" part is a gate
+const flipped = p => /Saga/.test(p.card.type_line || '') || p.card.isBackFace || !!p.back || !!(p.transformed);
+const tryFlip = (name, setup, pay) => { const g = bare(); const p = putOn(g, name); setup(g, p); const before = p.card.name; lands(g, 6, pay || 'Island'); G.touch(g); const r = G.useAbility(g, p, 0); const now = g.battlefield.find(q => q.iid === p.iid) || g.battlefield.find(q => q.card.name !== before && /Saga/.test(q.card.type_line || '')); return { r, flipped: !!(now && now.card.name !== before || (now && now.card !== p.card)), g }; };
+T('3 Jin-Gitaxias transforms only with seven or more cards in hand', () => {
+  const six = tryFlip('Jin-Gitaxias // The Great Synthesis', g => { g.hand = Array.from({ length: 6 }, () => inst(g, 'Island')); }), seven = tryFlip('Jin-Gitaxias // The Great Synthesis', g => { g.hand = Array.from({ length: 7 }, () => inst(g, 'Island')); });
+  check('six cards in hand: it does not transform', !six.flipped, six.flipped); check('seven cards in hand: it transforms', seven.flipped, seven.flipped);
+});
+T('3 Sheoldred transforms only when an opponent has eight or more cards in their graveyard', () => {
+  const run = n => { const { a, b } = duel(); const p = putOn(a, 'Sheoldred // The True Scriptures'); b.graveyard = Array.from({ length: n }, () => inst(b, 'Island')); lands(a, 6, 'Swamp'); G.touch(a); G.useAbility(a, p, 0); return a.battlefield.some(q => q.card.name === 'The True Scriptures'); };
+  check('seven in their graveyard: no', !run(7)); check('eight in their graveyard: yes', run(8));
+});
+T('3 Urabrask transforms only after three instant or sorcery spells this turn', () => {
+  const run = n => { const g = bare(); const p = putOn(g, 'Urabrask // The Great Work'); g.istCast = n; lands(g, 6, 'Mountain'); G.touch(g); G.useAbility(g, p, 0); return g.battlefield.some(q => q.card.name === 'The Great Work'); };
+  check('two spells: no', !run(2)); check('three spells: yes', run(3));
+  const g = bare(); g.hand = []; lands(g, 8); const { a } = duel(); lands(a, 8); putOn(a, 'Urabrask // The Great Work'); a.hand.push(inst(a, 'Lightning Bolt'), inst(a, 'Lightning Bolt')); G.castCard(a, a.hand[0]); G.castCard(a, a.hand[0]);
+  check('casting two real instants counts two', a.istCast === 2, a.istCast);
+});
+T('3 Elesh Norn: sacrificing three other creatures is a cost; with fewer she does not transform', () => {
+  const run = n => { const g = bare(); const p = putOn(g, 'Elesh Norn // The Argent Etchings'); for (let i = 0; i < n; i++) putOn(g, 'Llanowar Elves'); lands(g, 6, 'Plains'); G.touch(g); G.useAbility(g, p, 0); return { saga: g.battlefield.some(q => q.card.name === 'The Argent Etchings'), left: g.battlefield.filter(q => q.card.name === 'Llanowar Elves').length }; };
+  let r = run(2); check('two other creatures: nothing happens', !r.saga && r.left === 2, JSON.stringify(r)); r = run(4); check('four other creatures: three are sacrificed and she transforms', r.saga && r.left === 1, JSON.stringify(r));
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
