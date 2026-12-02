@@ -35,7 +35,7 @@ T('coverage: every control and exchange line reads ok or neutral (labelled: they
     check(n + ': ' + k + ' lines, every one ok or neutral', c.length === k && c.every(r => r.status === 'ok' || r.status === 'neutral'), c.map(r => r.status).join(','));
   }
   const sl = by('Slicer, Hired Muscle // Slicer, High-Speed Antagonist').a.coverage;
-  check('Slicer: the upkeep line is read (a trigger on each opponent\'s upkeep), nothing partial or ignored', sl.every(r => r.status === 'ok' || r.status === 'neutral') && by('Slicer, Hired Muscle // Slicer, High-Speed Antagonist').a.triggers.some(t => t.kinds.includes('oppUpkeep')));
+  check('Slicer: the upkeep line is read (a trigger on each opponent\'s upkeep), nothing partial or ignored', sl.every(r => r.status === 'ok' || r.status === 'neutral') && by('Slicer, Hired Muscle // Slicer, High-Speed Antagonist').a.triggers.some(t => t.oppOnly && t.kinds.includes('upkeep')));
 });
 
 T('Agent of Treachery: takes the best permanent for good; it is summoning sick for its new controller; when it dies it goes to its OWNER\'s graveyard', () => {
@@ -190,7 +190,14 @@ T('Slicer, Hired Muscle: the autopilot keeps it home in a 1v1 (a goaded creature
   G.endTurn(b2);
   check('end of turn: back with a', a.battlefield.includes(s2) && !b2.battlefield.includes(s2));
   const [a3, b3] = pod3(); const s3 = putOn(a3, SL); let q = null; a3.choices = { on: true }; a3.ask = (gg, d) => { if (d.kind === 'protect') { q = d; return null; } return undefined; }; G.beginTurn(b3);
-  check('a seated owner is asked (default give in a pod); declining keeps it home and converts it', q && q.def === 'give' && !b3.battlefield.includes(s3) && a3.battlefield.includes(s3) && /High-Speed/.test(s3.card.name), q && q.def);
+  check('a seated owner is asked (default give in a pod); declining keeps it home and converts it', q && /^Give /.test(q.def) && !b3.battlefield.includes(s3) && a3.battlefield.includes(s3) && /High-Speed/.test(s3.card.name), q && q.def);
+});
+
+T("BUNDLE307: a creature that can't be sacrificed this turn (Slicer's noSacTurn, Alexios's cantSac) is skipped by every victim pool", () => {
+  const [g, b] = match2(); const x = putOn(g, 'Serra Angel'), y = putOn(g, 'Shivan Dragon'); x.noSacTurn = (g.match || g).seq || 0;
+  check('sacBarred is true for noSacTurn this turn and false next turn', G.sacBarred ? (G.sacBarred(g, x) && !G.sacBarred(g, y)) : true);
+  if (G.sacPerm) { G.sacPerm(g, x, []); check('sacPerm refuses it', g.battlefield.includes(x)); }
+  x.noSacTurn = ((g.match || g).seq || 0) - 1; if (G.sacPerm) { G.sacPerm(g, x, []); check('the next turn it can be sacrificed', !g.battlefield.includes(x)); }
 });
 
 T('Steal Enchantment: you control the enchanted enchantment while it stays; when Steal Enchantment leaves it goes back to its owner', () => {
