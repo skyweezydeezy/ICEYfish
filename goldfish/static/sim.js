@@ -12744,7 +12744,7 @@
           const who = source ? source.card.name : 'Chandra', c = g.library.shift();
           if (!c) { ev.push({ type: 'note', text: `${who}: your library is empty, nothing is exiled`, source }); applyEffects(g, [{ type: 'damage', n: f.n, any: false }], source, ev, null); break; }
           g.exile.push(c); ev.push({ type: 'reveal', inst: c, source, pid: g.pid });
-          const why = c.card.a.isLand ? "a land card can't be cast" : castBlocked(g, c) ? 'something stops you from casting it' : (cc => canPay(cc, allUnits(g)) ? null : `you can't pay ${costText(cc)} (you have ${allUnits(g).length} mana)`)(effectiveCost(g, c));
+          const why = c.card.a.isLand ? "a land card can't be cast" : castBlocked(g, c) ? (castBlockWhy(g, c) || 'something stops you from casting it') : (cc => canPay(cc, allUnits(g)) ? null : `you can't pay ${costText(cc)} (you have ${allUnits(g).length} mana)`)(effectiveCost(g, c));
           let cast = false;
           if (!why) { g.hand.push(c); const sc = spellScore(g, c); g.hand.splice(g.hand.indexOf(c), 1); cast = sc > 0; }
           if (g.ask && !g.dry) cast = decide(g, { kind: 'may', options: ['yes', 'no'], def: cast ? 'yes' : 'no', title: `${who}: cast ${c.card.name}?`, text: `${c.card.name} was exiled. You may cast it now, paying its costs. If you don't, ${who} deals ${f.n} damage to each opponent.`, yes: `Cast ${c.card.name}`, no: `Don't cast: ${f.n} damage to each opponent`, yesWhy: why, source }) === 'yes' && !why;
@@ -14812,18 +14812,18 @@
       if (any) {
         let why = null;
         if (!ms) why = topWhy(g);
-        else if (castBlocked(g, t)) why = 'Something stops you from casting it';
+        else if (castBlocked(g, t)) why = castBlockWhy(g, t);
         else { const was = t.extraX; t.extraX = 0; try { if (!canPay(effectiveCost(g, t), allUnits(g))) why = 'Not enough mana'; } finally { t.extraX = was; } }
         out.options.push({ via: 'mana', label: '▶ Cast', source: any.card.name, ok: !why, why });
       }
       const fc = topCounterSrc(g);
       if (fc) {          // CT40 Falco Spara: the same spell for its mana cost and a counter removed from a creature you control
-        const why = castBlocked(g, t) ? 'Something stops you from casting it' : !topCounterList(g).length ? 'No creature you control has a counter' : (() => { const was = t.extraX; t.extraX = 0; try { return canPay(effectiveCost(g, t), allUnits(g)) ? null : 'Not enough mana'; } finally { t.extraX = was; } })();
+        const why = castBlocked(g, t) ? castBlockWhy(g, t) : !topCounterList(g).length ? 'No creature you control has a counter' : (() => { const was = t.extraX; t.extraX = 0; try { return canPay(effectiveCost(g, t), allUnits(g)) ? null : 'Not enough mana'; } finally { t.extraX = was; } })();
         out.options.push({ via: 'counter', label: '▶ Cast (remove a counter)', source: fc.card.name, ok: !why, why });
       }
       const bo = g.battlefield.find(q => q.card.a.citadel && q.card.a.topLook);
       if (bo && tableHas(g, 'citadel')) {
-        const mv = lifeMv(a), ex = lifeExtra(g, t).generic, why = castBlocked(g, t) ? 'Something stops you from casting it' : g.life < mv ? `Not enough life (costs ${mv}, you have ${g.life})` : ex && !canPay(lifeExtra(g, t), allUnits(g)) ? `Not enough mana for the {${ex}} extra cost` : null;
+        const mv = lifeMv(a), ex = lifeExtra(g, t).generic, why = castBlocked(g, t) ? castBlockWhy(g, t) : g.life < mv ? `Not enough life (costs ${mv}, you have ${g.life})` : ex && !canPay(lifeExtra(g, t), allUnits(g)) ? `Not enough mana for the {${ex}} extra cost` : null;
         out.options.push({ via: 'life', label: `▶ Cast for ${mv} life${ex ? ` + {${ex}}` : ''}`, source: bo.card.name, ok: !why, why, life: mv });
       }
     }
@@ -14928,7 +14928,7 @@
   function mistriseHold(g, inst) {
     if (!g.opp || g.dry || !g.opp.hand.length) return null;
     const a0 = inst.card.a; if (!(a0.castMv >= 4 || a0.comboRole || inst.card.commander) || uncounterable(g, inst)) return null;
-    const mv = (tableHas(g, 'uncounterAb') ? g.battlefield.find(q => q.card.a.uncounterAb && !q.tapped) : undefined); if (!mv) return null;
+    const mv = (tableHas(g, 'uncounterAb') && !g.ask ? g.battlefield.find(q => q.card.a.uncounterAb && !q.tapped) : undefined); if (!mv) return null;
     mv.tapped = true; mv._hold = true; return mv;
   }          // restricted mana knows which spell it pays for
   // Spree, for a person: the mode cast with the spell (among those they can pay for with the spell's cost), the autopilot's as the default
@@ -14961,7 +14961,7 @@
       });
       inst._phyPick = pick;
     }
-    inst.noCounter = false; inst.kicked = false; inst.kickX = 0; inst.alt = null; inst.overloaded = false; g._casting = inst;          // the spell being cast is not discarded by Lion's Eye Diamond
+    inst.noCounter = false; if (g.mvNext != null) { if (g.mvNext === turnSeq(g) && !g.dry && !inst.card.a.isLand) inst.noCounter = true; g.mvNext = null; } inst.kicked = false; inst.kickX = 0; inst.alt = null; inst.overloaded = false; g._casting = inst;          // the spell being cast is not discarded by Lion's Eye Diamond
     inst._handCast = g.hand.includes(inst);                                                               // Chainer: creatures not cast from your hand
     if (inst.card.a.isAura && inst.card.a.enchantCreature && !bestCreature(g) && !force) return null;
     if (inst.card.a.sacLandCost && !g.battlefield.some(q => q.asLand) && !force) return null;
@@ -15942,7 +15942,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (g.timeStopped === g.turn) return out;
     if (onBf) {
-    blocked = (g.opp || g.needleSeen) && abilBlocked(g, p, false) ? 'its abilities cannot be activated' : (a.isArtifact && stonyOn(g)) ? 'Stony Silence' : null;
+    blocked = (g.opp || g.needleSeen) && abilBlocked(g, p, false) ? abilBlockWhy(g, p, false) : (a.isArtifact && stonyOn(g)) ? 'Stony Silence' : (!a.isPlaneswalker && splendored(g)) ? 'Overwhelming Splendor: you can activate only mana and loyalty abilities' : null;
     if (a.landKill && onBf && g.opp) {          // CT51: Strip Mine, Wasteland, Tectonic Edge, Ghost Quarter: a person's menu (the autopilot's use is landKillUse)
       const lk = a.landKill, why0 = blocked || (p.tapped ? 'it is tapped' : null) || (lk.oppLands && !otherPlayers(g).some(o => o.battlefield.filter(q => q.asLand).length >= lk.oppLands) ? 'an opponent must control four or more lands' : null) || (lk.sacLand && !g.battlefield.some(q => q.asLand && q !== p) ? 'no other land to sacrifice' : null) || (() => { const was = p.tapped; p.tapped = true; const r = payWhy(lk.cost); p.tapped = was; return r; })();          // the land taps for the activation: its own mana cannot pay
       add(`Destroy target ${lk.nonbasic ? 'nonbasic ' : ''}land`, lk.cost, why0, ev => {
@@ -15951,6 +15951,12 @@ g.actSeq = (g.actSeq || 0) + 1;
         p.tapped = true; if (pay(g, lk.cost) == null) { p.tapped = false; ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; } let fod = null; if (lk.sacLand) { const ls = g.battlefield.filter(q => q.asLand && q !== p).sort((x, y) => landWorth(g, x) - landWorth(g, y)); fod = ls[0]; if (fod && g.ask && !g.dry && ls.length > 1) fod = decide(g, { kind: 'sacrifice', what: 'land', options: ls, def: fod, cost: true, source: p }) || fod; }
         if (lk.sacSelf) sacPerm(g, p, ev); if (fod) sacPerm(g, fod, ev); flushLeaves(g, ev);
         resolveAs(ev, `${p.card.name}: destroy target land.`, e => { if (!t) return; const d = holderOf(g, t) || g.opp; if (!d.battlefield.includes(t) || answered(g, t, 'destroy', p, e)) return; e.push({ type: 'note', text: `${p.card.name}: destroyed ${t.card.name}`, source: p }); leavePerm(d, t, e); flushLeaves(d, e); if (lk.basicBack) for (const x of lk.basicBack === 'each' ? [g, d] : [d]) applyEffects(x, [{ type: 'ramp', bf: 1, hand: 0, tapped: false, basicOnly: true }], null, e, null); });
+      });
+    }
+    if (a.uncounterAb && onBf) {          // ENG-LOCK5: Mistrise Village {U},{T}: the next spell you cast this turn can't be countered (a person's menu; the autopilot's use is mistriseHold / tryCounter0)
+      add("The next spell you cast this turn can't be countered", costText(a.uncounterAb) + ', {T}', blocked || (p.tapped ? 'it is tapped' : g.mvNext === turnSeq(g) ? 'already used this turn' : null), ev => {
+        p.tapped = true; if (pay(g, a.uncounterAb) == null) { p.tapped = false; ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; }
+        resolveAs(ev, `${p.card.name}: the next spell you cast this turn can't be countered.`, e => { g.mvNext = turnSeq(g); e.push({ type: 'note', text: `${p.card.name}: the next spell you cast this turn can't be countered`, source: p }); });
       });
     }
     if (a.silenceSac && onBf) {          // CT53: Ranger-Captain of Eos {sacrifice it}: a person's menu (the autopilot's use is silenceFirst, before a big spell): your opponents can't cast noncreature spells this turn
@@ -16923,7 +16929,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function loyaltyAbilities(g, p) { return p.card.a.bolasAll ? p.card.a.pwAbilities.concat(...bothSides(g).filter(q => q !== p && q.card.a.isPlaneswalker).map(q => q.card.a.pwAbilities)) : p.card.a.pwAbilities; }          // Nicol Bolas, Dragon-God has the others' too
   function loyaltyBlocked(g, p) {
     if (bothSides(g).some(q => q.card.a.statics.noLoyalty)) return 'The Immortal Sun: no loyalty abilities can be activated';
-    if ((g.opp || g.needleSeen) && abilBlocked(g, p, false)) return 'its abilities cannot be activated (Pithing Needle)';
+    if ((g.opp || g.needleSeen) && abilBlocked(g, p, false)) return abilBlockWhy(g, p, false);
     return null;
   }
   // T-139: the X of a -X loyalty ability: the autopilot pays what the effect needs (the smallest X that kills the best target, or the X that sweeps most of their board and least of yours); a person chooses
@@ -20239,23 +20245,24 @@ g.actSeq = (g.actSeq || 0) + 1;
     const cm = os.flatMap(o => o.command).find(i => i.card.a.isPlaneswalker || (i.card.a.activated || []).length); return cm ? cm.card.name : null;
   }
   // can g activate an ability of p? mana: a mana ability (Pithing Needle allows those; Karn and Linvala do not)
-  function abilBlocked(g, p, mana) {
+  function abilBlockWhy(g, p, mana) { const W = {}; return abilBlocked(g, p, mana, W) ? (W.why || 'its abilities cannot be activated') : null; }
+  function abilBlocked(g, p, mana, W) {
     if (!p || !p.card) return false;
-    if (p.baseTimed) return true;          // Will Kenrith's +2: no abilities
-    if (p.noActSeq != null && p.noActSeq === turnSeq(g)) return true;          // CT48: Koma, Cosmos Serpent: its activated abilities can't be activated this turn (mana abilities too)
-    if (g.senSeq === turnSeq(g)) return true;          // Sen Triplets
-    if (p.asLand && !mana && p.other && p.other.blight > 0) return true;          // Ultima's blight counter: the land has lost its abilities
-    if (p.asLand && !isBasicLand(p) && !mana && moonOf(g)) return true;          // Blood Moon: a nonbasic land is only a Mountain
+    if (p.baseTimed) return blk(W, 'Will Kenrith: it has no abilities');          // Will Kenrith's +2: no abilities
+    if (p.noActSeq != null && p.noActSeq === turnSeq(g)) return blk(W, 'Koma: its activated abilities cannot be activated this turn');          // CT48: Koma, Cosmos Serpent: its activated abilities can't be activated this turn (mana abilities too)
+    if (g.senSeq === turnSeq(g)) return blk(W, 'Sen Triplets: no abilities this turn');          // Sen Triplets
+    if (p.asLand && !mana && p.other && p.other.blight > 0) return blk(W, 'a blight counter: the land has lost its abilities');          // Ultima's blight counter: the land has lost its abilities
+    if (p.asLand && !isBasicLand(p) && !mana && moonOf(g)) return blk(W, 'Blood Moon: it is only a Mountain');          // Blood Moon: a nonbasic land is only a Mountain
     if (!bfInfo(g).abilStax && !otherPlayers(g).some(o => bfInfo(o).abilStax)) return false;          // nothing at the table stops abilities
     for (const o of [g].concat(otherPlayers(g))) for (const q of bfInfo(o).abilStaxers || NONE) {          // only the permanents that stop abilities (the board summary lists them)
       const as = q.card.a.abilStax; if (!as) continue;
-      if ((as === 'needle' || as === 'revoker') && q.named && q.named === p.card.name && !(as === 'needle' && mana)) return true;          // "sources with the chosen name": yours too
-      if (as === 'totem' && isCreaturePerm(p)) return true;          // Cursed Totem: every player's creatures
-      if (as === 'clarion' && (isCreaturePerm(p) || p.card.a.isArtifact || p.card.a.isPlaneswalker)) return true;          // Clarion Conqueror: artifacts, creatures and planeswalkers, every player's, mana abilities too
+      if ((as === 'needle' || as === 'revoker') && q.named && q.named === p.card.name && !(as === 'needle' && mana)) return blk(W, q.card.name + ': abilities of sources named ' + q.named + ' cannot be activated');          // "sources with the chosen name": yours too
+      if (as === 'totem' && isCreaturePerm(p)) return blk(W, q.card.name + ': creatures\' abilities cannot be activated');          // Cursed Totem: every player's creatures
+      if (as === 'clarion' && (isCreaturePerm(p) || p.card.a.isArtifact || p.card.a.isPlaneswalker)) return blk(W, q.card.name + ': abilities of artifacts, creatures and planeswalkers cannot be activated');          // Clarion Conqueror: artifacts, creatures and planeswalkers, every player's, mana abilities too
       if (o === g) continue;
-      if (as === 'artifacts' && artOn(g, p)) return true;          // Karn, the Great Creator
-      if (as === 'creatures' && isCreaturePerm(p)) return true;          // Linvala, Keeper of Silence
-      if (as === 'abolisher' && o.activeTurn === true && !mana && (artOn(g, p) || isCreaturePerm(p) || enchOn(g, p))) return true;          // Grand Abolisher, on its controller's turn
+      if (as === 'artifacts' && artOn(g, p)) return blk(W, q.card.name + ': abilities of artifacts cannot be activated');          // Karn, the Great Creator
+      if (as === 'creatures' && isCreaturePerm(p)) return blk(W, q.card.name + ': abilities of creatures cannot be activated');          // Linvala, Keeper of Silence
+      if (as === 'abolisher' && o.activeTurn === true && !mana && (artOn(g, p) || isCreaturePerm(p) || enchOn(g, p))) return blk(W, q.card.name + ': no abilities of artifacts, creatures or enchantments during its controller\'s turn');          // Grand Abolisher, on its controller's turn
     }
     return false;
   }
@@ -20931,35 +20938,39 @@ g.actSeq = (g.actSeq || 0) + 1;
   // Abolisher and Dragonlord Dromoka (on their turn), Drannith Magistrate (only from the hand), Void Winnower (no even mana value), Sen Triplets
   // T-135: Experimental Frenzy: you can't play lands or cast spells from your hand. The card that says so (null: nothing does)
   function handBan(g) { if (!tableHas(g, 'noHandPlay')) return null; const q = g.battlefield.find(x => x.card.a.noHandPlay); return q ? q.card.name : null; }
-  function castBlocked(g, inst) {
-    if (inst.exCtr && tc2ExileRevoke(g, inst)) return true;          // Grolnok, Haldan, Evelyn: the source is gone
+  // W (optional) receives the reason, so a person's card can be greyed with it: blockWhy(g, inst)
+  function blk(W, why) { if (W) W.why = why; return true; }
+  function castBlockWhy(g, inst) { const W = {}; return castBlocked(g, inst, W) ? (W.why || 'something stops you from casting it') : null; }
+  function castBlocked(g, inst, W) {
+    if (inst.exCtr && tc2ExileRevoke(g, inst)) return blk(W, 'the permanent that exiled it is gone');          // Grolnok, Haldan, Evelyn: the source is gone
     const a = inst.card.a; if (a.isLand) return false;
-    if (g.nameBan && g.nameBan.length && g.nameBan.some(x => x.name === inst.card.name && x.by.turn === x.turn)) return true;          // Reflector Mage: not that name until its controller's next turn
-    if (g.hand.includes(inst) && handBan(g)) return true;
-    if (inst.noctisCast && g.graveyard.includes(inst) && (g.life <= 3 || !g.battlefield.some(q => q.card.a.noctis && !q.phased))) return true;          // Noctis: the 3 life is part of the cost, checked for every cast (and Noctis must still be here)
-    if (inst.mSrc != null && inst.maralenTurn === turnSeq(g) && g.hand.includes(inst)) { const mq = g.battlefield.find(q => q.iid === inst.mSrc && !q.phased); if (!mq || g.maralenUsed === turnSeq(g) || (a.mv || 0) > maralenCount(g)) return true; }          // Maralen: once each turn, mana value at most the Elves and Faeries you control
+    if (g.nameBan && g.nameBan.length && g.nameBan.some(x => x.name === inst.card.name && x.by.turn === x.turn)) return blk(W, 'Reflector Mage: not that name until its controller\'s next turn');          // Reflector Mage: not that name until its controller's next turn
+    if (g.hand.includes(inst) && handBan(g)) return blk(W, 'you cannot cast spells from your hand');
+    if (inst.noctisCast && g.graveyard.includes(inst) && (g.life <= 3 || !g.battlefield.some(q => q.card.a.noctis && !q.phased))) return blk(W, 'Noctis: you need 3 life to pay and Noctis must still be here');          // Noctis: the 3 life is part of the cost, checked for every cast (and Noctis must still be here)
+    if (inst.mSrc != null && inst.maralenTurn === turnSeq(g) && g.hand.includes(inst)) { const mq = g.battlefield.find(q => q.iid === inst.mSrc && !q.phased); if (!mq || g.maralenUsed === turnSeq(g) || (a.mv || 0) > maralenCount(g)) return blk(W, 'Maralen: once each turn, mana value at most the Elves and Faeries you control'); }          // Maralen: once each turn, mana value at most the Elves and Faeries you control
     const fromHand = g.hand.includes(inst) && !inst.foreign, n = castsThisTurn(g), ts = turnSeq(g);
     const all = g.battlefield.map(q => ({ q, o: g })).concat(othersPerms(g));
     for (const { q, o } of all) {
       const cs = q.card.a.castStax; if (!cs) continue;
-      if (cs.oneSpell && n >= 1) return true;
-      if (cs.canonist && !a.isArtifact && g.nonArtSeq === ts) return true;
-      if (cs.oneNoncreature && !a.isCreature && g.nonCrSeq === ts && g.nonCrN >= 1) return true;          // CT51: Deafening Silence
-      if (cs.cage && (g.graveyard.includes(inst) || g.library.includes(inst))) return true;
-      if (cs.jailer && !a.isCreature && (g.graveyard.includes(inst) || g.exile.includes(inst) || (g.hand.includes(inst) && inst.temp != null && inst.permFrom !== 'library'))) return true;          // CT53: Soulless Jailer
-      if (cs.ownTurnOnly && g.activeTurn === false) return true;          // Dosan the Falling Leaf: every player, its controller too, casts only on their own turn
+      if (cs.oneSpell && n >= 1) return blk(W, q.card.name + ': one spell each turn');
+      if (cs.canonist && !a.isArtifact && g.nonArtSeq === ts) return blk(W, q.card.name + ': one nonartifact spell each turn');
+      if (cs.oneNoncreature && !a.isCreature && g.nonCrSeq === ts && g.nonCrN >= 1) return blk(W, q.card.name + ': one noncreature spell each turn');          // CT51: Deafening Silence
+      if (cs.cage && (g.graveyard.includes(inst) || g.library.includes(inst))) return blk(W, q.card.name + ': no spells from graveyards or libraries');
+      if (cs.jailer && !a.isCreature && (g.graveyard.includes(inst) || g.exile.includes(inst) || (g.hand.includes(inst) && inst.temp != null && inst.permFrom !== 'library'))) return blk(W, q.card.name + ': no noncreature spells from graveyards or exile');          // CT53: Soulless Jailer
+      if (cs.ownTurnOnly && g.activeTurn === false) return blk(W, q.card.name + ': spells only on your own turn');          // Dosan the Falling Leaf: every player, its controller too, casts only on their own turn
       if (o === g) continue;
-      if (cs.sorceryOnly && !g.activeTurn) return true;          // Teferi, Time Raveler: their spells only at sorcery speed
-      if (cs.ownTurn && o.activeTurn === true) return true;          // Grand Abolisher, Dragonlord Dromoka: during their turn
-      if (cs.handOnly && !fromHand) return true;          // Drannith Magistrate: the command zone, the graveyard, exile, the library
-      if (cs.even && (a.mv || 0) % 2 === 0) return true;          // Void Winnower
+      if (cs.sorceryOnly && !g.activeTurn) return blk(W, q.card.name + ': spells only at sorcery speed');          // Teferi, Time Raveler: their spells only at sorcery speed
+      if (cs.ownTurn && o.activeTurn === true) return blk(W, q.card.name + ': no spells during its controller\'s turn');          // Grand Abolisher, Dragonlord Dromoka: during their turn
+      if (cs.handOnly && !fromHand) return blk(W, q.card.name + ': spells only from your hand');          // Drannith Magistrate: the command zone, the graveyard, exile, the library
+      if (cs.even && (a.mv || 0) % 2 === 0) return blk(W, q.card.name + ': no even mana values');          // Void Winnower
     }
-    for (const { q } of all) if (q.card.a.prelate && q.prelateN != null && !a.isCreature && (a.mv || 0) === q.prelateN) return true;          // Sanctum Prelate
-    if (g.silenceSeq === ts) return true;          // Silence
-    if (g.noncreatureSeq === ts && !a.isCreature) return true;          // CT51: Permission Denied
-    if (g.noNoncreatureSeq === ts && !a.isCreature) return true;          // Ranger-Captain of Eos
-    if (g.hopeBy && g.hopeBy.by.turn === g.hopeBy.turn && !a.isCreature) return true;          // Hope of Ghirapur: until its controller's next turn
-    if (g.senSeq === ts) return true;          // Sen Triplets
+    for (const { q } of all) if (q.card.a.prelate && q.prelateN != null && !a.isCreature && (a.mv || 0) === q.prelateN) return blk(W, 'Sanctum Prelate: that mana value is named');          // Sanctum Prelate
+    if (g.silenceSeq === ts) return blk(W, 'Silence: no spells this turn');          // Silence
+    if (g.noncreatureSeq === ts && !a.isCreature) return blk(W, 'Permission Denied: no noncreature spells this turn');          // CT51: Permission Denied
+    if (g.noNoncreatureSeq === ts && !a.isCreature) return blk(W, 'Ranger-Captain of Eos: no noncreature spells this turn');          // Ranger-Captain of Eos
+    if (g.hopeBy && g.hopeBy.by.turn === g.hopeBy.turn && !a.isCreature) return blk(W, 'Hope of Ghirapur: no noncreature spells until its controller\'s next turn');          // Hope of Ghirapur: until its controller's next turn
+    if (g.senSeq === ts) return blk(W, 'Sen Triplets: no spells or abilities this turn');
+    if (g.attackedThisTurn && arbiterOn(g)) return blk(W, 'Angelic Arbiter: you attacked with a creature this turn');          // ENG-LOCK5: a person's cards, too (the autopilot holds its spells by arbiterHold)          // Sen Triplets
     return false;
   }
   // can this spell of g's be countered? "~ can't be countered", Chimil ("spells you control"), Sphinx of the Final Word ("instant and sorcery spells"),
@@ -21179,7 +21190,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (unc && !asked) return false;
     if (unc) { personAnswer(g, d, inst, ev, [], null); return false; }
     if (!g.dry && !inst.noCounter && !by) {          // Mistrise Village: {U}, {T} before a spell worth protecting, while the other player holds cards
-      const mv = (tableHas(g, 'uncounterAb') ? g.battlefield.find(q => q.card.a.uncounterAb && (q._hold || !q.tapped)) : undefined);
+      const mv = (tableHas(g, 'uncounterAb') && !g.ask ? g.battlefield.find(q => q.card.a.uncounterAb && (q._hold || !q.tapped)) : undefined);
       if (mv && d.hand.length && (a.castMv >= 4 || a.comboRole || inst.card.commander) && canPay(mv.card.a.uncounterAb, allUnits(g).filter(u => u.src !== mv))) { mv._hold = false; mv.tapped = true; pay(g, mv.card.a.uncounterAb); inst.noCounter = true; ev.push({ type: 'note', text: `${mv.card.name}: ${inst.card.name} can't be countered`, source: mv }); return false; }
     }
     if (fieldCounter(g, d, inst, ev)) return true;          // Cursecatcher, Vodalian Hexcatcher, Kozilek
@@ -21840,7 +21851,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, removePerm, applyEffects, damageOpp,
     topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, starfieldSync, fxTable, fxList, landFx, landIs, colorsOf, typesOf, matchesPerm, moonOf, nextTs, switchPT, layers: { LAYER_ORDER, order: layerOrder, evaluate: evaluateLayers, dependsOn, cloneSt }, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
     topCastable, instantSpeedFor, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
-    lockUpkeep, ghostTurn, altWays, castBlocked, abilBlocked, searchRule, comboLines, infiniteMana, bestTutorTarget, searchSpec, altsMatch, tutorLegal, tutorOptions, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,
+    lockUpkeep, ghostTurn, altWays, castBlocked, castBlockWhy, abilBlocked, abilBlockWhy, searchRule, comboLines, infiniteMana, bestTutorTarget, searchSpec, altsMatch, tutorLegal, tutorOptions, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,
     comparePolicies, tribeOf, labChoices, LAB_CHOICES, pol, crackFetch, matchMonteCarlo, comparePoliciesPart, comparePoliciesMerge, matchMonteCarloPart, matchMonteCarloMerge, matchLog, linkMatch, matchOver, chooseBlocks,
     chooseAttackers, duel, canBlock, checkKill, flushLeaves, touch, sacrificeFoods, addCounters, temptRing, ringBearer, RING_TEXT, decide,
     payEnergy, tutorOptions, removalTargets, counterTarget, discardValue, maxHandSize, cleanupDiscard, newPod, podTurn, podTurnPre, podTurnPost, previewAttack, beginCombatOnly,
