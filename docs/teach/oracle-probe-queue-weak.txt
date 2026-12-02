@@ -105,54 +105,6 @@ NOOP :: Nature's Lore | Search your library for a Forest card, put that card ont
 NOOP :: Nazgûl | When ~ enters, the Ring tempts you.
 NOOP :: Nazgûl | Whenever the Ring tempts you, put a +1/+1 counter on each Wraith you control.
 NOOP :: Null Elemental Blast | Destroy target multicolored permanent.
-NOOP :: Oath of Teferi | When ~ enters, exile another target permanent you control. Return it to the battlefield under its ow
-NOOP :: Plague Belcher | When ~ enters, put two -1/-1 counters on target creature you control.
-NOOP :: Polukranos, Unchained | ~ enters with six +1/+1 counters on it. It escapes with twelve +1/+1 counters on it instead.
-NOOP :: Primal Might | Target creature you control gets +X/+X until end of turn. Then it fights up to one target creature y
-NOOP :: Primo, the Unbounded | ~ enters with twice X +1/+1 counters on it.
-NOOP :: Primordial Hydra | ~ enters with X +1/+1 counters on it.
-NOOP :: Purphoros, God of the Forge | {2}{R}: Creatures you control get +1/+0 until end of turn.
-NOOP :: Pyretic Ritual | Add {R}{R}{R}.
-NOOP :: Pyroblast | • Destroy target permanent if it's blue.
-NOOP :: Quandrix Command | Put two +1/+1 counters on target creature.
-NOOP :: Ram Through | Target creature you control deals damage equal to its power to target creature you don't control. If
-NOOP :: Red Elemental Blast | Destroy target blue permanent.
-NOOP :: Regal Force | When ~ enters, draw a card for each green creature you control.
-NOOP :: Return of the Wildspeaker | Draw cards equal to the greatest power among non-Human creatures you control.
-NOOP :: Return the Favor | + {1} — Copy target instant spell, sorcery spell, activated ability, or triggered ability. You may c
-NOOP :: Rishkar's Expertise | Draw cards equal to the greatest power among creatures you control.
-NOOP :: Rishkar's Expertise | You may cast a spell with mana value 5 or less from your hand without paying its mana cost.
-NOOP :: Rishkar, Peema Renegade | When ~ enters, put a +1/+1 counter on each of up to two target creatures.
-NOOP :: Rite of Flame | Add {R}{R}, then add {R} for each card named ~ in each graveyard.
-NOOP :: Rite of Replication | Create a token that's a copy of target creature. If ~ was kicked, create five of those tokens instea
-NOOP :: Roalesk, Apex Hybrid | When ~ enters, put two +1/+1 counters on another target creature you control.
-NOOP :: Rockalanche | Earthbend X, where X is the number of Forests you control.
-NOOP :: Rosie Cotton of South Lane | Whenever you create a token, put a +1/+1 counter on target creature you control other than ~.
-NOOP :: Royal Treatment | Target creature you control gains hexproof until end of turn. Create a Royal Role token attached to 
-NOOP :: Ruthless Lawbringer | When ~ enters, you may sacrifice another creature. When you do, destroy target nonland permanent.
-NOOP :: Samwise the Stouthearted | When Samwise enters, choose up to one target permanent card in your graveyard that was put there fro
-NOOP :: Scourge of Valkas | {R}: ~ gets +1/+0 until end of turn.
-NOOP :: Seal Away | When ~ enters, exile target tapped creature an opponent controls until ~ leaves the battlefield.
-NOOP :: Second Harvest | For each token you control, create a token that's a copy of that permanent.
-NOOP :: Seething Song | Add {R}{R}{R}{R}{R}.
-NOOP :: Selfless Spirit | Sacrifice ~: Creatures you control gain indestructible until end of turn.
-NOOP :: Shamanic Revelation | Draw a card for each creature you control.
-NOOP :: Shamanic Revelation | Ferocious — You gain 4 life for each creature you control with power 4 or greater.
-NOOP :: Shatterskull Smashing // Shatterskull, the Hammer Pass | ~ deals X damage divided as you choose among up to two target creatures and/or planeswalkers. If X i
-NOOP :: Singer of Swift Rivers | When ~ enters, put a shield counter on another target creature you control.
-NOOP :: Skrelv, Defector Mite | {W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that
-NOOP :: Skyclave Pick-Axe | When ~ enters, attach it to target creature you control.
-NOOP :: Skyshroud Claim | Search your library for up to two Forest cards, put them onto the battlefield, then shuffle.
-NOOP :: Snakeskin Veil | Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.
-NOOP :: Snapcaster Mage | When ~ enters, target instant or sorcery card in your graveyard gains flashback until end of turn. T
-NOOP :: Sneak Attack | {R}: You may put a creature card from your hand onto the battlefield. That creature gains haste. Sac
-NOOP :: Spatial Contortion | Target creature gets +3/-3 until end of turn.
-NOOP :: Steel Hellkite | {2}: ~ gets +1/+0 until end of turn.
-NOOP :: Steelbane Hydra | ~ enters with X +1/+1 counters on it.
-NOOP :: Stonecoil Serpent | ~ enters with X +1/+1 counters on it.
-NOOP :: Sublime Epiphany | Create a token that's a copy of target creature you control.
-NOOP :: Summoner's Pact | At the beginning of your next upkeep, pay {2}{G}{G}. If you don't, you lose the game.
-NOOP :: Syphon Mind | Each other player discards a card. You draw a card for each card discarded this way.
 NOOP :: Tainted Strike | Target creature gets +1/+0 and gains infect until end of turn.
 NOOP :: Tanazir Quandrix | When ~ enters, double the number of +1/+1 counters on target creature you control.
 NOOP :: Temur Battle Rage | Target creature gains double strike until end of turn.
@@ -202,10 +154,9 @@ PARTIAL :: Lena, Selfless Champion | Sacrifice ~: Creatures you control with pow
 PARTIAL :: Nightmare Moon // Princess Luna | As long as it's nighttime, ~ gets +2/+2 and has menace.
 PARTIAL :: Nightmare Moon // Princess Luna | When ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their 
 PARTIAL :: Nightmare Moon // Princess Luna | {6}: Transform ~. Anypony may activate this ability or help pay the cost. When they do, they become 
+# WK-OS (O-S slice) left, labelled partial (never ok): Pinkie Pie needs the card's ART (smile); Rarity's toy line needs a physical toy;
+# Song of the Dryads needs a 'becomes a colorless Forest land' type-change layer on any permanent (CT51_UNBUILT), not a slice.
 PARTIAL :: Pinkie Pie | Whenever you cast a spell with a smile in its art, create a tapped Treasure token.
-PARTIAL :: Pyrokinesis | You may exile a red card from your hand rather than pay ~'s mana cost.
 PARTIAL :: Rarity | {1}, {T}, Reveal a My Little Pony® toy you own: Until end of turn, another target creature gains pro
-PARTIAL :: Shadowspear | {1}: Permanents your opponents control lose hexproof and indestructible until end of turn.
-PARTIAL :: Snapback | You may exile a blue card from your hand rather than pay ~'s mana cost.
 PARTIAL :: Song of the Dryads | Enchanted permanent is a colorless Forest land.
 PARTIAL :: Worldgorger Dragon | When ~ enters, exile all other permanents you control.
