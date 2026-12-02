@@ -2,8 +2,8 @@
 # "tested" only means a test file names the card: check by hand that it plays the line in a match.
 DONE Tishana's Tidebinder :: When ~ enters, counter up to one target activated or triggered ability. If an ability of an artifact, creature, or planeswalker is countered this way, :: [opp] :: 8 decks :: tested
 DONE Badgermole :: Creatures you control with +1/+1 counters on them have trample. :: [opp] :: 2 decks :: tested
-TODO Carpet of Flowers :: At the beginning of each of your main phases, if you haven't added mana with this ability this turn, you may add X mana of any one color, where X is t :: [opp] :: 2 decks :: tested
-TODO Chandra, Torch of Defiance :: −3: ~ deals 4 damage to target creature. :: [opp] :: 2 decks :: tested
+DONE Carpet of Flowers :: At the beginning of each of your main phases, if you haven't added mana with this ability this turn, you may add X mana of any one color, where X is t :: [opp] :: 2 decks :: tested
+DONE Chandra, Torch of Defiance :: −3: ~ deals 4 damage to target creature. :: [opp] :: 2 decks :: tested
 DONE Chatterfang, Squirrel General :: {B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn. :: [opp] :: 2 decks :: tested
 TODO Deceiver Exarch :: When ~ enters, Tap target permanent an opponent controls. :: [opp] :: 2 decks :: tested
 TODO Fire // Ice :: Tap target permanent. :: [opp] :: 2 decks :: tested
@@ -31,45 +31,45 @@ TODO Vandalblast :: Destroy target artifact you don't control. :: [opp] :: 2 dec
 TODO Vandalblast :: Overload {4}{R} :: [opp] :: 2 decks :: tested
 TODO Vivien Reid :: −3: Destroy target artifact, enchantment, or creature with flying. :: [opp] :: 2 decks :: tested
 TODO Vorinclex, Monstrous Raider :: If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent o :: [opp] :: 2 decks :: tested
-TODO Aetherize :: Return all attacking creatures to their owner's hand. :: [opp] :: 1 decks :: tested
-TODO Aetherspouts :: For each attacking creature, its owner puts it on their choice of the top or bottom of their library. :: [opp] :: 1 decks :: tested
-TODO Ajani, Strength of the Pride :: 0: If you have at least 15 life more than your starting life total, exile ~ and each artifact and creature your opponents control. :: [opp] :: 1 decks :: tested
+DONE Aetherize :: Return all attacking creatures to their owner's hand. :: [opp] :: 1 decks :: tested
+DONE Aetherspouts :: For each attacking creature, its owner puts it on their choice of the top or bottom of their library. :: [opp] :: 1 decks :: tested
+DONE Ajani, Strength of the Pride :: 0: If you have at least 15 life more than your starting life total, exile ~ and each artifact and creature your opponents control. :: [opp] :: 1 decks :: tested
 DONE Alexios, Deimos of Kosmos :: ~ attacks each combat if able, can't be sacrificed, and can't attack its owner. :: [opp] :: 1 decks :: tested
 DONE Altered Ego :: ~ can't be countered. :: [opp] :: 1 decks :: tested
-TODO Aminatou, the Fateshifter :: −6: Choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction. :: [opp] :: 1 decks :: tested
-TODO Aminatou, the Fateshifter :: ~ can be your commander. :: [solo] :: 1 decks :: tested
-TODO Angel of Serenity :: When ~ enters, you may exile up to three other target creatures from the battlefield and/or creature cards from graveyards. :: [opp] :: 1 decks :: tested
-TODO Angel of Serenity :: When ~ leaves the battlefield, return the exiled cards to their owners' hands. :: [opp] :: 1 decks :: tested
-TODO Angel's Grace :: You can't lose the game this turn and your opponents can't win the game this turn. Until end of turn, damage that would reduce your life total to less :: [opp] :: 1 decks :: tested
+DONE Aminatou, the Fateshifter :: −6: Choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction. :: [opp] :: 1 decks :: tested
+DONE Aminatou, the Fateshifter :: ~ can be your commander. :: [solo] :: 1 decks :: tested
+DONE Angel of Serenity :: When ~ enters, you may exile up to three other target creatures from the battlefield and/or creature cards from graveyards. :: [opp] :: 1 decks :: tested
+DONE Angel of Serenity :: When ~ leaves the battlefield, return the exiled cards to their owners' hands. :: [opp] :: 1 decks :: tested
+DONE Angel's Grace :: You can't lose the game this turn and your opponents can't win the game this turn. Until end of turn, damage that would reduce your life total to less :: [opp] :: 1 decks :: tested
 DONE Angelic Arbiter :: Each opponent who cast a spell this turn can't attack with creatures. :: [opp] :: 1 decks :: tested
 DONE Aqueous Form :: Enchanted creature can't be blocked. :: [opp] :: 1 decks :: tested
 DONE Archangel of Tithes :: As long as ~ is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures. :: [opp] :: 1 decks :: tested
-TODO Archdruid's Charm :: Exile target artifact or enchantment. :: [opp] :: 1 decks :: tested
-TODO Ashiok, Dream Render :: Spells and abilities your opponents control can't cause their controller to search their library. :: [opp] :: 1 decks :: tested
+DONE Archdruid's Charm :: Exile target artifact or enchantment. :: [opp] :: 1 decks :: tested
+DONE Ashiok, Dream Render :: Spells and abilities your opponents control can't cause their controller to search their library. :: [opp] :: 1 decks :: tested
 DONE Autumn's Veil :: Spells you control can't be countered by blue or black spells this turn, and creatures you control can't be the targets of blue or black spells this t :: [opp] :: 1 decks :: tested
-TODO Aura Thief :: When ~ dies, you gain control of all enchantments. :: [opp] :: 1 decks :: tested
-TODO Avarice Totem :: {5}: Exchange control of ~ and target nonland permanent. :: [opp] :: 1 decks :: tested
-TODO Balefire Dragon :: Whenever ~ deals combat damage to a player, it deals that much damage to each creature that player controls. :: [opp] :: 1 decks :: tested
+DONE Aura Thief :: When ~ dies, you gain control of all enchantments. :: [opp] :: 1 decks :: tested
+DONE Avarice Totem :: {5}: Exchange control of ~ and target nonland permanent. :: [opp] :: 1 decks :: tested
+DONE Balefire Dragon :: Whenever ~ deals combat damage to a player, it deals that much damage to each creature that player controls. :: [opp] :: 1 decks :: tested
 DONE Beloved Princess :: ~ can't be blocked by creatures with power 3 or greater. :: [opp] :: 1 decks :: tested
 DONE Blighted Agent :: ~ can't be blocked. :: [opp] :: 1 decks :: tested
-TODO Blind Obedience :: Artifacts and creatures your opponents control enter tapped. :: [opp] :: 1 decks :: tested
-TODO Boros Charm :: Permanents you control gain indestructible until end of turn. :: [opp] :: 1 decks :: tested
-TODO Bouncer's Beatdown :: ~ costs {2} less to cast if it targets a black permanent. :: [opp] :: 1 decks :: tested
+DONE Blind Obedience :: Artifacts and creatures your opponents control enter tapped. :: [opp] :: 1 decks :: tested
+DONE Boros Charm :: Permanents you control gain indestructible until end of turn. :: [opp] :: 1 decks :: tested
+DONE Bouncer's Beatdown :: ~ costs {2} less to cast if it targets a black permanent. :: [opp] :: 1 decks :: tested
 DONE Champion of Lambholt :: Creatures with power less than ~'s power can't block creatures you control. :: [opp] :: 1 decks :: tested
 DONE Changeling Outcast :: ~ can't block and can't be blocked. :: [opp] :: 1 decks :: tested
-TODO Captivating Vampire :: Tap five untapped Vampires you control: Gain control of target creature. It becomes a Vampire in addition to its other types. :: [opp] :: 1 decks :: tested
+DONE Captivating Vampire :: Tap five untapped Vampires you control: Gain control of target creature. It becomes a Vampire in addition to its other types. :: [opp] :: 1 decks :: tested
 DONE Chimil, the Inner Sun :: Spells you control can't be countered. :: [opp] :: 1 decks :: tested
 DONE Chittering Witch :: {1}{B}, Sacrifice a creature: Target creature gets -2/-2 until end of turn. :: [opp] :: 1 decks :: tested
-TODO Champion of Lambholt :: Creatures with power less than ~'s power can't block creatures you control. :: [opp] :: 1 decks :: tested
-TODO Changeling Outcast :: ~ can't block and can't be blocked. :: [opp] :: 1 decks :: tested
-TODO Citadel Siege :: • Dragons — At the beginning of combat on each opponent's turn, tap target creature that player controls. :: [opp] :: 1 decks :: tested
-TODO Collective Resistance :: Destroy target artifact. :: [opp] :: 1 decks :: tested
-TODO Collective Resistance :: Destroy target enchantment. :: [opp] :: 1 decks :: tested
-TODO Colossal Skyturtle :: Channel — {1}{U}, Discard ~: Return target creature to its owner's hand. :: [opp] :: 1 decks :: tested
+DONE Champion of Lambholt :: Creatures with power less than ~'s power can't block creatures you control. :: [opp] :: 1 decks :: tested
+DONE Changeling Outcast :: ~ can't block and can't be blocked. :: [opp] :: 1 decks :: tested
+DONE Citadel Siege :: • Dragons — At the beginning of combat on each opponent's turn, tap target creature that player controls. :: [opp] :: 1 decks :: tested
+DONE Collective Resistance :: Destroy target artifact. :: [opp] :: 1 decks :: tested
+DONE Collective Resistance :: Destroy target enchantment. :: [opp] :: 1 decks :: tested
+DONE Colossal Skyturtle :: Channel — {1}{U}, Discard ~: Return target creature to its owner's hand. :: [opp] :: 1 decks :: tested
 DONE Corsairs of Umbar :: {2}{U}: Target Goblin, Orc, or Pirate can't be blocked this turn. :: [opp] :: 1 decks :: tested
 DONE Cryptic Command :: Counter target spell. :: [opp] :: 1 decks :: tested
-TODO Cryptic Command :: Return target permanent to its owner's hand. :: [opp] :: 1 decks :: tested
-TODO Cryptic Command :: Tap all creatures your opponents control. :: [opp] :: 1 decks :: tested
+DONE Cryptic Command :: Return target permanent to its owner's hand. :: [opp] :: 1 decks :: tested
+DONE Cryptic Command :: Tap all creatures your opponents control. :: [opp] :: 1 decks :: tested
 DONE Daring Saboteur :: {2}{U}: ~ can't be blocked this turn. :: [opp] :: 1 decks :: tested
 TODO Darksteel Mutation :: Enchanted creature is an Insect artifact creature with base power and toughness 0/1 and has indestructible, and it loses all other abilities, card typ :: [opp] :: 1 decks :: tested
 TODO Dawnbreak Reclaimer :: At the beginning of your end step, choose a creature card in an opponent's graveyard, then that player chooses a creature card in your graveyard. You  :: [opp] :: 1 decks :: tested

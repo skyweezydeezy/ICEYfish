@@ -3503,7 +3503,7 @@
         if (/^whenever you draw your fifth card each turn, ~ and drakes you control each get \+x\/\+x until end of turn/i.test(line)) { T(['fifthDraw'], [{ type: 'pumpDrakes' }]); continue; }          // Alandra, Sky Dreamer
         if ((mm = line.match(/^when ~ enters, return target permanent card with mana value (\d+) or less from your graveyard to the battlefield/i))) { T(['etb'], [{ type: 'returnPermanent', maxMv: +mm[1] }]); continue; }          // Angel of Indemnity
         if ((mm = line.match(/^encore ((?:\{[^}]+\})+)/i))) { a.encore = parseCost(mm[1]); rec.status = 'ok'; continue; }
-        if (/^when ~ enters, you may exile up to three other target creatures from the battlefield and\/or creature cards from graveyards/i.test(line)) { const rm = { type: 'removal', how: 'exile', what: 'creature' }; T(['etb'], [rm, rm, rm]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Angel of Serenity
+        if (/^when ~ enters, you may exile up to three other target creatures from the battlefield and\/or creature cards from graveyards/i.test(line)) { const rm = { type: 'removal', how: 'exile', what: 'creature' }; T(['etb'], [rm, rm, rm, { type: 'serenityYard' }]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Angel of Serenity: up to three targets in all: the table first, then creature cards in graveyards (NL-AC)
         if (/^when ~ enters, exile up to one other target creature\. that creature's controller gains life equal to its power\.?$/i.test(line)) { T(['etb'], [{ type: 'removal', how: 'exile', what: 'creature', gainPower: true }]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // CT51: Solitude
         if (/^when ~ enters, exile another target nonland permanent/i.test(line)) { T(['etb'], [{ type: 'removal', how: 'exile', what: 'nonland' }]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Oblivion Ring
         if (/^put target nonland permanent into its owner's library just beneath the top x cards/i.test(line)) { a.spellFx.push({ type: 'removal', how: 'tuck', what: 'nonland', tuckX: true }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Unexpectedly Absent
@@ -9822,6 +9822,23 @@
           loseTogether(ps.filter(o => o.life <= 0), ev, 'life'); break; }
         case 'oppDmgAll': { if (!g.opp) break; for (const o of otherPlayers(g)) { const ts = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased); for (const q of ts) hurtCreature(o, q, f.n, g, source || g.lastCast, ev); } ev.push({ type: 'note', text: `${f.n} damage to each creature you don't control`, source }); break; }          // CT51: Electrickery overloaded (review 303: damage is marked, only a creature with lethal damage dies)
         case 'sweepOpp': { if (!g.opp) break; let k = 0; for (const o of otherPlayers(g)) { const ts = o.battlefield.filter(q => q.card.a.isArtifact && !q.asLand && targetable(o, q) !== false && !indestructible(o, q)); ts.forEach(q => leavePerm(o, q, ev, 'graveyard')); flushLeaves(o, ev); k += ts.length; } ev.push({ type: 'note', text: `Destroyed each artifact they control (${k})`, source }); break; }          // Vandalblast overloaded
+        case 'serenityYard': {          // NL-AC Angel of Serenity: the rest of "up to three other target creatures from the battlefield and/or creature cards from graveyards": creature cards in graveyards, returned to their owners' hands when it leaves
+          if (lockRec || !source || !source.card || !source.card.a.linkReturn) break;
+          let left = 3 - (source.linked || []).length; if (left <= 0) break;
+          const pl = isPod(g) ? g.match.players.filter(Boolean) : [g, g.opp].filter(Boolean);
+          const opts = []; for (const o of pl) for (const i of o.graveyard) if (i.card.a.isCreature) opts.push({ i, y: o });
+          const val = x => (x.y === g ? -1 : reanimateValue(g, x.i));
+          opts.sort((x, y) => val(y) - val(x));
+          while (left > 0 && opts.length) {
+            let pk = opts[0] && val(opts[0]) > 0 ? opts[0] : null;
+            if (g.ask && !g.dry) { const c = decide(g, { kind: 'target', what: 'yardExile', options: opts.map(o => o.i), def: pk ? pk.i : null, optional: true, source }); pk = c ? opts.find(o => o.i === c) || null : null; }
+            if (!pk) break;
+            opts.splice(opts.indexOf(pk), 1); left--;
+            const yi = pk.y.graveyard.indexOf(pk.i); if (yi < 0) continue; pk.y.graveyard.splice(yi, 1); pk.y.exile.push(pk.i);
+            (source.linked = source.linked || []).push({ inst: pk.i, owner: pk.y, how: 'hand' });
+            ev.push({ type: 'note', text: `Exiled ${pk.i.card.name} from ${pk.y === g ? 'your' : "the opponent's"} graveyard`, source });
+          }
+          break; }
         case 'yardExileOne': {                                                                               // Soul-Guide Lantern: exile target card from a graveyard (their best card to reanimate, else nothing worth it)
           const L = lockRec ? null : tgtLock(g, f);
           if (L) { if (!L.t) break; if (!lockLegalYard(g, L.t)) { ev.push({ type: 'note', text: `${L.t.card.name} is no longer a legal target`, source }); break; } }          // CR 608.2b: it must still be in a graveyard
@@ -15826,6 +15843,10 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (f.type === 'oppYard') v += Math.min(6, g.opp.graveyard.reduce((t, i) => t + yardWorth(g.opp, i), 0) * 0.5);
         if (f.type === 'tidebind') { const t = g.opp.battlefield.filter(q => (isCreaturePerm(q) || q.card.a.isArtifact || q.card.a.isPlaneswalker) && !q.asLand && hasAbilities(q.card)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (t) v += threat(g.opp, g, t) * 0.6; }
         if (f.type === 'aminaSwap' && oneOnOne(g)) v += g.opp.battlefield.filter(q => !q.asLand).reduce((t, q) => t + Math.max(0.5, threat(g.opp, g, q)), 0) - g.battlefield.filter(q => !q.asLand && !q.card.a.isPlaneswalker).reduce((t, q) => t + Math.max(0.5, threat(g, g.opp, q)), 0);
+        if (f.type === 'aminaSwap' && !oneOnOne(g) && isPod(g)) {          // NL-AC: in a pod the ring moves every player's permanents: worth what the best direction nets me (the case 'aminaSwap' picks the same direction)
+          const ring = g.match.players.filter(x => x && !x.dead), n = ring.length, nxt = d => ring[(ring.indexOf(g) + d + n) % n], mv = (x, me) => x.battlefield.filter(q => !q.asLand && !q.card.a.isPlaneswalker && !q.phased).reduce((t, q) => t + (isCreaturePerm(q) ? creatureValue(x, q) : Math.max(0.5, threat(x, me, q))), 0);
+          if (n > 1 && ring.includes(g)) v += Math.max(mv(nxt(1), g), mv(nxt(-1), g)) - mv(g, g);
+        }
         if (f.type === 'phaseOut' || f.type === 'phaseLink') { const t = pickRemovalTarget(g, { what: 'creature', how: 'exile' }); if (t) v += threat(g.opp, g, t) * (f.type === 'phaseLink' ? 1 : 0.6); }
       }
       if (f.type === 'oppDiscard') { const h = g.opp ? g.opp.hand.length : (g.oppHand == null ? 7 : g.oppHand); v += Math.min(n, h) * (0.6 + oppDiscardWorth(g)); }
@@ -21319,6 +21340,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       const c = responseCards(d, null).filter(x => !x.card.a.stackOnly).sort((x, y) => (x.card.a.castMv || 0) - (y.card.a.castMv || 0))[0];
       if (c && respondWith(d, c, ev, inst) && ps.gone) return;
     }
+    const lethalFx = a.isInstantSorcery && a.spellFx.some(f => f.type === 'damage' && f.any && f.n >= d.life) && !(ps.lock && [...ps.lock.map.values()].some(v => v.t));          // NL-AC: lethal burn at my face: Angel's Grace in response (the autopilot, like a person)
+    if (lethalFx && !d.lifeLock && d.graceSeq !== turnSeq(d)) { const gr = responseCards(d, null).find(x => x.card.a.prot === 'grace'); if (gr && respondWith(d, gr, ev, inst)) return; }
     const L = ps.lock && ps.lock.map.size === 1 ? [...ps.lock.map.entries()][0] : null;
     if (L && L[1].t && holderOf(g, L[1].t) === d && threat(d, g, L[1].t) >= 3) {          // their spell aims at something of mine that matters
       const rcs = responseCards(d, null), plus = (c, n) => { const b = effectiveCost(d, c); return { generic: b.generic + n, pips: b.pips, x: 0 }; };
