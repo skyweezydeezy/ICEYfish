@@ -56,7 +56,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   check('the 🔍 on a replacement opens the card viewer with that card', await p.isVisible('#lightbox.show') && (await p.textContent('.lb-name')).trim() === first, await p.textContent('.lb-name').catch(() => ''));
   check('...and does not choose it', JSON.stringify(await lines()) === JSON.stringify(before) && !(await p.$eval('.ab-repl', x => x.classList.contains('on'))));
   await p.waitForFunction(() => document.querySelector('#lightbox .lb-print') || /not available/.test((document.querySelector('.lb-strip') || {}).textContent || ''), null, { timeout: 20000 }).catch(() => {});
-  check('the viewer shows its printings and shop links', (await p.$$('#lightbox .lb-buy')).length >= 3);
+  check('the viewer shows its printings and shop links', (await p.$$('#lightbox .lb-buy')).length >= 2);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   check('no page errors', !errs.length, errs[0]);
   await b.close();

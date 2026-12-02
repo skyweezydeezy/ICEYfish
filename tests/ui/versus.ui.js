@@ -154,7 +154,7 @@ const shot = process.env.VERSUS_SHOTS;
   check('each player has library, command, graveyard and exile piles in that order', tbl.per.every(x => x.piles.join(',') === 'lib,cmd,grave,exile'), tbl.per[0].piles.join(','));
   check('pile counts match the game (library and graveyard)', tbl.per.every(x => x.lib === x.libReal && x.grave === x.graveReal), tbl.per.map(x => x.lib + ' lib, ' + x.grave + ' grave').join(' | '));
   check('the opponent\'s hand is card backs; your hand is face up', tbl.per[1].backs === Math.min(7, tbl.per[1].handReal) && tbl.per[1].faceUp === 0 && tbl.per[0].faceUp === tbl.per[0].handReal);
-  const openedViewer = await p.evaluate(() => { document.querySelector('#tab-duel .vs-seat.opp .vs-stack .mtg').click(); return document.querySelector('#lightbox').classList.contains('show') && document.querySelectorAll('.lb-buy').length === 3; });
+  const openedViewer = await p.evaluate(() => { document.querySelector('#tab-duel .vs-seat.opp .vs-stack .mtg').click(); return document.querySelector('#lightbox').classList.contains('show') && document.querySelectorAll('.lb-buy').length === 2; });
   check('clicking an opponent\'s card opens it in the card viewer', openedViewer);
   await p.keyboard.press('Escape');
   // the speed slider: one setting shared with the Goldfish Table, and it paces Play

@@ -48,11 +48,11 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   check('Escape closes it', !(await p.isVisible('#lightbox.show')));
 
-  // on a wide screen the price and the three shop buttons are on screen without scrolling
+  // on a wide screen the price and the two shop buttons are on screen without scrolling
   await card.click(); await p.waitForTimeout(400);
   await p.waitForSelector('.lb-price', { timeout: 15000 }).catch(() => {});
-  const shopOnScreen = await p.$$eval('.lb-buy', as => as.length === 3 && as.every(a => a.getBoundingClientRect().bottom <= innerHeight));
-  check('price and TCGplayer / ManaPool buttons show beside the card without scrolling', shopOnScreen);
+  const shopOnScreen = await p.$$eval('.lb-buy', as => as.length === 2 && as.every(a => a.getBoundingClientRect().bottom <= innerHeight));
+  check('price and TCGplayer / Manapool buttons show beside the card without scrolling', shopOnScreen);
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 
   // on the Goldfish Table a click opens the card's menu (as on phones); View card opens the viewer with shop links
@@ -61,7 +61,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const nHand = await p.$$eval('#zHand .mtg', x => x.length);
   await p.click('#zHand .mtg', { position: { x: 12, y: 60 } }); await p.waitForTimeout(400);
   check('a click on a table card opens it in the viewer and plays nothing', await p.isVisible('#lightbox.show') && nHand === await p.$$eval('#zHand .mtg', x => x.length));
-  check('the viewer opened from the table has the shop links, the printings and the action button', (await p.$$eval('.lb-buy', x => x.length)) === 3 && await p.$('#lightbox .lb-prints') !== null && (await p.$$eval('#lightbox .lb-act', x => x.length)) >= 1);
+  check('the viewer opened from the table has the shop links, the printings and the action button', (await p.$$eval('.lb-buy', x => x.length)) === 2 && await p.$('#lightbox .lb-prints') !== null && (await p.$$eval('#lightbox .lb-act', x => x.length)) >= 1);
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   await p.click('#zHand .mtg', { position: { x: 12, y: 60 }, modifiers: ['Control'] }); await p.waitForTimeout(1500);
   check('Ctrl-click acts at once (play or tap) instead of opening the viewer', !(await p.isVisible('#ctxMenu')) && !(await p.isVisible('#lightbox.show')));

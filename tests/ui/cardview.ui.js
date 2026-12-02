@@ -52,7 +52,9 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const nPrint = await p.$$eval('.lb-print', x => x.length);
   check('printings are listed with prices', nPrint > 1, nPrint + ' printings');
   const shop = await p.$$eval('.lb-buy', x => x.map(a => a.href));
-  check('shop links for TCGplayer and ManaPool', shop.length === 2 && /tcgplayer\.com/.test(shop[0]) && /manapool\.com/.test(shop[1]));
+  check('shop links for TCGplayer and Manapool', shop.length === 2 && /tcgplayer\.com/.test(shop[0]) && /manapool\.com/.test(shop[1]));
+  check('the Mana Pool shop button reads Manapool (plain text, no badge)', await p.$$eval('#lightbox .lb-buy', as => as.some(a => /^Manapool\b/.test(a.textContent.trim()) && !a.querySelector('img'))));
+  check('the Mana Pool Partner badge sits in About and links to manapool.com', await p.evaluate(() => { const a = document.querySelector('#aboutBox #mpPartner'); return !!(a && a.querySelector('img[src$="MP_Badges_partner_blue.png"]') && /^https:\/\/manapool\.com\//.test(a.href)); }));
   // the link follows the printing: a product page when Scryfall knows the printing's TCGplayer id, a search link when it does not.
   // So try printings until one has an id (the check still fails when none does).
   // T-112: tapping a printing of a card of your deck uses it at once (no Use button) and says so. The card's own printing says nothing new,
