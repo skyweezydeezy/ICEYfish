@@ -1,41 +1,4 @@
 # Oracle probe watch list (not a failure): lines that were applied but changed nothing the probe could see (NOOP: a board that could not show it, or a line that does nothing), and lines the engine says it only approximates (PARTIAL).
-NOOP :: Dark Ritual | Add {B}{B}{B}.
-NOOP :: Decisive Denial | Target creature you control fights target creature you don't control.
-NOOP :: Derevi, Empyrial Tactician | When ~ enters and whenever a creature you control deals combat damage to a player, you may tap or un
-NOOP :: Desperate Ritual | Add {R}{R}{R}.
-NOOP :: Dire Fleet Daredevil | When ~ enters, exile target instant or sorcery card from an opponent's graveyard. You may cast it th
-NOOP :: Diregraf Colossus | ~ enters with a +1/+1 counter on it for each Zombie card in your graveyard.
-NOOP :: Disciple of Freyalise // Garden of Freyalise | When ~ enters, you may sacrifice another creature. If you do, you gain X life and draw X cards, wher
-NOOP :: Dispatch | Metalcraft — If you control three or more artifacts, exile that creature.
-NOOP :: Dualcaster Mage | When ~ enters, copy target instant or sorcery spell. You may choose new targets for the copy.
-NOOP :: Dwarven Bloodboiler | Tap an untapped Dwarf you control: Target creature gets +2/+0 until end of turn.
-NOOP :: Earthbender Ascension | Landfall — Whenever a land you control enters, put a quest counter on ~. When you do, if it has four
-NOOP :: Eldrazi Confluence | • Target creature gets +3/-3 until end of turn.
-NOOP :: Electrickery | ~ deals 1 damage to target creature you don't control.
-NOOP :: Emry, Lurker of the Loch | {T}: Choose target artifact card in your graveyard. You may cast that card this turn.
-NOOP :: Endurance | When ~ enters, up to one target player puts all the cards from their graveyard on the bottom of thei
-NOOP :: Entrancing Melody | Gain control of target creature with mana value X.
-NOOP :: Etali, Primal Conqueror // Etali, Primal Sickness | {9}{G/P}: Transform ~. Activate only as a sorcery.
-NOOP :: Explore | You may play an additional land this turn.
-NOOP :: Fain, the Broker | {T}, Sacrifice a creature: Put two +1/+1 counters on target creature.
-NOOP :: Farewell | Exile all graveyards.
-NOOP :: Fatal Push | Destroy target creature if it has mana value 2 or less.
-NOOP :: Felidar Guardian | When ~ enters, you may exile another target permanent you control, then return that card to the batt
-NOOP :: Fertilid | ~ enters with two +1/+1 counters on it.
-NOOP :: Fire-Belly Changeling | {R}: ~ gets +1/+0 until end of turn. Activate no more than twice each turn.
-NOOP :: Firestorm | ~ deals X damage to each of X targets.
-NOOP :: Flash Photography | Create a token that's a copy of target permanent.
-NOOP :: Flashback | Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback co
-NOOP :: Flawless Maneuver | Creatures you control gain indestructible until end of turn.
-NOOP :: Formidable Speaker | When ~ enters, you may discard a card. If you do, search your library for a creature card, reveal it
-NOOP :: Germination Practicum | Put two +1/+1 counters on each creature you control.
-NOOP :: Ghave, Guru of Spores | {1}, Sacrifice a creature: Put a +1/+1 counter on target creature.
-NOOP :: Ghave, Guru of Spores | ~ enters with five +1/+1 counters on it.
-NOOP :: Ghoulraiser | When ~ enters, return a Zombie card at random from your graveyard to your hand.
-NOOP :: Goblin Bushwhacker | When ~ enters, if it was kicked, creatures you control get +1/+0 and gain haste until end of turn.
-NOOP :: Goblin Cratermaker | {1}, Sacrifice ~: ~ deals 2 damage to target creature.
-NOOP :: Goldvein Hydra | ~ enters with X +1/+1 counters on it.
-NOOP :: Grim Monolith | {4}: Untap ~.
 NOOP :: Hangarback Walker | {1}, {T}: Put a +1/+1 counter on ~.
 NOOP :: Hangarback Walker | ~ enters with X +1/+1 counters on it.
 NOOP :: Heat Shimmer | Create a token that's a copy of target creature, except it has haste and "At the beginning of the en
@@ -157,10 +120,10 @@ NOOP :: Wall of Blood | Pay 1 life: ~ gets +1/+1 until end of turn.
 NOOP :: Wan Shi Tong, Librarian | When ~ enters, put X +1/+1 counters on him. Then draw half X cards, rounded down.
 NOOP :: Wood Elves | When ~ enters, search your library for a Forest card, put that card onto the battlefield, then shuff
 PARTIAL :: Applejack | Family Gathering — At the beginning of your end step, put a toy you own onto the battlefield as a 2/
-PARTIAL :: Dauthi Voidwalker | If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void coun
+# WK-DG: left (cannot be built honestly): a random nonland Magic card name needs the whole card pool and a copy-cast permission; labelled partial/unsim, never ok.
 PARTIAL :: Discord, Lord of Disharmony | At the beginning of your end step, choose a random nonland Magic card name. Until your next end step
+# WK-DG: left: 'creature with a tail' is not in the card data (no tail attribute) and 'stare down' is a look-at-it rule; labelled partial/unsim, never ok.
 PARTIAL :: Fluttershy | {1}, {T}: Put a +1/+1 counter on each creature with a tail target player controls. Stare down up to 
-PARTIAL :: Force of Vigor | If it's not your turn, you may exile a green card from your hand rather than pay ~'s mana cost.
 PARTIAL :: Karn Liberated | −14: Restart the game, leaving in exile all non-Aura permanent cards exiled with ~. Then put those c
 PARTIAL :: Lena, Selfless Champion | Sacrifice ~: Creatures you control with power less than ~'s power gain indestructible until end of t
 PARTIAL :: Nightmare Moon // Princess Luna | As long as it's nighttime, ~ gets +2/+2 and has menace.
