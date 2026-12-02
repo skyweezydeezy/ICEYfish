@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Falco Spara, Pactweaver', 'Diamond City', 'Protection Magic', 'Singer of Swift Rivers', 'Titan of Industry', 'Lightning Bolt', 'Doom Blade', 'Serra Angel', 'Llanowar Elves', 'Wrath of God', 'Goliath Paladin', 'Safana, Calimport Cutthroat', 'Rilsa Rael, Kingpin', 'Tomb of Horrors Adventurer', 'Dungeon Delver', "Sarevok's Tome", 'Jin-Gitaxias // The Great Synthesis', 'Sheoldred // The True Scriptures', 'Urabrask // The Great Work', 'Elesh Norn // The Argent Etchings', 'Vincent Valentine // Galian Beast', 'Ajani, Nacatl Pariah // Ajani, Nacatl Avenger', 'Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time', 'Twilight Mire', 'Fire-Lit Thicket', 'Mystic Gate', 'Golgari Charm', 'Maelstrom Pulse', 'Orzhov Signet', 'Darkwater Catacombs', 'Mountain', 'Island', 'Forest', 'Swamp', 'Plains'];
+const NAMES = ['Falco Spara, Pactweaver', 'Diamond City', 'Protection Magic', 'Singer of Swift Rivers', 'Titan of Industry', 'Lightning Bolt', 'Doom Blade', 'Serra Angel', 'Llanowar Elves', 'Wrath of God', 'Goliath Paladin', 'Safana, Calimport Cutthroat', 'Rilsa Rael, Kingpin', 'Tomb of Horrors Adventurer', 'Dungeon Delver', "Sarevok's Tome", 'Jin-Gitaxias // The Great Synthesis', 'Sheoldred // The True Scriptures', 'Urabrask // The Great Work', 'Elesh Norn // The Argent Etchings', 'Vincent Valentine // Galian Beast', 'Ajani, Nacatl Pariah // Ajani, Nacatl Avenger', 'Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time', 'Twilight Mire', 'Fire-Lit Thicket', 'Mystic Gate', 'Golgari Charm', 'Maelstrom Pulse', 'Orzhov Signet', 'Darkwater Catacombs', 'Telling Time', 'Portent', 'Mountain', 'Island', 'Forest', 'Swamp', 'Plains'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(find));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -218,5 +218,35 @@ T('4 filter lands never make a free {B}: Twilight Mire alone, Mire + Mountain', 
   const pay = (names, cost) => { const g = bare(); names.forEach(n => putOn(g, n)); G.touch(g); return !!G.canPay(cost, G.manaUnits(g)); }; const B = { generic: 0, pips: [['B']], x: 0 };
   check('Mire alone: no {B}', !pay(['Twilight Mire'], B)); check('Mire + Mountain: no {B}', !pay(['Twilight Mire', 'Mountain'], B)); check('Mire + Swamp: {B}{B}', pay(['Twilight Mire', 'Swamp'], { generic: 0, pips: [['B'], ['B']], x: 0 }));
   check('Mire + Plains: two mana of any kind it can make ({W} and {C})', pay(['Twilight Mire', 'Plains'], { generic: 1, pips: [['W']], x: 0 }));
+});
+
+// ---- 5 Telling Time, Portent (and Index: five cards, not in the card database yet)
+const top3 = g => ['Serra Angel', 'Llanowar Elves', 'Mountain'].map(n => inst(g, n));
+T('5 Telling Time: the autopilot takes the best card, keeps the next on top and puts the worst on the bottom', () => {
+  const g = bare(); lands(g, 3, 'Island'); g.library = top3(g).concat(g.library.slice(3)); g.hand = [inst(g, 'Telling Time')]; const n = g.library.length; G.castCard(g, g.hand[0]);
+  const hand = g.hand.map(i => i.card.name), top = g.library[0].card.name, bot = g.library[g.library.length - 1].card.name;
+  check('one card in hand, one on top, one on the bottom; the library keeps all the others', hand.length === 1 && n === g.library.length + 1, hand.join() + ' | ' + top + ' | ' + bot);
+  check('the three are three different cards of the top three', new Set([hand[0], top, bot]).size === 3 && [hand[0], top, bot].every(x => ['Serra Angel', 'Llanowar Elves', 'Mountain'].includes(x)), hand[0] + ',' + top + ',' + bot);
+  check('the land is not the card taken', hand[0] !== 'Mountain', hand[0]);
+});
+T('5 Telling Time: a seated person is asked what goes to the hand, then what goes on top, and the choice is used', () => {
+  const g = bare(); lands(g, 3, 'Island'); g.library = top3(g).concat(g.library.slice(3)); g.hand = [inst(g, 'Telling Time')]; const qs = [];
+  g.ask = (gg, d) => { if (d.kind !== 'arrange') return undefined; qs.push(d.what); const q = D.question(gg, d); qs.push(q.title); return d.what === 'take' ? [d.options.find(i => i.card.name === 'Mountain')] : [d.options.find(i => i.card.name === 'Serra Angel')]; };
+  G.castCard(g, g.hand[0]); g.ask = null;
+  check('the hand question, then the top question, with their own words', qs[0] === 'take' && qs[2] === 'ontop' && /which card goes on top/.test(qs[3]), qs.join(' | '));
+  check('Mountain to the hand, Serra Angel on top, Llanowar Elves on the bottom', g.hand.some(i => i.card.name === 'Mountain') && g.library[0].card.name === 'Serra Angel' && g.library[g.library.length - 1].card.name === 'Llanowar Elves', g.hand.map(i => i.card.name) + ' | ' + g.library[0].card.name + ' | ' + g.library[g.library.length - 1].card.name);
+});
+T('5 Portent: a seated person chooses the player, arranges that library and may have it shuffled; the autopilot arranges its own', () => {
+  const { a, b } = duel(); lands(a, 2, 'Island'); b.library = top3(b).concat(b.library.slice(3)); a.hand = [inst(a, 'Portent')]; const qs = [];
+  a.ask = (gg, d) => { qs.push(d.kind + (d.what ? ':' + d.what : '')); if (d.kind === 'player') return d.options.find(o => o === b); if (d.kind === 'arrange') return d.options.slice().sort((x, y) => (x.card.name === 'Mountain' ? -1 : 0) - (y.card.name === 'Mountain' ? -1 : 0)); if (d.kind === 'may') return 'no'; };
+  G.castCard(a, a.hand[0]); a.ask = null;
+  check('asked: which player, the order, and whether they shuffle', qs.join() === 'player,arrange:order,may' || (qs.includes('player') && qs.includes('arrange:order') && qs.includes('may')), qs.join());
+  check('their library: Mountain is on top (the order the person gave)', b.library[0].card.name === 'Mountain', b.library.slice(0, 3).map(i => i.card.name).join());
+  const g = bare(); lands(g, 2, 'Island'); g.library = top3(g).concat(g.library.slice(3)); g.hand = [inst(g, 'Portent')]; G.castCard(g, g.hand[0]);
+  check('autopilot: its own library, the best card on top (not the land)', g.library[0].card.name !== 'Mountain', g.library[0].card.name);
+});
+T('5 Index (not in the card database): the text reads as an arrange of the top five', () => {
+  const a = G.analyze({ name: 'Index', type_line: 'Sorcery', mana_cost: '{U}', cmc: 1, oracle_text: 'Look at the top five cards of your library, then put them back in any order.', colors: ['U'], qty: 1 }), aa = a.a || a;
+  check('one arrange effect of five cards, line ok', aa.spellFx.length === 1 && aa.spellFx[0].type === 'arrange' && aa.spellFx[0].n === 5 && aa.coverage.every(l => l.status === 'ok'), JSON.stringify(aa.spellFx) + aa.coverage.map(l => l.status));
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

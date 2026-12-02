@@ -285,6 +285,9 @@
     [f => f.type === 'lookBf', /^you may put a creature card with mana value \d+ or less from among them onto the battlefield\.?$/i],          // Aang, at the Crossroads
     [f => f.type === 'lookBf', /^you may put a creature card from among them onto the battlefield\.?$/i],          // Turntimber Symbiosis
     [f => f.type === 'lookBf' && f.counters > 0, /^if that card has mana value \d+ or less, it enters with \w+ additional \+1\/\+1 counters on it\.?$/i],
+    [f => f.type === 'tellTime', /^look at the top three cards of your library\.?$/i],          // GAPS8: Telling Time
+    [f => f.type === 'tellTime', /^put one of those cards into your hand, one on top of your library, and one on the bottom of your library\.?$/i],
+    [f => f.type === 'arrange' && f.target, /^you may have that player shuffle\.?$/i],          // GAPS8: Portent
     [f => f.type === 'lookBf', /^put the rest on the bottom of your library in a random order\.?$/i],
     [f => f.type === 'burnCreature' && f.exileDies, /^if that (?:creature|permanent|creature or planeswalker) would die this turn, exile it instead\.?$/i],          // Fanged Flames
     [f => f.type === 'removal' && f.gainCounters, /^you gain life equal to the number of counters on it\.?$/i],          // Flay Essence
@@ -661,7 +664,8 @@
       if (lt && ca) lt.gainIfArt = +ca[1];          // Chrome Courier: the life only when the card taken is an artifact (the plain gainLife is dropped at the end)
       if (lt && lt.toYard && /you gain life equal to the greatest power among creature cards put into your graveyard this way/i.test(text)) lt.gainPowerYard = true; }          // Discerning Taste          // Dig Through Time
     if ((m = text.match(/look at the top three cards of your library\. put one of them into your hand, put one of them on the bottom of your library, and exile one of them/i))) { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].type === 'lookTake') fx.splice(i, 1); fx.push({ type: 'exprIteration', only: true }); }   // Expressive Iteration (approximated: the exiled card is playable this turn)
-    if (/look at the top three cards of your library, then put them back in any order/i.test(text)) fx.push({ type: 'arrange', n: 3, shuffle: /you may shuffle/i.test(text) });                                                  // Ponder: the best of the top three on top; none worth drawing: shuffle (T-145)
+    if ((m = text.match(/look at the top (two|three|four|five|six|seven|\d+) cards of (your|target player's) library, then put them back in any order/i))) fx.push({ type: 'arrange', n: NUM[m[1].toLowerCase()] || +m[1] || 3, shuffle: /\b(?:you|that player) may (?:have that player )?shuffle/i.test(text) || /you may have that player shuffle/i.test(text), target: /target player's/i.test(m[2]) });          // Ponder, Portent (target player's library), Index (five cards): the best of the top few on top
+    if (/look at the top three cards of your library\. put one of those cards into your hand, one on top of your library, and one on the bottom of your library/i.test(text)) fx.push({ type: 'tellTime' });          // GAPS8: Telling Time
     if (/deals (\d+) damage to each creature\b/i.test(text) && !/each creature (?:you don't|and each)/i.test(text)) { const dm = text.match(/deals (\d+) damage to each creature\b/i); fx.push({ type: 'sweepDamage', n: +dm[1], noExile: !/exile it instead/i.test(text), noFly: /damage to each creature without flying/i.test(text) }); }   // Anger of the Gods exiles them, Pyroclasm does not
     if (/\byou win the game\b/i.test(text)) { const wf = winFx(text); if (wf) fx.push(wf); }
     if ((m = text.match(/return a zombie card at random from your graveyard to your hand/i))) fx.push({ type: 'gyReturn', filter: 'zombie', random: true });                                       // Ghoulraiser
@@ -11934,6 +11938,14 @@
         case 'devotionDamage': damageOpp(g, devotionTo(g, f.color), ev, source); break;          // Fanatic of Mogis
         case 'selfTop': if (source && g.battlefield.includes(source) && source.inst) { removePerm(g, source); g.library.unshift(source.inst); ev.push({ type: 'note', text: `${source.card.name} goes on top of the library`, source }); } break;
         case 'arrange': {                                                                                    // Sensei's Divining Top: the best of the top three on top
+          let own = g; if (f.target && g.ask && !g.dry) { const os = [g].concat(otherPlayers(g)); if (os.length > 1) { const r = decide(g, { kind: 'player', options: os, def: g, source: source && source.card ? source : null }); if (r && os.includes(r)) own = r; } }          // GAPS8: Portent: target player's library (a person chooses the player; the autopilot arranges its own)
+          if (own !== g) { const top = own.library.splice(0, Math.min(n, own.library.length)), ctx = tutorContext(own), nm = lookName(g, source);          // their library: a person puts the best card of theirs at the bottom of the three and the worst on top
+            const auto = top.slice().sort((x, y) => tutorScore(own, x, ctx) - tutorScore(own, y, ctx));
+            const ord = top.length > 1 ? (decide(g, { kind: 'arrange', what: 'order', options: top.slice(), def: auto, ordered: true, multi: true, pick: top.length, source }) || auto) : auto;
+            own.library.unshift(...ord); let shuf = false;
+            if (f.shuffle) shuf = decide(g, { kind: 'may', options: ['yes', 'no'], def: 'no', title: `${nm}: have that player shuffle?`, text: 'You put the cards back in the order you chose. You may have that player shuffle their library.', yes: 'Shuffle', no: 'Do not shuffle', source }) === 'yes';
+            if (shuf) shuffle(own.library, own.rnd); touch(own);
+            ev.push({ type: 'note', text: `${nm}: looked at the top ${top.length} cards of their library and put them back${f.shuffle ? (shuf ? '; their library is shuffled' : '; not shuffled') : ''}`, source }); break; }
           const top = g.library.splice(0, Math.min(n, g.library.length)), ctx = tutorContext(g);
           if (g.ask && !g.dry && top.length) {                                                               // ENG-LOOK: a seated person sees the cards, puts them back in the order they choose, and decides whether Ponder shuffles
             const auto = top.slice().sort((x, y) => (wantsBottom(g, x) - wantsBottom(g, y)) || tutorScore(g, y, ctx) - tutorScore(g, x, ctx)), nm = lookName(g, source);
@@ -11950,6 +11962,18 @@
           if (f.shuffle && top.length && wantsBottom(g, top[0]) && g.library.length > 3) { shuffle(g.library, g.rnd); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}nothing worth drawing: the library is shuffled`, source }); }          // T-145: Ponder's "You may shuffle"
           break;
         }
+        case 'tellTime': {          // GAPS8: Telling Time: look at the top three; one into your hand, one on top, one on the bottom
+          const top = g.library.splice(0, Math.min(3, g.library.length)), ctx = tutorContext(g), nm = source ? source.card.name : (g.lastCast ? g.lastCast.card.name : 'Telling Time');
+          const auto = top.slice().sort((x, y) => (wantsBottom(g, x) - wantsBottom(g, y)) || tutorScore(g, y, ctx) - tutorScore(g, x, ctx));          // best: the hand, next: the top, last: the bottom
+          let hand = auto[0], on = auto[1], bot = auto[2];
+          if (g.ask && !g.dry && top.length > 1) {
+            const h = decide(g, { kind: 'arrange', what: 'take', options: top.slice(), def: [hand], multi: true, pick: 1, rest: 'top', source, seen: top.map(i => i.card.name).join(', ') }); const hh = Array.isArray(h) ? h[0] : h; if (hh && top.includes(hh)) hand = hh;
+            const rest = top.filter(i => i !== hand); on = rest.slice().sort((x, y) => auto.indexOf(x) - auto.indexOf(y))[0];
+            if (rest.length > 1) { const t = decide(g, { kind: 'arrange', what: 'ontop', options: rest.slice(), def: [on], multi: true, pick: 1, rest: 'bottom', source, seen: top.map(i => i.card.name).join(', ') }); const tt = Array.isArray(t) ? t[0] : t; if (tt && rest.includes(tt)) on = tt; }
+            bot = rest.find(i => i !== on);
+          }
+          if (hand) g.hand.push(hand); if (on) g.library.unshift(on); if (bot) g.library.push(bot); touch(g);
+          ev.push({ type: 'note', text: `${nm}: ${hand ? hand.card.name + ' to your hand' : 'nothing to your hand'}${on ? ', ' + on.card.name + ' on top' : ''}${bot ? ', ' + bot.card.name + ' on the bottom' : ''}`, source }); break; }
         case 'lookPut': {                                                                                    // look at the top N, put up to K of the right kind onto the battlefield (Collected Company, Kinnan, Ureni, Genesis Wave)
           const look = f.look === 'X' ? (g.xValue || 0) : f.look, maxMv = f.maxMv === 'X' ? (g.xValue || 0) : f.maxMv === 'LANDS' ? g.battlefield.filter(q => q.asLand).length : f.maxMv;          // Loot: mana value up to your land count
           const top = g.library.splice(0, Math.min(look, g.library.length));
