@@ -1196,7 +1196,7 @@
       if (/^when ~ enters, if it's on the battlefield, it (?:loses "enchant creature card in a graveyard" and gains|becomes an aura with) "enchant creature put onto the battlefield with ~\."[\s\S]*that creature's controller sacrifices it\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'reanimAura', from: 'any', necro: /becomes an aura/i.test(line) }], text: raw }); a.reanimAura = true; a.reanimLeaves = true; rec.status = 'ok'; continue; }          // Animate Dead, Necromancy: the creature card is the target (one graveyard card, locked as the trigger goes on the stack), the Aura leaving makes its controller sacrifice the creature
       if (/^you may cast ~ as though it had flash\. if you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step\.?$/i.test(line)) { a.flashSelf = true; rec.status = 'ok'; continue; }          // Necromancy (instantSpeedFor; inst.lateCast; reanimAura sets sacEnd)
       // ---- H-001 (Shadowspear, Dauthi Voidwalker, Borne Upon a Wind, Life from the Loam)
-      if (/^when ~ enters, exile target spell\. it becomes plotted\.?$/i.test(line)) { a.counter = { filter: '', unless: 0, perSpell: false, etbCreature: true, plot: true }; rec.status = 'ok'; continue; }          // Aven Interrupter (WK-AC): a flash creature held for a response; its enter trigger exiles the spell, plotted for its owner
+      if (/^when ~ enters, exile target spell\. it becomes plotted\.?$/i.test(line)) { a.counter = { filter: '', unless: 0, perSpell: false, etbCreature: true, plot: true }; a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'exileSpellPlot' }], text: raw }); rec.status = 'ok'; continue; }          // Aven Interrupter (WK-AC): a flash creature held for a response; its enter trigger exiles the spell, plotted for its owner
       if (/^you may cast spells this turn as though they had flash\.?$/i.test(line)) { a.spellFx.push({ type: 'flashThisTurn' }); rec.status = 'ok'; continue; }          // Borne Upon a Wind (instantSpeedFor: every spell at instant speed until the turn ends)
       if (/^if a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it\.?$/i.test(line)) { a.voidwalker = true; rec.status = 'ok'; continue; }
       if (/^\{t\}, sacrifice ~: choose an exiled card an opponent owns with a void counter on it\. you may play it this turn without paying its mana cost\.?$/i.test(line)) { a.activated.push({ cost: parseCost(''), tap: true, sacSelf: true, gate: 'voidPlay', fx: [{ type: 'voidPlay' }], text: raw }); rec.status = 'ok'; continue; }          // WK-DG Dauthi Voidwalker: the card it exiled can be played free this turn          // Dauthi Voidwalker (voidSweep: an opponent's graveyard card is exiled with a void counter)
@@ -7363,7 +7363,8 @@
     let c = effectiveCost0(g, inst);
     inst._krrik = 0; inst._defiler = 0; inst._spree = 0;          // _spree: the chosen mode's number, from 1 (0 = none)
     if (inst.card.a.spree) {                                                                              // spree: the base cost plus the best mode you can afford (more are added when the spell is cast)
-      const ms = spreeModes(g, inst.card.a), un = allUnits(g), plus = m => Object.assign({}, c, { generic: c.generic + m.cost.generic, pips: c.pips.concat(m.cost.pips) });
+      const ms = spreeModes(g, inst.card.a), un = allUnits(g), splitHalf = !!(inst.card.a.splitCard || inst.card.a.fuse);
+      const plus = splitHalf ? m => splitCost(g, inst, m.cost) : m => Object.assign({}, c, { generic: c.generic + m.cost.generic, pips: c.pips.concat(m.cost.pips) });          // review 325: a split card's half is the card's whole cost (a.cost is empty), so the reducers work on it; spree keeps its base + mode
       const want = inst._spreeWant ? inst.card.a.spree[inst._spreeWant - 1] : null;          // a person chose the mode (castCard0)
       const pick = want || ms.find(m => canPay(plus(m), un)) || ms.slice().sort((x, y) => (x.cost.generic + x.cost.pips.length) - (y.cost.generic + y.cost.pips.length))[0] || inst.card.a.spree.slice().sort((x, y) => (x.cost.generic + x.cost.pips.length) - (y.cost.generic + y.cost.pips.length))[0];
       if (pick) { inst._spree = inst.card.a.spree.indexOf(pick) + 1; c = plus(pick); }
@@ -7393,6 +7394,13 @@
     return Object.assign({}, c, { generic: c.generic + 3 - tot });
   }
   const lifeEnchLeft = g => (bfInfo(g).lifeEnch || 0) - (g._leT === turnSeq(g) ? g._leN || 0 : 0);          // rules batch 83: Demon of Fate's Design casts left this turn
+  // review 325: the cost of a split card's chosen half(ves) with every reduction applied to it (effectiveCost0 adds the half to the empty base cost before it subtracts)
+  function splitCost(g, inst, half) { inst._splitBase = half; try { return effectiveCost0(g, inst); } finally { inst._splitBase = null; } }
+  function fuseExtraCost(g, inst, chosen, m) {          // the second half of a fused card: the reduced cost of both halves minus what the first half already cost
+    const all = inst.card.a.spree, sum = (hs) => ({ generic: hs.reduce((t, h) => t + h.generic, 0), pips: [].concat(...hs.map(h => h.pips)), x: 0 });
+    const both = splitCost(g, inst, sum(chosen.map(ix => all[ix].cost).concat([m.cost]))), first = splitCost(g, inst, sum(chosen.map(ix => all[ix].cost)));
+    return { generic: Math.max(0, both.generic - first.generic), pips: m.cost.pips, x: 0 };
+  }
   function effectiveCost0(g, inst) {
     const a = inst.card.a, info0 = bfInfo(g);
     if (inst.freeCast && !a.isLand && inst.freeCmdr && g.command.includes(inst)) return { generic: cmdTax(g, inst), pips: [], x: 0 };          // Geode Golem: "without paying its mana cost" still pays the commander tax (CR 903.8)
@@ -7448,7 +7456,7 @@
           (!/^(creature|noncreature|artifact|enchantment|legendary)$/.test(f) && !/instant|sorcery/.test(f) && inst.card.type_line.toLowerCase().includes(singular(f)))) red += r.n;
       }
     }
-    let generic = a.cost.generic;
+    let generic = a.cost.generic + (inst._splitBase ? inst._splitBase.generic : 0);          // review 325: split-card half
     if (inst.card.commander && !g.hand.includes(inst)) generic += cmdTax(g, inst);          // Command Beacon: no tax when it is cast from your hand
     if (g.tempReduce) for (const tr of g.tempReduce) if (tr.turn === g.turn && (tr.filter === 'historic' ? (a.isArtifact || a.isLegendary || /\bSaga\b/.test(inst.card.type_line || '')) : tr.filter === 'artifact' ? a.isArtifact : matchesFilter(inst.card, tr.filter))) red += tr.n;          // "spells you cast this turn cost less" (Saga chapters)
     if (a.dynReduce) red += a.dynReduce.n * countWhat(g, a.dynReduce.what, null);
@@ -7456,7 +7464,7 @@
     if (a.condReduce) { const cd = a.condReduce.cond; const okc = /creature with power (\d+) or greater/.test(cd) ? g.battlefield.some(q => isCreaturePerm(q) && powerOf(g, q) >= +cd.match(/power (\d+)/)[1]) : cd === 'opponent no basic lands' ? (g.match ? otherPlayers(g).some(o => !o.dead && !o.battlefield.some(q => q.asLand && isBasicLand(q))) : false) : cd === 'ten nonland permanents' ? bothSides(g).filter(q => !q.card.a.isLand && !q.asLand).length >= 10 : cd === 'died this turn' ? g.diedTurn === g.turn : cd === 'delirium' ? ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Instant', 'Kindred', 'Land', 'Planeswalker', 'Sorcery'].filter(t => g.graveyard.some(i => new RegExp('\\b' + t + '\\b').test((i.card.type_line || '').split(' — ')[0]))).length >= 4 : false; if (okc) red += a.condReduce.n; if (cd === 'life below start') red += Math.max(0, ((g.opts && g.opts.startLife) || 40) - g.life); }
     generic = Math.max(0, generic - red) + (inst.extraX || 0) * (a.cost.x || 0) + (a.multikick ? (inst.kicks || 1) * a.multikick : 0);           // X: every extra mana chosen for X
     if (a.delve) { inst._delve = Math.min(generic, delveFodder(g, inst).length); generic -= inst._delve; }          // delve: graveyard cards pay generic mana
-    let pips = a.cost.pips;
+    let pips = inst._splitBase ? a.cost.pips.concat(inst._splitBase.pips) : a.cost.pips;
     if (bfInfo(g).reducers.some(q => q.card.a.statics.reducers.some(r => r.filter === 'tcFive')) && !a.isLand) {          // Aang, Master of Elements: {W}{U}{B}{R}{G} less (CR 601.2f): each colour takes off a pip of that colour, else one generic
       pips = pips.slice(); for (const col of ['W', 'U', 'B', 'R', 'G']) { const k = pips.findIndex(pp => pp.includes(col)); if (k >= 0) pips.splice(k, 1); else generic = Math.max(0, generic - 1); } }
     if (a.strive && inst.strives > 0) { generic += inst.strives * a.strive.generic; for (let k = 0; k < inst.strives; k++) pips = pips.concat(a.strive.pips); }          // T-100: Strive, paid once for each target beyond the first
@@ -7735,7 +7743,8 @@
     else if (!g.dry && isCreaturePerm(perm) && (tableHas(g, 'allTribe') && g.battlefield.some(q => q.card.a.allTribe))) applyAllTribe(g, perm);
     if (a.hostileAura && !g.dry) hostileAuraOn(g, perm, ev);          // Darksteel Mutation, Kenrith's Transformation, Imprisoned in the Moon: on the other player's best one
     else if (a.stealEnch && g.opp && !g.dry) { const pool = otherPlayers(g).flatMap(o => o.battlefield.filter(q => q.card.a.isEnchantment && !q.card.a.isAura && !q.asLand && targetable(o, q) && !q.card.commander)).sort((x, y) => threat(holderOf(g, y) || g.opp, g, y) - threat(holderOf(g, x) || g.opp, g, x)); let tg = pool[0]; if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'steal', options: pool.slice(), def: tg, optional: true, source: perm }); tg = pk && pool.includes(pk) ? pk : null; }          // a person chooses the enchantment, in a pod any opponent's (NL-ST)
-        if (tg && !answered(g, tg, 'exile', perm, [])) { stealPerm(g, tg, [], false); perm.attachedTo = tg.iid; tg.treacheryBy = perm.iid; if (tg.ctl) tg.ctl = tg.ctl.map((e, i) => i === tg.ctl.length - 1 ? Object.assign({}, e, { src: perm.iid }) : e); touch(g); } }          // Steal Enchantment: you control the enchanted enchantment
+        const stHolder = tg ? otherPlayers(g).find(o => o.battlefield.includes(tg)) : null;          // review 325: in a pod the enchantment may belong to an opponent other than g.opp: that player answers and gives it up
+        if (tg && stHolder && !against(g, tg, () => answered(g, tg, 'exile', perm, []))) { stealPerm(g, tg, [], false, stHolder); perm.attachedTo = tg.iid; tg.treacheryBy = perm.iid; if (tg.ctl) tg.ctl = tg.ctl.map((e, i) => i === tg.ctl.length - 1 ? Object.assign({}, e, { src: perm.iid }) : e); touch(g); } }          // Steal Enchantment: you control the enchanted enchantment
     else if (a.treachery && g.opp && !g.dry && bestOppCreature(g)) { const tg = bestOppCreature(g); stealPerm(g, tg, [], false); perm.attachedTo = tg.iid; tg.treacheryBy = perm.iid; if (tg.ctl) tg.ctl = tg.ctl.map((e, i) => i === tg.ctl.length - 1 ? Object.assign({}, e, { src: perm.iid }) : e); touch(g); }          // Treachery: you control the enchanted creature
     else if (a.enchantLand) { const lands = g.battlefield.filter(q => q.asLand && q.produce).sort((x, y) => (y.produce.amount - x.produce.amount) || ((landIs(g, y, 'Forest') ? 1 : 0) - (landIs(g, x, 'Forest') ? 1 : 0))); if (lands[0]) { perm.attachedTo = lands[0].iid; touch(g); } }          // Wild Growth, Utopia Sprawl
     else if (a.isAura && (a.attachBonus || a.enchantCreature)) {
@@ -9087,8 +9096,9 @@
           }
           break;
         }
+        case 'exileSpellPlot': { const ps = g.pendingSpell; if (ps && ps.inst && !ps.gone) { ps.exiled = true; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiles ${ps.inst.card.name}`, source }); } break; }          // review 325 (Aven Interrupter): "when ~ enters, exile target spell": a real enters trigger (Torpor Orb stops it), and exiling is not countering, so an uncounterable spell is exiled too; the stack (counterAnswer) reads ps.exiled
         case 'yardBackBf': {          // WK-OS Samwise the Stouthearted: a permanent card that was put into your graveyard from the battlefield this turn returns to your hand
-          const ts = turnSeq(g), opts = g.graveyard.filter(i => i.bfYardAny === ts && !i.card.a.isLand);
+          const ts = turnSeq(g), opts = g.graveyard.filter(i => i.bfYardAny === ts);          // review 325: any permanent card, a land too (a sacrificed fetch land)
           if (!opts.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no permanent card went to your graveyard from the battlefield this turn`, source }); break; }
           let c = opts.slice().sort((x, y) => (x.card.a.isCreature ? reanimateValue(g, y) - reanimateValue(g, x) : 0) || (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
           if (g.ask && !g.dry) { const o2 = g.graveyard.filter(i => i.bfYardAny === ts); c = decide(g, { kind: 'target', what: 'graveyard', options: o2, def: c, optional: true, source }) || null; if (!c) break; }
@@ -10352,10 +10362,10 @@
           if (swapPerms(g, mine, t, ev)) ev.push({ type: 'note', text: `Oko: ${mine.card.name} for ${t.card.name}`, source });
         } break;
         case 'stealEnchantments': for (const o of otherPlayers(g)) for (const q of o.battlefield.filter(x => x.card.a.isEnchantment && !x.card.a.isAura && !x.asLand)) stealPerm(g, q, ev, false, o); break;          // Aura Thief: the Auras stay where they are
-        case 'fight': if (g.opp) {          // Decisive Denial, Inscription of Abundance: fight; Ram Through: one-way, trample over
+        case 'fight': if (!g.opp) { if (!lockRec) fightPumpOnly(g, f, source, ev); } else if (g.opp) {          // Decisive Denial, Inscription of Abundance: fight; Ram Through: one-way, trample over
           const d = g.opp, L = lockRec ? null : tgtLock(g, f); let m, t;          // T-143: the fighter and the fought creature are chosen as the ability goes on the stack
           if (L) { m = L.m; t = L.t; if (!(m && t && g.battlefield.includes(m) && d.battlefield.includes(t) && lockLegal(g, m, { what: 'creature' }) && lockLegal(g, t, { what: 'creature' }))) { ev.push({ type: 'note', text: `${t ? t.card.name : 'A target'} or ${m ? m.card.name : 'the other creature'} is no longer a legal target: the ability does nothing`, source }); break; } }          // CR 608.2b
-          else { const pr = fightPair(g, f), any = !pr && g.ask && !g.dry ? fightAny(g) : null; if (!pr && !any) break; m = pr ? pr.m : null; t = pr ? pr.t : any.t; }          // NL-OR: a person may choose a fight (Ram Through, a bite) even when the autopilot sees no kill; the default then is no fight (every default = the autopilot's game), and a picked fighter defaults to their biggest threat
+          else { const pr = fightPair(g, f), any = !pr && g.ask && !g.dry ? fightAny(g) : null; if (!pr && !any) { if (!lockRec) fightPumpOnly(g, f, source, ev); break; } m = pr ? pr.m : null; t = pr ? pr.t : any.t; }          // NL-OR: a person may choose a fight (Ram Through, a bite) even when the autopilot sees no kill; the default then is no fight (every default = the autopilot's game), and a picked fighter defaults to their biggest threat
           if (g.ask && !g.dry && !L) { m = decide(g, { kind: 'target', what: f.bite ? 'biter' : 'fighter', options: g.battlefield.filter(isCreaturePerm), def: m, source }) || m; if (!m) break; t = decide(g, { kind: 'target', what: f.bite ? 'bitten' : 'fought', options: d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q)), def: t, source, fighter: m }) || t; }          // a person picks both creatures
           if (lockRec) { lockRec.map.set(f, { t, m }); lockRec.taken.add(t); lockRec.taken.add(m); break; }
           if (tgtGo(g, source, m, ev) || answered(g, t, 'damage', source, ev) || !g.battlefield.includes(m)) break;          // T-TGT: both creatures are targets
@@ -12259,7 +12269,7 @@
           let nb = 0, nd = 0;
           for (let i = 0; i < 3; i++) {
             let m;
-            if (g.ask && !g.dry) { const dm = mo[1], pk = decide(g, { kind: 'mode', what: 'confluence', options: mo, def: dm, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); m = pk && pk.mode ? pk.mode : dm.mode; }
+            if (g.ask && !g.dry) { const dm = bounceBest(g, BF) ? mo[0] : mo[1], pk = decide(g, { kind: 'mode', what: 'confluence', options: mo, def: dm, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); m = pk && pk.mode ? pk.mode : dm.mode; }
             else { const n0 = (g.opp ? g.opp.battlefield.length : 0) + g.battlefield.length; applyEffects(g, [BF], source, ev, null); m = (g.opp ? g.opp.battlefield.length : 0) + g.battlefield.length < n0 ? 'done' : 'draw'; if (m === 'done') { nb++; continue; } }
             if (m === 'bounce') { applyEffects(g, [BF], source, ev, null); nb++; } else { draw(g, 1, ev); nd++; }
           }
@@ -12307,9 +12317,9 @@
             let c = tk ? { o: opp, q: tk } : me ? { o: g, q: me } : null;
             if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'flicker', options: pool.map(x => x.q), def: c ? c.q : null, source }); c = pk ? pool.find(x => x.q === pk) || c : c; }
             if (!c || (c.o !== g && answered(g, c.q, 'exile', source, ev))) continue;
-            const was = c.q; removePerm(c.o, was);
+            const was = c.q, own = was.owner || c.o; removePerm(c.o, was);          // review 325: a stolen permanent returns under its OWNER's control
             if (was.token) { ev.push({ type: 'note', text: `${was.card.name} (a token) is exiled and does not return`, source }); continue; }
-            const np = enterWithTriggers(c.o, was.inst, {}, ev); if (c.o.battlefield.includes(np)) np.tapped = true;
+            const np = enterWithTriggers(own, was.inst, {}, ev); if (own.battlefield.includes(np)) np.tapped = true;
             ev.push({ type: 'note', text: `${was.card.name} is exiled and returns tapped under its owner's control`, source });
           }
           break;
@@ -15414,14 +15424,14 @@
       const all = inst.card.a.spree, chosen = inst._spree > 0 ? [inst._spree - 1] : [];
       if (!g.dry && chosen.length && !inst.card.a.tiered && !inst.card.a.splitCard && g.ask) {          // a person adds modes one at a time while they can pay; the autopilot's next mode is the default
         for (let k = 0; k < all.length; k++) {
-          const rest = all.filter((m, ix) => !chosen.includes(ix) && canPay(m.cost, allUnits(g))); if (!rest.length) break;
-          const auto = spreeModes(g, inst.card.a).find(m => rest.includes(m)) || null, opts = rest.map(m => ({ mode: m.fx, text: m.text, cost: m.cost, m }));
+          const mcost = m => inst.card.a.fuse ? fuseExtraCost(g, inst, chosen, m) : m.cost, rest = all.filter((m, ix) => !chosen.includes(ix) && canPay(mcost(m), allUnits(g))); if (!rest.length) break;
+          const auto = spreeModes(g, inst.card.a).find(m => rest.includes(m)) || null, opts = rest.map(m => ({ mode: m.fx, text: m.text, cost: mcost(m), m }));
           const pick = decide(g, { kind: 'mode', spree: 'more', options: opts, def: opts.find(o => o.m === auto) || null, optional: true, source: { card: inst.card } });
-          if (!pick || !pick.m || pay(g, pick.m.cost) == null) break;
+          if (!pick || !pick.m || pay(g, mcost(pick.m)) == null) break;
           chosen.push(all.indexOf(pick.m));
         }
       } else if (!g.dry && chosen.length && !inst.card.a.tiered && !inst.card.a.splitCard) for (const m of (inst.card.a.fuse ? all : spreeModes(g, inst.card.a))) {          // fuse (Wear // Tear): the autopilot casts the second half too whenever it can pay for it, as the card always did
-       const ix = all.indexOf(m); if (chosen.includes(ix) || !canPay(m.cost, allUnits(g)) || pay(g, m.cost) == null) continue; chosen.push(ix); }
+       const ix = all.indexOf(m), mc = inst.card.a.fuse ? fuseExtraCost(g, inst, chosen, m) : m.cost; if (chosen.includes(ix) || !canPay(mc, allUnits(g)) || pay(g, mc) == null) continue; chosen.push(ix); }
       inst.spreeModes = chosen; inst._spreeWant = 0;
       if (!g.dry && chosen.length) ev.push({ type: 'note', text: `${inst.card.a.tiered ? 'Tiered' : inst.card.a.splitCard ? 'Split card' : 'Spree'}: ${chosen.map(ix => all[ix].text.replace(/\.$/, '')).join('; ')}` });
     }
@@ -20611,6 +20621,12 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (g.ask) { best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && !p.phased && !hasKw(g, p, 'shroud')) : []), def: best, f, source }); if (best) return against(g, best, () => bounceOf(g, best, source, ev)); }
     if (best) bounceOf(g, best, source, ev);
   }
+  // review 325: the creature the autopilot would return (the same score and bar as doBounce), or null: Mystic Confluence's default mode for a seated person is the autopilot's choice
+  function bounceBest(g, f) {
+    const d = g.opp; if (!d) return null; let best = null, bs = removalBar(g);
+    for (const p of d.battlefield) { if (!(f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) || !targetable(d, p) || (f.tapped && !p.tapped)) continue; const sc = threat(d, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0); if (sc > bs) { bs = sc; best = p; } }
+    return best;
+  }
   function bounceOf(g, best, source, ev) {
     const d = holderOf(g, best) || g.opp;          // CT53: a person may return their own permanent
     if (d !== g && answered(g, best, 'bounce', source, ev)) return;
@@ -21340,6 +21356,14 @@ g.actSeq = (g.actSeq || 0) + 1;
     const d = g.opp; if (!d) return null; const ms = g.battlefield.filter(q => isCreaturePerm(q)).sort((x, y) => powerOf(g, y) - powerOf(g, x)), ts = d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q)).sort((x, y) => threat(d, g, y) - threat(d, g, x));
     return ms.length && ts.length ? { m: ms[0], t: ts[0] } : null;
   }
+  // review 325 (Primal Might): the fight is 'up to one target', so with no fight the +X/+X (or +N/+N) still goes on your creature; the autopilot picks the strongest, a person chooses
+  function fightPumpOnly(g, f, source, ev) {
+    if (!f.plusX && !f.plusP) return; const ms = g.battlefield.filter(q => isCreaturePerm(q)).sort((x, y) => powerOf(g, y) - powerOf(g, x)); let m = ms[0]; if (!m) return;
+    if (g.ask && !g.dry) m = decide(g, { kind: 'target', what: 'fighter', options: ms, def: m, source }) || m;
+    if (tgtGo(g, source, m, ev) || !g.battlefield.includes(m)) return;
+    const xx = f.plusX ? Math.max(0, g.xValue || 0) : 0, p = xx + (f.plusP || 0), t = xx + (f.plusT || 0); m.eotP = (m.eotP || 0) + p; m.eotT = (m.eotT || 0) + t;
+    ev.push({ type: 'note', text: `${m.card.name} gets +${p}/+${t} until end of turn (no creature to fight)`, source });
+  }
   function fightPair(g, f) {
     const d = g.opp; if (!d) return null; let best = null, bs = removalBar(g);
     const xx = f.plusX ? Math.max(0, g.xValue || 0) : 0, bp = (f.counter || 0) + (f.plusP || 0) + xx, bt = (f.counter || 0) + (f.plusT || 0) + xx;          // WK-OS: the pump / counter comes first, so the fighter is judged with it (Primal Might)
@@ -21733,14 +21757,15 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!d) return false;
     if (!g.dry && (g.dead || matchOver(g))) return false;          // the caster died paying for the spell (a pain land at 1 life): the game is decided, nobody answers it (the person's loop below already stopped; the autopilot kept going)
     const unc = uncounterable(g, inst), asked = !!d.ask && !g.dry && !d.dead;          // a person is asked about every spell, one that cannot be countered too
-    if (unc && !asked) return false;
-    if (unc) { personAnswer(g, d, inst, ev, [], null); return false; }
+    const avenOnly = unc && d.hand.some(c => c.card.a.counter && c.card.a.counter.etbCreature);          // review 325: Aven Interrupter exiles, it does not counter: an uncounterable spell is still a target
+    if (unc && !avenOnly && !asked) return false;
+    if (unc && !avenOnly) { personAnswer(g, d, inst, ev, [], null); return false; }
     if (!g.dry && !inst.noCounter && !by) {          // Mistrise Village: {U}, {T} before a spell worth protecting, while the other player holds cards
       const mv = (tableHas(g, 'uncounterAb') ? g.battlefield.find(q => q.card.a.uncounterAb && (q._hold || (!q.tapped && !g.ask))) : undefined);          // a seated game decided at the hold (above)
       if (mv && d.hand.length && (a.castMv >= 4 || a.comboRole || inst.card.commander) && canPay(mv.card.a.uncounterAb, allUnits(g).filter(u => u.src !== mv))) { mv._hold = false; mv.tapped = true; pay(g, mv.card.a.uncounterAb); inst.noCounter = true; ev.push({ type: 'note', text: `${mv.card.name}: ${inst.card.name} can't be countered`, source: mv }); return false; }
     }
-    if (fieldCounter(g, d, inst, ev)) return true;          // Cursecatcher, Vodalian Hexcatcher, Kozilek
-    if (!g.dry && (a.isArtifact || a.isInstantSorcery)) for (const o of [d].concat(isPod(g) ? otherPlayers(g).filter(x => x !== d) : [])) { const jg = (tableHas(o, 'jinCounter') ? o.battlefield.find(q => q.card.a.jinCounter && q.jinSeq !== turnSeq(o)) : undefined); if (jg) { jg.jinSeq = turnSeq(o); ev.push({ type: 'note', text: `${jg.card.name} counters ${inst.card.name}`, source: null }); (inst.card.commander ? g.command : g.graveyard).push(inst); return true; } }          // Jin-Gitaxias, Progress Tyrant
+    if (!unc && fieldCounter(g, d, inst, ev)) return true;          // Cursecatcher, Vodalian Hexcatcher, Kozilek
+    if (!unc && !g.dry && (a.isArtifact || a.isInstantSorcery)) for (const o of [d].concat(isPod(g) ? otherPlayers(g).filter(x => x !== d) : [])) { const jg = (tableHas(o, 'jinCounter') ? o.battlefield.find(q => q.card.a.jinCounter && q.jinSeq !== turnSeq(o)) : undefined); if (jg) { jg.jinSeq = turnSeq(o); ev.push({ type: 'note', text: `${jg.card.name} counters ${inst.card.name}`, source: null }); (inst.card.commander ? g.command : g.graveyard).push(inst); return true; } }          // Jin-Gitaxias, Progress Tyrant
     if (!d.hand.length && !asked) return false;
     const big = inst.card.commander || a.comboRole || a.isPlaneswalker || a.statics.tokenRepl.length || a.statics.counterDouble || a.castMv >= 4;
     const cw = pol(d, 'counterWorth');                                                                 // the Policy lab: which spells deserve a counterspell
@@ -21752,6 +21777,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const k = c.card.a.counter;
       const cleaveOk = !!(k && c.card.a.cleave && canPay(c.card.a.cleave, units));          // Wash Away, cleaved
       if (!k || (!counterMatches(k.filter, inst.card) && !cleaveOk)) continue;
+      if (unc && !k.etbCreature) continue;          // an uncounterable spell: only the exile (Aven Interrupter) works on it
       if (castBlocked(d, c)) continue;          // Grand Abolisher, Silence: no counterspell
       if (g.veilSeq === turnSeq(g) && (c.card.colors || []).some(x => x === 'U' || x === 'B')) continue;          // Autumn's Veil: not by a blue or black spell
       const ca = c.card.a, cost = effectiveCost(d, c);
@@ -21808,15 +21834,18 @@ g.actSeq = (g.actSeq || 0) + 1;
       else if (how === 'daze') { const isl = d.battlefield.filter(q => q.asLand && landIs(d, q, 'Island')).sort((x, y) => (y.tapped ? 1 : 0) - (x.tapped ? 1 : 0))[0]; leavePerm(d, isl, ev, 'hand'); ev.push({ type: 'note', text: `${c.card.name}: ${isl.card.name} returns to its owner's hand instead of paying` }); }
       else if (how === 'pitch') { d.hand.splice(d.hand.indexOf(pitch), 1); d.exile.push(pitch); d.life -= ca.pitch.life; checkDeath(d, ev); ev.push({ type: 'note', text: `${c.card.name}: exiled ${pitch.card.name}${ca.pitch.life ? ' and paid ' + ca.pitch.life + ' life' : ''}` }); }
       d.hand.splice(d.hand.indexOf(c), 1);
-      if (k.etbCreature && !g.dry) enterWithTriggers(d, c, {}, ev); else d.graveyard.push(c);          // Aven Interrupter: the creature spell resolves and enters; its enter trigger is the counter
+      let etbMissed = false;
+      if (k.etbCreature && !g.dry) { const ps = g.pendingSpell; if (ps) ps.exiled = false; enterWithTriggers(d, c, {}, ev); etbMissed = !!ps && !ps.exiled; }          // the enters trigger exiles the spell (exileSpellPlot); Torpor Orb stops it
+      else d.graveyard.push(c);          // Aven Interrupter: the creature spell resolves and enters; its enter trigger is the counter
       d.spellsCast = (d.spellsCast || 0) + 1;
       if (d.castTurn[c.card.uid] == null) d.castTurn[c.card.uid] = d.turn;                                  // a counterspell cast on the other player's turn counts as cast
+      if (etbMissed) { ev.push({ type: 'note', text: `${c.card.name} enters but its enters trigger does not happen: ${inst.card.name} resolves`, source: null }); fireCastTriggers(d, c, ev); return false; }
       if (taxLate) {          // the spell is on the stack under the counterspell: its controller pays or not
         ev.push({ type: 'note', text: `${c.card.name} is cast: ${inst.card.name} is countered unless its controller pays {${unless}}`, source: null }); fireCastTriggers(d, c, ev);
         if (payUnless(g, unless, { card: c.card }, `${inst.card.name} is countered`, `${c.card.name} counters ${inst.card.name} unless you pay.`, d)) { ev.push({ type: 'note', text: `${inst.card.name}'s controller pays ${unless} for ${c.card.name}: it resolves` }); return false; }
         ev.push({ type: 'note', text: `${c.card.name} counters ${inst.card.name}`, source: null });
       } else {
-      ev.push({ type: 'note', text: `${c.card.name} counters ${inst.card.name}${how === 'free' ? ' (free)' : ''}`, source: null });
+      ev.push({ type: 'note', text: `${c.card.name} ${k.etbCreature ? 'exiles' : 'counters'} ${inst.card.name}${how === 'free' ? ' (free)' : ''}`, source: null });
       fireCastTriggers(d, c, ev); }
       if (OLOG && !g.dry) { const cl = String(c.card.oracle_text || '').split('\n').map(l => l.replace(/^•\s*/, '').trim()).find(l => /^(counter |gain control of target|end the turn|exile any number of target spells|when .+ enters, exile target spell)/i.test(l)); if (cl) olDone(d, ev, cl, ca.commandeer ? `${inst.card.name} will resolve for its new controller` : ca.timeStop ? `${inst.card.name} is exiled and the turn ends` : `${inst.card.name} is ${k.remand ? 'countered and returned to its owner\'s hand' : 'countered'}`, c); }          // ENG-RESP1
       if (extraDraw > 0) draw(d, extraDraw, ev);          // Mystic Confluence's other modes
