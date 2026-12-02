@@ -1,6 +1,6 @@
 // REVIEW 325 (PR #325, Codex findings 1-7): each case reproduces the reported behaviour on a small board and checks the state, not the log.
 // Method: tests/engine/ct51-lib.js. Run: node tests/run.js review325
-const X = require('./ct51-lib.js')(['Primal Might', 'Goblin Electromancer', 'Fire // Ice', 'Wear // Tear', 'Lightning Strike', 'Samwise the Stouthearted', 'Evolving Wilds', 'Mystic Confluence', 'Aven Interrupter', 'Supreme Verdict', 'Wrath of God', 'Torpor Orb', 'Eldrazi Confluence', 'Grave Titan', 'Steal Enchantment', 'Rhystic Study']);
+const X = require('./ct51-lib.js')(['Primal Might', 'Goblin Electromancer', 'Fire // Ice', 'Wear // Tear', 'Lightning Strike', 'Samwise the Stouthearted', 'Evolving Wilds', 'Mystic Confluence', 'Aven Interrupter', 'Supreme Verdict', 'Wrath of God', 'Torpor Orb', 'Eldrazi Confluence', 'Grave Titan', 'Steal Enchantment', 'Rhystic Study', 'Mulldrifter', 'Anger of the Gods', 'Too Greedily, Too Deep', 'Singer of Swift Rivers', 'Samut, Tyrant of Naktamun', 'Heroic Intervention', "Angel's Grace", 'Ainok Strike Leader', 'Lena, Selfless Champion', 'Day of Judgment', "Jeska's Will"]);
 const { G, check, putOn, lands, T, duel, cast } = X;
 const pw = (g, p) => G.powerOf(g, p);
 
@@ -89,5 +89,67 @@ T('Steal Enchantment in a pod: an opponent other than the next one loses the enc
   cast(a, 'Steal Enchantment', true);
   check('Rhystic Study is now under a\'s control and gone from c', a.battlefield.includes(st) && !c.battlefield.includes(st), 'on a ' + a.battlefield.includes(st) + ', on c ' + c.battlefield.includes(st));
   check('the Aura is attached to it', (a.battlefield.find(p => p.card.name === 'Steal Enchantment') || {}).attachedTo === st.iid);
+});
+
+// ---- second list (MAIN's pre-review): A-H
+const combatOne = (att, def, shield) => {          // att (mine, attacking) is blocked by def (theirs, with `shield` shield counters)
+  const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; s.a.turn = 6; const at = putOn(s.a, att), df = putOn(s.b, def); df.other = { shield }; s.a.life = 20;
+  s.a.forceAttackers = [at.iid]; s.b.forcedBlocks = { [at.iid]: [df.iid] }; G.combat(s.a); s.a.forceAttackers = null;
+  return { s, at, df, life: s.a.life };
+};
+// A) shield counter in combat: the damage is PREVENTED (no lifelink, no damage), the counter is removed
+T('A: a shield counter prevents combat damage: no lifelink gain, nothing marked, counter spent', () => {
+  const r = combatOne('Wurmcoil Engine', 'Mulldrifter', 1);
+  check('lifelink attacker chump-blocked by a shielded Mulldrifter: no life gained, Mulldrifter lives undamaged, counter gone', r.life === 20 && r.s.b.battlefield.includes(r.df) && !(r.df.dmg > 0) && !(r.df.other.shield > 0), 'life ' + r.life + ' dmg ' + r.df.dmg + ' shield ' + r.df.other.shield);
+  const n = combatOne('Llanowar Elves', 'Wurmcoil Engine', 1);
+  check('non-lethal: a 1-power attacker into a shielded 6/6 marks no damage and the counter is spent', !(n.df.dmg > 0) && !(n.df.other.shield > 0), 'dmg ' + n.df.dmg + ' shield ' + n.df.other.shield);
+  const u = combatOne('Llanowar Elves', 'Wurmcoil Engine', 0);
+  check('without a counter the damage is marked as before', u.df.dmg === 1, 'dmg ' + u.df.dmg);
+});
+// B) sweepers
+T('B: Anger of the Gods and Too Greedily, Too Deep: a shield counter prevents the damage (the creature is not exiled / destroyed)', () => {
+  { const s = duel(); s.a.activeTurn = true; lands(s.a, 6, 'Mountain'); const e = putOn(s.b, 'Llanowar Elves'); e.other = { shield: 1 }; const m = putOn(s.b, 'Memnite'); cast(s.a, 'Anger of the Gods', true);
+    check('Anger of the Gods: shielded Elves live and the counter is spent; the plain Memnite is exiled', s.b.battlefield.includes(e) && !(e.other.shield > 0) && !X.inEx(s.b, 'Llanowar Elves') && X.inEx(s.b, 'Memnite'), X.names(s.b) + ' shield ' + e.other.shield); }
+  { const s = duel(); s.a.activeTurn = true; lands(s.a, 6, 'Swamp'); lands(s.a, 2, 'Mountain'); s.a.graveyard.push(X.inst(s.a, 'Grave Titan')); const e = putOn(s.b, 'Llanowar Elves'); e.other = { shield: 1 }; const m = putOn(s.b, 'Memnite'); cast(s.a, 'Too Greedily, Too Deep', true);
+    check('Too Greedily, Too Deep: shielded Elves live and the counter is spent; Memnite dies', s.b.battlefield.includes(e) && !(e.other.shield > 0) && !s.b.battlefield.includes(m), X.names(s.b) + ' shield ' + e.other.shield); }
+  { const s = duel(); s.a.activeTurn = true; lands(s.a, 6, 'Mountain'); const e = putOn(s.b, 'Llanowar Elves'); e.shield = 5; cast(s.a, 'Anger of the Gods', true);
+    check('Eiganjo-style shield (prevent the next 5 damage): the Elves survive Anger of the Gods', s.b.battlefield.includes(e), X.names(s.b)); }
+});
+// C) a shield that absorbs all of a deathtouch source's damage leaves no deathtouch damage
+T('C: damage absorbed by a shield is not deathtouch damage', () => {
+  const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; s.a.turn = 6; const at = putOn(s.a, 'Llanowar Elves'); at.eotKw = new Set(['deathtouch']); const df = putOn(s.b, 'Wurmcoil Engine'); df.dmg = 1; df.shield = 5;
+  s.a.forceAttackers = [at.iid]; s.b.forcedBlocks = { [at.iid]: [df.iid] }; G.combat(s.a); s.a.forceAttackers = null;
+  check('the shielded Wurmcoil Engine (already damaged) is not killed by the fully-prevented deathtouch damage', s.b.battlefield.includes(df) && !df.dt, 'dt ' + df.dt + ' dmg ' + df.dmg);
+});
+// D) Samut: a sweeper cannot be answered
+const prot = (spell, protName, setup) => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 6, 'Plains'); lands(s.b, 3, 'Plains'); lands(s.b, 2, 'Forest'); if (setup) setup(s); s.b.hand.push(X.inst(s.b, protName)); const a1 = putOn(s.b, 'Serra Angel'), a2 = putOn(s.b, 'Wurmcoil Engine'); cast(s.a, spell, true); return { s, a1, a2 }; };
+T('D: Samut, Tyrant of Naktamun: the opponent cannot answer a Day of Judgment with Heroic Intervention', () => {
+  const w = prot('Day of Judgment', 'Heroic Intervention'); check('without Samut Heroic Intervention saves the team', w.s.b.battlefield.includes(w.a1) && w.s.b.battlefield.includes(w.a2));
+  const x = prot('Day of Judgment', 'Heroic Intervention', s => putOn(s.a, 'Samut, Tyrant of Naktamun')); check('with Samut out (split second) the creatures die', !x.s.b.battlefield.includes(x.a1) && !x.s.b.battlefield.includes(x.a2) && X.inHand(x.s.b, 'Heroic Intervention'), X.names(x.s.b));
+});
+// E) Angel's Grace is used once a turn by the autopilot
+T("E: after Angel's Grace answered this turn a second one is not cast for a lethal attack", () => {
+  const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; s.a.turn = 6; lands(s.b, 4, 'Plains'); const g1 = X.inst(s.b, "Angel's Grace"); s.b.hand.push(g1); s.b.graceSeq = G.turnSeq ? G.turnSeq(s.b) : (s.b.match || s.b).seq || 0; s.b.life = 3;
+  const at = putOn(s.a, 'Wurmcoil Engine'); s.a.forceAttackers = [at.iid]; const ev = G.combat(s.a); s.a.forceAttackers = null;
+  check("the second Angel's Grace stays in hand", X.inHand(s.b, "Angel's Grace") && !ev.some(e => /Angel's Grace/.test(e.text || '') && /can't lose this turn/.test(e.text || '') ), (ev.map(e => e.text || e.type).join('|')).slice(0, 160));
+});
+// F) the saved tokens are no longer 'lost': Lena is not sacrificed for them
+T("F: Ainok Strike Leader saves the tokens; Lena is not then sacrificed for creatures that are already safe", () => {
+  const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 6, 'Plains'); lands(s.b, 3, 'Plains'); putOn(s.b, 'Ainok Strike Leader'); const lena = putOn(s.b, 'Lena, Selfless Champion'); const r = cast(s.a, 'Day of Judgment', true);
+  const txt = r.ev.map(e => e.text || '').join('|');
+  check('Ainok is sacrificed (tokens gain indestructible)', /Ainok Strike Leader is sacrificed/.test(txt), txt.slice(0, 200));
+  check('Lena is not sacrificed on top of it', !/Lena, Selfless Champion is sacrificed/.test(txt), txt.slice(0, 200));
+  check('the Soldier tokens survived the wrath', s.b.battlefield.filter(p => p.token).length >= 1, X.names(s.b));
+});
+// G) fuse only from hand
+T('G: fuse (Wear // Tear): both halves from the hand, one half from anywhere else', () => {
+  const run = fromExile => { const s = duel(); s.a.activeTurn = true; lands(s.a, 3, 'Mountain'); lands(s.a, 2, 'Plains'); const i = X.inst(s.a, 'Wear // Tear'); s.a.hand.push(i); if (fromExile) { s.a.exile.push(i); i.temp = s.a.turn; i.permFrom = 'exile'; } G.castCard(s.a, i, true); return (i.spreeModes || []).length; };
+  check('cast from the hand: both halves', run(false) === 2, 'modes ' + run(false));
+  check('cast from exile: one half only', run(true) === 1, 'modes ' + run(true));
+});
+// H) Jeska's Will without a commander: the autopilot and a seated person's defaults are the same game (no change needed: the first mode is inert without a commander)
+T("H: Jeska's Will, no commander: all defaults = the autopilot's game", () => {
+  const run = seated => { const s = duel(); s.a.activeTurn = true; lands(s.a, 3, 'Mountain'); for (let i = 0; i < 4; i++) s.b.hand.push(s.b.library.pop()); const f0 = s.a.floating.length, l0 = s.a.library.length; let r; if (seated) X.seated(s.a, () => undefined, () => { r = cast(s.a, "Jeska's Will", true); }); else r = cast(s.a, "Jeska's Will", true); return JSON.stringify([s.a.floating.length - f0, l0 - s.a.library.length, r.ev.map(e => e.text || e.type).filter(t => !/^(pay|cast)$/.test(t))]); };
+  check('same floating mana, same cards exiled, same log', run(true) === run(false), run(true) + ' vs ' + run(false));
 });
 X.done();

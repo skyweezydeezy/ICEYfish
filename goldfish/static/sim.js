@@ -12424,7 +12424,7 @@
             if (gainMv) gainLife(g, gainMv, ev, source);
             if (f.zombie) np.zombie = true;
             if (f.exileLeave && np) np.exileLeave = true;          // From the Catacombs: if it would leave the battlefield, exile it instead
-            if (f.sweepPower && np) { const N = Math.max(0, powerOf(g, np)); let dead = 0; for (const x of [g].concat(otherPlayers(g))) { const ds = []; for (const q of x.battlefield.slice()) { if (q === np || !isCreaturePerm(q)) continue; const Ne = Math.max(0, N - (q.shield || 0)); if (indestructible(x, q) || toughnessOf(x, q) - (q.dmg || 0) > Ne) q.dmg = (q.dmg || 0) + shieldAbsorb(q, N); else { shieldAbsorb(q, N); ds.push(q); } } ds.forEach(q => leavePerm(x, q, ev)); flushLeaves(x, ev); dead += ds.length; } ev.push({ type: 'note', text: `${np.card.name} deals ${N} damage to each other creature: ${dead} die`, source }); }          // T-145 batch 6: Too Greedily, Too Deep
+            if (f.sweepPower && np) { const N = Math.max(0, powerOf(g, np)); let dead = 0; for (const x of [g].concat(otherPlayers(g))) { const ds = []; for (const q of x.battlefield.slice()) { if (q === np || !isCreaturePerm(q)) continue; if (N > 0 && !x.dry && q.other && q.other.shield > 0) { q.other.shield--; ev.push({ type: 'note', text: `${q.card.name}: a shield counter is removed instead of ${N} damage`, source: q }); continue; } const Ne = Math.max(0, N - (q.shield || 0)); if (indestructible(x, q) || toughnessOf(x, q) - (q.dmg || 0) > Ne) q.dmg = (q.dmg || 0) + shieldAbsorb(q, N); else { shieldAbsorb(q, N); ds.push(q); } } ds.forEach(q => leavePerm(x, q, ev)); flushLeaves(x, ev); dead += ds.length; } ev.push({ type: 'note', text: `${np.card.name} deals ${N} damage to each other creature: ${dead} die`, source }); }          // T-145 batch 6: Too Greedily, Too Deep
             if (f.exileEnd && np) { np.sick = false; grantKw(g, np, ['haste']); np.exileEnd = true; }          // Shallow Grave: haste until end of turn, exiled at the beginning of the next end step
             if (f.phyrexian) np.addTypes = (np.addTypes || []).concat('Phyrexian');          // Portal to Phyrexia
             if (f.minus) np.counters = (np.counters || 0) - f.minus;
@@ -13280,12 +13280,14 @@
         }
         case 'sweepDamage': {
           const N = (typeof f.n === 'number' ? f.n : n) * twinMult(g) * ownMult(g);          // Spiteful Banditry: X; Dictate of the Twin Gods doubles it
-          const sc = srcColors(g, source), kill = (game) => game.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(game, q) - (q.dmg || 0) <= N && !indestructible(game, q) && !(f.noFly && hasKw(game, q, 'flying')) && !(q.protColors && sc.some(c => q.protColors.has(c))));          // protection from its color: no damage
+          const saved = new Set(), sc = srcColors(g, source), kill = (game) => game.battlefield.filter(q => isCreaturePerm(q) && !saved.has(q) && toughnessOf(game, q) - (q.dmg || 0) <= N - (q.shield || 0) && !indestructible(game, q) && !(f.noFly && hasKw(game, q, 'flying')) && !(q.protColors && sc.some(c => q.protColors.has(c))));          // protection from its color: no damage
+          if (N > 0 && !g.dry) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield) if (isCreaturePerm(q) && q.other && q.other.shield > 0 && !(f.noFly && hasKw(x, q, 'flying')) && !(q.protColors && sc.some(c => q.protColors.has(c)))) { q.other.shield--; saved.add(q); ev.push({ type: 'note', text: `${q.card.name}: a shield counter is removed instead of ${N} damage`, source: q }); }          // review 325: a shield counter prevents the damage (and the creature is not exiled)
           for (const o of otherPlayers(g)) protectAll(g, o, q => kill(o).includes(q) && !indestructible(o, q), 'damage', ev);          // Eldritch Immunity, overloaded
           const hooks = []; for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield) if (!(f.noFly && hasKw(x, q, 'flying'))) { if (q.card.a.bodyKnow) draw(x, N, ev); if (isCreaturePerm(q) && (q.card.a.stuffy || matchesFilter(q.card, 'dragon') || matchesFilter(q.card, 'dinosaur') || (tableHas(x, 'painAll') && x.battlefield.some(au => au.card.a.painAll && au.attachedTo === q.iid)) || q.card.a.hornetNest || q.card.a.enrage)) hooks.push([x, q, (tableHas(x, 'wrathfulRed') && x.battlefield.some(w => w.card.a.wrathfulRed))]); }          // Body of Knowledge, Stuffy Doll: dealt damage
           const mine = kill(g); mine.forEach(q => leavePerm(g, q, ev, f.noExile ? 'graveyard' : 'exile'));
           let theirs = [];
           for (const o of otherPlayers(g)) { const t = kill(o); theirs = theirs.concat(t); t.forEach(q => leavePerm(o, q, ev, f.noExile ? 'graveyard' : 'exile')); flushLeaves(o, ev); }          // every other player (a pod has several)
+          for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield) if (isCreaturePerm(q) && q.shield > 0 && !(f.noFly && hasKw(x, q, 'flying'))) shieldAbsorb(q, N);          // Eiganjo Castle: the damage it prevented
           for (const [x, q, wr] of hooks) dealtDamageHooks(x, q, N, ev, wr, true);          // after the deaths: Stuffy Doll, Wrathful Red Dragon (a Dragon that died still deals it)
           ev.push({ type: 'note', text: `${N} damage to each creature: ${mine.length} of yours and ${theirs.length} of theirs die${f.noExile ? '' : ' (exiled)'}`, source });
           break;
@@ -15269,6 +15271,7 @@
     if (pick && pick.m) inst._spreeWant = a.spree.indexOf(pick.m) + 1;
   }
   function castCard0(g, inst, force) {
+    const fuseHand = g.hand.includes(inst) && inst.temp == null && !g.exile.includes(inst) && !g.graveyard.includes(inst) && !g.command.includes(inst);          // review 325: fuse works only when the card is cast from your HAND (CR 702.102c)
     if (!g.dry) g._artPaid = false;          // ENG-RESP1: 'mana from an artifact was spent' is about THIS cast: a cast paid with life or for free (Snuff Out) paid nothing, and used to keep the flag of the last spell's payment
     if (turnStopped(g) && !g.dry) return null;          // Time Stop ended the turn; Mindslaver's turn
     if (!g.dry && castBlocked(g, inst)) return null;          // Rule of Law, Grand Abolisher, Silence, Drannith Magistrate...
@@ -15422,7 +15425,7 @@
     if (n != null && inst._defiler && !g.dry) { g.life -= 2 * inst._defiler; ev.push({ type: 'note', text: `Paid ${2 * inst._defiler} life: ${inst.card.name} costs less` }); inst._defiler = 0; checkDeath(g, ev); }
     if (n != null && inst.card.a.spree) {                                                                  // spree: the mode already paid for, then any others worth it that the rest of your mana covers
       const all = inst.card.a.spree, chosen = inst._spree > 0 ? [inst._spree - 1] : [];
-      if (!g.dry && chosen.length && !inst.card.a.tiered && !inst.card.a.splitCard && g.ask) {          // a person adds modes one at a time while they can pay; the autopilot's next mode is the default
+      if (!g.dry && chosen.length && !inst.card.a.tiered && !inst.card.a.splitCard && (fuseHand || !inst.card.a.fuse) && g.ask) {          // a person adds modes one at a time while they can pay; the autopilot's next mode is the default
         for (let k = 0; k < all.length; k++) {
           const mcost = m => inst.card.a.fuse ? fuseExtraCost(g, inst, chosen, m) : m.cost, rest = all.filter((m, ix) => !chosen.includes(ix) && canPay(mcost(m), allUnits(g))); if (!rest.length) break;
           const auto = spreeModes(g, inst.card.a).find(m => rest.includes(m)) || null, opts = rest.map(m => ({ mode: m.fx, text: m.text, cost: mcost(m), m }));
@@ -15430,7 +15433,7 @@
           if (!pick || !pick.m || pay(g, mcost(pick.m)) == null) break;
           chosen.push(all.indexOf(pick.m));
         }
-      } else if (!g.dry && chosen.length && !inst.card.a.tiered && !inst.card.a.splitCard) for (const m of (inst.card.a.fuse ? all : spreeModes(g, inst.card.a))) {          // fuse (Wear // Tear): the autopilot casts the second half too whenever it can pay for it, as the card always did
+      } else if (!g.dry && chosen.length && !inst.card.a.tiered && !inst.card.a.splitCard && (fuseHand || !inst.card.a.fuse)) for (const m of (inst.card.a.fuse ? all : spreeModes(g, inst.card.a))) {          // fuse (Wear // Tear): the autopilot casts the second half too whenever it can pay for it, as the card always did
        const ix = all.indexOf(m), mc = inst.card.a.fuse ? fuseExtraCost(g, inst, chosen, m) : m.cost; if (chosen.includes(ix) || !canPay(mc, allUnits(g)) || pay(g, mc) == null) continue; chosen.push(ix); }
       inst.spreeModes = chosen; inst._spreeWant = 0;
       if (!g.dry && chosen.length) ev.push({ type: 'note', text: `${inst.card.a.tiered ? 'Tiered' : inst.card.a.splitCard ? 'Split card' : 'Spree'}: ${chosen.map(ix => all[ix].text.replace(/\.$/, '')).join('; ')}` });
@@ -19956,7 +19959,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   // A wipe is coming for d's creatures (or other permanents): Teferi's Protection, Heroic Intervention, Selfless Spirit, for the board worth it
   function protectAll(g, d, hit, kind, ev) {
     if (!d || g.dry) return;
-    const lost = d.battlefield.filter(hit), val = lost.reduce((t, q) => t + Math.max(1, threat(d, g, q)), 0);
+    if (g.lastCast && g.lastCast.card.a.isInstantSorcery && bfInfo(g).splitSecond) return;          // review 325 (Samut, Tyrant of Naktamun): split second, a sweeper cannot be answered either (as protectOne)
+    let lost = d.battlefield.filter(hit); const val = lost.reduce((t, q) => t + Math.max(1, threat(d, g, q)), 0);
     if (lost.length < 2 && val < 6) return;
     const ok = respondGate(d, `A spell is about to ${kind === 'exile' ? 'exile' : kind === 'damage' ? 'damage' : kind === 'bounce' ? 'return' : 'destroy'} ${lost.length} of your permanents`, null, null);
     for (const c of d.hand.slice()) {
@@ -19966,7 +19970,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (pr === 'tp' && (val >= 8 || lost.length >= 3)) { if (castProtection(d, c, ev, ok)) { teferiProtect(d, ev, 'a wipe'); return; } }
     }
     if (kind === 'damage') { const ei = d.hand.find(c => c.card.a.overloadProt && canPay(c.card.a.overloadProt, allUnits(d)) && !castBlocked(d, c)); if (ei && ok(`Cast ${ei.card.name} with overload: protection from each color`)) { pay(d, ei.card.a.overloadProt); d.hand.splice(d.hand.indexOf(ei), 1); d.graveyard.push(ei); d.battlefield.forEach(q => { if (isCreaturePerm(q)) q.protColors = new Set(COLORS); }); ev.push({ type: 'note', text: `${ei.card.name}, overloaded: every creature of the other player gains protection from each color`, source: null }); return; } }          // Eldritch Immunity
-    if ((kind === 'destroy' || kind === 'damage') && tokenGuard(g, d, ev, lost, ok)) { /* Ainok Strike Leader */ }
+    if ((kind === 'destroy' || kind === 'damage') && tokenGuard(g, d, ev, lost, ok)) lost = lost.filter(q => d.battlefield.includes(q) && !indestructible(d, q));          // Ainok Strike Leader; review 325: the saved tokens (and Ainok itself) are no longer lost, so Selfless Spirit / Lena are not sacrificed for them
     if (kind !== 'exile') { const ss = (tableHas(d, 'selfless') ? d.battlefield.find(q => q.card.a.selfless && lost.some(x => isCreaturePerm(x) && (q.card.a.selfless !== 'less' || (x !== q && powerOf(d, x) < powerOf(d, q))))) : undefined); if (ss && lost.some(isCreaturePerm) && ok(`Sacrifice ${ss.card.name}: your creatures are indestructible`)) { selflessSave(d, g, ss, ev); } }
   }
   // A big attack on d (half its life, or lethal): Aetherize (back to hand), Aetherspouts (onto the library), Settle the Wreckage (exiled; basics for them)
@@ -19994,7 +19998,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // (Eldritch Immunity's overload is in protectAll)
   // A lethal attack on d: Angel's Grace (it can't lose this turn, its life stops at 1) or Teferi's Protection
   function protectLethal(g, d, attackers, ev) {
-    if (!d || g.dry || d.lifeLock || d.protAll) return;
+    if (!d || g.dry || d.lifeLock || d.protAll || d.graceSeq === turnSeq(d)) return;          // review 325: Angel's Grace already answered this turn
     const blocks = chooseBlocks(d, g, attackers), open = attackers.filter(a => !blocks.has(a) || hasKw(g, a, 'trample')).reduce((t, a) => t + Math.max(0, powerOf(g, a)) * (hasKw(g, a, 'double strike') ? 2 : 1), 0);
     if (open < d.life) return;
     const ok = respondGate(d, `This attack is lethal: ${open} damage`, null, null);
@@ -20322,6 +20326,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         }
         for (const b of bl) { const pb = Math.max(0, dmgPow(d, b)) * infernoMult(d, b, true); if (strikes(d, b) && pb > 0 && !a.noDmgTo) marks.push({ to: a, n: pb, from: b, game: d }); }
       }
+      for (let mi = marks.length - 1; mi > 0; mi--) { const m = marks[mi]; if (m.to === 'player') continue; const pm = marks.findIndex((x, xi) => xi < mi && x.to === m.to && x.from === m.from && x.game === m.game); if (pm >= 0) { marks[pm].n += m.n; marks.splice(mi, 1); } }          // review 325: one source's damage to one creature is ONE damage event (the lethal part and the overflow were two marks: a shield counter prevented only the first)
       for (const m of marks) {
         if (m.to === 'player') {
           if (hasKw(g, m.from, 'infect')) psn += m.n; else dmg += m.n;          // infect: poison counters instead of life
@@ -20331,7 +20336,8 @@ g.actSeq = (g.actSeq || 0) + 1;
           if (m.from.card.commander && !(d.protAll || d.lifeLock || bfInfo(d).preventDmg)) { const ck = isPod(g) ? m.from.iid + '>' + d.pid : m.from.iid; g.cmdrDamage[ck] = (g.cmdrDamage[ck] || 0) + m.n; }          // prevented damage is not commander damage
         } else if (m.to.protColors && colorsOf(m.game, m.from.card).some(c => m.to.protColors.has(c))) { /* protection from that color: the damage is prevented */ }
         else if (m.to.card.a.polukranos && (m.to.counters || 0) > 0) { m.to.counters = Math.max(0, m.to.counters - m.n); }          // Polukranos: counters instead of damage
-        else { if (!g.dry && m.n > 0) m.n *= twinMult(g) * ownMult(m.game || g); if (m.to.shield > 0 && m.n > 0) { const k = Math.min(m.to.shield, m.n); m.to.shield -= k; m.n -= k; } m.to.dmg = (m.to.dmg || 0) + m.n; if (m.n > 0 && !g.dry) { const tg = m.game === g ? g.opp : g; if (tg && m.to.card.a.bodyKnow) draw(tg, m.n, ev); if (tg) dealtDamageHooks(tg, m.to, m.n, ev, undefined, undefined, true); } /* Body of Knowledge, Stuffy Doll, Wrathful Red Dragon */ if (deathtouch(m.game, m.from)) m.to.dt = true; if (m.to.card.a.taunter && !g.dry && m.n > 0) { const own = m.game === g ? d : g; ev.push({ type: 'note', text: `${m.to.card.name} is dealt ${m.n} damage and deals that much to its opponent`, source: m.to }); damageOpp(own, m.n, ev, m.to, true); } }          // Brash Taunter
+        else { if (!g.dry && m.n > 0) m.n *= twinMult(g) * ownMult(m.game || g); if (m.to.shield > 0 && m.n > 0) { const k = Math.min(m.to.shield, m.n); m.to.shield -= k; m.n -= k; } if (m.n > 0 && m.to.other && m.to.other.shield > 0 && !g.dry) { m.to.other.shield--; m.n = 0; ev.push({ type: 'note', text: `${m.to.card.name}: a shield counter is removed instead of the damage`, source: m.to }); } /* review 325: a shield counter PREVENTS the damage (no lifelink, no damage trigger) */ m.to.dmg = (m.to.dmg || 0) + m.n; if (m.n > 0 && !g.dry) { const tg = m.game === g ? g.opp : g; if (tg && m.to.card.a.bodyKnow) draw(tg, m.n, ev); if (tg) dealtDamageHooks(tg, m.to, m.n, ev, undefined, undefined, true); } /* Body of Knowledge, Stuffy Doll, Wrathful Red Dragon */ if (m.n > 0 && deathtouch(m.game, m.from)) m.to.dt = true;          // review 325: damage absorbed by Eiganjo's shield is no deathtouch damage
+         if (m.to.card.a.taunter && !g.dry && m.n > 0) { const own = m.game === g ? d : g; ev.push({ type: 'note', text: `${m.to.card.name} is dealt ${m.n} damage and deals that much to its opponent`, source: m.to }); damageOpp(own, m.n, ev, m.to, true); } }          // Brash Taunter
         if (hasKw(m.game, m.from, 'lifelink')) { if (m.game === g) ll += m.n; else llD += m.n; }
       }
       if (!g.dry) { const dd = new Set(); for (const m of marks) if (m.n > 0 && m.from && m.game && m.from.drawWatch === m.game.turn) dd.add(m); for (const m of dd) if (m.game.library.length) { draw(m.game, 1, ev); ev.push({ type: 'note', text: `Tamiyo: ${m.from.card.name} dealt combat damage: a card is drawn`, source: m.from }); } }          // T-139 part 3: Tamiyo, Field Researcher +1
