@@ -157,6 +157,7 @@
     tcFree: ['cast which spell for free?', 'You have eleven or more cards in hand: you may cast an instant or sorcery spell from your hand without paying its mana cost. Choose none to cast nothing.'],
     tcBreyaDmg: ['3 damage to a planeswalker?', 'Choose a planeswalker to take the 3 damage (it loses that much loyalty), or none to deal it to the player.'],
     tcTap: ['tap which creature?', 'Choose the untapped creature to tap as the cost of the ability.'],
+    reveal: ['reveal which card?', 'Choose the card to reveal, from your hand or the top of your library. If it is a creature card, it goes onto the battlefield.'],
     tapUntap: ['tap or untap which permanent?', 'Choose the target: a permanent you control to untap, or a permanent an opponent controls to tap. Only legal targets are listed (hexproof, shroud and protection stop an opponent).'],
     tcShark: ['which Shark gains trample?', 'Choose the Shark that gains trample until end of turn.'],
     tcShrink: ['which creature gets -4/-4?', 'Choose the creature that gets -4/-4 until end of turn: it dies if its toughness drops to 0 or less.'],
