@@ -1806,6 +1806,7 @@
           if (/^at the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent\./i.test(line)) { a.oathDruids = true; MIRX(); continue; }          // Oath of Druids (oathOfDruids)
           if (/^\{t\}, sacrifice a treasure: goad target creature\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: true, sacTreasure: true, autoGate: 'never', fx: [{ type: 'goad' }], text: raw }); MIRX(); continue; }          // Glóin, Dwarf Emissary (a person's ability)
           if (/^vicious mockery — when ~ enters, target creature an opponent controls can't block this turn\. goad it\.?$/i.test(line) || (/^when ~ enters, target creature an opponent controls can't block this turn\. goad it\.?$/i.test(line))) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'goad', noBlock: true }], text: raw }); MIRX(); continue; }          // Insufferable Balladeer
+          if (/^whenever a human deals damage to you, destroy it\.?$/i.test(line)) { a.humanHit = true; MIRX(); continue; }          // ENG-COMBAT2: Mikaeus, the Unhallowed (combat damage; combat0 destroys the Humans that hit its controller)
           if (/^whenever a creature deals combat damage to you, sacrifice a food token\.?$/i.test(line)) { a.cabbage = true; MIRX(); continue; }          // The Cabbage Merchant (combat)
           if (/^0: if you have at least 15 life more than your starting life total, exile ~ and each artifact and creature your opponents control\.?$/i.test(line)) { a.pwAbilities.push({ cost: 0, x: false, fx: [{ type: 'ajaniWipe' }], text: raw }); MIRX(); continue; }          // Ajani, Strength of the Pride
           if (/^whenever an opponent casts their second spell each turn, draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['oppCast'], fx: [{ type: 'draw', n: 1 }], castNth: 2, text: raw }); MIRX(); continue; }          // Kraum, Ludevic's Opus
@@ -2819,6 +2820,7 @@
       // more "can't be blocked this turn" abilities (a match: used on the attacker the blockers would stop)
       { const MIRU = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }; let um;
         if ((um = line.match(/^((?:\{[^}]+\})+), \{t\}: target creature can't be blocked this turn/i))) { (a.unblockAbs = a.unblockAbs || []).push({ cost: parseCost(um[1].replace(/\{T\}/gi, '')), tap: true }); MIRU(); continue; }          // Rogue's Passage
+        if (/^\{t\}, discard a card: up to one target creature can't be blocked this turn\.?$/i.test(line)) { (a.unblockAbs = a.unblockAbs || []).push({ cost: parseCost(''), tap: true, discard: true }); MIRU(); continue; }          // ENG-COMBAT2: Key to the City
         if ((um = line.match(/^\{t\}: target ([a-z]+) creature can't be blocked this turn/i))) { (a.unblockAbs = a.unblockAbs || []).push({ cost: parseCost(''), tap: true, filter: um[1].toLowerCase() }); MIRU(); continue; }          // Merfolk Sovereign
         if ((um = line.match(/^tap another untapped ([a-z]+) you control: ~ can't be blocked this turn/i))) { (a.unblockAbs = a.unblockAbs || []).push({ cost: parseCost(''), tapOther: um[1].toLowerCase(), self: true }); MIRU(); continue; }          // Kumena
         if ((um = line.match(/^((?:\{[^}]+\})+): target creature token can't be blocked this turn/i))) { (a.unblockAbs = a.unblockAbs || []).push({ cost: parseCost(um[1]), token: true }); MIRU(); continue; }          // Deekah
@@ -4479,6 +4481,7 @@
         if (/^~ can't attack or block unless you have max speed\.?$/i.test(line)) { a.maxSpeedOnly = true; rec.status = 'ok'; continue; }          // CT51: Hazoret, Godseeker (g.speed 4 is max speed: canAttack, canBlock)
         if (/^~ can't block\.?$/i.test(line)) { MIR(); continue; }          // a.cantBlock is read from the text
         if ((cm = line.match(/^~ can't be blocked by creatures with power (\d+) or greater/i))) { a.evadePower = +cm[1]; MIR(); continue; }          // Beloved Princess
+        if ((cm = line.match(/^~ can't be blocked except by creatures with ((?:flying|reach|shadow|haste|defender|first strike|deathtouch|menace|vigilance|trample|lifelink|flash)(?: or (?:flying|reach|shadow|haste|defender|first strike|deathtouch|menace|vigilance|trample|lifelink|flash))*)\.?$/i))) { a.blockOnlyKw = cm[1].toLowerCase().split(' or '); MIR(); continue; }          // ENG-COMBAT2: Signal Pest (only creatures with flying or reach can block it)
         if (/^~ can block only creatures with flying/i.test(line)) { a.blockFlyersOnly = true; MIR(); continue; }          // Brazen Borrower
         if (/^creatures with power less than ~'s power can't block creatures you control/i.test(line)) { a.lambholt = true; MIR(); continue; }          // Champion of Lambholt
         if (/^your opponents can't block with creatures with even mana values/i.test(line)) { a.winnower = true; MIR(); continue; }          // Void Winnower
@@ -4487,6 +4490,7 @@
         if (/^each opponent who (?:cast a spell this turn can't attack with creatures|attacked with a creature this turn can't cast spells)/i.test(line)) { a.arbiter = true; MIR(); continue; }          // Angelic Arbiter
         if (/^creatures you control can't attack\.?$/i.test(line)) { a.noAttack = true; rec.status = 'ok'; continue; }          // Glacial Chasm: your creatures stay home in any game
         if ((cm = line.match(/^other ([a-z]+) creatures you control attack each combat if able/i))) { a.forceAttack = cm[1].toLowerCase(); MIR(); continue; }          // Goblin Rabblemaster
+        if (/^~ attacks each combat if able, can't be sacrificed, and can't attack its owner\.?$/i.test(line)) { a.mustAttack = true; a.noAttackOwner = true; MIR(); continue; }          // ENG-COMBAT2: Alexios, Deimos of Kosmos (it can't attack its owner: owner is p.owner when another player controls it)
         if (/^~ attacks each combat if able\.?$/i.test(line)) { a.mustAttack = true; MIR(); continue; }
         if (/^~ has first strike during your turn/i.test(line)) { a.fsOwnTurn = true; MIR(); continue; }          // Razorkin Needlehead
         if ((cm = line.match(/^whenever ~ becomes blocked, it gets \+(\d+)\/\+(\d+) until end of turn/i))) { a.blockedPump = { p: +cm[1], t: +cm[2] }; MIR(); continue; }          // Ichorclaw Myr
@@ -18067,6 +18071,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (bfInfo(g).noAttack) return false;          // Glacial Chasm
     if (p.card.a.maxSpeedOnly && (g.speed || 0) < 4) return false;          // Hazoret, Godseeker: not without max speed
     if (p.dunNoAtk) return false;          // Twisted Caverns
+    if (p.card.a.noAttackOwner && g.opp && (p.owner || g) === g.opp) return false;          // Alexios: it can't attack its owner (the player it would attack)
     if (p.card.a.tc2KetraGate && exileCount(g) < p.card.a.tc2KetraGate) return false;          // Ketramose: seven or more cards in exile
     if (g.noAttackSeq != null && g.noAttackSeq === turnSeq(g)) return false;          // Orim's Chant, kicked
     if ((g.isCast || 0) > 0 && arbiterOn(g)) return false;          // Angelic Arbiter: you cast a spell this turn
@@ -18273,6 +18278,11 @@ g.actSeq = (g.actSeq || 0) + 1;
         hitters.push(p);
         g.combatNames = Object.assign({}, g.combatNames, { [p.card.name]: true });          // "each opponent dealt combat damage this game by a creature named Gollum"
         if (p.card.commander) { const ck = isPod(g) ? p.iid + '>' + g.opp.pid : p.iid; g.cmdrDamage[ck] = (g.cmdrDamage[ck] || 0) + pw; }
+      }
+      if (g.opp && !g.dry && hitters.length && tableHas(g.opp, 'humanHit') && g.opp.battlefield.some(q => q.card.a.humanHit && !q.phased)) {          // Mikaeus, the Unhallowed: "whenever a Human deals damage to you, destroy it" (indestructible and regeneration still save it)
+        const mk = g.opp.battlefield.find(q => q.card.a.humanHit && !q.phased);
+        for (const h of hitters.slice()) if (g.battlefield.includes(h) && matchesFilter(h.card, 'human')) { ev.push({ type: 'note', text: `${mk.card.name}: ${h.card.name} dealt damage to its controller, destroy it`, source: mk }); if (indestructible(g, h)) ev.push({ type: 'note', text: `${h.card.name} is indestructible and stays`, source: h }); else if (!regenerates(g, h, ev)) leavePerm(g, h, ev); }
+        flushLeaves(g, ev);
       }
       if (dmg || psn) {
         if (dmg) dmg = dealToOpp(g, dmg, true);
@@ -19582,6 +19592,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (b.card.a.blockFlyersOnly && !hasKw(g, a, 'flying')) return false;          // Brazen Borrower
     if (a.protColors && colorsOf(d, b.card).some(c => a.protColors.has(c))) return false;          // protection from a color: not blocked by creatures of that color
     if (a.card.a.evadePower != null && powerOf(d, b) >= a.card.a.evadePower) return false;          // Beloved Princess
+    if (a.card.a.blockOnlyKw && !a.card.a.blockOnlyKw.some(k => hasKw(d, b, k))) return false;          // Signal Pest: only creatures with flying or reach
     if ((a.card.a.onlySpirits || a.eotOnlySpirits) && !matchesFilter(b.card, 'spirit')) return false;          // Departed Deckhand
     if (a.eotOnlyHaste && !hasKw(d, b, 'haste')) return false;          // Gingerbrute: only creatures with haste
     if (b.noBlockBy === g && b.noBlockTurn === g.turn) return false;          // Endbringer: it can't block this turn
@@ -19677,6 +19688,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     for (const p of g.battlefield.slice()) for (const u of p.card.a.unblockAbs || []) {
       if (u.tap && (p.tapped || (p.sick && isCreaturePerm(p) && !hasKw(g, p, 'haste')))) continue;
+      if (u.discard && !g.hand.length) continue;          // Key to the City: discard a card as a cost
       const pool = u.self ? [p] : cands.filter(a => (!u.other || a !== p) && (!u.filter || matchesFilter(a.card, u.filter)) && (!u.token || a.token));
       const t = pool.filter(a => cands.includes(a) && !hasKw(g, a, 'unblockable') && !a.eotOnlySpirits && stoppable(a) && powerOf(g, a) >= 2).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0];
       if (!t) continue;
@@ -19684,6 +19696,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (u.tapOther) { tapper = g.battlefield.filter(q => q !== p && q !== t && isCreaturePerm(q) && !q.tapped && matchesFilter(q.card, u.tapOther)).sort((x, y) => (y.sick ? 1 : 0) - (x.sick ? 1 : 0) || powerOf(g, x) - powerOf(g, y))[0]; if (!tapper) continue; }          // Kumena: a summoning-sick Merfolk can pay
       if (u.tap) p.tapped = true;
       if (!canPay(u.cost, allUnits(g)) || pay(g, u.cost) == null) { if (u.tap) p.tapped = false; continue; }
+      if (u.discard) { const n0 = g.hand.length; discardWorst(g, ev); if (g.hand.length === n0) { if (u.tap) p.tapped = false; continue; } }
       if (tapper) tapper.tapped = true;
       if (u.spirits) t.eotOnlySpirits = true; else grantKw(g, t, ['unblockable']);
       ev.push({ type: 'note', text: `${p.card.name}: ${t.card.name} can't be blocked this turn${u.spirits ? ' except by Spirits' : ''}`, source: p });
@@ -20028,7 +20041,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (ro.tap) r.tapped = true; if (!canPay(ro.cost, allUnits(g)) || pay(g, ro.cost) == null) { if (ro.tap) r.tapped = false; continue; }
       q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${r.card.name} regenerates ${q.card.name}`, source: r }); return true; }
     if (q.card.a.regenCounter && !g.dry && (q.counters || 0) > 0 && canPay(q.card.a.regenCounter, allUnits(g)) && pay(g, q.card.a.regenCounter) != null) { q.counters--; q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${q.card.name} regenerates (a counter removed)`, source: q }); return true; }          // Golgari Grave-Troll
-    const rc = q.card.a.regen; if (!rc || g.dry || !canPay(rc, allUnits(g)) || pay(g, rc) == null) return false;
+    const rc = q.card.a.regen; if (!rc || g.dry || !canPay(rc, allUnits(g)) || !askUse(g, `Regenerate ${q.card.name}`, `${q.card.name} would be destroyed`, q) || pay(g, rc) == null) return false;          // a seated person is asked (the default pays, as the autopilot does)
     q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${q.card.name} regenerates`, source: q }); return true;
   }
   function removalOf(g, f, source, ev, t) {
