@@ -33,6 +33,18 @@ jobs:
             sleep 3
           done
           echo "could not push the new version number" >&2; exit 1
+      # The Mana Pool referral code is kept in the repository secret MANAPOOL_REF, not in the code. It is written into the
+      # uploaded copy only (never committed), and only when the secret is a plain code; otherwise the placeholder stays.
+      - name: Fill in the Mana Pool referral code (deploy copy only)
+        env:
+          MANAPOOL_REF: ${{ secrets.MANAPOOL_REF }}
+        run: |
+          if [[ "$MANAPOOL_REF" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            sed -i "s/__MANAPOOL_REF__/$MANAPOOL_REF/g" goldfish/static/app.js
+            echo "Mana Pool referral code filled in for this deploy" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No Mana Pool referral code set; Mana Pool links go out without a ref" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

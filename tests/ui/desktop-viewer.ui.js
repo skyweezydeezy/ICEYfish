@@ -52,7 +52,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await card.click(); await p.waitForTimeout(400);
   await p.waitForSelector('.lb-price', { timeout: 15000 }).catch(() => {});
   const shopOnScreen = await p.$$eval('.lb-buy', as => as.length === 3 && as.every(a => a.getBoundingClientRect().bottom <= innerHeight));
-  check('price and TCGplayer / Card Kingdom / ManaPool buttons show beside the card without scrolling', shopOnScreen);
+  check('price and TCGplayer / ManaPool buttons show beside the card without scrolling', shopOnScreen);
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 
   // on the Goldfish Table a click opens the card's menu (as on phones); View card opens the viewer with shop links
