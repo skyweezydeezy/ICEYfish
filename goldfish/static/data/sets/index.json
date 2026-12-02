@@ -1592,14 +1592,14 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/eoe.svg?1794805200",
    "partial": true,
-   "cards": 52,
-   "originals": 52,
+   "cards": 53,
+   "originals": 53,
    "reprints": 0,
    "missing": 0,
    "coverage": {
     "full": 46,
     "approx": 3,
-    "partial": 3,
+    "partial": 4,
     "none": 0
    }
   },
@@ -1862,13 +1862,13 @@
    "set_type": "core",
    "icon": "https://svgs.scryfall.io/sets/fdn.svg?1794805200",
    "partial": true,
-   "cards": 62,
-   "originals": 51,
+   "cards": 63,
+   "originals": 52,
    "reprints": 11,
    "missing": 0,
    "coverage": {
     "full": 62,
-    "approx": 0,
+    "approx": 1,
     "partial": 0,
     "none": 0
    }
@@ -4724,15 +4724,15 @@
    "set_type": "commander",
    "icon": "https://svgs.scryfall.io/sets/trc.svg?1794805200",
    "partial": true,
-   "cards": 6,
-   "originals": 4,
+   "cards": 7,
+   "originals": 5,
    "reprints": 2,
    "missing": 0,
    "coverage": {
     "full": 4,
     "approx": 0,
     "partial": 2,
-    "none": 0
+    "none": 1
    }
   },
   {
