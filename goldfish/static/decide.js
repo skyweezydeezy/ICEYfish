@@ -172,6 +172,7 @@
     cantBlock: ['which creature can\'t block?', 'Choose the creature that can\'t block this turn.'],
     korHaven: ['prevent the damage of which attacker?', 'Choose an attacking creature: all combat damage it would deal this turn is prevented. It costs {1}{W} and tapping Kor Haven.'],
     maze: ['untap which attacking creature?', 'Choose an attacking creature: it untaps and all combat damage dealt to and by it is prevented this turn. Tapping the land is the cost (none to keep it untapped).'],
+    ctlAttack: ['attack with which creatures?', "You control this player during this turn: choose which of their creatures attack (none is allowed, unless one must attack)."],
     recon: ['remove which attackers from combat?', 'Choose attacking creatures you control (none is allowed): each is removed from combat and untaps, for {0} each.'],
     evidence: ['collect evidence: exile which cards?', 'Choose cards from your graveyard with total mana value equal to or greater than the number shown: they are exiled as the cost.'],
     tapMany: ['tap which creatures?', 'Choose up to the number of creatures the ability names (none is allowed): each is tapped and the ability\'s other effects (a stun counter, goad) are applied to it. Only legal targets are listed.'],

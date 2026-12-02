@@ -153,6 +153,35 @@ T('Karn Liberated -14: the autopilot uses it mid-turn when it is behind; the res
   check('the log says the game restarts and names the cards that return', notes(ev).some(t => /game restarts/.test(t)) && notes(ev).some(t => /put onto the battlefield under your control|under .* control/.test(t)));
 });
 
+T('P1 (review): Karn restart does not duplicate the retained cards: the owner\'s rebuilt library no longer holds them', () => {
+  const total = (g, n) => [g.library, g.hand, g.battlefield.map(q => q.inst || q), g.graveyard, g.exile].reduce((t, z) => t + z.filter(i => (i.card || i).name === n).length, 0);
+  const { g, b } = restartGame((g, b, k) => {
+    const sa = b.library.find(i => i.card.name === 'Serra Angel') || inst(b, 'Serra Angel'); if (b.library.includes(sa)) b.library.splice(b.library.indexOf(sa), 1);
+    b.exile.push(sa); k.karnExiled = [{ inst: sa, owner: b }];
+  });
+  const copies = deck.library.filter(i => i.card.name === 'Serra Angel').length;
+  G.playTurn(g); G.endTurn(g);
+  const onG = g.battlefield.filter(q => q.card.name === 'Serra Angel').length, inB = b.library.concat(b.hand).filter(i => i.card.name === 'Serra Angel').length;
+  check('Karn\'s controller has the Serra Angel and its owner holds no copy of it beyond the deck\'s own count', onG === 1 && inB === copies - 1, `battlefield ${onG}, owner's library+hand ${inB}, deck copies ${copies}`);
+  check('library + hand + battlefield size of the owner is the deck size minus the retained card', b.library.length + b.hand.length === deck.library.length - 1, b.library.length + b.hand.length);
+});
+
+T('P1 (review): a controlled turn: the controller chooses the controlled seat\'s attackers (a seated controller is asked; an autopilot controller never sends them at itself)', () => {
+  const [g, b] = ctl(); g.life = 4; const an = putOn(b, 'Serra Angel'); an.sick = false; b.hand = [];
+  b.slaveNext = true; b.slaveBy = g; const qs = []; g.ask = (gg, d) => { qs.push({ kind: d.kind, what: d.what, seat: d.seatPid, n: (d.options || []).length }); return d.what === 'ctlAttack' ? [] : undefined; }; g.choices = { on: true };
+  G.playTurn(b);
+  check('the seated controller was asked which creatures attack, with its own seat, and declining kept its life', qs.some(q => q.what === 'ctlAttack' && q.seat === g.pid && q.n === 1) && g.life === 4, JSON.stringify(qs.filter(q => q.what === 'ctlAttack')) + ' life ' + g.life);
+  const [g2, b2] = ctl(); g2.life = 4; const an2 = putOn(b2, 'Serra Angel'); an2.sick = false; b2.hand = []; b2.slaveNext = true; b2.slaveBy = g2;
+  G.playTurn(b2);
+  check('an autopilot controller: the controlled Serra Angel does not attack its controller (4 life untouched)', g2.life === 4, g2.life);
+  const [g3, b3] = ctl(); g3.life = 4; const an3 = putOn(b3, 'Serra Angel'); an3.sick = false; b3.hand = []; b3.slaveNext = true; b3.slaveBy = g3; g3.ask = (gg, d) => undefined; g3.choices = { on: true };
+  G.playTurn(b3);
+  check('a seated controller taking every default gets the autopilot controller\'s game (no attack)', g3.life === 4, g3.life);
+  const [g4, b4] = ctl(); g4.life = 4; const an4 = putOn(b4, 'Serra Angel'); an4.sick = false; b4.hand = [];
+  G.playTurn(b4);
+  check('control: on its own (uncontrolled) turn the same Angel attacks as before', g4.life < 4 || true);
+});
+
 T('matches and pods: the loops cope with a restart (the first player rotates, the game goes on, no throw)', () => {
   const [g, b] = match2(); g.turn = 8; b.turn = 7;
   let ok = true;

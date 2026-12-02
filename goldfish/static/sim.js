@@ -17971,6 +17971,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       Object.assign(p, fresh, keep); p.dead = false;
     }
     shareFacts(players);
+    for (const c of r.cards) { const o = c.owner, i = o && o.library ? o.library.findIndex(x => x.card === c.card) : -1; if (i >= 0) o.library.splice(i, 1); }          // the retained cards are in play for Karn's controller: not also in their owner's new library
     if (m.pod) players.forEach(x => { x.opp = pickTarget(x); });
     for (const p of players) mulligan(p);
     if (m.order) { const i = m.order.indexOf(first); m.order = m.order.slice(i).concat(m.order.slice(0, i)); } else m.firstPid = first.pid;
@@ -19760,7 +19761,17 @@ g.actSeq = (g.actSeq || 0) + 1;
         grantKw(g, t, ['flying']); ev.push({ type: 'note', text: `${q.card.name}: ${t.card.name} gains flying`, source: q }); } }
   }
   // The attacking player (game g) picks attackers: everything that is not a bad attack, all-in when it is lethal, and nothing but vigilance when defending.
-  function chooseAttackers(g, cands) {
+  // CT55: a controlled turn (Mindslaver, Emrakul): the CONTROLLER declares the attackers. A seated controller is asked; an autopilot controller (and the default of a seated one)
+  // attacks another player with what its own policy would send, and never points the controlled creatures at itself (they attack only if one must).
+  function controlledAttackers(g, cands, c) {
+    if (g.opp === c) { const alt = otherPlayers(g).find(o => o !== c && !o.dead); if (alt) podFocus(g, alt); }
+    const must = cands.filter(a => mustAttack(g, a)), auto = g.opp && g.opp !== c ? chooseAttackers0(g, cands) : must;
+    if (!g.ask) return auto;
+    const pk = decide(g, { kind: 'target', what: 'ctlAttack', multi: true, pick: cands.length, upTo: true, min: 0, options: cands, def: auto, source: null });
+    return cands.filter(a => must.includes(a) || (pk || []).includes(a));
+  }
+  function chooseAttackers(g, cands) { return g.controlledBy && !g.dry && cands.length ? controlledAttackers(g, cands, g.controlledBy) : chooseAttackers0(g, cands); }
+  function chooseAttackers0(g, cands) {
     const d = g.opp;
     if (!cands.length || !d) return cands;
     const blocks = chooseBlocks(d, g, cands);
