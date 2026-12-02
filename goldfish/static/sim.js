@@ -6065,7 +6065,7 @@
     const units = [];
     const info = bfInfo(g);
     const stony = (g.stonySeen || (g.opp && g.opp.stonySeen)) && (tableHas(g, 'statics.stony') && bothSides(g).some(q => q.card.a.statics.stony));
-    const abilAny = info.abilStax || g.senSeq === turnSeq(g) || g.noActAny === turnSeq(g) || otherPlayers(g).some(o => bfInfo(o).abilStax);          // Karn, Linvala, Pithing Needle, Sen Triplets
+    const abilAny = humOn(g) || info.abilStax || g.senSeq === turnSeq(g) || g.noActAny === turnSeq(g) || otherPlayers(g).some(o => bfInfo(o).abilStax);          // Karn, Linvala, Pithing Needle, Sen Triplets
     const fxT = fxTable(g);          // T-146 part B: Blood Moon, Urborg, Yavimaya, Dryad ...: land types with their timestamps (landFx); with layers off the old flags below
     const moon = !fxT && (info.moonSeen || otherPlayers(g).some(o => bfInfo(o).moonSeen)) ? moonOf(g) : null;          // Blood Moon (layers off)
     const fodTaken = new Set();          // T-097: the permanents already promised as the "tap an untapped ..." cost of another source
@@ -16297,7 +16297,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (g.timeStopped === g.turn) return out;
     if (onBf) {
-    blocked = (g.opp || g.needleSeen) && abilBlocked(g, p, false) ? abilBlockWhy(g, p, false) : (a.isArtifact && stonyOn(g)) ? 'Stony Silence' : (!a.isPlaneswalker && splendored(g)) ? 'Overwhelming Splendor: you can activate only mana and loyalty abilities' : null;
+    blocked = abilGate(g) && abilBlocked(g, p, false) ? abilBlockWhy(g, p, false) : (a.isArtifact && stonyOn(g)) ? 'Stony Silence' : (!a.isPlaneswalker && splendored(g)) ? 'Overwhelming Splendor: you can activate only mana and loyalty abilities' : null;
     if (a.landKill && onBf && g.opp) {          // CT51: Strip Mine, Wasteland, Tectonic Edge, Ghost Quarter: a person's menu (the autopilot's use is landKillUse)
       const lk = a.landKill, why0 = blocked || (p.tapped ? 'it is tapped' : null) || (lk.oppLands && !otherPlayers(g).some(o => o.battlefield.filter(q => q.asLand).length >= lk.oppLands) ? 'an opponent must control four or more lands' : null) || (lk.sacLand && !g.battlefield.some(q => q.asLand && q !== p) ? 'no other land to sacrifice' : null) || (() => { const was = p.tapped; p.tapped = true; const r = payWhy(lk.cost); p.tapped = was; return r; })();          // the land taps for the activation: its own mana cannot pay
       add(`Destroy target ${lk.nonbasic ? 'nonbasic ' : ''}land`, lk.cost, why0, ev => {
@@ -17352,7 +17352,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function loyaltyAbilities(g, p) { return p.card.a.bolasAll ? p.card.a.pwAbilities.concat(...bothSides(g).filter(q => q !== p && q.card.a.isPlaneswalker).map(q => q.card.a.pwAbilities)) : p.card.a.pwAbilities; }          // Nicol Bolas, Dragon-God has the others' too
   function loyaltyBlocked(g, p) {
     if (bothSides(g).some(q => q.card.a.statics.noLoyalty)) return 'The Immortal Sun: no loyalty abilities can be activated';
-    if ((g.opp || g.needleSeen) && abilBlocked(g, p, false)) return abilBlockWhy(g, p, false);
+    if (abilGate(g) && abilBlocked(g, p, false)) return abilBlockWhy(g, p, false);
     return null;
   }
   // T-139: the X of a -X loyalty ability: the autopilot pays what the effect needs (the smallest X that kills the best target, or the X that sweeps most of their board and least of yours); a person chooses
@@ -17466,7 +17466,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (p.card.a.reconfigure && !p.card.a.chipTop && ((p.card.a.attachBonus || {}).p || 0) < powerOf(g, p)) continue;          // reconfigure only when the bonus beats the creature
       if (!target) continue;
       if (stonyOn(g)) continue;
-      if ((g.opp || g.needleSeen) && abilBlocked(g, p, false)) continue;          // Karn: no equip
+      if (abilGate(g) && abilBlocked(g, p, false)) continue;          // Karn: no equip
       const freeEq = bfInfo(g).freeEquip && g.freeEquipTurn !== g.turn;                                     // Forge Anew: the first equip each turn is free
       const eqc = freeEq ? { generic: 0, pips: [], x: 0 } : actCost(g, p, eqBase(g, p)) !== eqBase(g, p) ? actCost(g, p, eqBase(g, p)) : (tableHas(g, 'statics.equipZero') && g.battlefield.some(q => q.card.a.statics.equipZero)) && g.battlefield.filter(q => q.card.a.isArtifact).length >= 3 ? { generic: 0, pips: [], x: 0 } : p.card.a.equip.cost;          // Puresteel Paladin
       if (pay(g, eqc) != null) { if (freeEq) g.freeEquipTurn = g.turn; if (!g.dry && targeted(g, p, target, ev, { late: true })) continue; if (p.attachedTo !== target.iid && !g.dry) p.ts = nextTs(g); p.attachedTo = target.iid;          /* CT57 (CR 613.7e): an Equipment gets a new timestamp when it becomes attached */
@@ -17479,7 +17479,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.sacFood) continue;                      // Food abilities are handled below, because they have to sacrifice the Foods
         if (p.card.a.abbey && g.battlefield.filter(q => q.token && isCreaturePerm(q) && powerOf(g, q) <= 2).length >= 5) continue;          // Westvale Abbey keeps its mana to become Ormendahl
         if (p.card.a.isArtifact && stonyOn(g)) continue;                                                // Stony Silence
-        if ((g.opp || g.needleSeen) && abilBlocked(g, p, false)) continue;          // Karn, Linvala, Pithing Needle, Grand Abolisher
+        if (abilGate(g) && abilBlocked(g, p, false)) continue;          // Karn, Linvala, Pithing Needle, Grand Abolisher
         if (ab.xc) { tcAuto(g, p, ab, ev); continue; }          // TC1: abilities with an extra cost have their own autopilot rules
         if (ab.key ? p.abUsed && p.abUsed[ab.key] === g.turn : p.actUsed === g.turn) continue;
         if (ab.exhaust && p.exhausted) continue;
@@ -17633,6 +17633,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     // Panoptic Mirror (CT57): {X}, {T}: the autopilot imprints the best instant or sorcery it can pay for and keeps playing its mana (each upkeep the copy is cast free)
     for (const p of (tableHas(g, 'panoptic') ? g.battlefield.slice() : NONE)) {
       if (!p.card.a.panoptic || p.tapped || g.dry || (p.panopticCards || []).length >= 4) continue;
+      if (p.card.a.isArtifact && stonyOn(g)) continue;          // Stony Silence: the menu says no, so does the autopilot
+      if (abilGate(g) && abilBlocked(g, p, false)) continue;          // Karn, Linvala, Needle, Humility: the same restrictions as abilityMenu
       const un = allUnits(g).filter(u => u.src !== p).length;
       const cands = g.hand.filter(i => i.card.a.isInstantSorcery && !i.card.a.counter && !i.card.a.comboRole && i.card.a.spellFx.length && (i.card.a.mv || 0) <= un && fxValue(g, i.card.a.spellFx) >= 1).sort((x, y) => fxValue(g, y.card.a.spellFx) - fxValue(g, x.card.a.spellFx));
       const c = cands[0]; if (!c) continue;
@@ -18914,7 +18916,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function combatSinks(g, ev) {
     for (const p of g.battlefield.slice()) for (const ab of (p.card.a.activated || [])) {
       if (!ab.combatSink || p.actUsed === g.turn || p.phased) continue;
-      if ((g.opp || g.needleSeen) && abilBlocked(g, p, false)) continue;
+      if (abilGate(g) && abilBlocked(g, p, false)) continue;
       const prev = g._comOnly; g._comOnly = true;
       try { if (!canPay(ab.cost, allUnits(g))) continue; if (!askUse(g, 'Activate ' + ab.text.replace(/^[^:]*:\s*/, '').slice(0, 60), 'The firebending mana is lost at the end of combat', p)) continue; if (pay(g, ab.cost) == null) continue; } finally { g._comOnly = prev; }
       p.actUsed = g.turn; if (ab.boast) boastUsed(g, p); ev.push({ type: 'activate', perm: p, text: ab.text }); applyEffects(g, ab.fx, p, ev, null);
@@ -20824,8 +20826,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // can g activate an ability of p? mana: a mana ability (Pithing Needle allows those; Karn and Linvala do not)
   function abilBlockWhy(g, p, mana) { const W = {}; return abilBlocked(g, p, mana, W) ? (W.why || 'its abilities cannot be activated') : null; }
+  const humOn = g => layersOn(g) && tableHas(g, 'statics.humility') && humilityTs(g) >= 0;          // Humility (or a copy) is out and the layers are on: creatures have lost all abilities
+  const abilGate = g => !!(g.opp || g.needleSeen || humOn(g));          // when abilBlocked has to be asked at all
   function abilBlocked(g, p, mana, W) {
     if (!p || !p.card) return false;
+    if (isCreaturePerm(p) && !p.card.a.statics.humility && humOn(g)) return blk(W, 'Humility: creatures have lost all abilities');          // CR 613.1f: layer 6; a noncreature permanent (the Mirror, Boots) keeps its own
     if (p.baseTimed) return blk(W, 'Will Kenrith: it has no abilities');          // Will Kenrith's +2: no abilities
     if (p.noActSeq != null && p.noActSeq === turnSeq(g)) return blk(W, 'Koma: its activated abilities cannot be activated this turn');          // CT48: Koma, Cosmos Serpent: its activated abilities can't be activated this turn (mana abilities too)
     if (g.senSeq === turnSeq(g)) return blk(W, 'Sen Triplets: no abilities this turn');          // Sen Triplets
@@ -22210,7 +22215,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return false;
   }
   function tcAuto(g, p, ab, ev) {
-    if (g.opp || g.needleSeen) if (abilBlocked(g, p, false)) return;
+    if (abilGate(g)) if (abilBlocked(g, p, false)) return;
     for (let k = 0; k < 8 && g.battlefield.includes(p); k++) {
       if (!tcWorthIt(g, p, ab)) return;
       const c = abCost0(g, p, ab), prev = g._payFor; g._payFor = { abilityOf: p };

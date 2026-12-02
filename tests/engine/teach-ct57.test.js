@@ -6,7 +6,7 @@ const HUM = 'All creatures lose all abilities and have base power and toughness 
 const PMT = 'Imprint — {X}, {T}: You may exile an instant or sorcery card with mana value X from your hand.\nAt the beginning of your upkeep, you may copy a card exiled with Panoptic Mirror. If you do, you may cast the copy without paying its mana cost.';
 L.db().byName.set('Humility', Object.assign({}, proto, { id: 'ct57-humility', name: 'Humility', mana_cost: '{2}{W}{W}', cmc: 4, colors: ['W'], color_identity: ['W'], type_line: 'Enchantment', oracle_text: HUM, front_oracle: HUM }));
 L.db().byName.set('Panoptic Mirror', Object.assign({}, proto, { id: 'ct57-mirror', name: 'Panoptic Mirror', mana_cost: '{5}', cmc: 5, colors: [], color_identity: [], type_line: 'Artifact', oracle_text: PMT, front_oracle: PMT }));
-const X = require('./ct51-lib.js')(['Humility', 'Panoptic Mirror', 'Lord of Atlantis', 'Merfolk Looter', 'Swiftfoot Boots', 'Bonesplitter', 'Rancor', 'Lightning Bolt', 'Brainstorm', 'Doom Blade', 'Counterspell', 'Dryad Arbor', 'Lightning Greaves', 'Time Warp', 'Pyrokinesis', 'Dramatic Reversal']);
+const X = require('./ct51-lib.js')(['Humility', 'Panoptic Mirror', 'Lord of Atlantis', 'Merfolk Looter', 'Swiftfoot Boots', 'Bonesplitter', 'Rancor', 'Lightning Bolt', 'Brainstorm', 'Doom Blade', 'Counterspell', 'Dryad Arbor', 'Lightning Greaves', 'Time Warp', 'Pyrokinesis', 'Dramatic Reversal', 'Stony Silence', 'Llanowar Elves']);
 const { G, D, check, inst, putOn, lands, T, duel, cast, by } = X;
 const O = { turns: 12, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true, layers: true };
 const kws = (g, p) => ['flying', 'vigilance', 'haste', 'islandwalk', 'trample', 'hexproof'].filter(k => G.hasKw(g, p, k)).join();
@@ -175,5 +175,24 @@ T('The free Mirror copy can be answered (Codex P2 #3): an opponent with a payabl
   for (const mode of ['auto', 'seated', 'pod']) { const r = run(mode); check(mode + ': Counterspell answered the copy (no extra turn, Counterspell in their graveyard), Time Warp stays exiled', r.cs && r.extra === 0 && r.stays, JSON.stringify(r)); }
   const g = X.bare(); lands(g, 8, 'Island'); const m = putOn(g, 'Panoptic Mirror'), tw = inst(g, 'Time Warp'); g.hand.push(tw); useImprint(g, m); m.tapped = false; g.turn++; const e0 = g.extraTurns || 0; G.beginTurn(g);
   check('Practice (no opponent to answer): the copy resolves as before (an extra turn is taken) and Time Warp stays exiled', (g.extraTurns || 0) > e0 && g.exile.includes(tw), 'extra ' + e0 + '->' + g.extraTurns);
+});
+
+// ---------------- Codex P2 findings 4 and 5 on PR #330
+T('Humility removes activated abilities (Codex P2 #4): a creature\'s abilities (the Looter, mana too) cannot be used, the Mirror and other noncreature permanents keep theirs (Practice | Goldfish | Duel auto | Duel seated | Pod)', () => {
+  const trial = (g, who, opp) => { g.opts = Object.assign({}, g.opts, { layers: true }); lands(g, 6, 'Plains'); g.activeTurn = true;
+    const mf = putOn(g, 'Merfolk Looter'), el = putOn(g, 'Llanowar Elves'), m = putOn(g, 'Panoptic Mirror'); [mf, el].forEach(q => { q.sick = false; }); g.hand.push(inst(g, 'Brainstorm'));
+    const live = q => G.abilityMenu(g, q).filter(x => x.ok).length; const elU = () => G.manaUnits(g).filter(u => u.src === el).length; const n0 = G.manaUnits(g).length;
+    check(who + ' before: the Looter and the Mirror have a usable ability, the Elves make mana', live(mf) > 0 && live(m) > 0 && elU() > 0, live(mf) + ' ' + live(m) + ' ' + n0);
+    cast(g, 'Humility', true);
+    check(who + ': under Humility the Looter has no usable ability (' + JSON.stringify(G.abilityMenu(g, mf).map(x => x.ok + ':' + x.why)) + ') and the Elves no mana', live(mf) === 0 && elU() === 0, live(mf) + ' elf units ' + elU());
+    check(who + ': the Mirror (an artifact) keeps its imprint ability', G.abilityMenu(g, m).some(x => /^Imprint/.test(x.label) && x.ok)); };
+  trial(X.bare(), 'Practice/Goldfish'); { const s = duel(); trial(s.a, 'Duel auto'); } { const s = duel(); X.seated(s.a, () => undefined, () => trial(s.a, 'Duel seated')); } { const [a] = pod(); trial(a, 'Pod'); }
+});
+T('The autopilot\'s Mirror imprint respects Stony Silence like the menu does (Codex P2 #5): nothing is tapped, paid or exiled (Duel auto | Duel seated | Pod; Practice has no opponent to cast it, Stony on my own side is checked too)', () => {
+  const run = (mode, own) => { const pd = mode === 'pod' ? pod() : null, s = pd ? { a: pd[0], b: pd[1] } : duel(); const a = s.a, b = s.b; a.activeTurn = true; b.activeTurn = false; lands(a, 8, 'Island');
+    const m = putOn(a, 'Panoptic Mirror'), bolt = inst(a, 'Lightning Bolt'); a.hand.push(bolt); putOn(own ? a : b, 'Stony Silence');
+    const menu = G.abilityMenu(a, m).find(x => /^Imprint/.test(x.label)); if (mode === 'seated') X.seated(a, () => undefined, () => G.castPhase(a)); else G.castPhase(a);
+    return { menuOff: menu && !menu.ok, exiled: a.exile.includes(bolt), tapped: m.tapped, panoptic: (m.panopticCards || []).length }; };
+  for (const mode of ['auto', 'seated', 'pod']) for (const own of [false, true]) { const r = run(mode, own); check(mode + (own ? ' (Stony on my side)' : ' (Stony on theirs)') + ': the menu says no and the autopilot did not imprint', r.menuOff && !r.exiled && !r.tapped && r.panoptic === 0, JSON.stringify(r)); }
 });
 X.done();
