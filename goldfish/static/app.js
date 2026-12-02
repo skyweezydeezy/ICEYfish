@@ -709,11 +709,12 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // the app, then Create on GitHub). Only the card names, the unread lines and the app version are sent, never the decklist.
   const TEACH_REPO = 'https://github.com/skyweezydeezy/ICEYfish';
   const unreadLines = c => (c.a.coverage || []).filter(r => r.status === 'ignored' || r.status === 'partial' || r.status === 'guessed').map(r => r.text);          // T-131: a guessed line is not a lesson
-  function teachUrl(cards) {
+  const REPORT_LEAD = 'USER REPORT (this card is not working as intended): re-test it in every mode first (Practice, Goldfish, Duel auto, Duel seated, Pod, Remote, per CLAUDE.md). If it works as printed, close this issue with a short note; otherwise fix it.';
+  function teachUrl(cards, rep) {          // rep: { mode, note } turns it into a user report of one card (label 'reported', the re-test line first)
     const list = cards.slice(0, 8);
-    const block = c => `${c.name}\nhttps://scryfall.com/search?q=${encodeURIComponent('!"' + c.name + '"')}\n` + unreadLines(c).slice(0, 4).map(t => '- ' + t.slice(0, 240)).join('\n');
+    const block = c => `${c.name}\nhttps://scryfall.com/search?q=${encodeURIComponent('!"' + c.name + '"')}\n` + (unreadLines(c).slice(0, 4).map(t => '- ' + t.slice(0, 240)).join('\n') || (rep ? '- (the engine reads every line of this card)' : '')) + (rep ? `\nMode: ${rep.mode || 'unknown'}` + (rep.note ? `\nNote: ${rep.note.slice(0, 200)}` : '') : '');
     const title = 'Teach: ' + list.map(c => c.name).join(', ').slice(0, 120) + (cards.length > list.length ? ` and ${cards.length - list.length} more` : '');
-    const q = new URLSearchParams({ template: 'teach-card.yml', title, labels: 'unlearned', cards: list.map(block).join('\n\n'), version: 'v' + (self.ISF_VERSION || '?') });
+    const q = new URLSearchParams({ template: 'teach-card.yml', title, labels: rep ? 'unlearned,reported' : 'unlearned', cards: (rep ? REPORT_LEAD + '\n\n' : '') + list.map(block).join('\n\n'), version: 'v' + (self.ISF_VERSION || '?') });
     return `${TEACH_REPO}/issues/new?${q.toString()}`;
   }
   // Tickets (T-120): with a public endpoint set in ticket-config.js, the Teach button POSTs the request there (no GitHub or Google sign-in);
@@ -740,6 +741,39 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     return r.state;
   }
   function teachButton(cards, label) { teachSets.push(cards); return `<a class="teach-btn" data-tk="${teachSets.length - 1}" href="${esc(teachUrl(cards))}" target="_blank" rel="noopener">${esc(label || 'Teach these cards')}</a>`; }
+  // "Not working as intended" (card viewer): one tap sends the card to the Teach requests as a user REPORT. Only the card name, its unread lines, the app
+  // version and the mode go (never the deck); the one-line note is optional. A card is reported once per session; a failed send falls back to GitHub.
+  const reported = new Set();
+  const reportMode = () => {
+    try { if (window.__isfRemote && window.__isfRemote.connected && window.__isfRemote.connected()) return 'Play a friend'; } catch (e) { /* not loaded */ }
+    const v = document.body.dataset.view;
+    if (v === 'table') return 'Practice';
+    if (v === 'duel' || v === 'pod') { const on = document.querySelector('#tab-duel .vs-mode.on'); return v === 'pod' || (on && on.dataset.mode === 'pod') ? 'Pod' : 'Duel'; }
+    return v === 'sim' || v === 'odds' || v === 'hands' || v === 'improve' ? 'Goldfish' : '';
+  };
+  function reportRow(card) {
+    const row = h('div', 'lb-report-row');
+    const btn = h('button', 'ghost lb-report', reported.has(card.name) ? 'Reported ✓' : '⚑ Not working as intended'); btn.type = 'button';
+    const note = h('input', 'lb-report-note'); note.type = 'text'; note.maxLength = 200; note.placeholder = 'what went wrong? optional'; note.setAttribute('aria-label', 'What went wrong? (optional)');
+    if (reported.has(card.name)) { btn.setAttribute('aria-disabled', 'true'); note.hidden = true; }
+    row.append(btn, note);
+    ticketLoad();
+    let failed = false, busy = false;
+    btn.addEventListener('click', async () => {
+      if (reported.has(card.name) || busy) return;
+      const rep = { mode: reportMode(), note: note.value.trim() };
+      if (failed || !ticketEndpoint()) {          // no endpoint, or the send failed once: the GitHub link, as the Teach button does
+        if (!failed) { await ticketLoad(); if (ticketEndpoint()) { failed = false; } }
+        if (failed || !ticketEndpoint()) { window.open(teachUrl([card], rep), '_blank', 'noopener'); return; }
+      }
+      busy = true;
+      const r = await sendTicket('teach', { cards: teachLines([card]), source: 'report', mode: rep.mode, note: rep.note }, btn,
+        { sent: 'Reported ✓', toast: 'Thank you: ' + card.name + ' will be re-tested', failed: 'Send failed: open GitHub instead', fallback: 'Tap again to open GitHub.' });
+      busy = false;
+      if (r === 'sent') { reported.add(card.name); btn.setAttribute('aria-disabled', 'true'); note.hidden = true; } else failed = true;
+    });
+    return row;
+  }
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a.teach-btn[data-tk]');
     if (!a || !ticketEndpoint() || a.dataset.ticket === 'failed') return;          // not set up, or the send failed once: the GitHub link works as before
@@ -2114,10 +2148,10 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
         if (t) { const sr = strip.getBoundingClientRect(), tr = t.getBoundingClientRect(); strip.scrollLeft += (tr.left + tr.width / 2) - (sr.left + sr.width / 2); strip.scrollTop += (tr.top + tr.height / 2) - (sr.top + sr.height / 2); }
       });
     }
-    if (card.a && card.a.coverage && card.a.coverage.length) {
+    if (isRealCard(card) && card.a || (card.a && card.a.coverage && card.a.coverage.length)) {
       const cov = h('div', 'lb-cov');
-      cov.appendChild(h('div', 'hint', 'How the engine reads this card'));
-      card.a.coverage.forEach(x => cov.appendChild(h('div', 'cl ' + x.status, pillHtml(x) + esc(x.text))));
+      if (card.a.coverage && card.a.coverage.length) { cov.appendChild(h('div', 'hint', 'How the engine reads this card')); card.a.coverage.forEach(x => cov.appendChild(h('div', 'cl ' + x.status, pillHtml(x) + esc(x.text)))); }
+      if (isRealCard(card)) cov.appendChild(reportRow(card));
       wrap.appendChild(cov);
     }
     lightbox.appendChild(wrap);
@@ -2149,6 +2183,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   document.addEventListener('keydown', e => {
     if (!lightbox.classList.contains('show')) return;
     if (e.key === 'Escape') lbClose();
+    else if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;          // typing a note must not turn the card or flip it
     else if (e.key === 'ArrowRight') lbGo(1);
     else if (e.key === 'ArrowLeft') lbGo(-1);
     else if ((e.key === 'f' || e.key === 'F') && lb.flip) lb.flip.turn();

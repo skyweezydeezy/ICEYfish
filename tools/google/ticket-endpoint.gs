@@ -63,7 +63,7 @@ function clean_(o) {
   if (kind === 'teach' && !cards.length) return null;
   if (kind === 'deck' && !deck) return null;
   return { kind: kind, version: s(o.version, LIMITS.version), source: s(o.source, 24), cid: s(o.cid, LIMITS.cid), cards: cards, deck: deck,
-           note: s(o.note, LIMITS.note), hp: s(o.hp, 8) };
+           note: s(o.note, LIMITS.note), mode: s(o.mode, 16), hp: s(o.hp, 8) };
 }
 
 // ---- throttle: a global and a per-client count per minute in CacheService (a page load picks a random client id; there is no IP in Apps Script)
@@ -80,7 +80,7 @@ function allow_(cid) {
 }
 
 function dupKey_(t) {
-  var src = t.cards.map(function (c) { return c.name; }).sort().join('|');
+  var src = (t.source === 'report' ? 'report:' : '') + t.cards.map(function (c) { return c.name; }).sort().join('|');          // a user report has its own identity: an ordinary Teach request for the same card must not swallow it
   var h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, src);
   return 'dup' + Utilities.base64EncodeWebSafe(h).slice(0, 40);
 }
@@ -170,11 +170,14 @@ function openIssue_(t) {
   var list = t.cards.slice(0, 8), more = t.cards.length - list.length;
   var title = 'Teach: ' + list.map(function (c) { return c.name; }).join(', ').slice(0, 120) + (more > 0 ? ' and ' + more + ' more' : '');
   var block = function (c) { return c.name + '\nhttps://scryfall.com/search?q=' + encodeURIComponent('!"' + c.name + '"') + '\n' + c.lines.map(function (l) { return '- ' + l; }).join('\n'); };
-  var body = '### Cards and the lines the simulator does not understand yet\n\n' + list.map(block).join('\n\n') +
+  var rep = t.source === 'report';                                                             // "Not working as intended" in the card viewer: a user REPORT of one card
+  if (rep) block = function (c) { return c.name + '\nhttps://scryfall.com/search?q=' + encodeURIComponent('!"' + c.name + '"') + '\n' + (c.lines.map(function (l) { return '- ' + l; }).join('\n') || '- (the engine reads every line of this card)') + '\nMode: ' + (t.mode || 'unknown') + (t.note ? '\nNote: ' + t.note : ''); };
+  var lead = rep ? 'USER REPORT (this card is not working as intended): re-test it in every mode first (Practice, Goldfish, Duel auto, Duel seated, Pod, Remote, per CLAUDE.md). If it works as printed, close this issue with a short note; otherwise fix it.\n\n' : '';
+  var body = '### Cards and the lines the simulator does not understand yet\n\n' + lead + list.map(block).join('\n\n') +
              '\n\n### App version\n\n' + t.version + '\n\n_Sent from the app (' + t.kind + (t.deck ? ', deck: ' + t.deck.file : '') + ')._';
   var r = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/issues', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-    payload: JSON.stringify({ title: title, body: body, labels: ['unlearned'] }) });
+    payload: JSON.stringify({ title: title, body: body, labels: rep ? ['unlearned', 'reported'] : ['unlearned'] }) });
   if (r.getResponseCode() !== 201) return 'ERROR ' + r.getResponseCode();
   cache.put(k, '1', LIMITS.dupSeconds);
   return JSON.parse(r.getContentText()).html_url;
