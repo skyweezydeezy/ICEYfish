@@ -93,14 +93,14 @@ T('tinybones', () => { const { g: a, b } = fresh(); putOn(a, 'Tinybones, Bauble 
 T('dawnbreak', () => { const { g: a, b } = fresh(); putOn(a, 'Dawnbreak Reclaimer'); a.graveyard.push(inst(a, 'Grave Titan')); b.graveyard.push(inst(b, 'Llanowar Elves')); G.endTurn(a);
   check("Dawnbreak Reclaimer: your Grave Titan and their Llanowar Elves return (yours is worth more)", has(a, 'Grave Titan') && has(b, 'Llanowar Elves')); });
 T('gix', () => { const { g: a, b } = fresh(); putOn(a, 'Gix, Yawgmoth Praetor'); mana(a, 7); a.hand = [inst(a, 'Forest'), inst(a, 'Island'), inst(a, 'Mountain')]; const l0 = b.library.length; a.combatDone = false; G.useAbilities(a);
-  check("Gix: {4}{B}{B}{B}, discard X: their top X cards are yours to play free this turn", b.library.length < l0 && a.hand.some(i => i.foreign && i.temp === a.turn)); });
+  check("Gix: {4}{B}{B}{B}, discard X: their top X cards are yours to play free (no time limit since NL-DH)", b.library.length < l0 && a.hand.some(i => i.foreign && i.temp > a.turn + 100)); });
 T('citadel siege', () => { const g = bare(); const cs = putOn(g, 'Citadel Siege'); check('Citadel Siege: Khans against a goldfish', cs.siegeMode === 'khans');
   const { g: a, b } = fresh(); putOn(b, 'Ghalta, Primal Hunger'); const c2 = putOn(a, 'Citadel Siege'); check('...Dragons against a bigger threat', c2.siegeMode === 'dragons');
   const gh = find1(b, 'Ghalta, Primal Hunger'); gh.sick = false; turnOf(b, a); b.combatDone = false; const l0 = a.life; G.combat(b); check("...which taps it at the beginning of their combat", gh.tapped && a.life === l0); });
 
 T('labels', () => { const mir = [['Bojuka Bog', 'When'], ['Quandrix Command', 'Target player shuffles'], ['Wash Away', 'Cleave'], ['Time Stop', 'End'], ['Commandeer', 'You may'], ['Commandeer', 'Gain'], ['Not of This World', '~ costs'],
     ["Tishana's Tidebinder", 'When'], ["Ugin's Binding", 'Whenever'], ['Koma, Cosmos Serpent', 'Sacrifice another Serpent: Tap'], ['Tinybones, Bauble Burglar', 'Whenever'], ['Tinybones, Bauble Burglar', 'During'],
-    ['Aminatou, the Fateshifter', '−6'], ['Dawnbreak Reclaimer', 'At'], ['Gix, Yawgmoth Praetor', '{4}'], ['Citadel Siege', '• Dragons']];
+    ['Aminatou, the Fateshifter', '−6'], ['Dawnbreak Reclaimer', 'At'], ['Citadel Siege', '• Dragons']];          // NL-DH: Gix's ability is built for a person now (ok, not mirror-only)
   const bad = mir.filter(([n, st]) => { const v = lineOf(n, st); return !v || !v.mirror; }).map(([n, st]) => n + ' ' + st);
   check('these lines say "Mirror matches only" (they said "Needs opponent" and did nothing anywhere)', bad.length === 0, bad.join(', '));
   const ok = [['Demonic Consultation', 'Choose'], ['Intuition', 'Search'], ['Rest in Peace', 'When'], ['Scavenger Grounds', '{2}'], ['Worldslayer', 'Whenever'], ['Azlask, the Swelling Scourge', '{W}'], ['Citadel Siege', 'As']];
