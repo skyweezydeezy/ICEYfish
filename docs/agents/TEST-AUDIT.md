@@ -288,6 +288,23 @@ files the package edits; no two packages in the same wave own the same file.
 3. Statistical tests (tune, tune-next-bracket, compare's "worse"): keep their N as recommended, or allow a separate nightly job for them?
 4. P9: is a committed Scryfall fixture (JSON, images stubbed) acceptable in the repository?
 
-## 7. Measured trials (filled in at the end of the session)
+## 7. Mutation spot check (measured)
 
-(see below)
+`scripts/mut-run.js` on 17 of the 37 revertible hunks of the Review 318 / 325 fix commits: each hunk reverted alone in a scratch worktree of
+Version 308; every engine file under 10 s whose coverage touches the reverted lines was run (files of 10 s or more were left out for time).
+
+| Mutant (commit-hunk) | Files touching it | Run | Failing files |
+|---|---|---|---|
+| 55a94df5-00, -01, -07; 5674d3fc-01, -08, -09, -13, -15 | 5-202 | 3-181 | **review325 only** |
+| 55a94df5-05, 5674d3fc-00 | 59 / 468 | 43 / 421 | review325, wk-ac |
+| d435f65e-02, -05, -07 | 8-225 | 4-180 | **review318 only** |
+| d435f65e-00 | 470 | 423 | 279 files (the hunk breaks a shared call) |
+| 55a94df5-03 (fuse modes from hand only, a seated person) | 22 | 12 | **none** |
+| d435f65e-09 (`mustAttackNow` in one attacker path) | 5 | 3 | **none** |
+| d435f65e-12 (Time Stop via `stopTheTurn` in the cast path) | 62 | 43 | **none** |
+
+What it shows: (1) 12 of the 14 caught bugs are caught by **one file** (the review test written for them), although that file has almost no unique
+coverage (the review group: 4,130 unique characters). Coverage subset is not redundancy: the review files must not be merged away or trimmed.
+(2) Three reverted fixes are caught by no file under 10 s: candidate test gaps (or the slow files catch them; run them to know) for P8.
+(3) The protocol for every execution package: run the mutants of 3e step 3 before and after; the set of caught mutants must not shrink.
+Raw: 17 mutants, about 12 minutes of 4-core time.
