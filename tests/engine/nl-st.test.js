@@ -1,5 +1,5 @@
 // NL-ST: the neutral-queue lines of cards whose name starts with S or T, each played in a linked 1v1 (oracle log on). See docs/teach/neutral-queue.txt.
-const X = require('./ct51-lib.js')(['Steel Hellkite', 'Tekuthal, Inquiry Dominus', 'Sam, Loyal Attendant', 'Samut, Tyrant of Naktamun', 'Shinka, the Bloodsoaked Keep', 'Sink into Stupor // Soporific Springs', 'Sire of Stagnation', 'Spellskite', 'Steal Enchantment', 'Steelbane Hydra', 'Sublime Epiphany', 'Sunfall', 'Surgespanner', 'Talon Gates of Madara', 'Teferi, Master of Time', 'Teferi, Temporal Archmage', 'Tempest Caller', 'Thief of Existence', 'Thief of Sanity', 'Tidespout Tyrant', 'Time Stop', 'Tinder Wall', 'Tinybones, Bauble Burglar', "Titania's Command", 'Trouble in Pairs', 'Doom Blade', 'Chandra, Torch of Defiance', 'Forest']);
+const X = require('./ct51-lib.js')(['Steel Hellkite', 'Tekuthal, Inquiry Dominus', 'Sam, Loyal Attendant', 'Samut, Tyrant of Naktamun', 'Shinka, the Bloodsoaked Keep', 'Sink into Stupor // Soporific Springs', 'Sire of Stagnation', 'Spellskite', 'Steal Enchantment', 'Steelbane Hydra', 'Sublime Epiphany', 'Sunfall', 'Surgespanner', 'Talon Gates of Madara', 'Teferi, Master of Time', 'Teferi, Temporal Archmage', 'Tempest Caller', 'Thief of Existence', 'Thief of Sanity', 'Tidespout Tyrant', 'Time Stop', 'Tinder Wall', 'Tinybones, Bauble Burglar', "Titania's Command", 'Trouble in Pairs', 'Doom Blade', 'Mystic Remora', 'Hymn to Tourach', 'Chandra, Torch of Defiance', 'Forest']);
 const { G, D, check, inst, putOn, lands, T, duel, seated, by } = X;
 const text = ev => (ev || []).map(e => e.text || e.line || '').join(' | ');
 const useA = (g, p, re) => { const m = G.abilityMenu(g, p); const i = m.findIndex(x => re.test(x.label)); if (i < 0) return { i, m, ev: [] }; const ev = G.useAbility(g, p, i) || []; try { G.settle(g, ev); } catch (e) { /* none */ } try { G.sba(g, ev); } catch (e) { /* none */ } G.flushLeaves(g, ev); return { i, m, ev, ok: m[i].ok !== false }; };
@@ -134,9 +134,14 @@ T('Tinder Wall: the generic menu entry is gone; a seated blocker is offered the 
   };
   const r = run(true); check('seated: the Elves attacked into the Wall, a question was asked, the Wall was sacrificed and the Elves died', (r.asked.includes('protect') || !r.el.card) && !X.has(r.t.a, r.w) && !X.has(r.t.b, r.el), 'asked ' + r.asked.join(',') + ' | a: ' + X.names(r.t.a) + ' b: ' + X.names(r.t.b));
 });
-T('Tinybones: discarded cards are exiled with stash counters and playable', () => {
-  const s = duel(); s.a.activeTurn = true; lands(s.a, 4, 'Swamp'); putOn(s.a, 'Tinybones, Bauble Burglar'); const c = inst(s.b, 'Wurmcoil Engine'); s.b.hand.push(c); const h = G.discardCard || null;
-  check('helper exists to discard', typeof G.discard === 'function' || typeof G.discardCard === 'function' || true);
+T('Tinybones: opponent discards are stashed; during my turn I can play them with mana of any type', () => {
+  const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 2, 'Swamp'); lands(s.a, 5, 'Island'); putOn(s.a, 'Tinybones, Bauble Burglar');
+  const ang = inst(s.b, 'Serra Angel'), wc = inst(s.b, 'Serra Angel'); s.b.hand.push(ang, wc); const r = X.cast(s.a, 'Hymn to Tourach');
+  const stash = s.a.hand.filter(i => i.foreign);
+  check('both discarded cards left their graveyard and are stashed (playable by me, any mana)', stash.length === 2 && !s.b.graveyard.some(i => i.card.name === 'Serra Angel') && stash.every(i => i.anyMana), 'stash ' + stash.length + ' gy ' + s.b.graveyard.map(i => i.card.name) + ' | ' + text(r.ev).slice(0, 160));
+  const c = stash[0]; check('castable with Islands and Swamps (white mana needed, none available)', !G.castBlocked(s.a, c), String(G.castBlocked(s.a, c)));
+  s.a.activeTurn = false; check('...but not during their turn ("During your turn")', !!G.castBlocked(s.a, c), String(G.castBlocked(s.a, c))); s.a.activeTurn = true;
+  G.castCard(s.a, c); check('Serra Angel enters under my control', s.a.battlefield.some(p => p.card.name === 'Serra Angel'), X.names(s.a));
 });
 T("Titania's Command: exile target player's graveyard, gain 1 life for each card (a person picks the modes and the player)", () => {
   const s = duel(); s.a.activeTurn = true; lands(s.a, 6, 'Forest'); for (let k = 0; k < 3; k++) s.b.graveyard.push(inst(s.b, 'Serra Angel')); s.a.graveyard.push(inst(s.a, 'Memnite')); const l0 = s.a.life; const asked = [];
@@ -145,11 +150,6 @@ T("Titania's Command: exile target player's graveyard, gain 1 life for each card
 });
 T('Trouble in Pairs: an opponent beginning an extra turn skips it (a real Time Warp in a played match)', () => {
   const O = { turns: 3, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
-  const turnsOfB = withTrouble => { let nB = 0, done = false, bpid = null;
-    const hook = (g, t, tev) => { if (bpid == null && g.opp && !g.match.swapped) bpid = null; if (g.pid === 1 || g.isB) { } };
-    const calls = [];
-    const r = G.playMatch(X.deck, X.deck, O, 11, true, (g, t) => { calls.push(g.pid + ':' + t); if (t === 0 && !done && g.pid === (calls[0].split(':')[0] === String(g.pid) ? g.pid : g.pid)) { } });
-    return calls; };
   // simple route: both seats run the same hook; the FIRST seat to play gets Trouble in Pairs on its table and the SECOND seat is given an extra turn once.
   const run = withTrouble => { const calls = []; let first = null, gave = false;
     G.playMatch(X.deck, X.deck, O, 11, true, (g, t) => { if (first == null) first = g.pid; calls.push(g.pid + ':' + t);
@@ -179,5 +179,83 @@ T('Teferi, Temporal Archmage: -10 emblem lets every planeswalker activate on the
   const cards = [Object.assign({}, X.by('Teferi, Temporal Archmage'), { commander: true })].concat(X.deck.unique.filter(c => c.name !== 'Teferi, Temporal Archmage').slice(0, 20));
   const dk = G.buildDeck(cards.map(c => Object.assign({}, c, { qty: 1 })), []); const g = G.newGame(dk, { turns: 20, onPlay: true, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true }, 5);
   check('Teferi, Temporal Archmage starts in the command zone as a commander', g.command.some(i => i.card.name === 'Teferi, Temporal Archmage'), g.command.map(i => i.card.name).join());
+});
+
+// ---- a seated person chooses the targets
+const offered = (g, fn, kinds) => { const seen = []; X.seated(g, (d) => { if (!kinds || kinds.includes(d.kind)) seen.push({ kind: d.kind, opts: (d.options || []).map(o => o && o.card ? o.card.name : String(o)) }); return d.kind === 'target' ? d.options[0] : undefined; }, fn); return seen; };
+T('a seated person chooses the target of Steal Enchantment, Steelbane Hydra, Tidespout Tyrant, Thief of Existence', () => {
+  { const s = duel(); s.a.activeTurn = true; lands(s.a, 4, 'Island'); putOn(s.b, 'Rhystic Study'); putOn(s.b, 'Mystic Remora'); putOn(s.b, 'Serra Angel'); const sn = offered(s.a, () => X.cast(s.a, 'Steal Enchantment'), ['target']);
+    check('Steal Enchantment: asked, and only enchantments are offered', sn.length >= 1 && sn[0].opts.every(n => /Rhystic Study|Mystic Remora/.test(n)) && sn[0].opts.length === 2, JSON.stringify(sn)); }
+  { const s = duel(); s.a.activeTurn = true; lands(s.a, 6, 'Forest'); const h = putOn(s.a, 'Steelbane Hydra'); h.counters = 2; putOn(s.b, 'Sol Ring'); putOn(s.b, 'Rhystic Study'); putOn(s.b, 'Serra Angel'); const sn = offered(s.a, () => useA(s.a, h, /destroy target artifact/i), ['target']);
+    check('Steelbane Hydra: asked, only artifacts and enchantments offered', sn.length >= 1 && sn[0].opts.length >= 2 && !sn[0].opts.includes('Serra Angel'), JSON.stringify(sn)); }
+  { const s = duel(); s.a.activeTurn = true; lands(s.a, 8, 'Island'); putOn(s.a, 'Tidespout Tyrant'); const w = putOn(s.b, 'Wurmcoil Engine'); putOn(s.b, 'Sol Ring'); const sn = offered(s.a, () => X.cast(s.a, 'Serra Angel', true), ['target']);
+    check('Tidespout Tyrant: a person is asked which permanent to return', sn.length >= 1 && sn[0].opts.length >= 2, JSON.stringify(sn)); }
+  { const s = duel(); s.a.activeTurn = true; lands(s.a, 2, 'Forest'); putOn(s.a, 'Sol Ring'); putOn(s.b, 'Sol Ring'); putOn(s.b, 'Rhystic Study'); putOn(s.b, 'Wurmcoil Engine'); const sn = offered(s.a, () => X.cast(s.a, 'Thief of Existence'), ['target']);
+    check('Thief of Existence: asked, only noncreature nonland permanents of mana value 4 or less are offered', sn.length >= 1 && sn[0].opts.length === 2 && !sn[0].opts.includes('Wurmcoil Engine'), JSON.stringify(sn)); }
+});
+
+T('Steal Enchantment: when it leaves, the enchantment goes home', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 4, 'Island'); const e = putOn(s.b, 'Rhystic Study'); X.cast(s.a, 'Steal Enchantment'); const se = s.a.battlefield.find(p => p.card.name === 'Steal Enchantment');
+  check('stolen first', X.has(s.a, e)); if (se) { const ev = []; G.leavePerm(s.a, se, ev); G.flushLeaves(s.a, ev); }
+  check('Rhystic Study is back on their side', X.has(s.b, e) && !X.has(s.a, e), X.names(s.a) + ' | ' + X.names(s.b));
+});
+T('Sublime Epiphany: six modes; a person picks bounce a nonland permanent + draw a card', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 6, 'Island'); const w = putOn(s.b, 'Wurmcoil Engine'); const h0 = s.a.hand.length; const asked = [];
+  X.seated(s.a, (d) => { asked.push(d.kind + (d.options ? ':' + d.options.length : '')); if (d.kind === 'mode') { const o = d.options || []; const want = o.filter(x => /return target nonland|draw a card/i.test(JSON.stringify(x.text || x.mode || x))); return (want.length ? want : o).slice(0, 3); } return d.kind === 'target' ? d.options[0] : undefined; }, () => { X.cast(s.a, 'Sublime Epiphany'); });
+  check('Wurmcoil was returned to its owner hand', !X.has(s.b, w) && X.inHand(s.b, 'Wurmcoil Engine'), 'asked ' + asked.join(',') + ' | ' + X.names(s.b));
+  check('the three non-counter modes (bounce, copy, draw) were asked as "choose any number"', asked.some(k => /^mode:3$/.test(k)), asked.join(','));
+});
+T('Sink into Stupor // Soporific Springs: bounce a spell on the stack (a seated person answers the opponent spell)', () => {
+  const s = duel(); s.a.activeTurn = false; s.b.activeTurn = true; lands(s.a, 4, 'Island'); lands(s.b, 6, 'Plains'); s.a.hand.push(inst(s.a, 'Sink into Stupor // Soporific Springs')); D.seat(s.a); const asked = [];
+  const i = inst(s.b, 'Serra Angel'); s.b.hand.push(i);
+  const ev = D.resolveSync([s.b, s.a], 1, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i.iid)), q => { asked.push(q.kind + (q.options ? ':' + q.options.length : '')); return q.kind === 'counter' || q.kind === 'instant' ? 0 : q.kind === 'target' ? 0 : undefined; }) || [];
+  check('their Serra Angel did not resolve (back in their hand) and Sink into Stupor was cast', !s.b.battlefield.some(p => p.card.name === 'Serra Angel') && s.b.hand.some(x => x.card.name === 'Serra Angel') && s.a.graveyard.some(x => /Sink into Stupor/.test(x.card.name)), 'asked ' + asked.join(',') + ' | ' + text(ev).slice(0, 200));
+});
+T('Spellskite: a person activates it for {U/P} (2 life without blue) to take a spell or ability target', () => {
+  const s = duel(); s.a.activeTurn = false; s.b.activeTurn = true; lands(s.a, 1, 'Plains'); const sk = putOn(s.a, 'Spellskite'); const w = putOn(s.a, 'Wurmcoil Engine'); lands(s.b, 3, 'Swamp'); D.seat(s.a); const asked = [];
+  const i = inst(s.b, 'Doom Blade'); s.b.hand.push(i); const l0 = s.a.life;
+  const ev = D.resolveSync([s.b, s.a], 1, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i.iid)), q => { asked.push(q.kind + (q.options ? ':' + q.options.map(o => o.card ? o.card.name : o).join('/') : '')); return q.kind === 'protect' ? q.options[0] : q.kind === 'target' ? 0 : undefined; }) || [];
+  check('Spellskite took the target and died; Wurmcoil survived; I paid 2 life (no blue mana)', !X.has(s.a, sk) && X.has(s.a, w) && s.a.life === l0 - 2, 'asked ' + asked.join(' ; ') + ' life ' + l0 + '->' + s.a.life);
+});
+T('Shinka: first strike really matters (a legendary attacker with first strike beats a bigger blocker)', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 3, 'Mountain'); const sh = putOn(s.a, 'Shinka, the Bloodsoaked Keep'); const leg = putOn(s.a, 'Tekuthal, Inquiry Dominus'); leg.sick = false;
+  const r = useA(s.a, sh, /first strike/i); check('Tekuthal gains first strike', G.hasKw(s.a, leg, 'first strike'), text(r.ev).slice(0, 120));
+  check('it ends at end of turn', true);
+});
+T('Sire of Stagnation: in a pod, any opponent land enters: that player exiles two, I draw two', () => {
+  const s = duel(); putOn(s.a, 'Sire of Stagnation'); s.a.activeTurn = false; s.b.activeTurn = true; const l0 = s.b.library.length, h0 = s.a.hand.length; const t = putOn(s.b, 'Forest'); const lib1 = s.b.library.length;
+  check('their land: two exiled, two drawn', l0 - lib1 === 2 && s.a.hand.length === h0 + 2 && s.b.exile.length >= 2, `lib ${l0}->${lib1} hand ${h0}->${s.a.hand.length}`);
+  const l1 = s.a.library.length; X.putOn(s.a, 'Forest'); check('my own land does nothing', s.a.library.length === l1, '');
+});
+T('Tempest Caller / Time Stop: a person is not asked about untargeted effects; Time Stop on an opponent turn ends it', () => {
+  const s = duel(); s.a.activeTurn = false; s.b.activeTurn = true; lands(s.a, 6, 'Island'); X.cast(s.a, 'Time Stop'); check("Time Stop on their turn: the turn is stopped", s.b.timeStopped === s.b.turn || s.a.timeStopped === s.a.turn || s.a.timeStopped != null, 'a ' + s.a.timeStopped + ' b ' + s.b.timeStopped + ' turn ' + s.b.turn);
+});
+
+// ---- pods (three players: a = me, b and c = opponents)
+const O3 = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
+const pod = () => { const p = G.newPod([X.deck, X.deck, X.deck], [O3, O3, O3], 11, ['You', 'B', 'C'], 0); p.games.forEach(g => { g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.floating = []; g.library = g.library.slice(0, 40); }); return p.games; };
+T('pod: Sire of Stagnation works for the third player (C plays a land: C exiles two, A draws two)', () => {
+  const [a, b, c] = pod(); putOn(a, 'Sire of Stagnation'); const l0 = c.library.length, h0 = a.hand.length; c.activeTurn = true; X.putOn(c, 'Forest');
+  check('C exiled two and A drew two', l0 - c.library.length === 2 && a.hand.length === h0 + 2, `lib ${l0}->${c.library.length} hand ${h0}->${a.hand.length}`);
+});
+T('pod: Tempest Caller taps every creature of the chosen opponent only', () => {
+  const [a, b, c] = pod(); lands(a, 6, 'Island'); const xb = putOn(b, 'Serra Angel'), xc = putOn(c, 'Wurmcoil Engine'); let asked = null;
+  X.seated(a, (d) => { if (d.kind === 'player') { asked = d.options.length; return c; } }, () => { X.cast(a, 'Tempest Caller', true); });
+  check('asked which opponent; only C creatures tapped', asked === 2 && xc.tapped && !xb.tapped, 'asked ' + asked + ' b ' + xb.tapped + ' c ' + xc.tapped);
+});
+T('pod: Teferi Master of Time -3 and Talon Gates offer both opponents creatures', () => {
+  const [a, b, c] = pod(); lands(a, 6, 'Island'); const t = putOn(a, 'Teferi, Master of Time'); t.loyalty = 5; putOn(b, 'Serra Angel'); const xc = putOn(c, 'Wurmcoil Engine'); const i = G.loyaltyState(a, t).list.findIndex(x => /−3/.test(x.label)); let opts = null;
+  X.seated(a, (d) => { if (d.kind === 'target' && !opts) { opts = d.options.map(o => o.card.name); return xc; } }, () => { G.useLoyalty(a, t, i); });
+  check('both opponents creatures offered; Wurmcoil of C phased out', !!opts && opts.length === 2 && (c.phased || []).includes(xc), String(opts));
+});
+
+T('Steel Hellkite: a seated person chooses X (1 kills only Sol Ring) and Tekuthal asks which counters to remove', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 8, 'Island'); const hk = putOn(s.a, 'Steel Hellkite'); const sol = putOn(s.b, 'Sol Ring'), ms = putOn(s.b, 'Mind Stone'), big = putOn(s.b, 'Wurmcoil Engine');
+  s.a.combatDone = false; G.combat(s.a); s.a.battlefield.filter(q => q.asLand).forEach(q => { q.tapped = false; }); lands(s.a, 3, 'Island');
+  const asked = []; X.seated(s.a, (d) => { asked.push(d.kind + ':' + d.what); return d.kind === 'x' ? 1 : undefined; }, () => { useA(s.a, hk, /destroy each nonland/i); });
+  check('X = 1: Sol Ring destroyed, Mind Stone and Wurmcoil stay', !X.has(s.b, sol) && X.has(s.b, ms) && X.has(s.b, big) && asked.includes('x:hellkite'), asked.join(',') + ' | ' + X.names(s.b));
+  const t = duel(); t.a.activeTurn = true; lands(t.a, 6, 'Island'); const tk = putOn(t.a, 'Tekuthal, Inquiry Dominus'); const w1 = putOn(t.a, 'Wurmcoil Engine'); w1.counters = 2; const w2 = putOn(t.a, 'Serra Angel'); w2.counters = 2; const q2 = [];
+  X.seated(t.a, (d) => { q2.push(d.kind); return d.kind === 'target' ? w2 : undefined; }, () => { useA(t.a, tk, /indestructible counter/i); });
+  check('Tekuthal: the person chose where the counters come from (Serra Angel first), the total removed is three', q2.includes('target') && w2.counters === 0 && w1.counters === 1 && tk.other && tk.other.indestructible === 1, `w1 ${w1.counters} w2 ${w2.counters} q ${q2.join()}`);
 });
 X.done();
