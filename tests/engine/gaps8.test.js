@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Falco Spara, Pactweaver', 'Diamond City', 'Protection Magic', 'Singer of Swift Rivers', 'Titan of Industry', 'Lightning Bolt', 'Doom Blade', 'Serra Angel', 'Llanowar Elves', 'Wrath of God', 'Goliath Paladin', 'Safana, Calimport Cutthroat', 'Mountain', 'Island', 'Forest', 'Swamp', 'Plains'];
+const NAMES = ['Falco Spara, Pactweaver', 'Diamond City', 'Protection Magic', 'Singer of Swift Rivers', 'Titan of Industry', 'Lightning Bolt', 'Doom Blade', 'Serra Angel', 'Llanowar Elves', 'Wrath of God', 'Goliath Paladin', 'Safana, Calimport Cutthroat', 'Rilsa Rael, Kingpin', 'Tomb of Horrors Adventurer', 'Dungeon Delver', "Sarevok's Tome", 'Mountain', 'Island', 'Forest', 'Swamp', 'Plains'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(find));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -76,7 +76,7 @@ T('1 Falco Spara: a person can pay its counter cost with its own shield counter 
 // ---- 2 dungeons: the real Undercity
 const texts = ev => ev.filter(e => e && e.text).map(e => e.text);
 T('2 the Undercity is the nine-room dungeon; the autopilot walks the first listed branch to the Throne and the dungeon completes', () => {
-  const g = bare(); g.initiative = true; const ev = []; const rooms = [];
+  const g = bare(); g.initiative = true; g.library = g.library.filter(i => !i.card.a.isCreature); g.library.unshift(inst(g, 'Llanowar Elves')); const ev = []; const rooms = [];
   for (let i = 0; i < 5; i++) { const e = []; G.ventureDungeon(g, e, null, 'Undercity'); rooms.push(...texts(e).filter(t => /^Dungeon: Undercity/.test(t)).map(t => t.replace(/^Dungeon: Undercity, room (\d+) of 9: ([^(]+) .*/, '$1 $2'))); }
   check('Secret Entrance, Forge, Trap, Archives, Throne of the Dead Three', rooms.join(' | ') === '1 Secret Entrance | 2 Forge | 4 Trap | 7 Archives | 9 Throne of the Dead Three', rooms.join(' | '));
   check('the dungeon is completed once and the marker cleared', g.dungeonsDone === 1 && !g.dunU && g.dungeonsList.includes('Undercity'), g.dungeonsDone);
@@ -119,5 +119,37 @@ T('2 Veils of Fear / Sandfall Cell: an opponent chooses for themselves (a seated
   check('Sandfall Cell: the seated opponent chooses to sacrifice something instead of losing 2 life', r.lost === 0 && r.b.battlefield.length === 1 && r.qs.some(q => /sacrifice/i.test(q)), r.lost + ' bf ' + r.b.battlefield.length + ' ' + r.qs.join(';'));
   r = enter(1, (a, b, qs) => { b.battlefield = []; });
   check('Sandfall Cell: an opponent with nothing to sacrifice loses 2 life', r.lost === 2, r.lost);
+});
+T('2 Safana, Calimport Cutthroat: a Treasure at your end step with the initiative, three after a completed dungeon, none without it', () => {
+  const trs = g => g.battlefield.filter(q => q.card.name === 'Treasure').length;
+  const mk = (init, done) => { const g = bare(); putOn(g, 'Safana, Calimport Cutthroat'); g.initiative = init; g.dungeonsDone = done; G.endTurn(g); return trs(g); };
+  check('initiative: 1 Treasure', mk(true, 0) === 1, mk(true, 0)); check('initiative and a completed dungeon: 3 Treasures', mk(true, 1) === 3, mk(true, 1)); check('no initiative: none', mk(false, 1) === 0, mk(false, 1));
+});
+T('2 Rilsa Rael, Kingpin: an attacker gains deathtouch; +5/+0, first strike and menace after a completed dungeon', () => {
+  const run = done => { const { a, b } = duel(); a.initiative = false; putOn(a, 'Rilsa Rael, Kingpin'); const el = putOn(a, 'Llanowar Elves'); a.dungeonsDone = done; G.touch(a); G.touch(b);
+    a.forceAttackers = [el.iid]; a.combatDone = false; const ev = G.combat(a) || []; a.forceAttackers = null; return { a, el, ev }; };
+  let r = run(0); const dt = r.el.eotKw && r.el.eotKw.has('deathtouch') || (r.ev.some(e => e.text && /Llanowar Elves gets \+0\/\+0 and deathtouch/.test(e.text)));
+  check('no dungeon: deathtouch only', dt && !(r.el.eotP > 0), r.ev.filter(e => e.text && /gets/.test(e.text)).map(e => e.text).join('|'));
+  r = run(1); check('completed a dungeon: +5/+0, first strike, menace as well', r.el.eotP === 5 && /\+5\/\+0 and deathtouch, first strike, menace/.test(r.ev.map(e => e.text || '').join('|')), r.el.eotP + ' ' + r.ev.filter(e => e.text && /gets/.test(e.text)).map(e => e.text).join('|'));
+});
+T('2 Tomb of Horrors Adventurer: the second spell each turn is copied (twice after a completed dungeon)', () => {
+  const run = done => { const { a, b } = duel(); putOn(a, 'Tomb of Horrors Adventurer'); a.dungeonsDone = done; lands(a, 6); a.hand.push(inst(a, 'Lightning Bolt'), inst(a, 'Lightning Bolt')); const l0 = b.life, bolt = () => a.hand.find(i => i.card.name === 'Lightning Bolt'); G.castCard(a, bolt()); const mid = l0 - b.life; G.castCard(a, bolt()); return { mid, total: l0 - b.life }; };
+  let r = run(0); check('no dungeon: Bolt #2 is copied once (3 + 3 + 3 = 9)', r.mid === 3 && r.total === 9, r.mid + ' ' + r.total);
+  r = run(1); check('completed dungeon: Bolt #2 is copied twice (3 + 3 + 6 = 12)', r.total === 12, r.total);
+});
+T('2 Dungeon Delver: with a commander creature, room abilities trigger an additional time', () => {
+  const run = (delver, cmdr) => { const g = bare(); g.initiative = false; const el = putOn(g, 'Llanowar Elves'); if (cmdr) el.card = Object.assign({}, el.card, { commander: true }); if (delver) putOn(g, 'Dungeon Delver'); const n0 = g.battlefield.length;
+    g.dun = { name: 'Lost Mine of Phandelver', room: 0 }; g.dun.room = 0; const e = []; G.ventureDungeon(g, e, null);          // room 2: Goblin Lair (a Goblin token)
+    return g.battlefield.filter(q => q.card.name === 'Goblin').length; };
+  check('without the Background: one Goblin', run(false, true) === 1, run(false, true)); check('Background but no commander creature: one Goblin', run(true, false) === 1, run(true, false)); check('Background and a commander creature: two Goblins', run(true, true) === 2, run(true, true));
+});
+T("2 Sarevok's Tome: {3},{T}: exile to a nonland card and cast it free, only after a dungeon is completed", () => {
+  const run = done => { const { a, b } = duel(); putOn(a, "Sarevok's Tome"); a.dungeonsDone = done; a.library = [inst(a, 'Island'), inst(a, 'Lightning Bolt')].concat(a.library); lands(a, 3); a.initiative = false; const l0 = b.life; G.useAbilities(a); return l0 - b.life; };
+  check('no completed dungeon: nothing happens', run(0) === 0, run(0)); check('a completed dungeon: the Island is skipped and Lightning Bolt is cast free (3 damage)', run(1) === 3, run(1));
+});
+T('2 the Throne puts a creature in that takes the initiative: a venture from inside the last room completes that dungeon first, then starts the Undercity again', () => {
+  const g = bare(); g.library = g.library.filter(i => !i.card.a.isCreature); g.library.unshift(inst(g, 'Rilsa Rael, Kingpin')); g.dunU = { name: 'Undercity', room: 6 };
+  G.ventureDungeon(g, [], null, 'Undercity');
+  check('one completed dungeon, and a new Undercity at Secret Entrance', g.dungeonsDone === 1 && g.dunU && g.dunU.room === 0, g.dungeonsDone + ' ' + JSON.stringify(g.dunU));
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
