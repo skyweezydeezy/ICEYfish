@@ -15421,8 +15421,8 @@
     if (n != null && inst._phyLife && !g.dry) { if (inst.card.a.compleated) inst._phyPaid = inst._phyLife; g.life -= inst._phyLife; ev.push({ type: 'note', text: `Paid ${inst._phyLife} life for Phyrexian mana: ${inst.card.name}` }); inst._phyLife = 0; checkDeath(g, ev); }          // CR 107.4f
     if (n != null && inst._defiler && !g.dry) { g.life -= 2 * inst._defiler; ev.push({ type: 'note', text: `Paid ${2 * inst._defiler} life: ${inst.card.name} costs less` }); inst._defiler = 0; checkDeath(g, ev); }
     if (n != null && inst.card.a.spree) {                                                                  // spree: the mode already paid for, then any others worth it that the rest of your mana covers
-      const all = inst.card.a.spree, chosen = inst._spree > 0 ? [inst._spree - 1] : [];
-      if (!g.dry && chosen.length && !inst.card.a.tiered && !inst.card.a.splitCard && g.ask) {          // a person adds modes one at a time while they can pay; the autopilot's next mode is the default
+      const all = inst.card.a.spree, chosen = inst._spree > 0 ? [inst._spree - 1] : [], fuseOff = !!inst.card.a.fuse && !g.hand.includes(inst);          // fuse works only from hand (CR 702.102c): a flashback, graveyard or exile cast gets one half
+      if (!g.dry && chosen.length && !inst.card.a.tiered && !inst.card.a.splitCard && !fuseOff && g.ask) {          // a person adds modes one at a time while they can pay; the autopilot's next mode is the default
         for (let k = 0; k < all.length; k++) {
           const mcost = m => inst.card.a.fuse ? fuseExtraCost(g, inst, chosen, m) : m.cost, rest = all.filter((m, ix) => !chosen.includes(ix) && canPay(mcost(m), allUnits(g))); if (!rest.length) break;
           const auto = spreeModes(g, inst.card.a).find(m => rest.includes(m)) || null, opts = rest.map(m => ({ mode: m.fx, text: m.text, cost: mcost(m), m }));
@@ -15430,7 +15430,7 @@
           if (!pick || !pick.m || pay(g, mcost(pick.m)) == null) break;
           chosen.push(all.indexOf(pick.m));
         }
-      } else if (!g.dry && chosen.length && !inst.card.a.tiered && !inst.card.a.splitCard) for (const m of (inst.card.a.fuse ? all : spreeModes(g, inst.card.a))) {          // fuse (Wear // Tear): the autopilot casts the second half too whenever it can pay for it, as the card always did
+      } else if (!g.dry && chosen.length && !inst.card.a.tiered && !inst.card.a.splitCard && !fuseOff) for (const m of (inst.card.a.fuse ? all : spreeModes(g, inst.card.a))) {          // fuse (Wear // Tear): the autopilot casts the second half too whenever it can pay for it, as the card always did
        const ix = all.indexOf(m), mc = inst.card.a.fuse ? fuseExtraCost(g, inst, chosen, m) : m.cost; if (chosen.includes(ix) || !canPay(mc, allUnits(g)) || pay(g, mc) == null) continue; chosen.push(ix); }
       inst.spreeModes = chosen; inst._spreeWant = 0;
       if (!g.dry && chosen.length) ev.push({ type: 'note', text: `${inst.card.a.tiered ? 'Tiered' : inst.card.a.splitCard ? 'Split card' : 'Spree'}: ${chosen.map(ix => all[ix].text.replace(/\.$/, '')).join('; ')}` });
@@ -19956,7 +19956,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   // A wipe is coming for d's creatures (or other permanents): Teferi's Protection, Heroic Intervention, Selfless Spirit, for the board worth it
   function protectAll(g, d, hit, kind, ev) {
     if (!d || g.dry) return;
-    const lost = d.battlefield.filter(hit), val = lost.reduce((t, q) => t + Math.max(1, threat(d, g, q)), 0);
+    if (g.lastCast && g.lastCast.card.a.isInstantSorcery && bfInfo(g).splitSecond) return;          // Samut, Tyrant of Naktamun: split second, nothing can be cast or activated in response (the same gate as protectOne)
+    let lost = d.battlefield.filter(hit); const val = lost.reduce((t, q) => t + Math.max(1, threat(d, g, q)), 0);
     if (lost.length < 2 && val < 6) return;
     const ok = respondGate(d, `A spell is about to ${kind === 'exile' ? 'exile' : kind === 'damage' ? 'damage' : kind === 'bounce' ? 'return' : 'destroy'} ${lost.length} of your permanents`, null, null);
     for (const c of d.hand.slice()) {
@@ -19966,8 +19967,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (pr === 'tp' && (val >= 8 || lost.length >= 3)) { if (castProtection(d, c, ev, ok)) { teferiProtect(d, ev, 'a wipe'); return; } }
     }
     if (kind === 'damage') { const ei = d.hand.find(c => c.card.a.overloadProt && canPay(c.card.a.overloadProt, allUnits(d)) && !castBlocked(d, c)); if (ei && ok(`Cast ${ei.card.name} with overload: protection from each color`)) { pay(d, ei.card.a.overloadProt); d.hand.splice(d.hand.indexOf(ei), 1); d.graveyard.push(ei); d.battlefield.forEach(q => { if (isCreaturePerm(q)) q.protColors = new Set(COLORS); }); ev.push({ type: 'note', text: `${ei.card.name}, overloaded: every creature of the other player gains protection from each color`, source: null }); return; } }          // Eldritch Immunity
-    if ((kind === 'destroy' || kind === 'damage') && tokenGuard(g, d, ev, lost, ok)) { /* Ainok Strike Leader */ }
-    if (kind !== 'exile') { const ss = (tableHas(d, 'selfless') ? d.battlefield.find(q => q.card.a.selfless && lost.some(x => isCreaturePerm(x) && (q.card.a.selfless !== 'less' || (x !== q && powerOf(d, x) < powerOf(d, q))))) : undefined); if (ss && lost.some(isCreaturePerm) && ok(`Sacrifice ${ss.card.name}: your creatures are indestructible`)) { selflessSave(d, g, ss, ev); } }
+    if ((kind === 'destroy' || kind === 'damage') && tokenGuard(g, d, ev, lost, ok)) lost = d.battlefield.filter(hit);          // Ainok Strike Leader: the tokens are indestructible now; what Selfless Spirit / Lena would still have to save is what is left
+    if (kind !== 'exile') { const ss = (tableHas(d, 'selfless') ? d.battlefield.find(q => q.card.a.selfless && lost.some(x => isCreaturePerm(x) && (x !== q || q.card.a.sacTempt) && (q.card.a.selfless !== 'less' || powerOf(d, x) < powerOf(d, q)))) : undefined); if (ss && lost.some(isCreaturePerm) && ok(`Sacrifice ${ss.card.name}: your creatures are indestructible`)) { selflessSave(d, g, ss, ev); } }
   }
   // A big attack on d (half its life, or lethal): Aetherize (back to hand), Aetherspouts (onto the library), Settle the Wreckage (exiled; basics for them)
   function answerAttack(g, d, attackers, ev) {
@@ -19994,7 +19995,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // (Eldritch Immunity's overload is in protectAll)
   // A lethal attack on d: Angel's Grace (it can't lose this turn, its life stops at 1) or Teferi's Protection
   function protectLethal(g, d, attackers, ev) {
-    if (!d || g.dry || d.lifeLock || d.protAll) return;
+    if (!d || g.dry || d.lifeLock || d.protAll || d.graceSeq === turnSeq(d)) return;          // Angel's Grace already answered this turn (a second Grace or Teferi's Protection would be wasted)
     const blocks = chooseBlocks(d, g, attackers), open = attackers.filter(a => !blocks.has(a) || hasKw(g, a, 'trample')).reduce((t, a) => t + Math.max(0, powerOf(g, a)) * (hasKw(g, a, 'double strike') ? 2 : 1), 0);
     if (open < d.life) return;
     const ok = respondGate(d, `This attack is lethal: ${open} damage`, null, null);
@@ -22192,13 +22193,15 @@ g.actSeq = (g.actSeq || 0) + 1;
   // Jeska's Will and the other "Will" cards: with a commander of yours on the battlefield a person may choose one mode or both (both,
   // the autopilot's play, is the default). Only the cards whose two modes are one effect each; without a commander the engine plays both
   function willModes(g, inst) {
-    const a = inst.card.a; if (!a.jeska || !g.ask || g.dry || a.spellFx.length !== 2) return null;
+    const a = inst.card.a; if (!a.jeska || a.spellFx.length !== 2) return null;
     const cmdr = g.battlefield.some(q => q.card.commander);
     const bl = String(inst.card.oracle_text || '').split('\n').filter(l => /^• /.test(l)); if (bl.length !== 2) return null;
-    if (!cmdr) {          // WK-HN: no commander: "choose one". The autopilot's play (the second mode, exile and play) is the default; a seated person picks either
+    if (cmdr && (!g.ask || g.dry)) return null;          // with a commander the autopilot plays both modes (spellFx)
+    if (!cmdr) {          // review 325b (H): without one it is "choose one" for the autopilot too: ONE selection (decide returns the default unseated), so a seated person's defaults are the autopilot's game          // WK-HN: no commander: "choose one". The autopilot's play (the second mode, exile and play) is the default; a seated person picks either
       const one = a.spellFx.map((f, k) => ({ mode: [f.type === 'jeskaMana' ? Object.assign({}, f, { forced: true }) : f], text: bl[k].slice(2) }));
-      const pk1 = decide(g, { kind: 'mode', options: one, def: one[1], pick: 1, source: { card: inst.card } });
-      const o1 = Array.isArray(pk1) ? pk1[0] : pk1; return o1 && o1.mode ? o1.mode : one[1].mode;
+      const best = one[1];          // exile and play: the mana mode only counts with a commander (jeskaMana does nothing unforced), so it is never the better pick here
+      const pk1 = decide(g, { kind: 'mode', options: one, def: best, pick: 1, source: { card: inst.card } });
+      const o1 = Array.isArray(pk1) ? pk1[0] : pk1; return o1 && o1.mode ? o1.mode : best.mode;
     }
     const opts = a.spellFx.map((f, k) => ({ mode: [f], text: bl[k].slice(2) }));
     const pk = decide(g, { kind: 'mode', will: true, options: opts, def: opts.slice(), multi: true, pick: 2, upTo: true, min: 1, source: { card: inst.card } });
