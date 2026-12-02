@@ -9180,12 +9180,12 @@
           }
           break;
         }
-        case 'destroyEachOpp': { const o0 = g.opp; try { for (const o of otherPlayers(g)) { g.opp = o; doRemoval(g, { type: 'removal', how: 'destroy', what: 'creatureOrPw' }, source, ev); } } finally { g.opp = o0 && !o0.dead ? o0 : (pickTarget(g) || o0); } break; }          // MODES-B: Sheoldred // The True Scriptures I: "for each opponent, destroy up to one target creature or planeswalker that player controls"
+        case 'destroyEachOpp': { const o0 = g.opp; try { for (const o of otherPlayers(g)) { g.opp = o; doRemoval(g, { type: 'removal', how: 'destroy', what: 'creatureOrPw' }, source, ev); } } finally { g.opp = o0 && !o0.dead ? o0 : (o0 && isPod(g) ? (pickTarget(g) || o0) : o0); } break; }          // MODES-B: Sheoldred // The True Scriptures I: "for each opponent, destroy up to one target creature or planeswalker that player controls"
         case 'dmgOppAndCreatures': {          // MODES-B: Urabrask // The Great Work I: 3 damage to ONE target opponent and each creature they control (a seated person chooses the opponent in a Pod; the autopilot takes its usual one)
           const os = otherPlayers(g); let o = g.opp && os.includes(g.opp) ? g.opp : os[0]; if (!o) break;
           if (g.ask && !g.dry && os.length > 1) { const r = decide(g, { kind: 'player', options: os, def: o, why: `${source && source.card ? source.card.name : 'This Saga'}: ${n} damage to target opponent and each creature they control`, source }); if (r && os.includes(r)) o = r; }
           const o0 = g.opp; g.opp = o;
-          try { damageOpp(g, n, ev, source, true); for (const q of o.battlefield.slice()) if (isCreaturePerm(q) && o.battlefield.includes(q)) hurtCreature(o, q, n, g, source, ev); flushLeaves(o, ev); } finally { g.opp = o0 && !o0.dead ? o0 : (pickTarget(g) || o0); }
+          try { damageOpp(g, n, ev, source, true); for (const q of o.battlefield.slice()) if (isCreaturePerm(q) && o.battlefield.includes(q)) hurtCreature(o, q, n, g, source, ev); flushLeaves(o, ev); } finally { g.opp = o0 && !o0.dead ? o0 : (o0 && isPod(g) ? (pickTarget(g) || o0) : o0); }
           break; }
         case 'bounceNonPhyrexian': for (const x of [g].concat(otherPlayers(g))) { const ls = x.battlefield.filter(q => isCreaturePerm(q) && !/\bPhyrexian\b/.test(q.card.type_line || '')); ls.forEach(q => leavePerm(x, q, ev, 'hand')); flushLeaves(x, ev); } break;          // MODES-B: Jin-Gitaxias // The Great Synthesis II
         case 'drawNext': { if (!g.dry) g.pendingDrawMust = (g.pendingDrawMust || 0) + Math.min(n, 30); break; }          // MODES-B: Portent: "Draw a card at the beginning of the next turn's upkeep" (not at once): drawn in beginTurn0 with Arcane Denial's mandatory draw
