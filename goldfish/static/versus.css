@@ -80,6 +80,7 @@
 .vs-stack.pickable { cursor: pointer; }
 .vs-stack.pickable .mtg { box-shadow: 0 0 0 2px rgba(255,179,71,.75); }
 .vs-stack.picked { transform: translateY(-10px); }
+.vs-stack.must .mtg { box-shadow: 0 0 0 2px rgba(229,72,77,.85); }
 .vs-stack.picked .mtg { box-shadow: 0 0 0 3px #ff6b4a, 0 0 18px rgba(255,107,74,.85); }
 .vs-arena.pod .vs-opps .mtg .pt { font-size: 10px; padding: 0 4px; right: 2px; bottom: 2px; }
 .vs-arena.pod .vs-opps .mtg .ctr { font-size: 9px; top: 14px; left: 2px; }

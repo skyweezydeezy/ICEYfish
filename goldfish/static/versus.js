@@ -1020,6 +1020,8 @@
     },
   };
   const sum = (g, ev, viewer) => { noteImprints(g, ev); flashReveals(g, ev, viewer); return D.summary(g, ev, viewer || 0); };          // viewer: whose secrets the log may name
+  // creatures of g that must attack this combat ("attacks each combat if able", goaded): the attack screen keeps them picked
+  const mustIds = g => new Set(g.battlefield.filter(p => G.canAttack(g, p) && G.mustAttack(g, p)).map(p => p.iid));
   // identical lands and tokens in the same state share a stack (up to three pictures and a ×N count)
   function stacks(st, gm, g, perms) {
     const picking = !!gm.picking && gm.human === g.pid && myMain(gm), groups = new Map();
@@ -1043,6 +1045,7 @@
       if (ps.length > 1) s.appendChild(h('span', 'vs-cnt', '×' + ps.length));
       if (picking) {
         const can = ps.filter(p => G.isCreaturePerm(p) && G.canAttack(g, p));
+        if (can.length && can.every(p => G.mustAttack(g, p))) { s.classList.add('must'); s.title = 'Attacks each combat if able'; }
         if (can.length) { s.classList.add('pickable'); s.dataset.iids = can.map(p => p.iid).join(','); if (can.every(p => gm.pick.has(p.iid))) s.classList.add('picked'); }
       }
       return s;
@@ -1192,15 +1195,16 @@
       const incoming = as.reduce((t, a) => t + Math.max(0, G.powerOf(atk, a)) * (G.hasKw(atk, a, 'double strike') ? 2 : 1), 0);
       const mineB = g.battlefield.filter(b => as.some(a => G.canBlock(atk, a, g, b)));
       const pick = b => { for (const [a, bl] of gm.block.sug) if (bl.includes(b)) return a.iid; return ''; };
-      return `<div class="vs-ask"><b>${esc(gm.match.names[atk.pid])} attacks you</b> <span class="hint">The attackers glow red above. You are at <b>${g.life}</b> life; unblocked, this is <b>${incoming}</b> damage. The menus start on what the autopilot would do. A creature with menace needs two blockers.</span></div>
+      return `<div class="vs-ask"><b>${esc(gm.match.names[atk.pid])} attacks you</b> <span class="hint">The attackers glow red above. You are at <b>${g.life}</b> life; unblocked, this is <b>${incoming}</b> damage. The menus start on what the autopilot would do. A creature with menace needs two blockers; an attacker that can't be blocked except by certain creatures lists only those.</span></div>
         <div class="vs-dmgrow vs-blockdmg"><span class="vs-in">${dmgSpan('incoming', A.attackSum(atk, as, g))}</span> <span class="vs-thru">${dmgSpan('through', A.attackSum(atk, as, g, blockMap(gm.block.sug)))}</span></div>
         <div class="vs-atkline"><span class="vs-lbl">Attackers</span>${as.map(a => `<span class="vs-perm${a.card.commander ? ' cmdr' : ''}" title="${esc((a.card.type_line || '') + '\n' + (a.card.oracle_text || ''))}">${esc(label(a))}${esc(kws(atk, a))}</span>`).join('')}</div>
         <div class="vs-blocks">${mineB.map(b => { const c0 = pick(b); return `<label class="vs-blockrow"><span><b>${esc(b.card.name)}</b> ${pt(g, b)}${esc(kws(g, b))}</span><select class="vs-blk" data-iid="${b.iid}"><option value="">Does not block</option>${as.filter(a => G.canBlock(atk, a, g, b)).map(a => `<option value="${a.iid}"${a.iid === c0 ? ' selected' : ''}>blocks ${esc(label(a))}</option>`).join('')}</select></label>`; }).join('')}</div>
+        <div class="hint vs-blkwarn"></div>
         <div class="row wrap"><button class="primary vs-block-go">Confirm blocks</button><button class="vs-block-none">No blocks</button></div>`;
     }
     if (gm.picking && mine) {
       const can = g.battlefield.filter(p => G.canAttack(g, p));
-      const opps = G.podAlive(g), def = gm.target != null && opps.some(o => o.pid === gm.target) ? gm.target : (g.opp && !g.opp.dead ? g.opp.pid : (opps[0] && opps[0].pid));
+      const opps = G.podAlive(g), goadNo = G.goadAvoid(g), def = gm.target != null && opps.some(o => o.pid === gm.target) ? gm.target : (g.opp && !g.opp.dead ? g.opp.pid : (opps[0] && opps[0].pid));
       const sel = can.filter(p => gm.pick.has(p.iid)), dg = gm.games[def], r = dg ? A.attackSum(g, sel, dg) : null;
       let readout = '';
       if (r && sel.length) {
@@ -1211,7 +1215,7 @@
       } else if (sel.length === 0 && can.length) readout = '<div class="vs-dmgrow"><span class="vs-dmg attack">Attacking for <b>0</b></span></div>';
       return `<div class="vs-ask"><b>Choose attackers</b> <span class="hint">${can.length ? `Beginning of combat is over. Click your creatures to send them or hold them back: <b>${[...gm.pick].filter(id => can.some(p => p.iid === id)).length}</b> of ${can.length} attacking. It starts on what the autopilot would send.` : 'No creature can attack.'} Blocks are chosen by the defending player.</span></div>
         ${readout}
-        <div class="row wrap">${opps.length > 1 ? `<label>Attack <select class="vs-target">${opps.map(o => `<option value="${o.pid}"${o.pid === def ? ' selected' : ''}>${esc(gm.match.names[o.pid])} (${o.life} life, ${o.battlefield.filter(G.isCreaturePerm).length} creatures)</option>`).join('')}</select></label>` : `<input type="hidden" class="vs-target" value="${def}">`}
+        <div class="row wrap">${opps.length > 1 ? `<label>Attack <select class="vs-target">${opps.map(o => `<option value="${o.pid}"${o.pid === def ? ' selected' : ''}${goadNo.has(o.pid) && opps.some(x => !goadNo.has(x.pid)) ? ' disabled' : ''}>${esc(gm.match.names[o.pid])} (${o.life} life, ${o.battlefield.filter(G.isCreaturePerm).length} creatures${goadNo.has(o.pid) ? ', goaded creature cannot attack them' : ''})</option>`).join('')}</select></label>` : `<input type="hidden" class="vs-target" value="${def}">`}
           <button class="primary vs-attack-go">Attack</button><button class="ghost vs-attack-all">All</button><button class="ghost vs-attack-none">None</button><button class="vs-noattack" title="Declare no attackers: combat ends and you go to your second main phase">No attack</button></div>`;
     }
     const units = G.allUnits(g).length;
@@ -1422,7 +1426,10 @@
           return;
         }
         if (hit('vs-block-none')) return confirmBlocks(mode, {});
-        if (hit('vs-block-go')) { const map = {}; root.querySelectorAll('.vs-blk').forEach(sel => { if (sel.value) (map[sel.value] = map[sel.value] || []).push(+sel.dataset.iid); }); return confirmBlocks(mode, map); }
+        if (hit('vs-block-go')) { const map = {}; root.querySelectorAll('.vs-blk').forEach(sel => { if (sel.value) (map[sel.value] = map[sel.value] || []).push(+sel.dataset.iid); });
+          const short = gm.block.attackers.filter(a => map[a.iid] && map[a.iid].length < G.needBlockers(gm.block.g, a));          // menace needs two blockers, Pathrazer of Ulamog three: a block with fewer is not legal (ENG-COMBAT2)
+          if (short.length) { const w = root.querySelector('.vs-blkwarn'); if (w) w.textContent = short.map(a => `${a.card.name} needs ${G.needBlockers(gm.block.g, a)} blockers`).join('; ') + '. Add blockers or take it off.'; return; }
+          return confirmBlocks(mode, map); }
         return;
       }
       if (gm.human == null || gm.over || gm.acting || gm.choice) return;
@@ -1443,14 +1450,14 @@
       if (gm.picking && myMain(gm)) {
         const can = () => g.battlefield.filter(p => G.canAttack(g, p)).map(p => p.iid);
         if (hit('vs-attack-all')) { gm.pick = new Set(can()); return render(mode); }
-        if (hit('vs-attack-none')) { gm.pick = new Set(); return render(mode); }
-        if (hit('vs-noattack')) return input(mode, 'attack', [], +root.querySelector('.vs-target').value);          // the beginning of combat has happened: no way back to the first main phase
-        if (hit('vs-attack-go')) { const ok = new Set(can()); return input(mode, 'attack', [...gm.pick].filter(id => ok.has(id)), +root.querySelector('.vs-target').value); }
+        if (hit('vs-attack-none')) { gm.pick = new Set(mustIds(g)); return render(mode); }
+        if (hit('vs-noattack')) return input(mode, 'attack', [...mustIds(g)], +root.querySelector('.vs-target').value);          // the beginning of combat has happened: no way back to the first main phase
+        if (hit('vs-attack-go')) { const ok = new Set(can()); return input(mode, 'attack', [...new Set([...gm.pick, ...mustIds(g)])].filter(id => ok.has(id)), +root.querySelector('.vs-target').value); }
         const stk = t.closest('.vs-seat.me .vs-stack.pickable');
         if (stk) {                                            // click a creature (or a stack of tokens) to send it or hold it back
           e.stopPropagation();
           const ids = stk.dataset.iids.split(',').map(Number), all = ids.every(id => gm.pick.has(id));
-          const toggle = () => { ids.forEach(id => { if (all) gm.pick.delete(id); else gm.pick.add(id); }); sfx('tap'); render(mode); };
+          const toggle = () => { ids.forEach(id => { if (all && !mustIds(g).has(id)) gm.pick.delete(id); else gm.pick.add(id); }); sfx('tap'); render(mode); };          // a creature that must attack stays picked (ENG-COMBAT2)
           const face = stk.querySelector('.mtg');          // T-102, phones: a tap selects it, an option attacks or holds it back (Attack / All / None still finish)
           if (A.isPhoneTouch() && !bypassSel && face && A.cardOf(face)) return A.selectCard(face, A.cardOf(face), [[all ? 'Hold it back' : 'Attack with it', toggle, 'primary']]);
           toggle();
