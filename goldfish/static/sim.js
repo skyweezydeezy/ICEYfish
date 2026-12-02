@@ -10518,13 +10518,13 @@
             }
             if (lockRec) { if (best) { lockRec.map.set(f, { t: best }); lockRec.taken.add(best); } break; }
             if (!best || tgtGo(g, source, best, ev, { kind: 'other' })) break;          // T-TGT
-            stealPerm(g, best, ev, true, o); if (f.kw) grantKw(g, best, [...f.kw]); if (f.annihilator) best.eotAnnihilator = f.annihilator;
+            stealPerm(g, best, ev, true, o); if (f.kw) { grantKw(g, best, [...f.kw]); if (f.kw.includes('haste')) best.sick = false; } if (f.annihilator) best.eotAnnihilator = f.annihilator;
             break;
           }
           for (const o of f.each ? otherPlayers(g) : [g.opp]) {          // Hideous Taskmaster: one from each opponent, with trample, haste and annihilator 1
             let best = null, bv = -Infinity; for (const q of o.battlefield) if (isCreaturePerm(q) && !q.card.commander && (!f.each || targetable(o, q))) { const v = creatureValue(o, q); if (v > bv) { bv = v; best = q; } }
             if (!best) continue; if (!f.each && g.ask && !g.dry) best = decide(g, { kind: 'target', what: 'threaten', options: o.battlefield.filter(q => isCreaturePerm(q) && !q.card.commander), def: best, source }) || best;          // a person picks the creature
-            stealPerm(g, best, ev, true, o); if (f.kw) grantKw(g, best, [...f.kw]); if (f.annihilator) best.eotAnnihilator = f.annihilator;
+            stealPerm(g, best, ev, true, o); if (f.kw) { grantKw(g, best, [...f.kw]); if (f.kw.includes('haste')) best.sick = false; } if (f.annihilator) best.eotAnnihilator = f.annihilator;
           }
         } break;
         case 'insurrection': {                                                                                 // Insurrection: untap everything, steal their creatures until end of turn, all with haste
