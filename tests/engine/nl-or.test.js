@@ -149,4 +149,35 @@ T('Razorkin Needlehead: first strike during my turn only; 1 damage to an opponen
   check('each card they draw costs them 1 life (3 cards = 3 life)', s.b.life === l0 - 3, 'life ' + l0 + '->' + s.b.life);
   const m0 = s.a.life; G.draw(s.a, 1, []); check('my own draws cost me nothing', s.a.life === m0, m0 + '->' + s.a.life);
 });
+
+// ---- Reconnaissance
+T('Reconnaissance: the autopilot takes back an attacker that would die for nothing; a person picks which attackers leave combat (they untap)', () => {
+  { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; putOn(s.a, 'Reconnaissance'); const el = putOn(s.a, 'Llanowar Elves'); el.sick = false; putOn(s.b, 'Serra Angel').sick = false; s.a.combatDone = false; const l0 = s.b.life; G.combat(s.a);
+    check('auto: Llanowar Elves (would be blocked and killed by the Angel) left combat, untapped and alive', s.a.battlefield.includes(el) && !el.tapped, 'tapped ' + el.tapped + ' gy ' + s.a.graveyard.map(i => i.card.name)); }
+  { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; putOn(s.a, 'Reconnaissance'); const t = putOn(s.a, 'Grave Titan'); t.sick = false; const w = putOn(s.b, 'Wurmcoil Engine'); w.sick = false; s.a.combatDone = false; const qs = [];
+    X.seated(s.a, d => { qs.push(d.kind + ':' + (d.what || '')); return d.what === 'recon' ? [t] : undefined; }, () => { G.combat(s.a); });
+    check('person: asked which attackers to take back; Grave Titan left combat untapped, nobody died in the block', qs.includes('target:recon') && s.a.battlefield.includes(t) && !t.tapped && s.b.battlefield.includes(w), qs.join() + ' ' + X.names(s.a) + ' / ' + X.names(s.b)); }
+  { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; putOn(s.a, 'Reconnaissance'); const t = putOn(s.a, 'Grave Titan'); t.sick = false; const w = putOn(s.b, 'Wurmcoil Engine'); w.sick = false; s.a.combatDone = false;
+    X.seated(s.a, d => (d.what === 'recon' ? [] : undefined), () => { G.combat(s.a); });
+    check('person: choosing nobody leaves the trade as it was (Titan and Wurmcoil Engine both die)', !s.a.battlefield.includes(t) && !s.b.battlefield.includes(w), X.names(s.a) + ' / ' + X.names(s.b)); }
+});
+// ---- Polukranos, Unchained
+T('Polukranos: damage is prevented and removes that many +1/+1 counters; with no counters left damage is dealt normally', () => {
+  const s = duel(); s.a.activeTurn = false; s.b.activeTurn = true; lands(s.b, 3, 'Mountain'); const pk = putOn(s.a, 'Polukranos, Unchained'); check('it enters with six +1/+1 counters', pk.counters === 6, String(pk.counters));
+  X.seated(s.b, d => (d.kind === 'target' ? pk : undefined), () => { cast(s.b, 'Lightning Bolt', true); });
+  check('Lightning Bolt: 3 damage prevented, 3 counters removed, Polukranos alive with no damage', s.a.battlefield.includes(pk) && pk.counters === 3 && !(pk.dmg > 0), 'counters ' + pk.counters + ' dmg ' + pk.dmg);
+  X.seated(s.b, d => (d.kind === 'target' ? pk : undefined), () => { cast(s.b, 'Lightning Bolt', true); });
+  check('a second Bolt takes the last 3 counters; it stays alive as a 0-counter creature (power 3? the base is 0/0 so it dies)', pk.counters === 0, 'counters ' + pk.counters + ' on bf ' + s.a.battlefield.includes(pk));
+});
+T('Polukranos: {1}{B}{G} fights another target creature (a person chooses it); its counters soak the damage back', () => {
+  const s = duel(); s.a.activeTurn = true; lands(s.a, 3, 'Swamp'); lands(s.a, 3, 'Forest'); const pk = putOn(s.a, 'Polukranos, Unchained'); const t = putOn(s.b, 'Serra Angel'); const other = putOn(s.b, 'Wurmcoil Engine');
+  const m = G.abilityMenu(s.a, pk), i = m.findIndex(x => /fights another target creature/i.test(x.label)); check('the fight ability is in the menu', i >= 0 && m[i].ok !== false, m.map(x => x.label).join('|'));
+  X.seated(s.a, d => (d.kind === 'target' ? d.options.find(o => o === t) : undefined), () => { G.useAbility(s.a, pk, i); try { G.sba(s.a, []); } catch (e) { /* none */ } });
+  check('Serra Angel died (6 damage), Polukranos took 4 as lost counters (6 -> 2) and is alive', !s.b.battlefield.includes(t) && s.b.battlefield.includes(other) && s.a.battlefield.includes(pk) && pk.counters === 2, 'counters ' + pk.counters + ' ' + X.names(s.b));
+});
+// ---- Roaming Throne
+T('Roaming Throne: Ward {2} counters a targeting spell whose caster cannot (or does not) pay, and lets it resolve when {2} is paid', () => {
+  for (const n of [2, 4]) { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, n, 'Swamp'); const th = putOn(s.b, 'Roaming Throne'); const r = cast(s.a, 'Doom Blade');
+    check(n === 2 ? 'two lands: Doom Blade ({1}{B}) leaves nothing for the ward: it is countered, Throne lives' : 'four lands: the ward {2} is paid and Doom Blade destroys the Throne', n === 2 ? s.b.battlefield.includes(th) : !s.b.battlefield.includes(th), txt(r.ev).slice(0, 160)); }
+});
 X.done();

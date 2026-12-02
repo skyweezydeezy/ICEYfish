@@ -13,8 +13,8 @@ DONE Goblin Rabblemaster :: Other Goblin creatures you control attack each comba
 TODO Herald's Horn :: At the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into y :: [solo] :: 2 decks :: tested
 DONE Mikaeus, the Unhallowed :: Whenever a Human deals damage to you, destroy it. :: [solo] :: 2 decks :: tested
 DONE Mistrise Village :: {U}, {T}: The next spell you cast this turn can't be countered. :: [opp] :: 2 decks :: tested
-TODO Oko, Thief of Crowns :: −5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less. :: [opp] :: 2 decks :: tested
-TODO Pyrokinesis :: ~ deals 4 damage divided as you choose among any number of target creatures. :: [opp] :: 2 decks :: tested
+DONE Oko, Thief of Crowns :: −5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less. :: [opp] :: 2 decks :: tested
+DONE Pyrokinesis :: ~ deals 4 damage divided as you choose among any number of target creatures. :: [opp] :: 2 decks :: tested
 DONE Redirect Lightning :: As an additional cost to cast ~, pay 5 life or pay {2}. :: [opp] :: 2 decks :: tested
 DONE Remand :: Counter target spell. If that spell is countered this way, put it into its owner's hand instead of into that player's graveyard. :: [opp] :: 2 decks :: tested
 DONE Sen Triplets :: At the beginning of your upkeep, choose target opponent. This turn, that player can't cast spells or activate abilities and plays with their hand reve :: [opp] :: 2 decks :: tested
@@ -152,31 +152,31 @@ DONE Negate :: Counter target noncreature spell. :: [opp] :: 1 decks :: tested
 TODO Nicol Bolas, Dragon-God :: −3: Destroy target creature or planeswalker. :: [opp] :: 1 decks :: tested
 DONE Null Elemental Blast :: Counter target multicolored spell. :: [opp] :: 1 decks :: tested
 TODO Null Elemental Blast :: Destroy target multicolored permanent. :: [opp] :: 1 decks :: tested
-TODO Oath of Druids :: At the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent. The first  :: [opp] :: 1 decks :: tested
-TODO Oubliette :: When ~ enters, target creature phases out until ~ leaves the battlefield. Tap that creature as it phases in this way. :: [opp] :: 1 decks :: tested
-TODO Overwhelming Splendor :: Creatures enchanted player controls lose all abilities and have base power and toughness 1/1. :: [opp] :: 1 decks :: tested
+DONE Oath of Druids :: At the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent. The first  :: [opp] :: 1 decks :: tested
+DONE Oubliette :: When ~ enters, target creature phases out until ~ leaves the battlefield. Tap that creature as it phases in this way. :: [opp] :: 1 decks :: tested
+DONE Overwhelming Splendor :: Creatures enchanted player controls lose all abilities and have base power and toughness 1/1. :: [opp] :: 1 decks :: tested
 DONE Overwhelming Splendor :: Enchanted player can't activate abilities that aren't mana abilities or loyalty abilities. :: [opp] :: 1 decks :: tested
 DONE Pathrazer of Ulamog :: ~ can't be blocked except by three or more creatures. :: [opp] :: 1 decks :: tested
-TODO Peerless Recycling :: Gift a card :: [opp] :: 1 decks :: tested
+DONE Peerless Recycling :: Gift a card :: [opp] :: 1 decks :: tested
 DONE Plaguecrafter :: When ~ enters, each player sacrifices a creature or planeswalker of their choice. Each player who can't discards a card. :: [opp] :: 1 decks :: tested
-TODO Pollywog Prodigy :: Whenever an opponent casts a noncreature spell with mana value less than ~'s power, draw a card. :: [opp] :: 1 decks :: tested
-TODO Polukranos, Unchained :: If damage would be dealt to ~ while it has a +1/+1 counter on it, prevent that damage and remove that many +1/+1 counters from it. :: [opp] :: 1 decks :: tested
-TODO Polukranos, Unchained :: {1}{B}{G}: ~ fights another target creature. :: [opp] :: 1 decks :: tested
+DONE Pollywog Prodigy :: Whenever an opponent casts a noncreature spell with mana value less than ~'s power, draw a card. :: [opp] :: 1 decks :: tested
+DONE Polukranos, Unchained :: If damage would be dealt to ~ while it has a +1/+1 counter on it, prevent that damage and remove that many +1/+1 counters from it. :: [opp] :: 1 decks :: tested
+DONE Polukranos, Unchained :: {1}{B}{G}: ~ fights another target creature. :: [opp] :: 1 decks :: tested
 DONE Portal to Phyrexia :: When ~ enters, each opponent sacrifices three creatures of their choice. :: [opp] :: 1 decks :: tested
-TODO Quandrix Command :: Return target creature or planeswalker to its owner's hand. :: [opp] :: 1 decks :: tested
+DONE Quandrix Command :: Return target creature or planeswalker to its owner's hand. :: [opp] :: 1 decks :: tested
 DONE Quandrix Command :: Counter target artifact or enchantment spell. :: [opp] :: 1 decks :: tested
-TODO Quandrix Command :: Target player shuffles up to three target cards from their graveyard into their library. :: [opp] :: 1 decks :: tested
-TODO Ram Through :: Target creature you control deals damage equal to its power to target creature you don't control. If the creature you control has trample, excess dama :: [opp] :: 1 decks :: tested
+DONE Quandrix Command :: Target player shuffles up to three target cards from their graveyard into their library. :: [opp] :: 1 decks :: tested
+DONE Ram Through :: Target creature you control deals damage equal to its power to target creature you don't control. If the creature you control has trample, excess dama :: [opp] :: 1 decks :: tested
 DONE Rankle, Master of Pranks :: • Each player sacrifices a creature of their choice. :: [opp] :: 1 decks :: tested
-TODO Razorkin Needlehead :: ~ has first strike during your turn. :: [opp] :: 1 decks :: tested
-TODO Reconnaissance :: {0}: Remove target attacking creature you control from combat and untap it. :: [opp] :: 1 decks :: tested
-TODO Return the Favor :: + {1} — Change the target of target spell or ability with a single target. :: [opp] :: 1 decks :: tested
-TODO Ricochet Trap :: If an opponent cast a blue spell this turn, you may pay {R} rather than pay ~'s mana cost. :: [opp] :: 1 decks :: tested
-TODO Ricochet Trap :: Change the target of target spell with a single target. :: [opp] :: 1 decks :: tested
-TODO Rishadan Port :: {1}, {T}: Tap target land. :: [opp] :: 1 decks :: tested
-TODO Rite of Oblivion :: Exile target nonland permanent. :: [opp] :: 1 decks :: tested
-TODO Roaming Throne :: Ward {2} :: [opp] :: 1 decks :: tested
-TODO Royal Treatment :: Target creature you control gains hexproof until end of turn. Create a Royal Role token attached to that creature. :: [opp] :: 1 decks :: tested
+DONE Razorkin Needlehead :: ~ has first strike during your turn. :: [opp] :: 1 decks :: tested
+DONE Reconnaissance :: {0}: Remove target attacking creature you control from combat and untap it. :: [opp] :: 1 decks :: tested
+DONE Return the Favor :: + {1} — Change the target of target spell or ability with a single target. :: [opp] :: 1 decks :: tested
+DONE Ricochet Trap :: If an opponent cast a blue spell this turn, you may pay {R} rather than pay ~'s mana cost. :: [opp] :: 1 decks :: tested
+DONE Ricochet Trap :: Change the target of target spell with a single target. :: [opp] :: 1 decks :: tested
+DONE Rishadan Port :: {1}, {T}: Tap target land. :: [opp] :: 1 decks :: tested
+DONE Rite of Oblivion :: Exile target nonland permanent. :: [opp] :: 1 decks :: tested
+DONE Roaming Throne :: Ward {2} :: [opp] :: 1 decks :: tested
+DONE Royal Treatment :: Target creature you control gains hexproof until end of turn. Create a Royal Role token attached to that creature. :: [opp] :: 1 decks :: tested
 DONE Ruthless Lawbringer :: When ~ enters, you may sacrifice another creature. When you do, destroy target nonland permanent. :: [opp] :: 1 decks :: tested
 TODO Sam, Loyal Attendant :: Partner with Frodo, Adventurous Hobbit :: [solo] :: 1 decks :: tested
 TODO Samut, Tyrant of Naktamun :: Instant and sorcery spells you control have split second. :: [opp] :: 1 decks :: tested
