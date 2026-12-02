@@ -22,7 +22,7 @@ const table = (n, out) => { const pod = G.newPod(new Array(n).fill(deck), new Ar
   (out || []).forEach(k => { pod.games[k].dead = true; }); G.podFocus(a, b); G.applyEffects(a, ab.fx, am, [], null); return { a, b }; };
 { const { a, b } = table(2); check('Duel (a two-player pod): Aminatou −6 swaps the nonland permanents', names(a) === 'Aminatou, the Fateshifter, Llanowar Elves' && names(b) === 'Sol Ring', `${names(a)} | ${names(b)}`); }
 { const { a, b } = table(3, [2]); check('a pod down to two players works the same', names(a) === 'Aminatou, the Fateshifter, Llanowar Elves' && names(b) === 'Sol Ring', `${names(a)} | ${names(b)}`); }
-{ const { a, b } = table(3); check('three players still in: nothing changes hands (the rotation around the table is not played)', names(a) === 'Aminatou, the Fateshifter, Sol Ring' && names(b) === 'Llanowar Elves'); }
+{ const { a, b } = table(3); check('three players still in: the ring is played (ENG-CTRL4): the autopilot picks left (b\'s Elves are worth more than c\'s nothing), so a gets b\'s Elves and c gets a\'s Sol Ring', names(a) === 'Aminatou, the Fateshifter, Llanowar Elves' && names(b) === ''); }
 { const { a } = (() => { const A = G.newGame(deck, O, 3), B = G.newGame(deck, O, 4); G.linkMatch(A, B); [A, B].forEach(x => { x.hand = []; x.battlefield = []; x.command = []; });
     const put = (g, nm) => { const p = G.enterWithTriggers(g, { iid: g.nextIid++, card: by(nm) }, {}, []); p.sick = false; return p; }; const am = put(A, 'Aminatou, the Fateshifter'); put(A, 'Sol Ring'); put(B, 'Llanowar Elves'); G.applyEffects(A, ab.fx, am, [], null); return { a: A }; })();
   check('mirror match: unchanged, the permanents swap', names(a) === 'Aminatou, the Fateshifter, Llanowar Elves'); }

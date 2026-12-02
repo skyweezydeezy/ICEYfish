@@ -2,6 +2,16 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 307,
+      "lines": [
+        "Protection and counter cards now really work when you cast them in response in Duel and Pod (Heroic Intervention, Shelter, Teferi's Protection, Aetherize, Restoration Angel, Tishana's Tidebinder and more), and the autopilot holds and uses them too.",
+        "Combat rules work in play: Signal Pest can only be blocked by flyers, Alexios and goaded creatures must attack (never the player who goaded them in a pod), and Mikaeus, Endbringer, Key to the City and Slicer do what they say.",
+        "When a card makes you sacrifice creatures (Portal to Phyrexia, Plaguecrafter, Sheoldred, Smokestack, Grist) you now choose which ones.",
+        "A card or ability you can't use now shows why. The Shire and Heap Gate cost the creature or Gate they tap, Citanul Stalwart makes mana, and Eladamri, Glacian and Secluded Starforge work.",
+        "A creature you take is summoning-sick until it could attack, trades keep the true owner, and Oko, Avarice Totem, Aminatou and other steal cards work against any opponent in a Pod, with you choosing the targets."
+      ]
+    },
+    {
       "v": 306,
       "lines": [
         "Mindslaver and Emrakul, the Promised End now really take over your opponent's next turn (you make their choices with their cards), and Karn Liberated's -14 restarts the game for everyone, bringing back the cards it exiled under your control."

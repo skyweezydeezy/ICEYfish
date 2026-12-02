@@ -65,9 +65,8 @@ for (const c of cases) {
     const [a, b] = match2(); on(a); on(b); ['Island', 'Swamp', 'Plains', 'Mountain', 'Forest'].forEach(m => lands(b, 2, m)); b.hand.push(inst(b, c.name));
     const best = putOn(a, c.beast || 'Serra Angel'), other = putOn(a, 'Llanowar Elves'), order = [];
     seated(b, (d, q) => { order.push(d.kind + (d.step ? ':' + d.step : '')); if (d.kind === 'target') return d.options.find(o => (o.card ? o.card.name : o.name) === 'Llanowar Elves') || undefined; return undefined; }, () => { G.castPhase(b); });
-    if (c.fx !== 'stealOne') check('a target question was asked', order.includes('target'), order.join(','));          // Agent of Treachery has no person question (the autopilot pick is locked)
+    check('a target question was asked', order.includes('target'), order.join(','));          // ENG-CTRL4: Agent of Treachery asks a seated person too (the pick is locked as the trigger goes on the stack)
     check('it came before any stack question', order.indexOf('priority:stack') < 0 || order.indexOf('target') < order.indexOf('priority:stack'), order.join(','));
-    if (c.fx === 'stealOne') return check('Agent of Treachery took the best permanent (Grave Titan) with the pick made on the stack', b.battlefield.includes(best), 'b: ' + names(b));
     const elvesHit = c.fx === 'goad' ? !!other.goaded : b.battlefield.some(q => q.card.name === 'Llanowar Elves') || b.exile.some(i => i.card.name === 'Llanowar Elves');
     check('the person\'s pick (Llanowar Elves) is the one affected, the best creature is not', elvesHit && !best.goaded && a.battlefield.includes(best), 'a: ' + names(a) + ' / b: ' + names(b));
   });

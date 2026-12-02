@@ -3,23 +3,6 @@
 # Regenerate: node tools/engine/oracle-probe.js --all-decks --write-queue docs/teach/oracle-probe-queue.txt
 PLAY-PERMISSION :: Etali, Primal Conqueror // Etali, Primal Sickness | PLAY-PERMISSION
 PLAY-PERMISSION :: Ugin, Eye of the Storms | PLAY-PERMISSION
-SILENT :: Aetherize | Return all attacking creatures to their owner's hand.
-SILENT :: Aetherspouts | For each attacking creature, its owner puts it on their choice of the top or bottom of their library
-SILENT :: Angel's Grace | You can't lose the game this turn and your opponents can't win the game this turn. Until end of turn
-SILENT :: Commandeer | Gain control of target noncreature spell. You may choose new targets for it.
-SILENT :: Eldritch Immunity | Target creature you control gains protection from each color until end of turn.
-SILENT :: Force of Vigor | Destroy up to two target artifacts and/or enchantments.
-SILENT :: Forensic Researcher | {T}, Collect evidence 3: Tap target creature you don't control.
 SILENT :: Gitaxian Probe | Look at target player's hand.
-SILENT :: Goblin Cratermaker | {1}, Sacrifice ~: Destroy target colorless nonland permanent.
-SILENT :: Harbinger of the Tides | When ~ enters, you may return target tapped creature an opponent controls to its owner's hand.
-SILENT :: Heroic Intervention | Permanents you control gain hexproof and indestructible until end of turn.
-SILENT :: Mana Vortex | When you cast ~, counter it unless you sacrifice a land.
 SILENT :: Opt | Scry 1.
-SILENT :: Restoration Angel | When ~ enters, you may exile target non-Angel creature you control, then return that card to the bat
-SILENT :: Settle the Wreckage | Exile all attacking creatures target player controls. That player may search their library for that 
-SILENT :: Shelter | Target creature you control gains protection from the color of your choice until end of turn.
-SILENT :: Silence | Your opponents can't cast spells this turn.
-SILENT :: Teferi's Protection | Until your next turn, your life total can't change and you gain protection from everything. All perm
 SILENT :: The One Ring | When ~ enters, if you cast it, you gain protection from everything until your next turn.
-SILENT :: Time Stop | End the turn.
