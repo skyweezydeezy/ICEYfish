@@ -4489,6 +4489,7 @@
         if (/^creatures you control can't attack\.?$/i.test(line)) { a.noAttack = true; rec.status = 'ok'; continue; }          // Glacial Chasm: your creatures stay home in any game
         if ((cm = line.match(/^other ([a-z]+) creatures you control attack each combat if able/i))) { a.forceAttack = cm[1].toLowerCase(); MIR(); continue; }          // Goblin Rabblemaster
         if (/^~ attacks each combat if able\.?$/i.test(line)) { a.mustAttack = true; MIR(); continue; }
+        if (/^~ attacks each combat if able, can't be sacrificed, and can't attack its owner\.?$/i.test(line)) { a.mustAttack = true; a.cantSac = true; a.noAtkOwner = true; MIR(); continue; }          // ENG-SAC3 Alexios, Deimos of Kosmos: edicts and sacrifice costs skip it; in a duel it cannot attack its owner
         if (/^~ has first strike during your turn/i.test(line)) { a.fsOwnTurn = true; MIR(); continue; }          // Razorkin Needlehead
         if ((cm = line.match(/^whenever ~ becomes blocked, it gets \+(\d+)\/\+(\d+) until end of turn/i))) { a.blockedPump = { p: +cm[1], t: +cm[2] }; MIR(); continue; }          // Ichorclaw Myr
         if ((cm = line.match(/^((?:\{[^}]+\})+), \{t\}: prevent all combat damage that would be dealt by target attacking creature this turn/i))) { a.korHaven = { cost: parseCost(cm[1].replace(/\{T\}/gi, '')) }; MIR(); continue; }          // Kor Haven
@@ -9077,7 +9078,7 @@
           if (best > 0) gainLife(g, best, ev, source); break; }
         if (f.each || (f.n || 1) > 1) { for (const o of (f.each ? otherPlayers(g) : g.opp ? [g.opp] : [])) for (let k = 0; k < (f.n || 1); k++) { const pl = edictPool(g, o, f); let v = pl[0]; if (!v) break; if (pl.length > 1 && o.ask && !o.dry) v = decide(o, { kind: 'sacrifice', options: pl.slice(), def: v, by: g, source }) || v; ev.push({ type: 'note', text: `The other player sacrifices ${v.card.name}`, source }); sacEvent(o, v, ev); leavePerm(o, v, ev); flushLeaves(o, ev); } break; }          // Portal to Phyrexia: three, from each opponent
         else if (g.opp) {
-          const d = g.opp, vics = d.battlefield.filter(isCreaturePerm).sort((x, y) => creatureValue(d, x) - creatureValue(d, y));
+          const d = g.opp, vics = d.battlefield.filter(q => isCreaturePerm(q) && !q.card.a.cantSac).sort((x, y) => creatureValue(d, x) - creatureValue(d, y));
           if (vics.length && d.ask) vics.unshift(...vics.splice(vics.indexOf(decide(d, { kind: 'sacrifice', options: vics.slice(), def: vics[0], by: g, source })), 1));          // a person chooses their own creature
           if (vics.length && f.halfBless && cityBlessed(g) && !bfInfo(d).tamiyo) { const k = Math.ceil(vics.length / 2); ev.push({ type: 'note', text: `You have the city's blessing: the opponent sacrifices half their creatures (${k}): ${vics.slice(0, k).map(q => q.card.name).join(', ')}`, source }); for (const v of vics.slice(0, k)) { sacEvent(d, v, ev); leavePerm(d, v, ev); } flushLeaves(d, ev); }          // Vona's Hunger
           else if (vics.length && !bfInfo(d).tamiyo) { ev.push({ type: 'note', text: `The opponent sacrifices ${vics[0].card.name}`, source }); sacEvent(d, vics[0], ev); leavePerm(d, vics[0], ev); flushLeaves(d, ev); }          // Tamiyo, Collector of Tales: not them
@@ -9762,7 +9763,7 @@
           for (const o of ps) {
             o.life -= 1;
             if (o.hand.length) discardWorst(o, ev);
-            const cs = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased).sort((x, y) => creatureValue(o, x) - creatureValue(o, y)); let c = cs[0];
+            const cs = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !q.card.a.cantSac).sort((x, y) => creatureValue(o, x) - creatureValue(o, y)); let c = cs[0];
             if (c && o.ask && !o.dry && cs.length > 1) c = decide(o, { kind: 'sacrifice', options: cs, def: c, by: g, source }) || c;
             if (c) { ev.push({ type: 'note', text: `${o === g ? 'You sacrifice' : 'The opponent sacrifices'} ${c.card.name}`, source }); sacEvent(o, c, ev); leavePerm(o, c, ev); flushLeaves(o, ev); }
             const ls = o.battlefield.filter(q => q.asLand && !q.phased).sort((x, y) => landWorth(o, x) - landWorth(o, y)); let l = ls[0];
@@ -11093,7 +11094,7 @@
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}returned ${v.card.name} to its owner's hand as the cost`, source }); break; }
         case 'sacCost': {          // CT48: "Sacrifice another Serpent" (Koma): chosen by a person, paid as the ability is activated
           if (g.dry || lockRec) break;
-          const pool = g.battlefield.filter(q => !q.phased && !(f.other && q === source) && (f.any ? artOn(g, q) : isCreaturePerm(q)) && (!f.what || f.any || matchesFilter(q.card, f.what)));          // f.any: any artifact (Scrapyard Recombiner), itself included
+          const pool = g.battlefield.filter(q => !q.phased && !q.card.a.cantSac && !(f.other && q === source) && (f.any ? artOn(g, q) : isCreaturePerm(q)) && (!f.what || f.any || matchesFilter(q.card, f.what)));          // f.any: any artifact (Scrapyard Recombiner), itself included
           let v = pool.slice().sort((x, y) => (f.any ? (x === source ? 1 : 0) - (y === source ? 1 : 0) || (y.token ? 1 : 0) - (x.token ? 1 : 0) || (x.card.a.mv || 0) - (y.card.a.mv || 0) : (y.token ? 1 : 0) - (x.token ? 1 : 0) || creatureValue(g, x) - creatureValue(g, y)))[0];
           if (v && g.ask && pool.length > 1) v = decide(g, { kind: 'sacrifice', options: pool.slice(), def: v, ability: source ? source.card.name : 'the ability', optional: false, source }) || v;
           if (!v || !g.battlefield.includes(v)) break;
@@ -18071,6 +18072,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function canAttack(g, p) {
     if (!isCreaturePerm(p) || p.tapped || (p.card.a.defender && p.defOk !== g.turn && !bfInfo(g).defendersAttack && !(p.card.a.sentinels && g.opp && g.opp.battlefield.some(q => q.attackedTurn === g.opp.turn)))) return false;
     if (bfInfo(g).noAttack) return false;          // Glacial Chasm
+    if (p.card.a.noAtkOwner && p.owner && p.owner === g.opp && !isPod(g)) return false;          // Alexios: it cannot attack its owner
     if (p.card.a.maxSpeedOnly && (g.speed || 0) < 4) return false;          // Hazoret, Godseeker: not without max speed
     if (p.dunNoAtk) return false;          // Twisted Caverns
     if (p.card.a.tc2KetraGate && exileCount(g) < p.card.a.tc2KetraGate) return false;          // Ketramose: seven or more cards in exile
@@ -20755,7 +20757,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}${best.card.name} exiled face down, castable for as long as it stays exiled${rest.length && !keepRest ? '; ' + rest.length + ' into their graveyard' : ''}`, source: src || null });
   }
   // What an edict takes: the least valuable creature (nontoken, or a token, for Sheoldred's Edict) or planeswalker
-  function edictPool(g, o, f) { if (bfInfo(o).tamiyo) return []; const v = q => f.pw ? threat(o, g, q) : creatureValue(o, q); return o.battlefield.filter(q => f.pw ? q.card.a.isPlaneswalker : isCreaturePerm(q) && !(f.nontoken && q.token) && !(f.tokenOnly && !q.token)).sort((x, y) => v(x) - v(y)); }
+  function edictPool(g, o, f) { if (bfInfo(o).tamiyo) return []; const v = q => f.pw ? threat(o, g, q) : creatureValue(o, q); return o.battlefield.filter(q => !q.card.a.cantSac && (f.pw ? q.card.a.isPlaneswalker : isCreaturePerm(q) && !(f.nontoken && q.token) && !(f.tokenOnly && !q.token))).sort((x, y) => v(x) - v(y)); }
   // Maha, Its Feathers Night: another player's creatures have base toughness 1
   function mahaOn(g) { if (!g.opp) return false; if (!isPod(g)) return !!bfInfo(g.opp).maha; return otherPlayers(g).some(o => bfInfo(o).maha); }
   // A hostile Aura has a target worth it (against a goldfish, Kenrith's Transformation makes your weakest creature a 3/3)

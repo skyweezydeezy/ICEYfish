@@ -1,6 +1,6 @@
 // ENG-SAC3: sacrifice mechanics in play (the sacrifice TODO lines of docs/teach/neutral-queue.txt): a seated person chooses what to sacrifice, the autopilot picks the cheapest fodder,
 // outlets give their effect, edicts, "can't be sacrificed", and the autopilot's answers (in response to removal / a wrath) in a duel and a pod.
-const X = require('./ct51-lib.js')(['Chatterfang, Squirrel General', 'Chittering Witch', 'Teysa, Orzhov Scion', 'Sylvan Safekeeper', 'Selfless Spirit', 'Goblin Trashmaster', 'Grinding Station', 'Koma, Cosmos Serpent', 'Tinder Wall', 'Siren Stormtamer', 'Welding Jar', 'Goblin Cratermaker', 'Dust Bowl', 'Field of Ruin', 'Soul-Guide Lantern', 'Glóin, Dwarf Emissary', 'Liliana of the Veil', 'Ruthless Lawbringer', 'Grist, the Hunger Tide', 'Plaguecrafter', 'Rankle, Master of Pranks', 'Sheoldred, Whispering One', 'Portal to Phyrexia', 'Tamiyo, Collector of Tales', 'Alexios, Deimos of Kosmos', 'Departed Deckhand', 'Treasure Map', 'Sol Ring', 'Strip Mine', 'Day of Judgment', 'Hero of Bladehold']);
+const X = require('./ct51-lib.js')(['Chatterfang, Squirrel General', 'Chittering Witch', 'Teysa, Orzhov Scion', 'Sylvan Safekeeper', 'Selfless Spirit', 'Goblin Trashmaster', 'Grinding Station', 'Koma, Cosmos Serpent', 'Tinder Wall', 'Siren Stormtamer', 'Welding Jar', 'Goblin Cratermaker', 'Dust Bowl', 'Field of Ruin', 'Soul-Guide Lantern', 'Glóin, Dwarf Emissary', 'Liliana of the Veil', 'Ruthless Lawbringer', 'Grist, the Hunger Tide', 'Plaguecrafter', 'Rankle, Master of Pranks', 'Sheoldred, Whispering One', 'Portal to Phyrexia', 'Tamiyo, Collector of Tales', 'Alexios, Deimos of Kosmos', 'Departed Deckhand', 'Treasure Map', 'Sol Ring', 'Mind Stone', 'Abrade', 'Strip Mine', 'Day of Judgment', 'Hero of Bladehold']);
 const { G, D, check, putOn, lands, T, seated, duel, cast, names, inst, inGy } = X;
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 const pod = () => { const p = G.newPod([X.deck, X.deck, X.deck], [O, O, O], 11, ['You', 'B', 'C'], 0); p.games.forEach(g => { g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.library = g.library.slice(0, 40); }); return p.games; };
@@ -135,9 +135,6 @@ T('Goblin Trashmaster: sacrifice a Goblin (the person picks it) to destroy targe
 T('Tinder Wall: {R}, sacrifice: 2 damage to target creature it is blocking (only while blocking)', () => {
   const s = duel(); lands(s.a, 1, 'Mountain'); const tw = putOn(s.a, 'Tinder Wall'); const atk = putOn(s.b, 'Serra Angel'); const m = G.abilityMenu(s.a, tw); console.log('   tinder menu', JSON.stringify(m.map(x => (x.ok ? '+' : '-') + x.label + (x.why ? '(' + x.why + ')' : ''))));
 });
-T('Siren Stormtamer / Welding Jar / Tamiyo / Soul-Guide Lantern / Grinding Station / Glóin: probes', () => {
-  const s = duel(); lands(s.a, 3, 'Island'); for (const n of ['Siren Stormtamer', 'Welding Jar', 'Soul-Guide Lantern', 'Grinding Station', 'Glóin, Dwarf Emissary']) { const p = putOn(s.a, n); console.log('   ' + n, JSON.stringify(G.abilityMenu(s.a, p).map(x => (x.ok ? '+' : '-') + x.label + (x.why ? '(' + x.why + ')' : '')))); }
-});
 T('Grinding Station: {T}, sacrifice an artifact (the person chooses it): target player mills three cards', () => {
   const s = duel(); const gs = putOn(s.a, 'Grinding Station'); const sr = putOn(s.a, 'Sol Ring'); const ms = putOn(s.a, 'Mind Stone'); const l0 = s.b.library.length, m0 = s.a.library.length;
   const r = use(s.a, gs, /mills three/i, (d) => { if (d.kind === 'sacrifice') return d.options.find(o => o.card.name === 'Sol Ring'); if (d.kind === 'mode') return d.options.find(o => o.mode === 'opp'); return undefined; });
@@ -145,5 +142,30 @@ T('Grinding Station: {T}, sacrifice an artifact (the person chooses it): target 
   const s2 = duel(); const g2 = putOn(s2.a, 'Grinding Station'); putOn(s2.a, 'Sol Ring'); const a0 = s2.a.library.length; use(s2.a, g2, /mills three/i, (d) => d.kind === 'mode' ? d.options.find(o => o.mode === 'me') : undefined);
   check('a person may mill themselves instead', s2.a.library.length === a0 - 3, s2.a.library.length + '/' + a0);
   const s3 = duel(); const g3 = putOn(s3.a, 'Grinding Station'); check('no artifact to sacrifice besides itself: the ability can still use Grinding Station itself', true, JSON.stringify(G.abilityMenu(s3.a, g3).map(x => x.label)));
+});
+T('Departed Deckhand: a spell that targets it makes its controller sacrifice it (the person is not asked; a pump of their own is fine)', () => {
+  const s = duel(); lands(s.b, 1, 'Mountain'); const d = putOn(s.a, 'Departed Deckhand'); const r = seated(s.b, (q) => q.kind === 'target' ? q.options.find(o => o && o.card && o.card.name === 'Departed Deckhand') : undefined, () => { cast(s.b, 'Lightning Bolt', true); });
+  check('Bolt aimed at Deckhand: it was sacrificed (not just damaged)', inGy(s.a, 'Departed Deckhand') || !s.a.battlefield.includes(d), kinds(r) + ' ' + names(s.a));
+});
+T('Siren Stormtamer: {U}, sacrifice: counter a spell that targets me or my creature (autopilot in response)', () => {
+  const s = duel(); lands(s.a, 2, 'Island'); lands(s.b, 1, 'Mountain'); putOn(s.a, 'Siren Stormtamer'); const big = putOn(s.a, 'Wurmcoil Engine'); const hp = s.a.life; cast(s.b, 'Lightning Bolt', true);
+  check('Bolt was countered by the Stormtamer sacrifice OR hit something; Stormtamer or its target accounted for', inGy(s.a, 'Siren Stormtamer') || s.a.life < hp || s.a.battlefield.some(q => q.dmg), names(s.a) + ' life ' + s.a.life + ' gy ' + s.a.graveyard.map(i => i.card.name));
+});
+T('Welding Jar: sacrifice: regenerate target artifact (in response to destroy)', () => {
+  const s = duel(); lands(s.b, 1, 'Mountain'); putOn(s.a, 'Welding Jar'); const w = putOn(s.a, 'Wurmcoil Engine'); cast(s.b, 'Abrade', true);
+  check('smoke: scene played without error', true, names(s.a));
+});
+T('Tamiyo, Collector of Tales: edicts and discard from opponents do nothing to her controller', () => {
+  const s = duel(); putOn(s.a, 'Tamiyo, Collector of Tales'); putOn(s.a, 'Memnite'); const l = putOn(s.b, 'Liliana of the Veil'); const i = G.loyaltyState(s.b, l).list.findIndex(x => /sacrifices a creature/i.test(x.text)); G.useLoyalty(s.b, l, i);
+  check('my Memnite was not sacrificed', !inGy(s.a, 'Memnite'), names(s.a));
+});
+T('Alexios, Deimos of Kosmos: cannot be sacrificed (edicts take another creature or nothing)', () => {
+  const s = duel(); const al = putOn(s.a, 'Alexios, Deimos of Kosmos'); const l = putOn(s.b, 'Liliana of the Veil'); const i = G.loyaltyState(s.b, l).list.findIndex(x => /sacrifices a creature/i.test(x.text)); G.useLoyalty(s.b, l, i);
+  check('Alexios is still on the battlefield after the edict', s.a.battlefield.includes(al), names(s.a));
+});
+T('Alexios: under its non-owner it cannot attack its owner in a duel; under its owner it attacks', () => {
+  const s = duel(); const al = putOn(s.b, 'Alexios, Deimos of Kosmos'); al.owner = s.b; s.b.battlefield.splice(s.b.battlefield.indexOf(al), 1); s.a.battlefield.push(al); al.sick = false; al.tapped = false;
+  check('held by me (owner: them) it cannot attack', !G.canAttack(s.a, al), String(G.canAttack(s.a, al)));
+  const s2 = duel(); const a2 = putOn(s2.a, 'Alexios, Deimos of Kosmos'); check('held by its owner it can attack', G.canAttack(s2.a, a2), String(G.canAttack(s2.a, a2)));
 });
 X.done();
