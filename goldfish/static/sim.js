@@ -13345,14 +13345,22 @@
     sacPerm(g, v, ev); flushLeaves(g, ev); dunNote(ev, source, `Dungeon: sacrificed ${v.card.name}`); return true;
   }
   // "loses N life unless they discard a card / sacrifice an artifact, a creature, or a land": a person decides for themselves, the autopilot pays when it is cheap; the opponents lose the life (their choice is not modelled)
-  function dunUnless(g, ev, source, n, how) {
+  // true when the player does not pay (so loses the life); a payer discards / sacrifices here. (GAPS8: each player decides for themselves; a seated opponent is asked on their own seat)
+  function dunLoses(g, ev, source, n, how) {
     const can = how === 'discard' ? g.hand.length > 0 : g.battlefield.some(p => p.asLand || isCreaturePerm(p) || artOn(g, p));
     const cheap = how === 'discard' ? can && discardValue(g, g.hand.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y))[0]) <= 2 : can && g.battlefield.some(p => p.token && (isCreaturePerm(p) || artOn(g, p)));
     const label = how === 'discard' ? 'Discard a card' : 'Sacrifice an artifact, a creature, or a land';
     const pay = can && (g.ask && !g.dry ? decide(g, { kind: 'protect', options: [label], def: cheap ? label : null, optional: true, why: `${source ? source.card.name + ': ' : ''}Dungeon room: ${label.toLowerCase()} or lose ${n} life`, source }) != null : cheap);
     if (pay) { if (how === 'discard') discardWorst(g, ev, null); else { const k = g.battlefield.some(p => p.token && artOn(g, p)) ? 'artifact' : g.battlefield.some(p => p.token && isCreaturePerm(p)) ? 'creature' : 'land'; dunSacrifice(g, ev, source, g.ask ? ['land', 'creature', 'artifact'].find(x => g.battlefield.some(p => x === 'land' ? p.asLand : x === 'creature' ? isCreaturePerm(p) : artOn(g, p))) : k); } }
-    else { g.life -= n; checkDeath(g, ev); dunNote(ev, source, `Dungeon: you lose ${n} life`); }
-    damageOpp(g, n, ev, source, false, true);
+    return !pay;
+  }
+  function dunUnless(g, ev, source, n, how) {
+    if (dunLoses(g, ev, source, n, how)) { g.life -= n; checkDeath(g, ev); dunNote(ev, source, `Dungeon: you lose ${n} life`); }
+    if (!g.match) { damageOpp(g, n, ev, source, false, true); return; }          // a goldfish opponent is a stand-in: it loses the life
+    for (const o of otherPlayers(g)) {
+      if (dunLoses(o, ev, source, n, how)) { if (isPod(g)) { o.life -= shieldPlayer(o, n, true); checkKill(g, ev); dunNote(ev, source, `Dungeon: a player loses ${n} life`); } else damageOpp(g, n, ev, source, false, true); }
+      else dunNote(ev, source, `Dungeon: a player ${how === 'discard' ? 'discards a card' : 'sacrifices a permanent'} instead of losing ${n} life`);
+    }
   }
   // a target creature for a room: a person picks it, the autopilot hits an opponent's best (or helps its own best); announced like any target
   function dunTarget(g, ev, source, helpful) {

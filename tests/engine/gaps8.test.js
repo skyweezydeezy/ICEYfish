@@ -106,4 +106,18 @@ T('2 Forge puts two +1/+1 counters, Trap takes 5 life, Arena goads, the Throne p
   const an = a.battlefield.find(q => q.card.name === 'Serra Angel');
   check('Throne: Serra Angel enters with three +1/+1 counters and hexproof', !!an && an.counters === 3 && G.hasKw(a, an, 'hexproof'), an && an.counters);
 });
+T('2 Veils of Fear / Sandfall Cell: an opponent chooses for themselves (a seated opponent is asked); the autopilot pays only when it is cheap', () => {
+  const enter = (idx, setup) => { const { a, b } = duel(); a.dun = { name: 'Tomb of Annihilation', room: idx }; const qs = []; setup(a, b, qs); const l0 = b.life, al = a.life; G.ventureDungeon(a, [], null); return { a, b, qs, lost: l0 - b.life, alost: al - a.life }; };
+  const person = (b, qs, pay) => { b.ask = (gg, d) => { qs.push(d.kind + ':' + (d.why || '')); return d.kind === 'protect' ? (pay ? d.options[0] : null) : undefined; }; };
+  let r = enter(0, (a, b, qs) => { b.hand = [inst(b, 'Wrath of God'), inst(b, 'Island')]; person(b, qs, true); });          // Trapped Entry -> Veils of Fear
+  check('Veils of Fear: the seated opponent is asked, chooses to discard: no life lost, one card gone', r.qs.some(q => /discard a card or lose 2 life/.test(q)) && r.lost === 0 && r.b.hand.length === 1 && r.alost === 2, r.qs.join(' ; ') + ' lost ' + r.lost + ' hand ' + r.b.hand.length);
+  r = enter(0, (a, b, qs) => { b.hand = [inst(b, 'Wrath of God')]; person(b, qs, false); });
+  check('Veils of Fear: the seated opponent declines: loses 2 life and keeps the card', r.lost === 2 && r.b.hand.length === 1, r.lost);
+  r = enter(0, (a, b) => { b.hand = [inst(b, 'Wrath of God'), inst(b, 'Island')]; });
+  check('Veils of Fear: an autopilot opponent will not discard a good card for 2 life: loses the life', r.lost === 2 && r.b.hand.length === 2, r.lost + ' ' + r.b.hand.length);
+  r = enter(1, (a, b, qs) => { putOn(b, 'Mountain'); putOn(b, 'Llanowar Elves'); person(b, qs, true); });          // Veils of Fear -> Sandfall Cell (room 3)
+  check('Sandfall Cell: the seated opponent chooses to sacrifice something instead of losing 2 life', r.lost === 0 && r.b.battlefield.length === 1 && r.qs.some(q => /sacrifice/i.test(q)), r.lost + ' bf ' + r.b.battlefield.length + ' ' + r.qs.join(';'));
+  r = enter(1, (a, b, qs) => { b.battlefield = []; });
+  check('Sandfall Cell: an opponent with nothing to sacrifice loses 2 life', r.lost === 2, r.lost);
+});
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
