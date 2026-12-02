@@ -529,12 +529,16 @@
         said += await walkBegin(mode, g, ev, pause);
       } else if (it.step === 'declare') {
         const me = alive(gm) ? gm.games[gm.human] : null;
-        if (!me || finished(gm) || g.dead || g.opp !== me) continue;
+        // MODES-C: between two people (a turn one of them controls: Mindslaver, Emrakul) BOTH devices run this step, whoever defends: the attackers are
+        // chosen by the controller (ctlAttack, asked on that device) and the blocks by the defender on his device (blocksOf routes each to its seat);
+        // run on one device only, the other never waited for those answers and the two games parted ways
+        const def = gm.remote != null ? (g.opp && (g.opp.pid === gm.human || g.opp.pid === gm.remote) ? g.opp : null) : (me && g.opp === me ? me : null);
+        if (!def || finished(gm) || g.dead) continue;
         gm.step = 'combat';
         const pv = await act(mode, it.run);
         if (!pv) continue;
         said += tell(mode, g, 'combat', pv.ev);
-        if (!finished(gm) && !me.dead && pv.attackers.length && me.battlefield.some(b => pv.attackers.some(a => G.canBlock(g, a, me, b)))) { force = { attackers: pv.attackers.map(p => p.iid), blocks: await askBlocks(mode, g, pv) }; said++; }
+        if (!finished(gm) && !def.dead && pv.attackers.length && def.battlefield.some(b => pv.attackers.some(a => G.canBlock(g, a, def, b)))) { force = { attackers: pv.attackers.map(p => p.iid), blocks: gm.remote != null ? await blocksOf(mode, gm, g, pv.attackers, def) : await askBlocks(mode, g, pv) }; said++; }
         continue;
       } else {
         const key = it.step === 'out' ? 'end' : it.step;
