@@ -4,10 +4,10 @@
 // A line marked DONE in the existing queue file keeps its mark.  node tools/engine/neutral-audit.js [--stdout]
 const fs = require('fs'), path = require('path'), L = require('./lib.js'), G = L.engine();
 const ROOT = L.ROOT, OUT = path.join(ROOT, 'docs', 'teach', 'neutral-queue.txt');
-const done = new Set(); if (fs.existsSync(OUT)) for (const l of fs.readFileSync(OUT, 'utf8').split('\n')) { const m = l.match(/^DONE (.+?) :: /); if (m) done.add(m[1]); }
+const done = new Set(); if (fs.existsSync(OUT)) for (const l of fs.readFileSync(OUT, 'utf8').split('\n')) { const m = l.match(/^DONE (.+? :: .*?) :: \[[^\]]*\] :: /); if (m) done.add(m[1]); }
 const tdir = path.join(ROOT, 'tests', 'engine'); const tests = fs.readdirSync(tdir).filter(f => /\.test\.js$/.test(f)).map(f => fs.readFileSync(path.join(tdir, f), 'utf8')).join('\n');
 // CT52: a card counts as played in a match only if its name appears in a test BODY (not just in the list of cards the scene loads: that list is cut out first)
-const ct51 = fs.readdirSync(tdir).filter(f => /^teach-ct5[123].*\.test\.js$/.test(f)).map(f => fs.readFileSync(path.join(tdir, f), 'utf8').replace(/require\('\.\/ct51-lib\.js'\)\(\[[\s\S]*?\]\);?/, '')).join('\n');          // a card named in a CT51 test is DONE (its neutral lines were played in a match there)
+const ct51 = fs.readdirSync(tdir).filter(f => /^(teach-ct5[123]|nl-|eng-|wk-|review|gaps8|robust9).*\.test\.js$/.test(f)).map(f => fs.readFileSync(path.join(tdir, f), 'utf8').replace(/require\('\.\/ct51-lib\.js'\)\(\[[\s\S]*?\]\);?/, '')).join('\n');          // a card named in a CT51 test is DONE (its neutral lines were played in a match there)
 const rows = new Map();
 for (const d of L.index().decks) for (const c of L.loadDeck(d)) {
   let an; try { an = G.analyze(Object.assign({ qty: 1 }, c), ['W', 'U', 'B', 'R', 'G']); } catch (e) { continue; } const a = an.a || an;

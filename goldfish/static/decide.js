@@ -168,6 +168,9 @@
     stealArt: ['gain control of which artifact?', 'Choose an artifact an opponent controls (none is allowed): you control it for as long as you control the Saga.'],
     vaultPlay: ['play which exiled card for free?', 'Choose one of the exiled cards to play without paying its mana cost (a land counts as your land drop). Choose none to play nothing.'],
     sonicWings: ['return which creature?', 'Choose a creature you control with the greatest mana value: it returns to its owner\'s hand.'],
+    rummageUpTo: ['discard up to two cards', 'You may discard up to two cards. If you do, you draw that many cards. Choose none, one or two.'],
+    tapReflex: ['tap which creature?', 'The Faeries are created. When you do, tap target creature an opponent controls: choose it.'],
+    kikiCopy: ['copy which creature?', 'Choose another nonlegendary creature you control: the token is a copy of it, except it has haste, and it is sacrificed at the beginning of the next end step.'],
     untapTargets: ['untap which permanent?', 'Choose the target(s) of the ability: each chosen permanent is untapped. Only legal targets are listed.'],
     tapCost: ['tap which permanents?', 'Choose the untapped permanents you tap as the cost of the ability.'],
     bounceCost: ['return which permanent to your hand?', 'Choose the permanent you control that returns to its owner\'s hand as the cost of the ability (a token ceases to exist).'],
@@ -244,6 +247,7 @@
     surveil: ['surveil: which cards stay on top?', 'Tap the cards that stay on top of your library, in the order you want them (the first one you tap is the top card). Every card you do not tap goes to {rest}. Tap none to put all of them there.'],
     putBack: ['put cards from your hand on top of your library', 'Choose {n} card(s) from your hand and tap them in the order they go on top of your library: the first one you tap is the top card, the one you draw next.'],
     bottom: ['put the rest on the bottom in any order', 'Tap the cards in the order they go on the bottom of your library: the first one you tap is the highest of them, the last one you tap is the very bottom card.'],
+    ontop: ['which card goes on top?', 'Tap the card that goes on top of your library, the one you draw next. The other one goes on the bottom of your library.'],
     take: ['choose the cards for your hand', 'Choose {n} of the cards you looked at to put into your hand. The rest go to {rest}.'],
     put: ['put which cards onto the battlefield?', 'Choose up to {n} of the cards you looked at to put onto the battlefield (none is allowed). The rest go to {rest}.'],
   };
