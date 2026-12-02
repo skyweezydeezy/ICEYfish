@@ -14715,7 +14715,7 @@
     for (const line of lines) {
       const mine = line.filter(sl => SLOT[sl](inst.card));
       if (!mine.length) continue;
-      const filled = sl => have.some(x => SLOT[sl](x.card)) || (sl === 'untapAll' && g.battlefield.some(p => p.imprinted && SLOT.untapAll(p.imprinted.card)));
+      const filled = sl => have.some(x => SLOT[sl](x.card)) || (sl === 'untapAll' && g.battlefield.some(p => p.card.a.scepter && p.imprinted && SLOT.untapAll(p.imprinted.card)));
       if (mine.every(filled)) continue;                                                                  // that half is already here
       const left = line.filter(sl => !mine.includes(sl) && !filled(sl)).length;
       const sc = left === 0 ? 1000 : left === 1 ? (CHASE[pol(g, 'comboChase')] ?? 60) : 0;
@@ -19354,7 +19354,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const amount = q => ((q.produce.per ? perAmount(g, q) : (q.produce.amount || 1)) + (kinnan ? 1 : 0) + (mon && q.produce.colors && q.produce.colors.size === 1 && q.produce.colors.has('C') ? 1 : 0)) * (trip ? 3 : 1);
     if (g.loopMana && g.loopMana.turn === g.turn) return g.loopMana.inf;          // a loop that already started this turn (Ulalek's copies)
     // B1: Isochron Scepter holding an untap-all-nonland instant
-    const scep = bf.find(q => q.imprinted && !q.tapped && q.imprinted.card.a.spellFx.some(f => f.type === 'untapAll' && f.what === 'nonland'));
+    const scep = bf.find(q => q.card.a.scepter && q.imprinted && !q.tapped && q.imprinted.card.a.spellFx.some(f => f.type === 'untapAll' && f.what === 'nonland'));
     if (scep && nonland.filter(q => q !== scep).reduce((s, q) => s + amount(q), 0) >= 3 && canPay({ generic: 2, pips: [], x: 0 }, allUnits(g))) return { how: `${scep.card.name} + ${scep.imprinted.card.name}`, colors: new Set(nonland.flatMap(q => [...(q.produce.colors || [])])), casts: true };
     // B1b: Isochron Scepter holding "untap all creatures you control": a creature untaps the Scepter, the copy untaps every creature, and the other creatures' mana (3 or more) pays for it
     { const sc2 = bf.find(q => q.imprinted && q.card.a.scepter && untapCreaturesCard(q.imprinted.card));

@@ -6,7 +6,7 @@ const HUM = 'All creatures lose all abilities and have base power and toughness 
 const PMT = 'Imprint — {X}, {T}: You may exile an instant or sorcery card with mana value X from your hand.\nAt the beginning of your upkeep, you may copy a card exiled with Panoptic Mirror. If you do, you may cast the copy without paying its mana cost.';
 L.db().byName.set('Humility', Object.assign({}, proto, { id: 'ct57-humility', name: 'Humility', mana_cost: '{2}{W}{W}', cmc: 4, colors: ['W'], color_identity: ['W'], type_line: 'Enchantment', oracle_text: HUM, front_oracle: HUM }));
 L.db().byName.set('Panoptic Mirror', Object.assign({}, proto, { id: 'ct57-mirror', name: 'Panoptic Mirror', mana_cost: '{5}', cmc: 5, colors: [], color_identity: [], type_line: 'Artifact', oracle_text: PMT, front_oracle: PMT }));
-const X = require('./ct51-lib.js')(['Humility', 'Panoptic Mirror', 'Lord of Atlantis', 'Merfolk Looter', 'Swiftfoot Boots', 'Bonesplitter', 'Rancor', 'Lightning Bolt', 'Brainstorm', 'Doom Blade', 'Counterspell', 'Dryad Arbor', 'Lightning Greaves', 'Time Warp', 'Pyrokinesis']);
+const X = require('./ct51-lib.js')(['Humility', 'Panoptic Mirror', 'Lord of Atlantis', 'Merfolk Looter', 'Swiftfoot Boots', 'Bonesplitter', 'Rancor', 'Lightning Bolt', 'Brainstorm', 'Doom Blade', 'Counterspell', 'Dryad Arbor', 'Lightning Greaves', 'Time Warp', 'Pyrokinesis', 'Dramatic Reversal']);
 const { G, D, check, inst, putOn, lands, T, duel, cast, by } = X;
 const O = { turns: 12, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true, layers: true };
 const kws = (g, p) => ['flying', 'vigilance', 'haste', 'islandwalk', 'trample', 'hexproof'].filter(k => G.hasKw(g, p, k)).join();
@@ -141,5 +141,9 @@ T('Humility: equipment that entered BEFORE Humility and was attached before it l
   const an = putOn(g, 'Serra Angel'), boots = putOn(g, 'Swiftfoot Boots'); equipTo(g, boots, an); check('before Humility: hexproof and haste', G.hasKw(g, an, 'hexproof') && G.hasKw(g, an, 'haste'));
   cast(g, 'Humility', true); check('Humility cast later: both are gone', !G.hasKw(g, an, 'hexproof') && !G.hasKw(g, an, 'haste'));
   const mf = putOn(g, 'Merfolk Looter'); G.useAbility(g, boots, 0); const to = g.battlefield.find(q => q.iid === boots.attachedTo); check('moved after Humility: the Boots\' ability applies again on the creature it was (re)attached to (new timestamp, CR 613.7e), which is still a 1/1', to && G.hasKw(g, to, 'hexproof') && G.hasKw(g, to, 'haste') && pt(g, to) === '1/1' && !G.hasKw(g, to, 'flying'), to && (to.card.name + ' ' + kws(g, to)));
+});
+T('Panoptic Mirror holding Dramatic Reversal is NOT an Isochron Scepter: no infinite-mana shortcut (Codex review)', () => {
+  const g = X.bare(); g.activeTurn = true; lands(g, 3, 'Island'); putOn(g, 'Sol Ring'); putOn(g, 'Mind Stone'); const m = putOn(g, 'Panoptic Mirror'); const dr = inst(g, 'Dramatic Reversal'); g.hand.push(dr); useImprint(g, m); m.tapped = false;
+  check('the Mirror has the card imprinted, yet infiniteMana reports nothing', m.imprinted === dr && !G.infiniteMana(g), JSON.stringify(G.infiniteMana(g)));
 });
 X.done();
