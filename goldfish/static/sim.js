@@ -8839,7 +8839,7 @@
       if (g.leori && g.leori.turn === g.turn && new RegExp('\\b' + g.leori.type + '\\b').test(String(source.card.type_line || '').split(' — ')[1] || '')) mine.push(['Leori', 1]);
     }
     if (info && !info.loyalty && r4CostMv(info.cost) >= 4 && (!(source.card.a && source.card.a.isLand))) {          // Dynaheir: the next ability this turn paid for with four or more mana
-      if (g.dynArm !== g.turn && fxValue(g, fx) >= 1.5) { const dq = g.battlefield.find(q => q.card.a.dynaheir && !q.tapped && !q.phased && !r4Sick(g, q) && q !== source); if (dq && !g.ask) { dq.tapped = true; g.dynArm = g.turn; ev.push({ type: 'note', text: `${dq.card.name}: tapped, the next ability paid for with four or more mana is copied`, source: dq }); } }
+      if (g.dynArm !== g.turn && fxValue(g, fx) >= 1.5) { const dq = g.battlefield.find(q => q.card.a.dynaheir && !q.tapped && !q.phased && !r4Sick(g, q) && q !== source); if (dq && (!g.ask || decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${dq.card.name}: tap it to copy ${source.card.name}'s ability?`, text: '{T}: when you next activate an ability by spending four or more mana to activate it, copy that ability.', yes: 'Tap Dynaheir, copy it', no: 'Do not copy', source: dq }) === 'yes')) { dq.tapped = true; g.dynArm = g.turn; ev.push({ type: 'note', text: `${dq.card.name}: tapped, the next ability paid for with four or more mana is copied`, source: dq }); } }
       if (g.dynArm === g.turn) { g.dynArm = null; mine.push(['Dynaheir', 1]); }
     }
     if (!mine.length) return;
@@ -17895,8 +17895,8 @@ g.actSeq = (g.actSeq || 0) + 1;
         const xv = xv0; if (X || ab.xZero) g.xValue = X;          // CT48: the X a cost chose (Aryel's Knights) stays for the effect and the stack object, then it is put back
         try {
           // T-127 stage 4 (CR 602.2): with the priority rule on, the cost is paid above and the effect goes on the stack as an activated ability; it resolves after the triggers the cost caused
-          if (g.opts.priority && !g.dry && actingHost(g)) { me.stacked = true; queueRun(g, p, ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), e => applyEffects(g, effFx, p, e, null), 'activated', lockAbilityFx(g, effFx, p, null, ev) || undefined); }
-          else applyEffects(g, effFx, p, ev, null);
+          if (g.opts.priority && !g.dry && actingHost(g)) { me.stacked = true; queueRun(g, p, ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), e => { applyEffects(g, effFx, p, e, null); abilityCopy(g, effFx, p, e, { cost: ab.cost }); }, 'activated', lockAbilityFx(g, effFx, p, null, ev) || undefined); }          // R4-06: a person's activated ability is copied too (Bracers, Gogo, Camera, Rings, Dynaheir)
+          else { applyEffects(g, effFx, p, ev, null); abilityCopy(g, effFx, p, ev, { cost: ab.cost }); }
         } finally { g.xValue = xv; }
       });
       me = out[out.length - 1]; me.decl = true;
