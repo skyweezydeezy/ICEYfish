@@ -2002,7 +2002,7 @@
         if (/^populate\. creatures you control gain indestructible until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'populate' }, { type: 'pumpAll', p: 0, t: 0, keywords: ['indestructible'] }); rec.status = 'ok'; continue; }          // Rootborn Defenses: the new token is a creature you control when they gain it
         if (/^target player mills three cards\. return all land cards from your graveyard to the battlefield tapped\.?$/i.test(line)) { a.spellFx.push({ type: 'mill', n: 3 }, { type: 'returnLands' }); rec.status = 'ok'; continue; }          // Will of the Sultai (the autopilot targets itself: the lands come from what it mills)
         if (/^create x 1\/1 black rat creature tokens with ["“]~ can't block\.["”] creatures you control gain haste until end of turn\.?$/i.test(line)) { a.spellFx.push(Object.assign(parseEffects('Create X 1/1 black Rat creature tokens.').fx[0], { cantBlock: true }), { type: 'pumpAll', p: 0, t: 0, keywords: ['haste'] }); rec.status = 'ok'; continue; }          // Song of Totentanz: haste for the Rats too
-        if (/^when you cast ~, copy it for each time you've cast your commander from the command zone this game\.?$/i.test(line)) { a.cmdrStorm = true; rec.status = 'ok'; continue; }          // Skull Storm
+        if (/^when you cast ~, copy it for each time you've cast your commander from the command zone this game\.?(?: you may choose new targets for the copies\.?)?$/i.test(line)) { a.cmdrStorm = true; rec.status = 'ok'; continue; }          // Skull Storm
         if (/^each opponent sacrifices a creature of their choice\. each opponent who can't loses half their life, rounded up\.?$/i.test(line)) { a.spellFx.push({ type: 'edict', halfIfNone: true }); rec.status = 'ok'; continue; }          // Skull Storm
         if (/^destroy two target nonblack creatures\. you lose 5 life\.?$/i.test(line)) { a.spellFx.push({ type: 'removal', how: 'destroy', what: 'creature', crimeT: 'nonblack creature', nonblack: true, needTargets: 2 }, { type: 'removal', how: 'destroy', what: 'creature', crimeT: 'nonblack creature', nonblack: true }, { type: 'loseLife', n: 5 }); rec.status = 'ok'; continue; }          // Reckless Spite: two different targets
         if (/^return target creature or land card from a graveyard to its owner's hand\. you gain 6 life\.?$/i.test(line)) { a.spellFx.push({ type: 'gyReturn', filter: 'creature|land' }, { type: 'gainLife', n: 6 }); rec.status = 'ok'; continue; }          // Pulse of Murasa (their graveyard never helps you: the best card of yours)
@@ -3916,7 +3916,7 @@
       if (/^~ deals x damage to each creature, where x is the number of creatures on the battlefield/i.test(line)) { a.spellFx.push({ type: 'chainReaction' }); rec.status = 'ok'; continue; }          // Chain Reaction
       if (/^if you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead/i.test(line)) { a.statics.counterDouble = true; rec.status = 'ok'; continue; }          // Innkeeper's Talent (level 3, counted from the start)
       if (/^permanents you control with counters on them have ward/i.test(line) || /^enchanted creature loses all abilities and is a green elk/i.test(line) || /^enchanted permanent is a colorless land/i.test(line) || /^exile x target creatures\. for each creature exiled this way, its controller creates a 2\/2/i.test(line) || /^whenever a card is put into an opponent's graveyard from anywhere/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }
-      if (/^copy target instant or sorcery spell(?:\.|, then return it to its owner's hand\.) you may choose new targets for the copy/i.test(line) && a.isInstantSorcery) { a.copyOne = { mv: 99 }; rec.status = 'ok'; continue; }          // Reverberate, Narset's Reversal, Flare of Duplication
+      if (/^copy target instant or sorcery spell(?:\.|, then return it to its owner's hand\.) you may choose new targets for the copy/i.test(line) && a.isInstantSorcery) { a.respondCopy = { low: true }; a.spellFx.push({ type: 'copyRespond', back: /return it to its owner's hand/i.test(line) }); rec.status = 'ok'; continue; }          // Reverberate, Narset's Reversal (the original goes back to its owner's hand), Flare of Duplication: cast in response to a spell, before it resolves
       { const tm = line.match(/^transmute ((?:\{[^}]+\})+)/i); if (tm) { a.transmute = { cost: parseCost(tm[1]) }; rec.status = 'ok'; continue; } }          // Muddle the Mixture
       if (/^return up to three target land cards from your graveyard to your hand/i.test(line)) { a.spellFx.push({ type: 'landsToHand', n: 3 }); rec.status = 'ok'; continue; }          // Life from the Loam
       if (/^dredge \d+/i.test(line)) { rec.status = 'partial'; rec.tag = 'approx'; continue; }          // dredge is never used
@@ -11895,7 +11895,7 @@
           const ps = g.pendingSpell, theirs = ps && !ps.gone && ps.caster !== g && ps.inst.card.a.isInstantSorcery;
           if (f.favor && theirs && !favorMode(g, ps, ev, source, 'copy')) break;
           if (theirs && (!f.favor || ps.favorMode === 'copy')) { ev.push({ type: 'note', text: `${source ? source.card.name : 'A copy'}: a copy of ${ps.inst.card.name} resolves for you`, source }); copySpell(g, ps.inst, ev, 1); }
-          else if (g.respondTo) copyAnySpell(g, g.respondTo, ev, 1, !!f.notLegend, source);          // rules batch 80: a permanent spell is copied too (Double Major)
+          else if (g.respondTo) { copyAnySpell(g, g.respondTo, ev, 1, !!f.notLegend, source); if (f.back && g.respondTo.card.a.isInstantSorcery) { g.respondTo.copyBack = true; ev.push({ type: 'note', text: `${g.respondTo.card.name} returns to its owner's hand instead of resolving`, source }); } }          // rules batch 80: a permanent spell is copied too (Double Major)
           break;
         }          // rules batch 80: a permanent spell is copied too (Double Major)
         case 'doppel': {          // rules batch 80: Doppelgang: X target permanents (the best of yours, not legendary), X token copies of each
@@ -14588,7 +14588,7 @@
     g.affNext = null;          // T-139: Saheeli's affinity was for this one spell
     if (g.willEmblem && a.isInstantSorcery && !g.dry) { ev.push({ type: 'note', text: `Emblem: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); }          // T-139 part 3: Will Kenrith -8
     if (inst.stormGrant != null) { const n = inst.stormGrant; inst.stormGrant = null; if (!(a.storm || (a.isInstantSorcery && (bfInfo(g).stormAll || g.stormEmblem))) && n > 0 && !g.dry) { ev.push({ type: 'note', text: `Storm: ${n} cop${n === 1 ? 'y' : 'ies'} of ${inst.card.name}` }); copySpell(g, inst, ev, n); } }
-    if (a.cmdrStorm && !g.dry) { const k = Object.values(g.cmdrCasts || {}).reduce((t, x) => t + x, 0); if (k > 0) { ev.push({ type: 'note', text: `${inst.card.name}: you have cast your commander from the command zone ${k} time${k === 1 ? '' : 's'}: ${k} cop${k === 1 ? 'y' : 'ies'}` }); copySpell(g, inst, ev, k); } }          // Skull Storm: when you cast it, a copy for each time you've cast your commander from the command zone this game
+    if (a.cmdrStorm && !g.dry) olRun(g, { card: inst.card }, ((inst.card.a.coverage || []).find(r => /copy it for each time you've cast your commander/i.test(r.text)) || {}).text, ev, () => { const k = Object.values(g.cmdrCasts || {}).reduce((t, x) => t + x, 0); if (k > 0) { ev.push({ type: 'note', text: `${inst.card.name}: you have cast your commander from the command zone ${k} time${k === 1 ? '' : 's'}: ${k} cop${k === 1 ? 'y' : 'ies'}` }); copySpell(g, inst, ev, k); } else ev.push({ type: 'note', text: `${inst.card.name}: your commander has not been cast from the command zone: no copies` }); });          // Skull Storm: when you cast it, a copy for each time you've cast your commander from the command zone this game
     if ((a.storm || (a.isInstantSorcery && (bfInfo(g).stormAll || g.stormEmblem))) && (g.spellsCast || 0) > 1) { ev.push({ type: 'note', text: `Storm: ${g.spellsCast - 1} cop${g.spellsCast === 2 ? 'y' : 'ies'} of ${inst.card.name}` }); copySpell(g, inst, ev, g.spellsCast - 1); }
     g.isCast = (g.isCast || 0) + 1;
     if (a.spellFx.length && a.castMv <= 4 && fxValue(g, a.spellFx) >= 2) {
@@ -14736,8 +14736,8 @@
         st.tapped = true; if (!canPay(sc, allUnits(g)) || pay(g, sc) == null) { st.tapped = false; continue; }
         ev.push({ type: 'note', text: `${st.card.name}: {7}, tap to copy ${inst.card.name}`, source: st }); copySpell(g, inst, ev, 1);
       }
-      if (!g.dry && !g.inRespond && a.isInstantSorcery && a.spellFx.length && !a.counter && !a.spellFx.some(f => f.type === 'copyRespond') && fxValue(g, a.spellFx) >= 4) for (const c of g.hand.slice()) {
-        const rc = c.card.a.respondCopy; if (!rc || rc.creatureSpell || c === inst) continue;
+      if (!g.dry && !g.inRespond && a.isInstantSorcery && a.spellFx.length && !a.counter && !a.spellFx.some(f => f.type === 'copyRespond') && fxValue(g, a.spellFx) >= 2) for (const c of g.hand.slice()) {
+        const rc = c.card.a.respondCopy; if (!rc || rc.creatureSpell || c === inst || (!rc.low && fxValue(g, a.spellFx) < 4)) continue;
         const base = effectiveCost(g, c), cost = { generic: base.generic + (rc.extra || 0), pips: base.pips, x: 0 };
         if (!canPay(cost, allUnits(g)) || pay(g, cost) == null) continue;
         ev.push({ type: 'note', text: `${c.card.name} is cast in response to copy ${inst.card.name}` });
@@ -14756,6 +14756,7 @@
         if (g.rnd() < 0.5) { ev.push({ type: 'note', text: `${kr.card.name}: flip won, ${inst.card.name} is copied`, source: kr }); copySpell(g, inst, ev, 1); }
         else { flipLost = true; ev.push({ type: 'note', text: `${kr.card.name}: flip lost, ${inst.card.name} returns to your hand`, source: kr }); }
       }
+      if (inst.copyBack) { inst.copyBack = false; flipLost = true; }          // Narset's Reversal: the original goes back to its owner's hand instead of resolving
       if (flipLost) inst.buybackPaid = true; else
       { const lk = PENDING.get(inst), was = LOCKS.get(g); if (lk) { PENDING.delete(inst); LOCKS.set(g, lk); } try { const sfx = inst.overloaded ? a.overload.fx : willModes(g, inst) || a.spellFx; if (inst.crimed) { g._crimedFx = sfx; inst.crimed = false; } try { g._spellInst = inst; applyEffects(g, sfx, null, ev, null); } finally { g._crimedFx = null; g._spellInst = null; inst.castYardNow = false; } } finally { if (lk) { if (was) LOCKS.set(g, was); else LOCKS.delete(g); } } }
       const seventh = !g.dry && !inst.exileInstead && !inst.foreign && g.killTurn == null && !matchOver(g) && a.spellFx.some(f => f.cond && f.cond.kind === 'secondCast');          // Approach of the Second Sun, first cast: it goes into the library seventh from the top
