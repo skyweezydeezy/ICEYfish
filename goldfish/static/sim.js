@@ -20131,7 +20131,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const ev = [];
     if (g.combatPre !== g.turn) { combatStart(g, ev); crewVehicles(g, ev); g.combatPre = g.turn; }          // the beginning of combat (its triggers, crewing) happens once, even if the attack is looked at twice
     let attackers = g.battlefield.filter(p => canAttack(g, p));
-    if (g.opp) { attackers = chooseAttackers(g, attackers); pwAssign(g, attackers, ev); }          // R4-05: the planeswalker each attacker goes at, for the defender's block sheet
+    if (g.opp) { attackers = chooseAttackers(g, attackers); pwAssign(g, attackers, ev, true); }          // R4-05: the planeswalker each attacker goes at, for the defender's block sheet
     return { attackers, ev };
   }
   // The beginning of combat on a turn with no attack: its triggers still resolve (Hakbal's Merfolk explore), but nothing is paid for or
@@ -21552,13 +21552,13 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // ---- R4-05: attacking planeswalkers. An attacker's `attackPw` is the planeswalker (a permanent of the defender, g.opp) it attacks instead of the player.
   // The autopilot sends attackers at a planeswalker only when the blocks it expects leave enough power to kill it, the player is not in range of
-  // lethal, and the race is not close (the player cannot die within two such attacks); a seated attacker still attacks the player only.
+  // lethal, and the race is not close (the player cannot die within two such attacks); a seated attacker is asked once per planeswalker, default = the autopilot's attack.
   const pwPool = d => d.battlefield.filter(q => q.card.a.isPlaneswalker && !q.asLand && !q.phased && (q.loyalty || 0) > 0 && targetable(d, q));
   const pwPower = (g, a) => Math.max(0, powerOf(g, a)) * (hasKw(g, a, 'double strike') ? 2 : 1);
   const tableHasPw = d => d.battlefield.some(q => q.card.a.isPlaneswalker);
-  function pwAssign(g, attackers, ev) {
+  function pwAssign(g, attackers, ev, quiet) {
     for (const q of g.battlefield) if (q.attackPw != null) q.attackPw = null;
-    const d = g.opp; if (!d || g.dry || g.ask || g.controlledBy || !attackers.length || !tableHasPw(d)) return;
+    const d = g.opp; if (!d || g.dry || g.controlledBy || !attackers.length || !tableHasPw(d) || (g.ask && quiet)) return;
     const pws = pwPool(d); if (!pws.length) return;
     const blocks = chooseBlocks(d, g, attackers);
     const free = attackers.filter(a => !blocks.has(a) && !a.noDmgBy && pwPower(g, a) > 0 && !hasKw(g, a, 'infect')).sort((x, y) => pwPower(g, y) - pwPower(g, x));
@@ -21569,6 +21569,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       for (const a of free) { if (sum >= L) break; set.push(a); sum += pwPower(g, a); }
       if (sum < L) continue;                                  // it could not be killed: leave it alone
       for (const a of set.slice().reverse()) if (sum - pwPower(g, a) >= L) { set.splice(set.indexOf(a), 1); sum -= pwPower(g, a); }
+      if (g.ask && !askUse(g, `Attack ${w.card.name.split(' // ')[0]} (${L} loyalty) with ${set.map(a => a.card.name).join(', ')}`, 'Attack a planeswalker instead of the player ("Not now" sends everything at the player)', null, null)) continue;          // a seated person is asked once per planeswalker; the default is the autopilot attack
       set.forEach(a => { a.attackPw = w.iid; free.splice(free.indexOf(a), 1); });
     }
   }

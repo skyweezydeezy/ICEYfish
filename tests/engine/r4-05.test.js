@@ -47,8 +47,10 @@ T('A conservative: a close race (life <= 2 x the open power) -> all at the playe
 T('A conservative: blockers that stop the attack leave nothing to kill the planeswalker -> nothing is diverted', () => {
   const sc = duel(), s = scene(sc.b, sc.g); put(sc.g, 'Baneslayer Angel'); put(sc.g, 'Baneslayer Angel'); G.combat(sc.b, []); assert.equal(s.jace.loyalty, 3);
 });
-T('A a seated attacker (a person) still attacks the player only; a goldfish has no planeswalker to attack', () => {
-  const sc = duel(), s = scene(sc.b, sc.g); D.seat(sc.b); sc.b.ask = () => 'auto'; try { G.combat(sc.b, []); } finally { delete sc.b.ask; } assert.equal(s.jace.loyalty, 3);
+T('A a seated attacker (a person) is asked once per planeswalker (default == the autopilot: Jace dies); declining sends everything at the player; a goldfish has no planeswalker to attack', () => {
+  const sc = duel(), s = scene(sc.b, sc.g); D.seat(sc.b); const qs = []; D.resolveSync(sc.games, 1, gs => G.combat(gs[1], []), q => { qs.push(q); return 'auto'; });
+  assert(qs.some(q => q.kind === 'protect' && /^Attack Jace Beleren \(3 loyalty\) with Serra Angel/.test(q.options[0].name)), 'the question: ' + qs.map(q => q.kind + ':' + q.options)); assert(!sc.g.battlefield.includes(s.jace)); assert.equal(sc.g.life, 36);
+  const sc2 = duel(), s2 = scene(sc2.b, sc2.g); D.seat(sc2.b); D.resolveSync(sc2.games, 1, gs => G.combat(gs[1], []), q => (q.kind === 'protect' && /^Attack Jace/.test(q.options[0].name) ? 'none' : 'auto')); assert.equal(s2.jace.loyalty, 3, 'declined'); assert.equal(sc2.g.life, 32, 'both Angels at the player');
   const gf = goldfish(); put(gf.g, 'Serra Angel'); G.combat(gf.g, []);
 });
 
