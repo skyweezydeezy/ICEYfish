@@ -1170,6 +1170,9 @@
     if ((m = line.match(/^whenever you cast your first ([a-z]+) creature spell each turn, that creature enters with an additional \+1\/\+1 counter on it for each dog and\/or wolf you control\.?$/i))) { a.f3FirstCast = { filter: m[1].toLowerCase(), n: 'DOGWOLF' }; rec.status = 'ok'; return true; }          // Torgal, A Fine Hound
     if (/^whenever you cast a creature spell, that creature enters with x additional \+1\/\+1 counters on it, where x is the number of ingredient counters on ~\.?$/i.test(line)) { a.f3CastCtr = { counter: 'ingredient' }; rec.status = 'ok'; return true; }          // Communal Brewing
     if ((m = line.match(/^as long as ~ is in your graveyard, each ([a-z]+) creature you control enters with an additional \+1\/\+1 counter on it\.?$/i))) { a.f3YardEnter = { filter: m[1].toLowerCase() }; rec.status = 'ok'; return true; }          // Dearly Departed
+    if (/^at the beginning of combat on your turn, each player rolls a d20\. if one or more opponents had the highest result, ~ can't attack those players or planeswalkers they control this combat\.?$/i.test(line)) { a.chaosDragon = true; rec.status = 'ok'; return true; }          // R7-01: Chaos Dragon (the roll is combatStart's chaosRoll)
+    if (/^whenever an opponent attacks, if they attacked you and\/or a planeswalker you control, draw a card\.?$/i.test(line)) { a.everWatch = true; rec.status = 'ok'; return true; }          // R7-01: Ever-Watching Threshold
+    if (/^whenever one or more creatures attack one of your opponents or a planeswalker they control, those creatures gain menace until end of turn\.?$/i.test(line)) { a.frontierMenace = true; rec.status = 'ok'; return true; }          // R7-01: Frontier Warmonger
     // Tidus, Yuna's Guardian: two targets in one trigger (any kind of counter), and Cheer (creatures with counters dealt combat damage: draw and proliferate, once each turn)
     if (/^at the beginning of combat on your turn, you may move a counter from target creature you control onto a second target creature you control\.?$/i.test(line)) { TRG(['combat'], [{ type: 'moveCounter2' }]); return true; }
     if (/^(?:cheer — )?whenever one or more creatures you control with counters on them deal combat damage to a player, you may draw a card and proliferate\. do this only once each turn\.?$/i.test(line)) { TRG(['combatDamage'], [{ type: 'mayDo', what: 'Draw and proliferate', why: 'draw a card and proliferate', then: [{ type: 'draw', n: 1 }, { type: 'proliferate' }] }], { who: 'one or more creatures you control', withCounters: true }); return true; }
@@ -2308,7 +2311,7 @@
         if (/^whenever you discard one or more cards, put that many \+1\/\+1 counters on ~\.?$/i.test(line)) { TR(['discard'], [{ type: 'counters', kind: '+1/+1', n: 1, scope: 'self', other: false, excl: false, types: [] }], { filter: '' }); continue; }          // Marauding Mako: one for each card discarded
         if (/^whenever you discard one or more cards, target creature gets \+2\/\+0 until end of turn for each card discarded this way\.(?: whenever that creature deals combat damage to a player this turn, you draw a card\.?)?$/i.test(line)) { TR(['discard'], [{ type: 'pumpOne', self: false, p: 2, t: 0, keywords: [] }], { filter: '' }, 'partial'); continue; }          // Captain Howler, Sea Scourge: +2/+0 for each card discarded (the card draw is not kept)
         if (/^• abzan — at the beginning of your end step, put a \+1\/\+1 counter on each creature you control\.?$/i.test(line)) { TR(['end'], [{ type: 'counters', kind: '+1/+1', n: 1, scope: 'each', other: false, excl: false, types: [] }], null, 'partial'); continue; }          // Barrensteppe Siege: always Abzan
-        if (/^whenever equipped creature attacks, it deals damage equal to its power to the player or planeswalker it's attacking\.?$/i.test(line)) { TR(['equippedAttack'], [{ type: 'damage', n: 'SUBJPOWER', seat: 'opp' }]); continue; }          // Mage Slayer
+        if (/^whenever equipped creature attacks, it deals damage equal to its power to the player or planeswalker it's attacking\.?$/i.test(line)) { TR(['equippedAttack'], [{ type: 'damage', n: 'SUBJPOWER', seat: 'opp', atkTarget: true }]); continue; }          // Mage Slayer (R7-01: at the player OR the planeswalker it attacks; nothing for a battle)
         if (/^(?:any player may cast (?:sliver )?spells as though they had flash|\{t\}: target creature loses all creature types until end of turn|~ attacks or blocks each combat if able)\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }          // Tidal Barracuda, Quick Sliver, Amoeboid Changeling, Khârn (it attacks anyway)
         if (/^(?:\{1\}\{r\}, sacrifice ~: it deals damage equal to the number of creatures you control to target creature|whenever a land an opponent controls enters, that player loses 1 life\. put a \+1\/\+1 counter on ~|whenever a creature you don't control dies, return it to the battlefield under your control .+|whenever equipped creature is dealt damage, it deals damage equal to its power to target player or planeswalker|whenever ~ blocks a creature, that creature doesn't untap during its controller's next untap step|whenever ~ deals combat damage to a creature, put a -1\/-1 counter on that creature|whenever you put one or more -1\/-1 counters on a creature, each opponent loses 1 life and you gain 1 life|whenever ~ becomes blocked, untap up to three lands you control|sliver creatures you control have "whenever ~ is dealt damage, .+"|until end of turn, each creature target player controls loses all abilities .+|when you lose control of ~, draw two cards|damage isn't removed from ~ during cleanup steps|all damage that would be dealt to you and other permanents you control is dealt to ~ instead|as long as ~ is attacking, it gets \+x\/\+0, where x is the number of lands defending player controls)\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Stadium Headliner, Nightshade Harvester, Grave Betrayal, Fiendlash, Wall of Frost, Obelisk Spider, Azusa's Many Journeys, Spiteful Sliver, Polymorphist's Jest, Khârn, Ancient Adamantoise, Elturel Survivors
       }
@@ -5129,6 +5132,7 @@
         if (/^creatures you control can't attack\.?$/i.test(line)) { a.noAttack = true; rec.status = 'ok'; continue; }          // Glacial Chasm: your creatures stay home in any game
         if ((cm = line.match(/^other ([a-z]+) creatures you control attack each combat if able/i))) { a.forceAttack = cm[1].toLowerCase(); MIR(); continue; }          // Goblin Rabblemaster
         if (/^~ attacks each combat if able, can't be sacrificed, and can't attack its owner\.?$/i.test(line)) { a.mustAttack = true; a.cantSac = true; a.noAttackOwner = true; MIR(); continue; }          // ENG-COMBAT2 + ENG-SAC3 (merged in BUNDLE307, cantSac added): Alexios, Deimos of Kosmos (it can't attack its owner: owner is p.owner when another player controls it)
+        if (/^at the beginning of combat on your turn, each player rolls a d20\. if one or more opponents had the highest result, ~ can't attack those players or planeswalkers they control this combat\.?$/i.test(line)) { a.chaosDragon = true; rec.status = 'ok'; continue; }          // R7-01: Chaos Dragon
         if (/^~ attacks each combat if able\.?$/i.test(line)) { a.mustAttack = true; MIR(); continue; }
         if (/^~ has first strike during your turn/i.test(line)) { a.fsOwnTurn = true; MIR(); continue; }          // Razorkin Needlehead
         if ((cm = line.match(/^whenever ~ becomes blocked, it gets \+(\d+)\/\+(\d+) until end of turn/i))) { a.blockedPump = { p: +cm[1], t: +cm[2] }; MIR(); continue; }          // Ichorclaw Myr
@@ -5407,6 +5411,8 @@
     a.isArtifact = /\bArtifact\b/.test(tl);
     a.isEnchantment = /\bEnchantment\b/.test(tl);
     a.isPlaneswalker = /\bPlaneswalker\b/.test(tl);
+    a.isBattle = /\bBattle\b/.test(tl.split('//')[0]);          // R7-01: a Battle (Siege): enters with defense counters and a protector
+    if (a.isBattle) a.defense = card.defense != null && +card.defense > 0 ? +card.defense : (BATTLE_DEFENSE[String(card.name || '').split(' // ')[0].toLowerCase()] || 3);
     a.isLegendary = /\bLegendary\b/.test(tl);
     a.isInstantSorcery = /\b(Instant|Sorcery)\b/.test(tl);
     a.isAura = /\bAura\b/.test(tl);
@@ -8167,6 +8173,7 @@
     flushLeaves(g, ev);
   }
   // Doubling Season: counters are doubled once per copy on the battlefield
+  const BATTLE_DEFENSE = { 'invasion of zendikar': 3, 'invasion of ikoria': 5 };          // R7-01: printed defense when the set data carries none
   function counterMult(g) {
     return Math.pow(2, bfInfo(g).cm);
   }
@@ -8957,6 +8964,7 @@
     if (inst.revealed) { if (ev) ev.push({ type: 'note', text: `${inst.card.name}: revealed ${inst.revealed.card.name} from hand, enters untapped`, source: perm }); inst.revealed = null; }          // Snarls and the Bosk land: the reveal is shown
     const a = inst.card.a;
     if (a.isPlaneswalker) pwEnterExplain(g, perm, ev);
+    if (a.isBattle) battleEnter(g, perm, ev);          // R7-01
     if (a.isPlaneswalker && !g.dry && tableHas(g, 'r404BeaconMove')) r404BeaconMove(g, perm, ev);          // R4-04: Gatewatch Beacon          // T-151: its printed loyalty and what changed it
     if (!g.dry) { const yo = inst._yardOut, castYard = !!(inst.fbCast || inst.escaping || inst.retracing || inst.breaching); if (castYard) perm.castYard = true; else if (yo && yo.seq === ((g.match || g).seq || 0) && yo.act === (g.actSeq || 0)) perm.fromYard = true; }          // rules batch 82
     if (!g.dry && (layersOn(g) ? (a.starfield || a.marchMachines || a.statics.opal || a.statics.bello || ((tableHas(g, 'statics.opal') || tableHas(g, 'statics.bello')) && (a.isArtifact || a.isEnchantment) && tableSides(g).some(sd => sd.battlefield.some(q => q.card.a.statics.opal || q.card.a.statics.bello))) || (a.isArtifact && tableSides(g).some(sd => sd.battlefield.some(q => q.card.a.marchMachines))) || (a.isEnchantment && (tableHas(g, 'starfield') && g.battlefield.some(q => q.card.a.starfield)))) : (a.starfield || a.marchMachines || (a.isArtifact && g.battlefield.some(q => q.card.a.marchMachines)) || (a.isEnchantment && (tableHas(g, 'starfield') && g.battlefield.some(q => q.card.a.starfield)))))) starfieldSync(g);          // Starfield of Nyx (T-146 part B: Opalescence, Bello and every player's permanents when layers are on)
@@ -10666,6 +10674,14 @@
           break;
         }
         case 'damage': {
+          if (f.atkTarget && subject && subject.atkSnap) {          // R7-01: Mage Slayer: the planeswalker (or player) the creature attacks takes it; a battle is neither: nothing
+            const sn = subject.atkSnap, d0 = sn.def || g.opp;
+            if (sn.bt != null) break;
+            if (sn.pw != null) { const w = d0 && d0.battlefield.find(q => q.iid === sn.pw);
+              if (w && n > 0) { w.loyalty = Math.max(0, (w.loyalty || 0) - n); touch(d0); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${w.card.name} (${w.loyalty} loyalty left)`, source }); if (w.loyalty <= 0 && d0.battlefield.includes(w)) { leavePerm(d0, w, ev, 'graveyard'); flushLeaves(d0, ev); } }
+              break; }
+            if (d0 && d0 !== g.opp && g.opp) { podFocusSwap(g, d0, () => applyEffectsRaw(g, [Object.assign({}, f, { atkTarget: false })], source, ev, subject)); break; }
+          }
           if (f.chain && g.opp && !g.dry && !lockRec) { chainBurn(g, f, source, ev, 0, g); break; }          // Chain Lightning (Teach #248): the damage first, then its victim's controller may pay {R}{R} to copy it
           if (g.opp && f.multi && n >= 3 && n < g.opp.life) {                                           // Comet Storm: each {1} kicker adds a creature that also takes X
             let bk = { k: 0, gain: 0 };
@@ -21514,6 +21530,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
 
   function canAttack(g, p) {
+    if (p.cantAtk && p.cantAtkSeq === turnSeq(g) && g.opp && otherPlayers(g).every(o => p.cantAtk.has(o.pid))) return false;          // R7-01 Chaos Dragon: every opponent rolled highest
     if (!isCreaturePerm(p) || p.tapped || (p.card.a.defender && p.defOk !== g.turn && !bfInfo(g).defendersAttack && !(p.card.a.sentinels && g.opp && g.opp.battlefield.some(q => q.attackedTurn === g.opp.turn)))) return false;
     if (bfInfo(g).noAttack) return false;          // Glacial Chasm
     if (p.card.a.maxSpeedOnly && (g.speed || 0) < 4) return false;          // Hazoret, Godseeker: not without max speed
@@ -21563,7 +21580,25 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (oz.other) { const o2 = oz.other; oz.other = {}; for (const kk of Object.keys(o2)) if (o2[kk] > 0) addCounters(g, t, kk, o2[kk], ev, oz); }
       ev.push({ type: 'note', text: `${oz.card.name}: its counters move onto ${t.card.name}`, source: oz });
     }
+    if (!g.dry && g.opp && tableHas(g, 'chaosDragon')) for (const q of g.battlefield.slice()) if (q.card.a.chaosDragon && !q.phased && isCreaturePerm(q)) chaosRoll(g, q, ev);          // R7-01
     eachTrigger(g, 'combat', ev);
+  }
+  // R7-01: Chaos Dragon: each player rolls a d20; the opponents who rolled the highest result can't be attacked by it this combat (q.cantAtk = their pids, for this turn)
+  function chaosRoll(g, q, ev) {
+    const rolls = [[g, rollDice(g, 20, 1, ev, q, true)]].concat(otherPlayers(g).map(o => [o, rollDice(o, 20, 1, [], q, true)])), hi = Math.max(...rolls.map(r => r[1]));
+    const locked = rolls.filter(r => r[0] !== g && r[1] === hi).map(r => r[0]);
+    q.cantAtk = new Set(locked.map(o => o.pid)); q.cantAtkSeq = turnSeq(g);
+    ev.push({ type: 'note', text: `${q.card.name}: ${rolls.map(r => (r[0] === g ? 'you' : plName(g, r[0])) + ' ' + r[1]).join(', ')}` + (locked.length ? `; it can't attack ${locked.map(o => plName(g, o)).join(', ')} or their planeswalkers this combat` : '; no opponent rolled highest'), source: q });
+  }
+  const chaosLocked = (g, p, o) => !!(o && p.cantAtk && p.cantAtkSeq === turnSeq(g) && p.cantAtk.has(o.pid));
+  // an attacker sent at a player its Chaos Dragon roll forbids goes at the open opponent with the least life instead (planeswalker / battle attacks on that player are dropped)
+  function chaosFix(g, attackers) {
+    for (const a of attackers) {
+      if (!a.cantAtk || a.cantAtkSeq !== turnSeq(g)) continue;
+      const cur = atkDef(g, a); if (!chaosLocked(g, a, cur)) continue;
+      const o = otherPlayers(g).filter(x => !x.dead && !chaosLocked(g, a, x)).sort((x, y) => x.life - y.life)[0]; a.attackPw = null; a.attackBt = null; a.attackBtPid = null;
+      if (o && o !== g.opp) a.attackTo = o.pid; else a.attackTo = null;
+    }
   }
   // Sneak: during combat, return an unblocked attacker to your hand to cast the spell for its sneak cost; its tokens enter attacking (and unblocked)
   const ninjutsuOf = (g, c) => c.card.a.ninjutsu || (c.card.a.isCreature && g.hand.includes(c) && tableHas(g, 'statics.ninjutsuGrant') ? (g.battlefield.map(q => q.card.a.statics.ninjutsuGrant).find(Boolean) || null) : null);          // TC4 Satoru Umezawa: each creature card in your hand has ninjutsu
@@ -21659,6 +21694,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (g.ask && isPod(g)) podSeat(g, attackers, ev);          // R5-04b: the seated person's choice per attacker (fills g.podAssign)
       podSplit(g, attackers, ev);          // R5-04a: pod attackers split across opponents
       pwAssign(g, attackers, ev);          // R4-05: planeswalker attacks
+      btAssign(g, attackers, ev);          // R7-01: battle attacks
+      chaosFix(g, attackers);          // R7-01: Chaos Dragon
       ev.push({ type: 'declare', attackers, pws: attackers.filter(x => x.attackPw != null && g.opp).map(x => ({ attacker: x, pw: g.opp.battlefield.find(q => q.iid === x.attackPw) })).filter(x => x.pw) });
       if (g.opp && attackers.some(x => x.attackTo != null && x.attackPw != null)) ev[ev.length - 1].pws = attackers.filter(x => x.attackPw != null).map(x => { const o = x.attackTo != null ? g.match.players.find(q => q.pid === x.attackTo) : g.opp; return { attacker: x, pw: o && o.battlefield.find(q => q.iid === x.attackPw), pid: o ? o.pid : null }; }).filter(x => x.pw);          // R5-04b: the declare event lists the walkers of every defender, not only the faced one
       recordAttack(g, attackers, ev);          // who attacked whom (Faramir, Prince of Ithilien)
@@ -21719,7 +21756,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       }
       { const me = (tableHas(g, 'mirrorEntity') ? g.battlefield.find(q => q.card.a.mirrorEntity) : undefined); if (me && attackers.length >= 2) { const X = allUnits(g).length; const gain = attackers.reduce((t, x) => t + Math.max(0, X - powerOf(g, x)), 0); if (X >= 3 && gain >= X && pay(g, { generic: X, pips: [], x: 0 }) != null) { g.battlefield.forEach(x => { if (isCreaturePerm(x)) { x.eotP = (x.eotP || 0) + X - powerOf(g, x); x.eotT = (x.eotT || 0) + X - toughnessOf(g, x); } }); ev.push({ type: 'note', text: `Mirror Entity: creatures are ${X}/${X}`, source: me }); } } }
       { const sh = (tableHas(g, 'dsGive') ? g.battlefield.find(q => q.card.a.dsGive && !q.tapped) : undefined); if (sh && attackers.length) { const t = attackers.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (powerOf(g, t) >= 3 && !hasKw(g, t, 'double strike') && canPay(sh.card.a.dsGive.cost, allUnits(g).filter(u => u.src !== sh))) { sh.tapped = true; pay(g, sh.card.a.dsGive.cost); grantKw(g, t, ['double strike']); ev.push({ type: 'note', text: `${sh.card.name}: ${t.card.name} gains double strike`, source: sh }); } } }          // Sunhome
-      for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('equippedAttack')) { const eq = attackers.find(x => x.iid === q.attachedTo); if (eq && !(t.alone && attackers.length !== 1)) fire(g, t, q, ev, eq); }          // Sword of the Animist
+      for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('equippedAttack')) { const eq = attackers.find(x => x.iid === q.attachedTo); if (eq && !(t.alone && attackers.length !== 1)) { if (t.fx.some(f => f.atkTarget)) eq.atkSnap = { pw: eq.attackPw, bt: eq.attackBt, def: atkDef(g, eq) }; fire(g, t, q, ev, eq); } }          // R7-01: Mage Slayer remembers whom it attacks (the trigger resolves after combat is declared)          // Sword of the Animist
       { const wr = (tableHas(g, 'wolfRun') ? g.battlefield.find(q => q.card.a.wolfRun && !q.tapped) : undefined); if (wr && attackers.length) { const units = allUnits(g).length; const X = units - 3; if (X >= 2 && canPay({ generic: X, pips: [['R'], ['G']], x: 0 }, allUnits(g).filter(u => u.src !== wr))) { wr.tapped = true; pay(g, { generic: X, pips: [['R'], ['G']], x: 0 }); const t = attackers.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; t.eotP = (t.eotP || 0) + X; grantKw(g, t, ['trample']); ev.push({ type: 'note', text: `Kessig Wolf Run: ${t.card.name} gets +${X}/+0 and trample`, source: wr }); } } }
       for (const q of (tableHas(g, 'teamPump') ? g.battlefield.slice() : NONE)) { const tp = q.card.a.teamPump; if (!tp) continue; const tg = attackers.filter(x => !tp.filter || matchesFilter(x.card, tp.filter)); if (tg.length >= 2 && !(tp.tap && q.tapped)) for (let k = 0; k < (tp.tap ? 1 : 6) && canPay(tp.cost, allUnits(g).filter(u => u.src !== q || !tp.tap)); k++) { if (tp.tap) q.tapped = true; pay(g, tp.cost); tg.forEach(x => { x.eotP = (x.eotP || 0) + tp.p; x.eotT = (x.eotT || 0) + tp.t; if (tp.kws && tp.kws.length) grantKw(g, x, [...tp.kws]); }); } }          // Purphoros: pump the team with spare mana
       if (!g.opp) for (const q of g.battlefield.slice()) { const ap = q.card.a.auraPump; const t = ap && q.attachedTo != null && attackers.find(x => x.iid === q.attachedTo); if (!t) continue;          // Pemmin's Aura: +1/-1 down to toughness 1
@@ -21837,7 +21874,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (podOpen) break;          // a pass left combat early (every attacker answered): the same exit as before
       priorityRound(g, 'damage', ev);
       if (vsLifelink > 0 && !matchOver(g)) gainLife(g, vsLifelink, ev, null);
-      attackers.forEach(p => { p.attacking = false; p.attackPw = null; });          // R5-04a
+      attackers.forEach(p => { p.attacking = false; p.attackPw = null; p.attackBt = null; p.attackBtPid = null; });          // R5-04a
       attackers.forEach(p => { p.attackTo = null; });
       for (const p of attackers) if (p.exileEoc && g.battlefield.includes(p)) leavePerm(g, p, ev, 'exile');
       for (const p of attackers) if (p.convertEoc && g.battlefield.includes(p)) { p.convertEoc = false; transformPerm(g, p, ev, true); }          // Slicer: converted at end of combat
@@ -23065,8 +23102,16 @@ g.actSeq = (g.actSeq || 0) + 1;
   function recordAttack(g, attackers, evA) {
     if (g.dry || !attackers.length) return;
     const m = g.match || g, sq = turnSeq(g), rec = m.attackedByTurn || (m.attackedByTurn = {}), me = g.pid == null ? 0 : g.pid, to = g.opp && g.opp.pid != null ? g.opp.pid : -1;
-    if (!attackers.every(x => x.attackPw != null)) (rec[sq] || (rec[sq] = [])).push([me, to]);          // R4-05: an attack on a planeswalker only is not an attack on the player
+    if (!attackers.every(x => x.attackPw != null || x.attackBt != null)) (rec[sq] || (rec[sq] = [])).push([me, to]);          // R4-05: an attack on a planeswalker only is not an attack on the player
     { if (!g.dry) for (const x of attackers) { const df = atkDef(g, x); if (!df || !tableHas(df, 'attacksYouW')) continue; for (const q of df.battlefield.slice()) { if (q.phased || !q.card.a.attacksYouW) continue; for (const t of q.card.a.triggers) if (t.kinds.includes('attacksYou')) fire(df, t, q, evA || [], x); } } }          // FAM-3: "whenever a creature attacks you": the defender's watchers, once per attacker
+    if (!g.dry && g.opp) for (const grp of podGroups(g, attackers)) {          // R7-01: Ever-Watching Threshold: its controller draws when an opponent attacks them (or their planeswalker, or their battle)
+      if (tableHas(grp.def, 'everWatch')) for (const q of grp.def.battlefield.filter(x => x.card.a.everWatch && !x.phased)) if (grp.def.library.length) { draw(grp.def, 1, evA || []); (evA || []).push({ type: 'note', text: `${q.card.name}: ${plName(g, grp.def)} draws a card (attacked)`, source: q }); }
+    }
+    if (!g.dry && g.opp && tableHas(g, 'frontierMenace')) for (const h of [g].concat(otherPlayers(g))) {          // R7-01: Frontier Warmonger: creatures attacking one of its controller's opponents (or their walker) gain menace
+      const w = h.battlefield.find(q => q.card.a.frontierMenace && !q.phased); if (!w) continue;
+      const hit = attackers.filter(x => atkDef(g, x) !== h); if (!hit.length) continue;
+      hit.forEach(x => grantKw(g, x, ['menace'])); (evA || []).push({ type: 'note', text: `${w.card.name}: ${hit.map(x => x.card.name).join(', ')} gain${hit.length === 1 ? 's' : ''} menace`, source: w });
+    }
     if (!g.dry && g.opp) for (const grp of podGroups(g, attackers)) if (tableHas(grp.def, 'pwDragonPing')) pwDragonPing(g, grp.def, grp.list, evA || []);          // R4-05: Sarkhan the Masterless
     for (const pid of new Set(attackers.filter(x => x.attackTo != null && x.attackPw == null).map(x => x.attackTo))) if (pid !== to) (rec[sq] || (rec[sq] = [])).push([me, pid]);          // R5-04a: each other player attacked
     for (const k of Object.keys(rec)) if (k < sq - 12) delete rec[k];
@@ -23105,9 +23150,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     try { return fn(); } finally { g.opp = g0; o.opp = o0; }
   }
   function podSplit(g, attackers, ev, quiet) {
-    for (const q of g.battlefield) if (q.attackTo != null) { q.attackTo = null; q.attackPw = null; }
+    for (const q of g.battlefield) { if (q.attackTo != null) { q.attackTo = null; q.attackPw = null; } q.attackBt = null; q.attackBtPid = null; }
     if (g.podAssign && isPod(g) && g.opp) {          // a chosen assignment (R5-04b, the seated person): { [attacker iid]: { to: pid of the player, pw: iid of that player's planeswalker or null } }
       for (const q of attackers) { const c = g.podAssign[q.iid]; if (c && (c.to == null || c.to === g.opp.pid)) { q.attackPw = c.pw != null && g.opp.battlefield.some(w => w.iid === c.pw && w.card.a.isPlaneswalker) ? c.pw : null; continue; } if (!c || c.to == null) continue; const o = g.match.players.find(x => x.pid === c.to && !x.dead && x !== g); if (!o) continue; q.attackTo = o.pid; if (c.pw != null && o.battlefield.some(w => w.iid === c.pw && w.card.a.isPlaneswalker)) q.attackPw = c.pw; }
+      for (const q of attackers) { const c = g.podAssign[q.iid]; if (c && c.bt && q.attackPw == null) btSet(g, q, c.bt, q.attackTo != null ? g.match.players.find(x => x.pid === q.attackTo) : g.opp); }
       return;
     }
     if (!isPod(g) || g.dry || g.controlledBy || g.ask || !g.opp || attackers.length < 2 || goadAvoid(g).size) return;
@@ -23142,20 +23188,21 @@ g.actSeq = (g.actSeq || 0) + 1;
   function podSeat(g, attackers, ev) {
     g.podAssign = null; if (!isPod(g) || !g.opp || g.dry || g.controlledBy || !g.ask || !attackers.length) return;
     const ask = g.ask, faced = g.opp, def = new Map();
-    g.ask = null; try { podSplit(g, attackers, ev, true); pwAssign(g, attackers, ev, true); } finally { g.ask = ask; }
-    for (const a of attackers) def.set(a.iid, { to: a.attackTo != null ? a.attackTo : faced.pid, pw: a.attackPw != null ? a.attackPw : null });
-    for (const q of g.battlefield) { q.attackTo = null; q.attackPw = null; }
+    g.ask = null; try { podSplit(g, attackers, ev, true); pwAssign(g, attackers, ev, true); btAssign(g, attackers, ev, true); chaosFix(g, attackers); } finally { g.ask = ask; }
+    for (const a of attackers) def.set(a.iid, { to: a.attackTo != null ? a.attackTo : faced.pid, pw: a.attackPw != null ? a.attackPw : null, bt: a.attackBt != null ? { pid: a.attackBtPid, iid: a.attackBt } : null });
+    for (const q of g.battlefield) { q.attackTo = null; q.attackPw = null; q.attackBt = null; q.attackBtPid = null; }
     const nap = r408NoAttack(g), dests = [];          // every player that can be attacked, then their planeswalkers
     for (const o of [faced].concat(podAlive(g).filter(x => x !== faced && !x.dead && !(nap && nap.has(r408Pid(x)))))) {
       dests.push({ o, pw: null, label: 'Attack ' + plName(g, o) + ` (${o.life} life)` });
       for (const w of o.battlefield.filter(x => x.card.a.isPlaneswalker)) dests.push({ o, pw: w.iid, label: `Attack ${w.card.name.split(' // ')[0]} (${w.loyalty || 0} loyalty, ${plName(g, o)})` });
+      for (const { q, h } of btPool(g, o)) dests.push({ o, pw: null, bt: { pid: h.pid == null ? 0 : h.pid, iid: q.iid }, label: `Attack ${q.card.name.split(' // ')[0]} (${q.defense} defense, protected by ${plName(g, o)})` });          // R7-01
     }
     const assign = {}; let chose = false;
     if (dests.length > 1 && !goadAvoid(g).size) {
       for (const a of attackers) {
-        const df = def.get(a.iid), dd = dests.find(d => d.o.pid === df.to && d.pw === df.pw) || dests[0];
-        const r = decide(g, { kind: 'protect', options: dests.map(d => d.label), def: dd.label, optional: true, why: `${a.card.name} (${Math.max(0, powerOf(g, a))} power): which player or planeswalker does it attack?`, source: a });
-        const pick = r == null ? dd : (dests.find(d => d.label === r) || dd); assign[a.iid] = { to: pick.o.pid, pw: pick.pw }; if (pick !== dd) chose = true;
+        const ds = dests.filter(d => !chaosLocked(g, a, d.o)), df = def.get(a.iid), dd = ds.find(d => d.o.pid === df.to && d.pw === df.pw && (d.bt ? d.bt.iid : null) === (df.bt ? df.bt.iid : null)) || ds[0] || dests[0];
+        const r = decide(g, { kind: 'protect', options: ds.map(d => d.label), def: dd.label, optional: true, why: `${a.card.name} (${Math.max(0, powerOf(g, a))} power): which player or planeswalker does it attack?`, source: a });
+        const pick = r == null ? dd : (ds.find(d => d.label === r) || dd); assign[a.iid] = { to: pick.o.pid, pw: pick.pw, bt: pick.bt || null }; if (pick !== dd) chose = true;
       }
     } else for (const a of attackers) assign[a.iid] = def.get(a.iid);
     g.podAssign = assign;
@@ -23172,6 +23219,55 @@ g.actSeq = (g.actSeq || 0) + 1;
   function atkDef(g, p) { return p && p.attackTo != null && isPod(g) ? (g.match.players.find(x => x.pid === p.attackTo && !x.dead && x !== g) || g.opp) : g.opp; }
   function underDef(g, p, fn) { const d = atkDef(g, p); return d && d !== g.opp && g.opp ? podFocusSwap(g, d, fn) : fn(); }
   // combat damage to a planeswalker removes that many loyalty counters (CR 120.3c); the attacker is not a "hitter" (it did not damage the player)
+  // ---- R7-01: Battles (Siege). A Battle enters with its printed defense counters (`defense`) and a protector (`protector` = the pid of an opponent its
+  // controller chose; none when there is no opponent: goldfish / Practice). Its controller (and any other player but the protector) attacks it: an attacker's
+  // `attackBt` (+ `attackBtPid`, the pid of the battlefield it sits on) names it; the protector blocks as for any attack. Combat damage removes defense
+  // counters; at 0 the Siege is exiled and cast transformed (the back face enters, no mana paid).
+  function battleEnter(g, p, ev) {
+    const a = p.card.a; p.defense = Math.floor((a.defense || 0) * counterMult(g)); p.protector = null;
+    const os = otherPlayers(g).filter(o => !o.dead); if (!os.length) { if (ev) ev.push({ type: 'note', text: `${p.card.name} enters with ${p.defense} defense counters (no opponent to protect it)`, source: p }); return; }
+    const o = oppChoose(g, os, p, { what: 'protector', why: `${p.card.name.split(' // ')[0]}: choose an opponent to protect it` });
+    p.protector = o.pid != null ? o.pid : 1;
+    if (ev) ev.push({ type: 'note', text: `${p.card.name} enters with ${p.defense} defense counters; ${plName(g, o)} protects it`, source: p });
+  }
+  function btHolder(g, pid) { return pid == null ? g : [g].concat(otherPlayers(g)).find(x => (x.pid == null ? 0 : x.pid) === pid) || null; }
+  function btOf(g, a) { if (a.attackBt == null) return null; const h = btHolder(g, a.attackBtPid); const b = h && h.battlefield.find(q => q.iid === a.attackBt && q.card.a.isBattle); return b ? { b, h } : null; }
+  function btPool(g, d) { return [g].concat(otherPlayers(g)).reduce((l, x) => l.concat(x.battlefield.filter(q => q.card.a.isBattle && !q.phased && (q.defense || 0) > 0 && q.protector != null && q.protector === d.pid).map(q => ({ q, h: x }))), []); }
+  function btSet(g, a, bt, def) {          // bt = { pid, iid }; legal only when its protector is the defender and the attacker's controller is not the protector
+    const h = btHolder(g, bt.pid), q = h && h.battlefield.find(x => x.iid === bt.iid && x.card.a.isBattle && (x.defense || 0) > 0);
+    if (!q || q.protector == null || !def || q.protector !== def.pid) return false; a.attackBt = q.iid; a.attackBtPid = bt.pid; return true;
+  }
+  function btAssign(g, attackers, ev, quiet) {
+    if (g.podAssign || !g.opp || g.dry || g.controlledBy || !attackers.length || (g.ask && quiet)) return;
+    const d = g.opp, pool = btPool(g, d); if (!pool.length) return;
+    const cand = attackers.filter(a => a.attackTo == null && a.attackPw == null && a.attackBt == null); if (!cand.length) return;
+    const blocks = chooseBlocks(d, g, cand);
+    const free = cand.filter(a => !blocks.has(a) && !a.noDmgBy && pwPower(g, a) > 0 && !hasKw(g, a, 'infect')).sort((x, y) => pwPower(g, y) - pwPower(g, x));
+    const open = free.reduce((t, a) => t + pwPower(g, a), 0);
+    if (open >= d.life || d.life <= open * 2) return;          // lethal, or the race is on: every attacker goes at the player
+    for (const { q, h } of pool.sort((x, y) => x.q.defense - y.q.defense)) {
+      const L = q.defense, set = []; let sum = 0;
+      for (const a of free) { if (sum >= L) break; set.push(a); sum += pwPower(g, a); }
+      if (sum < L) continue;
+      for (const a of set.slice().reverse()) if (sum - pwPower(g, a) >= L) { set.splice(set.indexOf(a), 1); sum -= pwPower(g, a); }
+      if (g.ask && !askUse(g, `Attack ${q.card.name.split(' // ')[0]} (${L} defense) with ${set.map(a => a.card.name).join(', ')}`, 'Attack a battle instead of the player ("Not now" sends everything at the player)', null, null)) continue;
+      set.forEach(a => { a.attackBt = q.iid; a.attackBtPid = h.pid == null ? 0 : h.pid; free.splice(free.indexOf(a), 1); });
+    }
+  }
+  function btCombatHit(g, m, ev) {
+    const b = m.bt, o = m.btOwner; if (!o.battlefield.includes(b)) { m.n = 0; return; }
+    const n = Math.max(0, m.n); b.defense = Math.max(0, (b.defense || 0) - n); m.n = n; if (n > 0) touch(o);
+    ev.push({ type: 'note', text: `${m.from.card.name} deals ${n} combat damage to ${b.card.name} (${b.defense} defense left)`, source: m.from });
+    if (b.defense <= 0) battleDefeated(o, b, ev);
+  }
+  // "When it's defeated, exile it, then cast it transformed": the back face is cast without paying its mana cost (it enters as a new object)
+  function battleDefeated(o, b, ev) {
+    const back = b.card.a.backCard; if (!o.battlefield.includes(b)) return;
+    const inst = b.inst; ev.push({ type: 'note', text: `${b.card.name.split(' // ')[0]} is defeated: exiled, then cast transformed`, source: b });
+    leavePerm(o, b, ev, 'exile'); flushLeaves(o, ev); if (!inst || !back) return;
+    const at = o.exile.indexOf(inst); if (at >= 0) o.exile.splice(at, 1);
+    const np = enterWithTriggers(o, { iid: inst.iid, card: back }, {}, ev); if (np) { np.inst = inst; np.transformed = true; np.frontCard = inst.card; ev.push({ type: 'note', text: `${back.name} enters transformed (cast without paying its mana cost)`, source: np }); }
+  }
   function pwCombatHit(g, d, m, ev) {
     const w = m.pw; if (!d.battlefield.includes(w)) { m.n = 0; return; }
     let n = Math.max(0, m.n);
@@ -23431,7 +23527,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!pool.length || !attackers.length) return res;
     const used = new Set();
     const order = attackers.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x));
-    const total = () => attackers.reduce((s, a) => s + (a.attackPw != null || (res.has(a) && !hasKw(g, a, 'trample')) ? 0 : Math.max(0, powerOf(g, a)) * (hasKw(g, a, 'double strike') ? 2 : 1)), 0);
+    const total = () => attackers.reduce((s, a) => s + (a.attackPw != null || a.attackBt != null || (res.has(a) && !hasKw(g, a, 'trample')) ? 0 : Math.max(0, powerOf(g, a)) * (hasKw(g, a, 'double strike') ? 2 : 1)), 0);
     const pressure = d.life <= (d.opts.oppLife || 40) * 0.5 ? 1.5 : 0;                  // below half life you trade more freely
     // 1. good blocks: kill the attacker and live, live without killing, or an even trade
     for (const a of order) {
@@ -23603,7 +23699,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const step of steps) {
       const strikes = (game, p) => step === 'first' ? hasFirst(game, p) : (!hasKw(game, p, 'first strike') || hasKw(game, p, 'double strike'));
       const marks = [];                                                                // {to: perm|'player', n, from, game}
-      const face = (a, n) => { if (a.attackPw == null) marks.push({ to: 'player', n, from: a, game: g }); else { const w = d.battlefield.find(q => q.iid === a.attackPw); if (w) marks.push({ to: 'pw', pw: w, n, from: a, game: g }); } };          // R4-05: damage to the player, or to the planeswalker it attacks
+      const face = (a, n) => { if (a.attackBt != null) { const bo = btOf(g, a); if (bo) marks.push({ to: 'bt', bt: bo.b, btOwner: bo.h, n, from: a, game: g }); } else if (a.attackPw == null) marks.push({ to: 'player', n, from: a, game: g }); else { const w = d.battlefield.find(q => q.iid === a.attackPw); if (w) marks.push({ to: 'pw', pw: w, n, from: a, game: g }); } };          // R4-05: damage to the player, or to the planeswalker it attacks
       for (const a of attackers) {
         if (!alive(g, a)) continue;
         const bl = (blocks.get(a) || []).filter(b => alive(d, b));
@@ -23621,10 +23717,11 @@ g.actSeq = (g.actSeq || 0) + 1;
         }
         for (const b of bl) { const pb = Math.max(0, dmgPow(d, b)) * infernoMult(d, b, true); if (strikes(d, b) && pb > 0 && !a.noDmgTo) marks.push({ to: a, n: pb, from: b, game: d }); }
       }
-      for (let mi = marks.length - 1; mi > 0; mi--) { const m = marks[mi]; if (m.to === 'player' || m.to === 'pw') continue; const pm = marks.findIndex((x, xi) => xi < mi && x.to === m.to && x.from === m.from && x.game === m.game); if (pm >= 0) { marks[pm].n += m.n; marks.splice(mi, 1); } }          // review 325: one source's damage to one creature is ONE damage event (the lethal part and the overflow were two marks: a shield counter prevented only the first)
+      for (let mi = marks.length - 1; mi > 0; mi--) { const m = marks[mi]; if (m.to === 'player' || m.to === 'pw' || m.to === 'bt') continue; const pm = marks.findIndex((x, xi) => xi < mi && x.to === m.to && x.from === m.from && x.game === m.game); if (pm >= 0) { marks[pm].n += m.n; marks.splice(mi, 1); } }          // review 325: one source's damage to one creature is ONE damage event (the lethal part and the overflow were two marks: a shield counter prevented only the first)
       for (const m of marks) {
         if (m.to === 'player' && m.n > 0 && m.from.r606Sok != null && m.from.r606Sok === turnSeq(g) && !r606NoPrev(g) && r606SokHit(g, d, m, ev)) continue;          // R6-06: Sokrates: the damage is prevented, both draw half
         if (m.to === 'pw') pwCombatHit(g, d, m, ev);          // R4-05
+        else if (m.to === 'bt') btCombatHit(g, m, ev);          // R7-01
         else if (m.to === 'player') {
           if (hasKw(g, m.from, 'infect')) psn += m.n; else dmg += m.n;          // infect: poison counters instead of life
           psn += poisonOnHit(m.from, m.n, 1, g);
