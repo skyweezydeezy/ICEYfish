@@ -1618,6 +1618,11 @@
           if (/^once each turn, you may cast a creature spell with power 2 or less from the top of your library\.?$/i.test(line)) { pm({ zone: 'library', spell: 'creature', power: 2, once: true }); continue; }          // Assemble the Players
           if (/^as long as you've cast a spell this turn, you may play cards from the top of your library\.?$/i.test(line)) { pm({ zone: 'library', spell: 'any', land: true, cond: 'spellCast' }); continue; }          // Fortune Teller's Talent (level 2): spells and lands
           if (/^once during each of your turns, you may cast a spell from your hand or the top of your library without paying its mana cost\.?$/i.test(line)) { pm({ zone: 'hand', spell: 'any', once: true, own: true, free: true, share: 'free' }); a.permits.push({ zone: 'library', spell: 'any', once: true, own: true, free: true, share: 'free' }); continue; }          // One with the Multiverse
+          if (/^when you unlock this door, you may cast spells from your graveyard this turn, and if a card would be put into your graveyard from anywhere this turn, exile it instead/i.test(line)) { a.unlockFx = [{ type: 'permitGrant', spec: { zone: 'graveyard', spell: 'any', exile: true }, exileGy: true }]; a.unlockCost = parseCost(((card.mana_cost || '').split('//')[1] || '').trim()); rec.status = 'ok'; continue; }          // Walk-In Closet // Forgotten Cellar (unlock)
+          if (/^you may cast up to two instant and\/or sorcery spells with total mana value 6 or less from your graveyard and\/or hand without paying their mana costs\. if those spells would be put into your graveyard, exile them instead\. exile (?:~|invoke calamity)\.?$/i.test(line)) { a.spellFx.push({ type: 'invokeCalamity' }); rec.status = 'ok'; continue; }          // Invoke Calamity
+          if (/^whenever you discard one or more nonland cards, you may exile one of them from your graveyard\. if you do, you may cast it this turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['discard'], oneOrMore: true, tc2Subj: true, fx: [{ type: 'theorist' }], text: raw }); rec.status = 'ok'; continue; }          // Conspiracy Theorist
+          if (/^(?:devour intellect — )?when (?:~|this creature) enters, each opponent exiles a card from their hand until (?:~|this creature) leaves the battlefield\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'devourIntellect' }], text: raw }); rec.status = 'ok'; continue; }          // Intellect Devourer (the opponents' side; a goldfish has no hand to take from)
+          if (/^(?:body thief — )?you may play lands and cast spells from among cards exiled with (?:~|this creature)\. if you cast a spell this way, you may spend mana as though it were mana of any color to cast it\.?$/i.test(line)) { a.bodyThief = true; rec.status = 'ok'; continue; }          // Intellect Devourer: the entries are in its menu (abilityList), the autopilot casts them (castPhase)
         }
         if (/^you may cast creature spells with power 4 or greater from the top of your library\. if you cast a creature spell this way, it gains haste until end of turn\.?$/i.test(line)) { a.topCast = 'power4c'; a.statics.topHaste = true; rec.status = 'ok'; continue; }          // Thundermane Dragon: top-cast (topCastSrc), the creature gets haste (inst.tzHaste)
         if (/^at the beginning of your end step, mill two cards, then exile a nonland card at random from your graveyard\. copy it\. you may cast the copy without paying its mana cost\.?$/i.test(line)) { TR(['end'], [{ type: 'tzCrucible' }]); continue; }          // Wondrous Crucible
@@ -7060,7 +7065,18 @@
     g.library.push(...moved); shuffle(g.library, g.rnd);
     ev.push({ type: 'note', text: all ? `${all.card.name}: the graveyard (${moved.length} cards) is shuffled into the library` : `${self.map(i => i.card.name).join(', ')}: shuffled into the library instead` });
   }
+  function theoristFlush(g, ev) {          // Conspiracy Theorist: one of the nonland cards discarded (still in the graveyard) is exiled; you may cast it this turn
+    if (!g._theoristQ || g._theoristBusy) return; g._theoristBusy = true;
+    try { const pool = g._theoristQ.filter(c => g.graveyard.includes(c)), src = g._theoristSrc; g._theoristQ = null; g._theoristSrc = null; if (!pool.length || g.dry) return;
+      let c = pool.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0) || discardValue(g, y) - discardValue(g, x))[0], ok = true;
+      if (g.ask) { const r = decide(g, { kind: 'imprint', what: 'a nonland card you discarded', title: `${src ? src.card.name : 'Conspiracy Theorist'}: exile a discarded card?`, text: 'Exile one of the nonland cards you discarded from your graveyard. If you do, you may cast it this turn.', none: 'Do not exile', options: pool.slice(), def: c, optional: true, source: src }); if (!r) ok = false; else c = r; }
+      if (!ok || !pool.includes(c)) return;
+      grantPlay(g, c, { until: 'turn', from: 'exile' }); (ev || []).push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}${c.card.name} is exiled from your graveyard: you may cast it this turn`, source: src }); }
+    finally { g._theoristBusy = false; }
+  }
+  function exileGySweep(g) { if (g.exileGy && g.exileGy.seq === turnSeq(g)) for (const i of g.graveyard.slice()) if (!g.exileGy.keep.has(i)) { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i); } }          // R5-01: Walk-In Closet: a card put into your graveyard this turn is exiled instead (the cards already there stay)
   function flushLeaves(g, ev) {
+    exileGySweep(g); theoristFlush(g, ev);
     if (voidOn(g)) voidSweep(g);          // Dauthi Voidwalker
     if (g._f3YardQ && !g.dry) f3YardDrain(g, ev || []);          // FAM-3 r3: Murktide Regent
     if (g._xpLeave) { g._xpLeave = false; for (const q of g.battlefield.slice()) if (q.card.a.xpLeave && !q.phased) applyEffects(g, [{ type: 'experience' }], q, ev || [], null); }
@@ -7161,6 +7177,7 @@
     const hadUndying = undyingNow(g, p);          // undying: the keyword, Mikaeus's grant, Cauldron-style grants, read while it is still here
     if (p.card.a.rancor && dest !== 'exile' && dest !== 'hand' && !p.token) dest = 'hand';                  // Rancor returns to its owner's hand
     if (p.card.a.treachery || p.card.a.stealEnch || p.card.a.stealWhile) { for (const tg of g.battlefield.filter(q => q.treacheryBy === p.iid)) sendHome(g, tg, p.iid); }          // FAM-4 R3: The Super Hero Civil War holds two
+    if (p.card.a.bodyThief) releaseHeld(g, p, ev);          // R5-01: Intellect Devourer: the exiled cards go back
     if (p.card.a.triggers.some(t => t.fx.some(f => f.type === 'hostage' || f.type === 'freebooter' || f.type === 'larcenist' || f.type === 'fiendHunter' || f.type === 'exileOwnUntil'))) releaseHeld(g, p, ev);
     const pw = Math.max(0, powerOf(g, p)), wasCreature = isCreaturePerm(p), equippers = g.battlefield.filter(q => q.attachedTo === p.iid);
     if (wasCreature && dest == null) for (const q of equippers) if (q.card.a.destinyBack) q.destinyHome = true;          // Angelic Destiny: its creature died
@@ -9797,6 +9814,7 @@
   }
   function sba(g, ev) {
     if (g.dry || g.inSba) return;
+    exileGySweep(g); theoristFlush(g, ev);          // R5-01
     g.inSba = true;
     try {
       for (let pass = 0; pass < 10; pass++) {
@@ -13184,6 +13202,39 @@
         case 'castInstantFromYard': { const c = g.graveyard.filter(i => /\bInstant\b/.test(i.card.type_line || '') && i.card.a.spellFx.length && !i.card.a.counter).sort((x, y) => fxValue(g, y.card.a.spellFx) - fxValue(g, x.card.a.spellFx))[0]; if (c) { g.graveyard.splice(g.graveyard.indexOf(c), 1); g.hand.push(c); c.freeCast = true; c.exileInstead = true; const ce = castCard(g, c, true); c.freeCast = false; if (ce) ev.push({ type: 'note', text: `${c.card.name} is cast from the graveyard for free`, source }, ...ce); } break; }
         case 'ulamogCounters': if (source) { const m = g.exile.concat(g.opp ? g.opp.exile : []).reduce((t, i) => Math.max(t, (i.card && i.card.a && i.card.a.mv) || 0), 0); if (m) addCounters(g, source, '+1/+1', m, ev, source); } break;
         case 'polukranos': if (source) addCounters(g, source, '+1/+1', source.inst && (source.inst.escaping || source.inst.escaped) ? 12 : 6, ev, source); break;
+        case 'permitGrant': {          // R5-01: "until end of turn, you may cast spells from your graveyard (any graveyard)": a temporary play permission (permitList reads g.permitGrants)
+          const ts = turnSeq(g); (g.permitGrants = g.permitGrants || []).push({ key: 'grant:' + ts + ':' + g.permitGrants.length, spec: f.spec, until: ts, src: source && source.card ? source : null });
+          if (f.exileGy) g.exileGy = { seq: ts, keep: new Set(g.graveyard) };
+          if (f.anyYard) for (const o of otherPlayers(g)) for (const i of o.graveyard.slice()) if (!i.card.commander && !i.card.a.isLand && permitFits(g, i, f.spec, 'spell') && famCastLegal(g, i)) { o.graveyard.splice(o.graveyard.indexOf(i), 1); i.temp = g.turn; i.foreign = true; i.homeYardOf = o; i.exileInstead = true; g.hand.push(i); }          // a card in another player's graveyard: it waits in your hand this turn and goes back to its owner's graveyard
+          ev.push({ type: 'note', text: `${source && source.card ? source.card.name + ': ' : ''}you may cast ${f.spec.spell === 'instsorc' ? 'instant and sorcery spells' : 'spells'} from ${f.anyYard ? 'any graveyard' : 'your graveyard'} this turn${f.spec.exile ? ' (exiled instead of going to a graveyard)' : ''}`, source });
+          break; }
+        case 'theorist': {          // R5-01: Conspiracy Theorist: collect the nonland cards discarded; theoristFlush (after the resolution, flushLeaves / sba) lets you exile ONE of them and cast it this turn
+          const c = (subject && subject.card ? subject : null) || g._discarded; if (!c || g.dry || c.card.a.isLand) break;
+          (g._theoristQ = g._theoristQ || []).push(c); g._theoristSrc = source && source.card ? source : g._theoristSrc || null; break; }
+        case 'invokeCalamity': {          // R5-01: up to two instant / sorcery spells, total mana value 6 or less, from your graveyard and/or hand, cast free; they are exiled instead of going to a graveyard; Invoke Calamity is exiled
+          if (g._spellInst) g._spellInst.exileInstead = true; if (g.dry) break;
+          const ok = i => !i.card.commander && i.card.a.isInstantSorcery && famCastLegal(g, i) && !castBlocked(g, i);
+          const pool = () => g.hand.concat(g.graveyard).filter(i => i !== g._spellInst && ok(i) && (i.card.a.mv || 0) <= left && !used.includes(i));
+          let left = 6; const used = [];
+          let plan = null;          // the autopilot: the pair (or single spell) with the most mana value, cheapest to give up first
+          { const all = pool(); let best = -1; for (let x = 0; x < all.length; x++) { const mx = all[x].card.a.mv || 0; if (mx > best) { best = mx; plan = [all[x]]; } for (let y = x + 1; y < all.length; y++) { const t = mx + (all[y].card.a.mv || 0); if (t <= 6 && t > best) { best = t; plan = [all[x], all[y]]; } } } }
+          for (let k = 0; k < 2; k++) {
+            const opts = pool(); if (!opts.length) break;
+            let c = plan && plan.find(i => opts.includes(i) && !used.includes(i)) || null;
+            if (g.ask) { c = decide(g, { kind: 'imprint', what: 'an instant or sorcery card from your hand or graveyard', title: `${source && source.card ? source.card.name : 'Invoke Calamity'}: cast which spell without paying its mana cost?`, text: `Choose an instant or sorcery card from your hand or graveyard with mana value ${left} or less (total 6 or less, at most two). It is exiled afterwards.`, none: k ? 'Stop' : 'Cast none', options: opts.slice(), def: c, optional: true, source: source && source.card ? source : null }) || null; }
+            if (!c || !opts.includes(c)) break;
+            left -= c.card.a.mv || 0; used.push(c); c.exileInstead = true;
+            const zone = g.hand.includes(c) ? g.hand : g.graveyard; const okc = famFreeCast(g, c, zone, ev, source); if (!okc) { c.exileInstead = false; used.pop(); left += c.card.a.mv || 0; break; }
+          }
+          break; }
+        case 'devourIntellect': {          // R5-01: Intellect Devourer: each opponent exiles a card from their hand until it leaves; you may play it (lands too) and cast it with mana of any color
+          if (!source || g.dry) break;
+          for (const o of otherPlayers(g)) { if (!o.hand || !o.hand.length || o.dead) continue;
+            let c = o.hand.slice().sort((x, y) => discardValue(o, x) - discardValue(o, y))[0];
+            if (o.ask) c = decide(o, { kind: 'imprint', what: 'a card from your hand', title: `${source.card.name}: exile a card from your hand`, text: `Exile a card from your hand until ${source.card.name} leaves the battlefield. Its controller may play it.`, none: 'Cancel', options: o.hand.slice(), def: c, source }) || c;
+            if (!c) continue; o.hand.splice(o.hand.indexOf(c), 1); c.heldBy = source.iid; c.homeZone = 'hand'; c.homeOwner = o; c.anyMana = true; c.foreign = true; g.exile.push(c);
+            ev.push({ type: 'note', text: `${source.card.name} exiles ${o.ask ? 'a card' : c.card.name} from ${o.name || 'their'} hand`, source });
+          } break; }
         case 'yawgWill': { if (g.landsPlayedThisTurn < landsAllowed(g)) { const l = g.graveyard.find(i => i.card.a.isLand && !i.card.a.fetch) || g.graveyard.find(i => i.card.a.isLand); if (l) { g.graveyard.splice(g.graveyard.indexOf(l), 1); const le = playLandCard(g, l, false); ev.push(le, ...le.ev, { type: 'note', text: `${l.card.name} is played from the graveyard`, source }); } } let k = 0; for (const i of g.graveyard) if (!i.card.a.isLand && !i.card.a.spellFx.some(x => x.type === 'yawgWill')) { i.yardCastTurn = g.turn; i.exileInstead = true; k++; } ev.push({ type: 'note', text: `${k} card${k === 1 ? '' : 's'} in your graveyard may be cast this turn`, source }); break; }
         case 'taintedPact': { const seen = new Set(), pre = []; for (const c of g.library) { if (seen.has(c.card.name)) break; seen.add(c.card.name); pre.push(c); if (pre.length >= 60) break; } if (pre.length) { const ctx = tutorContext(g); const best = pre.slice().sort((x, y) => tutorScore(g, y, ctx) - tutorScore(g, x, ctx))[0], at = pre.indexOf(best); const gone = g.library.splice(0, at + 1); gone.pop(); g.exile.push(...gone); g.hand.push(best); ev.push({ type: 'tutor', inst: best, source }, { type: 'note', text: `Tainted Pact: exiled ${gone.length} cards to find ${best.card.name}`, source }); } break; }
         case 'untapCountered': g.battlefield.forEach(q => { if ((q.counters || 0) > 0 || (q.other && Object.values(q.other).some(v => v > 0))) q.tapped = false; }); touch(g); break;
@@ -15183,6 +15234,7 @@
   }
   // a card exiled "until ~ leaves the battlefield" goes home when its holder leaves
   function releaseHeld(g, p, ev) {
+    for (const i of g.exile.slice()) if (i.heldBy === p.iid && i.homeOwner) { g.exile.splice(g.exile.indexOf(i), 1); const ho = i.homeOwner; i.heldBy = null; i.anyMana = false; i.foreign = false; i.homeOwner = null; ho.hand.push(i); ev.push({ type: 'note', text: `${i.card.name} returns to ${ho.name || 'its owner'}'s hand`, source: p }); }          // R5-01: Intellect Devourer: back to the player it came from (any opponent in a pod)
     for (const i of g.exile.slice()) if (i.heldBy === p.iid) {
       g.exile.splice(g.exile.indexOf(i), 1); i.heldBy = null; i.anyMana = false;
       const home = i.homeOwn ? g : g.opp; if (!home) continue;          // FAM-1: homeOwn = a creature of the holder's own that it exiled (Mardu Siegebreaker, Glorious Protector, Worldgorger Dragon)
@@ -15404,11 +15456,13 @@
   function yardIn(g, ev, inst, fromBf) { if (g.dry) return; if (inst.card.a.isLand) landToYard(g, ev, fromBf); if (inst.card.a.isCreature) creatureYard(g, ev); }
   // one Saga chapter: the usual effect parser plus the effects only Sagas use
   function sagaChapter(txt) {
+    { const ff = txt.match(/^(.*?)\s*exile (?:this saga|~), then return it to the battlefield \(front face up\)\.?$/i); if (ff && ff[1]) { const r1 = sagaChapter1(ff[1]); return { fx: r1.fx.concat([{ type: 'transform' }]), approx: r1.approx || (!r1.fx.length && !r1.neutral) }; } }          // R5-01: Urabrask // The Great Work III
     const fin = txt.match(/^(.*?)\s*exile (?:this saga|~), then return it to the battlefield\s*(?:transformed under your control)?\s*\.?$/i);          // the last chapter of a Saga that turns into (or back into) a creature
     if (fin && fin[1]) { const r0 = sagaChapter1(fin[1]); return { fx: r0.fx.concat([{ type: 'transform' }]), approx: r0.approx || (!r0.fx.length && !r0.neutral) }; }
     return sagaChapter1(txt);
   }
   function sagaChapter1(txt) {
+    if (/^until end of turn, you may cast instant and sorcery spells from any graveyard\. if a spell cast this way would be put into a graveyard, exile it instead\.?$/i.test(txt)) return { fx: [{ type: 'permitGrant', spec: { zone: 'graveyard', spell: 'instsorc', exile: true }, anyYard: true }] };          // R5-01: Urabrask // The Great Work III
     if (/^(?:~|this creature) gains "whenever (?:~|this creature) deals combat damage to a player, that player loses the game\."$/i.test(txt)) return { fx: [{ type: 'odinWin' }] };          // Summon: Primal Odin
     if (/^put all creature cards from all graveyards onto the battlefield under your control/i.test(txt)) return { fx: [{ type: 'massReanimate' }] };
     if (/^for each opponent, destroy up to one target creature or planeswalker that player controls\.?$/i.test(txt)) return { fx: [{ type: 'destroyEachOpp' }] };          // MODES-B: Sheoldred // The True Scriptures I: one from EACH opponent (a Pod: all three)
@@ -18572,6 +18626,10 @@ g.actSeq = (g.actSeq || 0) + 1;
         resolveAs(ev, `Exile ${c.card.name} from your hand (imprint).`, e => { const hi = g.hand.indexOf(c); if (hi < 0) return; g.hand.splice(hi, 1); g.exile.push(c); (p.panopticCards = p.panopticCards || []).push(c); p.imprinted = c; touch(g); e.push({ type: 'note', text: `Imprint: ${p.card.name} exiles ${c.card.name} (X = ${X})`, source: p }); });
       });
     }
+    if (a.bodyThief || a.permits) {          // R5-01: Intellect Devourer's exiled cards; One with the Multiverse's free cast
+      if (a.bodyThief) for (const c of g.exile.filter(i => i.heldBy === p.iid)) { const land = c.card.a.isLand; add(`${land ? 'Play' : 'Cast'} ${c.card.name} from among the cards exiled with ${p.card.name}`, land ? '' : effectiveCost(g, c), blocked || (land ? (g.landsPlayedThisTurn >= landsAllowed(g) ? 'you have already played a land this turn' : null) : (castBlocked(g, c) ? castBlockWhy(g, c) : payWhy(effectiveCost(g, c)))), ev => { if (land) { g.exile.splice(g.exile.indexOf(c), 1); const ho = c.homeOwner; c.heldBy = null; c.homeOwner = null; c.foreign = false; const le = playLandCard(g, c, false); ev.push(le, ...le.ev); if (ho && le.perm) { le.perm.owner = ho; le.perm.stolen = true; } } else { const ce = castCard(g, c); if (ce) ev.push(...ce); } }); }
+      for (const fe of permitFreeList(g)) if (fe.e.src === p) add(`Cast ${fe.c.card.name} without paying its mana cost (once each turn)`, '', blocked, ev => { permitFree(g, ev, fe.c, fe.e); });
+    }
     if (a.zulAshur) { const zs = g.graveyard.filter(i => i.card.a.isCreature && matchesFilter(i.card, 'zombie') && i.zulCast !== g.turn);          // Zul Ashur, Lich Lord: then cast it from the graveyard (its menu there)
       add('You may cast target Zombie creature card from your graveyard this turn', '{T}', blocked || sickTap(g, p) || (zs.length ? null : 'no Zombie creature card in your graveyard'), ev => {
         let c = zs.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (g.ask && zs.length > 1) c = decide(g, { kind: 'search', options: zs, def: c, f: { dest: 'cast' }, source: p }) || c;
@@ -18712,6 +18770,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // the autopilot's graveyard spells: the best affordable card each permission allows is marked castable this turn (as Lurrus), the cast path pays for it as usual
   function permitMark(g) {
+    exileGySweep(g);
     if (g.dry || g.activeTurn === false || !g.battlefield.some(q => q.card.a.permits) && !(g.permitGrants && g.permitGrants.length)) return;
     const units = allUnits(g);
     for (const e of permitList(g)) {
@@ -18727,6 +18786,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     const gl = g.graveyard.filter(i => i.card.a.isLand && permitMatch(g, i, 'land')).sort((x, y) => (x.card.a.fetch ? 1 : 0) - (y.card.a.fetch ? 1 : 0))[0], tl = g.library[0] && g.library[0].card.a.isLand && permitMatch(g, g.library[0], 'land') ? g.library[0] : null, c = gl || tl;
     if (!c) return;
     const e = permitMatch(g, c, 'land'), z = permitZone(g, c); (z === 'graveyard' ? g.graveyard : g.library).splice((z === 'graveyard' ? g.graveyard : g.library).indexOf(c), 1); g.hand.push(c); c._permitLand = { e, zone: z };
+  }
+  function thiefLandStep(g) {          // Intellect Devourer: a land exiled with it is played (the autopilot: when it has no land of its own to play)
+    if (g.dry || g.hand.some(i => i.card.a.isLand) || g.landsPlayedThisTurn >= landsAllowed(g) || !g.battlefield.some(q => q.card.a.bodyThief)) return;
+    const c = g.exile.find(i => i.heldBy != null && i.card.a.isLand && g.battlefield.some(q => q.card.a.bodyThief && q.iid === i.heldBy)); if (!c) return;
+    g.exile.splice(g.exile.indexOf(c), 1); c.heldBy = null; c.homeOwner = null; c.foreign = false; g.hand.push(c);
   }
   function permitLandSpent(g, inst, zone, ev, perm) {
     const pl = inst._permitLand; inst._permitLand = null;
@@ -20744,7 +20808,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if ((tableHas(g, 'statics.landsFromYard') && g.battlefield.some(q => q.card.a.statics.landsFromYard))) { const ys = g.battlefield.map(q => q.card.a.statics.landsFromYard).filter(Boolean), anyL = ys.includes(true), okL = i => i.card.a.isLand && (anyL || ys.some(t => new RegExp('\\b' + t + '\\b', 'i').test(i.card.type_line || ''))); const gl = g.graveyard.find(i => okL(i) && !i.card.a.fetch) || g.graveyard.find(okL); if (gl) { g.graveyard.splice(g.graveyard.indexOf(gl), 1); g.hand.push(gl); } }          // Crucible of Worlds; Titania: only Forests (T-145 CT37)
       if (!g.hand.some(i => i.card.a.isLand) && g.battlefield.some(q => q.card.a.statics.landsFromTop || chipOn(g, q)) && g.library[0] && g.library[0].card.a.isLand) g.hand.push(g.library.shift());          // Oracle of Mul Daya
     }
-    permitLandStep(g);          // R5-01: a land a permission lets you play from the graveyard / the top of the library
+    permitLandStep(g); thiefLandStep(g);          // R5-01: a land a permission lets you play from the graveyard / the top of the library; Intellect Devourer's exiled lands
     if (g.wrennEmblem && !g.hand.some(i => i.card.a.isLand) && g.landsPlayedThisTurn < landsAllowed(g)) { const gl = g.graveyard.find(i => i.card.a.isLand); if (gl) { g.graveyard.splice(g.graveyard.indexOf(gl), 1); g.hand.push(gl); } }          // Wrenn's emblem: play a land from the graveyard
     if (bolasOn(g) && g.library[0] && g.library[0].card.a.isLand && !g.hand.some(i => i.card.a.isLand) && g.landsPlayedThisTurn < landsAllowed(g)) g.hand.push(g.library.shift());          // Bolas's Citadel: play a land from the top of the library
     const le = playLand(g);
@@ -21283,6 +21347,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry) for (const x of otherPlayers(g)) for (const p of x.battlefield.slice()) if (p.returnEot) sendHome(x, p, 'eot');          // R4-08: a creature taken (or handed over) at instant speed on THIS turn goes home at this turn's end, wherever it sits
     let dhN = 0, dhSrc = null; if (!g.dry) for (const i of g.hand) if (i.dragonhawk && i.temp != null && i.temp <= g.turn) { dhN++; dhSrc = i.dragonhawk === true ? null : i.dragonhawk; i.dragonhawk = null; }          // Dragonhawk: cards still exiled at its end step
     let glN = 0;          // T-145 CT34: Glimpse the Impossible: a card still exiled at the end step goes to the graveyard, one Eldrazi Spawn each
+    for (const i of g.hand.slice()) if (i.homeYardOf && i.temp != null && i.temp <= g.turn) { g.hand.splice(g.hand.indexOf(i), 1); const hy = i.homeYardOf; i.homeYardOf = null; i.temp = null; i.foreign = false; i.exileInstead = false; hy.graveyard.push(i); }          // R5-01: a card taken from another player's graveyard (Urabrask III) goes back
     for (const i of g.hand.slice()) if (i.temp != null && i.temp <= g.turn) { if (i.glimpse) { i.glimpse = false; i.temp = null; i.freeCast = false; g.hand.splice(g.hand.indexOf(i), 1); g.graveyard.push(i); glN++; continue; } if (i.neyali === 'hand') i.neyali = true; g.hand.splice(g.hand.indexOf(i), 1); if (i.backYard) { i.backYard = false; i.temp = null; g.graveyard.push(i); } else if (i.toYard && g.opp) { i.toYard = false; i.foreign = false; i.anyMana = false; i.temp = null; g.opp.graveyard.push(i); } else if (!g.opp || !i.foreign) g.exile.push(i); else g.opp.exile.push(i); }          // cards exiled by Breeches, Ragavan... that were not cast (Mnemonic Betrayal's go back to their graveyard)
     if (glN && !g.dry) { createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 0, t: 1, colors: ['C'], subtypes: ['Eldrazi', 'Spawn'], keywords: [], artifact: false, name: 'Eldrazi Spawn' }, glN, iw, null); iw.push({ type: 'note', text: `Glimpse the Impossible: ${glN} card${glN === 1 ? '' : 's'} still exiled go to the graveyard, ${glN} Eldrazi Spawn`, source: null }); }
     if (dhN && g.opp && !g.dry) { iw.push({ type: 'note', text: `${dhSrc && dhSrc.card ? dhSrc.card.name : 'Dragonhawk'}: ${dhN} exiled card${dhN === 1 ? '' : 's'} not played: ${2 * dhN} damage to each opponent`, source: dhSrc && dhSrc.card ? dhSrc : null }); damageOpp(g, 2 * dhN, iw, dhSrc && dhSrc.card ? dhSrc : null); }
