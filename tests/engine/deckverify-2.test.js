@@ -290,4 +290,30 @@ modes('Sazh\'s Chocobo / Scute Swarm / Roiling Canopy / Tribute to the World Tre
   fresh(); putOn(g, 'Azusa, Lost but Seeking'); g.hand = [X.inst(g, 'Forest'), X.inst(g, 'Forest'), X.inst(g, 'Forest'), X.inst(g, 'Forest')]; let played = 0; for (let k = 0; k < 4; k++) { const had = g.battlefield.filter(p => p.asLand).length; e.play(() => { G.playLand(g); }); if (g.battlefield.filter(p => p.asLand).length > had) played++; }
   ck(e, 'Azusa: you may play two additional lands each turn (three land drops in a turn, not four)', played === 3, 'played ' + played);
 });
+const tokens = (g, re) => g.battlefield.filter(p => p.token && re.test(p.card.name)).length;
+const abil = (g, p, re) => G.abilityMenu(g, p).findIndex(m => re.test(m.label));
+modes('Bilbo / Nuka-Cola Vending Machine / Battered Golem', e => {
+  const g = e.g; g.battlefield = []; g.hand = []; lands(g, 6, 'Swamp'); const nk = putOn(g, 'Nuka-Cola Vending Machine'); const k = abil(g, nk, /Food/i); e.play(() => { if (k >= 0) G.useAbility(g, nk, k); });
+  ck(e, 'Nuka-Cola Vending Machine: {1},{T}: create a Food token (one Food, one Treasure never made without Bilbo)', k >= 0 && tokens(g, /Food/) === 1 && tokens(g, /Treasure/) === 0, k + ' ' + X.names(g).slice(-40));
+  const food = g.battlefield.find(p => p.token && /Food/.test(p.card.name)); g.battlefield.filter(p => p.asLand).forEach(p => { p.tapped = false; }); const l0 = g.life; const fk = abil(g, food, /gain 3/i); e.play(() => { if (fk >= 0) G.useAbility(g, food, fk); });
+  ck(e, 'Nuka-Cola: sacrificing a Food creates a tapped Treasure; the Food\'s own ability gains 3 life', fk >= 0 && g.life === l0 + 3 && tokens(g, /Treasure/) === 1 && g.battlefield.find(p => p.token && /Treasure/.test(p.card.name)).tapped, fk + ' life ' + (g.life - l0) + ' ' + X.names(g).slice(-30));
+  g.battlefield = g.battlefield.filter(p => p.asLand); putOn(g, 'Bilbo, Fellow Conspirator'); const nk2 = putOn(g, 'Nuka-Cola Vending Machine'); g.battlefield.filter(p => p.asLand).forEach(p => { p.tapped = false; });
+  e.play(() => { G.useAbility(g, nk2, abil(g, nk2, /Food/i)); });
+  ck(e, 'Bilbo: creating a Food makes a Food AND a Treasure instead', tokens(g, /Food/) === 1 && tokens(g, /Treasure/) >= 1, X.names(g).slice(-40));
+  g.battlefield = []; lands(g, 3, 'Swamp'); const bg = putOn(g, 'Battered Golem'); bg.tapped = true; g.hand = [];
+  X.putOn(g, 'Sol Ring'); ck(e, 'Battered Golem: an artifact entering lets it untap (the autopilot untaps it)', !bg.tapped, 'tapped ' + bg.tapped);
+  bg.tapped = true; e.play(() => { G.untapStep(g); }); ck(e, '...it does not untap during your untap step', bg.tapped, 'tapped ' + bg.tapped);
+});
+modes('Butcher Ghoul / Liesa / Lotho', e => {
+  const g = e.g; g.battlefield = []; g.hand = []; const bgh = putOn(g, 'Butcher Ghoul'); dies(g, bgh);
+  const back = g.battlefield.find(p => p.card.name === 'Butcher Ghoul'); ck(e, 'Butcher Ghoul: undying returns it with a +1/+1 counter', !!back && (back.counters || 0) === 1 && P(g, back) === '2/2', back && P(g, back));
+  dies(g, back); ck(e, '...a second death (it has a counter) stays dead', !count(g, 'Butcher Ghoul') && X.inGy(g, 'Butcher Ghoul'), X.names(g));
+  g.battlefield = []; g.graveyard = []; const li = putOn(g, 'Liesa, Forgotten Archangel'); const m = putOn(g, 'Memnite'); dies(g, m);
+  ck(e, 'Liesa: another nontoken creature of yours dying is returned to hand at the beginning of the NEXT end step (not instantly)', X.inGy(g, 'Memnite') && !X.inHand(g, 'Memnite'), 'yard ' + X.inGy(g, 'Memnite') + ' hand ' + X.inHand(g, 'Memnite'));
+  e.play(() => { G.endTurn(g); }); ck(e, '...and at the end step it is in the hand', X.inHand(g, 'Memnite') && !X.inGy(g, 'Memnite'), 'yard ' + X.inGy(g, 'Memnite') + ' hand ' + X.inHand(g, 'Memnite'));
+  if (e.opps[0]) { const o = e.opps[0]; const oc = putOn(o, 'Llanowar Elves'); g.battlefield = [li]; dies(o, oc); ck(e, 'Liesa: a creature an opponent controls that would die is exiled instead', X.inEx(o, 'Llanowar Elves') && !X.inGy(o, 'Llanowar Elves'), 'exile ' + X.inEx(o, 'Llanowar Elves') + ' yard ' + X.inGy(o, 'Llanowar Elves')); }
+  g.battlefield = []; lands(g, 6, 'Plains'); lands(g, 6, 'Swamp'); g.hand = []; putOn(g, 'Lotho, Corrupt Shirriff'); const l0 = g.life;
+  X.cast(g, 'Memnite', true); ck(e, 'Lotho: the first spell of the turn does nothing', g.life === l0 && !g.battlefield.some(p => p.token && /Treasure/.test(p.card.name)), 'life ' + (g.life - l0));
+  X.cast(g, 'Memnite', true); ck(e, 'Lotho: a player casting their SECOND spell each turn: you lose 1 life and create a Treasure', g.life === l0 - 1 && tokens(g, /Treasure/) === 1, 'life ' + (g.life - l0) + ' ' + X.names(g).slice(-30));
+});
 X.done();

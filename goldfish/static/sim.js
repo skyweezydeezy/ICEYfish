@@ -1150,6 +1150,7 @@
       { const dp = raw.match(/^when ~ dies, (create x [^,.]*creature tokens?[^.]*?), where x is its power\.?$/i); if (dp) { const df = parseEffects(dp[1].replace(/^create x /i, 'create 1 ') + '.').fx; if (df.length && df.every(f => f.type === 'token')) { df.forEach(f => { f.n = 'SUBJPOWER'; }); a.triggers.push({ kinds: ['dies'], who: '~', fx: df, text: raw }); rec.status = 'ok'; continue; } } }          // Elenda's Hierophant: X = its power as it died
       if (/^whenever a creature you control enters, draw a card if its power is 3 or greater\. otherwise, put two \+1\/\+1 counters on it\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], filter: 'creature', fx: [{ type: 'tributeSplit' }], text: raw }); rec.status = 'ok'; continue; }          // Tribute to the World Tree
       if (/^whenever a forest you control enters, if you control at least five other forests, target creature you control gets \+3\/\+3 until end of turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['landfall'], fx: [{ type: 'forestPump' }], text: raw }); rec.status = 'ok'; continue; }          // Roiling Canopy
+      if (/^whenever a player casts their second spell each turn, you lose 1 life and create a treasure token\.?$/i.test(line)) { a.triggers.push({ kinds: ['secondSpell'], fx: [{ type: 'loseLife', n: 1 }, { type: 'token', n: 1, tapped: false, creature: false, name: 'Treasure', artifact: true }], text: raw }); rec.status = 'ok'; continue; }          // Lotho, Corrupt Shirriff
       // ---- Teach commanders, slice 2 (lines 51-100 of docs/teach/commanders-2026-11-30.txt): each line here is read whole, then built by a tc2* effect
       { let tm;
         if (/^whenever you play a land or cast a spell, draw a card if you have no cards in hand\. otherwise, discard a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['landfall', 'cast'], fx: [{ type: 'tc2Flubs' }], text: raw, filter: '' }); rec.status = 'ok'; continue; }          // Flubs, the Fool
@@ -6602,7 +6603,8 @@
     if (!g.dry && dest == null && wasCreature && !p.token && bfInfo(g).skullspore) g.nexusDead = { n: ((g.nexusDead && g.nexusDead.n) || 0) + 1, pw: ((g.nexusDead && g.nexusDead.pw) || 0) + pw };          // The Skullspore Nexus: the total power of the nontoken creatures that died together
     let repl = null;                                                                                      // Kalitas / Gisa on the other side: the creature is exiled instead of dying
     if (wasCreature && g.opp && !g.dry && !p.card.commander && dest !== 'exile' && dest !== 'hand' && dest !== 'library3' && dest !== 'library' && dest !== 'libraryBottom') {
-      const kq = !p.token && (tableHas(g.opp, 'kalitas') ? g.opp.battlefield.find(q => q.card.a.kalitas) : undefined), gq = (tableHas(g.opp, 'exileOpp') ? g.opp.battlefield.find(q => q.card.a.exileOpp) : undefined);
+      const rO = [g.opp].concat(otherPlayers(g).filter(o => o !== g.opp));          // a pod: the replacement effect of ANY opponent applies, not only the focus player's
+      const kq = !p.token && (rO.map(o => tableHas(o, 'kalitas') ? o.battlefield.find(q => q.card.a.kalitas) : undefined).find(Boolean)), gq = (rO.map(o => tableHas(o, 'exileOpp') ? o.battlefield.find(q => q.card.a.exileOpp) : undefined).find(Boolean));
       repl = kq ? { q: kq, kalitas: true } : gq ? { q: gq, gisa: !!gq.card.a.gisaR } : null;
     }
     removePerm(g, p);
