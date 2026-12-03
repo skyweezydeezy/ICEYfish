@@ -121,4 +121,34 @@ T('Remote: the loyalty question is a kind "loyalty" that carries the planeswalke
   check('the text says it is an instant-speed turn-of-another-player activation', /another player's turn/.test(q.text), q.text);
 });
 
+// Codex review on PR #358 (four findings), fixed by MAIN 8
+T('Codex #358: +1 has ONE target: the counter and first strike go on the same creature', () => {
+  const fx = ab(0).fx;
+  check('+1 is a single counters effect with first strike attached (no separate pump)', fx.length === 1 && fx[0].type === 'counters' && (fx[0].eotKw || []).includes('first strike'), JSON.stringify(fx));
+  const g = X.bare(); const em = putOn(g, EMP); em.loyalty = 3; const el = putOn(g, 'Llanowar Elves'); const wu = putOn(g, 'Wurmcoil Engine');
+  G.activateLoyalty(g, em, ab(0), [], undefined, undefined); G.flushLeaves(g, []);
+  const got = [el, wu].filter(c => c.counters === 1), fs = [el, wu].filter(c => G.hasKw(g, c, 'first strike') && !/Wurmcoil/.test('') );
+  check('exactly one creature has the counter, and first strike is only on that one', got.length === 1 && G.hasKw(g, got[0], 'first strike') && [el, wu].filter(c => c !== got[0]).every(c => !G.hasKw(g, c, 'first strike')), [el, wu].map(c => c.card.name + ' c' + c.counters + ' fs' + G.hasKw(g, c, 'first strike')).join(', '));
+});
+T('Codex #358: the Temporal Archmage emblem still lets her act on later opponent turns', () => {
+  const { a, b } = duel(); a.turn = 5; b.turn = 4; lands(b, 4, 'Plains'); const p = putOn(b, EMP); p.enterKey = '9:9'; b.pwAnyTurn = true;
+  const st = G.loyaltyState(b, p, a);
+  check('with the emblem: allowed 1 on their turn, not "only on your own turn"', st.allowed === 1 && st.why !== 'only on your own turn', st.allowed + ' ' + st.why);
+});
+T('Codex #358: in a pod, flashed in on a third player\'s turn records THAT player\'s turn (not the focused opponent)', () => {
+  const gs = pod(); const [a, d, c, e] = gs; gs.forEach(x => { x.activeTurn = false; }); a.activeTurn = true;
+  d.opp = e;          // the owner is focused on someone other than the active player
+  const p = putOn(d, EMP);
+  const act = gs.find(x => x.activeTurn === true);
+  check('enterKey = the active player\'s turn', p.enterKey === keyOf(act), p.enterKey + ' vs ' + keyOf(act));
+  check('so she may act on that turn', G.loyaltyState(d, p, act).allowed >= 1);
+});
+T('Codex #358: a seated owner flashing her into combat chooses among her abilities (default = the autopilot\'s)', () => {
+  const { a, b } = scene(); const offered = [];
+  seated(b, (d, q) => { if (d.kind === 'protect' && /Wandering Emperor entered this turn/.test(d.why || '')) { offered.push(d.options.slice()); return d.options.find(o => /−1|-1/.test(o)); } return undefined; }, () => { attack(a); });
+  const p = b.battlefield.find(q => q.card.name === EMP);
+  check('the choice listed her legal abilities (more than one)', offered.length === 1 && offered[0].length >= 2, JSON.stringify(offered));
+  check('choosing -1 made a Samurai instead of exiling the attacker', !!p && b.battlefield.some(q => q.token && /Samurai/.test(q.card.name)) && !a.exile.some(i => i.card.name === 'Wurmcoil Engine') && p.loyalty === 2, X.names(b) + ' / ' + X.names(a));
+});
+
 X.done();

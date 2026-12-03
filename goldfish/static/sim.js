@@ -1573,6 +1573,7 @@
         if (/^whenever you activate a ninjutsu ability, look at the top three cards of your library\. put one of them into your hand and the rest on the bottom of your library in any order\. this ability triggers only once each turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['ninjutsuAct'], fx: [{ type: 'lookTake', look: 3, take: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Satoru Umezawa (sneakStep)
         if (/^whenever you cast an instant or sorcery spell during your turn, flip a coin\. if you lose the flip, ~ deals 1 damage to you\. if you win the flip, you may exile ~\. if you do, return him to the battlefield transformed under his owner's control\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], filter: 'n instant or sorcery', ownTurn: true, fx: [{ type: 'ralCoin' }], text: raw }); rec.status = 'ok'; continue; }          // Ral, Monsoon Mage (fireCastTriggers: t.ownTurn)
         if (/^~ enters with an additional loyalty counter on him for each instant and sorcery spell you've cast this turn\.?$/i.test(line)) { a.ralEnter = true; rec.status = 'ok'; continue; }          // Ral, Leyline Prodigy (enter: g.isN)
+        if (/^\+1: put a \+1\/\+1 counter on up to one target creature\. it gains first strike until end of turn\.?$/i.test(line)) { a.pwAbilities.push({ cost: 1, x: false, fx: [{ type: 'counters', kind: '+1/+1', n: 1, scope: 'target', other: false, excl: false, types: [], eotKw: ['first strike'] }], text: raw }); rec.status = 'ok'; continue; }          // TEACH-356 (Codex on #358): The Wandering Emperor +1: ONE target gets the counter and first strike (no separate pump)
         if (/^\+1: until your next turn, instant and sorcery spells you cast cost \{1\} less to cast\.?$/i.test(line)) { a.pwAbilities.push({ cost: 1, x: false, fx: [{ type: 'ralLess' }], text: raw }); rec.status = 'ok'; continue; }          // Ral, Leyline Prodigy (effectiveCost1: g.ralLess)
         if (/^[−-]8: exile the top eight cards of your library\. you may cast instant and sorcery spells from among them this turn without paying their mana costs\.?$/i.test(line)) { a.pwAbilities.push({ cost: -8, x: false, fx: [{ type: 'ralUlt' }], text: raw }); rec.status = 'ok'; continue; }          // Ral, Leyline Prodigy
         if (/^\{2\}\{g\}: reveal the top card of your library\. if it's a creature card, put it into your hand\. otherwise, you may put it into your graveyard\.?$/i.test(line)) { ACT('{2}{G}', [{ type: 'nyleaReveal' }], { late: true }); continue; }          // T-139 part 3: Nylea, Keen-Eyed
@@ -8476,7 +8477,7 @@
     const a = inst.card.a;
     const perm = { iid: inst.iid, inst, card: inst.card, tapped: false, sick: false, produce: (a.fetchSpec || a.coffers || a.nykthos) ? null : a.produce, sacMana: a.sacMana && !a.veinCC, asLand: a.isLand, enteredTurn: g.turn, counters: 0, loyalty: Math.floor(a.loyalty * (a.isPlaneswalker ? counterMult(g) : 1) / (a.isPlaneswalker && !g.dry && g.opp && othersHave(g, 'vorinHalf') ? 2 : 1)), token: !!inst.card.isToken || !!o.token };          // o.token: a token copy of a card
     if (a.tendo) perm.charge = 1;
-    if (a.emperor) perm.enterKey = (g.inWindow || g.inResponse || g.inRespond || g.activeTurn === false) && g.opp ? turnKey(g.opp) : null;          // TEACH-356: entered on another player's turn (flash): her loyalty abilities work at instant speed during that turn only
+    if (a.emperor) { const act = activePlayer(g); perm.enterKey = act !== g ? turnKey(act) : (g.inWindow || g.inResponse || g.inRespond) && g.opp ? turnKey(g.opp) : null; }          // Codex on #358: in a pod the turn's owner, not the focused opponent          // TEACH-356: entered on another player's turn (flash): her loyalty abilities work at instant speed during that turn only
     if (o.asMdfcLand) { perm.asLand = true; perm.produce = { colors: a.mdfcProduce, amount: 1 }; perm.tapped = a.mdfcTapped; perm.mdfc = true; }
     if (a.dualFaceLand && !o.asMdfcLand && perm.produce) {          // deckverify-0: Brightclimb // Grimclimb Pathway: the face played makes ONE colour (the autopilot takes the colour its lands make fewer of; a person chooses)
       const [c1, c2] = a.dualFaceLand, have = {}; for (const q of g.battlefield) if (q.asLand && q.produce) q.produce.colors.forEach(c => { have[c] = (have[c] || 0) + 1; });
@@ -19375,7 +19376,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const otherTurnPw = (g, p, active) => !!(p.card.a.masterTime || g.pwAnyTurn || (p.card.a.emperor && active && active !== g && p.enterKey === turnKey(active)));
   function loyaltyAllowed(g, p, active) {
     const oath = g.battlefield.filter(q => q.card.a.oath).length;
-    if (otherTurn(g, active) && p.card.a.emperor) return p.enterKey === turnKey(active) ? 1 + oath : 0;          // TEACH-356: The Wandering Emperor, the turn she came in
+    if (otherTurn(g, active) && p.card.a.emperor && p.enterKey === turnKey(active)) return 1 + oath;          // Codex on #358: otherwise fall through, so the Temporal Archmage emblem still applies          // TEACH-356: The Wandering Emperor, the turn she came in
     if (otherTurn(g, active)) return p.card.a.masterTime || g.pwAnyTurn ? 1 + oath : 0;          // Teferi, Master of Time / the Temporal Archmage emblem (NL-ST)
     return 1 + oath + (g.pwBonusTurn === g.turn ? 1 : 0) + (p.card.a.masterTime && !g.opp ? 1 : 0);
   }
@@ -22987,6 +22988,13 @@ g.actSeq = (g.actSeq || 0) + 1;
     // Teferi, Master of Time: a loyalty ability on the other player's turn too (the autopilot uses it at their end step; a person chooses it on the page)
     if (!matchOver(me)) for (const p of me.battlefield.slice()) if (p.card.a.isPlaneswalker && otherTurnPw(me, p, me.opp) && (step === 'end' || p.card.a.emperor)) {          // TEACH-356: the Emperor acts at once, at any step of their turn
       const st = loyaltyState(me, p, me.opp);
+      if (!st.why && st.auto && p.card.a.emperor && me.ask) {          // Codex on #358: a seated owner chooses among her legal abilities (the default is the autopilot's)
+        const okL = st.list.filter(x => x.ok), lab = x => `${p.card.name}: ${x.label}: ${x.text}`, defL = okL.find(x => x.ab === st.auto) || okL[0];
+        const pick = defL ? decide(me, { kind: 'protect', options: okL.map(lab), def: lab(defL), optional: true, why: `${p.card.name} entered this turn`, target: p, source: null }) : null;
+        const chosen = pick != null ? okL.find(x => lab(x) === pick) : null;
+        if (chosen) { ev.push({ type: 'note', text: `On the other player's turn (${step === 'combat' ? 'attackers declared' : step === 'end' ? 'end step' : step}): ${p.card.name} activates a loyalty ability`, source: p }); acting(me, () => activateLoyalty(me, p, chosen.ab, ev, undefined, me.opp)); }
+        continue;
+      }
       if (!st.why && st.auto && respondGate(me, `End of the other player's turn: ${p.card.name} may activate a loyalty ability`, p, null)(`${p.card.name}: ${st.auto.text}`)) { ev.push({ type: 'note', text: `On the other player's turn (${step === 'end' ? 'end step' : step === 'combat' ? 'attackers declared' : step}): ${p.card.name} activates a loyalty ability`, source: p }); if (p.card.a.emperor) acting(me, () => activateLoyalty(me, p, st.auto, ev, undefined, me.opp)); else activateLoyalty(me, p, st.auto, ev, undefined, me.opp); }          // TEACH-356: the Emperor's ability resolves now, before combat damage
     }
     return cast;
