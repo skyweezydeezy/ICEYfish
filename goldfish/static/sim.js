@@ -3989,6 +3989,7 @@
           else if (/^mill three cards, then return a creature or planeswalker card from your graveyard to your hand/i.test(t)) fx = [{ type: 'mill', n: 3 }, { type: 'gyReturnN', n: 1, what: 'creature or planeswalker' }];
           else if (/^destroy target artifact, enchantment, or nonbasic land an opponent controls/i.test(t)) { fx = parseEffects(t.replace(/\. this ability costs[^.]*\.?$/i, '')).fx; opp = true; }          // CT51: Boseiju: the nonbasic land and the land search for its controller are read
           else if (/^return target artifact, creature, enchantment, or planeswalker to its owner's hand/i.test(t)) { fx = parseEffects("return up to one target artifact, creature, or enchantment to its owner's hand").fx; opp = true; }
+          if (/^exile target artifact or creature\. return it to the battlefield under its owner's control at the beginning of the next end step\.?$/i.test(t)) { a.channel = { cost: parseCost(mx[1]), fx: parseEffects(t).fx, opp: false, perLegend: false, nonLand: true, blink: true, menuLabel: 'Exile target artifact or creature; it returns at the beginning of the next end step' }; rec.status = 'ok'; continue; }          // BLINK-A: Touch the Spirit Realm's channel (any player's artifact or creature, back at the next end step)
           if (/^return target card from your graveyard to your hand\.?$/i.test(t)) { a.channel = { cost: parseCost(mx[1]), fx: [{ type: 'gyReturnN', n: 1, what: '' }], opp: false, perLegend: false, nonLand: true }; rec.status = 'ok'; continue; }          // Colossal Skyturtle (T-100 group A)
           if (/^return target creature to its owner's hand\.?$/i.test(t)) { a.channel2 = { cost: parseCost(mx[1]), fx: parseEffects("return target creature to its owner's hand").fx, opp: true, perLegend: false, nonLand: true }; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }
           if (fx && fx.length) { a.channel = { cost: parseCost(mx[1]), fx, opp, label: t.replace(/\.$/, '').replace(/\. this ability costs[^.]*$/i, ''), perLegend: /costs \{1\} less to activate for each legendary creature you control/i.test(t) }; rec.status = opp ? 'neutral' : 'ok'; if (opp) { rec.tag = 'opp'; rec.mirror = true; } continue; }
@@ -4040,7 +4041,7 @@
         if (/^at the beginning of the monarch's end step, that player draws a card\.?$/i.test(line)) { rec.status = 'ok'; continue; }          // Archivist of Gondor: the monarch's extra card is the monarch rule itself (every end step, for whoever is the monarch)
         if (/^when ~ enters, target opponent becomes the monarch\. you can't become the monarch this turn\.?$/i.test(line)) { T(['etb'], [{ type: 'monarchOpp', noSelf: true }]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Jared Carthalion, True Heir
         if (/^whenever another creature you control enters, double ~'s power until end of turn/i.test(line)) { T(['permEtb'], [{ type: 'doubleSelfPower' }], { other: true, nontoken: false, filter: 'creature' }); continue; }          // Devilish Valet
-        if (/^whenever you cast a noncreature spell, exile up to one target nonland permanent you control, then return that card to the battlefield/i.test(line)) { T(['cast'], [{ type: 'flickerOne', perm: true, noLand: true, tokens: true, optional: true }], { filter: 'noncreature' }); continue; }          // Displacer Kitten (BLINK-A: up to one target nonland permanent)
+        if (/^whenever you cast a noncreature spell, exile up to one target nonland permanent you control, then return that card to the battlefield/i.test(line)) { T(['cast'], [{ type: 'flickerOne', perm: true, noLand: true, selfOk: true, tokens: true, optional: true }], { filter: 'noncreature' }); continue; }          // Displacer Kitten (BLINK-A: up to one target nonland permanent)
         if ((mm = line.match(/^((?:\{[^}]+\})+): exile another target creature, then return it to the battlefield tapped under its owner's control/i))) { a.displacer = parseCost(mm[1]); rec.status = 'ok'; continue; }          // Eldrazi Displacer
         if (/^\{t\}, remove a gold counter from ~: draw a card/i.test(line)) { a.hoardDraw = true; rec.status = 'ok'; continue; }          // Dragon's Hoard
         if ((mm = line.match(/^((?:\{[^}]+\})+), remove a \+1\/\+1 counter from ~: target player searches their library for a basic land card, puts it onto the battlefield tapped/i))) { a.fertilid = parseCost(mm[1]); rec.status = 'ok'; continue; }
@@ -4534,7 +4535,7 @@
           : /^put three \+1\/\+1 counters on up to one target noncreature land you control\. untap it\. it becomes a 0\/0 elemental creature/i.test(pwt) ? { fx: [{ type: 'animateLand', p: 0, t: 0, counters: 3, perm: true, untap: true, kw: ['vigilance', 'haste'], forest: true }] }
           : /^up to one target land you control becomes a 3\/3 elemental creature with vigilance, hexproof, and haste until your next turn/i.test(pwt) ? { fx: [{ type: 'animateLand', p: 3, t: 3, until: true, kw: ['vigilance', 'haste'] }] }
           : /^target artifact or creature loses all abilities and becomes a green elk creature with base power and toughness 3\/3/i.test(pwt) ? { fx: [{ type: 'okoElk' }] }
-          : /^exile another target permanent you own, then return it to the battlefield under your control/i.test(pwt) ? { fx: [{ type: 'flickerOne' }] }
+          : /^exile another target permanent you own, then return it to the battlefield under your control/i.test(pwt) ? { fx: [{ type: 'flickerOne', perm: true, tokens: true, ownOnly: true }] }          // BLINK-A: Aminatou -1 (any permanent you OWN: a person may pick a planeswalker, artifact or land)
           : /^choose left or right/i.test(pwt) ? { fx: [], neutral: true }
           : /^reveal the top two cards of your library\. an opponent chooses one of them/i.test(pwt) ? { fx: [{ type: 'karnPlus' }] }
           : /^put a card you own with a silver counter on it from exile into your hand/i.test(pwt) ? { fx: [{ type: 'karnMinus' }] }
@@ -5157,7 +5158,7 @@
       } else if (rec.status === 'partial') rec.tag = 'approx';
       if (rec.status === 'neutral' && rec.tag === 'solo' && OPP_TOO.test(t)) rec.tag = 'opp';
       if (rec.status === 'ok' && rec.tag) rec.tag = null;
-      if (rec.status === 'ok' && !rec.back && !/^whenever you commit a crime/i.test(t) && /\b(destroy|exile) (up to one )?target (?!card)|return target [a-z' ]+ to its owner's hand|deals \d+ damage to target creature|sacrifices (a|one) creature/i.test(t) && !/you control/i.test(t.replace(/you don't control/gi, '')) && !/\bdraw|create [^.]*token|gets? (?:a|an|one|two|\d+) poison counters?/i.test(t.replace(/(?:its|that [a-z]+'s) controller creates[^.]*/i, ''))) { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }
+      if (rec.status === 'ok' && !rec.back && !/^whenever you commit a crime/i.test(t) && /\b(destroy|exile) (up to one )?target (?!card)|return target [a-z' ]+ to its owner's hand|deals \d+ damage to target creature|sacrifices (a|one) creature/i.test(t) && !/you control/i.test(t.replace(/you don't control/gi, '')) && !/\breturn (?:it|that card|them|those cards) to the battlefield\b/i.test(t) && !/\bdraw|create [^.]*token|gets? (?:a|an|one|two|\d+) poison counters?/i.test(t.replace(/(?:its|that [a-z]+'s) controller creates[^.]*/i, ''))) { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }
     }
     // CT51: lines that read 'neutral' (no effect in a goldfish) but were found NOT built when played against an opponent: they read 'partial' until a rule exists (docs/teach/neutral-queue.txt)
     for (const ab of a.activated) if (/^boast\b/i.test(ab.text || '') && !ab.boast) { ab.boast = true; ab.only = (ab.only || []).concat([{ k: 'boast' }]); }          // CT52: Boast — only if the creature attacked this turn, once each turn (twice with Birgi)
@@ -7113,6 +7114,14 @@
     if (tok || !inst) return null; const at = H.exile.indexOf(inst); return at < 0 ? null : { inst, home: H };
   }
   function blinkLeave(g, q, ev) { q.blinkKeep = true; try { leavePerm(g, q, ev, 'exile'); } finally { q.blinkKeep = false; } }          // a leavePerm for a blink where the exile is not looked at by the caller
+  // Flickerform: exile the enchanted creature and every Aura on it (Flickerform included); at the beginning of the next end step the creature returns under its owner's control and the Auras return attached to it
+  function flickerformGo(g, p, ev) {
+    const host = p.attachedTo != null ? g.battlefield.find(q => q.iid === p.attachedTo) : null; if (!host || !host.inst) return false;
+    const auras = g.battlefield.filter(q => q.attachedTo === host.iid && q.card.a.isAura && q.inst), nm = host.card.name;
+    const abs = auras.map(q => blinkExile(g, q, ev)).filter(Boolean), hb = blinkExile(g, host, ev); flushLeaves(g, ev);
+    if (hb) (g.flickerform = g.flickerform || []).push({ host: hb.inst, home: hb.home, auras: abs.map(b => b.inst) });
+    ev.push({ type: 'note', text: `${nm} and its Auras are exiled: they return at the beginning of the next end step${hb ? '' : ' (a token: it ceases to exist and the Auras stay exiled)'}`, source: p }); return true;
+  }
   function blinkBack(bo, ev, o) { const z = bo.home.exile, at = z.indexOf(bo.inst); if (at >= 0) z.splice(at, 1); return enterWithTriggers(bo.home, bo.inst, o || {}, ev); }
   function removePerm(g, p) {
     const i = g.battlefield.indexOf(p);
@@ -9407,6 +9416,12 @@
       createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: X, t: X, colors: ['U'], subtypes: ['Shark'], keywords: ['flying'], artifact: false, name: 'Shark' }, 1, e, null); }, null, X);
       ev.push({ type: 'note', text: `Cycled ${c.card.name} with X = ${X}: a ${X}/${X} flying Shark` }); return true;
     }
+    for (const c of g.hand.slice()) {          // BLINK-A: Touch the Spirit Realm's channel when it cannot be cast: after combat, your best creature with an enters trigger is exiled and comes back at the end step
+      const ch = c.card.a.channel; if (!ch || !ch.blink || g.dry || !g.combatDone || !g.hand.includes(c) || canPay(effectiveCost(g, c), units())) continue;
+      const bt = g.battlefield.some(q => isCreaturePerm(q) && !q.token && q.inst && !q.counters && !q.card.commander && q.card.a.triggers.some(tr => tr.kinds.includes('etb') && fxValue(g, tr.fx) >= 2)); if (!bt || !canPay(ch.cost, units()) || pay(g, ch.cost) == null) continue;
+      g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); ev.push({ type: 'note', text: `Channel: discarded ${c.card.name}` });
+      stackRun(g, c, 'Channel: ' + c.card.name, ev, e => { applyEffects(g, [{ type: 'flickerOne', atEnd: true, now: false, tokens: false }], null, e, null); }, ch.fx); return true;
+    }
     for (const c of g.hand.slice()) for (const ch of [c.card.a.channel, c.card.a.channel2]) {                  // channel on a creature (Colossal Skyturtle): when it cannot be cast, for their best creature or the best card in the graveyard
       if (!ch || !ch.nonLand || g.dry || (ch.opp && !g.opp) || !g.hand.includes(c) || canPay(effectiveCost(g, c), units())) continue;
       if (ch.opp ? !(bestOppCreature(g, q => targetable(g.opp, q)) && creatureValue(g.opp, bestOppCreature(g, q => targetable(g.opp, q))) >= 5) : !(g.hand.length <= 4 && g.graveyard.some(i => !i.card.commander && reanimateValue(g, i) >= 4))) continue;
@@ -9730,9 +9745,7 @@
         const host = g.battlefield.find(q => q.iid === p.attachedTo);
         const val = host && host.inst && !host.token ? host.card.a.triggers.filter(t => t.kinds.includes('etb')).reduce((v, t) => v + fxValue(g, t.fx), 0) : 0;
         if (val >= 2 && payFor(p, a.flickerform, false)) {
-          p.flickTurn = g.turn; const auras = (tableHas(g, 'isAura') ? g.battlefield.filter(q => q.attachedTo === host.iid && q.card.a.isAura && q.inst) : []);
-          for (const q of auras) { removePerm(g, q); g.exile.push(q.inst); } removePerm(g, host); g.exile.push(host.inst);
-          (g.flickerform = g.flickerform || []).push({ host: host.inst, auras: auras.map(q => q.inst) }); note(p, `${host.card.name} and its Auras are exiled until the end step`);
+          p.flickTurn = g.turn; stackRun(g, p, '{2}{W}{W}: Exile enchanted creature and all Auras attached to it.', ev, e => { flickerformGo(g, p, e); }); note(p, `${host.card.name} and its Auras are exiled until the end step`);
         }
       }
       if (a.lifeSurveil && g.combatDone && g.library.length) {                                               // Doom Whisperer: 2 life a time, only while the top card is unwanted and life is comfortable
@@ -12581,7 +12594,7 @@
         case 'pastInFlames': for (const i of g.graveyard) if (i.card.a.isInstantSorcery && !i.card.a.spellFx.some(x => x.type === 'pastInFlames')) { i.yardCastTurn = g.turn; i.exileInstead = true; } ev.push({ type: 'note', text: 'Past in Flames: instants and sorceries in your graveyard have flashback this turn', source }); break;
         case 'peer': { const k = Math.min(25, Math.floor(g.library.length / 2)); draw(g, k, ev); g.life = Math.ceil(g.life / 2); ev.push({ type: 'note', text: `Peer into the Abyss: drew ${k} cards, life is ${g.life}`, source }); break; }
         case 'flickerOne': { const L = lockRec ? null : tgtLock(g, f); if (!lockRec && entryBlocked(g, { a: { isCreature: true } }, 'other')) break; const kindOk = q => f.perm ? !(f.noLand && q.asLand) : f.kinds ? (isCreaturePerm(q) || (/artifact/.test(f.kinds) && q.card.a.isArtifact)) : isCreaturePerm(q), tabs = f.theirs ? [g].concat(otherPlayers(g)) : [g], poolAll = () => { const r = []; for (const o of tabs) for (const q of o.battlefield) if (!q.phased && (o === g || targetable(o, q))) r.push(q); return r; }, holderOf = q => g.battlefield.includes(q) ? g : (otherPlayers(g).find(o => o.battlefield.includes(q)) || g);          // BLINK-A: perm = any permanent (Felidar Guardian, Displacer Kitten), kinds = artifact or creature (Touch the Spirit Realm), theirs = any player's (Eldrazi Displacer, Touch)
-          const fkOk = q => (f.selfOk || q !== source) && (!f.tappedOnly || q.tapped) && !(f.notType && new RegExp('\\b' + f.notType + '\\b').test(String(q.card.type_line || '').split('—')[1] || '')); const c = L ? null : (f.now && threatenedMine(g, fkOk)) || (f.drawIf && g.battlefield.find(q => isCreaturePerm(q) && fkOk(q) && !q.token && q.inst && f.drawIf.split('|').some(t => cardHasType(q.card, t)) && !q.card.a.triggers.some(t => t.kinds.includes('etb')))) || g.battlefield.filter(q => isCreaturePerm(q) && fkOk(q) && !q.token && q.inst && q.card.a.triggers.some(t => t.kinds.includes('etb'))).sort((x, y) => fxValue(g, [].concat(...y.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => t.fx))) - fxValue(g, [].concat(...x.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => t.fx))))[0];
+          const fkOk = q => (f.selfOk || q !== source) && (!f.tappedOnly || q.tapped) && !(f.ownOnly && q.stolen && q.owner && q.owner !== g) && !(f.notType && new RegExp('\\b' + f.notType + '\\b').test(String(q.card.type_line || '').split('—')[1] || '')); const c = L ? null : (f.now && threatenedMine(g, fkOk)) || (f.drawIf && g.battlefield.find(q => isCreaturePerm(q) && fkOk(q) && !q.token && q.inst && f.drawIf.split('|').some(t => cardHasType(q.card, t)) && !q.card.a.triggers.some(t => t.kinds.includes('etb')))) || g.battlefield.filter(q => isCreaturePerm(q) && fkOk(q) && !q.token && q.inst && q.card.a.triggers.some(t => t.kinds.includes('etb'))).sort((x, y) => fxValue(g, [].concat(...y.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => t.fx))) - fxValue(g, [].concat(...x.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => t.fx))))[0];
           let c1 = g.ask && !g.dry && !L ? decide(g, { kind: 'target', what: 'flicker', options: poolAll().filter(q => kindOk(q) && fkOk(q) && (f.tokens || !q.token) && q.inst), def: c || null, optional: !c || !!f.optional, source }) : c;          // a person chooses (Felidar Guardian): any other creature of theirs
           if (L) { c1 = L.t; if (!(c1 && poolAll().includes(c1) && kindOk(c1) && (f.tokens || !c1.token) && c1.inst)) { ev.push({ type: 'note', text: `${c1 ? c1.card.name + ' is no longer a legal target' : 'No target'}: the ability does nothing`, source }); break; } }          // T-143, CR 608.2b
           if (lockRec) { if (c1) { lockRec.map.set(f, { t: c1 }); lockRec.taken.add(c1); } break; }          // chosen as the ability goes on the stack
@@ -14881,12 +14894,12 @@
           break; }
         case 'exileOwnUntil': {          // FAM-1 round 2: "exile (up to one other target creature | any number of non-Angel creatures | all other permanents) you control until ~ leaves the battlefield" (Mardu Siegebreaker, Glorious Protector, Worldgorger Dragon): they come back, enter triggers and all, when ~ leaves
           if (lockRec || !source || !g.battlefield.includes(source)) break;
-          const pool = g.battlefield.filter(q => q !== source && !q.phased && (q.token || q.inst) && !q.card.commander && (f.all ? true : isCreaturePerm(q)) && !(f.notType && matchesFilter(q.card, f.notType)));          // FIX350A: tokens too (exiled, a token ceases to exist and never comes back)
+          const pool = g.battlefield.filter(q => q !== source && !q.phased && (q.token || q.inst) && (f.all || !q.card.commander) && (f.all ? true : isCreaturePerm(q)) && !(f.notType && matchesFilter(q.card, f.notType)));          // FIX350A: tokens too (exiled, a token ceases to exist and never comes back)
           if (!pool.length) break;
           const etbV = q => fxValue(g, [].concat(...q.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => t.fx)));
           let ps = f.all ? pool.slice() : pool.filter(q => !q.token && etbV(q) >= 1).sort((x, y) => etbV(y) - etbV(x)).slice(0, f.max);          // the autopilot only exiles what has an enters trigger worth getting again
           if (g.ask && !g.dry && !f.all) { const pk = decide(g, { kind: 'target', what: 'exileOwn', multi: true, pick: Math.min(f.max, pool.length), upTo: true, min: 0, options: pool, def: ps, source }); if (Array.isArray(pk)) ps = pk.filter(q => pool.includes(q)).slice(0, f.max); }
-          for (const q of ps) { const i = q.token ? null : q.inst; leavePerm(g, q, ev, 'exile'); flushLeaves(g, ev); if (i && g.exile.includes(i)) { i.heldBy = source.iid; i.homeZone = 'bf'; i.homeOwn = true; } }
+          for (const q of ps) { const i = q.token ? null : q.inst; blinkLeave(g, q, ev); flushLeaves(g, ev); if (i && g.exile.includes(i)) { i.heldBy = source.iid; i.homeZone = 'bf'; i.homeOwn = true; } }
           ev.push({ type: 'note', text: ps.length ? `${source.card.name}: exiled ${ps.map(q => q.card.name).join(', ')} until it leaves the battlefield` : `${source.card.name}: exiled nothing`, source }); break; }
         case 'eowyn': {          // FAM-1 Éowyn, Fearless Knight: exile target creature an opponent controls with greater power; your legendary creatures gain protection from its colors until end of turn
           if (lockRec || !g.opp || !source) break;
@@ -18511,7 +18524,7 @@ g.actSeq = (g.actSeq || 0) + 1;
             if (v && g.battlefield.includes(v)) { sacPerm(g, v, e); flushLeaves(g, e); draw(g, 2, e); e.push({ type: 'note', text: `${a.adventure.name}: sacrificed ${v.card.name}, drew two cards` }); }
             p.advDone = true; p.temp = g.turn + 99999; p.permUntil = 'game'; p.permFrom = 'exile'; g.hand.push(p); e.push({ type: 'note', text: `${p.card.name} is exiled on an adventure: you may play the land from exile later` });
           }); }); }
-        for (const ch of [a.channel, a.channel2]) if (ch && ch.nonLand) add(`Channel: ${ch.fx.some(f => f.type === 'gyReturnN') ? 'return a card from your graveyard to your hand' : "return target creature to its owner's hand"}`, ch.cost, canPay(ch.cost, allUnits(g)) ? null : 'not enough mana', ev => {          // Colossal Skyturtle
+        for (const ch of [a.channel, a.channel2]) if (ch && ch.nonLand) add(`Channel: ${ch.menuLabel || (ch.fx.some(f => f.type === 'gyReturnN') ? 'return a card from your graveyard to your hand' : "return target creature to its owner's hand")}`, ch.cost, canPay(ch.cost, allUnits(g)) ? null : 'not enough mana', ev => {          // Colossal Skyturtle
           pay(g, ch.cost); g.hand.splice(g.hand.indexOf(p), 1); g.graveyard.push(p); ev.push({ type: 'note', text: `Channel: discarded ${p.card.name}` }); resolveAs(ev, `Channel: ${p.card.name}`, e => applyEffects(g, ch.fx, null, e, null)); });
         const cm = (p.card.oracle_text || '').match(/^cycling ((?:\{[^}]+\})+)/im);
         if (cm && !a.typecycle) { const c = parseCost(cm[1]); add('Cycling: discard it and draw a card', c, canPay(c, allUnits(g)) ? null : 'not enough mana', ev => {
@@ -18546,6 +18559,12 @@ g.actSeq = (g.actSeq || 0) + 1;
         p.tapped = true; if (pay(g, a.uncounterAb) == null) { p.tapped = false; ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; }
         resolveAs(ev, `${p.card.name}: the next spell you cast this turn can't be countered.`, e => { g.mvNext = turnSeq(g); e.push({ type: 'note', text: `${p.card.name}: the next spell you cast this turn can't be countered`, source: p }); });
       });
+    }
+    if (a.flickerform && onBf) {          // BLINK-A: Flickerform in a person's menu (the autopilot's use is in useAbilities)
+      const fh = p.attachedTo != null ? g.battlefield.find(q => q.iid === p.attachedTo) : null;
+      add('Exile enchanted creature and all Auras attached to it; they return at the beginning of the next end step', a.flickerform, blocked || (!fh ? 'it enchants no creature' : canPay(a.flickerform, allUnits(g)) ? null : 'not enough mana'), ev => {
+        if (pay(g, a.flickerform) == null) { ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; }
+        resolveAs(ev, `${p.card.name}: exile enchanted creature and all Auras attached to it.`, e => { flickerformGo(g, p, e); }); });
     }
     if (a.emissary && onBf) add('Reveal the player you chose: choose new targets for target spell or ability', '', r407EmissaryWhy(g, p), ev => { emissaryUse(g, p, ev); });          // R4-07: Emissary of Grudges (a spell on the stack; free; once)
     if (onBf && a.isLand) {          // LAND-1 (the user, 2026-12-02: "make sure that all lands ... are doing everything that they claim"): the land abilities the autopilot had its own routine for, now in a person's menu too. Each pays its cost (the land's own mana never pays a {T} cost), checks its Oracle condition, and puts its effect on the stack (resolveAs); the effect re-checks what it needs as it resolves
@@ -21656,7 +21675,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const p of g.battlefield.slice()) if (p.sacEnd) sacPerm(g, p, []);          // Mobilize tokens, Sneak Attack
     for (const p of g.battlefield.slice()) if (p.sacUnless && !g.dry && g.activeTurn !== false) { p.sacUnless = false; const c5 = { generic: 0, pips: [['W'], ['U'], ['B'], ['R'], ['G']], x: 0 }; if (canPay(c5, allUnits(g)) && askUse(g, 'Pay {W}{U}{B}{R}{G} to keep ' + p.card.name, 'Otherwise it is sacrificed at the beginning of your end step', p) && pay(g, c5) != null) iw.push({ type: 'note', text: `${p.card.name}: {W}{U}{B}{R}{G} paid, it stays`, source: p }); else { iw.push({ type: 'note', text: `${p.card.name}: not paid, it is sacrificed`, source: p }); sacPerm(g, p, iw); flushLeaves(g, iw); } }          // Ashling, the Limitless
     for (const p of g.battlefield.slice()) if (p.berserkTurn === g.turn && p.attackedTurn === g.turn && !indestructible(g, p)) leavePerm(g, p, []);          // Berserk
-    if (g.flickerform && g.flickerform.length) for (const { host, auras } of g.flickerform.splice(0)) { const hi = g.exile.indexOf(host); if (hi < 0) continue; g.exile.splice(hi, 1); const np = enterWithTriggers(g, host, {}, []); for (const ai of auras) { const at = g.exile.indexOf(ai); if (at < 0) continue; g.exile.splice(at, 1); const ap = enterWithTriggers(g, ai, {}, []); ap.attachedTo = np.iid; } touch(g); }          // Flickerform
+    if (g.flickerform && g.flickerform.length) for (const { host, home, auras } of g.flickerform.splice(0)) { const H = home || g, hi = H.exile.indexOf(host); if (hi < 0) continue; H.exile.splice(hi, 1); const np = enterWithTriggers(H, host, {}, iw); iw.push({ type: 'note', text: `${host.card.name} returns to the battlefield (Flickerform)`, source: null }); for (const ai of auras) { const at = H.exile.indexOf(ai); if (at < 0) continue; H.exile.splice(at, 1); const ap = enterWithTriggers(H, ai, {}, iw); ap.attachedTo = np.iid; } touch(H); }          // Flickerform
     for (const p of g.battlefield.slice()) if (p.courserBack) { p.courserBack = false; removePerm(g, p); g.command.push(p.inst); }          // Hellkite Courser: the commander goes back
     for (const p of g.battlefield.slice()) if (p.exileEnd) leavePerm(g, p, [], 'exile');
     for (const p of g.battlefield.slice()) if (p.handEnd) { p.handEnd = false; leavePerm(g, p, [], 'hand'); }          // T-139: Nahiri, the Harbinger -8
