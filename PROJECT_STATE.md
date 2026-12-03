@@ -602,3 +602,7 @@ MAIN 7 = session_01K5kL4XKnvi4QZXz2KidhCi (Opus, medium). Checked: live Version 
 - Done: watchers replaced. Notes on claude/watch-notes (W3 fa70c43c, W2 b932e605). W3S Teach watcher session_01K5kL4XojCBgbHUfFVbP9dJ (Sonnet medium; triggers trig_01XCpjqf5Ng6x6ZYhp5kes7s :01, trig_01B9jZVcyZN9vCRh66d1E6Qe :15, trig_01PP1opiXwGiwJqBe6Nhgckc :30, trig_01PoumpnFVfzdfHnVr7TjgSH :45). W2S Drive watcher session_01K5kL4WEaMtj4FWUod97NSB (Sonnet medium; trigger trig_012wv8Zk1xhgVSESVnDrbS6M '34 */4'). Old W2/W3 triggers disabled (not deleted); old Haiku sessions archived. W2S reach of the Google Drive tool not yet confirmed.
 - Not moved (owner's own scheduled reports): 'Unlearned cards report' session_01K5kL4XdNLi5ebXPsDs6avb runs Fable; 'Daily Deck Stats' already Sonnet.
 - FAM-1R3, when started, runs Sonnet.
+
+## v318 bundle (2026-12-03 ~09:25 UTC, MAIN 7) — reported, not yet verified
+FAM-3R3 reported Complete: claude/fam-3-r3 @ 01e77004 (fam-3 65/65; fingerprint e6b27423, explained by Comet Storm paying its multikicker; touched one fam-1 test line). FAM-3R3 archived.
+claude/merge-v318 = live 75039f56 + follow-317 + fam-3-r3 + fam-4-r3 + fam-2-r3 (all clean) + CLAUDE.md (MAIN 7 id, Sonnet rule) + whatsnew v318. Draft PR #352, subscribed. Local tests and GitHub checks running.
