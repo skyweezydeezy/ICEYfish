@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Reverberate', "Narset's Reversal", 'Flare of Duplication', 'Reiterate', 'Skull Storm', 'Fury Storm', 'Sol Ring', 'Llanowar Elves', 'Serra Angel', 'Disrupt Decorum', 'Taunt from the Rampart', 'Coronation of Chaos', 'Blatant Thievery', 'Subjugate the Hobbits', 'Wrong Turn', 'New Blood', 'Sower of Temptation', 'Akroan Horse', 'Vengeful Ancestor', 'Wayfaring Temple', 'Orthion, Hero of Lavabrink', 'The Jolly Balloon Man', 'Feldon of the Third Path', 'Rhys the Redeemed', 'Worldwalker Helm', 'Urza, Prince of Kroog', 'The Fire Crystal', 'Full Flowering', 'Llanowar Elves'];
+const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Reverberate', "Narset's Reversal", 'Flare of Duplication', 'Reiterate', 'Skull Storm', 'Fury Storm', 'Sol Ring', 'Llanowar Elves', 'Serra Angel', 'Disrupt Decorum', 'Taunt from the Rampart', 'Coronation of Chaos', 'Blatant Thievery', 'Subjugate the Hobbits', 'Wrong Turn', 'New Blood', 'Sower of Temptation', 'Akroan Horse', 'Vengeful Ancestor', 'Wayfaring Temple', 'Crown of Gondor', 'Faramir, Steward of Gondor', 'Jared Carthalion, True Heir', 'Spellstutter Sprite', 'Hope-Ender Coatl', 'Mind Stone', 'Orthion, Hero of Lavabrink', 'The Jolly Balloon Man', 'Feldon of the Third Path', 'Rhys the Redeemed', 'Worldwalker Helm', 'Urza, Prince of Kroog', 'The Fire Crystal', 'Full Flowering', 'Llanowar Elves'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -151,6 +151,46 @@ T('copy-token abilities: right target, haste, sacrifice, exceptions (Practice an
     { const { g } = mk(); const p = mkAct(g, 'Rhys the Redeemed', ['Llanowar Elves'], []); const a1 = G.abilityMenu(g, p).findIndex(x => /For each creature token/.test(x.label)); const e = G.enterWithTriggers(g, { iid: g.nextIid++, card: by('Serra Angel') }, { token: true }, []); e.token = true; const e2 = G.enterWithTriggers(g, { iid: g.nextIid++, card: by('Llanowar Elves') }, { token: true }, []); e2.token = true;
       G.useAbility(g, p, a1); check(`${mode} Rhys: one copy of each of the two creature tokens (4 tokens)`, tk(g).length === 4, tk(g).length + ' tokens'); }
   }
+});
+
+// ---- stack: Spellstutter Sprite (X = Faeries you control) and Hope-Ender Coatl counter as creatures; a person on the other seat is asked ----
+T('Spellstutter Sprite / Hope-Ender Coatl: counter from the hand, creature stays, only legal spells offered', () => {
+  const run = (spellName, answer) => {
+    const t = table(1, [], []); const foe = t.foes[0];
+    for (let k = 0; k < 4; k++) { const q = G.enterWithTriggers(foe, { iid: foe.nextIid++, card: by('Island') }, {}, []); q.tapped = false; }
+    const sp = hand(foe, 'Spellstutter Sprite'), hc = hand(foe, 'Hope-Ender Coatl'); const mine = hand(t.a, spellName);
+    D.seat(foe); const qs = [];
+    D.resolveSync(t.p.games, 1, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === mine.iid)), q => { qs.push(q); return answer(q, qs.length); });
+    return { t, foe, mine, qs, sp, hc };
+  };
+  const names = r => r.qs.map(q => q.kind + ':' + JSON.stringify(q.options ? q.options.map(o => o.label || o.name || String(o)) : '').slice(0, 120));
+  const A = run('Sol Ring', (q) => q.kind === 'counter' ? 'none' : 'auto');
+  check('Sol Ring (mana value 1): the other seat is asked about a counter and the Sprite is among the options', A.qs.some(q => q.kind === 'counter'), names(A).join(' | '));
+  const lab = A.qs.find(q => q.kind === 'counter');
+  const optText = JSON.stringify(lab || {});
+  check('...Spellstutter Sprite (X = 1 with only itself) is offered for a mana value 1 spell', /Spellstutter Sprite/.test(optText), optText.slice(0, 200));
+  const B = run('Mind Stone', (q) => q.kind === 'counter' ? 'none' : 'auto');
+  const optB = JSON.stringify(B.qs.find(q => q.kind === 'counter') || {});
+  check('Mind Stone (mana value 2): the Sprite alone is NOT offered (only Faeries you control = 1), Hope-Ender Coatl is', !/Spellstutter Sprite/.test(optB) && /Hope-Ender/.test(JSON.stringify(B.qs.find(q => q.kind === 'counter').options)), optB.slice(0, 200));
+  const C = run('Sol Ring', (q) => q.kind === 'counter' ? (q.options && q.options.findIndex ? Math.max(0, q.options.findIndex(o => /Spellstutter/.test(JSON.stringify(o)))) : 0) : 'auto');
+  const sprite = C.foe.battlefield.some(q => q.card.name === 'Spellstutter Sprite'), solGone = !C.t.a.battlefield.some(q => q.card.name === 'Sol Ring');
+  check('answering with the Sprite: it enters the battlefield and Sol Ring is countered', sprite && solGone && C.t.a.graveyard.some(i => i.iid === C.mine.iid), 'sprite ' + sprite + ' solGone ' + solGone + ' gy ' + C.t.a.graveyard.length + ' | ' + names(C).join(' | '));
+});
+
+// ---- monarch ----
+T('monarch: Crown of Gondor (no monarch), Faramir (mana value 4+), Jared Carthalion (target opponent, you can\'t this turn)', () => {
+  const enter = (g, n) => G.enterWithTriggers(g, { iid: g.nextIid++, card: by(n) }, {}, []);
+  { const t = table(1, [], []); enter(t.a, 'Crown of Gondor'); enter(t.a, 'Feldon of the Third Path');
+    check('Crown of Gondor: a legendary creature entering with no monarch makes you the monarch', t.a.monarch === true);
+    t.a.monarch = false; t.foes[0].monarch = true; enter(t.a, 'The Jolly Balloon Man');
+    check('...but not while someone is the monarch', !t.a.monarch && t.foes[0].monarch === true); }
+  { const t = table(1, [], []); enter(t.a, 'Faramir, Steward of Gondor'); t.a.monarch = false; enter(t.a, 'The Jolly Balloon Man');
+    check('Faramir: a legendary creature with mana value 3 does nothing', !t.a.monarch);
+    enter(t.a, 'Urza, Prince of Kroog'); check('Faramir: a legendary creature with mana value 4 makes you the monarch', t.a.monarch === true); }
+  for (const nOpp of [1, 2]) { const t = table(nOpp, [], []); const j = hand(t.a, 'Jared Carthalion, True Heir'); t.a.monarch = true; cast(t, j, false);
+    check(`Jared Carthalion (${nOpp === 1 ? 'duel' : 'pod'}): an opponent becomes the monarch, you stop being it`, !t.a.monarch && t.foes.filter(f => f.monarch).length === 1); }
+  { const t = table(1, [], []); const j = hand(t.a, 'Jared Carthalion, True Heir'); cast(t, j, false); G.applyEffects(t.a, [{ type: 'monarch' }], null, [], null);
+    check('Jared: you can\'t become the monarch again this turn', !t.a.monarch); }
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -1893,6 +1893,8 @@
         // ---- T-100 stack cards, group B (Card teaching 10): Boromir, Warden of the Tower; Disrupting Shoal; Orim's Chant (they answer a spell in the response window)
         { const MIRS2 = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; };
           if (/^whenever an opponent casts a spell, if no mana was spent to cast it, counter that spell\.?$/i.test(line)) { a.boromir = true; MIRS2(); continue; }          // Boromir, Warden of the Tower (boromirCounter in tryCounter)
+          if (a.isCreature && /^when ~ enters, counter target spell with mana value x or less, where x is the number of faeries you control\.?$/i.test(line)) { a.counter = { filter: '', unless: 0, creature: true, faerieMv: true }; MIRS2(); continue; }          // Spellstutter Sprite: a flash creature held for a response; X counts itself
+          if (a.isCreature && /^when you cast this spell, counter target spell an opponent controls unless they pay \{(\d+)\}\.?$/i.test(line)) { a.counter = { filter: '', unless: +line.match(/\{(\d+)\}/)[1], creature: true }; MIRS2(); continue; }          // Hope-Ender Coatl: the creature spell still resolves
           if (/^counter target spell if its mana value is x\.?$/i.test(line)) { a.counter = { filter: '', unless: 0, mvX: true }; MIRS2(); continue; }          // Disrupting Shoal: X is chosen as it is cast: the spell's mana value
           if (/^you may exile a blue card with mana value x from your hand rather than pay this spell's mana cost\.?$/i.test(line) || /^you may exile a blue card with mana value x from your hand rather than pay ~'s mana cost\.?$/i.test(line)) { a.shoalPitch = true; MIRS2(); continue; }          // Disrupting Shoal
           if (/^target player can't cast spells this turn\. if ~ was kicked, creatures can't attack this turn\.?$/i.test(line)) { a.silence = 'target'; a.kickAsk = true; a.spellFx.push({ type: 'chantCast' }, { type: 'ifKicked', fx: [{ type: 'chantNoAttack' }] }); MIRS2(); continue; }          // Orim's Chant
@@ -3593,6 +3595,10 @@
         if ((mm = line.match(/^whenever another nontoken creature enters, you may pay ((?:\{[^}]+\})+)\. if you do, that creature's controller creates a token that's a copy of that creature/i))) { a.statics.sovereign = parseCost(mm[1]); rec.status = 'ok'; continue; }          // Bramble Sovereign
         if ((mm = line.match(/^when you cast ~, you may return target (\w+) or (\w+) creature card from your graveyard to the battlefield/i))) { T(['selfcast'], [{ type: 'reanimate', from: 'own', subtype: (mm[1] + '|' + mm[2]).toLowerCase() }]); continue; }          // Bruna, the Fading Light
         if ((mm = line.match(/^whenever you cast your second spell each turn, (.*)$/i))) { const r = parseEffects(mm[1]); if (r.fx.length) { T(['secondSpell'], r.fx, { own: true }); continue; } }          // Cosmogrand Zenith
+        if (/^when a legendary creature you control enters, if there is no monarch, you become the monarch\.?$/i.test(line)) { T(['permEtb'], [{ type: 'monarch' }], { legendaryOnly: true, nontoken: false, filter: 'creature', cond: { kind: 'noMonarchAny' } }); continue; }          // Crown of Gondor
+        if (/^whenever a legendary creature you control with mana value 4 or greater enters, you become the monarch\.?$/i.test(line)) { T(['permEtb'], [{ type: 'monarch' }], { legendaryOnly: true, nontoken: false, filter: 'creature', minMv: 4 }); continue; }          // Faramir, Steward of Gondor
+        if (/^at the beginning of the monarch's end step, that player draws a card\.?$/i.test(line)) { rec.status = 'ok'; continue; }          // Archivist of Gondor: the monarch's extra card is the monarch rule itself (every end step, for whoever is the monarch)
+        if (/^when ~ enters, target opponent becomes the monarch\. you can't become the monarch this turn\.?$/i.test(line)) { T(['etb'], [{ type: 'monarchOpp', noSelf: true }]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Jared Carthalion, True Heir
         if (/^whenever another creature you control enters, double ~'s power until end of turn/i.test(line)) { T(['permEtb'], [{ type: 'doubleSelfPower' }], { other: true, nontoken: false, filter: 'creature' }); continue; }          // Devilish Valet
         if (/^whenever you cast a noncreature spell, exile up to one target nonland permanent you control, then return that card to the battlefield/i.test(line)) { T(['cast'], [{ type: 'flickerOne' }], { filter: 'noncreature' }); continue; }          // Displacer Kitten
         if ((mm = line.match(/^((?:\{[^}]+\})+): exile another target creature, then return it to the battlefield tapped under its owner's control/i))) { a.displacer = parseCost(mm[1]); rec.status = 'ok'; continue; }          // Eldrazi Displacer
@@ -6948,6 +6954,7 @@
       case 'gjInitiative': return !!g.initiative;          // T-145 CT34: Imoen
       case 'gjInitDungeon': return !!g.initiative && (g.dungeonsDone || 0) > 0;          // Imoen: the second card needs the initiative as well (it is the same sentence's condition)
       case 'gjDungeon': return (g.dungeonsDone || 0) > 0;          // you've completed a dungeon
+      case 'noMonarchAny': return !g.monarch && !otherPlayers(g).some(o => o.monarch) && !(g.opp && g.opp.monarch);          // FAM-4 Crown of Gondor: "if there is no monarch"
       case 'monarch': return !!g.monarch;          // T-145: Court of Ire, Court of Bounty ("if you're the monarch, ... instead")
       case 'notMonarch': return !g.monarch;
       case 'ench6': return g.battlefield.filter(q => q.card.a.isEnchantment && !q.phased).length >= 6;          // Composer of Spring: six or more enchantments
@@ -11031,7 +11038,12 @@
           if (c) { g.graveyard.splice(g.graveyard.indexOf(c), 1); if (c.card.a.mv <= (g.experience || 0)) { const np = enterWithTriggers(g, c, {}, ev); ev.push({ type: 'rampLand', inst: c, perm: np, source }); } else g.hand.push(c); ev.push({ type: 'note', text: `${c.card.name} comes back (${c.card.a.mv <= (g.experience || 0) ? 'to the battlefield' : 'to hand'})`, source }); }
           break;
         }
-        case 'monarch': g.monarch = true; for (const o of otherPlayers(g)) o.monarch = false; if (g.opp) g.opp.monarch = false; ev.push({ type: 'note', text: 'You become the monarch', source }); break;
+        case 'monarchOpp': {          // FAM-4 Jared Carthalion: target opponent becomes the monarch (a person picks the opponent in a Pod); you can't become it this turn
+          const os = otherPlayers(g); let o = g.opp; if (!o) break;
+          if (g.ask && !g.dry && os.length > 1) o = decide(g, { kind: 'player', options: os, def: o, source }) || o;
+          g.monarch = false; for (const x of os) x.monarch = false; o.monarch = true; if (f.noSelf) g.noMonarchSeq = turnSeq(g);
+          ev.push({ type: 'note', text: `${plName(g, o)} becomes the monarch${f.noSelf ? "; you can't become the monarch this turn" : ''}`, source }); break; }
+        case 'monarch': if (g.noMonarchSeq === turnSeq(g)) { ev.push({ type: 'note', text: "You can't become the monarch this turn", source }); break; } g.monarch = true; for (const o of otherPlayers(g)) o.monarch = false; if (g.opp) g.opp.monarch = false; ev.push({ type: 'note', text: 'You become the monarch', source }); break;
         case 'venture': ventureDungeon(g, ev, source); break;          // ENG-DUNGEON
         case 'initiative': g.initiative = true; for (const o of otherPlayers(g)) o.initiative = false; if (g.opp) g.opp.initiative = false;          // MODES-B: one holder in a Pod too
            ev.push({ type: 'note', text: 'You take the initiative', source }); venture(g, ev, source); break;
@@ -20180,7 +20192,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function holdForCombo(g, c) {
     if (c.card.a.combatAnswer) return true;          // Aetherize, Settle the Wreckage: kept for the other player's attack
     if (c.card.a.silence) return true;          // Silence is cast just before a spell it protects (silenceFirst)
-    if ((c.card.a.flashBlink || c.card.a.abilityCounterEtb || (c.card.a.counter && c.card.a.counter.etbCreature)) && g.opp) return true;          // ENG-RESP1: Restoration Angel, Tishana's Tidebinder: held for a response; cast at the other player's end step (instantPick) if none came
+    if ((c.card.a.flashBlink || c.card.a.abilityCounterEtb || (c.card.a.counter && (c.card.a.counter.etbCreature || c.card.a.counter.creature))) && g.opp) return true;          // ENG-RESP1: Restoration Angel, Tishana's Tidebinder: held for a response; cast at the other player's end step (instantPick) if none came
     if (c.card.a.prot && c.card.a.prot !== 'indOne' && (g.opp || !c.card.a.spellFx.some(f => f.type === 'draw'))) return true;          // Teferi's Protection, Heroic Intervention, Angel's Grace, Shelter: kept for the response step (against a goldfish Shelter is a cantrip)
     const k = comboKind(c.card);
     if (k.oracleWin && g.library.length > 6) return true;
@@ -22262,6 +22274,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const cleaveOk = !!(k && c.card.a.cleave && canPay(c.card.a.cleave, units));          // Wash Away, cleaved
       if (!k || (!counterMatches(k.filter, inst.card) && !cleaveOk)) continue;
       if (unc && !k.etbCreature) continue;          // an uncounterable spell: only the exile (Aven Interrupter) works on it
+      if (k.faerieMv && (a.mv || 0) > 1 + d.battlefield.filter(q => isCreaturePerm(q) && /\bFaerie\b/.test(q.card.type_line || '')).length) continue;          // Spellstutter Sprite: mana value X or less, X = the Faeries you control (itself too)
       if (castBlocked(d, c)) continue;          // Grand Abolisher, Silence: no counterspell
       if (g.veilSeq === turnSeq(g) && (c.card.colors || []).some(x => x === 'U' || x === 'B')) continue;          // Autumn's Veil: not by a blue or black spell
       const ca = c.card.a, cost = effectiveCost(d, c);
@@ -22320,6 +22333,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       d.hand.splice(d.hand.indexOf(c), 1);
       let etbMissed = false;
       if (k.etbCreature && !g.dry) { const ps = g.pendingSpell; if (ps) ps.exiled = false; enterWithTriggers(d, c, {}, ev); etbMissed = !!ps && !ps.exiled; }          // the enters trigger exiles the spell (exileSpellPlot); Torpor Orb stops it
+      else if (k.creature && !g.dry) enterWithTriggers(d, c, {}, ev);          // Spellstutter Sprite, Hope-Ender Coatl: the creature resolves and stays
       else d.graveyard.push(c);          // Aven Interrupter: the creature spell resolves and enters; its enter trigger is the counter
       d.spellsCast = (d.spellsCast || 0) + 1;
       if (d.castTurn[c.card.uid] == null) d.castTurn[c.card.uid] = d.turn;                                  // a counterspell cast on the other player's turn counts as cast
