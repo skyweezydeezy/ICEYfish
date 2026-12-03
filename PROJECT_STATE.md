@@ -758,3 +758,5 @@ PR #368 merged a2d45db9, deploy success, "Version 329" 9bc4f568. SPLIT-B (claude
 
 - 2026-12-03T20:27Z **v330 live (verified):** PR #369 (TUNE-FAST f3b6e446 + SPLIT-A 99065f4), merge 5d90a1a0; engine green on f19a91c2, deploy success. Known: tune.test.js ~65 s on CI (slightly over 60). TUNE-FAST and SPLIT-A sessions archived.
 - 2026-12-03T20:28Z **ART-SAVE started (Active):** owner asked to save a changed card art to the loaded deck. Session session_01K5kL4ZkWXGMpLpfehAGrsF (Sonnet medium), branch claude/art-save from v330. Today only an unedited saved deck keeps a printing; built-ins lose it.
+- 2026-12-03T20:36Z **GUIDE-0 reported Complete** (claude/guide-plans d658678d, green): hold-only plans for 48 decks; A/B: -4.3 pts Duel wins avg, 25 decks lose >3 pts. Owner decision: "For 2 combos hold the piece, for 3+ combos play as normal" -> holds only for 2-piece combos; sent back for that revision + new A/B (state: Active).
+- 2026-12-03T20:36Z **TEACH-370 started (Active):** issue #370 Wash Away, session session_01K5kL4WncCNfgAkokcCR91F, branch claude/teach-370 from v330. Merges alone when green.
