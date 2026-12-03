@@ -1416,7 +1416,7 @@
         if (/^\{t\}: target player loses (\d+) life unless they sacrifice a nonland permanent of their choice or discard a card\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: true, fx: [{ type: 'unlessSacDisc', n: +line.match(/loses (\d+)/i)[1] }], text: raw }); rec.status = 'ok'; continue; }          // Tergrid's Lantern (CT52): they lose the life UNLESS they give up a nonland permanent or a card (a person is asked, the autopilot gives up its cheapest)
         if (/^tap five untapped wizards you control: target player loses 7 life\.?$/i.test(line)) { a.tc2InallaDrain = true; a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: false, gate: 'ct48', autoGate: 'never', c48: { tapN: 5, tapWhat: 'type:wizard' }, fx: [{ type: 'tapCost', n: 5, what: 'type:wizard' }, { type: 'targetDrain', n: 7 }], text: raw }); rec.status = 'ok'; continue; }          // Inalla (CT48: a person has the menu entry: five Wizards tapped as the cost, the player chosen as it goes on the stack; the autopilot's policy is in deckAbilities)
         if (/^exile two legendary cards from your graveyard: until end of turn, each legendary card in your graveyard gains "you may play this card from your graveyard\."$/i.test(line.replace(/~/g, 'this card'))) { a.tc2Kethis = true; rec.status = 'ok'; continue; }          // Kethis, the Hidden Hand
-        if (/^you may play desert lands from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = 'Desert'; rec.status = 'ok'; continue; }          // Hazezon, Shaper of Sand (the Titania rule with the land type Desert)
+        if (/^you may play desert lands from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = 'Desert'; (a.permits = a.permits || []).push({ zone: 'graveyard', land: true, landType: 'Desert' }); rec.status = 'ok'; continue; }          // Hazezon, Shaper of Sand (the Titania rule with the land type Desert)
         if (/^nontoken creatures you control enter with an additional \+1\/\+1 counter on them for each creature that died under your control this turn\.?$/i.test(line)) { a.statics.enterCounter = { filter: '', n: 'DIED', nontoken: true, self: true }; rec.status = 'ok'; continue; }          // Gorma, the Gullet (enter: g.tc2DiedN)
         if (/^~ enters with a loyalty counter on her for each time you've cast a commander from the command zone this game\.?$/i.test(line)) { a.tc2Jeska = true; rec.status = 'ok'; continue; }          // Jeska, Thrice Reborn (enter)
       }
@@ -1646,7 +1646,7 @@
         }
         if (/^you may cast creature spells with power 4 or greater from the top of your library\. if you cast a creature spell this way, it gains haste until end of turn\.?$/i.test(line)) { a.topCast = 'power4c'; a.statics.topHaste = true; rec.status = 'ok'; continue; }          // Thundermane Dragon: top-cast (topCastSrc), the creature gets haste (inst.tzHaste)
         if (/^at the beginning of your end step, mill two cards, then exile a nonland card at random from your graveyard\. copy it\. you may cast the copy without paying its mana cost\.?$/i.test(line)) { TR(['end'], [{ type: 'tzCrucible' }]); continue; }          // Wondrous Crucible
-        if (/^you may play forests from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = 'Forest'; rec.status = 'ok'; continue; }          // Titania, Nature's Force: only Forests (a string: the land type)
+        if (/^you may play forests from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = 'Forest'; (a.permits = a.permits || []).push({ zone: 'graveyard', land: true, landType: 'Forest' }); rec.status = 'ok'; continue; }          // Titania, Nature's Force: only Forests (a string: the land type)
       }
       // ---- rules batch 59: the top-5000 pool (one card each)
       { const TR = (kinds, fx, extra, st) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = st || 'ok'; if (st === 'partial') rec.tag = 'approx'; };
@@ -1657,7 +1657,7 @@
         if (/^as ~ enters, choose sultai or abzan\.?$/i.test(line)) { a.hollowmurk = true; rec.status = 'ok'; continue; }          // Hollowmurk Siege: Abzan with two or more creatures, else Sultai
         if (/^• sultai — whenever a counter is put on a creature you control, draw a card\. this ability triggers only once each turn\.?$/i.test(line)) { TR(['countersPut'], [{ type: 'draw', n: 1 }], { onceTurn: true, cond: { kind: 'siege', mode: 'sultai' } }, 'partial'); continue; }          // (+1/+1 counters only)
         if (/^• abzan — whenever you attack, put a \+1\/\+1 counter on target attacking creature\. it gains menace until end of turn\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'attackerPump', counter: 1, keywords: ['menace'] }], { once: true, cond: { kind: 'siege', mode: 'abzan' } }); continue; }
-        if (/^• sultai — you may play lands from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = true; rec.status = 'ok'; continue; }          // Glacierwood Siege: Sultai (Temur only mills a player)
+        if (/^• sultai — you may play lands from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = true; (a.permits = a.permits || []).push({ zone: 'graveyard', land: true }); rec.status = 'ok'; continue; }          // Glacierwood Siege: Sultai (Temur only mills a player)
         if (/^whenever you attack a player, choose target nontoken creature that's attacking that player\. create a token that's a copy of that creature, except it's 1\/1\. the token enters tapped and attacking that player\. sacrifice it at the beginning of the next end step\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'copyToken', target: true, attacking: true, oneOne: true, atk: true, sacEnd: true }], { once: true }); continue; }          // Echoing Assault (T-145)
         if (/^whenever you attack, if it's the first combat phase of the turn, untap all attacking creatures\. they gain first strike until end of turn\. after this phase, there is an additional combat phase\.?$/i.test(line)) { TR(['attackAny'], [{ type: 'untapAttackers', kw: ['first strike'] }, { type: 'extraCombat' }], { once: true, firstCombat: true }); continue; }          // Karlach, Fury of Avernus (T-145 go3)
         if (/^whenever ~ attacks for the first time each turn, untap it and all samurai you control\. after this phase, there is an additional combat phase\.?$/i.test(line)) { TR(['attack'], [{ type: 'untapTribe', tribe: 'samurai' }, { type: 'extraCombat' }]); continue; }          // Godo, Bandit Warlord (T-145 go3): "for the first time each turn" is the once-a-turn rule of onceEachTurn
@@ -2543,7 +2543,7 @@
         if (/^\{1\}, remove a \+1\/\+1 counter from ~: regenerate ~\.?$/i.test(line)) { a.regenCounter = parseCost('{1}'); MIRH(); continue; }
         if (/^(?:healing tears — )?at the beginning of your end step, return target creature card with mana value x or less from your graveyard to the battlefield, where x is the amount of life you gained this turn\.?$/i.test(line)) { a.celestine = true; rec.status = 'ok'; continue; }          // Celestine
         if (/^(?:companion — )?each permanent card in your starting deck has mana value 2 or less\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }          // Lurrus: a deck-building rule
-        if (/^once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard\.?$/i.test(line)) { a.lurrus = 2; rec.status = 'ok'; continue; }
+        if (/^once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard\.?$/i.test(line)) { a.lurrus = 2; (a.permits = a.permits || []).push({ zone: 'graveyard', spell: 'permanent', mv: 2, once: true, own: true }); rec.status = 'ok'; continue; }          // R6-04: a.permits now (permitMatch); a.lurrus stays as data
         if (/^draw cards equal to the greatest mana value among artifacts you control\.?$/i.test(line)) { a.spellFx.push({ type: 'draw', n: 1, countWhat: 'greatest mana value among artifacts you control' }); rec.status = 'ok'; continue; }          // One with the Machine
         if ((bm = line.match(/^((?:\{[^}]+\})+): ~ becomes a (\d+)\/(\d+) artifact creature until end of turn\.?$/i))) { a.selfAnimate = { cost: parseCost(bm[1]), p: +bm[2], t: +bm[3], eot: true }; rec.status = 'ok'; continue; }          // Firdoch Core
         if (/^all damage that would be dealt to you is dealt to enchanted creature instead\.?$/i.test(line)) { a.pariah = true; MIRH(); continue; }          // Pariah
@@ -3382,7 +3382,7 @@
       if (/^whenever you tap a swamp for mana, add an additional \{b\}/i.test(line)) { a.statics.swampDouble = true; rec.status = 'ok'; continue; }                                  // Crypt Ghast
       if (/^creatures you control have "\{t\}: add one mana of any color\."/i.test(line)) { a.statics.creatureMana = true; rec.status = 'ok'; continue; }                          // Cryptolith Rite, Enduring Vitality
       if (/^lands you control are every basic land type in addition to their other types/i.test(line)) { a.statics.landsEveryType = true; rec.status = 'ok'; continue; }              // Dryad of the Ilysian Grove
-      if (/^you may play lands from your graveyard/i.test(line)) { a.statics.landsFromYard = true; rec.status = 'ok'; continue; }                                                   // Crucible of Worlds, Conduit of Worlds
+      if (/^you may play lands from your graveyard/i.test(line)) { a.statics.landsFromYard = true; (a.permits = a.permits || []).push({ zone: 'graveyard', land: true }); rec.status = 'ok'; continue; }                                                   // R6-04: Crucible of Worlds, Conduit of Worlds
       if (/^you may play lands from the top of your library/i.test(line)) { a.statics.landsFromTop = true; rec.status = 'ok'; continue; }                                          // Oracle of Mul Daya
       if (/^play with the top card of your library revealed/i.test(line)) { rec.status = 'ok'; continue; }
       if (/^you can't play lands or cast spells from your hand\.?$/i.test(line)) { a.noHandPlay = true; rec.status = 'ok'; continue; }          // T-135: Experimental Frenzy (CR 305.1, 601.2: lands and spells only from the top)
@@ -4369,7 +4369,7 @@
       if (/^the "legend rule" doesn't apply to permanents you control/i.test(line)) { a.statics.noLegendRule = true; rec.status = 'ok'; continue; }
       if (/^when ~ dies, create a 3\/3 colorless phyrexian wurm artifact creature token with deathtouch and a 3\/3 colorless phyrexian wurm artifact creature token with lifelink/i.test(line)) { const w = k => ({ type: 'token', n: 1, creature: true, p: 3, t: 3, colors: [], subtypes: ['Phyrexian', 'Wurm'], keywords: [k], artifact: true, name: 'Phyrexian Wurm' }); a.triggers.push({ kinds: ['dies'], who: '~', fx: [w('deathtouch'), w('lifelink')], text: raw }); rec.status = 'ok'; continue; }          // Wurmcoil Engine
       if (/^\{1\}\{w\}, \{t\}: you may put an equipment card from your hand onto the battlefield/i.test(line)) { a.stoneforge = true; rec.status = 'ok'; continue; }          // Stoneforge Mystic
-      if (/^during each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard/i.test(line)) { a.muldrotha = true; a.statics.landsFromYard = true; rec.status = 'ok'; continue; }          // Muldrotha: a permanent spell of each permanent type from the graveyard each turn (muldOk / muldUse)
+      if (/^during each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard/i.test(line)) { a.muldrotha = true; a.statics.landsFromYard = true; (a.permits = a.permits || []).push({ zone: 'graveyard', land: true, own: true }, { zone: 'graveyard', spell: 'permanent', own: true, perType: true }); rec.status = 'ok'; continue; }          // Muldrotha: a permanent spell of each permanent type from the graveyard each turn (muldOk / muldUse)
       { const tx = line.match(/^toxic (\d+)/i); if (tx) { a.toxic = +tx[1]; rec.status = 'ok'; continue; } }          // Toxic: ten poison counters win
       { const sk = line.match(/^((?:\{[^}]+\})+), \{t\}: choose a color\. another target creature you control gains toxic (\d+) and hexproof from that color until end of turn\. it can't be blocked by creatures of that color this turn/i); if (sk) { a.skrelv = true; a.activated.push({ cost: parseCost(sk[1]), tap: true, gate: 'skrelv', fx: [{ type: 'skrelv', n: +sk[2] }], text: raw }); rec.status = 'ok'; continue; } }          // Skrelv, Defector Mite (hexproof from the color: against a removal spell of that color)
       if (/^whenever ~ deals combat damage to a player, they get that many poison counters/i.test(line)) { a.toxic = -1; rec.status = 'ok'; continue; }          // Etali, Primal Sickness
@@ -16186,7 +16186,6 @@
     if (!isCopy && !a.isCreature) { const ts = turnSeq(g); if (g.ncSeq !== ts) { g.ncSeq = ts; g.ncN = 0; } g.ncN++; }          // noncreature spells this turn (Esper Sentinel)
     if (!isCopy && !g.dry && a.isInstantSorcery && g.isN === 1) { const an = g.battlefield.find(q => !q.phased && q.card.a.statics.tcCasualty); if (an) tcCasualty(g, inst, an, ev); }          // Anhelo: the first one each turn has casualty 2
     if (!isCopy && !g.dry && a.isInstantSorcery && g.dvTurn !== g.turn) { const dv = (tableHas(g, 'doubleVision') ? g.battlefield.filter(q => q.card.a.doubleVision) : []).length; if (dv) { g.dvTurn = g.turn; ev.push({ type: 'note', text: `Double Vision: ${inst.card.name} is copied` }); copySpell(g, inst, ev, dv); } }          // Double Vision
-    if (!isCopy && !g.dry && inst.lurrusCast) { inst.lurrusCast = false; g.lurrusTurn = g.turn; }          // Lurrus: used for this turn
     if (!isCopy && !g.dry && inst.mSrc != null && inst.maralenTurn === turnSeq(g)) { g.maralenUsed = turnSeq(g); inst.mSrc = null; for (const o of g.hand.filter(x => x !== inst && x.mSrc != null && x.maralenTurn === turnSeq(g))) { g.hand.splice(g.hand.indexOf(o), 1); o.temp = null; o.freeCast = false; o.mSrc = null; g.exile.push(o); } ev.push({ type: 'note', text: `Maralen: ${inst.card.name} was cast without paying its mana cost (once each turn); the other exiled cards can no longer be cast`, source: null }); }          // Maralen, Fae Ascendant
     if (!isCopy && !g.dry && a.isInstantSorcery) { const mp = (tableHas(g, 'mirrorpoolCopy') ? g.battlefield.find(q => q.card.a.mirrorpoolCopy && !q.tapped) : undefined); if (mp && fxValue(g, a.spellFx) >= 5) { mp.tapped = true; if (canPay(mp.card.a.mirrorpoolCopy, allUnits(g)) && pay(g, mp.card.a.mirrorpoolCopy) != null) { sacPerm(g, mp, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `Mirrorpool: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); } else mp.tapped = false; } }          // Mirrorpool
     if (!isCopy && !g.dry && a.isInstantSorcery && (g.spellsCast || 0) >= 2 && tableHas(g, 'stellaCopy')) { const st = g.battlefield.find(q => q.card.a.stellaCopy && !q.tapped && !q.phased && !(q.sick && isCreaturePerm(q) && !hasKw(g, q, 'haste')) && !(g.opp && abilBlocked(g, q, false))); if (st && fxValue(g, a.spellFx) >= 3 && askUse(g, 'copy', `${st.card.name}: tap to copy ${inst.card.name} (you have cast three spells this turn)?`, st)) { st.tapped = true; ev.push({ type: 'activate', perm: st, text: `${st.card.name}: {T}: copy ${inst.card.name}` }); copySpell(g, inst, ev, 1); } }          // TC4 Stella Lee: {T}: copy an instant or sorcery you control, once you cast three or more spells this turn
@@ -17223,7 +17222,7 @@
     if (a.isLand) {
       const src = g.battlefield.find(q => q.card.a.statics.landsFromTop || (q.card.a.citadel && q.card.a.topLook) || chipOn(g, q));
       if (src) { const ok = g.landsPlayedThisTurn < landsAllowed(g); out.options.push({ via: 'land', label: '▶ Play land', source: src.card.name, ok, why: ok ? null : 'You have already played your land for this turn' }); }
-      else { const pe = permitMatch(g, t, 'land'); if (pe) { const ok = g.landsPlayedThisTurn < landsAllowed(g); out.options.push({ via: 'land', label: '▶ Play land', source: pe.src ? pe.src.card.name : '', ok, why: ok ? null : 'You have already played your land for this turn' }); } }          // R5-01: Fortune Teller's Talent
+      else { const pe = permitMatch(g, t, 'land'), pw = pe ? null : permitWhy(g, t, 'land'); if (pw) out.options.push({ via: 'land', label: '▶ Play land', source: '', ok: false, why: pw }); if (pe) { const ok = g.landsPlayedThisTurn < landsAllowed(g); out.options.push({ via: 'land', label: '▶ Play land', source: pe.src ? pe.src.card.name : '', ok, why: ok ? null : 'You have already played your land for this turn' }); } }          // R5-01: Fortune Teller's Talent
       return out;
     }
     {
@@ -17234,7 +17233,7 @@
         else if (castBlocked(g, t)) why = castBlockWhy(g, t);
         else { const was = t.extraX; t.extraX = 0; try { if (!canPay(effectiveCost(g, t), allUnits(g))) why = 'Not enough mana'; } finally { t.extraX = was; } }
         out.options.push({ via: 'mana', label: '▶ Cast', source: any.card.name, ok: !why, why });
-      }
+      } else { const pw = permitWhy(g, t, 'spell'); if (pw) out.options.push({ via: 'mana', label: '▶ Cast', source: '', ok: false, why: pw }); }          // R6-04: a library permission that is not usable now, greyed with the reason
       const fc = topCounterSrc(g);
       if (fc) {          // CT40 Falco Spara: the same spell for its mana cost and a counter removed from a creature you control
         const why = castBlocked(g, t) ? castBlockWhy(g, t) : !topCounterList(g).length ? 'No creature you control has a counter' : (() => { const was = t.extraX; t.extraX = 0; try { return canPay(effectiveCost(g, t), allUnits(g)) ? null : 'Not enough mana'; } finally { t.extraX = was; } })();
@@ -17562,7 +17561,7 @@
     else if (g.hand.includes(inst)) g.hand.splice(g.hand.indexOf(inst), 1);
     else if (g.graveyard.includes(inst)) {
       inst._yardCast = true;          // R4-06: Sevinne sees where the spell was cast from (the cast triggers run as it resolves)
-      g.graveyard.splice(g.graveyard.indexOf(inst), 1); if ((tableHas(g, 'muldrotha') && g.battlefield.some(q => q.card.a.muldrotha))) muldUse(g, inst);
+      g.graveyard.splice(g.graveyard.indexOf(inst), 1);          // R6-04: Muldrotha's type is spent by permitSpent
       if (inst.broodCast === g.turn && g.broodTurn !== g.turn && bfInfo(g).gyCastLand && !g.dry) {              // Exploration Broodship: a land is sacrificed as well
         const l = g.battlefield.filter(q => q.asLand).sort((x, y) => (y.tapped ? 1 : 0) - (x.tapped ? 1 : 0) || (isBasicLand(y) ? 1 : 0) - (isBasicLand(x) ? 1 : 0))[0];
         if (l) { g.broodTurn = g.turn; sacEvent(g, l, ev); leavePerm(g, l, ev); ev.push({ type: 'note', text: `Exploration Broodship: ${inst.card.name} is cast from the graveyard, sacrificing ${l.card.name}` }); }
@@ -17847,7 +17846,7 @@
     const hasZ = g.battlefield.some(isZ);
 g.actSeq = (g.actSeq || 0) + 1;
     const brood = !g.dry && bfInfo(g).gyCastLand && g.broodTurn !== g.turn && g.battlefield.filter(q => q.asLand).length >= 6;
-    const cands = g.hand.filter(c => !c.card.a.isLand).concat(g.command).concat(g.graveyard.filter(i => (i.card.a.mayhem && i.mayhemTurn === g.turn) || warpYardOk(g, i) || i.chainerCast === g.turn || (brood && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander && (i.card.a.castMv || 0) >= 3 && !!(i.broodCast = g.turn)) || (i.card.a.yardCastIfZombie && hasZ) || i.zulCast === g.turn || (i.card.a.flashSac && fodderList(g, true).length >= i.card.a.flashSac) || (i.card.a.escape && g.graveyard.length > i.card.a.escape.n) || (g.wrennEmblem && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander) || retraceOk(g, i) || i.yardCastTurn === g.turn || (i.card.a.flashback && g.life > i.card.a.flashback.life + 5) || (muldOk(g, i) && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander && (tableHas(g, 'muldrotha') && g.battlefield.some(q => q.card.a.muldrotha))) || (!i.card.a.isLand && !i.card.commander && g.graveyard.length >= 4 && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (i.card.a.isEnchantment && g.graveyard.length > 3)))))))          // Gravecrawler, Zul Ashur: cast from the graveyard
+    const cands = g.hand.filter(c => !c.card.a.isLand).concat(g.command).concat(g.graveyard.filter(i => (i.card.a.mayhem && i.mayhemTurn === g.turn) || warpYardOk(g, i) || i.chainerCast === g.turn || (brood && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander && (i.card.a.castMv || 0) >= 3 && !!(i.broodCast = g.turn)) || (i.card.a.yardCastIfZombie && hasZ) || i.zulCast === g.turn || (i.card.a.flashSac && fodderList(g, true).length >= i.card.a.flashSac) || (i.card.a.escape && g.graveyard.length > i.card.a.escape.n) || (g.wrennEmblem && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander) || retraceOk(g, i) || i.yardCastTurn === g.turn || (i.card.a.flashback && g.life > i.card.a.flashback.life + 5) || (!i.card.a.isLand && !i.card.commander && g.graveyard.length >= 4 && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (i.card.a.isEnchantment && g.graveyard.length > 3)))))))          // Gravecrawler, Zul Ashur: cast from the graveyard
       .concat(g.exile.filter(i => i.ownerCast && !i.card.a.isLand)).concat(g.exile.filter(i => i.heldBy != null && i.anyMana && !i.card.a.isLand)).concat(heldCastable(g).filter(i => !i.anyMana)).concat(g.exile.filter(i => i.warpCast || i.airbent || i.card.a.castExile || (i.foretoldTurn != null && i.foretoldTurn < g.turn)))          // warped cards wait in exile; Hostage Taker: cast the exiled card
       .concat(topCastable(g) ? [g.library[0]] : []).filter(c => faceChoice(g, c.card) !== 'back');          // Honour back-face plans in the sacrifice-for-mana fallback paths too.
     let best = null, bestScore = -1, altarK = 0;
@@ -19057,7 +19056,9 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (spec.mv != null && (a.mv || 0) > spec.mv) return false;
       if (spec.power != null && !(a.isCreature && (a.power || 0) <= spec.power)) return false;
       if (spec.tribes && !matchesFilter(inst.card, spec.tribes)) return false;
+      if (spec.perType && !muldOk(g, inst)) return false;          // R6-04: Muldrotha, a permanent spell of each permanent type each turn
     }
+    if (kind === 'land' && spec.landType && !new RegExp('\\b' + spec.landType + '\\b', 'i').test(inst.card.type_line || '')) return false;          // R6-04: Titania (Forest), Hazezon (Desert)
     if (spec.cond === 'milled' && inst.libYardSeq !== turnSeq(g)) return false;
     if (spec.cond === 'spellCast' && !(g.spellsCast > 0)) return false;
     if (spec.cond === 'oppLostLife' && !oppsWhoLost(g).length) return false;          // R6-03: Theater of Horrors
@@ -19076,10 +19077,29 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     return null;
   }
+  // R6-04: why a card that a graveyard / library / exile permission COULD let you play is not playable right now (null: it is playable, or nothing would ever allow it)
+  function permitWhy(g, inst, kind) {
+    const zone = permitZone(g, inst); if (!inst || !zone || inst.card.commander || permitMatch(g, inst, kind, zone)) return null;
+    for (const e of permitList(g)) {
+      const s = e.spec, nm = e.src ? e.src.card.name : 'A permission'; if (s.zone !== zone) continue;
+      if (s.held && !(zone === 'exile' && inst.heldBy != null && e.src && inst.heldBy === e.src.iid)) continue;
+      if (s.free && kind === 'spell' && zone === 'exile') continue;
+      const base = Object.assign({}, s, { cond: null, perType: false }); if (!permitFits(g, inst, base, kind)) continue;
+      if (s.own && g.activeTurn === false) return `${nm}: only during your turn`;
+      if (s.once && g.permitUsed && g.permitUsed[e.key] === turnSeq(g)) return `${nm}: already used this turn`;
+      if (s.perType && kind === 'spell' && !muldOk(g, inst)) return `${nm}: you already cast ${muldTypes(inst).join(' / ')} spell${muldTypes(inst).length > 1 ? 's' : ''} this way this turn`;
+      if (s.cond === 'milled') return `${nm}: it wasn't put into your graveyard from your library this turn`;
+      if (s.cond === 'spellCast') return `${nm}: you haven't cast a spell this turn`;
+      if (s.cond === 'oppLostLife') return 'no opponent has lost life this turn';
+      if (s.cond === 'monarch') return "you aren't the monarch";
+    }
+    return null;
+  }
   function permitSpent(g, inst, ev, kind, zone, e) {
     e = e || permitMatch(g, inst, kind, zone); if (!e) return null;
     const s = e.spec; if (s.once) (g.permitUsed = g.permitUsed || {})[e.key] = turnSeq(g);
     if (s.onUse === 'paragon') inst.paragonOnEnter = true;
+    if (s.perType && kind === 'spell') { muldUse(g, inst); for (const x of g.graveyard) if (x._muldMark === g.turn && x.yardCastTurn === g.turn && !muldOk(g, x)) { x.yardCastTurn = null; x._muldMark = null; } }          // R6-04: a type just spent takes its marks back
     if (s.exile && !inst.card.a.isLand) inst.exileInstead = true;
     if (s.payLife && kind === 'spell' && !g.dry) { const lp = inst.card.a.mv || 0; g.life -= lp; ev.push({ type: 'note', text: `${e.src ? e.src.card.name : 'A permission'}: you pay ${lp} life for ${inst.card.name}`, source: e.src || null }); checkDeath(g, ev); }          // R6-03: Valgavoth
     if (!g.dry) ev.push({ type: 'note', text: `${e.src ? e.src.card.name : 'A permission'}: ${inst.card.name} is ${kind === 'land' ? 'played' : 'cast'} from ${zone === 'library' ? 'the top of your library' : zone === 'hand' ? 'your hand' : zone === 'exile' ? 'exile' : 'your ' + zone}${s.free ? ' without paying its mana cost' : ''}`, source: e.src || null });
@@ -19094,6 +19114,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const s = e.spec; if (s.zone !== 'graveyard' || !s.spell || s.free) continue;
       if (s.once && g.permitUsed && g.permitUsed[e.key] === turnSeq(g)) continue;
       const ts = g.graveyard.filter(i => !i.card.commander && permitFits(g, i, s, 'spell') && canPay(effectiveCost(g, i), units)).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0));
+      if (s.perType) { for (const t of ts) { t.yardCastTurn = g.turn; t._muldMark = g.turn; } continue; }          // R6-04: Muldrotha marks every card whose type is still free; the cast path picks (as the old muldOk candidates did) and permitSpent withdraws the marks of a type just spent
       for (const t of (s.once ? ts.slice(0, 1) : ts)) t.yardCastTurn = g.turn;
     }
   }
@@ -20292,7 +20313,6 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function castPhaseInner(g, dry) {
     if (!dry) tc2ExilePerm(g, []);          // Grolnok, Evelyn, Haldan
-    if (!g.dry && g.activeTurn !== false && g.lurrusTurn !== g.turn && g.lurrusMark !== g.turn) { const lu = (tableHas(g, 'lurrus') ? g.battlefield.find(q => q.card.a.lurrus) : undefined); if (lu) { const t = g.graveyard.filter(i => i.card.a.isPermanent && !i.card.a.isLand && (i.card.a.mv || 0) <= lu.card.a.lurrus).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (t) { g.lurrusMark = g.turn; t.yardCastTurn = g.turn; t.lurrusCast = true; } } }          // Lurrus of the Dream-Den
     if (!g.dry && g.activeTurn !== false && g.gyTypeTurn !== g.turn && tableHas(g, 'gyTypeCast')) { const q0 = g.battlefield.find(q => q.card.a.gyTypeCast); if (q0) { const ty = q0.card.a.gyTypeCast; const t = g.graveyard.filter(i => !i.card.a.isLand && !i.card.commander && (ty === 'instsorc' ? i.card.a.isInstantSorcery : i.card.a.isCreature && cardHasType(i.card, ty))).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (t) { g.gyTypeTurn = g.turn; t.yardCastTurn = g.turn; if (q0.card.a.gyTypeExile && t.card.a.isInstantSorcery) t.exileInstead = true; } } }          // rules batch 56: Gisa and Geralf, Rivaz of the Claw, Kess (one card a turn, as Lurrus)
     if (!g.dry && g.activeTurn !== false && tableHas(g, 'noctis') && g.battlefield.some(q => q.card.a.noctis && !q.phased)) for (const i of g.graveyard) if (i.card.a.isArtifact && !i.card.a.isLand && !i.card.commander && g.life > 3 && (g.ask || g.life > 3 + lifeFloor(g, 15))) { i.yardCastTurn = g.turn; i.noctisCast = true; }          // Noctis, Prince of Lucis: artifact spells from your graveyard for 3 life
     if (!g.dry) for (const i of g.exile.slice()) if (i.plottedTurn != null && i.plottedTurn < g.turn && g.activeTurn !== false) { g.exile.splice(g.exile.indexOf(i), 1); i.plottedTurn = null; i.freeCast = true; i.temp = g.turn; i.exileInstead = false; g.hand.push(i); }          // a plotted card: free this turn
@@ -21151,7 +21171,6 @@ g.actSeq = (g.actSeq || 0) + 1;
     tc2ExilePerm(g, []);          // Grolnok, Evelyn, Haldan: cards in exile that may be played this turn
     if (!g.hand.some(i => i.card.a.isLand) && g.landsPlayedThisTurn < landsAllowed(g)) {
       { const kl = g.graveyard.find(i => i.tc2PlayTurn === g.turn && i.card.a.isLand); if (kl) { g.graveyard.splice(g.graveyard.indexOf(kl), 1); g.hand.push(kl); } }          // Kethis: a legendary land from the graveyard
-      if ((tableHas(g, 'statics.landsFromYard') && g.battlefield.some(q => q.card.a.statics.landsFromYard))) { const ys = g.battlefield.map(q => q.card.a.statics.landsFromYard).filter(Boolean), anyL = ys.includes(true), okL = i => i.card.a.isLand && (anyL || ys.some(t => new RegExp('\\b' + t + '\\b', 'i').test(i.card.type_line || ''))); const gl = g.graveyard.find(i => okL(i) && !i.card.a.fetch) || g.graveyard.find(okL); if (gl) { g.graveyard.splice(g.graveyard.indexOf(gl), 1); g.hand.push(gl); } }          // Crucible of Worlds; Titania: only Forests (T-145 CT37)
       if (!g.hand.some(i => i.card.a.isLand) && g.battlefield.some(q => q.card.a.statics.landsFromTop || chipOn(g, q)) && g.library[0] && g.library[0].card.a.isLand) g.hand.push(g.library.shift());          // Oracle of Mul Daya
     }
     permitLandStep(g); thiefLandStep(g);          // R5-01: a land a permission lets you play from the graveyard / the top of the library; Intellect Devourer's exiled lands
@@ -23657,7 +23676,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       let best = instantPick(me, step);
       if (me.ask && me.opts.priority && !wantsPriority(me, me.opp, step === 'combat' ? 'attackers' : step)) best = null;          // auto-pass: a seated person who is not asked here passes
       else if (me.ask) {                                                                                       // a person: any instant or flash card they can pay for, the autopilot's pick as the default, or not now
-        const opts = peekCards(me.hand, () => me.hand.filter(c => c.card.a && !c.card.a.isLand && !c.card.a.counter && instantSpeedFor(me, c.card) && canPay(effectiveCost(me, c), units)));
+        const opts = peekCards(me.hand, () => me.hand.filter(c => c.card.a && !c.card.a.isLand && !c.card.a.counter && (instantSpeedFor(me, c.card) && canPay(effectiveCost(me, c), units) || (!instantSpeedFor(me, c.card) && c.card.a.advHalf && /\bInstant\b/.test(c.card.a.advHalf.type_line || '') && advWhy(me, c) == null))));          // R6-04: a card whose Adventure half is an instant (the creature itself is sorcery speed)
         if (!opts.length) break;
         best = decide(me, { kind: 'instant', options: opts, def: best, optional: true, step, caster: me.opp, active: me.opp });          // T-127: with opts.priority the person gets the priority question here (the autopilot's pick is still the default)
       }
@@ -23665,7 +23684,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (best.card.a.cost.x && best.extraX == null) best.extraX = Math.max(0, Math.min(20, Math.floor((units.length - (best.card.a.cost.generic + best.card.a.cost.pips.length) + xDiscountNow(me)) / (best.card.a.cost.x || 1))));          // an X spell takes all the spare mana, as in the main phase (a person's starting X is the same)
       me.inWindow = true;
       let r = null;
-      try { r = castCard(me, best); } finally { me.inWindow = false; }
+      const advCast = me.ask && !instantSpeedFor(me, best.card) && best.card.a.advHalf && advWhy(me, best) == null;          // R6-04: chosen for its Adventure half
+      try { r = advCast ? castAdventure(me, best) : castCard(me, best); } finally { me.inWindow = false; }
       if (!r) break;
       ev.push({ type: 'note', text: `On the other player's turn (${step === 'combat' ? 'attackers declared' : step === 'blockers' ? 'blockers declared' : step === 'damage' ? 'combat damage' : 'end step'}): cast ${best.card.name}`, source: null }, ...r);
       cast++;
@@ -24593,7 +24613,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   function responseAbilities(d) {
     if (!d.ask || d.dry) return [];
     const out = [], looked = d.hand.concat(d.command, d.library.slice(0, 1));          // FIX-PHYLIFE: only a person looks here, so the ability gates' cost checks (the hand, the top card) must leave no cost scratch behind
-    peekCards(looked, () => { for (const p of d.battlefield) { abilityList(d, p).forEach((it, i) => { if (it.ok && !it.slow) out.push({ ability: true, p, i, card: p.card, iid: p.iid, label: it.label, cost: it.cost, c: p, how: 'ability' }); }); } });
+    const advIn = d.hand.filter(c => c.temp == null && c.card.a.advHalf && /\bInstant\b/.test(c.card.a.advHalf.type_line || ''));          // R6-04: an Adventure instant half (Petty Theft, Stomp) is a response too
+    peekCards(looked, () => { for (const p of d.battlefield.concat(advIn)) { abilityList(d, p).forEach((it, i) => { if (it.ok && !it.slow && (d.battlefield.includes(p) || it.label === `Cast ${p.card.a.advHalf.name} (adventure)`)) out.push({ ability: true, p, i, card: p.card, iid: p.iid, label: it.label, cost: it.cost, c: p, how: 'ability' }); }); } });
     return out;
   }
   function respondAbility(d, o, ev, spell) {
@@ -25591,7 +25612,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     lifeLostNow, lifeLostGame, oppsWhoLost, chooseAmount,          // T-145 CT35: shared life-loss and "any amount" helpers
     DUNGEONS, ventureDungeon, parseEffects, analyze, attackedBy, attackedYouLast, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
     traceCoverage: on => { TRACING = !!on; }, controlNext, restartTaken, doRestart, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,
-    postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, permitMatch, permitList, permitFreeList, permitFree, playYardLand, landsAllowed, removePerm, applyEffects, damageOpp,
+    postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, permitMatch, permitWhy, permitList, permitFreeList, permitFree, playYardLand, landsAllowed, removePerm, applyEffects, damageOpp,
     topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, starfieldSync, fxTable, fxList, landFx, landIs, colorsOf, typesOf, matchesPerm, moonOf, nextTs, switchPT, layers: { LAYER_ORDER, order: layerOrder, evaluate: evaluateLayers, dependsOn, cloneSt }, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
     topCastable, instantSpeedFor, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
     lockUpkeep, ghostTurn, altWays, castBlocked, castBlockWhy, abilBlocked, abilBlockWhy, searchRule, comboLines, infiniteMana, bestTutorTarget, searchSpec, altsMatch, tutorLegal, tutorOptions, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,

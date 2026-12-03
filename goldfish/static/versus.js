@@ -1359,6 +1359,7 @@
       const timing = !myMain(gm) ? 'Only in your main phase' : null;
       if (inst.card.a.isLand && G.permitMatch(g, inst, 'land')) return [['▶ Play land from your graveyard', () => input(mode, 'playYard', +iid), timing || g.landsPlayedThisTurn >= G.landsAllowed(g) ? '' : 'primary', false, timing || (g.landsPlayedThisTurn < G.landsAllowed(g) ? null : 'You have already played a land this turn')]];
       if (!inst.card.a.isLand && G.yardCastable(g, inst)) return [['▶ Cast from your graveyard', () => input(mode, 'playYard', +iid), timing ? '' : 'primary', false, timing || (G.canPay(G.effectiveCost(g, inst), G.allUnits(g)) ? null : 'Not enough mana')]];
+      { const pw = G.permitWhy(g, inst, inst.card.a.isLand ? 'land' : 'spell'); if (pw) return [[inst.card.a.isLand ? '▶ Play land from your graveyard' : '▶ Cast from your graveyard', () => {}, '', false, pw]]; }          // R6-04: greyed with the reason (once a turn used, a type already cast, not your turn)
       return null;
     }
     if (iid == null || !el.closest('.vs-hand, .vs-seat.me')) return null;
