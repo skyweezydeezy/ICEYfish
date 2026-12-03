@@ -27,13 +27,13 @@ let js = `// Font Awesome Free icons (solid), SVG path data only: https://fontaw
   function icon(name, extra) {
     var p = P[name];
     if (!p) { unknown.push(name); if (typeof console !== 'undefined') console.error('icons.js: unknown icon ' + name); return ''; }
-    return '<svg class="fa' + (extra ? ' ' + extra : '') + '" aria-hidden="true" focusable="false" fill="currentColor" viewBox="0 0 ' + p[0] + '"><path d="' + p[1] + '"/></svg>';
+    return '<svg class="fa' + (extra ? ' ' + extra : '') + '" data-icon="' + name + '" aria-hidden="true" focusable="false" fill="currentColor" viewBox="0 0 ' + p[0] + '"><path d="' + p[1] + '"/></svg>';
   }
   function fillOne(el) {
     var n = el.getAttribute('data-fa'), p = P[n];
     el.removeAttribute('data-fa');
     if (!p) { unknown.push(n); if (typeof console !== 'undefined') console.error('icons.js: unknown icon ' + n); return; }
-    el.classList.add('fa'); el.setAttribute('aria-hidden', 'true'); el.setAttribute('focusable', 'false'); el.setAttribute('fill', 'currentColor');
+    el.classList.add('fa'); el.setAttribute('data-icon', n); el.setAttribute('aria-hidden', 'true'); el.setAttribute('focusable', 'false'); el.setAttribute('fill', 'currentColor');
     el.setAttribute('viewBox', '0 0 ' + p[0]); el.innerHTML = '<path d="' + p[1] + '"/>';
   }
   function fill(root) {

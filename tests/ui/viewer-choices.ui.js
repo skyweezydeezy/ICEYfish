@@ -42,10 +42,10 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.click('#ctxMenu button:has-text("View card")'); await p.waitForTimeout(500);
   check('the viewer opens from the menu, with an "In this game" row of choices', await p.isVisible('#lightbox.show') && await p.isVisible('.lb-acts') && /In this game/.test(await p.textContent('.lb-acts')));
   const labels = await p.$$eval('.lb-act', xs => xs.map(x => x.textContent));
-  check('the choices include Tap and Move to hand (the same as the table menu), but not "View card"', labels.includes('↻ Tap') && labels.some(l => /Move to hand/.test(l)) && !labels.some(l => /View card/.test(l)), labels.join(' | '));
+  check('the choices include Tap and Move to hand (the same as the table menu), but not "View card"', labels.some(l => l.trim() === 'Tap') && labels.some(l => /Move to hand/.test(l)) && !labels.some(l => /View card/.test(l)), labels.join(' | '));
   await p.click('.lb-act:has-text("Tap")'); await p.waitForTimeout(500);
   const t1 = await p.evaluate(() => window.__isf.game.battlefield.filter(x => x.card.name === 'Forest').some(x => x.tapped));
-  check('Tap taps the Forest, and the viewer stays open, now offering Untap', t1 && await p.isVisible('#lightbox.show') && (await p.$$eval('.lb-act', xs => xs.map(x => x.textContent))).includes('↺ Untap'));
+  check('Tap taps the Forest, and the viewer stays open, now offering Untap', t1 && await p.isVisible('#lightbox.show') && (await p.$$eval('.lb-act', xs => xs.map(x => x.textContent))).some(t => t.trim() === 'Untap'));
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   // a creature: a counter from the viewer keeps it open, still offering the choices, with the counter on the permanent
   await p.evaluate(() => { const g = window.__isf.game; const k = g.library.findIndex(i => /Creature/.test(i.card.type_line || '')); if (k >= 0) g.hand.push(g.library.splice(k, 1)[0]); });
