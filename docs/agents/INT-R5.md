@@ -21,10 +21,10 @@ Wave A from MAIN 8, 11:48Z; restarted 12:16-12:18Z with new ids (the first nine 
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
 | R5-01 | session_01K5kL4VstQrtpQpNFskTSCA | claude/r5-01-perms | Permissions list (shared cast code); parent of R5-02 | active |
-| R5-03 | session_01K5kL4WXbYczFePXjdZzd6D | claude/r5-03-cycle | cycle/discard events | reported 12:23Z, merged; matrix gaps sent back (seated sheet, Remote) |
-| R5-04a | session_01K5kL4VzLMwa34RvrQ73thp | claude/r5-04a-podcombat | Pod combat engine+autopilot; MOVES the fingerprint; parent of R5-04b | active |
+| R5-03 | session_01K5kL4WXbYczFePXjdZzd6D | claude/r5-03-cycle | cycle/discard events | Complete 12:23Z, merged; seated sheet + Remote gap closed 12:27Z (e76d591), merged |
+| R5-04a | session_01K5kL4VzLMwa34RvrQ73thp | claude/r5-04a-podcombat | Pod combat engine+autopilot; MOVES the fingerprint; parent of R5-04b | Complete 12:31Z, merged; MAIN told 12:32Z (R5-04b from 471bb07) |
 | R5-05 | session_01K5kL4XB91jFjHag5pgehLJ | claude/r5-05-stack | stack leftovers | active |
-| R5-06 | session_01K5kL4Yc1m3ZxjfDzn3p7D8 | claude/r5-06-prevent | prevent/replace non-combat damage (merge after 04a) | Partial 12:26Z @ df63664, held for 04a |
+| R5-06 | session_01K5kL4Yc1m3ZxjfDzn3p7D8 | claude/r5-06-prevent | prevent/replace non-combat damage (merge after 04a) | Partial 12:26Z, merged after 04a |
 | R5-07 | session_01K5kL4VupW4creHm7R8X2Eh | claude/r5-07-flicker | bounce/phase/flicker | Complete 12:24Z, merged |
 | R5-08 | session_01K5kL4ZU456cdWAxTNcYE58 | claude/r5-08-dice | dice and library | Complete 12:26Z, merged |
 | R5-09 | session_01K5kL4WPuTBmGbXzCGyzo9B | claude/r5-09-modal | modal/Spree/Escalate/pawprint | Partial 12:26Z, merged |
@@ -42,6 +42,9 @@ Probe check of the round-4 recommendation card lists (Serra Paragon ... Gorion, 
 | claude/r5-07-flicker | fd370d24 | r5-07 28/28 | clean; new decide.js `what` texts phaseMany/bounceMany |
 | claude/r5-08-dice | 8a2a977c | r5-08 60/60 | clean |
 | claude/r5-09-modal (Partial: Siege, not-chosen-before, each-mode-different-player) | b0390c54 | r5-09 27/27 | clean; decide.js 'mode' sheet paw branch |
+| claude/r5-03-cycle (gap fix: seated pay sheet, Remote) | e76d5917 | r5-03 94/94 | test file only |
+| claude/r5-04a-podcombat | 471bb07a | r5-04a 14/14 | clean; moves the fingerprint to 2ff6e48a (= reported: pod lines only) |
+| claude/r5-06-prevent (Partial: Comeuppance planeswalker half; list in report) | df636643 | r5-06 65/65 | clean after 04a; exports hurtCreature in api |
 
 ## Test status
 Base (8c0bc26f + bundle item): fastest-duel 1 file pass, every-default-sweep bad 0, fingerprint a9087874bd3ac628b3da104e96ca17f0 (= expected).
@@ -50,9 +53,10 @@ Step 0, all-cards probe re-run on live (a37ea769): 7,377 cards, 15,330 lines; pr
 Batch 1 (+R5-03), 12:25Z: r5-03 pass, fastest-duel 10/10, sweep bad 0, fingerprint a9087874 (unchanged).
 Batch 2 (+R5-10, 07, 08, 09), 12:30Z: r5-03 54, r5-07 28, r5-08 60, r5-09 27, r5-10 37, fastest-duel 10; neighbours modes-a 75, modes-b 156, modes-c 128, modes309 29, stack-model 16, named-tokens 10, token-copies 5, loaded-dice 26, tokens 43: all pass. Sweep bad 0. Fingerprint a9087874 (unchanged, as all four reported).
 Matrix gaps kept for MAIN (multi-mode proven, not sent back): Galestrike Pod/Remote not tested; Seasons Remote partial (seat only), Pod partial; Plundering Barbarian seated/Pod not tested (it was already working on live).
+Batch 3 (+R5-03 fix, R5-04a, R5-06), 12:36Z: r5-03 94, r5-04a 14, r5-06 65, r5-07 28, r5-08 60, r5-09 27, r5-10 37, r4-04 149, r4-05 21, r4-07 60, fastest-duel 10, attach-double-combat 4, eng-combat2 42, full-support-combat 43, loyalty-cost 5, loyalty-menu 16, loyalty-program 66, planeswalker-extras 39, pod-rehearsal 11, pod-target 43, pod 23, t144-loyalty 6, timing-combat-phases 2: 23 files, 0 failed. Sweep bad 0. Fingerprint 2ff6e48a3c7e0dc6188b742ee3054334 = R5-04a's reported hash (R5-06 leaves it unchanged, as reported).
 
 ## Open failures
 None.
 
 ## Next action
-Wait for wave-A reports; merge in order (04a before 06; 01 then tell MAIN for 02; 04a then tell MAIN for 04b).
+Waiting: R5-01 (then tell MAIN for R5-02), R5-05, wave B (R5-02, R5-04b). Then GitHub Tests green on head, final report.
