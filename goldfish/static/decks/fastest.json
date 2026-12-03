@@ -1268,22 +1268,22 @@
   },
   "void-tax.txt": {
    "opp": "second-draw.txt",
-   "seed": 7913,
+   "seed": 1877,
    "first": 1,
    "turn": 4,
    "round": 4,
    "interaction": {
-    "blocks": 1,
-    "counters": 1,
-    "removal": 0,
-    "total": 2
+    "blocks": 0,
+    "counters": 2,
+    "removal": 1,
+    "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 31,
-    "oneIn": 645
+    "atOrBelow": 28,
+    "oneIn": 714
    },
-   "v": 314,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
