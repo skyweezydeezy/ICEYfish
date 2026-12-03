@@ -42,7 +42,7 @@ G.postCombat(g); G.beginTurn(g); G.applyEffects(g, [{ type: 'gainLife', n: 1 }],
 check('next turn the planeswalker keeps working: only 1 life gained, so it takes the +2 Food (2 -> 4)', s.loyalty === 4 && s.pwTurn === g.turn, `loyalty ${s.loyalty}`);
 
 // --- extort ---
-const swamps = () => { const gg = fresh(); const land = deck.unique.find(c => c.a.isLand && c.a.produce && c.a.produce.colors.has('B') && c.a.produce.colors.has('W') && !c.a.entersTapped && !c.a.tapCond && !c.a.fetch) || deck.unique.find(c => c.a.isLand && c.a.produce && c.a.produce.colors.has('B') && !c.a.entersTapped && !c.a.tapCond && !c.a.fetch); return { gg, land }; };
+const swamps = () => { const gg = fresh(); const land = deck.unique.find(c => c.a.isLand && c.a.produce && c.a.produce.colors.has('B') && c.a.produce.colors.has('W') && !c.a.entersTapped && !c.a.pathway && !/damage to you/i.test(c.oracle_text || '') && !c.a.tapCond && !c.a.fetch) || deck.unique.find(c => c.a.isLand && c.a.produce && c.a.produce.colors.has('B') && !c.a.entersTapped && !c.a.pathway && !/damage to you/i.test(c.oracle_text || '') && !c.a.tapCond && !c.a.fetch); return { gg, land }; };
 {
   const { gg, land } = swamps();
   const spell = byName('Viscera Seer');
