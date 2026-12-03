@@ -17,18 +17,18 @@ Never regenerate decks/fastest.json in full (only `--only=<deck>`). Never edit v
 Card rule: every report's matrix (Practice | Goldfish | Duel auto | Duel seated | Pod | Remote); gaps go back.
 
 ## Roster
-Wave A from MAIN 8, 11:48Z (all Sonnet medium, from 8c0bc26f; report to INT-R5 only).
+Wave A from MAIN 8, 11:48Z; restarted 12:16-12:18Z with new ids (the first nine never started: short hash rejected at clone) (all Sonnet medium, from 8c0bc26f; report to INT-R5 only).
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R5-01 | session_01K5kL4XS1EbXCH66h6NzB6t | claude/r5-01-perms | Permissions list (shared cast code); parent of R5-02 | active |
-| R5-03 | session_01K5kL4ZL6po68fRAaoTKicu | claude/r5-03-cycle | cycle/discard events | active |
-| R5-04a | session_01K5kL4X1w8iU2h4vtLUxAtw | claude/r5-04a-podcombat | Pod combat engine+autopilot; MOVES the fingerprint; parent of R5-04b | active |
-| R5-05 | session_01K5kL4WA7yrrEDPpQjcA3u7 | claude/r5-05-stack | stack leftovers | active |
-| R5-06 | session_01K5kL4VgCCqFxYbSJGpXwwk | claude/r5-06-prevent | prevent/replace non-combat damage (merge after 04a) | active |
-| R5-07 | session_01K5kL4YdxbKmb46s1JpXnba | claude/r5-07-flicker | bounce/phase/flicker | active |
-| R5-08 | session_01K5kL4ZJVMLfK3p6xVSG6ja | claude/r5-08-dice | dice and library | active |
-| R5-09 | session_01K5kL4XxJ8iDH6dqwKD3qGP | claude/r5-09-modal | modal/Spree/Escalate/pawprint | active |
-| R5-10 | session_01K5kL4YcG9EM1ADWXCDXEyC | claude/r5-10-tokens | token creation gaps | active |
+| R5-01 | session_01K5kL4VstQrtpQpNFskTSCA | claude/r5-01-perms | Permissions list (shared cast code); parent of R5-02 | active |
+| R5-03 | session_01K5kL4WXbYczFePXjdZzd6D | claude/r5-03-cycle | cycle/discard events | active |
+| R5-04a | session_01K5kL4VzLMwa34RvrQ73thp | claude/r5-04a-podcombat | Pod combat engine+autopilot; MOVES the fingerprint; parent of R5-04b | active |
+| R5-05 | session_01K5kL4XB91jFjHag5pgehLJ | claude/r5-05-stack | stack leftovers | active |
+| R5-06 | session_01K5kL4Yc1m3ZxjfDzn3p7D8 | claude/r5-06-prevent | prevent/replace non-combat damage (merge after 04a) | active |
+| R5-07 | session_01K5kL4VupW4creHm7R8X2Eh | claude/r5-07-flicker | bounce/phase/flicker | active |
+| R5-08 | session_01K5kL4ZU456cdWAxTNcYE58 | claude/r5-08-dice | dice and library | active |
+| R5-09 | session_01K5kL4WPuTBmGbXzCGyzo9B | claude/r5-09-modal | modal/Spree/Escalate/pawprint | active |
+| R5-10 | session_01K5kL4XZNjiu2AyfQXhYw21 | claude/r5-10-tokens | token creation gaps | active |
 Wave B: when R5-01 reports, send MAIN one line (branch + commit) -> R5-02 (Adventure / cast from exile) from it; same for R5-04a -> R5-04b (seated attack assignment). R5-01 Partial -> its rest is a wave-B session too.
 Probe check of the round-4 recommendation card lists (Serra Paragon ... Gorion, 27 names): none passes on live yet, so no session was told to drop a card.
 
