@@ -25,7 +25,7 @@ Wave 0 and wave A started by MAIN 8 (roster received 19:54Z, all from v328); wav
 | R7-06 | session_01K5kL4VPufyJKihVGKvXHj2 | claude/r7-06-copyphase | copy and phasing part 2 + Deck rider (owns leavePerm/phase) | Complete 20:15Z cbaeec61 (CI green); merged 20:16Z; combined green (b9c3bf0+); archived 20:25Z |
 | R7-07 | session_01K5kL4Wg43oCVFvsa2Juyp9 | claude/r7-07-damage | damage replacement order + prevention audit | Complete 20:20Z 6549c6a (CI green); merged 20:35Z; combined green on a79059a; archived 20:46Z |
 | R7-08 | session_01K5kL4WR3uLGpjHGsB6Qu5N | claude/r7-08-counters | counters and copy-token shapes; parent of R7-09 | Complete 20:17Z b4efcf85 (CI green); merged 20:20Z; combined green on 926a05b; archived 20:32Z |
-| R7-03 | session_01K5kL4XJbUta3qmo8C6J68t | claude/r7-03-stack4 (from claude/r7-02-podreach 58bafdda) | stack interaction part 4 (wave B from R7-02) | started 20:32Z |
+| R7-03 | session_01K5kL4XJbUta3qmo8C6J68t | claude/r7-03-stack4 (from claude/r7-02-podreach 58bafdda) | stack interaction part 4 (wave B from R7-02) | started 20:32Z; Complete 20:59Z aab10bb (CI green); merged 21:08Z; gap sent back 21:08Z (Tidebinder Pod; Hymn/Mind Twist Remote; double protect Pod + Remote) |
 | R7-09 | session_01K5kL4YjLoAtbWJqVvKgpNT | claude/r7-09-energy (from claude/r7-08-counters b4efcf85) | energy and ETB counters (wave B from R7-08) | started 20:17Z; Complete 20:38Z 676dc7c (CI green); merged 20:43Z; gap sent back 20:39Z (Voltstorm combat modes Remote); closed 20:45Z d82f0bfe (test-only, CI green, 352 checks), merged 20:52Z; combined green on 671e935; archived 21:00Z |
 
 ## Merged
@@ -65,3 +65,6 @@ Log:
 - Live v331 (f4bcfc23: ART-SAVE app.js/styles.css/ui test + CLAUDE.md rule) merged 20:55Z, clean; ui art-save passes. No engine change.
 - GitHub on 671e935 (batch 6): engine + 4 shards, plan, windows success 21:00Z. R7-04, R7-05, R7-09 archived 21:00Z.
 - GitHub on d2e471f (+v331): engine + 4 shards, plan, windows success 21:07Z.
+- R7-03 Complete 20:59Z aab10bb (CI green); fingerprint reported ddf72a7d -> b7f6a9e3: match 2 only (mermaids' Tishana's Tidebinder answers in the ability window). Live v332 (7f4d9137: TEACH-370 Wash Away, counterMatches(..., inst, g) + castNotFromHand) 21:03Z.
+- Merged R7-03 aab10bb and live v332 21:08Z: textually clean; counterMatches checked by hand (Wash Away's notFromHand + R7-03's legendary/colorless/instantsorcery filters both present, signature (flt, card, inst, g)).
+- Batch 7 (+R7-03, v332) 21:11Z: 42 engine files pass (all ten r7, teach-370, r6-02, r5-01, r5-02, r4-07, eng-resp1, stack + stack-cards/group-b/group-c/model/view, priority-seats + priority-stage1..5, trigger-stack, decisions(+autopilot-1..3), pod, pod-target, mermaids, nl-st, nl-dh, modes-b, fam-4, fastest-duel). Sweep bad 0 (3229 turns, 10854 questions). Fingerprint 91ebed6cf9110df8a31245f7ba5d52f2; vs batch 5 the only changed line is match 2 (23.000 -> 23.025) = R7-03's report. vs v328: pod 0/2/4/6, match 2, log 0/2/3/4/5, gf zimone, gf zul-ashur = the round-7 union exactly.
