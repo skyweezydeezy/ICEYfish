@@ -24,11 +24,11 @@ Wave A from MAIN 8, 11:48Z; restarted 12:16-12:18Z with new ids (the first nine 
 | R5-03 | session_01K5kL4WXbYczFePXjdZzd6D | claude/r5-03-cycle | cycle/discard events | reported 12:23Z, merged; matrix gaps sent back (seated sheet, Remote) |
 | R5-04a | session_01K5kL4VzLMwa34RvrQ73thp | claude/r5-04a-podcombat | Pod combat engine+autopilot; MOVES the fingerprint; parent of R5-04b | active |
 | R5-05 | session_01K5kL4XB91jFjHag5pgehLJ | claude/r5-05-stack | stack leftovers | active |
-| R5-06 | session_01K5kL4Yc1m3ZxjfDzn3p7D8 | claude/r5-06-prevent | prevent/replace non-combat damage (merge after 04a) | active |
-| R5-07 | session_01K5kL4VupW4creHm7R8X2Eh | claude/r5-07-flicker | bounce/phase/flicker | active |
-| R5-08 | session_01K5kL4ZU456cdWAxTNcYE58 | claude/r5-08-dice | dice and library | active |
-| R5-09 | session_01K5kL4WPuTBmGbXzCGyzo9B | claude/r5-09-modal | modal/Spree/Escalate/pawprint | active |
-| R5-10 | session_01K5kL4XZNjiu2AyfQXhYw21 | claude/r5-10-tokens | token creation gaps | active |
+| R5-06 | session_01K5kL4Yc1m3ZxjfDzn3p7D8 | claude/r5-06-prevent | prevent/replace non-combat damage (merge after 04a) | Partial 12:26Z @ df63664, held for 04a |
+| R5-07 | session_01K5kL4VupW4creHm7R8X2Eh | claude/r5-07-flicker | bounce/phase/flicker | Complete 12:24Z, merged |
+| R5-08 | session_01K5kL4ZU456cdWAxTNcYE58 | claude/r5-08-dice | dice and library | Complete 12:26Z, merged |
+| R5-09 | session_01K5kL4WPuTBmGbXzCGyzo9B | claude/r5-09-modal | modal/Spree/Escalate/pawprint | Partial 12:26Z, merged |
+| R5-10 | session_01K5kL4XZNjiu2AyfQXhYw21 | claude/r5-10-tokens | token creation gaps | Partial 12:23Z, merged |
 Wave B: when R5-01 reports, send MAIN one line (branch + commit) -> R5-02 (Adventure / cast from exile) from it; same for R5-04a -> R5-04b (seated attack assignment). R5-01 Partial -> its rest is a wave-B session too.
 Probe check of the round-4 recommendation card lists (Serra Paragon ... Gorion, 27 names): none passes on live yet, so no session was told to drop a card.
 
@@ -38,12 +38,18 @@ Probe check of the round-4 recommendation card lists (Serra Paragon ... Gorion, 
 | claude/blissful-clarke-dyp415 (MAIN's CLAUDE.md bundle item) | 3607b07d, then 5e124a05 | n/a | CLAUDE.md only (MAIN 8 id, compile session on Opus; automated MAIN hand-over rule) |
 
 | claude/r5-03-cycle | c483ee7c | r5-03 54/54 | clean; README row added; fingerprint unchanged (as reported). Crystalline Resonance not built (next round) |
+| claude/r5-10-tokens (Partial: amass etc. next round) | bb2eb24e | r5-10 37/37 | clean |
+| claude/r5-07-flicker | fd370d24 | r5-07 28/28 | clean; new decide.js `what` texts phaseMany/bounceMany |
+| claude/r5-08-dice | 8a2a977c | r5-08 60/60 | clean |
+| claude/r5-09-modal (Partial: Siege, not-chosen-before, each-mode-different-player) | b0390c54 | r5-09 27/27 | clean; decide.js 'mode' sheet paw branch |
 
 ## Test status
 Base (8c0bc26f + bundle item): fastest-duel 1 file pass, every-default-sweep bad 0, fingerprint a9087874bd3ac628b3da104e96ca17f0 (= expected).
 Step 0, all-cards probe re-run on live (a37ea769): 7,377 cards, 15,330 lines; problem cards 2,511 -> 2,324 (31.5%); cards fully EXECUTED 676 -> 728; SILENT cards 312 -> 254, IGNORED 680 -> 527, PARTIAL 320 -> 283; 0 hangs, 0 crashes. 6,327 csv rows.
 
 Batch 1 (+R5-03), 12:25Z: r5-03 pass, fastest-duel 10/10, sweep bad 0, fingerprint a9087874 (unchanged).
+Batch 2 (+R5-10, 07, 08, 09), 12:30Z: r5-03 54, r5-07 28, r5-08 60, r5-09 27, r5-10 37, fastest-duel 10; neighbours modes-a 75, modes-b 156, modes-c 128, modes309 29, stack-model 16, named-tokens 10, token-copies 5, loaded-dice 26, tokens 43: all pass. Sweep bad 0. Fingerprint a9087874 (unchanged, as all four reported).
+Matrix gaps kept for MAIN (multi-mode proven, not sent back): Galestrike Pod/Remote not tested; Seasons Remote partial (seat only), Pod partial; Plundering Barbarian seated/Pod not tested (it was already working on live).
 
 ## Open failures
 None.
