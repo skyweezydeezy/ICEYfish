@@ -25969,7 +25969,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (k.faerieX && (a.mv || 0) > 1 + faerieCount(d)) continue;          // CT61: Spellstutter Sprite: X = the Faeries it will see on resolution (itself included)
       if (castBlocked(d, c)) continue;          // Grand Abolisher, Silence: no counterspell
       if (g.veilSeq === turnSeq(g) && (c.card.colors || []).some(x => x === 'U' || x === 'B')) continue;          // Autumn's Veil: not by a blue or black spell
-      const ca = c.card.a, cost0 = effectiveCost(d, c), cost = k.spreeCounter ? { generic: (cost0.generic || 0) + (k.spreeCounter.generic || 0), pips: (cost0.pips || []).concat(k.spreeCounter.pips || []), x: cost0.x || 0 } : cost0;          // R8-03: a spree card's counter mode costs the base cost plus the mode's
+      const ca = c.card.a, cost0 = effectiveCost(d, c), cost = k.spreeCounter ? { generic: (ca.cost.generic || 0) + (k.spreeCounter.generic || 0), pips: (ca.cost.pips || []).concat(k.spreeCounter.pips || []), x: 0 } : cost0;          // R8-03: a spree card's counter mode costs the base cost plus the mode's
       if (k.mvX) {          // Disrupting Shoal: X is the spell's mana value; {X}{U}{U}, or exile a blue card with mana value X
         const X = a.mv || 0, sc = Object.assign({}, cost, { x: 0, generic: Math.max(0, (cost.generic || 0) - (cost.x || 0)) + X });          // effectiveCost counts {X} as 1 generic
         let how2 = null, pitch2 = null;
