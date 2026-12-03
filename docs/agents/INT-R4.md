@@ -48,17 +48,20 @@ Expect `tests/README.md` row conflicts: keep every row.
 | claude/r4-08-auras-steal | e0a933f | r4-08 92/92 | README rows only |
 | claude/r4-07-redirect | 5d61559 | r4-07 60/60 | README rows only; it edited stack-cards and rules-batch27 tests (both pass) |
 | claude/r4-06-copyab (Partial: Gorion needs Adventure casting) | 8ba4e8a | r4-06 181/181 | sim.js, both sides kept: activateLoyalty stackRun (R4-09 r409Tgt wrap + R4-06 `{ loyalty: true }`), mustAttack (R4-08 fealtyAura + R4-06 g.forceAtk); README rows |
+| claude/r4-01-fam1 | e48eb03 | r4-01 191/191 | sim.js, both sides kept in 3 places: ability worth list (R4-09 millTarget + R4-01 mapTransform), enterWithTriggers etb line (R4-04 Danny Pink guard + R4-01 sliverGrants), Decree cycling (R4-02 r402Cycled + R4-01 Arashi channel block); it changed one fam-1 line (609/609) |
 
 ## Test status
 Batch 1 (v318 fix + R4-03), 09:58Z: r4-03 98/98, missing-interactions 21/21, fastest-duel 10/10, every-default-sweep bad 0, fingerprint e6b27423 (unchanged). GitHub Tests: pending.
 Batch 2 (+R4-02), 10:06Z: r4-02 95/95, r4-03 98/98, fam-2 408/408, fam-3 65/65, missing-interactions 21/21, fastest-duel 10/10, sweep bad 0, fingerprint e6b27423 (unchanged).
 Batch 3 (live 318 + R4-09, 05, 10, 04, 08, 07), 10:12Z: all eight r4 files pass (counts in the table), fam-1 609, fam-2 408, fam-3 65, fam-4 316, missing-interactions 21, stack-cards 17, rules-batch27 40, version 12, fastest-duel 10/10, sweep bad 0. Fingerprint a9087874bd3ac628b3da104e96ca17f0 = exactly R4-05's reported hash, so the other seven branches leave it unchanged. GitHub Tests: pending.
 Batch 4 (+R4-06), 10:17Z: r4-02..r4-10 (nine files), missing-interactions, fastest-duel, fam-4, artifact-combo, loyalty*, planeswalker*: 18 files, all pass. Sweep bad 0. Fingerprint a9087874 (unchanged from batch 3, as R4-06 reported). GitHub Tests: pending.
+Batch 5 (+R4-01, ALL TEN IN), 10:34Z: r4-01 191, r4-02 95, r4-03 98, r4-04 149, r4-05 21, r4-06 181, r4-07 60, r4-08 92, r4-09 29, r4-10 180, fam-1 609, fam-2 408, fam-3 65, fam-4 316, missing-interactions 21, stack-cards 17, rules-batch27 40, rules-batch81 14, version 12, fastest-duel 10: 20 files, 0 failed. Sweep bad 0. Fingerprint a9087874bd3ac628b3da104e96ca17f0 (only R4-05 moves it). GitHub Tests: pending.
 Also on this branch: CLAUDE.md watcher-model line (asked by MAIN), version.test.js 12/12.
 
 ## Open failures
 None.
 
 ## Next action
+Wait for GitHub Tests (engine + windows) green on the head, collect token usage, send the full report to MAIN. R4-02..R4-10 sessions are archived: failures in their areas go to MAIN; R4-01 is still active.
 The owner (in this session, 2026-12-03): "Full report includes token usage". The final report to MAIN carries a table, one row per session (R4-01..R4-10 and INT-R4), from get_session: model, usage.input_tokens / output_tokens / cache_read_tokens / cache_write_tokens / cost_usd and context_usage.used_tokens. Collect it last so the numbers are final. Also flag: INT-R4 runs on claude-fable-5-2 medium, not Sonnet.
 Wait for R4-01 (claude/r4-01-fam1, still working per MAIN). Then final checks, GitHub Tests green, and the report to MAIN.
