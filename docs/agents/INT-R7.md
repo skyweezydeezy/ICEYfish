@@ -20,13 +20,13 @@ Wave 0 and wave A started by MAIN 8 (roster received 19:54Z, all from v328); wav
 | R7-10 | session_01K5kL4WwE7Y7JkXNEzom6Fy | claude/r7-10-probe | probe accuracy part 2 (tool only, Sonnet low), wave 0 | Complete 20:04Z dbb169a; merged; probe slices sent to the 7 wave-A sessions 20:05Z; archived 20:16Z |
 | R7-01 | session_01K5kL4XWNv46QeLcw3VQevr | claude/r7-01-battles | Battles + per-player attack limits (alone in combat0) | Partial 20:18Z 04cab1c7 (CI green); merged 20:35Z; part 2 3a5e894b reported 20:35Z (Complete for listed cards), merged 20:42Z (one sim.js conflict in beginTurn0, resolved); combined green on 23e853c; archived 20:53Z |
 | R7-02 | session_01K5kL4Ve6T5wogXNiNTRLGS | claude/r7-02-podreach | Pod reach for removal/answers; parent of R7-03; merge FIRST | Partial 20:32Z 58bafdda (CI green); merged first 20:35Z; combined green on a79059a; archived 20:46Z |
-| R7-04 | session_01K5kL4WB8VmpHeNURoYXNrK | claude/r7-04-permits3 | permissions part 3 | Complete 20:30Z c78f52c (CI green); merged 20:35Z; gap sent back 20:34Z (Remote: Tinybones, Court/Brainstealer); closed 20:39Z 526661e (test-only, CI green, 76 checks), merged 20:52Z |
-| R7-05 | session_01K5kL4VwyyA6CPi6tzgY2rv | claude/r7-05-costs | X-sacrifice/exile costs + targeting taxes | Partial 20:30Z 333ff4df (CI green); merged 20:36Z (one sim.js conflict, resolved); gap sent back 20:34Z (Remote: Technomancer, Gorex, Calamity); closed 20:39Z 62c01af (test-only, CI green, 156 checks), merged 20:52Z |
+| R7-04 | session_01K5kL4WB8VmpHeNURoYXNrK | claude/r7-04-permits3 | permissions part 3 | Complete 20:30Z c78f52c (CI green); merged 20:35Z; gap sent back 20:34Z (Remote: Tinybones, Court/Brainstealer); closed 20:39Z 526661e (test-only, CI green, 76 checks), merged 20:52Z; combined green on 671e935; archived 21:00Z |
+| R7-05 | session_01K5kL4VwyyA6CPi6tzgY2rv | claude/r7-05-costs | X-sacrifice/exile costs + targeting taxes | Partial 20:30Z 333ff4df (CI green); merged 20:36Z (one sim.js conflict, resolved); gap sent back 20:34Z (Remote: Technomancer, Gorex, Calamity); closed 20:39Z 62c01af (test-only, CI green, 156 checks), merged 20:52Z; combined green on 671e935; archived 21:00Z |
 | R7-06 | session_01K5kL4VPufyJKihVGKvXHj2 | claude/r7-06-copyphase | copy and phasing part 2 + Deck rider (owns leavePerm/phase) | Complete 20:15Z cbaeec61 (CI green); merged 20:16Z; combined green (b9c3bf0+); archived 20:25Z |
 | R7-07 | session_01K5kL4Wg43oCVFvsa2Juyp9 | claude/r7-07-damage | damage replacement order + prevention audit | Complete 20:20Z 6549c6a (CI green); merged 20:35Z; combined green on a79059a; archived 20:46Z |
 | R7-08 | session_01K5kL4WR3uLGpjHGsB6Qu5N | claude/r7-08-counters | counters and copy-token shapes; parent of R7-09 | Complete 20:17Z b4efcf85 (CI green); merged 20:20Z; combined green on 926a05b; archived 20:32Z |
 | R7-03 | session_01K5kL4XJbUta3qmo8C6J68t | claude/r7-03-stack4 (from claude/r7-02-podreach 58bafdda) | stack interaction part 4 (wave B from R7-02) | started 20:32Z |
-| R7-09 | session_01K5kL4YjLoAtbWJqVvKgpNT | claude/r7-09-energy (from claude/r7-08-counters b4efcf85) | energy and ETB counters (wave B from R7-08) | started 20:17Z; Complete 20:38Z 676dc7c (CI green); merged 20:43Z; gap sent back 20:39Z (Voltstorm combat modes Remote); closed 20:45Z d82f0bfe (test-only, CI green, 352 checks), merged 20:52Z |
+| R7-09 | session_01K5kL4YjLoAtbWJqVvKgpNT | claude/r7-09-energy (from claude/r7-08-counters b4efcf85) | energy and ETB counters (wave B from R7-08) | started 20:17Z; Complete 20:38Z 676dc7c (CI green); merged 20:43Z; gap sent back 20:39Z (Voltstorm combat modes Remote); closed 20:45Z d82f0bfe (test-only, CI green, 352 checks), merged 20:52Z; combined green on 671e935; archived 21:00Z |
 
 ## Merged
 | Branch | Commit | Own tests | Notes |
@@ -63,3 +63,4 @@ Log:
 - GitHub on 23e853c (batch 5): engine + 4 shards, plan, windows success 20:52Z. R7-01 archived 20:53Z.
 - Batch 6 (gap fixes, test-only: R7-05 62c01af, R7-04 526661e, R7-09 d82f0bfe) 20:52Z: clean; r7-04 76, r7-05 156, r7-09 352 pass. No sim.js change: sweep/fingerprint not re-run (6307f245 stands).
 - Live v331 (f4bcfc23: ART-SAVE app.js/styles.css/ui test + CLAUDE.md rule) merged 20:55Z, clean; ui art-save passes. No engine change.
+- GitHub on 671e935 (batch 6): engine + 4 shards, plan, windows success 21:00Z. R7-04, R7-05, R7-09 archived 21:00Z.
