@@ -395,6 +395,7 @@
       || (has(f => f.type === 'floodLand') && /^that land is an island in addition to its other types for as long as it has a flood counter on it\.?$/i.test(t))          // Xolatoyac, the Smiling Flood
       || (has(f => f.type === 'reanimate' && f.copyIfYard) && /^if ~ was cast from a graveyard, you may copy ~ and may choose a new target for the copy\.?$/i.test(t))          // Sevinne's Reclamation
       || (has(f => f.prepIfPower != null) && /^then if that creature has power \d+ or greater, ~ becomes prepared\.?$/i.test(t))          // Yavimaya Bloomsage
+      || (has(f => f.targetPlayer) && /^then if an opponent controls more creatures than you, ~ becomes prepared\.?$/i.test(t) && (fx.forEach(f => { if (f.targetPlayer) Object.assign(f, { giftTarget: true, prepIfMore: true }); }), true))          // CT60 (#348) Emeritus of Truce: the target player gets the token, then ~ may become prepared
       || (has(f => f.untap) && /^untap it\.?$/i.test(t))          // Shore Up
       || (has(f => f.type === 'gainLife' && f.n === 'SACMV') && /^draw two cards\.?$/i.test(t))          // Reckoner's Bargain
       || (has(f => f.bfPower) && /^put those cards onto the battlefield tapped, then shuffle\.?$/i.test(t))          // Traverse the Outlands
@@ -914,7 +915,7 @@
       else if ((mm = one.match(/^search your library for up to (two|three) (creature|artifact|land) cards with different names, reveal them, put them into your hand, then shuffle$/i))) fx.push({ type: 'tutorN', n: num(mm[1]), filter: mm[2].toLowerCase() });          // rules batch 40: Shared Summons
       else if ((mm = one.match(/^you may put an? ([a-z]+) creature card from your hand onto the battlefield$/i))) fx.push({ type: 'putFromHand', kind: 'creature', maxMv: 99, filter: mm[1].toLowerCase() });          // rules batch 40: Sorin, Imperious Bloodlord
       else if (/^tap one or two target creatures$/i.test(one)) { fx.push({ type: 'tapOpp' }); neutral = false; }          // rules batch 40: Amazing Acrobatics (in a match)
-      else if ((mm = one.match(/^(?:• )?target player creates (.+)$/i))) { const r = parseEffects('Create ' + mm[1] + '.'); fx.push(...r.fx); }          // rules batch 41: Rootcast Apprenticeship, Echocasting Symposium (you are the player)
+      else if ((mm = one.match(/^(?:• )?target player creates (.+)$/i))) { const r = parseEffects('Create ' + mm[1] + '.'); r.fx.forEach(f => { if (f.type === 'token') f.targetPlayer = true; }); fx.push(...r.fx); }          // rules batch 41: Rootcast Apprenticeship, Echocasting Symposium (you are the player)
       else if (/^(?:• )?target player draws cards equal to the greatest mana value among permanents you control$/i.test(one)) fx.push({ type: 'drawMaxMv' });          // Will of the Temur
       else if ((mm = one.match(/^target (?:creature|permanent)(?: you control)? gains ([a-z ,]+?) until end of turn$/i)) && /indestructible|hexproof|double strike|flying|trample|lifelink|haste|vigilance|deathtouch|first strike/i.test(mm[1])) fx.push({ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['indestructible', 'hexproof', 'double strike', 'flying', 'trample', 'lifelink', 'haste', 'vigilance', 'deathtouch', 'first strike'].filter(k => new RegExp('\\b' + k + '\\b', 'i').test(mm[1])) });
       else if ((mm = one.match(/^all creatures get -(\d+)\/-(\d+) until end of turn$/i))) fx.push({ type: 'massShrink', n: +mm[2] });
@@ -1211,6 +1212,7 @@
       if (/^\{r\}, \{t\}: ~ deals damage equal to the number of goblins that entered the battlefield under your control this turn to any target\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{R}'), tap: true, fx: [{ type: 'damage', n: 'GOBLINSIN', any: true, seat: 'pick' }], text: raw }); rec.status = 'ok'; continue; }          // Hobgoblin Bandit Lord (the Goblins on the battlefield that entered this turn; one that already died is not counted)
       if (/^you may have ~ enter as a copy of a creature you control, except it's a shapeshifter rogue in addition to its other types\.?$/i.test(line)) { a.cloneOf = 'own creature'; a.cloneExcept = { types: ['Shapeshifter', 'Rogue'], kw: [] }; rec.status = 'ok'; continue; }          // Glasspool Mimic
       if (/^you may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~, except it's a bird in addition to its other types and it has flying\.?$/i.test(line)) { a.cloneOf = 'creature'; a.cloneMaxPaid = true; a.cloneExcept = { types: ['Bird'], kw: ['flying'] }; rec.status = 'ok'; continue; }          // Mockingbird
+      { let sm; if ((sm = line.match(/^(?:spells your opponents cast|abilities your opponents activate) that target a merfolk you control cost \{(\d+)\} more to (?:cast|activate)\.?$/i))) { if (/^spells/i.test(line)) a.statics.kopala = +sm[1]; else a.statics.kopalaAb = +sm[1]; KOPALA = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; } }          // CT60 (#349) Kopala, Warden of Waves: paid as the Merfolk becomes the target (kopalaPay); a Merfolk the chooser cannot pay for is no target it can choose (kopalaBars)          // God-Pharaoh's Statue, Grand Arbiter Augustin IV
       if (/^equip abilities you activate that target ~ cost \{(\d+)\} less to activate\.?$/i.test(line)) { a.equipDisc = +line.match(/\{(\d+)\}/)[1]; rec.status = 'ok'; continue; }          // Dwarven Mauler
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
       // ---- Teach commanders, slice 2 (lines 51-100 of docs/teach/commanders-2026-11-30.txt): each line here is read whole, then built by a tc2* effect
@@ -2854,7 +2856,7 @@
         if (/^each player who has cast a nonartifact spell this turn can't cast additional nonartifact spells\.?$/i.test(line)) { a.castStax = Object.assign({}, a.castStax, { canonist: true }); rec.status = 'ok'; continue; }          // Ethersworn Canonist
         if (/^players can't cast spells from graveyards or libraries\.?$/i.test(line)) { a.castStax = Object.assign({}, a.castStax, { cage: true }); rec.status = 'ok'; continue; }          // Grafdigger's Cage
         if ((sm = line.match(/^each spell costs \{(\d+)\} more to cast except during its controller's turn/i))) { a.statics.taxOffTurn = +sm[1]; MIRS(); continue; }          // Defense Grid
-        if ((sm = line.match(/^spells your opponents cast cost \{(\d+)\} more to cast\.?$/i))) { a.statics.taxOpp = +sm[1]; MIRS(); continue; }          // God-Pharaoh's Statue, Grand Arbiter Augustin IV
+        if ((sm = line.match(/^spells your opponents cast cost \{(\d+)\} more to cast\.?$/i))) { a.statics.taxOpp = +sm[1]; MIRS(); continue; }
         if (/^your opponents can't cast spells during your turn\.?$/i.test(line)) { a.castStax = Object.assign({}, a.castStax, { ownTurn: true }); MIRS(); continue; }          // Dragonlord Dromoka
         if (/^your opponents can't cast spells from anywhere other than their hands/i.test(line)) { a.castStax = Object.assign({}, a.castStax, { handOnly: true }); MIRS(); continue; }          // Drannith Magistrate
         if (/^during your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments/i.test(line)) { a.castStax = Object.assign({}, a.castStax, { ownTurn: true }); a.abilStax = 'abolisher'; MIRS(); continue; }          // Grand Abolisher
@@ -4819,7 +4821,7 @@
     const HURTS_OPP = /\bopponents?\b[^.]*\bloses?\b|\bdeals? [^.]*damage to (each|target|any)/i;   // damage/drain to the goldfish DOES matter
     const OPP_ONLY = /\bopponents?\b|\bgain control of target\b|\bcounter (target|that)\b|\b(destroy|exile) (target|all|each)\b|\bcan't (block|be blocked|attack|be countered|be targeted|cast)\b|\bhexproof\b|\bindestructible\b|\bprotection from\b|\bphases? out\b|\btap target\b|\bfights?\b|\bprevent\b|\bgoad\b|\bgets? [+\-−]?[\dX]+\/[\-−][\dX]+|\bdeals? combat damage to you\b/i;
     // ...and lines that were labelled "no solo effect" although what they do is to an opponent (or to every player alike)
-    const CT51_UNBUILT = [/^enchanted permanent is a colorless forest land\.?$/i, /^when ~ enters, exile all other permanents you control\.?$/i, /^as long as it's nighttime, ~ gets \+2\/\+2 and has menace\.?$/i, /^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i, /^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i, /^family gathering — at the beginning of your end step, put a toy you own onto the battlefield/i, /^at the beginning of your end step, choose a random nonland magic card name\. until your next end step/i, /^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls\. stare down/i, /^whenever you cast a spell with a smile in its art, create a tapped treasure token\.?$/i, /^\{1\}, \{t\}, reveal a my little pony® toy you own: until end of turn, another target creature gains protection from each color/i, /^spells your opponents cast that target ~ cost an additional \d+ life to cast\.?$/i, /^spells your opponents cast that target a merfolk you control cost \{2\} more to cast\.?$/i, /^abilities your opponents activate that target a merfolk you control cost \{2\} more to activate\.?$/i];          // Song of the Dryads, Lena, Ainok Strike Leader, Shadowspear, Borne Upon a Wind, Avatar Kyoshi, Worldgorger Dragon, Dauthi Voidwalker, Aven Interrupter; CT53: Kopala (a ward-like tax, the spell is countered, not uncastable), Mindslaver and Emrakul, the Promised End (their turn is skipped, nobody controls it)
+    const CT51_UNBUILT = [/^enchanted permanent is a colorless forest land\.?$/i, /^when ~ enters, exile all other permanents you control\.?$/i, /^as long as it's nighttime, ~ gets \+2\/\+2 and has menace\.?$/i, /^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i, /^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i, /^family gathering — at the beginning of your end step, put a toy you own onto the battlefield/i, /^at the beginning of your end step, choose a random nonland magic card name\. until your next end step/i, /^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls\. stare down/i, /^whenever you cast a spell with a smile in its art, create a tapped treasure token\.?$/i, /^\{1\}, \{t\}, reveal a my little pony® toy you own: until end of turn, another target creature gains protection from each color/i, /^spells your opponents cast that target ~ cost an additional \d+ life to cast\.?$/i];          // Song of the Dryads, Lena, Ainok Strike Leader, Shadowspear, Borne Upon a Wind, Avatar Kyoshi, Worldgorger Dragon, Dauthi Voidwalker, Aven Interrupter; CT53: Kopala (a ward-like tax, the spell is countered, not uncastable), Mindslaver and Emrakul, the Promised End (their turn is skipped, nobody controls it)
     const OPP_TOO = /^return all attacking creatures|^when ~ dies, you gain control of all enchantments|can block only creatures with flying|^the owner of target permanent shuffles it|^revolt — destroy|^other \w+ creatures you control attack each combat if able|return target spell you don't control|^target player discards|target player exiles a card from their hand|^−\d+: separate all permanents target player controls|you control target player during that player's next turn|^as ~ enters, choose a (?:nonland )?card name|^~ has first strike during your turn|^as ~ enters, choose a number|gains shroud until end of turn|look at the top three cards of that player's library|return each nonland permanent you don't control|^when ~ enters, return target spell or permanent|^untap ~ during each other player's untap step|^\{u\}: tap enchanted creature|^as ~ enters, choose khans or dragons|^each player sacrifices|^each player chooses from among the permanents they control|^return all lands to their owners' hands|counter it unless you sacrifice a land|that player sacrifices a land of their choice|^when there are no lands on the battlefield, sacrifice|for each soot counter on ~|each player gains control of all nonland permanents/i;
     // lines the broad "doesn't matter solo" filter swallowed, although they change a solo game
     const REAL_SOLO_EFFECT = /reveal the top [^.]*cards of your library\. put all|gains? twice that much life|you gain life equal|create a token that's a copy|search your library for (a|an|up to [a-z]+) (?!basic land)[^.]*cards?\b|sacrifice an? [a-z ]+: add \{|\bloses? life equal\b|\btransform|\bexile ~, then return|return [^.]*from your graveyard/i;
@@ -8877,7 +8879,7 @@
         const free = g.battlefield.filter(q => q !== p && isCreaturePerm(q) && !q.tapped && !q.phased).sort((x, y) => powerOf(g, x) - powerOf(g, y)).slice(0, 2), cp = Math.max(0, +p.imprinted.card.a.power || 0);
         if (free.length === 2 && cp >= powerOf(g, free[0]) + powerOf(g, free[1]) + 2) { free.forEach(q => { q.tapped = true; touch(g); tapEvent(g, q, ev); }); stackRun(g, p, "Tap two untapped creatures you control: Until end of turn, ~ becomes a copy of the exiled card, except it's a Vehicle artifact in addition to its other types.", ev, e => dermoCopy(g, p, e)); return true; }
       }
-      if (p.prepared && a.prepSpell && a.prepSpell.fx.length) {                                              // a prepared creature: cast a copy of its spell (all spare mana into X)
+      if (p.prepared && a.prepSpell && a.prepSpell.fx.length && !(a.prepSpell.fx.length === 1 && a.prepSpell.fx[0].type === 'removal' && !eachFoe(g, () => { const t = g.opp ? pickRemovalTarget(g, a.prepSpell.fx[0]) : null; return t ? [t] : []; }).length)) {          // a prepared creature: cast a copy of its spell (all spare mana into X); CT60: a removal copy (Swords to Plowshares) waits for a creature worth it
         const c = a.prepSpell.cost, base = c.generic + c.pips.length, X = c.x ? Math.floor((units().length - base) / c.x) : 0;
         const full = { generic: c.generic + X * c.x, pips: c.pips, x: 0 };
         if ((!c.x || X >= 1) && canPay(full, units()) && pay(g, full) != null) { p.prepared = false; g.xValue = c.x ? X : null; try { applyEffects(g, a.prepSpell.fx, p, ev, null); } finally { g.xValue = null; } note(p, `casts a copy of its prepared spell${c.x ? ' with X = ' + X : ''}`); return true; }
@@ -9457,6 +9459,27 @@
   function minscPicks(g, X) { return g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(g, q)).map(q => ({ q, score: (X - Math.max(0, powerOf(g, q))) + (canAttack(g, q) ? 1 : -3) + (hasKw(g, q, 'trample') ? 2 : 0) + (hasKw(g, q, 'flying') ? 2 : 0) + (hasKw(g, q, 'haste') ? 1 : 0) })).sort((x, y) => y.score - x.score); }
   // Maralen: the Elves and Faeries you control (changelings are both)
   const maralenCount = g => g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && matchesFilter(q.card, 'elf|faerie')).length;
+  // CT60 (#348) Emeritus of Truce: "target player creates a 1/1 ... Inkling. Then if an opponent controls more creatures than you, ~ becomes prepared."
+  // The autopilot keeps the token unless handing it to an opponent is what makes ~ prepared and that opponent's side (any opponent in a pod) has a creature worth
+  // the Swords to Plowshares copy; a seated person chooses the player (any player who can be targeted), the autopilot's choice is the default.
+  const nCreatures = x => x.battlefield.filter(q => isCreaturePerm(q) && !q.phased).length;
+  function truceTarget(g, source) {
+    const os = otherPlayers(g).filter(o => !o.dead), legal = [g].concat(os.filter(o => !o.protAll && !hexOn(o) && !vosHexed(o, g, source)));
+    let def = g; const me = nCreatures(g), most = os.length ? Math.max(...os.map(nCreatures)) : 0, rm = source && source.card.a.prepSpell && source.card.a.prepSpell.fx.find(f => f.type === 'removal');
+    if (!(most > me + 1) && source && !source.prepared && rm) {
+      const worth = os.some(o => o.battlefield.some(q => isCreaturePerm(q) && !q.phased && targetable0(o, q) && threat(o, g, q) > removalBar(g) + 1));
+      const to = legal.filter(o => o !== g && nCreatures(o) + 1 > me).sort((x, y) => nCreatures(y) - nCreatures(x))[0];
+      if (worth && to) def = to;
+    }
+    if (g.ask && !g.dry && legal.length > 1) { const r = decide(g, { kind: 'player', what: 'truce', options: legal, def, why: `${source && source.card ? source.card.name : 'Emeritus of Truce'}: target player creates a 1/1 Inkling with flying`, source: source && source.card ? source : null }); if (r && legal.includes(r)) def = r; }
+    return def;
+  }
+  function truceToken(g, spec, n, f, source, ev) {
+    const who = g.dry ? g : truceTarget(g, source), s2 = Object.assign({}, spec, { giftTarget: false, prepIfMore: false });
+    if (who !== g) ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Emeritus of Truce'}: ${who.name || 'the opponent'} creates the Inkling`, source });
+    createTokens(who, s2, Math.min(n, 60), ev, who === g ? source : null);
+    if (f.prepIfMore && source && g.battlefield.includes(source) && !source.prepared && otherPlayers(g).some(o => !o.dead && nCreatures(o) > nCreatures(g))) { source.prepared = true; ev.push({ type: 'note', text: `An opponent controls more creatures: ${source.card.name} becomes prepared`, source }); }
+  }
   function createTokens(g, spec, n, ev, source) {
     g._tokBatch = (g._tokBatch || 0) + 1;                                                              // "one or more tokens enter" triggers once for the whole batch
     if (n > 0 && !g.dry) g.tokenTurn = g.turn;          // T-139: "Activate only if you created a token this turn" (Idol of Oblivion)
@@ -9608,6 +9631,7 @@
           if (f.xOil) { spec.p = source && source.other ? source.other.oil || 0 : 0; }
           if (spec.p === 'X' || spec.t === 'X') { const x = countFor(g, f.count, source); if (spec.p === 'X') spec.p = x; if (spec.t === 'X') spec.t = x; }
           if (f.minX && !(spec.p >= f.minX)) break;          // rules batch 53: Chrome Host Seedshark (incubate 0 makes nothing)
+          if (f.giftTarget) { truceToken(g, spec, n, f, source, ev); break; }          // CT60 Emeritus of Truce
           const e0 = ev.length, yd = f.ifYard && g._spellInst && (g._spellInst.castYardNow || g._spellInst.yardCastTurn === g.turn);          // Increasing Devotion: ten when it was cast from a graveyard
           createTokens(g, spec, Math.min(yd ? f.ifYard : n, 60), ev, source);
           if (f.sacEnd && !g.dry) for (const e of ev.slice(e0)) if (e.type === 'token' && e.perm && g.battlefield.includes(e.perm)) e.perm.sacEnd = true;
@@ -14884,6 +14908,7 @@
     for (const t of list) {
       if (skip && skip.delete(t)) continue;          // announced when the spell or ability went on the stack
       const d = holderOf(g, t); if (!d) continue;
+      if (KOPALA && !kopalaPay(g, source, t, ev, o)) { gone = true; (g._kopalaFail || (g._kopalaFail = new Set())).add(t); continue; }          // CT60: Kopala's {2}, or the Merfolk is no legal target
       if (t.card.a.sacOnTargetAny && d.battlefield.includes(t)) { ev.push({ type: 'note', text: `${t.card.name} became the target of a spell or ability: it is sacrificed`, source: t }); sacPerm(d, t, ev); flushLeaves(d, ev); gone = true; continue; }          // deckverify-0: Phantasmal Image (either side)
       if (!g.dry && !source && t.card.a.sacOnTarget && d === g && g.battlefield.includes(t)) { ev.push({ type: 'note', text: `${t.card.name} became the target of a spell: it is sacrificed`, source: t }); sacPerm(g, t, ev); flushLeaves(g, ev); gone = true; continue; }          // Departed Deckhand
       if (!tableHas(g, 'tgtWatch')) continue;
@@ -16633,7 +16658,7 @@
   }
   // the two-faced cards of a deck whose back face can be cast as a spell (not a land): the ones a face setting applies to
   function faceCards(deck) { return (deck.unique || []).filter(c => c.layout === 'modal_dfc' && c.a.backCard && c.a.backCard.mana_cost && !c.a.backCard.a.isLand && !c.a.isLand); }
-  function castOne(g) { return acting(g, () => castOne0(g)); }          // a spell is cast and resolves; then the stack (its triggers), state-based actions
+  function castOne(g) { return acting(g, () => { try { return castOne0(g); } finally { g._kopalaRes = null; } }); }          // a spell is cast and resolves; then the stack (its triggers), state-based actions
   function castOne0(g) {
     const units = allUnits(g), units0 = units;
     if (!units.length && !(g.library[0] && bolasOn(g)) && !(tableHas(g, 'kci') && g.battlefield.some(q => q.card.a.kci)) && !(tableHas(g, 'ramosMana') && g.battlefield.some(q => q.card.a.ramosMana && (q.counters || 0) >= 5)) && !(bfInfo(g).aluren || (g.opp && bfInfo(g.opp).aluren))) return null;
@@ -16647,6 +16672,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     let best = null, bestScore = -1, altarK = 0;
     const rMana = bfInfo(g).restrictMana, kinds = rMana ? new Map() : null;
     for (const c of cands) {
+      if (KOPALA) g._kopalaRes = c;          // CT60: while this spell is weighed, a Merfolk under Kopala is a target only if the spell AND the {2} can be paid
       if (holdForCombo(g, c)) continue;
       if (castBlocked(g, c)) continue;          // not castable now
       const units = rMana ? unitsForKind(g, c, kinds) : units0;          // Cavern of Souls, Eldrazi Temple: the mana this spell could use
@@ -21580,7 +21606,44 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
 
   // ---------- Interaction: removal, bounce, burn at creatures, counterspells (mirror matches only) ----------
-  const targetable = (d, p) => !p._sacrificing && !hasKw(d, p, 'hexproof') && !hasKw(d, p, 'shroud') && !((p.eotHexColor || p.protColors) && d.opp && d.opp.lastCast && colorsOf(d.opp, d.opp.lastCast.card).some(c => c === p.eotHexColor || (p.protColors && p.protColors.has(c))));          // Skrelv: hexproof from a color; Mother of Runes: protection from it
+  const targetable = (d, p) => targetable0(d, p) && !(KOPALA && kopalaBars(d, p));          // CT60: Kopala's {2} is part of choosing the target
+  const targetable0 = (d, p) => !p._sacrificing && !hasKw(d, p, 'hexproof') && !hasKw(d, p, 'shroud') && !((p.eotHexColor || p.protColors) && d.opp && d.opp.lastCast && colorsOf(d.opp, d.opp.lastCast.card).some(c => c === p.eotHexColor || (p.protColors && p.protColors.has(c))));          // Skrelv: hexproof from a color; Mother of Runes: protection from it
+  // CT60 (#349) Kopala, Warden of Waves: "Spells your opponents cast / abilities your opponents activate that target a Merfolk you control cost {2} more".
+  // The engine pays a spell before its targets are chosen, so the {2} is paid as the Merfolk becomes the target (targeted -> kopalaPay): once per spell for each Kopala
+  // (a second Merfolk target of the same spell costs nothing more), once per activation; triggered abilities pay nothing. A chooser who cannot pay it may not choose
+  // that Merfolk (kopalaBars, inside targetable: the autopilot's pickers and a person's target sheet only offer what can be paid); lockLegal (CR 608.2b) does not ask again.
+  let KOPALA = false;
+  const kopalaSpellOf = c => { const st = tableStack(c), top = st.length ? st[st.length - 1] : null; return c._spellInst || (top && top.controller === c && top.inst && top.inst.card.a.isInstantSorcery ? top.inst : null); };
+  const kopalaTrig = c => !!(c._kTrig || c.depth > 0);
+  function kopalaTax(c, d, p, spell, paid) {
+    if (!KOPALA || !d || d === c || !p || !p.card || !isCreaturePerm(p) || !matchesFilter(p.card, 'merfolk', permTypeLine(d, p))) return 0;
+    let n = 0; for (const q of d.battlefield) { if (q.phased || (paid && paid.has(q))) continue; const st = q.card.a.statics; n += (spell ? st.kopala : st.kopalaAb) || 0; } return n;
+  }
+  function kopalaChooser(d) {
+    const st = tableStack(d), top = st.length ? st[st.length - 1] : null;
+    if (top && top.controller && top.controller !== d && top.inst && top.inst.card.a.isInstantSorcery) return { c: top.controller, spell: top.inst };
+    const c = actingHost(d); if (!c || c === d) return null;
+    const sp = kopalaSpellOf(c); if (sp) return { c, spell: sp };
+    if (kopalaTrig(c)) return null;
+    const rs = c._kopalaRes; return rs && rs.card && rs.card.a.isInstantSorcery ? { c, spell: rs, reserve: true } : { c, spell: null };          // the autopilot weighing a spell it has not cast yet
+  }
+  function kopalaBars(d, p) {
+    const k = kopalaChooser(d); if (!k) return false;
+    const tax = kopalaTax(k.c, d, p, !!k.spell, k.spell && k.spell._kopala); if (!tax) return false;
+    const ec = k.reserve ? effectiveCost(k.c, k.spell) : null; return !canPay({ generic: tax + (ec ? ec.generic + (ec.x || 0) : 0), pips: ec ? ec.pips : [], x: 0 }, allUnits(k.c));
+  }
+  // as the Merfolk becomes the target: pay the {2} (false: it cannot be paid, so the Merfolk is no legal target)
+  function kopalaPay(g, source, t, ev, o) {
+    const d = holderOf(g, t); if (!d || d === g) return true;
+    const spell = !source ? ((o && o.spell) || kopalaSpellOf(g) || (g.depth > 0 ? null : g.lastCast)) : null;
+    if (!spell && kopalaTrig(g)) return true;          // a triggered ability (or an effect inside one): Kopala taxes spells and activated abilities only
+    if (!spell && !source) return true;
+    const paid = spell ? (spell._kopala || (spell._kopala = new Set())) : new Set(), tax = kopalaTax(g, d, t, !!spell, paid); if (!tax) return true;
+    const ks = d.battlefield.filter(q => !q.phased && (spell ? q.card.a.statics.kopala : q.card.a.statics.kopalaAb) && !paid.has(q)), cost = { generic: tax, pips: [], x: 0 };
+    const what = spell ? spell.card.name : `${source.card.name}'s ability`;
+    if (canPay(cost, allUnits(g)) && pay(g, cost) != null) { ks.forEach(q => paid.add(q)); ev.push({ type: 'note', text: `${what} targets ${t.card.name}: it costs {${tax}} more (${ks[0].card.name})`, source: ks[0] }); return true; }
+    ev.push({ type: 'note', text: `${what} cannot pay {${tax}} more for targeting ${t.card.name} (${ks[0].card.name}): it is not a legal target`, source: ks[0] }); return false;
+  }
   const indestructible = (d, p) => hasKw(d, p, 'indestructible') || (p.other && p.other.indestructible > 0 && !shadowStripped(d, p, 'indestructible'));
   // how much do I want this permanent of the other player gone?
   function threat(d, g, p) {
@@ -21683,7 +21746,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // CR 608.2b: the target must still be on the battlefield, of the right kind and not hexproof / shroud / protected now
   function lockLegal(g, t, f) {
     const o = holderOf(g, t);
-    return !!o && (!f.tapped || !!t.tapped) && (f.noTarget || (o === g ? !hasKw(g, t, 'shroud') : targetable(o, t))) && tuKind(g, o, t, f.what) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl)) && condOk(g, o, t, f) && (f.mvMax == null || typeof f.mvMax !== 'number' || (t.card.a.mv || 0) <= (f.revolt && g.leftSeq === turnSeq(g) ? f.revolt : f.mvMax)) && (f.powerMax == null || powerOf(o, t) <= (f.powerMax === 'X' ? (g.xValue || 0) : f.powerMax));          // CT48: Aryel ("power X or less"), Octopus Umbra ("power 8 or less"): the limit is read again when the ability resolves
+    return !!o && (!f.tapped || !!t.tapped) && (f.noTarget || (o === g ? !hasKw(g, t, 'shroud') : targetable0(o, t))) && tuKind(g, o, t, f.what) && !(f.nonblack && colorsOf(o, t.card).includes('B')) && (!f.excl || exclOk(g, o, t, f.excl)) && condOk(g, o, t, f) && (f.mvMax == null || typeof f.mvMax !== 'number' || (t.card.a.mv || 0) <= (f.revolt && g.leftSeq === turnSeq(g) ? f.revolt : f.mvMax)) && (f.powerMax == null || powerOf(o, t) <= (f.powerMax === 'X' ? (g.xValue || 0) : f.powerMax));          // CT48: Aryel ("power X or less"), Octopus Umbra ("power 8 or less"): the limit is read again when the ability resolves
   }
   const lockLegalCtr = (g, t) => !!t && g.battlefield.includes(t) && isCreaturePerm(t);          // T-143 (B): counters go on your own creature, which must still be there
   // T-143 group F: a card in a graveyard stays a legal target while it is still in that graveyard (CR 608.2b)
@@ -21692,7 +21755,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   function lockKind(f) { return f.type === 'removal' ? (f.how === 'exile' || f.how === 'tuck' || f.how === 'bottom' || f.how === 'warp' ? 'exile' : 'destroy') : f.type === 'bounce' || f.type === 'bounceUp' ? 'bounce' : f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || f.type === 'damage' ? 'damage' : 'other'; }
   function announceLocks(g, source, rec, ev, inst) {
     if (!rec || !ev || g.dry) return;
-    for (const [f, L] of rec.map) { const ts = L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.m, L.t] : [L.t]) : []; if (ts.length) targeted(g, source, ts, ev, { kind: lockKind(f), spell: inst }); }
+    for (const [f, L] of rec.map) { const ts = L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.m, L.t] : [L.t]) : []; if (!ts.length) continue; g._kopalaFail = null; targeted(g, source, ts, ev, { kind: lockKind(f), spell: inst });
+      const kf = g._kopalaFail; g._kopalaFail = null; if (kf && kf.size) { if (L.ts) { L.ts = L.ts.filter(x => !kf.has(x.q)); if (!L.ts.length) rec.map.set(f, { none: true }); } else rec.map.set(f, { none: true }); } }          // CT60: a target Kopala's {2} could not be paid for is dropped
   }
   function lockTargets(g, inst, ev) {
     const a = inst.card.a, fxs = inst.overloaded ? (a.overload && a.overload.fx) : a.spellFx;
@@ -21717,7 +21781,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (it.run || it.lock || !it.trig || it.trig.nth || trigOpp(it.g, it.trig)) return;          // hand-played triggers carry no effects; "first/second time" lists and "target opponent" choices stay as they were
     const x = it.g, px = x.xValue, pl = x.lastCast, pm = x.thatMuch, ps = x.spellsCast;
     x.xValue = it.x; x.lastCast = it.last; x.thatMuch = it.much; x.spellsCast = it.sc;
-    try { it.lock = lockAbilityFx(x, it.trig.fx, it.source, it.subject, ev) || undefined; } finally { x.xValue = px; x.lastCast = pl; x.thatMuch = pm; x.spellsCast = ps; }
+    const kt = x._kTrig; x._kTrig = it.kind !== 'activated';          // CT60: a triggered ability's targets cost nothing more (Kopala)
+    try { it.lock = lockAbilityFx(x, it.trig.fx, it.source, it.subject, ev) || undefined; } finally { x.xValue = px; x.lastCast = pl; x.thatMuch = pm; x.spellsCast = ps; x._kTrig = kt; }
   }
   // what the question shows: each locked target as a card (or a player), plus "target opponent" players
   function targetView(g, inst) {

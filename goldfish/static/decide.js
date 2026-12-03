@@ -444,8 +444,9 @@
         : `${spell ? 'As it resolves it names a creature type for what it does' : 'As it enters it names a creature type, and plays as that type from now on'}. The types of your deck's creatures are listed; ★ is the learned type (${d.learned}), the one the autopilot names.`;
       if (src) { q.spell = src; q.spellNote = spell ? 'resolving' : 'entering'; }
     } else if (d.kind === 'player') {                                                                     // a pod: "target opponent"
-      q.title = d.what === 'yardBottom' || d.what === 'draw' ? `${sn || 'Endurance'}: choose a player` : `${sn || 'Spell'}: choose an opponent`;
+      q.title = d.what === 'yardBottom' || d.what === 'draw' || d.what === 'truce' ? `${sn || 'Endurance'}: choose a player` : `${sn || 'Spell'}: choose an opponent`;
       q.text = d.what === 'yardBottom' ? 'Up to one target player puts all the cards from their graveyard on the bottom of their library in a random order (you may choose yourself, or nobody).'
+        : d.what === 'truce' ? 'Target player creates a 1/1 white and black Inkling with flying: you or an opponent. Then, if an opponent controls more creatures than you, it becomes prepared (you may cast a copy of its spell). ★ is the autopilot\'s pick.'
         : d.what === 'draw' ? `Target player draws ${d.n} card${d.n === 1 ? '' : 's'}: you or an opponent. ★ is you (the autopilot's pick).`
         : d.what === 'face' ? `${d.loss ? `They lose ${d.n} life` : `${d.n} damage`}: it targets ONE player. Only opponents who can be targeted are listed. ★ is the autopilot's pick: an opponent it kills, else the one you are facing this turn.`
         : 'It targets an opponent. ★ is the player you are facing this turn (the autopilot\'s pick).';
