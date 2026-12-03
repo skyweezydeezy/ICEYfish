@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 323,
+      "lines": [
+        "About 50 more cards play as printed, among them Bonecrusher Giant and other Adventures, Serra Paragon, Selfless Squire, Lightning Rift, Cone of Cold, The Deck of Many Things and the Seasons cycle.",
+        "In Pod, attackers can be split between opponents, and when you are seated you choose who each creature attacks."
+      ]
+    },
+    {
       "v": 321,
       "lines": [
         "The Wandering Emperor works as printed: flash her in on an opponent's turn and use one of her loyalty abilities right away, for example exiling an attacker before it deals damage."
