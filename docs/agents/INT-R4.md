@@ -37,13 +37,15 @@ Expect `tests/README.md` row conflicts: keep every row.
 ## Merged
 | Branch | Commit | Own tests | Notes |
 |---|---|---|---|
-| (none yet) | | | |
+| claude/merge-v318 (Kiki-Jiki fix) | c42f6ca | missing-interactions 21/21 | bundle head, merged before live said 318; merge live again once it does |
+| claude/r4-03-disturb | 53b304a | r4-03 98/98 | clean merge; fingerprint unchanged (as reported) |
 
 ## Test status
-Nothing run yet (branch is identical to c15e9305 plus this note).
+Batch 1 (v318 fix + R4-03), 09:58Z: r4-03 98/98, missing-interactions 21/21, fastest-duel 10/10, every-default-sweep bad 0, fingerprint e6b27423 (unchanged). GitHub Tests: pending.
+Also on this branch: CLAUDE.md watcher-model line (asked by MAIN), version.test.js 12/12.
 
 ## Open failures
 None.
 
 ## Next action
-Wait for v318 to go live and for the first reports; then merge live, then the reported branches.
+Merge live when it says 318. Wait for reports: branches seen on the remote but NOT yet reported: r4-01, 02, 04, 05, 07, 08, 10. Known issue carried from R4-03: a countered disturbed spell goes to the graveyard (needs its own task); cov records in mid.json / vow.json still say partial until MAIN refreshes them.
