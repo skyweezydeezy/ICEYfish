@@ -8631,7 +8631,7 @@
     for (const f of a.spellFx) {
       if (f.type === 'ifKicked') v += fxValue(g, f.fx);
       else if (f.kickPT) v += fxValue(g, [{ type: 'pumpOne', self: false, p: f.kickPT.p, t: f.kickPT.t, keywords: [] }]);          // Vines of Vastwood
-      else if (f.type === 'kickSwap') { v += fxValue(g, f.kick) - fxValue(g, f.base); const kr = f.kick.find(x => x.type === 'removal'), br = f.base.find(x => x.type === 'removal'); if (kr && br && g.opp && removalTargets(g, kr).length > removalTargets(g, br).length) v += 1; }          // CT51: Bloodchief's Thirst: kicked, it also reaches what the base cannot (any mana value)
+      else if (f.type === 'kickSwap') { v += fxValue(g, f.kick) - fxValue(g, f.base); const kr = f.kick.find(x => x.type === 'removal'), br = f.base.find(x => x.type === 'removal'); if (kr && br && g.opp && removalTargetsAll(g, kr).length > removalTargetsAll(g, br).length) v += 1; }          // CT51: Bloodchief's Thirst: kicked, it also reaches what the base cannot (any mana value)
       else if (f.type === 'madnessSwap') v += fxValue(g, f.base);
       else if (f.type === 'modal' && f.pickIf && f.pickIf.kicked) v += f.modes.map(m => fxValue(g, m)).filter(x => x > 0).sort((x, y) => y - x).slice(1).reduce((t, x) => t + x, 0);
     }
@@ -9307,7 +9307,7 @@
     let acts = 0, passes = 0, i = 0;
     for (let k = 0; k < 40 && passes < ps.length && !matchOver(g); k++) {
       const p = ps[i % ps.length]; let did = false;
-      if (p === dfn && !p.ask) { if (instantWindow(p, ev, step)) acts++; }          // the autopilot defender (instantWindow casts up to four, as in the attackers window)
+      if (p === dfn && !p.ask) { if (instantWindow(p, ev, step, g)) acts++; }          // the autopilot defender (instantWindow casts up to four, as in the attackers window)
       else if (p.ask && !p.dead && wantsPriority(p, over ? over.controller : g, step)) {
         const options = responseCards(p, null).filter(c => !(c.card.a.abilCtr && c.card.a.stackOnly && !c.card.a.counter && !r703List(p, c.card.a.abilCtr).length)).concat(r703Options(p, over), responseAbilities(p));          // R7-03: Stifle only when an ability could be countered
         const def0 = p === dfn ? instantPick(p, step) : (over && over.item ? r703Def(p, over.item, options) : null);          // R7-03: a person's default at an ability on the stack is the autopilot's answer to it
@@ -12680,7 +12680,7 @@
         case 'exploreAll': for (const q of g.battlefield.slice()) if (isCreaturePerm(q) && matchesFilter(q.card, f.filter)) explore(g, q, ev); break;
         case 'landOrDraw': { let l0 = g.hand.find(h => h.card.a.isLand && !h.card.a.fetch) || g.hand.find(h => h.card.a.isLand); if (l0 && g.ask && !g.dry) l0 = decide(g, { kind: 'land', options: g.hand.filter(h => h.card.a.isLand), def: l0, optional: true, source }); if (l0) { g.hand.splice(g.hand.indexOf(l0), 1); const np = enterWithTriggers(g, l0, {}, ev); ev.push({ type: 'rampLand', inst: l0, perm: np, source }); } else draw(g, 1, ev); break; }
         case 'modal': {                                                                                        // "choose one / two / one or more": the modes that are worth the most right now
-          const modeAdj = mode => (g.opp ? mode.reduce((t, x) => t + (x.type === 'removal' && !x.noTarget ? (removalTargets(g, x).some(q => threat(g.opp, g, q) > removalBar(g)) ? 3 : -3) : 0), 0) : 0) + (mode.some(x => x.type === 'gyReturn' && !g.graveyard.some(i => matchesFilter(i.card, x.filter || ''))) ? -5 : 0);          // CT51: a removal mode counts for what it can hit (Kolaghan's Command: destroy the artifact), a return mode with nothing to return counts for nothing
+          const modeAdj = mode => (g.opp ? mode.reduce((t, x) => t + (x.type === 'removal' && !x.noTarget ? (removalTargetsAll(g, x).some(r => threat(r.o, g, r.p) > removalBar(g)) ? 3 : -3) : 0), 0) : 0) + (mode.some(x => x.type === 'gyReturn' && !g.graveyard.some(i => matchesFilter(i.card, x.filter || ''))) ? -5 : 0);          // CT51: a removal mode counts for what it can hit (Kolaghan's Command: destroy the artifact), a return mode with nothing to return counts for nothing
           const scored = f.modes.map(mode => ({ mode, v: fxValue(g, mode) + modeAdj(mode) + (mode.some(x => x.type === 'removal' || x.type === 'counter') && !g.opp ? -50 : 0) })).sort((x, y) => y.v - x.v);
           const pick = f.pickIf && (f.pickIf.kicked ? !!(g.lastCast && g.lastCast.kicked) : f.pickIf.filter === 'commander' ? g.battlefield.some(q => q.card.commander) : g.battlefield.some(q => matchesFilter(q.card, f.pickIf.filter))) ? f.pickIf.pick : f.pick == null ? 1 : f.pick;          // 'commander': the Will cards (T-036)
           let chosen = pick === 'any' ? scored.filter(x => x.v > 0) : scored.slice(0, pick);
@@ -24160,6 +24160,12 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     return out;
   }
+  // R8-02: removalTargets over EVERY opponent in a Pod (value hints: kickSwap, modeAdj); in a duel / goldfish it is the faced opponent's, as before. Returns [{ o, p }] so a caller can use the owner.
+  function removalTargetsAll(g, f) {
+    const o0 = g.opp, seats = isPod(g) && !g.dry && !g._podOne && !g._oppWas && !g._eachOpp ? podAlive(g) : [o0], out = [];
+    try { for (const o of seats) { if (!o) continue; g.opp = o; for (const p of removalTargets(g, f)) out.push({ o, p }); } } finally { g.opp = o0; }
+    return out;
+  }
   const MIN_THREAT = 2.2;                                  // do not spend premium removal on a 1/1 token
   const removalBar = g => { const v = pol(g, 'removalBar'); return v === 'default' ? MIN_THREAT : +v; };        // the Policy lab can lower or raise it
   function pickRemovalTarget(g, f) {
@@ -24477,7 +24483,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         const fxs = a.spellFx.filter(INTERACT_FX);
         const drawish = step === 'end' && !fxs.length && a.isInstantSorcery && a.spellFx.some(f => f.type === 'draw');
         const flashHold = step === 'end' && a.isCreature && (a.flashBlink || a.abilityCounterEtb);          // ENG-RESP1: the held flash creature comes down at the other player's end step
-        const emp = a.emperor && (step === 'end' || (step === 'combat' && me.opp.battlefield.some(q => q.tapped && isCreaturePerm(q) && targetable(me.opp, q))));          // TEACH-356: The Wandering Emperor: flash her in as they attack (-2 exiles an attacker), else at their end step
+        const emp = a.emperor && (step === 'end' || (step === 'combat' && (isPod(me) && !me.dry ? podAlive(me) : [me.opp]).some(o => o.battlefield.some(q => q.tapped && isCreaturePerm(q) && targetable(o, q)))));          // R8-02: any opponent's tapped creature in a Pod (the -2 aims pod-wide)          // TEACH-356: The Wandering Emperor: flash her in as they attack (-2 exiles an attacker), else at their end step
         if (!fxs.length && !drawish && !flashHold && !emp) continue;
         if (!canPay(effectiveCost(me, c), units)) continue;
         if (fxs.length && !interactionHit(me, fxs)) continue;
@@ -24486,7 +24492,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       }
     return best;
   }
-  function instantWindow(me, ev, step) {
+  function instantWindow(me, ev, step, active) {          // R8-02: active = whose turn it is (a Pod: the attacker, not the defender's faced seat me.opp)
     if (!me || me.dry || me.dead || matchOver(me) || !me.opp) return 0;
     if (step === 'end') flashLandWindow(me, ev);
     if (pol(me, 'instantTiming') === 'off') return 0;
@@ -24511,16 +24517,16 @@ g.actSeq = (g.actSeq || 0) + 1;
       cast++;
     }
     // Teferi, Master of Time: a loyalty ability on the other player's turn too (the autopilot uses it at their end step; a person chooses it on the page)
-    if (!matchOver(me)) for (const p of me.battlefield.slice()) if (p.card.a.isPlaneswalker && otherTurnPw(me, p, me.opp) && (step === 'end' || p.card.a.emperor)) {          // TEACH-356: the Emperor acts at once, at any step of their turn
-      const st = loyaltyState(me, p, me.opp);
+    if (!matchOver(me)) for (const p of me.battlefield.slice()) if (p.card.a.isPlaneswalker && otherTurnPw(me, p, active || me.opp) && (step === 'end' || p.card.a.emperor)) {          // TEACH-356: the Emperor acts at once, at any step of their turn
+      const act = active || me.opp, st = loyaltyState(me, p, act);
       if (!st.why && st.auto && p.card.a.emperor && me.ask) {          // Codex on #358: a seated owner chooses among her legal abilities (the default is the autopilot's)
         const okL = st.list.filter(x => x.ok), lab = x => `${p.card.name}: ${x.label}: ${x.text}`, defL = okL.find(x => x.ab === st.auto) || okL[0];
         const pick = defL ? decide(me, { kind: 'protect', options: okL.map(lab), def: lab(defL), optional: true, why: `${p.card.name} entered this turn`, target: p, source: null }) : null;
         const chosen = pick != null ? okL.find(x => lab(x) === pick) : null;
-        if (chosen) { ev.push({ type: 'note', text: `On the other player's turn (${step === 'combat' ? 'attackers declared' : step === 'end' ? 'end step' : step}): ${p.card.name} activates a loyalty ability`, source: p }); acting(me, () => activateLoyalty(me, p, chosen.ab, ev, undefined, me.opp)); }
+        if (chosen) { ev.push({ type: 'note', text: `On the other player's turn (${step === 'combat' ? 'attackers declared' : step === 'end' ? 'end step' : step}): ${p.card.name} activates a loyalty ability`, source: p }); acting(me, () => activateLoyalty(me, p, chosen.ab, ev, undefined, act)); }
         continue;
       }
-      if (!st.why && st.auto && respondGate(me, `End of the other player's turn: ${p.card.name} may activate a loyalty ability`, p, null)(`${p.card.name}: ${st.auto.text}`)) { ev.push({ type: 'note', text: `On the other player's turn (${step === 'end' ? 'end step' : step === 'combat' ? 'attackers declared' : step}): ${p.card.name} activates a loyalty ability`, source: p }); if (p.card.a.emperor) acting(me, () => activateLoyalty(me, p, st.auto, ev, undefined, me.opp)); else activateLoyalty(me, p, st.auto, ev, undefined, me.opp); }          // TEACH-356: the Emperor's ability resolves now, before combat damage
+      if (!st.why && st.auto && respondGate(me, `End of the other player's turn: ${p.card.name} may activate a loyalty ability`, p, null)(`${p.card.name}: ${st.auto.text}`)) { ev.push({ type: 'note', text: `On the other player's turn (${step === 'end' ? 'end step' : step === 'combat' ? 'attackers declared' : step}): ${p.card.name} activates a loyalty ability`, source: p }); if (p.card.a.emperor) acting(me, () => activateLoyalty(me, p, st.auto, ev, undefined, act)); else activateLoyalty(me, p, st.auto, ev, undefined, act); }          // TEACH-356: the Emperor's ability resolves now, before combat damage
     }
     return cast;
   }
@@ -25843,7 +25849,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // then its instant-speed plays at the attackers window (instantWindow). A pure move: the order is the one the attack code used.
   function autoRespondAttack(g, d, attackers, ev) {
     attackers = answerAttack(g, d, attackers, ev); if (!attackers.length) return attackers;
-    protectLethal(g, d, attackers, ev); instantWindow(d, ev, 'combat');
+    protectLethal(g, d, attackers, ev); instantWindow(d, ev, 'combat', g);
     return attackers.filter(p => g.battlefield.includes(p));
   }
   // ...and its answer to a targeted effect (regenerate, protect, sacrifice-to-save: protectOne), called from `answered`
@@ -26602,7 +26608,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     lockUpkeep, ghostTurn, altWays, castBlocked, castBlockWhy, abilBlocked, abilBlockWhy, searchRule, comboLines, infiniteMana, bestTutorTarget, searchSpec, altsMatch, tutorLegal, tutorOptions, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,
     comparePolicies, tribeOf, labChoices, LAB_CHOICES, pol, crackFetch, matchMonteCarlo, comparePoliciesPart, comparePoliciesMerge, matchMonteCarloPart, matchMonteCarloMerge, matchLog, linkMatch, matchOver, chooseBlocks,
     encoreRun, chooseAttackers, duel, canBlock, mustAttack, mustAttackNow, needBlockers, goadAvoid, checkKill, flushLeaves, touch, sacrificeFoods, addCounters, temptRing, ringBearer, RING_TEXT, decide,
-    payEnergy, tutorOptions, removalTargets, counterTarget, discardValue, maxHandSize, cleanupDiscard, newPod, podTurn, podTurnPre, podTurnPost, previewAttack, beginCombatOnly,
+    payEnergy, tutorOptions, removalTargets, removalTargetsAll, kickValue, counterTarget, discardValue, maxHandSize, cleanupDiscard, newPod, podTurn, podTurnPre, podTurnPost, previewAttack, beginCombatOnly,
     otherTurnPw, postCombatTriggers, painNotes, chosenOf, COLOR_NAME, chosenFor, deckTribes, cardForTribe, instantSpeedFor, chainVeilState, useChainVeil, loyaltyState, useLoyalty, autoLoyalty, activateLoyalty, landcycleCard, transmuteCard, cycleLands, transmuteTargets, faceChoice, castBackFace, canCastBack, backFaceCost, faceCards,
     dealOpening, keepOpening, mullCost, podFocus, podAlive, podMonteCarlo, podMonteCarloPart, podMonteCarloMerge, podLog, turnSummary, eliminate, canAttack,
     snapStart, snapStop, snapOf, snapView, parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, ABIL_STATS, instantPick, priorityRound, yardCastable, canDisturb, castDisturb, disturbWhy, canAdventure, castAdventure, advWhy, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
