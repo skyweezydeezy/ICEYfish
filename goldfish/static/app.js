@@ -710,8 +710,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   const TEACH_REPO = 'https://github.com/skyweezydeezy/ICEYfish';
   const unreadLines = c => (c.a.coverage || []).filter(r => r.status === 'ignored' || r.status === 'partial' || r.status === 'guessed').map(r => r.text);          // T-131: a guessed line is not a lesson
   const REPORT_LEAD = 'USER REPORT (this card is not working as intended): re-test it in every mode first (Practice, Goldfish, Duel auto, Duel seated, Pod, Remote, per CLAUDE.md). If it works as printed, close this issue with a short note; otherwise fix it.';
+  const teachable = cards => cards.filter(c => unreadLines(c).length);          // TEACH-364: a card whose lines all read ok is never a lesson, whatever the list held when it was drawn
   function teachUrl(cards, rep) {          // rep: { mode, note } turns it into a user report of one card (label 'reported', the re-test line first)
-    const list = cards.slice(0, 8);
+    const list = (rep ? cards : teachable(cards)).slice(0, 8);
     const block = c => `${c.name}\nhttps://scryfall.com/search?q=${encodeURIComponent('!"' + c.name + '"')}\n` + (unreadLines(c).slice(0, 4).map(t => '- ' + t.slice(0, 240)).join('\n') || (rep ? '- (the engine reads every line of this card)' : '')) + (rep ? `\nMode: ${rep.mode || 'unknown'}` + (rep.note ? `\nNote: ${rep.note.slice(0, 200)}` : '') : '');
     const title = 'Teach: ' + list.map(c => c.name).join(', ').slice(0, 120) + (cards.length > list.length ? ` and ${cards.length - list.length} more` : '');
     const q = new URLSearchParams({ template: 'teach-card.yml', title, labels: rep ? 'unlearned,reported' : 'unlearned', cards: (rep ? REPORT_LEAD + '\n\n' : '') + list.map(block).join('\n\n'), version: 'v' + (self.ISF_VERSION || '?') });
@@ -730,6 +731,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   }
   const ticketCid = (() => { const id = 'c' + Math.random().toString(36).slice(2, 12); return () => id; })();          // per page load, never stored
   const teachLines = cards => cards.map(c => ({ name: c.name, lines: unreadLines(c) }));
+  const teachLinesUnread = cards => teachLines(teachable(cards));
   async function sendTicket(kind, o, btn, labels) {
     const T = self.__isfTicket, url = ticketEndpoint();
     if (!url) return 'unconfigured';
@@ -740,7 +742,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     else { btn.textContent = labels.failed; btn.dataset.ticket = 'failed'; toast('Could not send (' + (r.error || 'error') + '). ' + labels.fallback); if (labels.restore) btn.textContent = was; }
     return r.state;
   }
-  function teachButton(cards, label) { teachSets.push(cards); return `<a class="teach-btn" data-tk="${teachSets.length - 1}" href="${esc(teachUrl(cards))}" target="_blank" rel="noopener">${esc(label || 'Teach these cards')}</a>`; }
+  function teachButton(cards, label) { cards = teachable(cards); if (!cards.length) return ''; teachSets.push(cards); return `<a class="teach-btn" data-tk="${teachSets.length - 1}" href="${esc(teachUrl(cards))}" target="_blank" rel="noopener">${esc(label || 'Teach these cards')}</a>`; }
   // "Not working as intended" (card viewer): one tap sends the card to the Teach requests as a user REPORT. Only the card name, its unread lines, the app
   // version and the mode go (never the deck); the one-line note is optional. A card is reported once per session; a failed send falls back to GitHub.
   const reported = new Set();
@@ -779,13 +781,14 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (!a || !ticketEndpoint() || a.dataset.ticket === 'failed') return;          // not set up, or the send failed once: the GitHub link works as before
     e.preventDefault();
     if (a.dataset.ticket === 'sent' || a.getAttribute('aria-busy')) return;
-    sendTicket('teach', { cards: teachLines(teachSets[+a.dataset.tk] || []), source: a.closest('#teachBanner') ? 'banner' : 'newcards' }, a,
+    if (!teachable(teachSets[+a.dataset.tk] || []).length) { toast('These cards are fully understood now: nothing to send.'); renderTeach(); return; }          // TEACH-364: the list went stale (the engine reads every line now)
+    sendTicket('teach', { cards: teachLinesUnread(teachSets[+a.dataset.tk] || []), source: a.closest('#teachBanner') ? 'banner' : 'newcards' }, a,
       { sent: 'Sent ✓ thank you', toast: 'Request sent: ' + (teachSets[+a.dataset.tk] || []).length + ' card' + ((teachSets[+a.dataset.tk] || []).length === 1 ? '' : 's'), failed: 'Send failed: open GitHub instead', fallback: 'Tap again to open GitHub.' });
   });
   function renderTeach() {
     const box = $('#teachBanner'); if (!box) return;
     ticketLoad();
-    const cards = S.deck ? S.deck.unique.filter(c => c.a && c.a.coverageLevel && c.a.coverageLevel !== 'ok' && !(c.a.isLand && /Basic/.test(c.type_line))) : [];
+    const cards = S.deck ? S.deck.unique.filter(c => c.a && c.a.coverageLevel && c.a.coverageLevel !== 'ok' && !(c.a.isLand && /Basic/.test(c.type_line)) && unreadLines(c).length) : [];          // TEACH-364: only cards with a line to teach
     if (!cards.length) { box.hidden = true; box.innerHTML = ''; return; }
     const names = cards.slice(0, 4).map(c => esc(c.name)).join(', ') + (cards.length > 4 ? ` and ${cards.length - 4} more` : '');
     box.innerHTML = `<span class="teach-icon">🧠</span><span class="teach-text"><b>${cards.length} card${cards.length > 1 ? 's' : ''} ${cards.length > 1 ? "aren't" : "isn't"} fully understood yet:</b> ${names}. Their results are rough until the simulator learns them.</span>${teachButton(cards, 'Request Cards to be added')}<span class="hint teach-how">${ticketEndpoint() ? 'Sent straight to ICEYfish: no account needed. Only the card names are sent, never your list.' : 'Opens GitHub with the request filled in: just press Create. Only the card names are sent, never your list.'}</span>`;
@@ -3446,7 +3449,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const head = { better: `✓ Version 2 is better: ${pts(r.both.diff)} points (z ${r.both.z.toFixed(1)})`, worse: `✗ Version 2 is worse: ${pts(r.both.diff)} points (z ${r.both.z.toFixed(1)})`, unclear: `≈ No clear difference: ${pts(r.both.diff)} points (z ${r.both.z.toFixed(1)}). More games, or a bigger change, may tell.` }[r.verdict];
       const row = (l, x) => `<tr><td>${l}</td><td>${(100 * x.v1).toFixed(1)}%</td><td>${(100 * x.v2).toFixed(1)}%</td><td>${pts(x.diff)} (z ${x.z.toFixed(1)})</td></tr>`;
       const opp = r.perOpp.map(p => `<li>${esc(p.name)}: ${(100 * p.v1).toFixed(0)}% → ${(100 * p.v2).toFixed(0)}%</li>`).join('');
-      const unread = v2.cards.map(c => G.buildDeck([Object.assign({}, c, { qty: 1 })], []).unique[0]).filter(c => ch.adds.some(a => a.toLowerCase() === c.name.toLowerCase()) && c.a.coverageLevel !== 'ok');
+      const unread = v2.cards.map(c => G.buildDeck([Object.assign({}, c, { qty: 1 })], []).unique[0]).filter(c => ch.adds.some(a => a.toLowerCase() === c.name.toLowerCase()) && c.a.coverageLevel !== 'ok' && unreadLines(c).length);
       const nc = r.newCards.map(c => `<li><b>${esc(c.name)}</b> ${pts(c.diff)} pts (z ${c.z.toFixed(1)}) · ${VERDICT[c.verdict][0]}</li>`).join('') + (unread.length ? `<li>🧠 ${unread.map(c => esc(c.name)).join(', ')}: not fully understood yet, so ${unread.length > 1 ? 'their' : 'its'} result is rough. ${teachButton(unread, 'Teach ' + (unread.length > 1 ? 'these cards' : 'this card'))}</li>` : '');
       $('#abOut').innerHTML = `<p><b>${head}</b></p><div class="suggest"><div class="sg"><h3>The runs (3)</h3><table class="labtable"><thead><tr><th>Run</th><th>Version 1</th><th>Version 2</th><th>Change</th></tr></thead><tbody>${row('Test', r.test)}${row('Fresh shuffles', r.confirm)}${row('Both', r.both)}</tbody></table>${r.h2h ? `<p>Head to head: version 2 wins ${(100 * r.h2h.v2).toFixed(1)}% of ${r.h2h.n} matches against version 1 (z ${r.h2h.z.toFixed(1)}).</p>` : ''}</div><div class="sg"><h3>By opponent (${r.perOpp.length})</h3><ul>${opp}</ul></div>${nc ? `<div class="sg"><h3>The cards you added</h3><ul>${nc}</ul></div>` : ''}</div><div class="row wrap"><button id="abUse" class="primary">Use version 2</button><button id="abSave">Save as a new deck</button></div>`;
       if (typeof tidy === 'function') tidy($('#abOut'));

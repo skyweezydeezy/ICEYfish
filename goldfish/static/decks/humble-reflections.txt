@@ -1,0 +1,113 @@
+// Humble Reflections (Aminatou, the Fateshifter)
+// Bracket 4
+// Checked by ICEYfish (v323, 20,000 games): median kill T>10, 3.1% by T5, 7.2% by T7; fastest T3: 0% by T2, 0% by T3, 1.1% by T4; 18 Game Changers; B4 confirmed
+// COMMANDER
+1 Aminatou, the Fateshifter
+// DECK
+// Engine
+1 Felidar Guardian
+1 Spark Double
+1 The Chain Veil
+1 Peregrine Drake
+1 Palinchron
+1 Corpse Knight
+1 Altar of the Brood
+1 Teferi, Master of Time
+1 Ichormoon Gauntlet
+1 Oath of Teferi
+1 Restoration Angel
+1 Ephemerate
+1 Archaeomancer
+// ExtraTurns
+1 Time Warp
+1 Temporal Manipulation
+1 Capture of Jingzhou
+1 Karn's Temporal Sundering
+1 Temporal Mastery
+// Planeswalkers
+1 Teferi, Hero of Dominaria
+1 Teferi, Time Raveler
+1 Narset, Parter of Veils
+1 Elspeth, Sun's Champion
+1 The Wandering Emperor
+1 Jace, the Mind Sculptor
+// Tutor
+1 Enlightened Tutor
+1 Idyllic Tutor
+1 Demonic Tutor
+1 Vampiric Tutor
+1 Mystical Tutor
+1 Personal Tutor
+1 Imperial Seal
+1 Fabricate
+// CardAdvantage
+1 Rhystic Study
+1 Mystic Remora
+1 Necropotence
+1 The One Ring
+1 Smothering Tithe
+1 Brainstorm
+1 Ponder
+1 Preordain
+1 Sensei's Divining Top
+1 Mulldrifter
+// Interaction
+1 Force of Will
+1 Fierce Guardianship
+1 Mana Drain
+1 Counterspell
+1 Swords to Plowshares
+1 Anguished Unmaking
+1 Vindicate
+1 Cyclonic Rift
+1 Supreme Verdict
+1 Teferi's Protection
+// Ramp
+1 Sol Ring
+1 Mana Vault
+1 Chrome Mox
+1 Mox Diamond
+1 Lotus Petal
+1 Arcane Signet
+1 Talisman of Progress
+1 Talisman of Dominance
+1 Talisman of Hierarchy
+1 Azorius Signet
+1 Dimir Signet
+// Lands
+1 Command Tower
+1 Ancient Tomb
+1 Urza's Saga
+1 Academy Ruins
+1 Otawara, Soaring City
+1 Flooded Strand
+1 Polluted Delta
+1 Marsh Flats
+1 Scalding Tarn
+1 Misty Rainforest
+1 Prismatic Vista
+1 Tundra
+1 Underground Sea
+1 Scrubland
+1 Hallowed Fountain
+1 Watery Grave
+1 Godless Shrine
+1 Raffine's Tower
+1 Adarkar Wastes
+1 Underground River
+1 Caves of Koilos
+1 Glacial Fortress
+1 Drowned Catacomb
+1 Isolated Chapel
+1 Seachrome Coast
+1 Darkslick Shores
+1 Concealed Courtyard
+1 Sea of Clouds
+1 Morphic Pool
+1 Vault of Champions
+1 Mystic Gate
+1 Sunken Ruins
+1 Plains
+1 Island
+1 Swamp
+1 Mystic Sanctuary

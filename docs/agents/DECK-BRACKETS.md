@@ -20,6 +20,8 @@ listed under "runs" in `deck-brackets.json`, and the deck's row carries its own 
 errors, no round robin. Median kill T9, 14.2% by T5, 33.9% by T7, fastest T2. **B4 confirmed:** 1 Game Changer (Thassa's Oracle) and
 8 cheap two-card infinites (e.g. Dramatic Reversal + Isochron Scepter, Kinnan + Basalt Monolith); speed gives B1.
 
+**Added later (DECK-IMPORT-2, 2026-12-03, v323 engine):** Humble Reflections (Aminatou, the Fateshifter) and Plot Twist (Muldrotha, the Gravetide), both Drive B4. 20,000 goldfish games each, no round robin. Humble Reflections: median kill T>10, 3.1% by T5, 7.2% by T7, fastest T3; 18 Game Changers, 7 extra-turn cards; **B4 confirmed** (speed B1). Plot Twist: median kill T9, 0.1% by T5, 11.9% by T7, fastest T4; 17 Game Changers; **B4 confirmed** (speed B1).
+
 ## How to re-run
 
 ```
@@ -124,6 +126,7 @@ GC = Game Changers. % by T4…T10 are the shares of goldfish games won by that t
 | Friendship Is Magic (Princess Twilight Sparkle) | B4 | B4 | T9 | 0 | 0 | 0.4 | 7.1 | 30.6 | 78.2 | T3 | 5.15 | 30.9 | 17 | speed B1; cards ≥ B4: 17 Game Changers (B3 allows 3) |
 | Gnome Improvement (Jan Jansen, Chaos Crafter) | B4 | B4 | T8 | 0.1 | 2 | 11.1 | 29.1 | 56.3 | 94.6 | T3 | 4.62 | – | 16 | speed B2; cards ≥ B4: 16 Game Changers (B3 allows 3); 4 two-card infinite combos (all over 6 mana) |
 | Hatsune Miku (Trostani, Selesnya's Voice) | B4 | B4 | T8 | 0.1 | 2.2 | 14.2 | 36.9 | 64.7 | 91.3 | T4 | 4.86 | 47.7 | 3 | speed B2; cards ≥ B4: 3 Game Changers (B1-B2 allow none); mass land denial: Vorinclex, Voice of Hunger; 2 cheap two-card infinite combos (e.g. Heliod, Sun-Crowned + Walking Ballista, 3 mana) |
+| Humble Reflections (Aminatou, the Fateshifter) | B4 | B4 | T>10 | 1.1 | 3.1 | 4.9 | 7.2 | 11.6 | 26.8 | T3 | 4.55 | – | 18 | speed B1; cards ≥ B4: 18 Game Changers (B3 allows 3); 7 extra-turn cards (a chain) |
 | Ice Age Engine (Urza, Lord High Artificer) | B4 | B4 | T>10 | 0 | 0.1 | 0.4 | 1.9 | 7 | 33.9 | T4 | 5.21 | 43.9 | 15 | speed B1; cards ≥ B4: 15 Game Changers (B3 allows 3); mass land denial: Back to Basics, Rising Waters, Stasis, Static Orb, Sunder, Winter Moon, Winter Orb; 1 cheap two-card infinite combo (e.g. Dramatic Reversal + Isochron Scepter, 4 mana) |
 | Landslide Victory (Bumi, Unleashed) | B4 | B4 | T7 | 0.1 | 3.1 | 21.7 | 58 | 84.5 | 97.7 | T4 | 5.71 | – | 10 | speed B3; cards ≥ B4: 10 Game Changers (B3 allows 3); 2 cheap two-card infinite combos (e.g. Aggravated Assault + Selvala, Heart of the Wilds, 6 mana) |
 | Loyalty Program (Atraxa, Praetors' Voice) | B4 | B4 | T9 | 0.1 | 0.8 | 3.7 | 14 | 40.2 | 87.8 | T4 | 4.36 | 59.8 | 15 | speed B1; cards ≥ B4: 15 Game Changers (B3 allows 3); 1 extra-turn card |
@@ -134,6 +137,7 @@ GC = Game Changers. % by T4…T10 are the shares of goldfish games won by that t
 | Odds and Ends (Yennett, Cryptic Sovereign) | B4 | B4 | T10 | 3.6 | 5.7 | 8.2 | 13.1 | 22.6 | 57 | T5 | 4.36 | 50.1 | 15 | speed B1; cards ≥ B4: 15 Game Changers (B3 allows 3); 3 extra-turn cards (a chain); 1 cheap two-card infinite combo (e.g. Demonic Consultation + Thassa's Oracle, 3 mana) |
 | Overtime at the Treasure Mine (Magda, Brazen Outlaw) | B4 | B4 | T7 | 0.7 | 2.7 | 18.4 | 54.9 | 82.5 | 97.6 | T2 | 5.08 | 36.5 | 0 | speed B3; cards ≥ B4: 1 cheap two-card infinite combo (e.g. Dualcaster Mage + Twinflame, 5 mana) |
 | Permafrost Prodigy (Kinnan, Bonder Prodigy) | B4 | B4 | T9 | 3.6 | 6.8 | 13.4 | 26.4 | 46.6 | 82.7 | T2 | 6.11 | 53.4 | 17 | speed B1; cards ≥ B4: 17 Game Changers (B3 allows 3); mass land denial: Mana Breach, Stasis, Static Orb, Sunder, Vorinclex, Voice of Hunger, Winter Orb; 1 extra-turn card; 1 cheap two-card infinite combo (e.g. Kinnan, Bonder Prodigy + Basalt Monolith, 5 mana) |
+| Plot Twist (Muldrotha, the Gravetide) | B4 | B4 | T9 | 0 | 0.1 | 1.4 | 11.9 | 39.6 | 87.8 | T5 | 4.56 | – | 17 | speed B1; cards ≥ B4: 17 Game Changers (B3 allows 3); 1 extra-turn card |
 | Q & A (Q, Your Illustrious Host) | B4 | B4 | T8 | 5.6 | 8.9 | 13.4 | 27.3 | 56.1 | 89.6 | T5 | 4.71 | – | 14 | speed B2; cards ≥ B4: 14 Game Changers (B3 allows 3); 5 cheap two-card infinite combos (e.g. Demonic Consultation + Thassa's Oracle, 3 mana) |
 | Red Rum Raiders (Admiral Beckett Brass) | B4 | B4 | T7 | 0 | 1.5 | 25.5 | 74.3 | 94.7 | 99.6 | T4 | 4.43 | 63.8 | 7 | speed B3; cards ≥ B4: 7 Game Changers (B3 allows 3) |
 | Rules Lawyers (Winota, Joiner of Forces) | B4 | B4 | T7 | 0.3 | 8.2 | 40.1 | 78.7 | 95.2 | 99.5 | T4 | 4.24 | – | 6 | speed B3; cards ≥ B4: 6 Game Changers (B3 allows 3); mass land denial: Magus of the Moon; 2 two-card infinite combos (all over 6 mana) |
