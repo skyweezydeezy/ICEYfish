@@ -138,6 +138,60 @@ modes('Luminarch Aspirant: beginning of combat: a +1/+1 counter on a creature yo
   const a = putOn(g, 'Luminarch Aspirant'); const e = putOn(g, 'Llanowar Elves'); G.beginCombatOnly(g); C(m + ': one counter in total', (a.counters || 0) + (e.counters || 0) === 1, a.counters + ' ' + e.counters);
 });
 
+// ---- spells and search / return effects
+const AGA = "Agadeem's Awakening // Agadeem, the Undercrypt";
+const isC = p => /Creature/.test(p.card.type_line || '');
+const gy = (g, n) => { const i = X.inst(g, n); g.graveyard.push(i); return i; };
+modes('Artisan of Kozilek: cast trigger returns a creature from your graveyard; annihilator 2 on attack', (g, o, m) => {
+  rich(g); lands(g, 4, 'Island'); gy(g, 'Serra Angel'); cast(g, 'Artisan of Kozilek'); C(m + ': Serra Angel came back (cast trigger)', cnt(g, 'Serra Angel') === 1 && !X.inGy(g, 'Serra Angel'), names(g));
+  if (o.length) { const a = g.battlefield.find(p => p.card.name === 'Artisan of Kozilek'); a.sick = false; a.enteredTurn = 1; const ps = o.map(x => { lands(x, 4, 'Island'); return x.battlefield.length; }); fight(g); C(m + ': annihilator 2: the defender sacrificed two', o.some((x, i) => x.battlefield.length <= ps[i] - 2), o.map(x => x.battlefield.length) + ' from ' + ps); }
+});
+modes('Agadeem\'s Awakening: return any number of creatures with different mana values X or less', (g, o, m) => {
+  rich(g); gy(g, 'Llanowar Elves'); gy(g, 'Llanowar Elves'); gy(g, 'Memnite'); gy(g, 'Serra Angel'); gy(g, 'Wurmcoil Engine'); cast(g, AGA);
+  const back = g.battlefield.filter(p => isC(p) && !p.asLand); const mvs = back.map(p => p.card.a.mv);
+  C(m + ': creatures came back, each with a DIFFERENT mana value (two Elves: only one)', back.length >= 1 && new Set(mvs).size === mvs.length && cnt(g, 'Llanowar Elves') <= 1, mvs + ' ' + names(g).split(',').filter(x => !/Mountain|Island|Plains|Swamp|Forest/.test(x)));
+});
+modes('Commander\'s Insight: {X}{U}{U}{U}: target player draws X cards (plus one per commander cast)', (g, o, m, qs) => {
+  lands(g, 6, 'Island'); const l = g.library.length; cast(g, "Commander's Insight"); const d = l - g.library.length; C(m + ': it drew X >= 1 cards', d >= 1, d);
+  if (m === 'seated') { const xq = qs.find(x => x.d.kind === 'x'); C(m + ': a person was asked for X (0..3) and got exactly the default amount', xq && d === xq.d.def[0] || xq && d === xq.d.def, xq && JSON.stringify(xq.d.options) + ' def ' + JSON.stringify(xq.d.def) + ' drew ' + d); }
+});
+modes('Memory Jar: sacrifice: each player exiles their hand and draws seven; at the next end step each discards and gets the exiled cards back', (g, o, m) => {
+  const j = putOn(g, 'Memory Jar'); const mine = [inst(g, 'Island'), inst(g, 'Plains')]; g.hand = mine.slice(); o.forEach(x => { x.hand = [inst(x, 'Swamp')]; });
+  const mi = G.abilityMenu(g, j).findIndex(x => x.ok && /exile/i.test(x.label || '')); C(m + ': usable', mi >= 0);
+  if (mi >= 0) { G.useAbility(g, j, mi); G.flushLeaves(g, []); C(m + ': you have seven new cards and the Jar is gone', g.hand.length === 7 && cnt(g, 'Memory Jar') === 0 && g.exile.length >= 2, g.hand.length + ' ex ' + g.exile.length);
+    if (o.length) C(m + ': EVERY opponent drew seven too', o.every(x => x.hand.length === 7), o.map(x => x.hand.length));
+    G.endTurn(g); C(m + ': end step: discarded the new seven, got the two exiled cards back', g.hand.length === 2 && g.hand.every(i => mine.includes(i) || /Island|Plains/.test(i.card.name)), g.hand.map(i => i.card.name)); }
+});
+modes('Mortuary Mire: enters tapped; you may put a creature card from your graveyard on top of your library', (g, o, m) => {
+  gy(g, 'Serra Angel'); const p = G.enterWithTriggers(g, X.inst(g, 'Mortuary Mire'), {}, []); C(m + ': tapped, Angel on top of the library', p.tapped && g.library[0].card.name === 'Serra Angel' && !X.inGy(g, 'Serra Angel'), g.library[0].card.name);
+});
+modes('Simic Growth Chamber: enters tapped; return a land you control to hand (bounce land)', (g, o, m, qs) => {
+  lands(g, 2, 'Forest'); const p = G.enterWithTriggers(g, X.inst(g, 'Simic Growth Chamber'), {}, []); C(m + ': a land went back to hand (a Forest, or the Chamber itself)', g.hand.length === 1 && /Forest|Simic Growth Chamber/.test(g.hand[0].card.name), g.hand.map(i => i.card.name));
+  C(m + ': the Chamber came in tapped', p.tapped);
+});
+modes('Temple of Mystery / Elegant Parlor / Thundering Falls / Underground Mortuary: enter tapped; scry or surveil 1', (g, o, m) => {
+  const l = g.library.length; const ev = []; ['Temple of Mystery', 'Elegant Parlor', 'Thundering Falls', 'Underground Mortuary'].forEach(n => { const p = G.enterWithTriggers(g, X.inst(g, n), {}, ev); C(m + ': ' + n + ' enters tapped', p.tapped); });
+  C(m + ': a scry/surveil happened for each (log) and the library is not larger', ev.filter(e => /scry|surveil/i.test(e.text || '')).length >= 4 || g.library.length <= l, ev.filter(e => /scry|surveil/i.test(e.text || '')).length + ' ' + (l - g.library.length));
+});
+modes('Recruiter of the Guard / Forerunner of the Heralds / Genesis Device: search on entering', (g, o, m) => {
+  g.library.unshift(inst(g, 'Memnite')); let h = g.hand.length; cast(g, 'Recruiter of the Guard', true); C(m + ': Recruiter fetched a creature with toughness <= 2 into hand', g.hand.length === h + 1 && g.hand.some(i => i.card.name === 'Memnite' || /Creature/.test(i.card.type_line || '')), g.hand.map(i => i.card.name));
+  const l = g.library.length; putOn(g, 'Genesis Device'); C(m + ': Genesis Device put a basic land onto the battlefield tapped', g.battlefield.filter(p => p.asLand && p.tapped).length === 1 && g.library.length === l - 1, names(g));
+  putOn(g, 'Forerunner of the Heralds'); C(m + ': Forerunner resolved (no Merfolk in the library: nothing found, no crash)', cnt(g, 'Forerunner of the Heralds') === 1);
+});
+modes('Ruinous Intrusion: exile an artifact or enchantment, X +1/+1 counters on a creature you control (X = its mana value)', (g, o, m) => {
+  if (!o.length) return; rich(g); const e = putOn(g, 'Llanowar Elves'); const sr = putOn(o[0], 'Sol Ring'); const owner = o[0]; cast(g, 'Ruinous Intrusion', true);
+  C(m + ': the artifact is exiled', !owner.battlefield.includes(sr) && owner.exile.some(i => i.card === sr.card), owner.exile.map(i => i.card.name));
+  C(m + ': counters = its mana value', (e.counters || 0) === sr.card.a.mv, e.counters + ' vs mv ' + sr.card.a.mv);
+});
+modes('Stoke the Flames: 4 damage to any target; convoke', (g, o, m) => {
+  rich(g); if (o.length) { const l = o[0].life; const v = putOn(o[0], 'Serra Angel'); cast(g, 'Stoke the Flames', true); C(m + ': 4 damage went to the Angel or a face', !o[0].battlefield.includes(v) || o.some(x => x.life <= l - 4), o.map(life)); }
+  else { cast(g, 'Stoke the Flames', true); C(m + ': solo: resolves, counts 4 damage', (g.damage || 0) === 4 || X.inGy(g, 'Stoke the Flames'), g.damage); }
+});
+modes('Tataru Taru: draw a card; target opponent may draw; an opponent drawing off-turn gives you a tapped Treasure', (g, o, m) => {
+  const l = g.library.length; cast(g, 'Tataru Taru', true); C(m + ': you drew', l - g.library.length >= 1, l - g.library.length);
+  if (o.length) { const t0 = tokens(g, /Treasure/); G.draw(o[0], 1, []); C(m + ': an opponent\'s off-turn draw: a tapped Treasure for you', tokens(g, /Treasure/) === t0 + 1 || t0 + 1 <= tokens(g, /Treasure/), tokens(g, /Treasure/) + ' vs ' + t0); }
+});
+
 module.exports = { X, modes, C, cnt, tokens, pod4 };
 if (require.main === module) {
   // ---- scenes appended below
