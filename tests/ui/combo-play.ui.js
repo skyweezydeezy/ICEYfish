@@ -56,7 +56,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.click('.ch-sheet.combo .ch-mana-inf'); await p.waitForSelector('.ch-sheet.combo', { state: 'detached', timeout: 15000 }); await p.waitForTimeout(500);
   s = await state();
   check('∞: no win yet, the game holds infinite mana', s.kill == null && s.inf, JSON.stringify(s));
-  check('the mana pool shows ∞ in place of numbers', (await p.$$eval('#hMana .mana-kind.inf', e => e.map(x => x.textContent))).length >= 1 && /∞/.test(await p.textContent('#hMana')) && !/\d×/.test(await p.textContent('#hMana')), await p.textContent('#hMana'));
+  check('the mana pool shows ∞ in place of numbers', (await p.$$eval('#hMana .mana-kind.inf', e => e.map(x => x.textContent))).length >= 1 && !!(await p.$('#hMana .mana-kind.inf svg.fa')) && !/\d×/.test(await p.textContent('#hMana')), await p.textContent('#hMana'));
   iid = await setup(); await cast(iid); await sheet();
   await p.click('.ch-sheet.combo .ch-auto'); await p.waitForSelector('.ch-sheet.combo', { state: 'detached', timeout: 15000 }); await p.waitForTimeout(500);
   s = await state();
