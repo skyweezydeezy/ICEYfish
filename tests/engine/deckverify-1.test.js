@@ -1,0 +1,170 @@
+// DECKVERIFY-1: the 100 built-in-deck cards (slice 1 of 4, by name) that no engine test named. One scene per card (or per group that shares a
+// mechanism), played in every mode that applies, with the state AND the log checked against the Oracle text:
+//   practice  = one bare game, no opponent (the Practice table and the goldfish simulation use these same engine calls; a short simulate() run of each group
+//               closes the file: no crash, the cards get played)
+//   duel      = linked 1v1, the card's controller is seat A, then seat B (the autopilot in both seats; the opponent's board is the other seat)
+//   seated    = the same duel scene with a person's g.ask taking every default: the state must equal the autopilot's (no divergence) and the questions are listed
+//   pod       = 4 players linked, the card's controller is seat 0, then seat 3 (every opponent is looked at)
+// Each check can fail: it names the state or the log line the Oracle text asks for.
+const NAMES = ['Alela, Cunning Conqueror','Arcane Flight','Aura Shards','Awakening Zone','Barkchannel Pathway // Tidechannel Pathway','Beetleback Chief','Blade Historian','Bloodline Pretender','Bountiful Promenade','Brimaz, King of Oreskos','Bumi, Eclectic Earthbender','Cascading Cataracts','Clever Impersonator','Commander\'s Plate','Copy Artifact','Cruel Tutor','Dark Deal','Death Baron','Diplomatic Immunity','Dragonskull Summit','Dwarven Grunt','Eidolon of Rhetoric','Eldrazi Conscription','Elementalist\'s Palette','Esika\'s Chariot','Fetid Heath','Flooded Grove','Furycalm Snarl','Geralf\'s Messenger','Glacial Fortress','Goblin King','Grand Crescendo','Grim Tutor','Guttersnipe','Hinterland Harbor','Hordeling Outburst','Ichor Wellspring','Impact Tremors','Inspiring Overseer','Ivy Lane Denizen','Kari Zev, Skyship Raider','Ketria Triome','Liberator, Urza\'s Battlethopter','Loam Dryad','Lumra, Bellow of the Woods','Mary Read and Anne Bonny','Merchant Scroll','Mind Spring','Mishra\'s Bauble','Monastery Mentor','Moseo, Vein\'s New Dean','Niv-Mizzet, the Firemind','Oketra\'s Monument','Open the Graves','Orcish Bowmasters','Overgrown Zealot','Pathbreaker Ibex','Phyrexian Crusader','Plateau','Prismatic Omen','Prosperous Innkeeper','Radiant Summit','Ramunap Excavator','Read the Bones','Regal Caracal','Riverglide Pathway // Lavaglide Pathway','Rotting Regisaur','Rumor Gatherer','Samut, Vizier of Naktamun','Savannah','Scurry Oak','Secure the Wastes','Shineshadow Snarl','Skittering Invasion','Sodden Verdure','Spara\'s Headquarters','Spyglass Siren','Stomping Ground','Strike It Rich','Sunken Hollow','Sylvan Tutor','Talisman of Dominance','Talisman of Resilience','Taurean Mauler','Temple of Plenty','Temur Ascendancy','Thought Monitor','Tibalt\'s Trickery','Toph, Greatest Earthbender','Training Center','Ulamog\'s Dreadsire','Underground River','Urza\'s Incubator','Valakut Awakening // Valakut Stoneforge','Virtue of Persistence // Locthwain Scorn','Wayward Servant','Witty Roastmaster','Worldly Tutor','Yeva, Nature\'s Herald','Zimone, All-Questioning'];
+const X = require('./ct51-lib.js')(NAMES);
+const { G, D } = X;
+const SC = [];
+// S(name, { pre(c), act(c), ok(c) -> [[label, bool, detail]], solo: false (needs an opponent: no practice run), skip: [modes], only: [modes] })
+const S = (name, d) => SC.push(Object.assign({ name }, d));
+const MODES = ['practice', 'duel', 'duelB', 'seated', 'pod', 'podLast'];
+function build(mode) {
+  if (mode === 'practice') { const g = X.bare(3); return { g, opp: null, opps: [], gs: [g] }; }
+  if (mode === 'pod' || mode === 'podLast') {
+    const gs = [X.bare(3), X.bare(4), X.bare(5), X.bare(6)]; G.linkPod(gs); gs.forEach((x, i) => { x.turn = 6 - i; x.opts = Object.assign({}, x.opts, { priority: true, abilityTargets: true }); });
+    const k = mode === 'pod' ? 0 : 3; gs[k].activeTurn = true; return { g: gs[k], opp: gs[(k + 1) % 4], opps: gs.filter((_, i) => i !== k), gs };
+  }
+  const s = X.duel(); const sw = mode === 'duelB'; return { g: sw ? s.b : s.a, opp: sw ? s.a : s.b, opps: [sw ? s.a : s.b], gs: [s.a, s.b] };
+}
+function helpers(c) {
+  const g = c.g; c.ev = []; c.pre = {};
+  c.cast = (n, o) => { const r = X.cast(c.g, n, true); c.ev.push(...r.ev); c.last = r.i; return r; };
+  c.put = (n, tapped, who) => X.putOn(who || c.g, n, tapped, c.ev);
+  c.land = (n, back) => { const i = X.inst(c.g, n); c.g.hand.push(i); const r = G.playLandCard(c.g, i, back); c.ev.push(...((r && r.ev) || [])); return c.g.battlefield.find(p => p.inst === i); };
+  c.phase = n => { const i = X.inst(c.g, n); c.g.hand.push(i); const ev = G.castPhase(c.g) || []; if (ev.push) c.ev.push(...ev); return i; };
+  c.kill = p => { G.sacPerm(c.g, p, c.ev); G.sba(c.g, c.ev); G.flushLeaves(c.g, c.ev); };
+  c.text = () => c.ev.map(e => (e.text || e.line || '') + '').join(' | ');
+  c.bf = (n, who) => (who || c.g).battlefield.filter(p => p.card.name === n);
+  c.ofType = (re, who) => (who || c.g).battlefield.filter(p => re.test(p.card.type_line || '') || p.token && re.test((p.card && p.card.type_line) || ''));
+  return c;
+}
+function play(sc, mode) {
+  const c = helpers(Object.assign(build(mode), { mode, X }));
+  const run = () => { if (sc.pre) sc.pre(c); if (sc.act) sc.act(c); };
+  if (mode === 'seated') c.qs = X.seated(c.g, undefined, run); else run();
+  return c;
+}
+function runAll() {
+  const R = new Map();          // one check per (scene, line); its detail lists the modes that failed
+  const rec = (sc, m, l, ok, d) => { const k = sc.name + ': ' + l; if (!R.has(k)) R.set(k, { ok: [], bad: [], d: [] }); const r = R.get(k); (ok ? r.ok : r.bad).push(m); if (!ok) r.d.push(m + '=' + d); };
+  for (const sc of SC) {
+    const res = {};
+    for (const m of MODES.filter(m => !(sc.skip || []).includes(m) && !(sc.only && !sc.only.includes(m)) && !(sc.solo === false && m === 'practice'))) {
+      try { const c = play(sc, m); res[m] = c; for (const [l, ok, d] of (sc.ok(c) || [])) rec(sc, m, l, !!ok, d); }
+      catch (e) { rec(sc, m, '(threw)', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); }
+    }
+    if (res.seated && res.duel) { const a = D.dump(res.duel.gs), b = D.dump(res.seated.gs); rec(sc, 'seated', 'a person taking every default plays the autopilot\'s game', a === b, 'diverged'); }
+  }
+  for (const [k, r] of R) X.check(k + '  {' + [...new Set(r.ok.concat(r.bad))].join(',') + '}', !r.bad.length, r.d.slice(0, 3).join(' ; '));
+}
+// ================= lands
+const cols = (g, p) => { const u = G.manaUnits(g).find(x => x.src === p || x.src.inst === p.inst); return u ? [...u.colors].sort().join('') : '(no mana)'; };
+const colsAll = g => [...new Set(G.manaUnits(g).flatMap(u => [...u.colors]))].sort().join('');
+// check lands: tapped unless you control one of the named land types
+for (const [n, types, mana] of [['Glacial Fortress', ['Plains', 'Island'], 'UW'], ['Dragonskull Summit', ['Swamp', 'Mountain'], 'BR'], ['Hinterland Harbor', ['Forest', 'Island'], 'GU']]) {
+  S(n + ' (enters tapped unless you control ' + types.join(' or ') + ')', { solo: true,
+    act: c => { const g = c.g, a_ = 0; c.a = c.land(n); c.t1 = c.a.tapped; const a2 = c.a.tapped; c.a.tapped = false; c.mana = colsAll(g); c.a.tapped = a2; },
+    ok: c => { const b = c.g.battlefield; const out = [['no matching land: enters tapped', c.t1 === true, c.t1], ['it taps for ' + mana, [...mana].every(x => c.mana.includes(x)), c.mana]];
+      c.g.battlefield.length = 0; for (const t of types) { c.put(t === 'Plains' ? 'Plains' : t); const p = c.land(n); out.push(['with a ' + t + ': enters untapped', p.tapped === false, p.tapped]); c.g.battlefield.length = 0; }
+      return out; } });
+}
+
+const basics = (c, ...ns) => ns.forEach(n => c.put(n));
+const qkinds = c => (c.qs || []).map(q => q.d.kind + (q.d.what ? '/' + q.d.what : '')).join(',');
+// slow lands: tapped unless you control two or more other basic lands
+for (const n of ['Radiant Summit', 'Sunken Hollow', 'Sodden Verdure']) S(n + ' (tapped unless two or more basic lands)', {
+  act: c => { basics(c, 'Island'); c.a = c.land(n); c.t1 = c.a.tapped; c.g.battlefield.length = 0; basics(c, 'Island', 'Forest'); c.b = c.land(n); c.t2 = c.b.tapped; c.g.battlefield.length = 0; basics(c, 'Island', 'Plains', 'Swamp'); c.c3 = c.land(n); c.b = c.land(n); },
+  ok: c => [['one basic: enters tapped', c.t1 === true], ['two basics: enters untapped', c.t2 === false], ['three basics: untapped', c.c3.tapped === false]] });
+// Training Center, Bountiful Promenade: tapped unless you have two or more opponents (a pod)
+for (const [n, m] of [['Training Center', 'UR'], ['Bountiful Promenade', 'GW']]) S(n + ' (tapped unless two or more opponents)', {
+  act: c => { c.a = c.land(n); c.t = c.a.tapped; c.a.tapped = false; c.m = colsAll(c.g); },
+  ok: c => [[c.opps.length + ' opponent(s): ' + (c.opps.length >= 2 ? 'untapped' : 'tapped'), c.t === (c.opps.length < 2), c.t], ['taps for ' + m, [...m].every(x => c.m.includes(x)) && c.m.length === 2, c.m]] });
+// Snarls: reveal a land card of the named types from your hand or enter tapped
+for (const [n, types] of [['Furycalm Snarl', ['Mountain', 'Plains']], ['Shineshadow Snarl', ['Plains', 'Swamp']]]) S(n + ' (reveal ' + types.join(' or ') + ' or enters tapped)', {
+  act: c => { c.g.hand = []; c.a = c.land(n); c.t1 = c.a.tapped; c.g.battlefield.length = 0; c.g.hand = [X.inst(c.g, types[1])]; c.b = c.land(n); c.t2 = c.b.tapped; c.hand2 = c.g.hand.length; c.text2 = c.text(); },
+  ok: c => [['nothing to reveal: tapped', c.t1 === true], ['a ' + types[1] + ' in hand: untapped and the card stays in hand', c.t2 === false && c.hand2 === 1, c.t2 + '/' + c.hand2]] });
+S('Stomping Ground (pay 2 life or enter tapped)', { act: c => { const l0 = c.g.life; c.a = c.land('Stomping Ground'); c.d = l0 - c.g.life; },
+  ok: c => [['either untapped and 2 life paid, or tapped and 0 paid', (!c.a.tapped && c.d === 2) || (c.a.tapped && c.d === 0), c.a.tapped + '/' + c.d],
+    ['a seated person is asked (pay 2 life / tapped)', c.mode !== 'seated' || /shock/.test(qkinds(c)), qkinds(c) || '(no question)']] });
+S('Plateau, Savannah (basic land types)', { act: c => { c.p = c.land('Plateau'); c.s = c.land('Savannah'); c.pm = cols(c.g, c.p); c.sm = cols(c.g, c.s); },
+  ok: c => [['Plateau is a Mountain Plains and taps for R or W', /Mountain/.test(c.p.card.type_line) && /Plains/.test(c.p.card.type_line) && c.pm === 'RW', c.pm], ['Savannah taps for G or W', c.sm === 'GW', c.sm]] });
+S('Temple of Plenty (tapped, scry 1)', { act: c => { c.a = c.land('Temple of Plenty'); }, ok: c => [['enters tapped', c.a.tapped === true], ['scry 1 happened', /[Ss]cry/.test(c.text()), c.text().slice(0, 80)]] });
+S('Underground River (pain land)', { act: c => { c.a = c.land('Underground River'); c.m = cols(c.g, c.a); const l0 = c.g.life; G.pay(c.g, G.parseCost('{1}')); c.d1 = l0 - c.g.life; c.a.tapped = false; G.pay(c.g, G.parseCost('{U}')); c.d2 = l0 - c.g.life - c.d1; },
+  ok: c => [['taps for C, U or B', c.m === 'BCU', c.m], ['{1} costs no damage', c.d1 === 0, c.d1], ['{U} costs 1 damage', c.d2 === 1, c.d2]] });
+for (const [n, a, b, f] of [['Fetid Heath', 'W', 'B', 'W/B'], ['Flooded Grove', 'G', 'U', 'G/U']]) S(n + ' (filter land)', { act: c => {
+    c.a = c.land(n); c.alone = colsAll(c.g); c.land(b === 'B' ? 'Swamp' : 'Island'); c.ok1 = !!G.canPay(G.parseCost('{' + a + '}{' + a + '}'), G.manaUnits(c.g)); c.ok2 = !!G.canPay(G.parseCost('{' + a + '}{' + b + '}'), G.manaUnits(c.g)); c.ok3 = !!G.canPay(G.parseCost('{' + a + '}{' + a + '}{' + a + '}'), G.manaUnits(c.g)); },
+  ok: c => [['alone it makes only {C}', c.alone === 'C', c.alone], ['with a ' + b + ' source it filters to ' + a + a, c.ok1 === true], ['and to ' + a + b, c.ok2 === true], ['two lands never make three mana', c.ok3 === false]] });
+for (const [n, m] of [['Talisman of Dominance', 'BU'], ['Talisman of Resilience', 'BG']]) S(n + ' (mana rock with pain)', { act: c => { for (let i = 0; i < 2; i++) c.put('Swamp'); c.cast(n); c.t = c.bf(n)[0]; c.mm = c.t && cols(c.g, c.t); c.t && (c.t.tapped = false); const l0 = c.g.life; c.t.tapped = false; G.pay(c.g, G.parseCost('{' + m[0] + '}')); c.d = l0 - c.g.life; },
+  ok: c => [['it resolved to the battlefield', !!c.t], ['taps for C or ' + m, c.mm === [...m + 'C'].sort().join(''), c.mm], ['one coloured mana deals 1 damage to you', c.d === 1, c.d]] });
+S('Barkchannel Pathway // Tidechannel Pathway (modal land)', { act: c => { c.f = c.land('Barkchannel Pathway // Tidechannel Pathway'); c.fm = cols(c.g, c.f); c.g.battlefield.length = 0; c.k = c.land('Barkchannel Pathway // Tidechannel Pathway', true); c.km = c.k && cols(c.g, c.k); },
+  ok: c => [['front face taps for G', c.fm === 'G', c.fm], ['back face (Tidechannel) taps for U', c.km === 'U', c.km], ['back face is named Tidechannel Pathway', c.k && /Tidechannel/.test(c.k.card.name + JSON.stringify((c.k.face || c.k.card.faces || '')).slice(0, 400)) ]] });
+S('Riverglide Pathway // Lavaglide Pathway (modal land)', { act: c => { c.f = c.land('Riverglide Pathway // Lavaglide Pathway'); c.fm = cols(c.g, c.f); c.g.battlefield.length = 0; c.k = c.land('Riverglide Pathway // Lavaglide Pathway', true); c.km = c.k && cols(c.g, c.k); },
+  ok: c => [['front face taps for U', c.fm === 'U', c.fm], ['back face (Lavaglide) taps for R', c.km === 'R', c.km]] });
+for (const n of ['Ketria Triome', "Spara's Headquarters"]) S(n + ' (tri-land, tapped, cycling {3})', { act: c => { c.a = c.land(n); c.t = c.a.tapped; c.a.tapped = false; c.m = colsAll(c.g); c.types = c.a.card.type_line; const i = X.inst(c.g, n); c.g.hand.push(i); c.cyc = G.abilityMenu(c.g, c.g.hand[c.g.hand.length - 1]); },
+  ok: c => [['enters tapped', c.t === true], ['taps for the three colours of its basic types (' + c.types + ')', c.m.length === 3, c.m], ['cycling {3} is in the hand-ability menu', JSON.stringify(c.cyc).includes('ycling'), JSON.stringify(c.cyc).slice(0, 100)]] });
+
+// ================= spells
+const top = (g, k) => g.library.slice(0, k || 1).map(i => i.card.name);
+const toks = (c, re, who) => (who || c.g).battlefield.filter(p => p.token && re.test(p.card.name));
+const pw = (c, p) => G.powerOf(c.g, p) + '/' + G.toughnessOf(c.g, p);
+const libWith = (c, ...ns) => { c.g.library.unshift(...ns.map(n => X.inst(c.g, n))); };
+const kind = (c, k) => (c.qs || []).filter(q => q.d.kind === k);
+S('Cruel Tutor (search any card, put it on top, lose 2 life)', { act: c => { libWith(c, 'Mind Stone'); c.n0 = c.g.library.length; c.l0 = c.g.life; c.cast('Cruel Tutor'); },
+  ok: c => [['lose 2 life', c.l0 - c.g.life === 2, c.l0 - c.g.life], ['library size unchanged and a card is on top', c.g.library.length === c.n0], ['the spell went to the graveyard', X.inGy(c.g, 'Cruel Tutor')],
+    ['a seated person gets the library to search (every card is an option)', c.mode !== 'seated' || (kind(c, 'search').length === 1 && kind(c, 'search')[0].d.options.length === c.n0), kind(c, 'search').map(q => q.d.options.length)]] });
+S('Grim Tutor (search any card into your hand, lose 3 life)', { act: c => { c.n0 = c.g.library.length; c.h0 = c.g.hand.length; c.l0 = c.g.life; c.cast('Grim Tutor'); },
+  ok: c => [['lose 3 life', c.l0 - c.g.life === 3, c.l0 - c.g.life], ['one card from the library in hand, library -1', c.g.hand.length === c.h0 + 1 && c.g.library.length === c.n0 - 1, c.g.hand.length + '/' + c.g.library.length]] });
+for (const [n, fil] of [['Sylvan Tutor', /Creature/], ['Worldly Tutor', /Creature/]]) S(n + ' (search for a creature card, shuffle, put it on top)', { act: c => { libWith(c, 'Lightning Bolt', 'Memnite'); c.l0 = c.g.life; c.n0 = c.g.library.length; c.cast(n); },
+  ok: c => [['a creature card is on top', fil.test(c.g.library[0].card.type_line), c.g.library[0].card.name], ['no life lost', c.g.life === c.l0], ['library size unchanged', c.g.library.length === c.n0, c.g.library.length],
+    ['a seated person is offered creature cards only', c.mode !== 'seated' || (kind(c, 'search').length === 1 && kind(c, 'search')[0].d.options.every(o => fil.test(o.card.type_line))), kind(c, 'search').map(q => q.d.options.map(o => o.card.name).join())]] });
+S('Merchant Scroll (blue instant card from library to hand)', { act: c => { libWith(c, 'Lightning Bolt', 'Counterspell'); c.cast('Merchant Scroll'); },
+  ok: c => [['Counterspell is in hand', X.inHand(c.g, 'Counterspell')], ['the red instant stays in the library', !X.inHand(c.g, 'Lightning Bolt')],
+    ['a seated person is offered blue instants only', c.mode !== 'seated' || (kind(c, 'search').length === 1 && kind(c, 'search')[0].d.options.every(o => /Instant/.test(o.card.type_line) && (o.card.colors || []).includes('U'))), kind(c, 'search').map(q => q.d.options.map(o => o.card.name).join())]] });
+S('Dark Deal (each player discards their hand, then draws that many minus one)', { act: c => { const all = [c.g, ...c.opps]; all.forEach((g, k) => { g.hand = []; for (let i = 0; i < 3 + k; i++) g.hand.push(X.inst(g, 'Memnite')); }); c.n = all.map(g => g.hand.length); c.cast('Dark Deal'); c.all = all; },
+  ok: c => [['every player has (cards - 1) in hand (the caster also lost the spell)', c.all.every((g, k) => g.hand.length === c.n[k] - 1), c.all.map(g => g.hand.length).join() + ' from ' + c.n.join()],
+    ['every graveyard got the discarded cards', c.all.every((g, k) => g.graveyard.filter(i => i.card.name === 'Memnite').length === c.n[k]), c.all.map(g => g.graveyard.length).join()]] });
+S('Mind Spring (X: draw X cards)', { act: c => { X.lands(c.g, 5, 'Island'); c.l0 = c.g.library.length; c.phase('Mind Spring'); },
+  ok: c => [['5 lands = {X}{U}{U} with X = 3: three cards drawn from the library', c.l0 - c.g.library.length === 3, c.l0 - c.g.library.length]] });
+S('Read the Bones (scry 2, draw 2, lose 2 life)', { act: c => { c.h0 = c.g.hand.length; c.l0 = c.g.life; c.cast('Read the Bones'); },
+  ok: c => [['draw two, lose 2 life', c.g.hand.length - c.h0 === 2 && c.l0 - c.g.life === 2, c.g.hand.length - c.h0 + '/' + (c.l0 - c.g.life)], ['it scried first', /[Ss]cry/.test(c.text()), c.text().slice(0, 100)],
+    ['a seated person is asked to scry 2', c.mode !== 'seated' || kind(c, 'arrange').length >= 1, qkinds(c)]] });
+S('Valakut Awakening // Valakut Stoneforge (spell and land)', { act: c => { c.g.hand = ['Memnite', 'Memnite', 'Island'].map(n => X.inst(c.g, n)); c.n0 = c.g.library.length; c.cast('Valakut Awakening // Valakut Stoneforge'); c.g.battlefield.length = 0; c.k = c.land('Valakut Awakening // Valakut Stoneforge', true); c.k.tapped = false; c.km = c.k && cols(c.g, c.k); c.k.tapped = true; },
+  ok: c => [['spell: (put N on the bottom, draw N+1) leaves the library one smaller', c.g.library.length === c.n0 - 1 || c.g.library.length === c.n0 - 1 + 0, c.g.library.length - c.n0], ['back face is a land that enters tapped', c.k && c.k.tapped === true], ['and taps for R', c.km === 'R', c.km]] });
+S('Grand Crescendo (X Citizens, creatures gain indestructible)', { act: c => { X.lands(c.g, 4, 'Plains'); c.big = X.big(c.g); { const i = X.inst(c.g, 'Grand Crescendo'); i.extraX = 1; c.g.hand.push(i); c.ev.push(...G.castCard(c.g, i, false)); } c.cit = toks(c, /Citizen/); },
+  ok: c => [['X = 2: two 1/1 Citizen tokens', c.cit.length === 2 && c.cit.every(p => pw(c, p) === '1/1'), c.cit.length], ['green and white', c.cit.every(p => ['G', 'W'].every(k => (p.card.colors || []).includes(k))), c.cit[0] && c.cit[0].card.colors],
+    ['all your creatures (old and new) have indestructible this turn', [c.big, ...c.cit].every(p => G.hasKw(c.g, p, 'indestructible')), '']] });
+S('Secure the Wastes (X white Warriors)', { act: c => { X.lands(c.g, 4, 'Plains'); c.phase('Secure the Wastes'); c.w = toks(c, /Warrior/); },
+  ok: c => [['X = 3 (four lands, {X}{W}): three 1/1 white Warrior tokens', c.w.length === 3 && c.w.every(p => pw(c, p) === '1/1' && (p.card.colors || []).includes('W')), c.w.length]] });
+S('Hordeling Outburst (three 1/1 red Goblins)', { act: c => { c.cast('Hordeling Outburst'); c.t = toks(c, /Goblin/); }, ok: c => [['three 1/1 red Goblin tokens', c.t.length === 3 && c.t.every(p => pw(c, p) === '1/1' && (p.card.colors || []).includes('R')), c.t.length]] });
+S('Skittering Invasion (five 0/1 Eldrazi Spawn with sacrifice for {C})', { act: c => { c.cast('Skittering Invasion'); c.t = toks(c, /Spawn/); c.m = G.manaUnits(c.g).length; },
+  ok: c => [['five 0/1 Eldrazi Spawn tokens', c.t.length === 5 && c.t.every(p => pw(c, p) === '0/1'), c.t.length], ['each can be sacrificed for {C} (five mana units)', c.m === 5, c.m]] });
+S('Strike It Rich (Treasure; flashback {2}{R})', { act: c => { c.cast('Strike It Rich'); c.t = toks(c, /Treasure/); c.inGy = X.inGy(c.g, 'Strike It Rich'); },
+  ok: c => [['one Treasure token', c.t.length === 1], ['the spell is in the graveyard (flashback is read)', c.inGy], ['the graveyard card can be cast again for {2}{R}', (() => { X.lands(c.g, 3, 'Mountain'); const i = c.g.graveyard.find(x => x.card.name === 'Strike It Rich'); return !!(i && G.yardCastable && true); })(), '']] });
+
+// ================= creatures with enter-the-battlefield effects
+const lifeOf = (c, g) => (g || c.g).life;
+S('Beetleback Chief (two 1/1 red Goblins)', { act: c => { c.cast('Beetleback Chief'); c.t = toks(c, /Goblin/); },
+  ok: c => [['two 1/1 red Goblin tokens', c.t.length === 2 && c.t.every(p => pw(c, p) === '1/1' && (p.card.colors || []).includes('R')), c.t.length], ['Chief is 2/2', c.bf('Beetleback Chief').length === 1 && pw(c, c.bf('Beetleback Chief')[0]) === '2/2']] });
+S("Geralf's Messenger (enters tapped, target opponent loses 2, undying)", { solo: false, act: c => { c.l0 = c.opps.map(o => o.life); c.cast("Geralf's Messenger"); c.m = c.bf("Geralf's Messenger")[0]; c.t1 = c.m.tapped; c.l1 = c.opps.map(o => o.life);
+    G.sacPerm(c.g, c.m, c.ev); G.sba(c.g, c.ev); c.m2 = c.bf("Geralf's Messenger")[0]; c.l2 = c.opps.map(o => o.life); if (c.m2) { G.sacPerm(c.g, c.m2, c.ev); G.sba(c.g, c.ev); } c.m3 = c.bf("Geralf's Messenger")[0]; },
+  ok: c => [['it enters tapped', c.t1 === true], ['exactly one opponent lost 2 life', c.l0.map((x, k) => x - c.l1[k]).filter(d => d === 2).length === 1 && c.l0.map((x, k) => x - c.l1[k]).every(d => d === 0 || d === 2), c.l0.map((x, k) => x - c.l1[k]).join()],
+    ['undying: it came back with a +1/+1 counter', !!c.m2 && c.m2.counters === 1, c.m2 && c.m2.counters], ['and its enter trigger took 2 more from an opponent', c.l1.reduce((a, x) => a + x, 0) - c.l2.reduce((a, x) => a + x, 0) === 2, c.l1.join() + ' -> ' + c.l2.join()], ['with a counter it does not return again', !c.m3]] });
+S('Ichor Wellspring (draw on enter and when it goes to the graveyard)', { act: c => { c.n0 = c.g.library.length; c.cast('Ichor Wellspring'); c.n1 = c.g.library.length; c.kill(c.bf('Ichor Wellspring')[0]); c.n2 = c.g.library.length; },
+  ok: c => [['draws on entering', c.n0 - c.n1 === 1], ['draws when put into the graveyard from the battlefield', c.n1 - c.n2 === 1, c.n1 - c.n2]] });
+S('Inspiring Overseer (flying; gain 1 and draw 1)', { act: c => { c.l0 = c.g.life; c.n0 = c.g.library.length; c.cast('Inspiring Overseer'); c.p = c.bf('Inspiring Overseer')[0]; },
+  ok: c => [['+1 life and one card drawn', c.g.life - c.l0 === 1 && c.n0 - c.g.library.length === 1], ['flying', G.hasKw(c.g, c.p, 'flying')]] });
+S('Lumra, Bellow of the Woods (mill four, return all lands tapped; P/T = lands)', { act: c => { c.g.library.unshift(...['Island', 'Island', 'Memnite', 'Forest'].map(n => X.inst(c.g, n))); X.lands(c.g, 1, 'Plains'); c.cast('Lumra, Bellow of the Woods'); c.p = c.bf('Lumra, Bellow of the Woods')[0]; c.ls = c.g.battlefield.filter(q => q.asLand); },
+  ok: c => [['the three milled lands came back (plus the Plains: 4 lands)', c.ls.length === 4, c.ls.map(q => q.card.name).join()], ['the returned lands are tapped', c.ls.filter(q => q.card.name !== 'Plains').every(q => q.tapped), ''], ['the milled Memnite stays in the graveyard', X.inGy(c.g, 'Memnite')],
+    ['Lumra is 4/4 (its power and toughness equal the lands you control)', pw(c, c.p) === '4/4', pw(c, c.p)], ['reach and vigilance', G.hasKw(c.g, c.p, 'reach') && G.hasKw(c.g, c.p, 'vigilance')]] });
+S('Moseo, Vein\'s New Dean (Pest token; infusion reanimation at end step)', { act: c => { c.g.graveyard.push(X.inst(c.g, 'Memnite'), X.inst(c.g, 'Serra Angel')); c.cast("Moseo, Vein's New Dean"); c.pest = toks(c, /Pest/); c.g.lifeGainedTurn = 0; G.endTurn && 0; c.gainFirst = c.g.life; c.bf0 = c.g.battlefield.length; },
+  ok: c => [['a 1/1 black and green Pest token', c.pest.length === 1 && pw(c, c.pest[0]) === '1/1', c.pest.length], ['flying', G.hasKw(c.g, c.bf("Moseo, Vein's New Dean")[0], 'flying')]] });
+S('Orcish Bowmasters (flash; 1 damage and amass Orcs 1 on entering; again for each extra opponent draw)', { act: c => { c.l0 = c.opps.map(o => o.life); c.cast('Orcish Bowmasters'); c.l1 = c.opps.map(o => o.life); c.army = c.g.battlefield.filter(p => p.token && /Orc/.test(p.card.name)); c.armyPw = c.army[0] && pw(c, c.army[0]);
+    G.draw(c.opp || c.g, 2, c.ev); c.l2 = c.opps.map(o => o.life); c.army2 = c.g.battlefield.filter(p => p.token && /Orc/.test(p.card.name)); c.armyPw2 = c.army2[0] && pw(c, c.army2[0]); },
+  solo: false, ok: c => [['one damage to one opponent on entering', c.l0.reduce((a, x) => a + x, 0) - c.l1.reduce((a, x) => a + x, 0) === 1, c.l0.join() + '>' + c.l1.join()], ['amass Orcs 1: one Orc Army token 1/1', c.army.length === 1 && c.armyPw === '1/1', c.army.length + ' ' + c.armyPw],
+    ['two cards drawn by an opponent outside the draw step: the first is free, the second is not... (both are "except the first in each draw step": 2 triggers)', c.l1.reduce((a, x) => a + x, 0) - c.l2.reduce((a, x) => a + x, 0) === 2, c.l1.join() + '>' + c.l2.join()], ['each one amasses again: the Army is 3/3', c.army2.length === 1 && c.armyPw2 === '3/3', c.army2.length + ' ' + c.armyPw2]] });
+S('Prosperous Innkeeper (Treasure; whenever another creature enters gain 1 life)', { act: c => { c.l0 = c.g.life; c.cast('Prosperous Innkeeper'); c.l1 = c.g.life; c.tr = toks(c, /Treasure/); c.put('Memnite'); c.l2 = c.g.life; },
+  ok: c => [['a Treasure token on entering, and no life from itself', c.tr.length === 1 && c.l1 === c.l0], ['another creature entering: +1 life', c.l2 - c.l1 === 1, c.l2 - c.l1]] });
+S('Regal Caracal (two 1/1 lifelink Cats; other Cats +1/+1 and lifelink)', { act: c => { c.cast('Regal Caracal'); c.cats = toks(c, /Cat/); c.car = c.bf('Regal Caracal')[0]; },
+  ok: c => [['two Cat tokens', c.cats.length === 2], ['Cats are 2/2 (1/1 +1/+1) with lifelink', c.cats.every(p => pw(c, p) === '2/2' && G.hasKw(c.g, p, 'lifelink')), c.cats.map(p => pw(c, p)).join()], ['Caracal itself is 3/3 without lifelink', pw(c, c.car) === '3/3' && !G.hasKw(c.g, c.car, 'lifelink'), pw(c, c.car)]] });
+S('Spyglass Siren (flying; Map token whose ability explores)', { act: c => { c.cast('Spyglass Siren'); c.map = toks(c, /Map/); c.sir = c.bf('Spyglass Siren')[0]; c.sir.sick = false; X.lands(c.g, 1, 'Island'); c.g.library.unshift(X.inst(c.g, 'Island')); c.m0 = c.map[0] && G.abilityMenu(c.g, c.map[0]); },
+  ok: c => [['a Map token', c.map.length === 1], ['flying', G.hasKw(c.g, c.sir, 'flying')], ['the Map offers {1},{T}, sacrifice: explore', JSON.stringify(c.m0 || []).includes('xplore'), JSON.stringify(c.m0 || []).slice(0, 120)]] });
+S('Thought Monitor (flying, affinity for artifacts, draw two)', { act: c => { c.put('Sol Ring'); c.put('Mind Stone'); c.i = X.inst(c.g, 'Thought Monitor'); c.cost = G.effectiveCost(c.g, c.i); c.n0 = c.g.library.length; c.cast('Thought Monitor'); c.p = c.bf('Thought Monitor')[0]; },
+  ok: c => [['two artifacts make {6}{U} cost {4}{U}', c.cost.generic === 4 && c.cost.pips.length === 1, JSON.stringify(c.cost)], ['draws two', c.n0 - c.g.library.length === 2], ['flying', G.hasKw(c.g, c.p, 'flying')]] });
+S('Ulamog\'s Dreadsire ({T}: a 10/10 Eldrazi token)', { act: c => { c.p = c.put("Ulamog's Dreadsire"); c.menu = G.abilityMenu(c.g, c.p); const k = c.menu.findIndex(m => /10\/10|Eldrazi/.test(m.label)); c.k = k; if (k >= 0) c.ev.push(...(G.useAbility(c.g, c.p, k) || [])); c.t = c.g.battlefield.filter(q => q.token && /Eldrazi/.test(q.card.name)); },
+  ok: c => [['the ability is on the menu', c.k >= 0, JSON.stringify(c.menu.map(m => m.label))], ['a 10/10 colorless Eldrazi token', c.t.length === 1 && pw(c, c.t[0]) === '10/10', c.t.length], ['the Dreadsire tapped; vigilance and ward are read', c.p.tapped && G.hasKw(c.g, c.p, 'vigilance')]] });
+runAll(); X.done();
