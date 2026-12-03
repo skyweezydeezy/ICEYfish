@@ -2,7 +2,7 @@
 //   node tools/engine/oracle-probe.js --all-cards --report SHARD1.jsonl SHARD2.jsonl ... --md docs/coverage/PROBE-ALL.md --csv docs/coverage/probe-all-problems.csv
 const fs = require('fs');
 const arg = (a, k) => { const i = a.indexOf(k); return i < 0 ? null : a[i + 1]; };
-const WORST = ['HANG', 'ERROR', 'SILENT', 'PLAY-PERMISSION', 'NOOP', 'IGNORED', 'UNREAD', 'PARTIAL', 'PROBE-LIMIT', 'WAIT', 'COND', 'STATIC', 'MANA', 'EXECUTED(autopilot)', 'EXECUTED'];
+const WORST = ['HANG', 'ERROR', 'SILENT', 'PLAY-PERMISSION', 'NOOP', 'IGNORED', 'UNREAD', 'PARTIAL', 'PROBE-LIMIT', 'WAIT', 'COND', 'STATIC', 'MANA', 'EXECUTED(autopilot)', 'EXECUTED(scene)', 'EXECUTED'];
 const PROBLEM = ['HANG', 'ERROR', 'SILENT', 'PLAY-PERMISSION', 'NOOP', 'IGNORED', 'UNREAD', 'PARTIAL', 'PROBE-LIMIT'];          // a line that ran wrong, did nothing, is not read, or could not be probed
 const UNMEAS = ['WAIT', 'COND'];          // a trigger that waits for an event the probe never made: not judged
 // families: the rule a line needs, first match wins. Order matters (specific before general).
@@ -52,7 +52,7 @@ function report(a) {
     const cw = c.lines === 0 && !c.rows.length ? 'NO-LINES' : w;
     inc(cardV, cw);
     if (cw === 'NO-LINES') noLines++;
-    if (['EXECUTED', 'EXECUTED(autopilot)', 'STATIC', 'MANA'].includes(cw) && (c.counts.EXECUTED || 0) + (c.counts['EXECUTED(autopilot)'] || 0) > 0 && !(c.counts.WAIT || c.counts.COND)) allMeasured++;
+    if (['EXECUTED', 'EXECUTED(autopilot)', 'EXECUTED(scene)', 'STATIC', 'MANA'].includes(cw) && (c.counts.EXECUTED || 0) + (c.counts['EXECUTED(autopilot)'] || 0) + (c.counts['EXECUTED(scene)'] || 0) > 0 && !(c.counts.WAIT || c.counts.COND)) allMeasured++;
     if ((c.counts.EXECUTED || 0) > 0 && c.rows.every(r => !PROBLEM.includes(r.verdict) && !UNMEAS.includes(r.verdict))) zeroLineExec++;
     if (c.lines > 0 && (c.counts.EXECUTED || 0) === c.lines) strict++;
     const t = typeOf(c.type); byType[t] = byType[t] || {}; inc(byType[t], cw); inc(byType[t], 'total');

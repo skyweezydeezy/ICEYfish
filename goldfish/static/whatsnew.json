@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 333,
+      "lines": [
+        "Round 7 of card rules: Battles and Sieges (protector, defeat), Chaos Dragon and Pramikon attack limits; counterspells and removal reach every Pod opponent; abilities can be countered (Stifle-style) and lock effects stop a player; more cast-from-graveyard and exile permissions; sacrifice-X costs and targeting taxes; counters, energy and copy-token shapes; damage replacement order (Gisela); better phasing and copy effects.",
+        "Each card checked in Practice, goldfish, Duel (both seats and a seated person), Pod and play-a-friend where it asks a question."
+      ]
+    },
+    {
       "v": 332,
       "lines": [
         "Taught: Wash Away (#370). Its {U} mode now counters a spell cast from anywhere but a hand (the command zone, a graveyard, exile); cleaved, it counters any spell."
