@@ -28,8 +28,10 @@ const put = (g, n) => { const p = G.enterWithTriggers(g, inst(g, n), {}, []); p.
   check('Reluctant Role Model: survival, tapped: a +1/+1 counter', (r.counters || 0) === 1, r.counters); }
 { const k = by('Kykar, Zephyr Awakener').a.triggers.find(t => t.kinds.includes('cast')); const m = k && k.fx.find(f => f.type === 'modal');
   check("Kykar: the flicker mode is read", !!m && m.modes.length === 2 && m.modes.some(md => md.some(f => f.type === 'flickerOne')), m && m.modes.length); }
-{ const g = fresh(); put(g, 'Wall of Omens'); const h0 = g.hand.length; put(g, 'Mardu Siegebreaker');
-  check('Mardu Siegebreaker: Wall of Omens comes back (another card)', g.hand.length === h0 + 1 && g.battlefield.some(q => q.card.name === 'Wall of Omens'), g.hand.length - h0); }
+{ const g = fresh(); put(g, 'Wall of Omens'); const h0 = g.hand.length; const ms = put(g, 'Mardu Siegebreaker');          // FAM-1: exiled until Mardu Siegebreaker leaves (it used to come back at once)
+  check('Mardu Siegebreaker: Wall of Omens is exiled while it stays', !g.battlefield.some(q => q.card.name === 'Wall of Omens') && g.exile.some(i => i.card.name === 'Wall of Omens'), g.hand.length - h0);
+  const ev = []; G.leavePerm(g, ms, ev); G.flushLeaves(g, ev);
+  check('Mardu Siegebreaker: Wall of Omens comes back (another card) when it leaves', g.hand.length === h0 + 1 && g.battlefield.some(q => q.card.name === 'Wall of Omens'), g.hand.length - h0); }
 { const g = fresh(); const rr = put(g, 'Restless Ridgeline'); const d = put(g, 'Shivan Dragon'); [rr, d].forEach(q => { q.attacking = true; }); d.tapped = true; const p0 = G.powerOf(g, d);
   G.applyEffects(g, by('Restless Ridgeline').a.triggers.find(t => t.kinds.includes('attack')).fx, rr, [], null);
   check('Restless Ridgeline: another attacker gets +2/+0 and untaps', G.powerOf(g, d) === p0 + 2 && !d.tapped, G.powerOf(g, d) - p0); }

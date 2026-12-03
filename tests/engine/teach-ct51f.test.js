@@ -43,7 +43,7 @@ T('Sejiri Shelter: held in hand, it answers a spell aimed at my creature (protec
   check('Cut Down on my Elves is answered by Sejiri Shelter (Elves live, Shelter in the graveyard)', has(s.a, e) && s.a.graveyard.some(i => i.card.name === 'Sejiri Shelter // Sejiri Glacier'), names(s.a) + ' gy ' + s.a.graveyard.map(i => i.card.name).join());
 });
 T('lines found NOT built are no longer read as neutral: they read partial (honest) until a rule exists', () => {
-  for (const [n, re] of [['Song of the Dryads', /colorless Forest land/], ['Worldgorger Dragon', /exile all other permanents/]]) { // Ainok Strike Leader, Avatar Kyoshi and Aven Interrupter were built by WK-AC (tests/engine/wk-ac.test.js): they no longer read partial
+  for (const [n, re] of [['Song of the Dryads', /colorless Forest land/], ]) { // Ainok Strike Leader, Avatar Kyoshi and Aven Interrupter were built by WK-AC (tests/engine/wk-ac.test.js): they no longer read partial
     const r = by(n).a.coverage.find(v => re.test(v.text)); check(n + ': the line reads partial, not neutral', !!r && r.status === 'partial', r && r.status); }
 });
 X.done();
