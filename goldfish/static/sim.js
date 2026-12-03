@@ -594,7 +594,7 @@
       const n = ab.lessCounters * g.battlefield.reduce((s, q) => s + (!q.phased && isCreaturePerm(q) ? (q.counters || 0) : 0), 0);
       if (n) c = { generic: Math.max(0, c.generic - n), pips: c.pips, x: c.x };
     }
-    if (ab.powerUp && p.enteredTurn === g.turn) {          // Power-up: the cost is reduced by the creature's own mana cost if it entered this turn (Nick Fury: {W} less)
+    if (ab.powerUp && enteredThisTableTurn(g, p)) {          // Power-up: the cost is reduced by the creature's own mana cost if it entered this turn (Nick Fury: {W} less)
       const mc = p.card.a.cost || { generic: 0, pips: [] }, pips = c.pips.slice();
       for (const pp of (mc.pips || [])) { const at = pips.findIndex(x => x.join('/') === pp.join('/')); if (at >= 0) pips.splice(at, 1); }
       c = { generic: Math.max(0, c.generic - (mc.generic || 0)), pips, x: c.x };
@@ -7296,7 +7296,7 @@
   }
   const CTR_COL = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
   const ctrTypeOk = (p, f, g) => {          // Inti (T-145 go2): "target attacking creature"; LAND-1: a colour ("each green creature", "target colorless creature") and "that entered this turn" (Oran-Rief, Ruins of Oran-Rief)
-    if (f.enteredTurn && !(g && p.enteredTurn === g.turn)) return false;
+    if (f.enteredTurn && !(g && enteredThisTableTurn(g, p))) return false;          // FOLLOW-316: this table turn (activated on another player's turn too)
     const ts = (f.types || []).filter(w => !CTR_COL[w] && w !== 'colorless'), cs = (f.types || []).filter(w => CTR_COL[w] || w === 'colorless');
     if (cs.length && g) { const c = colorsOf(g, p.card); if (!cs.every(w => w === 'colorless' ? !c.length : c.includes(CTR_COL[w]))) return false; }
     return ts[0] === 'attacking' ? !!p.attacking : hasSubtype(p.card, ts);
@@ -7681,7 +7681,9 @@
     const fits = (fm, i, f) => { const m = new Map(fm); m.set(i, f); return !!run(m); };
     for (const i of pains) {
       const u = units[i], pm = u.pain, r0 = run(forces), role = r0 ? r0[order.indexOf(i)] : 'generic';
-      const fr = [...pm.free].filter(c => u.colors.has(c)), auto = role !== 'generic' && u.colors.has(role) ? role : (fr[0] || [...u.colors][0]);
+      const fr = [...pm.free].filter(c => u.colors.has(c));
+      let auto = role !== 'generic' && u.colors.has(role) ? role : (fr[0] || [...u.colors][0]);
+      if (pm.cols.has(auto) && fr.length && fits(forces, i, 'generic')) auto = fr[0];          // FOLLOW-316: payAssign keeps its first fit, which can put a pip here while another source could pay it: the painless colour pays the generic instead
       let pick = auto;
       if (g.ask && !g.dry && !g._noPayAsk) {
         const cs = [...new Set(fr.concat(COLORS.filter(c => u.colors.has(c))))];
@@ -8542,21 +8544,38 @@
   // In a pod a person chooses the opponent a triggered ability aims at ("target opponent", or "target player" when what it does is
   // done to an opponent: Bojuka Bog, the Desert lands' damage, a mill). The autopilot's pick is the player they are facing.
   const HOSTILE_FX = new Set(['lookHand', 'oppYard', 'millOpp', 'millTarget', 'oppDiscard', 'edict', 'chantCast']);
+  // FOLLOW-316: does the trigger name an opponent? 'opp' ("target opponent"), 'player' ("target player" done to an opponent), or null
   function trigOpp(g, trig) {
-    if (!g.ask || g.dry || g._oppWas || !g.match || !isPod(g) || !trig.fx || !trig.fx.length) return null;
+    if (g._oppWas || !g.opp || !trig.fx || !trig.fx.length) return null;
     const t = trig.text || '';
-    if (!(/\btarget opponent\b/i.test(t) || (/\btarget player\b/i.test(t) && trig.fx.some(f => HOSTILE_FX.has(f.type))))) return null;
-    const os = podAlive(g); if (os.length < 2 || !os.includes(g.opp)) return null;
-    return os;
+    return /\btarget opponent\b/i.test(t) ? 'opp' : /\btarget player\b/i.test(t) && trig.fx.some(f => HOSTILE_FX.has(f.type)) ? 'player' : null;
   }
+  // FOLLOW-316: the opponents a "target opponent" may name (CR 115.1, 702.11): alive, no hexproof (Leyline of Sanctity, Shalai), no protection from
+  // everything or from this player, Veil of Summer against a blue or black source. One list for the autopilot and the seated sheet.
+  function oppTargets(g, source) { return (isPod(g) ? podAlive(g) : g.opp ? [g.opp] : []).filter(o => !o.dead && !o.protAll && !hexOn(o) && !vosHexed(o, g, source) && o.protFrom !== g); }
+  // the autopilot's pick among them: the opponent it is facing when that one is legal, else the lowest-life legal opponent
+  function oppDefault(g, os) { return os.includes(g.opp) ? g.opp : os.slice().sort((x, y) => x.life - y.life)[0] || null; }
+  // a seated person in a pod chooses among the legal opponents (★ = the autopilot's pick); everyone else gets the autopilot's pick
+  function oppChoose(g, os, source, extra) { let o = oppDefault(g, os); if (g.ask && !g.dry && isPod(g) && os.length > 1 && !g._oppPicked && !g._oppWas) { const r = decide(g, Object.assign({ kind: 'player', options: os, def: o, source: source && source.card ? source : null }, extra || {})); if (r && os.includes(r)) o = r; } return o; }
   // CT48: "target opponent" in a pod: a person chooses which one (a 'player' question); fn runs with g.opp set to it, the autopilot keeps g.opp
   function onOpp(g, source, fn) {
-    if (g.ask && !g.dry && isPod(g)) { const os = podAlive(g); if (os.length > 1 && os.includes(g.opp)) { const o = decide(g, { kind: 'player', options: os, def: g.opp, source: source && source.card ? source : null }); if (o && o !== g.opp && os.includes(o)) { const o0 = g.opp; g.opp = o; try { return fn(); } finally { g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } } } }
+    if (!g.opp) return fn();
+    const os = oppTargets(g, source && source.card ? source : null); if (!os.length) return undefined;          // FOLLOW-316: no opponent can be targeted: nothing happens
+    const o = oppChoose(g, os, source);
+    if (o && o !== g.opp) { const o0 = g.opp; g.opp = o; try { return fn(); } finally { g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } }
     return fn();
   }
   function fireNow(g, trig, source, ev, subject, amount) {
-    const os = trigOpp(g, trig);
-    if (os) { const o = decide(g, { kind: 'player', options: os, def: g.opp, source: source && source.card ? source : null }); if (o && o !== g.opp) { const o0 = g.opp; g._oppWas = o0; g.opp = o; try { return fireNow0(g, trig, source, ev, subject, amount); } finally { g._oppWas = null; g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } } }
+    const k = trigOpp(g, trig);
+    if (k) {
+      const os = oppTargets(g, source && source.card ? source : null);
+      if (!os.length && k === 'opp') { if (!g.dry) ev.push({ type: 'note', text: `${source && source.card ? source.card.name + ': ' : ''}no opponent can be targeted`, source }); return; }          // FOLLOW-316 (CR 603.3d): no legal target, the ability is removed
+      const pk = g._oppPicked; g._oppPicked = false; const o = os.length ? oppChoose(g, os, source) : null; g._oppPicked = !!o;          // the target is chosen once, as the trigger goes on the stack: its effects don't ask again
+      try {
+        if (o && o !== g.opp) { const o0 = g.opp; g._oppWas = o0; g.opp = o; try { return fireNow0(g, trig, source, ev, subject, amount); } finally { g._oppWas = null; g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } }
+        return fireNow0(g, trig, source, ev, subject, amount);
+      } finally { g._oppPicked = pk; }
+    }
     return fireNow0(g, trig, source, ev, subject, amount);
   }
   function fireNow0(g, trig, source, ev, subject, amount) {
@@ -9605,7 +9624,7 @@
       else if (n === 'HALFCASTX') n = g.lastCast && g.lastCast.card.a.cost.x ? Math.floor(xOfInst(g.lastCast) / 2) : 0;          // Hydroid Krasis
       else if (n === 'LANDS') n = g.battlefield.filter(q => q.asLand).length;          // Stonefury
       else if (n === 'CREATURES') n = g.battlefield.filter(isCreaturePerm).length;          // Will of the Mardu
-      else if (n === 'GOBLINSIN') n = g.battlefield.filter(q => q.enteredTurn === g.turn && isCreaturePerm(q) && /\bGoblin\b/.test(q.card.type_line || '')).length;
+      else if (n === 'GOBLINSIN') n = g.battlefield.filter(q => enteredThisTableTurn(g, q) && isCreaturePerm(q) && /\bGoblin\b/.test(q.card.type_line || '')).length;
       else if (n === 'LKIPOWER') n = source ? Math.max(0, g.battlefield.includes(source) ? powerOf(g, source) : source.lastPower || 0) : 0;          // its power as it left the battlefield (Cyclops Superconductor)
       else if (n === 'SRCPOWER') n = source ? Math.max(0, powerOf(g, source)) : 0;          // Jacked Rabbit
       else if (n === 'GREATESTOTHERPOWER') n = Math.min(20, g.battlefield.filter(q => q !== source && isCreaturePerm(q)).reduce((m, q) => Math.max(m, powerOf(g, q)), 0));          // Prime Speaker Zegana
@@ -11941,7 +11960,7 @@
           const all = tuPool(g, 'tap', f.side || 'any', W).filter(x => !(f.other && x.q === source)).filter(x => !(f.defending && g.opp && x.o !== g && x.o !== g.opp)).filter(x => f.powerMax == null || powerOf(x.o, x.q) <= f.powerMax), groups = f.all ? [all.filter(x => x.o === g.opp && x.o !== g)] : f.perOpp ? otherPlayers(g).filter(o => !o.dead).map(o => all.filter(x => x.o === o)) : [all];
           const score = x => x.o === g ? -1 : (f.stun ? 2 + Math.max(0, threat(x.o, g, x.q)) / 4 - (x.q.tapped ? 2 : 0) : tuTapWorth(g, x.o, x.q));
           const taken = [];
-          if (f.all) { if (lockRec) break; let ko = g.opp; if (g.ask && isPod(g)) { const os = podAlive(g); if (os.length > 1) { const ch = decide(g, { kind: 'player', options: os, def: g.opp && os.includes(g.opp) ? g.opp : os[0], source: source && source.card ? source : null }); if (ch && os.includes(ch)) ko = ch; } }          // a person picks the target opponent in a pod (the autopilot keeps g.opp)
+          if (f.all) { if (lockRec) break; let ko = g.opp; if (g.opp) ko = oppChoose(g, oppTargets(g, source), source);          // FOLLOW-316: only an opponent that can be targeted (a person picks in a pod)          // a person picks the target opponent in a pod (the autopilot keeps g.opp)
             for (const q of ko ? ko.battlefield : []) if (!q.phased && (W !== 'nonland' || !q.asLand)) taken.push({ o: ko, q }); }          // CT47: "tap all nonland permanents target opponent controls" (Kiora Bests the Sea God): the opponent is the target, not each permanent
           else if (L) { for (const x of L.ts) { const o = holderOf(g, x.q); if (o && lockLegal(g, x.q, f) && !(f.other && x.q === source)) taken.push({ o, q: x.q }); else ev.push({ type: 'note', text: `${x.q.card.name} is no longer a legal target`, source }); } }
           else for (const pool of groups) {
@@ -12131,7 +12150,7 @@
           if (g.dry) break;
           const L = lockRec ? null : tgtLock(g, f); let o = g.opp;
           if (L) { o = L.pl; if (!o || o.dead) { ev.push({ type: 'note', text: 'The target player is no longer legal', source }); break; } }
-          else if (g.ask && isPod(g)) { const os = podAlive(g); if (os.length > 1 && os.includes(g.opp)) { const c = decide(g, { kind: 'player', options: os, def: g.opp, source: source && source.card ? source : null }); if (c && os.includes(c)) o = c; } }
+          else if (g.opp) { o = oppChoose(g, oppTargets(g, source), source); if (!o) { ev.push({ type: 'note', text: `${source && source.card ? source.card.name + ': ' : ''}no opponent can be targeted`, source }); break; } }          // FOLLOW-316: only a player that can be targeted
           if (lockRec) { lockRec.map.set(f, { ts: [], pl: o }); break; }
           const nm = source ? source.card.name + ': ' : '';
           if (!o) { const h = g.oppHand == null ? 7 : g.oppHand; if (h > 0) { g.oppHand = h - 1; ev.push({ type: 'note', text: nm + `the opponent discards a card (${g.oppHand} left)`, source }); } else damageOpp(g, f.n, ev, source, false, true); break; }
@@ -12151,7 +12170,7 @@
           if (g.dry) break;
           const L = lockRec ? null : tgtLock(g, f); let o = g.opp;
           if (L) { o = L.pl; if (!o || o.dead) { ev.push({ type: 'note', text: 'The target player is no longer legal', source }); break; } }
-          else if (g.ask && isPod(g)) { const os = podAlive(g); if (os.length > 1 && os.includes(g.opp)) { const c = decide(g, { kind: 'player', options: os, def: g.opp, source: source && source.card ? source : null }); if (c && os.includes(c)) o = c; } }
+          else if (g.opp) { o = oppChoose(g, oppTargets(g, source), source); if (!o) { ev.push({ type: 'note', text: `${source && source.card ? source.card.name + ': ' : ''}no opponent can be targeted`, source }); break; } }          // FOLLOW-316: only a player that can be targeted
           if (lockRec) { lockRec.map.set(f, { ts: [], pl: o }); break; }
           if (!o) { damageOpp(g, f.n, ev, source, false, true); break; }
           if (o === g.opp) damageOpp(g, f.n, ev, source, false, true); else { const o0 = g.opp; g.opp = o; try { damageOpp(g, f.n, ev, source, true, true); } finally { g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } }
@@ -13489,7 +13508,7 @@
           break;
         }
         case 'forgeCmdr': {                                                                                // T-139: Forge of Heroes: a +1/+1 counter on a commander that entered this turn (a loyalty counter on a planeswalker)
-          const c = g.battlefield.find(q => q.card.commander && q.enteredTurn === g.turn); if (!c) break;
+          const c = g.battlefield.find(q => q.card.commander && enteredThisTableTurn(g, q)); if (!c) break;
           if (isCreaturePerm(c)) addCounters(g, c, '+1/+1', 1, ev, source);
           if (c.card.a.isPlaneswalker) { c.loyalty = (c.loyalty || 0) + 1; touch(g); ev.push({ type: 'note', text: `${c.card.name} gets a loyalty counter`, source }); }
           break;
@@ -14177,7 +14196,7 @@
         case 'giveSelfToOpp': { if (g.dry || lockRec || !source || !g.battlefield.includes(source)) break; if (g.opp) stealPermToOpp(g, source); ev.push({ type: 'note', text: `${source.card.name}: an opponent gains control of it`, source }); break; }          // deckverify-0: Wishclaw Talisman
         case 'oppMayDraw': {          // deckverify-0: Tataru Taru: target opponent may draw a card (a person in a pod chooses which; that opponent answers for themselves, the autopilot always draws)
           if (g.dry || lockRec) break;
-          let o = g.opp; if (g.ask && isPod(g)) { const os = podAlive(g); if (os.length > 1 && os.includes(g.opp)) { const c = decide(g, { kind: 'player', options: os, def: g.opp, source: source && source.card ? source : null }); if (c && os.includes(c)) o = c; } }
+          let o = g.opp; if (g.opp) o = oppChoose(g, oppTargets(g, source), source);          // FOLLOW-316: only an opponent that can be targeted
           if (!o || o.dead) break;
           if (askUse(o, 'Draw a card', source && source.card ? source.card.name : 'Draw a card', source, null)) draw(o, 1, ev);
           break;
@@ -15392,9 +15411,9 @@
       olRun(g, { card: inst.card }, 'When you cast ~, counter it unless you sacrifice a land.', ev, () => { ev.push({ type: 'note', text: `${inst.card.name}: sacrificed ${land.card.name}` }); sacPerm(g, land, ev); flushLeaves(g, ev); });
     }
     g._castOpen = castWin;
-    if (g.ask && !g.dry && a.isInstantSorcery && isPod(g) && !g._oppWas && (/\btarget opponent\b/i.test(inst.card.oracle_text || '') || (/\btarget player\b/i.test(inst.card.oracle_text || '') && (a.spellFx || []).some(f => HOSTILE_FX.has(f.type))))) {          // or "target player" when it is done to an opponent (Traumatize)          // in a pod a person chooses the opponent ("target opponent")
-      const os = podAlive(g);
-      if (os.length > 1 && os.includes(g.opp)) { const o = decide(g, { kind: 'player', options: os, def: g.opp, source: { card: inst.card } }); if (o && o !== g.opp) { g._oppWas = g.opp; g.opp = o; } }
+    if (!g.dry && a.isInstantSorcery && g.opp && !g._oppWas && (/\btarget opponent\b/i.test(inst.card.oracle_text || '') || (/\btarget player\b/i.test(inst.card.oracle_text || '') && (a.spellFx || []).some(f => HOSTILE_FX.has(f.type))))) {          // or "target player" when it is done to an opponent (Traumatize)          // in a pod a person chooses the opponent ("target opponent")
+      const os = oppTargets(g, { card: inst.card });          // FOLLOW-316: only the opponents it can target; the autopilot too moves off a hexproof one
+      if (os.length) { const o = oppChoose(g, os, { card: inst.card }); if (o && o !== g.opp) { g._oppWas = g.opp; g.opp = o; } }
     }
     g._striveTargets = inst.card.a.strive ? (inst.striveTargets || []) : null;
     { g._onlyBlack = inst._blackOnly === true; let lk; try { lk = lockTargets(g, inst, ev); } finally { g._onlyBlack = false; inst._blackOnly = null; } g._castOpen = null; if (lk) PENDING.set(inst, lk);          // T-072: targets are chosen as the spell is cast, before anyone can respond
@@ -18394,7 +18413,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'metalNeed') return !g.dry && g.battlefield.some(q => q.card.a.metalMana) && g.battlefield.filter(q => artOn(g, q)).length === 2 && g.battlefield.some(q => !artOn(g, q));          // Liquimetal: the third artifact for metalcraft
     if (ab.gate === 'yardBottomWorth') return !g.dry && g.library.length <= 8 && g.graveyard.length > 0;          // Barkform Harvester: only to keep from decking
     if (ab.gate === 'abstergoWorth') { if (g.dry) return false; const t = gyTarget(g, { filter: 'historic' }, null); return !!t && !g.graveyard.some(i => i !== t && !i.card.commander && reanimateValue(g, i) >= 4); }          // Abstergo Entertainment: a historic card worth {3}, and nothing else of yours in the graveyard worth keeping
-    if (ab.gate === 'forgeCmdr') return g.battlefield.some(q => q.card.commander && q.enteredTurn === g.turn && (isCreaturePerm(q) || q.card.a.isPlaneswalker));          // T-139: Forge of Heroes
+    if (ab.gate === 'forgeCmdr') return g.battlefield.some(q => q.card.commander && enteredThisTableTurn(g, q) && (isCreaturePerm(q) || q.card.a.isPlaneswalker));          // T-139: Forge of Heroes
     if (ab.gate === 'hasteSick') return !g.dry && !g.combatDone && g.activeTurn !== false && g.battlefield.filter(q => isCreaturePerm(q) && q.sick && !hasKw(g, q, 'haste') && !q.tapped).reduce((t, q) => t + Math.max(0, powerOf(g, q)), 0) >= 3;          // Goro-Goro: before combat, for creatures that came this turn
     if (ab.gate === 'yardWant') { if (g.dry) return false; const f = ab.fx[0], w = f.what === 'creature' ? i => i.card.a.isCreature : i => i.card.a.isPermanent || i.card.a.isLand; return otherPlayers(g).some(o => o.graveyard.some(w)) || g.graveyard.some(i => w(i) && !i.card.commander && reanimateValue(g, i) < 3 && !i.card.a.yardActivate && !i.card.a.landfallReturn); }          // Lion Sash, General's Enforcer: only for a card that pays off
     if (ab.gate === 'voidPlay') { if (g.dry || g.activeTurn === false) return false; const c = voidPick(g); return !!c && (c.card.a.mv || 0) >= 3 && (c.card.a.isPermanent || c.card.a.isInstantSorcery);          // WK-DG Dauthi Voidwalker: only for a card worth more than the Walker
@@ -18672,7 +18691,8 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.gate && !abilityGate(g, p, ab)) continue;
         if (ab.autoGate && !abilityGate(g, p, { gate: ab.autoGate })) continue;
         if (ab.only && actOnlyWhy(g, p, ab)) continue;          // T-139: "Activate only ..."
-        if (ab.untapSelf && !p.tapped) continue;          // {Q}: untap this creature as a cost (Knacksaw Clique)          // only when the autopilot has a reason (a person decides for themselves)
+        if (ab.fx.some(f => f.type === 'counters' && f.enteredTurn) && !g.battlefield.some(q => isCreaturePerm(q) && ab.fx.every(f => f.type !== 'counters' || !f.enteredTurn || ctrTypeOk(q, f, g)))) continue;          // FOLLOW-316: Ruins of Oran-Rief, Oran-Rief: not without a creature that entered this table turn
+        if (ab.untapSelf && !p.tapped) continue;         // {Q}: untap this creature as a cost (Knacksaw Clique)          // only when the autopilot has a reason (a person decides for themselves)
         if (ab.tap && (p.tapped || (p.sick && isCreaturePerm(p) && !hasKw(g, p, 'haste')))) continue;
         if (ab.tap && !g.combatDone && !g.dry && isCreaturePerm(p) && countedTokens(ab) && !(hasKw(g, p, 'haste') && !(p.card.a.kw && p.card.a.kw.has('haste')))) { p.holdTap = g.turn; continue; }          // Krenko: tap after combat, when the turn's Goblins are in (before it, only if they get haste and can attack)
         if (ab.tap) p.tapped = true;                                                                       // {T} is part of the cost: its own mana cannot pay for it
