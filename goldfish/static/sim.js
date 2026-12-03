@@ -1835,6 +1835,8 @@
         if (/^when you draw your third card in a turn, return (?:~|this card) from your graveyard to the battlefield tapped\.?$/i.test(line)) { (a.yardTrig = a.yardTrig || []).push({ kind: 'draw3', spell: null, tribe: null, life: 0, cost: null, costText: '', may: false, dest: 'bf', tapped: true }); rec.status = 'ok'; continue; }          // FAM-2R3: Sneaky Snacker
         if (/^whenever a gate you control enters, you may put (?:~|this card) from your graveyard on top of your library\.?$/i.test(line)) { (a.yardTrig = a.yardTrig || []).push({ kind: 'enter', spell: null, tribe: 'gate', life: 0, cost: null, costText: '', may: true, dest: 'top', tapped: false }); rec.status = 'ok'; continue; }          // FAM-2R3: Gate Colossus
         if (/^at the beginning of your end step, if you gained life this turn, you may cast (?:~|this creature|this card) from your graveyard\.?$/i.test(line)) { (a.yardTrig = a.yardTrig || []).push({ kind: 'end', spell: null, tribe: null, life: 1, cost: null, costText: '', may: true, dest: 'cast', tapped: false }); rec.status = 'ok'; continue; }          // FAM-2R3: Sproutback Trudge (cast it, paying its cost: castFromYardNow asks)
+        if (/^at the beginning of each end step, if you cycled (two|three) or more cards this turn, return (?:~|this card) from your graveyard to your hand\.?$/i.test(line)) { (a.yardTrig = a.yardTrig || []).push({ kind: 'endEach', spell: null, tribe: null, life: 0, cyc: /^at the beginning of each end step, if you cycled three/i.test(line) ? 3 : 2, cost: null, costText: '', may: false, dest: 'hand', tapped: false }); rec.status = 'ok'; continue; }          // R4-02: Spellpyre Phoenix (g.cycledN, every player's end step)
+        { const lm = line.match(/^whenever a land card is put into a graveyard from anywhere, you may pay ((?:\{[^}]+\})+)\. if you do, return (?:~|this card) from your graveyard to your hand\.?$/i); if (lm) { (a.yardTrig = a.yardTrig || []).push({ kind: 'landYard', spell: null, tribe: null, life: 0, cost: parseCost(lm[1]), costText: lm[1], may: true, dest: 'hand', tapped: false }); rec.status = 'ok'; continue; } }          // R4-02: Centaur Vinecrasher (any player's graveyard: mills, discards, deaths)
         if (/^whenever you cast a dragon creature spell from your graveyard, it gains "when ~ dies, exile it\."$/i.test(line)) { rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Rivaz of the Claw (the Dragon is not exiled when it dies)
         if (/^[−-]10: you get an emblem with "you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant\."$/i.test(line)) { a.pwAbilities.push({ cost: -10, x: false, fx: [{ type: 'pwAnyTurnEmblem' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Teferi, Temporal Archmage -10 (NL-ST): the emblem lets every planeswalker you control activate on any player's turn
         if (/^\{3\}\{g\}\{g\}: monstrosity x, where x is the number of counters among creatures you control\.?$/i.test(line)) { a.monstrosity = { cost: parseCost('{3}{G}{G}'), n: 'COUNTERS' }; rec.status = 'ok'; continue; }          // Maester Seymour
@@ -4151,7 +4153,7 @@
       if (/^~ deals five times x damage to each of up to x targets/i.test(line)) { a.spellFx.push({ type: 'damage', n: 'X5' }); rec.status = 'ok'; continue; }          // Crackle with Power
       if (/^whenever ~ attacks, double the number of \+1\/\+1 counters on each creature you control/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'doubleAllCounters' }], text: raw }); rec.status = 'ok'; continue; }          // Kalonian Hydra
       if (/^when ~ enters, return target land card from your graveyard to the battlefield/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'returnLands', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Titania, Protector of Argoth
-      { const ly = line.match(/^whenever (?:a land you control is put into a graveyard from the battlefield|one or more land cards are put into your graveyard from anywhere), (.*)$/i); if (ly) { const r = parseEffects(ly[1]); if (r.fx.length) { a.triggers.push({ kinds: ['landToYard'], fx: r.fx, anywhere: /from anywhere/i.test(line), text: raw }); rec.status = 'ok'; continue; } } }          // Titania, The Gitrog Monster
+      { const ly = line.match(/^whenever (?:a land you control is put into a graveyard from the battlefield|one or more land cards are put into your graveyard from anywhere), (.*)$/i); if (ly) { const r = parseEffects(ly[1]); if (r.fx.length) { a.triggers.push({ kinds: ['landToYard'], fx: r.fx, anywhere: /from anywhere/i.test(line), oneOrMore: /one or more/i.test(line), text: raw }); rec.status = 'ok'; continue; } } }          // Titania, The Gitrog Monster
       { const kt = line.match(/^whenever one or more tokens you control enter, (.*?)(\. this ability triggers only once each turn)?\.?$/i); if (kt) { const r = parseEffects(kt[1]); if (r.fx.length) { a.triggers.push({ kinds: ['tokenEnter'], fx: r.fx, perTurn: !!kt[2], perBatch: !kt[2], text: raw }); rec.status = 'ok'; continue; } } }          // Kambal, Profiteering Mayor
       // ---- Teach #240 / #242 (CT21)
       if (/^when you cast ~, up to two target players each manifest two cards from their hands\. for each card manifested this way, you draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['selfcast'], fx: [{ type: 'manifest', from: 'hand', n: 2, draw: true }], text: raw }); rec.status = 'ok'; continue; }          // Kozilek, the Broken Reality: you are the only target (the other player would draw too)
@@ -7147,6 +7149,7 @@
         if (kind === 'cast') { const sc = subj && subj.card; if (!sc) continue; const ok = t.spell === 'commander' ? !!sc.commander : t.spell === 'cascade' ? !!(sc.a.kw && sc.a.kw.has('cascade')) || /\bcascade\b/i.test(sc.oracle_text || '') : t.spell === 'creature' ? sc.a.isCreature : t.spell === 'planeswalker' ? sc.a.isPlaneswalker : true; if (!ok) continue; }
         if (kind === 'enter' && !(subj && subj.card && matchesFilter(subj.card, t.tribe))) continue;
         if (kind === 'end' && (g.lifeGainedThisTurn || 0) < t.life) continue;
+        if (kind === 'endEach' && (g.cycledN || 0) < t.cyc) continue;          // R4-02: Spellpyre Phoenix
         if (t.dest === 'bf' && entryBlocked(g, i.card, 'gy')) continue;
         if (t.dest === 'cast') { castFromYardNow(g, i, ev, i); continue; }          // FAM-2R3: Sproutback Trudge (it asks a person; the cost is paid as a spell)
         if (t.cost) { if (!canPay(t.cost, allUnits(g))) continue; if (g.ask && !askUse(g, `pay ${t.costText} to return ${i.card.name} from your graveyard to ${t.dest === 'hand' ? 'your hand' : 'the battlefield'}`, i.card.name, null, null)) continue; pay(g, t.cost); }
@@ -7158,6 +7161,13 @@
       }
     }
   }
+  // ---- R4-02: cards cycled this turn, and a land card put into ANY graveyard from anywhere
+  // g.cycledN: how many cards this player cycled this turn (landcycling and typecycling too); reset for every player as any turn begins. Fed by r402Cycled at every place that cycles.
+  // "one or more land cards" triggers fire once for a whole mill / wheel / hand discard: the batch remembers which permanents already fired
+  function r402Batch(g, fn) { const prev = g._lyBatch; g._lyBatch = new Set(); try { return fn(); } finally { g._lyBatch = prev; } }
+  function r402Cycled(g) { g.cycledN = (g.cycledN || 0) + 1; }
+  // a land card went into a graveyard (any player's): the "whenever a land card is put into a graveyard from anywhere" cards that wait IN a graveyard (Centaur Vinecrasher), for every player at the table
+  function r402LandAny(g, ev) { if (g.dry) return; for (const h of [g].concat(otherPlayers(g))) if (h.graveyard.some(i => i.card.a.yardTrig)) yardTrig(h, 'landYard', null, ev || []); }
   // FAM-2R3: "{cost}[, sacrifice N <what> | tap an untapped <what> you control]: Return / Put ~ from your graveyard to your hand / to the battlefield [tapped] / on top of your library[. Activate only during your upkeep.]"
   // (The Sound of Drums, Clattering Augur, Sanitarium Skeleton, Eldrazi Ravager, Otharri, Sephiroth, Fallen Hero, Champion of Stray Souls, Eternal Dragon). Read only for a line no other rule took
   // (the post-pass in analyze); one descriptor a.yardBack, one payer / resolver famYbUse for the autopilot and a person's menu alike.
@@ -7610,7 +7620,7 @@
   }
   // Madness: a card discarded can be cast for its madness cost instead of staying in the graveyard
   // "whenever a land is put into your graveyard": The Gitrog Monster (from anywhere), Titania (from the battlefield)
-  function landToYard(g, ev, fromBf) { if (g.dry) return; for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('landToYard') && (fromBf || t.anywhere)) fire(g, t, q, ev, null); }
+  function landToYard(g, ev, fromBf) { if (g.dry) return; r402LandAny(g, ev); for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('landToYard') && (fromBf || t.anywhere) && !(t.oneOrMore && g._lyBatch && (g._lyBatch.has(q) || !g._lyBatch.add(q)))) fire(g, t, q, ev, null); }
   // "whenever you sacrifice an artifact / a permanent" (Crime Novelist, Mayhem Devil): fired for Treasures, Clues and sacrifice outlets
   function artYard(g, p, ev) { if (g.dry || p._artYard || !artOn(g, p)) return; p._artYard = true;
     if (p.card.a.yardDraw && g.library.length) draw(g, p.card.a.yardDraw, ev || []);          // Chromatic Star
@@ -8854,14 +8864,14 @@
       g.foretellTurn = g.turn; g.hand.splice(g.hand.indexOf(c), 1); c.foretoldTurn = g.turn; g.exile.push(c); ev.push({ type: 'note', text: 'Foretold a card (exiled face down)' }); return true;
     }
     for (const c of g.hand.slice()) { const cf = c.card.a.cycleFx; if (!cf || !g.opp || massValue(g, cf.fx[0]) < 6 || !canPay(cf.cost, units()) || pay(g, cf.cost) == null) continue;          // Dismantling Wave cycled: destroy all artifacts and enchantments
-      g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); stackRun(g, c, 'Cycling: Draw a card. (Dismantling Wave: destroy all artifacts and enchantments.)', ev, e => { draw(g, 1, e); applyEffects(g, cf.fx, null, e, null); }); ev.push({ type: 'note', text: `Cycled ${c.card.name}` }); return true; }
+      g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); r402Cycled(g); stackRun(g, c, 'Cycling: Draw a card. (Dismantling Wave: destroy all artifacts and enchantments.)', ev, e => { draw(g, 1, e); applyEffects(g, cf.fx, null, e, null); }); ev.push({ type: 'note', text: `Cycled ${c.card.name}` }); return true; }
     for (const c of g.hand.slice()) { const cy = c.card.a.cycleWipe; if (!cy || !landWipeWorth(g, { what: 'all' }) || !canPay(cy, units()) || pay(g, cy) == null) continue;          // Decree of Annihilation cycled: destroy all lands
-      g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); stackRun(g, c, 'Cycling: Draw a card. Destroy all lands.', ev, e => { draw(g, 1, e); applyEffects(g, [{ type: 'landWipe', what: 'all', how: 'destroy' }], null, e, null); }); ev.push({ type: 'note', text: `Cycled ${c.card.name}: destroy all lands` }); return true; }
+      g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); r402Cycled(g); stackRun(g, c, 'Cycling: Draw a card. Destroy all lands.', ev, e => { draw(g, 1, e); applyEffects(g, [{ type: 'landWipe', what: 'all', how: 'destroy' }], null, e, null); }); ev.push({ type: 'note', text: `Cycled ${c.card.name}: destroy all lands` }); return true; }
     for (const c of g.hand.slice()) {                                                                         // Shark Typhoon: cycled for {X}{1}{U} when it cannot be cast: a card and an X/X flying Shark
       if (!c.card.a.cycleShark || canPay(effectiveCost(g, c), units())) continue;
       const X = units().length - 2;
       if (X < 3 || !g.library.length || pay(g, { generic: X + 1, pips: [['U']], x: 0 }) == null) continue;
-      g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); stackRun(g, c, 'Cycling {X}{1}{U}: Draw a card. Create an X/X blue Shark creature token with flying.', ev, e => { draw(g, 1, e);
+      g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); r402Cycled(g); stackRun(g, c, 'Cycling {X}{1}{U}: Draw a card. Create an X/X blue Shark creature token with flying.', ev, e => { draw(g, 1, e);
       createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: X, t: X, colors: ['U'], subtypes: ['Shark'], keywords: ['flying'], artifact: false, name: 'Shark' }, 1, e, null); }, null, X);
       ev.push({ type: 'note', text: `Cycled ${c.card.name} with X = ${X}: a ${X}/${X} flying Shark` }); return true;
     }
@@ -12088,7 +12098,7 @@
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you sacrifice ${mine.length} land${mine.length === 1 ? '' : 's'}: ${mine.map(q => q.card.name).join(', ')}`, source });
           for (const q of mine) { sacEvent(g, q, ev); leavePerm(g, q, ev); } flushLeaves(g, ev);
           applyEffects(g, [{ type: 'ramp', bf: mine.length, hand: 0, tapped: true, basicOnly: false }], source, ev, null); break; }
-        case 'discardHand': { g.discardBatch = (g.discardBatchN = (g.discardBatchN || 0) + 1); try { for (const c of g.hand.splice(0)) { g.graveyard.push(c); yardIn(g, ev, c, false); madness(g, c, ev); } } finally { g.discardBatch = null; } break; }
+        case 'discardHand': { g.discardBatch = (g.discardBatchN = (g.discardBatchN || 0) + 1); try { r402Batch(g, () => { for (const c of g.hand.splice(0)) { g.graveyard.push(c); yardIn(g, ev, c, false); madness(g, c, ev); } }); } finally { g.discardBatch = null; } break; }
         case 'tempCreatureMana': if (f.keep && source) { source.grantsCreatureMana = new Set(f.cols); touch(g); break; } g.tempCreatureMana = g.turn + 1; touch(g); break;          // (keep: the Saga's own ability, for as long as it is on the battlefield)
         case 'putFromHand': for (let k = 0; k < (f.n || 1); k++) { const mvCap = f.maxMvX ? (g.xValue === 0 ? 0 : g.xValue || 1) : f.maxMv; const ok = c => !c.card.commander && !entryBlocked(g, c.card, 'other') && (c.card.a.mv || 0) <= mvCap && (!f.vial || (c.card.a.mv || 0) === ((source && source.other && source.other.charge) || 0)) && (f.anyPerm ? c.card.a.isPermanent : f.kind === 'planeswalker' ? c.card.a.isPlaneswalker : f.kind === 'artifact' ? c.card.a.isArtifact : f.kind === 'creature' ? c.card.a.isCreature : f.kind === 'spacecraft' ? /Spacecraft/.test(c.card.type_line || '') : (c.card.a.isPermanent && !c.card.a.saga && !c.card.a.isLand)); const cl = g.hand.filter(c => ok(c) && (!f.filter || matchesFilter(c.card, f.filter))).sort((x, y) => (y.card.a.mv - x.card.a.mv) || ((x.card.a.isLand ? 1 : 0) - (y.card.a.isLand ? 1 : 0))); let c = cl[0]; if ((f.vial || f.anyPerm) && g.ask && !g.dry && cl.length) c = decide(g, { kind: 'target', what: f.anyPerm ? 'putPerm' : 'lookBf', options: cl, def: cl[0], optional: true, source }) || null; if (!c) break; g.hand.splice(g.hand.indexOf(c), 1); const pp = enterWithTriggers(g, c, f.tapped ? { tapped: true } : {}, ev); ev.push({ type: 'note', text: `${c.card.name} is put onto the battlefield`, source }); } break;
         case 'damageEachCreature': { const mine = g.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g, q) <= n), theirs = g.opp ? g.opp.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g.opp, q) <= n) : []; theirs.forEach(q => leavePerm(g.opp, q, ev)); mine.forEach(q => leavePerm(g, q, ev)); if (g.opp) flushLeaves(g.opp, ev); flushLeaves(g, ev); break; }
@@ -15018,6 +15028,7 @@
   function milledEvent(owner, cards, ev) {
     if (!cards.length || owner.dry) return;
     if (tableHas(owner, 'tc2Grolnok') && owner.battlefield.some(q => q.card.a.tc2Grolnok && !q.phased)) for (const c of cards) if (c.card.a.isPermanent && owner.graveyard.includes(c)) { owner.graveyard.splice(owner.graveyard.indexOf(c), 1); c.exCtr = 'croak'; owner.exile.push(c); (ev || []).push({ type: 'note', text: `Grolnok: ${c.card.name} is exiled with a croak counter`, source: null }); }          // Grolnok, the Omnivore
+    if (!cards._landFired) r402Batch(owner, () => { for (const c of cards) if (c.card.a.isLand && owner.graveyard.includes(c)) landToYard(owner, ev, false); });          // R4-02: a land card milled is put into a graveyard from anywhere
     const nl = cards.filter(c => !c.card.a.isLand).length, cr = cards.filter(c => c.card.a.isCreature).length;
     for (const h of [owner].concat(otherPlayers(owner))) { if (!tableHas(h, 'milledTrig')) continue; for (const q of h.battlefield.slice()) {
       if (!q.card.a.milledTrig) continue;
@@ -15048,6 +15059,7 @@
     const nl = cs.filter(c => !c.card.a.isLand).length;
     ev.push({ type: 'note', text: `Rad counters: mills ${cs.length}${nl ? `, ${nl} nonland: lose ${nl} life and ${nl} rad counter${nl > 1 ? 's' : ''}` : ''}`, source: null });
     for (const c of cs) yardIn(g, ev, c, false);
+    cs._landFired = true;          // R4-02: yardIn above already told the land watchers
     if (nl) { g.rad = Math.max(0, g.rad - nl); g.life -= nl; checkDeath(g, ev); }
     milledEvent(g, cs, ev); libYardEvent(g, cs, ev);
   }
@@ -15981,7 +15993,7 @@
     const pool = cycleLands(g, cy);
     let land = pool[0] || null;
     if (g.ask && !g.dry && pool.length) land = decide(g, { kind: 'search', options: pool, def: land, optional: true, f: { dest: 'hand', land: tc.type === 'land' ? (tc.basic ? 'basic' : 'land') : [CYCLE_TYPE[tc.type]] }, source: cy });
-    pay(g, tc.cost); g.hand.splice(g.hand.indexOf(cy), 1); g.graveyard.push(cy);
+    pay(g, tc.cost); g.hand.splice(g.hand.indexOf(cy), 1); g.graveyard.push(cy); r402Cycled(g);
     if (land) { g.library.splice(g.library.indexOf(land), 1); g.hand.push(land); }
     shuffle(g.library, g.rnd);
     ev.push({ type: 'note', text: land ? `${cy.card.name} is cycled for ${land.card.name}` : `${cy.card.name} is cycled: no land found`, source: cy });
@@ -17576,7 +17588,7 @@ g.actSeq = (g.actSeq || 0) + 1;
           pay(g, ch.cost); g.hand.splice(g.hand.indexOf(p), 1); g.graveyard.push(p); ev.push({ type: 'note', text: `Channel: discarded ${p.card.name}` }); resolveAs(ev, `Channel: ${p.card.name}`, e => applyEffects(g, ch.fx, null, e, null)); });
         const cm = (p.card.oracle_text || '').match(/^cycling ((?:\{[^}]+\})+)/im);
         if (cm && !a.typecycle) { const c = parseCost(cm[1]); add('Cycling: discard it and draw a card', c, canPay(c, allUnits(g)) ? null : 'not enough mana', ev => {
-          pay(g, c); g.hand.splice(g.hand.indexOf(p), 1); g.graveyard.push(p); ev.push({ type: 'note', text: `${p.card.name} is cycled` });
+          pay(g, c); g.hand.splice(g.hand.indexOf(p), 1); g.graveyard.push(p); r402Cycled(g); ev.push({ type: 'note', text: `${p.card.name} is cycled` });
           resolveAs(ev, `Cycling: ${p.card.name}`, e => { if (a.cycleFx) applyEffects(g, a.cycleFx.fx, null, e, null); draw(g, 1, e); });
         }); }
         return out;
@@ -19706,13 +19718,13 @@ g.actSeq = (g.actSeq || 0) + 1;
     const n = f.n === 'max' ? Math.max(mine.length, theirs) : f.n === 'own' ? Math.max(0, mine.length - mn) : f.n, tn = f.n === 'own' ? theirs : n;          // Molten Psyche: each player draws as many as they shuffled away
     g.hand = [];
     if (f.shuffle) { g.library.push(...mine, ...(f.handOnly ? [] : g.graveyard.splice(0))); shuffle(g.library, g.rnd); }
-    else { g.graveyard.push(...mine); if (!g.dry && mine.length) { g.discardBatch = (g.discardBatchN = (g.discardBatchN || 0) + 1); try { mine.forEach(c => madness(g, c, ev)); } finally { g.discardBatch = null; } } }          // a wheel discard
+    else { g.graveyard.push(...mine); if (!g.dry) r402Batch(g, () => mine.forEach(c => { if (c.card.a.isLand) landToYard(g, ev, false); })); if (!g.dry && mine.length) { g.discardBatch = (g.discardBatchN = (g.discardBatchN || 0) + 1); try { mine.forEach(c => madness(g, c, ev)); } finally { g.discardBatch = null; } } }          // a wheel discard
     draw(g, n, ev);
     if (ops.length) {
       for (const o of ops) {
         const oh = o.hand.splice(0);
         if (f.shuffle) { o.library.push(...oh, ...(f.handOnly ? [] : o.graveyard.splice(0))); shuffle(o.library, o.rnd); }
-        else { o.graveyard.push(...oh); if (!g.dry && oh.length) { o.discardBatch = (o.discardBatchN = (o.discardBatchN || 0) + 1); try { oh.forEach(c => discardNoticed(o, c, ev)); } finally { o.discardBatch = null; } } }
+        else { o.graveyard.push(...oh); if (!g.dry) r402Batch(o, () => oh.forEach(c => { if (c.card.a.isLand) landToYard(o, ev, false); })); if (!g.dry && oh.length) { o.discardBatch = (o.discardBatchN = (o.discardBatchN || 0) + 1); try { oh.forEach(c => discardNoticed(o, c, ev)); } finally { o.discardBatch = null; } } }
         draw(o, f.n === 'own' ? Math.max(0, oh.length - mn) : n, ev);
       }
     } else {
@@ -19909,6 +19921,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const o of [g].concat(otherPlayers(g))) for (const q of o.battlefield) if ((q.dunMod && q.dunMod.by === g) || (q.dunNoAtk && q.dunNoAtk.by === g)) { q.dunMod = null; q.dunNoAtk = null; touch(o); }          // ENG-DUNGEON: Fungi Cavern, Twisted Caverns last until your next turn
     trackLife(g); trackYard(g);          // rules batch 77/82: a restored game gets the life and graveyard tracking now
     for (const o of otherPlayers(g)) for (const q of o.battlefield) if (q.baseTimed && q.baseTimed.by === g) { q.baseTimed = null; touch(o); }          // T-139 part 3: Will Kenrith's +2 lasts until your next turn
+    for (const x of [g].concat(otherPlayers(g))) x.cycledN = 0;          // R4-02: cards cycled this turn
     g.turn++; g.turnStartLife = g.life;          // Children of Korlis: the life lost this turn is what was there at the start, plus what was gained, minus what is left
     g.activeTurn = true; for (const o of otherPlayers(g)) o.activeTurn = false;          // whose turn it is ("during your turn")
     if (!g.dry && layersOn(g) && tableHas(g, 'statics.bello')) starfieldSync(g);          // Bello: its permanents are creatures during its controller's turn only
@@ -20499,10 +20512,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     sacOutlets(g, ev);
     seerScry(g, ev);
     if (!g.dry) for (const i of g.hand.filter(x => x.card.a.selfCycle)) { const sc = i.card.a.selfCycle; if (canPay(effectiveCost(g, i), allUnits(g)) || !canPay(sc.cost, allUnits(g)) || pay(g, sc.cost) == null) continue;          // cycling (Magmakin Artillerist): a card, and 1 damage
-      g.hand.splice(g.hand.indexOf(i), 1); g.graveyard.push(i); madness(g, i, ev); draw(g, 1, ev); damageOpp(g, sc.dmg, ev, null); ev.push({ type: 'note', text: `${i.card.name} cycled`, source: null }); }
+      g.hand.splice(g.hand.indexOf(i), 1); g.graveyard.push(i); r402Cycled(g); madness(g, i, ev); draw(g, 1, ev); damageOpp(g, sc.dmg, ev, null); ev.push({ type: 'note', text: `${i.card.name} cycled`, source: null }); }
     if (!g.dry) for (const i of g.hand.filter(x => x.card.a.creatureCycle)) { const cc = i.card.a.creatureCycle; if (g.opp && g.opp.battlefield.some(q => isCreaturePerm(q) && threat(g.opp, g, q) >= 4)) continue;          // wizardcycling: the card for a Wizard
       if (i.card.a.isLand && ((g.battlefield.filter(q => q.asLand).length < 5 && !g.hand.some(h => h !== i && h.card.a.isLand)) || !g.library.some(c => matchesFilter(c.card, cc.type)))) continue;          // Hobbit Hole: a land is kept as a land drop while lands are short, and not cycled for nothing
-      if (canPay(cc.cost, allUnits(g)) && pay(g, cc.cost) != null) { g.hand.splice(g.hand.indexOf(i), 1); g.graveyard.push(i); applyEffects(g, [{ type: 'tutor', filters: [cc.type], dest: 'hand' }], null, ev, null); ev.push({ type: 'note', text: `${i.card.name}: ${cc.type}cycling`, source: null }); } }
+      if (canPay(cc.cost, allUnits(g)) && pay(g, cc.cost) != null) { g.hand.splice(g.hand.indexOf(i), 1); g.graveyard.push(i); r402Cycled(g); applyEffects(g, [{ type: 'tutor', filters: [cc.type], dest: 'hand' }], null, ev, null); ev.push({ type: 'note', text: `${i.card.name}: ${cc.type}cycling`, source: null }); } }
     if (!g.dry) for (const i of g.hand.filter(x => x.card.a.plot && !x.card.commander)) {          // plot (Railway Brawler): mana to spare now, a free cast on a later turn
       if (canPay(effectiveCost(g, i), allUnits(g))) continue; const pl = i.card.a.plot, less = bfInfo(g).plotLess || 0, c = { generic: Math.max(0, pl.generic - less), pips: pl.pips, x: 0 };
       if (canPay(c, allUnits(g)) && pay(g, c) != null) { g.hand.splice(g.hand.indexOf(i), 1); g.exile.push(i); i.plottedTurn = g.turn; ev.push({ type: 'note', text: `${i.card.name} is plotted`, source: null }); } }
@@ -20522,6 +20535,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (g.opp && !g.dry && !matchOver(g)) instantWindow(g.opp, iw, 'end');                                  // the other player's end-step window
     if (!g.dry && !matchOver(g)) dwarfEnd(g, iw);          // Vault Robber, Óin the Brave
     if (!g.dry && !matchOver(g)) yardTrig(g, 'end', null, iw);          // FAM-2: Silversmote Ghoul
+    if (!g.dry && !matchOver(g)) for (const x of [g].concat(otherPlayers(g))) if (x.graveyard.some(i => i.card.a.yardTrig)) yardTrig(x, 'endEach', null, iw);          // R4-02: Spellpyre Phoenix, "each end step" (this player's and every other player's graveyard)
     if (!g.dry && !matchOver(g) && tableHas(g, 'korlis')) korlisEnd(g, iw);          // Children of Korlis
     for (const i of g.hand.slice()) if (i.borrowed) { g.hand.splice(g.hand.indexOf(i), 1); const o = i.borrowed; i.borrowed = null; i.foreign = false; o.hand.push(i); }          // Sen Triplets: the cards you did not play go back to their owner's hand
     for (const q of g.battlefield.slice()) if (q.sneakTurn === g.turn) { iw.push({ type: "note", text: `${q.card.name} is sacrificed (Sneak Attack)`, source: q }); sacPerm(g, q, iw); flushLeaves(g, iw); }          // Sneak Attack, used by a person: sacrificed at the end step
