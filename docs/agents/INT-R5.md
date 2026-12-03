@@ -17,14 +17,25 @@ Never regenerate decks/fastest.json in full (only `--only=<deck>`). Never edit v
 Card rule: every report's matrix (Practice | Goldfish | Duel auto | Duel seated | Pod | Remote); gaps go back.
 
 ## Roster
-Waiting for MAIN.
+Wave A from MAIN 8, 11:48Z (all Sonnet medium, from 8c0bc26f; report to INT-R5 only).
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
+| R5-01 | session_01K5kL4XS1EbXCH66h6NzB6t | claude/r5-01-perms | Permissions list (shared cast code); parent of R5-02 | active |
+| R5-03 | session_01K5kL4ZL6po68fRAaoTKicu | claude/r5-03-cycle | cycle/discard events | active |
+| R5-04a | session_01K5kL4X1w8iU2h4vtLUxAtw | claude/r5-04a-podcombat | Pod combat engine+autopilot; MOVES the fingerprint; parent of R5-04b | active |
+| R5-05 | session_01K5kL4WA7yrrEDPpQjcA3u7 | claude/r5-05-stack | stack leftovers | active |
+| R5-06 | session_01K5kL4VgCCqFxYbSJGpXwwk | claude/r5-06-prevent | prevent/replace non-combat damage (merge after 04a) | active |
+| R5-07 | session_01K5kL4YdxbKmb46s1JpXnba | claude/r5-07-flicker | bounce/phase/flicker | active |
+| R5-08 | session_01K5kL4ZJVMLfK3p6xVSG6ja | claude/r5-08-dice | dice and library | active |
+| R5-09 | session_01K5kL4XxJ8iDH6dqwKD3qGP | claude/r5-09-modal | modal/Spree/Escalate/pawprint | active |
+| R5-10 | session_01K5kL4YcG9EM1ADWXCDXEyC | claude/r5-10-tokens | token creation gaps | active |
+Wave B: when R5-01 reports, send MAIN one line (branch + commit) -> R5-02 (Adventure / cast from exile) from it; same for R5-04a -> R5-04b (seated attack assignment). R5-01 Partial -> its rest is a wave-B session too.
+Probe check of the round-4 recommendation card lists (Serra Paragon ... Gorion, 27 names): none passes on live yet, so no session was told to drop a card.
 
 ## Merged
 | Branch | Commit | Own tests | Notes |
 |---|---|---|---|
-| claude/blissful-clarke-dyp415 (MAIN's CLAUDE.md bundle item) | 3607b07d | n/a | fast-forward; CLAUDE.md only (MAIN 8 id, compile session on Opus) |
+| claude/blissful-clarke-dyp415 (MAIN's CLAUDE.md bundle item) | 3607b07d, then 5e124a05 | n/a | CLAUDE.md only (MAIN 8 id, compile session on Opus; automated MAIN hand-over rule) |
 
 ## Test status
 Base (8c0bc26f + bundle item): fastest-duel 1 file pass, every-default-sweep bad 0, fingerprint a9087874bd3ac628b3da104e96ca17f0 (= expected).
@@ -34,4 +45,4 @@ Step 0, all-cards probe re-run on live (a37ea769): 7,377 cards, 15,330 lines; pr
 None.
 
 ## Next action
-Wait for MAIN's roster; then check each session's card list against docs/coverage/probe-all-problems.csv.
+Wait for wave-A reports; merge in order (04a before 06; 01 then tell MAIN for 02; 04a then tell MAIN for 04b).
