@@ -1147,6 +1147,7 @@
       olRec = rec; olFrom = a.spellFx.length;
       if (TRACING) traceStart(a, rec);
       if (/^when ~ enters, create an? .* creature tokens? for each time it was kicked\.?$/i.test(line)) { const kf = parseEffects(raw.replace(/\s+for each time it was kicked/i, '').replace(/^when ~ enters, /i, '')).fx; if (kf.length && kf.every(f => f.type === 'token')) { a.kickTokens = kf; rec.status = 'ok'; continue; } }          // Wolfbriar Elemental
+      { const dp = raw.match(/^when ~ dies, (create x [^,.]*creature tokens?[^.]*?), where x is its power\.?$/i); if (dp) { const df = parseEffects(dp[1].replace(/^create x /i, 'create 1 ') + '.').fx; if (df.length && df.every(f => f.type === 'token')) { df.forEach(f => { f.n = 'SUBJPOWER'; }); a.triggers.push({ kinds: ['dies'], who: '~', fx: df, text: raw }); rec.status = 'ok'; continue; } } }          // Elenda's Hierophant: X = its power as it died
       // ---- Teach commanders, slice 2 (lines 51-100 of docs/teach/commanders-2026-11-30.txt): each line here is read whole, then built by a tc2* effect
       { let tm;
         if (/^whenever you play a land or cast a spell, draw a card if you have no cards in hand\. otherwise, discard a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['landfall', 'cast'], fx: [{ type: 'tc2Flubs' }], text: raw, filter: '' }); rec.status = 'ok'; continue; }          // Flubs, the Fool
@@ -8855,7 +8856,7 @@
     if (!g.dry && g.opp && (tableHas(g, 'noPrevent') && bothSides(g).some(q => q.card.a.noPrevent))) loss = true;          // Sunspine Lynx: no damage is prevented          // Frenzied Baloth: combat damage can't be prevented (handled like life loss)
     const lm = bfInfo(g).lossMult * (g.activeTurn !== false ? (bfInfo(g).lossMine || 1) : 1); if (lm > 1) n *= lm;
     if (!loss && n > 0 && g.opp && g.opp.protFrom === g) n = 0;          // Eon Frolicker: protection from that player (damage from their sources is prevented)
-    g._lostEach = null; if (g.opp) { if (isPod(g) && !combat) { let top = 0; g._lostEach = []; podAlive(g).forEach(o => { const k = shieldPlayer(o, n, loss); g._lostEach.push(k); o.life -= k; if (!loss) dropletHit(o, k); top = Math.max(top, k); }); n = top; } else { n = shieldPlayer(g.opp, n, loss, combat); g.opp.life -= n; if (!loss) dropletHit(g.opp, n); } }          // The One Ring, Teferi's Protection, Glacial Chasm, Angel's Grace
+    const podOne = g._podOne; g._lostEach = null; if (g.opp) { if (isPod(g) && !combat && !podOne) { let top = 0; g._lostEach = []; podAlive(g).forEach(o => { const k = shieldPlayer(o, n, loss); g._lostEach.push(k); o.life -= k; if (!loss) dropletHit(o, k); top = Math.max(top, k); }); n = top; } else { n = shieldPlayer(g.opp, n, loss, combat); g.opp.life -= n; if (!loss) dropletHit(g.opp, n); } }          // The One Ring, Teferi's Protection, Glacial Chasm, Angel's Grace
     g.oppLostTurn = (g.oppLostTurn || 0) + n; g.damage += n;
     return n;
   }          // Bloodletter of Aclazotz, Fiery Emancipation
@@ -9284,7 +9285,7 @@
             if (t) { g._cv = { d: [g].concat(otherPlayers(g)).find(x => x.battlefield.includes(t)) || g.opp, t }; against(g, t, () => { if (f.exileDies) t.exileDies = turnSeq(g); burnHit(g, t, n, source, ev); }); break; }
           }
           if (g.opp && f.any && (hexOn(g.opp) || vosHexed(g.opp, g, source))) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the other player has hexproof and no creature worth hitting: no target`, source }); break; }          // Shalai, Leyline of Sanctity
-          g._lastDealt = 0; if (f.any) g._cv = { d: g.opp, face: true }; damageOpp(g, n, ev, source, !!f.one); if (f.gainDealt && g._lastDealt > 0) gainLife(g, g._lastDealt, ev, source); break;          // Creeping Bloodsucker (T-145): life equal to the damage actually dealt
+          g._lastDealt = 0; if (f.any) g._cv = { d: g.opp, face: true }; g._podOne = !!(f.one || f.any);          /* one target: in a pod only the focus player takes it (Lightning Bolt, Hellrider); "each opponent" effects take every one */ try { damageOpp(g, n, ev, source); } finally { g._podOne = false; } if (f.gainDealt && g._lastDealt > 0) gainLife(g, g._lastDealt, ev, source); break;          // Creeping Bloodsucker (T-145): life equal to the damage actually dealt
         }
         case 'drain': damageOpp(g, n, ev, source, false, true); break;
         case 'deadbridge': { if (!g.graveyard.length) break; const i = g.graveyard[Math.floor(g.rnd() * g.graveyard.length)]; g.graveyard.splice(g.graveyard.indexOf(i), 1); if (i.card.a.isCreature) { const perm = enterWithTriggers(g, i, {}, ev); ev.push({ type: 'rampLand', inst: i, perm, source }); } else { g.hand.push(i); ev.push({ type: 'note', text: `${i.card.name} returns to your hand (chosen at random)`, source }); } break; }          // Deadbridge Chant
@@ -14299,6 +14300,7 @@
     if (t.fromHand && (inst.freeCast || inst.fbCast || inst.escaping || inst.retracing || inst.breaching)) return false;
     if (t.fromYardCast && !(inst.fbCast || inst.escaping || inst.retracing || inst.yardCastTurn === g.turn)) return false;          // rules batch 82: "casts a spell from a graveyard" (River Kelpie)
     if (f === 'historic') return a.isArtifact || a.isLegendary || /\bSaga\b/.test(inst.card.type_line || '');
+    if (/\baura\b.*\bequipment\b.*\bvehicle\b/.test(f)) return /\b(Aura|Equipment|Vehicle)\b/.test(inst.card.type_line || '');          // Sram, Senior Edificer: "an Aura, Equipment, or Vehicle spell"
     const known = /noncreature|creature|instant|sorcery|artifact|enchantment|legendary|multicolored/.test(f);
     return !f || (/noncreature/.test(f) && !a.isCreature) || (/^creature/.test(f) && a.isCreature) ||
       (/instant|sorcery/.test(f) && a.isInstantSorcery) || (/artifact/.test(f) && a.isArtifact) || (/enchantment/.test(f) && a.isEnchantment) ||

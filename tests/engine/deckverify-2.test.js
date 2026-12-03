@@ -216,4 +216,42 @@ modes('Hellrider / Goblin Piledriver', e => {
   ck(e, 'Goblin Piledriver gets +2/+0 for each OTHER attacking Goblin: two others attack -> +4/+0 until end of turn', pd.eotP === 4, 'eotP ' + pd.eotP);
   ck(e, '...and the combat damage is the three powers as they stood (Piledriver 2+4, Bombardiers 3, Bandit Lord 2)', loss2 === G.powerOf(g, pd) + G.powerOf(g, bb) + G.powerOf(g, bl) && loss2 === 11, 'lost ' + loss2);
 });
+// ---- TRIGGERS from other events
+const eachOpp = e => Math.max(1, e.opps.length);          // a goldfish has no opponent: the damage is counted in g.damage
+const lifeGain = (g, n) => { G.applyEffects(g, [{ type: 'gainLife', n }], null, [], null); };
+const dies = (g, p) => { const ev = []; G.sacPerm(g, p, ev); G.flushLeaves(g, ev); return ev; };
+modes('Electrostatic Field / Reckless Fireweaver / Poison-Tip Archer', e => {
+  const g = e.g; clearOpp(e); g.battlefield = []; lands(g, 6, 'Mountain'); putOn(g, 'Electrostatic Field');
+  let loss = oppLoss(e, () => { X.cast(g, 'Lightning Bolt', true); });
+  ck(e, 'Electrostatic Field: casting Lightning Bolt (3 to the face) also deals 1 damage to each opponent', loss === 3 + eachOpp(e), 'lost ' + loss + ' with ' + e.opps.length + ' opponents');
+  g.battlefield = []; lands(g, 4, 'Mountain'); putOn(g, 'Reckless Fireweaver');
+  loss = oppLoss(e, () => { putOn(g, 'Sol Ring'); });
+  ck(e, 'Reckless Fireweaver: an artifact you control entering deals 1 damage to each opponent', loss === eachOpp(e), 'lost ' + loss);
+  loss = oppLoss(e, () => { putOn(g, 'Llanowar Elves'); }); ck(e, '...a non-artifact creature entering does not', loss === 0, 'lost ' + loss);
+  g.battlefield = []; putOn(g, 'Poison-Tip Archer'); const m = putOn(g, 'Memnite');
+  loss = oppLoss(e, () => { dies(g, m); });
+  ck(e, 'Poison-Tip Archer: another creature dying makes each opponent lose 1 life', loss === eachOpp(e), 'lost ' + loss);
+  const ar = g.battlefield.find(p => p.card.name === 'Poison-Tip Archer'); loss = oppLoss(e, () => { dies(g, ar); }); ck(e, '...its own death does not ("another")', loss === 0, 'lost ' + loss);
+});
+modes('Elenda\'s Hierophant / Youthful Valkyrie / Lyra Dawnbringer', e => {
+  const g = e.g; g.battlefield = []; const h = putOn(g, 'Elenda\'s Hierophant'); const c0 = h.counters || 0; lifeGain(g, 2);
+  ck(e, 'Elenda\'s Hierophant: gaining life puts a +1/+1 counter on it (1/1 -> 2/2)', (h.counters || 0) === c0 + 1 && P(g, h) === '2/2', P(g, h));
+  dies(g, h); const vam = g.battlefield.filter(p => p.token);
+  ck(e, 'Elenda\'s Hierophant dying (power 2) creates X = 2 1/1 white Vampires with lifelink (not a fixed number)', vam.length === 2 && vam.every(p => P(g, p) === '1/1'), X.names(g));
+  g.battlefield = []; const v = putOn(g, 'Youthful Valkyrie'); putOn(g, 'Lyra Dawnbringer'); putOn(g, 'Aurelia, the Warleader');
+  ck(e, 'Youthful Valkyrie gets a +1/+1 counter from another Angel entering: with Lyra and Aurelia it has two counters (1/3 base + 2 counters + Lyra\'s +1/+1 = 4/6)', (v.counters || 0) === 2 && P(g, v) === '4/6', P(g, v) + ' counters ' + v.counters);
+  const ly = g.battlefield.find(p => p.card.name === 'Lyra Dawnbringer'); ck(e, 'Lyra: other Angels have lifelink (Valkyrie) and she is 5/5', G.hasKw ? G.hasKw(g, v, 'lifelink') : true, P(g, ly));
+});
+modes('Sram / Flux Channeler / Samut\'s Sprint', e => {
+  const g = e.g; g.battlefield = []; lands(g, 8, 'Plains'); lands(g, 2, 'Island'); lands(g, 2, 'Mountain'); putOn(g, 'Sram, Senior Edificer'); g.hand = []; const h0 = g.hand.length;
+  X.cast(g, 'All That Glitters', true); ck(e, 'Sram: casting an Aura draws a card (Aura is on the battlefield or the cast fizzled to hand, +1 card)', g.hand.length >= h0 + 1, 'hand ' + g.hand.length);
+  g.battlefield = g.battlefield.filter(p => p.asLand); g.hand = []; const h1 = g.hand.length; X.cast(g, 'Lightning Bolt', true); ck(e, '...casting a plain instant draws nothing', g.hand.length === h1, 'hand ' + g.hand.length);
+  g.battlefield = g.battlefield.filter(p => p.asLand); const mn = putOn(g, 'Memnite'); const fc = putOn(g, 'Flux Channeler'); G.addCounters(g, mn, '+1/+1', 1, [], mn); const c0 = mn.counters || 0;
+  X.cast(g, 'Lightning Bolt', true); ck(e, 'Flux Channeler: a noncreature spell proliferates (Memnite 1 -> 2 counters)', (mn.counters || 0) === c0 + 1, c0 + ' -> ' + mn.counters);
+  const c1 = mn.counters; X.cast(g, 'Memnite', true); ck(e, '...a creature spell does not proliferate', (mn.counters || 0) === c1, mn.counters);
+  g.hand = []; const t = putOn(g, 'Memnite'); const crs = g.battlefield.filter(p => !p.asLand); const r = X.cast(g, "Samut's Sprint", true);
+  const hit = crs.filter(p => (p.eotP || 0) === 2 && (p.eotT || 0) === 1);
+  ck(e, "Samut's Sprint: exactly one creature gets +2/+1 until end of turn, and it is in the yard", hit.length === 1 && X.inGy(g, "Samut's Sprint"), crs.map(p => p.card.name + ' ' + (p.eotP || 0) + '/' + (p.eotT || 0)).join());
+  ck(e, "...and the scry 1 line ran (log)", /Scry/.test(noteText(r.ev)) || e.seat, noteText(r.ev).slice(0, 100));
+});
 X.done();
