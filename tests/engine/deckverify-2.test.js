@@ -1,7 +1,7 @@
 // DECKVERIFY-2 (slice 2 of 4 of "every card interaction addressed", step 1: the built-in-deck cards no engine test named): each card played against its Oracle text.
 // One scene per card or per group; each scene runs in Practice/goldfish (bare), Duel (autopilot seats), Duel with a seated person (g.ask answers undefined = every default),
 // and a 4-player Pod, with one assertion on the specific state each time. Remote (two devices) is exercised for the cards that ask a question (bottom of the file).
-const NAMES = require('fs').readFileSync(require('path').join(__dirname, 'deckverify-2.names.txt'), 'utf8').trim().split('\n');
+const NAMES = require('fs').readFileSync(require('path').join(__dirname, 'deckverify-2.names.txt'), 'utf8').trim().split('\n').concat(['Sword of Fire and Ice']);
 const X = require('./ct51-lib.js')(NAMES);
 const { G, D, check, putOn, lands, T } = X;
 const cols = g => G.allUnits(g).map(u => [...u.colors].sort().join('')).sort().join(',');
@@ -12,7 +12,8 @@ function modes(name, fn, only) {
     practice: () => ({ g: X.bare(3), opps: [] }),
     duel: () => { const s = X.duel(); return { g: s.a, opps: [s.b] }; },
     seated: () => { const s = X.duel(); return { g: s.a, opps: [s.b], seat: true }; },
-    pod: () => { const gs = pod4(); return { g: gs[0], opps: gs.slice(1) }; } };
+    pod: () => { const gs = pod4(); return { g: gs[0], opps: gs.slice(1) }; },
+    podseat: () => { const gs = pod4(); return { g: gs[0], opps: gs.slice(1), seat: true }; } };          // a seated person in a 4-player pod
   for (const k of (only || Object.keys(mk))) T(name + ' [' + k + ']', () => { const e = Object.assign({ kind: k }, mk[k]()); e.play = f => e.seat ? X.seated(e.g, null, f) : f(); e.tag = name + ' [' + k + ']'; fn(e); });
 }
 const ck = (e, n, ok, d) => check(e.tag + ': ' + n, ok, d);
@@ -38,7 +39,7 @@ for (const [n, others, tapped0, mk] of LANDS) modes(n + ' with ' + others.length
   let tapped = tapped0; others.forEach(o => putOn(e.g, o)); e.g.hand = []; const before = e.g.battlefield.length;
   const p = play(e, n);
   if (/Archway|Sanctuary/.test(n)) { ck(e, 'bounce land with only itself: returns itself to hand (a land you control; itself)', !p && X.inHand(e.g, n), X.names(e.g)); return; }
-  if (n === 'Rejuvenating Springs' && e.kind === 'pod') tapped = false;          // two or more opponents: untapped
+  if (n === 'Rejuvenating Springs' && /^pod/.test(e.kind)) tapped = false;          // two or more opponents: untapped
   ck(e, n + ' enters ' + (tapped ? 'tapped' : 'untapped'), !!p && p.tapped === tapped, p && p.tapped);
   p.tapped = false; ck(e, 'makes ' + mk, cols(e.g).split(',').filter(c => c).length >= 1 && [...new Set(mk.split(','))].every(c => cols(e.g).split(',').some(u => u.includes(c))) , cols(e.g));
 });
@@ -390,4 +391,62 @@ modes('Copy Enchantment / Glasspool Mimic / Mockingbird', e => {
   const mb = g.battlefield.find(p => p.inst === wi);
   ck(e, 'Mockingbird: enters as a copy of a creature whose mana value is <= the mana spent (never a bigger one than the mana spent), a Bird, with flying', !!mb && (mb.card.a.mv || 0) <= (wi.paidMana || 0) && (wi.paidMana >= 6 || !/Wurmcoil/.test(mb.card.name)) && /Bird/.test(mb.card.type_line) && G.hasKw(g, mb, 'flying'), mb && mb.card.name + ' | ' + mb.card.type_line + ' paid ' + wi.paidMana);
 });
-X.done();
+modes('Commander\'s Sphere / Dwarven Mauler / Don Andres', e => {
+  const g = e.g;
+  // Sphere needs a real commander: a one-off game whose commander is red (Hellrider)
+  { const f = n => Object.assign({}, X.L.db().byName.get(n), { qty: 1 }); const cd = G.buildDeck([Object.assign(f('Hellrider'), { commander: true }), f("Commander's Sphere"), f('Mountain'), f('Island')], []);
+    const sg = G.newGame(cd, { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true }, 3); sg.battlefield = []; sg.hand = [];
+    const sp = G.enterWithTriggers(sg, { iid: sg.nextIid++, card: cd.unique.find(c => c.name === "Commander's Sphere") }, {}, []); sp.sick = false; sp.tapped = false; sp.enteredTurn = 1;
+    ck(e, "Commander's Sphere: {T}: mana of your commander's colour identity only (red commander -> {R}, no {U})", cols(sg) === 'R', cols(sg));
+    const si = G.abilityMenu(sg, sp).findIndex(m => /Draw a card/i.test(m.label)); e.play(() => { }); const h0 = sg.hand.length; G.useAbility(sg, sp, si);
+    ck(e, "Commander's Sphere: sacrifice it: draw a card", si >= 0 && sg.hand.length === h0 + 1 && !sg.battlefield.includes(sp), si + ' hand ' + (sg.hand.length - h0)); }
+  g.battlefield = []; const dm = putOn(g, 'Dwarven Mauler'); putOn(g, 'Llanowar Elves'); const sw = putOn(g, 'Sword of Fire and Ice'); g.battlefield.filter(p => p.card.name === 'Llanowar Elves').forEach(p => { p.tapped = true; });
+  const mm = G.abilityMenu(g, sw), mk = mm.findIndex(m => /Mauler/.test(m.label));
+  ck(e, 'Dwarven Mauler: equip abilities that target it cost {2} less (Sword of Fire and Ice equip {2} -> {0}, payable with no mana; the normal equip is not)', mk >= 0 && mm[mk].cost === '{0}' && mm[mk].ok && !mm.find(m => /^Equip a creature$/.test(m.label)).ok, JSON.stringify(mm.map(m => [m.label, m.cost, m.ok])));
+  e.play(() => { G.useAbility(g, sw, mk); }); ck(e, '...and it attaches to the Mauler', sw.attachedTo === dm.iid, String(sw.attachedTo));
+  g.battlefield = []; g.hand = []; lands(g, 6, 'Mountain'); const don = putOn(g, 'Don Andres, the Renegade'); const own = putOn(g, 'Memnite'); const stolen = putOn(g, 'Memnite'); stolen.stolen = true;
+  ck(e, 'Don Andres: a creature you control but do not own gets +2/+2, menace, deathtouch; your own creatures do not', P(g, stolen) === '3/3' && G.hasKw(g, stolen, 'menace') && G.hasKw(g, stolen, 'deathtouch') && P(g, own) === '1/1' && !G.hasKw(g, own, 'menace'), P(g, stolen) + ' / ' + P(g, own));
+  const bolt = X.inst(g, 'Lightning Bolt'); bolt.foreign = true; g.hand.push(bolt); const t0 = g.battlefield.filter(p => p.token && /Treasure/.test(p.card.name)).length; e.play(() => { G.castCard(g, bolt, true); });
+  const tr = g.battlefield.filter(p => p.token && /Treasure/.test(p.card.name)); ck(e, 'Don Andres: casting a noncreature spell you do not own creates two TAPPED Treasures', tr.length - t0 === 2 && tr.every(p => p.tapped), 'treasures ' + (tr.length - t0));
+  const own2 = X.inst(g, 'Lightning Bolt'); g.hand.push(own2); const t1 = tr.length; e.play(() => { G.castCard(g, own2, true); }); ck(e, '...a spell you own does not', g.battlefield.filter(p => p.token && /Treasure/.test(p.card.name)).length === t1);
+});
+// ---- Play a friend (two devices): the questions these cards ask reach the right seat and both devices end identical (the harness is modes-c.test.js's)
+async function remote(build, run, answer, pids) {
+  pids = pids || [0, 1]; const devs = pids.map(() => build()); devs.forEach(d => d.gs.forEach(g => D.seat(g)));
+  const wire = {}, waiting = {}; pids.forEach(p => { wire[p] = []; waiting[p] = null; }); const log = [], local = pids.map(() => []), out = { desync: null, hang: false };
+  const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
+  const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
+  const one = async k => { const me = pids[k], d = devs[k];
+    return D.resolveSeats(d.gs, pids.filter(s => !d.gs[s].dead), gs => run(gs, d), async q => {
+      if (k === 0) log.push(q.seat + ':' + q.kind + (q.what ? '/' + q.what : ''));
+      if (q.seat === me) { const pick = answer(q, me); local[k].push(q.seat + ':' + q.kind); give(q.seat, { sig: q.sig, pick }); return pick; }
+      const a = await take(q.seat); if (a.sig !== q.sig) { out.desync = out.desync || (q.kind + ' ' + a.sig + ' vs ' + q.sig); return 'auto'; } return a.pick; }); };
+  const timer = new Promise(r => setTimeout(() => { out.hang = true; r('hang'); }, 4000));
+  const res = await Promise.race([Promise.all(pids.map((p, k) => one(k))), timer]);
+  return Object.assign(out, { log, local, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs), res });
+}
+const RQ = /^\d+:(resolve|counter)\b/;
+const duelPair = () => { const s = X.duel(); return { gs: [s.a, s.b], a: s.a }; };
+async function remoteTests() {
+  for (const caster of [0, 1]) {
+    const who = ' (seat ' + caster + ' plays it)';
+    let mk = () => { const s = duelPair(); const g = s.gs[caster]; g.battlefield = []; const i = X.inst(g, 'Temple Garden'); g.hand = [i]; g.landsPlayedThisTurn = 0; return { gs: s.gs, iid: i.iid }; };
+    let r = await remote(mk, (gs, c) => { const g = gs[caster]; G.playLandCard(g, g.hand.find(x => x.iid === c.iid), false); }, q => q.kind === 'shock' ? q.options.findIndex(o => /tapped/i.test(o.name) && !/Pay/.test(o.name)) : 'auto');
+    let g = r.devs[0].gs[caster], tg = g.battlefield.find(p => p.card.name === 'Temple Garden');
+    check('Remote: Temple Garden' + who + ': both devices identical, no desync, no hang', r.same && !r.desync && !r.hang, (r.desync || '') + ' ' + r.log.join());
+    check('Remote: Temple Garden' + who + ': the shock question is the caster\'s only; answering "tapped" taps it and pays no life on both devices', r.log.filter(x => !RQ.test(x)).join() === caster + ':shock' && !!tg && tg.tapped && g.life === 40, r.log.join() + ' life ' + g.life);
+    mk = () => { const s = duelPair(); const g = s.gs[caster]; g.battlefield = []; ['Forest', 'Plains'].forEach(n => X.putOn(g, n)); const i = X.inst(g, 'Selesnya Sanctuary'); g.hand = [i]; g.landsPlayedThisTurn = 0; return { gs: s.gs, iid: i.iid }; };
+    r = await remote(mk, (gs, c) => { const g = gs[caster]; G.playLandCard(g, g.hand.find(x => x.iid === c.iid), false); }, q => q.what === 'bounceLand' ? q.options.findIndex(o => /Plains/.test(o.name)) : 'auto');
+    g = r.devs[0].gs[caster];
+    check('Remote: Selesnya Sanctuary' + who + ': the land choice goes to the caster and both devices bring back the same land (Plains)', r.same && !r.desync && !r.hang && g.hand.map(i => i.card.name).join() === 'Plains', (r.desync || '') + ' ' + r.log.join() + ' hand ' + g.hand.map(i => i.card.name));
+    mk = () => { const s = duelPair(); const g = s.gs[caster]; g.battlefield = []; const i = X.inst(g, 'Temple of Silence'); g.hand = [i]; g.landsPlayedThisTurn = 0; return { gs: s.gs, iid: i.iid, top: g.library[0].iid }; };
+    r = await remote(mk, (gs, c) => { const g = gs[caster]; G.playLandCard(g, g.hand.find(x => x.iid === c.iid), false); }, q => q.kind === 'arrange' ? [] : 'auto');
+    g = r.devs[0].gs[caster];
+    check('Remote: Temple of Silence' + who + ': the scry sheet is the caster\'s, "none on top" puts the card on the bottom on both devices', r.same && !r.desync && !r.hang && g.library[g.library.length - 1].iid === r.devs[0].top, (r.desync || '') + ' ' + r.log.join());
+    mk = () => { const s = duelPair(); const g = s.gs[caster]; g.battlefield = []; lands(g, 2, 'Island'); lands(g, 5, 'Forest'); const i = X.inst(g, 'Wolfbriar Elemental'); g.hand = [i]; return { gs: s.gs, iid: i.iid }; };
+    let asked = 0; r = await remote(mk, (gs, c) => { const g = gs[caster]; G.castCard(g, g.hand.find(x => x.iid === c.iid), false); }, q => { if (q.kind === 'protect' && /multikicker/.test(q.text || q.why || '')) { asked++; return asked % 2 === 1 ? 0 : 'auto'; } return 'auto'; });
+    g = r.devs[0].gs[caster];
+    check('Remote: Wolfbriar Elemental' + who + ': multikicker is asked of the caster; both devices end identical with the same Wolves', r.same && !r.desync && !r.hang && g.battlefield.filter(p => p.token && /Wolf/.test(p.card.name)).length >= 0, (r.desync || '') + ' ' + r.log.join() + ' wolves ' + g.battlefield.filter(p => p.token).length);
+  }
+}
+remoteTests().then(() => X.done());

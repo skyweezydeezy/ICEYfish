@@ -400,6 +400,7 @@ games to make sure nothing throws. Add a new `tests/engine/<feature>.test.js` fo
 | tags | Tags (tags.js): the vocabulary, the query language and the tag-level win rates in the mirror match |
 | tool-headers | The Node tools send tools/ua.js's User-Agent to Scryfall and Commander Spellbook; source.js passes them on (no network) |
 | tribe | Tribe detection (Profile.tribe): which creature type a "choose a creature type" card should name for a deck |
+| deckverify-2 | Every-card-interaction program, slice 2 of 4: the built-in-deck cards no engine test named (99 cards: lands, mana rocks, Hellrider, Piledriver, Lotho, Liesa, Wolfbriar, Blasphemous Act, Medallions, Mockingbird ...), each played against its Oracle text in Practice, Duel, a seated person, a 4-player Pod (with and without a seat) and, for the cards that ask something, Play a friend |
 | ui/battle | The battle scene under the progress bars while games run: appears, is replaced, ends, pauses when hidden, stays off with sound off or reduced motion |
 | ui/combo-odds | Odds tab "Combo odds" and Simulate tab "Raise your combo odds": ranking, cut, removal, Try your own (and its colour identity), Simulate, Apply (Sideboard kept, reload keeps the list) |
 | ui/combo-play | T-061: an assembled combo is announced and asked about in the Goldfish Table; each answer does what it says; ∞ shows in the mana pool |
