@@ -4603,7 +4603,7 @@
         const r = parseEffectsWhole(body);          // T-139: partial when a sentence of the text gave no effect
         const otherCost = /sacrifice|discard|exile|pay|remove|return/i.test(m[1]);
         const cost = parseCost(m[1].replace(/\{T\}|\{Q\}/g, ''));
-        if (r.fx.length && !otherCost && r.fx.some(f => ['damage', 'drain', 'token', 'draw', 'counters', 'eachDraw', 'twoDraw', 'yardCastArtifact', 'mill', 'lookFilter', 'oppDiscard', 'millOpp', 'poison', 'oppHandExile', 'oppExileTop', 'famGy', 'famDig'].includes(f.type) || ((f.type === 'pumpAll' || f.type === 'pumpOne') && (f.keywords || []).includes('lifelink')))) {          // lifelink grants (Vito, Heliod) are worth the mana for the life they bring
+        if (r.fx.length && !otherCost && r.fx.some(f => ['damage', 'drain', 'token', 'draw', 'counters', 'eachDraw', 'twoDraw', 'yardCastArtifact', 'mill', 'lookFilter', 'oppDiscard', 'millOpp', 'poison', 'oppHandExile', 'oppExileTop'].includes(f.type) || (['famGy', 'famDig'].includes(f.type) && !/^imprint\b/i.test(raw)) || ((f.type === 'pumpAll' || f.type === 'pumpOne') && (f.keywords || []).includes('lifelink')))) {          // lifelink grants (Vito, Heliod) are worth the mana for the life they bring
           a.activated.push(Object.assign({ cost, tap: /\{T\}/.test(m[1]), fx: r.fx, text: raw }, only ? { only } : {}, lessPer ? { lessPer } : {}, cm)); rec.status = r.unread ? 'partial' : 'ok';
         } else rec.status = r.neutral ? 'neutral' : 'ignored';
         continue;
@@ -6710,6 +6710,7 @@
   // partFAM2 reads the sentence(s) into { type: 'famGy', from, dest, n, upTo, all, random, pred... } and famGyRun moves the cards: the same code for a spell, an enters / attack
   // trigger and an activated ability (parseEffects is shared). A seated person picks each card (gyAsk); the autopilot takes the best by the existing scores.
   const FG_OLD = new Set(['gyReturn', 'gyReturnAll', 'reanimate', 'yardBack', 'returnLands', 'yardToTop', 'yardRandom', 'massReanimate', 'millThenReanimate', 'yardDiffMv', 'yardFreeCast']);
+  const FG_DIG_OLD = new Set(['revealToBf', 'revealTake', 'revealCreature', 'revealTypes', 'revealUntilLands', 'revealLandTapped', 'revealAll', 'exileTopArt', 'exileTopCastOne', 'impulse', 'impulseOwn', 'lookFilter', 'cascade', 'discover']);
   const FG_N = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, x: 'X' };
   const FG_OUTLAW = /\b(assassin|mercenary|pirate|rogue|warlock)\b/;
   const FG_VOCAB = new Set(['creature', 'artifact', 'enchantment', 'planeswalker', 'land', 'instant', 'sorcery', 'permanent', 'battle', 'saga', 'aura', 'equipment', 'vehicle', 'nonland', 'noncreature', 'nonlegendary', 'nonartifact', 'legendary', 'white', 'blue', 'black', 'red', 'green', 'outlaw', 'and', 'or', 'and/or', 'a', 'an', 'with', 'mana', 'value', 'x', 'less', 'power', 'no', 'abilities', 'cycling', 'ability', 'mutate', 'that', "isn't", "that's", 'god', 'tapped', 'nonbasic', 'basic']);
@@ -6750,7 +6751,7 @@
     return f;
   }
   function partFAM2(text, fx) {
-    { const df = famDigParse(text); if (df) { fx.push(df); if (df.suspend) fx.push({ type: 'resuspendSelf', n: df.suspend }); return true; } }
+    { const df = fx.some(f => FG_DIG_OLD.has(f.type)) ? null : famDigParse(text); if (df) { fx.push(df); if (df.suspend) fx.push({ type: 'resuspendSelf', n: df.suspend }); return true; } }
     const sents = String(text).replace(/\([^)]*\)/g, '').split(/(?<=[.!?]["”]?)\s+(?=[A-Z~"“•{(])/).map(x => x.trim()).filter(Boolean); let hit = false, last = null, m;
     const keep = fx.length, own = []; let unknown = 0;
     for (let si = 0; si < sents.length; si++) {
