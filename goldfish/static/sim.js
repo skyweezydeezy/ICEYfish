@@ -5117,7 +5117,7 @@
       else if (r.neutral) rec.status = 'neutral';
     }
     if (a._wrathModes) { a.spellFx.push({ type: 'modal', modes: a._wrathModes, pick: 1 }); a._wrathModes = null; }
-    if (!a.linkReturn && /\bexile [^.]*until ~ leaves the battlefield/i.test(text)) a.linkReturn = 'battlefield';
+    if (!a.linkReturn && /\bexile [^.]*until ~ leaves the battlefield/i.test(text)) { a.linkReturn = 'battlefield'; a.untilOne = true; }          // BLINK-B: the one-ability wording (Banishing Light): if ~ left before it resolved, nothing is exiled
     if (a.citadel) for (const t of a.triggers) if (t.kinds.includes('combat')) t.cond = { kind: 'siege', mode: 'khans' };
     if (a.isInstantSorcery && !a.prot && /(^|\n)creatures you control gain indestructible until end of turn\.?(\n|$)/i.test(card.oracle_text || '')) a.prot = 'flawless';          // ENG-RESP1: Flawless Maneuver (the spell's own effect is already read): the autopilot answers a wrath or lethal damage with it
     if (a.metalDmg) for (const f of a.spellFx) if (f.type === 'damage' && f.n === 2) f.n = 'METAL24';          // Galvanic Blast: 4 with metalcraft
@@ -12330,21 +12330,22 @@
           const L = lockRec ? null : tgtLock(g, f); let t;          // T-143: the target is chosen as the ability goes on the stack
           if (L) { t = L.t; if (!(t && !t.asLand && t.inst && (isCreaturePerm(t) || t.card.a.isArtifact) && lockLegal(g, t, f))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: the ability does nothing`, source }); break; } }          // CR 608.2b
           else {
-          const cands = g.opp.battlefield.filter(q => (isCreaturePerm(q) || q.card.a.isArtifact) && !q.asLand && !q.card.commander && !q.token && q.inst && !(lockRec && lockRec.taken.has(q))).sort((x, y) => (isCreaturePerm(y) ? creatureValue(g.opp, y) : y.card.a.mv) - (isCreaturePerm(x) ? creatureValue(g.opp, x) : x.card.a.mv));
+          const cands = otherPlayers(g).flatMap(o => o.battlefield.filter(q => (isCreaturePerm(q) || q.card.a.isArtifact) && !q.asLand && !q.card.commander && !q.token && q.inst && !(lockRec && lockRec.taken.has(q)))).sort((x, y) => (isCreaturePerm(y) ? creatureValue(holderOf(g, y) || g.opp, y) : y.card.a.mv) - (isCreaturePerm(x) ? creatureValue(holderOf(g, x) || g.opp, x) : x.card.a.mv));          // BLINK-B: every opponent's creature or artifact (a pod), not only the nearest
           t = cands[0]; if (t && g.ask && !g.dry) t = decide(g, { kind: 'target', what: 'hostage', options: cands, def: t, source }) || t;          // a person picks which
           }
           if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
-          if (t && source) { removePerm(g.opp, t); t.inst.heldBy = source.iid; t.inst.homeZone = 'bf'; t.inst.anyMana = true; t.inst.foreign = true; g.exile.push(t.inst); ev.push({ type: 'note', text: `${source.card.name} exiles ${t.card.name}: you may cast it`, source }); }
+          if (t && source && !g.dry && !tableSides(g).some(x => x.battlefield.includes(source))) { ev.push({ type: 'note', text: `${source.card.name} left the battlefield before its ability resolved: ${t.card.name} is not exiled`, source }); break; }          // BLINK-B: one-ability "until" wording
+          if (t && source) { const HP = holderOf(g, t) || g.opp; removePerm(HP, t); t.inst.homeP = HP; t.inst.heldBy = source.iid; t.inst.homeZone = 'bf'; t.inst.anyMana = true; t.inst.foreign = true; g.exile.push(t.inst); ev.push({ type: 'note', text: `${source.card.name} exiles ${t.card.name}: you may cast it`, source }); }
         } break;
-        case 'fiendHunter': if (g.opp && source && g.battlefield.includes(source)) {          // Fiend Hunter: exile another target creature until it leaves (a token is gone for good); the opponent's best one, in a match
+        case 'fiendHunter': if (g.opp && source) {          // BLINK-B: the two-trigger wording: Fiend Hunter gone before the ETB resolves exiles the creature for good (no heldBy below)          // Fiend Hunter: exile another target creature until it leaves (a token is gone for good); the opponent's best one, in a match
           const L = lockRec ? null : tgtLock(g, f); let t;          // T-143: "you may exile another target creature": chosen (or declined, { none }) as the ability goes on the stack
           if (L) { t = L.t || null; if (!t) break; if (!lockLegal(g, t, { what: 'creature' })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the ability does nothing`, source }); break; } }          // CR 608.2b
           else {
-          const cands = g.opp.battlefield.filter(q => isCreaturePerm(q) && !q.card.commander && targetable(g.opp, q) && !(lockRec && lockRec.taken.has(q))).sort((x, y) => creatureValue(g.opp, y) - creatureValue(g.opp, x));
+          const cands = otherPlayers(g).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.card.commander && targetable(o, q) && !(lockRec && lockRec.taken.has(q)))).sort((x, y) => creatureValue(holderOf(g, y) || g.opp, y) - creatureValue(holderOf(g, x) || g.opp, x));          // BLINK-B: any opponent's creature in a pod
           t = cands[0]; if (t && g.ask && !g.dry) t = decide(g, { kind: 'target', what: 'fiendhunter', options: cands, def: t, optional: true, source }) || null;
           }
           if (lockRec) { lockRec.map.set(f, t ? { t } : { none: true }); if (t) lockRec.taken.add(t); break; }
-          if (t) { removePerm(g.opp, t); if (!t.token && t.inst) { t.inst.heldBy = source.iid; t.inst.homeZone = 'bf'; g.exile.push(t.inst); } ev.push({ type: 'note', text: `${source.card.name} exiles ${t.card.name}`, source }); }
+          if (t) { const HP = holderOf(g, t) || g.opp; removePerm(HP, t); if (!t.token && t.inst) { t.inst.homeP = HP; if (g.battlefield.includes(source)) { t.inst.heldBy = source.iid; t.inst.homeZone = 'bf'; } g.exile.push(t.inst); } ev.push({ type: 'note', text: `${source.card.name} exiles ${t.card.name}`, source }); }
         } break;
         case 'voidPlay': {          // WK-DG Dauthi Voidwalker: choose a card an opponent owns, exiled with a void counter: play it this turn without paying its mana cost
           const cands = otherPlayers(g).flatMap(o => o.exile.filter(i => i.voidCtr).map(i => ({ o, i })));
@@ -12358,8 +12359,9 @@
           const c = cs[0]; if (c) { g.opp.graveyard.splice(g.opp.graveyard.indexOf(c), 1); c.anyMana = true; c.foreign = true; c.exileInstead = true; c.temp = g.turn; g.hand.push(c); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you may cast ${c.card.name} from their graveyard this turn`, source }); }
         } break;
         case 'freebooter': if (g.opp && source) {                                                              // Kitesail Freebooter: exile a noncreature, nonland card from their hand until it leaves
-          const cs = g.opp.hand.filter(i => !i.card.a.isCreature && !i.card.a.isLand).sort((x, y) => y.card.a.mv - x.card.a.mv); const c = cs[0];
-          if (c) { g.opp.hand.splice(g.opp.hand.indexOf(c), 1); c.heldBy = source.iid; c.homeZone = 'hand'; g.exile.push(c); ev.push({ type: 'note', text: `${source.card.name} exiles ${c.card.name} from their hand`, source }); }
+          const cs = otherPlayers(g).flatMap(o => o.hand.filter(i => !i.card.a.isCreature && !i.card.a.isLand).map(i => (i._ho = o, i))).sort((x, y) => y.card.a.mv - x.card.a.mv); let c = cs[0];          // BLINK-B: any opponent's hand (a pod), and the card goes back to that hand
+          if (c && g.ask && !g.dry) c = decide(g, { kind: 'imprint', what: 'a noncreature, nonland card', title: `${source.card.name}: exile which card?`, text: 'Choose a noncreature, nonland card from the revealed hand. It stays exiled until this leaves the battlefield.', none: 'Exile nothing', options: cs.slice(), def: c, source }) || c;
+          if (c) { const HO = c._ho; delete c._ho; cs.forEach(x => { delete x._ho; }); HO.hand.splice(HO.hand.indexOf(c), 1); c.heldBy = source.iid; c.homeZone = 'hand'; c.homeP = HO; g.exile.push(c); ev.push({ type: 'note', text: `${source.card.name} exiles ${c.card.name} from their hand`, source }); }
         } break;
         case 'larcenist': if (g.opp && source) {                                                               // Kitesail Larcenist: their best creature becomes a Treasure while it stays
           const t = bestOppCreature(g); if (t) { t.noCreature = true; t.larcBy = source.iid; touch(g.opp); ev.push({ type: 'note', text: `${t.card.name} becomes a Treasure (${source.card.name})`, source }); }
@@ -15490,7 +15492,7 @@
     for (const i of g.exile.slice()) if (i.heldBy === p.iid && i.homeOwner) { g.exile.splice(g.exile.indexOf(i), 1); const ho = i.homeOwner; i.heldBy = null; i.anyMana = false; i.foreign = false; i.homeOwner = null; ho.hand.push(i); ev.push({ type: 'note', text: `${i.card.name} returns to ${ho.name || 'its owner'}'s hand`, source: p }); }          // R5-01: Intellect Devourer: back to the player it came from (any opponent in a pod)
     for (const i of g.exile.slice()) if (i.heldBy === p.iid) {
       g.exile.splice(g.exile.indexOf(i), 1); i.heldBy = null; i.anyMana = false;
-      const home = i.homeOwn ? g : g.opp; if (!home) continue;          // FAM-1: homeOwn = a creature of the holder's own that it exiled (Mardu Siegebreaker, Glorious Protector, Worldgorger Dragon)
+      const home = i.homeP || (i.homeOwn ? g : g.opp); i.homeP = null; if (!home) continue;          // BLINK-B: back to the player it came from (a pod's third opponent), not the nearest one          // FAM-1: homeOwn = a creature of the holder's own that it exiled (Mardu Siegebreaker, Glorious Protector, Worldgorger Dragon)
       if (i.homeZone === 'bf') enterWithTriggers(home, i, {}, ev); else home.hand.push(i);
       ev.push({ type: 'note', text: `${i.card.name} returns to ${i.homeZone === 'bf' ? 'the battlefield' : 'its owner\'s hand'}`, source: p });
     }
@@ -23274,6 +23276,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!isCreaturePerm(p) && a.triggers.some(t => t.fx.some(f => f.type === 'draw' || f.type === 'token'))) s += 2.5;          // an engine that makes cards or tokens (Rhystic Study, Smothering Tithe)
     if (p.asLand && !isCreaturePerm(p)) s += 0.5;
     if (p.card.commander) s += 3;
+    if (p.linked && p.linked.length) for (const L of p.linked) s += 2 + 0.7 * ((L.inst && L.inst.card && L.inst.card.a.mv) || 0);          // BLINK-B: Oblivion Ring and kin are worth the cards they hold (destroying the Ring brings them back)
     return s;
   }
   // T-146: "destroy target nonblack creature" and kin. parseExcl reads the "non-" words (colour, card type, creature type); exclOk says whether a permanent passes.
@@ -23482,6 +23485,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (top && top.card.a.isPermanent && !H.dry) { H.library.shift(); enterWithTriggers(H, top, {}, ev); ev.push({ type: 'note', text: `${top.card.name} is put onto the battlefield`, source }); }
       return;
     }
+    if (source && source.card && source.card.a.untilOne && f.how === 'exile' && !g.dry && !tableSides(g).some(x => x.battlefield.includes(source))) { ev.push({ type: 'note', text: `${source.card.name} left the battlefield before its ability resolved: ${t.card.name} is not exiled`, source }); return; }          // BLINK-B (CR 610.3c): "until this leaves" with the source already gone does nothing
     if (source && source.card && source.card.a.linkReturn === 'hand' && f.how === 'exile') source.slotsUsed = (source.slotsUsed || 0) + 1;          // Angel of Serenity: every exiled target uses a slot, tokens and commanders included
     if (source && source.card && (source.card.a.linkReturn || f.untilSource) && f.how === 'exile' && !t.token && t.inst && !t.card.commander) (source.linked = source.linked || []).push({ inst: t.inst, owner: t.owner || d, how: source.card.a.linkReturn || 'battlefield' });          // Oblivion Ring, Skyclave Apparition, Angel of Serenity: until it leaves
     if (source && source.card && source.card.a.karnLib && f.how === 'exile' && !t.token && t.inst && !t.card.commander && !g.dry) (source.karnExiled = source.karnExiled || []).push({ inst: t.inst, owner: t.owner || d });          // Karn Liberated -3: exiled with it
