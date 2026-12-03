@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Reverberate', "Narset's Reversal", 'Flare of Duplication', 'Reiterate', 'Skull Storm', 'Fury Storm', 'Sol Ring', 'Llanowar Elves', 'Serra Angel', 'Disrupt Decorum', 'Taunt from the Rampart', 'Coronation of Chaos', 'Blatant Thievery', 'Subjugate the Hobbits', 'Wrong Turn', 'New Blood', 'Sower of Temptation', 'Akroan Horse', 'Vengeful Ancestor', 'Wayfaring Temple', 'Full Flowering', 'Llanowar Elves'];
+const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Reverberate', "Narset's Reversal", 'Flare of Duplication', 'Reiterate', 'Skull Storm', 'Fury Storm', 'Sol Ring', 'Llanowar Elves', 'Serra Angel', 'Disrupt Decorum', 'Taunt from the Rampart', 'Coronation of Chaos', 'Blatant Thievery', 'Subjugate the Hobbits', 'Wrong Turn', 'New Blood', 'Sower of Temptation', 'Akroan Horse', 'Vengeful Ancestor', 'Wayfaring Temple', 'Orthion, Hero of Lavabrink', 'The Jolly Balloon Man', 'Feldon of the Third Path', 'Rhys the Redeemed', 'Worldwalker Helm', 'Urza, Prince of Kroog', 'The Fire Crystal', 'Full Flowering', 'Llanowar Elves'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -122,6 +122,35 @@ T('populate: a bare "populate" is read (Wayfaring Temple trigger) and "populate 
   const n0 = g.battlefield.filter(q => q.token).length; g.xValue = 3; const fx = by('Full Flowering').a.spellFx.find(f => f.type === 'populate'); check('Full Flowering parses populate X times', !!fx && fx.times === 'X', JSON.stringify(by('Full Flowering').a.spellFx));
   G.applyEffects(g, [fx], null, [], null);
   check('three populates make three more copies of the token', g.battlefield.filter(q => q.token).length === n0 + 3, g.battlefield.filter(q => q.token).length + ' tokens');
+});
+
+// ---- token copies made by activated abilities (a person's menu; the autopilot does not use them yet) ----
+const act = (g, p, re) => { const m = G.abilityMenu(g, p), i = m.findIndex(x => re.test(x.label) && x.ok); if (i < 0) return null; return G.useAbility(g, p, i) || []; };
+const tk = g => g.battlefield.filter(q => q.token && !q.asLand);
+const mkAct = (g0, n, others, yard, tokenArt) => { const p = G.enterWithTriggers(g0, { iid: g0.nextIid++, card: by(n) }, {}, []); p.sick = false; p.tapped = false; p.enteredTurn = 1;
+  for (const o of others || []) { const q = G.enterWithTriggers(g0, { iid: g0.nextIid++, card: by(o) }, {}, []); q.sick = false; q.enteredTurn = 1; if (/Sol Ring/.test(o) && tokenArt) q.token = true; }
+  for (const y of yard || []) g0.graveyard.push({ iid: g0.nextIid++, card: by(y) });
+  for (const c of ['W', 'U', 'B', 'R', 'G', 'R', 'U', 'B', 'R', 'G', 'R', 'U']) g0.floating.push({ src: null, colors: new Set([c]), floating: true }); return p; };
+T('copy-token abilities: right target, haste, sacrifice, exceptions (Practice and a Duel seat)', () => {
+  for (const mode of ['Practice', 'Duel']) {
+    const mk = () => { if (mode === 'Practice') { const g = bare(); lands(g, 8); return { g }; } const t = table(1, ['Llanowar Elves'], []); return { g: t.a }; };
+    { const { g } = mk(); const p = mkAct(g, 'Orthion, Hero of Lavabrink', ['Serra Angel'], []); act(g, p, /copy of another target creature you control/); const t = tk(g)[0];
+      check(`${mode} Orthion: a hasty token copy of ANOTHER creature (Serra Angel, not Orthion), sacrificed at the next end step`, !!t && t.card.name === 'Serra Angel' && t.sacEnd && t.eotKw && t.eotKw.has('haste') && tk(g).length === 1); }
+    { const { g } = mk(); const p = mkAct(g, 'The Jolly Balloon Man', ['Serra Angel'], []); act(g, p, /Balloon/); const t = tk(g)[0];
+      check(`${mode} Jolly Balloon Man: the copy is a 1/1 Balloon with flying and haste`, !!t && /Balloon/.test(t.card.type_line) && t.card.power === '1' && t.card.toughness === '1' && t.eotKw.has('flying') && t.eotKw.has('haste') && t.sacEnd, t && t.card.type_line + ' ' + t.card.power); }
+    { const { g } = mk(); const p = mkAct(g, 'Feldon of the Third Path', ['Llanowar Elves'], ['Serra Angel']); act(g, p, /graveyard/); const t = tk(g)[0];
+      check(`${mode} Feldon: copies the creature CARD in the graveyard (it stays there), as an artifact, hasty, sacrificed`, !!t && t.card.name === 'Serra Angel' && /Artifact/.test(t.card.type_line) && t.sacEnd && g.graveyard.some(i => i.card.name === 'Serra Angel')); }
+    { const { g } = mk(); const p = mkAct(g, 'Worldwalker Helm', ['Sol Ring'], []); const r0 = act(g, p, /artifact token/);
+      check(`${mode} Worldwalker Helm: a non-token artifact is not a legal target (nothing created)`, tk(g).length === 0, 'tokens ' + tk(g).length);
+      const h = mk().g; const p2 = mkAct(h, 'Worldwalker Helm', ['Sol Ring'], [], true); act(h, p2, /artifact token/);
+      check(`${mode} Worldwalker Helm: with an artifact token it copies it`, tk(h).length === 2 && tk(h).every(q => q.card.name === 'Sol Ring')); }
+    { const { g } = mk(); const p = mkAct(g, 'Urza, Prince of Kroog', ['Sol Ring'], []); act(g, p, /copy of target artifact/); const t = tk(g)[0];
+      check(`${mode} Urza: a 1/1 Soldier artifact creature copy of Sol Ring`, !!t && t.card.name === 'Sol Ring' && /Creature/.test(t.card.type_line) && /Soldier/.test(t.card.type_line) && t.card.power === '1'); }
+    { const { g } = mk(); const p = mkAct(g, 'The Fire Crystal', ['Serra Angel'], []); act(g, p, /copy of target creature/); const t = tk(g)[0];
+      check(`${mode} The Fire Crystal: a copy of the Angel, sacrificed at the next end step`, !!t && t.card.name === 'Serra Angel' && t.sacEnd); }
+    { const { g } = mk(); const p = mkAct(g, 'Rhys the Redeemed', ['Llanowar Elves'], []); const a1 = G.abilityMenu(g, p).findIndex(x => /For each creature token/.test(x.label)); const e = G.enterWithTriggers(g, { iid: g.nextIid++, card: by('Serra Angel') }, { token: true }, []); e.token = true; const e2 = G.enterWithTriggers(g, { iid: g.nextIid++, card: by('Llanowar Elves') }, { token: true }, []); e2.token = true;
+      G.useAbility(g, p, a1); check(`${mode} Rhys: one copy of each of the two creature tokens (4 tokens)`, tk(g).length === 4, tk(g).length + ' tokens'); }
+  }
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
