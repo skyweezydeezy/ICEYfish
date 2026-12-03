@@ -14713,11 +14713,14 @@
       const pool = g.battlefield.filter(okc).map(q => ({ q, gg: g })).concat(g.opp && a.cloneOf !== 'own creature' ? [g.opp].concat(otherPlayers(g).filter(o => o !== g.opp)).flatMap(o => o.battlefield.filter(okc).map(q => ({ q, gg: o }))) : []).filter(x => !x.q.card.a.isLegendary || x.gg !== g || a.cloneOf === 'own creature').filter(x => !a.cloneMaxPaid || (x.q.card.a.mv || 0) <= (inst.paidMana || 0)).sort((x, y) => val(y.gg, y.q) - val(x.gg, x.q));          // a pod: any opponent's permanent; Mockingbird: mana value no greater than the mana spent
       if (pool[0]) {
         let src = pool[0].q; if (g.ask && pool.length > 1) src = decide(g, { kind: 'target', what: 'copy', options: pool.map(x => x.q), def: src, source: inst }) || src;
+        const wantCopy = !g.ask || decide(g, { kind: 'protect', options: ['Enter as a copy of ' + src.card.name], def: 'Enter as a copy of ' + src.card.name, optional: true, why: `${inst.card.name}: you may have it enter as a copy`, source: inst }) != null;          // "you may": a person can decline
+        if (wantCopy) {
         const xAdd = a.cost.x && /enters with x additional \+1\/\+1 counters/i.test(inst.card.oracle_text || '') ? Math.max(0, g.xValue || 0) : 0;          // Altered Ego
         let cc = copiableCard(src); const ex = a.cloneExcept;
         if (ex) { const tl = String(cc.type_line || ''); cc = Object.assign({}, cc, { type_line: tl + (tl.includes('—') ? ' ' : ' — ') + ex.types.filter(t => !new RegExp('\\b' + t + '\\b').test(tl)).join(' ') }); if (ex.kw.length && cc.a) cc = Object.assign({}, cc, { a: Object.assign({}, cc.a, { kw: new Set([...(cc.a.kw || []), ...ex.kw]) }) }); }          // "except it's a Bird in addition to its other types and has flying" (Mockingbird), Glasspool Mimic: Shapeshifter Rogue
         const ci = { iid: inst.iid, card: cc }; const np = enterWithTriggers(g, ci, {}, ev); np.inst = inst; np.copyOf = copiableCard(src).name; np.copyTs = nextTs(g); if (xAdd) addCounters(g, np, '+1/+1', xAdd, ev, null);
         ev.push({ type: 'note', text: `${inst.card.name} enters as a copy of ${src.card.name}${xAdd ? ` with ${xAdd} additional +1/+1 counter${xAdd === 1 ? '' : 's'}` : ''}` }); castEv.perm = np; return;
+        }
       }
     }
     if (a.protean && g.attackedThisTurn && !g.dry) {                                                     // Protean Raider: raid - enter as a copy of the best creature on the battlefield

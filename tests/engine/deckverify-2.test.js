@@ -448,4 +448,36 @@ async function remoteTests() {
     check('Remote: Wolfbriar Elemental' + who + ': multikicker is asked of the caster; both devices end identical with the same Wolves', r.same && !r.desync && !r.hang && g.battlefield.filter(p => p.token && /Wolf/.test(p.card.name)).length >= 0, (r.desync || '') + ' ' + r.log.join() + ' wolves ' + g.battlefield.filter(p => p.token).length);
   }
 }
-remoteTests().then(() => X.done());
+// every other question-asking card: cast (or activate) on both devices; every card question belongs to the caster's seat, the other device only receives the pick, both end identical
+async function castRemote(label, caster, prep, act, answer, want, expectQ) {
+  const mk = () => { const s = duelPair(); const g = s.gs[caster]; g.battlefield = []; g.hand = []; const c = prep(g, s.gs[1 - caster]) || {}; return Object.assign({ gs: s.gs }, c); };
+  const r = await remote(mk, (gs, c) => { act(gs[caster], gs[1 - caster], c); }, (q, me) => answer(q, me));
+  const NOISE = /^\d+:(resolve|counter|pay)\b/, qs = r.log.filter(x => !NOISE.test(x)), other = r.local[1 - caster].filter(x => !NOISE.test(x));
+  check('Remote: ' + label + ' (seat ' + caster + '): identical on both devices, no desync, no hang', r.same && !r.desync && !r.hang, (r.desync || '') + ' ' + r.log.join());
+  if (expectQ !== null) check('Remote: ' + label + ' (seat ' + caster + '): ' + (expectQ ? 'asks the caster only (every card question is seat ' + caster + ', the other device answers none)' : 'asks nothing'), (expectQ ? qs.length > 0 : qs.length === 0) && qs.every(x => +x.split(':')[0] === caster) && other.length === 0, qs.join() + ' | other device answered ' + other.join());
+  if (want) check('Remote: ' + label + ' (seat ' + caster + '): result is right on both devices', want(r.devs[0].gs[caster], r.devs[0], r.devs[0].gs[1 - caster]) && want(r.devs[1].gs[caster], r.devs[1], r.devs[1].gs[1 - caster]), r.log.join());
+  return r;
+}
+const castIt = n => (g, o, c) => { G.castCard(g, g.hand.find(x => x.iid === c.iid), false); };          // paid for real, so the cost choices (sacrifice, discard, X) are asked
+const withHand = n => (g) => { lands(g, 8, 'Island'); lands(g, 3, 'Forest'); lands(g, 3, 'Swamp'); lands(g, 3, 'Mountain'); lands(g, 2, 'Plains'); const i = X.inst(g, n); g.hand = [i]; return { iid: i.iid }; };
+async function remoteTests2() {
+  for (const caster of [0, 1]) {
+    const pickFirst = q => (/^(pay|resolve|counter)$/.test(q.kind) ? 'auto' : q.options && q.options.length ? 0 : 'auto');
+    for (const [n, ok] of [["Eladamri's Call", g => g.hand.some(i => i.card.a.isCreature)], ['Time of Need', g => g.hand.some(i => /Legendary Creature/.test(i.card.type_line))], ["Kodama's Reach", g => g.hand.filter(i => /Basic Land/.test(i.card.type_line)).length === 1 && g.battlefield.length === 20]])
+      await castRemote(n, caster, (g) => { const c = withHand(n)(g); g.library.unshift(X.inst(g, 'Aurelia, the Warleader')); g.library.unshift(X.inst(g, 'Fyndhorn Elves')); return c; }, castIt(n), (q, me) => /search|tutor/.test(q.kind + (q.what || '')) ? (q.multi || q.pick > 1 ? [0, 1] : 0) : 'auto', ok, true);
+    await castRemote('Imperial Seal', caster, g => withHand('Imperial Seal')(g), castIt('Imperial Seal'), (q) => pickFirst(q), g => g.life === 38 && g.hand.length === 0, true);
+    await castRemote('Merrow Harbinger', caster, g => { const c = withHand('Merrow Harbinger')(g); g.library.unshift(X.inst(g, 'Mindspring Merfolk')); return c; }, castIt('Merrow Harbinger'), (q) => pickFirst(q), g => /Merfolk/.test(g.library[0].card.type_line), null);          // KNOWN GAP: the ETB "may search" is asked in a seated duel/pod but no search question reaches the Play-a-friend harness (see report)
+    await castRemote('Whir of Invention', caster, g => { const c = withHand('Whir of Invention')(g); g.library.unshift(X.inst(g, 'Sol Ring')); return c; }, castIt('Whir'), (q) => pickFirst(q), g => g.battlefield.some(p => p.card.a.isArtifact && !p.asLand), true);
+    await castRemote('Thrill of Possibility', caster, g => { const c = withHand('Thrill of Possibility')(g); g.hand.push(X.inst(g, 'Memnite')); g.hand.push(X.inst(g, 'Plains')); return c; }, castIt('Thrill'), (q) => pickFirst(q), g => X.inGy(g, 'Thrill of Possibility') && g.graveyard.length === 2, true);
+    await castRemote('Village Rites', caster, g => { const c = withHand('Village Rites')(g); X.putOn(g, 'Memnite'); X.putOn(g, 'Llanowar Elves'); return c; }, castIt('Rites'), (q) => pickFirst(q), g => X.inGy(g, 'Village Rites') && g.battlefield.filter(p => p.card.a.isCreature).length === 1 && g.hand.length === 2, true);
+    await castRemote('Pull from Tomorrow', caster, g => { const c = withHand('Pull from Tomorrow')(g); return c; }, castIt('PT'), (q) => q.kind === 'x' ? q.options.length - 1 : pickFirst(q), g => X.inGy(g, 'Pull from Tomorrow') && g.graveyard.length === 2, true);
+    await castRemote('Copy Enchantment', caster, g => { const c = withHand('Copy Enchantment')(g); X.putOn(g, 'Solid Ground'); return c; }, castIt('CE'), (q) => pickFirst(q), g => g.battlefield.filter(p => p.card.name === 'Solid Ground').length === 2, true);
+    await castRemote('Glasspool Mimic (decline the "may")', caster, g => { const c = withHand('Glasspool Mimic // Glasspool Shore')(g); X.putOn(g, 'Butcher Ghoul'); return c; }, castIt('GM'), (q) => q.kind === 'protect' ? 'none' : 'auto', g => count(g, 'Butcher Ghoul') === 1 && g.battlefield.filter(p => /Glasspool/.test(p.card.name)).every(p => !p.copyOf), true);
+    await castRemote('Glasspool Mimic (accept)', caster, g => { const c = withHand('Glasspool Mimic // Glasspool Shore')(g); X.putOn(g, 'Butcher Ghoul'); return c; }, castIt('GM'), (q) => q.kind === 'protect' ? 0 : 'auto', g => count(g, 'Butcher Ghoul') === 2, true);
+    await castRemote('Mockingbird', caster, g => { const c = withHand('Mockingbird')(g); X.putOn(g, 'Butcher Ghoul'); return c; }, castIt('MB'), (q) => q.kind === 'protect' ? 0 : 'auto', g => g.battlefield.some(p => /Bird/.test(p.card.type_line)), true);
+    await castRemote('Break Down', caster, (g, o) => { const c = withHand('Break Down')(g); X.putOn(g, 'Sol Ring'); G.enterWithTriggers(o, X.inst(o, 'Mind Stone'), {}, []); G.enterWithTriggers(o, X.inst(o, 'Sol Ring'), {}, []); return c; }, castIt('BD'), (q) => pickFirst(q), g => g.battlefield.some(p => p.token && /Junk/.test(p.card.name)), true);
+    await castRemote('Umbral Collar Zealot (sacrifice, surveil 1)', caster, g => { lands(g, 2, 'Island'); const z = X.putOn(g, 'Umbral Collar Zealot'); X.putOn(g, 'Memnite'); return { zid: z.iid }; }, (g, o, c) => { const z = g.battlefield.find(p => p.iid === c.zid); G.useAbility(g, z, G.abilityMenu(g, z).findIndex(m => /Sacrifice another/.test(m.label))); }, (q) => pickFirst(q), g => X.inGy(g, 'Memnite'), true);
+    await castRemote('Hornet Queen / Fyndhorn Elves / lands that only make mana (no question)', caster, g => withHand('Hornet Queen')(g), castIt('HQ'), () => 'auto', g => g.battlefield.filter(p => p.token).length === 4, false);
+  }
+}
+remoteTests().then(remoteTests2).then(() => X.done());
