@@ -1792,6 +1792,7 @@
       }
       // ---- rules batch 68: the top-5000 pool (one card each)
       { const TR = (kinds, fx, extra, st) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = st || 'ok'; if (st === 'partial') rec.tag = 'approx'; };
+        if (/^whenever you cast an adventure or dragon spell, ~ deals damage equal to that spell's mana value to any target that isn't a commander\.?$/i.test(line)) { TR(['cast'], [{ type: 'damage', n: 'LASTMV', seat: 'pick', crime: true }], { filter: 'adventure or dragon' }); continue; }          // R5-02: Lozhan (the generic parse read it as X)
         if (/^whenever you cast a noncreature spell, amass (?:orcs|zombies) x, where x is that spell's mana value\.?$/i.test(line)) { TR(['cast'], [{ type: 'amass', n: 'LASTMV' }], { filter: 'noncreature' }); continue; }          // Saruman, the White Hand
         if (/^whenever ~ deals combat damage to a player, you may cast your commander from the command zone without paying its mana cost\.?$/i.test(line)) { TR(['combatDamage'], [{ type: 'freeCommander' }], { who: '~' }); continue; }          // Geode Golem (rules batch 69)
         if (/^whenever you cast a colorless spell, until end of turn, ~ gains trample and gets \+x\/\+x, where x is that spell's mana value\.?$/i.test(line)) { TR(['cast'], [{ type: 'pumpOne', self: true, p: 'X', t: 'X', count: { what: 'lastmv', zone: 'special' }, keywords: ['trample'] }], { filter: 'colorless' }); continue; }          // Skittering Cicada
@@ -1982,6 +1983,7 @@
         if (a.isInstantSorcery && /^when you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability this turn, copy that spell or ability twice\. you may choose new targets for the copies\.?$/i.test(line)) { a.spellFx.push({ type: 'repRev' }); rec.status = 'ok'; continue; }
         }
         if (/^whenever you cast your second spell each turn, copy it\. if you've completed a dungeon, copy that spell twice instead\. you may choose new targets for the copies\.?$/i.test(line)) { a.statics.copySecond = true; a.statics.copySecondDun = true; rec.status = 'ok'; continue; }          // GAPS8: Tomb of Horrors Adventurer (instants and sorceries; a permanent spell is not copied as a token yet)
+        if (/^whenever you cast an adventure spell, you may copy it\. you may choose new targets for the copy\.?$/i.test(line)) { a.statics.copyAdv = true; rec.status = 'ok'; continue; }          // R5-02: Gorion, Wise Mentor (a copy of an Adventure spell resolves with it)
         if (/^whenever you cast your second spell each turn, copy it, except the copy isn't legendary\. you may choose new targets for the copy\.?$/i.test(line)) { a.statics.copySecond = true; a.statics.copySecondNL = true; rec.status = 'ok'; continue; }          // Storm of Saruman (R4-06: a permanent spell's copy is a token, see r4CastCopies)
         if (/^whenever ~ deals combat damage to a player, that player discards a card and you create a tapped 2\/2 black zombie creature token\.?$/i.test(line)) { TR(['combatDamage'], [{ type: 'oppDiscard', n: 1 }, { type: 'token', n: 1, tapped: true, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'], keywords: [], artifact: false, name: 'Zombie' }], { who: '~' }); continue; }          // deckverify-3 Liliana's Reaver: the discard was dropped
         if (/^search your library for an artifact card, reveal it, put it into your hand, shuffle, then discard a card at random\. if an artifact card was discarded this way, ~ deals 2 damage to each opponent\.?$/i.test(line)) { a.spellFx.push({ type: 'tutor', filters: ['artifact'], dest: 'hand' }, { type: 'randDiscardDmg', n: 2 }); rec.status = 'ok'; continue; }          // deckverify-3 Reckless Handling: the random discard was missing and the 2 damage was unconditional
@@ -5344,6 +5346,7 @@
     if (a.cost.x) a.cost = Object.assign({}, a.cost, { generic: a.cost.generic + a.cost.x });
     a.power = parseInt(card.power, 10); if (isNaN(a.power)) a.power = 0;
     a.toughness = parseInt(card.toughness, 10); if (isNaN(a.toughness)) a.toughness = 0;
+    if (card.layout === 'adventure' && !a.isLand) a.advHalf = advFace(card, deckColors);          // R5-02: the Adventure half as its own spell card (a.advHalf), cast by castAdventure
     a.loyalty = parseInt(card.loyalty, 10) || 0;
 
     analyzeAbilities(card, a);
@@ -9274,6 +9277,7 @@
       n += k; if (st.copySecondNL) nl += k; if (st.copySecondExile) inst._taigamExile = true;
       say(q, `${q.card.name}: your second spell this turn: ${k} cop${k === 1 ? 'y' : 'ies'} of ${inst.card.name}${st.copySecondNL ? ' (not legendary)' : ''}${st.copySecondExile ? ', then it is exiled with four time counters' : ''}`);
     }
+    if (inst.advOf && tableHas(g, 'statics.copyAdv')) for (const q of g.battlefield) if (q.card.a.statics.copyAdv && !q.phased) { let yes = true; if (g.ask && !g.dry) yes = decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${q.card.name}: copy ${inst.card.name}?`, text: `Whenever you cast an Adventure spell, you may copy it.`, source: q }) !== 'no'; if (yes) { n++; say(q, `${q.card.name}: ${inst.card.name} is an Adventure spell: a copy of it`); } }          // R5-02: Gorion
     if (a.isInstantSorcery && tableHas(g, 'statics.copyYardIS') && inst._yardCast && g.sevinneT !== turnSeq(g)) for (const q of g.battlefield) if (q.card.a.statics.copyYardIS && !q.phased) { g.sevinneT = turnSeq(g); n++; say(q, `${q.card.name}: your first instant or sorcery from the graveyard this turn: a copy of ${inst.card.name}`); break; }
     if (a.isInstantSorcery && tableHas(g, 'statics.copyTopIS') && (inst.fromTop || inst._topCast)) for (const q of g.battlefield) if (q.card.a.statics.copyTopIS && !q.phased) { n++; say(q, `${q.card.name}: ${inst.card.name} is cast from the top of your library: a copy of it`); break; }
     return { n, nl };
@@ -16025,6 +16029,7 @@
 
   function castFilterOk(t, inst, g) {
     const a = inst.card.a; let f = t.filter || '';
+    if (/adventure/.test(f)) { if (inst.advOf || inst.adventureOf) return true; f = f.replace(/^(?:an? |n )?adventure(?: or )?/, '').trim(); if (!f) return false; }          // R5-02: "an Adventure spell" (Lozhan: "an Adventure or Dragon spell"); an Adventure card is cast as its instant or sorcery half
     if (t.xSpell && !(a.cost && a.cost.x)) return false;          // DV1: "a spell with {X} in its mana cost" (Elementalist's Palette counted every spell)
     if (t.castKw && !(a.kw && a.kw.has(t.castKw))) return false;
     if (t.minMv != null && (a.mv || 0) < t.minMv) return false;          // Spider Manifestation
@@ -17711,6 +17716,53 @@
     resolveSpell(g, bi, ev); flushLeaves(g, ev);
     return ev;
   }
+  // R5-02 ADVENTURE (CR 715): the card in hand is a creature (or other permanent) AND an instant or sorcery. Cast the Adventure half (`a.advHalf`, its own analyzed card, built by advFace): if it
+  // resolves, the CARD is exiled "on an adventure" and may be cast as its permanent later from exile (grantPlay, as every impulse-drawn card: it waits in `g.hand` with `temp`, `permFrom: 'exile'`,
+  // `onAdv`); if it is countered or cannot resolve, the card goes to the graveyard. One caster for the autopilot (castOne0), a person's menu (abilityList) and the simulation.
+  function advFace(card, deckColors) {
+    const bf = card && card.faces && card.faces[1]; if (!bf || !/Adventure/.test(bf.type_line || '') || !/\b(Instant|Sorcery)\b/.test(bf.type_line || '')) return null;
+    const mc = bf.mana_cost || '', cmc = (mc.match(/\{[^}]+\}/g) || []).reduce((t, x) => t + (/^\{\d+\}$/.test(x) ? +x.slice(1, -1) : /^\{X\}$/.test(x) ? 0 : 1), 0);
+    const sp = { name: bf.name, mana_cost: mc, cmc, type_line: bf.type_line, oracle_text: bf.oracle_text || '', power: null, toughness: null, loyalty: null, keywords: [], colors: bf.colors || [], color_identity: card.color_identity || [], faces: [], images: [], remote_images: [], qty: 1, commander: false, isAdventureHalf: true };
+    sp.a = analyze(sp, deckColors); return sp;
+  }
+  const advInst = c => ({ iid: c.iid, card: c.card.a.advHalf, front: c.card, advOf: c, exileInstead: true });
+  function advWhy(g, c) {
+    const h = c && c.card && c.card.a && c.card.a.advHalf; if (!h) return 'not an Adventure card';
+    if (!g.hand.includes(c) || c.temp != null) return 'only from your hand';
+    const bi = advInst(c);
+    if (!h.a.isInstantSorcery) return 'not a spell';
+    if (g.activeTurn === false && !/\bInstant\b/.test(h.type_line || '')) return 'only at sorcery speed';
+    if (castBlocked(g, bi)) return 'it cannot be cast now';
+    return canPay(effectiveCost(g, bi), allUnits(g)) ? null : 'not enough mana';
+  }
+  const canAdventure = (g, c) => advWhy(g, c) == null;
+  function castAdventure(g, c) {
+    const top = !g._castDepth && !g._abilOpen && !!g.ask && !g.dry; g._castDepth = (g._castDepth || 0) + 1; if (top) g._castOpen = g._castTop = c.card.a.advHalf.name;
+    try { return castAdventure0(g, c); } finally { g._castDepth--; if (top) g._castOpen = g._castTop = null; }
+  }
+  function castAdventure0(g, c) {
+    if (!canAdventure(g, c)) return null;
+    const bi = advInst(c), ev = [], n = pay(g, effectiveCost(g, bi));
+    if (n == null) return null;
+    ev.push({ type: 'pay', n });
+    g.hand.splice(g.hand.indexOf(c), 1); g.spellsCast = (g.spellsCast || 0) + 1;
+    ev.push({ type: 'note', text: `${c.card.name}: ${bi.card.name} is cast (adventure)`, source: null });
+    resolveSpell(g, bi, ev); flushLeaves(g, ev);
+    const xi = g.exile.indexOf(bi), yi = g.graveyard.indexOf(bi);
+    if (xi >= 0) { g.exile.splice(xi, 1); c.onAdv = true; grantPlay(g, c, { until: 'remains', from: 'exile' }); ev.push({ type: 'note', text: `${c.card.name} is exiled on an adventure: you may cast it from exile later`, source: null }); }
+    else if (yi >= 0) g.graveyard[yi] = c;          // countered: the card itself goes to the graveyard, not onto an adventure
+    return ev;
+  }
+  // the autopilot: an Adventure half whose spell is worth casting goes first (its card is then cast later from exile); it beats `bestScore` or the card's own front face
+  function advBest(g, units, bestScore, best) {
+    let pick = null, ps = 0;
+    for (const c of g.hand) {
+      const h = c.card.a.advHalf; if (!h || advWhy(g, c) || holdForCombo(g, c)) continue;
+      const bi = advInst(c), sc = spellScore(g, bi);
+      if (sc > 0 && (sc > bestScore || best === c) && sc > ps) { pick = c; ps = sc; }
+    }
+    return pick;
+  }
   // the two-faced cards of a deck whose back face can be cast as a spell (not a land): the ones a face setting applies to
   function faceCards(deck) { return (deck.unique || []).filter(c => c.layout === 'modal_dfc' && c.a.backCard && c.a.backCard.mana_cost && !c.a.backCard.a.isLand && !c.a.isLand); }
   function castOne(g) { return acting(g, () => { try { return castOne0(g); } finally { g._kopalaRes = null; } }); }          // a spell is cast and resolves; then the stack (its triggers), state-based actions
@@ -17779,6 +17831,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       for (const c of g.graveyard) { if (!c.card.a.disturb || disturbWhy(g, c) || holdForCombo(g, c)) continue; const sc = (c.card.a.castMv || 0) + (c.card.a.backCard.a.isAura ? 0 : 0.5); if (sc > disScore) { dis = c; disScore = sc; } }
       if (dis && disScore > bestScore) { const evD = castDisturb(g, dis); if (evD) return evD; }
     }
+    { const adv = advBest(g, units, bestScore, best); if (adv) { const evA = castAdventure(g, adv); if (evA) return evA; } }          // R5-02: an Adventure half is cast first
     // Dawn (aftermath): cast from the graveyard when it brings back at least 2 small creatures
     let aft = null, aftScore = -1;
     for (const i of g.graveyard) {
@@ -18385,6 +18438,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (!onBf) {                                                                                         // the graveyard: Cauldron Familiar
       if (inYard && a.yardBack) { const yb = a.yardBack; add(yb.dest === 'top' ? `Put ${p.card.name} on top of your library` : `Return ${p.card.name} to ${yb.dest === 'hand' ? 'your hand' : 'the battlefield' + (yb.tapped ? ' tapped' : '')}`, yb.costText, famYbWhy(g, p, yb), ev => { famYbUse(g, p, yb, ev, false); }); }          // FAM-2R3
+      if (g.hand.includes(p) && a.advHalf && p.temp == null) add(`Cast ${a.advHalf.name} (adventure)`, effectiveCost(g, advInst(p)), advWhy(g, p), ev => { const e2 = castAdventure(g, p); if (e2) ev.push(...e2); });          // R5-02
       if (inYard && a.disturb && a.backCard && !p.card.isBackFace) add(`Cast ${a.backCard.name} from your graveyard (disturb)`, a.disturb.cost, disturbWhy(g, p), ev => { const e2 = castDisturb(g, p); if (e2) ev.push(...e2); });          // R4-03: one entry on the graveyard card
       if (g.hand.includes(p) && a.talonGates) { const c4 = { generic: 4, pips: [], x: 0 }; add(`Put ${p.card.name} onto the battlefield from your hand`, c4, canPay(c4, allUnits(g)) ? null : 'not enough mana', ev => { pay(g, c4); resolveAs(ev, `Put ${p.card.name} onto the battlefield from your hand.`, e => { if (!g.hand.includes(p)) return; g.hand.splice(g.hand.indexOf(p), 1); const np = enterWithTriggers(g, p, {}, e); e.push({ type: 'rampLand', inst: p, perm: np, source: null }); }); }); }          // Talon Gates of Madara
       if (g.hand.includes(p)) {                                                                          // the hand: plain cycling ({cost}, discard this card: draw a card)
@@ -25385,7 +25439,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     lifeLostNow, lifeLostGame, oppsWhoLost, chooseAmount,          // T-145 CT35: shared life-loss and "any amount" helpers
     DUNGEONS, ventureDungeon, parseEffects, analyze, attackedBy, attackedYouLast, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
     traceCoverage: on => { TRACING = !!on; }, controlNext, restartTaken, doRestart, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,
-    postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, permitMatch, permitList, permitFreeList, permitFree, playYardLand, removePerm, applyEffects, damageOpp,
+    postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, permitMatch, permitList, permitFreeList, permitFree, playYardLand, landsAllowed, removePerm, applyEffects, damageOpp,
     topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, starfieldSync, fxTable, fxList, landFx, landIs, colorsOf, typesOf, matchesPerm, moonOf, nextTs, switchPT, layers: { LAYER_ORDER, order: layerOrder, evaluate: evaluateLayers, dependsOn, cloneSt }, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
     topCastable, instantSpeedFor, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
     lockUpkeep, ghostTurn, altWays, castBlocked, castBlockWhy, abilBlocked, abilBlockWhy, searchRule, comboLines, infiniteMana, bestTutorTarget, searchSpec, altsMatch, tutorLegal, tutorOptions, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,
@@ -25394,7 +25448,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     payEnergy, tutorOptions, removalTargets, counterTarget, discardValue, maxHandSize, cleanupDiscard, newPod, podTurn, podTurnPre, podTurnPost, previewAttack, beginCombatOnly,
     postCombatTriggers, painNotes, chosenOf, COLOR_NAME, chosenFor, deckTribes, cardForTribe, instantSpeedFor, chainVeilState, useChainVeil, loyaltyState, useLoyalty, autoLoyalty, activateLoyalty, landcycleCard, transmuteCard, cycleLands, transmuteTargets, faceChoice, castBackFace, canCastBack, backFaceCost, faceCards,
     dealOpening, keepOpening, mullCost, podFocus, podAlive, podMonteCarlo, podMonteCarloPart, podMonteCarloMerge, podLog, turnSummary, eliminate, canAttack,
-    snapStart, snapStop, snapOf, snapView, parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, ABIL_STATS, instantPick, priorityRound, yardCastable, canDisturb, castDisturb, disturbWhy, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
+    snapStart, snapStop, snapOf, snapView, parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, ABIL_STATS, instantPick, priorityRound, yardCastable, canDisturb, castDisturb, disturbWhy, canAdventure, castAdventure, advWhy, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
   };
   Object.assign(api, { controllerOf, sendHome, handOver, stealPermToOpp, nextTs, grantKw, loseKw, kwCut, copiableCard, humilityTs, humilityBase, answerAttack, resolveSpell });          // T-146 part C (kept out of the list above)
   Object.assign(api, { sacPerm, sacBarred, sacOk, turnSeq, annihilate, responseAbilities });          // BUNDLE307
