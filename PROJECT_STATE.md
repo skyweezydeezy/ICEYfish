@@ -588,9 +588,10 @@ PR #351 (claude/merge-v317 @ cd48a794): new built-in deck Cheap Thrills (Kinnan,
 ## MAIN 7 takes over (2026-12-03 ~08:15 UTC) — verified
 MAIN 7 = session_01K5kL4XKnvi4QZXz2KidhCi (Opus, medium). Checked: live Version 317 @ 75039f56; open PRs only #339 and #327 (owner); MAIN 6 archived (nothing unmerged); W3 (session_01K5kL4XrsSxikMYggNxbwjR) and W2 (session_01K5kL4Zr2AQrxT1H5a6ScDn) told the new id.
 ## Active for v318 (all from live 75039f56, Opus medium) — reported
-- FAM-2R3 session_01K5kL4YBrTfhKjvRJ6nHUYg -> claude/fam-2-r3 (graveyard-return activations, end-step variants, Disturb).
+- FAM-2R3 session_01K5kL4YBrTfhKjvRJ6nHUYg -> claude/fam-2-r3 @ ee8ba4a8: REPORTED Partial (a.yardBack graveyard-return activations 9 cards, Sneaky Snacker/Gate Colossus/Sproutback Trudge; Remote cells closed; fam-2 408/408; fingerprint unchanged; sweep bad 0; fastest-duel 10/10; checks green). Left: Spellpyre Phoenix, Centaur Vinecrasher, Disturb.
 - FAM-3R3 session_01K5kL4XCwBCxtZNyvsnwVf2 -> claude/fam-3-r3 (multikicker, delve, Treasure-spent, first-spell counters, Tidus, permLeaves).
 - FAM-4R3 session_01K5kL4YfBGe38b8ag2DJMqw -> claude/fam-4-r3 @ e8079881: REPORTED Partial (token-copy autopilot gate + Yenna/Feldon fixes, Monarch 5 cards, steal 3, populate 4; fam-4 316/316, fingerprint 68b23492 unchanged, sweep bad 0, fastest-duel 10/10; windows check green, engine running at 08:33). Leftovers in docs/agents/fam-4.md.
-- FOLLOW-317 session_01K5kL4Wf6zf3tVixdANFfTx -> claude/follow-317 (the six 'Open follow-ups after v317').
+- FOLLOW-317 session_01K5kL4Wf6zf3tVixdANFfTx -> claude/follow-317 @ c401d9c4: REPORTED Complete (all six; follow-317 36/36; fingerprint unchanged; sweep bad 0; checks green). New issues: Lotleth Giant deals 0 damage (graveyard count 0); Hedron Crab in a pod mills every opponent.
+- Trial merge of fam-4-r3 + follow-317 + fam-2-r3 onto live: clean. fam-3-r3 pushed 4e43d735, report pending.
 - FAM-1R3 (claude/fam-1-r3): NOT started — session creation refused by the permission classifier; waiting on the owner.
 - v318 bundle also carries the CLAUDE.md Visuals session id change to MAIN 7.
