@@ -33,9 +33,9 @@ function context(modes, watchdog, out) {
   return ctx;
 }
 const ser = x => JSON.stringify(x, (k, v) => ArrayBuffer.isView(v) ? Array.from(v) : v);
-const input = { cards: rr.cards, tokens: rr.tokens, pool: [] }, goal = { kind: 'kill', earlier: 2 }, cfg = { n: 40, rounds: 1, seed: 777 };          // n: 40 is the smallest search Tune plays; the test is about the pool surviving failures and equalling the single search, not about statistics
+const input = { cards: rr.cards, tokens: rr.tokens, pool: [] }, goal = { kind: 'kill', earlier: 2 }, cfg = { n: 16, rounds: 1, seed: 777, test: true, minN: 16, fullTurns: 6 };          // wiring mode (cfg.test): 16 games and 6-turn games, the smallest search worth playing (the app's floor is 40 games and 10 turns); the test is about the pool surviving failures and equalling the single search, not about statistics
 const base = ser(T.tune(G, P, input, O, goal, cfg));
-const msg = { tune: { cards: rr.cards, tokens: rr.tokens, pool: [], goal, rounds: 1 }, opts: O, n: 40, seed: 777 };
+const msg = { tune: { cards: rr.cards, tokens: rr.tokens, pool: [], goal, rounds: 1, test: true, minN: 16, fullTurns: 6 }, opts: O, n: 16, seed: 777 };
 function go(label, modes, watchdog) {
   return new Promise(res => {
     const t0 = Date.now(), timer = setTimeout(() => { check(label + ': finishes', false, 'no result in 150 s'); res(); }, 150000);

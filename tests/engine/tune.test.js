@@ -43,7 +43,7 @@ const listSize = t => t.split('\n').reduce((s, l) => s + (+(l.match(/^\s*(\d+)\s
 const interaction = new Set(rr.cards.filter(c => ['removal', 'counter', 'wipe', 'protection', 'wincon'].some(r => P.roles(c).has(r))).map(c => c.name));
 
 // ---- hit land drops more often: land drop 4 on turn 4 ----
-{ const t0 = Date.now(), r = T.tune(G, P, { cards: rr.cards, tokens: rr.tokens, pool }, O, { kind: 'lands', turn: 4, share: 0.8 }, { n: 200, rounds: 2, seed: 4242, fullTurns: 10 });          // n 300 -> 200, rounds 3 -> 2: z > 2 holds on seeds 4242, 1 and 2 (z 2.9, 3.3, 4.0); the file drops from about 90 s to about 40 s (fullTurns 10 instead of 14: the same z, a land drop on turn 4 needs no longer games)
+{ const t0 = Date.now(), r = T.tune(G, P, { cards: rr.cards, tokens: rr.tokens, pool }, O, { kind: 'lands', turn: 4, share: 0.8 }, { n: 200, rounds: 2, seed: 4242, fullTurns: 6, test: true });          // n 300 -> 200, rounds 3 -> 2: z > 2 holds on seeds 4242, 1 and 2 (z 2.9, 3.3, 4.0); TUNE-FAST: fullTurns 6 (wiring mode; a land drop on turn 4 needs 4 turns, the same z on all three seeds); rounds 1, n 130-150 or n 150 fail z > 2 on a seed, so n 200 and 2 rounds stay; the file drops from about 90 s to about 40 s (fullTurns 10 instead of 14: the same z, a land drop on turn 4 needs no longer games)
   const b = r.before.onCurve[3], a = r.after.onCurve[3];
   check('lands: the search keeps at least one change', r.steps.length >= 1, r.steps.map(s => s.label).join(' | '));
   check('lands: on fresh shuffles land drop 4 on turn 4 goes up, by more than chance (z > 2)', a > b && r.confirm.z > 2 && r.verdict === 'confirmed', `${(100 * b).toFixed(0)}% -> ${(100 * a).toFixed(0)}%, z ${r.confirm.z.toFixed(1)}`);
