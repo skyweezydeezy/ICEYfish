@@ -620,3 +620,7 @@ v318: Kiki-Jiki fix c42f6ca0 (fam-4-r3 broke missing-interactions); fingerprint 
 ## v318 live (2026-12-03 ~10:08 UTC, MAIN 7) — verified
 PR #352 merged (7d3a889a), Pages deploy success, "Version 318" 790ec388. Contents: FOLLOW-317, FAM-3R3, FAM-4R3, FAM-2R3, Kiki-Jiki haste fix (c42f6ca0), CLAUDE.md MAIN 7 id + Sonnet rule, whatsnew v318. Checks: GitHub engine + windows green on c42f6ca0; local affected suites green; fingerprint e6b27423 (INT-R4 on c42f6ca0).
 Round 4 reports so far: R4-03 Disturb 53b304a Complete; R4-02 fam-2 leftovers 683c786 Partial (permissions list not started); R4-10 fam-5 8e8618b8 Complete (decide.js title line for 'equip'). INT-R4 told v318 is live.
+
+## 2026-12-03 ~10:35 UTC (MAIN 7)
+- Round 4: all ten R4 sessions reported and archived (R4-01 e48eb031 Complete last). INT-R4 merging R4-01 then final checklist; nine already on claude/merge-r4 (fp a9087874 = R4-05 alone, sweep bad 0).
+- Owner bug (verified: owner in MAIN 7 conversation): "When i access the manage decks window, sound issues always occur. From my iPhone. The music drags and stutters until i leave the window." -> FIX-DMAUDIO session_01K5kL4XvcBsGVNpTKcqencv (Sonnet medium) on claude/fix-dm-audio from v318. Leads: audio.js setInterval(500) scheduler via MediaStream <audio> on iOS; #deckManager .modal backdrop-filter blur, 8 buttons x N decks, summarize() parses every deck on open. Ships with v319 if ready, else next.
