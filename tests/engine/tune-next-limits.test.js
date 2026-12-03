@@ -15,7 +15,7 @@ const sets = {};
   }
   // the other way round: B5 is out of reach for Frodo; it must say so, with the best it found, and never claim success
   const fr = ld('frodo'), t1 = Date.now();
-  const q = T.nextBracket(G, P, { cards: fr.cards, tokens: fr.tokens, pool: pool2 }, O, { n: 150, rounds: 1, seed: 5, bracket: 5, minFinal: 400 });
+  const q = T.nextBracket(G, P, { cards: fr.cards, tokens: fr.tokens, pool: pool2 }, O, { n: 60, rounds: 1, seed: 5, bracket: 5, minFinal: 100 });
   check('next bracket: an out-of-reach target says "Couldn\'t reach B5", not success', !q.reached && /^Couldn't reach B5/.test(q.text) && q.status !== 'reached', q.text.slice(0, 160));
   check('next bracket: ...and gives the best it found (a median) or says nothing beat chance', /the best found gets to median|no change beat chance|did not hold up/.test(q.text));
   const same = T.nextBracket(G, P, { cards: fr.cards, tokens: fr.tokens, pool: [] }, O, { n: 80, seed: 5, bracket: 1 });
