@@ -14,8 +14,9 @@ const D = require('../../goldfish/static/decide.js');
 const get = (n, q) => { const c = L.db().byName.get(n); assert(c, 'missing card ' + n); return Object.assign({}, c, { qty: q || 1 }); };
 const NAMES = ['Plains', 'Mountain', 'Island', 'Forest', 'Elvish Mystic', 'Serra Angel', 'Sol Ring', 'Scavenging Ooze', 'Glaring Fleshraker', 'Contentious Plan', 'Radstorm', 'Smell Fear', 'Squad Captain',
   'Aeve, Progenitor Ooze', 'Centaur Vinecrasher', 'Gyrus, Waker of Corpses', 'Glinting Creeper', 'Flaming Fist Officer', 'Ninth Bridge Patrol', 'Super Shredder', 'Ravenous Squirrel',
-  'Writhing Chrysalis', 'Zodiark, Umbral God', 'Call for Unity', 'Kelsien, the Plague', 'Minthara, Merciless Soul', 'Dreadmobile', 'Lulu, Stern Guardian', 'Lunarch Veteran', 'Avenging Huntbonder', 'Grismold, the Dreadsower', 'Predator Ooze', 'Emissary of Soulfire', 'Ondu Knotmaster // Throw a Line', 'Obstinate Gargoyle', 'Cursed Wombat', 'Thantis, the Warweaver', 'Search the Premises', 'Isperia, Supreme Judge', 'Scrounging Bandar', 'Steel Dromedary'];
-const deck = G.buildDeck(NAMES.map(n => get(n, /^(Island|Mountain|Plains|Forest)$/.test(n) ? 20 : 1)), []);
+  'Writhing Chrysalis', 'Zodiark, Umbral God', 'Call for Unity', 'Kelsien, the Plague', 'Minthara, Merciless Soul', 'Dreadmobile', 'Lulu, Stern Guardian', 'Lunarch Veteran', 'Avenging Huntbonder', 'Grismold, the Dreadsower', 'Predator Ooze', 'Emissary of Soulfire', 'Ondu Knotmaster // Throw a Line', 'Obstinate Gargoyle', 'Cursed Wombat', 'Thantis, the Warweaver', 'Search the Premises', 'Isperia, Supreme Judge', 'Scrounging Bandar', 'Steel Dromedary',
+  'Joraga Warcaller', 'Flametongue Yearling', 'Everflowing Chalice', 'Wolfbriar Elemental', 'Voidpouncer', 'Myriad Construct', 'Wastes', 'Command Tower', 'Murktide Regent', 'Opt', 'Lightning Bolt', 'Brainstorm', 'Kalain, Reclusive Painter', 'Coin of Mastery', 'Thraben Inspector', 'Gingerbrute', 'Torgal, A Fine Hound', 'Communal Brewing', 'Dearly Departed', "Tidus, Yuna's Guardian"];
+const deck = G.buildDeck(NAMES.map(n => get(n, /^(Island|Mountain|Plains|Forest|Wastes)$/.test(n) ? 20 : 1)), []);
 const by = n => deck.unique.find(c => c.name === n);
 const O = { turns: 10, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };
 let pass = 0, fail = 0;
@@ -238,6 +239,119 @@ T('R2c Cursed Wombat: the first +1/+1 counters put on each of your permanents ea
   }
   const sc = goldfish(), g = sc.g; put(g, 'Cursed Wombat'); const m = put(g, 'Elvish Mystic'); const gy = G.enterWithTriggers(g, { iid: g.nextIid++, card: by('Gyrus, Waker of Corpses') }, { castPaid: 2 }, []); assert.equal(C(gy), 3); assert.equal(by('Cursed Wombat').a.coverage.filter(r => r.status === 'ok').length >= 1, true);
 });
+// ---- ROUND 3: entry counters that depend on how the creature was cast; Tidus; Murktide's graveyard watch
+// The scenes keep the graveyard array newGame made (it is watched for "leaves your graveyard"), so they empty it in place.
+const bare3 = g => { g.turn = 6; for (const z of ['hand', 'library', 'battlefield', 'exile', 'command']) g[z] = []; g.graveyard.splice(0); return g; };
+const goldfish3 = () => ({ g: bare3(G.newGame(deck, O, 5)), others: [] });
+const duel3 = () => { const g = bare3(G.newGame(deck, O, 5)), b = bare3(G.newGame(deck, O, 6)); G.linkMatch(g, b); return { g, b, others: [b] }; };
+const pod3 = () => { const P = G.newPod([0, 1, 2, 3].map(() => deck), [O, O, O, O], 7, ['A', 'B', 'C', 'D'], 0); P.games.forEach(bare3); return { g: P.games[0], others: P.games.slice(1), games: P.games }; };
+const seats3 = [[goldfish3, 0], [duel3, 0], [duel3, 1], [pod3, 0]];
+const meOf = (sc, side) => side ? sc.b : sc.g;
+const oppsOf = (sc, me) => me === sc.g ? sc.others : [sc.g];
+const landsOf = (who, names) => names.forEach(n => put(who, n));
+const castBy = (me, inst) => G.castCard(me, me.hand.find(i => i.iid === inst.iid), true) || [];
+const qsOf = qs => qs.map(q => q.kind + (q.what ? '/' + q.what : '')).join(',');
+
+T('R3a Joraga Warcaller: Multikicker {1}{G} is paid as {1}{G} each time (two Forests and two Mountains left: kicked twice), two counters, other Elves +2/+2 (goldfish, Duel both seats, Pod)', () => {
+  for (const [mk, side] of seats3) { const sc = mk(), me = meOf(sc, side); landsOf(me, ['Forest', 'Forest', 'Forest', 'Mountain', 'Mountain']); const inst = hand(me, 'Joraga Warcaller'); castBy(me, inst); const el = put(me, 'Elvish Mystic');
+    const jw = bf(me, 'Joraga Warcaller')[0]; assert(jw, mk.name + ' cast'); assert.equal(C(jw), 2, mk.name + ' seat ' + side + ' kicked twice'); assert.equal(G.powerOf(me, el), 1 + 2, 'the other Elf gets +1/+1 per counter'); assert(me.battlefield.filter(p => p.asLand).every(l => l.tapped), 'all five lands paid');
+    for (const o of oppsOf(sc, me)) { const oe = put(o, 'Elvish Mystic'); assert.equal(G.powerOf(o, oe), 1, 'an opponent\'s Elf gets nothing'); } }
+});
+T('R3a Joraga Warcaller: a seated person is asked each kick (Kick {1}{G}); taking every default is the autopilot\'s two kicks; declining gives a 1/1 with no counter', () => {
+  for (const mk of [duel3, pod3]) { const sc = mk(); landsOf(sc.g, ['Forest', 'Forest', 'Forest', 'Mountain', 'Mountain']); const inst = hand(sc.g, 'Joraga Warcaller');
+    const { qs } = seated(sc, gs => G.castCard(gs[0], gs[0].hand.find(i => i.iid === inst.iid), true)); const kq = qs.filter(q => q.kind === 'protect' && q.options.some(o => /Kick \{1\}\{G\}/.test(o.name))); assert(kq.length >= 2, mk.name + ' kick sheets: ' + qsOf(qs)); assert.equal(C(bf(sc.g, 'Joraga Warcaller')[0]), 2); }
+  const sc = duel3(); landsOf(sc.g, ['Forest', 'Forest', 'Forest', 'Mountain', 'Mountain']); const inst = hand(sc.g, 'Joraga Warcaller'); D.seat(sc.g);
+  D.resolveSync([sc.g, sc.b], 0, gs => G.castCard(gs[0], gs[0].hand.find(i => i.iid === inst.iid), true), q => q.kind === 'protect' && q.options.some(o => /Kick/.test(o.name)) ? 'none' : 'auto');
+  assert.equal(C(bf(sc.g, 'Joraga Warcaller')[0]), 0, 'declined: no counter'); assert.equal(sc.g.battlefield.filter(p => p.asLand && p.tapped).length, 1, 'only {G} paid');
+});
+T('R3a Flametongue Yearling: Multikicker {2} is really paid (it was never asked), so the counters are on it before its enter trigger deals damage equal to its power (4 kills a Serra Angel)', () => {
+  for (const [mk, side] of seats3) { if (mk === goldfish3) { const sc = mk(); landsOf(sc.g, ['Mountain', 'Mountain', 'Plains', 'Plains', 'Island', 'Island']); castBy(sc.g, hand(sc.g, 'Flametongue Yearling')); assert.equal(C(bf(sc.g, 'Flametongue Yearling')[0]), 2, 'goldfish: kicked twice'); continue; }
+    const sc = mk(), me = meOf(sc, side), foes = oppsOf(sc, me); landsOf(me, ['Mountain', 'Mountain', 'Plains', 'Plains', 'Island', 'Island']); const angels = foes.map(o => put(o, 'Serra Angel'));
+    castBy(me, hand(me, 'Flametongue Yearling')); const fy = bf(me, 'Flametongue Yearling')[0]; assert.equal(C(fy), 2, mk.name + ' seat ' + side); assert.equal(angels.filter(a => !foes.some(o => o.battlefield.includes(a))).length, 1, 'one Serra Angel (4 toughness) died to 4 damage'); }
+});
+T('R3a Everflowing Chalice and Wolfbriar Elemental are unchanged (their own multikicker paths)', () => {
+  const sc = goldfish3(); landsOf(sc.g, ['Forest', 'Forest', 'Forest', 'Mountain']); castBy(sc.g, hand(sc.g, 'Wolfbriar Elemental'));
+  assert.equal(sc.g.battlefield.filter(p => p.token).length, 0, 'four lands: {2}{G}{G} paid, no {G} left to kick');
+  const s2 = goldfish3(); landsOf(s2.g, ['Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest']); castBy(s2.g, hand(s2.g, 'Wolfbriar Elemental')); assert.equal(s2.g.battlefield.filter(p => p.token).length, 2, 'two {G} left: two Wolves');
+});
+T('R3b Voidpouncer: kicked ({2}{C}: a Wastes pays {C}) it enters with two +1/+1 counters, a trample counter and haste; without {C} it is a plain 3/2 (goldfish, Duel both seats, Pod)', () => {
+  for (const [mk, side] of seats3) { const sc = mk(), me = meOf(sc, side); landsOf(me, ['Mountain', 'Mountain', 'Mountain', 'Mountain', 'Wastes']); castBy(me, hand(me, 'Voidpouncer')); const v = bf(me, 'Voidpouncer')[0];
+    assert.equal(C(v), 2, mk.name + ' seat ' + side + ' counters'); assert(G.hasKw(me, v, 'trample'), 'trample counter'); assert(G.hasKw(me, v, 'haste'), 'haste'); assert.equal(v.other.trample, 1);
+    const s2 = mk(), m2 = meOf(s2, side); landsOf(m2, ['Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain']); castBy(m2, hand(m2, 'Voidpouncer')); const v2 = bf(m2, 'Voidpouncer')[0]; assert.equal(C(v2), 0, 'not kicked'); assert(!G.hasKw(m2, v2, 'haste')); }
+});
+T('R3b Voidpouncer: a seated person is offered the kicker (default: the autopilot kicks); declining gives no counters; Myriad Construct counts the nonbasic lands of EVERY opponent (pod), none in goldfish', () => {
+  for (const mk of [duel3, pod3]) { const sc = mk(); landsOf(sc.g, ['Mountain', 'Mountain', 'Mountain', 'Mountain', 'Wastes']); const inst = hand(sc.g, 'Voidpouncer'); const { qs } = seated(sc, gs => G.castCard(gs[0], gs[0].hand.find(i => i.iid === inst.iid), true));
+    assert(qs.some(q => q.kind === 'protect' && q.options.some(o => /Kick \{2\}\{C\}/.test(o.name))), mk.name + ' kicker sheet: ' + qsOf(qs)); assert.equal(C(bf(sc.g, 'Voidpouncer')[0]), 2); }
+  for (const mk of [goldfish3, duel3, pod3]) { const sc = mk(); landsOf(sc.g, ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains']); sc.others.forEach(o => { put(o, 'Command Tower'); put(o, 'Plains'); }); castBy(sc.g, hand(sc.g, 'Myriad Construct')); const mc = bf(sc.g, 'Myriad Construct')[0];
+    assert(mc, mk.name + ' cast'); assert.equal(C(mc), sc.others.length, mk.name + ': one per opponent\'s Command Tower (basics do not count)'); }
+});
+T('R3c Murktide Regent: delve exiles the instants and sorceries first and it enters with one counter for each (goldfish, Duel both seats, Pod); a land exiled by delve adds nothing', () => {
+  for (const [mk, side] of seats3) { const sc = mk(), me = meOf(sc, side); landsOf(me, ['Island', 'Island', 'Island']); for (const n of ['Opt', 'Forest', 'Lightning Bolt', 'Forest', 'Plains', 'Brainstorm']) me.graveyard.push({ iid: me.nextIid++, card: by(n) });
+    castBy(me, hand(me, 'Murktide Regent')); const mr = bf(me, 'Murktide Regent')[0]; assert(mr, mk.name + ' cast with delve'); assert.equal(C(mr), 3, mk.name + ' seat ' + side + ': Opt, Lightning Bolt, Brainstorm'); assert.equal(me.graveyard.filter(i => i.card.a.isInstantSorcery).length, 0); }
+});
+T('R3c Murktide Regent: an instant or sorcery card leaving your graveyard later (exiled by another delve spell, or any other way) puts a counter on it; a land leaving does not; an opponent\'s graveyard does not', () => {
+  for (const [mk, side] of seats3) { const sc = mk(), me = meOf(sc, side); const mr = put(me, 'Murktide Regent');
+    const bolt = { iid: me.nextIid++, card: by('Lightning Bolt') }, fo = { iid: me.nextIid++, card: by('Forest') }; me.graveyard.push(bolt, fo);
+    const ev = []; me.graveyard.splice(me.graveyard.indexOf(fo), 1); me.exile.push(fo); G.flushLeaves(me, ev); assert.equal(C(mr), 0, mk.name + ' a land left: nothing');
+    me.graveyard.splice(me.graveyard.indexOf(bolt), 1); me.exile.push(bolt); G.flushLeaves(me, ev); assert.equal(C(mr), 1, mk.name + ' seat ' + side + ': the Bolt left');
+    assert(ev.some(e => e.type === 'oracle' && /leaves your graveyard/.test(e.line)), 'logged');
+    for (const o of oppsOf(sc, me)) { o.graveyard.push({ iid: o.nextIid++, card: by('Opt') }); const x = o.graveyard.splice(0, 1)[0]; o.exile.push(x); G.flushLeaves(o, []); G.flushLeaves(me, []); } assert.equal(C(mr), 1, 'an opponent\'s graveyard is not yours');
+    landsOf(me, ['Island', 'Island', 'Island']); for (const n of ['Opt', 'Brainstorm', 'Forest', 'Forest']) me.graveyard.push({ iid: me.nextIid++, card: by(n) }); castBy(me, hand(me, 'Murktide Regent'));
+    const m2 = bf(me, 'Murktide Regent').find(p => p !== mr); assert(m2, 'the second one is cast with delve'); assert.equal(C(m2), 2, 'it enters with Opt and Brainstorm'); assert.equal(C(mr), 3, 'the first sees both leave'); }
+});
+T('R3d Kalain, Reclusive Painter: a creature cast with Treasure mana enters with one more counter per Treasure mana; Coin of Mastery counts every artifact source (Sol Ring); not for the opponents (goldfish, Duel both seats, Pod)', () => {
+  for (const [mk, side] of seats3) { const sc = mk(), me = meOf(sc, side); const ka = put(me, 'Kalain, Reclusive Painter'); assert.equal(me.battlefield.filter(p => p.token && /Treasure/.test(p.card.name)).length, 1, 'its Treasure');
+    castBy(me, hand(me, 'Thraben Inspector')); const ti = bf(me, 'Thraben Inspector')[0]; assert(ti, mk.name + ' cast with the Treasure'); assert.equal(C(ti), 1, mk.name + ' seat ' + side + ': one Treasure mana'); assert.equal(C(ka), 0);
+    landsOf(me, ['Plains']); castBy(me, hand(me, 'Thraben Inspector')); assert.equal(bf(me, 'Thraben Inspector').map(C).sort().join(), '0,1', 'a land paid: no counter');
+    for (const o of oppsOf(sc, me)) { put(o, 'Plains'); const t = hand(o, 'Thraben Inspector'); castBy(o, t); assert.equal(C(bf(o, 'Thraben Inspector')[0]), 0, 'the opponent has no Kalain'); }
+    const s2 = mk(), m2 = meOf(s2, side); put(m2, 'Coin of Mastery'); put(m2, 'Sol Ring'); castBy(m2, hand(m2, 'Gingerbrute')); assert.equal(C(bf(m2, 'Gingerbrute')[0]), 1, 'Coin: {1} paid by Sol Ring = 1 artifact mana');
+  }
+});
+T('R3e Torgal, A Fine Hound: your FIRST Human creature spell each turn enters with a counter per Dog/Wolf you control (Torgal is a Wolf); the second Human, a non-Human and an opponent\'s Human get none; Communal Brewing adds its ingredient counters to every creature spell (goldfish, Duel both seats, Pod)', () => {
+  for (const [mk, side] of seats3) { const sc = mk(), me = meOf(sc, side); landsOf(me, ['Plains', 'Plains', 'Forest']); put(me, 'Torgal, A Fine Hound');
+    castBy(me, hand(me, 'Elvish Mystic')); assert.equal(C(bf(me, 'Elvish Mystic')[0]), 0, 'not a Human');
+    castBy(me, hand(me, 'Thraben Inspector')); castBy(me, hand(me, 'Thraben Inspector')); assert.equal(bf(me, 'Thraben Inspector').map(C).join(), '1,0', mk.name + ' seat ' + side + ': first Human only');
+    for (const o of oppsOf(sc, me)) { put(o, 'Plains'); castBy(o, hand(o, 'Thraben Inspector')); assert.equal(C(bf(o, 'Thraben Inspector')[0]), 0, 'an opponent\'s Human'); }
+    const s2 = mk(), m2 = meOf(s2, side); landsOf(m2, ['Plains', 'Forest']); const cb = put(m2, 'Communal Brewing'); cb.other = Object.assign({}, cb.other, { ingredient: 3 }); castBy(m2, hand(m2, 'Thraben Inspector')); castBy(m2, hand(m2, 'Elvish Mystic'));
+    assert.deepEqual([C(bf(m2, 'Thraben Inspector')[0]), C(bf(m2, 'Elvish Mystic')[0])], [3, 3], 'Brewing: every creature spell'); put(m2, 'Elvish Mystic'); assert.equal(bf(m2, 'Elvish Mystic').map(C).sort().join(), '0,3', 'not cast: nothing'); }
+});
+T('R3e Torgal: the first Human this turn was cast before Torgal arrived, so a later Human gets nothing; Dearly Departed in YOUR graveyard: each Human you control enters with a counter (cast or put), not a non-Human, not an opponent\'s', () => {
+  const sc = goldfish3(), g = sc.g; landsOf(g, ['Plains', 'Plains', 'Forest', 'Forest']); castBy(g, hand(g, 'Thraben Inspector')); castBy(g, hand(g, 'Torgal, A Fine Hound')); castBy(g, hand(g, 'Thraben Inspector')); assert.equal(bf(g, 'Thraben Inspector').map(C).join(), '0,0');
+  for (const [mk, side] of seats3) { const s = mk(), me = meOf(s, side); me.graveyard.push({ iid: me.nextIid++, card: by('Dearly Departed') }); const t = put(me, 'Thraben Inspector'), e = put(me, 'Elvish Mystic'); assert.deepEqual([C(t), C(e)], [1, 0], mk.name + ' seat ' + side);
+    for (const o of oppsOf(s, me)) assert.equal(C(put(o, 'Thraben Inspector')), 0, 'the opponent\'s Human'); }
+});
+T('R3f Tidus, Yuna\'s Guardian: at the beginning of combat the autopilot moves a counter off a creature that can\'t attack onto the strongest that can (a keyword counter the target lacks first); nothing to gain: it declines (goldfish, Duel both seats, Pod)', () => {
+  for (const [mk, side] of seats3) { const sc = mk(), me = meOf(sc, side); for (const o of oppsOf(sc, me)) o.battlefield = []; const ti = put(me, 'Tidus, Yuna\'s Guardian'), sa = put(me, 'Serra Angel'), em = put(me, 'Elvish Mystic'); em.sick = true; em.enteredTurn = me.turn; em.counters = 2; em.other = { trample: 1 }; em.kwCounters = new Set(['trample']);
+    G.beginCombatOnly(me); assert.equal(sa.other && sa.other.trample, 1, mk.name + ' seat ' + side + ': the trample counter moved'); assert.equal(em.other.trample || 0, 0); assert(!G.hasKw(me, em, 'trample')); assert.equal(C(em), 2, 'one counter only');
+    const s2 = mk(), m2 = meOf(s2, side); const t2 = put(m2, 'Tidus, Yuna\'s Guardian'), a2 = put(m2, 'Serra Angel'); a2.counters = 1; G.beginCombatOnly(m2); assert.equal(C(a2), 1, 'no creature that can\'t attack: it declines'); }
+});
+T('R3f Tidus: a seated person is asked may / from (only your creatures with counters) / which kind / onto (only your other creatures); every default == the autopilot; Pod never offers an opponent\'s creature', () => {
+  for (const mk of [duel3, pod3]) { const sc = mk(); for (const o of sc.others) { o.battlefield = []; const v = put(o, 'Serra Angel'); v.counters = 3; } const me = sc.g; put(me, 'Tidus, Yuna\'s Guardian'); const sa = put(me, 'Serra Angel'), em = put(me, 'Elvish Mystic'); em.sick = true; em.enteredTurn = me.turn; em.counters = 2; em.other = { trample: 1 }; em.kwCounters = new Set(['trample']); const th = put(me, 'Thraben Inspector'); th.sick = true; th.enteredTurn = me.turn; th.counters = 1;
+    const { qs } = seated(sc, gs => G.beginCombatOnly(gs[0])); const tq = qs.filter(q => q.what === 'counters'); assert(qs.some(q => q.kind === 'protect' && q.options.some(o => /Move a counter/.test(o.name))), mk.name + ' may: ' + qsOf(qs)); assert.equal(tq.length, 2, 'from and onto');
+    assert.deepEqual(tq[0].options.map(o => o.name).sort(), ['Elvish Mystic', 'Thraben Inspector'], 'from: only yours with counters'); assert(tq[1].options.every(o => o.name !== 'Elvish Mystic') && tq[1].options.length === 3, 'onto: your other creatures only: ' + tq[1].options.map(o => o.name));
+    assert(qs.some(q => q.kind === 'counterKind'), 'two kinds: asked which'); assert.equal(sa.other && sa.other.trample, 1, 'the default is the autopilot\'s move'); }
+});
+T('R3f Tidus Cheer: creatures with counters deal combat damage to a player: draw a card and proliferate, once each turn; creatures without counters: nothing (goldfish, Duel both seats, Pod)', () => {
+  for (const [mk, side] of seats3) { const sc = mk(), me = meOf(sc, side), foes = oppsOf(sc, me); foes.forEach(o => { o.battlefield = []; }); if (foes[0]) { me.opp = foes[0]; foes[0].opp = me; } me.library = Array.from({ length: 6 }, () => ({ iid: me.nextIid++, card: by('Plains') }));
+    put(me, 'Tidus, Yuna\'s Guardian').tapped = true; const sa = put(me, 'Serra Angel'); sa.mustAtk = me.turn; const h0 = me.hand.length;
+    G.combat(me, []); assert.equal(me.hand.length, h0, mk.name + ' no counters: no Cheer');
+    const s2 = mk(), m2 = meOf(s2, side), f2 = oppsOf(s2, m2); f2.forEach(o => { o.battlefield = []; }); if (f2[0]) { m2.opp = f2[0]; f2[0].opp = m2; } m2.library = Array.from({ length: 6 }, () => ({ iid: m2.nextIid++, card: by('Plains') }));
+    put(m2, 'Tidus, Yuna\'s Guardian').tapped = true; const s = put(m2, 'Serra Angel'); s.counters = 1; s.mustAtk = m2.turn; const h1 = m2.hand.length; G.combat(m2, []);
+    assert.equal(m2.hand.length, h1 + 1, mk.name + ' seat ' + side + ': drew'); assert.equal(C(s), 2, 'proliferated'); }
+});
+T('R3 a seated person (Duel and Pod) casting Murktide (delve), a creature with Treasure mana under Kalain, Gingerbrute under Coin of Mastery, a Human under Torgal and Communal Brewing, Myriad Construct kicked: every default ends with the autopilot\'s counters', () => {
+  for (const mk of [duel3, pod3]) {
+    const scenes = [
+      ['Murktide Regent', me => { landsOf(me, ['Island', 'Island', 'Island']); for (const n of ['Opt', 'Forest', 'Lightning Bolt', 'Forest', 'Plains', 'Brainstorm']) me.graveyard.push({ iid: me.nextIid++, card: by(n) }); }, 3],
+      ['Thraben Inspector', me => { put(me, 'Kalain, Reclusive Painter'); }, 1],
+      ['Gingerbrute', me => { put(me, 'Coin of Mastery'); put(me, 'Sol Ring'); }, 1],
+      ['Thraben Inspector', me => { put(me, 'Plains'); put(me, 'Torgal, A Fine Hound'); const cb = put(me, 'Communal Brewing'); cb.other = Object.assign({}, cb.other, { ingredient: 2 }); }, 3],
+      ['Myriad Construct', me => { landsOf(me, ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains']); }, -1]];
+    for (const [card, setup, want] of scenes) { const sc = mk(); setup(sc.g); sc.others.forEach(o => put(o, 'Command Tower')); const inst = hand(sc.g, card);
+      seated(sc, gs => G.castCard(gs[0], gs[0].hand.find(i => i.iid === inst.iid), true)); const p = bf(sc.g, card)[0]; assert(p, mk.name + ' ' + card + ' cast'); assert.equal(C(p), want < 0 ? sc.others.length : want, mk.name + ' ' + card); }
+  }
+});
+T('R3 the autopilot plays whole goldfish games (G.simulate) with every round-3 card without errors', () => { const d3 = G.buildDeck(['Joraga Warcaller', 'Flametongue Yearling', 'Voidpouncer', 'Myriad Construct', 'Murktide Regent', 'Kalain, Reclusive Painter', 'Coin of Mastery', 'Torgal, A Fine Hound', 'Communal Brewing', 'Dearly Departed', 'Tidus, Yuna\'s Guardian', 'Thraben Inspector', 'Opt', 'Lightning Bolt', 'Brainstorm', 'Elvish Mystic'].map(n => get(n, 4)).concat(['Forest', 'Island', 'Plains', 'Mountain', 'Wastes'].map(n => get(n, 8))), []); assert(G.simulate(d3, Object.assign({}, O, { turns: 8 }), 60, 5)); });
 // 1. Remote: two devices, the proliferate sheet reaches the caster's seat
 async function remote(build, run, answer, pids) {
   const devs = pids.map(() => build()); devs.forEach(d => d.gs.forEach(g => D.seat(g)));
@@ -270,5 +384,16 @@ async function remote(build, run, answer, pids) {
     assert(!r.hang && !r.desync, 'hang/desync ' + r.desync); assert(r.log.some(x => /^0:(protect|may)/.test(x)), 'the may question goes to the defender (seat 0): ' + r.log.join(',')); assert(r.same); assert.equal(r.devs[0].gs[0].hand.length, 2);
     pass++; console.log('PASS R2b Remote: Isperia: the may question goes to the defender\'s device, both devices agree');
   } catch (e) { fail++; console.error('FAIL R2b Remote Isperia: ' + e.message); }
+  // ROUND 3 Remote: the kick sheets, the kicker sheet, and Tidus's move sheets reach the owner's device; both devices end equal
+  for (const [label, build, run, check] of [
+    ['Joraga Warcaller (two multikicker sheets)', () => { const g = bare3(G.newGame(deck, O, 5)), b = bare3(G.newGame(deck, O, 6)); G.linkMatch(g, b); landsOf(g, ['Forest', 'Forest', 'Forest', 'Mountain', 'Mountain']); hand(g, 'Joraga Warcaller'); return { gs: [g, b] }; },
+      gs => G.castCard(gs[0], gs[0].hand.find(i => i.card.name === 'Joraga Warcaller'), true), (r, d) => { assert(r.log.filter(x => x === '0:protect').length >= 2, 'two kick sheets on seat 0: ' + r.log.join(',')); assert.equal(C(bf(d.gs[0], 'Joraga Warcaller')[0]), 2); }],
+    ['Voidpouncer (kicker sheet)', () => { const g = bare3(G.newGame(deck, O, 5)), b = bare3(G.newGame(deck, O, 6)); G.linkMatch(g, b); landsOf(g, ['Mountain', 'Mountain', 'Mountain', 'Mountain', 'Wastes']); hand(g, 'Voidpouncer'); return { gs: [g, b] }; },
+      gs => G.castCard(gs[0], gs[0].hand.find(i => i.card.name === 'Voidpouncer'), true), (r, d) => { assert(r.log.includes('0:protect'), 'kicker sheet on seat 0: ' + r.log.join(',')); assert.equal(C(bf(d.gs[0], 'Voidpouncer')[0]), 2); }],
+    ['Tidus (may / from / kind / onto)', () => { const g = bare3(G.newGame(deck, O, 5)), b = bare3(G.newGame(deck, O, 6)); G.linkMatch(g, b); put(g, "Tidus, Yuna's Guardian"); put(g, 'Serra Angel'); const em = put(g, 'Elvish Mystic'); em.sick = true; em.enteredTurn = g.turn; em.counters = 2; em.other = { trample: 1 }; em.kwCounters = new Set(['trample']); const th = put(g, 'Thraben Inspector'); th.sick = true; th.enteredTurn = g.turn; th.counters = 1; return { gs: [g, b] }; },
+      gs => G.beginCombatOnly(gs[0]), (r, d) => { assert(r.log.includes('0:protect') && r.log.includes('0:counterKind') && r.log.filter(x => x === '0:target/counters').length === 2, 'sheets on seat 0: ' + r.log.join(',')); assert.equal(bf(d.gs[0], 'Serra Angel')[0].other.trample, 1); }]]) {
+    try { const r = await remote(build, run, q => 'auto', [0, 1]); assert(!r.hang && !r.desync, 'hang/desync ' + r.hang + ' ' + r.desync); assert(r.same, 'both devices end equal'); check(r, r.devs[0]); check(r, r.devs[1]);
+      pass++; console.log('PASS R3 Remote: ' + label + ': the sheets go to the owner\'s device, both devices agree'); } catch (e) { fail++; console.error('FAIL R3 Remote ' + label + ': ' + e.message); }
+  }
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
