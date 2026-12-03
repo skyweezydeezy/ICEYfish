@@ -16,7 +16,7 @@ Not in this round (MAIN merges them): BLINK-A (claude/blink-a, flickerOne/endFli
 ## Roster
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R6-10 | session_01K5kL4Yd6kRkqrJeBiupqu6 | claude/r6-10-probe | probe accuracy (tool only, Sonnet low), wave 0 | |
+| R6-10 | session_01K5kL4Yd6kRkqrJeBiupqu6 | claude/r6-10-probe | probe accuracy (tool only, Sonnet low), wave 0 | Complete 18:32Z (123dc72, CI green), merged; probe summary sent to all 7 wave-A sessions 18:34Z |
 | R6-01 | session_01K5kL4VmCb3nPbBDGu8Gsvy | claude/r6-01-attack-triggers | attack triggers per defender (alone in combat0); parent of R6-06 | |
 | R6-02 | session_01K5kL4Y2kGpiftzZihwvZ7t | claude/r6-02-stack3 | stack interaction part 3 | |
 | R6-03 | session_01K5kL4VdJL5nQSrcDWwa75s | claude/r6-03-exile-permits | exile-held play permissions; parent of R6-04 | |
@@ -30,6 +30,7 @@ Not in this round (MAIN merges them): BLINK-A (claude/blink-a, flickerOne/endFli
 ## Merged
 | Branch | Commit | Own tests | Notes |
 |---|---|---|---|
+| claude/r6-10-probe | 123dc72 | r6-10 pass (1 s) | tool + docs/coverage only; sim.js untouched (fingerprint unchanged); problem cards 2324 -> 2301; README row added |
 
 ## Test status
 Base v324 (5e3fdb7a): every-default-sweep bad 0 (3230 turns, 10854 questions); fingerprint 47b7b51c19512a984e7e07f45a7eed7c (--olog files in scratch fp/base); fastest-duel pass (15 s). Batch check takes ~4 min.
