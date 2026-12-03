@@ -18,14 +18,14 @@ Wave 0 and wave A started by MAIN 8 (roster received 19:54Z, all from v328); wav
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
 | R7-10 | session_01K5kL4WwE7Y7JkXNEzom6Fy | claude/r7-10-probe | probe accuracy part 2 (tool only, Sonnet low), wave 0 | Complete 20:04Z dbb169a; merged; probe slices sent to the 7 wave-A sessions 20:05Z; archived 20:16Z |
-| R7-01 | session_01K5kL4XWNv46QeLcw3VQevr | claude/r7-01-battles | Battles + per-player attack limits (alone in combat0) | running (from v328) |
-| R7-02 | session_01K5kL4Ve6T5wogXNiNTRLGS | claude/r7-02-podreach | Pod reach for removal/answers; parent of R7-03; merge FIRST | running (from v328) |
-| R7-04 | session_01K5kL4WB8VmpHeNURoYXNrK | claude/r7-04-permits3 | permissions part 3 | running (from v328) |
-| R7-05 | session_01K5kL4VwyyA6CPi6tzgY2rv | claude/r7-05-costs | X-sacrifice/exile costs + targeting taxes | running (from v328) |
+| R7-01 | session_01K5kL4XWNv46QeLcw3VQevr | claude/r7-01-battles | Battles + per-player attack limits (alone in combat0) | Partial 20:18Z 04cab1c7 (CI green); merged 20:35Z (an unreported part 2 3a5e894 is on the branch, not merged until reported) |
+| R7-02 | session_01K5kL4Ve6T5wogXNiNTRLGS | claude/r7-02-podreach | Pod reach for removal/answers; parent of R7-03; merge FIRST | Partial 20:32Z 58bafdda (CI green); merged first 20:35Z |
+| R7-04 | session_01K5kL4WB8VmpHeNURoYXNrK | claude/r7-04-permits3 | permissions part 3 | Complete 20:30Z c78f52c (CI green); merged 20:35Z; gap sent back 20:34Z (Remote: Tinybones, Court/Brainstealer) |
+| R7-05 | session_01K5kL4VwyyA6CPi6tzgY2rv | claude/r7-05-costs | X-sacrifice/exile costs + targeting taxes | Partial 20:30Z 333ff4df (CI green); merged 20:36Z (one sim.js conflict, resolved); gap sent back 20:34Z (Remote: Technomancer, Gorex, Calamity) |
 | R7-06 | session_01K5kL4VPufyJKihVGKvXHj2 | claude/r7-06-copyphase | copy and phasing part 2 + Deck rider (owns leavePerm/phase) | Complete 20:15Z cbaeec61 (CI green); merged 20:16Z; combined green (b9c3bf0+); archived 20:25Z |
-| R7-07 | session_01K5kL4Wg43oCVFvsa2Juyp9 | claude/r7-07-damage | damage replacement order + prevention audit | running (from v328) |
+| R7-07 | session_01K5kL4Wg43oCVFvsa2Juyp9 | claude/r7-07-damage | damage replacement order + prevention audit | Complete 20:20Z 6549c6a (CI green); merged 20:35Z |
 | R7-08 | session_01K5kL4WR3uLGpjHGsB6Qu5N | claude/r7-08-counters | counters and copy-token shapes; parent of R7-09 | Complete 20:17Z b4efcf85 (CI green); merged 20:20Z; combined green on 926a05b; archived 20:32Z |
-| R7-03 | | claude/r7-03-stack4 | stack interaction part 4 (wave B from R7-02) | |
+| R7-03 | session_01K5kL4XJbUta3qmo8C6J68t | claude/r7-03-stack4 (from claude/r7-02-podreach 58bafdda) | stack interaction part 4 (wave B from R7-02) | started 20:32Z |
 | R7-09 | session_01K5kL4YjLoAtbWJqVvKgpNT | claude/r7-09-energy (from claude/r7-08-counters b4efcf85) | energy and ETB counters (wave B from R7-08) | started 20:17Z |
 
 ## Merged
@@ -46,3 +46,12 @@ Log:
 - Batch 2 (+R7-06) 20:20Z: 17 files pass (r7-06, r6-09, r6-07, r6-05, r5-08, blink-a/a2/b, loyalty-program(+games-b/c/d), tokens, named-tokens, fastest-duel). Sweep bad 0 (3228 turns, 10841 questions). Fingerprint 189021f8 (unchanged, = reported).
 - Batch 3 (+R7-08) 20:24Z: merged clean (sim.js auto-merged). 9 files pass (r7-08 272, r7-06, ai-ballista-hold, tokens, token-copies, named-tokens, r6-05, rules-batch65, fastest-duel). Sweep bad 0. Fingerprint fcba96d4c13e3d3f016bc486c9873c1e; vs v328 the only changed line is gf zimone = R7-08's report.
 - GitHub on 926a05b (+R7-08): engine + 4 shards, plan, windows success. R7-08 archived 20:32Z.
+- 20:32Z read 6 reports (R7-01 20:18Z, R7-07 20:20Z, v330 live 20:27Z, R7-04 20:30Z, R7-05 20:30Z, R7-02 20:32Z). R7-03 started 20:32Z session_01K5kL4XJbUta3qmo8C6J68t from claude/r7-02-podreach (58bafdda).
+- Fingerprints reported vs v328 189021f8: R7-02 -> ddf72a7d (pod 0/2/4/6, log 0/2/3/4/5); R7-04: pod 6, gf zul-ashur; R7-01, R7-05, R7-07: none; R7-08 (merged): gf zimone. Union to expect: pod 0/2/4/6, log 0/2/3/4/5, gf zul-ashur, gf zimone.
+- Merged 20:35-20:36Z in order: R7-02 58bafdda, live v330 (1d3c5cf), R7-01 04cab1c7, R7-07 6549c6a, R7-04 c78f52c, R7-05 333ff4df. ONE conflict: sim.js podSplit/podSeat (R7-01 battle fields + chaos-locked destinations vs R7-05 encore aims), independent additions, kept both (encore tokens skip the seated assignment and battle loop).
+- README rows: r7-01 | Battles: Siege type (Invasion of Zendikar, Invasion of Ikoria: protector, defense counters, attack a battle, defeated -> transformed), Chaos Dragon d20 lock, Ever-Watching Threshold, Frontier Warmonger, Mage Slayer at planeswalkers/battles, Thantis; every mode. 76 checks, ~3 s
+  r7-02 | Pod reach: autopilot removal picks across every opponent (Doom Blade, Go for the Throat, Swords, Cast Down, Oubliette, Steelbane Hydra), third-seat counters (Counterspell, Mana Leak, Gale's Redirection), Sudden Edict aims at the seat it hurts most. 129 checks, ~2 s
+  r7-04 | Permissions 3: Grolnok, Evelyn, Haldan, Tinybones stash, Gravecrawler, Zul Ashur, Exploration Broodship on a.permits; foreign-card owner (Court, Brainstealer); Brazen Borrower Petty Theft in the instant window. 73 checks, ~2 s
+  r7-05 | Costs: Pursued Whale target tax, Amphin Mutineer lock + encore, Ruthless Technomancer, Summons of Saruman flashback exile X, Skaab Goliath, Gorex, Titan's Presence, Calamity of the Titans, New Blood. 150 checks, ~2 s
+  r7-07 | Damage order: Gisela's two replacements (order sheet), Isengard can't-be-prevented across every prevention site, Crystal Fragments autopilot transform, -N/-N until end of turn (Tragic Slip, Tragic Fall, Overkill, Defile, Eyeblight Assassin, Nowhere to Run, Briarblade Adept, Shambling Ghast). 190 checks, ~3 s
+- Batch 4 (+R7-02, v330, R7-01, R7-07, R7-04, R7-05) 20:38Z: 54 engine files pass (all eight merged r7 files, r6-01..09, r5-04a/b, r5-06, r4-05, r4-08, planeswalker-extras, modes-b, decisions(+autopilot-1..3), fam-4, cancel-cast, teach-ct60, teach-cmdr-2, nl-st, rules-batch13, t144-j, full-support-rest/removal/combat, t145-pz-9, pod, pod-target, eng-combat2, stack, eng-resp1, nl-dh, red-rum-raiders, fastest-duel). Sweep bad 0 (3229 turns, 10849 questions). Fingerprint 6307f2450eade504424f9994ff87f035; vs v328 changed lines: pod 0/2/4/6, log 0/2/3/4/5, gf zimone, gf zul-ashur = exactly the union of the reports.
