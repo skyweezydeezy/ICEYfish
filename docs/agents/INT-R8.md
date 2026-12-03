@@ -19,20 +19,25 @@ Wave 0 and wave A started by MAIN 8 (all from v334); wave B (R8-03) started by I
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
 | R8-10 | session_01K5kL4YcivueajmJFV9v9c5 | claude/r8-10-probe | probe accuracy part 3 (tool only, Sonnet low), wave 0 | Complete 23:08Z 9391d6d (CI green); merged 23:09Z; slices sent to the 8 wave-A sessions 23:10Z; energy {E} verdict bug sent back 23:10Z |
-| R8-01 | session_01K5kL4YuU1Cnt1dRwD2sTSk | claude/r8-01-battles | battles part 2 | started 22:59Z |
-| R8-02 | session_01K5kL4ZjMpSKmXJ2GTWkBa2 | claude/r8-02-podreach | Pod reach part 2; parent of R8-03; merge FIRST | started 22:59Z |
+| R8-01 | session_01K5kL4YuU1Cnt1dRwD2sTSk | claude/r8-01-battles | battles part 2 | Complete 23:19Z ab707f2 (CI green); merged 23:24Z; gaps sent back 23:29Z (Skyclave Pod + goldfish land flag, protector Duel seated) |
+| R8-02 | session_01K5kL4ZjMpSKmXJ2GTWkBa2 | claude/r8-02-podreach | Pod reach part 2; parent of R8-03; merge FIRST | Complete 23:17Z dc547b5 (CI green); merged first 23:24Z; R8-03 started from it 23:24Z; part 2 sent 23:29Z (Lich Duel seated gap + 8 Pod slice cards, no tryCounter/priority edits) |
 | R8-04 | session_01K5kL4WbUiCVM84vK86XgT2 | claude/r8-04-permits4 | permissions part 4 | started 22:59Z |
-| R8-05 | session_01K5kL4Xd5ycuGBrmTmH9atc | claude/r8-05-costs2 | costs part 2 | started 22:59Z |
-| R8-06 | session_01K5kL4WuXAJFcR1rVVZjhBy | claude/r8-06-copy2 | copy shapes part 2 | started 22:59Z |
+| R8-05 | session_01K5kL4Xd5ycuGBrmTmH9atc | claude/r8-05-costs2 | costs part 2 | Complete 23:16Z 6f4c214 (CI green, 4 cards); merged 23:24Z; part 2 sent 23:29Z (10 slice cost cards) |
+| R8-06 | session_01K5kL4WuXAJFcR1rVVZjhBy | claude/r8-06-copy2 | copy shapes part 2 | Complete 23:22Z 2cf9852 (CI green); merged 23:24Z; part 2 sent 23:29Z (10 token-copy slice cards) |
 | R8-07 | session_01K5kL4W7bvLyLnr1HizL5jm | claude/r8-07-counters2 | counters part 2 | started 22:59Z |
 | R8-08 | session_01K5kL4Z5Rmz74EQevYHJqfq | claude/r8-08-damage3 | damage part 3 | started 22:59Z |
-| R8-09 | session_01K5kL4YrKjUKZybquvPGVUi | claude/r8-09-classes | Classes and level up | started 22:59Z |
-| R8-03 | | claude/r8-03-stack5 (from claude/r8-02-podreach) | stack part 5 (wave B) | waits for R8-02 |
+| R8-09 | session_01K5kL4YrKjUKZybquvPGVUi | claude/r8-09-classes | Classes and level up | Complete 23:16Z d32d4b4 (CI green); merged 23:24Z; part 2 sent 23:29Z (Talents + Cool but Rude) |
+| R8-03 | session_01K5kL4XSbhnb7QmUSkRdGS6 | claude/r8-03-stack5 (from claude/r8-02-podreach dc547b5) | stack part 5 (wave B) | started 23:24Z (+ battleCast counter weight from R8-01 known issue) |
 
 ## Merged
 | Branch | Commit | Own tests | Notes |
 |---|---|---|---|
 | claude/r8-10-probe | 9391d6d | r8-10 6, r7-10 | clean; tool + docs/coverage only; also relaxes r7-10 SCENES assertion to a prefix check; fingerprint not affected (no sim.js) |
+| claude/r8-02-podreach | dc547b5 | r8-02 108 | merged first; clean; new exports removalTargetsAll, kickValue; instantWindow 4th arg; fingerprint unchanged |
+| claude/r8-09-classes | d32d4b4 | r8-09 447 | clean; eqBase returns a fresh object with equipLess; new statics equipLess/taxOppTurn/sorcMana, fx revealUntilArt; fingerprint unchanged |
+| claude/r8-05-costs2 | 6f4c214 | r8-05 61 | clean; typesOf/permTypeLine p.typeSwap; castability -1 for Greatest Show/Champions; sagaChapter1 one line; fingerprint unchanged |
+| claude/r8-01-battles | ab707f2 | r8-01 69 | clean; podSplit step (3) + guard (encoreAim/chaos lines kept); edits r7-01 (3 Rhetoric checks: hand -> exile); thiefLook 7th arg; fingerprint unchanged |
+| claude/r8-06-copy2 | 2cf9852 | r8-06 264 | clean; beginTurn0 resonUntil line + sagaChapter1 manaList rule (beside R8-05's) checked by hand; Kitsa hook in castCard0; fingerprint unchanged |
 | live v335 | ebf91aab (ICONS-FA Font Awesome icons) | ui icons 42 | clean; no sim.js/decide.js change; app.js, versus.js, choices.js, puzzle.js glyph swaps |
 
 ## Test status
@@ -47,3 +52,8 @@ Log:
 - Batch 1 (+R8-10) 23:10Z: r8-10, r7-10, fastest-duel (10/10) pass. No sim.js change: sweep/fingerprint not re-run (91ebed6c stands).
 - 23:11Z v335 live (ebf91aab, ICONS-FA). Merged 23:14Z, clean; no engine change; ui icons 42/42. Work sessions told 23:15Z: icon('name') / data-fa for any new glyph; name versus.js / choices.js functions they edit.
 - GitHub on 905e633 (batch 1: R8-10): engine success 23:23Z.
+- 23:16-23:22Z reports: R8-09 d32d4b4, R8-05 6f4c214 (4 cards; slice arrived after), R8-02 dc547b5 (slice arrived after), R8-01 ab707f2, R8-06 2cf9852; all CI green, all report fingerprint 0 changed lines.
+- 23:24Z R8-03 started (session_01K5kL4XSbhnb7QmUSkRdGS6, Sonnet medium, from claude/r8-02-podreach dc547b5, outcome branch claude/r8-03-stack5).
+- 23:24Z merged in order R8-02 dc547b5, R8-09 d32d4b4, R8-05 6f4c214, R8-01 ab707f2, R8-06 2cf9852: all textually clean. Hand-checked: sagaChapter1 (R8-05 Greatest Show + R8-06 manaList: independent lines), beginTurn0 (R8-06 only), castCard0 (R8-05 castability lines vs R8-06 Kitsa hook: different spots).
+- Batch 2 (+R8-02, 09, 05, 01, 06) 23:24-23:27Z: 47 files pass (r8-01/02/05/06/09/10, r7-01..06, r7-08, r6-02, r6-09, r4-06, r4-10, fam-4, teach-356, decisions(+autopilot-1..3), full-support-counters/removal, artifact-combo, deckverify-1, builtin-rules, mana-sources, teach-ct42, rules-batch2/13/79, pod, pod-target, battle, fastest-duel 10/10). Sweep bad 0 (3229 turns, 10854 questions). Fingerprint 91ebed6c unchanged = union of reports (all 0 lines).
+- Matrix gaps sent 23:29Z: R8-01 (Skyclave Pod + goldfish land flag; protector Duel seated), R8-02 (Vindictive Lich Duel seated cited Liliana's check). Part 2s (new reports on their reported heads) sent 23:29Z to R8-02, R8-05, R8-06, R8-09 (sessions at $2.0-3.4, 206-284k context).
