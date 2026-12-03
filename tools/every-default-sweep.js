@@ -13,12 +13,16 @@ const names=fs.readdirSync(R+'/tests/fixtures').filter(f=>f.endsWith('-loaded.js
 const L={};names.forEach(n=>{const r=JSON.parse(fs.readFileSync(R+'/tests/fixtures/'+n+'-loaded.json','utf8'));L[n]=r;});
 const O={turns:25,onPlay:false,minLands:2,maxLands:5,freeMulligan:true,minHandSize:5,oppLife:40,prioritizeCommander:true};
 if(process.env.PRIORITY){O.priority=true;O.autoPass='never';}          // T-127: the priority round on, asking at every step: taking every default (Pass) must still be the autopilot's game
+// GUIDE_PLANS=1: every fixture deck plays with a made-up guide plan (its commander held until turn 3, its three cheapest spells preferred, a tutor order), so the
+// seated person's defaults are compared with the autopilot's game WITH a plan too (docs/guides/README.md)
+const planOf=n=>{if(!process.env.GUIDE_PLANS)return {};const c=L[n].cards.filter(x=>!/\bLand\b/.test(x.type_line||'')&&!x.commander).sort((a,b)=>(a.cmc||0)-(b.cmc||0)).slice(0,3).map(x=>x.name),cm=L[n].cards.find(x=>x.commander);
+ return {plan:{policy:{comboChase:'eager'},mulligan:{need:[{any:L[n].cards.filter(x=>!/\bLand\b/.test(x.type_line||'')).slice(0,12).map(x=>x.name)}]},rules:[{do:'prefer',cards:c,bonus:150,turns:[1,4]},{do:'tutor',order:c},...(cm?[{do:'hold',cards:[cm.name],turns:[1,3]}]:[])]}};};
 const SEEDS=(process.argv.includes('--seeds')?process.argv[process.argv.indexOf('--seeds')+1]:'11,12').split(',').map(Number);
 const part=+(process.argv[2]||0),parts=+(process.argv[3]||1);let bad=0,n=0,qs=0;const kinds={};
 let idx=0;
 for(let i=0;i<names.length;i++)for(let j=0;j<names.length;j++){if(i===j)continue;if((idx++)%parts!==part)continue;
  for(const seed of SEEDS){const seat=seed%2;
-  const mk=()=>G.newPod([names[i],names[j]].map(n=>G.buildDeck(L[n].cards,L[n].tokens)),[O,O],seed,[names[i],names[j]],0);
+  const mk=()=>G.newPod([names[i],names[j]].map(n=>G.buildDeck(L[n].cards,L[n].tokens)),[Object.assign({},O,{policy:planOf(names[i])}),Object.assign({},O,{policy:planOf(names[j])})],seed,[names[i],names[j]],0);
   const H=mk(),P=mk();D.seat(H.games[seat]);let ok=true;
   for(let r=0;r<14&&H.match.winner==null&&ok;r++)for(let k=0;k<2;k++){if(H.match.winner!=null)break;const pid=H.match.order[k].pid;
    try{D.resolveSync(H.games,seat,gs=>D.playPlan(gs,pid),q=>{qs++;kinds[q.kind]=(kinds[q.kind]||0)+1;return 'auto';});}catch(e){console.log('ERR',names[i],names[j],seed,e.message);ok=false;bad++;break;}
