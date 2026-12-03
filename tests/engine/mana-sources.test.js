@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
 const by = n => L.db().byName.get(n);
 const NO_MANA = ['Three Tree Mascot'];
-const OTHER = { 'Food Chain': 'exile a creature', 'Krark-Clan Ironworks': 'sacrifice', 'Phyrexian Altar': 'sacrifice', "Ashnod's Altar": 'sacrifice', 'Skirk Prospector': 'sacrifice', 'Elvish Spirit Guide': 'from hand', 'Simian Spirit Guide': 'from hand', "Lion's Eye Diamond": 'discard', 'Chrome Mox': 'imprint', 'Vivi Ornitier': 'X mana', 'Gilded Goose': 'Food', 'Pili-Pala': 'untap cost', 'Grand Architect': 'restricted', 'Gyre Sage': 'counters', 'The Cabbage Merchant': 'Foods', 'Mox Opal': 'metalcraft', 'Mishra\'s Workshop': 'restricted', 'Giada, Font of Hope': 'restricted', 'Master of Dark Rites': 'sacrifice, restricted', 'Gwenna, Eyes of Gaea': 'restricted', 'Bag End Banquet': 'per Food' };
+const OTHER = { 'Joraga Treespeaker': 'level up (checked below)', 'Food Chain': 'exile a creature', 'Krark-Clan Ironworks': 'sacrifice', 'Phyrexian Altar': 'sacrifice', "Ashnod's Altar": 'sacrifice', 'Skirk Prospector': 'sacrifice', 'Elvish Spirit Guide': 'from hand', 'Simian Spirit Guide': 'from hand', "Lion's Eye Diamond": 'discard', 'Chrome Mox': 'imprint', 'Vivi Ornitier': 'X mana', 'Gilded Goose': 'Food', 'Pili-Pala': 'untap cost', 'Grand Architect': 'restricted', 'Gyre Sage': 'counters', 'The Cabbage Merchant': 'Foods', 'Mox Opal': 'metalcraft', 'Mishra\'s Workshop': 'restricted', 'Giada, Font of Hope': 'restricted', 'Master of Dark Rites': 'sacrifice, restricted', 'Gwenna, Eyes of Gaea': 'restricted', 'Bag End Banquet': 'per Food' };
 const MANA = /^[^:"]*:\s*add\b/im, seen = new Map();
 for (const d of L.index().decks) for (const c of L.loadDeck(d)) if (!seen.has(c.name)) seen.set(c.name, c);
 const FOD = [['Gigantosaurus', 2], ['Ornithopter', 3], ['Swamp', 3]];
@@ -36,6 +36,10 @@ for (const [name, c] of seen) {
   } catch (e) { bad.push(name + ' (threw: ' + e.message + ')'); }
 }
 check(`${n} plain mana sources in the built-in decks: each one makes mana (allUnits sees it)`, !bad.length, bad.join(' | '));
+// SEAT-PARITY (Cheap Thrills brought it in): Joraga Treespeaker has no mana ability at level 0; LEVEL 1-4 {T}: Add {G}{G}; LEVEL 5+ it is gone and Elves you control have it (Joraga is an Elf)
+{ const c = by('Joraga Treespeaker'), gg = lv => { const { g, put } = bare(c); const p = put('Joraga Treespeaker'); p.level = lv; G.flushLeaves(g, []); G.touch(g); return G.allUnits(g).filter(u => u.src === p || (u.src && u.src.perm === p) || (u.src && u.src.fodderOf === p)).length; };
+  const l0 = gg(0), l1 = gg(1), l5 = gg(5);
+  check('Joraga Treespeaker: no mana at level 0, {G}{G} at level 1, still {G}{G} at level 5 (as an Elf)', l0 === 0 && l1 >= 1 && l5 >= 1, `level 0: ${l0}, level 1: ${l1}, level 5: ${l5}`); }
 // pay() taps the source: a bare game with only that source
 const payBad = [];
 for (const name of ['Sol Ring', 'Llanowar Elves', 'Arcane Signet', 'Mind Stone', 'Forest', 'Command Tower', 'Birds of Paradise']) {

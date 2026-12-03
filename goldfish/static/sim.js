@@ -7638,7 +7638,10 @@
     const valid = list => Array.isArray(list) && list.length === total && new Set(list.map(o => o.u)).size === total && list.every(o => options.includes(o)) && list.every(o => !units[o.u].filtId || units.every((v, j) => v.filtId !== units[o.u].filtId || list.some(q => q.u === j))) && !!payAssign(cost, units, list.map(o => ({ i: o.u, force: o.role })));          // (a filtered pair is paid with both lands or neither)
     const src = g._taxFor || g._payFor && g._payFor.abilityOf || g._casting || null;          // T-099: a tax is titled after the card that taxes
     const got = decide(g, { kind: 'pay', multi: true, pick: total, options, def: defOpts, smart: smartOpts, cost, units, valid, side: u => paySide(g, u), source: src });
-    return valid(got) ? got.map(o => o.u).sort((x, y) => x - y) : idx;
+    if (!valid(got)) return idx;
+    const gu = got.map(o => o.u);
+    if (gu.length === idx.length && idx.every(i => gu.includes(i))) return idx;          // SEAT-PARITY: the autopilot's sources keep the autopilot's order (the order decides which source pays each pip, and so the colour a Kinnan or Incubation Druid leftover floats as)
+    return gu.sort((x, y) => x - y);
   }
   // T-099: the mana in the pool that empties when the turn ends (the engine keeps it for the whole turn: CR 106.4 empties it at the end of each step, so this is the
   // most that can be lost). { n, colors: { W: 1, C: 2 } }
@@ -18455,7 +18458,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'flickerWorth') return g.battlefield.some(q => q !== p && isCreaturePerm(q) && !q.token && q.inst && q.card.a.triggers.some(t => t.kinds.includes('etb') && fxValue(g, t.fx) > 0));          // rules batch 58: an enters ability worth a second time
     if (ab.gate === 'finishPing') return oppLifeLeft(g) <= (ab.n || 1) && g.killTurn == null;          // Mogg Fanatic: the last point of damage
     if (ab.gate === 'life') return lifeWanted(g) && (!ab.greenPerms || g.battlefield.filter(q => colorsOf(g, q.card).includes('G')).length >= ab.greenPerms);          // Sapseep Forest: two green permanents
-    if (ab.gate === 'topDraw') { const c = g.library[0]; return !!c && (c.card.a.isLand ? g.landsPlayedThisTurn < landsAllowed(g) : canPay(effectiveCost(g, c), allUnits(g).filter(u => u.src !== p))); }
+    if (ab.gate === 'topDraw') { const c = g.library[0]; return !!c && (c.card.a.isLand ? g.landsPlayedThisTurn < landsAllowed(g) : peekCards([c], () => canPay(effectiveCost(g, c), allUnits(g).filter(u => u.src !== p)))); }          // FIX-PHYLIFE: a look: costing the library's top card must not leave cost scratch (_phyLife) on it
     if (ab.gate === 'lands') return g.battlefield.filter(q => q.asLand).length >= ab.minLands;          // Spawning Bed: a spare land to sacrifice
     if (ab.gate === 'transformOk') return p.card.a.backCard ? true : false;          // Kefka: {8} to transform
     if (ab.gate === 'cidYard') return g.graveyard.some(i => /\b(Equipment|Vehicle)\b/.test(i.card.type_line || ''));          // Cid: an Equipment or Vehicle to get back
@@ -22909,8 +22912,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   // a person's permanents with an ability they can use in a response (not the sorcery-speed ones): offered next to their instants. LAND-1: lands too (Rishadan Port, Kor Haven, a creature land, a held fetch land): their abilities are instant speed unless the Oracle text says otherwise
   function responseAbilities(d) {
     if (!d.ask || d.dry) return [];
-    const out = [];
-    for (const p of d.battlefield) { abilityList(d, p).forEach((it, i) => { if (it.ok && !it.slow) out.push({ ability: true, p, i, card: p.card, iid: p.iid, label: it.label, cost: it.cost, c: p, how: 'ability' }); }); }
+    const out = [], looked = d.hand.concat(d.command, d.library.slice(0, 1));          // FIX-PHYLIFE: only a person looks here, so the ability gates' cost checks (the hand, the top card) must leave no cost scratch behind
+    peekCards(looked, () => { for (const p of d.battlefield) { abilityList(d, p).forEach((it, i) => { if (it.ok && !it.slow) out.push({ ability: true, p, i, card: p.card, iid: p.iid, label: it.label, cost: it.cost, c: p, how: 'ability' }); }); } });
     return out;
   }
   function respondAbility(d, o, ev, spell) {
@@ -22918,6 +22921,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     ev.push({ type: 'note', text: `In response to ${spell.card.name}: ${o.card.name}`, source: null }, ...r);
     return true;
   }
+  function respondWith0(d, c, ev, spell) { return respondWith(d, c, ev, spell); }
   function respondWith(d, c, ev, spell) {
     const was = d.inWindow, wr = d.inResponse, fr = freeNow(d, c) && d.hand.includes(c); d.inWindow = true; d.inResponse = true;
     let r = null;
@@ -22960,14 +22964,15 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
   }
   function queueArchaic(g, inst, ev) { if (g.dry || !inst.card.a.isInstantSorcery || !inst.card.a.spellFx.length) return; const o = (isPod(g) ? otherPlayers(g) : [g.opp]).find(x => x && !x.dead && tableHas(x, 'archaic')); if (!o) return; const ar = o.battlefield.find(q => q.card.a.archaic && !q.phased); if (ar) queueRun(o, ar, 'Whenever an opponent casts an instant or sorcery spell, that player may pay {2}. If they do not, you may copy it.', e => archaicTrigger(g, inst, e)); }
-  function stackResponses(g, d, inst, ev, ps) {          // the autopilot's answers (a person's go through personAnswer: the same cards, cast with respondWith)
-    if (!ps.by && !g.opts.priority) archaicTrigger(g, inst, ev);          // a trigger of the permanent on the table: for the person and the autopilot alike
-    if (d.ask || d.dead || g.dry) return;
+  function stackResponses(g, d, inst, ev, ps, pick) {          // the autopilot's answers (a person's go through personAnswer: the same cards, cast with respondWith)
+    if (!pick && !ps.by && !g.opts.priority) archaicTrigger(g, inst, ev);          // a trigger of the permanent on the table: for the person and the autopilot alike
+    if ((d.ask && !pick) || d.dead || g.dry) return;
+    const respondWith = (dd, c, e, sp) => pick ? !!(pick.c = c) : respondWith0(dd, c, e, sp);          // SEAT-PARITY: with `pick` nothing is cast: the card the autopilot would answer with is written to pick.c (a seated person's default)
     const a = inst.card.a, big = inst.card.commander || a.comboRole || a.isPlaneswalker || a.castMv >= 4;
     const hz = (tableHas(d, 'horror') ? d.battlefield.find(q => q.card.a.horror) : undefined);
     if (hz && big && !inst.noCounter) {          // Hullbreaker Horror: any instant cast in response bounces the spell (the cheapest is the trigger)
       const c = responseCards(d, null).filter(x => !x.card.a.stackOnly).sort((x, y) => (x.card.a.castMv || 0) - (y.card.a.castMv || 0))[0];
-      if (c && respondWith(d, c, ev, inst) && ps.gone) return;
+      if (c && respondWith(d, c, ev, inst) && (pick || ps.gone)) return;
     }
     const lethalFx = a.isInstantSorcery && a.spellFx.some(f => f.type === 'damage' && f.any && f.n >= d.life) && !(ps.lock && [...ps.lock.map.values()].some(v => v.t || v.none || (v.seat && v.seat !== d))) && !hexOn(d) && !vosHexed(d, g, inst);          // NL-AC: lethal burn at my face (not a creature, and not a no-target lock or a hexproof me; POD-TARGET: in a pod only when I am the player it targets):  at my face: Angel's Grace in response (the autopilot, like a person)
     if (lethalFx && !d.lifeLock && d.graceSeq !== turnSeq(d)) { const gr = responseCards(d, null).find(x => x.card.a.prot === 'grace'); if (gr && respondWith(d, gr, ev, inst)) return; }
@@ -22977,13 +22982,14 @@ g.actSeq = (g.actSeq || 0) + 1;
       const rl = rcs.find(x => x.card.a.redirectLightning && (canPay(plus(x, 2), manaUnits(d)) || d.life > 12)) || rcs.find(x => x.card.a.stackOnly && !x.card.a.redirectLightning && x.card.a.spellFx.some(f => f.type === 'redirectSpell'))
         || rcs.find(x => x.card.a.favorRedirect && canPay(plus(x, 1), manaUnits(d)));          // Redirect Lightning, Ricochet Trap, Return the Favor
       if (rl && redirectCands(g, L[0], L[1].t).some(q => holderOf(g, q) === g)) {
+        if (rl.card.a.favorRedirect && pick) return;          // (Return the Favor pays its mode first: not offered as a seated default)
         if (rl.card.a.favorRedirect) { pay(d, { generic: 1, pips: [], x: 0 }); ps.favorPre = { mode: 'redirect' }; }
         if (respondWith(d, rl, ev, inst)) return; ps.favorPre = null;
       }
       const sp = rcs.find(x => x.card.a.redirectSelf && a.isInstantSorcery);          // Hydroelectric Specimen (flash): it takes the spell
       if (sp && respondWith(d, sp, ev, inst)) return;
     }
-    if (a.isInstantSorcery && copyWorth(d, g, inst)) {          // Return the Favor: a copy of their spell for me
+    if (!pick && a.isInstantSorcery && copyWorth(d, g, inst)) {          // Return the Favor: a copy of their spell for me
       const c = responseCards(d, null).find(x => x.card.a.favorAbility && canPay({ generic: effectiveCost(d, x).generic + 1, pips: effectiveCost(d, x).pips, x: 0 }, manaUnits(d)));
       if (c) { pay(d, { generic: 1, pips: [], x: 0 }); ps.favorPre = { mode: 'copy' }; if (respondWith(d, c, ev, inst)) return; ps.favorPre = null; }
     }
@@ -23052,6 +23058,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function autoRespond(g, d, inst, ev, ps, by) {
     casterVeil(g, d, inst, ev);
     stackResponses(g, d, inst, ev, ps);
+    if (d.ask && !d.dead && !g.dry) { const pk = {}; stackResponses(g, d, inst, ev, ps, pk); if (pk.c) personAnswer(g, d, inst, ev, [], pk.c); }          // SEAT-PARITY: a seated person is asked where the autopilot answers on the stack (Redirect Lightning...), its answer the default
     return ps.gone ? false : tryCounter0(g, inst, ev, by);
   }
   // T-127 stage 5: the autopilot's answers to an attack in one place: the combat tricks that remove or spoil attackers (answerAttack), the protection against a lethal attack (protectLethal),
@@ -23202,7 +23209,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   function personAnswer(g, d, inst, ev, ways, def) {
     for (let k = 0; k < 4 && !d.dead && !matchOver(d); k++) {
       const resp = responseCards(d, null).map(c => ({ c, how: 'respond', free: freeNow(d, c) })).concat(responseAbilities(d));
-      const pick = decide(d, { kind: 'counter', options: ways.concat(resp), def: k ? null : def, optional: true, always: true, spell: inst, caster: g, targets: targetView(g, inst), unc: !ways.length && uncounterable(g, inst) });
+      const dv = k ? null : def && def.card ? resp.find(r => r.c === def) || null : def;          // the default: a counterspell way, or (SEAT-PARITY) the card the autopilot answers with on the stack
+      const pick = decide(d, { kind: 'counter', options: ways.concat(resp), def: dv, optional: true, always: true, spell: inst, caster: g, targets: targetView(g, inst), unc: !ways.length && uncounterable(g, inst) });
       if (!pick || (pick.how !== 'respond' && pick.how !== 'ability')) return pick || null;
       if (!(pick.ability ? respondAbility(d, pick, ev, inst) : respondWith(d, pick.c, ev, inst))) return null;
       if (d.pendingSpell && d.pendingSpell.gone) return null;          // the spell was returned to its owner's hand: nothing is left to answer

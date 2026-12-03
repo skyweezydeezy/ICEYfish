@@ -547,6 +547,27 @@
    "checkedAt": "2026-11-23"
   },
   {
+   "file": "cheap-thrills.txt",
+   "name": "Cheap Thrills (Kinnan, Bonder Prodigy)",
+   "commanders": [
+    "Kinnan, Bonder Prodigy"
+   ],
+   "colors": "UG",
+   "cards": 100,
+   "bracket": 4,
+   "checkedMedian": 9,
+   "by5": 14.2,
+   "by7": 33.9,
+   "earliestKill": 2,
+   "by2": 0,
+   "by3": 0.7,
+   "by4": 4.9,
+   "medianKill": 9,
+   "floor": 4,
+   "speedBracket": 1,
+   "checkedAt": "2026-12-03"
+  },
+  {
    "file": "current-without-end.txt",
    "name": "Current Without End (Kinnan, Bonder Prodigy)",
    "commanders": [

@@ -16,6 +16,10 @@ listed under "runs" in `deck-brackets.json`, and the deck's row carries its own 
 
 **Added later (T-062, 2026-11-24, v176 engine):** Short Circuit (Vivi Ornitier, Drive B5) and Dead Ringers (Ratadrabik of Urborg, Drive B4). 20,000 goldfish games each, 455 matches per pair. **Short Circuit B5 → B4:** median kill T9 (2% by T5), card rules B4 (14 Game Changers, a cheap two-card infinite); the autopilot cannot show cEDH speed (see below). **Dead Ringers B4 → B3:** median kill T8, 3 Game Changers and only two-card infinites costing over 6 mana, so the card floor is B3 and speed B2. Re-rated after the Teach task (T-063) taught its loop cards: still B3 (median T8, 36.4% by T7, field win 37.1%).
 
+**Added later (DECK-CT, 2026-12-03, v315 engine):** Cheap Thrills (Kinnan, Bonder Prodigy), Drive B4. 20,000 goldfish games, no engine
+errors, no round robin. Median kill T9, 14.2% by T5, 33.9% by T7, fastest T2. **B4 confirmed:** 1 Game Changer (Thassa's Oracle) and
+8 cheap two-card infinites (e.g. Dramatic Reversal + Isochron Scepter, Kinnan + Basalt Monolith); speed gives B1.
+
 ## How to re-run
 
 ```
@@ -107,6 +111,7 @@ GC = Game Changers. % by T4…T10 are the shares of goldfish games won by that t
 | Black Mage Blackout (Vivi Ornitier) | B4 | B4 | T>10 | 0.6 | 1.4 | 2.9 | 6.9 | 16.9 | 49.2 | T3 | 4.52 | 21.8 | 18 | speed B1; cards ≥ B4: 18 Game Changers (B3 allows 3); mass land denial: Back to Basics, Blood Moon, Decree of Annihilation, Magus of the Moon, Mana Breach, Mana Vortex, Rising Waters, Stasis, Static Orb, Sunder, Tectonic Break, Winter Moon, Winter Orb; 1 cheap two-card infinite combo (e.g. Dramatic Reversal + Isochron Scepter, 4 mana) |
 | Bridge to the Inevitable Abyss (Esika, God of the Tree) | B4 | B4 | T>10 | 0 | 0 | 0.2 | 1.5 | 7.8 | 37 | T4 | 5.06 | 21.3 | 11 | speed B1; cards ≥ B4: 11 Game Changers (B3 allows 3); 1 cheap two-card infinite combo (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana) |
 | Captain's Lockdown (Sisay, Weatherlight Captain) | B4 | B4 | T8 | 2.3 | 5.5 | 17.4 | 45.9 | 73.9 | 93.3 | T3 | 5.06 | 59.6 | 27 | speed B2; cards ≥ B4: 27 Game Changers (B3 allows 3); mass land denial: Armageddon, Cataclysm, Hokori, Dust Drinker, Ravages of War, Stasis, Static Orb, Winter Orb; 3 cheap two-card infinite combos (e.g. Demonic Consultation + Thassa's Oracle, 3 mana) |
+| Cheap Thrills (Kinnan, Bonder Prodigy) | B4 | B4 | T9 | 4.9 | 14.2 | 23.9 | 33.9 | 46.8 | 76.3 | T3 | 6.95 | – | 1 | speed B1; cards ≥ B4: 1 Game Changer (B1-B2 allow none); 8 cheap two-card infinite combos (e.g. Dramatic Reversal + Isochron Scepter, 4 mana) |
 | Compleat Contagion (Atraxa, Praetors' Voice) | B4 | B4 | T7 | 1.7 | 13.6 | 44 | 74.3 | 91.2 | 99.1 | T4 | 4.66 | 72.3 | 12 | speed B3; cards ≥ B4: 12 Game Changers (B3 allows 3) |
 | Compound Interest (Atraxa, Praetors' Voice) | B4 | B4 | T8 | 0.1 | 1.3 | 11.5 | 39.7 | 71.6 | 95.8 | T4 | 4.52 | 64.3 | 14 | speed B2; cards ≥ B4: 14 Game Changers (B3 allows 3); 1 two-card infinite combo (all over 6 mana) |
 | Court of Ruin (Kefka, Court Mage) | B4 | B4 | T9 | 6.7 | 10 | 14 | 23.7 | 43.6 | 84 | T5 | 4.35 | 48.5 | 24 | speed B1; cards ≥ B4: 24 Game Changers (B3 allows 3); mass land denial: Smallpox; 2 cheap two-card infinite combos (e.g. Demonic Consultation + Thassa's Oracle, 3 mana) |
@@ -129,6 +134,7 @@ GC = Game Changers. % by T4…T10 are the shares of goldfish games won by that t
 | Odds and Ends (Yennett, Cryptic Sovereign) | B4 | B4 | T10 | 3.6 | 5.7 | 8.2 | 13.1 | 22.6 | 57 | T5 | 4.36 | 50.1 | 15 | speed B1; cards ≥ B4: 15 Game Changers (B3 allows 3); 3 extra-turn cards (a chain); 1 cheap two-card infinite combo (e.g. Demonic Consultation + Thassa's Oracle, 3 mana) |
 | Overtime at the Treasure Mine (Magda, Brazen Outlaw) | B4 | B4 | T7 | 0.7 | 2.7 | 18.4 | 54.9 | 82.5 | 97.6 | T2 | 5.08 | 36.5 | 0 | speed B3; cards ≥ B4: 1 cheap two-card infinite combo (e.g. Dualcaster Mage + Twinflame, 5 mana) |
 | Permafrost Prodigy (Kinnan, Bonder Prodigy) | B4 | B4 | T9 | 3.6 | 6.8 | 13.4 | 26.4 | 46.6 | 82.7 | T2 | 6.11 | 53.4 | 17 | speed B1; cards ≥ B4: 17 Game Changers (B3 allows 3); mass land denial: Mana Breach, Stasis, Static Orb, Sunder, Vorinclex, Voice of Hunger, Winter Orb; 1 extra-turn card; 1 cheap two-card infinite combo (e.g. Kinnan, Bonder Prodigy + Basalt Monolith, 5 mana) |
+| Q & A (Q, Your Illustrious Host) | B4 | B4 | T8 | 5.6 | 8.9 | 13.4 | 27.3 | 56.1 | 89.6 | T5 | 4.71 | – | 14 | speed B2; cards ≥ B4: 14 Game Changers (B3 allows 3); 5 cheap two-card infinite combos (e.g. Demonic Consultation + Thassa's Oracle, 3 mana) |
 | Red Rum Raiders (Admiral Beckett Brass) | B4 | B4 | T7 | 0 | 1.5 | 25.5 | 74.3 | 94.7 | 99.6 | T4 | 4.43 | 63.8 | 7 | speed B3; cards ≥ B4: 7 Game Changers (B3 allows 3) |
 | Rules Lawyers (Winota, Joiner of Forces) | B4 | B4 | T7 | 0.3 | 8.2 | 40.1 | 78.7 | 95.2 | 99.5 | T4 | 4.24 | – | 6 | speed B3; cards ≥ B4: 6 Game Changers (B3 allows 3); mass land denial: Magus of the Moon; 2 two-card infinite combos (all over 6 mana) |
 | Salt Mine (Nekusar, the Mindrazer) | B4 | B4 | T8 | 0.5 | 4.8 | 21.5 | 49.9 | 73.8 | 94.5 | T5 | 4.6 | 46 | 9 | speed B2; cards ≥ B4: 9 Game Changers (B3 allows 3); mass land denial: Blood Moon, Ruination, Jokulhaups, Back to Basics, Winter Orb, Static Orb; 5 two-card infinite combos (all over 6 mana) |
@@ -163,7 +169,7 @@ GC = Game Changers. % by T4…T10 are the shares of goldfish games won by that t
 | OTK (Bruna, Light of Alabaster) | B3 | B3 | T8 | 0.2 | 2.6 | 14.3 | 37.1 | 63.7 | 91.9 | T5 | 4.75 | 52.3 | 3 | speed B2; cards ≥ B3: 3 Game Changers (B1-B2 allow none) |
 | Second Draw (Alandra) | B3 | B3 | T8 | 0.1 | 1.3 | 9.2 | 32.1 | 64 | 95.4 | T4 | 4.55 | 46.7 | 3 | speed B2; cards ≥ B3: 3 Game Changers (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana) |
 | Soul Brokers (Teysa Karlov) | B3 | B3 | T9 | 0 | 0 | 0.8 | 8.8 | 37.4 | 88 | T4 | 4.24 | 42.3 | 3 | speed B1; cards ≥ B3: 3 Game Changers (B1-B2 allow none) |
-| Tap Water (Kumena, Tyrant of Orazca) | B3 | B3 | T8 | 0 | 0.1 | 3.8 | 30.8 | 70.9 | 97.7 | T3 | 4.61 | – | 3 | speed B2; cards ≥ B3: 3 Game Changers (B1-B2 allow none) |
+| Tap Water (Kumena, Tyrant of Orazca) | B3 | B3 | T8 | 0 | 0.1 | 3.9 | 31.2 | 71.2 | 97.8 | T3 | 4.61 | – | 3 | speed B2; cards ≥ B3: 3 Game Changers (B1-B2 allow none) |
 | Tookens (Belladonna Took) | B3 | B3 | T7 | 0 | 1.2 | 15.4 | 58.9 | 87.2 | 98.8 | T2 | 4.38 | 56.5 | 2 | speed B3; cards ≥ B3: 2 Game Changers (B1-B2 allow none) |
 | Undead Witches (Zul Ashur) | B3 | B3 | T8 | 0 | 0.6 | 8.4 | 37.8 | 72.3 | 96.1 | T2 | 4.54 | 49.3 | 3 | speed B2; cards ≥ B3: 3 Game Changers (B1-B2 allow none) |
 | Value Meal (The Cabbage Merchant) | B4 | **B4 → B3** | T9 | 0 | 0.2 | 1.7 | 9.8 | 33.1 | 85.8 | T3 | 4.61 | – | 1 | speed B1; cards ≥ B3: 1 Game Changer (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana) |
