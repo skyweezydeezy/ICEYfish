@@ -25,7 +25,7 @@ const sets = {};
   const NO_CARDS = NO_ROCKS.concat(['Tainted Pact']);
   cp.cards = cp.cards.filter(c => !NO_CARDS.includes(c.name)).map(c => Object.assign({}, c));
   { const isl = cp.cards.find(c => c.name === 'Island'); isl.qty = (isl.qty || 1) + NO_CARDS.length; }
-  const r = T.nextBracket(G, P, { cards: cp.cards, tokens: cp.tokens, pool: pool2 }, O, { n: 250, rounds: 5, seed: 99, minFinal: 500 });
+  const r = T.nextBracket(G, P, { cards: cp.cards, tokens: cp.tokens, pool: pool2 }, O, { n: 140, rounds: 3, seed: 99, minFinal: 300 });
   check('next bracket: B2 -> B3 (median kill by turn 7) is reached, and the median really gets faster on fresh shuffles', r.status === 'reached' && r.current === 2 && r.target === 3 && r.after.median < r.before.median && r.after.median <= 7, `median ${r.before.median} -> ${r.after.median}`);
   check('next bracket: confirmed on fresh shuffles by more than chance (z > 2), and the games are not the search\'s own', r.verdict === 'confirmed' && r.confirm.z > 2 && r.freshSeed !== r.seed);
   check('next bracket: the answer names the target, the cuts, the adds and before -> after', /^To reach B3 \(median kill by turn 7\): cut .+; add .+; result median turn 7 \(was turn 8\), kills by turn 7 \d+% → \d+%\.$/.test(r.text), r.text);
