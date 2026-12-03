@@ -10,8 +10,8 @@ const LOCAL = location.hostname === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(l
 // the page asks which version it is running (the version pill in the top bar)
 self.addEventListener('message', e => { if (e.data === 'version' && e.ports && e.ports[0]) e.ports[0].postMessage({ version: VERSION }); });
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+self.addEventListener('install', e => {          // TEACH-364: cache:'reload' = straight from the network, never the browser's HTTP cache (it could hold last version's files for 10 minutes and pin them into this version's cache)
+  e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' }))))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== IMG).map(k => caches.delete(k)))).then(() => self.clients.claim()));
