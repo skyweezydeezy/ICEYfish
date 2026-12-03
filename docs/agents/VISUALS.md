@@ -6,8 +6,8 @@ Session lineage limit is 8. MAIN 7 is at depth 7, so a MAIN it starts would be a
 ## Live
 Version 319 (7ef9013b, PR #353 = round 4 + autosave off). v320 = PR #354 (claude/merge-v320: live 319 + claude/fix-dm-audio 525476e + whatsnew v320): MAIN 7 merges it if green before handing over; otherwise MAIN 8 does (all checks must be green on its head; then PushNotification, ready_for_review, PUT merge with sha, wait for Pages 'Version 320', PushNotification, PROJECT_STATE). After v320 is live, ask the owner to confirm the Manage decks music on the iPhone (FIX-DMAUDIO note: if still stuttering, next suspect is the MediaStream -> <audio> route on iOS, audio.js M.el).
 
-## Owner rules added today (all in CLAUDE.md on live from v319 unless noted)
-- MAIN Opus medium; TASK sessions Sonnet medium; compile session Fable medium ("Keep the compile session on Fable"); watchers Haiku low.
+## Owner rules added today (compile session: Opus) (all in CLAUDE.md on live from v319 unless noted)
+- MAIN Opus medium; TASK sessions Sonnet medium; compile session OPUS medium (owner 11:25 UTC: "Change compile session to opus"; CLAUDE.md on live still says Fable: change it in your first bundle); watchers Haiku low.
 - Rounds: ~ten Sonnet work sessions + one Fable compile session; every round's compile report ends with RECOMMENDATIONS FOR THE NEXT ROUND incl. the SESSION PLAN; MAIN plans the next round from it and passes it on in every hand-over.
 - Always merge when green; PushNotification at start and live; confirm version.
 - Never regenerate decks/fastest.json in full (only --only=<deck>).
@@ -20,7 +20,7 @@ Version 319 (7ef9013b, PR #353 = round 4 + autosave off). v320 = PR #354 (claude
 
 ## Next: round 5 (from INT-R4's final report, docs/agents/INT-R4.md on claude/merge-r4)
 Start only from a green live version (v320). Step 0: re-run the all-cards probe (PROBE-ALL lists predate rounds 3-4) - can be one small Sonnet session or done by the compile session first.
-Session plan (INT-R4): 11 Sonnet medium work sessions + 1 Fable medium compile session (start the compile session FIRST, give its id to all).
+Session plan (INT-R4, compile model changed by owner): 11 Sonnet medium work sessions + 1 Opus (claude-opus-5-5) medium compile session (start the compile session FIRST, give its id to all).
 - Wave A (9 parallel): 1 Permissions list (Serra Paragon, Kagha, Melek, Nalia, Assemble the Players, Fortune Teller's Talent, One with the Multiverse, Invoke Calamity, Conspiracy Theorist, Urabrask, Walk-In Closet, Intellect Devourer; shared cast code); 3 cycle/discard events (Drake Haven, Faith of the Devoted, Lightning Rift, Crystalline Resonance, wheel discards -> creatureYard); 4a pod combat vs several opponents, engine + autopilot (Mardu tokens, walkers of non-faced opponents; combat0/resolveCombatVs/pwAssign/podFocus; moves fingerprint); 5 stack leftovers (abilities with targets, player redirect targets, countered disturb -> exile, new targets for copies, Commandeer); 6 prevent/replace damage, NON-combat only while 4a is open (Comeuppance, Selfless Squire); 7 bounce/phase/flicker (Guardian of Faith, Baral's Expertise); 8 dice and library (d20, Deck of Many Things, Contact Other Plane, conditional tutors); 9 modal/Spree/Escalate/pawprint; 10 token gaps (SILENT Treasure lines, amass, copy tokens).
 - Wave B (from parent's branch when it reports): 2 Adventure casting + cast from exile (Gorion, impulse draw, Expertise) after 1; 4b seated person's attack choices after 4a. If 1 runs long, its second half is a third wave-B session.
 - Size cap ~10 cards or one subsystem per session. Expected ~$45-50 work sessions.
