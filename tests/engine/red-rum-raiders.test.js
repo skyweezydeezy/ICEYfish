@@ -123,6 +123,11 @@ check('Fearless Swashbuckler has no Vehicles to care about (neutral, solo)', by(
 { const { g, b } = mirror(); theirs(b, 1); const big = b.battlefield[0]; const kl = inst(g, 'Kitesail Larcenist'); g.hand = [kl]; rl(g, 4); G.castCard(g, kl, true);
   check('Kitesail Larcenist: their creature stops being a creature', !G.isCreaturePerm(big) ); 
   const lp = g.battlefield.find(p => p.card.name === 'Kitesail Larcenist'); G.leavePerm(g, lp, []); check('...and is one again when it leaves', G.isCreaturePerm(big)); }
+{ const SB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'soul-brokers-loaded.json'), 'utf8')); const vc = G.buildDeck(SB.cards, SB.tokens).unique.find(c => /^Syr Vondam/.test(c.name));
+  const { g, b } = mirror(); const v = G.enterWithTriggers(b, { iid: b.nextIid++, card: vc }, {}, []); theirs(b, 1); const gob = b.battlefield.find(p => p.card.name === 'Goblin');
+  const kl = inst(g, 'Kitesail Larcenist'); g.hand = [kl]; rl(g, 4); G.castCard(g, kl, true); const life0 = b.life;
+  G.leavePerm(b, gob, []);
+  check('Kitesail Larcenist: the Treasure it made has no abilities (Syr Vondam\'s death trigger does not fire)', !G.isCreaturePerm(v) && !v.counters && b.life === life0, `creature ${G.isCreaturePerm(v)} counters ${v.counters} life ${life0}->${b.life}`); }
 { const { g, b } = mirror(); const adm = putOn(g, 'Admiral'); putOn(b, 'Sol Ring'); g.pirateHits = 3; const sr = b.battlefield[0]; G.endTurn(g);
   check('Admiral Beckett Brass: steals a nonland permanent after three Pirates connect', g.battlefield.includes(sr) && !b.battlefield.includes(sr)); }
 { const { g, b } = mirror(); const adm = putOn(g, 'Admiral'); putOn(b, 'Sol Ring'); g.pirateHits = 2; G.endTurn(g);

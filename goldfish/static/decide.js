@@ -200,6 +200,8 @@
     goad: ['goad which creature?', 'Choose the creature an opponent controls that is goaded: until your next turn it attacks each combat if able.'],
     yardExile: ['exile which card?', 'Choose a card from a graveyard to exile (or none).'],
     yardBottomAll: ['whose graveyard goes to the bottom?', 'Choose up to one player: that player puts all the cards from their graveyard on the bottom of their library in a random order.'],
+    exileOwn: ['exile which creatures?', 'Choose which of your own creatures (or permanents) to exile (none is allowed): each comes back, with its enters triggers, when the card that exiled it leaves the battlefield.'],
+    destroyMany: ['destroy which permanents?', 'Choose any number of the permanents the card names (none is allowed): each is destroyed. Terastodon: up to three noncreature permanents, and each one destroyed gives its controller a 3/3 Elephant. Rampaging Yao Guai: artifacts and/or enchantments whose mana values add up to no more than X (a pick that would go over is left out).'],
     bounceMany: ['return which permanents?', 'Choose up to the number of other nonland permanents the card names (none is allowed): each returns to its owner\'s hand.'],
     mirrorCopy: ['copy which creature?', 'Choose the creature on the battlefield it becomes a copy of until end of turn (it has haste), or none.'],
     tc5Blue: ['make which creature a blue artifact?', 'Choose the creature you control that becomes a blue artifact in addition to its other colors and types until end of turn (Unctus gives other artifact creatures +1/+1 and other blue creatures a loot when they tap).'],
@@ -295,6 +297,7 @@
       else if (d.kind === 'color' && d.pain) { item.name = o === 'C' ? 'Colorless {C}' : (G.COLOR_NAME[o] || o) + ' {' + o + '}'; item.note = d.pain.cols.has(o) ? (d.pain.life ? `pay ${d.pain.dmg} life` : `${d.pain.dmg} damage to you`) : 'no damage'; if (o === d.def) item.note += ' · the autopilot\'s pick'; }          // a pain land: which mana
       else if (d.kind === 'color') { item.name = d.basic ? { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' }[o] + ' (' + (G.COLOR_NAME[o] || o) + ')' : G.COLOR_NAME[o] || o; const n = (d.counts || {})[o] || 0; item.note = `${n} card${n === 1 ? '' : 's'} left in your library and hand`; }
       else if (d.kind === 'player') { item.name = o === g ? 'You' : m && m.names ? m.names[o.pid] : 'Opponent'; item.owner = o.pid; item.note = `${o.life} life · ${o.hand.length} card${o.hand.length === 1 ? '' : 's'} in hand · ${o.battlefield.filter(p => G.isCreaturePerm(p)).length} creatures`; }
+      else if (d.kind === 'x' && d.what === 'replicate') { item.name = o ? `Pay replicate ${o === 1 ? 'once' : o + ' times'}` : 'Don\'t pay replicate'; item.note = o ? `${o} cop${o === 1 ? 'y' : 'ies'} of it` : 'just the spell'; }
       else if (d.kind === 'x' && d.what === 'squad') { item.name = o ? `Pay squad ${o === 1 ? 'once' : o + ' times'}` : 'Don\'t pay squad'; item.note = o ? `${o} token cop${o === 1 ? 'y' : 'ies'} of it as it enters` : 'just the card'; }
       else if (d.kind === 'x' && d.what === 'amount') { item.name = o === 0 ? 'None' : o + ' ' + (d.unit === 'life' ? 'life' : d.unit || ''); item.note = o === opts[opts.length - 1] ? 'the most you can' : ''; }          // T-145 CT35: "any amount / any number"
       else if (d.kind === 'x' && d.what === 'prelate') { item.name = 'Number ' + o; item.note = 'noncreature spells with mana value ' + o + ' can\'t be cast'; }
@@ -333,7 +336,7 @@
       else if (d.what === 'explore') { q.title = `${sn || 'Explore'}: choose a creature`; q.text = 'Choose the creature that explores: you reveal the top card of your library; a land goes to your hand, otherwise the creature gets a +1/+1 counter.'; }
       else if (d.what === 'aura') { q.title = `${sn || 'Aura'}: choose a creature`; q.text = 'Choose the creature it enchants.'; }
       else if (d.what === 'biter' || d.what === 'fighter') { q.title = `${sn || 'Fight'}: choose your creature`; q.text = d.what === 'biter' ? 'Choose your creature: it deals damage equal to its power to a creature you choose next.' : 'Choose your creature: it fights a creature you choose next (each deals damage equal to its power to the other).'; }
-      else if (d.what === 'bitten' || d.what === 'fought') { const fn = d.fighter ? d.fighter.card.name : 'your creature'; q.title = `${sn || 'Fight'}: choose what ${fn} ${d.what === 'bitten' ? 'damages' : 'fights'}`; q.text = d.what === 'bitten' ? `${fn} deals damage equal to its power to the creature you choose.` : `${fn} and the creature you choose each deal damage equal to their power to the other.`; }
+      else if (d.what === 'bitten' || d.what === 'fought') { const fn = d.fighter ? d.fighter.card.name : 'your creature'; q.title = `${sn || 'Fight'}: choose what ${fn} ${d.what === 'bitten' ? 'damages' : 'fights'}`; if (d.what === 'bitten' && d.face) q.none = 'Deal it to the players'; q.text = d.what === 'bitten' ? `${fn} deals damage equal to its power to ${d.face ? 'any target you choose: a creature or planeswalker below, or the players' : 'the creature or planeswalker you choose'}.` : `${fn} and the creature you choose each deal damage equal to their power to the other.`; }
       else if (d.what === 'pumpAttacker') { const f = d.f || {}; q.title = `${sn || 'Attack'}: choose an attacking creature`; q.text = `Choose the attacking creature that gets +${f.p || 0}/+${f.t || 0}${(f.kw || []).length ? ' and gains ' + f.kw.join(', ') : ''} until end of turn.`; }
       else if (d.what === 'tapCost' && multi && d.f && d.f.what) { const w = String(d.f.what).replace(/^type:/, ''), pl = /s$/.test(w) ? w : w === 'merfolk' ? w : w + 's', nm = pl.charAt(0).toUpperCase() + pl.slice(1); q.title = `${sn || 'Ability'}: choose which ${nm} to tap`; q.text = `Choose ${max === 1 ? 'the untapped ' + w : max + ' untapped ' + pl} you tap as the cost of the ability. They are tapped now, before the ability goes on the stack.`; }          // "Tap N untapped X you control" (Kumena, Devout Chaplain, Baylen...): which ones is the person's choice
       else if (TARGET_WORDS[d.what]) { const [t, x] = TARGET_WORDS[d.what]; q.title = `${sn || 'Ability'}: ${t}`; q.text = x; if (d.what === 'lookBf') q.none = 'Put none of them onto the battlefield'; if (d.what === 'putPerm') q.none = 'Put no permanent onto the battlefield'; }          // the activated abilities' targets (G.abilityMenu)
@@ -403,6 +406,11 @@
       const lv = Math.min(4, d.n || 1), ord = ['', 'first', 'second', 'third', 'fourth'][d.n] || d.n + 'th';
       q.title = `💍 The Ring tempts you (${ord} time): choose your Ring-bearer`;
       q.text = `Your Ring-bearer has: ${G.RING_TEXT.slice(0, lv).map((t, i) => (i + 1) + '. ' + t.replace(/^Your Ring-bearer /, '').replace(/^Whenever your Ring-bearer /, 'whenever it ')).join(' ')}`;
+    } else if (d.kind === 'x' && d.what === 'replicate') {                                               // FAM-4: replicate: pay the extra cost any number of times
+      const cm = String(src && src.oracle_text || '').match(/^Replicate ((?:\{[^}]+\})+)/m), cs = cm ? cm[1] : null;
+      q.title = `${sn}: pay replicate how many times?`;
+      q.text = `Replicate${cs ? ' ' + cs : ''}: when you cast it, copy it for each time you paid it. Up to ${opts[opts.length - 1]} with the mana you have.`;
+      q.spell = src; q.spellNote = 'being cast';
     } else if (d.kind === 'x' && d.what === 'squad') {                                                    // squad: pay the extra cost any number of times
       const cm = String(src && src.oracle_text || '').match(/^Squad ((?:\{[^}]+\})+)/m), cs = cm ? cm[1] : null;
       q.title = `${sn}: pay squad how many times?`;
@@ -436,8 +444,9 @@
         : `${spell ? 'As it resolves it names a creature type for what it does' : 'As it enters it names a creature type, and plays as that type from now on'}. The types of your deck's creatures are listed; ★ is the learned type (${d.learned}), the one the autopilot names.`;
       if (src) { q.spell = src; q.spellNote = spell ? 'resolving' : 'entering'; }
     } else if (d.kind === 'player') {                                                                     // a pod: "target opponent"
-      q.title = d.what === 'yardBottom' || d.what === 'draw' ? `${sn || 'Endurance'}: choose a player` : `${sn || 'Spell'}: choose an opponent`;
+      q.title = d.what === 'yardBottom' || d.what === 'draw' || d.what === 'truce' ? `${sn || 'Endurance'}: choose a player` : `${sn || 'Spell'}: choose an opponent`;
       q.text = d.what === 'yardBottom' ? 'Up to one target player puts all the cards from their graveyard on the bottom of their library in a random order (you may choose yourself, or nobody).'
+        : d.what === 'truce' ? 'Target player creates a 1/1 white and black Inkling with flying: you or an opponent. Then, if an opponent controls more creatures than you, it becomes prepared (you may cast a copy of its spell). ★ is the autopilot\'s pick.'
         : d.what === 'draw' ? `Target player draws ${d.n} card${d.n === 1 ? '' : 's'}: you or an opponent. ★ is you (the autopilot's pick).`
         : d.what === 'face' ? `${d.loss ? `They lose ${d.n} life` : `${d.n} damage`}: it targets ONE player. Only opponents who can be targeted are listed. ★ is the autopilot's pick: an opponent it kills, else the one you are facing this turn.`
         : 'It targets an opponent. ★ is the player you are facing this turn (the autopilot\'s pick).';

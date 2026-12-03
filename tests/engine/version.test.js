@@ -26,5 +26,5 @@ check('the service worker never serves a cached version.js to that check', /ends
 const wf = read('.github/workflows/pages.yml');
 check('the deploy workflow bumps the version, commits it and may write to the repository', /node tools\/bump-version\.js/.test(wf) && /git push -q origin "HEAD:\$GITHUB_REF_NAME"/.test(wf) && /contents: write/.test(wf) && wf.indexOf('bump-version') < wf.indexOf('upload-pages-artifact'));
 const rules = read('CLAUDE.md');
-check('CLAUDE.md asks for a yes before a merge, a confirmation after it, and no hand-edited version', /Ask first/.test(rules) && /Confirm after/.test(rules) && /Never edit `goldfish\/static\/version\.js`/.test(rules));
+check('CLAUDE.md says when to merge (always merge when green), a confirmation after it, and no hand-edited version', /Always merge when green/.test(rules) && /Confirm after/.test(rules) && /Never edit `goldfish\/static\/version\.js`/.test(rules));
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
