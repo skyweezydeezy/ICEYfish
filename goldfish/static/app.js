@@ -929,17 +929,19 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const all = getDecks(), meta = getMeta();
     if (all[name] != null && all[name] !== $('#deckText').value && !confirm(`"${name}" is already saved. Replace it with what is in the box now?`)) return;
     all[name] = $('#deckText').value; meta[name] = { saved: Date.now() };
-    if (putDecks(all, meta)) { refreshSaved(); $('#savedDecks').value = name; toast('Saved "' + name + '"'); keepData(); }
+    if (putDecks(all, meta)) { refreshSaved(); $('#savedDecks').value = name; if (S.deck && lf(S.deckText) === lf($('#deckText').value)) selLoaded = name; toast('Saved "' + name + '"'); keepData(); }
   });
+  // Open a built-in deck: its shipped text with the printings you chose for it on this device (ART-SAVE) written on its lines.
+  async function openBuiltin(b) {
+    try { $('#deckText').value = withBuiltinArt(b, await builtinText(b)); } catch (err) { toast('Could not open the deck: ' + err.message); return false; }
+    localStorage.setItem('gf_last', $('#deckText').value);
+    let ok = false; loadingBuiltin = true; try { ok = await loadDeck(); } finally { loadingBuiltin = false; }
+    if (ok) applyBuiltinPolicy(b);          // a refused deck: the lab's choices stay with the deck that is still loaded
+    return ok;
+  }
   $('#savedDecks').addEventListener('change', async e => {
     const v = e.target.value, b = builtinByValue(v);
-    if (b) {
-      try { $('#deckText').value = await builtinText(b); } catch (err) { return toast('Could not open the deck: ' + err.message); }
-      localStorage.setItem('gf_last', $('#deckText').value);
-      let ok = false; loadingBuiltin = true; try { ok = await loadDeck(); } finally { loadingBuiltin = false; }
-      if (ok) applyBuiltinPolicy(b);          // a refused deck: the lab's choices stay with the deck that is still loaded
-      return;
-    }
+    if (b) { await openBuiltin(b); return; }
     const all = getDecks();
     if (all[v] != null) { $('#deckText').value = all[v]; localStorage.setItem('gf_last', $('#deckText').value); loadDeck(); }
   });
@@ -2023,14 +2025,57 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     });
     return changed ? lines.join('\n') : text;
   }
-  // The saved deck, the box and the remembered list all take the printing, so a reload (or loading the deck again) brings it back.
+  // ART-SAVE: where a printing change is kept. The deck that is loaded is a saved deck (its text is rewritten), a built-in deck (the shipped file is
+  // never touched: your printings are kept on this device, per file, in isf_biart, and written on its lines each time it opens), a saved deck whose
+  // list was changed since you saved it ('edited': the art is only in the box until you save it), or a list that was never saved ('none').
+  const lfn = t => String(t || '').replace(/\r\n/g, '\n');
+  const biartAll = () => { try { return JSON.parse(localStorage.getItem('isf_biart') || '{}') || {}; } catch (e) { return {}; } };
+  const biartPut = m => { try { localStorage.setItem('isf_biart', JSON.stringify(m)); } catch (e) { /* storage blocked: the art stays for this session */ } };
+  function withBuiltinArt(b, text) {
+    const mine = biartAll()[b.file] || {};
+    return Object.keys(mine).reduce((t, k) => pinInText(t, new Set(mine[k].names), mine[k]), text);
+  }
+  function artWhere() {
+    const v = selLoaded || $('#savedDecks').value || '', b = v && builtinByValue(v), all = getDecks(), text = S.deckText || $('#deckText').value;
+    if (b) return { kind: 'builtin', name: b.name, b };
+    if (v && all[v] != null) return { kind: lfn(all[v]) === lfn(text) ? 'saved' : 'edited', name: v };
+    return { kind: 'none', name: '' };
+  }
   function savePrinting(card, p) {
-    const text = S.deckText || $('#deckText').value; if (!text) return;
+    const text = S.deckText || $('#deckText').value; if (!text) return null;
     const names = new Set([card.name].concat(S.cards.filter(x => x.name === card.name).map(x => x.input_name)).filter(Boolean).map(nameKey));
-    const out = pinInText(text, names, p); if (out === text) return;
-    const lfn = t => String(t || '').replace(/\r\n/g, '\n'), sel = $('#savedDecks').value, all = getDecks();
-    if (sel && all[sel] != null && lfn(all[sel]) === lfn(text)) { const meta = getMeta(); all[sel] = out; meta[sel] = Object.assign({}, meta[sel], { saved: Date.now() }); putDecks(all, meta); }
-    S.deckText = out; $('#deckText').value = out; localStorage.setItem('gf_last', out);
+    const where = artWhere();
+    if (where.kind === 'builtin') { const m = biartAll(); (m[where.b.file] = m[where.b.file] || {})[nameKey(card.name)] = { set: p.set, cn: p.cn, names: [...names] }; biartPut(m); }
+    const out = pinInText(text, names, p), box = $('#deckText').value, boxOut = lfn(box) === lfn(text) ? out : pinInText(box, names, p);
+    if (where.kind === 'saved' && out !== text) { const all = getDecks(), meta = getMeta(); all[where.name] = out; meta[where.name] = Object.assign({}, meta[where.name], { saved: Date.now() }); putDecks(all, meta); }
+    S.deckText = out; $('#deckText').value = boxOut; localStorage.setItem('gf_last', boxOut);
+    return where;
+  }
+  // "Save art to this deck" (a saved deck changed since you saved it): every printing written in the loaded list goes onto the saved list; your other changes stay out of it.
+  function saveArtToDeck(name) {
+    const all = getDecks(), meta = getMeta(); if (all[name] == null) return false;
+    let t = all[name];
+    lfn(S.deckText).split('\n').forEach(ln => { const m = LINE_RE.exec(ln); if (m && m.groups.set && m.groups.cn) t = pinInText(t, new Set([nameKey(m.groups.name)]), { set: m.groups.set, cn: m.groups.cn }); });
+    all[name] = t; meta[name] = Object.assign({}, meta[name], { saved: Date.now() });
+    return putDecks(all, meta) !== false;
+  }
+  // the one line under the printings strip: where the art is kept, and the one button it may need
+  function artRow(card) {
+    const w = artWhere(), pinned = lfn(S.deckText).split('\n').some(ln => { const m = LINE_RE.exec(ln); return m && m.groups.cn && nameKey(m.groups.name) === nameKey(card.name); });
+    const mineArt = w.kind === 'builtin' ? biartAll()[w.b.file] || {} : null, any = mineArt && Object.keys(mineArt).length;
+    if (w.kind === 'builtin' ? !any : !pinned) return null;
+    const row = h('div', 'lb-artsave hint'), say = t => row.appendChild(h('span', 'lb-artsay', t)), btn = (t, f) => { const b = h('button', 'ghost lb-artbtn', esc(t)); b.addEventListener('click', f); row.appendChild(b); };
+    const again = () => { const sc = lightbox.scrollTop; paintLb(); lightbox.scrollTop = sc; };
+    if (w.kind === 'saved') say(`Art saved to “${w.name}”`);
+    else if (w.kind === 'builtin') {
+      say(`Your art for “${w.name}” is kept on this device`);
+      const reload = async () => { lbClose(); await openBuiltin(w.b); };
+      if (mineArt[nameKey(card.name)]) btn('Default art', () => { const m = biartAll(); delete m[w.b.file][nameKey(card.name)]; if (!Object.keys(m[w.b.file]).length) delete m[w.b.file]; biartPut(m); toast('Back to the default art for ' + card.name); reload(); });
+      btn('Reset art for the deck', () => { const m = biartAll(); delete m[w.b.file]; biartPut(m); toast(`“${w.name}” is back to its default art`); reload(); });
+    }
+    else if (w.kind === 'edited') { say(`“${w.name}” was changed since you saved it, so this art is not saved yet`); btn('Save art to this deck', () => { if (saveArtToDeck(w.name)) { toast(`Saved the art to “${w.name}”`); again(); } }); }
+    else { say('This list is not saved, so the art is only in the box'); btn('Save as new deck', () => { $('#saveDeck').click(); const v = $('#savedDecks').value; if (v && getDecks()[v] != null) { selLoaded = v; again(); } }); }
+    return row;
   }
   // Every copy of the card the user owns takes the printing's art: the loaded list, the game on the table, the opening hand, and (through
   // printHooks) the games of Duel and Pod. Only pictures and the printing's name change; nothing the engine reads off the card does.
@@ -2051,9 +2096,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const same = x => x && x.name === card.name, seen = new Set();
     [card].concat(S.cards || [], S.deck ? S.deck.unique : [], S.game && S.game.deck ? S.game.deck.unique : [], H && H.g && H.g.deck ? H.g.deck.unique : [],
       printHooks.flatMap(f => f(card.name) || [])).filter(same).forEach(c => { if (!seen.has(c)) { seen.add(c); retarget(c, p); } });
-    savePrinting(card, p);
+    const w = savePrinting(card, p);
     refreshArt(p);
-    toast(`Now using the ${p.setName} printing`);
+    toast(`Now using the ${p.setName} printing` + (!w ? '' : w.kind === 'saved' ? ` · saved to ${w.name}` : w.kind === 'builtin' ? ` · kept for ${w.name}` : w.kind === 'edited' ? ` · not saved to ${w.name} yet` : ' · not saved yet'));
   }
   // T-134: the Odds picker (a card adds itself to the odds, or leaves them) and the sample hands on the Mulligan tab (use this hand, goldfish it)
   lbProviders.push((card, el) => {
@@ -2145,6 +2190,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       pr.classList.add(mine ? 'mine' : 'view');
       pr.appendChild(h('div', 'lb-sec', mine ? 'Printings <small>tap one to use it in your deck</small>' : 'Printings <small>view only</small>'));
       const strip = h('div', 'lb-strip', '<span class="hint">Loading printings…</span>'); pr.appendChild(strip);
+      if (mine) { const ar = artRow(card); if (ar) pr.appendChild(ar); }
       fetchPrints(card).then(list => {
         if (lb.list[lb.i] !== card) return;
         if (!list.length) { strip.innerHTML = '<span class="hint">Printings are not available right now.</span>'; return; }
