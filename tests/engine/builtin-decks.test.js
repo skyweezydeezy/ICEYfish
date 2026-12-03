@@ -1,38 +1,16 @@
 // Every built-in deck (goldfish/static/decks): all its cards are in the set database, every rules line is read by the engine,
-// and the deck plays goldfish games without an engine error. (Matches and pods: builtin-decks-play.test.js, split so the two halves run in parallel under the runner's 300 s timeout.)
-const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..', '..');
-const G = require(path.join(ROOT, 'goldfish', 'static', 'sim.js')), Source = require(path.join(ROOT, 'goldfish', 'static', 'source.js'));
-const D = path.join(ROOT, 'goldfish', 'static', 'data', 'sets'), DECKS = path.join(ROOT, 'goldfish', 'static', 'decks');
-const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), byName = new Map();
-idx.sets.forEach(s => { for (const c of JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')).cards) if (!c.ref) { byName.set(c.name, c); const f = c.name.split(' // ')[0]; if (!byName.has(f)) byName.set(f, c); } });
-const index = JSON.parse(fs.readFileSync(path.join(DECKS, 'index.json'), 'utf8'));
-const O = { turns: 10, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
-let pass = 0, fail = 0;
-const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
-
-const loaded = [];
-// T-145: lines of built-in decks that read 'partial' on purpose (a sentence the engine cannot build yet) are listed in tests/fixtures/t145-known-partial.txt, one "Card: line start" per line.
-// The deck still shows them as not fully understood; the test fails for a NEW partial line and for a listed line that now reads ok (remove it from the list).
-const KNOWN = new Set(fs.existsSync(path.join(ROOT, 'tests/fixtures/t145-known-partial.txt')) ? fs.readFileSync(path.join(ROOT, 'tests/fixtures/t145-known-partial.txt'), 'utf8').split(/\r?\n/).filter(Boolean) : []), seenKnown = new Set();
-let unread = 0, missing = 0;
-for (const d of index.decks) {
-  const entries = Source.parseDecklist(fs.readFileSync(path.join(DECKS, d.file), 'utf8')), cards = [], gone = [];
-  for (const e of entries) { const c = byName.get(e.name) || byName.get(e.name.split(' // ')[0]); if (!c) { gone.push(e.name); continue; } const hit = cards.find(x => x.name === c.name); if (hit) { hit.qty += e.qty; hit.commander = hit.commander || e.commander; } else cards.push(Object.assign({}, c, { qty: e.qty, commander: e.commander })); }
-  if (!cards.some(c => c.commander)) for (const n of d.commanders || []) { const c = cards.find(x => x.name === n || x.name.split(' // ')[0] === n); if (c) c.commander = true; }
-  const deck = G.buildDeck(cards, []), bad = [];
-  for (const c of deck.unique) for (const x of [c].concat(c.a.backCard ? [c.a.backCard] : [])) for (const v of x.a.coverage || []) if (v.status === 'ignored' || v.status === 'partial') { const key = c.name + ': ' + v.text.slice(0, 60); if (v.status === 'partial' && KNOWN.has(key)) seenKnown.add(key); else bad.push(key); }
-  missing += gone.length; unread += bad.length;
-  if (gone.length || bad.length) check(d.name + ': every card is in the database and every rules line is read', false, gone.map(n => 'not in the database: ' + n).concat(bad).slice(0, 5).join(' || '));
-  loaded.push({ d, cards, deck });
-}
+// and the decks play goldfish games without an engine error. This file: the static checks for ALL decks, and the goldfish games of the first 13 decks.
+// The goldfish games of the other decks: builtin-decks-goldfish-b/c/d.test.js. Matches and pods: builtin-decks-play*.test.js. (Deck loading, shared: tests/lib/builtin-decks-load.js.)
+const { loadBuiltinDecks, makeCheck } = require('../lib/builtin-decks-load.js');
+const { check, finish } = makeCheck();
+const { index, loaded, missing, unread, seenKnown, KNOWN, failures, G, O } = loadBuiltinDecks(() => true);
+for (const f of failures) check(f[0], false, f[1]);
 check(`all ${index.decks.length} built-in decks: every card is in the set database`, missing === 0, missing + ' missing');
 check(`all ${index.decks.length} built-in decks: every rules line is read (none "in development")`, unread === 0, unread + ' unread lines');
 check(`every line in t145-known-partial.txt is still partial (taught lines come off the list)`, seenKnown.size === KNOWN.size, [...KNOWN].filter(k => !seenKnown.has(k)).slice(0, 5).join(' || '));
 
 { let errs = 0, first = null, games = 0;
-  for (const L of loaded) { const r = G.monteCarlo(L.cards, Object.assign({}, O, { n: 12 }), 12, 11, null, []); games += 12; if (r.errors) { errs += r.errors; first = first || L.d.name + ': ' + String(r.firstError).slice(0, 300); } }
-  check(`${games} goldfish games (twelve with each deck) run without an engine error`, errs === 0, first || undefined); }
+  loaded.forEach((L, di) => { if (!L || di < 0 || di >= 13) return; const r = G.monteCarlo(L.cards, Object.assign({}, O, { n: 12 }), 12, 11, null, []); games += 12; if (r.errors) { errs += r.errors; first = first || L.d.name + ': ' + String(r.firstError).slice(0, 300); } });
+  check(`${games} goldfish games (twelve with each deck, decks 1-13 of the list) run without an engine error`, errs === 0, first || undefined); }
 
-console.log(`\n${pass} passed, ${fail} failed`);
-if (fail) process.exit(1);
+finish();

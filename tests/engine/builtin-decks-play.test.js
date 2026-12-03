@@ -1,39 +1,11 @@
-// Every built-in deck plays matches against the next deck and four-player pod games without an engine error (the other half of builtin-decks.test.js, split out so each file stays well inside the runner's 300 s timeout under load).
-// Static checks (cards in the database, rules lines read) and the goldfish games stay in builtin-decks.test.js.
-const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..', '..');
-const G = require(path.join(ROOT, 'goldfish', 'static', 'sim.js')), Source = require(path.join(ROOT, 'goldfish', 'static', 'source.js'));
-const D = path.join(ROOT, 'goldfish', 'static', 'data', 'sets'), DECKS = path.join(ROOT, 'goldfish', 'static', 'decks');
-const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), byName = new Map();
-idx.sets.forEach(s => { for (const c of JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')).cards) if (!c.ref) { byName.set(c.name, c); const f = c.name.split(' // ')[0]; if (!byName.has(f)) byName.set(f, c); } });
-const index = JSON.parse(fs.readFileSync(path.join(DECKS, 'index.json'), 'utf8'));
-const O = { turns: 10, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
-let pass = 0, fail = 0;
-const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
+// Every built-in deck plays matches against the next deck without an engine error: commander decks 1-33 of the list.
+// (Part of the built-in deck tests: the decks are loaded by tests/lib/builtin-decks-load.js, which every builtin-decks*.test.js shares. Split so each file runs well under 60 s.)
+const { loadBuiltinDecks, makeCheck } = require('../lib/builtin-decks-load.js');
+const { check, finish } = makeCheck();
+const { index, loaded, failures, G, O } = loadBuiltinDecks((d, di, all) => { const cmd = all.map((x, k) => k).filter(k => all[k].commanders.length), p = cmd.indexOf(di); return p >= 0 && ((p >= 0 && p < 33) || (((p - 1 + cmd.length) % cmd.length) >= 0 && ((p - 1 + cmd.length) % cmd.length) < 33)); });
+for (const f of failures) check(f[0], false, f[1]);
+{ let errs = 0, first = null, games = 0; const cmd = index.decks.map((d, di) => di).filter(di => index.decks[di].commanders.length);
+  for (let i = 0; i < Math.min(33, cmd.length); i++) { const A = loaded[cmd[i]], B = loaded[cmd[(i + 1) % cmd.length]]; const r = G.matchMonteCarlo(A.cards, [], B.cards, [], Object.assign({}, O, { turns: 14 }), 4, 5 + i); games += 4; if (r.errors) { errs += r.errors; first = first || A.d.name + ' vs ' + B.d.name + ': ' + String(r.firstError).slice(0, 300); } }
+  check(`${games} matches (commander decks 1-33 of the list, each against the next one) run without an engine error`, errs === 0, first || undefined); }
 
-const loaded = [];
-// T-145: lines of built-in decks that read 'partial' on purpose (a sentence the engine cannot build yet) are listed in tests/fixtures/t145-known-partial.txt, one "Card: line start" per line.
-// The deck still shows them as not fully understood; the test fails for a NEW partial line and for a listed line that now reads ok (remove it from the list).
-const KNOWN = new Set(fs.existsSync(path.join(ROOT, 'tests/fixtures/t145-known-partial.txt')) ? fs.readFileSync(path.join(ROOT, 'tests/fixtures/t145-known-partial.txt'), 'utf8').split(/\r?\n/).filter(Boolean) : []), seenKnown = new Set();
-let unread = 0, missing = 0;
-for (const d of index.decks) {
-  const entries = Source.parseDecklist(fs.readFileSync(path.join(DECKS, d.file), 'utf8')), cards = [], gone = [];
-  for (const e of entries) { const c = byName.get(e.name) || byName.get(e.name.split(' // ')[0]); if (!c) { gone.push(e.name); continue; } const hit = cards.find(x => x.name === c.name); if (hit) { hit.qty += e.qty; hit.commander = hit.commander || e.commander; } else cards.push(Object.assign({}, c, { qty: e.qty, commander: e.commander })); }
-  if (!cards.some(c => c.commander)) for (const n of d.commanders || []) { const c = cards.find(x => x.name === n || x.name.split(' // ')[0] === n); if (c) c.commander = true; }
-  const deck = G.buildDeck(cards, []), bad = [];
-  for (const c of deck.unique) for (const x of [c].concat(c.a.backCard ? [c.a.backCard] : [])) for (const v of x.a.coverage || []) if (v.status === 'ignored' || v.status === 'partial') { const key = c.name + ': ' + v.text.slice(0, 60); if (v.status === 'partial' && KNOWN.has(key)) seenKnown.add(key); else bad.push(key); }
-  missing += gone.length; unread += bad.length;
-  if (gone.length || bad.length) check(d.name + ': every card is in the database and every rules line is read', false, gone.map(n => 'not in the database: ' + n).concat(bad).slice(0, 5).join(' || '));
-  loaded.push({ d, cards, deck });
-}
-
-{ let errs = 0, first = null, games = 0; const cmd = loaded.filter(L => L.d.commanders.length);
-  for (let i = 0; i < cmd.length; i++) { const A = cmd[i], B = cmd[(i + 1) % cmd.length]; const r = G.matchMonteCarlo(A.cards, [], B.cards, [], Object.assign({}, O, { turns: 14 }), 4, 5 + i); games += 4; if (r.errors) { errs += r.errors; first = first || A.d.name + ' vs ' + B.d.name + ': ' + String(r.firstError).slice(0, 300); } }
-  check(`${games} matches (each commander deck against the next one) run without an engine error`, errs === 0, first || undefined); }
-{ let errs = 0, first = null, games = 0; const cmd = loaded.filter(L => L.d.commanders.length);
-  for (let i = 0; i + 3 < cmd.length; i += 4) { const ps = cmd.slice(i, i + 4).map(L => ({ cards: L.cards, tokens: [], name: L.d.name, policy: {} })); const r = G.podMonteCarlo(ps, Object.assign({}, O, { turns: 16 }), 3, 9 + i); games += 3; if (r.errors) { errs += r.errors; first = first || ps.map(p => p.name).join(' / ') + ': ' + String(r.firstError).slice(0, 300); } }
-  check(`${games} four-player pod games across the commander decks run without an engine error`, errs === 0, first || undefined); }
-
-
-console.log(`\n${pass} passed, ${fail} failed`);
-if (fail) process.exit(1);
+finish();
