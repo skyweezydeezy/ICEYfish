@@ -34,7 +34,9 @@ None of the existing ones. Added: red-rum-raiders.test.js (Larcenist Treasure ha
 ## Results
 - Per-merge gates (the branch's own test + oracle-probe builtin-decks sweep0 decisions modes309 teach-ct57; from fam-4 on also deckverify-0..3, fam-2 also graveyard): all green after each merge.
 - every-default-sweep: bad 0 after each merge (about 10400 questions).
-- Full engine suite, fastest-duel, UI: see the report to MAIN (filled in below when done).
+- Full engine suite (node tests/run.js, 4 jobs): 502/502 files passed (934 s), fastest-duel 10/10: every stored win still replays, so no `--only=` re-run was needed and decks/fastest.json is untouched.
+- UI (--jobs 1): versus, versus-end, versus-step12, versus-fit, abilities, land-abilities, cardview, card-effects, card-effects-suite, cancel-cast, counter-targets all ok; decisions.ui 83/86, the 3 known pre-existing turn-step bar failures.
+- GitHub Tests and Launch check: success on 7063f1dc.
 
 ## Mode matrix (this session's own changes)
 | Change | Practice | Goldfish | Duel auto | Duel seated | Pod | Remote |
