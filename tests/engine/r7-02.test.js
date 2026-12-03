@@ -63,7 +63,7 @@ for (const n of ['Counterspell', 'Mana Leak', "Gale's Redirection"]) {
     const c = mk(); const qs = X.seated(c[2], (d) => d.kind === 'counter' ? null : undefined, () => { X.cast(c[0], 'Wurmcoil Engine', true); });
     check(n + ' Pod seated (seat 2 holds it): asked, declined: the Wurmcoil resolves, the card stays', on(c[0], 'Wurmcoil Engine') && c[2].hand.some(i => i.card.name === n), qs.map(x => x.d.kind).join());
     const d2 = mk(); const q2 = X.seated(d2[2], null, () => { X.cast(d2[0], 'Wurmcoil Engine', true); });
-    check(n + ' Pod seated (seat 2, default): asked, the default counters', gone(d2[0], 'Wurmcoil Engine') && q2.some(x => x.d.kind === 'counter'), q2.map(x => x.d.kind).join());
+    check(n + ' Pod seated (seat 2, default): asked, the default counters (= the autopilot seat, R7-02)', gone(d2[0], 'Wurmcoil Engine') && q2.some(x => x.d.kind === 'counter'), q2.map(x => x.d.kind).join());
     const s = duel(); hold(s.b, n); const q3 = X.seated(s.b, null, () => { X.cast(s.a, 'Wurmcoil Engine', true); });
     check(n + ' Duel seated: the default counters', gone(s.a, 'Wurmcoil Engine') && q3.some(x => x.d.kind === 'counter'), q3.map(x => x.d.kind).join());
   });

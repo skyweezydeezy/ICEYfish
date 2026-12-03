@@ -10636,7 +10636,7 @@
           }
           break;
         }
-        case 'destroyEachOpp': { const o0 = g.opp; try { for (const o of otherPlayers(g)) { g.opp = o; doRemoval(g, { type: 'removal', how: 'destroy', what: 'creatureOrPw' }, source, ev); } } finally { g.opp = o0 && !o0.dead ? o0 : (o0 && isPod(g) ? (pickTarget(g) || o0) : o0); } break; }          // MODES-B: Sheoldred // The True Scriptures I: "for each opponent, destroy up to one target creature or planeswalker that player controls"
+        case 'destroyEachOpp': { const o0 = g.opp; g._eachOpp = true; try { for (const o of otherPlayers(g)) { g.opp = o; doRemoval(g, { type: 'removal', how: 'destroy', what: 'creatureOrPw' }, source, ev); } } finally { g._eachOpp = false; g.opp = o0 && !o0.dead ? o0 : (o0 && isPod(g) ? (pickTarget(g) || o0) : o0); } break; }          // MODES-B: Sheoldred // The True Scriptures I: "for each opponent, destroy up to one target creature or planeswalker that player controls"
         case 'dmgOppAndCreatures': {          // MODES-B: Urabrask // The Great Work I: 3 damage to ONE target opponent and each creature they control (a seated person chooses the opponent in a Pod; the autopilot takes its usual one)
           const os = otherPlayers(g); let o = g.opp && os.includes(g.opp) ? g.opp : os[0]; if (!o) break;
           if (g.ask && !g.dry && os.length > 1) { const r = decide(g, { kind: 'player', options: os, def: o, why: `${source && source.card ? source.card.name : 'This Saga'}: ${n} damage to target opponent and each creature they control`, source }); if (r && os.includes(r)) o = r; }
@@ -23757,7 +23757,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const removalBar = g => { const v = pol(g, 'removalBar'); return v === 'default' ? MIN_THREAT : +v; };        // the Policy lab can lower or raise it
   function pickRemovalTarget(g, f) {
     let best = null, bs = removalBar(g);
-    const o0 = g.opp, seats = isPod(g) && !g.dry ? podAlive(g) : [o0];          // R7-02: a Pod: the best target across EVERY opponent (as phaseBest does), not only the faced neighbour
+    const o0 = g.opp, seats = isPod(g) && !g.dry && !g._podOne && !g._oppWas && !g._eachOpp ? podAlive(g) : [o0];          // R7-02: a Pod: the best target across EVERY opponent (as phaseBest does), not only the faced neighbour
     try { for (const o of seats) { if (!o) continue; g.opp = o; for (const p of removalTargets(g, f)) { if (lockRec && lockRec.taken.has(p)) continue; const sc = threat(o, g, p); if (sc > bs) { bs = sc; best = p; } } } } finally { g.opp = o0; }
     return best;
   }
