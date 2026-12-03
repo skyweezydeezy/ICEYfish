@@ -69,10 +69,10 @@ self.onmessage = (e) => {
     const G = self.Goldfish, P = self.Profile, T = self.Tune, pool = tunePool();
     const done = res => { if (pool) pool.close(true); self.postMessage({ result: res }); }, fail = err => { if (pool) pool.close(false); setTimeout(() => { throw err; }); };          // surfaces as the worker's error
     if (e.data.tune) {
-      const t = e.data.tune, inp = { cards: t.cards, tokens: t.tokens, pool: t.pool, identity: t.identity }, cfg = { n: e.data.n, rounds: t.rounds, seed: e.data.seed }, prog = p => self.postMessage({ progress: p });
+      const t = e.data.tune, inp = { cards: t.cards, tokens: t.tokens, pool: t.pool, identity: t.identity }, cfg = { n: e.data.n, rounds: t.rounds, seed: e.data.seed, test: t.test, minN: t.minN, fullTurns: t.fullTurns, finalN: t.finalN }, prog = p => self.postMessage({ progress: p });
       if (pool) T.tuneAsync(G, P, inp, e.data.opts, t.goal, cfg, prog, pool.run).then(done, fail); else done(T.tune(G, P, inp, e.data.opts, t.goal, cfg, prog));
     } else {
-      const t = e.data.nextBracket, inp = { cards: t.cards, tokens: t.tokens, pool: t.pool, extra: t.extra, identity: t.identity }, cfg = { n: e.data.n, rounds: t.rounds, seed: e.data.seed, bracket: t.bracket, minFinal: t.minFinal }, prog = (p, note) => self.postMessage({ progress: p, note });
+      const t = e.data.nextBracket, inp = { cards: t.cards, tokens: t.tokens, pool: t.pool, extra: t.extra, identity: t.identity }, cfg = { n: e.data.n, rounds: t.rounds, seed: e.data.seed, bracket: t.bracket, minFinal: t.minFinal, test: t.test, minN: t.minN, fullTurns: t.fullTurns, finalN: t.finalN }, prog = (p, note) => self.postMessage({ progress: p, note });
       if (pool) T.nextBracketAsync(G, P, inp, e.data.opts, cfg, prog, pool.run).then(done, fail); else done(T.nextBracket(G, P, inp, e.data.opts, cfg, prog));
     }
     return;

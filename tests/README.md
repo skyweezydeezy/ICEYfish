@@ -101,6 +101,10 @@ games to make sure nothing throws. Add a new `tests/engine/<feature>.test.js` fo
 | scry | Scry, Viscera Seer, Path of Ancestry |
 | spare-foods | Order in which spare Foods are spent |
 | policy | Policies and trial-and-error learning: holding fetch lands, comparePolicies, the Policy lab engine |
+| policy-b | Part b of policy: comparePolicies (four rows, deterministic, identical policies never differ, mirror mode, "best" only if significant) |
+| policy-c | Part c of policy: 150 full games each with fetchHold = untilNeeded and untilEnd raise no errors |
+| policy-e | Part e of policy: comparePolicies with two identical policies never differ, and mirror mode against another deck works |
+| policy-d | Part d of policy: 150 full games with fetchHold = whenShuffleHelps and 100 mirror matches with held fetch lands raise no errors |
 | fetchlands | Fetch lands: cracking, life, graveyard, choosing the land, types, shuffle, landfall twice |
 | loyalty-program | The Atraxa planeswalker deck: multiple activations, proliferate, look-and-take, Oko, Nissa, Wrenn, Spark Double, Kaya, Teferi, Vraska, all 16 deck pairings |
 | loyalty-program-games-a, -b, -c, -d | The game runs of loyalty-program, split out (TEST-SPEED): 300 goldfish games (two halves of 150), the goldfish win rate, and the 16 deck pairings (two halves of 8). |
@@ -432,15 +436,27 @@ games to make sure nothing throws. Add a new `tests/engine/<feature>.test.js` fo
 | combo-lines | Combo lines found by rules text (comboLines): a library emptier with an empty-library winner (Demonic Consultation or Tainted Pact with Thassa's Oracle, held until the winner is there, and only with the mana for it), infinite mana (Isochron Scepter with Dramatic Reversal, a self-untapping rock with Kinnan or the like) and an outlet (Walking Ballista); loops that are not infinite are not counted; Finale of Devastation as a creature tutor |
 | combo-plan | Combo plans (comboPlan, deckLines): a tutor fetches the piece that completes a line, or the next-to-last piece, counting hand, battlefield and command zone; the half already held is worth nothing more; the Policy lab's "how hard to chase the combo" (eager, only the last piece) changes the worth; offered only to decks with combo pieces |
 | compare | A/B test (compare.js): "-Card"/"+Card" edits of the list, cards not in the list reported; replacement searches by job, type and mana value, then looser; colorless commanders; diagnose plays the games and gives a win rate, with a verdict on every card row and the roles linked to winning or losing |
-| tune-pool-failure | worker.js's Tune pool with sub-workers that error, die or go silent: the search still finishes with the single search's exact result (T-064) |
+| compare-b | Part b of compare (split to keep files short): cutting nearly all the basic lands comes out "worse" in the A/B test, and the head-to-head agrees |
+| tune-pool-failure | worker.js's Tune pool, healthy: the pool's result equals the single search exactly (T-064; parts b-e below, shared harness tests/lib/pool-failure.js) |
+| tune-pool-failure-b | Part b of tune-pool-failure: every sub-worker errors, the search finishes in the calling thread |
+| tune-pool-failure-c | Part c of tune-pool-failure: a sub-worker that never answers (watchdog) |
+| tune-pool-failure-d | Part d of tune-pool-failure: one sub-worker errors on its first part |
+| tune-pool-failure-e | Part e of tune-pool-failure: one sub-worker beats once, then goes quiet (watchdog) |
 | parworker-failure (UI) | ParWorker finishes goldfish, match and pod runs with workers that error or go silent, with the single run's exact result (T-064) |
 | compare-parallel | diagnose and the A/B test played as jobs by several workers equal the single run exactly (T-064) |
 | tune-parallel | The Tune and next-bracket searches played as jobs by several workers equal the single search exactly (T-064) |
+| tune-parallel-b | Part b of tune-parallel: the split kill-goal search equals the single search (shared runner: tests/lib/tune-parallel.js) |
+| tune-parallel-c | Part c of tune-parallel: the split next-bracket search equals the single search |
 | parallel-parts | A run split into parts (several workers) merges to exactly the single run: goldfish, match, pod, and the match card impact taken from the same games (T-064) |
 | impact | Card impact against a known opponent (Suggest.matchImpact): the same matches as the match run, no commander or basic lands, sane rates per row, sorted best gap first and centred on the average card; highlights keep clear gaps and drop noise; outliers among the fastest wins and losses; synthetic decks where the answer is known |
 | lab-choices | Policy lab choices (labChoices): described by what cards do, never by names; each sets a policy key the engine reads; offered only to decks with a card that works that way (Veyran, Death Tax, Mermaids, Frodo, Zul Ashur), with the cards that make it apply or what is missing |
 | lab-scenarios | More Policy lab scenarios: mulligans, commander timing, life floor, planeswalker loyalty, pump-all timing, board wipe margin and tutor focus; each offered only when a card works that way, every option has an engine default, and each option really changes what the autopilot does |
 | tune | Policy lab "Tune toward a goal" (tune.js): the bracket speed rule (one table), the change lines the A/B test reads, the cheap ramp and draw pool (deck colors, mana value 2 or less, fully simulated), and the search on Red Rum Raiders: land drop 4 on turn 4 and a kill 2 turns earlier both improve on fresh shuffles the search never saw (z > 2); the deck keeps its size; interaction, win conditions and the commander are never cut. About 90 s. Browser: `ui/tune.ui.js` (goal, target and Tune; the report folds; Send to the A/B test; Use the choices) |
+| tune-kill | Tune toward a goal: the kill-earlier goal (target turn, one change kept, confirmed on fresh shuffles, bracket before and after, deck size) |
+| tune-next-bracket | Tune to the next bracket (T-055): B2 -> B3 on the combo-pieces list, confirmed, answer in plain words, cuts and adds apply |
+| tune-next-limits | Tune to the next bracket: an out-of-reach target says so, a target already met needs no tuning |
+| tune-next-limits-b | Part b of tune-next-limits: a legal Spellbook combo piece is offered to the search |
+| tune-next-limits-c | Part c of tune-next-limits: a banned or not-legal combo piece is never offered |
 | locks-eldrazi | Symmetrical locks by rules text (Winter Orb, Static Orb, Stasis, Back to Basics, Rising Waters: what untaps; never cast against a goldfish), Eldrazi copy engines (Echoes of Eternity, Ulalek, It That Heralds the End), and two-faced commanders cast as their back face (Esika // The Prismatic Bridge) |
 | missing-interactions | Interactions the "does nothing solo" label used to hide: Goblin Ringleader, Muxus and Brass Herald (reveal, then hand or battlefield), Kiki-Jiki (a hasty token copy each turn), Rhox Faithmender (life gain doubled), Ajani, Strength of the Pride, Grist, Conclave Mentor, Syr Ginger, Alchemist's Refuge and Emergence Zone, Necromancy; such lines stay in the unlearned-cards report |
 | profile | Deck profile (profile.js): card roles from rules text, and each built-in deck's strengths and weaknesses (spellslinger, fast mana, graveyard reliance, sacrifice engine, superfriends, tutors, going wide); no tuned deck short on a color; every identifier has a kind, label and detail |
