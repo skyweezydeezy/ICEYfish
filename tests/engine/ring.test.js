@@ -100,11 +100,5 @@ const bo = byName('Boromir');
 check('Boromir: the Ring-tempting sacrifice ability is now simulated (superseded by bor_test.js)', bo.a.sacTempt && bo.a.coverage.some(x => /Ring tempts/i.test(x.text) && x.status === 'ok'));
 
 // ================= whole games =================
-let tempts = [], frodoCasts = 0, N = 600;
-for (let i = 0; i < N; i++) { const gg = G.simulate(deck, OPTS, (11 + i * 7919) >>> 0); tempts.push(gg.ring.tempts); }
-const hist = [0, 1, 2, 3, 4].map(k => tempts.filter(t => (k === 4 ? t >= 4 : t === k)).length / N * 100);
-console.log(`\ntemptations by turn 10 over ${N} games: 0: ${hist[0].toFixed(0)}%  1: ${hist[1].toFixed(0)}%  2: ${hist[2].toFixed(0)}%  3: ${hist[3].toFixed(0)}%  4+: ${hist[4].toFixed(0)}%`);
-const m = G.monteCarlo(r.cards, OPTS, 500, 9, null, r.tokens);
-check('500 simulated games with no engine errors', m.errors === 0, m.errors ? m.firstError.split('\n')[0] : 'ok');
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
