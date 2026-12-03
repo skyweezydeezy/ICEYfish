@@ -36,7 +36,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   for (let i = 0; i < 4 && !creature; i++) { await p.fill('#tAutoToN', String(5 + i)); await p.click('#tAutoTo', { position: { x: 12, y: 12 } }); await p.waitForTimeout(5000); creature = await p.$('#zCreatures .mtg'); }
   check('there is a creature to carry the Ring', !!creature);
   const hud0 = await p.textContent('#hRing'); const n0 = (hud0.match(/(\d+)×/) || [0, 0])[1] | 0;   // the engine now tempts the Ring by itself during autopilot (Frodo, Boromir), so count from there
-  check('the HUD shows the Ring state before the manual temptations', hud0 === '—' || /💍/.test(hud0), hud0);
+  check('the HUD shows the Ring state before the manual temptations', hud0 === '—' || /\d×/.test(hud0), hud0);
   const tempt = async () => {
     const c = await p.$('#zCreatures .mtg');
     await c.scrollIntoViewIfNeeded();
@@ -46,16 +46,16 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     await p.waitForTimeout(500);
   };
   await tempt();
-  check('1st manual temptation: HUD count goes up by one', new RegExp('💍 ' + (n0 + 1) + '×').test(await p.textContent('#hRing')), await p.textContent('#hRing'));
+  check('1st manual temptation: HUD count goes up by one', new RegExp('^\\s*' + (n0 + 1) + '×').test(await p.textContent('#hRing')), await p.textContent('#hRing'));
   check('...the Ring panel appears with 1 ability unlocked', !(await p.$eval('#ringPanel', e => e.hidden)) && (await p.$$eval('#ringPanel li.on', x => x.length)) === Math.min(4, n0 + 1));
   check('...the Ring-bearer\'s card is marked', (await p.$$eval('.mtg.ringbearer', x => x.length)) === 1);
   check('...a banner announces it', (await p.$$('.ring-banner')).length >= 1);
   check('...and the game log records it', (await p.$$eval('#gameLog li', ls => ls.some(l => /The Ring tempts you/.test(l.textContent)))));
   await p.screenshot({ path: require('path').join(require('os').tmpdir(), 'ring-ui.png') });
   await tempt();
-  check('2nd manual temptation: counter and unlocked abilities advance', new RegExp('💍 ' + (n0 + 2) + '×').test(await p.textContent('#hRing')) && (await p.$$eval('#ringPanel li.on', x => x.length)) === Math.min(4, n0 + 2));
+  check('2nd manual temptation: counter and unlocked abilities advance', new RegExp('^\\s*' + (n0 + 2) + '×').test(await p.textContent('#hRing')) && (await p.$$eval('#ringPanel li.on', x => x.length)) === Math.min(4, n0 + 2));
   await p.click('#tUndo'); await p.waitForTimeout(400);
-  check('Undo takes the 2nd temptation back', new RegExp('💍 ' + (n0 + 1) + '×').test(await p.textContent('#hRing')) && (await p.$$eval('#ringPanel li.on', x => x.length)) === Math.min(4, n0 + 1));
+  check('Undo takes the 2nd temptation back', new RegExp('^\\s*' + (n0 + 1) + '×').test(await p.textContent('#hRing')) && (await p.$$eval('#ringPanel li.on', x => x.length)) === Math.min(4, n0 + 1));
 
   // counters from the menu go through the new engine
   const c2 = await p.$('#zCreatures .mtg');

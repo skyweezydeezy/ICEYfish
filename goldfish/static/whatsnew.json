@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 335,
+      "lines": [
+        "New icons: buttons and menus use Font Awesome icons (free set), crisp on every screen and in light or dark mode; the turtle and rabbit on the speed slider stay. Works offline."
+      ]
+    },
+    {
       "v": 334,
       "lines": [
         "Built-in decks now hold a combo piece in hand until it can win, for two-card combos only (a piece of a three-card or bigger combo is played as normal). The piece is still cast when it is needed to stay alive."

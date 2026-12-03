@@ -40,7 +40,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const deck = await p.evaluate(() => window.__isf.cards.map(c => c.name));
   check('replacements are offered under the card (at least 3)', picks.length >= 3, picks.join(', '));
   check('none of them is already in the deck', picks.every(n => !deck.includes(n)));
-  check('each shows a picture and its name with the engine\'s rating (✓ / ◐ / ✗)', await p.$$eval('.ab-repl', xs => xs.every(x => x.querySelector('img') && /^[✓◐✗] /.test(x.querySelector('small').textContent))));
+  check('each shows a picture and its name with the engine\'s rating (✓ / ◐ / ✗)', await p.$$eval('.ab-repl', xs => xs.every(x => x.querySelector('img') && (x.querySelector('small svg.fa') || /^◐ /.test(x.querySelector('small').textContent)))));
   await p.click('.ab-repl >> nth=0');
   check('tapping one writes "+ Pick" right after the cut and lights it', (await lines()).join('|').includes('- ' + name + '|+ ' + picks[0]) && await p.$eval('.ab-repl', x => x.classList.contains('on')), (await lines()).join(' | '));
   await p.click('.ab-repl >> nth=1');

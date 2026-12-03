@@ -81,7 +81,7 @@
           const sw = P.smart && P.smart.length === P.n ? P.waste(P.smart.map(k => q.options[k].u)) : [];
           const lost = x => x.reduce((t, e) => t + e.left, 0);
           wb.hidden = !w.length;
-          if (w.length) wb.textContent = '⚠ ' + w.map(e => `${e.name} makes ${e.made}; ${e.left} ${e.left === 1 ? 'is' : 'are'} left floating`).join('; ') + (lost(sw) < lost(w) ? ' — "Pay automatically" wastes less.' : ' — it floats until the end of the turn.');
+          if (w.length) wb.innerHTML = '<svg class="fa" data-icon="triangle-exclamation" aria-hidden="true"><use href="#fa-triangle-exclamation"></use></svg> ' + esc(w.map(e => `${e.name} makes ${e.made}; ${e.left} ${e.left === 1 ? 'is' : 'are'} left floating`).join('; ') + (lost(sw) < lost(w) ? ' — "Pay automatically" wastes less.' : ' — it floats until the end of the turn.'));
         }
         const ok = ks !== null && sel.size === P.n; $('.ch-ok').disabled = !ok;
         $('.ch-count').textContent = `${sel.size} of ${P.n} chosen${sel.size === P.n && !ok ? ' · does not pay the cost' : ''}`;
@@ -124,7 +124,7 @@
       const seen = new Map(), items = [];          // identical options (two Lightning Bolts) share one chip; it plays the first
       for (const o of q.options) { const key = o.name + '|' + o.note; const it = seen.get(key); if (it) it.n++; else { const x = { o, n: 1 }; seen.set(key, x); items.push(x); } }
       el.innerHTML = `
-        <div class="ch-head"><b class="ch-title">${esc(q.stepName || 'You have priority')}</b><button class="ghost ch-i" type="button" aria-expanded="false" title="What is this?" aria-label="What is this?">ⓘ</button><button class="ghost ch-peek" title="Fold this away to look at the table">Look at the table</button></div>
+        <div class="ch-head"><b class="ch-title">${esc(q.stepName || 'You have priority')}</b><button class="ghost ch-i" type="button" aria-expanded="false" title="What is this?" aria-label="What is this?"><svg class="fa" data-icon="circle-info" aria-hidden="true"><use href="#fa-circle-info"></use></svg></button><button class="ghost ch-peek" title="Fold this away to look at the table">Look at the table</button></div>
         <div class="ch-body">
           <div class="pr-ctx" role="status">${esc(priorityLine(q))}</div>
           <div class="ch-info hint" hidden>${esc(q.text || '')} Passing moves the game on; if everyone passes with something on the stack, it resolves. You can change when you are stopped in Settings → Display → Stop to respond.</div>
@@ -186,7 +186,7 @@
         <div class="ch-body">
           <div class="ch-text hint">${esc(q.text)}${q.multi ? ` <b class="ch-count"></b>` : ''}</div>
           ${q.combo ? `<div class="ch-combo" role="status"><b>Combo assembled</b><span class="ch-combo-name">${esc(q.combo.name)}</span>${q.combo.cards.length ? `<small>${esc(q.combo.cards.join(' + '))}</small>` : ''}</div>` : ''}
-          ${q.combo && q.combo.outcome === 'mana' ? `<div class="ch-mana row"><label>How much mana? <input class="ch-mana-n" type="number" min="1" step="1" placeholder="number" aria-label="How much mana"></label><button class="ch-mana-go" type="button" disabled>Take that much</button><button class="ch-mana-inf" type="button" title="As much as you like" aria-label="Infinite mana: as much as you like">∞<span class="ch-inf-w"> Infinite</span></button></div>` : ''}
+          ${q.combo && q.combo.outcome === 'mana' ? `<div class="ch-mana row"><label>How much mana? <input class="ch-mana-n" type="number" min="1" step="1" placeholder="number" aria-label="How much mana"></label><button class="ch-mana-go" type="button" disabled>Take that much</button><button class="ch-mana-inf" type="button" title="As much as you like" aria-label="Infinite mana: as much as you like"><svg class="fa" data-icon="infinity" aria-hidden="true"><use href="#fa-infinity"></use></svg><span class="ch-inf-w"> Infinite</span></button></div>` : ''}
           ${q.dest ? `<div class="ch-dest"><span>Goes to</span> <b>${esc(q.dest)}</b></div>` : ''}
           ${ts.length > 12 ? '<input class="ch-filter" type="search" placeholder="Filter by name or type…" aria-label="Filter the cards">' : ''}
           ${q.stack && q.stack.length ? `<details class="ch-stack"><summary>On the stack · ${q.stack.length} <small>(top: ${esc(q.stack[0].name)})</small></summary><div class="ch-stack-list" data-hs-newest="first" aria-label="Spells and abilities on the stack, newest first"></div></details>` : ''}
@@ -213,7 +213,7 @@
         if (t.o.card) { const c = A.cardEl(t.o.card, { face: t.o.face || 0 }); b.appendChild(c); }
         b.appendChild(h('span', 'ch-name', esc(t.o.name) + (t.ks.length > 1 ? ` <i>×${t.ks.length}</i>` : '')));
         if (t.o.note) b.appendChild(h('small', 'ch-note', esc(t.o.note)));
-        if (t.def && !q.noAuto) b.appendChild(h('span', 'ch-star', '★ autopilot'));
+        if (t.def && !q.noAuto) b.appendChild(h('span', 'ch-star', '<svg class="fa" data-icon="star" aria-hidden="true"><use href="#fa-star"></use></svg> autopilot'));
         b.appendChild(h('span', 'ch-took'));
         b._acts = () => viewerActs(t);          // T-134: a tap on its picture opens the viewer; picking it is the button there
         box.appendChild(b);
@@ -240,7 +240,7 @@
           const t = [...take.keys()][0];
           ok.disabled = !t;
           ok.textContent = !t ? (word ? 'Select a card' : q.kind === 'loyalty' ? 'Choose an ability' : 'Choose a card') : (word ? 'Submit' : q.kind === 'loyalty' ? 'Activate ' + t.o.label : (q.kind === 'counter' && !/^counter it/.test(t.o.note || '')) || q.kind === 'resolve' || q.kind === 'face' ? 'Cast ' + t.o.name : q.kind === 'counter' ? 'Counter with ' + t.o.name : 'Choose ' + t.o.name);
-          if (flip) { const fi = $('.ch-faceinfo'); if (fi && t) fi.innerHTML = `<b>${esc(t.o.name)}</b><small>${esc(t.o.note || '')}</small><span class="hint">${t.o.face ? 'Back face' : 'Front face'} · ⟲ turns the card over</span>`; }
+          if (flip) { const fi = $('.ch-faceinfo'); if (fi && t) fi.innerHTML = `<b>${esc(t.o.name)}</b><small>${esc(t.o.note || '')}</small><span class="hint">${t.o.face ? 'Back face' : 'Front face'} · <svg class="fa" data-icon="rotate-left" aria-hidden="true"><use href="#fa-rotate-left"></use></svg> turns the card over</span>`; }
         }
         const pk = $('.ch-picked');
         if (pk && (q.kind === 'search' || q.ordered)) pk.textContent = n ? (q.ordered ? 'Top first: ' : 'Selected: ') + picks().map(k => q.options[k].name).join(q.ordered ? ', then ' : ', ') : (q.ordered && q.min === 0 ? 'None stay on top.' : 'Nothing selected yet.'); else if (pk) pk.remove();
