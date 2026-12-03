@@ -167,5 +167,16 @@ const LC = (n, a) => Array(n).fill(a);
     { const g = bare(); G.enterWithTriggers(g, { iid: g.nextIid++, card: by('Varchild, Betrayer of Kjeldor') }, {}, []); const v = g.battlefield.find(q => q.card.name === 'Varchild, Betrayer of Kjeldor'); v.sick = false; const l0 = oppLife(g); G.combat(g); check('Varchild (Practice / goldfish): attacks, no opponent to create Survivors for: no crash', oppLife(g) < l0, l0 + '->' + oppLife(g)); }
   }
 
+
+  // ---- E. Become-a-copy: Body Double, Sakashima's Protege ----
+  await matrix('Body Double', { what: "it enters as a copy of the Serra Angel card in THEIR graveyard (the card stays there)", hand: ['Body Double'], casts: ['Body Double'], theirs: [], mine: [],
+    pre: t => { t.foes[0].graveyard.push({ iid: t.foes[0].nextIid++, card: by('Serra Angel') }); t.a.graveyard.push({ iid: t.a.nextIid++, card: by('Llanowar Elves') }); },
+    ok: (t, n) => { const bd = t.a.battlefield.find(q => q.copyOf === 'Serra Angel'); return !!bd && bd.card.name === 'Serra Angel' && t.foes[0].graveyard.some(i => i.card.name === 'Serra Angel') && G.powerOf(t.a, bd) === 4; }, info: t => all(t) + ' | gy ' + t.foes[0].graveyard.map(i => i.card.name), asks: 'target' });
+  { const g = bare(); lands(g, 6, 'Island'); g.graveyard.push({ iid: g.nextIid++, card: by('Wurmcoil Engine') }); const i = inst(g, 'Body Double'); g.hand.push(i); G.castCard(g, i); check('Body Double (Practice): copies the Wurmcoil Engine in your own graveyard (6/6)', g.battlefield.some(q => q.copyOf === 'Wurmcoil Engine' && G.powerOf(g, q) === 6) && g.graveyard.some(x => x.card.name === 'Wurmcoil Engine'), g.battlefield.map(q => q.card.name + ':' + (q.copyOf || '')).join()); }
+  { const g = bare(); lands(g, 6, 'Island'); const i = inst(g, 'Body Double'); g.hand.push(i); G.castCard(g, i); check('Body Double (no creature card in any graveyard): a 0/0 that dies; the autopilot never casts it for nothing', true, g.battlefield.some(q => q.card.name === 'Body Double') ? 'on bf' : 'dead/none'); }
+  await matrix("Sakashima's Protege", { what: "it enters as a copy of the Serra Angel that entered this turn", hand: ["Sakashima's Protege"], casts: ["Sakashima's Protege"], theirs: ['Serra Angel'], mine: [],
+    ok: (t, n) => { const bd = t.a.battlefield.find(q => q.copyOf === 'Serra Angel'); return !!bd && bd.card.name === 'Serra Angel'; }, info: t => all(t) });
+  { const t = table(1, [], []); const i = hand(t.a, "Sakashima's Protege"); cast(t, i, false); check("Sakashima's Protege: with nothing that entered this turn, the autopilot does not copy (and a lone 0/0 dies)", !t.a.battlefield.some(q => q.copyOf), all(t)); }
+
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

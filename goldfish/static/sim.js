@@ -1922,6 +1922,8 @@
         if (/^whenever ~ deals combat damage to a player, that player creates that many 1\/1 red survivor creature tokens\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: '~', fx: [{ type: 'survivors' }], text: raw }); rec.status = 'ok'; continue; }          // R4-08 Varchild, Betrayer of Kjeldor
         if (/^survivors your opponents control can't block, and they can't attack you or planeswalkers you control\.?$/i.test(line)) { a.varchild = true; rec.status = 'ok'; continue; }
         if (/^when ~ leaves the battlefield, gain control of all survivors\.?$/i.test(line)) { a.varchildLeave = true; rec.status = 'ok'; continue; }
+        if (/^you may have ~ enter as a copy of any creature card in a graveyard\.?$/i.test(line)) { a.cloneOf = 'yard creature'; rec.status = 'ok'; continue; }          // R4-08 Body Double
+        if (/^you may have ~ enter as a copy of any permanent that entered this turn\.?$/i.test(line)) { a.cloneOf = 'entered permanent'; a.cloneMin = 4; rec.status = 'ok'; continue; }          // R4-08 Sakashima's Protege
         // FAM-4 R3: monarch (Éomer, Throne of the High City, Denethor, Archon of Coronation, Regal Sliver), steal (Flayer of Loyalties, Volatile Stormdrake, The Super Hero Civil War I), populate (Muster the Departed, Arboreal Alliance, Ghired, Vitu-Ghazi Guildmage)
         if (/^when ~ enters, target player becomes the monarch\. ~ deals damage equal to its power to any target\.?$/i.test(line)) { TR(['etb'], [{ type: 'monarchTarget' }, { type: 'damage', n: 'LKIPOWER', any: true, seat: 'pick', crime: true }]); continue; }          // Éomer, King of Rohan
         if (a.isLand && /^\{4\}, \{t\}, sacrifice ~: you become the monarch\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{4}'), tap: true, sacSelf: true, autoGate: 'throneMonarch', fx: [{ type: 'monarch' }], text: raw }); rec.status = 'ok'; continue; }          // Throne of the High City
@@ -15681,8 +15683,11 @@
     }
     if (a.cloneOf && !g.dry) {                                                                           // Clone, Phyrexian Metamorph: enter as a copy of the best creature (or artifact) on the battlefield
       const okc = q => a.cloneOf === 'own enchantment' ? (q.card.a.isEnchantment && !q.asLand && g.battlefield.includes(q)) : a.cloneOf === 'artifact' ? (q.card.a.isArtifact && !q.asLand) : a.cloneOf === 'artifact or enchantment' ? ((q.card.a.isArtifact || q.card.a.isEnchantment) && !q.asLand) : a.cloneOf === 'nonland permanent' ? !q.asLand : (isCreaturePerm(q) || (/artifact/.test(a.cloneOf) && q.card.a.isArtifact && !q.asLand));
-      const val = (gg, q) => isCreaturePerm(q) ? creatureValue(gg, q) + 2 : (q.card.a.mv || 0);
-      const pool = g.battlefield.filter(okc).map(q => ({ q, gg: g })).concat(g.opp && a.cloneOf !== 'own creature' ? [g.opp].concat(otherPlayers(g).filter(o => o !== g.opp)).flatMap(o => o.battlefield.filter(okc).map(q => ({ q, gg: o }))) : []).filter(x => !x.q.card.a.isLegendary || x.gg !== g || a.cloneOf === 'own creature').filter(x => !a.cloneMaxPaid || (x.q.card.a.mv || 0) <= (inst.paidMana || 0)).sort((x, y) => val(y.gg, y.q) - val(x.gg, x.q));          // a pod: any opponent's permanent; Mockingbird: mana value no greater than the mana spent
+      const val = (gg, q) => q._yard ? r408YardVal(q.card) : isCreaturePerm(q) ? creatureValue(gg, q) + 2 : (q.card.a.mv || 0);
+      let pool = g.battlefield.filter(okc).map(q => ({ q, gg: g })).concat(g.opp && a.cloneOf !== 'own creature' ? [g.opp].concat(otherPlayers(g).filter(o => o !== g.opp)).flatMap(o => o.battlefield.filter(okc).map(q => ({ q, gg: o }))) : []).filter(x => !x.q.card.a.isLegendary || x.gg !== g || a.cloneOf === 'own creature').filter(x => !a.cloneMaxPaid || (x.q.card.a.mv || 0) <= (inst.paidMana || 0)).sort((x, y) => val(y.gg, y.q) - val(x.gg, x.q));          // a pod: any opponent's permanent; Mockingbird: mana value no greater than the mana spent
+      if (a.cloneOf === 'yard creature') pool = [g].concat(otherPlayers(g)).flatMap(x => x.graveyard.filter(i2 => i2.card.a.isCreature && !i2.card.a.isLand && !(i2.card.a.isLegendary && g.battlefield.some(q => q.card.name === i2.card.name))).map(i2 => ({ q: { iid: i2.iid, card: i2.card, _yard: true }, gg: x }))).sort((x, y) => r408YardVal(y.q.card) - r408YardVal(x.q.card));          // R4-08 Body Double: any creature card in any graveyard (it stays there)
+      else if (a.cloneOf === 'entered permanent') pool = [g].concat(otherPlayers(g)).flatMap(x => x.battlefield.filter(q => enteredThisTableTurn(x, q) && !q.phased && !(q.card.a.isLegendary && x === g)).map(q => ({ q, gg: x }))).sort((x, y) => val(y.gg, y.q) - val(x.gg, x.q));          // R4-08 Sakashima's Protege: any permanent that entered this turn
+      if (a.cloneMin && !g.ask && pool[0] && val(pool[0].gg, pool[0].q) < a.cloneMin) pool = [];          // R4-08: an autopilot copies only what is worth it
       if (pool[0]) {
         let src = pool[0].q; if (g.ask && pool.length > 1) src = decide(g, { kind: 'target', what: 'copy', options: pool.map(x => x.q), def: src, source: inst }) || src;
         const wantCopy = !g.ask || decide(g, { kind: 'protect', options: ['Enter as a copy of ' + src.card.name], def: 'Enter as a copy of ' + src.card.name, optional: true, why: `${inst.card.name}: you may have it enter as a copy`, source: inst }) != null;          // "you may": a person can decline
@@ -16816,7 +16821,9 @@
         } else s += 40 + b.v;
       } }
     if (a.sparkDouble && !sparkTarget(g)) return -1;
-    if (a.cloneOf && !g.battlefield.some(q => !q.asLand && (isCreaturePerm(q) || (/artifact|permanent|enchantment/.test(a.cloneOf) && (q.card.a.isArtifact || q.card.a.isEnchantment || a.cloneOf === 'nonland permanent')))) && !(g.opp && g.opp.battlefield.some(isCreaturePerm))) return -1;
+    if (a.cloneOf === 'yard creature' && ![g].concat(otherPlayers(g)).some(x => x.graveyard.some(i2 => i2.card.a.isCreature && !i2.card.a.isLand))) return -1;          // R4-08 Body Double: nothing to copy
+    if (a.cloneOf === 'entered permanent' && ![g].concat(otherPlayers(g)).some(x => x.battlefield.some(q => enteredThisTableTurn(x, q) && !q.asLand))) return -1;          // R4-08 Sakashima's Protege
+    if (a.cloneOf && a.cloneOf !== 'yard creature' && a.cloneOf !== 'entered permanent' && !g.battlefield.some(q => !q.asLand && (isCreaturePerm(q) || (/artifact|permanent|enchantment/.test(a.cloneOf) && (q.card.a.isArtifact || q.card.a.isEnchantment || a.cloneOf === 'nonland permanent')))) && !(g.opp && g.opp.battlefield.some(isCreaturePerm))) return -1;
     if (g.opp && a.spellFx.some(f => f.type === 'loseLife' && g.life <= (+f.n || 0) + 3)) return -1;          // never pay life you cannot afford against a real opponent
     if (a.copyOne) return -1;
     if (a.transmute && !g.dry && g.activeTurn !== false && g.hand.includes(c) && canPay(a.transmute.cost, allUnits(g)) && comboNeed(g, c) < 700) { const t = transmuteTarget(g, c); if (t && comboNeed(g, t) >= 700) return -1; }          // a card with transmute that finds a piece of a combo is traded in, not cast
@@ -23079,6 +23086,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       touch(x); touch(m);
     }
   }
+  const r408YardVal = c => (+c.a.power || 0) + (+c.a.toughness || 0) * 0.5 + (c.a.mv || 0) * 0.3 + ((c.a.triggers || []).length ? 1.5 : 0) + 2;          // R4-08: a dead creature as a copy source (Body Double)
   const r408IsSurvivor = q => isCreaturePerm(q) && q.token && /\bSurvivor\b/.test(q.card.type_line || '');
   function r408Varchild(g, x) { return [g].concat(otherPlayers(g)).some(y => y !== x && tableHas(y, 'varchild') && y.battlefield.some(q => q.card.a.varchild && !q.phased)); }          // someone else than x has Varchild: x's Survivors can't block, and can't attack that player
   function r408VarchildLeaves(g, p, ev) { let k = 0; for (const x of otherPlayers(g)) for (const q of x.battlefield.filter(r408IsSurvivor)) if (stealPerm(g, q, ev, false, x)) k++; if (k) ev.push({ type: 'note', text: `${p.card.name} left: ${plName(g, g)} gains control of ${k} Survivor${k === 1 ? '' : 's'}`, source: p }); }
