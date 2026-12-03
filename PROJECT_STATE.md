@@ -755,3 +755,5 @@ Outside the round (MAIN merges): GUIDE-0, SPLIT-B, TUNE-FAST (carries SPLIT-A), 
 
 ## v329 live (2026-12-03 ~20:10 UTC, MAIN 8) — verified
 PR #368 merged a2d45db9, deploy success, "Version 329" 9bc4f568. SPLIT-B (claude/split-tests-b @ 8a8c4312) + What's new v329. CI engine success on 2b41fcf3; 34 split files pass locally. SPLIT-B archived. SPLIT-A rides with TUNE-FAST.
+
+- 2026-12-03T20:27Z **v330 live (verified):** PR #369 (TUNE-FAST f3b6e446 + SPLIT-A 99065f4), merge 5d90a1a0; engine green on f19a91c2, deploy success. Known: tune.test.js ~65 s on CI (slightly over 60). TUNE-FAST and SPLIT-A sessions archived.
