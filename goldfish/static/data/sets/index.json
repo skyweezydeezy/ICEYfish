@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02",
+ "updated": "2026-12-03",
  "sets": [
   {
    "code": "30a",
@@ -4544,13 +4544,13 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/sos.svg?1794805200",
    "partial": true,
-   "cards": 39,
-   "originals": 37,
+   "cards": 40,
+   "originals": 38,
    "reprints": 2,
    "missing": 0,
    "coverage": {
     "full": 37,
-    "approx": 1,
+    "approx": 2,
     "partial": 1,
     "none": 0
    }
