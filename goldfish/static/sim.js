@@ -22748,7 +22748,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!ballistaLine(g) || infiniteMana(g)) return false;
     return !ballistaSaves(g, c);
   }
-  // A deck's combo-piece holds (docs/guides/README.md): policy.plan.combos lists the combos of the deck's guide as slots of alternative cards ([[A, B], [C]] = (A or B) + C);
+  // A deck's combo-piece holds (docs/guides/README.md): policy.plan.combos lists the combos of the deck's guide (only the two-slot ones hold a piece; a combo of three or more pieces plays as normal) as slots of alternative cards ([[A, B], [C]] = (A or B) + C);
   // a piece of one of them (not one listed in plan.free: mana sources that ARE the combo) stays in hand until it is needed: the combo can be finished this turn (every other slot
   // is on the table, or in hand / the command zone and payable with the mana available together with this piece), or casting it keeps the player alive (ballistaSaves, a
   // creature chump-blocks), or there is infinite mana already. Nothing else of a plan is read.
@@ -22756,7 +22756,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function planPieces(p) {
     let ix = planCache.get(p); if (ix) return ix;
     const free = new Set([].concat(...(p.free || []).map(f => f.cards || [])).map(n => n.toLowerCase())); ix = new Map();
-    for (const cb of p.combos || []) cb.slots.forEach((sl, i) => sl.forEach(n => { const k = n.toLowerCase(); if (free.has(k)) return; if (!ix.has(k)) ix.set(k, []); ix.get(k).push([cb, i]); }));
+    for (const cb of p.combos || []) if (cb.slots.length === 2) cb.slots.forEach((sl, i) => sl.forEach(n => { const k = n.toLowerCase(); if (free.has(k)) return; if (!ix.has(k)) ix.set(k, []); ix.get(k).push([cb, i]); }));
     planCache.set(p, ix); return ix;
   }
   const planIs = (x, names) => names.some(n => n.toLowerCase() === x.card.name.toLowerCase() || n.toLowerCase() === x.card.name.split(' // ')[0].toLowerCase());

@@ -33,7 +33,9 @@ check('needed: the other slot is on the table', cast(COMBO, [ART], 4, t => t.put
 check('needed: the other piece is in hand and both can be paid this turn (6 lands: cast)', cast(COMBO, [ART, PACT], 6).length >= 1);
 check('...and not when the mana does not reach both (4 lands: both stay)', cast(COMBO, [ART, PACT], 4).length === 0);
 check('an alternative in the slot counts (a slot is "A or B")', cast({ combos: [{ slots: [[ART], ['Fatal Push', PACT]] }] }, [ART], 4, t => t.put(t.card(PACT))).includes(ART));
-check('every slot must be met (three slots, one missing: held)', cast({ combos: [{ slots: [[ART], [PACT], ['Bitterblossom']] }] }, [ART], 4, t => t.put(t.card(PACT))).length === 0);
+check('a combo of three pieces holds nothing: its piece is played as normal', cast({ combos: [{ slots: [[ART], [PACT], ['Bitterblossom']] }] }, [ART]).includes(ART));
+check('...while a two-piece combo of the same card holds it', cast({ combos: [{ slots: [[ART], [PACT]] }] }, [ART]).length === 0);
+check('a piece in a two-piece and a three-piece combo is held for the two-piece one only', cast({ combos: [{ slots: [[ART], [PACT]] }, { slots: [[ART], ['Bitterblossom'], ['Necropotence']] }] }, [ART], 4, t => { t.put(t.card('Bitterblossom')); t.put(t.card('Necropotence')); }).length === 0);
 check('free: a card listed in plan.free is never held', cast({ combos: COMBO.combos, free: [{ cards: [ART], why: 'test' }] }, [ART]).includes(ART));
 check('the pieces held are all the cards of all the combos (either side)', cast(COMBO, [PACT]).length === 0);
 check('infinite mana already: nothing is held', (() => { const t = table(COMBO, [ART]); t.g.loopMana = { turn: 4, inf: { how: 'test', colors: new Set(['B']) } }; return t.cast().length === 1; })());
@@ -65,7 +67,7 @@ const dir = path.join(F.STATIC, 'data', 'plans'), files = fs.readdirSync(dir).fi
   check('the standard opponent and its fallback have no plan (the fixed opponent must not move)', !stems.includes('second-draw') && !stems.includes('dead-ringers')); }
 
 // ---- one check per mode, with planned decks
-{ const L = F.loadDecks(['blood-bank', 'cheap-thrills', 'death-tax']), A = L.decks.find(d => d.file === 'blood-bank.txt'), B = L.decks.find(d => d.file === 'cheap-thrills.txt');
+{ const L = F.loadDecks(['blood-bank', 'triple-tap', 'death-tax']), A = L.decks.find(d => d.file === 'blood-bank.txt'), B = L.decks.find(d => d.file === 'triple-tap.txt');
   const withP = A.d.policy, noP = Object.assign({}, A.d.policy, { plan: undefined }), withB = B.d.policy, noB = Object.assign({}, B.d.policy, { plan: undefined });
   check('the pilot decks load with a plan', !!(withP && withP.plan) && !!(withB && withB.plan));
   const gf = pol => { let s = ''; for (let k = 0; k < 14; k++) { const g = G.newGame(A.deck, Object.assign({}, F.DUEL_OPTS, { onPlay: false, turns: 8, policy: pol }), 300 + k); G.mulligan(g); for (let t = 0; t < 8 && !G.matchOver(g); t++) G.playTurn(g); s += g.killTurn + ':' + g.damage + ':' + g.hand.length + ','; } return s; };
