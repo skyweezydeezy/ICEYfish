@@ -3080,7 +3080,7 @@
         if (/^enchanted creature doesn't untap during its controller's untap step unless that player is the monarch\.?$/i.test(line)) { a.hostileAura = 'fall'; MIR9(); continue; }          // R4-08 Fall from Favor: on THEIR creature
         if (/^the monarch controls enchanted creature\.?$/i.test(line)) { a.hostileAura = 'fealty'; MIR9(); continue; }          // R4-08 Fealty to the Realm: on THEIR creature; control follows the monarch
         if (/^enchanted creature attacks each combat if able and can't attack you\.?$/i.test(line)) { a.fealtyAtk = true; MIR9(); continue; }          // R4-08 Fealty to the Realm
-        if (/^you may choose new targets for target spell or ability\.?$/i.test(line)) { a.redirect = true; a.redirectAny = true; MIR9(); continue; }          // Deflecting Swat
+        if (/^you may choose new targets for target spell or ability\.?$/i.test(line)) { a.redirect = true; a.redirectAny = true; a.spellFx.push({ type: 'redirectSpell', swat: true }); a.stackOnly = true; MIR9(); continue; }          // Deflecting Swat (R6-02: a spell or an ability on the stack: choose new targets)
         if ((rm = line.match(/^(?:channel — )?((?:\{[^}]+\})+), discard ~: it deals (\d+) damage to target attacking or blocking creature\. this ability costs \{1\} less to activate for each legendary creature you control\.?$/i))) { a.channelAttack = { cost: parseCost(rm[1]), n: +rm[2] }; MIR9(); continue; }          // Eiganjo, Seat of the Empire
       }
       // ---- wipes and mass effects (see massValue): every player's things alike, or every other player's. A wipe is cast when it takes more from them.
@@ -3227,7 +3227,7 @@
         if (/^when you cast ~, counter it unless you sacrifice a land/i.test(line)) { a.castSacLand = true; rec.status = 'ok'; continue; }          // Mana Vortex: a land, in any game
         if (/^if an opponent cast a blue spell this turn, you may pay \{r\} rather than pay ~'s mana cost\.?$/i.test(line)) { a.trapAlt = { generic: 0, pips: [['R']], x: 0 }; MIRC(); continue; }          // Ricochet Trap
         if (/^change the target of target spell with a single target\.?$/i.test(line) && /pay \{r\} rather than pay/i.test(text)) { a.spellFx.push({ type: 'redirectSpell' }); a.stackOnly = true; MIRC(); continue; }          // Ricochet Trap
-        if (/^change the target of target spell with a single target/i.test(line)) { a.redirect = true; MIRC(); continue; }          // Misdirection
+        if (/^change the target of target spell with a single target/i.test(line)) { a.redirect = true; a.spellFx.push({ type: 'redirectSpell', spellOnly: true }); a.stackOnly = true; MIRC(); continue; }          // Misdirection (R6-02: also a stack answer: a spell with one target, a player's face too)
         if (/^(?:• )?counter target activated or triggered ability\.?$/i.test(line)) { a.abilityCounter = true; MIRC(); continue; }          // Sublime Epiphany, Stifle
         if ((cm2 = line.match(/^• counter target spell unless its controller pays \{(\d+)\}\.?$/i))) { a.counter = Object.assign({ filter: '', unless: +cm2[1], perSpell: false }, /choose three\. you may choose the same mode more than once/i.test(text) ? { confluence: true } : {}); MIRC(); continue; }          // Mystic Confluence
       }
@@ -3976,7 +3976,7 @@
         if (/^sacrifice a creature: ~ deals 1 damage to any target/i.test(line)) { a.sacOutlet = true; a.bombard = true; rec.status = 'ok'; continue; }          // Goblin Bombardment
         if (/^as an additional cost to cast ~, pay 5 life or pay \{2\}/i.test(line)) { a.redirectLightning = true; a.stackOnly = true; OPP(); continue; }          // Redirect Lightning: the extra cost is paid as it resolves (stackResponses, 'redirectSpell')
         if (/^whenever an opponent casts an instant or sorcery spell, they may pay \{2\}\. if they don't, you may copy that spell\. you may choose new targets for the copy\.?$/i.test(line)) { a.archaic = true; OPP(); continue; }          // Wandering Archaic (archaicTrigger, in the response window)
-        if (/^change the target of target spell or ability with a single target\.?$/i.test(line)) { a.spellFx.push({ type: 'redirectSpell', extra: true }); a.stackOnly = true; OPP(); continue; }          // Redirect Lightning (a spell: abilities are not on the stack here)
+        if (/^change the target of target spell or ability with a single target\.?$/i.test(line)) { a.spellFx.push({ type: 'redirectSpell', extra: !!a.redirectLightning }); a.stackOnly = true; OPP(); continue; }          // Redirect Lightning (a spell: abilities are not on the stack here)
         if (/^you may pay \{b\} rather than pay ~'s mana cost if there are thirteen or more creatures on the battlefield/i.test(line)) { a.altB13 = true; rec.status = 'ok'; continue; }          // Blasphemous Edict
         if (/^discard a card: exile the top two cards of your library\. you may play those cards this turn/i.test(line)) { a.harnfel = true; rec.status = 'ok'; continue; }          // Harnfel, Horn of Bounty
         if (/^\+ \{1\} — copy target instant spell, sorcery spell, activated ability, or triggered ability/i.test(line)) { a.respondCopy = { extra: 1 }; a.favorAbility = true; a.spellFx.push({ type: 'copyRespond', favor: true }); rec.status = 'ok'; continue; }          // Return the Favor: copies your own instant or sorcery (not abilities)
@@ -11873,14 +11873,20 @@
         case 'redirectSpell': {          // Redirect Lightning, Ricochet Trap, Return the Favor (second mode), Hydroelectric Specimen via 'redirectToSelf': the spell's one locked target becomes another legal target
           const ps = g.pendingSpell, L = ps && ps.lock && ps.lock.map.size === 1 ? [...ps.lock.map.entries()][0] : null;
           if (f.favor && ps && !favorMode(g, ps, ev, source, 'redirect')) break;
-          if (!ps || ps.gone || !L || !(L[1].t || L[1].face)) { ev.push({ type: 'note', text: `${source ? source.card.name : 'The spell'}: no spell with a single target to change`, source }); break; }
-          const cands = redirectCands(ps.caster, L[0], L[1].t || null); if (!cands.length) { ev.push({ type: 'note', text: `${source ? source.card.name : 'The spell'}: no other legal target`, source }); break; }
+          if (f.swat) {          // R6-02 Deflecting Swat: new targets for a spell or ability (every target, each may stay)
+            const p2 = r407Pending(g); if (!p2 || !(r407Locks(p2).length || r505Faces(p2).length)) { ev.push({ type: 'note', text: `${source ? source.card.name : 'The spell'}: no spell or ability with a target to change`, source }); break; }
+            if (!r407Retarget(g, p2, ev, source, true)) ev.push({ type: 'note', text: `${source ? source.card.name : 'The spell'}: no other legal target`, source }); break;
+          }
+          if (f.spellOnly && ps && ps.ability) { ev.push({ type: 'note', text: `${source ? source.card.name : 'The spell'}: it changes the target of a spell, not an ability`, source }); break; }          // R6-02 Misdirection
+          if (!ps || ps.gone || ps.exiled || !L || !(L[1].t || (L[1].face && r505Face(ps, L[1])))) { ev.push({ type: 'note', text: `${source ? source.card.name : 'The spell'}: no spell with a single target to change`, source }); break; }
+          const faceL = !L[1].t, cands = faceL ? r505Cands(ps, L[0], null, r505Face(ps, L[1])) : redirectCands(ps.caster, L[0], L[1].t || null); if (!cands.length) { ev.push({ type: 'note', text: `${source ? source.card.name : 'The spell'}: no other legal target`, source }); break; }
           if (f.extra) {          // Redirect Lightning: pay 5 life or pay {2}
             const two = { generic: 2, pips: [], x: 0 }, canTwo = canPay(two, allUnits(g)), canLife = g.life > 5;
             if (!canTwo && !canLife) { ev.push({ type: 'note', text: 'Redirect Lightning: the additional cost cannot be paid', source }); break; }
             let useLife = !canTwo; if (canTwo && canLife && g.ask && !g.dry) useLife = decide(g, { kind: 'protect', options: ['Pay 5 life'], def: null, optional: true, why: 'Redirect Lightning: pay {2} or 5 life', source: source || null, target: null }) != null;
             if (useLife) { g.life -= 5; checkDeath(g, ev); } else pay(g, two);
           }
+          if (faceL) { if (!r407Retarget(g, ps, ev, source, false)) ev.push({ type: 'note', text: `${source ? source.card.name : 'The spell'}: no other legal target`, source }); break; }          // R6-02: a player is the target: it moves to a permanent or another player (r505)
           const mineSide = o => holderOf(ps.caster, o) === ps.caster, best = cands.slice().sort((x, y) => ((mineSide(y) ? 1 : 0) - (mineSide(x) ? 1 : 0)) || threat(holderOf(ps.caster, y), g, y) - threat(holderOf(ps.caster, x), g, x))[0];
           let nt = best; if (g.ask && !g.dry) nt = decide(g, { kind: 'target', what: 'redirect', options: cands, def: best, source }) || best;
           if (!nt) break;
@@ -18799,6 +18805,8 @@ g.actSeq = (g.actSeq || 0) + 1;
         resolveAs(ev, `${p.card.name}: the next spell you cast this turn can't be countered.`, e => { g.mvNext = turnSeq(g); e.push({ type: 'note', text: `${p.card.name}: the next spell you cast this turn can't be countered`, source: p }); });
       });
     }
+    if (a.spellskite && onBf) add('Change a target of target spell or ability to ' + p.card.name, '{U/P}', r602SkWhy(g, p), ev => { r602SkUse(g, p, ev); });          // R6-02: a response (free of the stack model: it acts on g.pendingSpell)
+    if (a.stormtamer && onBf) add('Counter target spell or ability that targets you or a creature you control', costText(a.stormtamer) + ', sacrifice', r602StWhy(g, p), ev => { r602StUse(g, p, ev); });          // R6-02
     if (a.emissary && onBf) add('Reveal the player you chose: choose new targets for target spell or ability', '', r407EmissaryWhy(g, p), ev => { emissaryUse(g, p, ev); });          // R4-07: Emissary of Grudges (a spell on the stack; free; once)
     if (onBf && a.isLand) {          // LAND-1 (the user, 2026-12-02: "make sure that all lands ... are doing everything that they claim"): the land abilities the autopilot had its own routine for, now in a person's menu too. Each pays its cost (the land's own mana never pays a {T} cost), checks its Oracle condition, and puts its effect on the stack (resolveAs); the effect re-checks what it needs as it resolves
       const tapWhy = c => blocked || sickTap(g, p) || (() => { p.tapped = true; const r = payWhy(c); p.tapped = false; return r; })();          // review #341: an animated land that entered this turn can't use {T}
@@ -24588,7 +24596,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   // n damage to a creature (a fight): deathtouch, indestructible, protection, Polukranos's counters
   // a burn spell's damage to their creature: a response, indestructible, protection from its color, Polukranos's counters, regeneration
   function burnHit(g, t, n, source, ev) {
-    if (answered(g, t, 'damage', source, ev)) return; if (t.protColors && srcColors(g, source).some(c => t.protColors.has(c))) { ev.push({ type: 'note', text: `${t.card.name} survives the damage`, source }); return; } /* protection: the damage is prevented, nothing was dealt */ if (indestructible(g.opp, t)) { ev.push({ type: 'note', text: `${t.card.name} survives the damage`, source }); if (n > 0 && !g.dry) dealtDamageHooks(g.opp, t, n, ev); return; } /* TC4: an indestructible creature is still dealt the damage (Smaug) */ if (t.card.a.polukranos && (t.counters || 0) > 0) { t.counters = Math.max(0, t.counters - n); ev.push({ type: 'note', text: `${t.card.name}: the damage is prevented, ${n} counters removed`, source }); if (toughnessOf(g.opp, t) <= 0) { leavePerm(g.opp, t, ev); flushLeaves(g.opp, ev); } return; } if (regenerates(g.opp, t, ev)) return; ev.push({ type: 'note', text: `${n} damage kills ${t.card.name}`, source }); leavePerm(g.opp, t, ev); flushLeaves(g.opp, ev);
+    if (answered(g, t, 'damage', source, ev)) return; if (t.protColors && srcColors(g, source).some(c => t.protColors.has(c))) { ev.push({ type: 'note', text: `${t.card.name} survives the damage`, source }); return; } /* protection: the damage is prevented, nothing was dealt */ if (indestructible(g.opp, t)) { ev.push({ type: 'note', text: `${t.card.name} survives the damage`, source }); if (n > 0 && !g.dry) dealtDamageHooks(g.opp, t, n, ev); return; } /* TC4: an indestructible creature is still dealt the damage (Smaug) */ if (t.card.a.polukranos && (t.counters || 0) > 0) { t.counters = Math.max(0, t.counters - n); ev.push({ type: 'note', text: `${t.card.name}: the damage is prevented, ${n} counters removed`, source }); if (toughnessOf(g.opp, t) <= 0) { leavePerm(g.opp, t, ev); flushLeaves(g.opp, ev); } return; } { const o = holderOf(g, t) || g.opp; if (!g.dry && n > 0 && isCreaturePerm(t) && toughnessOf(o, t) - (t.dmg || 0) > n) { hurtCreature(o, t, n, g, source && source.card ? source : (g.lastCast || { card: t.card }), ev); return; } }          // R6-02: a redirected burn spell (Spellskite 0/4 takes 3) only marks the damage
+    if (regenerates(g.opp, t, ev)) return; ev.push({ type: 'note', text: `${n} damage kills ${t.card.name}`, source }); leavePerm(g.opp, t, ev); flushLeaves(g.opp, ev);
   }
   function hurtCreature(gg, q, n, sg, src, ev, defer) {
     if (n <= 0 || !gg.battlefield.includes(q)) return;
@@ -24971,6 +24980,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return n;
   }
   function emissaryUse(g, em, ev) {          // reveal the chosen player: once, free
+    if (em.card.a.spellskite) return r602SkUse(g, em, ev); if (em.card.a.stormtamer) return r602StUse(g, em, ev);          // R6-02: Spellskite, Siren Stormtamer answer the same way
     const ps = r407Pending(g); if (!ps || r407EmissaryWhy(g, em)) return false;
     em.emissaryUsed = true; ev.push({ type: 'note', text: `${em.card.name}: reveals the chosen player and chooses new targets for ${ps.inst.card.name}`, source: em });
     if (!r407Retarget(g, ps, ev, em)) ev.push({ type: 'note', text: `${em.card.name}: no other legal target`, source: em }); return true;
@@ -25004,6 +25014,10 @@ g.actSeq = (g.actSeq || 0) + 1;
       const fod = r407Fodder(d, ps, d.battlefield.filter(q => isCreaturePerm(q) && !q.phased)), hurts = aimed.some(([, L]) => threat(d, g, L.t) >= 3), worth = hurts || (a.isInstantSorcery ? copyWorth(d, g, inst) : (a.isPlaneswalker || a.castMv >= 4));
       if (worth && creatureValue(d, fod) < 3) return { c: ss };
     }
+    { const st = d.battlefield.find(q => q.card.a.stormtamer && !r602StWhy(d, q)), sk = d.battlefield.find(q => q.card.a.spellskite && !r602SkWhy(d, q)), rd = r602Redirect(d, g, ps, rcs);          // R6-02
+      if (st && r602Aimed(d, ps).some(([f, L]) => L.t ? threat(d, g, L.t) >= 3 : (f.n || 0) >= Math.max(3, d.life / 2))) return { em: st };          // counter it: aimed at a creature of mine that matters, or burn at my face
+      if (sk) { const ts = r602SkTargets(d, sk, ps).filter(([f, L]) => L.t ? holderOf(g, L.t) === d && threat(d, g, L.t) > threat(d, g, sk) + 1 : r505Face(ps, L) === d && (f.n || 0) >= Math.max(3, d.life / 2) && (f.n || 0) < toughnessOf(d, sk) - (sk.dmg || 0)); if (ts.length && (allUnits(d).some(u => u.colors.has('U')) || d.life > 8)) return { em: sk }; }
+      if (rd) return { c: rd }; }
     const pf = rcs.find(x => x.card.a.performer);
     const es = r407Locks(ps);
     if (pf && !es.length && r505Faces(ps).length === 1 && ps.lock.map.size === 1 && r505Face(ps, r505Faces(ps)[0][1]) === d && r505Faces(ps)[0][0].n >= 3) return { c: pf };          // R5-05: a burn spell or ability aimed at my face: copies for every other legal target
@@ -25012,6 +25026,46 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (net >= 4 && holderOf(d, es[0][1].t) === d) return { c: pf };
     }
     return null;
+  }
+  // ---------- R6-02: stack interaction part 3: Siren Stormtamer, Spellskite, Misdirection / Bolt Bend / Deflecting Swat (spells AND abilities, a creature or a player as the target) ----------
+  // They answer through the same window as Emissary of Grudges: a spell (tryCounter1 -> stackResponses) or an ability with targets (r505Window); a seated person finds the permanents' abilities and the cards in the response list.
+  const r602Aimed = (d, ps) => r505Aim(d, ps).filter(([f, L]) => !L.t || isCreaturePerm(L.t));          // what Siren Stormtamer may counter: a spell or ability aimed at me (a player's face) or a creature of mine
+  function r602StWhy(g, st) {          // null when Siren Stormtamer can be used now
+    const ps = r407Pending(g), c = st.card.a.stormtamer;
+    if (!ps) return 'only while a spell or ability is on the stack'; if (st.phased || !g.battlefield.includes(st)) return 'it is not on the battlefield';
+    if (!r602Aimed(g, ps).length) return 'it does not target you or a creature you control';
+    return canPay(c, allUnits(g)) ? null : 'not enough mana';
+  }
+  function r602StUse(g, st, ev) {          // {U}, sacrifice ~: counter target spell or ability that targets you or a creature you control
+    const ps = r407Pending(g); if (!ps || r602StWhy(g, st)) return false;
+    pay(g, st.card.a.stormtamer); sacPerm(g, st, ev); flushLeaves(g, ev); ps.exiled = true; ps.exiledHow = 'counter';
+    ev.push({ type: 'note', text: `${st.card.name} is sacrificed: ${ps.ability ? 'the ability of ' : ''}${ps.inst.card.name} is countered`, source: st }); return true;
+  }
+  function r602SkTargets(g, sk, ps) {          // [fx, entry] of the locked targets that Spellskite could take over (a creature it may legally be, a player's face when the effect can hit a creature)
+    if (!ps) return [];
+    return r407Locks(ps).concat(r505Faces(ps)).filter(([f, L]) => L.t !== sk && redirectFits(f, sk) && lockLegal(ps.caster, sk, f));
+  }
+  const r602SkPay = g => allUnits(g).some(u => u.colors.has('U')) ? 'mana' : g.life > 2 ? 'life' : null;
+  function r602SkWhy(g, sk) {
+    const ps = r407Pending(g);
+    if (!ps) return 'only while a spell or ability is on the stack'; if (sk.phased || !g.battlefield.includes(sk)) return 'it is not on the battlefield';
+    if (!r602SkTargets(g, sk, ps).length) return 'no target of it can change to this creature';
+    return r602SkPay(g) ? null : 'not enough mana or life';
+  }
+  function r602SkUse(g, sk, ev) {          // {U/P}: change a target of target spell or ability to ~ (blue mana, else 2 life)
+    const ps = r407Pending(g); if (!ps || r602SkWhy(g, sk)) return false;
+    const ts = r602SkTargets(g, sk, ps); let pk = ts[0];
+    if (ts.length > 1) { const mine = ts.filter(([, L]) => L.t && holderOf(g, L.t) === g).sort((x, y) => threat(g, ps.caster, y[1].t) - threat(g, ps.caster, x[1].t))[0]; pk = mine || ts[0]; }
+    if (g.ask && !g.dry && ts.length > 1) { const o = decide(g, { kind: 'target', what: 'redirect', options: ts.map(([, L]) => L.t || { facePlayer: r505Face(ps, L) }), def: pk[1].t || { facePlayer: r505Face(ps, pk[1]) }, source: sk }); const ix = ts.findIndex(([, L]) => (L.t || { facePlayer: r505Face(ps, L) }) === o || (o && o.facePlayer && !L.t && r505Face(ps, L) === o.facePlayer)); if (ix >= 0) pk = ts[ix]; }
+    if (r602SkPay(g) === 'mana') pay(g, { generic: 0, pips: [['U']], x: 0 }); else { g.life -= 2; checkDeath(g, ev); }
+    ps.lock.map.set(pk[0], Object.assign({}, pk[1], { t: sk, face: false, seat: undefined }));
+    ev.push({ type: 'note', text: `${sk.card.name}: ${ps.ability ? 'the ability of ' : ''}${ps.inst.card.name} now targets ${sk.card.name}`, source: sk }); return true;
+  }
+  function r602Redirect(d, g, ps, rcs) {          // Misdirection / Bolt Bend / Deflecting Swat for an ability, or for a spell aimed at my face (a spell at one of my permanents: the older answer in stackResponses)
+    if (!ps.lock || !(ps.ability || r505FaceAimed(d, ps).length)) return null;
+    const one = ps.lock.map.size === 1;
+    const c = rcs.find(x => !x.card.a.redirectLightning && !x.card.a.favorRedirect && x.card.a.spellFx.some(f => f.type === 'redirectSpell' && !f.favor && !(f.spellOnly && ps.ability) && (f.swat || one)));
+    return c && r505Aim(d, ps).some(([f, L]) => r505Worth(d, g, ps, f, L, false)) ? c : null;
   }
   // ---------- R5-05: the stack, second pass: abilities with targets, a player as a target, a countered disturbed spell ----------
   // An activated or triggered ability with targets is on the table's stack (settle) with its locked targets (it.lock); the player who answers it may reveal Emissary of Grudges or cast Wyll's Reversal / Radiant Performer
@@ -25045,7 +25099,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const q = isPod(g) ? otherPlayers(g).find(x => !x.dead) : g.opp; if (!q) return;
     g._lastDealt = 0; atSeat(q, g, () => damageOpp(q, n, ev, source));
   }
-  const r505Care = d => d.battlefield.some(q => q.card.a.emissary && !q.phased) || d.hand.some(c => c.card.a.wyll || c.card.a.performer);
+  const r505Care = d => d.battlefield.some(q => (q.card.a.emissary || q.card.a.spellskite || q.card.a.stormtamer) && !q.phased) || d.hand.some(c => c.card.a.wyll || c.card.a.performer || c.card.a.spellFx.some(f => f.type === 'redirectSpell' && !f.favor));
   function r505Window(h, stack, base, ev) {          // each ability with locked targets that just went on the stack: the other players may answer it (once)
     if (h.dry || !h.opts.priority) return;
     for (let k = stack.length - 1; k >= base; k--) {
@@ -25058,6 +25112,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       try { for (const d of res) { const r4 = r407Pick(g, d, abil, ps); if (!r4) continue;
         if (d.ask) personAnswer(g, d, abil, ev, [], r4.em || r4.c);
         else if (r4.em) { if (emissaryUse(d, r4.em, ev)) touch(d); } else respondWith(d, r4.c, ev, abil); }
+        if (ps.exiled) { const ix = stack.indexOf(it); if (ix >= 0) stack.splice(ix, 1); k = Math.min(k, stack.length); }          // R6-02: Siren Stormtamer countered the ability: it never resolves
         if ([g].concat(otherPlayers(g)).some(x => x.trigQ && x.trigQ.length)) settle(h, ev);
       } finally { h.settling = st; all.forEach((x, i) => { if (was[i]) x.pendingSpell = was[i]; else delete x.pendingSpell; }); PENDING.delete(abil); }
     }
@@ -25121,9 +25176,25 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ...and its answer to a targeted effect (regenerate, protect, sacrifice-to-save: protectOne), called from `answered`
   const autoRespondTarget = (g, d, t, kind, ev, source) => protectOne(g, d, t, kind, ev, source);
   function tryCounter(g, inst, ev, by) {          // R5-05: a countered disturbed spell is exiled (its back face says so), not put into the graveyard
-    const r = tryCounter1(g, inst, ev, by);
+    let r = tryCounter1(g, inst, ev, by);
+    if (!r && !by && !g.dry && isPod(g)) r = r602PodOthers(g, inst, ev);          // R6-02: the autopilot seats past the next one answer with the change-target cards as well (a seated person is asked by the caller)
     if (r && inst.disturbed && !g.dry) r505DisturbExile(g, inst, ev);
     return r;
+  }
+  function r602PodOthers(g, inst, ev) {
+    if (inst.card.a.splitSecondSpell || inst.chaosSplit) return false;
+    for (const x of g.match.players) {
+      if (x === g || x === g.opp || x.dead || x.ask || !r505Care(x)) continue;
+      const ps = { inst, caster: g, responder: x, by: x, lock: PENDING.get(inst) || null, gone: false }, all = g.match.players, was = all.map(y => y.pendingSpell);
+      for (const y of all) y.pendingSpell = ps;
+      try {
+        const r4 = r407Pick(g, x, inst, ps);
+        if (r4) { if (r4.em) { if (emissaryUse(x, r4.em, ev)) touch(x); } else respondWith(x, r4.c, ev, inst); }
+        if (ps.gone) { (inst.card.commander ? g.command : g.hand).push(inst); ev.push({ type: 'note', text: `${inst.card.name} returns to its owner's hand`, source: null }); return true; }
+        if (ps.exiled) { if (!ps.stolenPerm) (inst.card.commander ? g.command : g.graveyard).push(inst); return true; }
+      } finally { all.forEach((y, i) => { if (was[i]) y.pendingSpell = was[i]; else delete y.pendingSpell; }); }
+    }
+    return false;
   }
   function tryCounter1(g, inst, ev, by) {
     const d = by || g.opp;
