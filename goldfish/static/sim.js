@@ -9728,8 +9728,8 @@
           }
           break;
         }
-        case 'counterPendingSpell': { const ps = g.pendingSpell; if (ps && ps.inst && !ps.gone && !uncounterable(ps.caster || g, ps.inst) && (!f.faerieX || (ps.inst.card.a.mv || 0) <= faerieCount(g))) { ps.exiled = true; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}counters ${ps.inst.card.name}`, source }); } break; }          // CT61: Mystic Snake / Spellstutter Sprite: the enters trigger counters the spell under it (ps.exiled = the trigger did its job; tryCounter0 puts the spell in the graveyard)
-        case 'exileSpellPlot': { const ps = g.pendingSpell; if (ps && ps.inst && !ps.gone) { ps.exiled = true; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiles ${ps.inst.card.name}`, source }); } break; }          // review 325 (Aven Interrupter): "when ~ enters, exile target spell": a real enters trigger (Torpor Orb stops it), and exiling is not countering, so an uncounterable spell is exiled too; the stack (counterAnswer) reads ps.exiled
+        case 'counterPendingSpell': { const ps = g.pendingSpell; if (ps && ps.inst && !ps.gone && !ps.exiled && !uncounterable(ps.caster || g, ps.inst) && (!f.faerieX || (ps.inst.card.a.mv || 0) <= faerieCount(g))) { ps.exiled = true; ps.exiledHow = 'counter'; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}counters ${ps.inst.card.name}`, source }); } break; }          // CT61: Mystic Snake / Spellstutter Sprite: the enters trigger counters the spell under it (ps.exiled = the trigger did its job; tryCounter0 puts the spell in the graveyard)
+        case 'exileSpellPlot': { const ps = g.pendingSpell; if (ps && ps.inst && !ps.gone && !ps.exiled) { ps.exiled = true; ps.exiledHow = 'plot'; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiles ${ps.inst.card.name}`, source }); } break; }          // review 325 (Aven Interrupter): "when ~ enters, exile target spell": a real enters trigger (Torpor Orb stops it), and exiling is not countering, so an uncounterable spell is exiled too; the stack (counterAnswer) reads ps.exiled
         case 'yardBackBf': {          // WK-OS Samwise the Stouthearted: a permanent card that was put into your graveyard from the battlefield this turn returns to your hand
           const ts = turnSeq(g), opts = g.graveyard.filter(i => i.bfYardAny === ts);          // review 325: any permanent card, a land too (a sacrificed fetch land)
           if (!opts.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no permanent card went to your graveyard from the battlefield this turn`, source }); break; }
@@ -23081,7 +23081,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     casterVeil(g, d, inst, ev);
     stackResponses(g, d, inst, ev, ps);
     if (d.ask && !d.dead && !g.dry) { const pk = {}; stackResponses(g, d, inst, ev, ps, pk); if (pk.c) personAnswer(g, d, inst, ev, [], pk.c); }          // SEAT-PARITY: a seated person is asked where the autopilot answers on the stack (Redirect Lightning...), its answer the default
-    return ps.gone ? false : tryCounter0(g, inst, ev, by);
+    return ps.gone || ps.exiled ? false : tryCounter0(g, inst, ev, by);          // FIX-351: a response's enters trigger (a blinked Mystic Snake) already countered or exiled it: tryCounter finishes it
   }
   // T-127 stage 5: the autopilot's answers to an attack in one place: the combat tricks that remove or spoil attackers (answerAttack), the protection against a lethal attack (protectLethal),
   // then its instant-speed plays at the attackers window (instantWindow). A pure move: the order is the one the attack code used.
@@ -23103,6 +23103,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     try {
       const r = autoRespond(g, d, inst, ev, ps, by);
       if (ps.gone) { (inst.card.commander ? g.command : g.hand).push(inst); ev.push({ type: 'note', text: `${inst.card.name} returns to its owner's hand`, source: null }); return true; }
+      if (!r && ps.exiled) {          // FIX-351: an enters trigger that resolved outside tryCounter0's own cast (Mystic Snake / Spellstutter Sprite / Aven Interrupter blinked, reanimated or flashed in by a response) did counter or exile the spell: it leaves the stack
+        if (ps.exiledHow === 'plot' && !inst.card.commander) { g.exile.push(inst); inst.plottedTurn = g.turn; ev.push({ type: 'note', text: `${inst.card.name} is exiled and becomes plotted: its owner may cast it for free as a sorcery on a later turn`, source: null }); }
+        else (inst.card.commander ? g.command : g.graveyard).push(inst);
+        return true;
+      }
       return r;
     } finally { if (wg) g.pendingSpell = wg; else delete g.pendingSpell; if (wd) d.pendingSpell = wd; else delete d.pendingSpell; }
   }
@@ -23235,7 +23240,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const pick = decide(d, { kind: 'counter', options: ways.concat(resp), def: dv, optional: true, always: true, spell: inst, caster: g, targets: targetView(g, inst), unc: !ways.length && uncounterable(g, inst) });
       if (!pick || (pick.how !== 'respond' && pick.how !== 'ability')) return pick || null;
       if (!(pick.ability ? respondAbility(d, pick, ev, inst) : respondWith(d, pick.c, ev, inst))) return null;
-      if (d.pendingSpell && d.pendingSpell.gone) return null;          // the spell was returned to its owner's hand: nothing is left to answer
+      if (d.pendingSpell && (d.pendingSpell.gone || d.pendingSpell.exiled)) return null;          // FIX-351: or a response's enters trigger already countered / exiled it          // the spell was returned to its owner's hand: nothing is left to answer
       ways = ways.filter(w => d.hand.includes(w.c) && (w.how !== 'mana' || canPay(w.cost, manaUnits(d))) && (w.how !== 'cleave' || canPay(w.c.card.a.cleave, manaUnits(d))));
     }
     return null;
