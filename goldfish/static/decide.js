@@ -352,6 +352,8 @@
       if (src) { q.spell = src; q.spellNote = 'being cast'; }
     } else if (d.kind === 'mode' && d.will) {                                                              // Jeska's Will: you control a commander
       q.title = `${sn || 'Spell'}: choose one or both`; q.text = 'You control a commander, so you may choose both modes.';
+    } else if (d.kind === 'mode' && d.paw) {                                                              // R5-09: {P} modes (Season cycle): one more mode per question, only those that still fit in the five {P}
+      q.title = d.title || 'Choose a mode'; q.text = 'Choose up to five {P} worth of modes in all; the same mode may be chosen again. Only the modes that still fit and have something to do are listed.'; q.none = 'No more modes';
     } else if (d.kind === 'mode') {
       q.title = d.title || `${sn || 'Spell'}: choose ${typeof d.pick === 'number' ? (d.pick === 1 ? 'one' : d.pick === 2 ? 'two' : d.pick) : 'one or more'}`;
       q.text = 'Only the modes the engine can play are listed.';

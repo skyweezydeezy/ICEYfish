@@ -3618,6 +3618,8 @@
         if (/^whenever another player attacks with two or more creatures, they draw a card if none of those creatures attacked you/i.test(line)) { a.firemane = true; OPPO(); rec.mirror = true; continue; }          // Firemane Commando (pods)
         if (/^you may cast ~ as though it had flash if it targets a commander/i.test(line)) { OPPO(); continue; }          // Timely Ward: an answer on another player's turn
         if ((mb = line.match(/^((?:\{[^}]+\})+), exile ~: return target card from your graveyard to your hand/i))) { a.nyxReturn = parseCost(mb[1]); rec.status = 'ok'; continue; }          // Nyx Weaver
+        if (/^choose up to five \{p\} worth of modes\. you may choose the same mode more than once/i.test(line)) { a.pawprint = []; a.spellFx.push({ type: 'pawprint', modes: a.pawprint }); rec.status = 'ok'; continue; }          // R5-09: {P} modes (Season cycle): the general pawprint reader, one mode per "{P}.. — effect" line
+        if (a.pawprint && (mb = line.match(/^((?:\{p\})+) — (.*)$/i))) { const pt = mb[2], sp = /^draw a card for each creature that died under your control this turn/i.test(pt) ? [{ type: 'pawDied' }] : /^each player sacrifices a creature of their choice/i.test(pt) ? [{ type: 'pawSac' }] : /^choose an artifact or creature you control\. create a token that's a copy of it/i.test(pt) ? [{ type: 'copyToken', artOrCreature: true, target: true, self: false }] : /^return each nonland, nontoken permanent to its owner's hand/i.test(pt) ? [{ type: 'pawBounceAll' }] : /^choose artifact or enchantment\. destroy all permanents of the chosen type/i.test(pt) ? [{ type: 'pawWipe' }] : /^return target permanent card with mana value 3 or less from your graveyard to the battlefield with an? indestructible counter/i.test(pt) ? [{ type: 'pawReturn' }] : null, pf = sp || parseEffects(pt).fx; a.pawprint.push({ cost: mb[1].length / 3, text: pt, fx: pf, once: (!!sp && sp[0].type !== 'pawDied') || /^(each player sacrifices|exile target|return target|choose an artifact)/i.test(pt) }); rec.status = pf.length ? 'ok' : 'partial'; if (!pf.length) rec.tag = 'approx'; continue; }          // R5-09
         if (/^choose up to five \{p\} worth of modes\. you may choose the same mode more than once/i.test(line)) { a.season = true; a.spellFx.push({ type: 'season' }); rec.status = 'ok'; continue; }          // Season of Gathering
         if (a.season && /^\{p\}/i.test(line)) { if (/destroy all permanents of the chosen type/i.test(line)) OPPO(); else rec.status = 'ok'; continue; }
         if (/^~ deals damage to each creature your opponents control equal to the total mana value of other spells you've cast this turn/i.test(line)) { a.spellFx.push({ type: 'tempest' }); OPPO(); rec.mirror = true; continue; }          // Call Forth the Tempest
@@ -7153,6 +7155,7 @@
       if ((dest == null || dest === 'graveyard') && p.inst && !p.token) p.inst.bfYardAny = turnSeq(g);          // WK-OS: any permanent card put into a graveyard from the battlefield this turn (Samwise the Stouthearted)
       if (dest == null && isCreaturePerm(p)) {
         g.diedTurn = g.turn; g.diedSeq = turnSeq(g);          // Barad-dûr; FAM-4 R3 morbid (Muster the Departed): any player's creature, this table turn
+        if (g._paDiedT !== turnSeq(g)) { g._paDiedT = turnSeq(g); g._paDied = 0; } g._paDied++;          // R5-09 Season of Loss: creatures that died under this player's control this turn
         if (p.inst && !p.token) p.inst.bfYard = turnSeq(g);          // Activated Sleeper: put into a graveyard from the battlefield this turn
         if (p.blitzDraw && g.library.length) draw(g, 1, ev || []);
         for (const q of (tableHas(g, 'enchDiesDraw') ? g.battlefield : NONE)) if (q.card.a.enchDiesDraw && q.attachedTo === p.iid && g.library.length) draw(g, 1, ev || []);          // Sticky Fingers
@@ -8271,6 +8274,68 @@
     return idx.length;
   }
 
+  // R5-09: pawprint modes (Season of the Burrow / Weaving / Loss / Gathering): "choose up to five {P} worth of modes, the same mode more than once"
+  function pawLegal(g, m) {          // a mode with nothing to do is not offered to a person
+    for (const x of m.fx) {
+      if (x.type === 'removal' && !(g.opp && g.opp.battlefield.some(q => !q.asLand && !q.phased && targetable(g.opp, q)))) return false;
+      if (x.type === 'pawReturn' && !g.graveyard.some(i => i.card.a.isPermanent && (i.card.a.mv || 0) <= 3)) return false;
+      if (x.type === 'copyToken' && !g.battlefield.some(q => !q.asLand && !q.phased && (q.card.a.isArtifact || isCreaturePerm(q)))) return false;
+      if (x.type === 'counters' && !g.battlefield.some(q => isCreaturePerm(q) && !q.phased)) return false;
+    }
+    return m.fx.length > 0;
+  }
+  function pawValue(g, m, picks, modes) {
+    const x = m.fx[0] || {}, mine = g.battlefield.filter(isCreaturePerm), theirs = g.opp ? g.opp.battlefield.filter(isCreaturePerm) : [];
+    if (x.type === 'draw' && x.n === 'GREATESTPOWER') return 1.2 * Math.max(0, countWhat(g, 'greatest power among creatures you control', null));
+    if (x.type === 'pawBounceAll') { const sc = o => o.battlefield.filter(q => !q.card.a.isLand && !q.asLand && !q.token).reduce((t, q) => t + (isCreaturePerm(q) ? creatureValue(o, q) : (q.card.a.mv || 0) * 0.5), 0); const d = (g.opp ? sc(g.opp) : 0) - sc(g); return d >= 4 ? d : 0; }
+    if (x.type === 'pawWipe') { const c = (o, k) => o.battlefield.filter(q => k === 'artifact' ? q.card.a.isArtifact : q.card.a.isEnchantment).length; const d = Math.max(g.opp ? c(g.opp, 'artifact') - c(g, 'artifact') : 0, g.opp ? c(g.opp, 'enchantment') - c(g, 'enchantment') : 0); return d >= 2 ? d * 1.5 : 0; }
+    if (x.type === 'pawDied') { const died = (g._paDiedT === turnSeq(g) ? g._paDied : 0) + (picks.some(j => modes[j].fx[0] && modes[j].fx[0].type === 'pawSac') && mine.length ? 1 : 0); return 1.2 * died; }
+    if (x.type === 'pawReturn') { const b = g.graveyard.filter(i => i.card.a.isPermanent && (i.card.a.mv || 0) <= 3).map(i => Math.max(i.card.a.isCreature ? reanimateValue(g, i) : 0, (i.card.a.mv || 0) * 1.2)).sort((p, q) => q - p)[0]; return b || 0; }
+    if (x.type === 'pawSac') { const foes = otherPlayers(g); if (!foes.length) return 0; const gain = foes.reduce((t, o) => { const cs = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased); return t + (cs.length ? Math.min(...cs.map(q => creatureValue(o, q))) : 0); }, 0) * 0.8, lose = mine.length ? Math.min(...mine.map(q => creatureValue(g, q))) : 0; return Math.max(0, gain - lose); }
+    return fxValue(g, m.fx);
+  }
+  function pawprintPlan(g, modes) {          // the autopilot: the best way to spend five {P}
+    let best = { s: 0, picks: [] };
+    const rec = (from, left, picks) => {
+      const s = picks.reduce((t, j) => t + pawValue(g, modes[j], picks, modes), 0); if (s > best.s + 1e-9) best = { s, picks: picks.slice() };
+      for (let j = from; j < modes.length; j++) if (modes[j].cost <= left && pawLegal(g, modes[j]) && !(modes[j].once && picks.includes(j))) { picks.push(j); rec(j, left - modes[j].cost, picks); picks.pop(); }
+    };
+    rec(0, 5, []); return best;
+  }
+  function pawprintRun(g, f, source, ev) {
+    const modes = f.modes || []; if (!modes.length) return;
+    let picks = pawprintPlan(g, modes).picks.slice();
+    if (g.ask && !g.dry) {          // a person: each choice offers only the modes that still fit in the {P} left and have something to do; the plan is the default
+      const plan = picks.slice(), got = []; let left = 5;
+      for (let r = 0; r < 5 && left > 0; r++) {
+        const ok = modes.map((m, j) => j).filter(j => modes[j].cost <= left && pawLegal(g, modes[j]) && !(modes[j].once && got.includes(j))); if (!ok.length) break;
+        const want = plan.find(j => ok.includes(j) && plan.filter(x => x === j).length > got.filter(x => x === j).length), opts = ok.map(j => ({ mode: j, text: '●'.repeat(modes[j].cost) + ' — ' + modes[j].text }));
+        const pk = decide(g, { kind: 'mode', paw: true, title: `${source && source.card ? source.card.name : 'Season'}: choose a mode (${left} {P} left)`, options: opts, def: want != null ? opts.find(o => o.mode === want) : null, optional: true, again: r > 0, round: r + 1, of: 5, source: source && source.card ? source : null });
+        if (!pk || pk.mode == null) break; got.push(pk.mode); left -= modes[pk.mode].cost;
+      }
+      picks = got;
+    }
+    picks.sort((x, y) => x - y);          // modes happen in the order they are printed
+    ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Season'}: ${picks.length ? picks.map(j => modes[j].text.replace(/\.$/, '')).join('; then ') : 'no modes chosen'}`, source });
+    for (const j of picks) applyEffects(g, modes[j].fx, source, ev, null);
+  }
+  function pawSpecial(g, f, source, ev) {
+    if (f.type === 'pawSac') { for (const x of [g].concat(otherPlayers(g))) { const cs = x.battlefield.filter(q => !q.phased && isCreaturePerm(q) && !sacBarred(x, q) && !q.card.commander).sort((p, q) => creatureValue(x, p) - creatureValue(x, q)); let v = cs[0]; if (v && cs.length > 1 && x.ask && !x.dry) v = decide(x, { kind: 'sacrifice', what: 'creature', options: cs.slice(), def: v, by: g, source }) || v; if (v) sacPerm(x, v, ev); } for (const x of [g].concat(otherPlayers(g))) flushLeaves(x, ev); return; }          // Season of Loss: each player, a seated one chooses
+    if (f.type === 'pawDied') { const n = g._paDiedT === turnSeq(g) ? g._paDied : 0; draw(g, Math.min(10, n), ev); ev.push({ type: 'note', text: `${n} creature${n === 1 ? '' : 's'} died under your control this turn: draw ${n}`, source }); return; }
+    if (f.type === 'pawBounceAll') { let n = 0; for (const o of [g].concat(otherPlayers(g))) { const ls = o.battlefield.filter(q => !q.card.a.isLand && !q.asLand && !q.token && !q.phased); n += ls.length; ls.forEach(q => leavePerm(o, q, ev, 'hand')); flushLeaves(o, ev); } ev.push({ type: 'note', text: `${n} nonland, nontoken permanent${n === 1 ? '' : 's'} returned to their owners' hands`, source }); return; }
+    if (f.type === 'pawWipe') {
+      const c = (o, k) => o.battlefield.filter(q => k === 'artifact' ? q.card.a.isArtifact : q.card.a.isEnchantment).length, tot = k => [g].concat(otherPlayers(g)).reduce((t, o) => t + (o === g ? -c(o, k) : c(o, k)), 0);
+      let k = tot('artifact') >= tot('enchantment') ? 'artifact' : 'enchantment';
+      if (g.ask && !g.dry) { const mo = [{ mode: 'artifact', text: 'Artifact: destroy all artifacts' }, { mode: 'enchantment', text: 'Enchantment: destroy all enchantments' }], pk = decide(g, { kind: 'mode', title: `${source && source.card ? source.card.name : 'Season'}: choose artifact or enchantment`, options: mo, def: mo.find(o => o.mode === k), pick: 1, source: source && source.card ? source : null }), m = Array.isArray(pk) ? pk[0] : pk; if (m && m.mode) k = m.mode; }
+      applyEffects(g, [{ type: 'massDestroy', types: [k] }], source, ev, null); return;
+    }
+    if (f.type === 'pawReturn') {
+      const val = i => Math.max(i.card.a.isCreature ? reanimateValue(g, i) : 0, (i.card.a.mv || 0) * 1.2), cs = g.graveyard.filter(i => i.card.a.isPermanent && (i.card.a.mv || 0) <= 3).sort((x, y) => val(y) - val(x)); if (!cs.length) return;
+      let c = cs[0]; if (g.ask && !g.dry && cs.length > 1) c = decide(g, { kind: 'target', what: 'graveyard', options: cs, def: c, dest: 'battlefield', source }) || c;
+      g.graveyard.splice(g.graveyard.indexOf(c), 1); const perm = enterWithTriggers(g, c, {}, ev);
+      if (perm && g.battlefield.includes(perm)) { perm.kwCounters = new Set([...(perm.kwCounters || []), 'indestructible']); touch(g); ev.push({ type: 'note', text: `${c.card.name} returns to the battlefield with an indestructible counter`, source }); }
+    }
+  }
   // spree: the modes worth choosing right now, best first
   function spreeModes(g, a) {
     const sweep = () => { const val = (gg, q) => creatureValue(gg, q); return g.opp ? g.opp.battlefield.filter(isCreaturePerm).reduce((t, q) => t + val(g.opp, q), 0) - g.battlefield.filter(isCreaturePerm).reduce((t, q) => t + val(g, q), 0) : -50; };
@@ -13618,6 +13683,8 @@
           addCounters(g, t, '+1/+1', 1, ev, null); addCounters(g, t, '+1/+1', 1, ev, null); grantKw(g, t, ['vigilance', 'trample']);
           draw(g, Math.min(10, countWhat(g, 'greatest power among creatures you control', null)), ev); break;
         }
+        case 'pawprint': pawprintRun(g, f, source, ev); break;          // R5-09: choose up to five {P} worth of modes (Season cycle)
+        case 'pawSac': case 'pawDied': case 'pawBounceAll': case 'pawWipe': case 'pawReturn': pawSpecial(g, f, source, ev); break;          // R5-09: the Season modes the generic reader cannot say
         case 'tempest': if (g.opp) { const X = Math.max(0, (g.mvCast && g.mvCast.turn === g.turn ? g.mvCast.n : 0) - (g.lastCast ? g.lastCast.card.a.mv || 0 : 0)); const dead = g.opp.battlefield.filter(q => isCreaturePerm(q) && !indestructible(g.opp, q) && toughnessOf(g.opp, q) <= X); dead.forEach(q => leavePerm(g.opp, q, ev)); flushLeaves(g.opp, ev); ev.push({ type: 'note', text: `${X} damage to each creature the opponent controls: ${dead.length} die`, source }); } break;
         case 'exileSwap': applyEffects(g, g.lastCast && g.lastCast._castExile ? f.alt : f.base, source, ev, subject); break;          // "if ~ was cast from exile, ... instead"
         case 'plunder': if (g.opp) damageOpp(g, g.opp.battlefield.filter(q => q.card.a.isArtifact).length, ev, source, true); break;
@@ -17897,6 +17964,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'mill') v += 0.25 * (n || 0);          // your own graveyard filling up
       if (f.type === 'deathReturn') v += ((tableHas(g, 'sacOutlet') || tableHas(g, 'altar')) && g.battlefield.some(q => q.card.a.sacOutlet || q.card.a.altar)) ? 3 : 0.5;
       if (f.type === 'season') v += 2 + countWhat(g, 'greatest power among creatures you control', null) * 1.5;
+      if (f.type === 'pawprint') v += Math.max(1, pawprintPlan(g, f.modes).s);          // R5-09
       if (f.type === 'counterMix') v += 2;
       if (f.type === 'copyToken') v += 3;
       if (f.type === 'selfCopies') v += 2.5 * (f.n || 1);          // Skyclave Relic
