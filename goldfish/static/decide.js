@@ -90,6 +90,7 @@
       const n = num(f.n);
       switch (f.type) {
         case 'draw': return `draw ${n == null ? 'cards' : n + (n === 1 ? ' card' : ' cards')}`;
+        case 'shrinkOne': return f.pump != null ? `target creature gets -${f.t === 'X' ? 'X' : (f.perSwamp ? 'N' : f.t)}/-${f.t === 'X' ? 'X' : (f.perSwamp ? 'N' : f.t)} until end of turn` : 'shrink a creature';          // R8-08: Profane Command, Wretched Confluence
         case 'damage': case 'drain': return `${f.type === 'drain' ? 'drain' : 'deal'} ${n == null ? '' : n + ' '}${f.type === 'drain' ? 'life' : 'damage'}`;
         case 'burnCreature': return `deal ${n == null ? '' : n + ' '}damage to a creature`;
         case 'gainLife': return `gain ${n == null ? '' : n + ' '}life`;
