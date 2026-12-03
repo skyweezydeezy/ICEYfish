@@ -521,6 +521,7 @@ h2 { color: var(--ice-2); }
 /* ---------- saved deck manager ---------- */
 .modal { position: fixed; inset: 0; z-index: 450; display: none; background: rgba(4,10,16,.78); backdrop-filter: blur(3px); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 5vh 12px calc(24px + env(safe-area-inset-bottom)); }
 .modal.show { display: block; }
+@media (pointer: coarse) { .modal { backdrop-filter: none; background: rgba(4,10,16,.9); } }          /* a live blur over the whole page keeps the phone's compositor busy and the music stutters */
 body.modal-open { overflow: hidden; }
 .modal-card { max-width: 760px; margin: 0 auto; background: linear-gradient(180deg, #172a3a, #101e2a); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
 .modal-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
