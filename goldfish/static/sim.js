@@ -4398,6 +4398,8 @@
           : /^you get an emblem with "at the beginning of combat on your turn, put three \+1\/\+1 counters on target artifact you control\. if it's not a creature, it becomes a 0\/0 robot artifact creature\."$/i.test(pwt) ? { fx: [{ type: 'tezEmblem' }] }          // T-139 part 3: Tezzeret, Cruel Captain -7
           : /^until your next turn, up to two target creatures each have base power and toughness 0\/3 and lose all abilities\.?$/i.test(pwt) ? { fx: [{ type: 'willBase' }] }          // Will Kenrith +2
           : /^target player draws two cards\. until your next turn, instant, sorcery, and planeswalker spells that player casts cost \{2\} less to cast\.?$/i.test(pwt) ? { fx: [{ type: 'draw', n: 2 }, { type: 'willDisc' }] }          // Will Kenrith -2
+          : /^during target player's next turn, each creature that player controls attacks if able\.?$/i.test(pwt) ? { fx: [{ type: 'rowanForce' }] }          // R4-06: Rowan Kenrith +2
+          : /^(?:~|rowan kenrith) deals 3 damage to each tapped creature target player controls\.?$/i.test(pwt) ? { fx: [{ type: 'rowanTapped', n: 3 }] }          // R4-06: Rowan Kenrith -2
           : /^target player gets an emblem with "whenever you activate an ability that isn't a mana ability, copy it\. you may choose new targets for the copy\."$/i.test(pwt) ? { fx: [{ type: 'abilEmblem' }] }          // R4-06: Rowan Kenrith -8
           : /^target player gets an emblem with "whenever you cast an instant or sorcery spell, copy it\. you may choose new targets for the copy\."$/i.test(pwt) ? { fx: [{ type: 'willEmblem' }] }          // Will Kenrith -8
           : /^choose up to two target creatures\. until your next turn, whenever either of those creatures deals combat damage, you draw a card\.?$/i.test(pwt) ? { fx: [{ type: 'tamiyoWatch' }] }          // Tamiyo, Field Researcher +1
@@ -14047,6 +14049,16 @@
           if (mv >= 5) createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 4, t: 4, colors: ['U', 'R'], subtypes: ['Elemental'], keywords: [], artifact: false, name: 'Elemental' }, 1, ev, source);
           if (mv >= 10) { const os = otherPlayers(g).filter(o => !o.dead), o = os.length ? os[Math.floor(g.rnd() * os.length)] : null; if (o && isPod(g)) { const o0 = g.opp; g.opp = o; try { damageOpp(g, 10, ev, source, true); } finally { g.opp = !o0.dead ? o0 : o; } } else damageOpp(g, 10, ev, source, true); }
           break; }
+        case 'rowanForce': {          // R4-06: Rowan Kenrith +2: during target player's next turn each creature they control attacks if able
+          const os = oppTargets(g, source), o = os.length ? oppChoose(g, os, source) : null;
+          if (!o) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no opponent can be targeted`, source }); break; }
+          const alive = isPod(g) ? Math.max(1, podAlive(g).length) : 1; o.forceAtk = { from: turnSeq(g) + 1, until: turnSeq(g) + alive };
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}during ${o.name || "the opponent's"} next turn each creature they control attacks if able`, source }); break; }
+        case 'rowanTapped': {          // R4-06: Rowan Kenrith -2: 3 damage to each tapped creature target player controls
+          const os = oppTargets(g, source), o = os.length ? oppChoose(g, os, source) : null;
+          if (!o) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no opponent can be targeted`, source }); break; }
+          const ts = o.battlefield.filter(q => isCreaturePerm(q) && q.tapped && !q.phased); for (const q of ts) if (o.battlefield.includes(q)) hurtCreature(o, q, f.n, g, source, ev); flushLeaves(o, ev);
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${f.n} damage to each of ${ts.length} tapped creature${ts.length === 1 ? '' : 's'}`, source }); break; }
         case 'repRev': g.repRev = g.turn; g.copierSeen = true; ev.push({ type: 'note', text: 'When you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability this turn, it is copied twice', source }); break;          // R4-06: Repeated Reverberation
         case 'loyCopyNext': g.loyCopy = g.turn; g.copierSeen = true; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the next loyalty ability you activate this turn is copied`, source }); break;          // R4-06: Jaya's Phoenix
         case 'leoriType': {          // R4-06: Leori, Sparktouched Hunter: choose a planeswalker type
@@ -17382,6 +17394,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'tezEmblem') v += 12;
       if (f.type === 'willEmblem') v += 10;
       if (f.type === 'abilEmblem') v += 10;
+      if (f.type === 'rowanForce') v += g.opp ? 3 : 0;          // R4-06
+      if (f.type === 'rowanTapped') v += Math.min(10, 2.5 * otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(q => isCreaturePerm(q) && q.tapped && !q.phased).length, 0));
       if (f.type === 'teveshUlt') v += 12;
       if (f.type === 'estridUlt') v += g.graveyard.filter(i => i.card.a.isEnchantment).length >= 3 ? 10 : 2;
       if (f.type === 'willBase') v += g.opp && g.opp.battlefield.some(q => isCreaturePerm(q)) ? 3 : 0;
@@ -21722,7 +21736,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // "attacks each combat if able": the creature itself, or another creature of a type (Goblin Rabblemaster)
   // CR 508.1d: a creature that must attack need not when a cost to attack (Ghostly Prison's tax) is not paid; a person who sends nobody has declined to pay it
   const mustAttackNow = (g, a) => mustAttack(g, a) && attackTaxFor(g) <= 0;
-  const mustAttack = (g, a) => a.card.a.mustAttack || a.mustAtk === g.turn || (a.goaded != null && a.goaded >= turnSeq(g)) || (tableHas(g, 'forceAttack') && g.battlefield.some(q => q !== a && q.card.a.forceAttack && matchesFilter(a.card, q.card.a.forceAttack)));
+  const mustAttack = (g, a) => a.card.a.mustAttack || a.mustAtk === g.turn || (g.forceAtk != null && turnSeq(g) >= g.forceAtk.from && turnSeq(g) <= g.forceAtk.until) || (a.goaded != null && a.goaded >= turnSeq(g)) || (tableHas(g, 'forceAttack') && g.battlefield.some(q => q !== a && q.card.a.forceAttack && matchesFilter(a.card, q.card.a.forceAttack)));
   // can blocker b (of game d) block attacker a (of game g)?
   function canBlock(g, a, d, b) {
     if (!isCreaturePerm(b) || b.tapped || b.card.a.cantBlock || b.decayed) return false;
