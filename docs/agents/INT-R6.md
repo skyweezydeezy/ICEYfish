@@ -32,6 +32,7 @@ Not in this round (MAIN merges them): BLINK-A (claude/blink-a, flickerOne/endFli
 |---|---|---|---|
 
 ## Test status
+Base v324 (5e3fdb7a): every-default-sweep bad 0 (3230 turns, 10854 questions); fingerprint 47b7b51c19512a984e7e07f45a7eed7c (--olog files in scratch fp/base); fastest-duel pass (15 s). Batch check takes ~4 min.
 
 ## Card matrix
 
