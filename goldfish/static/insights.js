@@ -178,7 +178,7 @@
     if (panel) return panel;
     const tm = $('.table-main'); if (!tm) return null;
     panel = document.createElement('aside'); panel.id = 'insights'; panel.className = 'insights'; panel.setAttribute('aria-label', 'Game insights'); panel.hidden = true;
-    panel.innerHTML = '<div class="ins-head"><b>Game insights</b><span class="ins-sub"></span><button type="button" class="ins-i" aria-expanded="false" title="How each number is worked out">ⓘ</button></div>'
+    panel.innerHTML = '<div class="ins-head"><b>Game insights</b><span class="ins-sub"></span><button type="button" class="ins-i" aria-expanded="false" title="How each number is worked out"><svg data-fa="circle-info"></svg></button></div>'
       + '<div class="ins-rows"></div><div class="ins-chart"></div><div class="ins-fold" hidden></div>';
     tm.appendChild(panel);
     panel.querySelector('.ins-i').addEventListener('click', () => { open = !open; panel.querySelector('.ins-i').setAttribute('aria-expanded', open ? 'true' : 'false'); panel.classList.toggle('ins-open', open); paint(); });

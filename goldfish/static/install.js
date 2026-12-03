@@ -27,10 +27,10 @@
   const body = sheet.querySelector('.in-body');
   function steps() {
     if (installed()) return '<p><b>ICEYfish is installed</b> and you are using the app. Keep a backup now and then: Saved decks, <b>Export all</b>.</p>';
-    if (prompt) return '<p><button class="primary in-go" type="button">📲 Install the app</button></p><p class="hint">Your browser asks you to confirm. ICEYfish then opens from your Home Screen.</p>';
+    if (prompt) return '<p><button class="primary in-go" type="button"><svg data-fa="mobile-screen-button"></svg> Install the app</button></p><p class="hint">Your browser asks you to confirm. ICEYfish then opens from your Home Screen.</p>';
     if (IOS) return `<ol class="in-steps"><li>In <b>Safari</b>, tap <b>Share</b> <span class="in-ic" aria-hidden="true">⬆︎</span> (at the bottom, or at the top on iPad).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>
       <p class="hint">Apple lets no web page add itself to the Home Screen, so these two taps are needed. In Chrome or Edge on iPhone, Share is in the address bar. The Home Screen app keeps its own storage: to take your decks along, use <b>Export all</b> here, then <b>Import…</b> in the app (Saved decks).</p>`;
-    if (ANDROID) return '<ol class="in-steps"><li>Open the browser menu <b>⋮</b>.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol><p class="hint">In Chrome the app uses the same saved data as the browser.</p>';
+    if (ANDROID) return '<ol class="in-steps"><li>Open the browser menu <b><svg data-fa="ellipsis-vertical"></svg></b>.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol><p class="hint">In Chrome the app uses the same saved data as the browser.</p>';
     return '<p>In Chrome or Edge, use the install icon at the right of the address bar, or the menu: <b>Install ICEYfish</b>. Safari on a Mac: <b>File</b>, <b>Add to Dock</b>.</p>';
   }
   function open() { body.innerHTML = steps(); sheet.classList.add('show'); document.body.classList.add('modal-open'); }

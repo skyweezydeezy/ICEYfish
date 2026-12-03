@@ -475,7 +475,7 @@
     b.id = 'bgAsk'; b.className = 'bg-ask'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-labelledby', 'bgAskTitle');
     b.innerHTML = `<div class="bg-ask-text"><b id="bgAskTitle">🎵 Keep the music playing in the background? <button type="button" class="info-tog" aria-expanded="false" aria-label="What is this?" title="What is this?">i</button></b>
       <span class="folded">The music can keep playing when you switch to another app or tab, minimize the browser or lock your screen. Sound effects always stay quiet then.
-      You can change this any time in the Sound panel (🔊).${touch ? ' Some phones (iPhone and iPad especially) may still pause it.' : ''}</span></div>
+      You can change this any time in the Sound panel (<svg data-fa="volume-high"></svg>).${touch ? ' Some phones (iPhone and iPad especially) may still pause it.' : ''}</span></div>
       <div class="bg-ask-btns"><button type="button" class="primary" data-bg="yes">Yes, keep playing</button><button type="button" class="ghost" data-bg="no">No, pause it</button></div>`;
     b.addEventListener('click', e => { const t = e.target.closest('.info-tog'); if (t) { const open = b.querySelector('.bg-ask-text > span').classList.toggle('folded') === false; t.setAttribute('aria-expanded', String(open)); t.classList.toggle('on', open); return; }          // less is more: the explanation is one tap away
       const x = e.target.closest('[data-bg]'); if (!x) return; set.bg = x.dataset.bg === 'yes'; b.remove(); save(); });
@@ -529,9 +529,9 @@
     <div class="sound-row"><label class="check"><input id="sdBg" type="checkbox"> 🌙 Keep the music playing in the background</label></div>
     <div class="sound-row"><label class="check"><input id="sdCards" type="checkbox"> ✨ Special sounds for famous cards</label></div>
     <details id="sdCardList" class="sound-cards"><summary>Hear them</summary><div class="sound-card-grid"></div></details>
-    <div class="sound-row"><label class="check"><input id="sdDice" type="checkbox"> 🎲 Dice and coin animations</label></div>
-    <div class="sound-row"><label class="check"><input id="sdBattle" type="checkbox"> ⚔️ Battle scene while games run</label></div>
-    <div class="row wrap"><button id="sdTest" class="ghost">Play a test sound</button><button id="sdMute" class="ghost"></button><button id="sdRestart" class="ghost" title="If the sound ever crackles or sounds like static, this starts it fresh">↻ Restart sound</button></div>
+    <div class="sound-row"><label class="check"><input id="sdDice" type="checkbox"> <svg data-fa="dice"></svg> Dice and coin animations</label></div>
+    <div class="sound-row"><label class="check"><input id="sdBattle" type="checkbox"> <svg data-fa="khanda"></svg> Battle scene while games run</label></div>
+    <div class="row wrap"><button id="sdTest" class="ghost">Play a test sound</button><button id="sdMute" class="ghost"></button><button id="sdRestart" class="ghost" title="If the sound ever crackles or sounds like static, this starts it fresh"><svg data-fa="rotate-right"></svg> Restart sound</button></div>
     <p id="sdNone" class="hint" hidden>This browser cannot play sound made by the page (no Web Audio).</p>
     <p class="hint">Saved in this browser only. The music and every effect are made by the app itself, so they are free to use, need no download and work offline. Sound effects stop while the app is in the background; the music does too, unless you keep it playing.</p>
   </div>`;
@@ -550,12 +550,12 @@
     let battle = true; try { battle = localStorage.getItem('isf_battle') !== '0'; } catch (e) {}
     $('#sdBattle').checked = battle;
     const grid = $('#sdCardList .sound-card-grid'), names = Object.values(CARDS).map(c => c.name).sort((a, b) => a.localeCompare(b));
-    if (grid.childElementCount !== names.length) grid.innerHTML = names.map(n => `<button type="button" class="ghost" data-card="${esc(n)}">▶ ${esc(n)}</button>`).join('');
+    if (grid.childElementCount !== names.length) grid.innerHTML = names.map(n => `<button type="button" class="ghost" data-card="${esc(n)}"><svg data-fa="play"></svg> ${esc(n)}</button>`).join('');
     $('#sdCardList summary').textContent = `Hear them (${names.length} cards)`;
-    $('#sdMute').textContent = anyOn() ? '🔇 Turn all sound off' : '🔊 Turn all sound on';
+    $('#sdMute').innerHTML = anyOn() ? '<svg data-fa="volume-xmark"></svg> Turn all sound off' : '<svg data-fa="volume-high"></svg> Turn all sound on';
     $('#sdNone').hidden = !!AC;
     document.querySelectorAll('.open-sound').forEach(b => {
-      const ic = b.querySelector('.sound-ic'); if (ic) ic.textContent = anyOn() ? '🔊' : '🔇';
+      const ic = b.querySelector('.sound-ic'); if (ic) ic.innerHTML = anyOn() ? '<svg data-fa="volume-high"></svg>' : '<svg data-fa="volume-xmark"></svg>';
       b.setAttribute('aria-label', anyOn() ? 'Sound settings (sound is on)' : 'Sound settings (sound is off)');
     });
   }
