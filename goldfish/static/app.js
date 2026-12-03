@@ -477,7 +477,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   }
 
   // "Save every deck I load" (on unless you turn it off in Saved decks): a list you paste or import goes into your saved decks by itself
-  const autoSaveOn = () => localStorage.getItem('isf_autosave') !== '0';
+  const autoSaveOn = () => localStorage.getItem('isf_autosave') === '1';          // off unless the player turns it on (the owner, 2026-12-03: "should be unchecked by default")
   let loadingBuiltin = false;
   function autoSave(text) {
     if (!autoSaveOn() || loadingBuiltin || !S.deck) return;
