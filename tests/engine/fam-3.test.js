@@ -14,7 +14,7 @@ const D = require('../../goldfish/static/decide.js');
 const get = (n, q) => { const c = L.db().byName.get(n); assert(c, 'missing card ' + n); return Object.assign({}, c, { qty: q || 1 }); };
 const NAMES = ['Plains', 'Mountain', 'Island', 'Forest', 'Elvish Mystic', 'Serra Angel', 'Sol Ring', 'Scavenging Ooze', 'Glaring Fleshraker', 'Contentious Plan', 'Radstorm', 'Smell Fear', 'Squad Captain',
   'Aeve, Progenitor Ooze', 'Centaur Vinecrasher', 'Gyrus, Waker of Corpses', 'Glinting Creeper', 'Flaming Fist Officer', 'Ninth Bridge Patrol', 'Super Shredder', 'Ravenous Squirrel',
-  'Writhing Chrysalis', 'Zodiark, Umbral God', 'Call for Unity', 'Kelsien, the Plague', 'Minthara, Merciless Soul', 'Dreadmobile', 'Lulu, Stern Guardian'];
+  'Writhing Chrysalis', 'Zodiark, Umbral God', 'Call for Unity', 'Kelsien, the Plague', 'Minthara, Merciless Soul', 'Dreadmobile', 'Lulu, Stern Guardian', 'Lunarch Veteran'];
 const deck = G.buildDeck(NAMES.map(n => get(n, /^(Island|Mountain|Plains|Forest)$/.test(n) ? 20 : 1)), []);
 const by = n => deck.unique.find(c => c.name === n);
 const O = { turns: 10, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };
@@ -112,5 +112,62 @@ T('F Lulu: {3}{U}: Proliferate is a read ability the autopilot uses when somethi
   assert.equal(by('Lulu, Stern Guardian').a.coverage.filter(r => /Proliferate/.test(r.text) && r.status === 'ok').length, 1);
   assert(by('Lulu, Stern Guardian').a.proliferateAb && by('Lulu, Stern Guardian').a.proliferateAb.pc.pips.length === 1);
 });
-console.log(`${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+
+T('C Lunarch Veteran // Luminous Phantom (back face): gains 1 life when another creature of yours leaves (bounced or sacrificed), not itself', () => { const sc = goldfish(), g = sc.g; g.life = 20; const back = deck.unique.find(c => c.name.startsWith('Lunarch Veteran')).a.backCard; assert(back, 'back face'); const lv = G.enterWithTriggers(g, { iid: g.nextIid++, card: back }, {}, []), m = put(g, 'Elvish Mystic'); G.leavePerm(g, m, [], 'hand'); assert.equal(g.life, 21); G.leavePerm(g, lv, [], 'graveyard'); assert.equal(g.life, 21); });
+// ---- G: gaps closed for round 1 (MAIN's list)
+// 2. Duel autopilot in BOTH seats for every enters-with card
+T('G enters-with cards in Duel, autopilot in both seats (Aeve, Vinecrasher, Gyrus, Creeper, Squad Captain)', () => {
+  for (const side of [0, 1]) {
+    const sc = duel(), me = side ? sc.b : sc.g, op = side ? sc.g : sc.b;
+    put(me, 'Scavenging Ooze'); put(op, 'Scavenging Ooze'); assert.equal(C(put(me, 'Aeve, Progenitor Ooze')), 1, 'Aeve seat ' + side);
+    me.graveyard.push({ iid: 1, card: by('Forest') }); op.graveyard.push({ iid: 2, card: by('Plains') }); assert.equal(C(put(me, 'Centaur Vinecrasher')), 2, 'Vinecrasher seat ' + side);
+    assert.equal(C(put(me, 'Gyrus, Waker of Corpses', { castPaid: 6 })), 6, 'Gyrus seat ' + side);
+    lands(me); const inst = hand(me, 'Glinting Creeper'); G.castCard(me, me.hand.find(i => i.iid === inst.iid), false); const c = bf(me, 'Glinting Creeper')[0]; assert(c && C(c) >= 2 && C(c) % 2 === 0, 'Creeper seat ' + side);
+    assert.equal(C(put(me, 'Squad Captain')), 5, 'Squad Captain seat ' + side + ' (the five other creatures)');
+  }
+});
+// 3. Lulu and Dreadmobile: menu activation seated, autopilot use stated
+const lulu = mk => { const sc = mk(); for (let i = 0; i < 6; i++) put(sc.g, 'Island'); const l = put(sc.g, 'Lulu, Stern Guardian'), m = put(sc.g, 'Elvish Mystic'); m.counters = 2; sc.l = l; sc.m = m; return sc; };
+T('G Lulu: the menu ability proliferates; Duel seated gets a proliferate sheet with only the permanent with a counter and the default is the autopilot\'s pick; Pod sheet covers opponents', () => {
+  let sc = lulu(goldfish); const i = G.abilityMenu(sc.g, sc.l).findIndex(m => /Proliferate/.test(m.label)); assert(i >= 0 && G.abilityMenu(sc.g, sc.l)[i].ok); G.useAbility(sc.g, sc.l, i); assert.equal(C(sc.m), 3);
+  sc = lulu(duel); let r = seated(sc, gs => G.useAbility(gs[0], gs[0].battlefield.find(p => p.card.name === 'Lulu, Stern Guardian'), i)); let q = r.qs.find(x => x.what === 'proliferate'); assert(q && q.options.length === 1 && q.options[0].name === 'Elvish Mystic', 'duel sheet'); assert.equal(C(sc.m), 3);
+  sc = lulu(pod); const v = put(sc.others[1], 'Serra Angel'); v.counters = -1; r = seated(sc, gs => G.useAbility(gs[0], gs[0].battlefield.find(p => p.card.name === 'Lulu, Stern Guardian'), i)); q = r.qs.find(x => x.what === 'proliferate'); assert(q && q.options.length === 2, 'pod sheet lists yours and the opponent\'s'); assert.equal(C(sc.m), 3); assert.equal(C(v), -2);
+});
+T('G Lulu: the autopilot DOES activate it (Duel, either seat) when a permanent has a counter and {3}{U} is open; with nothing to proliferate it does not', () => {
+  for (const side of [0, 1]) { const sc = lulu(duel); const me = side ? sc.b : sc.g; if (side) { for (let i = 0; i < 6; i++) put(me, 'Island'); put(me, 'Lulu, Stern Guardian'); const m = put(me, 'Elvish Mystic'); m.counters = 2; sc.m = m; } G.useAbilities(me); assert.equal(C(sc.m), 3, 'seat ' + side); }
+  const sc = lulu(goldfish); sc.m.counters = 0; G.useAbilities(sc.g); assert.equal(C(sc.m), 0);
+});
+T('G Dreadmobile: menu activation in Duel (seated, no question beyond the sacrifice choice) and Pod; the autopilot NEVER activates it (known "yours" policy gap, line stays partial)', () => {
+  for (const mk of [duel, pod]) { const sc = mk(); lands(sc.g); const dm = put(sc.g, 'Dreadmobile'); put(sc.g, 'Elvish Mystic'); const i = G.abilityMenu(sc.g, dm).findIndex(m => /counter/i.test(m.label)); const r = seated(sc, gs => G.useAbility(gs[0], gs[0].battlefield.find(p => p.card.name === 'Dreadmobile'), i)); assert.equal(C(dm), 1, mk.name); assert(r.qs.every(q => q.kind !== 'target' || q.options.every(o => !/Dreadmobile/.test(o.name))), 'only legal sacrifice options (not itself)'); }
+  const sc = duel(); lands(sc.g); const dm = put(sc.g, 'Dreadmobile'); put(sc.g, 'Elvish Mystic'); G.useAbilities(sc.g); assert.equal(C(dm), 0, 'the autopilot does not use it');
+  assert.equal(by('Dreadmobile').a.coverage.filter(r => /Sacrifice another/.test(r.text))[0].tag, 'yours');
+});
+// 4. Goldfish: the real Simulate path (G.simulate, what the Simulate tab runs) with every card in the deck, no throw, effect where observable
+T('G Simulate path: 20 short games per card group with the cards in the deck: no throw, counters appear', () => {
+  const cards = ['Contentious Plan', 'Radstorm', 'Smell Fear', 'Squad Captain', 'Aeve, Progenitor Ooze', 'Scavenging Ooze', 'Centaur Vinecrasher', 'Gyrus, Waker of Corpses', 'Glinting Creeper', 'Flaming Fist Officer', 'Ninth Bridge Patrol', 'Super Shredder', 'Ravenous Squirrel', 'Writhing Chrysalis', 'Zodiark, Umbral God', 'Call for Unity', 'Kelsien, the Plague', 'Minthara, Merciless Soul', 'Dreadmobile', 'Lulu, Stern Guardian', 'Elvish Mystic', 'Sol Ring'];
+  const d = G.buildDeck(cards.map(n => get(n)).concat(['Plains', 'Island', 'Forest', 'Mountain'].map(n => get(n, 10))), []); let counters = 0, played = 0;
+  for (let sd = 1; sd <= 20; sd++) { const g = G.simulate(d, Object.assign({}, O, { turns: 8 }), sd); for (const p of g.battlefield) { counters += C(p) > 0 ? 1 : 0; if (cards.includes(p.card.name)) played++; } }
+  assert(played > 20, 'the cards were played: ' + played); assert(counters > 0, 'a +1/+1 counter appeared on some permanent');
+});
+// 1. Remote: two devices, the proliferate sheet reaches the caster's seat
+async function remote(build, run, answer, pids) {
+  const devs = pids.map(() => build()); devs.forEach(d => d.gs.forEach(g => D.seat(g)));
+  const wire = {}, waiting = {}; pids.forEach(p => { wire[p] = []; waiting[p] = null; }); const log = [], out = { desync: null, hang: false };
+  const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
+  const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
+  const one = async k => { const me = pids[k], d = devs[k]; return D.resolveSeats(d.gs, pids, gs => run(gs, d), async q => { if (k === 0) log.push(q.seat + ':' + q.kind + (q.what ? '/' + q.what : ''));
+    if (q.seat === me) { const pick = answer(q); give(q.seat, { sig: q.sig, pick }); return pick; } const a = await take(q.seat); if (a.sig !== q.sig) { out.desync = q.kind; return 'auto'; } return a.pick; }); };
+  const res = await Promise.race([Promise.all(pids.map((p, k) => one(k))), new Promise(r => setTimeout(() => { out.hang = true; r('hang'); }, 4000))]);
+  return Object.assign(out, { log, devs, res, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
+}
+(async () => {
+  for (const spell of ['Contentious Plan', 'Radstorm', 'Smell Fear']) {
+    try {
+      const build = () => { const g = bare(G.newGame(deck, O, 5)), b = bare(G.newGame(deck, O, 6)); G.linkMatch(g, b); lands(g); g.library = Array.from({ length: 5 }, () => ({ iid: g.nextIid++, card: by('Plains') })); const a = put(g, 'Elvish Mystic'); a.counters = 2; put(g, 'Elvish Mystic'); hand(g, spell); return { gs: [g, b], a }; };
+      const r = await remote(build, (gs, d) => G.castCard(gs[0], gs[0].hand.find(i => i.card.name === spell), true), q => 'auto', [0, 1]);
+      assert(!r.hang && !r.desync, 'hang/desync ' + r.hang + ' ' + r.desync); assert(r.log.includes('0:target/proliferate'), 'the sheet is the caster\'s (seat 0): ' + r.log.join(',')); assert(r.same, 'both devices end equal'); assert.equal(C(r.devs[0].a), 3); assert.equal(C(r.devs[1].a), 3);
+      pass++; console.log('PASS G Remote: ' + spell + ': the proliferate sheet goes to the caster\'s device, both devices agree');
+    } catch (e) { fail++; console.error('FAIL G Remote ' + spell + ': ' + e.message); }
+  }
+  console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+})();
