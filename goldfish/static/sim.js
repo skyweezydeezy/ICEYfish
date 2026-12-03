@@ -1735,6 +1735,7 @@
         { const sg = line.match(/^(sliver creatures you control|all slivers) have "when (?:this creature|this permanent|~) enters, (.+?)\.?"$/i);          // R4-01: Constricting / Lavabelly / Harmonic Sliver: every Sliver has this enters trigger
           if (sg) { const may = /^you may /i.test(sg[2]), inner = sg[2].replace(/^you may /i, '').replace(/\bit deals\b/i, '~ deals'), r = parseEffects(inner);
             if (r.fx.length && !r.unread && !r.approx) { if (/until ~ leaves the battlefield/i.test(inner)) r.fx.forEach(f => { if (f.type === 'removal') f.untilSource = true; }); a.sliverGrant = { scope: /^all/i.test(sg[1]) ? 'all' : 'mine', trig: { kinds: ['etb'], fx: r.fx, text: sg[2], mayAsk: may } }; rec.status = 'ok'; continue; } } }
+        if (/^whenever ~ attacks, for each opponent, create a tapped token that's a copy of the exiled card attacking that opponent\. at the beginning of your next end step, sacrifice those tokens\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'siegeCopy' }], text: raw }); rec.status = 'ok'; continue; }          // R4-01: Mardu Siegebreaker's second line
       // ---- rules batch 80: copying spells
       { let bm;
         if (/^whenever you cast a spell while ~ is attacking, copy that spell\. you may choose new targets for the copy\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], fx: [{ type: 'copyLast' }], cond: { kind: 'selfAttacking' }, text: raw }); rec.status = 'ok'; continue; }          // Fire Lord Azula
@@ -10202,6 +10203,14 @@
           if (g.ask && !askUse(g, `pay ${f.life} life: return ${i.card.name}`, source ? source.card.name : 'It', source, null)) break;
           g.life -= f.life; checkDeath(g, ev); g.graveyard.splice(g.graveyard.indexOf(i), 1); const np = enterWithTriggers(g, i, {}, ev); addCounters(g, np, 'finality', 1, ev, source, true);
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid ${f.life} life, ${i.card.name} returns with a finality counter`, source }); break; }
+        case 'siegeCopy': {          // R4-01 Mardu Siegebreaker: for each opponent, a tapped token copy of the exiled card, attacking that opponent (this engine attacks one player a turn: the others' tokens enter tapped and are sacrificed too); sacrificed at the beginning of your next end step
+          if (!source || !g.battlefield.includes(source)) break;
+          const held = g.exile.find(i => i.heldBy === source.iid && i.homeOwn && !i.token); if (!held) { ev.push({ type: 'note', text: `${source.card.name}: no exiled card to copy`, source }); break; }
+          for (const o of otherPlayers(g)) { if (g.battlefield.length >= 250) break;
+            const perm = enterWithTriggers(g, { iid: g.nextIid++, card: held.card }, { token: true, tapped: true }, ev); if (!perm) continue; perm.token = true; perm.sacEnd = true; perm.tapped = true;
+            const atk = (o === g.opp) && isCreaturePerm(perm) && g.battlefield.includes(perm); if (atk) { perm.sick = false; perm.attacking = true; perm.attackedTurn = g.turn; (g._extraAtk = g._extraAtk || []).push(perm); }
+            ev.push({ type: 'token', perm, inst: perm.inst, source }); ev.push({ type: 'note', text: `${source.card.name}: a tapped token copy of ${held.card.name}${atk ? ' attacking ' + plName(g, o) : ' (sacrificed at the beginning of your next end step)'}`, source }); }
+          break; }
         case 'returnDeadOpp': {          // R4-01 Meathook Massacre II: the player whose creature died may pay 3 life; if they don't, the card returns under the Massacre's controller with a finality counter
           const d = g.opp, i = subject && subject.inst; if (!d || !i || subject.token || !d.graveyard.includes(i) || i.card.commander) break;
           const auto = d.life > f.life + 10 && reanimateValue(g, i) >= 4;          // the autopilot pays only when it can afford it and the card would be worth taking

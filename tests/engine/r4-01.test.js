@@ -173,6 +173,21 @@ T('Slivers', () => {
   }
 });
 T('Constricting Sliver (may)', () => { for (const m of ['seat', 'pod']) { const { g, os } = scene(m, 210); const r = cast(g, 'Constricting Sliver', true, d => (d.kind === 'protect' ? null : undefined)); check(`Constricting Sliver [${m}]: "you may": a person who declines exiles nothing`, os.every(o => has(o, 'Wurmcoil Engine') && o.exile.length === 0), snap(g, os) + ' ' + r.qs.map(x => x.d.kind)); check(`Constricting Sliver [${m}]: it asked (a protect/yes-no question) with legal options`, r.qs.some(x => x.d.kind === 'protect') && legalQs(r.qs), r.qs.map(x => x.d.kind)); } });
+// ============ 5. Mardu Siegebreaker: "Whenever this creature attacks, for each opponent, create a tapped token that's a copy of the exiled card attacking that opponent. At the beginning of your next end step, sacrifice those tokens." ============
+T('Mardu Siegebreaker attack', () => {
+  for (const m of MODES) {
+    const { g, os } = scene(m, 220 + MODES.indexOf(m)); const seated = m === 'seat' || m === 'pod'; put(g, 'Wall of Omens'); cast(g, 'Mardu Siegebreaker', seated, d => (d.what === 'exileOwn' ? d.options.filter(p => p.card.name === 'Wall of Omens') : undefined));
+    os.forEach(o => { o.battlefield = o.battlefield.filter(p => p.asLand); });          // no blockers: nothing dies in combat
+    const ms = g.battlefield.find(p => p.card.name === 'Mardu Siegebreaker'); const held = g.exile.some(i => i.card.name === 'Wall of Omens' && i.heldBy === ms.iid); const h0 = g.hand.length;
+    g.ask = null; G.combat(g);
+    const toks = g.battlefield.filter(p => p.token && p.card.name === 'Wall of Omens');
+    const want = m === 'practice' ? 0 : os.length;          // practice: no opponent, so "for each opponent" makes none
+    const ok = held && toks.length === want && toks.every(p => p.tapped) && (m === 'practice' || g.hand.length === h0 + want) && (m === 'practice' || toks.filter(p => p.attackedTurn === g.turn).length === 1);
+    check(`Mardu Siegebreaker [${m}]: attacking makes one tapped token copy of the exiled Wall of Omens per opponent (${want}), they enter (draw from Wall of Omens), one attacks the player attacked`, ok, `held ${held} tokens ${toks.length} (attacked ${toks.filter(p => p.attackedTurn === g.turn).length}) hand ${h0} -> ${g.hand.length}`);
+    G.endTurn(g); const gone = !g.battlefield.some(p => p.token && p.card.name === 'Wall of Omens');
+    check(`Mardu Siegebreaker [${m}]: at your next end step the tokens are sacrificed`, gone, nm(g));
+    mark('Mardu Siegebreaker (attack)', m, ok && gone ? 'ok' : 'FAIL'); }
+});
 // Goldfish: the real Simulate path, 20 short games per card with the card x4 in the deck: nothing throws
 const OPTS = { turns: 12, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };
 for (const n of ['Sharpshooter Elf', 'Sunset Strikemaster', 'Arashi, the Sky Asunder', 'Treasure Map // Treasure Cove', 'Meathook Massacre II', 'Constricting Sliver', 'Harmonic Sliver', 'Lavabelly Sliver']) T(n + ' goldfish', () => {
