@@ -305,6 +305,8 @@
     [f => f.type === 'flickerOne' && f.atEnd, /^return it to the battlefield under your control at the beginning of the next end step\.?$/i],          // Charming Prince
     [f => f.type === 'extraCombat' && f.landOnly, /^only land creatures can attack during that combat phase\.?$/i],          // Bumi, Unleashed
     [f => f.type === 'tutor' && f.auraAttach, /^(?:if ~ is still on the battlefield, put that aura card onto the battlefield attached to it|otherwise, reveal the aura card and put it into your hand(?:\. then shuffle)?|then shuffle)\.?$/i],          // Auratouched Mage
+    [f => f.type === 'r606Isen', /^if a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead\.?$/i],          // R6-06: Isengard Unleashed
+    [f => f.type === 'r506Come', /^if damage from a (?:creature|noncreature) source is prevented this way, (?:~|comeuppance) deals that much damage to (?:that creature|the source's controller)\.?$/i],          // R6-06: Comeuppance (both halves: players and planeswalkers)
     [f => f.type === 'r506Palm', /^if damage is prevented this way, ~ deals that much damage to that source's controller\.?$/i],          // R5-06: Deflecting Palm
     [f => f.type === 'r506Counters', /^(?:permanents you control with counters on them gain hexproof and indestructible until end of turn|prevent all damage that would be dealt to those permanents this turn)\.?$/i],          // R5-06: Mutational Advantage
     [f => f.type === 'token' && (f.subtypes || []).includes('Spider') && f.n === 'X', /^prevent all combat damage that would be dealt this turn by non-spider creatures\.?$/i],          // Arachnogenesis: the engine's opponent never attacks you, so there is no combat damage to prevent (X is 0)
@@ -1025,7 +1027,11 @@
     if (/if (?:~|this spell) was cast from a graveyard, you may play cards this way without paying their mana costs/i.test(text)) for (const f of fx) if (f.type === 'impulseOwn') f.freeYard = true;          // T-145 CT34: Ignite the Future
     if (/^add \{r\}\{r\}, then add \{r\} for each card named (?:~|rite of flame) in each graveyard\.?$/i.test(text.trim())) for (const f of fx) if (f.type === 'mana') f.namedBonus = true;          // WK-OS: Rite of Flame
     if (/^for each token you control, create a token that's a copy of that permanent\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'copyEachToken' }); neutral = false; }          // WK-OS: Second Harvest
-    if (/^prevent all damage that would be dealt to you and planeswalkers you control this turn by sources you don't control\. if damage from a creature source is prevented this way, (?:~|comeuppance) deals that much damage to that creature\. if damage from a noncreature source is prevented this way, (?:~|comeuppance) deals that much damage to the source's controller\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'r506Come' }); neutral = false; }          // R5-06: Comeuppance (non-combat damage to you; the planeswalker half is not applied)
+    if (/^prevent all damage that would be dealt to you and planeswalkers you control this turn by sources you don't control\. if damage from a creature source is prevented this way, (?:~|comeuppance) deals that much damage to that creature\. if damage from a noncreature source is prevented this way, (?:~|comeuppance) deals that much damage to the source's controller\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'r506Come' }); neutral = false; }          // R5-06: Comeuppance (R6-06: the planeswalker half is applied too: r606Walker)
+    if (/^(?:if you control your commander, )?prevent all combat damage that would be dealt to creatures you control this turn\. other creatures you control gain vigilance until end of turn\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'r606Uni' }, { type: 'pumpAll', p: 0, t: 0, keywords: ['vigilance'] }); neutral = false; }          // R6-06: Loyal Unicorn (the trigger's own condition: you control your commander)
+    if (/^(?:iii — )?tap all creatures your opponents control\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'tapOpp', what: 'all' }); neutral = false; }          // R6-06: Summon: Alexander (chapter III)
+    if (/^(?:i, ii — )?prevent all damage that would be dealt to creatures you control this turn\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'r606Cf' }); neutral = false; }          // R6-06: Crystal Fragments // Summon: Alexander (chapters I and II)
+    if (/^damage can't be prevented this turn\. if a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead\./i.test(text.trim())) { fx.length = 0; fx.push({ type: 'r606Isen' }); neutral = false; }          // R6-06: Isengard Unleashed (flashback is read separately)
     if (/(?:^|\. |\n)prevent all damage that would be dealt this turn by creatures your opponents control\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'r506Haze' }); neutral = false; }          // R5-06: Obscuring Haze
     if (/^the next time a source of your choice would deal damage to you this turn, prevent that damage\. if damage is prevented this way, (?:~|deflecting palm) deals that much damage to that source's controller\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'r506Palm' }); neutral = false; }          // R5-06: Deflecting Palm
     if (/^permanents you control with counters on them gain hexproof and indestructible until end of turn\. prevent all damage that would be dealt to those permanents this turn\. proliferate\./i.test(text.trim())) { fx.push({ type: 'r506Counters' }); neutral = false; }          // R5-06: Mutational Advantage (the proliferate effect is read separately)
@@ -2463,7 +2469,15 @@
         }
         if (/^~ deals x damage to each creature\.?$/i.test(line)) { a.spellFx.push({ type: 'sweepDamage', n: 'X', noExile: true }); rec.status = 'ok'; continue; }          // Starstorm
         if (/^whenever a creature attacks you or a planeswalker you control, that creature's controller loses 1 life and you gain 1 life\.?$/i.test(line)) { a.ravens = true; MIRJ(); continue; }          // Revenge of Ravens
+        if (/^~ has hexproof as long as it's untapped\.?$/i.test(line)) { a.r606SokHex = true; rec.status = 'ok'; continue; }          // R6-06: Sokrates (hasKw)
+        if (/^(?:sokratic dialogue — )?\{t\}: until end of turn, target creature gains "if (?:~|this creature) would deal combat damage to a player, prevent that damage\. (?:~|this creature)'s controller and that player each draw half that many cards, rounded down\."$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: true, fx: [{ type: 'r606Sok' }], text: raw }); rec.status = 'ok'; continue; }          // R6-06: Sokrates, Athenian Teacher
         if (/^damage can't be prevented\.?$/i.test(line)) { a.noPrevent = true; rec.status = 'ok'; continue; }          // Sunspine Lynx
+        if (/^if x is 5 or more, (?:~|this spell) can't be countered and the damage can't be prevented\.?$/i.test(line)) { a.noPrevX = 5; rec.status = 'ok'; continue; }          // R6-06: Banefire
+        if (/^if a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead\.?$/i.test(line)) { a.r606Gis = true; rec.status = 'ok'; continue; }          // R6-06: Gisela, Blade of Goldnight (the doubling half)
+        if (/^if a source would deal damage to you or a permanent you control, prevent half that damage, rounded up\.?$/i.test(line)) { a.r606Gis = true; rec.status = 'ok'; continue; }          // R6-06: Gisela (the halving half)
+        if (/^if a source would deal damage to another dinosaur you control, prevent all but 1 of that damage\.?$/i.test(line)) { a.r606Alt = true; rec.status = 'ok'; continue; }          // R6-06: Temple Altisaur
+        if (/^as long as you have a full party, prevent all damage that would be dealt to equipped creature\.?$/i.test(line)) { a.r606Bal = true; rec.status = 'ok'; continue; }          // R6-06: Multiclass Baldric
+        if (/^equipped creature has lifelink if you control a cleric, deathtouch if you control a rogue, haste if you control a warrior, and flying if you control a wizard\.?$/i.test(line)) { a.r606Bal = true; rec.status = 'ok'; continue; }          // R6-06: Multiclass Baldric (the conditional keywords: hasKw)
         if (/^when ~ enters, it deals damage to each player equal to the number of nonbasic lands that player controls\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'priceProgress', mult: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Sunspine Lynx: every player's nonbasic lands (FAM-1: ok, checked on a board with some)
         if (/^exile all nontoken creatures you control, then roll a d20\.?$/i.test(line)) { a.spellFx.push({ type: 'laezel' }); rec.status = 'ok'; continue; }          // Lae'zel's Acrobatics: your enter triggers again (it was "Needs opponent")
         if (/^(?:1—9|10—20) \| return those cards to the battlefield under their owner's control/i.test(line) && a.spellFx.some(f => f.type === 'laezel')) { rec.status = 'ok'; continue; }
@@ -5162,6 +5176,7 @@
     if (a.metalDmg) for (const f of a.spellFx) if (f.type === 'damage' && f.n === 2) f.n = 'METAL24';          // Galvanic Blast: 4 with metalcraft
     if (a.astarionFeed) a.triggers = a.triggers.filter(t => !(t.kinds.includes('end') && t.fx.some(f => f.type === 'gainLife' && f.n === 'LIFEGAINED')));          // Astarion: Friends is the other mode of the same trigger (astarionPick)          // Citadel Siege: Khans or Dragons
     if (a.smokestack) for (const t of a.triggers) if (t.kinds.includes('upkeep') && t.fx.some(f => f.type === 'counters' && f.kind === 'soot')) t.cond = { kind: 'smokeWorth' };          // Smokestack: a soot counter only when it hurts them more          // Banishing Light: the exiled card returns when it leaves          // Crux of Fate: the better of its two modes
+    for (const t of a.triggers) if (t.kinds.includes('combat') && /prevent all combat damage that would be dealt to creatures you control this turn/i.test(t.text || '') && t.fx.some(f => f.type === 'r606Uni')) t.cond = { kind: 'commander' };          // R6-06: Loyal Unicorn (lieutenant: only while you control your commander)
     if (a.mysticConf) a.spellFx = [{ type: 'mysticConf' }];          // Mystic Confluence: the cast modes (bounce / draw) are chosen as one fx; the counter mode is the stack's
     if (a.sacLandCost) a.spellFx = a.spellFx.map(f => f.type === 'ramp' ? { type: 'landSwap' } : f);
     if (a.sacColor) a.spellFx.forEach(f => { if (f.type === 'tutor') f.biggest = true; });          // Natural Order: a creature is paid, so the biggest one comes
@@ -6620,6 +6635,8 @@
     if ((k === 'hexproof' || k === 'indestructible') && shadowStripped(g, p, k)) { if (col) col.no = true; return false; }          // Shadowspear: lost until end of turn (a grant made after it works again)
     if (k === 'hexproof' && !g.dry && g.opp && isCreaturePerm(p) && otherPlayers(g).some(o => (tableHas(o, 'noHexOpp') && o.battlefield.some(q => q.card.a.noHexOpp)))) { if (col) col.no = true; return false; }          // Archetype of Endurance
     if (k === 'double strike' && bfInfo(g).halvar && isCreaturePerm(p) && g.battlefield.includes(p) && ((tableHas(g, 'isAura') || tableHas(g, 'isEquipment')) && g.battlefield.some(q => q.attachedTo === p.iid && (q.card.a.isAura || q.card.a.isEquipment)))) { if (B(col ? fts(g, q => q.card.a.halvar) : 0)) return true; }          // Halvar, God of Battle
+    if (k === 'hexproof' && p.card.a.r606SokHex && !p.tapped) { if (A()) return true; }          // R6-06: Sokrates: hexproof as long as it's untapped
+    if ((k === 'lifelink' || k === 'deathtouch' || k === 'haste' || k === 'flying') && tableHas(g, 'r606Bal') && isCreaturePerm(p) && r606BalKw(g, p, k)) { if (B(0)) return true; }          // R6-06: Multiclass Baldric
     if (k === 'hexproof' && p.card.a.jumpHex && g.activeTurn !== false) { if (A()) return true; }          // Avatar Kyoshi: during your turn
     if (k === 'flying' && p.card.a.jumpFly && g.activeTurn !== false) { if (A()) return true; }          // Cid: jump
     if (k === 'flying' && bfInfo(g).nocturnus && isCreaturePerm(p) && matchesFilter(p.card, 'vampire') && g.library[0] && colorsOf(g, g.library[0].card).includes('B')) { if (B(col ? fts(g, q => q.card.a.nocturnus) : 0)) return true; }          // Vampire Nocturnus
@@ -10140,9 +10157,10 @@
     if (!g.dry && g.opp && (tableHas(g, 'noPrevent') && bothSides(g).some(q => q.card.a.noPrevent))) loss = true;          // Sunspine Lynx: no damage is prevented          // Frenzied Baloth: combat damage can't be prevented (handled like life loss)
     const lm = bfInfo(g).lossMult * (g.activeTurn !== false ? (bfInfo(g).lossMine || 1) : 1); if (lm > 1) n *= lm;
     if (!loss && n > 0 && g.opp && g.opp.protFrom === g) n = 0;          // Eon Frolicker: protection from that player (damage from their sources is prevented)
+    if (!loss && n > 0) { if (g.r606Tri === turnSeq(g)) n *= 3; if (!g.opp) n *= Math.pow(2, r606Cnt(g, 'r606Gis')); if (!g.dry && r606NoPrev(g)) { loss = true; r606NPm = true; } }          // R6-06: Isengard Unleashed (triple, can't be prevented), Banefire X>=5; Gisela doubles a goldfish's damage
     const podOne = g._podOne; g._podOne = false;          // POD-TARGET: one chosen seat (faceSeat / atSeat), read once so a trigger inside the hit is table-wide again
     g._lostEach = null; if (g.opp) { if (isPod(g) && !combat && !podOne) { let top = 0; g._lostEach = []; podAlive(g).forEach(o => { const k = shieldPlayer(o, n, loss); g._lostEach.push(k); o.life -= k; if (!loss) dropletHit(o, k); top = Math.max(top, k); }); n = top; } else { n = shieldPlayer(g.opp, n, loss, combat); g.opp.life -= n; if (!loss) dropletHit(g.opp, n); } }          // The One Ring, Teferi's Protection, Glacial Chasm, Angel's Grace
-    g.oppLostTurn = (g.oppLostTurn || 0) + n; g.damage += n;
+    r606NPm = false; g.oppLostTurn = (g.oppLostTurn || 0) + n; g.damage += n;
     return n;
   }          // Bloodletter of Aclazotz, Fiery Emancipation
   // POD-TARGET (CR 115.1, 601.2c): "any target", "target player", "target opponent" names ONE player, not every opponent. faceSeat picks it in a pod:
@@ -10653,7 +10671,7 @@
           const L = lockRec ? null : tgtLock(g, f);
           if (L && !(L.t && lockLegal(g, L.t, f))) { ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); break; }          // CR 608.2b
           let t; g._flierOnly = !!f.flier; try { t = L ? L.t : g.opp && burnPick(g, n + plusBonus(g, source && source.card ? source : g.lastCast), true, source); } finally { g._flierOnly = false; }          // R4-01: "target creature with flying" (Sharpshooter Elf, Sunset Strikemaster, Arashi): f.flier
-          if (f.orPw && !L && !lockRec && g.opp) { const pw = g.opp.battlefield.filter(q => q.card.a.isPlaneswalker && targetable(g.opp, q)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (pw && (!t || threat(g.opp, g, pw) > threat(g.opp, g, t))) { pw.loyalty = Math.max(0, (pw.loyalty || 0) - n); touch(g.opp); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${pw.card.name} (loyalty ${pw.loyalty})`, source }); if (pw.loyalty <= 0) { leavePerm(g.opp, pw, ev, f.exileDies ? 'exile' : undefined); flushLeaves(g.opp, ev); } break; } }          // T-139: a planeswalker as the target (Chandra, Awakened Inferno -X)
+          if (f.orPw && !L && !lockRec && g.opp) { const pw = g.opp.battlefield.filter(q => q.card.a.isPlaneswalker && targetable(g.opp, q)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (pw && (!t || threat(g.opp, g, pw) > threat(g.opp, g, t))) { n = r606Walker(g.opp, pw, n, g, source && source.card ? source : g.lastCast || { card: { name: 'a spell', a: {} } }, ev); pw.loyalty = Math.max(0, (pw.loyalty || 0) - n); touch(g.opp); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${pw.card.name} (loyalty ${pw.loyalty})`, source }); if (pw.loyalty <= 0) { leavePerm(g.opp, pw, ev, f.exileDies ? 'exile' : undefined); flushLeaves(g.opp, ev); } break; } }          // T-139: a planeswalker as the target (Chandra, Awakened Inferno -X)
           if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
           if (t) against(g, t, () => { if (f.exileDies) t.exileDies = turnSeq(g); const ex = f.excessTreasure ? Math.max(0, n - Math.max(1, toughnessOf(g.opp, t))) : 0; burnHit(g, t, n, f.bySubject && subject && subject.card ? subject : source, ev); if (ex > 0 && !g.battlefield.includes(t)) { createTokens(g, { type: 'token', n: ex, tapped: true, creature: false, artifact: true, name: 'Treasure' }, ex, ev, source); ev.push({ type: 'note', text: `${ex} excess damage: ${ex} tapped Treasure token${ex === 1 ? '' : 's'}`, source }); } }); break; }
         case 'removal': if (f.mainOnly && g.activeTurn === false) break;          // Return to Dust: the second exile only when cast during your main phase
@@ -10765,6 +10783,16 @@
           if (!askUse(g, 'copy', `${nm}have the opponent draw a card to copy ${sp.card.name}?`, source)) break;
           draw(g.opp, 1, ev); ev.push({ type: 'note', text: `${nm}the opponent draws a card: ${sp.card.name} is copied`, source }); g._alaniaCopying = true; try { copyAnySpell(g, sp, ev, 1, false, source); } finally { g._alaniaCopying = false; } break; }
         case 'preventToYou': g.dmgShield = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : (g.lastCast ? g.lastCast.card.name + ': ' : '')}all damage that would be dealt to you is prevented this turn`, source }); break;          // T-145 batch 4: Riot Control
+        case 'r606Isen': { g.r606Tri = turnSeq(g); g.r606NP = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : g.lastCast ? g.lastCast.card.name : 'The spell'}: damage can't be prevented this turn; your sources deal triple damage to opponents and their permanents`, source }); break; }          // R6-06: Isengard Unleashed
+        case 'r606Sok': {
+          if (lockRec) break;
+          const pool = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(g, q) && !q.card.a.defender), pw = q => Math.max(0, powerOf(g, q));
+          let t = pool.slice().sort((x, y) => pw(y) - pw(x))[0] || null;
+          if (t && pool.length > 1 && g.ask && !g.dry) t = decide(g, { kind: 'target', what: 'r606Sok', options: pool.slice(), def: t, source }) || t;
+          if (t) { t.r606Sok = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Sokrates'}: ${t.card.name} gains "if it would deal combat damage to a player, prevent that damage; its controller and that player each draw half that many cards"`, source }); }
+          break; }          // R6-06: Sokrates, Athenian Teacher
+        case 'r606Cf': { g.r606Cf = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Summon: Alexander'}: all damage to your creatures is prevented this turn`, source }); break; }          // R6-06: Crystal Fragments // Summon: Alexander
+        case 'r606Uni': { g.r606Uni = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Loyal Unicorn'}: all combat damage to your creatures is prevented this turn`, source }); break; }          // R6-06: Loyal Unicorn (lieutenant)
         case 'r506Come': case 'r506Haze': case 'r506Palm': case 'r506Counters': r506Spell(g, f, source, ev); break;          // R5-06: prevention shields set up by a spell
         case 'energyOr': {          // Rush of Inspiration: "discard a card at random unless you pay {E}{E}"
           if ((g.energy || 0) >= f.n) { payEnergy(g, f.n); ev.push({ type: 'note', text: `Paid ${f.n} energy: no discard`, source }); } else if (g.hand.length) discardRandom(g, 1, ev, source ? source.card.name : 'Rush of Inspiration');
@@ -23069,6 +23097,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     let n = Math.max(0, m.n);
     if (w.protColors && colorsOf(m.game || g, m.from.card).some(c => w.protColors.has(c))) n = 0;
     if (n > 0 && w.shield > 0) { const k = Math.min(w.shield, n); w.shield -= k; n -= k; }
+    n = r606Walker(d, w, n, m.game || g, m.from, ev);          // R6-06: Comeuppance's planeswalker half, Gisela, Isengard Unleashed
     w.loyalty = Math.max(0, (w.loyalty || 0) - n); m.n = n; if (n > 0) touch(d);
     ev.push({ type: 'note', text: `${m.from.card.name} deals ${n} combat damage to ${w.card.name} (${w.loyalty} loyalty left)`, source: m.from });
     if ((w.loyalty || 0) <= 0 && d.battlefield.includes(w)) leavePerm(d, w, ev, 'graveyard');
@@ -23120,10 +23149,12 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function shieldPlayer0(o, n, loss, combat) {
     if (!(n > 0)) return 0;
+    if ((!loss || r606NPm) && o.match) n = r606Dbl(o, n);          // R6-06: Gisela doubles damage to its controller's opponents (a replacement: it applies when damage can't be prevented)
     if (!loss && !o.dry) { const pa = (tableHas(o, 'pariah') ? o.battlefield.find(q => q.card.a.pariah && q.attachedTo != null) : undefined), host = pa && o.battlefield.find(q => q.iid === pa.attachedTo); if (host) { host.dmg = (host.dmg || 0) + n; if (!indestructible(o, host) && host.dmg >= toughnessOf(o, host) && !regenerates(o, host, [])) { leavePerm(o, host, []); flushLeaves(o, []); } return 0; } }          // Pariah
     if (o.lifeLock) return 0;
     if (!loss && (o.protAll || bfInfo(o).preventDmg)) return 0;
-    if (!loss && r506Ctx && !o.dry) { const k = r506Player(o, n); if (k < n) return k; }          // R5-06: Comeuppance, Obscuring Haze, Deflecting Palm (non-combat damage from damageOpp)
+    if (!loss && r506Ctx && !o.dry) { const k = r506Player(o, n); if (k < n) return k; }
+    if (!loss && r606Cnt(o, 'r606Gis')) { n = r606Half(o, n); if (n <= 0) return 0; }          // R6-06: Gisela halves damage to its controller          // R5-06: Comeuppance, Obscuring Haze, Deflecting Palm (non-combat damage from damageOpp)
     if (!loss && o.monarch && tableHas(o, 'archonMonarch') && o.battlefield.some(q => q.card.a.archonMonarch && !q.phased)) return 0;          // FAM-4 R3 Archon of Coronation: damage doesn't make the monarch lose life
     if (!loss && combat && o.inkShield != null && o.inkShield === turnSeq(o)) { if (!o.dry) createTokens(o, { type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 1, colors: ['W', 'B'], subtypes: ['Inkling'], keywords: ['flying'], artifact: false, name: 'Inkling' }, Math.min(n, 30), [], null); return 0; }          // T-145 CT34: Inkshield: each 1 combat damage prevented makes a 2/1 flying Inkling
     if (!loss && o.dmgShield != null && o.dmgShield === turnSeq(o)) return 0;
@@ -23176,6 +23207,71 @@ g.actSeq = (g.actSeq || 0) + 1;
     ev.push({ type: 'note', text: `${ms.card.name}: ${n} damage is prevented; each opponent mills ${n}`, source: ms });
     for (const o of foes) if (o) applyEffects(o, [{ type: 'mill', n }], ms, ev);
     return true;
+  }
+
+  // ---- R6-06: damage prevention part 2. One place for the damage rules that change HOW MUCH damage lands (Gisela: double / half; Isengard Unleashed: triple), prevent it (Temple Altisaur,
+  // Multiclass Baldric, Loyal Unicorn, Crystal Fragments, Comeuppance's planeswalker half) or switch prevention off (Isengard Unleashed, Banefire X>=5). Players: shieldPlayer0 / dealToOpp; creatures:
+  // hurtCreature and the combat marks (r606Creature); planeswalkers: pwCombatHit and the burn line (r606Walker). Stamps are per seat and lapse with turnSeq. ----
+  let r606NPm = false;          // dealToOpp is dealing damage that can't be prevented (so shieldPlayer0 still applies replacement effects)
+  const r606Cnt = (p, key) => { let k = 0; for (const q of p.battlefield) if (q.card.a[key] && !q.phased) k++; return k; };
+  const r606Seats = x => x.match && x.match.players ? x.match.players : x.opp ? [x, x.opp] : [x];
+  // damage can't be prevented: an Isengard Unleashed anywhere at the table this turn, or Banefire's own X>=5 resolution (g.xValue is set only while a spell resolves)
+  function r606NoPrev(sg) {
+    if (!sg) return false;
+    if (r606Seats(sg).some(p => p.r606NP != null && p.r606NP === turnSeq(p))) return true;
+    const sp = sg.lastCast; return sg.xValue != null && !!sp && !!sp.card.a.noPrevX && sg.xValue >= sp.card.a.noPrevX;
+  }
+  // Gisela: damage to an opponent (of any Gisela's controller) is doubled once per Gisela; damage to its controller is halved (rounded up prevented) once per Gisela
+  function r606Dbl(victim, n) { let k = 0; for (const p of r606Seats(victim)) if (p !== victim && !p.dead) k += r606Cnt(p, 'r606Gis'); return k ? n * Math.pow(2, k) : n; }
+  function r606Half(victim, n) { for (let k = r606Cnt(victim, 'r606Gis'); k > 0 && n > 0; k--) n = Math.floor(n / 2); return n; }
+  // Multiclass Baldric: a full party is a Cleric, a Rogue, a Warrior and a Wizard (each creature fills one role: a changeling any one)
+  function r606Party(gg) {
+    const roles = ['cleric', 'rogue', 'warrior', 'wizard'], cs = gg.battlefield.filter(q => isCreaturePerm(q) && !q.phased).map(q => roles.map(r => matchesFilter(q.card, r, permTypeLine(gg, q))));
+    const fill = (i, used) => i === roles.length || cs.some((c, ci) => !(used & (1 << ci)) && c[i] && fill(i + 1, used | (1 << ci)));
+    return cs.length >= 4 && fill(0, 0);
+  }
+  const r606BalOn = (gg, q) => gg.battlefield.some(e => e.card.a.r606Bal && e.attachedTo === q.iid && !e.phased);
+  function r606BalKw(g, p, k) {
+    if (!g.battlefield.some(e => e.card.a.r606Bal && e.attachedTo === p.iid && !e.phased)) return false;
+    const r = { lifelink: 'cleric', deathtouch: 'rogue', haste: 'warrior', flying: 'wizard' }[k]; if (!r) return false;
+    return g.battlefield.some(q => isCreaturePerm(q) && !q.phased && matchesFilter(q.card, r, permTypeLine(g, q)));
+  }
+  // Sokrates: this creature's combat damage to a player is prevented; its controller and that player each draw half that many cards, rounded down
+  function r606SokHit(g, d, m, ev) {
+    const k = Math.floor(m.n / 2); ev.push({ type: 'note', text: `${m.from.card.name}: ${m.n} combat damage to ${d.name || 'the player'} is prevented; each draws ${k} card${k === 1 ? '' : 's'} (Sokratic Dialogue)`, source: m.from });
+    if (k > 0) { draw(g, k, ev); if (!d.dry) draw(d, k, ev); }
+    m.n = 0; return true;
+  }
+  // damage to a creature (gg's q) from sg's source src: multipliers first (Isengard triple, Gisela double), then prevention (skipped when it can't be prevented)
+  function r606Creature(gg, q, n, sg, src, ev, combat, np) {
+    if (!(n > 0)) return 0;
+    const note = t => ev.push({ type: 'note', text: t, source: q });
+    if (sg && sg !== gg && sg.r606Tri === turnSeq(sg)) n *= 3;
+    if (tableHas(gg, 'r606Gis')) { const d = r606Dbl(gg, n); if (d > n) { note(`Gisela: ${q.card.name} takes double damage (${d})`); n = d; } }
+    if (np) return n;
+    if (gg.r606Cf != null && gg.r606Cf === turnSeq(gg)) { note(`Summon: Alexander: the damage to ${q.card.name} is prevented`); return 0; }
+    if (combat && gg.r606Uni != null && gg.r606Uni === turnSeq(gg)) { note(`Loyal Unicorn: the combat damage to ${q.card.name} is prevented`); return 0; }
+    if (tableHas(gg, 'r606Bal') && r606BalOn(gg, q) && r606Party(gg)) { note(`Multiclass Baldric: a full party, the damage to ${q.card.name} is prevented`); return 0; }
+    if (tableHas(gg, 'r606Alt') && matchesFilter(q.card, 'dinosaur', permTypeLine(gg, q)) && gg.battlefield.some(x => x !== q && x.card.a.r606Alt && !x.phased && isCreaturePerm(x)) && n > 1) { note(`Temple Altisaur: all but 1 of the damage to ${q.card.name} is prevented`); n = 1; }
+    if (tableHas(gg, 'r606Gis') && r606Cnt(gg, 'r606Gis')) { const h = r606Half(gg, n); if (h < n) { note(`Gisela: half the damage to ${q.card.name} is prevented`); n = h; } }
+    return n;
+  }
+  // damage to a planeswalker w (of o) from sg's source src: Gisela, Isengard triple, Comeuppance's shield (sources o doesn't control: a creature takes it back, a noncreature source's controller)
+  function r606Walker(o, w, n, sg, src, ev) {
+    if (!(n > 0)) return 0;
+    if (sg && sg !== o && sg.r606Tri === turnSeq(sg)) n *= 3;
+    if (tableHas(o, 'r606Gis')) n = r606Dbl(o, n);
+    if (r606NoPrev(sg)) return n;
+    const bag = o.r506;
+    if (bag && bag.come === turnSeq(o) && sg !== o && src) {
+      const sp = bag.comeSrc || null, nm = sp && sp.card ? sp.card.name + ': ' : '';
+      ev.push({ type: 'note', text: `${nm}${n} damage to ${w.card.name} is prevented and dealt to ${src.card && isCreaturePerm(src) ? src.card.name : 'its controller'}`, source: sp });
+      if (src.card && isCreaturePerm(src) && sg.battlefield.includes(src)) { const prev = r506Ctx; try { hurtCreature(sg, src, n, o, sp || { iid: -1, card: w.card }, ev); } finally { r506Ctx = prev; } }
+      else if (sg && sg !== o) { const prevO = o.opp, was = r506Ctx; o.opp = sg; try { damageOpp(o, n, ev, sp, true); } finally { o.opp = prevO; r506Ctx = was; } }
+      return 0;
+    }
+    if (tableHas(o, 'r606Gis')) n = r606Half(o, n);
+    return n;
   }
   // Angelic Arbiter on another player's side: on your turn, a spell or an attack, not both
   const arbiterOn = g => g.activeTurn !== false && !!g.opp && otherPlayers(g).some(o => bfInfo(o).arbiter);
@@ -23447,6 +23543,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       }
       for (let mi = marks.length - 1; mi > 0; mi--) { const m = marks[mi]; if (m.to === 'player' || m.to === 'pw') continue; const pm = marks.findIndex((x, xi) => xi < mi && x.to === m.to && x.from === m.from && x.game === m.game); if (pm >= 0) { marks[pm].n += m.n; marks.splice(mi, 1); } }          // review 325: one source's damage to one creature is ONE damage event (the lethal part and the overflow were two marks: a shield counter prevented only the first)
       for (const m of marks) {
+        if (m.to === 'player' && m.n > 0 && m.from.r606Sok != null && m.from.r606Sok === turnSeq(g) && !r606NoPrev(g) && r606SokHit(g, d, m, ev)) continue;          // R6-06: Sokrates: the damage is prevented, both draw half
         if (m.to === 'pw') pwCombatHit(g, d, m, ev);          // R4-05
         else if (m.to === 'player') {
           if (hasKw(g, m.from, 'infect')) psn += m.n; else dmg += m.n;          // infect: poison counters instead of life
@@ -23456,6 +23553,7 @@ g.actSeq = (g.actSeq || 0) + 1;
           if (m.from.card.commander && !(d.protAll || d.lifeLock || bfInfo(d).preventDmg)) { const ck = isPod(g) ? m.from.iid + '>' + d.pid : m.from.iid; g.cmdrDamage[ck] = (g.cmdrDamage[ck] || 0) + m.n; }          // prevented damage is not commander damage
         } else if (m.to.protColors && colorsOf(m.game, m.from.card).some(c => m.to.protColors.has(c))) { /* protection from that color: the damage is prevented */ }
         else if (m.to.card.a.polukranos && (m.to.counters || 0) > 0) { m.to.counters = Math.max(0, m.to.counters - m.n); }          // Polukranos: counters instead of damage
+        else if (m.n > 0 && (m.n = r606Creature(m.game === g ? d : g, m.to, m.n, m.from && m.from.card ? m.game : g, m.from, ev, true, r606NoPrev(m.game))) <= 0) { /* R6-06: prevented (Loyal Unicorn, Crystal Fragments, Temple Altisaur, Multiclass Baldric, Gisela) */ }
         else { if (!g.dry && m.n > 0) m.n *= twinMult(g) * ownMult(m.game || g); if (m.to.shield > 0 && m.n > 0) { const k = Math.min(m.to.shield, m.n); m.to.shield -= k; m.n -= k; } /* Eiganjo Castle: the next damage is prevented */ if (m.n > 0 && !g.dry && shieldHit(g, m.to, ev, 'damage')) m.n = 0; /* review 325 + GAPS8: a shield counter PREVENTS the damage (no lifelink, no damage trigger) */ m.to.dmg = (m.to.dmg || 0) + m.n; if (m.n > 0 && m.to.animated && m.to.animated.loyaltyDmg) m.to.loyalty = Math.max(0, (m.to.loyalty || 0) - m.n); if (m.n > 0 && !g.dry) markDmg(g, m.to, m.from); if (m.n > 0 && !g.dry) { const tg = m.game === g ? g.opp : g; if (tg && m.to.card.a.bodyKnow) draw(tg, m.n, ev); if (tg) dealtDamageHooks(tg, m.to, m.n, ev, undefined, undefined, true); } /* Body of Knowledge, Stuffy Doll, Wrathful Red Dragon */ if (m.n > 0 && deathtouch(m.game, m.from)) m.to.dt = true; /* review 325: damage absorbed by a shield is no deathtouch damage */ if (m.to.card.a.taunter && !g.dry && m.n > 0) { const own = m.game === g ? d : g; ev.push({ type: 'note', text: `${m.to.card.name} is dealt ${m.n} damage and deals that much to its opponent`, source: m.to }); damageOpp(own, m.n, ev, m.to, true); } }          // Brash Taunter
         if (hasKw(m.game, m.from, 'lifelink')) { if (m.game === g) ll += m.n; else llD += m.n; }
       }
@@ -24606,10 +24704,12 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (sg && src && src.card && !sg.dry) n *= infernoMult(sg, src);          // Collective Inferno
     if (!gg.dry) n *= twinMult(gg) * (sg ? ownMult(sg) : 1);          // Dictate of the Twin Gods, Angrath's Marauders          // Lightning, Army of One: stagger doubles damage to their permanents too
     if (sg && !sg.dry && n > 0 && srcColors(sg, src).includes('R')) sg.redNc = { turn: turnSeq(sg), n: (sg.redNc && sg.redNc.turn === turnSeq(sg) ? sg.redNc.n : 0) + n };          // Temple of Power: noncombat damage dealt by a red source you control
-    if (q.protColors && colorsOf(sg, src.card).some(c => q.protColors.has(c))) return;
-    if (!gg.dry) { n = r506Creature(gg, q, n, sg, src, ev); if (n <= 0) return; }          // R5-06: Mutational Advantage, Phyrexian Vindicator, Guardian Naga, Obscuring Haze
-    if (q.shield > 0) { const k = Math.min(q.shield, n); q.shield -= k; n -= k; if (n <= 0) return; }          // Eiganjo Castle: the next damage is prevented
-    if (!gg.dry && shieldHit(gg, q, ev, 'damage')) return;          // GAPS8: a shield counter takes the damage instead
+    const r606np = r606NoPrev(sg);          // R6-06: Isengard Unleashed / Banefire X>=5: nothing below that PREVENTS damage applies
+    if (q.protColors && !r606np && colorsOf(sg, src.card).some(c => q.protColors.has(c))) return;
+    if (!gg.dry && !r606np) { n = r506Creature(gg, q, n, sg, src, ev); if (n <= 0) return; }
+    n = r606Creature(gg, q, n, sg, src, ev, false, r606np); if (n <= 0) return;          // R6-06: Gisela, Temple Altisaur, Multiclass Baldric, Isengard (triple), Crystal Fragments, Comeuppance          // R5-06: Mutational Advantage, Phyrexian Vindicator, Guardian Naga, Obscuring Haze
+    if (q.shield > 0 && !r606np) { const k = Math.min(q.shield, n); q.shield -= k; n -= k; if (n <= 0) return; }          // Eiganjo Castle: the next damage is prevented
+    if (!gg.dry && !r606np && shieldHit(gg, q, ev, 'damage')) return;          // GAPS8: a shield counter takes the damage instead
     if (q.card.a.polukranos && (q.counters || 0) > 0) { q.counters = Math.max(0, q.counters - n); if (toughnessOf(gg, q) <= 0) { leavePerm(gg, q, ev); flushLeaves(gg, ev); } return; }
     if (n > 0 && !gg.dry) markDmg(gg, q, src);
     if (n > 0 && src && src.card && src.card.a.r404Hid && sg) r404HidHit(sg, src, n, 0, null, ev);          // R4-04: a Vessel's noncombat damage to a creature (fight, bite)
@@ -24805,6 +24905,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function uncounterable(g, inst) {
     const a = inst.card.a;
     if (a.uncounterable || inst.noCounter) return true;
+    if (a.noPrevX && a.cost.x && xOfInst(inst) >= a.noPrevX) return true;          // R6-06: Banefire: X >= 5 can't be countered
     if (g.vosSeq === turnSeq(g)) return true;          // Veil of Summer: spells you control can't be countered this turn
     if (g.noCounterCreat === g.turn && a.isCreature) return true;          // T-139: Domri, Anarch of Bolas +1
     for (const k of bfInfo(g).noCounter || []) if (k === 'spells' || (k === 'instant and sorcery spells' && a.isInstantSorcery) || (k === 'creature spells' && a.isCreature) || (k === 'green spells' && (inst.card.colors || []).includes('G'))) return true;
@@ -25912,6 +26013,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function hyperAtLeast(N, K, n, k) { let p = 0; for (let i = k; i <= Math.min(n, K); i++) p += hyperPmf(N, K, n, i); return Math.min(1, p); }
 
   const api = {
+    r606Walker, uncounterable,          // R6-06: damage to a planeswalker, can't-be-countered (the tests call them directly)
     hurtCreature,          // R5-06: the prevention hook's tests deal damage to a creature directly
     lifeLostNow, lifeLostGame, oppsWhoLost, chooseAmount,          // T-145 CT35: shared life-loss and "any amount" helpers
     DUNGEONS, ventureDungeon, parseEffects, analyze, attackedBy, attackedYouLast, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
