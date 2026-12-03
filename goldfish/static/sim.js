@@ -4551,6 +4551,7 @@
       if (/^when ~ enters, you may return target tapped creature an opponent controls to its owner's hand\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bounce', what: 'creature', tapped: true }], text: raw }); rec.status = 'ok'; continue; }          // ENG-RESP1: Harbinger of the Tides
       if (/^when ~ enters, exile another target permanent you control\. return it to the battlefield/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'flicker' }], text: raw }); rec.status = 'ok'; continue; }
       if (/^you may activate loyalty abilities of ~ on any player's turn/i.test(line)) { a.masterTime = true; rec.status = 'ok'; continue; }                                         // Teferi, Master of Time
+      if (/^as long as ~ entered this turn, you may activate (?:her|his|its|their) loyalty abilities any time you could cast an instant\.?$/i.test(line)) { a.emperor = true; rec.status = 'ok'; continue; }          // TEACH-356: The Wandering Emperor
       if (/^\{4\}, \{t\}: for each planeswalker you control, you may activate one of its loyalty abilities once this turn/i.test(line)) { a.chainVeil = true; rec.status = 'ok'; continue; }   // The Chain Veil
       if ((m = line.match(/^\{(\d+)\}, \{t\}: proliferate( twice)?/i))) { a.proliferateAb = { cost: +m[1], n: m[2] ? 2 : 1 }; rec.status = 'ok'; continue; }                           // Contagion Engine, Karn's Bastion
       if (/^whenever ~ becomes tapped, it deals 1 damage to you/i.test(line)) { a.tapPain = 1; rec.status = 'ok'; continue; }                                                         // City of Brass
@@ -8475,6 +8476,7 @@
     const a = inst.card.a;
     const perm = { iid: inst.iid, inst, card: inst.card, tapped: false, sick: false, produce: (a.fetchSpec || a.coffers || a.nykthos) ? null : a.produce, sacMana: a.sacMana && !a.veinCC, asLand: a.isLand, enteredTurn: g.turn, counters: 0, loyalty: Math.floor(a.loyalty * (a.isPlaneswalker ? counterMult(g) : 1) / (a.isPlaneswalker && !g.dry && g.opp && othersHave(g, 'vorinHalf') ? 2 : 1)), token: !!inst.card.isToken || !!o.token };          // o.token: a token copy of a card
     if (a.tendo) perm.charge = 1;
+    if (a.emperor) perm.enterKey = (g.inWindow || g.inResponse || g.inRespond || g.activeTurn === false) && g.opp ? turnKey(g.opp) : null;          // TEACH-356: entered on another player's turn (flash): her loyalty abilities work at instant speed during that turn only
     if (o.asMdfcLand) { perm.asLand = true; perm.produce = { colors: a.mdfcProduce, amount: 1 }; perm.tapped = a.mdfcTapped; perm.mdfc = true; }
     if (a.dualFaceLand && !o.asMdfcLand && perm.produce) {          // deckverify-0: Brightclimb // Grimclimb Pathway: the face played makes ONE colour (the autopilot takes the colour its lands make fewer of; a person chooses)
       const [c1, c2] = a.dualFaceLand, have = {}; for (const q of g.battlefield) if (q.asLand && q.produce) q.produce.colors.forEach(c => { have[c] = (have[c] || 0) + 1; });
@@ -17363,6 +17365,7 @@
     if (g.opp) {                                               // mirror match: interaction needs something to hit, and counterspells wait for the other player's spells
       if (a.counter && !a.spellFx.some(f => f.type === 'removal')) return -1;
       if (a.stackOnly && !g.inWindow) return -1;          // Redirect Lightning: only in answer to a spell
+      if (a.emperor && !g.inWindow && !g.dry && pol(g, 'instantTiming') !== 'off') return -1;          // TEACH-356: The Wandering Emperor waits for the other player's turn (flash)
       if (!g.inWindow && !g.dry && pol(g, 'instantTiming') === 'hold' && isInstantInteraction(c.card)) return -1;     // the Policy lab: keep it for the other player's turn
       const fxs = a.spellFx.filter(f => f.type === 'removal' || f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'edict' || f.type === 'divideDamage');
       if (fxs.length && a.isInstantSorcery) {
@@ -19368,8 +19371,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   // Without another player (a goldfish game) Teferi gets his second activation on your own turn instead, as before.
   const otherTurn = (g, active) => !!(active && active !== g);
   const turnKey = active => active.pid + ':' + active.turn;
+  // TEACH-356: may p (a planeswalker of g) activate loyalty abilities on the active player's turn right now? Teferi, Master of Time / the emblem, or The Wandering Emperor on the turn she was flashed in
+  const otherTurnPw = (g, p, active) => !!(p.card.a.masterTime || g.pwAnyTurn || (p.card.a.emperor && active && active !== g && p.enterKey === turnKey(active)));
   function loyaltyAllowed(g, p, active) {
     const oath = g.battlefield.filter(q => q.card.a.oath).length;
+    if (otherTurn(g, active) && p.card.a.emperor) return p.enterKey === turnKey(active) ? 1 + oath : 0;          // TEACH-356: The Wandering Emperor, the turn she came in
     if (otherTurn(g, active)) return p.card.a.masterTime || g.pwAnyTurn ? 1 + oath : 0;          // Teferi, Master of Time / the Temporal Archmage emblem (NL-ST)
     return 1 + oath + (g.pwBonusTurn === g.turn ? 1 : 0) + (p.card.a.masterTime && !g.opp ? 1 : 0);
   }
@@ -19421,6 +19427,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (ab.fx.some(f => f.type === 'restartGame') && !restartWorth(g, p)) continue;          // Karn Liberated -14
 
       let v = fxValue(g, ab.fx) + c * (+pol(g, 'pwLoyalty') || 0);
+      if (p.card.a.emperor && g.opp) for (const f of ab.fx) if (f.type === 'removal') v += pickRemovalTarget(g, f) ? 6 : -6;          // TEACH-356: The Wandering Emperor -2 is worth it only with a tapped creature to exile
       if (ab.fx.some(f => f.type === 'pwAnimate')) v += p.enteredTurn !== g.turn && !g.combatDone ? ab.fx[0].p * 0.9 : 0;          // Gideon, Ally of Zendikar: only a Gideon that was here at the start of the turn attacks (he cannot be hurt: damage to him is prevented)
       if (ab.fx.some(f => f.type === 'restartGame')) v += 1000;          // Karn Liberated -14 (only reached when restartWorth)
       if (ab.fx.some(f => f.n === 'GYCREATURES') && g.graveyard.filter(i => i.card.a.isCreature).length >= oppLifeLeft(g)) v += 1000;         // Grist's -5 as the finisher
@@ -22945,10 +22952,11 @@ g.actSeq = (g.actSeq || 0) + 1;
         const fxs = a.spellFx.filter(INTERACT_FX);
         const drawish = step === 'end' && !fxs.length && a.isInstantSorcery && a.spellFx.some(f => f.type === 'draw');
         const flashHold = step === 'end' && a.isCreature && (a.flashBlink || a.abilityCounterEtb);          // ENG-RESP1: the held flash creature comes down at the other player's end step
-        if (!fxs.length && !drawish && !flashHold) continue;
+        const emp = a.emperor && (step === 'end' || (step === 'combat' && me.opp.battlefield.some(q => q.tapped && isCreaturePerm(q) && targetable(me.opp, q))));          // TEACH-356: The Wandering Emperor: flash her in as they attack (-2 exiles an attacker), else at their end step
+        if (!fxs.length && !drawish && !flashHold && !emp) continue;
         if (!canPay(effectiveCost(me, c), units)) continue;
         if (fxs.length && !interactionHit(me, fxs)) continue;
-        const sc = (fxs.length ? 20 : 0) + a.castMv + (flashHold ? 1 : 0);                                                        // interaction first, then the most mana it can use
+        const sc = (fxs.length ? 20 : 0) + a.castMv + (flashHold ? 1 : 0) + (emp ? (step === 'combat' ? 20 : 2) : 0);                                                        // interaction first, then the most mana it can use
         if (sc > bs) { bs = sc; best = c; }
       }
     return best;
@@ -22977,9 +22985,9 @@ g.actSeq = (g.actSeq || 0) + 1;
       cast++;
     }
     // Teferi, Master of Time: a loyalty ability on the other player's turn too (the autopilot uses it at their end step; a person chooses it on the page)
-    if (step === 'end' && !matchOver(me)) for (const p of me.battlefield.slice()) if ((p.card.a.masterTime || me.pwAnyTurn) && p.card.a.isPlaneswalker) {
+    if (!matchOver(me)) for (const p of me.battlefield.slice()) if (p.card.a.isPlaneswalker && otherTurnPw(me, p, me.opp) && (step === 'end' || p.card.a.emperor)) {          // TEACH-356: the Emperor acts at once, at any step of their turn
       const st = loyaltyState(me, p, me.opp);
-      if (!st.why && st.auto && respondGate(me, `End of the other player's turn: ${p.card.name} may activate a loyalty ability`, p, null)(`${p.card.name}: ${st.auto.text}`)) { ev.push({ type: 'note', text: `On the other player's turn (end step): ${p.card.name} activates a loyalty ability`, source: p }); activateLoyalty(me, p, st.auto, ev, undefined, me.opp); }
+      if (!st.why && st.auto && respondGate(me, `End of the other player's turn: ${p.card.name} may activate a loyalty ability`, p, null)(`${p.card.name}: ${st.auto.text}`)) { ev.push({ type: 'note', text: `On the other player's turn (${step === 'end' ? 'end step' : step === 'combat' ? 'attackers declared' : step}): ${p.card.name} activates a loyalty ability`, source: p }); if (p.card.a.emperor) acting(me, () => activateLoyalty(me, p, st.auto, ev, undefined, me.opp)); else activateLoyalty(me, p, st.auto, ev, undefined, me.opp); }          // TEACH-356: the Emperor's ability resolves now, before combat damage
     }
     return cast;
   }
@@ -24840,7 +24848,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     comparePolicies, tribeOf, labChoices, LAB_CHOICES, pol, crackFetch, matchMonteCarlo, comparePoliciesPart, comparePoliciesMerge, matchMonteCarloPart, matchMonteCarloMerge, matchLog, linkMatch, matchOver, chooseBlocks,
     chooseAttackers, duel, canBlock, mustAttack, mustAttackNow, needBlockers, goadAvoid, checkKill, flushLeaves, touch, sacrificeFoods, addCounters, temptRing, ringBearer, RING_TEXT, decide,
     payEnergy, tutorOptions, removalTargets, counterTarget, discardValue, maxHandSize, cleanupDiscard, newPod, podTurn, podTurnPre, podTurnPost, previewAttack, beginCombatOnly,
-    postCombatTriggers, painNotes, chosenOf, COLOR_NAME, chosenFor, deckTribes, cardForTribe, instantSpeedFor, chainVeilState, useChainVeil, loyaltyState, useLoyalty, autoLoyalty, activateLoyalty, landcycleCard, transmuteCard, cycleLands, transmuteTargets, faceChoice, castBackFace, canCastBack, backFaceCost, faceCards,
+    otherTurnPw, postCombatTriggers, painNotes, chosenOf, COLOR_NAME, chosenFor, deckTribes, cardForTribe, instantSpeedFor, chainVeilState, useChainVeil, loyaltyState, useLoyalty, autoLoyalty, activateLoyalty, landcycleCard, transmuteCard, cycleLands, transmuteTargets, faceChoice, castBackFace, canCastBack, backFaceCost, faceCards,
     dealOpening, keepOpening, mullCost, podFocus, podAlive, podMonteCarlo, podMonteCarloPart, podMonteCarloMerge, podLog, turnSummary, eliminate, canAttack,
     snapStart, snapStop, snapOf, snapView, parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, ABIL_STATS, instantPick, priorityRound, yardCastable, canDisturb, castDisturb, disturbWhy, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
   };
