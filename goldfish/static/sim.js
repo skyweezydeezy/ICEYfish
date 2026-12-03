@@ -2311,7 +2311,8 @@
         if (/^land creatures you control have vigilance\.?$/i.test(line)) { a.statics.landVigil = true; rec.status = 'ok'; continue; }          // Aang, Destined Savior
         if (/^nontoken artifacts you control are lands in addition to their other types\.?$/i.test(line)) { a.statics.artifactLands = true; rec.status = 'ok'; continue; }          // T-103: Toph, the First Metalbender: they can be earthbended and landfall sees them enter (landLike); they do not gain {T}: Add
         if (/^whenever a land you control enters, you get an experience counter\.?$/i.test(line)) { a.triggers.push({ kinds: ['landfall'], fx: [{ type: 'experience' }], text: raw }); rec.status = 'ok'; continue; }          // Toph, Earthbending Master
-        if (/^choose target spell or ability with one or more targets\. roll a d20 and add the greatest power among creatures you control\.?$/i.test(line) || /^(?:1—14|15\+) \| you may choose new targets for that spell or ability\./i.test(line)) { OPP(); continue; }          // Wyll's Reversal: an opponent's spell or ability
+        if (/^choose target spell or ability with one or more targets\. roll a d20 and add the greatest power among creatures you control\.?$/i.test(line)) { a.spellFx.push({ type: 'wyllReversal' }); a.stackOnly = true; a.wyll = true; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // R4-07: Wyll's Reversal (a spell on the stack; an ability with targets is not modelled)
+        if (/^(?:1—14|15\+) \| you may choose new targets for that spell or ability\./i.test(line)) { rec.status = 'ok'; continue; }          // Wyll's Reversal: an opponent's spell or ability
         if ((bm = line.match(/^at the beginning of your next upkeep, pay ((?:\{[^}]+\})+)\. if you don't, you lose the game\.?$/i)) && !/counter target/i.test(text)) { a.spellFx.push({ type: 'pactDue', cost: parseCost(bm[1]) }); rec.status = 'ok'; continue; }          // Summoner's Pact
         if (/^whenever you discard one or more cards, ~ deals that much damage to each opponent\.?$/i.test(line)) { a.artillerist = true; rec.status = 'ok'; continue; }          // Magmakin Artillerist
         if (/^when you cycle ~, it deals 1 damage to each opponent\.?$/i.test(line)) { const cm = text.match(/^cycling ((?:\{[^}]+\})+)/im); if (cm) { a.selfCycle = { cost: parseCost(cm[1]), dmg: 1 }; rec.status = 'ok'; continue; } }
@@ -3732,7 +3733,12 @@
         if (/^\+ \{1\} — change the target of target spell or ability with a single target/i.test(line)) { a.spellFx.push({ type: 'redirectSpell', favor: true }); a.favorRedirect = true; OPP(); continue; }          // Return the Favor: the second mode, a spell with a single target (abilities are not on the stack)
         if (/^when ~(?: of ~)? enters, look at the top four cards of your library\. you may reveal a creature card from among them and put it into your hand/i.test(line)) { T3(['etb'], [{ type: 'lookFilter', look: 4, spec: 'creature' }]); continue; }          // Growing Rites of Itlimoc
         if (/^if you would draw a card except the first one you draw in each of your draw steps, draw two cards instead/i.test(line)) { a.statics.drawDouble = 1; rec.status = 'ok'; continue; }          // Teferi's Ageless Insight
-        if (/^when ~ enters, you may change the target of target instant or sorcery spell with a single target to ~/i.test(line)) { a.redirectSelf = true; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'redirectToSelf' }], text: raw }); OPP(); continue; }          // Hydroelectric Specimen (the spell on the stack: pendingSpell)
+        if (/^when ~ enters, you may change the target of target instant or sorcery spell with a single target to ~/i.test(line)) { a.redirectSelf = true; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'redirectToSelf' }], text: raw }); rec.status = 'ok'; continue; }          // R4-07: verified in every mode (tests/engine/r4-07)          // Hydroelectric Specimen (the spell on the stack: pendingSpell)
+        if (/^as ~ enters, secretly choose an opponent\.?$/i.test(line)) { a.emissary = true; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'emissaryChoose' }], text: raw }); rec.status = 'ok'; continue; }          // R4-07: Emissary of Grudges (the choice is stored as the pid of the player)
+        if (/^reveal the player you chose: choose new targets for target spell or ability if it's controlled by the chosen player and if it targets you or a permanent you control\. activate only once\.?$/i.test(line)) { a.emissary = true; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // R4-07: a person's menu (abilityList) and the autopilot (r407Pick); spells only
+        if (/^split second \(/i.test(line) && /exchange control of target noncreature spell and target creature/i.test(text)) { rec.status = 'ok'; continue; }          // R4-07: Sudden Substitution (split second is set by its effect line below)
+        if (/^exchange control of target noncreature spell and target creature\. then the spell's controller may choose new targets for it\.?$/i.test(line)) { a.spellFx.push({ type: 'suddenSub' }); a.stackOnly = true; a.splitSecondSpell = true; rec.status = 'ok'; continue; }
+        if (/^when ~ enters, if you cast (?:it|~) from your hand, choose target spell or ability that targets only a single permanent or player\. copy that spell or ability for each other permanent or player the spell or ability could target\. each copy targets a different one of those permanents and players\.?$/i.test(line)) { a.performer = true; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'performerCopy' }], cond: { kind: 'wasCast' }, text: raw }); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // R4-07: Radiant Performer (permanent targets; a spell, not an ability)
         if ((mz = line.match(/^((?:\{[^}]+\})+), \{t\}: distribute two \+1\/\+1 counters among one or two target creatures you control/i))) { a.activated.push({ cost: parseCost(mz[1]), tap: true, fx: [{ type: 'distribute', n: 2, max: 2, keywords: [] }], text: raw }); rec.status = 'ok'; continue; }          // The Earth Crystal
         if (/^when the twelfth hour counter is put on ~, shuffle your hand and graveyard into your library, then draw seven cards\. exile ~/i.test(line)) { a.midnight = true; rec.status = 'ok'; continue; }          // Midnight Clock
         if (/^when ~ enters, copy target instant or sorcery spell\. you may choose new targets for the copy/i.test(line)) { a.respondCopy = { creature: true }; T3(['etb'], [{ type: 'copyRespond' }]); continue; }          // Dualcaster Mage: flashed in when you cast an instant or sorcery worth copying
@@ -11187,6 +11193,42 @@
           if (g.ask && !askUse(g, `Change the target of ${ps.inst.card.name} to ${source.card.name}`, source.card.name, source, source)) break;
           ps.lock.map.set(L[0], Object.assign({}, L[1], { t: source, face: false })); ev.push({ type: 'note', text: `${source.card.name}: ${ps.inst.card.name} now targets it`, source }); break;
         }
+        case 'emissaryChoose': { if (!source) break; const os = otherPlayers(g); if (!os.length) break; const o = oppChoose(g, os, source); source.chosenPid = o ? o.pid : null; ev.push({ type: 'note', text: `${source.card.name}: an opponent is chosen in secret`, source }); break; }          // R4-07
+        case 'wyllReversal': {          // R4-07: Wyll's Reversal: a d20 plus your greatest power: choose new targets; 15 or more also copies it (new targets for the copy)
+          const ps = r407Pending(g); if (!ps || !r407Locks(ps).length) { ev.push({ type: 'note', text: `${source ? source.card.name : "Wyll's Reversal"}: no spell with a target`, source }); break; }
+          const roll = rollDice(g, 20, 1, ev, source, true), pw = Math.max(0, ...g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).map(q => powerOf(g, q))), tot = roll + pw;
+          ev.push({ type: 'note', text: `Wyll's Reversal: rolled a d20: ${roll}, plus ${pw} power: ${tot}`, source });
+          r407Retarget(g, ps, ev, source, true);
+          if (tot >= 15) {
+            ev.push({ type: 'note', text: `Wyll's Reversal: ${tot} is 15 or more, so ${ps.inst.card.name} is copied`, source });
+            const es = r407Locks(ps);
+            if (es.length === 1 && ps.lock.map.size === 1) {          // one target: the copy gets its own (new) target, a different one than the spell's, a foe's by preference; a person chooses
+              const [f, L] = es[0], cands = redirectCands(g, f, L.t), foes = cands.filter(q => holderOf(g, q) !== g).sort((x, y) => threat(holderOf(g, y), g, y) - threat(holderOf(g, x), g, x)); let nt = foes[0] || L.t;
+              if (g.ask && !g.dry && cands.length) nt = decide(g, { kind: 'target', what: 'redirect', options: [L.t].concat(cands), def: nt, source }) || nt;
+              r407CopyAt(g, ps.inst, f, nt, ev);
+            } else copySpell(g, ps.inst, ev, 1);
+          }
+          break;
+        }
+        case 'suddenSub': {          // R4-07: Sudden Substitution: exchange control of target noncreature spell and target creature; the spell's new controller may choose new targets
+          const ps = r407Pending(g); if (!ps || ps.inst.card.a.isCreature) { ev.push({ type: 'note', text: `${source ? source.card.name : 'Sudden Substitution'}: no noncreature spell to exchange`, source }); break; }
+          const crs = [g].concat(otherPlayers(g)).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)))); let k = r407Fodder(g, ps, crs);
+          if (g.ask && !g.dry && crs.length) k = decide(g, { kind: 'target', what: 'swap', options: crs, def: k, source }) || k;
+          if (!k) { ev.push({ type: 'note', text: `Sudden Substitution: no creature to exchange`, source }); break; }
+          const P = holderOf(g, k), C = ps.caster;
+          if (!P || P === C) { ev.push({ type: 'note', text: `Sudden Substitution: ${k.card.name} and ${ps.inst.card.name} have the same controller, nothing is exchanged`, source }); break; }
+          handOver(P, k, C); ev.push({ type: 'note', text: `Sudden Substitution: ${k.card.name} goes to its new controller; ${P === g ? 'you take' : 'a player takes'} control of ${ps.inst.card.name}`, source });
+          r407Steal(P, ps, ev); break;
+        }
+        case 'performerCopy': {          // R4-07: Radiant Performer: a copy of the spell for each other permanent it could target, each copy aimed at a different one
+          const ps = r407Pending(g), es = r407Locks(ps);
+          if (!ps || !source) break;
+          if (es.length !== 1 || !es[0][1].t) { ev.push({ type: 'note', text: `${source.card.name}: no spell that targets only a single permanent`, source }); break; }
+          const [f, L] = es[0], cands = redirectCands(g, f, L.t); if (!cands.length) { ev.push({ type: 'note', text: `${source.card.name}: no other permanent it could target`, source }); break; }
+          ev.push({ type: 'note', text: `${source.card.name}: ${cands.length} cop${cands.length === 1 ? 'y' : 'ies'} of ${ps.inst.card.name}, one for each other permanent it could target`, source });
+          for (const c of cands) { if (g.killTurn != null || matchOver(g)) break; r407CopyAt(g, ps.inst, f, c, ev); }
+          break;
+        }
         case 'horrorChoice': {          // Hullbreaker Horror: choose up to one: return target spell you don't control to its owner's hand; or return target nonland permanent to its owner's hand
           const ps = g.pendingSpell, canSpell = !!(ps && !ps.gone && ps.caster !== g && ps.inst !== (g.lastCast || null)), big = canSpell && (ps.inst.card.commander || ps.inst.card.a.comboRole || ps.inst.card.a.castMv >= 3);
           const oppBest = g.opp && !g.dry ? g.opp.battlefield.filter(q => !q.asLand && !q.card.commander && targetable(g.opp, q)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0] : null;
@@ -17608,6 +17650,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         resolveAs(ev, `${p.card.name}: the next spell you cast this turn can't be countered.`, e => { g.mvNext = turnSeq(g); e.push({ type: 'note', text: `${p.card.name}: the next spell you cast this turn can't be countered`, source: p }); });
       });
     }
+    if (a.emissary && onBf) add('Reveal the player you chose: choose new targets for target spell or ability', '', r407EmissaryWhy(g, p), ev => { emissaryUse(g, p, ev); });          // R4-07: Emissary of Grudges (a spell on the stack; free; once)
     if (onBf && a.isLand) {          // LAND-1 (the user, 2026-12-02: "make sure that all lands ... are doing everything that they claim"): the land abilities the autopilot had its own routine for, now in a person's menu too. Each pays its cost (the land's own mana never pays a {T} cost), checks its Oracle condition, and puts its effect on the stack (resolveAs); the effect re-checks what it needs as it resolves
       const tapWhy = c => blocked || sickTap(g, p) || (() => { p.tapped = true; const r = payWhy(c); p.tapped = false; return r; })();          // review #341: an animated land that entered this turn can't use {T}
       const canTgt = q => { const h = holderOf(g, q); return !!h && !q.phased && (h === g ? !hasKw(g, q, 'shroud') && !q._sacrificing : targetable(h, q)); };          // review #341: a legal target (shroud; hexproof on another player's)
@@ -23245,6 +23288,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const c = responseCards(d, null).filter(x => !x.card.a.stackOnly).sort((x, y) => (x.card.a.castMv || 0) - (y.card.a.castMv || 0))[0];
       if (c && respondWith(d, c, ev, inst) && (pick || ps.gone)) return;
     }
+    { const r4 = r407Pick(g, d, inst, ps); if (r4) { if (r4.em) { if (pick) { pick.c = r4.em; return; } if (emissaryUse(d, r4.em, ev)) { touch(d); return; } } else if (respondWith(d, r4.c, ev, inst)) return; } }          // R4-07: Emissary of Grudges, Wyll's Reversal, Sudden Substitution, Radiant Performer
     const lethalFx = a.isInstantSorcery && a.spellFx.some(f => f.type === 'damage' && f.any && f.n >= d.life) && !(ps.lock && [...ps.lock.map.values()].some(v => v.t || v.none || (v.seat && v.seat !== d))) && !hexOn(d) && !vosHexed(d, g, inst);          // NL-AC: lethal burn at my face (not a creature, and not a no-target lock or a hexproof me; POD-TARGET: in a pod only when I am the player it targets):  at my face: Angel's Grace in response (the autopilot, like a person)
     if (lethalFx && !d.lifeLock && d.graceSeq !== turnSeq(d)) { const gr = responseCards(d, null).find(x => x.card.a.prot === 'grace'); if (gr && respondWith(d, gr, ev, inst)) return; }
     const L = ps.lock && ps.lock.map.size === 1 ? [...ps.lock.map.entries()][0] : null;
@@ -23282,6 +23326,75 @@ g.actSeq = (g.actSeq || 0) + 1;
     const out = []; if (f.type !== 'removal' && f.type !== 'bounce' && f.type !== 'burnCreature' && !(f.type === 'damage' && f.any)) return out;          // the spells that lock one target
     for (const o of (isPod(gc) ? gc.match.players : [gc, gc.opp]).filter(Boolean)) for (const p of o.battlefield) if (p !== old && !p.card.commander && redirectFits(f, p) && lockLegal(gc, p, f)) out.push(p);
     return out;
+  }
+  // ---------- R4-07: change-target cards on the spell on the stack (g.pendingSpell): Emissary of Grudges, Wyll's Reversal, Sudden Substitution, Radiant Performer ----------
+  // Built on what Redirect Lightning / Return the Favor use: ps.lock (the targets the spell locked as it was cast), redirectCands (the other legal targets), stackResponses (the autopilot's answer, and a seated person's default).
+  // A spell with an ability's targets is not modelled (abilities with targets do not wait in a response window).
+  const r407Pending = g => { const ps = g.pendingSpell; return ps && ps.inst && !ps.gone && !ps.exiled ? ps : null; };
+  const r407Locks = ps => ps && ps.lock ? [...ps.lock.map.entries()].filter(([, e]) => e && e.t) : [];          // [fx, entry] of each locked permanent target (a player's face is not re-aimed yet)
+  const r407Aimed = (g, ps) => r407Locks(ps).filter(([, e]) => holderOf(g, e.t) === g);          // the locked targets that are one of g's permanents
+  const r407Chosen = (g, em) => em.chosenPid == null ? g.opp : ([g].concat(otherPlayers(g)).find(x => x.pid === em.chosenPid) || null);
+  function r407EmissaryWhy(g, em) {          // null when Emissary of Grudges can be revealed now
+    const ps = r407Pending(g);
+    if (em.emissaryUsed) return 'activate only once';
+    if (!ps) return 'only while a spell is on the stack';
+    if (ps.caster === g || ps.caster !== r407Chosen(g, em)) return 'the spell is not controlled by the chosen player';
+    if (!r407Aimed(g, ps).length) return 'the spell does not target you or a permanent you control';
+    return null;
+  }
+  function r407Retarget(g, ps, ev, source, may) {          // "choose new targets": each locked permanent target moves to the best other legal target (the caster's own side first); a person picks (and may leave a target)
+    let n = 0;
+    for (const [f, L] of r407Locks(ps)) {
+      const cands = redirectCands(ps.caster, f, L.t); if (!cands.length) continue;
+      const mineSide = o => holderOf(ps.caster, o) === ps.caster, best = cands.slice().sort((x, y) => ((mineSide(y) ? 1 : 0) - (mineSide(x) ? 1 : 0)) || threat(holderOf(ps.caster, y), g, y) - threat(holderOf(ps.caster, x), g, x))[0];
+      let nt = best; if (g.ask && !g.dry) nt = decide(g, { kind: 'target', what: 'redirect', options: may ? [L.t].concat(cands) : cands, def: best, source }) || best;
+      if (!nt || nt === L.t) continue;
+      ps.lock.map.set(f, Object.assign({}, L, { t: nt, face: false })); n++;
+      ev.push({ type: 'note', text: `${source ? source.card.name : 'The spell'}: ${ps.inst.card.name} now targets ${nt.card.name}`, source });
+    }
+    return n;
+  }
+  function emissaryUse(g, em, ev) {          // reveal the chosen player: once, free
+    const ps = r407Pending(g); if (!ps || r407EmissaryWhy(g, em)) return false;
+    em.emissaryUsed = true; ev.push({ type: 'note', text: `${em.card.name}: reveals the chosen player and chooses new targets for ${ps.inst.card.name}`, source: em });
+    if (!r407Retarget(g, ps, ev, em)) ev.push({ type: 'note', text: `${em.card.name}: no other legal target`, source: em }); return true;
+  }
+  function r407Fodder(g, ps, crs) {          // Sudden Substitution: the creature the caster's side gives up: my cheapest one when the spell is theirs; with no spell to take, nothing sensible
+    if (ps.caster === g) return null;
+    return crs.filter(q => holderOf(g, q) === g && !q.card.commander).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0] || null;
+  }
+  function r407Steal(P, ps, ev) {          // the spell is now P's: an instant or sorcery resolves for P (new targets chosen then); a permanent spell enters under P's control. The caster's flow ends as for a countered spell
+    const inst = ps.inst, a = inst.card.a; ps.exiled = true; ps.exiledHow = 'steal'; PENDING.delete(inst); ps.lock = null;
+    ev.push({ type: 'note', text: `${P === ps.caster ? 'The caster keeps' : 'A new controller takes'} ${inst.card.name}`, source: null });
+    if (a.isInstantSorcery) applyEffects(P, a.spellFx, null, ev, null);
+    else if (a.isPermanent) { ps.stolenPerm = true; enterWithTriggers(P, inst, {}, ev); }
+  }
+  function r407CopyAt(g, inst, f, t, ev) {          // Radiant Performer: one copy of the spell aimed at t
+    ev.push({ type: 'note', text: `A copy of ${inst.card.name} targets ${t.card.name}` });
+    if (/\bInstant\b/.test(inst.card.type_line || '') && !g.dry) for (const q of (tableHas(g, 'tc2KalamaxC') ? g.battlefield.filter(x => x.card.a.tc2KalamaxC) : NONE)) addCounters(g, q, '+1/+1', 1, ev, q);
+    fireCastTriggers(g, inst, ev, true);
+    const was = LOCKS.get(g); LOCKS.set(g, { map: new Map([[f, { t }]]), taken: new Set() });
+    try { applyEffects(g, [f], null, ev, null); } finally { if (was) LOCKS.set(g, was); else LOCKS.delete(g); }
+  }
+  function r407Pick(g, d, inst, ps) {          // the autopilot's answer (and a seated person's default) from the change-target cards: { em } an Emissary to reveal, or { c } a card to cast
+    if (d.dead || g.dry) return null;
+    const aimed = r407Aimed(d, ps), rcs = responseCards(d, null), a = inst.card.a;
+    const em = d.battlefield.find(q => q.card.a.emissary && !r407EmissaryWhy(d, q));
+    if (em && aimed.some(([f, L]) => threat(d, g, L.t) >= 3 && redirectCands(ps.caster, f, L.t).some(q => holderOf(ps.caster, q) === ps.caster))) return { em };          // free: aimed at something of mine that matters, and a thing of theirs to take it
+    const wy = rcs.find(x => x.card.a.wyll);
+    if (wy && aimed.some(([f, L]) => threat(d, g, L.t) >= 3 && redirectCands(ps.caster, f, L.t).some(q => holderOf(ps.caster, q) === ps.caster))) return { c: wy };
+    const ss = rcs.find(x => x.card.a.spellFx.some(f => f.type === 'suddenSub'));
+    if (ss && !a.isCreature && ps.caster !== d && r407Fodder(d, ps, d.battlefield.filter(q => isCreaturePerm(q) && !q.phased))) {
+      const fod = r407Fodder(d, ps, d.battlefield.filter(q => isCreaturePerm(q) && !q.phased)), hurts = aimed.some(([, L]) => threat(d, g, L.t) >= 3), worth = hurts || (a.isInstantSorcery ? copyWorth(d, g, inst) : (a.isPlaneswalker || a.castMv >= 4));
+      if (worth && creatureValue(d, fod) < 3) return { c: ss };
+    }
+    const pf = rcs.find(x => x.card.a.performer);
+    const es = r407Locks(ps);
+    if (pf && es.length === 1 && es[0][1].t && !(ps.lock.map.size > 1) && /^(removal|burnCreature)$|^damage$/.test(es[0][0].type)) {          // copies for every other permanent it could hit: only when that costs them more than me
+      const cs = redirectCands(d, es[0][0], es[0][1].t), net = cs.reduce((n, q) => { const h = holderOf(d, q); return n + (h === d ? -1 : 1) * threat(h, h === d ? g : d, q); }, 0);
+      if (net >= 4 && holderOf(d, es[0][1].t) === d) return { c: pf };
+    }
+    return null;
   }
   // Boromir, Warden of the Tower: a spell another player casts without spending any mana is countered (a free cast, a pitch cost, a {0} spell)
   function boromirHolder(g, inst) {
@@ -23355,7 +23468,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (ps.gone) { (inst.card.commander ? g.command : g.hand).push(inst); ev.push({ type: 'note', text: `${inst.card.name} returns to its owner's hand`, source: null }); return true; }
       if (!r && ps.exiled) {          // FIX-351: an enters trigger that resolved outside tryCounter0's own cast (Mystic Snake / Spellstutter Sprite / Aven Interrupter blinked, reanimated or flashed in by a response) did counter or exile the spell: it leaves the stack
         if (ps.exiledHow === 'plot' && !inst.card.commander) { g.exile.push(inst); inst.plottedTurn = g.turn; ev.push({ type: 'note', text: `${inst.card.name} is exiled and becomes plotted: its owner may cast it for free as a sorcery on a later turn`, source: null }); }
-        else (inst.card.commander ? g.command : g.graveyard).push(inst);
+        else if (!ps.stolenPerm) (inst.card.commander ? g.command : g.graveyard).push(inst);          // R4-07: a stolen permanent spell entered under its new controller
         return true;
       }
       return r;
