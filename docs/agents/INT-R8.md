@@ -38,3 +38,4 @@ Base v334 (72c03d72): every-default-sweep bad 0 (3229 turns, 10854 questions); f
 
 Log:
 - 22:57Z started; baseline run 22:57-22:59Z. 22:59Z roster + common rules from MAIN 8 (hot spots: podSplit/podSeat+combat0 R8-01; tryCounter*/priority/removalTargets R8-02 (R8-03 on top); copy fx + phaseLinked R8-06; counters fx + permEtb + enterWithTriggers R8-07; beginTurn0/counterMatches: tell INT-R8 first; planHold/plan untouched). ICONS-FA may go live mid-round.
+- 23:04Z R8-06 heads-up: one line in beginTurn0 (Resonance revert scan also over Oubliette phaseLinked); also castCard staffCopy hook (Kitsa), sagaChapter1, copyToken. Acked; beginTurn0 + castCard to check by hand at merge.
