@@ -431,26 +431,26 @@
      0.005,
      0.645,
      4.23,
-     9.275,
-     9.735,
+     9.27,
+     9.73,
      9.99,
-     12.935,
+     12.94,
      14.715,
-     14.81,
-     23.66
+     14.795,
+     23.68
     ],
     "cmdrMedian": 3,
     "mana4": 6.95,
     "winBy": {
-     "combo": 55.3,
+     "combo": 55.2,
      "damage": 20.9,
      "commander": 0.2
     },
     "topLine": {
      "kind": "combo",
      "text": "infinite mana (Basalt Monolith + Kinnan) into Walking Ballista",
-     "share": 0.1172,
-     "avgTurn": 6.689419795221843
+     "share": 0.1248,
+     "avgTurn": 6.647435897435898
     }
    },
    "field": null,
@@ -523,7 +523,7 @@
    },
    "speedBracket": 1,
    "reason": "speed says B1 (median kill T9); card rules say at least B4 (1 Game Changer (B1-B2 allow none); 8 cheap two-card infinite combos (e.g. Dramatic Reversal + Isochron Scepter, 4 mana))",
-   "version": 315,
+   "version": 316,
    "date": "2026-12-03"
   },
   {
@@ -5725,6 +5725,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 166,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "cheap-thrills.txt"
+   ],
+   "version": 316,
+   "date": "2026-12-03",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 313,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 213,
    "jobs": 4
   }
  ]
