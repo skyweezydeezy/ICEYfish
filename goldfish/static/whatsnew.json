@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 320,
+      "lines": [
+        "Opening Manage decks on a phone no longer makes the music drag or stutter: the deck list builds faster and the music keeps a longer cushion of notes ready."
+      ]
+    },
+    {
       "v": 319,
       "lines": [
         "Many more cards play by their real text: Disturb back faces, flying-only burn, Slivers, Tarrian's Journal, Treasure Map, Meathook Massacre II, Spellpyre Phoenix, Centaur Vinecrasher, Oath of Gideon, Dakkon, Marshal's Anthem, copy engines (Gogo, Bracers, Storm of Saruman, Melek and more), spells that change a spell's target, hostile Auras like Fall from Favor, Call for Aid, Reins of Power, Body Double, and equipment that attaches itself when it enters.",
