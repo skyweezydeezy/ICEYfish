@@ -26,7 +26,7 @@ Wave 0 and wave A from MAIN 8 (18:22-18:24Z, all from v324, Sonnet medium unless
 | R6-08 | session_01K5kL4YSZ1GQhYCHW98QYag | claude/r6-08-modal2 | modal part 2 | Partial 18:50Z e2faa555 (Siege not built); gap fix 439b20a6; merged; archived |
 | R6-09 | session_01K5kL4WRL2617RSRtiBACrx | claude/r6-09-phase | phase-out migration, Crystalline Resonance, Hunted Horror | Partial 18:44Z dcb844ab (Resonance: no land/walker copy); gap fix ec5ecf8e; merged; archived |
 | R6-06 | session_01K5kL4VPKhXuS9YoYt2eYxT | claude/r6-06-prevent2 (from f626852) | damage prevention part 2 (wave B from R6-01) | started 18:39Z; Complete 19:03Z e0d9276; merged; archived |
-| R6-04 | session_01K5kL4Y37r1fpR85Cz3sMuT | claude/r6-04-permits (from 84515935) | older permissions onto a.permits, menu reasons, Adventure at instant speed (wave B from R6-03) | started 19:05Z; Complete 19:24Z dadedd0; gap fix 3f25385 (Adventure Remote) 19:31Z; merged |
+| R6-04 | session_01K5kL4Y37r1fpR85Cz3sMuT | claude/r6-04-permits (from 84515935) | older permissions onto a.permits, menu reasons, Adventure at instant speed (wave B from R6-03) | started 19:05Z; Complete 19:24Z dadedd0; gap fix 3f25385 (Adventure Remote) 19:31Z; merged; archived 19:44Z |
 
 ## Merged
 | Branch | Commit | Own tests | Notes |
@@ -143,3 +143,9 @@ Not in parallel: 1 alone in combat0. 2 and 3 both touch tryCounter: 3 in wave B 
 (e) Times in a compile note must come from `date -u`, not estimates (this note's early times before 18:58Z were estimated).
 (f) Wave B started immediately from the parent's report (R6-06 1 minute after R6-01, R6-04 within 5 minutes after R6-03); both finished in about 20-25 minutes, so the whole round took about 75 minutes of work-session time.
 (g) The probe summary per area saved real work: R6-02 and R6-05 confirmed probe NOOP/SILENT verdicts were stale (Hope-Ender, Spellstutter, Devastating Onslaught) in minutes instead of rebuilding them.
+
+## Final state (19:44Z)
+- claude/merge-r6 @ 708727df: live v327 (b880d66a) + all ten round-6 branches (R6-01..R6-10, wave B R6-04 and R6-06 included) + README rows + this note. GitHub run 47186862623 on 708727df: engine + shards 1-4 success, plan success; windows (run 47186862865) success. The commit after it adds only this section.
+- Local on the same code: 27 + 47 engine files across batches 7-8 pass, ui r6-04 / r5-02 / teach-364 pass, every-default-sweep bad 0, fingerprint 189021f8891fd5a8821dee61ae3c9662 (vs v327: pod 0/2/4/6, match 3/4/6/7, log 4 only = round-6 union).
+- fastest.json not touched by anyone this round (fastest-duel 10/10 on every batch).
+- All eleven work sessions archived (R6-10 low; the rest Sonnet medium). Delivered to MAIN 8 with the final report; no PR, no merge into the default branch.
