@@ -66,4 +66,58 @@ T('seated person: Faith of the Devoted asks once and pay says yes', () => {
   X.seated(g, (d) => { if (d.kind === 'use' || /pay/.test(JSON.stringify(d.kind))) { asked++; return true; } }, () => { cycleOne(g, 'Cast Out'); });
   check('asked at most once', asked <= 1, asked);
 });
-X.done();
+const D = X.D;
+async function remote(build, run, answer, pids) {
+  pids = pids || [0, 1];
+  const devs = pids.map(() => build());
+  devs.forEach(d => d.gs.forEach(g => D.seat(g)));
+  const wire = {}, waiting = {}; pids.forEach(p => { wire[p] = []; waiting[p] = null; });
+  const log = [], out = { desync: null, hang: false };
+  const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
+  const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
+  const one = async (k) => { const me = pids[k], d = devs[k];
+    return D.resolveSeats(d.gs, pids.filter(s => !d.gs[s].dead), gs => run(gs, d), async q => {
+      if (k === 0) log.push(q.seat + ':' + q.kind + (q.what ? '/' + q.what : ''));
+      if (q.seat === me) { const pick = answer(q, me); give(q.seat, { sig: q.sig, pick }); return pick; }
+      const a = await take(q.seat); if (a.sig !== q.sig) { out.desync = out.desync || (q.kind + ' ' + a.sig + ' vs ' + q.sig); return 'auto'; } return a.pick; }); };
+  let tm; const timer = new Promise(r => { tm = setTimeout(() => { out.hang = true; r('hang'); }, 4000); });
+  await Promise.race([Promise.all(pids.map((p, k) => one(k))), timer]); clearTimeout(tm);
+  return Object.assign(out, { log, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
+}
+const STACKQ = /^\d+:(resolve|counter)\b/;
+const duelOf = actor => { const s = X.duel(); const gs = [s.a, s.b]; gs[actor].activeTurn = true; gs[1 - actor].activeTurn = false; return gs; };
+const sheet = (n, yes) => { const { g } = MODES.duelA(); mana(g, 5); if (n) putOn(g, n); const qs = X.seated(g, d => d.kind === 'protect' ? (yes ? d.def : null) : undefined, () => { cycleOne(g, 'Cast Out'); }); return { g, pays: qs.filter(q => q.d.kind === 'protect').length }; };
+const auto = n => { const { g } = MODES.duelA(); mana(g, 5); putOn(g, n); cycleOne(g, 'Cast Out'); return g; };
+const board = g => g.life + '/' + drakes(g) + '/' + untapped(g) + '/' + g.opp.life;
+for (const n of ['Drake Haven', 'Faith of the Devoted', 'Lightning Rift']) {
+  T('Duel seated, pay sheet: ' + n, () => {
+    const y = sheet(n, true), no = sheet(n, false), a = auto(n), base = sheet(null, true);
+    check(`${n}: asked once`, y.pays === 1 && no.pays === 1, y.pays + '/' + no.pays);
+    check(`${n}: yes pays {1} and fires (same board as the autopilot)`, board(y.g) === board(a) && untapped(y.g) < untapped(no.g), board(y.g) + ' vs ' + board(a));
+    check(`${n}: yes changed the board`, board(y.g) !== board(base.g), board(y.g) + ' vs ' + board(base.g));
+    check(`${n}: no skips: the board is as if the card were not there`, board(no.g) === board(base.g), board(no.g) + ' vs ' + board(base.g));
+    const d = X.duel(); d.a.activeTurn = true; d.b.activeTurn = false; mana(d.a, 5); putOn(d.a, n);
+    X.seated(d.a, () => undefined, () => { cycleOne(d.a, 'Cast Out'); });
+    check(`${n}: taking every default plays the autopilot's game`, board(d.a) === board(a), board(d.a) + ' vs ' + board(a));
+  });
+}
+T('Sefris wheel in Duel seated', () => {
+  const { g } = MODES.duelA(); putOn(g, 'Sefris of the Hidden Ways'); g.hand.push(inst(g, 'Serra Angel'));
+  X.seated(g, () => undefined, () => { G.applyEffects(g, [{ type: 'wheel', n: 7 }], null, [], null); });
+  check('Sefris ventured with a person seated', !!g.dun, JSON.stringify(g.dun));
+});
+const RT = [], RS = [
+  { name: 'Drake Haven: cycle, pay {1}', mk: g => { mana(g, 5); putOn(g, 'Drake Haven'); }, go: g => cycleOne(g, 'Cast Out'), ok: g => drakes(g) === 1 },
+  { name: 'Faith of the Devoted: cycle, pay {1}', mk: g => { mana(g, 5); putOn(g, 'Faith of the Devoted'); }, go: g => cycleOne(g, 'Cast Out'), ok: g => g.life === 42 },
+  { name: 'Lightning Rift: cycle, pay {1}', mk: g => { mana(g, 5); putOn(g, 'Lightning Rift'); }, go: g => cycleOne(g, 'Cast Out'), ok: g => g.opp.life === 38 },
+];
+for (const r of RS) for (const actor of [0, 1]) RT.push([`remote (two devices): ${r.name}, seat ${actor} acts`, async () => {
+  const build = () => { const gs = duelOf(actor); r.mk(gs[actor]); return { gs }; };
+  const res = await remote(build, (gs) => r.go(gs[actor]), () => 'auto');
+  const card = res.log.filter(x => !STACKQ.test(x)), g0 = res.devs[0].gs, g1 = res.devs[1].gs;
+  check(`${r.name} (seat ${actor}): both devices identical, no desync, no hang`, res.same && !res.desync && !res.hang, (res.desync || (res.hang ? 'HANG' : '')) + ' ' + res.log.join(' '));
+  check(`${r.name} (seat ${actor}): every question went to seat ${actor}`, card.every(x => +x.split(':')[0] === actor), card.join(' '));
+  check(`${r.name} (seat ${actor}): the pay question was asked`, card.some(x => x === actor + ':protect'), card.join(' '));
+  check(`${r.name} (seat ${actor}): the result on both devices`, r.ok(g0[actor]) && r.ok(g1[actor]));
+}]);
+(async () => { for (const [n, fn] of RT) { try { await fn(); } catch (e) { check(n + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } } X.done(); })();
