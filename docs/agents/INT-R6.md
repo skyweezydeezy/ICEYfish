@@ -26,7 +26,7 @@ Wave 0 and wave A from MAIN 8 (18:22-18:24Z, all from v324, Sonnet medium unless
 | R6-08 | session_01K5kL4YSZ1GQhYCHW98QYag | claude/r6-08-modal2 | modal part 2 | Partial 18:50Z e2faa555 (Siege not built); gap fix 439b20a6; merged; archived |
 | R6-09 | session_01K5kL4WRL2617RSRtiBACrx | claude/r6-09-phase | phase-out migration, Crystalline Resonance, Hunted Horror | Partial 18:44Z dcb844ab (Resonance: no land/walker copy); gap fix ec5ecf8e; merged; archived |
 | R6-06 | session_01K5kL4VPKhXuS9YoYt2eYxT | claude/r6-06-prevent2 (from f626852) | damage prevention part 2 (wave B from R6-01) | started 18:39Z; Complete 19:03Z e0d9276; merged; archived |
-| R6-04 | session_01K5kL4Y37r1fpR85Cz3sMuT | claude/r6-04-permits (from 84515935) | older permissions onto a.permits, menu reasons, Adventure at instant speed (wave B from R6-03) | started 19:05Z; working |
+| R6-04 | session_01K5kL4Y37r1fpR85Cz3sMuT | claude/r6-04-permits (from 84515935) | older permissions onto a.permits, menu reasons, Adventure at instant speed (wave B from R6-03) | started 19:05Z; Complete 19:24Z dadedd0; gap fix 3f25385 (Adventure Remote) 19:31Z; merged |
 
 ## Merged
 | Branch | Commit | Own tests | Notes |
@@ -41,7 +41,10 @@ Wave 0 and wave A from MAIN 8 (18:22-18:24Z, all from v324, Sonnet medium unless
 | claude/r6-03-exile-permits | 84515935 | r6-03 56 | clean; edits rules-batch12 (Valgavoth ok); fingerprint pod 2, pod 4 |
 | claude/r6-02-stack3 | c6865c2 | r6-02 107 | clean; edits nl-dh (Specimen survives 3 damage); fingerprint pod 2/4/6, match 3/4/6/7, log 4 |
 | claude/r6-06-prevent2 | e0d9276 | r6-06 119 | clean; edits r5-06 (Comeuppance ok), decide.js TARGET_WORDS, api exports r606Walker/uncounterable; fingerprint unchanged |
-No conflict in any merge this round (sim.js and decide.js auto-merged each time). Combined fingerprint after R6-06: e897ea440fefdbf181be84a378dc078c, changed lines vs v325 = exactly the union of the owners' reported lines.
+| claude/r6-04-permits | dadedd0, then 3f25385 | r6-04 61, ui r6-04 3 | clean (sim.js, versus.js, app.js auto-merged); new export G.permitWhy; fingerprint unchanged |
+| live v326 | da59ab0 (Teach #364) | ui teach-364 | clean; app.js/sw.js/whatsnew only |
+| live v327 | b880d66a (BLINK-A + BLINK-B) | blink-a, blink-a2, blink-b | ONE conflict: person ability menu in sim.js (R6-02 Spellskite/Stormtamer vs BLINK-A Deadeye/Flickerform), independent additions, kept both |
+No conflict in any work-branch merge this round (sim.js and decide.js auto-merged each time). Combined fingerprint after R6-06: e897ea440fefdbf181be84a378dc078c, changed lines vs v325 = exactly the union of the owners' reported lines. Final (with v327): 189021f8891fd5a8821dee61ae3c9662; vs v327 alone (d7fee903) the changed lines are the same round-6 union.
 
 ## Test status
 Base v324 (5e3fdb7a): every-default-sweep bad 0 (3230 turns, 10854 questions); fingerprint 47b7b51c19512a984e7e07f45a7eed7c (--olog files in scratch fp/base); fastest-duel pass (15 s). Batch check takes ~4 min.
@@ -73,11 +76,18 @@ Log:
 - GitHub on 4dda670 (+R6-07, R6-08/R6-09 gap fixes): engine + 4 shards, plan, windows success 19:12Z. R6-07, R6-08, R6-09 archived.
 - Batch 6 (+R6-03, R6-02, R6-06) 19:12Z: 38 files pass (all nine r6 files, r5-01/02/04a/04b/05/06, r4-07, stack, stack-model, eng-resp1, nl-st, nl-dh, issue-67, rules-batch12/28/53, meld-art, builtin-rules, pod-target, fam-1, decisions, review297, red-rum-raiders, fastest-duel). Sweep bad 0 (10885 questions). Fingerprint e897ea440fefdbf181be84a378dc078c; vs v325 changed lines: pod 0, 2, 4, 6; match 3, 4, 6, 7; log 4 = exactly the union of R6-09 (pod 0/2), R6-02 (pod 2/4/6, match 3/4/6/7, log 4), R6-03 (pod 2/4). No unexpected line.
 - GitHub on 235911a (+R6-03, R6-02, R6-06): engine + 4 shards, plan, windows success 19:19Z. R6-02, R6-03, R6-06 archived.
+- Live v326 (da59ab0: Teach #364, app.js/sw.js/whatsnew only) merged 19:2xZ, clean; ui teach files pass (2). Engine untouched.
+- R6-04 Complete 19:24Z dadedd0 (CI green), from 84515935; merged clean (sim.js, versus.js, app.js auto-merged); gap sent back: Adventure instant Remote (+ optional flash-front double in priority sheet). New export G.permitWhy.
+- Batch 7 (+R6-04) 19:30Z: 47 engine files pass (all ten r6 + R6-04's neighbour list), ui r6-04, r5-02, teach-364 pass. Sweep bad 0. Fingerprint e897ea44 (0 changed lines vs batch 6, = reported). SLOW: builtin-decks 80 s, builtin-decks-play 82 s (pre-existing; SPLIT-A/B).
+- Live v327 (b880d66a: BLINK-A + BLINK-B) merged 19:31Z: one sim.js conflict in the person ability menu (R6-02 Spellskite/Stormtamer lines vs BLINK-A Deadeye/Flickerform lines, independent additions: kept both). 4391c0d.
+- Batch 8 (+v327) 19:36Z: 27 files pass (all ten r6, blink-a, blink-a2, blink-b, loyalty-program, t143-c, unrun-rules, wk-os, r5-07, r5-03, r5-10, nl-st, r4-08, rules-batch12, rules-batch22, decisions, fastest-duel). Sweep bad 0 (3228 turns, 10841 questions). Fingerprint 189021f8891fd5a8821dee61ae3c9662. v327 alone = d7fee903ef8aeae11cd3f47d43bdf928. Diff vs v327: pod 0/2/4/6, match 3/4/6/7, log 4 = round-6 union exactly; diff vs batch 6: pod 2, pod 4, gf loyalty-program = v327's reported lines exactly. SLOW: loyalty-program 101 s (pre-existing; SPLIT sessions).
+- R6-04 gap closed 19:31Z 3f25385 (test-only, CI green) r6-04 61/61; merged 19:37Z. Flash front 'twice' = two different entries (creature, adventure half), not a bug.
 
 ## Card matrix (Practice | Goldfish | Duel auto | Duel seated | Pod | Remote), from the reports after gap fixes
 - R6-01 annihilator (Ulamog's Crusher), Revenge of Ravens, Sarkhan the Masterless, Trouble in Pairs: ok | ok | ok | ok | ok | n/a (no question). Smaug, Alibou: ok | ok | ok (d338c4e) | ok (no any-target sheet in a Duel: one target) | ok | n/a. Block sheet text: UI only, seated + Pod ok.
 - R6-02 Siren Stormtamer, Spellskite, Deflecting Swat, Bolt Bend, Misdirection, Ricochet Trap, Hope-Ender Coatl: ok in all six. Spellstutter Sprite: ok | ok | ok | ok | seated ok, autopilot third seats n/a (existing design: only the faced opponent's autopilot counters) | n/a (same counter question as Hope-Ender, Remote-checked there).
 - R6-03 Hedonist's Trove, Court of Locthwain, Brainstealer Dragon, Valgavoth, Dire Fleet Daredevil, Tinybones: n/a (needs an opponent's cards) | ok | ok | ok | ok | ok (in-process seat routing). Theater of Horrors, Warehouse Thief: ok in all six. Grolnok, Kefka: unchanged, ok in five, Remote n/a.
+- R6-04 Crucible of Worlds, Conduit of Worlds, Glacierwood Siege, Titania, Hazezon, Muldrotha, Lurrus: ok in all six modes that apply (Pod seated too), Remote n/a (a land play / graveyard cast is local, no question to another device). Serra Paragon, Assemble the Players menu reasons: Duel seated + Pod seated ok (a person's menu only). Bonecrusher Giant, Brazen Borrower Adventure instant: Practice n/a (no opponent turn), Goldfish ok, Duel auto ok (the autopilot never casts it at instant speed), seated ok, Pod ok, Remote ok (3f25385).
 - R6-05 Lazotep Sliver, Lazotep Chancellor, Mindless Conscription, Summons of Saruman, Witch's Mark, Ruthless Technomancer, Volo, Devastating Onslaught: ok in five, Remote n/a (no question reaches another device). Pursued Whale (tax missing), Amphin Mutineer, Wedding Ring: Practice n/a (needs an opponent, no crash), rest ok, Remote n/a.
 - R6-06 Comeuppance (walker half), Banefire, Isengard Unleashed, Gisela, Temple Altisaur, Multiclass Baldric, Loyal Unicorn, Crystal Fragments // Summon: Alexander, Sokrates: ok in all six (Crystal Fragments transform: autopilot does not pay it).
 - R6-07 Cone of Cold row 20: ok in five, Remote n/a. Gale's Redirection: Practice/Goldfish n/a (needs an opposing spell), Duel/seated ok, Pod ok for the faced opponent only (existing tryCounter rule), Remote ok. Wand of Wonder: ok | n/a (needs an opponent's library) | ok | ok | ok | ok. Journey to the Lost City: ok in all six. Delina: unchanged.
@@ -97,6 +107,10 @@ Log:
 | R6-02 | 83,967 | 21,910,725 | 4.01 | 312k |
 | R6-03 | 90,500 | 27,453,996 | 4.60 | 305k |
 | R6-06 (wave B, started by INT-R6) | 96,428 | 23,872,007 | 4.27 | 298k |
+| R6-04 (wave B, started by INT-R6) | 51,952 | 14,402,962 | 2.68 | 249k |
+| Work total (10 sessions) | 603,036 | 162,752,970 | 30.16 | |
+| INT-R6 (claude-opus-5-5 medium, at 19:36Z, before the final turns) | 57,767 | 26,428,886 | 8.26 | 287k |
+Round 5 for comparison: work $27.88 (12 sessions, avg $2.32), compile about $7. Round 6: work $30.16 (10 sessions, avg $3.02), compile about $9.
 
 ## Recommendations for round 7
 Sources: the round-6 reports' KNOWN ISSUES / REMAINING WORK lists and the refreshed probe (docs/coverage/PROBE-ALL.md, R6-10 on v324). Re-probe on the round-6 live version before assigning (R6-05 found Devastating Onslaught's NOOP stale; R6-02 found Hope-Ender and Spellstutter already working).
@@ -119,7 +133,7 @@ Not in parallel: 1 alone in combat0. 2 and 3 both touch tryCounter: 3 in wave B 
 - Wave A, in parallel from the live version: areas 1, 2, 4, 5, 6, 7, 8: seven Sonnet medium sessions.
 - Wave B from a parent's branch when it reports green: 3 from 2; 9 from 8. Two Sonnet medium sessions.
 - Compile: one Opus medium session.
-- Cost this round: work sessions $2.64-4.60 except R6-10 $0.81 and R6-01 $1.82 (avg ~$3.2, round 5 avg $2.32: round-6 sessions ran the full engine check before reporting, which costs more and found its reds before the merge). Keep about ten cards per session.
+- Cost this round: work sessions $2.64-4.60 except R6-10 $0.81 and R6-01 $1.82 (avg $3.02, round 5 avg $2.32: round-6 sessions ran the full engine check before reporting, which costs more and found its reds before the merge). Keep about ten cards per session.
 
 ### Process changes learned while merging (round 6)
 (a) Green-before-report worked: no red reached the compile session this round (round 5 had three). Every owner ran GitHub's engine check first; two (R6-07, R6-03) caught a red there (rules-batch22, rules-batch12) and fixed it before reporting. Keep the rule.
