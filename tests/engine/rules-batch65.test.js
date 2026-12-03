@@ -18,7 +18,7 @@ const put = (g, n) => { const p = G.enterWithTriggers(g, inst(g, n), {}, []); p.
 { const g = fresh(); const ga = put(g, 'Galadriel, Light of Valinor'); for (let k = 0; k < 4; k++) put(g, 'Maraleaf Pixie');
   check('Galadriel: three creatures enter, three different modes, the fourth nothing', ga.unchosen && ga.unchosen.used.length === 3 && new Set(ga.unchosen.used).size === 3, ga.unchosen && ga.unchosen.used.join(','));
   g.turn++; put(g, 'Maraleaf Pixie'); check('Galadriel: a new turn, the modes are free again', ga.unchosen.used.length === 1, ga.unchosen.used.length); }
-{ const m = by('Breeches, Eager Pillager').a.triggers.find(t => t.kinds.includes('attackAny')); check('Breeches: two modes read (Treasure, exile the top card), the third is the opponent\'s', m && m.fx[0].modes.length === 2, m && m.fx[0].modes.length); }
+{ const m = by('Breeches, Eager Pillager').a.triggers.find(t => t.kinds.includes('attackAny')); check('Breeches: all three modes read (Treasure, exile the top card, can\'t block: R6-08)', m && m.fx[0].modes.length === 3 && m.fx[0].modes.some(x => x[0].type === 'cantBlockOne'), m && m.fx[0].modes.length); }
 { const g = fresh(); put(g, 'Riveteers Ascendancy'); const d = put(g, 'Shivan Dragon'); g.graveyard.push(inst(g, 'Wall of Omens')); const ev = []; G.applyEffects(g, [{ type: 'sacPower' }], null, ev, null);
   const w = g.battlefield.find(q => q.card.name === 'Wall of Omens');
   check('Riveteers Ascendancy: a creature sacrificed, Wall of Omens (lesser) returns tapped', !!w && w.tapped, w ? 'tapped ' + w.tapped : g.battlefield.map(q => q.card.name).join(',')); }
