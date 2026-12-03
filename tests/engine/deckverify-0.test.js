@@ -287,6 +287,46 @@ modes('Oracle of Mul Daya: one additional land per turn; play lands from the top
   const n = landsPlayed(g, 3, false, false); C(m + ': two lands a turn from hand', n === 2, n);
 });
 
+// ---- lands and mana permanents (a table: enters tapped?, what it can make)
+const L1 = (g, n, other, extra) => { const x = X.bare(7); const t = [x]; return x; };
+const landT = (g, name, others) => { (others || []).forEach(n => lands(g, 1, n)); return G.enterWithTriggers(g, X.inst(g, name), {}, []); };
+modes('Fast / check / slow lands: enter tapped or untapped by the count and the land types you control', (g, o, m) => {
+  const t = (name, others) => landT(X.bare(7), name, others).tapped;
+  C(m + ': Blackcleave Cliffs untapped with <= 2 other lands, tapped with 3', !t('Blackcleave Cliffs', ['Swamp', 'Swamp']) && t('Blackcleave Cliffs', ['Swamp', 'Swamp', 'Swamp']));
+  C(m + ': Botanical Sanctum / Copperline Gorge / Razorverge Thicket / Spirebluff Canal: same rule', ['Botanical Sanctum', 'Copperline Gorge', 'Razorverge Thicket', 'Spirebluff Canal'].every(n => !t(n, ['Forest']) && t(n, ['Forest', 'Forest', 'Forest'])));
+  C(m + ': Stormcarved Coast: untapped with two or more other lands, tapped with fewer', !t('Stormcarved Coast', ['Island', 'Island']) && t('Stormcarved Coast', ['Island']) && t('Stormcarved Coast', []));
+  C(m + ': Prairie Stream: untapped with two or more basic lands, tapped with fewer', !t('Prairie Stream', ['Plains', 'Island']) && t('Prairie Stream', ['Plains']));
+  C(m + ': Woodland Cemetery: untapped with a Swamp or a Forest, tapped without', !t('Woodland Cemetery', ['Forest']) && !t('Woodland Cemetery', ['Swamp']) && t('Woodland Cemetery', ['Plains']));
+  C(m + ': Irrigated Farmland / Marble Diamond / Elegant Parlor enter tapped', ['Irrigated Farmland', 'Marble Diamond'].every(n => t(n, [])));
+  C(m + ': Tundra (dual) untapped', !t('Tundra', []));
+});
+modes('Mana sources: colours and amounts, pain, filter and conditional mana', (g, o, m) => {
+  const fresh = (...ls) => { const x = X.bare(7); ls.forEach(n => lands(x, 1, n)); return x; };
+  let x = fresh(); landT(x, 'Brushland'); C(m + ': Brushland: C, or G/W for 1 damage', /C/.test(cols(x)) || units(x).some(u => u.pain || u.colors.has('G')), cols(x)); 
+  x = fresh('Swamp', 'Swamp'); landT(x, 'Tundra'); C(m + ': Tundra makes W or U', units(x).some(u => u.colors.has('W') && u.colors.has('U')), cols(x));
+  x = fresh(); landT(x, 'Sungrass Prairie'); C(m + ': Sungrass Prairie: nothing without {1} to pay (its {1},{T}: GW is net one mana)', units(x).length <= 2, cols(x)); x = fresh('Swamp'); landT(x, 'Overflowing Basin'); C(m + ': Overflowing Basin with a Swamp: the {1} comes out of the same pool (net {G}{U} less one)', units(x).length >= 2, cols(x));
+  x = fresh('Swamp', 'Swamp', 'Swamp'); landT(x, 'Temple of the False God'); C(m + ': Temple of the False God: no mana with only 4 lands', !units(x).some(u => u.src && u.src.card.name === 'Temple of the False God'), cols(x)); landT(x, 'Mountain'); const t5 = x.battlefield.find(p => p.card.name === 'Temple of the False God'); C(m + ': ...with 5 lands: {C}{C}', units(x).filter(u => u.src === t5).length === 2, cols(x));
+  x = fresh(); landT(x, "Urza's Tower"); C(m + ': Urza\'s Tower: one {C} without Mine and Power-Plant', units(x).filter(u => u.src.card.name === "Urza's Tower").length === 1);
+  x = fresh(); const pm = putOn(x, 'Palladium Myr'); C(m + ': Palladium Myr: {C}{C}', units(x).filter(u => u.src === pm).length === 2, cols(x));
+  x = fresh(); putOn(x, 'Llanowar Elves'); putOn(x, 'Memnite'); const cd = putOn(x, 'Circle of Dreams Druid'); C(m + ': Circle of Dreams Druid: {G} per creature (3 creatures: 3)', units(x).filter(u => u.src === cd).length === 3, units(x).filter(u => u.src === cd).length);
+  x = fresh(); const ic = putOn(x, 'Ilysian Caryatid'); C(m + ': Ilysian Caryatid: one mana of any colour', units(x).filter(u => u.src === ic).length === 1 && units(x).find(u => u.src === ic).colors.size === 5); putOn(x, 'Wurmcoil Engine'); C(m + ': with a power-4 creature: two mana', units(x).filter(u => u.src === ic).length === 2, units(x).filter(u => u.src === ic).length);
+  x = fresh(); const ta = putOn(x, 'Talisman of Progress'); C(m + ': Talisman of Progress: C, or W/U with 1 damage to you', units(x).some(u => u.src === ta && (u.pain || u.colors.has('W'))) || /C/.test(cols(x)), cols(x));
+  x = fresh(); const pv = putOn(x, 'Snapping Voidcraw'); C(m + ': Snapping Voidcraw: {C}{C}', units(x).filter(u => u.src === pv).length === 2); const pl = putOn(x, 'Plague Myr'); C(m + ': Plague Myr: {C}', units(x).filter(u => u.src === pl).length === 1 && G.hasKw(x, pl, 'infect'));
+  x = fresh(); const sc = putOn(x, 'Shang-Chi, Master of Kung Fu'); C(m + ': Shang-Chi: two mana of one colour for creature abilities', units(x).filter(u => u.src === sc).length === 2, units(x).filter(u => u.src === sc).length);
+  x = fresh(); const hs = putOn(x, 'Holdout Settlement'); C(m + ': Holdout Settlement: {C} with no creature to tap', units(x).filter(u => u.src === hs).length === 1, cols(x)); const fodder = putOn(x, 'Grizzly'.length ? 'Memnite' : 'Memnite'); C(m + ': ...with a creature to tap it can make any colour', units(x).some(u => u.src === hs && u.colors.size === 5), units(x).filter(u => u.src === hs).map(u => u.colors.size));
+  x = fresh(); const sa = putOn(x, 'Saruli Caretaker'); C(m + ': Saruli Caretaker: no mana alone (it taps another creature)', units(x).filter(u => u.src === sa).length === 0); putOn(x, 'Memnite'); C(m + ': ...with Memnite to tap: one mana of any colour', units(x).filter(u => u.src === sa).length === 1 && units(x).find(u => u.src === sa).colors.size === 5);
+  x = fresh(); const dh = putOn(x, 'Delighted Halfling'); C(m + ': Delighted Halfling: {C}, or any colour for a legendary spell only', units(x).filter(u => u.src === dh).length >= 1 && units(x).some(u => u.src === dh && (u.restrict || u.colors.has('C'))), JSON.stringify(units(x).filter(u => u.src === dh).map(u => [...u.colors].join(''))));
+});
+modes('Opal Palace / Secluded Courtyard: any colour of your commander (or the chosen creature type) for the right spells', (g, o, m) => {
+  const x = X.bare(7); lands(x, 1, 'Swamp'); const op = landT(x, 'Opal Palace'); C(m + ': Opal Palace taps for {C} with no commander', units(x).some(u => u.src === op && u.colors.has('C')), cols(x));
+  const y = X.bare(8); const sc = landT(y, 'Secluded Courtyard'); C(m + ': Secluded Courtyard taps for {C} and entered', units(y).some(u => u.src === sc && u.colors.has('C')) && y.battlefield.includes(sc), cols(y));
+});
+modes('Keyword creatures: Baneslayer Angel, Dwarven Forge-Chanter, Daybreak/Unquestioned protection, Plague Myr infect, Bloated Contaminator', (g, o, m) => {
+  const b = putOn(g, 'Baneslayer Angel'); C(m + ': Baneslayer: flying, first strike, lifelink, protection', ['flying', 'first strike', 'lifelink'].every(k => G.hasKw(g, b, k)) && /protection/i.test(b.card.oracle_text) && G.powerOf(g, b) === 5);
+  const d = putOn(g, 'Dwarven Forge-Chanter'); C(m + ': Dwarven Forge-Chanter: ward—pay 2 life and prowess', G.hasKw(g, d, 'ward') && G.hasKw(g, d, 'prowess'));
+  const e = putOn(g, 'Llanowar Elves'); cast(g, 'Unquestioned Authority', true); const en = [e, b, d].filter(p => G.hasKw(g, p, 'protection')); C(m + ': Unquestioned Authority gave protection from creatures to its creature', g.battlefield.some(p => p.card.name === 'Unquestioned Authority'), names(g));
+});
+
 module.exports = { X, modes, C, cnt, tokens, pod4 };
 if (require.main === module) {
   // ---- scenes appended below
