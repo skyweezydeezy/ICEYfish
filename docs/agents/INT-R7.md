@@ -17,7 +17,7 @@ Not in this round (MAIN merges them; merge live in if they go live): GUIDE-0 (cl
 Wave 0 and wave A started by MAIN 8 (roster received 19:54Z, all from v328); wave B started by INT-R7.
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R7-10 | session_01K5kL4WwE7Y7JkXNEzom6Fy | claude/r7-10-probe | probe accuracy part 2 (tool only, Sonnet low), wave 0 | running (from v328) |
+| R7-10 | session_01K5kL4WwE7Y7JkXNEzom6Fy | claude/r7-10-probe | probe accuracy part 2 (tool only, Sonnet low), wave 0 | Complete 20:04Z dbb169a; merged; probe slices sent to the 7 wave-A sessions 20:05Z |
 | R7-01 | session_01K5kL4XWNv46QeLcw3VQevr | claude/r7-01-battles | Battles + per-player attack limits (alone in combat0) | running (from v328) |
 | R7-02 | session_01K5kL4Ve6T5wogXNiNTRLGS | claude/r7-02-podreach | Pod reach for removal/answers; parent of R7-03; merge FIRST | running (from v328) |
 | R7-04 | session_01K5kL4WB8VmpHeNURoYXNrK | claude/r7-04-permits3 | permissions part 3 | running (from v328) |
@@ -31,6 +31,12 @@ Wave 0 and wave A started by MAIN 8 (roster received 19:54Z, all from v328); wav
 ## Merged
 | Branch | Commit | Own tests | Notes |
 |---|---|---|---|
+| live v329 | 9bc4f568 (SPLIT-B test split) | decisions + decisions-autopilot-1..3 | clean; no engine change |
+| claude/r7-10-probe | dbb169a | r7-10 | clean; tool + docs/coverage only; WAIT 2288 -> 1977 cards; fingerprint unchanged |
 
 ## Test status
+Base v328 (a150f0ee): every-default-sweep bad 0 (3228 turns, 10841 questions); fingerprint 189021f8891fd5a8821dee61ae3c9662 (--olog in scratch fp/base).
+
 Log:
+- 19:54Z roster from MAIN 8. 20:04Z R7-10 Complete dbb169a (CI green); v329 live (SPLIT-B).
+- Batch 1 (+v329, R7-10) 20:08Z: r7-10, fastest-duel, decisions(+autopilot-1..3) pass. Fingerprint 189021f8 (unchanged). No sim.js change, sweep not re-run.
