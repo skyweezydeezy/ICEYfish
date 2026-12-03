@@ -1,0 +1,114 @@
+{
+ "deck": "void-tax",
+ "guide": "docs/guides/void-tax.md",
+ "guideModified": "2026-11-19T11:02:13.951Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Karn, the Great Creator"
+    ],
+    [
+     "Mycosynth Lattice"
+    ]
+   ],
+   "source": "guide",
+   "why": "Karn, the Great Creator + Mycosynth Lattice is the hard lock: opponents can't activate anything, lands included."
+  },
+  {
+   "slots": [
+    [
+     "The One Ring",
+     "Mind's Eye",
+     "Memory Jar",
+     "Mystic Forge",
+     "Sensei's Divining Top",
+     "Karn, Scion of Urza",
+     "Ugin, Eye of the Storms"
+    ],
+    [
+     "Planar Bridge",
+     "Expedition Map",
+     "Kuldotha Forgemaster"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Card advantage:** 7 (The One Ring, Mind's Eye, Memory Jar, Mystic Forge, Sensei's Divining Top, Karn, Scion of Urza, Ugin, Eye of the Storms) + 3 tutors (Plan"
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith"
+    ],
+    [
+     "Rings of Brighthearth",
+     "Forsaken Monument",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "guide",
+   "why": "Basalt Monolith + Rings of Brighthearth (or Forsaken Monument) for infinite colorless mana, into Walking Ballista."
+  },
+  {
+   "slots": [
+    [
+     "Dark Depths"
+    ],
+    [
+     "Thespian's Stage"
+    ]
+   ],
+   "source": "guide",
+   "why": "Dark Depths + Thespian's Stage for a 20/20."
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith",
+     "Grim Monolith"
+    ],
+    [
+     "Forsaken Monument",
+     "Rings of Brighthearth"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Voltaic Key"
+    ],
+    [
+     "Rings of Brighthearth"
+    ],
+    [
+     "Basalt Monolith",
+     "Grim Monolith",
+     "Mana Vault",
+     "Thran Dynamo"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Key loop"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Basalt Monolith",
+    "Grim Monolith",
+    "Mana Vault",
+    "Thran Dynamo"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

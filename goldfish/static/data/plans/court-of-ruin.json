@@ -1,0 +1,62 @@
+{
+ "deck": "court-of-ruin",
+ "guide": "docs/guides/court-of-ruin.md",
+ "guideModified": "2026-11-19T11:02:03.936Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Demonic Consultation",
+     "Tainted Pact"
+    ],
+    [
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "engine",
+   "why": "Empty-library win"
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Brain Freeze"
+    ],
+    [
+     "Lotus Petal",
+     "Lion's Eye Diamond"
+    ]
+   ],
+   "source": "engine",
+   "why": "Breach storm"
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Lion's Eye Diamond"
+    ],
+    [
+     "Wheel of Fortune"
+    ],
+    [
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "engine",
+   "why": "Breach wheel"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Lotus Petal"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

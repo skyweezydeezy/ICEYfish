@@ -1,0 +1,86 @@
+{
+ "deck": "ice-age-engine",
+ "guide": "docs/guides/ice-age-engine.md",
+ "guideModified": "2026-11-19T11:02:16.929Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Rhystic Study",
+     "Mystic Remora",
+     "Consecrated Sphinx",
+     "The One Ring",
+     "Timetwister",
+     "Mystic Forge",
+     "Memory Jar",
+     "Windfall",
+     "Echo of Eons",
+     "Faerie Mastermind",
+     "Mind's Eye",
+     "Thought Monitor"
+    ],
+    [
+     "Sensei's Divining Top"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Card advantage:** 12 net-positive (Rhystic Study, Mystic Remora, Consecrated Sphinx, The One Ring, Timetwister, Mystic Forge, Memory Jar, Windfall, Echo of Eo"
+  },
+  {
+   "slots": [
+    [
+     "Stasis"
+    ],
+    [
+     "Unwinding Clock"
+    ]
+   ],
+   "source": "guide",
+   "why": "⛓ Stasis + Unwinding Clock is the lock: Clock untaps your artifacts on others' untap steps while Stasis skips everyone's. Winter Orb, Static Orb, Winter Moon, T"
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal",
+     "The One Ring",
+     "Mind's Eye",
+     "Consecrated Sphinx"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Turns 4-6:** Isochron Scepter + Dramatic Reversal for infinite mana; otherwise The One Ring, Mind's Eye and Consecrated Sphinx."
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "guide",
+   "why": "⚑ Isochron Scepter + Dramatic Reversal with 3+ mana from rocks, finishing with Walking Ballista."
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter loop"
+  }
+ ],
+ "free": []
+}

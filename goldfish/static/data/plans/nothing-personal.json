@@ -1,0 +1,66 @@
+{
+ "deck": "nothing-personal",
+ "guide": "docs/guides/nothing-personal.md",
+ "guideModified": "2026-11-19T22:13:59.710Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Grim Monolith",
+     "Basalt Monolith"
+    ],
+    [
+     "Forsaken Monument"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Sensei's Divining Top"
+    ],
+    [
+     "Mystic Forge"
+    ],
+    [
+     "Glaring Fleshraker"
+    ]
+   ],
+   "source": "engine",
+   "why": "Top of the library (Spawn)"
+  },
+  {
+   "slots": [
+    [
+     "Sensei's Divining Top"
+    ],
+    [
+     "Mystic Forge"
+    ],
+    [
+     "Cloud Key",
+     "Ugin, the Ineffable"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Top of the library (free)"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Grim Monolith",
+    "Basalt Monolith"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

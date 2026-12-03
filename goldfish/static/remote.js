@@ -194,7 +194,7 @@
   // this device's deck as it is sent: the cards as loaded (Build tab), without what the engine worked out from them or local pictures
   function myDeck() {
     if (!A.S.cards || !A.S.cards.length) throw new Error('Load your deck on the Build tab first.');
-    return cleanDeck({ cards: A.S.cards, tokens: A.S.tokens || [], policy: A.currentPolicy() });
+    return cleanDeck({ cards: A.S.cards, tokens: A.S.tokens || [], policy: A.seatPolicy() });
   }
   function myOpts() {
     const r = document.querySelector('#tab-duel .vs-rounds');

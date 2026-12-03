@@ -1,0 +1,133 @@
+{
+ "deck": "short-circuit",
+ "guide": "docs/guides/short-circuit.md",
+ "guideModified": "2026-11-24T14:29:12.458Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter loop"
+  },
+  {
+   "slots": [
+    [
+     "Niv-Mizzet, Parun"
+    ],
+    [
+     "Curiosity"
+    ]
+   ],
+   "source": "engine",
+   "why": "Draw and damage loop"
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Vivi Ornitier"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter storm"
+  },
+  {
+   "slots": [
+    [
+     "Hullbreaker Horror"
+    ],
+    [
+     "Sol Ring",
+     "Mox Amber",
+     "Mana Vault",
+     "Grim Monolith",
+     "Mox Diamond",
+     "Lotus Petal"
+    ],
+    [
+     "Sol Ring",
+     "Mox Amber",
+     "Mana Vault",
+     "Grim Monolith",
+     "Mox Diamond",
+     "Lotus Petal"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Bounce loop"
+  },
+  {
+   "slots": [
+    [
+     "Hullbreaker Horror"
+    ],
+    [
+     "Sol Ring",
+     "Mox Amber",
+     "Mana Vault",
+     "Grim Monolith",
+     "Mox Diamond",
+     "Lotus Petal"
+    ],
+    [
+     "Sol Ring",
+     "Mox Amber",
+     "Mana Vault",
+     "Grim Monolith",
+     "Mox Diamond",
+     "Lotus Petal"
+    ],
+    [
+     "Vivi Ornitier"
+    ]
+   ],
+   "source": "engine",
+   "why": "Bounce storm"
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Brain Freeze"
+    ],
+    [
+     "Lotus Petal"
+    ]
+   ],
+   "source": "engine",
+   "why": "Breach storm"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Sol Ring",
+    "Mox Amber",
+    "Mana Vault",
+    "Grim Monolith",
+    "Mox Diamond",
+    "Lotus Petal"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

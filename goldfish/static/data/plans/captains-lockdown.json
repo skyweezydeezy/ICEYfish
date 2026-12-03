@@ -1,0 +1,47 @@
+{
+ "deck": "captains-lockdown",
+ "guide": "docs/guides/captains-lockdown.md",
+ "guideModified": "2026-11-19T10:59:45.363Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Najeela, the Blade-Blossom"
+    ],
+    [
+     "Derevi, Empyrial Tactician"
+    ]
+   ],
+   "source": "guide",
+   "why": "Najeela, the Blade-Blossom + Derevi, Empyrial Tactician with 5 Warriors attacking: Derevi untaps the lands that pay for Najeela's extra combats."
+  },
+  {
+   "slots": [
+    [
+     "Stasis"
+    ],
+    [
+     "Derevi, Empyrial Tactician",
+     "Armageddon",
+     "Grand Arbiter Augustin IV"
+    ]
+   ],
+   "source": "guide",
+   "why": "Hard lock (Stasis + Derevi, Empyrial Tactician, or Armageddon behind Grand Arbiter Augustin IV) and beat down."
+  },
+  {
+   "slots": [
+    [
+     "Demonic Consultation"
+    ],
+    [
+     "Jace, Wielder of Mysteries",
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "engine",
+   "why": "Empty-library win"
+  }
+ ],
+ "free": []
+}

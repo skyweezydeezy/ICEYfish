@@ -11,17 +11,24 @@ const G = require(path.join(STATIC, 'sim.js')), Source = require(path.join(STATI
 // the engine's default priority: opts.autoPass unset = 'smart').
 const DUEL_OPTS = { turns: 25, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, startLife: 40, prioritizeCommander: true, idealLandRatio: 0.42, noMaxHand: false, turnTimer: false, bookCombos: [] };
 
-function loadDecks() {
+function loadPlan(file) {
+  if (process.env.ISF_NO_PLAN) return null;
+  const f = path.join(STATIC, 'data', 'plans', file.replace(/\.txt$/, '') + '.json');
+  return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
+}
+function loadDecks(only) {          // only: optional list of deck stems ("blood-bank") to build, the rest are left out
   const D = path.join(STATIC, 'data', 'sets'), idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), byName = new Map();
   idx.sets.forEach(s => { for (const c of JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')).cards) if (!c.ref) { byName.set(c.name, c); const f = c.name.split(' // ')[0]; if (!byName.has(f)) byName.set(f, c); } });
   const index = JSON.parse(fs.readFileSync(path.join(DECKS, 'index.json'), 'utf8'));
-  const decks = index.decks.map(d => {
+  const decks = index.decks.filter(d => !only || only.includes(d.file.replace(/\.txt$/, ''))).map(d => {
     const cards = [];
     for (const e of Source.parseDecklist(fs.readFileSync(path.join(DECKS, d.file), 'utf8'))) {
       const c = byName.get(e.name) || byName.get(e.name.split(' // ')[0]); if (!c) throw new Error(d.file + ': not in the set data: ' + e.name);
       const hit = cards.find(x => x.name === c.name); if (hit) { hit.qty += e.qty; hit.commander = hit.commander || e.commander; } else cards.push(Object.assign({}, c, { qty: e.qty, commander: e.commander }));
     }
     if (!cards.some(c => c.commander)) for (const n of d.commanders || []) { const c = cards.find(x => x.name === n || x.name.split(' // ')[0] === n); if (c) c.commander = true; }
+    const plan = loadPlan(d.file);          // the deck's guide plan (goldfish/static/data/plans/<stem>.json) rides in its policy, as in the app; ISF_NO_PLAN=1 plays without it (A/B)
+    if (plan) d.policy = Object.assign({}, d.policy, { plan });
     return { d, file: d.file, name: d.name, cards, deck: G.buildDeck(cards, [], d.policy && d.policy.tribe) };
   });
   return { G, index, decks };
@@ -56,4 +63,4 @@ function goldfishKill(A, seed, maxTurns) {
   for (let t = 0; t < maxTurns && g.killTurn == null && !G.matchOver(g); t++) G.playTurn(g);
   return g.killTurn == null ? null : g.killTurn;
 }
-module.exports = { KILL_LINE, G, DUEL_OPTS, loadDecks, playDuel, goldfishKill, version, STATIC, DECKS, ROOT };
+module.exports = { loadPlan, KILL_LINE, G, DUEL_OPTS, loadDecks, playDuel, goldfishKill, version, STATIC, DECKS, ROOT };

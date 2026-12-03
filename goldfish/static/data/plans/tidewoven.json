@@ -1,0 +1,77 @@
+{
+ "deck": "tidewoven",
+ "guide": "docs/guides/tidewoven.md",
+ "guideModified": "2026-11-19T11:02:06.323Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Demonic Consultation",
+     "Tainted Pact"
+    ],
+    [
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "engine",
+   "why": "Empty-library win"
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Thrasios, Triton Hero",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter loop"
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith"
+    ],
+    [
+     "Kinnan, Bonder Prodigy"
+    ],
+    [
+     "Thrasios, Triton Hero",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Devoted Druid"
+    ],
+    [
+     "Vizier of Remedies"
+    ],
+    [
+     "Thrasios, Triton Hero",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Free untaps"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Basalt Monolith",
+    "Devoted Druid"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

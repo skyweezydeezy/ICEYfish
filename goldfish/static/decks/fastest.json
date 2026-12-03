@@ -1,6 +1,6 @@
 {
  "about": "Fastest real win of each built-in deck in a 1v1 Duel against one standard opponent (T-137). Rebuild with: node tools/fastest-kill.js. Seat 0 is this deck; first = the seat that goes first; rarity.oneIn = about 1 goldfish game in N kills by that turn; interaction = what the opponent did (blocks, counterspells, removal). v = engine version it was found on.",
- "v": 323,
+ "v": 330,
  "standard": "second-draw.txt",
  "fallback": "dead-ringers.txt",
  "stage1": 20000,
@@ -9,27 +9,6 @@
   "black-mage-blackout.txt": {
    "opp": "second-draw.txt",
    "seed": 13588,
-   "first": 0,
-   "turn": 3,
-   "round": 3,
-   "interaction": {
-    "blocks": 0,
-    "counters": 0,
-    "removal": 1,
-    "total": 1
-   },
-   "rarity": {
-    "goldfish": 20000,
-    "atOrBelow": 30,
-    "oneIn": 667
-   },
-   "v": 308,
-   "stage1": 20000,
-   "stage2": 400
-  },
-  "blood-bank.txt": {
-   "opp": "second-draw.txt",
-   "seed": 10418,
    "first": 1,
    "turn": 3,
    "round": 3,
@@ -41,10 +20,31 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 23,
-    "oneIn": 870
+    "atOrBelow": 20,
+    "oneIn": 1000
    },
-   "v": 308,
+   "v": 323,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "blood-bank.txt": {
+   "opp": "second-draw.txt",
+   "seed": 18505,
+   "first": 0,
+   "turn": 3,
+   "round": 3,
+   "interaction": {
+    "blocks": 0,
+    "counters": 0,
+    "removal": 0,
+    "total": 0
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 0,
+    "oneIn": null
+   },
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -134,22 +134,22 @@
   },
   "compound-interest.txt": {
    "opp": "second-draw.txt",
-   "seed": 12531,
+   "seed": 10655,
    "first": 1,
-   "turn": 4,
-   "round": 4,
+   "turn": 5,
+   "round": 5,
    "interaction": {
-    "blocks": 0,
+    "blocks": 2,
     "counters": 1,
-    "removal": 1,
-    "total": 2
+    "removal": 0,
+    "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 6,
-    "oneIn": 3333
+    "atOrBelow": 92,
+    "oneIn": 217
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -260,10 +260,10 @@
   },
   "death-tax.txt": {
    "opp": "second-draw.txt",
-   "seed": 1112,
-   "first": 1,
-   "turn": 2,
-   "round": 2,
+   "seed": 1333,
+   "first": 0,
+   "turn": 3,
+   "round": 3,
    "interaction": {
     "blocks": 0,
     "counters": 0,
@@ -272,10 +272,10 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 1,
-    "oneIn": 20000
+    "atOrBelow": 0,
+    "oneIn": null
    },
-   "v": 308,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -296,7 +296,7 @@
     "atOrBelow": 4,
     "oneIn": 5000
    },
-   "v": 308,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -386,22 +386,22 @@
   },
   "friendship-is-magic.txt": {
    "opp": "second-draw.txt",
-   "seed": 13744,
+   "seed": 400,
    "first": 1,
    "turn": 6,
-   "round": 6,
+   "round": 7,
    "interaction": {
-    "blocks": 5,
-    "counters": 0,
-    "removal": 0,
-    "total": 5
+    "blocks": 1,
+    "counters": 1,
+    "removal": 1,
+    "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 164,
-    "oneIn": 122
+    "atOrBelow": 59,
+    "oneIn": 339
    },
-   "v": 320,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -428,28 +428,28 @@
   },
   "gnome-improvement.txt": {
    "opp": "second-draw.txt",
-   "seed": 5701,
+   "seed": 10866,
    "first": 1,
    "turn": 4,
    "round": 4,
    "interaction": {
     "blocks": 1,
     "counters": 0,
-    "removal": 0,
-    "total": 1
+    "removal": 1,
+    "total": 2
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 32,
-    "oneIn": 625
+    "atOrBelow": 8,
+    "oneIn": 2500
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
   "hatsune-miku.txt": {
    "opp": "second-draw.txt",
-   "seed": 283,
+   "seed": 6451,
    "first": 1,
    "turn": 4,
    "round": 4,
@@ -461,10 +461,10 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 8,
-    "oneIn": 2500
+    "atOrBelow": 3,
+    "oneIn": 6667
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -485,7 +485,7 @@
     "atOrBelow": 0,
     "oneIn": null
    },
-   "v": 308,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -512,10 +512,10 @@
   },
   "ice-age-engine.txt": {
    "opp": "second-draw.txt",
-   "seed": 9444,
+   "seed": 2321,
    "first": 1,
-   "turn": 3,
-   "round": 3,
+   "turn": 4,
+   "round": 4,
    "interaction": {
     "blocks": 0,
     "counters": 1,
@@ -524,31 +524,31 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 1,
-    "oneIn": 20000
+    "atOrBelow": 2,
+    "oneIn": 10000
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
   "landslide-victory.txt": {
    "opp": "second-draw.txt",
-   "seed": 18071,
+   "seed": 764,
    "first": 1,
-   "turn": 3,
-   "round": 3,
+   "turn": 4,
+   "round": 4,
    "interaction": {
-    "blocks": 0,
+    "blocks": 2,
     "counters": 0,
     "removal": 0,
-    "total": 0
+    "total": 2
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 0,
-    "oneIn": null
+    "atOrBelow": 119,
+    "oneIn": 168
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -596,29 +596,29 @@
   },
   "mob-storm.txt": {
    "opp": "second-draw.txt",
-   "seed": 14823,
-   "first": 0,
+   "seed": 1756,
+   "first": 1,
    "turn": 3,
    "round": 3,
    "interaction": {
     "blocks": 0,
     "counters": 0,
-    "removal": 1,
-    "total": 1
+    "removal": 0,
+    "total": 0
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 40,
-    "oneIn": 500
+    "atOrBelow": 5,
+    "oneIn": 4000
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
   "moving-parts.txt": {
    "opp": "second-draw.txt",
-   "seed": 3012,
-   "first": 1,
+   "seed": 8543,
+   "first": 0,
    "turn": 3,
    "round": 3,
    "interaction": {
@@ -629,10 +629,10 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 7,
-    "oneIn": 2857
+    "atOrBelow": 2,
+    "oneIn": 10000
    },
-   "v": 321,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -671,10 +671,10 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 4,
-    "oneIn": 5000
+    "atOrBelow": 7,
+    "oneIn": 2857
    },
-   "v": 308,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -701,7 +701,7 @@
   },
   "odds-and-ends.txt": {
    "opp": "second-draw.txt",
-   "seed": 1473,
+   "seed": 3654,
    "first": 1,
    "turn": 2,
    "round": 2,
@@ -713,10 +713,10 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 11,
-    "oneIn": 1818
+    "atOrBelow": 5,
+    "oneIn": 4000
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -785,22 +785,22 @@
   },
   "plot-twist.txt": {
    "opp": "second-draw.txt",
-   "seed": 2514,
+   "seed": 16555,
    "first": 1,
    "turn": 6,
    "round": 6,
    "interaction": {
-    "blocks": 2,
-    "counters": 0,
+    "blocks": 1,
+    "counters": 1,
     "removal": 1,
     "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 175,
-    "oneIn": 114
+    "atOrBelow": 185,
+    "oneIn": 108
    },
-   "v": 323,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -832,17 +832,17 @@
    "turn": 5,
    "round": 5,
    "interaction": {
-    "blocks": 4,
+    "blocks": 3,
     "counters": 0,
-    "removal": 0,
+    "removal": 1,
     "total": 4
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 395,
-    "oneIn": 51
+    "atOrBelow": 379,
+    "oneIn": 53
    },
-   "v": 308,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -890,7 +890,7 @@
   },
   "samut-haz-samut-ty-mamacusa.txt": {
    "opp": "second-draw.txt",
-   "seed": 12877,
+   "seed": 16390,
    "first": 1,
    "turn": 2,
    "round": 2,
@@ -902,52 +902,52 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 24,
-    "oneIn": 833
+    "atOrBelow": 19,
+    "oneIn": 1053
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
   "scorched-sky.txt": {
    "opp": "second-draw.txt",
-   "seed": 10081,
+   "seed": 11359,
    "first": 1,
-   "turn": 3,
-   "round": 3,
+   "turn": 4,
+   "round": 4,
    "interaction": {
     "blocks": 0,
-    "counters": 0,
-    "removal": 0,
-    "total": 0
+    "counters": 2,
+    "removal": 1,
+    "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 2,
-    "oneIn": 10000
+    "atOrBelow": 24,
+    "oneIn": 833
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
   "second-breakfast.txt": {
    "opp": "second-draw.txt",
-   "seed": 6508,
+   "seed": 348,
    "first": 1,
-   "turn": 4,
-   "round": 4,
+   "turn": 5,
+   "round": 5,
    "interaction": {
-    "blocks": 1,
+    "blocks": 3,
     "counters": 0,
     "removal": 0,
-    "total": 1
+    "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 17,
-    "oneIn": 1176
+    "atOrBelow": 159,
+    "oneIn": 126
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -989,7 +989,7 @@
     "atOrBelow": 5,
     "oneIn": 4000
    },
-   "v": 308,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -1037,22 +1037,22 @@
   },
   "spectrum-of-extinction.txt": {
    "opp": "second-draw.txt",
-   "seed": 2899,
+   "seed": 3732,
    "first": 1,
-   "turn": 5,
-   "round": 5,
+   "turn": 6,
+   "round": 6,
    "interaction": {
-    "blocks": 0,
-    "counters": 0,
-    "removal": 1,
-    "total": 1
+    "blocks": 2,
+    "counters": 2,
+    "removal": 0,
+    "total": 4
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 10,
-    "oneIn": 2000
+    "atOrBelow": 283,
+    "oneIn": 71
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -1121,10 +1121,10 @@
   },
   "tidal-loop.txt": {
    "opp": "second-draw.txt",
-   "seed": 1143,
+   "seed": 8178,
    "first": 1,
-   "turn": 3,
-   "round": 3,
+   "turn": 4,
+   "round": 4,
    "interaction": {
     "blocks": 0,
     "counters": 1,
@@ -1136,7 +1136,7 @@
     "atOrBelow": 2,
     "oneIn": 10000
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -1189,44 +1189,44 @@
    "turn": 5,
    "round": 5,
    "interaction": {
-    "blocks": 6,
+    "blocks": 5,
     "counters": 0,
     "removal": 0,
-    "total": 6
+    "total": 5
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 179,
-    "oneIn": 112
+    "atOrBelow": 231,
+    "oneIn": 87
    },
-   "v": 308,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
   "triple-tap.txt": {
    "opp": "second-draw.txt",
-   "seed": 12767,
+   "seed": 6533,
    "first": 1,
    "turn": 3,
    "round": 3,
    "interaction": {
     "blocks": 0,
     "counters": 1,
-    "removal": 0,
-    "total": 1
+    "removal": 1,
+    "total": 2
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 4,
-    "oneIn": 5000
+    "atOrBelow": 1,
+    "oneIn": 20000
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
   "ulalek-titanstorm.txt": {
    "opp": "second-draw.txt",
-   "seed": 9661,
+   "seed": 14567,
    "first": 1,
    "turn": 5,
    "round": 5,
@@ -1238,10 +1238,10 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 58,
-    "oneIn": 345
+    "atOrBelow": 95,
+    "oneIn": 211
    },
-   "v": 308,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -1268,22 +1268,22 @@
   },
   "unified-misery.txt": {
    "opp": "second-draw.txt",
-   "seed": 3913,
-   "first": 0,
+   "seed": 8899,
+   "first": 1,
    "turn": 4,
    "round": 4,
    "interaction": {
-    "blocks": 2,
+    "blocks": 3,
     "counters": 0,
     "removal": 0,
-    "total": 2
+    "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 21,
-    "oneIn": 952
+    "atOrBelow": 6,
+    "oneIn": 3333
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -1310,22 +1310,22 @@
   },
   "void-tax.txt": {
    "opp": "second-draw.txt",
-   "seed": 7913,
+   "seed": 1877,
    "first": 1,
    "turn": 4,
    "round": 4,
    "interaction": {
-    "blocks": 1,
-    "counters": 1,
-    "removal": 0,
-    "total": 2
+    "blocks": 0,
+    "counters": 2,
+    "removal": 1,
+    "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 31,
-    "oneIn": 645
+    "atOrBelow": 28,
+    "oneIn": 714
    },
-   "v": 314,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },

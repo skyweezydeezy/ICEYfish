@@ -1,0 +1,20 @@
+{
+ "deck": "tap-water",
+ "guide": "docs/guides/tap-water.md",
+ "guideModified": "2026-11-30T11:31:49.628Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Intruder Alarm"
+    ],
+    [
+     "Deeproot Pilgrimage"
+    ]
+   ],
+   "source": "guide",
+   "why": "Intruder Alarm + Deeproot Pilgrimage: infinite Merfolk tokens and infinite untaps. You need a nontoken Merfolk that can tap; Kumena's costs or an attack do it."
+  }
+ ],
+ "free": []
+}

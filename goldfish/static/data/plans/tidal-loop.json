@@ -1,0 +1,63 @@
+{
+ "deck": "tidal-loop",
+ "guide": "docs/guides/tidal-loop.md",
+ "guideModified": "2026-11-28T14:24:33.815Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Gyre Engineer"
+    ],
+    [
+     "Freed from the Real",
+     "Pemmin's Aura"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Gyre Engineer + Freed from the Real** (or **Pemmin's Aura**). Gyre Engineer taps for {G}{U}, and the aura untaps it for {U}. That nets {G} each time: infinite"
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Thrasios, Triton Hero",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter loop"
+  },
+  {
+   "slots": [
+    [
+     "Freed from the Real",
+     "Pemmin's Aura"
+    ],
+    [
+     "Gyre Engineer",
+     "Kiora's Follower"
+    ],
+    [
+     "Thrasios, Triton Hero",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Untap Aura"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Gyre Engineer",
+    "Kiora's Follower"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

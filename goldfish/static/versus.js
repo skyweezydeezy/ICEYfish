@@ -85,7 +85,7 @@
   const info = (mode, t) => { const st = V[mode], n = st.root.querySelector('.vs-note'); st.q('.vs-info').textContent = st.note = t || ''; if (n) n.textContent = st.note; };
 
   async function loadOpp(value, say) {
-    if (!value) return { cards: A.S.cards, tokens: A.S.tokens, name: 'Copy of your deck', policy: A.currentPolicy() };
+    if (!value) return { cards: A.S.cards, tokens: A.S.tokens, name: 'Copy of your deck', policy: A.seatPolicy() };
     if (value === 'random') { const l = A.builtins(); value = 'builtin:' + l[Math.floor(Math.random() * l.length)].file; }
     const b = A.builtinByValue(value), name = b ? b.name : value;
     if (!cache.has(value)) {
@@ -95,12 +95,12 @@
       const r = await window.Source.loadDeck(text, say);
       cache.set(value, { cards: A.markCommander(r.cards), tokens: r.tokens || [] });
     }
-    return Object.assign({ name, value, policy: (b && b.policy) || {} }, cache.get(value));
+    return Object.assign({ name, value, policy: A.withPlan((b && b.policy) || {}, b) }, cache.get(value));
   }
   async function players(mode, say, fixed) {
     const st = V[mode];
     if (!A.S.cards || !A.S.cards.length) throw new Error('load a deck on the Deck tab first');
-    const ps = [{ cards: A.S.cards, tokens: A.S.tokens, name: 'You', policy: A.currentPolicy() }];
+    const ps = [{ cards: A.S.cards, tokens: A.S.tokens, name: 'You', policy: A.seatPolicy() }];
     // fixed: the opponents of the game before (as they were resolved: a "random" one is the deck it turned out to be), for Play again
     const vals = fixed || [...st.root.querySelectorAll('.vs-opp')].map(sel => sel.value);
     for (const v of vals) ps.push(await loadOpp(v, say));
@@ -271,7 +271,7 @@
     return gm;
   }
   // The loaded deck as seat 0 of a replay (a deck that is not a built-in one). Its choices learned in the Policy lab are used, as in a Duel.
-  const mySeat = name => ({ cards: A.S.cards, tokens: A.S.tokens, name: name || 'Your deck', policy: A.currentPolicy() });
+  const mySeat = name => ({ cards: A.S.cards, tokens: A.S.tokens, name: name || 'Your deck', policy: A.seatPolicy() });
   // Find fastest win (Build tab): the same two-stage search as tools/fastest-kill.js, smaller. Stage 1: goldfish games of the loaded deck from seeds 1..N (on the draw,
   // up to 7 turns; a seed starts from the same library as seat 0 of a Duel with that seed) give each seed a kill turn. Stage 2: the best seeds are played as Duels
   // against the standard opponent (decks/fastest.json: "standard", or "fallback" when the deck is the standard one), once with each seat first, both on the

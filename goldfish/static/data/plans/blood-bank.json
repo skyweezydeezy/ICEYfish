@@ -1,0 +1,182 @@
+{
+ "deck": "blood-bank",
+ "guide": "docs/guides/blood-bank.md",
+ "guideModified": "2026-11-28T11:24:15.938Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Exquisite Blood"
+    ],
+    [
+     "Sanguine Bond"
+    ]
+   ],
+   "source": "guide",
+   "why": "Exquisite Blood + Sanguine Bond: infinite lifeloss and lifegain."
+  },
+  {
+   "slots": [
+    [
+     "Exquisite Blood"
+    ],
+    [
+     "Vito, Thorn of the Dusk Rose"
+    ]
+   ],
+   "source": "guide",
+   "why": "Exquisite Blood + Vito, Thorn of the Dusk Rose: infinite lifeloss and lifegain."
+  },
+  {
+   "slots": [
+    [
+     "Exquisite Blood"
+    ],
+    [
+     "Enduring Tenacity"
+    ]
+   ],
+   "source": "guide",
+   "why": "Exquisite Blood + Enduring Tenacity: infinite lifeloss and lifegain."
+  },
+  {
+   "slots": [
+    [
+     "Exquisite Blood"
+    ],
+    [
+     "Marauding Blight-Priest"
+    ]
+   ],
+   "source": "guide",
+   "why": "Exquisite Blood + Marauding Blight-Priest: infinite lifeloss and lifegain."
+  },
+  {
+   "slots": [
+    [
+     "Exquisite Blood"
+    ],
+    [
+     "Cliffhaven Vampire"
+    ]
+   ],
+   "source": "guide",
+   "why": "Exquisite Blood + Cliffhaven Vampire: infinite lifeloss and lifegain."
+  },
+  {
+   "slots": [
+    [
+     "Exquisite Blood"
+    ],
+    [
+     "Aetherflux Reservoir"
+    ]
+   ],
+   "source": "guide",
+   "why": "Exquisite Blood + Aetherflux Reservoir: infinite lifegain and damage."
+  },
+  {
+   "slots": [
+    [
+     "Bloodthirsty Conqueror"
+    ],
+    [
+     "Sanguine Bond"
+    ]
+   ],
+   "source": "guide",
+   "why": "Bloodthirsty Conqueror + Sanguine Bond: infinite lifeloss and lifegain."
+  },
+  {
+   "slots": [
+    [
+     "Bloodthirsty Conqueror"
+    ],
+    [
+     "Vito, Thorn of the Dusk Rose"
+    ]
+   ],
+   "source": "guide",
+   "why": "Bloodthirsty Conqueror + Vito, Thorn of the Dusk Rose: infinite lifeloss and lifegain."
+  },
+  {
+   "slots": [
+    [
+     "Bloodthirsty Conqueror"
+    ],
+    [
+     "Enduring Tenacity"
+    ]
+   ],
+   "source": "guide",
+   "why": "Bloodthirsty Conqueror + Enduring Tenacity: infinite lifeloss and lifegain."
+  },
+  {
+   "slots": [
+    [
+     "Bloodthirsty Conqueror"
+    ],
+    [
+     "Marauding Blight-Priest"
+    ]
+   ],
+   "source": "guide",
+   "why": "Bloodthirsty Conqueror + Marauding Blight-Priest: infinite lifeloss and lifegain."
+  },
+  {
+   "slots": [
+    [
+     "Bloodthirsty Conqueror"
+    ],
+    [
+     "Cliffhaven Vampire"
+    ]
+   ],
+   "source": "guide",
+   "why": "Bloodthirsty Conqueror + Cliffhaven Vampire: infinite lifeloss and lifegain."
+  },
+  {
+   "slots": [
+    [
+     "Bloodthirsty Conqueror"
+    ],
+    [
+     "Aetherflux Reservoir"
+    ]
+   ],
+   "source": "guide",
+   "why": "Bloodthirsty Conqueror + Aetherflux Reservoir: infinite lifegain and damage."
+  },
+  {
+   "slots": [
+    [
+     "Bloodthirsty Conqueror",
+     "Exquisite Blood"
+    ],
+    [
+     "Cliffhaven Vampire",
+     "Enduring Tenacity",
+     "Marauding Blight-Priest",
+     "Sanguine Bond",
+     "Vito, Thorn of the Dusk Rose"
+    ]
+   ],
+   "source": "engine",
+   "why": "Life loop"
+  },
+  {
+   "slots": [
+    [
+     "Aetherflux Reservoir"
+    ],
+    [
+     "Bloodthirsty Conqueror",
+     "Exquisite Blood"
+    ]
+   ],
+   "source": "engine",
+   "why": "Fifty for fifty"
+  }
+ ],
+ "free": []
+}

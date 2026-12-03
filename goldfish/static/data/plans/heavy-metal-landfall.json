@@ -1,0 +1,25 @@
+{
+ "deck": "heavy-metal-landfall",
+ "guide": "docs/guides/heavy-metal-landfall.md",
+ "guideModified": "2026-11-26T13:47:59.226Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Ashaya, Soul of the Wild"
+    ],
+    [
+     "Ashnod's Altar",
+     "Goblin Bombardment"
+    ],
+    [
+     "Toph, the Blind Bandit",
+     "Badgermole"
+    ]
+   ],
+   "source": "guide",
+   "why": "Ashaya with Ashnod's Altar or Goblin Bombardment, plus Toph or Badgermole: infinite enters, leaves and sacrifices"
+  }
+ ],
+ "free": []
+}

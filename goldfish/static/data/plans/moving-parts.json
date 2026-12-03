@@ -1,0 +1,123 @@
+{
+ "deck": "moving-parts",
+ "guide": "docs/guides/moving-parts.md",
+ "guideModified": "2026-11-22T11:33:50.778Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ]
+   ],
+   "source": "guide",
+   "why": "Isochron Scepter + Dramatic Reversal needs your nonland permanents to produce at least 3 mana per untap. With Urza out, Scepter plus any two other artifacts doe"
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter loop"
+  },
+  {
+   "slots": [
+    [
+     "Grim Monolith",
+     "Basalt Monolith"
+    ],
+    [
+     "Rings of Brighthearth",
+     "Power Artifact"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Grand Architect"
+    ],
+    [
+     "Pili-Pala"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "architect + pilipala + outlet"
+  },
+  {
+   "slots": [
+    [
+     "Hullbreaker Horror"
+    ],
+    [
+     "Sol Ring",
+     "Mana Vault",
+     "Grim Monolith",
+     "Everflowing Chalice"
+    ],
+    [
+     "Sol Ring",
+     "Mana Vault",
+     "Grim Monolith",
+     "Basalt Monolith",
+     "Everflowing Chalice"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Bounce loop"
+  },
+  {
+   "slots": [
+    [
+     "Sensei's Divining Top"
+    ],
+    [
+     "Mystic Forge"
+    ],
+    [
+     "Etherium Sculptor",
+     "Foundry Inspector"
+    ],
+    [
+     "Walking Ballista",
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "engine",
+   "why": "Top of the library (free)"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Grim Monolith",
+    "Basalt Monolith",
+    "Sol Ring",
+    "Mana Vault",
+    "Everflowing Chalice"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

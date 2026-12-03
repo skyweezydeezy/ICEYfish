@@ -1,0 +1,238 @@
+{
+ "deck": "nuts-to-you",
+ "guide": "docs/guides/nuts-to-you.md",
+ "guideModified": "2026-11-30T17:32:30.370Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Chatterfang, Squirrel General"
+    ],
+    [
+     "Pitiless Plunderer"
+    ]
+   ],
+   "source": "guide",
+   "why": "Chatterfang, Squirrel General + Pitiless Plunderer: infinite death and token triggers; shrinks every opposing creature to 0 toughness."
+  },
+  {
+   "slots": [
+    [
+     "Chatterfang, Squirrel General"
+    ],
+    [
+     "Warren Soultrader"
+    ],
+    [
+     "Blood Artist"
+    ]
+   ],
+   "source": "guide",
+   "why": "Chatterfang, Squirrel General + Warren Soultrader + Blood Artist: infinite death triggers and Treasure."
+  },
+  {
+   "slots": [
+    [
+     "Chatterfang, Squirrel General"
+    ],
+    [
+     "Warren Soultrader"
+    ],
+    [
+     "Zulaport Cutthroat"
+    ]
+   ],
+   "source": "guide",
+   "why": "Chatterfang, Squirrel General + Warren Soultrader + Zulaport Cutthroat: infinite death triggers and Treasure."
+  },
+  {
+   "slots": [
+    [
+     "Chatterfang, Squirrel General"
+    ],
+    [
+     "Warren Soultrader"
+    ],
+    [
+     "Bastion of Remembrance"
+    ]
+   ],
+   "source": "guide",
+   "why": "Chatterfang, Squirrel General + Warren Soultrader + Bastion of Remembrance: infinite death triggers and Treasure."
+  },
+  {
+   "slots": [
+    [
+     "Chatterfang, Squirrel General"
+    ],
+    [
+     "Warren Soultrader"
+    ],
+    [
+     "Nadier's Nightblade"
+    ]
+   ],
+   "source": "guide",
+   "why": "Chatterfang, Squirrel General + Warren Soultrader + Nadier's Nightblade: infinite death triggers and Treasure."
+  },
+  {
+   "slots": [
+    [
+     "Chatterfang, Squirrel General"
+    ],
+    [
+     "Warren Soultrader"
+    ],
+    [
+     "Moldervine Reclamation"
+    ]
+   ],
+   "source": "guide",
+   "why": "Chatterfang, Squirrel General + Warren Soultrader + Moldervine Reclamation: infinite death triggers and Treasure."
+  },
+  {
+   "slots": [
+    [
+     "Chatterfang, Squirrel General"
+    ],
+    [
+     "Warren Soultrader"
+    ],
+    [
+     "Academy Manufactor"
+    ]
+   ],
+   "source": "guide",
+   "why": "Chatterfang, Squirrel General + Warren Soultrader + Academy Manufactor: infinite tokens, Treasure and death triggers."
+  },
+  {
+   "slots": [
+    [
+     "Chatterfang, Squirrel General"
+    ],
+    [
+     "Warren Soultrader"
+    ],
+    [
+     "Peregrin Took"
+    ]
+   ],
+   "source": "guide",
+   "why": "Chatterfang, Squirrel General + Warren Soultrader + Peregrin Took: infinite tokens, Treasure and death triggers."
+  },
+  {
+   "slots": [
+    [
+     "Warren Soultrader"
+    ],
+    [
+     "Cauldron Familiar"
+    ],
+    [
+     "Academy Manufactor"
+    ]
+   ],
+   "source": "guide",
+   "why": "Warren Soultrader + Cauldron Familiar + Academy Manufactor: infinite drain."
+  },
+  {
+   "slots": [
+    [
+     "Warren Soultrader"
+    ],
+    [
+     "Cauldron Familiar"
+    ],
+    [
+     "Peregrin Took"
+    ]
+   ],
+   "source": "guide",
+   "why": "Warren Soultrader + Cauldron Familiar + Peregrin Took: infinite drain."
+  },
+  {
+   "slots": [
+    [
+     "Pitiless Plunderer"
+    ],
+    [
+     "Cauldron Familiar"
+    ],
+    [
+     "Academy Manufactor",
+     "Peregrin Took"
+    ],
+    [
+     "Ashnod's Altar",
+     "Viscera Seer",
+     "Phyrexian Altar"
+    ]
+   ],
+   "source": "guide",
+   "why": "Pitiless Plunderer + Cauldron Familiar + Academy Manufactor or Peregrin Took + any of Ashnod's Altar, Viscera Seer, Phyrexian Altar: infinite drain (6 lines)."
+  },
+  {
+   "slots": [
+    [
+     "Mazirek, Kraul Death Priest"
+    ],
+    [
+     "Scurry Oak"
+    ],
+    [
+     "Ashnod's Altar"
+    ]
+   ],
+   "source": "guide",
+   "why": "Mazirek, Kraul Death Priest + Scurry Oak + Ashnod's Altar: infinite colorless mana, death triggers and +1/+1 counters."
+  },
+  {
+   "slots": [
+    [
+     "Mazirek, Kraul Death Priest"
+    ],
+    [
+     "Scurry Oak"
+    ],
+    [
+     "Phyrexian Altar"
+    ]
+   ],
+   "source": "guide",
+   "why": "Mazirek, Kraul Death Priest + Scurry Oak + Phyrexian Altar: infinite colored mana, death triggers and +1/+1 counters."
+  },
+  {
+   "slots": [
+    [
+     "Mazirek, Kraul Death Priest"
+    ],
+    [
+     "Scurry Oak"
+    ],
+    [
+     "Viscera Seer"
+    ]
+   ],
+   "source": "guide",
+   "why": "Mazirek, Kraul Death Priest + Scurry Oak + Viscera Seer: infinite death triggers, scry and +1/+1 counters."
+  },
+  {
+   "slots": [
+    [
+     "Yawgmoth, Thran Physician"
+    ],
+    [
+     "Scurry Oak"
+    ],
+    [
+     "Blood Artist",
+     "Zulaport Cutthroat",
+     "Bastion of Remembrance"
+    ]
+   ],
+   "source": "guide",
+   "why": "Yawgmoth, Thran Physician + Scurry Oak + Blood Artist, Zulaport Cutthroat or Bastion of Remembrance: near-infinite drain and card draw (3 lines)."
+  }
+ ],
+ "free": []
+}

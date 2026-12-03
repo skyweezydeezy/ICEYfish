@@ -1,0 +1,35 @@
+{
+ "deck": "black-mage-blackout",
+ "guide": "docs/guides/black-mage-blackout.md",
+ "guideModified": "2026-11-19T11:02:16.406Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ]
+   ],
+   "source": "guide",
+   "why": "⚑ Isochron Scepter + Dramatic Reversal with 3+ mana from rocks gives infinite mana. Each copy you cast triggers Vivi, for unlimited damage."
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Vivi Ornitier"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter storm"
+  }
+ ],
+ "free": []
+}

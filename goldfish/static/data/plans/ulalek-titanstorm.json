@@ -1,0 +1,58 @@
+{
+ "deck": "ulalek-titanstorm",
+ "guide": "docs/guides/ulalek-titanstorm.md",
+ "guideModified": "2026-11-19T11:22:58.850Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Basalt Monolith"
+    ],
+    [
+     "Forsaken Monument",
+     "Rings of Brighthearth"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Ulalek, Fused Atrocity"
+    ],
+    [
+     "Echoes of Eternity"
+    ],
+    [
+     "Glaring Fleshraker"
+    ]
+   ],
+   "source": "engine",
+   "why": "Eldrazi copies"
+  },
+  {
+   "slots": [
+    [
+     "Ulalek, Fused Atrocity"
+    ],
+    [
+     "Echoes of Eternity"
+    ],
+    [
+     "Kozilek's Unsealing"
+    ]
+   ],
+   "source": "engine",
+   "why": "Eldrazi copies (mana)"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Basalt Monolith"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

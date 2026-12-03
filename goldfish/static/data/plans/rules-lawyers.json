@@ -1,0 +1,32 @@
+{
+ "deck": "rules-lawyers",
+ "guide": "docs/guides/rules-lawyers.md",
+ "guideModified": "2026-11-28T10:58:25.543Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Combat Celebrant"
+    ],
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ]
+   ],
+   "source": "guide",
+   "why": "Combat Celebrant + Kiki-Jiki, Mirror Breaker: infinite combat phases and hasty tokens. <https://commanderspellbook.com/combo/618-2105/>"
+  },
+  {
+   "slots": [
+    [
+     "Rionya, Fire Dancer"
+    ],
+    [
+     "Combat Celebrant"
+    ]
+   ],
+   "source": "guide",
+   "why": "Rionya, Fire Dancer + Combat Celebrant: infinite combat phases and hasty tokens. <https://commanderspellbook.com/combo/1908-2105/>"
+  }
+ ],
+ "free": []
+}
