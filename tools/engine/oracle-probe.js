@@ -11,6 +11,11 @@
 //   node tools/engine/oracle-probe.js --text "exile the top" --silent                       every card whose Oracle text has the phrase
 //   node tools/engine/oracle-probe.js --deck "Fae Accompli" [--autopilot]                   the cards of one built-in deck (by name or file)
 //   --silent  print only cards with a SILENT line   --json out.json  write every result
+//   --all-cards  every one of the database's cards (lands, tokens-free), in shards, resumable, with a hang watchdog; writes JSON lines, one per card:
+//        node tools/engine/oracle-probe.js --all-cards --shard 0/4 --out DIR/shard0.jsonl [--budget 1800] [--set LEA] [--from 0 --to 500] [--card-timeout 60]
+//        (re-run the same command to resume: cards already in --out are skipped; --budget stops cleanly after that many seconds)
+//        node tools/engine/oracle-probe.js --all-cards --report DIR/shard*.jsonl --md docs/coverage/PROBE-ALL.md --csv docs/coverage/probe-all-problems.csv
+//   A line the probe cannot judge is PROBE-LIMIT (with the reason), never counted as fine: see classify() below.
 // Verdict per line:
 //   EXECUTED     an applied oracle event names the line (NOOP: it was applied but nothing visible changed: worth a look)
 //   SILENT       the line reads ok/neutral, it is a spell effect, a when-you-cast / enters line or an activated ability the probe ran, and nothing was logged: the bug to chase
@@ -69,7 +74,7 @@ function probe(card) {
     const before = snap(g, b);
     const inst = { iid: g.nextIid++, card: mine }; g.hand.push(inst);
     const all = [];
-    let ev = []; try { ev = G.castCard(g, inst, true) || []; } catch (e) { res.error = 'cast threw: ' + String(e && e.message || e).slice(0, 120); }
+    let ev = []; try { ev = G.castCard(g, inst, true) || []; } catch (e) { res.error = 'cast threw: ' + String(e && e.message || e).slice(0, 120); res.stack = String(e && e.stack || '').split('\n').slice(1, 4).map(x => x.trim().replace(/\(.*[\\/]/, '(')).join(' < '); }
     all.push(...arr(ev));
     const after = snap(g, b);
     const moved = Object.keys(before).filter(k => before[k] !== after[k]);
@@ -135,7 +140,7 @@ function probe(card) {
       else v = 'STATIC';
       res.lines.push({ status: st, verdict: v, line: r.text.slice(0, 160), src: r.trace && r.trace.src, changed: r.trace && r.trace.changed });
     }
-  } catch (e) { res.error = String(e && e.message || e).slice(0, 160); }
+  } catch (e) { res.error = String(e && e.message || e).slice(0, 160); res.stack = String(e && e.stack || '').split('\n').slice(1, 4).map(x => x.trim().replace(/\(.*[\\/]/, '(')).join(' < '); }
   return res;
 }
 
@@ -180,11 +185,104 @@ function runDecks(filter, games, turns) {
   }
   return { rows, cards };
 }
+
+// ---------- --all-cards: every database card, sharded, resumable ----------
+// classify: the final verdicts of one probe result. PROBE-LIMIT = the probe could not play it meaningfully (reason attached): a cast that did not resolve on the probe board,
+// an activated ability whose cost or target the board cannot meet. WAIT / COND stay as they are (trigger waits for an event the probe never made): reported as 'not exercised'.
+function classify(r) {
+  const rows = [], row = (verdict, line, why, status) => rows.push({ card: r.card, verdict, line: String(line).replace(/\s+/g, ' ').slice(0, 200), why: String(why || '').slice(0, 200), status: status || '' });
+  if (r.error) row('ERROR', r.error, r.stack || 'caught inside the probe (no stack)');
+  if (r.cast === 'did-not-resolve') row('PROBE-LIMIT', '(the cast)', 'cast did not resolve on the probe board (a mana colour, a target or a restriction the board cannot meet)');
+  if (r.permission === 'NOT GRANTED') row('PLAY-PERMISSION', '(cards it exiles for you to play)', 'no play permission granted');
+  for (const a of r.abilities || []) if (a.error) row('ERROR', 'ability ' + (a.label || a.i) + ' threw: ' + a.error, r.stack || 'thrown inside useAbility / useLoyalty');
+  const na = l => { const t = norm(l.line, r.card), h = (r.notApplied || []).find(x => same(norm(x.replace(/ \[.*$/, ''), r.card), t)); return h ? (h.match(/\[(.*)\]$/) || [])[1] || '' : ''; };
+  for (const l of r.lines) {
+    if (l.verdict === 'UNUSED') {
+      const flat = String(l.line).toLowerCase().replace(/\s+/g, ''), a = r.abilities.find(x => x.cost && flat.startsWith(String(x.cost).toLowerCase().replace(/\s+/g, '')));
+      const bad = r.abilities.filter(x => x.ok === false).map(x => x.why).filter(Boolean)[0];
+      row('PROBE-LIMIT', l.line, 'ability not usable on the probe board: ' + ((a && a.why) || bad || 'cost or target not available (or a cast that did not resolve)'), l.status);
+    } else if (l.verdict !== 'EXECUTED' && l.verdict !== 'EXECUTED(autopilot)') row(l.verdict, l.line, (na(l) ? 'not applied: ' + na(l) : '') || (l.src ? 'src ' + l.src : (l.changed ? 'changed ' + l.changed : '')), l.status);
+  }
+  return rows;
+}
+// the verdicts that are a measured pass (the line ran and said so), a rule that is not an event, and the ones that are neither: unmeasured or broken
+const PASS = ['EXECUTED', 'EXECUTED(autopilot)'], NEUTRAL = ['STATIC', 'MANA'], UNMEASURED = ['WAIT', 'COND', 'PROBE-LIMIT'];
+const WORST = ['HANG', 'ERROR', 'SILENT', 'PLAY-PERMISSION', 'NOOP', 'IGNORED', 'UNREAD', 'PARTIAL', 'PROBE-LIMIT', 'WAIT', 'COND', 'STATIC', 'MANA', 'EXECUTED(autopilot)', 'EXECUTED'];
+const worst = vs => vs.length ? WORST.find(w => vs.includes(w)) || vs[0] : 'EXECUTED';
+function cardsList(o) {
+  let cards = L.db().all.slice();
+  if (o.set) { const idx = JSON.parse(fs.readFileSync(path.join(L.ROOT, 'goldfish', 'static', 'data', 'sets', 'index.json'), 'utf8')); void idx; cards = cards.filter(c => String(c.set || '').toLowerCase() === o.set.toLowerCase()); }
+  cards = cards.map((c, i) => [i, c]);
+  if (o.from != null) cards = cards.filter(([i]) => i >= o.from);
+  if (o.to != null) cards = cards.filter(([i]) => i < o.to);
+  if (o.shard) cards = cards.filter(([i]) => i % o.shard[1] === o.shard[0]);
+  return cards;
+}
+function readJsonl(f) { try { return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean); } catch (e) { return []; } }
+// the worker: probes its cards and prints one JSON line per card on stdout, 'S <index>' before each one so the supervisor knows which card hung
+function worker(o) {
+  G.setOracleLog(true);
+  const done = new Set(o.skip || []);
+  for (const [i, c] of cardsList(o)) {
+    if (done.has(c.name)) continue;
+    process.stdout.write('S ' + i + '\n');
+    const t = Date.now(); let r;
+    try { r = probe(c); } catch (e) { r = { card: c.name, lines: [], error: String(e && e.message || e).slice(0, 160), stack: String(e && e.stack || '').split('\n').slice(1, 4).join(' < ') }; }
+    const out = { i, set: c.set || '', card: c.name, type: c.type_line || '', ms: Date.now() - t, cast: r.cast || null, rows: classify(r), lines: r.lines.length, counts: r.lines.reduce((m, l) => (m[l.verdict] = (m[l.verdict] || 0) + 1, m), {}), cov: c.cov == null ? null : c.cov };
+    process.stdout.write('R ' + JSON.stringify(out) + '\n');
+  }
+}
+// the supervisor: runs the worker as a child process, appends results to --out, kills a card that takes longer than --card-timeout and records it as HANG, restarts after it
+function supervise(o) {
+  const { spawn } = require('child_process');
+  const have = readJsonl(o.out), skip = new Set(have.map(x => x.card)), t0 = Date.now(), budget = (o.budget || 1e9) * 1000, tmo = (o.timeout || 60) * 1000;
+  const total = cardsList(o).length;
+  let n = 0, hung = 0;
+  const args = process.argv.slice(2).filter(a => a !== '--supervise');
+  return new Promise(resolve => {
+    const launch = () => {
+      if (Date.now() - t0 > budget) { console.log(`budget reached: ${skip.size}/${total} done in ${o.out}; run the same command again to continue`); return resolve(false); }
+      const ch = spawn(process.execPath, ['--max-old-space-size=2048', __filename, ...args, '--worker', '--skip-file', o.out], { stdio: ['ignore', 'pipe', 'inherit'] });
+      let buf = '', cur = null, timer = null, killed = false, sinceStart = 0;
+      const arm = () => { clearTimeout(timer); timer = setTimeout(() => { killed = true; ch.kill('SIGKILL'); }, tmo); };
+      const stop = () => { if (!killed && Date.now() - t0 > budget) { killed = 'budget'; ch.kill('SIGKILL'); } };
+      arm();
+      ch.stdout.on('data', d => {
+        buf += d; let k;
+        while ((k = buf.indexOf('\n')) >= 0) {
+          const ln = buf.slice(0, k); buf = buf.slice(k + 1);
+          if (ln.startsWith('S ')) { cur = +ln.slice(2); arm(); stop(); }
+          else if (ln.startsWith('R ')) { const r = JSON.parse(ln.slice(2)); fs.appendFileSync(o.out, JSON.stringify(r) + '\n'); skip.add(r.card); n++; cur = null; arm(); if (n % 250 === 0) console.log(`${skip.size}/${total} cards (${Math.round((Date.now() - t0) / 1000)}s)`); }
+        }
+      });
+      ch.on('close', () => {
+        clearTimeout(timer);
+        if (killed === 'budget') { console.log(`budget reached: ${skip.size}/${total} done in ${o.out}; run the same command again to continue`); return resolve(false); }
+        if (killed && cur != null) {
+          const c = L.db().all[cur]; hung++;
+          fs.appendFileSync(o.out, JSON.stringify({ i: cur, set: c.set || '', card: c.name, type: c.type_line || '', ms: tmo, cast: null, lines: 0, rows: [{ card: c.name, verdict: 'HANG', line: '(probe)', why: 'no result after ' + (tmo / 1000) + 's: the engine loops or stalls on this card', status: '' }] }) + '\n'); skip.add(c.name); n++;
+          return launch();
+        }
+        if (killed) return launch();
+        resolve(skip.size >= total || true);
+      });
+    };
+    launch();
+  }).then(ok => { if (ok) console.log(`shard finished: ${skip.size}/${total} cards, ${hung} hung, ${Math.round((Date.now() - t0) / 1000)}s`); });
+}
 const FAILING = ['SILENT', 'ERROR', 'PLAY-PERMISSION'];          // NO-RESOLVE (a cast the red-only probe board cannot pay for) is only counted
 
-module.exports = { probe, autopilot, upgrade, runDecks, setup, FAILING, norm, same, G };
+module.exports = { classify, cardsList, readJsonl, worst, probe, autopilot, upgrade, runDecks, setup, FAILING, norm, same, G };
 if (require.main === module) {
   G.setOracleLog(true);
+  if (has('--all-cards')) {
+    const sh = arg('--shard'), o = { set: arg('--set'), from: arg('--from') != null ? +arg('--from') : null, to: arg('--to') != null ? +arg('--to') : null, shard: sh ? sh.split('/').map(Number) : null, out: arg('--out'), budget: +(arg('--budget') || 0) || null, timeout: +(arg('--card-timeout') || 60) };
+    if (has('--worker')) { o.skip = readJsonl(arg('--skip-file')).map(x => x.card); worker(o); process.exit(0); }
+    if (has('--report')) { require('./probe-all-report.js').report(process.argv.slice(2)); process.exit(0); }
+    if (!o.out) { console.error('--all-cards needs --out FILE.jsonl (or --report FILES... --md FILE --csv FILE)'); process.exit(2); }
+    supervise(o).then(() => process.exit(0));
+    return;
+  }
   if (has('--all-decks')) {          // the whole built-in library: prints the verdict counts; --write-queue FILE writes the worklist (docs/teach/oracle-probe-queue.txt)
     const { rows, cards } = runDecks(null, 3, 14), cnt = {}; rows.forEach(r => { cnt[r.verdict] = (cnt[r.verdict] || 0) + 1; });
     console.log(cards.length + ' cards', JSON.stringify(cnt));
