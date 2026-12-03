@@ -48,7 +48,7 @@ let js = `// Font Awesome Free icons (solid), SVG path data only: https://fontaw
   if (typeof document !== 'undefined') {
     // <svg data-fa="play"></svg> written anywhere (index.html, an innerHTML string) is filled in as soon as it is added to the page.
     if (typeof MutationObserver !== 'undefined') new MutationObserver(function (ms) {
-      for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeType === 1) fill(n); }
+      for (var i = 0; i < ms.length; i++) if (ms[i].addedNodes.length) { if (document.querySelector('[data-fa]')) fill(); return; }          // one query per batch of changes, not one per added node
     }).observe(document, { childList: true, subtree: true });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { fill(); }); else fill();
   }
