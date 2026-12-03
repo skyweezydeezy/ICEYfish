@@ -44,6 +44,14 @@ T('pain lands in a duel (the autopilot in both seats): the payment is the same a
   const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; painBoard(s.a, 'Adarkar Wastes'); const l0 = s.a.life;
   check('paid without damage', G.pay(s.a, { generic: 1, pips: [['W'], ['U']], x: 0 }) != null && s.a.life === l0, 'life ' + l0 + ' -> ' + s.a.life);
 });
+T('pain lands in a pod (autopilot and a seated person who takes the defaults): no damage', () => {
+  const gs = pod(); painBoard(gs[0], 'Adarkar Wastes'); const l0 = gs[0].life;
+  G.pay(gs[0], { generic: 1, pips: [['W'], ['U']], x: 0 });
+  check('autopilot: no damage', gs[0].life === l0, 'life ' + l0 + ' -> ' + gs[0].life);
+  const hs = pod(); painBoard(hs[0], 'Talisman of Progress'); const l1 = hs[0].life;
+  X.seated(hs[0], null, () => G.pay(hs[0], { generic: 1, pips: [['W'], ['U']], x: 0 }));
+  check('seated: no damage', hs[0].life === l1, 'life ' + l1 + ' -> ' + hs[0].life);
+});
 
 // ---------------------------------------------------------------- 2) "entered this turn" off the controller's turn
 // a's permanent entered on a's own turn (the table's turn 9); now it is b's turn (table turn 10), a's own turn counter is unchanged.
@@ -116,12 +124,33 @@ T('Practice (solo, no table turn): Forge of Heroes and Oran-Rief still see this 
   G.applyEffects(g, X.by('Oran-Rief, the Vastwood').a.activated.find(x => x.fx.some(f => f.type === 'counters')).fx, r, [], null);
   check('commander and Elves each have a counter', ctr(c) === 1 && ctr(e) === 1, 'cmdr ' + ctr(c) + ', elves ' + ctr(e));
 });
+T('Ruins of Oran-Rief, a seated person on the other player\'s turn: no target is offered for my last turn\'s creature', () => {
+  const s = offTurn(); const r = putOn(s.a, 'Ruins of Oran-Rief'); const m = lastTurn(s.a, putOn(s.a, 'Memnite')); const m2 = lastTurn(s.a, putOn(s.a, 'Memnite'));
+  const ab = X.by('Ruins of Oran-Rief').a.activated.find(x => x.fx.some(f => f.type === 'counters'));
+  const qs = X.seated(s.a, null, () => G.applyEffects(s.a, ab.fx, r, [], null));
+  const t = qs.find(q => q.d.kind === 'target');
+  check('no target question with either Memnite, no counter', (!t || !t.d.options.some(o => o === m || o === m2)) && ctr(m) + ctr(m2) === 0, t ? t.d.options.map(o => o.card.name).join() : 'not asked');
+});
+T('Forge of Heroes and Hobgoblin Bandit Lord in a pod, on another player\'s turn: nothing from my last turn counts', () => {
+  const gs = pod(); gs[0].match.seq = 10; gs[0].activeTurn = false; gs[2].activeTurn = true;
+  const fo = putOn(gs[0], 'Forge of Heroes'); const c = lastTurn(gs[0], cmdr(gs[0], 'Serra Angel')); const lord = lastTurn(gs[0], putOn(gs[0], 'Hobgoblin Bandit Lord'));
+  const life = gs.map(x => x.life);
+  D.instantAbilities(gs[0]);
+  check('Forge unused, commander without a counter', !fo.tapped && ctr(c) === 0, 'counters ' + ctr(c));
+  G.applyEffects(gs[0], X.by('Hobgoblin Bandit Lord').a.activated.find(x => x.fx.some(f => f.n === 'GOBLINSIN')).fx, lord, [], null);
+  check('the Lord deals no damage to anyone', gs.every((x, i) => x.life === life[i]), gs.map(x => x.life).join('/'));
+});
 
 // ---------------------------------------------------------------- 3) "target opponent": only legal players
 T('Forbidden Orchard in a duel: the other player has hexproof (Shalai): no one gets a Spirit', () => {
   const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; putOn(s.a, 'Forbidden Orchard'); putOn(s.b, 'Shalai, Voice of Plenty');
   check('paid', G.pay(s.a, { generic: 1, pips: [], x: 0 }) != null);
   check('no Spirit for the hexproof player', spirits(s.b) === 0 && spirits(s.a) === 0, 'b ' + spirits(s.b) + ', a ' + spirits(s.a));
+});
+T('Forbidden Orchard in a duel, seated: no player question, no Spirit for the hexproof player (as the autopilot)', () => {
+  const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; putOn(s.a, 'Forbidden Orchard'); putOn(s.b, 'Shalai, Voice of Plenty');
+  const qs = X.seated(s.a, null, () => G.pay(s.a, { generic: 1, pips: [], x: 0 }));
+  check('no player question, no Spirit', !qs.some(q => q.d.kind === 'player') && spirits(s.b) === 0, qs.map(q => q.d.kind).join());
 });
 T('Forbidden Orchard, control: without Shalai the other player gets the Spirit', () => {
   const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; putOn(s.a, 'Forbidden Orchard');
