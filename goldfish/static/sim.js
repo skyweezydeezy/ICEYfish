@@ -1830,6 +1830,9 @@
       // ---- rules batch 80: copying spells
       { let bm;
         if (/^whenever you cast a spell while ~ is attacking, copy that spell\. you may choose new targets for the copy\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], fx: [{ type: 'copyLast' }], cond: { kind: 'selfAttacking' }, text: raw }); rec.status = 'ok'; continue; }          // Fire Lord Azula
+        if (/^whenever you cycle or discard a card, you may pay \{1\}\. if you do, create a 2\/2 blue drake creature token with flying\.?$/i.test(line)) { a.triggers.push({ kinds: ['cycle', 'discard'], fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', then: [{ type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 2, colors: ['U'], subtypes: ['Drake'], keywords: ['flying'], artifact: false, name: 'Drake' }] }], text: raw }); rec.status = 'ok'; continue; }          // R5-03: Drake Haven
+        if (/^whenever you cycle or discard a card, you may pay \{1\}\. if you do, each opponent loses 2 life and you gain 2 life\.?$/i.test(line)) { a.triggers.push({ kinds: ['cycle', 'discard'], fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', then: [{ type: 'drain', n: 2 }, { type: 'gainLife', n: 2 }] }], text: raw }); rec.status = 'ok'; continue; }          // R5-03: Faith of the Devoted
+        if (/^whenever a player cycles a card, you may pay \{1\}\. if you do, (?:~|this enchantment) deals 2 damage to any target\.?$/i.test(line)) { a.triggers.push({ kinds: ['cycle'], anyPlayer: true, fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', then: [{ type: 'damage', n: 2, any: true }] }], text: raw }); rec.status = 'ok'; continue; }          // R5-03: Lightning Rift
         if (/^(?:max speed — )?whenever you cast an artifact spell, you may pay \{1\}\. if you do, copy it\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], filter: 'artifact', fx: [{ type: 'payCopy', cost: { generic: 1, pips: [], x: 0 } }], cond: { kind: 'maxSpeed' }, text: raw }); rec.status = 'ok'; continue; }          // Mendicant Core, Guidelight
         if (a.isInstantSorcery && /^for each of x target permanents, create x tokens that are copies of that permanent\.?$/i.test(line)) { a.spellFx.push({ type: 'doppel' }); rec.status = 'ok'; continue; }          // Doppelgang
         if (a.isInstantSorcery && /^copy target creature spell you control, except it isn't legendary if the spell is legendary\.?$/i.test(line)) { a.respondCopy = { creatureSpell: true }; a.spellFx.push({ type: 'copyRespond', notLegend: true }); rec.status = 'ok'; continue; }          // Double Major
@@ -7433,7 +7436,19 @@
   // g.cycledN: how many cards this player cycled this turn (landcycling and typecycling too); reset for every player as any turn begins. Fed by r402Cycled at every place that cycles.
   // "one or more land cards" triggers fire once for a whole mill / wheel / hand discard: the batch remembers which permanents already fired
   function r402Batch(g, fn) { const prev = g._lyBatch; g._lyBatch = new Set(); try { return fn(); } finally { g._lyBatch = prev; } }
-  function r402Cycled(g) { g.cycledN = (g.cycledN || 0) + 1; }
+  function r402Cycled(g) { g.cycledN = (g.cycledN || 0) + 1; r503Cycle(g); }
+  // R5-03: "whenever you cycle (or discard) a card" (Drake Haven, Faith of the Devoted: kinds cycle+discard) and "whenever a player cycles a card" (Lightning Rift: `anyPlayer`).
+  // One event per cycled card; the cycling cost already put the card in the graveyard directly, so the 'discard' kind does not fire a second time. Always called after the card is in the graveyard.
+  function r503Cycle(g) {
+    if (g.dry) return;
+    const ev = g._r503ev || [];
+    const holders = g.match && g.match.players ? g.match.players : [g].concat(otherPlayers(g));
+    for (const h of holders) for (const q of h.battlefield.slice()) for (const t of q.card.a.triggers) {
+      if (!t.kinds.includes('cycle') || !h.battlefield.includes(q)) continue;
+      if (h !== g && !t.anyPlayer) continue;
+      fire(h, t, q, ev, null);
+    }
+  }
   // a land card went into a graveyard (any player's): the "whenever a land card is put into a graveyard from anywhere" cards that wait IN a graveyard (Centaur Vinecrasher), for every player at the table
   function r402LandAny(g, ev) { if (g.dry) return; for (const h of [g].concat(otherPlayers(g))) if (h.graveyard.some(i => i.card.a.yardTrig)) yardTrig(h, 'landYard', null, ev || []); }
   // FAM-2R3: "{cost}[, sacrifice N <what> | tap an untapped <what> you control]: Return / Put ~ from your graveyard to your hand / to the battlefield [tapped] / on top of your library[. Activate only during your upkeep.]"
@@ -20310,12 +20325,14 @@ g.actSeq = (g.actSeq || 0) + 1;
     g.hand = [];
     if (f.shuffle) { g.library.push(...mine, ...(f.handOnly ? [] : g.graveyard.splice(0))); shuffle(g.library, g.rnd); }
     else { g.graveyard.push(...mine); if (!g.dry) r402Batch(g, () => mine.forEach(c => { if (c.card.a.isLand) landToYard(g, ev, false); })); if (!g.dry && mine.length) { g.discardBatch = (g.discardBatchN = (g.discardBatchN || 0) + 1); try { mine.forEach(c => madness(g, c, ev)); } finally { g.discardBatch = null; } } }          // a wheel discard
+    if (!f.shuffle && !g.dry && mine.some(c => c.card.a.isCreature)) creatureYard(g, ev);          // R5-03: creature cards a wheel discards (Sefris)
     draw(g, n, ev);
     if (ops.length) {
       for (const o of ops) {
         const oh = o.hand.splice(0);
         if (f.shuffle) { o.library.push(...oh, ...(f.handOnly ? [] : o.graveyard.splice(0))); shuffle(o.library, o.rnd); }
         else { o.graveyard.push(...oh); if (!g.dry) r402Batch(o, () => oh.forEach(c => { if (c.card.a.isLand) landToYard(o, ev, false); })); if (!g.dry && oh.length) { o.discardBatch = (o.discardBatchN = (o.discardBatchN || 0) + 1); try { oh.forEach(c => discardNoticed(o, c, ev)); } finally { o.discardBatch = null; } } }
+        if (!f.shuffle && !g.dry && oh.some(c => c.card.a.isCreature)) creatureYard(o, ev);          // R5-03
         draw(o, f.n === 'own' ? Math.max(0, oh.length - mn) : n, ev);
       }
     } else {
