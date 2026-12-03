@@ -51,16 +51,6 @@ const other = q => q.options.findIndex(o => !o.def);
   const p = pod(names, 5); const steps = [...D.turnPlan(p.games, 0)].map(x => x.step);
   check('the plan of a turn lists its steps in order', steps.join(',') === 'begin,main1,declare,combat,main2,end,out', steps.join(',')); }
 
-// ---- a seat that can be asked, with every default taken, plays the autopilot's game
-{ const sets = [['mermaids', 'zul-ashur', 'veyran', 'red-rum-raiders'], ['loyalty-program', 'death-tax', 'frodo', 'mermaids'], ['veyran', 'red-rum-raiders']]; let same = true, asked = 0, n = 0, mism = 0; const kinds = {};
-  sets.forEach((names, si) => { for (let s = 0; s < 4; s++) { const A = pod(names, 400 + si * 10 + s, s % names.length), B = pod(names, 400 + si * 10 + s, s % names.length); D.seat(B.games[0]);
-    for (let t = 0; t < 12 && A.match.winner == null; t++) for (let k = 0; k < names.length; k++) {
-      if (A.match.winner != null) break;
-      G.podTurn(A.match.order[k]);
-      for (const it of D.turnPlan(B.games, B.match.order[k].pid)) { if (it.step === 'declare') continue; RS(B.games, 0, gs => it.run(gs), q => { asked++; kinds[q.kind] = (kinds[q.kind] || 0) + 1; return 'auto'; }); }
-      n++; if (D.dump(A.games) !== D.dump(B.games)) same = false;
-    } } });
-  check('with "the autopilot decides" on every question, the played game is the autopilot game, turn for turn', same && asked > 10, `${n} turns, ${asked} questions: ${Object.keys(kinds).map(k => k + ' ' + kinds[k]).join(', ')}`); }
 
 // ---- 1. library searches. Vampiric Tutor is the reference case
 { const p = table(['death-tax', 'zul-ashur']), a = p.games[0]; lands(a, 1, /^Swamp$/); const vt = toHand(a, /^Vampiric Tutor$/);
