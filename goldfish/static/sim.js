@@ -1832,6 +1832,9 @@
         { const gt = line.match(/^once during each of your turns, you may cast (?:an? (\w+) creature spell|an instant or sorcery spell|a creature spell) from your graveyard\.?(?: if a spell cast this way would be put into your graveyard, exile it instead\.?)?$/i); if (gt) { a.gyTypeCast = gt[1] ? gt[1].toLowerCase() : /instant/i.test(line) ? 'instsorc' : 'creature'; if (/exile it instead/i.test(line)) a.gyTypeExile = true; rec.status = 'ok'; continue; } }          // Gisa and Geralf, Rivaz of the Claw, Kess, Dissident Mage (Kess: the spell is exiled after, exileInstead)
         { const yt = line.replace(/~/g, 'this card').replace(new RegExp('\\b' + String(card.name || '').split(/[ ,]/)[0].replace(/[^A-Za-z]/g, '') + '\\b', 'g'), 'this card').match(/^(?:(whenever you cast an? (?:([a-z]+) )?spell(?: with (cascade))?)|(when you cast your commander)|(whenever an? ([a-z]+) you control enters)|(at the beginning of your end step, if you gained (\d+) or more life this turn)),? (?:you may pay ((?:\{[^}]+\})+)\. if you do, |you may )?return this card from your graveyard to (your hand|the battlefield( tapped)?)\.?$/i);          // FAM-2: a trigger that works from the graveyard (Masked Admirers, Jaya's / Skyfire / Aurora Phoenix, Spit Flame, Silversmote Ghoul)
           if (yt) { (a.yardTrig = a.yardTrig || []).push({ kind: yt[1] || yt[4] ? 'cast' : yt[5] ? 'enter' : 'end', spell: yt[4] ? 'commander' : yt[3] ? 'cascade' : yt[2] ? yt[2].toLowerCase() : null, tribe: yt[6] ? yt[6].toLowerCase() : null, life: yt[8] ? +yt[8] : 0, cost: yt[9] ? parseCost(yt[9]) : null, costText: yt[9] || '', may: /you may/i.test(line), dest: /hand/i.test(yt[10]) ? 'hand' : 'bf', tapped: !!yt[11] }); rec.status = 'ok'; continue; } }
+        if (/^when you draw your third card in a turn, return (?:~|this card) from your graveyard to the battlefield tapped\.?$/i.test(line)) { (a.yardTrig = a.yardTrig || []).push({ kind: 'draw3', spell: null, tribe: null, life: 0, cost: null, costText: '', may: false, dest: 'bf', tapped: true }); rec.status = 'ok'; continue; }          // FAM-2R3: Sneaky Snacker
+        if (/^whenever a gate you control enters, you may put (?:~|this card) from your graveyard on top of your library\.?$/i.test(line)) { (a.yardTrig = a.yardTrig || []).push({ kind: 'enter', spell: null, tribe: 'gate', life: 0, cost: null, costText: '', may: true, dest: 'top', tapped: false }); rec.status = 'ok'; continue; }          // FAM-2R3: Gate Colossus
+        if (/^at the beginning of your end step, if you gained life this turn, you may cast (?:~|this creature|this card) from your graveyard\.?$/i.test(line)) { (a.yardTrig = a.yardTrig || []).push({ kind: 'end', spell: null, tribe: null, life: 1, cost: null, costText: '', may: true, dest: 'cast', tapped: false }); rec.status = 'ok'; continue; }          // FAM-2R3: Sproutback Trudge (cast it, paying its cost: castFromYardNow asks)
         if (/^whenever you cast a dragon creature spell from your graveyard, it gains "when ~ dies, exile it\."$/i.test(line)) { rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Rivaz of the Claw (the Dragon is not exiled when it dies)
         if (/^[−-]10: you get an emblem with "you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant\."$/i.test(line)) { a.pwAbilities.push({ cost: -10, x: false, fx: [{ type: 'pwAnyTurnEmblem' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Teferi, Temporal Archmage -10 (NL-ST): the emblem lets every planeswalker you control activate on any player's turn
         if (/^\{3\}\{g\}\{g\}: monstrosity x, where x is the number of counters among creatures you control\.?$/i.test(line)) { a.monstrosity = { cost: parseCost('{3}{G}{G}'), n: 'COUNTERS' }; rec.status = 'ok'; continue; }          // Maester Seymour
@@ -4954,6 +4957,7 @@
     // the two halves of the life loop: "opponent loses life -> you gain that much" (blood) and "you gain life -> opponent loses that much" (bond)
     a.comboRole = a.triggers.some(t => t.kinds.includes('oppLoseLife') && t.fx.some(f => f.type === 'gainLife')) ? 'blood'
       : a.triggers.some(t => t.kinds.includes('lifeGain') && t.fx.some(f => f.type === 'drain')) ? 'bond' : null;
+    for (const r of a.coverage) if (r.status === 'ignored' && !a.yardBack) { const yb = famYbParse(r.text); if (yb) { a.yardBack = yb; r.status = 'ok'; r.tag = null; } }          // FAM-2R3: "{cost}: Return ~ from your graveyard ..." (a line no other rule read)
     const total = a.coverage.length;
     const bad = a.coverage.filter(c => c.status === 'ignored' || c.status === 'partial').length;
     a.coverageLevel = !total || bad === 0 ? 'ok' : bad === total ? 'none' : 'partial';
@@ -5645,6 +5649,7 @@
       const c = tableHas(g, 'statics.drawBottom') && g.battlefield.some(q => q.card.a.statics.drawBottom && !q.phased) ? g.library.pop() : g.library.shift();          // TC4 River Song: Meet in Reverse draws from the bottom
       g.hand.push(c); out.push(c); Object.defineProperty(c, '_dt', { value: turnSeq(g), writable: true, configurable: true, enumerable: false });          // drawn this turn (Sylvan Library): not enumerable, so a dump or snapshot never sees it
       g.drawSeq = (g.drawSeq || 0) + 1;                                                                     // which card of the turn this is ("your second card each turn")
+      if (g.drawSeq === 3 && !g.dry && g.graveyard.length) yardTrig(g, 'draw3', null, ev || []);          // FAM-2R3: Sneaky Snacker
       if (g.drawTurn[c.card.uid] == null) g.drawTurn[c.card.uid] = g.turn;
       if (ev && g.opp && !g.dry) for (const wo of (isPod(g) ? otherPlayers(g) : [g.opp])) for (const q of wo.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('oppDraw') && (!t.drawNth || t.drawNth === g.drawSeq) && (!t.offTurn || g.activeTurn === false) && (!t.notFirstDrawStep || !g._firstDraw) && (!t.redPerm || wo.battlefield.some(x => colorsOf(wo, x.card).includes('R')))) {                 // Sheoldred, Smothering Tithe: the other player's draws (Faerie Mastermind: its second each turn); deckverify-0: in a pod EVERY other player's watchers see it, and aim at the one who drew
         if (t.unlessPay && payUnless(g, t.unlessPay, q, '{who} ' + taxThen(t.fx), `${q.card.name}: you drew a card.`)) ev.push({ type: 'note', text: `Paid ${t.unlessPay} to ${q.card.name}` }); else if (!isPod(g)) fire(wo, t, q, ev, null); else { const w0 = wo.opp; wo.opp = g; wo._onlyOpp = true; try { fire(wo, t, q, ev, null); } finally { wo._onlyOpp = false; wo.opp = w0 && !w0.dead ? w0 : (pickTarget(wo) || w0); } }
@@ -7143,13 +7148,77 @@
         if (kind === 'enter' && !(subj && subj.card && matchesFilter(subj.card, t.tribe))) continue;
         if (kind === 'end' && (g.lifeGainedThisTurn || 0) < t.life) continue;
         if (t.dest === 'bf' && entryBlocked(g, i.card, 'gy')) continue;
+        if (t.dest === 'cast') { castFromYardNow(g, i, ev, i); continue; }          // FAM-2R3: Sproutback Trudge (it asks a person; the cost is paid as a spell)
         if (t.cost) { if (!canPay(t.cost, allUnits(g))) continue; if (g.ask && !askUse(g, `pay ${t.costText} to return ${i.card.name} from your graveyard to ${t.dest === 'hand' ? 'your hand' : 'the battlefield'}`, i.card.name, null, null)) continue; pay(g, t.cost); }
-        else if (t.may && g.ask && !askUse(g, `return ${i.card.name} from your graveyard to ${t.dest === 'hand' ? 'your hand' : 'the battlefield'}`, i.card.name, null, null)) continue;
+        else if (t.may && g.ask && !askUse(g, t.dest === 'top' ? `put ${i.card.name} from your graveyard on top of your library` : `return ${i.card.name} from your graveyard to ${t.dest === 'hand' ? 'your hand' : 'the battlefield'}`, i.card.name, null, null)) continue;
         g.graveyard.splice(g.graveyard.indexOf(i), 1);
+        if (t.dest === 'top') { g.library.unshift(i); ev.push({ type: 'note', text: `${i.card.name} is put from your graveyard on top of your library`, source: null }); touch(g); continue; }          // FAM-2R3: Gate Colossus
         if (t.dest === 'hand') g.hand.push(i); else { const np = enterWithTriggers(g, i, { tapped: t.tapped }, ev); if (np && t.tapped) np.tapped = true; ev.push({ type: 'rampLand', inst: i, perm: np, source: null }); }
         ev.push({ type: 'note', text: `${i.card.name} returns from your graveyard to ${t.dest === 'hand' ? 'your hand' : 'the battlefield' + (t.tapped ? ' tapped' : '')}`, source: null }); touch(g);
       }
     }
+  }
+  // FAM-2R3: "{cost}[, sacrifice N <what> | tap an untapped <what> you control]: Return / Put ~ from your graveyard to your hand / to the battlefield [tapped] / on top of your library[. Activate only during your upkeep.]"
+  // (The Sound of Drums, Clattering Augur, Sanitarium Skeleton, Eldrazi Ravager, Otharri, Sephiroth, Fallen Hero, Champion of Stray Souls, Eternal Dragon). Read only for a line no other rule took
+  // (the post-pass in analyze); one descriptor a.yardBack, one payer / resolver famYbUse for the autopilot and a person's menu alike.
+  function famYbParse(text) {
+    const t = String(text || '').replace(/\([^)]*\)/g, '').trim().replace(/^[A-Z][A-Za-z' ]{2,30} — /, '');
+    const m = t.match(/^((?:\{[^}]+\})*)(?:,? ?(?:sacrifice (a|an|two|three) ([a-z]+(?: creature)?)|tap an untapped ([a-z]+) you control))?: (?:return|put) ~ from your graveyard (to your hand|to the battlefield( tapped)?|on top of your library)\.(?: (activate only during your upkeep)\.)?$/i);
+    if (!m || (!m[1] && !m[2] && !m[4]) || /\{[TQX]\}/i.test(m[1] || '')) return null;
+    return { cost: m[1] ? parseCost(m[1]) : { generic: 0, pips: [], x: 0 }, costText: t.split(':')[0], sac: m[2] ? { n: num(m[2]) || 1, what: m[3].toLowerCase() } : null, tapN: m[4] ? singular(m[4]).toLowerCase() : null,
+      dest: /hand/i.test(m[5]) ? 'hand' : /top/i.test(m[5]) ? 'top' : 'bf', tapped: !!m[6], upkeep: !!m[7], text: String(text) };
+  }
+  // CR 700.9: a modified creature has a counter on it, or an Equipment or Aura its controller controls attached to it
+  function famModified(g, q) { return (q.counters || 0) > 0 || !!(q.other && Object.values(q.other).some(v => v > 0)) || g.battlefield.some(x => x.attachedTo === q.iid && !x.phased && (matchesFilter(x.card, 'equipment') || matchesFilter(x.card, 'aura'))); }
+  function famYbPool(g, i, yb) {
+    if (yb.sac) return g.battlefield.filter(q => !q.phased && !sacBarred(g, q) && (yb.sac.what === 'modified creature' ? isCreaturePerm(q) && famModified(g, q) : yb.sac.what === 'creature' ? isCreaturePerm(q) : matchesFilter(q.card, singular(yb.sac.what))));
+    if (yb.tapN) return g.battlefield.filter(q => !q.phased && !q.tapped && matchesFilter(q.card, yb.tapN));
+    return [];
+  }
+  function famYbWhy(g, i, yb) {
+    if (!g.graveyard.includes(i)) return 'it is not in your graveyard';
+    if (yb.upkeep && !g._ybUpkeep) return 'only during your upkeep (you are asked then)';
+    const pool = famYbPool(g, i, yb);
+    if (yb.sac && pool.length < yb.sac.n) return `nothing to sacrifice (${yb.sac.n > 1 ? yb.sac.n + ' ' : ''}${yb.sac.what})`;
+    if (yb.tapN && !pool.length) return `no untapped ${yb.tapN} to tap`;
+    if (yb.dest === 'bf' && entryBlocked(g, i.card, 'gy')) return 'it cannot enter from a graveyard';
+    return canPay(yb.cost, allUnits(g).filter(u => !(yb.sac && pool.length === yb.sac.n && pool.includes(u.src)) && !(yb.tapN && pool.length === 1 && pool[0] === u.src))) ? null : 'not enough mana';
+  }
+  // the autopilot's fodder: the cheapest first (tokens, then the lowest value); a seated person picks it (Cancel backs out before anything is paid)
+  function famYbUse(g, i, yb, ev, auto) {
+    if (famYbWhy(g, i, yb)) return false;
+    const pool = famYbPool(g, i, yb), low = pool.slice().sort((x, y) => (y.token ? 1 : 0) - (x.token ? 1 : 0) || (isCreaturePerm(x) ? creatureValue(g, x) : x.card.a.mv || 0) - (isCreaturePerm(y) ? creatureValue(g, y) : y.card.a.mv || 0));
+    let fod = yb.sac ? low.slice(0, yb.sac.n) : yb.tapN ? low.slice(0, 1) : [];
+    if (!auto && g.ask && !g.dry && (yb.sac || yb.tapN)) {
+      if (yb.sac && pool.length > yb.sac.n) { const pick = [], rest = pool.slice(); for (let k = 0; k < yb.sac.n; k++) { const v = decide(g, { kind: 'sacrifice', options: rest, def: fod.filter(x => !pick.includes(x))[0], ability: i.card.name, optional: true, source: i }); if (!v || !rest.includes(v)) return false; pick.push(v); rest.splice(rest.indexOf(v), 1); } fod = pick; }
+      else if (yb.tapN && pool.length > 1) { const v = decide(g, { kind: 'target', what: 'tapCost', multi: true, pick: 1, upTo: false, options: pool, def: fod, f: { what: yb.tapN }, source: i }); const vv = Array.isArray(v) ? v[0] : v; if (!vv || !pool.includes(vv)) return false; fod = [vv]; }
+    }
+    const left = allUnits(g).filter(u => !fod.includes(u.src)); if (!canPay(yb.cost, left)) return false;
+    if (yb.tapN) fod.forEach(q => { q.tapped = true; touch(g); tapEvent(g, q, ev); });
+    if (pay(g, yb.cost) == null) return false;
+    ev.push({ type: 'note', text: `${i.card.name}: ${yb.costText}${fod.length ? ' (' + fod.map(q => q.card.name).join(', ') + ')' : ''}: ${yb.dest === 'top' ? 'put on top of your library' : 'returns to ' + (yb.dest === 'hand' ? 'your hand' : 'the battlefield' + (yb.tapped ? ' tapped' : ''))}`, source: null });
+    if (yb.sac) { for (const q of fod) { q._pow = isCreaturePerm(q) ? powerOf(g, q) : 0; sacPerm(g, q, ev); } flushLeaves(g, ev); }
+    stackRun(g, i, yb.text, ev, e => {
+      const at = g.graveyard.indexOf(i); if (at < 0) return; g.graveyard.splice(at, 1);
+      if (yb.dest === 'hand') g.hand.push(i); else if (yb.dest === 'top') g.library.unshift(i);
+      else { const np = enterWithTriggers(g, i, { tapped: yb.tapped }, e); if (np && yb.tapped) np.tapped = true; e.push({ type: 'rampLand', inst: i, perm: np, source: null }); }
+      touch(g);
+    });
+    return true;
+  }
+  // when the autopilot uses it: the card back in hand can be cast this turn (the return and the spell paid together); the battlefield for a spare Rebel or a cheap modified creature;
+  // the top of the library when nothing in hand can be cast; at the upkeep (Eternal Dragon) when it can be cast the same turn or the hand holds no spell. A spell in hand is cast first.
+  function famYbWant(g, i, yb) {
+    if (g.dry || famYbWhy(g, i, yb)) return false;
+    const pool = famYbPool(g, i, yb), cheap = q => q.token || (isCreaturePerm(q) ? creatureValue(g, q) <= 2 : (q.card.a.mv || 0) <= 1);
+    if (yb.sac && pool.filter(cheap).length < yb.sac.n) return false;
+    const fod = yb.sac ? pool.filter(cheap).slice(0, yb.sac.n) : [], left = allUnits(g).filter(u => !fod.includes(u.src));
+    const spellFirst = g.hand.some(h => !h.card.a.isLand && canPay(effectiveCost(g, h), allUnits(g)) && spellScore(g, h) > 0);
+    if (yb.upkeep) return canPay(sumCost(yb.cost, effectiveCost(g, i)), left) || !g.hand.some(h => !h.card.a.isLand);
+    if (spellFirst) return false;
+    if (yb.dest === 'hand') return canPay(sumCost(yb.cost, effectiveCost(g, i)), left);
+    if (yb.dest === 'top') return !g.hand.some(h => !h.card.a.isLand);
+    return true;
   }
   function famGyRun(g, f, source, ev) {
     const X = Math.max(0, g.xValue || 0), pools = f.from === 'own' ? [g] : f.from === 'opp' ? otherPlayers(g) : [g].concat(otherPlayers(g));
@@ -17399,6 +17468,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (frontOr != null && raw && !frontOr.includes(raw.slice(0, 40))) continue;
       const short = (card.name || '').split(/[ ,]/)[0], m = m0 && short.length > 3 && a.isLegendary ? [m0[0], m0[1], m0[2].replace(new RegExp('\\b' + short.replace(/[^A-Za-z]/g, '') + '\\b', 'g'), '~')] : m0;          // "Return Arcanis to its owner's hand": the card by its short name
       if (a.glaciers && /next cleanup step/i.test(raw)) continue;          // LAND-1: Thawing Glaciers has its own entry
+      if (a.yardBack && a.yardBack.text === v.text) continue;          // FAM-2R3: its own entry (famYbUse)
       if (!m || done.has(v.text) || OWN_RULE.test(raw) || /^add\b/i.test(m[2]) || /\badd (?:\{|one mana|two mana|x mana|an amount)/i.test(m[2]) || !/^(?:\{|sacrifice|pay|discard|remove|tap )/i.test(m[1])) continue;
       const eff = m[2].replace(/\s*activate only as a sorcery\.?/i, '').replace(/\s*activate only once each turn\.?/i, '').replace(/\s*activate no more than (?:once|twice|\w+ times) each turn\.?/i, '');
       const ln = { raw, effect: eff.replace(/~/g, card.name.split(',')[0]), costText: m[1], tap: false, counters: 0, other: null, life: 0, sacSelf: false, sac: null, discard: null, tapN: null, sorcery: /activate only as a sorcery/i.test(m[2]), once: /activate only once each turn/i.test(m[2]), max: (m[2].match(/activate no more than (once|twice|two|three|four) (?:times )?each turn/i) ? { once: 1, twice: 2, two: 2, three: 3, four: 4 }[m[2].match(/activate no more than (once|twice|two|three|four)/i)[1].toLowerCase()] : 0), cost: { generic: 0, pips: [], x: 0 } };
@@ -17488,6 +17558,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       return out;
     }
     if (!onBf) {                                                                                         // the graveyard: Cauldron Familiar
+      if (inYard && a.yardBack) { const yb = a.yardBack; add(yb.dest === 'top' ? `Put ${p.card.name} on top of your library` : `Return ${p.card.name} to ${yb.dest === 'hand' ? 'your hand' : 'the battlefield' + (yb.tapped ? ' tapped' : '')}`, yb.costText, famYbWhy(g, p, yb), ev => { famYbUse(g, p, yb, ev, false); }); }          // FAM-2R3
       if (g.hand.includes(p) && a.talonGates) { const c4 = { generic: 4, pips: [], x: 0 }; add(`Put ${p.card.name} onto the battlefield from your hand`, c4, canPay(c4, allUnits(g)) ? null : 'not enough mana', ev => { pay(g, c4); resolveAs(ev, `Put ${p.card.name} onto the battlefield from your hand.`, e => { if (!g.hand.includes(p)) return; g.hand.splice(g.hand.indexOf(p), 1); const np = enterWithTriggers(g, p, {}, e); e.push({ type: 'rampLand', inst: p, perm: np, source: null }); }); }); }          // Talon Gates of Madara
       if (g.hand.includes(p)) {                                                                          // the hand: plain cycling ({cost}, discard this card: draw a card)
         { const ch = a.channel; if (ch && !ch.nonLand && !(ch.opp && !g.opp)) { const lg = ch.perLegend ? g.battlefield.filter(q => isCreaturePerm(q) && q.card.a.isLegendary).length : 0, cc = { generic: Math.max(0, ch.cost.generic - lg), pips: ch.cost.pips, x: 0 }; add(`Channel: ${ch.label || 'discard this card for its effect'}`, cc, canPay(cc, allUnits(g)) ? null : 'not enough mana', ev => { pay(g, cc); g.hand.splice(g.hand.indexOf(p), 1); g.graveyard.push(p); ev.push({ type: 'note', text: `Channel: discarded ${p.card.name}` }); yardIn(g, ev, p, false); madness(g, p, ev); resolveAs(ev, `Channel: ${p.card.name}`, e => applyEffects(g, ch.fx, null, e, null)); }); } }          // CT49: a channel land is a person's ability too (Takenuma): costs {1} less for each legendary creature you control
@@ -18932,6 +19003,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (g.hand.some(h => !h.card.a.isLand && canPay(effectiveCost(g, h), allUnits(g)) && spellScore(g, h) > 0)) continue;
       pay(g, sy.cost); ev.push({ type: 'activate', perm: sap, text: `${i.card.name}: {1}{B}{R}{G}, Sacrifice a Saproling` }); sacEvent(g, sap, ev); leavePerm(g, sap, ev); flushLeaves(g, ev); slimeReturn(g, i, ev, null);
     }
+    if (!g.dry && g.activeTurn !== false) for (const i of g.graveyard.slice()) { const yb = i.card.a.yardBack; if (yb && !yb.upkeep && g.graveyard.includes(i) && famYbWant(g, i, yb)) famYbUse(g, i, yb, ev, true); }          // FAM-2R3
     if (!g.dry) { zombieAbilities(g, ev); if (!ev.length) deathTaxAbilities(g, ev); if (!ev.length) tribeAbilities(g, ev); if (!ev.length) raiderAbilities(g, ev); if (!ev.length) batch4Abilities(g, ev); if (!ev.length) deckAbilities(g, ev); }
     for (const p of ((tableHas(g, 'zulAshur') || tableHas(g, 'discardZombie') || tableHas(g, 'zombieDraw')) ? g.battlefield.slice() : NONE)) {
       if (p.card.a.zulAshur && !p.tapped && !(p.sick && !hasKw(g, p, 'haste')) && !g.dry) {
@@ -19897,6 +19969,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     staxUpkeep(g, ev);
     eachTrigger(g, 'upkeep', ev);
     if (!g.dry && g.opp && tableHas(g, 'oathDruids')) oathOfDruids(g, ev);
+    if (!g.dry && !matchOver(g)) for (const i of g.graveyard.slice()) { const yb = i.card.a.yardBack; if (!yb || !yb.upkeep) continue; g._ybUpkeep = true; try { if (famYbWhy(g, i, yb)) continue; const want = famYbWant(g, i, yb); if (g.ask ? decide(g, { kind: 'may', options: ['yes', 'no'], def: want ? 'yes' : 'no', title: `${i.card.name}: return it to your hand?`, text: `During your upkeep you may pay ${yb.costText} to return ${i.card.name} from your graveyard to ${yb.dest === 'hand' ? 'your hand' : 'the battlefield'}.`, yes: 'Pay ' + yb.costText, no: 'Not now', source: i }) === 'yes' : want) famYbUse(g, i, yb, ev, true); } finally { g._ybUpkeep = false; } }          // FAM-2R3: Eternal Dragon (activate only during your upkeep: asked then)
     for (const i of g.graveyard.slice()) if (i.card.a.nabob && !matchOver(g)) { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.hand.push(i); ev.push({ type: 'note', text: `${i.card.name} returns from your graveyard to your hand` }); }          // Squee, Goblin Nabob
     for (const w of g.battlefield.slice()) if (w.siegeMode === 'jeskai' && !g.dry) { const n0 = g.battlefield.length; createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Goblin'], keywords: [], artifact: false, name: 'Goblin' }, 1, ev, w); for (const r of g.battlefield.slice(n0)) if (r.token && isCreaturePerm(r)) { r.sick = false; grantKw(g, r, ['lifelink', 'haste']); } }          // Windcrag Siege (Jeskai)
     vilisCheck(g, ev);

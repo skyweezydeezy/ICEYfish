@@ -4,7 +4,10 @@
 //   pod (4 players' graveyards), and the remote question (the choice goes to the seat that cast the spell). One scene per rule group, each check can fail.
 const X = require('./ct51-lib.js')(['Disciple of the Sun', 'Wake the Dead', 'Entreat the Dead', 'Zombie Apocalypse', 'Triumphant Reckoning', 'Open the Vaults', 'Call to the Netherworld', 'Young Necromancer', 'Echoing Return', 'Puppeteer Clique',
   'Landscaper Colos', 'Purify the Grave', 'Thwart the Grave', 'Back in Town', 'Soul of Innistrad', 'Ironclad Slayer', 'Treasure Hunt', 'Venture Forth', 'Muse Vortex', 'Epic Experiment', 'Genesis Storm', 'Treasure Keeper', 'Goblin Dark-Dwellers',
-  'Karador, Ghost Chieftain', 'Gravecrawler', 'Bonesplitter', 'Vampire Nighthawk', 'Shivan Dragon', 'Grave Titan', 'Fairgrounds Patrol', 'Necropotence', 'Mind Stone', 'Thalia, Guardian of Thraben', 'Masked Admirers', "Jaya's Phoenix", 'Aurora Phoenix', 'Skyfire Phoenix', 'Spit Flame', 'Silversmote Ghoul', 'Chandra, Torch of Defiance', 'Llanowar Elves', 'Muldrotha, the Gravetide', 'Sol Ring']);
+  'Karador, Ghost Chieftain', 'Gravecrawler', 'Bonesplitter', 'Vampire Nighthawk', 'Shivan Dragon', 'Grave Titan', 'Fairgrounds Patrol', 'Necropotence', 'Mind Stone', 'Thalia, Guardian of Thraben', 'Masked Admirers', "Jaya's Phoenix", 'Aurora Phoenix', 'Skyfire Phoenix', 'Spit Flame', 'Silversmote Ghoul', 'Chandra, Torch of Defiance', 'Llanowar Elves', 'Muldrotha, the Gravetide', 'Sol Ring',
+  // round 3: the graveyard-return activated abilities and the end-step / event variants (and what they need on the table)
+  'The Sound of Drums', 'Clattering Augur', 'Sanitarium Skeleton', 'Eternal Dragon', 'Champion of Stray Souls', "Otharri, Suns' Glory", 'Sephiroth, Fallen Hero', 'Eldrazi Ravager',
+  'Sneaky Snacker', 'Gate Colossus', 'Sproutback Trudge', 'Propagator Drone', 'Children of Korlis', 'Basilisk Gate']);
 const { G, D, check, T, inst, putOn, lands } = X;
 const names = (g, z) => g[z].map(i => i.card.name).sort().join(','), bfNames = g => g.battlefield.map(p => p.card.name).sort().join(',');
 const sig = g => ['hand', 'graveyard', 'exile'].map(z => z[0] + ':' + names(g, z)).join(' ') + ' bf:' + bfNames(g);
@@ -180,9 +183,157 @@ T('Muldrotha: one permanent spell per permanent type per turn (practice, duel au
     try { G.castPhase(g); const one = out(); G.castPhase(g); check(`${mode}: Wurmcoil Engine (its creature type) and Sol Ring (the artifact type) came from the graveyard, nothing else, and a second castPhase added none`, one === 'Sol Ring,Wurmcoil Engine' && out() === one, one + ' / ' + out()); } finally { g.ask = null; }
   }
 });
+// ---------------- ROUND 3 (FAM-2R3) ----------------
+// "{cost}: Return / Put this card from your graveyard ..." (a.yardBack, famYbUse): the autopilot uses it (useAbilities) and a person has it in the graveyard card's menu, both through the same payer
+const tok = (g, n, ctr) => { const p = putOn(g, n); p.token = true; if (ctr) p.counters = ctr; return p; };
+const where = (g, i) => g.hand.includes(i) ? 'hand' : g.graveyard.includes(i) ? 'graveyard' : g.library[0] === i ? 'top' : g.battlefield.some(p => p.inst === i || p.card === i.card) ? (g.battlefield.find(p => p.inst === i || p.card === i.card).tapped ? 'bf tapped' : 'bf') : g.exile.includes(i) ? 'exile' : '?';
+const YB = [
+  { card: 'The Sound of Drums', mana: { Mountain: 6 }, setup: g => { putOn(g, 'Children of Korlis'); }, dest: 'hand', why: '{2}{R}: to the hand when it can then be cast (an Aura with a creature to enchant)' },
+  { card: 'Clattering Augur', mana: { Swamp: 6 }, dest: 'hand', why: '{2}{B}{B}: to the hand, then cast' },
+  { card: 'Sanitarium Skeleton', mana: { Swamp: 4 }, dest: 'hand', why: '{2}{B}: to the hand, then cast' },
+  { card: 'Eldrazi Ravager', mana: { Swamp: 5, 'Mind Stone': 1 }, setup: g => { tok(g, 'Propagator Drone'); tok(g, 'Propagator Drone'); }, dest: 'hand', paid: g => !g.battlefield.some(p => p.card.name === 'Propagator Drone'), why: 'sacrifice two Eldrazi (two Eldrazi tokens): to the hand' },
+  { card: "Otharri, Suns' Glory", mana: { Mountain: 2, Plains: 2 }, setup: g => { putOn(g, 'Children of Korlis'); }, dest: 'bf tapped', paid: g => g.battlefield.find(p => p.card.name === 'Children of Korlis').tapped, why: '{2}{R}{W}, tap an untapped Rebel: to the battlefield tapped' },
+  { card: 'Sephiroth, Fallen Hero', mana: { Mountain: 3 }, setup: g => { tok(g, 'Children of Korlis', 1); }, dest: 'bf tapped', paid: g => !g.battlefield.some(p => p.card.name === 'Children of Korlis'), why: '{3}, sacrifice a modified creature (a token with a counter): to the battlefield tapped' },
+  { card: 'Champion of Stray Souls', mana: { Swamp: 7 }, dest: 'top', why: '{5}{B}{B}: on top of the library when nothing in hand can be cast' },
+];
+const ybScene = (mode, y, opt) => { const sc = MODES[mode](), g = sc.g; g.activeTurn = true; g.hand = []; for (const [n, k] of Object.entries(y.mana)) for (let j = 0; j < k; j++) putOn(g, n); if (y.setup && !(opt && opt.noSetup)) y.setup(g); const i = inst(g, y.card); g.graveyard.push(i); return Object.assign(sc, { i }); };
+for (const mode of ['practice', 'duelA', 'duelB', 'pod']) for (const y of YB) T(`${mode}: ${y.card} - the autopilot activates it: ${y.why}`, () => {
+  const s = ybScene(mode, y), g = s.g; G.useAbilities(g);
+  check(`${mode}: ${y.card} is in ${y.dest}`, where(g, s.i) === y.dest && (!y.paid || y.paid(g)), where(g, s.i) + ' | ' + sig(g));
+});
+// the autopilot's limits: a valuable creature is not sacrificed, the card is not returned when it cannot then be cast, a spell in hand is cast first
+T('autopilot limits: Sephiroth keeps a real modified creature; Clattering Augur waits until it can be returned AND cast; Eldrazi Ravager needs {C} to be cast afterwards', () => {
+  const a = ybScene('duelA', YB[5], { noSetup: true }); const sv = putOn(a.g, 'Serra Angel'); sv.counters = 1; G.useAbilities(a.g); check('Sephiroth stays (the only modified creature is a nontoken Serra Angel)', where(a.g, a.i) === 'graveyard' && a.g.battlefield.includes(sv));
+  const b = ybScene('duelA', Object.assign({}, YB[1], { mana: { Swamp: 5 } })); G.useAbilities(b.g); check('Augur with 5 mana ({2}{B}{B} + {1}{B} = 6) stays', where(b.g, b.i) === 'graveyard');
+  const c = ybScene('duelA', Object.assign({}, YB[3], { mana: { Swamp: 7 } })); G.useAbilities(c.g); check('Ravager with no colorless source stays (its {C} cannot be paid)', where(c.g, c.i) === 'graveyard' && c.g.battlefield.filter(p => p.card.name === 'Propagator Drone').length === 2);
+  const d = ybScene('duelA', YB[6]); d.g.hand.push(inst(d.g, 'Serra Angel')); G.useAbilities(d.g); check('Champion stays while a spell in hand can be cast', where(d.g, d.i) === 'graveyard');
+});
+// a seated person: the graveyard card's menu has the ability; the person's picks are honoured; Cancel pays nothing; the reason is shown when it cannot be used
+const menuIdx = (g, i) => G.abilityMenu(g, i).findIndex(m => /^(?:Return|Put) /.test(m.label));
+for (const y of YB) T(`seated: ${y.card} - the menu entry works and pays its cost`, () => {
+  const s = ybScene('duelA', y), g = s.g, k = menuIdx(g, s.i), m = G.abilityMenu(g, s.i)[k];
+  check(`${y.card}: one menu entry, usable`, k >= 0 && m.ok && G.abilityMenu(g, s.i).filter(x => /^(?:Return|Put) /.test(x.label)).length === 1, JSON.stringify(G.abilityMenu(g, s.i)));
+  X.seated(g, () => undefined, () => G.useAbility(g, s.i, k)); check(`${y.card}: in ${y.dest} after the person's activation`, where(g, s.i) === y.dest && (!y.paid || y.paid(g)), sig(g));
+  const n = ybScene('duelA', y, { noSetup: true }); n.g.battlefield.filter(p => p.asLand || /Mind Stone/.test(p.card.name)).slice(1).forEach(p => { p.tapped = true; });
+  const m2 = G.abilityMenu(n.g, n.i)[menuIdx(n.g, n.i)]; check(`${y.card}: not usable without its cost (the reason is shown)`, m2 && !m2.ok && !!m2.why, JSON.stringify(m2));
+});
+T('seated: Eldrazi Ravager - the sacrifice sheet lists only Eldrazi; the picks are honoured; Cancel pays nothing', () => {
+  const run = (ans) => { const s = ybScene('duelA', YB[3], { noSetup: true }), g = s.g; const d1 = tok(g, 'Propagator Drone'), d2 = tok(g, 'Propagator Drone'), d3 = putOn(g, 'Propagator Drone'); putOn(g, 'Children of Korlis'); const seen = [];
+    X.seated(g, (d) => { if (d.kind === 'sacrifice') { seen.push(d.options.map(o => o.card.name)); return ans(d, { d1, d2, d3 }); } return undefined; }, () => G.useAbility(g, s.i, menuIdx(g, s.i))); return { g, i: s.i, seen, d1, d2, d3 }; };
+  const p = run((d, q) => d.options.includes(q.d3) ? q.d3 : q.d1);
+  check('only Eldrazi are offered (no Children of Korlis)', p.seen.length === 2 && p.seen.every(o => o.every(n => n === 'Propagator Drone')), JSON.stringify(p.seen));
+  check('the picked nontoken Drone is sacrificed, Ravager in hand', !p.g.battlefield.includes(p.d3) && where(p.g, p.i) === 'hand', sig(p.g));
+  const c = run(() => null); check('Cancel: Ravager stays, nothing sacrificed, no mana spent', where(c.g, c.i) === 'graveyard' && [c.d1, c.d2, c.d3].every(q => c.g.battlefield.includes(q)) && c.g.battlefield.filter(q => q.asLand).every(q => !q.tapped), sig(c.g));
+});
+T('seated: Otharri - the tap sheet lists only untapped Rebels; the pick is honoured', () => {
+  const s = ybScene('duelA', YB[4], { noSetup: true }), g = s.g; const r1 = putOn(g, 'Children of Korlis'), r2 = putOn(g, 'Children of Korlis'); putOn(g, 'Serra Angel'); const seen = [];
+  X.seated(g, (d) => { if (d.what === 'tapCost') { seen.push(...d.options.map(o => o.card.name)); return [r2]; } return undefined; }, () => G.useAbility(g, s.i, menuIdx(g, s.i)));
+  check('Rebels only', seen.length === 2 && seen.every(n => n === 'Children of Korlis'), seen.join()); check('the picked Rebel is tapped, the other not; Otharri is on the battlefield tapped', r2.tapped && !r1.tapped && where(g, s.i) === 'bf tapped', sig(g));
+});
+T('every default: a seated person who takes every default plays the autopilot\'s game (each round-3 activated card)', () => {
+  for (const y of YB) { const a = ybScene('duelA', y); G.useAbilities(a.g); const d = ybScene('duelA', y); X.seated(d.g, () => undefined, () => G.useAbilities(d.g)); check(`${y.card}: same result`, sig(a.g) === sig(d.g), sig(a.g) + ' vs ' + sig(d.g)); }
+});
+T('reading: the round-3 lines are ok (not "yours"), and Soul of Innistrad\'s own line is untouched', () => {
+  for (const y of YB.concat([{ card: 'Eternal Dragon' }])) check(`${y.card}: its graveyard line is ok`, X.by(y.card).a.coverage.some(r => /from your graveyard/i.test(r.text) && r.status === 'ok') && !!X.by(y.card).a.yardBack);
+  check('Reassembling-style lines keep their own rule (Soul of Innistrad has no yardBack)', !X.by('Soul of Innistrad').a.yardBack);
+});
+// Eternal Dragon: "Activate only during your upkeep": at the upkeep the autopilot uses it when it can then cast the Dragon or holds no spell; a person is asked then (the default is the autopilot's choice)
+const edScene = (mode, nLands, spell) => { const sc = MODES[mode](), g = sc.g; g.hand = []; lands(g, nLands, 'Plains'); g.battlefield.forEach(p => { p.tapped = true; }); const i = inst(g, 'Eternal Dragon'); g.graveyard.push(i); if (spell) g.hand.push(inst(g, 'Serra Angel')); g.library.unshift(inst(g, 'Island')); return Object.assign(sc, { i }); };
+for (const mode of ['practice', 'duelA', 'duelB', 'pod']) T(`${mode}: Eternal Dragon returns at the upkeep (12 lands: returned and castable); 6 lands with a spell in hand: not`, () => {
+  const a = edScene(mode, 12); G.beginTurn(a.g); check(`${mode}: 12 lands -> hand`, a.g.hand.includes(a.i), sig(a.g));
+  const b = edScene(mode, 6, true); G.beginTurn(b.g); check(`${mode}: 6 lands + Serra Angel in hand -> stays`, b.g.graveyard.includes(b.i), sig(b.g));
+  const c = edScene(mode, 6); G.beginTurn(c.g); check(`${mode}: 6 lands, no spell in hand -> hand`, c.g.hand.includes(c.i), sig(c.g));
+});
+T('seated: Eternal Dragon asks at the upkeep; "no" keeps it; the default follows the autopilot; the menu says "only during your upkeep" at other times', () => {
+  const run = (n, spell, ans) => { const s = edScene('duelA', n, spell); const asked = []; X.seated(s.g, (d) => { if (d.kind === 'may') { asked.push(d.def); return ans; } return undefined; }, () => G.beginTurn(s.g)); return { g: s.g, i: s.i, asked }; };
+  const no = run(12, false, 'no'), def = run(12, false, undefined), def2 = run(6, true, undefined);
+  check('asked once, default yes (12 lands)', no.asked.length === 1 && no.asked[0] === 'yes' && def.asked[0] === 'yes', no.asked.join()); check('"no": stays', no.g.graveyard.includes(no.i)); check('default: returned', def.g.hand.includes(def.i));
+  check('6 lands + a spell: the default is no, and it stays', def2.asked[0] === 'no' && def2.g.graveyard.includes(def2.i), def2.asked.join());
+  const m = edScene('duelA', 12); m.g.battlefield.forEach(p => { p.tapped = false; }); const e = G.abilityMenu(m.g, m.i)[menuIdx(m.g, m.i)]; check('main phase menu: not usable, "only during your upkeep"', e && !e.ok && /upkeep/.test(e.why), JSON.stringify(e));
+});
+// the end-step / event variants (yardTrig): Sneaky Snacker (third card drawn in a turn, any turn), Gate Colossus (a Gate you control enters: may put on top), Sproutback Trudge (your end step after gaining life: may cast it)
+const EV = [
+  { card: 'Sneaky Snacker', go: g => { G.draw(g, 3, []); }, dest: 'bf tapped', why: 'the third card drawn this turn' },
+  { card: 'Gate Colossus', go: g => { const l = inst(g, 'Basilisk Gate'); g.hand.push(l); G.playLandCard(g, l); }, dest: 'top', why: 'a Gate you control enters' },
+  { card: 'Sproutback Trudge', go: g => { g.lifeGainedThisTurn = 2; G.endTurn(g); }, mana: 9, dest: 'bf', why: 'your end step after gaining life (cast, paying {7}{G}{G} minus 2)' },
+];
+const evScene = (mode, e) => { const sc = MODES[mode](), g = sc.g; g.activeTurn = true; g.hand = []; g.landsPlayed = 0; lands(g, e.mana || 0, 'Forest'); const i = inst(g, e.card); g.graveyard.push(i); return Object.assign(sc, { i }); };
+for (const mode of ['practice', 'duelA', 'duelB', 'pod']) for (const e of EV) T(`${mode}: ${e.card} - ${e.why}`, () => { const s = evScene(mode, e); e.go(s.g); check(`${mode}: ${e.card} in ${e.dest}`, where(s.g, s.i) === e.dest, where(s.g, s.i) + ' | ' + sig(s.g)); });
+T('event limits: two draws do not return Sneaky Snacker; the opponent\'s Gate does not move my Gate Colossus; no life gained, no Trudge', () => {
+  const a = evScene('duelA', EV[0]); G.draw(a.g, 2, []); check('two draws: Snacker stays', a.g.graveyard.includes(a.i));
+  const o = evScene('duelA', EV[0]); o.g.activeTurn = false; o.foes[0].activeTurn = true; G.draw(o.g, 3, []); check('on the opponent\'s turn the third draw also returns it ("in a turn")', where(o.g, o.i) === 'bf tapped', sig(o.g));
+  const b = evScene('duelA', EV[1]); b.foes[0].activeTurn = true; b.g.activeTurn = false; const l = inst(b.foes[0], 'Basilisk Gate'); b.foes[0].hand.push(l); b.foes[0].landsPlayed = 0; G.playLandCard(b.foes[0], l); check('their Gate: my Colossus stays', b.g.graveyard.includes(b.i));
+  const c = evScene('duelA', EV[2]); G.endTurn(c.g); check('no life gained: Trudge stays', c.g.graveyard.includes(c.i));
+});
+T('seated: Gate Colossus and Sproutback Trudge ask ("no" keeps the card in the graveyard, the default does it); Sneaky Snacker asks nothing', () => {
+  for (const e of EV) { const run = no => { const s = evScene('duelA', e); const asked = []; X.seated(s.g, (d) => { if (d.kind === 'protect') { asked.push(String(d.options[0])); return no ? null : undefined; } return undefined; }, () => e.go(s.g)); return { g: s.g, i: s.i, asked }; };
+    const n = run(true), d = run(false);
+    if (e.card === 'Sneaky Snacker') check('Snacker: no question, it returns', n.asked.length === 0 && where(n.g, n.i) === 'bf tapped', n.asked.join());
+    else { check(`${e.card}: asked`, n.asked.length >= 1, n.asked.join()); check(`${e.card}: "no" keeps it`, n.g.graveyard.includes(n.i), sig(n.g)); check(`${e.card}: default = the autopilot (${e.dest})`, where(d.g, d.i) === e.dest, sig(d.g)); }
+  }
+});
+T('pod, a seated person: Eldrazi Ravager (sacrifice pick), Eternal Dragon (upkeep question) and Gate Colossus (may) work for seat 0 of four; the other seats are untouched', () => {
+  const s = ybScene('pod', YB[3], { noSetup: true }), g = s.g; tok(g, 'Propagator Drone'); tok(g, 'Propagator Drone'); const d3 = putOn(g, 'Propagator Drone'); const kinds = [];
+  X.seated(g, (d) => { kinds.push(d.kind); return d.kind === 'sacrifice' && d.options.includes(d3) ? d3 : undefined; }, () => G.useAbility(g, s.i, menuIdx(g, s.i)));
+  check('Ravager: asked, the pick honoured, in hand', kinds.includes('sacrifice') && !g.battlefield.includes(d3) && where(g, s.i) === 'hand', kinds.join());
+  const e = edScene('pod', 12); const ek = []; X.seated(e.g, (d) => { ek.push(d.kind); return undefined; }, () => G.beginTurn(e.g)); check('Eternal Dragon: asked at the upkeep, returned', ek.includes('may') && e.g.hand.includes(e.i), ek.join());
+  const c = evScene('pod', EV[1]); const ck = []; X.seated(c.g, (d) => { ck.push(d.kind); return d.kind === 'protect' ? null : undefined; }, () => EV[1].go(c.g)); check('Gate Colossus: asked, "no" keeps it', ck.includes('protect') && c.g.graveyard.includes(c.i), ck.join());
+  check('the other three seats: nothing moved', c.foes.every(f => !f.graveyard.length && !f.battlefield.some(p => /Colossus|Ravager|Dragon/.test(p.card.name))));
+});
+// ---- Remote: two people on two devices (the modes-c harness: decide.js resolveSeats over an in-memory wire; each device answers only its own seat's questions)
+async function remote(build, run, answer, pids) {
+  pids = pids || [0, 1];
+  const devs = pids.map(() => build());
+  devs.forEach(d => d.gs.forEach(g => D.seat(g)));
+  const wire = {}, waiting = {}; pids.forEach(p => { wire[p] = []; waiting[p] = null; });
+  const log = [], out = { desync: null, hang: false };
+  const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
+  const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
+  const one = async (k) => { const me = pids[k], d = devs[k];
+    return D.resolveSeats(d.gs, pids.filter(s => !d.gs[s].dead), gs => run(gs, d), async q => {
+      if (k === 0) log.push(q.seat + ':' + q.kind + (q.what ? '/' + q.what : ''));
+      if (q.seat === me) { const pick = answer(q, me); give(q.seat, { sig: q.sig, pick }); return pick; }
+      const a = await take(q.seat); if (a.sig !== q.sig) { out.desync = out.desync || (q.kind + ' ' + a.sig + ' vs ' + q.sig); return 'auto'; } return a.pick; }); };
+  let tm; const timer = new Promise(r => { tm = setTimeout(() => { out.hang = true; r('hang'); }, 4000); });
+  await Promise.race([Promise.all(pids.map((p, k) => one(k))), timer]); clearTimeout(tm);
+  return Object.assign(out, { log, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
+}
+const STACKQ = /^\d+:(resolve|counter)\b/;
+const RT = [];
+const duelOf = actor => { const s = X.duel(); const gs = [s.a, s.b]; gs[actor].activeTurn = true; gs[1 - actor].activeTurn = false; return gs; };
+// one scene per question kind of the family (and the cards the hand-over listed as never run over the wire). mk(g) stocks the actor's table and returns the iid it needs; go(g, iid) is the engine call
+const RS = [
+  { name: 'Disciple of the Sun (graveyard pick, shared by every gyAsk card)', mk: g => { lands(g, 3, 'Plains'); lands(g, 2, 'Island'); give(g, ['Llanowar Elves', 'Wurmcoil Engine']); const i = inst(g, 'Disciple of the Sun'); g.hand.push(i); return i.iid; }, go: (g, id) => G.castCard(g, g.hand.find(h => h.iid === id), true), ok: g => g.hand.some(i => i.card.name === 'Llanowar Elves') },
+  { name: 'Genesis Storm (may put)', mk: g => { lands(g, 6, 'Forest'); g.library.unshift(inst(g, 'Island'), inst(g, 'Mind Stone')); const i = inst(g, 'Genesis Storm'); g.hand.push(i); return i.iid; }, go: (g, id) => G.castCard(g, g.hand.find(h => h.iid === id), true), ok: g => g.battlefield.some(p => p.card.name === 'Mind Stone') },
+  { name: 'Muse Vortex (cast pick)', mk: g => { lands(g, 5, 'Island'); g.library.unshift(inst(g, 'Lightning Bolt'), inst(g, 'Island'), inst(g, 'Bonesplitter')); const i = inst(g, 'Muse Vortex'); i.extraX = 2; g.hand.push(i); return i.iid; }, go: (g, id) => G.castCard(g, g.hand.find(h => h.iid === id), true), ok: g => g.graveyard.some(i => i.card.name === 'Lightning Bolt') },
+  { name: 'Masked Admirers (pay {G}{G} from the graveyard)', mk: g => { lands(g, 4, 'Forest'); g.graveyard.push(inst(g, 'Masked Admirers')); const i = inst(g, 'Llanowar Elves'); g.hand.push(i); return i.iid; }, go: (g, id) => G.castCard(g, g.hand.find(h => h.iid === id), true), ok: g => g.hand.some(i => i.card.name === 'Masked Admirers') },
+  { name: 'Spit Flame (a Dragon enters, pay {R})', mk: g => { lands(g, 2, 'Mountain'); g.graveyard.push(inst(g, 'Spit Flame')); return 0; }, go: g => { putOn(g, 'Shivan Dragon'); }, ok: g => g.hand.some(i => i.card.name === 'Spit Flame') },
+  { name: 'Soul of Innistrad (graveyard activation)', mk: g => { lands(g, 3, 'Swamp'); lands(g, 2, 'Forest'); const i = inst(g, 'Soul of Innistrad'); g.graveyard.push(i); give(g, ['Serra Angel', 'Llanowar Elves']); return i.iid; }, go: (g, id) => { const i = g.graveyard.find(x => x.iid === id); G.useAbility(g, i, G.abilityMenu(g, i).findIndex(m => m.ok)); }, ok: g => g.exile.some(i => i.card.name === 'Soul of Innistrad') && g.hand.filter(i => i.card.a.isCreature).length === 2 },
+  { name: 'Fairgrounds Patrol (graveyard activation, a token)', mk: g => { lands(g, 2, 'Plains'); const i = inst(g, 'Fairgrounds Patrol'); g.graveyard.push(i); return i.iid; }, go: (g, id) => { const i = g.graveyard.find(x => x.iid === id); G.useAbility(g, i, G.abilityMenu(g, i).findIndex(m => m.ok)); }, ok: g => g.battlefield.some(p => /Thopter/.test(p.card.name)) },
+  { name: 'Goblin Dark-Dwellers (cast from the graveyard)', mk: g => { lands(g, 5, 'Mountain'); give(g, ['Lightning Bolt']); const i = inst(g, 'Goblin Dark-Dwellers'); g.hand.push(i); return i.iid; }, go: (g, id) => G.castCard(g, g.hand.find(h => h.iid === id), true), ok: g => g.exile.some(i => i.card.name === 'Lightning Bolt') },
+  { name: 'Open the Vaults (each artifact to its owner)', mk: (g, gs) => { lands(g, 6, 'Plains'); give(g, ['Bonesplitter']); give(gs.find(x => x !== g), ['Mind Stone']); const i = inst(g, 'Open the Vaults'); g.hand.push(i); return i.iid; }, go: (g, id) => G.castCard(g, g.hand.find(h => h.iid === id), true), ok: (g, gs) => g.battlefield.some(p => p.card.name === 'Bonesplitter') && gs.find(x => x !== g).battlefield.some(p => p.card.name === 'Mind Stone') },
+  { name: 'Treasure Keeper (dies: cast free)', mk: g => { lands(g, 2, 'Island'); const p = putOn(g, 'Treasure Keeper'); g.library.unshift(inst(g, 'Island'), inst(g, 'Mind Stone')); return p.iid; }, go: (g, id) => { const ev = []; G.leavePerm(g, g.battlefield.find(p => p.iid === id), ev, 'graveyard'); G.flushLeaves(g, ev); }, ok: g => g.battlefield.some(p => p.card.name === 'Mind Stone') },
+  { name: 'Karador (a creature spell from the graveyard)', mk: g => { ['Swamp', 'Plains', 'Forest'].forEach(n => lands(g, 3, n)); putOn(g, 'Karador, Ghost Chieftain'); give(g, ['Serra Angel']); g.hand = []; g.combatDone = false; return 0; }, go: g => { G.castPhase(g); }, ok: g => g.battlefield.some(p => p.card.name === 'Serra Angel') },
+  { name: 'Muldrotha (a permanent spell of each type from the graveyard)', mk: g => { ['Swamp', 'Forest', 'Island'].forEach(n => lands(g, 4, n)); putOn(g, 'Muldrotha, the Gravetide'); give(g, ['Sol Ring']); g.hand = []; g.combatDone = false; return 0; }, go: g => { G.castPhase(g); }, ok: g => g.battlefield.some(p => p.card.name === 'Sol Ring') },
+  { name: 'Eldrazi Ravager (sacrifice pick, round 3)', mk: g => { lands(g, 5, 'Swamp'); putOn(g, 'Mind Stone'); tok(g, 'Propagator Drone'); tok(g, 'Propagator Drone'); putOn(g, 'Propagator Drone'); const i = inst(g, 'Eldrazi Ravager'); g.graveyard.push(i); return i.iid; }, go: (g, id) => { const i = g.graveyard.find(x => x.iid === id); G.useAbility(g, i, menuIdx(g, i)); }, ok: g => g.hand.some(i => i.card.name === 'Eldrazi Ravager'), asks: 'sacrifice' },
+  { name: "Otharri (tap-a-Rebel pick, round 3)", mk: g => { lands(g, 2, 'Mountain'); lands(g, 2, 'Plains'); putOn(g, 'Children of Korlis'); putOn(g, 'Children of Korlis').counters = 1; const i = inst(g, "Otharri, Suns' Glory"); g.graveyard.push(i); return i.iid; }, go: (g, id) => { const i = g.graveyard.find(x => x.iid === id); G.useAbility(g, i, menuIdx(g, i)); }, ok: g => g.battlefield.some(p => /Otharri/.test(p.card.name) && p.tapped), asks: 'target/tapCost' },
+  { name: 'Eternal Dragon (the upkeep question, round 3)', mk: g => { g.hand = []; lands(g, 12, 'Plains'); g.battlefield.forEach(p => { p.tapped = true; }); g.graveyard.push(inst(g, 'Eternal Dragon')); return 0; }, go: g => { G.beginTurn(g); }, ok: g => g.hand.some(i => i.card.name === 'Eternal Dragon'), asks: 'may' },
+  { name: 'Gate Colossus (may put on top, round 3)', mk: g => { g.landsPlayed = 0; g.graveyard.push(inst(g, 'Gate Colossus')); const l = inst(g, 'Basilisk Gate'); g.hand.push(l); return l.iid; }, go: (g, id) => { G.playLandCard(g, g.hand.find(h => h.iid === id)); }, ok: g => g.library[0].card.name === 'Gate Colossus', asks: 'protect' },
+  { name: 'Sproutback Trudge (may cast at the end step, round 3)', mk: g => { lands(g, 9, 'Forest'); g.graveyard.push(inst(g, 'Sproutback Trudge')); g.lifeGainedThisTurn = 2; return 0; }, go: g => { G.endTurn(g); }, ok: g => g.battlefield.some(p => p.card.name === 'Sproutback Trudge'), asks: 'protect' },
+  { name: 'Sneaky Snacker (no question, round 3)', mk: g => { g.graveyard.push(inst(g, 'Sneaky Snacker')); return 0; }, go: g => { G.draw(g, 3, []); }, ok: g => g.battlefield.some(p => p.card.name === 'Sneaky Snacker') },
+];
+for (const r of RS) for (const actor of [0, 1]) RT.push([`remote (two devices): ${r.name}, seat ${actor} acts`, async () => {
+  const build = () => { const gs = duelOf(actor), g = gs[actor]; const id = r.mk(g, gs); return { gs, id }; };
+  const res = await remote(build, (gs, d) => r.go(gs[actor], d.id, gs), () => 'auto');
+  const card = res.log.filter(x => !STACKQ.test(x)), g0 = res.devs[0].gs, g1 = res.devs[1].gs;
+  check(`${r.name} (seat ${actor}): both devices identical, no desync, no hang`, res.same && !res.desync && !res.hang, (res.desync || (res.hang ? 'HANG' : '')) + ' ' + res.log.join(' '));
+  check(`${r.name} (seat ${actor}): every question went to the acting seat`, card.every(x => +x.split(':')[0] === actor), card.join(' '));
+  if (r.asks) check(`${r.name} (seat ${actor}): the ${r.asks} question was asked`, card.some(x => x === actor + ':' + r.asks), card.join(' '));
+  check(`${r.name} (seat ${actor}): the result on both devices`, r.ok(g0[actor], g0) && r.ok(g1[actor], g1), sig(g0[actor]));
+}]);
 // the goldfish table: Simulate runs a whole game of a deck holding these cards; none of them may throw or hang
 T('goldfish: 40 simulated games with every card of this file in the deck do not throw', () => {
   let n = 0; for (let seed = 1; seed <= 40; seed++) { G.simulate(X.deck, { turns: 12, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true }, seed); n++; }
   check('40 games', n === 40);
 });
-X.done();
+(async () => { for (const [n, fn] of RT) { try { await fn(); } catch (e) { check(n + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } } X.done(); })();
