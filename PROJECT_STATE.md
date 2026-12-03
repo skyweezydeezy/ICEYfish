@@ -696,3 +696,9 @@ Plan: docs/agents/INT-R5.md "Recommendations for round 6". Process rules applied
 - R6-08 modal 2: session_01K5kL4YSZ1GQhYCHW98QYag, claude/r6-08-modal2
 - R6-09 phase-out + copy (owns leavePerm): session_01K5kL4WRL2617RSRtiBACrx, claude/r6-09-phase
 Outside the round, merged by MAIN: FIX-325 (v325, PR #363), TEACH-364, BLINK-A, BLINK-B, GUIDE-0 (hold-only plans).
+
+## Slow-test split (owner 2026-12-03 ~18:30 UTC: "eventually we need to split up the test that are taking over 60 seconds to finish, we need to make it easier on github") — active
+15 engine files over 60 s on GitHub (~1,700 s). No check may be skipped or weakened; assertion counts must match or grow.
+- SPLIT-A (Sonnet medium): session_01K5kL4VWbFYrSoqBFWp5B4x, claude/split-tests-a: tune-pool-failure, tune, tune-parallel, compare, policy, tune-next-limits, tune-kill, tune-next-bracket.
+- SPLIT-B (Sonnet medium): session_01K5kL4WHRWWdTt1GFYR2oAZ, claude/split-tests-b: loyalty-program, spellslinger, decisions, second-breakfast, builtin-decks-play, builtin-decks, ring.
+Both report to MAIN. Merge after round 6's bundle if they touch files round 6 changed (decisions.test.js likely).
