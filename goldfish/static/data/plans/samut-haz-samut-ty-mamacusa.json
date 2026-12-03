@@ -133,5 +133,11 @@
    "bonus": 80,
    "why": "Go off with a resolved Samut, Tyrant of Naktamun (split second)."
   }
+ ],
+ "gaps": [
+  "Crack Lion's Eye Diamond only with Underworld Breach out or after Wheel/Windfall: activated-ability timing has no directive",
+  "Use Grapeshot / Brain Freeze only with a large storm count or after Storm connects: no storm-count condition",
+  "Protect creature combos with Fierce Guardianship / Force of Will / Veil: counters are only held (holdCounters), not tied to the combo turn",
+  "'Holding up interaction is more important than board presence': no mana-reserve directive"
  ]
 }

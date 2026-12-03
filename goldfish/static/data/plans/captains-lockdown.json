@@ -142,5 +142,10 @@
    },
    "why": "Late game: land Armageddon or Ravages of War with dorks and rocks in play."
   }
+ ],
+ "gaps": [
+  "Sisay's activations: which legendary to fetch each time ('climb the ladder', 'fetch the lock that beats the table') is an activated-ability choice, not a cast: no directive",
+  "Wipe 'for exactly the X you need', Supreme Verdict into open counter mana: no X / sequencing directive",
+  "Toxic Deluge, Damnation, Supreme Verdict are in the guide but not in the deck list"
  ]
 }
