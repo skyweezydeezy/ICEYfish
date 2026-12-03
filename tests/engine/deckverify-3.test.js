@@ -397,6 +397,16 @@ T('Cold-Eyed Selkie: islandwalk (cannot be blocked while the defender controls a
   const t = duel(); const qs = ask(t.a, null, () => { enter(t.a, 'Temple of Epiphany'); }); check('Temple of Epiphany: an arrange/scry sheet showing the top card', qs.some(d => d.kind === 'arrange' && d.what === 'scry' && d.options.length === 1));
 });
 
+T('"You may" sheets for a person (default yes = the autopilot): Emeria Angel, Mesa Enchantress, Cold-Eyed Selkie, Port Town, Vineglimmer Snarl', () => {
+  const dec = (setup, act) => { const s = duel(); setup(s); let d = null; ask(s.a, q => { if (q.kind === 'protect' && !d) { d = q; return null; } }, () => act(s)); return { s, d }; };
+  let r = dec(s => putOn(s.a, 'Emeria Angel'), s => putOn(s.a, 'Plains')); check('Emeria Angel: asked; declining makes no Bird', r.d && /Emeria Angel/.test(r.d.why) && tk(r.s.a, /Bird/).length === 0, r.d && r.d.why);
+  let lib = 0; r = dec(s => putOn(s.a, 'Mesa Enchantress'), s => { lib = s.a.library.length; cast(s.a, 'Rhystic Study', true); }); check('Mesa Enchantress: asked; declining draws nothing', r.d && r.s.a.library.length === lib, r.d && r.d.why);
+  r = dec(s => { putOn(s.a, 'Cold-Eyed Selkie'); }, s => { lib = s.a.library.length; atk(s.a, s.a.battlefield[0]); }); check('Cold-Eyed Selkie: asked; declining draws nothing', r.d && r.s.a.library.length === lib, r.d && r.d.why);
+  const t = duel(); putOn(t.a, 'Emeria Angel'); ask(t.a, null, () => putOn(t.a, 'Plains')); check('a person on the default gets the Bird (= autopilot)', tk(t.a, /Bird/).length === 1);
+  for (const [n, h] of [['Port Town', 'Plains'], ['Vineglimmer Snarl', 'Forest']]) { const s = duel(); s.a.hand = [inst(s.a, h)]; const i = inst(s.a, n); s.a.hand.push(i); let d = null; ask(s.a, q => { if (q.kind === 'protect' && !d) { d = q; return null; } }, () => { r = G.playLandCard(s.a, i); }); check(n + ': asked to reveal; declining enters tapped', d && /reveal/.test(d.why) && r.perm.tapped === true, d && d.why);
+    const s2 = duel(); s2.a.hand = [inst(s2.a, h)]; const i2 = inst(s2.a, n); s2.a.hand.push(i2); ask(s2.a, null, () => { r = G.playLandCard(s2.a, i2); }); check(n + ': the default reveals and enters untapped', r.perm.tapped === false); }
+});
+
 // ======================= PART 4: Play a friend (remote): two devices, each answers only its own seat =======================
 // (the harness is modes-c.test.js's: the real engine call resolveSeats over an in-memory wire; both devices must end in the same state, nothing hangs, no desync)
 async function remote(build, run, answer, pids) {
@@ -469,6 +479,29 @@ rem('Solve the Equation / Brokers Hideout: the search is the caster\'s (their de
     const r = await remote(mk, (gs, c) => { const g = gs[caster]; G.castCard(g, g.hand.find(x => x.iid === c.iid), true); }, q => (q.kind === 'search' ? q.options.findIndex(x => /Counterspell/.test(nmOf(x))) : 'auto'));
     const tag = 'Solve the Equation (seat ' + caster + ')'; rep(tag, r, r.log.join(' '));
     check(tag + ': the search sheet was asked of the caster only and the Counterspell is in their hand on both devices', cardQs(r).join() === caster + ':search' && localQs(r, 1 - caster).length === 0 && r.devs.every(d => d.gs[caster].hand.some(i => i.card.name === 'Counterspell')), r.log.join());
+  }
+});
+rem('Question kinds shared by the other asking cards, on two devices: tutor/search (Spellseeker, Trinket Mage, Forerunner, Moggcatcher, Reckless Handling, Brokers Hideout use the same search sheet), "may"/protect (Glen Elendra, Relentless Dead, Emeria Angel, Mesa Enchantress, Selkie, Port Town, Vineglimmer reveal), target-a-creature (Whispering Madness cipher, Gigantoplasm copy), food-or-treasure may (Provisioner)', async () => {
+  for (const caster of [0, 1]) { const o = 1 - caster;
+    // search: Spellseeker (single pick) and Brokers Hideout (multi pick)
+    let mk = () => { const s = mkDuel(); const g = s.gs[caster]; g.library.push(inst(g, 'Lightning Bolt')); const i = inst(g, 'Spellseeker'); g.hand = [i]; s.iid = i.iid; return s; };
+    let r = await remote(mk, (gs, c) => { const g = gs[caster]; G.castCard(g, g.hand.find(x => x.iid === c.iid), true); }, q => (q.kind === 'search' ? q.options.findIndex(x => /Lightning Bolt/.test(nmOf(x))) : 'auto'));
+    let tag = 'Spellseeker search (seat ' + caster + ')'; rep(tag, r, r.log.join(' ')); check(tag + ': asked of the caster only, the Bolt is in their hand on both devices', cardQs(r).join() === caster + ':search' && localQs(r, o).length === 0 && r.devs.every(d => d.gs[caster].hand.some(i => i.card.name === 'Lightning Bolt')), r.log.join());
+    mk = () => { const s = mkDuel(); const g = s.gs[caster]; ['Forest', 'Plains', 'Island'].forEach(b => g.library.push(inst(g, b))); const i = inst(g, 'Brokers Hideout'); g.hand = [i]; s.iid = i.iid; return s; };
+    r = await remote(mk, (gs, c) => { const g = gs[caster]; G.playLandCard(g, g.hand.find(x => x.iid === c.iid)); }, q => (q.kind === 'search' ? [q.options.findIndex(x => /Island/.test(nmOf(x)))] : 'auto'));
+    tag = 'Brokers Hideout search (seat ' + caster + ')'; rep(tag, r, r.log.join(' ')); check(tag + ': the multi-pick search is the caster\'s; an Island arrived tapped on both devices', cardQs(r).join() === caster + ':search' && r.devs.every(d => d.gs[caster].battlefield.some(p => p.card.name === 'Island' && p.tapped)), r.log.join());
+    // may (protect): Emeria Angel landfall
+    mk = () => { const s = mkDuel(); const g = s.gs[caster]; putOn(g, 'Emeria Angel'); const i = inst(g, 'Plains'); g.hand = [i]; s.iid = i.iid; return s; };
+    r = await remote(mk, (gs, c) => { const g = gs[caster]; G.playLandCard(g, g.hand.find(x => x.iid === c.iid)); }, q => (q.kind === 'protect' ? 'none' : 'auto'));
+    tag = 'Emeria Angel may (seat ' + caster + ')'; rep(tag, r, r.log.join(' ')); check(tag + ': asked of the caster only; declining made no Bird on either device', cardQs(r).join() === caster + ':protect' && localQs(r, o).length === 0 && r.devs.every(d => !d.gs[caster].battlefield.some(p => p.token)), r.log.join());
+    // target a creature: Whispering Madness cipher
+    mk = () => { const s = mkDuel(); const g = s.gs[caster]; putOn(g, 'Llanowar Elves'); putOn(g, 'Memnite'); const i = inst(g, 'Whispering Madness'); g.hand = [i]; s.iid = i.iid; return s; };
+    r = await remote(mk, (gs, c) => { const g = gs[caster]; G.castCard(g, g.hand.find(x => x.iid === c.iid), true); }, q => (q.what === 'cipher' ? q.options.findIndex(x => /Memnite/.test(nmOf(x))) : 'auto'));
+    tag = 'Whispering Madness cipher (seat ' + caster + ')'; rep(tag, r, r.log.join(' ')); check(tag + ': the encode choice is the caster\'s; the Memnite carries it on both devices', cardQs(r).includes(caster + ':target/cipher') && r.devs.every(d => { const m = d.gs[caster].battlefield.find(p => p.card.name === 'Memnite'); return m && m.cipher && m.cipher.length === 1; }), r.log.join());
+    // food or treasure (may)
+    mk = () => { const s = mkDuel(); const g = s.gs[caster]; putOn(g, 'Tireless Provisioner'); const i = inst(g, 'Plains'); g.hand = [i]; s.iid = i.iid; return s; };
+    r = await remote(mk, (gs, c) => { const g = gs[caster]; G.playLandCard(g, g.hand.find(x => x.iid === c.iid)); }, q => (q.kind === 'may' ? 1 : 'auto'));
+    tag = 'Tireless Provisioner (seat ' + caster + ')'; rep(tag, r, r.log.join(' ')); check(tag + ': the Food/Treasure sheet is the caster\'s; Treasure on both devices', cardQs(r).join() === caster + ':may' && r.devs.every(d => d.gs[caster].battlefield.some(p => p.token && /Treasure/.test(p.card.name))), r.log.join());
   }
 });
 (async () => { for (const [n, f] of TESTS) { try { await f(); } catch (e) { check(n + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); } } X.done(); })();

@@ -4976,6 +4976,7 @@
     if (a.imprint === 'mox') a.produce = null;                         // Chrome Mox makes mana only once a card is imprinted
     a.veinCC = /^\{T\}, sacrifice ~: add \{C\}\{C\}\.?$/im.test(text) && /^\{T\}: add \{C\}\.?$/im.test(text);          // deckverify-3 Crystal Vein: {T}: {C} or {T}, sacrifice: {C}{C}
     { const tm = text.match(/if you control an urza.s [a-z -]+ and an urza.s [a-z -]+, add ((?:\{c\})+) instead/i); a.tron = tm ? tm[1].match(/\{c\}/gi).length : 0; }          // deckverify-3
+    for (const t of a.triggers) if (/^(?:landfall — )?whenever a land you control enters, you may create a 1\/1 white bird creature token with flying\.?$|^whenever you cast an enchantment spell, you may draw a card\.?$|^whenever ~ deals combat damage to a player, you may draw that many cards\.?$/i.test(t.text || '')) t.mayAsk = true;          // deckverify-3: Emeria Angel, Mesa Enchantress, Cold-Eyed Selkie
     a.umbraArmor = /(^|\n)umbra armor\b/i.test(text);          // deckverify-3
     a.amongTriple = /add one mana of any type that a land you control could produce\. if (?:~|this creature) has a \+1\/\+1 counter on it, add three mana of that type instead/i.test(text);          // deckverify-3 Incubation Druid
     { const am = /(?:^|\n)\{T\}: Add one mana of any color among legendary creatures and planeswalkers you control/i.test(text) ? 'legend' : /(?:^|\n)\{T\}: Add one mana of any (?:color|type) that a land you control could produce/i.test(text) ? 'myLands' : /(?:^|\n)\{T\}: Add one mana of any color that a land an opponent controls could produce/i.test(text) ? 'oppLands' : /(?:^|\n)\{T\}: Add one mana of any color in your commander's color identity/i.test(text) ? 'identity' : null; if (am && a.produce) a.amongMana = am; }          // T-140: "any color among / that a land could produce / in your commander's identity": not every color (manaUnits narrows it)
@@ -7638,7 +7639,8 @@
       case 'fewLands': return lands.length > tc.max;                                          // fast lands
       case 'reveal': {          // "you may reveal a Forest or Island card from your hand. If you don't, it enters tapped": the reveal is a real step, so it is logged (inst.revealed) and only a card IN HAND counts (a Forest on the battlefield does not)
         const rc = g.hand.find(c => c !== inst && hasType(c.card.type_line, tc.types));
-        if (rc) { if (inst && !g.dry) inst.revealed = rc; return false; }
+        if (rc && (!g.ask || g.dry || !inst || askUse(g, 'reveal', `${inst.card.name}: reveal ${rc.card.name} from your hand?`, inst))) { if (inst && !g.dry) inst.revealed = rc; return false; }          // deckverify-3: a person is asked (default yes)
+        if (rc) return true;
         return !(tc.orControl && g.battlefield.some(p => isCreaturePerm(p) && hasType(p.card.type_line, tc.types)));
       }           // reveal lands (Snarls, Bosk); Temple of the Dragon Queen: or you control a Dragon
       case 'shock': {          // pay the life: untapped
@@ -8722,6 +8724,7 @@
   function fireOnce(g, trig, source, ev, subject, amount) {
     if (g.match && g.match.winner != null) return;                         // the match is over: nothing else happens
     if (g.opp && g.opp.splendorSeen && source && source.card && g.battlefield.includes(source) && isCreaturePerm(source) && splendored(g)) return;          // Overwhelming Splendor: this player's creatures have no abilities
+    if (trig.mayAsk && g.ask && !g.dry && source && !askUse(g, 'use', `${source.card.name}: ${trig.text}`, source)) return;          // deckverify-3: a plain "you may" a person can decline (default yes)
     if (trig.cond && !condMet(g, trig.cond, source)) { if (OLOG && !g.dry && trig.text) olNot(g, ev, trig.text, 'its condition was not met', source); return; }           // an "if you gained 3 or more life this turn" trigger that does not apply
     g.depth = (g.depth || 0) + 1;
     if (amount > 0 && g.depth > 18 && g.killTurn == null) {
