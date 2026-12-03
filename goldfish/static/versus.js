@@ -991,9 +991,9 @@
   }
   // can you use one of this planeswalker's loyalty abilities right now? It is yours, it is your main phase and nothing else is waiting
   // (you have priority), and one of its abilities can be paid for (once a turn: the engine's loyaltyState)
-  // At the end of another player's turn only Teferi, Master of Time can (once each turn). The Chain Veil glows when it can be activated.
+  // On another player's turn only Teferi, Master of Time (end of turn) or The Wandering Emperor (the turn she was flashed in) can (once each turn). The Chain Veil glows when it can be activated.
   const loyal = (gm, g, p) => { if (gm.human !== g.pid || gm.over || gm.picking || gm.choice || gm.acting || g.dead) return false;
-    if (myResp(gm)) return !!(p.card.a.masterTime || g.pwAnyTurn) && G.loyaltyState(g, p, gm.respond.g).list.some(it => it.ok);
+    if (myResp(gm)) return G.otherTurnPw(g, p, gm.respond.g) && G.loyaltyState(g, p, gm.respond.g).list.some(it => it.ok);
     return myMain(gm) && (p.card.a.chainVeil ? !G.chainVeilState(g, p) : G.loyaltyState(g, p).list.some(it => it.ok)); };
   // a permanent of yours with an activated ability you can use right now (you have priority: your main phase, or a response)
   const canActivate = (gm, g, p) => gm.human === g.pid && !gm.over && !gm.picking && !gm.choice && !gm.acting && !g.dead          // LAND-1: lands too (War Room, Mutavault, Strip Mine, a held fetch land...): their abilities were only reachable through the autopilot's "Use abilities" pass
