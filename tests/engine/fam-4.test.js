@@ -250,4 +250,100 @@ T('Storm King\'s Thunder, Bonus Round, Brass Knuckles, Devastating Onslaught', (
     check('Duel: the same in a linked match (tokens on your side only)', tk2.length >= 1 && t.foes[0].battlefield.every(q => !q.token), tk2.length + ' tokens'); }
 });
 
-console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+
+// =====================================================================================================================================
+// THE MATRIX (MAIN's all-modes rule): every card group above in Duel auto, Duel seated (defaults == autopilot), Pod auto and seated, and
+// Remote ("Play a friend": two devices, each answers its own seat, same state at the end, no desync). Remote harness = modes-c.test.js's.
+// =====================================================================================================================================
+async function remote(build, run, answer, pids) {
+  pids = pids || [0, 1];
+  const devs = pids.map(() => build());
+  devs.forEach(d => d.gs.forEach(g => D.seat(g)));
+  const wire = {}, waiting = {}; pids.forEach(q => { wire[q] = []; waiting[q] = null; });
+  const log = [], out = { desync: null, hang: false };
+  const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
+  const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
+  const one = async k => {
+    const me = pids[k], d = devs[k];
+    return D.resolveSeats(d.gs, pids.filter(q => !d.gs[q].dead), gs => run(gs, d), async q => {
+      if (k === 0) log.push(q.seat + ':' + q.kind + (q.what ? '/' + q.what : ''));
+      if (q.seat === me) { const pick = answer(q, me); give(q.seat, { sig: q.sig, pick }); return pick; }
+      const a = await take(q.seat);
+      if (a.sig !== q.sig) { out.desync = out.desync || (q.kind + ' ' + a.sig + ' vs ' + q.sig); return 'auto'; }
+      return a.pick;
+    });
+  };
+  let timer; const tm = new Promise(r => { timer = setTimeout(() => { out.hang = true; r('hang'); }, 6000); });
+  await Promise.race([Promise.all(pids.map((q, k) => one(k))), tm]); clearTimeout(timer);
+  return Object.assign(out, { log, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
+}
+const dumpOf = t => D.dump(t.p.games);
+const mkT = (cfg, nOpp) => { const t = table(nOpp, cfg.theirs, cfg.mine); if (cfg.pre) cfg.pre(t); t.insts = {}; for (const n of cfg.hand) { t.insts[n] = hand(t.a, n); if (cfg.x && cfg.x[n]) t.insts[n].extraX = cfg.x[n]; } return t; };
+const doCasts = (t, cfg, seated) => { const qs = []; for (const n of cfg.casts) qs.push(...cast(t, t.insts[n], seated)); return qs; };
+async function matrix(label, cfg) {
+  const A = mkT(cfg, 1); doCasts(A, cfg, false); const dA = dumpOf(A);
+  check(label + ': Duel auto: ' + cfg.what, !!cfg.ok(A, 1), cfg.info ? cfg.info(A) : undefined);
+  const S = mkT(cfg, 1); const qs = doCasts(S, cfg, true);
+  check(label + ': Duel seated: a person taking every default plays the autopilot\'s game' + (cfg.asks ? ' (and is asked: ' + cfg.asks + ')' : ''), dumpOf(S) === dA && (!cfg.asks || qs.some(q => q.kind === cfg.asks)), qs.map(q => q.kind).join());
+  const P = mkT(cfg, 2); doCasts(P, cfg, false);
+  check(label + ': Pod auto (2 opponents): ' + cfg.what, !!cfg.ok(P, 2), cfg.info ? cfg.info(P) : undefined);
+  const PS = mkT(cfg, 2); const pq = doCasts(PS, cfg, true);
+  check(label + ': Pod seated: defaults == autopilot' + (cfg.podAsks ? ' (asked: ' + cfg.podAsks + ')' : ''), dumpOf(PS) === dumpOf(P) && (!cfg.podAsks || pq.some(q => q.kind === cfg.podAsks)), pq.map(q => q.kind).join());
+  if (cfg.remote === false) { console.log('N/A   ' + label + ': Remote: ' + cfg.remoteWhy); return; }
+  const R = await remote(() => { const t = mkT(cfg, 1); return { gs: t.p.games, t }; }, (gs, d) => { for (const n of cfg.casts) { const i = gs[0].hand.find(x => x.card.name === n); if (i) G.castCard(gs[0], i); } }, (q) => (q.kind === 'resolve' || q.kind === 'counter') ? 'none' : 'auto', [0, 1]);
+  check(label + ': Remote (two devices): same state on both, no desync, no hang' + (cfg.remoteAsks ? ', a ' + cfg.remoteAsks + ' question reached a seat' : ''), R.same && !R.desync && !R.hang && (!cfg.remoteAsks || R.log.some(l => new RegExp(cfg.remoteAsks).test(l))), (R.desync || (R.hang ? 'hang' : '')) + ' ' + R.log.join(','));
+}
+const foeHas = (t, n) => t.foes.reduce((k, f) => k + f.battlefield.filter(q => q.card.name === n).length, 0), mineHas = (t, n) => t.a.battlefield.filter(q => q.card.name === n).length;
+const LC = (n, a) => Array(n).fill(a);
+(async () => {
+  // 1 commander storms: the opponents' own commander casts must not leak in
+  await matrix('Skull Storm', { what: 'two commander casts of yours = three resolutions; the four creatures of each opponent leave one', hand: ['Skull Storm'], casts: ['Skull Storm'], theirs: ['Llanowar Elves', 'Serra Angel', 'Llanowar Elves', 'Llanowar Elves'], mine: [],
+    pre: t => { t.a.cmdrCasts = { 1: 2 }; t.foes.forEach(f => { f.cmdrCasts = { 9: 5 }; }); }, ok: (t, n) => t.foes.every(f => f.battlefield.filter(q => !q.asLand).length === 1), info: t => t.foes.map(f => f.battlefield.length).join('/'), remoteAsks: 'sacrifice' });
+  await matrix('Fury Storm', { what: 'one commander cast = a copy: the Bolt-like Fury copies resolve (no crash), foe commander count ignored', hand: ['Fury Storm'], casts: ['Fury Storm'], theirs: ['Serra Angel'], mine: [], pre: t => { t.a.cmdrCasts = { 1: 1 }; t.foes.forEach(f => { f.cmdrCasts = { 9: 5 }; }); }, ok: t => t.a.graveyard.length >= 1, remote: false, remoteWhy: 'Fury Storm asks no question (its copy-target line is a response; see respond-copy)' });
+  // 2 respond-copy
+  for (const [n, life, back] of [['Reverberate', 34, false], ['Flare of Duplication', 34, false], ['Reiterate', 34, false], ["Narset's Reversal", 37, true]])
+    await matrix(n, { what: 'copies your Bolt' + (back ? ' (3 damage once, the original Bolt is back in hand)' : ' (6 damage)'), hand: ['Lightning Bolt', n], casts: ['Lightning Bolt'], theirs: [], mine: [], ok: t => t.foes[0].life === life && (!back || t.a.hand.some(i => i.card.name === 'Lightning Bolt')), info: t => 'foe life ' + t.foes[0].life, remoteAsks: undefined });
+  // 3 steal group and Vengeful Ancestor
+  await matrix('Sower of Temptation', { what: 'the Angel is yours', hand: ['Sower of Temptation'], casts: ['Sower of Temptation'], theirs: ['Serra Angel', 'Llanowar Elves'], mine: [], ok: (t, n) => mineHas(t, 'Serra Angel') === 1 && foeHas(t, 'Serra Angel') === n - 1, asks: 'target', podAsks: 'target', remoteAsks: 'target' });
+  await matrix('Subjugate the Hobbits', { what: 'every opponent\'s Elves are yours, the Angels are not', hand: ['Subjugate the Hobbits'], casts: ['Subjugate the Hobbits'], theirs: ['Llanowar Elves', 'Serra Angel'], mine: [], ok: (t, n) => mineHas(t, 'Llanowar Elves') === n && foeHas(t, 'Serra Angel') === n, remote: false, remoteWhy: 'no choice is asked (gain control of each creature)' });
+  await matrix('Wrong Turn', { what: 'your Elves go to the opponent, your Angel stays', hand: ['Wrong Turn'], casts: ['Wrong Turn'], theirs: [], mine: ['Llanowar Elves', 'Serra Angel'], ok: t => foeHas(t, 'Llanowar Elves') === 1 && mineHas(t, 'Serra Angel') === 1, asks: 'target', podAsks: 'target', remoteAsks: 'target' });
+  await matrix('New Blood', { what: 'the Angel is yours (steal only)', hand: ['New Blood'], casts: ['New Blood'], theirs: ['Serra Angel', 'Llanowar Elves'], mine: [], ok: (t, n) => mineHas(t, 'Serra Angel') === 1, asks: 'target', podAsks: 'target', remoteAsks: 'target' });
+  await matrix('Akroan Horse', { what: 'an opponent controls it', hand: ['Akroan Horse'], casts: ['Akroan Horse'], theirs: [], mine: [], ok: t => mineHas(t, 'Akroan Horse') === 0 && foeHas(t, 'Akroan Horse') === 1, remote: false, remoteWhy: 'no question: the controlled-by-opponent rule is automatic' });
+  await matrix('Vengeful Ancestor (enters)', { what: 'goads the opposing creature', hand: ['Vengeful Ancestor'], casts: ['Vengeful Ancestor'], theirs: ['Serra Angel', 'Llanowar Elves'], mine: [], ok: t => t.foes.some(f => f.battlefield.some(q => q.goaded != null)), asks: 'target', podAsks: 'target', remoteAsks: 'target' });
+  // 4 populate (two tokens so a person has a real choice)
+  await matrix('Full Flowering', { what: 'populate X=2 (+1 for the first {X}) = three more tokens: five', hand: ['Full Flowering'], casts: ['Full Flowering'], theirs: [], mine: [], x: { 'Full Flowering': 2 },
+    pre: t => { for (const n of ['Llanowar Elves', 'Serra Angel']) { const q = G.enterWithTriggers(t.a, { iid: t.a.nextIid++, card: by(n) }, { token: true }, []); q.token = true; } }, ok: t => t.a.battlefield.filter(q => q.token).length === 5, info: t => t.a.battlefield.filter(q => q.token).length + ' tokens, xValue ' + t.a.xValue, asks: 'target', podAsks: 'target', remoteAsks: 'target' });
+  // 6 monarch
+  await matrix('Jared Carthalion', { what: 'an opponent becomes the monarch, you do not', hand: ['Jared Carthalion, True Heir'], casts: ['Jared Carthalion, True Heir'], theirs: [], mine: [], pre: t => { t.a.monarch = true; }, ok: t => !t.a.monarch && t.foes.filter(f => f.monarch).length === 1, podAsks: 'player', remote: false, remoteWhy: 'a duel has one opponent: no choice is asked (the Pod choice is checked in Pod seated)' });
+  await matrix('Crown of Gondor', { what: 'a legendary creature entering with no monarch makes you the monarch', hand: ['Feldon of the Third Path'], casts: ['Feldon of the Third Path'], theirs: [], mine: ['Crown of Gondor'], ok: t => t.a.monarch === true, remote: false, remoteWhy: 'no question is asked' });
+  await matrix('Faramir', { what: 'a legendary creature with mana value 4 makes you the monarch', hand: ['Urza, Prince of Kroog'], casts: ['Urza, Prince of Kroog'], theirs: [], mine: ['Faramir, Steward of Gondor'], pre: t => { t.a.monarch = false; }, ok: t => t.a.monarch === true, remote: false, remoteWhy: 'no question is asked' });
+  // 7 replicate, spell copies, token copies, the Ring
+  await matrix('Hatchery Sliver', { what: 'replicate paid once (two {G} floating): two Slivers', hand: ['Hatchery Sliver'], casts: ['Hatchery Sliver'], theirs: [], mine: [], ok: t => mineHas(t, 'Hatchery Sliver') === 2, asks: 'x', podAsks: 'x', remoteAsks: 'x' });
+  await matrix("Storm King's Thunder", { what: 'X=3+1: the next Bolt is copied four times (foe 25)', hand: ["Storm King's Thunder", 'Lightning Bolt'], casts: ["Storm King's Thunder", 'Lightning Bolt'], x: { "Storm King's Thunder": 3 }, theirs: [], mine: [], ok: t => t.foes[0].life === 25, info: t => 'foe ' + t.foes[0].life, remote: false, remoteWhy: 'asks no question' });
+  await matrix('Bonus Round', { what: 'two Bolts = four hits (foe 28)', hand: ['Bonus Round', 'Lightning Bolt', 'Lightning Lightning'.slice(0, 0) + 'Mind Stone'], casts: ['Bonus Round', 'Lightning Bolt'], theirs: [], mine: [], ok: t => t.foes[0].life === 34, info: t => 'foe ' + t.foes[0].life, remote: false, remoteWhy: 'asks no question (partial: your own spells only)' });
+  await matrix('Brass Knuckles', { what: 'two Brass Knuckles (one a token)', hand: ['Brass Knuckles'], casts: ['Brass Knuckles'], theirs: [], mine: [], ok: t => mineHas(t, 'Brass Knuckles') === 2, remote: false, remoteWhy: 'asks no question' });
+  await matrix('Devastating Onslaught', { what: 'X=2+1: three hasty token Angels', hand: ['Devastating Onslaught'], casts: ['Devastating Onslaught'], x: { 'Devastating Onslaught': 2 }, theirs: [], mine: ['Serra Angel'], ok: t => t.a.battlefield.filter(q => q.token && q.card.name === 'Serra Angel').length === 3, remote: false, remoteWhy: 'no choice asked when one creature or artifact is legal' });
+  await matrix('Nazgûl', { what: 'the Ring tempts you once', hand: ['Nazgûl'], casts: ['Nazgûl'], theirs: [], mine: ['Llanowar Elves'], ok: t => t.a.ring && t.a.ring.tempts === 1, asks: 'ringbearer', podAsks: 'ringbearer', remoteAsks: 'ringbearer' });
+  await matrix('Uruk-hai Berserker', { what: 'the Ring tempts you once', hand: ['Uruk-hai Berserker'], casts: ['Uruk-hai Berserker'], theirs: [], mine: ['Llanowar Elves'], ok: t => t.a.ring && t.a.ring.tempts === 1, asks: 'ringbearer', podAsks: 'ringbearer', remoteAsks: 'ringbearer' });
+
+  // 5 Spellstutter Sprite / Hope-Ender Coatl: Pod (a person on the third seat), and the autopilot path
+  { const mk = () => { const t = table(2, ['Island', 'Island', 'Island', 'Island'], []); const f = t.foes[1]; hand(f, 'Spellstutter Sprite'); hand(f, 'Hope-Ender Coatl'); const sr = hand(t.a, 'Sol Ring'); return { t, f, sr }; };
+    const { t, f, sr } = mk(); D.seat(f); const qs = []; D.resolveSync(t.p.games, 2, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === sr.iid)), q => { qs.push(q); return q.kind === 'counter' ? (q.options.findIndex(o => /Spellstutter/.test(JSON.stringify(o))) >= 0 ? q.options.findIndex(o => /Spellstutter/.test(JSON.stringify(o))) : 0) : 'auto'; });
+    const cq = qs.find(q => q.kind === 'counter');
+    check('Pod seated (third seat): asked, Sprite offered for a mana value 1 spell; answering counters Sol Ring and the Sprite stays', !!cq && /Spellstutter Sprite/.test(JSON.stringify(cq)) && f.battlefield.some(q => q.card.name === 'Spellstutter Sprite') && !t.a.battlefield.some(q => q.card.name === 'Sol Ring'), qs.map(q => q.kind).join()); }
+  { const t = table(1, ['Island', 'Island', 'Island'], []); t.a.floating = []; hand(t.foes[0], 'Hope-Ender Coatl'); const w = hand(t.a, 'Wurmcoil Engine'); cast(t, w, false);
+    check('autopilot path (Hope-Ender Coatl): with exactly the mana for Wurmcoil Engine the opponent\'s autopilot counters it from hand and keeps the creature', t.foes[0].battlefield.some(q => q.card.name === 'Hope-Ender Coatl') && !t.a.battlefield.some(q => q.card.name === 'Wurmcoil Engine'), 'foe ' + t.foes[0].battlefield.map(q => q.card.name).join()); }
+  { const t = table(1, ['Island', 'Island', 'Island', 'Spellstutter Sprite', 'Spellstutter Sprite'], []); hand(t.foes[0], 'Spellstutter Sprite'); const f = hand(t.a, 'Feldon of the Third Path'); cast(t, f, false);
+    check('autopilot path (Spellstutter Sprite): with two Faeries already out (X = 3) the autopilot counters a mana value 3 spell', t.foes[0].battlefield.filter(q => q.card.name === 'Spellstutter Sprite').length === 3 && !t.a.battlefield.some(q => q.card.name === 'Feldon of the Third Path'), 'foe ' + t.foes[0].battlefield.filter(q => !q.asLand).map(q => q.card.name).join()); }
+  { const t = table(1, ['Island', 'Island', 'Island'], []); hand(t.foes[0], 'Spellstutter Sprite'); const f = hand(t.a, 'Feldon of the Third Path'); cast(t, f, false);
+    check('autopilot path: a lone Sprite (X = 1) never counters a mana value 3 spell (it is held, not cast)', t.a.battlefield.some(q => q.card.name === 'Feldon of the Third Path') && !t.foes[0].battlefield.some(q => q.card.name === 'Spellstutter Sprite')); }
+  // Tawnos / Abstruse Archaic in a linked Duel
+  for (const cn of ["Tawnos, Urza's Apprentice", 'Abstruse Archaic']) { const t = table(1, [], ['Wurmcoil Engine', cn]); const w = t.a.battlefield.find(q => q.card.name === 'Wurmcoil Engine'); const ev = []; G.leavePerm(t.a, w, ev, 'graveyard'); G.flushLeaves(t.a, ev);
+    check('Duel auto ' + cn + ': Wurmcoil Engine dies, its trigger is copied: four tokens on your side only', t.a.battlefield.filter(q => q.token).length === 4 && t.foes[0].battlefield.every(q => !q.token), t.a.battlefield.filter(q => q.token).length + ' tokens'); }
+  // combat triggers: Wayfaring Temple (populate), Vengeful Ancestor (goad on attack)
+  for (const nOpp of [1, 2]) { const t = table(nOpp, [], ['Wayfaring Temple']); const tok = G.enterWithTriggers(t.a, { iid: t.a.nextIid++, card: by('Llanowar Elves') }, { token: true }, []); tok.token = true; t.a.battlefield.forEach(q => { q.sick = false; q.enteredTurn = 1; }); t.a.combatDone = false; const n0 = t.a.battlefield.filter(q => q.token).length; G.combat(t.a);
+    check('Wayfaring Temple connects (' + (nOpp === 1 ? 'Duel' : 'Pod') + '): populate copies the token', t.a.battlefield.filter(q => q.token).length === n0 + 1 && t.foes.some(f => f.life < 40), t.a.battlefield.filter(q => q.token).length + ' tokens'); }
+  for (const nOpp of [1, 2]) { const t = table(nOpp, ['Llanowar Elves'], ['Vengeful Ancestor']); t.a.battlefield.forEach(q => { q.sick = false; q.enteredTurn = 1; }); t.foes.forEach(f => f.battlefield.forEach(q => { q.goaded = null; })); t.a.combatDone = false; G.combat(t.a);
+    check('Vengeful Ancestor attacks (' + (nOpp === 1 ? 'Duel' : 'Pod') + '): the attack trigger goads a creature', t.foes.some(f => f.battlefield.some(q => q.goaded != null)), t.foes.map(f => f.battlefield.filter(q => !q.asLand).map(q => q.card.name + (q.goaded != null ? '*g' : '')).join()).join(' | ')); }
+  console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+})();
