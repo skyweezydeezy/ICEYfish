@@ -8,6 +8,4 @@ Pinkie Pie: Whenever you cast a spell with a smile in its art, create a
 Rarity: {1}, {T}, Reveal a My Little Pony® toy you own: Until end of
 Song of the Dryads: Enchanted permanent is a colorless Forest land.
 Worldgorger Dragon: When ~ enters, exile all other permanents you control.
-Kopala, Warden of Waves: Spells your opponents cast that target a Merfolk you control
-Kopala, Warden of Waves: Abilities your opponents activate that target a Merfolk you 
 Terror of the Peaks: Spells your opponents cast that target ~ cost an additional 
