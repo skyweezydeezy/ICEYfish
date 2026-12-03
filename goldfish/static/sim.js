@@ -17922,7 +17922,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'flickerWorth') return g.battlefield.some(q => q !== p && isCreaturePerm(q) && !q.token && q.inst && q.card.a.triggers.some(t => t.kinds.includes('etb') && fxValue(g, t.fx) > 0));          // rules batch 58: an enters ability worth a second time
     if (ab.gate === 'finishPing') return oppLifeLeft(g) <= (ab.n || 1) && g.killTurn == null;          // Mogg Fanatic: the last point of damage
     if (ab.gate === 'life') return lifeWanted(g) && (!ab.greenPerms || g.battlefield.filter(q => colorsOf(g, q.card).includes('G')).length >= ab.greenPerms);          // Sapseep Forest: two green permanents
-    if (ab.gate === 'topDraw') { const c = g.library[0]; return !!c && (c.card.a.isLand ? g.landsPlayedThisTurn < landsAllowed(g) : canPay(effectiveCost(g, c), allUnits(g).filter(u => u.src !== p))); }
+    if (ab.gate === 'topDraw') { const c = g.library[0]; return !!c && (c.card.a.isLand ? g.landsPlayedThisTurn < landsAllowed(g) : peekCards([c], () => canPay(effectiveCost(g, c), allUnits(g).filter(u => u.src !== p)))); }          // FIX-PHYLIFE: a look: costing the library's top card must not leave cost scratch (_phyLife) on it
     if (ab.gate === 'lands') return g.battlefield.filter(q => q.asLand).length >= ab.minLands;          // Spawning Bed: a spare land to sacrifice
     if (ab.gate === 'transformOk') return p.card.a.backCard ? true : false;          // Kefka: {8} to transform
     if (ab.gate === 'cidYard') return g.graveyard.some(i => /\b(Equipment|Vehicle)\b/.test(i.card.type_line || ''));          // Cid: an Equipment or Vehicle to get back
@@ -22324,8 +22324,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   // a person's permanents with an ability they can use in a response (not the sorcery-speed ones): offered next to their instants. LAND-1: lands too (Rishadan Port, Kor Haven, a creature land, a held fetch land): their abilities are instant speed unless the Oracle text says otherwise
   function responseAbilities(d) {
     if (!d.ask || d.dry) return [];
-    const out = [];
-    for (const p of d.battlefield) { abilityList(d, p).forEach((it, i) => { if (it.ok && !it.slow) out.push({ ability: true, p, i, card: p.card, iid: p.iid, label: it.label, cost: it.cost, c: p, how: 'ability' }); }); }
+    const out = [], looked = d.hand.concat(d.command, d.library.slice(0, 1));          // FIX-PHYLIFE: only a person looks here, so the ability gates' cost checks (the hand, the top card) must leave no cost scratch behind
+    peekCards(looked, () => { for (const p of d.battlefield) { abilityList(d, p).forEach((it, i) => { if (it.ok && !it.slow) out.push({ ability: true, p, i, card: p.card, iid: p.iid, label: it.label, cost: it.cost, c: p, how: 'ability' }); }); } });
     return out;
   }
   function respondAbility(d, o, ev, spell) {
