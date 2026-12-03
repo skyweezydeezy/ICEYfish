@@ -590,7 +590,7 @@ MAIN 7 = session_01K5kL4XKnvi4QZXz2KidhCi (Opus, medium). Checked: live Version 
 ## Active for v318 (all from live 75039f56, Opus medium) — reported
 - FAM-2R3 session_01K5kL4YBrTfhKjvRJ6nHUYg -> claude/fam-2-r3 (graveyard-return activations, end-step variants, Disturb).
 - FAM-3R3 session_01K5kL4XCwBCxtZNyvsnwVf2 -> claude/fam-3-r3 (multikicker, delve, Treasure-spent, first-spell counters, Tidus, permLeaves).
-- FAM-4R3 session_01K5kL4YfBGe38b8ag2DJMqw -> claude/fam-4-r3 (copyWorth gate, Monarch, steal-until-EOT, populate).
+- FAM-4R3 session_01K5kL4YfBGe38b8ag2DJMqw -> claude/fam-4-r3 @ e8079881: REPORTED Partial (token-copy autopilot gate + Yenna/Feldon fixes, Monarch 5 cards, steal 3, populate 4; fam-4 316/316, fingerprint 68b23492 unchanged, sweep bad 0, fastest-duel 10/10; windows check green, engine running at 08:33). Leftovers in docs/agents/fam-4.md.
 - FOLLOW-317 session_01K5kL4Wf6zf3tVixdANFfTx -> claude/follow-317 (the six 'Open follow-ups after v317').
 - FAM-1R3 (claude/fam-1-r3): NOT started — session creation refused by the permission classifier; waiting on the owner.
 - v318 bundle also carries the CLAUDE.md Visuals session id change to MAIN 7.
