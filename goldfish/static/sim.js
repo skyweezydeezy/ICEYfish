@@ -10693,6 +10693,7 @@
           for (const o of otherPlayers(g)) { if (g.battlefield.length >= 250) break;
             const perm = enterWithTriggers(g, { iid: g.nextIid++, card: held.card }, { token: true, tapped: true }, ev); if (!perm) continue; perm.token = true; perm.sacEnd = true; perm.tapped = true;
             const atk = (o === g.opp) && isCreaturePerm(perm) && g.battlefield.includes(perm); if (atk) { perm.sick = false; perm.attacking = true; perm.attackedTurn = g.turn; (g._extraAtk = g._extraAtk || []).push(perm); }
+            if (!atk && o !== g.opp && isPod(g) && !g.dry && g._inCombat && isCreaturePerm(perm) && g.battlefield.includes(perm) && !o.dead) { perm.sick = false; perm.attacking = true; perm.attackedTurn = g.turn; perm.attackTo = o.pid; (g._extraAtk = g._extraAtk || []).push(perm); ev.push({ type: 'note', text: `${perm.card.name} enters attacking ${plName(g, o)}`, source }); }          // R5-04a: the token attacks the player it was made for
             ev.push({ type: 'token', perm, inst: perm.inst, source }); ev.push({ type: 'note', text: `${source.card.name}: a tapped token copy of ${held.card.name}${atk ? ' attacking ' + plName(g, o) : ' (sacrificed at the beginning of your next end step)'}`, source }); }
           break; }
         case 'returnDeadOpp': {          // R4-01 Meathook Massacre II: the player whose creature died may pay 3 life; if they don't, the card returns under the Massacre's controller with a finality counter
@@ -20887,7 +20888,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const ev = [];
     if (g.combatPre !== g.turn) { combatStart(g, ev); crewVehicles(g, ev); g.combatPre = g.turn; }          // the beginning of combat (its triggers, crewing) happens once, even if the attack is looked at twice
     let attackers = g.battlefield.filter(p => canAttack(g, p));
-    if (g.opp) { attackers = chooseAttackers(g, attackers); pwAssign(g, attackers, ev, true); }          // R4-05: the planeswalker each attacker goes at, for the defender's block sheet
+    if (g.opp) { attackers = chooseAttackers(g, attackers); podSplit(g, attackers, ev, true); pwAssign(g, attackers, ev, true); }          // R4-05: the planeswalker each attacker goes at, for the defender's block sheet
     return { attackers, ev };
   }
   // The beginning of combat on a turn with no attack: its triggers still resolve (Hakbal's Merfolk explore), but nothing is paid for or
@@ -20934,6 +20935,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!g.dry) for (const c of attackers) if (c.card.a.celebrant && c.celebTurn !== g.turn && attackers.filter(x => x !== c).reduce((t, x) => t + Math.max(0, powerOf(g, x)), 0) >= 3) {          // Combat Celebrant: exert for another combat
         c.celebTurn = g.turn; c.exerted = g.turn + 1; g.battlefield.forEach(q => { if (q !== c && isCreaturePerm(q)) q.tapped = false; }); g.extraCombats++; ev.push({ type: 'note', text: `${c.card.name} is exerted: other creatures untap, another combat after this one`, source: c }); break;
       }
+      podSplit(g, attackers, ev);          // R5-04a: pod attackers split across opponents
       pwAssign(g, attackers, ev);          // R4-05: planeswalker attacks
       ev.push({ type: 'declare', attackers, pws: attackers.filter(x => x.attackPw != null && g.opp).map(x => ({ attacker: x, pw: g.opp.battlefield.find(q => q.iid === x.attackPw) })).filter(x => x.pw) });
       recordAttack(g, attackers, ev);          // who attacked whom (Faramir, Prince of Ithilien)
@@ -21006,6 +21008,10 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (rb && attackers.includes(rb) && g.ring.tempts >= 2) { ev.push({ type: 'note', text: `💍 ${rb.card.name} carries the Ring and attacks: loot`, source: rb }); ringLoot(g, ev); }
       let dmg = 0, vsLifelink = 0, psn = 0;
       let hitters = [];
+      const podMain = g.opp, podAll = attackers, podGrp = podGroups(g, attackers), podSwap = podGrp.length > 1 || podGrp[0].def !== podMain; let podOpen = false;          // R5-04a: one pass per defender (the usual case: one pass, the same attackers)
+      for (const grp of podGrp) {
+        if (podSwap) { if (grp.def.dead || matchOver(g)) continue; attackers = grp.list.filter(x => g.battlefield.includes(x)); if (!attackers.length) continue; g.opp = grp.def; grp.def.opp = g; dmg = 0; psn = 0; hitters = []; }
+        podOpen = true;
       if (g.opp && !g.dry) { attackers = autoRespondAttack(g, g.opp, attackers, ev); if (!attackers.length) break; }          // Angel's Grace, Teferi's Protection against a lethal attack          // the defender answers attackers at instant speed
       if (g.opp) { const r = resolveCombatVs(g, attackers, ev); dmg = r.dmg; hitters = r.hitters; if (!g.dry && hitters.length && tableHas(g.opp, 'cabbage')) for (const q of g.opp.battlefield.filter(x => x.card.a.cabbage)) for (let k = 0; k < hitters.length; k++) if (foodsOf(g.opp).length) { sacrificeFoods(g.opp, 1, ev); ev.push({ type: 'note', text: `${q.card.name}: a creature dealt combat damage to its controller, a Food is sacrificed`, source: q }); } vsLifelink = r.lifelink; psn = r.psn || 0; }
       if (g.opp) sba(g, ev);          // combat damage dealt: state-based actions
@@ -21099,9 +21105,14 @@ g.actSeq = (g.actSeq || 0) + 1;
           else if (hitters.length) { const wf = t.who.replace(/^a /, '').replace(/ you control$/, ''); hitters.filter(h => matchesFilter(h.card, wf) && (!t.minDmg || Math.max(0, powerOf(g, h)) >= t.minDmg) && (!t.tokenOnly || h.token) && (!t.nontokenOnly || !h.token) && (!t.modified || isModified(g, h)) && (!t.enchanted || g.battlefield.some(x => x.attachedTo === h.iid && x.card.a.isEnchantment))).slice(0, t.tokenOnly ? 6 : 999).forEach(h => fire(g, t, q, ev, h, t.fx.some(f => f.thatMany) ? Math.max(0, powerOf(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1) : undefined)); }          // Sakiko: "that much" is the damage that creature dealt
         }
       }
+      podOpen = false;
+      }
+      if (podSwap) { attackers = podAll; if (!podMain.dead) { g.opp = podMain; podMain.opp = g; } else if (!g.opp || g.opp.dead) g.opp = pickTarget(g); }          // R5-04a: the faced player again
+      if (podOpen) break;          // a pass left combat early (every attacker answered): the same exit as before
       priorityRound(g, 'damage', ev);
       if (vsLifelink > 0 && !matchOver(g)) gainLife(g, vsLifelink, ev, null);
-      attackers.forEach(p => { p.attacking = false; p.attackPw = null; });
+      attackers.forEach(p => { p.attacking = false; p.attackPw = null; });          // R5-04a
+      attackers.forEach(p => { p.attackTo = null; });
       for (const p of attackers) if (p.exileEoc && g.battlefield.includes(p)) leavePerm(g, p, ev, 'exile');
       for (const p of attackers) if (p.convertEoc && g.battlefield.includes(p)) { p.convertEoc = false; transformPerm(g, p, ev, true); }          // Slicer: converted at end of combat
       vilisCheck(g, ev); rootsCheck(g, ev); if (g.opp) vilisCheck(g.opp, ev);          // Kari Zev's Ragavan is exiled at end of combat
@@ -22308,6 +22319,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!attackers.every(x => x.attackPw != null)) (rec[sq] || (rec[sq] = [])).push([me, to]);          // R4-05: an attack on a planeswalker only is not an attack on the player
     { const df = g.opp; if (df && !g.dry && tableHas(df, 'attacksYouW')) for (const x of attackers) for (const q of df.battlefield.slice()) { if (q.phased || !q.card.a.attacksYouW) continue; for (const t of q.card.a.triggers) if (t.kinds.includes('attacksYou')) fire(df, t, q, evA || [], x); } }          // FAM-3: "whenever a creature attacks you": the defender's watchers, once per attacker
     if (!g.dry && g.opp && tableHas(g.opp, 'pwDragonPing')) pwDragonPing(g, g.opp, attackers, evA || []);          // R4-05: Sarkhan the Masterless
+    for (const pid of new Set(attackers.filter(x => x.attackTo != null && x.attackPw == null).map(x => x.attackTo))) if (pid !== to) (rec[sq] || (rec[sq] = [])).push([me, pid]);          // R5-04a: each other player attacked
     for (const k of Object.keys(rec)) if (k < sq - 12) delete rec[k];
   }
   // ---- R4-05: attacking planeswalkers. An attacker's `attackPw` is the planeswalker (a permanent of the defender, g.opp) it attacks instead of the player.
@@ -22316,9 +22328,9 @@ g.actSeq = (g.actSeq || 0) + 1;
   const pwPool = d => d.battlefield.filter(q => q.card.a.isPlaneswalker && !q.asLand && !q.phased && (q.loyalty || 0) > 0 && targetable(d, q));
   const pwPower = (g, a) => Math.max(0, powerOf(g, a)) * (hasKw(g, a, 'double strike') ? 2 : 1);
   const tableHasPw = d => d.battlefield.some(q => q.card.a.isPlaneswalker);
-  function pwAssign(g, attackers, ev, quiet) {
-    for (const q of g.battlefield) if (q.attackPw != null) q.attackPw = null;
-    const d = g.opp; if (!d || g.dry || g.controlledBy || !attackers.length || !tableHasPw(d) || (g.ask && quiet)) return;
+  function pwAssign(g, attackers, ev, quiet, dd) {
+    if (!dd) { for (const q of g.battlefield) if (q.attackPw != null && q.attackTo == null) q.attackPw = null; attackers = attackers.filter(a => a.attackTo == null); }          // R5-04a: a pod attacker sent at another player (attackTo) is not the faced defender's business
+    const d = dd || g.opp; if (!d || g.dry || g.controlledBy || !attackers.length || !tableHasPw(d) || (g.ask && quiet)) return;
     const pws = pwPool(d); if (!pws.length) return;
     const blocks = chooseBlocks(d, g, attackers);
     const free = attackers.filter(a => !blocks.has(a) && !a.noDmgBy && pwPower(g, a) > 0 && !hasKw(g, a, 'infect')).sort((x, y) => pwPower(g, y) - pwPower(g, x));
@@ -22332,6 +22344,54 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (g.ask && !askUse(g, `Attack ${w.card.name.split(' // ')[0]} (${L} loyalty) with ${set.map(a => a.card.name).join(', ')}`, 'Attack a planeswalker instead of the player ("Not now" sends everything at the player)', null, null)) continue;          // a seated person is asked once per planeswalker; the default is the autopilot attack
       set.forEach(a => { a.attackPw = w.iid; free.splice(free.indexOf(a), 1); });
     }
+  }
+  // ---- R5-04a: pod combat at several opponents. An attacker's `attackTo` is the pid of the player it attacks when that is NOT the faced one (g.opp);
+  // null = the faced player. `attackPw` still names a planeswalker of whoever it is sent at. The assignment is a plain structure the seated person's
+  // choice (R5-04b) can fill in the same way: set attackTo / attackPw on each attacker before combat0's damage groups run (podGroups reads them).
+  // Autopilot (podSplit): (1) when the faced player is not in lethal range, an opponent the blocks they would make still leave in lethal range gets the
+  // smallest set of attackers that kills them; (2) a planeswalker the leftover attackers can kill (pwAssign rules, applied to that opponent).
+  function podFocusSwap(g, o, fn) {          // run fn with o as the attacked player, then restore both players' focus
+    const g0 = g.opp, o0 = o.opp; g.opp = o; o.opp = g;
+    try { return fn(); } finally { g.opp = g0; o.opp = o0; }
+  }
+  function podSplit(g, attackers, ev, quiet) {
+    for (const q of g.battlefield) if (q.attackTo != null) { q.attackTo = null; q.attackPw = null; }
+    if (g.podAssign && isPod(g) && g.opp) {          // a chosen assignment (R5-04b, the seated person): { [attacker iid]: { to: pid of the player, pw: iid of that player's planeswalker or null } }
+      for (const q of attackers) { const c = g.podAssign[q.iid]; if (!c || c.to == null || c.to === g.opp.pid) continue; const o = g.match.players.find(x => x.pid === c.to && !x.dead && x !== g); if (!o) continue; q.attackTo = o.pid; if (c.pw != null && o.battlefield.some(w => w.iid === c.pw && w.card.a.isPlaneswalker)) q.attackPw = c.pw; }
+      return;
+    }
+    if (!isPod(g) || g.dry || g.controlledBy || g.ask || !g.opp || attackers.length < 2 || goadAvoid(g).size) return;
+    const main = g.opp, nap = r408NoAttack(g);
+    const others = podAlive(g).filter(o => o !== main && !o.dead && !(nap && nap.has(r408Pid(o))) && !podFocusSwap(g, o, () => attackTaxFor(g)));
+    if (!others.length) return;
+    const free = attackers.filter(a => !a.noDmgBy && pwPower(g, a) > 0 && !hasKw(g, a, 'infect')).sort((x, y) => pwPower(g, y) - pwPower(g, x));
+    const openVs = (d, list) => { const b = podFocusSwap(g, d, () => chooseBlocks(d, g, list)); return list.filter(a => !b.has(a)).reduce((t, a) => t + pwPower(g, a), 0); };
+    if (openVs(main, free) >= main.life) return;          // the faced player can die this turn: everything goes there
+    let pool = free.slice();
+    for (const o of others.slice().sort((x, y) => x.life - y.life)) {          // (1) an opponent in lethal range
+      const b = podFocusSwap(g, o, () => chooseBlocks(o, g, pool)), open = pool.filter(a => !b.has(a));
+      if (open.reduce((t, a) => t + pwPower(g, a), 0) < o.life) continue;
+      const set = []; let sum = 0; for (const a of open) { if (sum >= o.life) break; set.push(a); sum += pwPower(g, a); }
+      for (const a of set.slice().reverse()) if (sum - pwPower(g, a) >= o.life) { set.splice(set.indexOf(a), 1); sum -= pwPower(g, a); }
+      if (openVs(o, set) < o.life) continue;          // the blockers would answer the smaller attack
+      set.forEach(a => { a.attackTo = o.pid; }); pool = pool.filter(a => !set.includes(a));
+      if (!quiet) ev.push({ type: 'note', text: `${set.map(a => a.card.name).join(', ')} attack${set.length === 1 ? 's' : ''} ${plName(g, o)} (${o.life} life): the blocks leave enough open to be lethal` });
+    }
+    for (const o of others) {          // (2) a planeswalker the leftover attackers can kill
+      if (!pool.length || !tableHasPw(o)) continue;
+      const before = new Set(pool.filter(a => a.attackPw != null));
+      podFocusSwap(g, o, () => pwAssign(g, pool, ev, true, o));
+      const sent = pool.filter(a => a.attackPw != null && !before.has(a)); sent.forEach(a => { a.attackTo = o.pid; });
+      pool = pool.filter(a => !sent.includes(a));
+      if (sent.length && !quiet) ev.push({ type: 'note', text: `${sent.map(a => a.card.name).join(', ')} attack${sent.length === 1 ? 's' : ''} a planeswalker of ${plName(g, o)}` });
+    }
+  }
+  // the defender groups of one combat: [{ def, list }], the faced player first. One group (the usual case) hands back the very same attackers array.
+  function podGroups(g, attackers) {
+    const main = g.opp; if (!isPod(g) || !main || !attackers.some(a => a.attackTo != null)) return [{ def: main, list: attackers }];
+    const by = new Map(); by.set(main, []);
+    for (const a of attackers) { const o = a.attackTo != null ? g.match.players.find(x => x.pid === a.attackTo && !x.dead && x !== g) : null; const d = o || main; if (!by.has(d)) by.set(d, []); by.get(d).push(a); }
+    return [...by].filter(([, l]) => l.length).map(([def, list]) => ({ def, list }));
   }
   // combat damage to a planeswalker removes that many loyalty counters (CR 120.3c); the attacker is not a "hitter" (it did not damage the player)
   function pwCombatHit(g, d, m, ev) {
