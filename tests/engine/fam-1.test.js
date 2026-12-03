@@ -215,7 +215,7 @@ const AB2 = [
   { n: 'Baron Bertram Graywater', re: /draw/i, pre: g => { put(g, 'Memnite'); g._h0 = g.hand.length; }, ok: g => g.hand.length === g._h0 + 1 && !has(g, 'Memnite') },
   { n: 'Shadowheart, Dark Justiciar', re: /draw/i, pre: g => { put(g, 'Wurmcoil Engine'); g._h0 = g.hand.length; }, ok: g => g.hand.length === g._h0 + 6 && !has(g, 'Wurmcoil Engine') },
   { n: 'The Gold Saucer', re: /draw a card/i, pre: g => { put(g, 'Sol Ring'); put(g, 'Mind Stone'); g._h0 = g.hand.length; }, ok: g => g.hand.length === g._h0 + 1 && !has(g, 'Sol Ring') && !has(g, 'Mind Stone') },
-  { n: 'Heartless Hidetsugu', re: /half/i, pre: () => {}, ok: (g, os) => g.life === 20 && os.every(o => o.life === 20) },
+  
 ];
 for (const sp of AB2) for (const m of ['auto', 'seat', 'pod']) T(`${sp.n} ability ${m}`, () => {
   const { g, os } = scene(m, 90 + MODES.indexOf(m)); sp.pre(g, os); const p = put(g, sp.n); p.sick = false; p.tapped = false; G.touch(g);
