@@ -13,11 +13,11 @@ const baseP = n => X.by(n).a.power;
 
 T('Oath of Teferi: exiles a permanent with an enters ability and it returns at the end step, drawing again', () => {
   const s = scene(); const m = putOn(s.a, 'Mulldrifter'); putOn(s.a, 'Llanowar Elves'); const h0 = s.a.hand.length;
-  cast(s.a, 'Oath of Teferi', true); check('Mulldrifter is exiled', !s.a.battlefield.includes(m) && (s.a.flickering || []).length === 1);
+  cast(s.a, 'Oath of Teferi', true); check('Mulldrifter is exiled', !s.a.battlefield.includes(m) && (s.a.endFlicker || []).length === 1 && s.a.exile.some(i => i.card.name === 'Mulldrifter'));  // BLINK-A: it waits in exile (a new object comes back at the end step)
   G.endTurn(s.a); check('it is back at the end step and its enters trigger drew two cards', has(s.a, 'Mulldrifter') && s.a.hand.length >= h0 + 2, String(s.a.hand.length - h0));
 });
 T('Oath of Teferi: with nothing to replay it still exiles (a tapped permanent) and gives it back untapped', () => {
-  const s = scene(); putOn(s.a, 'Memnite'); cast(s.a, 'Oath of Teferi', true); const n0 = (s.a.flickering || []).length;
+  const s = scene(); putOn(s.a, 'Memnite'); cast(s.a, 'Oath of Teferi', true); const n0 = (s.a.endFlicker || []).length;
   check('one permanent was exiled', n0 === 1, String(n0));
   const before = s.a.battlefield.length; G.endTurn(s.a); check('and it came back at the end step', s.a.battlefield.length === before + 1, before + ' -> ' + s.a.battlefield.length);
 });

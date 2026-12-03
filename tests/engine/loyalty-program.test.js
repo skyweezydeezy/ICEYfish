@@ -138,7 +138,7 @@ g = fresh(); g.hand = [inst(g, 'Spark Double')]; lands(g, 4); G.castPhase(g);
 check('Spark Double is not cast with nothing worth copying', g.hand.length === 1);
 g = fresh(); const ew = put(g, 'Eternal Witness'); put(g, 'Oath of Teferi', null); const oe = []; g.graveyard.push(inst(g, 'Sol Ring'));
 const od = G.enterWithTriggers(g, inst(g, 'Oath of Teferi'), {}, oe);
-check('Oath of Teferi (enter): flickers Eternal Witness, which returns at the end step and returns a card again', !g.battlefield.includes(ew) && g.flickering && g.flickering.length === 1);
+check('Oath of Teferi (enter): flickers Eternal Witness, which returns at the end step and returns a card again', !g.battlefield.includes(ew) && g.endFlicker && g.endFlicker.length === 1);
 G.endTurn(g); check('...and it is back after the end step', g.battlefield.some(q => /Eternal Witness/.test(q.card.name)) && g.hand.some(i => /Sol Ring/.test(i.card.name)));
 
 // ---- whole games (all four decks, all pairings)
