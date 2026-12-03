@@ -188,12 +188,45 @@ T('Mardu Siegebreaker attack', () => {
     check(`Mardu Siegebreaker [${m}]: at your next end step the tokens are sacrificed`, gone, nm(g));
     mark('Mardu Siegebreaker (attack)', m, ok && gone ? 'ok' : 'FAIL'); }
 });
+// ============ 6. Tarrian's Journal ============
+T("Tarrian's Journal", () => {
+  const JN = "Tarrian's Journal";
+  const ccard = by(JN); check("Tarrian's Journal: all four lines (front and back face) are read: coverage ok", ccard.a.coverageLevel === 'ok' && ccard.a.coverage.every(c => c.status === 'ok'), JSON.stringify(ccard.a.coverage.map(c => c.status + (c.tag ? '/' + c.tag : ''))));
+  for (const m of MODES) {
+    const seated = m === 'seat' || m === 'pod', qs = [];
+    // sorcery speed: draw by sacrificing another artifact or creature
+    { const { g, os } = scene(m, 230 + MODES.indexOf(m)); const jp = put(g, JN); put(g, 'Memnite'); put(g, 'Sol Ring'); G.touch(g); g.library = g.library.slice(0, 20);
+      g.activeTurn = false; const off = G.abilityMenu(g, jp).find(e => /^Draw a card/.test(e.label)); g.activeTurn = m === 'practice' ? true : true;
+      check(`Journal [${m}]: "Activate only as a sorcery": not on an opponent's turn`, off && !off.ok && /your turn/.test(off.why || ''), JSON.stringify(off));
+      const h0 = g.hand.length; mapAct(g, jp, /^Draw a card/, seated, qs);
+      const okD = g.hand.length === h0 + 1 && jp.tapped && (has(g, 'Memnite') !== has(g, 'Sol Ring')) && cnt(g, /^Tarrian/) === 1;
+      check(`Journal [${m}]: on your turn: tap, sacrifice another artifact or creature (never itself), draw a card`, okD, 'hand ' + h0 + ' -> ' + g.hand.length + ' ' + nm(g));
+      const sq = qs.find(x => x.d.kind === 'sacrifice'); check(`Journal [${m}]: the sacrifice question lists only other artifacts and creatures`, !seated || (sq && sq.d.options.every(p => p !== jp && (p.card.a.isArtifact || G.isCreaturePerm(p)))), sq && sq.d.options.map(p => p.card.name));
+      mark(JN, m, okD ? 'ok' : 'FAIL'); }
+    // transform: {2}, {T}, discard your hand
+    { const { g, os } = scene(m, 235 + MODES.indexOf(m)); const jp = put(g, JN); g.hand.push(inst(g, 'Memnite'), inst(g, 'Ornithopter'), inst(g, 'Plains')); G.touch(g);
+      mapAct(g, jp, /^Transform/, seated, qs);
+      const okT = /Tomb of Aclazotz/.test(jp.card.name) && jp.card.isBackFace && g.hand.length === 0 && g.graveyard.length === 3 && jp.tapped;
+      check(`Journal [${m}]: {2}, {T}, discard your hand: it transforms into The Tomb of Aclazotz (the hand goes to the graveyard, it stays tapped)`, okT, jp.card.name + ' hand ' + g.hand.length + ' gy ' + g.graveyard.length + ' tapped ' + jp.tapped);
+      mark(JN + ' (transform)', m, okT ? 'ok' : 'FAIL'); }
+    // back face: {T}: cast a creature spell from your graveyard; finality counter and Vampire
+    { const { g, os } = scene(m, 240 + MODES.indexOf(m)); const jp = put(g, JN); G.transformPerm(g, jp, [], true); jp.tapped = false; g.graveyard.push(inst(g, 'Serra Angel'), inst(g, 'Memnite')); G.touch(g);
+      const bm = G.abilityMenu(g, jp), cast0 = bm.find(e => /cast a creature spell from your graveyard/i.test(e.label));
+      check(`Journal [${m}]: the back face lists "cast a creature spell from your graveyard"`, !!cast0 && cast0.ok, JSON.stringify(bm.map(e => e.label.slice(0, 50) + (e.ok ? '' : ' [' + e.why + ']'))));
+      mapAct(g, jp, /cast a creature spell from your graveyard/i, seated, qs);
+      const sa = g.battlefield.find(q => q.card.name === 'Serra Angel'); const okC = !!sa && sa.other && sa.other.finality === 1 && /Vampire/.test(sa.card.type_line) && jp.tapped && !gy(g, 'Serra Angel');
+      check(`Journal [${m}]: the best creature (Serra Angel) is cast from the graveyard: it enters with a finality counter and is a Vampire too`, okC, nm(g) + ' ' + (sa && sa.card.type_line));
+      if (sa) { const ev = []; G.leavePerm(g, sa, ev); G.flushLeaves(g, ev); check(`Journal [${m}]: when it dies it is exiled instead (finality)`, g.exile.some(i => i.card.name === 'Serra Angel') && !gy(g, 'Serra Angel'), 'exile ' + g.exile.map(i => i.card.name)); }
+      check(`Journal [${m}]: every question has legal options`, legalQs(qs), qs.map(x => x.d.kind + ':' + x.d.what));
+      mark(JN + ' (back face)', m, okC ? 'ok' : 'FAIL'); }
+  }
+});
 // Goldfish: the real Simulate path, 20 short games per card with the card x4 in the deck: nothing throws
 const OPTS = { turns: 12, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };
-for (const n of ['Sharpshooter Elf', 'Sunset Strikemaster', 'Arashi, the Sky Asunder', 'Treasure Map // Treasure Cove', 'Meathook Massacre II', 'Constricting Sliver', 'Harmonic Sliver', 'Lavabelly Sliver']) T(n + ' goldfish', () => {
+for (const n of ['Sharpshooter Elf', 'Sunset Strikemaster', 'Arashi, the Sky Asunder', 'Treasure Map // Treasure Cove', 'Meathook Massacre II', 'Constricting Sliver', 'Harmonic Sliver', 'Lavabelly Sliver', "Tarrian's Journal", 'Mardu Siegebreaker']) T(n + ' goldfish', () => {
   const cards = [...new Set(['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Llanowar Elves', 'Memnite', 'Ornithopter', 'Sol Ring', 'Wall of Omens', n])].map(x => { const c = find(x); c.qty = /^(Plains|Island|Swamp|Mountain|Forest)$/.test(x) ? 8 : x === n ? 4 : 2; return c; });
   const d = G.buildDeck(cards, []); let threw = 0, seen = 0, err = '';
-  for (let i = 0; i < 20; i++) { try { const g = G.simulate(d, OPTS, 900 + i); const c = d.unique.find(x => x.name === n); if (g.castTurn && g.castTurn[c.uid] != null) seen++; } catch (e) { threw++; err = String(e && e.stack || e).split('\n').slice(0, 3).join(' | '); } }
+  for (let i = 0; i < 20; i++) { try { const g = G.simulate(d, OPTS, 900 + i); const c = d.unique.find(x => x.name === n || x.name.split(' // ')[0] === n); if (g.castTurn && g.castTurn[c.uid] != null) seen++; } catch (e) { threw++; err = String(e && e.stack || e).split('\n').slice(0, 3).join(' | '); } }
   check(`${n} [goldfish]: 20 Simulate games, none throws (cast in ${seen})`, threw === 0, err); mark(n, 'goldfish', threw ? 'FAIL' : seen ? `ok (cast in ${seen}/20)` : 'ok (no throw)');
 });
 // Remote (two devices): a question goes to seat 0 only, both devices end identical
@@ -211,6 +244,8 @@ const remoteRun = r => T(r.n + ' remote', () => {
   check(`${r.n} [remote]: questions to seat 0 only, both devices identical, and the card did something`, same && seat0 && moved, asked.join(' ')); mark(r.n, 'remote', same && seat0 && moved ? 'ok' : 'FAIL');
 });
 remoteRun({ n: 'Treasure Map // Treasure Cove', re: /landmark/ });
+remoteRun({ n: "Tarrian's Journal", re: /^Draw a card/, pre: g => { put(g, 'Memnite'); } });
+remoteRun({ n: 'Mardu Siegebreaker', pre: g => { put(g, 'Wall of Omens'); } });
 for (const n of ['Constricting Sliver', 'Lavabelly Sliver']) remoteRun({ n });
 remoteRun({ n: 'Harmonic Sliver', pre: (g, os) => os.forEach(o => put(o, 'Sol Ring')) });
 for (const sp of FL.concat(FA)) remoteRun({ n: sp.n, pre: sp.pre, re: sp.re });

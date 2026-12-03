@@ -1736,6 +1736,9 @@
           if (sg) { const may = /^you may /i.test(sg[2]), inner = sg[2].replace(/^you may /i, '').replace(/\bit deals\b/i, '~ deals'), r = parseEffects(inner);
             if (r.fx.length && !r.unread && !r.approx) { if (/until ~ leaves the battlefield/i.test(inner)) r.fx.forEach(f => { if (f.type === 'removal') f.untilSource = true; }); a.sliverGrant = { scope: /^all/i.test(sg[1]) ? 'all' : 'mine', trig: { kinds: ['etb'], fx: r.fx, text: sg[2], mayAsk: may } }; rec.status = 'ok'; continue; } } }
         if (/^whenever ~ attacks, for each opponent, create a tapped token that's a copy of the exiled card attacking that opponent\. at the beginning of your next end step, sacrifice those tokens\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'siegeCopy' }], text: raw }); rec.status = 'ok'; continue; }          // R4-01: Mardu Siegebreaker's second line
+        if (/^\{t\}, sacrifice another artifact or creature: draw a card\. activate only as a sorcery\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: true, gate: 'ct48', autoGate: 'sacFodder', only: [{ k: 'sorcery' }], c48: { sacPool: 'otherCreatureOrArtifact', sacCount: 1 }, fx: [{ type: 'sacCost', pool: 'otherCreatureOrArtifact', n: 1, thatPower: false }, { type: 'draw', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // R4-01: Tarrian's Journal: sorcery speed
+        if (/^\{2\}, \{t\}, discard your hand: transform ~\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{2}'), tap: true, autoGate: 'never', fx: [{ type: 'discardCost', all: true }, { type: 'transform', same: true }], text: raw }); rec.status = 'ok'; continue; }          // R4-01: Tarrian's Journal
+        if (/^\{t\}: you may cast a creature spell from your graveyard this turn\. if you do, it enters with a finality counter on it and is a vampire in addition to its other types\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: true, autoGate: 'never', fx: [{ type: 'yardCastCreature' }], text: raw }); rec.status = 'ok'; continue; }          // R4-01: Tarrian's Journal, back face (a person's; cast as the ability resolves)
       // ---- rules batch 80: copying spells
       { let bm;
         if (/^whenever you cast a spell while ~ is attacking, copy that spell\. you may choose new targets for the copy\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], fx: [{ type: 'copyLast' }], cond: { kind: 'selfAttacking' }, text: raw }); rec.status = 'ok'; continue; }          // Fire Lord Azula
@@ -9652,8 +9655,9 @@
     if (g.ask && !askUse(g, `cast ${c.card.name} from your graveyard` + (o.free ? ' without paying its mana cost' : ''), name, source, null)) return false;
     grantPlay(g, c, { until: 'turn', from: 'graveyard', backYard: true, free: !!o.free });
     if (o.finality) c.finalityOnEnter = true;
+    if (o.vampire) c.vampireOnEnter = true;
     const ce = castCard(g, c); c.freeCast = false;          // not forced: additional costs (discard a card...) are still checked
-    if (g.hand.includes(c)) { g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); c.temp = null; c.backYard = false; c.finalityOnEnter = false; return false; }          // it could not be cast: it stays in the graveyard
+    if (g.hand.includes(c)) { g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); c.temp = null; c.backYard = false; c.finalityOnEnter = false; c.vampireOnEnter = false; return false; }          // it could not be cast: it stays in the graveyard
     ev.push({ type: 'note', text: `${name}: ${c.card.name} is cast from your graveyard${o.free ? ' without paying its mana cost' : ''}`, source }); if (ce) ev.push(...ce); return true;
   }
   // Lady Octopus: the artifact card in hand she can put into play free right now (mana value at most her ingenuity counters, at least 1)
@@ -10072,7 +10076,7 @@
           if (!source || !g.battlefield.includes(source)) break;
           applyEffects(g, [{ type: 'scry', n: 1 }], source, ev, subject);
           addCounters(g, source, 'landmark', 1, ev, source);
-          if (((source.other && source.other.landmark) || 0) >= 3) { source.other.landmark = 0; ev.push({ type: 'note', text: `${source.card.name}: three landmark counters removed, it transforms and you create three Treasure tokens`, source }); transformPerm(g, source, ev); createTokens(g, { type: 'token', n: 3, tapped: false, creature: false, artifact: true, name: 'Treasure' }, 3, ev, source); } break; }
+          if (((source.other && source.other.landmark) || 0) >= 3) { source.other.landmark = 0; ev.push({ type: 'note', text: `${source.card.name}: three landmark counters removed, it transforms and you create three Treasure tokens`, source }); transformPerm(g, source, ev, true); createTokens(g, { type: 'token', n: 3, tapped: false, creature: false, artifact: true, name: 'Treasure' }, 3, ev, source); } break; }
         case 'boreTransform': {          // Brass's Tunnel-Grinder: if you descended this turn, a bore counter; at three, remove them and transform
           if (!source || !g.battlefield.includes(source)) break;
           if (!descended(g)) { ev.push({ type: 'note', text: `${source.card.name}: you did not descend this turn`, source }); break; }
@@ -10203,6 +10207,12 @@
           if (g.ask && !askUse(g, `pay ${f.life} life: return ${i.card.name}`, source ? source.card.name : 'It', source, null)) break;
           g.life -= f.life; checkDeath(g, ev); g.graveyard.splice(g.graveyard.indexOf(i), 1); const np = enterWithTriggers(g, i, {}, ev); addCounters(g, np, 'finality', 1, ev, source, true);
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid ${f.life} life, ${i.card.name} returns with a finality counter`, source }); break; }
+        case 'yardCastCreature': {          // R4-01 Tarrian's Journal (back face): cast a creature spell from your graveyard; it enters with a finality counter and is a Vampire too
+          if (g.dry || lockRec) break;
+          const pool = g.graveyard.filter(i => i.card.a.isCreature && !i.card.a.isLand && !i.card.commander && canPay(effectiveCost(g, i), allUnits(g))).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x));
+          let c = pool[0]; if (!c) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no creature card in your graveyard that you can cast`, source }); break; }
+          if (g.ask && pool.length > 1) c = decide(g, { kind: 'target', what: 'yardCastCreature', options: pool.slice(), def: c, optional: true, source }) || null;
+          if (c) castFromYardNow(g, c, ev, source, { finality: true, vampire: true }); break; }
         case 'siegeCopy': {          // R4-01 Mardu Siegebreaker: for each opponent, a tapped token copy of the exiled card, attacking that opponent (this engine attacks one player a turn: the others' tokens enter tapped and are sacrificed too); sacrificed at the beginning of your next end step
           if (!source || !g.battlefield.includes(source)) break;
           const held = g.exile.find(i => i.heldBy === source.iid && i.homeOwn && !i.token); if (!held) { ev.push({ type: 'note', text: `${source.card.name}: no exiled card to copy`, source }); break; }
@@ -12337,6 +12347,7 @@
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}sacrificed ${v.card.name} as the cost`, source }); break; }
         case 'discardCost': {          // CT49: "discard a card" as a cost (Falkenrath Pit Fighter): chosen by a person, paid as the ability is activated
           if (g.dry || lockRec) break;
+          if (f.all) { const hh = g.hand.slice(); for (const v of hh) { g.hand.splice(g.hand.indexOf(v), 1); g.graveyard.push(v); yardIn(g, ev, v, false); madness(g, v, ev); } ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}discarded your hand (${hh.length} card${hh.length === 1 ? '' : 's'}) as the cost`, source }); break; }          // R4-01: Tarrian's Journal
           const pool = g.hand.slice(); let v = pool.sort((x, y) => discardValue(g, x) - discardValue(g, y))[0];
           if (v && g.ask && pool.length > 1) v = decide(g, { kind: 'discard', options: pool.slice(), def: v, source }) || v;
           if (!v) { g._costFail = true; break; }
@@ -16769,6 +16780,7 @@
     if (inst.alt === 'evoke') { inst.alt = null; const vp = g.battlefield.find(q => q.inst === inst); if (vp) { sacEvent(g, vp, ev); leavePerm(g, vp, ev); ev.push({ type: 'note', text: `${inst.card.name} is evoked: sacrificed as it enters`, source: vp }); } }
     if ((inst._resuspend || inst.card.a.resuspend) && g.graveyard.includes(inst)) { g.graveyard.splice(g.graveyard.indexOf(inst), 1); inst.suspendN = inst._resuspend || inst.card.a.resuspend; inst._resuspend = 0; g.exile.push(inst); }          // Inspiring Refrain
     if (inst.escapedNow) { inst.escapedNow = false; inst.escaping = false; const ep = g.battlefield.find(q => q.inst === inst); if (ep && inst.card.a.escape.counters) addCounters(g, ep, '+1/+1', inst.card.a.escape.counters, ev, ep); }
+    if (inst.vampireOnEnter) { inst.vampireOnEnter = false; const vp = g.battlefield.find(q => q.inst === inst); if (vp && !/\bVampire\b/.test(vp.card.type_line || '')) vp.card = Object.assign({}, vp.card, { type_line: (vp.card.type_line || '') + (/ — /.test(vp.card.type_line || '') ? ' Vampire' : ' — Vampire') }); }          // R4-01: Tarrian's Journal: a Vampire in addition
     if (inst.finalityOnEnter) { inst.finalityOnEnter = false; const fp = g.battlefield.find(q => q.inst === inst); if (fp) { addCounters(g, fp, 'finality', 1, ev, fp, true); ev.push({ type: 'note', text: `${inst.card.name} enters with a finality counter (it is exiled instead of dying)`, source: fp }); } }          // Noctis (and castFromYardNow with o.finality)
     if (flashVictims) { const gi = g.graveyard.indexOf(inst); if (gi >= 0) { g.graveyard.splice(gi, 1); g.exile.push(inst); } inst.flashing = false; }
     flushLeaves(g, ev);
