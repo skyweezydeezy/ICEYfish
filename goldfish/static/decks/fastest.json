@@ -1226,7 +1226,7 @@
   },
   "ulalek-titanstorm.txt": {
    "opp": "second-draw.txt",
-   "seed": 12858,
+   "seed": 14567,
    "first": 1,
    "turn": 5,
    "round": 5,
@@ -1238,10 +1238,10 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 70,
-    "oneIn": 286
+    "atOrBelow": 95,
+    "oneIn": 211
    },
-   "v": 323,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
