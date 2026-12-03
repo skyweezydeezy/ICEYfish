@@ -642,3 +642,22 @@ Next: INT-R4 final report -> archive INT-R4 -> round 5 from its recommendations 
 PR #354 merged 7224326b; Pages success; "Version 320" 8c0bc26f. FIX-DMAUDIO (claude/fix-dm-audio 525476e): manager summaries memoised + chunked rows, backdrop blur off on touch, music lookahead 3.5 s on touch. Checks: windows x2 green, engine (push run) green; second engine run still running at merge. Local UI: manager-audio, decklinks, deck-menus, settings-gear/close, sound, whatsnew-cards, version all pass. Owner asked to confirm on the iPhone.
 MAIN 7 hands over now (owner: "Start MAIN 8 after 320 is live"); MAIN 8 brief: docs/agents/VISUALS.md.
 - Owner confirmed on the iPhone (verified, owner in MAIN 7 conversation): "The music no longer stutters on my iPhone" -> FIX-DMAUDIO Verified on device (v320).
+
+## MAIN 8 takes over (2026-12-03 ~11:45 UTC) — verified
+- [V] MAIN 8 = `session_01K5kL4WGf8d8A1DrwairbeA` (Opus medium, lineage depth 0, started by the owner from the Claude app). MAIN 7 `session_01K5kL4XKnvi4QZXz2KidhCi` archived; INT-R4 already archived. Watchers W3S (Teach) and W2S (Drive) told the new id.
+- [V] CLAUDE.md change for the next bundle: claude/blissful-clarke-dyp415 @ 3607b07d (MAIN 8 id; compile session on Opus per the owner 11:25 UTC). INT-R5 merges it first.
+
+## Round 5 (from INT-R4's recommendations) — active, started ~11:47 UTC from live 8c0bc26f (Version 320)
+- [V] Compile: INT-R5 `session_01K5kL4Wft8UMdzqorN5KcsP` (Opus medium), branch claude/merge-r5. Step 0: re-runs the all-cards probe on live. One consolidated report to MAIN at the end with RECOMMENDATIONS FOR THE NEXT ROUND + session plan + usage.
+- [V] Wave A (Sonnet medium, report to INT-R5 only, then stop):
+  R5-01 `session_01K5kL4XS1EbXCH66h6NzB6t` claude/r5-01-perms (Permissions list) ·
+  R5-03 `session_01K5kL4ZL6po68fRAaoTKicu` claude/r5-03-cycle (cycle/discard events) ·
+  R5-04a `session_01K5kL4X1w8iU2h4vtLUxAtw` claude/r5-04a-podcombat (Pod combat; moves fingerprint) ·
+  R5-05 `session_01K5kL4WA7yrrEDPpQjcA3u7` claude/r5-05-stack ·
+  R5-06 `session_01K5kL4VgCCqFxYbSJGpXwwk` claude/r5-06-prevent (non-combat only) ·
+  R5-07 `session_01K5kL4YdxbKmb46s1JpXnba` claude/r5-07-flicker ·
+  R5-08 `session_01K5kL4ZJVMLfK3p6xVSG6ja` claude/r5-08-dice ·
+  R5-09 `session_01K5kL4XxJ8iDH6dqwKD3qGP` claude/r5-09-modal ·
+  R5-10 `session_01K5kL4YcG9EM1ADWXCDXEyC` claude/r5-10-tokens.
+- [A] Wave B (MAIN starts when INT-R5 relays the parent's report): R5-02 Adventure / cast from exile from R5-01's branch; R5-04b seated attack assignment from R5-04a's branch; R5-01's leftover cards if it reports Partial.
+- Process applied from INT-R4: green live base; new lines not long-line edits; no tests/README.md edits by work sessions; one combined check; report to compile only, no CI watching; compile pushes only at batch boundaries; owner questions to MAIN.

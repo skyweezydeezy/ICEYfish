@@ -1,3 +1,6 @@
+# MAIN 8 (session_01K5kL4WGf8d8A1DrwairbeA) active since 2026-12-03 ~11:45 UTC
+Round 5 running: see PROJECT_STATE.md "Round 5". MAIN 7's note below is kept for reference.
+
 # MAIN (Visuals) hand-over note, 2026-12-03 ~11:20 UTC (MAIN 7 session_01K5kL4XKnvi4QZXz2KidhCi, context ~500k)
 
 ## IMPORTANT: start MAIN 8 from the top, not from MAIN 7
