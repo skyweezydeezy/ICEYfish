@@ -1117,6 +1117,7 @@
     if (/^~ enters with a number of \+1\/\+1 counters on it equal to the number of land cards in all graveyards\.?$/i.test(line)) { TRG(['etbStatic'], [self('LANDYARDS')]); return true; }          // Centaur Vinecrasher
     if (/^~ enters with a number of \+1\/\+1 counters on it equal to the amount of mana spent to cast it\.?$/i.test(line)) { TRG(['etbStatic'], [self('CASTPAID')]); return true; }          // Gyrus, Marath
     if (/^(?:converge — )?~ enters with two \+1\/\+1 counters on it for each color of mana spent to cast it\.?$/i.test(line)) { a.converge = 2; rec.status = 'ok'; return true; }          // Glinting Creeper
+    if ((m = line.match(/^other ([a-z]+) creatures you control get \+(\d+)\/\+(\d+) for each \+1\/\+1 counter on ~\.?$/i))) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'srcCounter', counter: '+1/+1', filter: m[1].toLowerCase(), other: true, p: +m[2], t: +m[3] }); rec.status = 'ok'; return true; }          // FAM-3 r3: Joraga Warcaller (it was a flat +1/+1)
     if ((m = line.match(/^creatures you control get \+(\d+)\/\+(\d+) for each ([a-z]+) counter on ~\.?$/i)) && m[3].toLowerCase() !== 'experience') { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'srcCounter', counter: m[3].toLowerCase(), p: +m[1], t: +m[2] }); rec.status = 'ok'; return true; }          // Call for Unity (the unity counters)
     if ((m = line.match(/^creatures you control get \+(\d+)\/\+(\d+) for each experience counter you have\.?$/i))) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'xpAll', p: +m[1], t: +m[2] }); rec.status = 'ok'; return true; }          // Minthara, Merciless Soul
     if ((m = line.match(/^~ gets \+(\d+)\/\+(\d+) for each experience counter you have\.?$/i))) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'selfXp', p: +m[1], t: +m[2] }); rec.status = 'ok'; return true; }          // Kelsien, the Plague
@@ -1140,7 +1141,80 @@
     if ((m = line.match(/^(?:~|this creature) has (flying|first strike|double strike|deathtouch|lifelink|trample|vigilance|haste|menace|reach|hexproof|indestructible) as long as it's modified\.?$/i))) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'selfModified', p: 0, t: 0, keywords: [m[1].toLowerCase()] }); rec.status = 'ok'; return true; }
     // "Permanents you control have 'Whenever one or more +1/+1 counters are put on this permanent, put an additional +1/+1 counter on it. This ability triggers only once each turn.'" (Cursed Wombat)
     if (/^permanents you control have "whenever one or more \+1\/\+1 counters are put on (?:~|this permanent), put an additional \+1\/\+1 counter on it\. this ability triggers only once each turn\."$/i.test(line)) { a.statics.wombat = true; rec.status = 'ok'; return true; }
+    // ---- FAM-3 round 3: entry counters that depend on how the creature was cast (kicked, delve, Treasure / artifact mana, first spell of a type each turn), applied by fam3Enter as it enters
+    if ((m = line.match(/^if ~ was kicked, it enters with (a|an|one|two|three|four) \+1\/\+1 counters?(?: and (?:a|an) ([a-z ]+?) counter)? on it( and with haste)?\.?$/i)) && (!m[2] || F3KW.has(m[2].toLowerCase()))) { a.f3KickEnter = { n: F3N[m[1].toLowerCase()], kw: m[2] ? m[2].toLowerCase() : null, haste: !!m[3], text: raw }; a.kickAsk = true; rec.status = 'ok'; return true; }          // Voidpouncer
+    if (/^if ~ was kicked, it enters with a \+1\/\+1 counter on it for each nonbasic land your opponents control\.?$/i.test(line)) { a.f3KickEnter = { n: 'NBOPP', kw: null, haste: false, text: raw }; a.kickAsk = true; rec.status = 'ok'; return true; }          // Myriad Construct
+    if (/^~ enters with a \+1\/\+1 counter on it for each instant and sorcery card exiled with it\.?$/i.test(line)) { a.f3DelveIS = true; rec.status = 'ok'; return true; }          // Murktide Regent (delve: the autopilot exiles instants and sorceries first)
+    if (/^whenever an instant or sorcery card leaves your graveyard, put a \+1\/\+1 counter on ~\.?$/i.test(line)) { a.f3YardIS = true; rec.status = 'ok'; return true; }          // Murktide Regent: watched by the graveyard's splice (trackYard), counted in flushLeaves
+    if ((m = line.match(/^(other creatures you control enter|each creature you control enters) with an additional \+1\/\+1 counter on (?:them|it) for each mana from (a treasure|an artifact source) spent to cast (?:them|it)\.?$/i))) { a.f3ManaEnter = { src: /treasure/i.test(m[2]) ? 'treasure' : 'artifact', other: /^other/i.test(m[1]) }; rec.status = 'ok'; return true; }          // Kalain, Reclusive Painter; Coin of Mastery
+    if ((m = line.match(/^whenever you cast your first ([a-z]+) creature spell each turn, that creature enters with an additional \+1\/\+1 counter on it for each dog and\/or wolf you control\.?$/i))) { a.f3FirstCast = { filter: m[1].toLowerCase(), n: 'DOGWOLF' }; rec.status = 'ok'; return true; }          // Torgal, A Fine Hound
+    if (/^whenever you cast a creature spell, that creature enters with x additional \+1\/\+1 counters on it, where x is the number of ingredient counters on ~\.?$/i.test(line)) { a.f3CastCtr = { counter: 'ingredient' }; rec.status = 'ok'; return true; }          // Communal Brewing
+    if ((m = line.match(/^as long as ~ is in your graveyard, each ([a-z]+) creature you control enters with an additional \+1\/\+1 counter on it\.?$/i))) { a.f3YardEnter = { filter: m[1].toLowerCase() }; rec.status = 'ok'; return true; }          // Dearly Departed
+    // Tidus, Yuna's Guardian: two targets in one trigger (any kind of counter), and Cheer (creatures with counters dealt combat damage: draw and proliferate, once each turn)
+    if (/^at the beginning of combat on your turn, you may move a counter from target creature you control onto a second target creature you control\.?$/i.test(line)) { TRG(['combat'], [{ type: 'moveCounter2' }]); return true; }
+    if (/^(?:cheer — )?whenever one or more creatures you control with counters on them deal combat damage to a player, you may draw a card and proliferate\. do this only once each turn\.?$/i.test(line)) { TRG(['combatDamage'], [{ type: 'mayDo', what: 'Draw and proliferate', why: 'draw a card and proliferate', then: [{ type: 'draw', n: 1 }, { type: 'proliferate' }] }], { who: 'one or more creatures you control', withCounters: true }); return true; }
     return false;
+  }
+  // FAM-3 round 3 (runtime). fam3Cast: as a creature spell is cast, the triggers that set up "that creature enters with additional counters" (Torgal: your first
+  // <type> creature spell each turn, counted per player per table turn whether or not Torgal is out; Communal Brewing: X = its ingredient counters now).
+  const f3Hide = (g, k, v) => { Object.defineProperty(g, k, { value: v, writable: true, enumerable: false, configurable: true }); return v; };          // per-game notes that are not saved state
+  function fam3Cast(g, inst) {
+    inst._f3CastCtr = null; const a = inst.card.a, sq = turnSeq(g), marks = [];
+    if (tableHas(g, 'f3FirstCast')) {
+      const seen = g._f3First && g._f3First.seq === sq ? g._f3First : f3Hide(g, '_f3First', { seq: sq, cards: [] });          // the creature spells this player cast this table turn
+      for (const q of g.battlefield) { const fc = q.card.a.f3FirstCast; if (fc && !q.phased && matchesFilter(inst.card, fc.filter) && !seen.cards.some(c => matchesFilter(c, fc.filter))) marks.push({ src: q, n: fc.n }); }
+      seen.cards.push(inst.card);
+    }
+    if (tableHas(g, 'f3CastCtr')) for (const q of g.battlefield) { const cc = q.card.a.f3CastCtr; if (cc && !q.phased) marks.push({ src: q, n: Math.max(0, (q.other && q.other[cc.counter]) || 0) }); }
+    if (marks.length) inst._f3CastCtr = marks;
+  }
+  // fam3Enter: the counters a permanent enters with because of how it was cast (o.castPaid is set only by castCard) or what is in your graveyard. Called from
+  // enterWithTriggers before its enter triggers, so "deals damage equal to its power" (Flametongue Yearling) sees them.
+  function fam3Enter(g, perm, inst, o, ev) {
+    const a = inst.card.a, cast = o.castPaid != null, cre = isCreaturePerm(perm), src = perm;
+    if (cast && a.kickCounters && o.kicks > 0) addCounters(g, perm, '+1/+1', o.kicks, ev, src);          // multikicker (Joraga Warcaller, Flametongue Yearling)
+    const ke = a.f3KickEnter;
+    if (cast && ke && o.kicked) {          // Voidpouncer, Myriad Construct
+      const n = ke.n === 'NBOPP' ? otherPlayers(g).reduce((t, x) => t + x.battlefield.filter(q => q.asLand && !q.phased && !/\bBasic\b/.test(q.card.type_line || '')).length, 0) : ke.n;
+      if (n > 0) addCounters(g, perm, '+1/+1', n, ev, src); if (ke.kw) addCounters(g, perm, ke.kw, 1, ev, src);
+      if (ke.haste) { perm.kwUntil = Object.assign({}, perm.kwUntil, { haste: Infinity }); perm.kwUntilTs = Object.assign({}, perm.kwUntilTs, { haste: perm.ts || 0 }); touch(g); }
+      ev.push({ type: 'oracle', line: ke.text, result: `kicked: ${n} +1/+1 counter${n === 1 ? '' : 's'}${ke.kw ? ', a ' + ke.kw + ' counter' : ''}${ke.haste ? ', haste' : ''}`, applied: true, source: perm });
+    }
+    if (cast && a.f3DelveIS && inst._f3DelveIS > 0) addCounters(g, perm, '+1/+1', inst._f3DelveIS, ev, src);          // Murktide Regent: the instants and sorceries delve exiled
+    if (!cre) return;
+    if (cast && (inst._f3Tre > 0 || inst._f3Art > 0) && tableHas(g, 'f3ManaEnter')) for (const q of g.battlefield) { const me = q.card.a.f3ManaEnter; if (!me || q.phased || (me.other && q === perm)) continue; const k = me.src === 'treasure' ? inst._f3Tre : inst._f3Art; if (k > 0) addCounters(g, perm, '+1/+1', k, ev, q); }          // Kalain, Coin of Mastery
+    if (cast && inst._f3CastCtr) { for (const mk of inst._f3CastCtr) { const k = mk.n === 'DOGWOLF' ? g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (matchesFilter(q.card, 'dog') || matchesFilter(q.card, 'wolf'))).length : mk.n; if (k > 0) addCounters(g, perm, '+1/+1', k, ev, mk.src); } inst._f3CastCtr = null; }          // Torgal, Communal Brewing
+    if (tableHas(g, 'f3YardEnter')) for (const c of g.graveyard) { const ye = c.card.a.f3YardEnter; if (ye && c !== inst && matchesFilter(perm.card, ye.filter)) addCounters(g, perm, '+1/+1', 1, ev, null); }          // Dearly Departed (in your graveyard)
+  }
+  // Murktide Regent's "an instant or sorcery card leaves your graveyard": trackYard's splice notes the cards and the Murktides out at that moment; counted here (the card must really have left)
+  function f3YardDrain(g, ev) {
+    const q = g._f3YardQ; f3Hide(g, '_f3YardQ', null);
+    for (const r of q) { const k = r.cards.filter(c => !g.graveyard.includes(c)).length; if (k) for (const w of r.watch) if (g.battlefield.includes(w)) { addCounters(g, w, '+1/+1', k, ev, w); ev.push({ type: 'oracle', line: 'Whenever an instant or sorcery card leaves your graveyard, put a +1/+1 counter on ~.', result: `${k} instant/sorcery card${k === 1 ? '' : 's'} left the graveyard`, applied: true, source: w }); } }
+  }
+  // Tidus, Yuna's Guardian: move one counter (any kind) from a creature you control onto a second creature you control. The autopilot moves a +1/+1 or keyword
+  // counter off a creature that can't attack this turn onto the strongest one that can (otherwise it declines); a person picks both creatures and the kind.
+  function f3MoveTwo(g, source, ev) {
+    const kinds = q => { const k = []; if ((q.counters || 0) > 0) k.push('+1/+1'); if ((q.counters || 0) < 0) k.push('-1/-1'); for (const [x, v] of Object.entries(q.other || {})) if (v > 0) k.push(x); return k; };
+    const mine = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased), froms = mine.filter(q => kinds(q).length);
+    if (!froms.length || mine.length < 2) return;
+    const good = k => k === '+1/+1' || F3KW.has(k);
+    let from = froms.filter(q => !canAttack(g, q) && kinds(q).some(good)).sort((x, y) => (y.counters || 0) - (x.counters || 0))[0] || null;
+    let to = from ? mine.filter(q => q !== from && canAttack(g, q)).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0] || null : null;
+    let kind = from ? (kinds(from).filter(good).find(k => k !== '+1/+1' && to && !hasKw(g, to, k)) || (kinds(from).includes('+1/+1') ? '+1/+1' : kinds(from).filter(good)[0])) : null;
+    if (!to) { from = null; kind = null; }
+    if (g.ask) {
+      if (decide(g, { kind: 'protect', options: ['Move a counter'], def: from ? 'Move a counter' : null, optional: true, why: `${source.card.name}: move a counter from one creature you control onto another?`, source }) == null) return;
+      from = decide(g, { kind: 'target', what: 'counters', options: froms, def: from || froms[0], f: {}, n: 1, source }) || from || froms[0];
+      const ks = kinds(from); if (!ks.includes(kind)) kind = ks[0];
+      if (ks.length > 1) { const pk = decide(g, { kind: 'counterKind', options: ks, def: kind, perm: from, source }); if (ks.includes(pk)) kind = pk; }
+      const tos = mine.filter(q => q !== from); if (!tos.includes(to)) to = tos[0];
+      to = decide(g, { kind: 'target', what: 'counters', options: tos, def: to, f: {}, n: 1, source }) || to;
+    }
+    if (!from || !to || !kind) return;
+    if (kind === '+1/+1') from.counters -= 1; else if (kind === '-1/-1') from.counters += 1;
+    else { from.other = Object.assign({}, from.other, { [kind]: from.other[kind] - 1 }); if (!from.other[kind]) { delete from.other[kind]; if (from.kwCounters && from.kwCounters.has(kind)) { from.kwCounters = new Set([...from.kwCounters].filter(x => x !== kind)); if (!from.kwCounters.size) from.kwCounters = null; } } }
+    touch(g); ev.push({ type: 'note', text: `${source.card.name}: moved a ${kind} counter from ${from.card.name} onto ${to.card.name}`, source });
+    addCounters(g, to, kind, 1, ev, source);
   }
   function analyzeAbilities(card, a) {
     const text = normText(card, (card.front_oracle != null ? card.front_oracle : card.oracle_text) || '');
@@ -1548,7 +1622,7 @@
       { const TR = (kinds, fx, extra, st) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = st || 'ok'; if (st === 'partial') rec.tag = 'approx'; };
         if (/^\{4\}\{g\}\{g\}: until end of turn, creatures you control have base power and toughness x\/x, where x is the number of cards in your hand\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{4}{G}{G}'), fx: [{ type: 'baseEot', x: 'HAND' }], gate: 'baseHand', text: raw }); rec.status = 'ok'; continue; }          // Jolrael
         if (/^when ~ enters, return an enchantment card from your graveyard to your hand or unlock a locked door of a room you control\.?$/i.test(line)) { TR(['etb'], [{ type: 'gyReturn', filter: 'enchantment' }], null, 'partial'); continue; }          // Ghostly Dancers (the door is not offered)
-        if (/^~ enters with a \+1\/\+1 counter on it for each time it was kicked\.?$/i.test(line)) { a.kickCounters = true; if (/multikicker \{\d+\}(?!\{)/i.test(card.oracle_text || '')) rec.status = 'ok'; else { rec.status = 'partial'; rec.tag = 'approx'; } continue; }          // Joraga Warcaller (multikicker pays its generic part only)
+        if (/^~ enters with a \+1\/\+1 counter on it for each time it was kicked\.?$/i.test(line)) { a.kickCounters = true; rec.status = 'ok'; continue; }          // Joraga Warcaller (multikicker pays its generic part only)
         if (/^as long as your life total is greater than your starting life total, ~ gets \+1\/\+1 and has menace\. ~ gets an additional \+5\/\+5 as long as your life total is at least 10 greater than your starting life total\.?$/i.test(line)) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'selfLife', over: 1, p: 1, t: 1, keywords: ['menace'] }, { kind: 'selfLife', over: 10, p: 5, t: 5 }); rec.status = 'ok'; continue; }          // Elenda, Saint of Dusk
         if (/^~ gets \+3\/\+0 as long as it has three or more oil counters on it\.?$/i.test(line)) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'selfOil', min: 3, p: 3, t: 0 }); rec.status = 'ok'; continue; }          // Armored Scrapgorger
         if (/^whenever ~ attacks, if you control three or more dragons, until end of turn, ~ becomes a dragon with base power and toughness 5\/5 and gains flying\.?$/i.test(line)) { TR(['attack'], [{ type: 'nogi' }]); continue; }          // Nogi, Draco-Zealot
@@ -3154,7 +3228,7 @@
           if (tx[3]) a.activated.push({ cost: parseCost(tx[1]), tap: !!tx[2], gate: 'ct48', autoGate: 'never', c48: { sacN: 3 }, only, fx: [{ type: 'sacCost', other: true }, { type: 'sacCost', other: true }, { type: 'sacCost', other: true }, { type: 'transform' }], text: raw });
           else a.activated.push({ cost: parseCost(tx[1]), tap: !!tx[2], only, fx: [{ type: 'transform' }], text: raw });
           rec.status = ok ? 'ok' : 'partial'; if (!ok) rec.tag = 'approx'; continue; } }
-      { const mk = line.match(/^multikicker \{([wubrg])\}/i); if (mk) { a.kickPip = [[mk[1].toUpperCase()]]; rec.status = 'ok'; continue; } }          // Wolfbriar Elemental: paid after the mana cost, once per {G} (each time asked of a person)
+      { const mk = line.match(/^multikicker ((?:\{[^}]+\})+)/i); if (mk && !/enters with a charge counter on it for each time it was kicked/i.test(text)) { const kc = parseCost(mk[1]); a.kickPip = kc.pips; a.kickGen = kc.generic || 0; rec.status = 'ok'; continue; } }          // Wolfbriar Elemental: paid after the mana cost, once per {G} (each time asked of a person)
       // ---- Everflowing Chalice: each kick is a charge counter, and it taps for that much
       if (/enters with a charge counter on it for each time it was kicked/i.test(text)) {
         let mk;
@@ -5512,7 +5586,7 @@
   // means it came from the graveyard (a spell cast from there is cast, not "entered from" it). A restored game gets the marking at its next turn.
   function trackYard(g) {
     const y = g.graveyard; if (!y || Object.prototype.hasOwnProperty.call(y, 'splice')) return;
-    Object.defineProperty(y, 'splice', { value: function (...args) { const out = Array.prototype.splice.apply(this, args); const mark = { seq: (g.match || g).seq || 0, act: g.actSeq || 0 }; for (const i of out) Object.defineProperty(i, '_yardOut', { value: mark, writable: true, enumerable: false, configurable: true }); return out; }, enumerable: false, writable: true, configurable: true });
+    Object.defineProperty(y, 'splice', { value: function (...args) { const out = Array.prototype.splice.apply(this, args); const mark = { seq: (g.match || g).seq || 0, act: g.actSeq || 0 }; for (const i of out) Object.defineProperty(i, '_yardOut', { value: mark, writable: true, enumerable: false, configurable: true }); if (out.length && !g.dry && tableHas(g, 'f3YardIS')) { const cards = out.filter(i => i && i.card && i.card.a.isInstantSorcery), watch = cards.length ? g.battlefield.filter(q => q.card.a.f3YardIS && !q.phased) : NONE; if (watch.length) (g._f3YardQ || f3Hide(g, '_f3YardQ', [])).push({ cards, watch }); } return out; }, enumerable: false, writable: true, configurable: true });
   }
   const lifeLostNow = g => g._lostSeq === ((g.match || g).seq || 0) ? g._lostN : 0;          // rules batch 77: the life lost this turn (every player's turn counts)
   // T-145 CT35 (shared piece: life lost per player). lifeLostNow(p) = what player p lost this turn, lifeLostGame(p) = this game (works for g and for every opponent of a Duel or pod: each is a tracked game).
@@ -5904,7 +5978,7 @@
       else if (d.kind === 'selfEquipped') on = src === p && (tableHas(g, 'isEquipment') ? g.battlefield.some(q => q.attachedTo === p.iid && q.card.a.isEquipment) : false);          // rules batch 58: Merry
       else if (d.kind === 'selfLife') on = src === p && g.life >= (g.opts.startLife || 40) + d.over;          // rules batch 61: Elenda
       else if (d.kind === 'selfOil') on = src === p && ((p.other && p.other.oil) || 0) >= d.min;          // rules batch 61: Armored Scrapgorger
-      else if (d.kind === 'srcCounter') { if (stat && isCreaturePerm(p)) n += d[k] * ((src.other && src.other[d.counter]) || 0); continue; }          // rules batch 62: Boon of the Spirit Realm
+      else if (d.kind === 'srcCounter') { if (stat && isCreaturePerm(p) && !(d.other && src === p) && (!d.filter || matchesPerm(g, p, d.filter))) n += d[k] * (d.counter === '+1/+1' ? Math.max(0, src.counters || 0) : ((src.other && src.other[d.counter]) || 0)); continue; }          // rules batch 62: Boon of the Spirit Realm
       else if (d.kind === 'selfModified') on = src === p && isModified(g, p);          // FAM-3: Obstinate Gargoyle
       else if (d.kind === 'xpAll') { if (stat && isCreaturePerm(p)) n += d[k] * (g.experience || 0); continue; }          // FAM-3: Minthara, "creatures you control get +1/+0 for each experience counter you have"
       else if (d.kind === 'selfXp') { if (stat && src === p) n += d[k] * (g.experience || 0); continue; }          // FAM-3: Kelsien
@@ -6692,6 +6766,7 @@
   }
   function flushLeaves(g, ev) {
     if (voidOn(g)) voidSweep(g);          // Dauthi Voidwalker
+    if (g._f3YardQ && !g.dry) f3YardDrain(g, ev || []);          // FAM-3 r3: Murktide Regent
     if (g._xpLeave) { g._xpLeave = false; for (const q of g.battlefield.slice()) if (q.card.a.xpLeave && !q.phased) applyEffects(g, [{ type: 'experience' }], q, ev || [], null); }
     if (g.linkQueue && g.linkQueue.length) linkFlush(g, ev || []);
     if (g.betrayQ && g.betrayQ.length) betrayFlush(g, ev || []);
@@ -7735,6 +7810,7 @@
     for (const s of srcs) if (s && s.card && s.card.a.tendo && s.charge > 0 && !canPay(cost, units.map(u => u.src === s ? { src: s, colors: new Set(['C']) } : u))) s.charge--;          // Tendo Ice Bridge spent its charge counter on a color
     const leftovers = [], used = new Set(idx);
     let oneCol = null; if (idx.some(i => units[i].one)) { const ro = payAssign(cost, units, idx.map(i => ({ i, force: null }))); if (ro) idx.forEach((i, k) => { const u = units[i]; if (u.one && ro[k] && ro[k] !== 'generic') (oneCol || (oneCol = new Map())).set(u.one, ro[k]); }); }          // the colour each "any one color" group was spent as
+    if (!g.dry) { let nt = 0, na = 0; for (const i of idx) { const u = units[i], sc = u.src; if (u.floating || !sc || !sc.card || !sc.card.a) continue; if (sc.card.a.isArtifact) na++; if (sc.token && /Treasure/.test(sc.card.name || '')) nt++; } if (nt) f3Hide(g, '_f3TreAcc', (g._f3TreAcc || 0) + nt); if (na) f3Hide(g, '_f3ArtAcc', (g._f3ArtAcc || 0) + na); }          // FAM-3 r3: mana from Treasures / artifact sources (Kalain, Coin of Mastery)
     g._artPaid = [...srcs].some(x => x && x.card && x.card.a && x.card.a.isArtifact);          // TC4 Shadow the Hedgehog: mana from an artifact was spent
     g._paySrcs = [...srcs].some(x => x && x.card && x.card.a && x.card.a.discoverCast) ? srcs : null;          // Tecutlan: which permanents made the mana
     const vor = !g.dry && g.opp && othersPerms(g).some(({ q }) => q.card.a.vorinclex);
@@ -7791,7 +7867,7 @@
     return a.spree.map(m => ({ m, v: !m.fx.length ? 0 : m.fx.some(x => x.type === 'wrath') ? (sweep() >= 3 ? sweep() : 0) : fxValue(g, m.fx) + (m.fx.some(x => x.type === 'removal') && !g.opp ? -50 : 0) + (m.fx.some(x => x.type === 'extraCombat') && !g.combatDone ? 0.6 * g.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && !(q.sick && !hasKw(g, q, 'haste'))).reduce((t, q) => t + Math.max(0, powerOf(g, q)), 0) : 0) + (m.fx.some(x => x.type === 'copyToken') && g.battlefield.some(q => !q.token && !q.asLand && (isCreaturePerm(q) || q.card.a.isArtifact) && (q.card.a.mv || 0) >= 3) ? 3 : 0) })).filter(x => x.v > 0).sort((x, y) => y.v - x.v).map(x => x.m);
   }
   // delve: the graveyard cards the deck needs least (never a creature worth reanimating or a spell that brings creatures back)
-  function delveFodder(g, inst) { return g.graveyard.filter(i => i !== inst && escapeKeep(g, i) < 6 && !(i.card.a.isCreature && reanimateValue(g, i) >= 10)).sort((x, y) => escapeKeep(g, x) - escapeKeep(g, y)); }
+  function delveFodder(g, inst) { const is = inst && inst.card.a.f3DelveIS; return g.graveyard.filter(i => i !== inst && escapeKeep(g, i) < 6 && !(i.card.a.isCreature && reanimateValue(g, i) >= 10)).sort((x, y) => (is ? (y.card.a.isInstantSorcery ? 1 : 0) - (x.card.a.isInstantSorcery ? 1 : 0) : 0) || escapeKeep(g, x) - escapeKeep(g, y)); }          // FAM-3 r3: Murktide Regent exiles instants and sorceries first
   // convoke: untapped creatures that make no mana and will not attack this turn (summoning sick, or combat is over)
   function convokers(g) { return bfInfo(g).creatureMana ? [] : g.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && (!q.produce || (q.sick && !hasKw(g, q, 'haste'))) && (q.sick || g.combatDone)); }          // a mana creature convokes only while it can't tap for mana (summoning sick)
   // Alternative costs, used when the mana cost is out of reach (or the card has none): warp, evoke, suspend
@@ -7826,6 +7902,7 @@
       else if (f.type === 'modal' && f.pickIf && f.pickIf.kicked) v += f.modes.map(m => fxValue(g, m)).filter(x => x > 0).sort((x, y) => y - x).slice(1).reduce((t, x) => t + x, 0);
     }
     for (const t of a.triggers) if (t.cond && t.cond.kind === 'kicked') v += fxValue(g, t.fx);
+    if (a.f3KickEnter) { const ke = a.f3KickEnter, n = ke.n === 'NBOPP' ? otherPlayers(g).reduce((t, x) => t + x.battlefield.filter(q => q.asLand && !/\bBasic\b/.test(q.card.type_line || '')).length, 0) : ke.n; v += n * 0.6 + (ke.kw ? 0.3 : 0) + (ke.haste ? 0.5 : 0); }          // FAM-3 r3: Voidpouncer, Myriad Construct
     return v;
   }
   // Phyrexian mana (CR 107.4f): each symbol is paid with its color or 2 life (only with at least 2 life, CR 119.4). pick[i]: a person chose life (true) or mana (false) for symbol i. The
@@ -8293,6 +8370,7 @@
     }
     if (!o.silent && isCreaturePerm(perm)) for (const q of (tableHas(g, 'statics.enterKw') ? g.battlefield : NONE)) { const ek = q.card.a.statics.enterKw; if (ek && q !== perm) { perm.kwCounters = new Set([...(perm.kwCounters || []), ek]); touch(g); } }          // Tayam: an additional vigilance counter
     if (!o.silent && isCreaturePerm(perm)) for (const q of (tableHas(g, 'statics.enterCounter') ? g.battlefield : NONE)) { const ec = q.card.a.statics.enterCounter; if (ec && (q !== perm || ec.self) && !(ec.oppLost && !oppsWhoLost(g).length) && !(ec.nontoken && perm.token) && !(ec.cmdr && !perm.card.commander && !g.battlefield.some(x => x !== perm && x.card.commander && isCreaturePerm(x))) && matchesFilter(perm.card, ec.filter) && !(ec.not && matchesFilter(perm.card, ec.not))) addCounters(g, perm, '+1/+1', ec.n === 'DIED' ? (g.tc2DiedT === turnSeq(g) ? g.tc2DiedN : 0) : ec.n === 'T' ? Math.max(0, toughnessOf(g, q)) : ec.n === 'P' ? Math.max(0, powerOf(g, q)) : ec.n === 'C' ? Math.max(0, q.counters || 0) : ec.n, ev, q); if (ec && ec.mutant && q !== perm && matchesFilter(perm.card, ec.filter)) perm.mutant = true; }          // Metallic Mimic; Master Biomancer: and a Mutant
+    if (!o.silent && !g.dry) fam3Enter(g, perm, inst, o, ev || []);          // FAM-3 r3: kicked / delve / Treasure-mana / first-spell / graveyard entry counters
     if (o.silent) return perm;
     if (a.saga && !g.dry) { perm.lore = 0; sagaAdvance(g, perm, ev); if (!g.battlefield.includes(perm)) return perm; }
     if (inst.offspringPaid && !g.dry) { inst.offspringPaid = false; const tc = Object.assign({}, inst.card, { power: '1', toughness: '1', a: Object.assign({}, inst.card.a, { power: 1, toughness: 1 }) }); const tk = enterWithTriggers(g, { iid: g.nextIid++, card: tc }, { token: true }, ev || []); tk.token = true; (ev || []).push({ type: 'note', text: `Offspring: a 1/1 token copy of ${inst.card.name}`, source: perm }); }
@@ -12064,6 +12142,7 @@
         } break;
         case 'costLife': { if (g.dry || lockRec) break; g.life -= f.n || 1; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid ${f.n || 1} life as the cost`, source }); checkDeath(g, ev); break; }          // CT47: "Pay 1 life" in an activation cost (Ring of the Lucii): paid as the ability is activated
         case 'mayDraw': { if (g.dry || !askUse(g, 'Draw', `${source ? source.card.name : 'Trigger'}: draw a card?`, source)) break; draw(g, 1, ev); break; }          // FAM-3: "you may draw a card" (Isperia): a seated person may decline, the autopilot always draws
+        case 'moveCounter2': { if (!g.dry && source && g.battlefield.includes(source)) f3MoveTwo(g, source, ev); break; }          // FAM-3 r3: Tidus, Yuna's Guardian
         case 'moveCounters': {          // FAM-3: move +1/+1 counters from the source onto another creature (the autopilot moves one at a time to the best creature; a person may decline, picks the target and how many)
           if (g.dry || !source || !g.battlefield.includes(source)) break;
           const have = Math.max(0, source.counters || 0); if (!have) break;
@@ -15071,6 +15150,7 @@
     const a = inst.card.a;
     if (!isCopy && !g.dry) { const sq = turnSeq(g); if (g._casts && g._casts.seq === sq) g._casts.n++; else g._casts = { seq: sq, n: 1 }; }          // DV1: spells cast this turn (Alela: your first spell during an opponent's turn)
     if (!isCopy && !g.dry) yardTrig(g, 'cast', inst, ev);          // FAM-2
+    if (!isCopy && !g.dry && a.isCreature && (tableHas(g, 'f3FirstCast') || tableHas(g, 'f3CastCtr'))) fam3Cast(g, inst);          // FAM-3 r3: Torgal, Communal Brewing
     if (!isCopy && !g.dry && a.isInstantSorcery) g.istCast = (g.istCast || 0) + 1;          // GAPS8: Urabrask // The Great Work: a spell CAST counts (countered or free too); a copy is not a cast
     if (!isCopy && !g.dry) { const ck = g.castKinds && g.castKinds.seq === turnSeq(g) ? g.castKinds : (g.castKinds = { seq: turnSeq(g), i: 0, s: 0, o: 0 }), tl = inst.card.type_line || '', isI = /\bInstant\b/.test(tl), isS = /\bSorcery\b/.test(tl), isO = /\bOtter\b/.test(tl) && !/^Alania\b/.test(inst.card.name); inst._first = { i: isI && !ck.i, s: isS && !ck.s, o: isO && !ck.o }; if (isI) ck.i++; if (isS) ck.s++; if (isO) ck.o++; }          // the first instant, sorcery and Otter spell this turn (Alania)
     if (!isCopy && !g.dry) {
@@ -15494,7 +15574,7 @@
       break;
     }
     if (a.isPermanent) {
-      castEv.perm = enterWithTriggers(g, inst, { castPaid: inst.paidMana || 0 }, ev);
+      castEv.perm = enterWithTriggers(g, inst, { castPaid: inst.paidMana || 0, kicked: !!inst.kicked, kicks: inst.kicked ? (inst.kicks || 0) : 0 }, ev);
       if (inst._mtmte && castEv.perm && a.backCard) { inst._mtmte = false; transformPerm(g, castEv.perm, ev, true); ev.push({ type: 'note', text: `${inst.card.name} is cast converted` }); }          // More Than Meets the Eye
       if (!g.dry && a.isCreature) for (const q of (tableHas(g, 'statics.copyType') ? g.battlefield.slice() : NONE)) {                                  // Reflections of Littjara: copy a spell of the chosen type (a creature spell's copy is a token)
         const ct = q.card.a.statics.copyType;
@@ -15504,7 +15584,6 @@
       if (a.cornucopia && castEv.perm) { castEv.perm.produce = { colors: new Set(COLORS), amount: Math.max(1, g.xValue || 1) }; touch(g); }          // Astral Cornucopia
       if (a.squad && castEv.perm && inst.squads > 0) { const n = inst.squads; inst.squads = 0; for (let k = 0; k < n; k++) applyEffects(g, [{ type: 'copyToken', self: true }], castEv.perm, ev, null); ev.push({ type: 'note', text: `Squad: ${n} token cop${n === 1 ? 'y' : 'ies'} of ${inst.card.name}`, source: castEv.perm }); }          // T-036
       if (a.kickTokens && castEv.perm && inst.kicks > 0) for (let k = 0; k < inst.kicks; k++) applyEffects(g, a.kickTokens, castEv.perm, ev, null); ev.push({ type: 'oracle', line: a.kickLine, result: `${inst.kicks} token${inst.kicks === 1 ? '' : 's'}`, applied: true, moved: true });          // Wolfbriar Elemental: a Wolf for each time it was kicked
-      if (a.kickCounters && castEv.perm && inst.kicks > 0) addCounters(g, castEv.perm, '+1/+1', inst.kicks, ev, castEv.perm);          // rules batch 61: Joraga Warcaller
       if (a.chalice && castEv.perm) { castEv.perm.produce = { colors: new Set(['C']), amount: inst.kicks || 1 }; touch(g); }                         // Everflowing Chalice: one mana per charge counter
     }
     else {
@@ -16388,6 +16467,7 @@
     }
     const ev = evArr(g);
     let n;
+    const f3T0 = g._f3TreAcc || 0, f3A0 = g._f3ArtAcc || 0;          // FAM-3 r3: the Treasure / artifact mana this cast spends
     let flashVictims = null;
     const pw = !inst.miracleNow && !inst.lifeCast && !inst.fbCast && !inst.escaping && !inst.breaching ? personAlt(g, inst, force) : null;          // CT54: a person chooses the way it is cast and the cards it exiles
     if (pw && pw.cancel) return null;
@@ -16431,13 +16511,15 @@
     if (n != null && !g.dry) painNotes(g, ev);          // pain lands: 'tapped for {C}: no damage' / 'tapped for {W}: 1 damage'
     inst.chaosSplit = n != null && !g.dry && g._artPaid && tableHas(g, 'statics.chaosControl') && g.battlefield.some(q => q.card.a.statics.chaosControl && !q.phased);          // TC4 Shadow the Hedgehog: Chaos Control (split second)
     inst.paidMana = n == null ? 0 : n;          // T-145 CT37: the mana actually spent to cast it (convoke, delve and a free cast spend none); kicker adds below; read as g.lastCast.paidMana (cond paidMin)
-    if (n != null && inst._delve) { const dv = delveFodder(g, inst).slice(0, inst._delve); dv.forEach(i => { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i); }); ev.push({ type: 'note', text: `Delve: exiled ${dv.length} card${dv.length === 1 ? '' : 's'} from your graveyard` }); }
+    if (n != null && inst._delve) { const dv = delveFodder(g, inst).slice(0, inst._delve); dv.forEach(i => { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i); }); inst._f3DelveIS = dv.filter(i => i.card.a.isInstantSorcery).length; ev.push({ type: 'note', text: `Delve: exiled ${dv.length} card${dv.length === 1 ? '' : 's'} from your graveyard` }); }
     if (n != null && inst._convoke) { const cv = inst._convoke; cv.forEach(q => { q.tapped = true; tapEvent(g, q, ev); }); ev.push({ type: 'note', text: `Convoke: tapped ${cv.map(q => q.card.name).join(', ')}` }); }
     if (n != null && inst._pitch) { for (const c of inst._pitch) { const hi = g.hand.indexOf(c); if (hi >= 0) { g.hand.splice(hi, 1); g.exile.push(c); } } ev.push({ type: 'note', text: `Exiled ${inst._pitch.map(c => c.card.name).join(', ')} to cast ${inst.card.name} for less` }); }
     if (n != null && inst.card.a.kickPip && !inst.freeCast && !g.dry) {          // multikicker with a coloured cost: once per extra {G}, as many times as the mana allows (a person is asked each time)
-      const kc = { generic: 0, pips: inst.card.a.kickPip, x: 0 }; let k = 0;
-      while (k < 8 && canPay(kc, allUnits(g)) && (!g.ask || decide(g, { kind: 'protect', options: ['Kick ' + costText(kc)], def: 'Kick ' + costText(kc), optional: true, why: `${inst.card.name}: multikicker, pay ${costText(kc)} again (kicked ${k} time${k === 1 ? '' : 's'} so far)`, source: inst }) != null) && pay(g, kc) != null) k++;
-      inst.kicks = k; if (k) { inst.kicked = true; inst.paidMana = (inst.paidMana || 0) + k; ev.push({ type: 'note', text: `${inst.card.name}: kicked ${k} time${k === 1 ? '' : 's'}` }); }
+      const kc = { generic: inst.card.a.kickGen || 0, pips: inst.card.a.kickPip, x: 0 }, many = j => ({ generic: j * kc.generic, pips: [].concat(...Array.from({ length: j }, () => kc.pips)), x: 0 });          // FAM-3 r3: the whole cost, {1}{G} (Joraga Warcaller), {2} (Flametongue Yearling)
+      let max = 0; while (max < 8 && canPay(many(max + 1), allUnits(g))) max++;          // how many kicks the mana allows, paid together (paying them one by one could spend a Forest on {1} and strand the next {G})
+      let k = g.ask ? 0 : max; if (g.ask) while (k < max && decide(g, { kind: 'protect', options: ['Kick ' + costText(kc)], def: 'Kick ' + costText(kc), optional: true, why: `${inst.card.name}: multikicker, pay ${costText(kc)} again (kicked ${k} time${k === 1 ? '' : 's'} so far)`, source: inst }) != null) k++;
+      if (k && pay(g, many(k)) == null) k = 0;
+      inst.kicks = k; if (k) { inst.kicked = true; inst.paidMana = (inst.paidMana || 0) + k * (kc.generic + kc.pips.length); ev.push({ type: 'note', text: `${inst.card.name}: kicked ${k} time${k === 1 ? '' : 's'}` }); }
     }
     if (n != null && inst.card.a.kicker && !inst.freeCast && !g.dry && (kickValue(g, inst.card.a) > 0.5 || ((inst.card.a.kickAsk || inst.card.a.isInstantSorcery) && g.ask))) {          // a person is offered every kicker on a spell (the default stays the autopilot's choice)          // kicker, when the kicked part is worth something and the mana is there
       const kc = inst.card.a.kicker, X = kc.x ? allUnits(g).length - kc.generic - kc.pips.length : 0, cost = { generic: kc.generic + Math.max(0, X), pips: kc.pips, x: 0 };
@@ -16456,7 +16538,7 @@
     if (n != null && !g.dry && inst.card.a.buyback && !inst.foreign && canPay(inst.card.a.buyback, allUnits(g)) && pay(g, inst.card.a.buyback) != null) { inst.buybackPaid = true; ev.push({ type: 'note', text: `${inst.card.name}: buyback paid` }); }          // buyback
     if (n != null && !g.dry && (inst.card.a.mv || 0) > n && !inst.card.a.isLand) { const cs = (tableHas(g, 'cellarspawn') ? g.battlefield.filter(x => x.card.a.cellarspawn) : []).length; if (cs) damageOpp(g, ((inst.card.a.mv || 0) - n) * cs, ev, null, false, true); }          // Ancient Cellarspawn: less mana spent than its mana value
     inst._castExile = g.exile.includes(inst);
-    inst._tre = n != null && !!g._payTre; inst._paidBy = n != null ? g._paySrcs : null; inst._manaN = n;          // Boromir: how much mana was spent to cast it
+    inst._f3Tre = n != null ? (g._f3TreAcc || 0) - f3T0 : 0; inst._f3Art = n != null ? (g._f3ArtAcc || 0) - f3A0 : 0; inst._tre = n != null && !!g._payTre; inst._paidBy = n != null ? g._paySrcs : null; inst._manaN = n;          // Boromir: how much mana was spent to cast it
     if (n != null && inst._phyLife && !g.dry) { if (inst.card.a.compleated) inst._phyPaid = inst._phyLife; g.life -= inst._phyLife; ev.push({ type: 'note', text: `Paid ${inst._phyLife} life for Phyrexian mana: ${inst.card.name}` }); inst._phyLife = 0; checkDeath(g, ev); }          // CR 107.4f
     if (n != null && inst._defiler && !g.dry) { g.life -= 2 * inst._defiler; ev.push({ type: 'note', text: `Paid ${2 * inst._defiler} life: ${inst.card.name} costs less` }); inst._defiler = 0; checkDeath(g, ev); }
     if (n != null && inst.card.a.spree) {                                                                  // spree: the mode already paid for, then any others worth it that the rest of your mana covers
@@ -20081,7 +20163,7 @@ g.actSeq = (g.actSeq || 0) + 1;
           if (t.who === '~' || /equipped|enchanted/.test(t.who)) {
             const who = t.who === '~' ? q : g.battlefield.find(x => x.iid === q.attachedTo);
             if (who && hitters.includes(who)) { if (t.fx.some(f => f.type === 'breathFury' || f.type === 'convertEoc' || f.type === 'extraCombat')) fireNow(g, t, q, ev, who); else fire(g, t, q, ev, who); }          // Breath of Fury, Port Razer: at once, so the extra combat is counted when this combat ends
-          } else if (/one or more/.test(t.who)) { if ((!t.hitFilter || hitters.some(h => matchesFilter(h.card, t.hitFilter))) && (!t.hitNot || hitters.some(h => !matchesFilter(h.card, t.hitNot))) && (!t.hitArtifact || hitters.some(h => h.card.a.isArtifact)) && (!t.pumped || hitters.some(h => powerOf(g, h) > (h.card.a.power || 0)))) fire(g, t, q, ev, null); }
+          } else if (/one or more/.test(t.who)) { if ((!t.hitFilter || hitters.some(h => matchesFilter(h.card, t.hitFilter))) && (!t.hitNot || hitters.some(h => !matchesFilter(h.card, t.hitNot))) && (!t.hitArtifact || hitters.some(h => h.card.a.isArtifact)) && (!t.withCounters || hitters.some(h => (h.counters || 0) !== 0 || Object.values(h.other || {}).some(v => v > 0))) && (!t.pumped || hitters.some(h => powerOf(g, h) > (h.card.a.power || 0)))) fire(g, t, q, ev, null); }
           else if (hitters.length) { const wf = t.who.replace(/^a /, '').replace(/ you control$/, ''); hitters.filter(h => matchesFilter(h.card, wf) && (!t.minDmg || Math.max(0, powerOf(g, h)) >= t.minDmg) && (!t.tokenOnly || h.token) && (!t.nontokenOnly || !h.token) && (!t.modified || isModified(g, h)) && (!t.enchanted || g.battlefield.some(x => x.attachedTo === h.iid && x.card.a.isEnchantment))).slice(0, t.tokenOnly ? 6 : 999).forEach(h => fire(g, t, q, ev, h, t.fx.some(f => f.thatMany) ? Math.max(0, powerOf(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1) : undefined)); }          // Sakiko: "that much" is the damage that creature dealt
         }
       }
