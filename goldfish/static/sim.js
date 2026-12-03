@@ -1880,7 +1880,7 @@
           const NM = '(?:~|this creature|' + String(card.name || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')';
           let soft = false;
           const rowFx5 = t => { let m;
-            if ((m = t.match(/^tap all creatures your opponents control\.(.*)$/i))) { const fr = /don't untap/i.test(m[1]), et = /enter tapped/i.test(m[1]); if (et) soft = true; return [{ type: 'rollTapOpp', freeze: fr }]; }
+            if ((m = t.match(/^tap all creatures your opponents control\.(.*)$/i))) { const fr = /don't untap/i.test(m[1]), et = /creatures your opponents control enter tapped/i.test(m[1]); return [{ type: 'rollTapOpp', freeze: fr, entTapped: et }]; }
             if (/^each opponent sacrifices a creature of their choice\.?$/i.test(t)) return [{ type: 'edict', each: true }];
             if (/^choose an opponent\. that player sacrifices a creature of their choice\.?$/i.test(t)) return [{ type: 'edict' }];
             if (/^each opponent sacrifices a creature with the greatest power among creatures that player controls\.?$/i.test(t)) return [{ type: 'rollEdict' }];
@@ -1899,7 +1899,17 @@
             else if (/attacks/i.test(line)) a.triggers.push({ kinds: ['attack'], who: '~', fx: [D], text: raw });
             else a.activated.push({ cost: { generic: 2, pips: [], x: 0 }, tap: true, fx: [D], text: raw });
             rec.status = soft ? 'partial' : 'ok'; if (soft) rec.tag = 'approx'; continue; } }
-        if (a.rollRows2 && /^\d+(?:\s*[—–-]\s*\d+)? \| /.test(line)) { rec.status = /enter tapped|loses the game/i.test(line) ? 'partial' : 'ok'; if (rec.status === 'partial') rec.tag = 'approx'; continue; } }          // a row of the result table (read with its roll line)
+        if (a.rollRows2 && /^\d+(?:\s*[—–-]\s*\d+)? \| /.test(line)) { rec.status = /loses the game/i.test(line) ? 'partial' : 'ok'; if (rec.status === 'partial') rec.tag = 'approx'; continue; } }          // a row of the result table (read with its roll line)
+      // ---- R6-07: Wand of Wonder and Journey to the Lost City (d20 result tables with their own roll lines)
+      { let wm;
+        if (/^\{4\}, \{t\}: roll a d20\. each opponent exiles cards from the top of their library until they exile an instant or sorcery card, then shuffles the rest into their library\. you may cast up to x instant and\/or sorcery spells from among cards exiled this way without paying their mana costs\.?$/i.test(line)) {
+          const NUM = { one: 1, two: 2, three: 3 }, rows = []; for (const l of text.split('\n')) { const mm = l.trim().match(/^(\d+)(?:\s*[—–-]\s*(\d+))? \| x is (one|two|three)\.?$/i); if (mm) rows.push([+(mm[2] || mm[1]), NUM[mm[3].toLowerCase()]]); }
+          if (rows.length === 3) { a.wandRows = true; a.activated.push({ cost: parseCost('{4}'), tap: true, fx: [{ type: 'wandWonder', rows }], text: raw }); rec.status = 'ok'; continue; } }          // Wand of Wonder
+        if (a.wandRows && /^\d+(?:\s*[—–-]\s*\d+)? \| x is (one|two|three)\.?$/i.test(line)) { rec.status = 'ok'; continue; }
+        if (/^at the beginning of your upkeep, exile the top four cards of your library, then roll a d20\.?$/i.test(line) && /^1\s*[—–-]\s*9 \| you may put a land card from among those cards onto the battlefield\.?$/im.test(text)) {
+          a.journeyRows = true; const wolf = parseEffects('Create a 2/2 green Wolf creature token.').fx.find(x => x.type === 'token');
+          if (wolf) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'journeyLost', wolf }], text: raw }); rec.status = 'ok'; continue; } }          // Journey to the Lost City
+        if (a.journeyRows && /^\d+(?:\s*[—–-]\s*\d+)? \| /.test(line)) { rec.status = 'ok'; continue; } }
       // ---- T-145 CT35 (cards K-O): per-opponent life loss and "any amount"
       { let km;
         if (/^whenever one or more opponents each lose exactly 1 life, put a \+1\/\+1 counter on ~\. exile the top card of your library\. until your next end step, you may play that card\.?$/i.test(line)) { a.triggers.push({ kinds: ['oppLoseExact'], exact: 1, fx: [{ type: 'counters', kind: '+1/+1', n: 1, scope: 'self', other: false, excl: false, types: [] }, { type: 'impulseOwn', n: 1, next: false }], text: raw }); rec.status = 'ok'; continue; }          // Ob Nixilis, Captive Kingpin (the trigger fires from the hit's per-opponent amounts)
@@ -2928,6 +2938,8 @@
         if (/^target player shuffles up to three target cards from their graveyard into their library\.?$/i.test(line)) { a.spellFx.push({ type: 'oppYard', how: 'shuffle', n: 3 }); MIR11(); continue; }          // Quandrix Command
         if ((xm = line.match(/^cleave ((?:\{[^}]+\})+)$/i))) { a.cleave = parseCost(xm[1]); MIR11(); continue; }          // Wash Away: cleaved, it counters any spell
         if (/^end the turn\.?$/i.test(line) && a.isInstantSorcery) { a.counter = { filter: '', unless: 0 }; a.timeStop = true; a.spellFx.push({ type: 'timeStopNow' }); MIR11(); continue; }          // Time Stop: the spell is gone and so is the rest of their turn
+        if (a.isInstantSorcery && /^exile target spell, then roll a d20 and add that spell's mana value\.?$/i.test(line)) { a.counter = { filter: '', unless: 0, gale: true }; a.galeRows = true; MIR11(); continue; }          // R6-07 Gale's Redirection: the spell is exiled; its caster rolls and may cast it (rows below)
+        if (a.galeRows && /^\d+(?:\s*[—–-]\s*\d+|\+) \| /.test(line)) { MIR11(); continue; }
         if (/^you may exile two blue cards from your hand rather than pay ~'s mana cost\.?$/i.test(line)) { a.pitch2 = 'U'; MIR11(); continue; }          // Commandeer
         if (/^gain control of target noncreature spell\. you may choose new targets for it\.?$/i.test(line)) { a.counter = { filter: 'noncreature', unless: 0 }; a.commandeer = true; MIR11(); continue; }          // Commandeer: it resolves for you
         if (/^counter target spell or ability that targets a permanent you control\.?$/i.test(line)) { a.counter = { filter: 'targetsMine', unless: 0 }; MIR11(); continue; }          // Not of This World: only for a spell aimed at your permanent
@@ -8779,6 +8791,7 @@
       const t = [g].concat(otherPlayers(g)).reduce((l, x) => l.concat(x.graveyard), []).filter(i => i.card.a.isLand && !i.card.a.cloneYardLand && !i.card.a.cloneLand).sort((x, y) => val(y) - val(x))[0];
       if (t && val(t) > 3) { const np = enterWithTriggers(g, { iid: inst.iid, card: copiableCard(t) }, Object.assign({}, o, { tapped: true }), ev); np.inst = inst; np.copyOf = copiableCard(t).name; np.copyTs = nextTs(g); (ev || []).push({ type: 'note', text: `${inst.card.name} enters tapped as a copy of ${t.card.name}` }); return np; }
     }
+    if (!g.dry && !o.tapped && inst.card.a.isCreature && otherPlayers(g).some(x => x.coneOn)) o = Object.assign({}, o, { tapped: true });          // R6-07: Cone of Cold (20)
     if (!g.dry && !o.tapped && inst.card.a.isCreature && tableHas(g, 'censor') && bothSides(g).some(q => q.card.a.censor) && !/\bPhyrexian\b/.test(inst.card.type_line || '')) o = Object.assign({}, o, { tapped: true });          // rules batch 73: Phyrexian Censor (non-Phyrexian creatures, anyone's, enter tapped)
     if (inst.card.a.cloneLand && !g.dry) {                                                                // Vesuva: enters tapped as a copy of the best land on the battlefield
       const val = q => (q.produce ? q.produce.amount * 3 + q.produce.colors.size * 0.5 : 0) + (q.card.a.coffers || q.card.a.nykthos ? 6 : 0) + (q.card.a.labyrinth ? 1 : 0);
@@ -12638,7 +12651,38 @@
           let roll = rollDice(g, 20, 1, ev, source);
           if (f.sub === 'hand') { roll -= g.hand.length; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the roll less ${g.hand.length} cards in hand: ${roll}`, source }); if (roll <= 0) { const n0 = g.hand.length; while (g.hand.length) discardWorst(g, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you discard your hand (${n0} cards)`, source }); break; } }
           const row = f.rows.find(r => roll <= r[0]); if (row) applyEffects(g, row[1], source, ev, subject); break; }
-        case 'rollTapOpp': { let k = 0; for (const o of otherPlayers(g)) for (const q of o.battlefield) if (isCreaturePerm(q) && !q.phased) { if (!q.tapped) { q.tapped = true; touch(o); tapEvent(o, q, ev); } if (f.freeze) q.holdNext = true; k++; } ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${k} creature${k === 1 ? '' : 's'} your opponents control ${k === 1 ? 'is' : 'are'} tapped${f.freeze ? " and won't untap during their next untap step" : ''}`, source }); break; }          // R5-08: Cone of Cold
+        case 'wandWonder': {          // R6-07 Wand of Wonder: roll a d20 (X = 1, 2 or 3); each opponent exiles from the top of their library until an instant or sorcery card, the rest is shuffled back; you may cast up to X of those spells without paying their mana costs
+          let roll = rollDice(g, 20, 1, ev, source); const X = (f.rows.find(r => roll <= r[0]) || f.rows[f.rows.length - 1])[1], pool = [];
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}rolled ${roll}: X is ${X}`, source });
+          for (const o of otherPlayers(g)) { if (g.dry) break; const gone = []; let hit = null;
+            while (o.library.length && !hit) { const c = o.library.shift(); gone.push(c); if (c.card.a.isInstantSorcery) hit = c; }
+            for (const c of gone) { if (c === hit) { c.foreign = true; c.fOwner = o; o.exile.push(c); pool.push([o, c]); } else { o.exile.push(c); } }
+            const rest = gone.filter(c => c !== hit); for (const c of rest) o.exile.splice(o.exile.indexOf(c), 1); o.library.push(...rest); shuffle(o.library, o.rnd);
+            ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${plName(g, o)} exiles ${gone.length} card${gone.length === 1 ? '' : 's'}: ${hit ? hit.card.name + ' (an instant or sorcery)' : 'no instant or sorcery card'}; the rest is shuffled into their library`, source }); }
+          pool.sort((x, y) => (y[1].card.a.castMv || 0) - (x[1].card.a.castMv || 0)); let cast = 0;
+          for (const [o, c] of pool) { if (cast >= X || g.dry || !o.exile.includes(c)) continue;
+            if (g.ask && askUse(g, `Cast ${c.card.name} without paying its mana cost`, `${source ? source.card.name : 'Wand of Wonder'}: ${c.card.name} from ${plName(g, o)}'s library (${cast} of up to ${X} cast)`, source) === false) continue;
+            o.exile.splice(o.exile.indexOf(c), 1); g.hand.push(c); c.freeCast = true; let ce; try { ce = castCard(g, c, true); } finally { c.freeCast = false; }
+            if (g.hand.includes(c)) { g.hand.splice(g.hand.indexOf(c), 1); o.exile.push(c); ev.push({ type: 'note', text: `${c.card.name} cannot be cast (no legal way): it stays exiled`, source }); continue; }
+            cast++; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}casts ${c.card.name} without paying its mana cost`, source }, ...(ce || [])); }
+          break; }
+        case 'journeyLost': {          // R6-07 Journey to the Lost City: exile the top four cards, roll a d20: 1-9 a land onto the battlefield, 10-19 a 2/2 Wolf with a +1/+1 counter for each creature card among them, 20 every permanent card exiled with it onto the battlefield, then sacrifice it
+          if (!source || !g.battlefield.includes(source) || g.dry) break;
+          const top = g.library.splice(0, Math.min(4, g.library.length)); for (const c of top) { c.exiledWith = source.iid; g.exile.push(c); }
+          ev.push({ type: 'note', text: `${source.card.name}: exiled ${top.length ? top.map(c => c.card.name).join(', ') : 'nothing (the library is empty)'}`, source });
+          const roll = rollDice(g, 20, 1, ev, source);
+          if (roll <= 9) { const lands = top.filter(c => c.card.a.isLand && g.exile.includes(c)); let pick = lands.slice().sort((x, y) => (g.ask ? 0 : evalLandChoice(g, { inst: y, mdfc: false }) - evalLandChoice(g, { inst: x, mdfc: false })))[0] || null;
+            if (lands.length > 1 && g.ask) pick = decide(g, { kind: 'target', what: 'exile', options: lands.slice(), def: pick, optional: true, dest: 'battlefield', source }) || pick;
+            if (pick && lands.includes(pick)) { g.exile.splice(g.exile.indexOf(pick), 1); enterWithTriggers(g, pick, {}, ev); ev.push({ type: 'note', text: `${source.card.name}: ${pick.card.name} from among the exiled cards enters the battlefield`, source }); }
+            else ev.push({ type: 'note', text: `${source.card.name}: no land card among them`, source }); }
+          else if (roll <= 19) { const k = top.filter(c => c.card.a.isCreature).length; createTokens(g, f.wolf, 1, ev, source); const w = g._lastTok; if (w && g.battlefield.includes(w) && k) addCounters(g, w, '+1/+1', k, ev, source);
+            ev.push({ type: 'note', text: `${source.card.name}: a 2/2 Wolf with ${k} +1/+1 counter${k === 1 ? '' : 's'} (${k} creature card${k === 1 ? '' : 's'} among the exiled cards)`, source }); }
+          else { const all = g.exile.filter(c => c.exiledWith === source.iid && c.card.a.isPermanent && !c.card.commander); let n = 0; for (const c of all) { if (!g.exile.includes(c)) continue; g.exile.splice(g.exile.indexOf(c), 1); c.exiledWith = null; enterWithTriggers(g, c, {}, ev); n++; }
+            ev.push({ type: 'note', text: `${source.card.name}: ${n} permanent card${n === 1 ? '' : 's'} exiled with it enter the battlefield; it is sacrificed`, source });
+            if (g.battlefield.includes(source)) { sacEvent(g, source, ev); leavePerm(g, source, ev); flushLeaves(g, ev); } }
+          break; }
+        case 'rollTapOpp': { let k = 0; if (f.entTapped && !g.dry) g.coneOn = true;          // R6-07 Cone of Cold (20): until your next turn creatures your opponents control enter tapped (cleared in beginTurn0)
+ for (const o of otherPlayers(g)) for (const q of o.battlefield) if (isCreaturePerm(q) && !q.phased) { if (!q.tapped) { q.tapped = true; touch(o); tapEvent(o, q, ev); } if (f.freeze) q.holdNext = true; k++; } ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${k} creature${k === 1 ? '' : 's'} your opponents control ${k === 1 ? 'is' : 'are'} tapped${f.freeze ? " and won't untap during their next untap step" : ''}`, source }); break; }          // R5-08: Cone of Cold
         case 'rollEdict': { for (const o of otherPlayers(g)) { const v = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !sacBarred(o, q)).sort((x, y) => powerOf(o, y) - powerOf(o, x))[0]; if (!v) continue; ev.push({ type: 'note', text: `${plName(g, o)} sacrifices ${v.card.name} (the greatest power, ${powerOf(o, v)})`, source }); sacEvent(o, v, ev); leavePerm(o, v, ev); flushLeaves(o, ev); } break; }          // R5-08: Myrkul's Edict (20): no life gain, unlike Shadowgrange Archfiend
         case 'rollThunder': { const hit = (x, q) => hurtCreature(x, q, f.n, g, source || g.lastCast, ev);          // R5-08: Thunderwave: 3 to each creature; 3 to each but one you choose; 6 to each creature your opponents control
           if (f.opp) { for (const o of otherPlayers(g)) for (const q of o.battlefield.filter(q => isCreaturePerm(q) && !q.phased)) hit(o, q); break; }
@@ -16574,7 +16618,7 @@
       { const lk = PENDING.get(inst), was = LOCKS.get(g); if (lk) { PENDING.delete(inst); LOCKS.set(g, lk); } try { const sfx = inst.overloaded ? a.overload.fx : willModes(g, inst) || a.spellFx; if (inst.crimed) { g._crimedFx = sfx; inst.crimed = false; } try { g._spellInst = inst; applyEffects(g, sfx, null, ev, null); } finally { g._crimedFx = null; g._spellInst = null; inst.castYardNow = false; } } finally { if (lk) { if (was) LOCKS.set(g, was); else LOCKS.delete(g); } } }
       const seventh = !g.dry && !inst.exileInstead && !inst.foreign && g.killTurn == null && !matchOver(g) && a.spellFx.some(f => f.cond && f.cond.kind === 'secondCast');          // Approach of the Second Sun, first cast: it goes into the library seventh from the top
       if (inst.buybackPaid && !seventh) { inst.buybackPaid = false; g.hand.push(inst); } else          // buyback: back to your hand
-      if (seventh) g.library.splice(Math.min(6, g.library.length), 0, inst); else if (inst.toBottom) { inst.toBottom = false; g.library.push(inst); } else (inst.exileInstead || a.selfExile ? g.exile : inst.foreign && g.opp ? g.opp.graveyard : g.graveyard).push(inst);
+      if (seventh) g.library.splice(Math.min(6, g.library.length), 0, inst); else if (inst.toBottom) { inst.toBottom = false; g.library.push(inst); } else (inst.exileInstead || a.selfExile ? g.exile : inst.foreign && inst.fOwner ? inst.fOwner.graveyard : inst.foreign && g.opp ? g.opp.graveyard : g.graveyard).push(inst);
       if (a.isInstantSorcery && !g.dry && !a.counter) copyHook(g, inst, ev); }
   }
 
@@ -20963,6 +21007,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function beginTurn(g) { return acting(g, () => { const ev = beginTurn0(g); emptyPool(g); return ev; }); }          // T-101: the draw step ends
   function beginTurn0(g) {
     g.yardStartIds = new Set(g.graveyard.map(i => i.iid));          // descend: the graveyard as the turn starts
+    g.coneOn = false;          // R6-07: Cone of Cold's "enter tapped" ends when its caster's next turn begins
     g.protFrom = null;          // Eon Frolicker: the protection lasts until your next turn
     for (const o of [g].concat(otherPlayers(g))) for (const q of o.battlefield) if (q.untilMods && q.untilMods.some(m => m.by === g)) { q.untilMods = q.untilMods.filter(m => m.by !== g); if (!q.untilMods.length) q.untilMods = null; touch(o); }          // NL-IN: -2/-1 until your next turn ends as your turn begins
     for (const o of [g].concat(otherPlayers(g))) for (const q of o.battlefield) if ((q.dunMod && q.dunMod.by === g) || (q.dunNoAtk && q.dunNoAtk.by === g)) { q.dunMod = null; q.dunNoAtk = null; touch(o); }          // ENG-DUNGEON: Fungi Cavern, Twisted Caverns last until your next turn
@@ -24918,12 +24963,16 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (payUnless(g, unless, { card: c.card }, `${inst.card.name} is countered`, `${c.card.name} counters ${inst.card.name} unless you pay.`, d)) { ev.push({ type: 'note', text: `${inst.card.name}'s controller pays ${unless} for ${c.card.name}: it resolves` }); return false; }
         ev.push({ type: 'note', text: `${c.card.name} counters ${inst.card.name}`, source: null });
       } else {
-      ev.push({ type: 'note', text: `${c.card.name} ${k.plot ? 'exiles' : 'counters'} ${inst.card.name}${how === 'free' ? ' (free)' : ''}`, source: null });
+      ev.push({ type: 'note', text: `${c.card.name} ${k.plot || k.gale ? 'exiles' : 'counters'} ${inst.card.name}${how === 'free' ? ' (free)' : ''}`, source: null });
       fireCastTriggers(d, c, ev); }
       if (OLOG && !g.dry) { const cl = String(c.card.oracle_text || '').split('\n').map(l => l.replace(/^•\s*/, '').trim()).find(l => /^(counter |gain control of target|end the turn|exile any number of target spells|when .+ enters, (exile|counter) target spell)/i.test(l)); if (cl) olDone(d, ev, cl, ca.commandeer ? `${inst.card.name} will resolve for its new controller` : ca.timeStop ? `${inst.card.name} is exiled and the turn ends` : `${inst.card.name} is ${k.remand ? 'countered and returned to its owner\'s hand' : 'countered'}`, c); }          // ENG-RESP1
       if (extraDraw > 0) draw(d, extraDraw, ev);          // Mystic Confluence's other modes
       if (k.remand && !inst.card.commander) { g.hand.push(inst); draw(d, 1, ev); }
       else if (k.plot && !inst.card.commander && !g.dry) { g.exile.push(inst); inst.plottedTurn = g.turn; ev.push({ type: 'note', text: `${inst.card.name} is exiled and becomes plotted: its owner may cast it for free as a sorcery on a later turn`, source: null }); }          // Aven Interrupter
+      else if (k.gale && !inst.card.commander && !inst.isCopy && !g.dry) {          // R6-07 Gale's Redirection: roll a d20 and add the spell's mana value; 1-14 its caster may cast it with mana of any type, 15+ without paying its mana cost, for as long as it stays exiled
+        const mv0 = a.mv || 0, r0 = rollDice(d, 20, 1, ev, c), tot = r0 + mv0, free = tot >= 15;
+        ev.push({ type: 'note', text: `${c.card.name}: ${r0} + ${mv0} (the mana value of ${inst.card.name}) = ${tot}: ${free ? 'you may cast it without paying its mana cost' : 'you may cast it, spending mana as though it were mana of any color'}, for as long as it remains exiled`, source: null });
+        inst.fOwner = g; grantPlay(d, inst, { until: 'remains', free, anyMana: !free, from: 'exile', foreign: true }); }
       else if (k.exileIt && !inst.card.commander && !g.dry) { g.exile.push(inst); ev.push({ type: 'note', text: `${inst.card.name} is exiled instead of going to the graveyard` }); }          // Force of Negation
       else if (k.top && !inst.card.commander && !g.dry) { g.library.unshift(inst); ev.push({ type: 'note', text: `${inst.card.name} is put on top of its owner's library` }); }          // Memory Lapse
       else (inst.card.commander ? g.command : g.graveyard).push(inst);
