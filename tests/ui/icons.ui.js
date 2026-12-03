@@ -62,7 +62,7 @@ const FILE = 'black-mage-blackout.txt';
   await p.click('[data-tab=puzzle]'); await p.waitForSelector('.pz-info', { timeout: 10000 });
   await iconIn(p, 'Puzzle', [['.pz-info', 'the info toggle']]);
   check('every icon on the page points at a symbol of the sprite, and none is unknown', await p.evaluate(() => { const us = [...document.querySelectorAll('svg.fa use')]; return us.length > 20 && us.every(u => document.querySelector(u.getAttribute('href'))) && !document.querySelector('[data-fa]') && ICON_UNKNOWN.length === 0; }));
-  check('an icon is drawn (it has a size and a path behind it)', await p.evaluate(() => { const s = document.querySelector('#tNew svg.fa'); const r = s.getBoundingClientRect(); return r.width > 6 && r.height > 6 && !!document.querySelector('#fa-sprite symbol#fa-dice path'); }));
+  check('an icon is drawn (it has a size and a path behind it)', await p.evaluate(() => { const s = document.querySelector('.top-sound svg.fa'); const r = s.getBoundingClientRect(); return r.width > 6 && r.height > 6 && !!document.querySelector('#fa-sprite symbol#fa-dice path'); }));
   await ctx.close();
 
   // ---- iPhone 13: the control row
