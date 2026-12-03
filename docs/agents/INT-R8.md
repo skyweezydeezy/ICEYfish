@@ -18,15 +18,15 @@ A work session is archived only after the combined run on its branch is green. O
 Wave 0 and wave A started by MAIN 8 (all from v334); wave B (R8-03) started by INT-R8.
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R8-10 | | claude/r8-10-probe | probe accuracy part 3 (tool only, Sonnet low), wave 0 | started by MAIN |
-| R8-01 | | claude/r8-01-battles | battles part 2 | started by MAIN |
-| R8-02 | | claude/r8-02-podreach | Pod reach part 2; parent of R8-03; merge FIRST | started by MAIN |
-| R8-04 | | claude/r8-04-permits4 | permissions part 4 | started by MAIN |
-| R8-05 | | claude/r8-05-costs2 | costs part 2 | started by MAIN |
-| R8-06 | | claude/r8-06-copy2 | copy shapes part 2 | started by MAIN |
-| R8-07 | | claude/r8-07-counters2 | counters part 2 | started by MAIN |
-| R8-08 | | claude/r8-08-damage3 | damage part 3 | started by MAIN |
-| R8-09 | | claude/r8-09-classes | Classes and level up | started by MAIN |
+| R8-10 | session_01K5kL4YcivueajmJFV9v9c5 | claude/r8-10-probe | probe accuracy part 3 (tool only, Sonnet low), wave 0 | started 22:59Z |
+| R8-01 | session_01K5kL4YuU1Cnt1dRwD2sTSk | claude/r8-01-battles | battles part 2 | started 22:59Z |
+| R8-02 | session_01K5kL4ZjMpSKmXJ2GTWkBa2 | claude/r8-02-podreach | Pod reach part 2; parent of R8-03; merge FIRST | started 22:59Z |
+| R8-04 | session_01K5kL4WbUiCVM84vK86XgT2 | claude/r8-04-permits4 | permissions part 4 | started 22:59Z |
+| R8-05 | session_01K5kL4Xd5ycuGBrmTmH9atc | claude/r8-05-costs2 | costs part 2 | started 22:59Z |
+| R8-06 | session_01K5kL4WuXAJFcR1rVVZjhBy | claude/r8-06-copy2 | copy shapes part 2 | started 22:59Z |
+| R8-07 | session_01K5kL4W7bvLyLnr1HizL5jm | claude/r8-07-counters2 | counters part 2 | started 22:59Z |
+| R8-08 | session_01K5kL4Z5Rmz74EQevYHJqfq | claude/r8-08-damage3 | damage part 3 | started 22:59Z |
+| R8-09 | session_01K5kL4YrKjUKZybquvPGVUi | claude/r8-09-classes | Classes and level up | started 22:59Z |
 | R8-03 | | claude/r8-03-stack5 (from claude/r8-02-podreach) | stack part 5 (wave B) | waits for R8-02 |
 
 ## Merged
@@ -37,4 +37,4 @@ Wave 0 and wave A started by MAIN 8 (all from v334); wave B (R8-03) started by I
 Base v334 (72c03d72): every-default-sweep bad 0 (3229 turns, 10854 questions); fingerprint 91ebed6cf9110df8a31245f7ba5d52f2 (= merge-r7 final; v333-v334 changed no line).
 
 Log:
-- 22:57Z started; baseline run 22:57-22:59Z.
+- 22:57Z started; baseline run 22:57-22:59Z. 22:59Z roster + common rules from MAIN 8 (hot spots: podSplit/podSeat+combat0 R8-01; tryCounter*/priority/removalTargets R8-02 (R8-03 on top); copy fx + phaseLinked R8-06; counters fx + permEtb + enterWithTriggers R8-07; beginTurn0/counterMatches: tell INT-R8 first; planHold/plan untouched). ICONS-FA may go live mid-round.
