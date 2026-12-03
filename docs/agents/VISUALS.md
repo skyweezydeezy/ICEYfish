@@ -22,3 +22,6 @@ None besides the watchers: W3 Teach watcher session_01K5kL4XrsSxikMYggNxbwjR (ho
 1. Tell W2/W3 the new MAIN id; archive MAIN 6.
 2. Start round 3 per family (fam-1..4, briefed from docs/agents/fam-N.md on live) plus one session for the 'Open follow-ups after v317' list in PROJECT_STATE.md; bundle them as v318 with the CLAUDE.md id change.
 3. Teach issues first whenever W3 reports one.
+
+## Every hand-over (owner rule 2026-12-03)
+Pass on the latest compile session's RECOMMENDATIONS FOR THE NEXT ROUND and what was done with them (areas assigned, process changes applied).
