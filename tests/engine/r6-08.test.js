@@ -118,6 +118,11 @@ T('duel seated (Balor): attack and death triggers; a person chooses the artifact
   b.hand.push(X.inst(b, 'Memnite'), X.inst(b, 'Memnite'), X.inst(b, 'Memnite')); const l0 = b.life; const ev = []; fire(a, bal, 'Balor', 'dies', ev);
   check('on death the autopilot deals damage equal to the hand (3)', l0 - b.life === 3 && /3 damage/.test(notes(ev)), l0 - b.life + ' ' + notes(ev));
 });
+T('duel auto (Balor): attack and death triggers hit the other player; either seat controls it', () => {
+  for (const seat of [0, 1]) { const { a, b } = X.duel(), c = seat ? b : a, o = seat ? a : b; const bal = X.putOn(c, 'Balor'); o.hand.push(X.inst(o, 'Memnite'), X.inst(o, 'Memnite')); const l0 = o.life, ev = [];
+    fire(c, bal, 'Balor', 'attack', ev); check(`Balor attack, controller seat ${seat}: damage equal to the opponent's hand (2)`, l0 - o.life === 2 && /2 damage/.test(notes(ev)), l0 - o.life + ' ' + notes(ev));
+    const ev2 = []; fire(c, bal, 'Balor', 'dies', ev2); check(`Balor dies, controller seat ${seat}: the same mode again, from the other player's hand`, l0 - o.life === 4, l0 - o.life); }
+});
 T('practice + goldfish (Balor / Lich): with no opponent they do nothing and never throw', () => {
   const g = X.bare(3); const l = X.putOn(g, 'Vindictive Lich'), bal = X.putOn(g, 'Balor'); let ok = true, why = '';
   try { X.seated(g, null, () => { fire(g, bal, 'Balor', 'attack'); die(g, l); }); } catch (e) { ok = false; why = String(e.stack).split('\n').slice(0, 2).join('|'); }
@@ -198,12 +203,16 @@ async function remote(build, run, answer, pids) {
     ['Vindictive Lich', (actor, gs) => { X.angel(gs[1 - actor]); X.putOn(gs[actor], 'Vindictive Lich'); return g2 => die(g2[actor], g2[actor].battlefield.find(p => p.card.name === 'Vindictive Lich')); }, (gs, actor) => gs[1 - actor].life === 35],
     ['Silent Hallcreeper', (actor, gs) => { gs[actor].library = gs[actor].library.slice(0, 20); X.putOn(gs[actor], 'Silent Hallcreeper'); X.angel(gs[actor]); return g2 => fire(g2[actor], g2[actor].battlefield.find(p => p.card.name === 'Silent Hallcreeper'), 'Silent Hallcreeper', 'combatDamage'); }, (gs, actor) => gs[actor].battlefield.some(p => p.card.name === 'Silent Hallcreeper' && p.counters >= 2) || gs[actor].hand.length === 1],
     ["Teval's Judgment", (actor, gs) => { gs[actor].library = gs[actor].library.slice(0, 20); X.putOn(gs[actor], "Teval's Judgment"); gs[actor].graveyard = [X.inst(gs[actor], 'Memnite'), X.inst(gs[actor], 'Memnite')]; G.castPhase(gs[actor]); return g2 => gyLeave(g2[actor]); }, (gs, actor) => gs[actor].hand.length === 1 || gs[actor].battlefield.some(p => p.card.name === 'Treasure')],
+    ['Breeches', (actor, gs) => { gs[actor].library = gs[actor].library.slice(0, 20); X.putOn(gs[actor], 'Breeches, Eager Pillager'); X.angel(gs[1 - actor]); return g2 => fire(g2[actor], g2[actor].battlefield.find(p => p.card.name === 'Breeches, Eager Pillager'), 'Breeches, Eager Pillager', 'attackAny'); }, 0],
+    ['Balor', (actor, gs) => { X.putOn(gs[actor], 'Balor'); X.putOn(gs[1 - actor], 'Sol Ring'); gs[1 - actor].hand.push(X.inst(gs[1 - actor], 'Memnite')); return g2 => fire(g2[actor], g2[actor].battlefield.find(p => p.card.name === 'Balor'), 'Balor', 'attack'); }, 0],
+    ['Shadrix', (actor, gs) => { gs[actor].library = gs[actor].library.slice(0, 20); gs[1 - actor].library = gs[1 - actor].library.slice(0, 20); X.putOn(gs[actor], 'Shadrix Silverquill'); return g2 => fire(g2[actor], g2[actor].battlefield.find(p => p.card.name === 'Shadrix Silverquill'), 'Shadrix Silverquill', 'combat'); }, 0],
   ];
   for (const actor of [0, 1]) for (const [n, setup, ok] of SC) {
     try {
       const build = () => { const { a, b } = X.duel(); const gs = [a, b]; gs[actor].activeTurn = true; gs[1 - actor].activeTurn = false; X.small(gs[actor]); const go = setup(actor, gs); return { gs, go }; };
-      let act = null; const r = await remote(() => { const b = build(); act = b.go; return b; }, gs => { act(gs); }, q => q.kind === 'mode' ? (q.options && q.options.length ? [q.options[0]] : 'auto') : 'auto');
+      let act = null; const r = await remote(() => { const b = build(); act = b.go; return b; }, gs => { act(gs); }, q => q.kind === 'mode' ? (q.options && q.options.length ? q.options.slice(0, Math.max(1, q.min || 1)) : 'auto') : q.kind === 'may' ? true : 'auto');
       check(`${n} Remote (seat ${actor} controls): both devices end identical, no desync, no hang`, r.same && !r.desync && !r.hang, r.log.join(' ') + (r.desync || '') + (r.hang ? ' HANG' : ''));
+      check(`${n} Remote (seat ${actor}): a mode or may sheet was asked at all`, n === 'Breeches' || r.log.some(l => /:(mode|may)$/.test(l)), r.log.join(' '));
       check(`${n} Remote (seat ${actor}): any mode sheet went to the controller's device only`, !r.log.some(l => l === (1 - actor) + ':mode'), r.log.join(' '));
     } catch (e) { check(`${n} remote (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   }
