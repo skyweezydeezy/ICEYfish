@@ -1088,6 +1088,7 @@
   }
   // FAM-3 (counters): lines that put counters on the permanent itself when something happens or as it enters, read once, generically. Returns true when the line is read.
   const F3N = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
+  const F3KW = new Set(['flying', 'first strike', 'double strike', 'deathtouch', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance', 'haste', 'shadow', 'skulk']);
   function fam3Line(line, raw, rec, a) {
     let m; const self = n => ({ type: 'counters', kind: '+1/+1', n, scope: 'self', other: false, excl: false, types: [] });
     const TRG = (kinds, fx, extra) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = 'ok'; };
@@ -1108,6 +1109,13 @@
     if ((m = line.match(/^creatures you control get \+(\d+)\/\+(\d+) for each experience counter you have\.?$/i))) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'xpAll', p: +m[1], t: +m[2] }); rec.status = 'ok'; return true; }          // Minthara, Merciless Soul
     if ((m = line.match(/^~ gets \+(\d+)\/\+(\d+) for each experience counter you have\.?$/i))) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'selfXp', p: +m[1], t: +m[2] }); rec.status = 'ok'; return true; }          // Kelsien, the Plague
     if ((m = line.match(/^((?:\{[^}]+\})+): proliferate\.?$/i)) && !/\{t\}/i.test(m[1])) { const pc = parseCost(m[1]); a.proliferateAb = { cost: pc.generic, pc, n: 1, noTap: true }; rec.status = 'ok'; return true; }          // Lulu, Stern Guardian ({3}{U}: Proliferate): the autopilot uses it when something has a counter
+    // "Whenever ~ attacks, put a <keyword> counter on another target attacking creature" (Avenging Huntbonder)
+    if ((m = line.match(/^whenever ~ attacks, put (?:a|an) ([a-z ]+) counter on another target attacking creature\.?$/i)) && F3KW.has(m[1].toLowerCase())) { TRG(['attack'], [{ type: 'counters', kind: m[1].toLowerCase(), n: 1, scope: 'target', other: false, excl: true, types: ['attacking'] }]); return true; }
+    // "Whenever a creature token dies, put a +1/+1 counter on ~" (Grismold, the Dreadsower): any player's tokens
+    if (/^whenever a creature token dies, put a \+1\/\+1 counter on ~\.?$/i.test(line)) { a.leaveWatch = true; TRG(['permLeaves'], [self(1)], { lw: { what: 'creature', any: true, token: true, dies: true } }); return true; }
+    // "At the beginning of your upkeep / of combat on your turn, you may move [any number of | a] +1/+1 counter(s) from ~ onto [another] target creature" (Scrounging Bandar, Steel Dromedary)
+    if ((m = line.match(/^at the beginning of (your upkeep|combat on your turn), you may move (any number of|a) \+1\/\+1 counters? from (?:~|this creature) onto (?:another )?target creature\.?$/i))) { TRG([/upkeep/i.test(m[1]) ? 'upkeep' : 'combat'], [{ type: 'moveCounters', kind: '+1/+1', max: /^a$/i.test(m[2]) ? 1 : 'any' }]); return true; }
+    if ((m = line.match(/^(?:~|this creature) enters tapped with (a|an|one|two|three|four) \+1\/\+1 counters? on it\.?$/i))) { TRG(['etbStatic'], [self(F3N[m[1].toLowerCase()])]); return true; }          // Steel Dromedary (the tapped entry is read from the text)
     return false;
   }
   function analyzeAbilities(card, a) {
@@ -6637,7 +6645,7 @@
     if (!g.dry && p.token && wasCreature) for (const z of (tableHas(g, 'zurgo') ? g.battlefield.filter(q => q.card.a.zurgo) : [])) { if (p.attacking) { if (g.library.length) draw(g, 1, ev); } else damageOpp(g, 1, ev, z, false, true); }          // Zurgo Stormrender
     for (const t of p.card.a.triggers) if (t.kinds.includes('leave')) fire(g, t, p, ev, p, pw);
     if (!g.dry && wasCreature && dest != null && dest !== 'graveyard' && tableHas(g, 'xpLeave')) g._xpLeave = true;          // Aang, Airbending Master: a creature left without dying (the counter comes once the leaving is settled, flushLeaves)
-    if (!g.dry && tableHas(g, 'leaveWatch')) for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'leaveWatch') ? x.battlefield.slice() : NONE)) { if (q === p || !q.card.a.leaveWatch || q.phased) continue; for (const t of q.card.a.triggers) if (t.kinds.includes('permLeaves') && (x === g || t.lw.any) && (t.lw.what === 'permanent' || wasCreature)) fire(x, t, q, ev, p); }          // FAM-3: "whenever another creature you control (any permanent) leaves the battlefield, put a +1/+1 counter on ~" (Flaming Fist Officer, Ninth Bridge Patrol, Super Shredder)
+    if (!g.dry && tableHas(g, 'leaveWatch')) for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'leaveWatch') ? x.battlefield.slice() : NONE)) { if (q === p || !q.card.a.leaveWatch || q.phased) continue; for (const t of q.card.a.triggers) if (t.kinds.includes('permLeaves') && (x === g || t.lw.any) && (t.lw.what === 'permanent' || wasCreature) && (!t.lw.token || p.token) && (!t.lw.dies || dest == null || dest === 'graveyard')) fire(x, t, q, ev, p); }          // FAM-3: "whenever another creature you control (any permanent) leaves the battlefield, put a +1/+1 counter on ~" (Flaming Fist Officer, Ninth Bridge Patrol, Super Shredder)
     if (!g.dry && wasCreature && tableHas(g, 'aangLeave')) for (const q of g.battlefield) if (q !== p && q.card.a.aangLeave) for (const t of q.card.a.triggers) if (t.kinds.includes('creatureLeaves')) fire(g, t, q, ev, p);          // another creature you control leaves the battlefield (Aang, at the Crossroads)
     if (p.asLand && !p.token && dest !== 'exile' && dest !== 'hand' && dest !== 'library3' && dest !== 'library' && dest !== 'libraryBottom') landToYard(g, ev, true);
     if (p.ghostform && !p.token && p.inst && (dest === 'graveyard' || dest === 'exile' || !dest)) {                    // Kaya's ghostform: back to your hand, and a 1/1 flying Spirit
@@ -6907,6 +6915,7 @@
     else if (kind === '-1/-1') p.counters = (p.counters || 0) - (isCreaturePerm(p) && g.battlefield.includes(p) && inf.vizier ? add - 1 : add);          // Vizier of Remedies: one fewer
     else if (kind === 'loyalty') p.loyalty = (p.loyalty || 0) + add;
     else { p.other = Object.assign({}, p.other, { [kind]: ((p.other && p.other[kind]) || 0) + add }); if (kind === 'quest') touch(g); }
+    if (F3KW.has(kind)) { p.kwCounters = new Set([...(p.kwCounters || []), kind]); touch(g); }          // FAM-3: a keyword counter (flying, double strike, ...) gives the keyword
     if (kind === 'hour' && p.card.a.midnight && p.other.hour >= 12 && !g.dry && g.battlefield.includes(p)) {          // Midnight Clock: the twelfth hour
       g.library.push(...g.hand.splice(0), ...g.graveyard.splice(0)); shuffle(g.library, g.rnd); removePerm(g, p); if (p.inst) g.exile.push(p.inst);
       ev.push({ type: 'note', text: `${p.card.name}: the twelfth hour, hand and graveyard shuffled into the library`, source: p }); draw(g, 7, ev);
@@ -11495,6 +11504,15 @@
           ev.push({ type: 'note', text: `${sName}: a token copy of ${t.card.name} with haste, sacrificed at the beginning of the next end step`, source });
         } break;
         case 'costLife': { if (g.dry || lockRec) break; g.life -= f.n || 1; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid ${f.n || 1} life as the cost`, source }); checkDeath(g, ev); break; }          // CT47: "Pay 1 life" in an activation cost (Ring of the Lucii): paid as the ability is activated
+        case 'moveCounters': {          // FAM-3: move +1/+1 counters from the source onto another creature (the autopilot moves one at a time to the best creature; a person may decline, picks the target and how many)
+          if (g.dry || !source || !g.battlefield.includes(source)) break;
+          const have = Math.max(0, source.counters || 0); if (!have) break;
+          const opts = g.battlefield.filter(q => q !== source && isCreaturePerm(q)); if (!opts.length) break;
+          let t = counterTarget(g, { excl: true, types: [] }, source);
+          if (g.ask) { if (!askUse(g, 'Move', `${source.card.name}: move counters onto another creature?`, source)) break; t = decide(g, { kind: 'target', what: 'counters', options: opts, def: t, f, n: 1, source }) || t; }
+          if (!t) break;
+          const k = f.max === 1 ? 1 : chooseAmount(g, 1, have, 1, source, 'counters', `${source.card.name}: how many +1/+1 counters to move?`);
+          source.counters -= k; touch(g); ev.push({ type: 'note', text: `${source.card.name}: moved ${k} +1/+1 counter${k > 1 ? 's' : ''} onto ${t.card.name}`, source }); addCounters(g, t, '+1/+1', k, ev, source, true); break; }
         case 'costEnergy': { if (g.dry || lockRec) break; payEnergy(g, f.n || 1); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid ${f.n || 1} energy as the cost`, source }); break; }          // CT47: "Pay {E}" (Solstice Zealot, Bespoke Battlewagon)
         case 'bounceCost': {          // CT48: "Return an Elf / a Forest you control to its owner's hand" as a cost (Wirewood Symbiote, Quirion Ranger): a person chooses it, it is paid as the ability is activated
           if (g.dry || lockRec) break;

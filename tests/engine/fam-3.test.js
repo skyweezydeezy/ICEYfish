@@ -14,7 +14,7 @@ const D = require('../../goldfish/static/decide.js');
 const get = (n, q) => { const c = L.db().byName.get(n); assert(c, 'missing card ' + n); return Object.assign({}, c, { qty: q || 1 }); };
 const NAMES = ['Plains', 'Mountain', 'Island', 'Forest', 'Elvish Mystic', 'Serra Angel', 'Sol Ring', 'Scavenging Ooze', 'Glaring Fleshraker', 'Contentious Plan', 'Radstorm', 'Smell Fear', 'Squad Captain',
   'Aeve, Progenitor Ooze', 'Centaur Vinecrasher', 'Gyrus, Waker of Corpses', 'Glinting Creeper', 'Flaming Fist Officer', 'Ninth Bridge Patrol', 'Super Shredder', 'Ravenous Squirrel',
-  'Writhing Chrysalis', 'Zodiark, Umbral God', 'Call for Unity', 'Kelsien, the Plague', 'Minthara, Merciless Soul', 'Dreadmobile', 'Lulu, Stern Guardian', 'Lunarch Veteran'];
+  'Writhing Chrysalis', 'Zodiark, Umbral God', 'Call for Unity', 'Kelsien, the Plague', 'Minthara, Merciless Soul', 'Dreadmobile', 'Lulu, Stern Guardian', 'Lunarch Veteran', 'Avenging Huntbonder', 'Grismold, the Dreadsower', 'Scrounging Bandar', 'Steel Dromedary'];
 const deck = G.buildDeck(NAMES.map(n => get(n, /^(Island|Mountain|Plains|Forest)$/.test(n) ? 20 : 1)), []);
 const by = n => deck.unique.find(c => c.name === n);
 const O = { turns: 10, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };
@@ -149,6 +149,35 @@ T('G Simulate path: 20 short games per card group with the cards in the deck: no
   for (let sd = 1; sd <= 20; sd++) { const g = G.simulate(d, Object.assign({}, O, { turns: 8 }), sd); for (const p of g.battlefield) { counters += C(p) > 0 ? 1 : 0; if (cards.includes(p.card.name)) played++; } }
   assert(played > 20, 'the cards were played: ' + played); assert(counters > 0, 'a +1/+1 counter appeared on some permanent');
 });
+
+// ---- ROUND 2: keyword counters, token deaths, moving counters
+const clearOpp = sc => { for (const o of sc.others) o.battlefield = []; };
+T('R2 Avenging Huntbonder: its attack trigger puts a double strike counter on ANOTHER attacking creature, which then has double strike (goldfish, Duel both seats, Pod)', () => {
+  for (const mk of [goldfish, duel, pod]) for (const side of mk === duel ? [0, 1] : [0]) {
+    const sc = mk(), me = side ? sc.b : sc.g; const h = put(me, 'Avenging Huntbonder'), m = put(me, 'Elvish Mystic'); for (const o of (me === sc.g ? sc.others : [sc.g])) o.battlefield = [];
+    G.combat(me, []); assert(m.kwCounters && m.kwCounters.has('double strike'), mk.name + ' seat ' + side + ': counter'); assert(G.hasKw(me, m, 'double strike'), 'the counter gives the keyword'); assert(!(h.kwCounters && h.kwCounters.has('double strike')), 'not on itself');
+  }
+});
+T('R2 Grismold: +1/+1 counter whenever ANY creature token dies (yours, an opponent\'s in a pod too), not a nontoken, not a token that is only bounced', () => {
+  for (const mk of [goldfish, duel, pod]) {
+    const sc = mk(), gr = put(sc.g, 'Grismold, the Dreadsower'); const tk = (w, z) => { const t = put(w, 'Elvish Mystic', { token: true }); t.token = true; G.leavePerm(w, t, [], z); };
+    tk(sc.g, 'graveyard'); assert.equal(C(gr), 1, mk.name + ' own token'); for (const o of sc.others) tk(o, 'graveyard'); assert.equal(C(gr), 1 + sc.others.length, mk.name + ' every opponent\'s token');
+    const n0 = C(gr); G.leavePerm(sc.g, put(sc.g, 'Elvish Mystic'), [], 'graveyard'); tk(sc.g, 'hand'); assert.equal(C(gr), n0, mk.name + ' nontoken / bounced token');
+  }
+});
+T('R2 Steel Dromedary: enters with two counters; at the beginning of combat the autopilot moves ONE onto another creature (goldfish, Duel both seats, Pod)', () => {
+  for (const mk of [goldfish, duel, pod]) for (const side of mk === duel ? [0, 1] : [0]) {
+    const sc = mk(), me = side ? sc.b : sc.g; const d = put(me, 'Steel Dromedary'), m = put(me, 'Elvish Mystic'); assert.equal(C(d), 2, 'enters with two'); for (const o of (me === sc.g ? sc.others : [sc.g])) o.battlefield = [];
+    G.combat(me, []); assert.deepEqual([C(d), C(m)], [1, 1], mk.name + ' seat ' + side);
+  }
+});
+T('R2 Scrounging Bandar: at your upkeep moves counters onto another creature of yours; a seated person is asked (may / target / how many), only its own creatures are offered (Pod too) and the defaults are the autopilot\'s move', () => {
+  for (const mk of [goldfish, duel]) for (const side of mk === duel ? [0, 1] : [0]) { const sc = mk(), me = side ? sc.b : sc.g; const b = put(me, 'Scrounging Bandar'), m = put(me, 'Elvish Mystic'); G.beginTurn(me); assert.deepEqual([C(b), C(m)], [1, 1], mk.name + ' seat ' + side); }
+  for (const mk of [duel, pod]) {
+    const sc = mk(), b = put(sc.g, 'Scrounging Bandar'), m = put(sc.g, 'Elvish Mystic'), m2 = put(sc.g, 'Glaring Fleshraker'); for (const o of sc.others) put(o, 'Serra Angel');
+    const { qs } = seated(sc, gs => G.beginTurn(gs[0])); const tq = qs.find(q => q.what === 'counters'); assert(tq, 'no target sheet: ' + qs.map(q => q.kind + ':' + q.what).join(',')); assert(tq.options.every(o => /Elvish Mystic|Glaring Fleshraker/.test(o.name)) && tq.options.length === 2, 'only your other creatures, never an opponent\'s Serra Angel: ' + tq.options.map(o => o.name)); assert(qs.some(q => q.kind === 'protect'), 'the may question'); assert.deepEqual([C(b), C(m) + C(m2)], [1, 1], mk.name + ' defaults == autopilot');
+  }
+});
 // 1. Remote: two devices, the proliferate sheet reaches the caster's seat
 async function remote(build, run, answer, pids) {
   const devs = pids.map(() => build()); devs.forEach(d => d.gs.forEach(g => D.seat(g)));
@@ -169,5 +198,11 @@ async function remote(build, run, answer, pids) {
       pass++; console.log('PASS G Remote: ' + spell + ': the proliferate sheet goes to the caster\'s device, both devices agree');
     } catch (e) { fail++; console.error('FAIL G Remote ' + spell + ': ' + e.message); }
   }
+  try {
+    const build = () => { const g = bare(G.newGame(deck, O, 5)), b = bare(G.newGame(deck, O, 6)); G.linkMatch(g, b); const bd = put(g, 'Scrounging Bandar'), m = put(g, 'Elvish Mystic'); put(g, 'Glaring Fleshraker'); return { gs: [g, b], bd, m }; };
+    const r = await remote(build, gs => G.beginTurn(gs[0]), q => 'auto', [0, 1]);
+    assert(!r.hang && !r.desync, 'hang/desync'); assert(r.log.some(x => x.startsWith('0:protect')) && r.log.includes('0:target/counters'), 'the sheets go to seat 0: ' + r.log.join(',')); assert(r.same); assert.equal(C(r.devs[0].bd), 1); assert.equal(r.devs[0].gs[0].battlefield.filter(p => /Elvish Mystic|Glaring Fleshraker/.test(p.card.name)).reduce((t, p) => t + C(p), 0) + 0, 1);
+    pass++; console.log('PASS R2 Remote: Scrounging Bandar: the may / target / amount sheets go to the owner\'s device, both devices agree');
+  } catch (e) { fail++; console.error('FAIL R2 Remote Bandar: ' + e.message); }
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
