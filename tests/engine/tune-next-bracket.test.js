@@ -20,8 +20,11 @@ const sets = {};
   // T-061: the engine now keeps combo hands, so the stock combo-pieces list already starts at B3 (median 7). The same list without its seven mana rocks
   // (their places taken by Islands) is a B2 deck again (median turn 8), and the tuner can win the rocks back.
   const cp = ld('combo-pieces'), t0 = Date.now(), NO_ROCKS = ['Sol Ring', 'Mana Vault', 'Grim Monolith', 'Basalt Monolith', 'Arcane Signet', 'Mind Stone', 'Fellwar Stone'];
-  cp.cards = cp.cards.filter(c => !NO_ROCKS.includes(c.name)).map(c => Object.assign({}, c));
-  { const isl = cp.cards.find(c => c.name === 'Island'); isl.qty = (isl.qty || 1) + NO_ROCKS.length; }
+  // AI-BALLISTA: the autopilot now keeps Walking Ballista for the combo, which lifts this list's kills by turn 7 from 44% to 50% (median 7, B3 again) at n = 250.
+  // Tainted Pact also goes (an Island in its place): the list is a B2 deck again (46% by turn 7), the same kind of principled adjustment as T-061.
+  const NO_CARDS = NO_ROCKS.concat(['Tainted Pact']);
+  cp.cards = cp.cards.filter(c => !NO_CARDS.includes(c.name)).map(c => Object.assign({}, c));
+  { const isl = cp.cards.find(c => c.name === 'Island'); isl.qty = (isl.qty || 1) + NO_CARDS.length; }
   const r = T.nextBracket(G, P, { cards: cp.cards, tokens: cp.tokens, pool: pool2 }, O, { n: 250, rounds: 5, seed: 99, minFinal: 500 });
   check('next bracket: B2 -> B3 (median kill by turn 7) is reached, and the median really gets faster on fresh shuffles', r.status === 'reached' && r.current === 2 && r.target === 3 && r.after.median < r.before.median && r.after.median <= 7, `median ${r.before.median} -> ${r.after.median}`);
   check('next bracket: confirmed on fresh shuffles by more than chance (z > 2), and the games are not the search\'s own', r.verdict === 'confirmed' && r.confirm.z > 2 && r.freshSeed !== r.seed);
