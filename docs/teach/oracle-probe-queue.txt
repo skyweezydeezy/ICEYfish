@@ -3,6 +3,3 @@
 # Regenerate: node tools/engine/oracle-probe.js --all-decks --write-queue docs/teach/oracle-probe-queue.txt
 # Aven Interrupter: needs an opposing spell on the stack to answer; built, and played in tests/engine/wk-ac.test.js (WK-AC)
 SILENT :: Aven Interrupter | When ~ enters, exile target spell. It becomes plotted.
-SILENT :: Spellstutter Sprite | When ~ enters, counter target spell with mana value X or less, where X is the number of Faeries you 
-# Mystic Snake (DECK-CT, Cheap Thrills): the enter trigger reads 'neutral' (tag opp): nothing counters the spell yet. Teach it, then delete this line
-SILENT :: Mystic Snake | When ~ enters, counter target spell.
