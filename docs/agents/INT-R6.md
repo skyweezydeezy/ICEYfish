@@ -16,14 +16,14 @@ Not in this round (MAIN merges them): BLINK-A (claude/blink-a, flickerOne/endFli
 ## Roster
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R6-10 | | claude/r6-10-probe | probe accuracy (tool only, Sonnet low), wave 0 | |
-| R6-01 | | claude/r6-01-attack-triggers | attack triggers per defender (alone in combat0); parent of R6-06 | |
-| R6-02 | | claude/r6-02-stack3 | stack interaction part 3 | |
-| R6-03 | | claude/r6-03-exile-permits | exile-held play permissions; parent of R6-04 | |
-| R6-05 | | claude/r6-05-amass | amass and Role/copy tokens | |
-| R6-07 | | claude/r6-07-dice2 | dice part 2 (no Deck of Many Things lose-the-game rider) | |
-| R6-08 | | claude/r6-08-modal2 | modal part 2 | |
-| R6-09 | | claude/r6-09-phase | phase-out migration, Crystalline Resonance, Hunted Horror protection | |
+| R6-10 | session_01K5kL4Yd6kRkqrJeBiupqu6 | claude/r6-10-probe | probe accuracy (tool only, Sonnet low), wave 0 | |
+| R6-01 | session_01K5kL4VmCb3nPbBDGu8Gsvy | claude/r6-01-attack-triggers | attack triggers per defender (alone in combat0); parent of R6-06 | |
+| R6-02 | session_01K5kL4Y2kGpiftzZihwvZ7t | claude/r6-02-stack3 | stack interaction part 3 | |
+| R6-03 | session_01K5kL4VdJL5nQSrcDWwa75s | claude/r6-03-exile-permits | exile-held play permissions; parent of R6-04 | |
+| R6-05 | session_01K5kL4Wzjx86Yh32xH4jDLy | claude/r6-05-amass | amass and Role/copy tokens | |
+| R6-07 | session_01K5kL4XWikfdrwpcpCgVxgG | claude/r6-07-dice2 | dice part 2 (no Deck of Many Things lose-the-game rider) | |
+| R6-08 | session_01K5kL4YSZ1GQhYCHW98QYag | claude/r6-08-modal2 | modal part 2 | |
+| R6-09 | session_01K5kL4WRL2617RSRtiBACrx | claude/r6-09-phase | phase-out migration, Crystalline Resonance, Hunted Horror protection | |
 | R6-04 | (INT-R6 starts) | claude/r6-04-permits | older permissions onto a.permits, menu reasons, Adventure at instant speed (wave B from R6-03) | |
 | R6-06 | (INT-R6 starts) | claude/r6-06-prevent2 | damage prevention part 2, Comeuppance walker half, Banefire (wave B from R6-01) | |
 
