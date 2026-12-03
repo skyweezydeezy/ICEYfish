@@ -112,7 +112,7 @@ Three reds were found only by the compile session's full local run, each in a te
 | R5-10 | 13,631 | 2,676,602 | 0.70 | 138k |
 | R5-11 | 35,014 | 11,100,812 | 1.99 | 195k |
 | Work total | 575,380 | 142,328,409 | 27.88 | |
-| INT-R5 (claude-opus-5-5 medium, at 14:35Z, before the final turns) | 43,230 | 21,026,762 | 6.50 | 241k |
+| INT-R5 (claude-opus-5-5 medium, at 14:35Z, before the final turns; final figure in the report to MAIN) | 43,230 | 21,026,762 | 6.50 | 241k |
 Round 4 for comparison: work sessions $42.72 (10 sessions, avg $4.27), compile $11.15 (Fable, ~45 wake-ups). Round 5: work $27.88 (12 sessions, avg $2.32), compile about $7.
 
 ## Recommendations for round 6
@@ -147,3 +147,8 @@ Not in parallel: 1 alone in combat0 (nothing else in combat0 that round). 6's pl
 (f) The Stop hook ("unpushed commits" / "uncommitted changes") forces a push at the end of every turn, which fights "push only at batch boundaries" (it caused 4 extra pushes and cancelled runs this round). Either let the compile session's branch be exempt, or the compile session keeps every note edit for the batch commit (I did so after the first two).
 (g) tune-pool-failure.test.js passes in 173 s locally but timed out at 300 s once on GitHub (R5-02's PR run): raise its cap or split it (the test audit's job).
 (h) session source_revision must be a pushed branch name, not a short hash: the first nine sessions never started.
+
+## Final state
+- Teach #356 (The Wandering Emperor, PR #358 head 4542c013, incl. MAIN's CLAUDE.md + pages.yml items) merged 15:33Z at MAIN's request; then live Version 321 (bf3af910: version.js only) merged 16:05Z. Head pushed after this note.
+- Full local engine suite on bdf7dfcd (all twelve + Teach #356): 534 files ok, 0 failed (teach-356 39). Sweep bad 0. Fingerprint e7c161736cc897cca7925700de3c9cb5 (unchanged by Teach #356).
+- GitHub: d29fa3ec (all twelve) Tests 47128828855 success, Launch check 47128828954 success. bdf7dfcd Launch check 47139935938 success; Tests 47139935940 failed ONLY on tune-pool-failure.test.js "timed out (300s)" (533 of 534 files ok; the same file passes locally in about 170 s; the flake R5-02 also saw). Not re-run: superseded by the Version 321 merge push.
