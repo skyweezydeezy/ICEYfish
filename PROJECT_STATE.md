@@ -562,3 +562,13 @@ Wave A merged via PR #347 (probe-all, pod-target, deckverify 0-3; INT-A, docs/ag
 - DECK-CT session_01K5kL4YP5taMv8y2pvEseh5 (Opus medium): import Cheap Thrills [B4] (Kinnan) with bracket check -> claude/deck-cheap-thrills. Active.
 - Archived 2026-12-03: INT-A, MAIN 5, REVIEW325, ENG-TARGET, UI-PILES, owner's iOS chats (3), first Sonnet CT60/DECK-CT copies (nothing pushed).
 - Always merge when green (owner, 2026-12-03: "Always merge when green"): MAIN merges every bundle, the card-interaction waves and Teach work included, as soon as the combined tests and GitHub checks are green, without asking first; it still sends the merge-start and live PushNotifications and confirms the version after. Replaces "ask the owner before putting wave A/B live". CLAUDE.md "Ask first" gets this in v316.
+
+## v316 live (2026-12-03 ~06:35 UTC, MAIN 6) — verified
+PR #350 (claude/merge-v316): wave B fam-3, fam-1, fam-4, fam-2 (INT-B, docs/agents/INT-B.md) + Teach #348 Emeritus of Truce, #349 Kopala (CT60; issues closed) + 8 Codex P2 fixes (FIX350A docs/agents/fix-350a.md: Terastodon, Soul's Fire, Worldgorger, Wrong Turn; FIX350B: Sprite under Torpor Orb, Force of Despair table turn, counter moving + Hardened Scales, keyword counters; Torpor Orb now seen on every pod seat) + CLAUDE.md owner rules + version.test follows them. Checks green on e801a7ca; local: 14 affected files pass, every-default-sweep bad 0, fastest-duel 10/10. Fingerprint 50d55584d93af57ba38cb43d15e57d16. Pages deploy success, Version 316.
+## Queued for v317 (all reported, pushed, sessions archived)
+claude/deck-cheap-thrills 2476b64e (new deck Cheap Thrills, verified B4 = claim) -> claude/fix-phylife 19cdb0d -> claude/seat-parity 8e869e6 (payPick order, stack redirect question, Joraga test); claude/teach-ct61 5bdf609 (Mystic Snake + Spellstutter Sprite via counterPendingSpell; on deck branch) — reconcile its Sprite with v316's (fam-4 + FIX350B etbTrigsOff gate).
+## Follow-ups (not assigned yet)
+- painPlan needless pain damage (SEAT-PARITY note; changes fingerprint, --only fastest reruns).
+- per-player 'entered this turn' predicates (FIX350B list: power-up ~597, ctrTypeOk f.enteredTurn ~7294, GOBLINSIN ~9603, Forge of Heroes ~13484/~18384).
+- onOpp recipient list ignores hexproof/protected players (FIX350A).
+- round 3 per family (docs/agents/fam-N.md).
