@@ -47,15 +47,17 @@ Expect `tests/README.md` row conflicts: keep every row.
 | claude/r4-04-fam3 | 32ed2fa | r4-04 149/149 | sim.js hurtCreature: R4-04's Vessel hook line + R4-05's loyalty loss on the damage line, both kept; README rows |
 | claude/r4-08-auras-steal | e0a933f | r4-08 92/92 | README rows only |
 | claude/r4-07-redirect | 5d61559 | r4-07 60/60 | README rows only; it edited stack-cards and rules-batch27 tests (both pass) |
+| claude/r4-06-copyab (Partial: Gorion needs Adventure casting) | 8ba4e8a | r4-06 181/181 | sim.js, both sides kept: activateLoyalty stackRun (R4-09 r409Tgt wrap + R4-06 `{ loyalty: true }`), mustAttack (R4-08 fealtyAura + R4-06 g.forceAtk); README rows |
 
 ## Test status
 Batch 1 (v318 fix + R4-03), 09:58Z: r4-03 98/98, missing-interactions 21/21, fastest-duel 10/10, every-default-sweep bad 0, fingerprint e6b27423 (unchanged). GitHub Tests: pending.
 Batch 2 (+R4-02), 10:06Z: r4-02 95/95, r4-03 98/98, fam-2 408/408, fam-3 65/65, missing-interactions 21/21, fastest-duel 10/10, sweep bad 0, fingerprint e6b27423 (unchanged).
 Batch 3 (live 318 + R4-09, 05, 10, 04, 08, 07), 10:12Z: all eight r4 files pass (counts in the table), fam-1 609, fam-2 408, fam-3 65, fam-4 316, missing-interactions 21, stack-cards 17, rules-batch27 40, version 12, fastest-duel 10/10, sweep bad 0. Fingerprint a9087874bd3ac628b3da104e96ca17f0 = exactly R4-05's reported hash, so the other seven branches leave it unchanged. GitHub Tests: pending.
+Batch 4 (+R4-06), 10:17Z: r4-02..r4-10 (nine files), missing-interactions, fastest-duel, fam-4, artifact-combo, loyalty*, planeswalker*: 18 files, all pass. Sweep bad 0. Fingerprint a9087874 (unchanged from batch 3, as R4-06 reported). GitHub Tests: pending.
 Also on this branch: CLAUDE.md watcher-model line (asked by MAIN), version.test.js 12/12.
 
 ## Open failures
 None.
 
 ## Next action
-Wait for R4-01 (branch claude/r4-01-fam1 exists) and R4-06 (no branch seen yet). Then final checks, GitHub Tests green, and the report to MAIN. Per-branch known issues and 'needs its own task' lists are in docs/agents/r4-NN.md.
+Wait for R4-01 (claude/r4-01-fam1, still working per MAIN). Then final checks, GitHub Tests green, and the report to MAIN.
