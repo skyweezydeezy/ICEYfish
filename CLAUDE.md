@@ -28,11 +28,11 @@ INTEGRATION NOTES:
 ```
 
 ## Send finished work to the Visuals session
-One session gathers everyone's work and merges it: the **Visuals** session (session `session_01K5kL4XKnvi4QZXz2KidhCi`).
+One session gathers everyone's work and merges it: the **Visuals** session (session `session_01K5kL4WGf8d8A1DrwairbeA`).
 This keeps merges in one place, so branches stop colliding on the live branch.
 
 - **Push, don't hold.** When a piece of work is finished and its tests pass, commit it and push it to your own work branch. Work that is only committed in your session's copy cannot be merged.
-- **Then tell the Visuals session.** Send it a message (`send_message` to `session_01K5kL4XKnvi4QZXz2KidhCi`) with your branch name, the commit it ends on, and one or two sentences on what it does. Bring your branch up to date with the default branch and re-run the tests first.
+- **Then tell the Visuals session.** Send it a message (`send_message` to `session_01K5kL4WGf8d8A1DrwairbeA`) with your branch name, the commit it ends on, and one or two sentences on what it does. Bring your branch up to date with the default branch and re-run the tests first.
 - **Don't merge into the default branch yourself**, unless the user asks you to in your own conversation. The Visuals session merges your branch into its work branch, runs the tests, and asks the user before anything goes live (the rules below still hold).
 - **The Visuals session** reports each merge back to the session that sent the work, with the new version number, or says what failed and leaves the fix to that session's area (for example, the engine's `goldfish/static/sim.js`).
 
@@ -47,7 +47,7 @@ This keeps merges in one place, so branches stop colliding on the live branch.
 - A replacement MAIN reads `PROJECT_STATE.md`, this file and `docs/agents/VISUALS.md`, checks them against the repository (branches, open pull requests, the live version), finds the active tasks and the reports not yet answered, and resumes from the latest verified version. It does not redo finished work, reassign active tasks, or call something merged because an old summary says so.
 
 ## Models: the cheapest model that does the job accurately (the user, 2026-11-29: save weekly usage; earlier rule "Sonnet, at most medium" for every agent but MAIN)
-- **MAIN (Visuals): Opus (`claude-opus-5-5`), effort `medium`. TASK sessions: Sonnet (`claude-sonnet-5-5`), effort `medium`. The round's compile (integration) session: Fable (`claude-fable-5-2`), effort `medium`** (the owner's round plan, 2026-12-03: "use a single fable session to compile and test") (the owner, 2026-12-03: "Change all sessions except main to sonnet sessions"; replaces "Run sessions using opus medium" of earlier that day). "Main should always be medium" still holds.
+- **MAIN (Visuals): Opus (`claude-opus-5-5`), effort `medium`. TASK sessions: Sonnet (`claude-sonnet-5-5`), effort `medium`. The round's compile (integration) session: Opus (`claude-opus-5-5`), effort `medium`** (the owner, 2026-12-03 11:25 UTC: "Change compile session to opus"; replaces "use a single fable session to compile and test") (the owner, 2026-12-03: "Change all sessions except main to sonnet sessions"; replaces "Run sessions using opus medium" of earlier that day). "Main should always be medium" still holds.
 - **Watchers (Teach watcher, Drive deck watcher): Haiku (`claude-haiku-5-5`), effort `low`** (the owner, 2026-12-03: "I've already changed the 2 watch sessions to low effort haiku models. This is how they should be set up moving forward.").
 - MAIN may start sessions as needed, up to 10 deep (the owner, 2026-12-03: "Run everything with permissions 10 sessions deep if needed").
 - Create every new session with the model and effort of its role and a title `WORKSTREAM · scope · status · [handle]`, tags `iceyfish` + `ws:<workstream>`.
@@ -65,7 +65,7 @@ This keeps merges in one place, so branches stop colliding on the live branch.
 - Every TASK report that contains card work carries a short matrix, one row per card (or per group of cards that share a mechanism): Practice | Goldfish | Duel auto | Duel seated | Pod | Remote, each ok / n/a (reason) / not tested. MAIN reads the matrix before bundling and sends back any card with a gap; MAIN does not merge a card that is only proven in one mode. The test for each card lives in its test file (one check per mode that applies).
 
 ## Rounds: ten work sessions, one compile session, and every round improves the next (the owner, 2026-12-03)
-- A round is ten Sonnet TASK sessions (one area each, own test file and note, all from the live version) and one Fable compile session that merges them in dependency order, runs the combined checks, sends failures back, and delivers one branch to MAIN. MAIN adds What's new, opens one pull request and merges it when green.
+- A round is about ten Sonnet TASK sessions (one area each, at most about ten cards or one subsystem, own test file and note, all from the live version) and one Opus compile session that merges them in dependency order, runs the combined checks, sends failures back, and delivers one branch to MAIN. MAIN adds What's new, opens one pull request and merges it when green.
 - **Every round improves the next (the owner: "Every round we can improve make the recommendations and implementation part of the normal cycle of handoff"; and: "The sessions you use will be part of the recommendation").** The compile session's final report always ends with RECOMMENDATIONS FOR THE NEXT ROUND: ten areas (objective, cards or subsystem, files and regions, why next, which must not run in parallel), the session plan (how many sessions, model and effort for each, which areas share a session) and process changes it learned while merging. MAIN plans the next round from it, applies the process changes (to this file when they are rules), and records both in `PROJECT_STATE.md`. The recommendations are part of every hand-over: a MAIN or compile session that hands over passes on the latest ones and what was done with them.
 
 ## Tests: keep them quick
