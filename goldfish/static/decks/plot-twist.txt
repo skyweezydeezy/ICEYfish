@@ -1,5 +1,6 @@
 // Plot Twist (Muldrotha, the Gravetide)
 // Bracket 4
+// Checked by ICEYfish (v323, 20,000 games): median kill T9, 0.1% by T5, 11.9% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 17 Game Changers; B4 confirmed
 // COMMANDER
 1 Muldrotha, the Gravetide
 // DECK

@@ -1,5 +1,6 @@
 // Humble Reflections (Aminatou, the Fateshifter)
 // Bracket 4
+// Checked by ICEYfish (v323, 20,000 games): median kill T>10, 3.1% by T5, 7.2% by T7; fastest T3: 0% by T2, 0% by T3, 1.1% by T4; 18 Game Changers; B4 confirmed
 // COMMANDER
 1 Aminatou, the Fateshifter
 // DECK
