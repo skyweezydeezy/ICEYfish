@@ -745,7 +745,7 @@
       fx.push({ type: 'oppExileTop', n: num(m[1]), steal: steal ? 'lands' : null });          // a goldfish's library is a count: the lands among the cards are drawn from a typical deck
     } else if (/\btarget opponent exiles the top half of (?:their|his or her) library, rounded up/i.test(text)) fx.push({ type: 'oppExileTop', n: 'HALF' });          // Ulamog, the Defiler
     if (/exile all cards from target player's library, then that player shuffles (?:their|his or her) hand into (?:their|his or her) library/i.test(text)) fx.push({ type: 'jaceUlt' });          // Jace, the Mind Sculptor
-    if ((m = text.match(/^target player mills (\w+) cards\. then exile each opponent's graveyard/i))) fx.push({ type: 'millOpp', n: num(m[1]) }, { type: 'exileOppYards' });          // Ashiok, Dream Render
+    if ((m = text.match(/^target player mills (\w+) cards\. then exile each opponent's graveyard/i))) fx.push({ type: 'millTarget', n: num(m[1]) }, { type: 'exileOppYards' });          // Ashiok, Dream Render
     if (/return target card from your graveyard to your hand/i.test(text) && !/target [a-z]+ card from your graveyard/i.test(text.replace(/target card/i, ''))) fx.push({ type: 'gyReturn', filter: 'any' });          // Eternal Witness, Tamiyo
     if (/put target nonland permanent into its owner's library third from the top/i.test(text)) fx.push({ type: 'removal', how: 'tuck', what: 'nonland' });          // Teferi, Hero of Dominaria
     if (/put target noncreature permanent on the bottom of its owner's library/i.test(text)) fx.push({ type: 'removal', how: 'bottom', what: 'permanent', noncreature: true });          // Brutalizer Exarch
@@ -3322,7 +3322,7 @@
         if ((mf = line.match(/^((?:\{[^}]+\})+): (.*)$/)) && (lp = lookPutFx(mf[2]))) { a.activated.push({ cost: parseCost(mf[1]), tap: false, fx: [lp], text: raw }); rec.status = 'ok'; continue; }          // Kinnan, Bonder Prodigy
         if ((mf = line.match(/^whenever ~ enters or attacks, (.*)$/i)) && (lp = lookPutFx(mf[1]))) { a.triggers.push({ kinds: ['etb', 'attack'], who: '~', fx: [lp], text: raw }); rec.status = 'ok'; continue; }          // Ureni of the Unwritten
         if ((mf = line.match(/^at the beginning of your upkeep, look at the top card of your library\. if it's an? (\w+) creature card, you may reveal it and put it into your hand/i))) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'lookFilter', look: 1, spec: 'creature', tribe: mf[1].toLowerCase() }], text: raw }); rec.status = 'ok'; continue; }          // Herald's Horn
-        if (a.isInstantSorcery && (mf = line.match(/^target player mills (\w+) cards?\.?$/i))) { const n = NUM[mf[1].toLowerCase()] || +mf[1] || 1; a.spellFx.push(kwSet.has('storm') ? { type: 'millOpp', n } : { type: 'mill', n }); rec.status = 'ok'; continue; }          // Thought Scour fills your graveyard; Brain Freeze (storm) mills the opponent
+        if (a.isInstantSorcery && (mf = line.match(/^target player mills (\w+) cards?\.?$/i))) { const n = NUM[mf[1].toLowerCase()] || +mf[1] || 1; a.spellFx.push(kwSet.has('storm') ? { type: 'millTarget', n } : { type: 'mill', n }); rec.status = 'ok'; continue; }          // Thought Scour fills your graveyard; Brain Freeze (storm) mills the opponent
         if (/^whenever an opponent loses life, that player mills that many cards/i.test(line)) { a.triggers.push({ kinds: ['oppLoseLife'], fx: [{ type: 'millOpp', n: 'THAT' }], text: raw }); rec.status = 'ok'; continue; }          // Mindcrank
         if ((mf = line.match(/^\{u\}, \{t\}: each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way/i))) { a.activated.push({ cost: parseCost('{U}'), tap: true, fx: [{ type: 'wheel', n: 'max', ability: true }], gate: true, text: raw }); rec.status = 'ok'; continue; }          // Jace's Archivist
         if ((mf = line.match(/^((?:\{[^}]+\})+), \{t\}, sacrifice ~: each player discards their hand, then draws seven cards/i))) { a.activated.push({ cost: parseCost(mf[1]), tap: true, sacSelf: true, fx: [{ type: 'wheel', n: 7, ability: true }], gate: true, text: raw }); rec.status = 'ok'; continue; }          // Magus of the Wheel
@@ -4334,7 +4334,7 @@
           : /^choose a nonland card name, then reveal the top (\w+) cards of your library\. put all cards with the chosen name from among them into your hand and the rest into your graveyard/i.test(pwt) ? { fx: [{ type: 'nameReveal', n: NUM[pwt.match(/the top (\w+) cards/i)[1].toLowerCase()] || 4 }] }          // Tamiyo, Collector of Tales
           : /^you may reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile\. put that card into your hand/i.test(pwt) ? { fx: [{ type: 'karnWish' }] }          // Karn, the Great Creator: no sideboard here, so an artifact you own in exile
           : /^target player mills (\w+) cards\. draw a card\.?$/i.test(pwt) ? { fx: [{ type: 'mill', n: NUM[pwt.match(/mills (\w+) cards/i)[1].toLowerCase()] || 2 }, { type: 'draw', n: 1 }] }          // Jace, Wielder of Mysteries mills himself toward his empty-library win
-          : /^target player mills (\w+) cards\.?$/i.test(pwt) ? { fx: [{ type: 'millOpp', n: NUM[pwt.match(/mills (\w+) cards/i)[1].toLowerCase()] || +pwt.match(/mills (\w+) cards/i)[1] || 20 }] }          // Jace Beleren
+          : /^target player mills (\w+) cards\.?$/i.test(pwt) ? { fx: [{ type: 'millTarget', n: NUM[pwt.match(/mills (\w+) cards/i)[1].toLowerCase()] || +pwt.match(/mills (\w+) cards/i)[1] || 20 }] }          // Jace Beleren
           : /^until your next turn, you may cast sorcery spells as though they had flash/i.test(pwt) ? { fx: [{ type: 'flashUntil', phrases: [['sorcery']] }] }
           : /^~ deals (\d+) damage to each non-[a-z]+ creature\.?$/i.test(pwt) ? { fx: [{ type: 'sweepDamage', n: +pwt.match(/deals (\d+)/i)[1], noExile: true, noFly: false }] }          // Chandra, Awakened Inferno (every creature: rules batch 38)
           : /^you may discard a card\. if you do, draw a card\.?$/i.test(pwt) ? { fx: [{ type: 'discardFor', n: 1, may: true, then: [{ type: 'draw', n: 1 }] }] }          // T-139: Nahiri, the Harbinger +2
@@ -4878,7 +4878,7 @@
         const r = parseEffectsWhole(body);          // T-139: partial when a sentence of the text gave no effect
         const otherCost = /sacrifice|discard|exile|pay|remove|return/i.test(m[1]);
         const cost = parseCost(m[1].replace(/\{T\}|\{Q\}/g, ''));
-        if (r.fx.length && !otherCost && r.fx.some(f => ['damage', 'drain', 'token', 'draw', 'counters', 'eachDraw', 'twoDraw', 'yardCastArtifact', 'mill', 'lookFilter', 'oppDiscard', 'millOpp', 'poison', 'oppHandExile', 'oppExileTop'].includes(f.type) || (['famGy', 'famDig'].includes(f.type) && !/^imprint\b/i.test(raw)) || ((f.type === 'pumpAll' || f.type === 'pumpOne') && (f.keywords || []).includes('lifelink')))) {          // lifelink grants (Vito, Heliod) are worth the mana for the life they bring
+        if (r.fx.length && !otherCost && r.fx.some(f => ['damage', 'drain', 'token', 'draw', 'counters', 'eachDraw', 'twoDraw', 'yardCastArtifact', 'mill', 'lookFilter', 'oppDiscard', 'millOpp', 'millTarget', 'poison', 'oppHandExile', 'oppExileTop'].includes(f.type) || (['famGy', 'famDig'].includes(f.type) && !/^imprint\b/i.test(raw)) || ((f.type === 'pumpAll' || f.type === 'pumpOne') && (f.keywords || []).includes('lifelink')))) {          // lifelink grants (Vito, Heliod) are worth the mana for the life they bring
           a.activated.push(Object.assign({ cost, tap: /\{T\}/.test(m[1]), fx: r.fx, text: raw }, only ? { only } : {}, lessPer ? { lessPer } : {}, cm)); rec.status = r.unread ? 'partial' : 'ok';
         } else rec.status = r.neutral ? 'neutral' : 'ignored';
         continue;
@@ -6349,6 +6349,20 @@
     eff.sort((a, b) => LAYER_ORDER.indexOf(a.layer) - LAYER_ORDER.indexOf(b.layer) || (a.ts || 0) - (b.ts || 0));          // the order CR 613 applies them in
     return { types: tys, subtypes: subs, supertypes: sup, colors: colorsOf(g, c).slice(), abilities: kw, power: pw, toughness: tg, controller: controllerOf(g, p), owner: p.owner || p.ctlBase || g, ts: p.ts || 0, effects: eff };
   }
+  // R4-09: the words of "for each <what> card(s) in your graveyard" read by type line: "creature card", "land cards", "instant and sorcery cards",
+  // "black creature card", "Zombie card", "permanent cards". (matchesFilter strips the bare word 'creature', so it counted none.)
+  function r409GyOk(card, what) {
+    let w = String(what || '').toLowerCase().replace(/\s+cards?$/, '').trim(); if (!w || w === 'card') return true;
+    const tl = String(card.type_line || '').toLowerCase().split('//')[0], cols = card.colors || [], CL = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+    return w.split(/\s*(?:,|\band\b|\bor\b)\s*/).filter(Boolean).some(part => {
+      let m = /^(white|blue|black|red|green|colorless)\s+(.+)$/.exec(part), c = null; if (m) { c = m[1]; part = m[2]; }
+      if (c && (c === 'colorless' ? cols.length : !cols.includes(CL[c]))) return false;
+      part = part.replace(/s$/, '');
+      if (part === 'permanent') return !/instant|sorcery/.test(tl);
+      if (part === 'nonland') return !/\bland\b/.test(tl);
+      return new RegExp('\\b' + part.replace(/[^a-z]/g, '') + 's?\\b').test(tl);
+    });
+  }
   function countFor(g, count, self) {
     if (!count) return 1;
     if (count.zone === 'xvalue') return g.xValue || 0;          // ENG-LOCK5: the X a cost chose (Secluded Starforge)
@@ -6369,7 +6383,7 @@
     if (count.zone === 'opp') return otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(p => count.what === 'permanent' ? true : count.what === 'creature' ? isCreaturePerm(p) : matchesFilter(p.card, count.what)).length, 0);
     if (count.zone === 'attacking') return g.battlefield.filter(p => p.attacking && (!count.other || p !== self) && matchesPerm(g, p, count.what)).length;
     if (/hand/.test(count.zone)) return g.hand.length;
-    if (/graveyard/.test(count.zone)) return g.graveyard.filter(i => matchesFilter(i.card, count.what)).length;
+    if (/graveyard/.test(count.zone)) return g.graveyard.filter(i => r409GyOk(i.card, count.what)).length;          // R4-09: 'for each creature card in your graveyard' (Lotleth Giant read 0)
     let w = count.what; let cw = null;
     { const cm = /^(white|blue|black|red|green|colorless)\s+(.+)$/i.exec(w || ''); if (cm) { cw = cm[1].toLowerCase(); w = cm[2]; } }          // WK-OS: "a green creature you control" (Regal Force): the colour is read from the card, not its type line
     if (/^nontoken creatures?$/.test(w)) return g.battlefield.filter(p => (!count.other || p !== self) && isCreaturePerm(p) && !p.token).length;          // WK-HN: Lena, Selfless Champion: the words 'nontoken creature' used to strip to an empty filter and count every land and token
@@ -10223,11 +10237,12 @@
           const dt = hasKw(g, c, 'deathtouch'); for (const x of [g].concat(otherPlayers(g))) { for (const q of x.battlefield) if (isCreaturePerm(q) && q !== c) { const k2 = shieldAbsorb(q, k); q.dmg = (q.dmg || 0) + k2; if (dt && k2) q.dt = true; } touch(x); }
           ev.push({ type: 'note', text: `${c.card.name} deals ${k} damage to each other creature and each opponent`, source }); damageOpp(g, k, ev, c); break; }
         case 'millEach': { const k = f.n || 1; applyEffects(g, [{ type: 'mill', n: k }], source, ev, subject); if (g.opp) millOpp(g, k, ev, source); break; }          // Syr Konrad: each player mills (you, then every opponent)
-        case 'millTarget': if (g.opp) { const k = f.half ? Math.floor(g.opp.library.length / 2) : n;
+        case 'millTarget': if (g.opp) { const k = f.half === true ? Math.floor(g.opp.library.length / 2) : n;
           if (g.opp === g) { if (k > 0) applyEffects(g, [{ type: 'mill', n: k }], source, ev, null); break; }          // FOLLOW-317: no opponent could be targeted (Hedron Crab): you mill
           if (f.who && k > 0 && g.ask && !g.dry) { const os = isPod(g) ? podAlive(g).filter(x => x !== g) : [g.opp], mo = os.map(o => ({ mode: 'opp', pl: o, text: (g.match && g.match.names && g.match.names[o.pid] || 'An opponent') + ' mills ' + k })).concat([{ mode: 'me', text: 'You mill ' + k }]), pk = decide(g, { kind: 'mode', what: 'millWho', options: mo, def: mo[0], source });          // Grinding Station: target player (any player)
             if (pk && pk.mode === 'me') { applyEffects(g, [{ type: 'mill', n: k }], source, ev, null); break; } if (pk && pk.pl) { const cs = pk.pl.library.splice(0, Math.min(k, 200)); pk.pl.graveyard.push(...cs); yardShuffle(pk.pl, ev); milledEvent(pk.pl, cs, ev); libYardEvent(pk.pl, cs, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}an opponent mills ${cs.length}`, source }); break; } }
-          if (k > 0) millOpp(g, Math.min(k, 200), ev, source); } break;          // Traumatize, Hedron Crab: an opponent's library (nothing against a goldfish)
+          if (k > 0 && g.opp.library && otherPlayers(g).includes(g.opp)) { const o = g.opp, cs = o.library.splice(0, Math.min(k, 200)); o.graveyard.push(...cs); yardShuffle(o, ev); milledEvent(o, cs, ev); libYardEvent(o, cs, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${(g.match && g.match.names && g.match.names[o.pid]) || 'an opponent'} mills ${cs.length}`, source }); break; }          // R4-09: "target player" is ONE player, the one chosen (a pod: not every opponent)
+          if (k > 0) millOpp(g, Math.min(k, 200), ev, source); } else if (f.half !== true) millOpp(g, Math.min(n, 200), ev, source); break;          // Traumatize, Hedron Crab: an opponent's library; R4-09: a goldfish (no linked opponent) counts the ghost library, as millOpp did (Brain Freeze, Ashiok)
         case 'dragonhawk': {          // T-145: exile the top X cards (X = your creatures with power 4 or greater), play them this turn; 2 damage to each opponent at the end step for each one not played
           const X = g.battlefield.filter(q => isCreaturePerm(q) && powerOf(g, q) >= 4).length; let k = 0;
           for (; k < X && g.library.length; k++) { const c = g.library.shift(); c.temp = g.turn; c.anyMana = false; c.dragonhawk = source || true; g.hand.push(c); }
@@ -17267,7 +17282,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'lookPut') v += f.look === 'X' ? 0.8 * (g.xValue || 2) : 2.5 * Math.min(f.take, 2);
       if (f.type === 'nameReveal') v += 1 + 0.2 * (n || 4);
       if (f.type === 'karnWish') v += g.exile.some(karnPick) ? 3 : 0;
-      if (f.type === 'millOpp') v += g.opp || g.oppLib != null ? 0.3 * (n || 1) : 0.05 * (n || 1);
+      if (f.type === 'millOpp' || (f.type === 'millTarget' && typeof f.half !== 'boolean')) v += g.opp || g.oppLib != null ? 0.3 * (n || 1) : 0.05 * (n || 1);
       if (f.type === 'breachMulti') v += 6;
       if (f.type === 'landSwap') { const sw = swapLand(g); v += sw ? landNow(g, sw) - 1 : -1; }
       if (f.type === 'sacAllOwn') v -= 3 * g.battlefield.filter(isCreaturePerm).length;
@@ -18885,6 +18900,16 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     return best;
   }
+  // R4-09: a loyalty ability that says "target player" / "target opponent" and is hostile (Jace Beleren -10, Ashiok -1) is done to ONE player: the autopilot's pick
+  // (the opponent it faces when legal), a seated person's choice in a pod; no opponent that can be targeted: "target player" is its controller. Same rule as fireNow.
+  function r409Tgt(g, text, fx, source, run) {
+    const t = String(text || ''), k = /\btarget opponent\b/i.test(t) ? 'opp' : /\btarget player\b/i.test(t) && fx.some(f => HOSTILE_FX.has(f.type)) ? 'player' : null;
+    if (!k || !g.opp || g._oppWas || !fx.some(f => HOSTILE_FX.has(f.type))) return run();
+    const os = oppTargets(g, source && source.card ? source : null);
+    if (!os.length) { if (k === 'opp' || g.protAll) return undefined; const o0 = g.opp; g._oppWas = o0; g.opp = g; try { return run(); } finally { g._oppWas = null; g.opp = o0; } }
+    const pk = g._oppPicked; g._oppPicked = false; const o = oppChoose(g, os, source); g._oppPicked = !!o;
+    try { if (o && o !== g.opp) { const o0 = g.opp; g._oppWas = o0; g.opp = o; try { return run(); } finally { g._oppWas = null; g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } } return run(); } finally { g._oppPicked = pk; }
+  }
   function activateLoyalty(g, p, ab, ev, pwPlus, active) {
     if (otherTurn(g, active)) { const k = turnKey(active); if (p.pwOther !== k) { p.pwOther = k; p.pwOtherN = 0; } p.pwOtherN++; }          // on another player's turn (Teferi, Master of Time)
     else { if (p.pwTurn !== g.turn) { p.pwTurn = g.turn; p.pwN = 0; } p.pwN++; }
@@ -18897,7 +18922,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry) { const lab = ab.x ? `−${pwX || 'X'}` : ab.cost > 0 ? '+' + ab.cost : ab.cost < 0 ? '−' + (-ab.cost) : '0', dbl = ab.cost > 0 && !ab.x && p.loyalty - loyBefore > ab.cost + (pwPlus ? 1 : 0) ? counterSources(g).dbl : [];
       explain(ev, 'pwCost', { perm: p, source: p, from: loyBefore, to: p.loyalty, by: dbl, byIids: dbl.length ? counterSources(g).ids : [], text: `${p.card.name.split(' // ')[0]} ${lab}: loyalty ${loyBefore} → ${p.loyalty}${dbl.length ? ` (${lab} doubled by ${dbl.join(' and ')})` : ''}` }); }          // T-151
     ev.push({ type: 'pw', perm: p, text: ab.text, cost: ab.cost, x: ab.x });
-    stackRun(g, p, String(ab.text || '').replace(/^[+−-]?(?:\d+|x|X):\s*/, ''), ev, e => { const xPrev = g.xValue; if (xPays) g.xValue = pwX; try { applyEffects(g, ab.fx, p, e, null); abilityCopy(g, ab.fx, p, e); } finally { if (xPays) g.xValue = xPrev; } }, ab.fx, xPays ? pwX : null);          // T-144: the loyalty cost is paid; the ability goes on the stack (CR 606.4), and the planeswalker can die to 0 loyalty while it waits
+    stackRun(g, p, String(ab.text || '').replace(/^[+−-]?(?:\d+|x|X):\s*/, ''), ev, e => { const xPrev = g.xValue; if (xPays) g.xValue = pwX; try { r409Tgt(g, ab.text, ab.fx, p, () => applyEffects(g, ab.fx, p, e, null)); abilityCopy(g, ab.fx, p, e); } finally { if (xPays) g.xValue = xPrev; } }, ab.fx, xPays ? pwX : null);          // T-144: the loyalty cost is paid; the ability goes on the stack (CR 606.4), and the planeswalker can die to 0 loyalty while it waits
     if (p.loyalty <= 0) {
       removePerm(g, p); g.graveyard.push(p.inst);
       for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('pwDies')) fire(g, t, q, ev, null);       // Carth the Lion
