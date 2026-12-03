@@ -647,6 +647,7 @@
     if (/loses life equal to the number of creature cards in your graveyard/i.test(text)) fx.push({ type: 'drain', n: 'GYCREATURES' });                              // Grist -5
     if ((m = text.match(/\bput an? ([a-z]+) creature card from your hand or graveyard onto the battlefield with a finality counter on it/i))) fx.push({ type: 'putTribe', tribe: m[1].toLowerCase() });          // rules batch 81: Kastral, the Windcrested
     if (/\bmanifest the top card of your library\b(?! and attach)/i.test(text)) fx.push({ type: 'manifest', from: 'top' });          // rules batch 78: Ugin's Mastery
+    if ((m = text.match(/^bolster (\d+)\.?(?: \(.*\))?$/i))) fx.push({ type: 'bolster', n: +m[1] });          // R4-04: Anafenza, Kin-Tree Spirit / Elite Scaleguard (choose the creature with the least toughness among yours)
     if (/\bmanifest a card from your hand\b/i.test(text)) fx.push({ type: 'manifest', from: 'hand' });          // rules batch 78: Scroll of Fate
     if ((m = text.match(/\bthen mill (a|one|two|three|\d+) cards?/i))) fx.push({ type: 'mill', n: num(m[1]), insect: /if an insect card was milled this way/i.test(text) });   // Grist +1
     if ((m = text.match(/\bscry (\d+)/i)) && !/sacrifice a creature: scry|shares a creature type/i.test(text)) fx.push({ type: 'scry', n: +m[1] });
@@ -1155,6 +1156,21 @@
     // Tidus, Yuna's Guardian: two targets in one trigger (any kind of counter), and Cheer (creatures with counters dealt combat damage: draw and proliferate, once each turn)
     if (/^at the beginning of combat on your turn, you may move a counter from target creature you control onto a second target creature you control\.?$/i.test(line)) { TRG(['combat'], [{ type: 'moveCounter2' }]); return true; }
     if (/^(?:cheer — )?whenever one or more creatures you control with counters on them deal combat damage to a player, you may draw a card and proliferate\. do this only once each turn\.?$/i.test(line)) { TRG(['combatDamage'], [{ type: 'mayDo', what: 'Draw and proliferate', why: 'draw a card and proliferate', then: [{ type: 'draw', n: 1 }, { type: 'proliferate' }] }], { who: 'one or more creatures you control', withCounters: true }); return true; }
+    if (/^when ~ enters, return up to x target creature cards from your graveyard to the battlefield, where x is the number of times ~ was kicked\.?$/i.test(line)) { TRG(['etb'], [{ type: 'reanimate', from: 'own', zombie: false, kicksN: true }]); return true; }          // R4-04: Marshal's Anthem
+    if (/^whenever a modified creature you control dies, manifest the top card of your library\.?$/i.test(line)) { a.leaveWatch = true; TRG(['permLeaves'], [{ type: 'manifest', from: 'top' }], { lw: { what: 'creature', any: false, dies: true, modified: true, self: true } }); return true; }          // R4-04: Guardian of the Forgotten (it counts itself)
+    if (/^creatures you control have "whenever one or more counters are put on (?:~|this creature) for the first time each turn, draw a card\."$/i.test(line)) { a.statics.danny = true; rec.status = 'ok'; return true; }          // R4-04: Danny Pink
+    if (/^whenever a modified creature you control attacks, double the number of each kind of counter on it\. then for each nontoken permanent attached to it, create a token that's a copy of that permanent attached to that creature\.?(?: \(.*\))?$/i.test(line)) { TRG(['attackAny'], [{ type: 'r404Arna' }], { modified: true }); return true; }          // R4-04: Arna Kennerud, Skycaptain
+    if (/^whenever one or more modified creatures you control attack, untap all modified creatures you control\. after this phase, there is an additional combat phase\. this ability triggers only once each turn\.?(?: \(.*\))?$/i.test(line)) { TRG(['attackAny'], [{ type: 'untapModified' }, { type: 'extraCombat' }], { once: true, modified: true }); return true; }          // R4-04: Akki Battle Squad
+    if (/^whenever ~ deals damage, put a \+1\/\+1 counter on it\.?$/i.test(line)) { a.r404Hid = a.r404Hid || 1; rec.status = 'ok'; return true; }          // R4-04: Hidetsugu Consumes All // Vessel of the All-Consuming (r404HidHit)
+    if (/^whenever ~ deals damage to a player, if it has dealt 10 or more damage to that player this turn, they lose the game\.?$/i.test(line)) { a.r404Hid = 2; rec.status = 'ok'; return true; }
+    if (/^whenever another creature you control leaves the battlefield, if it had one or more counters on it, you draw a card and you lose 1 life\.?$/i.test(line)) { a.leaveWatch = true; TRG(['permLeaves'], [{ type: 'draw', n: 1 }, { type: 'loseLife', n: 1 }], { lw: { what: 'creature', any: false, counters: true } }); return true; }          // R4-04: Nikara, Lair Scavenger
+    if (/^whenever a nontoken creature you control with a \+1\/\+1 counter on it dies, create a 1\/1 white spirit creature token with flying\.?$/i.test(line)) { const r = parseEffects('Create a 1/1 white Spirit creature token with flying.'); if (r.fx.length) { a.leaveWatch = true; TRG(['permLeaves'], r.fx, { lw: { what: 'creature', any: false, dies: true, nontoken: true, plus: true, self: true } }); return true; } }          // R4-04: Alharu, Solemn Ritualist (it counts itself)
+    if (/^whenever an artifact is put into a graveyard from the battlefield, put a \+1\/\+1 counter on ~ and a \+1\/\+1 counter on each golem you control\.?$/i.test(line)) { a.leaveWatch = true; TRG(['permLeaves'], [{ type: 'r404Golems' }], { lw: { what: 'permanent', any: true, dies: true, artifact: true } }); return true; }          // R4-04: Ich-Tekik, Salvage Splicer (any player's artifact)
+    // ---- R4-04: loyalty counters on entry (Oath of Gideon, Dakkon, Gatewatch Beacon), applied by r404Loyalty from enter()
+    if (/^each planeswalker you control enters with an additional loyalty counter on it\.?$/i.test(line)) { a.r404Oath = true; rec.status = 'ok'; return true; }          // Oath of Gideon
+    if (/^~ enters with a number of loyalty counters on (?:him|her|it|them) equal to the number of lands you control\.?$/i.test(line)) { a.r404Dakkon = true; rec.status = 'ok'; return true; }          // Dakkon, Shadow Slayer
+    if ((m = line.match(/^~ enters with (a|one|two|three|four|five|six) loyalty counters? on it\.?$/i))) { a.r404Beacon = F3N[m[1].toLowerCase()]; rec.status = 'ok'; return true; }          // Gatewatch Beacon
+    if (/^whenever a planeswalker you control enters, if ~ has loyalty counters on it, you may move a loyalty counter from ~ onto that planeswalker\.?$/i.test(line)) { a.r404BeaconMove = true; rec.status = 'ok'; return true; }
     return false;
   }
   // FAM-3 round 3 (runtime). fam3Cast: as a creature spell is cast, the triggers that set up "that creature enters with additional counters" (Torgal: your first
@@ -1187,6 +1203,75 @@
     if (cast && (inst._f3Tre > 0 || inst._f3Art > 0) && tableHas(g, 'f3ManaEnter')) for (const q of g.battlefield) { const me = q.card.a.f3ManaEnter; if (!me || q.phased || (me.other && q === perm)) continue; const k = me.src === 'treasure' ? inst._f3Tre : inst._f3Art; if (k > 0) addCounters(g, perm, '+1/+1', k, ev, q); }          // Kalain, Coin of Mastery
     if (cast && inst._f3CastCtr) { for (const mk of inst._f3CastCtr) { const k = mk.n === 'DOGWOLF' ? g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (matchesFilter(q.card, 'dog') || matchesFilter(q.card, 'wolf'))).length : mk.n; if (k > 0) addCounters(g, perm, '+1/+1', k, ev, mk.src); } inst._f3CastCtr = null; }          // Torgal, Communal Brewing
     if (tableHas(g, 'f3YardEnter')) for (const c of g.graveyard) { const ye = c.card.a.f3YardEnter; if (ye && c !== inst && matchesFilter(perm.card, ye.filter)) addCounters(g, perm, '+1/+1', 1, ev, null); }          // Dearly Departed (in your graveyard)
+  }
+  // ---- R4-04 (runtime): Arna Kennerud: a modified creature attacks: double each kind of counter on it (a normal "put" of that many more, so counter replacements apply), then a token copy of each
+  // nontoken permanent attached to it (Equipment, Auras), attached to that creature.
+  function r404Arna(g, p, source, ev) {
+    const was = [];
+    if ((p.counters || 0) > 0) was.push(['+1/+1', p.counters]); else if ((p.counters || 0) < 0) was.push(['-1/-1', -p.counters]);
+    for (const [k, v] of Object.entries(p.other || {})) if (v > 0) was.push([k, v]);
+    if (p.card.a.isPlaneswalker && (p.loyalty || 0) > 0) was.push(['loyalty', p.loyalty]);
+    for (const [k, v] of was) addCounters(g, p, k, v, ev, source);
+    for (const q of g.battlefield.filter(x => x.attachedTo === p.iid && !x.token && !x.phased && (x.card.a.isEquipment || x.card.a.isAura || x.bestowed))) {
+      if (g.battlefield.length >= 250) break;
+      const np = enterWithTriggers(g, { iid: g.nextIid++, card: q.card }, { token: true }, ev); np.token = true; np.attachedTo = p.iid; touch(g);
+      ev.push({ type: 'token', perm: np, inst: np.inst, source });
+    }
+    ev.push({ type: 'oracle', line: "Whenever a modified creature you control attacks, double the number of each kind of counter on it. Then for each nontoken permanent attached to it, create a token that's a copy of that permanent attached to that creature.", result: `${p.card.name}: ${was.length ? 'doubled ' + was.map(w => w[0]).join(', ') + ' counters' : 'no counters'}; ${g.battlefield.filter(x => x.attachedTo === p.iid && x.token).length} token copies attached`, applied: true, source });
+  }
+  // ---- R4-04 (runtime): Hidetsugu Consumes All // Vessel of the All-Consuming ("whenever ~ deals damage, put a +1/+1 counter on it"; "... to a player, if it has dealt 10 or more damage to that player
+  // this turn, they lose the game"). One call for each damage event: `any` = all the damage the source dealt at once (combat damage to blockers and the player together is one event), `plN` = the part
+  // that went to the player `pl`. The player's total is kept on the permanent for the turn.
+  function r404HidHit(g, p, any, plN, pl, ev) {
+    if (g.dry || !(any > 0) || !g.battlefield.includes(p) || !p.card.a.r404Hid) return;
+    addCounters(g, p, '+1/+1', 1, ev, p);
+    ev.push({ type: 'oracle', line: 'Whenever ~ deals damage, put a +1/+1 counter on it.', result: `${p.card.name} dealt ${any} damage: +1/+1 counter (${p.counters})`, applied: true, source: p });
+    if (!(plN > 0) || !pl) return;
+    const sq = turnSeq(g), key = pl.pid != null ? 'p' + pl.pid : 'opp', t = p.r404Dmg && p.r404Dmg.sq === sq ? p.r404Dmg : (p.r404Dmg = { sq, by: {} });
+    t.by[key] = (t.by[key] || 0) + plN;
+    ev.push({ type: 'oracle', line: 'Whenever ~ deals damage to a player, if it has dealt 10 or more damage to that player this turn, they lose the game.', result: `${t.by[key]} damage to that player this turn${t.by[key] >= 10 ? ': they lose the game' : ' (needs 10)'}`, applied: t.by[key] >= 10, source: p });
+    if (t.by[key] < 10) return;
+    if (isPod(g) && pl !== g) { if (!cantLose(pl) && !pl.dead) { g.winSrc = p.card.name; eliminate(pl, g, ev, 'effect'); } }          // a pod: only the player it damaged loses
+    else applyEffects(g, [{ type: 'win' }], p, ev, null);
+  }
+  function r404HidMarks(g, d, marks, ev, alive) {          // combat: the damage step's marks, after state-based actions (a Vessel that took lethal damage is gone before its trigger resolves)
+    const by = new Map();
+    for (const m of marks) if (m.n > 0 && m.from && m.game && m.from.card && m.from.card.a.r404Hid) { const e = by.get(m.from) || { game: m.game, any: 0, pl: 0 }; e.any += m.n; if (m.to === 'player') e.pl += m.n; by.set(m.from, e); }
+    for (const [from, e] of by) if (alive(e.game, from)) r404HidHit(e.game, from, e.any, e.pl, e.pl > 0 ? d : null, ev);
+  }
+  // R4-04: the extra tests a permLeaves trigger can carry about the permanent that left: it had a counter (Nikara), a +1/+1 counter (Alharu), is nontoken, is an artifact (Ich-Tekik)
+  const r404AnyCtr = p => (p.counters || 0) !== 0 || (p.other && Object.values(p.other).some(v => v > 0)) || (p.loyalty || 0) > 0;
+  const r404LwOk = (p, lw) => (!lw.counters || r404AnyCtr(p)) && (!lw.plus || (p.counters || 0) > 0) && (!lw.nontoken || !p.token) && (!lw.artifact || !!p.card.a.isArtifact);
+  // Ich-Tekik, Salvage Splicer: a +1/+1 counter on ~ and one on each Golem you control
+  function r404Golems(g, source, ev) {
+    if (!source || !g.battlefield.includes(source)) return; addCounters(g, source, '+1/+1', 1, ev, source);
+    for (const q of g.battlefield.slice()) if (isCreaturePerm(q) && !q.phased && /\bGolem\b/.test(q.card.type_line || '')) addCounters(g, q, '+1/+1', 1, ev, source);
+  }
+  // ---- R4-04 (runtime): Danny Pink: every creature you control draws you a card the first time counters (any kind) are put on it each turn.
+  function r404Danny(g, p, ev) {
+    if (!g.battlefield.some(q => q.card.a.statics.danny && !q.phased)) return;
+    const sq = turnSeq(g); if (p.r404Dt === sq) return; p.r404Dt = sq;
+    const n0 = g.hand.length; draw(g, 1, ev);
+    ev.push({ type: 'oracle', line: 'Creatures you control have "Whenever one or more counters are put on this creature for the first time each turn, draw a card."', result: `counters on ${p.card.name} for the first time this turn: ${g.hand.length > n0 ? 'drew a card' : 'no card to draw'}`, applied: true, source: p });
+  }
+  // ---- R4-04 (runtime): loyalty counters on entry. r404Loyalty is called from enter() once the permanent exists: Dakkon (one per land you control), Gatewatch Beacon
+  // (three loyalty counters on an artifact), Oath of Gideon (each planeswalker you control enters with one more). Counter doublers apply to each amount.
+  function r404Loyalty(g, perm) {
+    const a = perm.card.a, m = counterMult(g);
+    if (a.r404Dakkon) perm.loyalty = Math.floor(g.battlefield.filter(q => q.asLand && !q.phased).length * m);
+    if (a.r404Beacon) perm.loyalty = Math.floor(a.r404Beacon * m);
+    if (a.isPlaneswalker && tableHas(g, 'r404Oath')) { const k = g.battlefield.filter(q => q.card.a.r404Oath && !q.phased && q !== perm).length; if (k) perm.loyalty = (perm.loyalty || 0) + Math.floor(k * m); }
+  }
+  // Gatewatch Beacon: "whenever a planeswalker you control enters, if ~ has loyalty counters on it, you may move a loyalty counter from ~ onto that planeswalker." The autopilot always moves one.
+  function r404BeaconMove(g, perm, ev) {
+    for (const q of g.battlefield.slice()) {
+      if (!q.card.a.r404BeaconMove || q.phased || q === perm || (q.loyalty || 0) <= 0 || !g.battlefield.includes(perm)) continue;
+      let yes = true;
+      if (g.ask && !g.dry) yes = decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${q.card.name}: move a loyalty counter?`, text: `You may move a loyalty counter from ${q.card.name} onto ${perm.card.name}.`, yes: 'Move a counter', no: 'Keep it', source: q }) !== 'no';
+      if (!yes) continue;
+      q.loyalty--; addCounters(g, perm, 'loyalty', 1, ev, q, true);
+      ev.push({ type: 'oracle', line: 'Whenever a planeswalker you control enters, if ~ has loyalty counters on it, you may move a loyalty counter from ~ onto that planeswalker.', result: `moved a loyalty counter from ${q.card.name} (${q.loyalty} left) onto ${perm.card.name} (${perm.loyalty})`, applied: true, source: q });
+    }
   }
   // Murktide Regent's "an instant or sorcery card leaves your graveyard": trackYard's splice notes the cards and the Murktides out at that moment; counted here (the card must really have left)
   function f3YardDrain(g, ev) {
@@ -4346,6 +4431,7 @@
           : /^you may put an equipment card from your hand or graveyard onto the battlefield\.?$/i.test(pwt) ? { fx: [{ type: 'putEquipment' }] }          // T-139: Nahiri, the Lithomancer -2
           : /^each opponent loses 1 life\. you gain life equal to the life lost this way\.?$/i.test(pwt) ? { fx: [{ type: 'drain', n: 1 }, { type: 'gainLife', n: 1 }] }          // T-139: Ob Nixilis of the Black Oath +2
           : /^discard a card, then draw a card\. if a land card is discarded this way, draw an additional card\.?$/i.test(pwt) ? { fx: [{ type: 'windgraceLoot' }] }          // T-139: Lord Windgrace +2
+          : /^you may put an artifact card from your hand or graveyard onto the battlefield\.?$/i.test(pwt) ? { fx: [{ type: 'r404ArtYard' }] }          // R4-04: Dakkon, Shadow Slayer -6
           : /^return up to two target land cards from your graveyard to the battlefield\.?$/i.test(pwt) ? { fx: [{ type: 'yardLands', n: 2 }] }          // T-139: Lord Windgrace -3
           : /^sacrifice a creature\. when you do, ~ deals x damage to any target, where x is that creature's power\. if the sacrificed creature was a hamster, draw x cards\.?$/i.test(pwt) ? { fx: [{ type: 'minscSac' }] }          // T-139: Minsc & Boo -2
           : /^target creature you control gains deathtouch and lifelink until end of turn\. if it's a vampire, put a \+1\/\+1 counter on it\.?$/i.test(pwt) ? { fx: [{ type: 'sorinPlus' }] }          // T-139: Sorin, Imperious Bloodlord +1
@@ -7036,8 +7122,9 @@
     if (!g.dry && wasCreature && !p.token && p.inst && (dest == null || dest === 'graveyard') && (p.owner || g).graveyard.includes(p.inst)) creatureYard(p.owner || g, ev);          // ENG-DUNGEON: a creature card put into its owner's graveyard (Sefris of the Hidden Ways)
     if (!g.dry && p.token && wasCreature) for (const z of (tableHas(g, 'zurgo') ? g.battlefield.filter(q => q.card.a.zurgo) : [])) { if (p.attacking) { if (g.library.length) draw(g, 1, ev); } else damageOpp(g, 1, ev, z, false, true); }          // Zurgo Stormrender
     for (const t of p.card.a.triggers) if (t.kinds.includes('leave')) fire(g, t, p, ev, p, pw);
+    if (!g.dry && wasCreature && p.card.a.leaveWatch && (dest == null || dest === 'graveyard')) for (const t of p.card.a.triggers) if (t.kinds.includes('permLeaves') && t.lw && t.lw.self && (!t.lw.modified || isModified(g, p)) && r404LwOk(p, t.lw)) fire(g, t, p, ev, p);          // R4-04: "a modified creature you control dies" counts the dying creature itself (Guardian of the Forgotten)
     if (!g.dry && wasCreature && dest != null && dest !== 'graveyard' && tableHas(g, 'xpLeave')) g._xpLeave = true;          // Aang, Airbending Master: a creature left without dying (the counter comes once the leaving is settled, flushLeaves)
-    if (!g.dry && tableHas(g, 'leaveWatch')) for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'leaveWatch') ? x.battlefield.slice() : NONE)) { if (q === p || !q.card.a.leaveWatch || q.phased) continue; for (const t of q.card.a.triggers) if (t.kinds.includes('permLeaves') && (x === g || t.lw.any) && (t.lw.what === 'permanent' || wasCreature) && (!t.lw.token || p.token) && (!t.lw.modified || isModified(x, p)) && (!t.lw.dealtBy || (p.dmgFrom && p.dmgFrom.turn === turnSeq(x) && p.dmgFrom.ids.includes(q.iid))) && (!t.lw.dies || dest == null || dest === 'graveyard')) fire(x, t, q, ev, p); }          // FAM-3: "whenever another creature you control (any permanent) leaves the battlefield, put a +1/+1 counter on ~" (Flaming Fist Officer, Ninth Bridge Patrol, Super Shredder)
+    if (!g.dry && tableHas(g, 'leaveWatch')) for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'leaveWatch') ? x.battlefield.slice() : NONE)) { if (q === p || !q.card.a.leaveWatch || q.phased) continue; for (const t of q.card.a.triggers) if (t.kinds.includes('permLeaves') && (x === g || t.lw.any) && (t.lw.what === 'permanent' || wasCreature) && (!t.lw.token || p.token) && (!t.lw.modified || isModified(x, p)) && r404LwOk(p, t.lw) && (!t.lw.dealtBy || (p.dmgFrom && p.dmgFrom.turn === turnSeq(x) && p.dmgFrom.ids.includes(q.iid))) && (!t.lw.dies || dest == null || dest === 'graveyard')) fire(x, t, q, ev, p); }          // FAM-3: "whenever another creature you control (any permanent) leaves the battlefield, put a +1/+1 counter on ~" (Flaming Fist Officer, Ninth Bridge Patrol, Super Shredder)
     if (!g.dry && wasCreature && tableHas(g, 'aangLeave')) for (const q of g.battlefield) if (q !== p && q.card.a.aangLeave) for (const t of q.card.a.triggers) if (t.kinds.includes('creatureLeaves')) fire(g, t, q, ev, p);          // another creature you control leaves the battlefield (Aang, at the Crossroads)
     if (p.asLand && !p.token && dest !== 'exile' && dest !== 'hand' && dest !== 'library3' && dest !== 'library' && dest !== 'libraryBottom') landToYard(g, ev, true);
     if (p.ghostform && !p.token && p.inst && (dest === 'graveyard' || dest === 'exile' || !dest)) {                    // Kaya's ghostform: back to your hand, and a 1/1 flying Spirit
@@ -7431,6 +7518,7 @@
   // what follows counters being put on a permanent: the 'counters' event, All Will Be One, Animation Module, countersPut watchers (Shalai and Hallar)
   function countersPutAfter(g, p, kind, add, ev, source, inf) {
     ev.push({ type: 'counters', n: add, kind, perms: [p], source });
+    if (!g.dry && add > 0 && p && tableHas(g, 'statics.danny') && g._r404St !== p && g.battlefield.includes(p) && isCreaturePerm(p)) r404Danny(g, p, ev);          // R4-04: Danny Pink
     if (!g.dry && p && g.battlefield.includes(p) && tableHas(g, 'greatGoblin') && hasSubtype(p.card, ['goblin', 'orc', 'army'])) for (const q of g.battlefield.filter(x => x.card.a.greatGoblin && !x.phased)) { ev.push({ type: 'note', text: `${q.card.name}: counters on ${p.card.name}, 2 damage to the opponent`, source: q }); damageOpp(g, 2, ev, q); }          // The Great Goblin
     { const aw = bfInfo(g).awbo; if (aw && !g.dry && add > 0 && g.killTurn == null && (g.awboDepth || 0) < 30) { g.awboDepth = (g.awboDepth || 0) + 1; damageOpp(g, add, ev, aw); g.awboDepth--; } }          // All Will Be One
     if (kind === '+1/+1' && inf.modules && !g.dry && !g.inModule && (g.moduleTurn !== g.turn || (g.moduleN || 0) < 3)) for (const md of inf.modules) {          // Animation Module: pay {1} for a Servo (up to three a turn)
@@ -8346,6 +8434,7 @@
     perm.enteredSeq = turnSeq(g);          // the shared turn sequence (a match's turns, not only this player's): Neriv's "entered this turn"
     if (o.addType) { perm.card = Object.assign({}, inst.card, { type_line: /—/.test(inst.card.type_line || '') ? inst.card.type_line + ' ' + o.addType : (inst.card.type_line || '') + ' — ' + o.addType }); perm.cv = { over: perm.card, base: inst.card }; };          // Sorin, Vengeful Bloodlord: a Vampire in addition to its other types
     if (a.ralEnter && !g.dry) { const rn = g.isT === g.turn ? (g.isN || 0) : 0; if (rn > 0) { perm.loyalty = (perm.loyalty || 0) + rn; } }          // TC4 Ral, Leyline Prodigy: an additional loyalty counter for each instant and sorcery spell you've cast this turn
+    if (a.r404Dakkon || a.r404Beacon || (a.isPlaneswalker && tableHas(g, 'r404Oath'))) r404Loyalty(g, perm);          // R4-04: Dakkon, Gatewatch Beacon, Oath of Gideon
     if (a.tc2Jeska) { const k = Object.values(g.cmdrCasts || {}).reduce((t, x) => t + x, 0); perm.loyalty += Math.floor(k * counterMult(g)); }          // Jeska, Thrice Reborn: a loyalty counter for each time you've cast a commander from the command zone this game
     if (a.compleated && inst._phyPaid) { perm.loyalty = Math.max(0, perm.loyalty - inst._phyPaid); inst._phyPaid = 0; }          // Compleated: two fewer loyalty counters for each {P} paid with life (inst._phyPaid is the life paid)
     if (o.castPaid != null) perm.castPaid = o.castPaid;          // CT40: the mana spent to cast it (Jeleva's X); a permanent that was not cast has none (X = 0)
@@ -8477,7 +8566,8 @@
     const perm = enter(g, inst, o);
     if (inst.revealed) { if (ev) ev.push({ type: 'note', text: `${inst.card.name}: revealed ${inst.revealed.card.name} from hand, enters untapped`, source: perm }); inst.revealed = null; }          // Snarls and the Bosk land: the reveal is shown
     const a = inst.card.a;
-    if (a.isPlaneswalker) pwEnterExplain(g, perm, ev);          // T-151: its printed loyalty and what changed it
+    if (a.isPlaneswalker) pwEnterExplain(g, perm, ev);
+    if (a.isPlaneswalker && !g.dry && tableHas(g, 'r404BeaconMove')) r404BeaconMove(g, perm, ev);          // R4-04: Gatewatch Beacon          // T-151: its printed loyalty and what changed it
     if (!g.dry) { const yo = inst._yardOut, castYard = !!(inst.fbCast || inst.escaping || inst.retracing || inst.breaching); if (castYard) perm.castYard = true; else if (yo && yo.seq === ((g.match || g).seq || 0) && yo.act === (g.actSeq || 0)) perm.fromYard = true; }          // rules batch 82
     if (!g.dry && (layersOn(g) ? (a.starfield || a.marchMachines || a.statics.opal || a.statics.bello || ((tableHas(g, 'statics.opal') || tableHas(g, 'statics.bello')) && (a.isArtifact || a.isEnchantment) && tableSides(g).some(sd => sd.battlefield.some(q => q.card.a.statics.opal || q.card.a.statics.bello))) || (a.isArtifact && tableSides(g).some(sd => sd.battlefield.some(q => q.card.a.marchMachines))) || (a.isEnchantment && (tableHas(g, 'starfield') && g.battlefield.some(q => q.card.a.starfield)))) : (a.starfield || a.marchMachines || (a.isArtifact && g.battlefield.some(q => q.card.a.marchMachines)) || (a.isEnchantment && (tableHas(g, 'starfield') && g.battlefield.some(q => q.card.a.starfield)))))) starfieldSync(g);          // Starfield of Nyx (T-146 part B: Opalescence, Bello and every player's permanents when layers are on)
     if (!g.dry && perm.asLand && !o.tapped && /\bGate\b/.test(perm.card.type_line || '') && (tableHas(g, 'gondGate') && g.battlefield.some(q => q.card.a.gondGate))) perm.tapped = false;          // Gond Gate
@@ -8591,7 +8681,7 @@
     if (o.silent) return perm;
     if (a.saga && !g.dry) { perm.lore = 0; sagaAdvance(g, perm, ev); if (!g.battlefield.includes(perm)) return perm; }
     if (inst.offspringPaid && !g.dry) { inst.offspringPaid = false; const tc = Object.assign({}, inst.card, { power: '1', toughness: '1', a: Object.assign({}, inst.card.a, { power: 1, toughness: 1 }) }); const tk = enterWithTriggers(g, { iid: g.nextIid++, card: tc }, { token: true }, ev || []); tk.token = true; (ev || []).push({ type: 'note', text: `Offspring: a 1/1 token copy of ${inst.card.name}`, source: perm }); }
-    if (!(isCreaturePerm(perm) && torporOn(g)) && !normEtbOn(g)) { const em = etbMult(g, perm); a.triggers.forEach(t => { if ((t.kinds.includes('etb') || t.kinds.includes('etbStatic')) && !(t.untappedOnly && perm.tapped)) for (let k = 0; k < (t.kinds.includes('etb') ? em : 1); k++) fire(g, t, perm, ev, perm); }); }
+    if (!(isCreaturePerm(perm) && torporOn(g)) && !normEtbOn(g)) { const em = etbMult(g, perm); a.triggers.forEach(t => { if ((t.kinds.includes('etb') || t.kinds.includes('etbStatic')) && !(t.untappedOnly && perm.tapped)) for (let k = 0; k < (t.kinds.includes('etb') ? em : 1); k++) { const dn = t.kinds.includes('etbStatic') && !t.kinds.includes('etb') && tableHas(g, 'statics.danny'); if (dn) f3Hide(g, '_r404St', perm); try { fire(g, t, perm, ev, perm); } finally { if (dn) g._r404St = null; } } }); }          // R4-04: counters it enters with are not "put on" it (Danny Pink)
     fireEnterWatchers(g, perm, ev);
     if (a.fetchSpec && !o.noCrack) {
       const hm = pol(g, 'fetchHold');
@@ -9689,6 +9779,7 @@
     if (!g.dry && g.activeTurn !== false && g.speedTurn !== g.turn && (tableHas(g, 'engines') && g.battlefield.some(q => q.card.a.engines)) && (g.speed || 1) < 4) { g.speed = (g.speed || 1) + 1; g.speedTurn = g.turn; }          // speed
     if (!g.dry && !g._nivDraw) { const nv = (tableHas(g, 'nivDraw') ? g.battlefield.filter(q => q.card.a.nivDraw) : []).length; if (nv) { g._nivDraw = true; try { draw(g, n * nv, ev); ev.push({ type: 'note', text: `Niv-Mizzet, Visionary: ${n * nv} card${n * nv === 1 ? '' : 's'} for ${n} noncombat damage`, source: null }); } finally { g._nivDraw = false; } } }          // Niv-Mizzet, Visionary
     if (source && source.iid != null) enchDamage(g, source, n, ev);
+    if (source && source.card && source.card.a.r404Hid && !loss && g.killTurn == null) r404HidHit(g, source, n, n, g.opp || {}, ev);          // R4-04: a Vessel's noncombat damage to a player
   }
   // "Whenever an opponent loses life" (Exquisite Blood). Called for every kind of life loss: burn, drain, combat damage.
   function oppLostLife(g, n, ev) {
@@ -12399,6 +12490,22 @@
         } break;
         case 'costLife': { if (g.dry || lockRec) break; g.life -= f.n || 1; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid ${f.n || 1} life as the cost`, source }); checkDeath(g, ev); break; }          // CT47: "Pay 1 life" in an activation cost (Ring of the Lucii): paid as the ability is activated
         case 'mayDraw': { if (g.dry || !askUse(g, 'Draw', `${source ? source.card.name : 'Trigger'}: draw a card?`, source)) break; draw(g, 1, ev); break; }          // FAM-3: "you may draw a card" (Isperia): a seated person may decline, the autopilot always draws
+        case 'r404ArtYard': {          // R4-04: Dakkon -6: you may put an artifact card from your hand or graveyard onto the battlefield (the autopilot takes the most expensive one)
+          const cl = g.hand.concat(g.graveyard).filter(c => c.card.a.isArtifact && !c.card.commander && !entryBlocked(g, c.card, 'other')).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0));
+          let c = cl[0]; if (c && g.ask && !g.dry) c = decide(g, { kind: 'target', what: 'putPerm', options: cl, def: cl[0], optional: true, source }) || null;
+          if (!c) break; const z = g.hand.includes(c) ? g.hand : g.graveyard; z.splice(z.indexOf(c), 1);
+          enterWithTriggers(g, c, {}, ev); ev.push({ type: 'note', text: `${c.card.name} is put onto the battlefield from your ${z === g.hand ? 'hand' : 'graveyard'}`, source }); break;
+        }
+        case 'untapModified': { const at = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && q.tapped && isModified(g, q)); for (const q of at) q.tapped = false; if (at.length) { touch(g); ev.push({ type: 'note', text: `${at.map(q => q.card.name).join(', ')} untap${at.length === 1 ? 's' : ''}`, source }); } break; }          // R4-04: Akki Battle Squad
+        case 'r404Arna': { if (!subject || !g.battlefield.includes(subject)) break; r404Arna(g, subject, source, ev); break; }          // R4-04: Arna Kennerud
+        case 'bolster': {          // R4-04: bolster N: the creature with the least toughness among creatures you control gets N +1/+1 counters (a tie: the best one; a person picks among the tied ones)
+          const cs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased); if (!cs.length || !(f.n > 0)) break;
+          const lt = Math.min(...cs.map(q => toughnessOf(g, q))), pool = cs.filter(q => toughnessOf(g, q) === lt);
+          let t = pool.slice().sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0];
+          if (pool.length > 1 && g.ask && !g.dry) t = decide(g, { kind: 'target', what: 'bolster', options: pool, def: t, source }) || t;
+          addCounters(g, t, '+1/+1', f.n, ev, source); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}bolster ${f.n}: ${t.card.name} (toughness ${lt}) gets ${f.n} +1/+1 counter${f.n === 1 ? '' : 's'}`, source }); break;
+        }
+        case 'r404Golems': r404Golems(g, source, ev); break;          // R4-04: Ich-Tekik, Salvage Splicer
         case 'moveCounter2': { if (!g.dry && source && g.battlefield.includes(source)) f3MoveTwo(g, source, ev); break; }          // FAM-3 r3: Tidus, Yuna's Guardian
         case 'moveCounters': {          // FAM-3: move +1/+1 counters from the source onto another creature (the autopilot moves one at a time to the best creature; a person may decline, picks the target and how many)
           if (g.dry || !source || !g.battlefield.includes(source)) break;
@@ -13577,7 +13684,7 @@
         case 'reanimate': {
           if (f.maxMv === 'LESS') g._lessMv = subject && subject.card ? (subject.card.a.mv || 0) - 1 : -1;          // rules batch 65: lesser mana value than the creature that died (Jackdaw Savior)
           if (entryBlocked(g, { a: { isCreature: true } }, 'gy')) { ev.push({ type: 'note', text: 'Nothing returns: creature cards cannot enter the battlefield from a graveyard (Grafdigger\'s Cage, Containment Priest)', source }); break; }
-          const copied = !!(f.copyIfYard && g._spellInst && g._spellInst.castYardNow), k = (f.n || 1) * (copied ? 2 : 1);          // Sevinne's Reclamation cast with flashback: copied, the copy has a new target
+          const copied = !!(f.copyIfYard && g._spellInst && g._spellInst.castYardNow), k = (f.kicksN ? (g.lastCast && source && g.lastCast.iid === source.iid && g.lastCast.kicked ? Math.max(0, g.lastCast.kicks || 0) : 0) : (f.n || 1)) * (copied ? 2 : 1);          // R4-04: kicksN = "up to X creature cards, X = the times ~ was kicked" (Marshal's Anthem)          // Sevinne's Reclamation cast with flashback: copied, the copy has a new target
           if (copied) ev.push({ type: 'note', text: `${g._spellInst.card.name} was cast from a graveyard: you copy it and choose a new target for the copy`, source });
           let sacHeld = null;          // Victimize: the two targets are chosen before the sacrifice, so the creature sacrificed for it can not be one of them
           if (f.sacrifice) {
@@ -20398,7 +20505,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (t.nonOnly && !attackers.some(p => !matchesFilter(p.card, t.nonOnly))) continue;          // Anim Pakal: one or more NON-Gnome creatures
         if (t.tokenAtk && !attackers.some(p => p.token)) continue;          // rules batch 82: Neyali, Suns' Vanguard (one or more tokens attack)
         if (t.minTotalPower && attackers.reduce((sum, p) => sum + Math.max(0, powerOf(g, p)), 0) < t.minTotalPower) continue;          // rules batch 78: Ugin's Mastery (total power of the attackers)
-        for (let k = 0; k < atkM; k++) { if (t.once) { if (!t.filter || attackers.some(p => matchesFilter(p.card, t.filter))) fire(g, t, q, ev, null); } else attackers.forEach(p => { if (!(t.notSelf && p === q) && (!t.filter || matchesFilter(p.card, t.filter)) && !(t.notFilter && matchesFilter(p.card, t.notFilter)) && (!t.cmdr || p.card.commander) && !(t.maxPow != null && powerOf(g, p) > t.maxPow) && !(t.counterAtk && !(p.counters > 0))) fire(g, t, q, ev, p); }); }          // General Kreat: once, when one or more Goblins attack
+        for (let k = 0; k < atkM; k++) { if (t.once) { if ((!t.filter || attackers.some(p => matchesFilter(p.card, t.filter))) && (!t.modified || attackers.some(p => isModified(g, p)))) fire(g, t, q, ev, null); } else attackers.forEach(p => { if (!(t.notSelf && p === q) && (!t.modified || isModified(g, p)) && (!t.filter || matchesFilter(p.card, t.filter)) && !(t.notFilter && matchesFilter(p.card, t.notFilter)) && (!t.cmdr || p.card.commander) && !(t.maxPow != null && powerOf(g, p) > t.maxPow) && !(t.counterAtk && !(p.counters > 0))) fire(g, t, q, ev, p); }); }          // General Kreat: once, when one or more Goblins attack
       }
       settle(g, ev);          // attack triggers resolve before blockers and damage (tokens they make attacking join below)
       if (g._extraAtk && g._extraAtk.length) for (const r of g._extraAtk.splice(0)) if (g.battlefield.includes(r)) attackers.push(r);          // Kari Zev's Ragavan enters attacking
@@ -20437,6 +20544,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (hasKw(g, p, 'infect')) psn += pw; else dmg += pw;          // infect: poison counters instead of damage to the player's life
         psn += poisonOnHit(p, pw, steps, g);
         hitters.push(p);
+        if (!g.dry && p.card.a.r404Hid) r404HidHit(g, p, pw, pw, {}, ev);          // R4-04: Vessel of the All-Consuming against the goldfish's unseen opponent
         g.combatNames = Object.assign({}, g.combatNames, { [p.card.name]: true });          // "each opponent dealt combat damage this game by a creature named Gollum"
         if (p.card.commander) { const ck = isPod(g) ? p.iid + '>' + g.opp.pid : p.iid; g.cmdrDamage[ck] = (g.cmdrDamage[ck] || 0) + pw; }
       }
@@ -22107,6 +22215,7 @@ g.actSeq = (g.actSeq || 0) + 1;
           ev.push({ type: 'note', text: `${p.card.name} dies in combat`, source: p }); leavePerm(game, p, ev); }
         for (const [game, list] of [[g, attackers], [d, [...blocks.values()].flat()]]) for (const p of list) if (alive(game, p) && isCreaturePerm(p) && toughnessOf(game, p) <= 0) { ev.push({ type: 'note', text: `${p.card.name} dies (no counters left)`, source: p }); leavePerm(game, p, ev); }          // Polukranos
       }
+      if (!g.dry && tableHas(g, 'r404Hid')) r404HidMarks(g, d, marks, ev, alive);          // R4-04: Hidetsugu Consumes All // Vessel of the All-Consuming
       if (step === 'first' && steps.length > 1 && !g.dry) {          // CR 510.4, 704.3: the first-strike damage step ends before the regular one: lifelink gain, leave and "dies" triggers happen now
         flushLeaves(g, ev); flushLeaves(d, ev);
         if (llD > 0) { gainLife(d, llD, ev, null); llD = 0; }
@@ -23222,6 +23331,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!gg.dry && shieldHit(gg, q, ev, 'damage')) return;          // GAPS8: a shield counter takes the damage instead
     if (q.card.a.polukranos && (q.counters || 0) > 0) { q.counters = Math.max(0, q.counters - n); if (toughnessOf(gg, q) <= 0) { leavePerm(gg, q, ev); flushLeaves(gg, ev); } return; }
     if (n > 0 && !gg.dry) markDmg(gg, q, src);
+    if (n > 0 && src && src.card && src.card.a.r404Hid && sg) r404HidHit(sg, src, n, 0, null, ev);          // R4-04: a Vessel's noncombat damage to a creature (fight, bite)
     q.dmg = (q.dmg || 0) + n; if (q.animated && q.animated.loyaltyDmg) q.loyalty = Math.max(0, (q.loyalty || 0) - n); if (q.card.a.bodyKnow) draw(gg, n, ev); dealtDamageHooks(gg, q, n, ev); if (n === 1 && sg && sg !== gg && !sg.dry && sg.opp === gg) ghyrsonEcho(sg, src, q, ev);          // Ghyrson Starn          // Body of Knowledge, Stuffy Doll
     if (!defer) lethalCheck(gg, q, sg, src, ev);
   }
