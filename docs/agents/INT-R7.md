@@ -112,3 +112,4 @@ Not in parallel: 1 alone in combat0 and podSplit/podSeat (5 must not touch encor
 (e) Fingerprint by union worked again: the combined diff vs v328 was exactly pod 0/2/4/6, match 2, log 0/2/3/4/5, gf zimone, gf zul-ashur = union of R7-02, R7-03, R7-04, R7-08.
 (f) Live merged in four times during the round (v329-v332), all clean; v332 (TEACH-370) and R7-03 both edited counterMatches without a textual conflict: check a function by hand when two branches report edits to it.
 (g) Timing: roster 19:54Z; R7-10 reported 20:04Z; wave A reports 20:15-20:32Z; wave B R7-09 20:17-20:38Z, R7-03 20:32-20:59Z; all ten merged by 21:08Z.
+- GitHub on beb1190 (batch 7: all ten round-7 branches + v332): engine + 4 shards, plan, windows success 21:20Z.
