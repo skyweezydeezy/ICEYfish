@@ -110,9 +110,33 @@ T('Treasure Map', () => {
     const ok = one && three && drew; mark('Treasure Map', m, ok ? 'ok' : 'FAIL');
   }
 });
+// ============ 3. Meathook Massacre II: "Whenever a creature an opponent controls dies, they may pay 3 life. If they don't, return that card under your control with a finality counter on it." ============
+const killTheirs = (g, o, name) => { const q = o.battlefield.find(x => x.card.name === name), ev = []; G.leavePerm(o, q, ev); G.flushLeaves(o, ev); return ev; };
+T('Meathook Massacre II (their creature dies)', () => {
+  for (const m of ['auto', 'seat', 'pod']) {
+    // 1. they cannot pay (life 10): the card returns under my control with a finality counter, and it is exiled when it dies again
+    { const { g, os } = scene(m, 170 + MODES.indexOf(m)); put(g, 'Meathook Massacre II'); os[0].life = 10; if (m !== 'auto') os[0].ask = () => undefined;
+      killTheirs(g, os[0], 'Serra Angel'); const sa = g.battlefield.find(q => q.card.name === 'Serra Angel');
+      check(`Meathook II [${m}]: they decline (a person's default at 10 life) or cannot afford it: their Serra Angel returns under MY control with a finality counter`, sa && sa.other && sa.other.finality === 1 && !gy(os[0], 'Serra Angel') && os[0].life === 10, nm(g) + ' | ' + os[0].graveyard.map(i => i.card.name));
+      if (sa) { const ev = []; G.leavePerm(g, sa, ev); G.flushLeaves(g, ev); check(`Meathook II [${m}]: when it dies again it is exiled instead, in its owner's exile (finality)`, os[0].exile.some(i => i.card.name === 'Serra Angel') && !gy(g, 'Serra Angel') && !gy(os[0], 'Serra Angel'), 'exile ' + g.exile.map(i => i.card.name) + ' | my gy ' + g.graveyard.map(i => i.card.name) + ' | their gy ' + os[0].graveyard.map(i => i.card.name) + ' | their exile ' + os[0].exile.map(i => i.card.name)); } }
+    // 2. they pay 3 life: it stays in their graveyard
+    { const { g, os } = scene(m, 175 + MODES.indexOf(m)); put(g, 'Meathook Massacre II'); const qs = []; if (m !== 'auto') os[0].ask = (gg, d) => { qs.push({ d, q: D.question(gg, d) }); return undefined; };
+      killTheirs(g, os[0], 'Serra Angel');
+      check(`Meathook II [${m}]: at 40 life they pay 3 (the autopilot's and a person's default): Serra Angel stays in their graveyard, life 37`, os[0].life === 37 && gy(os[0], 'Serra Angel') && !has(g, 'Serra Angel'), nm(g) + ' life ' + os[0].life);
+      if (m !== 'auto') { check(`Meathook II [${m}]: the question goes to the player whose creature died, with legal options`, qs.length === 1 && legalQs(qs), qs.map(x => x.d.kind)); } }
+    // 3. a person declines at 40 life
+    if (m !== 'auto') { const { g, os } = scene(m, 180 + MODES.indexOf(m)); put(g, 'Meathook Massacre II'); os[0].ask = (gg, d) => (d.kind === 'protect' ? null : undefined); killTheirs(g, os[0], 'Serra Angel');
+      check(`Meathook II [${m}]: a person who will not pay loses the card: it is mine, with a finality counter, and their life is 40`, has(g, 'Serra Angel') && os[0].life === 40 && !gy(os[0], 'Serra Angel'), nm(g) + ' life ' + os[0].life); }
+    // 4. a token cannot return
+    { const { g, os } = scene(m, 185 + MODES.indexOf(m)); put(g, 'Meathook Massacre II'); os[0].life = 10; const tk = G.enterWithTriggers(os[0], { iid: os[0].nextIid++, card: by('Memnite') }, {}, []); tk.token = true; const ev = []; G.leavePerm(os[0], tk, ev); G.flushLeaves(os[0], ev);
+      check(`Meathook II [${m}]: a token that dies does not return`, !g.battlefield.some(q => q.card.name === 'Memnite'), nm(g)); }
+    mark('Meathook Massacre II (their creature)', m, 'ok');
+  }
+  mark('Meathook Massacre II (their creature)', 'practice', 'n/a (needs an opponent: labelled Mirror matches only)');
+});
 // Goldfish: the real Simulate path, 20 short games per card with the card x4 in the deck: nothing throws
 const OPTS = { turns: 12, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };
-for (const n of ['Sharpshooter Elf', 'Sunset Strikemaster', 'Arashi, the Sky Asunder', 'Treasure Map // Treasure Cove']) T(n + ' goldfish', () => {
+for (const n of ['Sharpshooter Elf', 'Sunset Strikemaster', 'Arashi, the Sky Asunder', 'Treasure Map // Treasure Cove', 'Meathook Massacre II']) T(n + ' goldfish', () => {
   const cards = [...new Set(['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Llanowar Elves', 'Memnite', 'Ornithopter', 'Sol Ring', 'Wall of Omens', n])].map(x => { const c = find(x); c.qty = /^(Plains|Island|Swamp|Mountain|Forest)$/.test(x) ? 8 : x === n ? 4 : 2; return c; });
   const d = G.buildDeck(cards, []); let threw = 0, seen = 0, err = '';
   for (let i = 0; i < 20; i++) { try { const g = G.simulate(d, OPTS, 900 + i); const c = d.unique.find(x => x.name === n); if (g.castTurn && g.castTurn[c.uid] != null) seen++; } catch (e) { threw++; err = String(e && e.stack || e).split('\n').slice(0, 3).join(' | '); } }
@@ -134,6 +158,18 @@ const remoteRun = r => T(r.n + ' remote', () => {
 });
 remoteRun({ n: 'Treasure Map // Treasure Cove', re: /landmark/ });
 for (const sp of FL.concat(FA)) remoteRun({ n: sp.n, pre: sp.pre, re: sp.re });
+// Meathook II, remote: the question goes to the seat whose creature died (seat 1), both devices end identical
+T('Meathook Massacre II remote', () => {
+  const dev = () => { const P = G.newPod([deck, deck], [O, O], 21, ['Alex', 'Sam'], 0, [0, 1]); P.games.forEach(g => { G.keepOpening(g, []); D.seat(g); }); D.turn.begin(P.games[0]); P.games.forEach(clear); const g = P.games[0], o = P.games[1]; lands(g); lands(o); foe(o); put(g, 'Meathook Massacre II'); return P; };
+  const A = dev(), B = dev(), sent = {}, asked = [];
+  const run = gs => { const o = gs[1]; const q = o.battlefield.find(x => x.card.name === 'Serra Angel'), ev = []; G.leavePerm(o, q, ev); G.flushLeaves(o, ev); return ev; };
+  const both = (games, choose) => { const answers = {}; for (;;) { const r = D.attemptSeats(games, [0, 1], run, answers); if (r.done) return r; const pick = choose(r.ask); (answers[r.ask.seat] = answers[r.ask.seat] || []).push({ sig: r.ask.sig, pick }); } };
+  both(A.games, q => { asked.push(q.seat + ':' + q.kind); const p = q.def && q.def.length ? q.def[0] : 'auto'; (sent[q.seat] = sent[q.seat] || []).push(p); return p; });
+  both(B.games, q => sent[q.seat].shift());
+  const same = D.dump(A.games) === D.dump(B.games);
+  check('Meathook Massacre II [remote]: the pay-3-life question goes to seat 1 (the owner of the creature that died) only, both devices identical', same && asked.length >= 1 && asked.every(a => /^1:/.test(a)), asked.join(' ') + ' same=' + same);
+  mark('Meathook Massacre II (their creature)', 'remote', same && asked.every(a => /^1:/.test(a)) ? 'ok' : 'FAIL');
+});
 console.log('matrix ' + JSON.stringify(matrix));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

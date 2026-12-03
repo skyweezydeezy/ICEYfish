@@ -1731,6 +1731,7 @@
         if (/^at the beginning of your end step, you may sacrifice three other nonland permanents\. if you do, return a creature card from your graveyard to the battlefield with a finality counter on it\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'sacThreeReturn' }], text: raw }); rec.status = 'ok'; continue; }          // Scavenger's Talent (level 3)
         if (/^whenever a creature you control dies, you may pay 3 life\. if you do, return that card under your control with a finality counter on it\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: 'a creature you control', perTurn: false, nontoken: true, fx: [{ type: 'returnDead', life: 3 }], text: raw }); rec.status = 'ok'; continue; }          // Meathook Massacre II
       }
+        if (/^whenever a creature an opponent controls dies, they may pay 3 life\. if they don't, return that card under your control with a finality counter on it\.?$/i.test(line)) { a.triggers.push({ kinds: ['oppDies'], fx: [{ type: 'returnDeadOpp', life: 3 }], text: raw }); rec.status = 'ok'; continue; }          // R4-01: Meathook Massacre II, the second line (the opponent chooses)
       // ---- rules batch 80: copying spells
       { let bm;
         if (/^whenever you cast a spell while ~ is attacking, copy that spell\. you may choose new targets for the copy\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], fx: [{ type: 'copyLast' }], cond: { kind: 'selfAttacking' }, text: raw }); rec.status = 'ok'; continue; }          // Fire Lord Azula
@@ -10197,6 +10198,14 @@
           if (g.ask && !askUse(g, `pay ${f.life} life: return ${i.card.name}`, source ? source.card.name : 'It', source, null)) break;
           g.life -= f.life; checkDeath(g, ev); g.graveyard.splice(g.graveyard.indexOf(i), 1); const np = enterWithTriggers(g, i, {}, ev); addCounters(g, np, 'finality', 1, ev, source, true);
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid ${f.life} life, ${i.card.name} returns with a finality counter`, source }); break; }
+        case 'returnDeadOpp': {          // R4-01 Meathook Massacre II: the player whose creature died may pay 3 life; if they don't, the card returns under the Massacre's controller with a finality counter
+          const d = g.opp, i = subject && subject.inst; if (!d || !i || subject.token || !d.graveyard.includes(i) || i.card.commander) break;
+          const auto = d.life > f.life + 10 && reanimateValue(g, i) >= 4;          // the autopilot pays only when it can afford it and the card would be worth taking
+          let pay = auto; const what = `pay ${f.life} life: ${i.card.name} stays in your graveyard`;
+          if (d.ask && !g.dry) pay = decide(d, { kind: 'protect', options: [what], def: auto ? what : null, optional: true, why: `${source ? source.card.name : 'It'}: pay ${f.life} life, or ${i.card.name} returns under their control with a finality counter`, source: source || null }) != null;
+          if (pay) { d.life -= f.life; checkDeath(d, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${plName(g, d)} pays ${f.life} life: ${i.card.name} stays in their graveyard`, source }); break; }
+          d.graveyard.splice(d.graveyard.indexOf(i), 1); const np = enterWithTriggers(g, i, {}, ev); if (np) { np.owner = d; np.stolen = true; addCounters(g, np, 'finality', 1, ev, source, true); }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${i.card.name} returns under your control with a finality counter`, source }); break; }
         case 'sacThreeReturn': {          // rules batch 81: Scavenger's Talent: sacrifice three other nonland permanents (tokens and cheap ones first) to return the best creature card with a finality counter
           const fod = g.battlefield.filter(q => q !== source && !q.asLand && !q.card.commander && !q.phased).sort((x, y) => (x.token ? 0 : 1) - (y.token ? 0 : 1) || (isCreaturePerm(x) ? creatureValue(g, x) : (x.card.a.mv || 0) * 2) - (isCreaturePerm(y) ? creatureValue(g, y) : (y.card.a.mv || 0) * 2)).slice(0, 3);
           const best = g.graveyard.filter(i => i.card.a.isCreature && !i.card.commander).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0];
