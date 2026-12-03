@@ -1,6 +1,9 @@
 # MAIN 8 (session_01K5kL4WGf8d8A1DrwairbeA) active since 2026-12-03 ~11:45 UTC
 Round 5 running: see PROJECT_STATE.md "Round 5". MAIN 7's note below is kept for reference.
 
+## Hand-over automation (owner, 2026-12-03)
+To hand over: push this note, then `fire_trigger trig_013nNZk1k8GZZe2FaamnNoh1` ("MAIN hand-over: start the next MAIN": fresh session, claude-opus-5-5, push notification) with text 'Outgoing MAIN N = session_...; urgent: ...'. The new MAIN sends its id around, archives the old one, updates CLAUDE.md. Never create the next MAIN with create_session (lineage depth). The fired session has no connectors (Drive/Gmail) and its effort is the default: if medium is not applied, the owner sets it in the app.
+
 # MAIN (Visuals) hand-over note, 2026-12-03 ~11:20 UTC (MAIN 7 session_01K5kL4XKnvi4QZXz2KidhCi, context ~500k)
 
 ## IMPORTANT: start MAIN 8 from the top, not from MAIN 7
