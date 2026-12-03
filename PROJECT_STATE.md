@@ -551,3 +551,13 @@ archiving the closed sessions; disabling the two stale scheduled tasks; installi
 
 ## v315 live (2026-12-03, MAIN 6) — verified
 Wave A merged via PR #347 (probe-all, pod-target, deckverify 0-3; INT-A, docs/agents/INT-A.md). Version 315 deployed (Pages run success). Fingerprint after: 75188ae0b60cef44741be442c2c3ae30 (was 89957c7f). Engine/windows checks green; sweep bad 0; fastest-duel 10/10. Owner rule: no full fastest.json regeneration until the owner says so. Visuals session id is now MAIN 6 (session_01K5kL4ZxysNCqhVJunHWqUB). Next: wave B (fam-1..4) from the new live branch via one integration session.
+
+## Owner rules 2026-12-03 (verified: owner in MAIN 6 conversation)
+- Every session runs Opus (claude-opus-5-5), effort medium (owner: "Run sessions using opus medium"). Replaces the Sonnet default in CLAUDE.md "Models"; CLAUDE.md gets the same line in the next bundle (v316).
+- MAIN always runs at effort medium (owner: "Main should always be medium"); MAIN 6 now on claude-opus-5-5.
+- Owner allows sessions to be started as needed, up to 10 deep ("Run everything with permissions 10 sessions deep if needed").
+## Active 2026-12-03 ~04:50 UTC
+- INT-B session_01K5kL4VK4TnEUtJckzV4oip (Opus medium): wave B fam-1..4 -> claude/merge-v316. Active.
+- CT60 session_01K5kL4XVeWTvHfaVzDhvQg3 (Opus medium): Teach #348 Emeritus of Truce, #349 Kopala -> claude/teach-ct60. Active, goes first.
+- DECK-CT session_01K5kL4YP5taMv8y2pvEseh5 (Opus medium): import Cheap Thrills [B4] (Kinnan) with bracket check -> claude/deck-cheap-thrills. Active.
+- Archived 2026-12-03: INT-A, MAIN 5, REVIEW325, ENG-TARGET, UI-PILES, owner's iOS chats (3), first Sonnet CT60/DECK-CT copies (nothing pushed).
