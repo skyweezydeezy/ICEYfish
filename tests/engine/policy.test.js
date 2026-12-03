@@ -1,4 +1,4 @@
-// Policies and learning by trial and error: holding fetch lands, and comparePolicies (the engine behind the Policy lab).
+// Policies: holding fetch lands, the learnable choices (necroGoal, sacMode, holdCounters, attackCaution, keepLands). comparePolicies is in policy-b.test.js, the whole-game runs in policy-c.test.js (split to keep each file short).
 const fs = require('fs'), path = require('path');
 const G = require('../../goldfish/static/sim.js');
 const load = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', f), 'utf8'));
@@ -65,21 +65,6 @@ check('a fetch land with nothing to fetch is still not played, whatever the poli
 const mA = G.playMatch(deck, deck, Object.assign({}, O, { policy: { fetchHold: 'untilEnd' } }), 5, true, null, Object.assign({}, O, { policy: { fetchHold: 'never' } }));
 check('in a match each seat keeps its own policy', G.pol(mA.gA, 'fetchHold') === 'untilEnd' && G.pol(mA.gB, 'fetchHold') === 'never');
 
-// ---- trial and error
-const cands = [{ name: 'Crack at once', policy: { fetchHold: 'never' } }, { name: 'Hold when a shuffle helps', policy: { fetchHold: 'whenShuffleHelps' } }, { name: 'Hold until needed', policy: { fetchHold: 'untilNeeded' } }, { name: 'Hold until end of turn', policy: { fetchHold: 'untilEnd' } }];
-const base = Object.assign({}, O, { turns: 10 });
-const c1 = G.comparePolicies(SB.cards, SB.tokens, base, cands, 120, 11, 'goldfish'), c2 = G.comparePolicies(SB.cards, SB.tokens, base, cands, 120, 11, 'goldfish');
-check('comparePolicies: four rows, the baseline has no difference to itself, and no game errors', c1.rows.length === 4 && c1.rows[0].diff === 0 && c1.rows[0].z === 0 && c1.errors === 0);
-check('...it is deterministic for a given seed', JSON.stringify(c1.rows.map(x => x.mean)) === JSON.stringify(c2.rows.map(x => x.mean)));
-check('...scores are between 0 and 1 and the standard errors are positive', c1.rows.every(x => x.mean >= 0 && x.mean <= 1 && x.se > 0), c1.rows.map(x => x.mean.toFixed(3) + '±' + x.se.toFixed(3)).join(' | '));
-const same = G.comparePolicies(SB.cards, SB.tokens, base, [cands[0], { name: 'Same again', policy: { fetchHold: 'never' } }], 80, 5, 'goldfish');
-check('two identical policies are never reported as different (z = 0, the baseline stays)', same.rows[1].diff === 0 && same.best === 0);
-const mir = G.comparePolicies(SB.cards, SB.tokens, base, cands.slice(0, 2), 60, 7, 'mirror', V.cards, V.tokens);
-check('mirror mode against another deck works (scores 0, 0.5 or 1 per match)', mir.errors === 0 && mir.rows[0].mean >= 0 && mir.rows[0].mean <= 1, mir.rows.map(x => x.mean.toFixed(2)).join(' | '));
-// a policy that is clearly worse should be reported as not better: compare "never" against an absurd one (no lands cracked until end of turn with a goldfish is still ok) - here just check best never points at a worse row
-check('"best" is only ever a row that beat the baseline significantly', c1.best === 0 || (c1.rows[c1.best].z > 1.64 && c1.rows[c1.best].diff > 0));
-console.log('goldfish fetch timing, 120 games each:', c1.rows.map(x => `${x.name}: ${x.mean.toFixed(3)}±${x.se.toFixed(3)} (z ${x.z.toFixed(1)})`).join(' | '));
-
 // ---- more learnable choices
 const syn = (name, type, cost, oracle, pw, th, extra) => { const c = Object.assign({ name, layout: 'normal', mana_cost: cost, cmc: (cost.match(/\{/g) || []).length, type_line: type, oracle_text: oracle, front_oracle: oracle, power: pw == null ? null : String(pw), toughness: th == null ? null : String(th), colors: [], color_identity: [], keywords: [], faces: [], produced_mana: /^Land/.test(type) ? ['W', 'U', 'B', 'R', 'G'] : [], images: [], remote_images: [], uid: 'syn-' + name }, extra || {}); c.a = G.analyze(c, ['W', 'B']); return c; };
 const duel = (polA, polB) => { const a = G.newGame(deck, Object.assign({}, O, { policy: polA }), 1), b = G.newGame(deck, Object.assign({}, O, { policy: polB }), 2); G.linkMatch(a, b); for (const x of [a, b]) { x.turn = 6; x.command = []; x.hand = []; x.library = x.library.slice(0, 40); } return { a, b }; };
@@ -119,8 +104,4 @@ let mullD = 0, mullT = 0; const NK = 300;
 for (let i = 0; i < NK; i++) { const gd = G.newGame(deck, Object.assign({}, O, { policy: {} }), 40 + i), gt = G.newGame(deck, Object.assign({}, O, { policy: { keepLands: '3-4' } }), 40 + i); G.mulligan(gd); G.mulligan(gt); mullD += gd.mulligans; mullT += gt.mulligans; }
 check('keepLands = 3-4 keeps fewer opening hands than the default 2-5 (more mulligans)', mullT > mullD, `${mullD} vs ${mullT} mulligans in ${NK} hands`);
 
-// ---- whole games with each policy
-for (const pc of ['untilNeeded', 'untilEnd', 'whenShuffleHelps']) { let thr = 0; for (let i = 0; i < 150; i++) { try { G.simulate(deck, Object.assign({}, O, { policy: { fetchHold: pc } }), 600 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } } check(`150 full games with fetchHold = ${pc}: no errors`, thr === 0, thr); }
-let thr2 = 0; for (let i = 0; i < 100; i++) { try { G.playMatch(deck, deck, Object.assign({}, O, { policy: { fetchHold: 'untilNeeded' } }), 900 + i, i % 2 === 0); } catch (e) { thr2++; } }
-check('100 mirror matches with held fetch lands: no errors', thr2 === 0, thr2);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

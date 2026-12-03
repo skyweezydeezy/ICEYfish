@@ -221,8 +221,9 @@
   // goal: { kind: 'kill', earlier: 2 } (turns earlier than the median now) | { kind: 'kill', bracket: 4 } | { kind: 'kill', turn, share }
   //       | { kind: 'lands', turn: 4, share: 0.8 }
   // cfg: { n (games per change), rounds (steps), seed, fullTurns (length of the before/after games) }
+//      tests only (wiring mode, the app never sets these): test: true lowers the floors (n 40 -> minN, fullTurns 10 -> 3); poolOnly: true returns the offered pool without playing
   function* tuneGen(G, P, input, opts, goal, cfg, onProgress, env) {
-    const n = Math.max(40, cfg.n || 400), rounds = Math.max(1, cfg.rounds || 3), seed = cfg.seed >>> 0, fresh = (seed ^ 0x2f6b1c3d) >>> 0;
+    const lo = cfg.test ? (cfg.minN || 12) : 40, n = Math.max(lo, cfg.n || 400), rounds = Math.max(1, cfg.rounds || 3), seed = cfg.seed >>> 0, fresh = (seed ^ 0x2f6b1c3d) >>> 0;
     const policy0 = Object.assign({}, opts.policy || {});
     const isCmdr = input.cards.some(c => c.commander);
     let state = { cards: clone(input.cards), tokens: input.tokens || [], policy: policy0, tried: new Set(), changes: [], policyChanges: {} };
@@ -236,8 +237,9 @@
       let lvl = 'none'; try { lvl = G.buildDeck([Object.assign({ qty: 1 }, card)], []).unique[0].a.coverageLevel; } catch (e) { /* unreadable */ }
       if (lvl === 'ok') pool.push({ card, roles: new Set(['combo']) });
     }
+    if (cfg.poolOnly) return { poolSize: pool.length, pool: pool.map(p => p.card.name) };          // wiring mode only (tests): which pieces are offered, no games
     const finalN = Math.max(n, cfg.finalN || 0);
-    const fullTurns = Math.max(10, Math.min(20, cfg.fullTurns || 14));
+    const fullTurns = Math.max(cfg.test ? 3 : 10, Math.min(20, cfg.fullTurns || 14));
     // progress: the measure (n), each step's screen and check, the before/after on fresh shuffles (2n)
     let done = 0, total = n * (3 + rounds * 12);
     const tick = (k) => { const was = done; done += k || 1; if (onProgress && Math.floor(done / 20) !== Math.floor(was / 20)) onProgress(Math.min(0.99, done / total)); }; env.tick = tick;
@@ -314,7 +316,7 @@
   const turnTxt = m => m.median ? 'turn ' + m.median : 'after turn ' + (m.byTurn.length);
   const pctTxt = x => Math.round(100 * (x || 0)) + '%';
   function* nextBracketGen(G, P, input, opts, cfg, onProgress, env) {
-    const n = Math.max(40, cfg.n || 400), seed = cfg.seed >>> 0, fullTurns = Math.max(10, Math.min(20, cfg.fullTurns || 10));          // 10 turns tell every bracket (B1 is a median after turn 8) and keep the games short
+    const n = Math.max(cfg.test ? (cfg.minN || 12) : 40, cfg.n || 400), seed = cfg.seed >>> 0, fullTurns = Math.max(cfg.test ? 3 : 10, Math.min(20, cfg.fullTurns || 10));          // 10 turns tell every bracket (B1 is a median after turn 8) and keep the games short
     const dk = G.buildDeck(input.cards, input.tokens || [], (opts.policy || {}).tribe);
     const now = (yield [{ t: 'measure', deck: dk, cards: input.cards, tokens: input.tokens || [], tribe: dk.tribe, opts: Object.assign({}, opts, { policy: opts.policy || {} }), turns: fullTurns, n, seed, quiet: true }])[0];
     const cur = now.bracket || BASE_BRACKET, target = cfg.bracket || cur + 1;
