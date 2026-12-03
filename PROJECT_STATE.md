@@ -715,3 +715,8 @@ claude/blink-b @ cff53e8: 22 exile-until-leaves cards audited; Fiend Hunter/Host
 ## Owner decisions 2026-12-03 ~19:00 UTC (verified: owner in MAIN 8 conversation)
 - Fastest wins: "Keep it as is." Built-in decks keep the shipped decks/fastest.json; fastest-duel replays it on CI; sessions re-run only broken decks with --only=.
 - Font Awesome: deferred by the owner ("I'll address font awesome after I set up an account"). Proposal on record: self-host 20-30 Font Awesome Free SVGs in place of emoji glyphs (no API, offline-safe); not assigned.
+
+## v327 live (2026-12-03 ~19:30 UTC, MAIN 8) — verified
+PR #366 merged fc490e9a, deploy success, "Version 327" b880d66a. Blink audit (owner priority #2) done: BLINK-A (claude/blink-a @ aee44a2: blink core blinkExile/blinkBack/blinkLeave via leavePerm, new object, owner control; Displacer, Eerie Interlude, Oath, Ephemerate rebound, Closet, Yorion, Soulherder, Touch the Spirit Realm, Flickerform, Deadeye, Brago, Worldgorger) + BLINK-B (fa96c42: exile-until-leaves across every opponent, i.homeP, a.untilOne, threat counts held cards). Full matrices; tests blink-a 237, blink-a2 84, blink-b 354. CI engine success on 02cbc113; sweep bad 0. Fingerprint: gf loyalty-program, pod 2, pod 4 moved. Both archived (BLINK-A cost $9.83, BLINK-B $2.96).
+Remaining (not assigned): Worldgorger + Animate Dead loop; Lae'zel's Acrobatics smoke only; cards not in set data (Journey to Nowhere, Detention Sphere, Brutal Cathar, Portable Hole, Ixalan's Binding, Sealed Fate, Deputy of Detention, Glass Casket, Parallax Wave).
+Priorities now: #1 Teach (none open), round 6 (INT-R6), GUIDE-0, SPLIT-A/B.
