@@ -561,3 +561,4 @@ Wave A merged via PR #347 (probe-all, pod-target, deckverify 0-3; INT-A, docs/ag
 - CT60 session_01K5kL4XVeWTvHfaVzDhvQg3 (Opus medium): Teach #348 Emeritus of Truce, #349 Kopala -> claude/teach-ct60. Active, goes first.
 - DECK-CT session_01K5kL4YP5taMv8y2pvEseh5 (Opus medium): import Cheap Thrills [B4] (Kinnan) with bracket check -> claude/deck-cheap-thrills. Active.
 - Archived 2026-12-03: INT-A, MAIN 5, REVIEW325, ENG-TARGET, UI-PILES, owner's iOS chats (3), first Sonnet CT60/DECK-CT copies (nothing pushed).
+- Always merge when green (owner, 2026-12-03: "Always merge when green"): MAIN merges every bundle, the card-interaction waves and Teach work included, as soon as the combined tests and GitHub checks are green, without asking first; it still sends the merge-start and live PushNotifications and confirms the version after. Replaces "ask the owner before putting wave A/B live". CLAUDE.md "Ask first" gets this in v316.
