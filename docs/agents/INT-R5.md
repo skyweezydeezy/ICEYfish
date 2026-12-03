@@ -29,7 +29,7 @@ Wave A from MAIN 8, 11:48Z; restarted 12:16-12:18Z with new ids (the first nine 
 | R5-08 | session_01K5kL4ZU456cdWAxTNcYE58 | claude/r5-08-dice | dice and library | Complete 12:26Z, merged |
 | R5-09 | session_01K5kL4WPuTBmGbXzCGyzo9B | claude/r5-09-modal | modal/Spree/Escalate/pawprint | Partial 12:26Z, merged |
 | R5-10 | session_01K5kL4XZNjiu2AyfQXhYw21 | claude/r5-10-tokens | token creation gaps | Partial 12:23Z, merged |
-| R5-04b | session_01K5kL4VfFtqd8siFUDz3PSe | claude/r5-04b-seatedatk (from 471bb07a) | seated attack assignment (g.podAssign) | active (wave B) |
+| R5-04b | session_01K5kL4VfFtqd8siFUDz3PSe | claude/r5-04b-seatedatk (from 471bb07a) | seated attack assignment (g.podAssign) | Complete 12:41Z; r4-01 fix 12:47Z (64ced07); merged |
 | R5-02 | session_01K5kL4XryePuEKRZQ2ygRA5 | claude/r5-02-adventure (from ff43d81a) | Adventure / cast from exile; also versus.js graveyard-land menu (G.playYardLand) | active (wave B) |
 Wave B: when R5-01 reports, send MAIN one line (branch + commit) -> R5-02 (Adventure / cast from exile) from it; same for R5-04a -> R5-04b (seated attack assignment). R5-01 Partial -> its rest is a wave-B session too.
 Probe check of the round-4 recommendation card lists (Serra Paragon ... Gorion, 27 names): none passes on live yet, so no session was told to drop a card.
@@ -49,6 +49,7 @@ Probe check of the round-4 recommendation card lists (Serra Paragon ... Gorion, 
 | claude/r5-06-prevent (Partial: Comeuppance planeswalker half; list in report) | df636643 | r5-06 65/65 | clean after 04a; exports hurtCreature in api |
 | claude/r5-01-perms | ff43d81a | r5-01 89/89 (reported) | clean; renames yardCastable/topCastSrc to *0 + wrappers; one app.js line |
 | claude/r5-05-stack | 153c76af | r5-05 47/47 (reported) | clean; tryCounter wraps tryCounter1; decide.js facePlayer option |
+| claude/r5-04b-seatedatk (incl. r4-01 Siegebreaker test update) | 64ced07c | r5-04b 10/10, r5-04a 14/14 | clean; fingerprint 2ff6e48a -> 6af4a35a (= reported: declare-event log wording only); fixes decisions.test.js red from 04a |
 
 ## Test status
 Base (8c0bc26f + bundle item): fastest-duel 1 file pass, every-default-sweep bad 0, fingerprint a9087874bd3ac628b3da104e96ca17f0 (= expected).
@@ -58,10 +59,11 @@ Batch 1 (+R5-03), 12:25Z: r5-03 pass, fastest-duel 10/10, sweep bad 0, fingerpri
 Batch 2 (+R5-10, 07, 08, 09), 12:30Z: r5-03 54, r5-07 28, r5-08 60, r5-09 27, r5-10 37, fastest-duel 10; neighbours modes-a 75, modes-b 156, modes-c 128, modes309 29, stack-model 16, named-tokens 10, token-copies 5, loaded-dice 26, tokens 43: all pass. Sweep bad 0. Fingerprint a9087874 (unchanged, as all four reported).
 Matrix gaps kept for MAIN (multi-mode proven, not sent back): Galestrike Pod/Remote not tested; Seasons Remote partial (seat only), Pod partial; Plundering Barbarian seated/Pod not tested (it was already working on live).
 Batch 3 (+R5-03 fix, R5-04a, R5-06), 12:36Z: r5-03 94, r5-04a 14, r5-06 65, r5-07 28, r5-08 60, r5-09 27, r5-10 37, r4-04 149, r4-05 21, r4-07 60, fastest-duel 10, attach-double-combat 4, eng-combat2 42, full-support-combat 43, loyalty-cost 5, loyalty-menu 16, loyalty-program 66, planeswalker-extras 39, pod-rehearsal 11, pod-target 43, pod 23, t144-loyalty 6, timing-combat-phases 2: 23 files, 0 failed. Sweep bad 0. Fingerprint 2ff6e48a3c7e0dc6188b742ee3054334 = R5-04a's reported hash (R5-06 leaves it unchanged, as reported).
-Batch 4 (+R5-01, R5-05; all wave A in), 12:38Z: full local engine suite + sweep + fingerprint running.
+Batch 4 (+R5-01, R5-05; all wave A in), 12:38-12:55Z, FULL local engine suite: 528 ok, 3 FAIL: decisions.test.js 87/88 (R5-04a alone; fixed by R5-04b), r4-01.test.js 190/191 (Siegebreaker pod check out of date after R5-04a; R5-04b updated it), rules-batch53.test.js 30/32 (R5-01: Fortune Teller's Talent moved to a.permits; G.topCastable ignores library permits, real caller at the sacrifice-for-mana fallback; sent to R5-02, R5-01 archived). Sweep bad 0, fingerprint 2ff6e48a (R5-01, R5-05 unchanged, as reported). Bisected with worktrees at each merge point and branch tip.
+Batch 5 (+R5-04b), 12:57Z: r5-04a 14, r5-04b 10, r4-01 191, r4-05 21, decisions 88, pod 23, pod-target 43, pod-rehearsal 11, eng-combat2 42, full-support-combat 43, planeswalker-extras 39, fastest-duel 10: all pass. Sweep bad 0. Fingerprint 6af4a35ad6c9ef263978e0ab69998500 (= R5-04b's reported).
 
 ## Open failures
-None.
+rules-batch53.test.js 30/32 (Fortune Teller's Talent / topCastable vs permits): with R5-02 (sent 12:52Z).
 
 ## Next action
-Waiting: R5-01 (then tell MAIN for R5-02), R5-05, wave B (R5-02, R5-04b). Then GitHub Tests green on head, final report.
+Waiting: R5-02 (Adventure + versus.js yard-land menu + the rules-batch53 fix). Then full local suite, GitHub Tests green on head, final report.
