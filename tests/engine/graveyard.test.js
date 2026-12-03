@@ -10,7 +10,7 @@ const by = n => deck.unique.find(c => c.name.startsWith(n));
 const fresh = () => { const g = G.newGame(deck, OPTS, 3); g.turn = 4; g.command = []; g.library = g.library.slice(0, 50); return g; };
 const put = (g, n) => { const p = G.enterWithTriggers(g, { iid: g.nextIid++, card: by(n) }, {}, []); p.sick = false; return p; };
 const inst = (g, n) => ({ iid: g.nextIid++, card: by(n) });
-const land = deck.unique.find(c => c.a.isLand && c.a.produce && c.a.produce.colors.has('B') && c.a.produce.colors.has('W') && !c.a.entersTapped && !c.a.tapCond && !c.a.fetch);
+const land = deck.unique.find(c => c.a.isLand && c.a.produce && c.a.produce.colors.has('B') && c.a.produce.colors.has('W') && !c.a.entersTapped && !c.a.dualFaceLand && !c.a.tapCond && !c.a.fetch);
 const lands = (g, n) => { for (let i = 0; i < n; i++) { const p = G.enterWithTriggers(g, { iid: g.nextIid++, card: land }, {}, []); p.tapped = false; } };
 const soldier = { type: 'token', n: 1, creature: true, p: 1, t: 1, colors: ['W'], subtypes: ['Soldier'], keywords: [], artifact: false, name: 'Soldier' };
 const food = g => G.createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Food' }, 1, [], null);
