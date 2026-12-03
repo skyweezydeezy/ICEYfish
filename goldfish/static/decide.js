@@ -196,6 +196,8 @@
     lookBf: ['put a creature onto the battlefield?', 'Choose a creature card from the cards you looked at: it enters the battlefield, and the rest go to the bottom of your library in a random order.'],
     sozin: ['put which creature cards onto the battlefield?', 'Choose creature cards from that player\'s graveyard with total mana value up to what you can pay for {X}: each enters the battlefield under your control.'],
     sacMany: ['sacrifice which creatures?', 'Choose any number of creatures you control to sacrifice (none is allowed): you then search your library and/or graveyard for a creature card with mana value up to the number you sacrificed.'],
+    phaseMany: ['phase out which creatures?', 'Choose any number of other creatures you control (none is allowed): each phases out, with everything attached to it, and phases in during your next untap step.'],
+    bounceMany: ['return which permanents?', 'Choose up to three artifacts and/or creatures (yours or an opponent\'s): each returns to its owner\'s hand.'],
     airbendMany: ['airbend which permanents?', 'Choose any number of other nonland permanents you control (none is allowed): each is exiled, and while it is exiled you may cast it for {2} rather than its mana cost.'],
     goad: ['goad which creature?', 'Choose the creature an opponent controls that is goaded: until your next turn it attacks each combat if able.'],
     yardExile: ['exile which card?', 'Choose a card from a graveyard to exile (or none).'],
