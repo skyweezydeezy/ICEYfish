@@ -736,3 +736,19 @@ INT-R6 report: claude/merge-r6 @ b23bf66 (code 708727df green, run 47186862623).
 MAIN merged into claude/blissful-clarke-dyp415 (8ed64e07) with What's new v328 and CLAUDE.md "Round-6 process rules" (process changes b, c, d, e, f, g).
 Recommendations for round 7 (full table docs/agents/INT-R6.md): 1 Battles + per-player attack limits (alone in combat0); 2 Pod reach (removal/counters from every seat; re-baseline pod fingerprint first); 3 Stack part 4 (wave B from 2); 4 Permissions part 3; 5 X-sacrifice/exile costs and targeting taxes; 6 Copy and phasing part 2 + Deck of Many Things rider (owns leavePerm/phase); 7 Damage replacement order + prevention audit; 8 Counters and copy-token shapes; 9 Energy and ETB counters (wave B from 8); 10 Probe accuracy part 2 (first, tool only). Session plan: wave 0 = 10; wave A = 1, 2, 4, 5, 6, 7, 8; wave B = 3 from 2, 9 from 8; compile Opus medium.
 Owner's stop point: "next stop is on the other side of round 6" — MAIN reports to the owner when v328 is live before starting round 7.
+
+## v328 live (2026-12-03 ~19:50 UTC, MAIN 8) — verified
+PR #367 merged d60efb12, deploy success, "Version 328" a150f0ee. Round 6 (INT-R6 claude/merge-r6 @ b23bf66) + What's new v328 + CLAUDE.md round-6 process rules. CI engine success on 8ed64e07. INT-R6 archived ($10.00).
+
+## Round 7 (owner 2026-12-03 ~19:47 UTC: "start round 7 when v328 is live") — active, started ~19:53 UTC from Version 328
+Plan: docs/agents/INT-R6.md "Recommendations for round 7".
+- INT-R7 compile (Opus medium): session_01K5kL4XtkZUPaniPWS6uFFf, claude/merge-r7; starts wave B (R7-03 from R7-02, R7-09 from R7-08).
+- R7-10 probe part 2 (Sonnet low): session_01K5kL4WwE7Y7JkXNEzom6Fy
+- R7-01 Battles + attack limits: session_01K5kL4XWNv46QeLcw3VQevr
+- R7-02 Pod reach: session_01K5kL4Ve6T5wogXNiNTRLGS
+- R7-04 permissions 3: session_01K5kL4WB8VmpHeNURoYXNrK
+- R7-05 costs + taxes: session_01K5kL4VwyyA6CPi6tzgY2rv
+- R7-06 copy + phasing 2: session_01K5kL4VPufyJKihVGKvXHj2
+- R7-07 damage order + prevention: session_01K5kL4Wg43oCVFvsa2Juyp9
+- R7-08 counters + copy tokens: session_01K5kL4WR3uLGpjHGsB6Qu5N
+Outside the round (MAIN merges): GUIDE-0, SPLIT-B, TUNE-FAST (carries SPLIT-A), ICONS-FA.
