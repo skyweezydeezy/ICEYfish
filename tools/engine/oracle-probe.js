@@ -74,7 +74,7 @@ function probe(card) {
     const before = snap(g, b);
     const inst = { iid: g.nextIid++, card: mine }; g.hand.push(inst);
     const all = [];
-    let ev = []; try { ev = G.castCard(g, inst, true) || []; } catch (e) { res.error = 'cast threw: ' + String(e && e.message || e).slice(0, 120); res.stack = String(e && e.stack || '').split('\n').slice(1, 4).map(x => x.trim().replace(/\(.*[\\/]/, '(')).join(' < '); }
+    let ev = []; try { ev = (mine.a.isLand && !(mine.a.isCreature || /Instant|Sorcery/.test(mine.type_line || '')) ? (G.playLandCard(g, inst) || {}).ev : G.castCard(g, inst, true)) || []; /* a land is played, not cast (FAM-1: its enters-trigger and tapped state run in playLandCard) */ } catch (e) { res.error = 'cast threw: ' + String(e && e.message || e).slice(0, 120); res.stack = String(e && e.stack || '').split('\n').slice(1, 4).map(x => x.trim().replace(/\(.*[\\/]/, '(')).join(' < '); }
     all.push(...arr(ev));
     const after = snap(g, b);
     const moved = Object.keys(before).filter(k => before[k] !== after[k]);

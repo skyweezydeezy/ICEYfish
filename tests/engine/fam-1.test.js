@@ -72,6 +72,14 @@ const S = [
   { n: 'Ram Through', pre: g => { put(g, 'Wurmcoil Engine'); }, ok: (g, os) => os.reduce((t, o) => t + cnt(o, /Serra/), 0) === os.length - 1, practice: g => gy(g, 'Ram Through'), q: 'target' },
   { n: 'Kabira Takedown', pre: g => { put(g, 'Memnite'); put(g, 'Ornithopter'); }, ok: (g, os) => os.every(o => has(o, 'Serra Angel')) && os.reduce((t, o) => t + cnt(o, /Llanowar/), 0) === os.length - 1, practice: g => true },
   { n: 'Ruthless Lawbringer', pre: g => { put(g, 'Memnite'); }, ok: (g, os) => has(g, 'Ruthless Lawbringer') && !has(g, 'Memnite') && os.reduce((t, o) => t + nonland(o), 0) === 4 * os.length - 1, practice: g => has(g, 'Ruthless Lawbringer') },
+  // round-1 close-out (MAIN): the lands, X cards and many-target cards in every scene, defaults taken
+  { n: 'Lotus Field', ok: (g, os) => has(g, 'Lotus Field') && g.graveyard.filter(i => i.card.a.isLand).length === 2 && g.battlefield.filter(p => p.asLand).length === 14, practice: g => has(g, 'Lotus Field') && g.battlefield.filter(p => p.asLand).length === 14 },
+  { n: 'Gateway Plaza', ok: (g, os) => has(g, 'Gateway Plaza') && g.battlefield.find(p => p.card.name === 'Gateway Plaza').tapped, practice: g => has(g, 'Gateway Plaza') },
+  { n: 'Command Bridge', ok: (g, os) => has(g, 'Command Bridge') && g.battlefield.filter(p => p.tapped).length >= 2, practice: g => has(g, 'Command Bridge') && g.battlefield.filter(p => p.tapped).length >= 2 },
+  { n: 'Glacial Chasm', ok: (g, os) => has(g, 'Glacial Chasm') && g.battlefield.filter(p => p.asLand).length === 15 && g.graveyard.filter(i => i.card.a.isLand).length === 1, practice: g => has(g, 'Glacial Chasm') && g.battlefield.filter(p => p.asLand).length === 15 },
+  { n: 'Meathook Massacre II', pre: g => { put(g, 'Swamp'); put(g, 'Swamp'); put(g, 'Memnite'); put(g, 'Ornithopter'); }, noDef: 'X', ok: (g, os, m) => has(g, 'Meathook Massacre II') && (m === 'auto' ? cnt(g, /Memnite|Ornithopter/) === 1 && os.every(o => cnt(o, /Serra|Llanowar/) === 1) : cnt(g, /Memnite|Ornithopter/) === 0 && os.every(o => cnt(o, /Serra|Llanowar/) === 0)), practice: g => has(g, 'Meathook Massacre II') && cnt(g, /Memnite|Ornithopter/) === 1 },          // the autopilot's X is 1
+  { n: 'Terastodon', ok: (g, os) => cnt(g, /Elephant/) === 3 && g.battlefield.filter(p => p.asLand).length === 12, practice: g => cnt(g, /Elephant/) === 3 },
+  { n: 'Rampaging Yao Guai', noDef: 'X', ok: (g, os, m) => has(g, 'Rampaging Yao Guai') && os.every(o => !has(o, 'Sol Ring') && (m === 'auto' || !has(o, 'Phyrexian Arena'))), practice: g => has(g, 'Rampaging Yao Guai') },          // the autopilot's X is small: the cheap Sol Ring goes
 ];
 // activated abilities that destroy / damage (the probe board had no tapped creature, and its NOOP was a probe limit)
 const AB = [
@@ -85,13 +93,14 @@ function run(sp, mode, seed) {
   const seated = mode === 'seat' || mode === 'pod'; const r = cast(g, sp.n, seated);
   const lab = `${sp.n} [${mode}]`;
   if (mode === 'practice') { const ok = sp.practice ? sp.practice(g) : true; check(lab + ': no opponent: no crash, own board as the Oracle text says', ok, nm(g)); mark(sp.n, mode, ok ? 'ok' : 'FAIL'); return; }
-  const ok = sp.ok(g, os); check(lab + ': the state matches the Oracle text', ok, snap(g, os)); mark(sp.n, mode, ok ? 'ok' : 'FAIL');
+  const ok = sp.ok(g, os, mode); check(lab + ': the state matches the Oracle text', ok, snap(g, os)); mark(sp.n, mode, ok ? 'ok' : 'FAIL');
   if (seated) { const lq = legalQs(r.qs); check(lab + ': every question has legal options', lq, r.qs.map(x => x.d.kind + ':' + x.d.what).join(',')); if (!lq) mark(sp.n, mode, 'FAIL'); if (sp.q) check(lab + ': asks the ' + sp.q + ' question', r.qs.some(x => x.d.kind === sp.q), r.qs.map(x => x.d.kind).join(',')); }
   return { g, os, r };
 }
 for (const sp of S) for (const m of MODES) T(`${sp.n} ${m}`, () => run(sp, m, 3 + MODES.indexOf(m)));
 // a person who takes every default plays exactly the autopilot's game
-for (const sp of S) T(sp.n + ' defaults', () => { const a = run(sp, 'auto', 11), b = (() => { const { g, os } = scene('auto', 11); if (sp.pre) sp.pre(g, os); cast(g, sp.n, true); return { g, os }; })(); check(`${sp.n}: a seated person taking every default == the autopilot`, snap(a.g, a.os) === snap(b.g, b.os), snap(a.g, a.os) + ' <> ' + snap(b.g, b.os)); });
+for (const sp of S.filter(x => !x.noDef)) T(sp.n + ' defaults', () => {          // (X cards: the seated default X is all the spare mana, the autopilot's X is set by its cast loop, not by a bare castCard: n/a here)
+  const a = run(sp, 'auto', 11), b = (() => { const { g, os } = scene('auto', 11); if (sp.pre) sp.pre(g, os); cast(g, sp.n, true); return { g, os }; })(); check(`${sp.n}: a seated person taking every default == the autopilot`, snap(a.g, a.os) === snap(b.g, b.os), snap(a.g, a.os) + ' <> ' + snap(b.g, b.os)); });
 
 // enters-sacrifice: the land's own trigger
 T('Glacial Chasm', () => {          // played (not cast): "sacrifice a land", any land, Chasm included; the autopilot gives up its cheapest other land, a person chooses and may pick Chasm itself; the Oracle log names the line
@@ -136,15 +145,31 @@ T('Rampaging Yao Guai', () => {          // X = 3: Sol Ring (1) and Arena (3) ar
   { const { g, os } = go('auto', 43, 12); check('Rampaging Yao Guai [auto, X = 12]: the autopilot destroys the artifacts and enchantments they control', os.every(o => !has(o, 'Sol Ring') && !has(o, 'Phyrexian Arena')) && has(g, 'Rampaging Yao Guai'), os.map(nm).join(' / ')); mark('Rampaging Yao Guai', 'auto', 'ok'); }
 });
 // Remote (two devices): a card that asks a question sends it to seat 0 only, and both devices end on the same game
-for (const n of ['Bite Down', "Soul's Fire", 'Accursed Marauder', 'Terastodon', 'Fell the Mighty', 'Curtains\' Call']) T(n + ' remote', () => {
-  const dev = () => { const P = G.newPod([deck, deck], [O, O], 21, ['Alex', 'Sam'], 0, [0, 1]); P.games.forEach(g => { G.keepOpening(g, []); D.seat(g); }); D.turn.begin(P.games[0]); P.games.forEach(clear); const g = P.games[0], o = P.games[1]; lands(g); lands(o); foe(o); put(g, 'Wurmcoil Engine'); put(g, 'Memnite'); const i = inst(g, n); g.hand.push(i); return { P, iid: i.iid }; };
+const RM = S.map(x => ({ n: x.n, pre: x.pre, tap: x.n === 'Seal Away' })).concat(AB.map(x => ({ n: x.n, ab: x })));
+for (const r of RM) T(r.n + ' remote', () => {
+  const dev = () => { const P = G.newPod([deck, deck], [O, O], 21, ['Alex', 'Sam'], 0, [0, 1]); P.games.forEach(g => { G.keepOpening(g, []); D.seat(g); }); D.turn.begin(P.games[0]); P.games.forEach(clear); const g = P.games[0], o = P.games[1]; lands(g); lands(o); foe(o);
+    if (r.pre) r.pre(g, [o]); if (r.tap) o.battlefield.find(p => p.card.name === 'Serra Angel').tapped = true; if (!r.pre) { put(g, 'Wurmcoil Engine'); put(g, 'Memnite'); }
+    if (r.ab) { const p = put(g, r.n); G.touch(g); const idx = G.abilityMenu(g, p).findIndex(e => e.ok && r.ab.re.test(e.label)); if (r.ab.pre) r.ab.pre(g, [o]); return { P, iid: p.iid, idx }; }
+    const i = inst(g, r.n); g.hand.push(i); return { P, iid: i.iid }; };
   const A = dev(), B = dev(), sent = [], asked = [];
-  const run = iid => gs => { const g = gs[0]; return G.castCard(g, g.hand.find(x => x.iid === iid)); };
-  D.resolveSync(A.P.games, 0, run(A.iid), q => { asked.push(q.seat + ':' + q.kind); const p = q.def && q.def.length ? q.def[0] : 'auto'; sent.push(p); return p; });
-  D.resolveSync(B.P.games, 0, run(B.iid), () => sent.shift());
+  const run = d => gs => { const g = gs[0], c = by(r.n); if (r.ab) return G.useAbility(g, g.battlefield.find(x => x.iid === d.iid), d.idx); const i = g.hand.find(x => x.iid === d.iid); return c.a.isLand ? G.playLandCard(g, i) : G.castCard(g, i); };
+  if (r.ab && A.idx < 0) { check(`${r.n} [remote]: the ability is usable`, false); return; }
+  D.resolveSync(A.P.games, 0, run(A), q => { asked.push(q.seat + ':' + q.kind); const p = q.def && q.def.length ? q.def[0] : 'auto'; sent.push(p); return p; });
+  D.resolveSync(B.P.games, 0, run(B), () => sent.shift());
   const same = D.dump(A.P.games) === D.dump(B.P.games), seat0 = asked.every(a => /^0:/.test(a));
-  check(`${n} [remote]: questions to seat 0 only, both devices identical`, same && seat0, asked.join(' '));
-  mark(n, 'remote', same && seat0 ? (asked.length ? 'ok' : 'ok (no question)') : 'FAIL');
+  const moved = D.dump(A.P.games) !== D.dump(dev().P.games);          // the card did something on the first device (the fresh board differs)
+  check(`${r.n} [remote]: questions to seat 0 only, both devices identical, and the card did something`, same && seat0 && moved, asked.join(' '));
+  mark(r.n, 'remote', same && seat0 && moved ? (asked.length ? 'ok' : 'ok (no question asked: ' + r.n + ' decides with no choice)') : 'FAIL');
+});
+// Goldfish: the real Simulate path (G.simulate, one player, no opponent), 20 short games per card with the card x4 in the deck: no throw; where the autopilot casts it, its effect on your own side
+const GF = ['Ruinous Ultimatum', 'Hour of Revelation', "Urza's Ruinous Blast", 'Winds of Rath', 'Force of Despair', 'Fell the Mighty', "Wakening Sun's Avatar", 'Star of Extinction', 'Lotus Field', 'Gateway Plaza', 'Command Bridge', 'Glacial Chasm', 'Accursed Marauder', 'Meathook Massacre II', "Curtains' Call", 'Bite Down', "Soul's Fire", 'Terastodon', 'Rampaging Yao Guai'];
+const OPTS = { turns: 12, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };
+for (const n of GF) T(n + ' goldfish', () => {
+  const cards = [...new Set(['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Llanowar Elves', 'Memnite', 'Ornithopter', 'Sol Ring', n])].map(x => { const c = find(x); c.qty = /^(Plains|Island|Swamp|Mountain|Forest)$/.test(x) ? 8 : x === n ? 4 : 2; return c; });
+  const d = G.buildDeck(cards, []); let threw = 0, seen = 0, err = '';
+  for (let i = 0; i < 20; i++) { try { const g = G.simulate(d, OPTS, 900 + i); const c = d.unique.find(x => x.name === n); if (g.castTurn && g.castTurn[c.uid] != null) seen++; } catch (e) { threw++; err = String(e && e.stack || e).split('\n').slice(0, 3).join(' | '); } }
+  check(`${n} [goldfish]: 20 Simulate games, none throws (cast in ${seen}; a wipe or removal with no opponent is not cast by the autopilot)`, threw === 0, err);
+  mark(n, 'goldfish', threw ? 'FAIL' : seen ? `ok (cast in ${seen}/20)` : 'ok (no throw; the autopilot never casts it with no opponent)');
 });
 for (const sp of AB) for (const m of ['auto', 'seat', 'pod']) T(`${sp.n} ability ${m}`, () => {
   const { g, os } = scene(m, 50 + MODES.indexOf(m)); sp.pre(g, os); const p = put(g, sp.n); p.sick = false; p.tapped = false; G.touch(g);
