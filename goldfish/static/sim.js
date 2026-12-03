@@ -644,7 +644,7 @@
     if ((m = text.match(/\binvestigates?( twice| three times)?/i)) && !/(?:its|that (?:creature|permanent)'s|their) controller investigates/i.test(text)) fx.push({ type: 'token', n: m[1] ? (/twice/.test(m[1]) ? 2 : 3) : 1, creature: false, name: 'Clue', artifact: true });
 
     m = text.match(new RegExp('(?:you )?draws? ' + NRE + ' cards?', 'i'));
-    if (m && !/each player draws|target opponent draws|\b(?:its|that (?:creature|permanent|spell)'s) (?:controller|owner) draws?\b/i.test(text)) fx.push(Object.assign({ type: /draws? \w+ cards? at the beginning of the next turn's upkeep/i.test(text) && !/counter target/i.test(text) ? 'drawNext' : 'draw', n: num(m[1]) }, /^that many$/i.test(m[1]) ? { thatMany: true } : {}, /^target player draws [^.]*cards?\.?$/i.test(text.trim()) ? { tp: true } : {}));          // POD-TARGET: tp, a sentence that is only "target player draws N" (Stroke of Genius, Blue Sun's Zenith); Sign in Blood (draws and loses life) is not marked          // "draw that many cards": the amount the trigger carries (Terrasymbiosis)
+    if (m && !/each player draws|target opponent draws|\b(?:its|that (?:creature|permanent|spell)'s) (?:controller|owner) draws?\b/i.test(text)) fx.push(Object.assign({ type: /draws? \w+ cards? at the beginning of the next turn's upkeep/i.test(text) && !/counter target/i.test(text) ? 'drawNext' : 'draw', n: num(m[1]) }, /^that many$/i.test(m[1]) ? { thatMany: true } : {}, /^target player draws [^.]*cards?(?: and loses \d+ life)?\.?$/i.test(text.trim()) ? Object.assign({ tp: true }, (text.match(/ and loses (\d+) life/i) || [])[1] ? { lose: +text.match(/ and loses (\d+) life/i)[1] } : {}) : {}));          // R8-03: Sign in Blood / Blood Pact: the life loss was dropped; both are one player's          // POD-TARGET: tp, a sentence that is only "target player draws N" (Stroke of Genius, Blue Sun's Zenith); Sign in Blood (draws and loses life) is not marked          // "draw that many cards": the amount the trigger carries (Terrasymbiosis)
     { const di = text.match(/^draw a card\. if you control (\w+) or more (lands|artifacts), draw (\w+) cards instead\.?$/i) || text.match(/^draw a card\. if a (graveyard) has (\w+) or more cards in it, draw (\w+) cards instead\.?$/i), df = di && fx.find(f => f.type === 'draw'); if (df) df.instead = di[1] === 'graveyard' ? { what: 'graveyard', min: num(di[2]), n: num(di[3]) } : { what: di[2].toLowerCase(), min: num(di[1]), n: num(di[3]) }; }          // T-145: Visions of Beyond (any one graveyard)          // Zimone, Quandrix Prodigy; Tezzeret, Artifice Master
 
     m = text.match(new RegExp('deals ' + NRE + ' damage (?:to|divided as you choose among) (any target|each opponent|target player|target opponent|each player|target player or planeswalker|any one target|that player|defending player|the defending player|target creature or player|any number of targets|one or two targets|up to [a-z]+ targets|each of up to)', 'i'));
@@ -3258,6 +3258,9 @@
         if (/^if an opponent cast a blue spell this turn, you may pay \{r\} rather than pay ~'s mana cost\.?$/i.test(line)) { a.trapAlt = { generic: 0, pips: [['R']], x: 0 }; MIRC(); continue; }          // Ricochet Trap
         if (/^change the target of target spell with a single target\.?$/i.test(line) && /pay \{r\} rather than pay/i.test(text)) { a.spellFx.push({ type: 'redirectSpell' }); a.stackOnly = true; MIRC(); continue; }          // Ricochet Trap
         if (/^change the target of target spell with a single target/i.test(line)) { a.redirect = true; a.spellFx.push({ type: 'redirectSpell', spellOnly: true }); a.stackOnly = true; MIRC(); continue; }          // Misdirection (R6-02: also a stack answer: a spell with one target, a player's face too)
+        if (/^when ~ enters, counter target spell, activated ability, or triggered ability\. its controller draws a card\.?$/i.test(line)) { a.abilCtr = { etb: true, ertai: true }; a.counter = { filter: '', unless: 0, perSpell: false, etbCreature: true }; a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'counterAny', draw: 1 }], text: raw }); rec.status = 'ok'; continue; }          // R8-03 Ertai Resurrected: the counter mode (a spell, or an ability on the stack); the controller draws
+        if (/^when (?:~|this creature) exploits a creature, counter target spell, activated ability, or triggered ability\.?$/i.test(line)) { a.abilCtr = { etb: true, exploit: true }; a.counter = { filter: '', unless: 0, perSpell: false, etbCreature: true }; a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'counterAny', exploit: true }], text: raw }); rec.status = 'ok'; continue; }          // R8-03 Overcharged Amalgam: exploit (sacrifice a creature, it may be itself), then the counter
+        if (a.isInstantSorcery && /^choose /im.test(text) && /^counter target activated or triggered ability\.?$/i.test(line)) { a.abilCtr = { modal: true }; a.spellFx.push({ type: 'abilCounter', modal: true }); rec.status = 'ok'; continue; }          // R8-03 Sublime Epiphany: the ability mode (a mode of the modal spell, chosen only with an ability on the stack)
         if (/^counter target activated or triggered ability\.?$/i.test(line) && !/^choose /im.test(text)) { a.abilityCounter = true; a.abilCtr = {}; a.stackOnly = true; a.spellFx.push({ type: 'abilCounter' }); MIRC(); continue; }          // R7-03: Stifle (an instant on its own: it counters an ability on the stack)
         if (/^counter target activated or triggered ability from an? (noncreature) source\.?(?: \(.*\))?$/i.test(line)) { a.abilityCounter = true; a.abilCtr = { src: 'noncreature' }; a.stackOnly = true; a.spellFx.push({ type: 'abilCounter', src: 'noncreature' }); MIRC(); continue; }          // R7-03: Dissonant Wave (Emerald Dragon's Adventure half)
         if (/^when ~ enters, counter target activated or triggered ability from an artifact or enchantment source\. if a permanent's ability is countered this way, destroy that permanent\.?$/i.test(line)) { a.abilCtr = { src: 'artEnch', etb: true }; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'abilCounter', src: 'artEnch', destroy: true }], text: raw }); MIRC(); continue; }          // R7-03: Green Slime
@@ -3599,7 +3602,7 @@
         if ((mf = line.match(/^((?:\{[^}]+\})+): (.*)$/)) && (lp = lookPutFx(mf[2]))) { a.activated.push({ cost: parseCost(mf[1]), tap: false, fx: [lp], text: raw }); rec.status = 'ok'; continue; }          // Kinnan, Bonder Prodigy
         if ((mf = line.match(/^whenever ~ enters or attacks, (.*)$/i)) && (lp = lookPutFx(mf[1]))) { a.triggers.push({ kinds: ['etb', 'attack'], who: '~', fx: [lp], text: raw }); rec.status = 'ok'; continue; }          // Ureni of the Unwritten
         if ((mf = line.match(/^at the beginning of your upkeep, look at the top card of your library\. if it's an? (\w+) creature card, you may reveal it and put it into your hand/i))) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'lookFilter', look: 1, spec: 'creature', tribe: mf[1].toLowerCase() }], text: raw }); rec.status = 'ok'; continue; }          // Herald's Horn
-        if (a.isInstantSorcery && (mf = line.match(/^target player mills (\w+) cards?\.?$/i))) { const n = NUM[mf[1].toLowerCase()] || +mf[1] || 1; a.spellFx.push(kwSet.has('storm') ? { type: 'millTarget', n } : { type: 'mill', n }); rec.status = 'ok'; continue; }          // Thought Scour fills your graveyard; Brain Freeze (storm) mills the opponent
+        if (a.isInstantSorcery && (mf = line.match(/^target player mills (\w+) cards?\.?$/i))) { const n = NUM[mf[1].toLowerCase()] || +mf[1] || 1; a.spellFx.push(kwSet.has('storm') ? { type: 'millTarget', n } : { type: 'mill', n, tp: true }); rec.status = 'ok'; continue; }          // Thought Scour fills your graveyard; Brain Freeze (storm) mills the opponent
         if (/^whenever an opponent loses life, that player mills that many cards/i.test(line)) { a.triggers.push({ kinds: ['oppLoseLife'], fx: [{ type: 'millOpp', n: 'THAT' }], text: raw }); rec.status = 'ok'; continue; }          // Mindcrank
         if ((mf = line.match(/^\{u\}, \{t\}: each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way/i))) { a.activated.push({ cost: parseCost('{U}'), tap: true, fx: [{ type: 'wheel', n: 'max', ability: true }], gate: true, text: raw }); rec.status = 'ok'; continue; }          // Jace's Archivist
         if ((mf = line.match(/^((?:\{[^}]+\})+), \{t\}, sacrifice ~: each player discards their hand, then draws seven cards/i))) { a.activated.push({ cost: parseCost(mf[1]), tap: true, sacSelf: true, fx: [{ type: 'wheel', n: 7, ability: true }], gate: true, text: raw }); rec.status = 'ok'; continue; }          // Magus of the Wheel
@@ -3813,6 +3816,7 @@
           else fx = parseEffects(t.replace(/target player controls/i, 'you control')).fx;
           if (!a.spree) { a.spree = []; a.spellFx.push({ type: 'spree', modes: a.spree }); }
           a.spree.push({ cost: parseCost(mu[1]), fx, text: t });
+          if (/^counter target spell\.?$/i.test(t)) { a.counter = { filter: '', unless: 0, perSpell: false, spreeCounter: parseCost(mu[1]) }; rec.status = 'ok'; continue; }          // R8-03 Three Steps Ahead: the counter mode, paid for with the base cost
           if (fx.length) rec.status = 'ok'; else { rec.status = 'neutral'; rec.tag = 'opp'; }
           continue;
         }
@@ -8484,6 +8488,7 @@
     if (m.type === 'bounce' && (m.what === 'permanent' || m.what === 'creature' || m.what == null)) return m.own ? !g.battlefield.some(p => !p.phased && (m.what !== 'creature' || isCreaturePerm(p))) : !any(p => m.what !== 'creature' || isCreaturePerm(p));
     if (m.type === 'gyReturn' && !m.from) return !g.graveyard.some(i => matchesFilter(i.card, m.filter || ''));
     if (m.type === 'cantBlockOne') return !any(isCreaturePerm);
+    if ((m.type === 'abilCounter' && m.modal) || (m.type === 'counterAny')) return !r703List(g, { notMine: true }).length && !(m.type === 'counterAny' && g.pendingSpell && g.pendingSpell.inst && !g.pendingSpell.gone && !g.pendingSpell.exiled);          // R8-03: Sublime Epiphany's ability mode, Ertai's counter mode: only with an ability to counter on the stack
     return false;
   }
   function r608Dead(g, mode) { return mode.length > 0 && mode.some(m => r608NoTarget(g, m)); }
@@ -9152,10 +9157,11 @@
   // "This ability triggers only once each turn" / "Do this only once each turn": once per permanent per turn (any player's turn), checked when it would trigger
   const ONCE = new WeakMap();
   const onceEachTurn = t => { let r = ONCE.get(t); if (r === undefined) ONCE.set(t, r = /(?:triggers|do this) only once each turn|attacks for the first time each turn/i.test(t.text || '')); return r; };
+  let ETB_NOW = null;          // the card whose enters trigger must not wait for the stack (tryCounter0's enters-trigger counters)
   function fire(g, trig, source, ev, subject, amount) {
     if (source && (source.baseTimed || source.larcBy)) return;          // lost all abilities (Will Kenrith; a permanent Kitesail Larcenist made a Treasure has no other abilities)
     if (source && onceEachTurn(trig)) { const k = turnSeq(g) + ':' + g.turn, used = source.onceUsed || []; if (used.some(u => u.t === trig && u.k === k)) return; source.onceUsed = used.filter(u => u.t !== trig).concat([{ t: trig, k }]); }          // a new list each time: a rehearsal's copy of the permanent must not use up the real one's turn
-    const h = isReplacement(trig) ? null : actingHost(g);
+    const h = isReplacement(trig) || (ETB_NOW && source && source.card === ETB_NOW) ? null : actingHost(g);          // R8-03: a flash creature cast to counter the spell under it (Mystic Snake, Spellstutter Sprite, Ertai, Amalgam): its enters trigger resolves at once, not after the spell
     if (h) { (h.trigQ || (h.trigQ = [])).push({ g, trig, source, subject, amount, x: g.xValue, last: g.lastCast, much: g.thatMuch, sc: g.spellsCast }); return; }
     fireNow(g, trig, source, ev, subject, amount);
   }
@@ -10685,6 +10691,13 @@
           const d = [];
           if (f.sacLegend && g._sacStats && g._sacStats.leg) { n = f.sacLegend; d.push({ type: 'note', text: 'The sacrificed creature was legendary: draw three cards instead', source }); }          // Nasty End
           if (f.ctrCreatures) n = g.battlefield.filter(p => isCreaturePerm(p) && (p.counters || 0) > 0).length;          // Armorcraft Judge
+          if (r803Self(f) && g.opp && !g.dry) {          // R8-03: "Target player draws N (and loses N life)" is a lock: the player is chosen as the spell is cast (a seated person gets the 'player' sheet then), so a redirect (Deflecting Swat, Misdirection, Wyll's Reversal) sees it
+            if (lockRec) { lockRec.map.set(f, { face: true, seat: r803Choose(g, f, source, n) }); break; }
+            const L = tgtLock(g, f);
+            if (L && L.face && L.seat) { const r = L.seat; if (!r803Legal(g, r, source)) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}that player is no longer a legal target: the spell does nothing`, source }); break; }
+              draw(r, Math.min(n, 30), d); ev.push(...d); if (r !== g) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} card${n === 1 ? '' : 's'} drawn by ${g.match && g.match.names ? g.match.names[r.pid] : 'the opponent'}`, source });
+              if (f.lose) r803Lose(r, f.lose, ev, source); break; }
+          }
           if (f.tp && g.ask && !g.dry && g.opp) {          // POD-TARGET (DV-2): "Target player draws X cards": the autopilot draws itself; a seated person may choose any player who can be targeted
             const os = [g].concat(otherPlayers(g).filter(o => !o.dead && !o.protAll && !hexOn(o) && !vosHexed(o, g, source) && o.protFrom !== g));
             const r = os.length > 1 ? decide(g, { kind: 'player', what: 'draw', options: os, def: g, n, source }) : g;
@@ -10692,6 +10705,7 @@
           }
           draw(g, Math.min(n, 30), d);
           ev.push(...d);
+          if (f.lose) r803Lose(g, f.lose, ev, source);          // R8-03: Sign in Blood, Blood Pact (goldfish, or a spell with no lock)
           break;
         }
         case 'damage': {
@@ -11249,6 +11263,12 @@
           break;
         }
         case 'mill': {
+          if (r803Self(f) && g.opp && !g.dry) {          // R8-03: "Target player mills N" (Thought Scour) is a lock like the draw: a seated person picks the player as it is cast
+            if (lockRec) { lockRec.map.set(f, { face: true, seat: r803Choose(g, f, source, n) }); break; }
+            const L = tgtLock(g, f);
+            if (L && L.face && L.seat) { const r = L.seat; if (!r803Legal(g, r, source)) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}that player is no longer a legal target: the spell does nothing`, source }); break; }
+              if (r !== g) { applyEffects(r, [Object.assign({}, f, { tp: false })], source, ev, subject); break; } }
+          }
           const milledCr = [], milledAll = [];
           for (let k = 0; k < Math.min(n, 10) && g.library.length; k++) {
             const c = g.library.shift(); if (c.card.a.isCreature) milledCr.push(c);
@@ -11849,7 +11869,17 @@
           const d = g.opp; if (f.how === 'exile') { const n = d.graveyard.length; d.exile.push(...d.graveyard.splice(0)); ev.push({ type: 'note', text: `${d === g ? 'Your' : "The other player's"} graveyard is exiled (${n} card${n === 1 ? '' : 's'})`, source }); }
           else { const b = d.graveyard.slice().sort((x, y) => yardWorth(d, y) - yardWorth(d, x)).slice(0, f.n || 3); b.forEach(i => d.graveyard.splice(d.graveyard.indexOf(i), 1)); d.library.push(...b); shuffle(d.library, d.rnd || Math.random); ev.push({ type: 'note', text: `${b.length} of the other player's graveyard cards are shuffled into its library`, source }); }
         } break;
-        case 'abilCounter': r703Counter(g, f, source, ev); break;          // R7-03: Stifle, Disallow, Voidslime, Tale's End, Consign to Memory, Spider-Sense, Green Slime, Nimble Obstructionist, Dissonant Wave
+        case 'abilCounter': r703Counter(g, f, source, ev); break;
+        case 'counterAny': {          // R8-03 Ertai Resurrected, Overcharged Amalgam: counter the spell under the trigger (Mystic Snake's pending spell) or an ability of another player on the stack; Ertai's controller of it draws; Amalgam exploits first
+          const ps = g.pendingSpell, spOk = !!(ps && ps.inst && !ps.gone && !ps.exiled && !uncounterable(ps.caster || g, ps.inst)), nf = { notMine: true }, ab = r703List(g, nf).length > 0, named = !!g._r703Target;
+          if (!spOk && !ab) break;
+          if (f.exploit && !g.dry) { const fod = r803Fodder(g, source); let v = fod[0] || null; if (g.ask && fod.length) v = decide(g, { kind: 'sacrifice', what: 'creature', options: fod.slice(), def: v, title: `${source ? source.card.name : 'Exploit'}: exploit a creature?`, text: 'Exploit: you may sacrifice a creature (it may be this one). If you do, you counter the spell or ability.', none: 'Do not exploit', optional: true, source }) || null; if (!v) break;
+            ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exploits ${v.card.name}`, source }); sacPerm(g, v, ev); flushLeaves(g, ev); }
+          let who = null;
+          if (spOk && !named) { ps.exiled = true; ps.exiledHow = 'counter'; who = ps.caster || null; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}counters ${ps.inst.card.name}`, source }); }
+          else { const tg = r703Target(g, nf); if (tg) { who = tg.g; r703Counter(g, nf, source, ev); } }
+          if (who && f.draw && !g.dry) { const d2 = []; draw(who, f.draw, d2); ev.push(...d2, { type: 'note', text: `${source ? source.card.name + ': ' : ''}its controller draws a card`, source }); }
+          break; }          // R7-03: Stifle, Disallow, Voidslime, Tale's End, Consign to Memory, Spider-Sense, Green Slime, Nimble Obstructionist, Dissonant Wave
         case 'tidebind': { let ac = g._abilCtr; if (!ac) { const tg = r703Target(g, { notMine: true }); if (tg) { tg.countered = true; ac = { source: tg.source, done: false }; } }          // R7-03: cast from the hand in the ability window (no protectOne): the topmost ability on the stack
                    // ENG-RESP1: the ETB counters an ability (cast in response to one); with none on the stack it does nothing
           if (!ac) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}there is no activated or triggered ability to counter`, source }); break; }
@@ -12019,7 +12049,7 @@
             ev.push({ type: 'note', text: `Wyll's Reversal: ${tot} is 15 or more, so ${ps.inst.card.name} is copied`, source });
             const es = r407Locks(ps).concat(r505Faces(ps));
             if (es.length === 1 && ps.lock.map.size === 1) {          // one target: the copy gets its own (new) target, a different one than the spell's, a foe's by preference; a person chooses (a player may be the target: R5-05)
-              const [f, L] = es[0], cur = L.t || null, curP = cur ? null : r505Face(ps, L), cands = r505Cands(ps, f, cur, curP), foes = cands.filter(q => (q.facePlayer ? q.facePlayer : holderOf(g, q)) !== g), pickFoe = r505Best(g, ps, foes.length ? foes : cands, true); let nt = pickFoe || cur || { facePlayer: curP };
+              const [f, L] = es[0], cur = L.t || null, curP = cur ? null : r505Face(ps, L), cands = r505Cands(ps, f, cur, curP), foes = cands.filter(q => (q.facePlayer ? q.facePlayer : holderOf(g, q)) !== g), pickFoe = foes.length ? r505Best(g, ps, foes, true) : null; let nt = pickFoe || cur || { facePlayer: curP };          // R8-03: no other foe's target: the copy keeps the spell's target ("may choose new targets"), the autopilot never aims it at its own permanent
               if (g.ask && !g.dry && cands.length) nt = decide(g, { kind: 'target', what: 'redirect', options: [cur || { facePlayer: curP }].concat(cands), def: nt, source }) || nt;
               r407CopyAt(g, ps.inst, f, nt, ev);
             } else if (!ps.inst.isAbility) copySpell(g, ps.inst, ev, 1);
@@ -12680,7 +12710,7 @@
         case 'exploreAll': for (const q of g.battlefield.slice()) if (isCreaturePerm(q) && matchesFilter(q.card, f.filter)) explore(g, q, ev); break;
         case 'landOrDraw': { let l0 = g.hand.find(h => h.card.a.isLand && !h.card.a.fetch) || g.hand.find(h => h.card.a.isLand); if (l0 && g.ask && !g.dry) l0 = decide(g, { kind: 'land', options: g.hand.filter(h => h.card.a.isLand), def: l0, optional: true, source }); if (l0) { g.hand.splice(g.hand.indexOf(l0), 1); const np = enterWithTriggers(g, l0, {}, ev); ev.push({ type: 'rampLand', inst: l0, perm: np, source }); } else draw(g, 1, ev); break; }
         case 'modal': {                                                                                        // "choose one / two / one or more": the modes that are worth the most right now
-          const modeAdj = mode => (g.opp ? mode.reduce((t, x) => t + (x.type === 'removal' && !x.noTarget ? (removalTargetsAll(g, x).some(r => threat(r.o, g, r.p) > removalBar(g)) ? 3 : -3) : 0), 0) : 0) + (mode.some(x => x.type === 'gyReturn' && !g.graveyard.some(i => matchesFilter(i.card, x.filter || ''))) ? -5 : 0);          // CT51: a removal mode counts for what it can hit (Kolaghan's Command: destroy the artifact), a return mode with nothing to return counts for nothing
+          const modeAdj = mode => (g.opp ? mode.reduce((t, x) => t + (x.type === 'abilCounter' && x.modal ? (r703List(g, { notMine: true }).length ? 8 : -8) : x.type === 'counterAny' ? (r703List(g, { notMine: true }).length || (g.pendingSpell && g.pendingSpell.inst && !g.pendingSpell.exiled && !g.pendingSpell.gone) ? 8 : -8) : 0) + (x.type === 'removal' && !x.noTarget ? (removalTargetsAll(g, x).some(r => threat(r.o, g, r.p) > removalBar(g)) ? 3 : -3) : 0), 0) : 0) + (mode.some(x => x.type === 'gyReturn' && !g.graveyard.some(i => matchesFilter(i.card, x.filter || ''))) ? -5 : 0);          // CT51: a removal mode counts for what it can hit (Kolaghan's Command: destroy the artifact), a return mode with nothing to return counts for nothing
           const scored = f.modes.map(mode => ({ mode, v: fxValue(g, mode) + modeAdj(mode) + (mode.some(x => x.type === 'removal' || x.type === 'counter') && !g.opp ? -50 : 0) })).sort((x, y) => y.v - x.v);
           const pick = f.pickIf && (f.pickIf.kicked ? !!(g.lastCast && g.lastCast.kicked) : f.pickIf.filter === 'commander' ? g.battlefield.some(q => q.card.commander) : g.battlefield.some(q => matchesFilter(q.card, f.pickIf.filter))) ? f.pickIf.pick : f.pick == null ? 1 : f.pick;          // 'commander': the Will cards (T-036)
           let chosen = pick === 'any' ? scored.filter(x => x.v > 0) : scored.slice(0, pick);
@@ -25475,7 +25505,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const was = d.inWindow, wr = d.inResponse, fr = freeNow(d, c) && d.hand.includes(c); d.inWindow = true; d.inResponse = true;
     let r = null;
     if (fr) c.freeCast = true;          // T-080: with a commander out it costs nothing
-    try { r = castCard(d, c); } finally { d.inWindow = was; d.inResponse = wr; if (fr) c.freeCast = false; }
+    const en0 = ETB_NOW; if (d.pendingSpell && c.card.a.isCreature && !c.card.a.isInstantSorcery) ETB_NOW = c.card;          // R8-03: a creature cast in response: its enters trigger goes on the stack above the spell, so it resolves BEFORE the spell (Hydroelectric Specimen, Mystic Snake, Ertai)
+    try { r = castCard(d, c); } finally { d.inWindow = was; d.inResponse = wr; if (fr) c.freeCast = false; ETB_NOW = en0; }
     if (!r) return false;
     ev.push({ type: 'note', text: `In response to ${spell.card.name}: cast ${c.card.name}`, source: null }, ...r);
     return true;
@@ -25683,7 +25714,16 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ---------- R7-03: stack interaction part 4: counter an ABILITY on the stack (Stifle, Disallow, Voidslime, Tale's End, Consign to Memory, Spider-Sense, Green Slime, Nimble Obstructionist, Dissonant Wave) ----------
   // The item is marked `countered` (settle skips it when it comes up). f: { trig: only a triggered ability, notMine: not one of the countering player's own, src: 'noncreature' | 'artEnch': the source's type, destroy: Green Slime }
   // "target player discards" (Hymn to Tourach, Mind Twist) is a locked player target like "any target" damage: a redirect (Misdirection, Deflecting Swat) may move it, Stormtamer / Emissary see it
-  const r703PlayerFx = f => f.type === 'oppDiscard' && !f.each && !f.chain && !f.lilCond && f.n !== 0;
+  const r703PlayerFx = f => f.type === 'oppDiscard' && !f.each && !f.chain && !f.lilCond && f.n !== 0 || r803Self(f);          // R8-03: and the one-player draw / mill (Sign in Blood, Blood Pact, Stroke of Genius, Deep Analysis, Thought Scour)
+  const r803Fodder = (g, source) => g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !q.card.commander && !sacBarred(g, q)).sort((x, y) => { const k = q => q.token || creatureValue(g, q) < 2.5 ? 0 : q === source ? 1 : 2; return k(x) - k(y) || creatureValue(g, x) - creatureValue(g, y); });          // R8-03: exploit: a token or a cheap creature first, itself next, then the rest
+  const r803Self = f => !!f.tp && (f.type === 'draw' || f.type === 'mill');
+  const r803Legal = (g, o, source) => !!o && !o.dead && (o === g || !(o.protAll || hexOn(o) || vosHexed(o, g, source) || o.protFrom === g));
+  function r803Choose(g, f, source, n) {          // the autopilot targets itself; a seated person picks any player who can be targeted (default: itself)
+    const os = [g].concat(otherPlayers(g).filter(o => r803Legal(g, o, source)));
+    return g.ask && os.length > 1 ? (decide(g, { kind: 'player', what: f.type, options: os, def: g, n, source }) || g) : g;
+  }
+  const r803Who = o => o.match && o.match.names && o.match.names[o.pid] ? o.match.names[o.pid] : 'You';
+  function r803Lose(o, k, ev, source) { o.life -= k; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${r803Who(o)} ${r803Who(o) === 'You' ? 'lose' : 'loses'} ${k} life (${o.life})`, source }); checkDeath(o, ev); }
   const r703Hit = (d, f) => f.type === 'damage' ? (f.n || 0) : r703PlayerFx(f) ? (Math.min(typeof f.n === 'number' ? f.n : d.hand.length, d.hand.length) >= 2 ? 99 : 0) : 0;          // how hard the effect hits player d (damage: its number; a discard: 99 when it takes two cards or more)
   const R703_SEEN = new WeakSet();
   const R703_ASKED = new WeakMap(); const r703Mark = (lock, d) => { if (!lock) return; let w = R703_ASKED.get(lock); if (!w) R703_ASKED.set(lock, w = new Set()); w.add(d); }, r703Asked = (lock, d) => { const w = lock && R703_ASKED.get(lock); return !!(w && w.has(d)); };          // a person asked about an ability (the window or the priority round) is not asked again as it resolves (protectOne)
@@ -25694,7 +25734,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const L = r703List(by, f); if (!L.length) return null;
     if (by._r703Target && L.includes(by._r703Target)) return by._r703Target;
     const def = L.find(it => it.g !== by) || L[0];
-    if (by.ask && !by.dry && L.length > 1 && L.every(it => it.source && it.source.card)) { const pick = decide(by, { kind: 'target', what: 'counter', options: L.map(it => it.source), def: def.source, source: null }); const k = L.findIndex(it => it.source === pick); return k >= 0 ? L[k] : def; }
+    if (by.ask && !by.dry && L.length > 1 && L.every(it => it.source && it.source.card)) { const opts = L.map(it => ({ stackItem: true, it, card: it.source.card, iid: it.source.iid, text: it.trig && it.trig.text || '', by: it.g })), pick = decide(by, { kind: 'target', what: 'stackAbility', options: opts, def: opts[L.indexOf(def)], source: null }); return pick && pick.it && L.includes(pick.it) ? pick.it : def; }          // R8-03: the sheet lists the ABILITIES on the stack (two abilities of one permanent are two lines), not their source permanents
     return def;
   }
   function r703Counter(g, f, source, ev) {
@@ -25720,6 +25760,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!k) continue;
       if (k.etb) { if (r703Legal(it, k, d) && instantSpeedFor(d, c.card) && r703CanCast(d, c) && (!best || (a.castMv || 0) < best.mv)) best = { c, mv: a.castMv || 0 }; continue; }
       if (k.cycle) { if (!r703Legal(it, k, d)) continue; const ix = abilityList(d, c).findIndex(m => /^Cycling/.test(m.label) && m.ok); if (ix >= 0 && (!best || 2 < best.mv)) best = { ab: { p: c, i: ix }, mv: 2 }; continue; }
+      if (k.modal) { if (r703Legal(it, Object.assign({}, k, { notMine: true }), d) && r703CanCast(d, c) && (!best || (a.castMv || 0) < best.mv)) best = { c, mv: a.castMv || 0 }; continue; }          // R8-03: Sublime Epiphany: its ability mode
       if (a.stackOnly && a.spellFx.some(f => f.type === 'abilCounter')) { if (r703Legal(it, k, d) && r703CanCast(d, c) && (!best || (a.castMv || 0) < best.mv)) best = { c, mv: a.castMv || 0 }; }
     }
     return best;
@@ -25747,7 +25788,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function r703Options(p, over) {          // a seated person's priority sheet: the counters that name an ability (a.counter cards are left out of responseCards), only with an ability they could counter on the stack
     if (!over || !p.hand.some(c => c.card.a.abilCtr && c.card.a.counter)) return [];
-    return p.hand.filter(c => c.card.a.abilCtr && c.card.a.counter && c.card.a.stackOnly && instantSpeedFor(p, c.card) && r703List(p, c.card.a.abilCtr).length && r703CanCast(p, c));
+    return p.hand.filter(c => c.card.a.abilCtr && c.card.a.counter && (c.card.a.stackOnly || c.card.a.abilCtr.etb || c.card.a.abilCtr.modal) && instantSpeedFor(p, c.card) && r703List(p, c.card.a.abilCtr.exploit || c.card.a.abilCtr.ertai || c.card.a.abilCtr.modal ? Object.assign({}, c.card.a.abilCtr, { notMine: true }) : c.card.a.abilCtr).length && r703CanCast(p, c));          // R8-03: Ertai, Amalgam (flash creatures) and Sublime Epiphany (a modal instant) name an ability too
   }
   const R505_SEEN = new WeakSet();
   const r505Face = (ps, L) => L && L.face && !L.t ? (L.seat || (ps.caster.opp && !isPod(ps.caster) ? ps.caster.opp : null)) : null;          // the player a locked face aims at
@@ -25928,7 +25969,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (k.faerieX && (a.mv || 0) > 1 + faerieCount(d)) continue;          // CT61: Spellstutter Sprite: X = the Faeries it will see on resolution (itself included)
       if (castBlocked(d, c)) continue;          // Grand Abolisher, Silence: no counterspell
       if (g.veilSeq === turnSeq(g) && (c.card.colors || []).some(x => x === 'U' || x === 'B')) continue;          // Autumn's Veil: not by a blue or black spell
-      const ca = c.card.a, cost = effectiveCost(d, c);
+      const ca = c.card.a, cost0 = effectiveCost(d, c), cost = k.spreeCounter ? { generic: (cost0.generic || 0) + (k.spreeCounter.generic || 0), pips: (cost0.pips || []).concat(k.spreeCounter.pips || []), x: cost0.x || 0 } : cost0;          // R8-03: a spree card's counter mode costs the base cost plus the mode's
       if (k.mvX) {          // Disrupting Shoal: X is the spell's mana value; {X}{U}{U}, or exile a blue card with mana value X
         const X = a.mv || 0, sc = Object.assign({}, cost, { x: 0, generic: Math.max(0, (cost.generic || 0) - (cost.x || 0)) + X });          // effectiveCost counts {X} as 1 generic
         let how2 = null, pitch2 = null;
@@ -25983,7 +26024,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       else if (how === 'pitch') { d.hand.splice(d.hand.indexOf(pitch), 1); d.exile.push(pitch); d.life -= ca.pitch.life; checkDeath(d, ev); ev.push({ type: 'note', text: `${c.card.name}: exiled ${pitch.card.name}${ca.pitch.life ? ' and paid ' + ca.pitch.life + ' life' : ''}` }); }
       d.hand.splice(d.hand.indexOf(c), 1);
       let etbMissed = false;
-      if (k.etbCreature && !g.dry) { const ps = g.pendingSpell; if (ps) ps.exiled = false; enterWithTriggers(d, c, {}, ev); etbMissed = !!ps && !ps.exiled; }          // the enters trigger exiles the spell (exileSpellPlot); Torpor Orb stops it
+      if (k.etbCreature && !g.dry) { const ps = g.pendingSpell; if (ps) ps.exiled = false; const en0 = ETB_NOW; ETB_NOW = c.card; try { enterWithTriggers(d, c, {}, ev); } finally { ETB_NOW = en0; } etbMissed = !!ps && !ps.exiled; }          // the enters trigger exiles the spell (exileSpellPlot); Torpor Orb stops it
       else if (k.creature && !g.dry) enterWithTriggers(d, c, {}, ev);          // Hope-Ender Coatl: the creature resolves and stays; its counter is a CAST trigger, so Torpor Orb does not stop it. INT-C: Spellstutter Sprite (FIX-350B's Torpor gate) is now the etbCreature path above: its enters trigger counters (counterPendingSpell), and a suppressed trigger (Torpor Orb, Elesh Norn on any seat: torporOn) leaves ps.exiled false
       else d.graveyard.push(c);          // Aven Interrupter: the creature spell resolves and enters; its enter trigger is the counter
       d.spellsCast = (d.spellsCast || 0) + 1;
