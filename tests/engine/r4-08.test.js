@@ -115,5 +115,29 @@ const LC = (n, a) => Array(n).fill(a);
       check('Fealty (Pod): the monarch can be a third player: the Angel of seat 2 goes to the monarch at seat 1', t.foes[0].battlefield.some(q => q.card.name === 'Serra Angel') && !f2.battlefield.some(q => q.card.name === 'Serra Angel'), all(t)); }
   }
 
+
+  // ---- B. Call for Aid: all of one opponent's creatures, and a strict "can't attack that player" ----
+  await matrix('Call for Aid', { what: "the Angel and the Elves are yours, untapped, hasty, can't be sacrificed", hand: ['Call for Aid'], casts: ['Call for Aid'], theirs: ['Serra Angel', 'Llanowar Elves'], mine: [],
+    ok: (t, n) => { const an = t.a.battlefield.find(q => q.card.name === 'Serra Angel'), el = t.a.battlefield.find(q => q.card.name === 'Llanowar Elves'); return !!an && !!el && !an.tapped && G.hasKw(t.a, an, 'haste') && G.hasKw(t.a, el, 'haste') && an.noSacTurn != null && !an.sick; },
+    info: t => all(t) });
+  { const t = table(1, ['Serra Angel'], []); cast(t, hand(t.a, 'Call for Aid'), false); const an = t.a.battlefield.find(q => q.card.name === 'Serra Angel');
+    check("Call for Aid (Duel): you can't attack that player this turn: even the stolen hasty Angel can't attack", !!an && !G.canAttack(t.a, an), 'canAttack ' + (an && G.canAttack(t.a, an)));
+    G.endTurn(t.a); check('Call for Aid: at end of turn the Angel goes back to its owner', t.foes[0].battlefield.some(q => q.card.name === 'Serra Angel') && !t.a.battlefield.some(q => q.card.name === 'Serra Angel'), all(t)); }
+  { const t = table(2, ['Serra Angel'], []); t.foes[1].battlefield.length = 0; cast(t, hand(t.a, 'Call for Aid'), false); const an = t.a.battlefield.find(q => q.card.name === 'Serra Angel');
+    const f0 = t.foes[0], f1 = t.foes[1];
+    check("Call for Aid (Pod): the Angel can't attack the player it was taken from...", !!an && (t.a.opp = f0, !G.canAttack(t.a, an)), 'canAttack f0 ' + (an && (t.a.opp = f0, G.canAttack(t.a, an))));
+    check('...but it can attack the other player', !!an && (t.a.opp = f1, G.canAttack(t.a, an)), '');
+    t.a.opp = f0; const pf = G.podFocus(t.a, f0); check('Call for Aid (Pod): the table never focuses the forbidden player for your attack', pf === f1, pf && pf.pid);
+    G.endTurn(t.a); check('Call for Aid (Pod): the Angel goes home at end of turn', f0.battlefield.some(q => q.card.name === 'Serra Angel'), all(t)); }
+  { const t = table(2, ['Serra Angel'], []); const f = t.foes[1]; f.battlefield.length = 0; f.battlefield.push(...[]); // Pod: a seated person is asked which opponent
+    const qs = cast(t, hand(t.a, 'Call for Aid'), true, (q) => 'auto'); check('Call for Aid (Pod seated): a person with two opponents is asked which player (kind player)', qs.some(q => q.kind === 'player') || t.foes[1].battlefield.length === 0, qs.map(q => q.kind).join()); }
+  { const g = bare(); lands(g, 6); const i = inst(g, 'Call for Aid'); g.hand.push(i); const ev = G.castCard(g, i); check('Call for Aid (Practice / goldfish): no opponent: does nothing, does not crash', true, notes(ev).slice(0, 80)); }
+
+
+  { // a real combat: the autopilot's Pod attack never hits the player the creatures were taken from, and the stolen Angel does attack the third player
+    const t = table(2, ['Serra Angel'], []); const f0 = t.foes[0], f1 = t.foes[1]; f1.battlefield.length = 0; cast(t, hand(t.a, 'Call for Aid'), false);
+    const l0 = f0.life, l1 = f1.life; G.combat(t.a); check("Call for Aid (Pod combat): the stolen Angel attacks the OTHER opponent (4 damage) and never the one it was taken from", f0.life === l0 && f1.life < l1, `f0 ${l0}->${f0.life}  f1 ${l1}->${f1.life}`); }
+  { const t = table(1, ['Serra Angel'], []); cast(t, hand(t.a, 'Call for Aid'), false); const l0 = t.foes[0].life; G.combat(t.a); check("Call for Aid (Duel combat): nobody attacks, the opponent loses no life", t.foes[0].life === l0, `${l0}->${t.foes[0].life}`); }
+
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

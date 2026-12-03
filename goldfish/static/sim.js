@@ -1918,6 +1918,7 @@
       // ---- rules batch 52: the top-5000 pool (one card each)
       { const TR = (kinds, fx, extra, st) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = st || 'ok'; if (st === 'partial') rec.tag = 'approx'; };
         const door = () => parseCost(((card.mana_cost || '').split('//')[1] || '').trim());
+        if (a.isInstantSorcery && /^gain control of all creatures target opponent controls until end of turn\. untap those creatures\. they gain haste until end of turn\. you can't attack that player this turn\. you can't sacrifice those creatures this turn\.?$/i.test(line)) { a.spellFx.push({ type: 'callAid' }); rec.status = 'ok'; continue; }          // R4-08 Call for Aid
         // FAM-4 R3: monarch (Éomer, Throne of the High City, Denethor, Archon of Coronation, Regal Sliver), steal (Flayer of Loyalties, Volatile Stormdrake, The Super Hero Civil War I), populate (Muster the Departed, Arboreal Alliance, Ghired, Vitu-Ghazi Guildmage)
         if (/^when ~ enters, target player becomes the monarch\. ~ deals damage equal to its power to any target\.?$/i.test(line)) { TR(['etb'], [{ type: 'monarchTarget' }, { type: 'damage', n: 'LKIPOWER', any: true, seat: 'pick', crime: true }]); continue; }          // Éomer, King of Rohan
         if (a.isLand && /^\{4\}, \{t\}, sacrifice ~: you become the monarch\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{4}'), tap: true, sacSelf: true, autoGate: 'throneMonarch', fx: [{ type: 'monarch' }], text: raw }); rec.status = 'ok'; continue; }          // Throne of the High City
@@ -11628,6 +11629,11 @@
             stealPerm(g, best, ev, true, o); if (f.kw) { grantKw(g, best, [...f.kw]); if (f.kw.includes('haste')) best.sick = false; } if (f.annihilator) best.eotAnnihilator = f.annihilator; if (f.base) { best.baseTurn = { p: f.base[0], t: f.base[1], turn: turnSeq(g), ts: nextTs(g) }; touch(g); }
           }
         } break;
+        case 'callAid': {          // R4-08 Call for Aid: all of one opponent's creatures are yours until end of turn (untapped, hasty, can't be sacrificed); you can't attack that player this turn
+          const o = faceSeat(g, 0, source, { type: 'steal', seat: 'pick' }); if (!o) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no opponent can be targeted`, source }); break; }
+          let k = 0; for (const t of o.battlefield.filter(x => isCreaturePerm(x) && !x.phased)) { const q = stealPerm(g, t, ev, true, o); if (q) { q.sick = false; q.noSacTurn = turnSeq(g); grantKw(g, q, ['haste']); k++; } }
+          const same = g.noAtkPl && g.noAtkPl.seq === turnSeq(g); g.noAtkPl = { seq: turnSeq(g), pids: new Set([...(same ? g.noAtkPl.pids : []), r408Pid(o)]) };
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}gained control of ${k} creature${k === 1 ? '' : 's'} of ${plName(g, o)} until end of turn; you can't attack ${plName(g, o)} this turn`, source }); break; }
         case 'insurrection': {                                                                                 // Insurrection: untap everything, steal their creatures until end of turn, all with haste
           g.battlefield.forEach(q => { if (isCreaturePerm(q)) { q.tapped = false; q.sick = false; } });
           if (g.opp && !g.combatDone) for (const t of g.opp.battlefield.filter(isCreaturePerm)) { const q = stealPerm(g, t, ev, true); if (q) { q.sick = false; grantKw(g, q, ['haste']); } }          // all with haste
@@ -17180,6 +17186,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const f of fx) {
       const n = f.n === 'GYCREATURES' ? g.graveyard.filter(i => i.card.a.isCreature).length : f.n === 'LIFEGAINED' ? (g.lifeGainedThisTurn || 0) : f.n === 'X' ? (f.count && f.type === 'token' ? Math.max(1, countFor(g, f.count, null)) : 2) : (f.mult ? (f.n || 1) * Math.max(1, countFor(g, f.count, null)) : (f.n || 1));
       if (f.type === 'striveCopy') { const vs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).map(q => striveValue(g, q)).sort((x, y) => y - x); v += vs[0] >= 2 ? vs[0] : 0; }          // Twinflame: the best creature to copy
+      if (f.type === 'callAid') v += isPod(g) && podAlive(g).length >= 2 ? Math.min(6, podAlive(g).reduce((m, o) => Math.max(m, o.battlefield.filter(isCreaturePerm).reduce((t, q) => t + Math.max(0, powerOf(o, q)), 0)), 0) * 0.5) : 0;          // R4-08: only worth it with a third player to attack; in a duel it takes the attack away
       if (f.type === 'token') v += n * (f.creature ? 1 + (+f.p || 0) : 0.8);
       if (f.type === 'oppDmgAll') v += g.opp ? Math.max(0, otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(o, q) - (q.dmg || 0) <= f.n).length, 0)) * 1.5 - g.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g, q) - (q.dmg || 0) <= 0).length : 0;          // CT51
       if (f.type === 'draw') v += 1.5 * n;
@@ -20148,6 +20155,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const ev = evArr(g);
     emptyPool(g);          // T-101: the first main phase ends (or the previous combat's step)
     if (g.timeStopped === g.turn && !g.dry) return ev;          // Time Stop, Mindslaver: no combat
+    if (isPod(g) && g.opp && r408NoAttack(g) && r408NoAttack(g).has(r408Pid(g.opp))) { const alt = pickTarget(g); if (alt) podFocus(g, alt); }          // R4-08 Call for Aid: the player you can't attack is no longer the one in front of you
     if (g.combatPre === g.turn) { g.combatPre = null; g.combatDone = true; } else { combatStart(g, ev); settle(g, ev); }          // beginning of combat: its triggers resolve before attackers are declared
     priorityRound(g, 'beginCombat', ev);
     let phases = 1;
@@ -20559,6 +20567,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (isPod(g)) for (const o of g.match.players.filter(Boolean)) o.battlefield.forEach(p => { p.shield = 0; });          // Eiganjo Castle: "this turn" ends for every player's creatures, not only the next seat's
     if (g.opp) { g.opp.battlefield.forEach(p => { p.shield = 0; p.eotP = 0; p.eotT = 0; p.eotKw = null; p.eotFire = null; p.eotArt = false; p.eotToughDmg = false; p.protColors = null; p.regenShield = false; p.eotAnnihilator = 0; p.eotNoKw = false; p.kwFx = null; if (p.kwLose) { p.kwLose = false; touch(g.opp); } }); for (const q of (tableHas(g, 'statics.admiral') ? g.battlefield.slice() : NONE)) if (q.card.a.statics.admiral && (g.pirateHits || 0) >= 3) { const bp = g.opp.battlefield.filter(x => !x.asLand && !x.card.commander).sort((x, y) => (isCreaturePerm(y) ? creatureValue(g.opp, y) : y.card.a.mv) - (isCreaturePerm(x) ? creatureValue(g.opp, x) : x.card.a.mv))[0]; if (bp) stealPerm(g, bp, [], false); break; } }          // Admiral Beckett Brass
     for (const p of g.battlefield.slice()) if (p.returnEot) sendHome(g, p, 'eot');                                // control effects wear off
+    if (!g.dry) for (const x of otherPlayers(g)) for (const p of x.battlefield.slice()) if (p.returnEot) sendHome(x, p, 'eot');          // R4-08: a creature taken (or handed over) at instant speed on THIS turn goes home at this turn's end, wherever it sits
     let dhN = 0, dhSrc = null; if (!g.dry) for (const i of g.hand) if (i.dragonhawk && i.temp != null && i.temp <= g.turn) { dhN++; dhSrc = i.dragonhawk === true ? null : i.dragonhawk; i.dragonhawk = null; }          // Dragonhawk: cards still exiled at its end step
     let glN = 0;          // T-145 CT34: Glimpse the Impossible: a card still exiled at the end step goes to the graveyard, one Eldrazi Spawn each
     for (const i of g.hand.slice()) if (i.temp != null && i.temp <= g.turn) { if (i.glimpse) { i.glimpse = false; i.temp = null; i.freeCast = false; g.hand.splice(g.hand.indexOf(i), 1); g.graveyard.push(i); glN++; continue; } if (i.neyali === 'hand') i.neyali = true; g.hand.splice(g.hand.indexOf(i), 1); if (i.backYard) { i.backYard = false; i.temp = null; g.graveyard.push(i); } else if (i.toYard && g.opp) { i.toYard = false; i.foreign = false; i.anyMana = false; i.temp = null; g.opp.graveyard.push(i); } else if (!g.opp || !i.foreign) g.exile.push(i); else g.opp.exile.push(i); }          // cards exiled by Breeches, Ragavan... that were not cast (Mnemonic Betrayal's go back to their graveyard)
