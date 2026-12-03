@@ -1610,6 +1610,15 @@
         if (/^when ~ dies, you may exile it\. when you do, for each opponent, exile up to one target creature that player controls\.?$/i.test(line)) { TR(['dies'], [{ type: 'tzBalrog' }], { who: '~', perTurn: false, nontoken: false }); continue; }          // The Balrog of Moria
         if (/^as ~ enters, you may reveal an? (\w+) card from your hand\. ~ enters tapped unless you revealed an? \1 card this way or you control an? \1\.?$/i.test(line) && a.tapCond && a.tapCond.orControl) { rec.status = 'ok'; continue; }          // Temple of the Dragon Queen (tapCond is read from the text)
         if (/^whenever you cast a noncreature spell, if at least four mana was spent to cast it, put a \+1\/\+1 counter on ~(?: of palamecia)?\. then if it has three or more \+1\/\+1 counters on it, transform it\.?$/i.test(line)) { TR(['cast'], [{ type: 'counters', kind: '+1/+1', n: 1, scope: 'self', other: false, excl: false, types: [] }, { type: 'tzTransformAt', min: 3 }], { filter: 'noncreature', cond: { kind: 'paidMin', n: 4 } }); continue; }          // The Emperor of Palamecia
+        // ---- R5-01: play permissions ("you may play a land / cast a spell from your graveyard / the top of your library"): data in a.permits, read by permitMatch (see "R5-01: THE play permission") ----
+        { const pm = (spec, text) => { (a.permits = a.permits || []).push(spec); rec.status = 'ok'; };
+          if (/^once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard\./i.test(line)) { pm({ zone: 'graveyard', land: true, spell: 'permanent', mv: 3, once: true, own: true, onUse: 'paragon' }); continue; }          // Serra Paragon
+          if (/^once during each of your turns, you may play a land or cast a permanent spell from among cards in your graveyard that were put there from your library this turn\.?$/i.test(line)) { pm({ zone: 'graveyard', land: true, spell: 'permanent', once: true, own: true, cond: 'milled' }); continue; }          // Kagha, Shadow Archdruid
+          if (/^you may cast cleric, rogue, warrior, and wizard spells from the top of your library\.?$/i.test(line)) { pm({ zone: 'library', spell: 'any', tribes: 'cleric|rogue|warrior|wizard' }); continue; }          // Nalia de'Arnise
+          if (/^once each turn, you may cast a creature spell with power 2 or less from the top of your library\.?$/i.test(line)) { pm({ zone: 'library', spell: 'creature', power: 2, once: true }); continue; }          // Assemble the Players
+          if (/^as long as you've cast a spell this turn, you may play cards from the top of your library\.?$/i.test(line)) { pm({ zone: 'library', spell: 'any', land: true, cond: 'spellCast' }); continue; }          // Fortune Teller's Talent (level 2): spells and lands
+          if (/^once during each of your turns, you may cast a spell from your hand or the top of your library without paying its mana cost\.?$/i.test(line)) { pm({ zone: 'hand', spell: 'any', once: true, own: true, free: true, share: 'free' }); a.permits.push({ zone: 'library', spell: 'any', once: true, own: true, free: true, share: 'free' }); continue; }          // One with the Multiverse
+        }
         if (/^you may cast creature spells with power 4 or greater from the top of your library\. if you cast a creature spell this way, it gains haste until end of turn\.?$/i.test(line)) { a.topCast = 'power4c'; a.statics.topHaste = true; rec.status = 'ok'; continue; }          // Thundermane Dragon: top-cast (topCastSrc), the creature gets haste (inst.tzHaste)
         if (/^at the beginning of your end step, mill two cards, then exile a nonland card at random from your graveyard\. copy it\. you may cast the copy without paying its mana cost\.?$/i.test(line)) { TR(['end'], [{ type: 'tzCrucible' }]); continue; }          // Wondrous Crucible
         if (/^you may play forests from your graveyard\.?$/i.test(line)) { a.statics.landsFromYard = 'Forest'; rec.status = 'ok'; continue; }          // Titania, Nature's Force: only Forests (a string: the land type)
@@ -7085,6 +7094,7 @@
   function leavePerm(g, p, ev, dest) {
     if (!g.battlefield.includes(p)) return;
     if (p._sacVeto) { p._sacVeto = false; return; }          // ROBUST9: sacEvent found it can't be sacrificed (cantSac / noSacTurn): it stays
+    if (p.paragon && !p.token && (dest == null || dest === 'graveyard')) { p.paragon = false; dest = 'exile'; if (!g.dry) gainLife(g, 2, ev || [], p); }          // R5-01: Serra Paragon: exile it and gain 2 life
     if (p.exileLeave && dest !== 'exile' && !p.token) dest = 'exile';          // From the Catacombs: exiled instead of going anywhere else
     if (dest === 'exile' && !p.token && !g.dry) g.tc2BfExile = true;          // Ketramose: a card put into exile from the battlefield
     if (p.card.a.cantLose && !g.dry) { try { return leavePerm0(g, p, ev, dest); } finally { if (!cantLose(g)) { if (g.opp && g.life <= 0) loseGame(g, ev || [], 'life'); else if (otherPlayers(g).some(o => (o.poisonDealt || 0) >= 10 && o.opp === g)) loseGame(g, ev || [], 'poison'); } } }          // Platinum Angel gone: a player at 0 life (or ten poison) loses now
@@ -15572,6 +15582,7 @@
   }
   // creature cards put into your graveyard from your library by any means (Sidisi, Brood Tyrant)
   function libYardEvent(g, cards, ev) {
+    for (const c of cards) c.libYardSeq = turnSeq(g);          // R5-01: Kagha: put into the graveyard from the library this turn
     if (!g.dry && cards.some(c => c.card.a.isCreature)) creatureYard(g, ev);          // ENG-DUNGEON: Sefris (milled creature cards)
     if (g.dry || !cards.length || !tableHas(g, 'libYardTrig')) return;
     const cr = cards.filter(c => c.card.a.isCreature).length; if (!cr) return;
@@ -16840,7 +16851,8 @@
   const covenOk = g => new Set(g.battlefield.filter(isCreaturePerm).map(q => powerOf(g, q))).size >= 3;
   // T-135: the permanent that lets g cast this top card with mana (undefined: none). A filter is a card type, a list ("a|b"), or "colorless" (Mystic Forge).
   const topFilterOk = (card, f) => f.split('|').some(x => x === 'colorless' ? !(card.colors || []).length : matchesFilter(card, x));
-  function topCastSrc(g, t) { return g.battlefield.find(q => { const a = q.card.a; return (a.topCast && (a.topCast === 'any' || (a.topCast === 'mv4+' ? (t.card.a.mv || 0) >= 4 : a.topCast === 'power4c' ? (t.card.a.isCreature && (+t.card.a.power || 0) >= 4) : a.topCast === 'afterSpell' ? (g.spellsCast || 0) > 0 : topFilterOk(t.card, a.topCast)))) || chipOn(g, q) || (a.topCastCoven && t.card.a.isCreature && covenOk(g)); }); }
+  function topCastSrc(g, t) { return topCastSrc0(g, t) || (!t.card.a.isLand && (permitMatch(g, t, 'spell', 'library') || {}).src) || undefined; }          // R5-01: Nalia, Assemble the Players, Fortune Teller's Talent
+  function topCastSrc0(g, t) { return g.battlefield.find(q => { const a = q.card.a; return (a.topCast && (a.topCast === 'any' || (a.topCast === 'mv4+' ? (t.card.a.mv || 0) >= 4 : a.topCast === 'power4c' ? (t.card.a.isCreature && (+t.card.a.power || 0) >= 4) : a.topCast === 'afterSpell' ? (g.spellsCast || 0) > 0 : topFilterOk(t.card, a.topCast)))) || chipOn(g, q) || (a.topCastCoven && t.card.a.isCreature && covenOk(g)); }); }
   function topCastOk(g) { const t = g.library[0]; return !!t && !t.card.a.isLand && !t.card.a.cost.x && !!topCastSrc(g, t); }
   // CT40 Falco Spara, Pactweaver: "You may cast spells from the top of your library by removing a counter from a creature you control in addition to paying their other costs."
   // The counter is an additional cost (CR 601.2f): it is chosen before the mana is paid and removed once the cost is paid; a cast that cannot pay it does not happen (also a free cast or a forced one).
@@ -16910,6 +16922,7 @@
     if (a.isLand) {
       const src = g.battlefield.find(q => q.card.a.statics.landsFromTop || (q.card.a.citadel && q.card.a.topLook) || chipOn(g, q));
       if (src) { const ok = g.landsPlayedThisTurn < landsAllowed(g); out.options.push({ via: 'land', label: '▶ Play land', source: src.card.name, ok, why: ok ? null : 'You have already played your land for this turn' }); }
+      else { const pe = permitMatch(g, t, 'land'); if (pe) { const ok = g.landsPlayedThisTurn < landsAllowed(g); out.options.push({ via: 'land', label: '▶ Play land', source: pe.src ? pe.src.card.name : '', ok, why: ok ? null : 'You have already played your land for this turn' }); } }          // R5-01: Fortune Teller's Talent
       return out;
     }
     {
@@ -17257,6 +17270,7 @@
     }
     else if (g.library[0] === inst) { inst._topCast = true; if (inst._counterPick) { const fs = topCounterSrc(g); topCounterRemove(g, inst._counterPick, ev, fs); inst._counterPick = null; } { const ts = topCastSrc(g, inst); if (ts && ts.card.a.statics.topHaste) inst.tzHaste = true; } g.library.shift(); if (!g.dry) { const sc = inst._topSrc || (topCastSrc(g, inst) || topCounterSrc(g) || {}).card; ev.push({ type: 'note', text: `${inst.card.name} cast from the top of the library${sc ? ' (' + (sc.name || sc) + ')' : ''}` }); } }
     else if (g.exile.includes(inst)) { g.exile.splice(g.exile.indexOf(inst), 1); inst.heldBy = null; inst.airbent = false; }
+    if (inst._yardCast || inst._topCast) permitSpent(g, inst, ev, 'spell', inst._yardCast ? 'graveyard' : 'library');          // R5-01: charge the permission this cast used (once a turn, Serra Paragon's exile)
     try { resolveSpell(g, inst, ev); } finally { inst._yardCast = false; inst._topCast = false; }          // R4-06
     if (inst.tzHaste) { inst.tzHaste = false; const hp = g.battlefield.find(q => q.inst === inst); if (hp) { hp.sick = false; hp.eotKw = new Set([...(hp.eotKw || []), 'haste']); } }          // Thundermane Dragon: a creature cast from the top gains haste until end of turn
     if (inst.dashing) { inst.dashing = false; const dp = g.battlefield.find(q => q.inst === inst); if (dp) { dp.sick = false; dp.dash = true; } }
@@ -17271,6 +17285,7 @@
     if (inst.escapedNow) { inst.escapedNow = false; inst.escaping = false; const ep = g.battlefield.find(q => q.inst === inst); if (ep && inst.card.a.escape.counters) addCounters(g, ep, '+1/+1', inst.card.a.escape.counters, ev, ep); }
     if (inst.vampireOnEnter) { inst.vampireOnEnter = false; const vp = g.battlefield.find(q => q.inst === inst); if (vp && !/\bVampire\b/.test(vp.card.type_line || '')) vp.card = Object.assign({}, vp.card, { type_line: (vp.card.type_line || '') + (/ — /.test(vp.card.type_line || '') ? ' Vampire' : ' — Vampire') }); }          // R4-01: Tarrian's Journal: a Vampire in addition
     if (inst.finalityOnEnter) { inst.finalityOnEnter = false; const fp = g.battlefield.find(q => q.inst === inst); if (fp) { addCounters(g, fp, 'finality', 1, ev, fp, true); ev.push({ type: 'note', text: `${inst.card.name} enters with a finality counter (it is exiled instead of dying)`, source: fp }); } }          // Noctis (and castFromYardNow with o.finality)
+    if (inst.paragonOnEnter) { inst.paragonOnEnter = false; const pgp = g.battlefield.find(q => q.inst === inst); if (pgp) pgp.paragon = true; }          // R5-01: Serra Paragon: it is exiled (and you gain 2 life) instead of going to a graveyard
     if (flashVictims) { const gi = g.graveyard.indexOf(inst); if (gi >= 0) { g.graveyard.splice(gi, 1); g.exile.push(inst); } inst.flashing = false; }
     flushLeaves(g, ev);
     return ev;
@@ -18648,8 +18663,107 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     return out;
   }
+  // ---- R5-01: THE play permission ("you may play a land / cast a spell from your graveyard / the top of your library / your hand without paying") ----
+  // A permanent gives permissions through card.a.permits (data, set in analyzeAbilities): [{ zone: 'graveyard' | 'library' (the top card) | 'hand' | 'exile', land, spell: 'any' | 'permanent' | 'creature' | 'instsorc',
+  //   mv (at most), power (at most), tribes ('a|b'), cond: 'milled' | 'spellCast', once (one use each turn; `share` makes two specs one use), own (your own turn only), free (no mana cost), exile (the spell is exiled after), onUse: 'paragon' }].
+  // A spell or a trigger gives a temporary one: g.permitGrants.push({ key, spec, until: turnSeq(g), src }) (Walk-In Closet's door, Urabrask's chapter III).
+  // permitMatch(g, inst, kind, zone?) -> { key, spec, src } | null: the permission that lets the player play `inst` (kind 'land') or cast it (kind 'spell') from the zone it is in (or `zone`).
+  // permitSpent(g, inst, ev, kind, zone) marks it used and applies onUse / exile / the note. Callers: castCard0 (just before the spell resolves), playLandCard, and permitFree below.
+  // The autopilot: permitMark (graveyard spells, in castPhaseInner), permitLandStep (landStep0), permitFree (free casts); a person: yardCastable / topPlay offer the same cards, G.playYardLand plays a graveyard land.
+  function permitZone(g, inst) { return g.graveyard.includes(inst) ? 'graveyard' : g.library[0] === inst ? 'library' : g.hand.includes(inst) ? 'hand' : g.exile.includes(inst) ? 'exile' : null; }
+  function permitList(g) {
+    const out = [], ts = turnSeq(g);
+    for (const q of g.battlefield) { if (q.phased || !q.card.a.permits) continue; q.card.a.permits.forEach((spec, k) => out.push({ key: q.iid + ':' + (spec.share || k), spec, src: q })); }
+    for (const gr of (g.permitGrants || NONE)) if (gr.until >= ts) out.push({ key: gr.key, spec: gr.spec, src: gr.src || null });
+    return out;
+  }
+  function permitFits(g, inst, spec, kind) {
+    const a = inst.card.a;
+    if (kind === 'land' ? !(spec.land && a.isLand) : !(spec.spell && !a.isLand)) return false;
+    if (kind === 'spell') {
+      if (spec.spell === 'permanent' && !a.isPermanent) return false;
+      if (spec.spell === 'creature' && !a.isCreature) return false;
+      if (spec.spell === 'instsorc' && !a.isInstantSorcery) return false;
+      if (spec.mv != null && (a.mv || 0) > spec.mv) return false;
+      if (spec.power != null && !(a.isCreature && (a.power || 0) <= spec.power)) return false;
+      if (spec.tribes && !matchesFilter(inst.card, spec.tribes)) return false;
+    }
+    if (spec.cond === 'milled' && inst.libYardSeq !== turnSeq(g)) return false;
+    if (spec.cond === 'spellCast' && !(g.spellsCast > 0)) return false;
+    return true;
+  }
+  function permitMatch(g, inst, kind, zone) {
+    zone = zone || permitZone(g, inst); if (!inst || !zone || inst.card.commander) return null;
+    for (const e of permitList(g)) {
+      const s = e.spec; if (s.zone !== zone) continue;
+      if (s.own && g.activeTurn === false) continue;
+      if (s.once && g.permitUsed && g.permitUsed[e.key] === turnSeq(g)) continue;
+      if (permitFits(g, inst, s, kind)) return e;
+    }
+    return null;
+  }
+  function permitSpent(g, inst, ev, kind, zone, e) {
+    e = e || permitMatch(g, inst, kind, zone); if (!e) return null;
+    const s = e.spec; if (s.once) (g.permitUsed = g.permitUsed || {})[e.key] = turnSeq(g);
+    if (s.onUse === 'paragon') inst.paragonOnEnter = true;
+    if (s.exile && !inst.card.a.isLand) inst.exileInstead = true;
+    if (!g.dry) ev.push({ type: 'note', text: `${e.src ? e.src.card.name : 'A permission'}: ${inst.card.name} is ${kind === 'land' ? 'played' : 'cast'} from ${zone === 'library' ? 'the top of your library' : zone === 'hand' ? 'your hand' : 'your ' + zone}${s.free ? ' without paying its mana cost' : ''}`, source: e.src || null });
+    return e;
+  }
+  // the autopilot's graveyard spells: the best affordable card each permission allows is marked castable this turn (as Lurrus), the cast path pays for it as usual
+  function permitMark(g) {
+    if (g.dry || g.activeTurn === false || !g.battlefield.some(q => q.card.a.permits) && !(g.permitGrants && g.permitGrants.length)) return;
+    const units = allUnits(g);
+    for (const e of permitList(g)) {
+      const s = e.spec; if (s.zone !== 'graveyard' || !s.spell || s.free) continue;
+      if (s.once && g.permitUsed && g.permitUsed[e.key] === turnSeq(g)) continue;
+      const ts = g.graveyard.filter(i => !i.card.commander && permitFits(g, i, s, 'spell') && canPay(effectiveCost(g, i), units)).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0));
+      for (const t of (s.once ? ts.slice(0, 1) : ts)) t.yardCastTurn = g.turn;
+    }
+  }
+  // the autopilot's land from a graveyard / the top of the library: it goes to the hand (as Crucible's), permitLandSpent charges the permission when it is played
+  function permitLandStep(g) {
+    if (g.dry || !g.battlefield.some(q => q.card.a.permits) || g.hand.some(i => i.card.a.isLand) || g.landsPlayedThisTurn >= landsAllowed(g)) return;
+    const gl = g.graveyard.filter(i => i.card.a.isLand && permitMatch(g, i, 'land')).sort((x, y) => (x.card.a.fetch ? 1 : 0) - (y.card.a.fetch ? 1 : 0))[0], tl = g.library[0] && g.library[0].card.a.isLand && permitMatch(g, g.library[0], 'land') ? g.library[0] : null, c = gl || tl;
+    if (!c) return;
+    const e = permitMatch(g, c, 'land'), z = permitZone(g, c); (z === 'graveyard' ? g.graveyard : g.library).splice((z === 'graveyard' ? g.graveyard : g.library).indexOf(c), 1); g.hand.push(c); c._permitLand = { e, zone: z };
+  }
+  function permitLandSpent(g, inst, zone, ev, perm) {
+    const pl = inst._permitLand; inst._permitLand = null;
+    if (pl) permitSpent(g, inst, ev, 'land', pl.zone, pl.e); else if (zone) permitSpent(g, inst, ev, 'land', zone);
+    if (perm && inst.paragonOnEnter) { inst.paragonOnEnter = false; perm.paragon = true; }
+  }
+  // a person: play a land from the graveyard (Serra Paragon, Kagha, Crucible-like grants); null when it cannot be done now
+  function playYardLand(g, inst) {
+    if (!inst || !g.graveyard.includes(inst) || !inst.card.a.isLand || g.landsPlayedThisTurn >= landsAllowed(g) || handBan(g) || !permitMatch(g, inst, 'land')) return null;
+    const le = playLandCard(g, inst, false); return [le].concat(le.ev);
+  }
+  // the free casts (One with the Multiverse): the autopilot casts the best card the permission allows right now without paying; a person gets the entry in the permanent's menu
+  function permitFreeList(g) {
+    const out = [];
+    for (const e of permitList(g)) {
+      const s = e.spec; if (!s.free || !s.spell || (s.own && g.activeTurn === false) || (s.once && g.permitUsed && g.permitUsed[e.key] === turnSeq(g))) continue;
+      const pool = s.zone === 'hand' ? g.hand : s.zone === 'library' ? g.library.slice(0, 1) : [];
+      for (const c of pool) if (permitFits(g, c, s, 'spell') && !castBlocked(g, c) && famCastLegal(g, c)) out.push({ e, c });
+    }
+    return out;
+  }
+  function permitFree(g, ev, c, e) {
+    const zone = permitZone(g, c); if (!zone || !e) return false;
+    const arr = zone === 'hand' ? g.hand : g.library; if (g.dry) return false;
+    g.permitUsed = g.permitUsed || {}; g.permitUsed[e.key] = turnSeq(g);
+    ev.push({ type: 'note', text: `${e.src ? e.src.card.name : 'A permission'}: ${c.card.name} is cast from ${zone === 'library' ? 'the top of your library' : 'your hand'} without paying its mana cost`, source: e.src || null });
+    if (zone === 'hand') { c.freeCast = true; let ce = null; try { ce = castCard(g, c, true); } finally { c.freeCast = false; } if (g.hand.includes(c)) { g.permitUsed[e.key] = 0; return false; } if (ce) ev.push(...ce); return true; }
+    c._topCast = true; const ok = famFreeCast(g, c, arr, ev, e.src); if (!ok) g.permitUsed[e.key] = 0; return ok;
+  }
+  function permitFreeStep(g, ev) {          // autopilot: once a turn the most expensive card the permission allows
+    if (g.dry || g.activeTurn === false || !g.battlefield.some(q => q.card.a.permits)) return;
+    const l = permitFreeList(g).sort((x, y) => (y.c.card.a.mv || 0) - (x.c.card.a.mv || 0))[0]; if (!l || (l.c.card.a.mv || 0) < 1) return;
+    permitFree(g, ev, l.c, l.e);
+  }
   // a card in your graveyard that something lets you cast this turn (Zul Ashur): the card menu offers "Cast"
-  function yardCastable(g, inst) { return !!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && (inst.zulCast === g.turn || inst.yardCastTurn === g.turn || !!(inst.card.a.flashback && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && inst.card.a.isInstantSorcery && canPay(inst.card.a.flashback.cost, allUnits(g)))); }          // DV1: a person may flash back an instant or sorcery for its flashback cost (the menu offered it only after Zul Ashur / Past in Flames)
+  function yardCastable(g, inst) { return yardCastable0(g, inst) || (!!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && !!permitMatch(g, inst, 'spell')); }          // R5-01: a permission lets you cast it
+  function yardCastable0(g, inst) { return !!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && (inst.zulCast === g.turn || inst.yardCastTurn === g.turn || !!(inst.card.a.flashback && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && inst.card.a.isInstantSorcery && canPay(inst.card.a.flashback.cost, allUnits(g)))); }          // DV1: a person may flash back an instant or sorcery for its flashback cost (the menu offered it only after Zul Ashur / Past in Flames)
   function abilityMenu(g, p) { return abilityList(g, p).map(({ label, cost, ok, why }) => ({ label, cost, ok, why })); }
   // a person's choice from abilityMenu: the events, or null when it cannot be used now. The stack and state-based actions follow (acting).
   function useAbility(g, p, i) {
@@ -19799,6 +19913,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const ev = evArr(g);
     const before = g.spentThisTurn || 0;
     g.dry = dry;
+    if (!dry) { permitMark(g); permitFreeStep(g, ev); }          // R5-01: graveyard spells a permission allows, and the free cast (One with the Multiverse)
     for (let guard = 0; guard < 80; guard++) {
       if (matchOver(g)) break;
       const e = castOne(g);
@@ -20091,9 +20206,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   function playLandCard(g, inst, asMdfc) {
     const ev = evArr(g);
     if (inst.exCtr && tc2ExileRevoke(g, inst)) return ev;          // Grolnok, Haldan, Evelyn: the source is gone
+    const pzFrom = inst._permitLand ? null : g.graveyard.includes(inst) ? 'graveyard' : g.library[0] === inst ? 'library' : null; if (pzFrom === 'graveyard') g.graveyard.splice(g.graveyard.indexOf(inst), 1);          // R5-01: a land played from a graveyard
     if (g.hand.includes(inst)) g.hand.splice(g.hand.indexOf(inst), 1);
     else if (g.library[0] === inst) { g.library.shift(); const sl = g.battlefield.find(q => q.card.a.statics.landsFromTop || (q.card.a.citadel && q.card.a.topLook) || chipOn(g, q)); ev.push({ type: 'note', text: `${inst.card.name} played from the top of the library${sl ? ' (' + sl.card.name + ')' : ''}` }); }          // T-135
     const perm = enterWithTriggers(g, inst, { asMdfcLand: asMdfc }, ev);
+    permitLandSpent(g, inst, pzFrom, ev, perm);          // R5-01
     gateHit(g, inst.card, ev);
     if (inst.card.a.chasm && !g.dry) {          // Glacial Chasm: "sacrifice a land" (any land, Chasm itself too); the autopilot still gives up its cheapest other land, a seated person chooses
       const ls = g.battlefield.filter(q => q.asLand && !q.phased && !sacBarred(g, q)); let v = null;
@@ -20627,6 +20744,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if ((tableHas(g, 'statics.landsFromYard') && g.battlefield.some(q => q.card.a.statics.landsFromYard))) { const ys = g.battlefield.map(q => q.card.a.statics.landsFromYard).filter(Boolean), anyL = ys.includes(true), okL = i => i.card.a.isLand && (anyL || ys.some(t => new RegExp('\\b' + t + '\\b', 'i').test(i.card.type_line || ''))); const gl = g.graveyard.find(i => okL(i) && !i.card.a.fetch) || g.graveyard.find(okL); if (gl) { g.graveyard.splice(g.graveyard.indexOf(gl), 1); g.hand.push(gl); } }          // Crucible of Worlds; Titania: only Forests (T-145 CT37)
       if (!g.hand.some(i => i.card.a.isLand) && g.battlefield.some(q => q.card.a.statics.landsFromTop || chipOn(g, q)) && g.library[0] && g.library[0].card.a.isLand) g.hand.push(g.library.shift());          // Oracle of Mul Daya
     }
+    permitLandStep(g);          // R5-01: a land a permission lets you play from the graveyard / the top of the library
     if (g.wrennEmblem && !g.hand.some(i => i.card.a.isLand) && g.landsPlayedThisTurn < landsAllowed(g)) { const gl = g.graveyard.find(i => i.card.a.isLand); if (gl) { g.graveyard.splice(g.graveyard.indexOf(gl), 1); g.hand.push(gl); } }          // Wrenn's emblem: play a land from the graveyard
     if (bolasOn(g) && g.library[0] && g.library[0].card.a.isLand && !g.hand.some(i => i.card.a.isLand) && g.landsPlayedThisTurn < landsAllowed(g)) g.hand.push(g.library.shift());          // Bolas's Citadel: play a land from the top of the library
     const le = playLand(g);
@@ -24833,7 +24951,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     lifeLostNow, lifeLostGame, oppsWhoLost, chooseAmount,          // T-145 CT35: shared life-loss and "any amount" helpers
     DUNGEONS, ventureDungeon, parseEffects, analyze, attackedBy, attackedYouLast, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
     traceCoverage: on => { TRACING = !!on; }, controlNext, restartTaken, doRestart, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,
-    postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, removePerm, applyEffects, damageOpp,
+    postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, permitMatch, permitList, permitFreeList, permitFree, playYardLand, removePerm, applyEffects, damageOpp,
     topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, starfieldSync, fxTable, fxList, landFx, landIs, colorsOf, typesOf, matchesPerm, moonOf, nextTs, switchPT, layers: { LAYER_ORDER, order: layerOrder, evaluate: evaluateLayers, dependsOn, cloneSt }, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
     topCastable, instantSpeedFor, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
     lockUpkeep, ghostTurn, altWays, castBlocked, castBlockWhy, abilBlocked, abilBlockWhy, searchRule, comboLines, infiniteMana, bestTutorTarget, searchSpec, altsMatch, tutorLegal, tutorOptions, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,
