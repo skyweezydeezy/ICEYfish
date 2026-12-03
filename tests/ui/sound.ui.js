@@ -72,9 +72,33 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
   check('coming back starts it again', (await A(() => __isfAudio.state().music)));
   check('the banner does not come back once answered', !(await p.isVisible('#bgAsk')));
 
-  check('there are three music tracks to choose from', (await p.$$eval('#sdTrack option', x => x.length)) === 3);
+  check('there are thirteen music tracks to choose from', (await p.$$eval('#sdTrack option', x => x.length)) === 13);
   await p.selectOption('#sdTrack', 'tide');
   check('choosing a track is remembered', (await A(() => __isfAudio.get().track)) === 'tide');
+
+  // ---- the three original tracks are unchanged; the ten bardcore tracks all play ----
+  const old3 = await A(() => __isfAudio.TRACKS.slice(0, 3).map(t => JSON.stringify([t.id, t.name, t.bar, t.wave, t.busy, t.bright, t.chords, t.style || null])).join('|'));
+  check('the three original tracks (pond, tide, spires) are unchanged',
+    old3 === JSON.stringify(['pond', 'Frozen pond', 6.5, 'sine', 0.55, 1500, [[50, 57, 62, 66, 69], [47, 54, 59, 62, 66], [43, 50, 55, 59, 62], [45, 52, 57, 61, 64]], null]) + '|' +
+      JSON.stringify(['tide', 'Deep tide', 8, 'triangle', 0.35, 900, [[45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [48, 55, 60, 64, 67], [43, 50, 55, 59, 62]], null]) + '|' +
+      JSON.stringify(['spires', 'Eclipse spires', 7, 'sine', 0.7, 1800, [[52, 59, 64, 67, 71], [48, 55, 60, 64, 67], [50, 57, 62, 66, 69], [47, 54, 59, 62, 66]], null]), old3);
+  const bard = await A(() => __isfAudio.TRACKS.filter(t => t.style === 'bard').map(t => t.id));
+  check('there are ten bardcore tracks with their own names', bard.length === 10 && new Set(await A(() => __isfAudio.TRACKS.map(t => t.name))).size === 13 && bard.includes('siren') && bard.includes('jig'), bard.join(','));
+  const bad = [];
+  for (const id of bard) {
+    const e0 = errs.length;
+    await p.selectOption('#sdTrack', id);
+    const b0 = await A(() => __isfAudio.state().bars);
+    await A(() => __isfAudio.set({ music: false })); await A(() => __isfAudio.set({ music: true }));   // a fresh start on this track
+    await p.waitForTimeout(150);
+    const st1 = await A(() => __isfAudio.state());
+    const r = await p.evaluate(async id2 => { const an = window.__an; try { return await __isfAudio.render(id2, 24); } finally { window.__an = an; } }, id);   // the meter hooks every destination, so put the live one back
+    if (!(await A(() => __isfAudio.get().track === document.getElementById('sdTrack').value)) || !st1.music || !st1.running || st1.bars < 1 || errs.length > e0 || !r || r.bars < 3 || r.peak < 0.02 || r.peak > 0.6 || r.rms < 0.005 || r.nodes / 24 > 80) bad.push(`${id}:${JSON.stringify(st1)}:${r && r.peak.toFixed(3)}/${r && r.rms.toFixed(4)}/${r && r.nodes}`);
+  }
+  check('every bardcore track starts, schedules notes, is not silent or clipping, and keeps its node count modest', bad.length === 0, bad.join(' ; '));
+  await p.selectOption('#sdTrack', 'pond'); await p.waitForTimeout(200);
+  check('switching back to an original track still works and plays', (await A(() => __isfAudio.get().track)) === 'pond' && (await A(() => __isfAudio.state().running)) && errs.length === 0, errs.join(' | '));
+  await p.selectOption('#sdTrack', 'tide');
 
   await p.uncheck('#sdMusic');
   check('music can be turned off on its own', !(await A(() => __isfAudio.state().music)) && await A(() => __isfAudio.get().sfx));
