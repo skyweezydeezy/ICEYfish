@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 327,
+      "lines": [
+        "Blink cards checked in every mode: a blinked permanent now comes back as a new object (its leave effects fire, Auras fall off, stolen creatures return to their owner), and cards like Eldrazi Displacer, Eerie Interlude, Yorion and Conjurer's Closet work as printed.",
+        "Oblivion Ring-style cards, Fiend Hunter, Hostage Taker and Kitesail Freebooter work against every opponent in a Pod and give the card back to the right player."
+      ]
+    },
+    {
       "v": 326,
       "lines": [
         "The Teach list no longer offers cards the simulator already fully understands, such as Ennis, Debate Moderator.",
