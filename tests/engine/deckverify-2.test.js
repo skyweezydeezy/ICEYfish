@@ -342,4 +342,22 @@ modes('Umbral Collar Zealot / Ophidian Eye / Mindspring Merfolk / Maskwood Nexus
   g.battlefield = []; lands(g, 6, 'Island'); const mw = putOn(g, 'Maskwood Nexus'); const gob = putOn(g, 'Goblin Piledriver'); ck(e, 'Maskwood Nexus: "creatures you control are every creature type" is NOT simulated on the board (a tribal filter such as Mindspring Merfolk\'s "each Merfolk" misses a Goblin): the line must read partial, never ok', X.by('Maskwood Nexus').a.coverage[0].status === 'partial', X.by('Maskwood Nexus').a.coverage[0].status);
   g.battlefield.forEach(p => { p.tapped = false; }); lands(g, 3, 'Island'); const nk = abil(g, mw, /Shapeshifter|2\/2/i); e.play(() => { if (nk >= 0) G.useAbility(g, mw, nk); }); ck(e, 'Maskwood Nexus: {3},{T}: a 2/2 blue Shapeshifter token with changeling', nk >= 0 && tokens(g, /Shapeshifter/) === 1, nk + ' ' + X.names(g).slice(-30));
 });
+modes('Aurelia / Broadside Bombardiers / Hobgoblin Bandit Lord', e => {
+  const g = e.g; clearOpp(e); g.battlefield = []; g.hand = []; const au = putOn(g, 'Aurelia, the Warleader'); const mm = putOn(g, 'Memnite'); g.extraCombats = 0;
+  const loss = oppLoss(e, () => { fight(e); });
+  ck(e, 'Aurelia (3/4 flying haste vigilance) + Memnite: the first attack untaps all creatures and grants an additional combat: two combats deal 2 x (3+1) = 8', loss === 8, 'lost ' + loss);
+  g.battlefield = []; clearOpp(e); const bb = putOn(g, 'Broadside Bombardiers'); const fod = putOn(g, 'Sol Ring'); g.battlefield.forEach(p => { p.tapped = false; });
+  const before = e.opps.length ? e.opps.map(o => o.life) : [g.damage || 0]; bb.attackedTurn = g.turn; bb.attacking = true;
+  const m = G.abilityMenu(g, bb); const k = m.findIndex(x => /Boast|Sacrifice another creature or artifact/i.test(x.label)); let qs = [];
+  if (e.seat) qs = X.seated(g, null, () => { if (k >= 0) G.useAbility(g, bb, k); }); else if (k >= 0) G.useAbility(g, bb, k);
+  const dealt = e.opps.length ? e.opps.reduce((t, o, i) => t + before[i] - o.life, 0) : (g.damage || 0) - before[0];
+  ck(e, 'Broadside Bombardiers: Boast (it attacked): sacrifice Sol Ring (MV 1): 2 + 1 = 3 damage to any target', k >= 0 && !count(g, 'Sol Ring') && X.inGy(g, 'Sol Ring') && dealt >= 3, k + ' dealt ' + dealt + ' ' + m.map(x => x.label).join('|').slice(0, 100));
+  if (e.opps.length > 1) ck(e, '...in a pod the 3 damage goes to ONE target, not every opponent', dealt === 3, 'dealt ' + dealt);
+  if (e.seat) ck(e, '...a seated person is asked what to sacrifice and where the damage goes', qs.length >= 1, kinds(qs));
+  const g2 = e.g; g2.battlefield = []; const bl = putOn(g2, 'Hobgoblin Bandit Lord'); const gp = putOn(g2, 'Goblin Piledriver'); const bc = putOn(g2, 'Memnite');
+  ck(e, 'Hobgoblin Bandit Lord: other Goblins you control get +1/+1 (Piledriver 1/2 -> 2/3), non-Goblins and itself do not', P(g2, gp) === '2/3' && P(g2, bc) === '1/1' && P(g2, bl) === '2/3', P(g2, gp) + ' ' + P(g2, bc) + ' ' + P(g2, bl));
+  lands(g2, 2, 'Mountain'); g2.battlefield.forEach(p => { p.tapped = false; }); g2.goblinsEntered = null; const gobs = [bl, gp]; gobs.forEach(p => { p.enteredTurn = g2.turn; }); const ak = abil(g2, bl, /damage|Goblins/i); const l0 = e.opps.map(o => o.life), d0 = g2.damage || 0;
+  e.play(() => { if (ak >= 0) G.useAbility(g2, bl, ak); }); const dd = e.opps.length ? e.opps.reduce((t, o, i) => t + l0[i] - o.life, 0) : (g2.damage || 0) - d0;
+  ck(e, 'Hobgoblin Bandit Lord: {R},{T}: damage equal to the Goblins that entered under your control this turn (itself and Piledriver = 2)', ak >= 0 && dd === 2 && bl.tapped, ak + ' dealt ' + dd + ' ' + G.abilityMenu(g2, bl).map(x => x.label).join('|').slice(0, 120));
+});
 X.done();
