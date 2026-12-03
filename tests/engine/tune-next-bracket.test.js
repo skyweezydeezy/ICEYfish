@@ -21,8 +21,8 @@ const sets = {};
   // (their places taken by Islands) is a B2 deck again (median turn 8), and the tuner can win the rocks back.
   const cp = ld('combo-pieces'), t0 = Date.now(), NO_ROCKS = ['Sol Ring', 'Mana Vault', 'Grim Monolith', 'Basalt Monolith', 'Arcane Signet', 'Mind Stone', 'Fellwar Stone'];
   // AI-BALLISTA: the autopilot now keeps Walking Ballista for the combo, which lifts this list's kills by turn 7 from 44% to 50% (median 7, B3 again) at n = 250.
-  // Demonic Consultation also goes (an Island in its place): the list is a B2 deck again (40% by turn 7), the same kind of principled adjustment as T-061.
-  const NO_CARDS = NO_ROCKS.concat(['Demonic Consultation']);
+  // Tainted Pact also goes (an Island in its place): the list is a B2 deck again (46% by turn 7), the same kind of principled adjustment as T-061.
+  const NO_CARDS = NO_ROCKS.concat(['Tainted Pact']);
   cp.cards = cp.cards.filter(c => !NO_CARDS.includes(c.name)).map(c => Object.assign({}, c));
   { const isl = cp.cards.find(c => c.name === 'Island'); isl.qty = (isl.qty || 1) + NO_CARDS.length; }
   const r = T.nextBracket(G, P, { cards: cp.cards, tokens: cp.tokens, pool: pool2 }, O, { n: 250, rounds: 5, seed: 99, minFinal: 500 });
