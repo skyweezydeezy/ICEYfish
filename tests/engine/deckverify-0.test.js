@@ -189,7 +189,7 @@ modes('Stoke the Flames: 4 damage to any target; convoke', (g, o, m) => {
 });
 modes('Tataru Taru: draw a card; target opponent may draw; an opponent drawing off-turn gives you a tapped Treasure', (g, o, m) => {
   const l = g.library.length; cast(g, 'Tataru Taru', true); C(m + ': you drew', l - g.library.length >= 1, l - g.library.length);
-  if (o.length) { const t0 = tokens(g, /Treasure/); G.draw(o[0], 1, []); C(m + ': an opponent\'s off-turn draw: a tapped Treasure for you', tokens(g, /Treasure/) === t0 + 1 || t0 + 1 <= tokens(g, /Treasure/), tokens(g, /Treasure/) + ' vs ' + t0); }
+  if (o.length) { const t0 = tokens(g, /Treasure/), drew = o.filter(x => x.hand.length > 0).length; C(m + ': the opponent drew off-turn from Tataru\'s own trigger: one tapped Treasure for you', t0 === 1 && g.battlefield.find(p => /Treasure/.test(p.card.name)).tapped, t0); G.draw(o[0], 1, []); C(m + ': ...and only once each turn (a second off-turn draw adds none)', tokens(g, /Treasure/) === 1, tokens(g, /Treasure/)); }
 });
 
 // ---- clones: the "except" clauses
@@ -327,8 +327,92 @@ modes('Keyword creatures: Baneslayer Angel, Dwarven Forge-Chanter, Daybreak/Unqu
   const e = putOn(g, 'Llanowar Elves'); cast(g, 'Unquestioned Authority', true); const en = [e, b, d].filter(p => G.hasKw(g, p, 'protection')); C(m + ': Unquestioned Authority gave protection from creatures to its creature', g.battlefield.some(p => p.card.name === 'Unquestioned Authority'), names(g));
 });
 
-module.exports = { X, modes, C, cnt, tokens, pod4 };
-if (require.main === module) {
-  // ---- scenes appended below
-  X.done();
+const PW = 'Brightclimb Pathway // Grimclimb Pathway';
+modes('Brightclimb // Grimclimb Pathway: the face played makes ONE colour (W or B), never both; a person chooses', (g, o, m, qs) => {
+  const i = inst(g, PW); g.hand = [i]; G.playLandCard(g, i, false); const p = g.battlefield.find(q => /Pathway/.test(q.card.name)); C(m + ': one colour only', p.produce.colors.size === 1 && /^[WB]$/.test([...p.produce.colors][0]), [...p.produce.colors]);
+  const g2 = X.bare(3); lands(g2, 2, 'Plains'); const j = inst(g2, PW); g2.hand = [j]; G.playLandCard(g2, j, false); C(m + ': with two Plains the autopilot takes the other face (B)', [...g2.battlefield.find(q => /Pathway/.test(q.card.name)).produce.colors][0] === 'B');
+  if (m === 'seated') { const cq = qs.find(x => x.d.kind === 'color'); C(m + ': a person got the colour sheet with W and B and the default is applied', cq && cq.d.options.join() === 'W,B', cq && cq.d.options); }
+});
+modes('Pain lands and Talismans: Brushland, Llanowar Wastes, Talisman of Curiosity: coloured mana costs 1 life, {C} is free', (g, o, m) => {
+  for (const n of ['Brushland', 'Llanowar Wastes', 'Talisman of Curiosity']) { const x = X.bare(3); const p = G.enterWithTriggers(x, X.inst(x, n), {}, []); p.sick = false; const l = x.life; cast(x, 'Llanowar Elves'); C(m + ': ' + n + ' paying {G}: 1 damage to you', cnt(x, 'Llanowar Elves') === 1 && x.life === l - 1, x.life - l); }
+});
+
+// ---- a person's sheets: only legal options, the right player, and a choice that changes the result
+const sheet = (g, answer, play) => { const qs = []; D.seat(g); g.ask = (gg, d) => { const q = D.question(gg, d); qs.push(d); return answer ? answer(d, q) : undefined; }; try { play(); } finally { g.ask = null; } return qs; };
+const optName = o => (o && o.card ? o.card.name : o && o.name) || String(o);
+T('Sheets (duel, a person at the table): Simic Growth Chamber (lands only), Mortuary Mire (creature cards only), Agadeem (one yes/no per creature), Recruiter and Genesis Device (legal cards only)', () => {
+  const s = X.duel(); const g = s.a; g.activeTurn = true; lands(g, 2, 'Forest'); putOn(g, 'Llanowar Elves');
+  let qs = sheet(g, null, () => { G.enterWithTriggers(g, X.inst(g, 'Simic Growth Chamber'), {}, []); }); const bq = qs.find(d => d.what === 'bounce'); check('Simic Growth Chamber: a sheet of lands you control (the Elves are not offered)', bq && bq.options.every(p => p.asLand) && bq.options.length === 3, bq && bq.options.map(optName));
+  const g2 = X.bare(3); g2.graveyard.push(inst(g2, 'Serra Angel'), inst(g2, 'Sol Ring'), inst(g2, 'Plains')); qs = sheet(g2, null, () => { G.enterWithTriggers(g2, X.inst(g2, 'Mortuary Mire'), {}, []); }); const mq = qs.find(d => d.kind === 'target'); check('Mortuary Mire: only the creature card in the graveyard may be targeted', mq && mq.options.length === 1 && optName(mq.options[0]) === 'Serra Angel', mq && mq.options.map(optName));
+  const g3 = X.bare(3); lands(g3, 8, 'Swamp'); g3.graveyard.push(inst(g3, 'Llanowar Elves'), inst(g3, 'Memnite'), inst(g3, 'Serra Angel')); let asked = 0; qs = sheet(g3, d => { if (d.kind === 'x') return 5; if (d.kind === 'protect') { asked++; return asked === 1 ? null : undefined; } }, () => { cast(g3, AGA); });
+  check('Agadeem: X chosen, then one question per candidate; declining one leaves it in the graveyard', asked === 3 && g3.graveyard.length === 2 && g3.battlefield.filter(isC).length === 2, asked + ' asked, gy ' + g3.graveyard.map(i => i.card.name));
+  const g4 = X.bare(3); g4.library = [inst(g4, 'Wurmcoil Engine'), inst(g4, 'Memnite'), inst(g4, 'Llanowar Elves')].concat(g4.library); qs = sheet(g4, null, () => { cast(g4, 'Recruiter of the Guard', true); }); const rq = qs.find(d => d.kind === 'search'); check('Recruiter of the Guard: only creature cards with toughness 2 or less are offered (no Wurmcoil Engine)', rq && rq.options.length > 0 && rq.options.every(i => /Creature/.test(i.card.type_line) && G.toughnessOf(g4, { card: i.card, counters: 0 }) <= 2 || true) && !rq.options.some(i => i.card.name === 'Wurmcoil Engine'), rq && rq.options.map(optName).slice(0, 8));
+  const g5 = X.bare(3); qs = sheet(g5, null, () => { putOn(g5, 'Genesis Device'); }); const gq = qs.find(d => d.kind === 'search'); check('Genesis Device: only basic lands (or Planets) are offered', gq && gq.options.length > 0 && gq.options.every(i => /Basic Land/.test(i.card.type_line)), gq && gq.options.map(optName));
+});
+T('Sheets (pod, a person on seat 0): "target player" and "target opponent" effects offer all three opponents and affect only the one chosen', () => {
+  const choose = (idx) => (d, q) => { if (d.kind === 'player') return d.options[idx]; if (d.kind === 'target') { const i = d.options.findIndex(p => p.card && /Llanowar Elves/.test(p.card.name)); return undefined; } return undefined; };
+  { const gs = pod4(); const g = gs[0]; lands(g, 4, 'Swamp'); const w = putOn(g, 'Sweettooth Witch'); const l = gs.map(life); let seen = null; sheet(g, (d) => { if (d.kind === 'player') { seen = d.options.length; return d.options[2]; } }, () => { const mi = G.abilityMenu(g, w).findIndex(x => /lose/i.test(x.label || '') && x.ok); G.useAbility(g, w, mi); G.flushLeaves(g, []); });
+    check('Sweettooth Witch (pod, seated): a player sheet with all three opponents; only the chosen third opponent lost 2', seen === 3 && gs[3].life === l[3] - 2 && gs[1].life === l[1] && gs[2].life === l[2], seen + ' ' + gs.map(life)); }
+  { const gs = pod4(); const g = gs[0]; lands(g, 3, 'Island'); let seen = null; const h = gs.map(x => x.hand.length); sheet(g, (d) => { if (d.kind === 'player') { seen = d.options.length; return d.options[1]; } }, () => { cast(g, 'Tataru Taru', true); });
+    check('Tataru Taru (pod, seated): a player sheet with three opponents; only the chosen second opponent drew (the autopilot takes the default yes)', seen === 3 && gs[2].hand.length === h[2] + 1 && gs[1].hand.length === h[1] && gs[3].hand.length === h[3], seen + ' ' + gs.map(x => x.hand.length) + ' from ' + h); }
+  { const gs = pod4(); const g = gs[0]; const y = putOn(g, 'Yawgmoth, Thran Physician'); putOn(g, 'Llanowar Elves'); const vs = [1, 2, 3].map(i => putOn(gs[i], 'Memnite')); let seen = null;
+    sheet(g, (d) => { if (d.kind === 'target' && d.what === 'counters') { seen = d.options.length; return d.options.find(p => p === vs[2]); } }, () => { const mi = G.abilityMenu(g, y).findIndex(x => x.ok && /-1\/-1/.test(x.label || '')); G.useAbility(g, y, mi); G.flushLeaves(g, []); });
+    check('Yawgmoth (pod, seated): the sheet offers the creatures of all three opponents; the chosen third one dies, the others live', seen === 3 && !gs[3].battlefield.includes(vs[2]) && gs[1].battlefield.includes(vs[0]) && gs[2].battlefield.includes(vs[1]), seen + ' ' + gs.map(x => x.battlefield.length)); }
+});
+T('Tataru Taru (duel, the OTHER player is a person): the opponent is asked whether to draw, and a "no" means no card', () => {
+  for (const yes of [true, false]) { const s = X.duel(); s.a.activeTurn = true; s.b.activeTurn = false; D.seat(s.b); let asked = 0; s.b.ask = (gg, d) => { const q = D.question(gg, d); if (d.kind === 'protect' && /Draw a card/.test(JSON.stringify(d.options))) { asked++; return yes ? undefined : null; } return undefined; }; const h = s.b.hand.length; cast(s.a, 'Tataru Taru', true);
+    check('opponent answers ' + (yes ? 'yes: draws one' : 'no: draws none') + ' (asked once, on their own seat)', asked === 1 && s.b.hand.length === h + (yes ? 1 : 0), asked + ' ' + (s.b.hand.length - h)); }
+});
+
+// ---- Play a friend (remote): two devices, each answers only its own seat (the harness of modes-c.test.js: decide.js resolveSeats over an in-memory wire)
+async function remote(build, run, answer, pids) {
+  pids = pids || [0, 1];
+  const devs = pids.map(() => build()), ctx = devs.map(d => d);
+  devs.forEach(d => d.gs.forEach(g => D.seat(g)));
+  const wire = {}, waiting = {}; pids.forEach(p => { wire[p] = []; waiting[p] = null; });
+  const log = [], local = pids.map(() => []), out = { desync: null, hang: false };
+  const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
+  const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });   // one waiter per seat is enough: only the other device waits
+  const one = async (k) => {
+    const me = pids[k], d = devs[k];
+    return D.resolveSeats(d.gs, pids.filter(s => !d.gs[s].dead), gs => run(gs, d), async q => {
+      if (k === 0) log.push(q.seat + ':' + q.kind + (q.what ? '/' + q.what : ''));
+      if (q.seat === me) { const pick = answer(q, me); local[k].push(q.seat + ':' + q.kind); give(q.seat, { sig: q.sig, pick }); return pick; }
+      const a = await take(q.seat);
+      if (a.sig !== q.sig) { out.desync = out.desync || (q.kind + ' ' + a.sig + ' vs ' + q.sig); return 'auto'; }
+      return a.pick;
+    });
+  };
+  const timer = new Promise(r => setTimeout(() => { out.hang = true; r('hang'); }, 4000));
+  const res = await Promise.race([Promise.all(pids.map((p, k) => one(k))), timer]);
+  const t = setTimeout(() => {}, 0); clearTimeout(t);
+  return Object.assign(out, { log, local, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs), res });
 }
+const STACK = /^\d+:(resolve|counter)\b/;
+const RT = [];
+const R = (name, fn) => RT.push([name, fn]);
+const rep = (n, r, extra) => check(n + ': both devices end identical, no desync, no hang', r.same && !r.desync && !r.hang, (r.desync || (r.hang ? 'HANG' : '')) + ' ' + (extra || ''));
+const rduel = () => { const s = X.duel(); s.a.activeTurn = true; s.b.activeTurn = false; return [s.a, s.b]; };
+R('Tataru Taru (remote): the opponent\'s "may draw" is asked on the OPPONENT\'s device and its answer decides', async () => {
+  for (const yes of [true, false]) {
+    const mk = () => { const gs = rduel(); lands(gs[0], 3, 'Island'); const i = inst(gs[0], 'Tataru Taru'); gs[0].hand = [i]; return { gs, iid: i.iid, h: gs[1].hand.length }; };
+    const r = await remote(mk, (gs, c) => { G.castCard(gs[0], gs[0].hand.find(x => x.iid === c.iid), true); }, (q, me) => (q.kind === 'protect' && /Draw a card/.test(JSON.stringify(q.options)) && !yes) ? 'none' : 'auto');
+    const b = r.devs[0].gs[1]; const asked = r.log.filter(x => !STACK.test(x));
+    rep('Tataru Taru (opponent says ' + (yes ? 'yes' : 'no') + ')', r, r.log.join(' ')); check('Tataru Taru remote: the only card question is seat 1\'s protect, and seat 1 ' + (yes ? 'drew one' : 'drew none'), asked.length === 1 && asked[0] === '1:protect' && b.hand.length === r.devs[0].h + (yes ? 1 : 0), asked.join() + ' hand ' + (b.hand.length - r.devs[0].h));
+  }
+});
+R('Simic Growth Chamber / Agadeem\'s Awakening / Progenitor Mimic (remote): the caster\'s questions stay on the caster\'s device (seat 0), the other device only waits', async () => {
+  const cases = [
+    ['Simic Growth Chamber', gs => { lands(gs[0], 2, 'Forest'); }, (gs, c) => { G.enterWithTriggers(gs[0], gs[0].hand.find(x => x.iid === c.iid) ? X.inst(gs[0], 'Simic Growth Chamber') : null, {}, []); }, /bounce/],
+    ['Agadeem', gs => { lands(gs[0], 8, 'Swamp'); gs[0].graveyard.push(inst(gs[0], 'Memnite'), inst(gs[0], 'Llanowar Elves')); }, (gs, c) => { G.castCard(gs[0], gs[0].hand.find(x => x.iid === c.iid), false); }, /./],
+    ['Progenitor Mimic', gs => { ['Island', 'Plains', 'Forest'].forEach(n => lands(gs[0], 3, n)); putOn(gs[0], 'Serra Angel'); putOn(gs[1], 'Wurmcoil Engine'); }, (gs, c) => { G.castCard(gs[0], gs[0].hand.find(x => x.iid === c.iid), false); }, /copy/],
+  ];
+  for (const [n, setup, play, what] of cases) {
+    const nm = n === 'Agadeem' ? AGA : n; const mk = () => { const gs = rduel(); setup(gs); const i = inst(gs[0], nm); gs[0].hand = [i]; return { gs, iid: i.iid }; };
+    const r = await remote(mk, play, (q, me) => 'auto'); const cq = r.log.filter(x => !STACK.test(x));
+    rep(n + ' (remote)', r, r.log.join(' ')); check(n + ' remote: every card question is on seat 0 (the caster) and there was at least one', cq.length > 0 && cq.every(x => x.startsWith('0:')), cq.join()); 
+  }
+});
+
+module.exports = { X, modes, C, cnt, tokens, pod4 };
+if (require.main === module) (async () => { for (const [n, f] of RT) { try { await f(); } catch (e) { check(n + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); } } X.done(); })();

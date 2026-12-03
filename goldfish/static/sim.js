@@ -2871,6 +2871,7 @@
       if (/^\{t\}, sacrifice ~: each player exiles all cards from their hand face down and draws seven cards\. at the beginning of the next end step, each player discards their hand and returns to their hand each card they exiled this way\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: true, sacSelf: true, fx: [{ type: 'jarWheel' }], autoGate: 'jarWorth', text: raw }); rec.status = 'ok'; continue; }          // deckverify-0: Memory Jar (it was read as a plain draw seven)
       { const am = line.match(/^\{t\}: add (?:\{[wubrgc]\})+\. activate only if you control (\w+) or more lands\.?$/i); if (am) a.actMinLands = NUM[am[1].toLowerCase()] || +am[1]; }          // deckverify-0: Temple of the False God (read below as the plain mana ability; the count is the gate)
       { const cy = line.match(/^\{t\}: add one mana of any color\. if you control a creature with power (\d+) or greater, add two mana of any one color instead\.?$/i); if (cy) a.caryatid = +cy[1]; }          // deckverify-0: Ilysian Caryatid (the plain "any color" ability is read below; the bonus is applied where the mana is counted)
+      if (/^when ~ enters, you draw a card and target opponent may draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'draw', n: 1 }, { type: 'oppMayDraw' }], text: raw }); rec.status = 'ok'; continue; }          // deckverify-0: Tataru Taru (the opponent's draw was missing)
       { const cw = line.match(/^when ~ enters, it deals (\d+) damage to each opponent and each creature and planeswalker they control\.?$/i); if (cw) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'damage', n: +cw[1], any: false }, { type: 'dmgOppBoard', n: +cw[1] }], text: raw }); rec.status = 'ok'; continue; } }          // deckverify-0: Goblin Chainwhirler (the creatures and planeswalkers too, not only the players)
       if (/^when ~ enters, you lose 2 life and create two treasure tokens/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'loseLife', n: 2 }, { type: 'token', n: 2, tapped: false, creature: false, name: 'Treasure', artifact: true }], text: raw }); rec.status = 'ok'; continue; }          // Ramirez DePietro
           // Fearless Swashbuckler: no Vehicles in this deck
@@ -3856,7 +3857,7 @@
       if (/^when ~ dies, create a number of tapped treasure tokens equal to its power/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: '~', fx: [{ type: 'treasuresPower' }], text: raw }); rec.status = 'ok'; continue; }          // Goldvein Hydra
       if (/^you may spend mana as though it were mana of any color\.?$/i.test(line)) { a.statics.anyColorMana = true; rec.status = 'ok'; continue; }          // Chromatic Orrery
       if (/^exile any number of target creatures you control\. return those cards to the battlefield under their owner's control at the beginning of the next end step/i.test(line)) { a.spellFx.push({ type: 'flickerAll' }); rec.status = 'ok'; continue; }          // Eerie Interlude
-      if (/^return from your graveyard to the battlefield any number of target creature cards that each have a different mana value x or less/i.test(line)) { a.spellFx.push({ type: 'agadeem' }); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Agadeem's Awakening (deckverify-0: the autopilot returns the best creature of each mana value; a person is asked for X but not for which creature cards: partial)
+      if (/^return from your graveyard to the battlefield any number of target creature cards that each have a different mana value x or less/i.test(line)) { a.spellFx.push({ type: 'agadeem' }); rec.status = 'ok'; continue; }          // Agadeem's Awakening (deckverify-0: a person is asked about each candidate, the best creature card of each mana value)
       { const kc = line.match(/^whenever an opponent casts a noncreature spell, (.*)$/i); if (kc) { const r = parseEffects(kc[1].replace(/that player loses/i, 'each opponent loses')); if (r.fx.length) { const um = kc[1].match(/unless that player pays \{(\d+)\}/i); a.triggers.push({ kinds: ['oppCast'], fx: r.fx, nonCreature: true, text: raw }); if (um) a.triggers[a.triggers.length - 1].unless = +um[1]; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; } } }          // Kambal, Consul of Allocation; Mystic Remora (unless that player pays {4}); only noncreature spells (T-080)
       // ---- batch 6 (top-3000 pool)
       if (/^at the beginning of each of your postcombat main phases, look at the top x cards of your library, where x is the total amount of life your opponents lost this turn\. exile one of those cards and put the rest on the bottom of your library in a random order\. you may play the exiled card this turn\.?$/i.test(raw)) { a.triggers.push({ kinds: ['postcombat'], fx: [{ type: 'florian' }], text: raw }); rec.status = 'ok'; continue; }          // Florian, Voldaren Scion (CT49)
@@ -4887,6 +4888,11 @@
       a.mdfcTapped = /enters( the battlefield)? tapped/i.test(back.oracle_text || '') && !/unless|you may pay/i.test(back.oracle_text || '');
     }
 
+    a.dualFaceLand = null;
+    if (a.isLand && card.layout === 'modal_dfc' && card.faces && card.faces[0] && card.faces[1] && /\bLand\b/.test(card.faces[1].type_line || '')) {          // deckverify-0: Pathways: both faces are lands; one face is played, so ONE of the two colours
+      const p0 = parseAdd(card.faces[0].oracle_text || ''), p1 = parseAdd(card.faces[1].oracle_text || '');
+      if (p0 && p1 && p0.colors.size === 1 && p1.colors.size === 1) a.dualFaceLand = [[...p0.colors][0], [...p1.colors][0]];
+    }
     a.produce = null;
     if (a.isLand) {
       const colors = new Set((card.produced_mana || []).map(c => c.toUpperCase()));
@@ -7637,6 +7643,12 @@
     const perm = { iid: inst.iid, inst, card: inst.card, tapped: false, sick: false, produce: (a.fetchSpec || a.coffers || a.nykthos) ? null : a.produce, sacMana: a.sacMana, asLand: a.isLand, enteredTurn: g.turn, counters: 0, loyalty: Math.floor(a.loyalty * (a.isPlaneswalker ? counterMult(g) : 1) / (a.isPlaneswalker && !g.dry && g.opp && othersHave(g, 'vorinHalf') ? 2 : 1)), token: !!inst.card.isToken || !!o.token };          // o.token: a token copy of a card
     if (a.tendo) perm.charge = 1;
     if (o.asMdfcLand) { perm.asLand = true; perm.produce = { colors: a.mdfcProduce, amount: 1 }; perm.tapped = a.mdfcTapped; perm.mdfc = true; }
+    if (a.dualFaceLand && !o.asMdfcLand && perm.produce) {          // deckverify-0: Brightclimb // Grimclimb Pathway: the face played makes ONE colour (the autopilot takes the colour its lands make fewer of; a person chooses)
+      const [c1, c2] = a.dualFaceLand, have = {}; for (const q of g.battlefield) if (q.asLand && q.produce) q.produce.colors.forEach(c => { have[c] = (have[c] || 0) + 1; });
+      let col = (have[c2] || 0) < (have[c1] || 0) ? c2 : c1;
+      if (g.ask && !g.dry) { const cnt = {}; for (const i of g.library.concat(g.hand)) for (const c of (i.card.colors || [])) cnt[c] = (cnt[c] || 0) + 1; col = decide(g, { kind: 'color', options: [c1, c2], def: col, counts: cnt, source: { card: inst.card } }) || col; }
+      perm.produce = { colors: new Set([col]), amount: perm.produce.amount }; perm.pathFace = col;
+    }
     else if (a.isLand) perm.tapped = o.tapped ? true : landEntersTapped(g, a, inst);          // put onto the battlefield tapped: a shock land pays no life
     else { perm.sick = a.isCreature; if (a.etbTapped) perm.tapped = true; }
     if (a.statics.humility) { touch(g); for (const o of otherPlayers(g)) touch(o); }          // T-146 layer 6: every table's anthem list depends on it
@@ -11162,7 +11174,7 @@
         case 'adNauseam': { let k = 0; while (g.library.length && k < 40 && g.life - (g.library[0].card.a.mv || 0) > (g.opp ? 12 : 6)) { const c = g.library.shift(); g.hand.push(c); g.life -= (c.card.a.mv || 0); k++; } ev.push({ type: 'note', text: `Ad Nauseam: ${k} cards, life is ${g.life}`, source }); break; }
         case 'doublePower': { const t = ownCreatureT(g, bestCreature(g), 'double', source, ev); if (t) { t.eotP = (t.eotP || 0) + Math.max(0, powerOf(g, t)); ev.push({ type: 'note', text: `${t.card.name}'s power is doubled`, source }); } break; }
         case 'treasuresPower': { const k = Math.min(20, Math.max(0, (source && source.lastPower) || 0)); if (k) createTokens(g, { type: 'token', n: 1, tapped: true, creature: false, name: 'Treasure', artifact: true }, k, ev, source); break; }
-        case 'agadeem': { const X = g.xValue || 1; const seen = new Set(); const cs = g.graveyard.filter(i => i.card.a.isCreature && !i.card.commander && (i.card.a.mv || 0) <= X).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x)); for (const c of cs) { if (seen.has(c.card.a.mv)) continue; seen.add(c.card.a.mv); g.graveyard.splice(g.graveyard.indexOf(c), 1); enterWithTriggers(g, c, {}, ev); } break; }
+        case 'agadeem': { const X = g.xValue || 1; const seen = new Set(); const cs = g.graveyard.filter(i => i.card.a.isCreature && !i.card.commander && (i.card.a.mv || 0) <= X).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x)); for (const c of cs) { if (seen.has(c.card.a.mv)) continue; seen.add(c.card.a.mv); if (g.ask && !g.dry && !askUse(g, 'Return ' + c.card.name + ' to the battlefield', source && source.card ? source.card.name : "Agadeem's Awakening", source, null)) continue; g.graveyard.splice(g.graveyard.indexOf(c), 1); enterWithTriggers(g, c, {}, ev); } break; }          // deckverify-0: any number (a person says yes or no to each)
         case 'bidding': { const t = g._castTribe || g.deck.tribe; const cs = g.graveyard.filter(i => i.card.a.isCreature && !i.card.commander && (!t || matchesFilter(i.card, t))); for (const c of cs.slice(0, 30)) { g.graveyard.splice(g.graveyard.indexOf(c), 1); enterWithTriggers(g, c, {}, ev); } ev.push({ type: 'note', text: `${cs.length} creature cards return to the battlefield`, source }); break; }
         case 'ultimatum': { const seen = new Set(g.battlefield.map(q => q.card.a.isLegendary ? q.card.name : null)); const cs = g.graveyard.filter(i => i.card.a.isPermanent && !i.card.commander); let k = 0; for (const c of cs) { if (seen.has(c.card.name)) continue; seen.add(c.card.name); g.graveyard.splice(g.graveyard.indexOf(c), 1); enterWithTriggers(g, c, {}, ev); k++; } ev.push({ type: 'note', text: `${k} permanents return from the graveyard`, source }); break; }
         case 'halfLife': damageOpp(g, Math.ceil(oppLifeLeft(g) / 2), ev, source, false, true); break;          // life loss, not damage: Torbran does not add to it, prevention does not stop it
@@ -13494,6 +13506,13 @@
           break;
         }
         case 'giveSelfToOpp': { if (g.dry || lockRec || !source || !g.battlefield.includes(source)) break; if (g.opp) stealPermToOpp(g, source); ev.push({ type: 'note', text: `${source.card.name}: an opponent gains control of it`, source }); break; }          // deckverify-0: Wishclaw Talisman
+        case 'oppMayDraw': {          // deckverify-0: Tataru Taru: target opponent may draw a card (a person in a pod chooses which; that opponent answers for themselves, the autopilot always draws)
+          if (g.dry || lockRec) break;
+          let o = g.opp; if (g.ask && isPod(g)) { const os = podAlive(g); if (os.length > 1 && os.includes(g.opp)) { const c = decide(g, { kind: 'player', options: os, def: g.opp, source: source && source.card ? source : null }); if (c && os.includes(c)) o = c; } }
+          if (!o || o.dead) break;
+          if (askUse(o, 'Draw a card', source && source.card ? source.card.name : 'Draw a card', source, null)) draw(o, 1, ev);
+          break;
+        }
         case 'tzRageLands': {                                                                                    // Worldsoul's Rage: up to X lands from hand and/or graveyard onto the battlefield tapped
           if (g.dry || lockRec) break;
           const X = g.xValue || 0; let put = 0;
