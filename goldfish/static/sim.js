@@ -4913,6 +4913,8 @@
         if (fl) a.fetchSpec = { types: /basic land/i.test(fl[2]) ? 'basic' : Object.keys(BASIC_TYPES).filter(t => new RegExp('\\b' + t + '\\b').test(fl[2])), tapped: !!fl[3], life: fl[1] ? +fl[1] : 0, untapAt: (text.match(/then if you control (four|\d+) or more lands, untap that land/i) || [])[1] ? ({ four: 4 })[text.match(/then if you control (four|\d+) or more lands, untap that land/i)[1].toLowerCase()] || +text.match(/then if you control (four|\d+) or more lands, untap that land/i)[1] : 0 };          // LAND-1: Fabled Passage
       }
       a.produce = noMana ? null : { colors, amount };
+      a.pathway = a.isLand && card.layout === 'modal_dfc' && !!card.faces && card.faces.length > 1 && card.faces.every(f => /\bLand\b/.test(f.type_line || ''));          // DV1: Pathways: both faces are lands; you play ONE of them (it used to tap for both colours)
+      if (a.pathway) { const fr = parseAdd(card.faces[0].oracle_text || ''), bk = parseAdd(card.faces[1].oracle_text || ''); if (fr && bk && fr.colors && bk.colors) { a.produce = { colors: fr.colors, amount: 1 }; a.mdfcProduce = bk.colors; a.mdfcTapped = false; } else a.pathway = false; }
       if (a.signet && a.isLand && a.produce) a.produce = { colors: new Set(a.signet), amount: 1 };          // GAPS8: Darkwater Catacombs & co ({1},{T}: Add {U}{B}): no mana alone (no separate {T}: Add {C}); with another source its mana pays the {1} and is replaced by the pair, one of each colour (manaUnits / canPay, FIX329-A), so two lands never make three mana
       { const vm = text.match(/(?:^|\n)\{T\}: Add \{([WUBRG])\}\.\n\{T\}: Add \{([WUBRG])\}\. Activate only if you control an? (\w+) or an? (\w+)\.?(?=\n|$)/i); if (vm && a.produce) a.verge = { always: vm[1].toUpperCase(), cond: vm[2].toUpperCase(), types: [vm[3], vm[4]] }; }          // Verge lands (CT49): the second color only while you control one of the two land types
       a.entersTapped = (/enters( the battlefield)? tapped/i.test(text) && !/unless|you may (pay|reveal)|if you don't|if you control two or fewer/i.test(text)) || (a.fetch && !a.fetchSpec && /tapped/i.test(lower));
@@ -18231,12 +18233,13 @@ g.actSeq = (g.actSeq || 0) + 1;
     const colorsHave = new Set();
     g.battlefield.forEach(p => p.produce && p.produce.colors.forEach(c => colorsHave.add(c)));
     let newColors = 0; (perm.produce ? perm.produce.colors : new Set()).forEach(c => { if (!colorsHave.has(c)) newColors++; });
-    return spent * 100 + (perm.tapped ? 5 : 0) + newColors * 3 + (perm.produce ? perm.produce.colors.size : 0) * 0.1 - (o.mdfc ? 20 : 0);
+    return spent * 100 + (perm.tapped ? 5 : 0) + newColors * 3 + (perm.produce ? perm.produce.colors.size : 0) * 0.1 - (o.mdfc && !o.inst.card.a.pathway ? 20 : 0);
   }
 
   function chooseLand(g) {
     const lands = g.hand.filter(c => c.card.a.isLand && (!c.card.a.fetchSpec || fetchCandidates(g, c.card.a.fetchSpec).length) && (!(c.card.a.tabernacle || c.card.a.chasm) || lockWorth(g, c)));          // The Tabernacle and Glacial Chasm wait for a real opponent          // a fetch land with nothing left to fetch is a dead card
     const options = lands.map(c => ({ inst: c, mdfc: false }));
+    lands.forEach(c => { if (c.card.a.pathway) options.push({ inst: c, mdfc: true }); });          // DV1: a Pathway's other face is a real choice
     if (!lands.length && !g.hand.some(c => c.card.a.isLand)) g.hand.filter(c => c.card.a.mdfcLand).forEach(c => options.push({ inst: c, mdfc: true }));
     if (!options.length) return null;
     if (options.length === 1) return options[0];

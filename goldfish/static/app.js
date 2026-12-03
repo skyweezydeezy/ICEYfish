@@ -2304,7 +2304,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (zone === 'battlefield') items.push([obj.tapped ? '↺ Untap' : '↻ Tap', act(() => { obj.tapped = !obj.tapped; sfx('tap'); }), 'primary', true]);
     if (!forViewer) items.push(['🔍 View card', () => showLightbox(inst.card, m)]);
     if (zone === 'hand') {
-      if (inst.card.a.mdfcLand) items.push(['Play as land (back face)', () => playFromHand(inst, true, m, true)]);
+      if (inst.card.a.mdfcLand || inst.card.a.pathway) items.push(['Play as land (back face)', () => playFromHand(inst, true, m, true)]);
       items.push(['Cast (ignore mana)', () => playFromHand(inst, true, m)]);
       items.push(['Put onto battlefield', move('battlefield')]);
     }
