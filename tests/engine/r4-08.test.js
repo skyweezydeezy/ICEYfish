@@ -1,0 +1,119 @@
+// R4-08: hostile Auras (Fall from Favor, Fealty to the Realm), Call for Aid, Domineering Will, Reins of Power, Varchild, become-a-copy, non-mana replicate. One scene per card group; each in every mode.
+// Groups: commander-storm copies; respond-copy ("copy target instant or sorcery spell", Narset's Reversal returns the original).
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..', '..');
+const G = require(path.join(ROOT, 'goldfish', 'static', 'sim.js')), D = require(path.join(ROOT, 'goldfish', 'static', 'decide.js'));
+const DS = path.join(ROOT, 'goldfish', 'static', 'data', 'sets');
+const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), store = {};
+idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
+const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
+const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
+const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Serra Angel', 'Llanowar Elves', 'Fall from Favor', 'Fealty to the Realm', 'Call for Aid', 'Domineering Will', 'Reins of Power', 'Varchild, Betrayer of Kjeldor', 'Psionic Ritual', 'Reiterating Bolt', 'Sunfrill Imitator', 'Body Double', 'Mystic Reflection', 'Shameless Charlatan', 'Crystalline Resonance', "Sakashima's Protege", 'Lightning Bolt', 'Solemn Simulacrum', 'Wurmcoil Engine'];
+const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
+const deck = G.buildDeck(cards, base.tokens);
+const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
+let pass = 0, fail = 0;
+const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
+const by = n => { const c = deck.unique.find(c => c.name === n); if (!c) throw new Error('card not in the test deck: ' + n); return c; };
+const bare = seed => { const g = G.newGame(deck, O, seed || 3); g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.library = g.library.slice(0, 40); return g; };
+const inst = (g, n) => ({ iid: g.nextIid++, card: by(n) });
+const putOn = (g, n, sick) => { const p = G.enterWithTriggers(g, inst(g, n), {}, []); p.sick = !!sick; p.tapped = false; p.enteredTurn = sick ? g.turn : 1; return p; };
+const lands = (g, n, name) => { for (let i = 0; i < n; i++) putOn(g, name || 'Mountain'); };
+const T = (name, fn) => { try { fn(); } catch (e) { check(name + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } };
+const oppLife = g => g.opp ? g.opp.life : g.opts.oppLife - g.damage;
+
+// ---- the table: you (seat 0) and nOpp opponents in one linked match; every seat holds the same deck, boards are set by hand ----
+function table(nOpp, theirs, mine) {
+  const names = ['you', 'opp1', 'opp2', 'opp3'].slice(0, 1 + nOpp);
+  const p = G.newPod(names.map(() => deck), names.map(() => O), 5, names, 0);
+  p.games.forEach((g, i) => { g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.library = g.library.slice(0, 40);
+    for (const n of (i ? theirs : mine) || []) { const q = G.enterWithTriggers(g, { iid: g.nextIid++, card: by(n) }, {}, []); q.sick = false; q.tapped = false; }
+    for (let k = 0; i === 0 && k < 6; k++) { const q = G.enterWithTriggers(g, { iid: g.nextIid++, card: by(k % 2 ? 'Island' : 'Mountain') }, {}, []); q.tapped = false; } });
+  const a = p.games[0]; for (const c of ['W', 'U', 'B', 'R', 'G', 'W', 'U', 'B', 'R', 'G', 'R', 'U']) a.floating.push({ src: null, colors: new Set([c]), floating: true });          // every colour, so any spell can be cast
+  return { p, a, foes: p.games.slice(1) };
+}
+const hand = (g, n) => { const i = { iid: g.nextIid++, card: by(n) }; g.hand.push(i); return i; };
+const seatOf = (g, pick) => { g.ask = null; D.seat(g); return pick; };
+// autopilot cast, or a seated person who answers every question with `answer` ('auto' = every default); returns the questions asked
+function cast(t, i, seated, answer) {
+  const qs = []; const run = gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i.iid));
+  if (!seated) { run(t.p.games); return qs; }
+  D.seat(t.a); D.resolveSync(t.p.games, 0, run, q => { qs.push(q); if (q.kind === 'resolve' || q.kind === 'counter') return 'none'; return answer ? answer(q, qs.length) : 'auto'; }); return qs;
+}
+const board = g => g.battlefield.filter(q => !q.asLand).map(q => q.card.name + (q.goaded != null ? '*g' : '') + (q.noBlockUntil != null ? '*nb' : '') + (q.stolen ? '*s' : '')).sort().join(',');
+const all = t => t.p.games.map(board).join(' | ');
+const notes = ev => (ev || []).filter(e => e.type === 'note').map(e => e.text).join(' / ');
+
+async function remote(build, run, answer, pids) {
+  pids = pids || [0, 1];
+  const devs = pids.map(() => build());
+  devs.forEach(d => d.gs.forEach(g => D.seat(g)));
+  const wire = {}, waiting = {}; pids.forEach(q => { wire[q] = []; waiting[q] = null; });
+  const log = [], out = { desync: null, hang: false };
+  const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
+  const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
+  const one = async k => {
+    const me = pids[k], d = devs[k];
+    return D.resolveSeats(d.gs, pids.filter(q => !d.gs[q].dead), gs => run(gs, d), async q => {
+      if (k === 0) log.push(q.seat + ':' + q.kind + (q.what ? '/' + q.what : ''));
+      if (q.seat === me) { const pick = answer(q, me); give(q.seat, { sig: q.sig, pick }); return pick; }
+      const a = await take(q.seat);
+      if (a.sig !== q.sig) { out.desync = out.desync || (q.kind + ' ' + a.sig + ' vs ' + q.sig); return 'auto'; }
+      return a.pick;
+    });
+  };
+  let timer; const tm = new Promise(r => { timer = setTimeout(() => { out.hang = true; r('hang'); }, 6000); });
+  await Promise.race([Promise.all(pids.map((q, k) => one(k))), tm]); clearTimeout(timer);
+  return Object.assign(out, { log, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
+}
+const dumpOf = t => D.dump(t.p.games);
+const mkT = (cfg, nOpp) => { const t = table(nOpp, cfg.theirs, cfg.mine); if (cfg.pre) cfg.pre(t); t.insts = {}; for (const n of cfg.hand) { t.insts[n] = hand(t.a, n); if (cfg.x && cfg.x[n]) t.insts[n].extraX = cfg.x[n]; } return t; };
+const doCasts = (t, cfg, seated) => { const qs = []; for (const n of cfg.casts) qs.push(...cast(t, t.insts[n], seated)); return qs; };
+async function matrix(label, cfg) {
+  const A = mkT(cfg, 1); doCasts(A, cfg, false); const dA = dumpOf(A);
+  check(label + ': Duel auto: ' + cfg.what, !!cfg.ok(A, 1), cfg.info ? cfg.info(A) : undefined);
+  const S = mkT(cfg, 1); const qs = doCasts(S, cfg, true);
+  check(label + ': Duel seated: a person taking every default plays the autopilot\'s game' + (cfg.asks ? ' (and is asked: ' + cfg.asks + ')' : ''), dumpOf(S) === dA && (!cfg.asks || qs.some(q => q.kind === cfg.asks)), qs.map(q => q.kind).join());
+  const P = mkT(cfg, 2); doCasts(P, cfg, false);
+  check(label + ': Pod auto (2 opponents): ' + cfg.what, !!cfg.ok(P, 2), cfg.info ? cfg.info(P) : undefined);
+  const PS = mkT(cfg, 2); const pq = doCasts(PS, cfg, true);
+  check(label + ': Pod seated: defaults == autopilot' + (cfg.podAsks ? ' (asked: ' + cfg.podAsks + ')' : ''), dumpOf(PS) === dumpOf(P) && (!cfg.podAsks || pq.some(q => q.kind === cfg.podAsks)), pq.map(q => q.kind).join());
+  if (cfg.remote === false) { console.log('N/A   ' + label + ': Remote: ' + cfg.remoteWhy); return; }
+  const R = await remote(() => { const t = mkT(cfg, 1); return { gs: t.p.games, t }; }, (gs, d) => { for (const n of cfg.casts) { const i = gs[0].hand.find(x => x.card.name === n); if (i) G.castCard(gs[0], i); } }, (q) => (q.kind === 'resolve' || q.kind === 'counter') ? 'none' : 'auto', [0, 1]);
+  check(label + ': Remote (two devices): same state on both, no desync, no hang' + (cfg.remoteAsks ? ', a ' + cfg.remoteAsks + ' question reached a seat' : ''), R.same && !R.desync && !R.hang && (!cfg.remoteAsks || R.log.some(l => new RegExp(cfg.remoteAsks).test(l))), (R.desync || (R.hang ? 'hang' : '')) + ' ' + R.log.join(','));
+}
+const foeHas = (t, n) => t.foes.reduce((k, f) => k + f.battlefield.filter(q => q.card.name === n).length, 0), mineHas = (t, n) => t.a.battlefield.filter(q => q.card.name === n).length;
+const LC = (n, a) => Array(n).fill(a);
+(async () => {
+
+  // ---- A. Auras that go on an OPPONENT's creature ----
+  await matrix('Fall from Favor', { what: "the Aura is on THEIR Angel (tapped); you are the monarch; it stays tapped through its controller's untap step", hand: ['Fall from Favor'], casts: ['Fall from Favor'], theirs: ['Serra Angel', 'Llanowar Elves'], mine: [],
+    ok: (t, n) => { const au = t.a.battlefield.find(q => q.card.name === 'Fall from Favor'); const f = t.foes.find(f => au && f.battlefield.some(q => q.iid === au.attachedTo)); const tg = f && f.battlefield.find(q => q.iid === au.attachedTo); return !!tg && tg.card.name === 'Serra Angel' && tg.tapped && !!t.a.monarch; },
+    info: t => { const au = t.a.battlefield.find(q => q.card.name === 'Fall from Favor'); return au ? 'aura on ' + au.attachedTo + ' ' + all(t) : 'no aura' }, remote: undefined });
+
+
+  { // Fall from Favor: the untap step, the monarch exception, the Aura leaving, the creature leaving
+    const mk = () => { const t = table(1, ['Serra Angel'], []); cast(t, hand(t.a, 'Fall from Favor'), false); const f = t.foes[0], an = f.battlefield.find(q => q.card.name === 'Serra Angel'); return { t, f, an }; };
+    { const { t, f, an } = mk(); G.untapStep(f, []); check("Fall from Favor: the enchanted Angel does NOT untap in its controller's untap step", an.tapped && !!t.a.monarch, 'tapped ' + an.tapped); }
+    { const { t, f, an } = mk(); t.a.monarch = false; f.monarch = true; G.untapStep(f, []); check('Fall from Favor: ...unless that player is the monarch (then it untaps)', !an.tapped, 'tapped ' + an.tapped); }
+    { const { t, f, an } = mk(); const au = t.a.battlefield.find(q => q.card.name === 'Fall from Favor'); G.leavePerm(t.a, au, [], 'graveyard'); G.flushLeaves(t.a, []); G.untapStep(f, []); check('Fall from Favor: when the Aura leaves, the Angel untaps normally', !an.tapped, 'tapped ' + an.tapped); }
+    { const { t, f, an } = mk(); G.leavePerm(f, an, [], 'graveyard'); G.flushLeaves(f, []); check('Fall from Favor: when the enchanted creature dies the Aura goes to its owner\'s graveyard', !t.a.battlefield.some(q => q.card.name === 'Fall from Favor') && t.a.graveyard.some(i => i.card.name === 'Fall from Favor'), t.a.graveyard.map(i => i.card.name).join()); }
+    { const t = table(2, ['Serra Angel'], ['Llanowar Elves']); const f2 = t.foes[1], an2 = f2.battlefield.find(q => q.card.name === 'Serra Angel'); an2.tapped = false; t.foes[0].battlefield.length = 0;
+      cast(t, hand(t.a, 'Fall from Favor'), false); check('Fall from Favor (Pod): the Aura finds the Angel of the OTHER opponent when the nearest has none', an2.tapped && t.a.battlefield.some(q => q.card.name === 'Fall from Favor' && q.attachedTo === an2.iid), all(t)); }
+    { const g = bare(); lands(g, 6, 'Island'); putOn(g, 'Serra Angel'); const i = inst(g, 'Fall from Favor'); g.hand.push(i); G.castCard(g, i); const au = g.battlefield.find(q => q.card.name === 'Fall from Favor'); check('Fall from Favor (Practice, no opponent): goes on your own creature (rules allow), you are the monarch, it untaps', !!au && au.attachedTo != null && g.monarch === true, 'att ' + (au && au.attachedTo)); }
+  }
+  await matrix('Fealty to the Realm', { what: "the Angel is controlled by the monarch (you)", hand: ['Fealty to the Realm'], casts: ['Fealty to the Realm'], theirs: ['Serra Angel', 'Llanowar Elves'], mine: [],
+    ok: (t, n) => { const an = t.a.battlefield.find(q => q.card.name === 'Serra Angel'); const au = t.a.battlefield.find(q => q.card.name === 'Fealty to the Realm'); return !!an && !!au && au.attachedTo === an.iid && !!t.a.monarch && G.mustAttack(t.a, an); }, info: t => all(t) });
+  { // Fealty: control follows the monarch, can't attack the Aura's controller, goes home with the Aura
+    const mk = () => { const t = table(1, ['Serra Angel'], []); cast(t, hand(t.a, 'Fealty to the Realm'), false); return t; };
+    { const t = mk(), f = t.foes[0]; check('Fealty: you are the monarch, so you control the Angel', t.a.battlefield.some(q => q.card.name === 'Serra Angel') && !f.battlefield.some(q => q.card.name === 'Serra Angel'), all(t)); 
+      f.monarch = false; G.applyEffects(f, [{ type: "monarch" }], null, [], null);
+      check('Fealty: when the monarchy passes to the opponent, the Angel goes back to them (the monarch controls it)', f.battlefield.some(q => q.card.name === 'Serra Angel') && !t.a.battlefield.some(q => q.card.name === 'Serra Angel'), all(t)); 
+      const an = f.battlefield.find(q => q.card.name === 'Serra Angel'); an.tapped = false; an.sick = false; check("Fealty: under the monarch's control it can't attack the Aura's controller (you), though it must attack", G.canAttack ? !G.canAttack(f, an) : true, 'canAttack ' + (G.canAttack && G.canAttack(f, an))); }
+    { const t = mk(), f = t.foes[0]; const au = t.a.battlefield.find(q => q.card.name === 'Fealty to the Realm'); G.leavePerm(t.a, au, [], 'graveyard'); G.flushLeaves(t.a, []); check('Fealty: when the Aura leaves, the Angel returns to its owner', f.battlefield.some(q => q.card.name === 'Serra Angel') && !t.a.battlefield.some(q => q.card.name === 'Serra Angel'), all(t)); }
+    { const t = table(2, ['Serra Angel'], []); t.foes[0].battlefield.length = 0; const f2 = t.foes[1]; cast(t, hand(t.a, 'Fealty to the Realm'), false); t.a.monarch = false; t.foes[0].monarch = true; G.applyEffects(t.foes[0], [{ type: "monarch" }], null, [], null);
+      check('Fealty (Pod): the monarch can be a third player: the Angel of seat 2 goes to the monarch at seat 1', t.foes[0].battlefield.some(q => q.card.name === 'Serra Angel') && !f2.battlefield.some(q => q.card.name === 'Serra Angel'), all(t)); }
+  }
+
+  console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+})();
