@@ -147,6 +147,31 @@ T('7 Cunning Rhetoric Pod: only the attacked player\'s Rhetoric triggers, the ca
 T('7 Cunning Rhetoric Practice / Goldfish: no opponent attacks (n/a), so nothing triggers; it sits on the table without error', () => {
   const g = X.bare(5); putOn(g, CR); putOn(g, 'Serra Angel'); let ok = true; try { G.combat(fresh(g), []); } catch (e) { ok = false; } check('Practice: combat with Rhetoric on the table, no error, nothing exiled', ok && !g.exile.length, '');
 });
+
+// ================================================================ follow-up (INT-R8): the three matrix gaps
+T('4 Skyclave Pod: in every Pod seat (the Siege defeated by each seat) it is a land and a creature; an opponent\'s Armageddon in the Pod destroys it', () => {
+  for (const seat of [0, 1, 2, 3]) {
+    const gs = pod(), g = gs[seat]; lands(g, 4, 'Forest'); const s = putOn(g, IZ); s.defense = 0; G.sba(g, []); const sk = g.battlefield.find(p => p.card.name === 'Awakened Skyclave');
+    check(`Pod seat ${seat}: Skyclave asLand, a creature, five colours`, !!sk && sk.asLand && X.isC(sk) && sk.produce && sk.produce.colors.size === 5, sk && sk.asLand);
+  }
+  const gs = pod(), g = gs[0]; lands(g, 3, 'Forest'); const s = putOn(g, IZ); s.defense = 0; G.sba(g, []);
+  const o = gs[2]; lands(o, 5, 'Plains'); o.activeTurn = true; g.activeTurn = false; o.hand.push(inst(o, 'Armageddon')); o.battlefield.forEach(p => { p.tapped = false; });
+  const c = G.castCard(o, o.hand.find(i => i.card.name === 'Armageddon')); G.flushLeaves(g, []); G.flushLeaves(o, []);
+  check('seat 2\'s Armageddon took seat 0\'s Skyclave and every land, not only the nearest opponent\'s', !!c && !on(g, 'Awakened Skyclave') && !g.battlefield.some(p => p.asLand), X.names(g));
+});
+T('4 Skyclave Goldfish: in a goldfish game (G.simulate state, no opponent) a Siege defeated by SBA leaves a Skyclave with the land flag', () => {
+  const deck = G.buildDeck([IZ, 'Forest', 'Mountain'].map(n => Object.assign({}, X.L.db().byName.get(n), { qty: n === IZ ? 4 : 20 })), []);
+  let found = null; for (let sd = 1; sd <= 12 && !found; sd++) { const g = G.newGame(deck, O, sd); g.turn = 6; g.hand = []; g.battlefield = []; lands(g, 4, 'Forest'); const s = putOn(g, IZ); if (!s) continue; s.defense = 0; G.sba(g, []); found = g.battlefield.find(p => p.card.name === 'Awakened Skyclave'); if (found && !(g.opp == null)) found = null; }
+  check('goldfish game (no opponent): Skyclave on the battlefield with asLand and produce', !!found && found.asLand && found.produce && found.produce.colors.size === 5, found && found.asLand);
+});
+T('5 Duel seated: a seated person in a 1v1 Duel who takes control of the Siege is asked nothing (the old controller is the only legal protector) and it protects', () => {
+  const t = sceneD(); lands(t.a, 4, 'Forest'); const s = putOn(t.a, IZ); let sheet = null;
+  X.seated(t.b, d => { if (d.kind === 'player' && d.what === 'protector') { sheet = d; return d.options.find(o => o === t.a) || d.options[0]; } }, () => { G.stealPerm(t.b, s, [], false, t.a); G.sba(t.b, []); });
+  check('Duel seated: no protector sheet (one legal option), the old controller now protects, the Siege is on the thief\'s side', !sheet && s.protector === t.a.pid && t.b.battlefield.includes(s), sheet && sheet.options.length);
+  const u = sceneD(); lands(u.a, 4, 'Forest'); const s2 = putOn(u.a, IZ); const a0 = D.dump([u.a, u.b]); G.stealPerm(u.b, s2, [], false, u.a); G.sba(u.b, []);
+  const v = sceneD(); lands(v.a, 4, 'Forest'); const s3 = putOn(v.a, IZ); X.seated(v.b, () => undefined, () => { G.stealPerm(v.b, s3, [], false, v.a); G.sba(v.b, []); });
+  check('Duel seated: taking the default plays the autopilot\'s game (same protector, same state)', s3.protector === s2.protector && D.dump([u.a, u.b]) === D.dump([v.a, v.b]), s2.protector + '/' + s3.protector);
+});
 // ================================================================ G: seeded Duel auto / Pod matches with all of them
 T('G Duel auto / Pod: a deck of these cards plays seeded matches and pods to the end', () => {
   const deck = G.buildDeck([IZ, IK, CR, 'Beast Whisperer', 'Serra Angel', 'Wurmcoil Engine', 'Memnite', 'Llanowar Elves', 'Counterspell', 'Forest', 'Mountain', 'Plains', 'Island']
