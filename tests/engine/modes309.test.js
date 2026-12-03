@@ -41,8 +41,10 @@ T('shield: Pod: a Wrath of God from the first player removes one counter from ea
   cast(gs[0], 'Wrath of God', true); check('a second Wrath kills all three', ps.every((p, i) => !gs[i + 1].battlefield.includes(p)));
 });
 T('shield: Pod: damage from a player who is not the next opponent (Lightning Bolt aimed at the third seat\'s shielded creature)', () => {
-  const gs = pod(); lands(gs[0], 2, 'Mountain'); const el = withShield(gs[2], 'Llanowar Elves'); const l0 = gs[2].life; cast(gs[0], 'Lightning Bolt', true);
-  check('Bolt either hit the face (3 off the life, counter untouched) or the shielded creature (counter gone, no life lost): never both, never a double removal', (sh(el) === 1 && gs[2].life === l0 - 3) || (sh(el) === 0 && gs[2].life === l0 && gs[2].battlefield.includes(el)), sh(el) + ' ' + gs[2].life + '/' + l0);
+  const gs = pod(); lands(gs[0], 2, 'Mountain'); const el = withShield(gs[2], 'Llanowar Elves'); const L0 = gs.map(g => g.life); cast(gs[0], 'Lightning Bolt', true);
+  // POD-TARGET: 'any target' is ONE target (CR 115.1): a face hit takes 3 from exactly one opponent (not necessarily the third seat; before, every opponent lost 3)
+  const hit = gs.map((g, i) => L0[i] - g.life);
+  check('Bolt hit exactly one target: one opponent\'s face (3 off that player only, counter untouched) or the shielded creature (counter gone, no life lost by anyone): never both, never a double removal', (sh(el) === 1 && hit.filter(x => x === 3).length === 1 && hit.every(x => x === 0 || x === 3)) || (sh(el) === 0 && hit.every(x => x === 0) && gs[2].battlefield.includes(el)), sh(el) + ' ' + hit.join());
 });
 
 // ---- the Undercity (Safana, Dungeon Delver, ... the rooms: Trap = "target opponent loses 5 life")

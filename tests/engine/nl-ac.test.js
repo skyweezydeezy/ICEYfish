@@ -205,8 +205,14 @@ T('Angel of Serenity: one token and a creature exiled leave exactly one graveyar
 // ---- FIX-ACDH #2/#3: the autopilot casts Angel's Grace only when the burn is aimed at it
 const bolt3 = (loseTo) => { const [A, B, C] = pod(3); A.activeTurn = true; B.activeTurn = false; C.activeTurn = false; lands(A, 2, 'Mountain'); lands(B, 1, 'Plains'); B.life = 3; C.life = 2; B.hand.push(inst(B, "Angel's Grace"));
   const bl = inst(A, 'Lightning Bolt'); A.hand.push(bl); const ev = D.resolveSync([A, B, C], 0, gs => G.castCard(gs[0], bl), q => (['target', 'counter', 'resolve', 'protect', 'instant'].includes(q.kind) ? 0 : undefined)) || []; return { A, B, C, ev }; };
-T("pod: a Bolt hits every other player (engine pod rule), so the responder at 3 life is hit and the autopilot's Angel's Grace is not wasted (FIX-ACDH #3 is not a defect)", () => {
-  const r = bolt3('B'); check("B cast Angel's Grace and is at 1", yard(r.B).includes("Angel's Grace") && r.B.life === 1 && r.C.dead, 'life ' + r.B.life + ' ' + txt(r.ev).slice(0, 160));
+// POD-TARGET: a Bolt has ONE target (CR 115.1); before, the engine hit every opponent, so C (at 2) died too. Now only the targeted player is hit.
+T("pod: a Bolt aimed at B (the focused opponent it kills) hits B only; B at 3 casts Angel's Grace and is at 1, C is untouched", () => {
+  const r = bolt3('B'); check("B cast Angel's Grace and is at 1; C is not hit (one target)", yard(r.B).includes("Angel's Grace") && r.B.life === 1 && !r.C.dead && r.C.life === 2, 'life ' + r.B.life + ' C ' + r.C.life + ' ' + txt(r.ev).slice(0, 160));
+});
+T("pod: a Bolt aimed at C (A faces C) does not make B cast Angel's Grace (FIX-ACDH #3: only when the burn is aimed at it)", () => {
+  const [A, B, C] = pod(3); A.activeTurn = true; B.activeTurn = false; C.activeTurn = false; lands(A, 2, 'Mountain'); lands(B, 1, 'Plains'); B.life = 3; C.life = 2; B.hand.push(inst(B, "Angel's Grace")); A.opp = C;
+  const bl = inst(A, 'Lightning Bolt'); A.hand.push(bl); D.resolveSync([A, B, C], 0, gs => G.castCard(gs[0], bl), q => (['target', 'counter', 'resolve', 'protect', 'instant'].includes(q.kind) ? 0 : undefined));
+  check("Grace kept in hand, B at 3, C dead", !yard(B).includes("Angel's Grace") && B.life === 3 && C.dead, 'B ' + B.life + ' C ' + C.life + ' yard ' + yard(B).join());
 });
 T("hexproof responder: a Bolt with no legal target does not make the autopilot cast Angel's Grace", () => {
   const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 2, 'Mountain'); lands(s.b, 1, 'Plains'); s.b.life = 2; s.b.hand.push(inst(s.b, "Angel's Grace")); s.b.hexUntil = s.b.turn + 1;
