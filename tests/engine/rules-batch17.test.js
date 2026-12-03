@@ -57,7 +57,7 @@ T('ojer kaslem', () => { const g = bare(); const ok = putOn(g, 'Ojer Kaslem, Dee
 T('night of the sweets', () => { const g = bare(); const ns = putOn(g, "Night of the Sweets' Revenge"); treasure(g, 0); mk(g, { creature: false, artifact: true, name: 'Food', subtypes: [] }, 2); ['Grave Titan', 'Serra Angel', 'Shivan Dragon'].forEach(n => putOn(g, n));
   const foods = g.battlefield.filter(q => q.card.name === 'Food').length; const sa = find1(g, 'Serra Angel'); mana(g, 7); g.combatDone = false; G.useAbilities(g);
   check("Night of the Sweets' Revenge: sacrificed for +X/+X, X Foods", !g.battlefield.includes(ns) && G.powerOf(g, sa) === 4 + foods, foods + ' Foods, ' + G.powerOf(g, sa)); });
-T('will of the jeskai', () => { const g = bare(); cmdr(g, 'Serra Angel'); const lb = inst(g, 'Lightning Bolt'); g.graveyard.push(lb); cast(g, 'Will of the Jeskai', 4); check('Will of the Jeskai: the instants and sorceries in your graveyard have flashback this turn', lb.yardCastTurn === g.turn); });
+T('will of the jeskai', () => { const g = bare(); cmdr(g, 'Serra Angel'); const lb = inst(g, 'Lightning Bolt'); g.graveyard.push(lb); cast(g, 'Will of the Jeskai', 4); check('Will of the Jeskai: the instants and sorceries in your graveyard have flashback this turn', !!G.permitMatch(g, lb, 'spell', 'graveyard')); });
 T('sarkhan', () => { const g = bare(); const sk = putOn(g, 'Sarkhan, Soul Aflame'); putOn(g, 'Shivan Dragon');
   check('Sarkhan, Soul Aflame: a copy of Shivan Dragon until end of turn (5/5, flying), still named Sarkhan', G.powerOf(g, sk) === 5 && sk.card.a.kw.has('flying') && sk.card.name === 'Sarkhan, Soul Aflame', G.powerOf(g, sk));
   G.endTurn(g); check('...and itself again after the turn', G.powerOf(g, sk) === 2 && !sk.card.a.kw.has('flying')); });

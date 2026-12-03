@@ -34,6 +34,6 @@ const put = (g, n) => { const p = G.enterWithTriggers(g, inst(g, n), {}, []); p.
 { const g = fresh(); const s = put(g, 'Maester Seymour'); const a = put(g, 'Serra Angel'); a.counters = 3; for (let i = 0; i < 5; i++) { const l = G.enterWithTriggers(g, { iid: g.nextIid++, card: deck.unique.find(c => c.name === 'Forest') }, {}, []); l.asLand = true; }
   const c0 = s.counters || 0; for (let k = 0; k < 6 && !s.monstrous; k++) G.useAbilities(g, []); check('Maester Seymour: monstrosity X with the counters among your creatures', s.monstrous && (s.counters || 0) - c0 >= 3, (s.counters || 0) - c0); }
 { const g = fresh(); put(g, 'Gisa and Geralf'); g.graveyard = [inst(g, 'Gravecrawler'), inst(g, 'Serra Angel')]; for (let i = 0; i < 3; i++) { const l = G.enterWithTriggers(g, { iid: g.nextIid++, card: deck.unique.find(c => c.name === 'Swamp') }, {}, []); l.asLand = true; }
-  G.castPhase(g, []); check('Gisa and Geralf: a Zombie creature is cast from the graveyard', g.battlefield.some(q => q.card.name === 'Gravecrawler'), g.battlefield.map(q => q.card.name).join(',')); }
+  G.castPhase(g); check('Gisa and Geralf: a Zombie creature is cast from the graveyard', g.battlefield.some(q => q.card.name === 'Gravecrawler'), g.battlefield.map(q => q.card.name).join(',')); }
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
