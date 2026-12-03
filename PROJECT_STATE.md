@@ -595,3 +595,10 @@ MAIN 7 = session_01K5kL4XKnvi4QZXz2KidhCi (Opus, medium). Checked: live Version 
 - Trial merge of fam-4-r3 + follow-317 + fam-2-r3 onto live: clean. fam-3-r3 pushed 4e43d735, report pending.
 - FAM-1R3 (claude/fam-1-r3): NOT started — session creation refused by the permission classifier; waiting on the owner.
 - v318 bundle also carries the CLAUDE.md Visuals session id change to MAIN 7.
+
+## Owner rule 2026-12-03 ~08:55 UTC (verified: owner in MAIN 7 conversation)
+"Change all sessions except main to sonnet sessions." Every TASK and watcher session runs Sonnet (claude-sonnet-5-5), effort medium; MAIN stays Opus medium. Replaces the 'Opus for every session' rule of earlier today; CLAUDE.md 'Models' gets this in the v318 bundle.
+- Done: FAM-2R3, FAM-4R3, FOLLOW-317 archived (reported, all pushed). FAM-3R3 (Opus) finishes its report, then archived.
+- In progress: W3 Teach watcher and W2 Drive watcher (both Haiku low) asked to write docs/agents/W3-teach-watch.md / W2-drive-watch.md on claude/watch-notes; MAIN then starts Sonnet replacements, re-creates their triggers (W3 :01/:15/:30/:45, W2 '34 */4'), deletes the old ones, archives the Haiku sessions.
+- Not moved (owner's own scheduled reports): 'Unlearned cards report' session_01K5kL4XdNLi5ebXPsDs6avb runs Fable; 'Daily Deck Stats' already Sonnet.
+- FAM-1R3, when started, runs Sonnet.
