@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Reverberate', "Narset's Reversal", 'Flare of Duplication', 'Reiterate', 'Skull Storm', 'Fury Storm', 'Sol Ring', 'Llanowar Elves', 'Serra Angel', 'Disrupt Decorum', 'Taunt from the Rampart', 'Coronation of Chaos', 'Blatant Thievery', 'Subjugate the Hobbits', 'Wrong Turn', 'New Blood', 'Sower of Temptation', 'Akroan Horse', 'Vengeful Ancestor', 'Wayfaring Temple', "Tawnos, Urza's Apprentice", 'Abstruse Archaic', 'Solemn Simulacrum', 'Wurmcoil Engine', 'Hatchery Sliver', 'Crown of Gondor', 'Faramir, Steward of Gondor', 'Jared Carthalion, True Heir', 'Spellstutter Sprite', 'Hope-Ender Coatl', 'Mind Stone', 'Orthion, Hero of Lavabrink', 'The Jolly Balloon Man', 'Feldon of the Third Path', 'Rhys the Redeemed', 'Worldwalker Helm', 'Urza, Prince of Kroog', 'The Fire Crystal', 'Full Flowering', 'Llanowar Elves'];
+const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Reverberate', "Narset's Reversal", 'Flare of Duplication', 'Reiterate', 'Skull Storm', 'Fury Storm', 'Sol Ring', 'Llanowar Elves', 'Serra Angel', 'Disrupt Decorum', 'Taunt from the Rampart', 'Coronation of Chaos', 'Blatant Thievery', 'Subjugate the Hobbits', 'Wrong Turn', 'New Blood', 'Sower of Temptation', 'Akroan Horse', 'Vengeful Ancestor', 'Wayfaring Temple', 'Nazgûl', 'Uruk-hai Berserker', "Tawnos, Urza's Apprentice", 'Abstruse Archaic', 'Solemn Simulacrum', 'Wurmcoil Engine', 'Hatchery Sliver', 'Crown of Gondor', 'Faramir, Steward of Gondor', 'Jared Carthalion, True Heir', 'Spellstutter Sprite', 'Hope-Ender Coatl', 'Mind Stone', 'Orthion, Hero of Lavabrink', 'The Jolly Balloon Man', 'Feldon of the Third Path', 'Rhys the Redeemed', 'Worldwalker Helm', 'Urza, Prince of Kroog', 'The Fire Crystal', 'Full Flowering', 'Llanowar Elves'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -220,6 +220,20 @@ T('Tawnos / Abstruse Archaic: copy a triggered ability only from a legal source'
   check('Abstruse Archaic: a white source with a worthwhile death trigger is not legal (no copy, copier untapped)', !/copied the triggered ability/.test(D.notes) && !D.c.tapped);
   const B = die("Tawnos, Urza's Apprentice", 'Fake Angel');
   check('Tawnos: a non-artifact source with a worthwhile death trigger is not legal (no copy, copier untapped)', !/copied the triggered ability/.test(B.notes) && !B.c.tapped);
+});
+
+// ---- the Ring tempts you (Nazgûl, Uruk-hai Berserker: the probe's snapshot cannot see the Ring; the state can) ----
+T('the Ring tempts you: Nazgûl and Uruk-hai Berserker', () => {
+  for (const n of ['Nazgûl', 'Uruk-hai Berserker']) {
+    const g = bare(); lands(g, 6, 'Swamp'); const c = inst(g, n); g.hand.push(c); G.castCard(g, c);
+    const bearer = g.ring && g.battlefield.find(q => q.iid === g.ring.bearer);
+    check(`Practice ${n}: the Ring tempted you once and a creature on your side is the Ring-bearer`, !!g.ring && g.ring.tempts === 1 && !!bearer && G.isCreaturePerm(bearer), JSON.stringify(g.ring));
+    const t = table(1, [], ['Llanowar Elves']); const c2 = hand(t.a, n); const qs = cast(t, c2, true);
+    const rq = qs.find(q => q.kind === 'ringbearer');
+    check(`Duel seated ${n}: the seated person is asked for the Ring-bearer (two creatures to choose from) and the Ring tempts once`, !!rq && (rq.options || []).length >= 1 && t.a.ring && t.a.ring.tempts === 1, rq ? String((rq.options || []).length) : 'no question');
+  }
+  const g = bare(); lands(g, 6, 'Swamp'); const nz = inst(g, 'Nazgûl'); g.hand.push(nz); G.castCard(g, nz); const perm = g.battlefield.find(q => q.card.name === 'Nazgûl');
+  check('Nazgûl: its own "whenever the Ring tempts you" puts a +1/+1 counter on each Wraith (itself)', !!perm && (typeof perm.counters === 'number' ? perm.counters : (perm.counters && perm.counters['+1/+1']) || 0) >= 1, JSON.stringify(perm && perm.counters));
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
