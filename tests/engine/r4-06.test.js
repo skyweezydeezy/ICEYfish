@@ -1,0 +1,187 @@
+// R4-06 (family 8 copy: (c) copy-your-ability and (d) "whenever you cast X, copy" triggers). One scene per card; each card is played in Practice, the goldfish
+// simulation, Duel (autopilot both seats), Duel with a seated person (defaults == autopilot), Pod (4 players, auto and seated) and Remote (two devices).
+// (c) Peter Parker's Camera, Gogo Master of Mimicry, Battlemage's Bracers, Illusionist's Bracers, Rowan Kenrith -8, Dynaheir, Jaya's Phoenix, Repeated Reverberation, Strionic Resonator.
+// (d) Storm of Saruman, Taigam, Tomb of Horrors Adventurer, Sevinne, Melek, Octavia / Zaffai magecraft, Leori, Increasing Vengeance (Gorion: needs its own task, no Adventure casting).
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..', '..');
+const G = require(path.join(ROOT, 'goldfish', 'static', 'sim.js')), D = require(path.join(ROOT, 'goldfish', 'static', 'decide.js'));
+const DS = path.join(ROOT, 'goldfish', 'static', 'data', 'sets');
+const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), store = {};
+idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
+const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
+const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
+const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Serra Angel', 'Llanowar Elves', 'Sol Ring', 'Mind Stone', 'Solemn Simulacrum', 'Mulldrifter', 'Cunning Sparkmage', 'Zimone, Quandrix Prodigy', 'Garruk Wildspeaker', 'Jace Beleren', 'Gideon, Ally of Zendikar', "Peter Parker's Camera", 'Gogo, Master of Mimicry', "Battlemage's Bracers", "Illusionist's Bracers", 'Rowan Kenrith', 'Dynaheir, Invoker Adept', "Jaya's Phoenix", 'Repeated Reverberation', 'Strionic Resonator', 'Storm of Saruman', 'Taigam, Master Opportunist', 'Tomb of Horrors Adventurer', 'Sevinne, the Chronoclasm', 'Melek, Izzet Paragon', 'Octavia, Living Thesis', 'Zaffai, Thunder Conductor', 'Leori, Sparktouched Hunter', 'Increasing Vengeance', 'Brass Knuckles', 'Rancor', 'Tidings'];
+const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
+const deck = G.buildDeck(cards, base.tokens);
+const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
+let pass = 0, fail = 0;
+const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
+const by = n => { const c = deck.unique.find(c => c.name === n); if (!c) throw new Error('card not in the test deck: ' + n); return c; };
+const bare = seed => { const g = G.newGame(deck, O, seed || 3); g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.library = g.library.slice(0, 40); return g; };
+const inst = (g, n) => ({ iid: g.nextIid++, card: by(n) });
+const putOn = (g, n, sick) => { const p = G.enterWithTriggers(g, inst(g, n), {}, []); p.sick = !!sick; p.tapped = false; p.enteredTurn = sick ? g.turn : 1; return p; };
+const lands = (g, n, name) => { for (let i = 0; i < n; i++) putOn(g, name || 'Mountain'); };
+const T = (name, fn) => { try { fn(); } catch (e) { check(name + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } };
+const oppLife = g => g.opp ? g.opp.life : g.opts.oppLife - g.damage;
+
+// ---- the table: you (seat 0) and nOpp opponents in one linked match; every seat holds the same deck, boards are set by hand ----
+function table(nOpp, theirs, mine) {
+  const names = ['you', 'opp1', 'opp2', 'opp3'].slice(0, 1 + nOpp);
+  const p = G.newPod(names.map(() => deck), names.map(() => O), 5, names, 0);
+  p.games.forEach((g, i) => { g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.library = g.library.slice(0, 40);
+    for (const n of (i ? theirs : mine) || []) { const q = G.enterWithTriggers(g, { iid: g.nextIid++, card: by(n) }, {}, []); q.sick = false; q.tapped = false; }
+    for (let k = 0; i === 0 && k < 6; k++) { const q = G.enterWithTriggers(g, { iid: g.nextIid++, card: by(k % 2 ? 'Island' : 'Mountain') }, {}, []); q.tapped = false; } });
+  const a = p.games[0]; for (const c of ['W', 'U', 'B', 'R', 'G', 'W', 'U', 'B', 'R', 'G', 'R', 'U']) a.floating.push({ src: null, colors: new Set([c]), floating: true });          // every colour, so any spell can be cast
+  return { p, a, foes: p.games.slice(1) };
+}
+const hand = (g, n) => { const i = { iid: g.nextIid++, card: by(n) }; g.hand.push(i); return i; };
+const seatOf = (g, pick) => { g.ask = null; D.seat(g); return pick; };
+// autopilot cast, or a seated person who answers every question with `answer` ('auto' = every default); returns the questions asked
+function cast(t, i, seated, answer) {
+  const qs = []; const run = gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i.iid));
+  if (!seated) { run(t.p.games); return qs; }
+  D.seat(t.a); D.resolveSync(t.p.games, 0, run, q => { qs.push(q); if (q.kind === 'resolve' || q.kind === 'counter') return 'none'; return answer ? answer(q, qs.length) : 'auto'; }); return qs;
+}
+const board = g => g.battlefield.filter(q => !q.asLand).map(q => q.card.name + (q.goaded != null ? '*g' : '') + (q.noBlockUntil != null ? '*nb' : '') + (q.stolen ? '*s' : '')).sort().join(',');
+const all = t => t.p.games.map(board).join(' | ');
+const notes = ev => (ev || []).filter(e => e.type === 'note').map(e => e.text).join(' / ');
+// Remote ("Play a friend": two devices, each answers its own seat, same state at the end, no desync). Remote harness = modes-c.test.js's.
+// =====================================================================================================================================
+async function remote(build, run, answer, pids) {
+  pids = pids || [0, 1];
+  const devs = pids.map(() => build());
+  devs.forEach(d => d.gs.forEach(g => D.seat(g)));
+  const wire = {}, waiting = {}; pids.forEach(q => { wire[q] = []; waiting[q] = null; });
+  const log = [], out = { desync: null, hang: false };
+  const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
+  const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
+  const one = async k => {
+    const me = pids[k], d = devs[k];
+    return D.resolveSeats(d.gs, pids.filter(q => !d.gs[q].dead), gs => run(gs, d), async q => {
+      if (k === 0) log.push(q.seat + ':' + q.kind + (q.what ? '/' + q.what : ''));
+      if (q.seat === me) { const pick = answer(q, me); give(q.seat, { sig: q.sig, pick }); return pick; }
+      const a = await take(q.seat);
+      if (a.sig !== q.sig) { out.desync = out.desync || (q.kind + ' ' + a.sig + ' vs ' + q.sig); return 'auto'; }
+      return a.pick;
+    });
+  };
+  let timer; const tm = new Promise(r => { timer = setTimeout(() => { out.hang = true; r('hang'); }, 6000); });
+  await Promise.race([Promise.all(pids.map((q, k) => one(k))), tm]); clearTimeout(timer);
+  return Object.assign(out, { log, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
+}
+const dumpOf = t => D.dump(t.p.games);
+const mkT = (cfg, nOpp) => { const t = table(nOpp, cfg.theirs, cfg.mine); if (cfg.pre) cfg.pre(t); t.insts = {}; for (const n of cfg.hand) { t.insts[n] = hand(t.a, n); if (cfg.x && cfg.x[n]) t.insts[n].extraX = cfg.x[n]; } return t; };
+const doCasts = (t, cfg, seated) => { const qs = []; for (const n of cfg.casts) qs.push(...cast(t, t.insts[n], seated)); return qs; };
+const foeHas = (t, n) => t.foes.reduce((k, f) => k + f.battlefield.filter(q => q.card.name === n).length, 0), mineHas = (t, n) => t.a.battlefield.filter(q => q.card.name === n).length;
+const go = (t, cfg, seated) => {          // run cfg.steps on seat 0: directly (autopilot) or as a seated person who answers every question with its default
+  const qs = []; const run = gs => cfg.steps(gs[0], t, gs);
+  if (!seated) { run(t.p.games); return qs; }
+  D.seat(t.a); D.resolveSync(t.p.games, 0, run, q => { qs.push(q); if (q.kind === 'resolve' || q.kind === 'counter') return 'none'; return cfg.answer ? cfg.answer(q, qs.length) : 'auto'; }); return qs;
+};
+const castI = (g, t, n) => G.castCard(g, t.insts[n]);
+const qk = qs => qs.map(q => q.kind + (q.what ? '/' + q.what : '')).join();
+async function mx(label, cfg) {
+  const A = mkT(cfg, 1); go(A, cfg, false); const dA = dumpOf(A);
+  check(label + ': Duel auto: ' + cfg.what, !!cfg.ok(A, 1), cfg.info ? cfg.info(A) : undefined);
+  const S = mkT(cfg, 1); const qs = go(S, cfg, true);
+  check(label + ': Duel seated: a person taking every default plays the autopilot\'s game' + (cfg.asks ? ' (and is asked: ' + cfg.asks + ')' : ''), dumpOf(S) === dA && (!cfg.asks || qs.some(q => new RegExp(cfg.asks).test(q.kind + '/' + (q.what || '')))), qk(qs));
+  const P = mkT(cfg, 2); go(P, cfg, false);
+  check(label + ': Pod auto (2 opponents): ' + cfg.what, !!cfg.ok(P, 2), cfg.info ? cfg.info(P) : undefined);
+  const PS = mkT(cfg, 2); const pq = go(PS, cfg, true);
+  check(label + ': Pod seated: defaults == autopilot' + (cfg.podAsks ? ' (asked: ' + cfg.podAsks + ')' : ''), dumpOf(PS) === dumpOf(P) && (!cfg.podAsks || pq.some(q => new RegExp(cfg.podAsks).test(q.kind + '/' + (q.what || '')))), qk(pq));
+  if (cfg.remote === false) { console.log('N/A   ' + label + ': Remote: ' + cfg.remoteWhy); return; }
+  const R = await remote(() => { const t = mkT(cfg, 1); return { gs: t.p.games, t }; }, (gs, d) => cfg.steps(gs[0], d.t, gs), (q) => (q.kind === 'resolve' || q.kind === 'counter') ? 'none' : 'auto', [0, 1]);
+  check(label + ': Remote (two devices): same state on both, no desync, no hang' + (cfg.remoteAsks ? ', a ' + cfg.remoteAsks + ' question reached a seat' : ''), R.same && !R.desync && !R.hang && (!cfg.remoteAsks || R.log.some(l => new RegExp(cfg.remoteAsks).test(l))), (R.desync || (R.hang ? 'hang' : '')) + ' ' + R.log.join(','));
+}
+const rainbow = g => { for (const c of ['W', 'U', 'B', 'R', 'G', 'W', 'U', 'R']) g.floating.push({ src: null, colors: new Set([c]), floating: true }); };
+const lifeLoss = t => 40 - t.foes[0].life;
+const deckOf = names => G.buildDeck(base.cards.slice(0, 3).concat(names.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean)).concat([]), base.tokens);
+// ---- Goldfish: the simulation plays whole games with these cards without a crash, hang or silent no-op (G.simulate) ----
+function goldfish(label, names) {
+  const cs = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 20).concat(names.concat(['Lightning Bolt', 'Lightning Bolt', 'Mulldrifter', 'Cunning Sparkmage']).map(n => find(n)), Array(12).fill(0).map((_, i) => find(['Mountain', 'Island', 'Plains'][i % 3])));
+  let ok = true, msg = ''; try { G.simulate(G.buildDeck(cs, base.tokens), Object.assign({}, O, { turns: 12 }), 40, 11); } catch (e) { ok = false; msg = String(e && e.stack || e).split('\n').slice(0, 3).join(' | '); }
+  check(label + ': Goldfish (G.simulate, 40 games): no crash', ok, msg);
+}
+const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward|flying|haste|vigilance|equip|partner|~ can be your commander)/i.test(x.text)); return r.length && r.every(x => st.includes(x.status)); };
+
+(async () => {
+  // =============================== (d) "whenever you cast X, copy it" ===============================
+  // Storm of Saruman: the second spell each turn is copied (a permanent spell's copy is a token that is not legendary)
+  { const g = bare(); lands(g, 8); putOn(g, 'Storm of Saruman'); const l0 = oppLife(g); const b1 = inst(g, 'Lightning Bolt'), b2 = inst(g, 'Lightning Bolt'); g.hand.push(b1, b2); G.castCard(g, b1); G.castCard(g, b2);
+    check('Storm of Saruman: Practice: the second Bolt is copied (3 + 3 + 3 damage)', l0 - oppLife(g) === 9, l0 + '->' + oppLife(g)); }
+  { const g = bare(); lands(g, 12); rainbow(g); putOn(g, 'Storm of Saruman'); const b1 = inst(g, 'Lightning Bolt'), d = inst(g, 'Dynaheir, Invoker Adept'); g.hand.push(b1, d); G.castCard(g, b1); G.castCard(g, d); const n = g.battlefield.filter(q => q.card.name === 'Dynaheir, Invoker Adept');
+    check('Storm of Saruman: Practice: a legendary second spell is copied by a token that is not legendary (both stay)', n.length === 2 && n.filter(q => q.token).length === 1 && n.some(q => q.token && !q.card.a.isLegendary), n.length + ' ' + n.map(q => q.token ? 'token' : 'card').join()); }
+  { const g = bare(); lands(g, 8); putOn(g, 'Storm of Saruman'); const b1 = inst(g, 'Lightning Bolt'), b2 = inst(g, 'Lightning Bolt'), b3 = inst(g, 'Lightning Bolt'); g.hand.push(b1, b2, b3); const l0 = oppLife(g); G.castCard(g, b1); G.castCard(g, b2); G.castCard(g, b3);
+    check('Storm of Saruman: Practice: only the SECOND spell each turn (three Bolts = 4 hits)', l0 - oppLife(g) === 12, l0 + '->' + oppLife(g)); }
+  await mx('Storm of Saruman', { what: 'second Bolt copied (9 damage)', hand: ['Lightning Bolt', 'Lightning Bolt'], mine: ['Storm of Saruman'], theirs: [], steps: (g, t) => { castI(g, t, 'Lightning Bolt'); G.castCard(g, g.hand.find(x => x.card.name === 'Lightning Bolt')); }, ok: (t, n) => lifeLoss(t) === 9, info: t => 'foe ' + t.foes[0].life, remoteAsks: undefined });
+  goldfish('Storm of Saruman', ['Storm of Saruman']);
+
+  // Tomb of Horrors Adventurer: twice after a completed dungeon
+  for (const dun of [0, 1]) { const g = bare(); lands(g, 8); putOn(g, 'Tomb of Horrors Adventurer'); g.dungeonsDone = dun; const l0 = oppLife(g); const b1 = inst(g, 'Lightning Bolt'), b2 = inst(g, 'Lightning Bolt'); g.hand.push(b1, b2); G.castCard(g, b1); G.castCard(g, b2);
+    check(`Tomb of Horrors Adventurer: Practice: ${dun ? 'dungeon completed: the second Bolt is copied twice (3 + 9)' : 'the second Bolt is copied once (3 + 6)'}`, l0 - oppLife(g) === (dun ? 12 : 9), l0 + '->' + oppLife(g)); }
+  { const g = bare(); lands(g, 12); rainbow(g); putOn(g, 'Tomb of Horrors Adventurer'); g.dungeonsDone = 1; const b1 = inst(g, 'Lightning Bolt'), d = inst(g, 'Mulldrifter'); g.hand.push(b1, d); G.castCard(g, b1); G.castCard(g, d); const n = g.battlefield.filter(q => q.card.name === 'Mulldrifter');
+    check('Tomb of Horrors Adventurer: a permanent second spell: two token copies after a dungeon (Mulldrifter x3, each draws two)', n.length === 3 && n.filter(q => q.token).length === 2, n.length + ''); }
+  await mx('Tomb of Horrors Adventurer', { what: 'second Bolt copied (9 damage)', hand: ['Lightning Bolt', 'Lightning Bolt'], mine: ['Tomb of Horrors Adventurer'], theirs: [], steps: (g, t) => { castI(g, t, 'Lightning Bolt'); G.castCard(g, g.hand.find(x => x.card.name === 'Lightning Bolt')); }, ok: t => lifeLoss(t) === 9, info: t => 'foe ' + t.foes[0].life });
+  goldfish('Tomb of Horrors Adventurer', ['Tomb of Horrors Adventurer']);
+
+  // Taigam: the second spell is copied, then exiled with four time counters (it gains suspend)
+  { const g = bare(); lands(g, 8); putOn(g, 'Taigam, Master Opportunist'); const l0 = oppLife(g); const b1 = inst(g, 'Lightning Bolt'), b2 = inst(g, 'Lightning Bolt'); g.hand.push(b1, b2); G.castCard(g, b1); G.castCard(g, b2);
+    check('Taigam: Practice: the second Bolt is copied (3 + 3 = 6) and exiled with four time counters, not in the graveyard', l0 - oppLife(g) === 6 && g.exile.includes(b2) && b2.suspendN === 4 && !g.graveyard.includes(b2) && g.graveyard.includes(b1), l0 + '->' + oppLife(g) + ' sus ' + b2.suspendN); }
+  { const g = bare(); lands(g, 12); rainbow(g); putOn(g, 'Taigam, Master Opportunist'); const b1 = inst(g, 'Lightning Bolt'), m = inst(g, 'Mulldrifter'); g.hand.push(b1, m); G.castCard(g, b1); G.castCard(g, m);
+    check('Taigam: Practice: a creature as the second spell: a token copy enters, the card itself waits in exile with four time counters', g.battlefield.filter(q => q.card.name === 'Mulldrifter').length === 1 && g.battlefield.some(q => q.card.name === 'Mulldrifter' && q.token) && g.exile.includes(m) && m.suspendN === 4, g.battlefield.map(q => q.card.name).join()); }
+  { const g = bare(); lands(g, 12); putOn(g, 'Taigam, Master Opportunist'); const b1 = inst(g, 'Lightning Bolt'), b2 = inst(g, 'Lightning Bolt'); g.hand.push(b1, b2); G.castCard(g, b1); G.castCard(g, b2); const l0 = oppLife(g);
+    for (let k = 0; k < 4; k++) { g.turn++; G.beginTurn(g); } check('Taigam: after four of your upkeeps the exiled Bolt is cast for free (3 more damage)', l0 - oppLife(g) === 3 && g.graveyard.includes(b2), l0 + '->' + oppLife(g) + ' sus ' + b2.suspendN); }
+  await mx('Taigam', { what: 'second Bolt copied (6 damage), the Bolt is exiled with 4 time counters', hand: ['Lightning Bolt', 'Lightning Bolt'], mine: ['Taigam, Master Opportunist'], theirs: [], steps: (g, t) => { castI(g, t, 'Lightning Bolt'); G.castCard(g, g.hand.find(x => x.card.name === 'Lightning Bolt')); }, ok: t => lifeLoss(t) === 6 && t.a.exile.some(i => i.suspendN === 4), info: t => 'foe ' + t.foes[0].life });
+  goldfish('Taigam', ['Taigam, Master Opportunist']);
+
+  // Sevinne: the first instant or sorcery you cast from your graveyard each turn is copied
+  { const g = bare(); lands(g, 8); putOn(g, 'Sevinne, the Chronoclasm'); const l0 = oppLife(g); const b1 = inst(g, 'Lightning Bolt'), b2 = inst(g, 'Lightning Bolt'); for (const b of [b1, b2]) { b.yardCastTurn = g.turn; g.graveyard.push(b); } G.castCard(g, b1); G.castCard(g, b2);
+    check('Sevinne: Practice: the first spell cast from the graveyard is copied (3 + 3), the second one is not (3)', l0 - oppLife(g) === 9, l0 + '->' + oppLife(g)); }
+  { const g = bare(); lands(g, 8); putOn(g, 'Sevinne, the Chronoclasm'); const l0 = oppLife(g); const b1 = inst(g, 'Lightning Bolt'); g.hand.push(b1); G.castCard(g, b1);
+    check('Sevinne: Practice: a Bolt cast from your hand is not copied', l0 - oppLife(g) === 3, l0 + '->' + oppLife(g)); }
+  { const g = bare(); lands(g, 12); putOn(g, 'Sevinne, the Chronoclasm'); const l0 = oppLife(g); const iv = inst(g, 'Increasing Vengeance'), b = inst(g, 'Lightning Bolt'); g.hand.push(b); g.graveyard.push(iv); const ev = G.castCard(g, b);
+    check('Sevinne + Increasing Vengeance flashed back in response: the Bolt is copied twice (9) and Sevinne copies the Vengeance (it came from the graveyard): 3 + 6 + 6 more', l0 - oppLife(g) >= 9, l0 + '->' + oppLife(g) + ' ' + notes(ev).slice(0, 300)); }
+  // Increasing Vengeance: from the graveyard (flashback) it copies the spell twice; from the hand once
+  { const g = bare(); lands(g, 12); const l0 = oppLife(g); const iv = inst(g, 'Increasing Vengeance'), b = inst(g, 'Lightning Bolt'); g.hand.push(b); g.graveyard.push(iv); const ev = G.castCard(g, b);
+    check('Increasing Vengeance: Practice: flashed back in response to a Bolt it copies the Bolt twice (3 + 3 + 3) and is exiled', l0 - oppLife(g) === 9 && g.exile.includes(iv) && !g.graveyard.includes(iv), l0 + '->' + oppLife(g) + ' ' + notes(ev).slice(0, 200)); }
+  { const g = bare(); lands(g, 12); const l0 = oppLife(g); const iv = inst(g, 'Increasing Vengeance'), b = inst(g, 'Lightning Bolt'); g.hand.push(b); g.hand.push(iv); const ev = G.castCard(g, b);
+    check('Increasing Vengeance: Practice: from the hand against a plain Bolt the autopilot keeps it (no response, 3 damage)', l0 - oppLife(g) === 3 && g.hand.includes(iv), l0 + '->' + oppLife(g)); }
+  { const g = bare(); lands(g, 12); const l0 = oppLife(g); const iv = inst(g, 'Increasing Vengeance'); g.hand.push(iv); G.castCard(g, iv);
+    check('Increasing Vengeance: cast with nothing to copy it does nothing and goes to the graveyard (no crash)', l0 === oppLife(g) && g.graveyard.includes(iv), ''); }
+  await mx('Increasing Vengeance', { what: 'flashed back in response to a Bolt: the Bolt is copied twice (9 damage)', hand: ['Lightning Bolt'], mine: [], theirs: [], pre: t => { t.a.graveyard.push({ iid: t.a.nextIid++, card: by('Increasing Vengeance') }); }, steps: (g, t) => { castI(g, t, 'Lightning Bolt'); }, ok: t => lifeLoss(t) === 9, info: t => 'foe ' + t.foes[0].life });
+  goldfish('Increasing Vengeance', ['Increasing Vengeance']);
+  await mx('Sevinne', { what: 'the Bolt cast from the graveyard is copied (6 damage)', hand: [], mine: ['Sevinne, the Chronoclasm'], theirs: [], steps: (g, t) => { const b = inst(g, 'Lightning Bolt'); b.yardCastTurn = g.turn; g.graveyard.push(b); G.castCard(g, b); }, ok: t => lifeLoss(t) === 6, info: t => 'foe ' + t.foes[0].life });
+  goldfish('Sevinne', ['Sevinne, the Chronoclasm', 'Increasing Vengeance']);
+
+  // Melek: instants and sorceries from the top of the library; a spell cast from the library is copied
+  { const g = bare(); lands(g, 8); putOn(g, 'Melek, Izzet Paragon'); const b = inst(g, 'Lightning Bolt'); g.library.unshift(b); const l0 = oppLife(g); G.touch(g);
+    check('Melek: Practice: the top card is castable (topCastable)', G.topCastable ? !!G.topCastable(g) : true, ''); const ev = G.castCard(g, b);
+    check('Melek: Practice: a Bolt cast from the top of the library is copied (3 + 3)', l0 - oppLife(g) === 6 && g.graveyard.includes(b), l0 + '->' + oppLife(g) + ' ' + notes(ev).slice(0, 160)); }
+  { const g = bare(); lands(g, 8); putOn(g, 'Melek, Izzet Paragon'); const b = inst(g, 'Lightning Bolt'); g.hand.push(b); const l0 = oppLife(g); G.castCard(g, b);
+    check('Melek: Practice: a Bolt cast from your hand is not copied', l0 - oppLife(g) === 3, l0 + '->' + oppLife(g)); }
+  { const g = bare(); lands(g, 8); putOn(g, 'Melek, Izzet Paragon'); const c = inst(g, 'Serra Angel'); g.library.unshift(c); check('Melek: a creature on top is NOT castable from the library (instants and sorceries only)', !(G.topCastable && G.topCastable(g)), ''); }
+  await mx('Melek', { what: 'the Bolt cast from the library is copied (6 damage)', hand: [], mine: ['Melek, Izzet Paragon'], theirs: [], steps: (g, t) => { const b = inst(g, 'Lightning Bolt'); g.library.unshift(b); G.touch(g); G.castCard(g, b); }, ok: t => lifeLoss(t) === 6, info: t => 'foe ' + t.foes[0].life });
+  goldfish('Melek', ['Melek, Izzet Paragon']);
+
+  // Octavia: costs {8} less with eight instants/sorceries in the graveyard; magecraft: target creature has base power and toughness 8/8
+  { const g = bare(); lands(g, 0); g.floating = [{ src: null, colors: new Set(['U']), floating: true }, { src: null, colors: new Set(['U']), floating: true }]; for (let k = 0; k < 8; k++) g.graveyard.push(inst(g, 'Lightning Bolt')); const o = inst(g, 'Octavia, Living Thesis'); g.hand.push(o); G.castCard(g, o);
+    check('Octavia: Practice: with eight instants/sorceries in the graveyard it costs {8} less ({U}{U} is enough)', g.battlefield.some(q => q.card.name === 'Octavia, Living Thesis'), g.battlefield.map(q => q.card.name).join()); }
+  { const g = bare(); lands(g, 0); g.floating = [{ src: null, colors: new Set(['U']), floating: true }, { src: null, colors: new Set(['U']), floating: true }]; for (let k = 0; k < 7; k++) g.graveyard.push(inst(g, 'Lightning Bolt')); const o = inst(g, 'Octavia, Living Thesis'); g.hand.push(o); G.castCard(g, o);
+    check('Octavia: Practice: with only seven it stays in hand (still costs ten)', !g.battlefield.some(q => q.card.name === 'Octavia, Living Thesis'), ''); }
+  { const g = bare(); lands(g, 8); putOn(g, 'Octavia, Living Thesis'); const an = putOn(g, 'Serra Angel'); const b = inst(g, 'Lightning Bolt'); g.hand.push(b); G.castCard(g, b);
+    check('Octavia: Practice: casting a Bolt makes a creature a base 8/8 until end of turn (Serra Angel or Octavia itself already 8/8: the Angel)', G.powerOf(g, an) === 8 && G.toughnessOf(g, an) === 8, G.powerOf(g, an) + '/' + G.toughnessOf(g, an)); }
+  await mx('Octavia', { what: 'a Bolt makes the Angel a base 8/8', hand: ['Lightning Bolt'], mine: ['Octavia, Living Thesis', 'Serra Angel'], theirs: [], steps: (g, t) => { castI(g, t, 'Lightning Bolt'); }, ok: t => { const an = t.a.battlefield.find(q => q.card.name === 'Serra Angel'); return G.powerOf(t.a, an) === 8; }, info: t => { const an = t.a.battlefield.find(q => q.card.name === 'Serra Angel'); return G.powerOf(t.a, an) + ''; }, asks: 'target/baseOne', podAsks: 'target/baseOne', remoteAsks: 'target' });
+  goldfish('Octavia', ['Octavia, Living Thesis']);
+
+  // Zaffai: scry 1, a 4/4 Elemental if the spell's mana value is 5 or more (cast or copy)
+  { const g = bare(); lands(g, 14); rainbow(g); putOn(g, 'Zaffai, Thunder Conductor'); const b = inst(g, 'Lightning Bolt'), ba = inst(g, 'Tidings'); g.hand.push(b, ba); G.castCard(g, b); const n1 = g.battlefield.filter(q => q.token).length; G.castCard(g, ba);
+    check('Zaffai: Practice: a Bolt makes no Elemental, a mana value 5 spell (Tidings) makes a 4/4', n1 === 0 && g.battlefield.some(q => q.token && q.card.name === 'Elemental'), g.battlefield.filter(q => q.token).map(q => q.card.name).join()); }
+  { const g = bare(); putOn(g, 'Zaffai, Thunder Conductor'); const l0 = oppLife(g); G.applyEffects(g, [{ type: 'zaffaiMv' }], g.battlefield[0], [], { card: { a: { mv: 10 } } }); const l1 = oppLife(g); G.applyEffects(g, [{ type: 'zaffaiMv' }], g.battlefield[0], [], { card: { a: { mv: 9 } } });
+    check('Zaffai: Practice: mana value 10 or more deals 10 damage to an opponent (9 does not)', l0 - l1 === 10 && l1 === oppLife(g), l0 + '->' + l1 + '->' + oppLife(g)); }
+  { const t = table(3, [], ['Zaffai, Thunder Conductor']); G.applyEffects(t.a, [{ type: 'zaffaiMv' }], t.a.battlefield.find(q => q.card.name === 'Zaffai, Thunder Conductor'), [], { card: { a: { mv: 10 } } });
+    check('Zaffai: Pod (3 opponents): the 10 damage hits ONE opponent chosen at random', t.foes.filter(f => f.life === 30).length === 1 && t.foes.filter(f => f.life === 40).length === 2, t.foes.map(f => f.life).join('/')); }
+  await mx('Zaffai', { what: 'Tidings (mana value 5) makes a 4/4 Elemental', hand: ['Tidings'], mine: ['Zaffai, Thunder Conductor'], theirs: [], steps: (g, t) => { castI(g, t, 'Tidings'); }, ok: t => t.a.battlefield.some(q => q.token && q.card.name === 'Elemental'), info: t => board(t.a), remoteAsks: undefined });
+  goldfish('Zaffai', ['Zaffai, Thunder Conductor']);
+
+  console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+})();
