@@ -64,3 +64,4 @@ Log:
 - Batch 6 (gap fixes, test-only: R7-05 62c01af, R7-04 526661e, R7-09 d82f0bfe) 20:52Z: clean; r7-04 76, r7-05 156, r7-09 352 pass. No sim.js change: sweep/fingerprint not re-run (6307f245 stands).
 - Live v331 (f4bcfc23: ART-SAVE app.js/styles.css/ui test + CLAUDE.md rule) merged 20:55Z, clean; ui art-save passes. No engine change.
 - GitHub on 671e935 (batch 6): engine + 4 shards, plan, windows success 21:00Z. R7-04, R7-05, R7-09 archived 21:00Z.
+- GitHub on d2e471f (+v331): engine + 4 shards, plan, windows success 21:07Z.
