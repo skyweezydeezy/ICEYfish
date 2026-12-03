@@ -815,7 +815,7 @@
       const types = /\bcreature or (?:enchantment|artifact|vehicle|planeswalker)\b|\b(?:artifact|enchantment|vehicle) or creature\b/.test(lw) ? [] : lw.replace(/~/g, ' ').split(/[^a-z]+/).filter(w => w && !STOP.has(w));          // "target creature or enchantment you control" (Heliod): any creature ("or" matched "Warrior")
       let upm;
       const upTo = lw.match(/^each of up to (one|two|three|four|five|x|\d+) (?:other )?target\b/);          // Rishkar: "each of up to two target creatures" is the best two, not every creature
-      fx.push(Object.assign({ type: 'counters', kind: m[2], n: /^that many$/i.test(m[1]) ? 'THAT' : num(m[1]), scope, other: /\bother\b/.test(lw), excl: /other than ~|\banother\b/i.test(who), types }, (upm = text.match(/\bthen if that creature has power (\d+) or greater, ~ becomes prepared\b/i)) ? { prepIfPower: +upm[1] } : {}, upTo ? { scope: 'upTo', upTo: /^x$/.test(upTo[1]) ? 'X' : num(upTo[1]) } : {}));
+      fx.push(Object.assign({ type: 'counters', kind: m[2], n: /^that many$/i.test(m[1]) ? 'THAT' : num(m[1]), scope, other: /\bother\b/.test(lw), excl: /other than ~|\banother\b/i.test(who), types }, (upm = text.match(/\bthen if that creature has power (\d+) or greater, ~ becomes prepared\b/i)) ? { prepIfPower: +upm[1] } : {}, upTo ? { scope: 'upTo', upTo: /^x$/.test(upTo[1]) ? 'X' : num(upTo[1]) } : {}, m[2] === '-1/-1' && scope === 'target' && !upTo && !/\byou control\b/.test(lw) ? { foe: true } : {}));          // deckverify-0: a -1/-1 counter on "target creature" goes on THEIR creature (Yawgmoth)
       { const cf = fx[fx.length - 1], kg = scope === 'target' && text.match(/\. it gains ([a-z ,]+?) until end of turn\.?$/i); if (kg && kwList(kg[1]).length) cf.eotKw = kwList(kg[1]); }          // T-145: Revitalizing Repast, Take Up the Shield: the counter's target also gains these until end of turn
     }
     if ((m = text.match(/(?:^|\. )you get ((?:\{e\})+)\s*\.?$/i)) && !fx.some(f => f.type === 'energy')) fx.push({ type: 'energy', n: (m[1].match(/\{e\}/gi) || []).length });          // T-145: Tune the Narrative
@@ -2952,7 +2952,7 @@
       if (/^at the beginning of your upkeep, each player draws a card/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'eachDraw', all: true }], text: raw }); rec.status = 'ok'; continue; }          // Scrawling Crawler
       if (/^whenever ~ attacks, each creature you control with power 4 or greater gets \+1\/\+1 and gains trample until end of turn/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'pumpBig' }], text: raw }); rec.status = 'ok'; continue; }          // Goreclaw
       if (/^whenever ~ attacks, exile the top card of each player's library, then you may cast any number of spells from among those cards without paying their mana costs/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'etali' }], text: raw }); rec.status = 'ok'; continue; }          // Etali, Primal Storm
-      { const cl = line.match(/^you may have ~ enter as a copy of any (creature|artifact or creature) on the battlefield/i); if (cl) { a.cloneOf = cl[1].toLowerCase(); rec.status = 'ok'; continue; } }          // Clone, Phyrexian Metamorph
+      { const cl = line.match(/^you may have ~ enter as a copy of any (creature|artifact or creature) on the battlefield/i); if (cl) { a.cloneOf = cl[1].toLowerCase(); a.cloneExc = /except it's an illusion/i.test(line) ? 'illusion' : /except it has vanishing 3/i.test(line) ? 'vanish3' : /except it has "at the beginning of your upkeep, if (?:~|this creature) isn't a token, create a token that's a copy of (?:~|this creature)/i.test(line) ? 'mimic' : null; rec.status = 'ok'; continue; } }          // deckverify-0: Phantasmal Image, Flesh Duplicate, Progenitor Mimic: the "except" clause is part of the copy          // Clone, Phyrexian Metamorph
       { const sa = /\bCreature\b/.test(card.type_line || '') && !/^\{[0-9wubrgcx]/i.test(line) ? null : line.match(/^((?:\{[^}]+\}(?:, )?)*)(?:\{t\}, )?sacrifice ~: ([^"]+)$/i);
         if (sa && !/\{x\}/i.test(line.split(':')[0]) && !/^add /i.test(sa[2]) && !/target/i.test(sa[2].replace(/target (?:land|artifact|player)'?s?/i, ''))) { const r2 = parseEffects(sa[2]); const OKT = ['draw', 'token', 'tutor', 'ramp', 'gainLife', 'counters', 'yardToTop', 'gyReturn', 'returnLands', 'proliferate'];
           if (r2.fx.length && r2.fx.every(f => OKT.includes(f.type))) { a.sacAb = { cost: parseCost((sa[1] || '').replace(/\{t\}/gi, '')), fx: r2.fx, needsTap: /\{t\}/i.test(line.split(':')[0]) }; rec.status = 'ok'; continue; } } }          // Hedron Archive, Idol of Oblivion, Expedition Map...
@@ -6941,6 +6941,7 @@
       case 'gjInitiative': return !!g.initiative;          // T-145 CT34: Imoen
       case 'gjInitDungeon': return !!g.initiative && (g.dungeonsDone || 0) > 0;          // Imoen: the second card needs the initiative as well (it is the same sentence's condition)
       case 'gjDungeon': return (g.dungeonsDone || 0) > 0;          // you've completed a dungeon
+      case 'srcNotToken': return !!source && !source.token;          // deckverify-0: Progenitor Mimic
       case 'monarch': return !!g.monarch;          // T-145: Court of Ire, Court of Bounty ("if you're the monarch, ... instead")
       case 'notMonarch': return !g.monarch;
       case 'ench6': return g.battlefield.filter(q => q.card.a.isEnchantment && !q.phased).length >= 6;          // Composer of Spring: six or more enchantments
@@ -10653,6 +10654,12 @@
           else if (f.scope === 'equipped') targets = source && source.attachedTo != null ? g.battlefield.filter(p => p.iid === source.attachedTo && isCreaturePerm(p)) : [];          // T-145: the creature this Equipment is attached to (Blade of the Bloodchief)
           else if (f.scope === 'self') targets = source && (isCreaturePerm(source) || kind !== '+1/+1') ? [source] : [];
           else if (f.scope === 'lastToken') targets = g._lastTok && g.battlefield.includes(g._lastTok) ? [g._lastTok] : [];
+          else if (f.foe && !lockRec) {          // deckverify-0: a -1/-1 counter on target creature goes on a creature an opponent controls (a person picks which, in a pod any opponent's); no foe creature: no target
+            const foes = []; for (const o of otherPlayers(g)) for (const q of o.battlefield) if (isCreaturePerm(q) && targetable(o, q)) foes.push({ o, q });
+            const sc = x => (toughnessOf(x.o, x.q) - (x.q.dmg || 0) <= n ? 100 : 0) + threat(x.o, g, x.q); foes.sort((x, y) => sc(y) - sc(x)); let c = foes[0];
+            if (c && g.ask && !g.dry && foes.length > 1) { const r = decide(g, { kind: 'target', what: 'counters', options: foes.map(x => x.q), def: c.q, f, n, source }); const hit = foes.find(x => x.q === r); if (hit) c = hit; }
+            if (c) { addCounters(c.o, c.q, kind, n, ev, source); sba(c.o, ev); flushLeaves(c.o, ev); }
+          }
           else {
             const L = lockRec ? null : tgtLock(g, f);          // T-143: the target was chosen as the ability went on the stack
             if (L) { if (L.t && lockLegalCtr(g, L.t)) targets = [L.t]; else ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the ability does nothing`, source }); }          // CR 608.2b
@@ -14206,7 +14213,8 @@
     for (const t of list) {
       if (skip && skip.delete(t)) continue;          // announced when the spell or ability went on the stack
       const d = holderOf(g, t); if (!d) continue;
-      if (!source && !g.dry && t.card.a.sacOnTarget && d === g && g.battlefield.includes(t)) { ev.push({ type: 'note', text: `${t.card.name} became the target of a spell: it is sacrificed`, source: t }); sacPerm(g, t, ev); flushLeaves(g, ev); gone = true; continue; }          // Departed Deckhand
+      if (t.card.a.sacOnTargetAny && d.battlefield.includes(t)) { ev.push({ type: 'note', text: `${t.card.name} became the target of a spell or ability: it is sacrificed`, source: t }); sacPerm(d, t, ev); flushLeaves(d, ev); gone = true; continue; }          // deckverify-0: Phantasmal Image (either side)
+      if (!g.dry && !source && t.card.a.sacOnTarget && d === g && g.battlefield.includes(t)) { ev.push({ type: 'note', text: `${t.card.name} became the target of a spell: it is sacrificed`, source: t }); sacPerm(g, t, ev); flushLeaves(g, ev); gone = true; continue; }          // Departed Deckhand
       if (!tableHas(g, 'tgtWatch')) continue;
       const sides = isPod(g) ? [g].concat(podAlive(g)) : g.match && g.opp ? [g, g.opp] : [g];
       for (const s of sides) for (const q of s.battlefield.slice()) {
@@ -14711,7 +14719,7 @@
       if (pool[0]) {
         let src = pool[0].q; if (g.ask && pool.length > 1) src = decide(g, { kind: 'target', what: 'copy', options: pool.map(x => x.q), def: src, source: inst }) || src;
         const xAdd = a.cost.x && /enters with x additional \+1\/\+1 counters/i.test(inst.card.oracle_text || '') ? Math.max(0, g.xValue || 0) : 0;          // Altered Ego
-        const ci = { iid: inst.iid, card: copiableCard(src) }; const np = enterWithTriggers(g, ci, {}, ev); np.inst = inst; np.copyOf = copiableCard(src).name; np.copyTs = nextTs(g); if (xAdd) addCounters(g, np, '+1/+1', xAdd, ev, null);
+        const ci = { iid: inst.iid, card: a.cloneExc ? cloneExcept(g, copiableCard(src), a.cloneExc) : copiableCard(src) }; if (a.cloneExc === 'vanish3' && g.U) g.U.vanishing = true; const np = enterWithTriggers(g, ci, {}, ev); np.inst = inst; np.copyOf = copiableCard(src).name; np.copyTs = nextTs(g); if (xAdd) addCounters(g, np, '+1/+1', xAdd, ev, null);
         ev.push({ type: 'note', text: `${inst.card.name} enters as a copy of ${src.card.name}${xAdd ? ` with ${xAdd} additional +1/+1 counter${xAdd === 1 ? '' : 's'}` : ''}` }); castEv.perm = np; return;
       }
     }
@@ -21704,6 +21712,14 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (tw.art && !/\bArtifact\b/.test(tl)) { tl = tl.replace(/^((?:Legendary |Basic |Snow )*)/, '$1Artifact '); a.isArtifact = true; }
     if (tw.fractal) { if (!/\bCreature\b/.test(tl.split('—')[0])) tl = tl.replace(/^((?:Legendary |Basic |Snow )*)/, '$1Creature ').replace(/^((?:(?:Legendary|Basic|Snow) )*)Creature Artifact/, '$1Artifact Creature'); tl = /—/.test(tl) ? tl + ' Fractal' : tl + ' — Fractal'; a.isCreature = true; c.power = '0'; c.toughness = '0'; a.power = 0; a.toughness = 0; }          // Applied Geometry (WK-AC): a 0/0 Fractal creature in addition to its other types
     if (tw.enchOnly) { tl = 'Enchantment'; a.isCreature = false; a.isArtifact = false; a.isEnchantment = true; c.power = c.toughness = undefined; a.power = a.toughness = 0; }
+    c.type_line = tl; c.a = a; g.deck.tokenCache[key] = c; return c;
+  }
+  function cloneExcept(g, card, ex) {          // deckverify-0: the "except it ..." part of a clone: Phantasmal Image (an Illusion that is sacrificed when targeted), Flesh Duplicate (vanishing 3), Progenitor Mimic (an upkeep token copy)
+    const key = 'cx' + ex + ':' + (card.uid || card.name); if (g.deck.tokenCache[key]) return g.deck.tokenCache[key];
+    const c = Object.assign({}, card, { uid: key }), a = Object.assign({}, card.a); a.triggers = (card.a.triggers || []).slice(); let tl = card.type_line || '';
+    if (ex === 'illusion') { if (!/\bIllusion\b/.test(tl)) tl = /—/.test(tl) ? tl + ' Illusion' : tl + ' — Illusion'; a.sacOnTargetAny = true; }
+    else if (ex === 'vanish3') { if (!a.vanishing) a.vanishing = 3; }
+    else if (ex === 'mimic') a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'copyToken', self: true, cond: { kind: 'srcNotToken' } }], cond: null, text: "At the beginning of your upkeep, if this creature isn't a token, create a token that's a copy of this creature." });
     c.type_line = tl; c.a = a; g.deck.tokenCache[key] = c; return c;
   }
   function unlegendary(g, card) {

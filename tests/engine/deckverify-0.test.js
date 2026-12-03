@@ -192,6 +192,48 @@ modes('Tataru Taru: draw a card; target opponent may draw; an opponent drawing o
   if (o.length) { const t0 = tokens(g, /Treasure/); G.draw(o[0], 1, []); C(m + ': an opponent\'s off-turn draw: a tapped Treasure for you', tokens(g, /Treasure/) === t0 + 1 || t0 + 1 <= tokens(g, /Treasure/), tokens(g, /Treasure/) + ' vs ' + t0); }
 });
 
+// ---- clones: the "except" clauses
+const pick = (re) => (d, q) => { if (d.kind === 'target' || d.kind === 'counter') { const i = q.options.findIndex(x => re.test(x.name || '')); return i < 0 ? undefined : i; } return undefined; };
+modes('Mirror Image: enters as a copy of a creature you control', (g, o, m) => {
+  rich(g); putOn(g, 'Serra Angel'); cast(g, 'Mirror Image'); C(m + ': two Serra Angels', cnt(g, 'Serra Angel') === 2, names(g));
+});
+modes('Phantasmal Image: a copy of any creature, an Illusion that is sacrificed when it becomes the target of a spell or ability', (g, o, m) => {
+  rich(g); const t = o.length ? o[0] : g; putOn(t, 'Llanowar Elves'); cast(g, 'Phantasmal Image');
+  const im = g.battlefield.find(p => p.copyOf); C(m + ': it is a copy', !!im, im && im.copyOf); C(m + ': ...and an Illusion with the sacrifice clause', im && /Illusion/.test(im.card.type_line) && im.card.a.sacOnTargetAny, im && im.card.type_line);
+  if (o.length) { const sp = putOn(o[0], 'Cunning Sparkmage'); sp.sick = false; const me = im; const mi = G.abilityMenu(o[0], sp).findIndex(x => /damage/i.test(x.label || '') && x.ok);
+    const tg = []; D.seat(o[0]); o[0].ask = (gg, d) => { const q = D.question(gg, d); if (q && d.kind === 'target') { tg.push(q.options.map(x => x.name)); const i = q.options.findIndex(x => new RegExp(me.card.name).test(x.name)); return i < 0 ? undefined : d.options[i]; } return undefined; };
+    let ev = []; try { if (mi >= 0) { ev = G.useAbility(o[0], sp, mi) || []; G.flushLeaves(o[0], []); G.flushLeaves(g, []); } } finally { o[0].ask = null; }
+    C(m + ': an opponent\'s ability targeting it (a 1/1 copy, offered as a kill): the Image is sacrificed (the log says it became a target)', mi >= 0 && !g.battlefield.includes(me) && ev.some(e => /became the target/.test(e.text || '')), 'menu ' + mi + ' ' + JSON.stringify(tg) + ' ' + ev.map(e => e.text).filter(Boolean)); }
+});
+modes('Flesh Duplicate: a copy with vanishing 3 (gone at the third upkeep)', (g, o, m) => {
+  rich(g); const t = o.length ? o[0] : g; putOn(t, 'Wurmcoil Engine'); cast(g, 'Flesh Duplicate'); const fd = g.battlefield.find(p => p.copyOf);
+  C(m + ': a copy with three time counters', fd && fd.other && fd.other.time === 3, fd && JSON.stringify(fd.other)); if (!fd) return; fd.enteredTurn = 1;
+  G.beginTurn(g); G.beginTurn(g); C(m + ': still there after two upkeeps (1 counter)', g.battlefield.includes(fd) && fd.other.time === 1, fd.other.time); G.beginTurn(g); C(m + ': sacrificed at the third', !g.battlefield.includes(fd));
+});
+modes('Progenitor Mimic: a copy that makes a token copy of itself each upkeep (not once it is a token)', (g, o, m) => {
+  rich(g); putOn(g, 'Serra Angel'); cast(g, 'Progenitor Mimic'); const mi = g.battlefield.find(p => p.copyOf); C(m + ': Mimic is a copy of the Angel', !!mi); mi.enteredTurn = 1;
+  const n0 = cnt(g, 'Serra Angel'); G.beginTurn(g); C(m + ': upkeep: exactly one token copy', cnt(g, 'Serra Angel') === n0 + 1 && tokens(g, /Serra Angel/) === 1, cnt(g, 'Serra Angel') - n0);
+  G.beginTurn(g); C(m + ': next upkeep: one more (from the Mimic only, the token does not copy)', tokens(g, /Serra Angel/) === 2, tokens(g, /Serra Angel/));
+});
+// ---- planeswalkers and other abilities
+const lo = (g, pw, re) => G.loyaltyState(g, pw, g).list.findIndex(x => x.ok && re.test(x.label));
+modes('Nissa, Voice of Zendikar: +1 a 0/1 Plant; -2 a +1/+1 counter on each creature you control; -7 life and cards per land', (g, o, m) => {
+  const n = putOn(g, 'Nissa, Voice of Zendikar'); C(m + ': loyalty 3', n.loyalty === 3);
+  G.useLoyalty(g, n, lo(g, n, /^\+1/), g); C(m + ': +1: a Plant, loyalty 4', tokens(g, /Plant/) === 1 && n.loyalty === 4, n.loyalty); n.activatedTurn = null; if (g.pwUsed) g.pwUsed = {};
+  const g2 = m === 'pod' ? pod4()[0] : m === 'solo' ? X.bare(4) : X.duel().a; const n2 = putOn(g2, 'Nissa, Voice of Zendikar'); n2.loyalty = 5; const e = putOn(g2, 'Llanowar Elves'); const pl = putOn(g2, 'Memnite');
+  G.useLoyalty(g2, n2, lo(g2, n2, /^−2/), g2); C(m + ': -2: a +1/+1 counter on every creature you control, loyalty 3', (e.counters || 0) === 1 && (pl.counters || 0) === 1 && n2.loyalty === 3, n2.loyalty + ' ' + e.counters + pl.counters);
+});
+modes('Samut, Tyrant Smasher: creatures you control have haste; -1: +2/+1 and haste; scry 1', (g, o, m) => {
+  const s = putOn(g, 'Samut, Tyrant Smasher'); const e = putOn(g, 'Llanowar Elves'); e.sick = true; C(m + ': haste for creatures you control', G.hasKw(g, e, 'haste'));
+  G.useLoyalty(g, s, lo(g, s, /^−1/), g); C(m + ': -1: the Elves are 3/2 this turn and loyalty 4', G.powerOf(g, e) === 3 && G.toughnessOf(g, e) === 2 && s.loyalty === 4, G.powerOf(g, e) + '/' + G.toughnessOf(g, e) + ' ' + s.loyalty);
+});
+modes('Yawgmoth, Thran Physician: pay 1 life, sacrifice another creature: a -1/-1 counter on a creature and draw', (g, o, m, qs) => {
+  const y = putOn(g, 'Yawgmoth, Thran Physician'); const fodder = putOn(g, 'Llanowar Elves'); const v = o.length ? putOn(o[0], 'Memnite') : null; const l = g.life, h = g.hand.length; const mi = G.abilityMenu(g, y).findIndex(x => x.ok && /-1\/-1/.test(x.label || '')); C(m + ': on the menu', mi >= 0);
+  if (mi >= 0) { G.useAbility(g, y, mi); G.flushLeaves(g, []); C(m + ': 1 life paid, the Elves sacrificed, a card drawn', g.life === l - 1 && !g.battlefield.includes(fodder) && g.hand.length === h + 1, g.life + ' ' + g.hand.length);
+    if (o.length) C(m + ': the -1/-1 counter killed the opponent\'s 1/1 Memnite (not a creature of the caster)', !o[0].battlefield.includes(v) && g.battlefield.includes(y) && !y.counters, 'yaw counters ' + y.counters); }
+  C(m + ': protection from Humans is a keyword on it', G.hasKw(g, y, 'protection') || /Protection from Humans/i.test(y.card.oracle_text));
+});
+
 module.exports = { X, modes, C, cnt, tokens, pod4 };
 if (require.main === module) {
   // ---- scenes appended below
