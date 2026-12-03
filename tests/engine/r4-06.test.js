@@ -10,7 +10,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Serra Angel', 'Llanowar Elves', 'Sol Ring', 'Mind Stone', 'Solemn Simulacrum', 'Mulldrifter', 'Cunning Sparkmage', 'Zimone, Quandrix Prodigy', 'Garruk Wildspeaker', 'Jace Beleren', 'Gideon, Ally of Zendikar', "Peter Parker's Camera", 'Gogo, Master of Mimicry', "Battlemage's Bracers", "Illusionist's Bracers", 'Rowan Kenrith', 'Dynaheir, Invoker Adept', "Jaya's Phoenix", 'Repeated Reverberation', 'Strionic Resonator', 'Storm of Saruman', 'Taigam, Master Opportunist', 'Tomb of Horrors Adventurer', 'Sevinne, the Chronoclasm', 'Melek, Izzet Paragon', 'Octavia, Living Thesis', 'Zaffai, Thunder Conductor', 'Leori, Sparktouched Hunter', 'Increasing Vengeance', 'Brass Knuckles', 'Rancor', 'Tidings'];
+const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Serra Angel', 'Llanowar Elves', 'Sol Ring', 'Mind Stone', 'Solemn Simulacrum', 'Mulldrifter', 'Cunning Sparkmage', 'Zimone, Quandrix Prodigy', 'Garruk Wildspeaker', 'Jace Beleren', 'Gideon, Ally of Zendikar', "Peter Parker's Camera", 'Gogo, Master of Mimicry', "Battlemage's Bracers", "Illusionist's Bracers", 'Rowan Kenrith', 'Dynaheir, Invoker Adept', "Jaya's Phoenix", 'Repeated Reverberation', 'Strionic Resonator', 'Storm of Saruman', 'Taigam, Master Opportunist', 'Tomb of Horrors Adventurer', 'Sevinne, the Chronoclasm', 'Melek, Izzet Paragon', 'Octavia, Living Thesis', 'Zaffai, Thunder Conductor', 'Leori, Sparktouched Hunter', 'Increasing Vengeance', 'Brass Knuckles', 'Rancor', 'Tidings', 'Arcane Encyclopedia', 'Siege-Gang Commander'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -182,6 +182,37 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
     check('Zaffai: Pod (3 opponents): the 10 damage hits ONE opponent chosen at random', t.foes.filter(f => f.life === 30).length === 1 && t.foes.filter(f => f.life === 40).length === 2, t.foes.map(f => f.life).join('/')); }
   await mx('Zaffai', { what: 'Tidings (mana value 5) makes a 4/4 Elemental', hand: ['Tidings'], mine: ['Zaffai, Thunder Conductor'], theirs: [], steps: (g, t) => { castI(g, t, 'Tidings'); }, ok: t => t.a.battlefield.some(q => q.token && q.card.name === 'Elemental'), info: t => board(t.a), remoteAsks: undefined });
   goldfish('Zaffai', ['Zaffai, Thunder Conductor']);
+
+  // =============================== (c) copy your ability ===============================
+  const pwAb = (n, cost) => by(n).a.pwAbilities.find(a => a.cost === cost);
+  const garruk = g => g.battlefield.find(q => q.card.name === 'Garruk Wildspeaker');
+  const tokens = g => g.battlefield.filter(q => q.token && q.card.name === 'Beast').length;
+  const pwOn = (g, n, loy) => { const q = putOn(g, n); q.loyalty = loy; return q; };
+  const beastMinus1 = (g) => { const gk = garruk(g); return G.activateLoyalty(g, gk, pwAb('Garruk Wildspeaker', -1), [], false); };
+  const gob = g => g.battlefield.filter(q => q.token && q.card.name === 'Goblin').length;
+  const noteTxt = ev => notes(ev).slice(0, 220);
+
+  // ---- Strionic Resonator (triggered abilities) and Peter Parker's Camera (three film counters) ----
+  for (const [n, film] of [['Strionic Resonator', false], ["Peter Parker's Camera", true]]) {
+    { const g = bare(); lands(g, 12); rainbow(g); const r = putOn(g, n); if (film) r.other = Object.assign({}, r.other, { film: r.other && r.other.film != null ? r.other.film : 3 }); const m = inst(g, 'Siege-Gang Commander'); g.hand.push(m); const ev = G.castCard(g, m);
+      check(`${n}: Practice: Siege-Gang Commander's enter trigger is copied ({2}, {T}): six Goblins`, gob(g) === 6 && r.tapped, gob(g) + ' ' + noteTxt(ev)); if (film) check('Peter Parker\'s Camera: a film counter was removed (3 -> 2)', (r.other && r.other.film) === 2, JSON.stringify(r.other)); }
+    { const g = bare(); lands(g, 12); rainbow(g); const r = putOn(g, n); const m = inst(g, 'Siege-Gang Commander'); g.hand.push(m); r.tapped = true; G.castCard(g, m); check(`${n}: Practice: tapped, it does not copy (three Goblins)`, gob(g) === 3, gob(g) + ''); }
+  }
+  { const g = bare(); lands(g, 14); rainbow(g); const r = putOn(g, "Peter Parker's Camera"); r.other = Object.assign({}, r.other, { film: 0 }); const m = inst(g, 'Siege-Gang Commander'); g.hand.push(m); G.castCard(g, m); check("Peter Parker's Camera: with no film counter left it does nothing", gob(g) === 3 && !r.tapped, gob(g) + ''); }
+  { const g = bare(); lands(g, 14); rainbow(g); const gk = pwOn(g, 'Garruk Wildspeaker', 5); const r = putOn(g, "Peter Parker's Camera"); const ev = beastMinus1(g); G.touch(g);
+    check("Peter Parker's Camera: Practice: copies an ACTIVATED (loyalty) ability: Garruk -1 makes two Beasts", tokens(g) === 2, tokens(g) + ' ' + noteTxt(ev)); }
+  for (const n of ['Strionic Resonator', "Peter Parker's Camera"]) await mx(n, { what: "Siege-Gang Commander's enter trigger is copied: six Goblins", hand: ['Siege-Gang Commander'], mine: [n], theirs: [], steps: (g, t) => { castI(g, t, 'Siege-Gang Commander'); }, ok: t => gob(t.a) === 6, info: t => 'goblins ' + gob(t.a), remote: true });
+  goldfish("Peter Parker's Camera", ["Peter Parker's Camera", 'Strionic Resonator']);
+
+  // ---- Gogo, Master of Mimicry: {X}{X}, {T}: copy an activated or triggered ability X times ----
+  { const g = bare(); lands(g, 16); rainbow(g); const gg = putOn(g, 'Gogo, Master of Mimicry'); const m = inst(g, 'Siege-Gang Commander'); g.hand.push(m); const ev = G.castCard(g, m); const X = +((notes(ev).match(/X = (\d+)/) || [])[1] || 0);
+    check('Gogo: Practice: Siege-Gang Commander\'s trigger is copied X times (X >= 1; 3 Goblins + 3 per copy)', X >= 1 && gob(g) === 3 + 3 * X && gg.tapped, 'X ' + X + ' goblins ' + gob(g) + ' ' + noteTxt(ev)); }
+  { const g = bare(); lands(g, 16); rainbow(g); const gg = putOn(g, 'Gogo, Master of Mimicry', true); const m = inst(g, 'Siege-Gang Commander'); g.hand.push(m); G.castCard(g, m); check('Gogo: Practice: a summoning-sick Gogo cannot pay {T} (nothing copied)', gob(g) === 3, gob(g) + ''); }
+  { const g = bare(); lands(g, 2); const gg = putOn(g, 'Gogo, Master of Mimicry'); g.floating = []; const m = inst(g, 'Siege-Gang Commander'); g.hand.push(m); g.floating = [0, 1, 2].map(() => ({ src: null, colors: new Set(['U']), floating: true })); G.castCard(g, m); check('Gogo: Practice: with no spare mana for {X}{X}, X can\'t be 0: nothing is copied', gob(g) === 3 && !gg.tapped, gob(g) + ''); }
+  { const g = bare(); lands(g, 16); rainbow(g); const gk = pwOn(g, 'Garruk Wildspeaker', 5); const gg = putOn(g, 'Gogo, Master of Mimicry'); const ev = beastMinus1(g); const X = +((notes(ev).match(/X = (\d+)/) || [])[1] || 0);
+    check('Gogo: Practice: copies an activated (loyalty) ability X times (Garruk -1: 1 + X Beasts)', X >= 1 && tokens(g) === 1 + X, 'X ' + X + ' beasts ' + tokens(g)); }
+  await mx('Gogo, Master of Mimicry', { what: "Siege-Gang Commander's trigger copied X times (3 + 3X Goblins, X >= 1)", hand: ['Siege-Gang Commander'], mine: ['Gogo, Master of Mimicry'], theirs: [], pre: t => { for (let k = 0; k < 8; k++) { const q = G.enterWithTriggers(t.a, { iid: t.a.nextIid++, card: by('Mountain') }, {}, []); q.tapped = false; } }, steps: (g, t) => { castI(g, t, 'Siege-Gang Commander'); }, ok: t => gob(t.a) >= 6 && (gob(t.a) - 3) % 3 === 0 && t.a.battlefield.find(q => q.card.name === 'Gogo, Master of Mimicry').tapped, info: t => 'goblins ' + gob(t.a), asks: 'x/gogo', podAsks: 'x/gogo', remoteAsks: 'x' });
+  goldfish('Gogo, Master of Mimicry', ['Gogo, Master of Mimicry']);
 
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
