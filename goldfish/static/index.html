@@ -37,10 +37,10 @@
   </nav>
   <div id="mirrorStatus" class="status-pill">checking card data…</div>
   <button id="appVersion" class="status-pill app-ver" type="button" hidden title="ICEYfish version"></button>
-  <button class="ghost open-sound top-sound" title="Music and sound effects"><span class="sound-ic"><svg data-fa="volume-high"></svg></span><span class="dk"> Sound</span></button>
-  <button id="settingsGear" class="ghost top-gear" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settingsPanel" title="Settings: format, game rules and display"><span class="gear-ic" aria-hidden="true"><svg data-fa="gear"></svg></span><span class="dk"> Settings</span></button>
-  <button class="ghost fs-btn" type="button" hidden title="Full screen on or off" aria-label="Full screen"><svg data-fa="expand"></svg><span class="dk"> Full screen</span></button>
-  <button class="ghost focus-leave" type="button" title="Leave the table: back to this tab's settings"><svg data-fa="gear"></svg><span class="bl"> Settings</span></button>
+  <button class="ghost open-sound top-sound" title="Music and sound effects"><span class="sound-ic"><svg class="fa" data-icon="volume-high" aria-hidden="true"><use href="#fa-volume-high"></use></svg></span><span class="dk"> Sound</span></button>
+  <button id="settingsGear" class="ghost top-gear" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settingsPanel" title="Settings: format, game rules and display"><span class="gear-ic" aria-hidden="true"><svg class="fa" data-icon="gear" aria-hidden="true"><use href="#fa-gear"></use></svg></span><span class="dk"> Settings</span></button>
+  <button class="ghost fs-btn" type="button" hidden title="Full screen on or off" aria-label="Full screen"><svg class="fa" data-icon="expand" aria-hidden="true"><use href="#fa-expand"></use></svg><span class="dk"> Full screen</span></button>
+  <button class="ghost focus-leave" type="button" title="Leave the table: back to this tab's settings"><svg class="fa" data-icon="gear" aria-hidden="true"><use href="#fa-gear"></use></svg><span class="bl"> Settings</span></button>
 </header>
 
 <main>
@@ -63,11 +63,11 @@
         <div id="deckSpeed" class="deck-speed" hidden><span class="ds-line"></span> <button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
           <p class="hint folded">The earliest turn this deck won in ICEYfish's goldfish games (the best case), and the share of games won by turn 2, 3 and 4. They come from the deck's last check; the median kill turn is in the deck menu.</p></div>
 <div id="deckMsgs"></div>
-        <p class="hint settings-pointer">Settings (format, game rules, display) are in the <svg data-fa="gear"></svg> gear at the top.</p>
+        <p class="hint settings-pointer">Settings (format, game rules, display) are in the <svg class="fa" data-icon="gear" aria-hidden="true"><use href="#fa-gear"></use></svg> gear at the top.</p>
       </div>
       <div class="deck-view">
         <div id="deckTiles" class="tiles"></div>
-        <div id="deckWatch" class="deck-speed" hidden><span class="dw-line"></span><span class="dw-slot"></span><button type="button" class="ghost dw-go" title="Watch this game in the Versus tab, from the dice roll"><svg data-fa="play"></svg> Watch</button><button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
+        <div id="deckWatch" class="deck-speed" hidden><span class="dw-line"></span><span class="dw-slot"></span><button type="button" class="ghost dw-go" title="Watch this game in the Versus tab, from the dice roll"><svg class="fa" data-icon="play" aria-hidden="true"><use href="#fa-play"></use></svg> Watch</button><button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
           <p class="hint folded">This deck's fastest real win in a 1v1 Duel against one standard opponent, with both seats on the autopilot. Built-in decks come with theirs; for any deck, Find searches in this browser (about a minute). <span class="dw-detail"></span> <span class="dw-slot2"></span></p>
           <details class="dw-wins" hidden><summary>Wins by round</summary><p class="dw-wins-hint">Every winning game the searches found, by the turn it was won on. Tap a round to watch a win on that turn; tap it again for the next one.</p><div class="dw-chips"></div></details></div>
                 <div id="deckProfile" class="card-box suggest" hidden><div class="box-head"><h2>Strengths and weaknesses</h2><span class="hint">Read from the decklist with common deckbuilding rules of thumb. Run the simulation to add how fast it kills.</span></div><div id="profileList"></div></div>
@@ -116,7 +116,7 @@
       <span class="sep"></span>
       <button id="dealMany">Deal 12 sample hands</button>
       <span id="handVerdict" class="verdict"></span>
-      <button class="ghost open-looks hands-looks" title="Choose a playmat and sleeves"><svg data-fa="palette"></svg> Playmat &amp; sleeves</button>
+      <button class="ghost open-looks hands-looks" title="Choose a playmat and sleeves"><svg class="fa" data-icon="palette" aria-hidden="true"><use href="#fa-palette"></use></svg> Playmat &amp; sleeves</button>
     </div>
     <p id="handWhy" class="hand-why"></p>
     <div id="handStage" class="hand-stage"><div class="empty-note">Load a deck, then draw a hand.</div></div>
@@ -154,16 +154,16 @@
       <span id="tSpeedTxt" class="speed-txt">1 card every 4 s (default)</span>
     </div>
     <div class="table-controls row wrap">
-      <button class="ghost focus-menu" type="button" title="Menu: the tabs, full screen" aria-label="Menu"><svg data-fa="bars"></svg></button>
-      <button id="tNew" class="primary" title="Start a new game" aria-label="New game"><svg data-fa="dice"></svg><span class="bl"> New game</span></button>
-      <button id="tAuto" title="Let the autopilot take this whole turn" aria-label="Autopilot this turn"><svg data-fa="play"></svg><span class="bl"> Autopilot <span class="sf"><span class="s">turn</span><span class="f">this turn</span></span></span></button>
-      <button id="tAutoTo" title="Let the autopilot play up to this turn"><svg data-fa="forward-fast"></svg><span class="bl"> Autopilot to turn</span> <input id="tAutoToN" type="number" min="1" max="20" value="6"></button>
-      <button id="tLoop" class="ghost" aria-label="Loop games" aria-pressed="false" title="Loop: game after game by itself. A new game, the autopilot plays until the goldfish is dead, a short pause, then the next. Press again to stop."><svg data-fa="repeat"></svg><span class="bl"> <span class="sf"><span class="s">Loop</span><span class="f">Loop games</span></span></span></button>
-      <button id="tNext" title="Attack with everything, then untap and draw" aria-label="Next turn"><span class="bl">Next turn </span><svg data-fa="rotate-right"></svg></button><span id="tDmg" class="vs-dmg" hidden></span>
+      <button class="ghost focus-menu" type="button" title="Menu: the tabs, full screen" aria-label="Menu"><svg class="fa" data-icon="bars" aria-hidden="true"><use href="#fa-bars"></use></svg></button>
+      <button id="tNew" class="primary" title="Start a new game" aria-label="New game"><svg class="fa" data-icon="dice" aria-hidden="true"><use href="#fa-dice"></use></svg><span class="bl"> New game</span></button>
+      <button id="tAuto" title="Let the autopilot take this whole turn" aria-label="Autopilot this turn"><svg class="fa" data-icon="play" aria-hidden="true"><use href="#fa-play"></use></svg><span class="bl"> Autopilot <span class="sf"><span class="s">turn</span><span class="f">this turn</span></span></span></button>
+      <button id="tAutoTo" title="Let the autopilot play up to this turn"><svg class="fa" data-icon="forward-fast" aria-hidden="true"><use href="#fa-forward-fast"></use></svg><span class="bl"> Autopilot to turn</span> <input id="tAutoToN" type="number" min="1" max="20" value="6"></button>
+      <button id="tLoop" class="ghost" aria-label="Loop games" aria-pressed="false" title="Loop: game after game by itself. A new game, the autopilot plays until the goldfish is dead, a short pause, then the next. Press again to stop."><svg class="fa" data-icon="repeat" aria-hidden="true"><use href="#fa-repeat"></use></svg><span class="bl"> <span class="sf"><span class="s">Loop</span><span class="f">Loop games</span></span></span></button>
+      <button id="tNext" title="Attack with everything, then untap and draw" aria-label="Next turn"><span class="bl">Next turn </span><svg class="fa" data-icon="rotate-right" aria-hidden="true"><use href="#fa-rotate-right"></use></svg></button><span id="tDmg" class="vs-dmg" hidden></span>
       <button id="tToken" title="Create a token" aria-label="Add token">＋<span class="bl"> <span class="sf"><span class="s">Token</span><span class="f">Add token</span></span></span></button>
-      <button id="tUndo" class="ghost" title="Undo" aria-label="Undo last move"><svg data-fa="rotate-left"></svg><span class="bl"> <span class="sf"><span class="s">Undo</span><span class="f">Undo last move</span></span></span></button>
-      <button id="tLog" class="ghost" title="Show the game log" aria-expanded="false"><svg data-fa="scroll"></svg><span class="bl"> Log</span></button>
-      <label class="check small" title="Fast animations"><input id="tFast" type="checkbox"> <svg data-fa="bolt"></svg><span class="bl"> <span class="sf"><span class="s">Fast</span><span class="f">Fast animations</span></span></span></label>
+      <button id="tUndo" class="ghost" title="Undo" aria-label="Undo last move"><svg class="fa" data-icon="rotate-left" aria-hidden="true"><use href="#fa-rotate-left"></use></svg><span class="bl"> <span class="sf"><span class="s">Undo</span><span class="f">Undo last move</span></span></span></button>
+      <button id="tLog" class="ghost" title="Show the game log" aria-expanded="false"><svg class="fa" data-icon="scroll" aria-hidden="true"><use href="#fa-scroll"></use></svg><span class="bl"> Log</span></button>
+      <label class="check small" title="Fast animations"><input id="tFast" type="checkbox"> <svg class="fa" data-icon="bolt" aria-hidden="true"><use href="#fa-bolt"></use></svg><span class="bl"> <span class="sf"><span class="s">Fast</span><span class="f">Fast animations</span></span></span></label>
       <span class="hint" data-fold>Click any card for its menu: play or tap it, View card (prices, printings, shops), counters, moving it. Ctrl/⌘-click plays or taps it at once; Shift-click casts it ignoring mana.</span>
     </div>
     </div>
@@ -268,7 +268,7 @@
       <div id="comboOddsBody"></div>
     </div>
     <div id="comboRaise" class="card-box suggest" hidden>
-      <div class="box-head"><h2>Raise your combo odds</h2><span class="hint">What one swap does to the chance of drawing every piece of at least one combo by turn 6, 8 and 10 (the Odds tab's "Combo odds"). The additions are the cards Commander Spellbook says complete a combo with this deck, in your colours; each is tried in place of the card to cut. The default cut is the card your last simulation drew most often without casting, or, before any run, the costliest card that is in no combo. Exact math, natural draws only (no tutors). "Simulate" plays 2,000 goldfish games with and without the swap. The <svg data-fa="xmark"></svg> on a suggestion removes it from the list and the next best takes its place (the deck is not changed; "Show removed" brings them back). Nothing changes in your deck until you press Apply.</span></div>
+      <div class="box-head"><h2>Raise your combo odds</h2><span class="hint">What one swap does to the chance of drawing every piece of at least one combo by turn 6, 8 and 10 (the Odds tab's "Combo odds"). The additions are the cards Commander Spellbook says complete a combo with this deck, in your colours; each is tried in place of the card to cut. The default cut is the card your last simulation drew most often without casting, or, before any run, the costliest card that is in no combo. Exact math, natural draws only (no tutors). "Simulate" plays 2,000 goldfish games with and without the swap. The <svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg> on a suggestion removes it from the list and the next best takes its place (the deck is not changed; "Show removed" brings them back). Nothing changes in your deck until you press Apply.</span></div>
       <div class="row wrap raise-ctl"><label>Cut <select id="raiseCut"></select></label><span id="raiseWhy" class="hint"></span></div>
       <div id="raiseProg" class="raise-prog" hidden><div class="progress" role="progressbar" aria-label="Raise your combo odds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><span id="raiseProgTxt" class="hint" aria-live="polite"></span></div>
       <div id="raiseBody"></div>
@@ -389,7 +389,7 @@
 </main>
 
 <footer class="site-footer">
-  <p class="foot-line"><span class="copyright">&copy; 2026 SWD Marketing</span><span class="data-limit">Saved in this browser only (Safari clears it after 7 days without a visit). <a href="#install"><svg data-fa="mobile-screen-button"></svg> Install</a></span><button type="button" class="linklike" id="aboutToggle" aria-expanded="false" aria-controls="aboutBox">About</button></p>
+  <p class="foot-line"><span class="copyright">&copy; 2026 SWD Marketing</span><span class="data-limit">Saved in this browser only (Safari clears it after 7 days without a visit). <a href="#install"><svg class="fa" data-icon="mobile-screen-button" aria-hidden="true"><use href="#fa-mobile-screen-button"></use></svg> Install</a></span><button type="button" class="linklike" id="aboutToggle" aria-expanded="false" aria-controls="aboutBox">About</button></p>
   <div id="aboutBox" class="foot-about" hidden>
     <p class="hint">Icons: <a href="https://fontawesome.com" target="_blank" rel="noopener">Font Awesome Free</a> (CC BY 4.0). Browsers limit how long they keep saved decks and settings. Installing ICEYfish on your Home Screen keeps them. More in Saved decks.</p>
     <p class="visit-note" id="visitNote">ICEYfish counts anonymous visits (which link you came from, app version, device size) to see what works. No deck or personal data. <button type="button" class="linklike" id="visitToggle">Turn off visit counting</button></p>
@@ -404,7 +404,7 @@
 
 <div id="settingsPanel" class="modal settings-panel" role="dialog" aria-modal="true" aria-labelledby="spTitle">
   <div class="modal-card">
-    <div class="modal-head"><h2 id="spTitle">Settings</h2><button id="spClose" class="ghost" type="button" aria-label="Close settings"><svg data-fa="xmark"></svg><span class="dk"> Close</span></button></div>
+    <div class="modal-head"><h2 id="spTitle">Settings</h2><button id="spClose" class="ghost" type="button" aria-label="Close settings"><svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg><span class="dk"> Close</span></button></div>
     <p class="hint">They apply to every tab and are remembered on this device.</p>
         <details class="settings" open>
           <summary>Goldfish rules</summary>
@@ -440,7 +440,7 @@
               <select id="dispStop"><option value="smart">Smart</option><option value="never">At every step</option><option value="always">Never</option></select></label>
             <label class="check" title="Off by default. A rules line the engine can't read is compared with the lines it can, and played like the closest one if it is a close match. The guess can be wrong: it is marked 'guessed' with how sure it is, the card stays on the Teach list, and simulations and rankings never use it."><input id="dispFuzzy" type="checkbox"> Guess unknown rules</label>
           </div>
-          <div class="row"><button class="ghost open-looks" type="button" title="Choose a playmat and sleeves"><svg data-fa="palette"></svg> Playmat &amp; sleeves</button></div>
+          <div class="row"><button class="ghost open-looks" type="button" title="Choose a playmat and sleeves"><svg class="fa" data-icon="palette" aria-hidden="true"><use href="#fa-palette"></use></svg> Playmat &amp; sleeves</button></div>
         </details>
   </div>
 </div>

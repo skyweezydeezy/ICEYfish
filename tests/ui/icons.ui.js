@@ -17,7 +17,7 @@ const FILE = 'black-mage-blackout.txt';
   // each [selector, what]: the element holds an svg.fa and none of the old symbols
   const iconIn = async (p, label, list) => {
     for (const [sel, what] of list) {
-      const r = await p.evaluate(([s, old]) => { const els = [...document.querySelectorAll(s)]; return { n: els.length, svg: els.length && els.every(e => e.querySelector('svg.fa path')), old: els.some(e => [...e.textContent].some(c => old.includes(c))) }; }, [sel, OLD]);
+      const r = await p.evaluate(([s, old]) => { const els = [...document.querySelectorAll(s)]; return { n: els.length, svg: els.length && els.every(e => e.querySelector('svg.fa use')), old: els.some(e => [...e.textContent].some(c => old.includes(c))) }; }, [sel, OLD]);
       check(`${label}: ${what} shows an icon`, r.n > 0 && r.svg && !r.old, JSON.stringify(r));
     }
   };
@@ -61,7 +61,8 @@ const FILE = 'black-mage-blackout.txt';
   // Puzzle
   await p.click('[data-tab=puzzle]'); await p.waitForSelector('.pz-info', { timeout: 10000 });
   await iconIn(p, 'Puzzle', [['.pz-info', 'the info toggle']]);
-  check('no icon is left unfilled (data-fa) and none is unknown', await p.evaluate(() => !document.querySelector('[data-fa]') && ICON_UNKNOWN.length === 0));
+  check('every icon on the page points at a symbol of the sprite, and none is unknown', await p.evaluate(() => { const us = [...document.querySelectorAll('svg.fa use')]; return us.length > 20 && us.every(u => document.querySelector(u.getAttribute('href'))) && !document.querySelector('[data-fa]') && ICON_UNKNOWN.length === 0; }));
+  check('an icon is drawn (it has a size and a path behind it)', await p.evaluate(() => { const s = document.querySelector('#tNew svg.fa'); const r = s.getBoundingClientRect(); return r.width > 6 && r.height > 6 && !!document.querySelector('#fa-sprite symbol#fa-dice path'); }));
   await ctx.close();
 
   // ---- iPhone 13: the control row
@@ -80,8 +81,8 @@ const FILE = 'black-mage-blackout.txt';
     check('icons.js is in the offline cache', await q.evaluate(async () => { for (const k of await caches.keys()) { if (!/^isf-v/.test(k)) continue; const c = await caches.open(k); if (await c.match('icons.js')) return true; } return false; }));
     await q.reload(); await q.waitForTimeout(1500);   // now served by the worker
     await c3.setOffline(true);
-    await q.reload({ waitUntil: 'domcontentloaded' }); await q.waitForFunction(() => typeof icon === 'function' && document.querySelector('#tNew svg.fa path'), null, { timeout: 15000 }).catch(() => {});
-    check('offline: the page loads and its icons are drawn', await q.evaluate(() => typeof icon === 'function' && !!document.querySelector('#tNew svg.fa path') && !!document.querySelector('.top-sound svg.fa path')));
+    await q.reload({ waitUntil: 'domcontentloaded' }); await q.waitForFunction(() => typeof icon === 'function' && document.querySelector('#tNew svg.fa use'), null, { timeout: 15000 }).catch(() => {});
+    check('offline: the page loads and its icons are drawn', await q.evaluate(() => typeof icon === 'function' && !!document.querySelector('#tNew svg.fa use') && !!document.querySelector('.top-sound svg.fa use')));
     await c3.close(); }
 
   check('no page errors, no unknown icon', errs.length === 0, errs.join(' | '));

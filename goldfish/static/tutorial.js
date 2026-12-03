@@ -662,16 +662,16 @@
   // ---- the "?" button: the help menu ----
   function menuItems() {
     return [
-      ['<svg data-fa="play"></svg>', `Tour of ${NAMES[view()] || 'this tab'}`, () => tour(view(), 'short'), 'tut-m-tour'],
-      ['<svg data-fa="bars"></svg>', `Every feature: ${NAMES[view()] || 'this tab'}`, () => tour(view(), 'full'), 'tut-m-full'],
-      ['<svg data-fa="bars"></svg>', 'Every feature, every tab', () => fullAll(), 'tut-m-fullall'],
-      ['<svg data-fa="fish"></svg>', 'Sample game: Practice', () => sampleGame('practice'), 'tut-m-sample'],
-      ['<svg data-fa="khanda"></svg>', 'Sample game: Duel', () => sampleGame('duel'), 'tut-m-duel'],
-      ['<svg data-fa="bolt"></svg>', 'The fastest deck', () => fastestGame(), 'tut-m-fastest'],
-      ['<svg data-fa="check"></svg>', `First goals · ${goalCount()} of ${GOALS.length}`, () => openGoals(), 'tut-m-goals'],
-      ['<svg data-fa="star"></svg>', 'What\'s new', () => whatsNew(true), 'tut-m-new'],
-      ['<svg data-fa="gear"></svg>', `First-visit tours: ${tourStyle() === 'full' ? 'every feature' : 'short'}`, () => toggleStyle(), 'tut-m-style'],
-      ['<svg data-fa="rotate-left"></svg>', 'Restart the tutorial', () => restart(), 'tut-m-restart'],
+      ['<svg class="fa" data-icon="play" aria-hidden="true"><use href="#fa-play"></use></svg>', `Tour of ${NAMES[view()] || 'this tab'}`, () => tour(view(), 'short'), 'tut-m-tour'],
+      ['<svg class="fa" data-icon="bars" aria-hidden="true"><use href="#fa-bars"></use></svg>', `Every feature: ${NAMES[view()] || 'this tab'}`, () => tour(view(), 'full'), 'tut-m-full'],
+      ['<svg class="fa" data-icon="bars" aria-hidden="true"><use href="#fa-bars"></use></svg>', 'Every feature, every tab', () => fullAll(), 'tut-m-fullall'],
+      ['<svg class="fa" data-icon="fish" aria-hidden="true"><use href="#fa-fish"></use></svg>', 'Sample game: Practice', () => sampleGame('practice'), 'tut-m-sample'],
+      ['<svg class="fa" data-icon="khanda" aria-hidden="true"><use href="#fa-khanda"></use></svg>', 'Sample game: Duel', () => sampleGame('duel'), 'tut-m-duel'],
+      ['<svg class="fa" data-icon="bolt" aria-hidden="true"><use href="#fa-bolt"></use></svg>', 'The fastest deck', () => fastestGame(), 'tut-m-fastest'],
+      ['<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg>', `First goals · ${goalCount()} of ${GOALS.length}`, () => openGoals(), 'tut-m-goals'],
+      ['<svg class="fa" data-icon="star" aria-hidden="true"><use href="#fa-star"></use></svg>', 'What\'s new', () => whatsNew(true), 'tut-m-new'],
+      ['<svg class="fa" data-icon="gear" aria-hidden="true"><use href="#fa-gear"></use></svg>', `First-visit tours: ${tourStyle() === 'full' ? 'every feature' : 'short'}`, () => toggleStyle(), 'tut-m-style'],
+      ['<svg class="fa" data-icon="rotate-left" aria-hidden="true"><use href="#fa-rotate-left"></use></svg>', 'Restart the tutorial', () => restart(), 'tut-m-restart'],
     ];
   }
   function openMenu(btn) {
@@ -746,7 +746,7 @@
     closeMenu(); checkGoals();
     const g = load().goals || {};
     const m = document.createElement('div'); m.className = 'tut-menu tut-goals'; m.id = 'tutMenu'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'First goals');
-    m.innerHTML = `<b class="tut-goals-h">First goals · ${goalCount()} of ${GOALS.length}</b>` + GOALS.map(x => `<div class="tut-goal${g[x.id] ? ' done' : ''}" data-goal="${x.id}"><span class="tut-tick" aria-hidden="true">${g[x.id] ? '<svg data-fa="check"></svg>' : '○'}</span><span>${esc(x.label)}</span>${g[x.id] ? '<span class="tut-sr">done</span>' : '<button type="button" class="ghost tut-showme">Show me</button>'}</div>`).join('');
+    m.innerHTML = `<b class="tut-goals-h">First goals · ${goalCount()} of ${GOALS.length}</b>` + GOALS.map(x => `<div class="tut-goal${g[x.id] ? ' done' : ''}" data-goal="${x.id}"><span class="tut-tick" aria-hidden="true">${g[x.id] ? '<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg>' : '○'}</span><span>${esc(x.label)}</span>${g[x.id] ? '<span class="tut-sr">done</span>' : '<button type="button" class="ghost tut-showme">Show me</button>'}</div>`).join('');
     m.addEventListener('click', e => { const b = e.target.closest('.tut-showme'); if (!b) return; const x = GOALS.find(y => y.id === b.closest('.tut-goal').dataset.goal); closeMenu(); x.show(); });
     document.body.appendChild(m);
     const btn = [...document.querySelectorAll('.tut-help')].find(e => e.getBoundingClientRect().width) || document.querySelector('.topbar');
