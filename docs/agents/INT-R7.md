@@ -22,7 +22,7 @@ Wave 0 and wave A started by MAIN 8 (roster received 19:54Z, all from v328); wav
 | R7-02 | session_01K5kL4Ve6T5wogXNiNTRLGS | claude/r7-02-podreach | Pod reach for removal/answers; parent of R7-03; merge FIRST | running (from v328) |
 | R7-04 | session_01K5kL4WB8VmpHeNURoYXNrK | claude/r7-04-permits3 | permissions part 3 | running (from v328) |
 | R7-05 | session_01K5kL4VwyyA6CPi6tzgY2rv | claude/r7-05-costs | X-sacrifice/exile costs + targeting taxes | running (from v328) |
-| R7-06 | session_01K5kL4VPufyJKihVGKvXHj2 | claude/r7-06-copyphase | copy and phasing part 2 + Deck rider (owns leavePerm/phase) | Complete 20:15Z cbaeec61 (CI green); merged 20:16Z |
+| R7-06 | session_01K5kL4VPufyJKihVGKvXHj2 | claude/r7-06-copyphase | copy and phasing part 2 + Deck rider (owns leavePerm/phase) | Complete 20:15Z cbaeec61 (CI green); merged 20:16Z; combined green (b9c3bf0+); archived 20:25Z |
 | R7-07 | session_01K5kL4Wg43oCVFvsa2Juyp9 | claude/r7-07-damage | damage replacement order + prevention audit | running (from v328) |
 | R7-08 | session_01K5kL4WR3uLGpjHGsB6Qu5N | claude/r7-08-counters | counters and copy-token shapes; parent of R7-09 | Complete 20:17Z b4efcf85 (CI green) |
 | R7-03 | | claude/r7-03-stack4 | stack interaction part 4 (wave B from R7-02) | |
