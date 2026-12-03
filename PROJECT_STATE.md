@@ -711,3 +711,7 @@ PR #365 merged 895b4fd0, deploy success, "Version 326" da59ab01. TEACH-364 (clau
 
 ## BLINK-B reported (Complete) — reported, held to bundle with BLINK-A
 claude/blink-b @ cff53e8: 22 exile-until-leaves cards audited; Fiend Hunter/Hostage Taker any opponent + return to owner (i.homeP), Freebooter all hands + seated 'imprint' sheet, a.untilOne (CR 610.3c), threat() counts held cards. Full local suite 537 ok, sweep bad 0, fingerprint: pods 2 and 4 (red-rum-raiders) move. GitHub check not yet read by MAIN.
+
+## Owner decisions 2026-12-03 ~19:00 UTC (verified: owner in MAIN 8 conversation)
+- Fastest wins: "Keep it as is." Built-in decks keep the shipped decks/fastest.json; fastest-duel replays it on CI; sessions re-run only broken decks with --only=.
+- Font Awesome: deferred by the owner ("I'll address font awesome after I set up an account"). Proposal on record: self-host 20-30 Font Awesome Free SVGs in place of emoji glyphs (no API, offline-safe); not assigned.
