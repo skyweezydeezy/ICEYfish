@@ -191,6 +191,19 @@ for (const sp of SPECS.concat([{ n: 'Kitesail Freebooter', hand: true }, { n: 'A
   const same = D.dump(A.P.games) === D.dump(B.P.games), seat0 = asked.every(a => /^0:/.test(a)), moved = D.dump(A.P.games) !== D.dump(dev().P.games);
   check(`${sp.n} [remote]: questions to seat 0 only (${asked.join(' ') || 'none asked'}), both devices identical, and the card did something`, same && seat0 && moved, asked.join(' ')); mark(sp.n, 'remote', same && seat0 && moved ? 'ok' : 'FAIL');
 });
+T('Auras that exile: seated (legal options, defaults == autopilot) and Pod (any opponent, back to its owner)', () => {
+  const AURA = { 'Faith Unbroken': isC, 'Sheltered by Ghosts': nl, 'Ossification': p => isC(p) || /Planeswalker/.test(p.card.type_line || '') };
+  for (const n of Object.keys(AURA)) {
+    const A = scene('auto', 38, 0); put(A.g, 'Memnite'); cast(A.g, n, false);
+    const S = scene('seat', 38, 0); put(S.g, 'Memnite'); const opp = new Set(S.os[0].battlefield); const r = cast(S.g, n, true);
+    const snap = x => [x.g, ...x.os].map(y => nm(y) + '|' + exn(y)).join(' // ');
+    const tq = r.qs.filter(x => x.d.kind === 'target' && x.d.options && x.d.options.length && x.d.options.some(o => o && o.card && opp.has(o)));
+    check(`${n} [duel seated]: the target sheet lists only the opponent's legal permanents, and every default == the autopilot`, tq.length >= 1 && tq.every(x => x.d.options.every(o => o && o.card && opp.has(o) && AURA[n](o))) && snap(A) === snap(S), snap(A) + ' vs ' + snap(S));
+    for (const [mode, seat] of [['pod', 0], ['pod', 3], ['podseat', 0]]) { const { g, os } = scene(mode, 41, seat); put(g, 'Memnite');
+      for (const o of os.slice(0, 2)) for (const q of nonLand(o)) G.leavePerm(o, q, [], 'graveyard'); const far = os[2]; const rr = cast(g, n, mode === 'podseat');
+      const took = far.exile.length === 1 && os[0].exile.length === 0 && os[1].exile.length === 0; if (rr.src) goes(g, rr.src);
+      check(`${n} [${mode}, seat ${seat}]: exiles the far opponent's permanent and returns it to its OWNER when the Aura leaves`, !!rr.src && took && far.exile.length === 0 && nonLand(far).length === 4 && nonLand(os[0]).length === 0 && nonLand(g).length === 1, nm(far) + ' / ' + exn(far)); }
+    mark(n, 'seat', 'ok'); mark(n, 'pod', 'ok'); } });
 const pad = s => (s + '                      ').slice(0, 24);
 if (process.env.MATRIX) for (const c in matrix) console.log(pad(c) + MODES.map(m => (matrix[c][m] || 'not tested')).join(' | '));
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
