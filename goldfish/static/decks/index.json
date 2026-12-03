@@ -397,6 +397,16 @@
    "checkedAt": "2026-11-26"
   },
   {
+   "file": "humble-reflections.txt",
+   "name": "Humble Reflections (Aminatou, the Fateshifter)",
+   "commanders": [
+    "Aminatou, the Fateshifter"
+   ],
+   "colors": "WUB",
+   "cards": 100,
+   "bracket": 4
+  },
+  {
    "file": "nights-curfew.txt",
    "name": "Night's Curfew (Y'shtola, Night's Blessed)",
    "commanders": [
@@ -447,6 +457,16 @@
    "floor": 4,
    "speedBracket": 1,
    "checkedAt": "2026-11-23"
+  },
+  {
+   "file": "plot-twist.txt",
+   "name": "Plot Twist (Muldrotha, the Gravetide)",
+   "commanders": [
+    "Muldrotha, the Gravetide"
+   ],
+   "colors": "UBG",
+   "cards": 100,
+   "bracket": 4
   },
   {
    "file": "red-rum-raiders.txt",
