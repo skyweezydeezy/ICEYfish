@@ -24,7 +24,7 @@ Wave 0 and wave A started by MAIN 8 (roster received 19:54Z, all from v328); wav
 | R7-05 | session_01K5kL4VwyyA6CPi6tzgY2rv | claude/r7-05-costs | X-sacrifice/exile costs + targeting taxes | running (from v328) |
 | R7-06 | session_01K5kL4VPufyJKihVGKvXHj2 | claude/r7-06-copyphase | copy and phasing part 2 + Deck rider (owns leavePerm/phase) | Complete 20:15Z cbaeec61 (CI green); merged 20:16Z; combined green (b9c3bf0+); archived 20:25Z |
 | R7-07 | session_01K5kL4Wg43oCVFvsa2Juyp9 | claude/r7-07-damage | damage replacement order + prevention audit | running (from v328) |
-| R7-08 | session_01K5kL4WR3uLGpjHGsB6Qu5N | claude/r7-08-counters | counters and copy-token shapes; parent of R7-09 | Complete 20:17Z b4efcf85 (CI green) |
+| R7-08 | session_01K5kL4WR3uLGpjHGsB6Qu5N | claude/r7-08-counters | counters and copy-token shapes; parent of R7-09 | Complete 20:17Z b4efcf85 (CI green); merged 20:20Z; combined green on 926a05b; archived 20:32Z |
 | R7-03 | | claude/r7-03-stack4 | stack interaction part 4 (wave B from R7-02) | |
 | R7-09 | session_01K5kL4YjLoAtbWJqVvKgpNT | claude/r7-09-energy (from claude/r7-08-counters b4efcf85) | energy and ETB counters (wave B from R7-08) | started 20:17Z |
 
@@ -45,3 +45,4 @@ Log:
 - R7-08 Complete 20:17Z b4efcf85 (CI green); fingerprint reported 189021f8 -> fcba96d4, one line: gf zimone (Applied Geometry copy of Benevolent Hydra enters X=0). R7-09 started 20:17Z session_01K5kL4YjLoAtbWJqVvKgpNT from claude/r7-08-counters. README row: r7-08 | Counters and copy shapes: enters-with-X (Walking Ballista, Endless One; token copies enter X=0), modular (Arcbound Ravager), adapt (Sharktocrab), copy target permanent of any player (Echo Storm, Replication Technique), copy spells (Fury Storm, Increasing Vengeance, Dualcaster Mage), Class level sheet + Cleric Class L3; Ballista ping one opponent in a pod. 272 checks, ~6 s
 - Batch 2 (+R7-06) 20:20Z: 17 files pass (r7-06, r6-09, r6-07, r6-05, r5-08, blink-a/a2/b, loyalty-program(+games-b/c/d), tokens, named-tokens, fastest-duel). Sweep bad 0 (3228 turns, 10841 questions). Fingerprint 189021f8 (unchanged, = reported).
 - Batch 3 (+R7-08) 20:24Z: merged clean (sim.js auto-merged). 9 files pass (r7-08 272, r7-06, ai-ballista-hold, tokens, token-copies, named-tokens, r6-05, rules-batch65, fastest-duel). Sweep bad 0. Fingerprint fcba96d4c13e3d3f016bc486c9873c1e; vs v328 the only changed line is gf zimone = R7-08's report.
+- GitHub on 926a05b (+R7-08): engine + 4 shards, plan, windows success. R7-08 archived 20:32Z.
