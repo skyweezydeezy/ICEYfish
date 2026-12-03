@@ -20743,7 +20743,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (g.combatPre !== g.turn && !matchOver(g)) { g.combatDone = true; eachTrigger(g, 'combat', ev); g.combatPre = g.turn; }
     return ev;
   }
-  function combat(g) { return acting(g, () => { g._inCombat = true; try { return combat0(g); } finally { g._inCombat = false; } }); }          // _inCombat: "if it's your main phase" (Grim Reaper's Sprint)
+  function combat(g) { return acting(g, () => { g._inCombat = true; try { return combat0(g); } finally { g._inCombat = false; g.podAssign = null; } }); }          // _inCombat: "if it's your main phase" (Grim Reaper's Sprint)
   function combat0(g) {
     const ev = evArr(g);
     emptyPool(g);          // T-101: the first main phase ends (or the previous combat's step)
@@ -20779,9 +20779,11 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!g.dry) for (const c of attackers) if (c.card.a.celebrant && c.celebTurn !== g.turn && attackers.filter(x => x !== c).reduce((t, x) => t + Math.max(0, powerOf(g, x)), 0) >= 3) {          // Combat Celebrant: exert for another combat
         c.celebTurn = g.turn; c.exerted = g.turn + 1; g.battlefield.forEach(q => { if (q !== c && isCreaturePerm(q)) q.tapped = false; }); g.extraCombats++; ev.push({ type: 'note', text: `${c.card.name} is exerted: other creatures untap, another combat after this one`, source: c }); break;
       }
+      if (g.ask && isPod(g)) podSeat(g, attackers, ev);          // R5-04b: the seated person's choice per attacker (fills g.podAssign)
       podSplit(g, attackers, ev);          // R5-04a: pod attackers split across opponents
       pwAssign(g, attackers, ev);          // R4-05: planeswalker attacks
       ev.push({ type: 'declare', attackers, pws: attackers.filter(x => x.attackPw != null && g.opp).map(x => ({ attacker: x, pw: g.opp.battlefield.find(q => q.iid === x.attackPw) })).filter(x => x.pw) });
+      if (g.opp && attackers.some(x => x.attackTo != null && x.attackPw != null)) ev[ev.length - 1].pws = attackers.filter(x => x.attackPw != null).map(x => { const o = x.attackTo != null ? g.match.players.find(q => q.pid === x.attackTo) : g.opp; return { attacker: x, pw: o && o.battlefield.find(q => q.iid === x.attackPw), pid: o ? o.pid : null }; }).filter(x => x.pw);          // R5-04b: the declare event lists the walkers of every defender, not only the faced one
       recordAttack(g, attackers, ev);          // who attacked whom (Faramir, Prince of Ithilien)
       if (!g.dry && attackers.some(x => matchesFilter(x.card, 'pirate')) && attackers.some(x => /\bVehicle\b/.test(x.card.type_line || ''))) for (const sw of (tableHas(g, 'swashLoot') ? g.battlefield.filter(q => q.card.a.swashLoot) : [])) { draw(g, 3, ev); discardWorst(g, ev); discardWorst(g, ev); ev.push({ type: 'note', text: `${sw.card.name}: a Pirate and a Vehicle attacked, draw three and discard two`, source: sw }); }
       if (!g.dry) for (const gb of attackers.filter(x => x.card.a.attackLoot)) for (let k = 0; k < 3 && g.hand.length && g.library.length && canPay(gb.card.a.attackLoot, allUnits(g)) && pay(g, gb.card.a.attackLoot) != null; k++) { discardWorst(g, ev); draw(g, 1, ev); }          // Glint-Horn Buccaneer: loot while it attacks
@@ -22173,6 +22175,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const pwPower = (g, a) => Math.max(0, powerOf(g, a)) * (hasKw(g, a, 'double strike') ? 2 : 1);
   const tableHasPw = d => d.battlefield.some(q => q.card.a.isPlaneswalker);
   function pwAssign(g, attackers, ev, quiet, dd) {
+    if (g.podAssign && !dd) return;          // R5-04b: the seated person's assignment already named each attacker's planeswalker (podSplit applied it)
     if (!dd) { for (const q of g.battlefield) if (q.attackPw != null && q.attackTo == null) q.attackPw = null; attackers = attackers.filter(a => a.attackTo == null); }          // R5-04a: a pod attacker sent at another player (attackTo) is not the faced defender's business
     const d = dd || g.opp; if (!d || g.dry || g.controlledBy || !attackers.length || !tableHasPw(d) || (g.ask && quiet)) return;
     const pws = pwPool(d); if (!pws.length) return;
@@ -22201,7 +22204,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function podSplit(g, attackers, ev, quiet) {
     for (const q of g.battlefield) if (q.attackTo != null) { q.attackTo = null; q.attackPw = null; }
     if (g.podAssign && isPod(g) && g.opp) {          // a chosen assignment (R5-04b, the seated person): { [attacker iid]: { to: pid of the player, pw: iid of that player's planeswalker or null } }
-      for (const q of attackers) { const c = g.podAssign[q.iid]; if (!c || c.to == null || c.to === g.opp.pid) continue; const o = g.match.players.find(x => x.pid === c.to && !x.dead && x !== g); if (!o) continue; q.attackTo = o.pid; if (c.pw != null && o.battlefield.some(w => w.iid === c.pw && w.card.a.isPlaneswalker)) q.attackPw = c.pw; }
+      for (const q of attackers) { const c = g.podAssign[q.iid]; if (c && (c.to == null || c.to === g.opp.pid)) { q.attackPw = c.pw != null && g.opp.battlefield.some(w => w.iid === c.pw && w.card.a.isPlaneswalker) ? c.pw : null; continue; } if (!c || c.to == null) continue; const o = g.match.players.find(x => x.pid === c.to && !x.dead && x !== g); if (!o) continue; q.attackTo = o.pid; if (c.pw != null && o.battlefield.some(w => w.iid === c.pw && w.card.a.isPlaneswalker)) q.attackPw = c.pw; }
       return;
     }
     if (!isPod(g) || g.dry || g.controlledBy || g.ask || !g.opp || attackers.length < 2 || goadAvoid(g).size) return;
@@ -22229,6 +22232,31 @@ g.actSeq = (g.actSeq || 0) + 1;
       pool = pool.filter(a => !sent.includes(a));
       if (sent.length && !quiet) ev.push({ type: 'note', text: `${sent.map(a => a.card.name).join(', ')} attack${sent.length === 1 ? 's' : ''} a planeswalker of ${plName(g, o)}` });
     }
+  }
+  // ---- R5-04b: a seated person in a pod chooses, for each attacker, the opponent (or one of their planeswalkers) it attacks. The default for every
+  // attacker is the autopilot's own split (podSplit + pwAssign run with the seat's questions switched off), so a person who takes every default plays the
+  // autopilot's game. A cancelled sheet ("Not now") keeps the default. Fills g.podAssign; combat0's podSplit applies it; `combat` clears it afterwards.
+  function podSeat(g, attackers, ev) {
+    g.podAssign = null; if (!isPod(g) || !g.opp || g.dry || g.controlledBy || !g.ask || !attackers.length) return;
+    const ask = g.ask, faced = g.opp, def = new Map();
+    g.ask = null; try { podSplit(g, attackers, ev, true); pwAssign(g, attackers, ev, true); } finally { g.ask = ask; }
+    for (const a of attackers) def.set(a.iid, { to: a.attackTo != null ? a.attackTo : faced.pid, pw: a.attackPw != null ? a.attackPw : null });
+    for (const q of g.battlefield) { q.attackTo = null; q.attackPw = null; }
+    const nap = r408NoAttack(g), dests = [];          // every player that can be attacked, then their planeswalkers
+    for (const o of [faced].concat(podAlive(g).filter(x => x !== faced && !x.dead && !(nap && nap.has(r408Pid(x)))))) {
+      dests.push({ o, pw: null, label: 'Attack ' + plName(g, o) + ` (${o.life} life)` });
+      for (const w of o.battlefield.filter(x => x.card.a.isPlaneswalker)) dests.push({ o, pw: w.iid, label: `Attack ${w.card.name.split(' // ')[0]} (${w.loyalty || 0} loyalty, ${plName(g, o)})` });
+    }
+    const assign = {}; let chose = false;
+    if (dests.length > 1 && !goadAvoid(g).size) {
+      for (const a of attackers) {
+        const df = def.get(a.iid), dd = dests.find(d => d.o.pid === df.to && d.pw === df.pw) || dests[0];
+        const r = decide(g, { kind: 'protect', options: dests.map(d => d.label), def: dd.label, optional: true, why: `${a.card.name} (${Math.max(0, powerOf(g, a))} power): which player or planeswalker does it attack?`, source: a });
+        const pick = r == null ? dd : (dests.find(d => d.label === r) || dd); assign[a.iid] = { to: pick.o.pid, pw: pick.pw }; if (pick !== dd) chose = true;
+      }
+    } else for (const a of attackers) assign[a.iid] = def.get(a.iid);
+    g.podAssign = assign;
+    if (chose) ev.push({ type: 'note', text: 'You split your attack across the table' });
   }
   // the defender groups of one combat: [{ def, list }], the faced player first. One group (the usual case) hands back the very same attackers array.
   function podGroups(g, attackers) {

@@ -63,10 +63,10 @@ T('C duel 1v1: no attackTo is ever set; the old planeswalker rule still holds (J
   assert(!g.battlefield.includes(jace)); assert.equal(g.life, 36); assert(b.battlefield.every(p => p.attackTo == null));
   assert(!ev.some(e => e.type === 'note' && /attack(s)? [A-D] \(/.test(e.text)));
 });
-T('C duel seated attacker: a person is not split across players (pod: attackTo stays null, same as before)', () => {
+T('C pod seated attacker: R5-04b gives the person the choice; taking every default = the autopilot split (C is attacked)', () => {
   const P = pod(), g = P.games[0]; army(g); P.games[2].life = 7; D.seat(g); const qs = [];
   D.resolveSync(P.games, 1, gs => G.combat(gs[0], []), q => { qs.push(q); return 'auto'; });
-  assert(g.battlefield.every(p => p.attackTo == null), 'no autopilot split for a seated attacker'); assert(!P.games[2].dead, 'C is not attacked until R5-04b gives the person the choice');
+  assert(g.battlefield.every(p => p.attackTo == null), 'cleared after combat'); assert(P.games[2].dead, 'C (7 life) is attacked by the default, like the autopilot');
 });
 
 // ---- D: the assignment structure (what R5-04b fills in)
