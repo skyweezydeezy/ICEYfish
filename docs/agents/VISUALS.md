@@ -4,7 +4,7 @@
 Session lineage limit is 8. MAIN 7 is at depth 7, so a MAIN it starts would be at depth 8 and could NOT create sessions (the round needs 11). The owner starts MAIN 8 as a fresh session in the Claude app (depth 0) on claude/main-coordination, Opus (claude-opus-5-5) medium, with this note as its brief. INT-R4 (depth 8) also could not set reminders; a top-level MAIN fixes both.
 
 ## Live
-Version 320 (8c0bc26f; PR #354 = Manage decks music fix). Version 319 (7ef9013b; PR #353 = round 4 + autosave off). Ask the owner whether the Manage decks music is fixed on the iPhone (FIX-DMAUDIO note: if still stuttering, next suspect is the MediaStream -> <audio> route on iOS, audio.js M.el). Fingerprint on live: a9087874bd3ac628b3da104e96ca17f0.
+Version 320 (8c0bc26f; PR #354 = Manage decks music fix). Version 319 (7ef9013b; PR #353 = round 4 + autosave off). The owner confirmed the Manage decks music fix on the iPhone (v320): nothing to ask. Fingerprint on live: a9087874bd3ac628b3da104e96ca17f0.
 
 ## Owner rules added today (compile session: Opus) (all in CLAUDE.md on live from v319 unless noted)
 - MAIN Opus medium; TASK sessions Sonnet medium; compile session OPUS medium (owner 11:25 UTC: "Change compile session to opus"; CLAUDE.md on live still says Fable: change it in your first bundle); watchers Haiku low.

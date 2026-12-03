@@ -641,3 +641,4 @@ Next: INT-R4 final report -> archive INT-R4 -> round 5 from its recommendations 
 ## v320 live (2026-12-03 ~11:40 UTC, MAIN 7) — verified
 PR #354 merged 7224326b; Pages success; "Version 320" 8c0bc26f. FIX-DMAUDIO (claude/fix-dm-audio 525476e): manager summaries memoised + chunked rows, backdrop blur off on touch, music lookahead 3.5 s on touch. Checks: windows x2 green, engine (push run) green; second engine run still running at merge. Local UI: manager-audio, decklinks, deck-menus, settings-gear/close, sound, whatsnew-cards, version all pass. Owner asked to confirm on the iPhone.
 MAIN 7 hands over now (owner: "Start MAIN 8 after 320 is live"); MAIN 8 brief: docs/agents/VISUALS.md.
+- Owner confirmed on the iPhone (verified, owner in MAIN 7 conversation): "The music no longer stutters on my iPhone" -> FIX-DMAUDIO Verified on device (v320).
