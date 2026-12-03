@@ -2167,6 +2167,7 @@
           if (/^when ~ enters, up to one target player puts all the cards from their graveyard on the bottom of their library in a random order\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'yardBottomAll' }], text: raw }); MIRX(); continue; }          // Endurance
           if (/^return target spell or nonland permanent an opponent controls to its owner's hand\.?$/i.test(line) && a.isInstantSorcery) { a.spellFx.push({ type: 'horrorChoice', sink: true }); MIRX(); continue; }          // Sink into Stupor: a spell on the stack (back to its owner's hand) or a nonland permanent, same chooser as Hullbreaker Horror (NL-ST)
           if (/^when ~ enters, up to one target creature phases out\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'phaseOut', any: true, upTo: true }], text: raw }); MIRX(); continue; }          // Talon Gates of Madara
+          if (/^when ~ enters, any number of other target creatures you control phase out\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'phaseOwn' }], text: raw }); MIRX(); continue; }          // R5-07: Guardian of Faith
           if (/^exile all creatures\. incubate x, where x is the number of creatures exiled this way\.?$/i.test(line)) { a.spellFx.push({ type: 'sweep', what: 'creature', how: 'exile' }, { type: 'incubateSwept' }); MIRX(); continue; }          // Sunfall
           if (/^\{1\}, sacrifice ~: destroy target colorless nonland permanent\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{1}'), sacSelf: true, autoGate: 'craterC', fx: [{ type: 'removal', how: 'destroy', what: 'nonland', colorless: true, crimeT: 'permanent' }], text: raw }); MIRX(); continue; }          // Goblin Cratermaker: the second mode
           if (/^sacrifice a goblin: destroy target artifact\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, sacGoblin: true, autoGate: 'never', fx: [{ type: 'removal', how: 'destroy', what: 'artifact', crimeT: 'artifact' }], text: raw }); MIRX(); continue; }          // Goblin Trashmaster (a person's ability)
@@ -2570,6 +2571,8 @@
         if (/^~ deals x damage divided as you choose among any number of target creatures\.?$/i.test(line) && /pay x life/i.test(text)) { a.spellFx.push({ type: 'fireCovenant' }); MIRF(); continue; }          // Fire Covenant: life for their creatures
         if ((bm = line.match(/^return (two|three|four|five|six) target nonland permanents to their owners' hands\.?$/i))) { for (let k = 0; k < num(bm[1]); k++) a.spellFx.push({ type: 'bounce', what: 'nonland' }); MIRF(); continue; }          // Aether Gale
         if (/^return two target creatures to their owners' hands\.?$/i.test(line)) { a.spellFx.push({ type: 'bounce', what: 'creature' }, { type: 'bounce', what: 'creature' }); MIRF(); continue; }          // Step Through
+        if (/^return up to three target artifacts and\/or creatures to their owners' hands\.?$/i.test(line)) { a.spellFx.push({ type: 'bounceMany', n: 3 }); MIRF(); continue; }          // R5-07: Baral's Expertise (its free cast is R5-02's)
+        if (/^return target tapped creature to its owner's hand\.?$/i.test(line)) { a.spellFx.push({ type: 'bounce', what: 'creature', tapped: true }); MIRF(); continue; }          // R5-07: Galestrike
         if ((bm = line.match(/^(wizard|elf|goblin|sliver|zombie|dragon|knight|merfolk|soldier|warrior|cleric|rogue|shaman|halfling)cycling ((?:\{[^}]+\})+)$/i))) { a.creatureCycle = { cost: parseCost(bm[2]), type: bm[1].toLowerCase() }; rec.status = 'ok'; continue; }          // wizardcycling and the like
         if (/^untap all green and\/or blue creatures you control during each other player's untap step\.?$/i.test(line)) { a.statics.otherUntap = 'gucreatures'; rec.status = 'ok'; continue; }          // Murkfiend Liege
         if (/^tap two untapped tokens you control: add one mana of any color\.?$/i.test(line)) { a.baylenMana = true; rec.status = 'ok'; continue; }          // Baylen, the Haymaker
@@ -10375,6 +10378,19 @@
           sacEvent(g, v, ev); leavePerm(g, v, ev); flushLeaves(g, ev);
           doRemoval(g, Object.assign({}, f, { sacCreature: false }), source, ev); break;
         } else if (g.opp) for (let k = 0, m = f.count === 'X' ? Math.max(1, g.xValue || 1) : 1; k < m; k++) doRemoval(g, f, source, ev); break;          // count 'X': X targets (Heliod's Intervention)
+        case 'phaseOwn': {          // R5-07 Guardian of Faith: any number of other target creatures you control phase out (no autopilot gain: a person chooses; the autopilot phases out none)
+          const cand = g.battlefield.filter(q => isCreaturePerm(q) && q !== source && !q.phased && !hasKw(g, q, 'shroud'));
+          if (!cand.length || !g.ask || g.dry) break;
+          const pk = decide(g, { kind: 'target', what: 'phaseMany', multi: true, pick: cand.length, upTo: true, min: 0, options: cand, def: [], source });
+          for (const q of Array.isArray(pk) ? pk.filter(x => cand.includes(x)) : []) if (g.battlefield.includes(q)) phaseOutPerm(g, q, ev, source);
+        } break;
+        case 'bounceMany': if (g.opp) {          // R5-07 Baral's Expertise: up to three target artifacts and/or creatures (any player's) return to their owners' hands
+          const ok = (o, p) => (isCreaturePerm(p) || p.card.a.isArtifact) && !p.phased && (o === g ? !hasKw(g, p, 'shroud') : targetable(o, p));
+          const foes = []; for (const o of isPod(g) ? podAlive(g) : [g.opp]) for (const p of o.battlefield) if (ok(o, p)) foes.push({ o, p, sc: threat(o, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0) });
+          let pick = foes.filter(x => x.sc > removalBar(g)).sort((x, y) => y.sc - x.sc).slice(0, f.n || 3).map(x => x.p);
+          if (g.ask && !g.dry) { const pool = foes.map(x => x.p).concat(g.battlefield.filter(p => ok(g, p))); if (pool.length) { const pk = decide(g, { kind: 'target', what: 'bounceMany', multi: true, pick: Math.min(f.n || 3, pool.length), upTo: true, min: 0, options: pool, def: pick, source }); if (Array.isArray(pk)) pick = pk.filter(x => pool.includes(x)).slice(0, f.n || 3); } }
+          for (const p of pick) { const o = holderOf(g, p); if (o && o.battlefield.includes(p)) bounceOf(g, p, source, ev); }
+        } break;
         case 'bounce': if (g.opp) { if (f.chain === 'vapor' && !g.dry && !lockRec) chainCopy(g, f, source, ev, 0, g, 'Chain of Vapor'); else { g._noSame = !!f.noSame; try { doBounce(g, f, source, ev); } finally { g._noSame = false; } } } break;
         case 'edict': if (f.greatest) {          // Shadowgrange Archfiend: each opponent sacrifices the creature with the greatest power among those they control; you gain life equal to the greatest power sacrificed
           let best = 0;
@@ -22865,6 +22881,12 @@ g.actSeq = (g.actSeq || 0) + 1;
     const d = g.opp; if (!d) return null; let best = null, bs = removalBar(g);
     for (const p of d.battlefield) { if (!(f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) || !targetable(d, p) || (f.tapped && !p.tapped)) continue; const sc = threat(d, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0); if (sc > bs) { bs = sc; best = p; } }
     return best;
+  }
+  function phaseOutPerm(g, q, ev, source) {          // R5-07: a permanent phases out (not a leave-the-battlefield event) with everything attached to it, and phases in with them in its controller's untap step
+    const att = g.battlefield.filter(x => x !== q && x.attachedTo === q.iid), all = [q].concat(att);
+    for (const x of all) { const k = g.battlefield.indexOf(x); if (k >= 0) g.battlefield.splice(k, 1); }
+    g.phased = (g.phased || []).concat(all); touch(g);
+    if (ev) ev.push({ type: 'note', text: `${q.card.name} phases out${att.length ? ' with ' + att.map(x => x.card.name).join(', ') : ''} until your next turn`, source });
   }
   function bounceOf(g, best, source, ev) {
     const d = holderOf(g, best) || g.opp;          // CT53: a person may return their own permanent
