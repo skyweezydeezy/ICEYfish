@@ -17117,7 +17117,8 @@
     ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}removed ${/^[aeiou]/i.test(e.kind.replace(/^kw:/, '')) ? 'an' : 'a'} ${e.kind.replace(/^kw:/, '')} counter from ${q.card.name} (the additional cost)`, source: src }); touch(g);
     if (toughnessOf(g, q) <= 0) { leavePerm(g, q, ev); flushLeaves(g, ev); }
   }
-  function topCastable(g) { return citadelOk(g) || topCastOk(g) || counterTopOk(g); }
+  function topCastable(g) { return topCastable0(g) || (!!g.library[0] && !!permitMatch(g, g.library[0], 'spell', 'library')); }          // R5-02: a library permission (Nalia, Assemble the Players, Fortune Teller's Talent) counts too
+  function topCastable0(g) { return citadelOk(g) || topCastOk(g) || counterTopOk(g); }
   // ---------- T-135: the top card of your library, played by a person ----------
   // topPlay(g): null when the top card is not open to its player (Mystic Forge, Bolas's Citadel: "look at the top card any time"; Courser, Future Sight:
   // "play with the top card revealed"), else { inst, view, options: [{ via: 'land'|'mana'|'life', label, source, ok, why }] }. Options the cards in play
