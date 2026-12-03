@@ -1180,7 +1180,8 @@
     if (/^whenever a player attacks one of your opponents, that attacking player creates a tapped 2\/1 white and black inkling creature token with flying that's attacking that opponent\.?$/i.test(line)) { a.calliTok = true; rec.status = 'ok'; return true; }
     if (/^as ~ enters, choose left or right\.?$/i.test(line)) { a.pramikon = true; rec.status = 'ok'; return true; }          // R7-01: Pramikon, Sky Rampart
     if (/^each player may attack only the nearest opponent in the chosen direction and planeswalkers controlled by that opponent\.?$/i.test(line)) { a.pramikon = true; rec.status = 'ok'; return true; }
-    if (/^whenever an opponent attacks you and\/or one or more planeswalkers you control, exile the top card of that player's library\. you may play that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast it\.?$/i.test(line)) { a.rhetoric = true; rec.status = 'ok'; return true; }          // R7-01: Cunning Rhetoric
+    if (/^as long as (?:~|this creature) is on the battlefield, it's a land in addition to its other types\.?$/i.test(line)) { a.landToo = true; rec.status = 'ok'; return true; }          // R8-01: Awakened Skyclave
+    if (/^whenever an opponent attacks you and\/or one or more planeswalkers you control, exile the top card of that player's library\. you may play that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast it\.?$/i.test(line)) { a.rhetoric = true; (a.permits = a.permits || []).push({ zone: 'exile', ctr: 'rhetoric', land: true, spell: 'any', anyMana: true }); rec.status = 'ok'; return true; }          // R7-01 / R8-01: the card waits in a real exile zone          // R7-01: Cunning Rhetoric
     if (/^whenever ~ attacks, up to one target artifact, creature, or planeswalker an opponent controls loses all abilities until your next turn\. if it's a creature, it also has base power and toughness 2\/2 until your next turn\.?$/i.test(line)) { a.beastbind = true; rec.status = 'ok'; return true; }          // R7-01: Azure Beastbinder
     // Tidus, Yuna's Guardian: two targets in one trigger (any kind of counter), and Cheer (creatures with counters dealt combat damage: draw and proliferate, once each turn)
     if (/^at the beginning of combat on your turn, you may move a counter from target creature you control onto a second target creature you control\.?$/i.test(line)) { TRG(['combat'], [{ type: 'moveCounter2' }]); return true; }
@@ -8846,7 +8847,7 @@
     o = o || {};
     if ((g.ask || inst.card.tribeBase) && !g.dry) chooseTribeOnEnter(g, inst);          // Metallic Mimic, Cavern of Souls: a person names the creature type
     const a = inst.card.a;
-    const perm = { iid: inst.iid, inst, card: inst.card, tapped: false, sick: false, produce: (a.fetchSpec || a.coffers || a.nykthos) ? null : a.produce, sacMana: a.sacMana && !a.veinCC, asLand: a.isLand, enteredTurn: g.turn, counters: 0, loyalty: Math.floor(a.loyalty * (a.isPlaneswalker ? counterMult(g) : 1) / (a.isPlaneswalker && !g.dry && g.opp && othersHave(g, 'vorinHalf') ? 2 : 1)), token: !!inst.card.isToken || !!o.token };          // o.token: a token copy of a card
+    const perm = { iid: inst.iid, inst, card: inst.card, tapped: false, sick: false, produce: (a.fetchSpec || a.coffers || a.nykthos) ? null : a.produce, sacMana: a.sacMana && !a.veinCC, asLand: a.isLand || !!a.landToo, enteredTurn: g.turn, counters: 0, loyalty: Math.floor(a.loyalty * (a.isPlaneswalker ? counterMult(g) : 1) / (a.isPlaneswalker && !g.dry && g.opp && othersHave(g, 'vorinHalf') ? 2 : 1)), token: !!inst.card.isToken || !!o.token };          // o.token: a token copy of a card
     if (a.tendo) perm.charge = 1;
     if (a.emperor) { const act = activePlayer(g); perm.enterKey = act !== g ? turnKey(act) : (g.inWindow || g.inResponse || g.inRespond) && g.opp ? turnKey(g.opp) : null; }          // Codex on #358: in a pod the turn's owner, not the focused opponent          // TEACH-356: entered on another player's turn (flash): her loyalty abilities work at instant speed during that turn only
     if (o.asMdfcLand) { perm.asLand = true; perm.produce = { colors: a.mdfcProduce, amount: 1 }; perm.tapped = a.mdfcTapped; perm.mdfc = true; }
@@ -10166,6 +10167,7 @@
             } else if (p.card.a.isPlaneswalker && !p.asLand && (p.loyalty || 0) <= 0) gone.push({ p, why: 'loyalty' });
             else if (p.card.a.isBattle && !p.asLand) {          // R7-01: the last defense counter gone (not by combat damage): defeated; its protector left the game: graveyard
               if (p.defense != null && p.defense <= 0) gone.push({ p, why: 'defeated' });
+              else if (p.protector != null && p.protector === (x.pid == null ? 0 : x.pid)) btReprotect(x, p, ev);          // R8-01: control changed to its protector: the new controller chooses another opponent
               else if (p.protector != null && !(g.match && g.match.players ? g.match.players : [g].concat(g.opp ? [g.opp] : [])).some(o => (o.pid == null ? 0 : o.pid) === p.protector && !o.dead)) gone.push({ p, why: 'protector' });
             }
           }
@@ -23347,7 +23349,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (tableHas(grp.def, 'everWatch')) for (const q of grp.def.battlefield.filter(x => x.card.a.everWatch && !x.phased)) if (grp.def.library.length) { draw(grp.def, 1, evA || []); (evA || []).push({ type: 'note', text: `${q.card.name}: ${plName(g, grp.def)} draws a card (attacked)`, source: q }); }
     }
     if (!g.dry && g.opp) for (const grp of podGroups(g, attackers)) {          // R7-01: Cunning Rhetoric (the attacked player exiles the attacker's top card, playable by them), Combat Calligrapher (an attacking Inkling for each opponent of its controller attacked)
-      if (tableHas(grp.def, 'rhetoric')) for (const q of grp.def.battlefield.filter(x => x.card.a.rhetoric && !x.phased)) if (g.library.length) thiefLook(grp.def, g, 1, evA || [], q, true);
+      if (tableHas(grp.def, 'rhetoric')) for (const q of grp.def.battlefield.filter(x => x.card.a.rhetoric && !x.phased)) if (g.library.length) thiefLook(grp.def, g, 1, evA || [], q, true, 'rhetoric');
       if (tableHas(g, 'calliTok')) for (const h of [g].concat(otherPlayers(g))) if (h !== grp.def) for (const q of h.battlefield.filter(x => x.card.a.calliTok && !x.phased)) {
         createTokens(g, { type: 'token', n: 1, tapped: true, creature: true, p: 2, t: 1, colors: ['W', 'B'], subtypes: ['Inkling'], keywords: ['flying'], artifact: false, name: 'Inkling' }, 1, evA || [], q); const tk = g._lastTok;
         if (tk && g.battlefield.includes(tk) && !atkBarred(g, tk, grp.def)) { tk.tapped = true; tk.sick = false; tk.attacking = true; tk.attackedTurn = g.turn; if (grp.def !== g.opp) tk.attackTo = grp.def.pid; (g._extraAtk = g._extraAtk || []).push(tk); (evA || []).push({ type: 'note', text: `${q.card.name}: an Inkling enters tapped and attacking ${plName(g, grp.def)}`, source: q }); }
@@ -23403,7 +23405,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       for (const q of attackers) { if (encoreAim.has(q)) continue; const c = g.podAssign[q.iid]; if (c && c.bt && q.attackPw == null) btSet(g, q, c.bt, q.attackTo != null ? g.match.players.find(x => x.pid === q.attackTo) : g.opp); }
       return;
     }
-    if (!isPod(g) || g.dry || g.controlledBy || g.ask || !g.opp || attackers.length < 2 || goadAvoid(g).size) return;
+    if (!isPod(g) || g.dry || g.controlledBy || g.ask || !g.opp || !attackers.length || goadAvoid(g).size) return;
     const main = g.opp, nap = r408NoAttack(g);
     const others = podAlive(g).filter(o => o !== main && !o.dead && !(nap && nap.has(r408Pid(o))) && !podFocusSwap(g, o, () => attackTaxFor(g)));
     if (!others.length) return;
@@ -23411,7 +23413,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const openVs = (d, list) => { const b = podFocusSwap(g, d, () => chooseBlocks(d, g, list)); return list.filter(a => !b.has(a)).reduce((t, a) => t + pwPower(g, a), 0); };
     if (openVs(main, free) >= main.life) return;          // the faced player can die this turn: everything goes there
     let pool = free.slice();
-    for (const o of others.slice().sort((x, y) => x.life - y.life)) {          // (1) an opponent in lethal range
+    if (attackers.length >= 2) for (const o of others.slice().sort((x, y) => x.life - y.life)) {          // (1) an opponent in lethal range
       const b = podFocusSwap(g, o, () => chooseBlocks(o, g, pool)), open = pool.filter(a => !b.has(a));
       if (open.reduce((t, a) => t + pwPower(g, a), 0) < o.life) continue;
       const set = []; let sum = 0; for (const a of open) { if (sum >= o.life) break; set.push(a); sum += pwPower(g, a); }
@@ -23420,13 +23422,21 @@ g.actSeq = (g.actSeq || 0) + 1;
       set.forEach(a => { a.attackTo = o.pid; }); pool = pool.filter(a => !set.includes(a));
       if (!quiet) ev.push({ type: 'note', text: `${set.map(a => a.card.name).join(', ')} attack${set.length === 1 ? 's' : ''} ${plName(g, o)} (${o.life} life): the blocks leave enough open to be lethal` });
     }
-    for (const o of others) {          // (2) a planeswalker the leftover attackers can kill
+    if (attackers.length >= 2) for (const o of others) {          // (2) a planeswalker the leftover attackers can kill
       if (!pool.length || !tableHasPw(o)) continue;
       const before = new Set(pool.filter(a => a.attackPw != null));
       podFocusSwap(g, o, () => pwAssign(g, pool, ev, true, o));
       const sent = pool.filter(a => a.attackPw != null && !before.has(a)); sent.forEach(a => { a.attackTo = o.pid; });
       pool = pool.filter(a => !sent.includes(a));
       if (sent.length && !quiet) ev.push({ type: 'note', text: `${sent.map(a => a.card.name).join(', ')} attack${sent.length === 1 ? 's' : ''} a planeswalker of ${plName(g, o)}` });
+    }
+    for (const o of others) {          // (3) R8-01: a battle protected by another opponent that the leftover attackers can defeat (btAssign, run as if that opponent were faced)
+      if (!pool.length || !btPool(g, o).length) continue;
+      const before = new Set(pool.filter(a => a.attackBt != null));
+      podFocusSwap(g, o, () => btAssign(g, pool, ev, true));
+      const sent = pool.filter(a => a.attackBt != null && !before.has(a)); sent.forEach(a => { a.attackTo = o.pid; });
+      pool = pool.filter(a => !sent.includes(a));
+      if (sent.length && !quiet) ev.push({ type: 'note', text: `${sent.map(a => a.card.name).join(', ')} attack${sent.length === 1 ? 's' : ''} a battle protected by ${plName(g, o)}` });
     }
   }
   // ---- R5-04b: a seated person in a pod chooses, for each attacker, the opponent (or one of their planeswalkers) it attacks. The default for every
@@ -23478,6 +23488,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     p.protector = o.pid != null ? o.pid : 1;
     if (ev) ev.push({ type: 'note', text: `${p.card.name} enters with ${p.defense} defense counters; ${plName(g, o)} protects it`, source: p });
   }
+  function btReprotect(x, p, ev) {
+    const os = otherPlayers(x).filter(o => !o.dead); if (!os.length) { p.protector = null; return; }
+    const o = oppChoose(x, os, p, { what: 'protector', why: `${p.card.name.split(' // ')[0]}: choose an opponent to protect it` });
+    p.protector = o.pid != null ? o.pid : 1; if (ev) ev.push({ type: 'note', text: `${p.card.name}: ${plName(x, o)} is now its protector (its controller changed)`, source: p });
+  }
   function btHolder(g, pid) { return pid == null ? g : [g].concat(otherPlayers(g)).find(x => (x.pid == null ? 0 : x.pid) === pid) || null; }
   function btOf(g, a) { if (a.attackBt == null) return null; const h = btHolder(g, a.attackBtPid); const b = h && h.battlefield.find(q => q.iid === a.attackBt && q.card.a.isBattle); return b ? { b, h } : null; }
   function btPool(g, d) { return [g].concat(otherPlayers(g)).reduce((l, x) => l.concat(x.battlefield.filter(q => q.card.a.isBattle && !q.phased && (q.defense || 0) > 0 && q.protector != null && q.protector === d.pid).map(q => ({ q, h: x }))), []); }
@@ -23514,7 +23529,12 @@ g.actSeq = (g.actSeq || 0) + 1;
     const inst = b.inst; ev.push({ type: 'note', text: `${b.card.name.split(' // ')[0]} is defeated: exiled, then cast transformed`, source: b });
     leavePerm(o, b, ev, 'exile'); flushLeaves(o, ev); if (!inst || !back) return;
     const at = o.exile.indexOf(inst); if (at >= 0) o.exile.splice(at, 1);
-    const np = enterWithTriggers(o, { iid: inst.iid, card: back }, {}, ev); if (np) { np.inst = inst; np.transformed = true; np.frontCard = inst.card; ev.push({ type: 'note', text: `${back.name} enters transformed (cast without paying its mana cost)`, source: np }); }
+    const bi = { iid: inst.iid, card: back, front: inst.card, freeCast: true, battleCast: true };          // R8-01: a real cast (cast triggers fire, it can be countered), no mana paid
+    ev.push({ type: 'note', text: `${back.name} is cast transformed without paying its mana cost`, source: null });
+    resolveSpell(o, bi, ev);
+    const np = o.battlefield.find(q => q.inst === bi);
+    if (np) { np.inst = inst; np.transformed = true; np.frontCard = inst.card; ev.push({ type: 'note', text: `${back.name} enters transformed`, source: np }); }
+    else for (const z of [o.graveyard, o.exile, o.hand]) { const at = z.indexOf(bi); if (at >= 0) { z[at] = inst; ev.push({ type: 'note', text: `${inst.card.name.split(' // ')[0]} stays ${z === o.graveyard ? 'in the graveyard' : 'where it went'} (its back face was not cast successfully)`, source: null }); } }          // countered: the card (not its back face) goes to the graveyard
   }
   function pwCombatHit(g, d, m, ev) {
     const w = m.pw; if (!d.battlefield.includes(w)) { m.n = 0; return; }
@@ -25098,11 +25118,12 @@ g.actSeq = (g.actSeq || 0) + 1;
       ev.push({ type: 'note', text: `${((tableHas(to, 'betrays') ? to.battlefield.find(q => q.card.a.betrays) : undefined) || { card: { name: 'Tergrid' } }).card.name}: ${inst.card.name} comes onto the other player's battlefield`, source: null }); }
   }
   // Thief of Sanity, Ixhel: one of the top cards of their library, castable for as long as it stays exiled (any mana)
-  function thiefLook(g, d, n, ev, src, keepRest) {
+  function thiefLook(g, d, n, ev, src, keepRest, ctr) {
     const top = d.library.splice(0, n); if (!top.length) return;
     let best = top.slice().sort((x, y) => ((y.card.a.isLand ? 1 : y.card.a.castMv || 0) - (x.card.a.isLand ? 1 : x.card.a.castMv || 0)))[0];
     if (g.ask && !g.dry && top.length > 1) { const pk = decide(g, { kind: 'search', options: top.slice(), def: best, f: { dest: 'exile', filters: ['card'] }, source: src || null }); if (pk && top.includes(pk)) best = pk; }          // a person looks at the top three and chooses the one to exile (NL-ST)
-    best.anyMana = true; best.foreign = true; best.temp = g.turn + 999; g.hand.push(best);
+    if (ctr) { best.exCtr = ctr; best.exBy = g; best.anyMana = true; best.foreign = d !== g; best.fOwner = d !== g ? d : null; g.exile.push(best); }          // R8-01: Cunning Rhetoric: a card in exile played under a.permits (spec.ctr), not a hand card
+    else { best.anyMana = true; best.foreign = true; best.temp = g.turn + 999; g.hand.push(best); }
     const rest = top.filter(i => i !== best); if (keepRest) d.library.unshift(...rest); else d.graveyard.push(...rest);
     ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}${best.card.name} exiled face down, castable for as long as it stays exiled${rest.length && !keepRest ? '; ' + rest.length + ' into their graveyard' : ''}`, source: src || null });
   }
