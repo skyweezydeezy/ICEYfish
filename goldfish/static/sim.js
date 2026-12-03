@@ -8886,6 +8886,7 @@
           for (const it of mine.reverse()) { it.seq = stackDepth(h); it.kind = it.kind || 'triggered'; it.controller = it.g; stack.push(it); lockAbility(it, ev); }          // pushed first: resolves last (APNAP)
           for (const it of rest.reverse()) { it.seq = stackDepth(h); it.kind = it.kind || 'triggered'; it.controller = it.g; stack.push(it); lockAbility(it, ev); }
         }
+        if (stack.length > base && h.opts.priority && !h.dry) r505Window(h, stack, base, ev);          // R5-05: the other players may answer an ability with targets (Emissary of Grudges, Wyll's Reversal, Radiant Performer)
         if (stack.length <= base) break;
         if (matchOver(h) || (h.match && h.match.winner != null)) { stack.length = base; break; }
         if (n > 600) {          // a loop that keeps triggering itself (Exquisite Blood + Sanguine Bond): the game is over for the other side
@@ -10337,6 +10338,7 @@
             if (lockRec) { const st = !t && isPod(g) ? faceSeat(g, n, source, f) : null; lockRec.map.set(f, t ? { t } : isPod(g) ? (st ? { face: true, seat: st } : { none: true }) : (hexOn(g.opp) || vosHexed(g.opp, g, source)) ? { none: true } : { face: true }); if (t) lockRec.taken.add(t); break; }          // POD-TARGET: the player is chosen as the spell is cast, like a creature
             if (t) { g._cv = { d: [g].concat(otherPlayers(g)).find(x => x.battlefield.includes(t)) || g.opp, t }; against(g, t, () => { if (f.exileDies) t.exileDies = turnSeq(g); burnHit(g, t, n, source, ev); }); break; }
             if (L && L.none && isPod(g)) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no player can be targeted: the spell does nothing`, source }); break; }
+            if (L && L.seat === g && !L.t && g.opp) { g._cv = { d: g, face: true }; r505Hit(g, g, n, ev, source); break; }          // R5-05: a redirected burn spell hits its own controller
             if (L && L.seat) { const o = L.seat; if (o.dead || o.protAll || hexOn(o) || vosHexed(o, g, source) || o.protFrom === g) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}that player is no longer a legal target: the spell does nothing`, source }); break; }          // CR 608.2b
               g._lastDealt = 0; g._cv = { d: o, face: true }; atSeat(g, o, () => damageOpp(g, n, ev, source)); if (f.gainDealt && g._lastDealt > 0) gainLife(g, g._lastDealt, ev, source); break; }
           }
@@ -11587,18 +11589,18 @@
         }
         case 'emissaryChoose': { if (!source) break; const os = otherPlayers(g); if (!os.length) break; const o = oppChoose(g, os, source); source.chosenPid = o ? o.pid : null; ev.push({ type: 'note', text: `${source.card.name}: an opponent is chosen in secret`, source }); break; }          // R4-07
         case 'wyllReversal': {          // R4-07: Wyll's Reversal: a d20 plus your greatest power: choose new targets; 15 or more also copies it (new targets for the copy)
-          const ps = r407Pending(g); if (!ps || !r407Locks(ps).length) { ev.push({ type: 'note', text: `${source ? source.card.name : "Wyll's Reversal"}: no spell with a target`, source }); break; }
+          const ps = r407Pending(g); if (!ps || !(r407Locks(ps).length || r505Faces(ps).length)) { ev.push({ type: 'note', text: `${source ? source.card.name : "Wyll's Reversal"}: no spell or ability with a target`, source }); break; }
           const roll = rollDice(g, 20, 1, ev, source, true), pw = Math.max(0, ...g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).map(q => powerOf(g, q))), tot = roll + pw;
           ev.push({ type: 'note', text: `Wyll's Reversal: rolled a d20: ${roll}, plus ${pw} power: ${tot}`, source });
           r407Retarget(g, ps, ev, source, true);
           if (tot >= 15) {
             ev.push({ type: 'note', text: `Wyll's Reversal: ${tot} is 15 or more, so ${ps.inst.card.name} is copied`, source });
-            const es = r407Locks(ps);
-            if (es.length === 1 && ps.lock.map.size === 1) {          // one target: the copy gets its own (new) target, a different one than the spell's, a foe's by preference; a person chooses
-              const [f, L] = es[0], cands = redirectCands(g, f, L.t), foes = cands.filter(q => holderOf(g, q) !== g).sort((x, y) => threat(holderOf(g, y), g, y) - threat(holderOf(g, x), g, x)); let nt = foes[0] || L.t;
-              if (g.ask && !g.dry && cands.length) nt = decide(g, { kind: 'target', what: 'redirect', options: [L.t].concat(cands), def: nt, source }) || nt;
+            const es = r407Locks(ps).concat(r505Faces(ps));
+            if (es.length === 1 && ps.lock.map.size === 1) {          // one target: the copy gets its own (new) target, a different one than the spell's, a foe's by preference; a person chooses (a player may be the target: R5-05)
+              const [f, L] = es[0], cur = L.t || null, curP = cur ? null : r505Face(ps, L), cands = r505Cands(ps, f, cur, curP), foes = cands.filter(q => (q.facePlayer ? q.facePlayer : holderOf(g, q)) !== g), pickFoe = r505Best(g, ps, foes.length ? foes : cands, true); let nt = pickFoe || cur || { facePlayer: curP };
+              if (g.ask && !g.dry && cands.length) nt = decide(g, { kind: 'target', what: 'redirect', options: [cur || { facePlayer: curP }].concat(cands), def: nt, source }) || nt;
               r407CopyAt(g, ps.inst, f, nt, ev);
-            } else copySpell(g, ps.inst, ev, 1);
+            } else if (!ps.inst.isAbility) copySpell(g, ps.inst, ev, 1);
           }
           break;
         }
@@ -11612,12 +11614,12 @@
           handOver(P, k, C); ev.push({ type: 'note', text: `Sudden Substitution: ${k.card.name} goes to its new controller; ${P === g ? 'you take' : 'a player takes'} control of ${ps.inst.card.name}`, source });
           r407Steal(P, ps, ev); break;
         }
-        case 'performerCopy': {          // R4-07: Radiant Performer: a copy of the spell for each other permanent it could target, each copy aimed at a different one
-          const ps = r407Pending(g), es = r407Locks(ps);
+        case 'performerCopy': {          // R4-07 / R5-05: Radiant Performer: a copy of the spell or ability for each other permanent or player it could target, each copy aimed at a different one
+          const ps = r407Pending(g), es = ps ? r407Locks(ps).concat(r505Faces(ps)) : [];
           if (!ps || !source) break;
-          if (es.length !== 1 || !es[0][1].t) { ev.push({ type: 'note', text: `${source.card.name}: no spell that targets only a single permanent`, source }); break; }
-          const [f, L] = es[0], cands = redirectCands(g, f, L.t); if (!cands.length) { ev.push({ type: 'note', text: `${source.card.name}: no other permanent it could target`, source }); break; }
-          ev.push({ type: 'note', text: `${source.card.name}: ${cands.length} cop${cands.length === 1 ? 'y' : 'ies'} of ${ps.inst.card.name}, one for each other permanent it could target`, source });
+          if (es.length !== 1 || ps.lock.map.size !== 1) { ev.push({ type: 'note', text: `${source.card.name}: no spell or ability that targets only a single permanent or player`, source }); break; }
+          const [f, L] = es[0], cur = L.t || null, cands = r505Cands(ps, f, cur, cur ? null : r505Face(ps, L)); if (!cands.length) { ev.push({ type: 'note', text: `${source.card.name}: nothing else it could target`, source }); break; }
+          ev.push({ type: 'note', text: `${source.card.name}: ${cands.length} cop${cands.length === 1 ? 'y' : 'ies'} of ${ps.inst.card.name}, one for each other permanent or player it could target`, source });
           for (const c of cands) { if (g.killTurn != null || matchOver(g)) break; r407CopyAt(g, ps.inst, f, c, ev); }
           break;
         }
@@ -24003,18 +24005,18 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (em.emissaryUsed) return 'activate only once';
     if (!ps) return 'only while a spell is on the stack';
     if (ps.caster === g || ps.caster !== r407Chosen(g, em)) return 'the spell is not controlled by the chosen player';
-    if (!r407Aimed(g, ps).length) return 'the spell does not target you or a permanent you control';
+    if (!r407Aimed(g, ps).length && !r505FaceAimed(g, ps).length) return 'the spell does not target you or a permanent you control';
     return null;
   }
-  function r407Retarget(g, ps, ev, source, may) {          // "choose new targets": each locked permanent target moves to the best other legal target (the caster's own side first); a person picks (and may leave a target)
+  function r407Retarget(g, ps, ev, source, may) {          // "choose new targets": each locked target (a permanent, or a player: R5-05) moves to the best other legal target (the caster's own side first); a person picks (and may leave a target)
     let n = 0;
-    for (const [f, L] of r407Locks(ps)) {
-      const cands = redirectCands(ps.caster, f, L.t); if (!cands.length) continue;
-      const mineSide = o => holderOf(ps.caster, o) === ps.caster, best = cands.slice().sort((x, y) => ((mineSide(y) ? 1 : 0) - (mineSide(x) ? 1 : 0)) || threat(holderOf(ps.caster, y), g, y) - threat(holderOf(ps.caster, x), g, x))[0];
-      let nt = best; if (g.ask && !g.dry) nt = decide(g, { kind: 'target', what: 'redirect', options: may ? [L.t].concat(cands) : cands, def: best, source }) || best;
-      if (!nt || nt === L.t) continue;
-      ps.lock.map.set(f, Object.assign({}, L, { t: nt, face: false })); n++;
-      ev.push({ type: 'note', text: `${source ? source.card.name : 'The spell'}: ${ps.inst.card.name} now targets ${nt.card.name}`, source });
+    for (const [f, L] of r407Locks(ps).concat(r505Faces(ps))) {
+      const cur = L.t || null, curP = cur ? null : r505Face(ps, L), cands = r505Cands(ps, f, cur, curP); if (!cands.length) continue;
+      const best = r505Best(g, ps, cands); let nt = best;
+      if (g.ask && !g.dry) nt = decide(g, { kind: 'target', what: 'redirect', options: may ? [cur || { facePlayer: curP }].concat(cands) : cands, def: best, source }) || best;
+      if (!nt || nt === cur || (nt.facePlayer && nt.facePlayer === curP)) continue;
+      ps.lock.map.set(f, nt.facePlayer ? Object.assign({}, L, { t: undefined, face: true, seat: nt.facePlayer }) : Object.assign({}, L, { t: nt, face: false, seat: undefined })); n++;
+      ev.push({ type: 'note', text: `${source ? source.card.name : 'The spell'}: ${ps.inst.card.name} now targets ${nt.facePlayer ? (nt.facePlayer === ps.caster ? 'its own controller' : 'a player') : nt.card.name}`, source });
     }
     return n;
   }
@@ -24034,31 +24036,81 @@ g.actSeq = (g.actSeq || 0) + 1;
     else if (a.isPermanent) { ps.stolenPerm = true; enterWithTriggers(P, inst, {}, ev); }
   }
   function r407CopyAt(g, inst, f, t, ev) {          // Radiant Performer: one copy of the spell aimed at t
-    ev.push({ type: 'note', text: `A copy of ${inst.card.name} targets ${t.card.name}` });
-    if (/\bInstant\b/.test(inst.card.type_line || '') && !g.dry) for (const q of (tableHas(g, 'tc2KalamaxC') ? g.battlefield.filter(x => x.card.a.tc2KalamaxC) : NONE)) addCounters(g, q, '+1/+1', 1, ev, q);
-    fireCastTriggers(g, inst, ev, true);
-    const was = LOCKS.get(g); LOCKS.set(g, { map: new Map([[f, { t }]]), taken: new Set() });
+    ev.push({ type: 'note', text: `A copy of ${inst.card.name} targets ${t.facePlayer ? 'a player' : t.card.name}` });
+    if (/\bInstant\b/.test(inst.card.type_line || '') && !g.dry && !inst.isAbility) for (const q of (tableHas(g, 'tc2KalamaxC') ? g.battlefield.filter(x => x.card.a.tc2KalamaxC) : NONE)) addCounters(g, q, '+1/+1', 1, ev, q);
+    if (!inst.isAbility) fireCastTriggers(g, inst, ev, true);          // R5-05: a copy of an ability is not cast
+    const was = LOCKS.get(g); LOCKS.set(g, { map: new Map([[f, t.facePlayer ? { face: true, seat: t.facePlayer } : { t }]]), taken: new Set() });
     try { applyEffects(g, [f], null, ev, null); } finally { if (was) LOCKS.set(g, was); else LOCKS.delete(g); }
   }
   function r407Pick(g, d, inst, ps) {          // the autopilot's answer (and a seated person's default) from the change-target cards: { em } an Emissary to reveal, or { c } a card to cast
     if (d.dead || g.dry) return null;
     const aimed = r407Aimed(d, ps), rcs = responseCards(d, null), a = inst.card.a;
     const em = d.battlefield.find(q => q.card.a.emissary && !r407EmissaryWhy(d, q));
-    if (em && aimed.some(([f, L]) => threat(d, g, L.t) >= 3 && redirectCands(ps.caster, f, L.t).some(q => holderOf(ps.caster, q) === ps.caster))) return { em };          // free: aimed at something of mine that matters, and a thing of theirs to take it
+    if (em && r505Aim(d, ps).some(([f, L]) => r505Worth(d, g, ps, f, L, true))) return { em };          // free: aimed at something of mine that matters, and a thing of theirs to take it
     const wy = rcs.find(x => x.card.a.wyll);
-    if (wy && aimed.some(([f, L]) => threat(d, g, L.t) >= 3 && redirectCands(ps.caster, f, L.t).some(q => holderOf(ps.caster, q) === ps.caster))) return { c: wy };
+    if (wy && r505Aim(d, ps).some(([f, L]) => r505Worth(d, g, ps, f, L, false))) return { c: wy };
     const ss = rcs.find(x => x.card.a.spellFx.some(f => f.type === 'suddenSub'));
-    if (ss && !a.isCreature && ps.caster !== d && r407Fodder(d, ps, d.battlefield.filter(q => isCreaturePerm(q) && !q.phased))) {
+    if (ss && !ps.ability && !a.isCreature && ps.caster !== d && r407Fodder(d, ps, d.battlefield.filter(q => isCreaturePerm(q) && !q.phased))) {
       const fod = r407Fodder(d, ps, d.battlefield.filter(q => isCreaturePerm(q) && !q.phased)), hurts = aimed.some(([, L]) => threat(d, g, L.t) >= 3), worth = hurts || (a.isInstantSorcery ? copyWorth(d, g, inst) : (a.isPlaneswalker || a.castMv >= 4));
       if (worth && creatureValue(d, fod) < 3) return { c: ss };
     }
     const pf = rcs.find(x => x.card.a.performer);
     const es = r407Locks(ps);
+    if (pf && !es.length && r505Faces(ps).length === 1 && ps.lock.map.size === 1 && r505Face(ps, r505Faces(ps)[0][1]) === d && r505Faces(ps)[0][0].n >= 3) return { c: pf };          // R5-05: a burn spell or ability aimed at my face: copies for every other legal target
     if (pf && es.length === 1 && es[0][1].t && !(ps.lock.map.size > 1) && /^(removal|burnCreature)$|^damage$/.test(es[0][0].type)) {          // copies for every other permanent it could hit: only when that costs them more than me
       const cs = redirectCands(d, es[0][0], es[0][1].t), net = cs.reduce((n, q) => { const h = holderOf(d, q); return n + (h === d ? -1 : 1) * threat(h, h === d ? g : d, q); }, 0);
       if (net >= 4 && holderOf(d, es[0][1].t) === d) return { c: pf };
     }
     return null;
+  }
+  // ---------- R5-05: the stack, second pass: abilities with targets, a player as a target, a countered disturbed spell ----------
+  // An activated or triggered ability with targets is on the table's stack (settle) with its locked targets (it.lock); the player who answers it may reveal Emissary of Grudges or cast Wyll's Reversal / Radiant Performer
+  // on it, exactly as on a spell: the ability stands in as a pseudo spell (ps.ability, inst.isAbility) so the R4-07 helpers work unchanged. A player's face is a lock too ({ face: true, seat }): it can be re-aimed and copied.
+  const R505_SEEN = new WeakSet();
+  const r505Face = (ps, L) => L && L.face && !L.t ? (L.seat || (ps.caster.opp && !isPod(ps.caster) ? ps.caster.opp : null)) : null;          // the player a locked face aims at
+  const r505Faces = ps => ps && ps.lock ? [...ps.lock.map.entries()].filter(([f, e]) => e && e.face && !e.t && f.type === 'damage' && f.any && r505Face(ps, e)) : [];
+  const r505FaceAimed = (g, ps) => r505Faces(ps).filter(([, e]) => r505Face(ps, e) === g);
+  const r505Aim = (g, ps) => r407Aimed(g, ps).concat(r505FaceAimed(g, ps));
+  const r505PlayerOk = (ps, P) => !P.dead && !P.protAll && !hexOn(P) && !vosHexed(P, ps.caster, null) && P.protFrom !== ps.caster;
+  function r505Cands(ps, f, cur, curP) {          // the other legal targets: permanents (redirectCands) and, for "any target" damage, every player
+    const out = redirectCands(ps.caster, f, cur).slice();
+    if (f.type === 'damage' && f.any) for (const P of (isPod(ps.caster) ? ps.caster.match.players : [ps.caster, ps.caster.opp]).filter(Boolean)) if (P !== curP && r505PlayerOk(ps, P)) out.push({ facePlayer: P });
+    return out;
+  }
+  function r505Best(g, ps, cands, copy) {          // the autopilot's pick: the caster's own side first (a permanent by threat; for a copy a foe's), a player last (the caster itself, hurting them most)
+    const C = ps.caster, perms = cands.filter(q => !q.facePlayer && (copy || holderOf(C, q) !== g)), players = cands.filter(q => q.facePlayer && (copy || q.facePlayer !== g));          // a new target is never the answering player's own
+    const sideOf = o => holderOf(C, o) === C, th = o => threat(holderOf(C, o), g, o);
+    if (perms.length) return perms.slice().sort((x, y) => ((copy ? (sideOf(x) ? 1 : 0) - (sideOf(y) ? 1 : 0) : (sideOf(y) ? 1 : 0) - (sideOf(x) ? 1 : 0))) || th(y) - th(x))[0];
+    return players.slice().sort((x, y) => (copy ? (x.facePlayer === C ? 1 : 0) - (y.facePlayer === C ? 1 : 0) : (y.facePlayer === C ? 1 : 0) - (x.facePlayer === C ? 1 : 0)) || x.facePlayer.life - y.facePlayer.life)[0] || null;
+  }
+  function r505Worth(d, g, ps, f, L, free) {          // is this locked target worth a change (Emissary is free, Wyll's Reversal costs a card)
+    if (L.t) return threat(d, g, L.t) >= 3 && redirectCands(ps.caster, f, L.t).some(q => holderOf(ps.caster, q) === ps.caster);
+    const n = f.n || 0; return (free ? n >= 3 : n >= Math.max(3, d.life / 2)) && r505Cands(ps, f, null, d).some(q => q.facePlayer === ps.caster || (!q.facePlayer && holderOf(ps.caster, q) === ps.caster));
+  }
+  function r505DisturbExile(g, inst, ev) {          // "If ~ would be put into a graveyard from anywhere, exile it instead": a countered disturbed spell
+    const i = g.graveyard.indexOf(inst); if (i < 0) return;
+    g.graveyard.splice(i, 1); g.exile.push(inst.front ? { iid: inst.iid, card: inst.front } : inst); ev.push({ type: 'note', text: `${inst.card.name} is exiled instead of going to the graveyard`, source: null });
+  }
+  function r505Hit(g, o, n, ev, source) {          // noncombat damage to player o when o is the caster itself (a redirected burn spell): the other seat deals it, as atSeat does for any other player
+    const q = isPod(g) ? otherPlayers(g).find(x => !x.dead) : g.opp; if (!q) return;
+    g._lastDealt = 0; atSeat(q, g, () => damageOpp(q, n, ev, source));
+  }
+  const r505Care = d => d.battlefield.some(q => q.card.a.emissary && !q.phased) || d.hand.some(c => c.card.a.wyll || c.card.a.performer);
+  function r505Window(h, stack, base, ev) {          // each ability with locked targets that just went on the stack: the other players may answer it (once)
+    if (h.dry || !h.opts.priority) return;
+    for (let k = stack.length - 1; k >= base; k--) {
+      const it = stack[k]; if (!it.lock || R505_SEEN.has(it)) continue; R505_SEEN.add(it);
+      const g = it.g, res = (isPod(g) ? g.match.players.filter(x => x !== g && !x.dead) : (g.opp ? [g.opp] : [])).filter(r505Care); if (!res.length || !it.source) continue;
+      const abil = { iid: -1, card: it.source.card, isAbility: true }; PENDING.set(abil, it.lock);
+      const ps = { inst: abil, caster: g, responder: null, lock: it.lock, gone: false, ability: true }, all = [g].concat(otherPlayers(g)), was = all.map(x => x.pendingSpell);
+      for (const x of all) x.pendingSpell = ps;
+      const st = h.settling; h.settling = false;          // the answer (and what it triggers) resolves before the ability does: a settle inside this one
+      try { for (const d of res) { const r4 = r407Pick(g, d, abil, ps); if (!r4) continue;
+        if (d.ask) personAnswer(g, d, abil, ev, [], r4.em || r4.c);
+        else if (r4.em) { if (emissaryUse(d, r4.em, ev)) touch(d); } else respondWith(d, r4.c, ev, abil); }
+        if ([g].concat(otherPlayers(g)).some(x => x.trigQ && x.trigQ.length)) settle(h, ev);
+      } finally { h.settling = st; all.forEach((x, i) => { if (was[i]) x.pendingSpell = was[i]; else delete x.pendingSpell; }); PENDING.delete(abil); }
+    }
   }
   // Boromir, Warden of the Tower: a spell another player casts without spending any mana is countered (a free cast, a pitch cost, a {0} spell)
   function boromirHolder(g, inst) {
@@ -24118,7 +24170,12 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // ...and its answer to a targeted effect (regenerate, protect, sacrifice-to-save: protectOne), called from `answered`
   const autoRespondTarget = (g, d, t, kind, ev, source) => protectOne(g, d, t, kind, ev, source);
-  function tryCounter(g, inst, ev, by) {
+  function tryCounter(g, inst, ev, by) {          // R5-05: a countered disturbed spell is exiled (its back face says so), not put into the graveyard
+    const r = tryCounter1(g, inst, ev, by);
+    if (r && inst.disturbed && !g.dry) r505DisturbExile(g, inst, ev);
+    return r;
+  }
+  function tryCounter1(g, inst, ev, by) {
     const d = by || g.opp;
     if (inst.card.a.splitSecondSpell || inst.chaosSplit) return false;          // split second: nothing can be cast or activated in response
     if (inst.card.a.isInstantSorcery && !inst.isCopy && bfInfo(g).splitSecond) return false;          // Samut, Tyrant of Naktamun: the caster's instants and sorceries have split second (NL-ST)
