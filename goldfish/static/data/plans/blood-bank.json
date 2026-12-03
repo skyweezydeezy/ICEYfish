@@ -1,0 +1,18 @@
+{
+ "deck": "blood-bank",
+ "guide": "docs/guides/blood-bank.md",
+ "guideModified": "2026-11-28T11:24:15.938Z",
+ "policy": { "comboChase": "eager" },
+ "mulligan": {
+  "need": [ { "any": ["Viscera Seer", "Vampire of the Dire Moon", "Master of Dark Rites", "Indulgent Aristocrat", "Bloodghast", "Sol Ring", "Arcane Signet", "Orzhov Signet", "Talisman of Hierarchy", "Talisman of Indulgence", "Talisman of Conviction"], "min": 1, "why": "Turns 1-3: cheap Vampires plus rocks. Each cast is a token." } ]
+ },
+ "rules": [
+  { "do": "prefer", "cards": ["Viscera Seer", "Vampire of the Dire Moon", "Master of Dark Rites", "Indulgent Aristocrat", "Bloodghast"], "turns": [1, 3], "bonus": 40, "why": "Turns 1-3: cheap Vampires. Each cast is a token." },
+  { "do": "prefer", "cards": ["Skullclamp", "Necropotence", "Black Market Connections"], "turns": [3, 5], "bonus": 60, "why": "Turns 3-5: turn on a draw engine." },
+  { "do": "prefer", "cards": ["Vito, Thorn of the Dusk Rose", "Marauding Blight-Priest", "Cliffhaven Vampire", "Sanguine Bond", "Enduring Tenacity"], "bonus": 80, "why": "Lead with the payoff, not the hub. The payoffs cost 3-4 and drain on their own." },
+  { "do": "hold", "cards": ["Exquisite Blood", "Bloodthirsty Conqueror"], "until": { "anyInPlay": ["Vito, Thorn of the Dusk Rose", "Marauding Blight-Priest", "Cliffhaven Vampire", "Sanguine Bond", "Enduring Tenacity", "Aetherflux Reservoir"] }, "why": "A resolved hub ends the game the same turn: it waits for a payoff on the table." },
+  { "do": "hold", "commander": true, "until": { "any": [ { "attackReady": 6 }, { "wipeSeen": true } ] }, "why": "Hold Edgar until an attack matters or a board wipe has passed. His eminence works from the command zone." },
+  { "do": "tutor", "order": ["Exquisite Blood", "Bloodthirsty Conqueror"], "when": { "anyInPlay": ["Vito, Thorn of the Dusk Rose", "Marauding Blight-Priest", "Cliffhaven Vampire", "Sanguine Bond", "Enduring Tenacity"] }, "why": "Tutor or draw into the missing hub and close with the loop." },
+  { "do": "tutor", "order": ["Vito, Thorn of the Dusk Rose", "Sanguine Bond", "Marauding Blight-Priest", "Cliffhaven Vampire"], "when": { "notInPlay": ["Vito, Thorn of the Dusk Rose", "Sanguine Bond", "Marauding Blight-Priest", "Cliffhaven Vampire", "Enduring Tenacity"] }, "why": "No payoff yet: fetch one first (they are cheap and do work alone)." }
+ ]
+}

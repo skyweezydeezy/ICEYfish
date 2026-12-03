@@ -1,0 +1,146 @@
+{
+ "deck": "captains-lockdown",
+ "guide": "docs/guides/captains-lockdown.md",
+ "guideModified": "2026-11-19T10:59:45.363Z",
+ "policy": {
+  "commanderTiming": "afterRamp"
+ },
+ "mulligan": {
+  "keep": [
+   {
+    "cards": [
+     "Birds of Paradise",
+     "Chrome Mox",
+     "Mox Amber",
+     "Mox Diamond",
+     "Mox Opal",
+     "Lotus Petal",
+     "Mana Vault",
+     "Sol Ring",
+     "Rhystic Study",
+     "Mystic Remora",
+     "Esper Sentinel",
+     "Demonic Tutor",
+     "Vampiric Tutor",
+     "Enlightened Tutor"
+    ],
+    "min": 2,
+    "lands": [
+     1,
+     1
+    ],
+    "why": "Keep 2 lands, or a land plus a Mox, a dork, and a draw engine or tutor."
+   }
+  ]
+ },
+ "rules": [
+  {
+   "do": "prefer",
+   "cards": [
+    "Birds of Paradise",
+    "Chrome Mox",
+    "Mox Amber",
+    "Mox Diamond",
+    "Mox Opal",
+    "Lotus Petal",
+    "Mana Vault",
+    "Sol Ring"
+   ],
+   "turns": [
+    1,
+    2
+   ],
+   "bonus": 60,
+   "why": "Turns 1-2: dork or Mox."
+  },
+  {
+   "do": "prefer",
+   "cards": [
+    "Mystic Remora",
+    "Esper Sentinel",
+    "Rhystic Study"
+   ],
+   "turns": [
+    1,
+    3
+   ],
+   "bonus": 50,
+   "why": "Turns 1-2: Mystic Remora / Esper Sentinel / Rhystic Study."
+  },
+  {
+   "do": "prefer",
+   "cards": [
+    "Thrasios, Triton Hero",
+    "Tymna the Weaver",
+    "Kinnan, Bonder Prodigy"
+   ],
+   "turns": [
+    1,
+    3
+   ],
+   "bonus": 60,
+   "why": "Cast a cheap legend to start Sisay's count."
+  },
+  {
+   "do": "prefer",
+   "commander": true,
+   "turns": [
+    3,
+    99
+   ],
+   "bonus": 120,
+   "why": "Turn 3: Sisay."
+  },
+  {
+   "do": "hold",
+   "cards": [
+    "Stasis",
+    "Winter Orb",
+    "Static Orb"
+   ],
+   "turns": [
+    1,
+    6
+   ],
+   "until": {
+    "anyInPlay": [
+     "Derevi, Empyrial Tactician",
+     "Urza, Lord High Artificer",
+     "Mox Amber",
+     "Mox Diamond",
+     "Mox Opal",
+     "Chrome Mox",
+     "Lotus Petal",
+     "Mana Vault",
+     "Sol Ring"
+    ]
+   },
+   "why": "Stasis, Winter Orb and Static Orb are broken by Derevi, Urza and your Moxen: they wait for one of them."
+  },
+  {
+   "do": "hold",
+   "cards": [
+    "Armageddon",
+    "Ravages of War",
+    "Cataclysm"
+   ],
+   "until": {
+    "turn": [
+     7,
+     null
+    ],
+    "hasOpp": true,
+    "anyInPlay": [
+     "Birds of Paradise",
+     "Chrome Mox",
+     "Mox Amber",
+     "Mox Diamond",
+     "Mox Opal",
+     "Mana Vault",
+     "Sol Ring"
+    ]
+   },
+   "why": "Late game: land Armageddon or Ravages of War with dorks and rocks in play."
+  }
+ ]
+}

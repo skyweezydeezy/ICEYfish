@@ -5878,7 +5878,8 @@
       g.hand = [];
       draw(g, 7);
       const toBottom = Math.max(0, attempt - (o.freeMulligan && attempt >= 1 ? 1 : 0));
-      if (keepable(g.hand, o) || comboKeep(g, o) || 7 - toBottom <= o.minHandSize || attempt >= 6) {
+      const pk = planKeep(g, g.hand);
+      if (pk === false ? (7 - toBottom <= o.minHandSize || attempt >= 6) : (pk || keepable(g.hand, o) || comboKeep(g, o)) || 7 - toBottom <= o.minHandSize || attempt >= 6) {
         if (toBottom) {
           const b = chooseBottom(g.hand, toBottom, o, g);
           b.forEach(c => { g.hand.splice(g.hand.indexOf(c), 1); g.library.push(c); });
@@ -11728,6 +11729,7 @@
         }
         case 'pumpBig': g.battlefield.forEach(q => { if (isCreaturePerm(q) && powerOf(g, q) >= 4) { q.eotP = (q.eotP || 0) + 1; q.eotT = (q.eotT || 0) + 1; grantKw(g, q, ['trample']); } }); break;          // Goreclaw
         case 'wrath': {
+          g.wipes = (g.wipes || 0) + 1;          // a plan's wipeSeen: a sweeper has resolved on this table
           if (f.powerGtTarget) {          // FAM-1 Fell the Mighty: "greater than target creature's power": the target is chosen first (the autopilot takes the one that costs them most and you least), then the sweep runs with that power as its floor
             const all = [g].concat(otherPlayers(g)).flatMap(x => x.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (x === g || targetable(x, q))));
             if (!all.length) break;
@@ -16577,7 +16579,7 @@
     const tf = pol(g, 'tutorFocus');
     if (tf === 'mana' && !a.comboRole && (a.produce || a.rampLands || a.statics.reducers.length) && ctx.mana < 7) s += 160;          // ramp first, payoffs later
     else if (tf === 'payoff' && !a.isLand && !a.produce && !a.rampLands) s += a.castMv * 12 + (a.isCreature ? Math.max(0, a.power) * 6 : 0);   // the biggest threat you can reach
-    return s;
+    return s + planTutor(g, inst);
   }
   function tutorContext(g) {
     const roles = new Set(), names = new Set();
@@ -17494,7 +17496,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const rMana = bfInfo(g).restrictMana, kinds = rMana ? new Map() : null;
     for (const c of cands) {
       if (KOPALA) g._kopalaRes = c;          // CT60: while this spell is weighed, a Merfolk under Kopala is a target only if the spell AND the {2} can be paid
-      if (holdForCombo(g, c)) continue;
+      if (holdForCombo(g, c) || planHold(g, c)) continue;
       if (castBlocked(g, c)) continue;          // not castable now
       const units = rMana ? unitsForKind(g, c, kinds) : units0;          // Cavern of Souls, Eldrazi Temple: the mana this spell could use
       if (!lockWorth(g, c)) continue;
@@ -17517,7 +17519,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (c.card.a.firestorm && !g.hand.some(h => h !== c)) continue;
       if (c.card.a.cloneYardCreature && !sleeperPool(g, c).length) continue;          // Activated Sleeper: nothing to copy, nothing worth casting
       if (c.card.a.discardCost && g.hand.filter(h => h !== c).length < (c.card.a.discardCost === true ? 1 : c.card.a.discardCost)) continue;
-      const s = spellScore(g, c);
+      const s0 = spellScore(g, c), s = s0 < 0 ? s0 : s0 + planBonus(g, c);
       if (s > bestScore) { bestScore = s; best = c; }
     }
     // a modal double-faced creature (Jennifer Walters // The Sensational She-Hulk) can be cast as its back face when that is the best use of the mana
@@ -20040,7 +20042,107 @@ g.actSeq = (g.actSeq || 0) + 1;
     const tr = (f.keywords || []).includes('trample');
     return att.reduce((t, p) => t + Math.max(0, powerOf(g, p) + (+f.p || 0)), 0) >= oppLifeLeft(g) && (tr || !g.opp || att.length > g.opp.battlefield.filter(isCreaturePerm).length);
   }
-  function pol(g, key) { const p = g.opts && g.opts.policy; return p && p[key] != null ? p[key] : DEFAULT_POLICY[key]; }
+  // A deck's guide plan (docs/guides/README.md) rides in the seat's policy as policy.plan: its "policy" block sets the Policy-lab knobs for the deck (a value the person saved, or
+  // the lab is trying, wins); its "mulligan", "rules" (hold / prefer / tutor) are read by planHold, planBonus, planTutor and planKeep below. No plan: every one of them is a no-op.
+  function pol(g, key) {
+    const p = g.opts && g.opts.policy;
+    if (p && p[key] != null) return p[key];
+    const pp = p && p.plan && p.plan.policy;
+    return pp && pp[key] != null ? pp[key] : DEFAULT_POLICY[key];
+  }
+  const planNorm = n => String(n).toLowerCase(), planFront = n => planNorm(String(n).split(' // ')[0]);
+  const planCache = new WeakMap();
+  function planIndex(p) {          // rules by card name, built once per plan object
+    let ix = planCache.get(p); if (ix) return ix;
+    ix = { hold: new Map(), prefer: new Map(), tutor: [], cmdr: { hold: [], prefer: [] } };
+    for (const r of p.rules || []) {
+      if (!r || !(r.do === 'hold' || r.do === 'prefer' || r.do === 'tutor')) continue;
+      if (r.do === 'tutor') { ix.tutor.push(r); continue; }
+      for (const n of r.cards || []) { const m = ix[r.do], k = planNorm(n); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+      if (r.commander) ix.cmdr[r.do].push(r);
+    }
+    planCache.set(p, ix); return ix;
+  }
+  function planOf(g) { const p = g.opts && g.opts.policy && g.opts.policy.plan; return p && p.rules || p && p.mulligan ? p : null; }
+  const planNamed = (list, names) => !names || names.every(n => list.some(x => planNorm(x.card.name) === planNorm(n) || planFront(x.card.name) === planNorm(n)));
+  const planAny = (list, names) => names.some(n => list.some(x => planNorm(x.card.name) === planNorm(n) || planFront(x.card.name) === planNorm(n)));
+  // a condition (all of its keys must hold): turn [lo, hi], inPlay / inHand / inYard [names, all], notInPlay / notInHand [names, none], anyInPlay / anyInHand [names, one],
+  // wipeSeen, attackReady n (power of creatures that can attack now), oppCreatures n, hasOpp, life [lo, hi], lands n, mana n, comboReady, not {cond}, any [conds]
+  function planCond(g, w) {
+    if (!w) return true;
+    if (w.turn && (g.turn < (w.turn[0] == null ? -Infinity : w.turn[0]) || g.turn > (w.turn[1] == null ? Infinity : w.turn[1]))) return false;
+    if (w.inPlay && !planNamed(g.battlefield, w.inPlay)) return false;
+    if (w.inHand && !planNamed(g.hand, w.inHand)) return false;
+    if (w.inYard && !planNamed(g.graveyard, w.inYard)) return false;
+    if (w.notInPlay && planAny(g.battlefield, w.notInPlay)) return false;
+    if (w.notInHand && planAny(g.hand, w.notInHand)) return false;
+    if (w.anyInPlay && !planAny(g.battlefield, w.anyInPlay)) return false;
+    if (w.anyInHand && !planAny(g.hand, w.anyInHand)) return false;
+    if (w.wipeSeen != null && (!!(g.wipes || otherPlayers(g).some(o => o.wipes)) !== w.wipeSeen)) return false;
+    if (w.attackReady != null && g.battlefield.filter(p => isCreaturePerm(p) && !p.tapped && (!p.sick || hasKw(g, p, 'haste'))).reduce((t, p) => t + Math.max(0, powerOf(g, p)), 0) < w.attackReady) return false;
+    if (w.oppCreatures != null && otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(isCreaturePerm).length, 0) < w.oppCreatures) return false;
+    if (w.hasOpp != null && !!g.opp !== w.hasOpp) return false;
+    if (w.life && (g.life < (w.life[0] == null ? -Infinity : w.life[0]) || g.life > (w.life[1] == null ? Infinity : w.life[1]))) return false;
+    if (w.lands != null && g.battlefield.filter(q => q.asLand).length < w.lands) return false;
+    if (w.mana != null && allUnits(g).length < w.mana) return false;
+    if (w.comboReady != null && (comboPiecesIn(g, g.hand.concat(g.battlefield, g.command)).size >= 2) !== w.comboReady) return false;
+    if (w.not && planCond(g, w.not)) return false;
+    if (w.any && !w.any.some(x => planCond(g, x))) return false;
+    return true;
+  }
+  const planRules = (ix, kind, c) => { const k = ix[kind], a = (k.get(planNorm(c.card.name)) || []).concat(planFront(c.card.name) !== planNorm(c.card.name) ? k.get(planFront(c.card.name)) || [] : []); return c.card.commander && ix.cmdr[kind].length ? a.concat(ix.cmdr[kind]) : a; };
+  // hold: the card is not cast while the rule's "while" holds (default: always) and its "until" does not (default: never); "turns" [lo, hi] limits the rule to those turns
+  function planHold(g, c) {
+    const p = planOf(g); if (!p) return false;
+    for (const r of planRules(planIndex(p), 'hold', c)) if (planCond(g, { turn: r.turns }) && planCond(g, r.while) && !(r.until && planCond(g, r.until))) return true;
+    return false;
+  }
+  // prefer: a bonus (default +40, negative puts the card behind the rest) added to the card's cast score while its turns window and "when" hold
+  function planBonus(g, c) {
+    const p = planOf(g); if (!p) return 0;
+    let s = 0;
+    for (const r of planRules(planIndex(p), 'prefer', c)) if (planCond(g, { turn: r.turns }) && planCond(g, r.when)) s += r.bonus == null ? 40 : +r.bonus;
+    return s;
+  }
+  // tutor: "order" lists the cards a search looks for first-to-last (each gets 400 minus 10 per place) while "when" holds and the card is not already in hand or on the table
+  function planTutor(g, inst) {
+    const p = planOf(g); if (!p) return 0;
+    let s = 0; const nm = inst.card.name;
+    for (const r of planIndex(p).tutor) {
+      const i = (r.order || []).findIndex(n => planNorm(n) === planNorm(nm) || planNorm(n) === planFront(nm));
+      if (i >= 0 && planCond(g, { turn: r.turns }) && planCond(g, r.when) && !planAny(g.hand.concat(g.battlefield), [nm])) s = Math.max(s, 400 - i * 10);
+    }
+    return s;
+  }
+  // Checks a plan against its deck's card names (an array of names): every card a directive names must be in the deck, every directive and condition key known, every policy knob real.
+  // Returns the list of problems ([] = fine). Used by tests/engine/guide-plans.test.js and tools/check-plans.js, never during play.
+  const PLAN_COND = new Set(['turn', 'inPlay', 'inHand', 'inYard', 'notInPlay', 'notInHand', 'anyInPlay', 'anyInHand', 'wipeSeen', 'attackReady', 'oppCreatures', 'hasOpp', 'life', 'lands', 'mana', 'comboReady', 'not', 'any']);
+  function validatePlan(plan, names) {
+    const errs = [], have = new Set(); for (const n of names) { have.add(planNorm(n)); have.add(planFront(n)); }
+    const card = (n, where) => { if (!have.has(planNorm(n)) && !have.has(planFront(n))) errs.push(`${where}: "${n}" is not in the deck`); };
+    const cond = (w, where) => { if (!w) return; for (const k of Object.keys(w)) { if (!PLAN_COND.has(k)) { errs.push(`${where}: unknown condition "${k}"`); continue; } if (/^(inPlay|inHand|inYard|notInPlay|notInHand|anyInPlay|anyInHand)$/.test(k)) w[k].forEach(n => card(n, where + '.' + k)); if (k === 'not') cond(w.not, where + '.not'); if (k === 'any') w.any.forEach((x, i) => cond(x, where + '.any[' + i + ']')); } };
+    if (!plan || typeof plan !== 'object') return ['plan is not an object'];
+    for (const k of Object.keys(plan.policy || {})) if (!(k in DEFAULT_POLICY)) errs.push(`policy: unknown knob "${k}"`);
+    (plan.rules || []).forEach((r, i) => {
+      const at = `rules[${i}]`;
+      if (!r || !['hold', 'prefer', 'tutor'].includes(r.do)) { errs.push(`${at}: unknown directive "${r && r.do}"`); return; }
+      (r.do === 'tutor' ? r.order : r.cards || []).forEach(n => card(n, at));
+      if (r.do !== 'tutor' && !(r.cards && r.cards.length) && !r.commander) errs.push(`${at}: names no card`);
+      cond(r.until, at + '.until'); cond(r.while, at + '.while'); cond(r.when, at + '.when');
+    });
+    const m = plan.mulligan || {};
+    (m.need || []).forEach((r, i) => (r.any || r.cards || []).forEach(n => card(n, `mulligan.need[${i}]`)));
+    (m.keep || []).forEach((r, i) => (r.cards || []).forEach(n => card(n, `mulligan.keep[${i}]`)));
+    return errs;
+  }
+  // mulligan: "keep" [{cards, min, lands [lo, hi]}] also keeps a hand with at least min of those cards (and lands in range); "need" [{any: [names], min}] sends a hand without them back
+  function planKeep(g, hand) {
+    const p = planOf(g), m = p && p.mulligan; if (!m) return null;
+    const has = (names, min) => hand.filter(x => planAny([x], names)).length >= (min == null ? 1 : min), lands = landCount(hand);
+    for (const r of m.need || []) if (!has(r.any || r.cards || [], r.min)) return false;
+    for (const r of m.keep || []) if (has(r.cards || [], r.min) && (!r.lands || (lands >= r.lands[0] && lands <= r.lands[1]))) return true;
+    return null;
+  }
   // a held fetch land: crack it when mana is needed, after a library-reordering effect (Brainstorm, Sylvan Library: the shuffle sends the put-back cards away) or at the end of the turn
   function heldFetches(g) { return (tableHas(g, 'fetchSpec') ? g.battlefield.filter(p => p.heldFetch && p.card.a.fetchSpec) : []); }
   function crackHeld(g, ev, max) {
@@ -24846,6 +24948,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function hyperAtLeast(N, K, n, k) { let p = 0; for (let i = k; i <= Math.min(n, K); i++) p += hyperPmf(N, K, n, i); return Math.min(1, p); }
 
   const api = {
+    validatePlan, plan: { hold: planHold, bonus: planBonus, tutor: planTutor, keep: planKeep, cond: planCond, pol },          // guide plans: problems of a plan against its deck's card names; the directive readers (tests/engine/guide-plans.test.js)
     lifeLostNow, lifeLostGame, oppsWhoLost, chooseAmount,          // T-145 CT35: shared life-loss and "any amount" helpers
     DUNGEONS, ventureDungeon, parseEffects, analyze, attackedBy, attackedYouLast, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
     traceCoverage: on => { TRACING = !!on; }, controlNext, restartTaken, doRestart, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,

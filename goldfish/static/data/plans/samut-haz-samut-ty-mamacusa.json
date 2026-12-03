@@ -1,0 +1,137 @@
+{
+ "deck": "samut-haz-samut-ty-mamacusa",
+ "guide": "docs/guides/samut-haz-samut-ty-mamacusa.md",
+ "guideModified": "2026-11-29T01:15:37.286Z",
+ "policy": {
+  "comboChase": "eager",
+  "holdCounters": "yes"
+ },
+ "mulligan": {
+  "need": [
+   {
+    "any": [
+     "Sol Ring",
+     "Mana Vault",
+     "Chrome Mox",
+     "Lotus Petal",
+     "Simian Spirit Guide",
+     "Arcane Signet",
+     "Talisman of Creativity",
+     "Birds of Paradise",
+     "Llanowar Elves",
+     "Elvish Mystic"
+    ],
+    "min": 1,
+    "why": "Mulligan for fast mana ..."
+   },
+   {
+    "any": [
+     "Worldly Tutor",
+     "Imperial Recruiter",
+     "Survival of the Fittest",
+     "Chord of Calling",
+     "Finale of Devastation",
+     "Mystical Tutor",
+     "Merchant Scroll",
+     "Solve the Equation",
+     "Spellseeker",
+     "Gamble",
+     "Kiki-Jiki, Mirror Breaker",
+     "Splinter Twin",
+     "Zealous Conscripts",
+     "Pestermite",
+     "Deceiver Exarch",
+     "Dualcaster Mage",
+     "Twinflame",
+     "Heat Shimmer",
+     "Isochron Scepter",
+     "Dramatic Reversal",
+     "Walking Ballista",
+     "Underworld Breach",
+     "Brain Freeze",
+     "Grapeshot"
+    ],
+    "min": 1,
+    "why": "... plus a tutor or a combo piece."
+   }
+  ]
+ },
+ "rules": [
+  {
+   "do": "prefer",
+   "cards": [
+    "Sol Ring",
+    "Mana Vault",
+    "Chrome Mox",
+    "Lotus Petal",
+    "Simian Spirit Guide",
+    "Birds of Paradise",
+    "Llanowar Elves",
+    "Elvish Mystic"
+   ],
+   "turns": [
+    1,
+    2
+   ],
+   "bonus": 60,
+   "why": "Turns 1-2: fast mana and dorks."
+  },
+  {
+   "do": "prefer",
+   "cards": [
+    "Brainstorm",
+    "Ponder",
+    "Preordain"
+   ],
+   "turns": [
+    1,
+    2
+   ],
+   "bonus": 30,
+   "why": "Turns 1-2: card selection."
+  },
+  {
+   "do": "prefer",
+   "cards": [
+    "Rhystic Study",
+    "Mystic Remora"
+   ],
+   "turns": [
+    1,
+    4
+   ],
+   "bonus": 80,
+   "why": "Land Rhystic Study or Mystic Remora early when you can."
+  },
+  {
+   "do": "tutor",
+   "order": [
+    "Kiki-Jiki, Mirror Breaker",
+    "Splinter Twin",
+    "Pestermite",
+    "Deceiver Exarch",
+    "Zealous Conscripts",
+    "Dualcaster Mage"
+   ],
+   "turns": [
+    3,
+    9
+   ],
+   "when": {
+    "notInPlay": [
+     "Kiki-Jiki, Mirror Breaker",
+     "Splinter Twin"
+    ]
+   },
+   "why": "Turns 3-5: tutor for the missing combo piece and go off."
+  },
+  {
+   "do": "prefer",
+   "cards": [
+    "Samut, Tyrant of Naktamun"
+   ],
+   "bonus": 80,
+   "why": "Go off with a resolved Samut, Tyrant of Naktamun (split second)."
+  }
+ ]
+}

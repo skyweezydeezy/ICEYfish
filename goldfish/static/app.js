@@ -172,7 +172,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       turnTimer: $('#optTurnTimer') ? $('#optTurnTimer').checked : false,          // Duel, Pod and Play a friend: a clock on each person's turn (versus.js)
       startLife: +$('#optMyLife').value || (fmt === 'commander' ? 40 : 20),   // your life at the start (in Duel and Pod, every player's)
       minHandSize: +$('#optMullTo').value || 5, idealLandRatio: fmt === 'commander' ? 0.42 : 0.4, n: +$('#optN').value || 2000,
-      policy: currentPolicy(),                                // choices learned in the Policy lab for this deck
+      policy: withPlan(currentPolicy(), loadedBuiltin()),          // choices learned in the Policy lab for this deck, plus a built-in deck's guide plan
       bookCombos: S.bookCombos || [],                         // the Commander Spellbook combos the goldfish counts for this deck (renderComboBook)
       ...(window.__isfAutoPass && window.__isfAutoPass !== 'smart' ? { autoPass: window.__isfAutoPass } : {}),          // 'never' asks at every step, 'always' never asks (Settings → Display → Stop to respond)
     };
@@ -363,6 +363,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     selLoaded = trust || (loadingBuiltin && v) || (v && d[v] != null && same(d[v])) || (v && builtinLoaded && builtinByValue(v) && same(builtinLoaded)) ? v : (Object.keys(d).find(n => same(d[n])) || '');
     builtinLoaded = loadingBuiltin ? $('#deckText').value : (builtinLoaded && selLoaded === v && builtinByValue(v) ? builtinLoaded : '');
     showSpeed(selLoaded && builtinByValue(selLoaded));
+    if (builtinLoaded) loadPlan(builtinByValue(selLoaded));          // the guide plan of the built-in deck that is loaded (a restored deck did not come through builtinText)
   }
   // "Fastest possible" for a built-in deck that was checked: the earliest win turn seen and the share of games won by turns 2, 3 and 4 (T-093).
   // One compact line; what it means is behind the ⓘ.
@@ -882,8 +883,19 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   async function builtinText(d) {
     const r = await fetch('decks/' + encodeURIComponent(d.file));
     if (!r.ok) throw new Error(`could not load "${d.name}" (${r.status})`);
+    await loadPlan(d);
     return r.text();
   }
+  // A built-in deck's guide plan (data/plans/<stem>.json, written from its play guide: docs/guides/README.md) is fetched with the deck and rides in the policy as policy.plan,
+  // for every mode. A deck with no plan file (404) plays as before. It is not saved with the lab's choices: it is read from the file each time.
+  async function loadPlan(d) {
+    if (!d || d.plan !== undefined) return d && d.plan;
+    d.plan = null;
+    try { const r = await fetch('data/plans/' + encodeURIComponent(d.file.replace(/\.txt$/, '')) + '.json'); if (r.ok) d.plan = await r.json(); } catch (e) { /* offline or missing: no plan */ }
+    return d.plan;
+  }
+  const withPlan = (policy, b) => b && b.plan ? Object.assign({}, policy, { plan: b.plan }) : policy;
+  const loadedBuiltin = () => builtinLoaded && selLoaded ? builtinByValue(selLoaded) : null;          // the built-in deck that is loaded and unchanged
   // A built-in deck can come with choices the Policy lab learned for it (decks/index.json "policy"). They are used unless you have saved your own.
   function applyBuiltinPolicy(b) {
     if (!b || !b.policy || !S.cards || !S.cards.length || Object.keys(currentPolicy()).length) return;
@@ -2680,7 +2692,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // a built-in ("builtin:file") or saved deck as an opponent, with its learned choices; '' is your own deck (the mirror)
   async function loadOpponent(value, info) {
     const b = builtinByValue(value), name = b ? b.name : value;
-    if (!value) return { cards: S.cards, tokens: S.tokens, name: 'Your deck (mirror)', policy: currentPolicy() };
+    if (!value) return { cards: S.cards, tokens: S.tokens, name: 'Your deck (mirror)', policy: withPlan(currentPolicy(), loadedBuiltin()) };
     if (!mmCache.has(value)) {
       info.textContent = `Loading "${name}"…`;
       await Source.init();
@@ -2688,7 +2700,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const r = await Source.loadDeck(text, m => { info.textContent = m; });
       mmCache.set(value, { cards: markCommander(r.cards), tokens: r.tokens || [] });
     }
-    return Object.assign({ name, policy: (b && b.policy) || {} }, mmCache.get(value));
+    return Object.assign({ name, policy: withPlan((b && b.policy) || {}, b) }, mmCache.get(value));
   }
   let mmWorker = null, mmState = null;
   async function runMirror() {
@@ -4100,7 +4112,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     setTimeout(visitPing, 1500);
   })();
   // handle for versus.js (the 1v1 and Pod tabs): the loaded deck and the deck-list helpers
-  window.__isfApi = { hscroll, comboDb: loadComboDb, deckIdentity, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, tidy, currentPolicy, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
+  window.__isfApi = { hscroll, comboDb: loadComboDb, deckIdentity, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, tidy, currentPolicy, seatPolicy: () => withPlan(currentPolicy(), loadedBuiltin()), withPlan, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
     // the tutorial's sample game: load a decklist without touching the decklist box, the saved decks or "Save every deck I load"; setDeck(r) puts a deck back
     useDeck: async text => { await Source.init(); const r = await Source.loadDeck(text); r.specialty = SPECIALTY_RE.test(text); if (r.cards.length) setDeck(r); return r; }, setDeck };
 })();
