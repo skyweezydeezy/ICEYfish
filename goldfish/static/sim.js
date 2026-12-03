@@ -710,7 +710,7 @@
     if (/return target instant or sorcery card from your graveyard to your hand/i.test(text)) fx.push({ type: 'gyReturn', filter: 'instsorc' });          // Archaeomancer, Pinnacle Monk
     if (/choose target artifact card in your graveyard\. you may cast that card this turn/i.test(text)) fx.push({ type: 'yardCastArtifact' });          // Emry
     if (/return all land cards from your graveyard to the battlefield tapped/i.test(text)) fx.push({ type: 'returnLands' });          // Aftermath Analyst
-    if (/exile two target artifacts, creatures, and\/or lands you control, then return those cards to the battlefield/i.test(text)) fx.push({ type: 'flickerTwo' });          // Ghostly Flicker
+    if (/exile two target artifacts, creatures, and\/or lands you control, then return those cards to the battlefield/i.test(text)) fx.push({ type: 'flickerTwo', yours: /under your control/i.test(text) });          // Ghostly Flicker
     if ((m = text.match(/exile the top (card|two cards|three cards) of your library\. (?:until the end of your next turn, you may play (?:those cards|that card)|you may play (?:that card|those cards|them|it) (?:this turn|until the end of your next turn|until your next end step))/i))) fx.push({ type: 'impulseOwn', n: /two/.test(m[1]) ? 2 : /three/.test(m[1]) ? 3 : 1, next: /next turn/i.test(m[0]) });          // Light Up the Stage, Reckless Impulse
     if (/you may put a land card from your hand onto the battlefield(?! tapped)/i.test(text) && !/if you don't/i.test(text)) fx.push({ type: 'landFromHand', tapped: false });          // Uro
     if (/exile another target creature you own\. return it to the battlefield under your control at the beginning of the next end step/i.test(text)) fx.push({ type: 'flickerOne', atEnd: true });          // Charming Prince (T-145: it returns at the beginning of the next end step)
@@ -1497,7 +1497,7 @@
         if ((dm = raw.match(/^(?:target player draws|draw) (\w+) cards\. then (?:that player discards|discard) two cards unless (?:they|you) discard an? (artifact|land) card\.?$/i))) { a.spellFx.push({ type: 'draw', n: num(dm[1]) }, { type: 'discardUnless', n: 2, what: dm[2].toLowerCase() }); rec.status = 'ok'; continue; }          // Thirst for Knowledge, Compulsive Research
         if ((dm = raw.match(/^draw (\w+) cards\. then discard a card unless you attacked this turn\.?$/i))) { a.spellFx.push({ type: 'draw', n: num(dm[1]) }, { type: 'discardUnless', n: 1, attacked: true }); rec.status = 'ok'; continue; }          // Chart a Course
         if (/^search your library for a card, put that card into your hand, discard a card at random, then shuffle\.?$/i.test(raw)) { a.spellFx.push({ type: 'tutor', filters: [], dest: 'hand' }, { type: 'discardUnless', n: 1, random: true }); rec.status = 'ok'; continue; }          // Gamble
-        if (/^exile target creature you control, then return (?:it|that card) to the battlefield under (?:its owner's|your) control\.?$/i.test(raw)) { a.spellFx.push({ type: 'flickerOwn' }); rec.status = 'ok'; continue; }
+        if (/^exile target creature you control, then return (?:it|that card) to the battlefield under (?:its owner's|your) control\.?$/i.test(raw)) { a.spellFx.push({ type: 'flickerOwn', yours: /under your control/i.test(raw) }); rec.status = 'ok'; continue; }
         if (/^exile target creature you control, then return that card to the battlefield under its owner's control\. if it's a spirit, put a \+1\/\+1 counter on it\.?$/i.test(raw)) { a.spellFx.push({ type: 'flickerOwn', spiritCtr: true }); rec.status = 'ok'; continue; }          // Essence Flux (T-145)          // Ephemerate, Cloudshift: its enter triggers again
       }
       // "You may cast spells as though they had flash" (Leyline of Anticipation, Vedalken Orrery), "... creature spells ..." (Yeva),
@@ -4301,9 +4301,9 @@
       if (/^double your life total\. target opponent loses half their life, rounded up\.?$/i.test(line) && half === 2) { const c2 = (card.mana_cost || '').split(' // ')[1] || (card.faces && card.faces[1] && card.faces[1].mana_cost) || ''; if (c2) { a.overload = { cost: parseCost(c2), fx: [{ type: 'doubleLife' }, { type: 'halfLife' }] }; rec.status = 'ok'; continue; } }          // Revival // Revenge: the other half is cast for its own cost when it is worth more (the overload choice in castCard)
       if (/^target player draws cards equal to half the number of cards in their library and loses half their life/i.test(line)) { a.spellFx.push({ type: 'peer' }); rec.status = 'ok'; continue; }          // Peer into the Abyss
       { const ha = line.match(/^whenever ~ or another creature or artifact you control enters, (.*)$/i); if (ha) { const r = parseEffects(ha[1]); if (r.fx.length) { a.triggers.push({ kinds: ['etb'], fx: r.fx, text: raw }, { kinds: ['permEtb'], other: true, nontoken: false, filter: 'creature or artifact', fx: r.fx, text: raw }); rec.status = 'ok'; continue; } } }          // Haliya
-      if (/^at the beginning of your end step, you may exile target creature you control, then return that card to the battlefield under your control\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'flickerOne', selfOk: true, tokens: true, optional: true }], text: raw }); rec.status = 'ok'; continue; }          // BLINK-A: Conjurer's Closet (any creature you control, itself not a source: it is an artifact)
+      if (/^at the beginning of your end step, you may exile target creature you control, then return that card to the battlefield under your control\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'flickerOne', selfOk: true, yours: true, tokens: true, optional: true }], text: raw }); rec.status = 'ok'; continue; }          // BLINK-A: Conjurer's Closet (any creature you control, itself not a source: it is an artifact)
       if (/^when ~ enters, exile any number of other nonland permanents you own and control\. return those cards to the battlefield at the beginning of the next end step\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'flickerAll', perm: true, ownOnly: true }], text: raw }); rec.status = 'ok'; continue; }          // BLINK-A: Yorion, Sky Nomad
-      if (/^at the beginning of your end step, exile up to one other target creature you control, then return that card to the battlefield under your control/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'flickerOne' }], text: raw }); rec.status = 'ok'; continue; }          // Thassa, Deep-Dwelling
+      if (/^at the beginning of your end step, exile up to one other target creature you control, then return that card to the battlefield under your control/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'flickerOne', yours: true }], text: raw }); rec.status = 'ok'; continue; }          // Thassa, Deep-Dwelling
       { const ue = line.match(/^unearth ((?:\{[^}]+\})+)/i); if (ue) { a.unearth = parseCost(ue[1]); rec.status = 'ok'; continue; } }          // Unearth
       if (/^other non-human creatures you control get \+1\/\+1 and have undying/i.test(line)) { a.statics.anthems.push({ other: true, filter: '', not: 'human', p: 1, t: 1, keywords: [] }); a.statics.grantUndying = true; rec.status = 'ok'; continue; }          // Mikaeus, the Unhallowed (the undying return itself: leavePerm)
       if (/^each other nontoken creature you control has persist\.?$/i.test(line)) { a.statics.grantPersist = true; rec.status = 'ok'; continue; }          // Eirdu, Carrier of Dawn // Isilu (the persist return: leavePerm, persistsNow)
@@ -4538,7 +4538,7 @@
           : /^put three \+1\/\+1 counters on up to one target noncreature land you control\. untap it\. it becomes a 0\/0 elemental creature/i.test(pwt) ? { fx: [{ type: 'animateLand', p: 0, t: 0, counters: 3, perm: true, untap: true, kw: ['vigilance', 'haste'], forest: true }] }
           : /^up to one target land you control becomes a 3\/3 elemental creature with vigilance, hexproof, and haste until your next turn/i.test(pwt) ? { fx: [{ type: 'animateLand', p: 3, t: 3, until: true, kw: ['vigilance', 'haste'] }] }
           : /^target artifact or creature loses all abilities and becomes a green elk creature with base power and toughness 3\/3/i.test(pwt) ? { fx: [{ type: 'okoElk' }] }
-          : /^exile another target permanent you own, then return it to the battlefield under your control/i.test(pwt) ? { fx: [{ type: 'flickerOne', perm: true, tokens: true, ownOnly: true }] }          // BLINK-A: Aminatou -1 (any permanent you OWN: a person may pick a planeswalker, artifact or land)
+          : /^exile another target permanent you own, then return it to the battlefield under your control/i.test(pwt) ? { fx: [{ type: 'flickerOne', perm: true, tokens: true, ownOnly: true, yours: true }] }          // BLINK-A: Aminatou -1 (any permanent you OWN: a person may pick a planeswalker, artifact or land)
           : /^choose left or right/i.test(pwt) ? { fx: [], neutral: true }
           : /^reveal the top two cards of your library\. an opponent chooses one of them/i.test(pwt) ? { fx: [{ type: 'karnPlus' }] }
           : /^put a card you own with a silver counter on it from exile into your hand/i.test(pwt) ? { fx: [{ type: 'karnMinus' }] }
@@ -4623,7 +4623,7 @@
       if (/^remove a \+1\/\+1 counter from ~: (?:it|~) deals 1 damage to any target/i.test(line)) { a.pingCounter = true; rec.status = 'ok'; continue; }          // Walking Ballista
       if (/^planeswalkers' loyalty abilities you activate cost an additional \[\+1\] to activate/i.test(line)) { a.statics.pwPlus = true; rec.status = 'ok'; continue; }                   // Carth the Lion
       if (/^you may activate the loyalty abilities of planeswalkers you control twice each turn/i.test(line)) { a.oath = true; rec.status = 'ok'; continue; }                          // Oath of Teferi
-      if (/^when ~ enters, you may exile target non-angel creature you control, then return that card to the battlefield under your control\.?$/i.test(line)) { a.flashBlink = true; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'flickerOne', notType: 'Angel', now: true, tokens: true, optional: true }], text: raw }); rec.status = 'ok'; continue; }          // ENG-RESP1: Restoration Angel (flash: the autopilot blinks a creature that is about to be removed, a person picks the target)
+      if (/^when ~ enters, you may exile target non-angel creature you control, then return that card to the battlefield under your control\.?$/i.test(line)) { a.flashBlink = true; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'flickerOne', notType: 'Angel', now: true, yours: true, tokens: true, optional: true }], text: raw }); rec.status = 'ok'; continue; }          // ENG-RESP1: Restoration Angel (flash: the autopilot blinks a creature that is about to be removed, a person picks the target)
       if (/^when ~ enters, you may return target tapped creature an opponent controls to its owner's hand\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bounce', what: 'creature', tapped: true }], text: raw }); rec.status = 'ok'; continue; }          // ENG-RESP1: Harbinger of the Tides
       if (/^when ~ enters, exile another target permanent you control\. return it to the battlefield/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'flicker' }], text: raw }); rec.status = 'ok'; continue; }
       if (/^you may activate loyalty abilities of ~ on any player's turn/i.test(line)) { a.masterTime = true; rec.status = 'ok'; continue; }                                         // Teferi, Master of Time
@@ -7112,9 +7112,9 @@
   // BLINK-A, the blink core. A blink is "exile, then return": the permanent LEAVES the battlefield (its leave triggers fire, what it holds in exile comes back (Oblivion Ring, Fiend Hunter),
   // revolt and Ennis see it, Auras fall off, Equipment unattaches), then a NEW object enters (enters triggers, no counters or damage, summoning sick, a token is gone for good).
   // A commander being blinked stays a blink (the owner leaves it in exile: p.blinkKeep stops leavePerm0 from sending it to the command zone).
-  function blinkExile(g, q, ev) {          // -> { inst, home } with the card in its owner's exile, or null (a token ceased to exist, or something else took the card)
+  function blinkExile(g, q, ev, yours) {          // -> { inst, home, ctl } with the card in its owner's exile (home), or null (a token ceased to exist, or something else took the card). ctl: who it returns for: its owner ("under its owner's control") or the blinking player ("under your control": Restoration Angel, Cloudshift, Thassa, Ghostly Flicker...)
     const inst = q.inst, H = q.owner || g, tok = q.token; q.blinkKeep = true; try { leavePerm(g, q, ev, 'exile'); } finally { q.blinkKeep = false; }
-    if (tok || !inst) return null; const at = H.exile.indexOf(inst); return at < 0 ? null : { inst, home: H };
+    if (tok || !inst) return null; const at = H.exile.indexOf(inst); return at < 0 ? null : { inst, home: H, ctl: yours ? g : H };
   }
   function blinkLeave(g, q, ev) { q.blinkKeep = true; try { leavePerm(g, q, ev, 'exile'); } finally { q.blinkKeep = false; } }          // a leavePerm for a blink where the exile is not looked at by the caller
   // Flickerform: exile the enchanted creature and every Aura on it (Flickerform included); at the beginning of the next end step the creature returns under its owner's control and the Auras return attached to it
@@ -7125,7 +7125,7 @@
     if (hb) (g.flickerform = g.flickerform || []).push({ host: hb.inst, home: hb.home, auras: abs.map(b => b.inst) });
     ev.push({ type: 'note', text: `${nm} and its Auras are exiled: they return at the beginning of the next end step${hb ? '' : ' (a token: it ceases to exist and the Auras stay exiled)'}`, source: p }); return true;
   }
-  function blinkBack(bo, ev, o) { const z = bo.home.exile, at = z.indexOf(bo.inst); if (at >= 0) z.splice(at, 1); return enterWithTriggers(bo.home, bo.inst, o || {}, ev); }
+  function blinkBack(bo, ev, o) { const z = bo.home.exile, at = z.indexOf(bo.inst); if (at >= 0) z.splice(at, 1); return enterWithTriggers(bo.ctl || bo.home, bo.inst, o || {}, ev); }
   function removePerm(g, p) {
     const i = g.battlefield.indexOf(p);
     if (i >= 0) {
@@ -8864,7 +8864,7 @@
     if (a.wishclaw && perm.wish == null) { perm.wish = 3; perm.other = Object.assign({}, perm.other, { wish: 3 }); }          // deckverify-0: the counters are on the permanent for a person's menu too
     if (inst.hasteCast) { inst.hasteCast = false; grantKw(g, perm, ['haste']); }
     if (!g.dry && isCreaturePerm(perm)) {                                                                  // soulbond (Tandem Lookout): pair with an unpaired creature
-      const free = q => q !== perm && isCreaturePerm(q) && (q.pairedWith == null || !g.battlefield.some(x => x.iid === q.pairedWith));
+      const free = q => q !== perm && isCreaturePerm(q) && (q.pairedWith == null || !g.battlefield.some(x => x.iid === q.pairedWith && x !== perm && x.pairedWith === q.iid));          // BLINK-A: a blinked partner is a NEW object with the same iid: the pair is over, both may pair again
       const lk = (a.soulbondDraw || a.soulbondBlink) ? perm : ((tableHas(g, 'soulbondDraw') || tableHas(g, 'soulbondBlink')) ? g.battlefield.find(q => (q.card.a.soulbondDraw || q.card.a.soulbondBlink) && free(q)) : undefined);
       if (lk) { const mate = lk === perm ? g.battlefield.filter(free).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0] : perm; if (mate) { lk.pairedWith = mate.iid; mate.pairedWith = lk.iid; } }
     }
@@ -9829,8 +9829,7 @@
         const val = mate && !mate.token && mate.inst ? Math.max(0, ...mate.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => fxValue(g, t.fx))) : 0;
         if (val >= 2 && (mate.sick || mate.tapped || g.combatDone) && payFor(p, a.soulbondBlink, false)) {
           p.blinkN = (p.blinkTurn === g.turn ? p.blinkN || 0 : 0) + 1; p.blinkTurn = g.turn;
-          const i = mate.inst; stackRun(g, p, 'Exile target creature you control that is paired with ~, then return it to the battlefield.', ev, e => { leavePerm(g, mate, e, 'exile'); flushLeaves(g, e);
-          for (const z of [g.exile, g.command]) { const at = z.indexOf(i); if (at >= 0) { z.splice(at, 1); enterWithTriggers(g, i, {}, e); break; } } });
+          const i = mate.inst; stackRun(g, p, 'Exile target creature you control that is paired with ~, then return it to the battlefield.', ev, e => { const bo = blinkExile(g, mate, e, true); flushLeaves(g, e); if (bo) blinkBack(bo, e); });          // BLINK-A: through the blink core (a commander stays a blink)
           note(p, `${i.card.name} is exiled and returns`); return true;
         }
       }
@@ -10980,9 +10979,8 @@
           if (pref && g.ask) { if (!all.length) break; const pk = decide(g, { kind: 'target', what: 'flicker', options: all, def: q || null, optional: true, source }); q = pk && all.includes(pk) ? pk : q; if (q && tgtGo(g, source, q, ev)) q = null; }
           else q = ownCreatureT(g, q, 'flicker', source, ev, f.notSubject ? subject : undefined);
           if (!q) break;
-          const inst = q.inst || { iid: q.iid, card: q.card }; blinkLeave(g, q, ev); flushLeaves(g, ev);
-          const k = g.exile.findIndex(i => i.iid === inst.iid); if (k < 0) break; const back = g.exile.splice(k, 1)[0];
-          const perm = enterWithTriggers(g, back, {}, ev); ev.push({ type: 'rampLand', inst: back, perm, source });
+          const bo = blinkExile(g, q, ev, f.yours); flushLeaves(g, ev); if (!bo) break; const back = bo.inst;          // BLINK-A: a token is gone for good; a stolen creature returns under its owner's control ("under your control" cards: under yours)
+          const perm = blinkBack(bo, ev); ev.push({ type: 'rampLand', inst: back, perm, source });
           if (f.spiritCtr && g.battlefield.includes(perm) && cardHasType(perm.card, 'Spirit')) addCounters(g, perm, '+1/+1', 1, ev, source);          // Essence Flux (T-145): a Spirit comes back with a +1/+1 counter
           break; }
         case 'perType': { const k = g.battlefield.filter(q => matchesPerm(g, q, f.filter)).length; if (!k) break; if (f.op === 'damage') { const t = g.opp ? burnPick(g, k, false, source) : null; if (t) against(g, t, () => burnHit(g, t, k, source, ev)); else { const o = faceSeat(g, k, source, { type: 'damage', seat: 'pick' }); if (o) atSeat(g, o, () => damageOpp(g, k, ev, source)); } } else { damageOpp(g, k, ev, source, false, true); gainLife(g, k * Math.max(1, otherPlayers(g).filter(o => !o.dead).length), ev, source); } break; }          // Malakir Bloodwitch, Omnath, Locus of the Roil
@@ -12552,7 +12550,7 @@
           for (const l of ls) { g.graveyard.splice(g.graveyard.indexOf(l), 1); enterWithTriggers(g, l, { tapped: true }, ev); } ev.push({ type: 'note', text: `${ls.length} lands return from the graveyard`, source }); break; }
         case 'flickerTwo': { let ps = g.battlefield.filter(q => !q.token && q.inst && (!f.creatures || isCreaturePerm(q)) && (q.card.a.triggers.some(t => t.kinds.includes('etb')) || (q.asLand && !f.creatures))).sort((x, y) => fxValue(g, [].concat(...y.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => t.fx))) - fxValue(g, [].concat(...x.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => t.fx)))).slice(0, 2);
           if (g.ask && !g.dry) { const opts = g.battlefield.filter(q => !q.token && q.inst && (f.creatures ? isCreaturePerm(q) : (isCreaturePerm(q) || q.asLand || q.card.a.isArtifact))); if (opts.length > ps.length || opts.length > 2) { const pk = decide(g, { kind: 'target', what: 'flickerTwo', options: opts, def: ps, multi: true, pick: 2, upTo: true, source }); ps = Array.isArray(pk) ? pk : ps; } }          // a person chooses up to two
-          const bos = ps.map(q => blinkExile(g, q, ev)).filter(Boolean); flushLeaves(g, ev); for (const bo of bos) { const np = blinkBack(bo, ev); np.sick = isCreaturePerm(np); } ev.push({ type: 'note', text: `Flickered ${ps.map(q => q.card.name).join(' and ')}`, source }); break; }          // BLINK-A: both are exiled (they leave), then both return          // Ghostly Flicker
+          const bos = ps.map(q => blinkExile(g, q, ev, f.yours)).filter(Boolean); flushLeaves(g, ev); for (const bo of bos) { const np = blinkBack(bo, ev); np.sick = isCreaturePerm(np); } ev.push({ type: 'note', text: `Flickered ${ps.map(q => q.card.name).join(' and ')}`, source }); break; }          // BLINK-A: both are exiled (they leave), then both return          // Ghostly Flicker
         case 'hideaway': if (source) { const top = g.library.slice(0, f.n); const best = top.filter(i => !i.card.a.isLand).sort((x, y) => y.card.a.mv - x.card.a.mv)[0]; if (best) { g.library.splice(g.library.indexOf(best), 1); source.hidden = best; } const rest = g.library.splice(0, Math.max(0, f.n - (best ? 1 : 0))); g.library.push(...rest); } break;
         case 'attackToken': { const an = f.nSelfCtr ? (source ? Math.max(0, source.counters || 0) : 0) : (f.n || 1); if (!an) break; createTokens(g, f.tok, an, ev, source); for (const r of g.battlefield.slice(-(3 + an))) if (r.token && r.card.name === f.tok.name && r.enteredTurn === g.turn && !r.attacking && !r.atkTok) { r.atkTok = true; if (f.sacEnd) r.sacEnd = true; r.tapped = f.tok.tapped !== false; r.sick = false; r.attacking = true; r.attackedTurn = g.turn; (g._extraAtk = g._extraAtk || []).push(r); } break; }          // Najeela: the token enters tapped and attacking
         case 'mobilize': { createTokens(g, { type: 'token', n: 1, tapped: true, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Warrior'], keywords: [], artifact: false, name: 'Warrior' }, n, ev, source);
@@ -12608,7 +12606,7 @@
           if (c1 && c1.token) { leavePerm(h1, c1, ev, 'exile'); flushLeaves(h1, ev); ev.push({ type: 'note', text: `${c1.card.name} token is exiled and ceases to exist`, source }); break; }          // teach-359: a token that leaves the battlefield ceases to exist
           const own1 = c1 && c1.stolen && c1.owner && c1.owner.battlefield ? c1.owner : g;          // teach-359: "under its owner's control": a stolen creature goes back to its owner
           if (c1 && f.atEnd) { const bo = blinkExile(h1, c1, ev); flushLeaves(h1, ev); if (bo) { (bo.home.endFlicker = bo.home.endFlicker || []).push(bo.inst); ev.push({ type: 'note', text: `${c1.card.name} is exiled: it returns at the beginning of the next end step`, source }); } break; }          // T-145 Charming Prince
-          if (c1) { const bo = blinkExile(h1, c1, ev); flushLeaves(h1, ev); if (!bo) break; const np = blinkBack(bo, ev, f.tapped ? { tapped: true } : {}); if (f.tapped && np) np.tapped = true; ev.push({ type: 'note', text: `${c1.card.name} is flickered`, source }); if (f.counter && g.battlefield.includes(np)) addCounters(g, np, '+1/+1', f.counter, ev, source); if (f.drawIf && f.drawIf.split('|').some(t => cardHasType(np.card, t))) draw(g, 1, ev); } break; }          // drawIf: Splash Portal (T-036)
+          if (c1) { const bo = blinkExile(h1, c1, ev, f.yours); flushLeaves(h1, ev); if (!bo) break; const np = blinkBack(bo, ev, f.tapped ? { tapped: true } : {}); if (f.tapped && np) np.tapped = true; ev.push({ type: 'note', text: `${c1.card.name} is flickered`, source }); if (f.counter && g.battlefield.includes(np)) addCounters(g, np, '+1/+1', f.counter, ev, source); if (f.drawIf && f.drawIf.split('|').some(t => cardHasType(np.card, t))) draw(g, 1, ev); } break; }          // drawIf: Splash Portal (T-036)
         case 'abdelExile': {          // T-145 Abdel Adrian: any number of other nonland permanents of yours are exiled until it leaves; a 1/1 Soldier for each
           const cands = g.battlefield.filter(q => q !== source && q.inst && !q.token && !q.card.commander && !q.card.a.isLand && !q.asLand);
           let cs = cands.filter(q => q.card.a.triggers.some(t => t.kinds.includes('etb') && fxValue(g, t.fx) > 0));          // the ones that come back with an enters trigger
@@ -18563,6 +18561,12 @@ g.actSeq = (g.actSeq || 0) + 1;
         p.tapped = true; if (pay(g, a.uncounterAb) == null) { p.tapped = false; ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; }
         resolveAs(ev, `${p.card.name}: the next spell you cast this turn can't be countered.`, e => { g.mvNext = turnSeq(g); e.push({ type: 'note', text: `${p.card.name}: the next spell you cast this turn can't be countered`, source: p }); });
       });
+    }
+    if (onBf && isCreaturePerm(p) && p.pairedWith != null) {          // BLINK-A: Deadeye Navigator gives both paired creatures "{1}{U}: Exile this creature, then return it to the battlefield under your control. Activate only once each turn."
+      const pw = g.battlefield.find(q => q.iid === p.pairedWith), sb = p.card.a.soulbondBlink ? p : pw && pw.pairedWith === p.iid && pw.card.a.soulbondBlink ? pw : null;
+      if (sb) add('Exile this creature, then return it to the battlefield under your control', sb.card.a.soulbondBlink, blocked || (p.sbBlinkTurn === g.turn ? 'once each turn' : canPay(sb.card.a.soulbondBlink, allUnits(g)) ? null : 'not enough mana'), ev => {
+        if (pay(g, sb.card.a.soulbondBlink) == null) { ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; } p.sbBlinkTurn = g.turn;
+        resolveAs(ev, `${p.card.name}: exile this creature, then return it to the battlefield under your control.`, e => { if (!g.battlefield.includes(p)) return; const nm = p.card.name, bo = blinkExile(g, p, e, true); flushLeaves(g, e); if (bo) { blinkBack(bo, e); e.push({ type: 'note', text: `${nm} is flickered`, source: sb }); } }); });
     }
     if (a.flickerform && onBf) {          // BLINK-A: Flickerform in a person's menu (the autopilot's use is in useAbilities)
       const fh = p.attachedTo != null ? g.battlefield.find(q => q.iid === p.attachedTo) : null;
