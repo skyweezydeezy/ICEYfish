@@ -30,7 +30,7 @@ Wave A from MAIN 8, 11:48Z; restarted 12:16-12:18Z with new ids (the first nine 
 | R5-09 | session_01K5kL4WPuTBmGbXzCGyzo9B | claude/r5-09-modal | modal/Spree/Escalate/pawprint | Partial 12:26Z, merged |
 | R5-10 | session_01K5kL4XZNjiu2AyfQXhYw21 | claude/r5-10-tokens | token creation gaps | Partial 12:23Z, merged |
 | R5-04b | session_01K5kL4VfFtqd8siFUDz3PSe | claude/r5-04b-seatedatk (from 471bb07a) | seated attack assignment (g.podAssign) | Complete 12:41Z; r4-01 fix 12:47Z (64ced07); merged |
-| R5-02 | session_01K5kL4XryePuEKRZQ2ygRA5 | claude/r5-02-adventure (from ff43d81a) | Adventure / cast from exile; also versus.js graveyard-land menu (G.playYardLand) | active (wave B) |
+| R5-02 | session_01K5kL4XryePuEKRZQ2ygRA5 | claude/r5-02-adventure (from ff43d81a) | Adventure / cast from exile; also versus.js graveyard-land menu (G.playYardLand) | Complete 13:35Z, merged; rules-batch53 fix 13:37Z (1a77980), merged |
 Wave B: when R5-01 reports, send MAIN one line (branch + commit) -> R5-02 (Adventure / cast from exile) from it; same for R5-04a -> R5-04b (seated attack assignment). R5-01 Partial -> its rest is a wave-B session too.
 Probe check of the round-4 recommendation card lists (Serra Paragon ... Gorion, 27 names): none passes on live yet, so no session was told to drop a card.
 
@@ -50,6 +50,7 @@ Probe check of the round-4 recommendation card lists (Serra Paragon ... Gorion, 
 | claude/r5-01-perms | ff43d81a | r5-01 89/89 (reported) | clean; renames yardCastable/topCastSrc to *0 + wrappers; one app.js line |
 | claude/r5-05-stack | 153c76af | r5-05 47/47 (reported) | clean; tryCounter wraps tryCounter1; decide.js facePlayer option |
 | claude/r5-04b-seatedatk (incl. r4-01 Siegebreaker test update) | 64ced07c | r5-04b 10/10, r5-04a 14/14 | clean; fingerprint 2ff6e48a -> 6af4a35a (= reported: declare-event log wording only); fixes decisions.test.js red from 04a |
+| claude/r5-02-adventure | c0c21c5b, then 1a77980b | r5-02 59/59, ui r5-02 9/9 | clean; versus.js; fastest.json --only=friendship-is-magic (seed 13744, turn 6); fingerprint -> e7c16173 (R5-02's pod 4/6, match 6/7, gf veyran lines on top of 04b); 1a77980 = topCastable wrapper (topCastable0) for library permits + rules-batch53 check on a.permits |
 
 ## Test status
 Base (8c0bc26f + bundle item): fastest-duel 1 file pass, every-default-sweep bad 0, fingerprint a9087874bd3ac628b3da104e96ca17f0 (= expected).
@@ -62,8 +63,11 @@ Batch 3 (+R5-03 fix, R5-04a, R5-06), 12:36Z: r5-03 94, r5-04a 14, r5-06 65, r5-0
 Batch 4 (+R5-01, R5-05; all wave A in), 12:38-12:55Z, FULL local engine suite: 528 ok, 3 FAIL: decisions.test.js 87/88 (R5-04a alone; fixed by R5-04b), r4-01.test.js 190/191 (Siegebreaker pod check out of date after R5-04a; R5-04b updated it), rules-batch53.test.js 30/32 (R5-01: Fortune Teller's Talent moved to a.permits; G.topCastable ignores library permits, real caller at the sacrifice-for-mana fallback; sent to R5-02, R5-01 archived). Sweep bad 0, fingerprint 2ff6e48a (R5-01, R5-05 unchanged, as reported). Bisected with worktrees at each merge point and branch tip.
 Batch 5 (+R5-04b), 12:57Z: r5-04a 14, r5-04b 10, r4-01 191, r4-05 21, decisions 88, pod 23, pod-target 43, pod-rehearsal 11, eng-combat2 42, full-support-combat 43, planeswalker-extras 39, fastest-duel 10: all pass. Sweep bad 0. Fingerprint 6af4a35ad6c9ef263978e0ab69998500 (= R5-04b's reported).
 
+Batch 6 (+R5-02 c0c21c5), 13:36-13:55Z, FULL local engine suite: 536 ok, 1 FAIL rules-batch53 30/32 (known, R5-01). UI: r5-02 9, priority 39, cardview 16, land-abilities 6. Sweep bad 0. Fingerprint e7c161736cc897cca7925700de3c9cb5: vs 6af4a35a only pod 4, pod 6, match 6, match 7, gf veyran changed = exactly R5-02's reported lines.
+Batch 7 (+R5-02 fix 1a77980, ALL ELEVEN IN), 13:58Z: rules-batch53 32, r5-01 89, r5-02 59, review297 12, fastest-duel 10. Sweep bad 0. Fingerprint e7c161736cc897cca7925700de3c9cb5 (unchanged by the fix).
+
 ## Open failures
-rules-batch53.test.js 30/32 (Fortune Teller's Talent / topCastable vs permits): with R5-02 (sent 12:52Z).
+None locally. GitHub Tests on the head: pending.
 
 ## Next action
-Waiting: R5-02 (Adventure + versus.js yard-land menu + the rules-batch53 fix). Then full local suite, GitHub Tests green on head, final report.
+GitHub Tests (engine + windows) green on the head, then the final report to MAIN.
