@@ -103,10 +103,10 @@ T('bilbo cost', () => {
 T('bilbo attack', () => {
   const g = bare(16); g.turn = 4; const bilbo = putOn(g, 'Bilbo, Thief in the Night'); lands(g, 2); const dv = inst(g, 'Divination'); g.graveyard.push(dv);
   check('Bilbo has an attack trigger', bilbo.card.a.triggers.some(t => t.kinds.includes('attack') && t.fx.some(f => f.type === 'bilboCast')));
-  G.combat(g); check('Bilbo attacks: Divination may be cast from the graveyard this turn', dv.yardCastTurn === g.turn && dv.exileInstead === true);
+  G.combat(g); check('Bilbo attacks: Divination may be cast from the graveyard this turn', !!(G.permitMatch(g, dv, 'spell', 'graveyard') || { spec: {} }).spec.exile);          // R8-04: a temporary permit that exiles
   const lib = g.library.length; G.castPhase(g); check('...it is cast for {1}{U} (two Islands), draws two and is exiled afterwards', g.exile.includes(dv) && !g.graveyard.includes(dv) && lib - g.library.length >= 2, `exile ${g.exile.includes(dv)} library ${lib}->${g.library.length}`);
   const r = bare(17); r.turn = 4; putOn(r, 'Bilbo, Thief in the Night'); lands(r, 1); const ring = inst(r, 'Sol Ring'); r.graveyard.push(ring); G.combat(r);
-  check('...an artifact may be cast from the graveyard too (Sol Ring, {1} -> free)', ring.yardCastTurn === r.turn && !ring.exileInstead);
+  check('...an artifact may be cast from the graveyard too (Sol Ring, {1} -> free)', !!G.permitMatch(r, ring, 'spell', 'graveyard') && !G.permitMatch(r, ring, 'spell', 'graveyard').spec.exile);
   const e = bare(18); e.turn = 4; putOn(e, 'Bilbo, Thief in the Night'); const big = inst(e, 'Divination'); e.graveyard.push(big); G.combat(e);
   check('...with no mana to cast it, nothing is marked', big.yardCastTurn !== e.turn);
 });

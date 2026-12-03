@@ -48,5 +48,5 @@ for (const [n, ench] of [['Nightmare Shepherd', false], ['Myrkul, Lord of Bones'
 { const fx = by('Mission Briefing').a.spellFx; check('Mission Briefing: surveil 2 and a cast from the graveyard of an instant or sorcery only', fx.some(f => f.type === 'surveil') && fx.some(f => f.type === 'bilboCast' && f.isOnly));
   const g = bare(); for (let i = 0; i < 4; i++) put(g, 'Mountain'); const sol = inst(g, 'Sol Ring'), bolt = inst(g, 'Lightning Bolt'); g.graveyard.push(sol, bolt);
   G.applyEffects(g, fx.filter(f => f.type === 'bilboCast'), null, [], null);
-  check('Mission Briefing: the instant is chosen (flagged castable this turn and exiled if it would go to the graveyard), the artifact is not', bolt.yardCastTurn === g.turn && bolt.exileInstead && !sol.yardCastTurn, bolt.yardCastTurn + ' ' + sol.yardCastTurn); }
+  check('Mission Briefing: the instant is chosen (flagged castable this turn and exiled if it would go to the graveyard), the artifact is not', !!G.permitMatch(g, bolt, 'spell', 'graveyard') && G.permitMatch(g, bolt, 'spell', 'graveyard').spec.exile && !G.permitMatch(g, sol, 'spell', 'graveyard')); }          // R8-04: a temporary permit
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
