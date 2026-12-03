@@ -572,3 +572,15 @@ claude/deck-cheap-thrills 2476b64e (new deck Cheap Thrills, verified B4 = claim)
 - per-player 'entered this turn' predicates (FIX350B list: power-up ~597, ctrTypeOk f.enteredTurn ~7294, GOBLINSIN ~9603, Forge of Heroes ~13484/~18384).
 - onOpp recipient list ignores hexproof/protected players (FIX350A).
 - round 3 per family (docs/agents/fam-N.md).
+
+## v317 live (2026-12-03 ~08:12 UTC, MAIN 6) — verified
+PR #351 (claude/merge-v317 @ cd48a794): new built-in deck Cheap Thrills (Kinnan, verified B4 = claim, re-checked after Snake), _phyLife leak fix, seat parity (payPick order, seated redirect answer), Joraga test fix, Teach CT61 Mystic Snake + Spellstutter Sprite (one implementation, INT-C), FOLLOW-316 (painPlan, table-turn 'entered this turn', target-opponent legality), FIX351 (blinked Snake/Sprite/Aven really counters). Checks green on cd48a794; INT-C full suite 509/509; every-default-sweep bad 0; cheap-thrills sweep 768 games bad 0; fastest-duel 10/10. Fingerprint 68b2349203aec45e5805b3e8bad88d2e. Pages deploy success, Version 317.
+## Open follow-ups after v317
+- Bojuka Bog-style hostile 'target player' trigger with no targetable opponent must target its controller (FOLLOW-316).
+- Oran-Rief, the Vastwood should count every player's green creatures (FOLLOW-316).
+- Trigger resolving later from the stack may re-ask its opponent question (FOLLOW-316).
+- Pod: a blinked Snake on a third seat can't see the pending spell (FIX351).
+- Spellstutter Sprite Remote has no dedicated check (INT-C).
+- Return the Favor redirect mode not a seated default; non-default payment sources keep sorted order (SEAT-PARITY).
+- Round 3 per family (docs/agents/fam-1..4.md 'needs its own task').
+- Owner pending: test overhaul (PR #327, docs/agents/TEST-AUDIT.md), iPhone Settings Close, Apps Script redeploy, symptom for #335/#336 (PR #339).
