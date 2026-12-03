@@ -28,11 +28,11 @@ INTEGRATION NOTES:
 ```
 
 ## Send finished work to the Visuals session
-One session gathers everyone's work and merges it: the **Visuals** session (session `session_01K5kL4ZxysNCqhVJunHWqUB`).
+One session gathers everyone's work and merges it: the **Visuals** session (session `session_01K5kL4XKnvi4QZXz2KidhCi`).
 This keeps merges in one place, so branches stop colliding on the live branch.
 
 - **Push, don't hold.** When a piece of work is finished and its tests pass, commit it and push it to your own work branch. Work that is only committed in your session's copy cannot be merged.
-- **Then tell the Visuals session.** Send it a message (`send_message` to `session_01K5kL4ZxysNCqhVJunHWqUB`) with your branch name, the commit it ends on, and one or two sentences on what it does. Bring your branch up to date with the default branch and re-run the tests first.
+- **Then tell the Visuals session.** Send it a message (`send_message` to `session_01K5kL4XKnvi4QZXz2KidhCi`) with your branch name, the commit it ends on, and one or two sentences on what it does. Bring your branch up to date with the default branch and re-run the tests first.
 - **Don't merge into the default branch yourself**, unless the user asks you to in your own conversation. The Visuals session merges your branch into its work branch, runs the tests, and asks the user before anything goes live (the rules below still hold).
 - **The Visuals session** reports each merge back to the session that sent the work, with the new version number, or says what failed and leaves the fix to that session's area (for example, the engine's `goldfish/static/sim.js`).
 
@@ -47,7 +47,7 @@ This keeps merges in one place, so branches stop colliding on the live branch.
 - A replacement MAIN reads `PROJECT_STATE.md`, this file and `docs/agents/VISUALS.md`, checks them against the repository (branches, open pull requests, the live version), finds the active tasks and the reports not yet answered, and resumes from the latest verified version. It does not redo finished work, reassign active tasks, or call something merged because an old summary says so.
 
 ## Models: the cheapest model that does the job accurately (the user, 2026-11-29: save weekly usage; earlier rule "Sonnet, at most medium" for every agent but MAIN)
-- **Every session, MAIN included: Opus (`claude-opus-5-5`), effort `medium`** (the owner, 2026-12-03: "Run sessions using opus medium", "Main should always be medium"). This replaces the earlier Sonnet/Haiku split.
+- **MAIN (Visuals): Opus (`claude-opus-5-5`), effort `medium`. Every other session (TASK sessions, watchers, integration): Sonnet (`claude-sonnet-5-5`), effort `medium`** (the owner, 2026-12-03: "Change all sessions except main to sonnet sessions"; replaces "Run sessions using opus medium" of earlier that day). "Main should always be medium" still holds.
 - MAIN may start sessions as needed, up to 10 deep (the owner, 2026-12-03: "Run everything with permissions 10 sessions deep if needed").
 - Create every new session with the model and effort of its role and a title `WORKSTREAM · scope · status · [handle]`, tags `iceyfish` + `ws:<workstream>`.
 - **Archive every session as soon as it is no longer needed** (the user, 2026-11-29: "Whenever a session is no longer needed archive it"): MAIN archives a TASK session once it has reported (or is stopped or idle), its work is pushed (`get_session` shows `unpushed_work` false) and nothing waits on it. The branch and `docs/agents/` note carry the work; a fresh session is briefed from them if more is needed. Do not wait for the merge.

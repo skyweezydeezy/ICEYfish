@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 318,
+      "lines": [
+        "More cards play by their real text: multikicker creatures like Joraga Warcaller are really kicked, Murktide Regent, Voidpouncer, Kalain, Torgal and Tidus put their counters as written, and cards that come back from your graveyard for a cost (Clattering Augur, Otharri, Eternal Dragon) work from the card's menu and for the autopilot.",
+        "The autopilot uses token-copy abilities (Orthion, Pack Rat, Yenna), and more Monarch, steal and populate cards work. Fixes: Bojuka Bog-style cards hit your own graveyard when no opponent can be targeted, Oran-Rief counts everyone's new green creatures, pod 'target opponent' triggers ask once, and Return the Favor's redirect is your default answer."
+      ]
+    },
+    {
       "v": 317,
       "lines": [
         "New built-in deck: Cheap Thrills (Kinnan, Bonder Prodigy), checked at Bracket 4. Mystic Snake and Spellstutter Sprite now really counter spells, and Torpor Orb stops them.",
