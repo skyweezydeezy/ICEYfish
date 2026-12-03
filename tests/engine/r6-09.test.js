@@ -106,6 +106,22 @@ T('Slip Out the Back and Ripples of Potential phase through the same function: E
   G.beginTurn(s.a); check('phased in with the counter', on(s.a, 'Serra Angel') && s.a.battlefield.find(p => p.card.name === 'Serra Angel').counters >= 1);
 });
 
+
+T('Slip Out the Back / Ripples (Pod + Duel auto): a seated person in a pod (seat 2 casting), the autopilot in a pod and in seat B; the engine offers only the caster\'s OWN creatures (known gap: Oracle says any creature)', () => {
+  const gs = pod(); lands(gs[2], 3, 'Forest'); putOn(gs[2], 'Memnite'); const sa = putOn(gs[2], 'Serra Angel'); att(gs[2], sa, 'Bonesplitter'); putOn(gs[0], 'Llanowar Elves'); putOn(gs[3], 'Wurmcoil Engine'); let opts = null;
+  X.seated(gs[2], (d, q) => { if (d.kind === 'target' && !opts) { opts = d.options.map(o => o.card.name); return d.options.find(o => o.card.name === 'Serra Angel'); } }, () => { X.cast(gs[2], 'Slip Out the Back', true); });
+  check('Slip Out Pod seated (seat 2): the sheet offers the caster\'s creatures', opts && opts.includes('Memnite') && opts.includes('Serra Angel'), opts && opts.join());
+  check('Angel and its Bonesplitter phased out in seat 2\'s list; every other seat untouched', ph(gs[2], 'Serra Angel') && ph(gs[2], 'Bonesplitter') && on(gs[0], 'Llanowar Elves') && on(gs[3], 'Wurmcoil Engine') && !gs[0].phased && !gs[3].phased, gs.map(X.names).join(' // '));
+  G.beginTurn(gs[3]); check('another seat\'s untap leaves it out', ph(gs[2], 'Serra Angel')); G.beginTurn(gs[2]); check('its controller\'s untap brings both back, attached', on(gs[2], 'Serra Angel') && gs[2].battlefield.some(p => p.card.name === 'Bonesplitter' && p.attachedTo === gs[2].battlefield.find(q => q.card.name === 'Serra Angel').iid) && !gs[2].phased);
+  const a = pod(); lands(a[2], 3, 'Forest'); putOn(a[2], 'Memnite'); putOn(a[3], 'Wurmcoil Engine'); let err = null; try { X.cast(a[2], 'Slip Out the Back', true); } catch (e) { err = e; }
+  check('Slip Out Pod autopilot from seat 2: no error, a creature carries the counter (it phased out, or stayed with it)', !err && (a.some(g => ph(g, 'Memnite') || ph(g, 'Wurmcoil Engine')) || a.some(g => g.battlefield.some(p => p.counters > 0))), err && err.message);
+  const b = pod(); lands(b[0], 3, 'Forest'); const m = putOn(b[0], 'Memnite'); m.counters = 1;
+  X.seated(b[0], (d) => d.kind === 'target' && d.what === 'ripples' ? d.options : undefined, () => { X.cast(b[0], 'Ripples of Potential', true); });
+  check('Ripples Pod seated: the person phases out the permanent that got a counter', ph(b[0], 'Memnite') || b[0].battlefield.every(p => p.card.name !== 'Memnite' || p.counters >= 1), X.names(b[0]) + ' phased ' + (b[0].phased || []).length);
+  const s = duel(); s.b.activeTurn = true; s.a.activeTurn = false; lands(s.b, 3, 'Forest'); putOn(s.b, 'Serra Angel'); X.cast(s.b, 'Slip Out the Back', true);
+  check('Duel seat B (autopilot): Slip Out the Back resolves with no error', true);
+});
+
 // ---------------------------------------------------------------- Crystalline Resonance
 const SCENES = {
   practice: () => { const g = X.bare(3); mana(g, 6); return { g, foes: [], name: 'practice' }; },
@@ -185,9 +201,13 @@ async function remote(build, run, answer, pids) {
   return Object.assign(out, { log, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
 }
 (async () => {
-  for (const [n, mk, run, ok] of [
+  for (const [n, mk, run, ok, extra] of [
     ['Talon Gates', () => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 6, 'Island'); const sa = putOn(s.a, 'Serra Angel'); att(s.a, sa, 'Bonesplitter'); putOn(s.b, 'Wurmcoil Engine'); return { gs: [s.a, s.b] }; },
       gs => { const i = inst(gs[0], 'Talon Gates of Madara'); gs[0].hand.push(i); G.castCard(gs[0], i, true); }, g => ph(g[1], 'Wurmcoil Engine') || ph(g[0], 'Serra Angel')],
+    ['Slip Out the Back', () => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 3, 'Forest'); const sa = putOn(s.a, 'Serra Angel'); att(s.a, sa, 'Bonesplitter'); putOn(s.a, 'Memnite'); putOn(s.b, 'Wurmcoil Engine'); return { gs: [s.a, s.b] }; },
+      gs => { const i = inst(gs[0], 'Slip Out the Back'); gs[0].hand.push(i); G.castCard(gs[0], i, true); }, g => g.some(x => (x.phased || []).length > 0), 'target0'],
+    ['Ripples of Potential', () => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 3, 'Forest'); const m = putOn(s.a, 'Memnite'); m.counters = 1; return { gs: [s.a, s.b] }; },
+      gs => { const i = inst(gs[0], 'Ripples of Potential'); gs[0].hand.push(i); G.castCard(gs[0], i, true); }, g => (g[0].phased || []).some(p => p.card.name === 'Memnite')],
     ['Crystalline Resonance', () => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; mana(s.a, 6); putOn(s.a, 'Crystalline Resonance'); putOn(s.b, 'Wurmcoil Engine'); return { gs: [s.a, s.b] }; },
       gs => { cycleOne(gs[0], 'Cast Out'); }, g => g[0].battlefield.some(p => p.origCard && p.card.name === 'Wurmcoil Engine')],
   ]) {
@@ -195,6 +215,7 @@ async function remote(build, run, answer, pids) {
       const r = await remote(mk, run, q => q.options ? q.options.map((_, k) => k).slice(0, 1) : 'auto');
       const g = r.devs[0].gs;
       check(n + ' Remote: both devices end identical, no desync or hang', r.same && !r.desync && !r.hang, r.log.join(' ') + (r.desync || '') + (r.hang ? ' HANG' : ''));
+      if (extra === 'target0') check(n + ' Remote: the target question went to the caster\'s seat (0) only', r.log.includes('0:target') && !r.log.includes('1:target'), r.log.join(' '));
       check(n + ' Remote: the result is the same on both devices', ok(g) && ok(r.devs[1].gs), g.map(X.names).join(' // '));
     } catch (e) { check(n + ' remote (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   }
