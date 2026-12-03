@@ -63,8 +63,8 @@ const DECK = ["1 Bolas's Citadel", '1 Mystic Forge', '1 Courser of Kruphix', '1 
     await p.keyboard.press('Escape');
     // ---- Courser: revealed; lands only ----
     await put('Courser of Kruphix'); await setTop('Sol Ring'); await redraw(); items = await menu();
-    check(`${name} Practice: Mystic Forge with Sol Ring on top and a Swamp untapped: Cast offered, no "not now"`, items.some(t => /▶ Cast \(Mystic Forge\)$/.test(t)), items.join(' | '));
-    await clickItem('▶ Cast \\(Mystic Forge\\)'); s1 = await state();
+    check(`${name} Practice: Mystic Forge with Sol Ring on top and a Swamp untapped: Cast offered, no "not now"`, items.some(t => /^\s*Cast \(Mystic Forge\)$/.test(t)), items.join(' | '));
+    await clickItem('Cast \\(Mystic Forge\\)'); s1 = await state();
     check(`${name} Practice: Sol Ring is cast from the top with mana, and logged`, s1.bf.includes('Sol Ring') && /Sol Ring cast from the top of the library \(Mystic Forge\)/.test(await logText()), JSON.stringify(s1.bf) + (await logText()).slice(-160));
     await setTop('Sun Titan'); await redraw(); items = await menu();
     check(`${name} Practice: no mana left (or too little): Not enough mana`, items.some(t => /Cast.*(Not enough mana|Not an artifact)/.test(t)), items.join(' | '));

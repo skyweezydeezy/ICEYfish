@@ -154,7 +154,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     // comes before the new worker is ready, so the old cached copy opens again. So: drop the old worker and the cached app files (card images
     // stay), then reload; the page comes from the network and installs the new worker itself.
     el.addEventListener('click', async () => {
-      el.disabled = true; el.textContent = '↻';          // as short as the number, so the top bar does not move
+      el.disabled = true; el.innerHTML = '<svg class="fa" data-icon="rotate-right" aria-hidden="true"><use href="#fa-rotate-right"></use></svg>';          // as short as the number, so the top bar does not move
       try { for (const reg of await navigator.serviceWorker.getRegistrations()) await reg.unregister(); } catch (e) { /* no service worker */ }
       try { for (const k of await caches.keys()) if (k !== 'gf-img-v1') await caches.delete(k); } catch (e) { /* no cache storage */ }
       location.reload();
@@ -255,7 +255,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const front = cardEl(card, Object.assign({}, o, { face: 0 })), back = cardEl(card, Object.assign({}, o, { face: 1 }));
     front.classList.add('flip-front'); back.classList.add('flip-back');
     inner.append(front, back); box.appendChild(inner);
-    const btn = h('button', 'flip-btn', '⟲'); btn.type = 'button'; btn.title = 'Turn the card over'; btn.setAttribute('aria-label', 'Turn the card over');
+    const btn = h('button', 'flip-btn', '<svg class="fa" data-icon="rotate-left" aria-hidden="true"><use href="#fa-rotate-left"></use></svg>'); btn.type = 'button'; btn.title = 'Turn the card over'; btn.setAttribute('aria-label', 'Turn the card over');
     box.face = () => (box.classList.contains('flipped') ? 1 : 0);
     box.setFace = f => { box.classList.toggle('flipped', !!f); front.setAttribute('aria-hidden', f ? 'true' : 'false'); back.setAttribute('aria-hidden', f ? 'false' : 'true'); };
     box.turn = () => { box.setFace(!box.face()); sfx('transform'); if (o.onFlip) o.onFlip(box.face()); };
@@ -410,7 +410,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     el.querySelector('.dw-detail').textContent = f && opp ? ` Found by playing ${r ? r.goldfish.toLocaleString() : 'many'} goldfish games to rank seeds, then ${f.stage2 || 'many'} Duels against ${opp.name.replace(/\s*\([^)]*\)\s*$/, '')}, a Bracket 3 deck with blockers, removal and counterspells that does not win fast itself. "About 1 game in N" is how often the goldfish games kill by turn ${f.turn}. In this game the opponent fought back ${it ? it.total : '?'} time${it && it.total === 1 ? '' : 's'}: ${it ? `${it.blocks} block${it.blocks === 1 ? '' : 's'}, ${it.counters} counterspell${it.counters === 1 ? '' : 's'}, ${it.removal} removal` : ''}.` : '';
     el.querySelector('.dw-go').hidden = !(f && opp);
     const fb = el.querySelector('.dw-find') || (() => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost dw-find'; return b; })();
-    fb.textContent = f && opp ? '🔍 Search again' : '🔍 Search'; fb.title = 'Find fastest win: search this deck\'s quickest win in a Duel against the standard opponent (about a minute)'; fb.setAttribute('aria-label', 'Find fastest win');
+    fb.innerHTML = f && opp ? '<svg class="fa" data-icon="magnifying-glass" aria-hidden="true"><use href="#fa-magnifying-glass"></use></svg> Search again' : '<svg class="fa" data-icon="magnifying-glass" aria-hidden="true"><use href="#fa-magnifying-glass"></use></svg> Search'; fb.title = 'Find fastest win: search this deck\'s quickest win in a Duel against the standard opponent (about a minute)'; fb.setAttribute('aria-label', 'Find fastest win');
     (f && opp ? el.querySelector('.dw-slot2') : el.querySelector('.dw-slot')).appendChild(fb);          // one line: a small 🔍 on it until there is a result; then Search again sits behind the i
     ln.title = f && opp ? ln.querySelector('.dw-full').textContent : '';
     el.dataset.spec = f && opp ? JSON.stringify(Object.assign({}, f, d ? { file: d.file } : { self: true, name: el.dataset.name })) : '';
@@ -428,7 +428,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const key = el.dataset.key, file = el.dataset.file, was = line.textContent, games = window.__isfFindGames || 3000, prev = mineAll()[key], stored = file && FASTEST[file] && !FASTEST[file].none ? FASTEST[file] : null;
     // the first search of a deck starts at seed 1 (30001 for a built-in deck, whose stored win used seeds 1-20000); every Search again moves on to a fresh block of seeds, so it can find a different game
     const offset = prev ? (prev.offset || 0) + games : stored ? 30000 : 0;          // the seed progress (offset) survives version bumps; only the stored WIN is trusted for the current version (showWatch)
-    btn.disabled = true; btn.textContent = '🔍 Searching…'; el.querySelector('.dw-go').hidden = true;
+    btn.disabled = true; btn.innerHTML = '<svg class="fa" data-icon="magnifying-glass" aria-hidden="true"><use href="#fa-magnifying-glass"></use></svg> Searching…'; el.querySelector('.dw-go').hidden = true;
     try {
       const best = await V.findFastest({ file, name: el.dataset.name }, t => { line.textContent = t; }, null, null, offset);
       if (best && best.wins) { winsSet(key, WS.record(winsAll()[key] || [], best.wins)); delete best.wins; }          // every winning game found, by round (winseeds.js)
@@ -756,7 +756,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   };
   function reportRow(card) {
     const row = h('div', 'lb-report-row');
-    const btn = h('button', 'ghost lb-report', reported.has(card.name) ? 'Reported ✓' : '⚑ Not working as intended'); btn.type = 'button';
+    const btn = h('button', 'ghost lb-report', reported.has(card.name) ? 'Reported <svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg>' : '⚑ Not working as intended'); btn.type = 'button';
     const note = h('input', 'lb-report-note'); note.type = 'text'; note.maxLength = 200; note.placeholder = 'what went wrong? optional'; note.setAttribute('aria-label', 'What went wrong? (optional)');
     if (reported.has(card.name)) { btn.setAttribute('aria-disabled', 'true'); note.hidden = true; }
     row.append(btn, note);
@@ -771,7 +771,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       }
       busy = true;
       const r = await sendTicket('teach', { cards: teachLines([card]), source: 'report', mode: rep.mode, note: rep.note }, btn,
-        { sent: 'Reported ✓', toast: 'Thank you: ' + card.name + ' will be re-tested', failed: 'Send failed: open GitHub instead', fallback: 'Tap again to open GitHub.' });
+        { sent: 'Reported <svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg>', toast: 'Thank you: ' + card.name + ' will be re-tested', failed: 'Send failed: open GitHub instead', fallback: 'Tap again to open GitHub.' });
       busy = false;
       if (r === 'sent') { reported.add(card.name); btn.setAttribute('aria-disabled', 'true'); note.hidden = true; } else failed = true;
     });
@@ -784,7 +784,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (a.dataset.ticket === 'sent' || a.getAttribute('aria-busy')) return;
     if (!teachable(teachSets[+a.dataset.tk] || []).length) { toast('These cards are fully understood now: nothing to send.'); renderTeach(); return; }          // TEACH-364: the list went stale (the engine reads every line now)
     sendTicket('teach', { cards: teachLinesUnread(teachSets[+a.dataset.tk] || []), source: a.closest('#teachBanner') ? 'banner' : 'newcards' }, a,
-      { sent: 'Sent ✓ thank you', toast: 'Request sent: ' + (teachSets[+a.dataset.tk] || []).length + ' card' + ((teachSets[+a.dataset.tk] || []).length === 1 ? '' : 's'), failed: 'Send failed: open GitHub instead', fallback: 'Tap again to open GitHub.' });
+      { sent: 'Sent <svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> thank you', toast: 'Request sent: ' + (teachSets[+a.dataset.tk] || []).length + ' card' + ((teachSets[+a.dataset.tk] || []).length === 1 ? '' : 's'), failed: 'Send failed: open GitHub instead', fallback: 'Tap again to open GitHub.' });
   });
   function renderTeach() {
     const box = $('#teachBanner'); if (!box) return;
@@ -792,7 +792,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const cards = S.deck ? S.deck.unique.filter(c => c.a && c.a.coverageLevel && c.a.coverageLevel !== 'ok' && !(c.a.isLand && /Basic/.test(c.type_line)) && unreadLines(c).length) : [];          // TEACH-364: only cards with a line to teach
     if (!cards.length) { box.hidden = true; box.innerHTML = ''; return; }
     const names = cards.slice(0, 4).map(c => esc(c.name)).join(', ') + (cards.length > 4 ? ` and ${cards.length - 4} more` : '');
-    box.innerHTML = `<span class="teach-icon">🧠</span><span class="teach-text"><b>${cards.length} card${cards.length > 1 ? 's' : ''} ${cards.length > 1 ? "aren't" : "isn't"} fully understood yet:</b> ${names}. Their results are rough until the simulator learns them.</span>${teachButton(cards, 'Request Cards to be added')}<span class="hint teach-how">${ticketEndpoint() ? 'Sent straight to ICEYfish: no account needed. Only the card names are sent, never your list.' : 'Opens GitHub with the request filled in: just press Create. Only the card names are sent, never your list.'}</span>`;
+    box.innerHTML = `<span class="teach-icon"><svg class="fa" data-icon="brain" aria-hidden="true"><use href="#fa-brain"></use></svg></span><span class="teach-text"><b>${cards.length} card${cards.length > 1 ? 's' : ''} ${cards.length > 1 ? "aren't" : "isn't"} fully understood yet:</b> ${names}. Their results are rough until the simulator learns them.</span>${teachButton(cards, 'Request Cards to be added')}<span class="hint teach-how">${ticketEndpoint() ? 'Sent straight to ICEYfish: no account needed. Only the card names are sent, never your list.' : 'Opens GitHub with the request filled in: just press Create. Only the card names are sent, never your list.'}</span>`;
     box.hidden = false;
   }
   function renderCoverage() {
@@ -1290,7 +1290,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   function selectSample(box, scroll) {
     clearSampleSelection();
     box.classList.add('selected');
-    const pb = box.querySelector('.pick'); if (pb) pb.textContent = '✓ In use';
+    const pb = box.querySelector('.pick'); if (pb) pb.innerHTML = '<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> In use';
     H = { g: box._g, mulls: 0 };
     dealHand(true);
     if (scroll) {
@@ -1303,7 +1303,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (!need()) return;
     const grid = $('#handGrid'); grid.innerHTML = '';
     const o = opts();
-    grid.appendChild(h('div', 'grid-hint', 'Tap a hand to swap it in above, or press <b>Goldfish ▶</b> to play it right away. (Long-press a card to see it large.)'));
+    grid.appendChild(h('div', 'grid-hint', 'Tap a hand to swap it in above, or press <b>Goldfish <svg class="fa" data-icon="play" aria-hidden="true"><use href="#fa-play"></use></svg></b> to play it right away. (Long-press a card to see it large.)'));
     for (let i = 0; i < 12; i++) {
       const g = G.newGame(S.deck, o, rseed()); G.draw(g, 7);
       const lands = G.landCount(g.hand), ok = G.keepable(g.hand, o);
@@ -1317,7 +1317,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       box.appendChild(h('div', 'why hint', esc(handWhy(g, o, ok, lands, cheap, false, true))));
       const acts = h('div', 'acts');
       acts.appendChild(h('button', 'pick ghost', 'Use this hand'));
-      acts.appendChild(h('button', 'go primary', 'Goldfish ▶'));
+      acts.appendChild(h('button', 'go primary', 'Goldfish <svg class="fa" data-icon="play" aria-hidden="true"><use href="#fa-play"></use></svg>'));
       box.appendChild(acts);
       box.addEventListener('click', e => {
         { const m = e.target.closest('.mtg'); if (m && cardOf(m)) { e.stopPropagation(); return showLightbox(cardOf(m), m); } }          // T-134: a tap on a card opens it; the hand's buttons are in the viewer too
@@ -1734,7 +1734,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   }
   const ORD = ['', '1st', '2nd', '3rd', '4th'];
   function ringBanner(e) {
-    const b = h('div', 'ring-banner', `💍 The Ring tempts you<br><small>${e.n > 4 ? e.n + 'th' : ORD[e.n]} time${e.bearer ? ' · ' + esc(e.bearer.card.name.split(',')[0]) + ' is your Ring-bearer' : ''}</small>`);
+    const b = h('div', 'ring-banner', `<svg class="fa" data-icon="ring" aria-hidden="true"><use href="#fa-ring"></use></svg> The Ring tempts you<br><small>${e.n > 4 ? e.n + 'th' : ORD[e.n]} time${e.bearer ? ' · ' + esc(e.bearer.card.name.split(',')[0]) + ' is your Ring-bearer' : ''}</small>`);
     document.body.appendChild(b); setTimeout(() => b.remove(), 2200);
   }
   // T-148 step 4: after the kill, one line in the log: watch how it won (combo, or the cards that did the work); isf_spotlight='0' removes it
@@ -1743,7 +1743,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const b = e.target.closest && e.target.closest('.cs-replay[data-src="practice"]'); if (!b || !S.game || !S.turnEv) return;
     e.preventDefault(); window.ISFSpot.replayWin(S.game, S.turnEv.ev, { cardEl, cue: ev => { if (window.__isfFx) window.__isfFx.events([ev], { mode: 'practice', skip: false }); }, scale: () => 1 });
   });
-  function killBanner(t, cmdr) { const b = h('div', 'kill-banner', `🐟 Goldfish defeated · turn ${t}${cmdr ? '<br><small>21 commander damage</small>' : ''}`); document.body.appendChild(b); setTimeout(() => b.remove(), 2100); }
+  function killBanner(t, cmdr) { const b = h('div', 'kill-banner', `<svg class="fa" data-icon="fish" aria-hidden="true"><use href="#fa-fish"></use></svg> Goldfish defeated · turn ${t}${cmdr ? '<br><small>21 commander damage</small>' : ''}`); document.body.appendChild(b); setTimeout(() => b.remove(), 2100); }
 
   function log(html) { const ol = $('#gameLog'); ol.appendChild(h('li', '', html)); const box = ol.parentElement; box.scrollTop = box.scrollHeight; }
   function logTurn(t) { S.stepWrote = null; $('#gameLog').appendChild(h('li', 'turn', `Turn ${t}`)); }
@@ -1953,7 +1953,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // are in a .fs-drawer that drops from the top edge. One small handle opens it; a tap on the table, Esc, or a button inside it (not the speed slider) puts it away.
   const fsHandle = document.createElement('button'); fsHandle.type = 'button'; fsHandle.className = 'fs-handle'; fsHandle.setAttribute('aria-label', 'Table controls'); fsHandle.setAttribute('aria-expanded', 'false'); fsHandle.title = 'Controls: round, speed, log, sound'; fsHandle.innerHTML = '<span aria-hidden="true">▾</span>';
   document.body.appendChild(fsHandle);
-  const fsExit = document.createElement('button'); fsExit.type = 'button'; fsExit.className = 'fs-exit'; fsExit.setAttribute('aria-label', 'Leave full screen: back to the settings'); fsExit.title = 'Leave full screen (back to this tab\'s settings)'; fsExit.innerHTML = '<span aria-hidden="true">✕</span>';   // T-153: the exit sits in the top-right corner of every table
+  const fsExit = document.createElement('button'); fsExit.type = 'button'; fsExit.className = 'fs-exit'; fsExit.setAttribute('aria-label', 'Leave full screen: back to the settings'); fsExit.title = 'Leave full screen (back to this tab\'s settings)'; fsExit.innerHTML = '<span aria-hidden="true"><svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg></span>';   // T-153: the exit sits in the top-right corner of every table
   document.body.appendChild(fsExit);
   const fsDrawer = () => document.querySelector('#tab-' + document.body.dataset.view + ' .fs-drawer');
   const fsOpen = () => document.body.classList.contains('fs-open');
@@ -2131,7 +2131,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const wrap = h('div', 'lb-inner');
     const bar = h('div', 'lb-bar');
     bar.appendChild(h('span', 'lb-count', lb.list.length > 1 ? `${lb.i + 1} of ${lb.list.length}` : ''));
-    const x = h('button', 'lb-x', '✕ Close'); x.addEventListener('click', lbClose); bar.appendChild(x);
+    const x = h('button', 'lb-x', '<svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg> Close'); x.addEventListener('click', lbClose); bar.appendChild(x);
     wrap.appendChild(bar);
     const row = h('div', 'lb-row');
     const nav = (cls, label, d) => { const b = h('button', 'lb-nav ' + cls, label); b.setAttribute('aria-label', d < 0 ? 'Previous card' : 'Next card'); b.disabled = lb.list.length < 2 || lb.i + d < 0 || lb.i + d >= lb.list.length; b.addEventListener('click', () => lbGo(d)); return b; };
@@ -2157,7 +2157,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
         const box = h('div', 'lb-acts'); box.appendChild(h('div', 'lb-sec', 'In this game'));
         const btns = h('div', 'lb-acts-row'); box.appendChild(btns);
         acts.forEach(([label, run, style, stay, off]) => {          // off: why it cannot be done now (greyed, with the reason) - T-134
-          const b = h('button', (style === 'primary' ? 'primary ' : 'ghost ') + 'lb-act', esc(label) + (off ? `<small class="lb-off">${esc(off)}</small>` : ''));
+          const b = h('button', (style === 'primary' ? 'primary ' : 'ghost ') + 'lb-act', faText(esc(label)) + (off ? `<small class="lb-off">${esc(off)}</small>` : ''));
           if (off) { b.disabled = true; b.title = off; }
           b.addEventListener('click', () => {
             if (Date.now() - lb.at < 350) return;          // T-102/T-134 ghost-tap guard: the tap that opened the viewer cannot press a button in it
@@ -2191,7 +2191,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       });
       const links = h('div', 'lb-links');
       SHOPS.forEach(([key, label, url]) => {
-        const a = h('a', 'lb-buy', esc(label) + ' ↗'); if (key === 'manapool') { a.classList.add('lb-buy-mp'); a.innerHTML = '<img src="affiliate/MP_Badges_sells_blue.png" alt="Sells on Mana Pool">'; a.title = 'Buy on Mana Pool'; } a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);
+        const a = h('a', 'lb-buy', esc(label) + ' <svg class="fa" data-icon="arrow-up-right-from-square" aria-hidden="true"><use href="#fa-arrow-up-right-from-square"></use></svg>'); if (key === 'manapool') { a.classList.add('lb-buy-mp'); a.innerHTML = '<img src="affiliate/MP_Badges_sells_blue.png" alt="Sells on Mana Pool">'; a.title = 'Buy on Mana Pool'; } a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);
       });
       shop.appendChild(links);
     };
@@ -2319,7 +2319,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // select a card and offer options: items are [label, run, style]; used by Duel and Pod
   function selectCard(m, card, items) {
     ctx.innerHTML = ''; ctx.appendChild(h('div', 'ctx-title', esc(card.name)));
-    items.forEach(([label, fn, cls]) => { const b = h('button', cls || '', esc(label)); b.addEventListener('click', ev => { ev.stopPropagation(); if (Date.now() - selAt < 350) return; closeCtx(); fn(); }); ctx.appendChild(b); });
+    items.forEach(([label, fn, cls]) => { const b = h('button', cls || '', faText(esc(label))); b.addEventListener('click', ev => { ev.stopPropagation(); if (Date.now() - selAt < 350) return; closeCtx(); fn(); }); ctx.appendChild(b); });
     const cancel = h('button', 'ctx-cancel', 'Cancel'); cancel.addEventListener('click', ev => { ev.stopPropagation(); closeCtx(); }); ctx.appendChild(cancel);
     ctxBack.classList.add('show'); ctx.style.display = 'block'; ctx.scrollTop = 0;
     showSel(m, card);
@@ -2412,7 +2412,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const { inst, items } = model;
     ctx.innerHTML = '';
     ctx.appendChild(h('div', 'ctx-title', esc(inst.card.name)));
-    items.forEach(([label, fn, cls]) => { const b = h('button', cls || '', label); b.addEventListener('click', ev => { ev.stopPropagation(); if (selEl && Date.now() - selAt < 350) return; closeCtx(); fn(); }); ctx.appendChild(b); });
+    items.forEach(([label, fn, cls]) => { const b = h("button", cls || "", faText(label)); b.addEventListener('click', ev => { ev.stopPropagation(); if (selEl && Date.now() - selAt < 350) return; closeCtx(); fn(); }); ctx.appendChild(b); });
     const cancel = h('button', 'ctx-cancel', 'Back'); cancel.addEventListener('click', ev => { ev.stopPropagation(); closeCtx(); }); ctx.appendChild(cancel);
     ctxBack.classList.add('show');
     ctx.style.display = 'block'; ctx.scrollTop = 0;
@@ -2527,19 +2527,19 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
         const casts = li.slice(at + 1).map(e => (e.textContent.match(/^Cast ([^↳(→]+?)\s*$/) || [])[1]).filter(Boolean);
         const land = (g.landsPlayedThisTurn || 0) > 0;
         const q = k => rc.querySelector('[data-k=' + k + ']');
-        q('land').textContent = land ? 'land ✓' : 'no land'; q('land').classList.toggle('miss', !land);
+        q('land').innerHTML = land ? 'land <svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg>' : 'no land'; q('land').classList.toggle('miss', !land);
         $('#hSpent').textContent = spent + '/' + made;
         q('cast').textContent = casts.length ? 'cast ' + casts.length : ''; q('cast').title = casts.join(', ');
         rc.title = 'This turn so far: ' + (land ? 'land played' : 'no land played yet') + ', ' + spent + ' of ' + made + ' mana spent' + (casts.length ? ', cast ' + casts.join(', ') : ', nothing cast') + '. Spent over the game: ' + (g.manaSpent + spent) + '.' + (lastT ? ' Last turn (' + lastT.turn + '): ' + (lastT.missedDrop ? 'missed the land drop' : 'land played') + ', ' + lastT.spent + ' of ' + lastT.manaAvail + ' mana spent.' : ''); } }
     $('#hPower').textContent = g.battlefield.reduce((s, p) => s + Math.max(0, G.powerOf(g, p)), 0);
     { const chip = $('#tDmg');                                       // what "Next turn" attacks for: the autopilot's attackers, from the engine's numbers
       const sum = chip && attackSum(g, G.chooseAttackers(g, g.battlefield.filter(p => G.canAttack(g, p))), null);
-      if (chip) { chip.hidden = !sum || (!sum.dmg && !sum.poison); if (!chip.hidden) { chip.classList.toggle('lethal', sum.isLethal); chip.innerHTML = '⚔ ' + sum.dmg + (sum.poison ? ' +' + sum.poison + ' poison' : '') + (sum.cmdr.length ? ' · ' + esc(sum.cmdr[0].name) + ' ' + sum.cmdr[0].after + '/21' : '') + (sum.isLethal ? ' <b class="vs-lethal">LETHAL</b>' : ''); chip.title = 'Next turn attacks for ' + sum.dmg + (sum.poison ? ' and ' + sum.poison + ' poison' : '') + ' (the engine\'s own numbers: power with anthems and pumps, double strike twice)'; } } }
+      if (chip) { chip.hidden = !sum || (!sum.dmg && !sum.poison); if (!chip.hidden) { chip.classList.toggle('lethal', sum.isLethal); chip.innerHTML = '<svg class="fa" data-icon="khanda" aria-hidden="true"><use href="#fa-khanda"></use></svg> ' + sum.dmg + (sum.poison ? ' +' + sum.poison + ' poison' : '') + (sum.cmdr.length ? ' · ' + esc(sum.cmdr[0].name) + ' ' + sum.cmdr[0].after + '/21' : '') + (sum.isLethal ? ' <b class="vs-lethal">LETHAL</b>' : ''); chip.title = 'Next turn attacks for ' + sum.dmg + (sum.poison ? ' and ' + sum.poison + ' poison' : '') + ' (the engine\'s own numbers: power with anthems and pumps, double strike twice)'; } } }
     const mp = $('#hMana'); mp.innerHTML = '';
     // one pip per kind of mana with how many: "4× W 1× U". A source of several colors is its own kind (shown as a gold pip, its colors on hover)
     const kinds = new Map();
     const inf = g.infMana && g.infMana.turn === g.turn ? g.infMana : null;          // T-061: an infinite-mana combo was taken: ∞ in place of the numbers, for the colours it makes
-    if (inf) inf.colors.slice().sort((x, y) => 'WUBRGC'.indexOf(x) - 'WUBRGC'.indexOf(y)).forEach(c => { const g2 = h('span', 'mana-kind inf', '<b class="inf-sym">∞</b>'); g2.title = 'infinite mana' + (inf.how ? ': ' + inf.how : ''); const pip = h('span', 'pip ' + c, c); g2.appendChild(pip); mp.appendChild(g2); });
+    if (inf) inf.colors.slice().sort((x, y) => 'WUBRGC'.indexOf(x) - 'WUBRGC'.indexOf(y)).forEach(c => { const g2 = h('span', 'mana-kind inf', '<b class="inf-sym"><svg class="fa" data-icon="infinity" aria-hidden="true"><use href="#fa-infinity"></use></svg></b>'); g2.title = 'infinite mana' + (inf.how ? ': ' + inf.how : ''); const pip = h('span', 'pip ' + c, c); g2.appendChild(pip); mp.appendChild(g2); });
     (inf ? [] : units).forEach(u => { const cs = [...u.colors].sort((x, y) => 'WUBRGC'.indexOf(x) - 'WUBRGC'.indexOf(y)), key = cs.join('') + (u.floating ? '*' : ''); const k = kinds.get(key) || { cs, floating: !!u.floating, n: 0 }; k.n++; kinds.set(key, k); });
     [...kinds.values()].sort((x, y) => 'WUBRGC'.indexOf(x.cs[0]) - 'WUBRGC'.indexOf(y.cs[0]) || x.cs.length - y.cs.length).forEach(k => {
       const multi = k.cs.length > 1, cls = multi ? 'M' : k.cs[0];
@@ -2549,7 +2549,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     });
     if (!units.length && !inf) mp.innerHTML = '<span class="hint">none</span>';
     { const fl = G.floatingLoss(g);          // T-099: floating mana is shown, and the warning says what the end of the turn empties
-      if (fl.n && !inf) { const w = h('span', 'mana-warn', `⚠ ${fl.n} floating`); w.title = `${fl.n} mana ${fl.n === 1 ? 'is' : 'are'} floating and will be lost at ${fl.when}. Spend ${fl.n === 1 ? 'it' : 'them'} on a spell or ability first.`; w.setAttribute('role', 'status'); mp.appendChild(w); } }
+      if (fl.n && !inf) { const w = h('span', 'mana-warn', `<svg class="fa" data-icon="triangle-exclamation" aria-hidden="true"><use href="#fa-triangle-exclamation"></use></svg> ${fl.n} floating`); w.title = `${fl.n} mana ${fl.n === 1 ? 'is' : 'are'} floating and will be lost at ${fl.when}. Spend ${fl.n === 1 ? 'it' : 'them'} on a spell or ability first.`; w.setAttribute('role', 'status'); mp.appendChild(w); } }
 
     if (window.Insights && window.Insights.onRender) window.Insights.onRender(g);          // Game insights (insights.js): the desktop panel in the free corner of the table
     if (first) return;
@@ -2571,11 +2571,11 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   function renderRing(g) {
     const ring = g.ring || { tempts: 0, bearer: null }, rb = G.ringBearer(g);
     const hr = $('#hRing'), panel = $('#ringPanel');
-    hr.textContent = ring.tempts ? `💍 ${ring.tempts}×${rb ? ' · ' + rb.card.name.split(',')[0] : ''}` : '—';
+    hr.innerHTML = ring.tempts ? `<svg class="fa" data-icon="ring" aria-hidden="true"><use href="#fa-ring"></use></svg> ${ring.tempts}×${rb ? ' · ' + esc(rb.card.name.split(',')[0]) : ''}` : '—';
     if (!ring.tempts) { panel.hidden = true; return; }
     panel.hidden = false;
     const level = Math.min(4, ring.tempts);
-    panel.innerHTML = `<div class="rp-head"><b>💍 The Ring</b> tempted you ${ring.tempts} time${ring.tempts === 1 ? '' : 's'}<br>` +
+    panel.innerHTML = `<div class="rp-head"><b><svg class="fa" data-icon="ring" aria-hidden="true"><use href="#fa-ring"></use></svg> The Ring</b> tempted you ${ring.tempts} time${ring.tempts === 1 ? '' : 's'}<br>` +
       `<span class="hint">Ring-bearer: <b>${rb ? esc(rb.card.name) : 'none (no creature)'}</b></span></div>` +
       '<ol>' + G.RING_TEXT.map((t, i) => `<li class="${i < level ? 'on' : 'off'}">${esc(t)}</li>`).join('') + '</ol>';
   }
@@ -2799,7 +2799,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     for (let t = 1; t <= T; t++) rows += `<div class="t">T${t}</div><div class="b"><i class="a" style="width:${(res.histA[t] / maxv * 100).toFixed(1)}%"></i><i class="b" style="width:${(res.histB[t] / maxv * 100).toFixed(1)}%"></i></div>`;
     $('#mmBars').innerHTML = rows;
     const sb = $('#mmSamples'); sb.innerHTML = '';
-    [['quick', '⚡ A quick game'], ['median', '🎲 A typical game'], ['long', '🐌 A long game']].forEach(([k, label]) => {
+    [['quick', '<svg class="fa" data-icon="bolt" aria-hidden="true"><use href="#fa-bolt"></use></svg> A quick game'], ['median', '<svg class="fa" data-icon="dice" aria-hidden="true"><use href="#fa-dice"></use></svg> A typical game'], ['long', '🐌 A long game']].forEach(([k, label]) => {
       const smp = res.samples[k]; if (!smp) return;
       const b = h('button', 'ghost', label); b.addEventListener('click', () => showMirrorLog(smp)); sb.appendChild(b);
     });
@@ -3011,7 +3011,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const { res, dec, mode, n } = plState;
     const unit = mode === 'goldfish' ? 'win-earliness score' : 'win rate';
     const rows = res.rows.map((r, i) => {
-      const verdict = i === 0 ? 'baseline' : r.z > 1.64 ? '✓ better' : r.z < -1.64 ? '✗ worse' : '≈ no clear difference';
+      const verdict = i === 0 ? 'baseline' : r.z > 1.64 ? '<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> better' : r.z < -1.64 ? '<svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg> worse' : '≈ no clear difference';
       const extra = mode !== 'goldfish' ? `${(r.mean * 100).toFixed(1)}% wins` : (r.kills ? `${(r.kills / n * 100).toFixed(0)}% win by turn ${res.turns}, on average turn ${r.avgKillTurn.toFixed(1)}` : 'never won');
       return `<tr class="${res.best === i ? 'best' : ''}"><td><b>${esc(r.name)}</b></td><td>${r.mean.toFixed(3)} ± ${r.se.toFixed(3)}</td><td>${extra}</td><td>${i === 0 ? '—' : (r.diff >= 0 ? '+' : '') + r.diff.toFixed(3) + ' (z ' + r.z.toFixed(1) + ')'}</td><td>${verdict}</td><td><button class="ghost" data-use="${i}">Use this</button></td></tr>`;
     }).join('');
@@ -3108,7 +3108,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const sure = r.confirm ? ` (fresh shuffles, z ${r.confirm.z.toFixed(1)})` : '';
     const goalTxt = g.kind === 'lands' ? `land drop ${g.turn} on turn ${g.turn} in ${P(g.share)} of games` : `${P(g.share)} of games killed by turn ${g.turn}`;
     const head = !r.steps.length ? `No change moved the goal by more than chance explains with ${r.n.toLocaleString()} games each. That is a real answer: the choices and swaps tried are not what holds this deck back; more games can reveal a small difference.`
-      : (r.verdict === 'confirmed' ? '✓ ' : r.verdict === 'likely' ? '≈ Probably: ' : '✗ It did not hold up on fresh shuffles: ') + what + sure + `. Bracket speed ${bk(b)} → ${bk(a)}.`;
+      : (r.verdict === 'confirmed' ? '<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> ' : r.verdict === 'likely' ? '≈ Probably: ' : '<svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg> It did not hold up on fresh shuffles: ') + what + sure + `. Bracket speed ${bk(b)} → ${bk(a)}.`;
     const reached = share(a) >= g.share ? ` The goal, ${goalTxt}, is reached.` : ` The goal, ${goalTxt}, is not reached yet.`;
     const steps = r.steps.map(s => `<li><b>${esc(s.label)}</b> ${g.kind === 'lands' ? `${P(s.before)} → ${P(s.after)} of games` : `${pts(s.after - s.before)} points`} on the search's shuffles (z ${s.z.toFixed(1)})</li>`).join('');
     const row = (l, x, y) => `<tr><td>${l}</td><td>${x}</td><td>${y}</td></tr>`;
@@ -3198,7 +3198,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     pols.forEach(x => savePolicy(x.key, x.value, 'tuned: next bracket'));
     if (pols.length) fillLabChoices();
     toast(`Applied ${steps.length} change${steps.length === 1 ? '' : 's'}${pairs.length ? ' to the loaded deck' : ''}`);
-    idxs.forEach(i => { r.applied.add(i); const bt = $('#nbOut').querySelector(`.nb-apply[data-i="${i}"]`); if (bt) { bt.disabled = true; bt.textContent = 'Applied ✓'; } });
+    idxs.forEach(i => { r.applied.add(i); const bt = $('#nbOut').querySelector(`.nb-apply[data-i="${i}"]`); if (bt) { bt.disabled = true; bt.innerHTML = 'Applied <svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg>'; } });
     if (r.applied.size >= r.steps.length) { const all = $('#nbAll'); if (all) all.disabled = true; }
     $('#nbInfo').textContent = 'Applied to the loaded deck. The numbers above are from the deck before the change: run the simulation again to see the new deck.';
     fillNext();
@@ -3262,7 +3262,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const li = r.applicable.map((s, i) => `<li><b>${esc(s.label)}</b> <span class="hint">z ${s.z.toFixed(1)} on the search's shuffles</span> <button class="ghost nb-apply" data-i="${i}">Apply</button></li>`).join('');
     const table = row('Median kill turn', b.median || '—', a.median || '—') + row('Average kill turn', b.meanKill.toFixed(1), a.meanKill.toFixed(1))
       + [...new Set([T, 6, 8])].sort((x, y) => x - y).map(t => row(`Kills by turn ${t}`, P(b.byTurn[t - 1]), P(a.byTurn[t - 1]))).join('') + row('Bracket speed', b.bracket ? 'B' + b.bracket : '?', a.bracket ? 'B' + a.bracket : '?');
-    out.innerHTML = `<p class="nb-answer"><b>${r.reached ? '✓ ' : ''}${esc(r.text)}</b></p><div class="suggest">`
+    out.innerHTML = `<p class="nb-answer"><b>${r.reached ? '<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> ' : ''}${esc(r.text)}</b></p><div class="suggest">`
       + (r.applicable.length ? `<div class="sg good"><b>The changes (${r.applicable.length})</b><p class="hint">The changes were checked together on fresh games; one change alone is not checked.</p><ul>${li}</ul></div>` : '')
       + `<div class="sg"><b>Before → after: ${r.finalN.toLocaleString()} fresh games each${r.confirm ? `, z ${r.confirm.z.toFixed(1)}` : ''}</b><table class="labtable"><thead><tr><th></th><th>Before</th><th>After</th></tr></thead><tbody>${table}</tbody></table></div></div>`
       + (r.applicable.length ? `<div class="row wrap"><button id="nbAll" class="primary">Apply all</button></div>` : '');
@@ -3321,7 +3321,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
           .sort((x, y) => (x.lvl === 'ok' ? 0 : 1) - (y.lvl === 'ok' ? 0 : 1));
         adds = found.slice(0, 2);
         const box = $('#plRolesAdd');
-        if (box) box.innerHTML = adds.length ? adds.map(({ c, lvl }) => `<figure class="ab-cut">${abImg(c)}<figcaption><b>${esc(c.name)}</b><br>${lvl === 'ok' ? '✓ fully simulated' : lvl === 'partial' ? '◐ partly simulated' : '✗ not simulated'}</figcaption></figure>`).join('') : '<span class="hint">No card found (or Scryfall could not be reached).</span>';
+        if (box) box.innerHTML = adds.length ? adds.map(({ c, lvl }) => `<figure class="ab-cut">${abImg(c)}<figcaption><b>${esc(c.name)}</b><br>${lvl === 'ok' ? '<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> fully simulated' : lvl === 'partial' ? '◐ partly simulated' : '<svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg> not simulated'}</figcaption></figure>`).join('') : '<span class="hint">No card found (or Scryfall could not be reached).</span>';
       }
       const send = $('#plRolesSend');
       if (send && (adds.length || removes.length)) {
@@ -3394,7 +3394,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   async function abCut(btn) {
     const name = btn.dataset.abcut, li = btn.closest('li'), card = S.deck.unique.find(c => c.name === name);
     let ls = abLines(); if (!ls.includes('- ' + name)) { ls.push('- ' + name); abSetLines(ls); }
-    btn.classList.add('on'); btn.textContent = 'Cut ✓';
+    btn.classList.add('on'); btn.innerHTML = 'Cut <svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg>';
     if (!card || !li || li.querySelector('.ab-repls')) return;
     const box = h('div', 'ab-repls ab-under', '<span class="hint">Finding replacements…</span>'); li.appendChild(box);
     abShowRepls(box, name, await abFind(card, new Set()));
@@ -3410,7 +3410,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       $('#abInfo').textContent = `${n.toLocaleString()} matches in ${sec}s: this deck wins ${(100 * d.winRate).toFixed(1)}% against ${opps.length} decks.`;
       const lose = d.losing, win = d.winning;
       const ranked = d.rows.filter(r => r.z < 0 && r.verdict !== 'engine' && !r.commander).slice(0, 10);
-      $('#abDiagOut').innerHTML = `<div class="suggest"><div class="sg"><h3>Swap suggestions: the 10 cards most linked to losing, with replacements (${ranked.length})</h3><p class="hint" data-fold>Click a replacement to choose it; click it again to undo. Replacements do the same job (ramp, draw, removal…), are the same kind of card at a similar mana value, fit the commander's colors and are the most played first (EDHREC). ✓ = the engine reads all of its text, so its result will mean something.</p><div id="abSwaps">${ranked.map((r, i) => abSwapRow(r, i)).join('')}</div></div>${abCardList('Cut candidates: fully simulated, cast, and linked to losing', lose.filter(r => r.verdict === 'card' && !r.commander), true)}${abCardList('Linked to losing, but it may be how it is played', lose.filter(r => r.verdict === 'play'), true)}${abCardList('Linked to losing, but the engine cannot judge it', lose.filter(r => r.verdict === 'engine'), false)}${abCardList('Linked to winning: keep', win, false)}</div><p class="hint">"Linked to", not "caused by": about ${Math.max(1, Math.round(d.rows.length * 0.045))} of ${d.rows.length} cards pass z 2 by chance alone. Testing the change is what tells.</p>`;
+      $('#abDiagOut').innerHTML = `<div class="suggest"><div class="sg"><h3>Swap suggestions: the 10 cards most linked to losing, with replacements (${ranked.length})</h3><p class="hint" data-fold>Click a replacement to choose it; click it again to undo. Replacements do the same job (ramp, draw, removal…), are the same kind of card at a similar mana value, fit the commander's colors and are the most played first (EDHREC). <svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> = the engine reads all of its text, so its result will mean something.</p><div id="abSwaps">${ranked.map((r, i) => abSwapRow(r, i)).join('')}</div></div>${abCardList('Cut candidates: fully simulated, cast, and linked to losing', lose.filter(r => r.verdict === 'card' && !r.commander), true)}${abCardList('Linked to losing, but it may be how it is played', lose.filter(r => r.verdict === 'play'), true)}${abCardList('Linked to losing, but the engine cannot judge it', lose.filter(r => r.verdict === 'engine'), false)}${abCardList('Linked to winning: keep', win, false)}</div><p class="hint">"Linked to", not "caused by": about ${Math.max(1, Math.round(d.rows.length * 0.045))} of ${d.rows.length} cards pass z 2 by chance alone. Testing the change is what tells.</p>`;
       $$('#abDiagOut [data-abcut]').forEach(b => b.addEventListener('click', () => abCut(b)));
       if (typeof tidy === 'function') tidy($('#abDiagOut'));
       abFillReplacements(ranked);
@@ -3420,7 +3420,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   const abImg = (card, cls) => { const u = card && imgFor(card); return u ? `<img class="${cls || ''}" src="${esc(u)}" alt="${esc(card.name)}" loading="lazy">` : `<span class="ab-noimg">${esc(card ? card.name : '?')}</span>`; };
   function abSwapRow(r, i) {
     const card = S.deck.unique.find(c => c.name === r.name);
-    return `<div class="ab-swap" data-row="${i}"><span class="ab-rank">#${i + 1}</span><figure class="ab-cut">${abImg(card)}${card ? `<span class="ab-zoom" role="button" tabindex="0" aria-label="View ${esc(r.name)}" data-abview="deck:${esc(r.name)}">🔍</span>` : ''}<figcaption><b>${esc(r.name)}</b><br>${pts(r.diff)} pts · z ${r.z.toFixed(1)} · ${VERDICT[r.verdict][0]}</figcaption></figure><span class="ab-arrow">→</span><div class="ab-repls" id="abRepl${i}"><span class="hint">Finding replacements…</span></div></div>`;
+    return `<div class="ab-swap" data-row="${i}"><span class="ab-rank">#${i + 1}</span><figure class="ab-cut">${abImg(card)}${card ? `<span class="ab-zoom" role="button" tabindex="0" aria-label="View ${esc(r.name)}" data-abview="deck:${esc(r.name)}"><svg class="fa" data-icon="magnifying-glass" aria-hidden="true"><use href="#fa-magnifying-glass"></use></svg></span>` : ''}<figcaption><b>${esc(r.name)}</b><br>${pts(r.diff)} pts · z ${r.z.toFixed(1)} · ${VERDICT[r.verdict][0]}</figcaption></figure><span class="ab-arrow">→</span><div class="ab-repls" id="abRepl${i}"><span class="hint">Finding replacements…</span></div></div>`;
   }
   // Replacements for one card: the same job (by its roles), the same kind of card, a similar mana value, inside the deck's colors, the most
   // played first; the ones the engine reads fully come first. taken: names already suggested elsewhere on the page.
@@ -3459,7 +3459,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   const abSeen = new Map();
   function abShowRepls(box, cut, found) {
     found.forEach(({ c }) => abSeen.set(c.name, c));
-    box.innerHTML = found.length ? found.map(({ c, lvl }) => `<button class="ab-repl" data-cut="${esc(cut)}" data-add="${esc(c.name)}" title="${esc(c.name)}">${abImg(c)}<span class="ab-zoom" role="button" tabindex="0" aria-label="View ${esc(c.name)}" data-abview="${esc(c.name)}">🔍</span><small>${lvl === 'ok' ? '✓ ' : lvl === 'partial' ? '◐ ' : '✗ '}${esc(c.name)}</small></button>`).join('')
+    box.innerHTML = found.length ? found.map(({ c, lvl }) => `<button class="ab-repl" data-cut="${esc(cut)}" data-add="${esc(c.name)}" title="${esc(c.name)}">${abImg(c)}<span class="ab-zoom" role="button" tabindex="0" aria-label="View ${esc(c.name)}" data-abview="${esc(c.name)}"><svg class="fa" data-icon="magnifying-glass" aria-hidden="true"><use href="#fa-magnifying-glass"></use></svg></span><small>${lvl === 'ok' ? '<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> ' : lvl === 'partial' ? '◐ ' : '<svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg> '}${esc(c.name)}</small></button>`).join('')
       : '<span class="hint">No replacement found (or Scryfall could not be reached): write your own as "+ Card" below.</span>';
     box.querySelectorAll('.ab-repl').forEach(b => b.addEventListener('click', () => abToggle(b.dataset.cut, b.dataset.add)));
   }
@@ -3505,11 +3505,11 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     $('#abInfo').textContent = `Testing version 2 (${[...ch.cuts.map(x => '−' + x), ...ch.adds.map(x => '+' + x)].join(', ')}): ${n.toLocaleString()} matches per version, twice, then head to head…` + (ch.cuts.length + ch.adds.length > 4 ? ' More than two swaps at once makes it hard to tell which one mattered.' : '');
     abRun({ ab: { v1: { cards: S.cards, tokens: S.tokens }, v2: { cards: v2.cards, tokens: v2.tokens }, opps }, opts: abOpts(), n, seed: rseed() }, (r, sec) => {
       abV2 = v2;
-      const head = { better: `✓ Version 2 is better: ${pts(r.both.diff)} points (z ${r.both.z.toFixed(1)})`, worse: `✗ Version 2 is worse: ${pts(r.both.diff)} points (z ${r.both.z.toFixed(1)})`, unclear: `≈ No clear difference: ${pts(r.both.diff)} points (z ${r.both.z.toFixed(1)}). More games, or a bigger change, may tell.` }[r.verdict];
+      const head = { better: `<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> Version 2 is better: ${pts(r.both.diff)} points (z ${r.both.z.toFixed(1)})`, worse: `<svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg> Version 2 is worse: ${pts(r.both.diff)} points (z ${r.both.z.toFixed(1)})`, unclear: `≈ No clear difference: ${pts(r.both.diff)} points (z ${r.both.z.toFixed(1)}). More games, or a bigger change, may tell.` }[r.verdict];
       const row = (l, x) => `<tr><td>${l}</td><td>${(100 * x.v1).toFixed(1)}%</td><td>${(100 * x.v2).toFixed(1)}%</td><td>${pts(x.diff)} (z ${x.z.toFixed(1)})</td></tr>`;
       const opp = r.perOpp.map(p => `<li>${esc(p.name)}: ${(100 * p.v1).toFixed(0)}% → ${(100 * p.v2).toFixed(0)}%</li>`).join('');
       const unread = v2.cards.map(c => G.buildDeck([Object.assign({}, c, { qty: 1 })], []).unique[0]).filter(c => ch.adds.some(a => a.toLowerCase() === c.name.toLowerCase()) && c.a.coverageLevel !== 'ok' && unreadLines(c).length);
-      const nc = r.newCards.map(c => `<li><b>${esc(c.name)}</b> ${pts(c.diff)} pts (z ${c.z.toFixed(1)}) · ${VERDICT[c.verdict][0]}</li>`).join('') + (unread.length ? `<li>🧠 ${unread.map(c => esc(c.name)).join(', ')}: not fully understood yet, so ${unread.length > 1 ? 'their' : 'its'} result is rough. ${teachButton(unread, 'Teach ' + (unread.length > 1 ? 'these cards' : 'this card'))}</li>` : '');
+      const nc = r.newCards.map(c => `<li><b>${esc(c.name)}</b> ${pts(c.diff)} pts (z ${c.z.toFixed(1)}) · ${VERDICT[c.verdict][0]}</li>`).join('') + (unread.length ? `<li><svg class="fa" data-icon="brain" aria-hidden="true"><use href="#fa-brain"></use></svg> ${unread.map(c => esc(c.name)).join(', ')}: not fully understood yet, so ${unread.length > 1 ? 'their' : 'its'} result is rough. ${teachButton(unread, 'Teach ' + (unread.length > 1 ? 'these cards' : 'this card'))}</li>` : '');
       $('#abOut').innerHTML = `<p><b>${head}</b></p><div class="suggest"><div class="sg"><h3>The runs (3)</h3><table class="labtable"><thead><tr><th>Run</th><th>Version 1</th><th>Version 2</th><th>Change</th></tr></thead><tbody>${row('Test', r.test)}${row('Fresh shuffles', r.confirm)}${row('Both', r.both)}</tbody></table>${r.h2h ? `<p>Head to head: version 2 wins ${(100 * r.h2h.v2).toFixed(1)}% of ${r.h2h.n} matches against version 1 (z ${r.h2h.z.toFixed(1)}).</p>` : ''}</div><div class="sg"><h3>By opponent (${r.perOpp.length})</h3><ul>${opp}</ul></div>${nc ? `<div class="sg"><h3>The cards you added</h3><ul>${nc}</ul></div>` : ''}</div><div class="row wrap"><button id="abUse" class="primary">Use version 2</button><button id="abSave">Save as a new deck</button></div>`;
       if (typeof tidy === 'function') tidy($('#abOut'));
       $('#abUse').addEventListener('click', () => { $('#deckText').value = abV2.text; $('#loadDeck').click(); abOpps = null; toast('Version 2 is now the deck'); });
@@ -3530,7 +3530,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   });
   function abRenderLog() {
     const log = (JSON.parse(localStorage.getItem('gf_ab') || '{}'))[abKey()] || [];
-    $('#abLog').innerHTML = log.length ? `<div class="suggest"><div class="sg"><h3>Tests for this deck (${log.length})</h3><ul>${log.map(e => `<li>${e.at} · ${esc(e.changes.replace(/\n/g, ', '))} · ${e.verdict === 'better' ? '✓' : e.verdict === 'worse' ? '✗' : '≈'} ${pts(e.diff)} pts (z ${e.z.toFixed(1)}, ${e.n.toLocaleString()} games)</li>`).join('')}</ul></div></div>` : '';
+    $('#abLog').innerHTML = log.length ? `<div class="suggest"><div class="sg"><h3>Tests for this deck (${log.length})</h3><ul>${log.map(e => `<li>${e.at} · ${esc(e.changes.replace(/\n/g, ', '))} · ${e.verdict === 'better' ? '<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg>' : e.verdict === 'worse' ? '<svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg>' : '≈'} ${pts(e.diff)} pts (z ${e.z.toFixed(1)}, ${e.n.toLocaleString()} games)</li>`).join('')}</ul></div></div>` : '';
     if (log.length && typeof tidy === 'function') tidy($('#abLog'));
   }
   abRenderLog();
@@ -3608,7 +3608,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       b.addEventListener('click', () => { $$('.sample-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); replay(r.samples[k].seed, o); });
       sb.appendChild(b);
     });
-    const rb = h('button', 'ghost', '🎲 Random game'); rb.addEventListener('click', () => { $$('.sample-btn').forEach(x => x.classList.remove('active')); replay(rseed(), o); }); sb.appendChild(rb);
+    const rb = h('button', 'ghost', '<svg class="fa" data-icon="dice" aria-hidden="true"><use href="#fa-dice"></use></svg> Random game'); rb.addEventListener('click', () => { $$('.sample-btn').forEach(x => x.classList.remove('active')); replay(rseed(), o); }); sb.appendChild(rb);
      if (!S.lastReplaySeed) { sb.children[2].classList.add('active'); replay(r.samples.median.seed, o); }
     renderHeatmap();
   }
@@ -3640,7 +3640,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const row0 = h('div', 'turnrow');
     row0.innerHTML = `<div class="tlabel">Opening<small>${g0.mulligans ? g0.mulligans + ' mulligan' + (g0.mulligans > 1 ? 's' : '') : 'kept 7'}</small></div>`;
     const c0 = h('div', 'tcards'); g0.hand.forEach(i => c0.appendChild(cardEl(i.card))); row0.appendChild(c0);
-    row0.appendChild(h('div', 'tstats', end.killTurn != null ? `☠ <b>Goldfish dead on turn ${end.killTurn}</b>` : `No kill in ${o.turns} turns`));
+    row0.appendChild(h('div', 'tstats', end.killTurn != null ? `<svg class="fa" data-icon="skull-crossbones" aria-hidden="true"><use href="#fa-skull-crossbones"></use></svg> <b>Goldfish dead on turn ${end.killTurn}</b>` : `No kill in ${o.turns} turns`));
     box.appendChild(row0);
     const ctl = h('div', 'row wrap replay-ctl'), lbl = h('span', 'replay-turn');
     const show = () => { lbl.textContent = n ? 'Turn ' + n : 'Opening hand'; };
@@ -3680,7 +3680,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       html += `<tr><td class="name"><span class="mtg-ref" data-uid="${x.c.uid}"><span class="thumb" style="background-image:url('${img || ''}')"></span>${esc(x.c.name)}${x.c.qty > 1 ? ` ×${x.c.qty}` : ''}</span></td><td class="num">${x.avg < 99 ? x.avg.toFixed(1) : '–'}</td>`;
       for (let t = 1; t <= T; t++) {
         const v = x.cum[t];
-        html += `<td style="background:${C.rampColor(v)};color:${v > 0.6 ? '#0b0b0b' : '#f0efec'}" data-tip="${esc(x.c.name)}|${t}|${v}">${v >= 0.995 ? '✓' : Math.round(v * 100)}</td>`;
+        html += `<td style="background:${C.rampColor(v)};color:${v > 0.6 ? '#0b0b0b' : '#f0efec'}" data-tip="${esc(x.c.name)}|${t}|${v}">${v >= 0.995 ? '<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg>' : Math.round(v * 100)}</td>`;
       }
       html += `<td class="num">${pct(x.dead)}</td></tr>`;
     });
@@ -3968,7 +3968,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (!cr.rows.length) { body.innerHTML = body.querySelector('table').outerHTML + '<p>Commander Spellbook knows no card that completes a combo with this deck in its colours.</p>' + note; raiseButtons(body); return; }
     const top = left.slice(0, 5), more = left.slice(0, 10);
     body.innerHTML = `<table class="cat-table combo-odds raise"><thead>${head.replace('<th></th>', `<th>Add (cut ${esc(cr.cut)})</th>`).replace('</tr>', '<th></th></tr>')}</thead><tbody><tr class="any"><td>Now</td>${raiseCells(cr.base)}<td></td></tr>` +
-      top.map(x => `<tr data-add="${esc(x.card)}"><td><a href="${esc(x.combos[0].url)}" target="_blank" rel="noopener">+ ${esc(x.card)}</a></td>${raiseCells(x.r, cr.base)}<td><button class="ghost raise-sim" data-add="${esc(x.card)}">Simulate</button> <button class="ghost raise-apply" data-add="${esc(x.card)}">Apply</button> <button class="ghost raise-rm" data-add="${esc(x.card)}" title="Remove this suggestion; the next best fills in" aria-label="Remove ${esc(x.card)} from the suggestions">✕</button></td></tr>`).join('') + '</tbody></table>' +
+      top.map(x => `<tr data-add="${esc(x.card)}"><td><a href="${esc(x.combos[0].url)}" target="_blank" rel="noopener">+ ${esc(x.card)}</a></td>${raiseCells(x.r, cr.base)}<td><button class="ghost raise-sim" data-add="${esc(x.card)}">Simulate</button> <button class="ghost raise-apply" data-add="${esc(x.card)}">Apply</button> <button class="ghost raise-rm" data-add="${esc(x.card)}" title="Remove this suggestion; the next best fills in" aria-label="Remove ${esc(x.card)} from the suggestions"><svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg></button></td></tr>`).join('') + '</tbody></table>' +
       (more.length ? `<div class="sg"><b>What each addition completes</b><ul>${more.map(x => `<li><b>+ ${esc(x.card)}</b> ${x.gain.map((g, i) => `T${RAISE_TURNS[i]} ${gainTxt(g)}`).join(' · ')}: ${x.combos.slice(0, 4).map(c => `<a href="${esc(c.url)}" target="_blank" rel="noopener">${comboCards(c)}</a> (${esc((c.does || []).slice(0, 2).join('; '))})`).join('; ')}${x.combos.length > 4 ? ` and ${x.combos.length - 4} more` : ''}</li>`).join('')}</ul>${left.length > 10 ? `<p>The 10 best of ${left.length} are listed; try any other with "Try your own".</p>` : ''}</div>` : '') +
       (top.length ? '' : '<p>Every suggestion was removed.</p>') + note;
     tidy(body);
