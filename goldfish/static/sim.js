@@ -1132,6 +1132,7 @@
     // "At the beginning of your upkeep / of combat on your turn, you may move [any number of | a] +1/+1 counter(s) from ~ onto [another] target creature" (Scrounging Bandar, Steel Dromedary)
     if ((m = line.match(/^at the beginning of (your upkeep|combat on your turn), you may move (any number of|a) \+1\/\+1 counters? from (?:~|this creature) onto (?:another )?target creature\.?$/i))) { TRG([/upkeep/i.test(m[1]) ? 'upkeep' : 'combat'], [{ type: 'moveCounters', kind: '+1/+1', max: /^a$/i.test(m[2]) ? 1 : 'any' }]); return true; }
     if ((m = line.match(/^(?:~|this creature) enters tapped with (a|an|one|two|three|four) \+1\/\+1 counters? on it\.?$/i))) { TRG(['etbStatic'], [self(F3N[m[1].toLowerCase()])]); return true; }          // Steel Dromedary (the tapped entry is read from the text)
+    if (/^whenever a creature attacks you or a planeswalker you control, each dragon you control deals 1 damage to that creature\.?$/i.test(line)) { a.attacksYouW = true; a.pwDragonPing = true; rec.status = 'ok'; return true; }          // R4-05: Sarkhan the Masterless
     // "Whenever a creature attacks you or a planeswalker you control, <effect>" (Thantis, Search the Premises, Isperia): fired for each attacker from recordAttack, on the defender's side
     if ((m = line.match(/^whenever a creature attacks you or a planeswalker you control, (put a \+1\/\+1 counter on ~|investigate|you may draw a card)\.?$/i))) { const r = /^you may draw a card\.?$/i.test(m[1]) ? { fx: [{ type: 'mayDraw' }] } : parseEffects(m[1]); if (r.fx.length && !r.approx && !r.unread) { a.attacksYouW = true; TRG(['attacksYou'], r.fx); return true; } }
     // "Pay {E}{E}: Put an exalted counter on target creature you control. Activate only as a sorcery." (Emissary of Soulfire; the counter is an instance of exalted)
@@ -2374,6 +2375,7 @@
         if (/^if a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus an amount of damage equal to the number of fire counters on ~ instead\.?$/i.test(line)) { a.firepowerBonus = true; rec.status = 'ok'; continue; }          // (it was "Needs opponent": a goldfish takes the damage too)
         // ---- T-025, built-in deck cards: Torbran, Gideon (Ally of Zendikar), and the crime triggers of Gisa and Kaervek
         { const tb = line.match(/^if a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus (\d+) instead\.?$/i); if (tb) { a.torbran = +tb[1]; rec.status = 'ok'; continue; } }          // Torbran, Thane of Red Fell (plusBonus)
+        { const sk = line.match(/^\+1: until end of turn, each planeswalker you control becomes a (\d+)\/(\d+) red dragon creature and gains flying\.?$/i); if (sk) { a.pwAbilities.push({ cost: 1, x: false, fx: [{ type: 'pwAnimateAll', p: +sk[1], t: +sk[2] }], text: raw }); rec.status = 'ok'; continue; } }          // R4-05: Sarkhan the Masterless
         { const gs = line.match(/^\+1: until end of turn, ~ becomes a (\d+)\/(\d+) [a-z ]+ creature with indestructible that's still a planeswalker\. prevent all damage that would be dealt to (?:him|her|it) this turn\.?$/i); if (gs) { a.pwAbilities.push({ cost: 1, x: false, fx: [{ type: 'pwAnimate', p: +gs[1], t: +gs[2] }], text: raw }); rec.status = 'ok'; continue; } }          // Gideon, Ally of Zendikar: a 5/5 indestructible creature until end of turn, still a planeswalker (damage to him is never kept: it is prevented)
         { const cr = line.match(/^whenever you commit a crime, (.*?)(?: this ability triggers only once each turn\.?)?$/i); if (cr) { const fx = /^exile up to one target black card from your graveyard and copy it\. you may cast the copy\. if you do, you lose 2 life\.?$/i.test(cr[1]) ? [{ type: 'kaervekCopy', life: 2 }] : parseEffects(cr[1]).fx; if (fx.length) { a.triggers.push({ kinds: ['crime'], fx, text: raw }); a.crimeTrig = true; rec.status = 'ok'; continue; } } }          // Gisa, Kaervek: a crime is a spell or ability of yours aimed at an opponent or what they control (CRIME_FX)
         // ---- T-041, issue #78: Axgard Cavalry, Dwarven Bloodboiler, Vault Robber, Óin the Brave, Return the Favor (Magda: magdaTap)
@@ -11729,6 +11731,11 @@
           if (t) { const X = f.what === 'power' ? Math.max(0, powerOf(g, t)) : countWhat(g, f.what, t); t.sick = false; t.eotP = (t.eotP || 0) + X; if (f.t) t.eotT = (t.eotT || 0) + X; ev.push({ type: 'note', text: `${t.card.name} gains haste and +${X}/+${f.t ? X : 0}`, source }); }
           break;
         }
+        case 'pwAnimateAll': {                                                                                 // R4-05 Sarkhan the Masterless's +1: each planeswalker you control is a 4/4 Dragon creature with flying until end of turn; damage to one removes loyalty too
+          if (g.dry) break; const was = [];
+          for (const q of g.battlefield) if (q.card.a.isPlaneswalker && !q.asLand && !q.phased) { q.animated = { ts: nextTs(g), p: f.p, t: f.t, perm: false, untilTurn: null, kw: ['flying'], pw: true, sub: ['Dragon'], loyaltyDmg: true }; q.sick = q.enteredTurn === g.turn && !hasKw(g, q, 'haste'); was.push(q.card.name); }
+          touch(g); ev.push({ type: 'note', text: `${was.join(', ')} ${was.length > 1 ? 'become' : 'becomes'} ${f.p}/${f.t} Dragon creature${was.length > 1 ? 's' : ''} with flying until end of turn (still planeswalkers)`, source }); break;
+        }
         case 'pwAnimate': {                                                                                    // Gideon, Ally of Zendikar's +1: until end of turn he is a 5/5 Human Soldier Ally creature with indestructible, still a planeswalker; he attacks in combat if he was here at the start of the turn
           if (!source || g.dry) break;
           source.animated = { ts: nextTs(g), p: f.p, t: f.t, perm: false, untilTurn: null, kw: ['indestructible'], pw: true }; source.sick = source.enteredTurn === g.turn && !hasKw(g, source, 'haste'); touch(g);
@@ -20198,7 +20205,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const ev = [];
     if (g.combatPre !== g.turn) { combatStart(g, ev); crewVehicles(g, ev); g.combatPre = g.turn; }          // the beginning of combat (its triggers, crewing) happens once, even if the attack is looked at twice
     let attackers = g.battlefield.filter(p => canAttack(g, p));
-    if (g.opp) attackers = chooseAttackers(g, attackers);
+    if (g.opp) { attackers = chooseAttackers(g, attackers); pwAssign(g, attackers, ev, true); }          // R4-05: the planeswalker each attacker goes at, for the defender's block sheet
     return { attackers, ev };
   }
   // The beginning of combat on a turn with no attack: its triggers still resolve (Hakbal's Merfolk explore), but nothing is paid for or
@@ -20244,7 +20251,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!g.dry) for (const c of attackers) if (c.card.a.celebrant && c.celebTurn !== g.turn && attackers.filter(x => x !== c).reduce((t, x) => t + Math.max(0, powerOf(g, x)), 0) >= 3) {          // Combat Celebrant: exert for another combat
         c.celebTurn = g.turn; c.exerted = g.turn + 1; g.battlefield.forEach(q => { if (q !== c && isCreaturePerm(q)) q.tapped = false; }); g.extraCombats++; ev.push({ type: 'note', text: `${c.card.name} is exerted: other creatures untap, another combat after this one`, source: c }); break;
       }
-      ev.push({ type: 'declare', attackers });
+      pwAssign(g, attackers, ev);          // R4-05: planeswalker attacks
+      ev.push({ type: 'declare', attackers, pws: attackers.filter(x => x.attackPw != null && g.opp).map(x => ({ attacker: x, pw: g.opp.battlefield.find(q => q.iid === x.attackPw) })).filter(x => x.pw) });
       recordAttack(g, attackers, ev);          // who attacked whom (Faramir, Prince of Ithilien)
       if (!g.dry && attackers.some(x => matchesFilter(x.card, 'pirate')) && attackers.some(x => /\bVehicle\b/.test(x.card.type_line || ''))) for (const sw of (tableHas(g, 'swashLoot') ? g.battlefield.filter(q => q.card.a.swashLoot) : [])) { draw(g, 3, ev); discardWorst(g, ev); discardWorst(g, ev); ev.push({ type: 'note', text: `${sw.card.name}: a Pirate and a Vehicle attacked, draw three and discard two`, source: sw }); }
       if (!g.dry) for (const gb of attackers.filter(x => x.card.a.attackLoot)) for (let k = 0; k < 3 && g.hand.length && g.library.length && canPay(gb.card.a.attackLoot, allUnits(g)) && pay(g, gb.card.a.attackLoot) != null; k++) { discardWorst(g, ev); draw(g, 1, ev); }          // Glint-Horn Buccaneer: loot while it attacks
@@ -20409,7 +20417,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       }
       priorityRound(g, 'damage', ev);
       if (vsLifelink > 0 && !matchOver(g)) gainLife(g, vsLifelink, ev, null);
-      attackers.forEach(p => { p.attacking = false; });
+      attackers.forEach(p => { p.attacking = false; p.attackPw = null; });
       for (const p of attackers) if (p.exileEoc && g.battlefield.includes(p)) leavePerm(g, p, ev, 'exile');
       for (const p of attackers) if (p.convertEoc && g.battlefield.includes(p)) { p.convertEoc = false; transformPerm(g, p, ev, true); }          // Slicer: converted at end of combat
       vilisCheck(g, ev); rootsCheck(g, ev); if (g.opp) vilisCheck(g.opp, ev);          // Kari Zev's Ragavan is exiled at end of combat
@@ -21612,9 +21620,54 @@ g.actSeq = (g.actSeq || 0) + 1;
   function recordAttack(g, attackers, evA) {
     if (g.dry || !attackers.length) return;
     const m = g.match || g, sq = turnSeq(g), rec = m.attackedByTurn || (m.attackedByTurn = {}), me = g.pid == null ? 0 : g.pid, to = g.opp && g.opp.pid != null ? g.opp.pid : -1;
-    (rec[sq] || (rec[sq] = [])).push([me, to]);
+    if (!attackers.every(x => x.attackPw != null)) (rec[sq] || (rec[sq] = [])).push([me, to]);          // R4-05: an attack on a planeswalker only is not an attack on the player
     { const df = g.opp; if (df && !g.dry && tableHas(df, 'attacksYouW')) for (const x of attackers) for (const q of df.battlefield.slice()) { if (q.phased || !q.card.a.attacksYouW) continue; for (const t of q.card.a.triggers) if (t.kinds.includes('attacksYou')) fire(df, t, q, evA || [], x); } }          // FAM-3: "whenever a creature attacks you": the defender's watchers, once per attacker
+    if (!g.dry && g.opp && tableHas(g.opp, 'pwDragonPing')) pwDragonPing(g, g.opp, attackers, evA || []);          // R4-05: Sarkhan the Masterless
     for (const k of Object.keys(rec)) if (k < sq - 12) delete rec[k];
+  }
+  // ---- R4-05: attacking planeswalkers. An attacker's `attackPw` is the planeswalker (a permanent of the defender, g.opp) it attacks instead of the player.
+  // The autopilot sends attackers at a planeswalker only when the blocks it expects leave enough power to kill it, the player is not in range of
+  // lethal, and the race is not close (the player cannot die within two such attacks); a seated attacker is asked once per planeswalker, default = the autopilot's attack.
+  const pwPool = d => d.battlefield.filter(q => q.card.a.isPlaneswalker && !q.asLand && !q.phased && (q.loyalty || 0) > 0 && targetable(d, q));
+  const pwPower = (g, a) => Math.max(0, powerOf(g, a)) * (hasKw(g, a, 'double strike') ? 2 : 1);
+  const tableHasPw = d => d.battlefield.some(q => q.card.a.isPlaneswalker);
+  function pwAssign(g, attackers, ev, quiet) {
+    for (const q of g.battlefield) if (q.attackPw != null) q.attackPw = null;
+    const d = g.opp; if (!d || g.dry || g.controlledBy || !attackers.length || !tableHasPw(d) || (g.ask && quiet)) return;
+    const pws = pwPool(d); if (!pws.length) return;
+    const blocks = chooseBlocks(d, g, attackers);
+    const free = attackers.filter(a => !blocks.has(a) && !a.noDmgBy && pwPower(g, a) > 0 && !hasKw(g, a, 'infect')).sort((x, y) => pwPower(g, y) - pwPower(g, x));
+    const open = free.reduce((t, a) => t + pwPower(g, a), 0);
+    if (open >= d.life || d.life <= open * 2) return;          // lethal, or the race is on: every attacker goes at the player
+    for (const w of pws.sort((x, y) => threat(d, g, y) - threat(d, g, x))) {
+      const L = w.loyalty || 0; const set = []; let sum = 0;
+      for (const a of free) { if (sum >= L) break; set.push(a); sum += pwPower(g, a); }
+      if (sum < L) continue;                                  // it could not be killed: leave it alone
+      for (const a of set.slice().reverse()) if (sum - pwPower(g, a) >= L) { set.splice(set.indexOf(a), 1); sum -= pwPower(g, a); }
+      if (g.ask && !askUse(g, `Attack ${w.card.name.split(' // ')[0]} (${L} loyalty) with ${set.map(a => a.card.name).join(', ')}`, 'Attack a planeswalker instead of the player ("Not now" sends everything at the player)', null, null)) continue;          // a seated person is asked once per planeswalker; the default is the autopilot attack
+      set.forEach(a => { a.attackPw = w.iid; free.splice(free.indexOf(a), 1); });
+    }
+  }
+  // combat damage to a planeswalker removes that many loyalty counters (CR 120.3c); the attacker is not a "hitter" (it did not damage the player)
+  function pwCombatHit(g, d, m, ev) {
+    const w = m.pw; if (!d.battlefield.includes(w)) { m.n = 0; return; }
+    let n = Math.max(0, m.n);
+    if (w.protColors && colorsOf(m.game || g, m.from.card).some(c => w.protColors.has(c))) n = 0;
+    if (n > 0 && w.shield > 0) { const k = Math.min(w.shield, n); w.shield -= k; n -= k; }
+    w.loyalty = Math.max(0, (w.loyalty || 0) - n); m.n = n; if (n > 0) touch(d);
+    ev.push({ type: 'note', text: `${m.from.card.name} deals ${n} combat damage to ${w.card.name} (${w.loyalty} loyalty left)`, source: m.from });
+    if ((w.loyalty || 0) <= 0 && d.battlefield.includes(w)) leavePerm(d, w, ev, 'graveyard');
+  }
+  // Sarkhan the Masterless: "whenever a creature attacks you or a planeswalker you control, each Dragon you control deals 1 damage to that creature"
+  function pwDragonPing(g, df, attackers, ev) {
+    for (const q of df.battlefield.slice()) {
+      if (q.phased || !q.card.a.pwDragonPing) continue;
+      for (const x of attackers) {
+        if (!g.battlefield.includes(x)) continue;
+        for (const dr of df.battlefield.filter(r => isCreaturePerm(r) && !r.phased && matchesFilter(r.card, 'dragon'))) { if (!g.battlefield.includes(x)) break; ev.push({ type: 'note', text: `${q.card.name}: ${dr.card.name} deals 1 damage to ${x.card.name}`, source: q }); hurtCreature(g, x, 1, df, dr, ev); }
+      }
+    }
+    try { sba(g, ev); } catch (e) { /* none */ } flushLeaves(g, ev);
   }
   function noteTurnOf(g) { const m = g.match || g, to = m.turnOfSeq || (m.turnOfSeq = {}), sq = turnSeq(g); to[sq] = g.pid == null ? 0 : g.pid; for (const k of Object.keys(to)) if (k < sq - 12) delete to[k]; }
   // attackedBy(g, attacker, defender, turn): did attacker's creatures attack defender during that turn (a turnSeq; default this turn)? Players are games.
@@ -21738,7 +21791,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!pool.length || !attackers.length) return res;
     const used = new Set();
     const order = attackers.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x));
-    const total = () => attackers.reduce((s, a) => s + (res.has(a) && !hasKw(g, a, 'trample') ? 0 : Math.max(0, powerOf(g, a)) * (hasKw(g, a, 'double strike') ? 2 : 1)), 0);
+    const total = () => attackers.reduce((s, a) => s + (a.attackPw != null || (res.has(a) && !hasKw(g, a, 'trample')) ? 0 : Math.max(0, powerOf(g, a)) * (hasKw(g, a, 'double strike') ? 2 : 1)), 0);
     const pressure = d.life <= (d.opts.oppLife || 40) * 0.5 ? 1.5 : 0;                  // below half life you trade more freely
     // 1. good blocks: kill the attacker and live, live without killing, or an even trade
     for (const a of order) {
@@ -21909,26 +21962,28 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const step of steps) {
       const strikes = (game, p) => step === 'first' ? hasFirst(game, p) : (!hasKw(game, p, 'first strike') || hasKw(game, p, 'double strike'));
       const marks = [];                                                                // {to: perm|'player', n, from, game}
+      const face = (a, n) => { if (a.attackPw == null) marks.push({ to: 'player', n, from: a, game: g }); else { const w = d.battlefield.find(q => q.iid === a.attackPw); if (w) marks.push({ to: 'pw', pw: w, n, from: a, game: g }); } };          // R4-05: damage to the player, or to the planeswalker it attacks
       for (const a of attackers) {
         if (!alive(g, a)) continue;
         const bl = (blocks.get(a) || []).filter(b => alive(d, b));
         const pw = a.noDmgBy ? 0 : (Math.max(0, dmgPow(g, a)) + (dmgPow(g, a) > 0 ? fireBonus(g) + plusBonus(g, a) : 0)) * infernoMult(g, a, true);          // Maze of Ith, Kor Haven: its combat damage is prevented
         if (strikes(g, a) && pw > 0) {
-          if (!blockedSet.has(a) || (bfInfo(g).asUnblocked && !/\bHuman\b/.test(a.card.type_line || ''))) marks.push({ to: 'player', n: pw, from: a, game: g });          // Zilortha: non-Humans assign damage as though unblocked
+          if (!blockedSet.has(a) || (bfInfo(g).asUnblocked && !/\bHuman\b/.test(a.card.type_line || ''))) face(a, pw);          // Zilortha: non-Humans assign damage as though unblocked
           else if (bl.length) {
             let left = pw;
             for (const b of bl) {
               const lethal = deathtouch(g, a) ? 1 : Math.max(0, toughnessOf(d, b) - (b.dmg || 0));
               const n = Math.min(left, lethal); if (n > 0) { marks.push({ to: b, n, from: a, game: g }); left -= n; }
             }
-            if (left > 0) { if (hasKw(g, a, 'trample')) marks.push({ to: 'player', n: left, from: a, game: g }); else marks.push({ to: bl[bl.length - 1], n: left, from: a, game: g }); }
-          } else if (hasKw(g, a, 'trample')) marks.push({ to: 'player', n: pw, from: a, game: g });
+            if (left > 0) { if (hasKw(g, a, 'trample')) face(a, left); else marks.push({ to: bl[bl.length - 1], n: left, from: a, game: g }); }
+          } else if (hasKw(g, a, 'trample')) face(a, pw);
         }
         for (const b of bl) { const pb = Math.max(0, dmgPow(d, b)) * infernoMult(d, b, true); if (strikes(d, b) && pb > 0 && !a.noDmgTo) marks.push({ to: a, n: pb, from: b, game: d }); }
       }
-      for (let mi = marks.length - 1; mi > 0; mi--) { const m = marks[mi]; if (m.to === 'player') continue; const pm = marks.findIndex((x, xi) => xi < mi && x.to === m.to && x.from === m.from && x.game === m.game); if (pm >= 0) { marks[pm].n += m.n; marks.splice(mi, 1); } }          // review 325: one source's damage to one creature is ONE damage event (the lethal part and the overflow were two marks: a shield counter prevented only the first)
+      for (let mi = marks.length - 1; mi > 0; mi--) { const m = marks[mi]; if (m.to === 'player' || m.to === 'pw') continue; const pm = marks.findIndex((x, xi) => xi < mi && x.to === m.to && x.from === m.from && x.game === m.game); if (pm >= 0) { marks[pm].n += m.n; marks.splice(mi, 1); } }          // review 325: one source's damage to one creature is ONE damage event (the lethal part and the overflow were two marks: a shield counter prevented only the first)
       for (const m of marks) {
-        if (m.to === 'player') {
+        if (m.to === 'pw') pwCombatHit(g, d, m, ev);          // R4-05
+        else if (m.to === 'player') {
           if (hasKw(g, m.from, 'infect')) psn += m.n; else dmg += m.n;          // infect: poison counters instead of life
           psn += poisonOnHit(m.from, m.n, 1, g);
           if (!hitters.includes(m.from)) hitters.push(m.from);
@@ -21936,7 +21991,7 @@ g.actSeq = (g.actSeq || 0) + 1;
           if (m.from.card.commander && !(d.protAll || d.lifeLock || bfInfo(d).preventDmg)) { const ck = isPod(g) ? m.from.iid + '>' + d.pid : m.from.iid; g.cmdrDamage[ck] = (g.cmdrDamage[ck] || 0) + m.n; }          // prevented damage is not commander damage
         } else if (m.to.protColors && colorsOf(m.game, m.from.card).some(c => m.to.protColors.has(c))) { /* protection from that color: the damage is prevented */ }
         else if (m.to.card.a.polukranos && (m.to.counters || 0) > 0) { m.to.counters = Math.max(0, m.to.counters - m.n); }          // Polukranos: counters instead of damage
-        else { if (!g.dry && m.n > 0) m.n *= twinMult(g) * ownMult(m.game || g); if (m.to.shield > 0 && m.n > 0) { const k = Math.min(m.to.shield, m.n); m.to.shield -= k; m.n -= k; } /* Eiganjo Castle: the next damage is prevented */ if (m.n > 0 && !g.dry && shieldHit(g, m.to, ev, 'damage')) m.n = 0; /* review 325 + GAPS8: a shield counter PREVENTS the damage (no lifelink, no damage trigger) */ m.to.dmg = (m.to.dmg || 0) + m.n; if (m.n > 0 && !g.dry) markDmg(g, m.to, m.from); if (m.n > 0 && !g.dry) { const tg = m.game === g ? g.opp : g; if (tg && m.to.card.a.bodyKnow) draw(tg, m.n, ev); if (tg) dealtDamageHooks(tg, m.to, m.n, ev, undefined, undefined, true); } /* Body of Knowledge, Stuffy Doll, Wrathful Red Dragon */ if (m.n > 0 && deathtouch(m.game, m.from)) m.to.dt = true; /* review 325: damage absorbed by a shield is no deathtouch damage */ if (m.to.card.a.taunter && !g.dry && m.n > 0) { const own = m.game === g ? d : g; ev.push({ type: 'note', text: `${m.to.card.name} is dealt ${m.n} damage and deals that much to its opponent`, source: m.to }); damageOpp(own, m.n, ev, m.to, true); } }          // Brash Taunter
+        else { if (!g.dry && m.n > 0) m.n *= twinMult(g) * ownMult(m.game || g); if (m.to.shield > 0 && m.n > 0) { const k = Math.min(m.to.shield, m.n); m.to.shield -= k; m.n -= k; } /* Eiganjo Castle: the next damage is prevented */ if (m.n > 0 && !g.dry && shieldHit(g, m.to, ev, 'damage')) m.n = 0; /* review 325 + GAPS8: a shield counter PREVENTS the damage (no lifelink, no damage trigger) */ m.to.dmg = (m.to.dmg || 0) + m.n; if (m.n > 0 && m.to.animated && m.to.animated.loyaltyDmg) m.to.loyalty = Math.max(0, (m.to.loyalty || 0) - m.n); if (m.n > 0 && !g.dry) markDmg(g, m.to, m.from); if (m.n > 0 && !g.dry) { const tg = m.game === g ? g.opp : g; if (tg && m.to.card.a.bodyKnow) draw(tg, m.n, ev); if (tg) dealtDamageHooks(tg, m.to, m.n, ev, undefined, undefined, true); } /* Body of Knowledge, Stuffy Doll, Wrathful Red Dragon */ if (m.n > 0 && deathtouch(m.game, m.from)) m.to.dt = true; /* review 325: damage absorbed by a shield is no deathtouch damage */ if (m.to.card.a.taunter && !g.dry && m.n > 0) { const own = m.game === g ? d : g; ev.push({ type: 'note', text: `${m.to.card.name} is dealt ${m.n} damage and deals that much to its opponent`, source: m.to }); damageOpp(own, m.n, ev, m.to, true); } }          // Brash Taunter
         if (hasKw(m.game, m.from, 'lifelink')) { if (m.game === g) ll += m.n; else llD += m.n; }
       }
       if (!g.dry) { const dd = new Set(); for (const m of marks) if (m.n > 0 && m.from && m.game && m.from.drawWatch === m.game.turn) dd.add(m); for (const m of dd) if (m.game.library.length) { draw(m.game, 1, ev); ev.push({ type: 'note', text: `Tamiyo: ${m.from.card.name} dealt combat damage: a card is drawn`, source: m.from }); } }          // T-139 part 3: Tamiyo, Field Researcher +1
@@ -23063,7 +23118,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!gg.dry && shieldHit(gg, q, ev, 'damage')) return;          // GAPS8: a shield counter takes the damage instead
     if (q.card.a.polukranos && (q.counters || 0) > 0) { q.counters = Math.max(0, q.counters - n); if (toughnessOf(gg, q) <= 0) { leavePerm(gg, q, ev); flushLeaves(gg, ev); } return; }
     if (n > 0 && !gg.dry) markDmg(gg, q, src);
-    q.dmg = (q.dmg || 0) + n; if (q.card.a.bodyKnow) draw(gg, n, ev); dealtDamageHooks(gg, q, n, ev); if (n === 1 && sg && sg !== gg && !sg.dry && sg.opp === gg) ghyrsonEcho(sg, src, q, ev);          // Ghyrson Starn          // Body of Knowledge, Stuffy Doll
+    q.dmg = (q.dmg || 0) + n; if (q.animated && q.animated.loyaltyDmg) q.loyalty = Math.max(0, (q.loyalty || 0) - n); if (q.card.a.bodyKnow) draw(gg, n, ev); dealtDamageHooks(gg, q, n, ev); if (n === 1 && sg && sg !== gg && !sg.dry && sg.opp === gg) ghyrsonEcho(sg, src, q, ev);          // Ghyrson Starn          // Body of Knowledge, Stuffy Doll
     if (!defer) lethalCheck(gg, q, sg, src, ev);
   }
   // lethal damage destroys a creature (indestructible and regeneration save it); split from hurtCreature so damage dealt to several creatures at once is all marked before any of them dies (CT54, divided damage)
@@ -23758,7 +23813,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       for (const e of ev) {
         if (e.type === 'cast') items.push('cast ' + e.inst.card.name);
         else if (e.type === 'land') items.push('land ' + e.inst.card.name);
-        else if (e.type === 'declare') items.push('attacks with ' + e.attackers.map(p => p.card.name).join(', '));
+        else if (e.type === 'declare') items.push('attacks with ' + e.attackers.map(p => p.card.name).join(', ') + (e.pws && e.pws.length ? ' (' + e.pws.map(x => x.attacker.card.name + ' at ' + x.pw.card.name.split(' // ')[0]).join(', ') + ')' : ''));
         else if (e.type === 'note' && /blocks|dies in combat|Extort|transform|Ring/.test(e.text)) items.push(e.text);
         else if (e.type === 'attack') items.push(e.dmg + ' combat damage got through');
         else if (/^(?:consult|chain|chorus|exhume|kick|vines)$/.test(e.type) && e.text) items.push(e.text);          // T-150; CT23: chain, chorus, exhume
@@ -24099,7 +24154,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const e of ev) {
       if (e.type === 'cast') items.push('cast ' + e.inst.card.name);
       else if (e.type === 'land') items.push('land ' + e.inst.card.name);
-      else if (e.type === 'declare') items.push('attacks ' + (g.opp && g.match ? (g.match.names ? g.match.names[g.opp.pid] : 'the opponent') : '') + ' with ' + e.attackers.map(p => p.card.name).join(', '));
+      else if (e.type === 'declare') items.push('attacks ' + (g.opp && g.match ? (g.match.names ? g.match.names[g.opp.pid] : 'the opponent') : '') + ' with ' + e.attackers.map(p => p.card.name).join(', ') + (e.pws && e.pws.length ? ' (' + e.pws.map(x => x.attacker.card.name + ' at ' + x.pw.card.name.split(' // ')[0]).join(', ') + ')' : ''));
       else if (e.type === 'note' && (e.out != null || /^Combo(?: steps)?: |blocks|dies in combat|Extort|transform|Ring|Wheel|Miracle|copy|copied|is out of the game/.test(e.text))) items.push(e.text);
       else if (e.type === 'attack') items.push(e.dmg + ' combat damage got through');
       else if (e.type === 'damage' && e.n > 0) items.push(e.n + ' damage' + (isPod(g) ? ' to each opponent' : '') + (e.source && e.source.card ? ' (' + e.source.card.name + ')' : ''));
