@@ -5438,6 +5438,7 @@
       if (/(?:^|\n)(?:Grand Summon — )?\{T\}: Add one mana of any color\. When you next cast a creature spell this turn, that creature enters with two additional \+1\/\+1 counters on it\.?(?=\n|$)/i.test(text)) { a.yunaGrand = 2; a.produce = { colors: new Set(COLORS), amount: 1 }; }          // Yuna, Grand Summoner: the mana, and the counters on the next creature that enters this turn (g.nextCreatureCounter)
       const hm = text.match(/(?:^|\n)\{T\}, Pay (\d+) life, Tap X untapped tokens you control: Add X mana in any combination of colors\.?(?=\n|$)/i);          // Hazel of the Rootbloom: X is the number of tokens tapped
       if (hm) { a.xTapMana = +hm[1]; a.tapPain = +hm[1]; a.produce = { colors: new Set(COLORS), amount: 1 }; }
+      if (/(?:^|\n)\{T\}, Mill a card: Add \{C\}\.?[ \t]*(?=\n|$)/i.test(text)) { a.tapMill = 1; a.produce = parseAdd('add {C}'); }          // FIX-325: Millikin: the cost mills the top card of your library, so it makes mana only while there is one (manaUnits), and pay() mills it
     }
     if (a.produce && !a.fetch) {          // CT43: a mana ability whose amount or colour depends on the game: Sarevok's Tome (the initiative), Muraganda Raceway (max speed), River of Tears (a land played this turn)
       const cm = [], base = (m, k) => { const b = parseAdd('add ' + m[1]); if (b && k === 0) a.produce = Object.assign({}, a.produce, { colors: b.colors, amount: b.amount }); };
@@ -6774,6 +6775,7 @@
     const moon = !fxT && (info.moonSeen || otherPlayers(g).some(o => bfInfo(o).moonSeen)) ? moonOf(g) : null;          // Blood Moon (layers off)
     const fodTaken = new Set();          // T-097: the permanents already promised as the "tap an untapped ..." cost of another source
     for (const p of info.producers) {
+      if (p.card.a.tapMill && !g.library.length) continue;          // FIX-325: Millikin: {T}, Mill a card: with an empty library the cost cannot be paid
       if (p.card.a.lifeMana && p.produce && !p.phased && !p.held && !(abilAny && abilBlocked(g, p, true)) && !(g.opp && g.opp.splendorSeen && isCreaturePerm(p) && splendored(g))) {          // CT43: Treasonous Ogre: "Pay 3 life: Add {R}": no {T}, one unit per payment, each costing the life (the autopilot never pays its last life)
         const n = p.card.a.lifeMana, cap = Math.min(10, Math.floor((g.ask ? g.life : g.life - 1) / n));
         for (let k = 0; k < cap; k++) units.push({ src: { pseudo: true, lifePay: n, perm: p, produce: p.produce }, colors: p.produce.colors });
@@ -7773,7 +7775,7 @@
     if (!want) return false;
     applyEffects(g, [{ type: 'mill', n: pick.card.a.dredge }], null, ev || [], null);
     const at = g.graveyard.indexOf(pick); if (at < 0) return true;
-    g.graveyard.splice(at, 1); g.hand.push(pick); if (ev) ev.push({ type: 'note', text: `${pick.card.name}: dredge ${pick.card.a.dredge}, it returns to your hand instead of a draw`, source: null });
+    g.graveyard.splice(at, 1); g.hand.push(pick); if (ev) { ev.push({ type: 'note', text: `${pick.card.name}: dredge ${pick.card.a.dredge}, it returns to your hand instead of a draw`, source: null }); ev.push({ type: 'oracle', line: `Dredge ${pick.card.a.dredge}`, result: `milled ${pick.card.a.dredge}, ${pick.card.name} returned to hand instead of a draw`, applied: true, moved: true, source: null }); }          // FIX-325: the oracle probe reads a line as applied only from an oracle event
     return true;
   }
   function voidPick(g) { return otherPlayers(g).flatMap(o => o.exile.filter(i => i.voidCtr)).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0] || null; }          // WK-DG: the costliest card exiled with a void counter
@@ -8291,6 +8293,7 @@
       if (s.lifePay) { g.life -= s.lifePay; checkDeath(g, []); const ui = units.findIndex((u, i) => u.src === s && used.has(i)); g._painLog.push({ src: s.perm, col: ui >= 0 && painBy.get(s) ? painBy.get(s).col : [...(units[ui] ? units[ui].colors : ['?'])][0], dmg: s.lifePay, life: true, paid: true, turn: g.turn }); }          // CT43: Treasonous Ogre: the life of each payment
       if (s.card && s.card.a && s.card.a.yunaGrand && !g.dry) { g.nextCreatureCounter = g.turn; g.nextCreatureN = s.card.a.yunaGrand; }          // Yuna: "when you next cast a creature spell this turn": two additional counters
       if (s.card && s.card.a && s.card.a.tapPain) { g.life -= s.card.a.tapPain; checkDeath(g, []); }
+      if (s.card && s.card.a && s.card.a.tapMill && g.library.length) { const mv = g.library.shift(); mv.libYard = turnSeq(g); g.graveyard.push(mv); if (!g.dry) { const mev = []; mev.push({ type: 'note', text: `Milled ${mv.card.name} (${s.card.name}'s cost)`, source: s }); milledEvent(g, [mv], mev); } }          // FIX-325: Millikin's cost
       if (s.card && s.card.a && s.card.a.tapGain && !g.dry) gainLife(g, s.card.a.tapGain, [], s);          // Pristine Talisman
       if (s.card && s.card.a && s.card.a.ctrLand && !g.dry) { const k = s.card.a.ctrLand; const had = (s.other && s.other[k]) || 0; if (had > 0) { s.other = Object.assign({}, s.other, { [k]: had - 1 }); if (had - 1 <= 0 && g.battlefield.includes(s)) { const ev0 = []; sacPerm(g, s, ev0); if (s.inst && !g.graveyard.includes(s.inst)) g.graveyard.push(s.inst); } } }          // deckverify-3 Hickory Woodlot, Gemstone Mine: remove a counter as it taps, sacrificed when none are left
       if (s.card && s.card.a && s.card.a.tapOpp && !g.dry) for (const o of otherPlayers(g)) { o.life -= s.card.a.tapOpp; checkDeath(o, []); }          // Cryptolith Fragment: each player loses 1 life

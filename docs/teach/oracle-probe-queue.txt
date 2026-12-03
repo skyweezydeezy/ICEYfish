@@ -3,3 +3,5 @@
 # Regenerate: node tools/engine/oracle-probe.js --all-decks --write-queue docs/teach/oracle-probe-queue.txt
 # Aven Interrupter: needs an opposing spell on the stack to answer; built, and played in tests/engine/wk-ac.test.js (WK-AC)
 SILENT :: Aven Interrupter | When ~ enters, exile target spell. It becomes plotted.
+# Life from the Loam, Dredge 3: a draw replacement, not a spell effect: the probe casts the spell once and never draws with it in the graveyard, so it cannot reach the line; built (sim.js draw -> dredgeCard) and played in tests/engine/rules-batch-h001.test.js and tests/engine/fix-325.test.js (FIX-325)
+SILENT :: Life from the Loam | Dredge 3
