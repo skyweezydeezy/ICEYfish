@@ -16,6 +16,7 @@ function modes(name, fn, only) {
   for (const k of (only || Object.keys(mk))) T(name + ' [' + k + ']', () => { const e = Object.assign({ kind: k }, mk[k]()); e.play = f => e.seat ? X.seated(e.g, null, f) : f(); e.tag = name + ' [' + k + ']'; fn(e); });
 }
 const ck = (e, n, ok, d) => check(e.tag + ': ' + n, ok, d);
+const isC = p => p.card.a && p.card.a.isCreature;
 const count = (g, n) => g.battlefield.filter(p => p.card.name === n).length;
 const play = (e, n) => { const i = X.inst(e.g, n); e.g.hand.push(i); e.g.landsPlayedThisTurn = 0; let r; e.play(() => { r = G.playLandCard(e.g, i, false); }); return count(e.g, n) ? e.g.battlefield.filter(p => p.card.name === n).pop() : null; };
 
@@ -253,5 +254,24 @@ modes('Sram / Flux Channeler / Samut\'s Sprint', e => {
   const hit = crs.filter(p => (p.eotP || 0) === 2 && (p.eotT || 0) === 1);
   ck(e, "Samut's Sprint: exactly one creature gets +2/+1 until end of turn, and it is in the yard", hit.length === 1 && X.inGy(g, "Samut's Sprint"), crs.map(p => p.card.name + ' ' + (p.eotP || 0) + '/' + (p.eotT || 0)).join());
   ck(e, "...and the scry 1 line ran (log)", /Scry/.test(noteText(r.ev)) || e.seat, noteText(r.ev).slice(0, 100));
+});
+modes('Blasphemous Act / Olivia\'s Wrath / Overwhelming Stampede / Pearl+Ruby Medallion / Etherium Sculptor / Stonybrook Banneret', e => {
+  const g = e.g; const fresh = () => { g.battlefield = []; g.hand = []; g.graveyard = []; e.opps.forEach(o => { o.battlefield = []; }); };
+  fresh(); lands(g, 5, 'Mountain'); putOn(g, 'Memnite'); putOn(g, 'Serra Angel'); const ob = e.opps.map(o => putOn(o, 'Llanowar Elves'));
+  for (let k = 0; k < 3; k++) putOn(g, 'Memnite'); const n = g.battlefield.filter(isC).length + ob.length; const i = X.inst(g, 'Blasphemous Act'); g.hand.push(i); G.touch(g);
+  ck(e, 'Blasphemous Act costs {1} less for each creature on the battlefield (both sides): ' + n + ' creatures -> generic ' + Math.max(0, 8 - n), G.effectiveCost(g, i).generic === Math.max(0, 8 - n), G.effectiveCost(g, i).generic);
+  e.play(() => { G.castCard(g, i, false); });
+  ck(e, 'Blasphemous Act: 13 damage to EACH creature (yours, and every opponent\'s in a duel or pod)', X.inGy(g, 'Blasphemous Act') && !g.battlefield.some(isC) && e.opps.every(o => !o.battlefield.some(p => p.card.name === 'Llanowar Elves')), X.names(g) + ' | opp ' + e.opps.map(o => o.battlefield.length));
+  fresh(); lands(g, 6, 'Swamp'); const v1 = putOn(g, 'Elenda\'s Hierophant'); const nv = putOn(g, 'Memnite'); const oe = e.opps.map(o => putOn(o, 'Serra Angel'));
+  X.cast(g, "Olivia's Wrath", true);
+  ck(e, "Olivia's Wrath: each non-Vampire creature gets -X/-X (X = Vampires you control = 1): the 1/1 Memnite dies, the Vampire lives, a Serra Angel 4/4 -> 3/3 lives", count(g, 'Memnite') === 0 && count(g, "Elenda's Hierophant") === 1 && e.opps.every(o => o.battlefield.some(p => p.card.name === 'Serra Angel')) && (!e.opps[0] || G.powerOf(e.opps[0], e.opps[0].battlefield.find(p => p.card.name === 'Serra Angel')) === 3), X.names(g));
+  fresh(); lands(g, 8, 'Forest'); putOn(g, 'Memnite'); putOn(g, 'Serra Angel'); X.cast(g, 'Overwhelming Stampede', true);
+  const sa = g.battlefield.find(p => p.card.name === 'Serra Angel'), mm = g.battlefield.find(p => p.card.name === 'Memnite');
+  ck(e, 'Overwhelming Stampede: creatures you control get +X/+X (X = greatest power = 4) and trample until end of turn', P(g, mm) === '5/5' && P(g, sa) === '8/8', P(g, mm) + ' ' + P(g, sa));
+  fresh(); const pm = putOn(g, 'Pearl Medallion'); G.touch(g); const wc = X.inst(g, 'Serra Angel'); const before = G.effectiveCost ? G.effectiveCost(g, wc) : null;
+  ck(e, 'Pearl Medallion: white spells cost {1} less (Serra Angel {3}{W}{W} -> generic 2), a non-white spell does not', !!before && before.generic === 2 && G.effectiveCost(g, X.inst(g, 'Lightning Bolt')).generic === 0 && G.effectiveCost(g, X.inst(g, 'Wurmcoil Engine')).generic === 6, before && before.generic);
+  fresh(); putOn(g, 'Ruby Medallion'); G.touch(g); ck(e, 'Ruby Medallion: red spells cost {1} less (Hellrider {2}{R}{R} -> generic 1; Wurmcoil not)', G.effectiveCost(g, X.inst(g, 'Hellrider')).generic === 1 && G.effectiveCost(g, X.inst(g, 'Wurmcoil Engine')).generic === 6, G.effectiveCost(g, X.inst(g, 'Hellrider')).generic);
+  fresh(); putOn(g, 'Etherium Sculptor'); G.touch(g); ck(e, 'Etherium Sculptor: artifact spells cost {1} less (Wurmcoil 6 -> 5; Serra Angel unchanged)', G.effectiveCost(g, X.inst(g, 'Wurmcoil Engine')).generic === 5 && G.effectiveCost(g, X.inst(g, 'Serra Angel')).generic === 3, G.effectiveCost(g, X.inst(g, 'Wurmcoil Engine')).generic);
+  fresh(); putOn(g, 'Stonybrook Banneret'); G.touch(g); ck(e, 'Stonybrook Banneret: Merfolk and Wizard spells cost {1} less (Mindspring Merfolk {U} stays, Merrow Harbinger {3}{U} -> 2; Serra Angel unchanged)', G.effectiveCost(g, X.inst(g, 'Merrow Harbinger')).generic === 2 && G.effectiveCost(g, X.inst(g, 'Serra Angel')).generic === 3, G.effectiveCost(g, X.inst(g, 'Merrow Harbinger')).generic);
 });
 X.done();

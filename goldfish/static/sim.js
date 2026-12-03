@@ -4556,7 +4556,12 @@
       if ((m = line.match(/^(other )?([a-z ]*?)creatures you control have ([a-z ,]+)\.?$/i))) {
         const k = kwList(m[3]); if (k.length) { a.statics.anthems.push({ other: !!m[1], filter: m[2].trim().toLowerCase(), p: 0, t: 0, keywords: k }); rec.status = 'ok'; continue; }
       }
-      if ((m = line.match(/^([a-z ]*?)spells (?:you cast )?cost \{(\d+)\} less to cast/i))) { a.statics.reducers.push({ filter: m[1].trim().toLowerCase(), n: +m[2] }); rec.status = 'ok'; continue; }
+      if ((m = line.match(/^([a-z ]*?)spells (?:you cast )?cost \{(\d+)\} less to cast/i))) {
+        const mf = m[1].trim().toLowerCase(), CW = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+        if (CW[mf]) a.statics.reducers.push({ filter: '', colors: [CW[mf]], n: +m[2] });          // Pearl / Ruby ... Medallion: spells of that colour
+        else if (/ spells and /.test(mf + ' ') && !/\b(and|or) (?:non)?(?:creature|artifact)/.test(mf)) a.statics.reducers.push({ filter: mf.split(/\s+spells and\s+/).join('|'), n: +m[2] });          // Stonybrook Banneret: Merfolk spells and Wizard spells
+        else a.statics.reducers.push({ filter: mf, n: +m[2] });
+        rec.status = 'ok'; continue; }
       if ((m = line.match(/you may play (an|one|two|three) additional lands? on each of your turns/i))) { a.statics.extraLands += NUM[m[1].toLowerCase()]; rec.status = 'ok'; continue; }
       // ---- combat in a match: evasion, blocking restrictions, attack and block taxes. Nothing blocks a goldfish, so these are "Mirror matches only";
       // the few that change a goldfish game too are "ok".
@@ -13707,6 +13712,7 @@
     if (/instant and sorcery cards? in your graveyard/.test(w)) return { id: 'gySpells' };
     if (/creature cards? in (?:your graveyard|all graveyards)/.test(w)) return { id: 'gyCreatures', all: /all graveyards/.test(w) };          // all: rules batch 57 (Nighthowler)
     if (/cards? in (?:your|the chosen player's|a|each) graveyard|cards in all graveyards/.test(w)) return { id: 'gy' };
+    if (/^creatures? on the battlefield$/.test(w)) return { id: 'creaturesAll' };          // Blasphemous Act: every creature, whoever controls it
     if (/other creatures? you control/.test(w)) return { id: 'otherCreatures' };
     if (/creatures? you control/.test(w)) return { id: 'creatures' };
     if (/artifacts? and\/or enchantments? you control/.test(w)) return { id: 'artEnch' };          // All That Glitters
@@ -13731,6 +13737,7 @@
       case 'gySpells': return g.graveyard.filter(i => i.card.a.isInstantSorcery).length;
       case 'gyCreatures': return g.graveyard.filter(i => i.card.a.isCreature).length + (k.all && g.opp ? g.opp.graveyard.filter(i => i.card.a.isCreature).length : 0);
       case 'gy': return g.graveyard.length;
+      case 'creaturesAll': return [g].concat(otherPlayers(g)).reduce((t, o) => t + o.battlefield.filter(isCreaturePerm).length, 0);
       case 'otherCreatures': for (let i = 0; i < bf.length; i++) if (isCreaturePerm(bf[i]) && bf[i] !== self) n++; return n;
       case 'creatures': for (let i = 0; i < bf.length; i++) if (isCreaturePerm(bf[i])) n++; return n;
       case 'artEnch': return bf.filter(q => artOn(g, q) || enchOn(g, q)).length;
