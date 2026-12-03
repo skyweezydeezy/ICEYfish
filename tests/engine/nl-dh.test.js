@@ -217,7 +217,7 @@ for (const mode of ['person', 'auto']) {
   T(`${mode}: Hydroelectric Specimen flashes in and redirects Lightning Bolt (aimed at my creature) to itself`, () => {
     const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 2, 'Mountain'); lands(s.b, 3, 'Island'); const h = inst(s.b, 'Hydroelectric Specimen // Hydroelectric Laboratory'); s.b.hand.push(h); const mine = putOn(s.b, 'Fury'); if (mode === 'person') D.seat(s.b); const bolt = inst(s.a, 'Lightning Bolt'); s.a.hand.push(bolt);
     const ev = D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === bolt.iid)), q => (q.kind === 'counter' ? 0 : q.kind === 'protect' ? 0 : q.kind === 'target' ? 0 : undefined)) || [];
-    check('the Specimen entered, took the Bolt\'s 3 damage and died; Fury is untouched', s.b.graveyard.some(x => x.card.name.startsWith('Hydroelectric Specimen')) && s.b.battlefield.includes(mine) && (mine.dmg || 0) === 0, txt(ev).slice(0, 240));
+    check('the Specimen (1/4) entered and took the Bolt\'s 3 damage and survives it (R6-02: damage that is not lethal is only marked); Fury is untouched', s.b.battlefield.some(x => x.card.name.startsWith('Hydroelectric Specimen') && x.dmg === 3) && s.b.battlefield.includes(mine) && (mine.dmg || 0) === 0, txt(ev).slice(0, 240));
   });
 }
 // ---- Glóin, Dwarf Emissary (historic spell: Treasure once a turn; {T}, sacrifice a Treasure: goad)
