@@ -2424,7 +2424,7 @@
         if (/^for each opponent, gain control of target permanent that player controls\.?$/i.test(line)) { a.spellFx.push({ type: 'stealEach' }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Blatant Thievery
         if (/^gain control of each noncommander creature with mana value (\d+) or less\.?$/i.test(line)) { a.spellFx.push({ type: 'stealAllMv', mvMax: +line.match(/value (\d+)/i)[1] }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Subjugate the Hobbits
         if (a.isInstantSorcery && /^target opponent gains control of target creature\.?$/i.test(line)) { a.spellFx.push({ type: 'giveCreature' }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Wrong Turn
-        if (a.isInstantSorcery && /^gain control of target creature\. change the text of that creature by replacing all instances of one creature type with vampire\.?$/i.test(line)) { a.spellFx.push({ type: 'stealOne', what: 'creature' }); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // New Blood (the text change is not simulated)
+        if (a.isInstantSorcery && /^gain control of target creature\. change the text of that creature by replacing all instances of one creature type with vampire\.?$/i.test(line)) { a.spellFx.push({ type: 'stealOne', what: 'creature', typeSwap: 'Vampire' }); rec.status = 'ok'; continue; }          // New Blood: R8-05 the creature type is replaced with Vampire (p.typeSwap, read by typesOf)
         if (/^gain control of target creature you don't control until end of turn\. untap that creature\. it gains haste until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'threaten', kw: ['haste'] }); rec.status = 'ok'; continue; }          // Spreading Insurrection (its storm is the keyword line)
         if (/^untap target permanent and gain control of it until end of turn\. it gains haste until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'threaten', kw: ['haste'], anyPerm: true }); rec.status = 'ok'; continue; }          // Word of Seizing          // Act of Treason (T-145): their best creature, with haste (it was read as haste for your own creature)
         if (/^when ~ enters, sacrifice it\. when you do, search your library for a basic forest, plains, or island card, put it onto the battlefield tapped, then shuffle and you gain 1 life\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'sacSelf' }, { type: 'ramp', bf: 1, hand: 0, tapped: true, basicOnly: true, types: ['Forest', 'Plains', 'Island'] }, { type: 'gainLife', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // deckverify-3 Brokers Hideout: it IS sacrificed (it was kept as a land), then the basic comes in tapped
@@ -3065,6 +3065,7 @@
       { const MIR9 = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }; let rm;
         { const an = line.match(/(?:^|, )annihilator (\d+)$/i); if (an) a.annihilator = +an[1]; }          // Kozilek, It That Betrays, Hideous Taskmaster: the defending player sacrifices that many permanents
         if (/^~ has annihilator x, where x is the number of \+1\/\+1 counters on it\.?$/i.test(line)) { a.annihilator = 'COUNTERS'; rec.status = 'ok'; continue; }          // Ulamog, the Defiler
+        if (/^when (?:~|this creature) leaves the battlefield, return the exiled card to its owner's hand\.?$/i.test(line)) { a.triggers.push({ kinds: ['leave'], fx: [{ type: 'beholdReturn' }], text: raw }); rec.status = 'ok'; continue; }          // Champions of the Perfect
         if (/^when ~ leaves the battlefield, return the exiled card to the battlefield under its owner's control\.?$/i.test(line)) { a.linkReturn = 'battlefield'; MIR9(); continue; }          // Oblivion Ring
         if (/^when ~ leaves the battlefield, return the exiled cards to their owners' hands\.?$/i.test(line)) { a.linkReturn = 'hand'; MIR9(); continue; }          // Angel of Serenity
         if (/^when ~ leaves the battlefield, the exiled card's owner creates an x\/x blue illusion creature token, where x is the mana value of the exiled card\.?$/i.test(line)) { a.linkReturn = 'illusion'; MIR9(); continue; }          // Skyclave Apparition
@@ -4778,6 +4779,8 @@
       { let cm;          // R7-05: the additional costs that exile cards from your graveyard, reveal a card from your hand, or tap a creature you control
         if ((cm = line.match(/^as an additional cost to cast (?:~|this spell), exile (a|one|two|three|four|five|\d+) ([a-z-]+ )?cards? from your graveyard\.?$/i))) { a.yardCost = { n: NUM[cm[1].toLowerCase()] || +cm[1], filter: cm[2] ? singular(cm[2].trim()).toLowerCase() : '' }; rec.status = 'ok'; continue; }          // Skaab Goliath
         if ((cm = line.match(/^as an additional cost to cast (?:~|this spell), you may exile any number of ([a-z-]+ )?cards from your graveyard\. (?:~|this spell) costs \{(\d+)\} less to cast for each card exiled this way\.?$/i))) { a.yardLess = { per: +cm[2], filter: cm[1] ? singular(cm[1].trim()).toLowerCase() : '' }; rec.status = 'ok'; continue; }          // Gorex, the Tombshell
+        if ((cm = line.match(/^as an additional cost to cast (?:~|this spell), behold an? ([a-z-]+) and exile it\.?(?: \([^)]*\))?$/i))) { a.beholdCost = { filter: cm[1].toLowerCase() }; rec.status = 'ok'; continue; }          // R8-05 Champions of the Perfect: behold an Elf (one you control, or one in your hand) and exile it
+        if (/^as an additional cost to cast (?:~|this spell), exile five instant and\/or sorcery cards you own with the same artist and different names from outside the game\.?$/i.test(line)) { a.outsideCost = { n: 5 }; rec.status = 'ok'; continue; }          // R8-05 Greatest Show in the Multiverse: this engine has no cards outside the game (no sideboard), so the cost can never be paid
         if (/^as an additional cost to cast (?:~|this spell), reveal a colorless creature card from your hand\.?$/i.test(line)) { a.revealCost = { colorless: true }; rec.status = 'ok'; continue; }          // Titan's Presence, Calamity of the Titans
         if ((cm = line.match(/^as an additional cost to cast (?:~|this spell), tap an untapped ([a-z-]+) you control\.?$/i))) { a.tapCost = { filter: singular(cm[1]).toLowerCase() }; rec.status = 'ok'; continue; }          // New Blood
         if (/^whenever (?:~|this creature) attacks or dies, choose a card at random exiled with (?:~|this creature) and put that card into its owner's hand\.?$/i.test(line)) { const gf = { type: 'gorexReturn' }; a.triggers.push({ kinds: ['attack'], fx: [gf], text: raw }); a.triggers.push({ kinds: ['dies'], who: '~', fx: [gf], text: raw }); rec.status = 'ok'; continue; }          // Gorex, the Tombshell
@@ -7171,6 +7174,7 @@
     const fx = fxTable(g) ? fxList(g) : EMPTY_FX;
     if (p.asLand && !c.a.isLand) rec(p.ts, p, 'is a land', () => types.add('Land'));
     if (p.addTypes) for (const w of p.addTypes) rec(p.ts, p, 'is also a ' + w, () => subtypes.add(w));
+    if (p.typeSwap) rec(p.typeSwap.ts || p.ts, p, 'its creature type ' + p.typeSwap.from + ' becomes ' + p.typeSwap.to, () => { if (subtypes.delete(p.typeSwap.from) || true) subtypes.add(p.typeSwap.to); });          // R8-05 New Blood: change the text, replacing one creature type
     if (p.eotTypes && p.eotTypes.turn === turnSeq(g)) for (const w of p.eotTypes.list) rec(p.eotTypes.ts || p.ts, p, 'is also a ' + w + ' until end of turn', () => subtypes.add(w));          // Teach commanders slice 3: Minsc, Beloved Ranger (becomes a Giant)
     if (p.eotArt) rec(p.ts, p, 'is an artifact until end of turn', () => types.add('Artifact'));
     if (fx.length) {
@@ -7190,8 +7194,8 @@
   function permTypeLine(g, p) {
     const an = p.animated && p.animated.sub;
     const eg = p.eotTypes && p.eotTypes.turn === turnSeq(g);          // Minsc, Beloved Ranger: a type until end of turn
-    if (!p.addTypes && !p.eotArt && !an && !eg && !fxTable(g)) return undefined;
-    const ver = fxVer(g) * 32 + (p.addTypes ? 1 : 0) + (p.eotArt ? 2 : 0) + (p.asLand ? 4 : 0) + (an ? 8 : 0) + (eg ? 16 : 0), c = PTL.get(p);
+    if (!p.addTypes && !p.typeSwap && !p.eotArt && !an && !eg && !fxTable(g)) return undefined;
+    const ver = fxVer(g) * 32 + (p.addTypes ? 1 : 0) + (p.typeSwap ? 64 : 0) + (p.eotArt ? 2 : 0) + (p.asLand ? 4 : 0) + (an ? 8 : 0) + (eg ? 16 : 0), c = PTL.get(p);
     if (c && c.ver === ver && c.card === p.card) return c.s;
     const ts = typesOf(g, p);
     const s = ((ts.supertypes.size ? [...ts.supertypes].join(' ') + ' ' : '') + [...ts.types].join(' ') + (ts.subtypes.size ? ' — ' + [...ts.subtypes].join(' ') : '')).toLowerCase();
@@ -11937,6 +11941,10 @@
           if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
           if (!t || answered(g, t, 'exile', source, ev)) break;
           stealPerm(g, t, ev, !!f.eot, holderOf(g, t)); if (f.whileSrc && source && g.battlefield.includes(source)) { t.treacheryBy = source.iid; if (t.ctl) t.ctl = t.ctl.map((e, i) => i === t.ctl.length - 1 ? Object.assign({}, e, { src: source.iid }) : e); } if (f.addType) { t.addTypes = [...new Set([...(t.addTypes || []), f.addType])]; touch(g); }          // CT48: Captivating Vampire: it becomes a Vampire in addition to its other types
+          if (f.typeSwap && g.battlefield.includes(t)) {          // R8-05 New Blood: replace all instances of one creature type with Vampire (the person picks which; the autopilot takes the first printed one)
+            const tys = (permTypeLine(g, t) !== undefined ? [...typesOf(g, t).subtypes].map(w => w[0].toUpperCase() + w.slice(1)) : String(t.card.type_line || '').split('—')[1] ? String(t.card.type_line).split('—')[1].split(/\s+/).filter(Boolean) : []).filter(w => w !== f.typeSwap);
+            if (tys.length) { let ty = tys[0]; if (tys.length > 1 && g.ask && !g.dry) { const mo = tys.map(w => ({ mode: w, text: w })), pk = decide(g, { kind: 'mode', title: `${source && source.card ? source.card.name : 'New Blood'}: replace which creature type of ${t.card.name} with ${f.typeSwap}?`, options: mo, def: mo[0], pick: 1, source: source && source.card ? source : null }), m = Array.isArray(pk) ? pk[0] : pk; if (m && m.mode) ty = m.mode; }
+              t.typeSwap = { from: ty, to: f.typeSwap, ts: nextTs(g) }; ev.push({ type: 'note', text: `${t.card.name}: its creature type ${ty} becomes ${f.typeSwap}`, source }); } }
           if (f.plusP) t.eotP = (t.eotP || 0) + f.plusP; if (f.untap) t.tapped = false; if (f.haste) { t.sick = false; t.eotKw = new Set([...(t.eotKw || []), 'haste']); } if (f.kickX && t.card.a.isEquipment && source && g.battlefield.includes(source)) t.attachedTo = source.iid;
           if (f.copyIf5 && X >= 5 && g.battlefield.includes(t)) applyEffects(g, [{ type: 'copyToken' }], source, ev, t);          // Blue Sun's Twilight: with X of 5 or more, a token copy of it too
         } break;
@@ -12594,6 +12602,15 @@
           createTokens(g, { type: 'token', n: 1, creature: false, name: f.name, colors: f.colors || [], keywords: [], typeLine: 'Token Enchantment — Aura Role', text: f.text }, 1, ev, source);
           const role = g._lastTok; if (role && g.battlefield.includes(role)) { role.attachedTo = t.iid; touch(g); ev.push({ type: 'note', text: `${f.name} is attached to ${t.card.name}`, source }); }
           break; }
+        case 'beholdReturn': {          // R8-05 Champions of the Perfect: the exiled card returns to its owner's hand
+          const gi = source && (source.inst || source), pool = ((gi && gi._exiledWith) || []).filter(i => g.exile.includes(i)); if (!pool.length || lockRec) break;
+          for (const c of pool) { g.exile.splice(g.exile.indexOf(c), 1); g.hand.push(c); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${c.card.name} returns to your hand`, source }); }
+          gi._exiledWith = []; break; }
+        case 'exiledFreePlay': {          // R8-05 Greatest Show in the Multiverse: a card chosen at random from those exiled with it may be cast free this turn
+          const gi = source && (source.inst || source), pool = ((gi && gi._exiledWith) || []).filter(i => g.exile.includes(i)); if (lockRec) break;
+          if (!pool.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no card exiled with it` , source }); break; }
+          const c = pool[Math.floor((g.rnd || Math.random)() * pool.length)]; grantPlay(g, c, { until: 'turn', free: true, from: 'exile' });
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${c.card.name} may be cast without paying its mana cost this turn`, source }); break; }
         case 'gorexReturn': {          // R7-05 Gorex: a card chosen at random from those exiled with it returns to its owner's hand
           const gi = source && (source.inst || source), pool = ((gi && gi._exiledWith) || []).filter(i => g.exile.includes(i)); if (!pool.length || lockRec) { if (!lockRec) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no card exiled with it`, source }); break; }
           const c = pool[Math.floor((g.rnd || Math.random)() * pool.length)]; g.exile.splice(g.exile.indexOf(c), 1); gi._exiledWith = gi._exiledWith.filter(x => x !== c); g.hand.push(c);
@@ -16104,6 +16121,7 @@
     return sagaChapter1(txt);
   }
   function sagaChapter1(txt) {
+    if (/^choose one of the exiled cards at random\. you may cast it without paying its mana cost\.?$/i.test(txt)) return { fx: [{ type: 'exiledFreePlay' }] };          // R8-05 Greatest Show in the Multiverse
     if (/^until end of turn, you may cast instant and sorcery spells from any graveyard\. if a spell cast this way would be put into a graveyard, exile it instead\.?$/i.test(txt)) return { fx: [{ type: 'permitGrant', spec: { zone: 'graveyard', spell: 'instsorc', exile: true }, anyYard: true }] };          // R5-01: Urabrask // The Great Work III
     if (/^(?:~|this creature) gains "whenever (?:~|this creature) deals combat damage to a player, that player loses the game\."$/i.test(txt)) return { fx: [{ type: 'odinWin' }] };          // Summon: Primal Odin
     if (/^put all creature cards from all graveyards onto the battlefield under your control/i.test(txt)) return { fx: [{ type: 'massReanimate' }] };
@@ -17783,14 +17801,24 @@
     const gone = (q) => !q.phased && (isCreaturePerm(q) || q.card.a.isPlaneswalker) && (q.token ? 0 : (q.card.a.mv || 0)) < mv;
     return otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(gone).reduce((u, q) => u + val(o, q), 0), 0) - g.battlefield.filter(gone).reduce((u, q) => u + val(g, q), 0);
   }
+  // R8-05 behold: the Elves you control (not phased) and the Elf cards in your hand
+  const r805Behold = (g, inst, f) => g.hand.filter(h => h !== inst && matchesFilter(h.card, f)).concat(g.battlefield.filter(q => !q.phased && isCreaturePerm(q) && matchesFilter(q.card, f, permTypeLine(g, q)) && !(q.stolen && q.owner)));
+  const r805BeholdWorth = (g, x) => g.hand.includes(x) ? (x.card.a.mv || 0) * 0.5 : 20 + creatureValue(g, x);
   function r705Costs(g, inst, force) {
-    const a = inst.card.a; inst._revealed = null; inst._yardPaid = null; inst._tapV = null; inst._yardX = null; inst._exiledWith = null;
-    if (!(a.revealCost || a.tapCost || a.yardCost || a.yardLess)) { if (inst._yardLock) inst._yardLock = null; return true; }
+    const a = inst.card.a; inst._revealed = null; inst._yardPaid = null; inst._tapV = null; inst._yardX = null; inst._exiledWith = null; inst._beheld = null;
+    if (!(a.revealCost || a.tapCost || a.yardCost || a.yardLess || a.beholdCost || a.outsideCost)) { if (inst._yardLock) inst._yardLock = null; return true; }
     if (a.revealCost) {
       const pool = r705Pool(g, inst); if (!pool.length) return force ? true : false;
       let r = r705RevealPick(g, inst, pool);
       if (g.ask && !g.dry && !force && pool.length) { const v = decide(g, { kind: 'discard', reveal: true, options: pool, def: r, cost: true, source: inst }); if (v && pool.includes(v)) r = v; else if (v === null && pool.length) return false; }
       inst._revealed = r; if (!g.dry) (g._r705Ev = g._r705Ev || []).push({ type: 'note', text: `${inst.card.name}: ${r.card.name} is revealed from the hand (power ${r.card.a.power == null ? 0 : r.card.a.power}, mana value ${r.card.a.mv || 0})` });
+    }
+    if (a.outsideCost) return force ? true : false;          // R8-05 Greatest Show: no cards from outside the game exist here
+    if (a.beholdCost) {          // R8-05 Champions of the Perfect: behold = choose an Elf you control or reveal an Elf card from your hand; either way it is exiled
+      const pool = r805Behold(g, inst, a.beholdCost.filter); if (!pool.length) return force ? true : false;
+      let b = pool.slice().sort((x, y) => r805BeholdWorth(g, x) - r805BeholdWorth(g, y))[0];
+      if (g.ask && !g.dry && !force && pool.length > 1) { const v = decide(g, { kind: 'sacrifice', what: 'Elf', options: pool, def: b, cost: true, title: `${inst.card.name}: behold an Elf and exile it`, why: 'Behold an Elf: exile an Elf you control or an Elf card from your hand as an additional cost.', source: inst }); if (v && pool.includes(v)) b = v; else if (v === null) return false; }
+      inst._beheld = b;
     }
     if (a.tapCost) {
       const vs = g.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && !q.phased && matchesFilter(q.card, a.tapCost.filter, permTypeLine(g, q))); if (!vs.length) return force ? true : false;
@@ -17819,6 +17847,13 @@
     if (g._r705Ev) { ev.push(...g._r705Ev); g._r705Ev = null; }
     const out = (inst._yardPaid || []).concat(inst._yardX || []);
     if (out.length && !g.dry) { for (const i of out) { const gi = g.graveyard.indexOf(i); if (gi >= 0) { g.graveyard.splice(gi, 1); g.exile.push(i); } } inst._exiledWith = out.slice(); ev.push({ type: 'note', text: `${inst.card.name}: ${out.map(i => i.card.name).join(', ')} exiled from the graveyard as an additional cost` }); }
+    if (inst._beheld && !g.dry) {          // Champions: the beheld Elf is exiled now (from the battlefield or the hand); it comes back when Champions leaves
+      const b = inst._beheld, bf = g.battlefield.indexOf(b), hi = g.hand.indexOf(b);
+      if (bf >= 0) { leavePerm(g, b, ev, 'exile'); } else if (hi >= 0) { g.hand.splice(hi, 1); g.exile.push(b); }
+      const ci = b.inst || b; inst._exiledWith = [g.exile.includes(ci) ? ci : b]; inst._beheldHome = g;
+      ev.push({ type: 'note', text: `${inst.card.name}: ${b.card.name} is beheld and exiled as an additional cost` });
+    }
+    inst._beheld = null;
     inst._yardPaid = null; inst._yardX = null; inst._yardLock = null;
   }
   // R7-05 encore ({cost}, exile this card from your graveyard: for each opponent, create a token copy that attacks that opponent this turn if able; they gain haste; sacrifice them at the next end step; sorcery speed)
@@ -18094,6 +18129,8 @@
     if (a.etbSweepX) { let bx = 0, bs = 2; const maxX = Math.max(0, allUnits(g).length - (a.cost.generic - (a.cost.x ? 1 : 0) + a.cost.pips.length)); for (let X = 1; X <= Math.min(10, maxX); X++) { const v = otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(o, q) <= X).reduce((u, q) => u + creatureValue(o, q), 0), 0) - g.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g, q) <= X).reduce((u, q) => u + creatureValue(g, q), 0); if (v > bs) { bs = v; bx = X; } } if (!bx) return -1; c.extraX = bx - 1; s += 20; }          // Spiteful Banditry          // Sunblast Angel: not over your own tapped creatures
     if (a.sacCreatureCost && !pickSacrifice(g, a)) return -1;     // nothing cheap to sacrifice
     if (a.revealCost) { const pool = r705Pool(g, c); if (!pool.length) return -1; if (a.spellFx.some(f => f.type === 'revealWrath')) { const best = pool.reduce((m, h) => Math.max(m, revealWrathNet(g, h.card.a.mv || 0)), -99); if (best < 4) return -1; s += best; } else { const mp = pool.reduce((m, h) => Math.max(m, h.card.a.power || 0), 0); if (!g.opp || !g.opp.battlefield.some(q => isCreaturePerm(q) && targetable(g.opp, q) && powerOf(g.opp, q) <= mp && creatureValue(g.opp, q) >= 3)) return -1; } }          // R7-05: needs a colorless creature card to reveal that makes it worth it
+    if (a.outsideCost) return -1;          // Greatest Show: nothing outside the game to exile
+    if (a.beholdCost && !r805Behold(g, c, a.beholdCost.filter).length) return -1;          // Champions: no Elf to behold
     if (a.tapCost && !g.battlefield.some(q => isCreaturePerm(q) && !q.tapped && !q.phased && matchesFilter(q.card, a.tapCost.filter, permTypeLine(g, q)))) return -1;          // New Blood: no untapped Vampire
     if (a.yardCost && yardCards(g, c, a.yardCost.filter).length < a.yardCost.n) return -1;          // Skaab Goliath: two creature cards to exile
     if (a.sacArtifactCost && !pickArtifactFodder(g)) return -1;          // Reshape: no spare artifact
