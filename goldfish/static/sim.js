@@ -24379,10 +24379,12 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     return best;
   }
-  const counterMatches = (flt, card) => {
+  const castNotFromHand = (g, i) => !!(i && (i.card.commander || i.temp != null || i._yardCast || i.yardCastTurn === g.turn || i.fbCast || i.escaping || i.retracing || i.breaching || i.foretoldTurn != null || i.permFrom || i.castYardNow || i.lateCast));          // TEACH-370: a spell cast from the command zone, a graveyard or exile (Wash Away's base mode)
+  const counterMatches = (flt, card, inst, g) => {
     const a = card.a, f = flt || '';
     if (!f) return true;
-    if (f === 'notFromHand' || f === 'targetsMine') return false;          // Wash Away's base mode; Not of This World (see protectOne)
+    if (f === 'notFromHand') return castNotFromHand(g, inst);          // Wash Away's base {U} mode: a spell that wasn't cast from its owner's hand
+    if (f === 'targetsMine') return false;          // Not of This World (see protectOne)
     if (f === 'blue') return (card.colors || []).includes('U');
     if (/^mv\d+$/.test(f)) return (a.mv || 0) === +f.slice(2);          // Mental Misstep
     if (/multicolored/.test(f)) return (card.colors || []).length >= 2;          // ENG-RESP1: Null Elemental Blast used to match every spell
@@ -25876,7 +25878,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const c of d.hand) {
       const k = c.card.a.counter;
       const cleaveOk = !!(k && c.card.a.cleave && canPay(c.card.a.cleave, units));          // Wash Away, cleaved
-      if (!k || (!counterMatches(k.filter, inst.card) && !cleaveOk)) continue;
+      if (!k || (!counterMatches(k.filter, inst.card, inst, g) && !cleaveOk)) continue;
       if (unc && !(k.etbCreature && k.plot)) continue;          // an uncounterable spell: only the exile (Aven Interrupter) works on it; Mystic Snake counters, so it does not (CT61)
       if (k.faerieX && (a.mv || 0) > 1 + faerieCount(d)) continue;          // CT61: Spellstutter Sprite: X = the Faeries it will see on resolution (itself included)
       if (castBlocked(d, c)) continue;          // Grand Abolisher, Silence: no counterspell
@@ -25895,7 +25897,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!auto && !person) continue;
       let how = null, pitch = null;
       if ((ca.freeIfCommander && d.battlefield.some(p => p.card.commander)) || (ca.freeIfThree && (g.spellsCast || 0) >= 2)) how = 'free';
-      else if (!counterMatches(k.filter, inst.card)) how = 'cleave';
+      else if (!counterMatches(k.filter, inst.card, inst, g)) how = 'cleave';
       else if (canPay(cost, units)) how = 'mana';
       else if (ca.pitch2 && (big || person) && d.hand.filter(i => i !== c && (i.card.colors || []).includes(ca.pitch2)).length >= 2) { pitch = d.hand.filter(i => i !== c && (i.card.colors || []).includes(ca.pitch2)).sort((x, y) => x.card.a.castMv - y.card.a.castMv).slice(0, 2); how = 'pitch2'; }          // Commandeer
       else if (ca.dazeAlt && d.battlefield.some(q => q.asLand && landIs(d, q, 'Island'))) how = 'daze';
