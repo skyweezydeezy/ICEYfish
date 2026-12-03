@@ -1,6 +1,6 @@
 {
  "about": "Fastest real win of each built-in deck in a 1v1 Duel against one standard opponent (T-137). Rebuild with: node tools/fastest-kill.js. Seat 0 is this deck; first = the seat that goes first; rarity.oneIn = about 1 goldfish game in N kills by that turn; interaction = what the opponent did (blocks, counterspells, removal). v = engine version it was found on.",
- "v": 321,
+ "v": 323,
  "standard": "second-draw.txt",
  "fallback": "dead-ringers.txt",
  "stage1": 20000,
@@ -9,27 +9,6 @@
   "black-mage-blackout.txt": {
    "opp": "second-draw.txt",
    "seed": 13588,
-   "first": 0,
-   "turn": 3,
-   "round": 3,
-   "interaction": {
-    "blocks": 0,
-    "counters": 0,
-    "removal": 1,
-    "total": 1
-   },
-   "rarity": {
-    "goldfish": 20000,
-    "atOrBelow": 30,
-    "oneIn": 667
-   },
-   "v": 308,
-   "stage1": 20000,
-   "stage2": 400
-  },
-  "blood-bank.txt": {
-   "opp": "second-draw.txt",
-   "seed": 10418,
    "first": 1,
    "turn": 3,
    "round": 3,
@@ -41,10 +20,31 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 23,
-    "oneIn": 870
+    "atOrBelow": 20,
+    "oneIn": 1000
    },
-   "v": 308,
+   "v": 323,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "blood-bank.txt": {
+   "opp": "second-draw.txt",
+   "seed": 18505,
+   "first": 0,
+   "turn": 3,
+   "round": 3,
+   "interaction": {
+    "blocks": 0,
+    "counters": 0,
+    "removal": 0,
+    "total": 0
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 0,
+    "oneIn": null
+   },
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -134,22 +134,22 @@
   },
   "compound-interest.txt": {
    "opp": "second-draw.txt",
-   "seed": 12531,
+   "seed": 10655,
    "first": 1,
-   "turn": 4,
-   "round": 4,
+   "turn": 5,
+   "round": 5,
    "interaction": {
-    "blocks": 0,
+    "blocks": 2,
     "counters": 1,
-    "removal": 1,
-    "total": 2
+    "removal": 0,
+    "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 6,
-    "oneIn": 3333
+    "atOrBelow": 92,
+    "oneIn": 217
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -260,10 +260,10 @@
   },
   "death-tax.txt": {
    "opp": "second-draw.txt",
-   "seed": 1112,
+   "seed": 389,
    "first": 1,
-   "turn": 2,
-   "round": 2,
+   "turn": 4,
+   "round": 4,
    "interaction": {
     "blocks": 0,
     "counters": 0,
@@ -272,31 +272,31 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 1,
-    "oneIn": 20000
+    "atOrBelow": 2,
+    "oneIn": 10000
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
   "double-down.txt": {
    "opp": "second-draw.txt",
-   "seed": 12438,
+   "seed": 1910,
    "first": 1,
-   "turn": 3,
-   "round": 3,
+   "turn": 4,
+   "round": 4,
    "interaction": {
-    "blocks": 0,
-    "counters": 1,
+    "blocks": 1,
+    "counters": 0,
     "removal": 0,
     "total": 1
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 4,
-    "oneIn": 5000
+    "atOrBelow": 10,
+    "oneIn": 2000
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -386,22 +386,22 @@
   },
   "friendship-is-magic.txt": {
    "opp": "second-draw.txt",
-   "seed": 13744,
+   "seed": 400,
    "first": 1,
    "turn": 6,
-   "round": 6,
+   "round": 7,
    "interaction": {
-    "blocks": 5,
-    "counters": 0,
-    "removal": 0,
-    "total": 5
+    "blocks": 1,
+    "counters": 1,
+    "removal": 1,
+    "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 164,
-    "oneIn": 122
+    "atOrBelow": 59,
+    "oneIn": 339
    },
-   "v": 320,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
@@ -428,28 +428,28 @@
   },
   "gnome-improvement.txt": {
    "opp": "second-draw.txt",
-   "seed": 5701,
+   "seed": 10866,
    "first": 1,
    "turn": 4,
    "round": 4,
    "interaction": {
     "blocks": 1,
     "counters": 0,
-    "removal": 0,
-    "total": 1
+    "removal": 1,
+    "total": 2
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 32,
-    "oneIn": 625
+    "atOrBelow": 8,
+    "oneIn": 2500
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
   "hatsune-miku.txt": {
    "opp": "second-draw.txt",
-   "seed": 283,
+   "seed": 6451,
    "first": 1,
    "turn": 4,
    "round": 4,
@@ -461,10 +461,10 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 8,
-    "oneIn": 2500
+    "atOrBelow": 3,
+    "oneIn": 6667
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
