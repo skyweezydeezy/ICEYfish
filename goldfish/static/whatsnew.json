@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 331,
+      "lines": [
+        "Card art you pick in the card viewer now stays with your deck: saved decks keep it, built-in decks remember it on this device (with Default art and Reset art to go back), and an unsaved or changed list offers to save it."
+      ]
+    },
+    {
       "v": 330,
       "lines": [
         "Behind the scenes: the deck-tuning tests are split and lighter, so changes are checked faster. Tune gives the same results as before."
