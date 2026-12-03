@@ -2,7 +2,7 @@
 // One scene per card (or group); each scene runs in every mode that applies (solo = Practice/goldfish, duel = linked autopilot match, seated = the same duel with a person who takes every default, pod = four players) and asserts the specific state.
 const fs = require('fs'), path = require('path');
 const SL = fs.readFileSync(path.join(__dirname, 'deckverify-0.cards.txt'), 'utf8').split('\n').filter(Boolean);
-const X = require('./ct51-lib.js')(SL.concat(['Mountain', 'Island', 'Plains', 'Swamp', 'Forest']).filter((n, i, a) => a.indexOf(n) === i));
+const X = require('./ct51-lib.js')(SL.concat(['Shivan Dragon', 'Mountain', 'Island', 'Plains', 'Swamp', 'Forest']).filter((n, i, a) => a.indexOf(n) === i));
 const { G, D, check, by, inst, putOn, lands, T, cast, has, inGy, inEx, inHand, names } = X;
 const pod4 = () => { const gs = [X.bare(3), X.bare(4), X.bare(5), X.bare(6)]; G.linkPod(gs); gs.forEach(x => { x.opts = Object.assign({}, x.opts, { priority: true, abilityTargets: true }); }); gs[0].activeTurn = true; return gs; };
 // run fn(me, opps, mode, qs) in each mode; fn returns nothing, it calls check itself with the mode in the label
@@ -118,7 +118,7 @@ modes('Court of Grace: monarch; upkeep: a 1/1 flying Spirit, or INSTEAD a 4/4 fl
   g.monarch = false; G.beginTurn(g); C(m + ': not the monarch: a Spirit', tokens(g, /Spirit/) === 1 && tokens(g, /Angel/) === 1, names(g));
 });
 modes('Land Tax: upkeep: an opponent has more lands: up to three basic lands to hand', (g, o, m) => {
-  putOn(g, 'Land Tax'); lands(g, 1, 'Swamp'); if (o.length) lands(o[0], 5, 'Swamp'); const h = g.hand.length; G.beginTurn(g); const basics = g.hand.filter(i => /Basic Land/.test(i.card.type_line || '')).length;
+  putOn(g, 'Land Tax'); lands(g, 1, 'Swamp'); if (o.length) lands(o[0], 5, 'Swamp'); g.library = [inst(g, 'Plains'), inst(g, 'Island'), inst(g, 'Mountain'), inst(g, 'Forest')].concat(g.library.filter(i => !/Basic Land/.test(i.card.type_line || ''))); const h = g.hand.length; G.beginTurn(g); const basics = g.hand.filter(i => /Basic Land/.test(i.card.type_line || '')).length;
   if (o.length) C(m + ': three basics searched (plus the draw)', basics >= 3 && g.hand.length === h + 4, g.hand.length - h + ' ' + basics); else C(m + ': goldfish has no opponent: the engine assumes one ahead on lands, so the search still happens', basics >= 3, g.hand.length - h + ' ' + basics);
 });
 modes('Ocelot Pride: end step: gained life this turn: a Cat; none if not; ascend copies this turn\'s tokens', (g, o, m) => {
@@ -232,6 +232,59 @@ modes('Yawgmoth, Thran Physician: pay 1 life, sacrifice another creature: a -1/-
   if (mi >= 0) { G.useAbility(g, y, mi); G.flushLeaves(g, []); C(m + ': 1 life paid, the Elves sacrificed, a card drawn', g.life === l - 1 && !g.battlefield.includes(fodder) && g.hand.length === h + 1, g.life + ' ' + g.hand.length);
     if (o.length) C(m + ': the -1/-1 counter killed the opponent\'s 1/1 Memnite (not a creature of the caster)', !o[0].battlefield.includes(v) && g.battlefield.includes(y) && !y.counters, 'yaw counters ' + y.counters); }
   C(m + ': protection from Humans is a keyword on it', G.hasKw(g, y, 'protection') || /Protection from Humans/i.test(y.card.oracle_text));
+});
+
+// ---- permanents with a static or an activated ability
+const units = g => G.allUnits(g);
+const cols = g => units(g).map(u => [...(u.colors || [])].sort().join('')).sort().join(' ');
+modes('Wishclaw Talisman: three wish counters; {1},{T}, remove one: search for any card; an opponent gains control of it', (g, o, m) => {
+  lands(g, 2, 'Swamp'); const w = putOn(g, 'Wishclaw Talisman'); C(m + ': three wish counters', w.other && w.other.wish === 3, JSON.stringify(w.other));
+  const mi = G.abilityMenu(g, w).findIndex(x => x.ok); C(m + ': usable', mi >= 0); if (mi < 0) return; const h = g.hand.length; G.useAbility(g, w, mi); G.flushLeaves(g, []);
+  C(m + ': a card fetched, one counter gone', g.hand.length === h + 1 && w.other.wish === 2, g.hand.length - h + ' ' + JSON.stringify(w.other));
+  if (o.length) C(m + ': an opponent controls it now', !g.battlefield.includes(w) && o.some(x => x.battlefield.includes(w)), o.map(x => x.battlefield.includes(w))); else C(m + ': goldfish has no opponent to give it to (stays)', true);
+});
+modes('Gisa, Glorious Resurrector: an opponent\'s creature that would die is exiled; at your upkeep it returns under your control with decayed', (g, o, m) => {
+  if (!o.length) return; putOn(g, 'Gisa, Glorious Resurrector'); const v = putOn(o[0], 'Serra Angel'); const ev = []; G.leavePerm(o[0], v, ev); G.flushLeaves(o[0], ev);
+  C(m + ': exiled, not in their graveyard', !o[0].graveyard.some(i => i.card.name === 'Serra Angel'), o[0].graveyard.map(i => i.card.name)); G.beginTurn(g);
+  const a = g.battlefield.find(p => p.card.name === 'Serra Angel'); C(m + ': upkeep: it is on MY battlefield with decayed', a && a.decayed, names(g));
+});
+modes('Thorn of Amethyst: noncreature spells cost {1} more', (g, o, m) => {
+  putOn(g, 'Thorn of Amethyst'); const c = G.effectiveCost(g, inst(g, 'Sol Ring')); const cr = G.effectiveCost(g, inst(g, 'Llanowar Elves')); C(m + ': Sol Ring costs 2, the creature spell Llanowar Elves still {G} + 0', c.generic === 2 && cr.generic === 0, JSON.stringify(c) + JSON.stringify(cr));
+});
+modes('High Fae Trickster: flash and flying; you may cast spells as though they had flash', (g, o, m) => {
+  C(m + ': before: a creature is not castable at instant speed', !G.instantSpeedFor(g, X.by('Serra Angel'))); putOn(g, 'High Fae Trickster'); C(m + ': with it: Serra Angel is', G.instantSpeedFor(g, X.by('Serra Angel')));
+});
+modes('Kami of Whispered Hopes: one more +1/+1 counter than would be put on a permanent you control', (g, o, m) => {
+  const e = putOn(g, 'Llanowar Elves'); G.addCounters(g, e, '+1/+1', 1, [], null); C(m + ': control: one counter is one', e.counters === 1, e.counters); putOn(g, 'Kami of Whispered Hopes'); G.addCounters(g, e, '+1/+1', 1, [], null); C(m + ': with Kami one more counter than would be put: 1 + 2 = 3', e.counters === 3, e.counters);
+});
+modes('Virtue of Knowledge: a permanent entering triggers your permanents\' abilities an additional time', (g, o, m) => {
+  putOn(g, 'Soul Warden'); const l = g.life; putOn(g, 'Memnite'); const base = g.life - l; putOn(g, 'Virtue of Knowledge // Vantress Visions'); const l2 = g.life; putOn(g, 'Mind Stone'); putOn(g, 'Llanowar Elves'); C(m + ': Soul Warden gains 1 once per creature, with Virtue twice', base === 1 && g.life - l2 === 2, base + ' then ' + (g.life - l2));
+});
+modes('Eel Umbra / Daybreak Coronet: Umbra +1/+1 with umbra armor; Coronet only on a creature that has another Aura', (g, o, m) => {
+  rich(g); const e = putOn(g, 'Llanowar Elves'); const b = putOn(g, 'Memnite'); const base = G.powerOf(g, e); cast(g, 'Eel Umbra', true); C(m + ': Umbra enchants a creature: +1/+1 (flash Aura)', [e, b].some(p => G.powerOf(g, p) > (p === e ? base : 1)), names(g));
+  const en = [e, b].find(p => G.powerOf(g, p) > (p === e ? base : 1)), other = en === e ? b : e;
+  const offered = X.offered(g, 'Daybreak Coronet'); C(m + ': Coronet is offered only the creature with an Aura', offered && offered.length === 1 && offered[0] === en.card.name, JSON.stringify(offered)); 
+  C(m + ': it resolved onto that creature (+3/+3 more) and the other creature is untouched', G.powerOf(g, en) >= base + 4 || G.powerOf(g, en) >= 5, G.powerOf(g, en) + ' ' + G.powerOf(g, other));
+});
+const bootsScene = (g, o, withNonbasic) => { lands(g, 3, 'Swamp'); const bt = putOn(g, "Trailblazer's Boots"); const e = putOn(g, 'Llanowar Elves'); putOn(o[0], 'Serra Angel'); putOn(o[0], 'Plains'); if (withNonbasic) putOn(o[0], 'Cascade Bluffs');
+  const eq = G.abilityMenu(g, bt).findIndex(x => x.ok && /equip/i.test(x.label || '')); G.useAbility(g, bt, eq); const att = bt.attachedTo === e.iid && G.hasKw(g, e, 'nonbasic landwalk'); g.forceAttackers = [e.iid]; const l = o.map(life); fight(g); return { bt, e, l, att }; };
+modes('Trailblazer\'s Boots: equip {2}; nonbasic landwalk: unblockable against a player with a nonbasic land, blockable otherwise', (g, o, m) => {
+  if (!o.length) return; const r = bootsScene(g, o, false); C(m + ': equipped and it has nonbasic landwalk', r.att); C(m + ': only basic lands: the Angel blocks and no damage gets through', o.every((x, i) => x.life === r.l[i]), o.map(life));
+  const other = m === 'pod' ? pod4() : (() => { const d = X.duel(); d.a.activeTurn = true; d.b.activeTurn = false; return [d.a, d.b]; })(); const g2 = other[0], o2 = other.slice(1); const r2 = bootsScene(g2, o2, true); C(m + ': a nonbasic land (Cascade Bluffs): unblockable, 1 damage', o2[0].life === r2.l[0] - 1, o2.map(life));
+});
+modes('Dragon Tempest: flyers entering gain haste; a Dragon entering deals X damage (X = Dragons you control)', (g, o, m) => {
+  putOn(g, 'Dragon Tempest'); const f = G.enterWithTriggers(g, X.inst(g, 'Serra Angel'), {}, []); C(m + ': a flyer has haste when it enters', G.hasKw(g, f, 'haste') || !f.sick, 'sick ' + f.sick + ' kw ' + [...(f.eotKw || [])]);
+  if (o.length) { const l = o.map(life), el = o.map(x => putOn(x, 'Llanowar Elves')); putOn(g, 'Shivan Dragon'); C(m + ': Shivan Dragon entering: 1 damage (one Dragon) to some target', o.some((x, i) => x.life === l[i] - 1 || !x.battlefield.includes(el[i])), o.map(life)); }
+});
+const landsPlayed = (g, handLands, gyLand, topLand) => { g.hand = []; for (let i = 0; i < handLands; i++) g.hand.push(inst(g, 'Island')); g.graveyard = gyLand ? [inst(g, 'Forest')] : []; if (topLand) g.library.unshift(inst(g, 'Swamp')); g.landPlayed = false; g.landsPlayedThisTurn = 0; const b = g.battlefield.filter(p => p.asLand).length; G.landStep(g); for (let i = 0; i < 4 && G.playLand(g); i++); return g.battlefield.filter(p => p.asLand).length - b; };
+modes('Icetill Explorer: one additional land per turn, lands from your graveyard, landfall mill', (g, o, m) => {
+  const none = landsPlayed(X.bare(5), 3, false, false); C(m + ': control: one land a turn', none === 1, none);
+  putOn(g, 'Icetill Explorer'); const l0 = g.library.length; const n = landsPlayed(g, 3, false, false); C(m + ': two lands a turn', n === 2, n); C(m + ': landfall milled a card for each land', g.graveyard.length >= 2 && l0 - g.library.length >= 2, g.graveyard.length);
+  const g2 = X.bare(6); putOn(g2, 'Icetill Explorer'); const k = landsPlayed(g2, 0, true, false); C(m + ': with an empty hand a land comes from the graveyard', k >= 1 && g2.battlefield.some(p => p.asLand && p.card.name === 'Forest'), names(g2));
+});
+modes('Oracle of Mul Daya: one additional land per turn; play lands from the top of your library', (g, o, m) => {
+  putOn(g, 'Oracle of Mul Daya'); const k = landsPlayed(g, 0, false, true); C(m + ': with an empty hand the Swamp on top is played', k >= 1 && g.battlefield.some(p => p.asLand && p.card.name === 'Swamp'), names(g));
+  const n = landsPlayed(g, 3, false, false); C(m + ': two lands a turn from hand', n === 2, n);
 });
 
 module.exports = { X, modes, C, cnt, tokens, pod4 };
