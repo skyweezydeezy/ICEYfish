@@ -14,16 +14,17 @@ Merge live in before delivery; one branch to MAIN. A work session is archived on
 Not in this round (MAIN merges them; merge live in if they go live): GUIDE-0 (claude/guide-plans), SPLIT-B (claude/split-tests-b), TUNE-FAST (claude/tune-fast), ICONS-FA (claude/icons-fa).
 
 ## Roster
+Wave 0 and wave A started by MAIN 8 (roster received 19:54Z, all from v328); wave B started by INT-R7.
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R7-10 | | claude/r7-10-probe | probe accuracy part 2 (tool only, Sonnet low), wave 0 | |
-| R7-01 | | claude/r7-01-battles | Battles + per-player attack limits (alone in combat0) | |
-| R7-02 | | claude/r7-02-podreach | Pod reach for removal/answers; parent of R7-03; merge FIRST | |
-| R7-04 | | claude/r7-04-permits3 | permissions part 3 | |
-| R7-05 | | claude/r7-05-costs | X-sacrifice/exile costs + targeting taxes | |
-| R7-06 | | claude/r7-06-copyphase | copy and phasing part 2 + Deck rider (owns leavePerm/phase) | |
-| R7-07 | | claude/r7-07-damage | damage replacement order + prevention audit | |
-| R7-08 | | claude/r7-08-counters | counters and copy-token shapes; parent of R7-09 | |
+| R7-10 | session_01K5kL4WwE7Y7JkXNEzom6Fy | claude/r7-10-probe | probe accuracy part 2 (tool only, Sonnet low), wave 0 | running (from v328) |
+| R7-01 | session_01K5kL4XWNv46QeLcw3VQevr | claude/r7-01-battles | Battles + per-player attack limits (alone in combat0) | running (from v328) |
+| R7-02 | session_01K5kL4Ve6T5wogXNiNTRLGS | claude/r7-02-podreach | Pod reach for removal/answers; parent of R7-03; merge FIRST | running (from v328) |
+| R7-04 | session_01K5kL4WB8VmpHeNURoYXNrK | claude/r7-04-permits3 | permissions part 3 | running (from v328) |
+| R7-05 | session_01K5kL4VwyyA6CPi6tzgY2rv | claude/r7-05-costs | X-sacrifice/exile costs + targeting taxes | running (from v328) |
+| R7-06 | session_01K5kL4VPufyJKihVGKvXHj2 | claude/r7-06-copyphase | copy and phasing part 2 + Deck rider (owns leavePerm/phase) | running (from v328) |
+| R7-07 | session_01K5kL4Wg43oCVFvsa2Juyp9 | claude/r7-07-damage | damage replacement order + prevention audit | running (from v328) |
+| R7-08 | session_01K5kL4WR3uLGpjHGsB6Qu5N | claude/r7-08-counters | counters and copy-token shapes; parent of R7-09 | running (from v328) |
 | R7-03 | | claude/r7-03-stack4 | stack interaction part 4 (wave B from R7-02) | |
 | R7-09 | | claude/r7-09-energy | energy and ETB counters (wave B from R7-08) | |
 
