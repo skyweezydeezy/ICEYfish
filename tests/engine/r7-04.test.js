@@ -228,6 +228,9 @@ const remoteDone = (async () => {
     ['Evelyn, the Covetous', g => { put(g, 'Evelyn, the Covetous'); exiled(g, inst(g, 'Wall of Omens'), 'collection'); }, (g, h) => { const e = entry(g, h, /Cast Wall of Omens from exile/); G.useAbility(g, h, e.i); }, 'Evelyn, the Covetous', g => bf(g, 'Wall of Omens')],
     ['Haldan, Avid Arcanist', g => { put(g, 'Haldan, Avid Arcanist'); exiled(g, inst(g, 'Sol Ring'), 'fetch'); }, (g, h) => { const e = entry(g, h, /Cast Sol Ring from exile/); G.useAbility(g, h, e.i); }, 'Haldan, Avid Arcanist', g => bf(g, 'Sol Ring')],
     ['Zul Ashur, Lich Lord', g => { put(g, 'Zul Ashur, Lich Lord'); g.graveyard.push(inst(g, 'Rotting Regisaur')); }, (g, h) => { const e = entry(g, h, /cast target Zombie/); G.useAbility(g, h, e.i); G.castCard(g, g.graveyard[0]); }, 'Zul Ashur, Lich Lord', g => bf(g, 'Rotting Regisaur')],
+    ['Tinybones, Bauble Burglar', g => { const t = put(g, 'Tinybones, Bauble Burglar'); exiled(g, inst(g, 'Serra Angel'), 'stash', { foreign: true, fOwner: null, anyMana: true }); }, (g, h) => { const e = entry(g, h, /Cast Serra Angel from exile \(stash counter\)/); G.useAbility(g, h, e.i); }, 'Tinybones, Bauble Burglar', g => bf(g, 'Serra Angel')],
+    ['Court of Locthwain', g => { const h = put(g, 'Court of Locthwain'); const c = inst(g, 'Serra Angel'); c.heldBy = h.iid; c.foreign = true; c.anyMana = true; g.exile.push(c); }, (g, h) => { const e = entry(g, h, /Cast Serra Angel from among the cards exiled with Court of Locthwain/); G.useAbility(g, h, e.i); }, 'Court of Locthwain', g => bf(g, 'Serra Angel')],
+    ['Brainstealer Dragon', g => { const h = put(g, 'Brainstealer Dragon'); const c = inst(g, 'Serra Angel'); c.heldBy = h.iid; c.foreign = true; c.anyMana = true; g.exile.push(c); }, (g, h) => { const e = entry(g, h, /Cast Serra Angel from among the cards exiled with Brainstealer Dragon/); G.useAbility(g, h, e.i); }, 'Brainstealer Dragon', g => bf(g, 'Serra Angel')],
     ['Gravecrawler', g => { put(g, 'Rotting Regisaur'); g.graveyard.push(inst(g, 'Gravecrawler')); }, (g, h) => { G.castCard(g, g.graveyard[0]); }, null, g => bf(g, 'Gravecrawler')],
     ['Exploration Broodship', g => { const s = put(g, 'Exploration Broodship'); G.addCounters(g, s, 'charge', 8, [], s); g.graveyard.push(inst(g, 'Grave Titan')); }, (g, h) => { G.castCard(g, g.graveyard[0]); }, null, g => bf(g, 'Grave Titan')],
   ];
@@ -251,7 +254,6 @@ const remoteDone = (async () => {
       mark(card, 'remote', r.same && waits(g0) && waits(g1) ? 'ok' : 'FAIL');
     } catch (e) { check(card + ' remote (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   }
-  for (const c of ['Tinybones, Bauble Burglar', 'Court of Locthwain', 'Brainstealer Dragon']) mark(c, 'remote', matrix[c] && matrix[c].remote || 'n/a (the new code asks no new question: the holder\'s menu entry is a cast, whose sheets are the ordinary decide() kinds proven above)');
   console.log(`\n${pass} passed, ${fail} failed`);
   if (process.env.MATRIX) console.log(JSON.stringify(matrix, null, 1));
   process.exit(fail ? 1 : 0);
