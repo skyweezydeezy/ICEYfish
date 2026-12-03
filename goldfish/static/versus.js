@@ -691,9 +691,9 @@
     const a = inst.card.a;
     if (resp) { if (!D.instants(g).includes(inst)) return nope(mode, gm, g, `${inst.card.name} cannot be cast now: only instants and cards with flash.`); }
     else if (a.isLand || asLand) {
-      if (!a.isLand && !a.mdfcLand) return;          // a Pathway (a land) plays its back face when asLand is set
+      if (!a.isLand && !a.mdfcLand) return;
       if (!G.canPlayLand(g)) return nope(mode, gm, g, 'You have already played your land for this turn.');
-      const ev = await act(mode, gs => { const r = G.playLandCard(gs[g.pid], find(gs), a.pathway ? !!asLand : !a.isLand); return [r].concat(r.ev || []); });
+      const ev = await act(mode, gs => { const r = G.playLandCard(gs[g.pid], find(gs), !a.isLand); return [r].concat(r.ev || []); });
       note(mode, gm, g, ''); return humanDone(mode, ev, null, g);
     }
     if (!castable(g, inst)) return nope(mode, gm, g, `Not enough mana for ${inst.card.name}.`);
@@ -1239,7 +1239,7 @@
       else if (quick ? quick.has(i) : mine && !G.handBan(g) && (a.isLand ? landOk : castable(g, i))) e.classList.add('can');
       if (human && reply(i)) e.title = 'A counterspell: you are asked when an opponent casts a spell.'; else e.removeAttribute('title');
       slot.appendChild(e);
-      if (mine && ((a.mdfcLand && !a.isLand) || a.pathway) && landOk) { const b = h('button', 'ghost vs-asland', a.pathway ? 'Play back face' : 'Play as land'); b.dataset.iid = i.iid; slot.appendChild(b); }
+      if (mine && a.mdfcLand && !a.isLand && landOk) { const b = h('button', 'ghost vs-asland', 'Play as land'); b.dataset.iid = i.iid; slot.appendChild(b); }
       // landcycling (instant speed: your main phase or the end of another player's turn) and transmute (sorcery speed: your main phase)
       const tc = a.typecycle, tm = a.transmute, units = (mine || quick) ? G.allUnits(g) : null;
       if (tc && (mine || quick) && G.canPay(tc.cost, units)) { const b = h('button', 'ghost vs-asland vs-cycle', esc((tc.basic ? 'Basic land' : tc.type === 'land' ? 'Land' : tc.type[0].toUpperCase() + tc.type.slice(1)) + 'cycle')); b.dataset.iid = i.iid; b.title = `Discard ${i.card.name} and search for ${tc.basic ? 'a basic land' : tc.type === 'land' ? 'a land' : 'a ' + tc.type[0].toUpperCase() + tc.type.slice(1)} card`; slot.appendChild(b); }
