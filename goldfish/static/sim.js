@@ -7174,9 +7174,9 @@
     const placed = add - viz; if (placed > 0) countersPutAfter(g, np, kind, placed, ev, np, inf);          // Vizier of Remedies: one fewer, and none placed is no event
   }
   // Teach TC5: Tayam's cost, "counters from among creatures you control" (a keyword counter, another kind, a +1/+1 counter: the cheapest first)
-  function tc5CounterList(g) {
+  function tc5CounterList(g) {          // FIX-350B: a keyword counter is listed once per counter (p.other holds the count, kwCounters the keyword), never again as a plain kind
     const out = [];
-    for (const q of g.battlefield) { if (!isCreaturePerm(q)) continue; if (q.kwCounters) for (const k of q.kwCounters) out.push({ q, kind: 'kw:' + k, rank: 0 }); for (const [k, v] of Object.entries(q.other || {})) for (let i = 0; i < v; i++) out.push({ q, kind: k, rank: 1 }); for (let i = 0; i < Math.max(0, q.counters || 0); i++) out.push({ q, kind: '+1/+1', rank: 2 }); }
+    for (const q of g.battlefield) { if (!isCreaturePerm(q)) continue; if (q.kwCounters) for (const k of q.kwCounters) for (let i = 0; i < Math.max(1, (q.other && q.other[k]) || 0); i++) out.push({ q, kind: 'kw:' + k, rank: 0 }); for (const [k, v] of Object.entries(q.other || {})) if (!(q.kwCounters && q.kwCounters.has(k))) for (let i = 0; i < v; i++) out.push({ q, kind: k, rank: 1 }); for (let i = 0; i < Math.max(0, q.counters || 0); i++) out.push({ q, kind: '+1/+1', rank: 2 }); }
     return out;
   }
   // Tetzin: craft with six artifacts. The artifacts to exile: other artifact permanents you control and/or artifact cards in your graveyard
@@ -7193,7 +7193,7 @@
       const list = tc5CounterList(g).sort((x, y) => x.rank - y.rank || creatureValue(g, x.q) - creatureValue(g, y.q)); if (!list.length) return;
       let q = list[0].q; if (g.ask && !g.dry) { const perms = [...new Set(list.map(x => x.q))]; if (perms.length > 1) q = decide(g, { kind: 'target', what: 'tc5Counters', options: perms, def: q, n: n - k, source: src }) || q; }
       const e = list.filter(x => x.q === q).sort((x, y) => x.rank - y.rank)[0];
-      if (e.kind.indexOf('kw:') === 0) { const ks = new Set(q.kwCounters); ks.delete(e.kind.slice(3)); q.kwCounters = ks; } else if (e.kind === '+1/+1') q.counters -= 1; else { q.other = Object.assign({}, q.other, { [e.kind]: q.other[e.kind] - 1 }); }
+      if (e.kind.indexOf('kw:') === 0) kwCounterOff(q, e.kind.slice(3)); else if (e.kind === '+1/+1') q.counters -= 1; else { q.other = Object.assign({}, q.other, { [e.kind]: q.other[e.kind] - 1 }); }
       ev.push({ type: 'note', text: `Removed a ${e.kind.replace(/^kw:/, '')} counter from ${q.card.name}`, source: src }); touch(g);
       if (toughnessOf(g, q) <= 0) { leavePerm(g, q, ev); flushLeaves(g, ev); }
     }
@@ -7260,6 +7260,9 @@
     const cnt = q => Math.max(0, q.counters || 0) + Object.values(q.other || {}).reduce((t, v) => t + (v > 0 ? v : 0), 0);
     return g.battlefield.filter(q => (isCreaturePerm(q) || q.card.a.isArtifact) && cnt(q) > 0 && !((q.counters || 0) < 0 && !Object.values(q.other || {}).some(v => v > 0))).sort((x, y) => cnt(y) - cnt(x)).slice(0, n);
   }
+  // FIX-350B: one keyword counter leaves: p.other[k] is the count (addCounters, proliferate), kwCounters the keyword it gives; the keyword goes with the last one
+  function kwCounterOff(q, k) { const n = (q.other && q.other[k]) || 0; if (n > 0) q.other = Object.assign({}, q.other, { [k]: n - 1 }); if (n <= 1 && q.kwCounters) { const ks = new Set(q.kwCounters); ks.delete(k); q.kwCounters = ks; } }
+  function otherCounterOff(q, k) { if (F3KW.has(k) && q.kwCounters && q.kwCounters.has(k)) kwCounterOff(q, k); else q.other = Object.assign({}, q.other, { [k]: q.other[k] - 1 }); }          // any one counter of kind k (the generic removers)
   function addCounters(g, p, kind, n, ev, source, noDouble) {
     const inf = bfInfo(g), add = counterAmount(g, p, kind, n, noDouble); if (!(add > 0)) return 0;
     if (kind === 'charge' && p.card.a.stages && p.card.a.stages.kind === 'station') { p.charge = (p.charge || 0) + add; stageSync(g, p); ev.push({ type: 'counters', n: add, kind, perms: [p], source }); return add; }
@@ -8105,7 +8108,7 @@
         if (landLike(g, perm) && t.kinds.includes('landfall')) for (let k = 0; k < em; k++) fire(g, t, q, ev, perm);
         if (perm.token && t.kinds.includes('tokenEnter')) { if (t.perBatch) { if (q.tokBatchUsed !== g._tokBatch) { q.tokBatchUsed = g._tokBatch; fire(g, t, q, ev, perm); } } else if (t.perTurn) { if (q.tokTurnUsed !== g.turn) { q.tokTurnUsed = g.turn; fire(g, t, q, ev, perm); } } else for (let k = 0; k < em; k++) fire(g, t, q, ev, perm); }
         if (t.kinds.includes('permEtb')) {
-          if (isCreaturePerm(perm) && (g.torporSeen || (g.opp && g.opp.torporSeen)) && (tableHas(g, 'statics.torpor') && bothSides(g).some(x => x.card.a.statics.torpor))) continue;          // Torpor Orb
+          if (isCreaturePerm(perm) && torporOn(g)) continue;          // Torpor Orb
           if (t.other && q === perm) continue;
           if (t.nontoken && perm.token) continue;
           if (t.uniqueName && (g.battlefield.some(x => x !== perm && isCreaturePerm(x) && x.card.name === perm.card.name) || g.graveyard.some(i => i.card.a.isCreature && i.card.name === perm.card.name))) continue;          // Guardian Project
@@ -8128,7 +8131,7 @@
       }
     }
     if (!g.dry && tableHas(g, 'anySideEtb') && isCreaturePerm(perm)) for (const o of otherPlayers(g)) for (const q of o.battlefield.slice()) if (q.card.a.anySideEtb) for (const t of q.card.a.triggers) if (t.anySide && t.kinds.includes('permEtb')) fire(o, t, q, ev, perm);          // deckverify-0: Soul Warden: the other side's creatures too
-    if (!g.dry && perm.card.a.isCreature && !perm.token && !perm.asLand && tableHas(g, 'tc2Inalla') && matchesFilter(perm.card, 'wizard')) for (const ci of g.command) if (ci.card.a.tc2Inalla && ci.card !== perm.card && !((g.torporSeen || (g.opp && g.opp.torporSeen)) && tableHas(g, 'statics.torpor') && bothSides(g).some(x => x.card.a.statics.torpor))) for (const t of ci.card.a.triggers) if (t.kinds.includes('permEtb')) fire(g, t, ci, ev, perm);          // Inalla's eminence: while it is in the command zone
+    if (!g.dry && perm.card.a.isCreature && !perm.token && !perm.asLand && tableHas(g, 'tc2Inalla') && matchesFilter(perm.card, 'wizard')) for (const ci of g.command) if (ci.card.a.tc2Inalla && ci.card !== perm.card && !torporOn(g)) for (const t of ci.card.a.triggers) if (t.kinds.includes('permEtb')) fire(g, t, ci, ev, perm);          // Inalla's eminence: while it is in the command zone
   }
 
   // the creature type you control most of (a choose-a-type spell in a deck with no type of its own)
@@ -8286,7 +8289,7 @@
     if (o.silent) return perm;
     if (a.saga && !g.dry) { perm.lore = 0; sagaAdvance(g, perm, ev); if (!g.battlefield.includes(perm)) return perm; }
     if (inst.offspringPaid && !g.dry) { inst.offspringPaid = false; const tc = Object.assign({}, inst.card, { power: '1', toughness: '1', a: Object.assign({}, inst.card.a, { power: 1, toughness: 1 }) }); const tk = enterWithTriggers(g, { iid: g.nextIid++, card: tc }, { token: true }, ev || []); tk.token = true; (ev || []).push({ type: 'note', text: `Offspring: a 1/1 token copy of ${inst.card.name}`, source: perm }); }
-    if (!((g.torporSeen || (g.opp && g.opp.torporSeen)) && isCreaturePerm(perm) && (tableHas(g, 'statics.torpor') && bothSides(g).some(q => q.card.a.statics.torpor))) && !normEtbOn(g)) { const em = etbMult(g, perm); a.triggers.forEach(t => { if ((t.kinds.includes('etb') || t.kinds.includes('etbStatic')) && !(t.untappedOnly && perm.tapped)) for (let k = 0; k < (t.kinds.includes('etb') ? em : 1); k++) fire(g, t, perm, ev, perm); }); }
+    if (!(isCreaturePerm(perm) && torporOn(g)) && !normEtbOn(g)) { const em = etbMult(g, perm); a.triggers.forEach(t => { if ((t.kinds.includes('etb') || t.kinds.includes('etbStatic')) && !(t.untappedOnly && perm.tapped)) for (let k = 0; k < (t.kinds.includes('etb') ? em : 1); k++) fire(g, t, perm, ev, perm); }); }
     fireEnterWatchers(g, perm, ev);
     if (a.fetchSpec && !o.noCrack) {
       const hm = pol(g, 'fetchHold');
@@ -10045,7 +10048,7 @@
           if (mineNeg) { mineNeg.counters++; touch(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a -1/-1 counter is removed from ${mineNeg.card.name}`, source }); break; }
           const d = g.opp; if (!d) break; const has = q => (q.counters || 0) > 0 || (q.loyalty || 0) > 0 || Object.values(q.other || {}).some(v => v > 0);
           const t = d.battlefield.filter(q => q !== source && has(q) && targetable(d, q)).sort((x, y) => threat(d, g, y) - threat(d, g, x))[0]; if (!t) break;
-          if ((t.counters || 0) > 0) t.counters--; else if ((t.loyalty || 0) > 0) t.loyalty--; else { const k = Object.keys(t.other || {}).find(x => t.other[x] > 0); t.other[k]--; }
+          if ((t.counters || 0) > 0) t.counters--; else if ((t.loyalty || 0) > 0) t.loyalty--; else { const k = Object.keys(t.other || {}).find(x => t.other[x] > 0); otherCounterOff(t, k); }
           touch(d); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a counter is removed from the opponent's ${t.card.name}`, source });
           if (t.card.a.isPlaneswalker && (t.loyalty || 0) <= 0 && d.battlefield.includes(t)) { leavePerm(d, t, ev, 'graveyard'); flushLeaves(d, ev); }
           break; }
@@ -12042,7 +12045,7 @@
           if (g.ask) { if (!askUse(g, 'Move', `${source.card.name}: move counters onto another creature?`, source)) break; t = decide(g, { kind: 'target', what: 'counters', options: opts, def: t, f, n: 1, source }) || t; }
           if (!t) break;
           const k = f.max === 1 ? 1 : chooseAmount(g, 1, have, 1, source, 'counters', `${source.card.name}: how many +1/+1 counters to move?`);
-          source.counters -= k; touch(g); ev.push({ type: 'note', text: `${source.card.name}: moved ${k} +1/+1 counter${k > 1 ? 's' : ''} onto ${t.card.name}`, source }); addCounters(g, t, '+1/+1', k, ev, source, true); break; }
+          source.counters -= k; touch(g); ev.push({ type: 'note', text: `${source.card.name}: moved ${k} +1/+1 counter${k > 1 ? 's' : ''} onto ${t.card.name}`, source }); addCounters(g, t, '+1/+1', k, ev, source); break; }          // FIX-350B: moved counters are put on the recipient: Hardened Scales, Doubling Season apply there (the removal is k)
         case 'costEnergy': { if (g.dry || lockRec) break; payEnergy(g, f.n || 1); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}paid ${f.n || 1} energy as the cost`, source }); break; }          // CT47: "Pay {E}" (Solstice Zealot, Bespoke Battlewagon)
         case 'bounceCost': {          // CT48: "Return an Elf / a Forest you control to its owner's hand" as a cost (Wirewood Symbiote, Quirion Ranger): a person chooses it, it is paid as the ability is activated
           if (g.dry || lockRec) break;
@@ -16089,7 +16092,7 @@
   function topCounterRemove(g, e, ev, src) {
     const q = e.q;
     if (e.kind === 'stun' && stunLocked(g)) return false;          // the removal itself refuses too (a caller that holds an old list)
-    if (e.kind.indexOf('kw:') === 0) { const ks = new Set(q.kwCounters); ks.delete(e.kind.slice(3)); q.kwCounters = ks; } else if (e.kind === '+1/+1') q.counters -= 1; else if (e.kind === '-1/-1') q.counters += 1; else if (e.kind === 'stun') q.stun = Math.max(0, (q.stun || 0) - 1); else q.other = Object.assign({}, q.other, { [e.kind]: q.other[e.kind] - 1 });
+    if (e.kind.indexOf('kw:') === 0) kwCounterOff(q, e.kind.slice(3)); else if (e.kind === '+1/+1') q.counters -= 1; else if (e.kind === '-1/-1') q.counters += 1; else if (e.kind === 'stun') q.stun = Math.max(0, (q.stun || 0) - 1); else q.other = Object.assign({}, q.other, { [e.kind]: q.other[e.kind] - 1 });
     ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}removed ${/^[aeiou]/i.test(e.kind.replace(/^kw:/, '')) ? 'an' : 'a'} ${e.kind.replace(/^kw:/, '')} counter from ${q.card.name} (the additional cost)`, source: src }); touch(g);
     if (toughnessOf(g, q) <= 0) { leavePerm(g, q, ev); flushLeaves(g, ev); }
   }
@@ -17641,7 +17644,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       }); }
     if (a.indCounterAb && a.indCounterAb.counters && onBf) {          // Tekuthal (NL-ST): remove three counters from among other artifacts, creatures and planeswalkers you control
       const ic = a.indCounterAb, counterTotal = q => q.card.a.isPlaneswalker ? Math.max(0, q.loyalty || 0) : (q.counters || 0) + Object.values(q.other || {}).reduce((t, v) => t + (typeof v === 'number' ? v : 0), 0),
-        removeOneCounter = (gg, q) => { if (q.card.a.isPlaneswalker) q.loyalty -= 1; else if ((q.counters || 0) > 0) q.counters -= 1; else { const key = Object.keys(q.other || {}).find(x => typeof q.other[x] === 'number' && q.other[x] > 0); if (key) q.other = Object.assign({}, q.other, { [key]: q.other[key] - 1 }); } touch(gg); },
+        removeOneCounter = (gg, q) => { if (q.card.a.isPlaneswalker) q.loyalty -= 1; else if ((q.counters || 0) > 0) q.counters -= 1; else { const key = Object.keys(q.other || {}).find(x => typeof q.other[x] === 'number' && q.other[x] > 0); if (key) otherCounterOff(q, key); } touch(gg); },
         hold = () => g.battlefield.filter(q => q !== p && (isCreaturePerm(q) || q.card.a.isArtifact || q.card.a.isPlaneswalker) && !q.asLand && counterTotal(q) > 0), tot = hold().reduce((t, q) => t + counterTotal(q), 0);
       add('Remove three counters from among other artifacts, creatures and planeswalkers you control: an indestructible counter on ' + p.card.name, ic.cost, blocked || (tot >= ic.counters ? null : 'fewer than three counters on your other permanents') || payWhy(ic.cost), ev => {
         if (pay(g, ic.cost) == null) { ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; }
@@ -22578,6 +22581,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   function othersHave(g, k) { if (!g.opp) return false; if (!isPod(g)) return !!bfInfo(g.opp)[k]; return otherPlayers(g).some(o => bfInfo(o)[k]); }
   function narsetOn(g) { return othersHave(g, 'narset'); }
   function normEtbOn(g) { return !g.dry && othersHave(g, 'normEtb'); }
+  function torporOn(g) { const ps = isPod(g) ? [g].concat(otherPlayers(g)) : [g].concat(g.opp ? [g.opp] : []); return ps.some(o => o.torporSeen) && ps.some(o => tableHas(o, 'statics.torpor') && o.battlefield.some(q => q.card.a.statics.torpor)); }          // Torpor Orb on any board of the table (FIX-350B: a pod looked at g and g.opp only)
+  function etbTrigsOff(g, perm) { return normEtbOn(g) || (isCreaturePerm(perm) && torporOn(g)); }          // FIX-350B: perm's own enters triggers do not happen (the test enterWithTriggers uses)
   // Powerbalance (CT52): an opponent cast `inst`; its controller h may reveal the top card of their library and, when the mana values match, cast it free (a land cannot be cast)
   function powerbalance(h, q, inst, ev) {
     if (h.dry || !h.library.length || (h.cascadeDepth || 0) > 4) return;
@@ -22738,7 +22743,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   // A permanent of one of these types (Jokulhaups: artifact, creature, land)
   function massHit(q, types) { return types.some(t => t === 'creature' ? isCreaturePerm(q) : t === 'land' ? q.asLand : t === 'artifact' ? q.card.a.isArtifact : t === 'enchantment' ? q.card.a.isEnchantment && !q.asLand : t === 'planeswalker' ? q.card.a.isPlaneswalker : false); }
   // The creatures a "destroy all ... creatures" spell takes: power N or greater (Mass Calcification), nontoken (Hour of Reckoning), non-Dragon or Dragon (Crux of Fate), non-Zombie (Liliana), tapped or untapped (Split Up)
-  function wrathHit(gg, q, f) { return isCreaturePerm(q) && !(f.keepMarked && q.marked) && powerOf(gg, q) >= (f.minPower || 0) && !(f.nontoken && q.token) && !(f.notType && matchesFilter(q.card, f.notType)) && !(f.onlyType && !matchesFilter(q.card, f.onlyType)) && !(f.tapState != null && !!q.tapped !== (f.tapState === 'tapped')) && !(f.kw && !hasKw(gg, q, f.kw)) && !(f.notEnchanted && [gg].concat(otherPlayers(gg)).some(x => x.battlefield.some(au => au.attachedTo === q.iid && au.card.a.isEnchantment))) && !(f.enteredThisTurn && q.enteredTurn !== gg.turn); }          // FAM-1: Winds of Rath (aren't enchanted), Force of Despair (entered this turn)
+  function enteredThisTableTurn(gg, q) { return q.enteredTurn === gg.turn && (q.enteredSeq == null || q.enteredSeq === turnSeq(gg)); }
+  function wrathHit(gg, q, f) { return isCreaturePerm(q) && !(f.keepMarked && q.marked) && powerOf(gg, q) >= (f.minPower || 0) && !(f.nontoken && q.token) && !(f.notType && matchesFilter(q.card, f.notType)) && !(f.onlyType && !matchesFilter(q.card, f.onlyType)) && !(f.tapState != null && !!q.tapped !== (f.tapState === 'tapped')) && !(f.kw && !hasKw(gg, q, f.kw)) && !(f.notEnchanted && [gg].concat(otherPlayers(gg)).some(x => x.battlefield.some(au => au.attachedTo === q.iid && au.card.a.isEnchantment))) && !(f.enteredThisTurn && !enteredThisTableTurn(gg, q)); }          // FAM-1: Winds of Rath (aren't enchanted), Force of Despair (entered this turn)
   // Cataclysm keeps an artifact, a creature, an enchantment and a land; Liliana, Dreadhorde General's -9 one permanent of each type (a planeswalker too): the best of each
   function keepOneSet(g, x, f) {
     const keep = new Set(), tys = ['artifact', 'creature', 'enchantment', 'land'].concat(f.who === 'opp' ? ['planeswalker'] : []);
@@ -23152,7 +23158,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       d.hand.splice(d.hand.indexOf(c), 1);
       let etbMissed = false;
       if (k.etbCreature && !g.dry) { const ps = g.pendingSpell; if (ps) ps.exiled = false; enterWithTriggers(d, c, {}, ev); etbMissed = !!ps && !ps.exiled; }          // the enters trigger exiles the spell (exileSpellPlot); Torpor Orb stops it
-      else if (k.creature && !g.dry) enterWithTriggers(d, c, {}, ev);          // Spellstutter Sprite, Hope-Ender Coatl: the creature resolves and stays
+      else if (k.creature && !g.dry) { const np = enterWithTriggers(d, c, {}, ev); if (k.faerieMv && np && etbTrigsOff(d, np)) etbMissed = true; }          // Spellstutter Sprite, Hope-Ender Coatl: the creature resolves and stays. FIX-350B: the Sprite's counter is an enters trigger (Torpor Orb, Elesh Norn stop it); Coatl's is a cast trigger and is not stopped
       else d.graveyard.push(c);          // Aven Interrupter: the creature spell resolves and enters; its enter trigger is the counter
       d.spellsCast = (d.spellsCast || 0) + 1;
       if (d.castTurn[c.card.uid] == null) d.castTurn[c.card.uid] = d.turn;                                  // a counterspell cast on the other player's turn counts as cast
