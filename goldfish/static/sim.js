@@ -6712,8 +6712,10 @@
   const FG_OLD = new Set(['gyReturn', 'gyReturnAll', 'reanimate', 'yardBack', 'returnLands', 'yardToTop', 'yardRandom', 'massReanimate', 'millThenReanimate', 'yardDiffMv', 'yardFreeCast']);
   const FG_N = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, x: 'X' };
   const FG_OUTLAW = /\b(assassin|mercenary|pirate|rogue|warlock)\b/;
+  const FG_VOCAB = new Set(['creature', 'artifact', 'enchantment', 'planeswalker', 'land', 'instant', 'sorcery', 'permanent', 'battle', 'saga', 'aura', 'equipment', 'vehicle', 'nonland', 'noncreature', 'nonlegendary', 'nonartifact', 'legendary', 'white', 'blue', 'black', 'red', 'green', 'outlaw', 'and', 'or', 'and/or', 'a', 'an', 'with', 'mana', 'value', 'x', 'less', 'power', 'no', 'abilities', 'cycling', 'ability', 'mutate', 'that', "isn't", "that's", 'god', 'tapped', 'nonbasic', 'basic']);
+  const FG_BAD = d0 => String(d0 || '').replace(/\b\d+\b/g, '').split(/[\s,]+/).filter(Boolean).some(w => /^[a-z']/.test(w) ? !FG_VOCAB.has(w) : false);          // a descriptor with a word the mover does not know (it, then, eight, other, target, lesser) is not read
   function famGyDesc(d0) {
-    let d = String(d0 || '').toLowerCase().trim(), o = {};
+    let d = String(d0 || '').toLowerCase().trim(), o = {}; const bad = FG_BAD(d0);
     d = d.replace(/\s+with mana value (\d+) or less$/, (_, n) => { o.mvMax = +n; return ''; }).replace(/\s+with mana value x or less$/, () => { o.mvMax = 'X'; return ''; }).replace(/\s+with mana value x$/, () => { o.mvEq = 'X'; return ''; }).replace(/\s+with mana value (\d+)$/, (_, n) => { o.mvEq = +n; return ''; })
       .replace(/\s+with power (\d+) or less$/, (_, n) => { o.pwMax = +n; return ''; }).replace(/\s+with no abilities$/, () => { o.noAb = true; return ''; }).replace(/\s+with a cycling ability$/, () => { o.cyc = true; return ''; }).replace(/\s+with (?:a )?mutate$/, () => { o.mutate = true; return ''; })
       .replace(/\s+that isn't an? ([a-z]+)$/, (_, w) => { o.not = w; return ''; }).replace(/\s+that's an? ([a-z, \/]+)$/, (_, w) => { o.sub = w.split(/,? (?:and\/or|and|or) |, /).filter(Boolean); return ''; });
@@ -6723,7 +6725,7 @@
       if (/^(white|blue|black|red|green)$/.test(w)) return (c.colors || []).includes({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[w]);
       if (/^non/.test(w) && w.length > 3) return !word(c, w.slice(3)); if (w === 'legendary') return !!a.isLegendary; if (w === 'tapped') return true;
       return matchesFilter(c, w); };
-    return { o, test: (g, c, X) => {
+    return { o, bad, test: (g, c, X) => {
       const a = c.a || {}; if (o.mvMax != null && (a.mv || 0) > (o.mvMax === 'X' ? X : o.mvMax)) return false; if (o.mvEq != null && (a.mv || 0) !== (o.mvEq === 'X' ? X : o.mvEq)) return false;
       if (o.pwMax != null && !(Number(a.power) <= o.pwMax)) return false; if (o.noAb && String(c.oracle_text || '').replace(/\([^)]*\)/g, '').trim()) return false; if (o.cyc && !/\bcycling\b/i.test(c.oracle_text || '')) return false;
       if (o.mutate && !/\bmutate\b/i.test(c.oracle_text || '')) return false; if (o.not && matchesFilter(c, o.not)) return false; if (o.sub && !o.sub.some(w => matchesFilter(c, w))) return false;
@@ -6734,19 +6736,21 @@
     if (!(m = t.match(/^(?:you may )?(return|put|exile) (.+?) from (your graveyard|a graveyard|an opponent's graveyard|target opponent's graveyard|all graveyards|each graveyard|their graveyards?|that player's graveyard)(?: (to|onto|on) (.+?))?(?: tapped)?(?: under (?:your|their owners') control)?$/i))) return null;
     const verb = m[1].toLowerCase(), from = /^your/i.test(m[3]) ? 'own' : /opponent|that player|their/i.test(m[3]) ? 'opp' : 'any', toRaw = (m[5] || '').toLowerCase(), tapped = /\btapped\b/i.test(t);
     const sm = m[2].match(/^(?:(up to )?(a|an|one|two|three|four|five|six|seven|x|\d+|any number of|all|each|another|that many) )?(target )?(.*?)\s*cards?( at random)?((?: with | that | that's ).*)?$/i); if (!sm || /^(?:that|those|this|it|them|its|each of them)$/i.test(sm[4].trim()) || /\band\b.*\btarget\b/i.test(m[2]) || /\bthat (?:player|opponent)\b/.test(m[2])) return null;
-    let dest = null, f = { type: 'famGy', from, upTo: !!sm[1], random: !!sm[5], tapped };
-    if (verb === 'exile') dest = 'exile'; else if (/^your hand$/.test(toRaw)) dest = 'hand'; else if (/^the battlefield/.test(toRaw)) dest = 'bf'; else if (/top of your library$/.test(toRaw)) dest = 'top'; else if (/bottom of (?:its owner's|their owner's|their|your) library$/.test(toRaw)) dest = 'bottom'; else if (verb === 'put' && /^the battlefield/.test(toRaw)) dest = 'bf';
+    let toR = toRaw.replace(/ with a finality counter on it$/, ''); const fin = toR !== toRaw; if (verb !== 'exile' && !/^(?:your hand|the battlefield(?: tapped)?(?: under your control)?|the top of your library|the bottom of (?:its owner's|their owner's|their|your) library)$/.test(toR)) return null;          // the destination is the whole rest of the sentence
+    let dest = null, f = { type: 'famGy', from, upTo: !!sm[1], random: !!sm[5], tapped }; if (fin) f.finality = true;
+    if (verb === 'exile') dest = !toRaw ? 'exile' : null; else if (/^your hand$/.test(toR)) dest = 'hand'; else if (/^the battlefield/.test(toR)) dest = 'bf'; else if (/top of your library$/.test(toR)) dest = 'top'; else if (/bottom of (?:its owner's|their owner's|their|your) library$/.test(toR)) dest = 'bottom';
     if (!dest || (verb === 'return' && dest === 'exile')) return null;
     if (verb === 'put' && dest === 'bf' && !/under your control/i.test(t)) return null;
     const c = (sm[2] || 'a').toLowerCase(); if (/^\d+$/.test(c)) f.n = +c; else if (c === 'any number of') { f.n = 99; f.upTo = true; } else if (c === 'all' || c === 'each') f.all = true; else if (c === 'that many') return null; else f.n = FG_N[c] != null ? FG_N[c] : 1;
     if (!sm[3] && !f.all && f.n !== 'X' && !/^(?:a|an|one)$/.test(c)) f.target = false; f.target = !!sm[3];
-    f.dest = dest; f.desc = (sm[4] + (sm[6] || '')).trim(); f.dd = famGyDesc(f.desc);
+    f.dest = dest; f.desc = (sm[4] + (sm[6] || '')).trim(); f.dd = famGyDesc(f.desc); if (f.dd.bad) return null;
     if (/under their owners' control/i.test(t)) f.toOwner = true; if (/ at random$/i.test(m[2])) f.random = true; if (/^an opponent's|^target opponent's/i.test(m[3])) f.from = 'opp';
     return f;
   }
   function partFAM2(text, fx) {
     { const df = famDigParse(text); if (df) { fx.push(df); if (df.suspend) fx.push({ type: 'resuspendSelf', n: df.suspend }); return true; } }
     const sents = String(text).replace(/\([^)]*\)/g, '').split(/(?<=[.!?]["”]?)\s+(?=[A-Z~"“•{(])/).map(x => x.trim()).filter(Boolean); let hit = false, last = null, m;
+    const keep = fx.length, own = []; let unknown = 0;
     for (let si = 0; si < sents.length; si++) {
       let s = sents[si]; const nx = sents[si + 1] || '';
       if ((m = s.match(/^you may (?:(exile (a|two|three|\d+) cards? from your graveyard)|(discard (a|two) cards?))\.?$/i)) && /^(?:when|if) you do, /i.test(nx)) { const inner = famGyParse(nx.replace(/^(?:when|if) you do, /i, '')); if (inner) { inner.cost = m[1] ? { exile: FG_N[m[2].toLowerCase()] || +m[2] } : { discard: FG_N[m[4].toLowerCase()] || 1 }; fx.push(inner); last = inner; hit = true; si++; } continue; }
@@ -6756,13 +6760,16 @@
       if (last && last.type === 'famCastYard' && /^if that spell would be put into your graveyard, exile it instead$/i.test(s.replace(/\.$/, ''))) { last.exileInstead = true; continue; }
       const f = famGyParse(s);
       if (f) { fx.push(f); last = f; hit = true; continue; }
-      if (!last) continue; const u = s.replace(/\.$/, '');
+      if (!last) { unknown++; continue; } const u = s.replace(/\.$/, '');
       if ((m = u.match(/^threshold — return that card from your graveyard to the battlefield instead if there are (\w+) or more cards in your graveyard$/i))) { last.bfIfYard = FG_N[m[1].toLowerCase()] || +m[1] || 7; continue; }
       if (/^sacrifice (?:those creatures|it|them) at the beginning of the next end step$/i.test(u)) { last.sacEnd = true; continue; }
       if (/^each of those creatures is a black zombie in addition to its other colors and types$/i.test(u)) { last.zombie = true; continue; }
       if (/^(?:it|they) gains? haste until end of turn$/i.test(u)) { last.haste = true; continue; }
       if (/^(?:it|they) enters? with a finality counter on it$/i.test(u) || /with a finality counter on it$/i.test(u)) { last.finality = true; continue; }
+      unknown++;
     }
+    if (hit && unknown && (fx.length > keep ? fx.slice(keep).some(f => f.dest === 'exile') : false)) { fx.length = keep; return false; }          // a text with sentences it does not read is left to the other rules when it would exile cards (Scavenging Ooze, The Scarab God)
+    if (hit && unknown && !fx.slice(0, keep).length) { fx.length = keep; return false; }          // all-or-nothing when nothing else read the text
     return hit;
   }
   const FG_MOD = /^(?:threshold — return that card from your graveyard to the battlefield instead if there are \w+ or more cards in your graveyard|sacrifice (?:those creatures|it|them) at the beginning of the next end step|each of those creatures is a black zombie in addition to its other colors and types|(?:it|they) gains? haste until end of turn|(?:it|they) enters? with a finality counter on it)$/i;
@@ -6777,7 +6784,7 @@
       if ((rm = r.match(/^put (?:the rest|all other cards revealed this way|(?:the )?exiled cards|all (?:other )?(?:revealed|exiled) cards[^,.]*?|all cards (?:revealed|exiled) this way[^,.]*?) (on the bottom of your library in a random order|into your graveyard|into your hand)$/i)) || (rm = r.match(/^(?:the rest )?(on the bottom of your library in a random order|into your graveyard)$/i))) { f.rest = /bottom/.test(rm[1]) ? 'bottom' : /graveyard/.test(rm[1]) ? 'gy' : 'hand'; return true; }
       return false; };
     if ((m = t.match(/^(?:you may )?(reveal|exile) cards from the top of your library until you (?:reveal|exile) an? (.+?) card(?: with mana value (\d+) or less)?((?:[.,] .*)?)$/i))) {
-      const f = { type: 'famDig', how: m[1].toLowerCase(), desc: (m[2] + (m[3] ? ' with mana value ' + m[3] + ' or less' : '')).trim() }; if (!tail(m[4], f)) return null; f.dd = famGyDesc(f.desc); if (sus) f.suspend = sus; return f; }
+      const f = { type: 'famDig', how: m[1].toLowerCase(), desc: (m[2] + (m[3] ? ' with mana value ' + m[3] + ' or less' : '')).trim() }; if (!tail(m[4], f)) return null; f.dd = famGyDesc(f.desc); if (f.dd.bad) return null; if (sus) f.suspend = sus; return f; }
     if ((m = t.match(/^exile the top (x|\w+) cards of your library\. you may cast (?:an?|any number of )?\s*(.+?) spells? with mana value (x|\d+) or less from among them without paying (?:its|their) mana costs?(?:\. then put (all cards exiled this way that weren't cast (on the bottom of your library in a random order|into your graveyard)|the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a random order))?$/i))) {
       const f = { type: 'famDig', how: 'exileTop', n: FG_N[m[1].toLowerCase()] || +m[1], take: 'cast', many: /any number of/i.test(t.slice(30, 160)) || / spells with /.test(t) && !/ an? /.test(t.slice(t.indexOf('you may cast'), t.indexOf('you may cast') + 20)), may: true, rest: /bottom/i.test(m[5] || m[4] || '') ? 'bottom' : /graveyard/i.test(m[5] || m[4] || '') ? 'gy' : 'none', desc: m[2] + ' with mana value ' + m[3] + ' or less' }; if (/instant and sorcery cards that weren't cast this way into your hand/i.test(m[4] || '')) f.restHand = true; f.dd = famGyDesc(f.desc); return f; }
     return null;
