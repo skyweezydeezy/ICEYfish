@@ -253,6 +253,7 @@
     scry: ['scry: which cards stay on top?', 'Tap the cards that stay on top of your library, in the order you want them (the first one you tap is the top card). Every card you do not tap goes to {rest}. Tap none to put all of them there.'],
     surveil: ['surveil: which cards stay on top?', 'Tap the cards that stay on top of your library, in the order you want them (the first one you tap is the top card). Every card you do not tap goes to {rest}. Tap none to put all of them there.'],
     putBack: ['put cards from your hand on top of your library', 'Choose {n} card(s) from your hand and tap them in the order they go on top of your library: the first one you tap is the top card, the one you draw next.'],
+    putBottom: ['put any number of cards from your hand on the bottom of your library', 'Tap any number of cards from your hand (none is allowed). They go on the bottom of your library, then you draw that many cards plus one.'],
     bottom: ['put the rest on the bottom in any order', 'Tap the cards in the order they go on the bottom of your library: the first one you tap is the highest of them, the last one you tap is the very bottom card.'],
     ontop: ['which card goes on top?', 'Tap the card that goes on top of your library, the one you draw next. The other one goes on the bottom of your library.'],
     take: ['choose the cards for your hand', 'Choose {n} of the cards you looked at to put into your hand. The rest go to {rest}.'],

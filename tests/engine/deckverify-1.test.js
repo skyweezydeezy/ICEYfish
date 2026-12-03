@@ -162,8 +162,11 @@ S('Prosperous Innkeeper (Treasure; whenever another creature enters gain 1 life)
   ok: c => [['a Treasure token on entering, and no life from itself', c.tr.length === 1 && c.l1 === c.l0], ['another creature entering: +1 life', c.l2 - c.l1 === 1, c.l2 - c.l1]] });
 S('Regal Caracal (two 1/1 lifelink Cats; other Cats +1/+1 and lifelink)', { act: c => { c.cast('Regal Caracal'); c.cats = toks(c, /Cat/); c.car = c.bf('Regal Caracal')[0]; },
   ok: c => [['two Cat tokens', c.cats.length === 2], ['Cats are 2/2 (1/1 +1/+1) with lifelink', c.cats.every(p => pw(c, p) === '2/2' && G.hasKw(c.g, p, 'lifelink')), c.cats.map(p => pw(c, p)).join()], ['Caracal itself is 3/3 without lifelink', pw(c, c.car) === '3/3' && !G.hasKw(c.g, c.car, 'lifelink'), pw(c, c.car)]] });
-S('Spyglass Siren (flying; Map token whose ability explores)', { act: c => { c.cast('Spyglass Siren'); c.map = toks(c, /Map/); c.sir = c.bf('Spyglass Siren')[0]; c.sir.sick = false; X.lands(c.g, 1, 'Island'); c.g.library.unshift(X.inst(c.g, 'Island')); c.m0 = c.map[0] && G.abilityMenu(c.g, c.map[0]); },
-  ok: c => [['a Map token', c.map.length === 1], ['flying', G.hasKw(c.g, c.sir, 'flying')], ['the Map offers {1},{T}, sacrifice: explore', JSON.stringify(c.m0 || []).includes('xplore'), JSON.stringify(c.m0 || []).slice(0, 120)]] });
+S('Spyglass Siren (flying; Map token: {1},{T}, sacrifice: target creature you control explores)', { act: c => { c.cast('Spyglass Siren'); c.map = toks(c, /Map/); c.sir = c.bf('Spyglass Siren')[0]; c.g.battlefield.forEach(q => { q.tapped = false; q.sick = false; }); X.lands(c.g, 1, 'Island'); c.g.library.unshift(X.inst(c.g, 'Island')); c.h0 = c.g.hand.length; c.menu = G.abilityMenu(c.g, c.map[0]); const k = c.menu.findIndex(m => /explore/i.test(m.label)); c.k = k; if (k >= 0) c.ev.push(...(G.useAbility(c.g, c.map[0], k) || [])); c.h1 = c.g.hand.length; c.gone = !c.g.battlefield.includes(c.map[0]);
+    c.g.library.unshift(X.inst(c.g, 'Mind Stone')); const m2 = X.putOn(c.g, 'Memnite'); c.ex = c.sir.counters; },
+  ok: c => [['a Map token', c.map.length === 1], ['flying', G.hasKw(c.g, c.sir, 'flying')], ['the Map offers {1},{T}, sacrifice: explore, and can be used', c.k >= 0, JSON.stringify(c.menu.map(m => m.label + ' ' + m.cost + ' ' + m.ok))], ['a land on top: it goes to your hand, no counter', c.h1 - c.h0 === 1 && !(c.sir.counters || c.bf('Memnite')[0] && c.bf('Memnite')[0].counters), c.h1 - c.h0], ['the Map was sacrificed', c.gone]] });
+S('Valakut Awakening: a seated person chooses how many cards go to the bottom', { solo: false, only: ['seated'], act: c => { X.lands(c.g, 3, 'Mountain'); c.g.hand = ['Memnite', 'Serra Angel', 'Island'].map(n => X.inst(c.g, n)); c.n0 = c.g.library.length; c.names0 = c.g.hand.map(i => i.card.name); c.vq = X.seated(c.g, (d, q) => d.kind === 'arrange' && d.what === 'putBottom' ? [d.options[0], d.options[1]] : undefined, () => { c.cast('Valakut Awakening // Valakut Stoneforge'); }); },
+  ok: c => [['the question was asked with every card of the hand as an option', c.vq.some(q => q.d.kind === 'arrange' && q.d.what === 'putBottom' && q.d.options.length === 3), qkinds(c)], ['two cards to the bottom, three drawn: the library is one smaller and the two cards are the last two', c.g.library.length === c.n0 - 1 && c.g.library.slice(-2).map(i => i.card.name).join() === 'Memnite,Serra Angel', c.g.library.slice(-2).map(i => i.card.name).join()], ['the hand: the Island and three drawn cards', c.g.hand.length === 4 && c.g.hand.some(i => i.card.name === 'Island'), c.g.hand.map(i => i.card.name).join()]] });
 S('Thought Monitor (flying, affinity for artifacts, draw two)', { act: c => { c.put('Sol Ring'); c.put('Mind Stone'); c.i = X.inst(c.g, 'Thought Monitor'); c.cost = G.effectiveCost(c.g, c.i); c.n0 = c.g.library.length; c.cast('Thought Monitor'); c.p = c.bf('Thought Monitor')[0]; },
   ok: c => [['two artifacts make {6}{U} cost {4}{U}', c.cost.generic === 4 && c.cost.pips.length === 1, JSON.stringify(c.cost)], ['draws two', c.n0 - c.g.library.length === 2], ['flying', G.hasKw(c.g, c.p, 'flying')]] });
 S('Ulamog\'s Dreadsire ({T}: a 10/10 Eldrazi token)', { act: c => { c.p = c.put("Ulamog's Dreadsire"); c.menu = G.abilityMenu(c.g, c.p); const k = c.menu.findIndex(m => /10\/10|Eldrazi/.test(m.label)); c.k = k; if (k >= 0) c.ev.push(...(G.useAbility(c.g, c.p, k) || [])); c.t = c.g.battlefield.filter(q => q.token && /Eldrazi/.test(q.card.name)); },
@@ -260,8 +263,10 @@ S('Bumi, Eclectic Earthbender (earthbend 1; attacks: two +1/+1 counters on each 
   ok: c => [['one land became a creature with a +1/+1 counter', c.lc.length === 1 && c.n1 === 1, c.lc.length + '/' + c.n1], ['attacking gave it two more counters', c.n2 === 3, c.n2]] });
 S("Esika's Chariot (two 2/2 Cats; crew 4; attacks: copy of a token)", { solo: false, act: c => { c.cast("Esika's Chariot"); c.ch = c.bf("Esika's Chariot")[0]; c.cats = toks(c, /Cat/); c.cats.forEach(p => { p.sick = false; p.tapped = false; p.enteredTurn = 1; }); c.ch.sick = false; c.ch.enteredTurn = 1; c.menu = G.abilityMenu(c.g, c.ch); const k = c.menu.findIndex(m => /Crew/i.test(m.label)); c.k = k; if (k >= 0) c.ev.push(...(G.useAbility(c.g, c.ch, k) || [])); c.isC = G.isCreaturePerm(c.ch); c.o0 = oppLifeSum(c); swing(c); c.cats2 = toks(c, /Cat/); },
   ok: c => [['two 2/2 Cat tokens', c.cats.length === 2 && c.cats.every(p => pw(c, p) === '2/2'), c.cats.length], ['crew 4 is on the menu', c.k >= 0, JSON.stringify(c.menu.map(m => m.label))], ['crewed, it is a 4/4 creature', c.isC && pw(c, c.ch) === '4/4', pw(c, c.ch)], ['attacking made a copy of a Cat token', c.cats2.length === 3, c.cats2.length]] });
-S("Commander's Plate (equip; +3/+3 and protection from colors outside your commander's identity)", { act: c => { c.m = c.put('Memnite'); c.e = c.put("Commander's Plate"); c.menu = G.abilityMenu(c.g, c.e); c.eq = c.menu.map(m => m.label).join(' || '); },
-  ok: c => [['equip {5} and equip commander {3} are both read', /Equip/.test(c.eq), c.eq], ['the card reads +3/+3 (attachBonus)', c.e.card.a.attachBonus && c.e.card.a.attachBonus.p === 3, JSON.stringify(c.e.card.a.attachBonus)]] });
+S("Commander's Plate (Equip commander {3}, Equip {5}; +3/+3 and protection from colors outside your commander's identity)", { act: c => {
+    c.m = c.put('Memnite'); const cmc = Object.assign({}, X.by('Wurmcoil Engine'), { commander: true }); c.cm = G.enterWithTriggers(c.g, { iid: c.g.nextIid++, card: cmc }, {}, c.ev); c.cm.sick = false; X.lands(c.g, 3, 'Mountain'); c.e = c.put("Commander's Plate");
+    c.menu = G.abilityMenu(c.g, c.e); c.eq = c.menu.map(m => m.label + ' ' + m.cost + (m.ok ? '' : ' (' + m.why + ')')).join(' || '); const k = c.menu.findIndex(m => /commander/i.test(m.label) && m.ok); c.k = k; if (k >= 0) c.ev.push(...(G.useAbility(c.g, c.e, k) || [])); c.att = c.e.attachedTo === c.cm.iid; c.pwr = pw(c, c.cm); c.pm = pw(c, c.m); },
+  ok: c => [['both equip abilities are offered: equip commander {3} and equip {5}', c.menu.length === 2 && /ommander/.test(c.eq) && /\{3\}/.test(c.eq) && /\{5\}/.test(c.eq), c.eq], ['with three lands only the commander equip is payable, and it attaches to the commander', c.k >= 0 && c.att, c.eq], ['the commander gets +3/+3 (6/6 -> 9/9); another creature does not', c.pwr === '9/9' && c.pm === '1/1', c.pwr + ' ' + c.pm]] });
 S('Copy Artifact / Clever Impersonator (enter as a copy)', { solo: false, act: c => { c.put('Sol Ring', false, c.opp); c.put('Serra Angel', false, c.opp); X.lands(c.g, 6, 'Island'); c.cast('Copy Artifact'); c.ca = c.g.battlefield.filter(p => !p.token && /Sol Ring/.test(p.card.name)).pop(); c.cast('Clever Impersonator'); c.ci = c.g.battlefield.find(p => /Serra Angel|Impersonator/.test(p.card.name)); },
   ok: c => [['Copy Artifact enters as Sol Ring (an artifact on the opponent\'s side)', !!c.ca, X.names(c.g)], ['it is also an enchantment (card type and rules flag)', !!c.ca && /Enchantment/.test(c.ca.card.type_line || '') && c.ca.card.a.isEnchantment === true && c.ca.card.a.isArtifact === true, c.ca && c.ca.card.type_line], ['Clever Impersonator copies any nonland permanent (Serra Angel)', c.ci && /Serra Angel/.test(c.ci.card.name), X.names(c.g)]] });
 S('Aura Shards (a creature enters: may destroy target artifact or enchantment)', { solo: false, act: c => { c.put('Aura Shards'); c.sr = c.put('Sol Ring', false, c.opps[c.opps.length - 1]); c.n0 = c.opps.reduce((a, o) => a + o.battlefield.length, 0); c.put('Memnite'); c.n1 = c.opps.reduce((a, o) => a + o.battlefield.length, 0); },
@@ -292,7 +297,7 @@ S("Tibalt's Trickery (counter target spell; mill 1-3 at random, exile to a nonla
 runAll();
 // ================= the goldfish simulation (Simulate / Odds run these same games): each group of cards plays 40 solo games with no crash, and the cards get played
 {
-  const GROUPS = []; const nonLand = NAMES.filter(n => !/Pathway|Triome|Headquarters|Summit|Snarl|Hollow|Verdure|Grove|Harbor|Fortress|Heath|River|Ground|Plateau|Savannah|Temple|Promenade|Training Center|Cataracts/.test(n));
+  const GROUPS = []; const nonLand = NAMES.slice();
   for (let i = 0; i < nonLand.length; i += 10) GROUPS.push(nonLand.slice(i, i + 10));
   const lands = ['Forest', 'Island', 'Mountain', 'Plains', 'Swamp'].map(n => Object.assign({}, X.L.db().byName.get(n), { qty: 6 }));
   const O2 = { turns: 12, onPlay: false, minLands: 2, maxLands: 6, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -305,4 +310,45 @@ runAll();
     X.check('goldfish group ' + k + ': the cards get played (at most one card never seen in 40 games)', never.length <= 1, never.join(', '));
   }));
 }
-X.done();
+
+// ================= Play a friend (two devices): the questions these cards ask reach the CASTER's device only, the answer travels, both devices end identical
+// (the harness of modes-c.test.js: each device builds the same game, answers only its own seat, and D.resolveSeats runs the engine call over an in-memory wire)
+async function remote(build, run, answer, pids) {
+  pids = pids || [0, 1];
+  const devs = pids.map(() => build()); devs.forEach(d => d.gs.forEach(g => D.seat(g)));
+  const wire = {}, waiting = {}; pids.forEach(p => { wire[p] = []; waiting[p] = null; });
+  const log = [], local = pids.map(() => []), out = { desync: null, hang: false };
+  const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
+  const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
+  const one = k => { const me = pids[k], d = devs[k];
+    return D.resolveSeats(d.gs, pids.filter(x => !d.gs[x].dead), gs => run(gs, d), async q => {
+      if (k === 0) log.push(q.seat + ':' + q.kind + (q.what ? '/' + q.what : ''));
+      if (q.seat === me) { const pick = answer(q, me); local[k].push(q.seat + ':' + q.kind); give(q.seat, { sig: q.sig, pick }); return pick; }
+      const a = await take(q.seat); if (a.sig !== q.sig) { out.desync = out.desync || (q.kind + ' ' + a.sig + ' vs ' + q.sig); return 'auto'; } return a.pick; }); };
+  let tm; const timer = new Promise(r => { tm = setTimeout(() => { out.hang = true; r('hang'); }, 4000); });
+  const res = await Promise.race([Promise.all(pids.map((p, k) => one(k))), timer]); clearTimeout(tm);
+  return Object.assign(out, { log, local, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs), res });
+}
+const STACKQ = /^\d+:(resolve|counter)\b/;
+async function remoteChecks() {
+  const duel2 = () => { const s = X.duel(); return { gs: [s.a, s.b] }; };
+  const REM = [
+    ['Cruel Tutor', 'search', (g, c) => { X.lands(g, 3, 'Swamp'); const i = X.inst(g, 'Cruel Tutor'); g.hand = [i]; return i.iid; }, false],
+    ['Read the Bones', 'arrange', (g) => { X.lands(g, 3, 'Swamp'); const i = X.inst(g, 'Read the Bones'); g.hand = [i]; return i.iid; }, false],
+    ['Mind Spring', 'x', (g) => { X.lands(g, 5, 'Island'); const i = X.inst(g, 'Mind Spring'); g.hand = [i]; return i.iid; }, false],
+    ['Rumor Gatherer', 'arrange', (g) => { X.putOn(g, 'Rumor Gatherer'); const i = X.inst(g, 'Memnite'); g.hand = [i]; return i.iid; }, true],
+    ['Aura Shards', 'target', (g, c) => { X.putOn(g, 'Aura Shards'); const i = X.inst(g, 'Memnite'); g.hand = [i]; X.putOn(c.gs[1 - c.who], 'Sol Ring'); X.putOn(c.gs[1 - c.who], 'Mind Stone'); return i.iid; }, true],
+    ['Clever Impersonator', 'target', (g, c) => { X.lands(g, 6, 'Island'); const i = X.inst(g, 'Clever Impersonator'); g.hand = [i]; X.putOn(c.gs[1 - c.who], 'Serra Angel'); X.putOn(c.gs[1 - c.who], 'Sol Ring'); return i.iid; }, true],
+  ];
+  for (const [name, qk, setup, force] of REM) for (const caster of [0, 1]) {
+    try {
+      const mk = () => { const s = duel2(); s.who = caster; const iid = setup(s.gs[caster], s); return { gs: s.gs, iid }; };
+      const r = await remote(mk, (gs, c) => { const g = gs[caster]; G.castCard(g, g.hand.find(x => x.iid === c.iid), force); }, q => 'auto');
+      const cq = r.log.filter(x => !STACKQ.test(x)), mine = cq.filter(x => x.startsWith(caster + ':')), loc = r.local.map(l => l.filter(x => !STACKQ.test(x)));
+      X.check(name + ' (remote, seat ' + caster + ' casts): both devices end identical, no desync, no hang', r.same && !r.desync && !r.hang, (r.desync || (r.hang ? 'HANG' : '')) + ' ' + r.log.join(','));
+      X.check(name + ' (remote, seat ' + caster + '): the ' + qk + ' question exists and is asked of the caster\'s seat only', mine.some(x => x.includes(':' + qk)) && cq.every(x => x.startsWith(caster + ':')), cq.join(','));
+      X.check(name + ' (remote, seat ' + caster + '): only the caster\'s device answered', loc[caster].length >= 1 && loc[1 - caster].length === 0, JSON.stringify(loc));
+    } catch (e) { X.check(name + ' (remote) threw', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); }
+  }
+}
+remoteChecks().then(() => X.done(), e => { console.log('FAIL  remote harness', e && e.stack); process.exit(1); });

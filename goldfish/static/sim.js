@@ -3715,6 +3715,7 @@
       if (/^\{4\}, \{t\}, sacrifice ~: you control target player during that player's next turn/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Mindslaver: nothing to take over in a goldfish game (matches: see startControl)
       // ---- five-color commanders (Najeela, Sisay, Derevi, Zur, Relic of Legends)
       if (/^whenever you cast your first spell during each opponent's turn, create a 1\/1 black faerie rogue creature token with flying\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], filter: '', oppTurnFirst: true, fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['B'], subtypes: ['Faerie', 'Rogue'], keywords: ['flying'], artifact: false, name: 'Faerie Rogue' }], text: raw }); rec.status = 'ok'; continue; }          // DV1 Alela: a token for EVERY spell before; now only the first one cast during an opponent's turn
+      if (/^put any number of cards from your hand on the bottom of your library, then draw that many cards plus one\.?$/i.test(line)) { a.spellFx.push({ type: 'bottomDraw' }); rec.status = 'ok'; continue; }          // DV1 Valakut Awakening (it read as 'draw 1': nothing went to the bottom, a person was never asked)
       if (/^whenever ~ attacks, creatures you control gain trample and get \+x\/\+x until end of turn, where x is the greatest power among creatures you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'pumpAll', p: 'X', t: 'X', keywords: ['trample'], greatest: true }], text: raw }); rec.status = 'ok'; continue; }          // DV1 Pathbreaker Ibex: X was the NUMBER of creatures, not the greatest power
       if (/^whenever ~ attacks, create a 1\/1 white cat soldier creature token with vigilance that's attacking\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'attackToken', n: 1, tok: { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['W'], subtypes: ['Cat', 'Soldier'], keywords: ['vigilance'], artifact: false, name: 'Cat Soldier' } }], text: raw }); rec.status = 'ok'; continue; }          // DV1 Brimaz: the token enters attacking (it was made but never attacked)
       if (/^whenever ~ blocks a creature, create a 1\/1 white cat soldier creature token with vigilance that's blocking that creature\.?$/i.test(line)) { rec.status = 'partial'; rec.tag = 'dev'; continue; }          // DV1 Brimaz: the blocking token is not simulated (no 'blocks' trigger exists)
@@ -4020,7 +4021,8 @@
       if (parts.every(p => KEYWORDS.some(k => p === k || p.startsWith(k + ' ') || p.startsWith(k + '—') || p.startsWith(k + ' {')) || kwSet.has(p))) {
         rec.status = 'ok'; parts.forEach(p => kwSet.add(p));
         if (/^enchant creature card in a graveyard/.test(lower)) a.reanimAura = true; else if (/^enchant (creature|permanent)/.test(lower)) a.enchantCreature = true;
-        if (/^equip/.test(lower)) { const em = line.match(/equip[^{]*((?:\{[^}]+\})+)/i); a.equip = { cost: parseCost(em ? em[1] : '{0}') }; }
+        if (/^equip commander\b/.test(lower)) { const em = line.match(/equip[^{]*((?:\{[^}]+\})+)/i); a.equipCmdr = { cost: parseCost(em ? em[1] : '{0}') }; }          // DV1 Commander's Plate: "Equip commander {3}" (a second, cheaper equip for your commander) used to be overwritten by "Equip {5}"
+        else if (/^equip/.test(lower)) { const em = line.match(/equip[^{]*((?:\{[^}]+\})+)/i); a.equip = { cost: parseCost(em ? em[1] : '{0}') }; }
         continue;
       }
       if ((m = line.match(/^\{[^}]+\}(?:, \{T\})?: add .*shares a creature type with your commander, scry (\d+)/i))) { a.scryOnType = +m[1]; rec.status = 'ok'; continue; }          // Path of Ancestry: approximated, the mana is not tracked
@@ -8213,7 +8215,7 @@
   }
   // "Activated abilities cost {2} less" (Training Grounds, Biomancer's Familiar for creatures; Power Artifact for the enchanted artifact), never below one mana
   const EQUIP_ONE = { generic: 1, pips: [], x: 0 };
-  function eqBase(g, p) { const c = p.card.a.equip.cost; return c.generic + c.pips.length > 1 && tableHas(g, 'statics.equipOne') && g.battlefield.some(q => q.card.a.statics.equipOne) ? EQUIP_ONE : c; }          // rules batch 59: Astor (equip {1})
+  function eqBase(g, p, t) { const c = t && p.card.a.equipCmdr && t.card.commander ? p.card.a.equipCmdr.cost : p.card.a.equip.cost; return c.generic + c.pips.length > 1 && tableHas(g, 'statics.equipOne') && g.battlefield.some(q => q.card.a.statics.equipOne) ? EQUIP_ONE : c; }          // rules batch 59: Astor (equip {1})
   function crewOf(g, v) { return tableHas(g, 'statics.crewOne') && g.battlefield.some(q => q.card.a.statics.crewOne) ? Math.min(1, v.card.a.crew) : v.card.a.crew; }          // Astor (crew 1)
   function actCost(g, p, cost) {
     const c = actCost1(g, p, cost);
@@ -13422,6 +13424,13 @@
           for (let k = 0; k < Math.min(n, 5); k++) discardWorst(g, ev); break;
         }
         case 'discardSelf': for (let k = 0; k < Math.min(n, 5); k++) discardWorst(g, ev); break;
+        case 'bottomDraw': {          // DV1 Valakut Awakening: any number of cards from your hand to the bottom of the library, then draw that many plus one. The autopilot bottoms its extra lands once it has six; a person chooses any number.
+          const lands = g.battlefield.filter(q => q.asLand).length; let pick = lands >= 6 ? g.hand.filter(i => i.card.a.isLand) : [];
+          if (g.ask && !g.dry && g.hand.length) { const r = decide(g, { kind: 'arrange', what: 'putBottom', options: g.hand.slice(), def: pick, ordered: false, multi: true, pick: g.hand.length, upTo: true, min: 0, source }); if (Array.isArray(r)) pick = r.filter(i => g.hand.includes(i)); }
+          for (const i of pick) g.hand.splice(g.hand.indexOf(i), 1); g.library.push(...pick);
+          ev.push({ type: 'note', text: `${lookName(g, source)}: put ${pick.length ? pick.map(i => i.card.name).join(', ') : 'no cards'} on the bottom of the library, then draw ${pick.length + 1}`, source });
+          draw(g, pick.length + 1, ev); break;
+        }
         case 'putBack': {                                                                                 // Brainstorm: the cards you least want go back on top
           if (g.ask && !g.dry && g.hand.length) {                                                          // ENG-LOOK: a person chooses which cards go back and in what order (the first one chosen is the top card)
             const kk = Math.min(n, 5, g.hand.length), lands = g.battlefield.filter(p => p.asLand).length, pool = g.hand.slice(), seq = [];
@@ -16828,6 +16837,14 @@ g.actSeq = (g.actSeq || 0) + 1;
         resolveAs(ev, `Attach ${p.card.name} to ${t.card.name}.`, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(t) || !isCreaturePerm(t)) return; if (p.attachedTo !== t.iid) { p.attachedTo = t.iid; p.ts = nextTs(g); } touch(g); e.push({ type: 'equip', perm: p, target: t }); });          // CR 301.5c: equipping the creature it is already attached to changes nothing (no new timestamp)
       }); out[out.length - 1].slow = true;
     }
+    if (a.equipCmdr && a.equip) {          // DV1: Equip commander {3}
+      const c2 = actCost(g, p, a.equipCmdr.cost), cm = g.battlefield.filter(q => isCreaturePerm(q) && q.card.commander && q !== p && q.iid !== p.attachedTo);
+      add('Equip commander', c2, blocked || (g.activeTurn === false ? 'only on your turn' : null) || (cm.length ? null : 'you control no commander creature to equip') || payWhy(c2), ev => {
+        const t = cm[0]; if (!t) return; pay(g, c2);
+        if (!g.dry) targeted(g, p, t, ev, { late: true });
+        resolveAs(ev, `Attach ${p.card.name} to ${t.card.name}.`, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(t) || !isCreaturePerm(t)) return; if (p.attachedTo !== t.iid) { p.attachedTo = t.iid; p.ts = nextTs(g); } touch(g); e.push({ type: 'equip', perm: p, target: t }); });
+      }); out[out.length - 1].slow = true;
+    }
     if (a.oneRing) add('Put a burden counter on it, then draw a card for each burden counter', '{T}', blocked || (p.tapped ? 'it is tapped' : null), ev => {
       p.tapped = true;
       resolveAs(ev, 'Put a burden counter on it, then draw a card for each burden counter on it.', e => { p.burden = (p.burden || 0) + 1; e.push({ type: 'note', text: `${p.card.name}: burden counter ${p.burden}, draw ${p.burden}`, source: p }); draw(g, p.burden, e); });
@@ -17874,7 +17891,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (stonyOn(g)) continue;
       if (abilGate(g) && abilBlocked(g, p, false)) continue;          // Karn: no equip
       const freeEq = bfInfo(g).freeEquip && g.freeEquipTurn !== g.turn;                                     // Forge Anew: the first equip each turn is free
-      const eqc = freeEq ? { generic: 0, pips: [], x: 0 } : actCost(g, p, eqBase(g, p)) !== eqBase(g, p) ? actCost(g, p, eqBase(g, p)) : (tableHas(g, 'statics.equipZero') && g.battlefield.some(q => q.card.a.statics.equipZero)) && g.battlefield.filter(q => q.card.a.isArtifact).length >= 3 ? { generic: 0, pips: [], x: 0 } : p.card.a.equip.cost;          // Puresteel Paladin
+      const eqc = freeEq ? { generic: 0, pips: [], x: 0 } : actCost(g, p, eqBase(g, p, target)) !== eqBase(g, p, target) ? actCost(g, p, eqBase(g, p, target)) : (tableHas(g, 'statics.equipZero') && g.battlefield.some(q => q.card.a.statics.equipZero)) && g.battlefield.filter(q => q.card.a.isArtifact).length >= 3 ? { generic: 0, pips: [], x: 0 } : eqBase(g, p, target);          // Puresteel Paladin
       if (pay(g, eqc) != null) { if (freeEq) g.freeEquipTurn = g.turn; if (!g.dry && targeted(g, p, target, ev, { late: true })) continue; if (p.attachedTo !== target.iid && !g.dry) p.ts = nextTs(g); p.attachedTo = target.iid;          /* CT57 (CR 613.7e): an Equipment gets a new timestamp when it becomes attached */
        if (p.card.a.reconfigure) { p.noCreature = true; p.reconf = true; } touch(g); ev.push({ type: 'equip', perm: p, target }); }
     }
