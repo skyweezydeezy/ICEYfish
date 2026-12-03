@@ -46,3 +46,4 @@ Log:
 - 23:10Z slices sent to R8-01, 02, 04, 05, 06, 07, 08, 09 (each: its section of PROBE-R8-SLICES.md + the actionable heads in its scope). Stack slice kept for R8-03's brief.
 - Batch 1 (+R8-10) 23:10Z: r8-10, r7-10, fastest-duel (10/10) pass. No sim.js change: sweep/fingerprint not re-run (91ebed6c stands).
 - 23:11Z v335 live (ebf91aab, ICONS-FA). Merged 23:14Z, clean; no engine change; ui icons 42/42. Work sessions told 23:15Z: icon('name') / data-fa for any new glyph; name versus.js / choices.js functions they edit.
+- GitHub on 905e633 (batch 1: R8-10): engine success 23:23Z.
