@@ -97,7 +97,7 @@ const KEY = 'isf_puzzle2';
   check('a hint says what to look at, and is not the line', h1.length === 1 && h1[0] === data.puzzles.find(x => x.id === 'end-2').hints[0] && !/cast Goldspan Dragon (before|then)/i.test(h1[0]));
   await p.click('.pz-hint'); await p.click('.pz-hint');
   check('three hints in all; then no more', await p.$$eval('.pz-hintlist li', xs => xs.length) === 3 && await p.$eval('.pz-hint', e => e.hidden));
-  check('the lesson sits behind an ⓘ, closed at first', await p.$eval('.pz-lbody', e => e.hidden) && /ⓘ/.test(await p.$eval('.pz-lbtn', e => e.textContent)));
+  check('the lesson sits behind an ⓘ, closed at first', await p.$eval('.pz-lbody', e => e.hidden) && !!(await p.$('.pz-lbtn svg[data-icon="circle-info"]')));
   await p.click('.pz-lbtn');
   check('opening it names the mechanic and explains the rule', await p.$eval('.pz-lbody', e => !e.hidden && /Double strike/.test(e.textContent) && /deals combat damage twice/.test(e.textContent)));
 

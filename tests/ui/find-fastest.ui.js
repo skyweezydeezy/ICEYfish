@@ -25,7 +25,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.waitForFunction(() => window.__isf && window.__isf.deck, null, { timeout: 90000 });
   await p.waitForSelector('#deckWatch:not([hidden])', { timeout: 10000 });
   check('a pasted deck: the line offers the search, no Watch yet', /not searched yet/.test(await p.textContent('#deckWatch .dw-line')) && await p.isHidden('#deckWatch .dw-go') && /Find/.test(await p.getAttribute('#deckWatch .dw-find', 'aria-label')) && await p.isVisible('#deckWatch .dw-find'));
-  check('before any search the button on the line says Search, where Watch will be', /^🔍 Search$/.test((await p.textContent('#deckWatch .dw-find')).trim()) && await p.isVisible('#deckWatch .dw-find'));
+  check('before any search the button on the line says Search, where Watch will be', /^Search$/.test((await p.textContent('#deckWatch .dw-find')).trim()) && await p.isVisible('#deckWatch .dw-find'));
   await p.click('#deckWatch .dw-find');
   await p.waitForFunction(() => /Searching|Loading/.test(document.querySelector('#deckWatch .dw-line').textContent), null, { timeout: 30000 });
   check('the line shows progress while it searches', true);

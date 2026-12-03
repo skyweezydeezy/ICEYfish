@@ -152,12 +152,12 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
   await p.waitForTimeout(2600);
 
   await p.click('#sdMute');
-  check('"Turn all sound off" mutes everything and the button shows it', await A(() => !__isfAudio.get().sfx && !__isfAudio.get().music) && (await p.textContent('.top-sound .sound-ic')) === '🔇');
+  check('"Turn all sound off" mutes everything and the button shows it', await A(() => !__isfAudio.get().sfx && !__isfAudio.get().music) && !!(await p.$('.top-sound .sound-ic svg[data-icon="volume-xmark"]')));
   await p.waitForTimeout(1800);
   await A(() => __isfAudio.play('win'));
   check('muted means silent', (await loud(400)) < 0.002);
   await p.reload();
-  check('the choice survives a reload', await A(() => !__isfAudio.get().sfx && !__isfAudio.get().music && __isfAudio.get().track === 'tide') && (await p.textContent('.top-sound .sound-ic')) === '🔇');
+  check('the choice survives a reload', await A(() => !__isfAudio.get().sfx && !__isfAudio.get().music && __isfAudio.get().track === 'tide') && !!(await p.$('.top-sound .sound-ic svg[data-icon="volume-xmark"]')));
   await p.click('.top-sound'); await p.click('#sdMute');
   check('and can be turned back on', await A(() => __isfAudio.get().sfx && __isfAudio.get().music));
   await p.uncheck('#sdMusic');

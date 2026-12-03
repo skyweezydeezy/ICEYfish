@@ -36,7 +36,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const turn0 = await p.evaluate(() => window.__isfVersus.duel.game.games[window.__isfVersus.duel.game.human].turn);
   await p.evaluate(() => { const gm = window.__isfVersus.duel.game, g = gm.games[gm.human]; g.floating.push({ src: null, colors: new Set(['C']), floating: true }, { src: null, colors: new Set(['C']), floating: true }); window.__isfVersus.redraw('duel'); });
   const w = await p.$('#tab-duel .vs-ask .mana-warn');
-  check('the main step shows "⚠ 2 floating"', !!w && /⚠ 2 floating: lost at the end of the turn/.test(await w.textContent()), w && await w.textContent());
+  check('the main step shows "⚠ 2 floating"', !!w && /^\s*2 floating: lost at the end of the turn/.test(await w.textContent()), w && await w.textContent());
   let msg = null; p.once('dialog', d => { msg = d.message(); d.dismiss(); });
   await p.evaluate(() => document.querySelector('#tab-duel .vs-end').click()); await p.waitForTimeout(800);
   check('End turn asks first: "2 floating mana will be lost…"', /2 floating mana will be lost/.test(msg || ''), msg);

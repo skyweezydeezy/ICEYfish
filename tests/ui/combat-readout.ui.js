@@ -80,10 +80,10 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
   check('no poison, no badge on either seat', (await badge(0)) === null && (await badge(1)) === null);
   await p.evaluate(() => { const V = window.__isfVersus, g = V.duel.game.games; g[1].opp = g[0]; g[0].opp = g[1]; g[0].poisonDealt = 3; V.redraw('duel'); });
   let bd = await badge(1);
-  check('3 poison counters dealt to the opponent: its seat shows "☠ 3/10", not red; mine shows none', bd && /☠ 3\/10/.test(bd.text) && !bd.hot && (await badge(0)) === null, JSON.stringify(bd));
+  check('3 poison counters dealt to the opponent: its seat shows "☠ 3/10", not red; mine shows none', bd && /^\s*3\/10/.test(bd.text) && !bd.hot && (await badge(0)) === null, JSON.stringify(bd));
   await p.evaluate(() => { const V = window.__isfVersus, g = V.duel.game.games; g[0].poisonDealt = 8; g[1].poisonDealt = 2; V.redraw('duel'); });
   bd = await badge(1); const bm = await badge(0);
-  check('at 8 the badge turns red ("☠ 8/10"), and my own seat shows the 2 poison the other player dealt me', bd && /☠ 8\/10/.test(bd.text) && bd.hot && bm && /☠ 2\/10/.test(bm.text) && !bm.hot, JSON.stringify([bd, bm]));
+  check('at 8 the badge turns red ("☠ 8/10"), and my own seat shows the 2 poison the other player dealt me', bd && /^\s*8\/10/.test(bd.text) && bd.hot && bm && /^\s*2\/10/.test(bm.text) && !bm.hot, JSON.stringify([bd, bm]));
   await p.evaluate(() => { const V = window.__isfVersus, g = V.duel.game.games; g[0].poisonDealt = 0; g[1].poisonDealt = 0; V.redraw('duel'); });
   // commander damage toward 21
   const c = await board('duel', 0, [['Tifa, Fighter', 3, 3, [], { commander: true }]]);
@@ -146,7 +146,7 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
   await p.click('#tToken'); await p.waitForTimeout(500);
   const chip = await p.$eval('#tDmg', e => ({ hidden: e.hidden, text: e.textContent.replace(/\s+/g, ' ').trim() }));
   const mine = await p.evaluate(() => { const g = window.__isf.game, G = window.Goldfish; return window.__isfApi.attackSum(g, G.chooseAttackers(g, g.battlefield.filter(x => G.canAttack(g, x))), null).dmg; });
-  check('Practice: the chip beside Next turn shows the autopilot\'s attack from the engine\'s numbers (a 3/3 and a 2/2 with haste: 5)', !chip.hidden && /⚔ 5/.test(chip.text) && mine === 5, chip.text + ' / ' + mine);
+  check('Practice: the chip beside Next turn shows the autopilot\'s attack from the engine\'s numbers (a 3/3 and a 2/2 with haste: 5)', !chip.hidden && /^\s*5\b/.test(chip.text) && mine === 5, chip.text + ' / ' + mine);
   await p.evaluate(() => { window.__isf.game.poisonDealt = 9; });
   p.removeAllListeners('dialog'); p.on('dialog', d => d.accept('1/1 Soldier'));
   await p.click('#tToken'); await p.waitForTimeout(500);

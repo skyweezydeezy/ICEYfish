@@ -247,7 +247,7 @@ const shot = process.env.VERSUS_SHOTS;
   const rg = await p.evaluate(() => { const gm = window.__isfVersus.duel.game, me = gm.games[0], sam = me.battlefield.find(q => q.card.name === 'Samwise Gamgee');
     const el = sam && document.querySelector('#tab-duel .vs-seat.me .mtg[data-iid="' + sam.iid + '"]');
     return { tempts: me.ring && me.ring.tempts, bearer: sam && me.ring.bearer === sam.iid, marked: !!(el && el.classList.contains('ringbearer')), plate: (document.querySelector('#tab-duel .vs-seat.me .vs-ring') || {}).textContent || '' }; });
-  check('...Samwise carries the Ring: 💍 on his card and "💍 1" by your name', rg.tempts === 1 && rg.bearer && rg.marked && /💍 1/.test(rg.plate), JSON.stringify(rg));
+  check('...Samwise carries the Ring: 💍 on his card and "💍 1" by your name', rg.tempts === 1 && rg.bearer && rg.marked && /^\s*1$/.test(rg.plate.trim()), JSON.stringify(rg));
   check('...and the log says the Ring tempted you', (await log('duel', 6)).some(t => /the Ring tempts you \(1st time\): Samwise Gamgee is the Ring-bearer/.test(t)), (await log('duel', 3)).join(' || '));
 
   // ================= a planeswalker's loyalty abilities: the menu, and its place in the creature row =================
@@ -454,7 +454,7 @@ const shot = process.env.VERSUS_SHOTS;
   await p.evaluate(id => document.querySelector('#zHand .mtg[data-iid="' + id + '"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 300 })), eiid);
   const menu = await p.$$eval('#ctxMenu button', bs => bs.map(b => b.textContent));
   check('the Goldfish Table\'s card menu offers both faces by name', menu.some(t => /Cast the front: Esika, God of the Tree/.test(t)) && menu.some(t => /Cast the back: The Prismatic Bridge/.test(t)), menu.join(' | '));
-  await p.click('#ctxMenu button >> text="▶ Cast"');          // the plain Cast: the face is asked
+  await p.click('#ctxMenu button >> text="Cast"');          // the plain Cast: the face is asked
   await p.waitForSelector('.ch-sheet.face', { timeout: 10000 });
   sh = await sheet();
   const faceSheet = () => p.evaluate(() => { const s = document.querySelector('.ch-sheet.face'), f = s && s.querySelector('.flip'); return s && { title: s.querySelector('.ch-title').textContent, one: s.querySelectorAll('.flip').length === 1 && !s.querySelector('.ch-opt'), flipped: !!(f && f.classList.contains('flipped')), btn: !!(f && f.querySelector('.flip-btn')), info: (s.querySelector('.ch-faceinfo b') || {}).textContent, ok: s.querySelector('.ch-ok').textContent }; });
@@ -502,7 +502,7 @@ const shot = process.env.VERSUS_SHOTS;
   await p.click('#zLibrary .card-back'); await p.waitForTimeout(500);
   const seal = await p.evaluate(() => window.__isf.game.hand.find(i => i.card.name === 'Imperial Seal').iid);
   await p.evaluate(id => document.querySelector('#zHand .mtg[data-iid="' + id + '"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 300 })), seal);
-  await p.click('#ctxMenu button >> text="▶ Cast"');
+  await p.click('#ctxMenu button >> text="Cast"');
   await p.waitForSelector('.ch-sheet.search', { timeout: 10000 });
   sh = await sheet();
   const lib = await p.evaluate(() => window.__isf.game.library.length);

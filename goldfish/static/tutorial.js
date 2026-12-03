@@ -314,12 +314,12 @@
       el: inHand('Forest'), tap: true, back: false, title: 'Play a land', text: 'Turn 1. Tap a Forest.' },
     { el: menuBtn(/Play land/), tap: true, lost: -1, back: false, title: 'Its actions', text: 'Every card opens large, with its actions. Tap Play land.' },
     { before: () => waitFor(idle), el: inHand('Fyndhorn Elves'), tap: true, back: false, title: 'Cast a spell', text: 'Tap Fyndhorn Elves. Your Forest pays for it.' },
-    { el: menuBtn(/^▶ Cast/), tap: true, lost: -1, back: false, title: 'Cast', text: 'Tap Cast.' },
+    { el: menuBtn(/^\s*Cast/), tap: true, lost: -1, back: false, title: 'Cast', text: 'Tap Cast.' },
     { before: () => waitFor(idle), el: '#tNext', tap: true, back: false, title: 'Next turn', text: 'Attack, then untap and draw.' },
     { before: () => waitFor(() => idle() && S().game.turn === 2 && inHand('Forest')()), el: inHand('Forest'), tap: true, back: false, title: 'Turn 2', text: 'Another land: tap a Forest.' },
     { el: menuBtn(/Play land/), tap: true, lost: -1, back: false, title: 'Play land', text: 'Tap Play land.' },
     { before: () => waitFor(idle), el: inHand('Worldly Tutor'), tap: true, back: false, title: 'A spell that asks', text: 'Tap Worldly Tutor. It searches your library.' },
-    { el: menuBtn(/^▶ Cast/), tap: true, lost: -1, back: false, title: 'Cast', text: 'Tap Cast.' },
+    { el: menuBtn(/^\s*Cast/), tap: true, lost: -1, back: false, title: 'Cast', text: 'Tap Cast.' },
     { before: () => waitFor(() => document.querySelector('.ch-sheet'), 8000), el: '.ch-sheet', through: true, dock: 'top', until: () => !document.querySelector('.ch-sheet'), back: false,
       title: 'A question', text: '★ marks the autopilot\'s pick. Choose any creature, or let the autopilot decide.' },
     { before: () => waitFor(idle), el: '.speed-bar', through: true, back: false, title: 'Autopilot speed', text: 'The autopilot plays 1 card every 4 s. Slide toward the turtle to slow it down, the rabbit to speed it up.' },
@@ -662,16 +662,16 @@
   // ---- the "?" button: the help menu ----
   function menuItems() {
     return [
-      ['▶', `Tour of ${NAMES[view()] || 'this tab'}`, () => tour(view(), 'short'), 'tut-m-tour'],
-      ['☰', `Every feature: ${NAMES[view()] || 'this tab'}`, () => tour(view(), 'full'), 'tut-m-full'],
-      ['☰', 'Every feature, every tab', () => fullAll(), 'tut-m-fullall'],
-      ['🐟', 'Sample game: Practice', () => sampleGame('practice'), 'tut-m-sample'],
-      ['⚔', 'Sample game: Duel', () => sampleGame('duel'), 'tut-m-duel'],
-      ['⚡', 'The fastest deck', () => fastestGame(), 'tut-m-fastest'],
-      ['✓', `First goals · ${goalCount()} of ${GOALS.length}`, () => openGoals(), 'tut-m-goals'],
-      ['★', 'What\'s new', () => whatsNew(true), 'tut-m-new'],
-      ['⚙', `First-visit tours: ${tourStyle() === 'full' ? 'every feature' : 'short'}`, () => toggleStyle(), 'tut-m-style'],
-      ['↺', 'Restart the tutorial', () => restart(), 'tut-m-restart'],
+      ['<svg class="fa" data-icon="play" aria-hidden="true"><use href="#fa-play"></use></svg>', `Tour of ${NAMES[view()] || 'this tab'}`, () => tour(view(), 'short'), 'tut-m-tour'],
+      ['<svg class="fa" data-icon="bars" aria-hidden="true"><use href="#fa-bars"></use></svg>', `Every feature: ${NAMES[view()] || 'this tab'}`, () => tour(view(), 'full'), 'tut-m-full'],
+      ['<svg class="fa" data-icon="bars" aria-hidden="true"><use href="#fa-bars"></use></svg>', 'Every feature, every tab', () => fullAll(), 'tut-m-fullall'],
+      ['<svg class="fa" data-icon="fish" aria-hidden="true"><use href="#fa-fish"></use></svg>', 'Sample game: Practice', () => sampleGame('practice'), 'tut-m-sample'],
+      ['<svg class="fa" data-icon="khanda" aria-hidden="true"><use href="#fa-khanda"></use></svg>', 'Sample game: Duel', () => sampleGame('duel'), 'tut-m-duel'],
+      ['<svg class="fa" data-icon="bolt" aria-hidden="true"><use href="#fa-bolt"></use></svg>', 'The fastest deck', () => fastestGame(), 'tut-m-fastest'],
+      ['<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg>', `First goals · ${goalCount()} of ${GOALS.length}`, () => openGoals(), 'tut-m-goals'],
+      ['<svg class="fa" data-icon="star" aria-hidden="true"><use href="#fa-star"></use></svg>', 'What\'s new', () => whatsNew(true), 'tut-m-new'],
+      ['<svg class="fa" data-icon="gear" aria-hidden="true"><use href="#fa-gear"></use></svg>', `First-visit tours: ${tourStyle() === 'full' ? 'every feature' : 'short'}`, () => toggleStyle(), 'tut-m-style'],
+      ['<svg class="fa" data-icon="rotate-left" aria-hidden="true"><use href="#fa-rotate-left"></use></svg>', 'Restart the tutorial', () => restart(), 'tut-m-restart'],
     ];
   }
   function openMenu(btn) {
@@ -746,7 +746,7 @@
     closeMenu(); checkGoals();
     const g = load().goals || {};
     const m = document.createElement('div'); m.className = 'tut-menu tut-goals'; m.id = 'tutMenu'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'First goals');
-    m.innerHTML = `<b class="tut-goals-h">First goals · ${goalCount()} of ${GOALS.length}</b>` + GOALS.map(x => `<div class="tut-goal${g[x.id] ? ' done' : ''}" data-goal="${x.id}"><span class="tut-tick" aria-hidden="true">${g[x.id] ? '✓' : '○'}</span><span>${esc(x.label)}</span>${g[x.id] ? '<span class="tut-sr">done</span>' : '<button type="button" class="ghost tut-showme">Show me</button>'}</div>`).join('');
+    m.innerHTML = `<b class="tut-goals-h">First goals · ${goalCount()} of ${GOALS.length}</b>` + GOALS.map(x => `<div class="tut-goal${g[x.id] ? ' done' : ''}" data-goal="${x.id}"><span class="tut-tick" aria-hidden="true">${g[x.id] ? '<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg>' : '○'}</span><span>${esc(x.label)}</span>${g[x.id] ? '<span class="tut-sr">done</span>' : '<button type="button" class="ghost tut-showme">Show me</button>'}</div>`).join('');
     m.addEventListener('click', e => { const b = e.target.closest('.tut-showme'); if (!b) return; const x = GOALS.find(y => y.id === b.closest('.tut-goal').dataset.goal); closeMenu(); x.show(); });
     document.body.appendChild(m);
     const btn = [...document.querySelectorAll('.tut-help')].find(e => e.getBoundingClientRect().width) || document.querySelector('.topbar');
