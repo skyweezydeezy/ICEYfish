@@ -1,0 +1,63 @@
+{
+ "deck": "bridge-to-the-inevitable-abyss",
+ "guide": "docs/guides/bridge-to-the-inevitable-abyss.md",
+ "guideModified": "2026-11-19T11:02:09.875Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Basalt Monolith"
+    ],
+    [
+     "Forsaken Monument",
+     "Rings of Brighthearth"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Lithoform Engine"
+    ],
+    [
+     "Tezzeret the Seeker"
+    ],
+    [
+     "Basalt Monolith",
+     "Mana Vault",
+     "Thran Dynamo"
+    ]
+   ],
+   "source": "engine",
+   "why": "Copied untap"
+  },
+  {
+   "slots": [
+    [
+     "Ulalek, Fused Atrocity"
+    ],
+    [
+     "Echoes of Eternity",
+     "Lithoform Engine"
+    ],
+    [
+     "Kozilek's Unsealing"
+    ]
+   ],
+   "source": "engine",
+   "why": "Eldrazi copies (mana)"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Basalt Monolith",
+    "Mana Vault",
+    "Thran Dynamo"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

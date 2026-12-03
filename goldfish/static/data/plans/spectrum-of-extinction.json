@@ -1,0 +1,53 @@
+{
+ "deck": "spectrum-of-extinction",
+ "guide": "docs/guides/spectrum-of-extinction.md",
+ "guideModified": "2026-11-25T19:59:05.528Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter loop"
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith"
+    ],
+    [
+     "Rings of Brighthearth"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Approach of the Second Sun"
+    ],
+    [
+     "Vampiric Tutor",
+     "Demonic Tutor",
+     "Mystical Tutor"
+    ]
+   ],
+   "source": "engine",
+   "why": "Second sun"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Basalt Monolith"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

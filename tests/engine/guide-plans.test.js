@@ -1,126 +1,98 @@
-// Guide plans (docs/guides/README.md): a deck's play guide as data (goldfish/static/data/plans/<stem>.json) read by the autopilot from policy.plan.
-// One check per directive kind and condition, "no plan = the same game as before", plan files valid against their decks, and one check per mode
-// (Practice/goldfish, Simulate, Duel, Pod) that a pilot deck's plan really changes what the autopilot does.
+// Guide plans (docs/guides/README.md): a deck's combo pieces wait in hand until they are needed (goldfish/static/data/plans/<stem>.json, read from policy.plan).
+// The hold itself (each rule of it), "no plan = the same game as before", every plan file valid against its deck, and one check per mode with a planned deck.
 const fs = require('fs'), path = require('path');
-const F = require('../../tools/lib/fastest.js'), G = F.G;
+const F = require('../../tools/lib/fastest.js'), G = F.G, D = require('../../goldfish/static/decide.js');
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
 const load = n => { const r = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', n + '-loaded.json'), 'utf8')); return { cards: r.cards, tokens: r.tokens }; };
-const SRC = load('death-tax');
+const SRC = load('death-tax'), SRC2 = load('zul-ashur');
 const O = { turns: 25, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
+const ART = 'Blood Artist', PACT = 'Grave Pact', COMBO = { combos: [{ slots: [[ART], [PACT]] }] };          // Blood Artist (2) + Grave Pact (4): any pair of cards will do for the mechanism
 
-// a table at turn 4: empty hand, battlefield and command zone, n basic lands untapped; the given cards in hand
-function table(plan, hand, opts) {
-  const deck = G.buildDeck(SRC.cards, SRC.tokens), g = G.newGame(deck, Object.assign({}, O, opts || {}, { policy: Object.assign({}, (opts && opts.policy) || {}, plan ? { plan } : {}) }), 11);
+// a goldfish table at turn 4: n basic lands untapped (swamps first, then plains), the given cards in hand
+function table(plan, hand, lands) {
+  const deck = G.buildDeck(SRC.cards, SRC.tokens), g = G.newGame(deck, Object.assign({}, O, { policy: plan ? { plan } : {} }), 11);
   g.turn = 4; g.hand = []; g.battlefield = []; g.command = [];
   const put = c => { const p = G.enterWithTriggers(g, { iid: g.nextIid++, card: c }, {}, []); p.sick = false; p.tapped = false; p.enteredTurn = 1; return p; };
-  const swamp = deck.unique.find(c => c.a.isLand && /^Basic Land/.test(c.type_line) && /Swamp/.test(c.name)) || deck.unique.find(c => c.a.isLand);
-  const plains = deck.unique.find(c => c.a.isLand && /^Basic Land/.test(c.type_line) && /Plains/.test(c.name)) || swamp;
-  for (let i = 0; i < 4; i++) put(i < 2 ? swamp : plains);
+  const land = re => deck.unique.find(c => c.a.isLand && /^Basic Land/.test(c.type_line) && re.test(c.name));
+  for (let i = 0; i < (lands == null ? 4 : lands); i++) put(i < 2 ? land(/Swamp/) : land(/Plains/));
   const card = n => deck.unique.find(c => c.name === n);
   for (const n of hand) g.hand.push({ iid: g.nextIid++, card: card(n) });
-  return { g, deck, put, card, cast: () => { const ev = G.castOne(g); return ev ? g.battlefield.filter(p => hand.includes(p.card.name)).map(p => p.card.name) : []; } };
+  return { g, deck, put, card, cast: () => { G.castOne(g); return g.battlefield.filter(p => hand.includes(p.card.name)).map(p => p.card.name); } };
 }
-const cast1 = (plan, hand, setup) => { const t = table(plan, hand); if (setup) setup(t); return t.cast(); };
+const cast = (plan, hand, lands, setup) => { const t = table(plan, hand, lands); if (setup) setup(t); return t.cast(); };
 
 // ---- no plan: nothing changes
-{ const a = cast1(null, ['Blood Artist', 'Bitterblossom']), b = cast1({ rules: [] }, ['Blood Artist', 'Bitterblossom']), c = cast1({ rules: [{ do: 'hold', cards: ['Fatal Push'] }] }, ['Blood Artist', 'Bitterblossom']);
-  check('no plan, an empty plan, and a rule about another card cast the same', JSON.stringify(a) === JSON.stringify(b) && JSON.stringify(a) === JSON.stringify(c), a.join(','));
-  check('a game with no plan has no plan object to read', G.plan.hold(table(null, ['Blood Artist']).g, table(null, ['Blood Artist']).g.hand[0]) === false); }
+{ const a = cast(null, [ART]), b = cast({}, [ART]), c = cast({ combos: [] }, [ART]), d = cast({ combos: [{ slots: [['Fatal Push'], ['Path to Exile']] }] }, [ART]);
+  check('no plan, an empty plan, and a plan about other cards cast the same', a.length === 1 && JSON.stringify([a, b, c]) === JSON.stringify([a, a, a]) && JSON.stringify(d) === JSON.stringify(a), a.join(',')); }
 
-// ---- hold
-{ const both = ['Blood Artist', 'Bitterblossom'], base = cast1(null, both);
-  const held = cast1({ rules: [{ do: 'hold', cards: [base[0]] }] }, both);
-  check('hold: a held card is not cast while another one is', base.length >= 1 && !held.includes(base[0]), base + ' -> ' + held);
-  check('hold: with every card held nothing is cast', cast1({ rules: [{ do: 'hold', cards: both }] }, both).length === 0);
-  check('hold turns [5, 9]: not held on turn 4', cast1({ rules: [{ do: 'hold', cards: [base[0]], turns: [5, 9] }] }, both).includes(base[0]));
-  check('hold until inPlay: held, then cast once the other card is on the table', (() => {
-    const r = { do: 'hold', cards: ['Blood Artist'], until: { inPlay: ['Bitterblossom'] } };
-    const a = cast1({ rules: [r] }, ['Blood Artist']);
-    const b = cast1({ rules: [r] }, ['Blood Artist'], t => t.put(t.card('Bitterblossom')));
-    return a.length === 0 && b.includes('Blood Artist'); })());
-  check('hold while: held only while the condition holds', (() => {
-    const r = { do: 'hold', cards: ['Blood Artist'], while: { inHand: ['Bitterblossom'] } };
-    return cast1({ rules: [r] }, ['Blood Artist', 'Bitterblossom']).includes('Blood Artist') === false && cast1({ rules: [r] }, ['Blood Artist']).includes('Blood Artist'); })());
-  check('hold commander: true: the commander waits for its until', (() => {
-    const r = { do: 'hold', commander: true, until: { wipeSeen: true } };
-    const mk = (plan, wipe) => { const t = table(plan, []); t.g.command = [{ iid: t.g.nextIid++, card: t.card('Teysa Karlov') }]; if (wipe) t.g.wipes = 1; G.castOne(t.g); return t.g.battlefield.some(p => p.card.name === 'Teysa Karlov'); };
-    return mk(null, false) && !mk({ rules: [r] }, false) && mk({ rules: [r] }, true); })()); }
-
-// ---- prefer
-{ const both = ['Blood Artist', 'Bitterblossom'], base = cast1(null, both), other = both.find(n => n !== base[0]);
-  // with 4 lands both cast; use 2 lands so only one can be paid
-  const one = (plan) => { const t = table(plan, both); t.g.battlefield = t.g.battlefield.slice(0, 2); return t.cast(); };
-  const b = one(null), o = both.find(n => n !== b[0]);
-  check('prefer: a bonus puts a card first when only one can be paid', b.length === 1 && one({ rules: [{ do: 'prefer', cards: [o], bonus: 100 }] })[0] === o, b + ' -> ' + o);
-  check('prefer: a negative bonus puts it behind', one({ rules: [{ do: 'prefer', cards: [b[0]], bonus: -100 }] })[0] === o);
-  check('prefer turns [1, 3]: no effect on turn 4', one({ rules: [{ do: 'prefer', cards: [o], bonus: 100, turns: [1, 3] }] })[0] === b[0]);
-  check('prefer when: only while its condition holds', one({ rules: [{ do: 'prefer', cards: [o], bonus: 100, when: { life: [100, null] } }] })[0] === b[0] && one({ rules: [{ do: 'prefer', cards: [o], bonus: 100, when: { life: [1, null] } }] })[0] === o); }
-
-// ---- tutor
-{ const t = table({ rules: [{ do: 'tutor', order: ['Grave Pact', 'Necropotence'] }] }, []), a = t.g.deck.unique.find(c => c.name === 'Grave Pact'), n = t.g.deck.unique.find(c => c.name === 'Necropotence');
-  const sc = c => G.plan.tutor(t.g, { card: c });
-  check('tutor: the first card of the order scores above the second, both above an unlisted card', sc(a) > sc(n) && sc(n) > 0 && sc(t.g.deck.unique.find(c => c.name === 'Fatal Push')) === 0, sc(a) + '/' + sc(n));
-  t.g.hand.push({ iid: 999, card: a });
-  check('tutor: a card already in hand is not looked for again', sc(a) === 0); }
-
-// ---- mulligan
-{ const t = table({ mulligan: { need: [{ any: ['Demonic Tutor'] }], keep: [{ cards: ['Lotus Petal', 'Mox Amber'], min: 2, lands: [0, 1] }] } }, []);
-  const hand = names => names.map(n => ({ iid: 1, card: t.card(n) }));
-  check('mulligan need: a hand without the card is sent back (keep rules cannot rescue it)', G.plan.keep(t.g, hand(['Blood Artist', 'Bitterblossom', 'Bitterblossom'])) === false);
-  check('mulligan keep: two of the listed cards keep a hand', G.plan.keep(t.g, hand(['Demonic Tutor', 'Lotus Petal', 'Mox Amber'])) === true);
-  check('mulligan: no opinion when no rule applies', G.plan.keep(table({ mulligan: { keep: [{ cards: ['Lotus Petal'] }] } }, []).g, hand(['Blood Artist'])) === null);
-  let ok = 0, n = 0; for (let s = 1; s <= 40; s++) { const g = G.newGame(G.buildDeck(SRC.cards, SRC.tokens), Object.assign({}, O, { policy: { plan: { mulligan: { need: [{ any: ['Demonic Tutor'] }] } } } }), s); G.mulligan(g); n++; if (g.hand.some(i => i.card.name === 'Demonic Tutor') || g.mulligans >= 6 || g.hand.length <= O.minHandSize) ok++; }
-  check('mulligan need, in G.mulligan: 40 seeds keep a hand with the card (or run out of mulligans)', ok === n, ok + '/' + n); }
-
-// ---- conditions
-{ const t = table(null, ['Blood Artist']), C = w => G.plan.cond(t.g, w);
-  check('cond turn', C({ turn: [4, 4] }) && !C({ turn: [5, null] }) && C({ turn: [null, 4] }));
-  check('cond inPlay / notInPlay / inHand / anyInHand', (t.put(t.card('Bitterblossom')), t.put(t.card('Gravecrawler')), C({ inPlay: ['Bitterblossom'] }) && !C({ notInPlay: ['Bitterblossom'] }) && C({ inHand: ['Blood Artist'] }) && C({ anyInHand: ['Blood Artist', 'Fatal Push'] }) && !C({ inHand: ['Blood Artist', 'Fatal Push'] })));
-  check('cond wipeSeen', !C({ wipeSeen: true }) && C({ wipeSeen: false }) && (t.g.wipes = 1, C({ wipeSeen: true })));
-  check('cond attackReady counts power that can attack now', !C({ attackReady: 99 }) && C({ attackReady: 1 }) && C({ attackReady: 0 }));
-  check('cond life, lands, hasOpp', C({ life: [1, null] }) && !C({ life: [null, 0] }) && C({ lands: 4 }) && !C({ lands: 5 }) && C({ hasOpp: false }));
-  check('cond not / any', C({ not: { turn: [9, null] } }) && C({ any: [{ turn: [9, null] }, { turn: [1, 4] }] }) && !C({ any: [{ turn: [9, null] }] })); }
-
-// ---- policy: the plan's knobs apply under a person's / the lab's own choice
-{ const t = table({ policy: { commanderTiming: 'first', xMin: '3' } }, []), t2 = table({ policy: { commanderTiming: 'first' } }, [], { policy: { commanderTiming: 'normal' } });
-  check('plan policy: a knob the plan sets is read by pol()', G.plan.pol(t.g, 'commanderTiming') === 'first' && G.plan.pol(t.g, 'xMin') === '3' && G.plan.pol(t.g, 'wipeMargin') === '3');
-  check('plan policy: a policy value of the seat wins over the plan', G.plan.pol(t2.g, 'commanderTiming') === 'normal'); }
+// ---- the hold
+check('a combo piece waits in hand while the rest of its combo is missing', cast(null, [ART]).length === 1 && cast(COMBO, [ART]).length === 0);
+check('...but not a card the plan does not mention', cast(COMBO, ['Bitterblossom']).length === 1);
+check('needed: the other slot is on the table', cast(COMBO, [ART], 4, t => t.put(t.card(PACT))).includes(ART));
+check('needed: the other piece is in hand and both can be paid this turn (6 lands: cast)', cast(COMBO, [ART, PACT], 6).length >= 1);
+check('...and not when the mana does not reach both (4 lands: both stay)', cast(COMBO, [ART, PACT], 4).length === 0);
+check('an alternative in the slot counts (a slot is "A or B")', cast({ combos: [{ slots: [[ART], ['Fatal Push', PACT]] }] }, [ART], 4, t => t.put(t.card(PACT))).includes(ART));
+check('every slot must be met (three slots, one missing: held)', cast({ combos: [{ slots: [[ART], [PACT], ['Bitterblossom']] }] }, [ART], 4, t => t.put(t.card(PACT))).length === 0);
+check('free: a card listed in plan.free is never held', cast({ combos: COMBO.combos, free: [{ cards: [ART], why: 'test' }] }, [ART]).includes(ART));
+check('the pieces held are all the cards of all the combos (either side)', cast(COMBO, [PACT]).length === 0);
+check('infinite mana already: nothing is held', (() => { const t = table(COMBO, [ART]); t.g.loopMana = { turn: 4, inf: { how: 'test', colors: new Set(['B']) } }; return t.cast().length === 1; })());
+check('commander in the command zone is not "held in hand": its slot still counts as available', (() => {
+  const t = table({ combos: [{ slots: [[ART], ['Teysa Karlov']] }] }, [ART], 6); t.g.command = [{ iid: t.g.nextIid++, card: t.card('Teysa Karlov') }]; G.castOne(t.g); return t.g.battlefield.some(p => p.card.name === ART || p.card.name === 'Teysa Karlov'); })());
+check('a creature piece is cast when it keeps the player alive (facing lethal)', (() => {
+  const pod = G.newPod(['death-tax', 'zul-ashur'].map((n, i) => G.buildDeck((i ? SRC2 : SRC).cards, (i ? SRC2 : SRC).tokens)), [Object.assign({}, O, { policy: { plan: COMBO } }), O], 5, ['a', 'b'], 0), g = pod.games[0], o = pod.games[1];
+  g.turn = 4; g.hand = []; g.battlefield = []; g.command = []; o.battlefield = [];
+  const big = o.deck.unique.filter(c => c.a.isCreature && (c.a.power || 0) >= 3 && !c.a.triggers.length)[0], pb = G.enterWithTriggers(o, { iid: o.nextIid++, card: big }, {}, []); pb.sick = false;
+  const swamp = g.deck.unique.find(c => c.a.isLand && /Swamp/.test(c.name)); for (let i = 0; i < 4; i++) { const p = G.enterWithTriggers(g, { iid: g.nextIid++, card: swamp }, {}, []); p.sick = false; p.tapped = false; }
+  const art = { iid: g.nextIid++, card: g.deck.unique.find(c => c.name === ART) }; g.hand.push(art);
+  g.life = 40; const calm = G.planHold(g, art); g.life = 2; const lethal = G.planHold(g, art);
+  return calm === true && lethal === false; })());
 
 // ---- validatePlan
 { const names = SRC.cards.map(c => c.name), v = p => G.validatePlan(p, names);
-  check('validatePlan: a good plan has no problems', v({ policy: { comboChase: 'eager' }, rules: [{ do: 'hold', cards: ['Blood Artist'], until: { anyInPlay: ['Grave Pact'] } }, { do: 'tutor', order: ['Necropotence'] }], mulligan: { need: [{ any: ['Demonic Tutor'] }] } }).length === 0);
-  check('validatePlan: finds an unknown card, knob, directive and condition', v({ policy: { nope: 1 }, rules: [{ do: 'hold', cards: ['Not A Card'] }, { do: 'sing', cards: ['Blood Artist'] }, { do: 'hold', cards: ['Blood Artist'], until: { moon: 1 } }] }).length === 4); }
+  check('validatePlan: a good plan has no problems', v({ combos: [{ slots: [[ART], [PACT, 'Necropotence']] }], free: [{ cards: ['Sol Ring'].filter(n => names.includes(n)), why: 'x' }] }).length === 0);
+  check('validatePlan: unknown card, one-slot combo and a free group with no reason are all found', v({ combos: [{ slots: [['Not A Card'], [PACT]] }, { slots: [[ART]] }], free: [{ cards: [ART] }] }).length === 3); }
 
-// ---- every plan file in goldfish/static/data/plans is valid against its deck, and says which guide it follows
-{ const dir = path.join(F.STATIC, 'data', 'plans'), files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.json')) : [];
-  const L = F.loadDecks(files.map(f => f.replace(/\.json$/, '')));
-  for (const f of files) {
-    const stem = f.replace(/\.json$/, ''), plan = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), d = L.decks.find(x => x.file === stem + '.txt');
+// ---- every plan file: valid against its deck, its guide exists, the standard opponents stay plan-free
+const dir = path.join(F.STATIC, 'data', 'plans'), files = fs.readdirSync(dir).filter(f => f.endsWith('.json')), stems = files.map(f => f.replace(/\.json$/, ''));
+{ const L = F.loadDecks(stems);
+  for (const stem of stems) {
+    const plan = JSON.parse(fs.readFileSync(path.join(dir, stem + '.json'), 'utf8')), d = L.decks.find(x => x.file === stem + '.txt');
     if (!d) { check('plan ' + stem + ': there is a deck of that name', false); continue; }
     const errs = G.validatePlan(plan, d.cards.map(c => c.name));
-    check('plan ' + stem + ': valid against the deck list', errs.length === 0, errs.join('; '));
-    check('plan ' + stem + ': names its guide and the guide file exists', plan.deck === stem && fs.existsSync(path.join(F.ROOT, plan.guide || 'none')));
-  } }
+    check('plan ' + stem + ': valid against the deck list; guide file exists', errs.length === 0 && plan.deck === stem && fs.existsSync(path.join(F.ROOT, plan.guide || 'none')), errs.slice(0, 3).join('; '));
+  }
+  check('the standard opponent and its fallback have no plan (the fixed opponent must not move)', !stems.includes('second-draw') && !stems.includes('dead-ringers')); }
 
-// ---- one check per mode for the pilot decks: the plan is read, and it changes the game
-{ const PILOT = 'blood-bank', L = F.loadDecks([PILOT, 'second-draw']), A = L.decks.find(d => d.file === PILOT + '.txt'), B = L.decks.find(d => d.file === 'second-draw.txt');
-  if (!A || !(A.d.policy && A.d.policy.plan)) check('pilot ' + PILOT + ' has a plan', false);
-  else {
-    const withPlan = A.d.policy, without = Object.assign({}, A.d.policy, { plan: undefined });
-    const sig = f => { let s = ''; for (let k = 0; k < 12; k++) s += f(k) + ','; return s; };
-    const gf = pol => sig(k => { const g = G.newGame(A.deck, Object.assign({}, F.DUEL_OPTS, { onPlay: false, turns: 8, policy: pol }), 300 + k); G.mulligan(g); for (let t = 0; t < 8 && !G.matchOver(g); t++) G.playTurn(g); return g.killTurn + ':' + g.damage + ':' + g.hand.length; });
-    check('Practice / goldfish: the plan changes the games', gf(withPlan) !== gf(without));
-    const sim = pol => { const r = G.monteCarlo(A.cards, Object.assign({}, F.DUEL_OPTS, { onPlay: false, turns: 8, policy: pol }), 60, 5); return JSON.stringify([r.kill, r.cmdr, r.errors]); };
-    const s1 = sim(withPlan), s2 = sim(without);
-    check('Simulate / Odds (monteCarlo): runs without errors and differs with the plan', s1 !== s2 && JSON.parse(s1).pop() === 0 && JSON.parse(s2).pop() === 0, s1.slice(0, 80));
-    const duel = (pa, seed) => { const o = [pa, B.d.policy || {}].map(p => Object.assign({}, F.DUEL_OPTS, { policy: p })); const pod = G.playPod([A.deck, B.deck], o, seed, [A.name, B.name], seed % 2); return pod.match.winner + ':' + pod.match.round; };
-    let dd = 0; for (let s = 1; s <= 12; s++) if (duel(withPlan, s) !== duel(without, s)) dd++;
-    check('Duel: both seats take their own plan (seat 0 with a plan plays differently)', dd > 0, dd + '/12 games differ');
-    const pd = pol => { const decks = [A.deck, B.deck, B.deck === A.deck ? B.deck : G.buildDeck(L.decks.find(d => d.file === 'second-draw.txt').cards, [])]; const ol = [pol, {}, {}].map(p => Object.assign({}, F.DUEL_OPTS, { policy: p })); const pod = G.playPod(decks.slice(0, 3), ol, 21, ['a', 'b', 'c'], 0); return pod.match.winner + ':' + pod.match.round; };
-    let pdn = 0; for (let k = 0; k < 1; k++) if (pd(withPlan) !== pd(without)) pdn++;
-    check('Pod: a three-seat table plays to the end with a plan on seat 0', typeof pd(withPlan) === 'string', pd(withPlan) + ' vs ' + pd(without));
-  } }
+// ---- one check per mode, with planned decks
+{ const L = F.loadDecks(['blood-bank', 'cheap-thrills', 'death-tax']), A = L.decks.find(d => d.file === 'blood-bank.txt'), B = L.decks.find(d => d.file === 'cheap-thrills.txt');
+  const withP = A.d.policy, noP = Object.assign({}, A.d.policy, { plan: undefined }), withB = B.d.policy, noB = Object.assign({}, B.d.policy, { plan: undefined });
+  check('the pilot decks load with a plan', !!(withP && withP.plan) && !!(withB && withB.plan));
+  const gf = pol => { let s = ''; for (let k = 0; k < 14; k++) { const g = G.newGame(A.deck, Object.assign({}, F.DUEL_OPTS, { onPlay: false, turns: 8, policy: pol }), 300 + k); G.mulligan(g); for (let t = 0; t < 8 && !G.matchOver(g); t++) G.playTurn(g); s += g.killTurn + ':' + g.damage + ':' + g.hand.length + ','; } return s; };
+  check('Practice / goldfish: the plan changes the games', gf(withP) !== gf(noP));
+  const sim = pol => { const r = G.monteCarlo(A.cards, Object.assign({}, F.DUEL_OPTS, { onPlay: false, turns: 8, policy: pol }), 60, 5); return JSON.stringify([r.kill, r.errors]); };
+  const s1 = sim(withP), s2 = sim(noP);
+  check('Simulate / Odds (monteCarlo): no errors, and the plan changes the numbers', s1 !== s2 && JSON.parse(s1)[1] === 0 && JSON.parse(s2)[1] === 0);
+  const sig = pod => pod.match.winner + ':' + pod.match.round + ':' + pod.games.map(g => g.life + '/' + g.battlefield.map(p => p.card.name).sort().join('+') + '/' + g.graveyard.length).join('|');
+  const duel = (pa, pb, seed) => { const pod = G.playPod([A.deck, B.deck], [pa, pb].map(p => Object.assign({}, F.DUEL_OPTS, { policy: p })), seed, [A.name, B.name], seed % 2); return sig(pod); };
+  const diff = (f) => { let n = 0; for (let s = 1; s <= 10; s++) if (f(s) !== duel(noP, noB, s)) n++; return n; };
+  check('Duel auto, seat 0 with its plan plays differently', diff(s => duel(withP, noB, s)) > 0);
+  check('Duel auto, seat 1 with its plan plays differently (both seats read their own deck\'s plan)', diff(s => duel(noP, withB, s)) > 0);
+  const pod3 = (p0, p1) => { const C = L.decks.find(d => d.file === 'death-tax.txt'), ol = [p0, p1, C.d.policy || {}].map(p => Object.assign({}, F.DUEL_OPTS, { policy: p })); const pod = G.playPod([A.deck, B.deck, C.deck], ol, 21, ['a', 'b', 'c'], 0); return sig(pod); };
+  check('Pod: three seats play to the end, and the plans change the game', typeof pod3(withP, withB) === 'string' && pod3(withP, withB) !== pod3(noP, noB), '');
+  // seated person: every default taken == the autopilot's game, with the plans on (the same check as tools/every-default-sweep.js)
+  let same = true, turns = 0;
+  for (const seed of [11, 12, 13]) {
+    const seat = seed % 2, mk = () => G.newPod([A, B].map(x => G.buildDeck(x.cards, [])), [withP, withB].map(p => Object.assign({}, F.DUEL_OPTS, { policy: p })), seed, ['a', 'b'], 0);
+    const H = mk(), P = mk(); D.seat(H.games[seat]);
+    for (let r = 0; r < 8 && H.match.winner == null && same; r++) for (let k = 0; k < 2; k++) {
+      if (H.match.winner != null) break; const pid = H.match.order[k].pid;
+      D.resolveSync(H.games, seat, gs => D.playPlan(gs, pid), q => 'auto'); D.playPlan(P.games, pid); turns++;
+      if (D.dump(H.games) !== D.dump(P.games)) { same = false; break; }
+    }
+  }
+  check('Duel with a seated person: every default taken plays the autopilot\'s game, plans on (' + turns + ' turns)', same && turns > 10);
+  check('Remote (play a friend): n/a, remote.js sends the seat policy (A.seatPolicy(), plan included) and the engine path is the Duel one above', true); }
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -1,0 +1,68 @@
+{
+ "deck": "tidecaller",
+ "guide": "docs/guides/tidecaller.md",
+ "guideModified": "2026-11-19T11:02:07.512Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Thrasios, Triton Hero",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter loop"
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith",
+     "Grim Monolith"
+    ],
+    [
+     "Power Artifact",
+     "Rings of Brighthearth"
+    ],
+    [
+     "Thrasios, Triton Hero",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Freed from the Real",
+     "Pemmin's Aura"
+    ],
+    [
+     "Gyre Engineer"
+    ],
+    [
+     "Thrasios, Triton Hero",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Untap Aura"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Basalt Monolith",
+    "Grim Monolith",
+    "Gyre Engineer"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

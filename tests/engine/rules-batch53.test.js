@@ -23,7 +23,7 @@ const top = (g, n) => { g.library.unshift(inst(g, n)); };
   check('Sigarda: an Angel on top can be cast, a Dragon cannot', a && !b, a + ' / ' + b); }
 { const g = fresh(); put(g, "Glarb, Calamity's Augur"); top(g, 'Opt'); const a = G.topCastable(g); top(g, 'Shivan Dragon'); const b = G.topCastable(g);
   check('Glarb: mana value 6 from the top yes, Opt no; lands from the top', !a && b && by("Glarb, Calamity's Augur").a.statics.landsFromTop, a + ' / ' + b); }
-{ const g = fresh(); const st = by("Fortune Teller's Talent").a.stages, l2 = st && st.list.find(x => x.card.a.topCast === 'afterSpell'); check("Fortune Teller's Talent: level 2 plays the top card", !!l2, st && st.list.length);
+{ const g = fresh(); const st = by("Fortune Teller's Talent").a.stages, l2 = st && st.list.find(x => (x.card.a.permits || []).some(q => q.zone === 'library' && q.cond === 'spellCast')); check("Fortune Teller's Talent: level 2 plays the top card", !!l2, st && st.list.length);
   if (l2) G.enterWithTriggers(g, { iid: g.nextIid++, card: l2.card }, {}, []); top(g, 'Opt'); g.spellsCast = 0; const a = G.topCastable(g); g.spellsCast = 1; const b = G.topCastable(g);
   check("Fortune Teller's Talent: the top card only after a spell this turn", !a && b, a + ' / ' + b); }
 { const g = fresh(); put(g, 'Avacyn, Angel of Horror'); const s = put(g, 'Shivan Dragon'); const ev = []; G.leavePerm(g, s, ev); G.flushLeaves(g, ev);

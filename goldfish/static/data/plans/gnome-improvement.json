@@ -1,0 +1,217 @@
+{
+ "deck": "gnome-improvement",
+ "guide": "docs/guides/gnome-improvement.md",
+ "guideModified": "2026-11-30T11:31:40.994Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Zealous Conscripts"
+    ]
+   ],
+   "source": "guide",
+   "why": "Kiki-Jiki, Mirror Breaker + Zealous Conscripts: infinite hasty creature tokens, ETB and death triggers. Each copy can also untap Jan."
+  },
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Felidar Guardian"
+    ]
+   ],
+   "source": "guide",
+   "why": "Kiki-Jiki, Mirror Breaker + Felidar Guardian: infinite hasty creature tokens; each copy can blink Jan."
+  },
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Restoration Angel"
+    ]
+   ],
+   "source": "guide",
+   "why": "Kiki-Jiki, Mirror Breaker + Restoration Angel: infinite hasty creature tokens; each copy can blink Jan."
+  },
+  {
+   "slots": [
+    [
+     "Restoration Angel"
+    ],
+    [
+     "Felidar Guardian"
+    ]
+   ],
+   "source": "guide",
+   "why": "Restoration Angel + Felidar Guardian: infinite creature ETB and LTB triggers."
+  },
+  {
+   "slots": [
+    [
+     "Sanguine Bond"
+    ],
+    [
+     "Exquisite Blood"
+    ]
+   ],
+   "source": "guide",
+   "why": "Sanguine Bond + Exquisite Blood: infinite life loss for opponents."
+  },
+  {
+   "slots": [
+    [
+     "Nim Deathmantle"
+    ],
+    [
+     "Ashnod's Altar"
+    ],
+    [
+     "Myr Battlesphere"
+    ]
+   ],
+   "source": "guide",
+   "why": "Nim Deathmantle + Ashnod's Altar + Myr Battlesphere: infinite colorless mana, artifact tokens, ETB and death triggers."
+  },
+  {
+   "slots": [
+    [
+     "Nim Deathmantle"
+    ],
+    [
+     "Krark-Clan Ironworks"
+    ],
+    [
+     "Myr Battlesphere"
+    ]
+   ],
+   "source": "guide",
+   "why": "Nim Deathmantle + Krark-Clan Ironworks + Myr Battlesphere: infinite colorless mana, artifact tokens, ETB and death triggers."
+  },
+  {
+   "slots": [
+    [
+     "Nim Deathmantle"
+    ],
+    [
+     "Phyrexian Altar"
+    ],
+    [
+     "Myr Battlesphere"
+    ]
+   ],
+   "source": "guide",
+   "why": "Nim Deathmantle + Phyrexian Altar + Myr Battlesphere: infinite colored mana, artifact tokens, ETB and death triggers."
+  },
+  {
+   "slots": [
+    [
+     "Jan Jansen, Chaos Crafter"
+    ],
+    [
+     "Thornbite Staff"
+    ],
+    [
+     "Ashnod's Altar"
+    ]
+   ],
+   "source": "guide",
+   "why": "Jan Jansen, Chaos Crafter + Thornbite Staff + Ashnod's Altar: infinite artifact ETB, LTB and sacrifice triggers, Treasures and Constructs."
+  },
+  {
+   "slots": [
+    [
+     "Jan Jansen, Chaos Crafter"
+    ],
+    [
+     "Thornbite Staff"
+    ],
+    [
+     "Krark-Clan Ironworks"
+    ]
+   ],
+   "source": "guide",
+   "why": "Jan Jansen, Chaos Crafter + Thornbite Staff + Krark-Clan Ironworks: same, plus infinite colorless mana."
+  },
+  {
+   "slots": [
+    [
+     "Jan Jansen, Chaos Crafter"
+    ],
+    [
+     "Thornbite Staff"
+    ],
+    [
+     "Goblin Bombardment"
+    ]
+   ],
+   "source": "guide",
+   "why": "Jan Jansen, Chaos Crafter + Thornbite Staff + Goblin Bombardment: same, plus infinite damage."
+  },
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Thornbite Staff"
+    ],
+    [
+     "Goblin Bombardment"
+    ]
+   ],
+   "source": "guide",
+   "why": "Kiki-Jiki, Mirror Breaker + Thornbite Staff + Goblin Bombardment: infinite damage."
+  },
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Thornbite Staff"
+    ],
+    [
+     "Ashnod's Altar"
+    ]
+   ],
+   "source": "guide",
+   "why": "Kiki-Jiki, Mirror Breaker + Thornbite Staff + Ashnod's Altar: infinite colorless mana and death triggers."
+  },
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Thornbite Staff"
+    ],
+    [
+     "Phyrexian Altar"
+    ]
+   ],
+   "source": "guide",
+   "why": "Kiki-Jiki, Mirror Breaker + Thornbite Staff + Phyrexian Altar: infinite colored mana and death triggers."
+  },
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Felidar Guardian",
+     "Restoration Angel",
+     "Zealous Conscripts"
+    ]
+   ],
+   "source": "engine",
+   "why": "Copy loop"
+  }
+ ],
+ "free": []
+}

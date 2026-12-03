@@ -1,0 +1,80 @@
+{
+ "deck": "second-breakfast",
+ "guide": "docs/guides/second-breakfast.md",
+ "guideModified": "2026-11-19T11:22:56.873Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Bloodthirsty Conqueror",
+     "Exquisite Blood"
+    ],
+    [
+     "Sanguine Bond",
+     "Vito, Thorn of the Dusk Rose"
+    ]
+   ],
+   "source": "engine",
+   "why": "Life loop"
+  },
+  {
+   "slots": [
+    [
+     "Heliod, Sun-Crowned"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Lifelink pinger"
+  },
+  {
+   "slots": [
+    [
+     "Archangel of Thune"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Lifelink pinger (all creatures)"
+  },
+  {
+   "slots": [
+    [
+     "Kitchen Finks"
+    ],
+    [
+     "Ashnod's Altar",
+     "Viscera Seer"
+    ],
+    [
+     "Archangel of Thune",
+     "Heliod, Sun-Crowned"
+    ],
+    [
+     "Blood Artist",
+     "Zulaport Cutthroat"
+    ]
+   ],
+   "source": "engine",
+   "why": "Persist loop"
+  },
+  {
+   "slots": [
+    [
+     "Aetherflux Reservoir"
+    ],
+    [
+     "Bloodthirsty Conqueror",
+     "Exquisite Blood"
+    ]
+   ],
+   "source": "engine",
+   "why": "Fifty for fifty"
+  }
+ ],
+ "free": []
+}

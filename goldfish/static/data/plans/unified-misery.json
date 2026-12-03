@@ -1,0 +1,48 @@
+{
+ "deck": "unified-misery",
+ "guide": "docs/guides/unified-misery.md",
+ "guideModified": "2026-11-19T11:02:12.736Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Teferi's Protection",
+     "Swords to Plowshares",
+     "Teferi, Time Raveler"
+    ],
+    [
+     "Opposition Agent",
+     "Drannith Magistrate"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Interaction:** 7 (4 counters and redirects, Teferi's Protection, Swords to Plowshares, Teferi, Time Raveler) + 2 stax creatures (Opposition Agent, Drannith Ma"
+  },
+  {
+   "slots": [
+    [
+     "Najeela, the Blade-Blossom"
+    ],
+    [
+     "Derevi, Empyrial Tactician"
+    ]
+   ],
+   "source": "guide",
+   "why": "Najeela, the Blade-Blossom + Derevi, Empyrial Tactician with 5 Warriors: infinite combats."
+  },
+  {
+   "slots": [
+    [
+     "Avacyn, Angel of Hope"
+    ],
+    [
+     "Armageddon",
+     "Jokulhaups"
+    ]
+   ],
+   "source": "guide",
+   "why": "Avacyn, Angel of Hope + Armageddon / Jokulhaups, then attack an empty table."
+  }
+ ],
+ "free": []
+}

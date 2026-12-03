@@ -1,0 +1,115 @@
+{
+ "deck": "q-a",
+ "guide": "docs/guides/q-a.md",
+ "guideModified": "2026-12-02T11:50:24.190Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Thassa's Oracle"
+    ],
+    [
+     "Demonic Consultation"
+    ]
+   ],
+   "source": "guide",
+   "why": "Thassa's Oracle + Demonic Consultation"
+  },
+  {
+   "slots": [
+    [
+     "Thassa's Oracle"
+    ],
+    [
+     "Tainted Pact"
+    ]
+   ],
+   "source": "guide",
+   "why": "Thassa's Oracle + Tainted Pact"
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ]
+   ],
+   "source": "guide",
+   "why": "Isochron Scepter + Dramatic Reversal"
+  },
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Pestermite",
+     "Village Bell-Ringer",
+     "Zealous Conscripts",
+     "Intruder Alarm"
+    ]
+   ],
+   "source": "guide",
+   "why": "Kiki-Jiki, Mirror Breaker + Pestermite / Village Bell-Ringer / Zealous Conscripts / Intruder Alarm"
+  },
+  {
+   "slots": [
+    [
+     "Splinter Twin"
+    ],
+    [
+     "Pestermite",
+     "Village Bell-Ringer",
+     "Zealous Conscripts",
+     "Intruder Alarm"
+    ]
+   ],
+   "source": "guide",
+   "why": "Splinter Twin + Pestermite / Village Bell-Ringer / Zealous Conscripts / Intruder Alarm"
+  },
+  {
+   "slots": [
+    [
+     "Demonic Consultation",
+     "Tainted Pact"
+    ],
+    [
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "engine",
+   "why": "Empty-library win"
+  },
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Pestermite",
+     "Village Bell-Ringer",
+     "Zealous Conscripts"
+    ]
+   ],
+   "source": "engine",
+   "why": "Copy loop"
+  },
+  {
+   "slots": [
+    [
+     "Splinter Twin"
+    ],
+    [
+     "Pestermite",
+     "Village Bell-Ringer",
+     "Zealous Conscripts"
+    ]
+   ],
+   "source": "engine",
+   "why": "Copy loop (Aura)"
+  }
+ ],
+ "free": []
+}

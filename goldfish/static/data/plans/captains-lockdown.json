@@ -2,150 +2,46 @@
  "deck": "captains-lockdown",
  "guide": "docs/guides/captains-lockdown.md",
  "guideModified": "2026-11-19T10:59:45.363Z",
- "policy": {
-  "commanderTiming": "afterRamp"
- },
- "mulligan": {
-  "keep": [
-   {
-    "cards": [
-     "Birds of Paradise",
-     "Chrome Mox",
-     "Mox Amber",
-     "Mox Diamond",
-     "Mox Opal",
-     "Lotus Petal",
-     "Mana Vault",
-     "Sol Ring",
-     "Rhystic Study",
-     "Mystic Remora",
-     "Esper Sentinel",
-     "Demonic Tutor",
-     "Vampiric Tutor",
-     "Enlightened Tutor"
+ "combos": [
+  {
+   "slots": [
+    [
+     "Najeela, the Blade-Blossom"
     ],
-    "min": 2,
-    "lands": [
-     1,
-     1
+    [
+     "Derevi, Empyrial Tactician"
+    ]
+   ],
+   "source": "guide",
+   "why": "Najeela, the Blade-Blossom + Derevi, Empyrial Tactician with 5 Warriors attacking: Derevi untaps the lands that pay for Najeela's extra combats."
+  },
+  {
+   "slots": [
+    [
+     "Stasis"
     ],
-    "why": "Keep 2 lands, or a land plus a Mox, a dork, and a draw engine or tutor."
-   }
-  ]
- },
- "rules": [
-  {
-   "do": "prefer",
-   "cards": [
-    "Birds of Paradise",
-    "Chrome Mox",
-    "Mox Amber",
-    "Mox Diamond",
-    "Mox Opal",
-    "Lotus Petal",
-    "Mana Vault",
-    "Sol Ring"
-   ],
-   "turns": [
-    1,
-    2
-   ],
-   "bonus": 60,
-   "why": "Turns 1-2: dork or Mox."
-  },
-  {
-   "do": "prefer",
-   "cards": [
-    "Mystic Remora",
-    "Esper Sentinel",
-    "Rhystic Study"
-   ],
-   "turns": [
-    1,
-    3
-   ],
-   "bonus": 50,
-   "why": "Turns 1-2: Mystic Remora / Esper Sentinel / Rhystic Study."
-  },
-  {
-   "do": "prefer",
-   "cards": [
-    "Thrasios, Triton Hero",
-    "Tymna the Weaver",
-    "Kinnan, Bonder Prodigy"
-   ],
-   "turns": [
-    1,
-    3
-   ],
-   "bonus": 60,
-   "why": "Cast a cheap legend to start Sisay's count."
-  },
-  {
-   "do": "prefer",
-   "commander": true,
-   "turns": [
-    3,
-    99
-   ],
-   "bonus": 120,
-   "why": "Turn 3: Sisay."
-  },
-  {
-   "do": "hold",
-   "cards": [
-    "Stasis",
-    "Winter Orb",
-    "Static Orb"
-   ],
-   "turns": [
-    1,
-    6
-   ],
-   "until": {
-    "anyInPlay": [
+    [
      "Derevi, Empyrial Tactician",
-     "Urza, Lord High Artificer",
-     "Mox Amber",
-     "Mox Diamond",
-     "Mox Opal",
-     "Chrome Mox",
-     "Lotus Petal",
-     "Mana Vault",
-     "Sol Ring"
+     "Armageddon",
+     "Grand Arbiter Augustin IV"
     ]
-   },
-   "why": "Stasis, Winter Orb and Static Orb are broken by Derevi, Urza and your Moxen: they wait for one of them."
+   ],
+   "source": "guide",
+   "why": "Hard lock (Stasis + Derevi, Empyrial Tactician, or Armageddon behind Grand Arbiter Augustin IV) and beat down."
   },
   {
-   "do": "hold",
-   "cards": [
-    "Armageddon",
-    "Ravages of War",
-    "Cataclysm"
-   ],
-   "until": {
-    "turn": [
-     7,
-     null
+   "slots": [
+    [
+     "Demonic Consultation"
     ],
-    "hasOpp": true,
-    "anyInPlay": [
-     "Birds of Paradise",
-     "Chrome Mox",
-     "Mox Amber",
-     "Mox Diamond",
-     "Mox Opal",
-     "Mana Vault",
-     "Sol Ring"
+    [
+     "Jace, Wielder of Mysteries",
+     "Thassa's Oracle"
     ]
-   },
-   "why": "Late game: land Armageddon or Ravages of War with dorks and rocks in play."
+   ],
+   "source": "engine",
+   "why": "Empty-library win"
   }
  ],
- "gaps": [
-  "Sisay's activations: which legendary to fetch each time ('climb the ladder', 'fetch the lock that beats the table') is an activated-ability choice, not a cast: no directive",
-  "Wipe 'for exactly the X you need', Supreme Verdict into open counter mana: no X / sequencing directive",
-  "Toxic Deluge, Damnation, Supreme Verdict are in the guide but not in the deck list"
- ]
+ "free": []
 }

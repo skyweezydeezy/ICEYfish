@@ -1,0 +1,97 @@
+{
+ "deck": "the-kings-gambit",
+ "guide": "docs/guides/the-kings-gambit.md",
+ "guideModified": "2026-11-19T11:01:12.772Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Demonic Consultation",
+     "Tainted Pact"
+    ],
+    [
+     "Jace, Wielder of Mysteries",
+     "Laboratory Maniac",
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "engine",
+   "why": "Empty-library win"
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Brain Freeze"
+    ],
+    [
+     "Lion's Eye Diamond",
+     "Lotus Petal"
+    ]
+   ],
+   "source": "engine",
+   "why": "Breach storm"
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Lion's Eye Diamond"
+    ],
+    [
+     "Wheel of Fortune"
+    ],
+    [
+     "Jace, Wielder of Mysteries",
+     "Laboratory Maniac",
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "engine",
+   "why": "Breach wheel"
+  },
+  {
+   "slots": [
+    [
+     "Hermit Druid"
+    ],
+    [
+     "Jace, Wielder of Mysteries",
+     "Laboratory Maniac",
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "engine",
+   "why": "Whole library to the graveyard"
+  },
+  {
+   "slots": [
+    [
+     "Ad Nauseam"
+    ],
+    [
+     "Angel's Grace"
+    ],
+    [
+     "Jace, Wielder of Mysteries",
+     "Laboratory Maniac",
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "engine",
+   "why": "Draw the library"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Lotus Petal"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "deck": "friendship-is-magic",
+ "guide": "docs/guides/friendship-is-magic.md",
+ "guideModified": "2026-11-20T03:56:36.616Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Applejack"
+    ],
+    [
+     "Fluttershy"
+    ],
+    [
+     "Pinkie Pie"
+    ],
+    [
+     "Rainbow Dash"
+    ],
+    [
+     "Rarity"
+    ]
+   ],
+   "source": "guide",
+   "why": "Princess Twilight Sparkle: everypony wins if you control Applejack, Fluttershy, Pinkie Pie, Rainbow Dash and Rarity"
+  }
+ ],
+ "free": []
+}

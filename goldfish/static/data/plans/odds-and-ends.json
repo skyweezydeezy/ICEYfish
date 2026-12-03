@@ -1,0 +1,47 @@
+{
+ "deck": "odds-and-ends",
+ "guide": "docs/guides/odds-and-ends.md",
+ "guideModified": "2026-11-19T11:02:03.350Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Demonic Consultation"
+    ],
+    [
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "engine",
+   "why": "Empty-library win"
+  },
+  {
+   "slots": [
+    [
+     "Approach of the Second Sun"
+    ],
+    [
+     "Vampiric Tutor",
+     "Imperial Seal",
+     "Mystical Tutor",
+     "Demonic Tutor"
+    ]
+   ],
+   "source": "engine",
+   "why": "Second sun"
+  },
+  {
+   "slots": [
+    [
+     "Approach of the Second Sun"
+    ],
+    [
+     "Scroll Rack"
+    ]
+   ],
+   "source": "engine",
+   "why": "Second sun, racked"
+  }
+ ],
+ "free": []
+}

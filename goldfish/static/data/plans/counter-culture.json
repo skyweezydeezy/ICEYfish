@@ -1,0 +1,28 @@
+{
+ "deck": "counter-culture",
+ "guide": "docs/guides/counter-culture.md",
+ "guideModified": "2026-11-19T11:02:09.296Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Rishkar, Peema Renegade"
+    ],
+    [
+     "Animation Module"
+    ],
+    [
+     "Concordant Crossroads"
+    ],
+    [
+     "Renata, Called to the Hunt",
+     "Tribute to the World Tree",
+     "Bloodspore Thrinax"
+    ]
+   ],
+   "source": "guide",
+   "why": "Servo loop: Rishkar + Animation Module + Concordant Crossroads + a counter source"
+  }
+ ],
+ "free": []
+}

@@ -1,0 +1,72 @@
+{
+ "deck": "nights-curfew",
+ "guide": "docs/guides/nights-curfew.md",
+ "guideModified": "2026-11-19T11:02:13.363Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Demonic Consultation"
+    ],
+    [
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "guide",
+   "why": "Demonic Consultation + Thassa's Oracle."
+  },
+  {
+   "slots": [
+    [
+     "Exquisite Blood"
+    ],
+    [
+     "Sanguine Bond"
+    ]
+   ],
+   "source": "guide",
+   "why": "Exquisite Blood + Sanguine Bond; any Y'shtola trigger starts the loop."
+  },
+  {
+   "slots": [
+    [
+     "Bolas's Citadel"
+    ],
+    [
+     "Sensei's Divining Top",
+     "Aetherflux Reservoir"
+    ]
+   ],
+   "source": "guide",
+   "why": "Bolas's Citadel + Sensei's Divining Top to draw the deck for life, with Aetherflux Reservoir to fire for 50."
+  },
+  {
+   "slots": [
+    [
+     "Aetherflux Reservoir"
+    ],
+    [
+     "Exquisite Blood"
+    ]
+   ],
+   "source": "engine",
+   "why": "Fifty for fifty"
+  },
+  {
+   "slots": [
+    [
+     "Sensei's Divining Top"
+    ],
+    [
+     "Bolas's Citadel"
+    ],
+    [
+     "Aetherflux Reservoir"
+    ]
+   ],
+   "source": "engine",
+   "why": "Top of the library"
+  }
+ ],
+ "free": []
+}

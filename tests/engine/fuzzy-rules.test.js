@@ -40,11 +40,11 @@ G.setFuzzy({ types: ['elf', 'goblin', 'dragon'], templates: [
 
 // the real index: close lines become guessed, far lines stay ignored
 G.setFuzzy(idx);
-// words that change how much, where or who must match: these real near-misses (guessed before MAIN's 2026-11-28 rule) stay unknown
-for (const [why, line] of [['twice dropped', "~'s power and toughness are each equal to twice the number of creatures you control."],
-  ['"from your graveyard" dropped', 'Whenever you cast your first instant or sorcery spell from your graveyard each turn, copy that spell. You may choose new targets for the copy.'],
-  ['"token" turned into "another creature"', 'Whenever a creature token dies, put a +1/+1 counter on ~.'],
-  ['"to your hand" read as "to the battlefield"', 'When ~ enters, return target permanent card with mana value 3 or less from your graveyard to your hand.']])
+// words that change how much, where or who must match: these near-misses stay unknown. (The first versions used real cards' exact lines; once the engine learned those cards the lines became templates of the index, score 1, so the lines are variants no template shares the key word with.)
+for (const [why, line] of [['twice dropped', "~'s power is equal to twice the number of creatures you control."],
+  ['"from your graveyard" dropped', 'Whenever you cast your first creature spell from your graveyard each turn, draw a card.'],
+  ['"token" turned into "another creature"', 'Whenever a creature token you control dies, draw a card.'],
+  ['"to your hand" read as "to the battlefield"', 'When ~ enters, return target creature card with power 2 or less from your graveyard to your hand.']])
   check('stays unknown: ' + why, G.fuzzyMatch(line) === null);
 const guessed = [], far = [];
 for (const c of cards) {

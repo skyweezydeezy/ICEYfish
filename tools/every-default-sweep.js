@@ -13,10 +13,10 @@ const names=fs.readdirSync(R+'/tests/fixtures').filter(f=>f.endsWith('-loaded.js
 const L={};names.forEach(n=>{const r=JSON.parse(fs.readFileSync(R+'/tests/fixtures/'+n+'-loaded.json','utf8'));L[n]=r;});
 const O={turns:25,onPlay:false,minLands:2,maxLands:5,freeMulligan:true,minHandSize:5,oppLife:40,prioritizeCommander:true};
 if(process.env.PRIORITY){O.priority=true;O.autoPass='never';}          // T-127: the priority round on, asking at every step: taking every default (Pass) must still be the autopilot's game
-// GUIDE_PLANS=1: every fixture deck plays with a made-up guide plan (its commander held until turn 3, its three cheapest spells preferred, a tutor order), so the
-// seated person's defaults are compared with the autopilot's game WITH a plan too (docs/guides/README.md)
-const planOf=n=>{if(!process.env.GUIDE_PLANS)return {};const c=L[n].cards.filter(x=>!/\bLand\b/.test(x.type_line||'')&&!x.commander).sort((a,b)=>(a.cmc||0)-(b.cmc||0)).slice(0,3).map(x=>x.name),cm=L[n].cards.find(x=>x.commander);
- return {plan:{policy:{comboChase:'eager'},mulligan:{need:[{any:L[n].cards.filter(x=>!/\bLand\b/.test(x.type_line||'')).slice(0,12).map(x=>x.name)}]},rules:[{do:'prefer',cards:c,bonus:150,turns:[1,4]},{do:'tutor',order:c},...(cm?[{do:'hold',cards:[cm.name],turns:[1,3]}]:[])]}};};
+// GUIDE_PLANS=1: every fixture deck plays with a made-up combo-hold plan (its four cheapest spells as two two-card combos), so the seated person's
+// defaults are compared with the autopilot's game WITH holds too (docs/guides/README.md)
+const planOf=n=>{if(!process.env.GUIDE_PLANS)return {};const c=L[n].cards.filter(x=>!/\bLand\b/.test(x.type_line||'')&&!x.commander).sort((a,b)=>(a.cmc||0)-(b.cmc||0)).slice(0,4).map(x=>x.name);
+ return {plan:{combos:[{slots:[[c[0]],[c[1]]]},{slots:[[c[2]],[c[3]]]}]}};};
 const SEEDS=(process.argv.includes('--seeds')?process.argv[process.argv.indexOf('--seeds')+1]:'11,12').split(',').map(Number);
 const part=+(process.argv[2]||0),parts=+(process.argv[3]||1);let bad=0,n=0,qs=0;const kinds={};
 let idx=0;

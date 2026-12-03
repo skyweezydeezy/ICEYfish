@@ -1,0 +1,50 @@
+{
+ "deck": "double-down",
+ "guide": "docs/guides/double-down.md",
+ "guideModified": "2026-11-19T11:01:11.506Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter loop"
+  },
+  {
+   "slots": [
+    [
+     "Niv-Mizzet, Parun"
+    ],
+    [
+     "Curiosity"
+    ]
+   ],
+   "source": "engine",
+   "why": "Draw and damage loop"
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Guttersnipe"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter storm"
+  }
+ ],
+ "free": []
+}

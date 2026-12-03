@@ -1,0 +1,86 @@
+{
+ "deck": "death-tax",
+ "guide": "docs/guides/death-tax.md",
+ "guideModified": "2026-11-19T11:02:05.050Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Warren Soultrader"
+    ],
+    [
+     "Gravecrawler"
+    ]
+   ],
+   "source": "guide",
+   "why": "Warren Soultrader + Gravecrawler + any death or sacrifice drain piece: sacrifice Gravecrawler (pay 1 life) for a Treasure, spend the Treasure to recast it from "
+  },
+  {
+   "slots": [
+    [
+     "Warren Soultrader"
+    ],
+    [
+     "Reassembling Skeleton"
+    ],
+    [
+     "Pitiless Plunderer"
+    ],
+    [
+     "Teysa Karlov"
+    ]
+   ],
+   "source": "guide",
+   "why": "Warren Soultrader + Reassembling Skeleton + Pitiless Plunderer + Teysa Karlov: each loop makes 3 Treasures (1 Soultrader, 2 Plunderer doubled) and costs 2 to re"
+  },
+  {
+   "slots": [
+    [
+     "Gravecrawler",
+     "Reassembling Skeleton"
+    ],
+    [
+     "Ashnod's Altar",
+     "Phyrexian Altar",
+     "Warren Soultrader"
+    ],
+    [
+     "Blood Artist",
+     "Cruel Celebrant",
+     "Elas il-Kor, Sadistic Pilgrim",
+     "Zulaport Cutthroat"
+    ]
+   ],
+   "source": "engine",
+   "why": "Sacrifice loop"
+  },
+  {
+   "slots": [
+    [
+     "Gravecrawler",
+     "Reassembling Skeleton"
+    ],
+    [
+     "Pitiless Plunderer"
+    ],
+    [
+     "Ashnod's Altar",
+     "Phyrexian Altar",
+     "Viscera Seer",
+     "Warren Soultrader",
+     "Woe Strider",
+     "Yahenni, Undying Partisan"
+    ],
+    [
+     "Blood Artist",
+     "Cruel Celebrant",
+     "Elas il-Kor, Sadistic Pilgrim",
+     "Zulaport Cutthroat"
+    ]
+   ],
+   "source": "engine",
+   "why": "Sacrifice loop (Treasure)"
+  }
+ ],
+ "free": []
+}
