@@ -49,6 +49,7 @@ Expect `tests/README.md` row conflicts: keep every row.
 | claude/r4-07-redirect | 5d61559 | r4-07 60/60 | README rows only; it edited stack-cards and rules-batch27 tests (both pass) |
 | claude/r4-06-copyab (Partial: Gorion needs Adventure casting) | 8ba4e8a | r4-06 181/181 | sim.js, both sides kept: activateLoyalty stackRun (R4-09 r409Tgt wrap + R4-06 `{ loyalty: true }`), mustAttack (R4-08 fealtyAura + R4-06 g.forceAtk); README rows |
 | claude/r4-01-fam1 | e48eb03 | r4-01 191/191 | sim.js, both sides kept in 3 places: ability worth list (R4-09 millTarget + R4-01 mapTransform), enterWithTriggers etb line (R4-04 Danny Pink guard + R4-01 sliverGrants), Decree cycling (R4-02 r402Cycled + R4-01 Arashi channel block); it changed one fam-1 line (609/609) |
+| claude/autosave-off (owner request via MAIN, from live 318) | f9e1ac3 | decklinks.ui 21/21, remember-state.ui 22/22 | clean; app.js, index.html, one UI test; no engine change |
 
 ## Test status
 Batch 1 (v318 fix + R4-03), 09:58Z: r4-03 98/98, missing-interactions 21/21, fastest-duel 10/10, every-default-sweep bad 0, fingerprint e6b27423 (unchanged). GitHub Tests: pending.
@@ -62,6 +63,28 @@ Also on this branch: CLAUDE.md watcher-model line (asked by MAIN), version.test.
 None.
 
 ## Next action
-Wait for GitHub Tests (engine + windows) green on the head, collect token usage, send the full report to MAIN. R4-02..R4-10 sessions are archived: failures in their areas go to MAIN; R4-01 is still active.
-The owner (in this session, 2026-12-03): "Full report includes token usage". The final report to MAIN carries a table, one row per session (R4-01..R4-10 and INT-R4), from get_session: model, usage.input_tokens / output_tokens / cache_read_tokens / cache_write_tokens / cost_usd and context_usage.used_tokens. Collect it last so the numbers are final. Also flag: INT-R4 runs on claude-fable-5-2 medium, not Sonnet.
-Wait for R4-01 (claude/r4-01-fam1, still working per MAIN). Then final checks, GitHub Tests green, and the report to MAIN.
+Wait for GitHub Tests green on the head (the push of the autosave-off merge restarted the run), then send the full report to MAIN. R4 sessions are all archived: failures go to MAIN.
+The owner asked in this session (2026-12-03) that the full report include: (1) token usage, (2) the round-3 comparison, (3) the efficiency recommendations. All three are below; add INT-R4's own usage row from get_session when sending. Flag: INT-R4 runs on claude-fable-5-2 medium, not Sonnet; R4-05's session record ends "Run failed" although its branch was pushed and passes.
+
+## Token usage, round 4 (get_session, sessions archived so final; all claude-sonnet-5-5 medium)
+| Session | Output tokens | Cache read | Cache write | Cost USD | Context used |
+|---|---|---|---|---|---|
+| R4-01 | 111,081 | 39,533,422 | 297,992 | 6.26 | 362,075 |
+| R4-02 | 62,035 | 16,066,952 | 177,626 | 2.94 | 241,710 |
+| R4-03 | 30,162 | 7,891,084 | 198,259 | 1.89 | 214,989 |
+| R4-04 | 99,086 | 31,732,454 | 301,748 | 5.37 | 318,432 |
+| R4-05 | 68,015 | 18,418,878 | 252,360 | 3.54 | 269,033 |
+| R4-06 | 158,078 | 54,013,868 | 345,753 | 8.37 | 409,839 |
+| R4-07 | 78,720 | 13,423,259 | 261,437 | 3.18 | 277,380 |
+| R4-08 | 96,358 | 31,037,034 | 261,132 | 5.12 | 324,354 |
+| R4-09 | 52,166 | 15,810,870 | 210,875 | 2.95 | 227,499 |
+| R4-10 | 68,186 | 15,574,058 | 214,088 | 3.10 | 278,172 |
+| Total | 823,887 | 243,501,879 | 2,521,270 | 42.72 | |
+
+## Round 3 comparison (the four 08:13Z sessions of the v318 bundle, all claude-opus-5-5 medium)
+FAM-2R3 61,225 out / 15.09M cache read / $6.26; FAM-3R3 91,636 / 31.89M / $10.24; FAM-4R3 95,344 / 31.85M / $10.75; FOLLOW-317 65,509 / 17.34M / $6.27. Total 313,714 out, 96.16M cache read, $33.52.
+Per session: round 3 $8.38, 78.4k out, 24.0M cache read; round 4 $4.27, 82.4k out, 24.4M cache read. Same work per session at half the price (Sonnet vs Opus); round 4 at round 3's rate would be about $85. Sessions ran 18-43 min (R3) vs 26-62 min (R4). Integration cost not included on either side.
+
+## Recommendations (given to the owner, who asked for them in the report)
+Cheaper: (1) short, narrow sessions: cost is cache reads, every turn re-reads a growing context ($1.89 smallest job, $8.37 largest); split big card lists. (2) an engine map (function names and what each owns) named in every assignment, to cut exploring sim.js. (3) fewer, fatter turns (test + sweep + fingerprint in one command); task sessions stop at the report and do not watch their own CI. (4) reports go to the integration session only, which sends MAIN one consolidated report. (5) keep Sonnet for task sessions; integration on Sonnet too.
+Faster: (1) start rounds only from a green, live base (ten sessions each re-investigated the Kiki-Jiki red). (2) shorten the GitHub test run (the test audit's four parallel jobs, waiting on owner decisions). (3) push the integration branch only at batch boundaries: each push cancels the run in progress. (4) start the integration session from a shallower parent so it can set its own reminders (this one is at lineage depth 8 of 8).
