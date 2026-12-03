@@ -77,6 +77,16 @@ T('C pod: Smaug at C hurts C (not faced B); Alibou at D hits D', () => {
   g2.podAssign = { [al.iid]: { to: d2.pid } }; G.combat(g2, []); g2.podAssign = null; assert(d2.life < 40 && P2.games[1].life === 40, `Alibou: ${d2.life}/${P2.games[1].life}`);
 });
 
+T('C duel auto, both seats: Smaug (3 Treasures) and Alibou (a tapped artifact) hurt the one defender; seated attacker taking every default == autopilot', () => {
+  const setup = (flip, card) => { const { g, b } = duel(), [a, d] = flip ? [b, g] : [g, b]; const x = put(a, card);
+    if (card === 'Alibou, Ancient Witness') put(a, 'Sol Ring').tapped = true; else for (let i = 0; i < 3; i++) G.createTokens(a, { type: 'token', n: 1, creature: false, artifact: true, name: 'Treasure' }, 1, [], x);
+    return { a, d, g, b }; };
+  for (const card of ['Smaug the Magnificent', 'Alibou, Ancient Witness']) {
+    for (const flip of [false, true]) { const { a, d } = setup(flip, card); G.combat(a, []); assert(d.life < 40 - 3, `${card} flip=${flip}: ${d.life}`); }
+    const run = seat => { const { a, d, g } = setup(false, card); if (seat) { D.seat(a); const qs = []; D.resolveSync([g, d], 0, gs => G.combat(gs[0], []), q => { qs.push(q); return 'auto'; }); } else G.combat(a, []); return [a.life, d.life, !!d.dead]; };
+    assert.deepEqual(run(true), run(false), card + ' seated defaults == autopilot');
+  }
+});
 // ---- D: Duel seated, Practice/goldfish, block sheet text
 T('D goldfish / Practice: no defender, nothing fires and nothing throws; whole games play', () => {
   const gf = bare(G.newGame(deck, O, 5)); put(gf, "Ulamog's Crusher"); put(gf, 'Smaug the Magnificent'); G.combat(gf, []); assert(gf.battlefield.every(p => p.attackTo == null));
