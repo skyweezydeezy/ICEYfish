@@ -18,7 +18,7 @@ A work session is archived only after the combined run on its branch is green. O
 Wave 0 and wave A started by MAIN 8 (all from v334); wave B (R8-03) started by INT-R8.
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R8-10 | session_01K5kL4YcivueajmJFV9v9c5 | claude/r8-10-probe | probe accuracy part 3 (tool only, Sonnet low), wave 0 | started 22:59Z |
+| R8-10 | session_01K5kL4YcivueajmJFV9v9c5 | claude/r8-10-probe | probe accuracy part 3 (tool only, Sonnet low), wave 0 | Complete 23:08Z 9391d6d (CI green); merged 23:09Z; slices sent to the 8 wave-A sessions 23:10Z; energy {E} verdict bug sent back 23:10Z |
 | R8-01 | session_01K5kL4YuU1Cnt1dRwD2sTSk | claude/r8-01-battles | battles part 2 | started 22:59Z |
 | R8-02 | session_01K5kL4ZjMpSKmXJ2GTWkBa2 | claude/r8-02-podreach | Pod reach part 2; parent of R8-03; merge FIRST | started 22:59Z |
 | R8-04 | session_01K5kL4WbUiCVM84vK86XgT2 | claude/r8-04-permits4 | permissions part 4 | started 22:59Z |
@@ -32,6 +32,7 @@ Wave 0 and wave A started by MAIN 8 (all from v334); wave B (R8-03) started by I
 ## Merged
 | Branch | Commit | Own tests | Notes |
 |---|---|---|---|
+| claude/r8-10-probe | 9391d6d | r8-10 6, r7-10 | clean; tool + docs/coverage only; also relaxes r7-10 SCENES assertion to a prefix check; fingerprint not affected (no sim.js) |
 
 ## Test status
 Base v334 (72c03d72): every-default-sweep bad 0 (3229 turns, 10854 questions); fingerprint 91ebed6cf9110df8a31245f7ba5d52f2 (= merge-r7 final; v333-v334 changed no line).
@@ -39,3 +40,7 @@ Base v334 (72c03d72): every-default-sweep bad 0 (3229 turns, 10854 questions); f
 Log:
 - 22:57Z started; baseline run 22:57-22:59Z. 22:59Z roster + common rules from MAIN 8 (hot spots: podSplit/podSeat+combat0 R8-01; tryCounter*/priority/removalTargets R8-02 (R8-03 on top); copy fx + phaseLinked R8-06; counters fx + permEtb + enterWithTriggers R8-07; beginTurn0/counterMatches: tell INT-R8 first; planHold/plan untouched). ICONS-FA may go live mid-round.
 - 23:04Z R8-06 heads-up: one line in beginTurn0 (Resonance revert scan also over Oubliette phaseLinked); also castCard staffCopy hook (Kitsa), sagaChapter1, copyToken. Acked; beginTurn0 + castCard to check by hand at merge.
+- 23:08Z R8-10 Complete 9391d6d (CI green). Open lines 5782 -> 5600; NOOP 684 -> 576; WAIT 3141 -> 3071; EXECUTED 2186 -> 2294, EXECUTED(scene) 483 -> 557 (7386 cards, 0 hung). Merged 23:09Z (aed4745).
+- 23:10Z found: oracle-probe.js line 147 promotes NOOP -> EXECUTED only when the Oracle text matches /energy/, but energy lines read "{E}": Hexgold Slith shows energy 0->2 and NOOP. ~15 false NOOPs in the costs and counters slices. Sent back to R8-10 (new report); wave-A slices carry a caution.
+- 23:10Z slices sent to R8-01, 02, 04, 05, 06, 07, 08, 09 (each: its section of PROBE-R8-SLICES.md + the actionable heads in its scope). Stack slice kept for R8-03's brief.
+- Batch 1 (+R8-10) 23:10Z: r8-10, r7-10, fastest-duel (10/10) pass. No sim.js change: sweep/fingerprint not re-run (91ebed6c stands).
