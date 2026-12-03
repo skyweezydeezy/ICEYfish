@@ -274,4 +274,20 @@ modes('Blasphemous Act / Olivia\'s Wrath / Overwhelming Stampede / Pearl+Ruby Me
   fresh(); putOn(g, 'Etherium Sculptor'); G.touch(g); ck(e, 'Etherium Sculptor: artifact spells cost {1} less (Wurmcoil 6 -> 5; Serra Angel unchanged)', G.effectiveCost(g, X.inst(g, 'Wurmcoil Engine')).generic === 5 && G.effectiveCost(g, X.inst(g, 'Serra Angel')).generic === 3, G.effectiveCost(g, X.inst(g, 'Wurmcoil Engine')).generic);
   fresh(); putOn(g, 'Stonybrook Banneret'); G.touch(g); ck(e, 'Stonybrook Banneret: Merfolk and Wizard spells cost {1} less (Mindspring Merfolk {U} stays, Merrow Harbinger {3}{U} -> 2; Serra Angel unchanged)', G.effectiveCost(g, X.inst(g, 'Merrow Harbinger')).generic === 2 && G.effectiveCost(g, X.inst(g, 'Serra Angel')).generic === 3, G.effectiveCost(g, X.inst(g, 'Merrow Harbinger')).generic);
 });
+modes('Sazh\'s Chocobo / Scute Swarm / Roiling Canopy / Tribute to the World Tree / Azusa', e => {
+  const g = e.g; const fresh = () => { g.battlefield = []; g.hand = []; g.graveyard = []; g.landsPlayedThisTurn = 0; };
+  fresh(); const ch = putOn(g, "Sazh's Chocobo"); putIn(e, 'Forest'); ck(e, "Sazh's Chocobo: landfall puts a +1/+1 counter on it", (ch.counters || 0) === 1 && P(g, ch) === '1/2', P(g, ch));
+  fresh(); lands(g, 2, 'Forest'); putOn(g, 'Scute Swarm'); g.landsPlayedThisTurn = 0; putIn(e, 'Forest');
+  ck(e, 'Scute Swarm: landfall with fewer than six lands creates a 1/1 Insect', g.battlefield.filter(p => p.token && /Insect/.test(p.card.name)).length === 1, X.names(g));
+  fresh(); lands(g, 5, 'Forest'); const sw = putOn(g, 'Scute Swarm'); g.landsPlayedThisTurn = 0; putIn(e, 'Forest');
+  ck(e, 'Scute Swarm: landfall with six or more lands creates a token copy of Scute Swarm instead', g.battlefield.filter(p => p.token && /Scute Swarm/.test(p.card.name)).length === 1, X.names(g));
+  fresh(); lands(g, 5, 'Forest'); const cp = putOn(g, 'Memnite'); const rc = putOn(g, 'Roiling Canopy'); rc.tapped = false; g.hand = []; g.landsPlayedThisTurn = 0; const r = putIn(e, 'Forest');
+  ck(e, 'Roiling Canopy: a Forest entering with five other Forests gives target creature you control +3/+3 until end of turn', (cp.eotP || 0) === 3 && (cp.eotT || 0) === 3, 'eot ' + cp.eotP + '/' + cp.eotT);
+  fresh(); lands(g, 3, 'Forest'); const cp2 = putOn(g, 'Memnite'); putOn(g, 'Roiling Canopy'); g.landsPlayedThisTurn = 0; putIn(e, 'Forest'); ck(e, '...with fewer than five other Forests it does nothing', !(cp2.eotP || 0), 'eot ' + cp2.eotP);
+  fresh(); lands(g, 8, 'Forest'); putOn(g, 'Tribute to the World Tree'); const big = X.cast(g, 'Serra Angel', true); const sa = g.battlefield.find(p => p.card.name === 'Serra Angel');
+  ck(e, 'Tribute to the World Tree: a creature with power 4 (Serra Angel) draws a card, no counters', g.hand.length === 1 && !(sa.counters || 0), 'hand ' + g.hand.length + ' counters ' + sa.counters);
+  g.hand = []; X.cast(g, 'Memnite', true); const mm = g.battlefield.find(p => p.card.name === 'Memnite'); ck(e, '...a creature with power under 3 (Memnite) gets two +1/+1 counters instead of a draw', mm && (mm.counters || 0) === 2 && g.hand.length === 0, mm && 'counters ' + mm.counters + ' hand ' + g.hand.length);
+  fresh(); putOn(g, 'Azusa, Lost but Seeking'); g.hand = [X.inst(g, 'Forest'), X.inst(g, 'Forest'), X.inst(g, 'Forest'), X.inst(g, 'Forest')]; let played = 0; for (let k = 0; k < 4; k++) { const had = g.battlefield.filter(p => p.asLand).length; e.play(() => { G.playLand(g); }); if (g.battlefield.filter(p => p.asLand).length > had) played++; }
+  ck(e, 'Azusa: you may play two additional lands each turn (three land drops in a turn, not four)', played === 3, 'played ' + played);
+});
 X.done();
