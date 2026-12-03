@@ -10548,10 +10548,12 @@
         case 'stealAllMv': { let k = 0; for (const o of otherPlayers(g)) for (const q of o.battlefield.filter(x => isCreaturePerm(x) && !x.card.commander && (x.card.a.mv || 0) <= f.mvMax)) if (stealPerm(g, q, ev, false, o)) k++; ev.push({ type: 'note', text: `Gained control of ${k} creature${k === 1 ? '' : 's'} with mana value ${f.mvMax} or less`, source }); break; }          // FAM-4 Subjugate the Hobbits
         case 'giveCreature': {          // FAM-4 Wrong Turn: target opponent gains control of target creature (the autopilot gives away its least useful one)
           if (!g.opp) break;
-          const opts = g.battlefield.filter(q => isCreaturePerm(q) && !q.card.commander && targetable(g, q)); let t = opts.slice().sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0];
-          if (t && g.ask && !g.dry) t = decide(g, { kind: 'target', what: 'give', options: opts, def: t, source }) || t;
+          const opts = [g].concat(otherPlayers(g)).flatMap(x => x.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(x, q)));          // FIX350A: target creature: any player's (the recipient, target opponent, is chosen by onOpp in a pod)
+          let t = opts.filter(q => g.battlefield.includes(q) && !q.card.commander).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0];          // the autopilot gives away its own least useful creature
+          if (opts.length && g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'give', options: opts, def: t, source }); if (pk && opts.includes(pk)) t = pk; }
           if (!t) { ev.push({ type: 'note', text: 'No creature to give', source }); break; }
-          handOverTo(g, t, g.opp); ev.push({ type: 'note', text: `${plName(g, g.opp)} gains control of ${t.card.name}`, source }); break; }
+          const hd = holderOf(g, t) || g; if (hd === g.opp) { ev.push({ type: 'note', text: `${plName(g, g.opp)} already controls ${t.card.name}`, source }); break; }
+          handOverTo(hd, t, g.opp); ev.push({ type: 'note', text: `${plName(g, g.opp)} gains control of ${t.card.name}`, source }); break; }
         case 'giveSelf': if (g.opp && source && g.battlefield.includes(source)) { handOverTo(g, source, g.opp); ev.push({ type: 'note', text: `${plName(g, g.opp)} gains control of ${source.card.name}`, source }); } break;          // FAM-4 Akroan Horse
         case 'mnemonic': { if (!g.opp) break; let k = 0; for (const o of otherPlayers(g)) for (const i of o.graveyard.splice(0)) { i.foreign = true; i.anyMana = true; i.temp = g.turn; i.toYard = true; g.hand.push(i); k++; } ev.push({ type: 'note', text: `${k} card${k === 1 ? '' : 's'} exiled from their graveyards: you may cast spells from among them this turn, with mana of any type`, source }); break; }          // Mnemonic Betrayal
         case 'exileAllOpp': { if (!g.opp) break; let k = 0; for (const o of otherPlayers(g)) { const ts = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased); const n = ts.length; ts.forEach(q => leavePerm(o, q, ev, 'exile')); flushLeaves(o, ev); for (let i = 0; i < n; i++) applyEffects(o, [{ type: 'ramp', bf: 1, hand: 0, tapped: !!(f.ramp && f.ramp.tapped), basicOnly: true }], null, ev, null); k += n; } ev.push({ type: 'note', text: `Exiled each creature they control (${k}); each of them searches for a basic land for each`, source }); break; }          // Winds of Abandon, overloaded (CT49)
@@ -13802,7 +13804,8 @@
           if (!t && !f.any) t = creat.slice().sort((x, y) => threat(holderOf(g, y) || g.opp, g, y) - threat(holderOf(g, x) || g.opp, g, x))[0] || pws[0] || null;          // Bite Down must have a target; Soul's Fire may go to the face
           const opts = creat.concat(pws);
           if (g.ask && !g.dry && (opts.length || f.any)) { const pk = decide(g, { kind: 'target', what: 'bitten', options: opts, def: t, optional: !!f.any, face: !!f.any, fighter: m, source }); t = pk && opts.includes(pk) ? pk : f.any && pk === null ? null : t; }
-          if (!t) { if (f.any) { ev.push({ type: 'note', text: `${m.card.name} deals ${pm} damage to the players`, source }); damageOpp(g, pm, ev, m, false); } else ev.push({ type: 'note', text: `${m.card.name}: no legal target`, source }); break; }
+          if (!t) { if (f.any && isPod(g)) { const o = faceSeat(g, pm, source, { seat: 'pick' }); if (!o) { ev.push({ type: 'note', text: `${m.card.name}: no player can be targeted`, source }); break; } ev.push({ type: 'note', text: `${m.card.name} deals ${pm} damage to ${plName(g, o)}`, source }); g._cv = { d: o, face: true }; atSeat(g, o, () => damageOpp(g, pm, ev, m, false)); }          // FIX350A (POD-TARGET): "any target" is ONE player in a pod
+            else if (f.any) { ev.push({ type: 'note', text: `${m.card.name} deals ${pm} damage to the players`, source }); damageOpp(g, pm, ev, m, false); } else ev.push({ type: 'note', text: `${m.card.name}: no legal target`, source }); break; }
           const d = holderOf(g, t) || g.opp; if (tgtGo(g, source, m, ev) || answered(g, t, 'damage', source, ev) || !g.battlefield.includes(m)) break;
           ev.push({ type: 'note', text: `${m.card.name} deals ${pm} damage to ${t.card.name}`, source });
           if (t.card.a.isPlaneswalker) { t.loyalty = Math.max(0, (t.loyalty || 0) - pm); touch(d); if (t.loyalty <= 0) { leavePerm(d, t, ev); flushLeaves(d, ev); } } else hurtCreature(d, t, pm, g, m, ev);
@@ -13815,7 +13818,8 @@
           let ps = spare > 0 ? own.slice().sort((x, y) => landWorth(g, x) - landWorth(g, y)).slice(0, Math.min(f.max, spare)) : [];
           if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'destroyMany', multi: true, pick: f.max, upTo: true, min: 0, options: pool, def: ps, source }); if (Array.isArray(pk)) ps = pk.filter(q => pool.includes(q)).slice(0, f.max); }
           if (!ps.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}destroys nothing`, source }); break; }
-          for (const q of ps) { const d = holderOf(g, q) || g; if (!d.battlefield.includes(q) || (g.opp && answered(g, q, 'destroy', source, ev))) continue; const nm = q.card.name, before = d.graveyard.length; leavePerm(d, q, ev); flushLeaves(d, ev);
+          for (const q of ps) { const d = holderOf(g, q) || g; if (!d.battlefield.includes(q) || (g.opp && answered(g, q, 'destroy', source, ev))) continue; if (indestructible(d, q)) { ev.push({ type: 'note', text: `${q.card.name} is indestructible`, source }); continue; } if (regenerates(d, q, ev)) continue;          // FIX350A: indestructible / regenerated: not destroyed, so no Elephant
+            const nm = q.card.name, before = d.graveyard.length; leavePerm(d, q, ev); flushLeaves(d, ev);
             if (d.graveyard.length > before || !d.battlefield.includes(q)) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}destroyed ${nm}`, source }); createTokens(d, { type: 'token', n: 1, tapped: false, creature: true, p: 3, t: 3, colors: ['G'], subtypes: ['Elephant'], keywords: [], artifact: false, name: 'Elephant' }, 1, ev, source); } }
           break; }
         case 'destroyTotalMv': {          // FAM-1 Rampaging Yao Guai: "destroy any number of target artifacts and/or enchantments with total mana value X or less"
@@ -13828,12 +13832,12 @@
           break; }
         case 'exileOwnUntil': {          // FAM-1 round 2: "exile (up to one other target creature | any number of non-Angel creatures | all other permanents) you control until ~ leaves the battlefield" (Mardu Siegebreaker, Glorious Protector, Worldgorger Dragon): they come back, enter triggers and all, when ~ leaves
           if (lockRec || !source || !g.battlefield.includes(source)) break;
-          const pool = g.battlefield.filter(q => q !== source && !q.phased && !q.token && q.inst && !q.card.commander && (f.all ? true : isCreaturePerm(q)) && !(f.notType && matchesFilter(q.card, f.notType)));
+          const pool = g.battlefield.filter(q => q !== source && !q.phased && (q.token || q.inst) && !q.card.commander && (f.all ? true : isCreaturePerm(q)) && !(f.notType && matchesFilter(q.card, f.notType)));          // FIX350A: tokens too (exiled, a token ceases to exist and never comes back)
           if (!pool.length) break;
           const etbV = q => fxValue(g, [].concat(...q.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => t.fx)));
-          let ps = f.all ? pool.slice() : pool.filter(q => etbV(q) >= 1).sort((x, y) => etbV(y) - etbV(x)).slice(0, f.max);          // the autopilot only exiles what has an enters trigger worth getting again
+          let ps = f.all ? pool.slice() : pool.filter(q => !q.token && etbV(q) >= 1).sort((x, y) => etbV(y) - etbV(x)).slice(0, f.max);          // the autopilot only exiles what has an enters trigger worth getting again
           if (g.ask && !g.dry && !f.all) { const pk = decide(g, { kind: 'target', what: 'exileOwn', multi: true, pick: Math.min(f.max, pool.length), upTo: true, min: 0, options: pool, def: ps, source }); if (Array.isArray(pk)) ps = pk.filter(q => pool.includes(q)).slice(0, f.max); }
-          for (const q of ps) { const i = q.inst; leavePerm(g, q, ev, 'exile'); flushLeaves(g, ev); if (g.exile.includes(i)) { i.heldBy = source.iid; i.homeZone = 'bf'; i.homeOwn = true; } }
+          for (const q of ps) { const i = q.token ? null : q.inst; leavePerm(g, q, ev, 'exile'); flushLeaves(g, ev); if (i && g.exile.includes(i)) { i.heldBy = source.iid; i.homeZone = 'bf'; i.homeOwn = true; } }
           ev.push({ type: 'note', text: ps.length ? `${source.card.name}: exiled ${ps.map(q => q.card.name).join(', ')} until it leaves the battlefield` : `${source.card.name}: exiled nothing`, source }); break; }
         case 'eowyn': {          // FAM-1 Éowyn, Fearless Knight: exile target creature an opponent controls with greater power; your legendary creatures gain protection from its colors until end of turn
           if (lockRec || !g.opp || !source) break;
