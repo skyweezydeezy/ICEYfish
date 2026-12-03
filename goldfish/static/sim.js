@@ -8067,7 +8067,7 @@
   const ONCE = new WeakMap();
   const onceEachTurn = t => { let r = ONCE.get(t); if (r === undefined) ONCE.set(t, r = /(?:triggers|do this) only once each turn|attacks for the first time each turn/i.test(t.text || '')); return r; };
   function fire(g, trig, source, ev, subject, amount) {
-    if (source && source.baseTimed) return;          // lost all abilities (Will Kenrith)
+    if (source && (source.baseTimed || source.larcBy)) return;          // lost all abilities (Will Kenrith; a permanent Kitesail Larcenist made a Treasure has no other abilities)
     if (source && onceEachTurn(trig)) { const k = turnSeq(g) + ':' + g.turn, used = source.onceUsed || []; if (used.some(u => u.t === trig && u.k === k)) return; source.onceUsed = used.filter(u => u.t !== trig).concat([{ t: trig, k }]); }          // a new list each time: a rehearsal's copy of the permanent must not use up the real one's turn
     const h = isReplacement(trig) ? null : actingHost(g);
     if (h) { (h.trigQ || (h.trigQ = [])).push({ g, trig, source, subject, amount, x: g.xValue, last: g.lastCast, much: g.thatMuch, sc: g.spellsCast }); return; }
