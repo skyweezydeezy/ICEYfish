@@ -163,6 +163,6 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   goldfish('The Mindskinner', ['The Mindskinner']);
   // coverage lines: every line of the taught cards reads ok / neutral (Comeuppance: partial, the planeswalker half)
   for (const n of ['Selfless Squire', 'Obscuring Haze', 'Deflecting Palm', 'Mutational Advantage', 'Phyrexian Vindicator', 'Guardian Naga // Banishing Coils', 'The Mindskinner']) check(n + ': coverage: every line read (ok / neutral)', cov(n, ['ok', 'neutral']), JSON.stringify((by(n).a.coverage || []).map(x => x.status)));
-  check('Comeuppance: coverage says Partial (the planeswalker half is not applied)', cov('Comeuppance', ['partial']), JSON.stringify((by('Comeuppance').a.coverage || []).map(x => x.status)));
+  check('Comeuppance: coverage reads ok (R6-06 applied the planeswalker half: tests/engine/r6-06.test.js)', cov('Comeuppance', ['ok']), JSON.stringify((by('Comeuppance').a.coverage || []).map(x => x.status)));
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

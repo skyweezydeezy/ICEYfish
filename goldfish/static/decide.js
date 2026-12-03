@@ -143,6 +143,7 @@
     dawnTheirs: ['choose the creature card that returns for them', 'Choose a creature card in an opponent\'s graveyard: it returns to the battlefield under its owner\'s control (if you return both cards).'],
     dawnMine: ['choose the creature card that returns for the other player', 'Choose a creature card in the other player\'s graveyard: it returns to the battlefield under its owner\'s control (if they return both cards).'],
     shield: ['choose the legendary creature to protect', 'Choose the legendary creature: the next 2 damage that would be dealt to it this turn is prevented.'],
+    r606Sok: ['choose the creature that gets Sokratic Dialogue', 'Choose the creature: if it would deal combat damage to a player this turn, that damage is prevented, and its controller and that player each draw half that many cards (rounded down).'],
     hostileAura: ['choose the permanent to enchant', 'Choose the permanent this Aura is attached to (a legal one an opponent controls): it is changed as the Aura says for as long as the Aura stays.'],
     channel: ['channel: choose the attacking creature', 'Choose the attacking creature that takes 4 damage (damage is marked: a bigger creature survives it).'],
     redirect: ['choose the new target', 'Choose the new target for the spell or ability (a legal target on the other side of the table).'],
