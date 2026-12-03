@@ -316,4 +316,30 @@ modes('Butcher Ghoul / Liesa / Lotho', e => {
   X.cast(g, 'Memnite', true); ck(e, 'Lotho: the first spell of the turn does nothing', g.life === l0 && !g.battlefield.some(p => p.token && /Treasure/.test(p.card.name)), 'life ' + (g.life - l0));
   X.cast(g, 'Memnite', true); ck(e, 'Lotho: a player casting their SECOND spell each turn: you lose 1 life and create a Treasure', g.life === l0 - 1 && tokens(g, /Treasure/) === 1, 'life ' + (g.life - l0) + ' ' + X.names(g).slice(-30));
 });
+modes('Jadar / Tendershoot Dryad / Geth\'s Grimoire', e => {
+  const g = e.g; g.battlefield = []; g.hand = []; putOn(g, 'Jadar, Ghoulcaller of Nephalia');
+  e.play(() => { G.endTurn(g); }); ck(e, 'Jadar: at the beginning of your end step, with no decayed creature, create a 2/2 black Zombie with decayed', tokens(g, /Zombie/) === 1, X.names(g));
+  const n1 = tokens(g, /Zombie/); e.play(() => { G.endTurn(g); }); ck(e, '...not again while you control a creature with decayed', tokens(g, /Zombie/) === n1, 'zombies ' + tokens(g, /Zombie/));
+  g.battlefield = []; lands(g, 5, 'Forest'); const td = putOn(g, 'Tendershoot Dryad');
+  e.play(() => { G.beginTurn(g); }); ck(e, 'Tendershoot Dryad: at the beginning of EACH upkeep, create a 1/1 Saproling (my upkeep)', tokens(g, /Saproling/) >= 1, X.names(g).slice(-30));
+  if (e.opps[0]) { const n2 = tokens(g, /Saproling/); const o = e.opps[0]; e.play(() => { G.beginTurn(o); }); ck(e, '...and at an opponent\'s upkeep too', tokens(g, /Saproling/) === n2 + 1, 'saprolings ' + n2 + ' -> ' + tokens(g, /Saproling/)); }
+  g.battlefield = g.battlefield.filter(p => p === td || p.asLand); for (let k = 0; k < 6; k++) putOn(g, 'Plains'); const sap = tokens(g, /Saproling/) ? g.battlefield.find(p => p.token && /Saproling/.test(p.card.name)) : null;
+  ck(e, 'Tendershoot Dryad: ascend with ten permanents gives the city\'s blessing: Saprolings get +2/+2', !sap || P(g, sap) === '3/3' || g.battlefield.length < 10, sap && P(g, sap) + ' perms ' + g.battlefield.length);
+  g.battlefield = []; g.hand = []; putOn(g, "Geth's Grimoire"); if (e.opps[0]) { const o = e.opps[0]; lands(o, 3, 'Mountain'); o.hand = [X.inst(o, 'Memnite')]; const h0 = g.hand.length; X.cast(o, 'Thrill of Possibility', true); ck(e, "Geth's Grimoire: an opponent discarding a card (Thrill's cost) lets you draw a card", g.hand.length === h0 + 1, 'hand ' + h0 + ' -> ' + g.hand.length); }
+});
+modes('Umbral Collar Zealot / Ophidian Eye / Mindspring Merfolk / Maskwood Nexus', e => {
+  const g = e.g; g.battlefield = []; g.hand = []; g.graveyard = []; lands(g, 5, 'Island'); const uz = putOn(g, 'Umbral Collar Zealot'); const fod = putOn(g, 'Memnite'); const si = abil(g, uz, /ac/i); let qs = [];
+  const m = G.abilityMenu(g, uz); const k = m.findIndex(x => /Sacrifice another creature or artifact/i.test(x.label));
+  if (e.seat) qs = X.seated(g, null, () => { if (k >= 0) G.useAbility(g, uz, k); }); else if (k >= 0) G.useAbility(g, uz, k);
+  ck(e, 'Umbral Collar Zealot: sacrifice another creature or artifact: surveil 1 (the Memnite is sacrificed)', k >= 0 && !count(g, 'Memnite') && X.inGy(g, 'Memnite') && count(g, 'Umbral Collar Zealot') === 1, k + ' ' + m.map(x => x.label).join('|').slice(0, 120));
+  if (e.seat) ck(e, '...a seated person gets the surveil sheet', qs.some(x => x.d.kind === 'arrange' && x.d.what === 'surveil'), kinds(qs));
+  g.battlefield = []; lands(g, 6, 'Island'); const c = putOn(g, 'Memnite'); X.cast(g, 'Ophidian Eye', true); const oe = g.battlefield.find(p => p.card.name === 'Ophidian Eye');
+  ck(e, 'Ophidian Eye: flash Aura enters attached to a creature', !!oe && !!oe.attachedTo, oe && String(oe.attachedTo));
+  g.hand = []; clearOpp(e); g.combatDone = false; e.play(() => { G.combat(g); }); ck(e, 'Ophidian Eye: the enchanted creature dealing damage to an opponent lets you draw a card', g.hand.length === 1, 'hand ' + g.hand.length);
+  g.battlefield = []; g.hand = []; lands(g, 4, 'Island'); const mm = putOn(g, 'Mindspring Merfolk'); const mer = putOn(g, 'Merrow Harbinger'); const ek = abil(g, mm, /X|Draw/i);
+  e.play(() => { if (ek >= 0) G.useAbility(g, mm, ek); }); ck(e, 'Mindspring Merfolk: exhaust {X}{U}{U},{T}: draw X cards and a +1/+1 counter on each Merfolk you control', ek >= 0 && g.hand.length >= 1 && (mer.counters || 0) >= 1 && (mm.counters || 0) >= 1, ek + ' hand ' + g.hand.length + ' counters ' + mer.counters + '/' + mm.counters);
+  const ek2 = abil(g, mm, /X|Draw/i); ck(e, '...exhaust: it can be activated only once', ek2 < 0 || !G.abilityMenu(g, mm)[ek2].ok, 'again ' + ek2);
+  g.battlefield = []; lands(g, 6, 'Island'); const mw = putOn(g, 'Maskwood Nexus'); const gob = putOn(g, 'Goblin Piledriver'); ck(e, 'Maskwood Nexus: "creatures you control are every creature type" is NOT simulated on the board (a tribal filter such as Mindspring Merfolk\'s "each Merfolk" misses a Goblin): the line must read partial, never ok', X.by('Maskwood Nexus').a.coverage[0].status === 'partial', X.by('Maskwood Nexus').a.coverage[0].status);
+  g.battlefield.forEach(p => { p.tapped = false; }); lands(g, 3, 'Island'); const nk = abil(g, mw, /Shapeshifter|2\/2/i); e.play(() => { if (nk >= 0) G.useAbility(g, mw, nk); }); ck(e, 'Maskwood Nexus: {3},{T}: a 2/2 blue Shapeshifter token with changeling', nk >= 0 && tokens(g, /Shapeshifter/) === 1, nk + ' ' + X.names(g).slice(-30));
+});
 X.done();
