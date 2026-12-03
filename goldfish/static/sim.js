@@ -1277,6 +1277,8 @@
       if (/^when ~ enters, if it's on the battlefield, it (?:loses "enchant creature card in a graveyard" and gains|becomes an aura with) "enchant creature put onto the battlefield with ~\."[\s\S]*that creature's controller sacrifices it\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'reanimAura', from: 'any', necro: /becomes an aura/i.test(line) }], text: raw }); a.reanimAura = true; a.reanimLeaves = true; rec.status = 'ok'; continue; }          // Animate Dead, Necromancy: the creature card is the target (one graveyard card, locked as the trigger goes on the stack), the Aura leaving makes its controller sacrifice the creature
       if (/^you may cast ~ as though it had flash\. if you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step\.?$/i.test(line)) { a.flashSelf = true; rec.status = 'ok'; continue; }          // Necromancy (instantSpeedFor; inst.lateCast; reanimAura sets sacEnd)
       // ---- H-001 (Shadowspear, Dauthi Voidwalker, Borne Upon a Wind, Life from the Loam)
+      if (/^when ~ enters, counter target spell\.?$/i.test(line)) { a.counter = { filter: '', unless: 0, perSpell: false, etbCreature: true }; a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'counterPendingSpell' }], text: raw }); rec.status = 'ok'; continue; }          // CT61 (Mystic Snake): a flash creature held for a response; its enter trigger counters the spell (a real counter: an uncounterable spell is not a target it can counter)
+      if (/^when ~ enters, counter target spell with mana value x or less, where x is the number of faeries you control\.?$/i.test(line)) { a.counter = { filter: '', unless: 0, perSpell: false, etbCreature: true, faerieX: true }; a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'counterPendingSpell', faerieX: true }], text: raw }); rec.status = 'ok'; continue; }          // CT61 (Spellstutter Sprite): X counts the Faeries on resolution, the Sprite included
       if (/^when ~ enters, exile target spell\. it becomes plotted\.?$/i.test(line)) { a.counter = { filter: '', unless: 0, perSpell: false, etbCreature: true, plot: true }; a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'exileSpellPlot' }], text: raw }); rec.status = 'ok'; continue; }          // Aven Interrupter (WK-AC): a flash creature held for a response; its enter trigger exiles the spell, plotted for its owner
       if (/^you may cast spells this turn as though they had flash\.?$/i.test(line)) { a.spellFx.push({ type: 'flashThisTurn' }); rec.status = 'ok'; continue; }          // Borne Upon a Wind (instantSpeedFor: every spell at instant speed until the turn ends)
       if (/^if a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it\.?$/i.test(line)) { a.voidwalker = true; rec.status = 'ok'; continue; }
@@ -1975,7 +1977,6 @@
         // ---- T-100 stack cards, group B (Card teaching 10): Boromir, Warden of the Tower; Disrupting Shoal; Orim's Chant (they answer a spell in the response window)
         { const MIRS2 = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; };
           if (/^whenever an opponent casts a spell, if no mana was spent to cast it, counter that spell\.?$/i.test(line)) { a.boromir = true; MIRS2(); continue; }          // Boromir, Warden of the Tower (boromirCounter in tryCounter)
-          if (a.isCreature && /^when ~ enters, counter target spell with mana value x or less, where x is the number of faeries you control\.?$/i.test(line)) { a.counter = { filter: '', unless: 0, creature: true, faerieMv: true }; MIRS2(); continue; }          // Spellstutter Sprite: a flash creature held for a response; X counts itself
           if (a.isCreature && /^when you cast (?:this spell|~), counter target spell an opponent controls unless they pay \{(\d+)\}\.?$/i.test(line)) { a.counter = { filter: '', unless: +line.match(/\{(\d+)\}/)[1], creature: true }; MIRS2(); continue; }          // Hope-Ender Coatl: the creature spell still resolves
           if (/^counter target spell if its mana value is x\.?$/i.test(line)) { a.counter = { filter: '', unless: 0, mvX: true }; MIRS2(); continue; }          // Disrupting Shoal: X is chosen as it is cast: the spell's mana value
           if (/^you may exile a blue card with mana value x from your hand rather than pay this spell's mana cost\.?$/i.test(line) || /^you may exile a blue card with mana value x from your hand rather than pay ~'s mana cost\.?$/i.test(line)) { a.shoalPitch = true; MIRS2(); continue; }          // Disrupting Shoal
@@ -7119,6 +7120,7 @@
   // keeps other kinds in p.other (indestructible, shield...), loyalty in p.loyalty, and fires "whenever you put +1/+1 counters on a creature".
   // WK-TW: the X of a pump: counted from its "where X is ..." clause, else the X the spell was cast with (Tyvar's Stand {X}{G})
   function pumpX(g, f, source) { return f.count ? countFor(g, f.count, source) : (g.xValue === 0 ? 0 : g.xValue || 1); }
+  const faerieCount = g => g.battlefield.filter(p => isCreaturePerm(p) && (hasSubtype(p.card, ['faerie']) || hasKw(g, p, 'changeling'))).length;          // CT61: Spellstutter Sprite's X
   function hasSubtype(card, types) {
     if (!types || !types.length) return true;
     const tl = (card.type_line || '').toLowerCase();
@@ -9707,6 +9709,7 @@
           }
           break;
         }
+        case 'counterPendingSpell': { const ps = g.pendingSpell; if (ps && ps.inst && !ps.gone && !uncounterable(ps.caster || g, ps.inst) && (!f.faerieX || (ps.inst.card.a.mv || 0) <= faerieCount(g))) { ps.exiled = true; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}counters ${ps.inst.card.name}`, source }); } break; }          // CT61: Mystic Snake / Spellstutter Sprite: the enters trigger counters the spell under it (ps.exiled = the trigger did its job; tryCounter0 puts the spell in the graveyard)
         case 'exileSpellPlot': { const ps = g.pendingSpell; if (ps && ps.inst && !ps.gone) { ps.exiled = true; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiles ${ps.inst.card.name}`, source }); } break; }          // review 325 (Aven Interrupter): "when ~ enters, exile target spell": a real enters trigger (Torpor Orb stops it), and exiling is not countering, so an uncounterable spell is exiled too; the stack (counterAnswer) reads ps.exiled
         case 'yardBackBf': {          // WK-OS Samwise the Stouthearted: a permanent card that was put into your graveyard from the battlefield this turn returns to your hand
           const ts = turnSeq(g), opts = g.graveyard.filter(i => i.bfYardAny === ts);          // review 325: any permanent card, a land too (a sacrificed fetch land)
@@ -22589,7 +22592,6 @@ g.actSeq = (g.actSeq || 0) + 1;
   function narsetOn(g) { return othersHave(g, 'narset'); }
   function normEtbOn(g) { return !g.dry && othersHave(g, 'normEtb'); }
   function torporOn(g) { const ps = isPod(g) ? [g].concat(otherPlayers(g)) : [g].concat(g.opp ? [g.opp] : []); return ps.some(o => o.torporSeen) && ps.some(o => tableHas(o, 'statics.torpor') && o.battlefield.some(q => q.card.a.statics.torpor)); }          // Torpor Orb on any board of the table (FIX-350B: a pod looked at g and g.opp only)
-  function etbTrigsOff(g, perm) { return normEtbOn(g) || (isCreaturePerm(perm) && torporOn(g)); }          // FIX-350B: perm's own enters triggers do not happen (the test enterWithTriggers uses)
   // Powerbalance (CT52): an opponent cast `inst`; its controller h may reveal the top card of their library and, when the mana values match, cast it free (a land cannot be cast)
   function powerbalance(h, q, inst, ev) {
     if (h.dry || !h.library.length || (h.cascadeDepth || 0) > 4) return;
@@ -23089,7 +23091,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!d) return false;
     if (!g.dry && (g.dead || matchOver(g))) return false;          // the caster died paying for the spell (a pain land at 1 life): the game is decided, nobody answers it (the person's loop below already stopped; the autopilot kept going)
     const unc = uncounterable(g, inst), asked = !!d.ask && !g.dry && !d.dead;          // a person is asked about every spell, one that cannot be countered too
-    const avenOnly = unc && d.hand.some(c => c.card.a.counter && c.card.a.counter.etbCreature);          // review 325: Aven Interrupter exiles, it does not counter: an uncounterable spell is still a target
+    const avenOnly = unc && d.hand.some(c => c.card.a.counter && c.card.a.counter.etbCreature && c.card.a.counter.plot);          // review 325: Aven Interrupter exiles, it does not counter: an uncounterable spell is still a target
     if (unc && !avenOnly && !asked) return false;
     if (unc && !avenOnly) { personAnswer(g, d, inst, ev, [], null); return false; }
     if (!g.dry && !inst.noCounter && !by) {          // Mistrise Village: {U}, {T} before a spell worth protecting, while the other player holds cards
@@ -23109,8 +23111,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       const k = c.card.a.counter;
       const cleaveOk = !!(k && c.card.a.cleave && canPay(c.card.a.cleave, units));          // Wash Away, cleaved
       if (!k || (!counterMatches(k.filter, inst.card) && !cleaveOk)) continue;
-      if (unc && !k.etbCreature) continue;          // an uncounterable spell: only the exile (Aven Interrupter) works on it
-      if (k.faerieMv && (a.mv || 0) > 1 + d.battlefield.filter(q => isCreaturePerm(q) && /\bFaerie\b/.test(q.card.type_line || '')).length) continue;          // Spellstutter Sprite: mana value X or less, X = the Faeries you control (itself too)
+      if (unc && !(k.etbCreature && k.plot)) continue;          // an uncounterable spell: only the exile (Aven Interrupter) works on it; Mystic Snake counters, so it does not (CT61)
+      if (k.faerieX && (a.mv || 0) > 1 + faerieCount(d)) continue;          // CT61: Spellstutter Sprite: X = the Faeries it will see on resolution (itself included)
       if (castBlocked(d, c)) continue;          // Grand Abolisher, Silence: no counterspell
       if (g.veilSeq === turnSeq(g) && (c.card.colors || []).some(x => x === 'U' || x === 'B')) continue;          // Autumn's Veil: not by a blue or black spell
       const ca = c.card.a, cost = effectiveCost(d, c);
@@ -23169,7 +23171,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       d.hand.splice(d.hand.indexOf(c), 1);
       let etbMissed = false;
       if (k.etbCreature && !g.dry) { const ps = g.pendingSpell; if (ps) ps.exiled = false; enterWithTriggers(d, c, {}, ev); etbMissed = !!ps && !ps.exiled; }          // the enters trigger exiles the spell (exileSpellPlot); Torpor Orb stops it
-      else if (k.creature && !g.dry) { const np = enterWithTriggers(d, c, {}, ev); if (k.faerieMv && np && etbTrigsOff(d, np)) etbMissed = true; }          // Spellstutter Sprite, Hope-Ender Coatl: the creature resolves and stays. FIX-350B: the Sprite's counter is an enters trigger (Torpor Orb, Elesh Norn stop it); Coatl's is a cast trigger and is not stopped
+      else if (k.creature && !g.dry) enterWithTriggers(d, c, {}, ev);          // Hope-Ender Coatl: the creature resolves and stays; its counter is a CAST trigger, so Torpor Orb does not stop it. INT-C: Spellstutter Sprite (FIX-350B's Torpor gate) is now the etbCreature path above: its enters trigger counters (counterPendingSpell), and a suppressed trigger (Torpor Orb, Elesh Norn on any seat: torporOn) leaves ps.exiled false
       else d.graveyard.push(c);          // Aven Interrupter: the creature spell resolves and enters; its enter trigger is the counter
       d.spellsCast = (d.spellsCast || 0) + 1;
       if (d.castTurn[c.card.uid] == null) d.castTurn[c.card.uid] = d.turn;                                  // a counterspell cast on the other player's turn counts as cast
@@ -23179,9 +23181,9 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (payUnless(g, unless, { card: c.card }, `${inst.card.name} is countered`, `${c.card.name} counters ${inst.card.name} unless you pay.`, d)) { ev.push({ type: 'note', text: `${inst.card.name}'s controller pays ${unless} for ${c.card.name}: it resolves` }); return false; }
         ev.push({ type: 'note', text: `${c.card.name} counters ${inst.card.name}`, source: null });
       } else {
-      ev.push({ type: 'note', text: `${c.card.name} ${k.etbCreature ? 'exiles' : 'counters'} ${inst.card.name}${how === 'free' ? ' (free)' : ''}`, source: null });
+      ev.push({ type: 'note', text: `${c.card.name} ${k.plot ? 'exiles' : 'counters'} ${inst.card.name}${how === 'free' ? ' (free)' : ''}`, source: null });
       fireCastTriggers(d, c, ev); }
-      if (OLOG && !g.dry) { const cl = String(c.card.oracle_text || '').split('\n').map(l => l.replace(/^•\s*/, '').trim()).find(l => /^(counter |gain control of target|end the turn|exile any number of target spells|when .+ enters, exile target spell)/i.test(l)); if (cl) olDone(d, ev, cl, ca.commandeer ? `${inst.card.name} will resolve for its new controller` : ca.timeStop ? `${inst.card.name} is exiled and the turn ends` : `${inst.card.name} is ${k.remand ? 'countered and returned to its owner\'s hand' : 'countered'}`, c); }          // ENG-RESP1
+      if (OLOG && !g.dry) { const cl = String(c.card.oracle_text || '').split('\n').map(l => l.replace(/^•\s*/, '').trim()).find(l => /^(counter |gain control of target|end the turn|exile any number of target spells|when .+ enters, (exile|counter) target spell)/i.test(l)); if (cl) olDone(d, ev, cl, ca.commandeer ? `${inst.card.name} will resolve for its new controller` : ca.timeStop ? `${inst.card.name} is exiled and the turn ends` : `${inst.card.name} is ${k.remand ? 'countered and returned to its owner\'s hand' : 'countered'}`, c); }          // ENG-RESP1
       if (extraDraw > 0) draw(d, extraDraw, ev);          // Mystic Confluence's other modes
       if (k.remand && !inst.card.commander) { g.hand.push(inst); draw(d, 1, ev); }
       else if (k.plot && !inst.card.commander && !g.dry) { g.exile.push(inst); inst.plottedTurn = g.turn; ev.push({ type: 'note', text: `${inst.card.name} is exiled and becomes plotted: its owner may cast it for free as a sorcery on a later turn`, source: null }); }          // Aven Interrupter
