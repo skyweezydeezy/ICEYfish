@@ -757,6 +757,32 @@
     note(mode, gm, g, ''); say(mode, g, ev.filter(e => e.text && /is cycled|Transmute:/.test(e.text)).map(e => e.text).join('; '), gm.step);
     humanDone(mode, ev, null, g);
   });
+  // R5-02: the Adventure half of a card in your hand (Brazen Borrower // Petty Theft); the card then waits on an adventure in exile and is cast from there like any other card you may play
+  const castAdv = (mode, seat, iid) => mine(mode, seat, async (gm, g) => {
+    if (!mainOf(gm, g.pid)) return;
+    const find = gs => gs[g.pid].hand.find(i => i.iid === iid), inst = find(gm.games); if (!inst || !inst.card.a.advHalf) return;
+    const why = G.advWhy(g, inst); if (why) return nope(mode, gm, g, `${inst.card.a.advHalf.name}: ${why}.`);
+    const ev = await act(mode, gs => G.castAdventure(gs[g.pid], find(gs)));
+    if (ev === D.CANCEL) return note(mode, gm, g, '');
+    if (!ev) return note(mode, gm, g, `${inst.card.a.advHalf.name} was not cast.`);
+    note(mode, gm, g, ''); humanDone(mode, ev, null, g);
+  });
+  // R5-02: a card in your graveyard something lets you play (Serra Paragon, Kagha, Crucible of Worlds: a land; Lurrus, Zul Ashur, Past in Flames: a spell)
+  const playYard = (mode, seat, iid) => mine(mode, seat, async (gm, g) => {
+    if (!mainOf(gm, g.pid)) return;
+    const find = gs => gs[g.pid].graveyard.find(i => i.iid === iid), inst = find(gm.games); if (!inst) return;
+    if (inst.card.a.isLand) {
+      if (!G.permitMatch(g, inst, 'land') || g.landsPlayedThisTurn >= G.landsAllowed(g)) return nope(mode, gm, g, `You cannot play ${inst.card.name} from your graveyard now.`);
+      const ev = await act(mode, gs => G.playYardLand(gs[g.pid], find(gs)));
+      if (!ev) return note(mode, gm, g, `${inst.card.name} was not played.`);
+      note(mode, gm, g, ''); return humanDone(mode, ev, null, g);
+    }
+    if (!G.yardCastable(g, inst)) return nope(mode, gm, g, `${inst.card.name} cannot be cast from your graveyard now.`);
+    const ev = await act(mode, gs => G.castCard(gs[g.pid], find(gs)));
+    if (ev === D.CANCEL) return note(mode, gm, g, '');
+    if (!ev) return note(mode, gm, g, `${inst.card.name} was not cast.`);
+    note(mode, gm, g, ''); humanDone(mode, ev, null, g);
+  });
   const useAbilities = (mode, seat) => mine(mode, seat, async (gm, g) => {
     const resp = respOf(gm, g.pid); if (!mainOf(gm, g.pid) && !resp) return;
     const ev = await act(mode, gs => { const x = gs[g.pid], out = []; if (resp) return D.instantAbilities(x); x.skipLoyalty = true; try { for (let k = 0; k < 12; k++) { const e = G.useAbilities(x); if (!e.length) break; out.push(...e); } } finally { x.skipLoyalty = false; } return out; });          // loyalty abilities are yours to choose: click the planeswalker
@@ -888,7 +914,7 @@
   // on another device it is sent to them, and each device makes the moves of both seats in turn, each only when that seat has priority
   // (its main phase, its window at the end of the other's turn, its opening hand). A move the rules do not allow does nothing, on both.
   const pass = (mode, seat, noStop) => { const gm = V[mode].game; if (!respOf(gm, seat)) return; if (noStop) { if (gm.remote == null) gm.noStop = true; else gm.noStops.add(seat); } gm.respond.done(); };
-  const ACTIONS = { play: playCard, playTop: playTopCard, loyalty: openLoyalty, veil: useVeil, cycle: cycleCard, abilities: useAbilities, ability: useAbility, beginAttack, attack, end: endHumanTurn, pass,
+  const ACTIONS = { play: playCard, playTop: playTopCard, loyalty: openLoyalty, veil: useVeil, cycle: cycleCard, adventure: castAdv, playYard, abilities: useAbilities, ability: useAbility, beginAttack, attack, end: endHumanTurn, pass,
     mull: MULL.mull, keep: MULL.keep, mullAuto: MULL.mullAuto };
   const RESPOND = new Set(['play', 'playTop', 'loyalty', 'cycle', 'abilities', 'ability', 'pass']);
   function ready(gm, seat, name) {
@@ -1245,6 +1271,7 @@
       const tc = a.typecycle, tm = a.transmute, units = (mine || quick) ? G.allUnits(g) : null;
       if (tc && (mine || quick) && G.canPay(tc.cost, units)) { const b = h('button', 'ghost vs-asland vs-cycle', esc((tc.basic ? 'Basic land' : tc.type === 'land' ? 'Land' : tc.type[0].toUpperCase() + tc.type.slice(1)) + 'cycle')); b.dataset.iid = i.iid; b.title = `Discard ${i.card.name} and search for ${tc.basic ? 'a basic land' : tc.type === 'land' ? 'a land' : 'a ' + tc.type[0].toUpperCase() + tc.type.slice(1)} card`; slot.appendChild(b); }
       else if (tm && mine && G.canPay(tm.cost, units)) { const b = h('button', 'ghost vs-asland vs-transmute', 'Transmute'); b.dataset.iid = i.iid; b.title = `Discard ${i.card.name} and search for a card with mana value ${a.mv || 0}`; slot.appendChild(b); }
+      if (mine && a.advHalf && i.temp == null && !mull) { const why = G.advWhy(g, i), b = h('button', 'ghost vs-asland vs-adv', esc(a.advHalf.name) + ' (adventure)'); b.dataset.iid = i.iid; b.title = `Cast ${a.advHalf.name} (${a.advHalf.mana_cost}): ${i.card.name} waits in exile and may be cast from there later`; if (!why) slot.appendChild(b); }          // R5-02
       box.appendChild(slot);
     });
     if (!g.hand.length) box.appendChild(h('i', '', 'No cards in hand.'));
@@ -1327,6 +1354,13 @@
       const g = gm.games[gm.human], tp = G.topPlay(g); if (!tp || String(tp.inst.iid) !== String(iid)) return null;
       return tp.options.map(o => { const why = topTiming(gm, g, tp, o) || (o.ok ? null : o.why); return [o.label + (o.source ? ` (${o.source})` : ''), () => input(mode, 'playTop', o.via), why ? '' : 'primary', false, why]; });
     }
+    if (iid != null && el.dataset.zone === 'graveyard' && el.closest('.vs-seat.me')) {          // R5-02: a card in your graveyard that something lets you play
+      const g = gm.games[gm.human], inst = g.graveyard.find(i => String(i.iid) === String(iid)); if (!inst) return null;
+      const timing = !myMain(gm) ? 'Only in your main phase' : null;
+      if (inst.card.a.isLand && G.permitMatch(g, inst, 'land')) return [['▶ Play land from your graveyard', () => input(mode, 'playYard', +iid), timing || g.landsPlayedThisTurn >= G.landsAllowed(g) ? '' : 'primary', false, timing || (g.landsPlayedThisTurn < G.landsAllowed(g) ? null : 'You have already played a land this turn')]];
+      if (!inst.card.a.isLand && G.yardCastable(g, inst)) return [['▶ Cast from your graveyard', () => input(mode, 'playYard', +iid), timing ? '' : 'primary', false, timing || (G.canPay(G.effectiveCost(g, inst), G.allUnits(g)) ? null : 'Not enough mana')]];
+      return null;
+    }
     if (iid == null || !el.closest('.vs-hand, .vs-seat.me')) return null;
     const out = [];
     if (el.closest('.vs-hand') && G.handBan(gm.games[gm.human]) && gm.phase !== 'mull') return [[card.a && card.a.isLand ? '▶ Play land' : '▶ Cast', () => {}, '', false, `${G.handBan(gm.games[gm.human])}: you can't play cards from your hand`]];          // T-135
@@ -1394,7 +1428,13 @@
       const pile = t.closest('.vs-pile.grave, .vs-pile.exile');
       if (pile) {
         const g = gm.games[+pile.dataset.pid], list = ((pile.classList.contains('grave') ? g.graveyard : g.exile) || []).map(i => i.card).reverse();
-        if (list.length) { e.stopPropagation(); A.viewCard(list[0], list); }
+        if (list.length) {
+          e.stopPropagation();
+          let els; if (pile.classList.contains('grave') && +pile.dataset.pid === gm.human && !gm.over) {          // R5-02: your own graveyard: each card carries its zone and id so the viewer can offer "Play land from your graveyard" / "Cast from your graveyard"
+            const own = (g.graveyard || []).slice().reverse(); els = own.map(i => { const x = document.createElement('span'); x.hidden = true; x.dataset.iid = i.iid; x.dataset.zone = 'graveyard'; pile.appendChild(x); return x; });
+          }
+          A.viewCard(list[0], list, els);
+        }
         return;
       }
       { const ct = !bypassSel && !t.closest('button, #lightbox, .vs-pile') && t.closest('.mtg[data-iid]');          // T-134: a tap or click on any card opens it in the viewer; its actions are buttons there
@@ -1443,6 +1483,7 @@
         if (hit('vs-pass')) return input(mode, 'pass', false);
         if (hit('vs-nostop')) return input(mode, 'pass', true);
         if (hit('vs-abil')) return input(mode, 'abilities');
+        if (hit('vs-adv')) { e.stopPropagation(); return input(mode, 'adventure', +hit('vs-adv').dataset.iid); }          // R5-02
         if (hit('vs-cycle')) { e.stopPropagation(); return input(mode, 'cycle', +hit('vs-cycle').dataset.iid, 'cycle'); }
         const ac = t.closest('.vs-seat.me .mtg.vs-act');     // a Food, Gilded Goose...: an ability in response
         if (ac) { e.stopPropagation(); return pickFirst(ac, '⚡ Use its ability', () => input(mode, 'ability', +ac.dataset.iid)) || input(mode, 'ability', +ac.dataset.iid); }
@@ -1479,6 +1520,7 @@
         return;
       }
       if (!myMain(gm)) return;
+      if (hit('vs-adv')) { e.stopPropagation(); return input(mode, 'adventure', +hit('vs-adv').dataset.iid); }          // R5-02
       if (hit('vs-cycle')) { e.stopPropagation(); return input(mode, 'cycle', +hit('vs-cycle').dataset.iid, 'cycle'); }
       if (hit('vs-transmute')) { e.stopPropagation(); return input(mode, 'cycle', +hit('vs-transmute').dataset.iid, 'transmute'); }
       if (hit('vs-asland')) { e.stopPropagation(); return input(mode, 'play', +hit('vs-asland').dataset.iid, true); }
