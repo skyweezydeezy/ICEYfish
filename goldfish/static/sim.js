@@ -1904,8 +1904,8 @@
       { let wm;
         if (/^\{4\}, \{t\}: roll a d20\. each opponent exiles cards from the top of their library until they exile an instant or sorcery card, then shuffles the rest into their library\. you may cast up to x instant and\/or sorcery spells from among cards exiled this way without paying their mana costs\.?$/i.test(line)) {
           const NUM = { one: 1, two: 2, three: 3 }, rows = []; for (const l of text.split('\n')) { const mm = l.trim().match(/^(\d+)(?:\s*[—–-]\s*(\d+))? \| x is (one|two|three)\.?$/i); if (mm) rows.push([+(mm[2] || mm[1]), NUM[mm[3].toLowerCase()]]); }
-          if (rows.length === 3) { a.wandRows = true; a.activated.push({ cost: parseCost('{4}'), tap: true, fx: [{ type: 'wandWonder', rows }], text: raw }); rec.status = 'ok'; continue; } }          // Wand of Wonder
-        if (a.wandRows && /^\d+(?:\s*[—–-]\s*\d+)? \| x is (one|two|three)\.?$/i.test(line)) { rec.status = 'ok'; continue; }
+          if (rows.length === 3) { a.wandRows = true; a.activated.push({ cost: parseCost('{4}'), tap: true, fx: [{ type: 'wandWonder', rows }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; continue; } }          // Wand of Wonder
+        if (a.wandRows && /^\d+(?:\s*[—–-]\s*\d+)? \| x is (one|two|three)\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }
         if (/^at the beginning of your upkeep, exile the top four cards of your library, then roll a d20\.?$/i.test(line) && /^1\s*[—–-]\s*9 \| you may put a land card from among those cards onto the battlefield\.?$/im.test(text)) {
           a.journeyRows = true; const wolf = parseEffects('Create a 2/2 green Wolf creature token.').fx.find(x => x.type === 'token');
           if (wolf) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'journeyLost', wolf }], text: raw }); rec.status = 'ok'; continue; } }          // Journey to the Lost City
