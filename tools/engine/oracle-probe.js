@@ -142,8 +142,47 @@ function probe(card) {
       else v = 'STATIC';
       res.lines.push({ status: st, verdict: v, line: r.text.slice(0, 160), src: r.trace && r.trace.src, changed: r.trace && r.trace.changed });
     }
+    if (!has('--no-scenes')) sceneUpgrade(res, card);
   } catch (e) { res.error = String(e && e.message || e).slice(0, 160); res.stack = String(e && e.stack || '').split('\n').slice(1, 4).map(x => x.trim().replace(/\(.*[\\/]/, '(')).join(' < '); }
   return res;
+}
+
+// r7-10: extra scenes. A line the first pass left WAIT / COND / UNUSED / SILENT is tried again on a board built for it; an applied oracle event that names the line upgrades it to EXECUTED(scene:NAME).
+// attack: the card is on the battlefield with a ready attacker, then combat runs (attack triggers).  opp-spell: the opponent casts burn at us while the card is on the table.
+// x: the cast with X = 3 ("enters with X counters").  yard: our graveyard and exile hold creatures, lands and spells (permission and recursion cards).
+const SCENES = ['attack', 'opp-spell', 'x', 'yard'];
+const safe = f => { try { return f(); } catch (e) { return []; } };
+function sceneRun(card, scene) {
+  const name = card.name, extra = ['Lightning Bolt', 'Shock'].map(n => L.db().byName.get(n)).filter(Boolean).map(c => Object.assign({}, c, { qty: 1 }));
+  const deck = G.buildDeck(base.cards.slice(0, 40).concat(fillCards(), extra, [Object.assign({}, card, { qty: 1 })]), base.tokens);
+  const mine = deck.unique.find(c => c.name === name); if (!mine) return null;
+  const { g, b, refresh } = setup(deck, 5), ev = [], inst = { iid: g.nextIid++, card: mine };
+  const yardOf = who => { for (const n of ['Llanowar Elves', 'Grizzly Bears', 'Sol Ring', 'Shock', 'Lightning Bolt']) { const c = deck.unique.find(x => x.name === n); if (c) { who.graveyard.push({ iid: who.nextIid++, card: c }); who.exile.push({ iid: who.nextIid++, card: c }); } } };
+  if (scene === 'yard') yardOf(g);
+  if (scene === 'x') inst.extraX = 2;
+  g.hand.push(inst);
+  const isPerm = !mine.a.isInstantSorcery;
+  if (scene !== 'opp-spell' || isPerm) ev.push(...arr(safe(() => mine.a.isLand && !mine.a.isCreature ? (G.playLandCard(g, inst) || {}).ev : G.castCard(g, inst, true))));
+  refresh();
+  const perm = g.battlefield.find(p => p.card === mine);
+  if (scene === 'attack') { b.battlefield = b.battlefield.filter(q => !/Creature/.test(q.card.type_line || '')); g.combatDone = false; g.battlefield.forEach(q => { q.sick = false; q.tapped = false; }); ev.push(...arr(safe(() => G.combat(g)))); }
+  else if (scene === 'opp-spell') {
+    const m = deck.unique.find(x => /Mountain/.test(x.name)); for (let k = 0; k < 4; k++) if (m) G.enterWithTriggers(b, { iid: b.nextIid++, card: m }, {}, []);
+    for (const n of ['Lightning Bolt', 'Shock']) { const c = deck.unique.find(x => x.name === n); if (!c) continue; const i2 = { iid: b.nextIid++, card: c }; b.hand.push(i2); b.battlefield.forEach(q => { q.tapped = false; q.sick = false; }); ev.push(...arr(safe(() => G.castCard(b, i2, true)))); }
+  } else if (scene === 'yard' && perm) { for (let i = 0; i < 3; i++) { refresh(); const mm = safe(() => G.abilityMenu(g, perm)); if (mm && mm[i] && mm[i].ok) ev.push(...arr(safe(() => G.useAbility(g, perm, i)))); } }
+  return { g, b, ev, inst };
+}
+function sceneUpgrade(r, card) {
+  const open = ['WAIT', 'COND', 'UNUSED', 'SILENT'];
+  if (r.error || !r.lines.some(l => open.includes(l.verdict))) return;
+  const name = card.name; r.scenes = {};
+  for (const sc of SCENES) {
+    let out; try { out = sceneRun(card, sc); } catch (e) { continue; }
+    if (!out) continue;
+    const { done } = lineSets(out.ev, name); let n = 0;
+    for (const l of r.lines) if (open.includes(l.verdict)) { const t = norm(l.line, name); if (done.some(x => same(x.n, t))) { l.verdict = 'EXECUTED(scene)'; l.scene = sc; n++; } }
+    if (n) r.scenes[sc] = n;
+  }
 }
 
 // phase 4: the autopilot plays a deck against a fixed deck; every oracle event of every turn is collected by card name.
@@ -203,13 +242,13 @@ function classify(r) {
       const flat = String(l.line).toLowerCase().replace(/\s+/g, ''), a = r.abilities.find(x => x.cost && flat.startsWith(String(x.cost).toLowerCase().replace(/\s+/g, '')));
       const bad = r.abilities.filter(x => x.ok === false).map(x => x.why).filter(Boolean)[0];
       row('PROBE-LIMIT', l.line, 'ability not usable on the probe board: ' + ((a && a.why) || bad || 'cost or target not available (or a cast that did not resolve)'), l.status);
-    } else if (l.verdict !== 'EXECUTED' && l.verdict !== 'EXECUTED(autopilot)') row(l.verdict, l.line, (na(l) ? 'not applied: ' + na(l) : '') || (l.src ? 'src ' + l.src : (l.changed ? 'changed ' + l.changed : '')), l.status);
+    } else if (!/^EXECUTED/.test(l.verdict)) row(l.verdict, l.line, (na(l) ? 'not applied: ' + na(l) : '') || (l.src ? 'src ' + l.src : (l.changed ? 'changed ' + l.changed : '')), l.status);
   }
   return rows;
 }
 // the verdicts that are a measured pass (the line ran and said so), a rule that is not an event, and the ones that are neither: unmeasured or broken
-const PASS = ['EXECUTED', 'EXECUTED(autopilot)'], NEUTRAL = ['STATIC', 'MANA'], UNMEASURED = ['WAIT', 'COND', 'PROBE-LIMIT'];
-const WORST = ['HANG', 'ERROR', 'SILENT', 'PLAY-PERMISSION', 'NOOP', 'IGNORED', 'UNREAD', 'PARTIAL', 'PROBE-LIMIT', 'WAIT', 'COND', 'STATIC', 'MANA', 'EXECUTED(autopilot)', 'EXECUTED'];
+const PASS = ['EXECUTED', 'EXECUTED(autopilot)', 'EXECUTED(scene)'], NEUTRAL = ['STATIC', 'MANA'], UNMEASURED = ['WAIT', 'COND', 'PROBE-LIMIT'];
+const WORST = ['HANG', 'ERROR', 'SILENT', 'PLAY-PERMISSION', 'NOOP', 'IGNORED', 'UNREAD', 'PARTIAL', 'PROBE-LIMIT', 'WAIT', 'COND', 'STATIC', 'MANA', 'EXECUTED(autopilot)', 'EXECUTED(scene)', 'EXECUTED'];
 const worst = vs => vs.length ? WORST.find(w => vs.includes(w)) || vs[0] : 'EXECUTED';
 function cardsList(o) {
   let cards = L.db().all.slice();
@@ -274,7 +313,7 @@ function supervise(o) {
 }
 const FAILING = ['SILENT', 'ERROR', 'PLAY-PERMISSION'];          // NO-RESOLVE (a cast the red-only probe board cannot pay for) is only counted
 
-module.exports = { modeMatch, classify, cardsList, readJsonl, worst, probe, autopilot, upgrade, runDecks, setup, FAILING, norm, same, G };
+module.exports = { sceneRun, sceneUpgrade, SCENES, modeMatch, classify, cardsList, readJsonl, worst, probe, autopilot, upgrade, runDecks, setup, FAILING, norm, same, G };
 if (require.main === module) {
   G.setOracleLog(true);
   if (has('--all-cards')) {
