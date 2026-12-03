@@ -1278,6 +1278,7 @@
       a.coverage.push(rec);
       olRec = rec; olFrom = a.spellFx.length;
       if (TRACING) traceStart(a, rec);
+      if (r410Parse(a, line, rec, raw)) continue;          // R4-10
       if (/^when ~ enters, create an? .* creature tokens? for each time it was kicked\.?$/i.test(line)) { const kf = parseEffects(raw.replace(/\s+for each time it was kicked/i, '').replace(/^when ~ enters, /i, '')).fx; if (kf.length && kf.every(f => f.type === 'token')) { a.kickTokens = kf; a.kickLine = raw; rec.status = 'ok'; continue; } }          // Wolfbriar Elemental
       { const dp = raw.match(/^when ~ dies, (create x [^,.]*creature tokens?[^.]*?), where x is its power\.?$/i); if (dp) { const df = parseEffects(dp[1].replace(/^create x /i, 'create 1 ') + '.').fx; if (df.length && df.every(f => f.type === 'token')) { df.forEach(f => { f.n = 'SUBJPOWER'; }); a.triggers.push({ kinds: ['dies'], who: '~', fx: df, text: raw }); rec.status = 'ok'; continue; } } }          // Elenda's Hierophant: X = its power as it died
       if (/^whenever a creature you control enters, draw a card if its power is 3 or greater\. otherwise, put two \+1\/\+1 counters on it\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], filter: 'creature', fx: [{ type: 'tributeSplit' }], text: raw }); rec.status = 'ok'; continue; }          // Tribute to the World Tree
@@ -5984,14 +5985,116 @@
         : b.per === 'auraOnCreature' ? (tableHas(g, 'isAura') ? g.battlefield.filter(q => q.card.a.isAura && q.attachedTo != null && g.battlefield.some(x => x.iid === q.attachedTo && isCreaturePerm(x))) : []).length : b.per === 'otherEnch' ? bothSides(g).filter(q => q !== b.src && enchOn(g, q)).length : b.per === 'srcOther' ? ((b.src.other && b.src.other[b.counter]) || 0) : b.per === 'landType' ? g.battlefield.filter(q => q.asLand && new RegExp('\\b' + b.landType + '\\b', 'i').test(q.card.type_line || '')).length : countWhat(g, b.per, null); dp += b.p * k; dt += b.t * k; b.keywords.forEach(x => kw.add(x)); if (b.legendKw && p.card.a.isLegendary) b.legendKw.forEach(x => kw.add(x)); }          // Champion's Helm: hexproof for a legendary creature; a "for each" bonus counts now
     return { dp, dt, kw };
   }
+  // ---- R4-10 (family 5): conditional and counted statics. One spec shape for the "gets +A/+B as long as ..." / "for each ..." / "all Xs get ..." lines:
+  // { kind:'r410', scope:'self'|'mine'|'others'|'all'|'attached', filter:[types], tokens, myTurn, cond, per, mult, p, t, keywords }. dynBonus asks r410Eval.
+  function r410Parse(a, line, rec, raw) {
+    let m;
+    const add = d => { (a.statics.dyn = a.statics.dyn || []).push(Object.assign({ kind: 'r410', p: 0, t: 0, keywords: [] }, d)); if (d.scope === 'all') a.r410All = true; rec.status = 'ok'; return true; };
+    const add0 = add;
+    // "When ~ enters, attach it to target [legendary / Pirate] creature you control. [That creature gains X and Y until end of turn.]" (the old line read only the front half)
+    if ((m = line.match(/^when (?:~|this equipment) enters, attach it to target (legendary creature|pirate|creature) you control\.?(?: that creature gains (shroud|hexproof|indestructible)(?: and (hexproof|indestructible))? until end of turn\.?)?$/i))) {
+      const fx = { type: 'attachSelf' }; if (m[1] && m[1].toLowerCase() !== 'creature') fx.filter = m[1].toLowerCase().replace(' creature', ''); if (m[2]) fx.grant = [m[2].toLowerCase()].concat(m[3] ? [m[3].toLowerCase()] : []);
+      a.triggers.push({ kinds: ['etb'], fx: [fx], text: raw }); rec.status = 'ok'; return true;
+    }
+    if (/^when ~ enters, attach up to one target equipment you control to it\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'attachToSelf', what: 'equipment', upTo: 1 }], text: raw }); rec.status = 'ok'; return true; }
+    if (/^when (?:~|this creature) enters, you may attach any number of auras and equipment you control to it\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'attachToSelf', what: 'both', upTo: 99 }], text: raw }); rec.status = 'ok'; return true; }
+    if ((m = line.match(/^other creatures you control get \+(\d+)\/\+(\d+) for each aura and equipment attached to (?:~|this creature)\.?$/i))) return add0({ scope: 'others', per: 'attachedToSrc', p: +m[1], t: +m[2] });
+    if ((m = line.match(/^(?:threshold — |delirium — |metalcraft — |hellbent — )?(?:~|tuvasa) gets \+(\d+)\/\+(\d+) as long as (?:you control ten or more lands|you control a commander that's a creature or planeswalker|there are four or more card types among cards in your graveyard|you control three or more artifacts|there are seven or more cards in your graveyard)\.?$/i))) {
+      const c = /lands/i.test(line) ? { k: 'lands', n: 10 } : /commander/i.test(line) ? { k: 'cmdr' } : /card types/i.test(line) ? { k: 'delirium' } : /artifacts/i.test(line) ? { k: 'metal' } : { k: 'thresh' };
+      return add({ scope: 'self', cond: c, p: +m[1], t: +m[2] });
+    }
+    if (/^(?:hellbent — )?~ has lifelink as long as you have no cards in hand\.?$/i.test(line)) return add({ scope: 'self', cond: { k: 'hellbent' }, keywords: ['lifelink'] });
+    if ((m = line.match(/^(?:metalcraft — )?creatures you control get \+(\d+)\/\+(\d+) as long as you control three or more artifacts\.?$/i))) return add({ scope: 'mine', cond: { k: 'metal' }, p: +m[1], t: +m[2] });
+    if ((m = line.match(/^(?:~|tuvasa) gets \+(\d+)\/\+(\d+) for each (enchantment you control|enchantment on the battlefield|aura on the battlefield)\.?$/i)))
+      return add({ scope: 'self', per: /you control/i.test(m[3]) ? 'enchMine' : /^aura/i.test(m[3]) ? 'auraAll' : 'enchAll', p: +m[1], t: +m[2] });
+    if (/^~'s power and toughness are each equal to twice the number of creatures you control\.?$/i.test(line)) return add({ scope: 'self', per: 'creaturesMine', mult: 2, p: 1, t: 1 });
+    if ((m = line.match(/^saproling creatures and other treefolk creatures get \+(\d+)\/\+(\d+)\.?$/i))) { add({ scope: 'all', filter: ['saproling'], p: +m[1], t: +m[2] }); return add({ scope: 'all', filter: ['treefolk'], other: true, p: +m[1], t: +m[2] }); }
+    if ((m = line.match(/^all (saprolings|nightmares) get \+(\d+)\/\+(\d+)\.?$/i))) return add({ scope: 'all', filter: [singular(m[1].toLowerCase())], p: +m[2], t: +m[3] });
+    if ((m = line.match(/^other demons, devils, imps, and tieflings you control get \+(\d+)\/\+(\d+) and have lifelink\.?$/i))) return add({ scope: 'others', filter: ['demon', 'devil', 'imp', 'tiefling'], p: +m[1], t: +m[2], keywords: ['lifelink'] });
+    if ((m = line.match(/^creatures you control get \+(\d+)\/\+(\d+) for each time you've cast your commander from the command zone this game\.?$/i))) return add({ scope: 'mine', per: 'cmdrCasts', p: +m[1], t: +m[2] });
+    if ((m = line.match(/^during your turn, creature tokens you control get \+(\d+)\/\+(\d+)\.?$/i))) return add({ scope: 'mine', tokens: true, myTurn: true, p: +m[1], t: +m[2] });
+    if ((m = line.match(/^during your turn, equipped creature gets \+(\d+)\/\+(\d+) and has (first strike|double strike|deathtouch|lifelink|trample|vigilance|haste|menace|reach|flying)\.?$/i))) return add({ scope: 'attached', myTurn: true, p: +m[1], t: +m[2], keywords: [m[3].toLowerCase()] });
+    return false;
+  }
+  function r410Types(g, cards) { const s = new Set(); for (const i of cards) for (const t of ((i.card.type_line || '').split('—')[0].match(/Artifact|Battle|Creature|Enchantment|Instant|Land|Planeswalker|Sorcery|Kindred|Tribal/g) || [])) s.add(t === 'Tribal' ? 'Kindred' : t); return s.size; }
+  function r410Cond(g, c) {
+    switch (c.k) {
+      case 'lands': return g.battlefield.filter(q => landLike(g, q)).length >= c.n;
+      case 'cmdr': return g.battlefield.some(q => q.card.commander && (isCreaturePerm(q) || q.card.a.isPlaneswalker));
+      case 'delirium': return r410Types(g, g.graveyard) >= 4;
+      case 'metal': return g.battlefield.filter(q => artOn(g, q)).length >= 3;
+      case 'thresh': return g.graveyard.length >= 7;
+      case 'hellbent': return g.hand.length === 0;
+    }
+    return false;
+  }
+  function r410Count(g, per) {
+    switch (per) {
+      case 'enchMine': return g.battlefield.filter(q => enchOn(g, q)).length;
+      case 'enchAll': return bothSides(g).filter(q => enchOn(g, q)).length;
+      case 'auraAll': return bothSides(g).filter(q => q.card.a.isAura).length;
+      case 'creaturesMine': return g.battlefield.filter(isCreaturePerm).length;
+      case 'attachedToSrc': return 0;
+      case 'cmdrCasts': return Object.values(g.cmdrCasts || {}).reduce((t, x) => t + x, 0);
+    }
+    return 0;
+  }
+  // how many times the spec applies to p (0: not at all); g is the side p is on, owner the side the source is on
+  function r410Eval(g, p, src, d, owner) {
+    const sc = d.scope;
+    if (sc === 'self') { if (src !== p) return 0; }
+    else if (sc === 'attached') { if (src.attachedTo !== p.iid) return 0; }
+    else { if (!isCreaturePerm(p)) return 0; if (sc !== 'all' && owner !== g) return 0; if (d.other && src === p) return 0; if (sc === 'others' && src === p) return 0; if (d.tokens && !p.token) return 0; if (d.filter && !d.filter.some(f => matchesPerm(g, p, f))) return 0; }
+    if (d.myTurn && owner.activeTurn === false) return 0;
+    if (d.cond && !r410Cond(owner, d.cond)) return 0;
+    if (d.per === 'attachedToSrc') return owner.battlefield.filter(q => q.attachedTo === src.iid && (q.card.a.isAura || q.card.a.isEquipment)).length;
+    return d.per ? r410Count(owner, d.per) * (d.mult || 1) : 1;
+  }
+  // an Equipment's own "attach it to target [legendary] creature you control": only legal creatures are offered, the best attacker is the default, and "gains hexproof ... until end of turn" is given
+  function r410Attach(g, f, source, ev, lockRec, L) {
+    if (!source || !g.battlefield.includes(source)) return;
+    const ok = q => isCreaturePerm(q) && !q.phased && (!f.filter || (f.filter === 'legendary' ? q.card.a.isLegendary : matchesPerm(g, q, f.filter)));
+    let t;
+    if (L) { t = L.t; if (!t || !g.battlefield.includes(t) || !ok(t)) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: ${source.card.name} stays unattached`, source }); return; } }
+    else {
+      const opts = g.battlefield.filter(ok);
+      if (!opts.length) { if (lockRec) lockRec.map.set(f, { none: true }); else ev.push({ type: 'note', text: `${source.card.name}: no ${f.filter ? f.filter + ' ' : ''}creature you control to attach to`, source }); return; }
+      const def = opts.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x))[0];
+      t = g.ask && !g.dry && opts.length > 1 ? decide(g, { kind: 'target', what: 'equip', options: opts, def, source }) || def : def;
+      if (lockRec) { lockRec.map.set(f, { t }); lockRec.taken.add(t); return; }
+    }
+    if (tgtGo(g, source, t, ev)) return;
+    source.attachedTo = t.iid; touch(g); ev.push({ type: 'equip', perm: source, target: t });
+    if (f.grant && f.grant.length) { grantKw(g, t, f.grant); ev.push({ type: 'note', text: `${t.card.name} gains ${f.grant.join(' and ')} until end of turn`, source }); }
+  }
+  // "attach [up to one target Equipment / any number of Auras and Equipment] you control to it"
+  function r410AttachToSelf(g, f, source, ev) {
+    if (!source || !g.battlefield.includes(source)) return;
+    const kind = q => f.what === 'equipment' ? q.card.a.isEquipment : (q.card.a.isEquipment || q.card.a.isAura);
+    const cands = g.battlefield.filter(q => q !== source && kind(q) && q.attachedTo !== source.iid && !q.phased);
+    let pick = cands.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0));
+    if (f.what === 'both') pick = cands.filter(q => q.card.a.isEquipment || (q.card.a.isAura && !(q.attachedTo != null && g.battlefield.some(h => h.iid === q.attachedTo && h.card.a.isCreature) && false)));
+    if (f.upTo === 1) pick = pick.slice(0, 1);
+    if (g.ask && f.upTo === 1 && pick.length) { const ans = decide(g, { kind: 'target', what: 'equip', options: cands, def: pick[0], source }); pick = ans ? [ans] : []; }
+    for (const q of pick) { q.attachedTo = source.iid; ev.push({ type: 'equip', perm: q, target: source }); }
+    if (pick.length) touch(g);
+  }
+  const r410Far = g => (g.opp || g.match) && tableHas(g, 'r410All') && otherPlayers(g).some(o => bfInfo(o).dyn.length > 0);          // another player's "all Nightmares" may reach this side
+  function r410Foreign(g, p, k, stat) {          // the other players' "all Saprolings" and "all Nightmares": they reach this side too
+    if (!tableHas(g, 'r410All')) return 0; let n = 0;
+    for (const o of otherPlayers(g)) { if (!tableHas(o, 'r410All')) continue; for (const { src, d } of bfInfo(o).dyn) { if (d.kind !== 'r410' || d.scope !== 'all') continue; if (!stat && !(d.keywords && d.keywords.includes(k))) continue; const m = r410Eval(g, p, src, d, o); if (!m) continue; if (!stat) return true; n += (d[k] || 0) * m; } }
+    return stat ? n : false;
+  }
   // Bonuses that depend on the creature or the board right now: "creatures with flying get +1/+1" (Favorable Winds), "+X/+X where X is the number of
   // legendary creatures" (Jodah), "as long as you control seven enchantments" (Hallowed Haunting), "as long as enchanted creature is white" (Steel of the Godhead).
   // k is 'p', 't' or a keyword.
   function dynBonus(g, p, k) {
     const info = bfInfo(g), stat = k === 'p' || k === 't'; let n = 0;
+    if (g.opp || g.match) { const fr = r410Foreign(g, p, k, stat); if (fr) { if (!stat) return true; n += fr; } }          // R4-10
     for (const { src, d } of info.dyn) {
       if (!stat && !(d.keywords && d.keywords.includes(k))) continue;
       let on = false;
+      if (d.kind === 'r410') { const m = r410Eval(g, p, src, d, g); if (!m) continue; if (!stat) return true; n += (d[k] || 0) * m; continue; }          // R4-10
       if (d.kind === 'kw') on = !(d.other && src === p) && hasKw(g, p, d.kw);
       else if (d.kind === 'legendCount') on = p.card.a.isLegendary;
       else if (d.kind === 'enchCount') on = g.battlefield.filter(q => enchOn(g, q)).length >= d.min;
@@ -6035,7 +6138,7 @@
   }
   // anthems with a condition checked when asked: Righteous Valkyrie (life), Thunderfoot Baloth (your commander is on the battlefield)
   function condAnthem(g, p, k) {
-    const info = bfInfo(g); let n = info.dyn.length ? dynBonus(g, p, k) : 0;
+    const info = bfInfo(g); let n = info.dyn.length || r410Far(g) ? dynBonus(g, p, k) : 0;
     if (k === 'p' && p.card.a.cdaDevotion) n += devotionTo(g, p.card.a.cdaDevotion);
     if (p.card.a.storyBuff && enduringStory(g)) n += k === 'p' ? p.card.a.storyBuff.p : p.card.a.storyBuff.t;          // Óin the Brave: an enduring story
     for (const la of info.lifeAnthems) if (g.life >= (g.opts.startLife || 40) + la.over) n += k === 'p' ? la.p : la.t;
@@ -6282,7 +6385,7 @@
     if (g.eot.kw.has(k)) { if (B(g.eot.kwTs ? g.eot.kwTs[k] || 0 : 0)) return true; }
     const kc = p.card.a.kwIfCounters; if (kc && kc.some(x => (p.counters || 0) >= x.n && x.kw.includes(k))) { if (A()) return true; }          // Voice of the Blessed
     if (p.level && p.card.a.levelUp && p.card.a.levelUp.levels.some(L => p.level >= L.min && L.kw && L.kw.includes(k))) { if (A()) return true; }          // level up: keywords of the levels reached
-    if (isCreaturePerm(p) && bfInfo(g).dyn.length && dynBonus(g, p, k)) { if (B(col ? dynTs(g, p, k) : 0)) return true; }
+    if (isCreaturePerm(p) && (bfInfo(g).dyn.length || r410Far(g)) && dynBonus(g, p, k)) { if (B(col ? dynTs(g, p, k) : 0)) return true; }
     if (!col) return anthemsFor(g, p).kw.has(k);
     if (anthemsFor(g, p).kw.has(k)) B(anthemTs(g, p, k));
     return false;
@@ -13186,7 +13289,8 @@
           break;
         }
         case 'pumpEquipped': { const h = source && g.battlefield.find(q => q.iid === source.attachedTo); if (h && isCreaturePerm(h)) { h.eotP = (h.eotP || 0) + f.p; h.eotT = (h.eotT || 0) + f.t; touch(g); } break; }          // Adventuring Gear
-        case 'attachSelf': { const t = ownCreatureT(g, source && bestCreature(g, source), 'equip', source, ev, source); if (t && g.battlefield.includes(source)) { source.attachedTo = t.iid; touch(g); ev.push({ type: 'equip', perm: source, target: t }); } break; }          // Skyclave Pick-Axe
+        case 'attachToSelf': { r410AttachToSelf(g, f, source, ev); break; }          // R4-10: Cloud, Ex-SOLDIER; Heavenly Blademaster
+        case 'attachSelf': { if (f.filter || f.grant) { r410Attach(g, f, source, ev, lockRec, lockRec ? null : tgtLock(g, f)); break; } const t = ownCreatureT(g, source && bestCreature(g, source), 'equip', source, ev, source); if (t && g.battlefield.includes(source)) { source.attachedTo = t.iid; touch(g); ev.push({ type: 'equip', perm: source, target: t }); } break; }          // Skyclave Pick-Axe
         case 'multPT': { const t = bestCreature(g); if (t) { t.eotP = (t.eotP || 0) + (f.k - 1) * Math.max(0, powerOf(g, t)); t.eotT = (t.eotT || 0) + (f.k - 1) * Math.max(0, toughnessOf(g, t)); touch(g); ev.push({ type: 'note', text: `${t.card.name}: power and toughness times ${f.k}`, source }); } break; }          // Tifa's Limit Break
         case 'kayaEmblem': g.kayaEmblem = true; ev.push({ type: 'note', text: 'Emblem: each upkeep you may cast a legendary spell for free', source }); break;
         case 'wrennEmblem': g.wrennEmblem = true; ev.push({ type: 'note', text: 'Emblem: you may play lands and cast permanents from your graveyard', source }); break;
