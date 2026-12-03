@@ -765,9 +765,9 @@
     if (/return up to one target artifact, creature, or enchantment to its owner's hand/i.test(text)) fx.push({ type: 'bounce', what: 'nonland' });          // Teferi, Time Raveler
     // Interaction (used in mirror matches; inert against a goldfish): removal, bounce, burn at a creature, edicts, sweepers
     if (/^destroy up to two target artifacts and\/or enchantments\.?$/im.test(text)) { fx.push({ type: 'removal', how: 'destroy', what: 'artOrEnch' }); fx.push({ type: 'removal', how: 'destroy', what: 'artOrEnch' }); }          // CT54: Force of Vigor: two targets, each its own locked target (a target already taken is not picked twice)
-    if (!/^destroy up to two target artifacts and\/or enchantments\.?$/im.test(text) && (m = text.match(/\b(destroy|exile) (?:up to one |another )?target (nonland permanent|permanent that's one or more colors|permanent|creature or planeswalker|creature or enchantment|artifact, creature, or enchantment|artifact, enchantment, or nonbasic land|artifact, enchantment, or land|artifact, enchantment, or creature with flying|artifact, enchantment, or planeswalker|artifact or enchantment|artifact|enchantment|planeswalker|(?:(?:non-?[a-z]+,? (?:(?:and|or) )?)+|attacking |tapped )?creature)\b(?! you control)/i))) {
+    if (!/^destroy up to two target artifacts and\/or enchantments\.?$/im.test(text) && (m = text.match(/\b(destroy|exile) (?:up to one |another )?target (nonbasic land|nonland permanent|permanent that's one or more colors|permanent|creature or planeswalker|creature or enchantment|artifact, creature, or enchantment|artifact, enchantment, or nonbasic land|artifact, enchantment, or land|artifact, enchantment, or creature with flying|artifact, enchantment, or planeswalker|artifact or enchantment|artifact|enchantment|planeswalker|(?:(?:non-?[a-z]+,? (?:(?:and|or) )?)+|attacking |tapped )?creature)\b(?! you control)/i))) {
       const w = m[2].toLowerCase(), excl = /^non/.test(w) && /creature$/.test(w) ? parseExcl(w) : null;          // T-146: "nonblack", "nonartifact", "non-Vampire, non-Werewolf" creature: the colour / type exclusion is kept on the effect
-      const what = excl ? 'creature' : /nonland/.test(w) ? 'nonland' : /^permanent/.test(w) ? 'permanent' : /creature or planeswalker/.test(w) ? 'creatureOrPw' : /creature or enchantment/.test(w) ? 'creatureOrEnch' : /artifact, creature, or enchantment/.test(w) ? 'artCreatEnch' : /nonbasic land/.test(w) ? 'artEnchNbl' : /or land$/.test(w) ? 'artEnchLand' : /creature with flying/.test(w) ? 'artEnchFlier' : /artifact, enchantment, or planeswalker/.test(w) ? 'artEnchPw' : /artifact or enchantment/.test(w) ? 'artOrEnch' : w === 'artifact' ? 'artifact' : w === 'enchantment' ? 'enchantment' : w === 'planeswalker' ? 'planeswalker' : 'creature';
+      const what = excl ? 'creature' : /nonland/.test(w) ? 'nonland' : /^permanent/.test(w) ? 'permanent' : w === 'nonbasic land' ? 'nonbasicLand' : /creature or planeswalker/.test(w) ? 'creatureOrPw' : /creature or enchantment/.test(w) ? 'creatureOrEnch' : /artifact, creature, or enchantment/.test(w) ? 'artCreatEnch' : /nonbasic land/.test(w) ? 'artEnchNbl' : /or land$/.test(w) ? 'artEnchLand' : /creature with flying/.test(w) ? 'artEnchFlier' : /artifact, enchantment, or planeswalker/.test(w) ? 'artEnchPw' : /artifact or enchantment/.test(w) ? 'artOrEnch' : w === 'artifact' ? 'artifact' : w === 'enchantment' ? 'enchantment' : w === 'planeswalker' ? 'planeswalker' : 'creature';
       const rf = { type: 'removal', how: m[1].toLowerCase(), what };
       if (excl) rf.excl = excl;
       if (/one or more colors/.test(w)) rf.colored = true;          // NL-UW: Ugin, the Ineffable -3: a colourless permanent is no legal target
@@ -3189,8 +3189,8 @@
       // ---- land and mana denial (see landKillUse, landWipe, moonOf, oppEntersTapped, Vorinclex, Rishadan Port, Mana Vortex). The symmetric ones
       // (Armageddon, Blood Moon, Mana Vortex, Sanctum Prelate) work in any game, and the autopilot plays them only when they hurt the other player more.
       { const MIRL = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }; let lm;
-        if ((lm = line.match(/^((?:\{[^}]+\})+, )?\{t\}, sacrifice (~|a land): destroy target (nonbasic )?land( an opponent controls)?(\. its controller may search their library for a basic land card, put it onto the battlefield, then shuffle| an opponent controls\. each player searches their library for a basic land card, puts it onto the battlefield, then shuffles|\. each player searches[^.]*\.)?/i))) {          // Strip Mine, Wasteland, Ghost Quarter, Field of Ruin, Dust Bowl
-          a.landKill = { oppLands: /activate only if an opponent controls four or more lands/i.test(line) ? 4 : 0, cost: lm[1] ? parseCost(lm[1].replace(/, $/, '')) : parseCost(''), sacSelf: lm[2] === '~', sacLand: lm[2] !== '~', nonbasic: !!lm[3], basicBack: /its controller may search/i.test(line) ? 'them' : /each player searches/i.test(line) ? 'each' : null }; MIRL(); continue; }
+        if ((lm = line.match(/^((?:\{[^}]+\})+, )?\{t\}, sacrifice (~|a land): destroy target (nonbasic )?land( an opponent controls)?(\. its controller may search their library for a basic land card, put it onto the battlefield, then shuffle| an opponent controls\. each player searches their library for a basic land card, puts it onto the battlefield, then shuffles|\. each player searches[^.]*\.| an opponent controls\. that land's controller may search their library for a basic land card, put it onto the battlefield, then shuffle\. you may search your library for a basic land card, put it onto the battlefield, then shuffle\.?)?/i))) {          // Strip Mine, Wasteland, Ghost Quarter, Field of Ruin, Dust Bowl
+          a.landKill = { oppLands: /activate only if an opponent controls four or more lands/i.test(line) ? 4 : 0, cost: lm[1] ? parseCost(lm[1].replace(/, $/, '')) : parseCost(''), sacSelf: lm[2] === '~', sacLand: lm[2] !== '~', nonbasic: !!lm[3], basicBack: /that land's controller may search[^.]*\. you may search/i.test(line) ? 'each' : /its controller may search|that land's controller may search/i.test(line) ? 'them' : /each player searches/i.test(line) ? 'each' : null }; MIRL(); continue; }
         if (/^destroy all lands\.?$/i.test(line)) { a.spellFx.push({ type: 'landWipe', what: 'all', how: 'destroy' }); rec.status = 'ok'; continue; }          // Armageddon, Ravages of War
         if (/^destroy all nonbasic lands\.?$/i.test(line)) { a.spellFx.push({ type: 'landWipe', what: 'nonbasic', how: 'destroy' }); rec.status = 'ok'; continue; }          // Ruination
         if ((lm = line.match(/^destroy all (islands|forests|swamps|mountains|plains)\.?$/i))) { a.spellFx.push({ type: 'landWipe', what: singular(lm[1]).toLowerCase(), how: 'destroy' }); rec.status = 'ok'; continue; }          // Tsunami
@@ -8550,6 +8550,7 @@
     if (x.type === 'pawWipe') { const c = (o, k) => o.battlefield.filter(q => k === 'artifact' ? q.card.a.isArtifact : q.card.a.isEnchantment).length; const d = Math.max(g.opp ? c(g.opp, 'artifact') - c(g, 'artifact') : 0, g.opp ? c(g.opp, 'enchantment') - c(g, 'enchantment') : 0); return d >= 2 ? d * 1.5 : 0; }
     if (x.type === 'pawDied') { const died = (g._paDiedT === turnSeq(g) ? g._paDied : 0) + (picks.some(j => modes[j].fx[0] && modes[j].fx[0].type === 'pawSac') && mine.length ? 1 : 0); return 1.2 * died; }
     if (x.type === 'pawReturn') { const b = g.graveyard.filter(i => i.card.a.isPermanent && (i.card.a.mv || 0) <= 3).map(i => Math.max(i.card.a.isCreature ? reanimateValue(g, i) : 0, (i.card.a.mv || 0) * 1.2)).sort((p, q) => q - p)[0]; return b || 0; }
+    if (x.type === 'drain' && x.n === 'X' && x.count) return countFor(g, x.count) * otherPlayers(g).length * 0.5;          // R8-02: Season of Loss: X life from EACH opponent (every seat of a Pod), X = the creature cards in your graveyard
     if (x.type === 'pawSac') { const foes = otherPlayers(g); if (!foes.length) return 0; const gain = foes.reduce((t, o) => { const cs = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased); return t + (cs.length ? Math.min(...cs.map(q => creatureValue(o, q))) : 0); }, 0) * 0.8, lose = mine.length ? Math.min(...mine.map(q => creatureValue(g, q))) : 0; return Math.max(0, gain - lose); }
     return fxValue(g, m.fx);
   }
@@ -18515,6 +18516,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     artEnchPw: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment || q.card.a.isPlaneswalker),          // NL-DH: Fracture ("artifact, enchantment, or planeswalker" used to read as an artifact only)
     artEnchLand: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment || q.asLand),          // NL-UW: World Breaker
     artEnchFlier: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment || (isCreaturePerm(q) && hasKw(o, q, 'flying'))),          // NL-UW: Vivien Reid -3
+    nonbasicLand: (g, o, q) => !!q.asLand && !isBasicLand(q),          // R8-02: Obsidian Charmaw "destroy target nonbasic land an opponent controls"
     artEnchNbl: (g, o, q) => !!(q.card.a.isArtifact || q.card.a.isEnchantment || (q.asLand && !isBasicLand(q))),          // CT51: Boseiju, Who Endures
     artCreatEnch: (g, o, q) => isCreaturePerm(q) || !!(q.card.a.isArtifact || q.card.a.isEnchantment),          // NL-IN: March of Otherworldly Light
     creatureOrEnch: (g, o, q) => isCreaturePerm(q) || !!q.card.a.isEnchantment,          // CT51: Mortify, Feed the Swarm          // CT48: Devout Chaplain ("exile target artifact or enchantment")
@@ -24139,7 +24141,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!d) return out;
     for (const p of d.battlefield) {
       const a = p.card.a;
-      const ok = f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : f.what === 'nonland' ? !p.asLand
+      const ok = f.what === 'nonbasicLand' ? (!!p.asLand && !isBasicLand(p)) : f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : f.what === 'nonland' ? !p.asLand
         : f.what === 'artifact' ? a.isArtifact : f.what === 'enchantment' ? a.isEnchantment : f.what === 'planeswalker' ? a.isPlaneswalker
         : f.what === 'artEnchLand' ? (a.isArtifact || a.isEnchantment || !!p.asLand) : f.what === 'artEnchFlier' ? (a.isArtifact || a.isEnchantment || (isCreaturePerm(p) && hasKw(d, p, 'flying'))) : f.what === 'creatureOrPw' ? (isCreaturePerm(p) || a.isPlaneswalker) : f.what === 'creatureOrEnch' ? (isCreaturePerm(p) || a.isEnchantment) : f.what === 'artEnchNbl' ? (a.isArtifact || a.isEnchantment || (p.asLand && !isBasicLand(p))) : f.what === 'artOrEnch' ? (a.isArtifact || a.isEnchantment) : f.what === 'artEnchPw' ? (a.isArtifact || a.isEnchantment || a.isPlaneswalker)  : f.what === 'artCreatEnch' ? (isCreaturePerm(p) || a.isArtifact || a.isEnchantment) : false;
       if (!ok || (!f.noTarget && !targetable(d, p))) continue;          // Council's Judgment does not target
@@ -24169,9 +24171,9 @@ g.actSeq = (g.actSeq || 0) + 1;
   const MIN_THREAT = 2.2;                                  // do not spend premium removal on a 1/1 token
   const removalBar = g => { const v = pol(g, 'removalBar'); return v === 'default' ? MIN_THREAT : +v; };        // the Policy lab can lower or raise it
   function pickRemovalTarget(g, f) {
-    let best = null, bs = removalBar(g);
+    let best = null, bs = f.what === 'nonbasicLand' ? 0 : removalBar(g);          // R8-02: a land is worth what it makes (landWorth), and a mandatory "destroy target nonbasic land" takes the best one at any seat
     const o0 = g.opp, seats = isPod(g) && !g.dry && !g._podOne && !g._oppWas && !g._eachOpp ? podAlive(g) : [o0];          // R7-02: a Pod: the best target across EVERY opponent (as phaseBest does), not only the faced neighbour
-    try { for (const o of seats) { if (!o) continue; g.opp = o; for (const p of removalTargets(g, f)) { if (lockRec && lockRec.taken.has(p)) continue; const sc = threat(o, g, p); if (sc > bs) { bs = sc; best = p; } } } } finally { g.opp = o0; }
+    try { for (const o of seats) { if (!o) continue; g.opp = o; for (const p of removalTargets(g, f)) { if (lockRec && lockRec.taken.has(p)) continue; const sc = f.what === 'nonbasicLand' ? landWorth(o, p) + 0.01 : threat(o, g, p); if (sc > bs) { bs = sc; best = p; } } } } finally { g.opp = o0; }
     return best;
   }
   // ---------- T-072: targets are chosen as a spell is cast and locked (CR 601.2c) ----------
@@ -25331,7 +25333,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       const lk = p.card.a.landKill; if (!lk || p.tapped || !g.battlefield.includes(p) || abilBlocked(g, p, false)) continue;
       if (g.battlefield.filter(q => q.asLand).length < 4) continue;          // keep developing first
       if (lk.oppLands && !otherPlayers(g).some(o => o.battlefield.filter(q => q.asLand).length >= lk.oppLands)) continue;          // CT51: Tectonic Edge: only if an opponent controls four or more lands
-      const d = g.opp, t = d.battlefield.filter(q => q.asLand && (!lk.nonbasic || !isBasicLand(q)) && targetable(d, q)).sort((x, y) => landWorth(d, y) - landWorth(d, x))[0];
+      let d = g.opp, t = null;          // R8-02: in a Pod the best land of ANY opponent (its worth to its own controller)
+      for (const o of isPod(g) ? podAlive(g) : [g.opp]) { const c = o.battlefield.filter(q => q.asLand && (!lk.nonbasic || !isBasicLand(q)) && targetable(o, q)).sort((x, y) => landWorth(o, y) - landWorth(o, x))[0]; if (c && (!t || landWorth(o, c) > landWorth(d, t))) { t = c; d = o; } }
       if (!t || landWorth(d, t) < (lk.basicBack ? 3.5 : 3)) continue;
       const fod = lk.sacLand ? g.battlefield.filter(q => q.asLand && q !== p).sort((x, y) => landWorth(g, x) - landWorth(g, y))[0] : null; if (lk.sacLand && !fod) continue;
       p.tapped = true; if (!canPay(lk.cost, allUnits(g)) || pay(g, lk.cost) == null) { p.tapped = false; continue; }
