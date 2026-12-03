@@ -723,3 +723,9 @@ Priorities now: #1 Teach (none open), round 6 (INT-R6), GUIDE-0, SPLIT-A/B.
 
 ## Owner decision 2026-12-03 ~19:35 UTC (verified: owner in MAIN 8 conversation) — ICONS-FA planned
 Owner set up a Font Awesome account; MAIN showed a preview (39 symbols, ~230 places). Owner: "Use the turtle and rabbit icon that we're using right now. But for everything else, if it works, use the ones from Font Awesome that are free." Plan: one Sonnet TASK session ICONS-FA (claude/icons-fa), bundled SVG path data in the app (no CDN/Kit, offline-safe), keep 🐢🐇, text symbols, mana circles, ◆, tab words. Starts when round 6 is live (same files: app.js, versus.js, index.html). Brief: MAIN's scratch icons-brief.md (copied into the session prompt).
+
+## Slow-test split reported (2026-12-03 ~19:40 UTC) — reported, held until round 6 is live
+- SPLIT-B Complete: claude/split-tests-b @ 8a8c4312 (code da9f117, engine green run 47179372742). 7 files -> 30 files, largest 44.7 s on CI; assertions kept or grown (decisions 88 -> 90 across decisions + decisions-autopilot-1..3). New tests/lib/builtin-decks-load.js. Proposal: simulate() stop after a kill or stall (sim.js; for round 7).
+- SPLIT-A Partial: claude/split-tests-a @ 99065f4 (engine green run 47186138623 on d299019). 8 files -> 21 files, assertions kept or grown; game counts cut with 3-4 seeds each; compare-b input changed (cut all basics but one, 100 games vs Zul Ashur: old cut was never seed-robust; accepted by MAIN). Still over 60 s on CI: tune-next-bracket 89, tune-pool-failure-c 70, tune 70, tune-parallel-c 68, tune-parallel 62. Cause: one full Tune search per check; fix needs tools/tune.js + worker.js "wiring mode" (pass fullTurns/finalN, poolSize dry run).
+- Follow-up TUNE-FAST (not assigned): tools/tune.js/worker.js wiring mode + SPLIT-B's early-stop proposal; after round 6.
+- Merge both after round 6's bundle is live (decisions.test.js overlap).
