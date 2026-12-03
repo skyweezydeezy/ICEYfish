@@ -360,4 +360,34 @@ modes('Aurelia / Broadside Bombardiers / Hobgoblin Bandit Lord', e => {
   e.play(() => { if (ak >= 0) G.useAbility(g2, bl, ak); }); const dd = e.opps.length ? e.opps.reduce((t, o, i) => t + l0[i] - o.life, 0) : (g2.damage || 0) - d0;
   ck(e, 'Hobgoblin Bandit Lord: {R},{T}: damage equal to the Goblins that entered under your control this turn (itself and Piledriver = 2)', ak >= 0 && dd === 2 && bl.tapped, ak + ' dealt ' + dd + ' ' + G.abilityMenu(g2, bl).map(x => x.label).join('|').slice(0, 120));
 });
+modes('Toph / Solid Ground (earthbend, extra counters)', e => {
+  const g = e.g; g.battlefield = []; g.hand = []; lands(g, 6, 'Forest'); let qs = [];
+  const cast1 = n => { if (e.seat) qs = X.seated(g, null, () => { X.cast(g, n, true); }); else X.cast(g, n, true); };
+  cast1('Toph, the Blind Bandit'); const animated = g.battlefield.filter(p => p.asLand && isC(p) || (p.animated)); const cnt = g.battlefield.map(p => (p.counters || 0)).reduce((a, b) => a + b, 0);
+  ck(e, 'Toph: earthbend 2 -> a land becomes a haste creature land with two +1/+1 counters', cnt >= 2 && g.battlefield.some(p => p.asLand && (p.counters || 0) === 2), 'counters ' + cnt + ' ' + X.names(g).slice(-40));
+  const land2 = g.battlefield.find(p => p.asLand && (p.counters || 0) === 2); const toph = g.battlefield.find(p => p.card.name === 'Toph, the Blind Bandit');
+  ck(e, 'Toph: her power equals the +1/+1 counters on lands you control (2)', !!toph && G.powerOf(g, toph) === 2, toph && P(g, toph));
+  if (e.seat) ck(e, '...a seated person picks the land to earthbend', qs.some(x => x.d.kind === 'target' && x.d.options.some(o => o.asLand)), kinds(qs));
+  g.battlefield = []; lands(g, 6, 'Forest'); X.cast(g, 'Solid Ground', true); const c2 = g.battlefield.find(p => p.asLand && (p.counters || 0) > 0);
+  ck(e, 'Solid Ground: earthbend 3 gets one extra counter from its own replacement effect (3 + 1 = 4)', !!c2 && (c2.counters || 0) === 4, c2 && 'counters ' + c2.counters);
+});
+modes('Copy Enchantment / Glasspool Mimic / Mockingbird', e => {
+  const g = e.g; g.battlefield = []; g.hand = []; lands(g, 8, 'Island'); putOn(g, 'Sram, Senior Edificer'); putOn(g, 'Solid Ground'); let qs = [];
+  const run = (n) => { if (e.seat) qs = X.seated(g, null, () => { X.cast(g, n, true); }); else X.cast(g, n, true); };
+  const eb = e.opps.length ? (e.opps[0].battlefield.length = 0, putOn(e.opps[0], 'All That Glitters')) : null;
+  run('Copy Enchantment'); const cp = g.battlefield.filter(p => p.card.name === 'Solid Ground');
+  ck(e, 'Copy Enchantment: enters as a copy of an enchantment on the battlefield (the autopilot copies the best one; never stays a plain Copy Enchantment with the ability to copy nothing)', cp.length === 2 && !count(g, 'Copy Enchantment'), X.names(g).slice(-60));
+  ck(e, '...a copy of Solid Ground: another earthbend + counters, or a copy of what exists on the board', g.battlefield.some(p => p.asLand && (p.counters || 0) >= 3), X.names(g).slice(-50) + ' ' + g.battlefield.filter(p => p.asLand).map(p => p.counters || 0).join());
+  if (e.seat) ck(e, '...a seated person is asked what to copy', qs.some(x => /copy/i.test(x.d.kind + (x.d.what || ''))), kinds(qs));
+  g.battlefield = []; lands(g, 5, 'Island'); const bg = putOn(g, 'Butcher Ghoul'); run('Glasspool Mimic // Glasspool Shore');
+  const mim = g.battlefield.filter(p => /Glasspool Mimic|Butcher Ghoul/.test(p.card.name));
+  ck(e, 'Glasspool Mimic: enters as a copy of a creature you control (Butcher Ghoul), plus Shapeshifter Rogue types', mim.length === 2 && /Shapeshifter Rogue/.test(mim.find(p => p !== bg).card.type_line), mim.map(p => p.card.name + ' ' + p.card.type_line).join(' | '));
+  g.battlefield = g.battlefield.filter(p => p.asLand); g.hand = []; const gi = X.inst(g, 'Glasspool Mimic // Glasspool Shore'); g.hand.push(gi); g.landsPlayedThisTurn = 0; const r = G.playLandCard(g, gi, true);
+  const sh = g.battlefield.find(p => /Glasspool/.test(p.card.name)); ck(e, 'Glasspool Shore (the land face): enters tapped and taps for {U}', !!sh && sh.tapped && (sh.asLand !== false), sh && sh.card.name + ' tapped ' + sh.tapped);
+  g.battlefield = []; lands(g, 8, 'Island'); putOn(g, 'Serra Angel'); const gh = putOn(g, 'Butcher Ghoul'); e.opps.forEach(o => { o.battlefield = []; putOn(o, 'Wurmcoil Engine'); });
+  const wi = X.inst(g, 'Mockingbird'); g.hand = [wi]; e.play(() => { G.castCard(g, wi, false); });
+  const cps = g.battlefield.filter(p => !p.asLand && p !== gh && !/Serra Angel/.test(p.card.name) || (p.inst === wi));
+  const mb = g.battlefield.find(p => p.inst === wi);
+  ck(e, 'Mockingbird: enters as a copy of a creature whose mana value is <= the mana spent (never a bigger one than the mana spent), a Bird, with flying', !!mb && (mb.card.a.mv || 0) <= (wi.paidMana || 0) && (wi.paidMana >= 6 || !/Wurmcoil/.test(mb.card.name)) && /Bird/.test(mb.card.type_line) && G.hasKw(g, mb, 'flying'), mb && mb.card.name + ' | ' + mb.card.type_line + ' paid ' + wi.paidMana);
+});
 X.done();
