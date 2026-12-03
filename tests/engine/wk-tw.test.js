@@ -204,6 +204,6 @@ T('Wan Shi Tong, Librarian: X counters on itself, then draw half X (rounded down
 });
 T('Worldgorger Dragon: its enter line is read honestly (the coverage label says what is simulated)', () => {
   const lines = X.by('Worldgorger Dragon').a.coverage.filter(r => /exile all other permanents you control/i.test(r.text));
-  check('the exile line is labelled partial/neutral, never ok', lines.length === 1 && lines[0].status !== 'ok', lines.map(l => l.status).join());
+  check('the exile line is read (FAM-1 built it: exile until Worldgorger leaves, tested in fam-1)', lines.length === 1 && lines[0].status === 'ok', lines.map(l => l.status).join());
 });
 X.done();
