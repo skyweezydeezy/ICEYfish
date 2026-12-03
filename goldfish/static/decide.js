@@ -227,6 +227,8 @@
     proliferate: ['proliferate', 'Choose any number of permanents and players with counters (none is fine): each gets another counter of each kind already there. The kinds on one permanent or player can\'t be split: all of them grow.'],
     untap: ['untap what?', 'Choose the permanent to untap.'],
     tap: ['tap what?', 'Choose the permanent to tap.'],
+    exileGift: ['exile which creature?', 'Choose up to one creature that is not a Salamander. It is exiled, and its controller creates a 4/3 blue Salamander Warrior token.'],
+    technoReturn: ['return which creature card?', 'Choose the creature card with power X or less in your graveyard that returns to the battlefield.'],
     fiendhunter: ['exile which creature?', 'Choose the creature to exile until Fiend Hunter leaves the battlefield.'],
     hostage: ['exile which creature or artifact?', 'Choose the creature or artifact to exile until it leaves the battlefield. You may cast that card while it stays exiled, with mana of any type.'],
     okoTheirs: ['take which creature?', 'Oko, Thief of Crowns: choose the creature with power 3 or less an opponent controls. You gain control of it and they gain control of your artifact or creature.'],
@@ -376,6 +378,8 @@
       else { q.title = `${sn}: which card goes on top?`; q.text = 'You put two cards back. The one you choose goes on top of your library, so you draw it next.'; }
     } else if (d.kind === 'discard') {
       if (d.rack) { q.title = `${sn}: which cards go on top of your library?`; q.text = 'Choose any number of cards from your hand. They go on top of your library, and you take that many cards from the top first.'; }
+      else if (d.reveal) { q.title = `${sn || 'Spell'}: reveal which card from your hand?`; q.text = 'As an additional cost, reveal a colorless creature card from your hand. The spell uses the revealed card\'s ' + (/mana value/i.test(String(src && src.oracle_text || '')) ? 'mana value.' : 'power.'); q.none = 'Do not cast it'; }
+      else if (d.exileYard) { q.title = d.why || `${sn || 'Spell'}: exile ${max === 1 ? 'a card' : max + ' cards'} from your graveyard`; q.text = `Choose ${max === 1 ? 'the card' : max + ' cards'} to exile from your graveyard as an additional cost.`; q.none = 'Do not cast it'; }
       else if (d.pitchAlt) { q.title = `${sn || 'Spell'}: exile which card from your hand?`; q.text = `Choose the card you exile from your hand rather than paying ${sn ? sn + "'s" : 'its'} mana cost.`; q.none = 'Do not cast it'; }
       else if (d.manifest) { q.title = `${sn || 'Manifest'}: manifest which card from your hand?`; q.text = 'It goes onto the battlefield face down as a 2/2 creature. A creature card can be turned face up any time for its mana cost; any other card stays a 2/2.'; }
       else {
@@ -427,6 +431,8 @@
       q.spell = src; q.spellNote = 'being cast';
     } else if (d.kind === 'x' && d.what === 'amount') {                                                   // T-145 CT35: "any amount of life" / "any number of cards"
       q.title = d.why || `${sn}: choose a number`; q.text = 'Choose any number, including none.';
+    } else if (d.kind === 'x' && d.what === 'yardX') {                                                    // R7-05: Flashback "exile X cards from your graveyard": X is chosen as it is cast
+      q.title = `${sn}: exile how many cards from your graveyard (X)?`; q.text = `X is the number of cards you exile from your graveyard as an additional cost (1 to ${opts[opts.length - 1]}). It is also the X of the spell.`; q.spell = src; q.spellNote = 'being cast';
     } else if (d.kind === 'x' && d.what === 'prelate') {
       q.title = `${sn}: choose a number`; q.text = 'Noncreature spells with mana value equal to the chosen number can\'t be cast.';
     } else if (d.kind === 'x') {
