@@ -1919,6 +1919,9 @@
       { const TR = (kinds, fx, extra, st) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = st || 'ok'; if (st === 'partial') rec.tag = 'approx'; };
         const door = () => parseCost(((card.mana_cost || '').split('//')[1] || '').trim());
         if (a.isInstantSorcery && /^gain control of all creatures target opponent controls until end of turn\. untap those creatures\. they gain haste until end of turn\. you can't attack that player this turn\. you can't sacrifice those creatures this turn\.?$/i.test(line)) { a.spellFx.push({ type: 'callAid' }); rec.status = 'ok'; continue; }          // R4-08 Call for Aid
+        if (/^whenever ~ deals combat damage to a player, that player creates that many 1\/1 red survivor creature tokens\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: '~', fx: [{ type: 'survivors' }], text: raw }); rec.status = 'ok'; continue; }          // R4-08 Varchild, Betrayer of Kjeldor
+        if (/^survivors your opponents control can't block, and they can't attack you or planeswalkers you control\.?$/i.test(line)) { a.varchild = true; rec.status = 'ok'; continue; }
+        if (/^when ~ leaves the battlefield, gain control of all survivors\.?$/i.test(line)) { a.varchildLeave = true; rec.status = 'ok'; continue; }
         // FAM-4 R3: monarch (Éomer, Throne of the High City, Denethor, Archon of Coronation, Regal Sliver), steal (Flayer of Loyalties, Volatile Stormdrake, The Super Hero Civil War I), populate (Muster the Departed, Arboreal Alliance, Ghired, Vitu-Ghazi Guildmage)
         if (/^when ~ enters, target player becomes the monarch\. ~ deals damage equal to its power to any target\.?$/i.test(line)) { TR(['etb'], [{ type: 'monarchTarget' }, { type: 'damage', n: 'LKIPOWER', any: true, seat: 'pick', crime: true }]); continue; }          // Éomer, King of Rohan
         if (a.isLand && /^\{4\}, \{t\}, sacrifice ~: you become the monarch\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{4}'), tap: true, sacSelf: true, autoGate: 'throneMonarch', fx: [{ type: 'monarch' }], text: raw }); rec.status = 'ok'; continue; }          // Throne of the High City
@@ -6758,6 +6761,7 @@
 
   function linkLeave(g, p, ev) {
     if (p.hostile2) r408AuraLeaves(g, p, ev);          // R4-08
+    if (p.card.a.varchildLeave && !g.dry) r408VarchildLeaves(g, p, ev);          // R4-08 Varchild: gain control of all Survivors
     if (p.linked && p.linked.length) { (g.linkQueue = g.linkQueue || []).push(...p.linked.map(L => Object.assign({ from: p.card.name }, L))); p.linked = null; }
     if (p.phaseLinked && p.phaseLinked.length) { for (const L of p.phaseLinked) { L.perm.tapped = true; L.owner.battlefield.push(L.perm); touch(L.owner); ev.push({ type: 'note', text: `${p.card.name} left: ${L.perm.card.name} phases in, tapped`, source: null }); } p.phaseLinked = null; }
     if (p.hostileOn) { const { o, q } = p.hostileOn; if (q.origCard && o.battlefield.includes(q)) { q.card = q.origCard; if (q.blankProd !== undefined) { q.produce = q.blankProd; delete q.blankProd; } if (q.blankLand !== undefined) { q.asLand = q.blankLand; delete q.blankLand; } know(o, q.card); q.origCard = null; q.hostileAura = null; touch(o); ev.push({ type: 'note', text: `${p.card.name} left: ${q.card.name} is itself again`, source: null }); } p.hostileOn = null; }
@@ -11637,6 +11641,10 @@
           let k = 0; for (const t of o.battlefield.filter(x => isCreaturePerm(x) && !x.phased)) { const q = stealPerm(g, t, ev, true, o); if (q) { q.sick = false; q.noSacTurn = turnSeq(g); grantKw(g, q, ['haste']); k++; } }
           const same = g.noAtkPl && g.noAtkPl.seq === turnSeq(g); g.noAtkPl = { seq: turnSeq(g), pids: new Set([...(same ? g.noAtkPl.pids : []), r408Pid(o)]) };
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}gained control of ${k} creature${k === 1 ? '' : 's'} of ${plName(g, o)} until end of turn; you can't attack ${plName(g, o)} this turn`, source }); break; }
+        case 'survivors': {          // R4-08 Varchild: the damaged player (the defender) creates that many 1/1 red Survivors
+          const o = g.opp; if (!o || !source || !subject) break; const n = Math.min(60, Math.max(0, powerOf(g, subject)) * (hasKw(g, subject, 'double strike') ? 2 : 1)); if (!n) break;
+          createTokens(o, { type: 'token', n: 1, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Survivor'], keywords: [], artifact: false, name: 'Survivor' }, n, ev, source);
+          ev.push({ type: 'note', text: `${source.card.name}: ${plName(g, o)} creates ${n} Survivor token${n === 1 ? '' : 's'}`, source }); break; }
         case 'insurrection': {                                                                                 // Insurrection: untap everything, steal their creatures until end of turn, all with haste
           g.battlefield.forEach(q => { if (isCreaturePerm(q)) { q.tapped = false; q.sick = false; } });
           if (g.opp && !g.combatDone) for (const t of g.opp.battlefield.filter(isCreaturePerm)) { const q = stealPerm(g, t, ev, true); if (q) { q.sick = false; grantKw(g, q, ['haste']); } }          // all with haste
@@ -20055,6 +20063,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (p.dunNoAtk) return false;          // Twisted Caverns
     if (p.noAtkTurn != null && p.noAtkTurn === g.turn) return false;          // Endbringer: it can't attack this turn
     if (p.card.a.noAttackOwner && g.opp && (p.owner || g) === g.opp) return false;          // Alexios: it can't attack its owner (the player it would attack)
+    if (p.token && r408IsSurvivor(p) && g.opp && tableHas(g.opp, 'varchild') && g.opp.battlefield.some(q => q.card.a.varchild && !q.phased)) return false;          // R4-08 Varchild: Survivors can't attack its controller
     if (p.fealtyAura && g.opp && r408Pid(g.opp) === p.fealtyPid) return false;          // R4-08 Fealty to the Realm: it can't attack the Aura's controller
     { const nap = r408NoAttack(g); if (nap && g.opp && nap.has(r408Pid(g.opp))) return false; }          // R4-08 Call for Aid: you can't attack that player this turn
     if (p.card.a.tc2KetraGate && exileCount(g) < p.card.a.tc2KetraGate) return false;          // Ketramose: seven or more cards in exile
@@ -21623,6 +21632,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // can blocker b (of game d) block attacker a (of game g)?
   function canBlock(g, a, d, b) {
     if (!isCreaturePerm(b) || b.tapped || b.card.a.cantBlock || b.decayed) return false;
+    if (b.token && r408IsSurvivor(b) && r408Varchild(g, d)) return false;          // R4-08 Varchild: Survivors its controller's opponents control can't block
     if (b.card.a.maxSpeedOnly && (d.speed || 0) < 4) return false;          // Hazoret: not without max speed
     if (b.card.a.tc2KetraGate && exileCount(d) < b.card.a.tc2KetraGate) return false;          // Ketramose
     if (b.cantBlockTurn != null && b.cantBlockTurn === turnSeq(g)) return false;          // Insufferable Balladeer: it can't block this turn
@@ -23069,6 +23079,9 @@ g.actSeq = (g.actSeq || 0) + 1;
       touch(x); touch(m);
     }
   }
+  const r408IsSurvivor = q => isCreaturePerm(q) && q.token && /\bSurvivor\b/.test(q.card.type_line || '');
+  function r408Varchild(g, x) { return [g].concat(otherPlayers(g)).some(y => y !== x && tableHas(y, 'varchild') && y.battlefield.some(q => q.card.a.varchild && !q.phased)); }          // someone else than x has Varchild: x's Survivors can't block, and can't attack that player
+  function r408VarchildLeaves(g, p, ev) { let k = 0; for (const x of otherPlayers(g)) for (const q of x.battlefield.filter(r408IsSurvivor)) if (stealPerm(g, q, ev, false, x)) k++; if (k) ev.push({ type: 'note', text: `${p.card.name} left: ${plName(g, g)} gains control of ${k} Survivor${k === 1 ? '' : 's'}`, source: p }); }
   function r408AuraLeaves(g, p, ev) {          // the Aura leaves: Fall from Favor lets go; Fealty returns the creature
     const h = p.hostile2; p.hostile2 = null; if (!h) return; const q = h.q; q.hostileAura = null;
     if (h.kind === 'fall') { q.fallAura = null; return; }

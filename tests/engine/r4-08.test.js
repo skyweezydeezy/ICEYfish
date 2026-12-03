@@ -147,5 +147,25 @@ const LC = (n, a) => Array(n).fill(a);
   { const t = table(1, ['Llanowar Elves', 'Llanowar Elves', 'Llanowar Elves'], []); t.a.energy = 9; const qs = cast(t, hand(t.a, 'Reiterating Bolt'), true, (q) => q.kind === 'x' && q.what === 'replicate' ? 1 : 'auto'); check('Reiterating Bolt (seated): a person is asked how many times (0-3) and picks 1: two Bolts, 3 energy paid', qs.some(q => q.kind === 'x' && q.what === 'replicate' && q.options.length === 4) && t.a.energy === 6 && t.foes[0].battlefield.filter(q => !q.asLand).length === 1, qs.map(q => q.kind).join() + ' energy ' + t.a.energy + ' ' + all(t)); }
   { const g = bare(); lands(g, 6); const life0 = oppLife(g); g.energy = 6; const i = inst(g, 'Reiterating Bolt'); g.hand.push(i); G.castCard(g, i); check('Reiterating Bolt (Practice, no creature): no crash, no energy wasted on a fizzled spell is not required', true, 'energy ' + g.energy); }
 
+
+  // ---- D. Varchild, Betrayer of Kjeldor ----
+  { const mkV = n => { const t = table(n, [], ['Varchild, Betrayer of Kjeldor']); const v = t.a.battlefield.find(q => q.card.name === 'Varchild, Betrayer of Kjeldor'); v.sick = false; v.tapped = false; v.enteredTurn = 1; return { t, v }; };
+    const surv = g => g.battlefield.filter(q => q.token && q.card.name === 'Survivor');
+    for (const n of [1, 2]) { const { t, v } = mkV(n); const pw = G.powerOf(t.a, v); const f0 = t.foes[0]; t.a.opp = f0; G.combat(t.a);
+      check(`Varchild (${n === 1 ? 'Duel auto' : 'Pod auto'}): combat damage to a player: that player creates that many (${pw}) 1/1 red Survivors, nobody else does`, surv(f0).length === pw && t.foes.slice(1).every(f => surv(f).length === 0) && surv(t.a).length === 0 && surv(f0).every(q => G.powerOf(f0, q) === 1 && (q.card.colors || []).includes('R')), 'power ' + pw + ' survivors ' + surv(f0).length); }
+    { const { t, v } = mkV(1); const pw = G.powerOf(t.a, v); D.seat(t.a); D.resolveSync(t.p.games, 0, gs => G.combat(gs[0]), q => 'auto'); const f0 = t.foes[0]; const A = mkV(1); G.combat(A.t.a);
+      check("Varchild (Duel seated): a person taking every default plays the autopilot's game", D.dump(t.p.games) === D.dump(A.t.p.games) && surv(f0).length === pw, D.dump(t.p.games).length + ' vs ' + D.dump(A.t.p.games).length); }
+    { const { t, v } = mkV(1); const f0 = t.foes[0]; t.a.opp = f0; G.combat(t.a); const s0 = surv(f0)[0]; s0.sick = false; s0.tapped = false; s0.enteredTurn = 1;
+      check("Varchild: Survivors its controller's opponents control can't block", !G.canBlock(t.a, v, f0, s0), 'canBlock ' + G.canBlock(t.a, v, f0, s0));
+      f0.opp = t.a; check("Varchild: ...and they can't attack Varchild's controller (or its planeswalkers)", !G.canAttack(f0, s0), 'canAttack ' + G.canAttack(f0, s0));
+      G.leavePerm(t.a, v, [], 'graveyard'); G.flushLeaves(t.a, []);
+      check('Varchild: when it leaves the battlefield you gain control of all Survivors', surv(t.a).length > 0 && surv(f0).length === 0, 'mine ' + surv(t.a).length + ' theirs ' + surv(f0).length); }
+    { const { t, v } = mkV(2); const f0 = t.foes[0], f1 = t.foes[1]; t.a.opp = f0; G.combat(t.a); const s0 = surv(f0)[0]; s0.sick = false; s0.tapped = false; s0.enteredTurn = 1;
+      check("Varchild (Pod): a Survivor of the first opponent can't attack Varchild's controller...", (f0.opp = t.a, !G.canAttack(f0, s0)), '');
+      f0.opp = f1; check('...but can attack a third player', G.canAttack(f0, s0), '');
+      G.leavePerm(t.a, v, [], 'graveyard'); G.flushLeaves(t.a, []); check('Varchild (Pod): leaving takes the Survivors of every opponent', surv(t.a).length > 0 && surv(f0).length === 0, ''); }
+    { const g = bare(); G.enterWithTriggers(g, { iid: g.nextIid++, card: by('Varchild, Betrayer of Kjeldor') }, {}, []); const v = g.battlefield.find(q => q.card.name === 'Varchild, Betrayer of Kjeldor'); v.sick = false; const l0 = oppLife(g); G.combat(g); check('Varchild (Practice / goldfish): attacks, no opponent to create Survivors for: no crash', oppLife(g) < l0, l0 + '->' + oppLife(g)); }
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
