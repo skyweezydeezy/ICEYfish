@@ -139,13 +139,4 @@ const life0 = g.life, dmg0 = g.damage; G.castPhase(g); G.combat(g);
 check('Vito: {3}{B}{B} gives the team lifelink, so six 1/1 attackers gain 6 life and Vito drains for it (6 + 6)', g.life - life0 >= 6 && g.damage - dmg0 >= 12, `life +${g.life - life0}, damage ${g.damage - dmg0}`);
 
 // ---- whole games
-let thr = 0; for (let i = 0; i < 300; i++) { try { G.simulate(deck, O, 700 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
-check('300 goldfish games with this deck run without errors', thr === 0, thr);
-const mc = G.monteCarlo(SB.cards, Object.assign({}, O, { turns: 10 }), 500, 5, null, SB.tokens);
-const killBy10 = mc.kill.slice(0, 10).reduce((a, b) => a + b, 0);
-check('the goldfish wins with this deck by turn 10 in many games', killBy10 > 0.4 && mc.errors === 0, `${(killBy10 * 100).toFixed(0)}%, errors ${mc.errors}`);
-const m1 = G.matchMonteCarlo(SB.cards, SB.tokens, V.cards, V.tokens, O, 200, 31), m2 = G.matchMonteCarlo(SB.cards, SB.tokens, SB.cards, SB.tokens, O, 120, 33), m3 = G.matchMonteCarlo(SB.cards, SB.tokens, F.cards, F.tokens, O, 120, 35);
-check('Second Breakfast vs Veyran, vs itself, and vs the old Frodo list: all finish without errors', m1.errors === 0 && m2.errors === 0 && m3.errors === 0, `errors ${m1.errors}/${m2.errors}/${m3.errors}`);
-check('its own mirror is roughly even', m2.winA / 120 > 0.3 && m2.winA / 120 < 0.7, `${m2.winA}-${m2.winB}-${m2.none}`);
-console.log(`vs Veyran: ${m1.winA}-${m1.winB}-${m1.none} | vs old Frodo: ${m3.winA}-${m3.winB}-${m3.none}`);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

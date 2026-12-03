@@ -696,6 +696,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .lb-act.ghost { background: var(--surface-2); }          /* solid like the printings and shop rows, so the table behind the viewer does not show through the text */
 .lb-sec { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
 .lb-prints, .lb-shop { width: min(94vw, 560px); }
+.lb-artsave { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 0 6px; }
+.lb-artbtn { padding: 4px 10px; font-size: 12px; }
 .lb-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
 .lb-print { flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px; border-radius: 10px; background: var(--surface-2); border: 2px solid transparent; font-size: 11px; color: var(--text-secondary); }
 .lb-print img { width: 100%; border-radius: 4px; display: block; aspect-ratio: 488 / 680; object-fit: cover; background: #222; }

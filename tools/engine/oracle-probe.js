@@ -35,6 +35,8 @@ const norm = (s, name) => String(s || '').toLowerCase().split(String(name || '')
 const same = (a, b) => { const h = a.slice(0, 40), k = b.slice(0, 40); return !!h && !!k && (h === k || (Math.min(a.length, b.length) > 8 && (a.includes(k) || b.includes(h)))); };          // NL-UW: an exact short line ("Scry 1.") counts
 const snap = (g, b) => ({ oppLib: b.library.length, oppGrave: b.graveyard.length, oppExile: b.exile.length, oppBf: b.battlefield.length, oppHand: b.hand.length, oppLife: b.life, lib: g.library.length, hand: g.hand.length, grave: g.graveyard.length, exile: g.exile.length, bf: g.battlefield.length, life: g.life });
 const arr = x => (Array.isArray(x) ? x : []);
+// r6-10: a coverage line of a modal trigger reads "When ~ enters, Create a Treasure token." while the mode is "Pry It Open — Create a Treasure token. (reminder)": compare the clause after the trigger's comma, case-insensitively (norm lowercases both sides)
+function modeMatch(m, raw, name) { const t = norm(raw, name), b = norm(String(raw).replace(/^(when|whenever|at)\b[^,]*,\s*/i, ''), name), k = b.slice(0, 40); return same(m, t) || (b !== t && k.length > 8 && (m.startsWith(k) || k.startsWith(m.slice(0, 40)))); }
 
 // cards that give a spell something to target (an artifact, an enchantment, a big creature on the other side, a creature of ours, a creature card in each graveyard)
 const FILL = ['Sol Ring', 'Phyrexian Arena', 'Serra Angel', 'Grizzly Bears', 'Llanowar Elves'];
@@ -129,7 +131,7 @@ function probe(card) {
       else if (act && /\badd (\{|one |two |three |that much|an amount|x )/i.test(r.text)) v = 'MANA';          // a mana ability: no stack, no event
       else if (act) { const flat = String(r.text).toLowerCase().replace(/\s+/g, ''); v = res.abilities.some(a => a.ran && a.cost && (flat.startsWith(String(a.cost).toLowerCase().replace(/\s+/g, '') + ':') || flat.startsWith(String(a.cost).toLowerCase().replace(/\s+/g, '') + ','))) ? 'SILENT' : 'UNUSED'; }
       else if (/^(as an additional cost|as you cast|if you control [^,]*, you may cast|if it's not your turn, you may|you may (pay|exile|sacrifice|discard|return)[^.]*(rather than|instead of) pay|~ can't be (countered|blocked)|exile ~\.?$)/i.test(raw) || /rather than pay ~'s mana cost/i.test(raw)) v = 'STATIC';          // a cost rule or a self-exile: nothing to log by itself
-      else if (modes.size && [...modes].some(m => same(m, t))) v = hit ? 'EXECUTED' : 'WAIT';          // a mode of a modal card
+      else if (modes.size && [...modes].some(m => modeMatch(m, raw, name))) v = hit ? 'EXECUTED' : 'WAIT';          // a mode of a modal card
       else if (/^(•|\+ \{|choose |escalate|strive|harmonize|transmute|multikicker|x can't be|cast ~ only|~ costs \{[^}]+\} (less|more) to cast|spell mastery|ferocious|revolt)/i.test(raw)) v = hit ? 'EXECUTED' : 'WAIT';          // a mode that was not chosen, an alternative or additional cost, a cast restriction
       else if (/ \/\/ /.test(name)) v = 'WAIT';          // the other face of a split / adventure / modal card is not the one that was cast
       else if (notHit && /condition/.test(notHit.e.why)) v = 'COND';          // a trigger whose "if" was not true on the probe's board
@@ -272,7 +274,7 @@ function supervise(o) {
 }
 const FAILING = ['SILENT', 'ERROR', 'PLAY-PERMISSION'];          // NO-RESOLVE (a cast the red-only probe board cannot pay for) is only counted
 
-module.exports = { classify, cardsList, readJsonl, worst, probe, autopilot, upgrade, runDecks, setup, FAILING, norm, same, G };
+module.exports = { modeMatch, classify, cardsList, readJsonl, worst, probe, autopilot, upgrade, runDecks, setup, FAILING, norm, same, G };
 if (require.main === module) {
   G.setOracleLog(true);
   if (has('--all-cards')) {
