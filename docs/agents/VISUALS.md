@@ -34,4 +34,5 @@ Round 4 cost: ten Sonnet $42.72 + INT-R4 Fable $11.15 = $53.87 (MAIN not include
 - Never switch the main checkout's branch while tests run on it: use git worktrees (MAIN 7 used scratchpad/mc for claude/main-coordination).
 - Sessions that end a turn 'waiting on CI' never wake: tell them to check, then report or fix.
 - Work sessions' reported 'Tests green' can be premature (FAM-4R3 broke Kiki-Jiki): read the check-run conclusion yourself.
-- Owner pending: test overhaul (PR #327, TEST-AUDIT), PR #339 (Teach #335 Humility / #336 Panoptic Mirror), Apps Script redeploy, 'Unlearned cards report' session (Fable) not moved to Sonnet (asked, no answer).
+- Owner pending: test overhaul (PR #327, TEST-AUDIT), PR #339 (Teach #335 Humility / #336 Panoptic Mirror), Apps Script redeploy.
+- Unlearned cards report now runs in UNLEARNED session_01K5kL4ZvCSJ19TzTAixynnM (Sonnet medium), trigger trig_01GTpMiCb2VExeSszNkQh4b2 (8am + 5pm Central); old Fable trigger trig_01QHjLprDix64HKVERVnxXP8 disabled.
