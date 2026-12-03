@@ -217,6 +217,7 @@
     bounceLand: ['return which land?', 'Choose a land you control to return to its owner\'s hand (it may be the land that just entered).'],
     tapCost: ['tap which permanent?', 'Choose the untapped permanent you tap as part of the cost of this mana ability.'],
     return: ['return a creature to your hand', 'Choose a creature you control to return to its owner\'s hand.'],          // Whitemane Lion, Shrieking Drake
+    bolster: ['bolster: choose a creature', 'Bolster: choose one of the creatures you control with the least toughness. It gets the +1/+1 counters.'],          // R4-04
     skate: ['double the counters', 'Choose any number of your permanents with counters: each kind of counter on them is doubled.'],
     flickerwisp: ['exile another permanent', 'Choose a permanent to exile. A card of yours returns at the beginning of the next end step; a token is gone for good.'],
     proliferate: ['proliferate', 'Choose any number of permanents and players with counters (none is fine): each gets another counter of each kind already there. The kinds on one permanent or player can\'t be split: all of them grow.'],
