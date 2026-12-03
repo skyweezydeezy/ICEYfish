@@ -21858,34 +21858,12 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // Hold the pieces of line A instead of casting them on their own: an empty-library winner with a full library does nothing,
   // and the library emptier is only worth casting together with it.
-  // AI-BALLISTA: does the deck hold a combo line whose outlet slot a Ballista-type card fills (a closed line, or the open "infinite mana, then an outlet" one)?
-  function ballistaLine(g) {
-    const d = g.deck; if (!d) return false;
-    if (d._ballistaLine === undefined) d._ballistaLine = deckCombos(d).some(r => r.slots.some(s => s.slot === 'outlet' && (d.unique || []).some(c => c.a && s.cards.includes(c.name) && comboKind(c).ballista)));
-    return d._ballistaLine;
-  }
-  // The creatures that could attack the player next turn; Ballista (X = half the mana) blocks the biggest and pings the rest. Would that keep the player alive when otherwise they die?
-  function ballistaSaves(g, c) {
-    const foes = (g.match ? otherPlayers(g) : [g.opp]).filter(o => o && !o.dead);
-    const atk = [].concat(...foes.map(o => o.battlefield.filter(p => isCreaturePerm(p) && !p.phased && !p.card.a.cantAttack && !p.card.a.defender).map(p => ({ pw: Math.max(0, powerOf(o, p)) * (hasKw(o, p, 'double strike') ? 2 : 1), th: Math.max(1, toughnessOf(o, p) - (p.dmg || 0)) }))));
-    const total = a => a.reduce((s, x) => s + x.pw, 0);
-    if (total(atk) < g.life) return false;          // not facing lethal: no reason to cast it
-    let x = Math.floor(allUnits(g).length / 2); const left = atk.slice().sort((a, b) => b.pw - a.pw);
-    left.shift();          // chump block the biggest
-    for (const a of left.slice().sort((p, q) => q.pw / q.th - p.pw / p.th)) { if (a.th <= x) { x -= a.th; left.splice(left.indexOf(a), 1); } }
-    return total(left) < g.life;
-  }
-  function ballistaHeld(g, c) {
-    if (!ballistaLine(g) || infiniteMana(g)) return false;
-    return !ballistaSaves(g, c);
-  }
   function holdForCombo(g, c) {
     if (c.card.a.combatAnswer) return true;          // Aetherize, Settle the Wreckage: kept for the other player's attack
     if (c.card.a.silence) return true;          // Silence is cast just before a spell it protects (silenceFirst)
     if ((c.card.a.flashBlink || c.card.a.abilityCounterEtb || (c.card.a.counter && (c.card.a.counter.etbCreature || c.card.a.counter.creature))) && g.opp) return true;          // ENG-RESP1: Restoration Angel, Tishana's Tidebinder: held for a response; cast at the other player's end step (instantPick) if none came
     if (c.card.a.prot && c.card.a.prot !== 'indOne' && (g.opp || !c.card.a.spellFx.some(f => f.type === 'draw'))) return true;          // Teferi's Protection, Heroic Intervention, Angel's Grace, Shelter: kept for the response step (against a goldfish Shelter is a cantrip)
     const k = comboKind(c.card);
-    if (k.ballista && ballistaHeld(g, c)) return true;          // AI-BALLISTA: a deck with a Walking Ballista combo line keeps it in hand (the combo casts it itself), unless casting it now prevents death
     if (k.oracleWin && g.library.length > 6) return true;
     if (k.emptier && g.library.concat(g.hand).some(i => i !== c && (comboKind(i.card).oracleWin || comboKind(i.card).drawWin))) return true;
     if (k.peer && g.library.concat(g.hand, g.command).some(i => i !== c && (comboKind(i.card).oppDrawPing > 0)) && !g.battlefield.some(p => comboKind(p.card).oppDrawPing > 0) && g.turn < 9) return true;          // Peer into the Abyss waits for its punisher
