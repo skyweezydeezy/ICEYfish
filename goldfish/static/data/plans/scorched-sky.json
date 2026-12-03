@@ -1,0 +1,50 @@
+{
+ "deck": "scorched-sky",
+ "guide": "docs/guides/scorched-sky.md",
+ "guideModified": "2026-11-19T10:59:46.555Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Teferi's Protection",
+     "Swords to Plowshares",
+     "Aura Shards"
+    ],
+    [
+     "Drannith Magistrate",
+     "Opposition Agent"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Interaction:** 7 (4 counters and redirects, Teferi's Protection, Swords to Plowshares, Aura Shards) + 2 stax creatures (Drannith Magistrate, Opposition Agent)"
+  },
+  {
+   "slots": [
+    [
+     "Aggravated Assault"
+    ],
+    [
+     "Savage Ventmaw",
+     "Old Gnawbone"
+    ]
+   ],
+   "source": "guide",
+   "why": "Aggravated Assault + Savage Ventmaw (or Old Gnawbone dealing 5+): infinite combats."
+  },
+  {
+   "slots": [
+    [
+     "Miirym, Sentinel Wyrm"
+    ],
+    [
+     "Terror of the Peaks",
+     "Scourge of Valkas",
+     "Dragon Tempest"
+    ]
+   ],
+   "source": "guide",
+   "why": "Miirym, Sentinel Wyrm + Terror of the Peaks / Scourge of Valkas / Dragon Tempest: each Dragon and its copy burn the table."
+  }
+ ],
+ "free": []
+}

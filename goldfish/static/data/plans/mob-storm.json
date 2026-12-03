@@ -1,0 +1,36 @@
+{
+ "deck": "mob-storm",
+ "guide": "docs/guides/mob-storm.md",
+ "guideModified": "2026-11-20T21:42:13.563Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Conspicuous Snoop"
+    ],
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ]
+   ],
+   "source": "engine",
+   "why": "Goblin copies"
+  },
+  {
+   "slots": [
+    [
+     "Krenko, Mob Boss"
+    ],
+    [
+     "Skirk Prospector"
+    ],
+    [
+     "Goblin Chieftain",
+     "Goblin Warchief"
+    ]
+   ],
+   "source": "engine",
+   "why": "Goblin storm"
+  }
+ ],
+ "free": []
+}

@@ -1,0 +1,150 @@
+{
+ "deck": "welcome-to-the-darkside",
+ "guide": "docs/guides/welcome-to-the-darkside.md",
+ "guideModified": "2026-11-29T03:13:38.871Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Gravecrawler"
+    ],
+    [
+     "Phyrexian Altar"
+    ],
+    [
+     "Exquisite Blood"
+    ],
+    [
+     "Sanguine Bond",
+     "Vito, Thorn of the Dusk Rose",
+     "Ad Nauseam"
+    ]
+   ],
+   "source": "guide",
+   "why": "**No Mikaeus:** Go for Gravecrawler + Phyrexian Altar (any other Zombie) + a drain, Exquisite Blood + Sanguine Bond/Vito, Thorn of the Dusk Rose, or Ad Nauseam "
+  },
+  {
+   "slots": [
+    [
+     "Walking Ballista"
+    ],
+    [
+     "Blood Artist",
+     "Zulaport Cutthroat",
+     "Bastion of Remembrance",
+     "Syr Konrad, the Grim",
+     "The Meathook Massacre",
+     "Plague Belcher"
+    ]
+   ],
+   "source": "guide",
+   "why": "Mikaeus + Walking Ballista + any drain (Blood Artist, Zulaport Cutthroat, Bastion of Remembrance, Syr Konrad, the Grim, The Meathook Massacre). Plague Belcher o"
+  },
+  {
+   "slots": [
+    [
+     "Gravecrawler"
+    ],
+    [
+     "Phyrexian Altar"
+    ],
+    [
+     "Pitiless Plunderer"
+    ]
+   ],
+   "source": "guide",
+   "why": "Gravecrawler + Phyrexian Altar + drain. Or Gravecrawler + Pitiless Plunderer + any outlet."
+  },
+  {
+   "slots": [
+    [
+     "Warren Soultrader"
+    ],
+    [
+     "Gravecrawler"
+    ],
+    [
+     "Blood Artist",
+     "Zulaport Cutthroat",
+     "Bastion of Remembrance"
+    ]
+   ],
+   "source": "guide",
+   "why": "Warren Soultrader + Gravecrawler + Blood Artist/Zulaport Cutthroat/Bastion of Remembrance."
+  },
+  {
+   "slots": [
+    [
+     "Exquisite Blood"
+    ],
+    [
+     "Sanguine Bond",
+     "Vito, Thorn of the Dusk Rose"
+    ]
+   ],
+   "source": "guide",
+   "why": "Exquisite Blood + Sanguine Bond or Vito, Thorn of the Dusk Rose, started by any drain or Bowmasters ping."
+  },
+  {
+   "slots": [
+    [
+     "Mikaeus, the Unhallowed"
+    ],
+    [
+     "Triskelion"
+    ]
+   ],
+   "source": "engine",
+   "why": "Undying pinger"
+  },
+  {
+   "slots": [
+    [
+     "Gravecrawler"
+    ],
+    [
+     "Warren Soultrader",
+     "Phyrexian Altar",
+     "Ashnod's Altar"
+    ],
+    [
+     "Blood Artist",
+     "Zulaport Cutthroat",
+     "Syr Konrad, the Grim",
+     "Bastion of Remembrance",
+     "The Meathook Massacre"
+    ]
+   ],
+   "source": "engine",
+   "why": "Sacrifice loop"
+  },
+  {
+   "slots": [
+    [
+     "Gravecrawler"
+    ],
+    [
+     "Pitiless Plunderer"
+    ],
+    [
+     "Warren Soultrader",
+     "Phyrexian Altar",
+     "Ashnod's Altar",
+     "Altar of Dementia",
+     "Viscera Seer",
+     "Carrion Feeder"
+    ],
+    [
+     "Blood Artist",
+     "Zulaport Cutthroat",
+     "Syr Konrad, the Grim",
+     "Bastion of Remembrance",
+     "The Meathook Massacre"
+    ]
+   ],
+   "source": "engine",
+   "why": "Sacrifice loop (Treasure)"
+  }
+ ],
+ "free": []
+}

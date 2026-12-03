@@ -1,0 +1,137 @@
+{
+ "deck": "void-where-prohibited",
+ "guide": "docs/guides/void-where-prohibited.md",
+ "guideModified": "2026-11-30T12:21:54.849Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Basalt Monolith"
+    ],
+    [
+     "Forsaken Monument"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Basalt Monolith + Forsaken Monument:** tap Basalt for {C}{C}{C}, Monument adds {C}, pay {3} to untap. That's net +{C} per loop: infinite colorless mana. Omnat"
+  },
+  {
+   "slots": [
+    [
+     "Rings of Brighthearth"
+    ],
+    [
+     "Basalt Monolith"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Rings of Brighthearth + Basalt Monolith:** copy Basalt's untap ability with Rings for infinite colorless mana."
+  },
+  {
+   "slots": [
+    [
+     "Rings of Brighthearth"
+    ],
+    [
+     "Forsaken Monument"
+    ],
+    [
+     "Grim Monolith"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Rings of Brighthearth + Forsaken Monument + Grim Monolith:** the same loop with Grim."
+  },
+  {
+   "slots": [
+    [
+     "Krark-Clan Ironworks"
+    ],
+    [
+     "Myr Battlesphere"
+    ],
+    [
+     "Nim Deathmantle"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Krark-Clan Ironworks + Myr Battlesphere + Nim Deathmantle:** sacrifice Battlesphere and its four Myr for {C}x10, pay {4} to return Battlesphere with new Myr. "
+  },
+  {
+   "slots": [
+    [
+     "Krark-Clan Ironworks",
+     "Ashnod's Altar"
+    ],
+    [
+     "Nim Deathmantle"
+    ],
+    [
+     "Wurmcoil Engine",
+     "Myr Battlesphere"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Krark-Clan Ironworks or Ashnod's Altar + Nim Deathmantle + Wurmcoil Engine or Myr Battlesphere:** sacrifice the creature and its tokens for mana, return it wi"
+  },
+  {
+   "slots": [
+    [
+     "Sensei's Divining Top"
+    ],
+    [
+     "Mystic Forge"
+    ],
+    [
+     "Cloud Key"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Sensei's Divining Top + Mystic Forge + Cloud Key (naming artifact):** Top costs 0, so draw with Top, put Top on top of the library, cast it from Forge, and re"
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith",
+     "Grim Monolith"
+    ],
+    [
+     "Forsaken Monument",
+     "Rings of Brighthearth"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Sensei's Divining Top"
+    ],
+    [
+     "Mystic Forge"
+    ],
+    [
+     "Cloud Key"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Top of the library (free)"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Basalt Monolith",
+    "Grim Monolith"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

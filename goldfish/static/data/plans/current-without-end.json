@@ -1,0 +1,67 @@
+{
+ "deck": "current-without-end",
+ "guide": "docs/guides/current-without-end.md",
+ "guideModified": "2026-11-25T17:22:01.702Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Basalt Monolith"
+    ],
+    [
+     "Kinnan, Bonder Prodigy"
+    ],
+    [
+     "Thrasios, Triton Hero"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Hullbreaker Horror"
+    ],
+    [
+     "Lotus Petal",
+     "Mana Vault",
+     "Mox Amber",
+     "Mox Diamond",
+     "Mox Opal",
+     "Sol Ring"
+    ],
+    [
+     "Basalt Monolith",
+     "Lotus Petal",
+     "Mana Vault",
+     "Mox Amber",
+     "Mox Diamond",
+     "Mox Opal",
+     "Sol Ring",
+     "Springleaf Drum"
+    ],
+    [
+     "Thrasios, Triton Hero"
+    ]
+   ],
+   "source": "engine",
+   "why": "Bounce loop"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Basalt Monolith",
+    "Lotus Petal",
+    "Mana Vault",
+    "Mox Amber",
+    "Mox Diamond",
+    "Mox Opal",
+    "Sol Ring",
+    "Springleaf Drum"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

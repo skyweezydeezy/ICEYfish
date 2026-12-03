@@ -22988,12 +22988,12 @@ g.actSeq = (g.actSeq || 0) + 1;
     return d._ballistaLine;
   }
   // The creatures that could attack the player next turn; Ballista (X = half the mana) blocks the biggest and pings the rest. Would that keep the player alive when otherwise they die?
-  function ballistaSaves(g, c) {
+  function ballistaSaves(g, c, chump) {          // chump: a creature that is not a Ballista only blocks (no pings)
     const foes = (g.match ? otherPlayers(g) : [g.opp]).filter(o => o && !o.dead);
     const atk = [].concat(...foes.map(o => o.battlefield.filter(p => isCreaturePerm(p) && !p.phased && !p.card.a.cantAttack && !p.card.a.defender).map(p => ({ pw: Math.max(0, powerOf(o, p)) * (hasKw(o, p, 'double strike') ? 2 : 1), th: Math.max(1, toughnessOf(o, p) - (p.dmg || 0)) }))));
     const total = a => a.reduce((s, x) => s + x.pw, 0);
     if (total(atk) < g.life) return false;          // not facing lethal: no reason to cast it
-    let x = Math.floor(allUnits(g).length / 2); const left = atk.slice().sort((a, b) => b.pw - a.pw);
+    let x = chump ? 0 : Math.floor(allUnits(g).length / 2); const left = atk.slice().sort((a, b) => b.pw - a.pw);
     left.shift();          // chump block the biggest
     for (const a of left.slice().sort((p, q) => q.pw / q.th - p.pw / p.th)) { if (a.th <= x) { x -= a.th; left.splice(left.indexOf(a), 1); } }
     return total(left) < g.life;
@@ -23001,6 +23001,44 @@ g.actSeq = (g.actSeq || 0) + 1;
   function ballistaHeld(g, c) {
     if (!ballistaLine(g) || infiniteMana(g)) return false;
     return !ballistaSaves(g, c);
+  }
+  // A deck's combo-piece holds (docs/guides/README.md): policy.plan.combos lists the combos of the deck's guide (only the two-slot ones hold a piece; a combo of three or more pieces plays as normal) as slots of alternative cards ([[A, B], [C]] = (A or B) + C);
+  // a piece of one of them (not one listed in plan.free: mana sources that ARE the combo) stays in hand until it is needed: the combo can be finished this turn (every other slot
+  // is on the table, or in hand / the command zone and payable with the mana available together with this piece), or casting it keeps the player alive (ballistaSaves, a
+  // creature chump-blocks), or there is infinite mana already. Nothing else of a plan is read.
+  const planCache = new WeakMap();
+  function planPieces(p) {
+    let ix = planCache.get(p); if (ix) return ix;
+    const free = new Set([].concat(...(p.free || []).map(f => f.cards || [])).map(n => n.toLowerCase())); ix = new Map();
+    for (const cb of p.combos || []) if (cb.slots.length === 2) cb.slots.forEach((sl, i) => sl.forEach(n => { const k = n.toLowerCase(); if (free.has(k)) return; if (!ix.has(k)) ix.set(k, []); ix.get(k).push([cb, i]); }));
+    planCache.set(p, ix); return ix;
+  }
+  const planIs = (x, names) => names.some(n => n.toLowerCase() === x.card.name.toLowerCase() || n.toLowerCase() === x.card.name.split(' // ')[0].toLowerCase());
+  function planNeeded(g, c, cb, mine) {
+    const units = allUnits(g).length, used = new Set(); let cost = c.card.a.castMv || 0;
+    for (let i = 0; i < cb.slots.length; i++) {
+      if (i === mine) continue;
+      if (g.battlefield.some(q => planIs(q, cb.slots[i]))) continue;          // already on the table
+      const opts = g.hand.concat(g.command).filter(x => x !== c && !used.has(x) && planIs(x, cb.slots[i]));
+      if (!opts.length) return false;
+      const x = opts.sort((u, v) => (u.card.a.castMv || 0) - (v.card.a.castMv || 0))[0]; used.add(x); cost += (x.card.a.castMv || 0) + (g.command.includes(x) ? 2 * (g.cmdrCasts[x.iid] || 0) : 0);
+    }
+    return cost <= units;
+  }
+  function planHold(g, c) {
+    const p = g.opts && g.opts.policy && g.opts.policy.plan; if (!p || !p.combos || !g.hand.includes(c)) return false;
+    const rows = planPieces(p).get(c.card.name.toLowerCase()) || planPieces(p).get(c.card.name.split(' // ')[0].toLowerCase()); if (!rows) return false;
+    if (infiniteMana(g) || rows.some(([cb, i]) => planNeeded(g, c, cb, i))) return false;
+    return !(c.card.a.isCreature && ballistaSaves(g, c, !comboKind(c.card).ballista));
+  }
+  // Checks a plan against its deck's card names: every card named exists, every combo has at least two slots. Returns the problems ([] = fine).
+  function validatePlan(plan, names) {
+    const errs = [], have = new Set(); for (const n of names) { have.add(n.toLowerCase()); have.add(n.split(' // ')[0].toLowerCase()); }
+    const card = (n, w) => { if (!have.has(String(n).toLowerCase())) errs.push(`${w}: "${n}" is not in the deck`); };
+    if (!plan || typeof plan !== 'object') return ['plan is not an object'];
+    (plan.combos || []).forEach((cb, i) => { if (!cb || !Array.isArray(cb.slots) || cb.slots.length < 2 || cb.slots.some(sl => !Array.isArray(sl) || !sl.length)) errs.push(`combos[${i}]: needs at least two slots, each a list of cards`); else cb.slots.forEach((sl, k) => sl.forEach(n => card(n, `combos[${i}].slots[${k}]`))); });
+    (plan.free || []).forEach((f, i) => { if (!f.why) errs.push(`free[${i}]: say why`); (f.cards || []).forEach(n => card(n, `free[${i}]`)); });
+    return errs;
   }
   function holdForCombo(g, c) {
     if (c.card.a.combatAnswer) return true;          // Aetherize, Settle the Wreckage: kept for the other player's attack
@@ -23020,6 +23058,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const isUntapAll = i => /\bInstant\b/.test(i.card.type_line || '') && i.card.a.spellFx.some(f => f.type === 'untapAll' && f.what === 'nonland');
       if (pol(g, 'scepterHold') === 'yes' && !g.hand.some(isUntapAll) && g.library.some(isUntapAll) && g.turn < 9) return true;
     }
+    if (planHold(g, c)) return true;          // a deck's guide plan: its combo pieces wait in hand until needed
     return false;
   }
 
@@ -26551,6 +26590,7 @@ g.actSeq = (g.actSeq || 0) + 1;
 
   const api = {
     acting, r703Target,          // R7-03: the tests run a cast inside an action (as castOne does) so its triggers go on the stack
+    validatePlan, planHold,          // guide plans: combo-piece holds (docs/guides/README.md)
     r606Walker, uncounterable,          // R6-06: damage to a planeswalker, can't-be-countered (the tests call them directly)
     hurtCreature,          // R5-06: the prevention hook's tests deal damage to a creature directly
     lifeLostNow, lifeLostGame, oppsWhoLost, chooseAmount,          // T-145 CT35: shared life-loss and "any amount" helpers

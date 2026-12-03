@@ -1,0 +1,24 @@
+{
+ "deck": "value-meal",
+ "guide": "docs/guides/value-meal.md",
+ "guideModified": "2026-11-25T20:07:46.741Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Nuka-Cola Vending Machine"
+    ],
+    [
+     "Krark-Clan Ironworks"
+    ],
+    [
+     "Peregrin Took",
+     "Academy Manufactor"
+    ]
+   ],
+   "source": "guide",
+   "why": "Infinite colorless mana: Nuka-Cola, Krark-Clan Ironworks and Peregrin Took or Academy Manufactor"
+  }
+ ],
+ "free": []
+}

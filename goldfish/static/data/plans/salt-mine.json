@@ -1,0 +1,38 @@
+{
+ "deck": "salt-mine",
+ "guide": "docs/guides/salt-mine.md",
+ "guideModified": "2026-11-19T11:02:12.115Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Peer into the Abyss"
+    ],
+    [
+     "Nekusar, the Mindrazer",
+     "Fate Unraveler",
+     "Kederekt Parasite",
+     "Razorkin Needlehead",
+     "Scrawling Crawler",
+     "Underworld Dreams",
+     "Sheoldred, the Apocalypse"
+    ]
+   ],
+   "source": "engine",
+   "why": "Forced draw"
+  },
+  {
+   "slots": [
+    [
+     "Peer into the Abyss"
+    ],
+    [
+     "Psychosis Crawler"
+    ]
+   ],
+   "source": "engine",
+   "why": "Forced draw (yours)"
+  }
+ ],
+ "free": []
+}

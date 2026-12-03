@@ -1,0 +1,127 @@
+{
+ "deck": "fae-accompli",
+ "guide": "docs/guides/fae-accompli.md",
+ "guideModified": "2026-11-28T23:02:05.749Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Worldgorger Dragon"
+    ],
+    [
+     "Animate Dead",
+     "Necromancy",
+     "Walking Ballista",
+     "Entomb",
+     "Faithless Looting",
+     "Gamble",
+     "Lion's Eye Diamond"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Worldgorger Dragon + Animate Dead / Necromancy:** loop. Each time Worldgorger leaves, your lands come back untapped. Tap them each loop for infinite mana of a"
+  },
+  {
+   "slots": [
+    [
+     "Food Chain"
+    ],
+    [
+     "Squee, the Immortal",
+     "Eternal Scourge",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Food Chain + Squee, the Immortal or Eternal Scourge:** exile for 4 creature-only mana, recast for 3, +1 each loop, so infinite creature mana. Kill with Walkin"
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith"
+    ],
+    [
+     "Rings of Brighthearth",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Basalt Monolith + Rings of Brighthearth:** copy the untap ability for {2} and net +1 colorless per loop, so infinite colorless. Kill with Walking Ballista."
+  },
+  {
+   "slots": [
+    [
+     "Bolas's Citadel"
+    ],
+    [
+     "Sensei's Divining Top"
+    ],
+    [
+     "Aetherflux Reservoir"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Bolas's Citadel + Sensei's Divining Top + Aetherflux Reservoir:** tap Top to draw, recast it off the library for 1 life. Each cast gains more life from Aether"
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Lion's Eye Diamond"
+    ],
+    [
+     "Wheel of Fortune",
+     "Grapeshot",
+     "Jeska's Will"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Underworld Breach + Lion's Eye Diamond + Wheel of Fortune:** escape LED and Wheel over and over for infinite draws and looting. Opponents draw 7 off every Whe"
+  },
+  {
+   "slots": [
+    [
+     "Grim Monolith",
+     "Basalt Monolith"
+    ],
+    [
+     "Rings of Brighthearth"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Lion's Eye Diamond"
+    ],
+    [
+     "Wheel of Fortune"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Breach wheel"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Basalt Monolith",
+    "Grim Monolith"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

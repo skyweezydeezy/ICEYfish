@@ -1,0 +1,177 @@
+{
+ "deck": "samut-haz-samut-ty-mamacusa",
+ "guide": "docs/guides/samut-haz-samut-ty-mamacusa.md",
+ "guideModified": "2026-11-29T01:15:37.286Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Zealous Conscripts",
+     "Pestermite",
+     "Deceiver Exarch"
+    ]
+   ],
+   "source": "guide",
+   "why": "Kiki-Jiki, Mirror Breaker + Zealous Conscripts, Pestermite or Deceiver Exarch: infinite hasty tokens."
+  },
+  {
+   "slots": [
+    [
+     "Splinter Twin"
+    ],
+    [
+     "Pestermite",
+     "Deceiver Exarch",
+     "Zealous Conscripts"
+    ]
+   ],
+   "source": "guide",
+   "why": "Splinter Twin + Pestermite, Deceiver Exarch or Zealous Conscripts: infinite hasty tokens."
+  },
+  {
+   "slots": [
+    [
+     "Dualcaster Mage"
+    ],
+    [
+     "Twinflame",
+     "Heat Shimmer"
+    ]
+   ],
+   "source": "guide",
+   "why": "Dualcaster Mage + Twinflame or Heat Shimmer: infinite hasty Dualcaster tokens."
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ]
+   ],
+   "source": "guide",
+   "why": "Isochron Scepter + Dramatic Reversal + nonland mana sources making 3 or more: infinite mana. Walking Ballista turns that mana into a win. Ballista was the one-c"
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Lion's Eye Diamond"
+    ],
+    [
+     "Brain Freeze"
+    ]
+   ],
+   "source": "guide",
+   "why": "Underworld Breach + Lion's Eye Diamond + Brain Freeze: mill every opponent."
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Lotus Petal"
+    ],
+    [
+     "Brain Freeze"
+    ]
+   ],
+   "source": "guide",
+   "why": "Underworld Breach + Lotus Petal + Brain Freeze: near-infinite storm count and mill."
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Lion's Eye Diamond"
+    ],
+    [
+     "Wheel of Fortune"
+    ]
+   ],
+   "source": "guide",
+   "why": "Underworld Breach + Lion's Eye Diamond + Wheel of Fortune: infinite draws and storm count."
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Wheel of Fortune"
+    ],
+    [
+     "Jeska's Will"
+    ]
+   ],
+   "source": "guide",
+   "why": "Underworld Breach + Wheel of Fortune + Jeska's Will: infinite draws and storm count."
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter loop"
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Brain Freeze"
+    ],
+    [
+     "Lotus Petal",
+     "Lion's Eye Diamond"
+    ]
+   ],
+   "source": "engine",
+   "why": "Breach storm"
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Lion's Eye Diamond"
+    ],
+    [
+     "Wheel of Fortune"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Breach wheel"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Lotus Petal"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

@@ -1,0 +1,95 @@
+{
+ "deck": "cheap-thrills",
+ "guide": "docs/guides/cheap-thrills.md",
+ "guideModified": "2026-12-03T03:21:17.225Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Arbor Elf"
+    ],
+    [
+     "Utopia Sprawl"
+    ]
+   ],
+   "source": "guide",
+   "why": "Arbor Elf + Utopia Sprawl (choose blue) + Freed/Pemmin's: infinite green."
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ]
+   ],
+   "source": "guide",
+   "why": "Isochron Scepter + Dramatic Reversal with 3+ mana from nonland permanents: infinite mana. Kinnan makes this easy."
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Walking Ballista",
+     "Thrasios, Triton Hero"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter loop"
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith"
+    ],
+    [
+     "Kinnan, Bonder Prodigy"
+    ],
+    [
+     "Walking Ballista",
+     "Thrasios, Triton Hero"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Freed from the Real",
+     "Pemmin's Aura"
+    ],
+    [
+     "Kiora's Follower",
+     "Bloom Tender",
+     "Gyre Engineer"
+    ],
+    [
+     "Walking Ballista",
+     "Thrasios, Triton Hero"
+    ]
+   ],
+   "source": "engine",
+   "why": "Untap Aura"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Arbor Elf",
+    "Utopia Sprawl",
+    "Basalt Monolith",
+    "Kiora's Follower",
+    "Bloom Tender",
+    "Gyre Engineer"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

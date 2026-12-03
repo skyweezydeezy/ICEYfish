@@ -1,0 +1,82 @@
+{
+ "deck": "permafrost-prodigy",
+ "guide": "docs/guides/permafrost-prodigy.md",
+ "guideModified": "2026-11-19T11:02:14.584Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Rhystic Study",
+     "Mystic Remora",
+     "Consecrated Sphinx",
+     "The One Ring",
+     "Thrasios, Triton Hero",
+     "Timetwister",
+     "Sylvan Library",
+     "Memory Jar",
+     "Windfall",
+     "Faerie Mastermind",
+     "Echo of Eons",
+     "Mind's Eye",
+     "Fact or Fiction"
+    ],
+    [
+     "Sensei's Divining Top"
+    ]
+   ],
+   "source": "guide",
+   "why": "**Card advantage:** 13 net-positive (Rhystic Study, Mystic Remora, Consecrated Sphinx, The One Ring, Thrasios, Triton Hero, Timetwister, Sylvan Library, Memory "
+  },
+  {
+   "slots": [
+    [
+     "Stasis"
+    ],
+    [
+     "Seedborn Muse"
+    ]
+   ],
+   "source": "guide",
+   "why": "⛓ Stasis + Seedborn Muse is the lock: Muse untaps your permanents on every other player's untap step while Stasis skips everyone's untap. Static Orb and Mana Br"
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "guide",
+   "why": "⚑ Infinite mana with Basalt Monolith + Kinnan, ending in Walking Ballista."
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith",
+     "Grim Monolith"
+    ],
+    [
+     "Kinnan, Bonder Prodigy",
+     "Nyxbloom Ancient"
+    ],
+    [
+     "Thrasios, Triton Hero",
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Basalt Monolith",
+    "Grim Monolith"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

@@ -1,0 +1,217 @@
+{
+ "deck": "triple-tap",
+ "guide": "docs/guides/triple-tap.md",
+ "guideModified": "2026-11-30T11:29:36.265Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ]
+   ],
+   "source": "guide",
+   "why": "Isochron Scepter + Dramatic Reversal + 3 mana from rocks: infinite mana and storm count. Dump into Walking Ballista or Grapeshot."
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith"
+    ],
+    [
+     "Rings of Brighthearth"
+    ]
+   ],
+   "source": "guide",
+   "why": "Basalt Monolith + Rings of Brighthearth: infinite colorless mana."
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith"
+    ],
+    [
+     "Power Artifact"
+    ]
+   ],
+   "source": "guide",
+   "why": "Basalt Monolith + Power Artifact: infinite colorless mana."
+  },
+  {
+   "slots": [
+    [
+     "Grim Monolith"
+    ],
+    [
+     "Power Artifact"
+    ]
+   ],
+   "source": "guide",
+   "why": "Grim Monolith + Power Artifact: infinite colorless mana."
+  },
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Pestermite"
+    ]
+   ],
+   "source": "guide",
+   "why": "Kiki-Jiki, Mirror Breaker + Pestermite: infinite hasty tokens."
+  },
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Deceiver Exarch"
+    ]
+   ],
+   "source": "guide",
+   "why": "Kiki-Jiki, Mirror Breaker + Deceiver Exarch: infinite hasty tokens."
+  },
+  {
+   "slots": [
+    [
+     "Splinter Twin"
+    ],
+    [
+     "Pestermite"
+    ]
+   ],
+   "source": "guide",
+   "why": "Splinter Twin + Pestermite: infinite hasty tokens."
+  },
+  {
+   "slots": [
+    [
+     "Splinter Twin"
+    ],
+    [
+     "Deceiver Exarch"
+    ]
+   ],
+   "source": "guide",
+   "why": "Splinter Twin + Deceiver Exarch: infinite hasty tokens."
+  },
+  {
+   "slots": [
+    [
+     "Niv-Mizzet, the Firemind",
+     "Niv-Mizzet, Parun"
+    ],
+    [
+     "Curiosity",
+     "Ophidian Eye",
+     "Tandem Lookout"
+    ]
+   ],
+   "source": "guide",
+   "why": "Niv-Mizzet, the Firemind or Niv-Mizzet, Parun + Curiosity, Ophidian Eye or Tandem Lookout: infinite draw and damage (5 variants)."
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter loop"
+  },
+  {
+   "slots": [
+    [
+     "Basalt Monolith",
+     "Grim Monolith"
+    ],
+    [
+     "Power Artifact",
+     "Rings of Brighthearth"
+    ],
+    [
+     "Walking Ballista"
+    ]
+   ],
+   "source": "engine",
+   "why": "Self-untapping rock"
+  },
+  {
+   "slots": [
+    [
+     "Kiki-Jiki, Mirror Breaker"
+    ],
+    [
+     "Deceiver Exarch",
+     "Pestermite"
+    ]
+   ],
+   "source": "engine",
+   "why": "Copy loop"
+  },
+  {
+   "slots": [
+    [
+     "Splinter Twin"
+    ],
+    [
+     "Deceiver Exarch",
+     "Pestermite"
+    ]
+   ],
+   "source": "engine",
+   "why": "Copy loop (Aura)"
+  },
+  {
+   "slots": [
+    [
+     "Niv-Mizzet, Parun",
+     "Niv-Mizzet, the Firemind"
+    ],
+    [
+     "Curiosity",
+     "Ophidian Eye"
+    ]
+   ],
+   "source": "engine",
+   "why": "Draw and damage loop"
+  },
+  {
+   "slots": [
+    [
+     "Isochron Scepter"
+    ],
+    [
+     "Dramatic Reversal"
+    ],
+    [
+     "Coruscation Mage",
+     "Electrostatic Field",
+     "Firebrand Archer",
+     "Kessig Flamebreather"
+    ]
+   ],
+   "source": "engine",
+   "why": "Scepter storm"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Basalt Monolith",
+    "Grim Monolith"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}

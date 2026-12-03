@@ -1,0 +1,44 @@
+{
+ "deck": "fine-print-fatal-clause",
+ "guide": "docs/guides/fine-print-fatal-clause.md",
+ "guideModified": "2026-11-25T19:58:20.913Z",
+ "combos": [
+  {
+   "slots": [
+    [
+     "Demonic Consultation",
+     "Tainted Pact"
+    ],
+    [
+     "Thassa's Oracle"
+    ]
+   ],
+   "source": "engine",
+   "why": "Empty-library win"
+  },
+  {
+   "slots": [
+    [
+     "Underworld Breach"
+    ],
+    [
+     "Brain Freeze"
+    ],
+    [
+     "Lion's Eye Diamond",
+     "Lotus Petal"
+    ]
+   ],
+   "source": "engine",
+   "why": "Breach storm"
+  }
+ ],
+ "free": [
+  {
+   "cards": [
+    "Lotus Petal"
+   ],
+   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
+  }
+ ]
+}
