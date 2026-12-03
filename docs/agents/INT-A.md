@@ -46,7 +46,8 @@ Kept (they are about something else): Tataru Taru's oppMayDraw sheet, Kalitas/Gi
 - Full engine suite: 495/498; the 3 failures were mana-sources and t097 (fixed above, re-run green) and fastest-duel (stored wins, fixed by the regeneration).
 - every-default-sweep: bad 0 (10424 questions).
 - Fingerprint (--olog): 75188ae0b60cef44741be442c2c3ae30 (was 89957c7f; branches: pod-target 755fbd3b, dv1+dv0 950fa8c8, dv2 fad09c6c, dv3 d787903d).
-- fastest.json, UI tests: see the report to MAIN.
+- fastest.json: NOT fully regenerated (the user, 2026-12-03: "lets not do full rerun until i specifically state that... only make sure that every deck has run that test at least once"). Only the 3 decks whose stored wins no longer replayed were re-run (`--only=`): soul-brokers, the-shoal-must-go-on, void-tax. All 64 decks have an entry; fastest-duel 10/10.
+- UI (alone, --jobs 1): versus, versus-end, versus-step12, abilities, land-abilities, cardview, card-feedback, settings-close, priority, card-effects, card-effects-suite, top-play all ok. decisions.ui: the 3 known pre-existing failures (turn-step bar). versus-fit: 'iPhone Pod: every card ... inside the screen' failed once (card widths 14px/28px), passed on the re-run; passed on base in one run: intermittent, depends on the live Pod board at the moment of the check.
 
 ## Still open (from the slice notes, not done here)
 Brimaz block trigger; crew sheet; land from graveyard and graveyard cast for a seated person in versus.js; Snarl reveal; Mishra's Bauble look; Aura target Cancel; Introduction to Annihilation own permanents; Gigantoplasm X ability.
