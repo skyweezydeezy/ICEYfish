@@ -799,7 +799,7 @@
     if (/(?:each opponent|target opponent|target player|each other player) sacrifices (?:a|one) creature/i.test(text)) fx.push({ type: 'edict' });
     { let sw; if ((sw = text.match(/\bdestroy all (artifacts|enchantments)\b(?! (?:you|that))/i))) fx.push({ type: 'sweep', what: sw[1].toLowerCase().replace(/s$/, '') });          // Austere Command's modes
       if ((sw = text.match(/\bdestroy all creatures with mana value (\d+) or (less|greater)\b/i))) fx.push({ type: 'sweep', what: 'creature', mvMax: sw[2].toLowerCase() === 'less' ? +sw[1] : null, mvMin: sw[2].toLowerCase() === 'greater' ? +sw[1] : null });
-      if ((sw = text.match(/\b(target creature|~|it) gains? (double strike|first strike|lifelink|deathtouch|trample|haste|flying|menace|vigilance) until end of turn/i)) && !/gets? \+/.test(text)) fx.push({ type: 'pumpOne', self: sw[1] === '~' || sw[1] === 'it', p: 0, t: 0, keywords: [sw[2].toLowerCase()] }); }          // Boros Charm
+      if ((sw = text.match(/(?:\b|(?<=\s|^))(target creature|~|it) gains? (double strike|first strike|lifelink|deathtouch|trample|haste|flying|menace|vigilance)(?: and (double strike|first strike|lifelink|deathtouch|trample|haste|flying|menace|vigilance))? until end of turn/i)) && !/gets? \+/.test(text)) fx.push({ type: 'pumpOne', self: sw[1] === '~' || sw[1] === 'it', p: 0, t: 0, keywords: [sw[2].toLowerCase()].concat(sw[3] ? [sw[3].toLowerCase()] : []) }); }          // R7-09: "~ gains vigilance and lifelink until end of turn" (Voltstorm Angel): the ~ and the second keyword were missed          // Boros Charm
     if (/\bdestroy all creatures\b(?! (?:with|you control|that))/i.test(text)) fx.push(Object.assign({ type: 'wrath', minPower: 0 }, /can't be regenerated/i.test(text) ? { noRegen: true } : {}));
     // graveyard and sweepers: Samwise ("return target historic card from your graveyard to your hand"), Dawn, Dusk
     if ((m = text.match(/return target ([a-z]+) card from your graveyard to your hand/i))) fx.push({ type: 'gyReturn', filter: m[1].toLowerCase() });
@@ -847,7 +847,7 @@
     if ((m = text.match(/\bcreatures target player controls get \+(\d+)\/\+(\d+) until end of turn\. untap them\b/i))) { fx.push({ type: 'pumpAll', p: +m[1], t: +m[2], keywords: [] }, { type: 'untapAll', what: 'creatures' }); }          // Great Oak Guardian: the target player is you (a goldfish has no one else to help)
     m = text.match(/creatures you control get \+(\d+|x)\/\+(\d+|x)(?: and gain ([a-z ,]+?))? until end of turn/i);
     if (m && /if x is \d+ or more, creatures you control get/i.test(text)) m = null;          // Finale of Devastation: the pump only happens with a huge X
-    if (m) fx.push({ type: 'pumpAll', p: num(m[1]), t: num(m[2]), keywords: kwList(m[3]) });
+    if (m) fx.push(Object.assign({ type: 'pumpAll', p: num(m[1]), t: num(m[2]), keywords: kwList(m[3]) }, /(?:^|[.:,]\s*)other creatures you control get /i.test(text) ? { other: true } : {}));          // R7-09: "Other creatures you control get +1/+1" (Voltstorm Angel) leaves the source out
     else if ((m = text.match(/creatures you control gain ([a-z ,]+?) and get \+(\d+|x)\/\+(\d+|x) until end of turn/i))) fx.push({ type: 'pumpAll', p: num(m[2]), t: num(m[3]), keywords: kwList(m[1]) });
     else if ((m = text.match(/creatures you control gain ([a-z ,]+?),? and protection from each color until end of turn/i))) fx.push({ type: 'pumpAll', p: 0, t: 0, keywords: kwList(m[1]), protAll: true });          // Akroma's Will (CT49): protection from each color is real (p.protColors)
     else if ((m = text.match(/creatures you control gain ([a-z ,]+?) until end of turn/i))) fx.push({ type: 'pumpAll', p: 0, t: 0, keywords: kwList(m[1]) });
@@ -1133,6 +1133,9 @@
     }
     // "~ enters with a +1/+1 counter on it for each other <type> you control" (Aeve)
     if ((m = line.match(/^~ enters with a \+1\/\+1 counter on it for each other ([a-z]+) you control\.?$/i))) { TRG(['etbStatic'], [Object.assign(self(1), { count: { other: true, what: m[1].toLowerCase(), zone: 'you control' }, mult: true })]); return true; }
+    // R7-09 Honored Dreyleader: "When ~ enters, put a +1/+1 counter on it for each other Squirrel and/or Food you control" (it read as one counter on a target) and "Whenever another Squirrel or Food you control enters, put a +1/+1 counter on ~" (Food was not matched)
+    if ((m = line.match(/^when ~ enters, put a \+1\/\+1 counter on it for each other ([a-z]+) (?:and\/or|or) ([a-z]+) you control\.?$/i))) { TRG(['etb'], [Object.assign(self(1), { count: { other: true, what: m[1].toLowerCase() + '|' + m[2].toLowerCase(), zone: 'you control' }, mult: true })]); return true; }
+    if ((m = line.match(/^whenever another ([a-z]+) or ([a-z]+) you control enters, put a \+1\/\+1 counter on ~\.?$/i))) { TRG(['permEtb'], [self(1)], { other: true, nontoken: false, anyType: true, filter: m[1].toLowerCase() + '|' + m[2].toLowerCase() }); return true; }
     if (/^~ enters with a number of \+1\/\+1 counters on it equal to the number of land cards in all graveyards\.?$/i.test(line)) { TRG(['etbStatic'], [self('LANDYARDS')]); return true; }          // Centaur Vinecrasher
     if (/^~ enters with a number of \+1\/\+1 counters on it equal to the amount of mana spent to cast it\.?$/i.test(line)) { TRG(['etbStatic'], [self('CASTPAID')]); return true; }          // Gyrus, Marath
     if (/^(?:converge — )?~ enters with two \+1\/\+1 counters on it for each color of mana spent to cast it\.?$/i.test(line)) { a.converge = 2; rec.status = 'ok'; return true; }          // Glinting Creeper
@@ -2856,6 +2859,7 @@
         if (/^whenever ~ deals combat damage to a player, exile any number of target nonland permanents you control, then return those cards to the battlefield under their owner's control\.?$/i.test(line)) { a.brago = true; rec.status = 'ok'; continue; }          // Brago, King Eternal
         if (/^whenever ~ attacks, reveal cards from the top of your library until you reveal a land card\. put that card onto the battlefield tapped and the rest on the bottom of your library in a random order\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'revealLandTapped' }], text: raw }); rec.status = 'ok'; continue; }          // The Regalia
         if (/^exile up to two target creatures you control, then return those cards to the battlefield under their owner's control\.?$/i.test(line)) { a.spellFx.push({ type: 'flickerTwo', creatures: true }); rec.status = 'ok'; continue; }          // Displace
+        if ((bm = line.match(/^at the beginning of your first main phase, tap ~ unless you pay ((?:\{e\})+)\s*\.?$/i))) { a.triggers.push({ kinds: ['main'], fx: [{ type: 'tapUnlessEnergy', n: (bm[1].match(/\{e\}/gi) || []).length }], text: raw }); rec.status = 'ok'; continue; }          // R7-09 Electrozoa
         if ((bm = line.match(/^when ~ enters, you get ((?:\{e\})+)\s*\.?$/i))) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'energy', n: (bm[1].match(/\{e\}/gi) || []).length }], text: raw }); rec.status = 'ok'; continue; }          // Chthonian Nightmare
         if (/^pay x \{e\}, sacrifice a creature, return ~ to its owner's hand: return target creature card with mana value x from your graveyard to the battlefield\. activate only as a sorcery\.?$/i.test(line)) { a.nightmare = true; rec.status = 'ok'; continue; }
         if (/^whenever a player casts a spell they don't own, that player creates a treasure token\.?$/i.test(line)) { a.gontiTreasure = true; MIRB(); continue; }          // Gonti, Night Minister: their cards come from the other player
@@ -8934,7 +8938,7 @@
           if (t.needFlying && !hasKw(g, perm, 'flying')) continue;                                   // Dragon Tempest
           if (t.perTurn) { if (q.etbTurnUsed === g.turn) continue; if (/creature/.test(t.filter) && !isCreaturePerm(perm)) continue; q.etbTurnUsed = g.turn; }
           const fk = etbFilterKind(t.filter);
-          const ok = fk.kind === 'ca' ? (isCreaturePerm(perm) || artOn(g, perm)) : fk.kind === 'cp' ? (isCreaturePerm(perm) || perm.card.a.isPlaneswalker) : fk.kind === 'any' ? true : fk.kind === 'art' ? artOn(g, perm) : fk.kind === 'ench' ? enchOn(g, perm) : fk.kind === 'aura' ? !!perm.card.a.isAura : fk.kind === 'hist' ? !!(perm.card.a.isArtifact || perm.card.a.isLegendary || perm.card.a.saga) : isCreaturePerm(perm) && matchesFilter(perm.card, fk.f);
+          const ok = fk.kind === 'ca' ? (isCreaturePerm(perm) || artOn(g, perm)) : fk.kind === 'cp' ? (isCreaturePerm(perm) || perm.card.a.isPlaneswalker) : fk.kind === 'any' ? true : fk.kind === 'art' ? artOn(g, perm) : fk.kind === 'ench' ? enchOn(g, perm) : fk.kind === 'aura' ? !!perm.card.a.isAura : fk.kind === 'hist' ? !!(perm.card.a.isArtifact || perm.card.a.isLegendary || perm.card.a.saga) : (t.anyType || isCreaturePerm(perm)) && matchesFilter(perm.card, fk.f);          // anyType: a Food (not a creature) counts (Honored Dreyleader)
           if (ok) for (let k = 0; k < em; k++) fire(g, t, q, ev, perm);
         }
       }
@@ -10851,6 +10855,12 @@
         case 'r606Cf': { g.r606Cf = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Summon: Alexander'}: all damage to your creatures is prevented this turn`, source }); break; }          // R6-06: Crystal Fragments // Summon: Alexander
         case 'r606Uni': { g.r606Uni = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Loyal Unicorn'}: all combat damage to your creatures is prevented this turn`, source }); break; }          // R6-06: Loyal Unicorn (lieutenant)
         case 'r506Come': case 'r506Haze': case 'r506Palm': case 'r506Counters': r506Spell(g, f, source, ev); break;          // R5-06: prevention shields set up by a spell
+        case 'tapUnlessEnergy': {          // R7-09 Electrozoa: "tap ~ unless you pay {E}": the autopilot pays when it can; a person is asked
+          if (!source || g.dry) break;
+          if ((g.energy || 0) >= f.n && askUse(g, 'pay', `${source.card.name}: pay ${f.n} energy or tap it? (${g.energy} energy)`, source)) { payEnergy(g, f.n); ev.push({ type: 'note', text: `${source.card.name}: paid ${f.n} energy, it stays untapped`, source }); }
+          else { source.tapped = true; touch(g); ev.push({ type: 'note', text: `${source.card.name} is tapped (${f.n} energy not paid)`, source }); }
+          break;
+        }
         case 'energyOr': {          // Rush of Inspiration: "discard a card at random unless you pay {E}{E}"
           if ((g.energy || 0) >= f.n) { payEnergy(g, f.n); ev.push({ type: 'note', text: `Paid ${f.n} energy: no discard`, source }); } else if (g.hand.length) discardRandom(g, 1, ev, source ? source.card.name : 'Rush of Inspiration');
           break; }
@@ -12246,6 +12256,11 @@
         case 'tempt': temptRing(g, ev, source); break;
         case 'pumpAll': {
           if (f.tokensOnly) { const ts = g.battlefield.filter(q => q.token && isCreaturePerm(q)); ts.forEach(q => grantKw(g, q, f.keywords || [])); touch(g); ev.push({ type: 'pump', all: true, p: 0, t: 0, keywords: f.keywords, source }); ev.push({ type: 'note', text: `${ts.length} creature token${ts.length === 1 ? '' : 's'} you control gain${ts.length === 1 ? 's' : ''} ${(f.keywords || []).join(', ')} until end of turn`, source }); break; }          // Ainok Strike Leader (WK-AC)
+          if (f.other && typeof f.p === 'number' && typeof f.t === 'number' && !f.minX && !f.untap) {          // R7-09: the other creatures only (a per-creature pump until end of turn)
+            const others = g.battlefield.filter(q => q !== source && isCreaturePerm(q) && !q.phased);
+            for (const q of others) { q.eotP = (q.eotP || 0) + f.p; q.eotT = (q.eotT || 0) + f.t; if ((f.keywords || []).length) grantKw(g, q, f.keywords); }
+            touch(g); ev.push({ type: 'pump', perms: others, p: f.p, t: f.t, source }); break;
+          }
           if (f.untap) g.battlefield.forEach(q => { if (isCreaturePerm(q)) q.tapped = false; });          // Jeskai Ascendancy: untap those creatures
           let p = f.p, t = f.t;
           if (f.minX != null) { if ((g.xValue || 0) < f.minX) break; p = t = g.xValue; (f.xKeywords || []).forEach(k => { g.eot.kw.add(k); (g.eot.kwTs = g.eot.kwTs || {})[k] = nextTs(g); }); }          // keywords only with the big X; the stored numbers stay 0 so the autopilot does not count a pump it may not get                    // "if X is 10 or more, creatures you control get +X/+X" 
