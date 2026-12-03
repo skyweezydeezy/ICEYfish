@@ -16558,6 +16558,9 @@ g.actSeq = (g.actSeq || 0) + 1;
         else if ((k = part.match(/^remove (a|an|two|three|\d+) \+1\/\+1 counters? from ~$/i))) ln.counters += num(k[1]);
         else if ((k = part.match(/^remove (a|an|two|three|\d+) ([a-z]+) counters? from ~$/i))) ln.other = { kind: k[2].toLowerCase(), n: num(k[1]) };
         else if (/^sacrifice ~$/i.test(part)) ln.sacSelf = true;
+        else if (/^exile ~ from your graveyard$/i.test(part)) { ln.exileSelfYard = true; ln.yard = true; }          // FAM-2: Soul of Innistrad, Scavenged Brawler, Fairgrounds Patrol: usable from the graveyard only
+        else if ((k = part.match(/^exile (a|two|three|four|\d+) (creature |land |artifact |instant or sorcery )?cards? from your graveyard$/i))) ln.exileYard = { n: num(k[1]) || 1, what: (k[2] || '').trim().toLowerCase() };          // FAM-2: Fungal Plots, Null Caller, Varina, Hostile Desert
+        else if (/^exile ~$/i.test(part)) ln.exileSelf = true;          // FAM-2: Metallurgic Summonings
         else if ((k = part.match(/^remove a (?:\+1\/\+1 )?counter from a (creature|permanent|nonland permanent) you control$/i))) ln.anyCounter = k[1].toLowerCase();
         else if ((k = part.match(/^untap (a|an|[a-z]+|\d+) tapped creatures? you control$/i))) ln.untapN = /^an?$/i.test(k[1]) ? 1 : num(k[1]) || (k[1].toLowerCase() === 'fifteen' ? 15 : 99);
         else if ((k = part.match(/^sacrifice (a|an|another|two|three|four|five|six|seven|ten|\d+) (?:other )?([a-z]+(?: or [a-z]+| [a-z]+)?)$/i))) ln.sac = { n: /^(?:a|an|another)$/i.test(k[1]) ? 1 : num(k[1]) || ({ four: 4, five: 5, six: 6, seven: 7, ten: 10 })[k[1].toLowerCase()] || 1, other: /another|other/i.test(part), what: singular(k[2]).toLowerCase() };
@@ -17019,11 +17022,12 @@ g.actSeq = (g.actSeq || 0) + 1;
         stackRun(g, p, `Tap two untapped creatures you control: Until end of turn, ~ becomes a copy of the exiled card, except it's a Vehicle artifact in addition to its other types.`, ev, e => dermoCopy(g, p, e));
       });
     }
-    for (const ln of (foodsOf(g).includes(p) ? [] : otherAbilities(p.card).filter(x => !!(x.run && x.run.yard) === inYard))) {          // a Food's own ability is above (with Sam's discount)
+    for (const ln of (foodsOf(g).includes(p) ? [] : otherAbilities(p.card).filter(x => !!((x.run && x.run.yard) || x.yard) === inYard))) {          // a Food's own ability is above (with Sam's discount)
       const c = actCost(g, p, ln.cost);
       const isWhat = (q, w) => /^(?:white|blue|black|red|green) creature$/.test(w) ? isCreaturePerm(q) && realColors(g, q.card).includes(w[0].toUpperCase() === 'B' && w[2] === 'u' ? 'U' : w[0].toUpperCase()) : w === 'legendary permanent' ? !!q.card.a.isLegendary : / or /.test(w) ? w.split(' or ').some(x => isWhat(q, singular(x))) : w === 'creature' ? isCreaturePerm(q) : w === 'artifact' ? q.card.a.isArtifact && !q.asLand : w === 'land' ? !!q.asLand : w === 'permanent' || w === 'nonland permanent' ? !q.asLand : matchesFilter(q.card, w);
       const sacPool = ln.sac ? g.battlefield.filter(q => !(ln.sac.other && q === p) && isWhat(q, ln.sac.what)) : [];
       const tapPool = ln.tapN ? g.battlefield.filter(q => !q.tapped && !(ln.tapN.other && q === p) && isWhat(q, ln.tapN.what)) : [];
+      const yardPool = ln.exileYard ? g.graveyard.filter(i => i !== p && !i.card.commander && (!ln.exileYard.what || (ln.exileYard.what === 'creature' ? i.card.a.isCreature : ln.exileYard.what === 'land' ? i.card.a.isLand : ln.exileYard.what === 'artifact' ? i.card.a.isArtifact : i.card.a.isInstantSorcery))) : [];          // FAM-2
       const disPool = ln.discard ? g.hand.filter(i => !ln.discard.what || (ln.discard.what === 'creature' ? i.card.a.isCreature : i.card.a.isLand)) : [];
       const usedKey = 'o' + ln.raw.length + ln.raw.slice(0, 12);
       const anyCtr = q => (q.counters || 0) > 0 || (q.other && Object.values(q.other).some(v => v > 0)) || (q.card.a.isPlaneswalker && q.loyalty > 0), ctrPool = ln.anyCounter ? g.battlefield.filter(q => (ln.anyCounter === 'creature' ? isCreaturePerm(q) && (q.counters || 0) > 0 : anyCtr(q) && !(ln.anyCounter === 'nonland permanent' && q.asLand))) : [], untapPool = ln.untapN ? g.battlefield.filter(q => isCreaturePerm(q) && q.tapped) : [];
@@ -17031,6 +17035,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         || (ln.max && p.abMax && p.abMax[usedKey] && p.abMax[usedKey].turn === g.turn && p.abMax[usedKey].n >= ln.max ? 'already used the most times this turn (' + ln.max + ')' : null)
         || (ln.counters > (p.counters || 0) ? 'it has no +1/+1 counter to remove' : null) || (ln.other && !((p.other && p.other[ln.other.kind] || 0) >= ln.other.n) ? `it has no ${ln.other.kind} counter` : null)
         || (ln.life && g.life <= ln.life ? 'not enough life' : null) || (ln.sac && sacPool.length < ln.sac.n ? `nothing to sacrifice (${ln.sac.what})` : null) || (ln.tapN && tapPool.length < ln.tapN.n ? `not enough untapped (${ln.tapN.what})` : null)
+        || (ln.exileYard && yardPool.length < ln.exileYard.n ? 'not enough cards in your graveyard to exile' : null) || (ln.exileSelfYard && !g.graveyard.includes(p) ? 'it is not in your graveyard' : null)
         || (ln.discard && disPool.length < ln.discard.n ? 'no card to discard' : null) || (ln.anyCounter && !ctrPool.length ? 'nothing of yours has a counter' : null) || (ln.untapN && untapPool.length < ln.untapN ? 'not enough tapped creatures' : null)
         || (ln.tap ? (() => { const was = p.tapped; p.tapped = true; const r = payWhy(c); p.tapped = was; return r; })() : payWhy(c));
       add(ln.effect, ln.costText, why, ev => {
@@ -17056,6 +17061,9 @@ g.actSeq = (g.actSeq || 0) + 1;
         for (const d of dis) { g.hand.splice(g.hand.indexOf(d), 1); g.graveyard.push(d); ev.push({ type: 'note', text: `Discarded ${d.card.name}`, source: p }); }
         ev.push({ type: 'activate', perm: p, text: ln.raw.replace(/~/g, p.card.name) });
         for (const q of gone) { q._pow = isCreaturePerm(q) ? powerOf(g, q) : 0; sacPerm(g, q, ev); }
+        if (ln.exileYard) { const cx = tutorContext(g), xs = yardPool.slice().sort((x, y) => tutorScore(g, x, cx) - tutorScore(g, y, cx)).slice(0, ln.exileYard.n); for (const i of xs) { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i); } ev.push({ type: 'note', text: `${p.card.name}: exiled ${xs.map(i => i.card.name).join(', ')} from your graveyard`, source: p }); }          // FAM-2: the cheapest cards pay it
+        if (ln.exileSelfYard && g.graveyard.includes(p)) { g.graveyard.splice(g.graveyard.indexOf(p), 1); g.exile.push(p); ev.push({ type: 'note', text: `${p.card.name} is exiled from your graveyard`, source: p }); }
+        if (ln.exileSelf && g.battlefield.includes(p)) { leavePerm(g, p, ev, 'exile'); flushLeaves(g, ev); }
         if (ln.sacSelf) sacPerm(g, p, ev);
         if (gone.length || ln.sacSelf) flushLeaves(g, ev);
         stackRun(g, p, ln.effect, ev, e => { if (ln.fx) applyEffects(g, ln.fx, p, e, null); else ln.run(g, p, e, gone); }, ln.fx || null);          // T-144: the cost is paid above; the effect goes on the stack
