@@ -33,6 +33,7 @@ Wave 0 and wave A started by MAIN 8 (all from v334); wave B (R8-03) started by I
 | Branch | Commit | Own tests | Notes |
 |---|---|---|---|
 | claude/r8-10-probe | 9391d6d | r8-10 6, r7-10 | clean; tool + docs/coverage only; also relaxes r7-10 SCENES assertion to a prefix check; fingerprint not affected (no sim.js) |
+| live v335 | ebf91aab (ICONS-FA Font Awesome icons) | ui icons 42 | clean; no sim.js/decide.js change; app.js, versus.js, choices.js, puzzle.js glyph swaps |
 
 ## Test status
 Base v334 (72c03d72): every-default-sweep bad 0 (3229 turns, 10854 questions); fingerprint 91ebed6cf9110df8a31245f7ba5d52f2 (= merge-r7 final; v333-v334 changed no line).
@@ -44,3 +45,4 @@ Log:
 - 23:10Z found: oracle-probe.js line 147 promotes NOOP -> EXECUTED only when the Oracle text matches /energy/, but energy lines read "{E}": Hexgold Slith shows energy 0->2 and NOOP. ~15 false NOOPs in the costs and counters slices. Sent back to R8-10 (new report); wave-A slices carry a caution.
 - 23:10Z slices sent to R8-01, 02, 04, 05, 06, 07, 08, 09 (each: its section of PROBE-R8-SLICES.md + the actionable heads in its scope). Stack slice kept for R8-03's brief.
 - Batch 1 (+R8-10) 23:10Z: r8-10, r7-10, fastest-duel (10/10) pass. No sim.js change: sweep/fingerprint not re-run (91ebed6c stands).
+- 23:11Z v335 live (ebf91aab, ICONS-FA). Merged 23:14Z, clean; no engine change; ui icons 42/42. Work sessions told 23:15Z: icon('name') / data-fa for any new glyph; name versus.js / choices.js functions they edit.
