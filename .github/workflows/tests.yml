@@ -54,7 +54,7 @@ jobs:
           node-version: 22
       - name: Engine tests (shard ${{ matrix.shard }} of 4)
         run: node tests/run.js --shard ${{ matrix.shard }}/4 --write-timings timings-shard-${{ matrix.shard }}.json
-      # The seconds each file took, for refreshing tests/timings.json (see tests/README.md: "Timings"). Never committed from here.
+      # The seconds each file took, for refreshing tests/timings.json (see docs/TEST-SPEED.md). Never committed from here.
       - uses: actions/upload-artifact@v4
         if: success()
         with:

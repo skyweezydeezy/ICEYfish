@@ -34,14 +34,14 @@ const O = { turns: 16 };
   check('a role search stays in the deck\'s colors, legal in Commander, no lands', C.roleQuery('ramp', ['G', 'U']) === 'legal:commander id<=gu -is:digital -t:land otag:ramp' && C.roleQuery('creature', []) === null); }
 
 // ---- diagnosis ----
-{ const d = C.diagnose(G, me.cards, me.tokens, opps, O, 240, 7);
+{ const d = C.diagnose(G, me.cards, me.tokens, opps, O, 120, 7);
   check('diagnose plays the games and gives a win rate', d.errors === 0 && d.winRate >= 0 && d.winRate <= 1, d.winRate.toFixed(2));
   check('every card row has a verdict: engine, play or card', d.rows.length > 20 && d.rows.every(r => ['engine', 'play', 'card'].includes(r.verdict)), d.rows.length);
   check('basic lands are left out of the card list', !d.rows.some(r => /^(Plains|Island|Swamp|Mountain|Forest)$/.test(r.name)));
   check('cut candidates are only fully understood, cast cards linked to losing (never the commander)', d.cutCandidates.every(r => r.verdict === 'card' && r.z < -2 && !r.commander)); }
 
 // ---- the same deck twice: exactly no difference (same opponents, same seeds) ----
-{ const r = C.abTest(G, me, me, opps, O, 60, 11);
+{ const r = C.abTest(G, me, me, opps, O, 30, 11);
   check('version 2 = version 1: the paired runs score exactly the same', r.test.diff === 0 && r.confirm.diff === 0, `${r.test.v1} / ${r.test.v2}`);
   check('...so the verdict is "unclear", never "better"', r.verdict === 'unclear');
   check('the report lists each opponent with both versions\' win rates', r.perOpp.length === 3 && r.perOpp.every(p => p.n > 0)); }

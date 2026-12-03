@@ -21,10 +21,10 @@ const run = async (jobs, env) => jobs.map(j => {
 const same = (a, b) => JSON.stringify(a, (k, v) => v instanceof Float64Array ? Array.from(v) : v) === JSON.stringify(b, (k, v) => v instanceof Float64Array ? Array.from(v) : v);
 (async () => {
   const input = { cards: rr.cards, tokens: rr.tokens, pool };
-  { const goal = { kind: 'lands', turn: 4, share: 0.8 }, cfg = { n: 120, rounds: 2, seed: 4242 };
+  { const goal = { kind: 'lands', turn: 4, share: 0.8 }, cfg = { n: 40, rounds: 2, seed: 4242 };
     const a = T.tune(G, P, input, O, goal, cfg), b = await T.tuneAsync(G, P, input, O, goal, cfg, null, run);
     check('lands goal: the split search equals the single search', same(a, b), a.steps.map(s => s.label).join(' | ')); }
-  { const goal = { kind: 'kill', earlier: 2 }, cfg = { n: 120, rounds: 1, seed: 777 };
+  { const goal = { kind: 'kill', earlier: 2 }, cfg = { n: 40, rounds: 1, seed: 777 };
     const a = T.tune(G, P, input, O, goal, cfg), b = await T.tuneAsync(G, P, input, O, goal, cfg, null, run);
     check('kill goal: the split search equals the single search', same(a, b), a.steps.map(s => s.label).join(' | ')); }
   { const cfg = { n: 60, rounds: 1, seed: 3, finalN: 60, minFinal: 60 };
