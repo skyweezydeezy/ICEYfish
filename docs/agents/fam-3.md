@@ -1,0 +1,19 @@
+# FAM-3: counters / proliferate / energy (PROBE-ALL family 3), TASK session
+
+Branch `claude/fam-3`, base `claude/probe-all` @ 0f8c537 (Version 314 + probe tooling). Reports to MAIN. Round 1 only.
+
+## Built (generic rules, one place: `fam3Line()` just before `analyzeAbilities` in sim.js, plus small hooks)
+- `Proliferate.` as a whole spell line (Contentious Plan, Radstorm, Smell Fear, any spell): `proliferate` is in `KEYWORDS`, and Scryfall lists it in `card.keywords`, so the line was read as a keyword and did nothing while the card said ok. The keyword check now skips a bare `Proliferate.` on an instant or sorcery.
+- `enters with a +1/+1 counter for each other <type> you control` (Squad Captain: the old `'OTHERC'` n was a string multiplied by a count = NaN, so it entered with no counters; Aeve), `... equal to the number of land cards in all graveyards` (n `LANDYARDS`), `... equal to the amount of mana spent to cast it` (n `CASTPAID`, reads `perm.castPaid`, 0 when it was not cast), `converge: two counters per colour spent` (`a.converge` is now a multiplier; a creature that was not cast spent no colours).
+- `Whenever another creature you control / another permanent leaves the battlefield, put a +1/+1 counter on ~`: trigger kind `permLeaves`, flag `a.leaveWatch`, fired from `leavePerm` for your permanents and (`lw.any`) every player's.
+- `Whenever you / a player sacrifice(s) [another] <artifact or creature | creature | <subtype>>, put a +1/+1 counter on ~`: `anySac` triggers now carry `sacFilter`, checked by `sacMatch` (own and other players' sacrifices). `matchesFilter` strips the word "creature", so a type test cannot go through it.
+- Statics scaled by counters: `srcCounter` for any named counter on ~ (Call for Unity), new dyn kinds `xpAll` and `selfXp` for experience counters (Minthara, Kelsien).
+- A +1/+1 counter put on `scope:'self'` now lands on a noncreature permanent too (Dreadmobile's own ability put it nowhere).
+- `{cost}: Proliferate.` with no {T}: read as `proliferateAb` with its real cost (Lulu, Stern Guardian: {3}{U}); the autopilot's existing proliferate step pays `pa.pc`.
+
+## Needs its own task (not faked; exact lines)
+- Multikicker with a coloured cost: `^multikicker \{(\d+)\}` reads Joraga Warcaller's `Multikicker {1}{G}` as {1} per kick (a cost bug that also feeds `~ enters with a +1/+1 counter for each time it was kicked`). Kicker-conditional entry (Voidpouncer: "If ~ was kicked, it enters with two +1/+1 counters and a trample counter and with haste").
+- Delve-exiled counting (Murktide Regent), Treasure mana spent (Kalain, Coin of Mastery), first-spell-each-turn entry counters (Torgal, Communal Brewing, Dearly Departed), loyalty entry counters (Oath of Gideon, Dakkon, Gatewatch Beacon).
+- Triggers with a defender or damage side (Thantis, Predator Ooze, Hidetsugu Consumes All, Anointer of Valor), tokens dying (Grismold), exile (Soulherder), amass / bolster, custom counters that grant keywords (Emissary of Soulfire exalted counter, Avenging Huntbonder double strike), counter-moving (Scrounging Bandar, Steel Dromedary, Tidus), counter payoffs (Reckoner Bankbuster-style: many are ok already, see PROBE-ALL), modified-creature lines (Arna Kennerüd, Ondu Knotmaster, Cursed Wombat, Danny Pink).
+- `partial/yours` lines (Defiant Salvager, Arcbound Ravager, Mindless Automaton, Myr Scrapling, Extruder, ...): the ability works from the menu (checked: counters land), the autopilot never activates it. That is a policy choice, not a rule gap; left partial.
+- Two engine quirks found, not touched: Lunarch Veteran-style `leaves the battlefield, you gain 1 life` is read as `dies` (partial) and could now use `permLeaves`; probe boards show land ETB lines as SILENT because the probe's land enters tapped (Idyllic Grange works with three Plains).
