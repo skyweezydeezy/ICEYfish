@@ -6,7 +6,8 @@
 // Modes: Practice | Goldfish (no opponent + G.simulate) | Duel auto (A controls, B controls) | Duel seated (g.ask records every sheet; every option legal) | Pod (every opponent, a seated person) | Remote (two devices).
 const NAMES = ['Terra, Magical Adept // Esper Terra', "Caretaker's Talent", 'Hazel of the Rootbloom', 'Octomancer', "Esika's Chariot", "Tawnos, Urza's Apprentice", 'Abstruse Archaic',
   'Gogo, Master of Mimicry', 'Kitsa, Otterball Elite', 'Twinning Staff', 'Crystalline Resonance', 'Oubliette', 'Cast Out', 'Rhystic Study', 'Phyrexian Arena', 'Oath of Teferi', 'Propaganda', "Chainer's Torment",
-  'Myr Battlesphere', 'Mulldrifter', 'Harmonize', 'Wurmcoil Engine', 'Serra Angel', 'Memnite', 'Sol Ring'];
+  'Myr Battlesphere', 'Mulldrifter', 'Harmonize', 'Wurmcoil Engine', 'Serra Angel', 'Memnite', 'Sol Ring',
+  "Irenicus's Vile Duplication", 'Devastating Onslaught', 'Electroduplicate', 'Twinflame', 'Echocasting Symposium', 'Rally the Galadhrim', 'For the Common Good', "Elminster's Simulacrum", 'Anikthea, Hand of Erebos', 'Rootcast Apprenticeship', 'Mimic Vat', 'Llanowar Elves'];
 const X = require('./ct51-lib.js')(NAMES);
 const { G, D, check, T } = X;
 const lands = g => { for (const b of ['Forest', 'Island', 'Mountain', 'Plains', 'Swamp']) for (let i = 0; i < 4; i++) X.putOn(g, b); };
@@ -189,9 +190,89 @@ for (const mode of ['auto0', 'auto1', 'pod']) T(`Crystalline Resonance phased ou
   check(`${mode}: when Oubliette leaves it phases in as Crystalline Resonance, tapped`, me.battlefield.includes(r) && r.card.name === 'Crystalline Resonance' && r.tapped, X.names(me).slice(-60));
 });
 
+
+// ================================================================ part 2: the token-copy cards (INT-R8's slice)
+const H = (g, p, k) => G.hasKw(g, p, k);
+const fresh = (g, n) => g.battlefield.filter(q => q.token && q.card.name === n);
+each("Irenicus's Vile Duplication", ({ g, opps, seated, lab }) => {
+  X.putOn(g, 'Hazel of the Rootbloom'); opps.forEach(o => X.angel(o)); let opts = null;
+  const r = cast(g, "Irenicus's Vile Duplication", seated, d => { if (sheet(d)) { opts = offered(d); return d.options[0]; } });
+  const t = fresh(g, 'Hazel of the Rootbloom')[0];
+  check(lab + ': a token copy of your Hazel that has flying and is not legendary', !!t && H(g, t, 'flying') && !/Legendary/.test(t.card.type_line), t && (H(g, t, 'flying') + ' ' + t.card.type_line));
+  check(lab + ': the real Hazel is still legendary and has no flying, no opponent got a token', !H(g, perm(g, 'Hazel of the Rootbloom'), 'flying') && opps.every(o => o.battlefield.every(q => !q.token)), X.names(g).replace(/Forest,|Island,|Mountain,|Plains,|Swamp,/g, ''));
+  if (seated) check(lab + ': the sheet lists only your creatures, every question legal', !!opts && !opts.some(x => /Serra/.test(x)) && legal(r.qs), JSON.stringify(opts));
+});
+each('Electroduplicate', ({ g, seated, lab }) => {
+  X.angel(g); const r = cast(g, 'Electroduplicate', seated); const t = fresh(g, 'Serra Angel')[0];
+  check(lab + ': a token copy with haste that is sacrificed at the end step', !!t && !t.sick && H(g, t, 'haste') && t.sacEnd === true, t && (t.sick + ' ' + t.sacEnd));
+  endStep(g, false); check(lab + ': the end step sacrificed it', fresh(g, 'Serra Angel').length === 0 && !!perm(g, 'Serra Angel'), X.names(g).replace(/Forest,|Island,|Mountain,|Plains,|Swamp,/g, ''));
+});
+each('Devastating Onslaught', ({ g, seated, lab }) => {
+  X.putOn(g, 'Wurmcoil Engine'); const i = X.inst(g, 'Devastating Onslaught'); i.extraX = 2; g.hand.push(i); const qs = rec(g, seated); try { G.castCard(g, i, true); } finally { g.ask = null; }
+  const ts = fresh(g, 'Wurmcoil Engine');
+  check(lab + ': X = 3: three token copies of the Wurmcoil with haste', ts.length === 3 && ts.every(t => H(g, t, 'haste') && t.sacEnd === true), ts.length);
+  endStep(g, false); check(lab + ': all three sacrificed at the end step', fresh(g, 'Wurmcoil Engine').length === 0, fresh(g, 'Wurmcoil Engine').length);
+});
+each('Twinflame', ({ g, seated, lab }) => {
+  X.putOn(g, 'Wurmcoil Engine'); X.angel(g); const r = cast(g, 'Twinflame', seated);
+  check(lab + ': token copies with haste (at least the Wurmcoil), none for an opponent', fresh(g, 'Wurmcoil Engine').length >= 1 && fresh(g, 'Wurmcoil Engine').every(t => H(g, t, 'haste')) && legal(r.qs), fresh(g, 'Wurmcoil Engine').length);
+  endStep(g, false); check(lab + ': exiled at the beginning of the next end step', g.battlefield.every(q => !q.token || q.card.name === 'Phyrexian Wurm'), X.names(g).replace(/Forest,|Island,|Mountain,|Plains,|Swamp,/g, ''));
+});
+each('Echocasting Symposium', ({ g, opps, seated, lab }) => {
+  X.angel(g); const far = opps[opps.length - 1]; let who = null;
+  const r = cast(g, 'Echocasting Symposium', seated, d => { if (d.kind === 'player' && d.what === 'copy') { who = d.options.length; return far; } if (sheet(d)) return d.options[0]; });
+  const mine = fresh(g, 'Serra Angel').length, theirs = far ? fresh(far, 'Serra Angel').length : 0;
+  check(lab + ': ' + (seated && far ? 'the person chose the far opponent: they create the token copy' : 'the autopilot creates the token copy itself'), seated && far ? (theirs === 1 && mine === 0) : (mine === 1), mine + '/' + theirs);
+  if (seated) check(lab + ': the player sheet lists every player who can be targeted, every question legal', !far || (who === opps.length + 1 && legal(r.qs)), who);
+});
+each('Rally the Galadhrim', ({ g, seated, lab }) => {
+  X.putOn(g, 'Llanowar Elves'); X.putOn(g, 'Llanowar Elves'); X.angel(g); const r = cast(g, 'Rally the Galadhrim', seated);
+  check(lab + ': Conspire: two green creatures tap and the spell is copied (two Serra Angel tokens)', fresh(g, 'Serra Angel').length === 2 && g.battlefield.filter(q => q.card.name === 'Llanowar Elves' && q.tapped).length === 2, fresh(g, 'Serra Angel').length);
+  const g2 = X.bare(3); g2.activeTurn = true; lands(g2); X.angel(g2); X.putOn(g2, 'Llanowar Elves'); cast(g2, 'Rally the Galadhrim', false);
+  check(lab + ': with only one green creature there is no Conspire: one copy', fresh(g2, 'Serra Angel').length === 1, fresh(g2, 'Serra Angel').length);
+});
+for (const mode of ['seat', 'pod']) T(`Rally the Galadhrim: a seated person can decline Conspire [${mode}]`, () => {
+  const g = mode === 'pod' ? mkpod()[0] : X.duel().a; g.activeTurn = true; lands(g); X.putOn(g, 'Llanowar Elves'); X.putOn(g, 'Llanowar Elves'); X.angel(g);
+  const r = cast(g, 'Rally the Galadhrim', true, d => (d.kind === 'protect' && /conspire/.test(d.options.join())) ? null : undefined);
+  check(`Rally [${mode}]: declined: one copy, the Elves untapped, the question was asked`, fresh(g, 'Serra Angel').length === 1 && g.battlefield.every(q => !(q.card.name === 'Llanowar Elves' && q.tapped)) && r.qs.some(x => x.d.kind === 'protect'), fresh(g, 'Serra Angel').length);
+});
+each('For the Common Good', ({ g, seated, lab }) => {
+  mkTok(g, 'Cat', ['Cat']); const i = X.inst(g, 'For the Common Good'); i.extraX = 2; g.hand.push(i); const l0 = g.life; const qs = rec(g, seated); try { G.castCard(g, i, true); } finally { g.ask = null; }
+  const cats = fresh(g, 'Cat');
+  check(lab + ': X = 3: three more Cats (four tokens), they are indestructible, and you gained 1 life for each token', cats.length === 4 && cats.every(c => H(g, c, 'indestructible')) && g.life === l0 + 4, cats.length + ' life +' + (g.life - l0));
+});
+each("Elminster's Simulacrum", ({ g, opps, seated, lab }) => {
+  opps.forEach((o, k) => { X.putOn(o, k === 0 ? 'Serra Angel' : 'Wurmcoil Engine'); X.putOn(o, 'Memnite'); }); const sheets = [];
+  const r = cast(g, "Elminster's Simulacrum", seated, d => { if (sheet(d)) { sheets.push(offered(d)); return d.options[0]; } });
+  const got = g.battlefield.filter(q => q.token).map(q => q.card.name).sort().join();
+  if (!opps.length) check(lab + ': no opponent: nothing to copy, no crash', got === '', got);
+  else {
+    const want = opps.map((o, k) => k === 0 ? 'Serra Angel' : 'Wurmcoil Engine').sort().join();
+    check(lab + ': one token copy of each opponent\'s best creature (every seat of a Pod), the opponents keep theirs', (seated ? got.split(',').length === opps.length : got === want) && opps.every(o => o.battlefield.filter(q => !q.token).length === 2), got);
+    if (seated) check(lab + ': one sheet per opponent, each lists only that opponent\'s creatures', sheets.length === opps.length && sheets.every(sh => sh.length === 2 && sh.includes('Memnite')) && legal(r.qs), JSON.stringify(sheets));
+  }
+});
+each('Anikthea, Hand of Erebos', ({ g, seated, lab }) => {
+  g.graveyard.push(X.inst(g, 'Rhystic Study')); g.graveyard.push(X.inst(g, 'Oath of Teferi')); const r = cast(g, 'Anikthea, Hand of Erebos', seated);
+  const t = g.battlefield.find(q => q.token && /Rhystic Study|Oath of Teferi/.test(q.card.name));
+  check(lab + ': a token copy of an enchantment card from your graveyard that is a 3/3 black Zombie creature, the card is exiled', !!t && /Creature/.test(t.card.type_line) && /Zombie/.test(t.card.type_line) && G.powerOf(g, t) === 3 && (t.card.colors || []).join() === 'B' && g.exile.some(i => i.card.name === t.card.name) && !g.graveyard.some(i => i.card.name === t.card.name), t && t.card.type_line);
+  check(lab + ': every question legal', legal(r.qs));
+});
+each('Rootcast Apprenticeship', ({ g, seated, lab }) => {
+  mkTok(g, 'Cat', ['Cat']); const r = cast(g, 'Rootcast Apprenticeship', seated);
+  check(lab + ': the copy-a-token mode copies your Cat token (two Cats)', fresh(g, 'Cat').length >= 2 && legal(r.qs), fresh(g, 'Cat').length);
+});
+each('Mimic Vat', ({ g, seated, lab }) => {
+  const v = X.putOn(g, 'Mimic Vat'); const s = X.putOn(g, 'Serra Angel'); const ev = []; G.sacPerm(g, s, ev); G.flushLeaves(g, ev);
+  check(lab + ': Imprint: the dying Serra Angel is exiled with the Vat', X.inEx(g, 'Serra Angel'), g.exile.map(i => i.card.name).join());
+  const r = use(g, v, /^Create a token that's a copy of a card exiled/, seated); const t = fresh(g, 'Serra Angel')[0];
+  check(lab + ': {3},{T}: a token copy with haste, exiled at the end step', r.used && !!t && H(g, t, 'haste') && v.tapped && legal(r.qs), r.used + ' ' + (t && t.exileEnd));
+  endStep(g, false); check(lab + ': gone at the end step', fresh(g, 'Serra Angel').length === 0, fresh(g, 'Serra Angel').length);
+});
+
 // ---------------------------------------------------------------- Goldfish: each card in a deck simulates and plays without an error
 T('Goldfish: G.simulate, a Duel auto match (both seats) and a Pod game with each card four times in a deck', () => {
-  for (const n of NAMES.slice(0, 12)) {
+  for (const n of NAMES.slice(0, 12).concat(NAMES.slice(24))) {
     let ok = true, why = '';
     try {
       const cs = [[n, 4], ['Memnite', 4], ['Harmonize', 4], ['Rhystic Study', 2], ['Sol Ring', 2], ['Forest', 6], ['Island', 6], ['Mountain', 6], ['Plains', 6], ['Swamp', 4]].map(([x, q]) => Object.assign({}, X.L.db().byName.get(x) || X.L.db().byName.get(x.split(' // ')[0]), { qty: q }));
@@ -232,6 +313,12 @@ async function remote(build, run, pids) {
     ['Gogo, Master of Mimicry', (a, gs) => { X.putOn(gs[a], 'Gogo, Master of Mimicry'); return g2 => { cast(g2[a], 'Myr Battlesphere', true); }; }, (gs, a) => tok(gs[a], 'Myr').length > 4],
     ['Kitsa, Otterball Elite', (a, gs) => { X.putOn(gs[a], 'Kitsa, Otterball Elite').counters = 1; lib(gs[a], 40); return g2 => { cast(g2[a], 'Harmonize', true); }; }, (gs, a) => gs[a].hand.length === 6],
     ['Twinning Staff', (a, gs) => { X.putOn(gs[a], 'Twinning Staff'); lib(gs[a], 40); return g2 => { cast(g2[a], 'Harmonize', true); }; }, (gs, a) => gs[a].hand.length === 9],
+    ["Irenicus's Vile Duplication", (a, gs) => { X.putOn(gs[a], 'Serra Angel'); return g2 => { cast(g2[a], "Irenicus's Vile Duplication", true); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 1],
+    ["Elminster's Simulacrum", (a, gs) => { X.angel(gs[1 - a]); return g2 => { cast(g2[a], "Elminster's Simulacrum", true); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 1],
+    ['Echocasting Symposium', (a, gs) => { X.angel(gs[a]); return g2 => { cast(g2[a], 'Echocasting Symposium', true); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 1],
+    ['Rally the Galadhrim', (a, gs) => { X.putOn(gs[a], 'Llanowar Elves'); X.putOn(gs[a], 'Llanowar Elves'); X.angel(gs[a]); return g2 => { cast(g2[a], 'Rally the Galadhrim', true); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 2],
+    ['Anikthea, Hand of Erebos', (a, gs) => { gs[a].graveyard.push(X.inst(gs[a], 'Rhystic Study')); return g2 => { cast(g2[a], 'Anikthea, Hand of Erebos', true); }; }, (gs, a) => tok(gs[a], 'Rhystic Study').length === 1],
+    ['Mimic Vat', (a, gs) => { const v = X.putOn(gs[a], 'Mimic Vat'); const s = X.putOn(gs[a], 'Serra Angel'); const ev = []; G.sacPerm(gs[a], s, ev); G.flushLeaves(gs[a], ev); return g2 => { use(g2[a], perm(g2[a], 'Mimic Vat'), /^Create a token that's a copy/, true); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 1],
     ['Crystalline Resonance + Oubliette', (a, gs) => { const me = gs[a], f = gs[1 - a]; const r = X.putOn(me, 'Crystalline Resonance'); X.putOn(f, 'Wurmcoil Engine'); me.activeTurn = false; f.activeTurn = true; cycleOne(me, 'Cast Out'); return g2 => { const o = X.putOn(g2[1 - a], 'Oubliette'); G.applyEffects(g2[1 - a], [{ type: 'phaseLink' }], o, [], null); g2[a].activeTurn = true; G.beginTurn(g2[a]); }; }, (gs, a) => gs[a].phased ? true : !gs[a].battlefield.some(q => q.card.name === 'Wurmcoil Engine')],
   ];
   for (const actor of [0, 1]) for (const [n, setup, ok] of SC) {
