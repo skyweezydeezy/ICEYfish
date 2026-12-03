@@ -5,10 +5,10 @@ Run with `node tools/engine/probe-slices.js --before DIR --after DIR --md FILE` 
 | | before (V334 probe) | after (r8-10 probe) |
 |---|---|---|
 | cards | 7386 | 7386 |
-| open lines | 5782 | 5600 |
-| cards with an open line | 4247 | 4155 |
-| open lines by verdict | COND 10, IGNORED 601, NOOP 684, PARTIAL 338, PLAY-PERMISSION 2, PROBE-LIMIT 754, SILENT 252, WAIT 3141 | COND 10, IGNORED 601, NOOP 576, PARTIAL 338, PLAY-PERMISSION 2, PROBE-LIMIT 750, SILENT 252, WAIT 3071 |
-| EXECUTED lines | EXECUTED 2186, EXECUTED(scene) 483 | EXECUTED 2294, EXECUTED(scene) 557 |
+| open lines | 5782 | 5581 |
+| cards with an open line | 4247 | 4144 |
+| open lines by verdict | COND 10, IGNORED 601, NOOP 684, PARTIAL 338, PLAY-PERMISSION 2, PROBE-LIMIT 754, SILENT 252, WAIT 3141 | COND 10, IGNORED 601, NOOP 557, PARTIAL 338, PLAY-PERMISSION 2, PROBE-LIMIT 750, SILENT 252, WAIT 3071 |
+| EXECUTED lines | EXECUTED 2186, EXECUTED(scene) 483 | EXECUTED 2313, EXECUTED(scene) 557 |
 
 "Open" = SILENT, NOOP, IGNORED, PARTIAL, UNREAD, PROBE-LIMIT, WAIT, COND, ERROR, HANG, PLAY-PERMISSION. An area is matched by keywords on the card type and the Oracle line, so one line can sit in several areas.
 
@@ -21,7 +21,7 @@ Run with `node tools/engine/probe-slices.js --before DIR --after DIR --md FILE` 
 
 ### Pod reach/removal
 
-764 open lines on 702 cards: IGNORED 35, NOOP 32, PARTIAL 30, PROBE-LIMIT 54, SILENT 48, WAIT 565
+763 open lines on 701 cards: IGNORED 35, NOOP 31, PARTIAL 30, PROBE-LIMIT 54, SILENT 48, WAIT 565
 
 - SILENT The Last Agni Kai: Target creature you control fights target creature an opponent controls. If the creature the opponent controls
 - SILENT Season of Loss: {P} — Each player sacrifices a creature of their choice.
@@ -103,33 +103,25 @@ Run with `node tools/engine/probe-slices.js --before DIR --after DIR --md FILE` 
 
 ### costs
 
-285 open lines on 260 cards: IGNORED 48, NOOP 31, PARTIAL 46, PROBE-LIMIT 89, SILENT 5, WAIT 66
+266 open lines on 247 cards: IGNORED 48, NOOP 12, PARTIAL 46, PROBE-LIMIT 89, SILENT 5, WAIT 66
 
 - SILENT Drag to the Roots: Delirium — ~ costs {2} less to cast as long as there are four or more card types among cards in your graveyard
-- NOOP Aether Hub: When ~ enters, you get {E} .
 - NOOP Wall of Blood: Pay 1 life: ~ gets +1/+1 until end of turn.
-- NOOP Hexgold Slith: When ~ enters, you get {E}{E} .
-- NOOP Voltstorm Angel: When ~ enters, you get {E}{E}{E} .
-- NOOP Inventor's Axe: When ~ enters, you get {E}{E} .
-- NOOP Unstable Amulet: When ~ enters, you get {E}{E} .
-- NOOP Primal Prayers: When ~ enters, you get {E}{E} .
-- NOOP Cyclops Superconductor: When ~ enters, you get {E}{E}{E} .
 - NOOP Blood Aspirant: {1}{R}, {T}, Sacrifice a creature or enchantment: ~ deals 1 damage to target creature. That creature can't blo
 - SILENT Lim-Dûl's Vault: Look at the top five cards of your library. As many times as you choose, you may pay 1 life, put those cards o
-- NOOP Solstice Zealot: When ~ enters, you get {E}{E} .
-- NOOP Volatile Stormdrake: When ~ enters, exchange control of ~ and target creature an opponent controls. If you do, you get {E}{E}{E}{E}
-- NOOP Chthonian Nightmare: When ~ enters, you get {E}{E}{E} .
-- NOOP Smelted Chargebug: When ~ enters, you get {E}{E} .
-- NOOP Conduit Goblin: When ~ enters, you get {E}{E} .
-- NOOP Emissary of Soulfire: When ~ enters, you get {E}{E}{E} .
-- NOOP Solar Transformer: When ~ enters, you get {E}{E}{E} .
 - NOOP Camellia, the Seedmiser: {2}, Forage: Put a +1/+1 counter on each other Squirrel you control.
 - NOOP Fain, the Broker: {T}, Sacrifice a creature: Put two +1/+1 counters on target creature.
 - NOOP Goblin Chirurgeon: Sacrifice a Goblin: Regenerate target creature.
 - SILENT Bespoke Battlewagon: {T}, Pay {E}{E}: Tap target creature.
-- NOOP Electrozoa: When ~ enters, you get {E}{E} .
 - NOOP Windswept Heath: {T}, Pay 1 life, Sacrifice ~: Search your library for a Forest or Plains card, put it onto the battlefield, th
 - NOOP Carrion Feeder: Sacrifice a creature: Put a +1/+1 counter on ~.
+- NOOP Indulgent Aristocrat: {2}, Sacrifice a creature: Put a +1/+1 counter on each Vampire you control.
+- NOOP Aang, Swift Savior // Aang and La, Ocean's Fury: Waterbend {8}: Transform ~.
+- NOOP Prossh, Skyraider of Kher: Sacrifice another creature: ~ gets +1/+0 until end of turn.
+- NOOP Trading Post: {1}, {T}, Sacrifice a creature: Return target artifact card from your graveyard to your hand.
+- NOOP Dust Bowl: {3}, {T}, Sacrifice a land: Destroy target nonbasic land.
+- SILENT Wrath of the Skies: You get X {E} , then you may pay any amount of {E}. Destroy each artifact, creature, and enchantment with mana
+- SILENT Moonlight Bargain: Look at the top five cards of your library. For each card, put that card into your graveyard unless you pay 2 
 
 ### copy
 
@@ -163,7 +155,7 @@ Run with `node tools/engine/probe-slices.js --before DIR --after DIR --md FILE` 
 
 ### counters/energy
 
-967 open lines on 829 cards: IGNORED 91, NOOP 131, PARTIAL 79, PROBE-LIMIT 84, SILENT 20, WAIT 562
+948 open lines on 816 cards: IGNORED 91, NOOP 112, PARTIAL 79, PROBE-LIMIT 84, SILENT 20, WAIT 562
 
 - NOOP Guardian of Faith: When ~ enters, any number of other target creatures you control phase out.
 - NOOP Mystic Snake: When ~ enters, counter target spell.
@@ -174,22 +166,22 @@ Run with `node tools/engine/probe-slices.js --before DIR --after DIR --md FILE` 
 - NOOP Experiment Kraj: {T}: Put a +1/+1 counter on target creature.
 - NOOP Jhoira, Ageless Innovator: {T}: Put two ingenuity counters on ~, then you may put an artifact card with mana value X or less from your ha
 - NOOP Crucible of the Spirit Dragon: {1}, {T}: Put a storage counter on ~.
-- NOOP Aether Hub: When ~ enters, you get {E} .
 - NOOP Snakeskin Veil: Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn.
 - SILENT March of Swirling Mist: Up to X target creatures phase out.
 - NOOP The Reaper, King No More: When ~ enters, put a -1/-1 counter on each of up to two target creatures.
 - NOOP Black Sun's Zenith: Put X -1/-1 counters on each creature. Shuffle ~ into its owner's library.
 - NOOP Scrapyard Recombiner: Modular 2
 - NOOP Arcbound Whelp: Modular 2
-- NOOP Hexgold Slith: When ~ enters, you get {E}{E} .
-- NOOP Voltstorm Angel: When ~ enters, you get {E}{E}{E} .
 - NOOP Petrifying Meddler: When you cast ~, tap up to one target creature and put a stun counter on it.
-- NOOP Inventor's Axe: When ~ enters, you get {E}{E} .
-- NOOP Unstable Amulet: When ~ enters, you get {E}{E} .
-- NOOP Primal Prayers: When ~ enters, you get {E}{E} .
-- NOOP Cyclops Superconductor: When ~ enters, you get {E}{E}{E} .
 - NOOP Titans' Vanguard: When you cast ~ and whenever ~ attacks, put a +1/+1 counter on each colorless creature you control.
 - NOOP Silkguard: Put a +1/+1 counter on each of up to X target creatures you control.
+- NOOP Ruins of Oran-Rief: {T}: Put a +1/+1 counter on target colorless creature that entered this turn.
+- NOOP Three Steps Ahead: + {1}{U} — Counter target spell.
+- SILENT Infectious Bite: Target creature you control deals damage equal to its power to target creature you don't control. Each opponen
+- NOOP Thalia's Lieutenant: When ~ enters, put a +1/+1 counter on each other Human you control.
+- NOOP Quandrix Command: Put two +1/+1 counters on target creature.
+- NOOP Éomer, King of Rohan: ~ enters with a +1/+1 counter on it for each other Human you control.
+- NOOP Rosie Cotton of South Lane: Whenever you create a token, put a +1/+1 counter on target creature you control other than ~.
 
 ### damage
 

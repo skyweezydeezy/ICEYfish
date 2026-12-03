@@ -144,7 +144,7 @@ function probe(card) {
       else if (isSpell && !keyw && !waits && !/^(flashback|kicker|buyback|cycling|storm|cascade|convoke|delve|escape|overload|entwine|casualty|replicate|retrace|madness|miracle|foretell|jump-start|splice|flash|aftermath|rebound|affinity|echo|evoke|prototype|bargain|spree|offspring|gift|squad|exploit|cleave|disturb|ward|partner|companion|suspend)\b/i.test(r.text)) v = 'SILENT';
       else if (waits) v = 'WAIT';
       else v = 'STATIC';
-      if (v === 'NOOP' && (res.movedNew || []).length && /counter|loyalty|defense|energy|phase|phasing/i.test(r.text)) v = 'EXECUTED';          // r8-10: it changed counters / energy / phasing, which the old snap could not see
+      if (v === 'NOOP' && (res.movedNew || []).some(k => ({ ctr: /counter/i, ctrOther: /counter/i, loyalty: /loyalty|counter/i, defense: /defense|counter/i, energy: /\{E\}|energy/i, phased: /phase|phasing/i })[k].test(r.text))) v = 'EXECUTED';          // r8-10: it changed counters / energy / phasing, which the old snap could not see
       res.lines.push({ status: st, verdict: v, line: r.text.slice(0, 160), src: r.trace && r.trace.src, changed: r.trace && r.trace.changed });
     }
     if (!has('--no-scenes')) sceneUpgrade(res, card);
