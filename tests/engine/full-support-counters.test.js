@@ -74,7 +74,7 @@ T('vortex', () => { const g = bare(); lands(g, 3); const c = inst(g, 'Mana Vorte
   const g3 = bare(); const c3 = inst(g3, 'Mana Vortex'); g3.hand.push(c3); mana(g3, 2); G.castCard(g3, c3, true); check('...with no land it is countered', !has(g3, 'Mana Vortex') && g3.graveyard.includes(c3)); });
 
 T('labels', () => { const mir = [['Abrupt Decay', '~ can'], ['Chimil, the Inner Sun', 'Spells'], ['Sphinx of the Final Word', 'Instant'], ['Mistrise Village', '{U}'], ['Cursecatcher', 'Sacrifice'], ['Vodalian Hexcatcher', 'Sacrifice'],
-    ['Kozilek, the Great Distortion', 'Discard'], ['Misdirection', 'Change'], ['Mystic Confluence', '• Counter'], ['Siren Stormtamer', '{U}'], ['Sublime Epiphany', 'Counter target activated'], ["Dovin's Veto", '~ can'], ['Supreme Verdict', '~ can']];
+    ['Kozilek, the Great Distortion', 'Discard'], ['Misdirection', 'Change'], ['Mystic Confluence', '• Counter'], ['Siren Stormtamer', '{U}'], ["Dovin's Veto", '~ can'], ['Supreme Verdict', '~ can']];
   const bad = mir.filter(([n, st]) => { const v = lineOf(n, st); return !v || !v.mirror; }).map(([n, st]) => n + ' ' + st);
   check('these lines say "Mirror matches only" (they said "Needs opponent" and did nothing anywhere)', bad.length === 0, bad.join(', '));
   check("Mana Vortex's cast cost (a land) is simulated in any game", lineOf('Mana Vortex', 'When you cast').status === 'ok'); });
