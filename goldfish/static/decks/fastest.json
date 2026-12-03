@@ -1,6 +1,6 @@
 {
  "about": "Fastest real win of each built-in deck in a 1v1 Duel against one standard opponent (T-137). Rebuild with: node tools/fastest-kill.js. Seat 0 is this deck; first = the seat that goes first; rarity.oneIn = about 1 goldfish game in N kills by that turn; interaction = what the opponent did (blocks, counterspells, removal). v = engine version it was found on.",
- "v": 321,
+ "v": 323,
  "standard": "second-draw.txt",
  "fallback": "dead-ringers.txt",
  "stage1": 20000,
@@ -489,6 +489,27 @@
    "stage1": 20000,
    "stage2": 400
   },
+  "humble-reflections.txt": {
+   "opp": "second-draw.txt",
+   "seed": 17723,
+   "first": 0,
+   "turn": 6,
+   "round": 6,
+   "interaction": {
+    "blocks": 2,
+    "counters": 1,
+    "removal": 1,
+    "total": 4
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 20,
+    "oneIn": 1000
+   },
+   "v": 323,
+   "stage1": 20000,
+   "stage2": 400
+  },
   "ice-age-engine.txt": {
    "opp": "second-draw.txt",
    "seed": 9444,
@@ -759,6 +780,27 @@
     "oneIn": 20000
    },
    "v": 308,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "plot-twist.txt": {
+   "opp": "second-draw.txt",
+   "seed": 2514,
+   "first": 1,
+   "turn": 6,
+   "round": 6,
+   "interaction": {
+    "blocks": 2,
+    "counters": 0,
+    "removal": 1,
+    "total": 3
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 175,
+    "oneIn": 114
+   },
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },

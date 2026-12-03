@@ -2764,6 +2764,8 @@
         if (/^whenever equipped creature attacks, double its power until end of turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['equippedAttack'], fx: [{ type: 'doubleSubjPower' }], text: raw }); rec.status = 'ok'; continue; }          // Two-Handed Axe
         if (/^when ~ enters, create a 2\/2 red soldier creature token with firebending 1\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 2, colors: ['R'], subtypes: ['Soldier'], keywords: [], artifact: false, name: 'Soldier', fire: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Firebender Ascension: the Soldier has firebending 1
         if (/^whenever you cast a noncreature spell, choose a counter on target permanent\. put an additional counter of that kind on that permanent\.?$/i.test(line)) { a.ichormoon = true; rec.status = 'ok'; continue; }          // Ichormoon Gauntlet
+        if (/^planeswalkers you control have "\[0\]: proliferate" and "\[[−-]12\]: take an extra turn after this one\."$/i.test(line)) { a.pwGrant = [{ cost: 0, x: false, fx: [{ type: 'proliferate' }], text: '0: Proliferate', granted: true }, { cost: -12, x: false, fx: [{ type: 'extraTurn', n: 1 }], text: '\u221212: Take an extra turn after this one.', granted: true }]; rec.status = 'ok'; continue; }          // DECK-IMPORT-2 Ichormoon Gauntlet: each planeswalker its controller has gets two loyalty abilities (loyaltyAbilities)
+        if (/^\{t\}, sacrifice ~: look at a card at random in target player's hand\. you draw a card at the beginning of the next turn's upkeep\.?$/i.test(line)) { a.activated.push({ cost: parseCost(''), tap: true, sacSelf: true, fx: [{ type: 'lookRandomHand' }, { type: 'drawNext', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // DECK-IMPORT-2 Urza's Bauble: you look at one random card of the target player's hand (a goldfish has no hand: nothing to look at), the draw comes next upkeep
         if (/^as ~ enters, choose mirran or phyrexian\.?$/i.test(line)) { a.besieged = true; rec.status = 'ok'; continue; }          // Mirrodin Besieged
         if (/^(?:• )?mirran — whenever you cast an artifact spell, create a 1\/1 colorless myr artifact creature token\.?$/i.test(line)) { a.besiegedMyr = true; rec.status = 'ok'; continue; }
         if (/^(?:• )?phyrexian — at the beginning of your end step, draw a card, then discard a card\. then if there are fifteen or more artifact cards in your graveyard, target opponent loses the game\.?$/i.test(line)) { a.besiegedLoot = true; rec.status = 'ok'; continue; }
@@ -9153,7 +9155,7 @@
   }
   // In a pod a person chooses the opponent a triggered ability aims at ("target opponent", or "target player" when what it does is
   // done to an opponent: Bojuka Bog, the Desert lands' damage, a mill). The autopilot's pick is the player they are facing.
-  const HOSTILE_FX = new Set(['lookHand', 'oppYard', 'millOpp', 'millTarget', 'oppDiscard', 'edict', 'chantCast']);
+  const HOSTILE_FX = new Set(['lookHand', 'lookRandomHand', 'oppYard', 'millOpp', 'millTarget', 'oppDiscard', 'edict', 'chantCast']);
   // FOLLOW-316: does the trigger name an opponent? 'opp' ("target opponent"), 'player' ("target player" done to an opponent), or null
   function trigOpp(g, trig) {
     if (g._oppWas || !g.opp || !trig.fx || !trig.fx.length) return null;
@@ -13180,6 +13182,14 @@
           const nm = o.hand.map(i => i.card.name);
           g.handSeen = { of: o, turn: g.turn, names: nm };
           ev.push({ type: 'note', text: `${source ? source.card.name : (g.lastCast ? g.lastCast.card.name : 'Look')}: looks at ${isPod(g) ? 'an opponent' : "the opponent"}'s hand: ${nm.length ? nm.join(', ') : 'no cards'}`, source, look: nm });
+          break; }
+        case 'lookRandomHand': {          // DECK-IMPORT-2 Urza's Bauble: "look at a card at random in target player's hand": you see ONE random card (the log of the player who looks names it; other seats only see that a card was looked at)
+          const o = g.opp; if (!o || o === g || g.dry) break; if (o.protAll || bfInfo(o).playerHex) break;
+          const nm0 = source ? source.card.name : 'Look', who = isPod(g) ? 'an opponent' : 'the opponent';
+          if (!o.hand.length) { ev.push({ type: 'note', text: `${nm0}: looks at ${who}'s hand: no cards`, source, look: [] }); break; }
+          const seen = o.hand[Math.floor(o.rnd() * o.hand.length)];
+          g.handSeen = { of: o, turn: g.turn, names: [seen.card.name] };
+          ev.push({ type: 'note', text: `${nm0}: looks at a random card in ${who}'s hand: ${seen.card.name}`, source, look: [seen.card.name] });
           break; }
         case 'handPick': {          // T-145 Thoughtseize, Duress, Vendilion Clique: look at their hand, choose a card (nonland / noncreature, nonland), it is discarded (or goes to the bottom and they draw)
           const os = otherPlayers(g);
@@ -19836,7 +19846,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     g.pwBonusTurn = g.turn; g.pwBonus = 1; ev.push({ type: 'note', text: `${p.card.name}: every planeswalker may activate again`, source: p });
     return ev;
   }
-  function loyaltyAbilities(g, p) { return p.card.a.bolasAll ? p.card.a.pwAbilities.concat(...bothSides(g).filter(q => q !== p && q.card.a.isPlaneswalker).map(q => q.card.a.pwAbilities)) : p.card.a.pwAbilities; }          // Nicol Bolas, Dragon-God has the others' too
+  function pwGranter(g) { return tableHas(g, 'pwGrant') ? g.battlefield.find(q => q.card.a.pwGrant && !q.phased) : undefined; }          // DECK-IMPORT-2: Ichormoon Gauntlet: planeswalkers you control have its two loyalty abilities
+  function loyaltyAbilities(g, p) { const r = p.card.a.bolasAll ? p.card.a.pwAbilities.concat(...bothSides(g).filter(q => q !== p && q.card.a.isPlaneswalker).map(q => q.card.a.pwAbilities)) : p.card.a.pwAbilities, gr = p.card.a.isPlaneswalker && pwGranter(g); return gr ? r.concat(gr.card.a.pwGrant) : r; }          // Nicol Bolas, Dragon-God has the others' too
   function loyaltyBlocked(g, p) {
     if (bothSides(g).some(q => q.card.a.statics.noLoyalty)) return 'The Immortal Sun: no loyalty abilities can be activated';
     if (abilGate(g) && abilBlocked(g, p, false)) return abilBlockWhy(g, p, false);
@@ -19945,7 +19956,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     const pwPlus = (tableHas(g, 'statics.pwPlus') && g.battlefield.some(q => q.card.a.statics.pwPlus));
     for (const p of (tableHas(g, 'isPlaneswalker') ? g.battlefield.slice() : NONE)) {
-      if (!p.card.a.isPlaneswalker || g.instantOnly || g.skipLoyalty || !(p.card.a.pwAbilities.length || p.card.a.bolasAll)) continue;          // skipLoyalty: a person's "Use abilities" leaves loyalty abilities to them
+      if (!p.card.a.isPlaneswalker || g.instantOnly || g.skipLoyalty || !(p.card.a.pwAbilities.length || p.card.a.bolasAll || pwGranter(g))) continue;          // skipLoyalty: a person's "Use abilities" leaves loyalty abilities to them
       if (loyaltyBlocked(g, p)) continue;                                                                  // The Immortal Sun, Pithing Needle
       if (p.pwTurn !== g.turn) { p.pwTurn = g.turn; p.pwN = 0; }
       const allowed = loyaltyAllowed(g, p);
