@@ -60,4 +60,5 @@ Also on this branch: CLAUDE.md watcher-model line (asked by MAIN), version.test.
 None.
 
 ## Next action
+The owner (in this session, 2026-12-03): "Full report includes token usage". The final report to MAIN carries a table, one row per session (R4-01..R4-10 and INT-R4), from get_session: model, usage.input_tokens / output_tokens / cache_read_tokens / cache_write_tokens / cost_usd and context_usage.used_tokens. Collect it last so the numbers are final. Also flag: INT-R4 runs on claude-fable-5-2 medium, not Sonnet.
 Wait for R4-01 (claude/r4-01-fam1, still working per MAIN). Then final checks, GitHub Tests green, and the report to MAIN.
