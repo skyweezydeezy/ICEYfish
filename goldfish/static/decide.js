@@ -737,7 +737,7 @@
   }
   // planeswalkers that may activate a loyalty ability now, on another player's turn (Teferi, Master of Time; every walker you control with the Teferi, Temporal Archmage -10 emblem)
   function otherTurnWalkers(g, active) {
-    return g.battlefield.filter(p => p.card.a.isPlaneswalker && (p.card.a.masterTime || g.pwAnyTurn) && G.loyaltyState(g, p, active).list.some(it => it.ok));
+    return g.battlefield.filter(p => p.card.a.isPlaneswalker && G.otherTurnPw(g, p, active) && G.loyaltyState(g, p, active).list.some(it => it.ok));
   }
   // the autopilot's ability pass without what can only be done at sorcery speed (loyalty abilities, equipping)
   function instantAbilities(g) {
