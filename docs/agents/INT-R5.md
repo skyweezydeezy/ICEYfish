@@ -37,7 +37,7 @@ Probe check of the round-4 recommendation card lists (Serra Paragon ... Gorion, 
 ## Merged
 | Branch | Commit | Own tests | Notes |
 |---|---|---|---|
-| claude/blissful-clarke-dyp415 (MAIN's CLAUDE.md bundle item) | 3607b07d, then 5e124a05 | n/a | CLAUDE.md only (MAIN 8 id, compile session on Opus; automated MAIN hand-over rule) |
+| claude/blissful-clarke-dyp415 (MAIN bundle items) | 3607b07d, 5e124a05, 976be952 | n/a | CLAUDE.md (MAIN 8 id, compile session on Opus; automated MAIN hand-over rule); pages.yml cron 43 -> 47 (workflow only) |
 
 | claude/r5-03-cycle | c483ee7c | r5-03 54/54 | clean; README row added; fingerprint unchanged (as reported). Crystalline Resonance not built (next round) |
 | claude/r5-10-tokens (Partial: amass etc. next round) | bb2eb24e | r5-10 37/37 | clean |
