@@ -122,6 +122,11 @@ async function remote(build, run, answer, pids) {
   const podB = setup => () => { const gs = pod(); setup(gs); return { gs }; };
   for (const [n, mk, run, ok, pids] of [
     ['Doom Blade (Pod, seat 0 seated, far seat 3 hit)', podB(gs => { lands(gs[0], 3, 'Swamp'); putOn(gs[1], 'Memnite'); putOn(gs[3], 'Serra Angel'); }), gs => X.cast(gs[0], 'Doom Blade', true), gs => gone(gs[3], 'Serra Angel'), [0, 1]],
+    ['Go for the Throat (Pod, seat 0 seated, far seat 3 hit)', podB(gs => { lands(gs[0], 3, 'Swamp'); lands(gs[0], 2, 'Plains'); putOn(gs[1], 'Memnite'); putOn(gs[3], 'Serra Angel'); }), gs => X.cast(gs[0], 'Go for the Throat', true), gs => gone(gs[3], 'Serra Angel'), [0, 1]],
+    ['Swords to Plowshares (Pod, seat 0 seated, far seat 3 hit)', podB(gs => { lands(gs[0], 3, 'Swamp'); lands(gs[0], 2, 'Plains'); putOn(gs[1], 'Memnite'); putOn(gs[3], 'Serra Angel'); }), gs => X.cast(gs[0], 'Swords to Plowshares', true), gs => gone(gs[3], 'Serra Angel'), [0, 1]],
+    ['Cast Down (Pod, seat 0 seated, far seat 3 hit)', podB(gs => { lands(gs[0], 3, 'Swamp'); lands(gs[0], 2, 'Plains'); putOn(gs[1], 'Memnite'); putOn(gs[3], 'Serra Angel'); }), gs => X.cast(gs[0], 'Cast Down', true), gs => gone(gs[3], 'Serra Angel'), [0, 1]],
+    ['Oubliette (Pod, seat 0 seated, far seat 3 hit)', podB(gs => { lands(gs[0], 3, 'Swamp'); lands(gs[0], 2, 'Plains'); putOn(gs[1], 'Memnite'); putOn(gs[3], 'Serra Angel'); }), gs => X.cast(gs[0], 'Oubliette', true), gs => gone(gs[3], 'Serra Angel'), [0, 1]],
+    ['Mana Leak (Pod, seat 2 seated holds it)', podB(gs => { hold(gs[2], 'Mana Leak'); }), gs => X.cast(gs[0], 'Wurmcoil Engine', true), gs => gone(gs[0], 'Wurmcoil Engine'), [0, 2]],
     ['Counterspell (Pod, seat 2 seated holds it)', podB(gs => { hold(gs[2], 'Counterspell'); }), gs => X.cast(gs[0], 'Wurmcoil Engine', true), gs => gone(gs[0], 'Wurmcoil Engine'), [0, 2]],
     ["Gale's Redirection (Pod, seat 3 seated holds it)", podB(gs => { hold(gs[3], "Gale's Redirection"); }), gs => X.cast(gs[0], 'Wurmcoil Engine', true), gs => gone(gs[0], 'Wurmcoil Engine'), [0, 3]],
     ['Sudden Edict (Pod, seat 3 seated sacrifices)', podB(gs => { putOn(gs[1], 'Memnite'); putOn(gs[1], 'Llanowar Elves'); putOn(gs[3], 'Serra Angel'); }), gs => X.cast(gs[0], 'Sudden Edict', true), gs => gone(gs[3], 'Serra Angel'), [0, 3]],
