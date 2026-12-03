@@ -606,3 +606,9 @@ MAIN 7 = session_01K5kL4XKnvi4QZXz2KidhCi (Opus, medium). Checked: live Version 
 ## v318 bundle (2026-12-03 ~09:25 UTC, MAIN 7) — reported, not yet verified
 FAM-3R3 reported Complete: claude/fam-3-r3 @ 01e77004 (fam-3 65/65; fingerprint e6b27423, explained by Comet Storm paying its multikicker; touched one fam-1 test line). FAM-3R3 archived.
 claude/merge-v318 = live 75039f56 + follow-317 + fam-3-r3 + fam-4-r3 + fam-2-r3 (all clean) + CLAUDE.md (MAIN 7 id, Sonnet rule) + whatsnew v318. Draft PR #352, subscribed. Local tests and GitHub checks running.
+
+## Round 4 (owner, 2026-12-03 ~09:25 UTC: "Start new rounds asap. Use [Sonnet] moving forward, use ten sessions to divide the work then use a single fable session to compile and test before submitting back to main") — active
+Plan (verified: owner): ten Sonnet medium TASK sessions, one Fable session (INT-R4) merges + tests and reports one branch to MAIN; MAIN adds What's new, opens the PR, merges when green. All from claude/merge-v318 @ c15e9305.
+- INT-R4 session_01K5kL4ZFFP5foB5XQmpTdoo (claude-fable-5-2, medium) -> claude/merge-r4
+- R4-01 session_01K5kL4ZCrWvkLotGY51asxq claude/r4-01-fam1 · R4-02 session_01K5kL4ZpBHYQDzx445Dp7hD claude/r4-02-fam2 · R4-03 session_01K5kL4YCPTrEsVS44PgUdsH claude/r4-03-disturb · R4-04 session_01K5kL4Yt2goC4BFHHNbXUBp claude/r4-04-fam3 · R4-05 session_01K5kL4Vj5Lr9oFpp6LC2oGW claude/r4-05-pwattack · R4-06 session_01K5kL4VthY5WSKLvbbqyMiW claude/r4-06-copyab · R4-07 session_01K5kL4Ynt7oEhmpyKVwNL5V claude/r4-07-redirect · R4-08 session_01K5kL4VMr9KLRL4xk8Fcb8T claude/r4-08-auras-steal · R4-09 session_01K5kL4Xa7e74dXTSvw36Z67 claude/r4-09-bugs · R4-10 session_01K5kL4ZV93UjjcctxFWAunc claude/r4-10-fam5
+v318 PR #352: local tests all green (version, fam-1..4, follow-316/317, fix-351, int-c, teach-ct61, seat-parity, fastest-duel 10/10, sweep part 0 bad 0); fingerprint run interrupted (not verified); GitHub windows green, engine running.
