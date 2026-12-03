@@ -702,3 +702,12 @@ Outside the round, merged by MAIN: FIX-325 (v325, PR #363), TEACH-364, BLINK-A, 
 - SPLIT-A (Sonnet medium): session_01K5kL4VWbFYrSoqBFWp5B4x, claude/split-tests-a: tune-pool-failure, tune, tune-parallel, compare, policy, tune-next-limits, tune-kill, tune-next-bracket.
 - SPLIT-B (Sonnet medium): session_01K5kL4WHRWWdTt1GFYR2oAZ, claude/split-tests-b: loyalty-program, spellslinger, decisions, second-breakfast, builtin-decks-play, builtin-decks, ring.
 Both report to MAIN. Merge after round 6's bundle if they touch files round 6 changed (decisions.test.js likely).
+
+## v325 live (2026-12-03 ~18:40 UTC, MAIN 8) — verified
+PR #363 merged 438e2b22, deploy success, "Version 325" 49d0d5c4. Contents: DECK-IMPORT-2 (Humble Reflections, Plot Twist, B4 checked; Urza's Bauble, Ichormoon Gauntlet), FIX-325 (Millikin a.tapMill mana source; Dredge oracle event; Life from the Loam probe queue entry), CLAUDE.md round-5 process rules. CI on fd5a8110: engine success (4 shards). FIX-325 archived.
+
+## v326 live (2026-12-03 ~18:55 UTC, MAIN 8) — verified
+PR #365 merged 895b4fd0, deploy success, "Version 326" da59ab01. TEACH-364 (claude/teach-364 @ 727d9a8): Teach list holds only cards with an unread line, re-checks at send; sw.js install fetches with cache:'reload' (SHELL unchanged; unproven hardening). CI on f29ccb06 green; teach-364.ui.js 8/8. Issue #364 commented "live in Version 326" and closed. Root cause of the empty-body ticket not reproduced (reported). TEACH-364 archived. Note: tests/ui/ticket-endpoint.ui.js fails in the session container with and without the change (environment; not in CI).
+
+## BLINK-B reported (Complete) — reported, held to bundle with BLINK-A
+claude/blink-b @ cff53e8: 22 exile-until-leaves cards audited; Fiend Hunter/Hostage Taker any opponent + return to owner (i.homeP), Freebooter all hands + seated 'imprint' sheet, a.untilOne (CR 610.3c), threat() counts held cards. Full local suite 537 ok, sweep bad 0, fingerprint: pods 2 and 4 (red-rum-raiders) move. GitHub check not yet read by MAIN.
