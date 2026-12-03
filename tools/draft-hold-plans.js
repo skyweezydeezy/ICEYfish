@@ -18,6 +18,8 @@ const MANUAL = {
   'counter-culture': [[['Rishkar, Peema Renegade'], ['Animation Module'], ['Concordant Crossroads'], ['Renata, Called to the Hunt', 'Tribute to the World Tree', 'Bloodspore Thrinax']], 'Servo loop: Rishkar + Animation Module + Concordant Crossroads + a counter source'],
   'friendship-is-magic': [[['Applejack'], ['Fluttershy'], ['Pinkie Pie'], ['Rainbow Dash'], ['Rarity']], 'Princess Twilight Sparkle: everypony wins if you control Applejack, Fluttershy, Pinkie Pie, Rainbow Dash and Rarity'],
 };
+// a piece that makes mana is cast on curve: it produces mana, or taps for mana ({T}: Add), untaps a land, or enchants a land
+const MANA_TEXT = /(^|[.)] )\{T\}: Add |untap target (land|Forest)|Enchanted land (has|taps)|[Ww]henever enchanted (land|Forest) is tapped/i;
 const rows = [];
 for (const d of L.decks) {
   if (SKIP.includes(d.file.replace(/\.txt$/, ''))) continue;
@@ -37,7 +39,7 @@ for (const d of L.decks) {
   const nGuide = combos.length;
   for (const r of G.deckCombos ? G.deckCombos(d.deck) : []) add(r.slots.map(s => s.cards.slice()), 'engine', r.name);
   const pieces = new Set(); combos.forEach(cb => cb.slots.forEach(sl => sl.forEach(n => pieces.add(n))));
-  const freeNames = [...pieces].filter(n => { const c = d.deck.unique.find(x => x.name === n); return c && c.a && (c.a.produce || c.a.isRock || c.a.rampLands) && !c.a.isLand; });
+  const freeNames = [...pieces].filter(n => { const c = d.deck.unique.find(x => x.name === n); return c && c.a && !c.a.isLand && (c.a.produce || c.a.isRock || c.a.rampLands || MANA_TEXT.test((c.oracle_text || '').replace(/\n/g, ' '))); });
   rows.push({ stem, guide: nGuide, engine: combos.length - nGuide, pieces: pieces.size, free: freeNames.length });
   if (!combos.length) { rows[rows.length - 1].note = 'no combo'; continue; }
   const plan = { deck: stem, guide: 'docs/guides/' + stem + '.md', guideModified: mod, combos, free: freeNames.length ? [{ cards: freeNames, why: 'makes mana: a mana source that is part of a combo is cast on curve, never held' }] : [] };
