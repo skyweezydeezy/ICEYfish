@@ -28,11 +28,11 @@ INTEGRATION NOTES:
 ```
 
 ## Send finished work to the Visuals session
-One session gathers everyone's work and merges it: the **Visuals** session (session `session_01K5kL4VxEMgnhPrTqLSkxqH`).
+One session gathers everyone's work and merges it: the **Visuals** session (session `session_01K5kL4ZxysNCqhVJunHWqUB`).
 This keeps merges in one place, so branches stop colliding on the live branch.
 
 - **Push, don't hold.** When a piece of work is finished and its tests pass, commit it and push it to your own work branch. Work that is only committed in your session's copy cannot be merged.
-- **Then tell the Visuals session.** Send it a message (`send_message` to `session_01K5kL4VxEMgnhPrTqLSkxqH`) with your branch name, the commit it ends on, and one or two sentences on what it does. Bring your branch up to date with the default branch and re-run the tests first.
+- **Then tell the Visuals session.** Send it a message (`send_message` to `session_01K5kL4ZxysNCqhVJunHWqUB`) with your branch name, the commit it ends on, and one or two sentences on what it does. Bring your branch up to date with the default branch and re-run the tests first.
 - **Don't merge into the default branch yourself**, unless the user asks you to in your own conversation. The Visuals session merges your branch into its work branch, runs the tests, and asks the user before anything goes live (the rules below still hold).
 - **The Visuals session** reports each merge back to the session that sent the work, with the new version number, or says what failed and leaves the fix to that session's area (for example, the engine's `goldfish/static/sim.js`).
 
@@ -64,6 +64,7 @@ This keeps merges in one place, so branches stop colliding on the live branch.
 - Every TASK report that contains card work carries a short matrix, one row per card (or per group of cards that share a mechanism): Practice | Goldfish | Duel auto | Duel seated | Pod | Remote, each ok / n/a (reason) / not tested. MAIN reads the matrix before bundling and sends back any card with a gap; MAIN does not merge a card that is only proven in one mode. The test for each card lives in its test file (one check per mode that applies).
 
 ## Tests: keep them quick
+- **fastest.json (the owner, 2026-12-03: "lets not do full rerun until i specifically state that.... only make sure that every deck has run that test at least once")**: never regenerate `decks/fastest.json` in full (`tools/fastest-kill.js`) until the owner says so. After engine changes, re-run only decks whose stored win no longer replays (`--only=`), and make sure every deck has an entry.
 - GitHub runs the whole engine suite on every pull request and every push to a work branch (the "Tests" check). Locally, run the tests for what you changed (`node tests/run.js <name>`, `node tests/run.js --ui <name>`), then wait for the green check instead of running everything yourself.
 - The Visuals session merges the work that arrived together first and tests the batch once, not once per session.
 

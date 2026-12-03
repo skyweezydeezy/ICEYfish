@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 315,
+      "lines": [
+        "Card interactions update: over a hundred built-in deck cards were checked against their Oracle text and about thirty were fixed, so more cards now do exactly what they say in Practice, Goldfish, Duel and Pod.",
+        "In a Pod, a spell that hits one target now hits only the player you pick, Massacre Wurm and Meathook trigger for every opponent, and Pathway lands let you choose a face."
+      ]
+    },
+    {
       "v": 314,
       "lines": [
         "Land update: every land in the built-in decks now does what its card says, with the right timing. War Room's pay-life draw works, and in Duel and Pod you can click a land to use its ability (Strip Mine, Wasteland, Maze of Ith, fetch lands and more).",

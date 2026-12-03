@@ -152,7 +152,9 @@ T('Mirror changes controller (Codex P2 #1): the imprinted card stays in its OWNE
   const run = (mode) => {
     const pd = mode === 'pod' ? pod() : null, s = pd ? { a: pd[0], b: pd[1] } : duel(); const a = s.a, b = s.b; a.activeTurn = true; b.activeTurn = false; lands(a, 8, 'Island'); lands(b, 2, 'Island');
     const m = putOn(a, 'Panoptic Mirror'), bolt = inst(a, 'Lightning Bolt'); a.hand.push(bolt); useImprint(a, m); G.handOver(a, m, b); m.tapped = false; a.activeTurn = false; b.activeTurn = true;
-    const life = a.life; b.turn++; if (mode === 'seated') X.seated(b, () => undefined, () => { G.beginTurn(b); }); else G.beginTurn(b);
+    if (pd) b.opp = a;          // POD-TARGET: the copy's Bolt has ONE target; b faces a, so the autopilot aims it at a (before, every opponent was hit)
+    const L0 = (pd || [a, b]).map(x => x.life), life = a.life; b.turn++; if (mode === 'seated') X.seated(b, () => undefined, () => { G.beginTurn(b); }); else G.beginTurn(b);
+    if (pd && pd.slice(2).some((x, i) => x.life !== L0[i + 2])) return { dmg: 'others hit', stays: false };
     return { dmg: life - a.life, stays: a.exile.includes(bolt) && !b.graveyard.includes(bolt) && !a.graveyard.includes(bolt) };
   };
   for (const mode of ['auto', 'seated', 'pod']) { const r = run(mode); check(mode + ': the new controller\'s upkeep copy hit the old controller for 3, the Bolt stays in the owner\'s exile', r.dmg === 3 && r.stays, JSON.stringify(r)); }

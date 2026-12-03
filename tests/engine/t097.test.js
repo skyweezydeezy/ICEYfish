@@ -53,7 +53,7 @@ T('the autopilot casts with it', () => {
 
 T('lands and the others', () => {
   const g = bare(); putOn(g, "Survivors' Encampment");
-  check("Survivors' Encampment alone makes no mana (it used to make it for free)", G.allUnits(g).length === 0);
+  { const u = G.allUnits(g); check("Survivors' Encampment alone makes only its {T}: Add {C} (the any-colour ability needs a creature to tap)", u.length === 1 && [...u[0].colors].join() === 'C', JSON.stringify(u.map(x => [...x.colors]))); }          // INT-A: Oracle has both abilities
   putOn(g, 'Kaervek, the Punisher', true);
   check('...with a creature to tap it makes one mana of any color', G.allUnits(g).length === 1 && G.canPay(W, G.allUnits(g)));
   const h = bare(); const urza = putOn(h, 'Urza, Lord High Artificer'); const wm = putOn(h, 'Wurmcoil Engine', true); const U = { generic: 0, pips: [['U']], x: 0 };

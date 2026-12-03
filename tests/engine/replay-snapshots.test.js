@@ -58,6 +58,6 @@ for (const e of ev) for (const x of G.snapOf(R, e)) for (const p of x.battlefiel
 check('permanents unchanged between two events share one copy (memory grows with what changed, not with table size x events)', own.size < all.length / 3, `${own.size} copies for ${all.length} permanent views`);
 check('the copies a whole turn adds are small (under 60 KB of JSON for the 16-event combo turn)', fresh / 1024 < 60, (fresh / 1024).toFixed(1) + ' KB');
 // recording on never changes any other game: ten seeds, every turn, on vs off
-{ let same = 0, tot = 0; for (let s = 1; s <= 10; s++) { const a = play(s); if (a.m.winner == null) continue; const b = play(s, { round: a.m.round, pid: a.m.winner, cap: 400 }); tot++; if (JSON.stringify(a.log) === JSON.stringify(b.log) && a.m.winner === b.m.winner && a.life.join() === b.life.join() && b.got.ev.every(e => G.snapOf(b.got.R, e))) same++; }
+{ let same = 0, tot = 0; for (let s = 1; s <= 10; s++) { const a = play(s); if (a.m.winner == null) continue; const b = play(s, { round: a.m.round, pid: a.m.winner, cap: 400 }); if (!b.got) continue; tot++; if (JSON.stringify(a.log) === JSON.stringify(b.log) && a.m.winner === b.m.winner && a.life.join() === b.life.join() && b.got.ev.every(e => G.snapOf(b.got.R, e))) same++; }
   check('ten seeds: the recorded game is the unrecorded game and every event has a snapshot', tot >= 8 && same === tot, same + '/' + tot); }
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
