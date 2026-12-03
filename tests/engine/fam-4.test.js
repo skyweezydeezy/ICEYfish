@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Reverberate', "Narset's Reversal", 'Flare of Duplication', 'Reiterate', 'Skull Storm', 'Fury Storm', 'Sol Ring', 'Llanowar Elves', 'Serra Angel', 'Disrupt Decorum', 'Taunt from the Rampart', 'Coronation of Chaos', 'Blatant Thievery', 'Subjugate the Hobbits', 'Wrong Turn', 'New Blood', 'Sower of Temptation', 'Akroan Horse', 'Vengeful Ancestor', 'Wayfaring Temple', 'Nazgûl', 'Uruk-hai Berserker', "Tawnos, Urza's Apprentice", 'Abstruse Archaic', 'Solemn Simulacrum', 'Wurmcoil Engine', 'Hatchery Sliver', 'Crown of Gondor', 'Faramir, Steward of Gondor', 'Jared Carthalion, True Heir', 'Spellstutter Sprite', 'Hope-Ender Coatl', 'Mind Stone', 'Orthion, Hero of Lavabrink', 'The Jolly Balloon Man', 'Feldon of the Third Path', 'Rhys the Redeemed', 'Worldwalker Helm', 'Urza, Prince of Kroog', 'The Fire Crystal', 'Full Flowering', 'Llanowar Elves'];
+const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Reverberate', "Narset's Reversal", 'Flare of Duplication', 'Reiterate', 'Skull Storm', 'Fury Storm', 'Sol Ring', 'Llanowar Elves', 'Serra Angel', 'Disrupt Decorum', 'Taunt from the Rampart', 'Coronation of Chaos', 'Blatant Thievery', 'Subjugate the Hobbits', 'Wrong Turn', 'New Blood', 'Sower of Temptation', 'Akroan Horse', 'Vengeful Ancestor', 'Wayfaring Temple', "Storm King's Thunder", 'Devastating Onslaught', 'Brass Knuckles', 'Bonus Round', 'Nazgûl', 'Uruk-hai Berserker', "Tawnos, Urza's Apprentice", 'Abstruse Archaic', 'Solemn Simulacrum', 'Wurmcoil Engine', 'Hatchery Sliver', 'Crown of Gondor', 'Faramir, Steward of Gondor', 'Jared Carthalion, True Heir', 'Spellstutter Sprite', 'Hope-Ender Coatl', 'Mind Stone', 'Orthion, Hero of Lavabrink', 'The Jolly Balloon Man', 'Feldon of the Third Path', 'Rhys the Redeemed', 'Worldwalker Helm', 'Urza, Prince of Kroog', 'The Fire Crystal', 'Full Flowering', 'Llanowar Elves'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -234,6 +234,20 @@ T('the Ring tempts you: Nazgûl and Uruk-hai Berserker', () => {
   }
   const g = bare(); lands(g, 6, 'Swamp'); const nz = inst(g, 'Nazgûl'); g.hand.push(nz); G.castCard(g, nz); const perm = g.battlefield.find(q => q.card.name === 'Nazgûl');
   check('Nazgûl: its own "whenever the Ring tempts you" puts a +1/+1 counter on each Wraith (itself)', !!perm && (typeof perm.counters === 'number' ? perm.counters : (perm.counters && perm.counters['+1/+1']) || 0) >= 1, JSON.stringify(perm && perm.counters));
+});
+
+// ---- copy a spell X times / for each cast; token copies X times ----
+T('Storm King\'s Thunder, Bonus Round, Brass Knuckles, Devastating Onslaught', () => {
+  { const g = bare(); lands(g, 10); const life0 = oppLife(g); const k = inst(g, "Storm King's Thunder"), b = inst(g, 'Lightning Bolt'); k.extraX = 3; g.hand.push(k, b); G.castCard(g, k); const x = g.copyNext && g.copyNext.times; G.castCard(g, b);
+    check('Storm King\'s Thunder: X of 4 = the next Bolt is copied four times (15 damage in all)', x === 4 && life0 - oppLife(g) === 15, 'X ' + x + ' life ' + life0 + '->' + oppLife(g)); }
+  { const g = bare(); lands(g, 10); const life0 = oppLife(g); const k = inst(g, 'Bonus Round'), b = inst(g, 'Lightning Bolt'), b2 = inst(g, 'Lightning Bolt'); g.hand.push(k, b, b2); G.castCard(g, k); G.castCard(g, b); G.castCard(g, b2);
+    check('Bonus Round: each instant you cast this turn is copied (two Bolts = four hits)', life0 - oppLife(g) === 12, 'life ' + life0 + '->' + oppLife(g)); }
+  { const g = bare(); lands(g, 6); const k = inst(g, 'Brass Knuckles'); g.hand.push(k); G.castCard(g, k);
+    check('Brass Knuckles: cast once, two of them on the battlefield (the copy is a token)', g.battlefield.filter(q => q.card.name === 'Brass Knuckles').length === 2 && g.battlefield.filter(q => q.card.name === 'Brass Knuckles' && q.token).length === 1, g.battlefield.map(q => q.card.name).join()); }
+  { const g = bare(); lands(g, 9); putOn(g, 'Serra Angel'); const d = inst(g, 'Devastating Onslaught'); d.extraX = 2; g.hand.push(d); G.castCard(g, d); const t = g.battlefield.filter(q => q.token);
+    check('Devastating Onslaught: X token copies of the Angel, hasty, sacrificed at the end step', t.length === 3 && t.every(q => q.card.name === 'Serra Angel' && q.sacEnd && q.eotKw && q.eotKw.has('haste')), t.length + ' tokens'); }
+  { const t = table(1, [], ['Serra Angel']); const d = hand(t.a, 'Devastating Onslaught'); cast(t, d, false); const tk2 = t.a.battlefield.filter(q => q.token);
+    check('Duel: the same in a linked match (tokens on your side only)', tk2.length >= 1 && t.foes[0].battlefield.every(q => !q.token), tk2.length + ' tokens'); }
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
