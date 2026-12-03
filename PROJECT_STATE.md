@@ -584,3 +584,13 @@ PR #351 (claude/merge-v317 @ cd48a794): new built-in deck Cheap Thrills (Kinnan,
 - Return the Favor redirect mode not a seated default; non-default payment sources keep sorted order (SEAT-PARITY).
 - Round 3 per family (docs/agents/fam-1..4.md 'needs its own task').
 - Owner pending: test overhaul (PR #327, docs/agents/TEST-AUDIT.md), iPhone Settings Close, Apps Script redeploy, symptom for #335/#336 (PR #339).
+
+## MAIN 7 takes over (2026-12-03 ~08:15 UTC) — verified
+MAIN 7 = session_01K5kL4XKnvi4QZXz2KidhCi (Opus, medium). Checked: live Version 317 @ 75039f56; open PRs only #339 and #327 (owner); MAIN 6 archived (nothing unmerged); W3 (session_01K5kL4XrsSxikMYggNxbwjR) and W2 (session_01K5kL4Zr2AQrxT1H5a6ScDn) told the new id.
+## Active for v318 (all from live 75039f56, Opus medium) — reported
+- FAM-2R3 session_01K5kL4YBrTfhKjvRJ6nHUYg -> claude/fam-2-r3 (graveyard-return activations, end-step variants, Disturb).
+- FAM-3R3 session_01K5kL4XCwBCxtZNyvsnwVf2 -> claude/fam-3-r3 (multikicker, delve, Treasure-spent, first-spell counters, Tidus, permLeaves).
+- FAM-4R3 session_01K5kL4YfBGe38b8ag2DJMqw -> claude/fam-4-r3 (copyWorth gate, Monarch, steal-until-EOT, populate).
+- FOLLOW-317 session_01K5kL4Wf6zf3tVixdANFfTx -> claude/follow-317 (the six 'Open follow-ups after v317').
+- FAM-1R3 (claude/fam-1-r3): NOT started — session creation refused by the permission classifier; waiting on the owner.
+- v318 bundle also carries the CLAUDE.md Visuals session id change to MAIN 7.
