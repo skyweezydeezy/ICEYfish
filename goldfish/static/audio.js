@@ -277,7 +277,7 @@
     const tr = TRACKS.find(x => x.id === set.track) || TRACKS[0];
     if (M.next < ctx.currentTime) M.next = ctx.currentTime + 0.1;
     // in the background browsers wake timers up rarely, so plan the music further ahead there
-    while (M.next < ctx.currentTime + (document.hidden ? 25 : 1.5)) { scheduleBar(tr, M.next); M.next += tr.bar; }
+    while (M.next < ctx.currentTime + (document.hidden ? 25 : touch ? 3.5 : 1.5)) { scheduleBar(tr, M.next); M.next += tr.bar; }
   }
   function startMusic() {
     if (M.on || !set.music || !live()) return;

@@ -1050,7 +1050,12 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     a.download = filename; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
+  const sumCache = new Map();                    // decklist text -> summary line: parsing every saved deck on every open starved the music on phones
   function summarize(text) {
+    let r = sumCache.get(text); if (r === undefined) { r = summarizeNow(text); sumCache.set(text, r); if (sumCache.size > 400) sumCache.delete(sumCache.keys().next().value); }
+    return r;
+  }
+  function summarizeNow(text) {
     const es = Source.parseDecklist(text);
     const total = es.reduce((s, e) => s + e.qty, 0);
     const cmdrs = es.filter(e => e.commander).map(e => e.name.split(',')[0]);
@@ -1062,7 +1067,8 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const names = Object.keys(all).sort((a, b) => a.localeCompare(b));
     $('#dmCount').textContent = names.length ? `${names.length} saved deck${names.length === 1 ? '' : 's'}` : '';
     if (!names.length) { list.appendChild(h('div', 'empty-note', 'No saved decks yet. Paste a decklist, tap <b>Save</b>, and it will show up here.')); return; }
-    names.forEach(name => {
+    // rows are built a few at a time (the first screenful at once), so opening the window never blocks the page, and the music, for long
+    const build = name => {
       const when = meta[name] && meta[name].saved ? ' · saved ' + new Date(meta[name].saved).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
       const row = h('div', 'dm-row');
       row.appendChild(h('div', 'dm-info', `<b>${esc(name)}</b><span class="hint">${esc(summarize(all[name]))}${when}</span>`));
@@ -1096,8 +1102,17 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       });
       row.appendChild(acts);
       list.appendChild(row);
-    });
+    };
+    const gen = ++renderManager.gen;
+    let i = 0;
+    const more = () => {
+      if (gen !== renderManager.gen) return;
+      for (const end = Math.min(names.length, i + (i ? 8 : 12)); i < end; i++) build(names[i]);
+      if (i < names.length) setTimeout(more, 30);
+    };
+    more();
   }
+  renderManager.gen = 0;
   $('#dmAutoSave').checked = autoSaveOn();
   $('#dmAutoSave').addEventListener('change', e => { localStorage.setItem('isf_autosave', e.target.checked ? '1' : '0'); toast(e.target.checked ? 'Every deck you load is saved here from now on' : 'Only decks you save yourself are kept'); });
   function openManager() { renderManager(); backupInfo(); dm.classList.add('show'); document.body.classList.add('modal-open'); }
