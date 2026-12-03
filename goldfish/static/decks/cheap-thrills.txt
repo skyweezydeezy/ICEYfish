@@ -1,5 +1,6 @@
 // Cheap Thrills (Kinnan, Bonder Prodigy)
 // Bracket 4
+// Checked by ICEYfish (v315, 20,000 games): median kill T9, 14.2% by T5, 33.9% by T7; fastest T2: 0% by T2, 0.7% by T3, 4.9% by T4; 1 Game Changers; B4 confirmed
 // COMMANDER
 1 Kinnan, Bonder Prodigy
 // DECK
