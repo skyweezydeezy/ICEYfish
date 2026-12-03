@@ -203,4 +203,17 @@ modes('Merrow Harbinger / Whir of Invention / Moonsilver Key / Wolfbriar Element
   ck(e, 'Break Down: destroys target artifact or enchantment (autopilot: an opponent\'s; a goldfish has none to destroy) and creates a Junk token', (gone || !e.opps.length) && g.battlefield.some(p => p.token && /Junk/.test(p.card.name)), X.names(g));
   if (e.seat) ck(e, 'Break Down: a seated person is offered the artifacts/enchantments as targets', qs.some(x => x.d.kind === 'target' && x.d.options.length >= 1), kinds(qs));
 });
+// ---- COMBAT triggers: total life the other side(s) lose / damage dealt in one combat
+const oppLoss = (e, f) => { const l0 = e.opps.map(o => o.life), d0 = e.g.damage || 0; f(); return e.opps.reduce((t, o, i) => t + l0[i] - o.life, 0) + (e.opps.length ? 0 : (e.g.damage || 0) - d0); };
+const fight = e => { const g = e.g; g.combatDone = false; let r; e.play(() => { r = G.combat(g); }); return r; };
+const clearOpp = e => e.opps.forEach(o => { o.battlefield = []; });
+modes('Hellrider / Goblin Piledriver', e => {
+  const g = e.g; clearOpp(e); g.battlefield = []; const h = putOn(g, 'Hellrider'); putOn(g, 'Memnite'); putOn(g, 'Memnite');
+  const loss = oppLoss(e, () => fight(e));
+  ck(e, 'Hellrider (4 power) + two Memnite (1 each) attack: 3 Hellrider triggers (1 each to the attacked player only, not to the other pod players) + 5 combat damage (3+1+1) = 8', loss === 8, 'lost ' + loss);
+  g.battlefield = []; const pd = putOn(g, 'Goblin Piledriver'); const bb = putOn(g, 'Broadside Bombardiers'), bl = putOn(g, 'Hobgoblin Bandit Lord');
+  const loss2 = oppLoss(e, () => { fight(e); });
+  ck(e, 'Goblin Piledriver gets +2/+0 for each OTHER attacking Goblin: two others attack -> +4/+0 until end of turn', pd.eotP === 4, 'eotP ' + pd.eotP);
+  ck(e, '...and the combat damage is the three powers as they stood (Piledriver 2+4, Bombardiers 3, Bandit Lord 2)', loss2 === G.powerOf(g, pd) + G.powerOf(g, bb) + G.powerOf(g, bl) && loss2 === 11, 'lost ' + loss2);
+});
 X.done();
