@@ -18,7 +18,7 @@ const toks = g => g.battlefield.filter(p => p.token && !/Treasure|Food/.test(p.c
 const dev = deck.unique.flatMap(u => u.a.coverage.filter(x => x.tag === 'dev').map(x => u.name + ': ' + x.text.slice(0, 40)));
 check('loads 100 cards with Hakbal as commander', deck.unique.length >= 95 && deck.commanders.length === 1 && /Hakbal/.test(deck.commanders[0].card.name));
 check('no rules line is left in development', dev.length === 0, dev.join(' | '));
-const rainbow = deck.unique.find(c => c.a.isLand && c.a.produce && c.a.produce.colors.size >= 2 && !c.a.entersTapped && !c.a.tapCond && !c.a.fetch && !c.a.tapPain);
+const rainbow = deck.unique.find(c => c.a.isLand && c.a.produce && c.a.produce.colors.size >= 2 && !c.a.produce.colors.has('C') && !c.a.entersTapped && !c.a.tapCond && !c.a.fetch && !c.a.tapPain);
 const rl = (g, n) => { for (let i = 0; i < n; i++) { const p = G.enter(g, { iid: g.nextIid++, card: rainbow }, {}); p.tapped = false; p.enteredTurn = 1; } };
 const merfolk = (g, n) => { const out = []; for (let i = 0; i < n; i++) out.push(putOn(g, 'Merfolk Sovereign')); return out; };
 const isMer = p => /Merfolk/.test(p.card.type_line || '');
