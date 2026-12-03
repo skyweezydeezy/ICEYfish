@@ -1,69 +1,26 @@
-# MAIN (Visuals) handoff: MAIN 4 -> MAIN 5 (2026-11-29 ~00:55 UTC)
+# MAIN (Visuals) hand-over note, 2026-12-03 ~02:45 UTC (MAIN 5 session_01K5kL4VxEMgnhPrTqLSkxqH, context ~760k)
 
-MAIN 4 = session_01K5kL4X71yAbkpEVcRH5Z38 (Opus; context passed 650k). **MAIN 5 runs on Sonnet/medium** (owner, 00:45 UTC: most cost-effective model per role). Read this, CLAUDE.md and PROJECT_STATE.md (both on claude/main-coordination; PROJECT_STATE section 2 top has tonight's owner decisions), then check them against the repo.
+## Live
+v314 (land update). Fingerprint baseline on live: 89957c7f5282e370b8768bfd61915943. Live branch claude/visual-goldfish-calculator-1ztks5. Releases 2026-12-02: v309 Mirror/Humility, v310 Mana Pool buttons, v311 big bundle (Mind into Matter etc.), v312 Mana Pool prices (daily schedule 10:43 UTC; a reminder trigger checks the first run 2026-12-03 11:05 UTC), v313 Settings Close fix + card feedback button, v314 land update.
+GitHub does not always start workflows after a push/merge: start pages.yml / tests.yml with workflow_dispatch.
 
-## Owner decisions in force (newest first; all in PROJECT_STATE section 2)
-1. **Save weekly usage until Friday** (~60% left at 00:40; resets Fri). Fewer sessions, slower pace, batched releases. Cheapest model per role: MAIN Sonnet/medium; rules/teaching Sonnet/medium; deck imports Sonnet/low; Drive watcher Haiku/low. **No Workflow runs, no parallel subagents, no ultracode in any session.**
-2. **Stop and assess after the current rules list** ("everything assigned": T-145 all, T-146 layers all, Fae Accompli + Storm decks). Then write the assessment (where ICEYfish stands vs "every interaction accurate", counts by category, options) and ask the owner. No new rules tasks meanwhile; Teach requests and error fixes still go through.
-3. Standing rules (CLAUDE.md): standing yes to merge when local gates + 4 GitHub checks are green; push-notify at merge start and at live with the version; merge first, then task; Teach to the top; end replies with opt-in next steps.
-4. Owner asked (open): should "Request Cards to be added" work for every user? Waiting for the Apps Script /exec URL (directions given in chat; docs/briefs/ticket-endpoint-setup.md). When it arrives: set `endpoint` in goldfish/static/ticket-config.js, release, send a test ticket.
+## Active
+- INT-A (session_01K5kL4WZFGvPeSweEaJS92P, Opus) integrates wave A into claude/merge-v315: probe-all, pod-target (PR 346), deckverify-1 (contains dv0; PR 344), deckverify-2, deckverify-3, then full suite, sweep, fingerprint, fastest.json regeneration (tools/fastest-kill.js), UI tests. Waiting for its report. Then: open PR from merge-v315 (whatsnew entry v315), wait CI + Codex, fix findings, merge, deploy check, PushNotifications (merge start and live), ask the owner first only if the owner's go is not already standing (owner said: everything in one release, wait for go order; for the card program ask before going live).
+- Wave B (after wave A is live): fam-1 (e450751 +note 42f6e23), fam-2 (95ed6c3), fam-3 (48ab8a0), fam-4 (e2bf274): all based on claude/probe-all; merge them into the integrated base the same way (one integration session), then round 3 sessions per family briefed from docs/agents/fam-N.md.
+- Owner decisions pending: test overhaul (4 decisions: 4-shard matrix in tests.yml, option in tools/lib/fastest.js, keep statistical N, Scryfall cache in CI; plan in docs/agents/TEST-AUDIT.md, PR 327); confirm Settings Close on iPhone; redeploy Apps Script tools/google/ticket-endpoint.gs (card feedback 'report' source, label 'reported' exists); Humility/Panoptic Mirror issues #335/#336 open pending the owner's symptom (CT59 found nothing; PR 339 tests only).
+- Ledger with branches, fingerprints, overlaps and the needs-own-task list: see the scratchpad ledger copy below (also PROJECT_STATE.md).
 
-## State at handover
-- **Live: Version 246** (stage 0 of layers). **v247 = PR #221** (claude/merge-v247 @ 3969abe: layer 7 + CT16 batches 3-4), local gates green (engine 327, sweep bad 0, fingerprint 5c5d9517 layers on = off), checks were running at 00:38; MAIN 4 scheduled a check-in (fires into MAIN 4). **First action for MAIN 5: check PR #221's 4 checks; if green, merge (method merge, expectedHeadSha 3969abec0f65f39843f6ade40d42640c754fd613), wait for Pages, push-notify "Version 247 is live", update PROJECT_STATE.**
-- Releases tonight v235-v246 are in PROJECT_STATE section 3.
-- Fingerprint on live v246: 04c38fb7d3cb80d704fb7fa7368261a4 (v247 expected 5c5d9517...).
+## Ledger copy
+# Card-interaction program ledger (MAIN, 2026-12-03)
+Branches: deckverify-0 (d41a843), -1 (4efe935, merging dv0), -2 (latest), -3 (cedd3de); fam-1 (13dd500, PR343), fam-2 (8f62417, PR345), fam-3 (7c9024d), fam-4 (e4e1e44, PR342); probe-all (0f8c537); pod-target (running)
+Fingerprints (own-branch): dv0 6a69ba60, dv1 31bee4d4, dv2 fad09c6c, dv3 d787903d, fam3 8c8fb261, fam1/2/4 unchanged 89957c7f. Live v314 baseline 89957c7f.
+Overlaps to reconcile in integration: Pathway faces (dv0 dualFaceLand, dv1 a.pathway/asMdfc, dv3 pathway), Gisa/Kalitas pod (dv0, dv2), one-target pod flags (dv0 drain{one}, dv1 single param, dv2 Hellrider f.one) vs POD-TARGET, wheel() (dv1, dv3), filterSpec colour words (dv1), tapCond opps (dv1 'opps', dv3 oppCount, dv2 Rejuvenating Springs), Tataru (dv0), Bowmasters (dv1), cost reducers (dv1 Oketra colour, dv2 Medallions).
+After merge: regenerate decks/fastest.json (node tools/fastest-kill.js ~5-60 min), full engine suite, UI tests, sweep, fingerprint.
+Needs own task: Brimaz block trigger (no 'blocks' trigger kind); crew sheet for person (Esika's Chariot); play land from graveyard for person (Ramunap, Crucible); graveyard-cast control in versus.js UI; Merrow Harbinger ETB tutor not asked in Remote (two-device harness); force=true casts skip cost choices for seated person (castCard ~15612); aura spells choose target on resolution (no Cancel at target); burn target sheets only list killable creatures (any-target damage cannot aim at bigger creature); X default mismatch autopilot X=1 vs seated max X; Maskwood Nexus board tribal filters; redirect/change-target subsystem (Hydroelectric Specimen, Emissary of Grudges, Sudden Substitution); autopilot never activates token-copy abilities / Dreadmobile ('yours'); Coral Atoll/Jungle Basin sac-unless-return (FAM-1 round 2); line 4019 generic '{T}...: Add' catch-all marks any such cost ok (audit); until-end-of-turn effects on non-active player's permanents last to that player's cleanup; raw '~' in log trigger text; Dryad Arbor under Humility; artifact Signet filter model; Great Hall of Biblioplex granted pump; probe: use playLandCard (done by fam-1).
 
-## Queue for v248 (in this order)
-1. CT18 G-O (claude/t145-go, latest head): already merged CT16 d4100da and adopted CT16's names (gainKw, kwEach, kwTarget, mustAtk). Tell CT18 when v247 is live; it merges live, re-runs gates, reports, then stops (scale-back).
-2. CT16 batch 5 (claude/t145-honest-triggers @ 4b43e66 or later).
-3. CT17 A-F batches 1-2 (claude/t145-af @ 21293bc or later). Overlaps likely in the absorbs tables and the known-partial fixture.
-4. CT19 P-Z batch 1 (claude/t145-pz @ 54dd322). It ALSO built Snakeskin Veil and a counters `eotKw` flag: overlaps CT16's gainKw. If it conflicts, send it back to CT19 to reconcile with live (keep CT16's names), as was done with CT18.
-5. Rules 3 layer 7d + dependency framework (claude/t146-layers @ 671f883: 18225b0 = 7d, 671f883 = G.layers order/evaluate, 613.8 + 613.6; fingerprint unchanged). Real cards get wired in when Rules 4/5 work lands.
-- At every merge: generated files (docs/SETS.md, data/sets/*.json, data/fuzzy-index.json) conflict -> take one side, regenerate with `node tools/fetch-sets.js --report` and `node tools/build-fuzzy-index.js` on the merged engine; then regenerate tests/fixtures/t145-known-partial.txt with `node tools/engine/t145-known.js` (it is generated). NEVER `git commit -a` during a conflict (MAIN 4 did once and committed conflict markers; caught before push).
-- A real sim.js conflict between two sessions' handlers: don't hand-merge big logic; send it back to the later branch's owner to reconcile with live by behaviour.
-
-## Teach requests (top of queue, merge on their own)
-- **CT13** (session_01K5kL4YTDSHuWHUJbt2CUeA, ~654k ctx): Fae Accompli cards (Eternal Scourge, Mayhem Devil, Beseech the Mirror, Veil of Summer, Animate Dead, Necromancy) + **Mystic Sanctuary bug** (owner-reported 00:1x: enters untapped T1 and taps for U; must enter tapped unless 3+ other Islands; "enters untapped" trigger fires even when tapped). Branch claude/card-teaching. After it reports: merge alone, then CT13 hands over/stops; archive it.
-- **CT20** (session_01K5kL4ZjvJamkvuMKpUQmGg, new, standing Teach session): Storm deck cards (Storm Force of Nature, Samut the Tested -7, Hazoret's Undying Fury, Splinter Twin + Pestermite/Exarch combo, Zealous Conscripts). Branch claude/card-teaching-20.
-- After each Teach is live: start the deck-import replacement (below) to re-run that deck's bracket check + fastest-kill, then add the deck.
-
-## Sessions (all Sonnet/medium unless noted)
-| Session | Id | State |
-|---|---|---|
-| Rules 3 (layers A: 7, dependency, default-on; will absorb B/C leftovers) | session_01K5kL4YrF2xu8XPhzn2todg | continues (single layers session) |
-| Rules 4 (layers 4-5) | session_01K5kL4XzfmLbYUbzHEEuxY9 | finishing current stage (Blood Moon/Urborg live bug), then hand-over note docs/agents/t146-b.md, stop -> archive after merge |
-| Rules 5 (layers 6/1/2) | session_01K5kL4Wzvc76nzZ3L9WLaXu | finishing current stage (Control Magic/Threaten, Sudden Spoiling), note t146-c.md, stop -> archive after merge |
-| Card teaching 16 (T-145) | session_01K5kL4X5mpGPHFTypDWbi2Y | continues as the single T-145 session, slow pace; give it the notes t145-af.md / t145-go.md / t145-pz.md once CT17-19 are merged |
-| Card teaching 17 (A-F) | session_01K5kL4XzAzutiHQJXPDfG52 | finishing batch, note, stop -> archive after merge |
-| Card teaching 18 (G-O) | session_01K5kL4XsSgL54n2QyXxZ3hW | waits for v247 live, then final report, note, stop -> archive after merge |
-| Card teaching 19 (P-Z) | session_01K5kL4WpJtM2aHDzQULsu5k | stopped; note pushed; archive after its batch merges (or after reconcile) |
-| Card teaching 13 (Teach) | session_01K5kL4YTDSHuWHUJbt2CUeA | last Teach, then stop -> archive |
-| Card teaching 20 (Teach) | session_01K5kL4ZjvJamkvuMKpUQmGg | standing Teach session |
-| Deck Brackets 3 | session_01K5kL4YcBh9ANfXmUy98ymh | STOPPED; hand-over docs/agents/DECK-BRACKETS-HANDOVER.md on claude/handover-deck-brackets. Start a fresh Sonnet/**low** deck session from it only when a Teach goes live; archive DB3 then. Decks held: claude/decks-fae-accompli (claim B5, preview B4), claude/decks-storm (claim B4, preview B4). |
-| Drive watcher 2 | session_01K5kL4Zr2AQrxT1H5a6ScDn (Sonnet/low) | every 4 h (trig_01QwjZLK1DYhoRmqHMu4aYQS). Owner wants Haiku/low: replace at a quiet moment (same prompt; it names "the MAIN in CLAUDE.md"). |
-
-## Scheduled tasks
-- Teach watch trig_01FDfMCz6oxPYXbxKFxzgFnn: every 2 h at :11, fires into **MAIN 4** -> re-create it bound to MAIN 5 (create_trigger with the same prompt, persistent_session_id = MAIN 5) and disable this one.
-- Drive watcher trig_01QwjZLK1DYhoRmqHMu4aYQS (watcher 2). Old watcher trigger trig_01CfGKHB23EaBHgtdnZdixNY disabled.
-- Unlearned cards report trig_01QHjLprDix64HKVERVnxXP8 (8am/5pm Central, its own session) - owner's; left as is.
-
-## First actions for MAIN 5
-1. PR #221 (v247): check, merge, Pages, notify, PROJECT_STATE.
-2. Update the Visuals session id in CLAUDE.md (two places) to MAIN 5 in the first release; also update CLAUDE.md's "Models" section to the owner's new rule: "cheapest model that does the job accurately: Sonnet/medium for MAIN and rules/teaching; Sonnet/low for deck imports; Haiku/low for mechanical checks; no workflows, parallel subagents or ultracode".
-3. Re-create the Teach watch trigger bound to MAIN 5; archive MAIN 4 (nothing of it is unmerged; its worktrees are local only).
-4. Tell CT18 v247 is live; build v248 from the queue above.
-
-## Session naming convention (owner, 2026-11-29 ~00:50 UTC: "bring the naming conventions into order ... so we can easily track and follow each individual one")
-Title: `<WORKSTREAM> · <scope> · <status> · [<handle>]`
-- WORKSTREAM, uppercase, with the task id when there is one: `MAIN`, `T-146 LAYERS`, `T-145 HONEST CARDS`, `TEACH`, `DECKS`, `WATCH`. A new task gets `T-<id> <SHORT NAME>`.
-- scope: what this session owns (e.g. "cards A-F", "B: types & colours (layers 4-5)").
-- status: `active` / `finishing, then stop` / `stopped, awaiting merge` / `handing over to <handle>`. MAIN updates it with set_session_title whenever it changes.
-- handle in brackets, short and stable: `[MAIN 5]`, `[Rules 3]`, `[CT20]`, `[DB4]`, `[W3]`. A replacement takes the next number (CT20 -> CT21). Use the handle in PROJECT_STATE, reports and messages.
-- Tags: every session gets `iceyfish` plus one `ws:<workstream>` tag (`ws:main`, `ws:t146-layers`, `ws:t145-honest-cards`, `ws:teach`, `ws:decks`); add `ws:<new>` for new workstreams. Create sessions with the title in this form and the tags set.
-- Branches already follow `claude/<task-id>-<short-name>`; keep doing so.
-
-## Gotchas
-- GitHub repo was renamed to skyweezydeezy/ICEYfish; the GitHub MCP only accepts repo "Goldfish-" (it redirects). PR events don't wake MAIN (Claude GitHub App not installed): use send_later check-ins ~15 min after opening a PR.
-- The coordination branch locally: use a worktree or a branch made from origin (the clone is shallow; don't reset).
-- UI files tap-swipe, sound, versus, sample-on-table time out under parallel load; re-run alone before blaming a change.
-- Generated-file conflicts: regenerate; fixture t145-known-partial.txt: regenerate with t145-known.js.
+## Update 2026-12-03 ~02:00 UTC
+Archived: DV-0,1,2,3, PROBE-ALL, POD-TARGET, FAM-2 (note docs/agents/fam-2.md, branch fam-2 95ed6c3; Remote evidence = D.attemptSeats only for most cards; yardTrig/Karador/Muldrotha etc. not run over wire).
+Wave A integration: INT-A (session_01K5kL4WZFGvPeSweEaJS92P) -> claude/merge-v315: probe-all, pod-target(755fbd3b), deckverify-1(+0)(950fa8c8), -2(fad09c6c), -3(d787903d); regenerate fastest.json.
+Wave B (after wave A live): fam-1 (e450751, round 2 done, pause note pending), fam-2 (95ed6c3), fam-3 (da27fef + last batch), fam-4 (e4e1e44 round 2 running). Base for wave B/round 3 = integrated live. All fam branches based on claude/probe-all.
+POD-TARGET leftovers: Fireball/Inferno Titan divided damage across players; burn never targets planeswalkers; Sign in Blood target; Banefire/Demon Bolt some modes not tested.
+Round 3 candidates: fam-1 (~130 cards left): Tarrian's Journal, Treasure Map back face, Gigantotherium/Kamahl's Will, flying-target burn, destroy-N-noncreature, each-creature dies triggers; fam-2: Disturb, Serra Paragon/Kagha/Melek/Nalia etc.; fam-3: multikicker coloured cost, delve counting, Tidus, Hidetsugu, loyalty entry counters.
