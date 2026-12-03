@@ -869,22 +869,22 @@
   },
   "scorched-sky.txt": {
    "opp": "second-draw.txt",
-   "seed": 10081,
+   "seed": 11359,
    "first": 1,
-   "turn": 3,
-   "round": 3,
+   "turn": 4,
+   "round": 4,
    "interaction": {
     "blocks": 0,
-    "counters": 0,
-    "removal": 0,
-    "total": 0
+    "counters": 2,
+    "removal": 1,
+    "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 2,
-    "oneIn": 10000
+    "atOrBelow": 24,
+    "oneIn": 833
    },
-   "v": 308,
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
