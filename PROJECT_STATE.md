@@ -683,3 +683,16 @@ MAIN 7 hands over now (owner: "Start MAIN 8 after 320 is live"); MAIN 8 brief: d
 - [V] **Version 324** (17:55 UTC): PR #362 TEST-SPEED; CI ~6 min, PR dedupe confirmed (PR-run shards skipped, push-run engine green). "Version 324" 5e3fdb7a.
 - [R] v325 PR #363 (DECK-IMPORT-2: Humble Reflections, Plot Twist, Urza's Bauble, Ichormoon Gauntlet) red on shard 3: mana-sources (Millikin makes no mana: false ok) + oracle-probe (Life from the Loam dredge SILENT). FIX-325 session_01K5kL4WnM4oxjzcwFtNeDx9 claude/fix-325 (from claude/blissful-clarke-dyp415).
 - [A] Priorities (owner 18:18 UTC): #1 Teach requests; #2 "review all blink style cards and confirm they are being played as intended in all modes". TEACH-364 session_01K5kL4Vs2ZsuQs5Tu2Xa1a9 claude/teach-364 (Ennis listed at v324 with no unread lines: suspected stale set-data cache on device). BLINK-A session_01K5kL4YJPruGFLKfAJkkMS9 claude/blink-a (blink/flicker cards, owns flickerOne/endFlicker). BLINK-B session_01K5kL4ZwM8Xc8etBYxq9NvC claude/blink-b (exile-until-leaves: O-Ring, Fiend Hunter, Relic-Warder...).
+
+## Round 6 (owner 2026-12-03 ~18:15 UTC: "lets go through these without pause. next stop is on the other side of round 6 of cards") — active, started ~18:21 UTC from live Version 324 (5e3fdb7a) — verified (sessions created)
+Plan: docs/agents/INT-R5.md "Recommendations for round 6". Process rules applied to CLAUDE.md (eadcf212 on claude/blissful-clarke-dyp415).
+- INT-R6 compile (Opus medium): session_01K5kL4ZgzCGyXV8Cy4kqHT2, claude/merge-r6; starts wave B itself (R6-04 from R6-03, R6-06 from R6-01).
+- R6-10 probe accuracy (Sonnet low): session_01K5kL4Yd6kRkqrJeBiupqu6, claude/r6-10-probe
+- R6-01 attack triggers per defender: session_01K5kL4VmCb3nPbBDGu8Gsvy, claude/r6-01-attack-triggers
+- R6-02 stack interaction 3: session_01K5kL4Y2kGpiftzZihwvZ7t, claude/r6-02-stack3
+- R6-03 exile-held permissions: session_01K5kL4VdJL5nQSrcDWwa75s, claude/r6-03-exile-permits
+- R6-05 amass/Role tokens: session_01K5kL4Wzjx86Yh32xH4jDLy, claude/r6-05-amass
+- R6-07 dice 2 (no leavePerm rider): session_01K5kL4XWikfdrwpcpCgVxgG, claude/r6-07-dice2
+- R6-08 modal 2: session_01K5kL4YSZ1GQhYCHW98QYag, claude/r6-08-modal2
+- R6-09 phase-out + copy (owns leavePerm): session_01K5kL4WRL2617RSRtiBACrx, claude/r6-09-phase
+Outside the round, merged by MAIN: FIX-325 (v325, PR #363), TEACH-364, BLINK-A, BLINK-B, GUIDE-0 (hold-only plans).
