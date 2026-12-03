@@ -13,6 +13,7 @@ const MANA = /^[^:"]*:\s*add\b/im, seen = new Map();
 for (const d of L.index().decks) for (const c of L.loadDeck(d)) if (!seen.has(c.name)) seen.set(c.name, c);
 const FOD = [['Gigantosaurus', 2], ['Ornithopter', 3], ['Swamp', 3]];
 const EXTRA = { 'Selvala, Heart of the Wilds': ['Forest'], 'Mox Amber': ['Kenrith, the Returned King'], 'Temple of the False God': ['Swamp'] };          // INT-A: Temple needs five or more lands (3 Swamps + this Swamp + the Temple itself)          // Mox Amber (T-140) needs a legendary creature or planeswalker to make mana          // a mana ability that costs {G}: it needs a green source to pay it (net X - 1 mana)
+const LIB = { 'Millikin': ['Swamp', 'Swamp'] };          // FIX-325: Millikin's {T}, Mill a card needs a card in the library (the bare game has none)
 function bare(c, extra) {
   const deck = G.buildDeck([c].concat(FOD.map(f => by(f[0]))).concat((extra || []).map(n => by(n))).map(x => Object.assign({}, x, { qty: 1 })), []);
   const g = G.newGame(deck, Object.assign({}, L.O), 3); g.turn = 5; g.hand = []; g.battlefield = []; g.command = []; g.graveyard.length = 0; g.exile = []; g.library = [];
@@ -27,7 +28,7 @@ for (const [name, c] of seen) {
   if (OTHER[name] || NO_MANA.includes(name.split(' // ')[0])) continue;
   n++;
   try {
-    const { g, put } = bare(c, EXTRA[name]); for (const [f, k] of FOD) for (let i = 0; i < k; i++) put(f); for (const f of EXTRA[name] || []) put(f);
+    const { g, put, deck } = bare(c, EXTRA[name]); if (LIB[name]) g.library = LIB[name].map(nm => ({ iid: g.nextIid++, card: deck.unique.find(x => x.name === nm) || by(nm) })); for (const [f, k] of FOD) for (let i = 0; i < k; i++) put(f); for (const f of EXTRA[name] || []) put(f);
     if (name === 'Hazel of the Rootbloom') G.createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: [], subtypes: ['Squirrel'], keywords: [], artifact: false, name: 'Squirrel' }, 2, [], null);          // CT43: Hazel taps untapped tokens: two Squirrels beside it
     G.flushLeaves(g, []); G.touch(g);
     const base = G.allUnits(g).length, p = put(c.name.split(' // ')[0] === c.name ? c.name : g.battlefield[0].card.name && (c.name)); G.flushLeaves(g, []); G.touch(g);

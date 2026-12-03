@@ -188,12 +188,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/apc.svg?1794805200",
    "partial": true,
-   "cards": 13,
-   "originals": 13,
+   "cards": 14,
+   "originals": 14,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 13,
+    "full": 14,
     "approx": 0,
     "partial": 0,
     "none": 0
@@ -2281,8 +2281,8 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 23,
-    "approx": 1,
+    "full": 24,
+    "approx": 0,
     "partial": 0,
     "none": 0
    }
@@ -3338,12 +3338,12 @@
    "set_type": "masters",
    "icon": "https://svgs.scryfall.io/sets/a25.svg?1794805200",
    "partial": true,
-   "cards": 3,
+   "cards": 4,
    "originals": 0,
-   "reprints": 3,
+   "reprints": 4,
    "missing": 0,
    "coverage": {
-    "full": 3,
+    "full": 4,
     "approx": 0,
     "partial": 0,
     "none": 0
@@ -3937,8 +3937,8 @@
    "reprints": 3,
    "missing": 0,
    "coverage": {
-    "full": 58,
-    "approx": 3,
+    "full": 59,
+    "approx": 2,
     "partial": 1,
     "none": 0
    }
@@ -5534,12 +5534,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/ulg.svg?1794805200",
    "partial": true,
-   "cards": 20,
-   "originals": 20,
+   "cards": 21,
+   "originals": 21,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 20,
+    "full": 21,
     "approx": 0,
     "partial": 0,
     "none": 0
@@ -5570,12 +5570,12 @@
    "set_type": "masters",
    "icon": "https://svgs.scryfall.io/sets/vma.svg?1794805200",
    "partial": true,
-   "cards": 3,
+   "cards": 4,
    "originals": 0,
-   "reprints": 3,
+   "reprints": 4,
    "missing": 0,
    "coverage": {
-    "full": 3,
+    "full": 4,
     "approx": 0,
     "partial": 0,
     "none": 0
