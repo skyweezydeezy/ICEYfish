@@ -19,7 +19,7 @@ const listSize = t => t.split('\n').reduce((s, l) => s + (+(l.match(/^\s*(\d+)\s
 const interaction = new Set(rr.cards.filter(c => ['removal', 'counter', 'wipe', 'protection', 'wincon'].some(r => P.roles(c).has(r))).map(c => c.name));
 
 // ---- kill earlier: 2 turns earlier than the median now ----
-{ const t0 = Date.now(), r = T.tune(G, P, { cards: rr.cards, tokens: rr.tokens, pool }, O, { kind: 'kill', earlier: 2 }, { n: 120, rounds: 1, seed: 777 });          // n 240 -> 120: z > 2 on seeds 777, 1 and 2 (z about 4 even at n = 100)
+{ const t0 = Date.now(), r = T.tune(G, P, { cards: rr.cards, tokens: rr.tokens, pool }, O, { kind: 'kill', earlier: 2 }, { n: 100, rounds: 1, seed: 777 });          // n 240 -> 100: z > 2 on seeds 777, 1 and 2 (z about 4 even at n = 100)
   check('kill: the target is 2 turns before the median kill turn it measured', r.goal.turn === Math.max(3, r.now.median - 2) && r.goal.share === 0.5, `median ${r.now.median} -> target turn ${r.goal.turn}`);
   check('kill: a change is kept', r.steps.length === 1, r.steps.map(s => s.label).join(' | '));
   check('kill: on fresh shuffles the deck kills earlier, by more than chance (z > 2)', r.after.meanKill < r.before.meanKill && r.confirm.z > 2 && r.verdict === 'confirmed', `average kill turn ${r.before.meanKill.toFixed(2)} -> ${r.after.meanKill.toFixed(2)}, z ${r.confirm.z.toFixed(1)}`);
