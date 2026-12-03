@@ -33,6 +33,18 @@ Wave 0 and wave A started by MAIN 8 (roster received 19:54Z, all from v328); wav
 |---|---|---|---|
 | live v329 | 9bc4f568 (SPLIT-B test split) | decisions + decisions-autopilot-1..3 | clean; no engine change |
 | claude/r7-10-probe | dbb169a | r7-10 | clean; tool + docs/coverage only; WAIT 2288 -> 1977 cards; fingerprint unchanged |
+| claude/r7-06-copyphase | cbaeec61 | r7-06 64 | clean; fingerprint unchanged |
+| claude/r7-08-counters | b4efcf85 | r7-08 272 | clean; fingerprint 189021f8 -> fcba96d4 (gf zimone) |
+| claude/r7-02-podreach (Partial) | 58bafdda | r7-02 129 | merged first of wave A; edits decisions.test.js (one assertion); fingerprint pod 0/2/4/6, log 0/2/3/4/5 |
+| live v330 | 1d3c5cf (TUNE-FAST tests split) | n/a | clean; no engine change |
+| claude/r7-01-battles | 04cab1c7, then 3a5e894b | r7-01 120 | part 2: ONE conflict in beginTurn0 (Beastbinder vs R7-06), kept both; fingerprint unchanged |
+| claude/r7-07-damage | 6549c6a | r7-07 190 | clean; fingerprint unchanged |
+| claude/r7-04-permits3 | c78f52c, then 526661e | r7-04 76 | clean; re-points 7 older tests; fingerprint pod 6, gf zul-ashur |
+| claude/r7-05-costs (Partial) | 333ff4df, then 62c01af | r7-05 156 | ONE conflict in podSplit/podSeat (encore vs R7-01 battles/chaos), kept both; edits fam-4, decide.js; new export G.encoreRun; fingerprint unchanged |
+| claude/r7-09-energy | 676dc7c, then d82f0bfe | r7-09 352 | clean; fingerprint unchanged |
+| live v331 | f4bcfc23 (ART-SAVE) | ui art-save | clean |
+| claude/r7-03-stack4 | aab10bb, then 4b773dd | r7-03 161 | clean; new exports acting, r703Target; fingerprint match 2 |
+| live v332 | 7f4d9137 (TEACH-370) | teach-370 | clean; counterMatches edited by both v332 and R7-03, checked by hand |
 
 ## Card matrix (Practice | Goldfish | Duel auto | Duel seated | Pod | Remote), from the reports after gap fixes
 - R7-01 Invasion of Zendikar, Invasion of Ikoria: ok in all six (Remote: in-process seat routing). Chaos Dragon: ok | ok | ok | n/a (no question in a Duel: the roll is automatic) | ok | ok (no question, devices equal). Azure Beastbinder, Pramikon: ok in all six. Combat Calligrapher: ok | ok | ok | n/a (no question) | ok | n/a (no question). Cunning Rhetoric: ok | ok | ok | n/a (nothing to choose) | ok | n/a (no question). Ever-Watching Threshold, Frontier Warmonger, Mage Slayer, Thantis: n/a (no opponent to attack) | ok | ok | n/a (no question) | ok | n/a (no question).
@@ -82,6 +94,24 @@ Log:
 - Batch 7 (+R7-03, v332) 21:11Z: 42 engine files pass (all ten r7, teach-370, r6-02, r5-01, r5-02, r4-07, eng-resp1, stack + stack-cards/group-b/group-c/model/view, priority-seats + priority-stage1..5, trigger-stack, decisions(+autopilot-1..3), pod, pod-target, mermaids, nl-st, nl-dh, modes-b, fam-4, fastest-duel). Sweep bad 0 (3229 turns, 10854 questions). Fingerprint 91ebed6cf9110df8a31245f7ba5d52f2; vs batch 5 the only changed line is match 2 (23.000 -> 23.025) = R7-03's report. vs v328: pod 0/2/4/6, match 2, log 0/2/3/4/5, gf zimone, gf zul-ashur = the round-7 union exactly.
 
 - R7-03 gap fix 4b773dd (test-only) merged 21:20Z: r7-03 161/161. No sim.js change: fingerprint 91ebed6c stands.
+- GitHub on beb1190 (batch 7: all ten round-7 branches + v332): engine + 4 shards, plan, windows success 21:20Z.
+
+## Usage (get_session at archive; Sonnet medium unless noted)
+| Session | Output tokens | Cache read | Cost USD | Context |
+|---|---|---|---|---|
+| R7-10 (Sonnet low) | 21,127 | 4,963,448 | 1.06 | 157k |
+| R7-01 | 104,836 | 36,402,694 | 6.02 | 358k |
+| R7-02 | 45,931 | 11,067,253 | 2.15 | 214k |
+| R7-04 | 79,252 | 25,736,733 | 4.32 | 305k |
+| R7-05 | 93,291 | 31,081,622 | 5.12 | 336k |
+| R7-06 | 33,209 | 6,477,895 | 1.52 | 203k |
+| R7-07 | 107,406 | 32,831,854 | 5.59 | 334k |
+| R7-08 | 62,352 | 18,552,020 | 3.44 | 268k |
+| R7-09 (wave B, started by INT-R7) | 47,577 | 15,098,696 | 2.60 | 221k |
+| R7-03 (wave B, started by INT-R7) | 104,676 | 24,552,279 | 4.49 | 316k |
+| Work total (10 sessions) | 699,657 | 206,764,494 | 36.31 | |
+| INT-R7 (claude-opus-5-5 medium, at 21:20Z, before the final turns) | 42,644 | 17,878,293 | 5.80 | 240k |
+Round 6 for comparison: work $30.16 (10 sessions, avg $3.02), compile about $9. Round 7: work $36.31 (10 sessions, avg $3.63), compile about $7.
 
 ## Recommendations for round 8
 Sources: the round-7 reports' KNOWN ISSUES / REMAINING WORK and R7-10's refreshed probe. The probe's snap() does not see counters, energy or phasing, and it has no stack-response scene: R7-08 and R7-09 spent their first half proving probe NOOPs were probe-blind. Fix the probe first (area 10, wave 0).
@@ -104,7 +134,7 @@ Not in parallel: 1 alone in combat0 and podSplit/podSeat (5 must not touch encor
 - Wave A, in parallel from the live version: areas 1, 2, 4, 5, 6, 7, 8, 9: eight Sonnet medium sessions.
 - Wave B from a parent's branch when it reports green: 3 from 2. One Sonnet medium session.
 - Compile: one Opus medium session.
-- Cost this round (get_session at archive): work sessions $1.06-6.02, average about $3.8 (round 6 $3.02); the biggest were the two-part / audit areas (R7-01 $6.02, R7-07 $5.59). Keep about ten cards per session; a session that finishes early should report, not start a part 2 on its own (see process change b).
+- Cost this round (get_session at archive): work sessions $1.06-6.02, average $3.63 (round 6 $3.02); the biggest were the two-part / audit areas (R7-01 $6.02, R7-07 $5.59). Keep about ten cards per session; a session that finishes early should report, not start a part 2 on its own (see process change b).
 
 ### Process changes learned while merging (round 7)
 (a) Matrix gaps still came in four of ten reports (R7-04, R7-05, R7-09, R7-03), all in the Remote column ("same seated path", "proven via other cards", "not tested"), despite the brief sentence. Each fix was a 5-10 minute test-only commit. Next round: the report form lists the TEST NAME (or check label) for every ok cell, so a cell with no check is visible before reporting.
@@ -114,4 +144,9 @@ Not in parallel: 1 alone in combat0 and podSplit/podSeat (5 must not touch encor
 (e) Fingerprint by union worked again: the combined diff vs v328 was exactly pod 0/2/4/6, match 2, log 0/2/3/4/5, gf zimone, gf zul-ashur = union of R7-02, R7-03, R7-04, R7-08.
 (f) Live merged in four times during the round (v329-v332), all clean; v332 (TEACH-370) and R7-03 both edited counterMatches without a textual conflict: check a function by hand when two branches report edits to it.
 (g) Timing: roster 19:54Z; R7-10 reported 20:04Z; wave A reports 20:15-20:32Z; wave B R7-09 20:17-20:38Z, R7-03 20:32-20:59Z; all ten merged by 21:08Z.
-- GitHub on beb1190 (batch 7: all ten round-7 branches + v332): engine + 4 shards, plan, windows success 21:20Z.
+
+## Final state (21:27Z)
+- claude/merge-r7 @ ef44a9f (+ this note): live v332 (7f4d9137) + all ten round-7 branches at their reported heads and gap fixes (R7-10 dbb169a, R7-06 cbaeec61, R7-08 b4efcf85, R7-02 58bafdda, R7-01 04cab1c7 + 3a5e894b, R7-07 6549c6a, R7-04 c78f52c + 526661e, R7-05 333ff4df + 62c01af, R7-09 676dc7c + d82f0bfe, R7-03 aab10bb + 4b773dd) + tests/README.md rows r7-01..r7-10 + this note. GitHub on ef44a9f: engine + shards 1-4, plan, windows success (21:27Z).
+- Local on the same code (batch 7 + gap fixes): 42 engine files pass, r7-03 161, every-default-sweep bad 0 (3229 turns, 10854 questions), fingerprint 91ebed6cf9110df8a31245f7ba5d52f2 (vs v328 189021f8: pod 0/2/4/6, match 2, log 0/2/3/4/5, gf zimone, gf zul-ashur = round-7 union). v329-v332 changed no fingerprint line.
+- Two conflicts, both resolved by keeping both sides (podSplit/podSeat; beginTurn0). fastest.json not touched by anyone (fastest-duel 10/10 every batch).
+- All ten work sessions archived (R7-10 Sonnet low; nine Sonnet medium). No PR, no merge into the default branch.
