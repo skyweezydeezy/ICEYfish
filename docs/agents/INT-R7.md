@@ -62,3 +62,4 @@ Log:
   r7-09 | Energy and ETB counters: Hexgold Slith, Voltstorm Angel, Solstice Zealot, Electrozoa (tap unless pay energy), Thriving Skyclaw, Chthonian Nightmare, Rishkar, Alharu, Squad Captain, Zack Fair, Mossborn Hydra, Honored Dreyleader; every mode. 344 checks, ~5 s
 - GitHub on 23e853c (batch 5): engine + 4 shards, plan, windows success 20:52Z. R7-01 archived 20:53Z.
 - Batch 6 (gap fixes, test-only: R7-05 62c01af, R7-04 526661e, R7-09 d82f0bfe) 20:52Z: clean; r7-04 76, r7-05 156, r7-09 352 pass. No sim.js change: sweep/fingerprint not re-run (6307f245 stands).
+- Live v331 (f4bcfc23: ART-SAVE app.js/styles.css/ui test + CLAUDE.md rule) merged 20:55Z, clean; ui art-save passes. No engine change.
