@@ -6732,7 +6732,8 @@
       return !alts.length || alts.some(alt => alt.split(/\s+/).every(w => word(c, w))); } };
   }
   function famGyParse(s) {
-    const t = String(s).replace(/\([^)]*\)/g, '').replace(/\.$/, '').trim(); let m;
+    let t = String(s).replace(/\([^)]*\)/g, '').replace(/\.$/, '').trim(), m, tw = null;
+    if ((m = t.match(/^(.*), then destroy all ([A-Z][a-z]+)s$/))) { tw = singular(m[2]).toLowerCase(); t = m[1]; }          // Zombie Apocalypse
     if (!(m = t.match(/^(?:you may )?(return|put|exile) (.+?) from (your graveyard|a graveyard|an opponent's graveyard|target opponent's graveyard|all graveyards|each graveyard|their graveyards?|that player's graveyard)(?: (to|onto|on) (.+?))?(?: tapped)?(?: under (?:your|their owners') control)?$/i))) return null;
     const verb = m[1].toLowerCase(), from = /^your/i.test(m[3]) ? 'own' : /opponent|that player|their/i.test(m[3]) ? 'opp' : 'any', toRaw = (m[5] || '').toLowerCase(), tapped = /\btapped\b/i.test(t);
     const sm = m[2].match(/^(?:(up to )?(a|an|one|two|three|four|five|six|seven|x|\d+|any number of|all|each|another|that many) )?(target )?(.*?)\s*cards?( at random)?((?: with | that | that's ).*)?$/i); if (!sm || /^(?:that|those|this|it|them|its|each of them)$/i.test(sm[4].trim()) || /\band\b.*\btarget\b/i.test(m[2]) || /\bthat (?:player|opponent)\b/.test(m[2])) return null;
@@ -6744,6 +6745,7 @@
     const c = (sm[2] || 'a').toLowerCase(); if (/^\d+$/.test(c)) f.n = +c; else if (c === 'any number of') { f.n = 99; f.upTo = true; } else if (c === 'all' || c === 'each') f.all = true; else if (c === 'that many') return null; else f.n = FG_N[c] != null ? FG_N[c] : 1;
     if (!sm[3] && !f.all && f.n !== 'X' && !/^(?:a|an|one)$/.test(c)) f.target = false; f.target = !!sm[3];
     f.dest = dest; f.desc = (sm[4] + (sm[6] || '')).trim(); f.dd = famGyDesc(f.desc); if (f.dd.bad) return null;
+    if (tw) f.thenWrath = { type: 'wrath', minPower: 0, onlyType: tw };
     if (/under their owners' control/i.test(t)) f.toOwner = true; if (/ at random$/i.test(m[2])) f.random = true; if (/^an opponent's|^target opponent's/i.test(m[3])) f.from = 'opp';
     return f;
   }
@@ -6847,6 +6849,7 @@
       else { const to = f.toOwner ? c.o : g, np = enterWithTriggers(to, c.i, { tapped: !!f.tapped }, ev); if (np) { if (to === g && c.o !== g) { np.owner = c.o; np.stolen = true; } if (f.tapped) np.tapped = true; if (f.zombie) np.addTypes = (np.addTypes || []).concat('Zombie'); if (f.sacEnd) np.sacEnd = true; if (f.haste) { np.sick = false; grantKw(to, np, ['haste']); } if (f.finality) addCounters(to, np, 'finality', 1, ev, source); ev.push({ type: 'rampLand', inst: c.i, perm: np, source }); } }
       moved.push(c.i.card.name);
     }
+    if (f.thenWrath) { applyEffects(g, [f.thenWrath], source, ev, null); }
     if (moved.length) ev.push({ type: 'note', text: `${name}${moved.join(', ')} ${dest === 'hand' ? 'returns to ' + (f.from === 'own' ? 'your' : 'its owner\'s') + ' hand' : dest === 'bf' ? 'returns from ' + (f.from === 'own' ? 'your' : 'a') + ' graveyard to the battlefield' + (f.tapped ? ' tapped' : '') : dest === 'top' ? 'goes from the graveyard to the top of a library' : dest === 'bottom' ? 'goes from the graveyard to the bottom of a library' : 'is exiled from the graveyard'}`, source }); touch(g);
   }
   function gyAsk(g, def, options, dest, source, theirs) {
