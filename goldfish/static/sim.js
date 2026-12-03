@@ -1123,6 +1123,12 @@
     if ((m = line.match(/^whenever a creature attacks you or a planeswalker you control, (put a \+1\/\+1 counter on ~|investigate|you may draw a card)\.?$/i))) { const r = /^you may draw a card\.?$/i.test(m[1]) ? { fx: [{ type: 'mayDraw' }] } : parseEffects(m[1]); if (r.fx.length && !r.approx && !r.unread) { a.attacksYouW = true; TRG(['attacksYou'], r.fx); return true; } }
     // "Pay {E}{E}: Put an exalted counter on target creature you control. Activate only as a sorcery." (Emissary of Soulfire; the counter is an instance of exalted)
     if (/^pay \{e\}\{e\}: put an exalted counter on target creature you control\. activate only as a sorcery\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, autoGate: 'never', only: [{ k: 'sorcery' }, { k: 'energy', n: 2 }], fx: [{ type: 'costEnergy', n: 2 }, { type: 'counters', kind: 'exalted', n: 1, scope: 'target', other: false, excl: false, types: [] }], text: raw }); rec.status = 'partial'; rec.tag = 'yours'; return true; }          // (the autopilot never activates it: a policy gap, so the line stays partial)
+    // "Whenever another modified creature you control dies, put two +1/+1 counters on ~" (Ondu Knotmaster): counters, Equipment or an Aura make a creature modified
+    if ((m = line.match(/^whenever another modified creature you control dies, put (a|one|two|three) \+1\/\+1 counters? on (?:~|this creature)\.?$/i))) { a.leaveWatch = true; TRG(['permLeaves'], [self(F3N[m[1].toLowerCase()])], { lw: { what: 'creature', any: false, dies: true, modified: true } }); return true; }
+    // "This creature has <keyword> as long as it's modified" (Obstinate Gargoyle)
+    if ((m = line.match(/^(?:~|this creature) has (flying|first strike|double strike|deathtouch|lifelink|trample|vigilance|haste|menace|reach|hexproof|indestructible) as long as it's modified\.?$/i))) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'selfModified', p: 0, t: 0, keywords: [m[1].toLowerCase()] }); rec.status = 'ok'; return true; }
+    // "Permanents you control have 'Whenever one or more +1/+1 counters are put on this permanent, put an additional +1/+1 counter on it. This ability triggers only once each turn.'" (Cursed Wombat)
+    if (/^permanents you control have "whenever one or more \+1\/\+1 counters are put on (?:~|this permanent), put an additional \+1\/\+1 counter on it\. this ability triggers only once each turn\."$/i.test(line)) { a.statics.wombat = true; rec.status = 'ok'; return true; }
     return false;
   }
   function analyzeAbilities(card, a) {
@@ -5648,6 +5654,7 @@
     if (st.sovereign) (info.sovereigns = info.sovereigns || []).push(q);
     if (st.grantCascade) (info.cascaders = info.cascaders || []).push(q);
     if (st.stormAll) info.stormAll = true;          // rules batch 52: Prismari
+    if (st.wombat) info.wombat = true;          // FAM-3: Cursed Wombat
     if (st.energyPlus) info.energyPlus = (info.energyPlus || 0) + st.energyPlus;          // rules batch 54: Izzet Generatorium
     if (st.myco) info.myco = info.myco === 'nonland' ? 'nonland' : st.myco;          // rules batch 53: Encroaching Mycosynth, Biotransference
     if (st.actReduce) for (const d of st.actReduce) (info.actReduce = info.actReduce || []).push({ src: q, d });
@@ -5747,6 +5754,7 @@
       else if (d.kind === 'selfLife') on = src === p && g.life >= (g.opts.startLife || 40) + d.over;          // rules batch 61: Elenda
       else if (d.kind === 'selfOil') on = src === p && ((p.other && p.other.oil) || 0) >= d.min;          // rules batch 61: Armored Scrapgorger
       else if (d.kind === 'srcCounter') { if (stat && isCreaturePerm(p)) n += d[k] * ((src.other && src.other[d.counter]) || 0); continue; }          // rules batch 62: Boon of the Spirit Realm
+      else if (d.kind === 'selfModified') on = src === p && isModified(g, p);          // FAM-3: Obstinate Gargoyle
       else if (d.kind === 'xpAll') { if (stat && isCreaturePerm(p)) n += d[k] * (g.experience || 0); continue; }          // FAM-3: Minthara, "creatures you control get +1/+0 for each experience counter you have"
       else if (d.kind === 'selfXp') { if (stat && src === p) n += d[k] * (g.experience || 0); continue; }          // FAM-3: Kelsien
       else if (d.kind === 'selfLost') on = src === p && lifeLostNow(g) > 0;          // rules batch 77: Essence Channeler
@@ -6652,7 +6660,7 @@
     if (!g.dry && p.token && wasCreature) for (const z of (tableHas(g, 'zurgo') ? g.battlefield.filter(q => q.card.a.zurgo) : [])) { if (p.attacking) { if (g.library.length) draw(g, 1, ev); } else damageOpp(g, 1, ev, z, false, true); }          // Zurgo Stormrender
     for (const t of p.card.a.triggers) if (t.kinds.includes('leave')) fire(g, t, p, ev, p, pw);
     if (!g.dry && wasCreature && dest != null && dest !== 'graveyard' && tableHas(g, 'xpLeave')) g._xpLeave = true;          // Aang, Airbending Master: a creature left without dying (the counter comes once the leaving is settled, flushLeaves)
-    if (!g.dry && tableHas(g, 'leaveWatch')) for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'leaveWatch') ? x.battlefield.slice() : NONE)) { if (q === p || !q.card.a.leaveWatch || q.phased) continue; for (const t of q.card.a.triggers) if (t.kinds.includes('permLeaves') && (x === g || t.lw.any) && (t.lw.what === 'permanent' || wasCreature) && (!t.lw.token || p.token) && (!t.lw.dealtBy || (p.dmgFrom && p.dmgFrom.turn === turnSeq(x) && p.dmgFrom.ids.includes(q.iid))) && (!t.lw.dies || dest == null || dest === 'graveyard')) fire(x, t, q, ev, p); }          // FAM-3: "whenever another creature you control (any permanent) leaves the battlefield, put a +1/+1 counter on ~" (Flaming Fist Officer, Ninth Bridge Patrol, Super Shredder)
+    if (!g.dry && tableHas(g, 'leaveWatch')) for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'leaveWatch') ? x.battlefield.slice() : NONE)) { if (q === p || !q.card.a.leaveWatch || q.phased) continue; for (const t of q.card.a.triggers) if (t.kinds.includes('permLeaves') && (x === g || t.lw.any) && (t.lw.what === 'permanent' || wasCreature) && (!t.lw.token || p.token) && (!t.lw.modified || isModified(x, p)) && (!t.lw.dealtBy || (p.dmgFrom && p.dmgFrom.turn === turnSeq(x) && p.dmgFrom.ids.includes(q.iid))) && (!t.lw.dies || dest == null || dest === 'graveyard')) fire(x, t, q, ev, p); }          // FAM-3: "whenever another creature you control (any permanent) leaves the battlefield, put a +1/+1 counter on ~" (Flaming Fist Officer, Ninth Bridge Patrol, Super Shredder)
     if (!g.dry && wasCreature && tableHas(g, 'aangLeave')) for (const q of g.battlefield) if (q !== p && q.card.a.aangLeave) for (const t of q.card.a.triggers) if (t.kinds.includes('creatureLeaves')) fire(g, t, q, ev, p);          // another creature you control leaves the battlefield (Aang, at the Crossroads)
     if (p.asLand && !p.token && dest !== 'exile' && dest !== 'hand' && dest !== 'library3' && dest !== 'library' && dest !== 'libraryBottom') landToYard(g, ev, true);
     if (p.ghostform && !p.token && p.inst && (dest === 'graveyard' || dest === 'exile' || !dest)) {                    // Kaya's ghostform: back to your hand, and a 1/1 flying Spirit
@@ -6922,6 +6930,7 @@
     else if (kind === '-1/-1') p.counters = (p.counters || 0) - (isCreaturePerm(p) && g.battlefield.includes(p) && inf.vizier ? add - 1 : add);          // Vizier of Remedies: one fewer
     else if (kind === 'loyalty') p.loyalty = (p.loyalty || 0) + add;
     else { p.other = Object.assign({}, p.other, { [kind]: ((p.other && p.other[kind]) || 0) + add }); if (kind === 'quest') touch(g); }
+    if (kind === '+1/+1' && inf.wombat && !g.dry && p._wmSeq !== turnSeq(g)) { p._wmSeq = turnSeq(g); p.counters += 1; ev.push({ type: 'note', text: `${p.card.name}: an additional +1/+1 counter (Cursed Wombat, once each turn)`, source: p }); }          // FAM-3: "Permanents you control have 'whenever one or more +1/+1 counters are put on this permanent, put an additional +1/+1 counter on it'"
     if (F3KW.has(kind)) { p.kwCounters = new Set([...(p.kwCounters || []), kind]); touch(g); }          // FAM-3: a keyword counter (flying, double strike, ...) gives the keyword
     if (kind === 'hour' && p.card.a.midnight && p.other.hour >= 12 && !g.dry && g.battlefield.includes(p)) {          // Midnight Clock: the twelfth hour
       g.library.push(...g.hand.splice(0), ...g.graveyard.splice(0)); shuffle(g.library, g.rnd); removePerm(g, p); if (p.inst) g.exile.push(p.inst);

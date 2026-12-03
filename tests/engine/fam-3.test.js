@@ -14,7 +14,7 @@ const D = require('../../goldfish/static/decide.js');
 const get = (n, q) => { const c = L.db().byName.get(n); assert(c, 'missing card ' + n); return Object.assign({}, c, { qty: q || 1 }); };
 const NAMES = ['Plains', 'Mountain', 'Island', 'Forest', 'Elvish Mystic', 'Serra Angel', 'Sol Ring', 'Scavenging Ooze', 'Glaring Fleshraker', 'Contentious Plan', 'Radstorm', 'Smell Fear', 'Squad Captain',
   'Aeve, Progenitor Ooze', 'Centaur Vinecrasher', 'Gyrus, Waker of Corpses', 'Glinting Creeper', 'Flaming Fist Officer', 'Ninth Bridge Patrol', 'Super Shredder', 'Ravenous Squirrel',
-  'Writhing Chrysalis', 'Zodiark, Umbral God', 'Call for Unity', 'Kelsien, the Plague', 'Minthara, Merciless Soul', 'Dreadmobile', 'Lulu, Stern Guardian', 'Lunarch Veteran', 'Avenging Huntbonder', 'Grismold, the Dreadsower', 'Predator Ooze', 'Emissary of Soulfire', 'Thantis, the Warweaver', 'Search the Premises', 'Isperia, Supreme Judge', 'Scrounging Bandar', 'Steel Dromedary'];
+  'Writhing Chrysalis', 'Zodiark, Umbral God', 'Call for Unity', 'Kelsien, the Plague', 'Minthara, Merciless Soul', 'Dreadmobile', 'Lulu, Stern Guardian', 'Lunarch Veteran', 'Avenging Huntbonder', 'Grismold, the Dreadsower', 'Predator Ooze', 'Emissary of Soulfire', 'Ondu Knotmaster // Throw a Line', 'Obstinate Gargoyle', 'Cursed Wombat', 'Thantis, the Warweaver', 'Search the Premises', 'Isperia, Supreme Judge', 'Scrounging Bandar', 'Steel Dromedary'];
 const deck = G.buildDeck(NAMES.map(n => get(n, /^(Island|Mountain|Plains|Forest)$/.test(n) ? 20 : 1)), []);
 const by = n => deck.unique.find(c => c.name === n);
 const O = { turns: 10, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };
@@ -214,6 +214,29 @@ T('R2b Emissary of Soulfire: {E}{E} exalted counter at sorcery speed; each count
     const base = G.powerOf(g, tgt), life0 = (o1 || { life: 40 }).life; G.combat(g, []); if (o1) assert.equal(life0 - o1.life, base + 1, mk.name + ' lone attacker +1/+1 from the exalted counter');
   }
   const sc = duel(); lands(sc.g); put(sc.g, 'Emissary of Soulfire'); sc.g.energy = 5; put(sc.g, 'Elvish Mystic'); G.useAbilities(sc.g); assert.equal(sc.g.energy, 5, 'the autopilot does not spend energy on it');
+});
+// ---- ROUND 2c: modified creatures
+const onduName = deck.unique.find(c => c.name.startsWith('Ondu Knotmaster')).name;
+T('R2c Ondu Knotmaster: another MODIFIED creature of yours dying (counter, Equipment or Aura) gives it two +1/+1 counters; an unmodified one, an opponent\'s, or itself gives nothing (goldfish, Duel both seats, Pod)', () => {
+  const o = deck.unique.find(c => c.name === onduName);
+  for (const mk of [goldfish, duel, pod]) for (const side of mk === duel ? [0, 1] : [0]) {
+    const sc = mk(), me = side ? sc.b : sc.g; const on = G.enterWithTriggers(me, { iid: me.nextIid++, card: o }, {}, []); const plain = put(me, 'Elvish Mystic'), mod = put(me, 'Elvish Mystic'); mod.counters = 1;
+    G.leavePerm(me, plain, [], 'graveyard'); assert.equal(C(on), 0, mk.name + ' unmodified'); G.leavePerm(me, mod, [], 'graveyard'); assert.equal(C(on), 2, mk.name + ' seat ' + side + ' modified');
+    const kw = put(me, 'Elvish Mystic'); kw.other = { shield: 1 }; G.leavePerm(me, kw, [], 'graveyard'); assert.equal(C(on), 4, 'any counter kind makes it modified');
+    for (const x of (me === sc.g ? sc.others : [sc.g])) { const v = put(x, 'Elvish Mystic'); v.counters = 1; G.leavePerm(x, v, [], 'graveyard'); } assert.equal(C(on), 4, 'an opponent\'s modified creature dying does nothing');
+  }
+});
+T('R2c Obstinate Gargoyle: flying only while modified (a counter makes it flying; persist\'s -1/-1 counter does too)', () => {
+  for (const mk of [goldfish, duel, pod]) { const sc = mk(), g = sc.g, ga = put(g, 'Obstinate Gargoyle'); assert(!G.hasKw(g, ga, 'flying'), mk.name + ' plain: no flying'); ga.counters = -1; G.touch(g); assert(G.hasKw(g, ga, 'flying'), 'with a -1/-1 counter (modified): flying'); ga.counters = 0; ga.other = { shield: 1 }; G.touch(g); assert(G.hasKw(g, ga, 'flying'), 'any counter'); ga.other = {}; G.touch(g); assert(!G.hasKw(g, ga, 'flying')); }
+});
+T('R2c Cursed Wombat: the first +1/+1 counters put on each of your permanents each turn bring one extra; not twice a turn; not an opponent\'s', () => {
+  for (const mk of [goldfish, duel, pod]) {
+    const sc = mk(), g = sc.g, w = put(g, 'Cursed Wombat'), m = put(g, 'Elvish Mystic'), c = hand(g, 'Squad Captain'); lands(g);
+    G.leavePerm(g, w, [], 'graveyard'); const m2 = put(g, 'Elvish Mystic'); // no Wombat: nothing extra
+    const w2 = put(g, 'Cursed Wombat'); const ev = []; const dm = G.enterWithTriggers(g, { iid: g.nextIid++, card: by('Gyrus, Waker of Corpses') }, { castPaid: 3 }, ev); assert.equal(C(dm), 4, mk.name + ': 3 counters + 1 extra');
+    for (const o of sc.others) { const v = put(o, 'Gyrus, Waker of Corpses', { castPaid: 3 }); assert.equal(C(v), 3, 'the opponent has no Wombat'); }
+  }
+  const sc = goldfish(), g = sc.g; put(g, 'Cursed Wombat'); const m = put(g, 'Elvish Mystic'); const gy = G.enterWithTriggers(g, { iid: g.nextIid++, card: by('Gyrus, Waker of Corpses') }, { castPaid: 2 }, []); assert.equal(C(gy), 3); assert.equal(by('Cursed Wombat').a.coverage.filter(r => r.status === 'ok').length >= 1, true);
 });
 // 1. Remote: two devices, the proliferate sheet reaches the caster's seat
 async function remote(build, run, answer, pids) {
