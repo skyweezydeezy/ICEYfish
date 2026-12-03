@@ -2242,6 +2242,7 @@
             if (/^\{t\}, sacrifice an artifact: search your library for a construct card, reveal it, put it into your hand, then shuffle\.?$/i.test(line)) { const sp = searchSpec('Construct card'); C48('', true, { sacArt: true }, [{ type: 'sacCost', what: 'artifact', any: true }, { type: 'tutor', dest: 'hand', filters: sp.filters, alts: sp.alts, words: 'a Construct card' }]); rec.status = 'ok'; continue; }          // CT50 Scrapyard Recombiner (the artifact is chosen as it is activated, autoGate 'never': the autopilot has no use for it)
             if (/^sacrifice another serpent: ~ gains indestructible until end of turn\.?$/i.test(line)) { C48('', false, { sac: 'serpent' }, [{ type: 'sacCost', what: 'serpent', other: true }, { type: 'pumpOne', self: true, p: 0, t: 0, keywords: ['indestructible'] }]); a.sacInd = 'serpent'; rec.status = 'ok'; continue; }          // Koma, Cosmos Serpent (a.sacInd: the autopilot's own routine)
             if (/^remove a charge counter from ~: untap target land\.?$/i.test(line)) { C48('', false, { counter: 'charge', tgt: { side: 'any', what: 'land' } }, [{ type: 'counterCost', kind: 'charge', n: 1 }, { type: 'untapTargets', n: 1, what: 'land' }]); rec.status = 'ok'; continue; }          // Lost Jitte
+            if (/^remove a charge counter from ~: target creature gets -1\/-1 until end of turn\.?$/i.test(line)) { C48('', false, { counter: 'charge', tgt: { side: 'any', what: 'creature' } }, [{ type: 'counterCost', kind: 'charge', n: 1 }, { type: 'shrinkOne', t: 1, pump: -1, sym: true }], { autoGate: 'jitteKill' }); rec.status = 'ok'; continue; }          // R8-08 Umezawa's Jitte: -1/-1 (a person aims it; the autopilot kills a creature with toughness 1 left)
             if (/^remove a charge counter from ~: target creature can't block this turn\.?$/i.test(line)) { C48('', false, { counter: 'charge', tgt: { side: 'any', what: 'creature' } }, [{ type: 'counterCost', kind: 'charge', n: 1 }, { type: 'cantBlockOne' }]); rec.status = 'ok'; continue; }          // Lost Jitte
             if (/^remove a charge counter from ~: put a \+1\/\+1 counter on equipped creature\.?$/i.test(line)) { C48('', false, { counter: 'charge', equipped: true }, [{ type: 'counterCost', kind: 'charge', n: 1 }, { type: 'counters', kind: '+1/+1', n: 1, scope: 'equipped' }]); rec.status = 'ok'; continue; }          // Lost Jitte
             if (/^you may tap or untap target permanent, then you may tap or untap another target permanent\.?$/i.test(line)) { a.spellFx.push({ type: 'tapSeq', steps: [{ dir: 'either', may: true }, { dir: 'either', may: true }] }); rec.status = 'ok'; continue; }          // Hidden Strings
@@ -4802,6 +4803,7 @@
         let bm;
         if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /counter target spell unless its controller pays/i.test(text)) { a.mysticConf = true; a.spellFx.push({ type: 'mysticConf' }); rec.status = 'ok'; continue; }          // Mystic Confluence (NL-IN): was read as Fiery Confluence's 2 damage to each opponent
         if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /target creature gets \+3\/-3 until end of turn/i.test(text)) { a.spellFx.push({ type: 'eldraziConf' }); a.eldConf = true; rec.status = 'ok'; continue; }          // WK-DG Eldrazi Confluence: its own three modes (+3/-3, blink, Eldrazi Scion), not Fiery Confluence's
+        if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /target player draws a card and loses 1 life/i.test(text)) { a.spellFx.push({ type: 'wretchedConf' }); a.wretConf = true; rec.status = 'ok'; continue; }          // R8-08 Wretched Confluence: its own three modes (draw and lose 1, -2/-2, return a creature card), not Fiery Confluence's
         if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line)) { a.spellFx.push({ type: 'confluence' }); a.confluence = true; rec.status = 'ok'; continue; }          // Fiery Confluence
         if (a.confluence && /^(~ deals \d+ damage to each (creature|opponent)|destroy target artifact)/i.test(bl)) { rec.status = 'ok'; continue; }
         if (/^choose one\. if you control a commander as you cast ~, you may choose both instead/i.test(line)) { a.jeska = true; rec.status = 'ok'; continue; }          // Jeska's Will
@@ -4898,10 +4900,13 @@
       { let sm;          // R7-07: "target creature gets -N/-N until end of turn" (Tragic Slip, Tragic Fall, Overkill, Defile, Wretched Confluence, Eyeblight Assassin, Nowhere to Run, Briarblade Adept, Shambling Ghast) and its morbid / hellbent upgrade
         const SH = (pre, who, ef) => ({ kinds: pre, who, fx: [ef], text: raw });
         if (a.isInstantSorcery && (sm = line.match(/^(?:• )?target creature gets -(\d+)\/-(\d+) until end of turn\.?$/i))) { a.spellFx.push({ type: 'shrinkOne', t: +sm[2], pump: -sm[1], sym: sm[1] === sm[2] }); rec.status = 'ok'; continue; }
+        if (a.isInstantSorcery && /^(?:• )?target creature gets -x\/-x until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'shrinkOne', t: 'X', pump: -1, sym: true }); rec.status = 'ok'; continue; }          // R8-08 Profane Command: -X/-X, X as it was cast
         if (a.isInstantSorcery && /^(?:• )?target creature gets -1\/-1 until end of turn for each swamp you control\.?$/i.test(line)) { a.spellFx.push({ type: 'shrinkOne', t: 1, pump: -1, sym: true, perSwamp: true }); rec.status = 'ok'; continue; }          // Defile
         if (a.isInstantSorcery && (sm = line.match(/^that creature gets -(\d+)\/-(\d+) until end of turn instead if (a creature died this turn|you have no cards in hand)\.?$/i)) && a.spellFx.length && a.spellFx[a.spellFx.length - 1].type === 'shrinkOne') { a.spellFx[a.spellFx.length - 1][/^a creature/.test(sm[3]) ? 'morbid' : 'hellbent'] = +sm[2]; rec.status = 'ok'; continue; }          // Tragic Slip, Tragic Fall
         if ((sm = line.match(/^when ~ enters, target creature an opponent controls gets -(\d+)\/-(\d+) until end of turn\.?$/i))) { a.triggers.push(SH(['etb'], undefined, { type: 'shrinkOne', t: +sm[2], pump: -sm[1], sym: true, oppOnly: true })); rec.status = 'ok'; continue; }          // Eyeblight Assassin, Nowhere to Run
         if ((sm = line.match(/^whenever ~ attacks, target creature an opponent controls gets -(\d+)\/-(\d+) until end of turn\.?$/i))) { a.triggers.push(SH(['attack'], '~', { type: 'shrinkOne', t: +sm[2], pump: -sm[1], sym: true, oppOnly: true })); rec.status = 'ok'; continue; }          // Briarblade Adept
+        if (/^whenever ~ attacks, you may discard a card\. when you do, target creature defending player controls gets -x\/-x until end of turn, where x is the number of artifacts you control plus the number of artifact cards in your graveyard\.?$/i.test(line)) { a.triggers.push(SH(['attack'], '~', { type: 'armixShrink' })); rec.status = 'ok'; continue; }          // R8-08 Armix, Filigree Thrasher
+        if (/^whenever one or more creatures you control become blocked, each blocking creature gets -1\/-1 until end of turn\.?$/i.test(line)) { a.hezrou = true; rec.status = 'ok'; continue; }          // R8-08 Hezrou (afterBlocks)
         if ((sm = line.match(/^when ~ dies, target creature an opponent controls gets -(\d+)\/-(\d+) until end of turn\.?$/i))) { a.triggers.push(SH(['dies'], '~', { type: 'shrinkOne', t: +sm[2], pump: -sm[1], sym: true, oppOnly: true })); rec.status = 'ok'; continue; }          // Shambling Ghast
       }
       if (a.isInstantSorcery && /^target creature gets -1\/-1 until end of turn\. proliferate\.?$/i.test(line)) { a.spellFx.push({ type: 'shrinkOne', t: 1 }, { type: 'proliferate' }); rec.status = 'ok'; continue; }          // Whisper of the Dross (T-145): the creature dies when its toughness is 1 (the -1/-1 until end of turn is nothing else a goldfish can see)
@@ -5287,6 +5292,10 @@
     olTagPrev();
     mergeModal();
     if (a.pitch && a.pitch.notYours && a.isInstantSorcery && !a.counter && a.spellFx.length) for (const r of a.coverage) if (/rather than pay/i.test(r.text) && r.status === 'neutral') { r.status = 'ok'; delete r.tag; delete r.mirror; }          // WK-DG Force of Vigor: the free cast is built (a person is offered it, the autopilot's pitchAlt takes it), unlike Force of Will's counter-only pitch
+    if (a.wretConf) {          // R8-08: the bullet lines were read as plain effects; they are the modes of one 'wretchedConf' effect
+      const wc = a.spellFx.find(f => f.type === 'wretchedConf'); wc.shrink = a.spellFx.find(f => f.type === 'shrinkOne'); wc.ret = a.spellFx.find(f => f.type === 'gyReturn') || { type: 'gyReturn', filter: 'creature' }; a.spellFx = [wc];
+      for (const r of a.coverage) if (/^• /.test(r.text)) { r.status = 'ok'; delete r.tag; delete r.mirror; }
+    }
     if (a.eldConf) {          // WK-DG: the three bullet lines were read as plain effects; they are the modes of one 'eldraziConf' effect
       const shr = a.spellFx.find(f => f.type === 'shrinkOne'), tok = a.spellFx.find(f => f.type === 'token');
       const ec = a.spellFx.find(f => f.type === 'eldraziConf'); ec.shrink = shr; ec.token = tok; a.spellFx = [ec];
@@ -10231,8 +10240,8 @@
     if (!loss && !combat && !g.dry && n > 0) n += fireBonus(g);          // Fated Firepower (combat damage gets it per attacker)
     if (!loss && !g.dry) n *= twinMult(g) * ownMult(g);          // Dictate of the Twin Gods, Angrath's Marauders
     if (!loss && g.staggerTurn === g.turn && !g.dry) n *= 2;          // Lightning, Army of One: stagger
-    if (combat && !g.dry && g.opp && ((tableHas(g, 'noCombatPrevent') && bothSides(g).some(q => q.card.a.noCombatPrevent)) || (tableHas(g, 'ownCombatNoPrevent') && g.battlefield.some(q => q.card.a.ownCombatNoPrevent)))) loss = true;          // Questing Beast: yours
-    if (!g.dry && g.opp && (tableHas(g, 'noPrevent') && bothSides(g).some(q => q.card.a.noPrevent))) loss = true;          // Sunspine Lynx: no damage is prevented          // Frenzied Baloth: combat damage can't be prevented (handled like life loss)
+    if (combat && !g.dry && g.opp && ((tableHas(g, 'noCombatPrevent') && bothSides(g).some(q => q.card.a.noCombatPrevent)) || (tableHas(g, 'ownCombatNoPrevent') && g.battlefield.some(q => q.card.a.ownCombatNoPrevent)))) { if (!loss) r606NPm = true; loss = true; }          // Questing Beast: yours
+    if (!g.dry && g.opp && (tableHas(g, 'noPrevent') && bothSides(g).some(q => q.card.a.noPrevent))) { if (!loss) r606NPm = true; loss = true; }          // Sunspine Lynx: no damage is prevented          // Frenzied Baloth: combat damage can't be prevented (handled like life loss)
     const lm = bfInfo(g).lossMult * (g.activeTurn !== false ? (bfInfo(g).lossMine || 1) : 1); if (lm > 1) n *= lm;
     if (!loss && n > 0 && g.opp && g.opp.protFrom === g && !r606NoPrev(g)) n = 0;          // Eon Frolicker: protection from that player (damage from their sources is prevented)
     if (!loss && n > 0) { if (g.r606Tri === turnSeq(g)) n *= 3; if (!g.opp) n *= Math.pow(2, r606Cnt(g, 'r606Gis')); if (!g.dry && r606NoPrev(g)) { loss = true; r606NPm = true; } }          // R6-06: Isengard Unleashed (triple, can't be prevented), Banefire X>=5; Gisela doubles a goldfish's damage
@@ -12155,14 +12164,26 @@
           for (const i of gone) { const at = o.graveyard.indexOf(i); if (at >= 0) { o.graveyard.splice(at, 1); o.exile.push(i); } }
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiles ${gone.length} card${gone.length === 1 ? '' : 's'} from their graveyard (${k} counted)`, source });
           if (k && f.gain) gainLife(g, f.gain * k, ev, source); if (k && f.token) createTokens(g, f.token, k, ev, source); break; }
+        case 'armixShrink': {          // R8-08 Armix, Filigree Thrasher: you may discard a card; when you do, target creature defending player controls gets -X/-X (X = your artifacts + artifact cards in your graveyard, counted after the discard)
+          if (g.dry || !g.hand.length || !g.opp) break;
+          const xN = () => g.battlefield.filter(q => !q.phased && artOn(g, q)).length + g.graveyard.filter(i => i.card.a.isArtifact).length, nm = source ? source.card.name : 'Armix';
+          const kills = g.opp.battlefield.some(q => isCreaturePerm(q) && !q.phased && targetable(g.opp, q) && !q.protColors && toughnessOf(g.opp, q) - (q.dmg || 0) <= xN() + 1);
+          if (!g.ask && !kills) break;          // the autopilot discards only for a creature the shrink kills
+          if (g.ask && !askUse(g, `discard a card: target creature defending player controls gets -X/-X (X is ${xN()} before the discard)`, nm, source, null)) break;
+          const pool = g.hand.slice(); let v = pool.sort((x, y) => discardValue(g, x) - discardValue(g, y))[0];
+          if (g.ask && pool.length > 1) v = decide(g, { kind: 'discard', options: pool.slice(), def: v, source }) || v;
+          g.hand.splice(g.hand.indexOf(v), 1); g.graveyard.push(v); ev.push({ type: 'note', text: `${nm}: discarded ${v.card.name}`, source }); yardIn(g, ev, v, false); madness(g, v, ev);
+          const X = xN(); if (X > 0) applyEffects(g, [{ type: 'shrinkOne', t: X, pump: -X, sym: true, oppOnly: true, defOnly: true }], source, ev, subject);
+          break; }
         case 'shrinkOne': if (f.pump != null) {          // R7-07: also with no opponent (Practice): a person may shrink their own creature          // Spatial Contortion (CT53): target creature (any player's, a person chooses) gets +3/-3 until end of turn; the target is locked as it is cast and checked again; state-based actions kill it
           const L = lockRec ? null : tgtLock(g, f), holder = q => [g].concat(otherPlayers(g)).find(o => o.battlefield.includes(q));
           const legal = q => { const o = holder(q); return !!o && isCreaturePerm(q) && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
           let t = null;
           if (L) { t = L.t; if (!(t && legal(t))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: ${source ? 'the ability' : 'the spell'} does nothing`, source }); break; } }
           else {
-            const pool = [g].concat(otherPlayers(g)).flatMap(o => o.battlefield.filter(q => legal(q) && !(f.oppOnly && o === g) && !(lockRec && lockRec.taken.has(q)))), need = shrinkAmt(g, f);          // R7-07: "an opponent controls" is not a choice of your own creature
-            t = otherPlayers(g).flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q)) && toughnessOf(o, q) - (q.dmg || 0) <= need && !q.protColors)).sort((x, y) => threat(holder(y), g, y) - threat(holder(x), g, x))[0] || null;
+            const pool = [g].concat(otherPlayers(g)).flatMap(o => o.battlefield.filter(q => legal(q) && !(f.oppOnly && o === g) && !(f.defOnly && o !== g.opp) && !(lockRec && lockRec.taken.has(q)))), need = shrinkAmt(g, f);          // R7-07: "an opponent controls" is not a choice of your own creature
+            t = otherPlayers(g).flatMap(o => o.battlefield.filter(q => legal(q) && !(f.defOnly && o !== g.opp) && !(lockRec && lockRec.taken.has(q)) && toughnessOf(o, q) - (q.dmg || 0) <= need && !q.protColors)).sort((x, y) => threat(holder(y), g, y) - threat(holder(x), g, x))[0] || null;
+            if (f.aim && legal(f.aim)) t = f.aim;          // R8-08: Wretched Confluence's autopilot stays on the creature it started on
             if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'shrink', options: pool, def: t, f, source }); if (pk && pool.includes(pk)) t = pk; else if (pk === null) t = null; }
           }
           if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
@@ -13180,7 +13201,7 @@
           if (t && !answered(g, t, 'target', source, ev)) { t.eotKw = t.eotKw || new Set(); f.keywords.forEach(k => t.eotKw.add(k)); ev.push({ type: 'note', text: `${t.card.name} gains ${f.keywords.join(' and ')} until end of turn`, source }); }
           break; }
         case 'tcBreya': {          // Breya, Etherium Shaper: choose one: 3 damage to target player or planeswalker, target creature gets -4/-4, you gain 5 life
-          const pick = f.pre || tcBreyaPick(g, source, true) || { mode: g.life <= 25 ? 2 : 0 };
+          const pick = f.pre || tcBreyaPick(g, source, true) || tcBreyaDefault(g);          // R8-08: a person's menu use sacrifices first, so the autopilot's kill pick is read without the artifact test (-4/-4 for a creature it kills)
           let m = pick.mode;
           if (g.ask && !g.dry) { const modes = [[{ type: 'damage', n: 3, any: false, crime: true, seat: 'pick' }], [{ type: 'tcShrink', n: 4 }], [{ type: 'gainLife', n: 5 }]], texts = ['Deal 3 damage to target player or planeswalker', 'Target creature gets -4/-4 until end of turn', 'You gain 5 life'], opts = modes.map((mode, i) => ({ mode, v: i === m ? 9 : 0, text: texts[i] }));
             const ch = decide(g, { kind: 'mode', options: opts, def: [opts[m]], multi: true, pick: 1, f, source }); const c1 = Array.isArray(ch) ? ch[0] : ch; if (c1) m = opts.findIndex(o => o === c1 || o.mode === c1.mode); }
@@ -14567,6 +14588,21 @@
           for (let i = 0; i < best.ar; i++) applyEffects(g, [{ type: 'removal', how: 'destroy', what: 'artifact' }], source, ev, null);
           if (best.face) damageOpp(g, best.face * 2, ev, source);
           ev.push({ type: 'note', text: `Fiery Confluence: ${best.k}× 1 damage to each creature, ${best.ar}× destroy an artifact, ${best.face}× 2 damage to each opponent`, source });
+          break;
+        }
+        case 'wretchedConf': {          // R8-08 Wretched Confluence: choose three modes (the same one may repeat): target player draws a card and loses 1 life; target creature gets -2/-2 until end of turn; return target creature card from your graveyard to your hand. Each is chosen with the board as it is then
+          if (g.dry) break;
+          const foeKill = rounds => otherPlayers(g).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(o, q) && !q.protColors && toughnessOf(o, q) - (q.dmg || 0) <= Math.min(4, 2 * rounds))).sort((x, y) => ((y.eotT < 0 ? 1e3 : 0) + creatureValue(g, y)) - ((x.eotT < 0 ? 1e3 : 0) + creatureValue(g, x)));          // a 4/4 takes two of the three
+          const yardC = () => g.graveyard.filter(i => i.card.a.isCreature && !i.card.commander).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0];
+          const anyC = () => [g].concat(otherPlayers(g)).some(o => o.battlefield.some(q => isCreaturePerm(q) && !q.phased));
+          for (let i = 0; i < 3; i++) {
+            const mo = [{ mode: 'draw', text: 'Target player draws a card and loses 1 life' }]; if (anyC()) mo.push({ mode: 'shrink', text: 'Target creature gets -2/-2 until end of turn' }); if (yardC()) mo.push({ mode: 'ret', text: 'Return target creature card from your graveyard to your hand' });
+            const vic = foeKill(3 - i)[0]; let m = vic && mo.some(x => x.mode === 'shrink') ? 'shrink' : yardC() && g.graveyard.some(x => x.card.a.isCreature) && reanimateValue(g, yardC()) >= 3 ? 'ret' : 'draw';
+            if (g.ask && !g.dry) { const dm = mo.find(x => x.mode === m) || mo[0], pk = decide(g, { kind: 'mode', what: 'confluence', options: mo, def: dm, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); m = pk && pk.mode ? pk.mode : dm.mode; }
+            if (m === 'shrink' && f.shrink) applyEffects(g, [vic ? Object.assign({}, f.shrink, { aim: vic }) : f.shrink], source, ev, null);
+            else if (m === 'ret') applyEffects(g, [f.ret], source, ev, null);
+            else applyEffects(g, [{ type: 'draw', n: 1 }, { type: 'loseLife', n: 1 }], source, ev, null);          // the autopilot (and a person) aims it at themselves
+          }
           break;
         }
         case 'eldraziConf': {          // WK-DG Eldrazi Confluence: choose three modes (the same one may repeat): +3/-3 to a creature, blink a nonland permanent (it returns tapped), a 1/1 Eldrazi Scion; each is chosen with the board as it is then
@@ -16143,6 +16179,7 @@
   }
   function sagaChapter1(txt) {
     if (/^choose one of the exiled cards at random\. you may cast it without paying its mana cost\.?$/i.test(txt)) return { fx: [{ type: 'exiledFreePlay' }] };          // R8-05 Greatest Show in the Multiverse
+    { const sm = txt.match(/^target creature gets -(\d+)\/-(\d+) until end of turn\.?$/i); if (sm) return { fx: [{ type: 'shrinkOne', t: +sm[2], pump: -sm[1], sym: sm[1] === sm[2] }] }; }          // R8-08: Life of Toshiro Umezawa I, II: the -N/-N effect of R7-07 as a chapter (a person aims it; the autopilot takes a creature it kills)
     if (/^until end of turn, you may cast instant and sorcery spells from any graveyard\. if a spell cast this way would be put into a graveyard, exile it instead\.?$/i.test(txt)) return { fx: [{ type: 'permitGrant', spec: { zone: 'graveyard', spell: 'instsorc', exile: true }, anyYard: true }] };          // R5-01: Urabrask // The Great Work III
     if (/^(?:~|this creature) gains "whenever (?:~|this creature) deals combat damage to a player, that player loses the game\."$/i.test(txt)) return { fx: [{ type: 'odinWin' }] };          // Summon: Primal Odin
     if (/^put all creature cards from all graveyards onto the battlefield under your control/i.test(txt)) return { fx: [{ type: 'massReanimate' }] };
@@ -20396,6 +20433,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'ropeDraw') return !g.dry && g.library.length > 3 && g.battlefield.filter(q => q.asLand).length >= (g.opts.maxLands || 5) + 1;
     if (ab.gate === 'toughWorth') return !g.dry && !g.combatDone && g.activeTurn !== false && !!toughTarget(g);          // TC4 Plagon: before combat, for a creature that hits harder by toughness
     if (ab.gate === 'humanFly') return !g.dry && !g.combatDone && g.activeTurn !== false && !!g.opp && g.opp.battlefield.some(q => isCreaturePerm(q) && !q.tapped) && g.battlefield.some(q => isCreaturePerm(q) && matchesFilter(q.card, 'human') && canAttack(g, q) && !hasKw(g, q, 'flying'));          // TC4 Shabraz: a Human that attacks into untapped blockers
+    if (ab.gate === 'jitteKill') return !g.dry && !!g.opp && !!(p.other && p.other.charge > 0) && otherPlayers(g).some(o => o.battlefield.some(q => isCreaturePerm(q) && !q.phased && targetable(o, q) && !q.protColors && toughnessOf(o, q) - (q.dmg || 0) <= 1 && threat(o, g, q) >= 1));          // R8-08 Umezawa's Jitte: -1/-1 for a creature it kills
     if (ab.gate === 'skrullBurn') return !g.dry && !!g.opp && g.opp.battlefield.some(q => isCreaturePerm(q) && targetable(g.opp, q) && toughnessOf(g.opp, q) - (q.dmg || 0) <= 4 && threat(g.opp, g, q) >= 2.5);          // TC4 Super-Skrull: a creature worth four damage
     if (ab.gate === 'saheeliWorth') return !g.dry && !g.combatDone && g.activeTurn !== false && !!g.opp && g.battlefield.filter(q => isCreaturePerm(q) && !q.token).some(q => powerOf(g, q) >= 3 || q.card.a.triggers.some(t => t.kinds.includes('etb')));          // TC4 Saheeli: a hasty copy of a big creature, or one with an enter trigger
     if (ab.gate === 'tameshiWorth') return !g.dry && g.activeTurn !== false && g.battlefield.filter(q => q.asLand && !q.phased).length >= 3 && g.graveyard.some(i => (i.card.a.isArtifact || i.card.a.isEnchantment) && i.card.a.isPermanent && (i.card.a.mv || 0) >= 1 && (i.card.a.mv || 0) <= allUnits(g).length - 1);          // TC4 Tameshi: something worth coming back, with lands to spare
@@ -23673,12 +23711,17 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!(n > 0)) return 0;
     const gD = (!loss || r606NPm) && o.match ? r606DblK(o) : 0, gH = !loss ? r606Cnt(o, 'r606Gis') : 0;
     let gDone = false;
-    if (gD && gH) { n = r707Gis(o, n, gD, gH, null, null); gDone = true; if (n <= 0) return 0; }          // R7-07: both of Gisela's replacements on one event: the affected player picks the order (CR 616.1)
+    const cOn = !loss && !o.dry && !!r506Ctx && r808Refl(o);          // R8-08: Comeuppance / Deflecting Palm would prevent and deal this damage back
+    if ((gD ? 1 : 0) + (gH ? 1 : 0) + (cOn ? 1 : 0) >= 2) {          // R7-07 / R8-08: two or more replacement effects on one event: the affected player picks the order (CR 616.1)
+      const r = r808Ord(o, n, { d: gD, h: gH, c: cOn ? 1 : 0 }, null, null); gDone = true; n = r.n;
+      if (cOn) { if (r.refl > 0) { r506Player(o, r.refl); return 0; } else { const c0 = r506Ctx; if (c0 && --c0.expect <= 0) r506Ctx = null; } }
+      if (n <= 0) return 0;
+    }
     else if (gD) n = r606Dbl(o, n);          // R6-06: Gisela doubles damage to its controller's opponents (a replacement: it applies when damage can't be prevented)
-    if (!loss && !o.dry) { const pa = (tableHas(o, 'pariah') ? o.battlefield.find(q => q.card.a.pariah && q.attachedTo != null) : undefined), host = pa && o.battlefield.find(q => q.iid === pa.attachedTo); if (host) { host.dmg = (host.dmg || 0) + n; if (!indestructible(o, host) && host.dmg >= toughnessOf(o, host) && !regenerates(o, host, [])) { leavePerm(o, host, []); flushLeaves(o, []); } return 0; } }          // Pariah
+    if ((!loss || r606NPm) && !o.dry) { const pa = (tableHas(o, 'pariah') ? o.battlefield.find(q => q.card.a.pariah && q.attachedTo != null) : undefined), host = pa && o.battlefield.find(q => q.iid === pa.attachedTo); if (host) { host.dmg = (host.dmg || 0) + n; if (!indestructible(o, host) && host.dmg >= toughnessOf(o, host) && !regenerates(o, host, [])) { leavePerm(o, host, []); flushLeaves(o, []); } return 0; } }          // Pariah
     if (o.lifeLock) return 0;
     if (!loss && (o.protAll || bfInfo(o).preventDmg)) return 0;
-    if (!loss && r506Ctx && !o.dry) { const k = r506Player(o, n); if (k < n) return k; }
+    if (!loss && r506Ctx && !o.dry && !gDone) { const k = r506Player(o, n); if (k < n) return k; }
     if (!loss && !gDone && r606Cnt(o, 'r606Gis')) { n = r606Half(o, n); if (n <= 0) return 0; }          // R6-06: Gisela halves damage to its controller          // R5-06: Comeuppance, Obscuring Haze, Deflecting Palm (non-combat damage from damageOpp)
     if (!loss && o.monarch && tableHas(o, 'archonMonarch') && o.battlefield.some(q => q.card.a.archonMonarch && !q.phased)) return 0;          // FAM-4 R3 Archon of Coronation: damage doesn't make the monarch lose life
     if (!loss && combat && o.inkShield != null && o.inkShield === turnSeq(o)) { if (!o.dry) createTokens(o, { type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 1, colors: ['W', 'B'], subtypes: ['Inkling'], keywords: ['flying'], artifact: false, name: 'Inkling' }, Math.min(n, 30), [], null); return 0; }          // T-145 CT34: Inkshield: each 1 combat damage prevented makes a 2/1 flying Inkling
@@ -23700,6 +23743,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     else if (f.type === 'r506Haze') { bag.haze = seq; ev.push({ type: 'note', text: `${nm}: all damage that would be dealt this turn by creatures your opponents control is prevented`, source }); }
     else if (f.type === 'r506Palm') { bag.palm = seq; bag.palmDone = false; bag.palmSrc = source || g.lastCast || null; ev.push({ type: 'note', text: `${nm}: the next source to deal damage to you this turn is prevented, and its controller takes that much`, source }); }
     else { let k = 0; for (const q of g.battlefield) if (!q.asLand && ((q.counters || 0) > 0 || (q.loyalty || 0) > 0 || Object.values(q.other || {}).some(v => v > 0))) { q.r506Prot = seq; grantKw(g, q, ['hexproof', 'indestructible']); k++; } ev.push({ type: 'note', text: `${nm}: all damage to ${k} of your permanents with counters is prevented this turn`, source }); }
+  }
+  function r808Refl(o) {          // R8-08: would r506Player turn this damage back (Comeuppance's shield or a Deflecting Palm still waiting)?
+    const c = r506Ctx; if (!c) return false; const bag = o.r506, seq = turnSeq(o); if (!bag || c.g === o) return false;
+    const mine = bag.come === seq, hazed = r506Hazed(c.g, c.source), palm = bag.palm === seq && !bag.palmDone;
+    return !hazed && (mine || palm);
   }
   function r506Player(o, n) {
     const c = r506Ctx; if (!c) return n;
@@ -23739,7 +23787,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // hurtCreature and the combat marks (r606Creature); planeswalkers: pwCombatHit and the burn line (r606Walker). Stamps are per seat and lapse with turnSeq. ----
   // R7-07: how much a "target creature gets -N/-N until end of turn" effect takes as it resolves: Defile counts Swamps, Tragic Slip's morbid and Tragic Fall's hellbent turn it up
   function shrinkAmt(g, f) {
-    let n = f.t;
+    let n = f.t === 'X' ? Math.max(0, g.xValue || 0) : f.t;          // R8-08: Profane Command's X
     if (f.perSwamp) n = g.battlefield.filter(q => !q.phased && matchesFilter(q.card, 'swamp', permTypeLine(g, q))).length;
     if (f.morbid && [g].concat(otherPlayers(g)).some(x => x.diedSeq === turnSeq(x))) n = f.morbid;
     if (f.hellbent && !g.hand.length) n = f.hellbent;
@@ -23760,26 +23808,37 @@ g.actSeq = (g.actSeq || 0) + 1;
   // R7-07: CR 616.1: when two replacement effects apply to one damage event, the affected player (or the controller of the affected permanent) chooses the order. Gisela doubles damage to its controller's
   // opponents and prevents half of the damage to its controller (rounded up), so a victim with an opposing Gisela AND its own Gisela picks double-first (n) or half-first (floor(n/2) x 2). k doubles and
   // j halves remain: the autopilot takes the order that leaves the least damage; a seated person is asked whenever the two first steps end in different amounts.
-  const r707Step = (n, kind) => kind === 'd' ? n * 2 : Math.floor(n / 2);
-  function r707Best(n, d, h) { if (n <= 0) return 0; if (!d && !h) return n; const a = d ? r707Best(r707Step(n, 'd'), d - 1, h) : Infinity, b = h ? r707Best(r707Step(n, 'h'), d, h - 1) : Infinity; return Math.min(a, b); }
-  function r707Gis(victim, n, d, h, ev, src) {
-    while (n > 0 && (d || h)) {
-      let kind = d ? 'd' : 'h';
-      if (d && h) {
-        const a = r707Best(r707Step(n, 'd'), d - 1, h), b = r707Best(r707Step(n, 'h'), d, h - 1);
-        kind = b <= a ? 'h' : 'd';          // the least damage (a tie: halve first, the prevention)
-        if (a !== b && victim.ask && !victim.dry) {
-          const opts = [{ mode: 'r707Half', text: `Prevent half first (${n} damage becomes ${Math.floor(n / 2)}, then the doubling: ${b} in all)` }, { mode: 'r707Dbl', text: `Double first (${n} damage becomes ${n * 2}, then the prevention: ${a} in all)` }], def = opts[kind === 'h' ? 0 : 1];
-          const pk = decide(victim, { kind: 'mode', title: 'Gisela, Blade of Goldnight: two replacement effects apply to this damage. Which applies first?', text: `${n} damage would be dealt. Doubling it and preventing half of it give different results in a different order (CR 616.1: you choose).`, options: opts, def, pick: 1, source: victim.battlefield.find(q => q.card.a.r606Gis) || null }), pm = Array.isArray(pk) ? pk[0] : pk
-          if (pm && pm.mode) kind = pm.mode === 'r707Half' ? 'h' : 'd';
-        }
-      }
-      const m = r707Step(n, kind);
-      if (ev && !victim.dry) ev.push({ type: 'note', text: kind === 'd' ? `Gisela: the damage is doubled (${n} → ${m})` : `Gisela: half the damage is prevented (${n} → ${m})` });
-      n = m; if (kind === 'd') d--; else h--;
-    }
-    return n;
+  // R8-08: the same choice with every other replacement / prevention effect that touches the same damage: Temple Altisaur ('a': all but 1 of the damage to another Dinosaur is prevented), and a prevent-it-all
+  // effect that deals the prevented amount back ('c': Comeuppance, Deflecting Palm). st = how many of each remain: d doublings (Gisela), h halvings (Gisela), a (0/1), c (0/1). The autopilot takes the order that
+  // leaves the least damage and, among those, the most dealt back; a seated person is asked whenever the first steps lead to different results. Returns { n: damage that lands, refl: damage dealt back }.
+  const r707Step = (n, kind) => kind === 'd' ? n * 2 : kind === 'h' ? Math.floor(n / 2) : kind === 'a' ? (n > 1 ? 1 : n) : 0;
+  const r808Cmp = (x, y) => x.n !== y.n ? x.n - y.n : y.refl - x.refl;
+  function r808After(n, st, k) { if (k === 'c') return { n: 0, refl: n }; return r808Best(r707Step(n, k), Object.assign({}, st, { [k]: st[k] - 1 })); }
+  function r808Best(n, st) {
+    if (n <= 0) return { n: 0, refl: 0 };
+    let best = null; for (const k of ['h', 'd', 'a', 'c']) { if (!st[k]) continue; const r = r808After(n, st, k); if (!best || r808Cmp(r, best) < 0) best = r; }
+    return best || { n, refl: 0 };
   }
+  const R808L = { h: ['r707Half', 'Prevent half first', 'Gisela\'s prevention of half'], d: ['r707Dbl', 'Double first', 'the doubling'], a: ['r808Alt', 'Temple Altisaur first', 'Temple Altisaur\'s prevention'], c: ['r808Come', 'Comeuppance first', 'the prevention that deals it back'] };
+  function r808Ord(victim, n, st0, ev, src) {
+    const st = Object.assign({ d: 0, h: 0, a: 0, c: 0 }, st0); let refl = 0;
+    while (n > 0 && (st.d || st.h || st.a || st.c)) {
+      const res = ['h', 'd', 'a', 'c'].filter(k => st[k]).map(k => ({ k, r: r808After(n, st, k) }));
+      let kind = res.reduce((b, x) => r808Cmp(x.r, b.r) < 0 ? x : b).k;
+      if (res.some(x => r808Cmp(x.r, res[0].r) !== 0) && victim.ask && !victim.dry) {
+        const opts = res.map(x => ({ mode: R808L[x.k][0], text: `${R808L[x.k][1]} (${n} damage becomes ${x.k === 'c' ? 0 : r707Step(n, x.k)}; ${x.r.n} in all${x.r.refl ? ', ' + x.r.refl + ' dealt back' : ''})` })), def = opts[res.findIndex(x => x.k === kind)];
+        const pk = decide(victim, { kind: 'mode', title: 'Two or more replacement effects apply to this damage. Which applies first?', text: `${n} damage would be dealt. The order changes the result (CR 616.1: you choose).`, options: opts, def, pick: 1, source: victim.battlefield.find(q => q.card.a.r606Gis || q.card.a.r606Alt) || null }), pm = Array.isArray(pk) ? pk[0] : pk;
+        const hit = pm && pm.mode && res.find(x => R808L[x.k][0] === pm.mode); if (hit) kind = hit.k;
+      }
+      if (kind === 'c') { refl = n; n = 0; st.c = 0; break; }
+      const m = r707Step(n, kind);
+      if (ev && !victim.dry) ev.push({ type: 'note', text: kind === 'd' ? `Gisela: the damage is doubled (${n} → ${m})` : kind === 'a' ? `Temple Altisaur: all but 1 of the damage is prevented (${n} → ${m})` : `Gisela: half the damage is prevented (${n} → ${m})` });
+      n = m; st[kind]--;
+    }
+    return { n, refl };
+  }
+  // R7-07: CR 616.1 for Gisela's two replacements (kept for its callers)
+  const r707Gis = (victim, n, d, h, ev, src) => r808Ord(victim, n, { d, h }, ev, src).n;
   function r606Half(victim, n) { for (let k = r606Cnt(victim, 'r606Gis'); k > 0 && n > 0; k--) n = Math.floor(n / 2); return n; }
   // Multiclass Baldric: a full party is a Cleric, a Rogue, a Warrior and a Wizard (each creature fills one role: a changeling any one)
   function r606Party(gg) {
@@ -23805,13 +23864,14 @@ g.actSeq = (g.actSeq || 0) + 1;
     const note = t => ev.push({ type: 'note', text: t, source: q });
     if (sg && sg !== gg && sg.r606Tri === turnSeq(sg)) n *= 3;
     const gD = r606DblK(gg), gH = np ? 0 : r606Cnt(gg, 'r606Gis'); let gDone = false;
-    if (gD && gH) { n = r707Gis(gg, n, gD, gH, ev, q); gDone = true; if (n <= 0) return 0; }          // R7-07: both replacements: the creature's controller picks the order
+    const aOn = !np && tableHas(gg, 'r606Alt') && matchesFilter(q.card, 'dinosaur', permTypeLine(gg, q)) && gg.battlefield.some(x => x !== q && x.card.a.r606Alt && !x.phased && isCreaturePerm(x));          // R8-08: Temple Altisaur is one more effect on the same damage
+    if ((gD ? 1 : 0) + (gH ? 1 : 0) + (aOn ? 1 : 0) >= 2) { n = r808Ord(gg, n, { d: gD, h: gH, a: aOn ? 1 : 0 }, ev, q).n; gDone = true; if (n <= 0) return 0; }          // R7-07 / R8-08: two or more replacements: the creature's controller picks the order
     else if (tableHas(gg, 'r606Gis')) { const d = r606Dbl(gg, n); if (d > n) { note(`Gisela: ${q.card.name} takes double damage (${d})`); n = d; } }
     if (np) return n;
     if (gg.r606Cf != null && gg.r606Cf === turnSeq(gg)) { note(`Summon: Alexander: the damage to ${q.card.name} is prevented`); return 0; }
     if (combat && gg.r606Uni != null && gg.r606Uni === turnSeq(gg)) { note(`Loyal Unicorn: the combat damage to ${q.card.name} is prevented`); return 0; }
     if (tableHas(gg, 'r606Bal') && r606BalOn(gg, q) && r606Party(gg)) { note(`Multiclass Baldric: a full party, the damage to ${q.card.name} is prevented`); return 0; }
-    if (tableHas(gg, 'r606Alt') && matchesFilter(q.card, 'dinosaur', permTypeLine(gg, q)) && gg.battlefield.some(x => x !== q && x.card.a.r606Alt && !x.phased && isCreaturePerm(x)) && n > 1) { note(`Temple Altisaur: all but 1 of the damage to ${q.card.name} is prevented`); n = 1; }
+    if (!gDone && aOn && n > 1) { note(`Temple Altisaur: all but 1 of the damage to ${q.card.name} is prevented`); n = 1; }
     if (!gDone && tableHas(gg, 'r606Gis') && r606Cnt(gg, 'r606Gis')) { const h = r606Half(gg, n); if (h < n) { note(`Gisela: half the damage to ${q.card.name} is prevented`); n = h; } }
     return n;
   }
@@ -23820,11 +23880,13 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!(n > 0)) return 0;
     if (sg && sg !== o && sg.r606Tri === turnSeq(sg)) n *= 3;
     const gD = r606DblK(o), gH = r606NoPrev(sg) ? 0 : r606Cnt(o, 'r606Gis'); let gDone = false;
-    if (gD && gH) { n = r707Gis(o, n, gD, gH, ev, w); gDone = true; if (n <= 0) return 0; }          // R7-07: both replacements: the walker's controller picks the order
+    const bag = o.r506, cW = !r606NoPrev(sg) && !!bag && bag.come === turnSeq(o) && sg !== o && !!src;          // R8-08: Comeuppance's shield is one more effect on the same damage
+    let refl = -1;
+    if ((gD ? 1 : 0) + (gH ? 1 : 0) + (cW ? 1 : 0) >= 2) { const r = r808Ord(o, n, { d: gD, h: gH, c: cW ? 1 : 0 }, ev, w); gDone = true; n = r.n; if (cW) refl = r.refl; if (n <= 0 && !(refl > 0)) return 0; }          // R7-07 / R8-08: two or more replacements: the walker's controller picks the order
     else if (tableHas(o, 'r606Gis')) n = r606Dbl(o, n);
     if (r606NoPrev(sg)) return n;
-    const bag = o.r506;
-    if (bag && bag.come === turnSeq(o) && sg !== o && src) {
+    if (refl >= 0) n = refl;
+    if (cW && (refl < 0 || refl > 0)) {
       const sp = bag.comeSrc || null, nm = sp && sp.card ? sp.card.name + ': ' : '';
       ev.push({ type: 'note', text: `${nm}${n} damage to ${w.card.name} is prevented and dealt to ${src.card && isCreaturePerm(src) ? src.card.name : 'its controller'}`, source: sp });
       if (src.card && isCreaturePerm(src) && sg.battlefield.includes(src)) { const prev = r506Ctx; try { hurtCreature(sg, src, n, o, sp || { iid: -1, card: w.card }, ev); } finally { r506Ctx = prev; } }
@@ -24027,6 +24089,13 @@ g.actSeq = (g.actSeq || 0) + 1;
       for (const [a, bl] of [...blocks]) { if (bl.length <= left) { left -= bl.length; paid += bl.length; } else blocks.delete(a); }
       if (paid) { pay(d, { generic: bt * paid, pips: [], x: 0 }); ev.push({ type: 'note', text: `The defender paid {${bt * paid}} to block with ${paid} creature${paid > 1 ? 's' : ''} (Archangel of Tithes)` }); } }
     blocks.forEach((bl, a) => { const bp = a.card.a.blockedPump; if (bp && bl.length) { a.eotP = (a.eotP || 0) + bp.p; a.eotT = (a.eotT || 0) + bp.t; ev.push({ type: 'note', text: `${a.card.name} is blocked: +${bp.p}/+${bp.t}`, source: a }); } });
+    if (tableHas(g, 'hezrou')) for (const hz of g.battlefield.filter(q => q.card.a.hezrou && !q.phased)) {          // R8-08 Hezrou: when creatures you control become blocked, each blocking creature gets -1/-1 until end of turn
+      const bls = []; blocks.forEach(bl => bl.forEach(b => { if (!bls.includes(b)) bls.push(b); })); if (!bls.length) continue;
+      for (const b of bls) { b.eotP = (b.eotP || 0) - 1; b.eotT = (b.eotT || 0) - 1; }
+      touch(d); ev.push({ type: 'note', text: `${hz.card.name}: ${bls.map(b => b.card.name).join(', ')} gets -1/-1 until end of turn`, source: hz });
+      try { sba(d, ev); } catch (e) { /* none */ } flushLeaves(d, ev);
+      for (const [a, bl] of [...blocks]) { const live = bl.filter(b => d.battlefield.includes(b)); if (!live.length) blocks.set(a, live); }
+    }
     if ((tableHas(g, 'recon') && g.battlefield.some(q => q.card.a.recon))) {          // Reconnaissance: {0}, any number of times (CT48: a person chooses which attacking creatures leave combat; the autopilot takes back a creature that would die for nothing)
       const auto = [];
       for (const [a, bl] of [...blocks]) { const r = bl.length === 1 ? duel(g, a, d, bl[0]) : { aDies: true, bDies: false }; if (r.aDies && !r.bDies) auto.push(a); }
@@ -26432,6 +26501,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
   }
   // Breya's choice for the autopilot: a creature that -4/-4 kills, lethal damage, or the life when it is low; spare, cheap artifacts only
+  function tcBreyaDefault(g) {
+    const kill = otherPlayers(g).reduce((best, o) => { const t = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(o, q) && toughnessOf(o, q) - (q.dmg || 0) <= 4).sort((x, y) => threat(o, g, y) - threat(o, g, x))[0]; return t && threat(o, g, t) >= 2.5 && (!best || threat(o, g, t) > threat(best.o, g, best.t)) ? { o, t } : best; }, null);
+    return kill ? { mode: 1, kill } : { mode: g.life <= 25 ? 2 : 0 };
+  }
   function tcBreyaPick(g, p, gate) {
     const arts = tcCands(g, p, { xc: { k: 'sac' } }).sort((a, b) => tcWorth(g, a) - tcWorth(g, b)).slice(0, 2);
     if (arts.length < 2 || !arts.every(q => q.token || q !== p && tcWorth(g, q) <= 2.5)) return null;
