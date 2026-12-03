@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Reverberate', "Narset's Reversal", 'Flare of Duplication', 'Reiterate', 'Skull Storm', 'Fury Storm', 'Sol Ring', 'Grizzly Bears', 'Serra Angel', 'Llanowar Elves'];
+const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Reverberate', "Narset's Reversal", 'Flare of Duplication', 'Reiterate', 'Skull Storm', 'Fury Storm', 'Sol Ring', 'Llanowar Elves', 'Serra Angel', 'Disrupt Decorum', 'Taunt from the Rampart', 'Coronation of Chaos', 'Blatant Thievery', 'Subjugate the Hobbits', 'Wrong Turn', 'New Blood', 'Sower of Temptation', 'Akroan Horse', 'Vengeful Ancestor', 'Wayfaring Temple', 'Full Flowering', 'Llanowar Elves'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -21,6 +21,27 @@ const putOn = (g, n, sick) => { const p = G.enterWithTriggers(g, inst(g, n), {},
 const lands = (g, n, name) => { for (let i = 0; i < n; i++) putOn(g, name || 'Mountain'); };
 const T = (name, fn) => { try { fn(); } catch (e) { check(name + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } };
 const oppLife = g => g.opp ? g.opp.life : g.opts.oppLife - g.damage;
+
+// ---- the table: you (seat 0) and nOpp opponents in one linked match; every seat holds the same deck, boards are set by hand ----
+function table(nOpp, theirs, mine) {
+  const names = ['you', 'opp1', 'opp2', 'opp3'].slice(0, 1 + nOpp);
+  const p = G.newPod(names.map(() => deck), names.map(() => O), 5, names, 0);
+  p.games.forEach((g, i) => { g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.command = []; g.library = g.library.slice(0, 40);
+    for (const n of (i ? theirs : mine) || []) { const q = G.enterWithTriggers(g, { iid: g.nextIid++, card: by(n) }, {}, []); q.sick = false; q.tapped = false; }
+    for (let k = 0; i === 0 && k < 6; k++) { const q = G.enterWithTriggers(g, { iid: g.nextIid++, card: by(k % 2 ? 'Island' : 'Mountain') }, {}, []); q.tapped = false; } });
+  const a = p.games[0]; for (const c of ['W', 'U', 'B', 'R', 'G', 'W', 'U', 'B', 'R', 'G', 'R', 'U']) a.floating.push({ src: null, colors: new Set([c]), floating: true });          // every colour, so any spell can be cast
+  return { p, a, foes: p.games.slice(1) };
+}
+const hand = (g, n) => { const i = { iid: g.nextIid++, card: by(n) }; g.hand.push(i); return i; };
+const seatOf = (g, pick) => { g.ask = null; D.seat(g); return pick; };
+// autopilot cast, or a seated person who answers every question with `answer` ('auto' = every default); returns the questions asked
+function cast(t, i, seated, answer) {
+  const qs = []; const run = gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i.iid));
+  if (!seated) { run(t.p.games); return qs; }
+  D.seat(t.a); D.resolveSync(t.p.games, 0, run, q => { qs.push(q); if (q.kind === 'resolve' || q.kind === 'counter') return 'none'; return answer ? answer(q, qs.length) : 'auto'; }); return qs;
+}
+const board = g => g.battlefield.filter(q => !q.asLand).map(q => q.card.name + (q.goaded != null ? '*g' : '') + (q.noBlockUntil != null ? '*nb' : '') + (q.stolen ? '*s' : '')).sort().join(',');
+const all = t => t.p.games.map(board).join(' | ');
 const notes = ev => (ev || []).filter(e => e.type === 'note').map(e => e.text).join(' / ');
 
 T('commander storm: a copy for each commander cast', () => {
@@ -41,6 +62,66 @@ T('respond-copy: Reverberate / Flare / Reiterate copy your own Bolt', () => {
   const g = bare(); lands(g, 4); lands(g, 4, 'Island'); const life0 = oppLife(g); const bolt = inst(g, 'Lightning Bolt'), nr = inst(g, "Narset's Reversal"); g.hand.push(bolt, nr);
   G.castCard(g, bolt);
   check("Narset's Reversal: the copy hits once (3) and the original Bolt is back in hand", life0 - oppLife(g) === 3 && g.hand.some(i => i.iid === bolt.iid) && !g.graveyard.some(i => i.iid === bolt.iid), 'life ' + life0 + '->' + oppLife(g) + ' hand ' + g.hand.map(i => i.card.name));
+});
+
+// ---- goad: Disrupt Decorum (all), Taunt (all + can't block until your next turn), Coronation (up to three, can't block) ----
+T('goad all: every opponent in a duel and a pod, autopilot and a seated person who takes every default', () => {
+  const mk = (n, nOpp) => { const t = table(nOpp, ['Serra Angel', 'Llanowar Elves'], ['Llanowar Elves']); return { t, i: hand(t.a, n) }; };
+  for (const [n, nOpp] of [['Disrupt Decorum', 1], ['Disrupt Decorum', 2], ['Taunt from the Rampart', 2]]) {
+    const A = mk(n, nOpp); cast(A.t, A.i, false);
+    const goaded = A.t.foes.every(f => f.battlefield.filter(q => !q.asLand).every(q => q.goaded != null));
+    check(`${n}: every creature of ${nOpp} opponent${nOpp > 1 ? 's' : ''} is goaded (duel auto${nOpp > 1 ? ', pod' : ''})`, goaded && A.t.foes.every(f => f.battlefield.filter(q => !q.asLand).length === 2) && A.t.a.battlefield.every(q => q.goaded == null), all(A.t));
+    if (n === 'Taunt from the Rampart') check('Taunt: those creatures can\'t block until your next turn (noBlockUntil set, not the turn after)', A.t.foes.every(f => f.battlefield.filter(q => !q.asLand).every(q => q.noBlockUntil != null && q.noBlockUntil === q.goaded)), all(A.t));
+    const B = mk(n, nOpp); const qs = cast(B.t, B.i, true);
+    check(`${n}: a seated person taking every default plays the autopilot's game`, all(B.t) === all(A.t), all(B.t) + ' vs ' + all(A.t));
+  }
+});
+T('Coronation of Chaos: up to three targets chosen, only legal options, the rest untouched', () => {
+  const mk = () => { const t = table(2, ['Serra Angel', 'Llanowar Elves'], []); return { t, i: hand(t.a, 'Coronation of Chaos') }; };
+  const A = mk(); cast(A.t, A.i, false);
+  const goaded = A.t.foes.flatMap(f => f.battlefield.filter(q => !q.asLand && q.goaded != null));
+  check('autopilot: exactly three of the four creatures are goaded and can\'t block this turn', goaded.length === 3 && goaded.every(q => q.cantBlockTurn != null), all(A.t));
+  const B = mk(); const qs = cast(B.t, B.i, true);
+  const tq = qs.filter(q => q.kind === 'target');
+  check('seated: asked for targets, every option is an opposing creature, and all defaults = the autopilot game', tq.length >= 1 && tq.every(q => (q.options || []).length > 0 && (q.options || []).every(o => !o.asLand)) && all(B.t) === all(A.t), tq.length + ' questions; ' + all(B.t));
+  const C = mk(); cast(C.t, C.i, true, (q, n) => q.kind === 'target' ? (n === 1 ? 'auto' : 'none') : 'auto');
+  check('seated: declining the 2nd target leaves only one goaded (up to three)', C.t.foes.flatMap(f => f.battlefield.filter(q => !q.asLand && q.goaded != null)).length === 1, all(C.t));
+});
+
+// ---- control change: Sower (for as long as it stays), Blatant Thievery (each opponent), Subjugate, Wrong Turn, Akroan Horse ----
+T('Sower of Temptation: control lasts exactly as long as Sower stays', () => {
+  const t = table(1, ['Serra Angel'], []); const i = hand(t.a, 'Sower of Temptation'); cast(t, i, false);
+  const angel = t.a.battlefield.find(q => q.card.name === 'Serra Angel');
+  check('the opponent\'s Serra Angel is yours', !!angel && !t.foes[0].battlefield.some(q => q.card.name === 'Serra Angel'));
+  const sower = t.a.battlefield.find(q => q.card.name === 'Sower of Temptation');
+  G.leavePerm && G.leavePerm(t.a, sower, []); 
+  const back = t.foes[0].battlefield.some(q => q.card.name === 'Serra Angel');
+  check('when Sower leaves the battlefield the Angel goes back', back && !t.a.battlefield.some(q => q.card.name === 'Serra Angel'), all(t));
+});
+T('Blatant Thievery / Subjugate / New Blood: one permanent from EACH opponent', () => {
+  const A = table(2, ['Serra Angel', 'Llanowar Elves'], []); cast(A, hand(A.a, 'Blatant Thievery'), false);
+  check('Blatant Thievery in a pod: you gain control of one permanent from each of the two opponents', A.foes.every(f => f.battlefield.filter(q => !q.asLand).length === 1) && A.a.battlefield.filter(q => q.stolen).length === 2, all(A));
+  const B = table(2, ['Serra Angel', 'Llanowar Elves'], []); cast(B, hand(B.a, 'Blatant Thievery'), true);
+  check('...a seated person taking every default makes the same two choices', all(B) === all(A), all(B) + ' vs ' + all(A));
+  const S = table(2, ['Llanowar Elves', 'Serra Angel'], []); cast(S, hand(S.a, 'Subjugate the Hobbits'), false);
+  check('Subjugate the Hobbits: the Elves (mana value 1) of both opponents are yours, the Angels (5) are not', S.a.battlefield.filter(q => q.card.name === 'Llanowar Elves').length === 2 && S.foes.every(f => f.battlefield.some(q => q.card.name === 'Serra Angel') && !f.battlefield.some(q => q.card.name === 'Llanowar Elves')), all(S));
+  const N = table(1, ['Serra Angel'], []); cast(N, hand(N.a, 'New Blood'), false);
+  check('New Blood: the Angel is yours', N.a.battlefield.some(q => q.card.name === 'Serra Angel'), all(N));
+});
+T('Wrong Turn / Akroan Horse: you hand the permanent to an opponent', () => {
+  const W = table(1, [], ['Llanowar Elves', 'Serra Angel']); cast(W, hand(W.a, 'Wrong Turn'), false);
+  check('Wrong Turn: your least useful creature (the Elves) goes to the opponent, the Angel stays', W.foes[0].battlefield.some(q => q.card.name === 'Llanowar Elves') && W.a.battlefield.some(q => q.card.name === 'Serra Angel'), all(W));
+  const H = table(2, [], []); cast(H, hand(H.a, 'Akroan Horse'), false);
+  check('Akroan Horse: an opponent controls it after it enters', H.a.battlefield.every(q => q.card.name !== 'Akroan Horse') && H.foes.some(f => f.battlefield.some(q => q.card.name === 'Akroan Horse')), all(H));
+});
+
+// ---- populate ----
+T('populate: a bare "populate" is read (Wayfaring Temple trigger) and "populate X times" copies X times', () => {
+  check('Wayfaring Temple\'s combat-damage line is read (ok, not ignored)', by('Wayfaring Temple').a.coverage.every(r => r.status !== 'ignored'));
+  const g = bare(); lands(g, 6, 'Plains'); putOn(g, 'Llanowar Elves'); const tok = G.enterWithTriggers(g, { iid: g.nextIid++, card: by('Llanowar Elves') }, { token: true }, []); tok.token = true;
+  const n0 = g.battlefield.filter(q => q.token).length; g.xValue = 3; const fx = by('Full Flowering').a.spellFx.find(f => f.type === 'populate'); check('Full Flowering parses populate X times', !!fx && fx.times === 'X', JSON.stringify(by('Full Flowering').a.spellFx));
+  G.applyEffects(g, [fx], null, [], null);
+  check('three populates make three more copies of the token', g.battlefield.filter(q => q.token).length === n0 + 3, g.battlefield.filter(q => q.token).length + ' tokens');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
