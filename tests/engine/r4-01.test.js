@@ -182,8 +182,8 @@ T('Mardu Siegebreaker attack', () => {
     g.ask = null; G.combat(g);
     const toks = g.battlefield.filter(p => p.token && p.card.name === 'Wall of Omens');
     const want = m === 'practice' ? 0 : os.length;          // practice: no opponent, so "for each opponent" makes none
-    const ok = held && toks.length === want && toks.every(p => p.tapped) && (m === 'practice' || g.hand.length === h0 + want) && (m === 'practice' || toks.filter(p => p.attackedTurn === g.turn).length === 1);
-    check(`Mardu Siegebreaker [${m}]: attacking makes one tapped token copy of the exiled Wall of Omens per opponent (${want}), they enter (draw from Wall of Omens), one attacks the player attacked`, ok, `held ${held} tokens ${toks.length} (attacked ${toks.filter(p => p.attackedTurn === g.turn).length}) hand ${h0} -> ${g.hand.length}`);
+    const ok = held && toks.length === want && toks.every(p => p.tapped) && (m === 'practice' || g.hand.length === h0 + want) && (m === 'practice' || toks.filter(p => p.attackedTurn === g.turn).length === want);          // R5-04a: each token enters attacking its own opponent (one per opponent)
+    check(`Mardu Siegebreaker [${m}]: attacking makes one tapped token copy of the exiled Wall of Omens per opponent (${want}), they enter (draw from Wall of Omens), each attacks its own opponent`, ok, `held ${held} tokens ${toks.length} (attacked ${toks.filter(p => p.attackedTurn === g.turn).length}) hand ${h0} -> ${g.hand.length}`);
     G.endTurn(g); const gone = !g.battlefield.some(p => p.token && p.card.name === 'Wall of Omens');
     check(`Mardu Siegebreaker [${m}]: at your next end step the tokens are sacrificed`, gone, nm(g));
     mark('Mardu Siegebreaker (attack)', m, ok && gone ? 'ok' : 'FAIL'); }

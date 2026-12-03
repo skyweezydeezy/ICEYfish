@@ -859,10 +859,10 @@
    "reprints": 307,
    "missing": 0,
    "coverage": {
-    "full": 532,
+    "full": 535,
     "approx": 36,
-    "partial": 61,
-    "none": 22
+    "partial": 60,
+    "none": 20
    }
   },
   {
@@ -2672,12 +2672,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/kld.svg?1794805200",
    "partial": true,
-   "cards": 49,
-   "originals": 49,
+   "cards": 50,
+   "originals": 50,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 45,
+    "full": 46,
     "approx": 2,
     "partial": 1,
     "none": 1
@@ -2767,7 +2767,7 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 71,
+    "full": 72,
     "approx": 3,
     "partial": 7,
     "none": 1
@@ -2924,12 +2924,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/ecl.svg?1794805200",
    "partial": true,
-   "cards": 28,
-   "originals": 28,
+   "cards": 29,
+   "originals": 29,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 25,
+    "full": 26,
     "approx": 2,
     "partial": 1,
     "none": 0
@@ -3901,10 +3901,10 @@
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 49,
+    "full": 50,
     "approx": 0,
     "partial": 3,
-    "none": 1
+    "none": 0
    }
   },
   {
@@ -4202,12 +4202,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/fra.svg?1794805200",
    "partial": true,
-   "cards": 12,
-   "originals": 10,
+   "cards": 13,
+   "originals": 11,
    "reprints": 2,
    "missing": 0,
    "coverage": {
-    "full": 12,
+    "full": 13,
     "approx": 0,
     "partial": 0,
     "none": 0
@@ -4544,12 +4544,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/sos.svg?1794805200",
    "partial": true,
-   "cards": 40,
-   "originals": 38,
+   "cards": 41,
+   "originals": 39,
    "reprints": 2,
    "missing": 0,
    "coverage": {
-    "full": 38,
+    "full": 39,
     "approx": 1,
     "partial": 1,
     "none": 0

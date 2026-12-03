@@ -196,6 +196,8 @@
     lookBf: ['put a creature onto the battlefield?', 'Choose a creature card from the cards you looked at: it enters the battlefield, and the rest go to the bottom of your library in a random order.'],
     sozin: ['put which creature cards onto the battlefield?', 'Choose creature cards from that player\'s graveyard with total mana value up to what you can pay for {X}: each enters the battlefield under your control.'],
     sacMany: ['sacrifice which creatures?', 'Choose any number of creatures you control to sacrifice (none is allowed): you then search your library and/or graveyard for a creature card with mana value up to the number you sacrificed.'],
+    phaseMany: ['phase out which creatures?', 'Choose any number of other creatures you control (none is allowed): each phases out, with everything attached to it, and phases in during your next untap step.'],
+    bounceMany: ['return which permanents?', 'Choose up to three artifacts and/or creatures (yours or an opponent\'s): each returns to its owner\'s hand.'],
     airbendMany: ['airbend which permanents?', 'Choose any number of other nonland permanents you control (none is allowed): each is exiled, and while it is exiled you may cast it for {2} rather than its mana cost.'],
     goad: ['goad which creature?', 'Choose the creature an opponent controls that is goaded: until your next turn it attacks each combat if able.'],
     yardExile: ['exile which card?', 'Choose a card from a graveyard to exile (or none).'],
@@ -304,6 +306,7 @@
       else if (d.kind === 'x' && d.what === 'prelate') { item.name = 'Number ' + o; item.note = 'noncreature spells with mana value ' + o + ' can\'t be cast'; }
       else if (d.kind === 'x') { item.name = 'X = ' + o; item.note = o === opts[opts.length - 1] ? 'all the mana you can pay' : ''; }
       else if (d.kind === 'tribe') { item.name = o; const n = (d.counts || {})[o] || 0; item.note = (o === d.learned ? (d.spellAsk ? 'the autopilot\'s pick · ' : 'learned · ') : '') + (n ? `${n} creature card${n === 1 ? '' : 's'}${d.spellAsk ? ' in your graveyard' : ''}` : 'named by your cards'); }
+      else if (o && o.facePlayer) { const P = o.facePlayer; item.name = P === g ? 'You' : m && m.names ? m.names[P.pid] : 'Opponent'; item.owner = P.pid; item.note = `a player: ${P.life} life`; }          // R5-05: a player as the new target of a spell or ability
       else if (d.what === 'proliferate' && o && o.prolPlayer) { item.name = o.o === g ? 'You' : o.o && m && m.names ? m.names[o.o.pid] : 'Opponent'; item.note = o.kinds.map(([k, n]) => k + ' ×' + n).join(' · '); item.owner = o.o && o.o !== g ? o.o.pid : null; }          // T-128: a player's counters
       else {
         item.name = o.card.name; item.card = o.card; item.iid = o.iid;
@@ -350,6 +353,8 @@
       if (src) { q.spell = src; q.spellNote = 'being cast'; }
     } else if (d.kind === 'mode' && d.will) {                                                              // Jeska's Will: you control a commander
       q.title = `${sn || 'Spell'}: choose one or both`; q.text = 'You control a commander, so you may choose both modes.';
+    } else if (d.kind === 'mode' && d.paw) {                                                              // R5-09: {P} modes (Season cycle): one more mode per question, only those that still fit in the five {P}
+      q.title = d.title || 'Choose a mode'; q.text = 'Choose up to five {P} worth of modes in all; the same mode may be chosen again. Only the modes that still fit and have something to do are listed.'; q.none = 'No more modes';
     } else if (d.kind === 'mode') {
       q.title = d.title || `${sn || 'Spell'}: choose ${typeof d.pick === 'number' ? (d.pick === 1 ? 'one' : d.pick === 2 ? 'two' : d.pick) : 'one or more'}`;
       q.text = 'Only the modes the engine can play are listed.';

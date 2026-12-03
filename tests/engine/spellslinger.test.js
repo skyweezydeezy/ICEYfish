@@ -66,7 +66,8 @@ g = fresh(true); lands(g, 8); g.hand = [inst(g, 'Fireball')]; g.opp.life = 7; G.
 check('Fireball with 8 lands: X = 7 is lethal, the goldfish is dead', g.match.winner === 0, `opp life ${g.opp.life}`);
 g = fresh(true); lands(g, 3); g.hand = [inst(g, 'Fireball')]; G.castPhase(g);
 check('Fireball with only 3 lands (X = 2) is not wasted: it stays in hand', g.hand.length === 1);
-g = fresh(true); lands(g, 8); g.hand = [inst(g, 'Walking Ballista')]; G.castPhase(g);
+g = fresh(true); lands(g, 8); g.hand = [inst(g, 'Walking Ballista')]; g.deck._ballistaLine = false; G.castPhase(g);          // X sizing, not the hold: this deck has a Ballista combo line (AI-BALLISTA), so the hold is switched off for the check; then reset
+g.deck._ballistaLine = undefined;
 const bal = g.battlefield.find(p => /Ballista/.test(p.card.name));
 check('Walking Ballista: X = 4 with 8 lands, so a 4/4 with four counters', bal && bal.counters === 4 && G.powerOf(g, bal) === 4, bal && bal.counters);
 g = fresh(true); const bp = put(g, 'Walking Ballista'); bp.counters = 3; g.opp.life = 3; G.useAbilities(g);
