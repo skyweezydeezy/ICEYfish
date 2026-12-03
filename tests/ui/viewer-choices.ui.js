@@ -90,7 +90,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const before = await p.evaluate(() => { const gm = window.__isfVersus.duel.game, g = gm.games[gm.human]; return { lands: g.battlefield.filter(x => x.asLand).length, iid: g.hand.find(i => i.card.a.isLand && !/return a land you control|search your library|sacrifice/i.test(i.card.oracle_text || '')).iid }; });
   await p.evaluate(iid => document.querySelector('#tab-duel .vs-hand .vs-card[data-iid="' + iid + '"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 })), before.iid);
   await p.waitForTimeout(500);
-  check('1v1: a land you can play offers "Play land" in the viewer', await p.isVisible('#lightbox.show') && (await p.$$eval('.lb-act', xs => xs.map(x => x.textContent))).includes('▶ Play land'), (await p.$$eval('.lb-act', xs => xs.map(x => x.textContent))).join(' | '));
+  check('1v1: a land you can play offers "Play land" in the viewer', await p.isVisible('#lightbox.show') && (await p.$$eval('.lb-act', xs => xs.map(x => x.textContent))).some(t => t.trim() === 'Play land'), (await p.$$eval('.lb-act', xs => xs.map(x => x.textContent))).join(' | '));
   await p.click('.lb-act:has-text("Play land")'); await p.waitForTimeout(1500);
   const after = await p.evaluate(() => { const gm = window.__isfVersus.duel.game, g = gm.games[gm.human]; return g.battlefield.filter(x => x.asLand).length; });
   check('...and Play land plays it, with the viewer closed', after === before.lands + 1 && !(await p.isVisible('#lightbox.show')), `${before.lands} -> ${after}`);

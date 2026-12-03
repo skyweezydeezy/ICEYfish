@@ -61,7 +61,7 @@ const deckText = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.t
   await myMain();
   await p.waitForFunction(() => { const g = window.__isfVersus.duel.game; return g.clock && g.clock.run; }, null, { timeout: 10000, polling: 100 });
   let g = await G(), ce = await clockEl();
-  check('my main phase: a compact clock shows in the top bar, counting down from 1:30 (my first turn)', !ce.hidden && /^⏱ [01]:\d\d$/.test(ce.text) && g.clock.limit === 90 && g.clock.owner === 0 && g.clock.run, ce.text + ' ' + JSON.stringify(g.clock));
+  check('my main phase: a compact clock shows in the top bar, counting down from 1:30 (my first turn)', !ce.hidden && /^\s*[01]:\d\d$/.test(ce.text) && g.clock.limit === 90 && g.clock.owner === 0 && g.clock.run, ce.text + ' ' + JSON.stringify(g.clock));
   const l0 = (await G()).clock.left; await p.waitForTimeout(1500);
   check('...and it counts: more than a second less after 1.5 s', l0 - (await G()).clock.left > 1000, String(l0 - (await G()).clock.left));
   check('...in the top bar, next to the speed setting', await p.evaluate(() => !!document.querySelector('#tab-duel .vs-top > .vs-clock')));
