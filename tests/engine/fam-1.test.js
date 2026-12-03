@@ -129,7 +129,7 @@ T('Meathook Massacre II', () => {
   const { g, os } = scene('seat', 28); D.seat(g); put(g, 'Swamp'); put(g, 'Swamp'); put(g, 'Memnite'); put(g, 'Ornithopter'); put(g, 'Llanowar Elves'); os.forEach(o => put(o, 'Memnite'));
   const i = inst(g, 'Meathook Massacre II'); g.hand.push(i); const qs = [];
   D.resolveSync([g, ...os.slice(0, 1)], 0, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i.iid)), q => { qs.push(q.kind); return q.kind === 'x' ? 2 : undefined; });
-  check('Meathook Massacre II [seat, X = 2]: you sacrificed two creatures (one left), each foe two of three (the 4/4 stays)', cnt(g, /Memnite|Ornithopter|Llanowar/) === 1 && os.every(o => cnt(o, /Serra|Llanowar|Memnite/) === 1 && has(o, 'Serra Angel')), nm(g) + ' | ' + os.map(nm).join(' / '));
+  check('Meathook Massacre II [seat, X = 2]: you sacrificed two creatures (one left, plus their two cheap ones that came back under your control: the second line, R4-01), each foe two of three (the 4/4 stays)', cnt(g, /Memnite|Ornithopter|Llanowar/) === 3 && os.every(o => cnt(o, /Serra|Llanowar|Memnite/) === 1 && has(o, 'Serra Angel')), nm(g) + ' | ' + os.map(nm).join(' / '));
 });
 // many targets: Terastodon (a person destroys three of their own surplus lands), Yao Guai (X = 3 destroys Sol Ring (1) + Arena (4)? only 3 total: Sol Ring + nothing else fits)
 T('Terastodon', () => {
