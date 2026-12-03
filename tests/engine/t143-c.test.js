@@ -141,19 +141,19 @@ T('oath flicker: the permanent is chosen when the trigger goes on the stack; if 
   seated(b, respond(b, a, chupa), () => { G.castPhase(a); });
   check('Oath of Teferi is on the table', a.battlefield.some(x => x.card.name === 'Oath of Teferi'));
   check('the response happened', !!chupa.gone);
-  check('nothing was set to return at the end step (the second Mulldrifter was not chosen instead)', !(a.flickering || []).length && !(a.exile || []).length, 'flickering ' + (a.flickering || []).length);
+  check('nothing was set to return at the end step (the second Mulldrifter was not chosen instead)', !(a.endFlicker || []).length && !(a.exile || []).length, 'flickering ' + (a.flickering || []).length);
 });
 T('oath flicker with abilityTargets off: the old behaviour (the second Mulldrifter is picked at resolution)', () => {
   const { a, b, chupa } = oathScene(false);
   seated(b, respond(b, a, chupa), () => { G.castPhase(a); });
-  check('the response happened and the other creature is set to return at the end step', !!chupa.gone && (a.flickering || []).length === 1, (a.flickering || []).length);
+  check('the response happened and the other creature is set to return at the end step', !!chupa.gone && (a.endFlicker || []).length === 1, (a.endFlicker || []).length);
 });
 T('oath flicker: a seated person is asked once, before the stack question, and the pick returns at the end step', () => {
   const [a, b] = match2(); on(a); on(b); lands(b, 4, 'Plains'); lands(b, 1, 'Island'); b.hand.push(inst(b, 'Oath of Teferi'));
   const chupa = putOn(b, 'Mulldrifter'), order = []; b.hand = [inst(b, 'Oath of Teferi')];
   seated(b, (d, q) => { order.push(d.kind === 'target' ? 'target:' + d.what : d.kind + (d.step ? ':' + d.step : '')); if (d.kind === 'target' && d.what === 'oath') return d.options.find(o => o.card && o.card.name === 'Mulldrifter') || undefined; return undefined; }, () => { G.castPhase(b); });
   check('asked once and before the stack question', order.filter(x => x === 'target:oath').length === 1 && (order.indexOf('priority:stack') < 0 || order.indexOf('target:oath') < order.indexOf('priority:stack')), order.join(','));
-  check('Mulldrifter was exiled to return at the end step', !b.battlefield.includes(chupa) && (b.flickering || []).some(i => i.card.name === 'Mulldrifter'), (b.flickering || []).length);
+  check('Mulldrifter was exiled to return at the end step', !b.battlefield.includes(chupa) && (b.endFlicker || []).some(i => i.card.name === 'Mulldrifter'), (b.endFlicker || []).length);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

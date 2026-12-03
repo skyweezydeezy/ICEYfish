@@ -489,6 +489,27 @@
    "stage1": 20000,
    "stage2": 400
   },
+  "humble-reflections.txt": {
+   "opp": "second-draw.txt",
+   "seed": 17723,
+   "first": 0,
+   "turn": 6,
+   "round": 6,
+   "interaction": {
+    "blocks": 2,
+    "counters": 1,
+    "removal": 1,
+    "total": 4
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 20,
+    "oneIn": 1000
+   },
+   "v": 323,
+   "stage1": 20000,
+   "stage2": 400
+  },
   "ice-age-engine.txt": {
    "opp": "second-draw.txt",
    "seed": 2321,
@@ -759,6 +780,27 @@
     "oneIn": 20000
    },
    "v": 308,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "plot-twist.txt": {
+   "opp": "second-draw.txt",
+   "seed": 2514,
+   "first": 1,
+   "turn": 6,
+   "round": 6,
+   "interaction": {
+    "blocks": 2,
+    "counters": 0,
+    "removal": 1,
+    "total": 3
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 175,
+    "oneIn": 114
+   },
+   "v": 323,
    "stage1": 20000,
    "stage2": 400
   },
