@@ -1517,6 +1517,8 @@
         if (/^whenever you cast a faerie or wizard permanent spell, copy it\.?$/i.test(line)) { a.statics.copyTribePerm = 'faerie|wizard'; rec.status = 'ok'; continue; }          // Archmage of Echoes (castCard)
       }
       // ---- rules batch 65: the top-5000 pool (one card each)
+      if (/^at the beginning of your end step, if a land entered the battlefield under your control this turn and you control a prime number of lands, create primo, the indivisible, a legendary 0\/0 green and blue fractal creature token, then put that many \+1\/\+1 counters on it\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'zimonePrimo' }], text: raw }); rec.status = 'ok'; continue; }          // DV1 Zimone, All-Questioning (it read as a counter on itself)
+      if (/^(?:alliance — )?whenever another creature you control enters, scry 1\. if this is the second time this ability has resolved this turn, draw a card instead\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], other: true, nontoken: false, filter: 'creature', fx: [{ type: 'scryDrawSecond' }], text: raw }); rec.status = 'ok'; continue; }          // DV1 Rumor Gatherer: scry 1; the second resolution this turn draws instead (it scried AND drew every time)
       { if (/^(?:alliance — )?whenever another creature you control enters, choose one that hasn't been chosen this turn —$/i.test(line) && !/create a tapped treasure token/i.test(text)) { const mf = { type: 'unchosen', modes: [] }; a.triggers.push({ kinds: ['permEtb'], other: true, nontoken: false, filter: 'creature', fx: [mf], text: raw }); a._ncModal = mf; rec.status = 'ok'; continue; }          // Galadriel, Light of Valinor
         if (/^whenever a pirate you control attacks, choose one that hasn't been chosen this turn —$/i.test(line)) { const mf = { type: 'unchosen', modes: [] }; a.triggers.push({ kinds: ['attackAny'], filter: 'pirate', fx: [mf], text: raw }); a._ncModal = mf; rec.status = 'ok'; continue; }          // Breeches, Eager Pillager
         if (a._ncModal && /^• /.test(line)) { const body = line.slice(2); const pe = /^exile the top card of your library\. you may play it this turn\.?$/i.test(body) ? { fx: [{ type: 'impulseOwn', n: 1 }] } : parseEffects(body);
@@ -4632,6 +4634,7 @@
     a.activated.sort((x, y) => (x.late ? 1 : 0) - (y.late ? 1 : 0));          // end-of-turn abilities (scry) come after the others of the same permanent (Mazemind Tome draws first)          // Crop Rotation: the land it finds replaces the one sacrificed
     a.spellFx = a.spellFx.slice().sort((x, y) => (y.type === 'wrath') - (x.type === 'wrath'));          // "destroy all creatures... then create a Food for each creature you control": the sweep comes first
     a.kw = kwSet;
+    if (kwSet.has('evolve') && /(^|\n)evolve\b/i.test(text) && !a.triggers.some(t => t.evolve)) a.triggers.push({ kinds: ['permEtb'], other: true, nontoken: false, filter: 'creature', fx: [{ type: 'evolve' }], evolve: true, text: 'Evolve' });          // DV1: Evolve was read 'ok' and never ran
     a.extort = kwSet.has('extort') || /^extort\b/im.test(text);          // "whenever you cast a spell, you may pay {W/B}: each opponent loses 1 life and you gain that much" (paid from spare mana, see resolveExtort)
     a.defender = kwSet.has('defender');
     // Say WHY a line is not simulated. Each line ends up with one tag:
@@ -5473,7 +5476,7 @@
     let f = filter.toLowerCase().replace(/\b(nontoken|other)\b/g, '').replace(/\bcreatures?\b/g, '').trim();
     const tokenOnly = /\btokens?\b/.test(f);                                                              // "Creature tokens you control" (Teysa Karlov)
     if (tokenOnly) f = f.replace(/\btokens?\b/g, '').trim();
-    return { tokenOnly, words: f ? f.split(/\s+/).map(w => ({ s: singular(w), type: TYPE_WORD.test(w) })) : [] };
+    return { tokenOnly, words: f ? f.split(/\s+/).map(w => ({ s: singular(w), type: TYPE_WORD.test(w), col: COLOR_WORDS[w] })) : [] };          // DV1: "another green creature" means the card is green
   }
   function lowerType(card) {
     const t = card.type_line; if (!t) return '';
@@ -5486,6 +5489,7 @@
     const ws = sp.words; if (!ws.length) return true;
     const tl = tlo !== undefined ? tlo : lowerType(card); let chg = -1;
     for (let i = 0; i < ws.length; i++) {
+      if (ws[i].col) { if (ws[i].col === 'C' ? (card.colors || []).length : !(card.colors || []).includes(ws[i].col)) return false; continue; }
       if (tl.includes(ws[i].s)) continue;
       if (ws[i].type) return false;
       if (chg < 0) chg = card.a && card.a.kw && card.a.kw.has('changeling') && /\bcreature\b/.test(tl) ? 1 : 0;          // a Changeling is every creature type
@@ -7647,7 +7651,7 @@
     if (a.devotionCreature) { g._devo = true; perm.noCreature = true; }
     const c = g._bf, wasValid = c && c.arr === g.battlefield && c.len === g.battlefield.length && c.ver === (g.bfVer || 0);
     know(g, inst.card);
-    g.battlefield.push(perm); touch(g);
+    g.battlefield.push(perm); touch(g); if (perm.asLand && !g.dry) g.landEnterSeq = turnSeq(g);          // DV1: a land entered this turn (Zimone, All-Questioning)
     if (wasValid) { addToInfo(c, perm); c.len = g.battlefield.length; c.ver = g.bfVer; }       // add in place instead of rebuilding: bulk token creation stays fast
     return perm;
   }
@@ -11074,6 +11078,9 @@
         case 'attackToken': { createTokens(g, f.tok, f.n || 1, ev, source); for (const r of g.battlefield.slice(-(3 + (f.n || 1)))) if (r.token && r.card.name === f.tok.name && r.enteredTurn === g.turn && !r.attacking && !r.atkTok) { r.atkTok = true; if (f.sacEnd) r.sacEnd = true; r.tapped = true; r.sick = false; r.attacking = true; r.attackedTurn = g.turn; (g._extraAtk = g._extraAtk || []).push(r); } break; }          // Najeela: the token enters tapped and attacking
         case 'mobilize': { createTokens(g, { type: 'token', n: 1, tapped: true, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Warrior'], keywords: [], artifact: false, name: 'Warrior' }, n, ev, source);
           for (const r of g.battlefield.slice(-n)) if (r.token && /Warrior/.test(r.card.name)) { r.tapped = true; r.sick = false; r.attacking = true; r.sacEnd = true; r.attackedTurn = g.turn; (g._extraAtk = g._extraAtk || []).push(r); } break; }          // Mobilize: tapped and attacking, sacrificed at the end step
+        case 'scryDrawSecond': { const k = source ? (source.allyTurn === turnSeq(g) ? ++source.allyN : (source.allyTurn = turnSeq(g), source.allyN = 1)) : 1; if (k === 2) draw(g, 1, ev); else applyEffects(g, [{ type: 'scry', n: 1 }], source, ev, null); break; }          // DV1
+        case 'zimonePrimo': { const lands = g.battlefield.filter(q => q.asLand).length; if (g.landEnterSeq !== turnSeq(g) || ![2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31].includes(lands)) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no land entered this turn or you control ${lands} lands (not prime): no Primo`, source }); break; } const before = new Set(g.battlefield); createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 0, t: 0, colors: ['G', 'U'], subtypes: ['Fractal'], keywords: [], artifact: false, name: 'Primo, the Indivisible' }, 1, ev, source); const tk = g.battlefield.find(q => !before.has(q) && q.token); if (tk) addCounters(g, tk, '+1/+1', lands, ev, source); break; }          // DV1
+        case 'evolve': if (subject && source && g.battlefield.includes(subject) && g.battlefield.includes(source) && (powerOf(g, subject) > powerOf(g, source) || toughnessOf(g, subject) > toughnessOf(g, source))) { addCounters(g, source, '+1/+1', 1, ev, source); ev.push({ type: 'note', text: `${source.card.name}: evolve (${subject.card.name} has greater power or toughness)`, source }); } break;          // DV1
         case 'fabricateSubj': if (subject && g.battlefield.includes(subject)) applyEffects(g, [{ type: 'fabricate', n: f.n }], subject, ev, null); break;          // rules batch 55: Cayth (the entering creature fabricates)
         case 'fabricate': if (source) { const servoBetter = g.battlefield.some(q => q.card.a.triggers.some(t => t.kinds.includes('dies') && t.who !== '~')); if (servoBetter) createTokens(g, { type: 'token', n: 1, creature: true, p: 1, t: 1, colors: [], subtypes: ['Servo'], keywords: [], artifact: true, name: 'Servo' }, f.n, ev, source); else addCounters(g, source, '+1/+1', f.n, ev, source); } break;
         case 'sacSelf': if (source && g.battlefield.includes(source)) { sacPerm(g, source, ev); flushLeaves(g, ev); } break;
