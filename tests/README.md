@@ -89,7 +89,8 @@ games to make sure nothing throws. Add a new `tests/engine/<feature>.test.js` fo
 | spare-foods | Order in which spare Foods are spent |
 | policy | Policies and trial-and-error learning: holding fetch lands, comparePolicies, the Policy lab engine |
 | policy-b | Part b of policy: comparePolicies (four rows, deterministic, identical policies never differ, mirror mode, "best" only if significant) |
-| policy-c | Part c of policy: 150 full games per fetch-hold policy and 100 mirror matches raise no errors |
+| policy-c | Part c of policy: 150 full games each with fetchHold = untilNeeded and untilEnd raise no errors |
+| policy-d | Part d of policy: 150 full games with fetchHold = whenShuffleHelps and 100 mirror matches with held fetch lands raise no errors |
 | fetchlands | Fetch lands: cracking, life, graveyard, choosing the land, types, shuffle, landfall twice |
 | loyalty-program | The Atraxa planeswalker deck: multiple activations, proliferate, look-and-take, Oko, Nissa, Wrenn, Spark Double, Kaya, Teferi, Vraska, all 16 deck pairings |
 | rules-batch1 | Rules added from the set coverage reports: monarch, initiative, modular, adapt, landcycling, pump abilities, cost reduction by count, power from a count, sacrifice-search, madness, Dream Pillager. |
@@ -414,9 +415,11 @@ games to make sure nothing throws. Add a new `tests/engine/<feature>.test.js` fo
 | combo-plan | Combo plans (comboPlan, deckLines): a tutor fetches the piece that completes a line, or the next-to-last piece, counting hand, battlefield and command zone; the half already held is worth nothing more; the Policy lab's "how hard to chase the combo" (eager, only the last piece) changes the worth; offered only to decks with combo pieces |
 | compare | A/B test (compare.js): "-Card"/"+Card" edits of the list, cards not in the list reported; replacement searches by job, type and mana value, then looser; colorless commanders; diagnose plays the games and gives a win rate, with a verdict on every card row and the roles linked to winning or losing |
 | compare-b | Part b of compare (split to keep files short): cutting nearly all the basic lands comes out "worse" in the A/B test, and the head-to-head agrees |
-| tune-pool-failure | worker.js's Tune pool with sub-workers that error, die or go silent: the search still finishes with the single search's exact result (T-064) |
-| tune-pool-failure-b | Part b of tune-pool-failure: every sub-worker errors, the search finishes in the calling thread (shared harness: tests/lib/pool-failure.js) |
-| tune-pool-failure-c | Part c of tune-pool-failure: a silent sub-worker and one that beats once then goes quiet (watchdog) |
+| tune-pool-failure | worker.js's Tune pool, healthy: the pool's result equals the single search exactly (T-064; parts b-e below, shared harness tests/lib/pool-failure.js) |
+| tune-pool-failure-b | Part b of tune-pool-failure: every sub-worker errors, the search finishes in the calling thread |
+| tune-pool-failure-c | Part c of tune-pool-failure: a sub-worker that never answers (watchdog) |
+| tune-pool-failure-d | Part d of tune-pool-failure: one sub-worker errors on its first part |
+| tune-pool-failure-e | Part e of tune-pool-failure: one sub-worker beats once, then goes quiet (watchdog) |
 | parworker-failure (UI) | ParWorker finishes goldfish, match and pod runs with workers that error or go silent, with the single run's exact result (T-064) |
 | compare-parallel | diagnose and the A/B test played as jobs by several workers equal the single run exactly (T-064) |
 | tune-parallel | The Tune and next-bracket searches played as jobs by several workers equal the single search exactly (T-064) |

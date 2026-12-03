@@ -13,7 +13,7 @@ const sets = {};
     if (!sets[t.set]) { try { sets[t.set] = JSON.parse(fs.readFileSync(path.join(DATA, 'sets', t.set + '.json'), 'utf8')); } catch (e) { sets[t.set] = { cards: [] }; } }
     const c = sets[t.set].cards.find(x => x.name === t.name && x.oracle_text != null); if (c) pool2.push(c);
   }
-  const fr = ld('frodo'), t1 = Date.now();
+  const fr = ld('zul-ashur')  /* a lighter deck than Frodo: the check is about the pool, not the deck */, t1 = Date.now();
   // a Spellbook piece that is legal in Commander is offered (poolSize counts what the search may add)
   { const ring = pool2.find(c => c.name === 'Sol Ring'), mk = lg => Object.assign({}, ring, { name: 'Test Ring ' + lg, legal_commander: lg });
     const run = extra => T.tune(G, P, { cards: fr.cards, tokens: fr.tokens, pool: [], extra }, O, { kind: 'kill', bracket: 3 }, { n: 40, rounds: 1, seed: 3, wide: true, finalN: 40, fullTurns: 10 }).poolSize;

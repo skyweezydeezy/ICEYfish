@@ -1,4 +1,4 @@
-// Policies, part c (split from policy.test.js): whole games and matches with each fetch-hold policy raise no errors.
+// Policies, part c of 4 (split from policy.test.js): 150 full games with fetchHold = untilNeeded and untilEnd raise no errors.
 const fs = require('fs'), path = require('path');
 const G = require('../../goldfish/static/sim.js');
 const load = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', f), 'utf8'));
@@ -9,7 +9,5 @@ const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: tr
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
 // ---- whole games with each policy
-for (const pc of ['untilNeeded', 'untilEnd', 'whenShuffleHelps']) { let thr = 0; for (let i = 0; i < 150; i++) { try { G.simulate(deck, Object.assign({}, O, { policy: { fetchHold: pc } }), 600 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } } check(`150 full games with fetchHold = ${pc}: no errors`, thr === 0, thr); }
-let thr2 = 0; for (let i = 0; i < 100; i++) { try { G.playMatch(deck, deck, Object.assign({}, O, { policy: { fetchHold: 'untilNeeded' } }), 900 + i, i % 2 === 0); } catch (e) { thr2++; } }
-check('100 mirror matches with held fetch lands: no errors', thr2 === 0, thr2);
+for (const pc of ['untilNeeded', 'untilEnd']) { let thr = 0; for (let i = 0; i < 150; i++) { try { G.simulate(deck, Object.assign({}, O, { policy: { fetchHold: pc } }), 600 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } } check(`150 full games with fetchHold = ${pc}: no errors`, thr === 0, thr); }
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
