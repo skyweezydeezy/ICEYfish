@@ -182,6 +182,35 @@ T('every default: a seated person == the autopilot, linked match and pod', () =>
   check('every default: no divergence (' + turns + ' turns, ' + qn + ' questions)', bad === 0, 'bad ' + bad);
 });
 
-console.log(`\n${pass} passed, ${fail} failed`);
-if (process.env.MATRIX) console.log(JSON.stringify(matrix, null, 1));
-process.exit(fail ? 1 : 0);
+// ============ Remote (Play a friend): the RESPOND / priority question with the Adventure option reaches the right seat's device, both devices end the same ============
+async function remote(build, run, answer, pids) {
+  pids = pids || [0, 1]; const devs = [0, 1].map(() => build()); devs.forEach(d => d.gs.forEach(g => { if (pids.includes(g.pid)) D.seat(g); }));
+  const wire = { 0: [], 1: [] }, waiting = { 0: null, 1: null }, log = [], out = { desync: null, hang: false };
+  const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
+  const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
+  const one = k => D.resolveSeats(devs[k].gs, pids, gs => run(gs), async q => {
+    if (k === 0) log.push(q.seat + ':' + q.kind);
+    if (q.seat === k) { const pick = answer(q); give(q.seat, { sig: q.sig, pick }); return pick; }
+    const a = await take(q.seat); if (a.sig !== q.sig) { out.desync = out.desync || q.kind; return 'auto'; } return a.pick;
+  });
+  let tm; const timer = new Promise(r => { tm = setTimeout(() => { out.hang = true; r('hang'); }, 4000); });
+  await Promise.race([Promise.all([one(0), one(1)]), timer]); clearTimeout(tm);
+  return Object.assign(out, { log, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
+}
+const remoteDone = (async () => {
+  for (const [card, half] of [['Bonecrusher Giant', 'Stomp'], ['Brazen Borrower', 'Petty Theft']]) {
+    try {
+      let seenOpt = null, asked = null;
+      const build = () => { const a = G.newGame(deck, O, 61), b = G.newGame(deck, O, 62); clear(a); clear(b); G.linkMatch(a, b); lands(a, 2); lands(b, 1); a.activeTurn = false; b.activeTurn = true; const c = hand(a, card); a.opts = Object.assign({}, a.opts, { priority: true, autoPass: 'never' }); put(b, 'Serra Angel'); return { gs: [a, b] }; };
+      const answer = q => { if (q.kind === 'priority') { asked = q.seat; const lab = o => (o && (o.name || o.label || (o.card && o.card.name))) || ''; const opts = q.options || []; if (!seenOpt) seenOpt = opts.map(lab); const o = opts.find(x => new RegExp('Cast ' + half).test(lab(x))); return o ? (o.k !== undefined ? o.k : o) : 'auto'; } return 'auto'; };
+      const r = await remote(build, gs => { G.priorityRound(gs[0], 'end', []); }, answer);
+      const g0 = r.devs[0].gs[0], g1 = r.devs[1].gs[0], waits = g => g.hand.some(i => i.card.name.split(' // ')[0] === card && i.temp != null && i.permFrom === 'exile');
+      check(`${card} Remote: the priority question goes to seat 0's device with "Cast ${half} (adventure)"; both devices identical, no desync or hang`, r.same && !r.desync && !r.hang && asked === 0 && !!seenOpt && seenOpt.some(l => new RegExp('Cast ' + half + ' \\(adventure\\)').test(l)), r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : '') + ' opts ' + seenOpt);
+      check(`${card} Remote: ${half} was cast and the card waits on an adventure, on both devices`, waits(g0) && waits(g1), `d0 ${waits(g0)} d1 ${waits(g1)}`);
+      mark(card, 'remote', r.same && waits(g0) && waits(g1) ? 'ok' : 'FAIL');
+    } catch (e) { check(card + ' remote (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
+  }
+  console.log(`\n${pass} passed, ${fail} failed`);
+  if (process.env.MATRIX) console.log(JSON.stringify(matrix, null, 1));
+  process.exit(fail ? 1 : 0);
+})();
