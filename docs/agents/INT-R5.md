@@ -21,7 +21,7 @@ Wave A from MAIN 8, 11:48Z; restarted 12:16-12:18Z with new ids (the first nine 
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
 | R5-01 | session_01K5kL4VstQrtpQpNFskTSCA | claude/r5-01-perms | Permissions list (shared cast code); parent of R5-02 | active |
-| R5-03 | session_01K5kL4WXbYczFePXjdZzd6D | claude/r5-03-cycle | cycle/discard events | active |
+| R5-03 | session_01K5kL4WXbYczFePXjdZzd6D | claude/r5-03-cycle | cycle/discard events | reported 12:23Z, merged; matrix gaps sent back (seated sheet, Remote) |
 | R5-04a | session_01K5kL4VzLMwa34RvrQ73thp | claude/r5-04a-podcombat | Pod combat engine+autopilot; MOVES the fingerprint; parent of R5-04b | active |
 | R5-05 | session_01K5kL4XB91jFjHag5pgehLJ | claude/r5-05-stack | stack leftovers | active |
 | R5-06 | session_01K5kL4Yc1m3ZxjfDzn3p7D8 | claude/r5-06-prevent | prevent/replace non-combat damage (merge after 04a) | active |
@@ -37,9 +37,13 @@ Probe check of the round-4 recommendation card lists (Serra Paragon ... Gorion, 
 |---|---|---|---|
 | claude/blissful-clarke-dyp415 (MAIN's CLAUDE.md bundle item) | 3607b07d, then 5e124a05 | n/a | CLAUDE.md only (MAIN 8 id, compile session on Opus; automated MAIN hand-over rule) |
 
+| claude/r5-03-cycle | c483ee7c | r5-03 54/54 | clean; README row added; fingerprint unchanged (as reported). Crystalline Resonance not built (next round) |
+
 ## Test status
 Base (8c0bc26f + bundle item): fastest-duel 1 file pass, every-default-sweep bad 0, fingerprint a9087874bd3ac628b3da104e96ca17f0 (= expected).
 Step 0, all-cards probe re-run on live (a37ea769): 7,377 cards, 15,330 lines; problem cards 2,511 -> 2,324 (31.5%); cards fully EXECUTED 676 -> 728; SILENT cards 312 -> 254, IGNORED 680 -> 527, PARTIAL 320 -> 283; 0 hangs, 0 crashes. 6,327 csv rows.
+
+Batch 1 (+R5-03), 12:25Z: r5-03 pass, fastest-duel 10/10, sweep bad 0, fingerprint a9087874 (unchanged).
 
 ## Open failures
 None.
