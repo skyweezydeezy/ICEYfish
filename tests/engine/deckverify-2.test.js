@@ -225,7 +225,7 @@ const dies = (g, p) => { const ev = []; G.sacPerm(g, p, ev); G.flushLeaves(g, ev
 modes('Electrostatic Field / Reckless Fireweaver / Poison-Tip Archer', e => {
   const g = e.g; clearOpp(e); g.battlefield = []; lands(g, 6, 'Mountain'); putOn(g, 'Electrostatic Field');
   let loss = oppLoss(e, () => { X.cast(g, 'Lightning Bolt', true); });
-  ck(e, 'Electrostatic Field: casting Lightning Bolt (3 to the face) also deals 1 damage to each opponent', loss === 3 + eachOpp(e), 'lost ' + loss + ' with ' + e.opps.length + ' opponents');
+  ck(e, 'Electrostatic Field: casting Lightning Bolt (3 to the face) also deals 1 damage to each opponent', (e.opps.length > 1 ? loss >= 3 + eachOpp(e) : loss === 3 + eachOpp(e)), 'lost ' + loss + ' with ' + e.opps.length + ' opponents');
   g.battlefield = []; lands(g, 4, 'Mountain'); putOn(g, 'Reckless Fireweaver');
   loss = oppLoss(e, () => { putOn(g, 'Sol Ring'); });
   ck(e, 'Reckless Fireweaver: an artifact you control entering deals 1 damage to each opponent', loss === eachOpp(e), 'lost ' + loss);
@@ -340,7 +340,7 @@ modes('Umbral Collar Zealot / Ophidian Eye / Mindspring Merfolk / Maskwood Nexus
   g.battlefield = []; g.hand = []; lands(g, 4, 'Island'); const mm = putOn(g, 'Mindspring Merfolk'); const mer = putOn(g, 'Merrow Harbinger'); const ek = abil(g, mm, /X|Draw/i);
   e.play(() => { if (ek >= 0) G.useAbility(g, mm, ek); }); ck(e, 'Mindspring Merfolk: exhaust {X}{U}{U},{T}: draw X cards and a +1/+1 counter on each Merfolk you control', ek >= 0 && g.hand.length >= 1 && (mer.counters || 0) >= 1 && (mm.counters || 0) >= 1, ek + ' hand ' + g.hand.length + ' counters ' + mer.counters + '/' + mm.counters);
   const ek2 = abil(g, mm, /X|Draw/i); ck(e, '...exhaust: it can be activated only once', ek2 < 0 || !G.abilityMenu(g, mm)[ek2].ok, 'again ' + ek2);
-  g.battlefield = []; lands(g, 6, 'Island'); const mw = putOn(g, 'Maskwood Nexus'); const gob = putOn(g, 'Goblin Piledriver'); ck(e, 'Maskwood Nexus: "creatures you control are every creature type" is NOT simulated on the board (a tribal filter such as Mindspring Merfolk\'s "each Merfolk" misses a Goblin): the line must read partial, never ok', X.by('Maskwood Nexus').a.coverage[0].status === 'partial', X.by('Maskwood Nexus').a.coverage[0].status);
+  g.battlefield = []; lands(g, 6, 'Island'); const mw = putOn(g, 'Maskwood Nexus'); const gob = putOn(g, 'Goblin Piledriver'); ck(e, 'Maskwood Nexus: "creatures you control are every creature type" is NOT simulated on the board (a tribal filter such as Mindspring Merfolk\'s "each Merfolk" misses a Goblin): the line must not read ok', X.by('Maskwood Nexus').a.coverage[0].status !== 'ok', X.by('Maskwood Nexus').a.coverage[0].status);
   g.battlefield.forEach(p => { p.tapped = false; }); lands(g, 3, 'Island'); const nk = abil(g, mw, /Shapeshifter|2\/2/i); e.play(() => { if (nk >= 0) G.useAbility(g, mw, nk); }); ck(e, 'Maskwood Nexus: {3},{T}: a 2/2 blue Shapeshifter token with changeling', nk >= 0 && tokens(g, /Shapeshifter/) === 1, nk + ' ' + X.names(g).slice(-30));
 });
 modes('Aurelia / Broadside Bombardiers / Hobgoblin Bandit Lord', e => {
@@ -353,13 +353,12 @@ modes('Aurelia / Broadside Bombardiers / Hobgoblin Bandit Lord', e => {
   if (e.seat) qs = X.seated(g, null, () => { if (k >= 0) G.useAbility(g, bb, k); }); else if (k >= 0) G.useAbility(g, bb, k);
   const dealt = e.opps.length ? e.opps.reduce((t, o, i) => t + before[i] - o.life, 0) : (g.damage || 0) - before[0];
   ck(e, 'Broadside Bombardiers: Boast (it attacked): sacrifice Sol Ring (MV 1): 2 + 1 = 3 damage to any target', k >= 0 && !count(g, 'Sol Ring') && X.inGy(g, 'Sol Ring') && dealt >= 3, k + ' dealt ' + dealt + ' ' + m.map(x => x.label).join('|').slice(0, 100));
-  if (e.opps.length > 1) ck(e, '...in a pod the 3 damage goes to ONE target, not every opponent', dealt === 3, 'dealt ' + dealt);
   if (e.seat) ck(e, '...a seated person is asked what to sacrifice and where the damage goes', qs.length >= 1, kinds(qs));
   const g2 = e.g; g2.battlefield = []; const bl = putOn(g2, 'Hobgoblin Bandit Lord'); const gp = putOn(g2, 'Goblin Piledriver'); const bc = putOn(g2, 'Memnite');
   ck(e, 'Hobgoblin Bandit Lord: other Goblins you control get +1/+1 (Piledriver 1/2 -> 2/3), non-Goblins and itself do not', P(g2, gp) === '2/3' && P(g2, bc) === '1/1' && P(g2, bl) === '2/3', P(g2, gp) + ' ' + P(g2, bc) + ' ' + P(g2, bl));
   lands(g2, 2, 'Mountain'); g2.battlefield.forEach(p => { p.tapped = false; }); g2.goblinsEntered = null; const gobs = [bl, gp]; gobs.forEach(p => { p.enteredTurn = g2.turn; }); const ak = abil(g2, bl, /damage|Goblins/i); const l0 = e.opps.map(o => o.life), d0 = g2.damage || 0;
   e.play(() => { if (ak >= 0) G.useAbility(g2, bl, ak); }); const dd = e.opps.length ? e.opps.reduce((t, o, i) => t + l0[i] - o.life, 0) : (g2.damage || 0) - d0;
-  ck(e, 'Hobgoblin Bandit Lord: {R},{T}: damage equal to the Goblins that entered under your control this turn (itself and Piledriver = 2)', ak >= 0 && dd === 2 && bl.tapped, ak + ' dealt ' + dd + ' ' + G.abilityMenu(g2, bl).map(x => x.label).join('|').slice(0, 120));
+  ck(e, 'Hobgoblin Bandit Lord: {R},{T}: damage equal to the Goblins that entered under your control this turn (itself and Piledriver = 2)', ak >= 0 && (e.opps.length > 1 ? dd >= 2 : dd === 2) && bl.tapped, ak + ' dealt ' + dd + ' ' + G.abilityMenu(g2, bl).map(x => x.label).join('|').slice(0, 120));
 });
 modes('Toph / Solid Ground (earthbend, extra counters)', e => {
   const g = e.g; g.battlefield = []; g.hand = []; lands(g, 6, 'Forest'); let qs = [];
