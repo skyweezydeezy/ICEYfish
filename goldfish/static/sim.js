@@ -14495,7 +14495,7 @@
       }
       if (tableHas(g, 'statics.sixthDoc') && isHistoric(inst.card)) for (const q of g.battlefield) if (q.card.a.statics.sixthDoc && q.sixthTurn !== turnSeq(g) && !q.phased) { q.sixthTurn = turnSeq(g); copies++; inst._copiesNL = (inst._copiesNL || 0) + 1; ev.push({ type: 'note', text: `${q.card.name} (Time Lord's Prerogative): ${inst.card.name} is historic, a copy is made`, source: q }); }          // The Sixth Doctor: once each turn
       if (a.cost.x && a.isInstantSorcery && bfInfo(g).xCopy && a.spellFx.length) { copies += bfInfo(g).xCopy; ev.push({ type: 'note', text: `Unbound Flourishing: ${inst.card.name} is copied` }); }
-      if (a.castCopy) { copies += a.castCopy; ev.push({ type: 'note', text: `${inst.card.name}: when you cast it, a copy of it`, source: null }); }          // FAM-4: Brass Knuckles
+      if (a.castCopy) olRun(g, { card: inst.card }, ((a.coverage || []).find(r => /^when you cast (?:~|this spell), copy it/i.test(r.text)) || {}).text, ev, () => { copies += a.castCopy; ev.push({ type: 'note', text: `${inst.card.name}: when you cast it, a copy of it`, source: null }); });          // FAM-4: Brass Knuckles
       if (a.replicate && inst.reps > 0) { copies += inst.reps; ev.push({ type: 'note', text: `Replicate: ${inst.reps} cop${inst.reps === 1 ? 'y' : 'ies'} of ${inst.card.name}`, source: null }); inst.reps = 0; }          // FAM-4
       if (copies) inst._copies = (inst._copies || 0) + copies;
     }
