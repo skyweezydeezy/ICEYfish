@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 317,
+      "lines": [
+        "New built-in deck: Cheap Thrills (Kinnan, Bonder Prodigy), checked at Bracket 4. Mystic Snake and Spellstutter Sprite now really counter spells, and Torpor Orb stops them.",
+        "Fairer autopilot: it no longer takes needless pain-land damage, 'entered this turn' abilities only count this turn's creatures, 'target opponent' never picks a player with hexproof, and a seat that takes every default plays exactly the autopilot's game."
+      ]
+    },
+    {
       "v": 316,
       "lines": [
         "Card interactions, part two: board wipes with exceptions, sacrifice effects, graveyard cards (Phoenixes, Karador, Muldrotha), proliferate and keyword counters, copy and steal effects, goad, populate and the monarch now play by their exact text.",
