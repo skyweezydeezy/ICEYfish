@@ -148,4 +148,4 @@ Not in parallel: 1 alone in combat0. 2 and 3 both touch tryCounter: 3 in wave B 
 - claude/merge-r6 @ 708727df: live v327 (b880d66a) + all ten round-6 branches (R6-01..R6-10, wave B R6-04 and R6-06 included) + README rows + this note. GitHub run 47186862623 on 708727df: engine + shards 1-4 success, plan success; windows (run 47186862865) success. The commit after it adds only this section.
 - Local on the same code: 27 + 47 engine files across batches 7-8 pass, ui r6-04 / r5-02 / teach-364 pass, every-default-sweep bad 0, fingerprint 189021f8891fd5a8821dee61ae3c9662 (vs v327: pod 0/2/4/6, match 3/4/6/7, log 4 only = round-6 union).
 - fastest.json not touched by anyone this round (fastest-duel 10/10 on every batch).
-- All eleven work sessions archived (R6-10 low; the rest Sonnet medium). Delivered to MAIN 8 with the final report; no PR, no merge into the default branch.
+- All ten work sessions archived (R6-10 Sonnet low; the other nine Sonnet medium). Delivered to MAIN 8 with the final report; no PR, no merge into the default branch.
