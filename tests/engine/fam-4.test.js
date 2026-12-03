@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Reverberate', "Narset's Reversal", 'Flare of Duplication', 'Reiterate', 'Skull Storm', 'Fury Storm', 'Sol Ring', 'Llanowar Elves', 'Serra Angel', 'Disrupt Decorum', 'Taunt from the Rampart', 'Coronation of Chaos', 'Blatant Thievery', 'Subjugate the Hobbits', 'Wrong Turn', 'New Blood', 'Sower of Temptation', 'Akroan Horse', 'Vengeful Ancestor', 'Wayfaring Temple', 'Crown of Gondor', 'Faramir, Steward of Gondor', 'Jared Carthalion, True Heir', 'Spellstutter Sprite', 'Hope-Ender Coatl', 'Mind Stone', 'Orthion, Hero of Lavabrink', 'The Jolly Balloon Man', 'Feldon of the Third Path', 'Rhys the Redeemed', 'Worldwalker Helm', 'Urza, Prince of Kroog', 'The Fire Crystal', 'Full Flowering', 'Llanowar Elves'];
+const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Lightning Bolt', 'Reverberate', "Narset's Reversal", 'Flare of Duplication', 'Reiterate', 'Skull Storm', 'Fury Storm', 'Sol Ring', 'Llanowar Elves', 'Serra Angel', 'Disrupt Decorum', 'Taunt from the Rampart', 'Coronation of Chaos', 'Blatant Thievery', 'Subjugate the Hobbits', 'Wrong Turn', 'New Blood', 'Sower of Temptation', 'Akroan Horse', 'Vengeful Ancestor', 'Wayfaring Temple', "Tawnos, Urza's Apprentice", 'Abstruse Archaic', 'Solemn Simulacrum', 'Wurmcoil Engine', 'Hatchery Sliver', 'Crown of Gondor', 'Faramir, Steward of Gondor', 'Jared Carthalion, True Heir', 'Spellstutter Sprite', 'Hope-Ender Coatl', 'Mind Stone', 'Orthion, Hero of Lavabrink', 'The Jolly Balloon Man', 'Feldon of the Third Path', 'Rhys the Redeemed', 'Worldwalker Helm', 'Urza, Prince of Kroog', 'The Fire Crystal', 'Full Flowering', 'Llanowar Elves'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -191,6 +191,35 @@ T('monarch: Crown of Gondor (no monarch), Faramir (mana value 4+), Jared Carthal
     check(`Jared Carthalion (${nOpp === 1 ? 'duel' : 'pod'}): an opponent becomes the monarch, you stop being it`, !t.a.monarch && t.foes.filter(f => f.monarch).length === 1); }
   { const t = table(1, [], []); const j = hand(t.a, 'Jared Carthalion, True Heir'); cast(t, j, false); G.applyEffects(t.a, [{ type: 'monarch' }], null, [], null);
     check('Jared: you can\'t become the monarch again this turn', !t.a.monarch); }
+});
+
+// ---- replicate ----
+T('replicate: paid N times = N copies; a person chooses N; defaults = autopilot', () => {
+  const slivers = g => g.battlefield.filter(q => q.card.name === 'Hatchery Sliver');
+  { const g = bare(); lands(g, 8, 'Forest'); const sl = inst(g, 'Hatchery Sliver'); g.hand.push(sl); G.castCard(g, sl);
+    check('Practice: with eight Forests the autopilot pays replicate three times: the Sliver and three token copies', slivers(g).length === 4 && slivers(g).filter(q => q.token).length === 3 && g.battlefield.filter(q => q.asLand && !q.tapped).length === 0, slivers(g).length + ' slivers'); }
+  { const g = bare(); lands(g, 2, 'Forest'); const sl = inst(g, 'Hatchery Sliver'); g.hand.push(sl); G.castCard(g, sl);
+    check('with only the base cost it is cast once, no copies', slivers(g).length === 1); }
+  const mk = () => { const t = table(1, [], []); return { t, i: hand(t.a, 'Hatchery Sliver') }; };
+  { const A = mk(); cast(A.t, A.i, false); const nA = A.t.a.battlefield.filter(q => q.card.name === 'Hatchery Sliver').length;
+    check('Duel auto: two {G} of mana floating = one replicate: two Slivers', nA === 2, nA + ' slivers');
+    const B = mk(); const qs = cast(B.t, B.i, true); const rq = qs.find(q => q.kind === 'x');
+    check('Duel seated: asked how many times, options 0..1 (all the mana allows), and the default plays the autopilot\'s game', !!rq && /replicate/i.test(rq.title || '') && B.t.a.battlefield.filter(q => q.card.name === 'Hatchery Sliver').length === nA, rq && rq.title);
+    const C = mk(); cast(C.t, C.i, true, q => q.kind === 'x' ? 0 : 'auto');
+    check('...answering 0 gives a single Sliver (the mana is not spent on replicate)', C.t.a.battlefield.filter(q => q.card.name === 'Hatchery Sliver').length === 1); }
+});
+
+// ---- copy an activated or triggered ability: Tawnos (artifact source), Abstruse Archaic (colorless source) ----
+T('Tawnos / Abstruse Archaic: copy a triggered ability only from a legal source', () => {
+  const die = (copier, srcName) => { const g = bare(); lands(g, 6, 'Island'); lands(g, 4, 'Mountain'); const c = putOn(g, copier); const sp = putOn(g, srcName === 'Fake Angel' ? 'Serra Angel' : srcName); if (srcName === 'Fake Angel') sp.card = Object.assign({}, sp.card, { a: Object.assign({}, sp.card.a, { triggers: by('Wurmcoil Engine').a.triggers }) }); const ev = []; G.leavePerm(g, sp, ev, 'graveyard'); G.flushLeaves(g, ev); return { g, c, notes: notes(ev), toks: g.battlefield.filter(q => q.token).length }; };
+  const A = die("Tawnos, Urza's Apprentice", 'Wurmcoil Engine');
+  check('Tawnos: Wurmcoil Engine (an artifact) dies: its death trigger is copied for {U}{R}: four tokens', /copied the triggered ability of Wurmcoil Engine/.test(A.notes) && A.c.tapped && A.toks === 4, A.notes.slice(0, 160) + ' tokens ' + A.toks);
+  const C = die('Abstruse Archaic', 'Wurmcoil Engine');
+  check('Abstruse Archaic: Wurmcoil Engine is colorless: copied for {1}', /copied the triggered ability of Wurmcoil Engine/.test(C.notes) && C.toks === 4, C.notes.slice(0, 160) + ' tokens ' + C.toks);
+  const D = die('Abstruse Archaic', 'Fake Angel');
+  check('Abstruse Archaic: a white source with a worthwhile death trigger is not legal (no copy, copier untapped)', !/copied the triggered ability/.test(D.notes) && !D.c.tapped);
+  const B = die("Tawnos, Urza's Apprentice", 'Fake Angel');
+  check('Tawnos: a non-artifact source with a worthwhile death trigger is not legal (no copy, copier untapped)', !/copied the triggered ability/.test(B.notes) && !B.c.tapped);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

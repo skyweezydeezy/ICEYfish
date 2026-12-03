@@ -293,6 +293,7 @@
       else if (d.kind === 'color' && d.pain) { item.name = o === 'C' ? 'Colorless {C}' : (G.COLOR_NAME[o] || o) + ' {' + o + '}'; item.note = d.pain.cols.has(o) ? (d.pain.life ? `pay ${d.pain.dmg} life` : `${d.pain.dmg} damage to you`) : 'no damage'; if (o === d.def) item.note += ' · the autopilot\'s pick'; }          // a pain land: which mana
       else if (d.kind === 'color') { item.name = d.basic ? { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' }[o] + ' (' + (G.COLOR_NAME[o] || o) + ')' : G.COLOR_NAME[o] || o; const n = (d.counts || {})[o] || 0; item.note = `${n} card${n === 1 ? '' : 's'} left in your library and hand`; }
       else if (d.kind === 'player') { item.name = o === g ? 'You' : m && m.names ? m.names[o.pid] : 'Opponent'; item.owner = o.pid; item.note = `${o.life} life · ${o.hand.length} card${o.hand.length === 1 ? '' : 's'} in hand · ${o.battlefield.filter(p => G.isCreaturePerm(p)).length} creatures`; }
+      else if (d.kind === 'x' && d.what === 'replicate') { item.name = o ? `Pay replicate ${o === 1 ? 'once' : o + ' times'}` : 'Don\'t pay replicate'; item.note = o ? `${o} cop${o === 1 ? 'y' : 'ies'} of it` : 'just the spell'; }
       else if (d.kind === 'x' && d.what === 'squad') { item.name = o ? `Pay squad ${o === 1 ? 'once' : o + ' times'}` : 'Don\'t pay squad'; item.note = o ? `${o} token cop${o === 1 ? 'y' : 'ies'} of it as it enters` : 'just the card'; }
       else if (d.kind === 'x' && d.what === 'amount') { item.name = o === 0 ? 'None' : o + ' ' + (d.unit === 'life' ? 'life' : d.unit || ''); item.note = o === opts[opts.length - 1] ? 'the most you can' : ''; }          // T-145 CT35: "any amount / any number"
       else if (d.kind === 'x' && d.what === 'prelate') { item.name = 'Number ' + o; item.note = 'noncreature spells with mana value ' + o + ' can\'t be cast'; }
@@ -401,6 +402,11 @@
       const lv = Math.min(4, d.n || 1), ord = ['', 'first', 'second', 'third', 'fourth'][d.n] || d.n + 'th';
       q.title = `💍 The Ring tempts you (${ord} time): choose your Ring-bearer`;
       q.text = `Your Ring-bearer has: ${G.RING_TEXT.slice(0, lv).map((t, i) => (i + 1) + '. ' + t.replace(/^Your Ring-bearer /, '').replace(/^Whenever your Ring-bearer /, 'whenever it ')).join(' ')}`;
+    } else if (d.kind === 'x' && d.what === 'replicate') {                                               // FAM-4: replicate: pay the extra cost any number of times
+      const cm = String(src && src.oracle_text || '').match(/^Replicate ((?:\{[^}]+\})+)/m), cs = cm ? cm[1] : null;
+      q.title = `${sn}: pay replicate how many times?`;
+      q.text = `Replicate${cs ? ' ' + cs : ''}: when you cast it, copy it for each time you paid it. Up to ${opts[opts.length - 1]} with the mana you have.`;
+      q.spell = src; q.spellNote = 'being cast';
     } else if (d.kind === 'x' && d.what === 'squad') {                                                    // squad: pay the extra cost any number of times
       const cm = String(src && src.oracle_text || '').match(/^Squad ((?:\{[^}]+\})+)/m), cs = cm ? cm[1] : null;
       q.title = `${sn}: pay squad how many times?`;
