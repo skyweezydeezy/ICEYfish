@@ -1,5 +1,5 @@
 // CT57 (TEACH, issue #328): Humility and Panoptic Mirror, each played in every mode. Neither card is in the local set data (the app fetches it), so the test registers
-// its own records (the Oracle text as printed) before the deck is built. One check per mode: Practice | Goldfish | Duel auto | Duel seated | Pod | Remote (n/a: no question reaches another device that is not a normal seated one).
+// its own records (the Oracle text as printed) before the deck is built. One check per mode: Practice | Goldfish | Duel auto | Duel seated | Pod | Remote (two devices: Humility's board matches on both, Panoptic Mirror's imprint and upkeep questions go to the acting seat only).
 const L = require(require('path').join(__dirname, '..', '..', 'tools', 'engine', 'lib.js'));
 const proto = L.db().byName.get('Fervor');
 const HUM = 'All creatures lose all abilities and have base power and toughness 1/1.';
@@ -196,5 +196,29 @@ T('The autopilot\'s Mirror imprint respects Stony Silence like the menu does (Co
     const menu = G.abilityMenu(a, m).find(x => /^Imprint/.test(x.label)); if (mode === 'seated') X.seated(a, () => undefined, () => G.castPhase(a)); else G.castPhase(a);
     return { menuOff: menu && !menu.ok, exiled: a.exile.includes(bolt), tapped: m.tapped, panoptic: (m.panopticCards || []).length }; };
   for (const mode of ['auto', 'seated', 'pod']) for (const own of [false, true]) { const r = run(mode, own); check(mode + (own ? ' (Stony on my side)' : ' (Stony on theirs)') + ': the menu says no and the autopilot did not imprint', r.menuOff && !r.exiled && !r.tapped && r.panoptic === 0, JSON.stringify(r)); }
+});
+// ---- Remote (Play a friend): two devices of one linked match. Questions go to the acting seat (0) only; both devices end identical.
+// Humility asks nothing (n/a for a question, but the board must still match on both devices); Panoptic Mirror asks which card to imprint and whether to copy at upkeep.
+const remoteDev = (setup) => { const P = G.newPod([X.deck, X.deck], [O, O], 21, ['Alex', 'Sam'], 0, [0, 1]); P.games.forEach(g => { G.keepOpening(g, []); D.seat(g); }); D.turn.begin(P.games[0]);
+  P.games.forEach(g => { g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.floating = []; g.command = []; g.library = g.library.slice(0, 40); g.opts = Object.assign({}, g.opts, { layers: true, priority: true, abilityTargets: true }); });
+  const g = P.games[0], o = P.games[1]; lands(g, 8, 'Island'); lands(o, 4, 'Plains'); putOn(o, 'Serra Angel'); setup(g, o); return { P, g, o }; };
+const remoteRun = (setup, run, label) => { const A = remoteDev(setup), B = remoteDev(setup), sent = [], asked = [];
+  D.resolveSync(A.P.games, 0, gs => run(gs[0], A.P.games[1]), q => { asked.push(q.seat + ':' + q.kind); const p = q.def && q.def.length ? q.def[0] : 'auto'; sent.push(p); return p; });
+  D.resolveSync(B.P.games, 0, gs => run(gs[0], B.P.games[1]), () => sent.shift());
+  return { same: D.dump(A.P.games) === D.dump(B.P.games), seat0: asked.every(a => /^0:/.test(a)), asked, A, B, moved: D.dump(A.P.games) !== D.dump(remoteDev(setup).P.games) }; };
+T('Remote: Humility cast on one device reaches the other: both boards identical, creatures 1/1 without abilities, no question to the other seat', () => {
+  const r = remoteRun((g, o) => { lands(g, 4, 'Plains'); putOn(g, 'Merfolk Looter'); const h = X.inst(g, 'Humility'); g.hand.push(h); }, (g) => { const h = g.hand.find(i => i.card.name === 'Humility'); G.castCard(g, h); }, 'humility');
+  const gA = r.A.P.games[0], oA = r.A.P.games[1], an = oA.battlefield.find(p => p.card.name === 'Serra Angel'), lo = gA.battlefield.find(p => p.card.name === 'Merfolk Looter');
+  check('Humility [remote]: both devices identical and the board moved', r.same && r.moved, r.asked.join(' '));
+  check('Humility [remote]: every question (if any) went to seat 0', r.seat0, r.asked.join(' '));
+  check('Humility [remote]: the opponent\'s Serra Angel and my Looter are 1/1 with no abilities on the acting device', an && lo && pt(oA, an) === '1/1' && !G.hasKw(oA, an, 'flying') && pt(gA, lo) === '1/1', an && pt(oA, an));
+});
+T('Remote: Panoptic Mirror imprint then the upkeep copy: questions to seat 0 only, both devices identical, the card stays exiled, the copy was cast', () => {
+  const setup = (g, o) => { putOn(g, 'Panoptic Mirror'); g.hand.push(X.inst(g, 'Lightning Bolt')); };
+  const run = (g, o) => { const m = g.battlefield.find(p => p.card.name === 'Panoptic Mirror'), menu = G.abilityMenu(g, m), i = menu.findIndex(x => /^Imprint/.test(x.label)); if (i >= 0 && menu[i].ok) G.useAbility(g, m, i); m.tapped = false; g.turn++; G.beginTurn(g); };
+  const r = remoteRun(setup, run, 'mirror'); const gA = r.A.P.games[0], oA = r.A.P.games[1];
+  check('Panoptic Mirror [remote]: both devices identical and the board moved', r.same && r.moved, r.asked.join(' '));
+  check('Panoptic Mirror [remote]: every question went to seat 0 (the Mirror\'s owner)', r.asked.length > 0 && r.seat0, r.asked.join(' '));
+  check('Panoptic Mirror [remote]: the Bolt is exiled with the Mirror and the free copy hit the opponent (life 40 -> 37)', gA.exile.some(i => i.card.name === 'Lightning Bolt') && oA.life === 37, 'exile ' + gA.exile.map(i => i.card.name) + ' life ' + oA.life);
 });
 X.done();
