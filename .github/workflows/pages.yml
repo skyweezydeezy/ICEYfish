@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   # Once a day: publish the same version again with fresh Mana Pool prices (no new version number, nothing committed).
   schedule:
-    - cron: '43 10 * * *'
+    - cron: '47 10 * * *'          # moved from :43 on 2026-12-03 so GitHub registers the schedule again (it never fired after #334)
 permissions:
   contents: write          # the deploy gives each merge a new version number and commits it
   pages: write
