@@ -4,7 +4,7 @@
 //   pod (4 players' graveyards), and the remote question (the choice goes to the seat that cast the spell). One scene per rule group, each check can fail.
 const X = require('./ct51-lib.js')(['Disciple of the Sun', 'Wake the Dead', 'Entreat the Dead', 'Zombie Apocalypse', 'Triumphant Reckoning', 'Open the Vaults', 'Call to the Netherworld', 'Young Necromancer', 'Echoing Return', 'Puppeteer Clique',
   'Landscaper Colos', 'Purify the Grave', 'Thwart the Grave', 'Back in Town', 'Soul of Innistrad', 'Ironclad Slayer', 'Treasure Hunt', 'Venture Forth', 'Muse Vortex', 'Epic Experiment', 'Genesis Storm', 'Treasure Keeper', 'Goblin Dark-Dwellers',
-  'Karador, Ghost Chieftain', 'Gravecrawler', 'Bonesplitter', 'Vampire Nighthawk', 'Shivan Dragon', 'Grave Titan', 'Fairgrounds Patrol', 'Necropotence', 'Mind Stone', 'Thalia, Guardian of Thraben']);
+  'Karador, Ghost Chieftain', 'Gravecrawler', 'Bonesplitter', 'Vampire Nighthawk', 'Shivan Dragon', 'Grave Titan', 'Fairgrounds Patrol', 'Necropotence', 'Mind Stone', 'Thalia, Guardian of Thraben', 'Masked Admirers', "Jaya's Phoenix", 'Aurora Phoenix', 'Skyfire Phoenix', 'Spit Flame', 'Silversmote Ghoul', 'Chandra, Torch of Defiance', 'Llanowar Elves', 'Muldrotha, the Gravetide', 'Sol Ring']);
 const { G, D, check, T, inst, putOn, lands } = X;
 const names = (g, z) => g[z].map(i => i.card.name).sort().join(','), bfNames = g => g.battlefield.map(p => p.card.name).sort().join(',');
 const sig = g => ['hand', 'graveyard', 'exile'].map(z => z[0] + ':' + names(g, z)).join(' ') + ' bf:' + bfNames(g);
@@ -151,6 +151,34 @@ T('Karador: one creature spell a turn from the graveyard; the second attempt in 
 // the lines the autopilot never uses stay labelled partial ("yours"): they are in a person's menu only
 T('Soul of Innistrad / Fairgrounds Patrol / Scavenged-style graveyard abilities stay partial ("yours") in their reading', () => {
   for (const n of ['Soul of Innistrad', 'Fairgrounds Patrol']) check(`${n}: its graveyard ability line is partial, tagged yours`, X.by(n).a.coverage.some(r => /exile/i.test(r.text) && /graveyard/i.test(r.text) && r.status === 'partial' && r.tag === 'yours'), JSON.stringify(X.by(n).a.coverage.map(r => r.status + '/' + r.tag)));
+});
+// graveyard-zone triggers ("whenever you cast / a Dragon enters / at your end step, return ~ from your graveyard"): Masked Admirers, Jaya's / Skyfire / Aurora Phoenix, Spit Flame, Silversmote Ghoul
+const YT = [
+  { card: 'Masked Admirers', trig: g => { const i = inst(g, 'Llanowar Elves'); g.hand.push(i); G.castCard(g, i, true); }, mana: ['Forest', 'Forest', 'Forest'], dest: 'hand', cost: true, why: 'casting a creature spell, paying {G}{G}' },
+  { card: "Jaya's Phoenix", trig: g => { const i = inst(g, 'Chandra, Torch of Defiance'); g.hand.push(i); G.castCard(g, i, true); }, mana: [], dest: 'bf', why: 'casting a planeswalker spell' },
+  { card: 'Aurora Phoenix', trig: g => { const c = inst(g, 'Llanowar Elves'); c.card = Object.assign({}, c.card, { oracle_text: 'Cascade', a: Object.assign({}, c.card.a, { kw: new Set(['cascade']) }) }); g.hand.push(c); G.castCard(g, c, true); }, mana: [], dest: 'hand', why: 'casting a spell with cascade' },
+  { card: 'Skyfire Phoenix', trig: g => { const c = inst(g, 'Llanowar Elves'); c.card = Object.assign({}, c.card, { commander: true }); g.hand.push(c); G.castCard(g, c, true); }, mana: [], dest: 'bf', why: 'casting your commander' },
+  { card: 'Spit Flame', trig: g => { putOn(g, 'Shivan Dragon'); }, mana: ['Mountain'], dest: 'hand', cost: true, why: 'a Dragon entering, paying {R}' },
+  { card: 'Silversmote Ghoul', trig: g => { g.lifeGainedThisTurn = 3; G.endTurn(g); }, mana: [], dest: 'bf', why: 'your end step after gaining 3 life' },
+];
+for (const mode of ['practice', 'duelA', 'duelB', 'pod']) for (const y of YT) T(`${mode}: ${y.card} returns from the graveyard on ${y.why}`, () => {
+  const sc = MODES[mode](), g = sc.g; g.activeTurn = true; y.mana.forEach(n => lands(g, 1, n)); ['Island', 'Plains'].forEach(n => lands(g, 3, n)); const gi = inst(g, y.card); g.graveyard.push(gi); g.hand = []; y.trig(g);
+  const back = y.dest === 'hand' ? g.hand.includes(gi) : g.battlefield.some(p => p.inst === gi || p.card === gi.card);
+  check(`${mode}: ${y.card} came back to the ${y.dest === 'hand' ? 'hand' : 'battlefield'}`, back, sig(g));
+  if (y.cost) { const h = MODES[mode](), g2 = h.g; ['Island', 'Plains'].forEach(n => lands(g2, 3, n)); const gj = inst(g2, y.card); g2.graveyard.push(gj); g2.hand = []; y.trig(g2); check(`${mode}: ${y.card} stays in the graveyard when the cost cannot be paid`, g2.graveyard.includes(gj)); }
+});
+for (const y of YT.filter(y => y.cost)) T(`seated: ${y.card} asks before paying; "no" leaves it in the graveyard, the default returns it`, () => {
+  const run = no => { const g = MODES.duelA().g; g.activeTurn = true; y.mana.forEach(n => lands(g, 1, n)); ['Island', 'Plains'].forEach(n => lands(g, 3, n)); const gi = inst(g, y.card); g.graveyard.push(gi); g.hand = []; const asked = []; X.seated(g, (d) => { asked.push(d.kind); return no && d.kind === 'protect' && /return/i.test(String(d.options && d.options[0])) ? null : undefined; }, () => y.trig(g)); return { g, gi, asked }; };
+  const n = run(true), d = run(false);
+  check('it asks', n.asked.includes('protect')); check('declined: still in the graveyard', n.g.graveyard.includes(n.gi)); check('default: returned', y.dest === 'hand' ? d.g.hand.includes(d.gi) : d.g.battlefield.some(p => p.inst === d.gi));
+});
+// Muldrotha: a permanent spell of EACH permanent type from the graveyard every turn (an artifact creature spends one type: the creature, so a plain artifact is still allowed)
+T('Muldrotha: one permanent spell per permanent type per turn (practice, duel auto, duel seated, pod); the second castPhase casts nothing more', () => {
+  for (const mode of ['practice', 'duelA', 'pod', 'seated']) {
+    const sc = MODES[mode === 'seated' ? 'duelA' : mode](), g = sc.g; g.activeTurn = true; ['Swamp', 'Plains', 'Forest', 'Island', 'Mountain'].forEach(n => lands(g, 4, n)); putOn(g, 'Muldrotha, the Gravetide'); give(g, ['Serra Angel', 'Wurmcoil Engine', 'Bonesplitter', 'Sol Ring', 'Gravecrawler']); g.hand = []; g.combatDone = false;
+    if (mode === 'seated') g.ask = () => undefined; const out = () => g.battlefield.map(p => p.card.name).filter(n => /Wurmcoil|Sol Ring|Serra|Bonesplitter|Gravecrawler/.test(n)).sort().join();
+    try { G.castPhase(g); const one = out(); G.castPhase(g); check(`${mode}: Wurmcoil Engine (its creature type) and Sol Ring (the artifact type) came from the graveyard, nothing else, and a second castPhase added none`, one === 'Sol Ring,Wurmcoil Engine' && out() === one, one + ' / ' + out()); } finally { g.ask = null; }
+  }
 });
 // the goldfish table: Simulate runs a whole game of a deck holding these cards; none of them may throw or hang
 T('goldfish: 40 simulated games with every card of this file in the deck do not throw', () => {

@@ -1674,6 +1674,8 @@
         if (/^whenever you cast your second spell each turn, copy it, except the copy isn't legendary\. you may choose new targets for the copy\.?$/i.test(line)) { a.statics.copySecond = true; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Storm of Saruman (instants and sorceries; a permanent spell is not copied)
         if (/^(?:lieutenant — as long as you control your commander, )?other creatures you control have melee\.?$/i.test(raw)) { TR(['attackAny'], [{ type: 'subjectPump', p: 1, t: 1 }], Object.assign({ notSelf: true }, /^lieutenant/i.test(raw) ? { cond: { kind: 'commander' } } : {})); continue; }          // Skyhunter Strike Force, Adriana (melee: one opponent attacked)
         { const gt = line.match(/^once during each of your turns, you may cast (?:an? (\w+) creature spell|an instant or sorcery spell|a creature spell) from your graveyard\.?(?: if a spell cast this way would be put into your graveyard, exile it instead\.?)?$/i); if (gt) { a.gyTypeCast = gt[1] ? gt[1].toLowerCase() : /instant/i.test(line) ? 'instsorc' : 'creature'; if (/exile it instead/i.test(line)) a.gyTypeExile = true; rec.status = 'ok'; continue; } }          // Gisa and Geralf, Rivaz of the Claw, Kess, Dissident Mage (Kess: the spell is exiled after, exileInstead)
+        { const yt = line.replace(/~/g, 'this card').replace(new RegExp('\\b' + String(card.name || '').split(/[ ,]/)[0].replace(/[^A-Za-z]/g, '') + '\\b', 'g'), 'this card').match(/^(?:(whenever you cast an? (?:([a-z]+) )?spell(?: with (cascade))?)|(when you cast your commander)|(whenever an? ([a-z]+) you control enters)|(at the beginning of your end step, if you gained (\d+) or more life this turn)),? (?:you may pay ((?:\{[^}]+\})+)\. if you do, |you may )?return this card from your graveyard to (your hand|the battlefield( tapped)?)\.?$/i);          // FAM-2: a trigger that works from the graveyard (Masked Admirers, Jaya's / Skyfire / Aurora Phoenix, Spit Flame, Silversmote Ghoul)
+          if (yt) { (a.yardTrig = a.yardTrig || []).push({ kind: yt[1] || yt[4] ? 'cast' : yt[5] ? 'enter' : 'end', spell: yt[4] ? 'commander' : yt[3] ? 'cascade' : yt[2] ? yt[2].toLowerCase() : null, tribe: yt[6] ? yt[6].toLowerCase() : null, life: yt[8] ? +yt[8] : 0, cost: yt[9] ? parseCost(yt[9]) : null, costText: yt[9] || '', may: /you may/i.test(line), dest: /hand/i.test(yt[10]) ? 'hand' : 'bf', tapped: !!yt[11] }); rec.status = 'ok'; continue; } }
         if (/^whenever you cast a dragon creature spell from your graveyard, it gains "when ~ dies, exile it\."$/i.test(line)) { rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Rivaz of the Claw (the Dragon is not exiled when it dies)
         if (/^[−-]10: you get an emblem with "you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant\."$/i.test(line)) { a.pwAbilities.push({ cost: -10, x: false, fx: [{ type: 'pwAnyTurnEmblem' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Teferi, Temporal Archmage -10 (NL-ST): the emblem lets every planeswalker you control activate on any player's turn
         if (/^\{3\}\{g\}\{g\}: monstrosity x, where x is the number of counters among creatures you control\.?$/i.test(line)) { a.monstrosity = { cost: parseCost('{3}{G}{G}'), n: 'COUNTERS' }; rec.status = 'ok'; continue; }          // Maester Seymour
@@ -3883,7 +3885,7 @@
       if (/^the "legend rule" doesn't apply to permanents you control/i.test(line)) { a.statics.noLegendRule = true; rec.status = 'ok'; continue; }
       if (/^when ~ dies, create a 3\/3 colorless phyrexian wurm artifact creature token with deathtouch and a 3\/3 colorless phyrexian wurm artifact creature token with lifelink/i.test(line)) { const w = k => ({ type: 'token', n: 1, creature: true, p: 3, t: 3, colors: [], subtypes: ['Phyrexian', 'Wurm'], keywords: [k], artifact: true, name: 'Phyrexian Wurm' }); a.triggers.push({ kinds: ['dies'], who: '~', fx: [w('deathtouch'), w('lifelink')], text: raw }); rec.status = 'ok'; continue; }          // Wurmcoil Engine
       if (/^\{1\}\{w\}, \{t\}: you may put an equipment card from your hand onto the battlefield/i.test(line)) { a.stoneforge = true; rec.status = 'ok'; continue; }          // Stoneforge Mystic
-      if (/^during each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard/i.test(line)) { a.muldrotha = true; a.statics.landsFromYard = true; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Muldrotha: one permanent spell from the graveyard each turn
+      if (/^during each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard/i.test(line)) { a.muldrotha = true; a.statics.landsFromYard = true; rec.status = 'ok'; continue; }          // Muldrotha: a permanent spell of each permanent type from the graveyard each turn (muldOk / muldUse)
       { const tx = line.match(/^toxic (\d+)/i); if (tx) { a.toxic = +tx[1]; rec.status = 'ok'; continue; } }          // Toxic: ten poison counters win
       { const sk = line.match(/^((?:\{[^}]+\})+), \{t\}: choose a color\. another target creature you control gains toxic (\d+) and hexproof from that color until end of turn\. it can't be blocked by creatures of that color this turn/i); if (sk) { a.skrelv = true; a.activated.push({ cost: parseCost(sk[1]), tap: true, gate: 'skrelv', fx: [{ type: 'skrelv', n: +sk[2] }], text: raw }); rec.status = 'ok'; continue; } }          // Skrelv, Defector Mite (hexproof from the color: against a removal spell of that color)
       if (/^whenever ~ deals combat damage to a player, they get that many poison counters/i.test(line)) { a.toxic = -1; rec.status = 'ok'; continue; }          // Etali, Primal Sickness
@@ -6829,6 +6831,29 @@
     else { const r = rest.slice(); for (const i of r) leave(i); while (r.length) g.library.push(r.splice(Math.floor(g.rnd() * r.length), 1)[0]); }          // on the bottom in a random order
     touch(g);
   }
+  // Muldrotha: a permanent spell of EACH permanent type from the graveyard every turn (the first unused type of the card is spent)
+  const MULD_T = ['creature', 'artifact', 'enchantment', 'planeswalker', 'battle'];
+  function muldTypes(inst) { const tl = (inst.card.type_line || '').split(' — ')[0].toLowerCase(); return MULD_T.filter(t => tl.includes(t)); }
+  function muldOk(g, inst) { const u = g.muldTypes && g.muldTypes.turn === g.turn ? g.muldTypes.s : []; return muldTypes(inst).some(t => !u.includes(t)); }
+  function muldUse(g, inst) { if (!g.muldTypes || g.muldTypes.turn !== g.turn) g.muldTypes = { turn: g.turn, s: [] }; const t = muldTypes(inst).find(x => !g.muldTypes.s.includes(x)); if (t) g.muldTypes.s.push(t); }
+  function yardTrig(g, kind, subj, ev) {          // FAM-2: "return ~ from your graveyard" triggers of the cards in YOUR graveyard
+    if (g.dry || !g.graveyard.length) return;
+    for (const i of g.graveyard.slice()) {
+      const L = i.card.a.yardTrig; if (!L) continue;
+      for (const t of L) {
+        if (t.kind !== kind || !g.graveyard.includes(i) || i === subj || (subj && subj.inst === i)) continue;
+        if (kind === 'cast') { const sc = subj && subj.card; if (!sc) continue; const ok = t.spell === 'commander' ? !!sc.commander : t.spell === 'cascade' ? !!(sc.a.kw && sc.a.kw.has('cascade')) || /\bcascade\b/i.test(sc.oracle_text || '') : t.spell === 'creature' ? sc.a.isCreature : t.spell === 'planeswalker' ? sc.a.isPlaneswalker : true; if (!ok) continue; }
+        if (kind === 'enter' && !(subj && subj.card && matchesFilter(subj.card, t.tribe))) continue;
+        if (kind === 'end' && (g.lifeGainedThisTurn || 0) < t.life) continue;
+        if (t.dest === 'bf' && entryBlocked(g, i.card, 'gy')) continue;
+        if (t.cost) { if (!canPay(t.cost, allUnits(g))) continue; if (g.ask && !askUse(g, `pay ${t.costText} to return ${i.card.name} from your graveyard to ${t.dest === 'hand' ? 'your hand' : 'the battlefield'}`, i.card.name, null, null)) continue; pay(g, t.cost); }
+        else if (t.may && g.ask && !askUse(g, `return ${i.card.name} from your graveyard to ${t.dest === 'hand' ? 'your hand' : 'the battlefield'}`, i.card.name, null, null)) continue;
+        g.graveyard.splice(g.graveyard.indexOf(i), 1);
+        if (t.dest === 'hand') g.hand.push(i); else { const np = enterWithTriggers(g, i, { tapped: t.tapped }, ev); if (np && t.tapped) np.tapped = true; ev.push({ type: 'rampLand', inst: i, perm: np, source: null }); }
+        ev.push({ type: 'note', text: `${i.card.name} returns from your graveyard to ${t.dest === 'hand' ? 'your hand' : 'the battlefield' + (t.tapped ? ' tapped' : '')}`, source: null }); touch(g);
+      }
+    }
+  }
   function famGyRun(g, f, source, ev) {
     const X = Math.max(0, g.xValue || 0), pools = f.from === 'own' ? [g] : f.from === 'opp' ? otherPlayers(g) : [g].concat(otherPlayers(g));
     if (f.cost) {          // "you may exile two cards from your graveyard / discard a card. When you do, return ..." (Young Necromancer, Toph): paid first, nothing happens when it cannot be paid
@@ -7820,6 +7845,7 @@
     return k;
   }
   function fireEnterWatchers(g, perm, ev) {
+    if (!g.dry && g.graveyard.length) yardTrig(g, 'enter', perm, ev);          // FAM-2: Spit Flame
     if (perm.asLand && !g.dry) for (const i of g.graveyard.slice()) if (i.card.a.landfallReturn && g.battlefield.length < 250) {                    // Bloodghast comes back with every land
       g.graveyard.splice(g.graveyard.indexOf(i), 1); const np = enterWithTriggers(g, i, {}, ev); ev.push({ type: 'note', text: `${i.card.name} returns to the battlefield (landfall)` }); ev.push({ type: 'rampLand', inst: i, perm: np, source: null });
     }
@@ -14458,6 +14484,7 @@
   function fireOpp(oc, g, t, q, ev) { const o0 = oc.opp; oc.opp = g; try { fire(oc, t, q, ev, null); } finally { oc.opp = o0 && !o0.dead ? o0 : g; } }          // CT53: a cast trigger of another seat: its "that player" is the caster
   function fireCastTriggers(g, inst, ev, isCopy) {
     const a = inst.card.a;
+    if (!isCopy && !g.dry) yardTrig(g, 'cast', inst, ev);          // FAM-2
     if (!isCopy && !g.dry && a.isInstantSorcery) g.istCast = (g.istCast || 0) + 1;          // GAPS8: Urabrask // The Great Work: a spell CAST counts (countered or free too); a copy is not a cast
     if (!isCopy && !g.dry) { const ck = g.castKinds && g.castKinds.seq === turnSeq(g) ? g.castKinds : (g.castKinds = { seq: turnSeq(g), i: 0, s: 0, o: 0 }), tl = inst.card.type_line || '', isI = /\bInstant\b/.test(tl), isS = /\bSorcery\b/.test(tl), isO = /\bOtter\b/.test(tl) && !/^Alania\b/.test(inst.card.name); inst._first = { i: isI && !ck.i, s: isS && !ck.s, o: isO && !ck.o }; if (isI) ck.i++; if (isS) ck.s++; if (isO) ck.o++; }          // the first instant, sorcery and Otter spell this turn (Alania)
     if (!isCopy && !g.dry) {
@@ -15858,7 +15885,7 @@
     else if (inst.alt === 'suspend') { g.hand.splice(g.hand.indexOf(inst), 1); inst.alt = null; inst.suspendN = inst.card.a.suspend.n; g.exile.push(inst); ev.push({ type: 'note', text: `${inst.card.name} is suspended with ${inst.suspendN} time counters` }); return ev; }
     else if (g.hand.includes(inst)) g.hand.splice(g.hand.indexOf(inst), 1);
     else if (g.graveyard.includes(inst)) {
-      g.graveyard.splice(g.graveyard.indexOf(inst), 1); if ((tableHas(g, 'muldrotha') && g.battlefield.some(q => q.card.a.muldrotha))) g.muldTurn = g.turn;
+      g.graveyard.splice(g.graveyard.indexOf(inst), 1); if ((tableHas(g, 'muldrotha') && g.battlefield.some(q => q.card.a.muldrotha))) muldUse(g, inst);
       if (inst.broodCast === g.turn && g.broodTurn !== g.turn && bfInfo(g).gyCastLand && !g.dry) {              // Exploration Broodship: a land is sacrificed as well
         const l = g.battlefield.filter(q => q.asLand).sort((x, y) => (y.tapped ? 1 : 0) - (x.tapped ? 1 : 0) || (isBasicLand(y) ? 1 : 0) - (isBasicLand(x) ? 1 : 0))[0];
         if (l) { g.broodTurn = g.turn; sacEvent(g, l, ev); leavePerm(g, l, ev); ev.push({ type: 'note', text: `Exploration Broodship: ${inst.card.name} is cast from the graveyard, sacrificing ${l.card.name}` }); }
@@ -16063,7 +16090,7 @@
     const hasZ = g.battlefield.some(isZ);
 g.actSeq = (g.actSeq || 0) + 1;
     const brood = !g.dry && bfInfo(g).gyCastLand && g.broodTurn !== g.turn && g.battlefield.filter(q => q.asLand).length >= 6;
-    const cands = g.hand.filter(c => !c.card.a.isLand).concat(g.command).concat(g.graveyard.filter(i => (i.card.a.mayhem && i.mayhemTurn === g.turn) || warpYardOk(g, i) || i.chainerCast === g.turn || (brood && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander && (i.card.a.castMv || 0) >= 3 && !!(i.broodCast = g.turn)) || (i.card.a.yardCastIfZombie && hasZ) || i.zulCast === g.turn || (i.card.a.flashSac && fodderList(g, true).length >= i.card.a.flashSac) || (i.card.a.escape && g.graveyard.length > i.card.a.escape.n) || (g.wrennEmblem && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander) || retraceOk(g, i) || i.yardCastTurn === g.turn || (i.card.a.flashback && g.life > i.card.a.flashback.life + 5) || (g.muldTurn !== g.turn && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander && (tableHas(g, 'muldrotha') && g.battlefield.some(q => q.card.a.muldrotha))) || (!i.card.a.isLand && !i.card.commander && g.graveyard.length >= 4 && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (i.card.a.isEnchantment && g.graveyard.length > 3)))))))          // Gravecrawler, Zul Ashur: cast from the graveyard
+    const cands = g.hand.filter(c => !c.card.a.isLand).concat(g.command).concat(g.graveyard.filter(i => (i.card.a.mayhem && i.mayhemTurn === g.turn) || warpYardOk(g, i) || i.chainerCast === g.turn || (brood && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander && (i.card.a.castMv || 0) >= 3 && !!(i.broodCast = g.turn)) || (i.card.a.yardCastIfZombie && hasZ) || i.zulCast === g.turn || (i.card.a.flashSac && fodderList(g, true).length >= i.card.a.flashSac) || (i.card.a.escape && g.graveyard.length > i.card.a.escape.n) || (g.wrennEmblem && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander) || retraceOk(g, i) || i.yardCastTurn === g.turn || (i.card.a.flashback && g.life > i.card.a.flashback.life + 5) || (muldOk(g, i) && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander && (tableHas(g, 'muldrotha') && g.battlefield.some(q => q.card.a.muldrotha))) || (!i.card.a.isLand && !i.card.commander && g.graveyard.length >= 4 && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (i.card.a.isEnchantment && g.graveyard.length > 3)))))))          // Gravecrawler, Zul Ashur: cast from the graveyard
       .concat(g.exile.filter(i => i.ownerCast && !i.card.a.isLand)).concat(g.exile.filter(i => i.heldBy != null && i.anyMana && !i.card.a.isLand)).concat(g.exile.filter(i => i.warpCast || i.airbent || i.card.a.castExile || (i.foretoldTurn != null && i.foretoldTurn < g.turn)))          // warped cards wait in exile; Hostage Taker: cast the exiled card
       .concat(topCastable(g) ? [g.library[0]] : []).filter(c => faceChoice(g, c.card) !== 'back');          // Honour back-face plans in the sacrifice-for-mana fallback paths too.
     let best = null, bestScore = -1, altarK = 0;
@@ -19577,6 +19604,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry && g.necroHold && g.necroHold.length) { for (const c of g.necroHold.splice(0)) if (g.exile.includes(c)) { g.exile.splice(g.exile.indexOf(c), 1); g.hand.push(c); } iw.push({ type: 'note', text: 'Necropotence: the cards exiled face down go into your hand' }); }          // CT49: at the beginning of your next end step
     if (g.opp && !g.dry && !matchOver(g)) instantWindow(g.opp, iw, 'end');                                  // the other player's end-step window
     if (!g.dry && !matchOver(g)) dwarfEnd(g, iw);          // Vault Robber, Óin the Brave
+    if (!g.dry && !matchOver(g)) yardTrig(g, 'end', null, iw);          // FAM-2: Silversmote Ghoul
     if (!g.dry && !matchOver(g) && tableHas(g, 'korlis')) korlisEnd(g, iw);          // Children of Korlis
     for (const i of g.hand.slice()) if (i.borrowed) { g.hand.splice(g.hand.indexOf(i), 1); const o = i.borrowed; i.borrowed = null; i.foreign = false; o.hand.push(i); }          // Sen Triplets: the cards you did not play go back to their owner's hand
     for (const q of g.battlefield.slice()) if (q.sneakTurn === g.turn) { iw.push({ type: "note", text: `${q.card.name} is sacrificed (Sneak Attack)`, source: q }); sacPerm(g, q, iw); flushLeaves(g, iw); }          // Sneak Attack, used by a person: sacrificed at the end step
