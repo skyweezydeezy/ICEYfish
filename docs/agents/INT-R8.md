@@ -18,14 +18,14 @@ A work session is archived only after the combined run on its branch is green. O
 Wave 0 and wave A started by MAIN 8 (all from v334); wave B (R8-03) started by INT-R8.
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R8-10 | session_01K5kL4YcivueajmJFV9v9c5 | claude/r8-10-probe | probe accuracy part 3 (tool only, Sonnet low), wave 0 | Complete 23:08Z 9391d6d (CI green); merged 23:09Z; slices sent to the 8 wave-A sessions 23:10Z; energy {E} verdict bug sent back 23:10Z |
-| R8-01 | session_01K5kL4YuU1Cnt1dRwD2sTSk | claude/r8-01-battles | battles part 2 | Complete 23:19Z ab707f2 (CI green); merged 23:24Z; gaps sent back 23:29Z (Skyclave Pod + goldfish land flag, protector Duel seated) |
+| R8-10 | session_01K5kL4YcivueajmJFV9v9c5 | claude/r8-10-probe | probe accuracy part 3 (tool only, Sonnet low), wave 0 | Complete 23:08Z 9391d6d (CI green); merged 23:09Z; slices sent to the 8 wave-A sessions 23:10Z; energy {E} verdict bug sent back 23:10Z; fixed 23:24Z 9280c7f (CI green), merged 23:36Z |
+| R8-01 | session_01K5kL4YuU1Cnt1dRwD2sTSk | claude/r8-01-battles | battles part 2 | Complete 23:19Z ab707f2 (CI green); merged 23:24Z; gaps sent back 23:29Z (Skyclave Pod + goldfish land flag, protector Duel seated); closed 23:35Z 318079a (test-only, CI green, 77 checks), merged 23:36Z |
 | R8-02 | session_01K5kL4ZjMpSKmXJ2GTWkBa2 | claude/r8-02-podreach | Pod reach part 2; parent of R8-03; merge FIRST | Complete 23:17Z dc547b5 (CI green); merged first 23:24Z; R8-03 started from it 23:24Z; part 2 sent 23:29Z (Lich Duel seated gap + 8 Pod slice cards, no tryCounter/priority edits) |
-| R8-04 | session_01K5kL4WbUiCVM84vK86XgT2 | claude/r8-04-permits4 | permissions part 4 | started 22:59Z |
+| R8-04 | session_01K5kL4WbUiCVM84vK86XgT2 | claude/r8-04-permits4 | permissions part 4 | Complete 23:29Z a303fd4 (CI green; 13 cards); merged 23:36Z (one conflict in analyze, kept both) |
 | R8-05 | session_01K5kL4Xd5ycuGBrmTmH9atc | claude/r8-05-costs2 | costs part 2 | Complete 23:16Z 6f4c214 (CI green, 4 cards); merged 23:24Z; part 2 sent 23:29Z (10 slice cost cards) |
 | R8-06 | session_01K5kL4WuXAJFcR1rVVZjhBy | claude/r8-06-copy2 | copy shapes part 2 | Complete 23:22Z 2cf9852 (CI green); merged 23:24Z; part 2 sent 23:29Z (10 token-copy slice cards) |
 | R8-07 | session_01K5kL4W7bvLyLnr1HizL5jm | claude/r8-07-counters2 | counters part 2 | started 22:59Z |
-| R8-08 | session_01K5kL4Z5Rmz74EQevYHJqfq | claude/r8-08-damage3 | damage part 3 | started 22:59Z |
+| R8-08 | session_01K5kL4Z5Rmz74EQevYHJqfq | claude/r8-08-damage3 | damage part 3 | Complete 23:25Z df523ca (CI green; 10 cards); merged 23:36Z (one conflict in sagaChapter1, kept both) |
 | R8-09 | session_01K5kL4YrKjUKZybquvPGVUi | claude/r8-09-classes | Classes and level up | Complete 23:16Z d32d4b4 (CI green); merged 23:24Z; part 2 sent 23:29Z (Talents + Cool but Rude) |
 | R8-03 | session_01K5kL4XSbhnb7QmUSkRdGS6 | claude/r8-03-stack5 (from claude/r8-02-podreach dc547b5) | stack part 5 (wave B) | started 23:24Z (+ battleCast counter weight from R8-01 known issue) |
 
@@ -38,6 +38,10 @@ Wave 0 and wave A started by MAIN 8 (all from v334); wave B (R8-03) started by I
 | claude/r8-05-costs2 | 6f4c214 | r8-05 61 | clean; typesOf/permTypeLine p.typeSwap; castability -1 for Greatest Show/Champions; sagaChapter1 one line; fingerprint unchanged |
 | claude/r8-01-battles | ab707f2 | r8-01 69 | clean; podSplit step (3) + guard (encoreAim/chaos lines kept); edits r7-01 (3 Rhetoric checks: hand -> exile); thiefLook 7th arg; fingerprint unchanged |
 | claude/r8-06-copy2 | 2cf9852 | r8-06 264 | clean; beginTurn0 resonUntil line + sagaChapter1 manaList rule (beside R8-05's) checked by hand; Kitsa hook in castCard0; fingerprint unchanged |
+| claude/r8-10-probe (fix) | 9280c7f | r8-10 7 | clean; tool only |
+| claude/r8-08-damage3 | df523ca | r8-08 127 | ONE conflict in sagaChapter1 (R8-05 Greatest Show line vs R8-08 Life of Toshiro -N/-N line, both added at the top), kept both; decide.js fxLabel 'shrinkOne' case; fingerprint unchanged |
+| claude/r8-04-permits4 | a303fd4 | r8-04 98 | ONE conflict in analyze (R8-09 Sorcerer Class line next to R8-04's rewritten Indomitable line), kept both; castCard0 line after evArr + castBlocked top checked by hand (R8-05/R8-06 spots differ); re-points rules-batch17/27/56, issue-67, t145-ko-2; fingerprint pod 6, gf zul-ashur |
+| claude/r8-01-battles (gap fix) | 318079a | r8-01 77 | clean; test-only |
 | live v335 | ebf91aab (ICONS-FA Font Awesome icons) | ui icons 42 | clean; no sim.js/decide.js change; app.js, versus.js, choices.js, puzzle.js glyph swaps |
 
 ## Test status
@@ -58,3 +62,6 @@ Log:
 - Batch 2 (+R8-02, 09, 05, 01, 06) 23:24-23:27Z: 47 files pass (r8-01/02/05/06/09/10, r7-01..06, r7-08, r6-02, r6-09, r4-06, r4-10, fam-4, teach-356, decisions(+autopilot-1..3), full-support-counters/removal, artifact-combo, deckverify-1, builtin-rules, mana-sources, teach-ct42, rules-batch2/13/79, pod, pod-target, battle, fastest-duel 10/10). Sweep bad 0 (3229 turns, 10854 questions). Fingerprint 91ebed6c unchanged = union of reports (all 0 lines).
 - Matrix gaps sent 23:29Z: R8-01 (Skyclave Pod + goldfish land flag; protector Duel seated), R8-02 (Vindictive Lich Duel seated cited Liliana's check). Part 2s (new reports on their reported heads) sent 23:29Z to R8-02, R8-05, R8-06, R8-09 (sessions at $2.0-3.4, 206-284k context).
 - GitHub on 79ca469 (+v335): engine success 23:30Z. GitHub on ac06a91 (batch 2): engine + 4 shards, plan, windows success 23:35Z. R8-01/02/05/06/09 stay open for their gap fixes / part 2s.
+- 23:24-23:35Z reports: R8-10 fix 9280c7f (open lines now 5782 -> 5581, NOOP 684 -> 557), R8-08 df523ca (10 cards; fingerprint 0 lines), R8-09 beginTurn0 heads-up for part 2 (draw-step extraOwnDraw line; acked), R8-04 a303fd4 (13 cards; fingerprint pod 6, gf zul-ashur; hash 4220437f), R8-01 gap fix 318079a.
+- 23:36Z merged R8-10 9280c7f, R8-08 df523ca, R8-04 a303fd4, R8-01 318079a. Two conflicts, both independent additions on adjacent lines, kept both: sagaChapter1 (now three branches add lines at its top: R8-05, R8-06 further down, R8-08) and analyze (R8-09 Sorcerer Class / R8-04 Indomitable).
+- Batch 3 23:36-23:38Z: 62 files pass (r8-01/02/04/05/06/08/09/10, r7-01/04/05/07/08/09/10, r5-06, r6-06, r5-01, r4-07, sagas, teach-ct45/ct48/cmdr-1/cmdr-3, wk-dg, builtin-rules, rules-batch2/7/11/17/21/27/29/56, issue-67, t145-ko-2, fam-4, decisions(+autopilot-1..3), pod, fastest-duel 10/10). Sweep bad 0 (3228 turns, 10846 questions). Fingerprint 4220437f49b4b412e4b4edf9617de257 = R8-04's reported hash; vs v334 changed lines: pod 6 (21/4/13/2 -> 21/5/12/2), gf zul-ashur (two games) = union of reports (only R8-04 reported lines).
