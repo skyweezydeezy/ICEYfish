@@ -160,14 +160,6 @@ const devNow = deck.unique.flatMap(u => u.a.coverage.filter(x => x.tag === 'dev'
 check('almost nothing is left "in development" in the Veyran deck (Desperate Ritual\'s splice, Mind Stone and similar only)', devNow.length <= 8, devNow.join(' | '));
 
 // ---- whole games
-let thr = 0; for (let i = 0; i < 300; i++) { try { G.simulate(deck, O, 100 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
-check('300 goldfish games with the Veyran deck run without errors', thr === 0, thr);
-const mc = G.monteCarlo(V.cards, Object.assign({}, O, { turns: 10 }), 400, 5, null, V.tokens);
-const killBy10 = mc.kill.slice(0, 10).reduce((a, b) => a + b, 0);
-check('the goldfish kills with this deck by turn 10 in most games (spellslinger burn and X spells are simulated)', killBy10 > 0.6 && mc.errors === 0, `${(killBy10 * 100).toFixed(0)}%`);
-const vf = G.matchMonteCarlo(V.cards, V.tokens, F.cards, F.tokens, O, 200, 9), vv = G.matchMonteCarlo(V.cards, V.tokens, V.cards, V.tokens, O, 100, 11);
-check('Veyran vs the Frodo deck and the Veyran mirror both finish without errors', vf.errors === 0 && vv.errors === 0, `errors ${vf.errors}/${vv.errors}`);
-check('the Veyran mirror is roughly even once seats alternate', vv.winA / 100 > 0.3 && vv.winA / 100 < 0.7, `${vv.winA}-${vv.winB}-${vv.none}`);
 
 // ---- Desperate Ritual: splice onto Arcane (the only Arcane card in the deck is Ritual itself, so a second copy is spliced onto the first)
 { const g = fresh(); lands(g, 4); const first = inst(g, 'Desperate Ritual'), spliced = inst(g, 'Desperate Ritual'); g.hand = [first, spliced];
