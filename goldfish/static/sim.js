@@ -10735,7 +10735,9 @@
           if (best > 0) gainLife(g, best, ev, source); break; }
         if (f.each || (f.n || 1) > 1 || (f.podAll && isPod(g))) { for (const o of (f.each || f.podAll ? otherPlayers(g) : g.opp ? [g.opp] : [])) for (let k = 0; k < (f.n || 1); k++) { const pl = edictPool(g, o, f); let v = pl[0]; if (!v) { if (f.halfIfNone && k === 0) { const o0 = g.opp; g.opp = o; try { const h = Math.ceil(oppLifeLeft(g) / 2); ev.push({ type: 'note', text: `${plName(g, o)} can't sacrifice a creature: they lose half their life (${h}), rounded up`, source }); damageOpp(g, h, ev, source, false, true); } finally { g.opp = o0; } } break; } if (pl.length > 1 && o.ask && !o.dry) v = decide(o, { kind: 'sacrifice', options: pl.slice(), def: v, by: g, source }) || v; ev.push({ type: 'note', text: `The other player sacrifices ${v.card.name}`, source }); sacEvent(o, v, ev); leavePerm(o, v, ev); flushLeaves(o, ev); } break; }          // Portal to Phyrexia: three, from each opponent
         else if (g.opp) {
-          const d = g.opp, vics = d.battlefield.filter(q => isCreaturePerm(q) && !sacBarred(d, q)).sort((x, y) => creatureValue(d, x) - creatureValue(d, y));
+          let d = g.opp;
+          if (isPod(g) && !g.dry) { let bv = -1; for (const o of podAlive(g)) { if (bfInfo(o).tamiyo) continue; const v0 = edictPool(g, o, f)[0]; const sc = v0 ? creatureValue(o, v0) : -1; if (sc > bv) { bv = sc; d = o; } } }          // R7-02: a Pod: the single-target edict aims at the opponent whose forced sacrifice costs most (their cheapest creature is the best one), not only the faced neighbour; a seated person there gets the sacrifice sheet
+          const vics = d.battlefield.filter(q => isCreaturePerm(q) && !sacBarred(d, q)).sort((x, y) => creatureValue(d, x) - creatureValue(d, y));
           if (vics.length && d.ask) vics.unshift(...vics.splice(vics.indexOf(decide(d, { kind: 'sacrifice', options: vics.slice(), def: vics[0], by: g, source })), 1));          // a person chooses their own creature
           if (vics.length && f.halfBless && cityBlessed(g) && !bfInfo(d).tamiyo) { const k = Math.ceil(vics.length / 2); ev.push({ type: 'note', text: `You have the city's blessing: the opponent sacrifices half their creatures (${k}): ${vics.slice(0, k).map(q => q.card.name).join(', ')}`, source }); for (const v of vics.slice(0, k)) { sacEvent(d, v, ev); leavePerm(d, v, ev); } flushLeaves(d, ev); }          // Vona's Hunger
           else if (vics.length && !bfInfo(d).tamiyo) { ev.push({ type: 'note', text: `The opponent sacrifices ${vics[0].card.name}`, source }); sacEvent(d, vics[0], ev); leavePerm(d, vics[0], ev); flushLeaves(d, ev); }          // Tamiyo, Collector of Tales: not them
@@ -16782,7 +16784,7 @@
       if (inst._boromired) { inst._boromired = false; (inst.card.commander ? g.command : g.graveyard).push(inst); return; }          // countered by the trigger above
     }
     if (g.opp && !g.dry && g.ask && !g.inResponse) ownPriority(g, inst, ev);          // a person's spell waits on the stack: they may respond to it first ("does it resolve?")
-    if (g.opp && !g.dry && (tryCounter(g, inst, ev) || (isPod(g) && g.match.players.some(x => x.ask && x !== g && x !== g.opp && !x.dead && tryCounter(g, inst, ev, x))))) return;          // answered by a counterspell: it never resolves
+    if (g.opp && !g.dry && (tryCounter(g, inst, ev) || (isPod(g) && g.match.players.some(x => x.ask && x !== g && x !== g.opp && !x.dead && tryCounter(g, inst, ev, x, true))))) return;          // answered by a counterspell: it never resolves
     if (g.ask && !g.dry && a.isInstantSorcery && !inst.card.tribeBase) { const was = inst.card; chooseTribeOnEnter(g, inst, true); if (inst.card !== was) { a = inst.card.a; g._castTribe = inst.card.chosenType; } }          // Kindred Summons: a person names the creature type as it resolves
     g.spellsCast = (g.spellsCast || 0) + 1;                                                    // Lotho: "a player casts their second spell each turn"
     if (g.spellsCast === 2) for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('secondSpell')) fire(g, t, q, ev, null);
@@ -18559,7 +18561,7 @@ g.actSeq = (g.actSeq || 0) + 1;
           const ring = g.match.players.filter(x => x && !x.dead), n = ring.length, nxt = d => ring[(ring.indexOf(g) + d + n) % n], mv = (x, me) => x.battlefield.filter(q => !q.asLand && !q.card.a.isPlaneswalker && !q.phased).reduce((t, q) => t + (isCreaturePerm(q) ? creatureValue(x, q) : Math.max(0.5, threat(x, me, q))), 0);
           if (n > 1 && ring.includes(g)) v += Math.max(mv(nxt(1), g), mv(nxt(-1), g)) - mv(g, g);
         }
-        if (f.type === 'phaseOut' || f.type === 'phaseLink') { const t = pickRemovalTarget(g, { what: 'creature', how: 'exile' }); if (t) v += threat(g.opp, g, t) * (f.type === 'phaseLink' ? 1 : 0.6); }
+        if (f.type === 'phaseOut' || f.type === 'phaseLink') { const t = pickRemovalTarget(g, { what: 'creature', how: 'exile' }); if (t) v += threat(holderOf(g, t) || g.opp, g, t) * (f.type === 'phaseLink' ? 1 : 0.6); }
       }
       if (f.type === 'oppDiscard') { const h = g.opp ? g.opp.hand.length : (g.oppHand == null ? 7 : g.oppHand); v += Math.min(n, h) * (0.6 + oppDiscardWorth(g)); }
       if (f.type === 'oppHandExile') v += (g.opp ? g.opp.hand.length : (g.oppHand == null ? 7 : g.oppHand)) ? 0.6 : 0;
@@ -19839,7 +19841,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         const xc = { generic: Math.max(0, bx), pips: [], x: 0 };
         if (bx >= 0 && canPay(xc, allUnits(g)) && pay(g, xc) != null) { p.hellTurn = g.turn; const ls = d.battlefield.filter(q => !q.asLand && (q.card.a.mv || 0) === bx && !indestructible(d, q)); ls.forEach(q => leavePerm(d, q, ev)); flushLeaves(d, ev); ev.push({ type: 'note', text: `${p.card.name}: X = ${bx}, ${ls.length} of their permanents destroyed`, source: p }); return; }
       }
-      if (a.counterRemoval && g.opp && !g.dry && (p.counters || 0) > 0 && !abilBlocked(g, p, false)) { const t = pickRemovalTarget(g, { what: 'artOrEnch', how: 'destroy' }); if (t && canPay(a.counterRemoval, allUnits(g)) && pay(g, a.counterRemoval) != null) { p.counters--; ev.push({ type: 'note', text: `${p.card.name}: a +1/+1 counter removed to destroy ${t.card.name}`, source: p }); if (!answered(g, t, 'destroy', p, ev)) removalOf(g, { how: 'destroy' }, p, ev, t); return; } }          // Steelbane Hydra
+      if (a.counterRemoval && g.opp && !g.dry && (p.counters || 0) > 0 && !abilBlocked(g, p, false)) { const t = pickRemovalTarget(g, { what: 'artOrEnch', how: 'destroy' }); if (t && canPay(a.counterRemoval, allUnits(g)) && pay(g, a.counterRemoval) != null) { p.counters--; ev.push({ type: 'note', text: `${p.card.name}: a +1/+1 counter removed to destroy ${t.card.name}`, source: p }); against(g, t, () => { if (!answered(g, t, 'destroy', p, ev)) removalOf(g, { how: 'destroy' }, p, ev, t); }); return; } }          // Steelbane Hydra
       if (a.fightAb && g.opp && !g.dry && isCreaturePerm(p) && !abilBlocked(g, p, false) && canPay(a.fightAb, allUnits(g))) {          // Polukranos, Unchained: it fights their best creature it kills, while its counters soak the damage
         const d = g.opp, t = d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q) && !indestructible(d, q) && (hasKw(g, p, 'deathtouch') || powerOf(g, p) >= toughnessOf(d, q) - (q.dmg || 0)) && threat(d, g, q) >= removalBar(g)).sort((x, y) => threat(d, g, y) - threat(d, g, x))[0];
         if (t && (p.counters || 0) > powerOf(d, t) && pay(g, a.fightAb) != null) { ev.push({ type: 'note', text: `${p.card.name} fights ${t.card.name}`, source: p }); if (!answered(g, t, 'damage', p, ev)) { const pm = Math.max(0, powerOf(g, p)), pt = Math.max(0, powerOf(d, t)); hurtCreature(d, t, pm, g, p, ev); hurtCreature(g, p, pt, d, t, ev); } return; }
@@ -23755,7 +23757,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   const removalBar = g => { const v = pol(g, 'removalBar'); return v === 'default' ? MIN_THREAT : +v; };        // the Policy lab can lower or raise it
   function pickRemovalTarget(g, f) {
     let best = null, bs = removalBar(g);
-    for (const p of removalTargets(g, f)) { if (lockRec && lockRec.taken.has(p)) continue; const sc = threat(g.opp, g, p); if (sc > bs) { bs = sc; best = p; } }
+    const o0 = g.opp, seats = isPod(g) && !g.dry ? podAlive(g) : [o0];          // R7-02: a Pod: the best target across EVERY opponent (as phaseBest does), not only the faced neighbour
+    try { for (const o of seats) { if (!o) continue; g.opp = o; for (const p of removalTargets(g, f)) { if (lockRec && lockRec.taken.has(p)) continue; const sc = threat(o, g, p); if (sc > bs) { bs = sc; best = p; } } } } finally { g.opp = o0; }
     return best;
   }
   // ---------- T-072: targets are chosen as a spell is cast and locked (CR 601.2c) ----------
@@ -23853,7 +23856,6 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (f.metal && g.battlefield.filter(q => artOn(g, q)).length < 3) return;          // Dispatch: metalcraft
     const L = lockRec ? null : tgtLock(g, f);
     let t = L ? L.t : pickRemovalTarget(g, f);
-    if (!t && !L && !g.dry && isPod(g)) { const o0 = g.opp; try { for (const o of podAlive(g)) { if (o === g || o === o0) continue; g.opp = o; t = pickRemovalTarget(g, f); if (t) break; } } finally { g.opp = o0; } }          // MODES-A: a Pod: the next opponent has nothing to hit, another opponent does (Doom Blade at the third seat's creature)
     if (L && !(t && lockLegal(g, t, f))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: ${source ? 'the ability' : 'the spell'} does nothing`, source }); return; }          // CR 608.2b
     if (g.ask && !L) t = decide(g, { kind: 'target', what: 'removal', options: eachFoe(g, () => removalTargets(g, f)).concat(f.ownerPlay ? g.battlefield.filter(q => !q.asLand && !q.phased && lockLegal(g, q, f)) : []), def: t, f, source });          // Soul Partition: any nonland permanent, yours too (a person's choice; the autopilot's pick stays an opponent's)
     if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } return; }
@@ -23862,7 +23864,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // the other player answers a targeted effect: true when nothing more happens (the target is protected, regenerated or indestructible)
   function answered(g, t, kind, source, ev) {
-    const d = g.opp;
+    const d = (t && isPod(g) && !g.dry ? g.match.players.find(x => x !== g && x.battlefield.includes(t)) : null) || g.opp;          // R7-02: the answer comes from the target's controller, any seat
     if (t && t.card.a.exileOnTarget && d && d !== g && d.battlefield.includes(t) && !g.dry) { ev.push({ type: 'note', text: `${t.card.name} became the target of ${source ? 'an ability' : 'a spell'} an opponent controls: it is exiled, the effect does nothing`, source: t }); leavePerm(d, t, ev, 'exile'); flushLeaves(d, ev); return true; }          // Eternal Scourge (CR 603.3: the trigger resolves before the spell or ability)
     if (t && !g.dry && targeted(g, source, t, ev, { late: true, kind })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the effect does nothing`, source }); return true; }          // T-TGT: a trigger (Monk Gyatso) may take it away before the effect
     const r = autoRespondTarget(g, d, t, kind, ev, source);          // FIX329-A: ward (and the other answers to a target) come first: a spell countered by unpaid ward never reaches the destruction, so it never spends the shield counter
@@ -24265,7 +24267,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     ev.push({ type: 'note', text: `${p.card.name}: free copy of ${i.card.name}`, source: p });
     const cp = { iid: g.nextIid++, card: Object.assign({}, copiableCard(i), { isToken: true }), isCopy: true };          // a separate copy instance: the original stays exiled, the copy is a spell the opponents may answer
     g.spellsCast = (g.spellsCast || 0) + 1; fireCastTriggers(g, cp, ev);
-    if (g.opp && !g.dry && (tryCounter(g, cp, ev) || (isPod(g) && g.match.players.some(x => x.ask && x !== g && x !== g.opp && !x.dead && tryCounter(g, cp, ev, x))))) { touch(g); return; }          // answered by a counterspell: it never resolves
+    if (g.opp && !g.dry && (tryCounter(g, cp, ev) || (isPod(g) && g.match.players.some(x => x.ask && x !== g && x !== g.opp && !x.dead && tryCounter(g, cp, ev, x, true))))) { touch(g); return; }          // answered by a counterspell: it never resolves
     const xp = g.xValue; g.xValue = 0; try { applyEffects(g, i.card.a.spellFx, null, ev, null); } finally { g.xValue = xp; } touch(g);
   }
   function askImprint(g, source, options, def, what, must, words) { if (!g.ask || g.dry) return def; if (!options.length) return null; const r = decide(g, Object.assign({ kind: 'imprint', options, def, optional: !must, what, source }, words || {})); return r || null; }
@@ -25328,11 +25330,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   // T-127 stage 3: the responders to a spell on the stack, in one place: the caster's own protection first (Autumn's Veil), then the responder's answers that change the spell
   // (Hullbreaker Horror, Redirect Lightning and its kin, Return the Favor, Wandering Archaic's copy when the rule is off), then a counterspell (tryCounter0: Cursecatcher, Mana Drain,
   // Force of Will...). A seated person's answers do not come through here: personAnswer asks them inside tryCounter0 and priorityRound asks them at every other step.
-  function autoRespond(g, d, inst, ev, ps, by) {
+  function autoRespond(g, d, inst, ev, ps, by, pa) {
     casterVeil(g, d, inst, ev);
     stackResponses(g, d, inst, ev, ps);
     if (d.ask && !d.dead && !g.dry) { const pk = {}; stackResponses(g, d, inst, ev, ps, pk); if (pk.c) { ps.favorDef = pk.favor || null; personAnswer(g, d, inst, ev, [], pk.c); } }          // SEAT-PARITY: a seated person is asked where the autopilot answers on the stack (Redirect Lightning...), its answer the default
-    return ps.gone || ps.exiled ? false : tryCounter0(g, inst, ev, by);          // FIX-351: a response's enters trigger (a blinked Mystic Snake) already countered or exiled it: tryCounter finishes it
+    return ps.gone || ps.exiled ? false : tryCounter0(g, inst, ev, by, pa);          // FIX-351: a response's enters trigger (a blinked Mystic Snake) already countered or exiled it: tryCounter finishes it
   }
   // T-127 stage 5: the autopilot's answers to an attack in one place: the combat tricks that remove or spoil attackers (answerAttack), the protection against a lethal attack (protectLethal),
   // then its instant-speed plays at the attackers window (instantWindow). A pure move: the order is the one the attack code used.
@@ -25343,14 +25345,18 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // ...and its answer to a targeted effect (regenerate, protect, sacrifice-to-save: protectOne), called from `answered`
   const autoRespondTarget = (g, d, t, kind, ev, source) => protectOne(g, d, t, kind, ev, source);
-  function tryCounter(g, inst, ev, by) {          // R5-05: a countered disturbed spell is exiled (its back face says so), not put into the graveyard
-    let r = tryCounter1(g, inst, ev, by);
+  function tryCounter(g, inst, ev, by, pa) {          // R5-05: a countered disturbed spell is exiled (its back face says so), not put into the graveyard
+    let r = tryCounter1(g, inst, ev, by, pa);
     if (!r && !by && !g.dry && isPod(g)) r = r602PodOthers(g, inst, ev);          // R6-02: the autopilot seats past the next one answer with the change-target cards as well (a seated person is asked by the caller)
     if (r && inst.disturbed && !g.dry) r505DisturbExile(g, inst, ev);
     return r;
   }
   function r602PodOthers(g, inst, ev) {
     if (inst.card.a.splitSecondSpell || inst.chaosSplit) return false;
+    for (const x of g.match.players) {          // R7-02: an autopilot seat past the next one holds a counterspell: it answers too (tryCounter1 with pa = pod autopilot; a seated person is asked by the caller). Seat order from the faced opponent on; the first answer ends it
+      if (x === g || x === g.opp || x.dead || x.ask) continue;
+      if (tryCounter1(g, inst, ev, x, true)) return true;
+    }
     for (const x of g.match.players) {
       if (x === g || x === g.opp || x.dead || x.ask || !r505Care(x)) continue;
       const ps = { inst, caster: g, responder: x, by: x, lock: PENDING.get(inst) || null, gone: false }, all = g.match.players, was = all.map(y => y.pendingSpell);
@@ -25364,17 +25370,17 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     return false;
   }
-  function tryCounter1(g, inst, ev, by) {
+  function tryCounter1(g, inst, ev, by, pa) {
     const d = by || g.opp;
     if (inst.card.a.splitSecondSpell || inst.chaosSplit) return false;          // split second: nothing can be cast or activated in response
     if (inst.card.a.isInstantSorcery && !inst.isCopy && bfInfo(g).splitSecond) return false;          // Samut, Tyrant of Naktamun: the caster's instants and sorceries have split second (NL-ST)
-    if (!d || g.dry) return tryCounter0(g, inst, ev, by);
+    if (!d || g.dry) return tryCounter0(g, inst, ev, by, pa);
     if (boromirCounter(g, inst, ev)) return true;
     const ps = { inst, caster: g, responder: d, by: by || null, lock: PENDING.get(inst) || null, gone: false };
     const wg = g.pendingSpell, wd = d.pendingSpell; g.pendingSpell = ps; d.pendingSpell = ps;
     const ws = isPod(g) ? g.match.players.filter(x => x !== g && x !== d).map(x => [x, x.pendingSpell]) : []; for (const [x] of ws) x.pendingSpell = ps;          // FOLLOW-317: every pod seat sees the spell (a third seat's Snake blinked by the responder counters it)
     try {
-      const r = autoRespond(g, d, inst, ev, ps, by);
+      const r = autoRespond(g, d, inst, ev, ps, by, pa);
       if (ps.gone) { (inst.card.commander ? g.command : g.hand).push(inst); ev.push({ type: 'note', text: `${inst.card.name} returns to its owner's hand`, source: null }); return true; }
       if (!r && ps.exiled) {          // FIX-351: an enters trigger that resolved outside tryCounter0's own cast (Mystic Snake / Spellstutter Sprite / Aven Interrupter blinked, reanimated or flashed in by a response) did counter or exile the spell: it leaves the stack
         if (ps.exiledHow === 'plot' && !inst.card.commander) { g.exile.push(inst); inst.plottedTurn = g.turn; ev.push({ type: 'note', text: `${inst.card.name} is exiled and becomes plotted: its owner may cast it for free as a sorcery on a later turn`, source: null }); }
@@ -25384,7 +25390,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       return r;
     } finally { if (wg) g.pendingSpell = wg; else delete g.pendingSpell; if (wd) d.pendingSpell = wd; else delete d.pendingSpell; for (const [x, w] of ws) { if (w) x.pendingSpell = w; else delete x.pendingSpell; } }
   }
-  function tryCounter0(g, inst, ev, by) {
+  function tryCounter0(g, inst, ev, by, pa) {
     const d = by || g.opp, a = inst.card.a;
     if (!d) return false;
     if (!g.dry && (g.dead || matchOver(g))) return false;          // the caster died paying for the spell (a pain land at 1 life): the game is decided, nobody answers it (the person's loop below already stopped; the autopilot kept going)
@@ -25448,7 +25454,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!person) break;
     }
     if (seen && stop >= 0) d.hand.forEach((c, i) => { if (i <= stop || !seen[i]) return; for (const k of Object.keys(c)) if (!(k in seen[i])) delete c[k]; Object.assign(c, seen[i]); });
-    let way = (worth && !by && ways.find(w => w.auto)) || null;
+    let way = (worth && (!by || pa) && ways.find(w => w.auto)) || null;          // R7-02: pa = an autopilot third seat answering in a Pod (`by` alone is a seated person's turn to be asked)
     if (person) way = personAnswer(g, d, inst, ev, ways, way);
     if (way) {
       const c = way.c, how = way.how, pitch = way.pitch, cost = way.cost, ca = c.card.a, k = ca.counter;
