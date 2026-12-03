@@ -938,7 +938,7 @@
     { const rm = text.trim().match(/^(?:destroy|exile) target creature\. its controller manifests (the top card of their library|dread)\.?$/i); if (rm) for (const f of fx) if (f.type === 'removal') f.manifest = /dread/i.test(rm[1]) ? 'dread' : 'top'; }          // T-145 batch 4: Reality Shift, Unwanted Remake
     if (/^when ~ enters, mill a card\. you may play that card this turn\.?$/i.test(text.trim()) || /^mill a card\. you may play that card this turn\.?$/i.test(text.trim())) for (const f of fx) if (f.type === 'mill') f.playIt = true;          // T-145 batch 4: Tablet of Discovery
     if (/if a creature card is put into a graveyard this way, return it to the battlefield under your control\. sacrifice it at the beginning of your next end step/i.test(text)) for (const f of fx) if (f.type === 'removal') f.stealDead = true;          // T-145: Come Back Wrong
-    if (/\bcreatures? that entered (?:the battlefield )?this turn\b/i.test(text)) for (const f of fx) if (f.type === 'counters' && f.types) { const ts = f.types.filter(w => !/^(?:entered|this|turn|the|battlefield)$/.test(w)); if (ts.length < f.types.length) { f.types = ts; f.enteredTurn = true; } }          // LAND-1: Oran-Rief, Ruins of Oran-Rief
+    if (/\bcreatures? that entered (?:the battlefield )?this turn\b/i.test(text)) for (const f of fx) if (f.type === 'counters' && f.types) { const ts = f.types.filter(w => !/^(?:entered|this|turn|the|battlefield)$/.test(w)); if (ts.length < f.types.length) { f.types = ts; f.enteredTurn = true; if (f.scope === 'each' && !/\byou control\b/i.test(text)) f.everyone = true; } }          // LAND-1: Oran-Rief, Ruins of Oran-Rief
     { const um = text.match(/then if you control (four|\d+) or more lands, untap that land/i); if (um) for (const f of fx) if (f.type === 'ramp') f.untapAt = ({ four: 4 })[um[1].toLowerCase()] || +um[1]; }          // LAND-1: Fabled Passage
     if (/\btwo basic land cards that share a land type\b/i.test(text)) for (const f of fx) if (f.type === 'ramp') f.shareType = true;          // LAND-1: Myriad Landscape
     { const gm2 = text.match(/if you gained (\d+) or more life this turn, return that card to the battlefield instead/i); if (gm2) for (const f of fx) if (f.type === 'gyReturn') f.bfIfLife = +gm2[1]; }          // T-145: Aerith, Last Ancient
@@ -7643,7 +7643,7 @@
     if (!valid(got)) return idx;
     const gu = got.map(o => o.u);
     if (gu.length === idx.length && idx.every(i => gu.includes(i))) return idx;          // SEAT-PARITY: the autopilot's sources keep the autopilot's order (the order decides which source pays each pip, and so the colour a Kinnan or Incubation Druid leftover floats as)
-    return gu.sort((x, y) => x - y);
+    return gu;          // FOLLOW-317: other sources keep the order the person picked them in, not the sorted order
   }
   // T-099: the mana in the pool that empties when the turn ends (the engine keeps it for the whole turn: CR 106.4 empties it at the end of each step, so this is the
   // most that can be lost). { n, colors: { W: 1, C: 2 } }
@@ -8570,6 +8570,8 @@
     if (k) {
       const os = oppTargets(g, source && source.card ? source : null);
       if (!os.length && k === 'opp') { if (!g.dry) ev.push({ type: 'note', text: `${source && source.card ? source.card.name + ': ' : ''}no opponent can be targeted`, source }); return; }          // FOLLOW-316 (CR 603.3d): no legal target, the ability is removed
+      if (os.length && k === 'opp' && isPod(g) && trig.fx.some(f => (f.type === 'damage' || f.type === 'drain') && f.seat && f.seat !== 'opp')) return fireNow0(g, trig, source, ev, subject, amount);          // FOLLOW-317: damage or drain to "target opponent" (Geralf's Messenger): faceSeat picks it, once (a person gets one 'player' question, its default the autopilot's lethal-first pick)
+      if (!os.length && !g.protAll) { const o0 = g.opp; g._oppWas = o0; g.opp = g; try { return fireNow0(g, trig, source, ev, subject, amount); } finally { g._oppWas = null; g.opp = o0; } }          // FOLLOW-317: "target player" with no opponent that can be targeted: its controller is the only legal target (Bojuka Bog exiles your own graveyard)
       const pk = g._oppPicked; g._oppPicked = false; const o = os.length ? oppChoose(g, os, source) : null; g._oppPicked = !!o;          // the target is chosen once, as the trigger goes on the stack: its effects don't ask again
       try {
         if (o && o !== g.opp) { const o0 = g.opp; g._oppWas = o0; g.opp = o; try { return fireNow0(g, trig, source, ev, subject, amount); } finally { g._oppWas = null; g.opp = !o0.dead ? o0 : (pickTarget(g) || o0); } }
@@ -10046,6 +10048,7 @@
           ev.push({ type: 'note', text: `${c.card.name} deals ${k} damage to each other creature and each opponent`, source }); damageOpp(g, k, ev, c); break; }
         case 'millEach': { const k = f.n || 1; applyEffects(g, [{ type: 'mill', n: k }], source, ev, subject); if (g.opp) millOpp(g, k, ev, source); break; }          // Syr Konrad: each player mills (you, then every opponent)
         case 'millTarget': if (g.opp) { const k = f.half ? Math.floor(g.opp.library.length / 2) : n;
+          if (g.opp === g) { if (k > 0) applyEffects(g, [{ type: 'mill', n: k }], source, ev, null); break; }          // FOLLOW-317: no opponent could be targeted (Hedron Crab): you mill
           if (f.who && k > 0 && g.ask && !g.dry) { const os = isPod(g) ? podAlive(g).filter(x => x !== g) : [g.opp], mo = os.map(o => ({ mode: 'opp', pl: o, text: (g.match && g.match.names && g.match.names[o.pid] || 'An opponent') + ' mills ' + k })).concat([{ mode: 'me', text: 'You mill ' + k }]), pk = decide(g, { kind: 'mode', what: 'millWho', options: mo, def: mo[0], source });          // Grinding Station: target player (any player)
             if (pk && pk.mode === 'me') { applyEffects(g, [{ type: 'mill', n: k }], source, ev, null); break; } if (pk && pk.pl) { const cs = pk.pl.library.splice(0, Math.min(k, 200)); pk.pl.graveyard.push(...cs); yardShuffle(pk.pl, ev); milledEvent(pk.pl, cs, ev); libYardEvent(pk.pl, cs, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}an opponent mills ${cs.length}`, source }); break; } }
           if (k > 0) millOpp(g, Math.min(k, 200), ev, source); } break;          // Traumatize, Hedron Crab: an opponent's library (nothing against a goldfish)
@@ -10867,7 +10870,7 @@
           ev.push({ type: 'note', text: `Intuition: ${w.card.name} to your hand${picks.length > 1 ? ', ' + picks.slice(0, -1).map(i => i.card.name).join(' and ') + ' to your graveyard' : ''}`, source }); break;
         }
         case 'oppYard': if (g.opp) {          // Bojuka Bog (exile their graveyard), Quandrix Command (three of their best back into their library)
-          const d = g.opp; if (f.how === 'exile') { const n = d.graveyard.length; d.exile.push(...d.graveyard.splice(0)); ev.push({ type: 'note', text: `The other player's graveyard is exiled (${n} card${n === 1 ? '' : 's'})`, source }); }
+          const d = g.opp; if (f.how === 'exile') { const n = d.graveyard.length; d.exile.push(...d.graveyard.splice(0)); ev.push({ type: 'note', text: `${d === g ? 'Your' : "The other player's"} graveyard is exiled (${n} card${n === 1 ? '' : 's'})`, source }); }
           else { const b = d.graveyard.slice().sort((x, y) => yardWorth(d, y) - yardWorth(d, x)).slice(0, f.n || 3); b.forEach(i => d.graveyard.splice(d.graveyard.indexOf(i), 1)); d.library.push(...b); shuffle(d.library, d.rnd || Math.random); ev.push({ type: 'note', text: `${b.length} of the other player's graveyard cards are shuffled into its library`, source }); }
         } break;
         case 'tidebind': { const ac = g._abilCtr;          // ENG-RESP1: the ETB counters an ability (cast in response to one); with none on the stack it does nothing
@@ -11236,6 +11239,7 @@
               if (b) { if (!g.dry && targeted(g, source, b, ev, { late: true })) ev.push({ type: 'note', text: `${b.card.name} is no longer a legal target: the ${source ? 'ability' : 'spell'} does nothing`, source }); else targets = [b]; }          // T-TGT
             }
           }
+          if (f.scope === 'each' && f.everyone) for (const o of otherPlayers(g)) for (const p of o.battlefield.filter(q => isCreaturePerm(q) && ctrTypeOk(q, f, o))) addCounters(o, p, kind, n, ev, source);          // FOLLOW-317: Oran-Rief: each green creature that entered this turn, whoever controls it
           for (const p of targets) { addCounters(g, p, kind, f.double && hasSubtype(p.card, [f.double]) ? 2 * n : n, ev, source); if (f.untapThem) p.tapped = false; if (f.eotKw) p.eotKw = new Set([...(p.eotKw || []), ...f.eotKw]); if (f.gainKw) { p.eotKw = p.eotKw || new Set(); f.gainKw.forEach(k => p.eotKw.add(k)); } }
           if (f.phase && targets[0] && g.battlefield.includes(targets[0])) { const q = targets[0]; removePerm(g, q); g.phased = (g.phased || []).concat(q); ev.push({ type: 'note', text: `${q.card.name} phases out (it phases in before your next untap)`, source }); }          // T-145 batch 4: Slip Out the Back
           if (f.prepIfPower != null && source && source.card && targets[0] && powerOf(g, targets[0]) >= f.prepIfPower && !source.prepared) { source.prepared = true; ev.push({ type: 'note', text: `${targets[0].card.name} has power ${powerOf(g, targets[0])}: ${source.card.name} becomes prepared`, source }); }          // Yavimaya Bloomsage          // f.double: two instead when it is that creature type (Blade of the Bloodchief: Vampire; Emiel: Unicorn); T-145: eotKw/gainKw = a keyword until end of turn
@@ -23004,7 +23008,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const rl = rcs.find(x => x.card.a.redirectLightning && (canPay(plus(x, 2), manaUnits(d)) || d.life > 12)) || rcs.find(x => x.card.a.stackOnly && !x.card.a.redirectLightning && x.card.a.spellFx.some(f => f.type === 'redirectSpell'))
         || rcs.find(x => x.card.a.favorRedirect && canPay(plus(x, 1), manaUnits(d)));          // Redirect Lightning, Ricochet Trap, Return the Favor
       if (rl && redirectCands(g, L[0], L[1].t).some(q => holderOf(g, q) === g)) {
-        if (rl.card.a.favorRedirect && pick) return;          // (Return the Favor pays its mode first: not offered as a seated default)
+        if (rl.card.a.favorRedirect && pick) { pick.c = rl; pick.favor = 'redirect'; return; }          // FOLLOW-317: Return the Favor is the seated default too; its mode question defaults to the redirect (favorMode)
         if (rl.card.a.favorRedirect) { pay(d, { generic: 1, pips: [], x: 0 }); ps.favorPre = { mode: 'redirect' }; }
         if (respondWith(d, rl, ev, inst)) return; ps.favorPre = null;
       }
@@ -23022,7 +23026,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ps.favorFor !== cur) {
       ps.favorFor = cur; const pre = ps.favorPre; ps.favorPre = null; let m = 'copy', paid = false;
       if (pre) { m = pre.mode; paid = true; }
-      else if (g.ask && !g.dry) { const opts = [{ mode: 'copy', text: 'Copy the spell (you may choose new targets for the copy)' }, { mode: 'redirect', text: 'Change the target of a spell with a single target' }]; const o = decide(g, { kind: 'mode', options: opts, def: opts[0], optional: true, source }); m = o ? o.mode : null; }
+      else if (g.ask && !g.dry) { const opts = [{ mode: 'copy', text: 'Copy the spell (you may choose new targets for the copy)' }, { mode: 'redirect', text: 'Change the target of a spell with a single target' }]; const o = decide(g, { kind: 'mode', options: opts, def: opts[ps.favorDef === 'redirect' ? 1 : 0], optional: true, source }); m = o ? o.mode : null; }
       if (m && !paid) { if (canPay({ generic: 1, pips: [], x: 0 }, allUnits(g))) pay(g, { generic: 1, pips: [], x: 0 }); else { ev.push({ type: 'note', text: `${source ? source.card.name : 'Return the Favor'}: the {1} for the mode cannot be paid`, source }); m = null; } }
       ps.favorMode = m;
     }
@@ -23080,7 +23084,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function autoRespond(g, d, inst, ev, ps, by) {
     casterVeil(g, d, inst, ev);
     stackResponses(g, d, inst, ev, ps);
-    if (d.ask && !d.dead && !g.dry) { const pk = {}; stackResponses(g, d, inst, ev, ps, pk); if (pk.c) personAnswer(g, d, inst, ev, [], pk.c); }          // SEAT-PARITY: a seated person is asked where the autopilot answers on the stack (Redirect Lightning...), its answer the default
+    if (d.ask && !d.dead && !g.dry) { const pk = {}; stackResponses(g, d, inst, ev, ps, pk); if (pk.c) { ps.favorDef = pk.favor || null; personAnswer(g, d, inst, ev, [], pk.c); } }          // SEAT-PARITY: a seated person is asked where the autopilot answers on the stack (Redirect Lightning...), its answer the default
     return ps.gone || ps.exiled ? false : tryCounter0(g, inst, ev, by);          // FIX-351: a response's enters trigger (a blinked Mystic Snake) already countered or exiled it: tryCounter finishes it
   }
   // T-127 stage 5: the autopilot's answers to an attack in one place: the combat tricks that remove or spoil attackers (answerAttack), the protection against a lethal attack (protectLethal),
@@ -23100,6 +23104,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (boromirCounter(g, inst, ev)) return true;
     const ps = { inst, caster: g, responder: d, by: by || null, lock: PENDING.get(inst) || null, gone: false };
     const wg = g.pendingSpell, wd = d.pendingSpell; g.pendingSpell = ps; d.pendingSpell = ps;
+    const ws = isPod(g) ? g.match.players.filter(x => x !== g && x !== d).map(x => [x, x.pendingSpell]) : []; for (const [x] of ws) x.pendingSpell = ps;          // FOLLOW-317: every pod seat sees the spell (a third seat's Snake blinked by the responder counters it)
     try {
       const r = autoRespond(g, d, inst, ev, ps, by);
       if (ps.gone) { (inst.card.commander ? g.command : g.hand).push(inst); ev.push({ type: 'note', text: `${inst.card.name} returns to its owner's hand`, source: null }); return true; }
@@ -23109,7 +23114,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         return true;
       }
       return r;
-    } finally { if (wg) g.pendingSpell = wg; else delete g.pendingSpell; if (wd) d.pendingSpell = wd; else delete d.pendingSpell; }
+    } finally { if (wg) g.pendingSpell = wg; else delete g.pendingSpell; if (wd) d.pendingSpell = wd; else delete d.pendingSpell; for (const [x, w] of ws) { if (w) x.pendingSpell = w; else delete x.pendingSpell; } }
   }
   function tryCounter0(g, inst, ev, by) {
     const d = by || g.opp, a = inst.card.a;
