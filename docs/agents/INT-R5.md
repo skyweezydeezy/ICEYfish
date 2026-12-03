@@ -27,10 +27,11 @@ Waiting for MAIN.
 | claude/blissful-clarke-dyp415 (MAIN's CLAUDE.md bundle item) | 3607b07d | n/a | fast-forward; CLAUDE.md only (MAIN 8 id, compile session on Opus) |
 
 ## Test status
-Step 0: all-cards probe re-run on live (in progress).
+Base (8c0bc26f + bundle item): fastest-duel 1 file pass, every-default-sweep bad 0, fingerprint a9087874bd3ac628b3da104e96ca17f0 (= expected).
+Step 0, all-cards probe re-run on live (a37ea769): 7,377 cards, 15,330 lines; problem cards 2,511 -> 2,324 (31.5%); cards fully EXECUTED 676 -> 728; SILENT cards 312 -> 254, IGNORED 680 -> 527, PARTIAL 320 -> 283; 0 hangs, 0 crashes. 6,327 csv rows.
 
 ## Open failures
 None.
 
 ## Next action
-Finish the probe refresh and commit it; wait for MAIN's roster.
+Wait for MAIN's roster; then check each session's card list against docs/coverage/probe-all-problems.csv.
