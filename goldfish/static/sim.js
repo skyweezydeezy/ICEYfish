@@ -1732,6 +1732,9 @@
         if (/^whenever a creature you control dies, you may pay 3 life\. if you do, return that card under your control with a finality counter on it\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: 'a creature you control', perTurn: false, nontoken: true, fx: [{ type: 'returnDead', life: 3 }], text: raw }); rec.status = 'ok'; continue; }          // Meathook Massacre II
       }
         if (/^whenever a creature an opponent controls dies, they may pay 3 life\. if they don't, return that card under your control with a finality counter on it\.?$/i.test(line)) { a.triggers.push({ kinds: ['oppDies'], fx: [{ type: 'returnDeadOpp', life: 3 }], text: raw }); rec.status = 'ok'; continue; }          // R4-01: Meathook Massacre II, the second line (the opponent chooses)
+        { const sg = line.match(/^(sliver creatures you control|all slivers) have "when (?:this creature|this permanent|~) enters, (.+?)\.?"$/i);          // R4-01: Constricting / Lavabelly / Harmonic Sliver: every Sliver has this enters trigger
+          if (sg) { const may = /^you may /i.test(sg[2]), inner = sg[2].replace(/^you may /i, '').replace(/\bit deals\b/i, '~ deals'), r = parseEffects(inner);
+            if (r.fx.length && !r.unread && !r.approx) { if (/until ~ leaves the battlefield/i.test(inner)) r.fx.forEach(f => { if (f.type === 'removal') f.untilSource = true; }); a.sliverGrant = { scope: /^all/i.test(sg[1]) ? 'all' : 'mine', trig: { kinds: ['etb'], fx: r.fx, text: sg[2], mayAsk: may } }; rec.status = 'ok'; continue; } } }
       // ---- rules batch 80: copying spells
       { let bm;
         if (/^whenever you cast a spell while ~ is attacking, copy that spell\. you may choose new targets for the copy\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], fx: [{ type: 'copyLast' }], cond: { kind: 'selfAttacking' }, text: raw }); rec.status = 'ok'; continue; }          // Fire Lord Azula
@@ -8464,6 +8467,7 @@
     if (a.saga && !g.dry) { perm.lore = 0; sagaAdvance(g, perm, ev); if (!g.battlefield.includes(perm)) return perm; }
     if (inst.offspringPaid && !g.dry) { inst.offspringPaid = false; const tc = Object.assign({}, inst.card, { power: '1', toughness: '1', a: Object.assign({}, inst.card.a, { power: 1, toughness: 1 }) }); const tk = enterWithTriggers(g, { iid: g.nextIid++, card: tc }, { token: true }, ev || []); tk.token = true; (ev || []).push({ type: 'note', text: `Offspring: a 1/1 token copy of ${inst.card.name}`, source: perm }); }
     if (!(isCreaturePerm(perm) && torporOn(g)) && !normEtbOn(g)) { const em = etbMult(g, perm); a.triggers.forEach(t => { if ((t.kinds.includes('etb') || t.kinds.includes('etbStatic')) && !(t.untappedOnly && perm.tapped)) for (let k = 0; k < (t.kinds.includes('etb') ? em : 1); k++) fire(g, t, perm, ev, perm); }); }
+    sliverGrants(g, perm, ev);          // R4-01
     fireEnterWatchers(g, perm, ev);
     if (a.fetchSpec && !o.noCrack) {
       const hm = pol(g, 'fetchHold');
@@ -14656,6 +14660,15 @@
     if (!lib.length) return;
     const c = lib.shift(); c.anyMana = true; c.foreign = !!g.opp; c.temp = f.persistent ? g.turn + 999 : g.turn;
     g.hand.push(c); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiled ${c.card.name}, you may cast it${f.persistent ? '' : ' this turn'}`, source });
+  }
+  // R4-01: "Sliver creatures you control have 'When this creature enters, ...'" (Constricting, Lavabelly) and "All Slivers have 'When this permanent enters, ...'" (Harmonic):
+  // a Sliver that enters has one such trigger for each source (its own too, and a second Lavabelly doubles it); the entering Sliver is the source of the trigger
+  function sliverGrants(g, perm, ev) {
+    if (!isCreaturePerm(perm) || !hasSubtype(perm.card, ['sliver'])) return;
+    const gr = [];
+    for (const q of g.battlefield) if (q.card.a.sliverGrant && q.card.a.sliverGrant.scope === 'mine' && !q.phased) gr.push(q.card.a.sliverGrant);
+    for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield) if (q.card.a.sliverGrant && q.card.a.sliverGrant.scope === 'all' && !q.phased) gr.push(q.card.a.sliverGrant);
+    for (const s of gr) if (g.battlefield.includes(perm)) fire(g, s.trig, perm, ev, perm);
   }
   // a card exiled "until ~ leaves the battlefield" goes home when its holder leaves
   function releaseHeld(g, p, ev) {
@@ -22178,7 +22191,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       return;
     }
     if (source && source.card && source.card.a.linkReturn === 'hand' && f.how === 'exile') source.slotsUsed = (source.slotsUsed || 0) + 1;          // Angel of Serenity: every exiled target uses a slot, tokens and commanders included
-    if (source && source.card && source.card.a.linkReturn && f.how === 'exile' && !t.token && t.inst && !t.card.commander) (source.linked = source.linked || []).push({ inst: t.inst, owner: t.owner || d, how: source.card.a.linkReturn });          // Oblivion Ring, Skyclave Apparition, Angel of Serenity: until it leaves
+    if (source && source.card && (source.card.a.linkReturn || f.untilSource) && f.how === 'exile' && !t.token && t.inst && !t.card.commander) (source.linked = source.linked || []).push({ inst: t.inst, owner: t.owner || d, how: source.card.a.linkReturn || 'battlefield' });          // Oblivion Ring, Skyclave Apparition, Angel of Serenity: until it leaves
     if (source && source.card && source.card.a.karnLib && f.how === 'exile' && !t.token && t.inst && !t.card.commander && !g.dry) (source.karnExiled = source.karnExiled || []).push({ inst: t.inst, owner: t.owner || d });          // Karn Liberated -3: exiled with it
     if (f.thief && g._casting) g._casting.oppDrawOnLeave = true;          // Thief of Existence: when it leaves, the other player draws a card
     if (f.how === 'destroy' && !g.dry && shieldHit(g, t, ev, 'destroy')) return;          // WK-OS shield counter (the same shared replacement as answered/regenerates)

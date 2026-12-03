@@ -10,7 +10,7 @@ let pass = 0, fail = 0;
 const check = (n, ok, d) => { ok = !!ok; (ok ? pass++ : fail++); if (!ok || process.env.VERBOSE) console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); return ok; };
 const T = (name, fn) => { try { fn(); } catch (e) { check(name + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); } };
 const SUPPORT = ['Plumecreed Escort', 'Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Serra Angel', 'Llanowar Elves', 'Sol Ring', 'Memnite', 'Wurmcoil Engine', 'Ornithopter', 'Shivan Dragon', 'Wall of Omens', 'Mind Stone', 'Plumecreed Escort'];
-const UNDER = ['Sharpshooter Elf', 'Sunset Strikemaster', 'Arashi, the Sky Asunder', "Tarrian's Journal", 'Constricting Sliver', 'Harmonic Sliver', 'Lavabelly Sliver', 'Meathook Massacre II', 'Treasure Map // Treasure Cove', 'Mardu Siegebreaker', 'Muscle Sliver'];
+const UNDER = ['Sharpshooter Elf', 'Sunset Strikemaster', 'Arashi, the Sky Asunder', "Tarrian's Journal", 'Constricting Sliver', 'Harmonic Sliver', 'Lavabelly Sliver', 'Meathook Massacre II', 'Treasure Map // Treasure Cove', 'Mardu Siegebreaker', 'Blade Sliver', 'Phyrexian Arena'];
 const deck = G.buildDeck([...new Set(SUPPORT.concat(UNDER))].filter(n => dbn.get(n) || dbn.get(n.split(' // ')[0])).map(find), []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 const by = n => { const c = deck.unique.find(c => c.name === n || c.name.split(' // ')[0] === n); if (!c) throw new Error('not in the test deck: ' + n); return c; };
@@ -134,9 +134,48 @@ T('Meathook Massacre II (their creature dies)', () => {
   }
   mark('Meathook Massacre II (their creature)', 'practice', 'n/a (needs an opponent: labelled Mirror matches only)');
 });
+// ============ 4. Slivers' granted abilities ============
+// Constricting Sliver: Sliver creatures you control have "When this creature enters, you may exile target creature an opponent controls until this creature leaves the battlefield."
+// Lavabelly Sliver: ... "it deals 1 damage to target player or planeswalker and you gain 1 life."  Harmonic Sliver: ALL Slivers have "When this permanent enters, destroy target artifact or enchantment."
+T('Slivers', () => {
+  for (const m of MODES) {
+    const seated = m === 'seat' || m === 'pod', hasFoe = m !== 'practice';
+    // Lavabelly: itself, then another Sliver entering; a second Lavabelly doubles it
+    { const { g, os } = scene(m, 190 + MODES.indexOf(m)); const r = cast(g, 'Lavabelly Sliver', seated);
+      const ok1 = g.life === 41 && (!hasFoe || os.reduce((t, o) => t + (40 - o.life), 0) === 1);
+      check(`Lavabelly Sliver [${m}]: it is a Sliver itself, so it triggers on entering: 1 damage to a player (${hasFoe ? 'one opponent' : 'none to hit'}), you gain 1`, ok1, 'life ' + g.life + (hasFoe ? ' foes ' + os.map(o => o.life) : ''));
+      const r2 = cast(g, 'Blade Sliver', seated); const ok2 = g.life === 42 && (!hasFoe || os.reduce((t, o) => t + (40 - o.life), 0) === 2);
+      check(`Lavabelly Sliver [${m}]: another Sliver entering has it too (1 more damage, 1 more life)`, ok2, 'life ' + g.life);
+      put(g, 'Lavabelly Sliver'); g.life = 40; os.forEach(o => { o.life = 40; }); const l0 = g.life; cast(g, 'Blade Sliver', seated);
+      check(`Lavabelly Sliver [${m}]: with two Lavabelly Slivers, an entering Sliver triggers twice (2 life)`, g.life === l0 + 2 && (!hasFoe || os.reduce((t, o) => t + (40 - o.life), 0) === 2), 'life ' + g.life);
+      check(`Lavabelly Sliver [${m}]: every question has legal options`, legalQs(r.qs) && legalQs(r2.qs), r.qs.concat(r2.qs).map(x => x.d.kind + ':' + x.d.what));
+      mark('Lavabelly Sliver', m, ok1 && ok2 ? 'ok' : 'FAIL'); }
+    // Constricting: exile their best creature until it leaves; a second Sliver entering exiles another
+    { const { g, os } = scene(m, 195 + MODES.indexOf(m)); const r = cast(g, 'Constricting Sliver', seated); const cs = g.battlefield.find(p => p.card.name === 'Constricting Sliver');
+      const okC = !hasFoe || (os.reduce((t, o) => t + cnt(o, /Wurmcoil/), 0) === os.length - 1 && os.reduce((t, o) => t + o.exile.filter(i => /Wurmcoil/.test(i.card.name)).length, 0) === 1 && os.every(o => has(o, 'Serra Angel')));
+      check(`Constricting Sliver [${m}]: exiles ${hasFoe ? "an opponent's best creature (Wurmcoil Engine, not the Serra Angel)" : 'nothing (no opponent)'}`, okC, snap(g, os));
+      if (hasFoe) { const ex = os.find(o => o.exile.some(i => /Wurmcoil/.test(i.card.name))); const r2 = cast(g, 'Blade Sliver', seated); const second = os.reduce((t, o) => t + o.exile.length, 0) === 2;
+        check(`Constricting Sliver [${m}]: another Sliver entering exiles another creature too`, second, snap(g, os));
+        const ev = []; G.leavePerm(g, cs, ev); G.flushLeaves(g, ev); const back = ex.battlefield.some(p => /Wurmcoil/.test(p.card.name));
+        check(`Constricting Sliver [${m}]: when Constricting Sliver leaves, its exiled creature returns (the other stays until Blade Sliver leaves)`, back && os.reduce((t, o) => t + o.exile.length, 0) === 1, snap(g, os));
+        check(`Constricting Sliver [${m}]: every question has legal options`, legalQs(r.qs), r.qs.map(x => x.d.kind + ':' + x.d.what)); }
+      mark('Constricting Sliver', m, okC ? 'ok' : 'FAIL'); }
+    // Harmonic: destroys an artifact or enchantment when ANY Sliver enters (theirs too)
+    { const { g, os } = scene(m, 200 + MODES.indexOf(m)); os.forEach(o => { put(o, 'Sol Ring'); put(o, 'Phyrexian Arena'); }); put(g, 'Sol Ring'); const tgt = x => x.battlefield.filter(p => /^(Sol Ring|Phyrexian Arena|Wurmcoil Engine)$/.test(p.card.name)).length;
+      const t0 = os.reduce((t, o) => t + tgt(o), 0), mine0 = tgt(g); const r = cast(g, 'Harmonic Sliver', seated);
+      const okH = !hasFoe ? tgt(g) === mine0 : os.reduce((t, o) => t + tgt(o), 0) === t0 - 1 && tgt(g) === mine0;
+      check(`Harmonic Sliver [${m}]: ${hasFoe ? "it destroys one target artifact or enchantment of an opponent when it enters (Harmonic is itself a Sliver)" : 'no opponent: nothing of theirs to destroy, no crash'}`, okH, snap(g, os));
+      if (hasFoe) { const tq = r.qs.find(x => x.d.kind === 'target'); check(`Harmonic Sliver [${m}]: the target question lists artifacts and enchantments only`, !tq || tq.d.options.every(p => p.card.a.isArtifact || p.card.a.isEnchantment), tq && tq.d.options.map(p => p.card.name));
+        const o0 = os[0], all = () => [g].concat(os).reduce((t, x) => t + tgt(x), 0), a0 = all(); G.enterWithTriggers(o0, { iid: o0.nextIid++, card: by('Blade Sliver') }, {}, []);
+        const okT = all() === a0 - 1 && (m === 'pod' || !has(g, 'Sol Ring'));
+        check(`Harmonic Sliver [${m}]: ALL Slivers have it: when THEIR Sliver enters, it destroys one artifact or enchantment (in a duel my Sol Ring; in a pod its controller picks any opponent's)`, okT, nm(g)); mark('Harmonic Sliver', m, okH && okT ? 'ok' : 'FAIL'); }
+      else mark('Harmonic Sliver', m, okH ? 'ok' : 'FAIL'); }
+  }
+});
+T('Constricting Sliver (may)', () => { for (const m of ['seat', 'pod']) { const { g, os } = scene(m, 210); const r = cast(g, 'Constricting Sliver', true, d => (d.kind === 'protect' ? null : undefined)); check(`Constricting Sliver [${m}]: "you may": a person who declines exiles nothing`, os.every(o => has(o, 'Wurmcoil Engine') && o.exile.length === 0), snap(g, os) + ' ' + r.qs.map(x => x.d.kind)); check(`Constricting Sliver [${m}]: it asked (a protect/yes-no question) with legal options`, r.qs.some(x => x.d.kind === 'protect') && legalQs(r.qs), r.qs.map(x => x.d.kind)); } });
 // Goldfish: the real Simulate path, 20 short games per card with the card x4 in the deck: nothing throws
 const OPTS = { turns: 12, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };
-for (const n of ['Sharpshooter Elf', 'Sunset Strikemaster', 'Arashi, the Sky Asunder', 'Treasure Map // Treasure Cove', 'Meathook Massacre II']) T(n + ' goldfish', () => {
+for (const n of ['Sharpshooter Elf', 'Sunset Strikemaster', 'Arashi, the Sky Asunder', 'Treasure Map // Treasure Cove', 'Meathook Massacre II', 'Constricting Sliver', 'Harmonic Sliver', 'Lavabelly Sliver']) T(n + ' goldfish', () => {
   const cards = [...new Set(['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Llanowar Elves', 'Memnite', 'Ornithopter', 'Sol Ring', 'Wall of Omens', n])].map(x => { const c = find(x); c.qty = /^(Plains|Island|Swamp|Mountain|Forest)$/.test(x) ? 8 : x === n ? 4 : 2; return c; });
   const d = G.buildDeck(cards, []); let threw = 0, seen = 0, err = '';
   for (let i = 0; i < 20; i++) { try { const g = G.simulate(d, OPTS, 900 + i); const c = d.unique.find(x => x.name === n); if (g.castTurn && g.castTurn[c.uid] != null) seen++; } catch (e) { threw++; err = String(e && e.stack || e).split('\n').slice(0, 3).join(' | '); } }
@@ -157,6 +196,8 @@ const remoteRun = r => T(r.n + ' remote', () => {
   check(`${r.n} [remote]: questions to seat 0 only, both devices identical, and the card did something`, same && seat0 && moved, asked.join(' ')); mark(r.n, 'remote', same && seat0 && moved ? 'ok' : 'FAIL');
 });
 remoteRun({ n: 'Treasure Map // Treasure Cove', re: /landmark/ });
+for (const n of ['Constricting Sliver', 'Lavabelly Sliver']) remoteRun({ n });
+remoteRun({ n: 'Harmonic Sliver', pre: (g, os) => os.forEach(o => put(o, 'Sol Ring')) });
 for (const sp of FL.concat(FA)) remoteRun({ n: sp.n, pre: sp.pre, re: sp.re });
 // Meathook II, remote: the question goes to the seat whose creature died (seat 1), both devices end identical
 T('Meathook Massacre II remote', () => {
