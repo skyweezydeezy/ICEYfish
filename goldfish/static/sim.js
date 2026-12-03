@@ -6722,7 +6722,7 @@
       .replace(/\s+that isn't an? ([a-z]+)$/, (_, w) => { o.not = w; return ''; }).replace(/\s+that's an? ([a-z, \/]+)$/, (_, w) => { o.sub = w.split(/,? (?:and\/or|and|or) |, /).filter(Boolean); return ''; });
     const alts = d.split(/,? (?:and\/or|and|or) |, /).map(s => s.trim()).filter(Boolean);
     const word = (c, w) => { const a = c.a || {};
-      if (w === 'permanent') return !!a.isPermanent; if (w === 'outlaw') return FG_OUTLAW.test((c.type_line || '').toLowerCase());
+      if (w === 'creature') return !!a.isCreature; if (w === 'permanent') return !!a.isPermanent; if (w === 'outlaw') return FG_OUTLAW.test((c.type_line || '').toLowerCase());
       if (/^(white|blue|black|red|green)$/.test(w)) return (c.colors || []).includes({ white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[w]);
       if (/^non/.test(w) && w.length > 3) return !word(c, w.slice(3)); if (w === 'legendary') return !!a.isLegendary; if (w === 'tapped') return true;
       return matchesFilter(c, w); };
@@ -6792,8 +6792,16 @@
       const f = { type: 'famDig', how: 'exileTop', n: FG_N[m[1].toLowerCase()] || +m[1], take: 'cast', many: /any number of/i.test(t.slice(30, 160)) || / spells with /.test(t) && !/ an? /.test(t.slice(t.indexOf('you may cast'), t.indexOf('you may cast') + 20)), may: true, rest: /bottom/i.test(m[5] || m[4] || '') ? 'bottom' : /graveyard/i.test(m[5] || m[4] || '') ? 'gy' : 'none', desc: m[2] + ' with mana value ' + m[3] + ' or less' }; if (/instant and sorcery cards that weren't cast this way into your hand/i.test(m[4] || '')) f.restHand = true; f.dd = famGyDesc(f.desc); return f; }
     return null;
   }
+  // "cast without paying" still needs a legal target (CR 601.2c): a counterspell with nothing on the stack, or "target creature" with no creature anywhere, cannot be cast
+  function famCastLegal(g, c) {
+    const a = c.card.a, t = String(c.card.oracle_text || '').replace(/\([^)]*\)/g, ''); if (a.isPermanent && !a.isAura) return true;
+    if (a.counter) return false;
+    const m = t.match(/\btarget (creature|artifact|enchantment|planeswalker|land|permanent|nonland permanent|player or planeswalker|opponent|player)\b/i); if (!m) return true;
+    const w = m[1].toLowerCase(); if (/^(?:player|opponent|player or planeswalker)$/.test(w) || /\bany target\b/i.test(t)) return true;
+    const all = [g].concat(otherPlayers(g)).flatMap(x => x.battlefield.filter(q => !q.phased)); return all.some(q => w === 'creature' ? isCreaturePerm(q) : w === 'artifact' ? q.card.a.isArtifact : w === 'enchantment' ? q.card.a.isEnchantment : w === 'planeswalker' ? q.card.a.isPlaneswalker : w === 'land' ? q.asLand : w === 'nonland permanent' ? !q.asLand : true);
+  }
   function famFreeCast(g, c, zoneArr, ev, source) {          // cast a card from a zone without paying its mana cost: it goes to the hand for the cast, and back to where it was when it could not be cast
-    if (g.dry) return false; zoneArr.splice(zoneArr.indexOf(c), 1); g.hand.push(c); c.freeCast = true; let ce = null; try { ce = castCard(g, c, true); } finally { c.freeCast = false; }
+    if (g.dry || !famCastLegal(g, c)) return false; zoneArr.splice(zoneArr.indexOf(c), 1); g.hand.push(c); c.freeCast = true; let ce = null; try { ce = castCard(g, c, true); } finally { c.freeCast = false; }
     if (g.hand.includes(c)) { g.hand.splice(g.hand.indexOf(c), 1); zoneArr.push(c); return false; } if (ce) ev.push(...ce); return true;
   }
   function famDigRun(g, f, source, ev) {
@@ -6805,7 +6813,7 @@
     const leave = i => { if (zone) { if (zone.includes(i)) zone.splice(zone.indexOf(i), 1); } };
     if (f.take === 'handAll') { for (const i of rev) { g.hand.push(i); took.add(i); } }
     else if (f.how === 'exileTop') {          // cast any / one of the spells with mana value X or less from among them
-      let pool = rev.filter(i => f.dd.test(g, i.card, X) && !i.card.a.isLand), cast = 0;
+      let pool = rev.filter(i => f.dd.test(g, i.card, X) && !i.card.a.isLand && famCastLegal(g, i)), cast = 0;
       while (pool.length && (f.many || cast < 1)) { const c = pool.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
         if (g.ask && !g.dry) { const pick = decide(g, { kind: 'target', what: 'graveyard', options: pool, def: c, optional: true, dest: 'cast', source }); if (!pick) break; pool = pool.filter(i => i !== pick); if (famFreeCast(g, pick, g.exile, ev, source)) { took.add(pick); cast++; } }
         else { pool = pool.filter(i => i !== c); if (famFreeCast(g, c, g.exile, ev, source)) { took.add(c); cast++; } } }
@@ -9902,7 +9910,7 @@
         case 'gyReturn': { const all = g.ask && !g.dry && !f.random ? [] : null; let t = gyTarget(g, f, all); if (!t && !f.random && !(f.filter && f.filter.includes('|'))) { const xs = all || []; if (!all) gyTarget(g, f, xs); if (xs.length) { const ctx = tutorContext(g); t = xs.reduce((b, i) => tutorScore(g, i, ctx) > tutorScore(g, b, ctx) ? i : b); } }          /* LAND-1: a legal target is returned even when the autopilot rates it low (Buried Ruin) */ if (all) t = gyAsk(g, t, f.filter === 'instsorc' ? all.filter(i => i.card.a.isInstantSorcery) : all, 'hand', source); if (t) { g._gyRetMv = t.card.a.mv || 0; g.graveyard.splice(g.graveyard.indexOf(t), 1); if (f.bfIfLife && (g.lifeGainedThisTurn || 0) >= f.bfIfLife) enterWithTriggers(g, t, {}, ev); else { g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); if (f.lifeMv) gainLife(g, t.card.a.mv || 0, ev, source); if (f.lifePow) gainLife(g, Math.max(0, t.card.a.power || 0), ev, source); if (f.drainPowArt && g.battlefield.filter(q => q.card.a.isArtifact && !q.phased).length >= f.drainPowArt) { const pw = Math.max(0, Number(t.card.a.power) || 0); if (pw) damageOpp(g, pw, ev, source); } } } break; }          // Aerith: with 7 or more life gained, onto the battlefield instead
         case 'famGy': famGyRun(g, f, source, ev); break;          // FAM-2
         case 'famDig': famDigRun(g, f, source, ev); break;          // FAM-2
-        case 'famCastYard': { if (g.dry) break; const X = Math.max(0, g.xValue || 0), cs = g.graveyard.filter(i => !i.card.commander && !i.card.a.isLand && f.dd.test(g, i.card, X) && (i.card.a.spellFx.length || i.card.a.isPermanent) && !i.card.a.counter);          // FAM-2: cast a card from your graveyard for free (Goblin Dark-Dwellers)
+        case 'famCastYard': { if (g.dry) break; const X = Math.max(0, g.xValue || 0), cs = g.graveyard.filter(i => !i.card.commander && !i.card.a.isLand && f.dd.test(g, i.card, X) && (i.card.a.spellFx.length || i.card.a.isPermanent) && !i.card.a.counter && famCastLegal(g, i));          // FAM-2: cast a card from your graveyard for free (Goblin Dark-Dwellers)
           let c = cs.slice().sort((x, y) => fxValue(g, y.card.a.spellFx) - fxValue(g, x.card.a.spellFx))[0]; if (c && g.ask) c = gyAsk(g, c, cs, 'cast', source); if (!c) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no card in your graveyard to cast for free`, source }); break; }
           c.exileInstead = !!f.exileInstead; const ok = famFreeCast(g, c, g.graveyard, ev, source); if (ok) ev.push({ type: 'note', text: `${c.card.name} is cast from your graveyard without paying its mana cost${f.exileInstead ? '; if it would go to the graveyard it is exiled instead' : ''}`, source }); else c.exileInstead = false; break; }
         case 'gyReturnAll': {

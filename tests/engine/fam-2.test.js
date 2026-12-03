@@ -43,19 +43,50 @@ const CASES = [
   { card: 'Muse Vortex', x: 3, yard: [], setup: g => { g.library.unshift(inst(g, 'Lightning Bolt'), inst(g, 'Bonesplitter'), inst(g, 'Island')); }, ok: s => s.g.graveyard.some(i => i.card.name === 'Lightning Bolt') && s.g.library.some(i => i.card.name === 'Island') && s.g.hand.length === 0 || s.g.graveyard.some(i => i.card.name === 'Lightning Bolt'), why: 'X=3: Lightning Bolt (mv 1) is cast free from exile; the rest is put away' },
   { card: 'Goblin Dark-Dwellers', yard: ['Lightning Bolt', 'Counterspell'], foeLife: true, ok: s => s.g.exile.some(i => i.card.name === 'Lightning Bolt') && (s.foes[0] ? s.foes[0].life <= 37 : true), why: 'Lightning Bolt is cast from the graveyard for free (3 damage) and exiled instead of returning to it' },
 ];
+
+// what a seated person must be offered for each case: the legal cards only (names), or nothing to choose (all / forced)
+const SEAT = { 'Disciple of the Sun': { legal: ['Llanowar Elves'] }, 'Wake the Dead': { legal: ['Serra Angel', 'Wurmcoil Engine', 'Llanowar Elves'], picks: ['Llanowar Elves', 'Serra Angel'], okPick: s => ['Llanowar Elves', 'Serra Angel'].every(n => s.g.battlefield.some(p => p.card.name === n)) && !s.g.battlefield.some(p => p.card.name === 'Wurmcoil Engine') },
+  'Entreat the Dead': { legal: ['Serra Angel', 'Wurmcoil Engine', 'Llanowar Elves'], picks: ['Llanowar Elves', 'Serra Angel'], okPick: s => ['Llanowar Elves', 'Serra Angel'].every(n => s.g.battlefield.some(p => p.card.name === n)) && !s.g.battlefield.some(p => p.card.name === 'Wurmcoil Engine') },
+  'Zombie Apocalypse': { noAsk: true }, 'Triumphant Reckoning': { noAsk: true }, 'Call to the Netherworld': { legal: ['Vampire Nighthawk'] }, 'Echoing Return': { legal: ['Llanowar Elves', 'Serra Angel'], picks: ['Llanowar Elves'], okPick: s => s.g.hand.filter(i => i.card.name === 'Llanowar Elves').length === 2 && !s.g.hand.some(i => i.card.name === 'Serra Angel') },
+  'Young Necromancer': { legal: ['Serra Angel'] }, 'Thwart the Grave': { legal: ['Serra Angel', 'Wurmcoil Engine'], picks: ['Wurmcoil Engine'], okPick: s => s.g.battlefield.some(p => p.card.name === 'Wurmcoil Engine') && s.g.graveyard.some(i => i.card.name === 'Serra Angel') },
+  'Landscaper Colos': { legal: ['Grave Titan'] }, 'Purify the Grave': { legal: ['Grave Titan'] }, 'Treasure Hunt': { noAsk: true }, 'Venture Forth': { noAsk: true }, 'Muse Vortex': { legal: ['Lightning Bolt'], dig: true }, 'Goblin Dark-Dwellers': { legal: ['Lightning Bolt', 'Counterspell'] }, 'Open the Vaults': { noAsk: true } };
 for (const mode of ['practice', 'duelA', 'duelB', 'pod']) for (const c of CASES) {
   if (c.oppOnly && !MODES[mode]().foes.length) continue;
   T(`${mode}: ${c.card} - ${c.why}`, () => { const s = play(mode, c); check(`${mode}: ${c.card}`, !!c.ok(s) && (!c.strict || c.strict(s)), `${s.before} => ${sig(s.g)}`); });
 }
-// a seated person: only legal options, the pick is honoured, and taking every default plays the autopilot's game
-for (const c of CASES.filter(c => c.legal)) {
+// a seated person, EVERY case: only the legal cards are offered (and something is offered when there is a choice), the picks are honoured, and taking every default plays the autopilot's game
+const optName = o => o && o.card ? o.card.name : o && o.name ? o.name : String(o);
+for (const c of CASES) {
+  const sp = SEAT[c.card] || {};
   T(`seated: ${c.card}`, () => {
-    const seen = []; const s = play('duelA', c, (d, q) => { if (d.kind === 'target' && d.what === 'graveyard') { seen.push(...d.options.map(o => o.card.name)); return d.options.find(o => o.card.name === c.pick) || undefined; } });
-    check(`${c.card}: the sheet offers only legal cards (${[...new Set(seen)].join(',')})`, seen.length > 0 && seen.every(n => c.legal.includes(n)));
-    check(`${c.card}: the picked card moved`, c.ok(s));
-    const d = play('duelA', c, (dd) => undefined), a = play('duelA', c); check(`${c.card}: every default = the autopilot's game`, sig(d.g) === sig(a.g), sig(d.g) + ' vs ' + sig(a.g));
+    const seen = [], kinds = []; let pi = 0;
+    const s = play('duelA', c, (d) => { if (!d.options) return undefined; kinds.push(d.kind); if (d.kind === 'target' && d.what === 'graveyard') { seen.push(...d.options.map(optName)); const want = sp.picks && sp.picks[pi++]; return want ? d.options.find(o => optName(o) === want) || undefined : undefined; } return undefined; });
+    if (sp.noAsk) check(`${c.card}: no graveyard sheet (it takes all / nothing to choose)`, seen.length === 0, seen.join());
+    else if (sp.legal) { check(`${c.card}: the sheet offers only legal cards (${[...new Set(seen)].join(',')})`, seen.length > 0 && seen.every(n => sp.legal.includes(n))); }
+    if (sp.picks) { check(`${c.card}: the person's picks (${sp.picks.join(' + ')}) are honoured`, sp.okPick(s), sig(s.g)); }
+    else check(`${c.card}: the default result is the expected one`, c.ok(s), sig(s.g));
+    const d = play('duelA', c, () => undefined), a = play('duelA', c); check(`${c.card}: every default = the autopilot's game`, sig(d.g) === sig(a.g) && sig(d.foes[0]) === sig(a.foes[0]), sig(d.g) + ' vs ' + sig(a.g));
   });
 }
+// the "you may" questions of the digs: a person who says no keeps the card out of play; saying yes (the default) is the autopilot's game
+T('seated: Genesis Storm asks "may put onto the battlefield"; declining puts the card at the bottom with the rest', () => {
+  const run = no => { const sc = MODES.duelA(); const g = sc.g; g.library.unshift(inst(g, 'Island'), inst(g, 'Mind Stone')); const asked = []; X.seated(g, (d) => { asked.push(d.kind); return no && d.kind === 'protect' ? null : undefined; }, () => castX(g, 'Genesis Storm')); return { g, asked }; };
+  const no = run(true), yes = run(false);
+  check('the question was asked', no.asked.includes('protect'), no.asked.join()); check('declined: Mind Stone is not on the battlefield and went to the library bottom', !no.g.battlefield.some(p => p.card.name === 'Mind Stone') && no.g.library.slice(-2).some(i => i.card.name === 'Mind Stone'));
+  check('default: Mind Stone enters', yes.g.battlefield.some(p => p.card.name === 'Mind Stone'));
+});
+T('seated: Muse Vortex lists only the castable instants and sorceries; declining casts nothing', () => {
+  const sc = MODES.duelA(), g = sc.g; g.library.unshift(inst(g, 'Lightning Bolt'), inst(g, 'Counterspell'), inst(g, 'Bonesplitter')); const seen = [];
+  X.seated(g, (d) => { if (d.kind === 'target' && d.what === 'graveyard') { seen.push(...d.options.map(optName)); return null; } return undefined; }, () => castX(g, 'Muse Vortex', 3));
+  check('Lightning Bolt only (Counterspell has no spell to target, Bonesplitter is no instant or sorcery)', seen.length === 1 && seen[0] === 'Lightning Bolt', seen.join());
+  check('declined: the Bolt was not cast', !g.graveyard.some(i => i.card.name === 'Lightning Bolt') || g.hand.some(i => i.card.name === 'Lightning Bolt') || g.library.some(i => i.card.name === 'Lightning Bolt'), sig(g));
+});
+// "cast without paying" still needs a legal target
+T('Treasure Keeper: Counterspell (nothing to counter) is not cast; it goes to the bottom with the rest', () => {
+  for (const seat of [false, true]) { const g = MODES.duelA().g; ['Island', 'Plains'].forEach(n => lands(g, 3, n)); const p = putOn(g, 'Treasure Keeper'); g.library.unshift(inst(g, 'Island'), inst(g, 'Counterspell'), inst(g, 'Mind Stone')); g.library.splice(2, 1); g.library.unshift(inst(g, 'Island'));
+    const n0 = g.library.length, ev = []; if (seat) g.ask = (gg, d) => undefined; try { G.leavePerm(g, p, ev, 'graveyard'); G.flushLeaves(g, ev); } finally { g.ask = null; }
+    check(`${seat ? 'seated' : 'auto'}: Counterspell was not cast (nothing in the graveyard from it) and is at the bottom`, !g.graveyard.some(i => i.card.name === 'Counterspell') && g.library.some(i => i.card.name === 'Counterspell') && g.library.length === n0, sig(g)); }
+});
 T('seated: a graveyard sheet for "Purify the Grave" in a pod lists every opponent\'s cards (not only the nearest)', () => {
   const seen = []; play('pod', { card: 'Purify the Grave', yard: [], foeYard: [['Grave Titan'], ['Shivan Dragon']] }, (d) => { if (d.kind === 'target') seen.push(...d.options.map(o => o.card.name)); return undefined; });
   check('both opponents\' cards are options', seen.includes('Grave Titan') && seen.includes('Shivan Dragon'), seen.join());
@@ -94,6 +125,32 @@ T('remote: the graveyard sheet of Disciple of the Sun is asked of the caster\'s 
   const run = gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i.iid), true), answers = {}, seen = [];
   for (let k = 0; k < 8; k++) { const r = D.attemptSeats([s.g, s.foes[0]], [0, 1], run, answers); if (r.done) break; seen.push(r.ask.seat + ':' + r.ask.kind); (answers[r.ask.seat] = answers[r.ask.seat] || []).push({ sig: r.ask.sig, pick: r.ask.def === undefined ? 'none' : r.ask.def }); }
   check('the target question went to seat 0', seen.includes('0:target') && !seen.includes('1:target'), seen.join(' '));
+});
+// Remote: one scene per question kind. The graveyard pick (Disciple of the Sun, shared by every card that uses gyAsk: Wake/Entreat the Dead, Echoing Return, Thwart, Call to the Netherworld,
+// Landscaper Colos, Purify, Goblin Dark-Dwellers), the may-put question (Genesis Storm, shared with every "you may put that card" dig) and the cast pick (Muse Vortex, shared with Epic Experiment)
+function remoteKinds(card, x, setup) {
+  const s = MODES.duelA(); ['Island', 'Plains'].forEach(n => lands(s.g, 3, n)); setup(s.g); const i = inst(s.g, card); s.g.hand.push(i); if (x != null) i.extraX = x - 1; [s.g, s.foes[0]].forEach(q => D.seat(q));
+  const run = gs => G.castCard(gs[0], gs[0].hand.find(h => h.iid === i.iid), true), answers = {}, seen = [];
+  for (let k = 0; k < 10; k++) { const r = D.attemptSeats([s.g, s.foes[0]], [0, 1], run, answers); if (r.done) break; seen.push(r.ask.seat + ':' + r.ask.kind); (answers[r.ask.seat] = answers[r.ask.seat] || []).push({ sig: r.ask.sig, pick: r.ask.def === undefined ? 'none' : r.ask.def }); }
+  return seen;
+}
+T('remote: the may-put question of Genesis Storm and the cast pick of Muse Vortex go to the caster\'s seat', () => {
+  const a = remoteKinds('Genesis Storm', null, g => g.library.unshift(inst(g, 'Island'), inst(g, 'Mind Stone')));
+  check('Genesis Storm: its "may" question is asked of seat 0 only', a.some(k => k === '0:protect') && !a.some(k => /^1:(protect|target)/.test(k)), a.join(' '));
+  const b = remoteKinds('Muse Vortex', 3, g => g.library.unshift(inst(g, 'Lightning Bolt'), inst(g, 'Island'), inst(g, 'Bonesplitter')));
+  check('Muse Vortex: the cast pick is asked of seat 0 only', b.some(k => k === '0:target') && !b.some(k => k === '1:target'), b.join(' '));
+});
+// Karador (and every "once each turn you may cast a creature spell from your graveyard"): played in Practice, Duel (a person and the autopilot) and a Pod
+T('Karador: one creature spell a turn from the graveyard; the second attempt in the same turn is refused (practice, duel auto, duel seated, pod)', () => {
+  for (const mode of ['practice', 'duelA', 'pod', 'seated']) {
+    const sc = MODES[mode === 'seated' ? 'duelA' : mode](), g = sc.g; g.activeTurn = true; ['Swamp', 'Plains', 'Forest', 'Island', 'Mountain'].forEach(n => lands(g, 3, n)); putOn(g, 'Karador, Ghost Chieftain'); give(g, ['Serra Angel', 'Wurmcoil Engine']); g.hand = []; g.combatDone = false;
+    if (mode === 'seated') g.ask = () => undefined; const cr = () => g.battlefield.filter(p => /Serra Angel|Wurmcoil/.test(p.card.name)).length;
+    try { G.castPhase(g); const one = cr(), yard1 = g.graveyard.length; G.castPhase(g); check(`${mode}: exactly one creature came from the graveyard, and a second castPhase the same turn cast none`, one === 1 && cr() === 1 && g.graveyard.length === yard1 && yard1 === 1, one + '/' + cr() + ' yard ' + yard1 + '/' + g.graveyard.length); } finally { g.ask = null; }
+  }
+});
+// the lines the autopilot never uses stay labelled partial ("yours"): they are in a person's menu only
+T('Soul of Innistrad / Fairgrounds Patrol / Scavenged-style graveyard abilities stay partial ("yours") in their reading', () => {
+  for (const n of ['Soul of Innistrad', 'Fairgrounds Patrol']) check(`${n}: its graveyard ability line is partial, tagged yours`, X.by(n).a.coverage.some(r => /exile/i.test(r.text) && /graveyard/i.test(r.text) && r.status === 'partial' && r.tag === 'yours'), JSON.stringify(X.by(n).a.coverage.map(r => r.status + '/' + r.tag)));
 });
 // the goldfish table: Simulate runs a whole game of a deck holding these cards; none of them may throw or hang
 T('goldfish: 40 simulated games with every card of this file in the deck do not throw', () => {
