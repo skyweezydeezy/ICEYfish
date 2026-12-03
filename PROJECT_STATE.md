@@ -616,3 +616,7 @@ v318 PR #352: local tests all green (version, fam-1..4, follow-316/317, fix-351,
 ## Owner rule 2026-12-03 ~09:45 UTC (verified: owner in MAIN 7 conversation)
 "I've already changed the 2 watch sessions to low effort haiku models. This is how they should be set up moving forward." Watchers (W2S Drive, W3S Teach) run Haiku, effort low; TASK and other sessions Sonnet medium; MAIN Opus medium; INT-R4 Fable (owner's round-4 plan). CLAUDE.md 'Models' gets this in the round-4 bundle (not v318, to avoid restarting its CI). At 09:45 get_session showed both watchers effort low, model still claude-sonnet-5-5 (may switch at their next turn): to re-check.
 v318: Kiki-Jiki fix c42f6ca0 (fam-4-r3 broke missing-interactions); fingerprint on c42f6ca0 = e6b27423 (INT-R4, verified); windows green, engine running.
+
+## v318 live (2026-12-03 ~10:08 UTC, MAIN 7) — verified
+PR #352 merged (7d3a889a), Pages deploy success, "Version 318" 790ec388. Contents: FOLLOW-317, FAM-3R3, FAM-4R3, FAM-2R3, Kiki-Jiki haste fix (c42f6ca0), CLAUDE.md MAIN 7 id + Sonnet rule, whatsnew v318. Checks: GitHub engine + windows green on c42f6ca0; local affected suites green; fingerprint e6b27423 (INT-R4 on c42f6ca0).
+Round 4 reports so far: R4-03 Disturb 53b304a Complete; R4-02 fam-2 leftovers 683c786 Partial (permissions list not started); R4-10 fam-5 8e8618b8 Complete (decide.js title line for 'equip'). INT-R4 told v318 is live.
