@@ -40,14 +40,22 @@ Expect `tests/README.md` row conflicts: keep every row.
 | claude/merge-v318 (Kiki-Jiki fix) | c42f6ca | missing-interactions 21/21 | bundle head, merged before live said 318; merge live again once it does |
 | claude/r4-03-disturb | 53b304a | r4-03 98/98 | clean merge; fingerprint unchanged (as reported) |
 | claude/r4-02-fam2 (Partial: Permissions list not started) | 683c786 | r4-02 95/95 | tests/README.md row conflict, both rows kept; fingerprint unchanged (as reported) |
+| live, Version 318 | 790ec38 | | merged 10:07Z |
+| claude/r4-09-bugs | 3aba3f1 | r4-09 29/29 | clean |
+| claude/r4-05-pwattack | f3bbb6b | r4-05 21/21 | clean; moves the fingerprint to a9087874 (reported and explained in docs/agents/r4-05.md) |
+| claude/r4-10-fam5 | 8e8618b | r4-10 180/180 | clean |
+| claude/r4-04-fam3 | 32ed2fa | r4-04 149/149 | sim.js hurtCreature: R4-04's Vessel hook line + R4-05's loyalty loss on the damage line, both kept; README rows |
+| claude/r4-08-auras-steal | e0a933f | r4-08 92/92 | README rows only |
+| claude/r4-07-redirect | 5d61559 | r4-07 60/60 | README rows only; it edited stack-cards and rules-batch27 tests (both pass) |
 
 ## Test status
 Batch 1 (v318 fix + R4-03), 09:58Z: r4-03 98/98, missing-interactions 21/21, fastest-duel 10/10, every-default-sweep bad 0, fingerprint e6b27423 (unchanged). GitHub Tests: pending.
 Batch 2 (+R4-02), 10:06Z: r4-02 95/95, r4-03 98/98, fam-2 408/408, fam-3 65/65, missing-interactions 21/21, fastest-duel 10/10, sweep bad 0, fingerprint e6b27423 (unchanged).
+Batch 3 (live 318 + R4-09, 05, 10, 04, 08, 07), 10:12Z: all eight r4 files pass (counts in the table), fam-1 609, fam-2 408, fam-3 65, fam-4 316, missing-interactions 21, stack-cards 17, rules-batch27 40, version 12, fastest-duel 10/10, sweep bad 0. Fingerprint a9087874bd3ac628b3da104e96ca17f0 = exactly R4-05's reported hash, so the other seven branches leave it unchanged. GitHub Tests: pending.
 Also on this branch: CLAUDE.md watcher-model line (asked by MAIN), version.test.js 12/12.
 
 ## Open failures
 None.
 
 ## Next action
-Merge live when it says 318. Wait for reports: branches seen on the remote but NOT yet reported: r4-01, 04, 05, 07, 08, 10. R4-02 remaining work for MAIN: the Permissions list needs its own task; known issues in docs/agents/r4-02.md. Known issue carried from R4-03: a countered disturbed spell goes to the graveyard (needs its own task); cov records in mid.json / vow.json still say partial until MAIN refreshes them.
+Wait for R4-01 (branch claude/r4-01-fam1 exists) and R4-06 (no branch seen yet). Then final checks, GitHub Tests green, and the report to MAIN. Per-branch known issues and 'needs its own task' lists are in docs/agents/r4-NN.md.
