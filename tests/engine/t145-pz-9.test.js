@@ -63,7 +63,7 @@ check('Rosheen: its enters line is read; only the restricted-mana {T} line is le
 
 // ---- Pako
 { const [g, b] = mirror(); const pk = put(g, 'Pako, Arcane Retriever'); g.library.unshift(inst(g, 'Sol Ring')); b.library.unshift(inst(b, 'Forest')); const gl = g.library.length, bl = b.library.length; runTrig(g, 'Pako, Arcane Retriever', 'attack', pk);
-  check('Pako: the top card of each library is exiled with a fetch counter (a Sol Ring and a Forest: two noncreature cards): two +1/+1 counters on Pako', g.library.length === gl - 1 && b.library.length === bl - 1 && g.exile.some(i => i.card.name === 'Sol Ring' && i.fetch) && b.exile.some(i => i.card.name === 'Forest' && i.fetch) && pk.counters === 2, 'counters ' + pk.counters); }
+  check('Pako: the top card of each library is exiled with a fetch counter (a Sol Ring and a Forest: two noncreature cards): two +1/+1 counters on Pako', g.library.length === gl - 1 && b.library.length === bl - 1 && g.exile.some(i => i.card.name === 'Sol Ring' && i.fetch) && g.exile.some(i => i.card.name === 'Forest' && i.fetch && i.fOwner === b) && pk.counters === 2, 'counters ' + pk.counters); }
 { const [g, b] = mirror(); const pk = put(g, 'Pako, Arcane Retriever'); g.library.unshift(inst(g, 'Serra Angel')); b.library.unshift(inst(b, 'Serra Angel')); runTrig(g, 'Pako, Arcane Retriever', 'attack', pk); check('Pako: two creature cards exiled: no counter', !(pk.counters > 0), 'counters ' + pk.counters); }
 { const g = mkG(); const pk = put(g, 'Pako, Arcane Retriever'); g.library.unshift(inst(g, 'Sol Ring')); runTrig(g, 'Pako, Arcane Retriever', 'attack', pk); check('Pako, solo goldfish: only your own library: one counter for the Sol Ring', pk.counters === 1); }
 
