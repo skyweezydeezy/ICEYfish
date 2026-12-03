@@ -1,6 +1,6 @@
 {
  "about": "Fastest real win of each built-in deck in a 1v1 Duel against one standard opponent (T-137). Rebuild with: node tools/fastest-kill.js. Seat 0 is this deck; first = the seat that goes first; rarity.oneIn = about 1 goldfish game in N kills by that turn; interaction = what the opponent did (blocks, counterspells, removal). v = engine version it was found on.",
- "v": 323,
+ "v": 330,
  "standard": "second-draw.txt",
  "fallback": "dead-ringers.txt",
  "stage1": 20000,
@@ -260,10 +260,10 @@
   },
   "death-tax.txt": {
    "opp": "second-draw.txt",
-   "seed": 389,
-   "first": 1,
-   "turn": 4,
-   "round": 4,
+   "seed": 1333,
+   "first": 0,
+   "turn": 3,
+   "round": 3,
    "interaction": {
     "blocks": 0,
     "counters": 0,
@@ -272,31 +272,31 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 2,
-    "oneIn": 10000
+    "atOrBelow": 0,
+    "oneIn": null
    },
-   "v": 323,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
   "double-down.txt": {
    "opp": "second-draw.txt",
-   "seed": 1910,
+   "seed": 12438,
    "first": 1,
-   "turn": 4,
-   "round": 4,
+   "turn": 3,
+   "round": 3,
    "interaction": {
-    "blocks": 1,
-    "counters": 0,
+    "blocks": 0,
+    "counters": 1,
     "removal": 0,
     "total": 1
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 10,
-    "oneIn": 2000
+    "atOrBelow": 4,
+    "oneIn": 5000
    },
-   "v": 323,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -470,22 +470,22 @@
   },
   "heavy-metal-landfall.txt": {
    "opp": "second-draw.txt",
-   "seed": 8755,
-   "first": 1,
-   "turn": 5,
-   "round": 5,
+   "seed": 6579,
+   "first": 0,
+   "turn": 4,
+   "round": 4,
    "interaction": {
-    "blocks": 3,
+    "blocks": 0,
     "counters": 0,
-    "removal": 1,
-    "total": 4
+    "removal": 0,
+    "total": 0
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 78,
-    "oneIn": 256
+    "atOrBelow": 0,
+    "oneIn": null
    },
-   "v": 323,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -659,22 +659,22 @@
   },
   "nothing-personal.txt": {
    "opp": "second-draw.txt",
-   "seed": 566,
+   "seed": 10672,
    "first": 1,
    "turn": 4,
    "round": 4,
    "interaction": {
     "blocks": 0,
-    "counters": 0,
+    "counters": 1,
     "removal": 0,
-    "total": 0
+    "total": 1
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 2,
-    "oneIn": 10000
+    "atOrBelow": 7,
+    "oneIn": 2857
    },
-   "v": 323,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -785,22 +785,22 @@
   },
   "plot-twist.txt": {
    "opp": "second-draw.txt",
-   "seed": 2514,
+   "seed": 16555,
    "first": 1,
    "turn": 6,
    "round": 6,
    "interaction": {
-    "blocks": 2,
-    "counters": 0,
+    "blocks": 1,
+    "counters": 1,
     "removal": 1,
     "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 175,
-    "oneIn": 114
+    "atOrBelow": 185,
+    "oneIn": 108
    },
-   "v": 323,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -832,17 +832,17 @@
    "turn": 5,
    "round": 5,
    "interaction": {
-    "blocks": 4,
+    "blocks": 3,
     "counters": 0,
-    "removal": 0,
+    "removal": 1,
     "total": 4
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 395,
-    "oneIn": 51
+    "atOrBelow": 379,
+    "oneIn": 53
    },
-   "v": 308,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -974,22 +974,22 @@
   },
   "short-circuit.txt": {
    "opp": "second-draw.txt",
-   "seed": 6661,
+   "seed": 1974,
    "first": 1,
    "turn": 2,
    "round": 2,
    "interaction": {
     "blocks": 0,
-    "counters": 0,
+    "counters": 1,
     "removal": 0,
-    "total": 0
+    "total": 1
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 3,
-    "oneIn": 6667
+    "atOrBelow": 5,
+    "oneIn": 4000
    },
-   "v": 323,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
@@ -1189,17 +1189,17 @@
    "turn": 5,
    "round": 5,
    "interaction": {
-    "blocks": 6,
+    "blocks": 5,
     "counters": 0,
     "removal": 0,
-    "total": 6
+    "total": 5
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 179,
-    "oneIn": 112
+    "atOrBelow": 231,
+    "oneIn": 87
    },
-   "v": 308,
+   "v": 330,
    "stage1": 20000,
    "stage2": 400
   },
