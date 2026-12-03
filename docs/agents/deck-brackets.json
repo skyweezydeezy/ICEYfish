@@ -408,6 +408,125 @@
    "reason": "speed says B2 (median kill T8); card rules say at least B4 (27 Game Changers (B3 allows 3); mass land denial: Armageddon, Cataclysm, Hokori, Dust Drinker, Ravages of War, Stasis, Static Orb, Winter Orb; 3 cheap two-card infinite combos (e.g. Demonic Consultation + Thassa's Oracle, 3 mana))"
   },
   {
+   "file": "cheap-thrills.txt",
+   "name": "Cheap Thrills (Kinnan, Bonder Prodigy)",
+   "stated": 4,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 9,
+    "by2": 0,
+    "by3": 0.7,
+    "by4": 4.9,
+    "by5": 14.2,
+    "by6": 23.9,
+    "by7": 33.9,
+    "by8": 46.8,
+    "byT": 76.3,
+    "earliestKill": 2,
+    "killHist": [
+     0,
+     0.005,
+     0.645,
+     4.23,
+     9.27,
+     9.73,
+     9.99,
+     12.94,
+     14.715,
+     14.795,
+     23.68
+    ],
+    "cmdrMedian": 3,
+    "mana4": 6.95,
+    "winBy": {
+     "combo": 55.2,
+     "damage": 20.9,
+     "commander": 0.2
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "infinite mana (Basalt Monolith + Kinnan) into Walking Ballista",
+     "share": 0.1248,
+     "avgTurn": 6.647435897435898
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Thassa's Oracle"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 8,
+    "cheapTwoCard": [
+     {
+      "cards": [
+       "Dramatic Reversal",
+       "Isochron Scepter"
+      ],
+      "mv": 4,
+      "does": [
+       "Infinite mana nonland permanents you control can produce"
+      ]
+     },
+     {
+      "cards": [
+       "Kinnan, Bonder Prodigy",
+       "Basalt Monolith"
+      ],
+      "mv": 5,
+      "does": [
+       "Infinite colorless mana"
+      ]
+     },
+     {
+      "cards": [
+       "Bloom Tender",
+       "Freed from the Real"
+      ],
+      "mv": 5,
+      "does": [
+       "Infinite non-blue mana of colors among permanents you control",
+       "Infinite mana of colors among permanents you control"
+      ]
+     },
+     {
+      "cards": [
+       "Bloom Tender",
+       "Pemmin's Aura"
+      ],
+      "mv": 5,
+      "does": [
+       "Infinite non-blue mana of colors among permanents you control",
+       "Infinite mana of colors among permanents you control"
+      ]
+     },
+     {
+      "cards": [
+       "Incubation Druid",
+       "Freed from the Real"
+      ],
+      "mv": 5,
+      "does": [
+       "Infinite mana lands you control can produce"
+      ]
+     }
+    ],
+    "floor": 4,
+    "why": [
+     "1 Game Changer (B1-B2 allow none)",
+     "8 cheap two-card infinite combos (e.g. Dramatic Reversal + Isochron Scepter, 4 mana)"
+    ]
+   },
+   "speedBracket": 1,
+   "reason": "speed says B1 (median kill T9); card rules say at least B4 (1 Game Changer (B1-B2 allow none); 8 cheap two-card infinite combos (e.g. Dramatic Reversal + Isochron Scepter, 4 mana))",
+   "version": 316,
+   "date": "2026-12-03"
+  },
+  {
    "file": "compleat-contagion.txt",
    "name": "Compleat Contagion (Atraxa, Praetors' Voice)",
    "stated": 4,
@@ -5593,6 +5712,32 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 337,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "cheap-thrills.txt"
+   ],
+   "version": 315,
+   "date": "2026-12-03",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 313,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 166,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "cheap-thrills.txt"
+   ],
+   "version": 316,
+   "date": "2026-12-03",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 313,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 213,
    "jobs": 4
   }
  ]
