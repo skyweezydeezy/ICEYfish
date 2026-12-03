@@ -1896,6 +1896,97 @@
    "date": "2026-11-26"
   },
   {
+   "file": "humble-reflections.txt",
+   "name": "Humble Reflections (Aminatou, the Fateshifter)",
+   "stated": 4,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": ">10",
+    "by2": 0,
+    "by3": 0,
+    "by4": 1.1,
+    "by5": 3.1,
+    "by6": 4.9,
+    "by7": 7.2,
+    "by8": 11.6,
+    "byT": 26.8,
+    "earliestKill": 3,
+    "killHist": [
+     0,
+     0,
+     0.045,
+     1.045,
+     2.05,
+     1.79,
+     2.31,
+     4.36,
+     6.885,
+     8.33,
+     52.525
+    ],
+    "cmdrMedian": 3,
+    "mana4": 4.55,
+    "winBy": {
+     "damage": 39.9,
+     "combo": 15.8,
+     "mill": 0.1
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "Aminatou, the Fateshifter + Spark Double + Altar of the Brood (Commander Spellbook): infinite creature etb; infinite creature ltb",
+     "share": 0.104,
+     "avgTurn": 7.576923076923077
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Narset, Parter of Veils",
+     "Enlightened Tutor",
+     "Demonic Tutor",
+     "Vampiric Tutor",
+     "Mystical Tutor",
+     "Imperial Seal",
+     "Rhystic Study",
+     "Necropotence",
+     "The One Ring",
+     "Smothering Tithe",
+     "Force of Will",
+     "Fierce Guardianship",
+     "Cyclonic Rift",
+     "Teferi's Protection",
+     "Mana Vault",
+     "Chrome Mox",
+     "Mox Diamond",
+     "Ancient Tomb"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [
+     "Teferi, Master of Time",
+     "Ichormoon Gauntlet",
+     "Time Warp",
+     "Temporal Manipulation",
+     "Capture of Jingzhou",
+     "Karn's Temporal Sundering",
+     "Temporal Mastery"
+    ],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 4,
+    "why": [
+     "18 Game Changers (B3 allows 3)",
+     "7 extra-turn cards (a chain)"
+    ]
+   },
+   "speedBracket": 1,
+   "reason": "speed says B1 (median kill T>10); card rules say at least B4 (18 Game Changers (B3 allows 3); 7 extra-turn cards (a chain))",
+   "version": 323,
+   "date": "2026-12-03"
+  },
+  {
    "file": "ice-age-engine.txt",
    "name": "Ice Age Engine (Urza, Lord High Artificer)",
    "stated": 4,
@@ -5738,6 +5829,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 213,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "humble-reflections.txt"
+   ],
+   "version": 323,
+   "date": "2026-12-03",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 304,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 830,
    "jobs": 4
   }
  ]
