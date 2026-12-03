@@ -189,5 +189,36 @@ const LC = (n, a) => Array(n).fill(a);
   { const t = table(1, ['Serra Angel'], []); cast(t, hand(t.a, 'Mystic Reflection'), false); const j = hand(t.a, 'Solemn Simulacrum'); cast(t, j, false); const j2 = hand(t.a, 'Solemn Simulacrum'); cast(t, j2, false);
     check('Mystic Reflection: only the NEXT creature copies; the one after is itself', t.a.battlefield.filter(q => q.card.name === 'Solemn Simulacrum').length === 1 && t.a.battlefield.filter(q => q.copyOf === 'Serra Angel').length === 1, all(t)); }
 
+
+  // ---- G. Instant speed in the opponent's combat: Domineering Will, Reins of Power ----
+  { // their turn: foe 0 attacks you (seat 0). `seated`: you are a person who takes every default.
+    const scene = (nOpp, card, theirs, mine, seated, pre) => { const t = table(nOpp, theirs, mine); const f = t.foes[0]; f.battlefield.forEach(q => { q.sick = false; q.tapped = false; }); if (pre) pre(t, f); f.opp = t.a; t.a.opp = f; hand(t.a, card);
+      const qs = []; if (seated) { D.seat(t.a); D.resolveSync(t.p.games, 1, gs => G.combat(gs[1]), q => { qs.push(q); return q.kind === 'resolve' || q.kind === 'counter' ? 'none' : 'auto'; }); } else G.combat(f); return { t, f, qs }; };
+    const mineN = (t, n) => t.a.battlefield.filter(q => q.card.name === n).length;
+    for (const [nOpp, seated] of [[1, false], [1, true], [2, false]]) {
+      const lab = `${nOpp === 1 ? 'Duel' : 'Pod'} ${seated ? 'seated' : 'auto'}`;
+      const { t, f, qs } = scene(nOpp, 'Domineering Will', ['Solemn Simulacrum', 'Wurmcoil Engine'], [], seated, (t, f) => { f.battlefield.find(q => q.card.name === 'Wurmcoil Engine').sick = true; });
+      const sol = f.battlefield.find(q => q.card.name === 'Solemn Simulacrum');
+      check(`Domineering Will (${lab}): their home Wurmcoil Engine is taken, untapped, and blocks the attacker (the Simulacrum is blocked and dies, Wurmcoil's lifelink gains you life: you lose none)`, mineN(t, 'Wurmcoil Engine') >= 1 && t.a.life >= 40 && !f.battlefield.some(q => q.card.name === 'Solemn Simulacrum') && t.a.battlefield.some(q => q.card.name === 'Wurmcoil Engine' && q.mustBlock != null), 'life ' + t.a.life + ' ' + all(t) + ' ' + qs.map(q => q.kind).join());
+      if (!seated && nOpp === 1) { const before = all(t); G.endTurn(f); check('Domineering Will: at end of turn the Wurmcoil goes back to its owner', f.battlefield.some(q => q.card.name === 'Wurmcoil Engine') && mineN(t, 'Wurmcoil Engine') === 0, all(t)); }
+    }
+    for (const [nOpp, seated] of [[1, false], [1, true], [2, false]]) {
+      const lab = `${nOpp === 1 ? 'Duel' : 'Pod'} ${seated ? 'seated' : 'auto'}`;
+      const { t, f, qs } = scene(nOpp, 'Reins of Power', ['Wurmcoil Engine', 'Serra Angel'], ['Llanowar Elves'], seated, (t, f) => { t.a.life = 12; });
+      check(`Reins of Power (${lab}): the attackers are yours (out of combat, no damage to you), your Elves are theirs`, mineN(t, 'Wurmcoil Engine') === 1 && mineN(t, 'Serra Angel') === 1 && t.a.life === 12 && f.battlefield.some(q => q.card.name === 'Llanowar Elves'), 'life ' + t.a.life + ' ' + all(t) + ' ' + qs.map(q => q.kind).join());
+      if (!seated && nOpp === 1) { G.endTurn(f); check('Reins of Power: at end of turn every creature goes back to its owner', f.battlefield.some(q => q.card.name === 'Wurmcoil Engine') && t.a.battlefield.some(q => q.card.name === 'Llanowar Elves') && mineN(t, 'Serra Angel') === 0, all(t)); }
+    }
+    { const { t, f } = scene(1, 'Reins of Power', ['Llanowar Elves'], ['Serra Angel'], false, (t, f) => { t.a.life = 40; }); check('Reins of Power: a small attack is not worth it: the autopilot keeps the card', mineN(t, 'Serra Angel') === 1 && t.a.hand.some(i => i.card.name === 'Reins of Power'), all(t)); }
+    { const t = table(1, ['Serra Angel', 'Llanowar Elves'], ['Wurmcoil Engine']); const i = hand(t.a, 'Reins of Power'); cast(t, i, false); check('Reins of Power (cast on your own turn): the trade works at any time: the Angel is yours, untapped, hasty; your Wurmcoil is theirs', mineN(t, 'Serra Angel') === 1 && t.foes[0].battlefield.some(q => q.card.name === 'Wurmcoil Engine') && G.hasKw(t.a, t.a.battlefield.find(q => q.card.name === 'Serra Angel'), 'haste'), all(t)); }
+    { const t = table(1, ['Serra Angel', 'Llanowar Elves', 'Wurmcoil Engine', 'Solemn Simulacrum'], []); const i = hand(t.a, 'Domineering Will'); cast(t, i, false); check('Domineering Will (cast directly): up to THREE creatures (the best three) are yours, untapped, and must block', t.a.battlefield.filter(q => q.mustBlock != null).length === 3 && !t.a.battlefield.filter(q => q.mustBlock != null).some(q => q.tapped), all(t)); }
+    { const g = bare(); lands(g, 6, 'Island'); const i = inst(g, 'Reins of Power'); g.hand.push(i); G.castCard(g, i); const j = inst(g, 'Domineering Will'); g.hand.push(j); G.castCard(g, j); check('Reins of Power / Domineering Will (Practice, no opponent): no crash', true); }
+  }
+
+
+  for (const [card, theirs, mine, pre] of [['Domineering Will', ['Solemn Simulacrum', 'Wurmcoil Engine'], [], (t, f) => { f.battlefield.find(q => q.card.name === 'Wurmcoil Engine').sick = true; }], ['Reins of Power', ['Wurmcoil Engine', 'Serra Angel'], ['Llanowar Elves'], (t, f) => { t.a.life = 12; }]]) {
+    const R = await remote(() => { const t = table(1, theirs, mine); const f = t.foes[0]; f.battlefield.forEach(q => { q.sick = false; q.tapped = false; }); pre(t, f); f.opp = t.a; t.a.opp = f; hand(t.a, card); return { gs: t.p.games, t }; }, (gs, d) => { G.combat(gs[1]); }, (q) => (q.kind === 'resolve' || q.kind === 'counter') ? 'none' : 'auto', [0, 1]);
+    check(`${card}: Remote (two devices): same state on both, no desync, no hang; the instant question reached seat 0`, R.same && !R.desync && !R.hang && R.log.some(l => /^0:instant/.test(l)), (R.desync || (R.hang ? 'hang' : '')) + ' ' + R.log.join(','));
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

@@ -1926,6 +1926,8 @@
         if (/^you may have ~ enter as a copy of any permanent that entered this turn\.?$/i.test(line)) { a.cloneOf = 'entered permanent'; a.cloneMin = 4; rec.status = 'ok'; continue; }          // R4-08 Sakashima's Protege
         if (/^whenever ~ attacks, you may have it become a copy of another target dinosaur you control, except its name is ~ and it has this ability\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'imitate' }], text: raw }); rec.status = 'ok'; continue; }          // R4-08 Sunfrill Imitator
         if (/^choose target nonlegendary creature\. the next time one or more creatures or planeswalkers enter this turn, they enter as copies of the chosen creature\.?$/i.test(line)) { a.spellFx.push({ type: 'mysticReflect' }); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // R4-08 Mystic Reflection: the first permanent (not the whole batch) copies it; the autopilot never plans it
+        if (a.isInstantSorcery && /^untap all creatures you control and all creatures target opponent controls\. you and that opponent each gain control of all creatures the other controls until end of turn\. those creatures gain haste until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'reins' }); rec.status = 'ok'; continue; }          // R4-08 Reins of Power
+        if (a.isInstantSorcery && /^target player gains control of up to three target nonattacking creatures until end of turn\. untap those creatures\. they block this turn if able\.?$/i.test(line)) { a.spellFx.push({ type: 'domWill' }); rec.status = 'ok'; continue; }          // R4-08 Domineering Will
         // FAM-4 R3: monarch (Éomer, Throne of the High City, Denethor, Archon of Coronation, Regal Sliver), steal (Flayer of Loyalties, Volatile Stormdrake, The Super Hero Civil War I), populate (Muster the Departed, Arboreal Alliance, Ghired, Vitu-Ghazi Guildmage)
         if (/^when ~ enters, target player becomes the monarch\. ~ deals damage equal to its power to any target\.?$/i.test(line)) { TR(['etb'], [{ type: 'monarchTarget' }, { type: 'damage', n: 'LKIPOWER', any: true, seat: 'pick', crime: true }]); continue; }          // Éomer, King of Rohan
         if (a.isLand && /^\{4\}, \{t\}, sacrifice ~: you become the monarch\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{4}'), tap: true, sacSelf: true, autoGate: 'throneMonarch', fx: [{ type: 'monarch' }], text: raw }); rec.status = 'ok'; continue; }          // Throne of the High City
@@ -11666,6 +11668,21 @@
           let pick = pool[0] || null; if (pool.length && g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'copy', options: pool.map(e => e.q), def: pick.q, source }); pick = pool.find(e => e.q === pk) || pick; }
           if (!pick) { ev.push({ type: 'note', text: 'Mystic Reflection: no nonlegendary creature to choose', source }); break; }
           (g.match || g).mystic = { seq: turnSeq(g), card: copiableCard(pick.q) }; ev.push({ type: 'note', text: `Mystic Reflection: the next creature or planeswalker to enter this turn enters as a copy of ${pick.q.card.name}`, source }); break; }
+        case 'reins': {          // R4-08 Reins of Power: untap every creature, then you and that opponent trade all your creatures until end of turn, all with haste
+          const o = faceSeat(g, 0, source, { type: 'steal', seat: 'pick' }); if (!o) break;
+          const M = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased), T = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased);
+          M.concat(T).forEach(q => { q.tapped = false; });
+          const got = [];
+          for (const t of T) { const q = stealPerm(g, t, ev, true, o); if (q) got.push(q); }
+          for (const m of M) { const q = stealPerm(o, m, ev, true, g); if (q) got.push(q); }
+          for (const q of got) { q.sick = false; q.attacking = false; grantKw(q === null ? g : (g.battlefield.includes(q) ? g : o), q, ['haste']); }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${plName(g, g)} and ${plName(g, o)} trade control of all their creatures until end of turn (untapped, hasty)`, source }); break; }
+        case 'domWill': {          // R4-08 Domineering Will: you gain control of up to three nonattacking creatures until end of turn; they untap and block if able
+          const pool = otherPlayers(g).flatMap(x => x.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !q.attacking && targetable(x, q)).map(q => ({ x, q }))).sort((a1, b1) => threat(b1.x, g, b1.q) - threat(a1.x, g, a1.q));
+          let picks = pool.slice(0, 3);
+          if (g.ask && !g.dry && pool.length) { picks = []; const left = pool.slice(); for (let k = 0; k < 3 && left.length; k++) { const pk = decide(g, { kind: 'target', what: 'steal', options: left.map(e => e.q), def: left[0].q, optional: true, source }); const e = pk && left.find(z => z.q === pk); if (!e) break; picks.push(e); left.splice(left.indexOf(e), 1); } }
+          let k = 0; for (const { x, q } of picks) { const t = stealPerm(g, q, ev, true, x); if (t) { t.tapped = false; t.mustBlock = turnSeq(g); k++; } }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}gained control of ${k} nonattacking creature${k === 1 ? '' : 's'} until end of turn; they untap and block if able`, source }); break; }
         case 'insurrection': {                                                                                 // Insurrection: untap everything, steal their creatures until end of turn, all with haste
           g.battlefield.forEach(q => { if (isCreaturePerm(q)) { q.tapped = false; q.sick = false; } });
           if (g.opp && !g.combatDone) for (const t of g.opp.battlefield.filter(isCreaturePerm)) { const q = stealPerm(g, t, ev, true); if (q) { q.sick = false; grantKw(g, q, ['haste']); } }          // all with haste
@@ -21748,6 +21765,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const free = pool.filter(b => !used.has(b) && canBlock(g, a, d, b)).sort((x, y) => creatureValue(d, x) - creatureValue(d, y));
       if (free.length >= need) { const bs = free.slice(0, need); res.set(a, bs); bs.forEach(b => used.add(b)); }
     }
+    r408MustBlock(d, g, attackers, pool, used, res);
     return res;
   }
 
@@ -22303,13 +22321,13 @@ g.actSeq = (g.actSeq || 0) + 1;
   // damage) and at the end of the turn (the same, plus instant card draw). It casts with the mana it left untapped on its own turn.
   // Policy instantTiming: 'spare' (default) uses only leftover mana, 'hold' also keeps that interaction and its mana for their turn,
   // 'off' never acts on their turn.
-  const INTERACT_FX = f => f.type === 'removal' || f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'edict' || f.type === 'divideDamage' || (f.type === 'damage' && f.any);
+  const INTERACT_FX = f => f.type === 'reins' || f.type === 'domWill' || f.type === 'removal' || f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'edict' || f.type === 'divideDamage' || (f.type === 'damage' && f.any);
   function atInstantSpeed(card) { return /\bInstant\b/.test(card.type_line || '') || (card.keywords || []).includes('Flash'); }          // a function, so instantSpeedFor (above) can use it
   function isInstantInteraction(card) { const a = card.a; return !!a && atInstantSpeed(card) && !a.isLand && !a.counter && a.spellFx.some(INTERACT_FX); }
   // does at least one of these effects have something worth hitting on the other player's board?
   function interactionHit(g, fxs) {
     const d = g.opp; if (!d) return false;
-    return fxs.some(f => f.type === 'removal' ? !!pickRemovalTarget(g, f) : f.type === 'divideDamage' ? d.battlefield.some(q => isCreaturePerm(q) && targetable(d, q) && toughnessOf(d, q) <= f.n && threat(d, g, q) > removalBar(g)) : f.type === 'burnCreature' ? !!burnTarget(g, f.n, true)
+    return fxs.some(f => f.type === 'reins' ? r408ReinsWorth(g) : f.type === 'domWill' ? r408DomWorth(g) : f.type === 'removal' ? !!pickRemovalTarget(g, f) : f.type === 'divideDamage' ? d.battlefield.some(q => isCreaturePerm(q) && targetable(d, q) && toughnessOf(d, q) <= f.n && threat(d, g, q) > removalBar(g)) : f.type === 'burnCreature' ? !!burnTarget(g, f.n, true)
       : f.type === 'damage' ? !!burnTarget(g, f.n === 'X' ? 1 : f.n, false)
       : f.type === 'edict' ? d.battlefield.filter(isCreaturePerm).length > 0 && d.battlefield.filter(isCreaturePerm).length <= 2
       : d.battlefield.some(p => isCreaturePerm(p) && targetable(d, p) && threat(d, g, p) > 3.5));
@@ -23107,6 +23125,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
   }
   const r408YardVal = c => (+c.a.power || 0) + (+c.a.toughness || 0) * 0.5 + (c.a.mv || 0) * 0.3 + ((c.a.triggers || []).length ? 1.5 : 0) + 2;          // R4-08: a dead creature as a copy source (Body Double)
+  function r408ReinsWorth(g) { const d = g.opp; if (!d) return false; const atk = d.battlefield.filter(q => isCreaturePerm(q) && q.attacking); if (!atk.length) return false; const pw = atk.reduce((t, q) => t + Math.max(0, powerOf(d, q)), 0);
+    return pw >= Math.max(5, g.life * 0.4) && atk.reduce((t, q) => t + creatureValue(d, q), 0) > g.battlefield.filter(isCreaturePerm).reduce((t, q) => t + creatureValue(g, q), 0) * 0.5; }          // R4-08: the attack is big, and what you swap away is worth less than what it takes out of combat
+  function r408DomWorth(g) { const d = g.opp; if (!d || !d.battlefield.some(q => isCreaturePerm(q) && q.attacking)) return false; return d.battlefield.some(q => isCreaturePerm(q) && !q.attacking && !q.tapped && targetable(d, q) && threat(d, g, q) > 3.5); }          // R4-08: they attack and keep a worthwhile creature at home
+  function r408MustBlock(d, g, attackers, pool, used, res) { for (const b of pool) { if (used.has(b) || b.mustBlock == null || b.mustBlock !== turnSeq(g)) continue; const a = attackers.filter(x => canBlock(g, x, d, b)).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (!a) continue; res.set(a, (res.get(a) || []).concat([b])); used.add(b); } }          // R4-08 Domineering Will: they block this turn if able
   const r408IsSurvivor = q => isCreaturePerm(q) && q.token && /\bSurvivor\b/.test(q.card.type_line || '');
   function r408Varchild(g, x) { return [g].concat(otherPlayers(g)).some(y => y !== x && tableHas(y, 'varchild') && y.battlefield.some(q => q.card.a.varchild && !q.phased)); }          // someone else than x has Varchild: x's Survivors can't block, and can't attack that player
   function r408VarchildLeaves(g, p, ev) { let k = 0; for (const x of otherPlayers(g)) for (const q of x.battlefield.filter(r408IsSurvivor)) if (stealPerm(g, q, ev, false, x)) k++; if (k) ev.push({ type: 'note', text: `${p.card.name} left: ${plName(g, g)} gains control of ${k} Survivor${k === 1 ? '' : 's'}`, source: p }); }
