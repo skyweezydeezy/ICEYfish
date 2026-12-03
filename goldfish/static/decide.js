@@ -177,6 +177,7 @@
     tapSeq1: ['first target', 'Choose the first target permanent (tap or untap is decided when it resolves). The second target must be another permanent.'],
     tapSeq2: ['second target', 'Choose the second target: another permanent, not the first one.'],
     animateLands: ['untap and animate which lands?', 'Choose the land(s) you control that untap and become creatures until end of turn (they are still lands). Up to the number the card names.'],
+    hallCopy: ['choose the creature to copy', 'Choose another creature you control: this creature becomes a copy of it.'],
     cantBlock: ['which creature can\'t block?', 'Choose the creature that can\'t block this turn.'],
     pumpWorker: ['which Assembly-Worker gets +1/+1?', 'Choose the Assembly-Worker creature that gets +1/+1 until end of turn (an animated Mishra\'s Factory is one).'],          // LAND-1: land abilities in a person's menu
     landCopy: ['copy which permanent?', 'Choose the target: this land becomes a copy of it (Hall of Echoes: until end of turn).'],
@@ -357,7 +358,7 @@
       q.title = d.title || 'Choose a mode'; q.text = 'Choose up to five {P} worth of modes in all; the same mode may be chosen again. Only the modes that still fit and have something to do are listed.'; q.none = 'No more modes';
     } else if (d.kind === 'mode') {
       q.title = d.title || `${sn || 'Spell'}: choose ${typeof d.pick === 'number' ? (d.pick === 1 ? 'one' : d.pick === 2 ? 'two' : d.pick) : 'one or more'}`;
-      q.text = 'Only the modes the engine can play are listed.';
+      q.text = d.text || 'Only the modes the engine can play are listed.';          // R6-08: a sheet may carry its own rule line ("Each mode must target a different player")
     } else if (d.kind === 'land') {                                                                        // Hakbal: a land from your hand, or a card
       q.title = `${sn || 'Effect'}: put a land onto the battlefield?`;
       q.text = 'Choose a land card from your hand to put onto the battlefield. If you do not, you draw a card.';
@@ -451,8 +452,8 @@
         : `${spell ? 'As it resolves it names a creature type for what it does' : 'As it enters it names a creature type, and plays as that type from now on'}. The types of your deck's creatures are listed; ★ is the learned type (${d.learned}), the one the autopilot names.`;
       if (src) { q.spell = src; q.spellNote = spell ? 'resolving' : 'entering'; }
     } else if (d.kind === 'player') {                                                                     // a pod: "target opponent"
-      q.title = d.what === 'yardBottom' || d.what === 'draw' || d.what === 'truce' ? `${sn || 'Endurance'}: choose a player` : `${sn || 'Spell'}: choose an opponent`;
-      q.text = d.what === 'yardBottom' ? 'Up to one target player puts all the cards from their graveyard on the bottom of their library in a random order (you may choose yourself, or nobody).'
+      q.title = d.what === 'diffMode' ? d.title : d.what === 'yardBottom' || d.what === 'draw' || d.what === 'truce' ? `${sn || 'Endurance'}: choose a player` : `${sn || 'Spell'}: choose an opponent`;
+      q.text = d.what === 'diffMode' ? 'Choose the player this mode targets. Each mode must target a different player; players already chosen are not listed. ★ is the autopilot\'s pick.' : d.what === 'yardBottom' ? 'Up to one target player puts all the cards from their graveyard on the bottom of their library in a random order (you may choose yourself, or nobody).'
         : d.what === 'truce' ? 'Target player creates a 1/1 white and black Inkling with flying: you or an opponent. Then, if an opponent controls more creatures than you, it becomes prepared (you may cast a copy of its spell). ★ is the autopilot\'s pick.'
         : d.what === 'draw' ? `Target player draws ${d.n} card${d.n === 1 ? '' : 's'}: you or an opponent. ★ is you (the autopilot's pick).`
         : d.what === 'face' ? `${d.loss ? `They lose ${d.n} life` : `${d.n} damage`}: it targets ONE player. Only opponents who can be targeted are listed. ★ is the autopilot's pick: an opponent it kills, else the one you are facing this turn.`

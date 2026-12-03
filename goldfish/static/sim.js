@@ -1776,8 +1776,10 @@
       if (/^(?:alliance — )?whenever another creature you control enters, scry 1\. if this is the second time this ability has resolved this turn, draw a card instead\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], other: true, nontoken: false, filter: 'creature', fx: [{ type: 'scryDrawSecond' }], text: raw }); rec.status = 'ok'; continue; }          // DV1 Rumor Gatherer: scry 1; the second resolution this turn draws instead (it scried AND drew every time)
       { if (/^(?:alliance — )?whenever another creature you control enters, choose one that hasn't been chosen this turn —$/i.test(line) && !/create a tapped treasure token/i.test(text)) { const mf = { type: 'unchosen', modes: [] }; a.triggers.push({ kinds: ['permEtb'], other: true, nontoken: false, filter: 'creature', fx: [mf], text: raw }); a._ncModal = mf; rec.status = 'ok'; continue; }          // Galadriel, Light of Valinor
         if (/^whenever a pirate you control attacks, choose one that hasn't been chosen this turn —$/i.test(line)) { const mf = { type: 'unchosen', modes: [] }; a.triggers.push({ kinds: ['attackAny'], filter: 'pirate', fx: [mf], text: raw }); a._ncModal = mf; rec.status = 'ok'; continue; }          // Breeches, Eager Pillager
-        if (a._ncModal && /^• /.test(line)) { const body = line.slice(2); const pe = /^exile the top card of your library\. you may play it this turn\.?$/i.test(body) ? { fx: [{ type: 'impulseOwn', n: 1 }] } : parseEffects(body);
-          if (pe.fx.length) { const ms = a._ncModal.modes, mi = ms.findIndex(m => m[0].type === 'mana'); if (pe.fx[0].type !== 'mana' && mi >= 0) ms.splice(mi, 0, pe.fx); else ms.push(pe.fx); rec.status = 'ok'; continue; } if (/can't block/i.test(body)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; } }          // 'unchosen' takes the first mode left: mana last
+        { const dh = line.match(/^(?:when|whenever) (?:~|this creature)( attacks or)? dies, choose one or more\.? each mode must target a different player\.?$/i); if (dh) { const mf = { type: 'diffModes', keys: [], texts: [] }; if (dh[1]) a.triggers.push({ kinds: ['attack'], fx: [mf], text: raw }); a.triggers.push({ kinds: ['dies'], who: '~', fx: [mf], text: raw }); a._diffModes = mf; rec.status = 'neutral'; rec.tag = 'opp'; continue; } }          // R6-08: Balor (attacks or dies), Vindictive Lich (dies): each mode a different opponent
+        if (a._diffModes && /^• /.test(line)) { const body = line.slice(2), kk = /^target opponent sacrifices a creature of their choice\.?$/i.test(body) ? 'sac' : /^target opponent sacrifices a nontoken artifact of their choice\.?$/i.test(body) ? 'sacArt' : /^target opponent discards two cards\.?$/i.test(body) ? 'disc2' : /^target opponent loses 5 life\.?$/i.test(body) ? 'lose5' : /^target opponent draws three cards, then discards three cards at random\.?$/i.test(body) ? 'draw3' : /^(?:~|this creature) deals damage to target opponent equal to the number of cards in their hand\.?$/i.test(body) ? 'handDmg' : null; if (kk) { a._diffModes.keys.push(kk); a._diffModes.texts.push(body.replace(/^this creature/i, '~').replace(/^./, c => c.toUpperCase())); rec.status = 'neutral'; rec.tag = 'opp'; continue; } }
+        if (a._ncModal && /^• /.test(line)) { const body = line.slice(2); const cb = /^target creature can't block this turn\.?$/i.test(body), pe = /^exile the top card of your library\. you may play it this turn\.?$/i.test(body) ? { fx: [{ type: 'impulseOwn', n: 1 }] } : cb ? { fx: [{ type: 'cantBlockOne' }] } : parseEffects(body);          // R6-08: Breeches' "target creature can't block this turn" (the autopilot takes it last)
+          if (pe.fx.length) { const ms = a._ncModal.modes, tx = a._ncModal.texts = a._ncModal.texts || [], mi = ms.findIndex(m => m[0].type === 'mana'), at = cb ? ms.length : pe.fx[0].type !== 'mana' && mi >= 0 ? mi : ms.length; ms.splice(at, 0, pe.fx); tx.splice(at, 0, body.charAt(0).toUpperCase() + body.slice(1)); rec.status = 'ok'; continue; } if (/can't block/i.test(body)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; } }          // 'unchosen' takes the first mode left: mana last
         if (/^whenever you sacrifice a creature, you may return target creature card with lesser mana value from your graveyard to the battlefield tapped\. do this only once each turn\.?$/i.test(line)) { a.riveteers = true; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Riveteers Ascendancy (sacEvent: the sacrifices that report it; altars do not)
         if (/^whenever ~ or another creature you control with flying dies, return another target creature card with lesser mana value from your graveyard to the battlefield\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: '~ or another creature you control', withKw: 'flying', fx: [{ type: 'reanimate', from: 'own', zombie: false, maxMv: 'LESS' }], text: raw }); rec.status = 'ok'; continue; }          // Jackdaw Savior
         if (/^whenever a creature you control with a \+1\/\+1 counter on it leaves the battlefield, create a mutagen token for each \+1\/\+1 counter on it\.?$/i.test(line)) { a.oozeMutagen = true; rec.status = 'ok'; continue; }          // The Ooze (leavePerm0)
@@ -6418,7 +6420,7 @@
       g.battlefield.forEach(q => { if (isCreaturePerm(q) && matchesFilter(q.card, 'plant')) addCounters(g, q, '+1/+1', 1, ev, r); });
     }
     if (leftAny && ts) for (const t of ts) createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie', 'Druid'], keywords: [], artifact: false, name: 'Zombie Druid' }, 1, ev, t);          // Teval, the Balanced Scale
-    if (leftAny && tj) for (const t of tj) applyEffects(g, [{ type: 'unchosen', modes: [[{ type: 'draw', n: 1 }], [{ type: 'token', n: 1, creature: false, artifact: true, name: 'Treasure' }], [{ type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie', 'Druid'], keywords: [], artifact: false, name: 'Zombie Druid' }]] }], t, ev, null);          // Teval's Judgment
+    if (leftAny && tj) for (const t of tj) applyEffects(g, [{ type: 'unchosen', modes: [[{ type: 'draw', n: 1 }], [{ type: 'token', n: 1, creature: false, artifact: true, name: 'Treasure' }], [{ type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie', 'Druid'], keywords: [], artifact: false, name: 'Zombie Druid' }]], texts: ['Draw a card.', 'Create a Treasure token.', 'Create a 2/2 black Zombie Druid creature token.'] }], t, ev, null);          // Teval's Judgment
   }
   function vilisCheck(g, ev) { if (g.dry || !(tableHas(g, 'vilis') && g.battlefield.some(q => q.card.a.vilis))) { g._vlife = g.life; return; } const lost = (g._vlife == null ? g.life : g._vlife) - g.life; g._vlife = g.life; if (lost > 0 && g.life > 0) { const n = Math.min(lost * (tableHas(g, 'vilis') ? g.battlefield.filter(q => q.card.a.vilis) : []).length, Math.max(0, g.library.length - 1)); if (n) { (ev || []).push({ type: 'note', text: `Vilis: lost ${lost} life, draws ${n}` }); draw(g, n, ev); g._vlife = g.life; } } }
   function legendColors(g, p) { const cs = new Set(); for (const q of g.battlefield) if (q !== p && q.card.a.isLegendary) (q.card.colors || []).forEach(c => cs.add(c)); return cs.size; }          // Sisay: colors among other legendary permanents
@@ -8329,6 +8331,62 @@
     return idx.length;
   }
 
+  // R6-08 (modal part 2): the modal sheet hides every mode with no legal target; "choose one that hasn't been chosen" asks a person; each mode targets a different player
+  function r608NoTarget(g, m) {          // true when effect m needs a target and no permanent / card can be one (a player target is always possible)
+    const all = [g].concat(otherPlayers(g)).concat(g.opp ? [g.opp] : []), any = pred => all.some(o => o.battlefield.some(p => !p.phased && pred(p)));
+    if (m.type === 'removal' && !m.noTarget) { const w = m.what; return w === 'artifact' ? !any(p => p.card.a.isArtifact) : w === 'enchantment' ? !any(p => p.card.a.isEnchantment) : w === 'planeswalker' ? !any(p => p.card.a.isPlaneswalker) : w === 'creature' ? !any(isCreaturePerm) : w === 'nonland' ? !any(p => !p.asLand && !p.card.a.isLand) : w === 'permanent' ? !any(() => true) : false; }
+    if (m.type === 'bounce' && (m.what === 'permanent' || m.what === 'creature' || m.what == null)) return m.own ? !g.battlefield.some(p => !p.phased && (m.what !== 'creature' || isCreaturePerm(p))) : !any(p => m.what !== 'creature' || isCreaturePerm(p));
+    if (m.type === 'gyReturn' && !m.from) return !g.graveyard.some(i => matchesFilter(i.card, m.filter || ''));
+    if (m.type === 'cantBlockOne') return !any(isCreaturePerm);
+    return false;
+  }
+  function r608Dead(g, mode) { return mode.length > 0 && mode.some(m => r608NoTarget(g, m)); }
+  // "choose one or more. Each mode must target a different player" (Balor, Vindictive Lich; Shadrix Silverquill chooses two). specs: [{ key, text, apply(o) }]; players: who can be targeted; auto: [[spec index, player]] the autopilot's plan.
+  // A seated person gets the mode sheet (kind 'mode', the autopilot's modes ticked) and then one player sheet per mode that still has a choice (kind 'player', what 'diffMode'); with every default it plays the plan.
+  function r608Diff(g, source, ev, name, specs, players, auto, o) {
+    o = o || {}; let plan = auto.slice();
+    if (g.ask && !g.dry && players.length) {
+      const opts = specs.map((s, i) => ({ mode: s.key, text: s.text, ix: i })), want = opts.filter(x => plan.some(p => p[0] === x.ix)), max = Math.min(o.max || specs.length, players.length, specs.length);
+      const r = decide(g, { kind: 'mode', title: `${name}: ${o.may ? 'you may choose' : 'choose'} ${o.max === 2 ? 'two' : 'one or more'}`, text: 'Each mode must target a different player.', options: opts, def: want, multi: true, pick: max, upTo: !o.exact, min: o.exact ? max : o.may ? 0 : 1, source });
+      const got = (Array.isArray(r) ? r : r ? [r] : []).map(x => x.ix).filter(x => x != null);
+      if (got.length || o.may) {
+        const used = new Set(), np = [];
+        for (const ix of got.slice().sort((a, b) => a - b).slice(0, max)) {
+          const el = players.filter(p => !used.has(p) && (!specs[ix].ok || specs[ix].ok(p))); if (!el.length) continue;
+          const dp = (plan.find(p => p[0] === ix && el.includes(p[1])) || [0, el[0]])[1];
+          let pl = dp; if (el.length > 1) { const rp = decide(g, { kind: 'player', what: 'diffMode', title: `${name}: ${specs[ix].text}`, options: el, def: dp, source }); if (rp && el.includes(rp)) pl = rp; }
+          used.add(pl); np.push([ix, pl]);
+        }
+        plan = np;
+      }
+    }
+    for (const [ix, pl] of plan) specs[ix].apply(pl);
+    return plan;
+  }
+  function r608Greedy(specs, players, val, min1) {          // the autopilot: the best (mode, player) pairs, one mode and one player each, while a pair is worth something (at least one when the mode is mandatory)
+    const pairs = []; specs.forEach((s, i) => players.forEach(p => { if (!s.ok || s.ok(p)) pairs.push({ i, p, v: val(s, p) }); })); pairs.sort((x, y) => y.v - x.v);
+    const out = [], ui = new Set(), up = new Set();
+    for (const x of pairs) { if (ui.has(x.i) || up.has(x.p)) continue; if (x.v > 0 || (min1 && !out.length)) { out.push([x.i, x.p]); ui.add(x.i); up.add(x.p); } }
+    return out;
+  }
+  function r608Specs(g, source, ev) {          // the six modes of Balor and Vindictive Lich, one table
+    const mk = (key, text, ok, val, apply) => ({ key, text, ok, val, apply });
+    const nm = source && source.card ? source.card.name : 'Effect';
+    return {
+      sac: mk('sac', 'Target opponent sacrifices a creature of their choice.', null, (s, o) => { const cs = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !sacBarred(o, q)); return cs.length ? 1 + Math.min(...cs.map(q => creatureValue(o, q))) * 0.5 : 0; }, o => {
+        const cs = o.battlefield.filter(q => !q.phased && !sacBarred(o, q) && isCreaturePerm(q) && !q.card.commander).sort((p, q) => creatureValue(o, p) - creatureValue(o, q)); let v = cs[0];
+        if (v && cs.length > 1 && o.ask && !o.dry) v = decide(o, { kind: 'sacrifice', what: 'creature', options: cs.slice(), def: v, by: g, source }) || v;
+        if (v) { sacPerm(o, v, ev); flushLeaves(o, ev); ev.push({ type: 'note', text: `${nm}: ${plName(g, o)} sacrifices ${v.card.name}`, source }); } else ev.push({ type: 'note', text: `${nm}: ${plName(g, o)} has no creature to sacrifice`, source }); }),
+      sacArt: mk('sacArt', 'Target opponent sacrifices a nontoken artifact of their choice.', null, (s, o) => { const cs = o.battlefield.filter(q => q.card.a.isArtifact && !q.token && !q.phased && !sacBarred(o, q)); return cs.length ? 1 + Math.min(...cs.map(q => q.card.a.mv || 0)) * 0.5 : 0; }, o => {
+        const cs = o.battlefield.filter(q => !q.phased && !sacBarred(o, q) && q.card.a.isArtifact && !q.token).sort((p, q) => (p.card.a.mv || 0) - (q.card.a.mv || 0)); let v = cs[0];
+        if (v && cs.length > 1 && o.ask && !o.dry) v = decide(o, { kind: 'sacrifice', what: 'artifact', options: cs.slice(), def: v, by: g, source }) || v;
+        if (v) { sacPerm(o, v, ev); flushLeaves(o, ev); ev.push({ type: 'note', text: `${nm}: ${plName(g, o)} sacrifices ${v.card.name}`, source }); } else ev.push({ type: 'note', text: `${nm}: ${plName(g, o)} has no nontoken artifact to sacrifice`, source }); }),
+      disc2: mk('disc2', 'Target opponent discards two cards.', null, (s, o) => Math.min(2, o.hand.length) * 1.5, o => { const n0 = o.hand.length; for (let i = 0; i < 2 && o.hand.length; i++) discardWorst(o, ev); ev.push({ type: 'note', text: `${nm}: ${plName(g, o)} discards ${n0 - o.hand.length} card${n0 - o.hand.length === 1 ? '' : 's'}`, source }); }),
+      lose5: mk('lose5', 'Target opponent loses 5 life.', null, (s, o) => o.life <= 5 ? 100 : 5, o => { atSeat(g, o, () => damageOpp(g, 5, ev, source, false, true)); ev.push({ type: 'note', text: `${nm}: ${plName(g, o)} loses 5 life`, source }); }),
+      draw3: mk('draw3', 'Target opponent draws three cards, then discards three cards at random.', null, (s, o) => o.library.length < 3 ? 100 : 0.4, o => { draw(o, 3, ev); discardRandom(o, 3, ev, nm); ev.push({ type: 'note', text: `${nm}: ${plName(g, o)} draws three cards, then discards three at random`, source }); }),
+      handDmg: mk('handDmg', '~ deals damage to target opponent equal to the number of cards in their hand.', null, (s, o) => o.hand.length >= o.life ? 100 : o.hand.length, o => { const n = o.hand.length; if (n > 0) atSeat(g, o, () => damageOpp(g, n, ev, source)); ev.push({ type: 'note', text: `${nm}: ${n} damage to ${plName(g, o)} (the cards in their hand)`, source }); }),
+    };
+  }
   // R5-09: pawprint modes (Season of the Burrow / Weaving / Loss / Gathering): "choose up to five {P} worth of modes, the same mode more than once"
   function pawLegal(g, m) {          // a mode with nothing to do is not offered to a person
     for (const x of m.fx) {
@@ -12364,7 +12422,7 @@
           if (f.random) { const ri = g.dry ? 0 : Math.floor(g.rnd() * f.modes.length); chosen = [{ mode: f.modes[ri] }]; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}random mode ${ri + 1} of ${f.modes.length}`, source }); }          // MODES-A: "choose one at random" (Summon: Magus Sisters): the dice choose, nobody else; a person is not asked
           else if (g.ask) { const will = f.pickIf && f.pickIf.filter === 'commander', src = source ? source.card : g.lastCast && g.lastCast.card, bl = will && src ? String(src.oracle_text || '').split('\n').filter(l => /^• /.test(l)) : [];          // the "Will" cards: one mode, or one or both with your commander out
             if (bl.length === f.modes.length) scored.forEach(x => { x.text = bl[f.modes.indexOf(x.mode)].slice(2); });
-            { const all = [g].concat(otherPlayers(g)).concat(g.opp ? [g.opp] : []), live = m => m.what !== 'artifact' && m.what !== 'enchantment' && m.what !== 'planeswalker' && m.what !== 'creature' || all.some(o => o.battlefield.some(p => m.what === 'artifact' ? p.card.a.isArtifact : m.what === 'enchantment' ? p.card.a.isEnchantment : m.what === 'planeswalker' ? p.card.a.isPlaneswalker : isCreaturePerm(p))), dead = x => x.mode.length > 0 && x.mode.every(m => m.type === 'removal' && !m.noTarget && !live(m)); if (scored.some(x => !dead(x))) { for (let k = scored.length - 1; k >= 0; k--) if (dead(scored[k])) scored.splice(k, 1); chosen = chosen.filter(x => scored.includes(x)); if (!chosen.length) chosen = scored.slice(0, pick === 'any' ? scored.length : pick); } }          // R5-11: a mode whose only effect is "destroy target artifact/creature/..." with no such permanent anywhere is not offered (Plundering Barbarian: no artifact, only the Treasure)
+            { const all = [g].concat(otherPlayers(g)).concat(g.opp ? [g.opp] : []), live = m => m.what !== 'artifact' && m.what !== 'enchantment' && m.what !== 'planeswalker' && m.what !== 'creature' || all.some(o => o.battlefield.some(p => m.what === 'artifact' ? p.card.a.isArtifact : m.what === 'enchantment' ? p.card.a.isEnchantment : m.what === 'planeswalker' ? p.card.a.isPlaneswalker : isCreaturePerm(p))), dead = x => r608Dead(g, x.mode); if (scored.some(x => !dead(x))) { for (let k = scored.length - 1; k >= 0; k--) if (dead(scored[k])) scored.splice(k, 1); chosen = chosen.filter(x => scored.includes(x)); if (!chosen.length) chosen = scored.slice(0, pick === 'any' ? scored.length : pick); } }          // R5-11 + R6-08 (r608Dead: any targeted effect with nothing to target: destroy/exile/bounce/return/can't-block): a mode whose effect is "destroy target artifact/creature/..." with no such permanent anywhere is not offered (Plundering Barbarian: no artifact, only the Treasure)
             chosen = will && pick === 2 ? decide(g, { kind: 'mode', will: true, castMode: true, options: scored, def: chosen, multi: true, pick, upTo: true, min: 1, f, source }) || chosen : decide(g, { kind: 'mode', castMode: true, options: scored, def: chosen, multi: true, pick, f, source }); }          // castMode: a spell's own "choose one" is a choice made as it is cast (the engine asks it as the effects begin): cancellable
           if (g.lastCast && g.lastCast.entwined && g.lastCast.card.a.spellFx.includes(f)) chosen = f.modes.map(mode => ({ mode }));          // entwine paid: both modes
           { const esc = g.lastCast && g.lastCast.card.a.escalate && g.lastCast.card.a.spellFx.includes(f) ? g.lastCast.card.a.escalate : null;          // Collective Resistance: each mode beyond the first costs {G}
@@ -13483,8 +13541,23 @@
           if (g.opp && g.opp.battlefield.some(isCreaturePerm) && g.battlefield.some(q => q.token && isCreaturePerm(q))) { applyEffects(g, [{ type: 'sacrificeEach', n: 1 }], source, ev, null); ev.push({ type: 'note', text: 'Rankle: each player sacrifices a creature (you give up a token)', source }); }
           break;
         }
+        case 'diffModes': {                                                                                  // R6-08 "choose one or more. Each mode must target a different player." (Balor, Vindictive Lich): the autopilot takes the pairs worth most; a person chooses the modes and a player for each
+          const os = oppTargets(g, source), nm = source && source.card ? source.card.name : 'This creature';
+          if (!os.length) { if (g.opp && !g.dry) ev.push({ type: 'note', text: `${nm}: no opponent can be targeted`, source }); break; }
+          const TB = r608Specs(g, source, ev), specs = f.keys.map((k, i) => Object.assign({}, TB[k], { text: f.texts[i].replace(/^~/, nm) }));
+          r608Diff(g, source, ev, nm, specs, os, r608Greedy(specs, os, (sp, o) => sp.val(sp, o), true), {});
+          break;
+        }
         case 'shadrix': {                                                                                    // Shadrix Silverquill: one mode for you, and the least useful one left for an opponent
           const mine = g.battlefield.filter(isCreaturePerm).length;
+          { const pl = [g].concat(oppTargets(g, source)).filter((x, k, a) => a.indexOf(x) === k);          // R6-08: a seated person may choose two modes, each for a different player (the autopilot's plan below is every default)
+            if (g.ask && !g.dry && pl.length >= 2 && decide(g, { kind: 'may', title: 'Shadrix Silverquill: choose two modes?', text: 'At the beginning of combat on your turn you may choose two modes. Each mode must target a different player.', def: true, source })) {
+              const TK = { type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 1, colors: ['W', 'B'], subtypes: ['Inkling'], keywords: ['flying'], artifact: false, name: 'Inkling' };
+              const specs = [{ key: 'token', text: 'Target player creates a 2/1 white and black Inkling creature token with flying.', apply: o => createTokens(o, TK, 1, ev, source) },
+                { key: 'draw', text: 'Target player draws a card and loses 1 life.', apply: o => { draw(o, 1, ev); o.life -= 1; checkKill(g, ev); ev.push({ type: 'note', text: `Shadrix Silverquill: ${o === g ? 'you draw' : plName(g, o) + ' draws'} a card and lose${o === g ? '' : 's'} 1 life`, source }); } },
+                { key: 'counters', text: 'Target player puts a +1/+1 counter on each creature they control.', apply: o => o.battlefield.filter(isCreaturePerm).forEach(q => addCounters(o, q, '+1/+1', 1, ev, source)) }];
+              const oo = g.opp && pl.includes(g.opp) ? g.opp : pl[1], mk = mine >= 3 ? 2 : 0, ok2 = mine < 3 && !oo.battlefield.some(isCreaturePerm) ? 2 : 1;
+              r608Diff(g, source, ev, 'Shadrix Silverquill', specs, pl, [[mk, g], [ok2, oo]], { max: 2, exact: true }); break; } }
           if (mine >= 3) g.battlefield.filter(isCreaturePerm).forEach(q => addCounters(g, q, '+1/+1', 1, ev, source));
           else createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 1, colors: ['W', 'B'], subtypes: ['Inkling'], keywords: ['flying'], artifact: false, name: 'Inkling' }, 1, ev, source);
           if (g.opp) { if (mine < 3 && !g.opp.battlefield.some(isCreaturePerm)) { /* they put a counter on each of their no creatures */ } else { draw(g.opp, 1, ev); g.opp.life -= 1; checkKill(g, ev); ev.push({ type: 'note', text: 'Shadrix Silverquill: the other player draws a card and loses 1 life', source }); } }
@@ -13644,12 +13717,20 @@
         }
         case 'alexios': if (source) { const to = source._upkeepOf; source._upkeepOf = null; if (to && to !== g && g.battlefield.includes(source)) { stealPerm(to, source, ev, false, g); addCounters(to, source, '+1/+1', 1, ev, source); source.tapped = false; source.sick = false; grantKw(g, source, ['haste']); break; }          // their upkeep: the other player gains control of it, and it grows on their side
           addCounters(g, source, '+1/+1', 1, ev, source); source.tapped = false; source.sick = false; grantKw(g, source, ['haste']); } break;
-        case 'hallcreeper': if (source && g.battlefield.includes(source)) {                                  // Silent Hallcreeper: each mode once, counters, then a card, then a copy
+        case 'hallcreeper': if (source && g.battlefield.includes(source)) {                                  // Silent Hallcreeper: each mode once, counters, then a card, then a copy (R6-08: a seated person chooses among the modes left that can be played, and the creature to copy)
           const used = source.hallModes = Object.assign({}, source.hallModes);
           const better = g.battlefield.filter(q => q !== source && isCreaturePerm(q) && !q.card.a.isLegendary && powerOf(g, q) - (q.counters || 0) > (source.card.a.power || 0) + 1).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0];
-          if (!used.counters) { used.counters = true; addCounters(g, source, '+1/+1', 2, ev, source); }
-          else if (!used.draw && g.library.length) { used.draw = true; draw(g, 1, ev); }
-          else if (!used.copy && better) { used.copy = true; source.origCard = source.origCard || source.card; source.copyOf = copiableCard(better).name; source.copyTs = nextTs(g); ev.push({ type: 'note', text: `${source.card.name} becomes a copy of ${better.card.name}`, source }); source.card = copiableCard(better); know(g, source.card); touch(g); }
+          const copyPool = g.battlefield.filter(q => q !== source && isCreaturePerm(q) && !q.phased && targetable(g, q));
+          let key = !used.counters ? 'counters' : !used.draw && g.library.length ? 'draw' : !used.copy && better ? 'copy' : null, tgt = better;
+          if (g.ask && !g.dry) {
+            const MD = [{ mode: 'counters', text: 'Put two +1/+1 counters on this creature.' }, { mode: 'draw', text: 'Draw a card.' }, { mode: 'copy', text: 'This creature becomes a copy of another target creature you control.' }], legal = MD.filter(m => !used[m.mode] && (m.mode !== 'draw' || g.library.length) && (m.mode !== 'copy' || copyPool.length));
+            if (legal.length > 1) { const r = decide(g, { kind: 'mode', title: `${source.card.name}: choose one that hasn't been chosen`, text: 'Modes already chosen, and modes with nothing to do, are not listed.', options: legal, def: [legal.find(m => m.mode === key) || legal[0]], multi: true, pick: 1, source }), o1 = Array.isArray(r) ? r[0] : r; if (o1 && legal.includes(o1)) key = o1.mode; }
+            else if (legal.length === 1 && key == null) key = legal[0].mode;
+            if (key === 'copy') { tgt = tgt && copyPool.includes(tgt) ? tgt : copyPool.sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (copyPool.length > 1) tgt = decide(g, { kind: 'target', what: 'hallCopy', options: copyPool, def: tgt, source }) || tgt; }
+          }
+          if (key === 'counters') { used.counters = true; addCounters(g, source, '+1/+1', 2, ev, source); }
+          else if (key === 'draw') { used.draw = true; draw(g, 1, ev); }
+          else if (key === 'copy' && tgt) { used.copy = true; source.origCard = source.origCard || source.card; source.copyOf = copiableCard(tgt).name; source.copyTs = nextTs(g); ev.push({ type: 'note', text: `${source.card.name} becomes a copy of ${tgt.card.name}`, source }); source.card = copiableCard(tgt); know(g, source.card); touch(g); }
           break;
         } break;
         case 'gainFire': {                                                                                   // T-104: "gains firebending N until end of turn" (Sozin's Comet: each creature you control; Fire Nation Palace: a target creature)
@@ -13806,9 +13887,12 @@
         case 'ifKicked': if (g.lastCast && g.lastCast.kicked) applyEffects(g, f.fx, source, ev, subject); break;
         case 'madnessSwap': applyEffects(g, g.lastCast && g.lastCast.madnessCast ? f.mad : f.base, source, ev, subject); break;          // T-145: the madness cost was paid (X is what was paid)
         case 'kickSwap': applyEffects(g, g.lastCast && g.lastCast.kicked ? f.kick : f.base, source, ev, subject); break;
-        case 'unchosen': if (source) {                                                                      // "choose one that hasn't been chosen this turn": the first mode left, in the card's order of value
+        case 'unchosen': if (source) {                                                                      // "choose one that hasn't been chosen this turn": the first mode left, in the card's order of value (R6-08: a seated person chooses among the modes left that can be played, and a mode with nothing to target is not left)
           const u = source.unchosen = source.unchosen && source.unchosen.turn === g.turn ? source.unchosen : { turn: g.turn, used: [] };
-          const ix = f.modes.findIndex((m, i) => !u.used.includes(i) && !(m.some(x => x.type === 'draw') && !g.library.length));
+          const okIx = (m, i) => !u.used.includes(i) && !(m.some(x => x.type === 'draw' || x.type === 'impulseOwn') && !g.library.length) && !r608Dead(g, m);
+          const legal = f.modes.map((m, i) => i).filter(i => okIx(f.modes[i], i));
+          let ix = legal.length ? legal[0] : -1;
+          if (ix >= 0 && legal.length > 1 && g.ask && !g.dry) { const opts = legal.map(i => ({ mode: f.modes[i], text: f.texts && f.texts[i] ? f.texts[i] : undefined, ix: i })); const r = decide(g, { kind: 'mode', title: `${source.card.name}: choose one that hasn't been chosen this turn`, text: 'Modes already chosen this turn, and modes with nothing to do, are not listed.', options: opts, def: [opts[0]], multi: true, pick: 1, source }); const o1 = Array.isArray(r) ? r[0] : r; if (o1 && o1.ix != null && legal.includes(o1.ix)) ix = o1.ix; }
           if (ix >= 0) { u.used = u.used.concat([ix]); applyEffects(g, f.modes[ix], source, ev, subject); }
           break;
         } break;
