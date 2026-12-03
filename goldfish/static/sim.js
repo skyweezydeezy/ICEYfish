@@ -1924,6 +1924,8 @@
         if (/^when ~ leaves the battlefield, gain control of all survivors\.?$/i.test(line)) { a.varchildLeave = true; rec.status = 'ok'; continue; }
         if (/^you may have ~ enter as a copy of any creature card in a graveyard\.?$/i.test(line)) { a.cloneOf = 'yard creature'; rec.status = 'ok'; continue; }          // R4-08 Body Double
         if (/^you may have ~ enter as a copy of any permanent that entered this turn\.?$/i.test(line)) { a.cloneOf = 'entered permanent'; a.cloneMin = 4; rec.status = 'ok'; continue; }          // R4-08 Sakashima's Protege
+        if (/^whenever ~ attacks, you may have it become a copy of another target dinosaur you control, except its name is ~ and it has this ability\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'imitate' }], text: raw }); rec.status = 'ok'; continue; }          // R4-08 Sunfrill Imitator
+        if (/^choose target nonlegendary creature\. the next time one or more creatures or planeswalkers enter this turn, they enter as copies of the chosen creature\.?$/i.test(line)) { a.spellFx.push({ type: 'mysticReflect' }); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // R4-08 Mystic Reflection: the first permanent (not the whole batch) copies it; the autopilot never plans it
         // FAM-4 R3: monarch (Éomer, Throne of the High City, Denethor, Archon of Coronation, Regal Sliver), steal (Flayer of Loyalties, Volatile Stormdrake, The Super Hero Civil War I), populate (Muster the Departed, Arboreal Alliance, Ghired, Vitu-Ghazi Guildmage)
         if (/^when ~ enters, target player becomes the monarch\. ~ deals damage equal to its power to any target\.?$/i.test(line)) { TR(['etb'], [{ type: 'monarchTarget' }, { type: 'damage', n: 'LKIPOWER', any: true, seat: 'pick', crime: true }]); continue; }          // Éomer, King of Rohan
         if (a.isLand && /^\{4\}, \{t\}, sacrifice ~: you become the monarch\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{4}'), tap: true, sacSelf: true, autoGate: 'throneMonarch', fx: [{ type: 'monarch' }], text: raw }); rec.status = 'ok'; continue; }          // Throne of the High City
@@ -8339,6 +8341,8 @@
   }
   function enterWithTriggers(g, inst, o, ev) {
     o = o || {};
+    { const my = !g.dry && (g.match || g).mystic; if (my && my.seq === turnSeq(g) && (inst.card.a.isCreature || inst.card.a.isPlaneswalker) && !inst.card.a.isLand && inst.card.uid !== my.card.uid) {          // R4-08 Mystic Reflection: the next creature or planeswalker to enter this turn enters as a copy of the chosen creature
+        (g.match || g).mystic = null; const np = enterWithTriggers(g, { iid: inst.iid, card: my.card }, o, ev); np.inst = inst; np.copyOf = my.card.name; np.copyTs = nextTs(g); ev.push({ type: 'note', text: `${inst.card.name} enters as a copy of ${my.card.name} (Mystic Reflection)`, source: np }); return np; } }
     if (inst.card.a.voidwalker && !g.dry) for (const x of otherPlayers(g)) if (!voidOn(x)) voidMark(x);          // Dauthi Voidwalker: the graveyard as it is now stays
     if (OLOG && !inst.card.isToken) olUnread(g, inst.card, ev);
     if (g.xValue > 0 && !inst.card.isToken && inst.card.a.cost && inst.card.a.cost.x && g.lastCast && g.lastCast.iid !== inst.iid && !g.lastCast.card.a.isPermanent) {          // X is the cast spell's: a card that spell puts onto the battlefield (Finale of Devastation finding The Goose Mother) enters with X = 0
@@ -11647,6 +11651,21 @@
           const o = g.opp; if (!o || !source || !subject) break; const n = Math.min(60, Math.max(0, powerOf(g, subject)) * (hasKw(g, subject, 'double strike') ? 2 : 1)); if (!n) break;
           createTokens(o, { type: 'token', n: 1, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Survivor'], keywords: [], artifact: false, name: 'Survivor' }, n, ev, source);
           ev.push({ type: 'note', text: `${source.card.name}: ${plName(g, o)} creates ${n} Survivor token${n === 1 ? '' : 's'}`, source }); break; }
+        case 'imitate': {          // R4-08 Sunfrill Imitator: it becomes a copy of another Dinosaur you control, keeping its name and this ability
+          const p = source; if (!p || !g.battlefield.includes(p) || !isCreaturePerm(p)) break;
+          const opts = g.battlefield.filter(q => q !== p && isCreaturePerm(q) && !q.phased && matchesFilter(q.card, 'dinosaur') && targetable(g, q)).sort((x, y) => creatureValue(g, y) - creatureValue(g, x));
+          let t = opts[0] && creatureValue(g, opts[0]) >= creatureValue(g, p) + 1 ? opts[0] : null;          // the autopilot copies a better Dinosaur only
+          if (opts.length && g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'copy', options: opts, def: t || opts[0], optional: true, source: p }); t = pk && opts.includes(pk) ? pk : null; }
+          if (!t) break;
+          const sc = copiableCard(t), key = 'imit:' + (sc.uid || sc.name); let dc = g.deck.tokenCache[key];
+          if (!dc) { dc = Object.assign({}, sc, { uid: key, name: p.card.name }); dc.a = Object.assign({}, sc.a); dc.a.triggers = (sc.a.triggers || []).concat(p.card.a.triggers.filter(x => x.fx.some(y => y.type === 'imitate'))); g.deck.tokenCache[key] = dc; }
+          p.origCard = p.origCard || p.card; p.copyOf = sc.name; p.copyTs = nextTs(g); p.card = dc; know(g, p.card); touch(g);
+          ev.push({ type: 'note', text: `${dc.name} becomes a copy of ${sc.name} (keeping its name and this ability)`, source: p }); break; }
+        case 'mysticReflect': {          // R4-08 Mystic Reflection: the next creature or planeswalker to enter this turn enters as a copy of the chosen nonlegendary creature
+          const pool = [g].concat(otherPlayers(g)).flatMap(x => x.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !q.card.a.isLegendary && targetable(x, q)).map(q => ({ x, q }))).sort((a1, b1) => creatureValue(b1.x, b1.q) - creatureValue(a1.x, a1.q));
+          let pick = pool[0] || null; if (pool.length && g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'copy', options: pool.map(e => e.q), def: pick.q, source }); pick = pool.find(e => e.q === pk) || pick; }
+          if (!pick) { ev.push({ type: 'note', text: 'Mystic Reflection: no nonlegendary creature to choose', source }); break; }
+          (g.match || g).mystic = { seq: turnSeq(g), card: copiableCard(pick.q) }; ev.push({ type: 'note', text: `Mystic Reflection: the next creature or planeswalker to enter this turn enters as a copy of ${pick.q.card.name}`, source }); break; }
         case 'insurrection': {                                                                                 // Insurrection: untap everything, steal their creatures until end of turn, all with haste
           g.battlefield.forEach(q => { if (isCreaturePerm(q)) { q.tapped = false; q.sick = false; } });
           if (g.opp && !g.combatDone) for (const t of g.opp.battlefield.filter(isCreaturePerm)) { const q = stealPerm(g, t, ev, true); if (q) { q.sick = false; grantKw(g, q, ['haste']); } }          // all with haste
@@ -16821,6 +16840,7 @@
         } else s += 40 + b.v;
       } }
     if (a.sparkDouble && !sparkTarget(g)) return -1;
+    if (a.spellFx.some(f => f.type === 'mysticReflect')) return -1;          // R4-08 Mystic Reflection: the autopilot does not plan it (a person plays it)
     if (a.cloneOf === 'yard creature' && ![g].concat(otherPlayers(g)).some(x => x.graveyard.some(i2 => i2.card.a.isCreature && !i2.card.a.isLand))) return -1;          // R4-08 Body Double: nothing to copy
     if (a.cloneOf === 'entered permanent' && ![g].concat(otherPlayers(g)).some(x => x.battlefield.some(q => enteredThisTableTurn(x, q) && !q.asLand))) return -1;          // R4-08 Sakashima's Protege
     if (a.cloneOf && a.cloneOf !== 'yard creature' && a.cloneOf !== 'entered permanent' && !g.battlefield.some(q => !q.asLand && (isCreaturePerm(q) || (/artifact|permanent|enchantment/.test(a.cloneOf) && (q.card.a.isArtifact || q.card.a.isEnchantment || a.cloneOf === 'nonland permanent')))) && !(g.opp && g.opp.battlefield.some(isCreaturePerm))) return -1;

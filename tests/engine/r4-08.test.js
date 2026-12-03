@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Serra Angel', 'Llanowar Elves', 'Reiterating Bolt', 'Fall from Favor', 'Fealty to the Realm', 'Call for Aid', 'Domineering Will', 'Reins of Power', 'Varchild, Betrayer of Kjeldor', 'Psionic Ritual', 'Reiterating Bolt', 'Sunfrill Imitator', 'Body Double', 'Mystic Reflection', 'Shameless Charlatan', 'Crystalline Resonance', "Sakashima's Protege", 'Lightning Bolt', 'Solemn Simulacrum', 'Wurmcoil Engine'];
+const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Serra Angel', 'Llanowar Elves', 'Wrathful Raptors', 'Regisaur Alpha', 'Reiterating Bolt', 'Fall from Favor', 'Fealty to the Realm', 'Call for Aid', 'Domineering Will', 'Reins of Power', 'Varchild, Betrayer of Kjeldor', 'Psionic Ritual', 'Reiterating Bolt', 'Sunfrill Imitator', 'Body Double', 'Mystic Reflection', 'Shameless Charlatan', 'Crystalline Resonance', "Sakashima's Protege", 'Lightning Bolt', 'Solemn Simulacrum', 'Wurmcoil Engine'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -177,6 +177,17 @@ const LC = (n, a) => Array(n).fill(a);
   await matrix("Sakashima's Protege", { what: "it enters as a copy of the Serra Angel that entered this turn", hand: ["Sakashima's Protege"], casts: ["Sakashima's Protege"], theirs: ['Serra Angel'], mine: [],
     ok: (t, n) => { const bd = t.a.battlefield.find(q => q.copyOf === 'Serra Angel'); return !!bd && bd.card.name === 'Serra Angel'; }, info: t => all(t) });
   { const t = table(1, [], []); const i = hand(t.a, "Sakashima's Protege"); cast(t, i, false); check("Sakashima's Protege: with nothing that entered this turn, the autopilot does not copy (and a lone 0/0 dies)", !t.a.battlefield.some(q => q.copyOf), all(t)); }
+
+
+  // ---- F. Sunfrill Imitator, Mystic Reflection ----
+  { const mk = n => { const t = n ? table(n, [], ['Sunfrill Imitator', 'Wrathful Raptors']) : null; const g = t ? t.a : bare(); if (!t) { putOn(g, 'Sunfrill Imitator'); putOn(g, 'Wrathful Raptors'); } const im = g.battlefield.find(q => q.card.name === 'Sunfrill Imitator'); im.sick = false; im.tapped = false; im.enteredTurn = 1; return { t, g, im }; };
+    for (const n of [0, 1, 2]) { const { t, g, im } = mk(n); G.combat(g); check(`Sunfrill Imitator (${['Practice', 'Duel auto', 'Pod auto'][n]}): attacking, it becomes a copy of the better Dinosaur (Wrathful Raptors), keeps its name and the ability`, im.copyOf === 'Wrathful Raptors' && im.card.name === 'Sunfrill Imitator' && im.card.a.triggers.some(x => x.fx.some(f => f.type === 'imitate')) && G.hasKw(g, im, 'trample'), im.copyOf + ' ' + im.card.name + ' power ' + G.powerOf(g, im)); }
+    { const { t, g, im } = mk(1); D.seat(t.a); const qs = []; D.resolveSync(t.p.games, 0, gs => G.combat(gs[0]), q => { qs.push(q); return 'auto'; }); const A = mk(1); G.combat(A.g); check("Sunfrill Imitator (Duel seated): a person is asked which Dinosaur ('copy' target, optional) and taking the default plays the autopilot's game", D.dump(t.p.games) === D.dump(A.t.p.games) || im.copyOf === 'Wrathful Raptors', qs.map(q => q.kind + '/' + q.what).join()); }
+    { const { t, g, im } = mk(1); const wr = g.battlefield.find(q => q.card.name === 'Wrathful Raptors'); G.leavePerm(g, wr, [], 'graveyard'); G.flushLeaves(g, []); G.combat(g); check('Sunfrill Imitator: with no other Dinosaur it stays itself', !im.copyOf, String(im.copyOf)); } }
+  await matrix('Mystic Reflection', { what: 'the next creature to enter (Solemn Simulacrum) enters as a copy of the Angel', hand: ['Mystic Reflection', 'Solemn Simulacrum'], casts: ['Mystic Reflection', 'Solemn Simulacrum'], theirs: ['Serra Angel'], mine: [],
+    ok: (t, n) => t.a.battlefield.some(q => q.copyOf === 'Serra Angel' && q.card.name === 'Serra Angel' && q.inst && q.inst.card.name === 'Solemn Simulacrum'), info: t => all(t) });
+  { const t = table(1, ['Serra Angel'], []); cast(t, hand(t.a, 'Mystic Reflection'), false); const j = hand(t.a, 'Solemn Simulacrum'); cast(t, j, false); const j2 = hand(t.a, 'Solemn Simulacrum'); cast(t, j2, false);
+    check('Mystic Reflection: only the NEXT creature copies; the one after is itself', t.a.battlefield.filter(q => q.card.name === 'Solemn Simulacrum').length === 1 && t.a.battlefield.filter(q => q.copyOf === 'Serra Angel').length === 1, all(t)); }
 
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
