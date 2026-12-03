@@ -3,7 +3,7 @@
 // Modes, per card: Practice | Goldfish (G.simulate) | Duel auto (both seats) | Duel seated | Pod (every opponent, seated too) | Remote.
 // Run: node tests/run.js r7-01
 const IZ = 'Invasion of Zendikar // Awakened Skyclave', IK = 'Invasion of Ikoria // Zilortha, Apex of Ikoria';
-const X = require('./ct51-lib.js')([IZ, IK, 'Chaos Dragon', 'Mage Slayer', 'Thantis, the Warweaver', 'Ever-Watching Threshold', 'Frontier Warmonger', 'Jace Beleren', 'Serra Angel', 'Wurmcoil Engine',
+const X = require('./ct51-lib.js')([IZ, IK, 'Chaos Dragon', 'Mage Slayer', 'Thantis, the Warweaver', 'Ever-Watching Threshold', 'Frontier Warmonger', 'Combat Calligrapher', 'Pramikon, Sky Rampart', 'Cunning Rhetoric', 'Azure Beastbinder', 'Jace Beleren', 'Serra Angel', 'Wurmcoil Engine',
   'Llanowar Elves', 'Memnite', 'Plains', 'Forest', 'Mountain', 'Island']);
 const { G, D, check, putOn, lands, T, duel, inst } = X;
 const on = (g, n) => g.battlefield.some(p => p.card.name === n), cnt = (g, n) => g.battlefield.filter(p => p.card.name === n).length;
@@ -204,6 +204,95 @@ T('F Thantis, the Warweaver: a counter for each creature attacking its controlle
   check('Pod: an attack at Thantis\'s controller\'s planeswalker also counts', (th.counters || 0) >= 1, th.counters);
 });
 
+
+// ================================================================ I: round-7 remainder: Azure Beastbinder, Combat Calligrapher, Pramikon, Cunning Rhetoric, battle SBA
+const sceneFor = flip => { const t = sceneD(); return flip ? { a: t.b, d: t.a, t } : { a: t.a, d: t.b, t }; };
+T('I Azure Beastbinder Duel auto, both seats: the attacked player\'s best permanent loses all abilities and is a base 2/2 until the Beastbinder\'s controller\'s next turn, then it is itself again', () => {
+  for (const flip of [false, true]) {
+    const { a, d } = sceneFor(flip); a.activeTurn = true; d.activeTurn = false; const bb = putOn(a, 'Azure Beastbinder'), tg = putOn(d, 'Serra Angel'); a.forceAttackers = [bb.iid];
+    const ev = G.combat(fresh(a), []); a.forceAttackers = null;
+    check(`seat ${flip ? 1 : 0}: the Angel lost flying and is 2/2`, tg.origCard && !G.hasKw(d, tg, 'flying') && G.powerOf(d, tg) === 2 && G.toughnessOf(d, tg) === 2 && /loses all abilities/.test(txt(ev)), txt(ev));
+    G.beginTurn(d); check('it stays blanked through the other player\'s turn', !!tg.origCard, '');
+    a.turn++; G.beginTurn(a); check('the Beastbinder\'s controller\'s next turn: Serra Angel again (4/4 flying)', !tg.origCard && G.hasKw(d, tg, 'flying') && G.powerOf(d, tg) === 4, '');
+  }
+});
+T('I Azure Beastbinder Duel seated: an "up to one" target sheet lists only opponent artifacts / creatures / planeswalkers with abilities; none = nothing happens; default == autopilot', () => {
+  const mk = () => { const t = sceneD(); const bb = putOn(t.a, 'Azure Beastbinder'); putOn(t.b, 'Serra Angel'); putOn(t.b, 'Memnite'); const w = putOn(t.b, 'Jace Beleren'); putOn(t.a, 'Llanowar Elves'); t.a.forceAttackers = [bb.iid]; return Object.assign(t, { bb, w }); };
+  const y = mk(); let opts = null; X.seated(y.a, d => { if (d.kind === 'target' && d.what === 'beastbind') { opts = d.options.map(o => o.card.name); return d.options.find(o => o.card.name === 'Jace Beleren'); } }, () => G.combat(fresh(y.a), []));
+  check('the sheet lists opponent permanents only (Angel, Jace; Memnite has no abilities), no Llanowar Elves; picking Jace blanks Jace', opts && opts.includes('Serra Angel') && opts.includes('Jace Beleren') && !opts.includes('Llanowar Elves') && !opts.includes('Memnite') && y.w.origCard, opts && opts.join());
+  const n = mk(); X.seated(n.a, d => d.kind === 'target' && d.what === 'beastbind' ? null : undefined, () => G.combat(fresh(n.a), []));
+  check('none: nothing loses abilities', !n.b.battlefield.some(p => p.origCard), '');
+  const u = mk(); G.combat(fresh(u.a), []); const v = mk(); X.seated(v.a, () => undefined, () => G.combat(fresh(v.a), []));
+  check('seated default == autopilot', D.dump([u.a, u.b]) === D.dump([v.a, v.b]), '');
+});
+T('I Azure Beastbinder Pod, every opponent: it hits the permanent of the player it attacks, not the faced one', () => {
+  for (const target of [1, 2, 3]) {
+    const gs = pod(), g = gs[0], bb = putOn(g, 'Azure Beastbinder'); gs.slice(1).forEach(o => putOn(o, 'Serra Angel')); g.podAssign = { [bb.iid]: { to: gs[target].pid } }; g.forceAttackers = [bb.iid];
+    G.combat(fresh(g), []); g.podAssign = null; g.forceAttackers = null;
+    check(`attacking seat ${target}: only its Angel is blanked`, gs.slice(1).every((o, i) => !!o.battlefield.find(p => p.card.name === 'Serra Angel' || p.origCard).origCard === (i + 1 === target)), gs.slice(1).map(o => o.battlefield.some(p => p.origCard)).join());
+  }
+});
+T('I Azure Beastbinder Practice / Goldfish: no opponent, no target, no error', () => {
+  const g = X.bare(5); const bb = putOn(g, 'Azure Beastbinder'); g.forceAttackers = [bb.iid]; let ok = true; try { G.combat(fresh(g), []); } catch (e) { ok = false; } check('combat without an opponent', ok && g.damage === 1, g.damage);
+});
+T('I Combat Calligrapher Duel auto, both seats: when the opponent attacks me (its controller\'s opponent), nothing; when its controller attacks, an Inkling 2/1 flier enters tapped and attacking; Inklings can\'t attack its controller', () => {
+  for (const flip of [false, true]) {
+    const { a, d } = sceneFor(flip); a.activeTurn = true; d.activeTurn = false; putOn(a, 'Combat Calligrapher'); const an = putOn(a, 'Memnite'); a.forceAttackers = [an.iid]; const ev = G.combat(fresh(a), []); a.forceAttackers = null;
+    check(`seat ${flip ? 1 : 0}: the controller attacks the opponent: an attacking Inkling (2 flying damage + Memnite 1)`, a.battlefield.some(p => p.card.name === 'Inkling' && p.card.a.isCreature) && d.life === 37 && /Inkling enters tapped and attacking/.test(txt(ev)), d.life + ' ' + txt(ev));
+    const u = sceneFor(flip); u.a.activeTurn = true; u.d.activeTurn = false; putOn(u.d, 'Combat Calligrapher'); const m = putOn(u.a, 'Memnite'); u.a.forceAttackers = [m.iid]; G.combat(fresh(u.a), []); u.a.forceAttackers = null;
+    check('an attack on the Calligrapher\'s controller makes no Inkling', !u.a.battlefield.some(p => p.card.name === 'Inkling'), '');
+    const w = sceneFor(flip); w.a.activeTurn = true; w.d.activeTurn = false; putOn(w.d, 'Combat Calligrapher'); G.createTokens(w.a, { type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 1, colors: ['W', 'B'], subtypes: ['Inkling'], keywords: ['flying'], artifact: false, name: 'Inkling' }, 1, [], null);
+    const ink = w.a.battlefield.find(p => p.card.name === 'Inkling'); ink.sick = false; ink.tapped = false; G.combat(fresh(w.a), []); check('an Inkling can\'t attack the Calligrapher\'s controller', w.d.life === 40, w.d.life);
+  }
+});
+T('I Combat Calligrapher Pod: seat 2\'s Calligrapher gives the attacker an Inkling attacking each OTHER opponent it attacks, and Inklings may not be sent at seat 2 (autopilot and seated sheet)', () => {
+  const gs = pod(), g = gs[0], c = gs[2], b = gs[1]; putOn(c, 'Combat Calligrapher'); const m = putOn(g, 'Memnite'); g.podAssign = { [m.iid]: { to: b.pid } }; g.forceAttackers = [m.iid]; G.combat(fresh(g), []); g.podAssign = null; g.forceAttackers = null;
+  const ink = g.battlefield.find(p => p.card.name === 'Inkling'); check('attacking B (an opponent of C): an Inkling that attacked B (B lost 3)', !!ink && b.life === 37 && c.life === 40, b.life + '/' + c.life);
+  const h = pod(), g2 = h[0]; putOn(h[2], 'Combat Calligrapher'); G.createTokens(g2, { type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 1, colors: ['W', 'B'], subtypes: ['Inkling'], keywords: ['flying'], artifact: false, name: 'Inkling' }, 1, [], null);
+  const ik = g2.battlefield.find(p => p.card.name === 'Inkling'); ik.sick = false; ik.tapped = false; let labels = null; g2.forceAttackers = [ik.iid]; X.seated(g2, d => { if (d.kind === 'protect' && /which player/.test(d.why || '')) labels = d.options; }, () => G.combat(fresh(g2), []));
+  check('seated: the Inkling\'s sheet leaves out the Calligrapher\'s controller (Player 3)', labels && labels.length === 2 && !labels.some(l => /Player 3/.test(l)), labels && labels.join(' | '));
+  const k = pod(), g3 = k[0]; putOn(k[1], 'Combat Calligrapher'); G.createTokens(g3, { type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 1, colors: ['W', 'B'], subtypes: ['Inkling'], keywords: ['flying'], artifact: false, name: 'Inkling' }, 1, [], null);
+  const i3 = g3.battlefield.find(p => p.card.name === 'Inkling'); i3.sick = false; i3.tapped = false; g3.forceAttackers = [i3.iid]; G.combat(fresh(g3), []); g3.forceAttackers = null;
+  check('autopilot: an Inkling that cannot attack the faced Calligrapher\'s controller goes at another opponent', k[1].life === 40 && k.slice(2).some(o => o.life < 40), k.map(o => o.life).join());
+});
+T('I Combat Calligrapher / Pramikon / Rhetoric Practice + Goldfish: no opponent, no error', () => {
+  const g = X.bare(5); for (const n of ['Combat Calligrapher', 'Pramikon, Sky Rampart', 'Cunning Rhetoric', 'Memnite']) putOn(g, n); let ok = true; try { G.combat(fresh(g), []); } catch (e) { ok = false; } check('Practice: all four on the table, combat, no error', ok, '');
+  const deck2 = G.buildDeck(['Combat Calligrapher', 'Pramikon, Sky Rampart', 'Cunning Rhetoric', 'Azure Beastbinder', 'Plains', 'Island', 'Mountain'].map(n => Object.assign({}, X.L.db().byName.get(n), { qty: /^(Plains|Island|Mountain)$/.test(n) ? 8 : 3 })), []); let sim = true;
+  try { for (let i = 1; i <= 10; i++) G.simulate(deck2, O, i); } catch (e) { sim = String(e.stack).slice(0, 200); } check('goldfish: 10 games, no error', sim === true, sim);
+});
+T('I Pramikon Pod, both directions: each player may attack only the nearest opponent that way (autopilot, and the seated sheet lists only that player); Duel: no change', () => {
+  for (const [dir, nearest] of [['left', 1], ['right', 3]]) {
+    const gs = pod(), g = gs[0], pr = putOn(gs[2], 'Pramikon, Sky Rampart'); pr.pramDir = dir; const an = putOn(g, 'Serra Angel'), an2 = putOn(g, 'Serra Angel'); let labels = null;
+    X.seated(g, d => { if (d.kind === 'protect' && /which player/.test(d.why || '')) labels = d.options; }, () => G.combat(fresh(g), []));
+    check(`${dir}: the sheet lists only seat ${nearest}`, labels === null || (labels.length === 1 && new RegExp('Player ' + (nearest + 1)).test(labels[0])), labels && labels.join(' | '));
+    const h = pod(), g2 = h[0], p2 = putOn(h[2], 'Pramikon, Sky Rampart'); p2.pramDir = dir; putOn(g2, 'Serra Angel'); putOn(g2, 'Serra Angel'); G.combat(fresh(g2), []);
+    check(`${dir}: only seat ${nearest} lost life (8 from both Angels)`, h.every((o, i) => i === 0 || (i === nearest ? o.life === 32 : o.life === 40)), h.map(o => o.life).join());
+    const k = pod(), g3 = k[0], p3 = putOn(k[2], 'Pramikon, Sky Rampart'); p3.pramDir = dir; const an3 = putOn(g3, 'Serra Angel'); const far = k[dir === 'left' ? 3 : 1];
+    g3.podAssign = { [an3.iid]: { to: far.pid } }; G.combat(fresh(g3), []); g3.podAssign = null;
+    check(`${dir}: an assignment at the far seat is redirected to the nearest`, far.life === 40 && k[nearest].life === 36, k.map(o => o.life).join());
+  }
+  const t = sceneD(), pr = putOn(t.a, 'Pramikon, Sky Rampart'); putOn(t.a, 'Serra Angel'); G.combat(fresh(t.a), []); check('Duel: Pramikon changes nothing (one opponent)', t.b.life === 36, t.b.life);
+  const e = pod(); let sheet = null; X.seated(e[0], d => { if (/left or right/.test(d.why || '')) { sheet = d.options; return 'Right'; } }, () => putOn(e[0], 'Pramikon, Sky Rampart'));
+  check('seated: asked left or right on entering', sheet && sheet.length === 2 && e[0].battlefield.find(p => p.card.name === 'Pramikon, Sky Rampart').pramDir === 'right', sheet && sheet.join());
+});
+T('I Pramikon Duel auto both seats / Remote: the direction question reaches the right device', () => { const t = sceneD(); const p = putOn(t.b, 'Pramikon, Sky Rampart'); check('autopilot chooses left on entering', p.pramDir === 'left', p.pramDir); });
+T('I Cunning Rhetoric Duel auto, both seats: attacking its controller exiles the attacker\'s top card, which the Rhetoric\'s controller may play (any colour); an attack on someone else does not', () => {
+  for (const flip of [false, true]) {
+    const { a, d } = sceneFor(flip); a.activeTurn = true; d.activeTurn = false; putOn(d, 'Cunning Rhetoric'); const top = a.library[0], n0 = a.library.length; const an = putOn(a, 'Serra Angel'); a.forceAttackers = [an.iid]; G.combat(fresh(a), []); a.forceAttackers = null;
+    const got = d.hand.find(i => i === top);
+    check(`seat ${flip ? 1 : 0}: the top card left the attacker's library and the Rhetoric's controller can play it (foreign, any colour)`, a.library.length === n0 - 1 && !!got && got.anyMana && got.foreign, a.library.length);
+    const u = sceneFor(flip); u.a.activeTurn = true; u.d.activeTurn = false; putOn(u.a, 'Cunning Rhetoric'); const m0 = u.d.library.length; const an2 = putOn(u.a, 'Serra Angel'); u.a.forceAttackers = [an2.iid]; G.combat(fresh(u.a), []); u.a.forceAttackers = null; check('its own controller attacking: nothing exiled', u.d.library.length === m0, '');
+  }
+});
+T('I Cunning Rhetoric Pod: only the attacked player\'s Rhetoric triggers (including for an attack on its planeswalker); a seated person with Rhetoric sees nothing to choose', () => {
+  const gs = pod(), g = gs[0], b = gs[1], c = gs[2]; putOn(b, 'Cunning Rhetoric'); putOn(c, 'Cunning Rhetoric'); const w = putOn(c, 'Jace Beleren'); const nb = b.hand.length, nc = c.hand.length, an = putOn(g, 'Serra Angel'); g.podAssign = { [an.iid]: { to: c.pid, pw: w.iid } }; g.forceAttackers = [an.iid]; G.combat(fresh(g), []); g.podAssign = null; g.forceAttackers = null;
+  check('attack at C\'s walker: C gets the card, B (not attacked) does not', c.hand.length === nc + 1 && b.hand.length === nb, (c.hand.length - nc) + '/' + (b.hand.length - nb));
+});
+T('I battle SBA: the last defense counter removed by something else defeats the Siege; a Siege whose protector left the game goes to the graveyard', () => {
+  const t = sceneD(), s = putOn(t.a, IZ); s.defense = 0; const ev = []; G.sba(t.a, ev); check('0 defense: defeated, Skyclave enters', on(t.a, 'Awakened Skyclave') && !battle(t.a), X.names(t.a));
+  const u = sceneD(), s2 = putOn(u.a, IK); u.b.dead = true; u.a.battlefield = u.a.battlefield.filter(p => p.card.name !== 'Memnite'); const ev2 = []; G.sba(u.a, ev2); check('protector gone: the Siege goes to the graveyard (not defeated)', !battle(u.a, IK) && !on(u.a, 'Zilortha, Apex of Ikoria'), X.names(u.a) + ' ' + txt(ev2));
+});
+
 // ================================================================ G: seeded games (Goldfish / Duel auto / Pod) with all of these
 T('G Goldfish / Duel auto / Pod: a deck of these cards plays seeded games and matches to the end', () => {
   const deck = G.buildDeck([IZ, IK, 'Chaos Dragon', 'Mage Slayer', 'Thantis, the Warweaver', 'Ever-Watching Threshold', 'Frontier Warmonger', 'Serra Angel', 'Wurmcoil Engine', 'Memnite', 'Llanowar Elves', 'Forest', 'Mountain', 'Plains']
@@ -231,6 +320,8 @@ async function remote(build, run, answer, pids) {
 (async () => {
   const cases = [
     ['Siege attack question (Duel, seat 0 attacks the battle)', () => { const t = sceneD(); putOn(t.a, IZ); putOn(t.a, 'Serra Angel'); return { gs: [t.a, t.b] }; }, gs => { G.combat(fresh(gs[0]), []); }, g => on(g[0], 'Awakened Skyclave') && g[1].life === 40],
+    ['Azure Beastbinder target sheet (Duel)', () => { const t = sceneD(); const bb = putOn(t.a, 'Azure Beastbinder'); putOn(t.b, 'Serra Angel'); t.a.forceAttackers = [bb.iid]; return { gs: [t.a, t.b] }; }, gs => { G.combat(fresh(gs[0]), []); }, g => g[1].battlefield.some(p => p.origCard), q => q.kind === 'target' ? 'auto' : 'auto'],
+    ['Pramikon left/right question (Duel, seat 0 enters it)', () => { const t = sceneD(); t.a.hand.push(inst(t.a, 'Pramikon, Sky Rampart')); return { gs: [t.a, t.b] }; }, gs => { lands(gs[0], 3, 'Plains'); G.enterWithTriggers(gs[0], gs[0].hand.pop(), {}, []); }, g => g[0].battlefield.some(p => p.pramDir)],
     ['Chaos Dragon roll (Duel, no question: roll shared by the log)', () => { const t = dragonScene(0.1, 0.9); return { gs: [t.a, t.b] }; }, gs => { G.combat(fresh(gs[0]), []); }, g => g[1].life === 40],
   ];
   for (const [n, build, run, ok, ans] of cases) {

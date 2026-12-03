@@ -1173,6 +1173,12 @@
     if (/^at the beginning of combat on your turn, each player rolls a d20\. if one or more opponents had the highest result, ~ can't attack those players or planeswalkers they control this combat\.?$/i.test(line)) { a.chaosDragon = true; rec.status = 'ok'; return true; }          // R7-01: Chaos Dragon (the roll is combatStart's chaosRoll)
     if (/^whenever an opponent attacks, if they attacked you and\/or a planeswalker you control, draw a card\.?$/i.test(line)) { a.everWatch = true; rec.status = 'ok'; return true; }          // R7-01: Ever-Watching Threshold
     if (/^whenever one or more creatures attack one of your opponents or a planeswalker they control, those creatures gain menace until end of turn\.?$/i.test(line)) { a.frontierMenace = true; rec.status = 'ok'; return true; }          // R7-01: Frontier Warmonger
+    if (/^inklings can't attack you or planeswalkers you control\.?$/i.test(line)) { a.calliInk = true; rec.status = 'ok'; return true; }          // R7-01: Combat Calligrapher
+    if (/^whenever a player attacks one of your opponents, that attacking player creates a tapped 2\/1 white and black inkling creature token with flying that's attacking that opponent\.?$/i.test(line)) { a.calliTok = true; rec.status = 'ok'; return true; }
+    if (/^as ~ enters, choose left or right\.?$/i.test(line)) { a.pramikon = true; rec.status = 'ok'; return true; }          // R7-01: Pramikon, Sky Rampart
+    if (/^each player may attack only the nearest opponent in the chosen direction and planeswalkers controlled by that opponent\.?$/i.test(line)) { a.pramikon = true; rec.status = 'ok'; return true; }
+    if (/^whenever an opponent attacks you and\/or one or more planeswalkers you control, exile the top card of that player's library\. you may play that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast it\.?$/i.test(line)) { a.rhetoric = true; rec.status = 'ok'; return true; }          // R7-01: Cunning Rhetoric
+    if (/^whenever ~ attacks, up to one target artifact, creature, or planeswalker an opponent controls loses all abilities until your next turn\. if it's a creature, it also has base power and toughness 2\/2 until your next turn\.?$/i.test(line)) { a.beastbind = true; rec.status = 'ok'; return true; }          // R7-01: Azure Beastbinder
     // Tidus, Yuna's Guardian: two targets in one trigger (any kind of counter), and Cheer (creatures with counters dealt combat damage: draw and proliferate, once each turn)
     if (/^at the beginning of combat on your turn, you may move a counter from target creature you control onto a second target creature you control\.?$/i.test(line)) { TRG(['combat'], [{ type: 'moveCounter2' }]); return true; }
     if (/^(?:cheer — )?whenever one or more creatures you control with counters on them deal combat damage to a player, you may draw a card and proliferate\. do this only once each turn\.?$/i.test(line)) { TRG(['combatDamage'], [{ type: 'mayDo', what: 'Draw and proliferate', why: 'draw a card and proliferate', then: [{ type: 'draw', n: 1 }, { type: 'proliferate' }] }], { who: 'one or more creatures you control', withCounters: true }); return true; }
@@ -8964,6 +8970,7 @@
     const a = inst.card.a;
     if (a.isPlaneswalker) pwEnterExplain(g, perm, ev);
     if (a.isBattle) battleEnter(g, perm, ev);          // R7-01
+    if (a.pramikon && !g.dry) { perm.pramDir = !g.ask ? 'left' : (decide(g, { kind: 'protect', options: ['Left', 'Right'], def: 'Left', optional: false, why: `${perm.card.name}: choose left or right (each player may attack only the nearest opponent that way)`, source: perm }) || 'Left').toLowerCase(); ev.push({ type: 'note', text: `${perm.card.name}: ${perm.pramDir}`, source: perm }); }          // R7-01
     if (a.isPlaneswalker && !g.dry && tableHas(g, 'r404BeaconMove')) r404BeaconMove(g, perm, ev);          // R4-04: Gatewatch Beacon          // T-151: its printed loyalty and what changed it
     if (!g.dry) { const yo = inst._yardOut, castYard = !!(inst.fbCast || inst.escaping || inst.retracing || inst.breaching); if (castYard) perm.castYard = true; else if (yo && yo.seq === ((g.match || g).seq || 0) && yo.act === (g.actSeq || 0)) perm.fromYard = true; }          // rules batch 82
     if (!g.dry && (layersOn(g) ? (a.starfield || a.marchMachines || a.statics.opal || a.statics.bello || ((tableHas(g, 'statics.opal') || tableHas(g, 'statics.bello')) && (a.isArtifact || a.isEnchantment) && tableSides(g).some(sd => sd.battlefield.some(q => q.card.a.statics.opal || q.card.a.statics.bello))) || (a.isArtifact && tableSides(g).some(sd => sd.battlefield.some(q => q.card.a.marchMachines))) || (a.isEnchantment && (tableHas(g, 'starfield') && g.battlefield.some(q => q.card.a.starfield)))) : (a.starfield || a.marchMachines || (a.isArtifact && g.battlefield.some(q => q.card.a.marchMachines)) || (a.isEnchantment && (tableHas(g, 'starfield') && g.battlefield.some(q => q.card.a.starfield)))))) starfieldSync(g);          // Starfield of Nyx (T-146 part B: Opalescence, Bello and every player's permanents when layers are on)
@@ -10147,6 +10154,10 @@
               if (t <= 0) { gone.push({ p, why: 'toughness' }); continue; }
               if ((p.dmg || 0) > 0 && (p.dmg >= t || p.dt) && !indestructible(x, p)) gone.push({ p, why: 'damage' });
             } else if (p.card.a.isPlaneswalker && !p.asLand && (p.loyalty || 0) <= 0) gone.push({ p, why: 'loyalty' });
+            else if (p.card.a.isBattle && !p.asLand) {          // R7-01: the last defense counter gone (not by combat damage): defeated; its protector left the game: graveyard
+              if (p.defense != null && p.defense <= 0) gone.push({ p, why: 'defeated' });
+              else if (p.protector != null && !(g.match && g.match.players ? g.match.players : [g].concat(g.opp ? [g.opp] : [])).some(o => (o.pid == null ? 0 : o.pid) === p.protector && !o.dead)) gone.push({ p, why: 'protector' });
+            }
           }
           if (!(tableHas(x, 'statics.noLegendRule') && x.battlefield.some(q => q.card.a.statics.noLegendRule))) {          // Mirror Box, Mirror Gallery
             const byName = new Map();
@@ -10161,8 +10172,9 @@
           }
           for (const { p, why } of gone) {
             if (!x.battlefield.includes(p)) continue;
+            if (why === 'defeated') { battleDefeated(x, p, ev); did = true; continue; }          // R7-01
             if (why === 'damage' && regenerates(x, p, ev)) continue;
-            ev.push({ type: 'note', text: why === 'toughness' ? `${p.card.name} dies (its toughness is 0 or less)` : why === 'damage' ? `${p.card.name} dies (lethal damage)` : why === 'loyalty' ? `${p.card.name} has no loyalty left and goes to the graveyard` : `Legend rule: ${p.card.name} goes to the graveyard (only one with that name)`, source: p, sba: why });
+            ev.push({ type: 'note', text: why === 'toughness' ? `${p.card.name} dies (its toughness is 0 or less)` : why === 'damage' ? `${p.card.name} dies (lethal damage)` : why === 'loyalty' ? `${p.card.name} has no loyalty left and goes to the graveyard` : why === 'protector' ? `${p.card.name} has no protector and goes to the graveyard` : `Legend rule: ${p.card.name} goes to the graveyard (only one with that name)`, source: p, sba: why });
             leavePerm(x, p, ev); did = true;
           }
           if (gone.length) flushLeaves(x, ev);
@@ -21395,6 +21407,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const q of g.battlefield) if (q.card.a.livingMetal && !q.animated) { q.animated = { ts: nextTs(g), printed: true, p: q.card.a.power, t: q.card.a.toughness, perm: false, untilTurn: null, kw: [] }; q.sick = false; }          // Living metal: a creature during your turn
     (g.match || g).seq = ((g.match || g).seq || 0) + 1; if (!g.dry) { const rt = g.match || g; rt._exStart = new Set(); for (const x of [g].concat(otherPlayers(g))) for (const i of x.exile) rt._exStart.add(i); }          // teach-359: exile as the turn began          // every player's turn counts: Angel's Grace lasts this one
     noteTurnOf(g); const faraEv = []; if (!g.opp && !g.match) faramirResolve(g, null, faraEv);          // Faramir: a goldfish's dummy opponent never attacks; its end step came before this turn
+    if (!g.dry) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield) if (q.blankUntilBy === g) { q.blankUntilBy = null; if (q.blankProd !== undefined) { q.produce = q.blankProd; delete q.blankProd; } if (q.origCard) { q.card = q.origCard; q.origCard = null; know(x, q.card); touch(x); } }          // R7-01: Azure Beastbinder's "until your next turn" ends
     for (const q of g.battlefield) if (q.resonUntil) { q.resonUntil = false; if (q.origCard) { q.card = q.origCard; q.origCard = null; q.copyOf = null; q.sick = false; know(g, q.card); touch(g); } }          // R6-09 Crystalline Resonance: itself again as its controller's turn begins
     g.protAll = false; g.lifeLock = false; if (g.phased && g.phased.length) { g.battlefield.push(...g.phased); g.phased = null; touch(g); }          // The One Ring, Teferi's Protection end; phased-out permanents phase in before the untap step
     g.pirateHits = 0; g.attackedThisTurn = false; g.atkMax = 0; g._extraAtk = []; g.oppLostTurn = 0;
@@ -21513,7 +21526,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
 
   function canAttack(g, p) {
-    if (p.cantAtk && p.cantAtkSeq === turnSeq(g) && g.opp && otherPlayers(g).every(o => p.cantAtk.has(o.pid))) return false;          // R7-01 Chaos Dragon: every opponent rolled highest
+    if (g.opp && barsOn(g) && otherPlayers(g).every(o => atkBarred(g, p, o))) return false;          // R7-01: Chaos Dragon (every opponent rolled highest), Combat Calligrapher, Pramikon
     if (!isCreaturePerm(p) || p.tapped || (p.card.a.defender && p.defOk !== g.turn && !bfInfo(g).defendersAttack && !(p.card.a.sentinels && g.opp && g.opp.battlefield.some(q => q.attackedTurn === g.opp.turn)))) return false;
     if (bfInfo(g).noAttack) return false;          // Glacial Chasm
     if (p.card.a.maxSpeedOnly && (g.speed || 0) < 4) return false;          // Hazoret, Godseeker: not without max speed
@@ -21573,11 +21586,27 @@ g.actSeq = (g.actSeq || 0) + 1;
     q.cantAtk = new Set(locked.map(o => o.pid)); q.cantAtkSeq = turnSeq(g);
     ev.push({ type: 'note', text: `${q.card.name}: ${rolls.map(r => (r[0] === g ? 'you' : plName(g, r[0])) + ' ' + r[1]).join(', ')}` + (locked.length ? `; it can't attack ${locked.map(o => plName(g, o)).join(', ')} or their planeswalkers this combat` : '; no opponent rolled highest'), source: q });
   }
-  const chaosLocked = (g, p, o) => !!(o && p.cantAtk && p.cantAtkSeq === turnSeq(g) && p.cantAtk.has(o.pid));
+  // R7-01: players an attacker may not attack: Chaos Dragon's roll, Combat Calligrapher (Inklings), Pramikon (only the nearest opponent in the chosen direction)
+  function pramNear(g) {
+    if (!tableHas(g, 'pramikon')) return null;
+    const pr = [g].concat(otherPlayers(g)).reduce((l, x) => l.concat(x.battlefield.filter(q => q.card.a.pramikon && !q.phased && q.pramDir)), [])[0]; if (!pr) return null;
+    const ps = g.match && g.match.players ? g.match.players : null; if (!ps || ps.length < 3) return null;
+    const i = ps.indexOf(g), step = pr.pramDir === 'left' ? 1 : -1;          // turn order passes to the left
+    for (let k = 1; k < ps.length; k++) { const o = ps[(i + step * k + ps.length * 4) % ps.length]; if (o && o !== g && !o.dead) return o; }
+    return null;
+  }
+  function atkBarred(g, p, o) {
+    if (!o) return false;
+    if (p.cantAtk && p.cantAtkSeq === turnSeq(g) && p.cantAtk.has(o.pid)) return true;
+    if (tableHas(g, 'calliInk') && matchesFilter(p.card, 'inkling') && o.battlefield.some(q => q.card.a.calliInk && !q.phased)) return true;
+    if (tableHas(g, 'pramikon')) { const n = pramNear(g); if (n && n !== o) return true; }
+    return false;
+  }
+  const chaosLocked = (g, p, o) => atkBarred(g, p, o);
+  const barsOn = g => tableHas(g, 'chaosDragon') || tableHas(g, 'calliInk') || tableHas(g, 'pramikon');
   // an attacker sent at a player its Chaos Dragon roll forbids goes at the open opponent with the least life instead (planeswalker / battle attacks on that player are dropped)
   function chaosFix(g, attackers) {
     for (const a of attackers) {
-      if (!a.cantAtk || a.cantAtkSeq !== turnSeq(g)) continue;
       const cur = atkDef(g, a); if (!chaosLocked(g, a, cur)) continue;
       const o = otherPlayers(g).filter(x => !x.dead && !chaosLocked(g, a, x)).sort((x, y) => x.life - y.life)[0]; a.attackPw = null; a.attackBt = null; a.attackBtPid = null;
       if (o && o !== g.opp) a.attackTo = o.pid; else a.attackTo = null;
@@ -21644,6 +21673,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     emptyPool(g);          // T-101: the first main phase ends (or the previous combat's step)
     if (g.timeStopped === g.turn && !g.dry) return ev;          // Time Stop, Mindslaver: no combat
     if (isPod(g) && g.opp && r408NoAttack(g) && r408NoAttack(g).has(r408Pid(g.opp))) { const alt = pickTarget(g); if (alt) podFocus(g, alt); }          // R4-08 Call for Aid: the player you can't attack is no longer the one in front of you
+    if (isPod(g) && g.opp && !g.dry && tableHas(g, 'pramikon')) { const pn = pramNear(g); if (pn && pn !== g.opp) podFocus(g, pn); }          // R7-01 Pramikon: the nearest opponent is the one in front of you
     if (g.combatPre === g.turn) { g.combatPre = null; g.combatDone = true; } else { combatStart(g, ev); settle(g, ev); }          // beginning of combat: its triggers resolve before attackers are declared
     priorityRound(g, 'beginCombat', ev);
     let phases = 1;
@@ -21678,7 +21708,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       podSplit(g, attackers, ev);          // R5-04a: pod attackers split across opponents
       pwAssign(g, attackers, ev);          // R4-05: planeswalker attacks
       btAssign(g, attackers, ev);          // R7-01: battle attacks
-      chaosFix(g, attackers);          // R7-01: Chaos Dragon
+      if (barsOn(g)) chaosFix(g, attackers);          // R7-01: Chaos Dragon, Calligrapher, Pramikon
       ev.push({ type: 'declare', attackers, pws: attackers.filter(x => x.attackPw != null && g.opp).map(x => ({ attacker: x, pw: g.opp.battlefield.find(q => q.iid === x.attackPw) })).filter(x => x.pw) });
       if (g.opp && attackers.some(x => x.attackTo != null && x.attackPw != null)) ev[ev.length - 1].pws = attackers.filter(x => x.attackPw != null).map(x => { const o = x.attackTo != null ? g.match.players.find(q => q.pid === x.attackTo) : g.opp; return { attacker: x, pw: o && o.battlefield.find(q => q.iid === x.attackPw), pid: o ? o.pid : null }; }).filter(x => x.pw);          // R5-04b: the declare event lists the walkers of every defender, not only the faced one
       recordAttack(g, attackers, ev);          // who attacked whom (Faramir, Prince of Ithilien)
@@ -21697,6 +21727,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!g.dry) { let fbN = 0; for (const p of attackers) if (g.battlefield.includes(p)) for (const n of firebendOf(g, p)) for (let k = 0; k < atkM; k++) { firebendMana(g, n, p, ev); fbN += n; caused(p, () => { firebendMana(g, n, p, ev); fbN += n; }); } if (fbN) combatSinks(g, ev); }          // T-104: firebending is a triggered ability of the attacker: its red mana lasts until end of combat
       if (g.opp && !g.dry) for (const p of attackers) { const an = (p.card.a.annihilator === 'COUNTERS' ? (p.counters || 0) : (p.card.a.annihilator || 0)) + (p.eotAnnihilator || 0) + (bfInfo(g).attach.get(p.iid) || []).reduce((t, x) => t + (x.annihilator || 0), 0); if (an > 0 && g.battlefield.includes(p)) annihilate(g, atkDef(g, p), an, p, ev); }          // annihilator (R6-01: the defender of that attacker)
       if (!g.dry && g.opp) for (const o of otherPlayers(g)) { const rv = (tableHas(o, 'ravens') ? o.battlefield.filter(q => q.card.a.ravens) : []).length, na = rv ? attackers.filter(x => atkDef(g, x) === o).length : 0; if (rv && na) { g.life -= na * rv; gainLife(o, na * rv, ev, null); checkDeath(g, ev); } }          // Revenge of Ravens
+      if (!g.dry) for (const bb of attackers.filter(x => x.card.a.beastbind)) underDef(g, bb, () => beastbind(g, bb, ev));          // R7-01: Azure Beastbinder
       if (!g.dry) for (const sm of attackers.filter(x => x.card.a.smaug)) { const k = g.battlefield.filter(q => q.token && /Treasure/.test(q.card.name || '')).length; if (!k) continue; underDef(g, sm, () => { const t = g.opp && g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !indestructible(g.opp, q) && toughnessOf(g.opp, q) - (q.dmg || 0) <= k && threat(g.opp, g, q) >= 4).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0];          // Smaug (R6-01: the player that attacker attacks)
         if (t && g.opp.life > k * 2) { hurtCreature(g.opp, t, k, g, sm, ev); flushLeaves(g.opp, ev); } else damageOpp(g, k, ev, sm, isPod(g) || undefined); }); }
       if (!g.dry) for (const jt of (tableHas(g, 'jitte') ? g.battlefield.filter(q => q.card.a.jitte && q.other && q.other.charge > 0) : [])) { const h = attackers.find(x => x.iid === jt.attachedTo); if (!h) continue; const n0 = jt.other.charge; jt.other = Object.assign({}, jt.other, { charge: 0 }); h.eotP = (h.eotP || 0) + 2 * n0; h.eotT = (h.eotT || 0) + 2 * n0; ev.push({ type: 'note', text: `Umezawa's Jitte: ${n0} counter${n0 === 1 ? '' : 's'} for +${2 * n0}/+${2 * n0}`, source: jt }); }          // Umezawa's Jitte: the counters as +2/+2 each
@@ -23090,6 +23121,13 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry && g.opp) for (const grp of podGroups(g, attackers)) {          // R7-01: Ever-Watching Threshold: its controller draws when an opponent attacks them (or their planeswalker, or their battle)
       if (tableHas(grp.def, 'everWatch')) for (const q of grp.def.battlefield.filter(x => x.card.a.everWatch && !x.phased)) if (grp.def.library.length) { draw(grp.def, 1, evA || []); (evA || []).push({ type: 'note', text: `${q.card.name}: ${plName(g, grp.def)} draws a card (attacked)`, source: q }); }
     }
+    if (!g.dry && g.opp) for (const grp of podGroups(g, attackers)) {          // R7-01: Cunning Rhetoric (the attacked player exiles the attacker's top card, playable by them), Combat Calligrapher (an attacking Inkling for each opponent of its controller attacked)
+      if (tableHas(grp.def, 'rhetoric')) for (const q of grp.def.battlefield.filter(x => x.card.a.rhetoric && !x.phased)) if (g.library.length) thiefLook(grp.def, g, 1, evA || [], q, true);
+      if (tableHas(g, 'calliTok')) for (const h of [g].concat(otherPlayers(g))) if (h !== grp.def) for (const q of h.battlefield.filter(x => x.card.a.calliTok && !x.phased)) {
+        createTokens(g, { type: 'token', n: 1, tapped: true, creature: true, p: 2, t: 1, colors: ['W', 'B'], subtypes: ['Inkling'], keywords: ['flying'], artifact: false, name: 'Inkling' }, 1, evA || [], q); const tk = g._lastTok;
+        if (tk && g.battlefield.includes(tk) && !atkBarred(g, tk, grp.def)) { tk.tapped = true; tk.sick = false; tk.attacking = true; tk.attackedTurn = g.turn; if (grp.def !== g.opp) tk.attackTo = grp.def.pid; (g._extraAtk = g._extraAtk || []).push(tk); (evA || []).push({ type: 'note', text: `${q.card.name}: an Inkling enters tapped and attacking ${plName(g, grp.def)}`, source: q }); }
+      }
+    }
     if (!g.dry && g.opp && tableHas(g, 'frontierMenace')) for (const h of [g].concat(otherPlayers(g))) {          // R7-01: Frontier Warmonger: creatures attacking one of its controller's opponents (or their walker) gain menace
       const w = h.battlefield.find(q => q.card.a.frontierMenace && !q.phased); if (!w) continue;
       const hit = attackers.filter(x => atkDef(g, x) !== h); if (!hit.length) continue;
@@ -23171,7 +23209,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function podSeat(g, attackers, ev) {
     g.podAssign = null; if (!isPod(g) || !g.opp || g.dry || g.controlledBy || !g.ask || !attackers.length) return;
     const ask = g.ask, faced = g.opp, def = new Map();
-    g.ask = null; try { podSplit(g, attackers, ev, true); pwAssign(g, attackers, ev, true); btAssign(g, attackers, ev, true); chaosFix(g, attackers); } finally { g.ask = ask; }
+    g.ask = null; try { podSplit(g, attackers, ev, true); pwAssign(g, attackers, ev, true); btAssign(g, attackers, ev, true); if (barsOn(g)) chaosFix(g, attackers); } finally { g.ask = ask; }
     for (const a of attackers) def.set(a.iid, { to: a.attackTo != null ? a.attackTo : faced.pid, pw: a.attackPw != null ? a.attackPw : null, bt: a.attackBt != null ? { pid: a.attackBtPid, iid: a.attackBt } : null });
     for (const q of g.battlefield) { q.attackTo = null; q.attackPw = null; q.attackBt = null; q.attackBtPid = null; }
     const nap = r408NoAttack(g), dests = [];          // every player that can be attacked, then their planeswalkers
@@ -24738,7 +24776,19 @@ g.actSeq = (g.actSeq || 0) + 1;
   function yardWorth(o, i) { const a = i.card.a; return (a.isCreature ? 1 + Math.min(4, (a.mv || 0) / 2) : 0) + (a.flashback || a.escape || a.yardCastIfZombie ? 1.5 : 0) + 0.2; }
   function hasAbilities(card) { const a = card.a; return !!(a.triggers.length || (a.activated || []).length || (a.pwAbilities || []).length || a.produce || Object.keys(a.statics).some(k => { const v = a.statics[k]; return Array.isArray(v) ? v.length : !!v; })); }
   // Tishana's Tidebinder: the same permanent without its abilities
-  function blankCard(g, card) { const key = 'blank:' + (card.uid || card.name); if (g.deck.tokenCache[key]) return g.deck.tokenCache[key]; const c = Object.assign({}, card, { uid: key, oracle_text: '', front_oracle: '', keywords: [], produced_mana: [] }); c.a = analyze(c, g.deck.deckColors); g.deck.tokenCache[key] = c; return c; }
+  // R7-01: Azure Beastbinder: up to one target artifact, creature or planeswalker an opponent controls loses all abilities until the Beastbinder's controller's next turn; a creature is also a base 2/2
+  function beastbind(g, src, ev) {
+    const d = g.opp; if (!d) return;
+    const cands = d.battlefield.filter(q => !q.phased && !q.origCard && !q.asLand && targetable(d, q) && (isCreaturePerm(q) || q.card.a.isArtifact || q.card.a.isPlaneswalker) && (hasAbilities(q.card) || q.card.a.kw.size));
+    if (!cands.length) return;
+    const val = q => isCreaturePerm(q) ? threat(d, g, q) - (powerOf(d, q) >= 2 && toughnessOf(d, q) >= 2 ? 0 : 3) : threat(d, g, q);
+    let t = cands.slice().sort((x, y) => val(y) - val(x))[0]; if (val(t) < 2.5) t = null;
+    if (g.ask) { const r = decide(g, { kind: 'target', what: 'beastbind', options: cands.slice(), def: t, optional: true, source: src }); t = r && cands.includes(r) ? r : null; }
+    if (!t) return;
+    const was = t.card; t.origCard = was; t.card = blankCard(g, was, isCreaturePerm(t) ? { p: 2, t: 2 } : null); t.cv = { over: t.card, base: was }; t.blankUntilBy = g; t.blankProd = t.produce || null; t.produce = null; know(d, t.card); touch(d);
+    ev.push({ type: 'note', text: `${src.card.name}: ${was.name} loses all abilities${isCreaturePerm(t) ? ' and is a base 2/2' : ''} until your next turn`, source: src });
+  }
+  function blankCard(g, card, pt) { const key = 'blank' + (pt ? pt.p + pt.t : '') + ':' + (card.uid || card.name); if (g.deck.tokenCache[key]) return g.deck.tokenCache[key]; const c = Object.assign({}, card, { uid: key, oracle_text: '', front_oracle: '', keywords: [], produced_mana: [] }, pt ? { power: String(pt.p), toughness: String(pt.t) } : {}); c.a = analyze(c, g.deck.deckColors); g.deck.tokenCache[key] = c; return c; }
   // Narset, Parter of Veils / Elesh Norn, Mother of Machines / Tamiyo, Collector of Tales / Vorinclex, Monstrous Raider on another player's side
   function othersHave(g, k) { if (!g.opp) return false; if (!isPod(g)) return !!bfInfo(g.opp)[k]; return otherPlayers(g).some(o => bfInfo(o)[k]); }
   function narsetOn(g) { return othersHave(g, 'narset'); }

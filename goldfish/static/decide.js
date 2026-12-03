@@ -140,6 +140,7 @@
   // pick, how many may be chosen. Returns null when there is nothing to choose between.
   // titles and help for the targets of activated abilities (G.abilityMenu): what -> [title, text]
   const TARGET_WORDS = {
+    beastbind: ['choose a target', 'Up to one artifact, creature or planeswalker an opponent controls loses all abilities until your next turn; a creature is also a base 2/2. ★ is the autopilot\'s pick; choose none to skip it.'],
     dawnTheirs: ['choose the creature card that returns for them', 'Choose a creature card in an opponent\'s graveyard: it returns to the battlefield under its owner\'s control (if you return both cards).'],
     dawnMine: ['choose the creature card that returns for the other player', 'Choose a creature card in the other player\'s graveyard: it returns to the battlefield under its owner\'s control (if they return both cards).'],
     shield: ['choose the legendary creature to protect', 'Choose the legendary creature: the next 2 damage that would be dealt to it this turn is prevented.'],
