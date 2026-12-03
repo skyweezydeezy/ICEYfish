@@ -89,7 +89,7 @@ T('koma and azlask', () => { const { g: a, b } = fresh(); putOn(a, 'Koma, Cosmos
   const g = bare(); const az = putOn(g, 'Azlask, the Swelling Scourge'); putOn(g, 'Shivan Dragon'); g.experience = 3; mana(g, 5); g.combatDone = false; const sd = find1(g, 'Shivan Dragon'); G.useAbilities(g);
   check('Azlask: {W}{U}{B}{R}{G}, creatures get +X/+X for X experience counters (a goldfish game too)', G.powerOf(g, sd) === 8, G.powerOf(g, sd)); });
 T('tinybones', () => { const { g: a, b } = fresh(); putOn(a, 'Tinybones, Bauble Burglar'); b.hand = [inst(b, 'Grave Titan'), inst(b, 'Lightning Bolt')]; cast(a, 'Hymn to Tourach', 2);
-  check('Tinybones: the cards they discard are stashed for you to play', a.hand.filter(i => i.foreign).length === 2 && b.graveyard.length === 0); });
+  check('Tinybones: the cards they discard are stashed for you to play', a.exile.filter(i => i.foreign && i.exCtr === 'stash').length === 2 && b.graveyard.length === 0); });          // R7-04: exiled with a stash counter);
 T('dawnbreak', () => { const { g: a, b } = fresh(); putOn(a, 'Dawnbreak Reclaimer'); a.graveyard.push(inst(a, 'Grave Titan')); b.graveyard.push(inst(b, 'Llanowar Elves')); G.endTurn(a);
   check("Dawnbreak Reclaimer: your Grave Titan and their Llanowar Elves return (yours is worth more)", has(a, 'Grave Titan') && has(b, 'Llanowar Elves')); });
 T('gix', () => { const { g: a, b } = fresh(); putOn(a, 'Gix, Yawgmoth Praetor'); mana(a, 7); a.hand = [inst(a, 'Forest'), inst(a, 'Island'), inst(a, 'Mountain')]; const l0 = b.library.length; a.combatDone = false; G.useAbilities(a);

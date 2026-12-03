@@ -137,8 +137,8 @@ T('Tinder Wall: the generic menu entry is gone; a seated blocker is offered the 
 T('Tinybones: opponent discards are stashed; during my turn I can play them with mana of any type', () => {
   const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 2, 'Swamp'); lands(s.a, 5, 'Island'); putOn(s.a, 'Tinybones, Bauble Burglar');
   const ang = inst(s.b, 'Serra Angel'), wc = inst(s.b, 'Serra Angel'); s.b.hand.push(ang, wc); const r = X.cast(s.a, 'Hymn to Tourach');
-  const stash = s.a.hand.filter(i => i.foreign);
-  check('both discarded cards left their graveyard and are stashed (playable by me, any mana)', stash.length === 2 && !s.b.graveyard.some(i => i.card.name === 'Serra Angel') && stash.every(i => i.anyMana), 'stash ' + stash.length + ' gy ' + s.b.graveyard.map(i => i.card.name) + ' | ' + text(r.ev).slice(0, 160));
+  const stash = s.a.exile.filter(i => i.exCtr === 'stash');          // R7-04: exiled with a stash counter (a.permits), not in the hand
+  check('both discarded cards left their graveyard and are stashed (playable by me, any mana)', stash.length === 2 && !s.b.graveyard.some(i => i.card.name === 'Serra Angel') && stash.every(i => G.permitMatch(s.a, i, 'spell', 'exile') && i.anyMana), 'stash ' + stash.length + ' gy ' + s.b.graveyard.map(i => i.card.name) + ' | ' + text(r.ev).slice(0, 160));
   const c = stash[0]; check('castable with Islands and Swamps (white mana needed, none available)', !G.castBlocked(s.a, c), String(G.castBlocked(s.a, c)));
   s.a.activeTurn = false; check('...but not during their turn ("During your turn")', !!G.castBlocked(s.a, c), String(G.castBlocked(s.a, c))); s.a.activeTurn = true;
   G.castCard(s.a, c); check('Serra Angel enters under my control', s.a.battlefield.some(p => p.card.name === 'Serra Angel'), X.names(s.a));
@@ -189,12 +189,12 @@ T('review #9: with the Temporal Archmage emblem a seated person gets other-turn 
 });
 T('review #10: a card cast out of the Tinybones stash is no longer blocked off-turn', () => {
   const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 2, 'Swamp'); lands(s.a, 5, 'Island'); putOn(s.a, 'Tinybones, Bauble Burglar');
-  const ang = inst(s.b, 'Serra Angel'); s.b.hand.push(ang); X.cast(s.a, 'Hymn to Tourach'); const c = s.a.hand.find(i => i.card.name === 'Serra Angel');
-  check('stashed and blocked on their turn', !!c && c.tinyStash === true && (s.a.activeTurn = false, !!G.castBlocked(s.a, c)));
-  s.a.activeTurn = true; G.castCard(s.a, c); check('cast: the flag is cleared', c.tinyStash === false, String(c.tinyStash));
+  const ang = inst(s.b, 'Serra Angel'); s.b.hand.push(ang); X.cast(s.a, 'Hymn to Tourach'); const c = s.a.exile.find(i => i.card.name === 'Serra Angel');
+  check('stashed and blocked on their turn', !!c && c.exCtr === 'stash' && (s.a.activeTurn = false, !!G.castBlocked(s.a, c)));
+  s.a.activeTurn = true; G.castCard(s.a, c); check('cast: the counter is cleared', c.exCtr === null, String(c.exCtr));
   s.a.battlefield = s.a.battlefield.filter(p => p.card.name !== 'Serra Angel'); s.a.graveyard.push(c); s.a.hand.push(c); s.a.graveyard.pop(); s.a.activeTurn = false;
   check('back in hand off-turn: not blocked by Tinybones', !G.castBlocked(s.a, c), String(G.castBlocked(s.a, c)));
-  const d = inst(s.b, 'Serra Angel'); d.tinyStash = true; s.a.graveyard.push(d); s.a.activeTurn = false;
+  const d = inst(s.b, 'Serra Angel'); d.exCtr = null; s.a.graveyard.push(d); s.a.activeTurn = false;
   check('a stale flag in the graveyard does not block', !G.castBlocked(s.a, d), String(G.castBlocked(s.a, d)));
 });
 // ---- a seated person chooses the targets

@@ -65,7 +65,7 @@ scene('scroll rack', (a) => { const p = putOn(a, 'Scroll Rack'); lands(a, 3, 'Mo
 scene('Destroy ~ (Experimental Frenzy)', (a) => { const p = putOn(a, 'Experimental Frenzy'); lands(a, 4, 'Mountain'); c2 = p; return p; }, /^Destroy /i,
   (a, p) => a.battlefield.includes(p) && a.battlefield.filter(q => q.tapped).length >= 4, (a, p) => !a.battlefield.includes(p));
 scene('Zul Ashur cast from graveyard', (a) => { const p = putOn(a, 'Zul Ashur, Lich Lord'); const z = inst(a, 'Zul Ashur, Lich Lord'); z.card = by('Zul Ashur, Lich Lord'); a.graveyard.push(z); sac1 = z; return p; }, /cast target Zombie/i,
-  (a, p) => p.tapped && sac1.zulCast !== a.turn, () => sac1.zulCast === 6);
+  (a, p) => p.tapped && !G.permitMatch(a, sac1, 'spell', 'graveyard'), (a) => !!G.permitMatch(a, sac1, 'spell', 'graveyard'));          // R7-04: the permission is a.permits (a grant for that card)
 scene('Sidisi sacrifice and return', (a) => { const p = putOn(a, 'Sidisi, Regent of the Mire'); sac1 = putOn(a, 'Llanowar Elves'); c1 = inst(a, 'Young Pyromancer'); a.graveyard.push(c1); return p; }, /Sacrifice a creature with mana value X/i,
   (a, p) => a.graveyard.includes(c1) && !a.battlefield.includes(sac1), (a) => a.battlefield.some(q => q.card.name === 'Young Pyromancer'));
 console.log(`\n${pass} passed, ${fail} failed`);

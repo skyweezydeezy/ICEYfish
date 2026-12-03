@@ -192,9 +192,9 @@ run('Grolnok, the Omnivore', (g, os, m) => {
   const gr = put(g, 'Grolnok, the Omnivore'); g.library.unshift(inst(g, 'Wall of Omens'), inst(g, 'Plains'));
   G.applyEffects(g, [{ type: 'mill', n: 2 }], gr, [], null); const ex = g.exile.filter(i => i.exCtr === 'croak');
   if (ex.length !== 2) return [false, 'both milled permanent cards are exiled with croak counters', `exile ${names(g.exile)} ctr ${g.exile.map(i => i.exCtr)}`];
-  g.activeTurn = true; G.landStep(g);          // landStep hands the exiled cards over for the turn (and the autopilot plays the land)
-  const w = g.hand.find(i => i.card.name === 'Wall of Omens' && i.temp != null);
-  if (!w) return [false, 'the exiled cards may be played this turn', `hand ${names(g.hand)}`];
+  g.activeTurn = true;          // R7-04: the cards stay in exile; the permission is a.permits (permitMatch)
+  const w = g.exile.find(i => i.card.name === 'Wall of Omens' && !G.castBlocked(g, i) && G.permitMatch(g, i, 'spell', 'exile'));
+  if (!w) return [false, 'the exiled cards may be played this turn', `exile ${names(g.exile)}`];
   if (seated(m)) { const r = asPerson(g, () => G.castCard(g, w)); return [!!r.r && bf(g, 'Wall of Omens') && legalQs(r.qs), 'a person casts it from exile (every question legal)', `bf ${bf(g, 'Wall of Omens')}`]; }
   auto(g); return [bf(g, 'Wall of Omens'), 'the autopilot plays/casts them from exile', `bf ${bf(g, 'Wall of Omens')}`];
 });

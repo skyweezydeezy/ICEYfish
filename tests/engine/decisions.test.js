@@ -242,7 +242,7 @@ const other = q => q.options.findIndex(o => !o.def);
   check('a cheap spell the autopilot would let through is still asked, with "let it resolve" as the default', !!q2 && q2.kind === 'counter' && q2.def.length === 0, q2 && q2.title); }
 { const p = table(['red-rum-raiders', 'zul-ashur', 'mermaids', 'death-tax']), [a, b, c] = p.games; lands(a, 2, /^Island$/); const cs = toHand(a, /^Counterspell$/); lands(b, 6, /^Swamp$/); const gt = { iid: b.nextIid++, card: card(b, /Grave Titan/) }; b.hand.push(gt); G.podFocus(b, c);
   const run = gs => G.castCard(gs[1], gs[1].hand.find(i => i.iid === gt.iid)); const { q } = open(p, run);
-  check('in a pod you may answer a spell even when its caster is attacking somebody else; the default there is to let it resolve', !!q && q.kind === 'counter' && q.def.length === 0 && b.opp === c, q && q.title);
+  check('in a pod you may answer a spell even when its caster is attacking somebody else; the default there is the autopilot seat\'s answer (R7-02: an autopilot third seat counters, so a person taking the default plays the same game)', !!q && q.kind === 'counter' && q.def.length === 1 && b.opp === c, q && q.title);
   answer(p, run, [() => 0]);
   check('...and your counterspell counters it', b.graveyard.includes(gt) && a.graveyard.includes(cs)); }
 { const p = table(['mermaids', 'zul-ashur']), [a, b] = p.games; const fow = toHand(a, /^Force of Will$/), blue = toHand(a, /^Mystical Tutor$/); lands(b, 6, /^Swamp$/); const gt = { iid: b.nextIid++, card: card(b, /Grave Titan/) }; b.hand.push(gt); G.podFocus(b, a);
