@@ -3714,6 +3714,7 @@
       if (/if you control three or more artifacts, ~ deals damage to each opponent equal to the number of cards that player has drawn this turn/i.test(line)) { a.spellFx.push({ type: 'psycheDamage' }); rec.status = 'ok'; continue; }
       if (/^\{4\}, \{t\}, sacrifice ~: you control target player during that player's next turn/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Mindslaver: nothing to take over in a goldfish game (matches: see startControl)
       // ---- five-color commanders (Najeela, Sisay, Derevi, Zur, Relic of Legends)
+      if (/^whenever you cast your first spell during each opponent's turn, create a 1\/1 black faerie rogue creature token with flying\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], filter: '', oppTurnFirst: true, fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['B'], subtypes: ['Faerie', 'Rogue'], keywords: ['flying'], artifact: false, name: 'Faerie Rogue' }], text: raw }); rec.status = 'ok'; continue; }          // DV1 Alela: a token for EVERY spell before; now only the first one cast during an opponent's turn
       if (/^whenever ~ attacks, creatures you control gain trample and get \+x\/\+x until end of turn, where x is the greatest power among creatures you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'pumpAll', p: 'X', t: 'X', keywords: ['trample'], greatest: true }], text: raw }); rec.status = 'ok'; continue; }          // DV1 Pathbreaker Ibex: X was the NUMBER of creatures, not the greatest power
       if (/^whenever ~ attacks, create a 1\/1 white cat soldier creature token with vigilance that's attacking\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'attackToken', n: 1, tok: { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['W'], subtypes: ['Cat', 'Soldier'], keywords: ['vigilance'], artifact: false, name: 'Cat Soldier' } }], text: raw }); rec.status = 'ok'; continue; }          // DV1 Brimaz: the token enters attacking (it was made but never attacked)
       if (/^whenever ~ blocks a creature, create a 1\/1 white cat soldier creature token with vigilance that's blocking that creature\.?$/i.test(line)) { rec.status = 'partial'; rec.tag = 'dev'; continue; }          // DV1 Brimaz: the blocking token is not simulated (no 'blocks' trigger exists)
@@ -4254,6 +4255,7 @@
         if (/\[that wasn't cast from its owner's hand\]/i.test(line)) a.counter.filter = 'notFromHand';          // Wash Away: only cleaved for a spell cast from the hand
         if (/put it into its owner's hand instead/i.test(line)) a.counter.remand = true;                                   // Remand
         if (/^exile any number of target spells/i.test(line)) a.counter.exileIt = true;          // CT52: Mindbreak Trap exiles the spell
+        if (/^counter target spell\. choose 1, 2, or 3 at random\. its controller mills that many cards, then exiles cards from the top of their library until they exile a nonland card with a different name than that spell/i.test(line)) { a.counter.tibalt = true; rec.status = 'ok'; rec.tag = null; }          // DV1 Tibalt's Trickery: the second half was neutral and never ran
         if (/put it on top of its owner's library instead/i.test(line)) a.counter.top = true;                              // CT51: Memory Lapse
         if (/exile it instead of putting it into its owner's graveyard/i.test(line)) a.counter.exileIt = true;          // CT52: Force of Negation
         if (/its controller may draw up to (\w+) cards? at the beginning of the next turn's upkeep/i.test(line)) a.counter.denial = num(line.match(/may draw up to (\w+) cards?/i)[1]);          // CT51: Arcane Denial: the countered spell's controller draws up to two and you draw one at the next upkeep
@@ -8186,6 +8188,20 @@
     }
   }
   // Cascade: exile from the top until a nonland card with lesser mana value (Jodah: a legendary one), cast it for free, the rest go to the bottom
+  // Tibalt's Trickery: the countered spell's controller mills 1-3 at random, exiles from the top until a nonland card with a different name, may cast it free, then the exiled cards go to the bottom in a random order
+  function tibaltTrick(g, inst, ev) {
+    const n = 1 + Math.floor(g.rnd() * 3), milled = g.library.splice(0, n); g.graveyard.push(...milled);
+    ev.push({ type: 'note', text: `Tibalt's Trickery: ${n} chosen at random: ${g.pid != null ? 'its controller' : 'you'} mill${n === 1 ? 's' : ''} ${milled.map(c => c.card.name).join(', ') || 'nothing'}`, source: null });
+    const exiled = []; let hit = null;
+    while (g.library.length) { const c = g.library.shift(); if (!c.card.a.isLand && c.card.name !== inst.card.name) { hit = c; break; } exiled.push(c); }
+    if (hit) {
+      let cast = true; if (g.ask && !g.dry) cast = decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `Tibalt's Trickery: cast ${hit.card.name}?`, text: `You may cast ${hit.card.name} without paying its mana cost.`, yes: 'Cast it free', no: 'Do not cast', source: { card: hit.card } }) === 'yes';
+      if (cast) { g.hand.push(hit); hit.freeCast = true; const ce = castCard(g, hit, true); hit.freeCast = false; if (ce) ev.push(...ce); ev.push({ type: 'note', text: `Tibalt's Trickery: ${hit.card.name} is cast without paying its mana cost`, source: null }); }
+      else exiled.push(hit);
+    }
+    shuffle(exiled, g.rnd); g.library.push(...exiled);
+    ev.push({ type: 'note', text: `Tibalt's Trickery: ${exiled.length} exiled card${exiled.length === 1 ? '' : 's'} go to the bottom of the library`, source: null });
+  }
   function cascade(g, mv, ev, label, legendary) {
     if (g.dry || (g.cascadeDepth || 0) > 6) return;
     const dug = []; let hit = null;
@@ -14319,6 +14335,7 @@
   function fireOpp(oc, g, t, q, ev) { const o0 = oc.opp; oc.opp = g; try { fire(oc, t, q, ev, null); } finally { oc.opp = o0 && !o0.dead ? o0 : g; } }          // CT53: a cast trigger of another seat: its "that player" is the caster
   function fireCastTriggers(g, inst, ev, isCopy) {
     const a = inst.card.a;
+    if (!isCopy && !g.dry) { const sq = turnSeq(g); if (g._casts && g._casts.seq === sq) g._casts.n++; else g._casts = { seq: sq, n: 1 }; }          // DV1: spells cast this turn (Alela: your first spell during an opponent's turn)
     if (!isCopy && !g.dry && a.isInstantSorcery) g.istCast = (g.istCast || 0) + 1;          // GAPS8: Urabrask // The Great Work: a spell CAST counts (countered or free too); a copy is not a cast
     if (!isCopy && !g.dry) { const ck = g.castKinds && g.castKinds.seq === turnSeq(g) ? g.castKinds : (g.castKinds = { seq: turnSeq(g), i: 0, s: 0, o: 0 }), tl = inst.card.type_line || '', isI = /\bInstant\b/.test(tl), isS = /\bSorcery\b/.test(tl), isO = /\bOtter\b/.test(tl) && !/^Alania\b/.test(inst.card.name); inst._first = { i: isI && !ck.i, s: isS && !ck.s, o: isO && !ck.o }; if (isI) ck.i++; if (isS) ck.s++; if (isO) ck.o++; }          // the first instant, sorcery and Otter spell this turn (Alania)
     if (!isCopy && !g.dry) {
@@ -14362,6 +14379,7 @@
         if (t.firstX === undefined) t.firstX = /your first spell with \{x\} in its mana cost each turn/i.test(t.text || '');
         if (t.xSpell === undefined) t.xSpell = !t.firstX && /\bspell with \{x\} in its mana cost/i.test(t.text || '');          // DV1 Elementalist's Palette
         if (t.firstX && (isCopy || !g._firstX)) continue;          // only the first X spell of the turn, not every spell
+        if (t.oppTurnFirst && !(g.activeTurn === false && g._casts && g._casts.n === 1)) continue;          // DV1 Alela: only the first spell cast during an opponent's turn
         if (t.notSelf && q.card === inst.card) continue;          // "another" (Edgar Markov)
         if (castFilterOk(t, inst, g)) for (let k = 0; k < times; k++) fire(g, t, q, ev, null);
       }
@@ -15535,6 +15553,7 @@
     if (pick && pick.m) inst._spreeWant = a.spree.indexOf(pick.m) + 1;
   }
   function castCard0(g, inst, force) {
+    if (g.graveyard.includes(inst) && inst.card.a.flashback && !inst.fbCast && !force && inst.zulCast !== g.turn && inst.yardCastTurn !== g.turn && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && g.ask) inst.fbCast = true;          // DV1: a person cast it from the graveyard: that is its flashback
     const fuseHand = g.hand.includes(inst) && inst.temp == null && !g.exile.includes(inst) && !g.graveyard.includes(inst) && !g.command.includes(inst);          // review 325: fuse works only when the card is cast from your HAND (CR 702.102c)
     if (!g.dry) g._artPaid = false;          // ENG-RESP1: 'mana from an artifact was spent' is about THIS cast: a cast paid with life or for free (Snuff Out) paid nothing, and used to keep the flag of the last spell's payment
     if (turnStopped(g) && !g.dry) return null;          // Time Stop ended the turn; Mindslaver's turn
@@ -17002,7 +17021,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return out;
   }
   // a card in your graveyard that something lets you cast this turn (Zul Ashur): the card menu offers "Cast"
-  function yardCastable(g, inst) { return !!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && (inst.zulCast === g.turn || inst.yardCastTurn === g.turn); }
+  function yardCastable(g, inst) { return !!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && (inst.zulCast === g.turn || inst.yardCastTurn === g.turn || !!(inst.card.a.flashback && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && inst.card.a.isInstantSorcery && canPay(inst.card.a.flashback.cost, allUnits(g)))); }          // DV1: a person may flash back an instant or sorcery for its flashback cost (the menu offered it only after Zul Ashur / Past in Flames)
   function abilityMenu(g, p) { return abilityList(g, p).map(({ label, cost, ok, why }) => ({ label, cost, ok, why })); }
   // a person's choice from abilityMenu: the events, or null when it cannot be used now. The stack and state-based actions follow (acting).
   function useAbility(g, p, i) {
@@ -22323,6 +22342,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       else if (k.exileIt && !inst.card.commander && !g.dry) { g.exile.push(inst); ev.push({ type: 'note', text: `${inst.card.name} is exiled instead of going to the graveyard` }); }          // Force of Negation
       else if (k.top && !inst.card.commander && !g.dry) { g.library.unshift(inst); ev.push({ type: 'note', text: `${inst.card.name} is put on top of its owner's library` }); }          // Memory Lapse
       else (inst.card.commander ? g.command : g.graveyard).push(inst);
+      if (k.tibalt && !g.dry) tibaltTrick(g, inst, ev);          // DV1
       if (k.denial && !g.dry) { g.pendingDraw = (g.pendingDraw || 0) + k.denial; d.pendingDrawMust = (d.pendingDrawMust || 0) + 1; ev.push({ type: 'note', text: `${c.card.name}: ${inst.card.name}'s controller may draw up to ${k.denial} cards and you draw a card at the beginning of the next upkeep` }); }          // Arcane Denial
       if (k.lockNoncreature && !g.dry) for (const o of [g].concat(isPod(g) ? otherPlayers(g).filter(x => x !== d) : [])) o.noncreatureSeq = turnSeq(o);          // Permission Denied: the spell's controller (and the other opponents of the counter's controller) can't cast noncreature spells this turn
       if (k.drain) d.pendingMana = (d.pendingMana || 0) + a.castMv;                                  // Mana Drain: colorless mana next turn
