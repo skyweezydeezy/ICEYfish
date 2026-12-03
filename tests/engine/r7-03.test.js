@@ -144,6 +144,13 @@ T('Pod: a card in ANY opponent\'s hand (seat 1, 2, 3) counters the ability; a se
   check('a seated person in seat 3 with no counter is not asked a sheet about a stack they cannot answer', !seated3.some(q => q.d.kind === 'priority'), seated3.map(q => q.d.kind).join());
 });
 
+T('Pod: Tishana\'s Tidebinder in any opponent\'s hand (seat 1, 2, 3) counters the ability; a seated person at a far seat picks it, defaults = autopilot', () => {
+  for (const sn of [1, 2, 3]) { const p = podScene(sn, [TB]); useAb(p.gs[0], p.vi); check(`Tidebinder at seat ${sn}: the Invoker's ability at that seat's face is countered, Tidebinder enters`, p.who.life === 3 && p.who.battlefield.some(q => q.card.name === TB), p.gs.map(g => g.life).join()); }
+  const pd = podScene(2, [TB]), lg = []; X.seated(pd.who, d => { lg.push(d); return d.kind === 'priority' ? (d.options || []).find(o => nm(o) === TB) : undefined; }, () => useAb(pd.gs[0], pd.vi));
+  check('seat 2 seated: Tidebinder is on the sheet, picked: countered', offers(lg, TB) && pd.who.life === 3 && pd.who.battlefield.some(q => q.card.name === TB), lg.map(d => d.kind).join());
+  const ref = podScene(2, [TB]); useAb(ref.gs[0], ref.vi); const dp = podScene(2, [TB]); X.seated(dp.who, null, () => useAb(dp.gs[0], dp.vi));
+  check('seat 2 seated taking every default: the same game as the autopilot', D.dump(ref.gs) === D.dump(dp.gs), '');
+});
 // ---------------------------------------------------------------- The double protect question
 T('The double question: a person who passed at the ability window / priority round is not asked again by the protect sheet', () => {
   const mk = () => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 8, 'Mountain'); lands(s.a, 3, 'Swamp'); lands(s.b, 3, 'Island'); s.vi = putOn(s.a, VI); s.st = putOn(s.b, 'Siren Stormtamer'); s.b.life = 40; return s; };
@@ -151,6 +158,11 @@ T('The double question: a person who passed at the ability window / priority rou
   check('the Invoker aimed at the Stormtamer: at most one question about it (a pass is not asked a second time)', ks.filter(k => k === 'protect' || k === 'priority' || k === 'counter').length <= 1, ks.join());
 });
 
+T('The double question in a Pod: a seated far-seat person (seat 2) with a Siren Stormtamer is asked at most once about the ability aimed at it', () => {
+  const mk = () => { const gs = pod(); lands(gs[0], 8, 'Mountain'); lands(gs[0], 3, 'Swamp'); const vi = putOn(gs[0], VI); lands(gs[2], 2, 'Island'); const st = putOn(gs[2], 'Siren Stormtamer'); gs[2].life = 40; return { gs, vi, st }; };
+  const p = mk(), ks = []; X.seated(p.gs[2], d => { ks.push(d.kind); return d.kind === 'protect' || d.kind === 'counter' || d.kind === 'priority' ? null : undefined; }, () => useAb(p.gs[0], p.vi));
+  check('seat 2 passing: at most one question about the Stormtamer', ks.filter(k => k === 'protect' || k === 'priority' || k === 'counter').length <= 1, ks.join());
+});
 // ---------------------------------------------------------------- "target player discards" is a locked player target
 T('Duel auto: Hymn to Tourach / Mind Twist are locked at the faced player: Deflecting Swat points them at their caster, Siren Stormtamer counters them', () => {
   const mk = (kind, n) => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 6, 'Swamp'); lands(s.b, 4, kind === 'swat' ? 'Mountain' : 'Island'); for (let i = 0; i < 4; i++) { s.a.hand.push(inst(s.a, 'Memnite')); s.b.hand.push(inst(s.b, 'Memnite')); s.b.hand.push(inst(s.b, 'Island')); } if (kind === 'swat') s.b.hand.push(inst(s.b, 'Deflecting Swat')); if (kind === 'skite') putOn(s.b, 'Siren Stormtamer'); return s; };
@@ -231,11 +243,17 @@ async function remote(build, run, answer, pids) {
     ['Emerald Dragon (Dissonant Wave)', mk('etb', [DW]), runEtb, g => g[1].battlefield.some(p => p.card.name === WE), q => q.kind === 'priority' ? ((q.options || []).find(o => o.ability) || { k: 'auto' }).k : 'auto'],
     ["Tishana's Tidebinder", mk('act', [TB]), runAct, g => g[1].life === 3 && g[1].battlefield.some(p => p.card.name === TB), pickName(TB)],
   ];
+  const hymn = () => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 6, 'Swamp'); lands(s.b, 4, 'Mountain'); for (let i = 0; i < 4; i++) { s.a.hand.push(inst(s.a, 'Memnite')); s.b.hand.push(inst(s.b, 'Memnite')); s.b.hand.push(inst(s.b, 'Island')); } s.b.hand.push(inst(s.b, 'Deflecting Swat')); return { gs: [s.a, s.b] }; };
+  const swatPick = q => ((q.kind === 'counter' || q.kind === 'priority') ? ((q.options || []).find(o => o.name === 'Deflecting Swat' || (o.card && o.card.name === 'Deflecting Swat') || (o.c && o.c.card && o.c.card.name === 'Deflecting Swat')) || { k: 'auto' }).k : 'auto');
+  cases.push(['Hymn to Tourach (player lock, Deflecting Swat)', hymn, gs => { act(gs[0], () => X.cast(gs[0], 'Hymn to Tourach')); }, g => g[0].hand.length <= 2 && g[1].hand.length === 8 && g[1].graveyard.some(i => i.card.name === 'Deflecting Swat'), swatPick]);
+  cases.push(['Mind Twist (player lock, Deflecting Swat)', hymn, gs => { lands(gs[0], 3, 'Swamp'); act(gs[0], () => X.cast(gs[0], 'Mind Twist', true)); }, g => g[1].graveyard.some(i => i.card.name === 'Deflecting Swat') && g[1].hand.length === 8 && g[0].hand.length < 4, swatPick]);
+  const stp = () => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 8, 'Mountain'); lands(s.a, 3, 'Swamp'); lands(s.b, 2, 'Island'); s.vi = putOn(s.a, VI); putOn(s.b, 'Siren Stormtamer'); s.b.life = 40; return { gs: [s.a, s.b] }; };
+  cases.push(['Double question (Stormtamer, Remote): a pass', stp, runAct, g => !g[1].battlefield.some(p => p.card.name === 'Siren Stormtamer'), q => (q.kind === 'protect' || q.kind === 'counter' || q.kind === 'priority') ? null : 'auto']);
   for (const [n, build, run, ok, ans] of cases) {
     try {
       const r = await remote(build, run, ans), g = r.devs[0].gs;
       check(n + ' Remote: both devices identical, no desync or hang', r.same && !r.desync && !r.hang, r.log.join(' ') + (r.desync || '') + (r.hang ? ' HANG' : ''));
-      check(n + ' Remote: the result is as expected on both devices (the sheet reached seat 1)', ok(g) && ok(r.devs[1].gs) && r.log.some(l => /^1:priority/.test(l)), r.log.join(' ') + ' ' + g.map(g1 => g1.life + ' ' + X.names(g1)).join(' // '));
+      check(n + ' Remote: the result is as expected on both devices (the sheet reached seat 1)', ok(g) && ok(r.devs[1].gs) && r.log.some(l => /^1:(priority|counter|protect)/.test(l)), r.log.join(' ') + ' ' + g.map(g1 => g1.life + ' ' + g1.hand.length + ' ' + X.names(g1)).join(' // '));
     } catch (e) { check(n + ' remote (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   }
   X.done();
