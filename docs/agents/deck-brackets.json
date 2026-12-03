@@ -1896,6 +1896,97 @@
    "date": "2026-11-26"
   },
   {
+   "file": "humble-reflections.txt",
+   "name": "Humble Reflections (Aminatou, the Fateshifter)",
+   "stated": 4,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": ">10",
+    "by2": 0,
+    "by3": 0,
+    "by4": 1.1,
+    "by5": 3.1,
+    "by6": 4.9,
+    "by7": 7.2,
+    "by8": 11.6,
+    "byT": 26.8,
+    "earliestKill": 3,
+    "killHist": [
+     0,
+     0,
+     0.045,
+     1.045,
+     2.05,
+     1.79,
+     2.31,
+     4.36,
+     6.885,
+     8.33,
+     52.525
+    ],
+    "cmdrMedian": 3,
+    "mana4": 4.55,
+    "winBy": {
+     "damage": 39.9,
+     "combo": 15.8,
+     "mill": 0.1
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "Aminatou, the Fateshifter + Spark Double + Altar of the Brood (Commander Spellbook): infinite creature etb; infinite creature ltb",
+     "share": 0.104,
+     "avgTurn": 7.576923076923077
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Narset, Parter of Veils",
+     "Enlightened Tutor",
+     "Demonic Tutor",
+     "Vampiric Tutor",
+     "Mystical Tutor",
+     "Imperial Seal",
+     "Rhystic Study",
+     "Necropotence",
+     "The One Ring",
+     "Smothering Tithe",
+     "Force of Will",
+     "Fierce Guardianship",
+     "Cyclonic Rift",
+     "Teferi's Protection",
+     "Mana Vault",
+     "Chrome Mox",
+     "Mox Diamond",
+     "Ancient Tomb"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [
+     "Teferi, Master of Time",
+     "Ichormoon Gauntlet",
+     "Time Warp",
+     "Temporal Manipulation",
+     "Capture of Jingzhou",
+     "Karn's Temporal Sundering",
+     "Temporal Mastery"
+    ],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 4,
+    "why": [
+     "18 Game Changers (B3 allows 3)",
+     "7 extra-turn cards (a chain)"
+    ]
+   },
+   "speedBracket": 1,
+   "reason": "speed says B1 (median kill T>10); card rules say at least B4 (18 Game Changers (B3 allows 3); 7 extra-turn cards (a chain))",
+   "version": 323,
+   "date": "2026-12-03"
+  },
+  {
    "file": "ice-age-engine.txt",
    "name": "Ice Age Engine (Urza, Lord High Artificer)",
    "stated": 4,
@@ -2935,6 +3026,90 @@
    },
    "speedBracket": 1,
    "reason": "speed says B1 (median kill T9); card rules say at least B4 (17 Game Changers (B3 allows 3); mass land denial: Mana Breach, Stasis, Static Orb, Sunder, Vorinclex, Voice of Hunger, Winter Orb; 1 extra-turn card; 1 cheap two-card infinite combo (e.g. Kinnan, Bonder Prodigy + Basalt Monolith, 5 mana))"
+  },
+  {
+   "file": "plot-twist.txt",
+   "name": "Plot Twist (Muldrotha, the Gravetide)",
+   "stated": 4,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.1,
+    "by6": 1.4,
+    "by7": 11.9,
+    "by8": 39.6,
+    "byT": 87.8,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.005,
+     0.105,
+     1.245,
+     10.53,
+     27.69,
+     31.82,
+     16.445,
+     12.155
+    ],
+    "cmdrMedian": 5,
+    "mana4": 4.56,
+    "winBy": {
+     "commander": 19,
+     "damage": 66.1,
+     "combo": 4
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "Muldrotha, the Gravetide + Phyrexian Altar + Kaya's Ghostform (Commander Spellbook): a death every time round, and Zulaport Cutthroat turns each one into damage",
+     "share": 0.022,
+     "avgTurn": 8.345454545454546
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Lion's Eye Diamond",
+     "Mana Vault",
+     "Grim Monolith",
+     "Mox Diamond",
+     "Chrome Mox",
+     "Demonic Tutor",
+     "Vampiric Tutor",
+     "Imperial Seal",
+     "Mystical Tutor",
+     "Worldly Tutor",
+     "Survival of the Fittest",
+     "Intuition",
+     "Rhystic Study",
+     "Force of Will",
+     "Fierce Guardianship",
+     "Ancient Tomb",
+     "Gaea's Cradle"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [
+     "Time Warp"
+    ],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 4,
+    "why": [
+     "17 Game Changers (B3 allows 3)",
+     "1 extra-turn card"
+    ]
+   },
+   "speedBracket": 1,
+   "reason": "speed says B1 (median kill T9); card rules say at least B4 (17 Game Changers (B3 allows 3); 1 extra-turn card)",
+   "version": 323,
+   "date": "2026-12-03"
   },
   {
    "file": "q-a.txt",
@@ -5738,6 +5913,32 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 213,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "humble-reflections.txt"
+   ],
+   "version": 323,
+   "date": "2026-12-03",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 304,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 830,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "plot-twist.txt"
+   ],
+   "version": 323,
+   "date": "2026-12-03",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 304,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 145,
    "jobs": 4
   }
  ]
