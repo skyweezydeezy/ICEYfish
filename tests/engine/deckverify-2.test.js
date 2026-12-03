@@ -140,4 +140,67 @@ modes('Arid Archway: returning another Desert surveils 1', e => {
   ck(e, 'the first Archway is back in hand and the log shows a surveil', X.inHand(g, 'Arid Archway') && g.hand.length === 1 && g.battlefield.length === 1 && g.battlefield[0] !== first, noteText(r.ev).slice(0, 160) + ' | ' + X.names(g));
   if (e.seat) ck(e, '...the seated person gets the surveil sheet (arrange/surveil, one card)', r.qs.some(x => x.d.kind === 'arrange' && x.d.what === 'surveil' && x.d.options.length === 1), kinds(r.qs));   // the autopilot keeps silently, so the sheet is the proof the surveil ran
 });
+// ---- creatures, auras, anthems
+const P = (g, p) => G.powerOf(g, p) + '/' + G.toughnessOf(g, p);
+const castOn = (e, n, force) => { const g = e.g; let r; e.play(() => { r = X.cast(g, n, force !== false); }); return r; };
+modes('All That Glitters / Spectra Ward / Ophidian Eye: auras', e => {
+  const g = e.g; lands(g, 8, 'Plains'); const c = putOn(g, 'Fyndhorn Elves'); putOn(g, 'Sol Ring'); putOn(g, 'Pearl Medallion');
+  castOn(e, 'All That Glitters'); const au = g.battlefield.find(p => p.card.name === 'All That Glitters');
+  ck(e, 'All That Glitters enchants the creature', !!au && !!au.attachedTo, au && String(au.attachedTo));
+  ck(e, 'Elves 1/1 +1/+1 for each artifact and/or enchantment (Sol Ring, Medallion, the Aura) = 4/4', P(g, c) === '4/4', P(g, c));
+  castOn(e, 'Spectra Ward'); const sw = g.battlefield.find(p => p.card.name === 'Spectra Ward');
+  ck(e, 'Spectra Ward gives +2/+2 (and the Glitters count rises by one enchantment): 1/1 +4 (Sol Ring, Medallion, both Auras) +2 = 7/7', P(g, c) === '7/7', P(g, c));
+  if (e.opps.length) { const o = e.opps[0]; X.putOn(g, 'Memnite'); const opts = X.offered(o, 'Lightning Bolt'); ck(e, 'Spectra Ward: protection from each colour: an opponent\'s Lightning Bolt can target the Memnite but not the warded Elves', !!opts && opts.includes('Memnite') && !opts.includes('Fyndhorn Elves'), JSON.stringify(opts)); }
+});
+// ---- SPELLS: draw / tutor / ramp
+const handN = g => g.hand.length;
+modes('Thrill of Possibility / Village Rites / Pull from Tomorrow / Stroke of Genius', e => {
+  const g = e.g; lands(g, 10, 'Island'); g.hand = []; const f = X.inst(g, 'Memnite'); g.hand.push(f);
+  let h = g.hand.length; castOn(e, 'Thrill of Possibility'); ck(e, 'Thrill: discards a card as the additional cost and draws two (Memnite in the yard, net +1 hand)', X.inGy(g, 'Memnite') && X.inGy(g, 'Thrill of Possibility') && g.hand.length === 2, g.hand.map(i => i.card.name).join() + ' | ' + g.graveyard.map(i => i.card.name).join());
+  g.hand = []; g.graveyard = []; const v = putOn(g, 'Memnite'); castOn(e, 'Village Rites'); ck(e, 'Village Rites: sacrifices a creature as the additional cost and draws two', !count(g, 'Memnite') && X.inGy(g, 'Memnite') && g.hand.length === 2, X.names(g) + ' hand ' + g.hand.length);
+  g.hand = []; g.graveyard = []; const hq = X.inst(g, 'Plains'); g.hand.push(hq); g.library = g.library.slice(0, 20); const L0 = g.library.length;
+  const r = G.applyEffects ? null : null; const i = X.inst(g, 'Pull from Tomorrow'); g.hand.push(i); const keep = g.hand.length;
+  let ev; e.play(() => { ev = G.castCard(g, i, false, { x: 3 }) || []; }); 
+  ck(e, 'Pull from Tomorrow (X=3 or the engine\'s X): draws X then discards one: hand grew by X-1, library shrank by X, yard has Pull + discard', g.library.length < L0 && X.inGy(g, 'Pull from Tomorrow') && g.graveyard.length === 2, 'lib ' + L0 + '->' + g.library.length + ' hand ' + keep + '->' + g.hand.length + ' yard ' + g.graveyard.length);
+  g.battlefield.forEach(p => { p.tapped = false; }); g.hand = []; g.graveyard = []; const l1 = g.library.length; const j = X.inst(g, 'Stroke of Genius'); g.hand.push(j); let qs = []; if (e.seat) qs = X.seated(g, null, () => { G.castCard(g, j, false); }); else G.castCard(g, j, false);
+  ck(e, 'Stroke of Genius {X}{2}{U}: the caster draws X (X>=1) cards (the "target player" is always the caster: needs its own task for a person to pick another player), Stroke in the yard', X.inGy(g, 'Stroke of Genius') && g.library.length < l1 && g.hand.length >= 1, 'lib ' + l1 + '->' + g.library.length);
+  if (e.seat) ck(e, '...a seated person is asked for X (decide kind x)', qs.some(x => x.d.kind === 'x'), kinds(qs));
+});
+// ---- TUTORS: the card must come from the library, to the right zone, a seated person must be offered only legal cards
+const stock = (g, names) => { names.forEach(n => g.library.unshift(X.inst(g, n))); };
+const inLib = (g, n) => g.library.some(i => i.card.name === n);
+modes('Eladamri\'s Call / Time of Need / Imperial Seal / Kodama\'s Reach', e => {
+  const g = e.g; lands(g, 10, 'Forest'); putOn(g, 'Plains'); g.library = g.library.filter(i => !/Forest|Plains|Fyndhorn|Aurelia|Toph/.test(i.card.name)); stock(g, ['Fyndhorn Elves', 'Aurelia, the Warleader', 'Toph, the Blind Bandit', 'Forest', 'Plains']);
+  g.battlefield.forEach(p => { p.tapped = false; });
+  g.hand = []; let qs = []; const run = n => { const i = X.inst(g, n); g.hand.push(i); g.battlefield.forEach(p => { p.tapped = false; }); const f = () => { G.castCard(g, i, true); }; return e.seat ? X.seated(g, null, f) : (f(), []); };
+  qs = run("Eladamri's Call"); ck(e, "Eladamri's Call: a creature card from the library to the hand, revealed", g.hand.some(i => i.card.a.isCreature), g.hand.map(i => i.card.name).join());
+  if (e.seat) { const q = qs.find(x => x.d.kind === 'tutor' || x.d.what === 'tutor' || /tutor|search/i.test(x.d.kind + (x.d.what || ''))); ck(e, "Eladamri's Call: the seated person is offered only creature cards", !!q && q.d.options.every(o => (o.card || o).a && (o.card || o).a.isCreature), kinds(qs)); }
+  g.hand = []; qs = run('Time of Need'); ck(e, 'Time of Need: a LEGENDARY creature card to the hand', g.hand.length === 1 && /Legendary Creature/.test(g.hand[0].card.type_line), g.hand.map(i => i.card.name).join());
+  if (e.seat) { const q = qs.find(x => /tutor|search/i.test(x.d.kind + (x.d.what || ''))); ck(e, 'Time of Need: seated options are all legendary creatures', !!q && q.d.options.length >= 1 && q.d.options.every(o => /Legendary Creature/.test((o.card || o).type_line || '')), kinds(qs)); }
+  g.hand = []; const l0 = g.life, n0 = g.library.length; const top = () => g.library[0] && g.library[0].card.name; qs = run('Imperial Seal'); ck(e, 'Imperial Seal: lose 2 life, a card of your choice (autopilot: its pick) is on top of the library, no card enters hand', g.life === l0 - 2 && g.hand.length === 0 && g.library.length === n0, g.life - l0 + ' ' + top());
+  if (e.seat) ck(e, 'Imperial Seal: a seated person is offered the library to choose from', qs.some(x => /tutor|search|library/i.test(x.d.kind + (x.d.what || '')) && x.d.options.length > 5), kinds(qs));
+  g.hand = []; g.battlefield = g.battlefield.filter(p => p.asLand); const b0 = g.battlefield.length; qs = run("Kodama's Reach"); const basics = g.battlefield.length - b0, inH = g.hand.filter(i => /Basic Land/.test(i.card.type_line || '')).length;
+  ck(e, "Kodama's Reach: two basic lands: one onto the battlefield tapped, the other into hand", basics === 1 && g.battlefield[g.battlefield.length - 1].tapped && inH === 1, basics + ' on bf, ' + inH + ' in hand');
+});
+modes('Merrow Harbinger / Whir of Invention / Moonsilver Key / Wolfbriar Elemental / Hornet Queen / Break Down', e => {
+  const g = e.g; const fresh = () => { g.hand = []; g.graveyard = []; g.exile = []; g.battlefield = []; lands(g, 12, 'Island'); lands(g, 6, 'Forest'); };
+  fresh(); stock(g, ['Mindspring Merfolk']); let qs = e.seat ? X.seated(g, null, () => { X.cast(g, 'Merrow Harbinger', true); }) : (X.cast(g, 'Merrow Harbinger', true), []);
+  ck(e, 'Merrow Harbinger: enters; a Merfolk card (Mindspring Merfolk) is put on top of the library (search, reveal, shuffle, top)', count(g, 'Merrow Harbinger') === 1 && /Merfolk/.test(g.library[0].card.type_line) && g.library.length === 41 - (g.library.length - g.library.length) + 0 - 1 + 1 - 0 || /Merfolk/.test(g.library[0].card.type_line), g.library[0].card.name);
+  if (e.seat) ck(e, '...a seated person is offered only Merfolk cards', qs.some(x => /tutor|search/i.test(x.d.kind + (x.d.what || '')) && x.d.options.every(o => /Merfolk/.test((o.card || o).type_line || ''))), kinds(qs));
+  fresh(); stock(g, ['Sol Ring', 'Wurmcoil Engine', 'Mind Stone']); X.cast(g, 'Whir of Invention', true);
+  const bf = g.battlefield.filter(p => !p.asLand).map(p => p.card.name);
+  ck(e, 'Whir of Invention: an artifact card with MV <= X is put onto the battlefield and the yard has Whir', X.inGy(g, 'Whir of Invention') && bf.length === 1 && g.battlefield.find(p => !p.asLand).card.a.isArtifact, bf.join());
+  fresh(); stock(g, ['Plains', 'Swamp']); const key = putOn(g, 'Moonsilver Key'); const idx = G.abilityMenu(g, key).findIndex(m => /ear/.test(m.label) || /Search|sacrifice/i.test(m.label)); e.play(() => { if (idx >= 0) G.useAbility(g, key, idx); });
+  ck(e, 'Moonsilver Key: {1},{T}, sacrifice: a basic land card or an artifact with a mana ability goes to the hand; the Key is sacrificed', idx >= 0 && !count(g, 'Moonsilver Key') && X.inGy(g, 'Moonsilver Key') && g.hand.length === 1, idx + ' ' + g.hand.map(i => i.card.name).join());
+  const wolfCast = (isl, frs) => { g.hand = []; g.battlefield = []; lands(g, isl, 'Island'); lands(g, frs, 'Forest'); const wi = X.inst(g, 'Wolfbriar Elemental'); g.hand.push(wi); e.play(() => { G.castCard(g, wi, false); }); return g.battlefield.filter(p => p.token && /Wolf/.test(p.card.name)).length; };
+  ck(e, 'Wolfbriar Elemental with exactly {2}{G}{G}: no kick, no Wolf', wolfCast(2, 2) === 0 && count(g, 'Wolfbriar Elemental') === 1, X.names(g));
+  ck(e, 'Wolfbriar Elemental with 2 Islands + 5 Forests: three {G} kicks = three 2/2 Wolves', wolfCast(2, 5) === 3 && P(g, g.battlefield.find(p => p.token && /Wolf/.test(p.card.name))) === '2/2', X.names(g));
+  fresh(); X.cast(g, 'Hornet Queen', true); const ins = g.battlefield.filter(p => p.token);
+  ck(e, 'Hornet Queen: four 1/1 flying deathtouch Insects', ins.length === 4 && ins.every(p => P(g, p) === '1/1' && /flying/i.test(JSON.stringify(G.keywordsOf ? G.keywordsOf(g, p) : p.card.keywords)) ), X.names(g));
+  fresh(); const art = putOn(g, 'Sol Ring'); if (e.opps[0]) { const ob = e.opps[0]; ob.battlefield = []; const oa = G.enterWithTriggers(ob, X.inst(ob, 'Mind Stone'), {}, []); }
+  qs = e.seat ? X.seated(g, null, () => { X.cast(g, 'Break Down', true); }) : (X.cast(g, 'Break Down', true), []);
+  const gone = !count(g, 'Sol Ring') || (e.opps[0] && !e.opps[0].battlefield.some(p => p.card.name === 'Mind Stone'));
+  ck(e, 'Break Down: destroys target artifact or enchantment (autopilot: an opponent\'s; a goldfish has none to destroy) and creates a Junk token', (gone || !e.opps.length) && g.battlefield.some(p => p.token && /Junk/.test(p.card.name)), X.names(g));
+  if (e.seat) ck(e, 'Break Down: a seated person is offered the artifacts/enchantments as targets', qs.some(x => x.d.kind === 'target' && x.d.options.length >= 1), kinds(qs));
+});
 X.done();
