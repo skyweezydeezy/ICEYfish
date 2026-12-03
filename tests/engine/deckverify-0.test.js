@@ -110,6 +110,34 @@ modes('Rotlung Reanimator: it or another Cleric dies: a 2/2 Zombie', (g, o, m) =
   const r = putOn(g, 'Rotlung Reanimator'); const ev = []; G.leavePerm(g, r, ev); G.flushLeaves(g, ev); C(m + ': a Zombie', tokens(g, /Zombie/) === 1, names(g));
 });
 
+// ---- turn structure: upkeep / combat / end step
+const fight = g => { g.combatDone = false; return G.combat(g); };
+modes('Court of Grace: monarch; upkeep: a 1/1 flying Spirit, or INSTEAD a 4/4 flying Angel for the monarch', (g, o, m) => {
+  putOn(g, 'Court of Grace'); C(m + ': you became the monarch', g.monarch === true); G.beginTurn(g);
+  C(m + ': monarch: an Angel and NO Spirit', tokens(g, /Angel/) === 1 && tokens(g, /Spirit/) === 0, names(g)); const an = g.battlefield.find(p => p.token && /Angel/.test(p.card.name)); C(m + ': the Angel flies (4/4)', an && G.hasKw(g, an, 'flying') && G.powerOf(g, an) === 4);
+  g.monarch = false; G.beginTurn(g); C(m + ': not the monarch: a Spirit', tokens(g, /Spirit/) === 1 && tokens(g, /Angel/) === 1, names(g));
+});
+modes('Land Tax: upkeep: an opponent has more lands: up to three basic lands to hand', (g, o, m) => {
+  putOn(g, 'Land Tax'); lands(g, 1, 'Swamp'); if (o.length) lands(o[0], 5, 'Swamp'); const h = g.hand.length; G.beginTurn(g); const basics = g.hand.filter(i => /Basic Land/.test(i.card.type_line || '')).length;
+  if (o.length) C(m + ': three basics searched (plus the draw)', basics >= 3 && g.hand.length === h + 4, g.hand.length - h + ' ' + basics); else C(m + ': goldfish has no opponent: the engine assumes one ahead on lands, so the search still happens', basics >= 3, g.hand.length - h + ' ' + basics);
+});
+modes('Ocelot Pride: end step: gained life this turn: a Cat; none if not; ascend copies this turn\'s tokens', (g, o, m) => {
+  putOn(g, 'Ocelot Pride'); G.endTurn(g); C(m + ': no life gained: no Cat', tokens(g, /Cat/) === 0);
+  g.lifeGainedThisTurn = 1; G.endTurn(g); C(m + ': life gained: a Cat', tokens(g, /Cat/) === 1, names(g));
+  lands(g, 10, 'Plains'); g.lifeGainedThisTurn = 1; g.battlefield.filter(p => p.token).forEach(p => { p.enteredTurn = 0; }); G.endTurn(g); C(m + ': city\'s blessing: the new Cat is copied (2 more Cats)', tokens(g, /Cat/) === 3, tokens(g, /Cat/));
+});
+modes('Elder Gargaroth: attacking: choose one of a 3/3 Beast, 3 life, a card', (g, o, m, qs) => {
+  const gg = putOn(g, 'Elder Gargaroth'); const l = g.life, h = g.hand.length, n = g.battlefield.length; fight(g);
+  const got = [g.battlefield.length > n, g.life > l, g.hand.length > h].filter(Boolean).length; C(m + ': exactly one of the three modes', got === 1, [g.battlefield.length - n, g.life - l, g.hand.length - h].join());
+  if (m === 'seated') C(m + ': a person got a mode sheet', qs.some(x => /mode|modal|choose/.test(x.d.kind)), qs.map(x => x.d.kind));
+});
+modes('Bloated Contaminator: trample, toxic 1, proliferate on combat damage', (g, o, m) => {
+  putOn(g, 'Bloated Contaminator'); fight(g); C(m + ': toxic 1 and proliferate: 2 poison counters', (g.poisonDealt || 0) === 2, g.poisonDealt);
+});
+modes('Luminarch Aspirant: beginning of combat: a +1/+1 counter on a creature you control', (g, o, m) => {
+  const a = putOn(g, 'Luminarch Aspirant'); const e = putOn(g, 'Llanowar Elves'); G.beginCombatOnly(g); C(m + ': one counter in total', (a.counters || 0) + (e.counters || 0) === 1, a.counters + ' ' + e.counters);
+});
+
 module.exports = { X, modes, C, cnt, tokens, pod4 };
 if (require.main === module) {
   // ---- scenes appended below
