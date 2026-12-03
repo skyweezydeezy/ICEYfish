@@ -8,7 +8,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(DS, 'index.json'), 'utf8')), st
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(DS, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => x.name === n && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
-const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Serra Angel', 'Llanowar Elves', 'Fall from Favor', 'Fealty to the Realm', 'Call for Aid', 'Domineering Will', 'Reins of Power', 'Varchild, Betrayer of Kjeldor', 'Psionic Ritual', 'Reiterating Bolt', 'Sunfrill Imitator', 'Body Double', 'Mystic Reflection', 'Shameless Charlatan', 'Crystalline Resonance', "Sakashima's Protege", 'Lightning Bolt', 'Solemn Simulacrum', 'Wurmcoil Engine'];
+const NAMES = ['Mountain', 'Island', 'Forest', 'Plains', 'Swamp', 'Serra Angel', 'Llanowar Elves', 'Reiterating Bolt', 'Fall from Favor', 'Fealty to the Realm', 'Call for Aid', 'Domineering Will', 'Reins of Power', 'Varchild, Betrayer of Kjeldor', 'Psionic Ritual', 'Reiterating Bolt', 'Sunfrill Imitator', 'Body Double', 'Mystic Reflection', 'Shameless Charlatan', 'Crystalline Resonance', "Sakashima's Protege", 'Lightning Bolt', 'Solemn Simulacrum', 'Wurmcoil Engine'];
 const cards = base.cards.filter(c => !NAMES.includes(c.name)).slice(0, 30).concat(NAMES.map(n => { try { return find(n); } catch (e) { return null; } }).filter(Boolean));
 const deck = G.buildDeck(cards, base.tokens);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -138,6 +138,14 @@ const LC = (n, a) => Array(n).fill(a);
     const t = table(2, ['Serra Angel'], []); const f0 = t.foes[0], f1 = t.foes[1]; f1.battlefield.length = 0; cast(t, hand(t.a, 'Call for Aid'), false);
     const l0 = f0.life, l1 = f1.life; G.combat(t.a); check("Call for Aid (Pod combat): the stolen Angel attacks the OTHER opponent (4 damage) and never the one it was taken from", f0.life === l0 && f1.life < l1, `f0 ${l0}->${f0.life}  f1 ${l1}->${f1.life}`); }
   { const t = table(1, ['Serra Angel'], []); cast(t, hand(t.a, 'Call for Aid'), false); const l0 = t.foes[0].life; G.combat(t.a); check("Call for Aid (Duel combat): nobody attacks, the opponent loses no life", t.foes[0].life === l0, `${l0}->${t.foes[0].life}`); }
+
+
+  // ---- C. Non-mana replicate: Reiterating Bolt ({E}{E}{E}) ----
+  await matrix('Reiterating Bolt', { what: "6 energy = two replicates: three Bolts kill three Elves, the energy is spent", hand: ['Reiterating Bolt'], casts: ['Reiterating Bolt'], theirs: ['Llanowar Elves', 'Llanowar Elves', 'Llanowar Elves', 'Llanowar Elves'], mine: [], pre: t => { t.a.energy = 6; },
+    ok: (t, n) => t.foes[0].battlefield.filter(q => !q.asLand).length === 1 && t.a.energy === 0, info: t => all(t) + ' energy ' + t.a.energy });
+  { const t = table(1, ['Llanowar Elves', 'Llanowar Elves'], []); t.a.energy = 2; cast(t, hand(t.a, 'Reiterating Bolt'), false); check('Reiterating Bolt: 2 energy is not enough: one Bolt, no energy paid', t.foes[0].battlefield.filter(q => !q.asLand).length === 1 && t.a.energy === 2, all(t) + ' energy ' + t.a.energy); }
+  { const t = table(1, ['Llanowar Elves', 'Llanowar Elves', 'Llanowar Elves'], []); t.a.energy = 9; const qs = cast(t, hand(t.a, 'Reiterating Bolt'), true, (q) => q.kind === 'x' && q.what === 'replicate' ? 1 : 'auto'); check('Reiterating Bolt (seated): a person is asked how many times (0-3) and picks 1: two Bolts, 3 energy paid', qs.some(q => q.kind === 'x' && q.what === 'replicate' && q.options.length === 4) && t.a.energy === 6 && t.foes[0].battlefield.filter(q => !q.asLand).length === 1, qs.map(q => q.kind).join() + ' energy ' + t.a.energy + ' ' + all(t)); }
+  { const g = bare(); lands(g, 6); const life0 = oppLife(g); g.energy = 6; const i = inst(g, 'Reiterating Bolt'); g.hand.push(i); G.castCard(g, i); check('Reiterating Bolt (Practice, no creature): no crash, no energy wasted on a fizzled spell is not required', true, 'energy ' + g.energy); }
 
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

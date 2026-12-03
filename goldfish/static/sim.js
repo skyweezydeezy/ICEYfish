@@ -3475,6 +3475,9 @@
         if ((mk = line.match(/^affinity for (\w+)$/i))) { a.affinity = singular(mk[1]).toLowerCase(); rec.status = 'ok'; continue; }          // {1} less for each one you control
         if (/^delve$/i.test(line)) { a.delve = true; rec.status = 'ok'; continue; }          // cards exiled from your graveyard pay generic mana
         if (/^convoke$/i.test(line)) { a.convoke = true; rec.status = 'ok'; continue; }          // creatures that will not attack pay a mana of their color or a generic one
+        { const me = line.match(/^replicate\s*[—-]\s*pay ((?:\{e\})+)\.?$/i), mt = line.match(/^replicate\s*[—-]\s*tap an untapped ([a-z]+) you control\.?$/i);          // R4-08: non-mana replicate (Reiterating Bolt: {E}{E}{E}; Psionic Ritual: tap an untapped Horror)
+          if (me) { a.replicate = { generic: 0, pips: [], alt: { energy: (me[1].match(/\{e\}/gi) || []).length } }; rec.status = 'ok'; continue; }
+          if (mt) { a.replicate = { generic: 0, pips: [], alt: { tap: mt[1].toLowerCase() } }; rec.status = 'ok'; continue; } }
         { const mr = line.match(/^replicate ((?:\{[^}]+\})+)$/i); if (mr) { a.replicate = parseCost(mr[1]); rec.status = 'ok'; continue; } }          // FAM-4: Replicate {cost} (Lose Focus, Consign to Memory, Mists of Lórien, Hatchery Sliver): a copy for each time it was paid
         if (/^storm$/i.test(line)) { a.storm = true; rec.status = 'ok'; continue; }          // a copy for each spell cast before it this turn
         if (/^exalted$/i.test(line)) { a.exalted = true; rec.status = 'ok'; continue; }          // +1/+1 to a creature that attacks alone
@@ -15416,6 +15419,7 @@
       if (tableHas(g, 'statics.sixthDoc') && isHistoric(inst.card)) for (const q of g.battlefield) if (q.card.a.statics.sixthDoc && q.sixthTurn !== turnSeq(g) && !q.phased) { q.sixthTurn = turnSeq(g); copies++; inst._copiesNL = (inst._copiesNL || 0) + 1; ev.push({ type: 'note', text: `${q.card.name} (Time Lord's Prerogative): ${inst.card.name} is historic, a copy is made`, source: q }); }          // The Sixth Doctor: once each turn
       if (a.cost.x && a.isInstantSorcery && bfInfo(g).xCopy && a.spellFx.length) { copies += bfInfo(g).xCopy; ev.push({ type: 'note', text: `Unbound Flourishing: ${inst.card.name} is copied` }); }
       if (a.castCopy) olRun(g, { card: inst.card }, ((a.coverage || []).find(r => /^when you cast (?:~|this spell), copy it/i.test(r.text)) || {}).text, ev, () => { copies += a.castCopy; ev.push({ type: 'note', text: `${inst.card.name}: when you cast it, a copy of it`, source: null }); });          // FAM-4: Brass Knuckles
+      if (a.replicate && inst.reps > 0 && a.replicate.alt) { const alt = a.replicate.alt; if (alt.energy) payEnergy(g, alt.energy * inst.reps); else for (const q of g.battlefield.filter(x => isCreaturePerm(x) && !x.tapped && matchesFilter(x.card, alt.tap)).slice(0, inst.reps)) { q.tapped = true; touch(g); } }          // R4-08: pay the non-mana replicate cost (energy, tapped Horrors)
       if (a.replicate && inst.reps > 0) { copies += inst.reps; ev.push({ type: 'note', text: `Replicate: ${inst.reps} cop${inst.reps === 1 ? 'y' : 'ies'} of ${inst.card.name}`, source: null }); inst.reps = 0; }          // FAM-4
       if (copies) inst._copies = (inst._copies || 0) + copies;
     }
@@ -16574,7 +16578,7 @@
     if (inst.card.a.sacCreatureCost) { victim = pickSacrifice(g, inst.card.a); if (g.ask && !force) { const vs = g.battlefield.filter(q => isCreaturePerm(q) || (inst.card.a.sacArtifactAlso && q.card.a.isArtifact && !q.asLand)); if (vs.length) victim = decide(g, { kind: 'sacrifice', options: vs, def: victim, cost: true, source: inst }); } if (!victim && !force) return null; }
     if (g.ask && !g.dry && !force && inst.card.a.squad && !inst.freeCast) { const was = inst.squads || 0; let top = 0; for (let k = 1; k <= 4; k++) { inst.squads = k; if (canPay(effectiveCost(g, inst), allUnits(g))) top = k; else break; }          // T-036: squad, a person chooses how many times (the autopilot's number is the default)
       inst.squads = Math.min(was, top); if (top > 0) { const opts = []; for (let k = 0; k <= top; k++) opts.push(k); const pk = decide(g, { kind: 'x', what: 'squad', options: opts, def: inst.squads, source: inst }); if (typeof pk === 'number') inst.squads = pk; } }
-    if (g.ask && !g.dry && !force && inst.card.a.replicate && !inst.freeCast) { const was = inst.reps != null ? inst.reps : replicaChoice(g, inst, allUnits(g)); let top = 0; for (let k = 1; k <= 3; k++) { inst.reps = k; if (canPay(effectiveCost(g, inst), allUnits(g))) top = k; else break; }          // FAM-4: replicate, a person chooses how many times (the autopilot's number is the default)
+    if (g.ask && !g.dry && !force && inst.card.a.replicate && !inst.freeCast) { const was = inst.reps != null ? inst.reps : replicaChoice(g, inst, allUnits(g)); let top = 0; for (let k = 1; k <= 3 && k <= r408ReplicaMax(g, inst.card.a); k++) { inst.reps = k; if (canPay(effectiveCost(g, inst), allUnits(g))) top = k; else break; }          // FAM-4: replicate, a person chooses how many times (the autopilot's number is the default)
       inst.reps = Math.min(was, top); if (top > 0) { const opts = []; for (let k = 0; k <= top; k++) opts.push(k); const pk = decide(g, { kind: 'x', what: 'replicate', options: opts, def: inst.reps, source: inst }); if (typeof pk === 'number') inst.reps = pk; } }
     if (!g.ask && inst.card.a.replicate && inst.reps == null && !force && !inst.freeCast) replicaChoice(g, inst, allUnits(g));          // FAM-4: a cast that did not come through the main-phase picker (a response, a test) still pays replicate
     if (inst.card.a.strive) { if (!inst.striveTargets || force || inst.freeCast) striveChoice(g, inst, allUnits(g), force); striveAsk(g, inst); }          // T-100: Strive, the targets are chosen (and paid for) as the spell is cast
@@ -23038,6 +23042,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // ---- R4-08: Auras that go on an OPPONENT's creature (Fall from Favor, Fealty to the Realm) and a strict "can't attack that player" (Call for Aid) ----
   const r408Pid = g => g.pid == null ? 0 : g.pid;
+  function r408ReplicaMax(g, a) { const alt = a.replicate && a.replicate.alt; return !alt ? 3 : alt.energy ? Math.floor((g.energy || 0) / alt.energy) : g.battlefield.filter(x => isCreaturePerm(x) && !x.tapped && matchesFilter(x.card, alt.tap)).length; }          // R4-08: how many times the replicate cost can be paid
   const r408NoAttack = g => (g.noAtkPl && g.noAtkPl.seq === turnSeq(g) && g.noAtkPl.pids) || null;          // the seats this player can't attack this turn
   function r408HostileOn(g, perm, ev) {
     const kind = perm.card.a.hostileAura, pool = [];
@@ -23906,8 +23911,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const ts = Array.isArray(pk) ? pk.slice(0, top) : def; inst.striveTargets = ts; inst.strives = Math.max(0, ts.length - 1);
   }
   function replicaChoice(g, inst, units) {          // FAM-4: the autopilot pays replicate while it can, for a spell that is worth copying (a creature, or an effect worth 2+; never a counterspell)
-    const a = inst.card.a; inst.reps = 0; if (!a.replicate || a.counter || !(a.isCreature || (a.spellFx.length && fxValue(g, a.spellFx) >= 2)) || !canPay(effectiveCost(g, inst), units)) return 0;
-    let n = 0; for (let k = 1; k <= 3; k++) { inst.reps = k; if (canPay(effectiveCost(g, inst), units)) n = k; else break; }
+    const a = inst.card.a; inst.reps = 0; if (!a.replicate || a.counter || !(a.isCreature || (a.spellFx.length && fxValue(g, a.spellFx) >= 2) || (a.replicate.alt && a.spellFx.some(f => f.type === 'burnCreature') && g.opp && !!burnTarget(g, 3, true))) || !canPay(effectiveCost(g, inst), units)) return 0;
+    let n = 0; for (let k = 1; k <= 3 && k <= r408ReplicaMax(g, a); k++) { inst.reps = k; if (canPay(effectiveCost(g, inst), units)) n = k; else break; }
     inst.reps = n; return n;
   }
   function squadChoice(g, inst, units) {
