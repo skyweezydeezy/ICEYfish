@@ -45,5 +45,33 @@ for (const mode of ['practice', 'auto', 'seat', 'pod']) T('Gluttonous Troll ' + 
   const want = mode === 'pod' ? 3 : 1; check(`Gluttonous Troll [${mode}]: ${want} Food(s), one per opponent`, toks(g, 'Food') === want, toks(g, 'Food'));
 });
 for (const mode of ['practice', 'auto']) T('Plundering Barbarian ' + mode, () => { const { g } = scene(mode, 9); cast(g, 'Plundering Barbarian'); check(`Plundering Barbarian [${mode}]: one Treasure`, toks(g, 'Treasure') === 1); });
+// R5-11 gap fill: Plundering Barbarian, Duel seated + Pod. The mode sheet offers only legal modes ("destroy target artifact" needs an artifact somewhere);
+// a person who takes the default plays the autopilot's game; choosing Smash the Chest destroys the artifact (in a pod: the farthest opponent's).
+const board = (g, os) => [g].concat(os).map(x => x.battlefield.map(p => p.card.name + (p.token ? '(t)' : '')).join()).join(' // ');
+const modeSheet = qs => qs.find(({ d, q }) => d.kind === 'mode');
+for (const mode of ['seat', 'pod']) {
+  T('Plundering Barbarian ' + mode + ': no artifact anywhere -> only the Treasure mode is offered; taking it makes a Treasure', () => {
+    const { g, os } = scene(mode, 9); const qs = cast(g, 'Plundering Barbarian', true), m = modeSheet(qs);
+    const names = m && m.q ? (m.q.options || []).map(o => o.name || o.text || '') : [];
+    check(`Plundering Barbarian [${mode}]: "destroy an artifact" is never offered when there is nothing to destroy (one legal mode: no sheet, or a sheet with only the Treasure)`, !names.some(x => /destroy/i.test(x)) && names.length <= 1 && names.every(x => /Treasure/i.test(x)), names.join('|'));
+    check(`Plundering Barbarian [${mode}]: one Treasure`, toks(g, 'Treasure') === 1);
+  });
+  T('Plundering Barbarian ' + mode + ': an opponent artifact makes both modes legal; choosing Smash destroys it, no Treasure', () => {
+    const { g, os } = scene(mode, 9); const far = os[os.length - 1]; const art = put(far, 'Memnite'); const qs = []; const i = { iid: g.nextIid++, card: by('Plundering Barbarian') }; g.hand.push(i);
+    g.ask = (gg, d) => { const q = D.question(gg, d); qs.push({ d, q }); if (d.kind === 'mode' && q && q.options) return [d.options[q.options.findIndex(o => /destroy/i.test(o.name || o.text || ''))]]; if (d.kind === 'target') return d.options.find(o => o.card && o.card.name === 'Memnite'); return undefined; };
+    try { G.castCard(g, i); } finally { g.ask = null; }
+    const m = modeSheet(qs), names = m && m.q ? (m.q.options || []).map(o => o.name || o.text || '') : [];
+    check(`Plundering Barbarian [${mode}]: both modes offered`, names.length === 2, names.join('|'));
+    check(`Plundering Barbarian [${mode}]: Smash the Chest destroyed the artifact (${mode === 'pod' ? 'the farthest opponent' : 'the opponent'}'s), no Treasure`, !far.battlefield.includes(art) && toks(g, 'Treasure') === 0, board(g, os));
+    check(`Plundering Barbarian [${mode}]: every question had legal options`, qs.every(({ d, q }) => !q || (q.options || []).length > 0 || d.optional || q.none || d.multi));
+  });
+  T('Plundering Barbarian ' + mode + ': a person taking every default plays the autopilot\'s game', () => {
+    for (const art of [false, true]) {
+      const a = scene(mode, 9); if (art) put(a.os[0], 'Memnite'); cast(a.g, 'Plundering Barbarian', false);
+      const b = scene(mode, 9); if (art) put(b.os[0], 'Memnite'); cast(b.g, 'Plundering Barbarian', true);
+      check(`Plundering Barbarian [${mode}${art ? ', opponent artifact' : ''}]: seated default = autopilot`, board(a.g, a.os) === board(b.g, b.os), board(a.g, a.os) + ' vs ' + board(b.g, b.os));
+    }
+  });
+}
 T('goldfish simulate', () => { const r = G.simulate(deck, Object.assign({}, O, { games: 30 })); check('goldfish: simulate runs with the cards in the deck', !!r); });
 console.log(`r5-10: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

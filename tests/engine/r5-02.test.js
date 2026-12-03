@@ -11,7 +11,7 @@ let pass = 0, fail = 0;
 const check = (n, ok, d) => { ok = !!ok; (ok ? pass++ : fail++); if (!ok || process.env.VERBOSE) console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); return ok; };
 const T = (name, fn) => { try { fn(); } catch (e) { check(name + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); } };
 const CARDS = ['Brazen Borrower', 'Bonecrusher Giant', 'Murderous Rider', 'Rimrock Knight', 'Lovestruck Beast', 'Gorion, Wise Mentor', "Lozhan, Dragons' Legacy", "Rishkar's Expertise", "Baral's Expertise", 'Light Up the Stage', 'Laelia, the Blade Reforged',
-  'Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Memnite', 'Serra Angel', 'Shivan Dragon', 'Lightning Bolt', 'Memnite', 'Wall of Omens', 'Sol Ring', 'Llanowar Elves', 'Ornithopter', 'Brainstorm'];
+  'Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Memnite', 'Serra Angel', 'Shivan Dragon', 'Lightning Bolt', 'Memnite', 'Wall of Omens', 'Sol Ring', 'Llanowar Elves', 'Ornithopter', 'Brainstorm', 'Counterspell'];
 const deck = G.buildDeck([...new Set(CARDS)].filter(n => dbn.get(n) || dbn.get(n.split(' // ')[0])).map(find), []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 const by = n => { const c = deck.unique.find(c => c.name === n || c.name.split(' // ')[0] === n); if (!c) throw new Error('not in the test deck: ' + n); return c; };
@@ -152,6 +152,31 @@ each({ n: 'Light Up the Stage', what: 'exiles the top two cards, you may play th
   auto: g => { const c = g.hand.find(i => i.card.name === 'Light Up the Stage'); G.castCard(g, c); const w = g.hand.filter(i => i.temp != null && i.permFrom === 'exile').map(i => i.card.name); auto(g); return [w.includes('Memnite') && w.includes('Serra Angel') && (onBf(g, 'Memnite') || onBf(g, 'Serra Angel')), `waits ${w} bf ${g.battlefield.map(p => p.card.name).filter(n => !BASICS.includes(n))}`]; },
   person: g => { const c = g.hand.find(i => i.card.name === 'Light Up the Stage'); const r = asPerson(g, () => G.castCard(g, c)); const m = g.hand.find(i => i.card.name === 'Memnite' && i.temp != null); const r2 = m ? asPerson(g, () => G.castCard(g, m)) : null;
     return [!!r.r && !!m && !!r2 && onBf(g, 'Memnite') && legalQs(r.qs.concat(r2.qs)), `m ${!!m}`]; } });
+
+// ============ R5-11: a COUNTERED Adventure spell goes to the graveyard, not to exile (CR 715.4 / 701.5a): a deterministic counter in every mode ============
+// The opponent holds Counterspell with two Islands; the counter question is answered by its person (Duel seated / Pod seated) or by the autopilot (held counter).
+function counteredScene(m, k) {
+  const sc = scene(m === 'duelauto' ? 'auto' : m === 'duelseat' ? 'auto' : 'pod', 80 + k, 4); const { g, os } = sc, foe = os[0];
+  foe.battlefield = []; lands(foe, 1); put(foe, 'Island'); put(foe, 'Island'); foe.hand = [inst(foe, 'Counterspell')]; put(foe, 'Memnite'); foe.opts = Object.assign({}, foe.opts, { policy: Object.assign({}, foe.opts && foe.opts.policy, { counterWorth: 'two' }) });          // the autopilot counters spells of mana value 2+ (an Adventure half is 2)
+  return sc;
+}
+for (const m of ['duelauto', 'duelseat', 'pod']) for (const card of ['Bonecrusher Giant', 'Brazen Borrower']) T(`countered Adventure [${m}]: ${card}`, () => {
+  const { g, os } = counteredScene(m, card.length), foe = os[0], c = hand(g, card);
+  if (card === 'Brazen Borrower') put(foe, 'Serra Angel');
+  const gs = [g].concat(os); if (m !== 'duelauto') D.seat(foe);
+  let asked = null;
+  const ev = D.resolveSync(gs, foe.pid, gs2 => { const k = gs2[0].hand.find(i => i.iid === c.iid); G.castAdventure(gs2[0], k); }, q => { if (q.kind === 'counter') { asked = q; return q.options.findIndex(x => x.name === 'Counterspell'); } }) || [];
+  const txt = (Array.isArray(ev) ? ev : []).map(e => e && e.text || '').join('|');
+  check(`countered Adventure [${m}] ${card}: the Adventure spell was countered (Counterspell used)`, foe.graveyard.some(i => i.card.name === 'Counterspell') && !foe.hand.some(i => i.card.name === 'Counterspell'), txt.slice(0, 160));
+  check(`countered Adventure [${m}] ${card}: the CARD is in the graveyard, not exile and not waiting to be cast`, inYard(g, card) && !inEx(g, card) && !waits(g, card) && !g.hand.some(i => i.card.name.split(' // ')[0] === card), `yard ${inYard(g, card)} exile ${inEx(g, card)} waits ${!!waits(g, card)}`);
+  check(`countered Adventure [${m}] ${card}: Stomp / Petty Theft did not happen (their creature is untouched)`, foe.life === 40 && foe.battlefield.some(p => p.card.name === 'Memnite'), foe.life + ' ' + foe.battlefield.map(p => p.card.name).join());
+  if (m !== 'duelauto') check(`countered Adventure [${m}] ${card}: the counter question went to the opponent's seat`, !!asked && asked.seat === foe.pid, asked && asked.seat);
+});
+T('uncountered control: the same scene without Counterspell puts the card on an adventure in exile', () => {
+  const { g, os } = counteredScene('duelauto', 7), foe = os[0]; foe.hand = []; const c = hand(g, 'Bonecrusher Giant');
+  D.resolveSync([g].concat(os), foe.pid, gs2 => { const k = gs2[0].hand.find(i => i.iid === c.iid); G.castAdventure(gs2[0], k); }, () => undefined);
+  check('control: Giant waits on an adventure, not in the graveyard', !!waits(g, 'Bonecrusher Giant') && !inYard(g, 'Bonecrusher Giant'));
+});
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (process.env.MATRIX) console.log(JSON.stringify(matrix, null, 1));

@@ -110,4 +110,53 @@ T('remote: every sheet carries the caster\'s seat and a stable signature', () =>
   X.seated(a, (d, q) => { if (d.kind === 'mode' && d.paw) { seats.push(q.seat); sigs.push(q.sig); return null; } }, () => X.cast(a, S.B, true));
   check('seat is the caster', seats.length > 0 && seats.every(s => s === a.pid), seats.join());
 });
-X.done();
+// ---- R5-11 gap fill: Pod across every opponent (the existing pod check covers Loss P and Weaving PPP)
+const mkpod = () => { const gs = [X.bare(3), X.bare(4), X.bare(5), X.bare(6)]; G.linkPod(gs); gs.forEach((x, i) => { x.turn = 6 - i; x.opts = Object.assign({}, x.opts, { priority: true, abilityTargets: true }); }); return gs; };
+T('pod (R5-11): Loss PPP, each opponent loses X: all three opponents lose, a seated person in the pod', () => {
+  const gs = mkpod(), [a, b, c, d] = gs; rich(a); X.small(a); a.graveyard.push(X.inst(a, 'Memnite'), X.inst(a, 'Memnite'), X.inst(a, 'Memnite')); const l0 = [b, c, d].map(x => x.life); let n = 0, q0 = null;
+  X.seated(a, (dd, q) => { if (dd.kind === 'mode' && dd.paw) { n++; if (!q0) q0 = q; return n === 1 ? P(dd, q, /^●●● — Each opponent loses/) : null; } }, () => X.cast(a, S.L, true));
+  check('every opponent lost 3 or more, not only the nearest', [b, c, d].every((x, i) => l0[i] - x.life >= 3), [b, c, d].map((x, i) => l0[i] - x.life).join());
+  check('the mode sheet was for the caster\'s seat', !!q0 && q0.seat === a.pid, q0 && q0.seat);
+});
+T('pod (R5-11): Burrow PP exile targets any opponent\'s permanent (the farthest one is offered), the seated sheet lists them all', () => {
+  const gs = mkpod(), [a, b, c, d] = gs; rich(a); X.small(a); const far = X.putOn(d, 'Wurmcoil Engine'); X.putOn(b, 'Sol Ring'); let n = 0, opts = null;
+  X.seated(a, (dd, q) => { if (dd.kind === 'mode' && dd.paw) { n++; return n === 1 ? P(dd, q, /^●● — Exile/) : null; } if (dd.kind === 'target' && !opts) { opts = dd.options.map(o => o.card.name); return dd.options.find(o => o.card.name === 'Wurmcoil Engine'); } }, () => X.cast(a, S.B, true));
+  check('the farthest opponent\'s Wurmcoil Engine was offered and exiled', !!opts && opts.includes('Wurmcoil Engine') && !d.battlefield.includes(far) && d.hand.length >= 1, (opts || []).join() + ' / ' + X.names(d));
+});
+T('pod (R5-11): Gathering PP destroys all artifacts across every opponent, Gathering/Burrow with the autopilot in a pod play on', () => {
+  const gs = mkpod(), [a, b, c, d] = gs; rich(a); [b, c, d].forEach(x => X.putOn(x, 'Sol Ring')); let n = 0;
+  X.seated(a, (dd, q) => { if (dd.kind === 'mode' && dd.paw) { n++; return n === 1 ? P(dd, q, /^●● — Choose artifact/) : null; } if (dd.kind === 'mode') return P(dd, q, /^Artifact/); }, () => X.cast(a, S.G, true));
+  check('all three opponents\' Sol Rings destroyed', [b, c, d].every(x => !x.battlefield.some(p => p.card.name === 'Sol Ring')), [b, c, d].map(x => X.names(x)).join(' | '));
+  for (const nm of Object.values(S)) { const g2 = mkpod(); rich(g2[0]); X.small(g2[0]); g2.slice(1).forEach(x => X.angel(x)); let ok = true, why = ''; try { X.cast(g2[0], nm, true); } catch (e) { ok = false; why = String(e.stack).split('\n').slice(0, 2).join('|'); } check(nm + ': autopilot in a pod, no crash', ok, why); }
+});
+// ---- R5-11 gap fill: Remote (Play a friend): two devices; the mode sheet goes to the caster's device, the other device waits for that answer and ends identical
+async function remote(build, run, answer, pids) {
+  pids = pids || [0, 1]; const devs = [0, 1].map(() => build()); devs.forEach(d => d.gs.forEach(g => { if (pids.includes(g.pid)) D.seat(g); }));
+  const wire = { 0: [], 1: [] }, waiting = { 0: null, 1: null }, log = [], out = { desync: null, hang: false };
+  const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
+  const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
+  const one = k => D.resolveSeats(devs[k].gs, pids, gs => run(gs), async q => {
+    if (k === 0) log.push(q.seat + ':' + q.kind);
+    if (q.seat === k) { const pick = answer(q); give(q.seat, { sig: q.sig, pick }); return pick; }
+    const a = await take(q.seat); if (a.sig !== q.sig) { out.desync = out.desync || q.kind; return 'auto'; } return a.pick;
+  });
+  let tm; const timer = new Promise(r => { tm = setTimeout(() => { out.hang = true; r('hang'); }, 4000); });
+  await Promise.race([Promise.all([one(0), one(1)]), timer]); clearTimeout(tm);
+  return Object.assign(out, { log, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
+}
+(async () => {
+  const SC = [
+    ['Burrow', S.B, o => { X.putOn(o.b, 'Wurmcoil Engine'); }, (g, k) => g[k].battlefield.some(p => p.token)],
+    ['Loss', S.L, o => { X.angel(o.b); X.angel(o.a); }, (g, k) => g[k].graveyard.some(i => i.card.name === S.L)],
+  ];
+  for (const actor of [0, 1]) for (const [n, card, setup, ok] of SC) {
+    try {
+      const build = () => { const { a, b } = X.duel(); const gs = [a, b]; gs[actor].activeTurn = true; gs[1 - actor].activeTurn = false; rich(gs[actor]); X.small(gs[actor]); setup(actor === 0 ? { a, b } : { a: b, b: a }); gs[actor].library = gs[actor].library.slice(0, 30); return { gs }; };
+      const r = await remote(build, gs => { const g = gs[actor], i = inst(g, card); g.hand.push(i); G.castCard(g, i, true); }, q => q.kind === 'mode' ? (q.options && q.options.length ? 0 : 'auto') : 'auto');
+      check(`Season of ${n} Remote (seat ${actor} casts): both devices end identical, no desync, no hang`, r.same && !r.desync && !r.hang, r.log.join(' ') + (r.desync || '') + (r.hang ? ' HANG' : ''));
+      check(`Season of ${n} Remote (seat ${actor}): the mode sheet went to the caster's device only`, r.log.some(l => l === actor + ':mode') && !r.log.some(l => l === (1 - actor) + ':mode'), r.log.join(' '));
+      check(`Season of ${n} Remote (seat ${actor}): the other device sees the same result`, ok(r.devs[0].gs, actor) && ok(r.devs[1].gs, actor), r.devs.map(d => d.gs.map(X.names).join(' // ')).join(' || '));
+    } catch (e) { check(`Season of ${n} remote (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
+  }
+  X.done();
+})();

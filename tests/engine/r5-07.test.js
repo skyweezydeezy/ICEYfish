@@ -73,6 +73,23 @@ T('Baral\'s Expertise / Galestrike Pod: every opponent\'s artifacts and creature
   check('all three opponents\' permanents are offered and returned', opts && ['Memnite', 'Serra Angel', 'Wurmcoil Engine'].every(n => opts.includes(n)) && X.inHand(gs[1], 'Memnite') && X.inHand(gs[2], 'Serra Angel') && X.inHand(gs[3], 'Wurmcoil Engine'), opts && opts.join());
 });
 
+// R5-11 gap fill: Galestrike in a Pod (targets across every opponent, a seated person in a pod, the autopilot in a pod)
+T('Galestrike Pod seated (R5-11): tapped creatures of all three opponents are offered, an untapped one is not; a person can bounce the FARTHEST one', () => {
+  const gs = pod(); lands(gs[0], 3, 'Plains'); putOn(gs[1], 'Memnite', true); putOn(gs[2], 'Serra Angel', true); putOn(gs[3], 'Wurmcoil Engine', true); putOn(gs[2], 'Llanowar Elves');
+  let opts = null; X.seated(gs[0], (d, q) => { if (d.kind === 'target' && !opts) { opts = d.options.map(o => o.card.name); return d.options.find(o => o.card.name === 'Wurmcoil Engine'); } }, () => { X.cast(gs[0], GS, true); });
+  check('all three tapped creatures offered, untapped Elves not', opts && ['Memnite', 'Serra Angel', 'Wurmcoil Engine'].every(n => opts.includes(n)) && !opts.includes('Llanowar Elves'), opts && opts.join());
+  check('the farthest opponent\'s Wurmcoil Engine went back to its owner; the others stayed', X.inHand(gs[3], 'Wurmcoil Engine') && !on(gs[3], 'Wurmcoil Engine') && on(gs[1], 'Memnite') && on(gs[2], 'Serra Angel') && on(gs[2], 'Llanowar Elves'), gs.map(X.names).join(' // '));
+});
+T('Galestrike Pod auto (R5-11): the autopilot takes a tapped creature from some opponent; with none tapped nothing happens; a person taking the default = the autopilot', () => {
+  const mk = () => { const gs = pod(); lands(gs[0], 3, 'Plains'); putOn(gs[1], 'Memnite', true); putOn(gs[2], 'Serra Angel', true); putOn(gs[3], 'Wurmcoil Engine', true); return gs; };
+  const a = mk(); X.cast(a[0], GS, true);
+  check('exactly one tapped creature was returned', [['Memnite', 1], ['Serra Angel', 2], ['Wurmcoil Engine', 3]].filter(([n, i]) => X.inHand(a[i], n)).length === 1, a.map(X.names).join(' // '));
+  const b = mk(); X.seated(b[0], undefined, () => { X.cast(b[0], GS, true); });
+  check('seated default plays the autopilot\'s game', D.dump(a) === D.dump(b));
+  const c = pod(); lands(c[0], 3, 'Plains'); putOn(c[2], 'Serra Angel'); X.cast(c[0], GS, true);
+  check('no tapped creature: nothing returned', on(c[2], 'Serra Angel'));
+});
+
 // ---------------------------------------------------------------- Goldfish, matches, pods of these cards play to the end
 T('Goldfish / Duel auto / Pod: a deck of these cards plays seeded games and matches to the end; Goldfish casts them with no opponent without a crash', () => {
   let ok = true, why = '';
@@ -101,12 +118,14 @@ async function remote(build, run, answer, pids) {
 (async () => {
   for (const [n, card, mk, ok] of [
     ['Guardian', 'Guardian of Faith', () => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 3, 'Plains'); putOn(s.a, 'Serra Angel'); putOn(s.b, 'Wurmcoil Engine'); return { gs: [s.a, s.b] }; }, g => ph(g[0], 'Serra Angel') && on(g[1], 'Wurmcoil Engine')],
+    ['Galestrike', GS, () => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 3, 'Plains'); putOn(s.b, 'Wurmcoil Engine', true); putOn(s.b, 'Serra Angel', true); return { gs: [s.a, s.b] }; }, g => !on(g[1], 'Serra Angel') || !on(g[1], 'Wurmcoil Engine')],
     ['Baral\'s Expertise', BE, () => { const s = duel(); s.a.activeTurn = true; s.b.activeTurn = false; lands(s.a, 6, 'Plains'); putOn(s.b, 'Wurmcoil Engine'); return { gs: [s.a, s.b] }; }, g => !on(g[1], 'Wurmcoil Engine') && X.inHand(g[1], 'Wurmcoil Engine')],
   ]) {
     try {
       const r = await remote(mk, gs => { const i = inst(gs[0], card); gs[0].hand.push(i); G.castCard(gs[0], i, true); }, q => q.options ? q.options.map((_, k) => k) : 'auto');
       const g = r.devs[0].gs;
       check(n + ' Remote: both devices end identical, no desync or hang', r.same && !r.desync && !r.hang, r.log.join(' ') + (r.desync || '') + (r.hang ? ' HANG' : ''));
+      if (n === 'Galestrike') check('Galestrike Remote: the target question went to the caster\'s seat (0), not the opponent\'s', r.log.includes('0:target') && !r.log.includes('1:target'), r.log.join(' '));
       check(n + ' Remote: the result is the same on both devices', ok(g) && ok(r.devs[1].gs), g.map(X.names).join(' // '));
     } catch (e) { check(n + ' remote (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   }
