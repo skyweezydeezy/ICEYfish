@@ -1855,6 +1855,7 @@
         if (/^whenever you cast a spell while ~ is attacking, copy that spell\. you may choose new targets for the copy\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], fx: [{ type: 'copyLast' }], cond: { kind: 'selfAttacking' }, text: raw }); rec.status = 'ok'; continue; }          // Fire Lord Azula
         if (/^whenever you cycle or discard a card, you may pay \{1\}\. if you do, create a 2\/2 blue drake creature token with flying\.?$/i.test(line)) { a.triggers.push({ kinds: ['cycle', 'discard'], fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', then: [{ type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 2, colors: ['U'], subtypes: ['Drake'], keywords: ['flying'], artifact: false, name: 'Drake' }] }], text: raw }); rec.status = 'ok'; continue; }          // R5-03: Drake Haven
         if (/^whenever you cycle or discard a card, you may pay \{1\}\. if you do, each opponent loses 2 life and you gain 2 life\.?$/i.test(line)) { a.triggers.push({ kinds: ['cycle', 'discard'], fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', then: [{ type: 'drain', n: 2 }, { type: 'gainLife', n: 2 }] }], text: raw }); rec.status = 'ok'; continue; }          // R5-03: Faith of the Devoted
+        if (/^whenever you cycle a card, you may have (?:~|this enchantment) become a copy of another target permanent until your next turn, except it has this ability\.?$/i.test(line)) { a.triggers.push({ kinds: ['cycle'], fx: [{ type: 'resonance' }], text: raw }); rec.status = 'ok'; continue; }          // R6-09 Crystalline Resonance
         if (/^whenever a player cycles a card, you may pay \{1\}\. if you do, (?:~|this enchantment) deals 2 damage to any target\.?$/i.test(line)) { a.triggers.push({ kinds: ['cycle'], anyPlayer: true, fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', then: [{ type: 'damage', n: 2, any: true }] }], text: raw }); rec.status = 'ok'; continue; }          // R5-03: Lightning Rift
         if (/^(?:max speed — )?whenever you cast an artifact spell, you may pay \{1\}\. if you do, copy it\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], filter: 'artifact', fx: [{ type: 'payCopy', cost: { generic: 1, pips: [], x: 0 } }], cond: { kind: 'maxSpeed' }, text: raw }); rec.status = 'ok'; continue; }          // Mendicant Core, Guidelight
         if (a.isInstantSorcery && /^for each of x target permanents, create x tokens that are copies of that permanent\.?$/i.test(line)) { a.spellFx.push({ type: 'doppel' }); rec.status = 'ok'; continue; }          // Doppelgang
@@ -2487,7 +2488,7 @@
         if (/^all lands are islands in addition to their other types\.?$/i.test(line)) { a.statics.allIslands = true; rec.status = 'ok'; continue; }          // Stormtide Leviathan
         if (/^when ~ enters and whenever an opponent draws a card except the first one they draw in each of their draw steps, ~ deals 1 damage to any target\. then amass orcs 1\.?$/i.test(line)) { const bfx = () => [{ type: 'damage', n: 1, any: true }, { type: 'amass', n: 1 }]; a.triggers.push({ kinds: ['etb'], fx: bfx(), text: raw }, { kinds: ['oppDraw'], notFirstDrawStep: true, fx: bfx(), text: raw }); rec.status = 'ok'; continue; }          // DV1 Orcish Bowmasters (it read as "draw a card" + damage, no amass, no draw trigger)
         if (/^when ~ enters or is put into a graveyard from the battlefield, draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'draw', n: 1 }], text: raw }); a.yardDraw = 1; rec.status = 'ok'; continue; }          // DV1 Ichor Wellspring
-        if ((bm = line.match(/^when (?:~|this creature) enters, (each|target) opponent creates (an?|two|three|four) (\d+)\/(\d+) ((?:(?:white|blue|black|red|green|colorless) ?(?:and )?)+) ([A-Z][\w']*(?: [A-Z][\w']*)*) creature tokens?( with protection from [a-z]+)?\.?$/i))) { const CL = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }; const cols = bm[5].toLowerCase().split(/ and | /).map(x => CL[x]).filter(Boolean); a.triggers.push({ kinds: ['etb'], fx: [{ type: 'oppToken', each: bm[1].toLowerCase() === 'each', k: { a: 1, an: 1, two: 2, three: 3, four: 4 }[bm[2].toLowerCase()], seat: 'pick', spec: { type: 'token', n: 1, tapped: false, creature: true, p: +bm[3], t: +bm[4], colors: cols, subtypes: bm[6].split(' '), keywords: [], artifact: false, name: bm[6] } }], text: raw }); rec.status = bm[7] ? 'partial' : 'ok'; if (bm[7]) rec.tag = 'approx'; continue; }          // R5-10: Slaughter Specialist, Hunted Lammasu, Hunted Horror (protection from a colour is not modelled on the token)
+        if ((bm = line.match(/^when (?:~|this creature) enters, (each|target) opponent creates (an?|two|three|four) (\d+)\/(\d+) ((?:(?:white|blue|black|red|green|colorless) ?(?:and )?)+) ([A-Z][\w']*(?: [A-Z][\w']*)*) creature tokens?( with protection from (white|blue|black|red|green))?\.?$/i))) { const CL = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }; const cols = bm[5].toLowerCase().split(/ and | /).map(x => CL[x]).filter(Boolean); a.triggers.push({ kinds: ['etb'], fx: [{ type: 'oppToken', each: bm[1].toLowerCase() === 'each', k: { a: 1, an: 1, two: 2, three: 3, four: 4 }[bm[2].toLowerCase()], seat: 'pick', spec: { type: 'token', n: 1, tapped: false, creature: true, p: +bm[3], t: +bm[4], colors: cols, subtypes: bm[6].split(' '), keywords: [], artifact: false, name: bm[6], protFrom: bm[8] ? [CL[bm[8].toLowerCase()]] : null } }], text: raw }); rec.status = 'ok'; continue; }          // R5-10: Slaughter Specialist, Hunted Lammasu, Hunted Horror; R6-09: the token keeps its protection from a colour for good (spec.protFrom, perm.protKeep)
         if (/^when (?:~|this creature) enters, create a number of food tokens equal to the number of opponents you have\.?(?: \(.*\))?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'foodPerOpp' }], text: raw }); rec.status = 'ok'; continue; }          // R5-10: Gluttonous Troll
         if ((bm = line.match(/^when ~ enters, amass (\w+) (\d+)\.?$/i))) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'amass', n: +bm[2] }], text: raw }); rec.status = 'ok'; continue; }          // Gleaming Overseer
         if (/^if you tap a basic land for mana, it produces three times as much of that mana instead\.?$/i.test(line)) { a.statics.virtueStrength = true; rec.status = 'ok'; continue; }          // Virtue of Strength
@@ -7095,7 +7096,7 @@
     if (p.hostile2) r408AuraLeaves(g, p, ev);          // R4-08
     if (p.card.a.varchildLeave && !g.dry) r408VarchildLeaves(g, p, ev);          // R4-08 Varchild: gain control of all Survivors
     if (p.linked && p.linked.length) { (g.linkQueue = g.linkQueue || []).push(...p.linked.map(L => Object.assign({ from: p.card.name }, L))); p.linked = null; }
-    if (p.phaseLinked && p.phaseLinked.length) { for (const L of p.phaseLinked) { L.perm.tapped = true; L.owner.battlefield.push(L.perm); touch(L.owner); ev.push({ type: 'note', text: `${p.card.name} left: ${L.perm.card.name} phases in, tapped`, source: null }); } p.phaseLinked = null; }
+    if (p.phaseLinked && p.phaseLinked.length) { for (const L of p.phaseLinked) { L.perm.tapped = true; L.owner.battlefield.push(L.perm, ...(L.with || [])); touch(L.owner); ev.push({ type: 'note', text: `${p.card.name} left: ${L.perm.card.name} phases in, tapped`, source: null }); } p.phaseLinked = null; }
     if (p.hostileOn) { const { o, q } = p.hostileOn; if (q.origCard && o.battlefield.includes(q)) { q.card = q.origCard; if (q.blankProd !== undefined) { q.produce = q.blankProd; delete q.blankProd; } if (q.blankLand !== undefined) { q.asLand = q.blankLand; delete q.blankLand; } know(o, q.card); q.origCard = null; q.hostileAura = null; touch(o); ev.push({ type: 'note', text: `${p.card.name} left: ${q.card.name} is itself again`, source: null }); } p.hostileOn = null; }
     if (p.hostileAura) { const { hg, ap } = p.hostileAura; p.hostileAura = null; if (p.origCard) { p.card = p.origCard; p.origCard = null; } if (hg.battlefield.includes(ap)) { ap.hostileOn = null; removePerm(hg, ap); if (ap.inst) hg.graveyard.push(ap.inst); ev.push({ type: 'note', text: `${ap.card.name} goes to the graveyard (what it enchanted left)`, source: null }); } }
     if (p.oppDrawOnLeave) { p.oppDrawOnLeave = false; for (const o of otherPlayers(g).slice(0, 1)) { draw(o, 1, ev); ev.push({ type: 'note', text: `${p.card.name} left: the other player draws a card`, source: null }); } }
@@ -10226,7 +10227,7 @@
         const inst = { iid: g.nextIid++, card };
         if (gr.spec.cda && !card.a.cda && !(card.a.statics.selfPerArtifact && /artifact/.test(gr.spec.cda))) card.a.cda = { what: gr.spec.cda, t: true };          // (not when the token's own printed text already says it: it would count twice)
                                  // Construct tokens: +1/+1 for each artifact you control
-        const perm = enterWithTriggers(g, inst, { tapped: gr === groups[0] ? spec.tapped : false }, ev); g._lastTok = perm; if (spec.mustAtk) perm.mustAtk = g.turn; if (spec.markNew) perm.marked = true;          // T-145: Legion Warboss, the Goblin attacks this combat if able
+        const perm = enterWithTriggers(g, inst, { tapped: gr === groups[0] ? spec.tapped : false }, ev); g._lastTok = perm; if (spec.protFrom && spec.protFrom.length) { perm.protKeep = new Set(spec.protFrom); perm.protColors = new Set(spec.protFrom); }          /* R6-09: a printed protection from a colour lasts: the end-of-turn clears keep protKeep */ if (spec.mustAtk) perm.mustAtk = g.turn; if (spec.markNew) perm.marked = true;          // T-145: Legion Warboss, the Goblin attacks this combat if able
         ev.push({ type: 'token', perm, inst, source });
       }
     }
@@ -11641,16 +11642,16 @@
           ev.push({ type: 'note', text: `Aminatou (${d === 1 ? 'left' : 'right'}): ${moved} nonland permanent${moved === 1 ? '' : 's'} change controllers`, source });
         } break;
         case 'phaseLink': if (g.opp && source && g.battlefield.includes(source)) {          // Oubliette: their best creature phases out until it leaves
-          const t = pickRemovalTarget(g, { what: 'creature', how: 'exile' }); if (!t || answered(g, t, 'exile', source, ev)) break;
-          removePerm(g.opp, t); flushLeaves(g.opp, ev); (source.phaseLinked = source.phaseLinked || []).push({ perm: t, owner: g.opp }); ev.push({ type: 'note', text: `${t.card.name} phases out until ${source.card.name} leaves`, source });
+          const t = phaseBest(g); if (!t || answered(g, t, 'exile', source, ev)) break;
+          phaseOutPerm(holderOf(g, t) || g.opp, t, ev, source, { link: source });          // R6-09: through phaseOutPerm (its Auras and Equipment go with it, a token does not 'leave')
         } break;
         case 'phaseOut': if (g.opp) {          // Teferi, Master of Time -3 (a creature you don't control) / Talon Gates of Madara (up to one target creature, yours too): it phases out until its controller's next turn. A person chooses (NL-ST); the autopilot takes their best creature.
           const foes = otherPlayers(g), pool = foes.flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(o, q))).concat(f.any ? g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !hasKw(g, q, 'shroud')) : []);
-          let t = pickRemovalTarget(g, { what: 'creature', how: 'exile' });
+          let t = phaseBest(g);
           if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'phase', options: pool, def: t, optional: !!f.upTo, source }); t = pk && pool.includes(pk) ? pk : (f.upTo ? null : t); }
           if (!t || answered(g, t, 'exile', source, ev)) break;
           const o = holderOf(g, t); if (!o) break;
-          removePerm(o, t); o.phased = (o.phased || []).concat(t); ev.push({ type: 'note', text: `${t.card.name} phases out until its controller's next turn`, source });
+          phaseOutPerm(o, t, ev, source, { until: "its controller's next turn" });          // R6-09
         } break;
         case 'swine': if (g.opp && !g.dry) {          // Curse of the Swine (CT53): X target creatures of ANY player, announced as it is cast and checked again on resolution; each exiled creature's controller gets a 2/2 Boar
           const L = lockRec ? null : tgtLock(g, f), BOAR = { type: 'token', n: 1, creature: true, p: 2, t: 2, colors: ['G'], subtypes: ['Boar'], keywords: [], artifact: false, name: 'Boar' };
@@ -12025,7 +12026,7 @@
           }
           if (f.scope === 'each' && f.everyone) for (const o of otherPlayers(g)) for (const p of o.battlefield.filter(q => isCreaturePerm(q) && ctrTypeOk(q, f, o))) addCounters(o, p, kind, n, ev, source);          // FOLLOW-317: Oran-Rief: each green creature that entered this turn, whoever controls it
           for (const p of targets) { addCounters(g, p, kind, f.double && hasSubtype(p.card, [f.double]) ? 2 * n : n, ev, source); if (f.untapThem) p.tapped = false; if (f.eotKw) p.eotKw = new Set([...(p.eotKw || []), ...f.eotKw]); if (f.gainKw) { p.eotKw = p.eotKw || new Set(); f.gainKw.forEach(k => p.eotKw.add(k)); } }
-          if (f.phase && targets[0] && g.battlefield.includes(targets[0])) { const q = targets[0]; removePerm(g, q); g.phased = (g.phased || []).concat(q); ev.push({ type: 'note', text: `${q.card.name} phases out (it phases in before your next untap)`, source }); }          // T-145 batch 4: Slip Out the Back
+          if (f.phase && targets[0] && g.battlefield.includes(targets[0])) { phaseOutPerm(g, targets[0], ev, source); }          // T-145 batch 4: Slip Out the Back
           if (f.prepIfPower != null && source && source.card && targets[0] && powerOf(g, targets[0]) >= f.prepIfPower && !source.prepared) { source.prepared = true; ev.push({ type: 'note', text: `${targets[0].card.name} has power ${powerOf(g, targets[0])}: ${source.card.name} becomes prepared`, source }); }          // Yavimaya Bloomsage          // f.double: two instead when it is that creature type (Blade of the Bloodchief: Vampire; Emiel: Unicorn); T-145: eotKw/gainKw = a keyword until end of turn
           break;
         }
@@ -12264,6 +12265,20 @@
           if (!dc) { dc = Object.assign({}, sc, { uid: key, name: p.card.name }); dc.a = Object.assign({}, sc.a); dc.a.triggers = (sc.a.triggers || []).concat(p.card.a.triggers.filter(x => x.fx.some(y => y.type === 'imitate'))); g.deck.tokenCache[key] = dc; }
           p.origCard = p.origCard || p.card; p.copyOf = sc.name; p.copyTs = nextTs(g); p.card = dc; know(g, p.card); touch(g);
           ev.push({ type: 'note', text: `${dc.name} becomes a copy of ${sc.name} (keeping its name and this ability)`, source: p }); break; }
+        case 'resonance': {          // R6-09 Crystalline Resonance: "you may have this enchantment become a copy of another target permanent until your next turn, except it has this ability" (the copy keeps the trigger, so it can copy again; it is itself again at its controller's next turn)
+          const p = source; if (!p || !g.battlefield.includes(p)) break;
+          const mine = (p.origCard || p.card).a.triggers.filter(x => x.fx.some(y => y.type === 'resonance'));
+          const okc = q => q !== p && !q.phased && !q.asLand && !q.card.a.isLand && !q.card.a.isPlaneswalker;          // a land or a planeswalker copy needs its own setup (not built: listed in the note)
+          const mineOpts = g.battlefield.filter(q => okc(q) && !hasKw(g, q, 'shroud')), theirs = otherPlayers(g).flatMap(o => o.battlefield.filter(q => okc(q) && targetable(o, q)).map(q => ({ q, o })));
+          const opts = mineOpts.concat(theirs.map(x => x.q)); if (!opts.length) break;
+          const val = q => { const h = holderOf(g, q) || g; return isCreaturePerm(q) ? creatureValue(h, q) : 0; };
+          let t = opts.slice().sort((x, y) => val(y) - val(x))[0]; if (val(t) < 3) t = null;          // the autopilot copies a creature worth it, never anything else
+          if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'copy', options: opts, def: t || opts[0], optional: true, source: p }); t = pk && opts.includes(pk) ? pk : null; }
+          if (!t) break;
+          const sc = copiableCard(t), key = 'reson:' + (sc.uid || sc.name); let dc = g.deck.tokenCache[key];
+          if (!dc) { dc = Object.assign({}, sc, { uid: key }); dc.a = Object.assign({}, sc.a); dc.a.triggers = (sc.a.triggers || []).filter(x => !x.fx.some(y => y.type === 'resonance')).concat(mine); g.deck.tokenCache[key] = dc; }
+          p.origCard = p.origCard || p.card; p.copyOf = sc.name; p.copyTs = nextTs(g); p.card = dc; p.resonUntil = true; p.sick = isCreaturePerm(p) && p.enteredTurn >= g.turn; know(g, p.card); touch(g);
+          ev.push({ type: 'note', text: `${p.origCard.name} becomes a copy of ${sc.name} until your next turn (it keeps its own ability)`, source: p }); break; }
         case 'mysticReflect': {          // R4-08 Mystic Reflection: the next creature or planeswalker to enter this turn enters as a copy of the chosen nonlegendary creature
           const pool = [g].concat(otherPlayers(g)).flatMap(x => x.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !q.card.a.isLegendary && targetable(x, q)).map(q => ({ x, q }))).sort((a1, b1) => creatureValue(b1.x, b1.q) - creatureValue(a1.x, a1.q));
           let pick = pool[0] || null; if (pool.length && g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'copy', options: pool.map(e => e.q), def: pick.q, source }); pick = pool.find(e => e.q === pk) || pick; }
@@ -13995,7 +14010,7 @@
           if (f.ripples && !g.dry) {          // Ripples of Potential: any number of your permanents that got a counter phase out (until your next turn). The autopilot keeps them all in play (phasing out is protection it does not need); a person may choose
             let out = [];
             if (g.ask && gotCounter.length) out = decide(g, { kind: 'target', what: 'ripples', options: gotCounter.slice(), def: [], multi: true, pick: gotCounter.length, upTo: true, source }) || [];
-            for (const p of out) if (g.battlefield.includes(p)) { removePerm(g, p); g.phased = (g.phased || []).concat(p); ev.push({ type: 'note', text: `${p.card.name} phases out until your next turn`, source }); }
+            for (const p of out) if (g.battlefield.includes(p)) phaseOutPerm(g, p, ev, source);
           }
           break; }
         case 'slaveOpp': if (g.opp && !g.dry) { const o = otherPlayers(g).filter(x => !x.dead).sort((x, y) => (y.life || 0) - (x.life || 0))[0] || g.opp; o.slaveNext = true; o.slaveBy = g; o.extraTurns = (o.extraTurns || 0) + 1; ev.push({ type: 'note', text: `You gain control of ${(o.match && o.match.names && o.match.names[o.pid]) || 'the opponent'} during their next turn: you make their choices with their cards and mana; after it they take an extra turn`, source }); } break;          // Emrakul, the Promised End
@@ -20989,6 +21004,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const q of g.battlefield) if (q.card.a.livingMetal && !q.animated) { q.animated = { ts: nextTs(g), printed: true, p: q.card.a.power, t: q.card.a.toughness, perm: false, untilTurn: null, kw: [] }; q.sick = false; }          // Living metal: a creature during your turn
     (g.match || g).seq = ((g.match || g).seq || 0) + 1; if (!g.dry) { const rt = g.match || g; rt._exStart = new Set(); for (const x of [g].concat(otherPlayers(g))) for (const i of x.exile) rt._exStart.add(i); }          // teach-359: exile as the turn began          // every player's turn counts: Angel's Grace lasts this one
     noteTurnOf(g); const faraEv = []; if (!g.opp && !g.match) faramirResolve(g, null, faraEv);          // Faramir: a goldfish's dummy opponent never attacks; its end step came before this turn
+    for (const q of g.battlefield) if (q.resonUntil) { q.resonUntil = false; if (q.origCard) { q.card = q.origCard; q.origCard = null; q.copyOf = null; q.sick = false; know(g, q.card); touch(g); } }          // R6-09 Crystalline Resonance: itself again as its controller's turn begins
     g.protAll = false; g.lifeLock = false; if (g.phased && g.phased.length) { g.battlefield.push(...g.phased); g.phased = null; touch(g); }          // The One Ring, Teferi's Protection end; phased-out permanents phase in before the untap step
     g.pirateHits = 0; g.attackedThisTurn = false; g.atkMax = 0; g._extraAtk = []; g.oppLostTurn = 0;
     emptyPool(g, true); g.istCast = 0; g.spentThisTurn = 0; g.landThisTurn = null; g.landsPlayedThisTurn = 0; g.extraLandsThisTurn = 0; g.extraCombats = 0; g.landOnlyNext = false; g.nontokenCreatureEnters = 0; g.spellsCast = 0; g.lifeGainedThisTurn = 0; g.extortOwed = 0; g.combatDone = false; g.isCast = 0; g.pwBonus = 0;
@@ -21644,7 +21660,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry) for (const q of (tableHas(g, 'besiegedLoot') ? g.battlefield.filter(x => x.card.a.besiegedLoot && x.siegeMode === 'phyrexian') : [])) { if (g.library.length) draw(g, 1, []); if (g.hand.length) discardWorst(g, []); if (g.graveyard.filter(i => i.card.a.isArtifact).length >= 15) applyEffects(g, [{ type: 'win' }], q, [], null); }          // Mirrodin Besieged, Phyrexian
     if (!g.dry && g.ilhargBack && g.ilhargBack.length) for (const q of g.ilhargBack.splice(0)) if (g.battlefield.includes(q)) { leavePerm(g, q, [], 'hand'); flushLeaves(g, []); }          // Ilharg: back to your hand                                            // the monarch draws a card at the beginning of their end step
     if (isPod(g)) for (const o of g.match.players.filter(Boolean)) o.battlefield.forEach(p => { p.shield = 0; });          // Eiganjo Castle: "this turn" ends for every player's creatures, not only the next seat's
-    if (g.opp) { g.opp.battlefield.forEach(p => { p.shield = 0; p.eotP = 0; p.eotT = 0; p.eotKw = null; p.eotFire = null; p.eotArt = false; p.eotToughDmg = false; p.protColors = null; p.regenShield = false; p.eotAnnihilator = 0; p.eotNoKw = false; p.kwFx = null; if (p.kwLose) { p.kwLose = false; touch(g.opp); } }); for (const q of (tableHas(g, 'statics.admiral') ? g.battlefield.slice() : NONE)) if (q.card.a.statics.admiral && (g.pirateHits || 0) >= 3) { const bp = g.opp.battlefield.filter(x => !x.asLand && !x.card.commander).sort((x, y) => (isCreaturePerm(y) ? creatureValue(g.opp, y) : y.card.a.mv) - (isCreaturePerm(x) ? creatureValue(g.opp, x) : x.card.a.mv))[0]; if (bp) stealPerm(g, bp, [], false); break; } }          // Admiral Beckett Brass
+    if (g.opp) { g.opp.battlefield.forEach(p => { p.shield = 0; p.eotP = 0; p.eotT = 0; p.eotKw = null; p.eotFire = null; p.eotArt = false; p.eotToughDmg = false; p.protColors = p.protKeep ? new Set(p.protKeep) : null; p.regenShield = false; p.eotAnnihilator = 0; p.eotNoKw = false; p.kwFx = null; if (p.kwLose) { p.kwLose = false; touch(g.opp); } }); for (const q of (tableHas(g, 'statics.admiral') ? g.battlefield.slice() : NONE)) if (q.card.a.statics.admiral && (g.pirateHits || 0) >= 3) { const bp = g.opp.battlefield.filter(x => !x.asLand && !x.card.commander).sort((x, y) => (isCreaturePerm(y) ? creatureValue(g.opp, y) : y.card.a.mv) - (isCreaturePerm(x) ? creatureValue(g.opp, x) : x.card.a.mv))[0]; if (bp) stealPerm(g, bp, [], false); break; } }          // Admiral Beckett Brass
     for (const p of g.battlefield.slice()) if (p.returnEot) sendHome(g, p, 'eot');                                // control effects wear off
     if (!g.dry) for (const x of otherPlayers(g)) for (const p of x.battlefield.slice()) if (p.returnEot) sendHome(x, p, 'eot');          // R4-08: a creature taken (or handed over) at instant speed on THIS turn goes home at this turn's end, wherever it sits
     let dhN = 0, dhSrc = null; if (!g.dry) for (const i of g.hand) if (i.dragonhawk && i.temp != null && i.temp <= g.turn) { dhN++; dhSrc = i.dragonhawk === true ? null : i.dragonhawk; i.dragonhawk = null; }          // Dragonhawk: cards still exiled at its end step
@@ -21702,7 +21718,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     });
     if (!g.dry) for (const x of [g].concat(otherPlayers(g))) for (const p of (x.cleanupReturn || []).splice(0)) if (x.battlefield.includes(p)) { leavePerm(x, p, ev, 'hand'); flushLeaves(x, ev); ev.push({ type: 'note', text: `${p.card.name} returns to its owner's hand (cleanup step)`, source: null }); }          // LAND-1: Thawing Glaciers
     g.eot = { p: 0, t: 0, kw: new Set(), kwTs: null };
-    g.battlefield.forEach(p => { p.shield = 0; if (p.eotCard) { p.card = p.eotCard; know(g, p.card); p.eotCard = null; touch(g); } p.eotNoKw = false; p.kwFx = null; if (p.kwLose) { p.kwLose = false; touch(g); } p.eotToughDmg = false; p.eotArt = false; p.eotFire = null; p.eotP = 0; p.eotT = 0; p.eotKw = null; p.protColors = null; p.regenShield = false; p.eotAnnihilator = 0; p.eotOnlySpirits = false; p.eotOnlyHaste = false; p.eotToxic = 0; p.eotUnblockColor = null; p.eotHexColor = null; if (p.animated && !p.animated.perm && !(p.animated.untilTurn && p.animated.untilTurn > g.turn)) p.animated = null; });
+    g.battlefield.forEach(p => { p.shield = 0; if (p.eotCard) { p.card = p.eotCard; know(g, p.card); p.eotCard = null; touch(g); } p.eotNoKw = false; p.kwFx = null; if (p.kwLose) { p.kwLose = false; touch(g); } p.eotToughDmg = false; p.eotArt = false; p.eotFire = null; p.eotP = 0; p.eotT = 0; p.eotKw = null; p.protColors = p.protKeep ? new Set(p.protKeep) : null; p.regenShield = false; p.eotAnnihilator = 0; p.eotOnlySpirits = false; p.eotOnlyHaste = false; p.eotToxic = 0; p.eotUnblockColor = null; p.eotHexColor = null; if (p.animated && !p.animated.perm && !(p.animated.untilTurn && p.animated.untilTurn > g.turn)) p.animated = null; });
     for (const x of otherPlayers(g)) x.battlefield.forEach(p => {          // review #341: a land another player animated (or copied) during this turn, at instant speed, stops being a creature at this turn's cleanup too
       if (p.eotCard && /:animated$/.test(p.card.uid || '')) { p.card = p.eotCard; know(x, p.card); p.eotCard = null; touch(x); }
       if (p.animated && !p.animated.perm && !p.animated.untilTurn && p.card.a.animate) { p.animated = null; touch(x); }
@@ -22539,8 +22555,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     touch(d);
   }
   function teferiProtect(d, ev, why) {          // Teferi's Protection: life locked, protection from everything, every permanent phased out until its next turn
-    d.lifeLock = true; d.protAll = true; d.phased = (d.phased || []).concat(d.battlefield.splice(0)); touch(d);
-    ev.push({ type: 'note', text: `Teferi's Protection: ${d.phased.length} permanents phase out, and the player can't be hurt until its next turn${why ? ' (' + why + ')' : ''}` });
+    d.lifeLock = true; d.protAll = true; for (const q of d.battlefield.slice()) phaseOutPerm(d, q, ev, null, { quiet: true });          // R6-09: through phaseOutPerm (one owner)
+    ev.push({ type: 'note', text: `Teferi's Protection: ${(d.phased || []).length} permanents phase out, and the player can't be hurt until its next turn${why ? ' (' + why + ')' : ''}` });
   }
   function protectOne(g, d, t, kind, ev, source, n) {
     if (!d || g.dry || !d.battlefield.includes(t)) return false;
@@ -23499,11 +23515,22 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const p of d.battlefield) { if (!(f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) || !targetable(d, p) || (f.tapped && !p.tapped)) continue; const sc = threat(d, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0); if (sc > bs) { bs = sc; best = p; } }
     return best;
   }
-  function phaseOutPerm(g, q, ev, source) {          // R5-07: a permanent phases out (not a leave-the-battlefield event) with everything attached to it, and phases in with them in its controller's untap step
+  // R5-07 / R6-09: the one owner of phasing out. A permanent phases out (not a leave-the-battlefield event: no leave triggers, no token "leaves", Auras and Equipment stay attached and go with it)
+  // and phases in with them, untouched (tapped, counters, damage kept), in its controller's untap step (beginTurn0). opt.link = the permanent it stays out until (Oubliette): then it phases in when that
+  // permanent leaves (linkLeave), tapped. opt.quiet = no note (Teferi's Protection writes one line for everything). Returns the permanents that phased out.
+  function phaseBest(g) {          // R6-09: the autopilot's creature to phase out: the best one of ANY opponent (a pod reaches every seat, not only the nearest), above the removal bar
+    let best = null, bs = removalBar(g);
+    for (const o of otherPlayers(g)) for (const q of o.battlefield) { if (!isCreaturePerm(q) || q.phased || !targetable(o, q) || (lockRec && lockRec.taken.has(q))) continue; const sc = threat(o, g, q); if (sc > bs) { bs = sc; best = q; } }
+    return best;
+  }
+  function phaseOutPerm(g, q, ev, source, opt) {
+    opt = opt || {}; if (!g.battlefield.includes(q)) return [];
     const att = g.battlefield.filter(x => x !== q && x.attachedTo === q.iid), all = [q].concat(att);
     for (const x of all) { const k = g.battlefield.indexOf(x); if (k >= 0) g.battlefield.splice(k, 1); }
-    g.phased = (g.phased || []).concat(all); touch(g);
-    if (ev) ev.push({ type: 'note', text: `${q.card.name} phases out${att.length ? ' with ' + att.map(x => x.card.name).join(', ') : ''} until your next turn`, source });
+    if (opt.link) (opt.link.phaseLinked = opt.link.phaseLinked || []).push({ perm: q, owner: g, with: att }); else g.phased = (g.phased || []).concat(all);
+    touch(g); if (q.card.a.statics.humility) for (const o of otherPlayers(g)) touch(o);
+    if (ev && !opt.quiet) ev.push({ type: 'note', text: opt.text || `${q.card.name} phases out${att.length ? ' with ' + att.map(x => x.card.name).join(', ') : ''} until ${opt.link ? opt.link.card.name + ' leaves' : opt.until || 'your next turn'}`, source });
+    return all;
   }
   function bounceOf(g, best, source, ev) {
     const d = holderOf(g, best) || g.opp;          // CT53: a person may return their own permanent
