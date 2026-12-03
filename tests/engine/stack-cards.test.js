@@ -32,7 +32,7 @@ const tappedLands = b => b.battlefield.filter(q => q.asLand && q.tapped).length;
 
 T('coverage: the lines are neutral/opp and not ignored', () => {
   const bad = [];
-  for (const [n, re] of [['Return the Favor', /Change the target/], ['Wandering Archaic // Explore the Vastlands', /Whenever an opponent casts/], ['Ricochet Trap', /Change the target/], ['Ricochet Trap', /blue spell/], [SP, /change the target/]]) { const r = label(n, re); if (!r || r.status !== 'neutral' || r.tag !== 'opp') bad.push(n + ' ' + re); }
+  for (const [n, re] of [['Return the Favor', /Change the target/], ['Wandering Archaic // Explore the Vastlands', /Whenever an opponent casts/], ['Ricochet Trap', /Change the target/], ['Ricochet Trap', /blue spell/]]) { const r = label(n, re); if (!r || r.status !== 'neutral' || r.tag !== 'opp') bad.push(n + ' ' + re); }
   check('five lines neutral, opp', bad.length === 0, bad.join(','));
   check('the cards have their facts', by('Ricochet Trap').a.trapAlt && by(AR).a.archaic && by(SP).a.redirectSelf && by('Return the Favor').a.favorRedirect);
 });

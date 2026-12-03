@@ -217,6 +217,7 @@
     bounceLand: ['return which land?', 'Choose a land you control to return to its owner\'s hand (it may be the land that just entered).'],
     tapCost: ['tap which permanent?', 'Choose the untapped permanent you tap as part of the cost of this mana ability.'],
     return: ['return a creature to your hand', 'Choose a creature you control to return to its owner\'s hand.'],          // Whitemane Lion, Shrieking Drake
+    bolster: ['bolster: choose a creature', 'Bolster: choose one of the creatures you control with the least toughness. It gets the +1/+1 counters.'],          // R4-04
     skate: ['double the counters', 'Choose any number of your permanents with counters: each kind of counter on them is doubled.'],
     flickerwisp: ['exile another permanent', 'Choose a permanent to exile. A card of yours returns at the beginning of the next end step; a token is gone for good.'],
     proliferate: ['proliferate', 'Choose any number of permanents and players with counters (none is fine): each gets another counter of each kind already there. The kinds on one permanent or player can\'t be split: all of them grow.'],
@@ -340,6 +341,7 @@
       else if (d.what === 'pumpAttacker') { const f = d.f || {}; q.title = `${sn || 'Attack'}: choose an attacking creature`; q.text = `Choose the attacking creature that gets +${f.p || 0}/+${f.t || 0}${(f.kw || []).length ? ' and gains ' + f.kw.join(', ') : ''} until end of turn.`; }
       else if (d.what === 'tapCost' && multi && d.f && d.f.what) { const w = String(d.f.what).replace(/^type:/, ''), pl = /s$/.test(w) ? w : w === 'merfolk' ? w : w + 's', nm = pl.charAt(0).toUpperCase() + pl.slice(1); q.title = `${sn || 'Ability'}: choose which ${nm} to tap`; q.text = `Choose ${max === 1 ? 'the untapped ' + w : max + ' untapped ' + pl} you tap as the cost of the ability. They are tapped now, before the ability goes on the stack.`; }          // "Tap N untapped X you control" (Kumena, Devout Chaplain, Baylen...): which ones is the person's choice
       else if (TARGET_WORDS[d.what]) { const [t, x] = TARGET_WORDS[d.what]; q.title = `${sn || 'Ability'}: ${t}`; q.text = x; if (d.what === 'lookBf') q.none = 'Put none of them onto the battlefield'; if (d.what === 'putPerm') q.none = 'Put no permanent onto the battlefield'; }          // the activated abilities' targets (G.abilityMenu)
+      else if (d.what === 'equip') { q.title = `${sn || 'Equipment'}: attach to which creature?`; q.text = 'Choose the creature it is attached to. Only creatures it can legally be attached to are listed.'; }          // R4-10: "When ~ enters, attach it to target creature you control"
       else { q.title = `${sn || 'Effect'}: choose a creature`; q.text = 'Choose the creature that gets the bonus.'; }
     } else if (d.kind === 'mode' && d.spree) {                                                            // spree: a mode is paid for as the spell is cast, more may be added
       q.title = d.spree === 'first' && d.split ? `${sn || 'Split card'}: which half do you cast?` : d.spree === 'first' ? `${sn || 'Spree'}: choose a mode to cast it with` : `${sn || 'Spree'}: add another mode?`;

@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 319,
+      "lines": [
+        "Many more cards play by their real text: Disturb back faces, flying-only burn, Slivers, Tarrian's Journal, Treasure Map, Meathook Massacre II, Spellpyre Phoenix, Centaur Vinecrasher, Oath of Gideon, Dakkon, Marshal's Anthem, copy engines (Gogo, Bracers, Storm of Saruman, Melek and more), spells that change a spell's target, hostile Auras like Fall from Favor, Call for Aid, Reins of Power, Body Double, and equipment that attaches itself when it enters.",
+        "Computer opponents now attack your planeswalkers when it's worth it (Sarkhan the Masterless works too). Fixes: Lotleth Giant and other 'for each card in your graveyard' cards count right, and Hedron Crab-style mills hit one chosen player in a pod. 'Save every deck I load' in Manage decks is now off unless you turn it on."
+      ]
+    },
+    {
       "v": 318,
       "lines": [
         "More cards play by their real text: multikicker creatures like Joraga Warcaller are really kicked, Murktide Regent, Voidpouncer, Kalain, Torgal and Tidus put their counters as written, and cards that come back from your graveyard for a cost (Clattering Augur, Otharri, Eternal Dragon) work from the card's menu and for the autopilot.",

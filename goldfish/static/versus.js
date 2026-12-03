@@ -564,7 +564,7 @@
     const gm = V[mode].game, me = gm.games[gm.human];
     return new Promise(done => {
       gm.block = { g, attackers: pv.attackers, sug: G.chooseBlocks(me, g, pv.attackers), done, was: gm.phase }; gm.phase = 'block';
-      say(mode, g, `attacks you with ${pv.attackers.map(p => p.card.name).join(', ')}. Choose your blocks.`, 'combat');
+      say(mode, g, `attacks you with ${pv.attackers.map(p => { const w = p.attackPw != null ? me.battlefield.find(q => q.iid === p.attackPw) : null; return p.card.name + (w ? ' (at ' + w.card.name.split(' // ')[0] + ')' : ''); }).join(', ')}. Choose your blocks.`, 'combat');
       sfx('declare');
       render(mode);
     });
@@ -1195,12 +1195,13 @@
     if (gm.phase === 'block' && gm.block) {
       const atk = gm.block.g, as = gm.block.attackers, KW = ['flying', 'menace', 'trample', 'deathtouch', 'first strike', 'double strike', 'lifelink', 'reach', 'indestructible'];
       const kws = (gg, p) => { const k = KW.filter(x => G.hasKw(gg, p, x)); return k.length ? ' · ' + k.join(', ') : ''; };
-      const label = a => `${a.card.name}${as.filter(x => x.card.name === a.card.name).length > 1 ? ' #' + (as.filter(x => x.card.name === a.card.name).indexOf(a) + 1) : ''} ${pt(atk, a)}`;
-      const incoming = as.reduce((t, a) => t + Math.max(0, G.powerOf(atk, a)) * (G.hasKw(atk, a, 'double strike') ? 2 : 1), 0);
+      const pwOf = a => a.attackPw != null ? g.battlefield.find(q => q.iid === a.attackPw) : null;          // R4-05: the planeswalker this attacker goes at (it is not damage to you)
+      const label = a => `${a.card.name}${as.filter(x => x.card.name === a.card.name).length > 1 ? ' #' + (as.filter(x => x.card.name === a.card.name).indexOf(a) + 1) : ''} ${pt(atk, a)}${pwOf(a) ? ' → ' + pwOf(a).card.name.split(' // ')[0] + ' (' + (pwOf(a).loyalty || 0) + ' loyalty)' : ''}`;
+      const incoming = as.filter(a => !pwOf(a)).reduce((t, a) => t + Math.max(0, G.powerOf(atk, a)) * (G.hasKw(atk, a, 'double strike') ? 2 : 1), 0);
       const mineB = g.battlefield.filter(b => as.some(a => G.canBlock(atk, a, g, b)));
       const pick = b => { for (const [a, bl] of gm.block.sug) if (bl.includes(b)) return a.iid; return ''; };
       return `<div class="vs-ask"><b>${esc(gm.match.names[atk.pid])} attacks you</b> <span class="hint">The attackers glow red above. You are at <b>${g.life}</b> life; unblocked, this is <b>${incoming}</b> damage. The menus start on what the autopilot would do. A creature with menace needs two blockers; an attacker that can't be blocked except by certain creatures lists only those.</span></div>
-        <div class="vs-dmgrow vs-blockdmg"><span class="vs-in">${dmgSpan('incoming', A.attackSum(atk, as, g))}</span> <span class="vs-thru">${dmgSpan('through', A.attackSum(atk, as, g, blockMap(gm.block.sug)))}</span></div>
+        <div class="vs-dmgrow vs-blockdmg"><span class="vs-in">${dmgSpan('incoming', A.attackSum(atk, as.filter(a => !pwOf(a)), g))}</span> <span class="vs-thru">${dmgSpan('through', A.attackSum(atk, as.filter(a => !pwOf(a)), g, blockMap(gm.block.sug)))}</span></div>
         <div class="vs-atkline"><span class="vs-lbl">Attackers</span>${as.map(a => `<span class="vs-perm${a.card.commander ? ' cmdr' : ''}" title="${esc((a.card.type_line || '') + '\n' + (a.card.oracle_text || ''))}">${esc(label(a))}${esc(kws(atk, a))}</span>`).join('')}</div>
         <div class="vs-blocks">${mineB.map(b => { const c0 = pick(b); return `<label class="vs-blockrow"><span><b>${esc(b.card.name)}</b> ${pt(g, b)}${esc(kws(g, b))}</span><select class="vs-blk" data-iid="${b.iid}"><option value="">Does not block</option>${as.filter(a => G.canBlock(atk, a, g, b)).map(a => `<option value="${a.iid}"${a.iid === c0 ? ' selected' : ''}>blocks ${esc(label(a))}</option>`).join('')}</select></label>`; }).join('')}</div>
         <div class="hint vs-blkwarn"></div>
