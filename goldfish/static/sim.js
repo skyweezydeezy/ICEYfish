@@ -1673,7 +1673,7 @@
         if (/^whenever you cast your second spell each turn, copy it\. if you've completed a dungeon, copy that spell twice instead\. you may choose new targets for the copies\.?$/i.test(line)) { a.statics.copySecond = true; a.statics.copySecondDun = true; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // GAPS8: Tomb of Horrors Adventurer (instants and sorceries; a permanent spell is not copied as a token yet)
         if (/^whenever you cast your second spell each turn, copy it, except the copy isn't legendary\. you may choose new targets for the copy\.?$/i.test(line)) { a.statics.copySecond = true; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Storm of Saruman (instants and sorceries; a permanent spell is not copied)
         if (/^(?:lieutenant — as long as you control your commander, )?other creatures you control have melee\.?$/i.test(raw)) { TR(['attackAny'], [{ type: 'subjectPump', p: 1, t: 1 }], Object.assign({ notSelf: true }, /^lieutenant/i.test(raw) ? { cond: { kind: 'commander' } } : {})); continue; }          // Skyhunter Strike Force, Adriana (melee: one opponent attacked)
-        { const gt = line.match(/^once during each of your turns, you may cast (?:an? (\w+) creature spell|an instant or sorcery spell) from your graveyard\.?(?: if a spell cast this way would be put into your graveyard, exile it instead\.?)?$/i); if (gt) { a.gyTypeCast = gt[1] ? gt[1].toLowerCase() : 'instsorc'; if (/exile it instead/i.test(line)) a.gyTypeExile = true; rec.status = 'ok'; continue; } }          // Gisa and Geralf, Rivaz of the Claw, Kess, Dissident Mage (Kess: the spell is exiled after, exileInstead)
+        { const gt = line.match(/^once during each of your turns, you may cast (?:an? (\w+) creature spell|an instant or sorcery spell|a creature spell) from your graveyard\.?(?: if a spell cast this way would be put into your graveyard, exile it instead\.?)?$/i); if (gt) { a.gyTypeCast = gt[1] ? gt[1].toLowerCase() : /instant/i.test(line) ? 'instsorc' : 'creature'; if (/exile it instead/i.test(line)) a.gyTypeExile = true; rec.status = 'ok'; continue; } }          // Gisa and Geralf, Rivaz of the Claw, Kess, Dissident Mage (Kess: the spell is exiled after, exileInstead)
         if (/^whenever you cast a dragon creature spell from your graveyard, it gains "when ~ dies, exile it\."$/i.test(line)) { rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Rivaz of the Claw (the Dragon is not exiled when it dies)
         if (/^[−-]10: you get an emblem with "you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant\."$/i.test(line)) { a.pwAbilities.push({ cost: -10, x: false, fx: [{ type: 'pwAnyTurnEmblem' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Teferi, Temporal Archmage -10 (NL-ST): the emblem lets every planeswalker you control activate on any player's turn
         if (/^\{3\}\{g\}\{g\}: monstrosity x, where x is the number of counters among creatures you control\.?$/i.test(line)) { a.monstrosity = { cost: parseCost('{3}{G}{G}'), n: 'COUNTERS' }; rec.status = 'ok'; continue; }          // Maester Seymour
@@ -4603,7 +4603,7 @@
         const r = parseEffectsWhole(body);          // T-139: partial when a sentence of the text gave no effect
         const otherCost = /sacrifice|discard|exile|pay|remove|return/i.test(m[1]);
         const cost = parseCost(m[1].replace(/\{T\}|\{Q\}/g, ''));
-        if (r.fx.length && !otherCost && r.fx.some(f => ['damage', 'drain', 'token', 'draw', 'counters', 'eachDraw', 'twoDraw', 'yardCastArtifact', 'mill', 'lookFilter', 'oppDiscard', 'millOpp', 'poison', 'oppHandExile', 'oppExileTop'].includes(f.type) || ((f.type === 'pumpAll' || f.type === 'pumpOne') && (f.keywords || []).includes('lifelink')))) {          // lifelink grants (Vito, Heliod) are worth the mana for the life they bring
+        if (r.fx.length && !otherCost && r.fx.some(f => ['damage', 'drain', 'token', 'draw', 'counters', 'eachDraw', 'twoDraw', 'yardCastArtifact', 'mill', 'lookFilter', 'oppDiscard', 'millOpp', 'poison', 'oppHandExile', 'oppExileTop', 'famGy', 'famDig'].includes(f.type) || ((f.type === 'pumpAll' || f.type === 'pumpOne') && (f.keywords || []).includes('lifelink')))) {          // lifelink grants (Vito, Heliod) are worth the mana for the life they bring
           a.activated.push(Object.assign({ cost, tap: /\{T\}/.test(m[1]), fx: r.fx, text: raw }, only ? { only } : {}, lessPer ? { lessPer } : {}, cm)); rec.status = r.unread ? 'partial' : 'ok';
         } else rec.status = r.neutral ? 'neutral' : 'ignored';
         continue;
@@ -6745,12 +6745,15 @@
     return f;
   }
   function partFAM2(text, fx) {
+    { const df = famDigParse(text); if (df) { fx.push(df); if (df.suspend) fx.push({ type: 'resuspendSelf', n: df.suspend }); return true; } }
     const sents = String(text).replace(/\([^)]*\)/g, '').split(/(?<=[.!?]["”]?)\s+(?=[A-Z~"“•{(])/).map(x => x.trim()).filter(Boolean); let hit = false, last = null, m;
     for (let si = 0; si < sents.length; si++) {
       let s = sents[si]; const nx = sents[si + 1] || '';
       if ((m = s.match(/^you may (?:(exile (a|two|three|\d+) cards? from your graveyard)|(discard (a|two) cards?))\.?$/i)) && /^(?:when|if) you do, /i.test(nx)) { const inner = famGyParse(nx.replace(/^(?:when|if) you do, /i, '')); if (inner) { inner.cost = m[1] ? { exile: FG_N[m[2].toLowerCase()] || +m[2] } : { discard: FG_N[m[4].toLowerCase()] || 1 }; fx.push(inner); last = inner; hit = true; si++; } continue; }
       if (/^return target creature card and all other cards with the same name as that card from your graveyard to your hand\.?$/i.test(s)) { const f2 = famGyParse('return target creature card from your graveyard to your hand'); f2.sameName = true; fx.push(f2); last = f2; hit = true; continue; }
       if ((m = s.match(/^(return|put) ((?:up to one |a |an |target )[^,]+?) and (up to one .+?) (from (?:your|a|an opponent's) graveyard .+)$/i))) { const f1 = famGyParse(m[1] + ' ' + m[2] + ' ' + m[4]), f2 = famGyParse(m[1] + ' ' + m[3] + ' ' + m[4]); if (f1 && f2) { fx.push(f1, f2); last = f2; hit = true; continue; } }
+      if ((m = s.replace(/\.$/, '').match(/^you may cast (?:up to one )?(?:target )?(.+?) cards? with mana value (\d+) or less from your graveyard without paying its mana cost$/i))) { const f2 = { type: 'famCastYard', desc: m[1] + ' with mana value ' + m[2] + ' or less' }; f2.dd = famGyDesc(f2.desc); fx.push(f2); last = f2; hit = true; continue; }          // Goblin Dark-Dwellers
+      if (last && last.type === 'famCastYard' && /^if that spell would be put into your graveyard, exile it instead$/i.test(s.replace(/\.$/, ''))) { last.exileInstead = true; continue; }
       const f = famGyParse(s);
       if (f) { fx.push(f); last = f; hit = true; continue; }
       if (!last) continue; const u = s.replace(/\.$/, '');
@@ -6763,7 +6766,51 @@
     return hit;
   }
   const FG_MOD = /^(?:threshold — return that card from your graveyard to the battlefield instead if there are \w+ or more cards in your graveyard|sacrifice (?:those creatures|it|them) at the beginning of the next end step|each of those creatures is a black zombie in addition to its other colors and types|(?:it|they) gains? haste until end of turn|(?:it|they) enters? with a finality counter on it)$/i;
-  function famGyAbsorbs(fx, t) { const u = String(t).replace(/\.$/, '').trim(); return fx.some(f => f.type === 'famGy' && (FG_MOD.test(u) || (f.cost && /^(?:you may (?:exile \w+ cards? from your graveyard|discard (?:a|two) cards?)|(?:when|if) you do, .*)$/i.test(u)))); }
+  function famGyAbsorbs(fx, t) { const u = String(t).replace(/\.$/, '').trim(); return fx.some(f => f.type === 'famDig') || (fx.some(f => f.type === 'famCastYard') && /^if that spell would be put into your graveyard, exile it instead$/i.test(u)) || fx.some(f => f.type === 'famGy' && (FG_MOD.test(u) || (f.cost && /^(?:you may (?:exile \w+ cards? from your graveyard|discard (?:a|two) cards?)|(?:when|if) you do, .*)$/i.test(u)))); }
+  // FAM-2 (family 11): "reveal / exile cards from the top of your library until ..." and "exile the top X cards ... you may cast ... with mana value X or less from among them without paying".
+  function famDigParse(s) {
+    let t = String(s).replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().replace(/\.$/, ''), m, sus = null;
+    if ((m = t.match(/^(.*?)\.? exile ~ with (\w+) time counters? on it$/i)) && FG_N[m[2].toLowerCase()]) { sus = FG_N[m[2].toLowerCase()]; t = m[1].trim(); }          // Venture Forth: the suspend half is read by resuspendSelf
+    const TAKE = "(you may put that card onto the battlefield|put that card onto the battlefield|put that card into your hand|you may cast (?:that card|it) without paying its mana cost|put all cards revealed this way into your hand)";
+    const tail = (x, f) => { x = String(x || '').replace(/^[.,]\s*(?:then )?/i, ''); const q = x.match(new RegExp('^' + TAKE + '(.*)$', 'i')); if (!q) return false; const tk = q[1].toLowerCase(); f.take = /cast/.test(tk) ? 'cast' : /battlefield/.test(tk) ? 'bf' : /all cards revealed/.test(tk) ? 'handAll' : 'hand'; f.may = /^you may/.test(tk); f.rest = 'none';
+      const r = q[2].replace(/^[.,]?\s*(?:and |then )?/i, '').trim(); if (!r) return true; let rm;
+      if ((rm = r.match(/^put (?:the rest|all other cards revealed this way|(?:the )?exiled cards|all (?:other )?(?:revealed|exiled) cards[^,.]*?|all cards (?:revealed|exiled) this way[^,.]*?) (on the bottom of your library in a random order|into your graveyard|into your hand)$/i)) || (rm = r.match(/^(?:the rest )?(on the bottom of your library in a random order|into your graveyard)$/i))) { f.rest = /bottom/.test(rm[1]) ? 'bottom' : /graveyard/.test(rm[1]) ? 'gy' : 'hand'; return true; }
+      return false; };
+    if ((m = t.match(/^(?:you may )?(reveal|exile) cards from the top of your library until you (?:reveal|exile) an? (.+?) card(?: with mana value (\d+) or less)?((?:[.,] .*)?)$/i))) {
+      const f = { type: 'famDig', how: m[1].toLowerCase(), desc: (m[2] + (m[3] ? ' with mana value ' + m[3] + ' or less' : '')).trim() }; if (!tail(m[4], f)) return null; f.dd = famGyDesc(f.desc); if (sus) f.suspend = sus; return f; }
+    if ((m = t.match(/^exile the top (x|\w+) cards of your library\. you may cast (?:an?|any number of )?\s*(.+?) spells? with mana value (x|\d+) or less from among them without paying (?:its|their) mana costs?(?:\. then put (all cards exiled this way that weren't cast (on the bottom of your library in a random order|into your graveyard)|the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a random order))?$/i))) {
+      const f = { type: 'famDig', how: 'exileTop', n: FG_N[m[1].toLowerCase()] || +m[1], take: 'cast', many: /any number of/i.test(t.slice(30, 160)) || / spells with /.test(t) && !/ an? /.test(t.slice(t.indexOf('you may cast'), t.indexOf('you may cast') + 20)), may: true, rest: /bottom/i.test(m[5] || m[4] || '') ? 'bottom' : /graveyard/i.test(m[5] || m[4] || '') ? 'gy' : 'none', desc: m[2] + ' with mana value ' + m[3] + ' or less' }; if (/instant and sorcery cards that weren't cast this way into your hand/i.test(m[4] || '')) f.restHand = true; f.dd = famGyDesc(f.desc); return f; }
+    return null;
+  }
+  function famFreeCast(g, c, zoneArr, ev, source) {          // cast a card from a zone without paying its mana cost: it goes to the hand for the cast, and back to where it was when it could not be cast
+    if (g.dry) return false; zoneArr.splice(zoneArr.indexOf(c), 1); g.hand.push(c); c.freeCast = true; let ce = null; try { ce = castCard(g, c, true); } finally { c.freeCast = false; }
+    if (g.hand.includes(c)) { g.hand.splice(g.hand.indexOf(c), 1); zoneArr.push(c); return false; } if (ce) ev.push(...ce); return true;
+  }
+  function famDigRun(g, f, source, ev) {
+    const X = Math.max(0, g.xValue || 0), nm = source && source.card ? source.card.name + ': ' : '', rev = []; let hit = null;
+    if (f.how === 'exileTop') { const k = f.n === 'X' ? X : f.n; for (let i = 0; i < k && g.library.length; i++) rev.push(g.library.shift()); g.exile.push(...rev); }
+    else { while (g.library.length) { const c = g.library.shift(); rev.push(c); if (f.dd.test(g, c.card, X)) { hit = c; break; } } if (f.how === 'exile') g.exile.push(...rev); }
+    if (!rev.length) return; ev.push({ type: 'note', text: `${nm}${f.how === 'reveal' ? 'reveals' : 'exiles'} ${rev.length} card${rev.length === 1 ? '' : 's'}: ${rev.map(i => i.card.name).join(', ')}`, source });
+    const zone = f.how === 'reveal' ? null : g.exile, took = new Set();
+    const leave = i => { if (zone) { if (zone.includes(i)) zone.splice(zone.indexOf(i), 1); } };
+    if (f.take === 'handAll') { for (const i of rev) { g.hand.push(i); took.add(i); } }
+    else if (f.how === 'exileTop') {          // cast any / one of the spells with mana value X or less from among them
+      let pool = rev.filter(i => f.dd.test(g, i.card, X) && !i.card.a.isLand), cast = 0;
+      while (pool.length && (f.many || cast < 1)) { const c = pool.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
+        if (g.ask && !g.dry) { const pick = decide(g, { kind: 'target', what: 'graveyard', options: pool, def: c, optional: true, dest: 'cast', source }); if (!pick) break; pool = pool.filter(i => i !== pick); if (famFreeCast(g, pick, g.exile, ev, source)) { took.add(pick); cast++; } }
+        else { pool = pool.filter(i => i !== c); if (famFreeCast(g, c, g.exile, ev, source)) { took.add(c); cast++; } } }
+    } else if (hit) {
+      if (f.take === 'hand') { leave(hit); g.hand.push(hit); took.add(hit); ev.push({ type: 'note', text: `${nm}${hit.card.name} goes to your hand`, source }); }
+      else if (f.take === 'bf') { if (!(f.may && g.ask && !g.dry && !askUse(g, `put ${hit.card.name} onto the battlefield`, source ? source.card.name : 'Reveal', source, null))) { leave(hit); const np = enterWithTriggers(g, hit, {}, ev); took.add(hit); ev.push({ type: 'rampLand', inst: hit, perm: np, source }); ev.push({ type: 'note', text: `${nm}${hit.card.name} enters the battlefield`, source }); } }
+      else if (f.take === 'cast') { if (!hit.card.a.isLand && !(g.ask && !g.dry && !askUse(g, `cast ${hit.card.name} without paying its mana cost`, source ? source.card.name : 'Cast', source, null))) { const arr = zone || (g.library.unshift(hit), g.library); if (famFreeCast(g, hit, arr, ev, source)) took.add(hit); else if (!zone) g.library.shift(); } }
+    }
+    let rest = rev.filter(i => !took.has(i)); if (f.restHand) { for (const i of rest.filter(i => i.card.a.isInstantSorcery)) { leave(i); g.hand.push(i); took.add(i); } rest = rest.filter(i => !took.has(i)); }          // Muse Vortex: the instants and sorceries not cast go to the hand
+    if (!rest.length) { touch(g); return; }
+    if (f.rest === 'gy' || (f.rest === 'none' && f.how === 'reveal' && false)) { for (const i of rest) { leave(i); g.graveyard.push(i); } }
+    else if (f.rest === 'hand') { for (const i of rest) { leave(i); g.hand.push(i); } }
+    else { const r = rest.slice(); for (const i of r) leave(i); while (r.length) g.library.push(r.splice(Math.floor(g.rnd() * r.length), 1)[0]); }          // on the bottom in a random order
+    touch(g);
+  }
   function famGyRun(g, f, source, ev) {
     const X = Math.max(0, g.xValue || 0), pools = f.from === 'own' ? [g] : f.from === 'opp' ? otherPlayers(g) : [g].concat(otherPlayers(g));
     if (f.cost) {          // "you may exile two cards from your graveyard / discard a card. When you do, return ..." (Young Necromancer, Toph): paid first, nothing happens when it cannot be paid
@@ -9843,6 +9890,10 @@
         }
         case 'gyReturn': { const all = g.ask && !g.dry && !f.random ? [] : null; let t = gyTarget(g, f, all); if (!t && !f.random && !(f.filter && f.filter.includes('|'))) { const xs = all || []; if (!all) gyTarget(g, f, xs); if (xs.length) { const ctx = tutorContext(g); t = xs.reduce((b, i) => tutorScore(g, i, ctx) > tutorScore(g, b, ctx) ? i : b); } }          /* LAND-1: a legal target is returned even when the autopilot rates it low (Buried Ruin) */ if (all) t = gyAsk(g, t, f.filter === 'instsorc' ? all.filter(i => i.card.a.isInstantSorcery) : all, 'hand', source); if (t) { g._gyRetMv = t.card.a.mv || 0; g.graveyard.splice(g.graveyard.indexOf(t), 1); if (f.bfIfLife && (g.lifeGainedThisTurn || 0) >= f.bfIfLife) enterWithTriggers(g, t, {}, ev); else { g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); if (f.lifeMv) gainLife(g, t.card.a.mv || 0, ev, source); if (f.lifePow) gainLife(g, Math.max(0, t.card.a.power || 0), ev, source); if (f.drainPowArt && g.battlefield.filter(q => q.card.a.isArtifact && !q.phased).length >= f.drainPowArt) { const pw = Math.max(0, Number(t.card.a.power) || 0); if (pw) damageOpp(g, pw, ev, source); } } } break; }          // Aerith: with 7 or more life gained, onto the battlefield instead
         case 'famGy': famGyRun(g, f, source, ev); break;          // FAM-2
+        case 'famDig': famDigRun(g, f, source, ev); break;          // FAM-2
+        case 'famCastYard': { if (g.dry) break; const X = Math.max(0, g.xValue || 0), cs = g.graveyard.filter(i => !i.card.commander && !i.card.a.isLand && f.dd.test(g, i.card, X) && (i.card.a.spellFx.length || i.card.a.isPermanent) && !i.card.a.counter);          // FAM-2: cast a card from your graveyard for free (Goblin Dark-Dwellers)
+          let c = cs.slice().sort((x, y) => fxValue(g, y.card.a.spellFx) - fxValue(g, x.card.a.spellFx))[0]; if (c && g.ask) c = gyAsk(g, c, cs, 'cast', source); if (!c) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no card in your graveyard to cast for free`, source }); break; }
+          c.exileInstead = !!f.exileInstead; const ok = famFreeCast(g, c, g.graveyard, ev, source); if (ok) ev.push({ type: 'note', text: `${c.card.name} is cast from your graveyard without paying its mana cost${f.exileInstead ? '; if it would go to the graveyard it is exiled instead' : ''}`, source }); else c.exileInstead = false; break; }
         case 'gyReturnAll': {
           const back = g.graveyard.filter(i => !i.card.commander && (f.filter !== 'creature' || i.card.a.isCreature) && i.card.a.power <= f.maxPower);
           back.forEach(i => { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.hand.push(i); });
