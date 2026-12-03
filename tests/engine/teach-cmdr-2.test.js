@@ -345,7 +345,7 @@ T('Evelyn: once each turn one exiled card may be played, with mana of any color'
   G.castPhase(g);
   const granted = g.hand.filter(i => i.temp != null && i.anyMana), cast = g.graveyard.concat(g.exile).filter(i => i.card.name === 'Test Bolt' || i.card.name === 'Forest');
   check('one Bolt was played from exile, the other stays (once each turn)', g.exile.filter(i => i.card.name === 'Test Bolt').length === 1 && g.exile.length === 3, g.exile.map(i => i.card.name).join(','));
-  check('Evelyn\'s permission was used once (g.tc2EvelynTurn)', g.tc2EvelynTurn === g.turn);
+  check('Evelyn\'s permission was used once (g.permitUsed, R7-04: a.permits)', Object.keys(g.permitUsed || {}).length === 1);
 });
 
 T('Haldan: a noncreature card exiled with a fetch counter may be played with mana of any color; a creature may not', () => {
@@ -374,7 +374,7 @@ T('review fixes: Jaws pings for an artifact destroyed by a sweep', () => {
 
 T('Grolnok: when Grolnok leaves, a card granted from exile can no longer be cast or played', () => {
   const h = bare(3); const gr2 = putOn(h, 'Grolnok, the Omnivore'); lands(h, 2); const b2 = inst(h, 'Grizzly Bears'); b2.exCtr = 'croak'; h.exile.push(b2);
-  G.landStep(h); const granted = h.hand.includes(b2);
+  G.landStep(h); const granted = !G.castBlocked(h, b2) && !!G.permitMatch(h, b2, 'spell', 'exile');          // R7-04: the permission is a.permits (permitMatch), not a grant to the hand
   G.leavePerm(h, gr2, [], 'graveyard'); G.flushLeaves(h, []);
   G.castOne(h);
   check('it was granted while Grolnok was there', granted);
