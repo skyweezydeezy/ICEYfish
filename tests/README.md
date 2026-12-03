@@ -90,6 +90,7 @@ games to make sure nothing throws. Add a new `tests/engine/<feature>.test.js` fo
 | policy | Policies and trial-and-error learning: holding fetch lands, comparePolicies, the Policy lab engine |
 | policy-b | Part b of policy: comparePolicies (four rows, deterministic, identical policies never differ, mirror mode, "best" only if significant) |
 | policy-c | Part c of policy: 150 full games each with fetchHold = untilNeeded and untilEnd raise no errors |
+| policy-e | Part e of policy: comparePolicies with two identical policies never differ, and mirror mode against another deck works |
 | policy-d | Part d of policy: 150 full games with fetchHold = whenShuffleHelps and 100 mirror matches with held fetch lands raise no errors |
 | fetchlands | Fetch lands: cracking, life, graveyard, choosing the land, types, shuffle, landfall twice |
 | loyalty-program | The Atraxa planeswalker deck: multiple activations, proliferate, look-and-take, Oko, Nissa, Wrenn, Spark Double, Kaya, Teferi, Vraska, all 16 deck pairings |
