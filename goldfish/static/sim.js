@@ -7238,7 +7238,7 @@
     if (hb) (g.flickerform = g.flickerform || []).push({ host: hb.inst, home: hb.home, auras: abs.map(b => b.inst) });
     ev.push({ type: 'note', text: `${nm} and its Auras are exiled: they return at the beginning of the next end step${hb ? '' : ' (a token: it ceases to exist and the Auras stay exiled)'}`, source: p }); return true;
   }
-  function blinkBack(bo, ev, o) { const z = bo.home.exile, at = z.indexOf(bo.inst); if (at >= 0) z.splice(at, 1); return enterWithTriggers(bo.ctl || bo.home, bo.inst, o || {}, ev); }
+  function blinkBack(bo, ev, o) { const z = bo.home.exile, at = z.indexOf(bo.inst); if (at >= 0) z.splice(at, 1); return enterWithTriggers(bo.ctl || bo.home, bo.inst, Object.assign({ x0: true }, o || {}), ev); }
   function removePerm(g, p) {
     const i = g.battlefield.indexOf(p);
     if (i >= 0) {
@@ -8986,7 +8986,7 @@
     if (inst.card.a.valgavothExile && !g.dry) for (const x of otherPlayers(g)) if (!x._vgKeep) Object.defineProperty(x, '_vgKeep', { value: new Set(x.graveyard), writable: true, configurable: true, enumerable: false });          // R6-03: Valgavoth: the graveyard as it is now stays
     if (inst.card.a.voidwalker && !g.dry) for (const x of otherPlayers(g)) if (!voidOn(x)) voidMark(x);          // Dauthi Voidwalker: the graveyard as it is now stays
     if (OLOG && !inst.card.isToken) olUnread(g, inst.card, ev);
-    if (!inst.card.isToken && !o.token && inst.card.a.cost && inst.card.a.cost.x && inst.card.a.isCreature && (g.xValue == null || g.xValue > 0) && !(g.lastCast && g.lastCast.iid === inst.iid && g.xValue != null)) {          // R8-07: a creature with X in its cost that was not cast (reanimated, blinked, put in by another spell) enters with X = 0 (Walking Ballista was X = 1)
+    if (!inst.card.isToken && !o.token && inst.card.a.cost && inst.card.a.cost.x && inst.card.a.isCreature && inst.card.a.triggers.some(t => t.kinds.includes('etb') && t.fx.some(f => f.type === 'counters' && f.n === 'X' && f.scope === 'self')) && o.x0 && g.xValue !== 0) {          // R8-07: a creature with X in its cost that was not cast (reanimated, blinked, put in by another spell) enters with X = 0 (Walking Ballista was X = 1)
       const xv = g.xValue; g.xValue = 0; try { return enterWithTriggers(g, inst, o, ev); } finally { g.xValue = xv; }
     }
     if (g.xValue > 0 && !inst.card.isToken && inst.card.a.cost && inst.card.a.cost.x && g.lastCast && g.lastCast.iid !== inst.iid && !g.lastCast.card.a.isPermanent) {          // X is the cast spell's: a card that spell puts onto the battlefield (Finale of Devastation finding The Goose Mother) enters with X = 0
@@ -14646,7 +14646,7 @@
             b.y.splice(b.y.indexOf(b.i), 1);
             if (f.lose) { g.life -= b.i.card.a.mv; checkDeath(g, ev); }
             const gainMv = f.gain ? b.i.card.a.mv || 0 : 0;          // T-145: Sister Hospitaller, "You gain life equal to its mana value"
-            const np = enterWithTriggers(g, b.i, { tapped: !!f.tapped }, ev);
+            const np = enterWithTriggers(g, b.i, { tapped: !!f.tapped, x0: true }, ev);
             if (gainMv) gainLife(g, gainMv, ev, source);
             if (f.gainTough && g.battlefield.includes(np)) gainLife(g, Math.max(0, toughnessOf(g, np)), ev, source);          // R7-08: Cleric Class level 3, "you gain life equal to that creature's toughness"
             if (f.zombie) np.zombie = true;
@@ -14671,7 +14671,7 @@
               const yard = o.graveyard.filter(i => i.card.a.isCreature && !i.card.commander);
               let pick = bestReanimation(o, { from: 'own' }, null); pick = pick ? pick.i : yard.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
               if (!pick) { if (g.match) ev.push({ type: 'exhume', phase: 'none', text: 'The opponent has no creature card in their graveyard' }); continue; }
-              o.graveyard.splice(o.graveyard.indexOf(pick), 1); enterWithTriggers(o, pick, {}, ev);
+              o.graveyard.splice(o.graveyard.indexOf(pick), 1); enterWithTriggers(o, pick, { x0: true }, ev);
               ev.push({ type: 'exhume', phase: 'pick', inst: pick, source, text: `The opponent puts ${pick.card.name} from their graveyard onto the battlefield` });
             }
           }
@@ -14681,7 +14681,7 @@
         case 'stampede': { const X = countWhat(g, 'greatest power among creatures you control', null); g.battlefield.forEach(q => { if (isCreaturePerm(q)) { q.eotP = (q.eotP || 0) + X; q.eotT = (q.eotT || 0) + X; grantKw(g, q, ['trample']); } }); ev.push({ type: 'note', text: `Creatures get +${X}/+${X} and trample`, source }); break; }
         case 'massReanimate': {                                                                                // Rise of the Dark Realms: every creature card from every graveyard
           const pool = g.graveyard.filter(i => i.card.a.isCreature && !i.card.commander).map(i => ({ i, y: g.graveyard })).concat(otherPlayers(g).flatMap(o => o.graveyard.filter(i => i.card.a.isCreature && !i.card.commander).map(i => ({ i, y: o.graveyard, o }))));          // MODES-B: every opponent's graveyard in a Pod, not only the nearest one's
-          for (const c of pool.slice(0, 30)) { if (g.battlefield.length >= 250) break; c.y.splice(c.y.indexOf(c.i), 1); const np = enterWithTriggers(g, c.i, {}, ev); if (c.y !== g.graveyard) { np.owner = c.o || g.opp; np.stolen = true; } }
+          for (const c of pool.slice(0, 30)) { if (g.battlefield.length >= 250) break; c.y.splice(c.y.indexOf(c.i), 1); const np = enterWithTriggers(g, c.i, { x0: true }, ev); if (c.y !== g.graveyard) { np.owner = c.o || g.opp; np.stolen = true; } }
           ev.push({ type: 'note', text: `${pool.length} creature cards return to the battlefield under your control`, source }); break;
         }
         case 'twoDraw': {          // two target DIFFERENT players each draw a card: a duel is both players; in a pod a person picks two (me first), the autopilot takes me and the opponent it faces

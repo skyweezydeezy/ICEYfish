@@ -28,7 +28,7 @@ function phase(g, fn, seated, answer) {
 // put a card onto the battlefield without casting it (reanimate / blink / put in by an effect), with a person answering every question by default
 function enter(g, n, seated) {
   const i = X.inst(g, n), qs = []; if (seated) g.ask = (gg, d) => { qs.push({ d, q: D.question(gg, d) }); return undefined; };
-  const ev = []; let p; try { p = G.enterWithTriggers(g, i, {}, ev); G.sba(g, ev); } finally { g.ask = null; } G.flushLeaves(g, ev); return { p, ev, qs, i };
+  const ev = []; let p; try { p = G.enterWithTriggers(g, i, { x0: n === 'Walking Ballista' || n === 'Endless One' }, ev); G.sba(g, ev); } finally { g.ask = null; } G.flushLeaves(g, ev); return { p, ev, qs, i };
 }
 const MODES = ['practice', 'goldfish', 'auto0', 'auto1', 'seat', 'pod'];
 function each(name, fn) {
@@ -64,12 +64,20 @@ each("Tromell, Seymour's Butler", ({ g, seated, lab }) => {
 for (const card of ['Walking Ballista', 'Endless One']) each(card, ({ g, seated, lab }) => {
   const i = X.inst(g, card); g.hand.push(i); i.extraX = 2; G.castCard(g, i); G.sba(g, []); const c = perm(g, card);
   check(lab + ': cast with X = 3: enters with three +1/+1 counters', ctr(c) === 3, ctr(c));
-  const gi = X.inst(g, card); g.graveyard.push(gi); g.graveyard.splice(g.graveyard.indexOf(gi), 1);
-  const ev = []; const np = G.enterWithTriggers(g, gi, {}, ev); G.sba(g, ev); G.flushLeaves(g, ev);
+  const gi = X.inst(g, card); g.graveyard.push(gi); g.graveyard.splice(g.graveyard.indexOf(gi), 1); // the reanimate effect passes x0
+  const ev = []; const np = G.enterWithTriggers(g, gi, { x0: true }, ev); G.sba(g, ev); G.flushLeaves(g, ev);
   check(lab + ': put onto the battlefield from the graveyard (reanimated): X = 0, no counter, it dies', ctr(np) === 0 && !g.battlefield.includes(np) && g.graveyard.includes(gi), ctr(np) + ' ' + X.names(g).replace(/Forest,|Island,|Mountain,|Plains,|Swamp,/g, ''));
-  const bi = X.inst(g, card); const bev = []; const bp = G.enterWithTriggers(g, bi, {}, bev); G.sba(g, bev); G.flushLeaves(g, bev);
+  const bi = X.inst(g, card); const bev = []; const bp = G.enterWithTriggers(g, bi, { x0: true }, bev); G.sba(g, bev); G.flushLeaves(g, bev);
   check(lab + ': blinked back / put in by another effect: X = 0 and it dies too', ctr(bp) === 0 && !g.battlefield.includes(bp), ctr(bp));
   check(lab + ': the cast one still has its counters', g.battlefield.includes(c) && ctr(c) === 3);
+});
+
+for (const card of ['Walking Ballista', 'Endless One']) each(card + ' (reanimate effect)', ({ g, seated, lab }) => {
+  const gi = X.inst(g, card); g.graveyard.push(gi); const ev = [];
+  const qs = []; if (seated) g.ask = (gg, d) => { qs.push({ d, q: D.question(gg, d) }); return undefined; };
+  try { G.applyEffects(g, [{ type: 'reanimate', from: 'any' }], null, ev, null); G.sba(g, ev); } finally { g.ask = null; } G.flushLeaves(g, ev);
+  check(lab + ': "put target creature card from a graveyard onto the battlefield" (the real effect): X = 0, it dies and is back in the graveyard', !perm(g, card) && X.inGy(g, card), X.names(g).replace(/Forest,|Island,|Mountain,|Plains,|Swamp,/g, '') + ' | ' + nm(ev).slice(-100));
+  check(lab + ': every question has legal options', legal(qs));
 });
 
 // ---- Arcbound Ravager: modular, the counters go to an artifact creature of any player (a person chooses; the autopilot its own best)
