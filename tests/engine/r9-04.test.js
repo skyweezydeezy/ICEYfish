@@ -281,7 +281,7 @@ const remoteDone = (async () => {
     ["Baral's Expertise", g => { hand(g, "Baral's Expertise"); hand(g, 'Wall of Omens'); hand(g, 'Serra Angel'); }, g => { castHand(g, "Baral's Expertise"); }, null, g => bf(g, 'Wall of Omens') && g.hand.some(i => i.card.name === 'Serra Angel')],
     ["Rishkar's Expertise", g => { put(g, 'Memnite'); hand(g, "Rishkar's Expertise"); hand(g, 'Serra Angel'); hand(g, 'Shivan Dragon'); }, g => { castHand(g, "Rishkar's Expertise"); }, null, g => bf(g, 'Serra Angel')],
     [GH, g => { g.graveyard.push(inst(g, 'Lightning Bolt'), inst(g, 'Opt')); hand(g, GH); }, g => { castHand(g, GH); }, null, g => bf(g, GH) && g.exile.length === 1],
-    [MM, g => { g.graveyard.push(inst(g, 'Lightning Bolt'), inst(g, 'Shock')); hand(g, MM); only(g, 4); }, g => { castHand(g, MM); }, null, g => g.exile.length === 2 && g.exile.some(i => i.card.name === MM)]          // R12-02: Mizzix's Mastery now exiles itself too ("Exile ~."),
+    [MM, g => { g.graveyard.push(inst(g, 'Lightning Bolt'), inst(g, 'Shock')); hand(g, MM); only(g, 4); }, g => { castHand(g, MM); }, null, g => g.exile.length === 2 && g.exile.some(i => i.card.name === MM)],          // R12-02: Mizzix's Mastery now exiles itself too ("Exile ~.")
     [IC, g => { g.graveyard.push(inst(g, 'Murder'), inst(g, 'Opt')); hand(g, 'Think Twice'); hand(g, 'Shock'); hand(g, IC); }, g => { castHand(g, IC); }, null, g => inEx(g, IC) && g.exile.length === 3],
     [SC, g => { hand(g, 'Lightning Bolt'); hand(g, SC); }, g => { castHand(g, SC); const p = g.battlefield.find(q => q.card.name === SC); p.tapped = false; p.sick = false; const e = entry(g, p, /copy the exiled card/i); G.useAbility(g, p, e.i); }, null, g => g.battlefield.some(q => q.card.name === SC && q.tapped)],
   ];
