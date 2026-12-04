@@ -319,6 +319,11 @@ async function remote(build, run, pids) {
     ['Rally the Galadhrim', (a, gs) => { X.putOn(gs[a], 'Llanowar Elves'); X.putOn(gs[a], 'Llanowar Elves'); X.angel(gs[a]); return g2 => { cast(g2[a], 'Rally the Galadhrim', true); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 2],
     ['Anikthea, Hand of Erebos', (a, gs) => { gs[a].graveyard.push(X.inst(gs[a], 'Rhystic Study')); return g2 => { cast(g2[a], 'Anikthea, Hand of Erebos', true); }; }, (gs, a) => tok(gs[a], 'Rhystic Study').length === 1],
     ['Mimic Vat', (a, gs) => { const v = X.putOn(gs[a], 'Mimic Vat'); const s = X.putOn(gs[a], 'Serra Angel'); const ev = []; G.sacPerm(gs[a], s, ev); G.flushLeaves(gs[a], ev); return g2 => { use(g2[a], perm(g2[a], 'Mimic Vat'), /^Create a token that's a copy/, true); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 1],
+    ['Electroduplicate', (a, gs) => { X.angel(gs[a]); return g2 => { cast(g2[a], 'Electroduplicate', true); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 1],
+    ['Devastating Onslaught', (a, gs) => { X.angel(gs[a]); return g2 => { cast(g2[a], 'Devastating Onslaught', true); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 1],
+    ['Twinflame', (a, gs) => { X.angel(gs[a]); return g2 => { cast(g2[a], 'Twinflame', true); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 1],
+    ['For the Common Good', (a, gs) => { mkTok(gs[a], 'Cat', ['Cat']); return g2 => { cast(g2[a], 'For the Common Good', true); }; }, (gs, a) => tok(gs[a], 'Cat').length === 2],
+    ['Rootcast Apprenticeship', (a, gs) => { mkTok(gs[a], 'Cat', ['Cat']); return g2 => { cast(g2[a], 'Rootcast Apprenticeship', true); }; }, (gs, a) => tok(gs[a], 'Cat').length >= 2],
     ['Crystalline Resonance + Oubliette', (a, gs) => { const me = gs[a], f = gs[1 - a]; const r = X.putOn(me, 'Crystalline Resonance'); X.putOn(f, 'Wurmcoil Engine'); me.activeTurn = false; f.activeTurn = true; cycleOne(me, 'Cast Out'); return g2 => { const o = X.putOn(g2[1 - a], 'Oubliette'); G.applyEffects(g2[1 - a], [{ type: 'phaseLink' }], o, [], null); g2[a].activeTurn = true; G.beginTurn(g2[a]); }; }, (gs, a) => gs[a].phased ? true : !gs[a].battlefield.some(q => q.card.name === 'Wurmcoil Engine')],
   ];
   for (const actor of [0, 1]) for (const [n, setup, ok] of SC) {
