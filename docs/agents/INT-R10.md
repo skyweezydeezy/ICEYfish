@@ -52,3 +52,4 @@ Log:
 - Batch 2 sweep (worktree fa25285): bad 0 (3228 turns, 10846 questions); fingerprint e399106b unchanged = R10-01's 0 lines.
 - GitHub on b9ab72b (batch 1: R10-06, R10-05): engine success 02:59Z. R10-05 archived (combined run green).
 - 03:00Z pushed 628c37c (batches 2-3: R10-01, R10-03). R10-05 usage at archive: $1.63, 37,179 out, 7.78M cache read, 189k context.
+- Batch 3 sweep (worktree 2b4cd0b): bad 0 (3228 turns, 10847 questions: +1 = R10-03's reported count). Fingerprint 0eb48164cfa00e61d13f8c51e68da39f; diff vs batch 2 line by line: exactly pod 6 (21/5/12/2 -> 22/5/11/2), match 7 (lifeB 15.225 -> 15.475), match 8 (17/23 -> 18/22), gf zimone = R10-03's reported union (all others 0).
