@@ -225,13 +225,13 @@ async function remote(build, run, answer, pids) {
 }
 (async () => {
   const podB = setup => () => { const gs = pod(); setup(gs); return { gs }; };
-  for (const [n, mk, run, ok, pids] of [
+  for (const [n, mk, run, ok, pids, want, need] of [
     ['Sandstone Oracle (Pod, seat 0 seated chooses the opponent)', podB(gs => { lands(gs[0], 7, 'Island'); gs[0].hand = []; fill(gs[1], 2); fill(gs[2], 3); fill(gs[3], 6); }), gs => X.cast(gs[0], SO, true), gs => gs[0].hand.length >= 2, [0, 1]],
     ['Knollspine Dragon (Pod, seat 0 seated chooses the opponent and may)', podB(gs => { lands(gs[0], 12, 'Mountain'); gs[0].hand = []; shock(gs[0], 2); fill(gs[0], 1, 'Cancel'); }), gs => X.cast(gs[0], KD, true), gs => on(gs[0], KD), [0, 1]],
     ["Jeska's Will (Pod, seat 0 seated chooses the opponent)", podB(gs => { lands(gs[0], 3, 'Mountain'); cmdr(gs[0]); fill(gs[1], 2); fill(gs[2], 7); fill(gs[3], 4); }), gs => X.cast(gs[0], JW, true), gs => floatR(gs[0]) >= 2, [0, 1]],
     ['Theoretical Duplication (Pod, seat 0 seated)', podB(gs => { lands(gs[0], 3, 'Island'); }), gs => { X.cast(gs[0], TD, true); putOn(gs[3], 'Serra Angel'); }, gs => toks(gs[0], 'Serra Angel') === 1, [0, 1]],
-    ['Split the Spoils (Pod, seat 0 seated splits, seat 3 seated chooses)', podB(gs => { lands(gs[0], 3, 'Forest'); yardSet(gs[0], 'Sol Ring', 'Memnite', 'Serra Angel', 'Wurmcoil Engine'); }), gs => X.cast(gs[0], SS, true), gs => gs[0].hand.length + gs[0].graveyard.length >= 4, [0, 3]],
-    ['Boneyard Parley (Pod, seat 0 seated chooses the pile, seat 3 seated separates)', podB(gs => { lands(gs[0], 7, 'Swamp'); yardSet(gs[3], 'Serra Angel', 'Memnite'); yardSet(gs[2], 'Wurmcoil Engine'); }), gs => X.cast(gs[0], BP, true), gs => gs[0].battlefield.some(p => !p.asLand), [0, 3]],
+    ['Split the Spoils (Pod, seat 0 seated splits, seat 3 seated chooses)', podB(gs => { lands(gs[0], 3, 'Forest'); yardSet(gs[0], 'Sol Ring', 'Memnite', 'Serra Angel', 'Wurmcoil Engine'); }), gs => X.cast(gs[0], SS, true), gs => gs[0].hand.length + gs[0].graveyard.filter(i => i.card.name !== SS).length === 4 && gs[0].hand.length >= 1, [0, 3], 3, [/ 3:mode/, "seat 3's device is asked to choose the pile"]],
+    ['Boneyard Parley (Pod, seat 0 seated chooses the pile, seat 3 seated separates)', podB(gs => { lands(gs[0], 7, 'Swamp'); yardSet(gs[3], 'Serra Angel', 'Memnite'); yardSet(gs[2], 'Wurmcoil Engine'); }), gs => X.cast(gs[0], BP, true), gs => gs[0].battlefield.filter(p => !p.asLand).length + gs[0].graveyard.length + gs[2].graveyard.length + gs[3].graveyard.length >= 3 && gs[0].battlefield.some(p => !p.asLand), [0, 3], 3, [/ 3:sacrifice/, "seat 3's device is asked to separate the piles"]],
     ['Tempt with Mayhem (Pod, seat 3 seated may copy)', podB(gs => { lands(gs[0], 6, 'Island'); gs.forEach(x => { x.hand = []; }); }), gs => respond(gs[0], "Night's Whisper"), gs => gs[0].hand.length >= 2, [0, 3]],
     ['Barroom Brawl (Pod, seat 1 (to the left) seated may copy)', podB(gs => { lands(gs[0], 2, 'Forest'); putOn(gs[0], 'Wurmcoil Engine'); putOn(gs[1], 'Serra Angel'); putOn(gs[3], 'Serra Angel'); }), gs => X.cast(gs[0], BB, true), gs => gone(gs[1], 'Serra Angel') && on(gs[3], 'Serra Angel'), [0, 1]],
     ['Kefka (Pod, seat 2 seated discards)', podB(gs => { lands(gs[0], 5, 'Mountain'); gs[0].hand = [inst(gs[0], 'Memnite')]; gs.slice(1).forEach(x => { x.hand = [inst(x, 'Island'), inst(x, 'Shock')]; }); }), gs => X.cast(gs[0], KF, true), gs => gs.slice(1).every(x => x.hand.length === 1), [0, 2]],
@@ -240,7 +240,8 @@ async function remote(build, run, answer, pids) {
     ['The Wandering Emperor (Pod, defender seat 1 seated, bystander seat 2 auto)', podB(gs => { lands(gs[2], 4, 'Plains'); hand(gs[2], EMP); putOn(gs[0], 'Wurmcoil Engine'); }), gs => podAttack(gs, 1), gs => on(gs[2], EMP) && gs[0].exile.some(i => i.card.name === 'Wurmcoil Engine'), [0, 1]],
   ]) {
     try {
-      const r = await remote(mk, run, q => q.options ? q.options.map((_, k) => k).slice(0, 1) : 'auto', pids);
+      const r = await remote(mk, run, q => { if (q.kind === 'player' && want != null) { const k = q.options.findIndex(o => o.owner === want); if (k >= 0) return k; } if (q.multi && q.what === 'pile' && /exile up to five/i.test(q.title || '')) return q.options.map((_, k) => k).slice(0, 5); return q.options ? q.options.map((_, k) => k).slice(0, 1) : 'auto'; }, pids);
+      if (need) check(n + ' Remote: ' + need[1], need[0].test(r.log.join(' ')), r.log.join(' '));
       check(n + ' Remote: both devices end identical, no desync or hang', r.same && !r.desync && !r.hang, r.log.join(' ') + (r.desync || '') + (r.hang ? ' HANG' : ''));
       check(n + ' Remote: the result holds on both devices', ok(r.devs[0].gs) && ok(r.devs[1].gs), r.devs[0].gs.map(X.names).join(' // '));
     } catch (e) { check(n + ' remote (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
