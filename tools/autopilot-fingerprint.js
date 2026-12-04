@@ -4,6 +4,10 @@
 //   node tools/autopilot-fingerprint.js <absolute repo root> <output file>     prints the deck names and the hash
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = process.argv[2];
+if (!root || root.startsWith('-') || !path.isAbsolute(root) || !process.argv[3] || process.argv[3].startsWith('-')) {          // R14-01: a relative root, a leading flag or a missing output made junk files
+  console.error('usage: node tools/autopilot-fingerprint.js <ABSOLUTE repo root> <output file> [--olog]\n  got root=' + JSON.stringify(root) + ' out=' + JSON.stringify(process.argv[3]) + ': the root must be an absolute path (and come first, before any flag), then the output file');
+  process.exit(2);
+}
 const G = require(path.join(root, 'goldfish/static/sim.js'));
 if (process.argv.includes('--olog') && G.setOracleLog) G.setOracleLog(true);          // the Oracle log on: the hash must not change (oracle events are not in turnSummary)
 const fx = path.join(root, 'tests/fixtures');
