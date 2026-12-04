@@ -52,3 +52,100 @@ Log:
 - 07:53Z merged R13-09 49c3108e (243622b), clean. Hand-check: its hunks (base lines 4437, 5012, 10508, 12641, 12658, 18325, 24448) touch no line another round-13 branch edited; pumpOne / pumpAll / gainLife / shieldPlayer0 / altWays edited by R13-09 only this round.
 - Final batch (+R13-09), worktree 243622b: 62 files pass (r13-02..09 except 06, every engine test naming pumpAll / pumpOne / the R13-09 cards / Heroic Intervention / Teferi's Protection / Giant Growth / Overrun / regenerate / shieldPlayer / sacAlt, r11-03, r12-03, r9-06, r12-05, fastest-duel 10/10). matrix-check r13-09: 9 cards 0 gaps; read by hand: Remote '0:target' (two legal creatures), '0:player' (four), '0:sacrifice', '0:protect', '0:search' (transmute); Eyeblight Massacre, Everybody Lives!, Wrap in Vigor n/a (ask nothing, same Pod state on both devices). Sweep bad 0, 3213 turns, 10734 questions, every kind = batch 4. Fingerprint e16a03e4 = batch 4 (R13-09 re-run at 49c3108: 8c5d013b, 0 lines) = union of all branches (lines 1 R13-02; 8, 9, 18 R13-04).
 - 07:58Z GitHub on 4802cbcd (batch 4: R13-04, R13-07, R13-08): engine completed success. Final batch pushed.
+- 07:58Z GitHub on 4802cbcd: engine success; R13-04, R13-07, R13-08 archived. Pushed b8001b8c (final code batch: R13-09).
+- 07:55Z probe (oracle-probe --all-cards, shards 0/4..3/4, 7393 cards both runs = 7386 + Teach 379/381's 7; about 40 s a shard on 4 cores): before = worktree bc523fb (v347 engine + R13-01 probe), after = worktree 243622b (final engine). Open lines 5228 -> 5205, cards with an open line 3882 -> 3861, SILENT 209 -> 186, NOOP 266 -> 266, IGNORED 586 -> 585, PARTIAL 336 -> 336, EXECUTED 2482 -> 2502, EXECUTED(scene) 762 -> 765. probe-slices --tested: 4132 cards named by a test file (their 2851 open lines left out as probe items); untested SILENT / NOOP / PARTIAL 393 -> 369 lines (353 cards). docs/coverage/PROBE-R13-FINAL-SLICES.md.
+- 08:00Z triage-r13.js re-run on the final branch (--from the new slices): real gap 319 -> 293 lines (285 cards), emit gap 55 -> 57, probe-limit 19 -> 19; all 21 group cards gone from the list (tested). docs/coverage/TRIAGE-R13-FINAL.md.
+
+## Merged
+| Branch | Commit | Own tests | Notes |
+|---|---|---|---|
+| claude/r13-05-podreach7 | a7ec021f | r13-05 75 | tests only; clean |
+| claude/r13-01-triage | bc523fbe | (tool) | triage-r13.js, TRIAGE-R13.md, probe-slices --tested, matrix-check names / n/a; clean |
+| claude/r13-03-copystack10 | 3e384357 | r13-03 50 | Partial; queueRun cfx, twinCopy, r1204Tok / r1204Fx / r901Low / R901_COPY; clean |
+| claude/r13-02-burnpw | 413a411b | r13-02 76 | burn chain + planeswalkers, Unholy Heat delirium, deathtouch aim; edits r12-03; fingerprint line 1, sweep drift; clean |
+| claude/r13-04-costs6 | 3b565871 | r13-04 120 | hostile Auras on any opponent, Control Magic every seat, Dust Bowl once, Ugin may, Venser spell half; fingerprint lines 8, 9, 18; clean |
+| claude/r13-07-sweep | 41624ed6 | r13-07 59 | Partial (stretch); bounceAll scope all, wrathHit minToughness / noCounters; clean |
+| claude/r13-08-reveal | 7c61a014 | r13-08 106 | new fx dig13; clean |
+| claude/r13-09-pump | 49c3108e | r13-09 133 | pumpOne foe, pumpAll r13 variants, r13Freeze; stretch Wrap in Vigor, Dawn's Truce; clean |
+No conflicts this round. No function edited by two branches.
+
+## Card matrix (Practice | Goldfish | Duel auto | Duel seated | Pod | Remote); every ok cell names a check in tests/engine/r13-NN.test.js (VERBOSE=1; matrix-check 0 gaps on every file, rows read by hand)
+- R13-02 Shock, Lightning Bolt, Fireball, Unholy Heat, Reiterating Bolt, Cunning Sparkmage, "Old Shock" (synthetic): Practice n/a (no opponent), rest ok (Remote '0:target' with planeswalker + Memnite; Fireball 0:x). Basilisk Collar: group row with Sparkmage (weak: its Duel / Pod / Remote cite the Sparkmage checks).
+- R13-03 Kiki-Jiki, Splinter Twin, Feldon: ok in all six (Remote seat 1 casts / declines Return the Favor, '1:priority').
+- R13-04 Cage of Hands, Captured by Lagacs, World-Weary, Shattered Ego (-3/-0), Rancor: ok in all six; Control Magic, Imprisoned in the Moon, Song of the Dryads, Dust Bowl, Ugin's Binding, Venser: Practice n/a (no opponent), rest ok (Remote target / may / mode).
+- R13-05 Skysovereign, Kitesail Freebooter, Intellect Devourer, Gonti: ok in all six; Tinybones: Remote n/a (asks nothing).
+- R13-07 Evacuation, Devastation Tide, Upheaval, Whelming Wave, Desynchronization, Citywide Bust, Damning Verdict: ok in five, Remote n/a (no question; both devices play the same Pod cast).
+- R13-08 Satyr Wayfinder, Planar Genesis, Kruphix's Insight, Seismic Sense, Genesis Ultimatum, Grisly Salvage: ok in all six ('0:arrange', non-default pick); Coiling Oracle: Remote n/a (no question).
+- R13-09 Armor of Shadows, Artful Dodge, Arms of Hadar, Flare of Fortitude, Dizzy Spell, Dawn's Truce: ok in all six (Remote target / player / sacrifice / protect / search); Eyeblight Massacre, Everybody Lives!, Wrap in Vigor: Remote n/a (ask nothing). Weak: Cancel on a resolve-time target sheet = "no target", not a cast back-out.
+- R13-01: n/a (tool).
+
+## Usage (get_session; Sonnet medium unless noted)
+| Session | Output tokens | Cache read | Cost USD | Context |
+|---|---|---|---|---|
+| R13-08 (wave B) | 24,606 | 4,677,267 | 1.38 | 178k |
+| R13-05 | 37,243 | 6,635,986 | 1.55 | 196k |
+| R13-03 | 33,985 | 10,378,163 | 1.89 | 197k |
+| R13-01 | 39,886 | 9,203,034 | 1.96 | 224k |
+| R13-07 (wave B) | 25,957 | 6,969,729 | 2.27 | 206k |
+| R13-09 (wave B) | 68,204 | 12,816,192 | 2.76 | 264k |
+| R13-02 | 64,773 | 17,093,757 | 3.17 | 266k |
+| R13-04 | 82,585 | 25,496,256 | 4.51 | 306k |
+| Work total (8 sessions) | 377,239 | 93,270,384 | 19.49 | |
+| INT-R13 (claude-opus-5-5 medium, at 07:59Z, before the final docs) | 34,835 | 10,153,545 | 5.44 | 246k |
+Round 12: work $21.68 (7 sessions). Round 13: work $19.49 (8 sessions, avg $2.44). Every session showed seven_day "allowed_warning"; none was stopped by the limit. Round wall time 07:13Z -> 08:00Z (about 47 minutes).
+
+## RECOMMENDATIONS FOR THE NEXT ROUND (round 14)
+Sources: the round-13 reports' REMAINING WORK / KNOWN ISSUES, area 6 (damage part 6, not run this round), docs/coverage/TRIAGE-R13-FINAL.md (the triage re-run on the final branch) and docs/coverage/PROBE-R13-FINAL-SLICES.md.
+
+### Plain count of the real gaps left
+- Triaged real gaps on cards no test file names: **293 lines on 285 cards** (round-13 start: 319 lines on 311 cards). By area: Pod reach 22, damage 58, copy 5, counters 53, costs 29, permissions 7, other 119.
+  - Of these, 94 lines are SILENT / NOOP (the engine reads nothing: the easiest wins): other 50, counters 16, damage 12, Pod reach 10, permissions 4, copy 2.
+  - The other 199 are PARTIAL (the engine reads part of the line): other 69, damage 46, counters 37, costs 29, Pod reach 12, permissions 3, copy 3. These are slower: each is a missing clause on a card that already half-works.
+- Named leftovers from round-13 reports (cards already partly built, not in the counts above): about 35 cards (area list below).
+- Not counted as gaps: 57 emit-gap lines (a probe / event fix, no card work), 19 probe-limit lines, and the 2851 open lines on the 4132 cards a test file names (taken as probe items; not re-verified one by one). The 3069 WAIT lines are later-turn situations the cast-only probe cannot make.
+
+### Estimate of the rounds needed for database-wide coverage
+- This round fixed about 50 cards: 21 triaged real-gap cards in wave B (3 sessions, about $6.40) plus about 30 named leftovers in wave A, for $19.49 of work sessions.
+- The 94 SILENT / NOOP lines: about 2 rounds at 6 card sessions x 7 cards.
+- The 199 PARTIAL lines: about 4 rounds (fewer cards per session, since each needs a new clause on a card that half-works).
+- Named leftovers: folded into those rounds.
+- **Estimate: 6 more rounds (range 5-8) for every triaged real gap in the 7393-card database**, at about $20-25 of work sessions plus the compile session each (about $150 in all). After that, what remains is probe items and later-turn lines (WAIT) that a cast-only probe cannot judge. Clearing those would need a different tool (a multi-turn scene probe), not more card rounds.
+- Caveat: the triage is automatic (12 hand spot-checks agreed, R13-01). Some PARTIAL lines may turn out to be probe items once a session looks at them, so the real total is more likely lower than higher.
+- The owner's choice (MAIN asks): continue for about 6 rounds to database-wide coverage, or stop card-rules rounds now (the built-in decks and every named list are done) and keep only Teach requests and new sets.
+
+| # | Area | Cards / subsystem | Files and sim.js regions | Why next | Round 14? |
+|---|---|---|---|---|---|
+| 1 | Probe part 9 (tool only) | (i) triage-r13.js: make its groups from the data (by area and fx case), not hard-coded; (ii) oracle-probe snap: read computed P/T, keywords and the mana pool, so the 41 NOOP emit gaps (EOT pumps, keyword grants, pool) become EXECUTED; (iii) autopilot-fingerprint.js: refuse a relative root or a leading flag (R13-07 made junk files that way) | tools/engine/triage-r13.js, oracle-probe.js, tools/autopilot-fingerprint.js; no sim.js | the next wave-B groups come from (i); (ii) shrinks the open-line count honestly | yes, FIRST, wave A |
+| 2 | Damage part 6 (deferred four times) + burn-chain leftovers | Circle of Power, Thunderwave, Moogles' Valor, Selective Adaptation can't-enter case, Voracious Hydra, Windswift Slice; R13-02 leftovers: Comet Storm kicked path, divideDamage / divideAny at a planeswalker, Soul's Fire (biteDamage any), chainBurn new-target pick, Fireball's X vs loyalty | burnTarget / burnPick / burnProt / pwDamage (owner: this area), pumpOne (after R13-09), r1005Adapt, biteDamage | deferred since round 10; one owner for the whole burn chain | yes, wave A |
+| 3 | Damage SILENT (non-burn) | Noxious Ghoul, Massacre Girl, Rain of Filth, Moonmist, Prismatic Strands, Cataclysmic Gearhulk, Kogla, Apex Altisaur, Horrific Assault, Druid's Deliverance, Consuming Corruption | per card; NOT the burn chain (area 2) | 12 SILENT / NOOP damage lines | yes, wave B (from area 1's head) |
+| 4 | Copy + stack part 11 | Storm King's Thunder, Increasing Vengeance, Clone Legion, Garth One-Eye, Mimic Vat; the autopilot's own Feldon use goes through the stack (so a foe can copy it); Return the Favor seated default once the owner decides (copy or pass) | copySpell, copyToken, r901Favor, stackRun copy lines | R13-03 stretch + known issue | yes, wave A |
+| 5 | Harmful Auras part 2 (costs 7) | Spectral Grasp, Unable to Scream, Utter Insignificance, Witness Protection, Frogify, Eaten by Piranhas, Spontaneous Mutation, Stunning Strike, Colossification; Control Magic host picked at cast (Cancel); Shattered Ego tuck; Cage of Hands {1}{W} return | hostileAura kinds (R13-04), castCard0 Aura target line, Control Magic enter branch | R13-04 remaining | yes, wave A |
+| 6 | Pod reach part 8 | Season of Loss, Grief, Tourach's Canticle, Puppeteer Clique, Inevitable Betrayal, Myrkul's Edict, Zodiark, Druid of Purification, River's Rebuke, Stalking Leonin, Rootweaver Druid, Crabomination, Animal Magnetism, Dimir Machinations, Crafty Cutpurse (about 7 + stretch) | oppChoose, fightSeats, thiefLook, discardNoticed | R13-05 untouched slice + 10 SILENT Pod-reach lines | yes, wave A |
+| 7 | Bounce / sweep part 2 | Echoing Truth, Consign to Dust, Flood of Tears, Spectral Deluge, River's Rebuke (with area 6: one owner), Everything Comes to Dust, Wave Goodbye, Deathbringer Regent, Semester's End, Ghostway | bounceAll / bounceAllHit / wrathHit (R13-07) | R13-07 stretch; bounceAll scope 'all' can take who:'target' / a toughness cap | yes, wave B |
+| 8 | Reveal / dig part 2 | Risen Reef, Majestic Genesis, Gathering Stone, Lucid Dreams, Sakura-Tribe Scout, Inventory Management, Grave Scrabbler, Traumatic Visions | dig13 (R13-08) | R13-08 stretch; Risen Reef / Gathering Stone fit dig13 with n 1 | yes, wave B |
+| 9 | Counters part 5 | Lightform, Cloudform, Lux Cannon, Grey Host Reinforcements, Oversimplify, Spectacular Showdown, Clever Concealment, Ghastly Conscription, Drillworks Mole, Animal Sanctuary, Patron of the Valiant, Monstrosity of the Lake, Satsuki, Strength of Will | counters fx, manaUnits | 16 SILENT / NOOP counters lines + R13-09's untouched counters stretch | yes, wave B |
+| 10 | Resolve-time targets: Cancel backs out the cast | Spells that pick their target when they resolve (pumpOne family, R13-09's known issue): move the pick to cast time (lockTargets) so Cancel backs the cast out, as castCard0 does for Auras (TEACH-387) | castCard0 cast-time pick, lockTargets, pumpOne | a seated person's Cancel should undo the cast (Card-work rule 3) | only if the weekly limit allows; else round 15 |
+Hot-spot owners: area 2 owns burnTarget / burnPick / burnProt / pwDamage; area 4 owns copySpell / copyToken / r901Favor / stackRun copy lines; area 5 owns the hostileAura kinds, castCard0's Aura target line and the Control Magic enter branch; area 6 owns oppChoose / fightSeats / thiefLook / discardNoticed; area 7 owns bounceAll / bounceAllHit / wrathHit; area 8 owns dig13; area 9 owns the counters fx; area 1 owns the tools and must not edit sim.js. Area 10 (if run) owns lockTargets for pumpOne and must not run beside area 2 (shared pumpOne). sagaChapter1, beginTurn0 stay named; castCard00, effectiveCost, yardCastable, yardCastable0, altWays unowned (name any line).
+
+### Session plan for round 14
+- Wave A at minute 0, all from the live version: area 1 (Sonnet medium, tool only), areas 2, 4, 5, 6 (Sonnet medium). Wave B the minute area 1 reports, from its head: areas 3, 7, 8, 9 (Sonnet medium, about 7 cards each). That is 9 sessions: about $22 at round-13 rates ($1.4-4.5 each, average $2.44), plus the compile session (Opus medium).
+- Under a tight weekly limit: drop area 10, then merge areas 7 and 8 into one session (both are stretch lists of a working fx).
+- The wave-B briefs can be written in advance this time (their cards are listed above), with a placeholder for area 1's head. Area 1's data-made groups only reorder them.
+- Compile: one Opus medium session. Merge order: 1 any time (tool only), 2 before 3 (both damage), 4 / 5 / 6 any order, wave B after 1.
+
+### Process changes learned while merging (round 13)
+(a) The round took about 47 minutes (07:13Z start, wave A reports 07:28-07:43Z, wave B 07:30-07:49Z, all merged 07:53Z, probe 07:55-07:58Z). Wave B started 2 minutes after R13-01 reported: the brief template with the rules block already filled made that possible. Keep a pre-filled template.
+(b) A batch whose diff touches no engine or tool file (R13-05: tests only) has the previous batch's sweep and fingerprint by construction. Rule: the compile session checks `git diff --name-only` and, when only tests/docs changed, records "= previous batch by construction" instead of re-running (saves about 5 minutes; the branch's own reported numbers still have to match).
+(c) Every branch's reported fingerprint and sweep matched the compile session's re-run at the reported head exactly (8 of 8). The batch fingerprint equalled the union line for line, and each changed line was byte-identical to its branch's. Keep re-running at the head: it is cheap (about 1 minute, 4 at a time).
+(d) The full probe now takes about 40 s a shard on 4 cores, so before + after runs in under 2 minutes. The compile session can run it after any batch, not only at the end.
+(e) Shell gotcha: `cmd && git worktree add ... && cd ... && (job) &` backgrounds the whole chain, so the next command raced the worktree. Rule for compile sessions: create worktrees in one call and start background jobs in the next.
+(f) R13-08 added a new fx (dig13) instead of editing the four shared cases its brief named. That was safer (no shared case touched) and merged clean. Rule: briefs say "prefer a new case over editing a shared one when the cards need different behaviour".
+(g) Cancel semantics: a card that picks its target at resolution cannot back out the cast (R13-09). Rule for briefs: name whether each card's target is picked at cast (Cancel backs out) or at resolution (Cancel = no target), and treat the second as a known issue, not ok, until area 10 is done.
+(h) triage-r13.js's "ready-made groups" are hard-coded, so on the final branch it still lists round 13's (now tested) groups. Until area 1 fixes it, read the per-area real-gap lists, not the groups section.
+
+## Final state
+- claude/merge-r13: Version 347 (51f0e554) + all eight round-13 branches at their reported heads (R13-05 a7ec021f; R13-01 bc523fbe; R13-03 3e384357; R13-02 413a411b; R13-04 3b565871; R13-07 41624ed6; R13-08 7c61a014; R13-09 49c3108e) + tests/README.md rows r13-02..r13-09 (not 01, 06) + docs/coverage/PROBE-R13-FINAL-SLICES.md + docs/coverage/TRIAGE-R13-FINAL.md + this note. GitHub "engine" green on batches 1-4 (542cec76, 72c8aaea, 69af0ada, 4802cbcd); the final code head b8001b8c's run is recorded in the report to MAIN.
+- Local on the merged engine: every-default-sweep bad 0 (3213 turns, 10734 questions; every kind moved with R13-02's planeswalker burn, attributed at its merge; the other seven branches left the counts unchanged). Fingerprint e16a03e49eb2534913faa6b49a94c78b = v347 + exactly the union of reported lines (R13-02 line 1; R13-04 lines 8, 9, 18). decks/fastest.json untouched; fastest-duel 10/10 every batch.
+- No conflicts; no function edited by two branches. Hand-checked: queueRun cfx line, twinCopy, R901_COPY / r1204Tok / r1204Fx / r901Low (R13-03); burnTarget / burnPick / pwDamage / damage + burnCreature cases / perType damage line (R13-02); hostileAuraOn / hostileTargetOk / r408AuraLeaves / bfInfo / sba minus / canAttack / canBlock / otherAbilities / horrorChoice (R13-04); bounceAll / bounceAllHit / wrathHit / fxValue bounceAll (R13-07); dig13 (R13-08); pumpOne / pumpAll / gainLife / shieldPlayer0 / altWays sac label (R13-09). sagaChapter1, beginTurn0, yardCastable / yardCastable0 untouched.
+- Partial areas: R13-03 (stretch), R13-07 (stretch); leftovers in round-14 areas 4 and 7. Return the Favor seated default still 'pass' (owner decision pending).
+- No PR, no merge into the default branch.
