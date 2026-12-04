@@ -2863,6 +2863,87 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (v === 'random') { const r = randomOpp(); v = r ? r.value : ''; }
     return loadOpponent(v, $('#mmInfo'));
   }
+  // ---------- Deck picker: a search box over a deck menu (Build, Duel, Pod), like the deck sites' pickers (the owner, 2026-12-04) ----------
+  // The native menu stays as it is (its value and change event are what every mode reads); the 🔍 button next to it opens a panel:
+  // type to find a deck by name or commander, filter by bracket and colors, pick a row. Random shows the bracket it will draw from.
+  const PICK_MENUS = '#savedDecks, #tab-duel .vs-opp, #tab-pod .vs-opp';
+  function cheapBracket() { const b = loadedBuiltin(); if (b && b.bracket) return b.bracket; const n = simNow(); return n && n.bracket || null; }
+  function openDeckPicker(sel, btn) {
+    closeDeckPicker();
+    const f = { q: '', b: new Set(), c: new Set() };
+    const panel = h('div', 'dp-panel'); panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Find a deck');
+    const brackets = [...new Set(BUILTIN.map(d => d.bracket).filter(Boolean))].sort();
+    panel.innerHTML = `<input class="dp-q" type="search" placeholder="Search decks or commanders" aria-label="Search decks or commanders" autocomplete="off">`
+      + `<div class="dp-chips">${brackets.map(b => `<button type="button" class="dp-chip" data-b="${b}" aria-pressed="false" title="Bracket ${b} · ${BRACKET_NAME[b]}">B${b}</button>`).join('')}`
+      + `<span class="dp-sep"></span>${'WUBRG'.split('').map(c => `<button type="button" class="dp-chip dp-c dp-c-${c}" data-c="${c}" aria-pressed="false" title="${COLOR_NAME[c]}">${c}</button>`).join('')}</div>`
+      + `<div class="dp-list" role="listbox"></div>`;
+    const list = panel.querySelector('.dp-list'), input = panel.querySelector('.dp-q');
+    const rows = () => {
+      const q = f.q.trim().toLowerCase(), out = [], filtered = f.b.size || f.c.size;
+      let group = '';
+      for (const o of sel.options) {
+        if (o.disabled && !o.value) continue;
+        const g = o.parentElement && o.parentElement.tagName === 'OPTGROUP' ? o.parentElement.label : '';
+        const d = builtinByValue(o.value);
+        if (d) {
+          if (f.b.size && !f.b.has(d.bracket)) continue;
+          if (f.c.size && ![...f.c].every(c => (d.colors || '').includes(c))) continue;
+          if (q && ![d.name, d.file, (d.commanders || []).join(' '), d.colors || ''].join(' ').toLowerCase().includes(q)) continue;
+        } else {
+          if (!o.value && sel.id === 'savedDecks') continue;          // the "Saved decks…" placeholder
+          if (filtered && o.value !== 'random') continue;
+          if (q && !o.textContent.toLowerCase().includes(q)) continue;
+        }
+        if (g !== group) { group = g; if (g) out.push(`<div class="dp-g">${esc(g)}</div>`); }
+        const rb = o.value === 'random' ? cheapBracket() : null;
+        const label = d ? d.name : o.value === 'random' ? `Random built-in deck (${rb ? 'B' + rb : 'your bracket'})` : o.textContent;
+        const sub = d ? [(d.commanders || []).join(' + '), d.colors || 'C', d.bracket ? 'B' + d.bracket + (d.bracketEst ? '?' : '') : ''].filter(Boolean).join(' · ') : '';
+        out.push(`<button type="button" class="dp-row${o.value === sel.value ? ' on' : ''}" role="option" aria-selected="${o.value === sel.value}" data-v="${esc(o.value)}"><span class="dp-n">${esc(label)}</span>${sub ? `<span class="dp-s">${esc(sub)}</span>` : ''}</button>`);
+      }
+      list.innerHTML = out.length ? out.join('') : '<div class="dp-none">No deck matches. Clear a filter or the search.</div>';
+    };
+    const pick = v => { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); closeDeckPicker(); btn.focus(); };
+    input.addEventListener('input', () => { f.q = input.value; rows(); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = list.querySelector('.dp-row'); if (r) { e.preventDefault(); pick(r.dataset.v); } } if (e.key === 'ArrowDown') { const r = list.querySelector('.dp-row'); if (r) { e.preventDefault(); r.focus(); } } });
+    panel.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); closeDeckPicker(); btn.focus(); }
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.classList.contains('dp-row')) {
+        e.preventDefault(); const all = [...list.querySelectorAll('.dp-row')], i = all.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1);
+        if (i < 0) input.focus(); else if (all[i]) all[i].focus();
+      }
+    });
+    panel.addEventListener('click', e => {
+      const chip = e.target.closest('.dp-chip'), row = e.target.closest('.dp-row');
+      if (chip) { const set = chip.dataset.b ? f.b : f.c, k = chip.dataset.b ? +chip.dataset.b : chip.dataset.c; set.has(k) ? set.delete(k) : set.add(k); chip.setAttribute('aria-pressed', set.has(k)); rows(); }
+      else if (row) pick(row.dataset.v);
+    });
+    document.body.appendChild(panel); rows();
+    const r = btn.getBoundingClientRect(), w = Math.min(380, window.innerWidth - 16);
+    if (window.innerWidth > 600) {
+      panel.style.width = w + 'px';
+      panel.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
+      const below = window.innerHeight - r.bottom - 12, above = r.top - 12;
+      if (below >= 280 || below >= above) { panel.style.top = (r.bottom + 4) + 'px'; panel.style.maxHeight = Math.max(200, below) + 'px'; }
+      else { panel.style.bottom = (window.innerHeight - r.top + 4) + 'px'; panel.style.maxHeight = Math.max(200, above) + 'px'; }
+    } else panel.classList.add('dp-sheet');          // a phone: a sheet along the bottom of the screen
+    const on = list.querySelector('.dp-row.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    btn.setAttribute('aria-expanded', 'true'); openDeckPicker.cur = { panel, btn };
+    if (!isPhoneTouch()) input.focus();
+  }
+  function closeDeckPicker() { const c = openDeckPicker.cur; if (!c) return; c.panel.remove(); c.btn.setAttribute('aria-expanded', 'false'); openDeckPicker.cur = null; }
+  document.addEventListener('pointerdown', e => { const c = openDeckPicker.cur; if (c && !c.panel.contains(e.target) && !c.btn.contains(e.target)) closeDeckPicker(); }, true);
+  window.addEventListener('resize', () => { if (openDeckPicker.cur && window.innerWidth > 600) closeDeckPicker(); });
+  function addDeckPickers() {
+    for (const sel of document.querySelectorAll(PICK_MENUS)) {
+      if (sel.dataset.dp) continue; sel.dataset.dp = '1';
+      const btn = h('button', 'ghost dp-btn'); btn.type = 'button';
+      btn.title = 'Find a deck: search by name or commander, filter by bracket and colors'; btn.setAttribute('aria-label', 'Find a deck'); btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
+      btn.innerHTML = '<svg class="fa" data-icon="magnifying-glass" aria-hidden="true"><use href="#fa-magnifying-glass"></use></svg>';
+      btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (openDeckPicker.cur && openDeckPicker.cur.btn === btn) closeDeckPicker(); else openDeckPicker(sel, btn); });
+      sel.insertAdjacentElement('afterend', btn);
+    }
+  }
+  { let queued = false; new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; addDeckPickers(); }); }).observe(document.body, { childList: true, subtree: true }); addDeckPickers(); }
   // ---------- "Random built-in deck" opponents match your deck's bracket (B3 vs B3); a deck you pick by name is used as it is ----------
   // Your bracket: a loaded, unchanged built-in deck's checked bracket; else the speed bracket of your last Simulate run; else a quick
   // 50-game goldfish of your deck (about 2 s, once per deck). With no built-in deck in your bracket, the nearest bracket plays (lower first).
