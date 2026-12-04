@@ -18,12 +18,12 @@ At the end: `node tools/engine/probe-slices.js` on the final branch for round 10
 All six started by MAIN 8 from v336. No wave B.
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R9-02 | | claude/r9-02-probe | probe part 4 (tool only, Sonnet low) | started |
-| R9-01 | | claude/r9-01-stack6 | stack part 6 (+ responseCards possible regression); merge before R9-03 | started |
-| R9-03 | | claude/r9-03-podreach3 | Pod reach part 3 | started |
-| R9-04 | | claude/r9-04-permits5 | permissions part 5 + g._casting failed-cast bug | started |
-| R9-05 | | claude/r9-05-counters3 | counters part 3 (_paDiedT divergence first) | started |
-| R9-06 | | claude/r9-06-damage4 | damage part 4 (prevention) | started |
+| R9-02 | session_01K5kL4X39o9mauUa35VqTdF | claude/r9-02-probe | probe part 4 (tool only, Sonnet low) | started 01:02Z |
+| R9-01 | session_01K5kL4ZUphLknTWcAT35fCH | claude/r9-01-stack6 | stack part 6 (+ responseCards possible regression); merge before R9-03 | started 01:02Z |
+| R9-03 | session_01K5kL4XfEDi3SocTuCeVbxY | claude/r9-03-podreach3 | Pod reach part 3 | started 01:02Z |
+| R9-04 | session_01K5kL4ZJtfAZCaa2hjn2XAV | claude/r9-04-permits5 | permissions part 5 + g._casting failed-cast bug | started 01:02Z |
+| R9-05 | session_01K5kL4ZD79ZaC9PeKeQmMRg | claude/r9-05-counters3 | counters part 3 (_paDiedT divergence first) | started 01:02Z |
+| R9-06 | session_01K5kL4VoT1qWhWoyKXbFC5X | claude/r9-06-damage4 | damage part 4 (prevention) | started 01:02Z |
 
 ## Merged
 | Branch | Commit | Own tests | Notes |
@@ -31,3 +31,4 @@ All six started by MAIN 8 from v336. No wave B.
 
 ## Test status
 Log:
+- 01:02Z started; baseline sweep + fingerprint on v336 running. 01:02Z roster from MAIN 8 (six sessions, all from v336, briefed with hot-spot owners and their PROBE-R8-SLICES slice).
