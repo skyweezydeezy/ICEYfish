@@ -185,6 +185,7 @@
     tapSeq1: ['first target', 'Choose the first target permanent (tap or untap is decided when it resolves). The second target must be another permanent.'],
     tapSeq2: ['second target', 'Choose the second target: another permanent, not the first one.'],
     animateLands: ['untap and animate which lands?', 'Choose the land(s) you control that untap and become creatures until end of turn (they are still lands). Up to the number the card names.'],
+    wakerLand: ['which land gets the counters?', 'Choose the land you control that gets the +1/+1 counters and becomes a 0/0 Elemental creature with haste (it is still a land).'],          // TEACH-411b Waker of the Wilds
     hallCopy: ['choose the creature to copy', 'Choose another creature you control: this creature becomes a copy of it.'],
     cantBlock: ['which creature can\'t block?', 'Choose the creature that can\'t block this turn.'],
     pumpWorker: ['which Assembly-Worker gets +1/+1?', 'Choose the Assembly-Worker creature that gets +1/+1 until end of turn (an animated Mishra\'s Factory is one).'],          // LAND-1: land abilities in a person's menu
