@@ -1839,3 +1839,24 @@ body[data-view=table] .hud-recap { flex: none; }
 
 /* Font Awesome Free icons (icons.js): 1em, follow the text colour (light and dark) */
 svg.fa { height: 1em; width: 1em; vertical-align: -0.125em; fill: currentColor; flex: none; overflow: visible; }
+
+/* Deck picker (app.js openDeckPicker): the 🔍 next to a deck menu opens a search panel with bracket and color chips */
+.dp-btn { padding: 4px 8px; margin-left: 4px; vertical-align: middle; }
+.dp-panel { position: fixed; z-index: 1000; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.dp-panel.dp-sheet { left: 0; right: 0; bottom: 0; max-height: 75vh; border-radius: var(--radius) var(--radius) 0 0; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.dp-q { width: 100%; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; }
+.dp-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dp-chip { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); font-size: 12px; cursor: pointer; }
+.dp-chip[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: #fff; }
+.dp-c { width: 28px; padding: 3px 0; text-align: center; font-weight: 600; }
+.dp-c-W[aria-pressed="true"] { background: #f4ecc9; color: #222; } .dp-c-U[aria-pressed="true"] { background: #2f7fc9; } .dp-c-B[aria-pressed="true"] { background: #4a3f4f; }
+.dp-c-R[aria-pressed="true"] { background: #c9452f; } .dp-c-G[aria-pressed="true"] { background: #2f8f4a; }
+.dp-sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+.dp-list { overflow-y: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; }
+.dp-g { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 8px 6px 2px; }
+.dp-row { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 1px; padding: 6px 8px; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.dp-row:hover, .dp-row:focus-visible { background: var(--surface-3); outline: none; }
+.dp-row.on { box-shadow: inset 3px 0 0 var(--accent); background: var(--surface-2); }
+.dp-n { font-weight: 600; }
+.dp-s { font-size: 12px; color: var(--muted); }
+.dp-none { color: var(--muted); padding: 12px 6px; }
