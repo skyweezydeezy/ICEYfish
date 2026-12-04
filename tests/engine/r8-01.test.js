@@ -42,9 +42,9 @@ T('2 Duel seated (the protector is the person): the cast back face gets the coun
   try { G.combat(fresh(u.a), []); } finally { u.b.ask = null; }
   check('declining the counter sheet: the Skyclave resolves', on(u.a, 'Awakened Skyclave') && X.inHand(u.b, 'Counterspell'), X.names(u.a));
 });
-T('2 Duel auto: the autopilot holds Counterspell for mana value 3 and up; the cast back face has mana value 0, so it resolves (R8-02 owns tryCounter0: any change is theirs)', () => {
+T('2 Duel auto: the autopilot counters the cast back face by the BATTLE\'s mana value (4), not the back face\'s 0 (R9-01; it used to resolve)', () => {
   const u = sceneD(); lands(u.a, 6, 'Forest'); const s2 = putOn(u.a, IZ); s2.defense = 3; putOn(u.a, 'Serra Angel'); lands(u.b, 3, 'Island'); u.b.hand.push(inst(u.b, 'Counterspell'));
-  G.combat(fresh(u.a), []); check('Skyclave resolves, Counterspell still in hand', on(u.a, 'Awakened Skyclave') && X.inHand(u.b, 'Counterspell'), X.names(u.a));
+  G.combat(fresh(u.a), []); check('Skyclave countered, Counterspell spent', !on(u.a, 'Awakened Skyclave') && !X.inHand(u.b, 'Counterspell'), X.names(u.a));
 });
 T('2 Pod: a far seat (not the faced opponent) that is a seated person can counter the cast back face; the autopilot seats do not', () => {
   for (const far of [2, 3]) {

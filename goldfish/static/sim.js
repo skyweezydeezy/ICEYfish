@@ -3841,7 +3841,7 @@
           if (/^mill four cards\. you may put up to two creature and\/or land cards from among the milled cards into your hand/i.test(t)) fx = [{ type: 'millGrab', n: 4, take: 2 }];          // Smuggler's Surprise
           else if (/^you may put up to two creature cards from your hand onto the battlefield/i.test(t)) fx = [{ type: 'putCreatures', n: 2 }];
           else if (/^return up to two creature cards with total mana value 4 or less from your graveyard to the battlefield/i.test(t)) fx = [{ type: 'reanimatePair', n: 2, total: 4 }];          // Lively Dirge
-          else if (/^target player draws three cards and loses 3 life/i.test(t)) fx = [{ type: 'draw', n: 3 }, { type: 'loseLife', n: 3 }];          // Insatiable Avarice
+          else if (/^target player draws three cards and loses 3 life/i.test(t)) fx = [{ type: 'draw', n: 3, tp: true, lose: 3 }];          // Insatiable Avarice (R9-01: a player lock like Sign in Blood: the spree mode's player is chosen as the spell is cast)
           else if (/^choose target opponent\. whenever a creature you control deals combat damage to that player this turn, create a tapped treasure token/i.test(t)) fx = [{ type: 'heist' }];          // Great Train Heist
           else if (/^(?:all creatures lose all abilities|choose a creature you control\. it gains indestructible|creatures you control with power 4 or greater gain hexproof and indestructible|counter target spell)/i.test(t)) fx = [];
           else fx = parseEffects(t.replace(/target player controls/i, 'you control')).fx;
@@ -9365,7 +9365,7 @@
       const p = ps[i % ps.length]; let did = false;
       if (p === dfn && !p.ask) { if (instantWindow(p, ev, step, g)) acts++; }          // the autopilot defender (instantWindow casts up to four, as in the attackers window)
       else if (p.ask && !p.dead && wantsPriority(p, over ? over.controller : g, step)) {
-        const options = responseCards(p, null).filter(c => !(c.card.a.abilCtr && c.card.a.stackOnly && !c.card.a.counter && !r703List(p, c.card.a.abilCtr).length)).concat(r703Options(p, over), responseAbilities(p));          // R7-03: Stifle only when an ability could be countered
+        const rc9 = responseCards(p, null).filter(c => !(c.card.a.abilCtr && c.card.a.stackOnly && !c.card.a.counter && !r703List(p, c.card.a.abilCtr).length)), options = rc9.concat(r703Options(p, over).filter(c => !rc9.includes(c)), responseAbilities(p));          // R7-03: Stifle only when an ability could be countered
         const def0 = p === dfn ? instantPick(p, step) : (over && over.item ? r703Def(p, over.item, options) : null);          // R7-03: a person's default at an ability on the stack is the autopilot's answer to it
         if (options.length) { if (over && over.lock) r703Mark(over.lock, p); const pick = decide(p, { kind: 'priority', options, def: def0 && options.includes(def0) ? def0 : null, optional: true, always: true, step, active: over ? over.controller : g, top: over ? over.text : null, topCard: over ? over.card : null }); if (pick) did = priorityAct(p, pick, ev, step); }
       }
@@ -14053,6 +14053,7 @@
         }
         case 'copyRespond': {
           const ps = g.pendingSpell, theirs = ps && !ps.gone && ps.caster !== g && ps.inst.card.a.isInstantSorcery;
+          { const ab = f.favor && !theirs && !g.respondTo && !g.dry ? r703Target(g, { notMine: true }) : null; if (ab && r901Copyable(ab)) { if (canPay({ generic: 1, pips: [], x: 0 }, allUnits(g)) && pay(g, { generic: 1, pips: [], x: 0 }) != null) r901Run(g, ab, source, ev); else ev.push({ type: 'note', text: `${source ? source.card.name : 'Return the Favor'}: the {1} for the copy cannot be paid`, source }); break; } }          // R9-01: no spell to copy: the topmost foe ability
           if (f.favor && theirs && !favorMode(g, ps, ev, source, 'copy')) break;
           if (theirs && (!f.favor || ps.favorMode === 'copy')) { ev.push({ type: 'note', text: `${source ? source.card.name : 'A copy'}: a copy of ${ps.inst.card.name} resolves for you`, source }); copySpell(g, ps.inst, ev, 1); }
           else if (g.respondTo) { const yard2 = f.twiceYard && g.respondYard ? 2 : 1; if (yard2 > 1) ev.push({ type: 'note', text: `${source ? source.card.name : 'It'} was cast from a graveyard: the spell is copied twice`, source }); copyAnySpell(g, g.respondTo, ev, yard2, !!f.notLegend, source); if (f.back && g.respondTo.card.a.isInstantSorcery) { g.respondTo.copyBack = true; ev.push({ type: 'note', text: `${g.respondTo.card.name} returns to its owner's hand instead of resolving`, source }); } }          // rules batch 80: a permanent spell is copied too (Double Major)
@@ -24468,7 +24469,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   const enchNLOk = q => !q.asLand && !q.phased && /\bEnchantment\b/.test(q.card.type_line || '') && !/\bLegendary\b/.test(q.card.type_line || '');          // R8-06: Esper Terra, "target nonlegendary enchantment you control"
   const tgtLock = (g, f) => { const m = LOCKS.get(g); if (!m || !m.map.has(f)) return undefined; const L = m.map.get(f); m.map.delete(f); g._tgtSkip = new Set(L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.t, L.m] : [L.t]) : []); return L; };          // used once; its targets were announced (targeted()) when it was locked, so the resolution does not announce them again
-  const lockableBase = f => f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f);          // f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
+  const lockableBase = f => f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(r703PlayerFx)));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
@@ -25737,9 +25738,10 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   const taxThen = fx => { const f = (fx || [])[0] || {}; return f.type === 'draw' ? (f.n > 1 ? `draws ${f.n} cards` : 'draws a card') : f.type === 'token' ? `creates ${f.n > 1 ? f.n + ' ' : 'a '}${f.name || 'token'}${f.n > 1 ? 's' : ''}` : 'gets its effect'; };
   const freeNow = (d, c) => !!(c.card.a && c.card.a.freeIfCommander && d.battlefield.some(p => p.card.commander));
+  const r901Plain = a => !!(a.counter && (a.counter.spreeCounter || (a.abilCtr && (a.abilCtr.etb || a.abilCtr.modal))));          // R9-01: a counter card with a use that is not a counter (Ertai, Overcharged Amalgam: a flash creature; Sublime Epiphany: its other modes; Three Steps Ahead: its other spree modes) is a plain response again (R8-03 had left every a.counter card out)
   function responseCards(d, exclude) {
     const units = manaUnits(d), cards = d.hand.concat(d.command);
-    return peekCards(cards, () => cards.filter(c => c !== exclude && c.card.a && !c.card.a.isLand && !c.card.a.counter && instantSpeedFor(d, c.card) && !castBlocked(d, c) && (freeNow(d, c) || canPay(effectiveCost(d, c), units) || altWays(d, c).length > 0)));          // CT54: an alternative cost (Misdirection, Snapback, Force of Vigor, evoke) counts
+    return peekCards(cards, () => cards.filter(c => c !== exclude && c.card.a && !c.card.a.isLand && (!c.card.a.counter || r901Plain(c.card.a)) && instantSpeedFor(d, c.card) && !castBlocked(d, c) && (freeNow(d, c) || canPay(effectiveCost(d, c), units) || altWays(d, c).length > 0)));          // CT54: an alternative cost (Misdirection, Snapback, Force of Vigor, evoke) counts
   }
   // a person's permanents with an ability they can use in a response (not the sorcery-speed ones): offered next to their instants. LAND-1: lands too (Rishadan Port, Kor Haven, a creature land, a held fetch land): their abilities are instant speed unless the Oracle text says otherwise
   function responseAbilities(d) {
@@ -26031,12 +26033,25 @@ g.actSeq = (g.actSeq || 0) + 1;
     const pk = r703Pick(it.g, p, it); if (!pk) return null;
     return pk.c ? (options.find(o => o === pk.c || o.c === pk.c) || null) : (options.find(o => o.ability && o.p === pk.ab.p && o.i === pk.ab.i) || null);
   }
+  // R9-01: Return the Favor, "copy target activated or triggered ability": the copy is yours (you choose its targets, here the safe ones: cards, tokens, life for you). The autopilot answers a foe's ability worth four or more; a seated person casts it from the priority sheet and copyRespond finds the ability.
+  const R901_COPY = new Set(['draw', 'token', 'gainLife', 'scry', 'surveil', 'treasure']);
+  const r901Copyable = it => !!(it && it.trig && it.trig.fx && it.trig.fx.length && !it.countered && it.trig.fx.every(f => R901_COPY.has(f.type) && !f.tp));
+  function r901Run(g, it, source, ev) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a copy of the ${it.source && it.source.card ? it.source.card.name + ' ' : ''}ability resolves for you`, source: source || null }); const was = g.inCopy; g.inCopy = true; try { applyEffects(g, it.trig.fx, it.source, ev, null); } finally { g.inCopy = was; } }
+  function r901Favor(h, g, d, it, ev) {
+    if (d.dry || d.inCopy || !r901Copyable(it) || fxValue(d, it.trig.fx) < 4) return false;
+    const c = d.hand.find(i => i.card.a.favorAbility && !castBlocked(d, i)); if (!c) return false;
+    const base = effectiveCost(d, c), cost = { generic: base.generic + 1, pips: base.pips, x: 0 };
+    if (!instantSpeedFor(d, c.card) || !canPay(cost, manaUnits(d)) || pay(d, cost) == null) return false;
+    d.hand.splice(d.hand.indexOf(c), 1); d.graveyard.push(c); fireCastTriggers(d, c, ev); d.spellsCast = (d.spellsCast || 0) + 1;
+    ev.push({ type: 'note', text: `In response to ${it.source.card.name}: ${c.card.name} is cast, copying its ability`, source: null });
+    r901Run(d, it, c, ev); touch(d); return true;
+  }
   function r703Window(h, stack, base, ev) {          // each new ability on the stack: the other players' autopilots may counter it (once; a seated person is asked by the priority round)
     for (let k = stack.length - 1; k >= base; k--) {
       const it = stack[k]; if (!it.trig || it.countered || R703_SEEN.has(it)) continue; R703_SEEN.add(it);
-      const g = it.g, res = (isPod(g) ? g.match.players.filter(x => x !== g && !x.dead) : (g.opp ? [g.opp] : [])).filter(d => !d.ask && !d.dead && d.hand.some(c => c.card.a.abilCtr || (c.card.a.advHalf && c.card.a.advHalf.a.abilCtr))); if (!res.length || !it.source) continue;
+      const g = it.g, res = (isPod(g) ? g.match.players.filter(x => x !== g && !x.dead) : (g.opp ? [g.opp] : [])).filter(d => !d.ask && !d.dead && d.hand.some(c => c.card.a.abilCtr || c.card.a.favorAbility || (c.card.a.advHalf && c.card.a.advHalf.a.abilCtr))); if (!res.length || !it.source) continue;
       for (const d of res) {
-        if (!r703Worth(d, g, it)) continue; const pk = r703Pick(g, d, it); if (!pk) continue;
+        if (!r703Worth(d, g, it)) continue; const pk = r703Pick(g, d, it); if (!pk) { if (r901Favor(h, g, d, it, ev) && [g].concat(otherPlayers(g)).some(x => x.trigQ && x.trigQ.length)) { const st = h.settling; h.settling = false; try { settle(h, ev); } finally { h.settling = st; } } continue; }
         const st = h.settling; h.settling = false; d._r703Target = it;
         try {
           if (pk.c) respondWith(d, pk.c, ev, { card: it.source.card });
@@ -26216,9 +26231,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!unc && fieldCounter(g, d, inst, ev)) return true;          // Cursecatcher, Vodalian Hexcatcher, Kozilek
     if (!unc && !g.dry && (a.isArtifact || a.isInstantSorcery)) for (const o of [d].concat(isPod(g) ? otherPlayers(g).filter(x => x !== d) : [])) { const jg = (tableHas(o, 'jinCounter') ? o.battlefield.find(q => q.card.a.jinCounter && q.jinSeq !== turnSeq(o)) : undefined); if (jg) { jg.jinSeq = turnSeq(o); ev.push({ type: 'note', text: `${jg.card.name} counters ${inst.card.name}`, source: null }); (inst.card.commander ? g.command : g.graveyard).push(inst); return true; } }          // Jin-Gitaxias, Progress Tyrant
     if (!d.hand.length && !asked) return false;
-    const big = inst.card.commander || a.comboRole || a.isPlaneswalker || a.statics.tokenRepl.length || a.statics.counterDouble || a.castMv >= 4;
+    const wmv = Math.max(a.castMv || 0, inst.battleCast && inst.front && inst.front.a ? (inst.front.a.castMv || inst.front.a.mv || 0) : 0);          // R9-01: a battle's back face is cast for free with mana value 0: the counter weighs the battle's own mana value (Invasion of Zendikar is a 4-drop)
+    const big = inst.card.commander || a.comboRole || a.isPlaneswalker || a.statics.tokenRepl.length || a.statics.counterDouble || wmv >= 4;
     const cw = pol(d, 'counterWorth');                                                                 // the Policy lab: which spells deserve a counterspell
-    const worth = cw === 'big' ? big : cw === 'two' ? (big || a.castMv >= 2) : cw === 'creatures' ? (big || a.castMv >= 3 || a.isCreature) : cw === 'engines' ? (big || a.castMv >= 3 || (!a.isCreature && a.isPermanent && a.triggers.length > 0)) : (big || a.castMv >= 3);
+    const worth = cw === 'big' ? big : cw === 'two' ? (big || wmv >= 2) : cw === 'creatures' ? (big || wmv >= 3 || a.isCreature) : cw === 'engines' ? (big || wmv >= 3 || (!a.isCreature && a.isPermanent && a.triggers.length > 0)) : (big || wmv >= 3);
     if (!worth && !d.ask) return false;
     const person = !!d.ask && !g.dry, units = manaUnits(d), ways = [];          // a person sees every counterspell they could use; the autopilot takes the first
     const seen = person ? d.hand.map(c => Object.assign({}, c)) : null; let stop = -1;          // where the autopilot would have stopped looking
@@ -26329,7 +26345,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // a person answers another player's spell: a counterspell (the way it is paid), a response (cast first, then asked again), or nothing
   function personAnswer(g, d, inst, ev, ways, def) {
     for (let k = 0; k < 4 && !d.dead && !matchOver(d); k++) {
-      const resp = responseCards(d, null).map(c => ({ c, how: 'respond', free: freeNow(d, c) })).concat(responseAbilities(d));
+      const resp = responseCards(d, null).filter(c => !ways.some(w => w.c === c)).map(c => ({ c, how: 'respond', free: freeNow(d, c) })).concat(responseAbilities(d));
       const dv = k ? null : def && def.card ? resp.find(r => r.c === def) || null : def;          // the default: a counterspell way, or (SEAT-PARITY) the card the autopilot answers with on the stack
       const pick = decide(d, { kind: 'counter', options: ways.concat(resp), def: dv, optional: true, always: true, spell: inst, caster: g, targets: targetView(g, inst), unc: !ways.length && uncounterable(g, inst) });
       if (!pick || (pick.how !== 'respond' && pick.how !== 'ability')) return pick || null;
