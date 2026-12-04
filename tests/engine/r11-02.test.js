@@ -162,6 +162,8 @@ async function remote(build, run, pids, answer) {
       let act = null; const r = await remote(() => { const b = build(); act = b.go; return b; }, gs => { act(gs); });
       check(`${n} Remote (seat ${actor} controls): both devices end identical, no desync, no hang`, r.same && !r.desync && !r.hang, r.log.join(' ') + (r.desync || '') + (r.hang ? ' HANG' : '') + ' same=' + r.same);
       check(`${n} Remote (seat ${actor}): the effect happened on both devices`, ok(r.devs[0].gs, actor) && ok(r.devs[1].gs, actor), r.log.join(' '));
+      if (n === 'Twinflame') check(`Twinflame Remote (seat ${actor}): the '${actor}:target/strive' sheet reached seat ${actor}'s device only`, r.log.includes(actor + ':target/strive') && !r.log.some(l => l.startsWith((1 - actor) + ':target')), r.log.join(' '));
+      if (n === 'Mimic Vat') check(`Mimic Vat Remote (seat ${actor}): the '${actor}:imprint' question reached the Vat controller's device only`, r.log.some(l => l.startsWith(actor + ':imprint')) && !r.log.some(l => l.startsWith((1 - actor) + ':imprint')), r.log.join(' '));
       if (n === 'Rootcast Apprenticeship') check(`${n} Remote (seat ${actor}): the three '<seat>:mode' questions reached seat ${actor}'s device only`, r.log.filter(l => l === actor + ':mode/confluence').length === 3 && !r.log.some(l => l.startsWith((1 - actor) + ':mode')), r.log.join(' '));
     } catch (e) { check(`${n} remote (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   }
