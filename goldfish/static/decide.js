@@ -142,6 +142,9 @@
   // pick, how many may be chosen. Returns null when there is nothing to choose between.
   // titles and help for the targets of activated abilities (G.abilityMenu): what -> [title, text]
   const TARGET_WORDS = {
+    devourLand: ['devour: sacrifice which lands?', 'As it enters you may sacrifice any number of lands you control (none is allowed): it enters with its devour number of +1/+1 counters for each land sacrificed. ★ is what the autopilot sacrifices (only the lands beyond what your hand needs).'],
+    beamBack: ['beam me up: return which creature?', 'To cast this from your graveyard for its Beam me up cost you also return a creature you control to its owner\'s hand. Choose the creature (Cancel keeps the spell in the graveyard).'],
+    ownLand: ['destroy which of your lands?', 'Destroy target land you control. Choose the land (every land you control is listed). A New Planet land token comes after it.'],
     beastbind: ['choose a target', 'Up to one artifact, creature or planeswalker an opponent controls loses all abilities until your next turn; a creature is also a base 2/2. ★ is the autopilot\'s pick; choose none to skip it.'],
     dawnTheirs: ['choose the creature card that returns for them', 'Choose a creature card in an opponent\'s graveyard: it returns to the battlefield under its owner\'s control (if you return both cards).'],
     dawnMine: ['choose the creature card that returns for the other player', 'Choose a creature card in the other player\'s graveyard: it returns to the battlefield under its owner\'s control (if they return both cards).'],
