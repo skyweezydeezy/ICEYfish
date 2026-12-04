@@ -1035,6 +1035,13 @@
     if (/^add \{r\}\{r\}, then add \{r\} for each card named (?:~|rite of flame) in each graveyard\.?$/i.test(text.trim())) for (const f of fx) if (f.type === 'mana') f.namedBonus = true;          // WK-OS: Rite of Flame
     if (/^for each token you control, create a token that's a copy of that permanent\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'copyEachToken' }); neutral = false; }          // WK-OS: Second Harvest
     if (/^prevent all damage that would be dealt to you and planeswalkers you control this turn by sources you don't control\. if damage from a creature source is prevented this way, (?:~|comeuppance) deals that much damage to that creature\. if damage from a noncreature source is prevented this way, (?:~|comeuppance) deals that much damage to the source's controller\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'r506Come' }); neutral = false; }          // R5-06: Comeuppance (R6-06: the planeswalker half is applied too: r606Walker)
+    { const t9 = text.trim();          // R9-06: damage part 4 (prevention): fogs, Surge of Salvation, Courageous Resolve's fateful hour, The Last Agni Kai, Volcanic Torrent's sibling lines
+      if (/^prevent all combat damage that would be dealt this turn\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'r906Fog' }); neutral = false; }          // Jaheira's Respite
+      else if (/^target player shuffles their graveyard into their library\. prevent all combat damage that would be dealt this turn\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'r906Shuffle' }, { type: 'r906Fog' }); neutral = false; }          // Blessed Respite
+      else if (/^you and permanents you control gain hexproof until end of turn\. prevent all damage that black and\/or red sources would deal to creatures you control this turn\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'r906Surge', whole47: true }); neutral = false; }          // Surge of Salvation
+      else if (/^(?:fateful hour — )?if you have 5 or less life, you can't lose life this turn, you can't lose the game this turn, and your opponents can't win the game this turn\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'r906Fate' }); neutral = false; }          // Courageous Resolve
+      else if (/^target creature you control fights target creature an opponent controls\. if the creature the opponent controls is dealt excess damage this way, add that much \{r\}\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'fight', excessMana: true, whole47: true }); neutral = false; }          // The Last Agni Kai (the second sentence below keeps the red mana)
+      else if (/^up to x target creatures gain fear until end of turn\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'r906Fear' }); neutral = false; } }          // Profane Command's fear mode
     if (/^(?:if you control your commander, )?prevent all combat damage that would be dealt to creatures you control this turn\. other creatures you control gain vigilance until end of turn\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'r606Uni' }, { type: 'pumpAll', p: 0, t: 0, keywords: ['vigilance'] }); neutral = false; }          // R6-06: Loyal Unicorn (the trigger's own condition: you control your commander)
     if (/^(?:iii — )?tap all creatures your opponents control\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'tapOpp', what: 'all' }); neutral = false; }          // R6-06: Summon: Alexander (chapter III)
     if (/^(?:i, ii — )?prevent all damage that would be dealt to creatures you control this turn\.?$/i.test(text.trim())) { fx.length = 0; fx.push({ type: 'r606Cf' }); neutral = false; }          // R6-06: Crystal Fragments // Summon: Alexander (chapters I and II)
@@ -2360,7 +2367,7 @@
         if (/^creatures you control can attack as though they didn't have defender\.?$/i.test(line)) { a.statics.defendersAttack = true; rec.status = 'ok'; continue; }          // Felothar the Steadfast
         if (/^choose artifact, creature, or land\. tap all untapped permanents of the chosen type target player controls, or untap all tapped permanents of that type that player controls\.?$/i.test(line)) { a.spellFx.push({ type: 'untapAll', what: 'lands' }); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Turnabout: untap your lands (mana)
         if (/^when ~ enters, tap enchanted creature\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }          // Colossification
-        if (/^~ deals x damage to each creature and planeswalker your opponents control, where x is the number of spells you've cast this turn\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Volcanic Torrent: their board
+        if (/^~ deals x damage to each creature and planeswalker your opponents control, where x is the number of spells you've cast this turn\.?$/i.test(line)) { a.spellFx.push({ type: 'r906Torrent' }); rec.status = 'ok'; continue; }          // R9-06 Volcanic Torrent: X damage to each creature and planeswalker the opponents control, X = spells you have cast this turn
         if (/^(?:\{t\}: exile up to two target cards from a single graveyard|whenever a permanent deals damage to you, return it to its owner's hand|whenever ~ blocks, put a -0\/-1 counter on it|as long as enchanted creature is face down, it can't be turned face up|non-horror creatures with slime counters on them lose all abilities and have base power and toughness 2\/2|\{1\}: permanents your opponents control lose hexproof, indestructible, protection, shroud, and ward until end of turn|whenever a creature with a bounty counter on it dies, put two \+1\/\+1 counters on ~)\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Unlicensed Hearse, Dissipation Field, Shield Sphere, Unable to Scream, Sludge Monster, Shay Cormac
         if (/^(?:whenever an opponent attacks another one of your opponents, .+|whenever a source an opponent controls deals damage to you or a permanent you control, that source's controller loses 2 life unless they pay \{1\}|whenever a player attacks, if one or more players being attacked are poisoned, the attacking player draws a card|whenever ~ attacks, up to one target artifact, creature, or planeswalker an opponent controls loses all abilities until your next turn\. if it's a creature, it also has base power and toughness 2\/2 until your next turn|at the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 2 life|whenever a goaded attacking or blocking creature dies, you create a treasure token)\.?$/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Karazikar, Elesh Norn, Norn's Decree, Azure Beastbinder, Bandit's Talent, Baeloth: the other players' turns and creatures
       }
@@ -2743,6 +2750,7 @@
         if (/^at the beginning of your upkeep, put a night counter on ~\. then if it has eight or more night counters on it, remove all of them and create eight colorless snow artifact tokens named replicated ring with .*$/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'counters', kind: 'night', n: 1, scope: 'self', other: false, excl: false, types: [] }, { type: 'ctrThreshold', kind: 'night', min: 8, then: [{ type: 'token', n: 8, tapped: false, creature: false, artifact: true, colors: [], subtypes: [], keywords: [], name: 'Replicated Ring', text: '{T}: Add one mana of any color.' }] }], text: raw }); rec.status = 'ok'; continue; }          // T-145 batch 5: Replicating Ring
         if (/^when ~ enters, exile target permanent card from your graveyard\. you may play that card for as long as it remains exiled\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'yardPlay' }], text: raw }); rec.status = 'ok'; continue; }          // T-145 batch 5: Savvy Trader
         if ((bm = line.match(/^each (\w+) you control enters with an additional \+1\/\+1 counter on it\.?$/i))) { a.tribeEtbCounter = singular(bm[1]).toLowerCase(); rec.status = 'ok'; continue; }          // Dragonstorm Globe
+        if (/^when ~ enters, ~ fights target creature you don't control\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'fight', selfFight: true, fighter: card.name }], text: raw }); rec.status = 'ok'; continue; }          // R9-06 Voracious Hydra's second mode (the first mode is just below; the two are merged into one modal trigger)
         if (/^when ~ enters, double the number of \+1\/\+1 counters on ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'doubleSelfCounters' }], text: raw }); rec.status = 'ok'; continue; }          // Voracious Hydra's first mode
         if (/^at the beginning of combat on your turn, create x tokens that are copies of another target creature you control, where x is one plus the number of instant and sorcery spells you've cast this turn\. they gain haste\. exile them at the beginning of the next end step\.?$/i.test(line)) { a.triggers.push({ kinds: ['combat'], fx: [{ type: 'rionya' }], text: raw }); rec.status = 'ok'; continue; }          // Rionya, Fire Dancer
         if (/^whenever you sacrifice one or more foods, create a 1\/1 green squirrel creature token\.?$/i.test(line)) { a.camellia = true; rec.status = 'ok'; continue; }          // Camellia, the Seedmiser
@@ -3716,7 +3724,7 @@
         if (/^when you unlock this door, you may cast spells from your graveyard this turn, and if a card would be put into your graveyard from anywhere this turn, exile it instead/i.test(line)) { a.unlockFx = [{ type: 'yawgWill' }]; a.unlockCost = parseCost(((card.mana_cost || '').split('//')[1] || '').trim()); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Walk-In Closet: unlocked once (spells, not lands, from the graveyard)
         if (/^once each turn, you may pay \{0\} rather than pay the mana cost for a spell you cast with mana value x or less, where x is the number of time counters on ~/i.test(line)) { a.statics.asForetold = true; rec.status = 'ok'; continue; }          // As Foretold
         if ((mf = line.match(/^((?:\{[^}]+\})+), return two lands you control to their owner's hand: return ~ from your graveyard to your hand/i))) { a.multaniBack = parseCost(mf[1]); rec.status = 'ok'; continue; }          // Multani
-        if (/^until end of turn, you don't lose unspent red mana as steps and phases end/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }          // The Last Agni Kai: mana from its fight
+        if (/^until end of turn, you don't lose unspent red mana as steps and phases end/i.test(line)) { a.spellFx.push({ type: 'r906Red', keepOnly: true }); rec.status = 'ok'; continue; }          // The Last Agni Kai: mana from its fight (R9-06: red mana is kept as steps and phases end)
         if (/^whenever you discard one or more cards, exile the top card of your library\. you may play that card until your next end step/i.test(line)) { a.triggers.push({ kinds: ['discard'], oneOrMore: true, fx: [{ type: 'impulseOwn', n: 1, next: true }], text: raw }); rec.status = 'ok'; continue; }          // Inti
         if ((mf = line.match(/^((?:\{[^}]+\})+), sacrifice ~: draw a card\. then you may put a land card from your hand onto the battlefield tapped/i))) { a.fungus = parseCost(mf[1]); rec.status = 'ok'; continue; }          // Insidious Fungus
         if (/^enchanted creature loses all abilities and is a green and white citizen creature with base power and toughness 1\/1/i.test(line)) { OPPO(); continue; }          // Witness Protection
@@ -4925,6 +4933,7 @@
       { let sm;          // R7-07: "target creature gets -N/-N until end of turn" (Tragic Slip, Tragic Fall, Overkill, Defile, Wretched Confluence, Eyeblight Assassin, Nowhere to Run, Briarblade Adept, Shambling Ghast) and its morbid / hellbent upgrade
         const SH = (pre, who, ef) => ({ kinds: pre, who, fx: [ef], text: raw });
         if (a.isInstantSorcery && (sm = line.match(/^(?:• )?target creature gets -(\d+)\/-(\d+) until end of turn\.?$/i))) { a.spellFx.push({ type: 'shrinkOne', t: +sm[2], pump: -sm[1], sym: sm[1] === sm[2] }); rec.status = 'ok'; continue; }
+        if (a.isInstantSorcery && /^(?:• )?up to x target creatures gain fear until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'r906Fear' }); rec.status = 'ok'; continue; }          // R9-06 Profane Command: fear mode
         if (a.isInstantSorcery && /^(?:• )?target creature gets -x\/-x until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'shrinkOne', t: 'X', pump: -1, sym: true }); rec.status = 'ok'; continue; }          // R8-08 Profane Command: -X/-X, X as it was cast
         if (a.isInstantSorcery && /^(?:• )?target creature gets -1\/-1 until end of turn for each swamp you control\.?$/i.test(line)) { a.spellFx.push({ type: 'shrinkOne', t: 1, pump: -1, sym: true, perSwamp: true }); rec.status = 'ok'; continue; }          // Defile
         if (a.isInstantSorcery && (sm = line.match(/^that creature gets -(\d+)\/-(\d+) until end of turn instead if (a creature died this turn|you have no cards in hand)\.?$/i)) && a.spellFx.length && a.spellFx[a.spellFx.length - 1].type === 'shrinkOne') { a.spellFx[a.spellFx.length - 1][/^a creature/.test(sm[3]) ? 'morbid' : 'hellbent'] = +sm[2]; rec.status = 'ok'; continue; }          // Tragic Slip, Tragic Fall
@@ -6320,7 +6329,7 @@
       if (a.foodMana) info.foodMana = true;                            // Cabbage Merchant is out
     }
   }
-  const hexOn = x => bfInfo(x).playerHex || (x.hexUntil != null && x.hexUntil > x.turn);          // T-145: a player with hexproof (Shalai...) or "you gain hexproof until your next turn" (Blossoming Calm)
+  const hexOn = x => bfInfo(x).playerHex || (x.hexUntil != null && x.hexUntil > x.turn) || (x.r906Hex != null && x.r906Hex === turnSeq(x));          // T-145: a player with hexproof (Shalai...) or "you gain hexproof until your next turn" (Blossoming Calm)
   function bfInfo(g) {
     const c = g._bf;
     if (c && c.arr === g.battlefield && c.len === g.battlefield.length && c.ver === (g.bfVer || 0)) return c;
@@ -10277,6 +10286,7 @@
     const lm = bfInfo(g).lossMult * (g.activeTurn !== false ? (bfInfo(g).lossMine || 1) : 1); if (lm > 1) n *= lm;
     if (!loss && n > 0 && g.opp && g.opp.protFrom === g && !r606NoPrev(g)) n = 0;          // Eon Frolicker: protection from that player (damage from their sources is prevented)
     if (!loss && n > 0) { if (g.r606Tri === turnSeq(g)) n *= 3; if (!g.opp) n *= Math.pow(2, r606Cnt(g, 'r606Gis')); if (!g.dry && r606NoPrev(g)) { loss = true; r606NPm = true; } }          // R6-06: Isengard Unleashed (triple, can't be prevented), Banefire X>=5; Gisela doubles a goldfish's damage
+    if (!loss && combat && !g.opp && r906Fog(g)) n = 0;          // R9-06: the goldfish's unseen opponent takes no combat damage under a fog
     const podOne = g._podOne; g._podOne = false;          // POD-TARGET: one chosen seat (faceSeat / atSeat), read once so a trigger inside the hit is table-wide again
     g._lostEach = null; if (g.opp) { if (isPod(g) && !combat && !podOne) { let top = 0; g._lostEach = []; podAlive(g).forEach(o => { const k = shieldPlayer(o, n, loss); g._lostEach.push(k); o.life -= k; if (!loss) dropletHit(o, k); top = Math.max(top, k); }); n = top; } else { n = shieldPlayer(g.opp, n, loss, combat); g.opp.life -= n; if (!loss) dropletHit(g.opp, n); } }          // The One Ring, Teferi's Protection, Glacial Chasm, Angel's Grace
     r606NPm = false; g.oppLostTurn = (g.oppLostTurn || 0) + n; g.damage += n;
@@ -10959,6 +10969,7 @@
           break; }          // R6-06: Sokrates, Athenian Teacher
         case 'r606Cf': { g.r606Cf = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Summon: Alexander'}: all damage to your creatures is prevented this turn`, source }); break; }          // R6-06: Crystal Fragments // Summon: Alexander
         case 'r606Uni': { g.r606Uni = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Loyal Unicorn'}: all combat damage to your creatures is prevented this turn`, source }); break; }          // R6-06: Loyal Unicorn (lieutenant)
+        case 'r906Fog': case 'r906Shuffle': case 'r906Surge': case 'r906Fate': case 'r906Torrent': case 'r906Red': case 'r906Fear': r906Spell(g, f, source, ev); break;          // R9-06: damage part 4 (prevention)
         case 'r506Come': case 'r506Haze': case 'r506Palm': case 'r506Counters': r506Spell(g, f, source, ev); break;          // R5-06: prevention shields set up by a spell
         case 'tapUnlessEnergy': {          // R7-09 Electrozoa: "tap ~ unless you pay {E}": the autopilot pays when it can; a person is asked
           if (!source || g.dry) break;
@@ -12214,7 +12225,9 @@
           if (f.counter && (!f.ifLegendary || /\bLegendary\b/.test(m.card.type_line || ''))) addCounters(g, m, '+1/+1', f.counter, ev, source); if (f.plusX) { const xx = Math.max(0, g.xValue || 0); m.eotP = (m.eotP || 0) + xx; m.eotT = (m.eotT || 0) + xx; } if (f.plusP) { m.eotP = (m.eotP || 0) + f.plusP; m.eotT = (m.eotT || 0) + f.plusT; }          // T-145: the counter / pump first, then the damage
           const pm = Math.max(0, powerOf(g, m)), pt = Math.max(0, powerOf(d, t)), lethalT = Math.max(0, toughnessOf(d, t) - (t.dmg || 0));
           ev.push({ type: 'note', text: `${m.card.name} ${f.bite ? 'deals ' + pm + ' damage to' : 'fights'} ${t.card.name}`, source });
-          hurtCreature(d, t, pm, g, m, ev); if (!f.bite) hurtCreature(g, m, pt, d, t, ev);
+          const dmgWas = t.dmg || 0; hurtCreature(d, t, pm, g, m, ev); const exc = f.excessMana && d.battlefield.includes(t) ? Math.max(0, (t.dmg || 0) - dmgWas - lethalT) : f.excessMana ? Math.max(0, pm - lethalT) : 0;          // R9-06 The Last Agni Kai: excess damage to the creature becomes red mana
+          if (exc > 0 && !g.dry) { for (let k = 0; k < exc; k++) g.floating.push({ src: null, colors: new Set(['R']), floating: true }); ev.push({ type: 'mana', n: exc, source }); ev.push({ type: 'note', text: `${t.card.name} was dealt ${exc} excess damage: ${exc} red mana is added`, source }); }
+          if (!f.bite) hurtCreature(g, m, pt, d, t, ev);
           if (f.trampleOver && hasKw(g, m, 'trample') && pm > lethalT) damageOpp(g, pm - lethalT, ev, m, false);
         } break;
         case 'ezuriPredation': {          // Ezuri's Predation (T-145): a 4/4 Beast for each creature the opponents control; each fights a different one of them
@@ -14692,7 +14705,11 @@
             if (g.ask && !g.dry) { const dm = mo.find(x => x.mode === m) || mo[0], pk = decide(g, { kind: 'mode', what: 'confluence', options: mo, def: dm, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); m = pk && pk.mode ? pk.mode : dm.mode; }
             if (m === 'shrink' && f.shrink) applyEffects(g, [vic ? Object.assign({}, f.shrink, { aim: vic }) : f.shrink], source, ev, null);
             else if (m === 'ret') applyEffects(g, [f.ret], source, ev, null);
-            else applyEffects(g, [{ type: 'draw', n: 1 }, { type: 'loseLife', n: 1 }], source, ev, null);          // the autopilot (and a person) aims it at themselves
+            else {          // R9-06: "target player draws a card and loses 1 life": the autopilot aims it at itself, a seated person picks the player
+              let who = g; if (g.ask && !g.dry) { const os = [g].concat(otherPlayers(g)).filter(x => x === g || (!x.dead && !x.protAll && !hexOn(x) && !vosHexed(x, g, source))); if (os.length > 1) { const r = decide(g, { kind: 'player', options: os, def: g, what: 'confluenceDraw', source: source && source.card ? source : null }); if (r && os.includes(r)) who = r; } }
+              if (who === g) applyEffects(g, [{ type: 'draw', n: 1 }, { type: 'loseLife', n: 1 }], source, ev, null);
+              else { draw(who, 1, ev); who.life -= shieldPlayer(who, 1, true); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${plName(g, who)} draws a card and loses 1 life`, source }); checkDeath(who, ev); }
+            }
           }
           break;
         }
@@ -18938,7 +18955,9 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (f.type === 'stealOne') { const t = stealPick(g, g.opp, { what: f.what }, null); if (t) v += 1.5 * Math.max(1, threat(g.opp, g, t)); }
         if (f.type === 'drakeSwap') { const t = bestOppCreature(g, q => targetable(g.opp, q)); v += t ? creatureValue(g.opp, t) - 3 : -5; }
         if (f.type === 'okoSwap') { const t = bestOppCreature(g, q => targetable(g.opp, q) && powerOf(g.opp, q) <= f.maxP); if (t) v += creatureValue(g.opp, t) - 1; }
-        if (f.type === 'fight') { const pr = fightPair(g, f); if (pr) v += threat(g.opp, g, pr.t); }
+        if (f.type === 'fight' && f.selfFight && f.fighter) { const me = g.battlefield.filter(q => q.card.name === f.fighter && isCreaturePerm(q)).sort((x, y) => y.iid - x.iid)[0]; if (me) { const hit = g.opp.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(g.opp, q) && powerOf(g, me) >= toughnessOf(g.opp, q) - (q.dmg || 0) && powerOf(g.opp, q) < toughnessOf(g, me) - (me.dmg || 0)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; v += hit ? threat(g.opp, g, hit) + 3 : -2; } }          // R9-06 Voracious Hydra: fight only when it wins
+        else if (f.type === 'fight') { const pr = fightPair(g, f); if (pr) v += threat(g.opp, g, pr.t); }
+        if (f.type === 'r906Fear' && g.battlefield.some(q => isCreaturePerm(q) && canAttack(g, q))) v += 0.5;
         if (f.type === 'shrinkOne') { const t = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && toughnessOf(g.opp, q) - (q.dmg || 0) <= shrinkAmt(g, f)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (t) v += threat(g.opp, g, t); }
         if (f.type === 'swine') v += swineTargets(g).slice(0, 3).reduce((t, q) => t + creatureValue(g.opp, q) - 2.5, 0);
         if (f.type === 'piles') { const [, small] = pilesOf(g, g.opp); v += small.reduce((t, q) => t + Math.max(0.5, threat(g.opp, g, q)), 0); }
@@ -22350,6 +22369,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return (g.floating || []).map(u => {
       if (!eot && (u.combat || u.eot)) return { u, keep: true };
       const cs = [...u.colors];
+      if (!eot && cs.length === 1 && cs[0] === 'R' && g.r906Red != null && g.r906Red === turnSeq(g)) return { u, keep: true };          // R9-06 The Last Agni Kai: unspent red mana stays as steps and phases end
       if (cs.length === 1 && keep.has(cs[0])) return { u, keep: true };
       return ozai ? { u, red: true, col: ozCol } : { u, lost: true };
     });
@@ -23771,6 +23791,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const np = r606NoPrev(m.game || g);          // R7-07: damage can't be prevented
     if (w.protColors && !np && colorsOf(m.game || g, m.from.card).some(c => w.protColors.has(c))) n = 0;
     if (n > 0 && w.shield > 0 && !np) { const k = Math.min(w.shield, n); w.shield -= k; n -= k; }
+    if (n > 0 && !np && r906Fog(d)) n = 0;          // R9-06 Jaheira's / Blessed Respite
     n = r606Walker(d, w, n, m.game || g, m.from, ev);          // R6-06: Comeuppance's planeswalker half, Gisela, Isengard Unleashed
     w.loyalty = Math.max(0, (w.loyalty || 0) - n); m.n = n; if (n > 0) touch(d);
     ev.push({ type: 'note', text: `${m.from.card.name} deals ${n} combat damage to ${w.card.name} (${w.loyalty} loyalty left)`, source: m.from });
@@ -23813,7 +23834,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       applyEffects(o, [hit ? tok : { type: 'draw', n: 1 }], e.src, ev, null);
     }
   }
-  const cantLose = x => !!x && (bfInfo(x).cantLose || (x.graceSeq != null && x.graceSeq === turnSeq(x)));
+  const cantLose = x => !!x && (bfInfo(x).cantLose || (x.graceSeq != null && x.graceSeq === turnSeq(x)) || (x.r906Fate != null && x.r906Fate === turnSeq(x)));          // R9-06: Courageous Resolve's fateful hour
   // what of n damage (or life loss) reaches player o: Teferi's Protection locks the life total, protection from everything (The One Ring) and Glacial
   // Chasm prevent damage, Angel's Grace keeps it at 1
   function shieldPlayer(o, n, loss, combat) {
@@ -23834,6 +23855,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     else if (gD) n = r606Dbl(o, n);          // R6-06: Gisela doubles damage to its controller's opponents (a replacement: it applies when damage can't be prevented)
     if ((!loss || r606NPm) && !o.dry) { const pa = (tableHas(o, 'pariah') ? o.battlefield.find(q => q.card.a.pariah && q.attachedTo != null) : undefined), host = pa && o.battlefield.find(q => q.iid === pa.attachedTo); if (host) { host.dmg = (host.dmg || 0) + n; if (!indestructible(o, host) && host.dmg >= toughnessOf(o, host) && !regenerates(o, host, [])) { leavePerm(o, host, []); flushLeaves(o, []); } return 0; } }          // Pariah
     if (o.lifeLock) return 0;
+    if (o.r906Fate != null && o.r906Fate === turnSeq(o)) return 0;          // R9-06 Courageous Resolve: you can't lose life this turn
+    if (!loss && combat && r906Fog(o)) return 0;          // R9-06 Jaheira's / Blessed Respite: all combat damage is prevented
     if (!loss && (o.protAll || bfInfo(o).preventDmg)) return 0;
     if (!loss && r506Ctx && !o.dry && !gDone) { const k = r506Player(o, n); if (k < n) return k; }
     if (!loss && !gDone && r606Cnt(o, 'r606Gis')) { n = r606Half(o, n); if (n <= 0) return 0; }          // R6-06: Gisela halves damage to its controller          // R5-06: Comeuppance, Obscuring Haze, Deflecting Palm (non-combat damage from damageOpp)
@@ -23857,6 +23880,40 @@ g.actSeq = (g.actSeq || 0) + 1;
     else if (f.type === 'r506Haze') { bag.haze = seq; ev.push({ type: 'note', text: `${nm}: all damage that would be dealt this turn by creatures your opponents control is prevented`, source }); }
     else if (f.type === 'r506Palm') { bag.palm = seq; bag.palmDone = false; bag.palmSrc = source || g.lastCast || null; ev.push({ type: 'note', text: `${nm}: the next source to deal damage to you this turn is prevented, and its controller takes that much`, source }); }
     else { let k = 0; for (const q of g.battlefield) if (!q.asLand && ((q.counters || 0) > 0 || (q.loyalty || 0) > 0 || Object.values(q.other || {}).some(v => v > 0))) { q.r506Prot = seq; grantKw(g, q, ['hexproof', 'indestructible']); k++; } ev.push({ type: 'note', text: `${nm}: all damage to ${k} of your permanents with counters is prevented this turn`, source }); }
+  }
+  // ---- R9-06: damage part 4 (prevention). A table-wide combat fog (Jaheira's Respite, Blessed Respite), Surge of Salvation (damage from black / red sources to your creatures, hexproof for you and
+  // your permanents), Courageous Resolve's fateful hour (you can't lose life or the game), The Last Agni Kai's red mana, Volcanic Torrent, Profane Command's fear mode. Stamps are per seat and lapse with turnSeq. ----
+  const r906Fog = g => r606Seats(g).some(p => p.r906Fog != null && p.r906Fog === turnSeq(p));
+  function r906Spell(g, f, source, ev) {
+    const nm = source ? source.card.name : g.lastCast ? g.lastCast.card.name : 'The spell', seq = turnSeq(g), src = source || (g.lastCast ? { iid: -1, card: g.lastCast.card } : null);
+    if (f.type === 'r906Fog') { g.r906Fog = seq; ev.push({ type: 'note', text: `${nm}: all combat damage is prevented this turn`, source }); }
+    else if (f.type === 'r906Shuffle') {
+      if (g.dry) return; let who = g;
+      if (g.ask) { const os = [g].concat(otherPlayers(g)).filter(x => x === g || (!x.dead && !x.protAll && !hexOn(x) && !vosHexed(x, g, source))); if (os.length > 1) { const r = decide(g, { kind: 'player', options: os, def: g, what: 'shuffleYard', source: source && source.card ? source : null }); if (r && os.includes(r)) who = r; } }
+      const k = who.graveyard.length; who.library.push(...who.graveyard.splice(0)); shuffle(who.library, who.rnd); touch(who);
+      ev.push({ type: 'note', text: `${nm}: ${who === g ? 'you shuffle' : plName(g, who) + ' shuffles'} ${k} card${k === 1 ? '' : 's'} from the graveyard into the library`, source });
+    }
+    else if (f.type === 'r906Surge') { g.r906Surge = seq; g.r906Hex = seq; for (const q of g.battlefield) if (!q.phased) grantKw(g, q, ['hexproof']); touch(g); ev.push({ type: 'note', text: `${nm}: you and your permanents have hexproof; damage from black and red sources to your creatures is prevented this turn`, source }); }
+    else if (f.type === 'r906Fate') { if ((g.life || 0) <= 5) { g.r906Fate = seq; ev.push({ type: 'note', text: `${nm}: fateful hour (${g.life} life): you can't lose life or the game this turn`, source }); } else ev.push({ type: 'note', text: `${nm}: fateful hour is off (${g.life} life)`, source }); }
+    else if (f.type === 'r906Red') { g.r906Red = seq; ev.push({ type: 'note', text: `${nm}: you don't lose unspent red mana as steps and phases end this turn`, source }); }
+    else if (f.type === 'r906Torrent') {
+      if (g.dry || !src) return; const N = Math.max(0, g.spellsCast || 0); let hit = 0, dead = 0;
+      for (const o of otherPlayers(g)) {
+        for (const q of o.battlefield.slice()) { if (q.phased || !o.battlefield.includes(q)) continue;
+          if (isCreaturePerm(q)) { const was = o.battlefield.length; hurtCreature(o, q, N, g, src, ev); hit++; if (o.battlefield.length < was) dead++; }
+          else if (q.card.a.isPlaneswalker) { const k = r606Walker(o, q, N, g, src, ev); q.loyalty = Math.max(0, (q.loyalty || 0) - k); hit++; if (q.loyalty <= 0) { leavePerm(o, q, ev, 'graveyard'); dead++; } } }
+        flushLeaves(o, ev);
+      }
+      ev.push({ type: 'note', text: `${nm}: ${N} damage (spells cast this turn) to each creature and planeswalker the opponents control: ${hit} hit`, source });
+    }
+    else if (f.type === 'r906Fear') {
+      const X = Math.max(0, g.xValue || 0); if (!X || g.dry) return;
+      const pool = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !hasKw(g, q, 'fear')), auto = pool.filter(q => canAttack(g, q)).sort((x, y) => powerOf(g, y) - powerOf(g, x) || x.iid - y.iid).slice(0, X);
+      let chosen = auto;
+      if (g.ask && pool.length) { chosen = []; for (let i = 0; i < Math.min(X, pool.length); i++) { const left = pool.filter(q => !chosen.includes(q)), pk = decide(g, { kind: 'target', what: 'fear', options: left, def: auto[i] || null, upTo: true, source: source && source.card ? source : null }); if (!pk || !left.includes(pk)) break; chosen.push(pk); } }
+      for (const q of chosen) grantKw(g, q, ['fear']); touch(g);
+      ev.push({ type: 'note', text: `${nm}: ${chosen.length ? chosen.map(q => q.card.name).join(', ') + ' gain' + (chosen.length === 1 ? 's' : '') + ' fear until end of turn' : 'no creature gains fear'}`, source });
+    }
   }
   function r808Refl(o) {          // R8-08: would r506Player turn this damage back (Comeuppance's shield or a Deflecting Palm still waiting)?
     const c = r506Ctx; if (!c) return false; const bag = o.r506, seq = turnSeq(o); if (!bag || c.g === o) return false;
@@ -23982,6 +24039,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     if ((gD ? 1 : 0) + (gH ? 1 : 0) + (aOn ? 1 : 0) >= 2) { n = r808Ord(gg, n, { d: gD, h: gH, a: aOn ? 1 : 0 }, ev, q).n; gDone = true; if (n <= 0) return 0; }          // R7-07 / R8-08: two or more replacements: the creature's controller picks the order
     else if (tableHas(gg, 'r606Gis')) { const d = r606Dbl(gg, n); if (d > n) { note(`Gisela: ${q.card.name} takes double damage (${d})`); n = d; } }
     if (np) return n;
+    if (combat && r906Fog(gg)) { note(`All combat damage is prevented: ${q.card.name} takes none`); return 0; }          // R9-06 Jaheira's / Blessed Respite
+    if (gg.r906Surge != null && gg.r906Surge === turnSeq(gg) && src && src.card && srcColors(sg || gg, src).some(c => c === 'B' || c === 'R')) { note(`Surge of Salvation: the damage from ${src.card.name} to ${q.card.name} is prevented`); return 0; }          // R9-06
     if (gg.r606Cf != null && gg.r606Cf === turnSeq(gg)) { note(`Summon: Alexander: the damage to ${q.card.name} is prevented`); return 0; }
     if (combat && gg.r606Uni != null && gg.r606Uni === turnSeq(gg)) { note(`Loyal Unicorn: the combat damage to ${q.card.name} is prevented`); return 0; }
     if (tableHas(gg, 'r606Bal') && r606BalOn(gg, q) && r606Party(gg)) { note(`Multiclass Baldric: a full party, the damage to ${q.card.name} is prevented`); return 0; }
@@ -24045,6 +24104,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (hasKw(g, a, 'flying') && !(hasKw(d, b, 'flying') || hasKw(d, b, 'reach'))) return false;
     if (hasKw(g, a, 'unblockable') || hasKw(g, a, 'shadow') || hasKw(g, a, 'horsemanship')) return false;
     if (hasKw(g, a, 'intimidate') && !(b.card.a.isArtifact || colorsOf(d, b.card).some(c => colorsOf(g, a.card).includes(c)))) return false;          // intimidate: only artifact creatures and creatures that share a color
+    if (hasKw(g, a, 'fear') && !(b.card.a.isArtifact || colorsOf(d, b.card).includes('B'))) return false;          // R9-06: fear: only artifact creatures and black creatures can block it
     if (hasKw(g, a, 'skulk') && powerOf(d, b) > powerOf(g, a)) return false;
     if (g.ring && g.ring.tempts >= 1 && g.ring.bearer === a.iid && powerOf(d, b) > powerOf(g, a)) return false;          // the Ring, level 1: your Ring-bearer can't be blocked by creatures with greater power
     return true;
