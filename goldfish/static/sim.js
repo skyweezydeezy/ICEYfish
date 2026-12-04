@@ -1448,6 +1448,8 @@
       { const el = line.match(/^equip abilities you activate cost \{(\d+)\} less to activate\.?$/i); if (el) { a.statics.equipLess = +el[1]; rec.status = 'ok'; continue; } }          // R8-09: Fighter Class, level 2 (eqBase)
       if (/^equip abilities you activate that target ~ cost \{(\d+)\} less to activate\.?$/i.test(line)) { a.equipDisc = +line.match(/\{(\d+)\}/)[1]; rec.status = 'ok'; continue; }          // Dwarven Mauler
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
+      // ---- R12-08: Classes leftovers
+      if (/^when (?:~|this class) enters, each opponent discards two cards unless they discard a nonland card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bandit1' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Bandit's Talent: each opponent chooses (a seated person gets the sheets)
       // ---- Teach commanders, slice 2 (lines 51-100 of docs/teach/commanders-2026-11-30.txt): each line here is read whole, then built by a tc2* effect
       { let tm;
         if (/^whenever you play a land or cast a spell, draw a card if you have no cards in hand\. otherwise, discard a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['landfall', 'cast'], fx: [{ type: 'tc2Flubs' }], text: raw, filter: '' }); rec.status = 'ok'; continue; }          // Flubs, the Fool
@@ -13883,6 +13885,18 @@
         case 'pumpDrakes': { const X = g.hand.length; for (const q of g.battlefield) if (isCreaturePerm(q) && (q === source || matchesFilter(q.card, 'drake'))) { q.eotP = (q.eotP || 0) + X; q.eotT = (q.eotT || 0) + X; } ev.push({ type: 'note', text: `Fifth card this turn: +${X}/+${X}`, source }); break; }
         case 'returnPermanent': { const c = g.graveyard.filter(i => i.card.a.isPermanent && (i.card.a.mv || 0) <= f.maxMv && !i.card.commander && !entryBlocked(g, i.card, 'gy')).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (c) { g.graveyard.splice(g.graveyard.indexOf(c), 1); enterWithTriggers(g, c, {}, ev); ev.push({ type: 'note', text: `${c.card.name} returns to the battlefield`, source }); } break; }
         case 'revealLandsX': { const top = g.library.splice(0, Math.max(0, g.xValue || 1)), lands = top.filter(i => i.card.a.isLand), untap = g.graveyard.filter(i => i.card.a.isInstantSorcery).length >= 2; lands.forEach(l => enterWithTriggers(g, l, { tapped: !untap }, ev)); g.library.push(...top.filter(i => !i.card.a.isLand)); ev.push({ type: 'note', text: `Revealed ${top.length} cards: ${lands.length} land${lands.length === 1 ? '' : 's'} onto the battlefield${untap ? ', untapped (spell mastery)' : ''}`, source }); break; }
+        case 'bandit1': {          // R12-08 Bandit's Talent: each opponent discards a nonland card, or two cards (a person chooses; the autopilot takes the single nonland discard when it has one)
+          if (g.dry) break; const nm = source ? source.card.name : "Bandit's Talent";
+          for (const o of otherPlayers(g)) {
+            if (o.dead || !o.hand.length) continue;
+            const nl = () => o.hand.filter(i => !i.card.a.isLand); let one = nl().length > 0;
+            if (one && o.ask) one = decide(o, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${nm}: discard a nonland card?`, text: `Each opponent discards two cards unless they discard a nonland card.`, yes: 'Discard a nonland card', no: 'Discard two cards', source: source ? { card: source.card } : null }) !== 'no';
+            if (one) { const pool = nl(); let w = pool.reduce((x, y) => (discardValue(o, y) < discardValue(o, x) ? y : x)); if (o.ask && pool.length > 1) w = decide(o, { kind: 'discard', options: pool, def: w, source: source ? { card: source.card } : null }) || w;
+              o.hand.splice(o.hand.indexOf(w), 1); o.graveyard.push(w); ev.push({ type: 'note', text: `${plName(g, o)} discards ${w.card.name} (a nonland card)` }); yardIn(o, ev, w, false); madness(o, w, ev); yardShuffle(o, ev); }
+            else for (let k = 0; k < 2 && o.hand.length; k++) discardWorst(o, ev);
+            touch(o);
+          }
+          break; }
         case 'bandit2': { const to = source && source._upkeepOf; if (source) source._upkeepOf = null; if (!source || !g.battlefield.includes(source) || !to || to === g || g.dry) break; if (to.hand.length <= 1) { to.life -= 2; touch(to); ev.push({ type: 'note', text: `${source.card.name}: ${plName(g, to)} has ${to.hand.length} card${to.hand.length === 1 ? '' : 's'} in hand and loses 2 life`, source }); } break; }          // R8-09b: Bandit's Talent level 2
         case 'attachEquip': {          // R8-09b: Blacksmith's Talent level 2: an Equipment you control onto up to one creature you control
           const eqs = g.battlefield.filter(q => q.card.a.isEquipment && !q.phased), cs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased); if (!eqs.length || !cs.length) break;

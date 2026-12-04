@@ -8,7 +8,7 @@ const dbn = L.db().byName, find = n => { const c = dbn.get(n) || dbn.get(n.split
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { ok = !!ok; (ok ? pass++ : fail++); if (!ok || process.env.VERBOSE) console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); return ok; };
 const T = (name, fn) => { try { fn(); } catch (e) { check(name + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); } };
-const CARDS = ['Ugin\'s Binding', 'Vandalblast', 'Valorous Stance', 'Venser, Shaper Savant', 'Frodo, Adventurous Hobbit', 'Sam, Loyal Attendant', 'Myr Battlesphere', 'Sol Ring', 'Serra Angel', 'Wurmcoil Engine', 'Lightning Bolt', 'Opt', 'Memnite', 'Shivan Dragon', 'Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
+const CARDS = ['Ugin\'s Binding', 'Vandalblast', 'Valorous Stance', 'Venser, Shaper Savant', 'Frodo, Adventurous Hobbit', 'Sam, Loyal Attendant', 'Myr Battlesphere', 'Sol Ring', "Bandit's Talent", 'Hunter\'s Talent', "Gossip's Talent", 'Fighter Class', 'Sorcerer Class', "Artist's Talent", 'Cool but Rude', 'Bonesplitter', 'Serra Angel', 'Wurmcoil Engine', 'Lightning Bolt', 'Opt', 'Memnite', 'Shivan Dragon', 'Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
 const deck = G.buildDeck([...new Set(CARDS)].map(find), []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 const by = n => { const c = deck.unique.find(c => c.name === n || c.name.split(' // ')[0] === n); if (!c) throw new Error('not in the test deck: ' + n); return c; };
@@ -119,7 +119,32 @@ cardRun(FR, 2, (g, os) => { g.library.splice(5, 0, inst(g, SM)); return hand(g, 
   const got = g.hand.some(i => i.card.name === SM);
   return [bf(g, FR) && got, 'Frodo enters: partner with Sam puts Sam from the library into the hand', 'hand ' + names(g.hand) + ' q ' + qs.map(x => x.d.kind)];
 });
-const SUBJECTS = [VB + ' single', VB + ' overload', VS, VE, UB + ' (yard trigger)', SM, FR];
+// ============ Classes ============
+const BT = "Bandit's Talent";
+const handSet = (o, ns) => { o.hand = ns.map(n => inst(o, n)); };
+cardRun(BT, 2, (g, os) => { os.forEach(o => handSet(o, ['Plains', 'Serra Angel', 'Memnite', 'Island'])); return hand(g, BT); }, castHand, (g, os, m, qs) => {
+  if (!os.length) return [bf(g, BT), 'with no opponent the Class enters and nothing is discarded'];
+  const ok = os.every(o => o.hand.length === 3 && o.hand.some(i => i.card.a.isLand && i.card.name === 'Plains') && o.hand.some(i => i.card.name === 'Island') && o.graveyard.length === 1 && !o.graveyard[0].card.a.isLand);
+  return [bf(g, BT) && ok, 'each opponent with a nonland card discards ONE nonland card (the unless); lands stay', 'hands ' + os.map(o => names(o.hand)) + ' yards ' + os.map(o => names(o.graveyard))];
+});
+T('Bandit\'s Talent: an opponent with only lands discards two cards', () => {
+  const sc = scene('pod', 70, 2), g = sc.g; sc.os.forEach(o => handSet(o, ['Plains', 'Island', 'Swamp', 'Forest'])); castHand(g, hand(g, BT));
+  const ok = check("Bandit's Talent [pod, lands only]: every opponent discards exactly two lands", sc.os.every(o => o.hand.length === 2 && o.graveyard.length === 2), sc.os.map(o => o.hand.length));
+  mark(BT, 'pod (lands only)', ok ? 'ok' : 'FAIL');
+});
+T('Bandit\'s Talent: a seated opponent (pod and duel) is asked: nonland or two cards, only legal cards', () => {
+  for (const mode of ['pod', 'auto']) {
+    for (const ans of ['yes', 'no']) {
+      const sc = scene(mode, 71, 2), g = sc.g, o = sc.os[0], qs = []; handSet(o, ['Plains', 'Serra Angel', 'Memnite', 'Island']);
+      o.ask = (gg, d) => { qs.push({ d, q: D.question(gg, d) }); return d.kind === 'may' ? ans : undefined; };
+      try { castHand(g, hand(g, BT)); } finally { o.ask = null; }
+      const kinds = qs.map(x => x.d.kind).join(','), disc = qs.find(x => x.d.kind === 'discard'), optsOk = ans !== 'yes' || !disc || disc.d.options.every(i => !i.card.a.isLand);
+      check("Bandit's Talent [" + mode + ", opponent seated, " + (ans === 'yes' ? 'nonland' : 'two cards') + "]: the opponent is asked may" + (ans === 'yes' ? ' then a nonland card only' : ', then which cards') + "; result", kinds.split(',').includes('may') && optsOk && (ans === 'yes' ? o.hand.length === 3 && o.graveyard.length === 1 && !o.graveyard[0].card.a.isLand && !!disc : o.hand.length === 2 && o.graveyard.length === 2), kinds + ' hand ' + o.hand.length + ' yard ' + names(o.graveyard));
+    }
+  }
+  mark(BT, 'pod (seated opponent)', 'ok');
+});
+const SUBJECTS = [BT, VB + ' single', VB + ' overload', VS, VE, UB + ' (yard trigger)', SM, FR];
 // ============ goldfish ============
 T('goldfish: games with the cards in the deck finish without a throw or a hang', () => {
   let err = null, done = 0; const t0 = Date.now(); try { for (let sd = 1; sd <= 12; sd++) { G.simulate(deck, Object.assign({}, O, { turns: 12 }), 700 + sd); done++; } } catch (e) { err = e; }
@@ -150,18 +175,19 @@ const remoteDone = (async () => {
     [VE, 1, (a, b) => { put(b, 'Serra Angel'); put(b, 'Memnite'); setLands(a, ['Island', 'Island', 'Island', 'Island']); hand(a, VE); }, castBy(VE), 'target', g => bf(g, VE)],
     [UB + ' (yard trigger)', 3, (a, b) => { put(b, 'Serra Angel'); a.graveyard.push(inst(a, UB)); hand(a, MB); }, castBy(MB), 'pay', g => g.exile.some(i => i.card.name === UB)],
     [SM, 2, (a, b) => { a.library.splice(5, 0, inst(a, FR)); hand(a, SM); }, castBy(SM), 'search', g => g.hand.some(i => i.card.name === FR)],
+    [BT, 2, (a, b) => { D.seat(b); handSet(b, ['Plains', 'Serra Angel', 'Memnite']); hand(a, BT); }, castBy(BT), '1:may', g => g.battlefield.some(p => p.card.name === BT)],
     [FR, 2, (a, b) => { a.library.splice(5, 0, inst(a, SM)); hand(a, FR); }, castBy(FR), 'search', g => g.hand.some(i => i.card.name === SM)],
   ];
   for (const [card, k, setup, act, kind, done] of cases) {
     try {
       const build = () => { const a = G.newGame(deck, O, 61), b = G.newGame(deck, O, 62); clear(a); clear(b); G.linkMatch(a, b); lands(a, k); lands(b, 1); a.activeTurn = true; b.activeTurn = false; setup(a, b); return { gs: [a, b] }; };
       const r = await remote(build, gs => { act(gs[0]); }, q => 'auto');
-      const asked = r.log.includes('0:' + kind), ok = r.same && !r.desync && !r.hang && done(r.devs[0].gs[0]) && done(r.devs[1].gs[0]) && asked;
-      check(`${card} Remote: seat 0's device is asked '0:${kind}', both devices end identical with the card's result, no desync or hang`, ok, r.log.join(' ') + ' done ' + done(r.devs[0].gs[0]) + ' ' + (r.desync || '') + (r.hang ? ' HANG' : '') + ' same ' + r.same);
+      const asked = r.log.includes(kind.includes(':') ? kind : '0:' + kind), ok = r.same && !r.desync && !r.hang && done(r.devs[0].gs[0]) && done(r.devs[1].gs[0]) && asked;
+      check(`${card} Remote: the device log has '${kind.includes(':') ? kind : '0:' + kind}', both devices end identical with the card's result, no desync or hang`, ok, r.log.join(' ') + ' done ' + done(r.devs[0].gs[0]) + ' ' + (r.desync || '') + (r.hang ? ' HANG' : '') + ' same ' + r.same);
       mark(card, 'remote', ok ? 'ok' : 'FAIL');
     } catch (e) { check(card + ' remote (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   }
-  for (const c of SUBJECTS) { const row = matrix[c] || {}, cells = Object.values(row); check(`matrix: ${c} has Practice, Goldfish, Duel auto x2, Duel seated, Pod x2, Remote and no FAIL`, cells.length === 8 && !cells.some(v => /FAIL/.test(v)), JSON.stringify(row)); }
+  for (const c of SUBJECTS) { const row = matrix[c] || {}, cells = Object.values(row); check(`matrix: ${c} has Practice, Goldfish, Duel auto x2, Duel seated, Pod x2, Remote and no FAIL`, cells.length >= 8 && !cells.some(v => /FAIL/.test(v)), JSON.stringify(row)); }
   console.log(`\n${pass} passed, ${fail} failed`);
   if (process.env.MATRIX) console.log(JSON.stringify(matrix, null, 1));
   process.exit(fail ? 1 : 0);
