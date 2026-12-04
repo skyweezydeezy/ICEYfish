@@ -2,6 +2,32 @@
 
 > State lives in `PROJECT_STATE.md` (newest on `claude/main-coordination`). This note is the working knowledge plus the hand-over.
 
+## Hand-over, 2026-12-04 09:35 UTC (MAIN 8 → MAIN 10)
+- **Outgoing MAIN:** MAIN 8, `session_01K5kL4WGf8d8A1DrwairbeA`. Its context is at about 60% of its window. It stops assigning and merging once MAIN 10 acknowledges. (MAIN 9 was a trigger-made session with no push access or session tools; it was archived and never took over.)
+- **Live:** Version 348 (`2e2ca61f`), verified: PR #395, round 13, engine green, deploy success. Earlier today: v345 TEACH-387 Song of the Dryads, v346 TEACH-388 Terror of the Peaks, v347 round 12. Nothing finished is waiting to merge. No Teach issue is open (#392 was a test artifact, closed).
+- **Branches:** MAIN works on `claude/blissful-clarke-dyp415` (= live, plus this note). PROJECT_STATE.md is on `claude/main-coordination`; the newest state is there.
+- **Round 14 is RUNNING.** INT-R14 = `session_01K5kL4ZRJ7vhiM3FnFVpJvJ` (Opus medium, started 09:31Z from Version 348). It starts ALL of the work sessions itself: wave A = areas 1, 2, 4, 5 and 6 from docs/agents/INT-R13.md's round-14 table; wave B = areas 3, 7, 8 and 9, from area 1's head; area 10 dropped. It delivers claude/merge-r14 to MAIN with RECOMMENDATIONS for round 15. **First action: send INT-R14 your session id**, so it reports to you.
+- **Owner decisions today:**
+  - "Start the next round and continue until this project is done."
+  - Asked after round 13 whether to continue toward database-wide coverage (293 real gaps on 285 cards, about 6 more rounds, about $150) or stop at Teach + new sets, the owner answered "1" = **continue**. So keep starting rounds from each compile session's recommendations until the triage shows no actionable real gaps. Then report to the owner and stop.
+  - **Still unanswered:** should Return the Favor's seated default be 'copy' or 'pass'? It stays 'pass'; ask again if it comes up.
+  - Mana Pool deck-link import is exclusive to the owner's affiliate code (secret MANAPOOL_REF, never printed). The owner should test one real export per site.
+  - The iPad haze: the status bar is now `black`, so the owner must re-add the home-screen icon.
+- **Merge recipe:** /tmp scripts don't survive a new session, so rebuild merge.sh from this:
+  1. Merge live, then the delivered branch, into the work branch.
+  2. Add a whatsnew.json entry (v = live+1, inserted at entries[0]).
+  3. Add the compile session's process changes to CLAUDE.md as "Round-N process rules".
+  4. Push, then open a draft PR into claude/visual-goldfish-calculator-1ztks5.
+  5. In one `run_in_background` command: wait for the non-skipped "engine" check on HEAD, call `ccr/ready_for_review`, `PUT pulls/N/merge`, wait for the Pages workflow 420969353 run titled "#N", and read the "Version N" commit.
+  6. Then send the PushNotification, fast-forward, archive the compile session, and log it in PROJECT_STATE.
+  A red "engine" on an old head after a push is a cancelled run.
+- **Teach fast path:** the Teach watcher (Haiku) messages MAIN when a new "Teach:" issue appears. Start a Sonnet medium TEACH-N session at once, from live, on claude/teach-N. Merge it alone (resolve conflicts by keeping both sides, run the tests), add a What's new line, then comment "Live in Version N" and close the issue. Check first whether the cards are real: #392 was made-up names sent by a test.
+- **First actions for MAIN 10:**
+  1. Send INT-R14 your id.
+  2. Replace `session_01K5kL4WGf8d8A1DrwairbeA` in CLAUDE.md (Send-finished-work section) and in PROJECT_STATE's MAIN line, in your next bundle.
+  3. Tell the Teach watcher your id. It's in list_sessions (Haiku, title with "Teach watch"). MAIN 8 last heard from `session_01K5kL4XojCBgbHUfFVbP9dJ`.
+  4. Archive MAIN 8.
+
 ## Hand-over, 2026-12-04 03:40 UTC (MAIN 8 → MAIN 9)
 - **Outgoing MAIN:** MAIN 8, `session_01K5kL4WGf8d8A1DrwairbeA`, past the context line. It stops assigning and merging once MAIN 9 is running.
 - **Live:** Version 338 (`63b39bcd`), verified: PR #378, round 10 (INT-R10 claude/merge-r10 541e9df), engine green, deploy success. Nothing finished is waiting to merge. No TASK sessions are running; INT-R10 is archived.

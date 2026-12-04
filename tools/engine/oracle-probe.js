@@ -36,6 +36,12 @@ const same = (a, b) => { const h = a.slice(0, 40), k = b.slice(0, 40); return !!
 // r8-10: snap also sees counters (+1/+1 and -1/-1 and every other kind on both sides), loyalty, defense, energy and phased-out permanents
 const ctrOf = who => who.battlefield.reduce((m, p) => { m.c += Math.abs(p.counters || 0); m.o += Object.values(p.other || {}).reduce((a, v) => a + (+v || 0), 0); m.l += p.loyalty || 0; m.d += (p.defense || 0) + ((p.other && p.other.defense) || 0); m.p += p.phased ? 1 : 0; return m; }, { c: 0, o: 0, l: 0, d: 0, p: 0 });
 const snap = (g, b) => { const x = ctrOf(g), y = ctrOf(b); return { oppLib: b.library.length, oppGrave: b.graveyard.length, oppExile: b.exile.length, oppBf: b.battlefield.length, oppHand: b.hand.length, oppLife: b.life, lib: g.library.length, hand: g.hand.length, grave: g.graveyard.length, exile: g.exile.length, bf: g.battlefield.length, life: g.life, ctr: x.c + y.c, ctrOther: x.o + y.o, loyalty: x.l + y.l, defense: x.d + y.d, energy: (g.energy || 0) + (b.energy || 0), phased: x.p + y.p }; };
+// R14-01: snap also reads the COMPUTED power / toughness and keywords of every permanent that exists before and after (an until-end-of-turn pump or a keyword grant moves no counter and no zone) and the mana pool
+const KW14 = ['flying', 'haste', 'trample', 'deathtouch', 'lifelink', 'vigilance', 'indestructible', 'hexproof', 'reach', 'unblockable', 'first strike', 'double strike', 'menace', 'defender', 'flash', 'shroud', 'fear', 'intimidate', 'skulk', 'horsemanship'];
+const ptkw = (g, b) => { const m = new Map(); for (const who of [g, b]) for (const p of who.battlefield) { let isC = false; try { isC = G.isCreaturePerm(p); } catch (e) { /* none */ } if (!isC) continue; let pt = '', kw = ''; try { pt = G.powerOf(who, p) + '/' + G.toughnessOf(who, p); kw = KW14.filter(k => { try { return G.hasKw(who, p, k); } catch (e) { return false; } }).join(','); } catch (e) { /* no stats */ } m.set(p, { pt, kw }); } return m; };
+const poolOf = (g, b) => JSON.stringify([g.floating || [], b.floating || []]);
+const ptkwMoved = (m0, m1) => { const o = []; let pt = false, kw = false; for (const [p, v] of m0) { const w = m1.get(p); if (!w) continue; if (v.pt !== w.pt) pt = true; if (v.kw !== w.kw) kw = true; } if (pt) o.push('pt'); if (kw) o.push('kw'); return o; };
+const RE14 = { pt: /[+\-−]\d+\/[+\-−]\d+|\bget[s]? [+\-−]|power|toughness|base |\bbecomes?\b|\bhave\b|\bhas\b/i, kw: /\b(?:gain|gains|have|has|with|can't|can not|lose|loses|flying|haste|trample|deathtouch|lifelink|vigilance|indestructible|hexproof|reach|menace|first strike|double strike|unblockable)\b/i, pool: /\badd\b|\bmana\b|\bpool\b/i };
 const NEWKEYS = ['ctr', 'ctrOther', 'loyalty', 'defense', 'energy', 'phased'];
 const arr = x => (Array.isArray(x) ? x : []);
 // r6-10: a coverage line of a modal trigger reads "When ~ enters, Create a Treasure token." while the mode is "Pry It Open — Create a Treasure token. (reminder)": compare the clause after the trigger's comma, case-insensitively (norm lowercases both sides)
@@ -86,17 +92,18 @@ function probe(card) {
     if (!mine) { res.error = 'not in the built deck'; return res; }
     const an = mine.a, cov = an.coverage || [];
     const { g, b, refresh } = setup(deck, 3);
-    const before = snap(g, b);
+    const before = snap(g, b), ptkw0 = ptkw(g, b), pool0 = poolOf(g, b);
     const inst = { iid: g.nextIid++, card: mine }; g.hand.push(inst);
     const all = [];
     let ev = []; try { ev = (mine.a.isLand && !(mine.a.isCreature || /Instant|Sorcery/.test(mine.type_line || '')) ? (G.playLandCard(g, inst) || {}).ev : G.castCard(g, inst, true)) || []; /* a land is played, not cast (FAM-1: its enters-trigger and tapped state run in playLandCard) */ } catch (e) { res.error = 'cast threw: ' + String(e && e.message || e).slice(0, 120); res.stack = String(e && e.stack || '').split('\n').slice(1, 4).map(x => x.trim().replace(/\(.*[\\/]/, '(')).join(' < '); }
     all.push(...arr(ev));
     const after = snap(g, b);
     const moved = Object.keys(before).filter(k => before[k] !== after[k]);
+    const extra14 = ptkwMoved(ptkw0, ptkw(g, b)).concat(poolOf(g, b) !== pool0 ? ['pool'] : []);          // R14-01
     let perm = g.battlefield.find(p => p.card === mine || p.inst === inst);
     res.cast = perm || g.graveyard.some(x => x.card === mine) || g.exile.some(x => x.card === mine) ? 'resolved' : 'did-not-resolve';
     res.moved = moved.map(k => k + ' ' + before[k] + '->' + after[k]);
-    res.movedNew = moved.filter(k => NEWKEYS.includes(k));
+    res.movedNew = moved.filter(k => NEWKEYS.includes(k)); res.moved14 = extra14; if (extra14.length) res.moved.push(...extra14.map(k => k + ' (computed)'));
     // phase 2: every activated ability on the menu, then every loyalty ability
     let ran = 0;
     if (perm) {
@@ -155,6 +162,7 @@ function probe(card) {
       else if (waits) v = 'WAIT';
       else v = 'STATIC';
       if (v === 'NOOP' && (res.movedNew || []).some(k => ({ ctr: /counter/i, ctrOther: /counter/i, loyalty: /loyalty|counter/i, defense: /defense|counter/i, energy: /\{E\}|energy/i, phased: /phase|phasing/i })[k].test(r.text))) v = 'EXECUTED';          // r8-10: it changed counters / energy / phasing, which the old snap could not see
+      if (v === 'NOOP' && (res.moved14 || []).some(k => RE14[k].test(r.text))) v = 'EXECUTED';          // R14-01: it changed a computed power / toughness, a keyword or the mana pool, which the snap could not see
       res.lines.push({ status: st, verdict: v, line: r.text.slice(0, 160), src: r.trace && r.trace.src, changed: r.trace && r.trace.changed });
     }
     if (!has('--no-scenes')) sceneUpgrade(res, card);
@@ -182,6 +190,7 @@ function sceneRun(card, scene) {
     g.battlefield.forEach(q => { q.sick = false; q.enteredTurn = 1; q.tapped = false; }); refresh();
   }
   if (scene === 'x') inst.extraX = 2;
+  const ptkwS0 = ptkw(g, b), poolS0 = poolOf(g, b);          // R14-01
   g.hand.push(inst);
   const isPerm = !mine.a.isInstantSorcery;
   if (scene === 'stack') {          // r8-10: the opponent casts a spell and then activates an ability while the probed card sits in OUR hand with priority (counterspells, Stifle, Deflecting Swat) and our lands are untapped
@@ -204,7 +213,7 @@ function sceneRun(card, scene) {
     const m = deck.unique.find(x => /Mountain/.test(x.name)); for (let k = 0; k < 4; k++) if (m) G.enterWithTriggers(b, { iid: b.nextIid++, card: m }, {}, []);
     for (const n of ['Lightning Bolt', 'Shock']) { const c = deck.unique.find(x => x.name === n); if (!c) continue; const i2 = { iid: b.nextIid++, card: c }; b.hand.push(i2); b.battlefield.forEach(q => { q.tapped = false; q.sick = false; }); ev.push(...arr(safe(() => G.castCard(b, i2, true)))); }
   } else if (scene === 'yard' && perm) { for (let i = 0; i < 3; i++) { refresh(); const mm = safe(() => G.abilityMenu(g, perm)); if (mm && mm[i] && mm[i].ok) ev.push(...arr(safe(() => G.useAbility(g, perm, i)))); } }
-  return { g, b, ev, inst };
+  return { g, b, ev, inst, moved14: ptkwMoved(ptkwS0, ptkw(g, b)).concat(poolOf(g, b) !== poolS0 ? ['pool'] : []) };
 }
 // r8-10: a four-seat Pod: the probed card is cast by seat 0 with a ready attacker, seat 2 burns seat 0, then seat 0's combat runs across the table (podSplit / podSeat) and each other seat takes a turn's worth of removal-less passing
 function podScene(deck, mine) {
@@ -235,7 +244,8 @@ function sceneUpgrade(r, card) {
     if (!out) continue;
     const { done } = lineSets(out.ev, name); let n = 0;
     if (sc === 'stack') for (const e of arr(out.ev)) if (e && e.type === 'note' && new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( counters |: counters )').test(e.text || '')) done.push({ n: '#spree-counter', noop: false, e });          // r9-02: a spree counter mode (Three Steps Ahead "+ {1}{U} - Counter target spell.") counters in tryCounter0 but names no oracle event: credit its counter line from the engine's own note
-    for (const l of r.lines) { const isOpen = open.includes(l.verdict), isNoop = (sc === 'stack' || sc === 'hand' || sc === 'board') && l.verdict === 'NOOP'; if (!isOpen && !isNoop) continue; const t = norm(l.line, name); if (done.some(x => (same(x.n, t) || (x.n === '#spree-counter' && /^\+ .*— counter target spell/i.test(l.line))) && (!isNoop || !x.noop))) { l.verdict = 'EXECUTED(scene)'; l.scene = sc; n++; } }          // r9-02: the stack scene also upgrades a NOOP line (a counter / redirect cast with no spell under it)
+    for (const l of r.lines) { const isOpen = open.includes(l.verdict), isNoop = (sc === 'stack' || sc === 'hand' || sc === 'board') && l.verdict === 'NOOP'; if (!isOpen && !isNoop) continue; const t = norm(l.line, name); if (done.some(x => (same(x.n, t) || (x.n === '#spree-counter' && /^\+ .*— counter target spell/i.test(l.line))) && (!isNoop || !x.noop))) { l.verdict = 'EXECUTED(scene)'; l.scene = sc; n++; }
+      else if (isNoop && sc === 'board' && (out.moved14 || []).some(k => RE14[k].test(l.line)) && done.some(x => same(x.n, t))) { l.verdict = 'EXECUTED(scene)'; l.scene = sc; n++; } }          // R14-01: a NOOP line whose computed power / toughness, keyword or pool really moved on the board scene          // r9-02: the stack scene also upgrades a NOOP line (a counter / redirect cast with no spell under it)
     if (n) r.scenes[sc] = n;
   }
 }

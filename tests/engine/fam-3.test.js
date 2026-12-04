@@ -85,7 +85,7 @@ T('C leave watchers: all three opponents of a pod feed Super Shredder', () => { 
 // ---- D: sacrifice triggers with a filter
 T('D sacrifice triggers: Ravenous Squirrel (artifact or creature), Writhing Chrysalis (another Eldrazi), Zodiark (a player, another creature)', () => {
   for (const mk of [goldfish, duel, pod]) {
-    const sc = mk(), g = sc.g, rs = put(g, 'Ravenous Squirrel'), wc = put(g, 'Writhing Chrysalis'), zo = put(g, 'Zodiark, Umbral God'), el = put(g, 'Elvish Mystic'), ring = put(g, 'Sol Ring'), tk = put(g, 'Glaring Fleshraker');
+    const sc = mk(), g = sc.g, zo = put(g, 'Zodiark, Umbral God'), rs = put(g, 'Ravenous Squirrel'), wc = put(g, 'Writhing Chrysalis'), el = put(g, 'Elvish Mystic'), ring = put(g, 'Sol Ring'), tk = put(g, 'Glaring Fleshraker');
     G.sacPerm(g, el, []); assert.deepEqual([C(rs), C(wc), C(zo)], [1, 0, 1], mk.name + ' a non-Eldrazi creature');
     G.sacPerm(g, ring, []); assert.deepEqual([C(rs), C(wc), C(zo)], [2, 0, 1], mk.name + ' an artifact (a creature only for Zodiark)');
     G.sacPerm(g, tk, []); assert.deepEqual([C(rs), C(wc), C(zo)], [3, 1, 2], mk.name + ' an Eldrazi creature');
