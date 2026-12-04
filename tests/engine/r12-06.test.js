@@ -1,7 +1,7 @@
 // R12-06: counters part 4. Cards: Experiment Kraj (granted mana abilities with an extra cost: Selvala {G},{T}), Crucible of the Spirit Dragon (mana for a Dragon's ability), Guardian of Faith,
 // Honored Dreyleader, Snakeskin Veil, Thalia's Lieutenant, Ruins of Oran-Rief, Centaur Vinecrasher (all graveyards). Real fix: Kraj tapped for none of Selvala's X mana. The rest were already working (probe items).
 // Modes: Practice | Goldfish | Duel auto (both seats control) | Duel seated (every option legal, defaults == autopilot) | Pod (every opponent) | Remote (two devices).
-const NAMES = ['Experiment Kraj', 'Selvala, Heart of the Wilds', 'Crucible of the Spirit Dragon', 'Shivan Dragon', 'Guardian of Faith', 'Honored Dreyleader', 'Snakeskin Veil', "Thalia's Lieutenant", 'Ruins of Oran-Rief', 'Centaur Vinecrasher', 'Chatterfang, Squirrel General', 'Memnite', 'Serra Angel', 'Llanowar Elves', 'Thalia, Heretic Cathar', 'Adeline, Resplendent Cathar', 'Forest', 'Island', 'Mountain', 'Plains', 'Swamp', 'Birds of Paradise'];
+const NAMES = ['Experiment Kraj', 'Selvala, Heart of the Wilds', 'Crucible of the Spirit Dragon', 'Shivan Dragon', 'Guardian of Faith', 'Honored Dreyleader', 'Snakeskin Veil', "Thalia's Lieutenant", 'Ruins of Oran-Rief', 'Centaur Vinecrasher', 'Chatterfang, Squirrel General', 'Memnite', 'Serra Angel', 'Llanowar Elves', 'Thalia, Heretic Cathar', 'Adeline, Resplendent Cathar', 'Forest', 'Island', 'Mountain', 'Plains', 'Swamp', 'Birds of Paradise', 'Wurmcoil Engine'];
 const X = require('./ct51-lib.js')(NAMES);
 const { G, D, check, T } = X;
 const lands = g => { for (const b of ['Forest', 'Island', 'Mountain', 'Plains', 'Swamp']) for (let i = 0; i < 4; i++) X.putOn(g, b); };
@@ -161,7 +161,7 @@ async function remote(build, run, pids) {
   const SC = [
     ['Experiment Kraj ({T}: counter, target sheet)', (a, gs) => { ready(X.putOn(gs[a], 'Experiment Kraj')); ready(X.putOn(gs[a], 'Serra Angel')); return g2 => { G.useAbilities(g2[a], []); }; }, (gs, a) => ctr(perm(gs[a], 'Experiment Kraj')) + ctr(perm(gs[a], 'Serra Angel')) >= 1],
     ['Snakeskin Veil (target sheet)', (a, gs) => { ready(X.putOn(gs[a], 'Serra Angel')); ready(X.putOn(gs[a], 'Memnite')); return g2 => { cast(g2[a], 'Snakeskin Veil', false); }; }, (gs, a) => ctr(perm(gs[a], 'Serra Angel')) + ctr(perm(gs[a], 'Memnite')) === 1],
-    ['Ruins of Oran-Rief (target sheet)', (a, gs) => { ready(X.putOn(gs[a], 'Ruins of Oran-Rief')); const m = X.putOn(gs[a], 'Memnite'); m.enteredTurn = gs[a].turn; return g2 => { G.useAbilities(g2[a], []); }; }, (gs, a) => ctr(perm(gs[a], 'Memnite')) === 1],
+    ['Ruins of Oran-Rief (target sheet)', (a, gs) => { ready(X.putOn(gs[a], 'Ruins of Oran-Rief')); const m = X.putOn(gs[a], 'Memnite'), m2 = X.putOn(gs[a], 'Wurmcoil Engine'); m.enteredTurn = gs[a].turn; m2.enteredTurn = gs[a].turn; return g2 => { G.useAbilities(g2[a], []); }; }, (gs, a) => gs[a].battlefield.filter(p => p.card.name === 'Memnite' || p.card.name === 'Wurmcoil Engine').reduce((t, p) => t + ctr(p), 0) === 1, ':target'],
     ['Guardian of Faith (phase-out sheet)', (a, gs) => { ready(X.putOn(gs[a], 'Memnite')); ready(X.putOn(gs[a], 'Serra Angel')); return g2 => { cast(g2[a], 'Guardian of Faith', false); }; }, (gs, a) => !!perm(gs[a], 'Guardian of Faith')],
     ['Honored Dreyleader (no question)', (a, gs) => { ready(X.putOn(gs[a], 'Chatterfang, Squirrel General')); return g2 => { cast(g2[a], 'Honored Dreyleader', false); }; }, (gs, a) => ctr(perm(gs[a], 'Honored Dreyleader')) === 1],
     ["Thalia's Lieutenant (no question)", (a, gs) => { ready(X.putOn(gs[a], 'Thalia, Heretic Cathar')); return g2 => { cast(g2[a], "Thalia's Lieutenant", false); }; }, (gs, a) => ctr(perm(gs[a], 'Thalia, Heretic Cathar')) === 1],
@@ -169,12 +169,12 @@ async function remote(build, run, pids) {
     ['Crucible of the Spirit Dragon (Dragon ability)', (a, gs) => { const sd = ready(X.putOn(gs[a], 'Shivan Dragon')); gs[a].battlefield = gs[a].battlefield.filter(p => !p.asLand); const c = ready(X.putOn(gs[a], 'Crucible of the Spirit Dragon')); c.other = { storage: 3 }; return g2 => { G.useAbility(g2[a], perm(g2[a], 'Shivan Dragon'), 0); }; }, (gs, a) => perm(gs[a], 'Crucible of the Spirit Dragon').other.storage === 2],
   ];
   const ASKS = /target|multi|phase/;
-  for (const actor of [0, 1]) for (const [n, setup, ok] of SC) {
+  for (const actor of [0, 1]) for (const [n, setup, ok, must] of SC) {
     try {
-      const build = () => { const { a, b } = X.duel(); const gs = [a, b]; gs[actor].activeTurn = true; gs[1 - actor].activeTurn = false; lands(gs[actor]); lands(gs[1 - actor]); const go = setup(actor, gs); return { gs, go }; };
+      const build = () => { const { a, b } = X.duel(); const gs = [a, b]; gs[actor].activeTurn = true; gs[1 - actor].activeTurn = false; lands(gs[actor]); lands(gs[1 - actor]); gs[actor].opts = Object.assign({}, gs[actor].opts, { abilityTargets: true }); const go = setup(actor, gs); return { gs, go }; };
       let act = null; const r = await remote(() => { const b = build(); act = b.go; return b; }, gs => { act(gs); });
       check(`${n} Remote (seat ${actor} controls): both devices end identical, no desync, no hang`, r.same && !r.desync && !r.hang, r.log.join(' ') + (r.desync || '') + (r.hang ? ' HANG' : '') + ' same=' + r.same);
-      check(`${n} Remote (seat ${actor}): the effect happened on both devices, every question (log: ${r.log.join(',') || 'none'}) went to the controller's seat only`, ok(r.devs[0].gs, actor) && ok(r.devs[1].gs, actor) && !r.log.some(l => l.startsWith((1 - actor) + ':') && !/:counter$/.test(l)), r.log.join(' '));
+      check(`${n} Remote (seat ${actor}): the effect happened on both devices, every question (log: ${r.log.join(',') || 'none'}) went to the controller's seat only` + (must ? ` and the log holds ${actor}${must}` : ''), ok(r.devs[0].gs, actor) && ok(r.devs[1].gs, actor) && !r.log.some(l => l.startsWith((1 - actor) + ':') && !/:counter$/.test(l)) && (!must || r.log.includes(actor + must)), r.log.join(' '));
     } catch (e) { check(`${n} remote (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   }
   X.done();
