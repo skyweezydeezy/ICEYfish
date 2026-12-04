@@ -2,6 +2,16 @@
 
 > State lives in `PROJECT_STATE.md` (newest on `claude/main-coordination`). This note is the working knowledge plus the hand-over.
 
+## Hand-over, 2026-12-04 03:40 UTC (MAIN 8 → MAIN 9)
+- **Outgoing MAIN:** MAIN 8, `session_01K5kL4WGf8d8A1DrwairbeA`, past the context line. It stops assigning and merging once MAIN 9 is running.
+- **Live:** Version 338 (`63b39bcd`), verified: PR #378, round 10 (INT-R10 claude/merge-r10 541e9df), engine green, deploy success. Nothing finished is waiting to merge. No TASK sessions are running; INT-R10 is archived.
+- **Branches:** MAIN 8 worked on `claude/blissful-clarke-dyp415` (= live, plus this note); PROJECT_STATE.md is on `claude/main-coordination` (newest state there).
+- **Next: round 11, NOT started, waits for the owner's "go".** Plan from INT-R10 (docs/agents/INT-R10.md, slices docs/coverage/PROBE-R10-FINAL-SLICES.md): (1) Pod reach 5, (2) copy 4, (3) costs 4, (4) permissions 6 (merges after 3), (5) stack 8 (merges before 2), (6) probe 6 + matrix-check 2 (Sonnet low); optional counters 4; deferred damage 6, Classes; battles dropped. Six Sonnet medium sessions + one Opus medium compile (INT-R11), about $16-19. Every brief: start from the live version, name the hot-spot owners, give each area its probe slice, and carry the round-7..10 process rules in CLAUDE.md.
+- **Weekly usage** was at "allowed_warning" (seven_day), resetting about 2026-12-05 04:00 UTC: keep rounds lean until then.
+- **Decisions this stretch:** GUIDE-0: two-card combos hold the piece, 3+ card combos play as normal (v334). The owner said "Change the icons" (v335, Font Awesome sprite); if they meant specific changes, ask.
+- **Merge recipe (MAIN 8):** merge live then the delivered branch into the work branch; add the whatsnew.json entry (v = live+1, insert at entries[0]); push; draft PR into claude/visual-goldfish-calculator-1ztks5; in one `run_in_background` command wait for the non-skipped "engine" check on HEAD, `ccr/ready_for_review`, `PUT pulls/N/merge`, wait for the Pages deploy workflow 420969353 run titled with "#N", fetch the "Version N" commit; then PushNotification and fast-forward. A red "engine" on an old head after a push is a cancelled run.
+- **First actions for MAIN 9:** put your id in place of `session_01K5kL4WGf8d8A1DrwairbeA` in CLAUDE.md (Send-finished-work section) and PROJECT_STATE's MAIN line in your next bundle; check for open Teach issues (top of queue); archive MAIN 8; then wait for the owner on round 11.
+
 ## Hand-over, 2026-11-24 about 01:45 UTC (MAIN 2 → MAIN 3)
 - **Outgoing MAIN:** "MAIN (ICEYfish) 2", `session_01K5kL4ZUQQXFpA18Ru3kKV8`, at ~530k tokens (near the line). It stops assigning and merging once MAIN 3 acknowledges.
 - **Work branch:** `claude/main-coordination` = live (Version 167) + PROJECT_STATE/this note. Pushed. Nothing finished is waiting to merge.
