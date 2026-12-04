@@ -3163,6 +3163,7 @@
         if (/^enchanted creature is an insect artifact creature with base power and toughness 0\/1 and has indestructible, and it loses all other abilities/i.test(line)) { a.hostileAura = 'insect'; MIR9(); continue; }          // Darksteel Mutation
         if (/^enchanted creature loses all abilities and is a green elk creature with base power and toughness 3\/3/i.test(line)) { a.hostileAura = 'elk'; MIR9(); continue; }          // Kenrith's Transformation
         if (/^enchanted permanent is a colorless land with "\{t\}: add \{c\}" and loses all other card types and abilities\.?$/i.test(line)) { a.hostileAura = 'moon'; MIR9(); continue; }          // Imprisoned in the Moon
+        if (/^enchanted permanent is a colorless forest land\.?$/i.test(line)) { a.hostileAura = 'forest'; MIR9(); continue; }          // Song of the Dryads (TEACH-387): on ANY opponent's permanent: a colorless Forest land that taps for {G}, no other types or abilities
         if (/^enchanted creature doesn't untap during its controller's untap step unless that player is the monarch\.?$/i.test(line)) { a.hostileAura = 'fall'; MIR9(); continue; }          // R4-08 Fall from Favor: on THEIR creature
         if (/^the monarch controls enchanted creature\.?$/i.test(line)) { a.hostileAura = 'fealty'; MIR9(); continue; }          // R4-08 Fealty to the Realm: on THEIR creature; control follows the monarch
         if (/^enchanted creature attacks each combat if able and can't attack you\.?$/i.test(line)) { a.fealtyAtk = true; MIR9(); continue; }          // R4-08 Fealty to the Realm
@@ -5361,7 +5362,7 @@
     const HURTS_OPP = /\bopponents?\b[^.]*\bloses?\b|\bdeals? [^.]*damage to (each|target|any)/i;   // damage/drain to the goldfish DOES matter
     const OPP_ONLY = /\bopponents?\b|\bgain control of target\b|\bcounter (target|that)\b|\b(destroy|exile) (target|all|each)\b|\bcan't (block|be blocked|attack|be countered|be targeted|cast)\b|\bhexproof\b|\bindestructible\b|\bprotection from\b|\bphases? out\b|\btap target\b|\bfights?\b|\bprevent\b|\bgoad\b|\bgets? [+\-−]?[\dX]+\/[\-−][\dX]+|\bdeals? combat damage to you\b/i;
     // ...and lines that were labelled "no solo effect" although what they do is to an opponent (or to every player alike)
-    const CT51_UNBUILT = [/^enchanted permanent is a colorless forest land\.?$/i, /^when ~ enters, exile all other permanents you control\.?$/i, /^as long as it's nighttime, ~ gets \+2\/\+2 and has menace\.?$/i, /^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i, /^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i, /^family gathering — at the beginning of your end step, put a toy you own onto the battlefield/i, /^at the beginning of your end step, choose a random nonland magic card name\. until your next end step/i, /^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls\. stare down/i, /^whenever you cast a spell with a smile in its art, create a tapped treasure token\.?$/i, /^\{1\}, \{t\}, reveal a my little pony® toy you own: until end of turn, another target creature gains protection from each color/i, /^spells your opponents cast that target ~ cost an additional \d+ life to cast\.?$/i];          // Song of the Dryads, Lena, Ainok Strike Leader, Shadowspear, Borne Upon a Wind, Avatar Kyoshi, Worldgorger Dragon, Dauthi Voidwalker, Aven Interrupter; CT53: Kopala (a ward-like tax, the spell is countered, not uncastable), Mindslaver and Emrakul, the Promised End (their turn is skipped, nobody controls it)
+    const CT51_UNBUILT = [/^when ~ enters, exile all other permanents you control\.?$/i, /^as long as it's nighttime, ~ gets \+2\/\+2 and has menace\.?$/i, /^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i, /^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i, /^family gathering — at the beginning of your end step, put a toy you own onto the battlefield/i, /^at the beginning of your end step, choose a random nonland magic card name\. until your next end step/i, /^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls\. stare down/i, /^whenever you cast a spell with a smile in its art, create a tapped treasure token\.?$/i, /^\{1\}, \{t\}, reveal a my little pony® toy you own: until end of turn, another target creature gains protection from each color/i, /^spells your opponents cast that target ~ cost an additional \d+ life to cast\.?$/i];          // Song of the Dryads, Lena, Ainok Strike Leader, Shadowspear, Borne Upon a Wind, Avatar Kyoshi, Worldgorger Dragon, Dauthi Voidwalker, Aven Interrupter; CT53: Kopala (a ward-like tax, the spell is countered, not uncastable), Mindslaver and Emrakul, the Promised End (their turn is skipped, nobody controls it)
     const OPP_TOO = /^return all attacking creatures|^when ~ dies, you gain control of all enchantments|can block only creatures with flying|^the owner of target permanent shuffles it|^revolt — destroy|^other \w+ creatures you control attack each combat if able|return target spell you don't control|^target player discards|target player exiles a card from their hand|^−\d+: separate all permanents target player controls|you control target player during that player's next turn|^as ~ enters, choose a (?:nonland )?card name|^~ has first strike during your turn|^as ~ enters, choose a number|gains shroud until end of turn|look at the top three cards of that player's library|return each nonland permanent you don't control|^when ~ enters, return target spell or permanent|^untap ~ during each other player's untap step|^\{u\}: tap enchanted creature|^as ~ enters, choose khans or dragons|^each player sacrifices|^each player chooses from among the permanents they control|^return all lands to their owners' hands|counter it unless you sacrifice a land|that player sacrifices a land of their choice|^when there are no lands on the battlefield, sacrifice|for each soot counter on ~|each player gains control of all nonland permanents/i;
     // lines the broad "doesn't matter solo" filter swallowed, although they change a solo game
     const REAL_SOLO_EFFECT = /reveal the top [^.]*cards of your library\. put all|gains? twice that much life|you gain life equal|create a token that's a copy|search your library for (a|an|up to [a-z]+) (?!basic land)[^.]*cards?\b|sacrifice an? [a-z ]+: add \{|\bloses? life equal\b|\btransform|\bexile ~, then return|return [^.]*from your graveyard/i;
@@ -17410,6 +17411,7 @@
       if (os.length) { const o = oppChoose(g, os, { card: inst.card }); if (o && o !== g.opp) { g._oppWas = g.opp; g.opp = o; } }
     }
     g._striveTargets = inst.card.a.strive ? (inst.striveTargets || []) : null;
+    if (a.hostileAura === 'forest' && g.ask && !g.dry) { const fp = forestPool(g, null); if (fp.length) { const pk = decide(g, { kind: 'target', what: 'hostileAura', options: fp.map(x => x.q), def: fp[0].q, source: inst }); inst.forestPick = pk || fp[0].q; } }          // Song of the Dryads: Enchant permanent: the target is chosen as it is cast (Cancel backs the cast out)
     { g._onlyBlack = inst._blackOnly === true; let lk; try { lk = lockTargets(g, inst, ev); } finally { g._onlyBlack = false; inst._blackOnly = null; } g._castOpen = null; if (lk) PENDING.set(inst, lk);          // T-072: targets are chosen as the spell is cast, before anyone can respond
       inst.crimed = false; if (!g.dry && a.isInstantSorcery && tableHas(g, 'crimeTrig') && crimeCommitted(g, inst.overloaded ? (a.overload && a.overload.fx) || [] : a.spellFx, lk)) { inst.crimed = true; fireCrimes(g, ev); } }          // T-094: a crime is committed as the spell is cast (even if it is then countered)
     if (g.opts.priority && !g.dry) {          // T-127 stage 2, CR 603.3 / 601.2: the spell is on the stack and its "whenever you cast" triggers (and Boromir's, Archaic's) go on top of it and resolve first
@@ -18458,7 +18460,7 @@
     inst.noCounter = false; if (g.mvNext != null) { if (g.mvNext === turnSeq(g) && !g.dry && !inst.card.a.isLand) inst.noCounter = true; g.mvNext = null; } inst.kicked = false; inst.kickX = 0; inst.alt = null; inst.overloaded = false; g._casting = inst;          // the spell being cast is not discarded by Lion's Eye Diamond
     inst._handCast = g.hand.includes(inst);                                                               // Chainer: creatures not cast from your hand
     if (inst.card.a.auraNeedsAura && !force && !g.battlefield.some(q => isCreaturePerm(q) && g.battlefield.some(x => x.card.a.isAura && x.attachedTo === q.iid))) return null;          // deckverify-0: Daybreak Coronet needs a creature that has an Aura
-    if (inst.card.a.isAura && inst.card.a.enchantCreature && !(inst.card.a.hostileAura && hostileCreatureAnywhere(g)) && !bestCreature(g) && !force) return null;          // a hostile Aura may go on a creature of theirs, but only if some creature exists to enchant
+    if (inst.card.a.isAura && inst.card.a.enchantCreature && !(inst.card.a.hostileAura && hostileCreatureAnywhere(g, inst.card.a.hostileAura)) && !bestCreature(g) && !force) return null;          // a hostile Aura may go on a creature of theirs, but only if some creature exists to enchant
     if (inst.card.a.sacLandCost && !g.battlefield.some(q => q.asLand) && !force) return null;
     if (inst.card.a.enchantLand && !g.battlefield.some(q => q.asLand) && !force) return null;
     { const rc = r705Costs(g, inst, force); if (rc === false) return null; }          // R7-05: reveal / tap / exile-from-graveyard additional costs
@@ -26002,8 +26004,9 @@ g.actSeq = (g.actSeq || 0) + 1;
   // Maha, Its Feathers Night: another player's creatures have base toughness 1
   function mahaOn(g) { if (!g.opp) return false; if (!isPod(g)) return !!bfInfo(g.opp).maha; return otherPlayers(g).some(o => bfInfo(o).maha); }
   // A hostile Aura has a target worth it (against a goldfish, Kenrith's Transformation makes your weakest creature a 3/3)
-  function hostileCreatureAnywhere(g) { return [g].concat(otherPlayers(g)).some(o => o && o.battlefield.some(q => isCreaturePerm(q) && (o === g || targetable(o, q)))); }
+  function hostileCreatureAnywhere(g, kind) { return [g].concat(otherPlayers(g)).some(o => o && o.battlefield.some(q => (kind === 'forest' ? !q.origCard : isCreaturePerm(q)) && (o === g || targetable(o, q)))); }
   function hostileTargetOk(g, kind) {
+    if (kind === 'forest') return otherPlayers(g).some(d => d.battlefield.some(q => targetable(d, q) && !q.origCard && threat(d, g, q) + (q.asLand ? landWorth(d, q) : 0) >= removalBar(g) + 1));          // Song of the Dryads: any opponent's permanent worth it
     const d = g.opp; if (!d) return kind === 'elk' && g.battlefield.some(q => isCreaturePerm(q) && creatureValue(g, q) < 4 && !q.origCard);
     return d.battlefield.some(q => targetable(d, q) && !q.origCard && (kind === 'moon' ? (isCreaturePerm(q) || q.asLand || q.card.a.isPlaneswalker) : isCreaturePerm(q)) && threat(d, g, q) + (q.asLand ? landWorth(d, q) : 0) >= removalBar(g) + 1);
   }
@@ -26127,13 +26130,14 @@ g.actSeq = (g.actSeq || 0) + 1;
   // Darksteel Mutation, Kenrith's Transformation, Imprisoned in the Moon: what the enchanted permanent becomes
   function hostileCard(g, kind, q) {
     const key = 'hostile:' + kind; if (g.deck.tokenCache[key]) return g.deck.tokenCache[key];
-    const base = { insect: { name: 'Insect', type_line: 'Artifact Creature — Insect', oracle_text: 'Indestructible', power: '0', toughness: '1', colors: [] }, elk: { name: 'Elk', type_line: 'Creature — Elk', oracle_text: '', power: '3', toughness: '3', colors: ['G'] }, moon: { name: 'Imprisoned land', type_line: 'Land', oracle_text: '{T}: Add {C}.', power: null, toughness: null, colors: [], produced_mana: ['C'] }, treefolk: { name: 'Treefolk', type_line: 'Creature — Treefolk', oracle_text: '', power: '0', toughness: '4', colors: [] } }[kind];
+    const base = { insect: { name: 'Insect', type_line: 'Artifact Creature — Insect', oracle_text: 'Indestructible', power: '0', toughness: '1', colors: [] }, elk: { name: 'Elk', type_line: 'Creature — Elk', oracle_text: '', power: '3', toughness: '3', colors: ['G'] }, moon: { name: 'Imprisoned land', type_line: 'Land', oracle_text: '{T}: Add {C}.', power: null, toughness: null, colors: [], produced_mana: ['C'] }, forest: { name: 'Forest', type_line: 'Land — Forest', oracle_text: '({T}: Add {G}.)', power: null, toughness: null, colors: [], produced_mana: ['G'] }, treefolk: { name: 'Treefolk', type_line: 'Creature — Treefolk', oracle_text: '', power: '0', toughness: '4', colors: [] } }[kind];
     const card = Object.assign({ uid: key, isToken: false, qty: 1, mana_cost: '', cmc: 0, keywords: kind === 'insect' ? ['Indestructible'] : [], images: [], remote_images: [], faces: [] }, base);
     card.a = analyze(card, g.deck.deckColors); g.deck.tokenCache[key] = card; return card;
   }
   function hostileAuraOn(g, perm, ev) {
     const kind = perm.card.a.hostileAura, d = g.opp;
     if (kind === 'fall' || kind === 'fealty') return r408HostileOn(g, perm, ev);          // R4-08
+    if (kind === 'forest') return forestOn(g, perm, ev);
     const pool = d ? d.battlefield.filter(q => targetable(d, q) && !q.origCard && (kind === 'moon' ? (isCreaturePerm(q) || q.asLand || q.card.a.isPlaneswalker) : isCreaturePerm(q))) : [];
     const w = q => threat(d, g, q) + (q.asLand ? landWorth(d, q) : 0);
     let t = pool.sort((x, y) => w(y) - w(x))[0], o = d;
@@ -26142,6 +26146,32 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!t) return;
     t.origCard = t.card; t.card = hostileCard(g, kind, t); t.cv = { over: t.card, base: t.origCard }; know(o, t.card); t.counters = kind === 'elk' && o === g ? t.counters : t.counters; t.hostileAura = { hg: g, ap: perm }; perm.hostileOn = { o, q: t }; t.blankProd = t.produce || null; if (kind === 'moon') { t.blankLand = !!t.asLand; t.asLand = true; t.produce = t.card.a.produce || { colors: new Set(['C']), amount: 1 }; } else t.produce = null; touch(o);          // CT53: it really is a land that taps for {C} (Imprisoned in the Moon), or has lost its mana abilities (the others)
     ev.push({ type: 'note', text: `${perm.card.name}: ${t.origCard.name} is ${kind === 'insect' ? 'a 0/1 indestructible Insect with no abilities' : kind === 'elk' ? 'a 3/3 Elk with no abilities' : kind === 'treefolk' ? 'a 0/4 Treefolk with no abilities' : 'a colorless land that taps for {C}'}`, source: perm });
+  }
+  // Song of the Dryads: any permanent of ANY opponent (a pod: the nearest is not the only choice) becomes a colorless Forest land; creature-only attachments fall off, it leaves combat
+  function forestPool(g, perm) {
+    const pool = [];
+    for (const o of otherPlayers(g)) for (const q of o.battlefield) if (targetable(o, q) && !q.origCard && !q.phased && q !== perm) pool.push({ o, q });
+    const w = x => threat(x.o, g, x.q) + (x.q.asLand ? landWorth(x.o, x.q) : 0) + (x.q.card.commander ? 5 : 0);
+    return pool.sort((x, y) => w(y) - w(x));
+  }
+  function forestOn(g, perm, ev) {
+    const pool = forestPool(g, perm), chosen = perm.inst && perm.inst.forestPick; if (perm.inst) perm.inst.forestPick = null;          // a person chose the permanent as the Aura was cast (the sheet has Cancel)
+    let pick = pool[0] || null;
+    if (chosen && pool.some(x => x.q === chosen)) pick = pool.find(x => x.q === chosen);
+    else if (pick && pool.length > 1 && g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'hostileAura', options: pool.map(x => x.q), def: pick.q, source: perm }); if (pk) pick = pool.find(x => x.q === pk) || pick; }
+    if (!pick) return;
+    const t = pick.q, o = pick.o;
+    t.origCard = t.card; t.card = hostileCard(g, 'forest', t); t.cv = { over: t.card, base: t.origCard }; know(o, t.card); t.hostileAura = { hg: g, ap: perm }; perm.hostileOn = { o, q: t }; perm.attachedTo = t.iid;
+    t.blankProd = t.produce || null; t.blankLand = !!t.asLand; t.asLand = true; t.produce = t.card.a.produce || { colors: new Set(['G']), amount: 1 };
+    t.attacking = false; t.blocking = null; t.animated = false;          // no longer a creature: out of combat
+    for (const h of [g].concat(otherPlayers(g))) for (const q of h.battlefield.slice()) {
+      if (q.attachedTo !== t.iid || q === perm) continue;
+      const au = q.card.a.isAura && !q.bestowed && !q.reconf && /^enchant creature/i.test(String(q.card.oracle_text || '').trim());
+      if (au) { q.attachedTo = null; removePerm(h, q); if (q.inst) h.graveyard.push(q.inst); ev.push({ type: 'note', text: `${q.card.name} goes to the graveyard (${t.origCard.name} is no longer a creature)`, source: null }); }
+      else if (q.card.a.isEquipment || q.reconf) { q.attachedTo = null; ev.push({ type: 'note', text: `${q.card.name} becomes unattached`, source: null }); }
+    }
+    touch(o); touch(g);
+    ev.push({ type: 'note', text: `${perm.card.name}: ${t.origCard.name} is a colorless Forest land that taps for {G}`, source: perm });
   }
   // ---- R4-08: Auras that go on an OPPONENT's creature (Fall from Favor, Fealty to the Realm) and a strict "can't attack that player" (Call for Aid) ----
   const r408Pid = g => g.pid == null ? 0 : g.pid;
