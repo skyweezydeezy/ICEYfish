@@ -27217,9 +27217,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ch.ask && !ch.dry && A.length + B.length > 0) { const mo = [{ mode: 'p1', text: `Pile 1: ${nm(A)}` }, { mode: 'p2', text: `Pile 2: ${nm(B)}` }], pk = decide(ch, { kind: 'mode', what: 'piles', options: mo, def: take === A ? mo[0] : mo[1], title: `${source && source.card ? source.card.name : 'Piles'}: ${why}`, source }); take = pk && pk.mode === 'p1' ? A : pk && pk.mode === 'p2' ? B : take; }
     return take;
   }
+  // R11-03: the burn sheet lists every legal creature; one with protection from the source's color (Spectra Ward, Mother of Runes) is not legal
+  const burnProt = (g, p, source) => { const c = source && source.card ? colorsOf(g, source.card) : (g.lastCast && g.lastCast.card ? colorsOf(g, g.lastCast.card) : []); return c.length > 0 && ((p.protColors && c.some(x => p.protColors.has(x))) || g.opp.battlefield.some(au => au.attachedTo === p.iid && /\bhas protection from each color\b/i.test(au.card.oracle_text || '')) || c.some(x => hasKw(g.opp, p, 'protection from ' + ({ W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' })[x]))); };
   function burnPick(g, n, creatureOnly, source) {
     let t = burnTarget(g, n, creatureOnly);
-    if (g.ask) t = decide(g, { kind: 'target', what: 'burn', options: eachFoe(g, () => g.opp.battlefield.filter(p => isCreaturePerm(p) && targetable(g.opp, p) && (!g._flierOnly || hasKw(g.opp, p, 'flying')) && (!g._onlyBlack || colorsOf(g.opp, p.card).includes('B')))), def: t, n, optional: true, face: !creatureOnly, source });
+    if (g.ask) t = decide(g, { kind: 'target', what: 'burn', options: eachFoe(g, () => g.opp.battlefield.filter(p => isCreaturePerm(p) && targetable(g.opp, p) && (!g._flierOnly || hasKw(g.opp, p, 'flying')) && !burnProt(g, p, source) && (!g._onlyBlack || colorsOf(g.opp, p.card).includes('B')))), def: t, n, optional: true, face: !creatureOnly, source });
     return t;
   }
 
