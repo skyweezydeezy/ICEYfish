@@ -1,0 +1,30 @@
+# INT-R11: round-11 integration (compile and test)
+
+Role: TASK session, integration for round 11 (INT-R11). Reports to MAIN (session_01K5kL4WGf8d8A1DrwairbeA).
+Session model: Opus medium. Branch: `claude/merge-r11`, from the live branch `claude/visual-goldfish-calculator-1ztks5` @ 63b39bcd (Version 338).
+Plan: docs/agents/INT-R10.md "Recommendations for round 11" (areas 1-6, lean six-session plan, process changes a-f).
+Owner: "continue until this project is done". Weekly usage near its limit (resets about 2026-12-05 04:00 UTC): lean round.
+
+## Job
+Merge the round-11 branches at their REPORTED commits in dependency order (R11-06 first, R11-05 before R11-02, R11-03 before R11-04).
+Per batch, from a git worktree at the batch commit: merged test files + neighbours; `node tests/run.js fastest-duel`;
+`node tools/every-default-sweep.js` (bad 0); `node tools/autopilot-fingerprint.js <worktree> <out> --olog` diffed per line vs the union of
+reported lines; GitHub "engine" on the pushed head. Every ok matrix cell names its check (tools/matrix-check.js with VERBOSE=1 once R11-06
+is merged); a card that asks a question has a Remote check asserting '<seat>:<kind>'. INT-R11 writes the tests/README.md rows.
+At the end: `node tools/engine/probe-slices.js` on the final branch -> docs/coverage/PROBE-R11-FINAL-SLICES.md.
+
+## Roster
+Hot spots: fxValue fight line, fightPair/fightSeats, oppChoose = R11-01; copySpell/copyToken = R11-02; castCard0/effectiveCost/altWays = R11-03
+(hand-check any castCard0 flashback guard R11-04 names); permit*/yardCastable0 = R11-04; tryCounter0/copyRespond/r703Worth = R11-05; sagaChapter1, beginTurn0 named.
+| Id | Session | Branch | Area | Status |
+|---|---|---|---|---|
+| R11-01 | | claude/r11-01-podreach5 | Pod reach part 5 | |
+| R11-02 | | claude/r11-02-copy4 | copy part 4; after R11-05 | |
+| R11-03 | | claude/r11-03-costs4 | costs part 4; before R11-04 | |
+| R11-04 | | claude/r11-04-permits6 | permissions part 6 | |
+| R11-05 | | claude/r11-05-stack8 | stack part 8 | |
+| R11-06 | | claude/r11-06-probe | probe part 6 + matrix-check part 2 (tool) | |
+
+## Test status
+Log:
+- 03:58Z started. Base v338 (63b39bcd); baseline sweep and fingerprint running in a worktree.
