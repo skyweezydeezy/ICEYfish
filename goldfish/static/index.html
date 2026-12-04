@@ -515,5 +515,12 @@
 <script src="puzzle.js"></script>
 <script src="tutorial.js"></script>
 <script>if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(function () {});</script>
+<!-- Visitor counter (GoatCounter, no cookies, nothing personal stored). Only on the live site, so local copies, start.bat and the tests never count or call it. -->
+<script>
+  if (location.hostname === 'iceyfish.com' || location.hostname === 'www.iceyfish.com') {
+    const gc = document.createElement('script'); gc.async = true; gc.src = 'https://gc.zgo.at/count.js';
+    gc.dataset.goatcounter = 'https://iceyfish.goatcounter.com/count'; document.body.appendChild(gc);
+  }
+</script>
 </body>
 </html>
