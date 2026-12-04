@@ -9362,6 +9362,7 @@
     if (!(g.opts.priority && !g.dry && actingHost(g))) { ABIL_STATS.legacy++; olRun(g, source, text, ev, () => fn(ev)); return false; }
     const xp = g.xValue; if (X != null) g.xValue = X;
     try { queueRun(g, source, text, fn, 'activated', fx ? lockAbilityFx(g, fx, source, null, ev) || undefined : undefined); } finally { g.xValue = xp; }
+    if (fx && fx.length) { const h3 = actingHost(g), q3 = h3 && h3.trigQ && h3.trigQ[h3.trigQ.length - 1]; if (q3 && q3.run === fn) q3.cfx = fx; }          // R13-03: the effects a closure ability can be copied by (Kiki-Jiki, Splinter Twin: no target to lock)
     ABIL_STATS.other++;
     g._abilOpen = null;          // review 308: the costs are paid and the targets locked: the cancel window is closed before the ability resolves (a loot's discard is not cancellable)
     settle(g, ev);
@@ -9878,7 +9879,7 @@
         let best = null, bs = 1.5;
         for (const q of g.battlefield) { if (q === p || !isCreaturePerm(q) || q.card.a.isLegendary || q.phased) continue; let v = Math.max(0, powerOf(g, q)) * 0.6; for (const t of q.card.a.triggers) if (t.kinds.includes('etb')) { const fv = fxValue(g, t.fx); if (isFinite(fv)) v += fv; } if (v > bs) { bs = v; best = q; } }
         if (best && a.kikiCost && !payFor(p, a.kikiCost, true)) best = null;          // CT56: Reflection of Kiki-Jiki costs {1} too (payFor taps it)
-        if (best) { p.tapped = true; stackRun(g, p, '{T}: Create a token that is a copy of target nonlegendary creature you control, except it has haste. Sacrifice it at the beginning of the next end step.', ev, e => { const np = enterWithTriggers(g, { iid: g.nextIid++, card: best.card }, { token: true }, e); np.token = true; np.sick = false; np.sacEnd = true; }); note(p, `a hasty token copy of ${best.card.name}, sacrificed at the end of the turn`); }
+        if (best) { p.tapped = true; stackRun(g, p, '{T}: Create a token that is a copy of target nonlegendary creature you control, except it has haste. Sacrifice it at the beginning of the next end step.', ev, e => { const np = enterWithTriggers(g, { iid: g.nextIid++, card: best.card }, { token: true }, e); np.token = true; np.sick = false; np.sacEnd = true; }, [{ type: 'kikiCopy', what: 'nonlegendary creature' }]); note(p, `a hasty token copy of ${best.card.name}, sacrificed at the end of the turn`); }
       }
       if (a.squirrelNest && p.attachedTo != null && g.combatDone && !g.dry) {          // Squirrel Nest: the enchanted land taps for a 1/1 Squirrel (after combat, so the land's mana was not needed first)
         const l = g.battlefield.find(q => q.iid === p.attachedTo && q.asLand && !q.phased);
@@ -9888,7 +9889,7 @@
         const c = g.battlefield.find(q => q.iid === p.attachedTo && isCreaturePerm(q));
         if (c && !c.tapped && !c.phased && !(c.sick && !hasKw(g, c, 'haste'))) {
           let v = Math.max(0, powerOf(g, c)) * 0.6; for (const t of c.card.a.triggers) if (t.kinds.includes('etb')) { const fv = fxValue(g, t.fx); if (isFinite(fv)) v += fv; }
-          if (v > 1.5) { c.tapped = true; stackRun(g, c, "{T}: Create a token that's a copy of this creature, except it has haste. Exile that token at the beginning of the next end step.", ev, e => { const np = enterWithTriggers(g, { iid: g.nextIid++, card: c.card }, { token: true }, e); np.token = true; np.sick = false; np.exileEnd = true; }); note(p, `a hasty token copy of ${c.card.name}, exiled at the end step`); }
+          if (v > 1.5) { c.tapped = true; stackRun(g, c, "{T}: Create a token that's a copy of this creature, except it has haste. Exile that token at the beginning of the next end step.", ev, e => { const np = enterWithTriggers(g, { iid: g.nextIid++, card: c.card }, { token: true }, e); np.token = true; np.sick = false; np.exileEnd = true; }, [{ type: 'twinCopy' }]); note(p, `a hasty token copy of ${c.card.name}, exiled at the end step`); }
         }
       }
       if (a.engineer && isCreaturePerm(p) && !p.tapped && !(p.sick && !hasKw(g, p, 'haste'))) {                  // Goblin Engineer: a spare artifact for a better one from the graveyard
@@ -13770,6 +13771,11 @@
           if (lockRec) { lockRec.map.set(f, { ts: ps.map(q => ({ q })) }); ps.forEach(q => lockRec.taken.add(q)); break; }
           for (const q of ps) { const x = pool.find(y => y.q === q); if (!x || tgtGo(g, source, q, ev)) continue; const was = q.tapped; q.tapped = false; touch(x.o); ev.push({ type: 'note', text: `${sName}: untapped ${q.card.name}${was ? '' : ' (it was not tapped)'}`, source }); }
           break; }
+        case 'twinCopy': {          // R13-03: Splinter Twin's ability copied (Return the Favor): the copy's source is still the enchanted creature, so its token copy is made for the copier
+          if (g.dry || lockRec || !source || !source.card) break;
+          const np = enterWithTriggers(g, { iid: g.nextIid++, card: source.card }, { token: true }, ev); np.token = true; np.sick = false; np.exileEnd = true;
+          ev.push({ type: 'note', text: `${source.card.name}: a token copy with haste, exiled at the beginning of the next end step`, source });
+        } break;
         case 'kikiCopy': {          // CT56: Reflection of Kiki-Jiki: a token that is a copy of another target nonlegendary creature you control, except it has haste; sacrificed at the beginning of the next end step
           if (g.dry) break;
           const L = lockRec ? null : tgtLock(g, f), sName = source ? source.card.name : 'Reflection of Kiki-Jiki';
@@ -26786,13 +26792,13 @@ g.actSeq = (g.actSeq || 0) + 1;
     return pk.c ? (options.find(o => o === pk.c || o.c === pk.c) || null) : (options.find(o => o.ability && o.p === pk.ab.p && o.i === pk.ab.i) || null);
   }
   // R9-01: Return the Favor, "copy target activated or triggered ability": the copy is yours (you choose its targets, here the safe ones: cards, tokens, life for you). The autopilot answers a foe's ability worth four or more; a seated person casts it from the priority sheet and copyRespond finds the ability.
-  const R901_COPY = new Set(['draw', 'token', 'gainLife', 'scry', 'surveil', 'treasure']);
+  const R901_COPY = new Set(['draw', 'token', 'gainLife', 'scry', 'surveil', 'treasure', 'twinCopy']);
   const R10_TGT = new Set(['divideDamage', 'removal', 'bounce', 'burnCreature', 'damage', 'tapMany', 'pumpOne', 'counters']);          // R10-01: a targeted ability: the copy chooses new targets (a person: the 'target' sheet of the effect, the autopilot: its own pick, from the copier's side)
-  const r1204Tok = f => f.type === 'kikiCopy' || (f.type === 'copyToken' && f.target && !f.self && !f.attacking && !f.equipped && !f.tokenOnly && !f.enchNL && !f.enteredTok && !f.anyTgt && !f.fromYard && !f.vatCard);          // R12-04: a token-copy ability (Kiki-Jiki: "copy of target nonlegendary creature you control"): the copier makes a token copy of ITS OWN creature (the best, a person chooses)
-  const r1204Fx = it => it && it.trig ? (it.trig.fx && it.trig.fx.length ? it.trig.fx : it.lock && it.lock.map && it.lock.map.size ? [...it.lock.map.keys()] : []) : [];          // R12-04: an ACTIVATED ability keeps its effects in the lock (trig.fx is empty): Orthion, Jaxis, The Jolly Balloon Man
+  const r1204Tok = f => f.type === 'kikiCopy' || (f.type === 'copyToken' && f.target && !f.self && !f.attacking && !f.equipped && !f.tokenOnly && !f.enchNL && !f.enteredTok && (!f.anyTgt || f.fromYard) && (!f.fromYard || f.keepYard) && !f.vatCard);          // R13-03: Feldon (a creature card in the copier's graveyard, it stays) is copyable          // R12-04: a token-copy ability (Kiki-Jiki: "copy of target nonlegendary creature you control"): the copier makes a token copy of ITS OWN creature (the best, a person chooses)
+  const r1204Fx = it => it && it.trig ? (it.trig.fx && it.trig.fx.length ? it.trig.fx : it.lock && it.lock.map && it.lock.map.size ? [...it.lock.map.keys()] : it.cfx || []) : [];          // R12-04: an ACTIVATED ability keeps its effects in the lock (trig.fx is empty): Orthion, Jaxis, The Jolly Balloon Man
   const r901Copyable = it => !!(it && it.trig && r1204Fx(it).length && !it.countered && r1204Fx(it).every(f => (R901_COPY.has(f.type) && !f.tp) || (R10_TGT.has(f.type) && lockable(f) && !f.tp && !f.self) || r1204Tok(f)));
   function r901Run(g, it, source, ev) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a copy of the ${it.source && it.source.card ? it.source.card.name + ' ' : ''}ability resolves for you`, source: source || null }); const was = g.inCopy; g.inCopy = true; try { applyEffects(g, r1204Fx(it), it.source, ev, null); } finally { g.inCopy = was; } }
-  const r901Low = (d, it) => fxValue(d, r1204Fx(it)) + r1204Fx(it).reduce((t, f) => t + (r1204Tok(f) && d.battlefield.some(q => isCreaturePerm(q) && !q.phased && !q.card.a.isLegendary && creatureValue(d, q) >= 4) ? 4 : f.type === 'removal' && pickRemovalTarget(d, f) ? 4 : f.type === 'divideDamage' && (otherPlayers(d).length ? otherPlayers(d) : [d.opp]).some(o => o && o.battlefield.some(q => isCreaturePerm(q) && !q.phased && threat(o, d, q) > 2.2)) ? 4 : 0), 0) < 4;          // R12-04: the worth gate of r901Favor, shared with a seated person's default (r703Def)
+  const r901Low = (d, it) => fxValue(d, r1204Fx(it)) + r1204Fx(it).reduce((t, f) => t + (f.type === 'twinCopy' && it.source && it.source.card && creatureValue(it.g, it.source) >= 4 ? 4 : r1204Tok(f) && (f.fromYard ? d.graveyard.some(i => i.card.a.isCreature && !i.card.a.isLand && reanimateValue(d, i) >= 3) : d.battlefield.some(q => isCreaturePerm(q) && !q.phased && !q.card.a.isLegendary && creatureValue(d, q) >= 4)) ? 4 : f.type === 'removal' && pickRemovalTarget(d, f) ? 4 : f.type === 'divideDamage' && (otherPlayers(d).length ? otherPlayers(d) : [d.opp]).some(o => o && o.battlefield.some(q => isCreaturePerm(q) && !q.phased && threat(o, d, q) > 2.2)) ? 4 : 0), 0) < 4;          // R12-04: the worth gate of r901Favor, shared with a seated person's default (r703Def)
   function r901Favor(h, g, d, it, ev) {
     if (d.dry || d.inCopy || !r901Copyable(it) || r901Low(d, it)) return false;          // R11-05: a divided-damage ability is worth a copy when a foe has a creature worth hitting          // R10-01: a removal ability is worth a copy when there is a target worth taking on the foe's side
     const c = d.hand.find(i => i.card.a.favorAbility && !castBlocked(d, i)); if (!c) return false;
