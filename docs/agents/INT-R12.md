@@ -22,15 +22,16 @@ R12-06 counters fx/manaUnits; R12-08 Class parse/kwWalk; R12-05 fxValue fight li
 Parallel Teach fast path: TEACH-387 Song of the Dryads (claude/teach-387), TEACH-388 Terror of the Peaks (claude/teach-388): merge live in when a Version goes live.
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R12-01 | (from MAIN) | claude/r12-01-probe | probe part 7 + matrix-check part 3 + fixture fixes | Active |
-| R12-02 | (from MAIN) | claude/r12-02-permits7 | permissions part 7; after R12-03 | Active |
-| R12-03 | (from MAIN) | claude/r12-03-costs5 | costs part 5 | Active |
-| R12-04 | (from MAIN) | claude/r12-04-copystack9 | copy + stack part 9 | Active |
-| R12-06 | (from MAIN) | claude/r12-06-counters4 | counters part 4 | Active |
-| R12-08 | (from MAIN) | claude/r12-08-classes | Classes leftovers + neutral-queue TODO | Active |
+| R12-01 | session_01K5kL4XuyVKoh4faCTpLszb | claude/r12-01-probe | probe part 7 + matrix-check part 3 + fixture fixes | Active |
+| R12-02 | session_01K5kL4VxZCj4VqTyR9NLrvw | claude/r12-02-permits7 | permissions part 7; after R12-03 | Active |
+| R12-03 | session_01K5kL4Vg6kHneNYhUNdqMHo | claude/r12-03-costs5 | costs part 5 | Active |
+| R12-04 | session_01K5kL4XiXf3MVPJwupNHfGj | claude/r12-04-copystack9 | copy + stack part 9 | Active |
+| R12-06 | session_01K5kL4VXVaDLJw5UrabTPjy | claude/r12-06-counters4 | counters part 4 | Active |
+| R12-08 | session_01K5kL4WqW4xLBaciDjaR1id | claude/r12-08-classes | Classes leftovers + neutral-queue TODO | Active |
 | R12-05 | (INT-R12, wave B) | claude/r12-05-podreach6 | Pod reach part 6 | Planned (starts when R12-01 reports) |
 
 ## Test status
 Log:
 - 05:43Z started. Base v344 (03aa03fd); claude/merge-r12 pushed at 03aa03fd. Baseline sweep and fingerprint in a worktree at 03aa03fd.
 - 05:47Z baseline sweep (worktree 03aa03f): bad 0 (3225 turns, 10915 questions; target 629, counter 2074, resolve 2110, pay 1866, priority 1532).
+- 05:46Z roster from MAIN 8 (six wave-A sessions, Sonnet medium, all from v344).
