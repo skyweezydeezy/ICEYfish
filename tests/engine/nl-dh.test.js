@@ -20,7 +20,7 @@ for (const who of ['person', 'auto']) {
 // ---- Fire // Ice (a split card is cast as ONE half, with that half's cost)
 const fireIce = (lc, ans) => { const s = duel(); s.a.activeTurn = true; lands(s.a, 2, 'Mountain'); if (lc.island) lands(s.a, 2, 'Island'); const e = putOn(s.b, 'Serra Angel'); e.tapped = false; const h0 = s.a.hand.length, mana0 = s.a.battlefield.filter(p => !p.tapped).length;
   const i = inst(s.a, 'Fire // Ice'); s.a.hand.push(i); let asked = null;
-  if (ans) seated(s.a, (d, q) => { if (d.kind === 'mode' && d.spree) { asked = d.options.map(o => o.text); return d.options.find(o => o.text.startsWith(ans)); } return d.kind === 'target' ? d.options[0] : undefined; }, () => G.castCard(s.a, i)); else G.castCard(s.a, i);
+  if (ans) seated(s.a, (d, q) => { if (d.kind === 'mode' && d.spree) { asked = d.options.map(o => o.text); return d.options.find(o => o.text.startsWith(ans)); } return d.kind === 'target' ? (d.what === 'tapAny' ? e : d.what === 'fire1' ? null : d.options[0]) : undefined; }, () => G.castCard(s.a, i)); else G.castCard(s.a, i);          // TEACH-379: Ice taps any permanent (the Angel), Fire's first target is the player
   return { s, e, asked, drew: s.a.hand.length - h0, spent: mana0 - s.a.battlefield.filter(p => !p.tapped).length, inGy: s.a.graveyard.includes(i) }; };
 T('Fire // Ice: a person who can pay both halves is asked which half; Ice taps and draws, deals no damage, costs {1}{U} only', () => {
   const r = fireIce({ island: true }, 'Ice'); check('asked for the half', r.asked && r.asked.length === 2 && /^Fire/.test(r.asked[0]) && /^Ice/.test(r.asked[1]), String(r.asked));
