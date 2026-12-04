@@ -155,7 +155,7 @@ function probe(card) {
 // r7-10: extra scenes. A line the first pass left WAIT / COND / UNUSED / SILENT is tried again on a board built for it; an applied oracle event that names the line upgrades it to EXECUTED(scene:NAME).
 // attack: the card is on the battlefield with a ready attacker, then combat runs (attack triggers).  opp-spell: the opponent casts burn at us while the card is on the table.
 // x: the cast with X = 3 ("enters with X counters").  yard: our graveyard and exile hold creatures, lands and spells (permission and recursion cards).
-const SCENES = ['attack', 'opp-spell', 'x', 'yard', 'stack', 'pod'];
+const SCENES = ['attack', 'opp-spell', 'x', 'yard', 'hand', 'stack', 'pod'];
 const safe = f => { try { return f(); } catch (e) { return []; } };
 function sceneRun(card, scene) {
   const name = card.name, extra = ['Lightning Bolt', 'Shock', 'Mind Stone', 'Island', 'Plains', 'Swamp', 'Forest'].map(n => L.db().byName.get(n)).filter(Boolean).map(c => Object.assign({}, c, { qty: 1 }));
@@ -164,7 +164,8 @@ function sceneRun(card, scene) {
   if (scene === 'pod') return podScene(deck, mine);
   const { g, b, refresh } = setup(deck, 5), ev = [], inst = { iid: g.nextIid++, card: mine };
   const yardOf = who => { for (const n of ['Llanowar Elves', 'Grizzly Bears', 'Sol Ring', 'Shock', 'Lightning Bolt']) { const c = deck.unique.find(x => x.name === n); if (c) { who.graveyard.push({ iid: who.nextIid++, card: c }); who.exile.push({ iid: who.nextIid++, card: c }); } } };
-  if (scene === 'yard') yardOf(g);
+  if (scene === 'yard' || scene === 'hand') yardOf(g);
+  if (scene === 'hand') for (const n of ['Shock', 'Grizzly Bears', 'Serra Angel']) { const c = deck.unique.find(x => x.name === n); if (c) g.hand.push({ iid: g.nextIid++, card: c }); }          // r10-06: our own hand holds a cheap instant, a 2-drop and a 5-drop: "cast a spell with mana value N or less from your hand" (Baral's / Rishkar's Expertise) and "cast target instant from your graveyard" (Torrential Gearhulk, Mizzix's Mastery) have something to cast
   if (scene === 'x') inst.extraX = 2;
   g.hand.push(inst);
   const isPerm = !mine.a.isInstantSorcery;
@@ -218,7 +219,7 @@ function sceneUpgrade(r, card) {
     if (!out) continue;
     const { done } = lineSets(out.ev, name); let n = 0;
     if (sc === 'stack') for (const e of arr(out.ev)) if (e && e.type === 'note' && new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( counters |: counters )').test(e.text || '')) done.push({ n: '#spree-counter', noop: false, e });          // r9-02: a spree counter mode (Three Steps Ahead "+ {1}{U} - Counter target spell.") counters in tryCounter0 but names no oracle event: credit its counter line from the engine's own note
-    for (const l of r.lines) { const isOpen = open.includes(l.verdict), isNoop = sc === 'stack' && l.verdict === 'NOOP'; if (!isOpen && !isNoop) continue; const t = norm(l.line, name); if (done.some(x => (same(x.n, t) || (x.n === '#spree-counter' && /^\+ .*— counter target spell/i.test(l.line))) && (!isNoop || !x.noop))) { l.verdict = 'EXECUTED(scene)'; l.scene = sc; n++; } }          // r9-02: the stack scene also upgrades a NOOP line (a counter / redirect cast with no spell under it)
+    for (const l of r.lines) { const isOpen = open.includes(l.verdict), isNoop = (sc === 'stack' || sc === 'hand') && l.verdict === 'NOOP'; if (!isOpen && !isNoop) continue; const t = norm(l.line, name); if (done.some(x => (same(x.n, t) || (x.n === '#spree-counter' && /^\+ .*— counter target spell/i.test(l.line))) && (!isNoop || !x.noop))) { l.verdict = 'EXECUTED(scene)'; l.scene = sc; n++; } }          // r9-02: the stack scene also upgrades a NOOP line (a counter / redirect cast with no spell under it)
     if (n) r.scenes[sc] = n;
   }
 }
