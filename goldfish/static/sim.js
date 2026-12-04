@@ -10639,9 +10639,19 @@
   const OL_ZONES = ['life', 'cards in hand', 'library', 'graveyard', 'exile', 'permanents'];
   function olDelta(a, b) { const out = []; for (let k = 0; k < 12; k++) if (a[k] !== b[k]) out.push(`${k < 6 ? 'your' : "the opponent's"} ${OL_ZONES[k % 6]} ${b[k] > a[k] ? '+' : ''}${b[k] - a[k]}`); return out; }
   function olOpen(g, ev, line, source) { return { line, source: source && source.card ? source.card.name : '', n0: ev.length, s0: olSnap(g) }; }
+  // r12-01: the structured events that carry no text (pump / counters / token, every fx case that pushes them) are said in the oracle line's result, so a pump, a counter or a token copy no longer reads 'applied, nothing visible changed'. Log text only: nothing here changes a game.
+  const olNames = e => { const ns = []; for (const q of e.perms || (e.perm ? [e.perm] : [])) { const n = q && q.card && q.card.name; if (n && !ns.includes(n)) ns.push(n); } return ns.length > 3 ? ns.slice(0, 3).join(', ') + ' and ' + (ns.length - 3) + ' more' : ns.join(', '); };
+  function olEvText(e) {
+    const nm = olNames(e); if (!nm && e.type !== 'token') return '';
+    const sg = n => (n > 0 ? '+' : '') + n;
+    if (e.type === 'pump' && (e.p || e.t)) return `${nm} get${/,| and /.test(nm) ? '' : 's'} ${sg(e.p || 0)}/${sg(e.t || 0)} until end of turn`;
+    if (e.type === 'counters' && e.n) return `${e.n > 0 ? '' : 'removed '}${Math.abs(e.n)} ${e.kind || '+1/+1'} counter${Math.abs(e.n) === 1 ? '' : 's'} ${e.n > 0 ? 'on' : 'from'} ${nm}`;
+    if (e.type === 'token' && nm) return `created a ${nm} token`;
+    return '';
+  }
   function olShut(g, ev, p) {
     if (!p) return;
-    const notes = []; for (let k = p.n0; k < ev.length; k++) { const e = ev[k]; if (e && e.text && e.type !== 'trigger' && e.type !== 'oracle') notes.push(e.text); }
+    const notes = []; for (let k = p.n0; k < ev.length; k++) { const e = ev[k]; if (e && e.text && e.type !== 'trigger' && e.type !== 'oracle') notes.push(e.text); else if (e && !e.text) { const t = olEvText(e); if (t) notes.push(t); } }
     const d = olDelta(p.s0, olSnap(g)), moved = notes.length > 0 || d.length > 0;
     ev.push({ type: 'oracle', line: olCut(p.source ? p.line.split('~').join(p.source) : p.line, 120), result: olCut(notes.length ? notes.slice(0, 3).join('; ') + (d.length ? ' (' + d.slice(0, 3).join(', ') + ')' : '') : d.length ? d.slice(0, 4).join(', ') : 'applied, nothing visible changed', 150), applied: true, moved, why: '', pub: d.length ? olCut(d.slice(0, 4).join(', '), 100) : moved ? 'applied' : 'applied, nothing visible changed', source: p.source });
   }

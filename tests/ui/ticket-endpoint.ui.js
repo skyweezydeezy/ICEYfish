@@ -6,6 +6,11 @@ const fs = require('fs'), path = require('path');
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail !== undefined ? '   [' + detail + ']' : '')); };
 const EP = 'https://script.google.com/macros/s/TESTID/exec';
+// r12-01: the cards the Teach banner lists are made up and served by the test's own Scryfall route, so the fixture never goes stale when a real card gets taught
+// (Humility, Opalescence and Panoptic Mirror were taught and the banner stopped showing). Each has a line no engine rule can read.
+const FAKE = ['Zzyrix Gloamweaver', 'Quelmorph Tidebinder', 'Ixtlan Glimmerstone'];
+const fakeCard = (name, i) => ({ object: 'card', id: '00000000-0000-4000-8000-00000000000' + (i + 1), name, layout: 'normal', rarity: 'rare', mana_cost: '{2}{U}', cmc: 3, type_line: 'Enchantment', colors: ['U'], color_identity: ['U'], keywords: [], legalities: { commander: 'legal' }, set: 'tst', collector_number: String(900 + i),
+  oracle_text: ['Whenever a zorble flibs the quux, gorble the snarf and wibble it twice.', 'Each glimmered vorpal tithes a frabjous snickersnee beneath the third moon.', 'Hoist every blargle that ixes a plonk, then yam the nodule sideways.'][i], image_uris: { normal: 'https://cards.scryfall.io/normal/front/0/0/00000000-0000-4000-8000-000000000001.jpg' } });
 (async () => {
   const b = await chromium.launch();
   const sizes = [['desktop', { viewport: { width: 1360, height: 900 } }], ['iPhone', { ...devices['iPhone 13'] }]];
@@ -17,13 +22,26 @@ const EP = 'https://script.google.com/macros/s/TESTID/exec';
       const q = route.request();
       const c = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: c });
+      if (q.method() === 'POST' && /\/cards\/collection/.test(q.url())) {          // the made-up cards come from here, every other card from the real Scryfall
+        let ids = []; try { ids = JSON.parse(q.postData() || '{}').identifiers || []; } catch (e) {}
+        const mine = ids.filter(x => FAKE.includes(x.name)), rest = ids.filter(x => !FAKE.includes(x.name));
+        if (mine.length) {
+          let real = { data: [], not_found: [] };
+          if (rest.length) try { const res = await fetch(q.url(), { method: 'POST', headers: { 'User-Agent': 'goldfish-calc-test/0.1', 'Accept': 'application/json;q=0.9,*/*;q=0.8', 'Content-Type': 'application/json' }, body: JSON.stringify({ identifiers: rest }) }); real = await res.json(); } catch (e) { return route.abort(); }
+          return route.fulfill({ status: 200, headers: { ...c, 'content-type': 'application/json' }, body: JSON.stringify({ object: 'list', data: (real.data || []).concat(mine.map(x => fakeCard(x.name, FAKE.indexOf(x.name)))), not_found: real.not_found || [] }) });
+        }
+      }
       try {
         const res = await fetch(q.url(), { method: q.method(), headers: { 'User-Agent': 'goldfish-calc-test/0.1', 'Accept': 'application/json;q=0.9,*/*;q=0.8', ...(q.method() === 'POST' ? { 'Content-Type': 'application/json' } : {}) }, body: q.method() === 'POST' ? q.postData() : undefined });
         route.fulfill({ status: res.status, headers: { ...c, 'content-type': res.headers.get('content-type') || '' }, body: Buffer.from(await res.arrayBuffer()) });
       } catch (e) { route.abort(); }
     });
-    const posts = [], google = [], preflight = [];
-    if (mode !== 'unconfigured') await ctx.route(/ticket-config\.js/, r => r.fulfill({ contentType: 'text/javascript', body: `self.ISF_TICKET = { endpoint: '${EP}' };` }));
+    const posts = [], google = [], preflight = [], leaked = [];
+    // r12-01 GUARD: nothing in this file may reach the real ticket endpoint or write to GitHub. This catch-all is registered FIRST, so every later route (the mocked EP, ticket-config.js) wins over it;
+    // any other request to a Google Apps Script host is aborted and recorded, and the 'never reached the real endpoint' check below fails on it. GitHub pages are stubbed (the popup only needs a github.com URL).
+    await ctx.route(u => /(^|\.)(script\.google\.com|script\.googleusercontent\.com)$/.test(u.hostname), r => { leaked.push(r.request().url()); r.abort(); });
+    await ctx.route(u => /(^|\.)github\.com$/.test(u.hostname), r => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
+    await ctx.route(/ticket-config\.js/, r => r.fulfill({ contentType: 'text/javascript', body: mode === 'unconfigured' ? 'self.ISF_TICKET = {};' : `self.ISF_TICKET = { endpoint: '${EP}' };` }));          // r12-01: the live ticket-config.js has the real endpoint now, so 'unconfigured' is stubbed as well
     await ctx.route(EP, r => {
       const q = r.request();
       if (q.method() === 'OPTIONS') { preflight.push(1); return r.fulfill({ status: 405 }); }
@@ -37,7 +55,7 @@ const EP = 'https://script.google.com/macros/s/TESTID/exec';
     await p.goto('http://127.0.0.1:8800/');
     await p.evaluate(() => window.__isfApi.ready);
     const L = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'frodo.txt'), 'utf8').split('\n'); let k = L.length;
-    for (const c of ['Humility', 'Opalescence', 'Panoptic Mirror']) { while (!/^1 /.test(L[--k])); L[k] = '1 ' + c; }
+    for (const c of FAKE) { while (!/^1 /.test(L[--k])); L[k] = '1 ' + c; }
     await p.fill('#deckText', L.join('\n'));
     await p.click('#loadDeck');
     await p.waitForFunction(() => !document.querySelector('#teachBanner').hidden && document.querySelector('#teachBanner a.teach-btn'), null, { timeout: 90000 });
@@ -47,11 +65,12 @@ const EP = 'https://script.google.com/macros/s/TESTID/exec';
     const ghLines = (info.cards.match(/^- .+$/gm) || []).map(x => x.slice(2));
     const toastText = () => p.evaluate(() => document.querySelector('#toast').textContent);
     if (mode === 'unconfigured') {
-      check(`${L0}: not configured: GitHub link as before, no endpoint wording, buttons unchanged`, /github\.com\/skyweezydeezy\/ICEYfish\/issues\/new\?/.test(info.href) && info.btns.length === 1 && info.label === 'Request Cards to be added' && /^Teach: /.test(info.title) && /Opens GitHub/.test(info.hint) && info.fits, JSON.stringify(info).slice(0, 200));
+      check(`${L0}: not configured: GitHub link as before, no endpoint wording, buttons unchanged`, /github\.com\/skyweezydeezy\/ICEYfish\/issues\/new\?/.test(info.href) && info.btns.length === 1 && info.label === 'Request Cards to be added' && /^Teach: /.test(info.title) && /Opens GitHub/.test(info.hint) && info.fits, JSON.stringify({ href: info.href.slice(0, 60), btns: info.btns, label: info.label, title: info.title, hint: info.hint, fits: info.fits }));
       const [pop] = await Promise.all([p.waitForEvent('popup', { timeout: 5000 }).catch(() => null), p.click('#teachBanner a.teach-btn[data-tk]')]);
       check(`${L0}: Teach opens GitHub in a new tab and posts nothing`, !!pop && /github\.com/.test(pop.url() || '') || !!pop, pop && pop.url());
       check(`${L0}: nothing was POSTed`, !posts.length);
       check(`${L0}: no page errors`, !errs.length, errs.join('; '));
+      check(`${L0}: GUARD never reached the real ticket endpoint (Google Apps Script host) and the live ticket-config.js was never served`, !leaked.length && !posts.length, leaked.join(' '));
       await ctx.close(); continue;
     }
     check(`${L0}: configured: the page says no account is needed, and the one button reads "Request Cards to be added"`, /no account needed/.test(info.hint) && info.btns.length === 1 && info.label === 'Request Cards to be added' && info.fits, JSON.stringify({ h: info.hint, d: info.btns }));
@@ -65,7 +84,7 @@ const EP = 'https://script.google.com/macros/s/TESTID/exec';
     check(`${L0}: Teach POSTs once, simple text/plain (no preflight), no cookie or Authorization header`, posts.length === 1 && /^text\/plain/.test(posts[0].ct) && !preflight.length && !posts[0].cookie && !posts[0].auth, JSON.stringify(posts.map(x => x.ct)));
     const names = t1 ? t1.cards.map(c => c.name) : [];
     const sentLines = t1 ? [].concat(...t1.cards.map(c => c.lines)) : [];
-    check(`${L0}: the ticket carries every unread card with its Scryfall link, all its unread lines, the version, the source and a client id; no deck`, !!t1 && t1.kind === 'teach' && ['Humility', 'Opalescence', 'Panoptic Mirror'].every(n => names.includes(n)) && t1.cards.every(c => c.lines.length && /scryfall\.com/.test(c.scryfall)) && ghLines.length > 0 && ghLines.every(l => sentLines.some(s => s.startsWith(l.slice(0, 60)))) && t1.version === info.ver && t1.source === 'banner' && /^c[a-z0-9]+$/.test(t1.cid) && t1.deck === null && t1.hp === '', t1 && JSON.stringify(t1).slice(0, 300));
+    check(`${L0}: the ticket carries every unread card with its Scryfall link, all its unread lines, the version, the source and a client id; no deck`, !!t1 && t1.kind === 'teach' && FAKE.every(n => names.includes(n)) && t1.cards.every(c => c.lines.length && /scryfall\.com/.test(c.scryfall)) && ghLines.length > 0 && ghLines.every(l => sentLines.some(s => s.startsWith(l.slice(0, 60)))) && t1.version === info.ver && t1.source === 'banner' && /^c[a-z0-9]+$/.test(t1.cid) && t1.deck === null && t1.hp === '', t1 && JSON.stringify(t1).slice(0, 300));
     if (mode === 'ok') {
       check(`${L0}: the button shows "Sent" with a thank-you toast, and GitHub did not open`, /^Sent/.test(tl) && !/<svg|<use/.test(tl) && await p.evaluate(() => !!document.querySelector('#teachBanner a.teach-btn[data-tk] svg.fa')) && /^Request sent: 3 cards/.test(await toastText()) && !pop, tl + ' | ' + await toastText());
       await p.click('#teachBanner a.teach-btn[data-tk]'); await p.waitForTimeout(400);
@@ -76,6 +95,7 @@ const EP = 'https://script.google.com/macros/s/TESTID/exec';
       check(`${L0}: the fallback tap opens GitHub and sends nothing more`, !!pop2 && posts.length === 1);
     }
     check(`${L0}: no page errors`, !errs.length, errs.join('; '));
+    check(`${L0}: GUARD never reached the real ticket endpoint: every POST went to the mocked ${EP.slice(-14)} and nothing else on a Google Apps Script host was requested`, !leaked.length && posts.every(x => x), leaked.join(' '));
     await ctx.close();
   }
   await b.close();
