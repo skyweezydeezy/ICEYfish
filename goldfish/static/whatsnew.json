@@ -1,6 +1,7 @@
 {
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
+    {"v":360,"lines":["The speed slider now paces every card: in Duel, Pod and Practice each spell or land the computer plays waits the slider's seconds, one card at a time."]},
     {"v":359,"lines":["The card viewer's buy buttons are now Mana Pool first and Star City Games second (TCGplayer's price still shows)."]},
     {"v":358,"lines":["Fixed: choosing Default art or Reset art on a built-in deck no longer freezes the table. The art goes back in place and your game carries on."]},
     {"v":356,"lines":["Bladewing the Risen's {B}{R} ability works: every Dragon creature gets +1/+1 until end of turn, an opponent's Dragons too."]},
