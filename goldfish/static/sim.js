@@ -17026,7 +17026,7 @@
       if (!canPay(cost, allUnits(g))) break;
       pay(g, cost); g.extortOwed--;
       ev.push({ type: 'note', text: 'Extort: paid {W/B}, each opponent loses 1 life and you gain 1', source: src });
-      damageOpp(g, 1, ev, src);
+      damageOpp(g, 1, ev, src, false, true);          // R12-03: extort is life LOSS, not damage (a creature source with lifelink must not gain from it)
       gainLife(g, 1, ev, src);
     }
     g.extortOwed = 0;                                                  // a payment you cannot afford this turn is lost
