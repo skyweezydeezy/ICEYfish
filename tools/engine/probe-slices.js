@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // r8-10: compare two probe runs (before / after) and slice the open lines per area for the round-8 briefs.
-// node tools/engine/probe-slices.js --before DIR --after DIR [--md docs/coverage/PROBE-R8-SLICES.md]
+// node tools/engine/probe-slices.js --before DIR --after DIR [--md FILE] [--title 'Probe round 10 (R10-06)'] [--cols 'before (V337 probe),after (r10-06 probe)']  (r10-06: title and column names are arguments)
 const fs = require('fs'), path = require('path');
 const arg = k => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
 const load = d => fs.readdirSync(d).filter(f => f.endsWith('.jsonl')).flatMap(f => fs.readFileSync(path.join(d, f), 'utf8').split('\n').filter(Boolean).map(x => JSON.parse(x)));
@@ -21,8 +21,9 @@ const A = load(arg('--before')), B = load(arg('--after')), sa = summarize(A), sb
 const slice = {}; for (const [a] of AREAS) slice[a] = [];
 for (const c of B) for (const r of c.rows) { if (!['SILENT', 'NOOP', 'ERROR', 'HANG', 'PLAY-PERMISSION', 'PARTIAL', 'IGNORED', 'PROBE-LIMIT', 'WAIT'].includes(r.verdict)) continue; for (const a of areaOf(c, r)) slice[a].push({ card: c.card, verdict: r.verdict, line: r.line }); }
 const key = o => Object.keys(o).sort().map(k => k + ' ' + o[k]).join(', ');
-const lines = ['# Probe round 8 (R8-10): before / after and per-area slices', '', 'Run with `node tools/engine/probe-slices.js --before DIR --after DIR --md FILE` (DIRs hold the four shard `.jsonl` files of `oracle-probe.js --all-cards`).', '',
-  '| | before (V334 probe) | after (r8-10 probe) |', '|---|---|---|', `| cards | ${sa.cards} | ${sb.cards} |`, `| open lines | ${sa.openLines} | ${sb.openLines} |`, `| cards with an open line | ${sa.openCards} | ${sb.openCards} |`, `| open lines by verdict | ${key(sa.v)} | ${key(sb.v)} |`, `| EXECUTED lines | ${key(sa.exec)} | ${key(sb.exec)} |`, '',
+const TITLE = arg('--title') || 'Probe: before / after and per-area slices', COLS = (arg('--cols') || 'before,after').split(',').map(x => x.trim());
+const lines = ['# ' + TITLE, '', 'Run with `node tools/engine/probe-slices.js --before DIR --after DIR --md FILE` (DIRs hold the four shard `.jsonl` files of `oracle-probe.js --all-cards`).', '',
+  `| | ${COLS[0]} | ${COLS[1] || 'after'} |`, '|---|---|---|', `| cards | ${sa.cards} | ${sb.cards} |`, `| open lines | ${sa.openLines} | ${sb.openLines} |`, `| cards with an open line | ${sa.openCards} | ${sb.openCards} |`, `| open lines by verdict | ${key(sa.v)} | ${key(sb.v)} |`, `| EXECUTED lines | ${key(sa.exec)} | ${key(sb.exec)} |`, '',
   '"Open" = SILENT, NOOP, IGNORED, PARTIAL, UNREAD, PROBE-LIMIT, WAIT, COND, ERROR, HANG, PLAY-PERMISSION. An area is matched by keywords on the card type and the Oracle line, so one line can sit in several areas.', '',
   '## Slices (actionable verdicts first: SILENT, NOOP, ERROR, HANG, PLAY-PERMISSION; then PARTIAL / IGNORED / PROBE-LIMIT / WAIT counts)', ''];
 for (const [a] of AREAS) {
