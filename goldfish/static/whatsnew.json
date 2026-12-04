@@ -1,6 +1,7 @@
 {
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
+    {"v":352,"lines":["ICEYfish.com now counts visits with GoatCounter: no cookies and nothing personal stored, and copies you run yourself never count."]},
     {"v":351,"lines":["Eight more cards work as written: Dreadship Reef, Ashiok, Wicked Manipulator (paying life exiles cards from your library instead), Donate, Leadership Vacuum, Tuktuk the Explorer, Tilonalli's Summoner, Rakshasa Debaser and Lorcan, Warlock Collector."]},
     {"v":350,"lines":["Sakura-Tribe Elder works as a chump blocker: it blocks, is sacrificed for a basic land before damage, and the attacker stays blocked. In a Duel or Pod it waits for one opposing turn before you cash it in after combat."]},
     {"v":349,"lines":["Round 14: about 60 more cards now play right in every mode, including Comet Storm, Clone Legion, Garth One-Eye, Bribery and the harmful Auras that turn a creature into a Frog or a Toy.","Also: in a Pod, lifelink counts every opponent you hit, and Sakura-Tribe Scout puts a land in whenever you have one."]},
