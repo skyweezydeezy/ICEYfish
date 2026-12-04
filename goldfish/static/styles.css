@@ -716,6 +716,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .lb-buy.lb-buy-mp { padding: 0; background: none; box-shadow: none; }
 .lb-buy.lb-buy-mp:hover { background: none; filter: brightness(1.08); }
 .lb-buy.lb-buy-mp img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* the Star City Games button: SCG's own logo and black and red, shaped and sized like the Mana Pool one */
+.lb-buy.lb-buy-scg { padding: 0 10px; flex-direction: column; gap: 1px; background: #0d0d0d; border-radius: 21px; box-shadow: inset 0 0 0 2px #e4202a; }
+.lb-buy.lb-buy-scg:hover { background: #0d0d0d; filter: brightness(1.15); }
+.lb-buy.lb-buy-scg .scg-sells { font: 600 8px/1 system-ui, sans-serif; letter-spacing: .12em; color: #fff; }
+.lb-buy.lb-buy-scg img { display: block; height: 26px; width: auto; }
 .lb-cov { width: min(94vw, 560px); }
 
 /* ---------- dropdowns: the list always has two contrasting colours (light text on a dark panel), on every platform ---------- */

@@ -2108,12 +2108,16 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // The Mana Pool referral code is not kept in the repository: the deploy fills in MANAPOOL_REF from a secret.
   // While it is still the placeholder, Mana Pool links go out without a ref.
   const MANAPOOL_REF = '__MANAPOOL_REF__';
-  const AFFILIATE = { tcgplayer: u => u, manapool: u => (!MANAPOOL_REF.startsWith('__') && /^[A-Za-z0-9_-]+$/.test(MANAPOOL_REF) ? u + (u.includes('?') ? '&' : '?') + 'ref=' + enc(MANAPOOL_REF) : u) };
+  // Star City Games pays through Sovrn Commerce. With the owner's Sovrn site API key set below (it is public: every Sovrn link carries it),
+  // each SCG link goes out through Sovrn's redirect with the card's own search page; while it is empty, links go out plain.
+  const SCG_SOVRN_KEY = '';
+  const AFFILIATE = { tcgplayer: u => u, scg: u => (/^[a-f0-9]{32}$/i.test(SCG_SOVRN_KEY) ? 'https://redirect.viglink.com/?key=' + SCG_SOVRN_KEY + '&u=' + enc(u) : u), manapool: u => (!MANAPOOL_REF.startsWith('__') && /^[A-Za-z0-9_-]+$/.test(MANAPOOL_REF) ? u + (u.includes('?') ? '&' : '?') + 'ref=' + enc(MANAPOOL_REF) : u) };
   { const mp = document.getElementById('mpPartner'); if (mp) mp.href = AFFILIATE.manapool('https://manapool.com/'); }   // the partner badge in About
   const slugOf = n => n.toLowerCase().replace(/\s*\/\/.*$/, '').replace(/['’,.:!?"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const SHOPS = [
-    ['tcgplayer', 'TCGplayer', (c, p) => p && p.tcg ? `https://www.tcgplayer.com/product/${p.tcg}` : `https://www.tcgplayer.com/search/magic/product?productLineName=magic&q=${enc(c.name)}`],
+    // Mana Pool first, Star City Games second (the owner, 2026-12-04). TCGplayer's market price still shows above them, via Scryfall.
     ['manapool', 'Manapool', (c, p) => (p || c.set) && (p ? p.cn : c.cn) ? `https://manapool.com/card/${enc((p ? p.set : c.set))}/${enc(p ? p.cn : c.cn)}/${slugOf(c.name)}` : `https://manapool.com/cards?q=${enc(c.name)}`],
+    ['scg', 'Star City Games', c => `https://starcitygames.com/search/?search_query=${enc(c.name.replace(/\s*\/\/.*$/, ''))}`],
   ];
   const LB_SCOPE = '.mini-hand, .ch-stack-list, .ch-targets, .ch-opts, .ch-spell, .pz-tiles, .vs-hand, .vs-row, .bf-row, .hand-zone, .pile-cards, .table, .vs-seat, .tags-results, .curve-wall, .land-wall, .coverage, .token-wall, .odds-picker, .replay, .hand-grid, .hand-stage';
   const lb = { list: [], i: 0, sel: null, els: [], at: 0 };
@@ -2333,7 +2337,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       });
       const links = h('div', 'lb-links');
       SHOPS.forEach(([key, label, url]) => {
-        const a = h('a', 'lb-buy', esc(label) + ' <svg class="fa" data-icon="arrow-up-right-from-square" aria-hidden="true"><use href="#fa-arrow-up-right-from-square"></use></svg>'); if (key === 'manapool') { a.classList.add('lb-buy-mp'); a.innerHTML = '<img src="affiliate/MP_Badges_sells_blue.png" alt="Sells on Mana Pool">'; a.title = 'Buy on Mana Pool'; } a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);
+        const a = h('a', 'lb-buy', esc(label) + ' <svg class="fa" data-icon="arrow-up-right-from-square" aria-hidden="true"><use href="#fa-arrow-up-right-from-square"></use></svg>'); if (key === 'manapool') { a.classList.add('lb-buy-mp'); a.innerHTML = '<img src="affiliate/MP_Badges_sells_blue.png" alt="Sells on Mana Pool">'; a.title = 'Buy on Mana Pool'; } if (key === 'scg') { a.classList.add('lb-buy-scg'); a.innerHTML = '<span class="scg-sells">SELLS ON</span><img src="affiliate/scg-logo.png" alt="Star City Games">'; a.title = 'Buy on Star City Games'; } a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);
       });
       shop.appendChild(links);
     };
