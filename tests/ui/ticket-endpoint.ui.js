@@ -67,7 +67,7 @@ const EP = 'https://script.google.com/macros/s/TESTID/exec';
     const sentLines = t1 ? [].concat(...t1.cards.map(c => c.lines)) : [];
     check(`${L0}: the ticket carries every unread card with its Scryfall link, all its unread lines, the version, the source and a client id; no deck`, !!t1 && t1.kind === 'teach' && ['Humility', 'Opalescence', 'Panoptic Mirror'].every(n => names.includes(n)) && t1.cards.every(c => c.lines.length && /scryfall\.com/.test(c.scryfall)) && ghLines.length > 0 && ghLines.every(l => sentLines.some(s => s.startsWith(l.slice(0, 60)))) && t1.version === info.ver && t1.source === 'banner' && /^c[a-z0-9]+$/.test(t1.cid) && t1.deck === null && t1.hp === '', t1 && JSON.stringify(t1).slice(0, 300));
     if (mode === 'ok') {
-      check(`${L0}: the button shows "Sent" with a thank-you toast, and GitHub did not open`, /^Sent/.test(tl) && /^Request sent: 3 cards/.test(await toastText()) && !pop, tl + ' | ' + await toastText());
+      check(`${L0}: the button shows "Sent" with a thank-you toast, and GitHub did not open`, /^Sent/.test(tl) && !/<svg|<use/.test(tl) && await p.evaluate(() => !!document.querySelector('#teachBanner a.teach-btn[data-tk] svg.fa')) && /^Request sent: 3 cards/.test(await toastText()) && !pop, tl + ' | ' + await toastText());
       await p.click('#teachBanner a.teach-btn[data-tk]'); await p.waitForTimeout(400);
       check(`${L0}: tapping Sent again does not send a second ticket`, posts.length === 1);
     } else {

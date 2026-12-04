@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Deck xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <NetDeckID>0</NetDeckID>
+  <Cards CatID="1" Quantity="1" Sideboard="false" Name="Sol Ring" />
+  <Cards CatID="2" Quantity="97" Sideboard="false" Name="Island" />
+  <Cards CatID="3" Quantity="1" Sideboard="false" Name="Arcane Signet" />
+  <Cards CatID="4" Quantity="1" Sideboard="true" Name="Frodo, Adventurous Hobbit" />
+</Deck>
