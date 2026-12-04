@@ -661,7 +661,7 @@
     { const di = text.match(/^draw a card\. if you control (\w+) or more (lands|artifacts), draw (\w+) cards instead\.?$/i) || text.match(/^draw a card\. if a (graveyard) has (\w+) or more cards in it, draw (\w+) cards instead\.?$/i), df = di && fx.find(f => f.type === 'draw'); if (df) df.instead = di[1] === 'graveyard' ? { what: 'graveyard', min: num(di[2]), n: num(di[3]) } : { what: di[2].toLowerCase(), min: num(di[1]), n: num(di[3]) }; }          // T-145: Visions of Beyond (any one graveyard)          // Zimone, Quandrix Prodigy; Tezzeret, Artifice Master
 
     m = text.match(new RegExp('deals ' + NRE + ' damage (?:to|divided as you choose among) (any target|each opponent|target player|target opponent|each player|target player or planeswalker|any one target|that player|defending player|the defending player|target creature or player|any number of targets|one or two targets|up to [a-z]+ targets|each of up to)', 'i'));
-    if (m) fx.push(seatOf({ type: 'damage', n: num(m[1]), any: /any target|any one target|target creature or/.test(m[2]) }, m[2]));
+    if (m) fx.push(seatOf(Object.assign({ type: 'damage', n: num(m[1]), any: /any target|any one target|target creature or/.test(m[2]) }, /^target creature or player$/i.test(m[2]) ? { noPw: true } : {}), m[2]));          // R13-02: older wording "target creature or player" cannot target a planeswalker; "any target" can (noPw)
     else if ((m = text.match(/deals damage equal to the amount of life you gained this turn to (any target|each opponent|target player|target opponent)/i))) fx.push(seatOf({ type: 'damage', n: 'LIFEGAINED' }, m[1]));     // Sorin, Ravenous Neonate
     else if ((m = text.match(/deals damage equal to (?:its|~'s) power to (any target|each opponent|target player|target opponent)/i))) fx.push(seatOf({ type: 'damage', n: 'LKIPOWER', any: /any target/i.test(text) }, m[1]));          // T-145 (Cyclops Superconductor): its power as it was
     else if ((m = text.match(/deals damage equal to [^.]* to (any target|each opponent|target player|target opponent)/i))) fx.push(seatOf({ type: 'damage', n: 'X' }, m[1]));
@@ -809,7 +809,7 @@
       fx.push(rf);
     }
     if ((m = text.match(/\breturn target (nonland permanent|permanent|creature)(?! you control)[^.]*to its owner's hand/i)) && !/from (a|your) graveyard/i.test(text)) fx.push({ type: 'bounce', what: m[1].toLowerCase() === 'creature' ? 'creature' : m[1].toLowerCase() === 'permanent' ? 'permanent' : 'nonland', own: !/an opponent controls|you don't control|an opponent's|your opponents? control/i.test(m[0]) });          // own: CT53: any target, mine too (a person is offered them)
-    if ((m = text.match(new RegExp('deals ' + NRE + ' damage to target creature(?! you control)', 'i')))) fx.push({ type: 'burnCreature', n: num(m[1]) });
+    if ((m = text.match(new RegExp('deals ' + NRE + ' damage to target creature(?! you control)', 'i')))) fx.push(Object.assign({ type: 'burnCreature', n: num(m[1]) }, /\bdamage to target creature or planeswalker\b/i.test(text) ? { orPw: true } : {}));          // R13-02: Unholy Heat, Reiterating Bolt: "target creature or planeswalker"
     if (/(?:each opponent|target opponent|target player|each other player) sacrifices (?:a|one) creature/i.test(text)) fx.push({ type: 'edict' });
     { let sw; if ((sw = text.match(/\bdestroy all (artifacts|enchantments)\b(?! (?:you|that))/i))) fx.push({ type: 'sweep', what: sw[1].toLowerCase().replace(/s$/, '') });          // Austere Command's modes
       if ((sw = text.match(/\bdestroy all creatures with mana value (\d+) or (less|greater)\b/i))) fx.push({ type: 'sweep', what: 'creature', mvMax: sw[2].toLowerCase() === 'less' ? +sw[1] : null, mvMin: sw[2].toLowerCase() === 'greater' ? +sw[1] : null });
@@ -3188,6 +3188,7 @@
           if (/^channel — /i.test(raw) && /^\{x\}\{g\}\{g\}, discard ~: it deals x damage to each creature with flying\.?$/i.test(line)) { a.arashiCh = { cost: parseCost('{G}{G}') }; rec.status = 'ok'; continue; }          // R4-01: Arashi's channel (X is chosen when it is activated)
           if (/^when (?:~|this creature) enters, it deals damage equal to its power to target creature with flying an opponent controls\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'burnCreature', n: 'SELFPOWER', flier: true }], text: raw }); rec.status = 'ok'; continue; }          // R4-01: Sharpshooter Elf
           if (/^when (?:~|this creature) enters, it deals damage equal to its power to target creature\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'burnCreature', n: 'SELFPOWER' }], text: raw }); rec.status = 'ok'; continue; }          // Flametongue Yearling
+          { let dm; if ((dm = line.match(/^~ deals (\d+) damage instead if there are four or more card types among cards in your graveyard\.?$/i)) && a.spellFx.some(f => f.type === 'burnCreature')) { a.spellFx.find(f => f.type === 'burnCreature').delir = +dm[1]; rec.status = 'ok'; continue; } }          // R13-02: Unholy Heat (6 damage instead with delirium)
           if (/^~ deals damage to target creature or planeswalker equal to the number of lands you control\.?$/i.test(line)) { a.spellFx.push({ type: 'burnCreature', n: 'LANDS', orPw: true }); rec.status = 'ok'; continue; }          // Earth Tremor
         }
         { let fm;          // FAM-1 round 2: divided damage
@@ -10714,7 +10715,7 @@
       if (f.cond && !condMet(g, f.cond, source)) { if (f.cond.kind === 'secondCast' && !g.dry && !lockRec) g.winSpellCasts = (g.winSpellCasts || 0) + 1; continue; }             // e.g. Frodo's draw only while he is the Ring-bearer; Approach of the Second Sun remembers its first cast
       if (OLOG && ev && !g.dry && !lockRec && (f.ol || olLine)) { const ln = f.ol || olLine; if (!olPend || olPend.line !== ln) { olShut(g, ev, olPend); olPend = olOpen(g, ev, ln, source); } }          // Oracle log: a new line starts here, the last one is reported
       if (g._tgtSkip) g._tgtSkip = null;          // T-TGT: a locked target is announced once, by the effect that uses it
-      let n = f.n;
+      let n = f.n; if (f.delir && deliriumOn(g)) n = f.delir;          // R13-02: Unholy Heat's delirium (6 damage instead)
       if (f.thatMany && g.thatMuch > 0) n = g.thatMuch;
       else if (f.mult) n = (n === 'X' ? 1 : n) * countFor(g, f.count, source);
       else if (n === 'THAT') n = g.thatMuch || 0;                       // "that much life"
@@ -10964,9 +10965,9 @@
           if (g.opp && f.any) {
             const L = lockRec ? null : tgtLock(g, f);
             if (L && L.t && !lockLegal(g, L.t, f)) { ev.push({ type: 'note', text: `${L.t.card.name} is no longer a legal target: the spell does nothing`, source }); break; }          // CR 608.2b
-            const t = L ? L.t : burnPick(g, n, false, source, f.pwToo);
+            const pwOk = f.pwToo || !f.noPw, t = L ? L.t : burnPick(g, n, false, source, pwOk);          // R13-02: every "any target" burn can aim at a planeswalker (was Terror of the Peaks' pwToo only)
             if (lockRec) { const st = !t && isPod(g) ? faceSeat(g, n, source, f) : null; lockRec.map.set(f, t ? { t } : isPod(g) ? (st ? { face: true, seat: st } : { none: true }) : (hexOn(g.opp) || vosHexed(g.opp, g, source)) ? { none: true } : { face: true }); if (t) lockRec.taken.add(t); break; }          // POD-TARGET: the player is chosen as the spell is cast, like a creature
-            if (t) { g._cv = { d: [g].concat(otherPlayers(g)).find(x => x.battlefield.includes(t)) || g.opp, t }; against(g, t, () => { if (f.exileDies) t.exileDies = turnSeq(g); if (f.pwToo && t.card.a.isPlaneswalker && !isCreaturePerm(t)) pwDamage(g, t, n, source, ev); else burnHit(g, t, n, source, ev); }); break; }
+            if (t) { g._cv = { d: [g].concat(otherPlayers(g)).find(x => x.battlefield.includes(t)) || g.opp, t }; against(g, t, () => { if (f.exileDies) t.exileDies = turnSeq(g); if (pwOk && t.card.a.isPlaneswalker && !isCreaturePerm(t)) pwDamage(g, t, n, source, ev); else burnHit(g, t, n, source, ev); }); break; }
             if (L && L.none && isPod(g)) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no player can be targeted: the spell does nothing`, source }); break; }
             if (L && L.seat === g && !L.t && g.opp) { g._cv = { d: g, face: true }; r505Hit(g, g, n, ev, source); break; }          // R5-05: a redirected burn spell hits its own controller
             if (L && L.seat) { const o = L.seat; if (o.dead || o.protAll || hexOn(o) || vosHexed(o, g, source) || o.protFrom === g) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}that player is no longer a legal target: the spell does nothing`, source }); break; }          // CR 608.2b
@@ -10988,9 +10989,10 @@
         case 'burnCreature': {
           const L = lockRec ? null : tgtLock(g, f);
           if (L && !(L.t && lockLegal(g, L.t, f))) { ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); break; }          // CR 608.2b
-          let t; g._flierOnly = !!f.flier; try { t = L ? L.t : g.opp && burnPick(g, n + plusBonus(g, source && source.card ? source : g.lastCast), true, source); } finally { g._flierOnly = false; }          // R4-01: "target creature with flying" (Sharpshooter Elf, Sunset Strikemaster, Arashi): f.flier
-          if (f.orPw && !L && !lockRec && g.opp) { const pw = g.opp.battlefield.filter(q => q.card.a.isPlaneswalker && targetable(g.opp, q)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (pw && (!t || threat(g.opp, g, pw) > threat(g.opp, g, t))) { n = r606Walker(g.opp, pw, n, g, source && source.card ? source : g.lastCast || { card: { name: 'a spell', a: {} } }, ev); pw.loyalty = Math.max(0, (pw.loyalty || 0) - n); touch(g.opp); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${pw.card.name} (loyalty ${pw.loyalty})`, source }); if (pw.loyalty <= 0) { leavePerm(g.opp, pw, ev, f.exileDies ? 'exile' : undefined); flushLeaves(g.opp, ev); } break; } }          // T-139: a planeswalker as the target (Chandra, Awakened Inferno -X)
+          let t; g._flierOnly = !!f.flier; try { t = L ? L.t : g.opp && burnPick(g, n + plusBonus(g, source && source.card ? source : g.lastCast), true, source, !!f.orPw); } finally { g._flierOnly = false; }          // R4-01: "target creature with flying" (Sharpshooter Elf, Sunset Strikemaster, Arashi): f.flier
+          if (f.orPw && !L && !lockRec && !g.ask && g.opp) { const pw = g.opp.battlefield.filter(q => q.card.a.isPlaneswalker && targetable(g.opp, q)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (pw && (!t || threat(g.opp, g, pw) > threat(g.opp, g, t))) { n = r606Walker(g.opp, pw, n, g, source && source.card ? source : g.lastCast || { card: { name: 'a spell', a: {} } }, ev); pw.loyalty = Math.max(0, (pw.loyalty || 0) - n); touch(g.opp); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${pw.card.name} (loyalty ${pw.loyalty})`, source }); if (pw.loyalty <= 0) { leavePerm(g.opp, pw, ev, f.exileDies ? 'exile' : undefined); flushLeaves(g.opp, ev); } break; } }          // T-139: a planeswalker as the target (Chandra, Awakened Inferno -X)
           if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
+          if (t && f.orPw && t.card.a.isPlaneswalker && !isCreaturePerm(t)) { against(g, t, () => pwDamage(g, t, n, source, ev, f.exileDies)); break; }          // R13-02: Unholy Heat, Reiterating Bolt: a planeswalker picked at cast (lock) or by a person
           if (t) against(g, t, () => { if (f.noBlock) { t.cantBlockTurn = turnSeq(g); ev.push({ type: 'note', text: `${t.card.name} can't block this turn`, source }); } if (f.exileDies) t.exileDies = turnSeq(g); const ex = f.excessTreasure ? Math.max(0, n - Math.max(1, toughnessOf(g.opp, t))) : 0; burnHit(g, t, n, f.bySubject && subject && subject.card ? subject : source, ev); if (ex > 0 && !g.battlefield.includes(t)) { createTokens(g, { type: 'token', n: ex, tapped: true, creature: false, artifact: true, name: 'Treasure' }, ex, ev, source); ev.push({ type: 'note', text: `${ex} excess damage: ${ex} tapped Treasure token${ex === 1 ? '' : 's'}`, source }); } }); break; }
         case 'removal': if (f.mainOnly && g.activeTurn === false) break;          // Return to Dust: the second exile only when cast during your main phase
         if (f.yardCost) {          // Masked Vandal: the creature card is exiled from your graveyard first, and only if there is something to exile
@@ -11450,7 +11452,7 @@
           const perm = blinkBack(bo, ev); ev.push({ type: 'rampLand', inst: back, perm, source });
           if (f.spiritCtr && g.battlefield.includes(perm) && cardHasType(perm.card, 'Spirit')) addCounters(g, perm, '+1/+1', 1, ev, source);          // Essence Flux (T-145): a Spirit comes back with a +1/+1 counter
           break; }
-        case 'perType': { const k = g.battlefield.filter(q => matchesPerm(g, q, f.filter)).length; if (!k) break; if (f.op === 'damage') { const t = g.opp ? burnPick(g, k, false, source) : null; if (t) against(g, t, () => burnHit(g, t, k, source, ev)); else { const o = faceSeat(g, k, source, { type: 'damage', seat: 'pick' }); if (o) atSeat(g, o, () => damageOpp(g, k, ev, source)); } } else { damageOpp(g, k, ev, source, false, true); gainLife(g, k * Math.max(1, otherPlayers(g).filter(o => !o.dead).length), ev, source); } break; }          // Malakir Bloodwitch, Omnath, Locus of the Roil
+        case 'perType': { const k = g.battlefield.filter(q => matchesPerm(g, q, f.filter)).length; if (!k) break; if (f.op === 'damage') { const t = g.opp ? burnPick(g, k, false, source, true) : null; if (t) against(g, t, () => { if (t.card.a.isPlaneswalker && !isCreaturePerm(t)) pwDamage(g, t, k, source, ev); else burnHit(g, t, k, source, ev); }); else { const o = faceSeat(g, k, source, { type: 'damage', seat: 'pick' }); if (o) atSeat(g, o, () => damageOpp(g, k, ev, source)); } } else { damageOpp(g, k, ev, source, false, true); gainLife(g, k * Math.max(1, otherPlayers(g).filter(o => !o.dead).length), ev, source); } break; }          // Malakir Bloodwitch, Omnath, Locus of the Roil
         case 'yardBack': { const opts = g.graveyard.filter(i => (f.what === 'creatureOrPw' ? i.card.a.isCreature || i.card.a.isPlaneswalker : f.what === 'artOrCreature' ? i.card.a.isCreature || i.card.a.isArtifact : f.what === 'artifact' ? i.card.a.isArtifact : f.what === 'enchantment' ? i.card.a.isEnchantment : f.what === 'permanent' ? i.card.a.isPermanent && !i.card.a.isLand : f.what === 'auraEquip' ? i.card.a.isAura || i.card.a.isEquipment : f.what && f.what !== 'creature' ? i.card.a.isPermanent && matchesFilter(i.card, f.what) : i.card.a.isCreature) && !(f.maxMv != null && (i.card.a.mv || 0) > f.maxMv) && !(f.not && matchesFilter(i.card, f.not)) && !(source && source.inst === i));          // Salvation Engine, Golgari Thug, Heliod
           if (f.all) { for (const c of opts) { g.graveyard.splice(g.graveyard.indexOf(c), 1); const perm = enterWithTriggers(g, c, {}, ev); ev.push({ type: 'rampLand', inst: c, perm, source }); } break; }          // Retether: every one of them
           let c = opts.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (c && g.ask && !g.dry && opts.length > 1) c = decide(g, { kind: 'search', options: opts, def: c, optional: true, f: { dest: f.dest === 'top' ? 'library' : f.dest }, source }); if (!c) break;
@@ -25385,7 +25387,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (g._noSame && !g.dry) { (d.nameBan = d.nameBan || []).push({ name: best.card.name, by: g, turn: g.turn }); ev.push({ type: 'note', text: `${best.card.name}: its owner can't cast spells with that name until your next turn`, source }); }          // Reflector Mage
   }
   // burn that can go at a creature: a creature it kills and that is worth it, unless the face damage is lethal
-  function burnTarget(g, n, creatureOnly) {
+  function burnTarget(g, n, creatureOnly, dt) {
     const d = g.opp;
     if (!g.dry && g.staggerTurn === g.turn) n *= 2;          // Lightning, Army of One: stagger doubles it
     n *= twinMult(g) * ownMult(g);          // Dictate of the Twin Gods, Angrath's Marauders
@@ -25395,7 +25397,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const o of isPod(g) ? [d].concat(podAlive(g).filter(x => x !== d && x !== g)) : [d]) for (const p of o.battlefield) {          // R12-05: a Pod's burn (Sharpshooter Elf, Skysovereign, Lightning Bolt) reaches the creature worth killing at ANY opponent seat, not only the focused one
       if (!isCreaturePerm(p) || !targetable(o, p) || (lockRec && lockRec.taken.has(p))) continue;
       if (g._flierOnly && !hasKw(o, p, 'flying')) continue;          // R4-01
-      if (toughnessOf(o, p) - (p.dmg || 0) > n) continue;
+      if (!(dt && n > 0) && toughnessOf(o, p) - (p.dmg || 0) > n) continue;          // R13-02: deathtouch: any damage is enough
       const sc = threat(o, g, p);
       if (sc > bs) { bs = sc; best = p; }
     }
@@ -27670,14 +27672,20 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   const tapAnyWorth = g => { const d = g.opp; if (!d || g._fireWorth) return 0; g._fireWorth = true; try { return d.battlefield.some(q => isCreaturePerm(q) && !q.tapped && !q.phased && targetable(d, q)) ? 1 : d.battlefield.some(q => q.asLand && !q.tapped && !q.phased && targetable(d, q)) ? 0.8 : 0; } finally { g._fireWorth = false; } };          // guarded like fireWorth (targetable reaches spreeModes through the cost)
   // Teach #388: damage to a planeswalker (as r606Walker prevents / redirects it, then loyalty counters come off)
-  function pwDamage(g, pw, n, source, ev) {
-    const d = g.opp; n = r606Walker(d, pw, n, g, source && source.card ? source : g.lastCast || { card: { name: 'a spell', a: {} } }, ev);
+  function pwDamage(g, pw, n, source, ev, exile) {
+    const d = holderOf(g, pw) || g.opp; n = r606Walker(d, pw, n, g, source && source.card ? source : g.lastCast || { card: { name: 'a spell', a: {} } }, ev);          // R13-02: the seat that owns it (a pod's third opponent), not only g.opp
     pw.loyalty = Math.max(0, (pw.loyalty || 0) - n); touch(d); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${pw.card.name} (loyalty ${pw.loyalty})`, source });
-    if (pw.loyalty <= 0 && d.battlefield.includes(pw)) { leavePerm(d, pw, ev); flushLeaves(d, ev); }
+    if (pw.loyalty <= 0 && d.battlefield.includes(pw)) { leavePerm(d, pw, ev, exile ? 'exile' : undefined); flushLeaves(d, ev); }
   }
+  function deliriumOn(g) { const ty = new Set(); for (const i of g.graveyard) for (const t of ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Instant', 'Kindred', 'Land', 'Planeswalker', 'Sorcery', 'Tribal']) if (new RegExp('\\b' + t + '\\b').test((i.card.type_line || '').split('//')[0])) ty.add(t); return ty.size >= 4; }          // R13-02
   function burnPick(g, n, creatureOnly, source, pwToo) {
-    let t = burnTarget(g, n, creatureOnly);
-    if (pwToo && !g.ask && g.opp) { const pw = g.opp.battlefield.filter(q => q.card.a.isPlaneswalker && !isCreaturePerm(q) && targetable(g.opp, q) && (q.loyalty || 0) <= n).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (pw && threat(g.opp, g, pw) > 2.5 && (!t || threat(g.opp, g, pw) > threat(g.opp, g, t))) t = pw; }          // Teach #388 Terror of the Peaks: "any target" includes a planeswalker the damage kills
+    const dt = !!(source && source.card && source.card.a.isCreature && g.battlefield.includes(source) && hasKw(g, source, 'deathtouch'));          // R13-02: a deathtouch ping (Cunning Sparkmage + Basilisk Collar) kills whatever it touches
+    let t = burnTarget(g, n, creatureOnly, dt);
+    if (pwToo && g.opp) {          // R13-02: any foe's planeswalker the damage kills (every Pod seat), unless a lethal hit on a face wins first; a seated person's default is this same pick
+      const n2 = n * (!g.dry && g.staggerTurn === g.turn ? 2 : 1) * twinMult(g) * ownMult(g), lethal = !creatureOnly && (g.opp.life <= n2 || (isPod(g) && podAlive(g).some(x => x !== g && x.life <= n2)));
+      let pw = null; if (!lethal) for (const o of isPod(g) ? [g.opp].concat(podAlive(g).filter(x => x !== g.opp && x !== g)) : [g.opp]) for (const q of o.battlefield) { if (!q.card.a.isPlaneswalker || isCreaturePerm(q) || !targetable(o, q) || (q.loyalty || 0) > n2 || threat(o, g, q) <= 2.5) continue; if (!pw || threat(o, g, q) > threat(pw.o, g, pw.q)) pw = { o, q }; }
+      if (pw && (!t || threat(pw.o, g, pw.q) > threat(holderOf(g, t) || g.opp, g, t))) t = pw.q;          // Teach #388 Terror of the Peaks: "any target" includes a planeswalker the damage kills
+    }
     if (g.ask) t = decide(g, { kind: 'target', what: 'burn', options: eachFoe(g, () => g.opp.battlefield.filter(p => (isCreaturePerm(p) || (pwToo && p.card.a.isPlaneswalker)) && targetable(g.opp, p) && (!g._flierOnly || hasKw(g.opp, p, 'flying')) && !burnProt(g, p, source) && (!g._onlyBlack || colorsOf(g.opp, p.card).includes('B')))), def: t, n, optional: true, face: !creatureOnly, source });
     return t;
   }
