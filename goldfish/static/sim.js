@@ -4528,6 +4528,14 @@
       if (/^~ deals x damage to each creature, where x is the number of creatures on the battlefield/i.test(line)) { a.spellFx.push({ type: 'chainReaction' }); rec.status = 'ok'; continue; }          // Chain Reaction
       if (/^if you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead/i.test(line)) { a.statics.counterDouble = true; rec.status = 'ok'; continue; }          // Innkeeper's Talent (level 3, counted from the start)
       if (/^permanents you control with counters on them have ward/i.test(line) || /^enchanted creature loses all abilities and is a green elk/i.test(line) || /^enchanted permanent is a colorless land/i.test(line) || /^exile x target creatures\. for each creature exiled this way, its controller creates a 2\/2/i.test(line) || /^whenever a card is put into an opponent's graveyard from anywhere/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }
+      // R10-02 (Pod reach part 4)
+      if (/^when ~ enters, choose an opponent\. if that player has more cards in hand than you, draw cards equal to the difference\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'sandstone' }], text: raw }); rec.status = 'ok'; continue; }          // Sandstone Oracle
+      if (/^when ~ enters, you may discard your hand and draw cards equal to the damage dealt to target opponent this turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'knollspine' }], text: raw }); rec.status = 'ok'; continue; }          // Knollspine Dragon
+      if (a.isInstantSorcery && /^whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature\.?$/i.test(line)) { a.spellFx.push({ type: 'theoDup' }); rec.status = 'ok'; continue; }          // Theoretical Duplication
+      if (a.isInstantSorcery && /^exile up to five target permanent cards from your graveyard and separate them into two piles\. an opponent chooses one of those piles\. put that pile into your hand and the other into your graveyard\.?(?: \(piles can be empty\.\))?$/i.test(line)) { a.spellFx.push({ type: 'splitSpoils' }); rec.status = 'ok'; continue; }          // Split the Spoils
+      if (a.isInstantSorcery && /^exile up to five target creature cards from graveyards\. an opponent separates those cards into two piles\. put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners' graveyards\.?$/i.test(line)) { a.spellFx.push({ type: 'boneyard' }); rec.status = 'ok'; continue; }          // Boneyard Parley
+      if (a.isInstantSorcery && /^(?:tempting offer — )?choose target instant or sorcery spell\. each opponent may copy that spell and may choose new targets for the copy they control\. you copy that spell once plus an additional time for each opponent who copied the spell this way\. you may choose new targets for the copies you control\.?$/i.test(line)) { a.respondCopy = { tempt: true }; a.spellFx.push({ type: 'temptMayhem' }); rec.status = 'ok'; continue; }          // Tempt with Mayhem (cast in response to a spell worth copying, as the other copy cards)
+      if (a.isInstantSorcery && /^target creature you control fights target creature the opponent to your left controls\. then that player may copy (?:this spell|~) and may choose new targets for the copy\.?$/i.test(line)) { a.spellFx.push({ type: 'brawl' }); rec.status = 'ok'; continue; }          // Barroom Brawl
       if (/^copy target instant or sorcery spell(?:\.|, then return it to its owner's hand\.) you may choose new targets for the copy/i.test(line) && a.isInstantSorcery) { a.respondCopy = { low: true }; a.spellFx.push({ type: 'copyRespond', back: /return it to its owner's hand/i.test(line) }); rec.status = 'ok'; continue; }          // Reverberate, Narset's Reversal (the original goes back to its owner's hand), Flare of Duplication: cast in response to a spell, before it resolves
       { const tm = line.match(/^transmute ((?:\{[^}]+\})+)/i); if (tm) { a.transmute = { cost: parseCost(tm[1]) }; rec.status = 'ok'; continue; } }          // Muddle the Mixture
       if (/^return up to three target land cards from your graveyard to your hand/i.test(line)) { a.spellFx.push({ type: 'landsToHand', n: 3 }); rec.status = 'ok'; continue; }          // Life from the Loam
@@ -9207,6 +9215,7 @@
     if (a.saga && !g.dry) { perm.lore = 0; sagaAdvance(g, perm, ev); if (!g.battlefield.includes(perm)) return perm; }
     if (inst.offspringPaid && !g.dry) { inst.offspringPaid = false; const tc = Object.assign({}, inst.card, { power: '1', toughness: '1', a: Object.assign({}, inst.card.a, { power: 1, toughness: 1 }) }); const tk = enterWithTriggers(g, { iid: g.nextIid++, card: tc }, { token: true }, ev || []); tk.token = true; (ev || []).push({ type: 'note', text: `Offspring: a 1/1 token copy of ${inst.card.name}`, source: perm }); }
     if (!(isCreaturePerm(perm) && torporOn(g)) && !normEtbOn(g)) { const em = etbMult(g, perm); a.triggers.forEach(t => { if ((t.kinds.includes('etb') || t.kinds.includes('etbStatic')) && !(t.untappedOnly && perm.tapped)) for (let k = 0; k < (t.kinds.includes('etb') ? em : 1); k++) { const dn = t.kinds.includes('etbStatic') && !t.kinds.includes('etb') && tableHas(g, 'statics.danny'); if (dn) f3Hide(g, '_r404St', perm); try { fire(g, t, perm, ev, perm); } finally { if (dn) g._r404St = null; } } }); }          // R4-04: counters it enters with are not "put on" it (Danny Pink)
+    if (!g.dry && g.match && g.match.theoDup && g.match.theoDup.length && isCreaturePerm(perm) && !perm.token && g.battlefield.includes(perm)) for (const td of g.match.theoDup.slice()) if (td.seq === turnSeq(g) && td.owner !== g && !td.owner.dead) { ev.push({ type: 'note', text: `Theoretical Duplication: you create a token copy of ${perm.card.name}`, source: td.source }); applyEffects(td.owner, [{ type: 'copyToken' }], td.source, ev, perm); }          // R10-02
     sliverGrants(g, perm, ev);          // R4-01
     fireEnterWatchers(g, perm, ev);
     if (a.fetchSpec && !o.noCrack) {
@@ -10299,6 +10308,9 @@
   }          // you lost your last life point: the other player wins
   function oppLifeLeft(g) { return g.opp ? g.opp.life : g.opts.oppLife - g.damage; }
   function dropletHit(o, k) { if (k > 0 && !o.dry && o.battlefield && tableHas(o, 'sunDroplet')) for (const q of o.battlefield.filter(x => x.card.a.sunDroplet)) addCounters(o, q, 'charge', k, [], q); }          // Sun Droplet: that many charge counters for damage dealt to you
+  // R10-02 Knollspine Dragon: the damage each opponent seat (null = the goldfish's unseen opponent) was dealt by you this turn
+  function dmgNote(g, o, k) { if (g.dry || !(k > 0)) return; const key = turnSeq(g) + '/' + g.turn; if (!g._dmgT || g._dmgT.key !== key) g._dmgT = { key, m: new Map() }; g._dmgT.m.set(o, (g._dmgT.m.get(o) || 0) + k); }
+  function dmgTo(g, o) { const key = turnSeq(g) + '/' + g.turn; return g._dmgT && g._dmgT.key === key ? g._dmgT.m.get(o) || 0 : 0; }
   function dealToOpp(g, n, combat, loss) {
     if (!loss && !combat && !g.dry && n > 0) n += fireBonus(g);          // Fated Firepower (combat damage gets it per attacker)
     if (!loss && !g.dry) n *= twinMult(g) * ownMult(g);          // Dictate of the Twin Gods, Angrath's Marauders
@@ -10310,7 +10322,7 @@
     if (!loss && n > 0) { if (g.r606Tri === turnSeq(g)) n *= 3; if (!g.opp) n *= Math.pow(2, r606Cnt(g, 'r606Gis')); if (!g.dry && r606NoPrev(g)) { loss = true; r606NPm = true; } }          // R6-06: Isengard Unleashed (triple, can't be prevented), Banefire X>=5; Gisela doubles a goldfish's damage
     if (!loss && combat && !g.opp && r906Fog(g)) n = 0;          // R9-06: the goldfish's unseen opponent takes no combat damage under a fog
     const podOne = g._podOne; g._podOne = false;          // POD-TARGET: one chosen seat (faceSeat / atSeat), read once so a trigger inside the hit is table-wide again
-    g._lostEach = null; if (g.opp) { if (isPod(g) && !combat && !podOne) { let top = 0; g._lostEach = []; podAlive(g).forEach(o => { const k = shieldPlayer(o, n, loss); g._lostEach.push(k); o.life -= k; if (!loss) dropletHit(o, k); top = Math.max(top, k); }); n = top; } else { n = shieldPlayer(g.opp, n, loss, combat); g.opp.life -= n; if (!loss) dropletHit(g.opp, n); } }          // The One Ring, Teferi's Protection, Glacial Chasm, Angel's Grace
+    g._lostEach = null; if (g.opp) { if (isPod(g) && !combat && !podOne) { let top = 0; g._lostEach = []; podAlive(g).forEach(o => { const k = shieldPlayer(o, n, loss); g._lostEach.push(k); o.life -= k; if (!loss) { dropletHit(o, k); dmgNote(g, o, k); } top = Math.max(top, k); }); n = top; } else { n = shieldPlayer(g.opp, n, loss, combat); g.opp.life -= n; if (!loss) { dropletHit(g.opp, n); dmgNote(g, g.opp, n); } } } if (!g.opp && !loss) dmgNote(g, null, n);          // The One Ring, Teferi's Protection, Glacial Chasm, Angel's Grace
     r606NPm = false; g.oppLostTurn = (g.oppLostTurn || 0) + n; g.damage += n;
     return n;
   }          // Bloodletter of Aclazotz, Fiery Emancipation
@@ -11635,7 +11647,7 @@
           let c = uniq.slice().sort((x, y) => sc(y) - sc(x))[0];
           if (g.ask && !g.dry) c = decide(g, { kind: 'search', options: uniq, def: c, f: { dest: 'exile' }, source }) || c;
           if (!c) break; o.library.splice(o.library.indexOf(c), 1); shuffle(o.library, o.rnd || g.rnd); c.foreign = true; c.fOwner = o; grantPlay(g, c, { until: 'remains', from: 'exile', foreign: true });
-          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiles ${g.ask ? 'a card' : c.card.name} face down from ${o.name || 'their'} library; you may play it for as long as it remains exiled`, source }); break; }
+          ev.push({ type: 'note', text: `Exiled ${g.ask ? 'a card' : c.card.name} face down from ${o.name || 'their'} library (${source ? source.card.name : "Praetor's Grasp"}); you may play it for as long as it remains exiled`, pub: `Exiled a card face down from ${isPod(g) ? seatName(g, o) + "'s" : 'their'} library`, source }); break; }          // R10-02: the other seats' log (decide.summary: e.pub) never names it
         case 'gixExile': {          // Gix, Yawgmoth Praetor: discard X cards (a person chooses X and the cards), exile the top X of target opponent's library; you may play the lands and cast the spells among them without paying their mana costs (no time limit)
           if (g.dry || !g.opp) break; const o = g.opp; if (!o.library.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}their library is empty`, source }); break; }
           const rest = g.hand.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y)); let X = Math.min(3, rest.length, o.library.length); if (!rest.length) break;
@@ -14713,7 +14725,8 @@
           }
           break;
         }
-        case 'jeskaMana': if (f.forced || g.battlefield.some(q => q.card.commander)) { const k = g.opp ? g.opp.hand.length : 4; for (let i = 0; i < Math.min(k, 12); i++) g.floating.push({ src: null, colors: new Set(['R']), floating: true }); ev.push({ type: 'mana', n: k, source }); } break;
+        case 'jeskaMana': if (f.forced || g.battlefield.some(q => q.card.commander)) { const jo = handOpp(g, source, true), k = jo ? jo.hand.length : g.opp ? 0 : 4;          // R10-02: the target opponent (a Pod: the fullest hand, a person chooses the seat)
+ for (let i = 0; i < Math.min(k, 12); i++) g.floating.push({ src: null, colors: new Set(['R']), floating: true }); ev.push({ type: 'mana', n: k, source }); } break;
         case 'mysticConf': {          // Mystic Confluence (NL-IN): choose three, the same mode more than once: return target creature / draw a card (the counter mode needs a spell on the stack, see counterAnswer)
           const BF = { type: 'bounce', what: 'creature', own: true, crimeT: 'creature' }, mo = [{ mode: 'bounce', text: "Return target creature to its owner's hand" }, { mode: 'draw', text: 'Draw a card' }];
           let nb = 0, nd = 0;
@@ -15783,6 +15796,60 @@
         case 'foodOrTreasure': { let food = g.battlefield.filter(q => q.asLand).length >= 7 && g.life < 30 || g.life <= 12;          // the autopilot: mana first, life when it is short
           if (g.ask && !g.dry) food = decide(g, { kind: 'may', options: ['yes', 'no'], def: food ? 'yes' : 'no', title: `${source ? source.card.name : 'Landfall'}: Food or Treasure?`, text: 'Create a Food token or a Treasure token.', yes: 'Create a Food token', no: 'Create a Treasure token', source: source ? { card: source.card } : null }) === 'yes';
           createTokens(g, { type: 'token', n: 1, tapped: false, creature: false, artifact: true, name: food ? 'Food' : 'Treasure' }, 1, ev, source); break; }          // Tireless Provisioner
+        case 'sandstone': {          // Sandstone Oracle: choose an opponent; if they hold more cards than you, draw the difference
+          const o = lockRec ? null : handOpp(g, source, false); if (!o) break; const k = o.hand.length - g.hand.length;
+          ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: ${seatName(g, o)} has ${o.hand.length} cards in hand, you have ${g.hand.length}${k > 0 ? `: draw ${k}` : ''}`, source }); if (k > 0) draw(g, k, ev); break; }
+        case 'knollspine': {          // Knollspine Dragon: you may discard your hand and draw as many cards as the damage dealt to the target opponent this turn
+          if (lockRec) break; const os = isPod(g) ? podAlive(g) : g.opp ? [g.opp] : [null]; let o = os.slice().sort((x, y) => dmgTo(g, y) - dmgTo(g, x))[0];
+          if (o && g.ask && !g.dry && os.length > 1) { const r = decide(g, { kind: 'player', options: os, def: o, source: source && source.card ? source : null }); if (r && os.includes(r)) o = r; }
+          const k = dmgTo(g, o === undefined ? null : o); let yes = k > g.hand.length;
+          if (g.ask && !g.dry) yes = decide(g, { kind: 'may', options: ['yes', 'no'], def: yes ? 'yes' : 'no', title: `${source ? source.card.name : 'Knollspine Dragon'}: discard your hand and draw ${k}?`, text: `${k} damage was dealt to that opponent this turn.`, yes: 'Discard and draw', no: 'Keep my hand', source }) !== 'no';
+          if (!yes) break; const h = g.hand.splice(0); g.graveyard.push(...h); if (!g.dry) h.forEach(c => madness(g, c, ev));
+          ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: discarded ${h.length}, draws ${k} (damage dealt to ${o ? seatName(g, o) : 'the opponent'} this turn)`, source }); draw(g, k, ev); break; }
+        case 'theoDup': {          // Theoretical Duplication: this turn, each nontoken creature an opponent's enters, you create a token copy (enterWithTriggers reads the match list)
+          if (g.dry || lockRec) break; const m = g.match; if (!m) { ev.push({ type: 'note', text: 'Theoretical Duplication: no opponent to copy', source }); break; }
+          m.theoDup = (m.theoDup || []).filter(x => x.seq === turnSeq(g)); m.theoDup.push({ seq: turnSeq(g), owner: g, source });
+          ev.push({ type: 'note', text: 'Whenever a nontoken creature an opponent controls enters this turn, you create a token copy of it', source }); break; }
+        case 'splitSpoils': {          // Split the Spoils: up to five permanent cards from your graveyard, you split them, an opponent chooses the pile that goes to your hand
+          if (lockRec) break; const pool = g.graveyard.filter(i => !i.card.a.isInstantSorcery && !i.token); if (!pool.length) { ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: no permanent card in your graveyard`, source }); break; }
+          const ctx0 = tutorContext(g); let pick = pool.slice().sort((x, y) => pileValue(g, y, ctx0) - pileValue(g, x, ctx0)).slice(0, 5);
+          if (g.ask && !g.dry) { const pk = decide(g, { kind: 'sacrifice', multi: true, options: pool.slice(), def: pick.slice(), min: 0, max: 5, what: 'pile', title: `${source ? source.card.name : 'Piles'}: exile up to five permanent cards from your graveyard`, text: 'Choose up to five.', source }) || pick, set = new Set([].concat(pk)); if (!(set.size === pick.length && pick.every(i => set.has(i)))) pick = pool.filter(i => set.has(i)).slice(0, 5); }          // (the default keeps the autopilot's order)
+          pick.forEach(i => g.graveyard.splice(g.graveyard.indexOf(i), 1));
+          const os = (isPod(g) ? podAlive(g) : g.opp ? [g.opp] : []).filter(o => !o.dead), ch = os.length ? oppChoose(g, os, source) : null;
+          const { A, B, ctx } = splitPiles(g, g, pick, source, 'min'), take = takePile(ch || {}, g, A, B, source, 'choose the pile that goes to their hand', ctx, false), rest = take === A ? B : A;
+          take.forEach(i => { g.hand.push(i); ev.push({ type: 'tutor', inst: i, source }); }); rest.forEach(i => g.graveyard.push(i));
+          ev.push({ type: 'note', text: `${source ? source.card.name : 'Piles'}: ${pick.length} card${pick.length === 1 ? '' : 's'} in two piles; ${ch ? seatName(g, ch) : 'the opponent'} gave you ${take.length ? take.map(i => i.card.name).join(', ') : 'nothing'}`, source }); break; }
+        case 'boneyard': {          // Boneyard Parley: up to five creature cards from graveyards, an opponent separates them, you take a pile onto the battlefield under your control, the rest go home
+          if (lockRec) break; const pool = []; for (const x of [g].concat(otherPlayers(g))) for (const i of x.graveyard) if (i.card.a.isCreature && !i.token) pool.push({ x, i });
+          if (!pool.length) { ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: no creature card in any graveyard`, source }); break; }
+          const ctx0 = tutorContext(g); let pick = pool.slice().sort((p, q) => pileValue(g, q.i, ctx0) - pileValue(g, p.i, ctx0)).slice(0, 5).map(r => r.i);
+          if (g.ask && !g.dry) { const pk = decide(g, { kind: 'sacrifice', multi: true, options: pool.map(r => r.i), def: pick.slice(), min: 0, max: 5, what: 'pile', title: `${source ? source.card.name : 'Piles'}: exile up to five creature cards from graveyards`, text: 'Choose up to five.', source }) || pick, set = new Set([].concat(pk)); if (!(set.size === pick.length && pick.every(i => set.has(i)))) pick = pool.map(r => r.i).filter(i => set.has(i)).slice(0, 5); }
+          const home = new Map(pool.map(r => [r.i, r.x])); pick.forEach(i => { const y = home.get(i); y.graveyard.splice(y.graveyard.indexOf(i), 1); });
+          const os = (isPod(g) ? podAlive(g) : g.opp ? [g.opp] : []).filter(o => !o.dead), sp = os.length ? oppChoose(g, os, source) : null;
+          const { A, B, ctx } = splitPiles(g, sp || {}, pick, source, 'max'), take = takePile(g, g, A, B, source, 'choose a pile to put onto the battlefield', ctx, true), rest = take === A ? B : A;
+          take.forEach(i => { const np = enterWithTriggers(g, i, {}, ev), y = home.get(i); if (np && y !== g) { np.owner = y; np.stolen = true; } }); rest.forEach(i => home.get(i).graveyard.push(i));
+          ev.push({ type: 'note', text: `${source ? source.card.name : 'Piles'}: ${take.length ? take.map(i => i.card.name).join(', ') : 'nothing'} enter${take.length === 1 ? 's' : ''} under your control, ${rest.length} go back to graveyards`, source }); break; }
+        case 'temptMayhem': {          // Tempt with Mayhem: each opponent may copy the targeted spell, aimed at you; you copy it once plus once for each who did
+          const ps = g.pendingSpell, theirs = ps && !ps.gone && ps.caster !== g && ps.inst.card.a.isInstantSorcery, tgt = g.respondTo || (theirs ? ps.inst : null);
+          if (!tgt || !tgt.card.a.isInstantSorcery || lockRec) { if (!lockRec) ev.push({ type: 'note', text: `${source ? source.card.name : 'Tempt with Mayhem'}: no instant or sorcery spell to copy`, source }); break; }
+          const fx = tgt.card.a.spellFx; let took = 0;
+          for (const o of otherPlayers(g)) {
+            if (o.dead || g.killTurn != null || matchOver(g)) continue; const o0 = o.opp; o.opp = g;
+            try {
+              const dflt = fx.length > 0 && fxValue(o, fx) >= 2; const yes = o.ask && !o.dry ? decide(o, { kind: 'protect', options: ['Copy'], def: dflt ? 'Copy' : null, optional: true, why: `Copy ${tgt.card.name} with a new target`, source: source || null }) != null : dflt;
+              if (!yes) { ev.push({ type: 'note', text: `${seatName(g, o)} may copy ${tgt.card.name} but does not`, source }); continue; }
+              took++; ev.push({ type: 'note', text: `${seatName(g, o)} copies ${tgt.card.name}, aimed at you`, source }); applyEffects(o, fx, null, ev, null);
+            } finally { o.opp = o0; }
+          }
+          copySpell(g, tgt, ev, 1 + took); break; }
+        case 'brawl': {          // Barroom Brawl: your creature fights a creature of the opponent to your left; that player may copy it (their creature against the creature of the player to THEIR left)
+          if (lockRec) break; const d = leftSeat(g); if (!d) { ev.push({ type: 'note', text: `${source ? source.card.name : 'Barroom Brawl'}: no opponent to your left`, source }); break; }
+          if (!seatFight(g, d, ev, source)) ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: no fight (${seatName(g, d)} to your left)`, source });
+          if (g.dry || d.dead || g.killTurn != null || matchOver(g)) break; const dl = leftSeat(d); if (!dl) break;
+          const o0 = d.opp, p0 = d._podOne; let pr = null; d.opp = dl; d._podOne = true; try { pr = fightPair(d, {}); } finally { d.opp = o0; d._podOne = p0; }
+          const yes = d.ask && !d.dry ? decide(d, { kind: 'protect', options: ['Copy'], def: pr ? 'Copy' : null, optional: true, why: `Copy ${source ? source.card.name : 'Barroom Brawl'} with new targets`, source: source || null }) != null : !!pr;
+          if (!yes) { ev.push({ type: 'note', text: `${seatName(g, d)} may copy ${source ? source.card.name : 'the spell'} but does not`, source }); break; }
+          ev.push({ type: 'note', text: `${seatName(g, d)} copies ${source ? source.card.name : 'the spell'}: their creature fights a creature of ${seatName(d, dl)}`, source }); seatFight(d, dl, ev, source); break; }
         case 'kefkaDiscard': { const types = new Set(), each = [g].concat(otherPlayers(g)); for (const x of each) { const before = x.hand.slice(); discardWorst(x, ev); const gone = before.find(c => !x.hand.includes(c)); if (gone) for (const t of cardTypes(gone.card)) types.add(t); } if (!otherPlayers(g).length) ghostDiscards(g, 1, ev); if (types.size) { draw(g, types.size, ev); ev.push({ type: 'note', text: `Card types among the discarded cards: ${[...types].join(', ')}: draw ${types.size}`, source }); } break; }          // Kefka, Court Mage
         case 'eachDiscard': { discardWorst(g, ev); const os = otherPlayers(g); if (os.length) os.forEach(o => { if (o.hand.length) discardWorst(o, ev); }); else ghostDiscards(g, 1, ev); break; }          // the goldfish discards too
         case 'discardUnlessArt': {          // T-139: Tezzeret, Betrayer of Flesh +1: discard two cards unless you discard an artifact card (one cheap artifact is the better price)
@@ -19019,9 +19086,15 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (f.type === 'stealOne') { const t = stealPick(g, g.opp, { what: f.what }, null); if (t) v += 1.5 * Math.max(1, threat(g.opp, g, t)); }
         if (f.type === 'drakeSwap') { const t = bestOppCreature(g, q => targetable(g.opp, q)); v += t ? creatureValue(g.opp, t) - 3 : -5; }
         if (f.type === 'okoSwap') { const t = bestOppCreature(g, q => targetable(g.opp, q) && powerOf(g.opp, q) <= f.maxP); if (t) v += creatureValue(g.opp, t) - 1; }
-        if (f.type === 'fight' && f.selfFight && f.fighter) { const me = g.battlefield.filter(q => q.card.name === f.fighter && isCreaturePerm(q)).sort((x, y) => y.iid - x.iid)[0]; if (me) { const hit = g.opp.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(g.opp, q) && powerOf(g, me) >= toughnessOf(g.opp, q) - (q.dmg || 0) && powerOf(g.opp, q) < toughnessOf(g, me) - (me.dmg || 0)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; v += hit ? threat(g.opp, g, hit) + 3 : -2; } }          // R9-06 Voracious Hydra: fight only when it wins
+        if (f.type === 'fight' && f.selfFight && f.fighter) { const me = g.battlefield.filter(q => q.card.name === f.fighter && isCreaturePerm(q)).sort((x, y) => y.iid - x.iid)[0]; if (me) { let hit = null, hd = null; for (const d of fightSeats(g)) for (const q of d.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(d, q) && powerOf(g, me) >= toughnessOf(d, q) - (q.dmg || 0) && powerOf(d, q) < toughnessOf(g, me) - (me.dmg || 0))) if (!hit || threat(d, g, q) > threat(hd, g, hit)) { hit = q; hd = d; } v += hit ? threat(hd, g, hit) + 3 : -2; } }          // R9-06 Voracious Hydra: fight only when it wins
         else if (f.type === 'fight') { const pr = fightPair(g, f); if (pr) v += threat(pr.o || g.opp, g, pr.t); }          // R9-03 pr.o (far seat) + R9-06 selfFight branch
         if (f.type === 'r906Fear' && g.battlefield.some(q => isCreaturePerm(q) && canAttack(g, q))) v += 0.5;
+        if (f.type === 'sandstone') v += Math.max(0, (isPod(g) ? podAlive(g) : [g.opp]).reduce((m, x) => Math.max(m, x.hand.length), 0) - g.hand.length) * 1.2;          // R10-02
+        if (f.type === 'knollspine') v += Math.max(0, (isPod(g) ? podAlive(g) : [g.opp]).reduce((m, x) => Math.max(m, dmgTo(g, x)), 0) - g.hand.length) * 1.2;
+        if (f.type === 'splitSpoils') v += Math.min(5, g.graveyard.filter(i => !i.card.a.isInstantSorcery && !i.token).length) * 0.8;
+        if (f.type === 'boneyard') v += Math.min(4, [g].concat(otherPlayers(g)).reduce((t, x) => t + x.graveyard.filter(i => i.card.a.isCreature && !i.token).length, 0)) * 1.5;
+        if (f.type === 'theoDup' && g.match) v += g.opp && g.opp.hand.length >= 3 ? 1.5 : 0;
+        if (f.type === 'brawl') { const d = leftSeat(g); if (d) { const o0 = g.opp, p0 = g._podOne; let pr = null; g.opp = d; g._podOne = true; try { pr = fightPair(g, {}); } finally { g.opp = o0; g._podOne = p0; } if (pr) v += threat(d, g, pr.t); } }
         if (f.type === 'shrinkOne') { const t = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && toughnessOf(g.opp, q) - (q.dmg || 0) <= shrinkAmt(g, f)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (t) v += threat(g.opp, g, t); }
         if (f.type === 'swine') v += swineTargets(g).slice(0, 3).reduce((t, q) => t + creatureValue(g.opp, q) - 2.5, 0);
         if (f.type === 'piles') { const [, small] = pilesOf(g, g.opp); v += small.reduce((t, q) => t + Math.max(0.5, threat(g.opp, g, q)), 0); }
@@ -26926,6 +26999,44 @@ g.actSeq = (g.actSeq || 0) + 1;
       ev.push({ type: 'chain', phase: 'pay', player: d, text: `${who(d)} ${vapor ? (d === g0 ? 'sacrifice' : 'sacrifices') + ' a land and ' : ''}${d === g0 ? 'copy' : 'copies'} ${name}, aimed at ${g === g0 ? 'you' : 'the opponent'}`, source });
       chainCopy(d, f, null, ev, depth + 1, g0, name);
     } finally { d.opp = o0; }
+  }
+  // R10-02: "the opponent to your left" is the next living seat in turn order (a Duel: the opponent)
+  function seatName(g, o) { return isPod(g) && g.match.names && o && o.pid != null ? g.match.names[o.pid] : 'the opponent'; }
+  function leftSeat(g) { if (!isPod(g)) return g.opp || null; const ps = g.match.players, i = ps.indexOf(g); for (let k = 1; k < ps.length; k++) { const o = ps[(i + k) % ps.length]; if (!o.dead && o !== g) return o; } return null; }
+  // R10-02: "choose an opponent" / "target opponent" by what is in their hand (Sandstone Oracle, Jeska's Will): the autopilot takes the fullest hand, a seated person in a Pod chooses the seat
+  function handOpp(g, source, target) {
+    const os = target ? oppTargets(g, source) : (isPod(g) ? podAlive(g) : g.opp ? [g.opp] : []).filter(o => !o.dead);
+    let o = os.slice().sort((x, y) => y.hand.length - x.hand.length || x.life - y.life)[0] || null;
+    if (o && g.ask && !g.dry && isPod(g) && os.length > 1) { const r = decide(g, { kind: 'player', options: os, def: o, source: source && source.card ? source : null }); if (r && os.includes(r)) o = r; }
+    return o;
+  }
+  // R10-02: one fight of x's creature against a creature of seat d (Barroom Brawl: "the opponent to your left"); the autopilot fights when it kills (fightPair on that one seat), a seated person picks both creatures
+  function seatFight(x, d, ev, source, mayDefault) {
+    const o0 = x.opp, p0 = x._podOne; x.opp = d; x._podOne = true; let pr = null, any = null;
+    try { pr = fightPair(x, {}); any = !pr && x.ask && !x.dry ? fightAny(x) : null; } finally { x.opp = o0; x._podOne = p0; }
+    if (!pr && !any && !(x.ask && !x.dry)) return false;
+    let m = pr ? pr.m : any ? any.m : null, t = pr ? pr.t : any ? any.t : null;
+    if (x.ask && !x.dry) { m = decide(x, { kind: 'target', what: 'fighter', options: x.battlefield.filter(isCreaturePerm), def: m, source }) || m; t = decide(x, { kind: 'target', what: 'fought', options: d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q)), def: t, source, fighter: m }) || t; }
+    if (!m || !t || !x.battlefield.includes(m) || !d.battlefield.includes(t)) return false;
+    if (tgtGo(x, source, m, ev) || answered(x, t, 'damage', source, ev) || !x.battlefield.includes(m)) return true;
+    const pm = Math.max(0, powerOf(x, m)), pt = Math.max(0, powerOf(d, t));
+    ev.push({ type: 'note', text: `${m.card.name} fights ${t.card.name}`, source }); hurtCreature(d, t, pm, x, m, ev); hurtCreature(x, m, pt, d, t, ev); flushLeaves(x, ev); flushLeaves(d, ev); return true;
+  }
+  // R10-02: a pile split by an opponent (Split the Spoils, Boneyard Parley). cards = instances; the splitter separates them (autopilot: the split that leaves the taker the least, a seated splitter picks pile 1),
+  // the chooser takes a pile (autopilot: the better one; Split the Spoils: the opponent gives you the WORSE one). Returns { A, B } and the chosen pile through pick(A, B).
+  function pileValue(g, i, ctx) { return Math.max(0.5, tutorScore(g, i, ctx) - 0) + (i.card.a.isCreature ? 1 : 0); }
+  function splitPiles(g, sp, cards, source, mode) {
+    const ctx = tutorContext(g), v = cards.map(i => pileValue(g, i, ctx)); let best = null;
+    for (let m = 0; m < (1 << cards.length); m++) { let a = 0, b = 0; v.forEach((x, k) => { if (m & (1 << k)) a += x; else b += x; }); const key = mode === 'min' ? -Math.min(a, b) : Math.max(a, b); if (!best || key < best.key || (key === best.key && m < best.m)) best = { key, m }; }
+    let A = cards.filter((_, k) => best.m & (1 << k)), B = cards.filter((_, k) => !(best.m & (1 << k)));
+    if (sp.ask && !sp.dry && cards.length > 1) { const pk = decide(sp, { kind: 'sacrifice', multi: true, options: cards.slice(), def: A.slice(), min: 0, max: cards.length, what: 'pile', title: `${source && source.card ? source.card.name : 'Piles'}: separate the cards into two piles`, text: 'Choose the cards of pile 1; the rest make pile 2.', source }) || A; const set = new Set([].concat(pk)); if (!(set.size === A.length && A.every(i => set.has(i)))) { A = cards.filter(i => set.has(i)); B = cards.filter(i => !set.has(i)); } }
+    return { A, B, ctx };
+  }
+  function takePile(ch, vg, A, B, source, why, ctx, wantBetter) {          // ch chooses; vg's valuation (the caster's) says which pile is better
+    const val = P => P.reduce((t, i) => t + pileValue(vg, i, ctx), 0), nm = P => P.length ? P.map(i => i.card.name).join(', ') : 'nothing', va = val(A), vb = val(B);
+    let take = va === vb ? (wantBetter ? (A.length >= B.length ? A : B) : (A.length <= B.length ? A : B)) : wantBetter ? (va > vb ? A : B) : (va < vb ? A : B);
+    if (ch.ask && !ch.dry && A.length + B.length > 0) { const mo = [{ mode: 'p1', text: `Pile 1: ${nm(A)}` }, { mode: 'p2', text: `Pile 2: ${nm(B)}` }], pk = decide(ch, { kind: 'mode', what: 'piles', options: mo, def: take === A ? mo[0] : mo[1], title: `${source && source.card ? source.card.name : 'Piles'}: ${why}`, source }); take = pk && pk.mode === 'p1' ? A : pk && pk.mode === 'p2' ? B : take; }
+    return take;
   }
   function burnPick(g, n, creatureOnly, source) {
     let t = burnTarget(g, n, creatureOnly);
