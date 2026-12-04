@@ -3226,6 +3226,15 @@
           if ((fm = line.match(/^destroy all creatures with toughness (\d+) or greater\.?$/i))) { a.spellFx.push({ type: 'wrath', minPower: 0, minToughness: +fm[1] }); rec.status = 'ok'; continue; }          // Citywide Bust
           if (/^destroy all creatures with no counters on them\.?$/i.test(line)) { a.spellFx.push({ type: 'wrath', minPower: 0, noCounters: true }); rec.status = 'ok'; continue; }          // Damning Verdict
         }
+        { let fm;          // R14-07: mass bounce part 2 (a parse line each, onto bounceAll / bounce / dustSweep)
+          if (/^return each creature without a \+1\/\+1 counter on it to its owner's hand\.?$/i.test(line)) { a.spellFx.push({ type: 'bounceAll', what: 'creature', scope: 'all', noPlusCounter: true }); rec.status = 'ok'; continue; }          // Wave Goodbye
+          if (/^return each creature your opponents control with toughness x or less to its owner's hand, where x is the number of islands you control\.?$/i.test(line)) { a.spellFx.push({ type: 'bounceAll', what: 'creature', toughIslands: true }); rec.status = 'ok'; continue; }          // Spectral Deluge (the foretell line is parsed above)
+          if (/^return all nonland permanents target player controls to their owner's hand\.?$/i.test(line)) { a.spellFx.push({ type: 'bounceAll', what: 'nonland', who: 'target' }); rec.status = 'ok'; continue; }          // River's Rebuke
+          if (/^return all nonland permanents to their owners' hands\. if you return four or more nontoken permanents you control this way, you may put a permanent card from your hand onto the battlefield\.?$/i.test(line)) { a.spellFx.push({ type: 'bounceAll', what: 'nonland', scope: 'all', putIf: 4 }); rec.status = 'ok'; continue; }          // Flood of Tears
+          if (/^return target nonland permanent and all other permanents with the same name as that permanent to their owners' hands\.?$/i.test(line)) { a.spellFx.push({ type: 'bounce', what: 'nonland', sameName: true, own: true }); rec.status = 'ok'; continue; }          // Echoing Truth
+          if (/^destroy any number of target artifacts and\/or enchantments\.?$/i.test(line) && a.strive) { a.striveArt = true; a.spellFx.push({ type: 'destroyStrive' }); rec.status = 'ok'; continue; }          // Consign to Dust (Strive: the extra targets are paid for as it is cast; striveChoice / striveAsk branch on a.striveArt)
+          if (/^exile all creatures except those that share a creature type with a creature that convoked (?:~|this spell), all artifacts, and all enchantments\.?$/i.test(line)) { a.spellFx.push({ type: 'dustSweep' }); rec.status = 'ok'; continue; }          // Everything Comes to Dust (convoke is parsed above)
+        }
         { let fm;          // FAM-1 (removal family): sweeps with a scope or an exception, enters-sacrifice costs, an edict with a type
           if ((fm = line.match(/^(destroy|exile) all nonland permanents( your opponents control| that aren't legendary)?\.?$/i))) { a.spellFx.push({ type: 'sweep', what: 'nonland', how: fm[1].toLowerCase(), who: /opponents/i.test(fm[2] || '') ? 'opp' : null, notLegendary: /legendary/i.test(fm[2] || '') }); rec.status = 'ok'; continue; }          // Hour of Revelation, Ruinous Ultimatum, Urza's Ruinous Blast
           if (/^destroy all creatures that aren't enchanted\.? they can't be regenerated\.?$/i.test(line)) { a.spellFx.push({ type: 'wrath', minPower: 0, notEnchanted: true, noRegen: true }); rec.status = 'ok'; continue; }          // Winds of Rath
@@ -11060,7 +11069,7 @@
           if (g.ask && !g.dry) { const pool = foes.map(x => x.p).concat(g.battlefield.filter(p => ok(g, p))); if (pool.length) { const pk = decide(g, { kind: 'target', what: 'bounceMany', multi: true, pick: Math.min(f.n || 3, pool.length), upTo: true, min: 0, options: pool, def: pick, source }); if (Array.isArray(pk)) pick = pk.filter(x => pool.includes(x)).slice(0, f.n || 3); } }
           for (const p of pick) { const o = holderOf(g, p); if (o && o.battlefield.includes(p)) bounceOf(g, p, source, ev); }
         } break;
-        case 'bounce': if (g.opp) { if (f.chain === 'vapor' && !g.dry && !lockRec) chainCopy(g, f, source, ev, 0, g, 'Chain of Vapor'); else { g._noSame = !!f.noSame; try { doBounce(g, f, source, ev); } finally { g._noSame = false; } } } break;
+        case 'bounce': if (g.opp) { if (f.chain === 'vapor' && !g.dry && !lockRec) chainCopy(g, f, source, ev, 0, g, 'Chain of Vapor'); else { g._noSame = !!f.noSame; g._sameName = !!f.sameName; try { doBounce(g, f, source, ev); } finally { g._noSame = false; g._sameName = false; } } } break;
         case 'edict': if (f.greatest) {          // Shadowgrange Archfiend: each opponent sacrifices the creature with the greatest power among those they control; you gain life equal to the greatest power sacrificed
           let best = 0;
           for (const o of otherPlayers(g)) { const v = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !sacBarred(o, q)).sort((x, y) => powerOf(o, y) - powerOf(o, x))[0]; if (!v) continue; const pw = Math.max(0, powerOf(o, v)); best = Math.max(best, pw); ev.push({ type: 'note', text: `The other player sacrifices ${v.card.name} (power ${pw})`, source }); sacEvent(o, v, ev); leavePerm(o, v, ev); flushLeaves(o, ev); }
@@ -14264,9 +14273,38 @@
           break;
         }
         case 'exileOppYards': for (const o of otherPlayers(g)) if (o.graveyard.length) { const k = o.graveyard.length; o.exile.push(...o.graveyard.splice(0)); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiled the ${k} cards of the opponent's graveyard`, source }); } break;          // Ashiok (a goldfish has no graveyard)
-        case 'bounceAll': for (const o of f.scope === 'all' ? [g].concat(otherPlayers(g)) : otherPlayers(g)) {          // Cyclonic Rift, overloaded: every nonland permanent you don't control back to its owner's hand (tokens are gone). R13-07: scope 'all' = every player's (Evacuation, Devastation Tide, Upheaval, Whelming Wave, Desynchronization)
-          const ls = o.battlefield.filter(q => bounceAllHit(o, q, f)); ls.forEach(q => leavePerm(o, q, ev, 'hand')); flushLeaves(o, ev);
-          ev.push({ type: 'note', text: `${o === g ? 'Your' : "The other player's"} ${ls.length} permanent${ls.length === 1 ? '' : 's'} returned to hand`, source });
+        case 'bounceAll': {          // Cyclonic Rift, overloaded: every nonland permanent you don't control back to its owner's hand (tokens are gone). R13-07: scope 'all' = every player's (Evacuation, Devastation Tide, Upheaval, Whelming Wave, Desynchronization). R14-07: who 'target' = one target player's (River's Rebuke, a lock), putIf (Flood of Tears)
+          let ps = f.scope === 'all' ? [g].concat(otherPlayers(g)) : otherPlayers(g);
+          if (f.who === 'target') {
+            if (!g.opp || g.dry) { if (lockRec) lockRec.map.set(f, { none: true }); break; }
+            if (lockRec) { const o = r1407Target(g, source, f); lockRec.map.set(f, o ? { face: true, seat: o } : { none: true }); break; }
+            const L = tgtLock(g, f); let o = null;
+            if (L) { o = L.face && L.seat ? L.seat : null; if (!o || o.dead || (o !== g && (o.protAll || hexOn(o) || vosHexed(o, g, source)))) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no player can be targeted: the spell does nothing`, source }); break; } }
+            else o = r1407Target(g, source, f);
+            if (!o) break; ps = [o];
+          }
+          let mineBack = 0;
+          for (const o of ps) {
+            const ls = o.battlefield.filter(q => bounceAllHit(o, q, f, g)); if (o === g) mineBack = ls.filter(q => !q.token).length; ls.forEach(q => leavePerm(o, q, ev, 'hand')); flushLeaves(o, ev);
+            ev.push({ type: 'note', text: `${o === g ? 'Your' : "The other player's"} ${ls.length} permanent${ls.length === 1 ? '' : 's'} returned to hand`, source });
+          }
+          if (f.putIf && mineBack >= f.putIf) applyEffects(g, [{ type: 'putFromHand', kind: 'permanent', maxMv: 99, anyPerm: true }], source, ev, null);          // Flood of Tears: four or more nontoken permanents of yours came back: you may put a permanent card from your hand onto the battlefield
+        } break;
+        case 'dustSweep': {          // R14-07 Everything Comes to Dust: exile every creature that shares no creature type with a creature that convoked it, and every artifact and enchantment
+          const cv = ((g._spellInst && g._spellInst._convoke) || []).map(q => ({ st: [...typesOf(g, q).subtypes].map(w => w.toLowerCase()), cl: /\bchangeling\b/i.test(q.card.oracle_text || '') }));
+          const shares = (gg, q) => { const st = [...typesOf(gg, q).subtypes].map(w => w.toLowerCase()), cl = /\bchangeling\b/i.test(q.card.oracle_text || ''); return cv.some(c => (c.cl && st.length > 0) || (cl && c.st.length > 0) || c.st.some(w => st.includes(w))); };
+          const hit = (gg, q) => !q.asLand && ((q.card.a.isArtifact || q.card.a.isEnchantment) || (isCreaturePerm(q) && !shares(gg, q)));
+          for (const o of otherPlayers(g)) protectAll(g, o, q => hit(o, q), 'exile', ev);
+          let n0 = 0; for (const o of [g].concat(otherPlayers(g))) { const t = o.battlefield.filter(q => hit(o, q)); n0 += t.length; t.forEach(q => leavePerm(o, q, ev, 'exile')); flushLeaves(o, ev); }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n0} permanent${n0 === 1 ? '' : 's'} exiled`, source });
+        } break;
+        case 'destroyStrive': {          // R14-07 Consign to Dust: destroy each chosen artifact / enchantment (the targets were chosen and paid for as it was cast; a copy picks the best one)
+          let ts = g._striveTargets || (g._spellInst && g._spellInst.striveTargets);
+          const legal = q => { const h = holderOf(g, q); return !!h && h.battlefield.includes(q) && !q.asLand && !q.phased && (q.card.a.isArtifact || q.card.a.isEnchantment) && (h === g || targetable(h, q)); };
+          if (lockRec) { ts = (ts && ts.length ? ts : autoStriveArt(g, 1, null)).filter(legal); lockRec.map.set(f, ts.length ? { ts: ts.map(q => ({ q })) } : { none: true }); ts.forEach(q => lockRec.taken.add(q)); break; }
+          if (!ts) ts = autoStriveArt(g, 1, null);
+          const ok = ts.filter(legal); if (ts.length && !ok.length) { ev.push({ type: 'note', text: `${source ? source.card.name : 'The spell'}: every target is gone, so it does nothing`, source }); break; }          // CR 608.2b
+          for (const q of ok) if (legal(q)) removalOf(g, { type: 'removal', how: 'destroy', what: 'permanent' }, source, ev, q);
         } break;
         case 'massSac': for (const x of [g].concat(otherPlayers(g))) {          // All Is Dust: every colored permanent of every player
           const ls = x.battlefield.filter(q => colorsOf(x, q.card).length > 0); ls.forEach(q => sacPerm(x, q, ev)); flushLeaves(x, ev);
@@ -19570,7 +19608,9 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'tapOpp') v += g.opp && !g.combatDone && g.battlefield.some(q => canAttack(g, q)) ? (f.what === 'all' ? 2 * g.opp.battlefield.filter(q => isCreaturePerm(q) && !q.tapped).length : 2) : 0.2;
       if (f.type === 'landWipe') v += g.opp && landWipeWorth(g, f) ? 12 : -20;          // only when it hurts them more
       if (f.type === 'wrath') { const hitW = (gg, p) => wrathHit(gg, p, f); v += otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(p => hitW(o, p)).reduce((u, p) => u + creatureValue(o, p), 0), 0) - g.battlefield.filter(p => hitW(g, p)).reduce((t, p) => t + creatureValue(g, p), 0); }
-      if (f.type === 'bounceAll') { const hv = (x, q) => Math.max(0.5, threat(x, g, q)) + (q.token ? 1 : 0); v += otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(q => f.scope === 'all' ? bounceAllHit(o, q, f) : !q.asLand).reduce((u, q) => u + hv(o, q), 0), 0); if (f.scope === 'all') v -= g.battlefield.filter(q => bounceAllHit(g, q, f)).reduce((u, q) => u + hv(g, q) * 0.6, 0); }          // R13-07: a bounce of both boards costs you your own permanents too
+      if (f.type === 'bounceAll') { const hv = (x, q) => Math.max(0.5, threat(x, g, q)) + (q.token ? 1 : 0), side = o => o.battlefield.filter(q => (f.scope === 'all' || f.toughIslands || f.who === 'target') ? bounceAllHit(o, q, f, g) : !q.asLand).reduce((u, q) => u + hv(o, q), 0); v += f.who === 'target' ? Math.max(0, ...otherPlayers(g).map(side)) : otherPlayers(g).reduce((t, o) => t + side(o), 0); if (f.scope === 'all') v -= g.battlefield.filter(q => bounceAllHit(g, q, f, g)).reduce((u, q) => u + hv(g, q) * 0.6, 0); }          // R14-07: who 'target' = the one best board; toughIslands counts only the creatures it takes
+      if (f.type === 'destroyStrive') { const bar = removalBar(g), vs = otherPlayers(g).flatMap(o => o.battlefield.filter(q => !q.asLand && !q.phased && (q.card.a.isArtifact || q.card.a.isEnchantment) && targetable(o, q)).map(q => threat(o, g, q))).sort((x, y) => y - x); v += vs[0] > bar ? vs[0] : 0; }          // R14-07: Consign to Dust: the best target (the extra ones are paid for as it is cast)
+      if (f.type === 'dustSweep') { const hv = (x, q) => (q.card.a.isArtifact || q.card.a.isEnchantment) ? Math.max(0.5, threat(x, g, q)) : creatureValue(x, q); v += otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(q => !q.asLand).reduce((u, q) => u + hv(o, q), 0), 0) - g.battlefield.filter(q => !q.asLand && (q.card.a.isArtifact || q.card.a.isEnchantment)).reduce((u, q) => u + hv(g, q), 0); }          // R14-07: Everything Comes to Dust (your creatures that convoke mostly stay)          // R13-07: a bounce of both boards costs you your own permanents too
       if (f.type === 'massSac' || f.type === 'decree' || f.type === 'keepOneEach' || f.type === 'uginWipe' || f.type === 'massDestroy') v += massValue(g, f);
       if (f.type === 'exileYards' && f.mode) v += otherPlayers(g).reduce((t, o) => t + o.graveyard.length * (o.graveyard.some(i => i.card.a.isCreature || i.card.a.flashback || i.card.a.escape) ? 0.6 : 0.3), 0) - g.graveyard.length * 0.4;          // Farewell: their graveyard, when it is the bigger one
       if (f.type === 'edictPerm') v += otherPlayers(g).length * 2;
@@ -25286,7 +25326,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   const enchNLOk = q => !q.asLand && !q.phased && /\bEnchantment\b/.test(q.card.type_line || '') && !/\bLegendary\b/.test(q.card.type_line || '');          // R8-06: Esper Terra, "target nonlegendary enchantment you control"
   const tgtLock = (g, f) => { const m = LOCKS.get(g); if (!m || !m.map.has(f)) return undefined; const L = m.map.get(f); m.map.delete(f); g._tgtSkip = new Set(L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.t, L.m] : [L.t]) : []); return L; };          // used once; its targets were announced (targeted()) when it was locked, so the resolution does not announce them again
-  const lockableBase = f => f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi) || f.type === 'divideAny' || f.type === 'tapAny') || f.type === 'phaseOutX' || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(x => r703PlayerFx(x) || x.type === 'divideAny' || x.type === 'tapAny')));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
+  const lockableBase = f => f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'destroyStrive' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi) || f.type === 'divideAny' || f.type === 'tapAny') || f.type === 'phaseOutX' || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(x => r703PlayerFx(x) || x.type === 'divideAny' || x.type === 'tapAny')));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
@@ -25514,6 +25554,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     ev.push({ type: 'note', text: `Returned ${d === g ? 'your' : "the opponent's"} ${best.card.name} to hand`, source });
     leavePerm(d, best, ev, 'hand');
     flushLeaves(d, ev);
+    if (g._sameName && !g.dry) for (const h of [g].concat(otherPlayers(g))) { const rest = h.battlefield.filter(q => q !== best && !q.asLand && q.card.name === best.card.name && !q.phased); if (rest.length) { rest.forEach(q => leavePerm(h, q, ev, 'hand')); flushLeaves(h, ev); ev.push({ type: 'note', text: `${rest.length} other ${best.card.name} also returned to ${h === g ? 'your' : 'its owner\'s'} hand`, source }); } }          // R14-07 Echoing Truth: every other permanent with the same name
     if (g._noSame && !g.dry) { (d.nameBan = d.nameBan || []).push({ name: best.card.name, by: g, turn: g.turn }); ev.push({ type: 'note', text: `${best.card.name}: its owner can't cast spells with that name until your next turn`, source }); }          // Reflector Mage
   }
   // burn that can go at a creature: a creature it kills and that is worth it, unless the face damage is lethal
@@ -26481,7 +26522,9 @@ g.actSeq = (g.actSeq || 0) + 1;
   function massHit(q, types) { return types.some(t => t === 'creature' ? isCreaturePerm(q) : t === 'land' ? q.asLand : t === 'artifact' ? q.card.a.isArtifact : t === 'enchantment' ? q.card.a.isEnchantment && !q.asLand : t === 'planeswalker' ? q.card.a.isPlaneswalker : false); }
   // The creatures a "destroy all ... creatures" spell takes: power N or greater (Mass Calcification), nontoken (Hour of Reckoning), non-Dragon or Dragon (Crux of Fate), non-Zombie (Liliana), tapped or untapped (Split Up)
   function enteredThisTableTurn(gg, q) { return q.enteredTurn === gg.turn && (q.enteredSeq == null || q.enteredSeq === turnSeq(gg)); }
-  function bounceAllHit(gg, q, f) {          // R13-07: which permanents a mass bounce takes
+  function bounceAllHit(gg, q, f, caster) {          // R13-07: which permanents a mass bounce takes (R14-07: caster = who cast it, for the Islands count)
+    if (f.noPlusCounter && (q.counters || 0) > 0) return false;          // R14-07: Wave Goodbye
+    if (f.toughIslands && caster && toughnessOf(gg, q) > caster.battlefield.filter(x => x.asLand && [...typesOf(caster, x).subtypes].some(w => /^island$/i.test(w))).length) return false;          // R14-07: Spectral Deluge
     if (f.what === 'creature') { if (!isCreaturePerm(q)) return false; } else if (f.what === 'all') { /* every permanent */ } else if (q.asLand && !isCreaturePerm(q)) return false;
     if (f.exceptTypes && isCreaturePerm(q)) { const st = [...typesOf(gg, q).subtypes].map(w => w.toLowerCase()); if (f.exceptTypes.some(t => st.includes(t.toLowerCase())) || /\bchangeling\b/i.test(q.card.oracle_text || '')) return false; }
     if (f.notHistoric) { const ty = typesOf(gg, q), st = [...ty.subtypes].map(w => w.toLowerCase()); if (q.card.a.isArtifact || ty.types.has('Artifact') || ty.supertypes.has('Legendary') || /\bLegendary\b/.test(String(q.card.type_line || '')) || st.includes('saga')) return false; }
@@ -26894,9 +26937,17 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ---------- R7-03: stack interaction part 4: counter an ABILITY on the stack (Stifle, Disallow, Voidslime, Tale's End, Consign to Memory, Spider-Sense, Green Slime, Nimble Obstructionist, Dissonant Wave) ----------
   // The item is marked `countered` (settle skips it when it comes up). f: { trig: only a triggered ability, notMine: not one of the countering player's own, src: 'noncreature' | 'artEnch': the source's type, destroy: Green Slime }
   // "target player discards" (Hymn to Tourach, Mind Twist) is a locked player target like "any target" damage: a redirect (Misdirection, Deflecting Swat) may move it, Stormtamer / Emissary see it
-  const r703PlayerFx = f => f.type === 'oppDiscard' && !f.each && !f.chain && !f.lilCond && f.n !== 0 || r803Self(f);          // R8-03: and the one-player draw / mill (Sign in Blood, Blood Pact, Stroke of Genius, Deep Analysis, Thought Scour)
+  const r1407Player = f => f.type === 'bounceAll' && f.who === 'target';          // R14-07: River's Rebuke names a player
+  const r703PlayerFx = f => f.type === 'oppDiscard' && !f.each && !f.chain && !f.lilCond && f.n !== 0 || r803Self(f) || r1407Player(f);          // R8-03: and the one-player draw / mill (Sign in Blood, Blood Pact, Stroke of Genius, Deep Analysis, Thought Scour)
   const r803Fodder = (g, source) => g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !q.card.commander && !sacBarred(g, q)).sort((x, y) => { const k = q => q.token || creatureValue(g, q) < 2.5 ? 0 : q === source ? 1 : 2; return k(x) - k(y) || creatureValue(g, x) - creatureValue(g, y); });          // R8-03: exploit: a token or a cheap creature first, itself next, then the rest
   const r803Self = f => !!f.tp && (f.type === 'draw' || f.type === 'mill');
+  function r1407Target(g, source, f) {          // R14-07: River's Rebuke: the opponent whose board is worth the most (the autopilot's pick); a seated person in a pod picks the player
+    const os = (isPod(g) ? podAlive(g) : [g.opp]).filter(o => o && !o.dead && o !== g && r803Legal(g, o, source)); if (!os.length) return null;
+    const worth = o => o.battlefield.filter(q => bounceAllHit(o, q, f, g)).reduce((t, q) => t + Math.max(0.5, threat(o, g, q)) + (q.token ? 1 : 0), 0);
+    let o = os.slice().sort((x, y) => worth(y) - worth(x) || (y === g.opp ? 1 : 0) - (x === g.opp ? 1 : 0))[0];
+    if (g.ask && !g.dry && os.length > 1) { const r = decide(g, { kind: 'player', what: 'face', options: os, def: o, source }); if (r && os.includes(r)) o = r; }
+    return o;
+  }
   const r803Legal = (g, o, source) => !!o && !o.dead && (o === g || !(o.protAll || hexOn(o) || vosHexed(o, g, source) || o.protFrom === g));
   function r803Choose(g, f, source, n) {          // the autopilot targets itself; a seated person picks any player who can be targeted (default: itself)
     const os = [g].concat(otherPlayers(g).filter(o => r803Legal(g, o, source)));
@@ -27633,13 +27684,23 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (inst) inst.strives = Math.max(0, out.length - 1);
     return out;
   }
+  // R14-07 Consign to Dust: the artifacts and enchantments a Strive spell can aim at (everyone's, an opponent's only when targetable), and the autopilot's picks: the best of theirs above the removal bar, more while each is worth it and the mana allows
+  function artEnchAll(g) { const out = []; for (const o of tableSides(g)) for (const q of o.battlefield) if (!q.asLand && !q.phased && (q.card.a.isArtifact || q.card.a.isEnchantment) && (o === g || targetable(o, q))) out.push(q); return out; }
+  function autoStriveArt(g, max, inst, units) {
+    const bar = removalBar(g), cs = otherPlayers(g).flatMap(o => o.battlefield.filter(q => !q.asLand && !q.phased && (q.card.a.isArtifact || q.card.a.isEnchantment) && targetable(o, q)).map(q => ({ q, v: threat(o, g, q) + (q.token ? 0 : 0.5) }))).sort((x, y) => y.v - x.v), out = [];
+    for (const c of cs) { if (out.length >= max) break; if (out.length === 0 ? c.v <= bar : c.v <= bar + 1) break; if (inst && out.length >= 1) { inst.strives = out.length; if (!canPay(effectiveCost(g, inst), units || allUnits(g))) break; } out.push(c.q); }
+    if (inst) inst.strives = Math.max(0, out.length - 1);
+    return out;
+  }
   function striveChoice(g, inst, units, force) {
     if (!inst.card.a.strive) return;
+    if (inst.card.a.striveArt) { if (force || inst.freeCast) { inst.striveTargets = autoStriveArt(g, 6, null); inst.strives = 0; return; } inst.striveTargets = autoStriveArt(g, 6, inst, units); return; }          // R14-07: Consign to Dust
     if (force || inst.freeCast) { inst.striveTargets = autoStrive(g, 6, null); inst.strives = 0; return; }
     inst.striveTargets = autoStrive(g, 6, inst, units);
   }
   function striveAsk(g, inst) {
     if (!g.ask || g.dry || !inst.card.a.strive || inst.freeCast) return;
+    if (inst.card.a.striveArt) { const all = artEnchAll(g); if (!all.length) { inst.striveTargets = []; inst.strives = 0; return; } let top = 0; for (let k = 1; k <= all.length; k++) { inst.strives = k - 1; if (canPay(effectiveCost(g, inst), allUnits(g))) top = k; else break; } const def = (inst.striveTargets || []).slice(0, top), pk = decide(g, { kind: 'target', what: 'strive', multi: true, pick: top, upTo: true, min: 0, options: all, def, source: inst }), ts = Array.isArray(pk) ? pk.slice(0, top) : def; inst.striveTargets = ts; inst.strives = Math.max(0, ts.length - 1); return; }          // R14-07: Consign to Dust: any artifact or enchantment, anyone's
     const own = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased); if (!own.length) { inst.striveTargets = []; inst.strives = 0; return; }
     let top = 0; for (let k = 1; k <= own.length; k++) { inst.strives = k - 1; if (canPay(effectiveCost(g, inst), allUnits(g))) top = k; else break; }
     const def = (inst.striveTargets || []).slice(0, top);
