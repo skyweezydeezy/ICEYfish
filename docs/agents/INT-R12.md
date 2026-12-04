@@ -35,3 +35,4 @@ Log:
 - 05:43Z started. Base v344 (03aa03fd); claude/merge-r12 pushed at 03aa03fd. Baseline sweep and fingerprint in a worktree at 03aa03fd.
 - 05:47Z baseline sweep (worktree 03aa03f): bad 0 (3225 turns, 10915 questions; target 629, counter 2074, resolve 2110, pay 1866, priority 1532).
 - 05:46Z roster from MAIN 8 (six wave-A sessions, Sonnet medium, all from v344).
+- 05:50Z baseline fingerprint (worktree 03aa03f, --olog): de3e8f526f14269918abedbf7e159ee0 (28 lines; saved in the INT-R12 scratchpad as fp-base.txt for the per-line diff).
