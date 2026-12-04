@@ -1,22 +1,37 @@
 #!/usr/bin/env node
-// r10-06: which of the six mode labels have a check for each card of a test file?
-// node tools/matrix-check.js tests/engine/r9-04.test.js ["Card A" "Card B" ...]   (cards default to every quoted name that appears with a mode label)
-// A check counts when a string literal in the file holds the card name AND a mode label in brackets or words: Practice, Goldfish, Duel auto, Duel seated, Pod, Remote
-// (the matrix convention: '<card> [mode]'). Prints a row per card and the gaps; exit code 1 when any gap remains (--soft: always 0).
-const fs = require('fs');
+// r11-06: which of the six mode labels have a check for each card of a test file? Reads the labels the test PRINTS.
+// node tools/matrix-check.js tests/engine/r10-04.test.js ["Card A" ...] [--soft] [--static]
+// The file is run with VERBOSE=1 (the round-10 rule: every check prints 'PASS  <label>   [detail]'; 'N/A   <label>' counts as a stated n/a). Template labels
+// ('${card} [${m}]', mx(), remChk()) therefore count. A FAIL line never counts. A Remote cell whose label says a question reached a seat must show a
+// '<seat>:<kind>' entry (e.g. '0:target') in its detail, else it is flagged NOLOG. --static: the older read of string literals in the source (no run).
+const fs = require('fs'), cp = require('child_process');
 const MODES = ['Practice', 'Goldfish', 'Duel auto', 'Duel seated', 'Pod', 'Remote'];
-const args = process.argv.slice(2), soft = args.includes('--soft'), rest = args.filter(a => a !== '--soft');
-if (!rest.length) { console.error('usage: node tools/matrix-check.js TESTFILE [card names...] [--soft]'); process.exit(2); }
+const args = process.argv.slice(2), soft = args.includes('--soft'), stat = args.includes('--static'), rest = args.filter(a => !a.startsWith('--'));
+if (!rest.length) { console.error('usage: node tools/matrix-check.js TESTFILE [card names...] [--soft] [--static]'); process.exit(2); }
 const file = rest[0], src = fs.readFileSync(file, 'utf8');
-const lit = [...src.matchAll(/(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g)].map(m => m[2]);
-const modeRe = m => new RegExp('\\b' + m.replace(' ', '[ _-]?') + '\\b', 'i');
-let cards = rest.slice(1);
-if (!cards.length) { const set = new Set(); for (const s of lit) { const m = s.match(/^(.{3,60}?)(?: \[| ?: )(?:Practice|Goldfish|Duel auto|Duel seated|Pod|Remote)\b/); if (m) set.add(m[1]); } cards = [...set]; }
-let gaps = 0;
-for (const c of cards) {
-  const have = new Set(); for (const s of lit) if (s.includes(c)) for (const m of MODES) if (modeRe(m).test(s)) have.add(m);
-  const miss = MODES.filter(m => !have.has(m)); gaps += miss.length;
-  console.log(c.padEnd(32) + MODES.map(m => (have.has(m) ? 'ok' : '--').padEnd(4)).join(' ') + (miss.length ? '  GAP: ' + miss.join(', ') : ''));
+// aliases the cards' own labels use: [practice] [goldfish scene] [auto0] [auto1] [autob] [seat] [pod] [podseat] Remote
+const ALIAS = { 'Practice': /\bpractice\b/i, 'Goldfish': /\bgoldfish\b/i, 'Duel auto': /\bduel[ _-]?auto\b|\bauto\d?b?\b|\bautopilot\b/i, 'Duel seated': /\bduel[ _-]?seated\b|\bseat\b|\bseated\b/i, 'Pod': /\bpod(?:seat)?\b|\bpod seated\b/i, 'Remote': /\bremote\b/i };
+const modeRe = m => ALIAS[m];
+let entries;   // { label, ok, na, detail }
+if (stat) entries = [...src.matchAll(/(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g)].map(m => ({ label: m[2], ok: true, detail: '' }));
+else {
+  const r = cp.spawnSync(process.execPath, [file], { env: Object.assign({}, process.env, { VERBOSE: '1' }), encoding: 'utf8', maxBuffer: 1 << 28, timeout: 590000 });
+  if (r.error) { console.error('could not run ' + file + ': ' + r.error.message); process.exit(2); }
+  entries = (r.stdout || '').split(/\r?\n/).map(l => l.match(/^(PASS|FAIL|N\/A|NA)\s+(.*?)(?:\s{3}\[(.*)\])?$/)).filter(Boolean).map(m => ({ label: m[2], ok: m[1] !== 'FAIL', na: /^N\/?A$/.test(m[1]), detail: m[3] || '' }));
+  console.log(entries.length + ' labels read from the run' + (r.status ? ' (test exit ' + r.status + ')' : ''));
+  if (!entries.length) { console.error('no PASS/FAIL/N/A labels printed: the test does not honour VERBOSE=1 (use --static)'); process.exit(2); }
 }
-console.log(MODES.join(' | ')); console.log(cards.length + ' cards, ' + gaps + ' gaps (a check is a string literal naming the card and a mode label)');
-if (gaps && !soft) process.exit(1);
+let cards = rest.slice(1);
+if (!cards.length) { const set = new Set(); for (const e of entries) { const m = e.label.match(/^(.{3,60}?)(?: \[| ?: | — | - )(?:Practice|Goldfish|Duel auto|Duel seated|Pod|Remote|practice|goldfish|auto\d?b?|seat|pod|podseat)\b/i); if (m) set.add(m[1]); } cards = [...set].filter(c => ![...set].some(o => o !== c && c.startsWith(o) && /^[ (]/.test(c.slice(o.length)))); }
+let gaps = 0, nolog = 0;
+for (const c of cards) {
+  const have = new Set(), bad = [];
+  for (const e of entries) if (e.ok && e.label.includes(c)) for (const m of MODES) if (modeRe(m).test(e.label)) {
+    if (m === 'Remote' && !stat && !e.na && /question|asks|reache?s? (?:a )?seat/i.test(e.label) && !/\b\d:[a-z]\w*/i.test(e.detail)) { bad.push('Remote'); continue; }
+    have.add(m);
+  }
+  const miss = MODES.filter(m => !have.has(m)); gaps += miss.length; nolog += bad.length;
+  console.log(c.padEnd(32) + MODES.map(m => (have.has(m) ? 'ok' : '--').padEnd(4)).join(' ') + (miss.length ? '  GAP: ' + miss.join(', ') : '') + (bad.length ? '  NOLOG: Remote cell asks a question but its log has no <seat>:<kind>' : ''));
+}
+console.log(MODES.join(' | ')); console.log(cards.length + ' cards, ' + gaps + ' gaps, ' + nolog + ' remote cells without a seat:kind entry');
+if ((gaps || nolog) && !soft) process.exit(1);
