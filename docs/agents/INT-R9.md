@@ -28,6 +28,14 @@ All six started by MAIN 8 from v336. No wave B.
 ## Merged
 | Branch | Commit | Own tests | Notes |
 |---|---|---|---|
+| claude/r9-01-stack6 | b645f1e8 | r9-01 57 | merged first; clean; responseCards r901Plain (R8-03 regression fixed), tryCounter0 wmv (battle back face), Avarice parse, lockableBase, copyRespond, r703Window r901Favor; edits r8-01 (one check); fingerprint unchanged |
+| claude/r9-02-probe | 05cc64c | r9-02 9, r7-10 | clean; tool + docs/coverage only; fingerprint not affected |
+| claude/r9-03-podreach3 | 9a1bc65d | r9-03 86 | clean; instantWindow 5th arg 'only' + bystanderWindows (hand-checked vs R9-01's r703Window/priorityRound); fightSeats, praetorGrasp, keepOneEach caster; edits r8-02 (one check); fingerprint unchanged |
+| claude/r9-06-damage4 | 8ddf953d | r9-06 99 | ONE conflict in fxValue's fight line (R9-03 pr.o vs R9-06 selfFight branch + r906Fear), kept both; canBlock fear for every fear creature; decide.js fxLabel r906Fear; fingerprint unchanged |
+| claude/r9-06-damage4 (gap fix) | 3a2cc8de | r9-06 109 | clean; test-only |
+| claude/r9-04-permits5 | 1a1a5cbd | r9-04 111 | clean; castCard0 now a wrapper over castCard00 (g._casting restored on a failed cast; no other branch edits castCard0); permitGrant once for Silas / Gale; edits rules-batch2, wk-dg; fingerprint unchanged |
+| claude/r9-05-counters3 | feccac07 | r9-05 355 | clean; tryCounter0 pitch2 line hand-checked vs R9-01's wmv/big (consistent); enterWithTriggers X=0 on every non-cast entry; leavePerm/flushLeaves reaper queue; edits t145-a, builtin-rules, wk-hn fixtures (g.lastCast); fingerprint match 8, gf death-tax |
+| claude/r9-05-counters3 (gap fix) | f41cf911 | r9-05 359 | clean; test-only |
 
 ## Test status
 Log:
