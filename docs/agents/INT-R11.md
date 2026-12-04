@@ -20,8 +20,8 @@ Hot spots: fxValue fight line, fightPair/fightSeats, oppChoose = R11-01; copySpe
 |---|---|---|---|---|
 | R11-01 | session_01K5kL4WP65vUUvX9LBiNnJC | claude/r11-01-podreach5 | Pod reach part 5 | Complete 04:21Z f7b3c452 (CI green); merged 04:29Z; archived after a6d0e542 green |
 | R11-02 | session_01K5kL4Yw7EAGT6UsaoQn1Bm | claude/r11-02-copy4 | copy part 4; after R11-05 | Complete 04:18Z dbe0fc87 (CI green); merged 04:23Z; gap sent 04:21Z (Mimic Vat / Twinflame Remote kind); gap fix 9cf8d936 04:25Z, merged; archived after a6d0e542 green |
-| R11-03 | session_01K5kL4XoypjifJWHXcFakFs | claude/r11-03-costs4 | costs part 4; before R11-04 | Partial 04:28Z 3a6ff2eb (CI green); merged 04:31Z |
-| R11-04 | session_01K5kL4Ynrt4DU4UJdyUuDym | claude/r11-04-permits6 | permissions part 6 | Partial 04:15Z 416972e0 (CI green); merged 04:31Z after R11-03 (one conflict, kept both) |
+| R11-03 | session_01K5kL4XoypjifJWHXcFakFs | claude/r11-03-costs4 | costs part 4; before R11-04 | Partial 04:28Z 3a6ff2eb (CI green); merged 04:31Z; archived after 58947333 green |
+| R11-04 | session_01K5kL4Ynrt4DU4UJdyUuDym | claude/r11-04-permits6 | permissions part 6 | Partial 04:15Z 416972e0 (CI green); merged 04:31Z after R11-03 (one conflict, kept both); archived after 58947333 green |
 | R11-05 | session_01K5kL4YcEeuG1FveFW8WxUp | claude/r11-05-stack8 | stack part 8 | Partial 04:16Z 105cd1b (CI green); merged 04:23Z; gap sent 04:19Z (bystander Remote); gap fix 7326426 04:24Z, merged; archived after a6d0e542 green |
 | R11-06 | session_01K5kL4WHvH8Vi5jazzgdgvv | claude/r11-06-probe | probe part 6 + matrix-check part 2 (Sonnet low, tool) | Complete 04:19Z 8f00a7c (CI green); merged 04:26Z; archived after a6d0e542 green |
 
@@ -58,6 +58,7 @@ Log:
 - 04:40Z probe (oracle-probe --all-cards, shards 0-3 of 4 at once on 4 cores, ~35 s each; note: shards are numbered 0/4..3/4, a first run with 1/4..4/4 missed shard 0): before = worktree 8f00a7c (v338 engine + R11-06 tool), after = worktree fc4f927 (all six merged). 7386 cards, 0 hung. Open lines 5383 -> 5373, cards with an open line 3996 -> 3985, SILENT 226 -> 214, NOOP 419 -> 418, PARTIAL 337 -> 338, EXECUTED 2343 -> 2354, EXECUTED(scene) 721 -> 720. R11-06's board scene alone (v337 tool -> v338 + R11-06 tool) moved NOOP 498 -> 419 and EXECUTED(scene) 631 -> 721. Slices: docs/coverage/PROBE-R11-FINAL-SLICES.md.
 - Slice heads are now mostly FIXED, test-proven cards (probe items, rule g): Season of Loss, Seal Away, Burglar Rat, Elderfang Disciple, Field of Ruin, Obsidian Charmaw, Knollspine Dragon, Jeska's Will, Wall of Blood, Fain, Carrion Feeder, Indulgent Aristocrat, Blood Aspirant, Bespoke Battlewagon, Drag to the Roots, Mimic Vat, Double Major, Storm King's Thunder, Increasing Vengeance, Season of Weaving, Hope-Ender Coatl, Hydroid Krasis, Hydroelectric Specimen, Diluvian Primordial, Isochron Scepter, Hobgoblin Bandit Lord, Enter the Avatar State, Overprotect, Bruse Tarl, End-Raze Forerunners, Voracious Hydra, Titans' Vanguard. Two probe gaps explain them: the probe's opponent holds no hand, no nonbasic land, no tapped creature (Pod-reach heads), and copy / counter / pump lines emit no applied 'oracle' event (R11-06's finding).
 
+- GitHub on 58947333 (batch 3: R11-03, R11-04): engine + 4 shards, plan, windows success 04:41Z. R11-03, R11-04 archived. All six work sessions archived. Live did not move (still v338).
 ## Merged
 | Branch | Commit | Own tests | Notes |
 |---|---|---|---|
@@ -126,3 +127,10 @@ Hot-spot owners: area 4 owns copySpell/copyToken/tryCounter0/copyRespond/r703Wor
 (e) The one conflict was again two areas editing adjacent one-line functions (yardCastable / yardCastable0, R11-02 vs R11-04); both changes were wanted. Briefs should name yardCastable (wrapper) and yardCastable0 as separate hot spots with separate owners.
 (f) Three of six sessions stopped as Partial on the weekly limit; their leftovers are named and go to round 12. A brief of "about ten cards" fits about 7 under a tight limit: brief 7 plus a stretch list.
 (g) Timing: roster 03:59Z; reports 04:15-04:28Z (all six within 30 minutes); gap fixes 04:24-04:25Z; all merged by 04:31Z; probe 04:40Z.
+
+## Final state
+- claude/merge-r11: live v338 (63b39bcd) + all six round-11 branches at their reported heads and gap fixes (R11-05 105cd1bb + 7326426; R11-02 dbe0fc87 + 9cf8d936; R11-06 8f00a7c; R11-01 f7b3c452; R11-03 3a6ff2eb; R11-04 416972e0) + tests/README.md rows r11-01..r11-06 and oracle-probe-decks + docs/coverage/PROBE-R11-FINAL-SLICES.md + this note. GitHub on 58947333 (every code commit of the branch): engine + shards 1-4, plan, windows success. Commits after it are docs only; the final head's "engine" run is recorded in the report to MAIN.
+- Local on the merged engine: every-default-sweep bad 0 (3228 turns, 10927 questions: +80 'target' from R11-03's burn sheet, attributed at its merge point); fingerprint 131569539d6b908c7a36cec63dfe0984 unchanged vs v338 (every branch reported 0 lines). fastest.json untouched by everyone (fastest-duel 10/10 every batch).
+- One conflict (yardCastable / yardCastable0, R11-02 / R11-04), kept both. Hand-checked: castCard0 fbCast guard (R11-04's one token only), castCard wrapper top line (R11-02), castCard00 pay chain (R11-03 sacAlt), stackResponses (R11-02's Cooperate line after R10-03's block; R11-05 untouched), tryCounter0 / copyRespond (no round-11 edit), r703Window / R10_TGT / r901Favor (R11-05 only), fxValue (R11-01 own lines, R11-03 wrathSkies / moonBargain lines; no shared line), beginTurn0 / sagaChapter1 untouched.
+- Partial areas: R11-03, R11-04, R11-05 (weekly limit); leftovers named in round-12 areas 2-4.
+- No PR, no merge into the default branch.
