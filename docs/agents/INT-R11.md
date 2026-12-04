@@ -18,12 +18,12 @@ Hot spots: fxValue fight line, fightPair/fightSeats, oppChoose = R11-01; copySpe
 (hand-check any castCard0 flashback guard R11-04 names); permit*/yardCastable0 = R11-04; tryCounter0/copyRespond/r703Worth = R11-05; sagaChapter1, beginTurn0 named.
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R11-01 | session_01K5kL4WP65vUUvX9LBiNnJC | claude/r11-01-podreach5 | Pod reach part 5 | |
-| R11-02 | session_01K5kL4Yw7EAGT6UsaoQn1Bm | claude/r11-02-copy4 | copy part 4; after R11-05 | Complete 04:18Z dbe0fc87 (CI green) |
+| R11-01 | session_01K5kL4WP65vUUvX9LBiNnJC | claude/r11-01-podreach5 | Pod reach part 5 | Complete 04:21Z f7b3c452 (CI green); merged 04:29Z; archived after a6d0e542 green |
+| R11-02 | session_01K5kL4Yw7EAGT6UsaoQn1Bm | claude/r11-02-copy4 | copy part 4; after R11-05 | Complete 04:18Z dbe0fc87 (CI green); merged 04:23Z; gap sent 04:21Z (Mimic Vat / Twinflame Remote kind); gap fix 9cf8d936 04:25Z, merged; archived after a6d0e542 green |
 | R11-03 | session_01K5kL4XoypjifJWHXcFakFs | claude/r11-03-costs4 | costs part 4; before R11-04 | Partial 04:28Z 3a6ff2eb (CI green); merged 04:31Z |
-| R11-04 | session_01K5kL4Ynrt4DU4UJdyUuDym | claude/r11-04-permits6 | permissions part 6 | Partial 04:15Z 416972e0 (CI green); waits for R11-06, R11-03 |
-| R11-05 | session_01K5kL4YcEeuG1FveFW8WxUp | claude/r11-05-stack8 | stack part 8 | Partial 04:16Z 105cd1b (CI green) |
-| R11-06 | session_01K5kL4WHvH8Vi5jazzgdgvv | claude/r11-06-probe | probe part 6 + matrix-check part 2 (tool) | |
+| R11-04 | session_01K5kL4Ynrt4DU4UJdyUuDym | claude/r11-04-permits6 | permissions part 6 | Partial 04:15Z 416972e0 (CI green); merged 04:31Z after R11-03 (one conflict, kept both) |
+| R11-05 | session_01K5kL4YcEeuG1FveFW8WxUp | claude/r11-05-stack8 | stack part 8 | Partial 04:16Z 105cd1b (CI green); merged 04:23Z; gap sent 04:19Z (bystander Remote); gap fix 7326426 04:24Z, merged; archived after a6d0e542 green |
+| R11-06 | session_01K5kL4WHvH8Vi5jazzgdgvv | claude/r11-06-probe | probe part 6 + matrix-check part 2 (Sonnet low, tool) | Complete 04:19Z 8f00a7c (CI green); merged 04:26Z; archived after a6d0e542 green |
 
 ## Test status
 Log:
@@ -55,3 +55,74 @@ Log:
 - GitHub on a6d0e542 (batch 2: R11-06, R11-01 + R11-05 / R11-02 gap fixes): engine + 4 shards, plan, windows success 04:34Z. R11-06, R11-01, R11-05, R11-02 archived (combined run green).
 - 04:35Z MAIN: TEACH-379 (Fire // Ice) and TEACH-380 (Cunning Sparkmage) started from v338; they merge alone ahead of the round, so live may move to v339/v340: merge live in when it does.
 - Batch 3 sweep (worktree fc4f927): bad 0 (3228 turns, 10927 questions: +80, all 'target' 544 -> 624, not reported by any branch); fingerprint 131569539d6b908c7a36cec63dfe0984 unchanged = union of reported lines (R11-03 0, R11-04 0). Attribution: sweep at the R11-03 merge point (6729ae7, before R11-04) already shows target 624, bad 0: R11-03's burnPick now lists every legal creature, so a seated person is asked where the sheet was empty before (no kill); defaults still play the autopilot's game. Accepted; R11-03 did not run the sweep tool (its file's own every-default check only).
+- 04:40Z probe (oracle-probe --all-cards, shards 0-3 of 4 at once on 4 cores, ~35 s each; note: shards are numbered 0/4..3/4, a first run with 1/4..4/4 missed shard 0): before = worktree 8f00a7c (v338 engine + R11-06 tool), after = worktree fc4f927 (all six merged). 7386 cards, 0 hung. Open lines 5383 -> 5373, cards with an open line 3996 -> 3985, SILENT 226 -> 214, NOOP 419 -> 418, PARTIAL 337 -> 338, EXECUTED 2343 -> 2354, EXECUTED(scene) 721 -> 720. R11-06's board scene alone (v337 tool -> v338 + R11-06 tool) moved NOOP 498 -> 419 and EXECUTED(scene) 631 -> 721. Slices: docs/coverage/PROBE-R11-FINAL-SLICES.md.
+- Slice heads are now mostly FIXED, test-proven cards (probe items, rule g): Season of Loss, Seal Away, Burglar Rat, Elderfang Disciple, Field of Ruin, Obsidian Charmaw, Knollspine Dragon, Jeska's Will, Wall of Blood, Fain, Carrion Feeder, Indulgent Aristocrat, Blood Aspirant, Bespoke Battlewagon, Drag to the Roots, Mimic Vat, Double Major, Storm King's Thunder, Increasing Vengeance, Season of Weaving, Hope-Ender Coatl, Hydroid Krasis, Hydroelectric Specimen, Diluvian Primordial, Isochron Scepter, Hobgoblin Bandit Lord, Enter the Avatar State, Overprotect, Bruse Tarl, End-Raze Forerunners, Voracious Hydra, Titans' Vanguard. Two probe gaps explain them: the probe's opponent holds no hand, no nonbasic land, no tapped creature (Pod-reach heads), and copy / counter / pump lines emit no applied 'oracle' event (R11-06's finding).
+
+## Merged
+| Branch | Commit | Own tests | Notes |
+|---|---|---|---|
+| claude/r11-05-stack8 | 105cd1bb | r11-05 50 | clean; decide.js 'discard' putBf; r703Window, R10_TGT, r901Favor; fingerprint 0 lines; sweep (run by INT-R11) bad 0 |
+| claude/r11-02-copy4 | dbe0fc87 | r11-02 304 | clean; castCard wrapper top line, yardCastable aftermathOk, responseCards, stackResponses Cooperate line; fingerprint 0 lines |
+| claude/r11-06-probe | 8f00a7c | r11-06 8 | clean; tool + tests only (oracle-probe board scene, matrix-check VERBOSE read, oracle-probe-decks split) |
+| claude/r11-01-podreach5 | f7b3c452 | r11-01 136 | clean; own fxValue lines, aflameSeats, lkSearchers, theoDupValue; fingerprint 0 lines |
+| claude/r11-05-stack8 (gap fix) | 7326426 | r11-05 52 | clean; test-only |
+| claude/r11-02-copy4 (gap fix) | 9cf8d936 | r11-02 308 | clean; test-only |
+| claude/r11-03-costs4 | 3a6ff2eb | r11-03 89 | clean; castCard00 sacAlt, altWays/personAlt/payAlt, burnPick, lockTargets phaseOutX; edits decisions.test.js; +80 target questions in the sweep |
+| claude/r11-04-permits6 | 416972e0 | r11-04 57 | ONE conflict (yardCastable / yardCastable0 vs R11-02), kept both; castCard0 fbCast guard one token; edits issue-67, teach-370, r4-06 tests |
+
+## Card matrix (Practice | Goldfish | Duel auto | Duel seated | Pod | Remote), after gap fixes; every ok cell names a check in tests/engine/r11-NN.test.js (read with VERBOSE=1; tools/matrix-check.js reads r11-04 fully, the other files split each card into rows at the first ':' and must be read by hand)
+- R11-01 Burglar Rat, Elderfang Disciple, Obsidian Charmaw, Field of Ruin, Seal Away, Riptide Gearhulk, Season of Loss, Gifts Ungiven, Temur Charm, Nibelheim Aflame: ok in all six plus Pod seated ('<card> Practice/Goldfish (no opponent)' + 'Goldfish / Duel auto / Pod seeded runs', 'Duel auto seat a/b', 'Duel seated' (caster and opponent), 'Pod', 'Pod seated', '<card> (Pod, seat N seated ...) Remote' asserting '<seat>:<kind>'). Beza, Theoretical Duplication: Remote n/a (ask nothing; both-devices-identical check).
+- R11-02 twelve token-copy / copy cards (Irenicus ... Astral Dragon), Rootcast Apprenticeship, Mnemonic Deluge, Psionic Ritual: ok in all six ('<card> ... [practice|goldfish|auto0|auto1|seat|pod]', '<card> Remote (seat 0/1 controls)'); Twinflame 'N:target/strive', Mimic Vat 'N:imprint', Rootcast three 'N:mode' asserted. Cooperate (their spell): Practice/Goldfish n/a (no opponent casts), ok auto0/auto1/seat/pod, Remote '<seat>:counter'. Dusk // Dawn: ok in all six (asks nothing).
+- R11-03 Flare of Duplication, Goblin Chirurgeon, Moonlight Bargain: ok in all six; Drag to the Roots: Practice ok (cost scene), rest ok; Blood Aspirant, March of Swirling Mist, Wrath of the Skies: Practice n/a with reason (no opponent), ok in the rest. Goldfish = '8 goldfish games finish' + the card's own [practice] where it exists (weak column; accepted as for R10-04). Remote asserts 0:sacrifice / 0:target / 0:x / 0:may.
+- R11-04 Diluvian Primordial, Sorcerous Squall, Villainous Wealth, Siphon Insight, Author of Shadows: ok in all six ('<card> [practice|auto|autob|seat|pod|podseat]', 'goldfish: 12 goldfish games finish', '<card> Remote: seat 0's device is asked 0:<kind>'); matrix-check: 5 cards, 0 gaps.
+- R11-05 Wumpus Aberration, Fury / Return the Favor (divideDamage), Stifle, Deflecting Swat, Wyll's Reversal, Hydroelectric Specimen: ok in all six (Remote 1:discard / 1:target / 1:priority / ^1:(priority|counter)); Return the Favor Pod bystander: Practice/Goldfish n/a (needs a foe ability), Duel ok (r10-01), Pod + Pod seated ok, Remote '1:target' (7326426). Weak: Swat / Wyll's / Hydroelectric Practice/Goldfish assert only that the cast does not throw.
+- R11-06: n/a (tool only).
+
+## Usage (get_session; Sonnet medium unless noted)
+| Session | Output tokens | Cache read | Cost USD | Context |
+|---|---|---|---|---|
+| R11-06 (Sonnet low, tool only) | 18,699 | 5,017,607 | 1.03 | 153k |
+| R11-04 | 36,598 | 6,511,561 | 1.53 | 196k |
+| R11-05 (+ gap fix) | 44,210 | 12,551,545 | 2.29 | 217k |
+| R11-02 (+ gap fix) | 58,541 | 16,002,853 | 2.96 | 263k |
+| R11-01 | 71,900 | 15,853,033 | 3.06 | 257k |
+| R11-03 | 79,198 | 19,069,816 | 3.85 | 309k |
+| Work total (6 sessions) | 309,146 | 75,006,415 | 14.72 | |
+| INT-R11 (claude-opus-5-5 medium, at 04:43Z, before the final CI wait) | 41,535 | 21,079,842 | 6.35 | 230k |
+Round 10: work $16.53. Round 11: work $14.72 (6 sessions, avg $2.45; three Partial on the weekly limit; two test-only gap fixes). Every session showed seven_day "allowed_warning".
+
+## RECOMMENDATIONS FOR THE NEXT ROUND (round 12)
+Sources: the round-11 reports' REMAINING WORK / KNOWN ISSUES, INT-R10's deferred areas 7-9, the fresh probe slices (docs/coverage/PROBE-R11-FINAL-SLICES.md) and docs/teach/neutral-queue.txt (built-in decks: 466 DONE, 5 TODO).
+
+### Where the project stands (plain answer to "continue until this project is done")
+- The probe is now the bottleneck, not the engine. The heads of every slice are mostly cards already fixed and proven by their own tests (list in the 04:40Z log line). Open lines 5373, but most are WAIT (3049: an event the probe never makes), PROBE-LIMIT (754) and IGNORED (587), which are not card gaps. The actionable engine gaps left are SILENT 214 + NOOP 418 + PARTIAL 338, and the probe's two scene gaps hide most of what is real among them.
+- Built-in decks: the neutral queue has 5 TODO lines (Ugin's Binding cast trigger, Vandalblast overload, Frodo partner, Valorous Stance, Venser) out of 471.
+- Card-rules work that is actionable: the named leftovers in areas 2-8 below (about 45 cards) plus whatever area 1's better probe exposes. Estimate: round 12 clears the named leftovers and the probe scenes; round 13 takes the real gaps the new probe shows (expected a few dozen); after round 13 the card-rules work is finished except Teach requests and new sets, which go through the Teach fast path. If round 12's probe shows fewer than about 30 real gaps, round 13 is the last round and can run with three sessions.
+
+| # | Area | Cards / subsystem | Files and sim.js regions | Why next | Round 12? |
+|---|---|---|---|---|---|
+| 1 | Probe part 7 + matrix-check part 3 (tool only) | Probe opponent seats hold a hand (a creature, a noncreature nonland spell, a land), a nonbasic land, a tapped creature and an instant/sorcery in the graveyard; copy / counter / pump / token-copy lines emit an applied 'oracle' event (engine-log: one ev line per fx, owner names the fx cases it touches, no rules change); matrix-check keys a row by the card name before the mode word (not the first ':'); re-run the probe and slice | tools/engine/oracle-probe.js, tools/matrix-check.js, sim.js oracle-event emit only | ~30 slice heads are fixed cards the probe cannot see; matrix-check split 4 of 5 card files into false rows | yes, FIRST (Sonnet medium: it touches sim.js event emit) |
+| 2 | Permissions part 7 | Avatar's Wrath (opponents can't cast from anywhere but hand), Gale's Redirection (both roll results), Mizzix's Mastery / Doc Aurlock "Exile ~", Isochron Scepter (verify), Greatest Show in the Multiverse (outside-the-game cards: decide n/a or a sideboard stand-in) | permit*, apMarked, yardCastable0 | R11-04 remaining work (stopped by the weekly limit) | yes |
+| 3 | Costs part 5 | Dust Bowl, Trading Post artifact return, Windswept Heath (verify), Spectra Ward 'protection from each color' Aura, Obsidian Charmaw cost reduction (effectiveCost, from R11-01), Flare own-spell sheet for a person, Goblin Chirurgeon default sacrifice not itself | effectiveCost, altWays/payAlt, castCard00, burnPick | R11-03 remaining + R11-01 known issue | yes |
+| 4 | Copy + stack part 9 (one session: both areas are small now) | copyToken-type ability copies (R901_COPY / R10_TGT), Wyll's Reversal 15+ roll, a person casts Cooperate on their own spell (a window to respond to your own spell), Anikthea, Blue Sun's Twilight, Psionic Ritual replicate | copySpell, copyToken, tryCounter0, copyRespond, r703Worth, r901Favor (one owner) | R11-02 / R11-05 remaining; one owner removes the copy/stack hot-spot split | yes |
+| 5 | Pod reach part 6 | Intellect Devourer, Kitesail Freebooter, Duress, Fell Specter, Tinybones, Eyeblight Assassin, Sharpshooter Elf, Skysovereign, Demolition Field, Sepulchral Primordial, Gonti, Burning-Rune Demon, Jeska's Will modal line, Nibelheim Aflame graveyard cast in a Pod. Decide each first: many may be probe items once area 1 lands | oppChoose, fightSeats, fxValue fight line (owner) | R11-01 untouched slice | yes, after area 1 reports (wave B) |
+| 6 | Counters part 4 | Experiment Kraj granted mana abilities, Crucible mana for a Dragon, Guardian of Faith, Honored Dreyleader, Snakeskin Veil, Thalia's Lieutenant, Ruins of Oran-Rief, Centaur Vinecrasher (all graveyards) | counters fx, manaUnits | deferred three rounds | yes |
+| 7 | Damage part 6 | Circle of Power, Thunderwave, Moogles' Valor, Selective Adaptation can't-enter case, Voracious Hydra SILENT (verify), Unholy Heat / Reiterating Bolt planeswalker target (verify) | pumpOne, r1005Adapt, damage fx | deferred twice | if a seventh session fits |
+| 8 | Classes leftovers + neutral-queue TODO | Bandit's Talent seated Pod, Gossip's Talent L3 blink, Fighter Class L3 lure, Sorcerer Class mana, Artist's Talent / Cool but Rude L3 SILENT, Hunter's Talent; queue TODO: Ugin's Binding, Vandalblast overload, Frodo partner, Valorous Stance, Venser | Class parse, kwWalk, manaUnits | deferred three rounds; closes the built-in queue | yes |
+| 9 | Matrix backfill (test-only) | r10-01 Skyfire Phoenix Goldfish label; r10-04 Goldfish labels (Plumb, My Precious, Vault, Battlewagon), Practice/Goldfish for March / Blood Aspirant, Remote for g._casting; r9-05 Remote for 3 not-cast / Eldritch Evolution; strengthen r11-03 / r11-05 weak Practice/Goldfish cells | tests only | R11-06 found these real label gaps | fold into area 1's session or skip |
+| 10 | Battles | 8 open lines, nothing actionable | | done | drop |
+Hot-spot owners: area 4 owns copySpell/copyToken/tryCounter0/copyRespond/r703Worth (one session, no split); area 3 owns castCard0/castCard00/effectiveCost/altWays/burnPick; area 2 owns permit*/apMarked/yardCastable0 (and must not touch yardCastable, which R11-02 extended with aftermathOk: name the line if needed); area 5 owns the fxValue fight line/fightSeats/oppChoose; area 1 may add an oracle event inside fx cases owned by others: it lists them, the compile session hand-checks. sagaChapter1, beginTurn0 stay named.
+
+### Session plan for round 12
+- Wave A at minute 0, all from the live version: area 1 (Sonnet medium), areas 2, 3, 4, 6, 8 (Sonnet medium). Wave B: area 5 (Sonnet medium) starts the minute area 1 reports, from area 1's head (brief written in advance with a placeholder). Area 7 as an eighth session only if the weekly limit allows. Area 9 goes into area 1's session if it finishes early; otherwise it waits.
+- Compile: one Opus medium session. Merge order: 1 first (its probe and matrix-check are the tools for every other card read), 3 before 2 (castCard0), 4 any time, 5 after 1. The compile session re-runs the probe after the last sweep as now.
+- Expected cost at round-11 rates ($1.5-3.9 per work session): about $17-20 for seven sessions.
+
+### Process changes learned while merging (round 11)
+(a) The sweep must be run by every card session to completion (R11-05 gave up after a 100 s timeout; R11-03 ran only its file's own every-default check and so did not report +80 'target' questions). Rule: the sweep takes about 2 minutes alone; run it in the background with no timeout and report its question counts per kind; a change in any count is a reported line, like the fingerprint.
+(b) matrix-check (R11-06) reads VERBOSE labels but keys a card by the text before the first ':', so '<card>: ...' and '<card> Remote (...)' become two rows; it read only r11-04 cleanly. Until area 1 fixes it, the compile session reads the VERBOSE=1 labels by hand (grep the PASS lines, cut at the first ':'), which took about a minute per file.
+(c) oracle-probe --all-cards shards are numbered 0/4..3/4; a run with 1/4..4/4 silently skips shard 0 (the 4/4 shard probes 0 cards). Write the shard loop as 0..3 and check the card total (7386) before slicing.
+(d) Merging a tool-only branch out of its briefed order was safe (R11-06 came 2 minutes after two engine branches were ready). Rule: "tool first" is a preference, not a gate, when the tool branch touches no engine file.
+(e) The one conflict was again two areas editing adjacent one-line functions (yardCastable / yardCastable0, R11-02 vs R11-04); both changes were wanted. Briefs should name yardCastable (wrapper) and yardCastable0 as separate hot spots with separate owners.
+(f) Three of six sessions stopped as Partial on the weekly limit; their leftovers are named and go to round 12. A brief of "about ten cards" fits about 7 under a tight limit: brief 7 plus a stretch list.
+(g) Timing: roster 03:59Z; reports 04:15-04:28Z (all six within 30 minutes); gap fixes 04:24-04:25Z; all merged by 04:31Z; probe 04:40Z.
