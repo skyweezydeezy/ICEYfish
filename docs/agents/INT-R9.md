@@ -19,7 +19,7 @@ All six started by MAIN 8 from v336. No wave B.
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
 | R9-02 | session_01K5kL4X39o9mauUa35VqTdF | claude/r9-02-probe | probe part 4 (tool only, Sonnet low) | started 01:02Z |
-| R9-01 | session_01K5kL4ZUphLknTWcAT35fCH | claude/r9-01-stack6 | stack part 6 (+ responseCards possible regression); merge before R9-03 | started 01:02Z |
+| R9-01 | session_01K5kL4ZUphLknTWcAT35fCH | claude/r9-01-stack6 | stack part 6 (+ responseCards possible regression); merge before R9-03 | Complete 01:26Z b645f1e8 (CI green); merged 01:28Z |
 | R9-03 | session_01K5kL4XfEDi3SocTuCeVbxY | claude/r9-03-podreach3 | Pod reach part 3 | started 01:02Z |
 | R9-04 | session_01K5kL4ZJtfAZCaa2hjn2XAV | claude/r9-04-permits5 | permissions part 5 + g._casting failed-cast bug | started 01:02Z |
 | R9-05 | session_01K5kL4ZD79ZaC9PeKeQmMRg | claude/r9-05-counters3 | counters part 3 (_paDiedT divergence first) | started 01:02Z |
@@ -33,3 +33,5 @@ All six started by MAIN 8 from v336. No wave B.
 Log:
 - 01:02Z started. Base v336 (c18f8819): every-default-sweep bad 0 (3228 turns, 10846 questions); fingerprint e4f67b320d7817384197be0b0152766a (= merge-r8 final). 01:02Z roster from MAIN 8 (six sessions, all from v336, briefed with hot-spot owners and their PROBE-R8-SLICES slice).
 - 01:16Z R9-05 heads-up: the R8-07 '_paDiedT' divergence is really tryCounter0's Commandeer pitch2 way (offered to a person for any spell with auto=true); fix is one line in tryCounter0 (`if (!big) auto = false`), R9-01's hot spot. Passed to R9-01 01:17Z; tryCounter0 to check by hand. R9-05 also widens X=0 in enterWithTriggers (first x0 rule) and tweaks t145-a / builtin-rules fixtures.
+- 01:26Z R9-01 Complete b645f1e8 (CI green; 57 checks). Regression verdict: R8-03 regression (responseCards skipped every a.counter card), fixed with r901Plain. tryCounter0 wmv uses the front face mv for a battleCast. Fingerprint 0 lines. Merged 01:28Z (a589827), clean. Matrix read: Goldfish cells for the battle, Avarice and RtF cite the shared seeded-games check ('Goldfish / Duel auto / Pod: seeded games', deck of these cards: no crash) plus each card's own 'B/C/D Practice / Goldfish' check: accepted.
+- Batch 1 (+R9-01): r9-01 57, r8-01, r8-02, r8-03, stack, stack-view/-group-b/-group-c/-model/-cards, trigger-stack, full-support-counters, fastest-duel 10/10 pass.
