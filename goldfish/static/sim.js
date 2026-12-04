@@ -3257,7 +3257,9 @@
         if (/^when there are no lands on the battlefield, sacrifice ~\.?$/i.test(line)) { a.vortexEnd = true; rec.status = 'ok'; continue; }
         if (/^(?:• )?tap all creatures your opponents control\.?$/i.test(line)) { a.spellFx.push({ type: 'tapOpp', what: 'all' }); MIRL(); continue; }          // Cryptic Command
         if (/^create two 1\/1 blue faerie creature tokens with flying\. when you do, tap target creature an opponent controls\.?$/i.test(line)) { a.spellFx.push({ type: 'token', n: 2, tapped: false, creature: true, p: 1, t: 1, colors: ['U'], subtypes: ['Faerie'], keywords: ['flying'], artifact: false, name: 'Faerie' }, { type: 'tapOpp', what: 'one', noLand: true, reflex: true }); rec.status = 'ok'; continue; }          // CT56: Faebloom Trick: the reflexive trigger ('When you do') chooses its target after the tokens exist, not when the spell is cast (reflex: no cast-time lock)
-        if (/^(?:• )?tap target (creature|permanent)\.?$/i.test(line)) { a.spellFx.push({ type: 'tapOpp', what: 'one' }); MIRL(); continue; }          // Dispatch, Ice
+        if (/^~ deals 2 damage divided as you choose among one or two targets\.?$/i.test(line)) { a.spellFx.push({ type: 'divideAny', n: 2 }); rec.status = 'ok'; continue; }          // TEACH-379: Fire (Fire // Ice): any target, one or two
+        if (/^tap target permanent\.?$/i.test(line)) { a.spellFx.push({ type: 'tapAny' }); MIRL(); continue; }          // TEACH-379: Ice: any player's permanent; matters only against the other seats
+        if (/^(?:• )?tap target creature\.?$/i.test(line)) { a.spellFx.push({ type: 'tapOpp', what: 'one' }); MIRL(); continue; }          // Dispatch
         if ((lm = line.match(/^((?:\{[^}]+\})+), \{t\}: tap target creature\.?$/i))) { a.tapAb = parseCost(lm[1].replace(/\{T\}/gi, '')); MIRL(); continue; }          // Staff of Domination
         if (/^(?:metalcraft — )?if you control three or more artifacts, exile that creature/i.test(line)) { a.spellFx.push({ type: 'removal', how: 'exile', what: 'creature', metal: true }); MIRL(); continue; }          // Dispatch
       }
@@ -14328,7 +14330,7 @@
           const lc = g.lastCast && g.lastCast.card.a.spree === f.modes && g.lastCast.spreeModes && g.lastCast.spreeModes.length ? g.lastCast.spreeModes : null;
           const best = spreeModes(g, { spree: f.modes })[0];
           const ms = lc ? lc.map(ix => f.modes[ix]) : best ? [best] : [];
-          for (const m of ms) if (m && m.fx.length) applyEffects(g, m.fx, source, ev, m.fx.some(x => x.type === 'copyToken') ? (g.battlefield.filter(q => !q.token && !q.asLand && (isCreaturePerm(q) || q.card.a.isArtifact) && !q.card.a.isLegendary).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0] || subject) : subject);
+          for (const m of ms) if (m && m.fx.length) applyEffects(g, lockRec ? m.fx.filter(x => r703PlayerFx(x) || x.type === 'divideAny' || x.type === 'tapAny') : m.fx, source, ev, m.fx.some(x => x.type === 'copyToken') ? (g.battlefield.filter(q => !q.token && !q.asLand && (isCreaturePerm(q) || q.card.a.isArtifact) && !q.card.a.isLegendary).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0] || subject) : subject);
           break;
         }
         case 'castDiscarded': { castFromYardNow(g, (subject && subject.card ? subject : null) || g._discarded, ev, source); break; }          // Oskar, Rubbish Reclaimer: you may cast the nonland card you discarded from your graveyard
@@ -14862,6 +14864,24 @@
           if (!L) { let left = N; const hp2 = q => q.card.a.isPlaneswalker ? Math.max(1, q.loyalty || 1) : Math.max(1, toughnessOf(d, q) - (q.dmg || 0)); shares = picks.map((q, i) => { const n = i === picks.length - 1 ? left : Math.min(left, hp2(q)); left -= n; return { q, n }; }); }          // no lock (cast without a stack): divide now
           shares.forEach(({ q, n }) => { if (n <= 0) return; if (q.card.a.isPlaneswalker && !isCreaturePerm(q)) { q.loyalty = Math.max(0, (q.loyalty || 0) - n); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${q.card.name}`, source }); } else { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${q.card.name}`, source }); hurtCreature(d, q, n, g, source || g._spellInst, ev); } });
           flushLeaves(d, ev); try { sba(d, ev); } catch (e) { /* none */ }
+        } break;
+        case 'divideAny': {          // Fire (TEACH-379): 2 damage divided among one or two targets, any target, chosen as the spell is cast
+          if (!g.opp) { damageOpp(g, f.n, ev, source); break; }          // a goldfish game: the only opponent is the damage count
+          const L = lockRec ? null : tgtLock(g, f); let shares;
+          if (L) { shares = L.ts.map(x => ({ e: x.seat ? fireSeat(x.seat) : fireEnt(x.q, null), n: x.n })).filter(x => { const ok = fireLegal(g, x.e, source); if (!ok) ev.push({ type: 'note', text: `${fireName(g, x.e)} is no longer a legal target: its share of the damage is lost`, source }); return ok; }); if (!shares.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no legal target is left: the spell does nothing`, source }); break; } }          // CR 608.2b
+          else { const plan = firePlan(g, source); shares = g.ask && !g.dry ? fireAsk(g, f, source, plan) : plan; }
+          if (lockRec) { if (shares.length) { lockRec.map.set(f, { ts: shares.map(x => ({ q: x.e.q, seat: x.e.seat, n: x.n })) }); shares.forEach(x => { if (x.e.q) lockRec.taken.add(x.e.q); }); } break; }
+          fireApply(g, shares, source, ev);
+        } break;
+        case 'tapAny': if (g.opp && !g.dry) {          // Ice (TEACH-379): tap target permanent (any player's), chosen as the spell is cast
+          const L = lockRec ? null : tgtLock(g, f), legal = q => { const o = holderOf(g, q); return !!o && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
+          if (L && !(L.t && legal(L.t))) { ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); break; }          // CR 608.2b
+          let t = L ? L.t : tapAnyAuto(g, source);
+          if (!L && g.ask) { const pool = [g].concat(otherPlayers(g)).reduce((l, o) => l.concat(o.battlefield.filter(legal)), []); if (pool.length) { const pk = decide(g, { kind: 'target', what: 'tapAny', options: pool, def: t && pool.includes(t) ? t : pool[0], source: source || g._casting || g._spellInst }); if (pk && pool.includes(pk)) t = pk; } }
+          if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
+          if (!t) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no permanent to tap`, source }); break; }
+          if (!L && tgtGo(g, source, t, ev)) break;
+          const o = holderOf(g, t); if (o && !t.tapped) { t.tapped = true; tapEvent(o, t, ev); ev.push({ type: 'note', text: `Tapped ${t.card.name}`, source }); }
         } break;
         case 'divideDamage': if (g.opp || isPod(g)) {
           if (f.n === 'GREATEST') { if (!lockRec) applyEffects(g, [Object.assign({}, f, { n: Math.max(0, ...g.battlefield.filter(isCreaturePerm).map(q => powerOf(g, q))) })], source, ev, null); break; }          // FAM-1 Monstrous Onslaught: X = the greatest power among your creatures (the shares are chosen as it resolves)
@@ -19043,6 +19063,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'revealToBf') v += 5;
       if (f.type === 'win' && !(f.unlessOppLegend && g.opp && g.opp.battlefield.some(q => q.card.a.isLegendary && (isCreaturePerm(q) || q.card.a.isPlaneswalker))) && (!f.cond || condMet(g, f.cond, null) || (f.cond.kind === 'libraryEmpty' && g.library.length <= fx.slice(0, fx.indexOf(f)).reduce((t, x) => t + (x.type === 'draw' && typeof x.n === 'number' ? x.n : 0), 0)))) v += 1000;          // a conditional win counts only when it would happen (Jace's -8: when the cards it draws empty the library)
       if (f.type === 'damage' || f.type === 'drain') v += n;
+      if (f.type === 'divideAny') v += fireWorth(g, f, null);          // TEACH-379: Fire kills or finishes before it burns face
+      if (f.type === 'tapAny') v += tapAnyWorth(g);          // Ice: worth a little more with a blocker or a mana source to tap
       if (f.type === 'counters') v += n * (f.kind === 'shield' ? 3 : f.scope === 'each' ? 2 : 1);          // GAPS8: a shield counter is worth a removal or a damage spell to its creature
       if (f.type === 'ramp') v += 2;
       if (f.type === 'gyReturn') v += 2;
@@ -24782,7 +24804,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   const enchNLOk = q => !q.asLand && !q.phased && /\bEnchantment\b/.test(q.card.type_line || '') && !/\bLegendary\b/.test(q.card.type_line || '');          // R8-06: Esper Terra, "target nonlegendary enchantment you control"
   const tgtLock = (g, f) => { const m = LOCKS.get(g); if (!m || !m.map.has(f)) return undefined; const L = m.map.get(f); m.map.delete(f); g._tgtSkip = new Set(L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.t, L.m] : [L.t]) : []); return L; };          // used once; its targets were announced (targeted()) when it was locked, so the resolution does not announce them again
-  const lockableBase = f => f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(r703PlayerFx)));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
+  const lockableBase = f => f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi) || f.type === 'divideAny' || f.type === 'tapAny') || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(x => r703PlayerFx(x) || x.type === 'divideAny' || x.type === 'tapAny')));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
@@ -24809,7 +24831,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // T-143 group F: a card in a graveyard stays a legal target while it is still in that graveyard (CR 608.2b)
   const lockLegalYard = (g, i, own) => !!i && (g.graveyard.includes(i) || (!own && !!g.opp && g.opp.graveyard.includes(i)));
   // T-TGT: every target locked as a spell or ability goes on the stack becomes a target now (CR 601.2c, 603.3d), before it resolves
-  function lockKind(f) { return f.type === 'removal' ? (f.how === 'exile' || f.how === 'tuck' || f.how === 'bottom' || f.how === 'warp' ? 'exile' : 'destroy') : f.type === 'bounce' || f.type === 'bounceUp' ? 'bounce' : f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || f.type === 'damage' ? 'damage' : 'other'; }
+  function lockKind(f) { return f.type === 'removal' ? (f.how === 'exile' || f.how === 'tuck' || f.how === 'bottom' || f.how === 'warp' ? 'exile' : 'destroy') : f.type === 'bounce' || f.type === 'bounceUp' ? 'bounce' : f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || f.type === 'divideAny' || f.type === 'damage' ? 'damage' : 'other'; }
   function announceLocks(g, source, rec, ev, inst) {
     if (!rec || !ev || g.dry) return;
     for (const [f, L] of rec.map) { const ts = L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.m, L.t] : [L.t]) : []; if (!ts.length) continue; g._kopalaFail = null; targeted(g, source, ts, ev, { kind: lockKind(f), spell: inst });
@@ -24845,7 +24867,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function targetView(g, inst) {
     const rec = PENDING.get(inst), out = [], a = inst.card.a;
     if (rec) for (const L of rec.map.values()) {
-      if (L.ts) { for (const x of L.ts) { const o = holderOf(g, x.q); out.push({ kind: 'perm', card: x.q.card, iid: x.q.iid, name: x.q.card.name, owner: o ? o.pid : null }); } continue; }
+      if (L.ts) { for (const x of L.ts) { if (x.seat) { if (!out.some(y => y.kind === 'player' && y.pid === x.seat.pid)) out.push({ kind: 'player', pid: x.seat.pid }); continue; } const o = holderOf(g, x.q); out.push({ kind: 'perm', card: x.q.card, iid: x.q.iid, name: x.q.card.name, owner: o ? o.pid : null }); } continue; }
       if (L.t) { const o = holderOf(g, L.t); out.push({ kind: 'perm', card: L.t.card, iid: L.t.iid, name: L.t.card.name, owner: o ? o.pid : null }); }
       else if (L.face && g.opp && !out.some(x => x.kind === 'player')) out.push({ kind: 'player', pid: g.opp.pid });
     }
@@ -27162,6 +27184,86 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ch.ask && !ch.dry && A.length + B.length > 0) { const mo = [{ mode: 'p1', text: `Pile 1: ${nm(A)}` }, { mode: 'p2', text: `Pile 2: ${nm(B)}` }], pk = decide(ch, { kind: 'mode', what: 'piles', options: mo, def: take === A ? mo[0] : mo[1], title: `${source && source.card ? source.card.name : 'Piles'}: ${why}`, source }); take = pk && pk.mode === 'p1' ? A : pk && pk.mode === 'p2' ? B : take; }
     return take;
   }
+  // ---------- Fire // Ice (TEACH-379) ----------
+  // Fire: 2 damage divided as you choose among one or two targets (any target: a creature, a planeswalker, a battle or a player, on any seat of the table, your own too).
+  // The targets and the shares are chosen as the spell is cast (lock) and kept; an illegal target loses its share on resolution (CR 608.2b).
+  // The autopilot finishes a player (2 life or less), kills X/1s (two of them, or one and 1 to a player's face) or a small planeswalker, else hits the player in the face.
+  // A seated person picks the first target, then whether to split (1 and 1), then the second target; every default is the autopilot's plan.
+  // Ice (tapAny): tap target permanent (any player's); the autopilot taps the best untapped blocker, else their best mana source.
+  const fireEnt = (q, o) => ({ q, o }), fireSeat = o => ({ seat: o });
+  function fireLegal(g, e, source) {
+    if (e.seat) { const o = e.seat; return !o.dead && (o === g || (!o.protAll && !hexOn(o) && !vosHexed(o, g, source) && o.protFrom !== g)); }
+    const q = e.q, o = holderOf(g, q); if (!o || q.phased) return false;
+    if (!(isCreaturePerm(q) || (q.card.a.isPlaneswalker && !q.asLand) || (q.card.a.isBattle && !q.asLand && (q.defense || 0) > 0))) return false;
+    return o === g ? !hasKw(g, q, 'shroud') : targetable(o, q);
+  }
+  const fireName = (g, e) => e.seat ? (e.seat === g ? 'you' : plName(g, e.seat)) : e.q.card.name;
+  function fireFace(g, source) { const live = otherPlayers(g).filter(o => !o.dead && fireLegal(g, fireSeat(o), source)); return live.includes(g.opp) ? g.opp : live.slice().sort((x, y) => x.life - y.life)[0] || null; }
+  function firePlan(g, source) {
+    const foes = otherPlayers(g).filter(o => !o.dead), bar = removalBar(g), live = foes.filter(o => fireLegal(g, fireSeat(o), source));
+    const lethal = live.filter(o => o.life <= 2).sort((x, y) => x.life - y.life || (y === g.opp ? -1 : 0) - (x === g.opp ? -1 : 0))[0];
+    if (lethal) return [{ e: fireSeat(lethal), n: 2, kill: true }];
+    const face = fireFace(g, source), opts = [];
+    for (const o of foes) for (const q of o.battlefield) {
+      const e = fireEnt(q, o); if (!fireLegal(g, e, source)) continue;
+      const need = isCreaturePerm(q) ? Math.max(1, toughnessOf(o, q) - (q.dmg || 0)) : q.card.a.isPlaneswalker ? Math.max(1, q.loyalty || 1) : 0; if (!need || need > 2) continue;
+      const v = threat(o, g, q); if (v > bar) opts.push({ e, need, v });
+    }
+    opts.sort((x, y) => y.v - x.v);
+    let best = null, bs = 0; const cand = (shares, sc) => { if (sc > bs) { bs = sc; best = shares; } };
+    const ones = opts.filter(x => x.need === 1);
+    if (ones.length >= 2) cand([{ e: ones[0].e, n: 1 }, { e: ones[1].e, n: 1 }], ones[0].v + ones[1].v);
+    for (const x of opts) { if (x.need === 1 && face) cand([{ e: x.e, n: 1 }, { e: fireSeat(face), n: 1 }], x.v + 0.2); else cand([{ e: x.e, n: 2 }], x.v); }
+    return best || (face ? [{ e: fireSeat(face), n: 2 }] : []);
+  }
+  function fireWorth(g, f, source) { if (!g.opp) return f.n; const p = firePlan(g, source); return f.n + (p.some(x => x.kill) ? 100 : p.some(x => x.e.q) ? 2 : 0); }          // spreeModes: what Fire is worth to the autopilot (a kill beats a cantrip, a face hit does not)
+  function fireAsk(g, f, source, plan) {          // a seated person's targets and shares
+    const src = source || g._casting || g._spellInst;
+    const perms = () => { const out = []; for (const o of [g].concat(otherPlayers(g))) for (const q of o.battlefield) if (fireLegal(g, fireEnt(q, o), src)) out.push(q); return out; };
+    const seats = () => [g].concat(otherPlayers(g)).filter(o => fireLegal(g, fireSeat(o), src));
+    const one = (what, excl, def) => {
+      const ps = perms().filter(q => !excl.some(x => x.q === q)), ss = seats().filter(o => !excl.some(x => x.seat === o));
+      let q = null;
+      if (ps.length) { q = decide(g, { kind: 'target', what, options: ps, def: def && def.q && ps.includes(def.q) ? def.q : null, optional: ss.length > 0, n: f.n, source: src }); if (q && !ps.includes(q)) q = null; }
+      if (q) return fireEnt(q, holderOf(g, q));
+      if (!ss.length) return null;
+      let o = def && def.seat && ss.includes(def.seat) ? def.seat : ss.includes(g.opp) ? g.opp : ss.find(x => x !== g) || ss[0];
+      if (ss.length > 1) { const r = decide(g, { kind: 'player', what: 'fire', castMode: true, options: ss, def: o, n: f.n, source: src }); if (r && ss.includes(r)) o = r; }
+      return fireSeat(o);
+    };
+    const first = one('fire1', [], plan[0] && plan[0].e); if (!first) return [];
+    let second = null;
+    if (perms().length + seats().length > 1) {
+      const want = plan.length > 1 ? 'split' : 'all', nm = fireName(g, first), opts = [{ mode: 'all', text: `All ${f.n} damage to ${nm}` }, { mode: 'split', text: `1 damage to ${nm} and 1 damage to a second target` }];
+      const m = decide(g, { kind: 'mode', what: 'fireSplit', castMode: true, title: `${src ? src.card.name.split(' // ')[0] + ': ' : ''}divide the ${f.n} damage?`, text: 'Fire deals 2 damage divided as you choose among one or two targets: all of it to one target, or 1 and 1 to two different targets. ★ is the autopilot\'s plan.', options: opts, def: opts.find(o => o.mode === want), pick: 1, source: src });
+      if (m && (m.mode || m) === 'split') second = one('fire2', [first], plan.length > 1 ? plan[1].e : null);
+    }
+    return second ? [{ e: first, n: 1 }, { e: second, n: f.n - 1 }] : [{ e: first, n: f.n }];
+  }
+  function fireApply(g, shares, source, ev) {
+    const src = source || g._spellInst || g._casting || g.lastCast, sc = src && src.card ? src : { card: { name: 'a spell', a: {} } }, pre = `${sc.card.name.split(' // ')[0]}: `, hit = new Set(), crs = [];
+    for (const x of shares) {
+      const e = x.e, n = x.n;
+      if (e.seat) { const o = e.seat; ev.push({ type: 'note', text: `${pre}${n} damage to ${o === g ? 'you' : plName(g, o)}`, source });
+        if (o === g) { g._cv = { d: g, face: true }; r505Hit(g, g, n, ev, source); } else { g._cv = { d: o, face: true }; g._lastDealt = 0; atSeat(g, o, () => damageOpp(g, n, ev, source)); } continue; }
+      const q = e.q, o = holderOf(g, q); if (!o) continue;
+      if (isCreaturePerm(q)) { ev.push({ type: 'note', text: `${pre}${n} damage to ${q.card.name}`, source }); hurtCreature(o, q, n, g, sc, ev, true); crs.push([o, q]); hit.add(o); }
+      else if (q.card.a.isPlaneswalker) { const m = r606Walker(o, q, n, g, sc, ev); q.loyalty = Math.max(0, (q.loyalty || 0) - m); touch(o); ev.push({ type: 'note', text: `${pre}${m} damage to ${q.card.name} (loyalty ${q.loyalty})`, source }); if (q.loyalty <= 0 && o.battlefield.includes(q)) leavePerm(o, q, ev); hit.add(o); }
+      else if (q.card.a.isBattle) { q.defense = Math.max(0, (q.defense || 0) - n); touch(o); ev.push({ type: 'note', text: `${pre}${n} damage to ${q.card.name} (${q.defense} defense left)`, source }); if (q.defense <= 0 && o.battlefield.includes(q)) battleDefeated(o, q, ev); hit.add(o); }
+    }
+    for (const [o, q] of crs) lethalCheck(o, q, g, sc, ev);
+    for (const o of hit) { flushLeaves(o, ev); try { sba(o, ev); } catch (e2) { /* none */ } }
+  }
+  function tapAnyAuto(g, source) {
+    const d = g.opp; if (!d) return null;
+    const ok = q => !q.phased && targetable(d, q) && !q.tapped;
+    const cr = d.battlefield.filter(q => isCreaturePerm(q) && ok(q)).sort((x, y) => threat(d, g, y) - threat(d, g, x))[0];
+    if (cr) return cr;
+    const ld = d.battlefield.filter(q => q.asLand && ok(q)).sort((x, y) => (y.produce ? y.produce.amount : 0) - (x.produce ? x.produce.amount : 0))[0];
+    if (ld) return ld;
+    return d.battlefield.filter(q => !q.phased && targetable(d, q) && !q.tapped)[0] || d.battlefield.filter(q => !q.phased && targetable(d, q))[0] || g.battlefield.find(q => !q.phased && !hasKw(g, q, 'shroud')) || null;
+  }
+  const tapAnyWorth = g => { const d = g.opp; if (!d) return 0; return d.battlefield.some(q => isCreaturePerm(q) && !q.tapped && !q.phased && targetable(d, q)) ? 1 : d.battlefield.some(q => q.asLand && !q.tapped && !q.phased && targetable(d, q)) ? 0.8 : 0; };
   function burnPick(g, n, creatureOnly, source) {
     let t = burnTarget(g, n, creatureOnly);
     if (g.ask) t = decide(g, { kind: 'target', what: 'burn', options: eachFoe(g, () => g.opp.battlefield.filter(p => isCreaturePerm(p) && targetable(g.opp, p) && (!g._flierOnly || hasKw(g.opp, p, 'flying')) && toughnessOf(g.opp, p) - (p.dmg || 0) <= n && (!g._onlyBlack || colorsOf(g.opp, p.card).includes('B')))), def: t, n, optional: true, face: !creatureOnly, source });
