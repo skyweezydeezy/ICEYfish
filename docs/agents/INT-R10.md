@@ -32,4 +32,5 @@ All six started by MAIN 8 from v337. No wave B. Hot spots: tryCounter0/copyRespo
 ## Test status
 Log:
 - 02:34Z started. Base v337 (69aa1911); baseline sweep and fingerprint running in a worktree.
+- 02:36Z baseline (worktree 69aa191): every-default-sweep bad 0 (3228 turns, 10846 questions); fingerprint e399106b1daad6a7f27933f1ea8c1141 (= merge-r9 final).
 - 02:35Z roster from MAIN 8 (six sessions, all from v337, briefed with their PROBE-R9-SLICES slice and hot-spot owners).
