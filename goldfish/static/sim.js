@@ -4434,7 +4434,7 @@
       if (/^return any number of permanent cards with different names from your graveyard to the battlefield/i.test(line)) { a.spellFx.push({ type: 'ultimatum' }); rec.status = 'ok'; continue; }          // Eerie Ultimatum
       if (/^if one or more \+1\/\+1 counters would be put on a creature you control, twice that many \+1\/\+1 counters are put on it instead/i.test(line)) { a.statics.branching = (a.statics.branching || 0) + 1; rec.status = 'ok'; continue; }          // Corpsejack Menace
       if (/^whenever ~ deals combat damage to a player, they lose half their life, rounded up/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: '~', fx: [{ type: 'halfLife' }], text: raw }); rec.status = 'ok'; continue; }          // Unstoppable Slasher
-      if (/^nonbasic lands are mountains/i.test(line) || /^commanders you control have ward/i.test(line) || /^when ~ enters, return another target nonland permanent to its owner's hand/i.test(line) || /^you may pay \{1\}\{b\} rather than pay ~'s mana cost/i.test(line) || /^regenerate each creature you control/i.test(line) || /^\{2\}\{r\}, discard ~: it deals 3 damage to target creature or planeswalker/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }
+      if (/^nonbasic lands are mountains/i.test(line) || /^commanders you control have ward/i.test(line) || /^when ~ enters, return another target nonland permanent to its owner's hand/i.test(line) || /^you may pay \{1\}\{b\} rather than pay ~'s mana cost/i.test(line) || (!a.isInstantSorcery && /^regenerate each creature you control/i.test(line)) || /^\{2\}\{r\}, discard ~: it deals 3 damage to target creature or planeswalker/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }
       // maximum hand size (the cleanup step discards down to it): "you have no maximum hand size", "players have...", "your maximum hand size is N", Jin-Gitaxias
       let mh;
       if ((mh = line.match(/^(you|players) have no maximum hand size\.?$/i))) { a.statics.noMaxHand = mh[1].toLowerCase() === 'players' ? 'all' : 'you'; rec.status = 'ok'; continue; }
@@ -5010,6 +5010,20 @@
       { let hm; if (a.isInstantSorcery && (hm = line.match(/^target (?:player|opponent) reveals their hand\. you choose a (nonland|noncreature, nonland) card from it\. that player discards that card\.(?: you lose (\d+) life\.)?$/i))) { a.spellFx.push({ type: 'handPick', nonland: true, noncreature: /noncreature/i.test(hm[1]) }); if (hm[2]) a.spellFx.push({ type: 'loseLife', n: +hm[2], crime: true }); rec.status = 'ok'; continue; } }          // Thoughtseize, Duress (T-145)
       if (/^when ~ enters, look at target player's hand\. you may choose a nonland card from it\. if you do, that player reveals the chosen card, puts it on the bottom of their library, then draws a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'handPick', nonland: true, bottom: true, optional: true }], text: raw }); rec.status = 'ok'; continue; }          // Vendilion Clique
       if (a.isInstantSorcery && /^each other player discards a card\. you draw a card for each card discarded this way\.?$/i.test(line)) { a.spellFx.push({ type: 'syphon' }); rec.status = 'ok'; continue; }          // Syphon Mind: one card per other player (T-145)
+      // ---- R13-09: until-end-of-turn pump, keywords, -N/-N and prevention (own block): Armor of Shadows, Artful Dodge, Arms of Hadar, Eyeblight Massacre, Everybody Lives!, Flare of Fortitude, Dizzy Spell
+      {
+        let rm;
+        if (a.isInstantSorcery && /^until end of turn, target creature gets \+1\/\+0 and gains indestructible\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpOne', self: false, p: 1, t: 0, keywords: ['indestructible'] }); rec.status = 'ok'; continue; }          // Armor of Shadows
+        if (a.isInstantSorcery && /^target creature can't be blocked this turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['unblockable'] }); rec.status = 'ok'; continue; }          // Artful Dodge (its flashback line is read by the flashback rule)
+        if (a.isInstantSorcery && (rm = line.match(/^target creature gets -(\d+)\/-0 until end of turn\.?$/i))) { a.spellFx.push({ type: 'pumpOne', self: false, foe: true, p: -rm[1], t: 0, keywords: [] }); rec.status = 'ok'; continue; }          // Dizzy Spell: any player's creature (the autopilot aims at their biggest threat)
+        if (a.isInstantSorcery && (rm = line.match(/^creatures target player controls get -(\d+)\/-(\d+) until end of turn\.?$/i))) { a.spellFx.push({ type: 'pumpAll', r13: 'player', p: -rm[1], t: -rm[2], keywords: [] }); rec.status = 'ok'; continue; }          // Arms of Hadar
+        if (a.isInstantSorcery && (rm = line.match(/^non-([a-z]+) creatures get -(\d+)\/-(\d+) until end of turn\.?$/i))) { a.spellFx.push({ type: 'pumpAll', r13: 'nonType', sub: rm[1].toLowerCase(), p: -rm[2], t: -rm[3], keywords: [] }); rec.status = 'ok'; continue; }          // Eyeblight Massacre
+        if (a.isInstantSorcery && /^all creatures gain hexproof and indestructible until end of turn\. players gain hexproof until end of turn\. players can't lose life this turn and players can't lose the game or win the game this turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpAll', r13: 'everybody', p: 0, t: 0, keywords: ['hexproof', 'indestructible'] }); rec.status = 'ok'; continue; }          // Everybody Lives!
+        if (a.isInstantSorcery && /^until end of turn, your life total can't change, and permanents you control gain hexproof and indestructible\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpAll', r13: 'mine', p: 0, t: 0, keywords: ['hexproof', 'indestructible'] }); rec.status = 'ok'; continue; }          // Flare of Fortitude
+        if (a.isInstantSorcery && /^regenerate each creature you control\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpAll', r13: 'regenAll', p: 0, t: 0, keywords: [] }); rec.status = 'ok'; continue; }          // Wrap in Vigor (stretch)
+        if (a.hasGift && a.isInstantSorcery && /^you and permanents you control gain hexproof until end of turn\. if the gift was promised, permanents you control also gain indestructible until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpAll', r13: 'dawn', p: 0, t: 0, keywords: ['hexproof'] }); const gf = a.spellFx.find(f => f.type === 'gift'); if (gf) { gf.live = true; gf.when = 'creature'; } const gr = a.coverage.find(r => /^gift /i.test(r.text)); if (gr) { gr.status = 'ok'; gr.tag = null; delete gr.mirror; } rec.status = 'ok'; continue; }          // Dawn's Truce (stretch): the gift hook sets g.giftOn before this runs
+        if (/^you may sacrifice a nontoken white creature rather than pay (?:~|this spell)'s mana cost\.?$/i.test(line)) { a.sacAlt = { color: 'W' }; rec.status = 'ok'; continue; }          // Flare of Fortitude: the same alternative cost as Flare of Duplication, with a white creature
+      }
       { let sm;          // R7-07: "target creature gets -N/-N until end of turn" (Tragic Slip, Tragic Fall, Overkill, Defile, Wretched Confluence, Eyeblight Assassin, Nowhere to Run, Briarblade Adept, Shambling Ghast) and its morbid / hellbent upgrade
         const SH = (pre, who, ef) => ({ kinds: pre, who, fx: [ef], text: raw });
         if (a.isInstantSorcery && (sm = line.match(/^(?:• )?target creature gets -(\d+)\/-(\d+) until end of turn\.?$/i))) { a.spellFx.push({ type: 'shrinkOne', t: +sm[2], pump: -sm[1], sym: sm[1] === sm[2] }); rec.status = 'ok'; continue; }
@@ -10506,6 +10520,7 @@
   // You gain life: track the total and fire "whenever you gain life" (Sanguine Bond, Ajani's Pridemate).
   function gainLife(g, n, ev, source) {
     if (!(n > 0)) return;
+    if (g.r13Freeze != null && g.r13Freeze === turnSeq(g)) return;          // R13-09 Flare of Fortitude: your life total can't change this turn
     if (g.noGainSeen && (tableHas(g, 'noLifeGain') && bothSides(g).some(q => q.card.a.noLifeGain))) return;          // Sulfuric Vortex: players can't gain life
     if (g.life <= 5 && tableHas(g, 'statics.phialLife') && g.battlefield.some(q => q.card.a.statics.phialLife)) n *= 2;          // rules batch 63: Phial of Galadriel
     n += bfInfo(g).lifePlus || 0;          // Cleric Class: that much plus 1
@@ -12639,6 +12654,40 @@
         case 'revealDrawMv': { const top = g.library[0]; if (!top) break; ev.push({ type: 'note', text: `Reveals ${top.card.name} (mana value ${top.card.a.mv || 0})`, source }); const d = []; draw(g, Math.min(top.card.a.mv || 0, 30), d); ev.push(...d); break; }          // Interpret the Signs
         case 'tempt': temptRing(g, ev, source); break;
         case 'pumpAll': {
+          if (f.r13) {          // R13-09: Arms of Hadar (the chosen player's creatures), Eyeblight Massacre (every non-Elf creature, every seat), Everybody Lives! (every creature and player), Flare of Fortitude (your permanents, your life total)
+            const seq = turnSeq(g), seats = [g].concat(otherPlayers(g)).filter(x => !x.dead), shrink = (o, qs) => { for (const q of qs) { q.eotP = (q.eotP || 0) + f.p; q.eotT = (q.eotT || 0) + f.t; } touch(o); };
+            if (f.r13 === 'player') {
+              const pool = seats.filter(x => x === g || (!x.protAll && !hexOn(x) && !vosHexed(x, g, source))), foes = pool.filter(x => x !== g), nn = -f.t;
+              const sc = x => x.battlefield.filter(isCreaturePerm).reduce((s0, q) => s0 + (toughnessOf(x, q) - (q.dmg || 0) <= nn ? 3 : 1) * Math.max(0.5, creatureValue(x, q)), 0);
+              let who = foes.length ? foes.sort((x, y) => sc(y) - sc(x) || (x === g.opp ? -1 : y === g.opp ? 1 : 0))[0] : null;
+              if (g.ask && !g.dry && pool.length > 1) { const r = decide(g, { kind: 'player', options: pool, def: who || g, what: 'shrinkAll', source: source && source.card ? source : null }); if (r && pool.includes(r)) who = r; }
+              if (!who) { ev.push({ type: 'note', text: 'No opponent: no creatures are affected', source }); break; }
+              const qs = who.battlefield.filter(q => isCreaturePerm(q) && !q.phased); shrink(who, qs);
+              ev.push({ type: 'pump', perms: qs, p: f.p, t: f.t, source }); ev.push({ type: 'note', text: `${who === g ? 'Your' : plName(g, who) + "'s"} creatures get ${f.p}/${f.t} until end of turn`, source });
+              try { sba(who, ev); } catch (e) { /* none */ } flushLeaves(who, ev); break;
+            }
+            if (f.r13 === 'nonType') {
+              const hit = []; for (const x of seats) { const qs = x.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !matchesFilter(q.card, f.sub)); shrink(x, qs); hit.push(...qs); }
+              ev.push({ type: 'pump', perms: hit, p: f.p, t: f.t, source }); ev.push({ type: 'note', text: `Each non-${f.sub[0].toUpperCase() + f.sub.slice(1)} creature gets ${f.p}/${f.t} until end of turn (${hit.length} affected)`, source });
+              for (const x of seats) { try { sba(x, ev); } catch (e) { /* none */ } flushLeaves(x, ev); } break;
+            }
+            if (f.r13 === 'everybody') {
+              let n = 0; for (const x of seats) { for (const q of x.battlefield) if (isCreaturePerm(q) && !q.phased) { grantKw(g, q, f.keywords); n++; } x.r906Hex = turnSeq(x); x.r906Fate = turnSeq(x); touch(x); }
+              ev.push({ type: 'pump', all: true, p: 0, t: 0, keywords: f.keywords, source }); ev.push({ type: 'note', text: `${n} creature${n === 1 ? '' : 's'} gain hexproof and indestructible; every player has hexproof and can't lose life or the game this turn`, source }); break;
+            }
+            if (f.r13 === 'regenAll') {
+              const qs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased); qs.forEach(q => { q.regenShield = true; }); touch(g);
+              ev.push({ type: 'note', text: `${qs.length} creature${qs.length === 1 ? '' : 's'} you control will regenerate the next time they would be destroyed this turn`, source }); break;
+            }
+            if (f.r13 === 'dawn') {
+              const ind = !!g.giftOn, ps = g.battlefield.filter(q => !q.phased); ps.forEach(q => grantKw(g, q, ind ? ['hexproof', 'indestructible'] : ['hexproof'])); g.r906Hex = seq; touch(g);
+              ev.push({ type: 'pump', all: true, p: 0, t: 0, keywords: ind ? ['hexproof', 'indestructible'] : ['hexproof'], source }); ev.push({ type: 'note', text: `You and ${ps.length} permanent${ps.length === 1 ? '' : 's'} you control gain hexproof${ind ? ' and indestructible (the gift was promised)' : ''} until end of turn`, source }); break;
+            }
+            if (f.r13 === 'mine') {
+              const ps = g.battlefield.filter(q => !q.phased); ps.forEach(q => grantKw(g, q, f.keywords)); g.r13Freeze = seq; touch(g);
+              ev.push({ type: 'pump', all: true, p: 0, t: 0, keywords: f.keywords, source }); ev.push({ type: 'note', text: `Your life total can't change this turn; ${ps.length} permanent${ps.length === 1 ? '' : 's'} you control gain hexproof and indestructible`, source }); break;
+            }
+          }
           if (f.modOnly) { const ms = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && isModified(g, q)); ms.forEach(q => grantKw(g, q, f.keywords || [])); touch(g); ev.push({ type: 'pump', all: true, p: 0, t: 0, keywords: f.keywords, source }); ev.push({ type: 'note', text: `${ms.length} modified creature${ms.length === 1 ? '' : 's'} you control gain${ms.length === 1 ? 's' : ''} ${(f.keywords || []).join(', ')} until end of turn`, source }); break; }          // R9-05 Silkguard
           if (f.tokensOnly) { const ts = g.battlefield.filter(q => q.token && isCreaturePerm(q)); ts.forEach(q => grantKw(g, q, f.keywords || [])); touch(g); ev.push({ type: 'pump', all: true, p: 0, t: 0, keywords: f.keywords, source }); ev.push({ type: 'note', text: `${ts.length} creature token${ts.length === 1 ? '' : 's'} you control gain${ts.length === 1 ? 's' : ''} ${(f.keywords || []).join(', ')} until end of turn`, source }); break; }          // Ainok Strike Leader (WK-AC)
           if (f.other && typeof f.p === 'number' && typeof f.t === 'number' && !f.minX && !f.untap) {          // R7-09: the other creatures only (a per-creature pump until end of turn)
@@ -12656,6 +12705,22 @@
           break;
         }
         case 'pumpOne': {
+          if (f.foe) {          // R13-09 Dizzy Spell: target creature (any player's) gets -3/-0 until end of turn; the autopilot aims at their biggest threat, a person picks any legal creature
+            const L = lockRec ? null : tgtLock(g, f), holder = q => [g].concat(otherPlayers(g)).find(o => o.battlefield.includes(q));
+            const legal = q => { const o = holder(q); return !!o && isCreaturePerm(q) && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
+            let t = null;
+            if (L) { t = L.t; if (!(t && legal(t))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); break; } }
+            else {
+              const pool = [g].concat(otherPlayers(g)).flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q))));
+              t = otherPlayers(g).flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q)))).sort((x, y) => threat(holder(y), g, y) - threat(holder(x), g, x))[0] || null;
+              if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'shrink', options: pool, def: t, f, source }); if (pk && pool.includes(pk)) t = pk; else if (pk === null) t = null; }
+            }
+            if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
+            if (!t) { ev.push({ type: 'note', text: 'No creature to target: the spell does nothing', source }); break; }
+            const o = holder(t); if (!L && o !== g && !g.dry && targeted(g, source, t, ev, { late: true })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the spell does nothing`, source }); break; }
+            t.eotP = (t.eotP || 0) + f.p; t.eotT = (t.eotT || 0) + f.t; touch(o); ev.push({ type: 'pump', perms: [t], p: f.p, t: f.t, source });
+            try { sba(o, ev); } catch (e) { /* none */ } flushLeaves(o, ev); break;
+          }
           if (f.onlyHaste) { if (source && g.battlefield.includes(source)) { source.eotOnlyHaste = true; ev.push({ type: 'note', text: `${source.card.name} can't be blocked this turn except by creatures with haste`, source }); } break; }          // CT51: Gingerbrute
           // Zada, Hedron Grinder: an instant or sorcery that targets one creature is aimed at Zada and copied for each other creature you control
           const zada = !source && !f.self && g.lastCast && g.lastCast.card.a.isInstantSorcery && g.battlefield.find(q => q.card.a.zada && isCreaturePerm(q) && !q.phased);
@@ -18322,7 +18387,7 @@
     if (a.freeIfCommander && g.battlefield.some(q => q.card.commander && !q.phased)) add('free', 'Cast it without paying its mana cost (you control a commander)', {});          // Deadly Rollick, Flawless Maneuver
     const evk = a.evoke || tcEvokeGrant(g, inst);
     if (evk && a.isCreature) { if (evk.pitch) { const cs = cands(evk.pitch); if (cs.length) add('evoke', `Evoke: exile ${/^[aeiou]/i.test(COLOR_NAME[evk.pitch]) ? 'an' : 'a'} ${COLOR_NAME[evk.pitch].toLowerCase()} card from your hand (it is sacrificed when it enters)`, { cands: cs, evoke: true }); } else if (evk.cost) add('evoke', `Evoke ${costText(evk.cost)} (it is sacrificed when it enters)`, { cost: evk.cost, evoke: true }); }          // Solitude, Fury, Endurance, Subtlety, Grief, Mulldrifter, Reveillark
-    if (a.sacAlt) { const cs = sacAltCands(g, inst); if (cs.length) add('sac', 'Sacrifice a nontoken red creature', { sacCands: cs }); }          // R11-03 Flare of Duplication
+    if (a.sacAlt) { const cs = sacAltCands(g, inst); if (cs.length) add('sac', `Sacrifice a nontoken ${COLOR_NAME[a.sacAlt.color].toLowerCase()} creature`, { sacCands: cs }); }          // R11-03 Flare of Duplication
     if (a.overload && !a.isLand) add('overload', `Overload ${costText(a.overload.cost)} (it affects every permanent or creature it could target)`, { cost: a.overload.cost, overload: true });          // CT54: Cyclonic Rift, Winds of Abandon, Electrickery, Vandalblast, Mizzix's Mastery: the person chooses whenever the overload cost can be paid
     return ways;
   }
@@ -24446,6 +24511,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     else if (gD) n = r606Dbl(o, n);          // R6-06: Gisela doubles damage to its controller's opponents (a replacement: it applies when damage can't be prevented)
     if ((!loss || r606NPm) && !o.dry) { const pa = (tableHas(o, 'pariah') ? o.battlefield.find(q => q.card.a.pariah && q.attachedTo != null) : undefined), host = pa && o.battlefield.find(q => q.iid === pa.attachedTo); if (host) { host.dmg = (host.dmg || 0) + n; if (!indestructible(o, host) && host.dmg >= toughnessOf(o, host) && !regenerates(o, host, [])) { leavePerm(o, host, []); flushLeaves(o, []); } return 0; } }          // Pariah
     if (o.lifeLock) return 0;
+    if (o.r13Freeze != null && o.r13Freeze === turnSeq(o)) return 0;          // R13-09 Flare of Fortitude: damage and life loss change nothing this turn
     if (o.r906Fate != null && o.r906Fate === turnSeq(o)) return 0;          // R9-06 Courageous Resolve: you can't lose life this turn
     if (!loss && combat && r906Fog(o)) return 0;          // R9-06 Jaheira's / Blessed Respite: all combat damage is prevented
     if (!loss && (o.protAll || bfInfo(o).preventDmg)) return 0;
