@@ -2824,6 +2824,7 @@
         if (/^plotting cards from your hand costs \{2\} less\.?$/i.test(line)) { a.statics.plotLess = 2; rec.status = 'ok'; continue; }
         if (/^when ~ enters?, if (?:it's|they're|it is|they are) not a token, create (?:one|two) tokens? that (?:is a copy|are copies) of (?:it|them), except (?:the|that|those) tokens? (?:isn't|aren't) legendary\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], cond: { kind: 'nontoken' }, fx: [{ type: 'selfCopies', n: /create one\b/i.test(line) ? 1 : 2, notLegendary: true }], text: raw }); rec.status = 'ok'; continue; }          // The Notary Hobbits: two token copies that are not legendary
         if (/^when ~ enters, if it was kicked, create two tapped tokens that are copies of ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], cond: { kind: 'kicked' }, fx: [{ type: 'selfCopies', n: 2, tapped: true }], text: raw }); rec.status = 'ok'; continue; }          // Skyclave Relic
+        if (/^paradigm\b/i.test(line)) { a.paradigm = true; a.selfExile = true; rec.status = 'ok'; continue; }          // R10-03: Paradigm (Echocasting Symposium and the other Lessons)
         if ((bm = line.match(/^buyback ((?:\{[^}]+\})+)$/i))) { a.buyback = parseCost(bm[1]); rec.status = 'ok'; continue; }          // buyback (Reiterate)
         if (/^each spell you cast that's a demon, horror, or nightmare costs \{1\} less to cast\.?$/i.test(line)) { a.statics.reducers.push({ n: 1, filter: 'demon|horror|nightmare' }); rec.status = 'ok'; continue; }          // Ancient Cellarspawn
         if (/^whenever you cast a spell, if the amount of mana spent to cast it was less than its mana value, target opponent loses life equal to the difference\.?$/i.test(line)) { a.cellarspawn = true; rec.status = 'ok'; continue; }
@@ -4528,7 +4529,11 @@
       if (/^~ deals x damage to each creature, where x is the number of creatures on the battlefield/i.test(line)) { a.spellFx.push({ type: 'chainReaction' }); rec.status = 'ok'; continue; }          // Chain Reaction
       if (/^if you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead/i.test(line)) { a.statics.counterDouble = true; rec.status = 'ok'; continue; }          // Innkeeper's Talent (level 3, counted from the start)
       if (/^permanents you control with counters on them have ward/i.test(line) || /^enchanted creature loses all abilities and is a green elk/i.test(line) || /^enchanted permanent is a colorless land/i.test(line) || /^exile x target creatures\. for each creature exiled this way, its controller creates a 2\/2/i.test(line) || /^whenever a card is put into an opponent's graveyard from anywhere/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }
-      if (/^copy target instant or sorcery spell(?:\.|, then return it to its owner's hand\.) you may choose new targets for the copy/i.test(line) && a.isInstantSorcery) { a.respondCopy = { low: true }; a.spellFx.push({ type: 'copyRespond', back: /return it to its owner's hand/i.test(line) }); rec.status = 'ok'; continue; }          // Reverberate, Narset's Reversal (the original goes back to its owner's hand), Flare of Duplication: cast in response to a spell, before it resolves
+      if (/^~ deals damage to target spell's controller equal to that spell's mana value\.?$/i.test(line) && a.isInstantSorcery) { a.spellFx.push({ type: 'spellCtrlDmg' }); a.spellCtrlDmg = true; rec.status = 'ok'; continue; }          // R10-03: Refuse (half of Refuse // Cooperate): an instant cast in response
+      if (/^copy target instant or sorcery spell(?:\.|, then return it to its owner's hand\.) you may choose new targets for the copy/i.test(line) && a.isInstantSorcery) {
+        const back = /return it to its owner's hand/i.test(line);
+        if (a.aftermath && half === 2) { a.aftermathFx.push({ type: 'copyRespond', back }); a.aftermathCopy = true; rec.status = 'ok'; continue; }          // R10-03: Refuse // Cooperate: Cooperate is the aftermath half (graveyard), not a copy spell cast from the hand
+        a.respondCopy = { low: true }; a.spellFx.push({ type: 'copyRespond', back }); if (back) a.spellFx.push({ type: 'copyBackTheirs' }); rec.status = 'ok'; continue; }          // Reverberate, Narset's Reversal (the original goes back to its owner's hand), Flare of Duplication: cast in response to a spell, before it resolves
       { const tm = line.match(/^transmute ((?:\{[^}]+\})+)/i); if (tm) { a.transmute = { cost: parseCost(tm[1]) }; rec.status = 'ok'; continue; } }          // Muddle the Mixture
       if (/^return up to three target land cards from your graveyard to your hand/i.test(line)) { a.spellFx.push({ type: 'landsToHand', n: 3 }); rec.status = 'ok'; continue; }          // Life from the Loam
       if (/^dredge \d+/i.test(line)) { rec.status = 'partial'; rec.tag = 'approx'; continue; }          // dredge is never used
@@ -10748,7 +10753,7 @@
             if (lockRec) break;
             for (const o of otherPlayers(g)) {
               const pool = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable0(o, q)).sort((x, y) => creatureValue(o, y) - creatureValue(o, x)); let pk = pool[0] || null;
-              if (pk && g.ask && !g.dry) pk = decide(g, { kind: 'target', what: 'copy', options: pool, def: pk, source }) || pk;
+              if (pk && g.ask && !g.dry) pk = decide(g, { kind: 'target', what: 'copy', options: pool, def: pk, optional: true, source });          // R10-03: "up to one": a person may decline (null), the default is still the best creature
               if (pk) applyEffects(g, [{ type: 'copyToken' }], source, ev, pk);
             }
             break;
@@ -14124,6 +14129,8 @@
           const ts = g.battlefield.filter(q => !q.asLand && !q.card.a.isLegendary && !q.faceDown).sort((x, y) => val(y) - val(x)).slice(0, X);
           for (const t of ts) for (let k = 0; k < X; k++) applyEffects(g, [{ type: 'copyToken' }], source, ev, t);
           ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: ${X} token cop${X === 1 ? 'y' : 'ies'} of each of ${ts.length} permanent${ts.length === 1 ? '' : 's'}`, source }); break; }
+        case 'copyBackTheirs': { const ps = g.pendingSpell; if (ps && ps.inst && !ps.gone && !ps.exiled && ps.caster !== g && ps.inst.card.a.isInstantSorcery && g.lastCopyOf === ps.inst) { ps.gone = true; ev.push({ type: 'note', text: `${ps.inst.card.name} returns to its owner's hand instead of resolving`, source }); } break; }          // R10-03: Narset's Reversal on THEIR spell: the original goes back to its owner's hand (the copy was made by copyRespond just before)
+        case 'spellCtrlDmg': { const ps = g.pendingSpell; if (ps && ps.inst && !ps.gone && !ps.exiled && ps.caster && ps.caster !== g) { const n = ps.inst.card.a.mv || 0, o0 = g.opp, on0 = g._onlyOpp; ev.push({ type: 'note', text: `${source ? source.card.name : 'Refuse'}: ${n} damage to ${ps.inst.card.name}'s controller`, source }); g.opp = ps.caster; g._onlyOpp = true; try { damageOpp(g, n, ev, source, true); } finally { g.opp = o0; g._onlyOpp = on0; } } else ev.push({ type: 'note', text: `${source ? source.card.name : 'Refuse'}: no spell to aim at`, source }); break; }          // R10-03: Refuse
         case 'copyLast': copyAnySpell(g, g.lastCast, ev, 1, false, source); break;          // rules batch 80: Fire Lord Azula: copy the spell you just cast
         case 'payXLife': {          // Tymna the Weaver: pay X life (X = opponents dealt combat damage this turn), draw X cards; the autopilot pays while it keeps a healthy life total
           const k = g.hitTurn === g.turn ? (g.hitSeats || []).length : 0; if (k < 1 || g.life <= k * 2 + 4) break;
@@ -17053,6 +17060,7 @@
   function earthbendTargets(g) { return g.battlefield.filter(q => landLike(g, q) && !q.phased); }
   function earthbendScore(q) { return (q.tapped ? 2 : 0) + (q.earthbent ? 1 : 0) + (/\bBasic\b/.test(q.card.type_line || '') ? 0.3 : 0); }
   function copySpell(g, inst, ev, times) {
+    g.lastCopyOf = inst;          // R10-03: Narset's Reversal reads which spell was just copied
     if (times > 0) times += bfInfo(g).copyPlus || 0;                                                     // Twinning Staff: one more copy
     for (let k = 0; k < Math.min(times, 12) && g.killTurn == null && !matchOver(g); k++) {
       ev.push({ type: 'note', text: `A copy of ${inst.card.name} resolves` });
@@ -17234,9 +17242,13 @@
         ev.push({ type: 'note', text: `${c.card.name} is cast${fromYard ? ' from the graveyard (flashback)' : ''} in response to copy ${inst.card.name}` });
         g.inRespond = true; g.respondTo = inst; g.respondYard = fromYard; c.freeCast = true; if (fromYard) { c.exileInstead = true; c.castYardNow = true; }          // R4-06: Increasing Vengeance with flashback copies the spell twice
         try { const ce = castCard(g, c, true); if (ce) ev.push(...ce); } finally { c.freeCast = false; g.inRespond = false; g.respondTo = null; g.respondYard = false; c.castYardNow = false; }
-        break;
+        inst._rc = true; break;
       }
-      if (!g.dry && g.copyNext && g.copyNext.turn === g.turn && g.copyNext.n > 0 && a.spellFx.length && !a.counter) { g.copyNext.n--; for (let k = 0; k < g.copyNext.times; k++) { ev.push({ type: 'note', text: `A copy of ${inst.card.name} resolves` }); applyEffects(g, a.spellFx, null, ev, null); } }
+      if (!g.dry && !inst._rc && !g.inRespond && a.isInstantSorcery && a.spellFx.length && !a.counter && !a.spellFx.some(f => f.type === 'copyRespond') && fxValue(g, a.spellFx) >= 4) {          // R10-03: Cooperate (aftermath half of Refuse // Cooperate): cast from the graveyard, copies this spell, then exiled
+        const c = g.graveyard.find(i => i.card.a.aftermathCopy && canPay(aftermathCost(i.card), allUnits(g)));
+        if (c) { ev.push({ type: 'note', text: `${c.card.name}: Cooperate is cast from the graveyard (aftermath) to copy ${inst.card.name}` }); g.inRespond = true; g.respondTo = inst; try { const ce = castAftermath(g, c); if (ce) ev.push(...ce); } finally { g.inRespond = false; g.respondTo = null; } }
+      }
+      if (!g.dry && g.copyNext && g.copyNext.turn === g.turn && g.copyNext.n > 0 && a.spellFx.length && !a.counter) { const ct = g.copyNext.times; g.copyNext.n--; copySpell(g, inst, ev, ct); }          // R10-03: copySpell (magecraft / Kalamax see the copies)
       if (!g.dry && a.isInstantSorcery && tableHas(g, 'statics.copyIS') && a.spellFx.length && !a.counter) for (const q of g.battlefield.filter(x => x.card.a.statics.copyIS)) { ev.push({ type: 'note', text: `A copy of ${inst.card.name} resolves (${q.card.name})` }); applyEffects(g, a.spellFx, null, ev, null); }          // rules batch 54: Swarm Intelligence
       if (!g.dry && a.isInstantSorcery && tableHas(g, 'statics.hopeCopy') && g.hopeTurn !== g.turn && a.spellFx.length && !a.counter && g.battlefield.some(q => q.card.a.statics.hopeCopy)) { g.hopeTurn = g.turn; ev.push({ type: 'note', text: `A copy of ${inst.card.name} resolves (Chandra, Hope's Beacon)` }); applyEffects(g, a.spellFx, null, ev, null); }          // rules batch 54
       if (!g.dry && (tableHas(g, 'statics.copyAIS') && g.battlefield.some(q => q.card.a.statics.copyAIS)) && a.spellFx.length && !a.counter) { ev.push({ type: 'note', text: `A copy of ${inst.card.name} resolves (Jin-Gitaxias)` }); applyEffects(g, a.spellFx, null, ev, null); }
@@ -17252,6 +17264,7 @@
       const seventh = !g.dry && !inst.exileInstead && !inst.foreign && g.killTurn == null && !matchOver(g) && a.spellFx.some(f => f.cond && f.cond.kind === 'secondCast');          // Approach of the Second Sun, first cast: it goes into the library seventh from the top
       if (inst.buybackPaid && !seventh) { inst.buybackPaid = false; g.hand.push(inst); } else          // buyback: back to your hand
       if (seventh) g.library.splice(Math.min(6, g.library.length), 0, inst); else if (inst.toBottom) { inst.toBottom = false; g.library.push(inst); } else (inst.exileInstead || a.selfExile ? g.exile : inst.foreign && inst.fOwner ? inst.fOwner.graveyard : inst.foreign && g.opp ? g.opp.graveyard : g.graveyard).push(inst);
+      if (a.paradigm && !g.dry && !inst.isCopy && g.exile.includes(inst)) { const ps0 = g.paradigms || (g.paradigms = []); if (!ps0.some(x => x.card.name === inst.card.name)) { ps0.push(inst); ev.push({ type: 'note', text: `${inst.card.name}: Paradigm (exiled; a copy is cast free at the beginning of each of your first main phases)` }); } }          // R10-03: after you first resolve it
       if (a.isInstantSorcery && !g.dry && !a.counter) copyHook(g, inst, ev); }
   }
 
@@ -22008,11 +22021,27 @@ g.actSeq = (g.actSeq || 0) + 1;
       two[0].temp = g.turn; g.hand.push(two[0]); g.exile.push(two[1]); ev.push({ type: 'note', text: `${q.card.name}: discarded, ${two[0].card.name} may be played this turn`, source: q });
     }
     radStep(g, ev);          // rules batch 76: rad counters mill at the start of your precombat main phase
+    paradigmStep(g, ev);
     eachTrigger(g, 'main', ev);
     settle(g, ev);          // "at the beginning of your precombat main phase" triggers resolve before anything is cast
     return ev;
   }
 
+  // R10-03: Paradigm. At the beginning of each of your first main phases you may cast a copy of the exiled spell without paying its mana cost: the copy is cast (cast triggers) and resolves, then ceases to exist
+  function paradigmStep(g, ev) {
+    if (g.dry || !g.paradigms || !g.paradigms.length) return;
+    for (const p of g.paradigms.slice()) {
+      if (!g.exile.includes(p) || g.dead || matchOver(g)) continue;
+      const fx = p.card.a.spellFx; if (!fx.length) continue;
+      if (g.ask && decide(g, { kind: 'protect', options: [`Cast a copy of ${p.card.name}`], def: `Cast a copy of ${p.card.name}`, optional: true, why: `${p.card.name} (Paradigm): cast a copy from exile without paying its mana cost?`, target: null, source: null }) == null) continue;
+      ev.push({ type: 'note', text: `${p.card.name} (Paradigm): a copy is cast from exile without paying its mana cost` });
+      const cp = { iid: g.nextIid++, card: p.card, isCopy: true };
+      g.lastCast = cp; g.spellsCast = (g.spellsCast || 0) + 1;
+      fireCastTriggers(g, cp, ev, false);
+      try { g._spellInst = cp; applyEffects(g, fx, null, ev, null); } finally { g._spellInst = null; }
+      settle(g, ev);
+    }
+  }
   function landStep(g) { return acting(g, () => landStep0(g)); }
   function landStep0(g) {
     if (!g.hand.some(i => i.card.a.isLand) && g.landsPlayedThisTurn < landsAllowed(g)) {
@@ -25969,6 +25998,14 @@ g.actSeq = (g.actSeq || 0) + 1;
       }
       const sp = rcs.find(x => x.card.a.redirectSelf && a.isInstantSorcery);          // Hydroelectric Specimen (flash): it takes the spell
       if (sp && respondWith(d, sp, ev, inst)) return;
+    }
+    if (a.isInstantSorcery && copyWorth(d, g, inst)) {          // R10-03: Reverberate, Narset's Reversal, Flare of Duplication, Wild Ricochet, Dualcaster Mage (flash): a copy of their spell resolves for me
+      const c = responseCards(d, null).filter(x => { const rc = x.card.a.respondCopy; return rc && !rc.creatureSpell && !rc.yardTwice && !x.card.a.favorAbility; }).sort((x, y) => (x.card.a.castMv || 0) - (y.card.a.castMv || 0))[0];
+      if (c && respondWith(d, c, ev, inst)) return;
+    }
+    if (a.castMv >= 4) {          // R10-03: Refuse: damage to the spell's controller equal to its mana value
+      const c = responseCards(d, null).find(x => x.card.a.spellCtrlDmg);
+      if (c && respondWith(d, c, ev, inst)) return;
     }
     if (!pick && a.isInstantSorcery && copyWorth(d, g, inst)) {          // Return the Favor: a copy of their spell for me
       const c = responseCards(d, null).find(x => x.card.a.favorAbility && canPay({ generic: effectiveCost(d, x).generic + 1, pips: effectiveCost(d, x).pips, x: 0 }, manaUnits(d)));
