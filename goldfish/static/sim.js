@@ -27216,7 +27216,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const x of opts) { if (x.need === 1 && face) cand([{ e: x.e, n: 1 }, { e: fireSeat(face), n: 1 }], x.v + 0.2); else cand([{ e: x.e, n: 2 }], x.v); }
     return best || (face ? [{ e: fireSeat(face), n: 2 }] : []);
   }
-  function fireWorth(g, f, source) { if (!g.opp) return f.n; const p = firePlan(g, source); return f.n + (p.some(x => x.kill) ? 100 : p.some(x => x.e.q) ? 2 : 0); }          // spreeModes: what Fire is worth to the autopilot (a kill beats a cantrip, a face hit does not)
+  function fireWorth(g, f, source) {          // spreeModes: what Fire is worth to the autopilot (a finish or a kill beats a cantrip, a face hit does not); guarded: these reads reach spreeModes again through the cost
+    if (!g.opp || g._fireWorth) return f.n; g._fireWorth = true;
+    try { const foes = otherPlayers(g).filter(o => !o.dead); if (foes.some(o => o.life <= 2 && !o.protAll)) return f.n + 100; return f.n + (foes.some(o => o.battlefield.some(q => isCreaturePerm(q) && toughnessOf(o, q) - (q.dmg || 0) <= 1 && (powerOf(o, q) >= 1 || q.produce))) ? 2 : 0); } finally { g._fireWorth = false; }
+  }
   function fireAsk(g, f, source, plan) {          // a seated person's targets and shares
     const src = source || g._casting || g._spellInst;
     const perms = () => { const out = []; for (const o of [g].concat(otherPlayers(g))) for (const q of o.battlefield) if (fireLegal(g, fireEnt(q, o), src)) out.push(q); return out; };
@@ -27263,7 +27266,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ld) return ld;
     return d.battlefield.filter(q => !q.phased && targetable(d, q) && !q.tapped)[0] || d.battlefield.filter(q => !q.phased && targetable(d, q))[0] || g.battlefield.find(q => !q.phased && !hasKw(g, q, 'shroud')) || null;
   }
-  const tapAnyWorth = g => { const d = g.opp; if (!d) return 0; return d.battlefield.some(q => isCreaturePerm(q) && !q.tapped && !q.phased && targetable(d, q)) ? 1 : d.battlefield.some(q => q.asLand && !q.tapped && !q.phased && targetable(d, q)) ? 0.8 : 0; };
+  const tapAnyWorth = g => { const d = g.opp; if (!d || g._fireWorth) return 0; g._fireWorth = true; try { return d.battlefield.some(q => isCreaturePerm(q) && !q.tapped && !q.phased && targetable(d, q)) ? 1 : d.battlefield.some(q => q.asLand && !q.tapped && !q.phased && targetable(d, q)) ? 0.8 : 0; } finally { g._fireWorth = false; } };          // guarded like fireWorth (targetable reaches spreeModes through the cost)
   function burnPick(g, n, creatureOnly, source) {
     let t = burnTarget(g, n, creatureOnly);
     if (g.ask) t = decide(g, { kind: 'target', what: 'burn', options: eachFoe(g, () => g.opp.battlefield.filter(p => isCreaturePerm(p) && targetable(g.opp, p) && (!g._flierOnly || hasKw(g.opp, p, 'flying')) && toughnessOf(g.opp, p) - (p.dmg || 0) <= n && (!g._onlyBlack || colorsOf(g.opp, p.card).includes('B')))), def: t, n, optional: true, face: !creatureOnly, source });
