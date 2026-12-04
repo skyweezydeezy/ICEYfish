@@ -1,0 +1,34 @@
+# INT-R10: round-10 integration (compile and test)
+
+Role: TASK session, integration for round 10 (INT-R10). Reports to MAIN 8 (session_01K5kL4WGf8d8A1DrwairbeA).
+Session model: Opus medium. Branch: `claude/merge-r10`, from the live branch `claude/visual-goldfish-calculator-1ztks5` @ 69aa1911 (Version 337).
+Plan: docs/agents/INT-R9.md "Recommendations for round 10" (areas 1-6, lean six-session plan, process changes a-h).
+Owner: "go" (round 10). Weekly usage limit near: lean round, no part 2s, no new scope; leftovers go to round 11.
+
+## Job
+Merge the round-10 branches (`claude/r10-NN-<area>`, from v337; tests `tests/engine/r10-NN.test.js`; notes `docs/agents/r10-NN.md`) at their REPORTED commits
+in dependency order (R10-01 before R10-03). Per batch, from a git worktree at the batch commit: merged test files + neighbours;
+`node tests/run.js fastest-duel`; `node tools/every-default-sweep.js` (bad 0); `node tools/autopilot-fingerprint.js <worktree> <out> --olog`
+diffed per line vs the union of reported lines; GitHub "engine" on the pushed head (no push while a run for the branch is running).
+Every ok matrix cell names its check; gaps go back (test-only); tools/matrix-check.js on each test file once R10-06 is merged. INT-R10 writes the tests/README.md rows.
+Merge live in whenever a new Version goes live. A work session is archived only after the combined run on its branch is green.
+At the end: `node tools/engine/probe-slices.js` on the final branch for round 11. One branch to MAIN; no PR, no merge into the default branch.
+
+## Roster
+All six started by MAIN 8 from v337. No wave B. Hot spots: tryCounter0/copyRespond = R10-01; copySpell/copyToken = R10-03; fxValue fight line, fightPair/fightSeats = R10-02; castCard0 wrapper = R10-04; sagaChapter1 named.
+| Id | Session | Branch | Area | Status |
+|---|---|---|---|---|
+| R10-01 | | claude/r10-01-stack7 | stack part 7; merge before R10-03 | started |
+| R10-02 | | claude/r10-02-podreach4 | Pod reach part 4 | started |
+| R10-03 | | claude/r10-03-copy3 | copy part 3 | started |
+| R10-04 | | claude/r10-04-costs3 | costs part 3 | started |
+| R10-05 | | claude/r10-05-damage5 | damage part 5 | started |
+| R10-06 | | claude/r10-06-probe | probe part 5 + tools/matrix-check.js (Sonnet low) | started |
+
+## Merged
+| Branch | Commit | Own tests | Notes |
+|---|---|---|---|
+
+## Test status
+Log:
+- 02:34Z started. Base v337 (69aa1911); baseline sweep and fingerprint running in a worktree.
