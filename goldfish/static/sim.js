@@ -4667,7 +4667,7 @@
       { const fbm = line.match(/^flashback—?\s*((?:\{[^}]+\})+)(?:, pay (\d+) life)?(, exile x cards from your graveyard)?/i); if (fbm && !a.flashSac) { a.flashback = { cost: parseCost(fbm[1]), life: fbm[2] ? +fbm[2] : 0 }; if (fbm[3]) a.flashback.exileX = true; rec.status = 'ok'; continue; } }          // R7-05: Summons of Saruman: "Exile X cards from your graveyard" (X is chosen as it is cast)          // Flashback: cast it again from the graveyard, then exile it
       { const dm = line.match(/^disturb ((?:\{[^}]+\})+)/i); if (dm) { a.disturb = { cost: parseCost(dm[1]) }; rec.status = 'ok'; continue; } }          // R4-03 disturb: the back face may be cast from the graveyard for this cost (castDisturb)
       if (/^if ~ would be put into a graveyard from anywhere, exile it instead\.?$/i.test(line)) { a.exileSelf = true; rec.status = 'ok'; continue; }          // R4-03: the disturbed face (leavePerm sends it to exile)
-      if (/^partner with /i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }
+      { const pw = line.match(/^partner with ([^(\n]+?)\s*(?:\(.*)?$/i); if (pw) { const pn = pw[1].trim(); a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tutor', dest: 'hand', filters: [], cardName: pn, upTo: true, n: 1, words: pn }], text: raw }); rec.status = 'ok'; continue; } }          // R12-08: Partner with X (Frodo / Sam): "when this enters, target player may put X into their hand from their library, then shuffle" (the controller, a person may decline)
       const lower = line.toLowerCase();
       let m;
       const parts = lower.replace(/\.$/, '').split(/,\s*/);
@@ -17917,6 +17917,7 @@
   // Can this card in the library (or graveyard) be found by this search? One rule for the autopilot's pick and a seated person's list.
   function tutorLegal(g, f, i) {
     if (!tutorMatches(i, f.filters)) return false;
+    if (f.cardName && i.card.name !== f.cardName) return false;          // R12-08: Partner with X names the card
     if (f.alts && !altsMatch(g, f.alts, i)) return false;
     if (f.colors && !f.colors.some(c => colorsOf(g, i.card).includes(c))) return false;
     if (f.colorless && colorsOf(g, i.card).length) return false;          // T-145: Sanctum of Ugin, "a colorless creature card"
