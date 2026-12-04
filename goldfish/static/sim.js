@@ -639,6 +639,7 @@
     let tokFound = false;
     while ((m = tokRe.exec(text))) { fx.push(parseTokenSpec(m)); tokFound = true; }
     if (!tokFound && plain !== text) { tokRe.lastIndex = 0; while ((m = tokRe.exec(plain))) { fx.push(parseTokenSpec(m)); tokFound = true; } if (tokFound) text = plain; if (tokFound && fx.length === 1 && fx[0].type === 'token' && /["“]whenever (?:~|this token|this creature) attacks, create a treasure token\.["”]/i.test(withQuotes)) fx[0].text = 'Whenever this token attacks, create a Treasure token.'; }          // CT56: Fable of the Mirror-Breaker's Goblin Shaman really makes a Treasure when it attacks (the token's own text is read)          // a token with its own quoted ability (Moseo's Pest); what the quote says is the token's, not this card's (Ajani's Pridemate's counters)          // a token with its own quoted ability (Moseo's Pest)
+    if (tokFound && fx.length >= 1 && fx[0].type === 'token' && fx[0].subtypes && fx[0].subtypes.includes('Wizard') && /["“]whenever you cast a noncreature spell, (?:~|this token) deals 1 damage to each opponent\.["”]/i.test(withQuotes)) fx[0].text = 'Whenever you cast a noncreature spell, this token deals 1 damage to each opponent.';          // R14-02 Circle of Power's Wizard token pings on every noncreature spell
     const artRe = new RegExp('create ' + NRE + ' (tapped )?(Treasure|Food|Clue|Blood|Map|Gold|Powerstone|Junk)(?: artifact)? tokens?', 'gi');
     while ((m = artRe.exec(text))) fx.push({ type: 'token', n: num(m[1]), tapped: !!m[2], creature: false, name: m[3][0].toUpperCase() + m[3].slice(1).toLowerCase(), artifact: true });
     // no maximum hand size for the rest of the game (Sea Gate Restoration, Ancient Silver Dragon), as an emblem (Tamiyo, Wrenn and Seven), or while you control a Saga (Jin-Gitaxias)
@@ -3240,6 +3241,8 @@
           if (/^destroy two target creatures\.?$/i.test(line)) { a.spellFx.push({ type: 'removal', how: 'destroy', what: 'creature', needTargets: 2 }, { type: 'removal', how: 'destroy', what: 'creature' }); rec.status = 'ok'; continue; }          // Curtains' Call: two different targets
           if (/^target creature you control deals damage equal to its power to target creature or planeswalker you don't control\.?$/i.test(line)) { a.spellFx.push({ type: 'biteDamage', orPw: true }); rec.status = 'ok'; continue; }          // Bite Down
           if (/^target creature you control deals damage equal to its power to any target\.?$/i.test(line)) { a.spellFx.push({ type: 'biteDamage', any: true }); rec.status = 'ok'; continue; }          // Soul's Fire
+          if (/^wizards you control get \+1\/\+0 and gain lifelink until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'r1402Tribe', sub: 'wizard', p: 1, t: 0, keywords: ['lifelink'] }); rec.status = 'ok'; continue; }          // R14-02 Circle of Power (the Wizard token it just made counts)
+          if (/^target creature you control deals damage equal to its power to target creature you don't control\. create a number of 1\/1 green elf warrior creature tokens equal to the amount of excess damage dealt this way\.?$/i.test(line)) { a.spellFx.push({ type: 'biteDamage', foe: true, excess: { p: 1, t: 1, colors: ['G'], subtypes: ['Elf', 'Warrior'], name: 'Elf Warrior' } }); rec.status = 'ok'; continue; }          // R14-02 Windswift Slice: creatures only (no planeswalker), the excess over lethal becomes 1/1 Elf Warriors
           if (/^when (?:~|this creature) enters, you may destroy up to three target noncreature permanents\. for each permanent put into a graveyard this way, its controller creates a 3\/3 green elephant creature token\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'destroyMany', max: 3 }], text: raw }); rec.status = 'ok'; continue; }          // Terastodon
           if (/^when (?:~|this creature) enters, destroy any number of target artifacts and\/or enchantments with total mana value x or less\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'destroyTotalMv' }], text: raw }); rec.status = 'ok'; continue; }          // Rampaging Yao Guai
           if (/^when (?:~|this land) enters, sacrifice two lands\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'sacLands', n: 2 }], text: raw }); rec.status = 'ok'; continue; }          // Lotus Field (Glacial Chasm's "a land" is a.chasm, played in playLandCard)
@@ -10532,12 +10535,13 @@
     if (redSrc && n > 0 && bfInfo(g).axonil) { const ax = bfInfo(g).axonil, pw = ax.reduce((m, q) => Math.max(m, powerOf(g, q)), 0); if (n < pw) { ev.push({ type: 'note', text: `${ax[0].card.name}: ${n} noncombat damage to an opponent becomes ${pw}`, source: ax[0] }); n = pw; } }
     const llSrc = source && source.card && (source.card.a.isPlaneswalker || (source.card.a.isCreature && g.battlefield.includes(source))) && !loss && !g.dry && hasKw(g, source, 'lifelink');          // R12-03: and on a creature's noncombat damage (a ping from Cunning Sparkmage with Basilisk Collar)          // lifelink on a planeswalker's damage (Sorin, Vengeful Bloodlord)
     if (!loss && g.opp && !g.dry && r506Mind(g, n, ev, source)) return;          // R5-06: The Mindskinner
+    const hitSeats = isPod(g) && !one && !g._podOne ? Math.max(1, podAlive(g).length) : 1;          // R14-02: how many opponents this damage reaches (read before dealToOpp clears the one-seat flag)
     r506Ctx = !loss && g.opp && !g.dry ? { g, source, ev, expect: isPod(g) && !one && !g._podOne ? podAlive(g).length : 1 } : null;          // R5-06: who is dealing this damage, for the prevention hook (read by shieldPlayer0)
     n = dealToOpp(g, n, !!one, loss); g._lastDealt = n > 0 ? n : 0; if (!(n > 0)) { ev.push({ type: 'note', text: 'The damage is prevented', source }); return; }
     ev.push({ type: 'damage', n, source, total: g.damage });
     if (n === 1 && !loss && !g.dry) ghyrsonEcho(g, source, null, ev);          // Ghyrson Starn
     if (redSrc) g.redNc = { turn: turnSeq(g), n: (g.redNc && g.redNc.turn === turnSeq(g) ? g.redNc.n : 0) + n };          // noncombat damage from red sources you control this turn (Temple of Power)
-    if (llSrc) gainLife(g, n, ev, source);
+    if (llSrc) gainLife(g, n * hitSeats, ev, source);          // R14-02: lifelink counts every opponent the damage reached (a Pod ping to each opponent gains once per opponent)
     checkKill(g, ev);
     oppLostLife(g, n, ev);
     if (!g.dry && g.emetTurn !== g.turn && (tableHas(g, 'emetSelch') && g.battlefield.some(q => q.card.a.emetSelch))) { const t = g.graveyard.filter(i => i.card.a.isInstantSorcery && i.card.a.spellFx.length && !permitMatch(g, i, 'spell', 'graveyard')).sort((x, y) => fxValue(g, y.card.a.spellFx) - fxValue(g, x.card.a.spellFx))[0]; if (t) { g.emetTurn = g.turn; permitGrant(g, null, { zone: 'graveyard', spell: 'any', inst: t, exile: true }); } }          // Emet-Selch: castable from your graveyard this turn
@@ -11004,14 +11008,24 @@
             if (d0 && d0 !== g.opp && g.opp) { podFocusSwap(g, d0, () => applyEffectsRaw(g, [Object.assign({}, f, { atkTarget: false })], source, ev, subject)); break; }
           }
           if (f.chain && g.opp && !g.dry && !lockRec) { chainBurn(g, f, source, ev, 0, g); break; }          // Chain Lightning (Teach #248): the damage first, then its victim's controller may pay {R}{R} to copy it
-          if (g.opp && f.multi && n >= 3 && n < g.opp.life) {                                           // Comet Storm: each {1} kicker adds a creature that also takes X
-            let bk = { k: 0, gain: 0 };
+          if (g.opp && f.multi && n >= 3 && !lockRec) {          // Comet Storm: each {1} kicker adds a target that also takes X (R14-02: creatures AND planeswalkers of EVERY foe seat, damage not destruction, the face is a living seat; a person picks the extras)
+            const foes = otherPlayers(g).filter(o => !o.dead), pick = x => foes.flatMap(o => o.battlefield.filter(q => !q.phased && targetable(o, q) && (isCreaturePerm(q) ? toughnessOf(o, q) - (q.dmg || 0) <= x : q.card.a.isPlaneswalker && (q.loyalty || 0) <= x)).map(q => ({ o, q, v: isCreaturePerm(q) ? threat(o, g, q) : 3 + (q.loyalty || 0) / 2 }))).filter(r => r.v > 2.5).sort((a1, b1) => b1.v - a1.v);
+            let bk = { k: 0, gain: 0, ts: [], x: n };
             for (let k = 1; k <= Math.min(3, n - 1); k++) {
-              const x = n - k, ts = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && toughnessOf(g.opp, q) <= x && threat(g.opp, g, q) > 2.5).sort((a1, b1) => threat(g.opp, g, b1) - threat(g.opp, g, a1)).slice(0, k);
-              const gain = ts.reduce((t, q) => t + threat(g.opp, g, q), 0) - (n - x) * 0.7;
+              const x = n - k, ts = pick(x).slice(0, k), gain = ts.reduce((t, r) => t + r.v, 0) - (n - x) * 0.7;
               if (ts.length && gain > bk.gain) bk = { k, gain, ts, x };
             }
-            if (bk.k) { bk.ts.forEach(q => leavePerm(g.opp, q, ev)); flushLeaves(g.opp, ev); ev.push({ type: 'note', text: `Comet Storm kicked ${bk.k}×: ${bk.ts.map(q => q.card.name).join(', ')} die`, source }); damageOpp(g, bk.x, ev, source); break; }
+            let ex = bk.ts.map(r => r.q);
+            const poolAll = foes.flatMap(o => o.battlefield.filter(q => !q.phased && targetable(o, q) && (isCreaturePerm(q) || q.card.a.isPlaneswalker)));
+            if (g.ask && !g.dry && poolAll.length) { const pk = decide(g, { kind: 'target', what: 'cometStorm', multi: true, pick: Math.min(3, n - 1), upTo: true, min: 0, options: poolAll, def: ex, source }); if (Array.isArray(pk)) ex = pk.filter(q => poolAll.includes(q)).slice(0, Math.min(3, n - 1)); }          // a seated person chooses the extra targets (each costs 1 of X); the default is the autopilot's
+            if (ex.length) {
+              const x = n - ex.length, o1 = isPod(g) ? faceSeat(g, x, source, f) : g.opp;
+              ev.push({ type: 'note', text: `Comet Storm kicked ${ex.length}×: ${ex.map(q => q.card.name).join(', ')} take ${x}`, source });
+              for (const q of ex) { const d = holderOf(g, q) || g.opp; if (!d.battlefield.includes(q)) continue; if (q.card.a.isPlaneswalker && !isCreaturePerm(q)) pwDamage(g, q, x, source, ev); else hurtCreature(d, q, x, g, source || g.lastCast, ev); }
+              for (const o of foes) flushLeaves(o, ev);
+              if (o1) atSeat(g, o1, () => damageOpp(g, x, ev, source)); else ev.push({ type: 'note', text: 'Comet Storm: no player can be targeted for the first target', source });
+              break;
+            }
           }
           if (g.opp && f.any) {
             const L = lockRec ? null : tgtLock(g, f);
@@ -15950,7 +15964,7 @@
           if (g.ask && !g.dry && mine.length > 1) m = decide(g, { kind: 'target', what: 'biter', options: mine.slice(), def: m, source }) || m;
           const pm = Math.max(0, powerOf(g, m)), foes = otherPlayers(g);
           const creat = foes.flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(o, q)));
-          const pws = foes.flatMap(o => o.battlefield.filter(q => q.card.a.isPlaneswalker && !q.phased && targetable(o, q)));
+          const pws = f.foe ? [] : foes.flatMap(o => o.battlefield.filter(q => q.card.a.isPlaneswalker && !q.phased && targetable(o, q)));          // R14-02: f.foe (Windswift Slice) = creatures only
           const dead = q => pm >= toughnessOf(holderOf(g, q) || g.opp, q) - (q.dmg || 0) || hasKw(g, m, 'deathtouch');
           let t = creat.filter(dead).sort((x, y) => threat(holderOf(g, y) || g.opp, g, y) - threat(holderOf(g, x) || g.opp, g, x))[0] || pws.filter(q => (q.loyalty || 0) <= pm)[0] || null;
           if (!t && !f.any) t = creat.slice().sort((x, y) => threat(holderOf(g, y) || g.opp, g, y) - threat(holderOf(g, x) || g.opp, g, x))[0] || pws[0] || null;          // Bite Down must have a target; Soul's Fire may go to the face
@@ -15960,8 +15974,13 @@
             else if (f.any) { ev.push({ type: 'note', text: `${m.card.name} deals ${pm} damage to the players`, source }); damageOpp(g, pm, ev, m, false); } else ev.push({ type: 'note', text: `${m.card.name}: no legal target`, source }); break; }
           const d = holderOf(g, t) || g.opp; if (tgtGo(g, source, m, ev) || answered(g, t, 'damage', source, ev) || !g.battlefield.includes(m)) break;
           ev.push({ type: 'note', text: `${m.card.name} deals ${pm} damage to ${t.card.name}`, source });
-          if (t.card.a.isPlaneswalker) { t.loyalty = Math.max(0, (t.loyalty || 0) - pm); touch(d); if (t.loyalty <= 0) { leavePerm(d, t, ev); flushLeaves(d, ev); } } else hurtCreature(d, t, pm, g, m, ev);
+          if (t.card.a.isPlaneswalker) { t.loyalty = Math.max(0, (t.loyalty || 0) - pm); touch(d); if (t.loyalty <= 0) { leavePerm(d, t, ev); flushLeaves(d, ev); } } else { const lethal = Math.max(0, toughnessOf(d, t) - (t.dmg || 0)), d0 = t.dmg || 0; hurtCreature(d, t, pm, g, m, ev);
+            if (f.excess && pm > lethal && (!d.battlefield.includes(t) || (t.dmg || 0) > d0)) { const ex = pm - lethal; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${ex} excess damage`, source }); createTokens(g, Object.assign({ type: 'token', n: 1, tapped: false, creature: true, keywords: [], artifact: false }, f.excess), ex, ev, source); } }          // R14-02 Windswift Slice: excess = damage beyond lethal, only if the damage landed
           break; }
+        case 'r1402Tribe': {          // R14-02 Circle of Power: "Wizards you control get +1/+0 and gain lifelink until end of turn" (your creatures of that type, the token the spell just made included)
+          const qs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && matchesFilter(q.card, f.sub));
+          for (const q of qs) { q.eotP = (q.eotP || 0) + f.p; q.eotT = (q.eotT || 0) + f.t; if ((f.keywords || []).length) grantKw(g, q, f.keywords); }
+          touch(g); ev.push({ type: 'pump', perms: qs, p: f.p, t: f.t, keywords: f.keywords, source }); ev.push({ type: 'note', text: `${qs.length} ${f.sub[0].toUpperCase() + f.sub.slice(1)}${qs.length === 1 ? '' : 's'} you control get +${f.p}/+${f.t} and gain ${f.keywords.join(', ')} until end of turn`, source }); break; }
         case 'destroyMany': {          // FAM-1 Terastodon: "you may destroy up to three target noncreature permanents. For each one put into a graveyard this way, its controller creates a 3/3 green Elephant creature token"
           if (lockRec) break;
           const pool = [g].concat(otherPlayers(g)).flatMap(x => x.battlefield.filter(q => !isCreaturePerm(q) && !q.phased && (x === g ? !hasKw(g, q, 'shroud') : targetable(x, q))));
@@ -24692,7 +24711,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const place = (i, seen) => { for (const k of KS) { if (!has(top[i], k) || seen.has(k)) continue; seen.add(k); if (!owner.has(k) || place(owner.get(k), seen)) { owner.set(k, i); return true; } } return false; };
     for (const i of order) place(i, new Set());
     const chosen = [...new Set(owner.values())].sort((x, y) => x - y).map(i => top[i]);
-    const perms = chosen.filter(c => c.card.a.isPermanent);
+    const hostOk = c => !/\bAura\b/.test((c.card.type_line || '').split('//')[0]) || [g].concat(/enchant creature you control/i.test(c.card.oracle_text || '') ? [] : otherPlayers(g)).some(x => x.battlefield.some(q => isCreaturePerm(q) && !q.phased && (x === g || targetable(x, q))));          // R14-02: an Aura with nothing to enchant cannot enter (it would sit unattached): it is a chosen card like the others, so it goes to the hand
+    const perms = chosen.filter(c => c.card.a.isPermanent && hostOk(c));
     let bf = perms.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
     if (bf && g.ask && !g.dry && perms.length > 1) bf = decide(g, { kind: 'search', options: perms, def: bf, f: { dest: 'battlefield' }, source }) || bf;
     ev.push({ type: 'note', text: `${nm}: reveals ${top.map(c => c.card.name).join(', ')}; chooses ${chosen.length ? chosen.map(c => c.card.name).join(', ') : 'nothing'}`, source });
