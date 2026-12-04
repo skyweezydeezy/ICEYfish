@@ -140,15 +140,16 @@ each("Elminster's Simulacrum: up to one", ({ g, opps, seated, lab }) => {
   check(`${lab}: a person who accepts the default gets a copy for each opponent (${g2.opps.length})`, tok(g2.g, 'Serra Angel').length === g2.opps.length, tok(g2.g, 'Serra Angel').length);
 });
 
+const castR = (g, n, x) => { const i = X.inst(g, n); if (x) i.extraX = x; g.hand.push(i); const ev = G.castCard(g, i, true) || []; G.sba(g, ev); return { i, ev }; };          // on a Remote device the harness's own g.ask answers (a local rec() would hide the questions)
 // ---- Remote: two devices ----
-async function remote(build, run, pids) {
+async function remote(build, run, pids, answer) {
   pids = pids || [0, 1]; const devs = [0, 1].map(() => build()); devs.forEach(d => d.gs.forEach(g => { if (pids.includes(g.pid)) D.seat(g); }));
   const wire = { 0: [], 1: [] }, waiting = { 0: null, 1: null }, log = [], out = { desync: null, hang: false };
   const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
   const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
   const one = k => D.resolveSeats(devs[k].gs, pids, gs => run(gs), async q => {
-    if (k === 0) log.push(q.seat + ':' + q.kind);
-    if (q.seat === k) { const pick = 'auto'; give(q.seat, { sig: q.sig, pick }); return pick; }
+    if (k === 0) log.push(q.seat + ':' + q.kind + (q.what ? '/' + q.what : ''));
+    if (q.seat === k) { const pick = answer ? answer(q) : 'auto'; give(q.seat, { sig: q.sig, pick }); return pick; }
     const a = await take(q.seat); if (a.sig !== q.sig) { out.desync = out.desync || q.kind; return 'auto'; } return a.pick;
   });
   let tm; const timer = new Promise(r => { tm = setTimeout(() => { out.hang = true; r('hang'); }, 4000); });
@@ -159,17 +160,29 @@ async function remote(build, run, pids) {
   const mine = (n, spell, ok, extra) => ({ n, spell, ok, extra });
   const SC = [];
   for (const n of ['Reverberate', 'Reiterate', "Narset's Reversal", 'Wild Ricochet', 'Flare of Duplication', 'Dualcaster Mage', 'Increasing Vengeance', 'Refuse // Cooperate'])
-    SC.push([n + ' (own Harmonize)', (a, gs) => { gs[a].hand.push(X.inst(gs[a], n)); return g2 => { cast(g2[a], 'Harmonize', true); }; }, (gs, a) => gs[a].hand.length >= 3]);
-  SC.push(['Storm King\'s Thunder', (a, gs) => g2 => { cast(g2[a], "Storm King's Thunder", true, null, 2); cast(g2[a], 'Harmonize', true); }, (gs, a) => gs[a].hand.length >= 9]);
-  SC.push(['Echocasting Symposium Paradigm', (a, gs) => { X.angel(gs[a]); return g2 => { cast(g2[a], 'Echocasting Symposium', true); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 1 && gs[a].exile.some(i => i.card.name === 'Echocasting Symposium')]);
-  SC.push(["Elminster's Simulacrum", (a, gs) => { X.angel(gs[1 - a]); return g2 => { cast(g2[a], "Elminster's Simulacrum", true); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 1]);
+    SC.push([n + ' (own Harmonize)', (a, gs) => { gs[a].hand.push(X.inst(gs[a], n)); return g2 => { castR(g2[a], 'Harmonize'); }; }, (gs, a) => gs[a].hand.length >= 3]);
+  SC.push(['Storm King\'s Thunder', (a, gs) => g2 => { castR(g2[a], "Storm King's Thunder", 2); castR(g2[a], 'Harmonize'); }, (gs, a) => gs[a].hand.length >= 9]);
+  SC.push(['Echocasting Symposium Paradigm', (a, gs) => { X.angel(gs[a]); return g2 => { castR(g2[a], 'Echocasting Symposium'); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 1 && gs[a].exile.some(i => i.card.name === 'Echocasting Symposium')]);
+  SC.push(["Elminster's Simulacrum", (a, gs) => { X.angel(gs[1 - a]); return g2 => { castR(g2[a], "Elminster's Simulacrum"); }; }, (gs, a) => tok(gs[a], 'Serra Angel').length === 1]);
   for (const actor of [0, 1]) for (const [n, setup, ok] of SC) {
     try {
       const build = () => { const { a, b } = X.duel(); const gs = [a, b]; gs[actor].activeTurn = true; gs[1 - actor].activeTurn = false; lands(gs[actor]); lands(gs[1 - actor]); gs.forEach(x => { x.library = []; for (let k = 0; k < 40; k++) x.library.push(X.inst(x, 'Forest')); }); const go = setup(actor, gs); return { gs, go }; };
       let act = null; const r = await remote(() => { const b = build(); act = b.go; return b; }, gs => { act(gs); });
       check(`${n} Remote (seat ${actor} controls): both devices end identical, no desync, no hang`, r.same && !r.desync && !r.hang, r.log.join(' ') + (r.desync || '') + (r.hang ? ' HANG' : '') + ' same=' + r.same);
       check(`${n} Remote (seat ${actor}): the effect happened on both devices`, ok(r.devs[0].gs, actor) && ok(r.devs[1].gs, actor), r.log.join(' '));
+      if (n === "Elminster's Simulacrum") check(`${n} Remote (seat ${actor}): the "up to one" target sheet went to seat ${actor}'s device (the controller), not the other`, r.log.includes(actor + ':target/copy') && !r.log.includes((1 - actor) + ':target/copy'), r.log.join(' '));
     } catch (e) { check(`${n} remote (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
+  }
+
+  // Season of Weaving: the device of the seat that casts it is asked the mode question; the copy mode is picked there
+  for (const actor of [0, 1]) {
+    try {
+      const build = () => { const { a, b } = X.duel(); const gs = [a, b]; gs[actor].activeTurn = true; gs[1 - actor].activeTurn = false; lands(gs[actor]); lands(gs[1 - actor]); gs.forEach(x => { x.library = []; for (let k = 0; k < 40; k++) x.library.push(X.inst(x, 'Forest')); }); X.big(gs[actor]); return { gs, go: g2 => { castR(g2[actor], 'Season of Weaving'); } }; };
+      let act = null, shape = null; const r = await remote(() => { const b = build(); act = b.go; return b; }, gs => { act(gs); }, null, q => { if (q.kind === 'mode') { shape = shape || JSON.stringify(q.options).slice(0, 120); const i = (q.options || []).findIndex(o => /copy of it/.test(typeof o === 'string' ? o : (o.text || o.label || JSON.stringify(o)))); return i >= 0 ? i : 'auto'; } return 'auto'; });
+      const toks = gs => gs[actor].battlefield.filter(p => p.token && p.card.name === 'Wurmcoil Engine').length;
+      check(`Season of Weaving Remote (seat ${actor} controls): seat ${actor}'s device got the mode question, both devices end identical, no desync, no hang`, r.same && !r.desync && !r.hang && r.log.some(l => l === actor + ':mode'), r.log.join(' ') + (r.desync || '') + ' same=' + r.same + ' ' + shape);
+      check(`Season of Weaving Remote (seat ${actor}): the copy mode result (a Wurmcoil Engine token) shows on both devices`, toks(r.devs[0].gs) >= 1 && toks(r.devs[1].gs) >= 1, toks(r.devs[0].gs) + '/' + toks(r.devs[1].gs) + ' ' + r.log.join(' '));
+    } catch (e) { check('Season of Weaving remote (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   }
   X.done();
 })();
