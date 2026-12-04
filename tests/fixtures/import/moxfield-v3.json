@@ -1,5 +1,0 @@
-{"name":"Frodo Test Deck","format":"commander","boards":{
- "mainboard":{"count":3,"cards":{"a1":{"quantity":1,"card":{"name":"Sol Ring","set":"c21","cn":"263"}},"a2":{"quantity":2,"card":{"name":"Island","set":"mh3","cn":"310"}},"a3":{"quantity":1,"card":{"name":"Arcane Signet"}}}},
- "commanders":{"count":1,"cards":{"c1":{"quantity":1,"card":{"name":"Frodo, Adventurous Hobbit","set":"ltc","cn":"1"}}}},
- "sideboard":{"count":1,"cards":{"s1":{"quantity":1,"card":{"name":"Rhystic Study","set":"c21","cn":"1"}}}},
- "maybeboard":{"count":0,"cards":{}}}}

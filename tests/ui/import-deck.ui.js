@@ -1,8 +1,9 @@
-// Import deck: the Import button next to the deck box takes a link from Moxfield, Archidekt or Mana Pool (and TappedOut, MTGGoldfish,
-// Deckstats through the local server), and fills the box with the decklist: commander marked, quantities, set and collector number kept,
-// sideboard left out, named from the deck's title for Save. The network is stubbed with saved fixtures in tests/fixtures/import (no live
-// requests). The sites' Export files (Moxfield text/MTGO/Arena/CSV, Archidekt text/CSV, Mana Pool, MTGO .dek) are fixtures shaped after the documented exports (none is a captured real export). A site that blocks browsers gets the fallback (open the deck, copy its text); a bad link gets a clear error.
-// Needs playwright and a static server on :8800 (node tests/run.js --ui import-deck starts it). Card data (Scryfall) is stubbed empty.
+// Import deck: the Import button next to the deck box takes a Mana Pool deck link (the only link read directly, in the page) or the file or
+// text from any deck site's Export button (Choose file, drop on the box, paste), and fills the box with a clean decklist: commander marked,
+// quantities, set and collector number kept, sideboard left out, named for Save. Other sites' links are never fetched: they point to Export.
+// The Export files (Moxfield text/MTGO/Arena/CSV, Archidekt text/CSV, Mana Pool, MTGO .dek) are fixtures in tests/fixtures/import, shaped after
+// the documented exports (none is a captured real export). The owner's Mana Pool ref is checked on Buy deck and Copy Mana Pool link, with a
+// stubbed ref and with the placeholder. No live requests. Needs playwright and a static server on :8800 (node tests/run.js --ui import-deck).
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 let pass = 0, fail = 0;
@@ -29,68 +30,58 @@ const CORS = { 'access-control-allow-origin': '*' };
   const msgs = p => p.evaluate(() => document.querySelector('#deckMsgs').textContent);
   const toasts = p => p.evaluate(() => document.querySelector('#toast').textContent);
 
-  // ---- the static site: Archidekt allows the browser (stub sends the allow header), Moxfield does not
-  { const { ctx, p } = await fresh(async c => {
-      await c.route('https://archidekt.com/api/decks/27121045/', r => r.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: fx('archidekt-atraxa.json') }));
-      await c.route('https://api2.moxfield.com/**', r => r.abort());
-    });
-    check('the Import button is one word, and the link row starts hidden', (await p.textContent('#importDeck')).trim() === 'Import' && !(await p.isVisible('#importRow')));
+  // ---- links: Mana Pool imports in the page; any other deck site only points to its Export button (and is never fetched)
+  { const hits = [];
+    const { ctx, p } = await fresh(async c => { c.on('request', r => { if (/archidekt|moxfield|tappedout|mtggoldfish|deckstats/.test(r.url())) hits.push(r.url()); }); await c.route(u => /archidekt|moxfield|tappedout|mtggoldfish|deckstats/.test(u.hostname), r => r.abort()); });
+    check('the Import button is one word, and the sheet starts hidden', (await p.textContent('#importDeck')).trim() === 'Import' && !(await p.isVisible('#importRow')));
     await p.click('#importDeck');
-    check('...it opens a link box', await p.isVisible('#importUrl') && await p.isVisible('#importGo'));
-    await p.screenshot({ path: path.join(__dirname, '..', '..', 'docs', 'agents', 'app-import', 'button.png'), clip: { x: 0, y: 60, width: 760, height: 520 } });
-    await p.fill('#importUrl', 'https://archidekt.com/decks/27121045/atraxa_incubate'); await p.click('#importGo'); await p.waitForTimeout(800);
-    const t = await box(p);
-    check('Archidekt link: the commander is in a Commander section', /^Commander\n1 Atraxa, Praetors' Voice \(MUL\) 33\n\nDeck\n/.test(t), t.slice(0, 60));
-    check('...quantities, set codes and collector numbers are kept', /^\d+ [^\n]+ \([A-Z0-9]+\) \S+$/m.test(t.split('Deck\n')[1]));
-    check('...the sideboard is left out', !/Rhystic Study/.test(t));
-    check('...the box holds every card of the deck (103 in the fixture, commander included)', t.split('\n').filter(l => /^\d+ /.test(l)).reduce((s, l) => s + +l.split(' ')[0], 0) === 103);
-    check('...and says what to do next', /Imported "Atraxa Incubate"/.test(await toasts(p)) && /Save/.test(await toasts(p)), await toasts(p));
-    check('...the link row closes', !(await p.isVisible('#importRow')));
-    p.once('dialog', d => { check('Save offers the deck\'s title as the name', d.defaultValue() === 'Atraxa Incubate', d.defaultValue()); d.accept(d.defaultValue()); });
-    await p.click('#saveDeck'); await p.waitForTimeout(300);
-    check('...and saves under it', !!(await p.evaluate(() => JSON.parse(localStorage.getItem('gf_decks') || '{}')))['Atraxa Incubate']);
-    await p.screenshot({ path: path.join(__dirname, '..', '..', 'docs', 'agents', 'app-import', 'imported.png'), clip: { x: 0, y: 60, width: 760, height: 620 } });
-
-    await p.fill('#deckText', ''); await doImport(p, 'https://www.moxfield.com/decks/oEWXWHM5eEGMmopExLWRCA');
-    check('Moxfield blocked: the box stays empty', (await box(p)) === '');
-    const mm = await msgs(p);
-    check('...and the fallback says where to find the text', /Moxfield does not let other web pages read its decks/.test(mm) && /Export/.test(mm) && /paste the list here/.test(mm) && /Choose file/.test(mm), mm);
-    check('...with a link to open the deck', (await p.getAttribute('#deckMsgs a', 'href')) === 'https://www.moxfield.com/decks/oEWXWHM5eEGMmopExLWRCA');
-    await p.screenshot({ path: path.join(__dirname, '..', '..', 'docs', 'agents', 'app-import', 'blocked.png'), clip: { x: 0, y: 60, width: 760, height: 620 } });
-
+    check('...it opens a box that names Mana Pool links', await p.isVisible('#importUrl') && /Mana Pool deck link/.test(await p.getAttribute('#importUrl', 'placeholder')) && await p.isVisible('#importGo'));
     await doImport(p, MP);
-    const m = await box(p);
-    check('Mana Pool add-deck link: read in the page, no request; printings keep their form', m === "1 Atraxa, Praetors' Voice\n1 Sol Ring (C21) 263\n3 Island", JSON.stringify(m));
-    await p.fill('#deckText', 'https://archidekt.com/decks/27121045/atraxa_incubate'); await p.click('#loadDeck'); await p.waitForTimeout(800);
-    check('a deck link pasted in the deck box and Load deck imports it too', /^Commander\n1 Atraxa/.test(await box(p)));
+    check('Mana Pool add-deck link: read in the page, printings keep their form, no commander marker', (await box(p)) === "Deck\n1 Atraxa, Praetors' Voice\n1 Sol Ring (C21) 263\n3 Island", JSON.stringify(await box(p)));
+    await p.fill('#deckText', ''); await doImport(p, 'https://www.moxfield.com/decks/oEWXWHM5eEGMmopExLWRCA');
+    const mm = await msgs(p);
+    check('a Moxfield link is not fetched: the box stays empty and the message points to Export and Choose file', (await box(p)) === '' && /Moxfield does not let other web pages read its decks/.test(mm) && /Export/.test(mm) && /Choose file/.test(mm), mm);
+    check('...with a link to open the deck', (await p.getAttribute('#deckMsgs a', 'href')) === 'https://www.moxfield.com/decks/oEWXWHM5eEGMmopExLWRCA');
+    await p.screenshot({ path: path.join(__dirname, '..', '..', 'docs', 'agents', 'app-import', 'blocked.png'), clip: { x: 0, y: 60, width: 760, height: 700 } });
+    await doImport(p, 'https://archidekt.com/decks/27121045/atraxa_incubate');
+    check('an Archidekt link: the same message, nothing imported', /Archidekt does not let other web pages/.test(await msgs(p)) && (await box(p)) === '');
+    await p.fill('#deckText', 'https://tappedout.net/mtg-decks/some-deck/'); await p.click('#loadDeck'); await p.waitForTimeout(400);
+    check('a deck-site link pasted in the deck box and Load deck gets the message too', /TappedOut does not let other web pages/.test(await msgs(p)));
+    await p.fill('#deckText', MP); await p.click('#loadDeck'); await p.waitForTimeout(600);
+    check('a Mana Pool link pasted in the deck box and Load deck imports it', /^Deck\n1 Atraxa/.test(await box(p)));
     await doImport(p, 'https://example.com/decks/12');
-    check('a link from another site: a clear error', /not a deck link I can import/.test(await msgs(p)) && (await box(p)).startsWith('Commander'));
+    check('a link from another site: a clear error', /not a deck link I can read/.test(await msgs(p)));
     await doImport(p, 'banana');
     check('text that is not a link or an export: says no cards were found', /No cards found/.test(await msgs(p)));
     await doImport(p, 'https://manapool.com/decks/build');
-    check('a Mana Pool page without a list: says to copy the list as text', /does not carry a deck list/.test(await msgs(p)), await msgs(p));
+    check('a Mana Pool page without a list: points to Export', /Mana Pool does not let other web pages/.test(await msgs(p)), await msgs(p));
+    check('no request ever went to a deck site', hits.length === 0, hits.join(','));
     await ctx.close(); }
 
-  // ---- the local server fetches for the page (stub of /api/import with fixtures)
-  { const { ctx, p } = await fresh(async c => {
-      await c.route('**/api/status', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, root: 'x', names: 1, images: false, table: 't' }) }));
-      await c.route('**/api/import?*', r => {
-        const u = new URL(r.request().url()).searchParams.get('url');
-        if (/moxfield/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ site: 'moxfield', json: JSON.parse(fx('moxfield-v3.json')) }) });
-        if (/tappedout/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ site: 'tappedout', text: '1 Sol Ring\n1 Island' }) });
-        return r.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ error: 'archidekt answered 404 (a private deck, a wrong link, or the site is blocking this computer).' }) });
-      });
-      await c.route('**/api/search*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
-    });
-    await doImport(p, 'https://moxfield.com/decks/abcDEF_123');
-    const t = await box(p);
-    check('local server, Moxfield: commander, mainboard with printings, no sideboard', t === 'Commander\n1 Frodo, Adventurous Hobbit (LTC) 1\n\nDeck\n1 Sol Ring (C21) 263\n2 Island (MH3) 310\n1 Arcane Signet', JSON.stringify(t));
-    check('...named from the deck\'s title', /Imported "Frodo Test Deck"/.test(await toasts(p)), await toasts(p));
-    await doImport(p, 'https://tappedout.net/mtg-decks/some-deck-name/');
-    check('local server, a text export (TappedOut): the list goes in the box', (await box(p)) === '1 Sol Ring\n1 Island');
-    await doImport(p, 'https://archidekt.com/decks/5/x');
-    check('local server, the site refuses (private deck): the reason is shown, the box is kept', /Could not get that deck: archidekt answered 404/.test(await msgs(p)) && (await box(p)) === '1 Sol Ring\n1 Island', await msgs(p));
+  // ---- an export pasted straight into the deck box and Load deck is cleaned the same way
+  { const { ctx, p } = await fresh();
+    await p.fill('#deckText', fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'import', 'archidekt.txt'), 'utf8')); await p.click('#loadDeck'); await p.waitForTimeout(600);
+    check('Archidekt text pasted in the box + Load: tags and maybeboard gone, commander marked', (await box(p)) === 'Commander\n1 Frodo, Adventurous Hobbit (LTC) 1\n\nDeck\n1 Sol Ring (C21) 263\n2 Island (MH3) 310', JSON.stringify(await box(p)));
+    await p.fill('#deckText', 'Commander\n1 Frodo, Adventurous Hobbit\n\nDeck\n1 Sol Ring\n// Specialty\n'); await p.click('#loadDeck'); await p.waitForTimeout(500);
+    check('a plain list (with a Specialty line) is left exactly as typed', (await box(p)) === 'Commander\n1 Frodo, Adventurous Hobbit\n\nDeck\n1 Sol Ring\n// Specialty\n');
     await ctx.close(); }
+
+  // ---- the owner's Mana Pool ref: on every outgoing Mana Pool link, never a ref that came in with a pasted link
+  { const mpRef = async ref => {
+      const { ctx, p } = await fresh(async c => { if (ref) await c.route(u => u.pathname === '/ICEYfish/app.js' || /\/app\.js$/.test(u.pathname), async r => { const resp = await r.fetch(); r.fulfill({ response: resp, body: (await resp.text()).replace('__MANAPOOL_REF__', ref) }); }); });
+      await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      const opened = []; await p.exposeFunction('__opened', u => opened.push(u)); await p.evaluate(() => { window.open = u => { window.__opened(u); }; });
+      await doImport(p, MP + '&ref=someoneelse');
+      await p.click('#buyDeckMP'); await p.waitForTimeout(200);
+      await p.click('#copyMP'); await p.waitForTimeout(300);
+      const copied = await p.evaluate(() => navigator.clipboard.readText());
+      await ctx.close(); return { opened: opened[0] || '', copied };
+    };
+    const withRef = await mpRef('testref'), without = await mpRef('');
+    check('Buy deck after an import carries the owner\'s ref once, never the pasted link\'s', /add-deck\?deck=[A-Za-z0-9_-]+&ref=testref$/.test(withRef.opened) && !/someoneelse/.test(withRef.opened), withRef.opened);
+    check('Copy Mana Pool link copies a link with the owner\'s ref', /^https:\/\/manapool\.com\/add-deck\?deck=[A-Za-z0-9_-]+&ref=testref$/.test(withRef.copied), withRef.copied);
+    check('with the placeholder (no ref filled in by the deploy) no ref goes out, and still not the pasted one', /add-deck\?deck=[A-Za-z0-9_-]+$/.test(without.opened) && /add-deck\?deck=[A-Za-z0-9_-]+$/.test(without.copied) && !/ref=/.test(without.opened + without.copied), without.opened);
+  }
 
   // ---- the Export files: Choose file, paste, and drop on the box
   { const { ctx, p } = await fresh();

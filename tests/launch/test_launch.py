@@ -16,8 +16,6 @@ import tempfile
 import threading
 import time
 import unittest
-import urllib.error
-import urllib.parse
 import urllib.request
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -287,74 +285,6 @@ class RealAppTests(unittest.TestCase):
             self.assertLess(line[0].index("update.py %*"), line[0].index("server.py"), bat)
             self.assertIn("exit /b", line[0], bat + ": update, start and exit must be one line (the update can replace the file)")
         self.assertIn('goldfish\\start.bat" %* & exit /b', (REPO_ROOT / "start.bat").read_text())
-
-
-class ImportEndpointTests(unittest.TestCase):
-    """/api/import?url= (deck import): exact deck-site hosts only, never an open proxy. No internet: the upstream fetch is replaced."""
-
-    @classmethod
-    def setUpClass(cls):
-        spec = importlib.util.spec_from_file_location("gfserver_import", REPO_ROOT / "goldfish" / "server.py")
-        cls.server = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(cls.server)
-
-    def test_allow_list_is_exact_hosts(self):
-        t = self.server.import_target
-        self.assertEqual(t("https://archidekt.com/decks/27121045/atraxa"), ("archidekt", "json", "https://archidekt.com/api/decks/27121045/"))
-        self.assertEqual(t("https://www.moxfield.com/decks/abc_D-1")[2], "https://api2.moxfield.com/v3/decks/all/abc_D-1")
-        self.assertEqual(t("https://tappedout.net/mtg-decks/my-deck/")[2], "https://tappedout.net/mtg-decks/my-deck/?fmt=txt")
-        self.assertEqual(t("https://www.mtggoldfish.com/deck/123456")[2], "https://www.mtggoldfish.com/deck/download/123456")
-        self.assertEqual(t("https://deckstats.net/decks/12/34-x")[2], "https://deckstats.net/decks/12/34-x/en?export_dec=1")
-        for bad in ("https://archidekt.com.evil.com/decks/1", "https://evil.com/https://archidekt.com/decks/1", "https://evil.com/decks/1",
-                    "http://127.0.0.1:8765/api/status", "file:///etc/passwd", "https://archidekt.com/api/decks/1/", "https://moxfield.com/u/x", "", "x"):
-            self.assertIsNone(t(bad), bad)
-
-    def test_the_address_fetched_is_built_from_the_deck_id(self):
-        seen = []
-        self.server.fetch_upstream, orig = (lambda url: seen.append(url) or b'{"name": "N", "cards": []}'), self.server.fetch_upstream
-        try:
-            code, body = self.server.import_deck("https://archidekt.com/decks/77/x?next=https://evil.com/")
-        finally:
-            self.server.fetch_upstream = orig
-        self.assertEqual((code, body["site"], body["json"]["name"]), (200, "archidekt", "N"))
-        self.assertEqual(seen, ["https://archidekt.com/api/decks/77/"])
-
-    def test_text_sites_and_failures(self):
-        orig = self.server.fetch_upstream
-        try:
-            self.server.fetch_upstream = lambda url: b"1 Sol Ring\n1 Island\n"
-            self.assertEqual(self.server.import_deck("https://tappedout.net/mtg-decks/x/"), (200, {"site": "tappedout", "text": "1 Sol Ring\n1 Island\n"}))
-            def refuse(url):
-                raise urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
-            self.server.fetch_upstream = refuse
-            code, body = self.server.import_deck("https://moxfield.com/decks/abc")
-            self.assertEqual(code, 502)
-            self.assertIn("403", body["error"])
-            self.server.fetch_upstream = lambda url: b"<html>not json</html>"
-            self.assertEqual(self.server.import_deck("https://archidekt.com/decks/5")[0], 502)
-        finally:
-            self.server.fetch_upstream = orig
-
-    def test_running_server_refuses_other_hosts_without_fetching(self):
-        port = 8793
-        srv = subprocess.Popen([sys.executable, "server.py", "--no-browser", "--no-update", "--port", str(port), "--data-dir", str(REPO_ROOT / "no-such-folder")],
-                               cwd=REPO_ROOT / "goldfish", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        try:
-            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-            for _ in range(50):
-                try:
-                    opener.open("http://127.0.0.1:%d/api/status" % port, timeout=2).read()
-                    break
-                except Exception:
-                    time.sleep(0.2)
-            for bad in ("https://evil.example/decks/1", "http://127.0.0.1:%d/api/status" % port, ""):
-                with self.assertRaises(urllib.error.HTTPError) as cm:
-                    opener.open("http://127.0.0.1:%d/api/import?url=%s" % (port, urllib.parse.quote(bad, safe="")), timeout=5)
-                self.assertEqual(cm.exception.code, 400, bad)
-                self.assertIn("error", json.loads(cm.exception.read()))
-        finally:
-            srv.terminate()
-            srv.wait(timeout=10)
 
 
 if __name__ == "__main__":

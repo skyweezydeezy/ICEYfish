@@ -453,8 +453,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   const lf = t => String(t || '').replace(/\r\n?/g, '\n');          // a saved deck with Windows line ends is the same deck
   let builtinLoaded = '';          // the text of the built-in deck that is loaded: Load deck on it again keeps the menu on it
   async function loadDeck(o) {
-    const quiet = !!(o && o.quiet), text = quiet ? o.text : $('#deckText').value;
+    const quiet = !!(o && o.quiet); let text = quiet ? o.text : $('#deckText').value;
     if (!text.trim()) return toast('Paste a decklist first');
+    if (!quiet && looksLikeExport(text)) { const n = normalizeExport(text, ''); if (n.count) { text = n.text + (SPECIALTY_RE.test(text) ? '\n\n// Specialty' : ''); $('#deckText').value = text; imported = { name: n.name, text }; } }          // an export pasted straight into the box gets the same cleaning as Import
     { const link = readLink(text); if (link && text.trim().split(/\s+/).length === 1) return addFromLink(link, 'from the link'); }          // an ICEYfish deck link pasted in the box
     { const site = deckSite(text); if (site && text.trim().split(/\s+/).length === 1) return importDeck(text); }          // a deck-site link pasted in the box: import it
     const btn = $('#loadDeck');
@@ -1045,40 +1046,23 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     await addFromLink(link, 'from the link');
   }
   window.addEventListener('hashchange', openLinkInAddress);
-  // ---- Import: a deck link from Moxfield, Archidekt, Mana Pool (and TappedOut, MTGGoldfish, Deckstats from the local server) becomes a decklist in the box
-  // What each site allows is in docs/agents/APP-IMPORT.md. From the live web page no deck site lets a browser read its decks (CORS), so there it
-  // is one direct try, then a clear fallback (open the deck, copy its text). The local server (start.bat) fetches those sites for the page.
-  const DECK_SITES = {
-    moxfield:    { label: 'Moxfield',   re: /^https?:\/\/(?:www\.)?moxfield\.com\/decks\/([A-Za-z0-9_-]+)/i,                    api: id => 'https://api2.moxfield.com/v3/decks/all/' + id, how: 'the deck page\'s Export button, then Copy as text' },
-    archidekt:   { label: 'Archidekt',  re: /^https?:\/\/(?:www\.)?archidekt\.com\/decks\/(\d+)/i,                              api: id => 'https://archidekt.com/api/decks/' + id + '/', how: 'the Export button in the deck\'s menu, then copy the text' },
-    manapool:    { label: 'Mana Pool',  re: /^https?:\/\/(?:www\.)?manapool\.com\/add-deck\?(?:[^#]*&)?deck=([A-Za-z0-9_-]+)/i },
-    tappedout:   { label: 'TappedOut',  re: /^https?:\/\/(?:www\.)?tappedout\.net\/mtg-decks\/([A-Za-z0-9_-]+)/i,                how: 'Export on the deck page, then Text' },
-    mtggoldfish: { label: 'MTGGoldfish', re: /^https?:\/\/(?:www\.)?mtggoldfish\.com\/deck\/(\d+)/i,                             how: 'the Download or Copy button on the deck page, as text' },
-    deckstats:   { label: 'Deckstats',  re: /^https?:\/\/(?:www\.)?deckstats\.net\/decks\/(\d+\/\d+(?:-[A-Za-z0-9_-]*)?)/i,                          how: 'Export on the deck page, as plain text' },
+  // ---- Import: a Mana Pool deck link (the only link that imports directly), or the file / text from any site's Export button.
+  // Mana Pool's add-deck link carries the list itself, so it is read in the page: no request to anyone. Other deck sites do not let a web page
+  // read their decks (docs/agents/APP-IMPORT.md), so their links point to the site's Export button and Import > Choose file.
+  const IMPORT_HOW = {
+    moxfield: ['Moxfield', 'the deck page\'s Export button, then text, MTGO, Arena or CSV'], archidekt: ['Archidekt', 'Export in the deck\'s menu, as text or CSV'],
+    tappedout: ['TappedOut', 'Export on the deck page, as text'], mtggoldfish: ['MTGGoldfish', 'Download or Copy on the deck page, as text'],
+    deckstats: ['Deckstats', 'Export on the deck page, as plain text'], scryfall: ['Scryfall', 'the deck\'s Export, as text'], manapool: ['Mana Pool', 'the deck\'s export'],
   };
-  function deckSite(s) {          // { site, id, url } for a deck link this app can import (id null: a site it knows by name only), else undefined
-    const url = String(s).trim().split(/\s+/)[0];
-    for (const [site, d] of Object.entries(DECK_SITES)) { const m = url.match(d.re); if (m) return { site, id: m[1], url }; }
+  const MP_LINK_RE = /^https?:\/\/(?:www\.)?manapool\.com\/add-deck\?(?:[^#]*&)?deck=([A-Za-z0-9_-]+)/i;
+  function deckSite(s) {          // { site, id, url } for a deck-site link: id is set only for a Mana Pool add-deck link, which imports
+    const url = String(s).trim().split(/\s+/)[0], m = url.match(MP_LINK_RE);
+    if (m) return { site: 'manapool', id: m[1], url };
     const named = (url.match(/^https?:\/\/(?:www\.)?(moxfield|archidekt|tappedout|mtggoldfish|deckstats|manapool|scryfall)\.(?:com|net)\//i) || [])[1];
     if (named) return { site: named.toLowerCase(), id: null, url };
   }
   const cardLine = (q, name, set, cn) => `${q || 1} ${name}` + (set && cn ? ` (${String(set).toUpperCase()}) ${cn}` : '');
   const deckSections = (cmd, main) => (cmd.length ? 'Commander\n' + cmd.join('\n') + '\n\n' : '') + 'Deck\n' + main.join('\n');
-  function archidektToText(d) {
-    const out = new Set((d.categories || []).filter(c => c.includedInDeck === false || /^(sideboard|maybeboard)$/i.test(c.name)).map(c => c.name));
-    const cmd = [], main = [];
-    for (const e of d.cards || []) {
-      const cats = e.categories || [];
-      if (cats.length && cats.every(c => out.has(c))) continue;          // Sideboard, Maybeboard
-      const o = e.card && e.card.oracleCard || {}, line = cardLine(e.quantity, o.name || (e.card && e.card.displayName), e.card && e.card.edition && e.card.edition.editioncode, e.card && e.card.collectorNumber);
-      (cats.includes('Commander') ? cmd : main).push(line);
-    }
-    return { name: d.name, text: deckSections(cmd, main) };
-  }
-  function moxfieldToText(d) {          // the v3 shape (boards.commanders.cards) and the older v2 one (commanders)
-    const board = k => { const b = (d.boards && d.boards[k]) || d[k]; return Object.values((b && b.cards) || b || {}).filter(e => e && e.card).map(e => cardLine(e.quantity, e.card.name, e.card.set, e.card.cn)); };
-    return { name: d.name, text: deckSections(board('commanders'), board('mainboard')) };
-  }
   // Mana Pool's add-deck link carries the list itself (base64url, "[SET] 123" for a printing): read here, no request
   function manaPoolToText(id) {
     const b = atob(id.replace(/-/g, '+').replace(/_/g, '/')), text = new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)));
@@ -1139,6 +1123,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     }
     return res;
   }
+  const looksLikeExport = t => /<Cards\b|^\s*<\?xml|\*[FE]\*|\^[^^\n]*\^|\[(?![A-Za-z0-9]{2,6}\]\s+\S*\d)[^\]\n]*\]|^\s*SB:|^\s*SIDEBOARD:|^\s*"?(count|quantity|qty)"?\s*,/mi.test(t) && !/^\s*https?:\/\/\S+\s*$/.test(t);
   function normalizeExport(text, fileName) {          // { name, text, count } (text '' when no card was found)
     const { entries, title } = exportEntries(text);
     const sum = b => entries.filter(e => e.board === b).reduce((n, e) => n + e.q, 0);
@@ -1148,37 +1133,16 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const name = title || String(fileName || '').replace(/^.*[\\/]/, '').replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[_]+/g, ' ').trim();
     return { name, text: cmd.length + main.length ? deckSections(cmd, main) : '', count: cmd.length + main.length };
   }
-  async function fetchDeckData(link) {          // { json } | { text } | { error } | null (not allowed: use the fallback)
-    if (Source.state.mode === 'local') {
-      try {
-        const r = await fetch('api/import?url=' + encodeURIComponent(link.url)), j = await r.json().catch(() => null);
-        if (j && j.error) return { error: j.error };
-        if (r.ok && j) return j;
-      } catch (e) { /* an older server: fall through */ }
-    }
-    const api = DECK_SITES[link.site].api;
-    if (api) { try { const r = await fetch(api(link.id)); if (r.ok) return { json: await r.json() }; } catch (e) { /* blocked by the site (CORS) */ } }
-    return null;
-  }
   let imported = { name: '', text: '' };          // the title of the deck just imported: Save offers it as the name
-  async function importDeck(raw) {
+  function importDeck(raw) {
     const msgs = $('#deckMsgs'), link = deckSite(raw), say = (cls, html) => { msgs.innerHTML = `<div class="msg ${cls}">${html}</div>`; };
-    if (!link) return say('err', 'That is not a deck link I can import. Paste a link from Moxfield, Archidekt, Mana Pool, TappedOut, MTGGoldfish or Deckstats.');
-    const d = DECK_SITES[link.site] || { label: link.site[0].toUpperCase() + link.site.slice(1) };
-    if (!link.id) return say('err', `That ${esc(d.label)} link does not carry a deck list. Open the deck's own page, copy its list as text, and paste it here.`);
-    const btn = $('#importGo'); btn.disabled = true; say('', `Getting the deck from ${esc(d.label)}…`);
-    let res, got;
-    try {
-      if (link.site === 'manapool') res = manaPoolToText(link.id);
-      else {
-        got = await fetchDeckData(link);
-        if (!got) { say('warn', `${esc(d.label)} does not let other web pages read its decks. <a href="${esc(link.url)}" target="_blank" rel="noopener">Open the deck</a>, use ${d.how || 'its Export button, as text'}, then paste the list here, or save the export and use Import ▸ Choose file.`); return false; }
-        if (got.error) { say('err', `Could not get that deck: ${esc(got.error)}`); return false; }
-        res = got.text != null ? { name: '', text: got.text } : link.site === 'archidekt' ? archidektToText(got.json) : moxfieldToText(got.json);
-      }
-    } catch (e) { say('err', `Could not read that ${esc(d.label)} deck (${esc(e.message || e)}). Is it private?`); return false; }
-    finally { btn.disabled = false; }
-    return finishImport(res, d.label);
+    if (!link) return say('err', 'That is not a deck link I can read. Paste a Mana Pool deck link, or use a deck site\'s Export button and Import, then Choose file or paste the text.');
+    if (link.site !== 'manapool' || !link.id) {
+      const [label, how] = IMPORT_HOW[link.site];
+      return say('warn', `${esc(label)} does not let other web pages read its decks. <a href="${esc(link.url)}" target="_blank" rel="noopener">Open the deck</a>, use ${how}, then Import, then Choose file, or paste the text here.`);
+    }
+    let res; try { const r = manaPoolToText(link.id); res = { name: r.name, text: normalizeExport(r.text, '').text }; } catch (e) { return say('err', 'Could not read that Mana Pool link (' + esc(e.message || e) + ').'); }          // only the list is taken from the link: a ref in it is never passed on
+    return finishImport(res, 'Mana Pool');
   }
   function finishImport(res, label) {
     if (!/\d/.test(res.text)) { $('#deckMsgs').innerHTML = '<div class="msg err">No cards found in that. Use the site\'s Export (text, Arena, MTGO or CSV) and choose that file or paste its text.</div>'; return false; }
@@ -1295,6 +1259,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // Buy the deck in the box (or the one loaded) on Mana Pool, with the affiliate ref
   $('#deckText').addEventListener('input', () => { clearTimeout(paintBuyDeckPrice.t); paintBuyDeckPrice.t = setTimeout(paintBuyDeckPrice, 700); });
   setTimeout(paintBuyDeckPrice, 1500);          // after the page has settled: the price list is fetched once
+  $('#copyMP').addEventListener('click', async () => { const text = $('#deckText').value.trim() || S.deckText || ''; if (!text.trim()) return toast('Paste or load a decklist first'); const url = manaPoolBuyUrl(text); try { await navigator.clipboard.writeText(url); toast('Mana Pool link copied. Anyone who opens it can add this deck to their cart.'); } catch (e) { prompt('Copy this Mana Pool link:', url); } });
   $('#buyDeckMP').addEventListener('click', () => { const text = $('#deckText').value.trim() || S.deckText || ''; if (!text.trim()) return toast('Paste or load a decklist first'); window.open(manaPoolBuyUrl(text), '_blank', 'noopener'); });
   $('#dmClose').addEventListener('click', closeManager);
   dm.addEventListener('click', e => { if (e.target === dm) closeManager(); });

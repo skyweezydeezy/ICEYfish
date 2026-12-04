@@ -19,9 +19,7 @@ import sqlite3
 import sys
 import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -289,61 +287,6 @@ def glob_escape(s):
     return re.sub(r"([*?\[])", r"[\1]", s)
 
 
-# ---- /api/import?url=: fetch a deck from a deck site, for the page (browsers cannot: those sites do not allow it).
-# Not an open proxy: only these exact hosts, and the address fetched is built here from the site and deck id, never taken from the caller.
-IMPORT_SITES = {
-    "archidekt": (re.compile(r"^https?://(?:www\.)?archidekt\.com/decks/(\d+)", re.I), "json", lambda i: "https://archidekt.com/api/decks/%s/" % i),
-    "moxfield": (re.compile(r"^https?://(?:www\.)?moxfield\.com/decks/([A-Za-z0-9_-]+)", re.I), "json", lambda i: "https://api2.moxfield.com/v3/decks/all/%s" % i),
-    "tappedout": (re.compile(r"^https?://(?:www\.)?tappedout\.net/mtg-decks/([A-Za-z0-9_-]+)", re.I), "text", lambda i: "https://tappedout.net/mtg-decks/%s/?fmt=txt" % i),
-    "mtggoldfish": (re.compile(r"^https?://(?:www\.)?mtggoldfish\.com/deck/(\d+)", re.I), "text", lambda i: "https://www.mtggoldfish.com/deck/download/%s" % i),
-    "deckstats": (re.compile(r"^https?://(?:www\.)?deckstats\.net/decks/(\d+/\d+(?:-[A-Za-z0-9_-]*)?)", re.I), "text", lambda i: "https://deckstats.net/decks/%s/en?export_dec=1" % i),
-}
-IMPORT_MAX = 3_000_000
-
-
-def import_target(url):
-    """(site, kind, upstream_url) for a link to an allow-listed deck site, else None."""
-    for site, (rx, kind, api) in IMPORT_SITES.items():
-        m = rx.match((url or "").strip())
-        if m:
-            return site, kind, api(m.group(1))
-    return None
-
-
-class _SameHost(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if urllib.parse.urlparse(newurl).hostname != urllib.parse.urlparse(req.full_url).hostname:
-            raise urllib.error.HTTPError(newurl, code, "redirect to another host refused", headers, fp)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
-def fetch_upstream(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ICEYfish deck import)", "Accept": "application/json, text/plain, */*"})
-    with urllib.request.build_opener(_SameHost).open(req, timeout=15) as r:
-        return r.read(IMPORT_MAX + 1)
-
-
-def import_deck(url):
-    """(status, body dict) for /api/import. fetch_upstream is looked up at call time so tests can replace it."""
-    t = import_target(url)
-    if not t:
-        return 400, {"error": "That is not a link to a deck site this app can import."}
-    site, kind, upstream = t
-    try:
-        raw = fetch_upstream(upstream)
-    except urllib.error.HTTPError as e:
-        return 502, {"error": "%s answered %s (a private deck, a wrong link, or the site is blocking this computer)." % (site, e.code)}
-    except Exception as e:
-        return 502, {"error": "Could not reach %s (%s)." % (site, e)}
-    if len(raw) > IMPORT_MAX:
-        return 502, {"error": "That deck is too large."}
-    try:
-        text = raw.decode("utf-8")
-        return 200, ({"site": site, "json": json.loads(text)} if kind == "json" else {"site": site, "text": text})
-    except Exception:
-        return 502, {"error": "%s did not send a deck list." % site}
-
-
 class Handler(BaseHTTPRequestHandler):
     mirror: Mirror = None
 
@@ -380,9 +323,6 @@ class Handler(BaseHTTPRequestHandler):
                                "names": len(m.index), "images": bool(m.img_root), "table": m.table})
         if p == "/api/diagnose":
             return self._json(m.diagnose())
-        if p == "/api/import":
-            code, body = import_deck(urllib.parse.parse_qs(u.query).get("url", [""])[0])
-            return self._json(body, code)
         if p == "/api/search":
             q = urllib.parse.parse_qs(u.query).get("q", [""])[0]
             return self._json(m.search(q))
