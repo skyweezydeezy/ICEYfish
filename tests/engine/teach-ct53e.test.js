@@ -40,8 +40,8 @@ T('Spatial Contortion: target creature gets +3/-3 until end of turn (a 3-toughne
   check('Serra Angel became 7/1 until end of turn, alive', s.b.battlefield.includes(an) && G.powerOf(s.b, an) === 7 && G.toughnessOf(s.b, an) === 1, G.powerOf(s.b, an) + '/' + G.toughnessOf(s.b, an));
   const s2 = duel(); const e2 = putOn(s2.b, 'Llanowar Elves'); cast(s2.a, 'Spatial Contortion', true); check('autopilot kills a creature with toughness 3 or less (Llanowar Elves)', !s2.b.battlefield.includes(e2), names(s2.b));
 });
-T('Terror of the Peaks: the "additional 3 life to cast" line reads partial (a ward-like approximation, not a casting cost) — pinned', () => {
-  const v = X.by('Terror of the Peaks').a.coverage.find(c => /additional 3 life/.test(c.text)); check('the line is partial', v && v.status === 'partial', v && v.status);
+T('Terror of the Peaks: the "additional 3 life to cast" line is now a built cost (Teach #388: neutral, Mirror matches only; see teach-388.test.js)', () => {
+  const v = X.by('Terror of the Peaks').a.coverage.find(c => /additional 3 life/.test(c.text)); check('the line is neutral (not partial)', v && v.status === 'neutral', v && v.status);
 });
 T('Stranglehold: opponents cannot search libraries (a tutor does nothing, no card found); my own search works; an extra turn they would take is skipped', () => {
   const s = duel(); putOn(s.a, 'Stranglehold'); lands(s.b, 2, 'Swamp'); const h = s.b.hand.length; s.b.library.unshift(inst(s.b, 'Wurmcoil Engine')); cast(s.b, 'Demonic Tutor', true);
