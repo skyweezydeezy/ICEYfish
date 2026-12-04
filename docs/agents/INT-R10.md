@@ -18,12 +18,12 @@ At the end: `node tools/engine/probe-slices.js` on the final branch for round 11
 All six started by MAIN 8 from v337. No wave B. Hot spots: tryCounter0/copyRespond = R10-01; copySpell/copyToken = R10-03; fxValue fight line, fightPair/fightSeats = R10-02; castCard0 wrapper = R10-04; sagaChapter1 named.
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R10-01 | | claude/r10-01-stack7 | stack part 7; merge before R10-03 | started |
-| R10-02 | | claude/r10-02-podreach4 | Pod reach part 4 | started |
-| R10-03 | | claude/r10-03-copy3 | copy part 3 | started |
-| R10-04 | | claude/r10-04-costs3 | costs part 3 | started |
-| R10-05 | | claude/r10-05-damage5 | damage part 5 | started |
-| R10-06 | | claude/r10-06-probe | probe part 5 + tools/matrix-check.js (Sonnet low) | started |
+| R10-01 | session_01K5kL4Xd7UANgm5uKCjq83W | claude/r10-01-stack7 | stack part 7; merge before R10-03 | started |
+| R10-02 | session_01K5kL4ZWNU67vfHXp7rc8kZ | claude/r10-02-podreach4 | Pod reach part 4 | started |
+| R10-03 | session_01K5kL4VdUywmHpdHX93co1z | claude/r10-03-copy3 | copy part 3 | started |
+| R10-04 | session_01K5kL4WR87jp8SjFJssDUkZ | claude/r10-04-costs3 | costs part 3 | started |
+| R10-05 | session_01K5kL4W7YwLoWQGKDvdmCMt | claude/r10-05-damage5 | damage part 5 | started |
+| R10-06 | session_01K5kL4WXb3vhLuxHtoiZZPQ | claude/r10-06-probe | probe part 5 + tools/matrix-check.js (Sonnet low) | started |
 
 ## Merged
 | Branch | Commit | Own tests | Notes |
@@ -32,3 +32,4 @@ All six started by MAIN 8 from v337. No wave B. Hot spots: tryCounter0/copyRespo
 ## Test status
 Log:
 - 02:34Z started. Base v337 (69aa1911); baseline sweep and fingerprint running in a worktree.
+- 02:35Z roster from MAIN 8 (six sessions, all from v337, briefed with their PROBE-R9-SLICES slice and hot-spot owners).
