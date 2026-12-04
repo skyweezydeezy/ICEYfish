@@ -42,12 +42,20 @@ const arr = x => (Array.isArray(x) ? x : []);
 function modeMatch(m, raw, name) { const t = norm(raw, name), b = norm(String(raw).replace(/^(when|whenever|at)\b[^,]*,\s*/i, ''), name), k = b.slice(0, 40); return same(m, t) || (b !== t && k.length > 8 && (m.startsWith(k) || k.startsWith(m.slice(0, 40)))); }
 
 // cards that give a spell something to target (an artifact, an enchantment, a big creature on the other side, a creature of ours, a creature card in each graveyard)
-const FILL = ['Sol Ring', 'Phyrexian Arena', 'Serra Angel', 'Grizzly Bears', 'Llanowar Elves'];
+const FILL = ['Sol Ring', 'Phyrexian Arena', 'Serra Angel', 'Grizzly Bears', 'Llanowar Elves', 'Shock', 'Command Tower'];          // r12-01: Shock = the instant in a yard and a hand, Command Tower = a nonbasic land
 const fillCards = () => FILL.map(n => L.db().byName.get(n)).filter(Boolean).map(c => Object.assign({}, c, { qty: 1 }));
+// r12-01: an opponent seat holds a hand (a creature, a noncreature nonland spell, a land), a nonbasic land and a tapped creature
+function oppStock(deck, who) {
+  const card = n => deck.unique.find(x => x.name === n);
+  for (const n of ['Llanowar Elves', 'Shock']) { const c = card(n); if (c) who.hand.push({ iid: who.nextIid++, card: c }); }
+  const m = deck.unique.find(x => /Basic Land/.test(x.type_line || '') && /Mountain/.test(x.name)) || deck.unique.find(x => /Land/.test(x.type_line || '')); if (m) who.hand.push({ iid: who.nextIid++, card: m });
+  const ct = card('Command Tower'); if (ct) G.enterWithTriggers(who, { iid: who.nextIid++, card: ct }, {}, []);
+  const el = card('Llanowar Elves'); if (el) { const p = G.enterWithTriggers(who, { iid: who.nextIid++, card: el }, {}, []); if (p) { p.sick = false; p.enteredTurn = 1; p.tapped = true; } }
+}
 function setup(deck, seed) {
   const g = G.newGame(deck, O, seed || 3), b = G.newGame(deck, O, (seed || 3) + 1); G.linkMatch(g, b);
   g.turn = 8; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.floating = [];
-  b.turn = 8; b.hand = b.hand.slice(0, 5); b.library = b.library.slice(0, 40); b.graveyard = []; b.exile = [];
+  b.turn = 8; b.hand = []; b.library = b.library.slice(0, 40); b.graveyard = []; b.exile = [];
   const land = deck.unique.find(x => /Basic Land/.test(x.type_line || '') && /Mountain/.test(x.name)) || deck.unique.find(x => /Land/.test(x.type_line || ''));
   for (let i = 0; i < 14; i++) G.enterWithTriggers(g, { iid: g.nextIid++, card: land }, {}, []);
   const refresh = () => g.battlefield.forEach(p => { p.sick = false; p.tapped = false; p.enteredTurn = 1; });
@@ -55,8 +63,10 @@ function setup(deck, seed) {
   for (const n of ['Sol Ring', 'Phyrexian Arena', 'Serra Angel']) put(b, n);
   put(g, 'Grizzly Bears');
   const gy = (who, name) => { const c = deck.unique.find(x => x.name === name); if (c) who.graveyard.push({ iid: who.nextIid++, card: c }); };
-  gy(g, 'Llanowar Elves'); gy(b, 'Llanowar Elves'); gy(g, 'Serra Angel');          // a second creature card in our graveyard: collect evidence 3 can be paid (Forensic Researcher)
+  gy(g, 'Llanowar Elves'); gy(b, 'Llanowar Elves'); gy(g, 'Serra Angel');
+  oppStock(deck, b); gy(b, 'Shock');          // r12-01: the opponent's yard also holds an instant (discard / steal / land-destruction / tap lines need something to take)          // a second creature card in our graveyard: collect evidence 3 can be paid (Forensic Researcher)
   b.battlefield.forEach(p => { p.sick = false; p.enteredTurn = 1; });
+  b.battlefield.filter(p => p.card.name === 'Llanowar Elves').forEach(p => { p.tapped = true; });          // r12-01: the tapped creature stays tapped
   refresh(); g.library = g.library.slice(0, 40);
   return { g, b, refresh };
 }
@@ -158,7 +168,7 @@ function probe(card) {
 const SCENES = ['attack', 'opp-spell', 'x', 'yard', 'hand', 'stack', 'pod', 'board'];          // r11-06: board = our side holds a creature, a creature token and a noncreature permanent before the cast ("target ... you control" lines)
 const safe = f => { try { return f(); } catch (e) { return []; } };
 function sceneRun(card, scene) {
-  const name = card.name, extra = ['Lightning Bolt', 'Shock', 'Mind Stone', 'Island', 'Plains', 'Swamp', 'Forest'].map(n => L.db().byName.get(n)).filter(Boolean).map(c => Object.assign({}, c, { qty: 1 }));
+  const name = card.name, extra = ['Lightning Bolt', 'Mind Stone', 'Island', 'Plains', 'Swamp', 'Forest'].map(n => L.db().byName.get(n)).filter(Boolean).map(c => Object.assign({}, c, { qty: 1 }));
   const deck = G.buildDeck(base.cards.slice(0, 40).concat(fillCards(), extra, [Object.assign({}, card, { qty: 1 })]), base.tokens);
   const mine = deck.unique.find(c => c.name === name); if (!mine) return null;
   if (scene === 'pod') return podScene(deck, mine);
@@ -205,6 +215,7 @@ function podScene(deck, mine) {
   const g = gs[0], inst = { iid: g.nextIid++, card: mine };
   const bears = deck.unique.find(x => x.name === 'Grizzly Bears'); if (bears) G.enterWithTriggers(g, { iid: g.nextIid++, card: bears }, {}, []);
   const serra = deck.unique.find(x => x.name === 'Serra Angel'); if (serra) for (const o of gs.slice(1)) G.enterWithTriggers(o, { iid: o.nextIid++, card: serra }, {}, []);
+  for (const o of gs.slice(1)) { oppStock(deck, o); const sy = deck.unique.find(x => x.name === 'Shock'); if (sy) o.graveyard.push({ iid: o.nextIid++, card: sy }); }          // r12-01: every opponent seat holds a hand, a nonbasic land, a tapped creature and an instant in its yard
   const ready = () => gs.forEach(x => x.battlefield.forEach(p => { p.sick = false; p.tapped = false; p.enteredTurn = 1; }));
   ready(); g.hand.push(inst);
   ev.push(...arr(safe(() => mine.a.isLand && !mine.a.isCreature ? (G.playLandCard(g, inst) || {}).ev : G.castCard(g, inst, true))));

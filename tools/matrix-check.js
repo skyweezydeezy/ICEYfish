@@ -21,8 +21,23 @@ else {
   console.log(entries.length + ' labels read from the run' + (r.status ? ' (test exit ' + r.status + ')' : ''));
   if (!entries.length) { console.error('no PASS/FAIL/N/A labels printed: the test does not honour VERBOSE=1 (use --static)'); process.exit(2); }
 }
+// r12-01: a label's card is the name BEFORE its mode word, never the text before the first ':' ("r11-03: Flare [Practice]: ..." and "Card Practice/Goldfish (x): ..." both read as the card).
+// Shapes read: 'Card [Mode]: ...' / 'Card Mode: ...' / 'Card Mode ...' / 'Card — Mode' and the bracket form '[Mode:Card:what] ...' / '[Card:Mode:what] ...'. A leading test id ('r11-03: ', 'teach-379: ', 'T-120: ') is not part of the name.
+const MODE_ANY = new RegExp(MODES.map(m => modeRe(m).source).join('|'), 'i');
+const ID = /^(?:r\d+-\d+|teach-\d+|t-?\d+|wk-[a-z]+|[a-z]{1,4}-?\d+)\s*[:\-—]\s*/i;
+function cardOf(label) {
+  let m = label.match(/^\[([^\]]+)\]/);
+  if (m) {          // '[Practice:Fire:half sheet]': the segment next to the mode segment is the card; '[coverage:...]' has no mode word
+    const seg = m[1].split(':').map(x => x.trim()), at = seg.findIndex(x => MODE_ANY.test(x) && x.length < 24);
+    if (at < 0 || seg.length < 2) return null;
+    const c = at === 0 ? seg[1] : seg[at - 1]; return c && !MODE_ANY.test(c) && c.length >= 3 && /^[A-Z0-9"'\u00c0-\u024f]/.test(c) ? c : null;
+  }
+  m = MODE_ANY.exec(label); if (!m || !m.index) return null;
+  let c = label.slice(0, m.index).replace(/[\s\[:—\-(]+$/, '').replace(ID, '').replace(/^matrix:\s*/i, '').replace(/\s+has\b.*$/i, '').replace(/\s*\([^)]*\)\s*$/, '').trim();          // 'matrix: Card has no FAIL and a ...' and 'Card (person casts Dawn)' are the card
+  return c.length >= 3 && c.length <= 70 && !c.includes(':') && /^[A-Z0-9"'\u00c0-\u024f]/.test(c) ? c : null;          // a description ('Mnemonic Deluge: no instant ...') or a lowercase phrase ('no engine error', 'cancel at mode') is not a card
+}
 let cards = rest.slice(1);
-if (!cards.length) { const set = new Set(); for (const e of entries) { const m = e.label.match(/^(.{3,60}?)(?: \[| ?: | — | - )(?:Practice|Goldfish|Duel auto|Duel seated|Pod|Remote|practice|goldfish|auto\d?b?|seat|pod|podseat)\b/i); if (m) set.add(m[1]); } cards = [...set].filter(c => ![...set].some(o => o !== c && c.startsWith(o) && /^[ (]/.test(c.slice(o.length)))); }
+if (!cards.length) { const set = new Set(); for (const e of entries) { const c = cardOf(e.label); if (c) set.add(c); } cards = [...set].filter(c => ![...set].some(o => o !== c && c.startsWith(o) && /^[ (]/.test(c.slice(o.length)))); }
 let gaps = 0, nolog = 0;
 for (const c of cards) {
   const have = new Set(), bad = [];
