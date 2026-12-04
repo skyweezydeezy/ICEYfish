@@ -4867,6 +4867,7 @@
       {
         const bl = line.replace(/^•\s*/, '');
         let bm;
+        if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /create a token that's a copy of target token you control/i.test(text) && /target opponent sacrifices a nontoken artifact/i.test(text)) { a.spellFx.push({ type: 'rootcastConf' }); a.rootConf = true; rec.status = 'ok'; continue; }          // R11-02 Rootcast Apprenticeship: its own four modes (counters, copy a token, Squirrel, artifact edict), not Fiery Confluence's 2 damage
         if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /counter target spell unless its controller pays/i.test(text)) { a.mysticConf = true; a.spellFx.push({ type: 'mysticConf' }); rec.status = 'ok'; continue; }          // Mystic Confluence (NL-IN): was read as Fiery Confluence's 2 damage to each opponent
         if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /target creature gets \+3\/-3 until end of turn/i.test(text)) { a.spellFx.push({ type: 'eldraziConf' }); a.eldConf = true; rec.status = 'ok'; continue; }          // WK-DG Eldrazi Confluence: its own three modes (+3/-3, blink, Eldrazi Scion), not Fiery Confluence's
         if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /target player draws a card and loses 1 life/i.test(text)) { a.spellFx.push({ type: 'wretchedConf' }); a.wretConf = true; rec.status = 'ok'; continue; }          // R8-08 Wretched Confluence: its own three modes (draw and lose 1, -2/-2, return a creature card), not Fiery Confluence's
@@ -4878,6 +4879,7 @@
         if (a.isInstantSorcery && /^choose one\s*—?$/i.test(line)) { a.chooseOne = true; rec.status = 'ok'; continue; }                                                                 // Pyroblast, Red Elemental Blast
         if (a.chooseOne && /^counter target (spell if it's blue|blue spell)/i.test(bl)) { a.counter = { filter: 'blue', unless: 0 }; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }
         if (a.chooseOne && /^destroy target (permanent if it's blue|blue permanent)/i.test(bl)) { a.spellFx.push({ type: 'removal', how: 'destroy', what: 'permanent', color: 'U' }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }
+        { const rcm = a.isInstantSorcery && line.match(/^exile target instant or sorcery card from a graveyard(?: and copy it\.| ?\. copy that card (three) times\.) you may cast the (?:copy|copies) without paying (?:its|their) mana costs?\.?( exile ~\.)?$/i); if (rcm) { a.spellFx.push({ type: 'yardCopy', n: rcm[1] ? 3 : 1 }); if (rcm[2]) a.selfExile = true; rec.status = 'ok'; delete rec.tag; delete rec.mirror; continue; } }          // R11-02: Mnemonic Deluge (three copies) and Psionic Ritual (one): the best instant or sorcery in ANY graveyard is exiled and its copies are cast free
         if (a.isInstantSorcery && /^exile target card that's an instant or sorcery from your graveyard\. for each card exiled this way, copy it/i.test(line)) { a.spellFx.push({ type: 'mastery' }); rec.status = 'ok'; continue; }          // Mizzix's Mastery
         if (/^(~ )?costs \{1\} more to cast for each target beyond the first/i.test(line) || /^~ costs \{1\} more to cast for each target beyond the first/i.test(line)) { rec.status = 'ok'; continue; }           // Fireball (one target is all a goldfish needs)
         if ((bm = line.match(/^~ deals (\d+) damage divided as you choose among any number of target creatures/i))) { a.spellFx.push({ type: 'divideDamage', n: +bm[1] }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Pyrokinesis
@@ -5349,7 +5351,7 @@
       } else if (rec.status === 'partial') rec.tag = 'approx';
       if (rec.status === 'neutral' && rec.tag === 'solo' && OPP_TOO.test(t)) rec.tag = 'opp';
       if (rec.status === 'ok' && rec.tag) rec.tag = null;
-      if (rec.status === 'ok' && !rec.back && !/^whenever you commit a crime/i.test(t) && /\b(destroy|exile) (up to one )?target (?!card)|return target [a-z' ]+ to its owner's hand|deals \d+ damage to target creature|sacrifices (a|one) creature/i.test(t) && !/you control/i.test(t.replace(/you don't control/gi, '')) && !/\breturn (?:it|that card|them|those cards) to the battlefield\b/i.test(t) && !/\bdraw|create [^.]*token|gets? (?:a|an|one|two|\d+) poison counters?/i.test(t.replace(/(?:its|that [a-z]+'s) controller creates[^.]*/i, ''))) { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }
+      if (rec.status === 'ok' && !rec.back && !/^whenever you commit a crime/i.test(t) && !/^exile target instant or sorcery card from a graveyard/i.test(t) && /\b(destroy|exile) (up to one )?target (?!card)|return target [a-z' ]+ to its owner's hand|deals \d+ damage to target creature|sacrifices (a|one) creature/i.test(t) && !/you control/i.test(t.replace(/you don't control/gi, '')) && !/\breturn (?:it|that card|them|those cards) to the battlefield\b/i.test(t) && !/\bdraw|create [^.]*token|gets? (?:a|an|one|two|\d+) poison counters?/i.test(t.replace(/(?:its|that [a-z]+'s) controller creates[^.]*/i, ''))) { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }
     }
     // CT51: lines that read 'neutral' (no effect in a goldfish) but were found NOT built when played against an opponent: they read 'partial' until a rule exists (docs/teach/neutral-queue.txt)
     if (a.levelUp && a.activated.length) { let lr = null; const ranges = new Map(); for (const rec of a.coverage) { const lh = (rec.text || '').match(/^LEVEL (\d+)(?:-(\d+)|\+)$/); if (lh) lr = { k: 'level', min: +lh[1], max: lh[2] ? +lh[2] : null }; else if (lr) ranges.set(rec.text, lr); } for (const ab of a.activated) { const r = ranges.get(ab.text); if (r && !(ab.only || []).some(c => c.k === 'level')) ab.only = (ab.only || []).concat([r]); } }          // R8-09: an ability under "LEVEL N-M" works only at those levels (Kazandu Tuskcaller)
@@ -5361,6 +5363,10 @@
     if (a.pitch && a.pitch.notYours && a.isInstantSorcery && !a.counter && a.spellFx.length) for (const r of a.coverage) if (/rather than pay/i.test(r.text) && r.status === 'neutral') { r.status = 'ok'; delete r.tag; delete r.mirror; }          // WK-DG Force of Vigor: the free cast is built (a person is offered it, the autopilot's pitchAlt takes it), unlike Force of Will's counter-only pitch
     if (a.wretConf) {          // R8-08: the bullet lines were read as plain effects; they are the modes of one 'wretchedConf' effect
       const wc = a.spellFx.find(f => f.type === 'wretchedConf'); wc.shrink = a.spellFx.find(f => f.type === 'shrinkOne'); wc.ret = a.spellFx.find(f => f.type === 'gyReturn') || { type: 'gyReturn', filter: 'creature' }; a.spellFx = [wc];
+      for (const r of a.coverage) if (/^• /.test(r.text)) { r.status = 'ok'; delete r.tag; delete r.mirror; }
+    }
+    if (a.rootConf) {          // R11-02: the four bullet lines were read as plain effects; they are the modes of one 'rootcastConf' effect
+      const rc = a.spellFx.find(f => f.type === 'rootcastConf'); rc.counters = a.spellFx.find(f => f.type === 'counters'); rc.copy = a.spellFx.find(f => f.type === 'copyToken'); rc.token = a.spellFx.find(f => f.type === 'token'); a.spellFx = [rc];
       for (const r of a.coverage) if (/^• /.test(r.text)) { r.status = 'ok'; delete r.tag; delete r.mirror; }
     }
     if (a.eldConf) {          // WK-DG: the three bullet lines were read as plain effects; they are the modes of one 'eldraziConf' effect
@@ -14836,6 +14842,33 @@
           }
           break;
         }
+        case 'rootcastConf': {          // R11-02 Rootcast Apprenticeship: choose three modes (the same one may repeat): two +1/+1 counters on target creature; a token copy of target token you control; target player creates a 1/1 Squirrel; target opponent sacrifices a nontoken artifact. Each is chosen with the board as it is then
+          if (g.dry) break;
+          const nm = source && source.card ? source.card.name : 'Rootcast Apprenticeship', SA = r608Specs(g, source, ev).sacArt;
+          const creatures = () => [g].concat(otherPlayers(g)).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q))).map(q => ({ o, q })));
+          const toks = () => g.battlefield.filter(q => q.token && !q.asLand && !q.phased).sort((x, y) => (isCreaturePerm(y) ? creatureValue(g, y) : 0.5) - (isCreaturePerm(x) ? creatureValue(g, x) : 0.5));
+          const foes = () => oppTargets(g, source).filter(o => o.battlefield.some(q => q.card.a.isArtifact && !q.token && !q.phased && !sacBarred(o, q)));
+          for (let i = 0; i < 3; i++) {
+            const mine = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !hasKw(g, q, 'shroud')).sort((x, y) => creatureValue(g, y) - creatureValue(g, x)), tk = toks()[0], fo = foes();
+            const mo = []; if (f.counters && creatures().length) mo.push({ mode: 'counters', text: 'Put two +1/+1 counters on target creature' }); if (f.copy && tk) mo.push({ mode: 'copy', text: "Create a token that's a copy of target token you control" }); if (f.token) mo.push({ mode: 'squirrel', text: 'Target player creates a 1/1 green Squirrel creature token' }); if (fo.length) mo.push({ mode: 'sac', text: 'Target opponent sacrifices a nontoken artifact of their choice' });
+            const vs = { sac: fo.length ? 4 : -1, copy: tk && isCreaturePerm(tk) ? creatureValue(g, tk) : tk ? 1 : -1, counters: mine[0] ? 2.5 : -1, squirrel: 1.5 };
+            const def = mo.slice().sort((x, y) => vs[y.mode] - vs[x.mode])[0]; if (!def) break; let m = def.mode;
+            if (g.ask && !g.dry) { const pk = decide(g, { kind: 'mode', what: 'confluence', options: mo, def, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); m = pk && pk.mode ? pk.mode : m; }
+            if (m === 'counters') {
+              const pool = creatures(); let t = mine[0] || (pool[0] && pool[0].q); if (g.ask && !g.dry && pool.length > 1) t = decide(g, { kind: 'target', what: 'counters', options: pool.map(x => x.q), def: t, f: {}, n: 2, source }) || t;
+              const own = pool.find(x => x.q === t); if (t && own) { addCounters(own.o, t, '+1/+1', 2, ev, source); ev.push({ type: 'note', text: `${nm}: two +1/+1 counters on ${t.card.name}`, source }); }
+            } else if (m === 'copy') {
+              const ts = toks(); let t = ts[0]; if (g.ask && !g.dry && ts.length > 1) t = decide(g, { kind: 'target', what: 'copy', options: ts, def: t, source }) || t;
+              if (t) { applyEffects(g, [{ type: 'copyToken' }], source, ev, t); ev.push({ type: 'note', text: `${nm}: a token copy of ${t.card.name}`, source }); }
+            } else if (m === 'sac') {
+              let o = fo.map(x => ({ x, v: SA.val(SA, x) })).sort((p, q) => q.v - p.v)[0].x; if (g.ask && !g.dry && fo.length > 1) { const r = decide(g, { kind: 'player', what: 'sacrifice', options: fo, def: o, source }); if (r && fo.includes(r)) o = r; }
+              SA.apply(o);
+            } else {
+              const who = copyToPlayer(g, f.token, source); applyEffects(who, [f.token], source, ev, null); ev.push({ type: 'note', text: `${nm}: ${plName(g, who)} creates a 1/1 Squirrel`, source });
+            }
+          }
+          break;
+        }
         case 'eldraziConf': {          // WK-DG Eldrazi Confluence: choose three modes (the same one may repeat): +3/-3 to a creature, blink a nonland permanent (it returns tapped), a 1/1 Eldrazi Scion; each is chosen with the board as it is then
           const opp = g.opp, killable = () => opp ? opp.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(opp, q) && !q.protColors && toughnessOf(opp, q) - (q.dmg || 0) <= 3).sort((x, y) => creatureValue(opp, y) - creatureValue(opp, x)) : [];
           const theirTok = () => opp ? opp.battlefield.filter(q => q.token && !q.asLand && !q.phased && targetable(opp, q)).sort((x, y) => threat(opp, g, y) - threat(opp, g, x)) : [];
@@ -14861,6 +14894,18 @@
         }
         case 'mastery': for (let k = 0; k < (f.all ? 20 : 1); k++) { let t = masteryTarget(g); if (!t) break; if (!f.all && g.ask && !g.dry) { const mo = g.graveyard.filter(i => i.card.a.isInstantSorcery && !i.card.a.counter && !i.card.a.aftermath && i.card.a.spellFx.length && !i.card.a.spellFx.some(x => x.type === 'mastery')); t = gyAsk(g, t, mo, 'exile', source) || t; }          // R9-04: Mizzix's Mastery: a person picks the target
            g.graveyard.splice(g.graveyard.indexOf(t), 1); g.exile.push(t); ev.push({ type: 'note', text: `Copy of ${t.card.name} cast for free` }); copySpell(g, t, ev, 1); } break;          // overloaded: every one
+        case 'yardCopy': {          // R11-02 Mnemonic Deluge / Psionic Ritual: exile target instant or sorcery card from a graveyard (yours or an opponent's), copy it n times and cast the copies for free
+          if (g.dry) break;
+          const ok = i => { const a = i.card.a; return a.isInstantSorcery && !a.counter && !a.aftermath && a.spellFx.length && !a.spellFx.some(x => x.type === 'yardCopy' || x.type === 'mastery'); };
+          const pool = [g].concat(otherPlayers(g)).flatMap(o => o.graveyard.filter(ok).map(i => ({ o, i })));
+          if (!pool.length) { ev.push({ type: 'note', text: `${source && source.card ? source.card.name + ': ' : ''}no instant or sorcery card in a graveyard`, source }); break; }
+          pool.sort((x, y) => spellScore(g, y.i) - spellScore(g, x.i)); let pk = pool[0];
+          if (g.ask && !g.dry && pool.length > 1) { const t = gyAsk(g, pk.i, pool.map(x => x.i), 'exile', source, null); const hit = pool.find(x => x.i === t); if (hit) pk = hit; }
+          pk.o.graveyard.splice(pk.o.graveyard.indexOf(pk.i), 1); g.exile.push(pk.i);
+          ev.push({ type: 'note', text: `${pk.i.card.name} is exiled from ${pk.o === g ? 'your' : 'a'} graveyard: ${f.n} cop${f.n === 1 ? 'y' : 'ies'} cast for free`, source });
+          for (let k = 0; k < f.n; k++) copySpell(g, pk.i, ev, 1);
+          break;
+        }
         case 'divideX': if (g.opp && !g.dry) {          // Shatterskull Smashing (CT52): X damage divided among up to two target creatures and/or planeswalkers (twice X when X is 6 or more); the targets are announced as it is cast and the damage is marked
           const X = Math.max(0, g.xValue || 0), N = X >= 6 ? 2 * X : X, d = g.opp; const L = lockRec ? null : tgtLock(g, f); let picks = [], shares = [];
           const legal = q => d.battlefield.includes(q) && (isCreaturePerm(q) || q.card.a.isPlaneswalker) && targetable(d, q);
@@ -18097,6 +18142,7 @@
   // the commander tax: {2} for each time it was cast from the command zone before (Command Beacon's put caps it at that ability's extra)
   function cmdTax(g, inst) { const a = inst.card.a, t = 2 * ((g.cmdrCasts || {})[inst.iid] || 0); return a.cmdPut ? Math.min(t, a.cmdPut.extra) : t; }
   function castCard(g, inst, force) {
+    if (aftermathHalf(g, inst) && !inst.fbCast && !force) return castAftermathPerson(g, inst);          // R11-02: a card in the graveyard with an aftermath half is cast as that half
     const prev = g._payFor; g._payFor = inst;
     const topCast = !g._castDepth && !g._abilOpen && !!g.ask && !g.dry && !force && !inst.freeCast; g._castDepth = (g._castDepth || 0) + 1; if (topCast) g._castOpen = g._castTop = inst.card.name;          // cancel-cast: a person's own cast has a window in which every question may be answered "cancel" (decide.js); nothing is changed before it closes
     silenceFirst(g, inst);          // Silence, Ranger-Captain of Eos before a big spell
@@ -18576,6 +18622,7 @@
     if (a.imprint === 'mox' && !g.hand.some(i => i !== c && !i.card.a.isLand && !i.card.commander && !i.card.a.comboRole && !i.card.a.isArtifact && (i.card.colors || []).length && imprintValue(g, i) <= 5)) return -1;
     if (a.imprint === 'scepter' && !g.hand.some(i => i !== c && scepterFodder(i.card) && !i.card.a.counter && i.card.a.spellFx.length)) return -1;
     if (a.spellFx.some(f => f.type === 'mastery') && !masteryTarget(g)) return -1;
+    if (a.spellFx.some(f => f.type === 'yardCopy') && ![g].concat(otherPlayers(g)).some(o => o.graveyard.some(i => i.card.a.isInstantSorcery && !i.card.a.counter && !i.card.a.aftermath && i.card.a.spellFx.length))) return -1;          // R11-02
     if (a.spellFx.some(f => f.type === 'jeskaMana') && !g.battlefield.some(q => q.card.commander) && g.hand.length > 5) return -1;                                  // Expansion is cast in response to your own spell (copyHook)
     const ua = a.spellFx.find(f => f.type === 'untapAll' && f.what === 'nonland');
     if (ua && g.battlefield.filter(p => !p.asLand && p.tapped && p.produce).length < 2) return -1;      // Dramatic Reversal: only to untap mana rocks
@@ -18626,6 +18673,16 @@
 
   function smallCreaturesInYard(g, except) { return g.graveyard.filter(i => i !== except && !i.card.commander && i.card.a.isCreature && i.card.a.power <= 2).length; }
   function aftermathCost(card) { const parts = String(card.mana_cost || '').split('//'); return parts[1] ? parseCost(parts[1]) : null; }
+  // R11-02: a PERSON casts an aftermath half (Cooperate in a response, Dusk // Dawn's Dawn on their own turn) from the graveyard menu; the autopilot's own casts (castAftermath) are unchanged
+  const aftermathHalf = (g, inst) => !!inst && !!inst.card.a.aftermath && inst.card.a.aftermathFx.length > 0 && g.graveyard.includes(inst);
+  const aftermathInstant = (g, inst) => aftermathHalf(g, inst) && /\/\/\s*Instant\b/.test(inst.card.type_line || '');          // its aftermath half is an instant (Cooperate)
+  function aftermathOk(g, inst) {
+    if (!aftermathHalf(g, inst) || g.dry) return false;
+    const cost = aftermathCost(inst.card); if (!cost || !canPay(cost, allUnits(g))) return false;
+    if (inst.card.a.aftermathCopy) { const ps = g.pendingSpell; return !!(ps && !ps.gone && ps.caster !== g && ps.inst.card.a.isInstantSorcery); }          // "copy target instant or sorcery spell": needs one on the stack
+    return true;
+  }
+  function castAftermathPerson(g, inst) { return aftermathOk(g, inst) ? castAftermath(g, inst) : null; }
   function castAftermath(g, inst) {
     const a = inst.card.a, ev = [];
     const n = pay(g, aftermathCost(inst.card)); if (n == null) return null;
@@ -20182,7 +20239,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     permitFree(g, ev, l.c, l.e);
   }
   // a card in your graveyard that something lets you cast this turn (Zul Ashur): the card menu offers "Cast"
-  function yardCastable(g, inst) { return yardCastable0(g, inst) || (!!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && !!permitMatch(g, inst, 'spell')); }          // R5-01: a permission lets you cast it
+  function yardCastable(g, inst) { return yardCastable0(g, inst) || aftermathOk(g, inst) || (!!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && !!permitMatch(g, inst, 'spell')); }          // R5-01: a permission lets you cast it
   function yardCastable0(g, inst) { return !!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && (inst.yardCastTurn === g.turn || !!(inst.card.a.flashback && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && inst.card.a.isInstantSorcery && canPay(inst.card.a.flashback.cost, allUnits(g)))); }          // DV1: a person may flash back an instant or sorcery for its flashback cost (the menu offered it only after Zul Ashur / Past in Flames)
   function abilityMenu(g, p) { return abilityList(g, p).map(({ label, cost, ok, why }) => ({ label, cost, ok, why })); }
   // a person's choice from abilityMenu: the events, or null when it cannot be used now. The stack and state-based actions follow (acting).
@@ -26077,8 +26134,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   const freeNow = (d, c) => !!(c.card.a && c.card.a.freeIfCommander && d.battlefield.some(p => p.card.commander));
   const r901Plain = a => !!(a.counter && (a.counter.spreeCounter || (a.abilCtr && (a.abilCtr.etb || a.abilCtr.modal))));          // R9-01: a counter card with a use that is not a counter (Ertai, Overcharged Amalgam: a flash creature; Sublime Epiphany: its other modes; Three Steps Ahead: its other spree modes) is a plain response again (R8-03 had left every a.counter card out)
   function responseCards(d, exclude) {
-    const units = manaUnits(d), cards = d.hand.concat(d.command);
-    return peekCards(cards, () => cards.filter(c => c !== exclude && c.card.a && !c.card.a.isLand && (!c.card.a.counter || r901Plain(c.card.a)) && instantSpeedFor(d, c.card) && !castBlocked(d, c) && (freeNow(d, c) || canPay(effectiveCost(d, c), units) || altWays(d, c).length > 0)));          // CT54: an alternative cost (Misdirection, Snapback, Force of Vigor, evoke) counts
+    const units = manaUnits(d), cards = d.hand.concat(d.command), yard = d.ask && !d.dry ? d.graveyard.filter(i => aftermathInstant(d, i) && aftermathOk(d, i)) : [];          // R11-02: a person may answer with an aftermath instant half from the graveyard (Cooperate)
+    return yard.concat(peekCards(cards, () => cards.filter(c => c !== exclude && c.card.a && !c.card.a.isLand && (!c.card.a.counter || r901Plain(c.card.a)) && instantSpeedFor(d, c.card) && !castBlocked(d, c) && (freeNow(d, c) || canPay(effectiveCost(d, c), units) || altWays(d, c).length > 0))));          // CT54: an alternative cost (Misdirection, Snapback, Force of Vigor, evoke) counts
   }
   // a person's permanents with an ability they can use in a response (not the sorcery-speed ones): offered next to their instants. LAND-1: lands too (Rishadan Port, Kor Haven, a creature land, a held fetch land): their abilities are instant speed unless the Oracle text says otherwise
   function responseAbilities(d) {
@@ -26174,6 +26231,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const c = responseCards(d, null).filter(x => { const rc = x.card.a.respondCopy; return rc && !rc.creatureSpell && !rc.yardTwice && !x.card.a.favorAbility; }).sort((x, y) => (x.card.a.castMv || 0) - (y.card.a.castMv || 0))[0];
       if (c && respondWith(d, c, ev, inst)) return;
     }
+    if (a.isInstantSorcery && copyWorth(d, g, inst)) { const y = d.graveyard.find(x => x.card.a.aftermathCopy && aftermathOk(d, x)); if (y && respondWith(d, y, ev, inst)) return; }          // R11-02: Cooperate from the graveyard (aftermath) copies their spell
     if (a.castMv >= 4) {          // R10-03: Refuse: damage to the spell's controller equal to its mana value
       const c = responseCards(d, null).find(x => x.card.a.spellCtrlDmg);
       if (c && respondWith(d, c, ev, inst)) return;
