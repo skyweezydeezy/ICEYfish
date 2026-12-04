@@ -18,13 +18,14 @@ Hot spots: fxValue fight line, fightPair/fightSeats, oppChoose = R11-01; copySpe
 (hand-check any castCard0 flashback guard R11-04 names); permit*/yardCastable0 = R11-04; tryCounter0/copyRespond/r703Worth = R11-05; sagaChapter1, beginTurn0 named.
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R11-01 | | claude/r11-01-podreach5 | Pod reach part 5 | |
-| R11-02 | | claude/r11-02-copy4 | copy part 4; after R11-05 | |
-| R11-03 | | claude/r11-03-costs4 | costs part 4; before R11-04 | |
-| R11-04 | | claude/r11-04-permits6 | permissions part 6 | |
-| R11-05 | | claude/r11-05-stack8 | stack part 8 | |
-| R11-06 | | claude/r11-06-probe | probe part 6 + matrix-check part 2 (tool) | |
+| R11-01 | session_01K5kL4WP65vUUvX9LBiNnJC | claude/r11-01-podreach5 | Pod reach part 5 | |
+| R11-02 | session_01K5kL4Yw7EAGT6UsaoQn1Bm | claude/r11-02-copy4 | copy part 4; after R11-05 | |
+| R11-03 | session_01K5kL4XoypjifJWHXcFakFs | claude/r11-03-costs4 | costs part 4; before R11-04 | |
+| R11-04 | session_01K5kL4Ynrt4DU4UJdyUuDym | claude/r11-04-permits6 | permissions part 6 | |
+| R11-05 | session_01K5kL4YcEeuG1FveFW8WxUp | claude/r11-05-stack8 | stack part 8 | |
+| R11-06 | session_01K5kL4WHvH8Vi5jazzgdgvv | claude/r11-06-probe | probe part 6 + matrix-check part 2 (tool) | |
 
 ## Test status
 Log:
 - 03:58Z started. Base v338 (63b39bcd); baseline sweep and fingerprint running in a worktree.
+- 03:59Z roster from MAIN 8 (six sessions, all from v338 at 03:59Z).
