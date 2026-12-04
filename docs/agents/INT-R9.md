@@ -22,7 +22,7 @@ All six started by MAIN 8 from v336. No wave B.
 | R9-01 | session_01K5kL4ZUphLknTWcAT35fCH | claude/r9-01-stack6 | stack part 6 (+ responseCards possible regression); merge before R9-03 | Complete 01:26Z b645f1e8 (CI green); merged 01:28Z; archived after f50c623 green |
 | R9-03 | session_01K5kL4XfEDi3SocTuCeVbxY | claude/r9-03-podreach3 | Pod reach part 3 | Complete 01:26Z 9a1bc65d (CI green); merged 01:30Z; archived after f50c623 green |
 | R9-04 | session_01K5kL4ZJtfAZCaa2hjn2XAV | claude/r9-04-permits5 | permissions part 5 + g._casting failed-cast bug | Complete 01:36Z 1a1a5cbd (CI green); merged 01:40Z |
-| R9-05 | session_01K5kL4ZD79ZaC9PeKeQmMRg | claude/r9-05-counters3 | counters part 3 (_paDiedT divergence first) | started 01:02Z |
+| R9-05 | session_01K5kL4ZD79ZaC9PeKeQmMRg | claude/r9-05-counters3 | counters part 3 (_paDiedT divergence first) | Complete 01:42Z feccac07 (CI green); merged 01:44Z; gap sent 01:43Z (Arcbound Whelp Remote) |
 | R9-06 | session_01K5kL4VoT1qWhWoyKXbFC5X | claude/r9-06-damage4 | damage part 4 (prevention) | Complete 01:29Z 8ddf953d (CI green); gaps sent 01:31Z; gap fix 3a2cc8de 01:35Z; both merged 01:38Z (one conflict in fxValue fight line, kept both) |
 
 ## Merged
@@ -51,3 +51,6 @@ Log:
 - GitHub on f50c623 (batch 2: R9-01..03): engine + 4 shards, plan, windows success 01:41Z.
 - 01:41Z R9-01, R9-02, R9-03 archived (combined run f50c623 green). Usage at archive: R9-02 (Sonnet low) $1.16, 21,854 out, 5.97M cache read, 155k context; R9-01 $2.33, 46,662 out, 12.07M, 231k; R9-03 $2.77, 57,465 out, 12.97M, 246k. All three showed seven_day allowed_warning. Pushed 0d756b4 (batches 3-4).
 - Batch 4 sweep (worktree 378369d): bad 0 (3228 turns, 10846 questions); fingerprint e4f67b32 unchanged = R9-04's 0 lines.
+- 01:42Z R9-05 Complete feccac07 (CI green; 355 checks; 7219997d was red on wk-hn, fixed). The R8-07 '_paDiedT' divergence: tryCounter0 pitch2 (Commandeer) gated `if (!big) auto = false`; with it X=0 now applies on every non-cast entry (enterWithTriggers: unless g.lastCast.iid === inst.iid or o.x0). Fixes: The Reaper King No More, Jhoira, Crucible of the Spirit Dragon, Silkguard, Experiment Kraj, Black Sun's Zenith; verified Vinecrasher, Titans' Vanguard, Scrapyard Recombiner, Arcbound Whelp. Fixtures set g.lastCast in t145-a, builtin-rules, wk-hn. Fingerprint e4f67b32 -> e399106b: `match 8` (life 11.850 -> 11.925) and `gf death-tax`. Gap sent 01:43Z: Arcbound Whelp Remote (flagged by R9-05 itself).
+- 01:44Z merged R9-05 feccac07, clean. tryCounter0 hand-checked: R9-01's wmv feeds `big`; R9-05's pitch2 line reads `big`: consistent (a battle back face now weighs as big by its front mv for both).
+- Batch 5 (+R9-05): 38 files pass (r9-01/03/04/05/06, fix-phylife, r8-07, r7-08, choose-x*, finale-of-devastation, full-support-counters, t145-a, builtin-rules, wk-hn, wk-dg, stack*, decisions(+autopilot-1..3), fastest-duel 10/10).
