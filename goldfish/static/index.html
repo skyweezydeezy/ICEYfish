@@ -54,12 +54,14 @@
         <textarea id="deckText" spellcheck="false" placeholder="Commander&#10;1 Omnath, Locus of Rage&#10;&#10;Deck&#10;1 Sol Ring&#10;1 Cultivate&#10;20 Forest&#10;..."></textarea>
         <div class="row wrap deck-actions">
           <button id="loadDeck" class="primary">Load deck</button>
+          <button id="importDeck" class="ghost" title="Bring in a deck from a Moxfield, Archidekt or Mana Pool link">Import</button>
           <button id="clearDeck" class="ghost" title="Empty the box so you can paste a new deck"><span class="sf"><span class="s">Clear</span><span class="f">Clear the box</span></span></button>
           <button id="saveDeck" class="ghost" title="Save to this browser"><span class="sf"><span class="s">Save</span><span class="f">Save deck</span></span></button>
           <select id="savedDecks" class="ghost"><option value="">Saved decks…</option></select>
           <button id="manageDecks" class="ghost" title="Rename, copy, export or delete saved decks"><span class="sf"><span class="s">Manage</span><span class="f">Manage saved decks</span></span></button>
           <button id="buyDeckMP" class="ghost buy-mp" title="Open this decklist on Mana Pool, ready to add to the cart"><span class="sf"><span class="s">Buy deck</span><span class="f">Buy deck on Mana Pool</span></span></button>
         </div>
+        <div id="importRow" class="row import-row" hidden><input id="importUrl" type="url" spellcheck="false" placeholder="Paste a deck link" aria-label="Deck link"><button id="importGo" class="primary">Go</button></div>
         <div id="deckSpeed" class="deck-speed" hidden><span class="ds-line"></span> <button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
           <p class="hint folded">The earliest turn this deck won in ICEYfish's goldfish games (the best case), and the share of games won by turn 2, 3 and 4. They come from the deck's last check; the median kill turn is in the deck menu.</p></div>
 <div id="deckMsgs"></div>

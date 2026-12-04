@@ -456,7 +456,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const quiet = !!(o && o.quiet), text = quiet ? o.text : $('#deckText').value;
     if (!text.trim()) return toast('Paste a decklist first');
     { const link = readLink(text); if (link && text.trim().split(/\s+/).length === 1) return addFromLink(link, 'from the link'); }          // an ICEYfish deck link pasted in the box
-    { const site = deckSite(text); if (site && text.trim().split(/\s+/).length === 1) return toast(`${site[0].toUpperCase() + site.slice(1)} does not let other web pages read its decks. On the deck's page use Export (or Copy) as text, then paste the list here.`); }
+    { const site = deckSite(text); if (site && text.trim().split(/\s+/).length === 1) return importDeck(text); }          // a deck-site link pasted in the box: import it
     const btn = $('#loadDeck');
     let ok = false;
     btn.disabled = true; btn.textContent = 'Resolving…';
@@ -483,7 +483,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   function autoSave(text) {
     if (!autoSaveOn() || loadingBuiltin || !S.deck) return;
     const d = getDecks(); if (Object.values(d).some(t => lf(t) === lf(text))) return;
-    const base = S.deck.commanders.length ? S.deck.commanders.map(c => c.card.name.split(',')[0]).join(' + ') : 'Imported deck';
+    const base = imported.name && imported.text === text ? imported.name : S.deck.commanders.length ? S.deck.commanders.map(c => c.card.name.split(',')[0]).join(' + ') : 'Imported deck';
     const m = getMeta(), name = uniqueName(base, d);
     d[name] = text; m[name] = { saved: Date.now(), auto: true };
     if (putDecks(d, m)) { refreshSaved(); $('#savedDecks').value = name; toast(`Saved as "${name}" (Rename it in Manage)`); keepData(); }
@@ -936,7 +936,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   }
   $('#saveDeck').addEventListener('click', () => {
     if (!$('#deckText').value.trim()) return toast('Paste a decklist first, then Save');
-    const name = (prompt('Save deck as:', (S.deck && S.deck.commanders[0] && S.deck.commanders[0].card.name) || 'My deck') || '').trim();
+    const name = (prompt('Save deck as:', (imported.name && imported.text === $('#deckText').value && imported.name) || (S.deck && S.deck.commanders[0] && S.deck.commanders[0].card.name) || 'My deck') || '').trim();
     if (!name) return;
     const all = getDecks(), meta = getMeta();
     if (all[name] != null && all[name] !== $('#deckText').value && !confirm(`"${name}" is already saved. Replace it with what is in the box now?`)) return;
@@ -1045,8 +1045,85 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     await addFromLink(link, 'from the link');
   }
   window.addEventListener('hashchange', openLinkInAddress);
-  // links from deck sites cannot be read here (they do not let other web pages fetch their decks), so say what to do instead
-  const deckSite = s => (String(s).trim().match(/^https?:\/\/(?:www\.)?(moxfield|archidekt|tappedout|mtggoldfish|deckstats|scryfall)\.(?:com|net)\//i) || [])[1];
+  // ---- Import: a deck link from Moxfield, Archidekt, Mana Pool (and TappedOut, MTGGoldfish, Deckstats from the local server) becomes a decklist in the box
+  // What each site allows is in docs/agents/APP-IMPORT.md. From the live web page no deck site lets a browser read its decks (CORS), so there it
+  // is one direct try, then a clear fallback (open the deck, copy its text). The local server (start.bat) fetches those sites for the page.
+  const DECK_SITES = {
+    moxfield:    { label: 'Moxfield',   re: /^https?:\/\/(?:www\.)?moxfield\.com\/decks\/([A-Za-z0-9_-]+)/i,                    api: id => 'https://api2.moxfield.com/v3/decks/all/' + id, how: 'the deck page\'s Export button, then Copy as text' },
+    archidekt:   { label: 'Archidekt',  re: /^https?:\/\/(?:www\.)?archidekt\.com\/decks\/(\d+)/i,                              api: id => 'https://archidekt.com/api/decks/' + id + '/', how: 'the Export button in the deck\'s menu, then copy the text' },
+    manapool:    { label: 'Mana Pool',  re: /^https?:\/\/(?:www\.)?manapool\.com\/add-deck\?(?:[^#]*&)?deck=([A-Za-z0-9_-]+)/i },
+    tappedout:   { label: 'TappedOut',  re: /^https?:\/\/(?:www\.)?tappedout\.net\/mtg-decks\/([A-Za-z0-9_-]+)/i,                how: 'Export on the deck page, then Text' },
+    mtggoldfish: { label: 'MTGGoldfish', re: /^https?:\/\/(?:www\.)?mtggoldfish\.com\/deck\/(\d+)/i,                             how: 'the Download or Copy button on the deck page, as text' },
+    deckstats:   { label: 'Deckstats',  re: /^https?:\/\/(?:www\.)?deckstats\.net\/decks\/(\d+\/\d+(?:-[A-Za-z0-9_-]*)?)/i,                          how: 'Export on the deck page, as plain text' },
+  };
+  function deckSite(s) {          // { site, id, url } for a deck link this app can import (id null: a site it knows by name only), else undefined
+    const url = String(s).trim().split(/\s+/)[0];
+    for (const [site, d] of Object.entries(DECK_SITES)) { const m = url.match(d.re); if (m) return { site, id: m[1], url }; }
+    const named = (url.match(/^https?:\/\/(?:www\.)?(moxfield|archidekt|tappedout|mtggoldfish|deckstats|manapool|scryfall)\.(?:com|net)\//i) || [])[1];
+    if (named) return { site: named.toLowerCase(), id: null, url };
+  }
+  const cardLine = (q, name, set, cn) => `${q || 1} ${name}` + (set && cn ? ` (${String(set).toUpperCase()}) ${cn}` : '');
+  const deckSections = (cmd, main) => (cmd.length ? 'Commander\n' + cmd.join('\n') + '\n\n' : '') + 'Deck\n' + main.join('\n');
+  function archidektToText(d) {
+    const out = new Set((d.categories || []).filter(c => c.includedInDeck === false || /^(sideboard|maybeboard)$/i.test(c.name)).map(c => c.name));
+    const cmd = [], main = [];
+    for (const e of d.cards || []) {
+      const cats = e.categories || [];
+      if (cats.length && cats.every(c => out.has(c))) continue;          // Sideboard, Maybeboard
+      const o = e.card && e.card.oracleCard || {}, line = cardLine(e.quantity, o.name || (e.card && e.card.displayName), e.card && e.card.edition && e.card.edition.editioncode, e.card && e.card.collectorNumber);
+      (cats.includes('Commander') ? cmd : main).push(line);
+    }
+    return { name: d.name, text: deckSections(cmd, main) };
+  }
+  function moxfieldToText(d) {          // the v3 shape (boards.commanders.cards) and the older v2 one (commanders)
+    const board = k => { const b = (d.boards && d.boards[k]) || d[k]; return Object.values((b && b.cards) || b || {}).filter(e => e && e.card).map(e => cardLine(e.quantity, e.card.name, e.card.set, e.card.cn)); };
+    return { name: d.name, text: deckSections(board('commanders'), board('mainboard')) };
+  }
+  // Mana Pool's add-deck link carries the list itself (base64url, "[SET] 123" for a printing): read here, no request
+  function manaPoolToText(id) {
+    const b = atob(id.replace(/-/g, '+').replace(/_/g, '/')), text = new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)));
+    return { name: 'Mana Pool deck', text: text.split(/\r?\n/).map(l => l.replace(/\[([A-Za-z0-9]+)\]\s*([A-Za-z0-9★]+)/, '($1) $2')).join('\n') };
+  }
+  async function fetchDeckData(link) {          // { json } | { text } | { error } | null (not allowed: use the fallback)
+    if (Source.state.mode === 'local') {
+      try {
+        const r = await fetch('api/import?url=' + encodeURIComponent(link.url)), j = await r.json().catch(() => null);
+        if (j && j.error) return { error: j.error };
+        if (r.ok && j) return j;
+      } catch (e) { /* an older server: fall through */ }
+    }
+    const api = DECK_SITES[link.site].api;
+    if (api) { try { const r = await fetch(api(link.id)); if (r.ok) return { json: await r.json() }; } catch (e) { /* blocked by the site (CORS) */ } }
+    return null;
+  }
+  let imported = { name: '', text: '' };          // the title of the deck just imported: Save offers it as the name
+  async function importDeck(raw) {
+    const msgs = $('#deckMsgs'), link = deckSite(raw), say = (cls, html) => { msgs.innerHTML = `<div class="msg ${cls}">${html}</div>`; };
+    if (!link) return say('err', 'That is not a deck link I can import. Paste a link from Moxfield, Archidekt, Mana Pool, TappedOut, MTGGoldfish or Deckstats.');
+    const d = DECK_SITES[link.site] || { label: link.site[0].toUpperCase() + link.site.slice(1) };
+    if (!link.id) return say('err', `That ${esc(d.label)} link does not carry a deck list. Open the deck's own page, copy its list as text, and paste it here.`);
+    const btn = $('#importGo'); btn.disabled = true; say('', `Getting the deck from ${esc(d.label)}…`);
+    let res, got;
+    try {
+      if (link.site === 'manapool') res = manaPoolToText(link.id);
+      else {
+        got = await fetchDeckData(link);
+        if (!got) { say('warn', `${esc(d.label)} does not let other web pages read its decks. <a href="${esc(link.url)}" target="_blank" rel="noopener">Open the deck</a>, use ${d.how || 'its Export button, as text'}, then paste the list here.`); return false; }
+        if (got.error) { say('err', `Could not get that deck: ${esc(got.error)}`); return false; }
+        res = got.text != null ? { name: '', text: got.text } : link.site === 'archidekt' ? archidektToText(got.json) : moxfieldToText(got.json);
+      }
+    } catch (e) { say('err', `Could not read that ${esc(d.label)} deck (${esc(e.message || e)}). Is it private?`); return false; }
+    finally { btn.disabled = false; }
+    if (!/\d/.test(res.text)) { say('err', 'That deck has no cards in it.'); return false; }
+    $('#deckText').value = res.text; localStorage.setItem('gf_last', res.text);
+    imported = { name: String(res.name || '').trim(), text: res.text };
+    msgs.innerHTML = ''; $('#importRow').hidden = true;
+    toast(`Imported "${imported.name || d.label + ' deck'}". Tap Save to keep it.`);
+    return loadDeck();
+  }
+  $('#importDeck').addEventListener('click', () => { const row = $('#importRow'); row.hidden = !row.hidden; if (!row.hidden) $('#importUrl').focus(); });
+  $('#importGo').addEventListener('click', () => importDeck($('#importUrl').value));
+  $('#importUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); importDeck(e.target.value); } });
 
   // ---- keeping your data: ask the browser to keep this site's storage, and remember when you last made a backup ----
   function keepData() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* older browser */ } }

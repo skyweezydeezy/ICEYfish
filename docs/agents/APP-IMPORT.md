@@ -1,0 +1,34 @@
+# APP-IMPORT: Import a deck from a link (TASK APP-IMPORT)
+
+Branch `claude/app-import`, from `claude/visual-goldfish-calculator-1ztks5` at Version 338 (63b39bcd). Probed 2026-12-04 from a cloud container (datacenter IP).
+
+## What each site allows (real requests; browser test = headless Chromium on a github.io-origin page)
+
+| Site | Public data | Browser fetch from github.io | From this container (server-side) |
+|---|---|---|---|
+| Archidekt | `GET archidekt.com/api/decks/<id>/` JSON, no key (200 on a public deck, 404 `{"error":"Deck not found."}` otherwise) | **Blocked.** `Access-Control-Allow-Origin` is a fixed `http://localhost:3000`, not echoed | 200 |
+| Moxfield | `api2.moxfield.com/v3/decks/all/<publicId>` (v2 same) | **Blocked** (no CORS header) | **403 Cloudflare** HTML (datacenter IP, no registered client). From a home PC with a browser User-Agent it may work: **not verified** |
+| Mana Pool | No public deck pages or JSON found. The only deck link is `manapool.com/add-deck?deck=<base64url list>` (the one this app already makes for "Buy deck"); `manapool.com/decks/build` redirects (307) | n/a: the list is inside the link | n/a |
+| TappedOut | `?fmt=txt` export | Blocked | Cloudflare challenge (403). Unverified |
+| MTGGoldfish | `/deck/download/<id>` text | Blocked | Cloudflare challenge (403). Unverified |
+| Deckstats | `/decks/<uid>/<id>-slug/en?export_dec=1` text | Blocked | Cloudflare challenge (403). Unverified |
+| Scryfall | `api.scryfall.com/decks/<id>/export/text` sends `Access-Control-Allow-Origin: *` | Allowed (headers checked on a 404; no real public deck id found to test the body) | n/a. Not implemented: its output format, commander marking, unverified |
+
+So: **no deck site lets the live static site read its decks.** No third-party CORS proxy is used. Only Mana Pool links work on the live site, because the list is in the link. Archidekt and Moxfield work from the local server (start.bat). If the owner wants Moxfield on the live site, the only way is a CORS proxy or a small server of our own: a question for MAIN, not shipped.
+
+## What shipped
+- **Import** button next to Clear (one word). It opens a one-line link box with Go. A deck-site link pasted in the deck box and Load deck does the same thing.
+- Flow (`importDeck` in app.js): Mana Pool link, decoded in the page. Otherwise, in local mode, `/api/import?url=` on the server. Otherwise one direct fetch (Archidekt, Moxfield; it is blocked today, kept in case a site opens up). Otherwise the fallback: a message with a link to open the deck and one line on where its Export/Copy as text button is, then paste.
+- Output text: `Commander` section, then `Deck` section, `qty Name (SET) cn`. Sideboard/Maybeboard left out. The deck title becomes the Save default name (and the auto-save name).
+- Parsers: Archidekt (real fixture, trimmed), Moxfield v3 and v2 shape. **The Moxfield fixture is hand-written from the known API shape, not a live response** (Cloudflare blocked every real request). TappedOut/MTGGoldfish/Deckstats text exports go in the box as-is (untested live).
+- `goldfish/server.py`: `/api/import?url=`. Exact-host regex allow-list for 5 sites, https upstream address built from site + id (never the caller's string), redirects to another host refused, 3 MB cap, 15 s timeout. Returns `{site, json}` or `{site, text}`, or `{error}` (400 not allowed, 502 site refused).
+- No new static file; `sw.js` SHELL untouched.
+
+## Tests
+- `tests/ui/import-deck.ui.js` (23 checks, ~10 s, network stubbed, fixtures in `tests/fixtures/import/`): allowed Archidekt, blocked Moxfield fallback, Mana Pool link, deck-box paste, bad links, local-server stub (Moxfield JSON, text export, refusal), Save name.
+- `tests/launch/test_launch.py` `ImportEndpointTests` (4 tests, <1 s): host allow-list (lookalike hosts, localhost, file:), built address, failures, running server returns 400 for other hosts.
+- `tests/ui/decklinks.ui.js`: the Moxfield-link check now reads the message box and stubs Moxfield.
+- Screenshots (2x): `docs/agents/app-import/button.png`, `imported.png`, `blocked.png`.
+
+## Suggested What's new line
+"Import a deck from a link: paste a Moxfield, Archidekt or Mana Pool link behind the new Import button (Mana Pool works anywhere; Moxfield and Archidekt need the local copy, otherwise it tells you where to copy the list)."
