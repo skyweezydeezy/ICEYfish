@@ -68,6 +68,19 @@ Log:
 - R9-05 The Reaper King No More: ok in all six (incl. 'The Reaper (Pod)' far seat; Remote target sheet + may). Jhoira, Crucible of the Spirit Dragon, Silkguard, Experiment Kraj, Black Sun's Zenith, Titans' Vanguard, Centaur Vinecrasher, Scrapyard Recombiner: ok in all six ('<card> [practice|goldfish|auto0|auto1|seat|pod]', '<card> Remote (seat 0/1 controls)'). Arcbound Whelp: ok in all six (Remote 'Arcbound Whelp Remote modular 2 (target sheet)', f41cf911). Commandeer seated default: 'every-default: Commandeer' (fails without the pitch2 line).
 - R9-06 Blessed Respite, Voracious Hydra, Wretched Confluence draw mode, The Last Agni Kai, Monstrous Onslaught, Heart-Piercer Manticore, Profane Command fear mode: ok in all six plus Pod seated (Remote: '<card>: Remote (two devices)'; last four by 3a2cc8de; 'Blessed Respite: Practice (no opponent)' by 3a2cc8de). Jaheira's Respite, Surge of Salvation, Volcanic Torrent, Courageous Resolve: ok in five plus Pod seated; Remote n/a (no question reaches a seat; Courageous Resolve also has a state-equality two-device check).
 
+## Usage (get_session at archive; Sonnet medium unless noted)
+| Session | Output tokens | Cache read | Cost USD | Context |
+|---|---|---|---|---|
+| R9-02 (Sonnet low, tool only) | 21,854 | 5,971,179 | 1.16 | 155k |
+| R9-01 | 46,662 | 12,065,905 | 2.33 | 231k |
+| R9-03 | 57,465 | 12,965,114 | 2.77 | 246k |
+| R9-04 | 66,237 | 14,048,970 | 2.97 | 253k |
+| R9-06 (+ gap fix) | 84,806 | 23,035,469 | 4.10 | 306k |
+| R9-05 (+ gap fix) | 88,565 | 25,810,451 | 4.65 | 323k |
+| Work total (6 sessions) | 365,589 | 93,897,088 | 17.98 | |
+| INT-R9 (claude-opus-5-5 medium, get_session at 01:58Z, before the final CI wait) | 42,976 | 20,540,956 | 6.34 | 239k |
+Round 8: work $45.41 (10 sessions, avg $4.54, four part 2s). Round 9: work $17.98 (6 sessions, avg $3.00, no part 2s). Every session showed rate limit seven_day "allowed_warning".
+
 ## Recommendations for round 10
 Sources: the round-9 reports' KNOWN ISSUES / REMAINING WORK, the deferred round-9 areas (INT-R8 areas 7-9) and the fresh probe slices (docs/coverage/PROBE-R9-SLICES.md, merged engine). Many slice heads are cards fixed and test-proven in round 9 (Baral's / Rishkar's Expertise, Mizzix's Mastery, Torrential Gearhulk, Invoke Calamity, Isochron Scepter, The Last Agni Kai, Monstrous Onslaught, Heart-Piercer Manticore, Centaur Vinecrasher, Experiment Kraj, Scrapyard Recombiner, Arcbound Whelp, Titans' Vanguard, Hydroelectric Specimen): probe items, not card gaps; briefs should strike them.
 | # | Area | Cards / subsystem | Files and sim.js regions | Why next | Round 10? |
