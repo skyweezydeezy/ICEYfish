@@ -27,7 +27,7 @@ Wave 0 and wave A started by MAIN 8 (all from v334); wave B (R8-03) started by I
 | R8-07 | session_01K5kL4W7bvLyLnr1HizL5jm | claude/r8-07-counters2 | counters part 2 | Complete 23:36Z 033fec5 (CI green); merged 23:49Z; archived 00:01Z |
 | R8-08 | session_01K5kL4Z5Rmz74EQevYHJqfq | claude/r8-08-damage3 | damage part 3 | Complete 23:25Z df523ca (CI green; 10 cards); merged 23:36Z (one conflict in sagaChapter1, kept both); archived 23:49Z |
 | R8-09 | session_01K5kL4YrKjUKZybquvPGVUi | claude/r8-09-classes | Classes and level up | Complete 23:16Z d32d4b4 (CI green); merged 23:24Z; part 2 sent 23:29Z (Talents + Cool but Rude); part 2 657bf33 23:55Z (CI green, 11 cards, r8-09b 421), merged 00:01Z; archived 00:15Z |
-| R8-03 | session_01K5kL4XSbhnb7QmUSkRdGS6 | claude/r8-03-stack5 (from claude/r8-02-podreach dc547b5) | stack part 5 (wave B) | started 23:24Z (+ battleCast counter weight from R8-01 known issue); Partial 23:58Z ba06f51 (CI green; battleCast weight and Return the Favor ability copy not done), merged 00:01Z; gaps sent 00:05Z (Remote: Stroke of Genius, Deep Analysis, Spellstutter, Hope-Ender; Coatl line still 'neutral'); closed 00:11Z d6d6d4e (4 Remote checks, Coatl line 'ok', CI green, 210 checks), merged 00:16Z; archived after the final run |
+| R8-03 | session_01K5kL4XSbhnb7QmUSkRdGS6 | claude/r8-03-stack5 (from claude/r8-02-podreach dc547b5) | stack part 5 (wave B) | started 23:24Z (+ battleCast counter weight from R8-01 known issue); Partial 23:58Z ba06f51 (CI green; battleCast weight and Return the Favor ability copy not done), merged 00:01Z; gaps sent 00:05Z (Remote: Stroke of Genius, Deep Analysis, Spellstutter, Hope-Ender; Coatl line still 'neutral'); closed 00:11Z d6d6d4e (4 Remote checks, Coatl line 'ok', CI green, 210 checks), merged 00:16Z; archived 00:27Z |
 
 ## Merged
 | Branch | Commit | Own tests | Notes |
@@ -150,3 +150,10 @@ Not in parallel: 1 and 3 both sit near tryCounter/instantWindow: 1 owns tryCount
 (f) Fingerprint by union worked again: vs v334 the combined lines are exactly pod 6, match 0 0, match 8, gf zul-ashur = R8-03 + R8-04 + R8-07.
 (g) A probe verdict can lag a real fix (R8-03's flash counters): when a fix is proven by tests and the probe still says NOOP, record it as a probe item, not a card gap.
 (h) Timing: roster 22:59Z; R8-10 23:08Z; wave A reports 23:16-23:36Z; R8-03 23:24Z-00:11Z; all merged by 00:16Z (about 77 minutes).
+
+## Final state (00:27Z)
+- claude/merge-r8 @ 8f4f151 (+ this section): live v335 (ebf91aab) + all ten round-8 branches at their reported heads and gap fixes / part 2s (R8-10 9391d6d + 9280c7f; R8-02 dc547b5 + 8737964 + aa1dbd7; R8-09 d32d4b4 + 657bf33; R8-05 6f4c214 + 0667b6f + 459c3f8; R8-01 ab707f2 + 318079a; R8-06 2cf9852 + feaa35f + ef2bb54; R8-08 df523ca; R8-04 a303fd4; R8-07 033fec5; R8-03 ba06f51 + d6d6d4e) + tests/README.md rows r8-01..r8-10 and r8-09b + this note. GitHub on 8f4f151: engine + shards 1-4, plan, windows success (00:26Z).
+- Local on the same code: every-default-sweep bad 0 (3228 turns, 10846 questions); fingerprint e4f67b320d7817384197be0b0152766a (vs v334 91ebed6c: pod 6, match 0 0, match 8, gf zul-ashur = union of R8-03, R8-04, R8-07). v335 changed no fingerprint line. fastest.json untouched by everyone (fastest-duel 10/10 every batch).
+- Two conflicts (sagaChapter1; analyze), both independent adjacent additions, kept both. Hand-checked: beginTurn0 (R8-06, R8-09), castCard0 (R8-04, R8-05, R8-06), sagaChapter1 (R8-05, R8-06, R8-08), tryCounter0 (R8-02, R8-03).
+- Partial areas: R8-03 (battleCast counter weight and Return the Favor ability copy not done); R8-09 three partial cells (Bandit's Pod seated choice, Gossip's L3 seated combat, Fighter L3 lure sheet). All in the round-9 table.
+- All ten work sessions archived. No PR, no merge into the default branch.
