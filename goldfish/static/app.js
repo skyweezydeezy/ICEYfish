@@ -453,10 +453,11 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   const lf = t => String(t || '').replace(/\r\n?/g, '\n');          // a saved deck with Windows line ends is the same deck
   let builtinLoaded = '';          // the text of the built-in deck that is loaded: Load deck on it again keeps the menu on it
   async function loadDeck(o) {
-    const quiet = !!(o && o.quiet), text = quiet ? o.text : $('#deckText').value;
+    const quiet = !!(o && o.quiet); let text = quiet ? o.text : $('#deckText').value;
     if (!text.trim()) return toast('Paste a decklist first');
+    if (!quiet && looksLikeExport(text)) { const n = normalizeExport(text, ''); if (n.count) { text = n.text + (SPECIALTY_RE.test(text) ? '\n\n// Specialty' : ''); $('#deckText').value = text; imported = { name: n.name, text }; } }          // an export pasted straight into the box gets the same cleaning as Import
     { const link = readLink(text); if (link && text.trim().split(/\s+/).length === 1) return addFromLink(link, 'from the link'); }          // an ICEYfish deck link pasted in the box
-    { const site = deckSite(text); if (site && text.trim().split(/\s+/).length === 1) return toast(`${site[0].toUpperCase() + site.slice(1)} does not let other web pages read its decks. On the deck's page use Export (or Copy) as text, then paste the list here.`); }
+    { const site = deckSite(text); if (site && text.trim().split(/\s+/).length === 1) return importDeck(text); }          // a deck-site link pasted in the box: import it
     const btn = $('#loadDeck');
     let ok = false;
     btn.disabled = true; btn.textContent = 'Resolving…';
@@ -483,7 +484,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   function autoSave(text) {
     if (!autoSaveOn() || loadingBuiltin || !S.deck) return;
     const d = getDecks(); if (Object.values(d).some(t => lf(t) === lf(text))) return;
-    const base = S.deck.commanders.length ? S.deck.commanders.map(c => c.card.name.split(',')[0]).join(' + ') : 'Imported deck';
+    const base = imported.name && imported.text === text ? imported.name : S.deck.commanders.length ? S.deck.commanders.map(c => c.card.name.split(',')[0]).join(' + ') : 'Imported deck';
     const m = getMeta(), name = uniqueName(base, d);
     d[name] = text; m[name] = { saved: Date.now(), auto: true };
     if (putDecks(d, m)) { refreshSaved(); $('#savedDecks').value = name; toast(`Saved as "${name}" (Rename it in Manage)`); keepData(); }
@@ -936,7 +937,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   }
   $('#saveDeck').addEventListener('click', () => {
     if (!$('#deckText').value.trim()) return toast('Paste a decklist first, then Save');
-    const name = (prompt('Save deck as:', (S.deck && S.deck.commanders[0] && S.deck.commanders[0].card.name) || 'My deck') || '').trim();
+    const name = (prompt('Save deck as:', (imported.name && imported.text === $('#deckText').value && imported.name) || (S.deck && S.deck.commanders[0] && S.deck.commanders[0].card.name) || 'My deck') || '').trim();
     if (!name) return;
     const all = getDecks(), meta = getMeta();
     if (all[name] != null && all[name] !== $('#deckText').value && !confirm(`"${name}" is already saved. Replace it with what is in the box now?`)) return;
@@ -1045,8 +1046,128 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     await addFromLink(link, 'from the link');
   }
   window.addEventListener('hashchange', openLinkInAddress);
-  // links from deck sites cannot be read here (they do not let other web pages fetch their decks), so say what to do instead
-  const deckSite = s => (String(s).trim().match(/^https?:\/\/(?:www\.)?(moxfield|archidekt|tappedout|mtggoldfish|deckstats|scryfall)\.(?:com|net)\//i) || [])[1];
+  // ---- Import: a Mana Pool deck link (the only link that imports directly), or the file / text from any site's Export button.
+  // Mana Pool's add-deck link carries the list itself, so it is read in the page: no request to anyone. Other deck sites do not let a web page
+  // read their decks (docs/agents/APP-IMPORT.md), so their links point to the site's Export button and Import > Choose file.
+  const IMPORT_HOW = {
+    moxfield: ['Moxfield', 'the deck page\'s Export button, then text, MTGO, Arena or CSV'], archidekt: ['Archidekt', 'Export in the deck\'s menu, as text or CSV'],
+    tappedout: ['TappedOut', 'Export on the deck page, as text'], mtggoldfish: ['MTGGoldfish', 'Download or Copy on the deck page, as text'],
+    deckstats: ['Deckstats', 'Export on the deck page, as plain text'], scryfall: ['Scryfall', 'the deck\'s Export, as text'], manapool: ['Mana Pool', 'the deck\'s export'],
+  };
+  const MP_LINK_RE = /^https?:\/\/(?:www\.)?manapool\.com\/add-deck\?(?:[^#]*&)?deck=([A-Za-z0-9_-]+)/i;
+  function deckSite(s) {          // { site, id, url } for a deck-site link: id is set only for a Mana Pool add-deck link, which imports
+    const url = String(s).trim().split(/\s+/)[0], m = url.match(MP_LINK_RE);
+    if (m) return { site: 'manapool', id: m[1], url };
+    const named = (url.match(/^https?:\/\/(?:www\.)?(moxfield|archidekt|tappedout|mtggoldfish|deckstats|manapool|scryfall)\.(?:com|net)\//i) || [])[1];
+    if (named) return { site: named.toLowerCase(), id: null, url };
+  }
+  const cardLine = (q, name, set, cn) => `${q || 1} ${name}` + (set && cn ? ` (${String(set).toUpperCase()}) ${cn}` : '');
+  const deckSections = (cmd, main) => (cmd.length ? 'Commander\n' + cmd.join('\n') + '\n\n' : '') + 'Deck\n' + main.join('\n');
+  // Mana Pool's add-deck link carries the list itself (base64url, "[SET] 123" for a printing): read here, no request
+  function manaPoolToText(id) {
+    const b = atob(id.replace(/-/g, '+').replace(/_/g, '/')), text = new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)));
+    return { name: 'Mana Pool deck', text: text.split(/\r?\n/).map(l => l.replace(/\[([A-Za-z0-9]+)\]\s*([A-Za-z0-9★]+)/, '($1) $2')).join('\n') };
+  }
+  // ---- what the sites' Export buttons produce (text, Arena, MTGO, .dek, CSV) -> the clean Commander + Deck list.
+  // Shapes follow each site's documented export; foil/tag/category markers are dropped, the commander is read from a Commander section,
+  // *CMDR*, a [Commander] category or column, or (MTGO style) a one or two card sideboard beside a 98/99 card main deck.
+  function csvRows(text) {
+    const rows = []; let row = [], f = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); f = ''; if (row.some(x => x.trim())) rows.push(row); row = []; }
+      else f += c;
+    }
+    row.push(f); if (row.some(x => x.trim())) rows.push(row);
+    return rows;
+  }
+  function exportEntries(text) {          // [{ q, name, set, cn, board: 'cmd' | 'main' | 'side' }] and a title
+    text = String(text).replace(/^﻿/, '');
+    const out = [], res = { entries: out, title: '' };
+    const add = (q, name, set, cn, board) => { name = String(name || '').trim(); if (name && +q > 0) out.push({ q: +q, name, set: String(set || '').trim(), cn: String(cn || '').trim(), board }); };
+    if (/^\s*(<\?xml|<Deck[\s>])/i.test(text)) {          // MTGO .dek
+      for (const m of text.matchAll(/<Cards\b([^>]*)\/?>/gi)) {
+        const a = k => ((m[1].match(new RegExp('\\b' + k + '="([^"]*)"', 'i')) || [])[1] || '').replace(/&amp;/g, '&').replace(/&apos;|&#39;/g, "'").replace(/&quot;/g, '"');
+        add(a('Quantity'), a('Name'), '', '', /^true$/i.test(a('Sideboard')) ? 'side' : 'main');
+      }
+      return res;
+    }
+    const first = text.split(/\r?\n/).find(l => l.trim()) || '';
+    if (first.includes(',') && /(^|,)\s*"?(count|quantity|qty)"?\s*(,|$)/i.test(first) && /(^|,)\s*"?name"?\s*(,|$)/i.test(first)) {          // Moxfield / Archidekt CSV
+      const rows = csvRows(text), head = rows[0].map(x => x.trim().toLowerCase());
+      const col = (...names) => head.findIndex(h => names.includes(h));
+      const iq = col('count', 'quantity', 'qty'), iname = col('name'), iset = col('edition code', 'set code', 'edition', 'set'), icn = col('collector number', 'collector #', 'cn', 'number');
+      const itag = [col('tags', 'tag'), col('category', 'categories'), col('board', 'section')].filter(i => i >= 0);
+      for (const r of rows.slice(1)) {
+        const tags = itag.map(i => r[i] || '').join(' '), b = /commander/i.test(tags) ? 'cmd' : /sideboard|maybeboard|considering/i.test(tags) ? 'side' : 'main';
+        add(r[iq], r[iname], iset >= 0 && /^[A-Za-z0-9]{2,6}$/.test((r[iset] || '').trim()) ? r[iset] : '', icn >= 0 ? r[icn] : '', b);
+      }
+      return res;
+    }
+    let sec = 'main';
+    for (let line of text.split(/\r?\n/)) {
+      line = line.trim(); if (!line) { continue; }
+      const head = line.match(/^(?:\/\/\s*)?(commanders?|deck|mainboard|main|sideboard|maybeboard|companion|considering|about)\s*:?\s*(?:\(\d+\))?$/i);
+      if (head) { const h = head[1].toLowerCase(); sec = h.startsWith('commander') ? 'cmd' : /^(deck|main|mainboard)$/.test(h) ? 'main' : h === 'about' ? 'about' : 'side'; continue; }
+      const nm = line.match(/^(?:name|deck)\s*:?\s+(.+)$/i); if (nm && !/^\d/.test(line)) { if (!res.title) res.title = nm[1].trim(); continue; }
+      let board = sec, cats = '';
+      if (/^SB:\s*/i.test(line)) { board = 'side'; line = line.replace(/^SB:\s*/i, ''); }
+      line = line.replace(/\[([A-Za-z0-9]{2,6})\]\s+([A-Za-z0-9★-]*\d[A-Za-z0-9★-]*)/, ' ($1) $2').replace(/\[([^\]]*)\]/g, (_, c) => { cats += ' ' + c; return ''; }).replace(/\^[^^]*\^/g, '').replace(/\s#\S+/g, '');
+      if (/\*CMDR\*/i.test(line)) board = 'cmd';
+      line = line.replace(/\*[A-Za-z]+\*/g, '').replace(/\s+/g, ' ').trim();
+      if (/commander/i.test(cats)) board = 'cmd'; else if (/sideboard|maybeboard|considering/i.test(cats)) board = 'side';
+      const m = line.match(/^(\d+)x?\s+(.+?)(?:\s+\(([A-Za-z0-9]+)\)(?:\s+([A-Za-z0-9★-]+))?)?$/);
+      if (m) add(m[1], m[2], m[3], m[4], board === 'about' ? 'main' : board);
+    }
+    return res;
+  }
+  const looksLikeExport = t => /<Cards\b|^\s*<\?xml|\*[FE]\*|\^[^^\n]*\^|\[(?![A-Za-z0-9]{2,6}\]\s+\S*\d)[^\]\n]*\]|^\s*SB:|^\s*SIDEBOARD:|^\s*"?(count|quantity|qty)"?\s*,/mi.test(t) && !/^\s*https?:\/\/\S+\s*$/.test(t);
+  function normalizeExport(text, fileName) {          // { name, text, count } (text '' when no card was found)
+    const { entries, title } = exportEntries(text);
+    const sum = b => entries.filter(e => e.board === b).reduce((n, e) => n + e.q, 0);
+    if (!sum('cmd') && sum('side') && sum('side') <= 2 && (sum('main') === 98 || sum('main') === 99)) entries.forEach(e => { if (e.board === 'side') e.board = 'cmd'; });          // MTGO style: the commander sits in the sideboard
+    const line = e => cardLine(e.q, e.name, e.set, e.cn);
+    const cmd = entries.filter(e => e.board === 'cmd').map(line), main = entries.filter(e => e.board === 'main').map(line);
+    const name = title || String(fileName || '').replace(/^.*[\\/]/, '').replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[_]+/g, ' ').trim();
+    return { name, text: cmd.length + main.length ? deckSections(cmd, main) : '', count: cmd.length + main.length };
+  }
+  let imported = { name: '', text: '' };          // the title of the deck just imported: Save offers it as the name
+  function importDeck(raw) {
+    const msgs = $('#deckMsgs'), link = deckSite(raw), say = (cls, html) => { msgs.innerHTML = `<div class="msg ${cls}">${html}</div>`; };
+    if (!link) return say('err', 'That is not a deck link I can read. Paste a Mana Pool deck link, or use a deck site\'s Export button and Import, then Choose file or paste the text.');
+    if (link.site !== 'manapool' || !link.id) {
+      const [label, how] = IMPORT_HOW[link.site];
+      return say('warn', `${esc(label)} does not let other web pages read its decks. <a href="${esc(link.url)}" target="_blank" rel="noopener">Open the deck</a>, use ${how}, then Import, then Choose file, or paste the text here.`);
+    }
+    let res; try { const r = manaPoolToText(link.id); res = { name: r.name, text: normalizeExport(r.text, '').text }; } catch (e) { return say('err', 'Could not read that Mana Pool link (' + esc(e.message || e) + ').'); }          // only the list is taken from the link: a ref in it is never passed on
+    return finishImport(res, 'Mana Pool');
+  }
+  function finishImport(res, label) {
+    if (!/\d/.test(res.text)) { $('#deckMsgs').innerHTML = '<div class="msg err">No cards found in that. Use the site\'s Export (text, Arena, MTGO or CSV) and choose that file or paste its text.</div>'; return false; }
+    $('#deckText').value = res.text; localStorage.setItem('gf_last', res.text);
+    imported = { name: String(res.name || '').trim(), text: res.text };
+    $('#deckMsgs').innerHTML = ''; $('#importRow').hidden = true;
+    toast(`Imported "${imported.name || label + ' deck'}". Tap Save to keep it.`);
+    return loadDeck();
+  }
+  // a saved export file (Choose file, or dropped on the deck box) or pasted export text
+  function importText(text, fileName) {
+    const r = normalizeExport(text, fileName);
+    return finishImport({ name: r.name, text: r.text }, 'Exported');
+  }
+  const readFile = f => { if (!f) return; if (f.size > 3e6) { $('#deckMsgs').innerHTML = '<div class="msg err">That file is too big for a decklist.</div>'; return; } f.text().then(t => importText(t, f.name)); };
+  $('#importFile').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
+  $('#importChoose').addEventListener('click', () => $('#importFile').click());
+  { const box = $('#deckText');
+    box.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+    box.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { e.preventDefault(); readFile(f); } }); }
+  { const t = $('#importRow .info-tog'); if (t) t.addEventListener('click', () => { const p = $('#importRow .hint'), open = p.classList.toggle('folded') === false; t.setAttribute('aria-expanded', String(open)); t.classList.toggle('on', open); }); }
+  $('#importDeck').addEventListener('click', () => { const row = $('#importRow'); row.hidden = !row.hidden; if (!row.hidden) $('#importUrl').focus(); });
+  const goImport = () => { const v = $('#importUrl').value.trim(); if (!v) return; return /^https?:\/\/\S+$/.test(v) ? importDeck(v) : importText(v, ''); };
+  $('#importGo').addEventListener('click', goImport);
+  $('#importUrl').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); goImport(); } });
 
   // ---- keeping your data: ask the browser to keep this site's storage, and remember when you last made a backup ----
   function keepData() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* older browser */ } }
@@ -1138,6 +1259,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // Buy the deck in the box (or the one loaded) on Mana Pool, with the affiliate ref
   $('#deckText').addEventListener('input', () => { clearTimeout(paintBuyDeckPrice.t); paintBuyDeckPrice.t = setTimeout(paintBuyDeckPrice, 700); });
   setTimeout(paintBuyDeckPrice, 1500);          // after the page has settled: the price list is fetched once
+  $('#copyMP').addEventListener('click', async () => { const text = $('#deckText').value.trim() || S.deckText || ''; if (!text.trim()) return toast('Paste or load a decklist first'); const url = manaPoolBuyUrl(text); try { await navigator.clipboard.writeText(url); toast('Mana Pool link copied. Anyone who opens it can add this deck to their cart.'); } catch (e) { prompt('Copy this Mana Pool link:', url); } });
   $('#buyDeckMP').addEventListener('click', () => { const text = $('#deckText').value.trim() || S.deckText || ''; if (!text.trim()) return toast('Paste or load a decklist first'); window.open(manaPoolBuyUrl(text), '_blank', 'noopener'); });
   $('#dmClose').addEventListener('click', closeManager);
   dm.addEventListener('click', e => { if (e.target === dm) closeManager(); });
