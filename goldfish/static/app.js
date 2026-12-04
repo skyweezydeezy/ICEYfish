@@ -737,11 +737,12 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   async function sendTicket(kind, o, btn, labels) {
     const T = self.__isfTicket, url = ticketEndpoint();
     if (!url) return 'unconfigured';
-    const was = btn.textContent; btn.textContent = 'Sending…'; btn.setAttribute('aria-busy', 'true');
+    const was = btn.innerHTML; btn.textContent = 'Sending…'; btn.setAttribute('aria-busy', 'true');
     const r = await T.send(url, T.build(kind, Object.assign({ version: 'v' + (self.ISF_VERSION || '?'), cid: ticketCid() }, o)));
     btn.removeAttribute('aria-busy');
-    if (r.state === 'sent') { btn.textContent = labels.sent; btn.dataset.ticket = 'sent'; toast(labels.toast); }
-    else { btn.textContent = labels.failed; btn.dataset.ticket = 'failed'; toast('Could not send (' + (r.error || 'error') + '). ' + labels.fallback); if (labels.restore) btn.textContent = was; }
+    if (r.state === 'sent') { btn.innerHTML = labels.sent;          // labels hold the check icon's markup (ICONS-FA): textContent showed it as text
+      btn.dataset.ticket = 'sent'; toast(labels.toast); }
+    else { btn.innerHTML = labels.failed; btn.dataset.ticket = 'failed'; toast('Could not send (' + (r.error || 'error') + '). ' + labels.fallback); if (labels.restore) btn.innerHTML = was; }
     return r.state;
   }
   function teachButton(cards, label) { cards = teachable(cards); if (!cards.length) return ''; teachSets.push(cards); return `<a class="teach-btn" data-tk="${teachSets.length - 1}" href="${esc(teachUrl(cards))}" target="_blank" rel="noopener">${esc(label || 'Teach these cards')}</a>`; }
