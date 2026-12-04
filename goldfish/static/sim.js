@@ -3071,6 +3071,13 @@
         if (a.isInstantSorcery && /^look at the top five cards of your library\. put any number of permanent cards from among them onto the battlefield and the rest into your hand\. exile ~\.?$/i.test(line)) { a.spellFx.push({ type: 'dig13', n: 5, mode: 'bfAny', spec: 'permanent', rest: 'hand' }); a.selfExile = true; rec.status = 'ok'; continue; }          // Genesis Ultimatum
         if (a.isInstantSorcery && /^reveal the top five cards of your library\. you may put a creature or land card from among them into your hand\. put the rest into your graveyard\.?$/i.test(line)) { a.spellFx.push({ type: 'dig13', n: 5, reveal: true, spec: 'creature or land', max: 1, rest: 'gy' }); rec.status = 'ok'; continue; }          // Grisly Salvage
       }
+      // ---- R14-08: reveal / look at the top card or the top X cards (own block; the effect is dig13, new modes: landBfElseCard with n 1, chosenTypeHand, n 'cmdMv')
+      {
+        if ((a.isCreature || a.isPermanent) && /^whenever ~ or another elemental you control enters, look at the top card of your library\. if it's a land card, you may put it onto the battlefield tapped\. if you don't put the card onto the battlefield, put it into your hand\.?$/i.test(line)) { const fx14 = () => [{ type: 'dig13', n: 1, mode: 'landBfElseCard', spec: 'land', max: 1, rest: 'bottom' }]; a.triggers.push({ kinds: ['etb'], fx: fx14(), text: raw }, { kinds: ['permEtb'], other: true, nontoken: false, filter: 'elemental', fx: fx14(), text: raw }); rec.status = 'ok'; continue; }          // Risen Reef
+        if (/^when ~ enters and at the beginning of your upkeep, look at the top card of your library\. if it's a card of the chosen type, you may reveal it and put it into your hand\. if you don't put the card into your hand, you may put it into your graveyard\.?$/i.test(line)) { const fx14 = () => [{ type: 'dig13', n: 1, mode: 'chosenTypeHand', rest: 'top' }]; a.triggers.push({ kinds: ['etb'], fx: fx14(), text: raw }, { kinds: ['upkeep'], fx: fx14(), text: raw }); rec.status = 'ok'; continue; }          // Gathering Stone
+        if (a.isInstantSorcery && /^reveal the top x cards of your library, where x is the greatest mana value of a commander you own on the battlefield or in the command zone\. you may put any number of permanent cards from among them onto the battlefield\. put the rest on the bottom of your library in a random order\.?$/i.test(line)) { a.spellFx.push({ type: 'dig13', n: 'cmdMv', reveal: true, mode: 'bfAny', spec: 'permanent', rest: 'bottom' }); rec.status = 'ok'; continue; }          // Majestic Genesis
+        if (a.isInstantSorcery && /^for each aura and equipment you control, you may attach it to a creature you control\.?$/i.test(line)) { a.spellFx.push({ type: 'reattachAll' }); rec.status = 'ok'; continue; }          // Inventory Management
+      }
       // ---- the rest: tutors that read like opponent cards, graveyard hate, counters, Tidebinder, Mindslaver, Worldslayer, Ugin's Binding and friends
       { const MIR11 = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }; let xm;
         if (/^~ deals 3 damage to any target\. then that player or that permanent's controller may pay \{r\}\{r\}\. if the player does, they may copy ~ and may choose a new target for that copy\.?$/i.test(line)) { a.spellFx.push({ type: 'damage', n: 3, any: true, crime: true, chain: true }); rec.status = 'ok'; continue; }          // Teach #248 (CT23): Chain Lightning, the payer may copy it
@@ -7011,6 +7018,7 @@
   }
   function countFor(g, count, self) {
     if (!count) return 1;
+    if (count.what === 'card types among card' && /graveyard/.test(count.zone || '')) return deliriumTypes(g);          // R14-08: Lucid Dreams (the card types among the cards in your graveyard)
     if (count.zone === 'xvalue') return g.xValue || 0;          // ENG-LOCK5: the X a cost chose (Secluded Starforge)
     if (count.zone === 'special') {
       if (/entered/.test(count.what)) return g.nontokenCreatureEnters || 0;
@@ -16225,14 +16233,25 @@
           break;
         }
         case 'dig13': {          // R13-08: reveal / look at the top N; take cards of a kind to the hand or the battlefield; the rest to the graveyard, the bottom (random order) or the hand
-          const who = source && source.card ? source.card.name : 'Dig', n = f.n === 'lands' ? g.battlefield.filter(p => p.card.a.isLand && !p.faceDown).length : f.n;
+          const who = source && source.card ? source.card.name : 'Dig', n = f.n === 'lands' ? g.battlefield.filter(p => p.card.a.isLand && !p.faceDown).length : f.n === 'cmdMv' ? Math.max(0, ...g.command.map(i => i.card).concat(g.battlefield.filter(p => !p.token).map(p => p.card)).filter(c => c.commander).map(c => c.a.mv || 0)) : f.n;          // R14-08: n 'cmdMv' = the greatest mana value of a commander you own on the battlefield or in the command zone (Majestic Genesis)
           const top = g.library.splice(0, Math.min(n, g.library.length)); if (!top.length) { ev.push({ type: 'note', text: `${who}: your library is empty, nothing to ${f.reveal ? 'reveal' : 'look at'}`, source }); break; }
           const seen = top.map(i => i.card.name).join(', '), ctx = tutorContext(g), sc = i => tutorScore(g, i, ctx), best = l => l.slice().sort((x, y) => sc(y) - sc(x));
           const restW = f.rest === 'gy' ? 'graveyard' : 'bottom', say = t => ev.push({ type: 'note', text: `${who}: ${f.reveal ? 'reveals' : 'looks at'} ${seen}; ${t}`, source });
           if (f.reveal) ev.push({ type: 'reveal', inst: top[0], source, pid: g.pid });
           const bfOk = i => !entryBlocked(g, i.card, 'lib'), toBf = [], toHand = [];
           const ask = (what, opts, def, pick, upTo) => decide(g, { kind: 'arrange', what, options: opts.slice(), def, multi: true, pick, upTo, rest: restW === 'graveyard' ? 'graveyard' : 'bottom', seen, source });
-          if (f.mode === 'landElseHand') { const c = top[0]; if (c.card.a.isLand && bfOk(c)) toBf.push(c); else toHand.push(c); }
+          const toGy = [];
+          if (f.mode === 'chosenTypeHand') {          // R14-08 Gathering Stone: the top card, of the chosen type: you may reveal it and put it into your hand; if you don't, you may put it into your graveyard
+            const c = top[0], ch = chosenFor(g, source && source.card), tribe = ch && ch.what === 'creature type' ? ch.name : null, match = !!tribe && matchesFilter(c.card, tribe);
+            let takeIt = match;
+            if (match && g.ask && !g.dry) { const r = ask('take', [c], [c], 1, true); if (Array.isArray(r)) takeIt = r.includes(c); }
+            if (takeIt) { ev.push({ type: 'reveal', inst: c, source, pid: g.pid }); toHand.push(c); }
+            else {
+              let gy = wantsBottom(g, c);
+              if (g.ask && !g.dry) gy = decide(g, { kind: 'may', options: ['yes', 'no'], def: gy ? 'yes' : 'no', title: `${who}: put ${c.card.name} into your graveyard?`, text: `You looked at ${c.card.name}${match ? '' : ', not a card of the chosen type'}. You may put it into your graveyard; if you don't, it stays on top.`, yes: 'Put it into the graveyard', no: 'Leave it on top', source }) === 'yes';
+              if (gy) toGy.push(c);
+            }
+          } else if (f.mode === 'landElseHand') { const c = top[0]; if (c.card.a.isLand && bfOk(c)) toBf.push(c); else toHand.push(c); }
           else if (f.mode === 'bfAny') {
             const ms = top.filter(i => typeMatch(i.card, f.spec) && bfOk(i)); let pk = ms.slice();
             if (g.ask && !g.dry && ms.length) { const r = ask('put', ms, ms.slice(), ms.length, true); if (Array.isArray(r)) pk = r.filter(i => ms.includes(i)); }
@@ -16243,15 +16262,31 @@
             if (g.ask && !g.dry && ms.length) { const r = ask(f.mode === 'landBfElseCard' ? 'put' : 'take', ms, def.slice(), cap, true); if (Array.isArray(r)) pk = r.filter(i => ms.includes(i)).slice(0, cap); }
             if (f.mode === 'landBfElseCard') {
               if (pk.length) toBf.push(...pk);
-              else { let c = best(top)[0]; if (g.ask && !g.dry) { const r = ask('take', top, [c], 1, false); if (Array.isArray(r) && r[0] && top.includes(r[0])) c = r[0]; } if (c) toHand.push(c); }
+              else { let c = best(top)[0]; if (g.ask && !g.dry && top.length > 1) { const r = ask('take', top, [c], 1, false); if (Array.isArray(r) && r[0] && top.includes(r[0])) c = r[0]; } if (c) toHand.push(c); }
             } else toHand.push(...pk);
           }
-          const took = new Set(); let rest = top.filter(i => !toBf.includes(i) && !toHand.includes(i));
+          const took = new Set(); let rest = top.filter(i => !toBf.includes(i) && !toHand.includes(i) && !toGy.includes(i));
+          toGy.forEach(i => g.graveyard.push(i));
           for (const i of toHand) { took.add(i); g.hand.push(i); ev.push({ type: 'tutor', inst: i, source }); }
           for (const i of toBf) { took.add(i); const np = enterWithTriggers(g, i, f.mode === 'landBfElseCard' ? { tapped: true } : {}, ev); if (np && f.mode === 'landBfElseCard') np.tapped = true; if (np && i.card.a.isLand) ev.push({ type: 'rampLand', inst: i, perm: np, source }); }
-          if (f.rest === 'gy') rest.forEach(i => g.graveyard.push(i)); else if (f.rest === 'hand') rest.forEach(i => g.hand.push(i)); else { const r = rest.slice(); while (r.length) g.library.push(r.splice(Math.floor(g.rnd() * r.length), 1)[0]); }
-          if (!g.dry) say(`${toBf.length ? 'onto the battlefield: ' + toBf.map(i => i.card.name).join(', ') : ''}${toBf.length && toHand.length ? '; ' : ''}${toHand.length ? 'into your hand: ' + toHand.map(i => i.card.name).join(', ') : ''}${!toBf.length && !toHand.length ? 'nothing taken' : ''}${rest.length ? `; ${rest.map(i => i.card.name).join(', ')} to the ${f.rest === 'gy' ? 'graveyard' : f.rest === 'hand' ? 'hand' : 'bottom of the library'}` : ''}`);
+          if (f.rest === 'gy') rest.forEach(i => g.graveyard.push(i)); else if (f.rest === 'hand') rest.forEach(i => g.hand.push(i)); else if (f.rest === 'top') rest.slice().reverse().forEach(i => g.library.unshift(i)); else { const r = rest.slice(); while (r.length) g.library.push(r.splice(Math.floor(g.rnd() * r.length), 1)[0]); }
+          if (!g.dry) say(`${toBf.length ? 'onto the battlefield: ' + toBf.map(i => i.card.name).join(', ') : ''}${toBf.length && toHand.length ? '; ' : ''}${toHand.length ? 'into your hand: ' + toHand.map(i => i.card.name).join(', ') : ''}${toGy.length ? (toBf.length || toHand.length ? '; ' : '') + 'into your graveyard: ' + toGy.map(i => i.card.name).join(', ') : ''}${!toBf.length && !toHand.length && !toGy.length ? 'nothing taken' : ''}${rest.length ? `; ${rest.map(i => i.card.name).join(', ')} ${f.rest === 'top' ? 'stays on top of the library' : 'to the ' + (f.rest === 'gy' ? 'graveyard' : f.rest === 'hand' ? 'hand' : 'bottom of the library')}` : ''}`);
           touch(g);
+          break;
+        }
+        case 'reattachAll': {          // R14-08 Inventory Management: for each Aura and Equipment you control, you may attach it to a creature you control (Equipment and plain "Enchant creature" Auras; no target: nothing is locked at cast)
+          const mine = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased), who = source && source.card ? source.card.name : 'Inventory Management';
+          const movable = g.battlefield.filter(q => !q.phased && (q.card.a.isEquipment || (q.card.a.isAura && !q.card.a.hostileAura && !q.card.a.harmful && /(^|\n)enchant creature\s*(\n|$)/i.test(q.card.oracle_text || ''))) && !(q.card.a.isCreature && q.card.a.isEquipment)).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0));
+          if (!mine.length || !movable.length) { ev.push({ type: 'note', text: `${who}: ${!mine.length ? 'no creature you control' : 'no Aura or Equipment you control'} to attach to`, source }); break; }
+          const done = [];
+          for (const q of movable) {
+            const host = g.battlefield.find(h => h.iid === q.attachedTo), onMine = !!host && mine.includes(host);
+            const best = mine.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x))[0], def = onMine ? null : best;
+            let t = def; if (g.ask && !g.dry) { const r = decide(g, { kind: 'target', what: 'equip', options: mine.slice(), def, optional: true, source }); t = r && mine.includes(r) ? r : null; }
+            if (!t || t.iid === q.attachedTo) continue;
+            q.attachedTo = t.iid; touch(g); ev.push({ type: 'equip', perm: q, target: t }); done.push(`${q.card.name} to ${t.card.name}`);
+          }
+          ev.push({ type: 'note', text: `${who}: ${done.length ? 'attached ' + done.join(', ') : 'nothing attached'}`, source });
           break;
         }
         case 'lookFilter': {                                                                                 // look at the top N, take the best card of the right kind, bottom the rest
@@ -21068,7 +21103,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (tgt && fod) { payEnergy(g, tgt.card.a.mv); sacPerm(g, fod, ev); flushLeaves(g, ev); leavePerm(g, p, ev, 'hand'); flushLeaves(g, ev); stackRun(g, p, 'Return target creature card with that mana value from your graveyard to the battlefield', ev, e => { const k = g.graveyard.indexOf(tgt); if (k < 0) return; g.graveyard.splice(k, 1); enterWithTriggers(g, tgt, {}, e); e.push({ type: 'note', text: `${p.card.name}: ${tgt.card.a.mv} energy and ${fod.card.name} for ${tgt.card.name}`, source: null }); }); return; } }          // T-144
       if (a.greedDraw && !g.dry && g.combatDone && g.life - a.greedDraw.life > lifeFloor(g, 12) && g.library.length > 5 && !abilBlocked(g, p, false) && canPay(a.greedDraw.cost, allUnits(g)) && pay(g, a.greedDraw.cost) != null) { g.life -= a.greedDraw.life; stackRun(g, p, 'Draw a card', ev, e => { draw(g, 1, e); e.push({ type: 'note', text: `${p.card.name}: ${a.greedDraw.life} life for a card`, source: p }); }); return; }          // Greed
       if (a.stuffyPing && !g.dry && g.combatDone && !p.tapped && !(p.sick && !hasKw(g, p, 'haste')) && !abilBlocked(g, p, false)) { p.tapped = true; stackRun(g, p, 'Deals 1 damage to itself', ev, e => { e.push({ type: 'note', text: `${p.card.name} deals 1 damage to itself`, source: p }); if (a.stuffy) atSeat(g, g.opp, () => damageOpp(g, 1, e, p)); }); return; }          // Stuffy Doll: 1 a turn to the chosen player
-      if (a.tapLandDrop && !g.dry && !p.tapped && !(p.sick && isCreaturePerm(p) && !hasKw(g, p, 'haste')) && !abilBlocked(g, p, false)) { const l = g.hand.find(i => i.card.a.isLand); if (l && g.landsPlayedThisTurn >= landsAllowed(g)) { p.tapped = true; stackRun(g, p, 'Put a land card from your hand onto the battlefield', ev, e => { const k = g.hand.indexOf(l); if (k < 0) return; g.hand.splice(k, 1); enterWithTriggers(g, l, {}, e); e.push({ type: 'note', text: `${p.card.name}: ${l.card.name} put onto the battlefield`, source: p }); }); return; } }          // PuPu UFO: one more land
+      if (a.tapLandDrop && !g.dry && !p.tapped && !(p.sick && isCreaturePerm(p) && !hasKw(g, p, 'haste')) && !abilBlocked(g, p, false)) { let l = g.hand.find(i => i.card.a.isLand); if (l && g.ask && !g.dry) { if (p.landDropNo === g.turn) l = null; else if (decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${p.card.name}: put ${l.card.name} onto the battlefield?`, text: `Tap ${p.card.name} to put a land card from your hand onto the battlefield. This is not your land drop.`, yes: 'Put it onto the battlefield', no: 'Not now', source: p }) !== 'yes') { p.landDropNo = g.turn; l = null; } } if (l) { p.tapped = true; stackRun(g, p, 'Put a land card from your hand onto the battlefield', ev, e => { const k = g.hand.indexOf(l); if (k < 0) return; g.hand.splice(k, 1); enterWithTriggers(g, l, {}, e); e.push({ type: 'note', text: `${p.card.name}: ${l.card.name} put onto the battlefield`, source: p }); }); return; } }          // PuPu UFO / Sakura-Tribe Scout (R14-08: any land in hand, not only after the land drop: the probe and the table never reached the old condition)
       if (a.townPower && !g.dry && !g.combatDone && p.townTurn !== g.turn && isCreaturePerm(p) && canAttack(g, p)) { const t = g.battlefield.filter(q => q.asLand && /\bTown\b/.test(q.card.type_line || '')).length; if (t > powerOf(g, p) && canPay(a.townPower, allUnits(g)) && pay(g, a.townPower) != null) { p.townTurn = g.turn; const dp = t - powerOf(g, p); stackRun(g, p, 'Base power becomes the number of Towns you control until end of turn', ev, e => { p.eotP = (p.eotP || 0) + dp; e.push({ type: 'note', text: `${p.card.name}: power ${t} (Towns)`, source: p }); }); return; } }          // PuPu UFO
       if (a.maxSpeedHaste && !g.dry && !g.combatDone && !p.tapped && (g.speed || 0) >= 4) { const t = g.battlefield.filter(q => isCreaturePerm(q) && q.sick && !hasKw(g, q, 'haste') && powerOf(g, q) >= 2).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (t) { p.tapped = true; stackRun(g, p, 'Target creature gains haste until end of turn', ev, e => { grantKw(g, t, ['haste']); e.push({ type: 'note', text: `${p.card.name} (max speed): ${t.card.name} gains haste`, source: p }); }); return; } }          // Amonkhet Raceway
       if (a.monstrosity && a.monstrosity.n === 'XX' && !g.dry && !p.monstrous && !abilBlocked(g, p, false)) { let x = 0; for (let k = 10; k >= 1; k--) if (canPay({ generic: a.monstrosity.cost.generic + 2 * k, pips: a.monstrosity.cost.pips, x: 0 }, allUnits(g))) { x = k; break; }          // rules batch 54: Hydra Broodmaster, {X}{X}{G}
