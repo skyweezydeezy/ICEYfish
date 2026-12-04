@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 337,
+      "lines": [
+        "Round 9 of card rules: Ertai, Overcharged Amalgam, Sublime Epiphany and Three Steps Ahead are offered again as flash plays; The Wandering Emperor and fight/bite spells work from any Pod seat; Silas Renn and Gale's graveyard casting; a failed cast no longer leaves a spell half-cast; X creatures that enter without being cast get X=0; fog effects, fateful hour, fear, and Wretched Confluence's draw mode on any player."
+      ]
+    },
+    {
       "v": 336,
       "lines": [
         "Round 8 of card rules: Siege back faces cast for real and Skyclave lands; removal and Mana Leak's pay choice reach every Pod opponent; Stifle-style counters for abilities and a sheet to pick which ability; more cast-from-graveyard permissions (Past in Flames, Yawgmoth's Will and others); extra costs (Champions of the Perfect, Greatest Show); copies of permanents and abilities; Metallic Mimic-style counters and X=0 for returned X creatures; Gisela against other damage effects and -N/-N effects; Class levels and Level up.",
