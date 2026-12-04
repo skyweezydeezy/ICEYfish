@@ -84,9 +84,14 @@
   }
   const info = (mode, t) => { const st = V[mode], n = st.root.querySelector('.vs-note'); st.q('.vs-info').textContent = st.note = t || ''; if (n) n.textContent = st.note; };
 
-  async function loadOpp(value, say) {
+  async function loadOpp(value, say, picked) {
     if (!value) return { cards: A.S.cards, tokens: A.S.tokens, name: 'Copy of your deck', policy: A.seatPolicy() };
-    if (value === 'random') { const l = A.builtins(); value = 'builtin:' + l[Math.floor(Math.random() * l.length)].file; }
+    let bnote = '';
+    if (value === 'random') {          // a random opponent comes from your deck's bracket (or the nearest one), no deck twice in a Pod; a picked deck is used as it is
+      const r = A.randomOpp ? A.randomOpp(picked) : null, l = A.builtins();
+      value = r ? r.value : 'builtin:' + l[Math.floor(Math.random() * l.length)].file; bnote = r ? r.note : '';
+      if (picked && r) picked.add(r.file);
+    }
     const b = A.builtinByValue(value), name = b ? b.name : value;
     if (!cache.has(value)) {
       say(`Loading "${name}"…`);
@@ -95,7 +100,7 @@
       const r = await window.Source.loadDeck(text, say);
       cache.set(value, { cards: A.markCommander(r.cards), tokens: r.tokens || [] });
     }
-    return Object.assign({ name, value, policy: A.withPlan((b && b.policy) || {}, b) }, cache.get(value));
+    return Object.assign({ name, value, bnote, policy: A.withPlan((b && b.policy) || {}, b) }, cache.get(value));
   }
   async function players(mode, say, fixed) {
     const st = V[mode];
@@ -103,11 +108,12 @@
     const ps = [{ cards: A.S.cards, tokens: A.S.tokens, name: 'You', policy: A.seatPolicy() }];
     // fixed: the opponents of the game before (as they were resolved: a "random" one is the deck it turned out to be), for Play again
     const vals = fixed || [...st.root.querySelectorAll('.vs-opp')].map(sel => sel.value);
-    for (const v of vals) ps.push(await loadOpp(v, say));
+    const picked = new Set(vals.filter(v => v && v.startsWith('builtin:')).map(v => v.slice(8)));          // decks already in the game, so a random seat does not repeat one
+    for (const v of vals) ps.push(await loadOpp(v, say, picked));
     st.lastVals = ps.slice(1).map(p => p.value);
     const seen = {};
     ps.forEach(p => { seen[p.name] = (seen[p.name] || 0) + 1; if (seen[p.name] > 1) p = Object.assign(p, { name: p.name + ' #' + seen[p.name] }); });
-    say('');
+    say(ps.map(p => p.bnote).find(Boolean) || '');          // "Random opponent from Bracket 3, your deck's bracket." (or the nearest bracket)
     return ps;
   }
   const rounds = mode => Math.max(5, Math.min(40, +V[mode].q('.vs-rounds').value || 25));
