@@ -13,6 +13,13 @@ End: probe shards 0/4..3/4 on the final branch, probe-slices --tested, triage re
 ## Roster
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
+| R14-01 | session_01K5kL4Zn7m9ZFigrE39gquh | claude/r14-01-probe9 | probe part 9 (tool only) | Active |
+| R14-02 | session_01K5kL4YuagrT3ykXuZceHcK | claude/r14-02-damage6 | damage part 6 + burn-chain leftovers | Active |
+| R14-04 | session_01K5kL4ZrpHox62M8NVW38oV | claude/r14-04-copystack11 | copy + stack part 11 | Active |
+| R14-05 | session_01K5kL4ZKkzQ9XwBXHdF9Ydj | claude/r14-05-auras2 | harmful Auras part 2 | Active |
+| R14-06 | session_01K5kL4ZxeGVJTgWcBESgME2 | claude/r14-06-podreach8 | Pod reach part 8 | Active |
 
 ## Test status
 Log:
+- 09:32Z started. Base v348 (2e2ca61f); claude/merge-r14 pushed. Briefs in docs/agents/R14-BRIEFS.md (07e9ebc). Baseline sweep + fingerprint running in a worktree at 2e2ca61.
+- 09:34Z wave A started (Sonnet medium, from v348): R14-01, 02, 04, 05, 06.
