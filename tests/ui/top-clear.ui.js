@@ -26,6 +26,8 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     check(`${label}: top bar is opaque`, r.alpha === 1, r.alpha);
     check(`${label}: no shadow under the top bar`, r.shadow === 'none', r.shadow);
     check(`${label}: no glow, blur or soft text shadow in the top bar`, r.bad.length === 0, r.bad.join('; '));
+    const sb = await p.evaluate(() => (document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]') || {}).content);
+    check(`${label}: the home-screen app's status bar is solid (not see-through, so iPadOS adds no blur at the top)`, sb === 'black', sb);
     await ctx.close();
   }
   await b.close();
