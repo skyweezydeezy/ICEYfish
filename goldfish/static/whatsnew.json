@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 341,
+      "lines": [
+        "Round 11 of card rules: Riptide Gearhulk, Gifts Ungiven, Field of Ruin and Nibelheim Aflame reach every opponent in Pod; Rootcast Apprenticeship, Mnemonic Deluge and aftermath halves you cast yourself; Flare of Duplication's sacrifice cost; the burn target sheet lists every creature you can target; Diluvian Primordial, Villainous Wealth, Sorcerous Squall; Wumpus Aberration and Stifle answers.",
+        "On iPad and iPhone the home-screen app now has a solid status bar, so the top of the screen is no longer blurred. Remove the ICEYfish icon and add it to the Home Screen again from Safari to get it."
+      ]
+    },
+    {
       "v": 340,
       "lines": [
         "Cunning Sparkmage is checked in every mode: it pings an X/1 or the face, the turn it enters thanks to haste."
