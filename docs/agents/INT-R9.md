@@ -32,3 +32,4 @@ All six started by MAIN 8 from v336. No wave B.
 ## Test status
 Log:
 - 01:02Z started. Base v336 (c18f8819): every-default-sweep bad 0 (3228 turns, 10846 questions); fingerprint e4f67b320d7817384197be0b0152766a (= merge-r8 final). 01:02Z roster from MAIN 8 (six sessions, all from v336, briefed with hot-spot owners and their PROBE-R8-SLICES slice).
+- 01:16Z R9-05 heads-up: the R8-07 '_paDiedT' divergence is really tryCounter0's Commandeer pitch2 way (offered to a person for any spell with auto=true); fix is one line in tryCounter0 (`if (!big) auto = false`), R9-01's hot spot. Passed to R9-01 01:17Z; tryCounter0 to check by hand. R9-05 also widens X=0 in enterWithTriggers (first x0 rule) and tweaks t145-a / builtin-rules fixtures.
