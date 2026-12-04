@@ -1429,6 +1429,8 @@
       if (/^\{r\}, \{t\}: ~ deals damage equal to the number of goblins that entered the battlefield under your control this turn to any target\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{R}'), tap: true, fx: [{ type: 'damage', n: 'GOBLINSIN', any: true, seat: 'pick' }], text: raw }); rec.status = 'ok'; continue; }          // Hobgoblin Bandit Lord (the Goblins on the battlefield that entered this turn; one that already died is not counted)
       if (/^you may have ~ enter as a copy of a creature you control, except it's a shapeshifter rogue in addition to its other types\.?$/i.test(line)) { a.cloneOf = 'own creature'; a.cloneExcept = { types: ['Shapeshifter', 'Rogue'], kw: [] }; rec.status = 'ok'; continue; }          // Glasspool Mimic
       if (/^you may have ~ enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast ~, except it's a bird in addition to its other types and it has flying\.?$/i.test(line)) { a.cloneOf = 'creature'; a.cloneMaxPaid = true; a.cloneExcept = { types: ['Bird'], kw: ['flying'] }; rec.status = 'ok'; continue; }          // Mockingbird
+      if (/^whenever another creature you control enters, (?:~|this creature) deals damage equal to that creature's power to any target\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], other: true, nontoken: false, filter: 'creature', fx: [{ type: 'damage', n: 'SUBJPOWER', any: true, seat: 'pick', crime: true, pwToo: true }], text: raw }); rec.status = 'ok'; continue; }          // Teach #388 Terror of the Peaks: the damage is the entering creature's power (it was read as X = 1)
+      { let sm; if ((sm = line.match(/^spells your opponents cast that target (?:~|this creature) cost an additional (\d+) life to cast\.?$/i))) { a.statics.kopalaSelfLife = +sm[1]; KOPALA = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; } }          // Teach #388 Terror of the Peaks: the caster pays the life as the spell's target is chosen (kopalaPay); a caster with less life may not choose it (kopalaBars)
       { let sm; if ((sm = line.match(/^(?:spells your opponents cast|abilities your opponents activate) that target (?:~|this creature|this permanent) cost \{(\d+)\} more to (?:cast|activate)\.?$/i))) { if (/^spells/i.test(line)) a.statics.kopalaSelf = +sm[1]; else a.statics.kopalaSelfAb = +sm[1]; KOPALA = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; } }          // R7-05 Pursued Whale: the Kopala tax, for this permanent only (paid as it becomes the target: kopalaPay)
       { let sm; if ((sm = line.match(/^(?:spells your opponents cast|abilities your opponents activate) that target a merfolk you control cost \{(\d+)\} more to (?:cast|activate)\.?$/i))) { if (/^spells/i.test(line)) a.statics.kopala = +sm[1]; else a.statics.kopalaAb = +sm[1]; KOPALA = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; } }          // CT60 (#349) Kopala, Warden of Waves: paid as the Merfolk becomes the target (kopalaPay); a Merfolk the chooser cannot pay for is no target it can choose (kopalaBars)          // God-Pharaoh's Statue, Grand Arbiter Augustin IV
       if (/^when (?:this aura|~) is put into a graveyard, each opponent loses 1 life\.?$/i.test(line)) { a.roleDrain = 1; rec.status = 'ok'; continue; }          // R6-05: the Wicked Role token
@@ -3305,7 +3307,6 @@
         if (/^spells with the chosen name cost \{3\} more to cast\.?$/i.test(line)) { a.statics.taxNamed = 3; rec.status = 'ok'; continue; }          // CT50 Disruptor Flute: every player's spells with that name
         if (/^as ~ enters, choose a (?:nonland )?card name\.?$/i.test(line) && /activated abilities of sources with the chosen name/i.test(text)) { MIRS(); continue; }
         if ((sm = line.match(/^(?:spells your opponents cast|abilities your opponents activate) that target an? ([a-z]+) you control cost \{(\d+)\} more to (?:cast|activate)/i))) { (a.statics.wardGive = a.statics.wardGive || []).filter(w => w.filter === sm[1].toLowerCase()).length || (a.statics.wardGive = (a.statics.wardGive || []).concat({ filter: singular(sm[1]).toLowerCase(), n: +sm[2] })); MIRS(); continue; }          // Kopala: a tax like ward
-        if ((sm = line.match(/^spells your opponents cast that target ~ cost an additional (\d+) life to cast/i))) { a.ward = { n: 0, life: +sm[1] }; MIRS(); continue; }          // Terror of the Peaks
       }
       // ---- counterspells in a match: what can't be countered, counters on the battlefield, redirects (see tryCounter, fieldCounter, protectOne)
       { const MIRC = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }; let cm2;
@@ -5362,7 +5363,7 @@
     const HURTS_OPP = /\bopponents?\b[^.]*\bloses?\b|\bdeals? [^.]*damage to (each|target|any)/i;   // damage/drain to the goldfish DOES matter
     const OPP_ONLY = /\bopponents?\b|\bgain control of target\b|\bcounter (target|that)\b|\b(destroy|exile) (target|all|each)\b|\bcan't (block|be blocked|attack|be countered|be targeted|cast)\b|\bhexproof\b|\bindestructible\b|\bprotection from\b|\bphases? out\b|\btap target\b|\bfights?\b|\bprevent\b|\bgoad\b|\bgets? [+\-−]?[\dX]+\/[\-−][\dX]+|\bdeals? combat damage to you\b/i;
     // ...and lines that were labelled "no solo effect" although what they do is to an opponent (or to every player alike)
-    const CT51_UNBUILT = [/^when ~ enters, exile all other permanents you control\.?$/i, /^as long as it's nighttime, ~ gets \+2\/\+2 and has menace\.?$/i, /^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i, /^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i, /^family gathering — at the beginning of your end step, put a toy you own onto the battlefield/i, /^at the beginning of your end step, choose a random nonland magic card name\. until your next end step/i, /^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls\. stare down/i, /^whenever you cast a spell with a smile in its art, create a tapped treasure token\.?$/i, /^\{1\}, \{t\}, reveal a my little pony® toy you own: until end of turn, another target creature gains protection from each color/i, /^spells your opponents cast that target ~ cost an additional \d+ life to cast\.?$/i];          // Song of the Dryads, Lena, Ainok Strike Leader, Shadowspear, Borne Upon a Wind, Avatar Kyoshi, Worldgorger Dragon, Dauthi Voidwalker, Aven Interrupter; CT53: Kopala (a ward-like tax, the spell is countered, not uncastable), Mindslaver and Emrakul, the Promised End (their turn is skipped, nobody controls it)
+    const CT51_UNBUILT = [/^when ~ enters, exile all other permanents you control\.?$/i, /^as long as it's nighttime, ~ gets \+2\/\+2 and has menace\.?$/i, /^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i, /^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i, /^family gathering — at the beginning of your end step, put a toy you own onto the battlefield/i, /^at the beginning of your end step, choose a random nonland magic card name\. until your next end step/i, /^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls\. stare down/i, /^whenever you cast a spell with a smile in its art, create a tapped treasure token\.?$/i, /^\{1\}, \{t\}, reveal a my little pony® toy you own: until end of turn, another target creature gains protection from each color/i];          // Song of the Dryads, Lena, Ainok Strike Leader, Shadowspear, Borne Upon a Wind, Avatar Kyoshi, Worldgorger Dragon, Dauthi Voidwalker, Aven Interrupter; CT53: Kopala (a ward-like tax, the spell is countered, not uncastable), Mindslaver and Emrakul, the Promised End (their turn is skipped, nobody controls it)
     const OPP_TOO = /^return all attacking creatures|^when ~ dies, you gain control of all enchantments|can block only creatures with flying|^the owner of target permanent shuffles it|^revolt — destroy|^other \w+ creatures you control attack each combat if able|return target spell you don't control|^target player discards|target player exiles a card from their hand|^−\d+: separate all permanents target player controls|you control target player during that player's next turn|^as ~ enters, choose a (?:nonland )?card name|^~ has first strike during your turn|^as ~ enters, choose a number|gains shroud until end of turn|look at the top three cards of that player's library|return each nonland permanent you don't control|^when ~ enters, return target spell or permanent|^untap ~ during each other player's untap step|^\{u\}: tap enchanted creature|^as ~ enters, choose khans or dragons|^each player sacrifices|^each player chooses from among the permanents they control|^return all lands to their owners' hands|counter it unless you sacrifice a land|that player sacrifices a land of their choice|^when there are no lands on the battlefield, sacrifice|for each soot counter on ~|each player gains control of all nonland permanents/i;
     // lines the broad "doesn't matter solo" filter swallowed, although they change a solo game
     const REAL_SOLO_EFFECT = /reveal the top [^.]*cards of your library\. put all|gains? twice that much life|you gain life equal|create a token that's a copy|search your library for (a|an|up to [a-z]+) (?!basic land)[^.]*cards?\b|sacrifice an? [a-z ]+: add \{|\bloses? life equal\b|\btransform|\bexile ~, then return|return [^.]*from your graveyard/i;
@@ -10934,9 +10935,9 @@
           if (g.opp && f.any) {
             const L = lockRec ? null : tgtLock(g, f);
             if (L && L.t && !lockLegal(g, L.t, f)) { ev.push({ type: 'note', text: `${L.t.card.name} is no longer a legal target: the spell does nothing`, source }); break; }          // CR 608.2b
-            const t = L ? L.t : burnPick(g, n, false, source);
+            const t = L ? L.t : burnPick(g, n, false, source, f.pwToo);
             if (lockRec) { const st = !t && isPod(g) ? faceSeat(g, n, source, f) : null; lockRec.map.set(f, t ? { t } : isPod(g) ? (st ? { face: true, seat: st } : { none: true }) : (hexOn(g.opp) || vosHexed(g.opp, g, source)) ? { none: true } : { face: true }); if (t) lockRec.taken.add(t); break; }          // POD-TARGET: the player is chosen as the spell is cast, like a creature
-            if (t) { g._cv = { d: [g].concat(otherPlayers(g)).find(x => x.battlefield.includes(t)) || g.opp, t }; against(g, t, () => { if (f.exileDies) t.exileDies = turnSeq(g); burnHit(g, t, n, source, ev); }); break; }
+            if (t) { g._cv = { d: [g].concat(otherPlayers(g)).find(x => x.battlefield.includes(t)) || g.opp, t }; against(g, t, () => { if (f.exileDies) t.exileDies = turnSeq(g); if (f.pwToo && t.card.a.isPlaneswalker && !isCreaturePerm(t)) pwDamage(g, t, n, source, ev); else burnHit(g, t, n, source, ev); }); break; }
             if (L && L.none && isPod(g)) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no player can be targeted: the spell does nothing`, source }); break; }
             if (L && L.seat === g && !L.t && g.opp) { g._cv = { d: g, face: true }; r505Hit(g, g, n, ev, source); break; }          // R5-05: a redirected burn spell hits its own controller
             if (L && L.seat) { const o = L.seat; if (o.dead || o.protAll || hexOn(o) || vosHexed(o, g, source) || o.protFrom === g) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}that player is no longer a legal target: the spell does nothing`, source }); break; }          // CR 608.2b
@@ -24930,8 +24931,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   function kopalaOf(d, q, p, spell) { const st = q.card.a.statics; return (matchesFilter(p.card, 'merfolk', permTypeLine(d, p)) ? (spell ? st.kopala : st.kopalaAb) || 0 : 0) + (q === p ? (spell ? st.kopalaSelf : st.kopalaSelfAb) || 0 : 0); }
   function kopalaSources(c, d, p, spell, paid) {
     if (!KOPALA || !d || d === c || !p || !p.card || !isCreaturePerm(p)) return [];
-    return d.battlefield.filter(q => !q.phased && !(paid && paid.has(q)) && kopalaOf(d, q, p, spell) > 0);
+    return d.battlefield.filter(q => !q.phased && !(paid && paid.has(q)) && (kopalaOf(d, q, p, spell) > 0 || kopalaLifeOf(q, p, spell) > 0));
   }
+  // Teach #388 Terror of the Peaks: "spells your opponents cast that target ~ cost an additional 3 life to cast" (a life cost of the SPELL's caster, CR 601.2f-h: payable only with that much life)
+  const kopalaLifeOf = (q, p, spell) => (spell && q === p ? q.card.a.statics.kopalaSelfLife || 0 : 0);
+  const kopalaLifeTax = (c, d, p, spell, paid) => kopalaSources(c, d, p, spell, paid).reduce((n, q) => n + kopalaLifeOf(q, p, spell), 0);
   function kopalaChooser(d) {
     const st = tableStack(d), top = st.length ? st[st.length - 1] : null;
     if (top && top.controller && top.controller !== d && top.inst && top.inst.card.a.isInstantSorcery) return { c: top.controller, spell: top.inst };
@@ -24942,7 +24946,9 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function kopalaBars(d, p) {
     const k = kopalaChooser(d); if (!k) return false;
-    const tax = kopalaTax(k.c, d, p, !!k.spell, k.spell && k.spell._kopala); if (!tax) return false;
+    const paid0 = k.spell && k.spell._kopala, tax = kopalaTax(k.c, d, p, !!k.spell, paid0), lf = kopalaLifeTax(k.c, d, p, !!k.spell, paid0); if (!tax && !lf) return false;
+    if (lf && k.c.life < lf) return true;          // fewer life than the cost: not a legal target for this spell
+    if (!tax) return false;
     const ec = k.reserve ? effectiveCost(k.c, k.spell) : null; return !canPay({ generic: tax + (ec ? ec.generic + (ec.x || 0) : 0), pips: ec ? ec.pips : [], x: 0 }, allUnits(k.c));
   }
   // as the Merfolk becomes the target: pay the {2} (false: it cannot be paid, so the Merfolk is no legal target)
@@ -24951,10 +24957,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     const spell = !source ? ((o && o.spell) || kopalaSpellOf(g) || (g.depth > 0 ? null : g.lastCast)) : null;
     if (!spell && kopalaTrig(g)) return true;          // a triggered ability (or an effect inside one): Kopala taxes spells and activated abilities only
     if (!spell && !source) return true;
-    const paid = spell ? (spell._kopala || (spell._kopala = new Set())) : new Set(), tax = kopalaTax(g, d, t, !!spell, paid); if (!tax) return true;
+    const paid = spell ? (spell._kopala || (spell._kopala = new Set())) : new Set(), tax = kopalaTax(g, d, t, !!spell, paid), lf = kopalaLifeTax(g, d, t, !!spell, paid); if (!tax && !lf) return true;
     const ks = kopalaSources(g, d, t, !!spell, paid), cost = { generic: tax, pips: [], x: 0 };
     const what = spell ? spell.card.name : `${source.card.name}'s ability`;
-    if (canPay(cost, allUnits(g)) && pay(g, cost) != null) { ks.forEach(q => paid.add(q)); ev.push({ type: 'note', text: `${what} targets ${t.card.name}: it costs {${tax}} more (${ks[0].card.name})`, source: ks[0] }); return true; }
+    if (lf && (g.life < lf || (tax && !canPay(cost, allUnits(g))))) { ev.push({ type: 'note', text: `${what} cannot pay ${lf} life${tax ? ' and {' + tax + '}' : ''} more for targeting ${t.card.name} (${ks[0].card.name}): it is not a legal target`, source: ks[0] }); return false; }
+    if ((!tax || (canPay(cost, allUnits(g)) && pay(g, cost) != null))) { if (lf) { g.life -= lf; checkDeath(g, []); } ks.forEach(q => paid.add(q)); ev.push({ type: 'note', text: `${what} targets ${t.card.name}: it costs ${[tax ? '{' + tax + '}' : '', lf ? lf + ' life' : ''].filter(Boolean).join(' and ')} more (${ks[0].card.name})`, source: ks[0] }); return true; }
     ev.push({ type: 'note', text: `${what} cannot pay {${tax}} more for targeting ${t.card.name} (${ks[0].card.name}): it is not a legal target`, source: ks[0] }); return false;
   }
   const indestructible = (d, p) => hasKw(d, p, 'indestructible') || (p.other && p.other.indestructible > 0 && !shadowStripped(d, p, 'indestructible'));
@@ -24965,6 +24972,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (isCreaturePerm(p)) s += creatureValue(d, p) + Math.max(0, powerOf(d, p)) * 0.5 + (hasKw(d, p, 'flying') ? 1 : 0) + (hasKw(d, p, 'lifelink') ? 0.8 : 0) + (hasKw(d, p, 'deathtouch') ? 0.8 : 0) - (p.token ? 0.5 : 0);
     if (a.isPlaneswalker) s += 4 + (p.loyalty || 0) * 0.3;
     if (a.comboRole) s += 12;
+    if (a.statics.kopalaSelfLife && g && g !== d) s -= a.statics.kopalaSelfLife * (g.life < 15 ? 0.6 : 0.3);          // Teach #388 Terror of the Peaks: the life the spell's caster pays to target it is weighed against the kill
     if (a.statics.tokenRepl.length) s += 9;
     if (a.statics.counterDouble) s += 5;
     if (a.statics.anthems.length) s += 3;
@@ -27560,9 +27568,16 @@ g.actSeq = (g.actSeq || 0) + 1;
     return d.battlefield.filter(q => !q.phased && targetable(d, q) && !q.tapped)[0] || d.battlefield.filter(q => !q.phased && targetable(d, q))[0] || g.battlefield.find(q => !q.phased && !hasKw(g, q, 'shroud')) || null;
   }
   const tapAnyWorth = g => { const d = g.opp; if (!d || g._fireWorth) return 0; g._fireWorth = true; try { return d.battlefield.some(q => isCreaturePerm(q) && !q.tapped && !q.phased && targetable(d, q)) ? 1 : d.battlefield.some(q => q.asLand && !q.tapped && !q.phased && targetable(d, q)) ? 0.8 : 0; } finally { g._fireWorth = false; } };          // guarded like fireWorth (targetable reaches spreeModes through the cost)
-  function burnPick(g, n, creatureOnly, source) {
+  // Teach #388: damage to a planeswalker (as r606Walker prevents / redirects it, then loyalty counters come off)
+  function pwDamage(g, pw, n, source, ev) {
+    const d = g.opp; n = r606Walker(d, pw, n, g, source && source.card ? source : g.lastCast || { card: { name: 'a spell', a: {} } }, ev);
+    pw.loyalty = Math.max(0, (pw.loyalty || 0) - n); touch(d); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} damage to ${pw.card.name} (loyalty ${pw.loyalty})`, source });
+    if (pw.loyalty <= 0 && d.battlefield.includes(pw)) { leavePerm(d, pw, ev); flushLeaves(d, ev); }
+  }
+  function burnPick(g, n, creatureOnly, source, pwToo) {
     let t = burnTarget(g, n, creatureOnly);
-    if (g.ask) t = decide(g, { kind: 'target', what: 'burn', options: eachFoe(g, () => g.opp.battlefield.filter(p => isCreaturePerm(p) && targetable(g.opp, p) && (!g._flierOnly || hasKw(g.opp, p, 'flying')) && !burnProt(g, p, source) && (!g._onlyBlack || colorsOf(g.opp, p.card).includes('B')))), def: t, n, optional: true, face: !creatureOnly, source });
+    if (pwToo && !g.ask && g.opp) { const pw = g.opp.battlefield.filter(q => q.card.a.isPlaneswalker && !isCreaturePerm(q) && targetable(g.opp, q) && (q.loyalty || 0) <= n).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (pw && threat(g.opp, g, pw) > 2.5 && (!t || threat(g.opp, g, pw) > threat(g.opp, g, t))) t = pw; }          // Teach #388 Terror of the Peaks: "any target" includes a planeswalker the damage kills
+    if (g.ask) t = decide(g, { kind: 'target', what: 'burn', options: eachFoe(g, () => g.opp.battlefield.filter(p => (isCreaturePerm(p) || (pwToo && p.card.a.isPlaneswalker)) && targetable(g.opp, p) && (!g._flierOnly || hasKw(g.opp, p, 'flying')) && !burnProt(g, p, source) && (!g._onlyBlack || colorsOf(g.opp, p.card).includes('B')))), def: t, n, optional: true, face: !creatureOnly, source });
     return t;
   }
 

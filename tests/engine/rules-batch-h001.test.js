@@ -12,7 +12,7 @@ const NAMES = FULL.concat(['Terror of the Peaks', 'Shivan Dragon', 'Shivan Drago
 const deck = G.buildDeck(NAMES.map(n => find(n)).concat(['Swamp', 'Island', 'Forest'].map(n => find(n, 8))), []);
 const by = n => deck.unique.find(c => c.name === n);
 for (const n of FULL) { const bad = by(n).a.coverage.filter(c => c.status === 'ignored' || c.status === 'partial'); check(`${n}: no line left unread or partial`, !bad.length, bad.map(c => c.status + ': ' + c.text.slice(0, 50)).join(' | ')); }
-const tp = by('Terror of the Peaks').a.coverage.filter(c => c.status === 'partial'); check('Terror of the Peaks: the life tax line is honestly still partial (one line)', tp.length === 1 && /additional 3 life/.test(tp[0].text), tp.map(c => c.text).join('|'));
+const tp = by('Terror of the Peaks').a.coverage.filter(c => c.status === 'partial'); check('Terror of the Peaks: the life tax line is built now (Teach #388), nothing partial', tp.length === 0, tp.map(c => c.text).join('|'));
 const O = { turns: 10, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };
 const bare = seed => { const g = G.newGame(deck, O, seed); g.turn = 5; g.hand = []; g.battlefield = []; g.command = []; g.graveyard.length = 0; g.exile = []; g.library = []; for (let k = 0; k < 25; k++) g.library.push({ iid: g.nextIid++, card: by(k % 2 ? 'Swamp' : 'Island') }); G.touch(g); return g; };
 const put = (g, n) => { const p = G.enterWithTriggers(g, { iid: g.nextIid++, card: by(n) }, {}, []); p.sick = false; p.enteredTurn = g.turn - 1; G.flushLeaves(g, []); return p; };
