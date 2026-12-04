@@ -23168,7 +23168,10 @@ g.actSeq = (g.actSeq || 0) + 1;
       ev.push({ type: 'note', text: `${sp.card.name}: an additional beginning phase (untap, upkeep, draw)`, source: sp });
       untapStep(g, ev); touch(g); eachTrigger(g, 'upkeep', ev); extraUpkeeps(g, ev); if (g.library.length) draw(g, 1, ev); g.sphinxTurn = g.turn;
     }
-    for (const p of (tableHas(g, 'sacRamp') ? g.battlefield.slice() : NONE)) if (p.card.a.sacRamp && g.library.some(i => i.card.a.isLand && /\bBasic\b/.test(i.card.type_line || ''))) {      // Sakura-Tribe Elder: sacrifice it for a basic land after combat
+    for (const p of (tableHas(g, 'sacRamp') ? g.battlefield.slice() : NONE)) if (p.card.a.sacRamp && g.library.some(i => i.card.a.isLand && /\bBasic\b/.test(i.card.type_line || ''))) {      // Sakura-Tribe Elder: sacrifice it for a basic land after combat; TEACH-397: in a match it stays home as a chump blocker for one opposing turn while an opponent has a creature (it is sacrificed when it blocks: elderBlockSac)
+      const foes = otherPlayers(g).some(o => o.battlefield.some(q => isCreaturePerm(q) && !q.decayed)), held = p.elderHeld != null && p.elderHeld < g.turn;
+      if (foes && !held && !g.dry) { if (p.elderHeld == null) p.elderHeld = g.turn; continue; }
+      if (g.ask && !g.dry && !askUse(g, `Sacrifice ${p.card.name}: a basic land onto the battlefield tapped`, `${p.card.name}, after combat`, p)) continue;
       ev.push({ type: 'note', text: `${p.card.name}: sacrificed for a basic land`, source: p }); sacPerm(g, p, ev);
       applyEffects(g, [{ type: 'ramp', bf: 1, hand: 0, tapped: true, basicOnly: true }], p, ev, null);
     }
@@ -24905,6 +24908,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         const r = duel(g, a, d, b);
         const va = creatureValue(g, a), vb = creatureValue(d, b);
         let sc = 0;
+        if (b.card.a.sacRamp && elderHasBasic(d)) sc = 2 + va * 0.1;          // TEACH-397: Sakura-Tribe Elder: a free chump (it is sacrificed after the block)
         if (r.bDies === false && r.aDies) sc = 3 + va * 0.1;                         // kills it and survives
         else if (r.aDies && r.bDies && vb <= va + pressure) sc = 1.5 + (va - vb) * 0.1;   // trade up or even
         else if (!r.bDies) sc = 1;                                                    // survive: stops the damage
@@ -25049,7 +25053,21 @@ g.actSeq = (g.actSeq || 0) + 1;
       ev.push({ type: 'note', text: `${b.card.name} is sacrificed: ${tw.n} damage to ${a.card.name}`, source: b });
       leavePerm(d, b, ev); a.dmg = (a.dmg || 0) + tw.n; if (a.dmg >= toughnessOf(g, a)) { ev.push({ type: 'note', text: `${a.card.name} dies`, source: a }); leavePerm(g, a, ev); }
     }
+    elderBlockSac(g, d, blocks, ev);          // TEACH-397: Sakura-Tribe Elder blocks, then is sacrificed before damage: the attacker stays blocked
     flushLeaves(d, ev); flushLeaves(g, ev);
+  }
+  // TEACH-397 Sakura-Tribe Elder, blocking: "Sacrifice ~: search for a basic land, put it onto the battlefield tapped" at instant speed, after blockers are declared and before damage: the attacker stays blocked (no trample: no damage to the defender).
+  // The autopilot always does it (a free chump); a seated defender is asked first (default: yes).
+  function elderHasBasic(d) { return d.library.some(i => i.card.a.isLand && /\bBasic\b/.test(i.card.type_line || '')); }
+  function elderBlockSac(g, d, blocks, ev) {
+    if (g.dry || !tableHas(d, 'sacRamp')) return;
+    const seen = new Set();
+    for (const [a, bl] of [...blocks]) for (const b of bl.slice()) {
+      if (seen.has(b) || !b.card.a.sacRamp || !d.battlefield.includes(b) || !elderHasBasic(d)) continue; seen.add(b);
+      if (d.ask && !askUse(d, `Sacrifice ${b.card.name}: a basic land onto the battlefield tapped`, `${b.card.name}, blocking ${a.card.name}`, b, a)) continue;
+      ev.push({ type: 'note', text: `${b.card.name}: sacrificed for a basic land (blocking ${a.card.name}, which stays blocked)`, source: b }); sacPerm(d, b, ev); flushLeaves(d, ev);
+      applyEffects(d, [{ type: 'ramp', bf: 1, hand: 0, tapped: true, basicOnly: true }], b, ev, null);
+    }
   }
   // Combat damage between the attackers of game g and the blockers of game d. Returns what reached the player.
   function resolveCombatVs(g, attackers, ev) {
