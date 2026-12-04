@@ -467,7 +467,8 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (!r.cards.length) { $('#deckMsgs').innerHTML = '<div class="msg err">No cards could be found. Check the list format (one card per line, like <code>1 Sol Ring</code>).</div>'; }
       else {
         r.specialty = SPECIALTY_RE.test(text); ok = setDeck(r, !!(o && o.lenient)) !== false;
-        if (ok) { S.deckText = text; if (!quiet) autoSave(text); noteLoadedSel(); renderTeach(); paintBuyDeckPrice(); }          // again: the banner first drew before the menu named the deck (Save to Drive is for decks that are not built in)
+        if (ok) { S.deckText = text; if (!quiet) autoSave(text); noteLoadedSel(); renderTeach(); paintBuyDeckPrice();
+          if (!quiet && document.body.dataset.view === 'table' && !S.game) newTableGame(); }          // a deck loaded while Practice shows: deal its game, never leave the old game's cards on screen with no game behind them          // again: the banner first drew before the menu named the deck (Save to Drive is for decks that are not built in)
         else { $('#savedDecks').value = selLoaded; dirty(); }          // refused: the deck menu names the deck that is still loaded again (and so does the remembered state)
       }
     } catch (err) {
@@ -2204,9 +2205,10 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (w.kind === 'saved') say(`Art saved to “${w.name}”`);
     else if (w.kind === 'builtin') {
       say(`Your art for “${w.name}” is kept on this device`);
-      const reload = async () => { lbClose(); await openBuiltin(w.b); };
-      if (mineArt[nameKey(card.name)]) btn('Default art', () => { const m = biartAll(); delete m[w.b.file][nameKey(card.name)]; if (!Object.keys(m[w.b.file]).length) delete m[w.b.file]; biartPut(m); toast('Back to the default art for ' + card.name); reload(); });
-      btn('Reset art for the deck', () => { const m = biartAll(); delete m[w.b.file]; biartPut(m); toast(`“${w.name}” is back to its default art`); reload(); });
+      // back to the shipped art IN PLACE: reloading the deck here ended the Practice game and left its cards on screen, dead to every tap (the freeze)
+      const back = async (keys, msg) => { await artToShipped(w.b, keys); toast(msg); again(); };
+      if (mineArt[nameKey(card.name)]) btn('Default art', () => { const m = biartAll(); delete m[w.b.file][nameKey(card.name)]; if (!Object.keys(m[w.b.file]).length) delete m[w.b.file]; biartPut(m); back([nameKey(card.name)], 'Back to the default art for ' + card.name); });
+      btn('Reset art for the deck', () => { const keys = Object.keys(mineArt), m = biartAll(); delete m[w.b.file]; biartPut(m); back(keys, `“${w.name}” is back to its default art`); });
     }
     else if (w.kind === 'edited') { say(`“${w.name}” was changed since you saved it, so this art is not saved yet`); btn('Save art to this deck', () => { if (saveArtToDeck(w.name)) { toast(`Saved the art to “${w.name}”`); again(); } }); }
     else { say('This list is not saved, so the art is only in the box'); btn('Save as new deck', () => { $('#saveDeck').click(); const v = $('#savedDecks').value; if (v && getDecks()[v] != null) { selLoaded = v; again(); } }); }
@@ -2227,10 +2229,28 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (img) { img.dataset.tried = ''; img.src = src; } else { const fresh = cardEl(c, Object.assign({}, o, { face })); e.replaceChildren(...fresh.childNodes); }
     });
   }
+  // every copy of the named card the user owns: the loaded list, the game on the table, the opening hand, Duel and Pod (printHooks)
+  function ownedCopies(name, first) {
+    const seen = new Set();
+    return (first ? [first] : []).concat(S.cards || [], S.deck ? S.deck.unique : [], S.game && S.game.deck ? S.game.deck.unique : [], H && H.g && H.g.deck ? H.g.deck.unique : [],
+      printHooks.flatMap(f => f(name) || [])).filter(x => x && x.name === name && !seen.has(x) && seen.add(x));
+  }
+  // a built-in deck's "Default art" / "Reset art for the deck": the shipped printing (with the art you still keep for other cards) goes back
+  // onto every copy of those cards, without loading the deck again, so a game in progress (Practice, Duel, Pod) carries on
+  async function artToShipped(b, keys) {
+    const text = withBuiltinArt(b, await builtinText(b)), r = await Source.loadDeck(text), ks = new Set(keys);
+    r.cards.filter(c0 => ks.has(nameKey(c0.name))).forEach(c0 => {
+      ownedCopies(c0.name).forEach(c => {
+        c.id = c0.id; c.set = c0.set; c.cn = c0.cn; c.images = (c0.images || []).slice(); c.remote_images = (c0.remote_images || []).slice();
+        const bk = c.a && c.a.backCard; if (bk) { bk.images = c.images.slice(1, 2); bk.remote_images = c.remote_images.slice(1, 2); }
+      });
+      refreshArt({ id: c0.id });
+    });
+    const box = $('#deckText').value, was = S.deckText;
+    S.deckText = text; if (!box || lfn(box) === lfn(was || '')) { $('#deckText').value = text; localStorage.setItem('gf_last', text); }
+  }
   function applyPrinting(card, p) {
-    const same = x => x && x.name === card.name, seen = new Set();
-    [card].concat(S.cards || [], S.deck ? S.deck.unique : [], S.game && S.game.deck ? S.game.deck.unique : [], H && H.g && H.g.deck ? H.g.deck.unique : [],
-      printHooks.flatMap(f => f(card.name) || [])).filter(same).forEach(c => { if (!seen.has(c)) { seen.add(c); retarget(c, p); } });
+    ownedCopies(card.name, card).forEach(c => retarget(c, p));
     const w = savePrinting(card, p);
     refreshArt(p);
     toast(`Now using the ${p.setName} printing` + (!w ? '' : w.kind === 'saved' ? ` · saved to ${w.name}` : w.kind === 'builtin' ? ` · kept for ${w.name}` : w.kind === 'edited' ? ` · not saved to ${w.name} yet` : ' · not saved yet'));
