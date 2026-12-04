@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path');
 const P = require('./oracle-probe.js'), L = require('./lib.js'), G = P.G;
 const arg = k => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
 G.setOracleLog(true);
-const SRC = arg('--from') || path.join(L.ROOT, 'docs', 'coverage', 'PROBE-R12-FINAL-SLICES.md');
+const SRC = arg('--from') || path.join(L.ROOT, 'docs', 'coverage', 'PROBE-R13-FINAL-SLICES.md');
 const ONLY = (arg('--only') || 'SILENT,NOOP,PARTIAL').split(',');
 const base = JSON.parse(fs.readFileSync(path.join(L.ROOT, 'tests', 'fixtures', 'red-rum-raiders-loaded.json'), 'utf8'));
 const arr = x => (Array.isArray(x) ? x : []);
@@ -114,6 +114,7 @@ function triage(c, cardObj) {
   const rec = cov.find(x => String(x.text).replace(/\s+/g, ' ').toLowerCase().startsWith(pre)) || null;
   const res = { card: name, verdict: c.verdict, line: l ? l.line : c.line, now: l ? l.verdict : '(gone)', tag: rec && rec.tag, unread: rec && rec.unread, status: rec && rec.status, cast: r.cast, err: r.error, scenes: [] };
   if (r.error) { res.cls = 'real gap'; res.why = 'the probe throws: ' + r.error; return res; }
+  if (/^EXECUTED/.test(res.now)) { res.cls = 'probe-limit'; res.why = 'the probe now reads it as ' + res.now + ' (R14-01: computed power / toughness, keywords and the mana pool are in the snapshot)'; return res; }
   const keys = KEYS(res.line, name), applies = [];
   for (const kind of ['rich', 'rich2', 'pod']) {
     let s; try { s = runScene(cardObj, kind); } catch (e) { s = null; }
@@ -159,40 +160,66 @@ function main() {
   if (arg('--md')) writeMd(out, arg('--md'));
   return out;
 }
-const GROUPS = [          // three disjoint groups of ready-made real-gap cards (chosen by hand from the table; fx cases are all inside applyEffectsRaw, so disjoint = different case blocks and helpers)
-  { name: 'Group 1: mass bounce / sweep (a parse line each, onto existing fx)', cards: ['Evacuation', 'Devastation Tide', 'Upheaval', 'Whelming Wave', 'Desynchronization', 'Citywide Bust', 'Damning Verdict'], fns: "applyEffectsRaw cases 'bounceAll', 'sweep', 'wrath' (lines 14170, 11547, 12516); parse: analyzeAbilities, one new block" },
-  { name: 'Group 2: reveal / look at the top N, put onto the battlefield or into hand', cards: ['Coiling Oracle', 'Satyr Wayfinder', 'Planar Genesis', "Kruphix's Insight", 'Seismic Sense', 'Genesis Ultimatum', 'Grisly Salvage'], fns: "applyEffectsRaw cases 'revealToBf', 'famDig', 'lookTopLand', 'revealTake' (lines 15410, 11537, 13947, 16002); parse: analyzeAbilities, one new block" },
-  { name: 'Group 3: until-end-of-turn pump, keywords, -N/-N and prevention', cards: ['Armor of Shadows', 'Artful Dodge', 'Arms of Hadar', 'Eyeblight Massacre', 'Everybody Lives!', 'Flare of Fortitude', 'Dizzy Spell'], fns: "applyEffectsRaw cases 'pumpOne', 'pumpAll' (lines 12658, 12641) + grantKw; NOT burnTarget / burnPick / burnProt / pwDamage (R13-02); parse: analyzeAbilities, one new block" }
-];
+// R14-01: the ready-made groups are made from the data, not hard-coded. A group = real-gap SILENT / NOOP cards that no test file names yet, bucketed by area and then by the
+// fx case their compiled card uses (spellFx / trigger / activated / loyalty-ability types; "no fx: new parse line" when the card compiles to none), about GROUP_SIZE cards each.
+const GROUP_SIZE = 7;
+function testedText() {          // lower-cased text of every tests/engine and tests/ui file: a card whose name appears there is already tested
+  let t = ''; for (const d of ['engine', 'ui']) { const dir = path.join(L.ROOT, 'tests', d); let fl = []; try { fl = fs.readdirSync(dir); } catch (e) { continue; } for (const f of fl) if (/\.js$/.test(f)) t += fs.readFileSync(path.join(dir, f), 'utf8').toLowerCase() + '\n'; }
+  return t;
+}
+function fxKeys(name) {          // the fx case types of one card (empty list when it compiles to none)
+  const co = L.db().byName.get(name); if (!co) return [];
+  let u; try { u = G.buildDeck([Object.assign({}, co, { qty: 1 })], []).unique.find(x => x.name === name); } catch (e) { return []; }
+  if (!u || !u.a) return [];
+  const ty = new Set(), add = fx => arr(fx).forEach(f => { if (f && typeof f.type === 'string') ty.add(f.type); });
+  add(u.a.spellFx); arr(u.a.triggers).forEach(t => add(t && t.fx)); arr(u.a.activated).forEach(t => add(t && t.fx)); arr(u.a.pwAbilities).forEach(t => add(t && t.fx));
+  return [...ty];
+}
+function makeGroups(out) {
+  const tested = testedText(), seen = new Set(), by = {};
+  for (const r of out) {
+    if (r.cls !== 'real gap' || r.verdict === 'PARTIAL' || seen.has(r.card) || tested.includes(String(r.card).toLowerCase())) continue;
+    seen.add(r.card);
+    const ks = fxKeys(r.card), key = r.area + ' / ' + (ks[0] || 'no fx: new parse line');
+    (by[key] = by[key] || { area: r.area, fx: ks[0] || null, cards: [] }).cards.push(r);
+  }
+  const groups = [], small = {};
+  for (const [k, b] of Object.entries(by).sort((x, y) => y[1].cards.length - x[1].cards.length)) {
+    if (b.cards.length < Math.ceil(GROUP_SIZE / 2)) { (small[b.area] = small[b.area] || []).push(...b.cards); continue; }
+    for (let i = 0; i < b.cards.length; i += GROUP_SIZE) groups.push({ name: k + (b.cards.length > GROUP_SIZE ? ' (' + (i / GROUP_SIZE + 1) + ')' : ''), area: b.area, fx: b.fx, cards: b.cards.slice(i, i + GROUP_SIZE) });
+  }
+  for (const [area, cs] of Object.entries(small)) for (let i = 0; i < cs.length; i += GROUP_SIZE) groups.push({ name: area + ' / mixed fx' + (cs.length > GROUP_SIZE ? ' (' + (i / GROUP_SIZE + 1) + ')' : ''), area, fx: null, cards: cs.slice(i, i + GROUP_SIZE) });
+  return groups;
+}
 function writeMd(out, file) {
+  const TITLE = arg('--title') || 'TRIAGE: the untested open lines of ' + path.basename(SRC), BASE = arg('--base') || 'current checkout';
   const AREAS = ['Pod reach', 'damage', 'copy', 'counters', 'costs', 'permissions', 'other'], CL = ['probe-limit', 'emit gap', 'real gap'];
   const cnt = (f) => out.filter(f).length, esc = x => String(x || '').replace(/\|/g, '/').replace(/\s+/g, ' ');
-  const L1 = ['# TRIAGE-R13: the 393 untested open lines of PROBE-R12-FINAL-SLICES.md', '',
-    'Made by `node tools/engine/triage-r13.js --md docs/coverage/TRIAGE-R13.md` (R13-01, base Version 347 / 51f0e554, no sim.js edit). Each card of the appendix is re-probed three ways beyond the first probe: two boards where BOTH sides hold creatures, an artifact, an enchantment, a token, a hand, graveyards and exile (seeds 5 and 9), and a four-seat Pod. The whole state is diffed (permanents with computed power / toughness and keywords, every zone, life, energy, the mana pool), not only the probe counters.', '',
+  const L1 = ['# ' + TITLE, '',
+    'Made by `node tools/engine/triage-r13.js --from ' + path.relative(L.ROOT, SRC) + ' --md ' + path.relative(L.ROOT, file) + '` (' + BASE + ', no sim.js edit). Each card of the appendix is re-probed three ways beyond the first probe: two boards where BOTH sides hold creatures, an artifact, an enchantment, a token, a hand, graveyards and exile (seeds 5 and 9), and a four-seat Pod. The whole state is diffed (permanents with computed power / toughness and keywords, every zone, life, energy, the mana pool), not only the probe counters.', '',
     '- **probe-limit**: the line works once the board allows it (an applied oracle event names it on a richer board), or it needs a combat / stack / gift / later-turn situation a cast-only probe never makes, or the cast does not resolve. No card work.',
     '- **emit gap**: something runs (state changes, or the log says it) but no oracle event names the line, or the event says `applied, nothing visible changed` while the state does change (EOT pumps, keywords, mana pool: the probe snapshot cannot see them). A probe / emit fix, not a card fix. Caveat: on a card with several lines the state change may come from another line; the card still needs one look.',
     '- **real gap**: the cast resolves, the board offers targets, a hand and yards, and nothing happens: the engine marks the line neutral (no rule), reads only part of it (PARTIAL: the unread clause is quoted), or the "applied" event changes nothing.',
-    '- Areas: Pod reach, damage, copy, counters, costs, permissions, other (keyword match on the type line and the line; first match wins in the order copy, permissions, costs, counters, damage, Pod reach). Hot-spot owners this round: R13-02 burn chain (burnTarget, burnPick, burnProt, pwDamage), R13-03 copy lines (copySpell, copyToken, r901Favor, stackRun copy lines), R13-04 Aura target line and landKillCands, R13-05 oppChoose, fightSeats, thiefLook, discardNoticed.',
-    '- The classification is automatic. A hand spot-check of 12 SILENT / NOOP cards against sim.js and the probe output agreed (Citywide Bust, Evacuation, Dizzy Spell: no parse line; Hard Evidence: Crab token event, Investigate silent).', ''];
+    '- Areas: Pod reach, damage, copy, counters, costs, permissions, other (keyword match on the type line and the line; first match wins in the order copy, permissions, costs, counters, damage, Pod reach).',
+    '- The classification is automatic. Spot-check a few SILENT / NOOP cards against sim.js before briefing a session on them.', ''];
   L1.push('## Counts', '', '| class | SILENT | NOOP | PARTIAL | total |', '|---|---|---|---|---|');
   for (const c of CL) L1.push(`| ${c} | ${cnt(r => r.cls === c && r.verdict === 'SILENT')} | ${cnt(r => r.cls === c && r.verdict === 'NOOP')} | ${cnt(r => r.cls === c && r.verdict === 'PARTIAL')} | ${cnt(r => r.cls === c)} |`);
   L1.push(`| all | ${cnt(r => r.verdict === 'SILENT')} | ${cnt(r => r.verdict === 'NOOP')} | ${cnt(r => r.verdict === 'PARTIAL')} | ${out.length} |`, '', '| area | probe-limit | emit gap | real gap | all |', '|---|---|---|---|---|');
   for (const a of AREAS) L1.push(`| ${a} | ${CL.map(c => cnt(r => r.area === a && r.cls === c)).join(' | ')} | ${cnt(r => r.area === a)} |`);
   L1.push('', `Cards with a real gap: ${new Set(out.filter(r => r.cls === 'real gap').map(r => r.card)).size} of ${new Set(out.map(r => r.card)).size}. Real-gap lines that are SILENT or NOOP (the engine reads nothing, the strongest candidates): ${cnt(r => r.cls === 'real gap' && r.verdict !== 'PARTIAL')}; PARTIAL real gaps (the engine reads part of the line): ${cnt(r => r.cls === 'real gap' && r.verdict === 'PARTIAL')}.`, '');
-  L1.push('## Three ready-made groups of real-gap cards (no two groups share a case block)', '', 'All fx cases live inside one function, `applyEffectsRaw`, and every parse line in `analyzeAbilities`; those two are shared containers, so the groups are disjoint by `case` block and helper, and each session adds its parse line in its own block (round-10 rule).', '');
-  for (const gp of GROUPS) { L1.push(`### ${gp.name}`, '', 'Functions: ' + gp.fns, ''); for (const n of gp.cards) { const r = out.find(x => x.card === n && x.cls === 'real gap'); L1.push(`- ${n} (${r ? r.verdict + ', ' + r.area : 'not in the list'}): ${r ? esc(r.line).slice(0, 100) : ''}`); } L1.push(''); }
-  const stretch = out.filter(r => r.cls === 'real gap' && r.verdict !== 'PARTIAL' && !GROUPS.some(g => g.cards.includes(r.card))).map(r => r.card);
-  L1.push('### Stretch (further SILENT / NOOP real gaps, not in a group)', '', [...new Set(stretch)].join(', '), '');
+  const GR = makeGroups(out);
+  L1.push('## Ready-made groups of real-gap cards (made from the data)', '', `Real-gap SILENT / NOOP lines whose card no tests/engine or tests/ui file names yet, bucketed by area and by the fx case the compiled card uses, about ${GROUP_SIZE} cards a group (${GR.length} groups, ${GR.reduce((n, g) => n + g.cards.length, 0)} cards). Cards in one group share an fx case: give a group to ONE session, and two groups of the same fx case must not run in parallel. Hot-spot owners are the round's briefs, not this tool. A card with several lines sits in one group only (its first real-gap line).`, '');
+  for (const gp of GR) { L1.push(`### ${gp.name}`, '', 'fx case: ' + (gp.fx || "none or mixed (a parse line in analyzeAbilities each, in the session's own block)") + '; area: ' + gp.area, ''); for (const r of gp.cards) L1.push(`- ${r.card} (${r.verdict}, ${r.area}): ${esc(r.line).slice(0, 100)}`); L1.push(''); }
   for (const cl of ['real gap', 'emit gap', 'probe-limit']) {
     L1.push(`## ${cl} lines`, '');
     for (const a of AREAS) {
       const rows = out.filter(r => r.cls === cl && r.area === a); if (!rows.length) continue;
-      L1.push(`### ${cl}: ${a} (${rows.length})${OWNER[a] ? ' (' + OWNER[a] + ')' : ''}`, '', '| card | line | probe | what is wrong |', '|---|---|---|---|');
+      L1.push(`### ${cl}: ${a} (${rows.length})`, '', '| card | line | probe | what is wrong |', '|---|---|---|---|');
       for (const r of rows) L1.push(`| ${esc(r.card)} | ${esc(r.line).slice(0, 90)} | ${r.verdict} | ${esc(r.why).slice(0, 190)} |`);
       L1.push('');
     }
   }
   fs.writeFileSync(file, L1.join('\n') + '\n');
 }
-module.exports = { parseAppendix, areaOf, triage, runScene, OWNER, main };
+module.exports = { makeGroups, fxKeys, parseAppendix, areaOf, triage, runScene, OWNER, main };
 if (require.main === module) { const out = main(); const cnt = {}; out.forEach(r => cnt[r.cls] = (cnt[r.cls] || 0) + 1); console.log(JSON.stringify(cnt)); }
