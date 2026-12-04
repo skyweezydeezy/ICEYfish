@@ -1,6 +1,6 @@
 # INT-R14: round-14 integration (compile and test)
 
-Role: TASK session, integration for round 14 (INT-R14), session_01K5kL4ZRJ7vhiM3FnFVpJvJ. Reports to MAIN (session_01K5kL4WGf8d8A1DrwairbeA; a new MAIN will message its id).
+Role: TASK session, integration for round 14 (INT-R14), session_01K5kL4ZRJ7vhiM3FnFVpJvJ. Reports to MAIN 10 (session_01K5kL4VCN8KXc2LnJAJBGY4; took over from MAIN 8 session_01K5kL4WGf8d8A1DrwairbeA at 09:32Z, both sessions told INT-R14).
 Session model: Opus medium. Branch: `claude/merge-r14`, from the live branch `claude/visual-goldfish-calculator-1ztks5` @ 2e2ca61f (Version 348).
 Plan: docs/agents/INT-R13.md "RECOMMENDATIONS FOR THE NEXT ROUND (round 14)". New this round: INT-R14 starts every work session (MAIN is handing over). Area 10 dropped (weekly limit). Briefs: docs/agents/R14-BRIEFS.md.
 Owner decision (2026-12-04 ~09:30Z): continue card rounds toward database-wide coverage (about 6 more rounds). Return the Favor seated default stays 'pass' (no answer).
