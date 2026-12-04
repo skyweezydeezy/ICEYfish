@@ -34,3 +34,4 @@ Log:
 - 02:34Z started. Base v337 (69aa1911); baseline sweep and fingerprint running in a worktree.
 - 02:36Z baseline (worktree 69aa191): every-default-sweep bad 0 (3228 turns, 10846 questions); fingerprint e399106b1daad6a7f27933f1ea8c1141 (= merge-r9 final).
 - 02:35Z roster from MAIN 8 (six sessions, all from v337, briefed with their PROBE-R9-SLICES slice and hot-spot owners).
+- 02:38Z R10-03 heads-up: one line in beginTurn0 (`paradigmStep(g, ev);` before eachTrigger main), a stackResponses branch (autopilot copies their spell), new fx copyBackTheirs; no copyRespond/tryCounter0 edits. No objection; stackResponses note forwarded to R10-01. Hand-check beginTurn0 + stackResponses at merge.
