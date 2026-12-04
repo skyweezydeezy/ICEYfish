@@ -2860,8 +2860,44 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   async function mirrorOpponent() {
     syncMirrorOpp('duel');
     let v = ($('#mmOpp').value || '');
-    if (v === 'random') { const l = BUILTIN.filter(d => (d.commanders.length > 0) === (S.deck.commanders.length > 0)); const pool = l.length ? l : BUILTIN; v = pool.length ? 'builtin:' + pool[Math.floor(Math.random() * pool.length)].file : ''; }
+    if (v === 'random') { const r = randomOpp(); v = r ? r.value : ''; }
     return loadOpponent(v, $('#mmInfo'));
+  }
+  // ---------- "Random built-in deck" opponents match your deck's bracket (B3 vs B3); a deck you pick by name is used as it is ----------
+  // Your bracket: a loaded, unchanged built-in deck's checked bracket; else the speed bracket of your last Simulate run; else a quick
+  // 50-game goldfish of your deck (about 2 s, once per deck). With no built-in deck in your bracket, the nearest bracket plays (lower first).
+  let quickBracket = null;
+  function myBracket() {
+    const b = loadedBuiltin(); if (b && b.bracket) return b.bracket;
+    const now = simNow(); if (now && now.bracket) return now.bracket;
+    if (!S.deck || !S.cards || !S.cards.length || !window.Goldfish || !window.Tune) return null;
+    if (quickBracket && quickBracket.cards === S.cards) return quickBracket.bracket;
+    let bracket = null;
+    try {
+      const r = Goldfish.monteCarlo(S.cards, Object.assign({}, opts(), { turns: 10 }), 50, 12345, null, S.tokens);
+      const byTurn = []; let c = 0; for (let t = 0; t < r.turns; t++) { c += r.kill[t]; byTurn.push(c); }
+      bracket = Tune.bracketOf(byTurn);
+    } catch (e) { bracket = null; }
+    quickBracket = { cards: S.cards, bracket };
+    return bracket;
+  }
+  // the built-in decks a random opponent is drawn from: same format, not your own commander, your bracket (or the nearest one)
+  function bracketPool(exclude) {
+    const mine = !!(S.deck && S.deck.commanders.length > 0), me = S.deck ? S.deck.commanders.map(i => i.card.name).join('+') : '';
+    let list = BUILTIN.filter(d => (d.commanders.length > 0) === mine && !(me && d.commanders.join('+') === me));
+    if (!list.length) list = BUILTIN.slice();
+    const want = myBracket();
+    let at = null;
+    if (want) for (let d = 0; d < 5 && at == null; d++) for (const b of [want - d, want + d]) if (list.some(x => x.bracket === b)) { at = b; break; }
+    const pool = at == null ? list : list.filter(x => x.bracket === at);
+    const fresh = exclude && exclude.size ? pool.filter(x => !exclude.has(x.file)) : pool;          // Pod: no deck twice while others are left
+    const note = !want ? '' : at === want ? `Random opponent from Bracket ${at}, your deck's bracket.` : at ? `No Bracket ${want} built-in decks yet, so the random opponent is from Bracket ${at}.` : '';
+    return { pool: fresh.length ? fresh : pool, want, at, note };
+  }
+  function randomOpp(exclude) {
+    const p = bracketPool(exclude); if (!p.pool.length) return null;
+    const d = p.pool[Math.floor(Math.random() * p.pool.length)];
+    return { value: 'builtin:' + d.file, file: d.file, bracket: d.bracket, want: p.want, note: p.note };
   }
   // a built-in ("builtin:file") or saved deck as an opponent, with its learned choices; '' is your own deck (the mirror)
   async function loadOpponent(value, info) {
@@ -3151,9 +3187,8 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   $('#plRun').addEventListener('click', runLab);
   // Opponents for "against other decks": random built-in decks of the same format (the default), or the decks picked in the list
   function labOpponents() {
-    const mine = S.deck && S.deck.commanders.length > 0, me = S.deck && S.deck.commanders.map(i => i.card.name).join('+');
     if ($('#plOpp').value === 'selected') return [...$('#plOppList').selectedOptions].map(o => o.value);
-    const pool = BUILTIN.filter(d => (d.commanders.length > 0) === mine && d.commanders.join('+') !== me).map(d => 'builtin:' + d.file);
+    const pool = bracketPool().pool.map(d => 'builtin:' + d.file);          // the random opponents come from your bracket (or the nearest one)
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     return pool.slice(0, Math.max(1, Math.min(12, +$('#plOppN').value || 5)));
   }
@@ -4286,7 +4321,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     setTimeout(visitPing, 1500);
   })();
   // handle for versus.js (the 1v1 and Pod tabs): the loaded deck and the deck-list helpers
-  window.__isfApi = { hscroll, comboDb: loadComboDb, deckIdentity, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, tidy, currentPolicy, seatPolicy: () => withPlan(currentPolicy(), loadedBuiltin()), withPlan, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
+  window.__isfApi = { hscroll, comboDb: loadComboDb, deckIdentity, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, tidy, currentPolicy, seatPolicy: () => withPlan(currentPolicy(), loadedBuiltin()), withPlan, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN, randomOpp,
     // the tutorial's sample game: load a decklist without touching the decklist box, the saved decks or "Save every deck I load"; setDeck(r) puts a deck back
     useDeck: async text => { await Source.init(); const r = await Source.loadDeck(text); r.specialty = SPECIALTY_RE.test(text); if (r.cards.length) setDeck(r); return r; }, setDeck };
 })();
