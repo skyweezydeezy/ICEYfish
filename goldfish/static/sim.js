@@ -7130,6 +7130,11 @@
       const x = g.battlefield.reduce((m, c) => isCreaturePerm(c) ? Math.max(m, powerOf(g, c)) : m, 0);
       if (x >= 2 && units.some(u => u.src !== q && u.colors.has('G'))) for (let k = 0; k < x - 1; k++) units.push({ src: q, colors: ANY_COLOR });
     }
+    if (info.krajs) for (const q of info.krajs) if (!q.tapped && !(q.sick && !hasKw(g, q, 'haste')) && !(g._payFor && g._payFor.abilityOf === q) && g.battlefield.some(c => c !== q && isCreaturePerm(c) && !c.phased && (c.counters || 0) > 0 && c.card.a.selvalaMana)) {          // R12-06 Experiment Kraj: a creature with a +1/+1 counter and a mana ability with an extra cost (Selvala {G},{T}: X mana): Kraj has it too, the {G} from another source
+      const x = g.battlefield.reduce((m, c) => isCreaturePerm(c) ? Math.max(m, powerOf(g, c)) : m, 0);
+      const gSrc = new Set(units.filter(u => u.src !== q && !u.src.card.a.selvalaMana && u.colors.has('G')).map(u => u.src)).size, selUp = g.battlefield.some(c => c.card.a.selvalaMana && !c.tapped);          // one {G} source cannot pay both Selvala's and Kraj's {G}
+      if (x >= 2 && gSrc >= (selUp ? 2 : 1)) for (let k = 0; k < x - 1; k++) units.push({ src: q, colors: ANY_COLOR });
+    }
     for (const q of (tableHas(g, 'powerMana') ? g.battlefield : NONE)) if (q.card.a.powerMana && !q.tapped && !(q.sick && !hasKw(g, q, 'haste'))) { const x = Math.max(0, powerOf(g, q)); for (let k = 0; k < x; k++) units.push({ src: q, colors: ANY_COLOR }); }          // Kami of Whispered Hopes
     { const jDone = new Set(); for (const q of (tableHas(g, 'elfGrantMana') ? g.battlefield : NONE)) if (q.card.a.elfGrantMana && (q.level || 0) >= q.card.a.elfGrantMana) for (const e of g.battlefield) {          // Joraga Treespeaker (level 5+): other Elves tap for {G}{G}
       if (!isCreaturePerm(e) || e.tapped || (e.sick && !hasKw(g, e, 'haste')) || !matchesFilter(e.card, 'elf') || jDone.has(e)) continue;          // every Elf, Joraga too (its own LEVEL 1-4 ability is gone at 5+)
