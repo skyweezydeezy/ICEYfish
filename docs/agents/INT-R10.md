@@ -51,3 +51,4 @@ Log:
 - Batch 3 (+R10-03): 23 files pass (r10-03 320, r10-01, r4-06/07, r8-01/03/06, r9-01/03/04, t146-c-copy, fix-deckabilities-copy, r7-08, combo-play, combo-board, builtin-rules, rules-batch10/73, decisions, fastest-duel 10/10).
 - Batch 2 sweep (worktree fa25285): bad 0 (3228 turns, 10846 questions); fingerprint e399106b unchanged = R10-01's 0 lines.
 - GitHub on b9ab72b (batch 1: R10-06, R10-05): engine success 02:59Z. R10-05 archived (combined run green).
+- 03:00Z pushed 628c37c (batches 2-3: R10-01, R10-03). R10-05 usage at archive: $1.63, 37,179 out, 7.78M cache read, 189k context.
