@@ -1041,6 +1041,7 @@
       if (/^prevent all combat damage that would be dealt this turn\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'r906Fog' }); neutral = false; }          // Jaheira's Respite
       else if (/^target player shuffles their graveyard into their library\. prevent all combat damage that would be dealt this turn\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'r906Shuffle' }, { type: 'r906Fog' }); neutral = false; }          // Blessed Respite
       else if (/^you and permanents you control gain hexproof until end of turn\. prevent all damage that black and\/or red sources would deal to creatures you control this turn\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'r906Surge', whole47: true }); neutral = false; }          // Surge of Salvation
+      else if (/^reveal the top seven cards of your library\. choose from among them a card with flying, a card with first strike, and so on for double strike, deathtouch, haste, hexproof, indestructible, lifelink, menace, reach, trample, and vigilance\. put one of the chosen cards onto the battlefield, the other chosen cards into your hand, and the rest into your graveyard\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'r1005Adapt', whole47: true }); neutral = false; }          // R10-05 Selective Adaptation
       else if (/^(?:fateful hour — )?if you have 5 or less life, you can't lose life this turn, you can't lose the game this turn, and your opponents can't win the game this turn\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'r906Fate' }); neutral = false; }          // Courageous Resolve
       else if (/^target creature you control fights target creature an opponent controls\. if the creature the opponent controls is dealt excess damage this way, add that much \{r\}\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'fight', excessMana: true, whole47: true }); neutral = false; }          // The Last Agni Kai (the second sentence below keeps the red mana)
       else if (/^up to x target creatures gain fear until end of turn\.?$/i.test(t9)) { fx.length = 0; fx.push({ type: 'r906Fear' }); neutral = false; } }          // Profane Command's fear mode
@@ -1654,6 +1655,7 @@
           if (/^~'s power and toughness are each equal to your life total\.?$/i.test(line)) { a.cda = { what: 'your life total', t: true }; rec.status = 'ok'; continue; } }          // Serra Avatar, Soul of Eternity
         if (/^all sliver creatures get \+1\/\+1 for each other sliver on the battlefield\.?$/i.test(line)) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'perOther', filter: 'sliver', p: 1, t: 1 }); rec.status = 'ok'; continue; }          // Sliver Legion (your Slivers)
         if (/^~ has first strike as long as it's equipped\.?$/i.test(line)) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'selfEquipped', p: 0, t: 0, keywords: ['first strike'] }); rec.status = 'ok'; continue; }          // Merry, Esquire of Rohan
+        if (/^until end of turn, target creature you control becomes an avatar in addition to its other types and gains flying, first strike, lifelink, and hexproof\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['flying', 'first strike', 'lifelink', 'hexproof'], addType: 'Avatar' }); rec.status = 'ok'; continue; }          // R10-05 Enter the Avatar State: the type until end of turn (eotTypes) and the four keywords
         if (/^target creature gains undying until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['undying'] }); rec.status = 'ok'; continue; }          // Undying Evil: the real keyword until end of turn (undyingNow reads eotKw): back untapped with a +1/+1 counter, only if it had none
         if (/^target creature gains trample and gets \+x\/\+0 until end of turn, where x is 1 plus the number of cards named ~ in your graveyard\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpOne', self: false, p: 'X', t: 0, keywords: ['trample'], count: { zone: 'special', what: 'named+1', name: card.name } }); rec.status = 'ok'; continue; }          // Ancestral Anger
       }
@@ -10996,6 +10998,7 @@
           break; }          // R6-06: Sokrates, Athenian Teacher
         case 'r606Cf': { g.r606Cf = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Summon: Alexander'}: all damage to your creatures is prevented this turn`, source }); break; }          // R6-06: Crystal Fragments // Summon: Alexander
         case 'r606Uni': { g.r606Uni = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Loyal Unicorn'}: all combat damage to your creatures is prevented this turn`, source }); break; }          // R6-06: Loyal Unicorn (lieutenant)
+        case 'r1005Adapt': r1005Adapt(g, f, source, ev); break;          // R10-05: Selective Adaptation
         case 'r906Fog': case 'r906Shuffle': case 'r906Surge': case 'r906Fate': case 'r906Torrent': case 'r906Red': case 'r906Fear': r906Spell(g, f, source, ev); break;          // R9-06: damage part 4 (prevention)
         case 'r506Come': case 'r506Haze': case 'r506Palm': case 'r506Counters': r506Spell(g, f, source, ev); break;          // R5-06: prevention shields set up by a spell
         case 'tapUnlessEnergy': {          // R7-09 Electrozoa: "tap ~ unless you pay {E}": the autopilot pays when it can; a person is asked
@@ -12495,6 +12498,7 @@
             const p = (f.p === 'DRAWN' ? (g.drawnTurnN || 0) : f.p === 'X' ? pumpX(g, f, source) : f.p * mc) + (kk ? kk.p : 0), t = (f.t === 'X' ? pumpX(g, f, source) : f.t * mc) + (kk ? kk.t : 0);
             target.eotP = (target.eotP || 0) + p; target.eotT = (target.eotT || 0) + t;
             grantKw(g, target, f.keywords || []);
+            if (f.addType) { target.eotTypes = { turn: turnSeq(g), list: ((target.eotTypes && target.eotTypes.turn === turnSeq(g) ? target.eotTypes.list : []) || []).concat([f.addType]), ts: nextTs(g) }; touch(g); }          // R10-05: "becomes an Avatar in addition to its other types" until end of turn
             if (f.vines) { const vn = g.lastCast ? g.lastCast.card.name : 'Vines of Vastwood'; ev.push({ type: 'vines', phase: 'hex', text: `${vn}: ${target.card.name} can't be targeted by opponents' spells or abilities this turn`, source }); if (kk) ev.push({ type: 'vines', phase: 'pump', text: `${vn} (kicked): ${target.card.name} gets +${kk.p}/+${kk.t} until end of turn`, source }); }
             if (f.kwIf && g.battlefield.some(q => isCreaturePerm(q) && powerOf(g, q) >= f.kwIf.minPower)) grantKw(g, target, [f.kwIf.kw]);          // ferocious
             if (f.artBonus && target.card.a.isArtifact) { target.eotP = (target.eotP || 0) + f.artBonus.p; target.eotT = (target.eotT || 0) + f.artBonus.t; }          // Blacksmith's Skill: an artifact creature also gets +2/+2
@@ -19097,7 +19101,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if ((m = t.match(/^(?:until end of turn, )?~ (?:gets ([+-]\d+\/[+-]\d+))?(?: and )?(?:gains? ([a-z ,]+?))?(?: until end of turn)?$/i)) && (m[1] || grantList(m[2]).length) && /until end of turn/i.test(t)) return (g, p) => pump(g, p, ...pt(m[1]), grantList(m[2]), false);
     if (/^~ can't be blocked this turn$/i.test(t)) return (g, p) => pump(g, p, 0, 0, [], true);
     if ((m = t.match(/^(creatures|[a-z]+) you control (?:get ([+-]\d+\/[+-]\d+))?(?: and )?(?:gain ([a-z ,]+?))? until end of turn$/i)) && (m[2] || grantList(m[3]).length)) return (g, p) => { for (const q of g.battlefield) if (isCreaturePerm(q) && (/^creatures$/i.test(m[1]) || matchesFilter(q.card, singular(m[1]).toLowerCase()))) pump(g, q, ...pt(m[2]), grantList(m[3]), false); };
-    if (/^all creatures gain ([a-z ,]+) until end of turn$/i.test(t)) return (g, p) => { for (const q of g.battlefield) if (isCreaturePerm(q)) pump(g, q, 0, 0, grantList(t), false); };
+    if (/^all creatures gain ([a-z ,]+) until end of turn$/i.test(t)) return (g, p) => { for (const q of g.battlefield) if (isCreaturePerm(q)) pump(g, q, 0, 0, grantList(t), false); for (const o of otherPlayers(g)) for (const q of o.battlefield) if (isCreaturePerm(q)) pump(o, q, 0, 0, grantList(t), false); };          // R10-05 Kenrith: "all creatures" includes the opponents' (every seat)
     if ((m = t.match(/^(another )?target (?:([a-z]+) )?creature(?: token)?(?: you control)? (?:gets ([+-]\d+\/[+-]\d+))?(?: and )?(?:gains ([a-z ,]+?)|can't be blocked)?(?: this turn| until end of turn)$/i))) return (g, p, ev) => {
       const [dp, dt] = pt(m[3]), unb = /can't be blocked/i.test(t), minus = dp < 0 || dt < 0;
       const mine = g.battlefield.filter(q => isCreaturePerm(q) && !(m[1] && q === p) && (!m[2] || /^(?:another|other|attacking|blocking|tapped|untapped)$/i.test(m[2]) || matchesFilter(q.card, m[2].toLowerCase())));
@@ -23950,6 +23954,28 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ---- R9-06: damage part 4 (prevention). A table-wide combat fog (Jaheira's Respite, Blessed Respite), Surge of Salvation (damage from black / red sources to your creatures, hexproof for you and
   // your permanents), Courageous Resolve's fateful hour (you can't lose life or the game), The Last Agni Kai's red mana, Volcanic Torrent, Profane Command's fear mode. Stamps are per seat and lapse with turnSeq. ----
   const r906Fog = g => r606Seats(g).some(p => p.r906Fog != null && p.r906Fog === turnSeq(p));
+  // R10-05 Selective Adaptation: reveal the top seven; choose one card per keyword (a card is chosen for one keyword only: the largest matching, preferring the dearer cards);
+  // one chosen permanent card goes onto the battlefield (a person picks it), the other chosen cards to the hand, the rest to the graveyard
+  function r1005Adapt(g, f, source, ev) {
+    const nm = source ? source.card.name : g.lastCast ? g.lastCast.card.name : 'Selective Adaptation', KS = ['flying', 'first strike', 'double strike', 'deathtouch', 'haste', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance'];
+    const top = g.library.splice(0, 7); if (!top.length) return;
+    const has = (c, k) => !!(c.card.a.kw && c.card.a.kw.has && c.card.a.kw.has(k));
+    const order = top.map((c, i) => i).sort((x, y) => (top[y].card.a.mv || 0) - (top[x].card.a.mv || 0) || x - y);          // the dearer cards are tried first
+    const owner = new Map();          // keyword -> card index (augmenting paths: the most keywords get a card)
+    const place = (i, seen) => { for (const k of KS) { if (!has(top[i], k) || seen.has(k)) continue; seen.add(k); if (!owner.has(k) || place(owner.get(k), seen)) { owner.set(k, i); return true; } } return false; };
+    for (const i of order) place(i, new Set());
+    const chosen = [...new Set(owner.values())].sort((x, y) => x - y).map(i => top[i]);
+    const perms = chosen.filter(c => c.card.a.isPermanent);
+    let bf = perms.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
+    if (bf && g.ask && !g.dry && perms.length > 1) bf = decide(g, { kind: 'search', options: perms, def: bf, f: { dest: 'battlefield' }, source }) || bf;
+    ev.push({ type: 'note', text: `${nm}: reveals ${top.map(c => c.card.name).join(', ')}; chooses ${chosen.length ? chosen.map(c => c.card.name).join(', ') : 'nothing'}`, source });
+    for (const c of top) {
+      if (c === bf) { const np = enterWithTriggers(g, c, {}, ev); if (np) continue; g.graveyard.push(c); }
+      else if (chosen.includes(c)) g.hand.push(c);
+      else g.graveyard.push(c);
+    }
+    touch(g);
+  }
   function r906Spell(g, f, source, ev) {
     const nm = source ? source.card.name : g.lastCast ? g.lastCast.card.name : 'The spell', seq = turnSeq(g), src = source || (g.lastCast ? { iid: -1, card: g.lastCast.card } : null);
     if (f.type === 'r906Fog') { g.r906Fog = seq; ev.push({ type: 'note', text: `${nm}: all combat damage is prevented this turn`, source }); }
