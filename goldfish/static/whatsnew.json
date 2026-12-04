@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 343,
+      "lines": [
+        "New Planet cards: David and Carol Marcus, Genesis Effect, Spatial Anomaly and Saurian Explorer make a tapped New Planet land; Verdant Kraken gives you a 3/3 Forest Tentacle land creature on every player's upkeep; Final Frontier's Beam me up, Dal R'El and Famished Worldsire's Devour land."
+      ]
+    },
+    {
       "v": 342,
       "lines": [
         "Fire // Ice: Fire splits its 2 damage between one or two targets of your choice (creatures, planeswalkers, battles or players, across a Pod), and Ice taps any permanent and draws a card."
