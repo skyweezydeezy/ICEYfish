@@ -4872,6 +4872,11 @@
       if (/^as an additional cost to cast (?:~|this spell), sacrifice a nonland permanent\.?$/i.test(line)) { a.sacPermCost = true; rec.status = 'ok'; continue; }          // Rite of Oblivion (CT49): paid as it is cast (castCard0)
       if (/^as an additional cost to cast ~, sacrifice a creature/i.test(line)) { a.sacCreatureCost = true; rec.status = 'ok'; continue; }      // Diabolic Intent
       if (/^as an additional cost to cast ~, you may sacrifice one or more creatures\. when you do, copy ~ for each creature sacrificed this way\.?$/i.test(line)) { a.plumbSac = true; rec.status = 'ok'; continue; }      // R10-04 Plumb the Forbidden
+      // ---- R11-03 (costs part 4) ----
+      if (/^you get x \{e\}\s*, then you may pay any amount of \{e\}\. destroy each artifact, creature, and enchantment with mana value less than or equal to the amount of \{e\} paid this way\.?$/i.test(line)) { a.spellFx.push({ type: 'wrathSkies' }); rec.status = 'ok'; continue; }          // R11-03 Wrath of the Skies: X energy, then pay as much as the sweep is worth
+      if (/^look at the top five cards of your library\. for each card, put that card into your graveyard unless you pay 2 life\. then put the rest into your hand\.?$/i.test(line)) { a.spellFx.push({ type: 'moonBargain' }); rec.status = 'ok'; continue; }          // R11-03 Moonlight Bargain: 2 life keeps a card, the others are milled
+      if (/^sacrifice a goblin: regenerate target creature\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, sacGoblin: true, autoGate: 'never', fx: [{ type: 'regenTarget' }], text: raw }); a.regenSacGoblin = true; rec.status = 'ok'; continue; }          // R11-03 Goblin Chirurgeon: a person's shield on a creature; the autopilot sacrifices a cheaper Goblin when the creature would be destroyed (regenerates)
+      if (/^you may sacrifice a nontoken red creature rather than pay ~'s mana cost\.?$/i.test(line)) { a.sacAlt = { color: 'R' }; rec.status = 'ok'; continue; }          // R11-03 Flare of Duplication: an alternative cost, a creature sacrificed instead of the mana
       {
         const bl = line.replace(/^•\s*/, '');
         let bm;
@@ -12084,11 +12089,35 @@
           for (const st of plan) for (const q of st.list) { if (st.to === st.from) continue; if (st.to === g ? stealPerm(g, q, ev, false, st.from) : (handOverTo(st.from, q, st.to), true)) moved++; }
           ev.push({ type: 'note', text: `Aminatou (${d === 1 ? 'left' : 'right'}): ${moved} nonland permanent${moved === 1 ? '' : 's'} change controllers`, source });
         } break;
+        case 'wrathSkies': if (!g.dry) {          // R11-03 Wrath of the Skies: you get X energy, then you may pay any amount of it; every artifact, creature and enchantment (anyone's) with mana value <= the amount paid is destroyed
+          g.energy = (g.energy || 0) + Math.max(0, lockRec ? 0 : xOfInst(g._spellInst || g.lastCast)); const plan = skiesPlan(g, g.energy); let n = plan.n;
+          if (g.ask) { const opts = []; for (let k = 0; k <= g.energy; k++) opts.push(k); const v = decide(g, { kind: 'x', what: 'energyPay', options: opts, def: n, title: `${source && source.card ? source.card.name : 'Wrath of the Skies'}: pay how much {E}?`, text: `You have ${g.energy} {E}. Every artifact, creature and enchantment with mana value ${n} or less (anyone's) will be destroyed.`, source }); if (typeof v === 'number' && opts.includes(v)) n = v; }
+          if (n > 0) payEnergy(g, n);
+          const hitS = q => !q.asLand && !q.phased && (q.card.a.isArtifact || q.card.a.isCreature || q.card.a.isEnchantment) && (q.card.a.mv || 0) <= n, keepS = (gg, q) => indestructible(gg, q) || shieldHit(gg, q, ev, 'destroy') || regenerates(gg, q, ev);
+          let n0 = 0, n1 = 0; for (const x of [g].concat(otherPlayers(g))) { const ls = x.battlefield.filter(q => hitS(q) && !keepS(x, q)); if (x === g) n0 = ls.length; else n1 += ls.length; ls.forEach(q => leavePerm(x, q, ev)); flushLeaves(x, ev); }
+          ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Wrath of the Skies'}: paid ${n} {E} (${g.energy} left): destroyed ${n0} of yours and ${n1} of theirs`, source });
+        } break;
+        case 'moonBargain': if (!g.dry) {          // R11-03 Moonlight Bargain: the top five, each one is milled unless you pay 2 life; the rest go to your hand. A person is asked about each card; the autopilot keeps what it can use while its life is comfortable
+          const top = g.library.splice(0, Math.min(5, g.library.length)), kept = [], floor = g.opp ? 12 : 6, lands0 = g.battlefield.filter(q => q.asLand).length + g.hand.filter(i => i.card.a.isLand).length;
+          let life0 = g.life, lk = 0;
+          for (const c of top) { const want = life0 - 2 > floor && (c.card.a.isLand ? lands0 + lk < 6 : true); let keep = want; if (g.ask && life0 > 2) keep = decide(g, { kind: 'may', options: ['yes', 'no'], def: want ? 'yes' : 'no', title: `${source && source.card ? source.card.name : 'Moonlight Bargain'}: pay 2 life to keep ${c.card.name}?`, text: `If you do not pay, ${c.card.name} goes to your graveyard. If you pay, it goes to your hand. Your life: ${life0}.`, yes: 'Pay 2 life', no: 'Put it into the graveyard', source }) === 'yes'; if (life0 <= 2) keep = false;
+            if (keep) { life0 -= 2; kept.push(c); if (c.card.a.isLand) lk++; } else g.graveyard.push(c); }
+          g.life = life0; g.hand.push(...kept); touch(g); checkDeath(g, ev);
+          ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Moonlight Bargain'}: ${kept.length} card${kept.length === 1 ? '' : 's'} kept for ${2 * kept.length} life, ${top.length - kept.length} into the graveyard`, source });
+        } break;
+        case 'regenTarget': if (!g.dry) {          // R11-03 Goblin Chirurgeon: "Regenerate target creature" (any creature on the table): the next time it would be destroyed this turn it is tapped and its damage removed instead
+          const pool = [g].concat(otherPlayers(g)).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (o === g || targetable(o, q)))); if (!pool.length) break;
+          let q = g.battlefield.filter(isCreaturePerm).sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0] || pool[0];
+          if (g.ask) q = decide(g, { kind: 'target', what: 'regen', options: pool, def: q, source }) || q;
+          if (q && pool.includes(q)) { q.regenShield = true; touch(g); ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Regenerate'}: ${q.card.name} will regenerate the next time it would be destroyed this turn`, source }); }
+        } break;
         case 'phaseOutX': if (g.opp && !g.dry) {          // R10-04 March of Swirling Mist: up to X target creatures (any player's) phase out until their controllers' next turns; a person chooses, the autopilot phases out their biggest threats (never its own)
-          const X = xOfInst(g._spellInst || g.lastCast), legal = q => { const o = holderOf(g, q); return !!o && isCreaturePerm(q) && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
+          const L = lockRec ? null : tgtLock(g, f), X = lockRec ? Math.max(0, g.xValue || 0) : xOfInst(g._spellInst || g.lastCast), legal = q => { const o = holderOf(g, q); return !!o && isCreaturePerm(q) && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
           const pool = [g].concat(otherPlayers(g)).flatMap(o => o.battlefield.filter(legal));
           const best = otherPlayers(g).flatMap(o => o.battlefield.filter(q => legal(q) && creatureValue(o, q) >= 3).map(q => ({ q, v: threat(o, g, q) }))).sort((x, y) => y.v - x.v).slice(0, X).map(x => x.q);
-          let picks = best; if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'phaseMany', multi: true, pick: X, upTo: true, min: 0, options: pool, def: best, source }); if (Array.isArray(pk)) picks = pk.filter(q => pool.includes(q)).slice(0, X); }
+          let picks = best; if (L) { picks = L.ts.map(x => x.q).filter(q => { const ok = !!holderOf(g, q) && isCreaturePerm(q) && !q.phased && (holderOf(g, q) === g || targetable0(holderOf(g, q), q)); if (!ok) ev.push({ type: 'note', text: `${q.card.name} is no longer a legal target`, source }); return ok; }); g._tgtSkip = null; }          // R11-03: the targets were chosen as the spell was cast (CR 601.2c); each must still be legal now (608.2b)
+          else if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'phaseMany', multi: true, pick: X, upTo: true, min: 0, options: pool, def: best, source }); if (Array.isArray(pk)) picks = pk.filter(q => pool.includes(q)).slice(0, X); }
+          if (lockRec) { lockRec.map.set(f, { ts: picks.map(q => ({ q })) }); picks.forEach(q => lockRec.taken.add(q)); break; }
           let n = 0; for (const t of picks) { const o = holderOf(g, t); if (!o || !o.battlefield.includes(t) || t.phased) continue; if (o !== g && answered(g, t, 'exile', source, ev)) continue; phaseOutPerm(o, t, ev, source, { until: "its controller's next turn" }); n++; }
           ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'March of Swirling Mist'}: ${n} creature${n === 1 ? '' : 's'} phase${n === 1 ? 's' : ''} out`, source });
         } break;
@@ -17433,7 +17462,9 @@
       if (!g.dry && !g.inRespond && a.isInstantSorcery && a.spellFx.length && !a.counter && !a.spellFx.some(f => f.type === 'copyRespond') && fxValue(g, a.spellFx) >= 2) for (const c of g.hand.concat(g.graveyard.filter(i => i.card.a.respondCopy && i.card.a.respondCopy.yardTwice && i.card.a.flashback && !i.card.a.flashSac))) {
         const rc = c.card.a.respondCopy, fromYard = g.graveyard.includes(c); if (!rc || rc.creatureSpell || c === inst || (!rc.low && !fromYard && fxValue(g, a.spellFx) < 4)) continue;
         const base = fromYard ? c.card.a.flashback.cost : effectiveCost(g, c), cost = { generic: base.generic + (rc.extra || 0), pips: base.pips, x: 0 };
-        if (!canPay(cost, allUnits(g)) || pay(g, cost) == null) continue;
+        const sacQ = !fromYard && !canPay(cost, allUnits(g)) && c.card.a.sacAlt ? sacAltAuto(g, c) : null;          // R11-03 Flare of Duplication: no mana for it, so a cheap nontoken red creature is sacrificed instead
+        if (sacQ) { sacPerm(g, sacQ, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${c.card.name}: sacrificed ${sacQ.card.name} rather than paying its mana cost` }); }
+        else if (!canPay(cost, allUnits(g)) || pay(g, cost) == null) continue;
         ev.push({ type: 'note', text: `${c.card.name} is cast${fromYard ? ' from the graveyard (flashback)' : ''} in response to copy ${inst.card.name}` });
         g.inRespond = true; g.respondTo = inst; g.respondYard = fromYard; c.freeCast = true; if (fromYard) { c.exileInstead = true; c.castYardNow = true; }          // R4-06: Increasing Vengeance with flashback copies the spell twice
         try { const ce = castCard(g, c, true); if (ce) ev.push(...ce); } finally { c.freeCast = false; g.inRespond = false; g.respondTo = null; g.respondYard = false; c.castYardNow = false; }
@@ -18143,36 +18174,48 @@
     if (a.freeIfCommander && g.battlefield.some(q => q.card.commander && !q.phased)) add('free', 'Cast it without paying its mana cost (you control a commander)', {});          // Deadly Rollick, Flawless Maneuver
     const evk = a.evoke || tcEvokeGrant(g, inst);
     if (evk && a.isCreature) { if (evk.pitch) { const cs = cands(evk.pitch); if (cs.length) add('evoke', `Evoke: exile ${/^[aeiou]/i.test(COLOR_NAME[evk.pitch]) ? 'an' : 'a'} ${COLOR_NAME[evk.pitch].toLowerCase()} card from your hand (it is sacrificed when it enters)`, { cands: cs, evoke: true }); } else if (evk.cost) add('evoke', `Evoke ${costText(evk.cost)} (it is sacrificed when it enters)`, { cost: evk.cost, evoke: true }); }          // Solitude, Fury, Endurance, Subtlety, Grief, Mulldrifter, Reveillark
+    if (a.sacAlt) { const cs = sacAltCands(g, inst); if (cs.length) add('sac', 'Sacrifice a nontoken red creature', { sacCands: cs }); }          // R11-03 Flare of Duplication
     if (a.overload && !a.isLand) add('overload', `Overload ${costText(a.overload.cost)} (it affects every permanent or creature it could target)`, { cost: a.overload.cost, overload: true });          // CT54: Cyclonic Rift, Winds of Abandon, Electrickery, Vandalblast, Mizzix's Mastery: the person chooses whenever the overload cost can be paid
     return ways;
   }
+  // R11-03 Wrath of the Skies: how much energy is worth paying: the best amount n (0..E) by what dies of theirs minus what dies of yours
+  function skiesPlan(g, E) {
+    const val = (x, q) => q.card.a.isCreature ? Math.max(0.5, creatureValue(x, q)) : 1, sides = [g].concat(otherPlayers(g));
+    let best = { n: 0, v: 0 }; for (let n = 1; n <= E; n++) { let v = 0; for (const x of sides) for (const q of x.battlefield) if (!q.asLand && !q.phased && (q.card.a.isArtifact || q.card.a.isCreature || q.card.a.isEnchantment) && (q.card.a.mv || 0) <= n && !indestructible(x, q)) v += (x === g ? -1 : 1) * val(x, q); if (v > best.v + 0.5) best = { n, v }; }
+    return best;
+  }
+  // R11-03 Flare of Duplication: the nontoken red creatures that may be sacrificed instead of the mana cost (the autopilot gives up only a cheap one)
+  const sacAltCands = (g, inst) => g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !q.token && !q.card.commander && !sacBarred(g, q) && realColors(g, q.card).includes(inst.card.a.sacAlt.color)).sort((x, y) => creatureValue(g, x) - creatureValue(g, y));
+  const sacAltAuto = (g, inst) => { const q = inst.card.a.sacAlt && sacAltCands(g, inst)[0]; return q && creatureValue(g, q) < 2.5 ? q : null; };
   // a person is asked which way to cast it (the mana cost, or an alternative cost) and which cards to exile; the default is what the autopilot would do. null = no alternative on offer (the normal cast); { way: null } = the person paid the mana cost; { cancel: true } = they changed their mind
   function personAlt(g, inst, force) {
     if (!g.ask || g.dry || force) return null;
     const ways = altWays(g, inst); if (!ways.length) return null;
     const a = inst.card.a, units = allUnits(g), full = !a.noManaCost && canPay(effectiveCost(g, inst), units);
-    const au = !full ? (altCost(g, inst, units) || null) : null, ovDef = overloadWanted(g, inst) && ways.some(w => w.id === 'overload'), pitchDef = !full && !au ? (snuffAlt(g, inst) ? 'life' : pitchAlt(g, inst) ? 'pitch' : null) : null;
+    const au = !full ? (altCost(g, inst, units) || null) : null, ovDef = overloadWanted(g, inst) && ways.some(w => w.id === 'overload'), pitchDef = !full && !au ? (snuffAlt(g, inst) ? 'life' : pitchAlt(g, inst) ? 'pitch' : sacAltAuto(g, inst) ? 'sac' : null) : null;
     const defId = ovDef ? 'overload' : full ? 'mana' : au ? (au.kind === 'evoke' ? 'evoke' : null) || ways[0].id : pitchDef || ways[0].id;
     const opts = (full ? [{ mode: 'mana', text: `Pay its mana cost ${costText(effectiveCost(g, inst))}` }] : []).concat(ways.map(w => ({ mode: w.id, text: w.label + (w.tax ? ` (and {${w.tax}} more: a cost increase)` : '') })));
     let pick = defId;
     if (opts.length > 1) { const o = decide(g, { kind: 'mode', title: `${inst.card.name}: how do you cast it?`, what: 'altCost', options: opts, def: opts.find(x => x.mode === defId) || opts[0], pick: 1, source: inst }); pick = o ? (o.mode || o) : null; if (pick == null) return { cancel: true }; }
     if (pick === 'mana') return { way: null };
     const way = ways.find(w => w.id === pick); if (!way) return { way: null };
-    let cards = [];
+    let cards = [], sac = null;
+    if (way.sacCands) { const sd = sacAltAuto(g, inst) || way.sacCands[0]; sac = way.sacCands.length > 1 ? decide(g, { kind: 'sacrifice', options: way.sacCands.slice(), def: sd, ability: inst.card.name, optional: true, cost: true, source: inst }) : sd; if (!sac || !way.sacCands.includes(sac)) return { cancel: true }; }          // R11-03: a person picks which red creature is sacrificed (Cancel backs out)
     if (way.cands.length) {
       const sorted = way.cands.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y)), c = way.cands.length > 1 ? decide(g, { kind: 'discard', pitchAlt: true, options: way.cands, def: sorted[0], optional: true, source: inst }) : sorted[0];
       if (!c) return { cancel: true }; cards = [c];
     }
-    return { way, cards };
+    return { way, cards, sac };
   }
   // pays the alternative cost a person chose: the casting-cost increase in mana, the card exiled from the hand, the life
   function payAlt(g, inst, pa, ev) {
     const w = pa.way, extra = w.tax ? { generic: w.tax, pips: [], x: 0 } : null, base = w.cost && (w.cost.generic || (w.cost.pips || []).length) ? { generic: (w.cost.generic || 0) + (w.tax || 0), pips: w.cost.pips || [], x: 0 } : extra;
     let n = 0; if (base) { n = pay(g, base); if (n == null) return null; }
     for (const c of pa.cards) { g.hand.splice(g.hand.indexOf(c), 1); g.exile.push(c); }
+    if (w.id === 'sac') { if (!pa.sac || !g.battlefield.includes(pa.sac)) return null; sacPerm(g, pa.sac, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${inst.card.name}: sacrificed ${pa.sac.card.name} rather than paying its mana cost` }); }          // R11-03
     if (w.life) { g.life -= w.life; checkDeath(g, ev); }
     if (w.evoke) inst.alt = 'evoke'; if (w.overload) inst.overloaded = true;
-    ev.push({ type: 'note', text: `${inst.card.name}: ${w.id === 'free' ? 'cast without paying its mana cost' : w.id === 'life' ? 'paid ' + w.life + ' life instead of its mana cost' : w.overload ? 'overloaded' : w.evoke ? 'evoked' + (pa.cards.length ? ', exiling ' + pa.cards[0].card.name + ' from your hand' : '') : 'exiled ' + pa.cards[0].card.name + ' from your hand rather than paying its mana cost' + (w.life ? ' and paid ' + w.life + ' life' : '')}` });
+    ev.push({ type: 'note', text: `${inst.card.name}: ${w.id === 'sac' ? 'cast by sacrificing a creature rather than paying its mana cost' : w.id === 'free' ? 'cast without paying its mana cost' : w.id === 'life' ? 'paid ' + w.life + ' life instead of its mana cost' : w.overload ? 'overloaded' : w.evoke ? 'evoked' + (pa.cards.length ? ', exiling ' + pa.cards[0].card.name + ' from your hand' : '') : 'exiled ' + pa.cards[0].card.name + ' from your hand rather than paying its mana cost' + (w.life ? ' and paid ' + w.life + ' life' : '')}` });
     return n;
   }
   // the commander tax: {2} for each time it was cast from the command zone before (Command Beacon's put caps it at that ability's extra)
@@ -18532,6 +18575,7 @@
       g.life -= inst.card.a.lifeAlt; ev.push({ type: 'note', text: `Paid ${inst.card.a.lifeAlt} life for ${inst.card.name}` }); n = 0;
     }
     if (n == null && !force && !pw) { const pc = pitchAlt(g, inst), ptx = pc ? taxOf(g, inst) : 0; if (pc && ptx > 0 && !canPay({ generic: ptx, pips: [], x: 0 }, allUnits(g))) { /* review 303: the pitch replaces only the mana cost; the casting-cost increase (Thalia) still has to be paid */ } else if (pc && (!g.ask || decide(g, { kind: 'protect', options: [`Exile ${pc.card.name}`], def: `Exile ${pc.card.name}`, optional: true, why: `${inst.card.name}: exile ${pc.card.name} from your hand rather than pay its mana cost`, source: inst }) != null)) { g.hand.splice(g.hand.indexOf(pc), 1); g.exile.push(pc); g.life -= inst.card.a.pitch.life; ev.push({ type: 'note', text: `${inst.card.name}: exiled ${pc.card.name} from your hand rather than paying its mana cost` }); n = ptx > 0 ? pay(g, { generic: ptx, pips: [], x: 0 }) : 0; if (n == null) n = 0; } }
+    if (n == null && !force && !pw && inst.card.a.sacAlt && g.hand.includes(inst)) { const sq = sacAltAuto(g, inst), stx = taxOf(g, inst); if (sq && (stx <= 0 || canPay({ generic: stx, pips: [], x: 0 }, allUnits(g)))) { sacPerm(g, sq, ev); ev.push({ type: 'note', text: `${inst.card.name}: sacrificed ${sq.card.name} rather than paying its mana cost` }); n = stx > 0 ? pay(g, { generic: stx, pips: [], x: 0 }) : 0; if (n == null) n = 0; } }          // R11-03 Flare of Duplication
     if (n == null && !force) return null;
     if ((n == null || n === 0) && !g.dry && !inst.card.a.isLand && !uncounterable(g, inst) && bothSides(g).some(q => q.card.a.bauble && !q.phased)) {          // CT51: Vexing Bauble: no mana was spent, so the spell is countered
       if (g.hand.includes(inst)) g.hand.splice(g.hand.indexOf(inst), 1); else if (g.command.includes(inst)) g.command.splice(g.command.indexOf(inst), 1);
@@ -19276,6 +19320,8 @@ g.actSeq = (g.actSeq || 0) + 1;
           const ring = g.match.players.filter(x => x && !x.dead), n = ring.length, nxt = d => ring[(ring.indexOf(g) + d + n) % n], mv = (x, me) => x.battlefield.filter(q => !q.asLand && !q.card.a.isPlaneswalker && !q.phased).reduce((t, q) => t + (isCreaturePerm(q) ? creatureValue(x, q) : Math.max(0.5, threat(x, me, q))), 0);
           if (n > 1 && ring.includes(g)) v += Math.max(mv(nxt(1), g), mv(nxt(-1), g)) - mv(g, g);
         }
+        if (f.type === 'wrathSkies') v += skiesPlan(g, (g.energy || 0) + Math.max(1, allUnits(g).length - 2)).v * 0.7;          // R11-03
+        if (f.type === 'moonBargain') v += g.life > (g.opp ? 20 : 12) ? 3 : 1;
         if (f.type === 'phaseOutX') { const t = pickRemovalTarget(g, { what: 'creature', how: 'exile' }); if (t) v += threat(holderOf(g, t) || g.opp, g, t) * 0.6; }          // R10-04
         if (f.type === 'phaseOut' || f.type === 'phaseLink') { const t = pickRemovalTarget(g, { what: 'creature', how: 'exile' }); if (t) v += threat(holderOf(g, t) || g.opp, g, t) * (f.type === 'phaseLink' ? 1 : 0.6); }
       }
@@ -19758,7 +19804,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.sacFood) sacrificeFoods(g, ab.sacFood, ev);
         if (forageIs(ab)) foragePay(g, p, ev);          // R8-05 Camellia: forage = exile three cards from your graveyard or sacrifice a Food
         if (ab.sacTreasure) { const tr = g.battlefield.find(q => q.token && /Treasure/.test(q.card.name || '')); if (tr) { sacEvent(g, tr, ev); leavePerm(g, tr, ev); flushLeaves(g, ev); } }          // Glóin: sacrifice a Treasure as the cost
-        if (ab.sacGoblin) { const gb = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0]; if (gb) { sacEvent(g, gb, ev); leavePerm(g, gb, ev); flushLeaves(g, ev); } }          // Goblin Trashmaster: the least valuable Goblin is the cost
+        if (ab.sacGoblin) { const gbs = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')).sort((x, y) => creatureValue(g, x) - creatureValue(g, y)); let gb = gbs[0]; if (g.ask && gbs.length > 1) gb = decide(g, { kind: 'sacrifice', what: 'Goblin', options: gbs.slice(), def: gb, ability: p.card.name, optional: false, source: p }) || gb; if (gb) { sacEvent(g, gb, ev); leavePerm(g, gb, ev); flushLeaves(g, ev); } }          // Goblin Trashmaster, R11-03 Goblin Chirurgeon: a person chooses the Goblin (the autopilot gives up the least valuable one)
         if (ab.bounceLand) bounceLandCost(g, p, ev);          // TC4 Tameshi
         if (ab.sacAnother) { const vs = g.battlefield.filter(q => q !== p && isCreaturePerm(q)); let v = vs.slice().sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0]; if (g.ask && vs.length) v = decide(g, { kind: 'sacrifice', options: vs, def: v, ability: p.card.name, optional: false, source: p }) || v; if (v) { sacPerm(g, v, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${p.card.name}: sacrificed ${v.card.name} as the cost`, source: p }); } }          // TC4 Prossh: "Sacrifice another creature" is the cost
         if (ab.sacSelf) { sacPerm(g, p, ev); flushLeaves(g, ev); }
@@ -23843,6 +23889,11 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (ms && nt0 && ok(`Cast ${ms.card.name}: it targets ${nt0.card.name} instead`)) { const nt = d.ask && !d.dry && ntPool.length > 1 ? (decide(d, { kind: 'target', what: 'redirect', options: ntPool, def: nt0, source: ms }) || nt0) : nt0;          // a person chooses the new target
         if (swatFree(ms)) { if (altTax(ms) > 0) pay(d, { generic: altTax(ms), pips: [], x: 0 }); } else if (canPay(effectiveCost(d, ms), units())) pay(d, effectiveCost(d, ms)); else { const pcs = d.hand.filter(i => i !== ms && !i.card.commander && (i.card.colors || []).includes(ms.card.a.pitch.color)); const pc = d.ask && !d.dry && pcs.length > 1 ? (decide(d, { kind: 'discard', pitchAlt: true, options: pcs, def: pcs[0], source: ms }) || pcs[0]) : pcs[0]; d.hand.splice(d.hand.indexOf(pc), 1); d.exile.push(pc); if (altTax(ms) > 0) pay(d, { generic: altTax(ms), pips: [], x: 0 }); d.life -= ms.card.a.pitch.life || 0; } d.hand.splice(d.hand.indexOf(ms), 1); d.graveyard.push(ms); d.spellsCast = (d.spellsCast || 0) + 1; fireCastTriggers(d, ms, ev);
         ev.push({ type: 'note', text: `${ms.card.name}: the ${source ? 'ability' : 'spell'} now targets ${nt.card.name}`, source: null }); leavePerm(g, nt, ev, kind === 'exile' ? 'exile' : kind === 'bounce' ? 'hand' : 'graveyard'); flushLeaves(g, ev); return 'fizzle'; } }
+    if (lethal && kind === 'destroy' && isCreaturePerm(t) && !t.regenShield && tableHas(d, 'regenSacGoblin')) for (const r of d.battlefield) {          // R11-03 Goblin Chirurgeon: a Goblin worth less than the creature is sacrificed to regenerate it
+      if (!r.card.a.regenSacGoblin || abilBlocked(d, r, false)) continue;
+      const gb = d.battlefield.filter(x => x !== t && isCreaturePerm(x) && !x.phased && !sacBarred(d, x) && matchesFilter(x.card, 'goblin')).sort((x, y) => creatureValue(d, x) - creatureValue(d, y))[0];
+      if (!gb || creatureValue(d, gb) >= creatureValue(d, t) || !gate(true, `${r.card.name}: sacrifice ${gb.card.name} to regenerate ${t.card.name}`)) continue;
+      sacPerm(d, gb, ev); flushLeaves(d, ev); t.regenShield = true; ev.push({ type: 'note', text: `${r.card.name}: ${gb.card.name} is sacrificed, ${t.card.name} regenerates`, source: r }); return 'saved'; }
     if (lethal && t.card.a.regen && kind === 'destroy' && canPay(t.card.a.regen, units()) && ok(`Regenerate ${t.card.name}`) && pay(d, t.card.a.regen) != null) { t.regenShield = true; ev.push({ type: 'note', text: `${t.card.name} regenerates`, source: t }); return 'saved'; }
     if (lethal && kind === 'destroy' && t.card.a.isArtifact && !t.asLand) { const wj = (tableHas(d, 'weldJar') ? d.battlefield.find(q => q.card.a.weldJar && q !== t) : undefined); if (wj && gate(val > threat(d, g, wj) + 1.5, `Sacrifice ${wj.card.name}: regenerate ${t.card.name}`) && ok(`Sacrifice ${wj.card.name}: regenerate ${t.card.name}`)) { sacPerm(d, wj, ev); flushLeaves(d, ev); t.regenShield = true; ev.push({ type: 'note', text: `${wj.card.name} is sacrificed: ${t.card.name} regenerates`, source: wj }); return 'saved'; } }          // Welding Jar
     if (isCreaturePerm(t) && cols.length) { const m = (tableHas(d, 'mother') ? d.battlefield.find(q => q.card.a.mother && !q.tapped && !(q.sick && !hasKw(d, q, 'haste')) && !(q.card.a.motherOther && q === t)) : undefined); if (m && ok(`${m.card.name}: protection from a color`)) { m.tapped = true; t.protColors = new Set([...(t.protColors || []), cols[0]]); ev.push({ type: 'note', text: `${m.card.name}: ${t.card.name} gains protection from ${cols[0]}`, source: m }); return 'fizzle'; } }
@@ -24888,7 +24939,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   const enchNLOk = q => !q.asLand && !q.phased && /\bEnchantment\b/.test(q.card.type_line || '') && !/\bLegendary\b/.test(q.card.type_line || '');          // R8-06: Esper Terra, "target nonlegendary enchantment you control"
   const tgtLock = (g, f) => { const m = LOCKS.get(g); if (!m || !m.map.has(f)) return undefined; const L = m.map.get(f); m.map.delete(f); g._tgtSkip = new Set(L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.t, L.m] : [L.t]) : []); return L; };          // used once; its targets were announced (targeted()) when it was locked, so the resolution does not announce them again
-  const lockableBase = f => f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(r703PlayerFx)));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
+  const lockableBase = f => f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'phaseOutX' || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(r703PlayerFx)));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
@@ -24925,7 +24976,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const a = inst.card.a, fxs = inst.overloaded ? (a.overload && a.overload.fx) : a.spellFx;
     if (g.dry || !g.opp || !a.isInstantSorcery || !fxs || !fxs.length || a.jeska || lockRec || !fxs.some(lockableBase)) return null;
     const rec = { map: new Map(), taken: new Set() }, xv = g.xValue;
-    lockRec = rec; if (a.cost && a.cost.x && fxs.some(f => f.mvMax === 'X')) g.xValue = xOfInst(inst);          // March of Otherworldly Light: the targets are chosen knowing X
+    lockRec = rec; if (a.cost && a.cost.x && fxs.some(f => f.mvMax === 'X' || f.type === 'phaseOutX')) g.xValue = xOfInst(inst);          // March of Otherworldly Light: the targets are chosen knowing X
     try { applyEffects(g, fxs.filter(lockableBase), null, [], null); } finally { lockRec = null; g.xValue = xv; }
     if (rec.map.size) announceLocks(g, null, rec, ev, inst);
     return rec.map.size ? rec : null;
@@ -25014,6 +25065,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!q.card.a.regen && !g.dry) for (const r of (tableHas(g, 'regenOther') ? g.battlefield : NONE)) { const ro = r.card.a.regenOther; if (!ro || (ro.other && r === q) || (ro.tap && r.tapped) || !hasSubtype(q.card, ro.types) || abilBlocked(g, r, false)) continue;          // Accursed Duneyard, Ezuri
       if (ro.tap) r.tapped = true; if (!canPay(ro.cost, allUnits(g)) || pay(g, ro.cost) == null) { if (ro.tap) r.tapped = false; continue; }
       q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${r.card.name} regenerates ${q.card.name}`, source: r }); return true; }
+    if (!q.regenShield && !g.dry && tableHas(g, 'regenSacGoblin')) for (const r of g.battlefield) { if (!r.card.a.regenSacGoblin || abilBlocked(g, r, false)) continue;          // R11-03 Goblin Chirurgeon: a Goblin that is worth less than the creature goes instead (a person is asked)
+      const gb = g.battlefield.filter(x => x !== q && isCreaturePerm(x) && !x.phased && !sacBarred(g, x) && matchesFilter(x.card, 'goblin')).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0];
+      if (!gb || creatureValue(g, gb) >= creatureValue(g, q) || !askUse(g, `${r.card.name}: sacrifice ${gb.card.name} to regenerate ${q.card.name}`, `${q.card.name} would be destroyed`, r)) continue;
+      sacPerm(g, gb, ev); flushLeaves(g, ev); q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${r.card.name}: ${gb.card.name} is sacrificed, ${q.card.name} regenerates`, source: r }); return true; }
     if (q.card.a.regenCounter && !g.dry && (q.counters || 0) > 0 && canPay(q.card.a.regenCounter, allUnits(g)) && pay(g, q.card.a.regenCounter) != null) { q.counters--; q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${q.card.name} regenerates (a counter removed)`, source: q }); return true; }          // Golgari Grave-Troll
     const rc = q.card.a.regen; if (!rc || g.dry || !canPay(rc, allUnits(g)) || !askUse(g, `Regenerate ${q.card.name}`, `${q.card.name} would be destroyed`, q) || pay(g, rc) == null) return false;          // a seated person is asked (the default pays, as the autopilot does)
     q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${q.card.name} regenerates`, source: q }); return true;
@@ -27277,9 +27332,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ch.ask && !ch.dry && A.length + B.length > 0) { const mo = [{ mode: 'p1', text: `Pile 1: ${nm(A)}` }, { mode: 'p2', text: `Pile 2: ${nm(B)}` }], pk = decide(ch, { kind: 'mode', what: 'piles', options: mo, def: take === A ? mo[0] : mo[1], title: `${source && source.card ? source.card.name : 'Piles'}: ${why}`, source }); take = pk && pk.mode === 'p1' ? A : pk && pk.mode === 'p2' ? B : take; }
     return take;
   }
+  // R11-03: the burn sheet lists every legal creature; one with protection from the source's color (Spectra Ward, Mother of Runes) is not legal
+  const burnProt = (g, p, source) => { const c = source && source.card ? colorsOf(g, source.card) : (g.lastCast && g.lastCast.card ? colorsOf(g, g.lastCast.card) : []); return c.length > 0 && ((p.protColors && c.some(x => p.protColors.has(x))) || g.opp.battlefield.some(au => au.attachedTo === p.iid && /\bhas protection from each color\b/i.test(au.card.oracle_text || '')) || c.some(x => hasKw(g.opp, p, 'protection from ' + ({ W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' })[x]))); };
   function burnPick(g, n, creatureOnly, source) {
     let t = burnTarget(g, n, creatureOnly);
-    if (g.ask) t = decide(g, { kind: 'target', what: 'burn', options: eachFoe(g, () => g.opp.battlefield.filter(p => isCreaturePerm(p) && targetable(g.opp, p) && (!g._flierOnly || hasKw(g.opp, p, 'flying')) && toughnessOf(g.opp, p) - (p.dmg || 0) <= n && (!g._onlyBlack || colorsOf(g.opp, p.card).includes('B')))), def: t, n, optional: true, face: !creatureOnly, source });
+    if (g.ask) t = decide(g, { kind: 'target', what: 'burn', options: eachFoe(g, () => g.opp.battlefield.filter(p => isCreaturePerm(p) && targetable(g.opp, p) && (!g._flierOnly || hasKw(g.opp, p, 'flying')) && !burnProt(g, p, source) && (!g._onlyBlack || colorsOf(g.opp, p.card).includes('B')))), def: t, n, optional: true, face: !creatureOnly, source });
     return t;
   }
 
