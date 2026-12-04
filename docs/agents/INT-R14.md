@@ -24,3 +24,4 @@ Log:
 - 09:32Z started. Base v348 (2e2ca61f); claude/merge-r14 pushed. Briefs in docs/agents/R14-BRIEFS.md (07e9ebc). Baseline sweep + fingerprint running in a worktree at 2e2ca61.
 - 09:40Z baseline (worktree 2e2ca61): fingerprint e16a03e49eb2534913faa6b49a94c78b (= INT-R13 final); sweep bad 0, 3213 turns, 10734 questions; counter 2081, resolve 2072, pay 1797, priority 1619, may 592, target 561, color 389, search 329, discard 290, protect 182, arrange 169, explore 124, x 98, mode 97, instant 86, shock 68, tax 44, sacrifice 43, ringbearer 39, imprint 28, land 12, tribe 9, player 3, combo 2.
 - 09:34Z wave A started (Sonnet medium, from v348): R14-01, 02, 04, 05, 06.
+- 09:42Z MAIN 10: no new round until the weekly reset (04:00Z 2026-12-05). Round 14 goes ahead as planned, wave B included; no extra sessions or part 2s; leftovers go to the round-15 recommendations.
