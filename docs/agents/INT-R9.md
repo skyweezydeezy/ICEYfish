@@ -21,9 +21,9 @@ All six started by MAIN 8 from v336. No wave B.
 | R9-02 | session_01K5kL4X39o9mauUa35VqTdF | claude/r9-02-probe | probe part 4 (tool only, Sonnet low) | Complete 01:27Z 05cc64c (CI green); merged 01:30Z; archived after f50c623 green |
 | R9-01 | session_01K5kL4ZUphLknTWcAT35fCH | claude/r9-01-stack6 | stack part 6 (+ responseCards possible regression); merge before R9-03 | Complete 01:26Z b645f1e8 (CI green); merged 01:28Z; archived after f50c623 green |
 | R9-03 | session_01K5kL4XfEDi3SocTuCeVbxY | claude/r9-03-podreach3 | Pod reach part 3 | Complete 01:26Z 9a1bc65d (CI green); merged 01:30Z; archived after f50c623 green |
-| R9-04 | session_01K5kL4ZJtfAZCaa2hjn2XAV | claude/r9-04-permits5 | permissions part 5 + g._casting failed-cast bug | Complete 01:36Z 1a1a5cbd (CI green); merged 01:40Z |
+| R9-04 | session_01K5kL4ZJtfAZCaa2hjn2XAV | claude/r9-04-permits5 | permissions part 5 + g._casting failed-cast bug | Complete 01:36Z 1a1a5cbd (CI green); merged 01:40Z; archived after 0d756b4 green |
 | R9-05 | session_01K5kL4ZD79ZaC9PeKeQmMRg | claude/r9-05-counters3 | counters part 3 (_paDiedT divergence first) | Complete 01:42Z feccac07 (CI green); merged 01:44Z; gap sent 01:43Z (Arcbound Whelp Remote) |
-| R9-06 | session_01K5kL4VoT1qWhWoyKXbFC5X | claude/r9-06-damage4 | damage part 4 (prevention) | Complete 01:29Z 8ddf953d (CI green); gaps sent 01:31Z; gap fix 3a2cc8de 01:35Z; both merged 01:38Z (one conflict in fxValue fight line, kept both) |
+| R9-06 | session_01K5kL4VoT1qWhWoyKXbFC5X | claude/r9-06-damage4 | damage part 4 (prevention) | Complete 01:29Z 8ddf953d (CI green); gaps sent 01:31Z; gap fix 3a2cc8de 01:35Z; both merged 01:38Z (one conflict in fxValue fight line, kept both); archived after 0d756b4 green |
 
 ## Merged
 | Branch | Commit | Own tests | Notes |
@@ -57,3 +57,4 @@ Log:
 - Batch 5 sweep (worktree 4c9989f): bad 0 (3228 turns, 10846 questions). Fingerprint e399106b1daad6a7f27933f1ea8c1141; diff vs batch 4 line by line: exactly `match 8` (life 11.850 -> 11.925) and `gf death-tax` (one game's numbers) = the union of reported lines (R9-05 only; all others 0).
 - 01:52Z probe on merged engine (worktree 4c9989f; R9-05's open fix is test-only): 7386 cards, 0 hung, ~80 s per shard. Before (v336 engine, R9-02 tool) -> after: open lines 5551 -> 5533, NOOP 553 -> 547, SILENT 249 -> 236, EXECUTED 2314 -> 2332. Slices for round 10: docs/coverage/PROBE-R9-SLICES.md. Many remaining heads are cards fixed and test-proven this round (Baral's / Rishkar's Expertise, Mizzix, Gearhulk, Agni Kai, Manticore, Monstrous Onslaught, Vinecrasher, Recombiner, Whelp, Titans' Vanguard): probe items, not card gaps (rule g).
 - GitHub on 0d756b4 (batches 3-4: R9-06, R9-04): engine + 4 shards, plan, windows success 01:48Z.
+- 01:48Z R9-04, R9-06 archived (combined run 0d756b4 green). Usage: R9-04 $2.97, 66,237 out, 14.05M cache read, 253k context; R9-06 (+ gap fix) $4.10, 84,806 out, 23.04M, 306k. Pushed fc6071e (batch 5: R9-05).
