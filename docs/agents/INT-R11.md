@@ -29,3 +29,4 @@ Hot spots: fxValue fight line, fightPair/fightSeats, oppChoose = R11-01; copySpe
 Log:
 - 03:58Z started. Base v338 (63b39bcd); baseline sweep and fingerprint running in a worktree.
 - 03:59Z roster from MAIN 8 (six sessions, all from v338 at 03:59Z).
+- 04:01Z baseline (worktree 63b39bc): every-default-sweep bad 0 (3228 turns, 10847 questions); fingerprint 131569539d6b908c7a36cec63dfe0984 (= merge-r10 final).
