@@ -834,3 +834,4 @@ PR #368 merged a2d45db9, deploy success, "Version 329" 9bc4f568. SPLIT-B (claude
 - [V] Known issue: tests/ui/compact.ui.js fails 78 of 173 checks on live Version 354 in this container (duo spanned / stacked layouts: hinge and bar checks), the same 78 with the deck picker. Pre-existing; needs a fix task (or a check whether the container's viewport differs from CI's, since UI tests are not in the "engine" check).
 - [R] Owner goal (relayed by the same session, saved in project memory): 100 built-in decks each in B2, B3 and B4 (B1/B5 niche). Today: B3 x16, B4 x51.
 - 2026-12-04T12:30Z [V] DECK-PICKER Verified: live in Version 355 (PR #404).
+- 2026-12-04T12:40Z [V] Teach #405 (Bladewing the Risen, {B}{R}: Dragons +1/+1) arrived 12:28 UTC (owner, app v354), reported by W3S-2. TEACH-405 session_01K5kL4YPF4SAi9MXWbjqqGC (Sonnet medium) from Version 355 on claude/teach-405.
