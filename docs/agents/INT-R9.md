@@ -50,3 +50,4 @@ Log:
 - Batch 4 (+R9-04): 54 files pass (r9-01/03/04/06, rules-batch2/4/22/82, wk-dg/os/tw/hn, teach-370, teach-cmdr-2, r5-01/02/07, r6-04, r7-04, r8-04/05, spellslinger, decisions(+autopilot-1..3), fastest-duel 10/10).
 - GitHub on f50c623 (batch 2: R9-01..03): engine + 4 shards, plan, windows success 01:41Z.
 - 01:41Z R9-01, R9-02, R9-03 archived (combined run f50c623 green). Usage at archive: R9-02 (Sonnet low) $1.16, 21,854 out, 5.97M cache read, 155k context; R9-01 $2.33, 46,662 out, 12.07M, 231k; R9-03 $2.77, 57,465 out, 12.97M, 246k. All three showed seven_day allowed_warning. Pushed 0d756b4 (batches 3-4).
+- Batch 4 sweep (worktree 378369d): bad 0 (3228 turns, 10846 questions); fingerprint e4f67b32 unchanged = R9-04's 0 lines.
