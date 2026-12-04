@@ -1973,7 +1973,7 @@
           const rowFx5 = t => { let m;
             if ((m = t.match(/^tap all creatures your opponents control\.(.*)$/i))) { const fr = /don't untap/i.test(m[1]), et = /creatures your opponents control enter tapped/i.test(m[1]); return [{ type: 'rollTapOpp', freeze: fr, entTapped: et }]; }
             if (/^each opponent sacrifices a creature of their choice\.?$/i.test(t)) return [{ type: 'edict', each: true }];
-            if (/^choose an opponent\. that player sacrifices a creature of their choice\.?$/i.test(t)) return [{ type: 'edict' }];
+            if (/^choose an opponent\. that player sacrifices a creature of their choice\.?$/i.test(t)) return [{ type: 'edict', chooseOpp: true }];          // R14-06: Myrkul's Edict 1-9: a seated person in a Pod chooses the opponent
             if (/^each opponent sacrifices a creature with the greatest power among creatures that player controls\.?$/i.test(t)) return [{ type: 'rollEdict' }];
             if (new RegExp('^' + NM + ' deals 3 damage to each creature\\.?$', 'i').test(t)) return [{ type: 'rollThunder', n: 3 }];
             if (new RegExp('^you may choose a creature\\. ' + NM + ' deals 3 damage to each creature not chosen this way\\.?$', 'i').test(t)) return [{ type: 'rollThunder', n: 3, spare: true }];
@@ -5045,6 +5045,13 @@
       { let hm; if (a.isInstantSorcery && (hm = line.match(/^target (?:player|opponent) reveals their hand\. you choose a (nonland|noncreature, nonland) card from it\. that player discards that card\.(?: you lose (\d+) life\.)?$/i))) { a.spellFx.push({ type: 'handPick', nonland: true, noncreature: /noncreature/i.test(hm[1]) }); if (hm[2]) a.spellFx.push({ type: 'loseLife', n: +hm[2], crime: true }); rec.status = 'ok'; continue; } }          // Thoughtseize, Duress (T-145)
       if (/^when ~ enters, look at target player's hand\. you may choose a nonland card from it\. if you do, that player reveals the chosen card, puts it on the bottom of their library, then draws a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'handPick', nonland: true, bottom: true, optional: true }], text: raw }); rec.status = 'ok'; continue; }          // Vendilion Clique
       if (a.isInstantSorcery && /^each other player discards a card\. you draw a card for each card discarded this way\.?$/i.test(line)) { a.spellFx.push({ type: 'syphon' }); rec.status = 'ok'; continue; }          // Syphon Mind: one card per other player (T-145)
+      // ---- R14-06: Pod reach part 8 (own block): Grief (ETB hand pick), Tourach's Canticle, Puppeteer Clique, Inevitable Betrayal (Bribery), Zodiark (half sacrifice)
+      { const NM6 = '(?:~|this creature|this permanent)';
+        if (new RegExp('^when ' + NM6 + ' enters, target opponent reveals their hand\\. you choose a nonland card from it\\. that player discards that card\\.?$', 'i').test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'handPick', nonland: true }], text: raw }); rec.status = 'ok'; continue; }          // Grief: the trigger names the opponent (trigOpp, a person picks the seat in a Pod)
+        if (a.isInstantSorcery && /^target opponent reveals their hand\. you choose a card from it\. that player discards that card, then discards a card at random\.?$/i.test(line)) { a.spellFx.push({ type: 'handPick', tgt: true, thenRandom: true }); rec.status = 'ok'; continue; }          // Tourach's Canticle: chosen as it is cast (r703PlayerFx)
+        if (a.isInstantSorcery && /^search target opponent's library for a creature card and put that card onto the battlefield under your control\. then that player shuffles\.?$/i.test(line)) { a.spellFx.push({ type: 'bribery' }); rec.status = 'ok'; continue; }          // Inevitable Betrayal, Bribery
+        if (new RegExp('^when ' + NM6 + ' enters, put target creature card from an opponent\'s graveyard onto the battlefield under your control\\. it gains haste\\. at the beginning of your next end step, exile it\\.?$', 'i').test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'cliqueSteal' }], text: raw }); rec.status = 'ok'; continue; }          // Puppeteer Clique
+        if (new RegExp('^when ' + NM6 + ' enters, each player sacrifices half the non-god creatures they control of their choice, rounded down\\.?$', 'i').test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'sacHalf' }], text: raw }); rec.status = 'ok'; continue; } }          // Zodiark
       // ---- R13-09: until-end-of-turn pump, keywords, -N/-N and prevention (own block): Armor of Shadows, Artful Dodge, Arms of Hadar, Eyeblight Massacre, Everybody Lives!, Flare of Fortitude, Dizzy Spell
       {
         let rm;
@@ -11096,6 +11103,7 @@
         else if (g.opp) {
           let d = g.opp;
           if (isPod(g) && !g.dry) { let bv = -1; for (const o of podAlive(g)) { if (bfInfo(o).tamiyo) continue; const v0 = edictPool(g, o, f)[0]; const sc = v0 ? creatureValue(o, v0) : -1; if (sc > bv) { bv = sc; d = o; } } }          // R7-02: a Pod: the single-target edict aims at the opponent whose forced sacrifice costs most (their cheapest creature is the best one), not only the faced neighbour; a seated person there gets the sacrifice sheet
+          if (f.chooseOpp && g.ask && !g.dry && isPod(g)) { const os = podAlive(g).filter(o => o !== g && !o.dead); if (os.length > 1) { const r = decide(g, { kind: 'player', what: 'choose', options: os, def: d, source }); if (r && os.includes(r)) d = r; } }          // R14-06: "Choose an opponent" (not a target): any living opponent; the default is the autopilot's pick above
           const vics = d.battlefield.filter(q => isCreaturePerm(q) && !sacBarred(d, q)).sort((x, y) => creatureValue(d, x) - creatureValue(d, y));
           if (vics.length && d.ask) vics.unshift(...vics.splice(vics.indexOf(decide(d, { kind: 'sacrifice', options: vics.slice(), def: vics[0], by: g, source })), 1));          // a person chooses their own creature
           if (vics.length && f.halfBless && cityBlessed(g) && !bfInfo(d).tamiyo) { const k = Math.ceil(vics.length / 2); ev.push({ type: 'note', text: `You have the city's blessing: the opponent sacrifices half their creatures (${k}): ${vics.slice(0, k).map(q => q.card.name).join(', ')}`, source }); for (const v of vics.slice(0, k)) { sacEvent(d, v, ev); leavePerm(d, v, ev); } flushLeaves(d, ev); }          // Vona's Hunger
@@ -13582,6 +13590,37 @@
           break; }
         case 'rollTapOpp': { let k = 0; if (f.entTapped && !g.dry) g.coneOn = true;          // R6-07 Cone of Cold (20): until your next turn creatures your opponents control enter tapped (cleared in beginTurn0)
  for (const o of otherPlayers(g)) for (const q of o.battlefield) if (isCreaturePerm(q) && !q.phased) { if (!q.tapped) { q.tapped = true; touch(o); tapEvent(o, q, ev); } if (f.freeze) q.holdNext = true; k++; } ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${k} creature${k === 1 ? '' : 's'} your opponents control ${k === 1 ? 'is' : 'are'} tapped${f.freeze ? " and won't untap during their next untap step" : ''}`, source }); break; }          // R5-08: Cone of Cold
+        case 'bribery': {          // R14-06 Inevitable Betrayal, Bribery: search target opponent's library for a creature card and put it onto the battlefield under your control; that player shuffles
+          const o = r1406Opp(g, f, source); if (o === undefined) break; if (!o) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no player can be targeted: the spell does nothing`, source }); break; }
+          if (g.dry) break;
+          const cs = o.library.filter(i => i.card.a.isCreature && !i.card.commander), seen = new Set(), uniq = cs.filter(i => !seen.has(i.card.name) && seen.add(i.card.name));
+          let c = uniq.slice().sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0] || null;
+          if (c && g.ask) c = decide(g, { kind: 'search', options: uniq, def: c, f: { dest: 'battlefield' }, optional: true, source }) || c;
+          if (c) { o.library.splice(o.library.indexOf(c), 1); const np = enterWithTriggers(g, c, {}, ev); if (np) { np.owner = o; np.stolen = true; } ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${c.card.name} is put onto the battlefield from ${plName(g, o)}'s library under your control`, source }); }
+          else ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no creature card to find in their library`, source });
+          shuffle(o.library, o.rnd || g.rnd); break; }
+        case 'cliqueSteal': {          // R14-06 Puppeteer Clique: put target creature card from an opponent's graveyard (any seat of a Pod) onto the battlefield under your control; it gains haste; exile it at the beginning of your next end step
+          const L = lockRec ? null : tgtLock(g, f);
+          if (L) { if (!L.t) break; const hy = otherPlayers(g).find(o => o.graveyard.includes(L.t)); if (!hy) { ev.push({ type: 'note', text: `${L.t.card.name} is no longer a legal target`, source }); break; } }          // CR 608.2b: it must still be in that graveyard
+          if (g.dry) break;
+          const opts = [].concat(...otherPlayers(g).filter(o => !o.dead && !o.protAll).map(o => o.graveyard.filter(i => i.card.a.isCreature && !i.card.commander).map(i => ({ i, o }))));
+          let pick = opts.slice().sort((x, y) => reanimateValue(g, y.i) - reanimateValue(g, x.i))[0] || null;
+          if (!L && g.ask && opts.length) { const pk = decide(g, { kind: 'target', what: 'oppYardCreature', options: opts.map(x => x.i), def: pick ? pick.i : null, optional: true, source }); pick = pk ? opts.find(x => x.i === pk) || null : null; }
+          if (lockRec) { lockRec.map.set(f, pick ? { t: pick.i } : { none: true }); break; }
+          if (L) pick = opts.find(x => x.i === L.t) || null;
+          if (!pick) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no creature card in an opponent's graveyard`, source }); break; }
+          if (entryBlocked(g, { a: { isCreature: true } }, 'gy')) { ev.push({ type: 'note', text: 'Nothing returns: creature cards cannot enter the battlefield from a graveyard (Grafdigger\'s Cage, Containment Priest)', source }); break; }
+          pick.o.graveyard.splice(pick.o.graveyard.indexOf(pick.i), 1); const np = enterWithTriggers(g, pick.i, { x0: true }, ev);
+          if (np) { np.owner = pick.o; np.stolen = true; np.sick = false; grantKw(g, np, ['haste']); np.exileEnd = true; }
+          ev.push({ type: 'note', text: `${pick.i.card.name} is put onto the battlefield from ${plName(g, pick.o)}'s graveyard under your control; it has haste and is exiled at the beginning of your next end step`, source }); break; }
+        case 'sacHalf': {          // R14-06 Zodiark: each player sacrifices half the non-God creatures they control of their choice, rounded down (a seated person chooses their own)
+          for (const x of [g].concat(otherPlayers(g))) {
+            if (x.dead) continue; const cs = x.battlefield.filter(q => !q.phased && isCreaturePerm(q) && !/\bGod\b/.test(q.card.type_line || '') && !sacBarred(x, q));
+            const k = Math.floor(x.battlefield.filter(q => !q.phased && isCreaturePerm(q) && !/\bGod\b/.test(q.card.type_line || '')).length / 2), pool = cs.slice().sort((p, q) => creatureValue(x, p) - creatureValue(x, q)), picked = [];
+            for (let r = 0; r < k && pool.length; r++) { let v = pool[0]; if (pool.length > 1 && x.ask && !x.dry) { const w = decide(x, { kind: 'sacrifice', what: 'creature', options: pool.slice(), def: v, by: g, source }); if (w && pool.includes(w)) v = w; } pool.splice(pool.indexOf(v), 1); picked.push(v); }
+            for (const v of picked) sacPerm(x, v, ev);
+            flushLeaves(x, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${x === g ? 'You' : plName(g, x)} sacrifice${x === g ? '' : 's'} ${picked.length ? picked.map(v => v.card.name).join(', ') : 'nothing'}`, source });
+          } break; }
         case 'rollEdict': { for (const o of otherPlayers(g)) { const v = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !sacBarred(o, q)).sort((x, y) => powerOf(o, y) - powerOf(o, x))[0]; if (!v) continue; ev.push({ type: 'note', text: `${plName(g, o)} sacrifices ${v.card.name} (the greatest power, ${powerOf(o, v)})`, source }); sacEvent(o, v, ev); leavePerm(o, v, ev); flushLeaves(o, ev); } break; }          // R5-08: Myrkul's Edict (20): no life gain, unlike Shadowgrange Archfiend
         case 'rollThunder': { const hit = (x, q) => hurtCreature(x, q, f.n, g, source || g.lastCast, ev);          // R5-08: Thunderwave: 3 to each creature; 3 to each but one you choose; 6 to each creature your opponents control
           if (f.opp) { for (const o of otherPlayers(g)) for (const q of o.battlefield.filter(q => isCreaturePerm(q) && !q.phased)) hit(o, q); break; }
@@ -14187,7 +14226,9 @@
         case 'handPick': {          // T-145 Thoughtseize, Duress, Vendilion Clique: look at their hand, choose a card (nonland / noncreature, nonland), it is discarded (or goes to the bottom and they draw)
           const os = otherPlayers(g);
           if (!os.length) { if (!g.dry) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the opponent's hand is looked at`, source }); if (!f.bottom) ghostDiscards(g, 1, ev); } break; }
-          const o = os.includes(g.opp) ? g.opp : os[0]; if (o.protAll || bfInfo(o).playerHex) break;
+          let o = os.includes(g.opp) ? g.opp : os[0];
+          if (f.tgt) { o = r1406Opp(g, f, source); if (o === undefined) break; if (!o) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no player can be targeted: the spell does nothing`, source }); break; } }          // R14-06 Tourach's Canticle: "target opponent" is chosen as it is cast (a lock), a seated person picks the seat in a Pod
+          if (o.protAll || bfInfo(o).playerHex) break;
           const ok = i => !(f.nonland && i.card.a.isLand) && !(f.noncreature && i.card.a.isCreature), cands = o.hand.filter(ok); if (!cands.length) break;
           let pick = cands.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
           if (g.ask && !g.dry) pick = decide(g, { kind: 'target', what: 'handpick', options: cands, def: pick, optional: !!f.optional, source }) || (f.optional ? null : pick);
@@ -14195,6 +14236,7 @@
           o.hand.splice(o.hand.indexOf(pick), 1);
           if (f.bottom) { o.library.push(pick); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${pick.card.name} goes to the bottom of their library; they draw a card`, source }); applyEffects(o, [{ type: 'draw', n: 1 }], null, ev, null); }
           else { o.graveyard.push(pick); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}they discard ${pick.card.name}`, source }); madness(o, pick, ev); yardShuffle(o, ev); }
+          if (f.thenRandom && o.hand.length) discardRandom(o, 1, ev, source ? source.card.name : 'Discard');          // R14-06 Tourach's Canticle: "then discards a card at random"
           break; }
         case 'gift': {          // T-145 CT-PZ3, the GIFT hook ("Gift a card / a Treasure / a Food / a tapped Fish / an Octopus / an extra turn": you may promise an opponent a gift as you cast this spell; if you do, they get it before the spell's other effects). g.giftOn is read by the effects after it. f.when: always | never | creature (you control a nontoken creature worth a card) | twoOpp (they control two artifacts or enchantments to destroy); a person is asked
           if (!f.live) break;
@@ -25393,7 +25435,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   //
   const lockableE = f => f.type === 'protColor' || f.type === 'animateLands' || f.type === 'cantBlockOne' || f.type === 'targetDrain' || f.type === 'unlessSacDisc' || f.type === 'swine' || (f.type === 'shrinkOne' && f.pump != null) || f.type === 'knackGrant' || f.type === 'divideX' || f.type === 'courtCopy' || f.type === 'blightLand' || f.type === 'untapPerms' || f.type === 'untapAnother' || f.type === 'tapMany' || f.type === 'untapTargets' || f.type === 'becomeArtifact' || f.type === 'skate' || f.type === 'domeCopy' || (f.type === 'animateArtifacts' && !!f.one) || (f.type === 'copyToken' && !!f.target && !f.self);          // (mirrorCopy is left out: it is a replacement as the artifact enters, not a target) untapPerms, untapAnother, becomeArtifact, animateArtifacts, skate, mirrorCopy, copyToken, domeCopy
   //
-  const lockableF = f => f.type === 'yardExileOne' || f.type === 'yardBottom' || f.type === 'bounceUp' || f.type === 'reanimAura';          // graveyard and other non-battlefield targets: yardExileOne, yardBottom, sozinReanimate, deathReturn, returnOwn, bounceUp
+  const lockableF = f => f.type === 'yardExileOne' || f.type === 'cliqueSteal' || f.type === 'yardBottom' || f.type === 'bounceUp' || f.type === 'reanimAura';          // graveyard and other non-battlefield targets: yardExileOne, yardBottom, sozinReanimate, deathReturn, returnOwn, bounceUp
   //
   const lockableG = f => f.type === 'airbendOwn' || f.type === 'kikiCopy';          // damage with several targets or other shapes (damage multi, divided), redirectSpell, putFromHand / lookBf, airbendOwn
   // spells (T-072) lock only lockableBase; abilities (T-132, T-143) lock every group
@@ -27001,9 +27043,19 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ---------- R7-03: stack interaction part 4: counter an ABILITY on the stack (Stifle, Disallow, Voidslime, Tale's End, Consign to Memory, Spider-Sense, Green Slime, Nimble Obstructionist, Dissonant Wave) ----------
   // The item is marked `countered` (settle skips it when it comes up). f: { trig: only a triggered ability, notMine: not one of the countering player's own, src: 'noncreature' | 'artEnch': the source's type, destroy: Green Slime }
   // "target player discards" (Hymn to Tourach, Mind Twist) is a locked player target like "any target" damage: a redirect (Misdirection, Deflecting Swat) may move it, Stormtamer / Emissary see it
-  const r703PlayerFx = f => f.type === 'oppDiscard' && !f.each && !f.chain && !f.lilCond && f.n !== 0 || r803Self(f);          // R8-03: and the one-player draw / mill (Sign in Blood, Blood Pact, Stroke of Genius, Deep Analysis, Thought Scour)
+  const r703PlayerFx = f => f.type === 'oppDiscard' && !f.each && !f.chain && !f.lilCond && f.n !== 0 || r803Self(f) || (f.type === 'handPick' && !!f.tgt) || f.type === 'bribery';          // R8-03: and the one-player draw / mill (Sign in Blood, Blood Pact, Stroke of Genius, Deep Analysis, Thought Scour)
   const r803Fodder = (g, source) => g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !q.card.commander && !sacBarred(g, q)).sort((x, y) => { const k = q => q.token || creatureValue(g, q) < 2.5 ? 0 : q === source ? 1 : 2; return k(x) - k(y) || creatureValue(g, x) - creatureValue(g, y); });          // R8-03: exploit: a token or a cheap creature first, itself next, then the rest
   const r803Self = f => !!f.tp && (f.type === 'draw' || f.type === 'mill' || f.type === 'cloneLegion');          // R14-04: Clone Legion's player is a lock too
+  // R14-06: a spell's "target opponent" (Tourach's Canticle, Inevitable Betrayal): as it is cast the player is chosen (lockRec, a seated person picks the seat in a Pod) and kept on the stack; at resolution it must still be a legal target (608.2b).
+  // Returns the player, null when nobody can be targeted, undefined when the lock was only recorded (the caller stops). Without a lock (a Pod with no opponent, a resolution-only path) the player is chosen now.
+  function r1406Opp(g, f, source) {
+    if (!g.opp || g.dry) return g.opp || null;
+    const os = oppTargets(g, source);
+    if (lockRec) { const o = os.length ? oppChoose(g, os, source, { what: 'target' }) : null; lockRec.map.set(f, o ? { face: true, seat: o } : { none: true }); return undefined; }
+    const L = tgtLock(g, f);
+    if (L) { const o = L.face && L.seat ? L.seat : null; return !o || o.dead || (o !== g && (o.protAll || hexOn(o) || vosHexed(o, g, source) || o.protFrom === g)) ? null : o; }
+    return os.length ? oppChoose(g, os, source, { what: 'target' }) : null;
+  }
   const r803Legal = (g, o, source) => !!o && !o.dead && (o === g || !(o.protAll || hexOn(o) || vosHexed(o, g, source) || o.protFrom === g));
   function r803Choose(g, f, source, n) {          // the autopilot targets itself; a seated person picks any player who can be targeted (default: itself)
     const os = [g].concat(otherPlayers(g).filter(o => r803Legal(g, o, source)));
