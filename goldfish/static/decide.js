@@ -142,6 +142,7 @@
   // pick, how many may be chosen. Returns null when there is nothing to choose between.
   // titles and help for the targets of activated abilities (G.abilityMenu): what -> [title, text]
   const TARGET_WORDS = {
+    donate: ['give which permanent?', 'Donate: choose the permanent you control that the target player gains control of. The player is chosen next (you may name yourself). The autopilot only gives away a permanent that is a burden (cumulative upkeep, a lose-life upkeep); ★ is its pick.'],
     devourLand: ['devour: sacrifice which lands?', 'As it enters you may sacrifice any number of lands you control (none is allowed): it enters with its devour number of +1/+1 counters for each land sacrificed. ★ is what the autopilot sacrifices (only the lands beyond what your hand needs).'],
     beamBack: ['beam me up: return which creature?', 'To cast this from your graveyard for its Beam me up cost you also return a creature you control to its owner\'s hand. Choose the creature (Cancel keeps the spell in the graveyard).'],
     ownLand: ['destroy which of your lands?', 'Destroy target land you control. Choose the land (every land you control is listed). A New Planet land token comes after it.'],
@@ -379,7 +380,7 @@
       q.text = 'Choose a land card from your hand to put onto the battlefield. If you do not, you draw a card.';
       q.none = 'Draw a card instead';
     } else if (d.kind === 'arrange') {                                                                    // ENG-LOOK: cards you look at: put them in order, keep some on top, take some (Ponder, Brainstorm, scry, surveil, Impulse, Collected Company)
-      const w = ARRANGE_WORDS[d.what] || ARRANGE_WORDS.order, restW = d.rest === 'graveyard' ? 'the graveyard' : 'the bottom of your library';
+      const w = ARRANGE_WORDS[d.what] || ARRANGE_WORDS.order, restW = d.rest === 'graveyard' ? 'the graveyard' : d.rest === 'exile' ? 'exile' : 'the bottom of your library';
       q.title = `${sn || 'Look at the top'}: ${w[0]}`; q.text = w[1].replace('{rest}', restW).replace('{n}', max); if (d.seen) q.text += ` You looked at: ${d.seen}.`;
       if (src) { q.spell = src; q.spellNote = 'yours'; }
     } else if (d.kind === 'may') {                                                                        // a plain yes/no: the title and text come with the question
@@ -478,6 +479,8 @@
         : d.what === 'mill' ? `Target player mills ${d.n} card${d.n === 1 ? '' : 's'} (R8-03): you or an opponent. ★ is you (the autopilot's pick).`
         : d.what === 'draw' ? `Target player draws ${d.n} card${d.n === 1 ? '' : 's'}: you or an opponent. ★ is you (the autopilot's pick).`
         : d.what === 'fire' ? `Choose the player Fire deals damage to (you may choose yourself, or any opponent who can be targeted). ★ is the autopilot's pick.`
+        : d.what === 'donate' ? 'Donate: the player who gains control of the permanent. You may choose yourself (nothing changes). ★ is the autopilot\'s pick: the opponent with the most life.'
+        : d.what === 'cmdrHome' ? 'Target player returns each commander they control from the battlefield to the command zone. ★ is the autopilot\'s pick: the opponent whose commanders are worth most.'
         : d.what === 'face' ? `${d.loss ? `They lose ${d.n} life` : `${d.n} damage`}: it targets ONE player. Only opponents who can be targeted are listed. ★ is the autopilot's pick: an opponent it kills, else the one you are facing this turn.`
         : 'It targets an opponent. ★ is the player you are facing this turn (the autopilot\'s pick).';
       if (src) { q.spell = src; q.spellNote = 'resolving'; }
