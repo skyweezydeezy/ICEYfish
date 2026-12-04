@@ -1541,9 +1541,14 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   let speedVal = savedPace;
   const slow = () => slowAt(speedVal);
   const slowDuel = () => { const m = slow(); return m <= 1 ? 1 : 1 + (m - 1) * 1.7; };          // the same pace on the 1v1 / Pod tables (measured: 1 card per 5.5 s at slow 10)
+  // the seconds each card takes (a spell cast, a land played): the slider's own number, exact. The table waits that long from the moment a card
+  // is put on the stack or the battlefield until the next card can be; 0 at full speed. The steps without a card (untap, upkeep, draw, combat,
+  // end) keep their short beat (slow / slowDuel) and do not count against it.
+  const cardSec = () => speedVal >= 10 ? 0 : Math.round(slow() * PACE_SEC * 2) / 2;
+  const isCardEv = e => !!e && (e.type === 'cast' || e.type === 'land');
   const paceText = () => {
     if (speedVal >= 10) return 'Full speed';
-    const sec = Math.round(slow() * PACE_SEC * 2) / 2;
+    const sec = cardSec();
     return '1 card every ' + sec + ' s' + (speedVal === PACE_DEF ? ' (default)' : speedVal <= 1 ? ' (slowest)' : '');
   };
   const speedBars = [];
@@ -1703,6 +1708,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // T-102: an action that showed you new information (a draw, a search, a look at cards, a random result) cannot be taken back
   const REVEALS = /draw|scry|surveil|tutor|search|shuffle|look|reveal|mill|discover|peer|explore|manifest|random|dice|coin|impulse|wheel|dig|plunder|cascade/i;
   async function play(ev) {
+    const t0 = performance.now();
     if (S.undo.length && (ev || []).some(e => e && REVEALS.test(e.type || ''))) S.undo[S.undo.length - 1].revealed = true;
     { const g0 = S.game; if (g0 && ev && ev.length) { const r0 = S.turnEv && S.turnEv.turn === g0.turn ? S.turnEv : (S.turnEv = { turn: g0.turn, ev: [] }); r0.ev.push(...ev); } }          // T-148 step 4: what this turn did, for "Replay" after a win
     // animate a batch of events: highlight sources, float damage, then re-render
@@ -1717,7 +1723,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     }
     const tempt = ev.filter(e => e.type === 'tempt').pop();
     if (tempt && tempt.bearer) flash(tempt.bearer.iid);                  // the new Ring-bearer lights up
-    await sleep(delay());
+    const sec = cardSec();
+    if (sec && (ev || []).some(isCardEv)) await sleep(Math.max(0, sec * 1000 - (performance.now() - t0)));          // a card: exactly the slider's seconds, the animation included
+    else await sleep(delay());
   }
   function flash(iid) {
     const el = document.querySelector(`.table [data-iid="${iid}"]`);
@@ -4402,7 +4410,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     setTimeout(visitPing, 1500);
   })();
   // handle for versus.js (the 1v1 and Pod tabs): the loaded deck and the deck-list helpers
-  window.__isfApi = { hscroll, comboDb: loadComboDb, deckIdentity, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, tidy, currentPolicy, seatPolicy: () => withPlan(currentPolicy(), loadedBuiltin()), withPlan, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN, randomOpp,
+  window.__isfApi = { hscroll, comboDb: loadComboDb, deckIdentity, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, cardSec, isCardEv, speedBar, imprintOf, noteImprints, getDecks, markCommander, tidy, currentPolicy, seatPolicy: () => withPlan(currentPolicy(), loadedBuiltin()), withPlan, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN, randomOpp,
     // the tutorial's sample game: load a decklist without touching the decklist box, the saved decks or "Save every deck I load"; setDeck(r) puts a deck back
     useDeck: async text => { await Source.init(); const r = await Source.loadDeck(text); r.specialty = SPECIALTY_RE.test(text); if (r.cards.length) setDeck(r); return r; }, setDeck };
 })();
