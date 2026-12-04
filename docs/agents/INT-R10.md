@@ -60,3 +60,4 @@ Log:
 - 03:06Z gap sent to R10-02 (test-only): Split the Spoils and Boneyard Parley Remote logs show no pile question at seat 3's device ([0:resolve 3:counter 0:sacrifice 0:player]); Pod seated 'far seat 3 chooses the pile' logs [3 null].
 - 03:04Z R10-03 gap fix 0d91f328 (test-only, CI green; r10-03 326). Season of Weaving Remote (seat 0/1): the controller's device gets the mode questions, copy-mode token on both. Elminster's Simulacrum Remote: 'target/copy' sheet reaches the controller's device only. Merged 03:07Z, clean; r10-03 326 pass.
 - GitHub on 628c37c (batches 2-3: R10-01, R10-03): engine success 03:06Z. R10-01 archived (combined run green); R10-03 waits for a green run that holds its gap fix.
+- 03:07Z pushed 50b1ad2 (batch 4: R10-02 + R10-03 gap fix). R10-01 usage at archive: $3.02, 54,785 out, 16.81M cache read, 260k context.
