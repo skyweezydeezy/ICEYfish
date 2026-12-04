@@ -2,6 +2,13 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 344,
+      "lines": [
+        "Import a deck: tap Import next to the deck box and paste a Mana Pool deck link (those import directly), or choose, drop or paste the Export file from Moxfield, Archidekt and other sites. The new Copy Mana Pool link button shares your deck.",
+        "After you send a Teach request, the button shows a check mark instead of stray code."
+      ]
+    },
+    {
       "v": 343,
       "lines": [
         "New Planet cards: David and Carol Marcus, Genesis Effect, Spatial Anomaly and Saurian Explorer make a tapped New Planet land; Verdant Kraken gives you a 3/3 Forest Tentacle land creature on every player's upkeep; Final Frontier's Beam me up, Dal R'El and Famished Worldsire's Devour land."

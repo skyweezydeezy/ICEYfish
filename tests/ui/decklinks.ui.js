@@ -43,7 +43,8 @@ const URL0 = 'http://127.0.0.1:8800/';
   await ctxA.close();
 
   // ---- opening the link in another browser adds the deck, once
-  const ctxB = await fresh(), p = await ctxB.newPage(); p.on('pageerror', e => errs.push(e.message));
+  const ctxB = await fresh(); await ctxB.route(u => /moxfield\.com$/.test(u.hostname), r => r.abort());          // no live request: the site's refusal is the case under test
+  const p = await ctxB.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto(link); await p.waitForTimeout(1200);
   const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('gf_decks') || '{}'));
   check('opening the link in another browser adds the deck to its saved decks, with its name', saved['Second Breakfast'] === DECK, Object.keys(saved).join(','));
@@ -55,8 +56,8 @@ const URL0 = 'http://127.0.0.1:8800/';
   await p.evaluate(() => localStorage.removeItem('gf_decks')); await p.goto(URL0); await p.waitForTimeout(400);
   await p.fill('#deckText', link); await p.click('#loadDeck'); await p.waitForTimeout(800);
   check('pasting the link into the decklist box and pressing Load adds the deck too', (await p.evaluate(() => JSON.parse(localStorage.getItem('gf_decks') || '{}')))['Second Breakfast'] === DECK);
-  await p.fill('#deckText', 'https://www.moxfield.com/decks/abc123XYZ'); await p.click('#loadDeck'); await p.waitForTimeout(300);
-  const toast = await p.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | '));
+  await p.fill('#deckText', 'https://www.moxfield.com/decks/abc123XYZ'); await p.click('#loadDeck'); await p.waitForTimeout(500);
+  const toast = await p.evaluate(() => document.querySelector('#deckMsgs').textContent);
   check('a Moxfield link says Moxfield cannot be read here and to paste the exported list', /Moxfield does not let other web pages read its decks/.test(toast), toast.slice(0, 120));
   await ctxB.close();
 
