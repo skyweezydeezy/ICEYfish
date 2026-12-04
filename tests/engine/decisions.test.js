@@ -139,7 +139,7 @@ const other = q => q.options.findIndex(o => !o.def);
   check('a bounce spell returns the chosen permanent to its owner\'s hand', q.what === 'bounce' && !b.battlefield.includes(t2) && b.hand.some(i => i.card === t2.card) && b.battlefield.includes(t1)); }
 { const mk = () => { const p = table(['red-rum-raiders', 'zul-ashur']), [a, b] = p.games; lands(a, 1, /^Mountain$/); const lb = toHand(a, /^Lightning Bolt$/); const small = putOn(b, b.deck.unique.find(c => c.a.isCreature && c.a.toughness <= 3 && c.a.toughness > 0 && !c.a.triggers.length)), big = putOn(b, card(b, /Grave Titan/)); return { p, a, b, lb, small, big }; };
   let s = mk(); const { q } = open(s.p, cast(s.lb.iid));
-  check('burn asks: a creature the damage kills, or a player (POD-TARGET: one player, the sheet no longer says "the players")', q.what === 'burn' && q.optional && /^Deal it to a player$/.test(q.none) && q.options.some(o => o.iid === s.small.iid) && !q.options.some(o => o.iid === s.big.iid), q.options.map(o => o.name).join(', '));
+  check('burn asks: every legal creature (R11-03: also one the damage does not kill), or a player (POD-TARGET: one player, the sheet no longer says "the players")', q.what === 'burn' && q.optional && /^Deal it to a player$/.test(q.none) && q.options.some(o => o.iid === s.small.iid) && q.options.some(o => o.iid === s.big.iid), q.options.map(o => o.name).join(', '));
   answer(s.p, cast(s.lb.iid), [qq => qq.options.findIndex(o => o.iid === s.small.iid)]);
   check('...at the creature: it dies and no player loses life', !s.b.battlefield.includes(s.small) && s.b.life === 40);
   s = mk(); answer(s.p, cast(s.lb.iid), [() => 'none']);

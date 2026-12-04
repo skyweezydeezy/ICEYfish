@@ -21,7 +21,7 @@ cp.execFileSync('node', [path.join(__dirname, '../../tools/engine/probe-slices.j
 const out = fs.readFileSync(md, 'utf8'); ok(/^# Probe round 10 \(T\)/.test(out) && /\| old \| new \|/.test(out) && !/round 8/.test(out), 'slices title and columns');
 // matrix-check: gaps printed, exit 1 on a gap, 0 with --soft
 const tf = path.join(tmp, 'm.test.js'); fs.writeFileSync(tf, "check('Foo [Practice]: a'); check('Foo [Pod]: b'); check('Foo: Remote relay');\n");
-const mc = (...a) => cp.spawnSync('node', [path.join(__dirname, '../../tools/matrix-check.js'), tf, ...a], { encoding: 'utf8' });
+const mc = (...a) => cp.spawnSync('node', [path.join(__dirname, '../../tools/matrix-check.js'), tf, '--static', ...a], { encoding: 'utf8' });
 const r1 = mc(); ok(r1.status === 1 && /GAP: Goldfish, Duel auto, Duel seated/.test(r1.stdout), 'matrix-check lists the gaps: ' + r1.stdout);
 ok(mc('--soft').status === 0, 'matrix-check --soft exits 0');
 fs.rmSync(tmp, { recursive: true, force: true });

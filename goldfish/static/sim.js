@@ -450,6 +450,13 @@
   // Teach commanders slice 3: whole-text readers that add an effect to what parseEffects read (returns true when it did)
   // CT47 (tap queue, batch 2): whole-text readers for the "tap / untap target ..." effects of triggers, Saga chapters and loyalty abilities (tapMany / untapTargets, see applyEffects):
   // a person chooses (up to N, none allowed when the text says "up to"), the autopilot taps the creature worth it; a hold is "doesn't untap during its controller's next untap step" (holdNext) or "for as long as you control ~" (holdBy)
+  // R11-01 (Pod reach part 5): whole-text readers of this area. Riptide Gearhulk: "for each opponent, put up to one target nonland permanent that player controls into its owner's library third from the top" = effect tuckPerOpp
+  function partR1101(text, fx) {
+    const t = text.trim().replace(/\s+/g, ' ');
+    if (/^for each opponent, put up to one target nonland permanent that player controls into its owner's library third from the top\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'tuckPerOpp' }); return true; }
+    if (/^search your library for up to four cards with different names and reveal them\. target opponent chooses two of those cards\. put the chosen cards into your graveyard and the rest into your hand\. then shuffle\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'giftsUngiven' }); return true; }          // Gifts Ungiven
+    return false;
+  }
   function partCT47(text, fx) {
     const t = text.trim().replace(/\s+/g, ' '); let m;
     const IT = "(?:that creature|it|they|those creatures|each of those creatures)", SRC = "(?:~|this (?:saga|creature|artifact|enchantment|permanent))";
@@ -1056,6 +1063,7 @@
     if (partAO(text, fx)) neutral = false;          // T-145 part S
     if (partTC3(text, fx)) neutral = false;          // Teach commanders slice 3
     if (partCT47(text, fx)) neutral = false;          // CT47: tap / untap target ...
+    if (partR1101(text, fx)) neutral = false;          // R11-01: Riptide Gearhulk
     if (!fx.some(f => FG_OLD.has(f.type)) && partFAM2(text, fx)) neutral = false;          // FAM-2: return / put / exile cards from a graveyard
     return { fx, neutral, approx };
   }
@@ -3240,7 +3248,7 @@
       // (Armageddon, Blood Moon, Mana Vortex, Sanctum Prelate) work in any game, and the autopilot plays them only when they hurt the other player more.
       { const MIRL = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }; let lm;
         if ((lm = line.match(/^((?:\{[^}]+\})+, )?\{t\}, sacrifice (~|a land): destroy target (nonbasic )?land( an opponent controls)?(\. its controller may search their library for a basic land card, put it onto the battlefield, then shuffle| an opponent controls\. each player searches their library for a basic land card, puts it onto the battlefield, then shuffles|\. each player searches[^.]*\.| an opponent controls\. that land's controller may search their library for a basic land card, put it onto the battlefield, then shuffle\. you may search your library for a basic land card, put it onto the battlefield, then shuffle\.?)?/i))) {          // Strip Mine, Wasteland, Ghost Quarter, Field of Ruin, Dust Bowl
-          a.landKill = { oppLands: /activate only if an opponent controls four or more lands/i.test(line) ? 4 : 0, cost: lm[1] ? parseCost(lm[1].replace(/, $/, '')) : parseCost(''), sacSelf: lm[2] === '~', sacLand: lm[2] !== '~', nonbasic: !!lm[3], basicBack: /that land's controller may search[^.]*\. you may search/i.test(line) ? 'each' : /its controller may search|that land's controller may search/i.test(line) ? 'them' : /each player searches/i.test(line) ? 'each' : null }; MIRL(); continue; }
+          a.landKill = { oppLands: /activate only if an opponent controls four or more lands/i.test(line) ? 4 : 0, cost: lm[1] ? parseCost(lm[1].replace(/, $/, '')) : parseCost(''), sacSelf: lm[2] === '~', sacLand: lm[2] !== '~', nonbasic: !!lm[3], basicBack: /that land's controller may search[^.]*\. you may search/i.test(line) ? 'each' : /its controller may search|that land's controller may search/i.test(line) ? 'them' : /each player searches/i.test(line) ? 'all' : null }; MIRL(); continue; }
         if (/^destroy all lands\.?$/i.test(line)) { a.spellFx.push({ type: 'landWipe', what: 'all', how: 'destroy' }); rec.status = 'ok'; continue; }          // Armageddon, Ravages of War
         if (/^destroy all nonbasic lands\.?$/i.test(line)) { a.spellFx.push({ type: 'landWipe', what: 'nonbasic', how: 'destroy' }); rec.status = 'ok'; continue; }          // Ruination
         if ((lm = line.match(/^destroy all (islands|forests|swamps|mountains|plains)\.?$/i))) { a.spellFx.push({ type: 'landWipe', what: singular(lm[1]).toLowerCase(), how: 'destroy' }); rec.status = 'ok'; continue; }          // Tsunami
@@ -4241,6 +4249,12 @@
         if ((mm = line.match(/^when ~ enters, if you cast it, search your library for up to (\w+) (\w+) cards not named ~ that each have different names, reveal them, put them into your hand/i))) { T(['etb'], [{ type: 'tutorN', n: NUM[mm[1].toLowerCase()] || 5, filter: singular(mm[2]).toLowerCase() }]); continue; }          // Tiamat
         if ((mm = line.match(/^((?:\{[^}]+\})+): each opponent with no cards in hand loses 10 life/i))) { a.thiefDrain = parseCost(mm[1]); rec.status = 'ok'; continue; }          // Tinybones, Trinket Thief
         if (/^when ~ enters, you may cast target instant card from your graveyard without paying its mana cost/i.test(line)) { T(['etb'], [{ type: 'castInstantFromYard' }]); continue; }          // Torrential Gearhulk
+        // ---- R11-04: permissions part 6 (cards cast from / exiled out of an opponent's zones) ----
+        if (/^when ~ enters, for each opponent, you may cast up to one target instant or sorcery card from that player's graveyard without paying its mana cost\. if a spell cast this way would be put into a graveyard, exile it instead\.?$/i.test(line)) { T(['etb'], [{ type: 'oppYardFree' }]); continue; }          // Diluvian Primordial
+        if (a.isInstantSorcery && /^target opponent mills nine cards, then you may cast an instant or sorcery spell from that player's graveyard without paying its mana cost\. if that spell would be put into a graveyard, exile it instead\.?$/i.test(line)) { a.spellFx.push({ type: 'oppYardFree', target: true, mill: 9 }); rec.status = 'ok'; continue; }          // Sorcerous Squall
+        if (/^when ~ enters, exile all opponents' graveyards\. choose a nonland card exiled this way\. you may cast that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell\.?$/i.test(line)) { T(['etb'], [{ type: 'authorShadows' }]); continue; }          // Author of Shadows
+        if (a.isInstantSorcery && /^target opponent exiles the top x cards of their library\. you may cast any number of spells with mana value x or less from among them without paying their mana costs\.?$/i.test(line)) { a.spellFx.push({ type: 'villainousWealth' }); rec.status = 'ok'; continue; }          // Villainous Wealth
+        if (a.isInstantSorcery && /^look at the top two cards of target opponent's library\. exile one of them face down and put the other on the bottom of that library\. you may play the exiled card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell\.?$/i.test(line)) { a.spellFx.push({ type: 'siphonInsight' }); rec.status = 'ok'; continue; }          // Siphon Insight
           // Training Grounds, Biomancer's Familiar: plain "cost: effect" abilities
           // Power Artifact
         if (/^~ enters with a number of \+1\/\+1 counters on it equal to the greatest mana value among cards in exile/i.test(line)) { T(['etb'], [{ type: 'ulamogCounters' }]); continue; }          // Ulamog, the Defiler
@@ -4541,6 +4555,8 @@
         const back = /return it to its owner's hand/i.test(line);
         if (a.aftermath && half === 2) { a.aftermathFx.push({ type: 'copyRespond', back }); a.aftermathCopy = true; rec.status = 'ok'; continue; }          // R10-03: Refuse // Cooperate: Cooperate is the aftermath half (graveyard), not a copy spell cast from the hand
         a.respondCopy = { low: true }; a.spellFx.push({ type: 'copyRespond', back }); if (back) a.spellFx.push({ type: 'copyBackTheirs' }); rec.status = 'ok'; continue; }          // Reverberate, Narset's Reversal (the original goes back to its owner's hand), Flare of Duplication: cast in response to a spell, before it resolves
+      // R11-05 (Stack part 8)
+      if (/^when you cast (?:this spell|~), if \{c\} wasn't spent to cast it, target opponent may put a creature card from their hand onto the battlefield\.?$/i.test(line)) { a.triggers.push({ kinds: ['selfcast'], fx: [{ type: 'wumpusCheat' }], cond: { kind: 'noColorless' }, text: raw }); rec.status = 'ok'; continue; }          // Wumpus Aberration
       // R10-02 (Pod reach part 4)
       if (/^when ~ enters, choose an opponent\. if that player has more cards in hand than you, draw cards equal to the difference\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'sandstone' }], text: raw }); rec.status = 'ok'; continue; }          // Sandstone Oracle
       if (/^when ~ enters, you may discard your hand and draw cards equal to the damage dealt to target opponent this turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'knollspine' }], text: raw }); rec.status = 'ok'; continue; }          // Knollspine Dragon
@@ -4862,9 +4878,15 @@
       if (/^as an additional cost to cast (?:~|this spell), sacrifice a nonland permanent\.?$/i.test(line)) { a.sacPermCost = true; rec.status = 'ok'; continue; }          // Rite of Oblivion (CT49): paid as it is cast (castCard0)
       if (/^as an additional cost to cast ~, sacrifice a creature/i.test(line)) { a.sacCreatureCost = true; rec.status = 'ok'; continue; }      // Diabolic Intent
       if (/^as an additional cost to cast ~, you may sacrifice one or more creatures\. when you do, copy ~ for each creature sacrificed this way\.?$/i.test(line)) { a.plumbSac = true; rec.status = 'ok'; continue; }      // R10-04 Plumb the Forbidden
+      // ---- R11-03 (costs part 4) ----
+      if (/^you get x \{e\}\s*, then you may pay any amount of \{e\}\. destroy each artifact, creature, and enchantment with mana value less than or equal to the amount of \{e\} paid this way\.?$/i.test(line)) { a.spellFx.push({ type: 'wrathSkies' }); rec.status = 'ok'; continue; }          // R11-03 Wrath of the Skies: X energy, then pay as much as the sweep is worth
+      if (/^look at the top five cards of your library\. for each card, put that card into your graveyard unless you pay 2 life\. then put the rest into your hand\.?$/i.test(line)) { a.spellFx.push({ type: 'moonBargain' }); rec.status = 'ok'; continue; }          // R11-03 Moonlight Bargain: 2 life keeps a card, the others are milled
+      if (/^sacrifice a goblin: regenerate target creature\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, sacGoblin: true, autoGate: 'never', fx: [{ type: 'regenTarget' }], text: raw }); a.regenSacGoblin = true; rec.status = 'ok'; continue; }          // R11-03 Goblin Chirurgeon: a person's shield on a creature; the autopilot sacrifices a cheaper Goblin when the creature would be destroyed (regenerates)
+      if (/^you may sacrifice a nontoken red creature rather than pay ~'s mana cost\.?$/i.test(line)) { a.sacAlt = { color: 'R' }; rec.status = 'ok'; continue; }          // R11-03 Flare of Duplication: an alternative cost, a creature sacrificed instead of the mana
       {
         const bl = line.replace(/^•\s*/, '');
         let bm;
+        if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /create a token that's a copy of target token you control/i.test(text) && /target opponent sacrifices a nontoken artifact/i.test(text)) { a.spellFx.push({ type: 'rootcastConf' }); a.rootConf = true; rec.status = 'ok'; continue; }          // R11-02 Rootcast Apprenticeship: its own four modes (counters, copy a token, Squirrel, artifact edict), not Fiery Confluence's 2 damage
         if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /counter target spell unless its controller pays/i.test(text)) { a.mysticConf = true; a.spellFx.push({ type: 'mysticConf' }); rec.status = 'ok'; continue; }          // Mystic Confluence (NL-IN): was read as Fiery Confluence's 2 damage to each opponent
         if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /target creature gets \+3\/-3 until end of turn/i.test(text)) { a.spellFx.push({ type: 'eldraziConf' }); a.eldConf = true; rec.status = 'ok'; continue; }          // WK-DG Eldrazi Confluence: its own three modes (+3/-3, blink, Eldrazi Scion), not Fiery Confluence's
         if (a.isInstantSorcery && /^choose three\. you may choose the same mode more than once/i.test(line) && /target player draws a card and loses 1 life/i.test(text)) { a.spellFx.push({ type: 'wretchedConf' }); a.wretConf = true; rec.status = 'ok'; continue; }          // R8-08 Wretched Confluence: its own three modes (draw and lose 1, -2/-2, return a creature card), not Fiery Confluence's
@@ -4876,6 +4898,7 @@
         if (a.isInstantSorcery && /^choose one\s*—?$/i.test(line)) { a.chooseOne = true; rec.status = 'ok'; continue; }                                                                 // Pyroblast, Red Elemental Blast
         if (a.chooseOne && /^counter target (spell if it's blue|blue spell)/i.test(bl)) { a.counter = { filter: 'blue', unless: 0 }; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }
         if (a.chooseOne && /^destroy target (permanent if it's blue|blue permanent)/i.test(bl)) { a.spellFx.push({ type: 'removal', how: 'destroy', what: 'permanent', color: 'U' }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }
+        { const rcm = a.isInstantSorcery && line.match(/^exile target instant or sorcery card from a graveyard(?: and copy it\.| ?\. copy that card (three) times\.) you may cast the (?:copy|copies) without paying (?:its|their) mana costs?\.?( exile ~\.)?$/i); if (rcm) { a.spellFx.push({ type: 'yardCopy', n: rcm[1] ? 3 : 1 }); if (rcm[2]) a.selfExile = true; rec.status = 'ok'; delete rec.tag; delete rec.mirror; continue; } }          // R11-02: Mnemonic Deluge (three copies) and Psionic Ritual (one): the best instant or sorcery in ANY graveyard is exiled and its copies are cast free
         if (a.isInstantSorcery && /^exile target card that's an instant or sorcery from your graveyard\. for each card exiled this way, copy it/i.test(line)) { a.spellFx.push({ type: 'mastery' }); rec.status = 'ok'; continue; }          // Mizzix's Mastery
         if (/^(~ )?costs \{1\} more to cast for each target beyond the first/i.test(line) || /^~ costs \{1\} more to cast for each target beyond the first/i.test(line)) { rec.status = 'ok'; continue; }           // Fireball (one target is all a goldfish needs)
         if ((bm = line.match(/^~ deals (\d+) damage divided as you choose among any number of target creatures/i))) { a.spellFx.push({ type: 'divideDamage', n: +bm[1] }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Pyrokinesis
@@ -5347,7 +5370,7 @@
       } else if (rec.status === 'partial') rec.tag = 'approx';
       if (rec.status === 'neutral' && rec.tag === 'solo' && OPP_TOO.test(t)) rec.tag = 'opp';
       if (rec.status === 'ok' && rec.tag) rec.tag = null;
-      if (rec.status === 'ok' && !rec.back && !/^whenever you commit a crime/i.test(t) && /\b(destroy|exile) (up to one )?target (?!card)|return target [a-z' ]+ to its owner's hand|deals \d+ damage to target creature|sacrifices (a|one) creature/i.test(t) && !/you control/i.test(t.replace(/you don't control/gi, '')) && !/\breturn (?:it|that card|them|those cards) to the battlefield\b/i.test(t) && !/\bdraw|create [^.]*token|gets? (?:a|an|one|two|\d+) poison counters?/i.test(t.replace(/(?:its|that [a-z]+'s) controller creates[^.]*/i, ''))) { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }
+      if (rec.status === 'ok' && !rec.back && !/^whenever you commit a crime/i.test(t) && !/^exile target instant or sorcery card from a graveyard/i.test(t) && /\b(destroy|exile) (up to one )?target (?!card)|return target [a-z' ]+ to its owner's hand|deals \d+ damage to target creature|sacrifices (a|one) creature/i.test(t) && !/you control/i.test(t.replace(/you don't control/gi, '')) && !/\breturn (?:it|that card|them|those cards) to the battlefield\b/i.test(t) && !/\bdraw|create [^.]*token|gets? (?:a|an|one|two|\d+) poison counters?/i.test(t.replace(/(?:its|that [a-z]+'s) controller creates[^.]*/i, ''))) { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }
     }
     // CT51: lines that read 'neutral' (no effect in a goldfish) but were found NOT built when played against an opponent: they read 'partial' until a rule exists (docs/teach/neutral-queue.txt)
     if (a.levelUp && a.activated.length) { let lr = null; const ranges = new Map(); for (const rec of a.coverage) { const lh = (rec.text || '').match(/^LEVEL (\d+)(?:-(\d+)|\+)$/); if (lh) lr = { k: 'level', min: +lh[1], max: lh[2] ? +lh[2] : null }; else if (lr) ranges.set(rec.text, lr); } for (const ab of a.activated) { const r = ranges.get(ab.text); if (r && !(ab.only || []).some(c => c.k === 'level')) ab.only = (ab.only || []).concat([r]); } }          // R8-09: an ability under "LEVEL N-M" works only at those levels (Kazandu Tuskcaller)
@@ -5359,6 +5382,10 @@
     if (a.pitch && a.pitch.notYours && a.isInstantSorcery && !a.counter && a.spellFx.length) for (const r of a.coverage) if (/rather than pay/i.test(r.text) && r.status === 'neutral') { r.status = 'ok'; delete r.tag; delete r.mirror; }          // WK-DG Force of Vigor: the free cast is built (a person is offered it, the autopilot's pitchAlt takes it), unlike Force of Will's counter-only pitch
     if (a.wretConf) {          // R8-08: the bullet lines were read as plain effects; they are the modes of one 'wretchedConf' effect
       const wc = a.spellFx.find(f => f.type === 'wretchedConf'); wc.shrink = a.spellFx.find(f => f.type === 'shrinkOne'); wc.ret = a.spellFx.find(f => f.type === 'gyReturn') || { type: 'gyReturn', filter: 'creature' }; a.spellFx = [wc];
+      for (const r of a.coverage) if (/^• /.test(r.text)) { r.status = 'ok'; delete r.tag; delete r.mirror; }
+    }
+    if (a.rootConf) {          // R11-02: the four bullet lines were read as plain effects; they are the modes of one 'rootcastConf' effect
+      const rc = a.spellFx.find(f => f.type === 'rootcastConf'); rc.counters = a.spellFx.find(f => f.type === 'counters'); rc.copy = a.spellFx.find(f => f.type === 'copyToken'); rc.token = a.spellFx.find(f => f.type === 'token'); a.spellFx = [rc];
       for (const r of a.coverage) if (/^• /.test(r.text)) { r.status = 'ok'; delete r.tag; delete r.mirror; }
     }
     if (a.eldConf) {          // WK-DG: the three bullet lines were read as plain effects; they are the modes of one 'eldraziConf' effect
@@ -8151,6 +8178,7 @@
       case 'secondCast': return (g.winSpellCasts || 0) >= 1;
       case 'attacked': return !!g.attackedThisTurn;          // raid: you attacked this turn (Michelangelo, the Heart)
       case 'nontoken': return !!source && !source.token;          // The Notary Hobbits: "if they're not a token"
+      case 'noColorless': return !!(g.lastCast && g.lastCast._paidC === false);          // R11-05: Wumpus Aberration: {C} wasn't spent to cast it
       case 'kicked': return !!(source && source.inst ? source.inst.kicked : g.lastCast && g.lastCast.kicked);
       case 'siege': return !!(source && source.siegeMode === c.mode);
       case 'questAtLeast': return !!(source && source.other && (source.other.quest || 0) >= c.n);
@@ -8490,7 +8518,7 @@
   }
   function pay1(g, cost) {
     if (cost && cost._tez) g.tezTurn = g.turn;          // Tezzeret's discount is used up
-    g._payTre = false; g._paySrcs = null; g._artPaid = false;
+    g._payTre = false; g._paySrcs = null; g._artPaid = false; g._payC = false;          // R11-05: {C} was spent on this payment
     let units = allUnits(g);
     if (cost && cost.onlyColor) units = units.filter(u => u.colors && u.colors.has && u.colors.has(cost.onlyColor));
     if (cost && cost.wb) { units = units.concat(wbUnits(g, cost.wbFree)); units.wbAdded = true; }          // T-104: waterbend: taps pay for {1} each
@@ -8529,6 +8557,7 @@
     let oneCol = null; if (idx.some(i => units[i].one)) { const ro = payAssign(cost, units, idx.map(i => ({ i, force: null }))); if (ro) idx.forEach((i, k) => { const u = units[i]; if (u.one && ro[k] && ro[k] !== 'generic') (oneCol || (oneCol = new Map())).set(u.one, ro[k]); }); }          // the colour each "any one color" group was spent as
     if (!g.dry) { let nt = 0, na = 0; for (const i of idx) { const u = units[i], sc = u.src; if (u.floating || !sc || !sc.card || !sc.card.a) continue; if (sc.card.a.isArtifact) na++; if (sc.token && /Treasure/.test(sc.card.name || '')) nt++; } if (nt) f3Hide(g, '_f3TreAcc', (g._f3TreAcc || 0) + nt); if (na) f3Hide(g, '_f3ArtAcc', (g._f3ArtAcc || 0) + na); }          // FAM-3 r3: mana from Treasures / artifact sources (Kalain, Coin of Mastery)
     g._artPaid = [...srcs].some(x => x && x.card && x.card.a && x.card.a.isArtifact);          // TC4 Shadow the Hedgehog: mana from an artifact was spent
+    if (!g.dry && idx.some(i => { const u = units[i]; return u && u.colors && u.colors.size === 1 && u.colors.has('C'); })) g._payC = true;          // R11-05: Wumpus Aberration: a unit that can only make {C} was spent
     g._paySrcs = [...srcs].some(x => x && x.card && x.card.a && x.card.a.discoverCast) ? srcs : null;          // Tecutlan: which permanents made the mana
     const vor = !g.dry && g.opp && othersPerms(g).some(({ q }) => q.card.a.vorinclex);
     const barbs = g.dry ? 0 : (tableHas(g, 'manabarbs') ? bothSides(g).filter(q => q.card.a.manabarbs) : []).length;          // Manabarbs
@@ -8654,6 +8683,7 @@
     if (x.type === 'pawWipe') { const c = (o, k) => o.battlefield.filter(q => k === 'artifact' ? q.card.a.isArtifact : q.card.a.isEnchantment).length; const d = Math.max(g.opp ? c(g.opp, 'artifact') - c(g, 'artifact') : 0, g.opp ? c(g.opp, 'enchantment') - c(g, 'enchantment') : 0); return d >= 2 ? d * 1.5 : 0; }
     if (x.type === 'pawDied') { const died = (g._paDiedT === turnSeq(g) ? g._paDied : 0) + (picks.some(j => modes[j].fx[0] && modes[j].fx[0].type === 'pawSac') && mine.length ? 1 : 0); return 1.2 * died; }
     if (x.type === 'pawReturn') { const b = g.graveyard.filter(i => i.card.a.isPermanent && (i.card.a.mv || 0) <= 3).map(i => Math.max(i.card.a.isCreature ? reanimateValue(g, i) : 0, (i.card.a.mv || 0) * 1.2)).sort((p, q) => q - p)[0]; return b || 0; }
+    if (x.type === 'giftsUngiven') return 3;          // R11-01
     if (x.type === 'drain' && x.n === 'X' && x.count) return countFor(g, x.count) * otherPlayers(g).length * 0.5;          // R8-02: Season of Loss: X life from EACH opponent (every seat of a Pod), X = the creature cards in your graveyard
     if (x.type === 'pawSac') { const foes = otherPlayers(g); if (!foes.length) return 0; const gain = foes.reduce((t, o) => { const cs = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased); return t + (cs.length ? Math.min(...cs.map(q => creatureValue(o, q))) : 0); }, 0) * 0.8, lose = mine.length ? Math.min(...mine.map(q => creatureValue(g, q))) : 0; return Math.max(0, gain - lose); }
     return fxValue(g, m.fx);
@@ -11203,6 +11233,14 @@
           let n = 0; for (const d of [g].concat(otherPlayers(g))) for (const q of nl(d).slice()) if (q !== keep.get(d)) { leavePerm(d, q, ev, 'hand'); n++; } for (const d of [g].concat(otherPlayers(g))) flushLeaves(d, ev);
           const more = otherPlayers(g).filter(o => o.hand.length > g.hand.length).length; if (more) draw(g, more, ev);
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}each player keeps one nonland permanent (${[...keep.values()].map(q => q.card.name).join(', ') || 'none'}); ${n} others return to their owners' hands; you draw ${more}`, source }); break; }
+        case 'wumpusCheat': {          // R11-05 Wumpus Aberration: target opponent may put a creature card from their hand onto the battlefield (the caster picks the foe it helps least; a seated foe is asked)
+          const nm = source && source.card ? source.card.name + ': ' : (g.lastCast ? g.lastCast.card.name + ': ' : ''), best = P => P.hand.filter(i => i.card.a.isCreature && !i.card.a.isLand).sort((x, y) => cardValue(y.card) - cardValue(x.card))[0];
+          const foes0 = otherPlayers(g), foes = foes0.some(P => best(P)) ? foes0.filter(P => best(P)) : foes0; if (!foes.length) { ev.push({ type: 'note', text: `${nm}the opponent may put a creature card from their hand onto the battlefield`, source }); break; }
+          const foe = foes.slice().sort((x, y) => (best(x) ? cardValue(best(x).card) : -1) - (best(y) ? cardValue(best(y).card) : -1))[0], c0 = best(foe);
+          if (!c0) { ev.push({ type: 'note', text: `${nm}${foe.name || 'the opponent'} has no creature card in hand`, source }); break; }
+          let c = c0; if (foe.ask && !foe.dry) c = decide(foe, { kind: 'discard', putBf: true, optional: true, options: foe.hand.filter(i => i.card.a.isCreature && !i.card.a.isLand), def: c0, source: source || (g.lastCast ? { card: g.lastCast.card } : null) });
+          if (!c) { ev.push({ type: 'note', text: `${nm}${foe.name || 'the opponent'} puts no creature onto the battlefield`, source }); break; }
+          foe.hand.splice(foe.hand.indexOf(c), 1); enterWithTriggers(foe, c, {}, ev); ev.push({ type: 'note', text: `${nm}${foe.name || 'the opponent'} puts ${c.card.name} onto the battlefield from their hand`, source }); touch(foe); break; }
         case 'baneChoice': {          // T-145 Bane: the opponent chooses: you draw, or (if they decline) you may put a creature card with equal or lesser toughness from your hand onto the battlefield
           const T = subject && subject.card && subject.card.a ? (subject.card.a.toughness || 0) : 0;
           const el = g.hand.filter(i => i.card.a.isCreature && !i.card.commander && (i.card.a.toughness || 0) <= T).sort((x, y) => cardValue(y.card) - cardValue(x.card))[0];
@@ -12057,11 +12095,35 @@
           for (const st of plan) for (const q of st.list) { if (st.to === st.from) continue; if (st.to === g ? stealPerm(g, q, ev, false, st.from) : (handOverTo(st.from, q, st.to), true)) moved++; }
           ev.push({ type: 'note', text: `Aminatou (${d === 1 ? 'left' : 'right'}): ${moved} nonland permanent${moved === 1 ? '' : 's'} change controllers`, source });
         } break;
+        case 'wrathSkies': if (!g.dry) {          // R11-03 Wrath of the Skies: you get X energy, then you may pay any amount of it; every artifact, creature and enchantment (anyone's) with mana value <= the amount paid is destroyed
+          g.energy = (g.energy || 0) + Math.max(0, lockRec ? 0 : xOfInst(g._spellInst || g.lastCast)); const plan = skiesPlan(g, g.energy); let n = plan.n;
+          if (g.ask) { const opts = []; for (let k = 0; k <= g.energy; k++) opts.push(k); const v = decide(g, { kind: 'x', what: 'energyPay', options: opts, def: n, title: `${source && source.card ? source.card.name : 'Wrath of the Skies'}: pay how much {E}?`, text: `You have ${g.energy} {E}. Every artifact, creature and enchantment with mana value ${n} or less (anyone's) will be destroyed.`, source }); if (typeof v === 'number' && opts.includes(v)) n = v; }
+          if (n > 0) payEnergy(g, n);
+          const hitS = q => !q.asLand && !q.phased && (q.card.a.isArtifact || q.card.a.isCreature || q.card.a.isEnchantment) && (q.card.a.mv || 0) <= n, keepS = (gg, q) => indestructible(gg, q) || shieldHit(gg, q, ev, 'destroy') || regenerates(gg, q, ev);
+          let n0 = 0, n1 = 0; for (const x of [g].concat(otherPlayers(g))) { const ls = x.battlefield.filter(q => hitS(q) && !keepS(x, q)); if (x === g) n0 = ls.length; else n1 += ls.length; ls.forEach(q => leavePerm(x, q, ev)); flushLeaves(x, ev); }
+          ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Wrath of the Skies'}: paid ${n} {E} (${g.energy} left): destroyed ${n0} of yours and ${n1} of theirs`, source });
+        } break;
+        case 'moonBargain': if (!g.dry) {          // R11-03 Moonlight Bargain: the top five, each one is milled unless you pay 2 life; the rest go to your hand. A person is asked about each card; the autopilot keeps what it can use while its life is comfortable
+          const top = g.library.splice(0, Math.min(5, g.library.length)), kept = [], floor = g.opp ? 12 : 6, lands0 = g.battlefield.filter(q => q.asLand).length + g.hand.filter(i => i.card.a.isLand).length;
+          let life0 = g.life, lk = 0;
+          for (const c of top) { const want = life0 - 2 > floor && (c.card.a.isLand ? lands0 + lk < 6 : true); let keep = want; if (g.ask && life0 > 2) keep = decide(g, { kind: 'may', options: ['yes', 'no'], def: want ? 'yes' : 'no', title: `${source && source.card ? source.card.name : 'Moonlight Bargain'}: pay 2 life to keep ${c.card.name}?`, text: `If you do not pay, ${c.card.name} goes to your graveyard. If you pay, it goes to your hand. Your life: ${life0}.`, yes: 'Pay 2 life', no: 'Put it into the graveyard', source }) === 'yes'; if (life0 <= 2) keep = false;
+            if (keep) { life0 -= 2; kept.push(c); if (c.card.a.isLand) lk++; } else g.graveyard.push(c); }
+          g.life = life0; g.hand.push(...kept); touch(g); checkDeath(g, ev);
+          ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Moonlight Bargain'}: ${kept.length} card${kept.length === 1 ? '' : 's'} kept for ${2 * kept.length} life, ${top.length - kept.length} into the graveyard`, source });
+        } break;
+        case 'regenTarget': if (!g.dry) {          // R11-03 Goblin Chirurgeon: "Regenerate target creature" (any creature on the table): the next time it would be destroyed this turn it is tapped and its damage removed instead
+          const pool = [g].concat(otherPlayers(g)).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (o === g || targetable(o, q)))); if (!pool.length) break;
+          let q = g.battlefield.filter(isCreaturePerm).sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0] || pool[0];
+          if (g.ask) q = decide(g, { kind: 'target', what: 'regen', options: pool, def: q, source }) || q;
+          if (q && pool.includes(q)) { q.regenShield = true; touch(g); ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Regenerate'}: ${q.card.name} will regenerate the next time it would be destroyed this turn`, source }); }
+        } break;
         case 'phaseOutX': if (g.opp && !g.dry) {          // R10-04 March of Swirling Mist: up to X target creatures (any player's) phase out until their controllers' next turns; a person chooses, the autopilot phases out their biggest threats (never its own)
-          const X = xOfInst(g._spellInst || g.lastCast), legal = q => { const o = holderOf(g, q); return !!o && isCreaturePerm(q) && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
+          const L = lockRec ? null : tgtLock(g, f), X = lockRec ? Math.max(0, g.xValue || 0) : xOfInst(g._spellInst || g.lastCast), legal = q => { const o = holderOf(g, q); return !!o && isCreaturePerm(q) && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
           const pool = [g].concat(otherPlayers(g)).flatMap(o => o.battlefield.filter(legal));
           const best = otherPlayers(g).flatMap(o => o.battlefield.filter(q => legal(q) && creatureValue(o, q) >= 3).map(q => ({ q, v: threat(o, g, q) }))).sort((x, y) => y.v - x.v).slice(0, X).map(x => x.q);
-          let picks = best; if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'phaseMany', multi: true, pick: X, upTo: true, min: 0, options: pool, def: best, source }); if (Array.isArray(pk)) picks = pk.filter(q => pool.includes(q)).slice(0, X); }
+          let picks = best; if (L) { picks = L.ts.map(x => x.q).filter(q => { const ok = !!holderOf(g, q) && isCreaturePerm(q) && !q.phased && (holderOf(g, q) === g || targetable0(holderOf(g, q), q)); if (!ok) ev.push({ type: 'note', text: `${q.card.name} is no longer a legal target`, source }); return ok; }); g._tgtSkip = null; }          // R11-03: the targets were chosen as the spell was cast (CR 601.2c); each must still be legal now (608.2b)
+          else if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'phaseMany', multi: true, pick: X, upTo: true, min: 0, options: pool, def: best, source }); if (Array.isArray(pk)) picks = pk.filter(q => pool.includes(q)).slice(0, X); }
+          if (lockRec) { lockRec.map.set(f, { ts: picks.map(q => ({ q })) }); picks.forEach(q => lockRec.taken.add(q)); break; }
           let n = 0; for (const t of picks) { const o = holderOf(g, t); if (!o || !o.battlefield.includes(t) || t.phased) continue; if (o !== g && answered(g, t, 'exile', source, ev)) continue; phaseOutPerm(o, t, ev, source, { until: "its controller's next turn" }); n++; }
           ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'March of Swirling Mist'}: ${n} creature${n === 1 ? '' : 's'} phase${n === 1 ? 's' : ''} out`, source });
         } break;
@@ -12636,10 +12698,37 @@
           if ((mine && mine.card.a.isLand) || theirs.some(c => c.card.a.isLand)) createTokens(g, { type: 'token', n: 1, tapped: false, creature: false, name: 'Treasure', artifact: true }, 1, ev, source);
           if (mine && !mine.card.a.isLand && g.graveyard.includes(mine)) { grantPlay(g, mine, { until: 'turn', from: 'graveyard', backYard: true }); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you may cast ${mine.card.name} from your graveyard this turn`, source }); }
           break; }
+        case 'giftsUngiven': {          // R11-01 Gifts Ungiven: up to four cards with different names (a person picks, the autopilot the best four); TARGET opponent (a person in a Pod picks the seat) chooses two: they go to the graveyard, the rest to your hand
+          if (g.dry) break; const o = g.opp;          // the target opponent was chosen when the spell was cast (a person in a Pod picks the seat)
+          searching(g, ev, source, () => {
+            const f1 = { type: 'tutor', dest: 'hand', filters: [], words: 'a card' }, picked = [], lib0 = g.library;
+            for (let k = 0; k < 4; k++) { g.library = lib0.filter(i => !picked.includes(i) && !picked.some(p => p.card.name === i.card.name)); let t; try { t = bestTutorTarget(g, f1); } finally { g.library = lib0; } if (!t) break; picked.push(t.inst); }
+            let got = picked;
+            if (g.ask) { const pool = lib0.slice(), pk = decide(g, { kind: 'search', options: pool, def: picked.slice(), multi: true, pick: 4, upTo: true, optional: true, f: f1, source }); if (Array.isArray(pk)) { const seen = new Set(); got = pk.filter(i => !seen.has(i.card.name) && seen.add(i.card.name)).slice(0, 4); } }
+            got.forEach(i => g.library.splice(g.library.indexOf(i), 1));
+            ev.push({ type: 'note', text: `${source ? source.card.name : 'Gifts Ungiven'}: reveals ${got.length ? got.map(i => i.card.name).join(', ') : 'nothing'}`, source });
+            if (got.length) { const ctx = tutorContext(g), val = i => pileValue(g, i, ctx), k = Math.min(2, got.length);
+              let yard = got.slice().sort((a, b) => val(b) - val(a)).slice(0, k);          // the opponent buries the two cards the caster wants most
+              if (o && o.ask && !o.dry && got.length > k) { const pk = decide(o, { kind: 'sacrifice', multi: true, options: got.slice(), def: yard.slice(), min: k, max: k, what: 'pile', title: `${source ? source.card.name : 'Gifts Ungiven'}: choose two of the revealed cards`, text: `Choose ${k} of: ${got.map(i => i.card.name).join(', ')}. They go to the graveyard; the other cards go to the caster's hand.`, source }); if (Array.isArray(pk) && pk.length === k && pk.every(i => got.includes(i))) yard = pk; }
+              for (const i of yard) g.graveyard.push(i); for (const i of got.filter(i => !yard.includes(i))) { g.hand.push(i); ev.push({ type: 'tutor', inst: i, source }); }
+              ev.push({ type: 'note', text: `${o && o !== g ? seatName(g, o) : 'The opponent'} chose ${yard.map(i => i.card.name).join(', ') || 'nothing'} for the graveyard`, source }); }
+            shuffle(g.library, g.rnd); });
+          break; }
+        case 'tuckPerOpp': {          // R11-01 Riptide Gearhulk: for each opponent (every seat of a Pod, hexproof / protection respected), up to one target nonland permanent that player controls goes third from the top of its owner's library; a seated person picks (or declines) per opponent, the autopilot takes the best one worth the bar
+          if (g.dry || lockRec) break; const f2 = { type: 'removal', how: 'tuck', what: 'nonland' }, o0 = g.opp, p0 = g._podOne;
+          try { for (const o of otherPlayers(g).filter(x => !x.dead)) { if (o.protAll || hexOn(o) || vosHexed(o, g, source) || o.protFrom === g) continue;
+            g.opp = o; g._podOne = true; const cands = removalTargets(g, f2); if (!cands.length) continue;
+            let t = cands.slice().sort((x, y) => threat(o, g, y) - threat(o, g, x))[0]; if (t && threat(o, g, t) < 1) t = null;
+            if (g.ask) t = decide(g, { kind: 'target', what: 'tuckOpp', options: cands, def: t, optional: true, source }) || null;
+            if (!t || !o.battlefield.includes(t)) continue;
+            if (tgtGo(g, source, t, ev)) continue; if (answered(g, t, 'exile', source, ev)) continue; removalOf(g, f2, source, ev, t); } }
+          finally { g.opp = o0; g._podOne = p0; }
+          break; }
         case 'aflame': {          // T-145 CT35: Nibelheim Aflame: choose a creature you control; it deals damage equal to its power to each other creature; cast from a graveyard: discard your hand, draw four
-          const mine = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0], si = g._spellInst;
+          let mine = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; const si = g._spellInst;
+          if (g.ask && !g.dry && mine) { const mc = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased); if (mc.length > 1) mine = decide(g, { kind: 'target', what: 'fighter', options: mc, def: mine, source }) || mine; }          // R11-01: a person chooses the creature that deals the damage
           if (mine) { const n = Math.max(0, powerOf(g, mine));
-            if (n > 0) { for (const q of g.battlefield.filter(q => q !== mine && isCreaturePerm(q) && !q.phased)) hurtCreature(g, q, n, g, si || mine, ev); if (g.opp) for (const q of g.opp.battlefield.filter(q => isCreaturePerm(q) && !q.phased)) hurtCreature(g.opp, q, n, g, si || mine, ev); flushLeaves(g, ev); if (g.opp) flushLeaves(g.opp, ev); }
+            if (n > 0) { for (const q of g.battlefield.filter(q => q !== mine && isCreaturePerm(q) && !q.phased)) hurtCreature(g, q, n, g, si || mine, ev); for (const o of aflameSeats(g)) for (const q of o.battlefield.filter(q => isCreaturePerm(q) && !q.phased)) hurtCreature(o, q, n, g, si || mine, ev); flushLeaves(g, ev); for (const o of aflameSeats(g)) flushLeaves(o, ev); }          // R11-01: EVERY other seat of a Pod, not only the faced opponent
             ev.push({ type: 'note', text: `${mine.card.name} deals ${n} damage to each other creature`, source }); }
           if (si && (si.castYardNow || si.fbCast)) { const h = g.hand.filter(i => i !== si); for (const i of h) { g.hand.splice(g.hand.indexOf(i), 1); g.graveyard.push(i); } ev.push({ type: 'note', text: `Cast from a graveyard: discards ${h.length} card${h.length === 1 ? '' : 's'}, draws four`, source }); draw(g, 4, ev); }
           break; }
@@ -12900,6 +12989,7 @@
           let c = cs[0]; if (c && g.ask && !g.dry && cs.length > 1) { const all = [].concat(...dos.map(o => o.graveyard.filter(i => i.card.a.isInstantSorcery))); c = gyAsk(g, c, all, 'cast', source, new Set(all)) || c; }
           const dyo = c && dos.find(o => o.graveyard.includes(c)); if (c && dyo) { dyo.graveyard.splice(dyo.graveyard.indexOf(c), 1); c.anyMana = true; c.foreign = true; c.exileInstead = true; c.temp = g.turn; g.hand.push(c); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you may cast ${c.card.name} from their graveyard this turn`, source }); }
         } break;
+        case 'oppYardFree': case 'villainousWealth': case 'siphonInsight': case 'authorShadows': r1104(g, f, source, ev); break;          // R11-04
         case 'freebooter': if (g.opp && source) {                                                              // Kitesail Freebooter: exile a noncreature, nonland card from their hand until it leaves
           const cs = otherPlayers(g).flatMap(o => o.hand.filter(i => !i.card.a.isCreature && !i.card.a.isLand).map(i => (i._ho = o, i))).sort((x, y) => y.card.a.mv - x.card.a.mv); let c = cs[0];          // BLINK-B: any opponent's hand (a pod), and the card goes back to that hand
           if (c && g.ask && !g.dry) c = decide(g, { kind: 'imprint', what: 'a noncreature, nonland card', title: `${source.card.name}: exile which card?`, text: 'Choose a noncreature, nonland card from the revealed hand. It stays exiled until this leaves the battlefield.', none: 'Exile nothing', options: cs.slice(), def: c, source }) || c;
@@ -14824,6 +14914,33 @@
           }
           break;
         }
+        case 'rootcastConf': {          // R11-02 Rootcast Apprenticeship: choose three modes (the same one may repeat): two +1/+1 counters on target creature; a token copy of target token you control; target player creates a 1/1 Squirrel; target opponent sacrifices a nontoken artifact. Each is chosen with the board as it is then
+          if (g.dry) break;
+          const nm = source && source.card ? source.card.name : 'Rootcast Apprenticeship', SA = r608Specs(g, source, ev).sacArt;
+          const creatures = () => [g].concat(otherPlayers(g)).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q))).map(q => ({ o, q })));
+          const toks = () => g.battlefield.filter(q => q.token && !q.asLand && !q.phased).sort((x, y) => (isCreaturePerm(y) ? creatureValue(g, y) : 0.5) - (isCreaturePerm(x) ? creatureValue(g, x) : 0.5));
+          const foes = () => oppTargets(g, source).filter(o => o.battlefield.some(q => q.card.a.isArtifact && !q.token && !q.phased && !sacBarred(o, q)));
+          for (let i = 0; i < 3; i++) {
+            const mine = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !hasKw(g, q, 'shroud')).sort((x, y) => creatureValue(g, y) - creatureValue(g, x)), tk = toks()[0], fo = foes();
+            const mo = []; if (f.counters && creatures().length) mo.push({ mode: 'counters', text: 'Put two +1/+1 counters on target creature' }); if (f.copy && tk) mo.push({ mode: 'copy', text: "Create a token that's a copy of target token you control" }); if (f.token) mo.push({ mode: 'squirrel', text: 'Target player creates a 1/1 green Squirrel creature token' }); if (fo.length) mo.push({ mode: 'sac', text: 'Target opponent sacrifices a nontoken artifact of their choice' });
+            const vs = { sac: fo.length ? 4 : -1, copy: tk && isCreaturePerm(tk) ? creatureValue(g, tk) : tk ? 1 : -1, counters: mine[0] ? 2.5 : -1, squirrel: 1.5 };
+            const def = mo.slice().sort((x, y) => vs[y.mode] - vs[x.mode])[0]; if (!def) break; let m = def.mode;
+            if (g.ask && !g.dry) { const pk = decide(g, { kind: 'mode', what: 'confluence', options: mo, def, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); m = pk && pk.mode ? pk.mode : m; }
+            if (m === 'counters') {
+              const pool = creatures(); let t = mine[0] || (pool[0] && pool[0].q); if (g.ask && !g.dry && pool.length > 1) t = decide(g, { kind: 'target', what: 'counters', options: pool.map(x => x.q), def: t, f: {}, n: 2, source }) || t;
+              const own = pool.find(x => x.q === t); if (t && own) { addCounters(own.o, t, '+1/+1', 2, ev, source); ev.push({ type: 'note', text: `${nm}: two +1/+1 counters on ${t.card.name}`, source }); }
+            } else if (m === 'copy') {
+              const ts = toks(); let t = ts[0]; if (g.ask && !g.dry && ts.length > 1) t = decide(g, { kind: 'target', what: 'copy', options: ts, def: t, source }) || t;
+              if (t) { applyEffects(g, [{ type: 'copyToken' }], source, ev, t); ev.push({ type: 'note', text: `${nm}: a token copy of ${t.card.name}`, source }); }
+            } else if (m === 'sac') {
+              let o = fo.map(x => ({ x, v: SA.val(SA, x) })).sort((p, q) => q.v - p.v)[0].x; if (g.ask && !g.dry && fo.length > 1) { const r = decide(g, { kind: 'player', what: 'sacrifice', options: fo, def: o, source }); if (r && fo.includes(r)) o = r; }
+              SA.apply(o);
+            } else {
+              const who = copyToPlayer(g, f.token, source); applyEffects(who, [f.token], source, ev, null); ev.push({ type: 'note', text: `${nm}: ${plName(g, who)} creates a 1/1 Squirrel`, source });
+            }
+          }
+          break;
+        }
         case 'eldraziConf': {          // WK-DG Eldrazi Confluence: choose three modes (the same one may repeat): +3/-3 to a creature, blink a nonland permanent (it returns tapped), a 1/1 Eldrazi Scion; each is chosen with the board as it is then
           const opp = g.opp, killable = () => opp ? opp.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(opp, q) && !q.protColors && toughnessOf(opp, q) - (q.dmg || 0) <= 3).sort((x, y) => creatureValue(opp, y) - creatureValue(opp, x)) : [];
           const theirTok = () => opp ? opp.battlefield.filter(q => q.token && !q.asLand && !q.phased && targetable(opp, q)).sort((x, y) => threat(opp, g, y) - threat(opp, g, x)) : [];
@@ -14849,6 +14966,18 @@
         }
         case 'mastery': for (let k = 0; k < (f.all ? 20 : 1); k++) { let t = masteryTarget(g); if (!t) break; if (!f.all && g.ask && !g.dry) { const mo = g.graveyard.filter(i => i.card.a.isInstantSorcery && !i.card.a.counter && !i.card.a.aftermath && i.card.a.spellFx.length && !i.card.a.spellFx.some(x => x.type === 'mastery')); t = gyAsk(g, t, mo, 'exile', source) || t; }          // R9-04: Mizzix's Mastery: a person picks the target
            g.graveyard.splice(g.graveyard.indexOf(t), 1); g.exile.push(t); ev.push({ type: 'note', text: `Copy of ${t.card.name} cast for free` }); copySpell(g, t, ev, 1); } break;          // overloaded: every one
+        case 'yardCopy': {          // R11-02 Mnemonic Deluge / Psionic Ritual: exile target instant or sorcery card from a graveyard (yours or an opponent's), copy it n times and cast the copies for free
+          if (g.dry) break;
+          const ok = i => { const a = i.card.a; return a.isInstantSorcery && !a.counter && !a.aftermath && a.spellFx.length && !a.spellFx.some(x => x.type === 'yardCopy' || x.type === 'mastery'); };
+          const pool = [g].concat(otherPlayers(g)).flatMap(o => o.graveyard.filter(ok).map(i => ({ o, i })));
+          if (!pool.length) { ev.push({ type: 'note', text: `${source && source.card ? source.card.name + ': ' : ''}no instant or sorcery card in a graveyard`, source }); break; }
+          pool.sort((x, y) => spellScore(g, y.i) - spellScore(g, x.i)); let pk = pool[0];
+          if (g.ask && !g.dry && pool.length > 1) { const t = gyAsk(g, pk.i, pool.map(x => x.i), 'exile', source, null); const hit = pool.find(x => x.i === t); if (hit) pk = hit; }
+          pk.o.graveyard.splice(pk.o.graveyard.indexOf(pk.i), 1); g.exile.push(pk.i);
+          ev.push({ type: 'note', text: `${pk.i.card.name} is exiled from ${pk.o === g ? 'your' : 'a'} graveyard: ${f.n} cop${f.n === 1 ? 'y' : 'ies'} cast for free`, source });
+          for (let k = 0; k < f.n; k++) copySpell(g, pk.i, ev, 1);
+          break;
+        }
         case 'divideX': if (g.opp && !g.dry) {          // Shatterskull Smashing (CT52): X damage divided among up to two target creatures and/or planeswalkers (twice X when X is 6 or more); the targets are announced as it is cast and the damage is marked
           const X = Math.max(0, g.xValue || 0), N = X >= 6 ? 2 * X : X, d = g.opp; const L = lockRec ? null : tgtLock(g, f); let picks = [], shares = [];
           const legal = q => d.battlefield.includes(q) && (isCreaturePerm(q) || q.card.a.isPlaneswalker) && targetable(d, q);
@@ -17340,7 +17469,9 @@
       if (!g.dry && !g.inRespond && a.isInstantSorcery && a.spellFx.length && !a.counter && !a.spellFx.some(f => f.type === 'copyRespond') && fxValue(g, a.spellFx) >= 2) for (const c of g.hand.concat(g.graveyard.filter(i => i.card.a.respondCopy && i.card.a.respondCopy.yardTwice && i.card.a.flashback && !i.card.a.flashSac))) {
         const rc = c.card.a.respondCopy, fromYard = g.graveyard.includes(c); if (!rc || rc.creatureSpell || c === inst || (!rc.low && !fromYard && fxValue(g, a.spellFx) < 4)) continue;
         const base = fromYard ? c.card.a.flashback.cost : effectiveCost(g, c), cost = { generic: base.generic + (rc.extra || 0), pips: base.pips, x: 0 };
-        if (!canPay(cost, allUnits(g)) || pay(g, cost) == null) continue;
+        const sacQ = !fromYard && !canPay(cost, allUnits(g)) && c.card.a.sacAlt ? sacAltAuto(g, c) : null;          // R11-03 Flare of Duplication: no mana for it, so a cheap nontoken red creature is sacrificed instead
+        if (sacQ) { sacPerm(g, sacQ, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${c.card.name}: sacrificed ${sacQ.card.name} rather than paying its mana cost` }); }
+        else if (!canPay(cost, allUnits(g)) || pay(g, cost) == null) continue;
         ev.push({ type: 'note', text: `${c.card.name} is cast${fromYard ? ' from the graveyard (flashback)' : ''} in response to copy ${inst.card.name}` });
         g.inRespond = true; g.respondTo = inst; g.respondYard = fromYard; c.freeCast = true; if (fromYard) { c.exileInstead = true; c.castYardNow = true; }          // R4-06: Increasing Vengeance with flashback copies the spell twice
         try { const ce = castCard(g, c, true); if (ce) ev.push(...ce); } finally { c.freeCast = false; g.inRespond = false; g.respondTo = null; g.respondYard = false; c.castYardNow = false; }
@@ -18050,41 +18181,54 @@
     if (a.freeIfCommander && g.battlefield.some(q => q.card.commander && !q.phased)) add('free', 'Cast it without paying its mana cost (you control a commander)', {});          // Deadly Rollick, Flawless Maneuver
     const evk = a.evoke || tcEvokeGrant(g, inst);
     if (evk && a.isCreature) { if (evk.pitch) { const cs = cands(evk.pitch); if (cs.length) add('evoke', `Evoke: exile ${/^[aeiou]/i.test(COLOR_NAME[evk.pitch]) ? 'an' : 'a'} ${COLOR_NAME[evk.pitch].toLowerCase()} card from your hand (it is sacrificed when it enters)`, { cands: cs, evoke: true }); } else if (evk.cost) add('evoke', `Evoke ${costText(evk.cost)} (it is sacrificed when it enters)`, { cost: evk.cost, evoke: true }); }          // Solitude, Fury, Endurance, Subtlety, Grief, Mulldrifter, Reveillark
+    if (a.sacAlt) { const cs = sacAltCands(g, inst); if (cs.length) add('sac', 'Sacrifice a nontoken red creature', { sacCands: cs }); }          // R11-03 Flare of Duplication
     if (a.overload && !a.isLand) add('overload', `Overload ${costText(a.overload.cost)} (it affects every permanent or creature it could target)`, { cost: a.overload.cost, overload: true });          // CT54: Cyclonic Rift, Winds of Abandon, Electrickery, Vandalblast, Mizzix's Mastery: the person chooses whenever the overload cost can be paid
     return ways;
   }
+  // R11-03 Wrath of the Skies: how much energy is worth paying: the best amount n (0..E) by what dies of theirs minus what dies of yours
+  function skiesPlan(g, E) {
+    const val = (x, q) => q.card.a.isCreature ? Math.max(0.5, creatureValue(x, q)) : 1, sides = [g].concat(otherPlayers(g));
+    let best = { n: 0, v: 0 }; for (let n = 1; n <= E; n++) { let v = 0; for (const x of sides) for (const q of x.battlefield) if (!q.asLand && !q.phased && (q.card.a.isArtifact || q.card.a.isCreature || q.card.a.isEnchantment) && (q.card.a.mv || 0) <= n && !indestructible(x, q)) v += (x === g ? -1 : 1) * val(x, q); if (v > best.v + 0.5) best = { n, v }; }
+    return best;
+  }
+  // R11-03 Flare of Duplication: the nontoken red creatures that may be sacrificed instead of the mana cost (the autopilot gives up only a cheap one)
+  const sacAltCands = (g, inst) => g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !q.token && !q.card.commander && !sacBarred(g, q) && realColors(g, q.card).includes(inst.card.a.sacAlt.color)).sort((x, y) => creatureValue(g, x) - creatureValue(g, y));
+  const sacAltAuto = (g, inst) => { const q = inst.card.a.sacAlt && sacAltCands(g, inst)[0]; return q && creatureValue(g, q) < 2.5 ? q : null; };
   // a person is asked which way to cast it (the mana cost, or an alternative cost) and which cards to exile; the default is what the autopilot would do. null = no alternative on offer (the normal cast); { way: null } = the person paid the mana cost; { cancel: true } = they changed their mind
   function personAlt(g, inst, force) {
     if (!g.ask || g.dry || force) return null;
     const ways = altWays(g, inst); if (!ways.length) return null;
     const a = inst.card.a, units = allUnits(g), full = !a.noManaCost && canPay(effectiveCost(g, inst), units);
-    const au = !full ? (altCost(g, inst, units) || null) : null, ovDef = overloadWanted(g, inst) && ways.some(w => w.id === 'overload'), pitchDef = !full && !au ? (snuffAlt(g, inst) ? 'life' : pitchAlt(g, inst) ? 'pitch' : null) : null;
+    const au = !full ? (altCost(g, inst, units) || null) : null, ovDef = overloadWanted(g, inst) && ways.some(w => w.id === 'overload'), pitchDef = !full && !au ? (snuffAlt(g, inst) ? 'life' : pitchAlt(g, inst) ? 'pitch' : sacAltAuto(g, inst) ? 'sac' : null) : null;
     const defId = ovDef ? 'overload' : full ? 'mana' : au ? (au.kind === 'evoke' ? 'evoke' : null) || ways[0].id : pitchDef || ways[0].id;
     const opts = (full ? [{ mode: 'mana', text: `Pay its mana cost ${costText(effectiveCost(g, inst))}` }] : []).concat(ways.map(w => ({ mode: w.id, text: w.label + (w.tax ? ` (and {${w.tax}} more: a cost increase)` : '') })));
     let pick = defId;
     if (opts.length > 1) { const o = decide(g, { kind: 'mode', title: `${inst.card.name}: how do you cast it?`, what: 'altCost', options: opts, def: opts.find(x => x.mode === defId) || opts[0], pick: 1, source: inst }); pick = o ? (o.mode || o) : null; if (pick == null) return { cancel: true }; }
     if (pick === 'mana') return { way: null };
     const way = ways.find(w => w.id === pick); if (!way) return { way: null };
-    let cards = [];
+    let cards = [], sac = null;
+    if (way.sacCands) { const sd = sacAltAuto(g, inst) || way.sacCands[0]; sac = way.sacCands.length > 1 ? decide(g, { kind: 'sacrifice', options: way.sacCands.slice(), def: sd, ability: inst.card.name, optional: true, cost: true, source: inst }) : sd; if (!sac || !way.sacCands.includes(sac)) return { cancel: true }; }          // R11-03: a person picks which red creature is sacrificed (Cancel backs out)
     if (way.cands.length) {
       const sorted = way.cands.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y)), c = way.cands.length > 1 ? decide(g, { kind: 'discard', pitchAlt: true, options: way.cands, def: sorted[0], optional: true, source: inst }) : sorted[0];
       if (!c) return { cancel: true }; cards = [c];
     }
-    return { way, cards };
+    return { way, cards, sac };
   }
   // pays the alternative cost a person chose: the casting-cost increase in mana, the card exiled from the hand, the life
   function payAlt(g, inst, pa, ev) {
     const w = pa.way, extra = w.tax ? { generic: w.tax, pips: [], x: 0 } : null, base = w.cost && (w.cost.generic || (w.cost.pips || []).length) ? { generic: (w.cost.generic || 0) + (w.tax || 0), pips: w.cost.pips || [], x: 0 } : extra;
     let n = 0; if (base) { n = pay(g, base); if (n == null) return null; }
     for (const c of pa.cards) { g.hand.splice(g.hand.indexOf(c), 1); g.exile.push(c); }
+    if (w.id === 'sac') { if (!pa.sac || !g.battlefield.includes(pa.sac)) return null; sacPerm(g, pa.sac, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${inst.card.name}: sacrificed ${pa.sac.card.name} rather than paying its mana cost` }); }          // R11-03
     if (w.life) { g.life -= w.life; checkDeath(g, ev); }
     if (w.evoke) inst.alt = 'evoke'; if (w.overload) inst.overloaded = true;
-    ev.push({ type: 'note', text: `${inst.card.name}: ${w.id === 'free' ? 'cast without paying its mana cost' : w.id === 'life' ? 'paid ' + w.life + ' life instead of its mana cost' : w.overload ? 'overloaded' : w.evoke ? 'evoked' + (pa.cards.length ? ', exiling ' + pa.cards[0].card.name + ' from your hand' : '') : 'exiled ' + pa.cards[0].card.name + ' from your hand rather than paying its mana cost' + (w.life ? ' and paid ' + w.life + ' life' : '')}` });
+    ev.push({ type: 'note', text: `${inst.card.name}: ${w.id === 'sac' ? 'cast by sacrificing a creature rather than paying its mana cost' : w.id === 'free' ? 'cast without paying its mana cost' : w.id === 'life' ? 'paid ' + w.life + ' life instead of its mana cost' : w.overload ? 'overloaded' : w.evoke ? 'evoked' + (pa.cards.length ? ', exiling ' + pa.cards[0].card.name + ' from your hand' : '') : 'exiled ' + pa.cards[0].card.name + ' from your hand rather than paying its mana cost' + (w.life ? ' and paid ' + w.life + ' life' : '')}` });
     return n;
   }
   // the commander tax: {2} for each time it was cast from the command zone before (Command Beacon's put caps it at that ability's extra)
   function cmdTax(g, inst) { const a = inst.card.a, t = 2 * ((g.cmdrCasts || {})[inst.iid] || 0); return a.cmdPut ? Math.min(t, a.cmdPut.extra) : t; }
   function castCard(g, inst, force) {
+    if (aftermathHalf(g, inst) && !inst.fbCast && !force) return castAftermathPerson(g, inst);          // R11-02: a card in the graveyard with an aftermath half is cast as that half
     const prev = g._payFor; g._payFor = inst;
     const topCast = !g._castDepth && !g._abilOpen && !!g.ask && !g.dry && !force && !inst.freeCast; g._castDepth = (g._castDepth || 0) + 1; if (topCast) g._castOpen = g._castTop = inst.card.name;          // cancel-cast: a person's own cast has a window in which every question may be answered "cancel" (decide.js); nothing is changed before it closes
     silenceFirst(g, inst);          // Silence, Ranger-Captain of Eos before a big spell
@@ -18235,7 +18379,7 @@
     return r;
   }
   function castCard00(g, inst, force) {
-    if (g.graveyard.includes(inst) && inst.card.a.flashback && !inst.fbCast && !force && !permitMatch(g, inst, 'spell', 'graveyard') && inst.yardCastTurn !== g.turn && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && g.ask) inst.fbCast = true;          // DV1: a person cast it from the graveyard: that is its flashback
+    if (g.graveyard.includes(inst) && inst.card.a.flashback && !inst.fbCast && !force && !permitMatch(g, inst, 'spell', 'graveyard') && !apMarked(g, inst) && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && g.ask) inst.fbCast = true;          // DV1: a person cast it from the graveyard: that is its flashback
     const fuseHand = g.hand.includes(inst) && inst.temp == null && !g.exile.includes(inst) && !g.graveyard.includes(inst) && !g.command.includes(inst);          // review 325: fuse works only when the card is cast from your HAND (CR 702.102c)
     if (!g.dry) g._artPaid = false;          // ENG-RESP1: 'mana from an artifact was spent' is about THIS cast: a cast paid with life or for free (Snuff Out) paid nothing, and used to keep the flag of the last spell's payment
     if (turnStopped(g) && !g.dry) return null;          // Time Stop ended the turn; Mindslaver's turn
@@ -18413,7 +18557,7 @@
     if (n != null && !g.dry && inst.card.a.buyback && !inst.foreign && canPay(inst.card.a.buyback, allUnits(g)) && pay(g, inst.card.a.buyback) != null) { inst.buybackPaid = true; ev.push({ type: 'note', text: `${inst.card.name}: buyback paid` }); }          // buyback
     if (n != null && !g.dry && (inst.card.a.mv || 0) > n && !inst.card.a.isLand) { const cs = (tableHas(g, 'cellarspawn') ? g.battlefield.filter(x => x.card.a.cellarspawn) : []).length; if (cs) damageOpp(g, ((inst.card.a.mv || 0) - n) * cs, ev, null, false, true); }          // Ancient Cellarspawn: less mana spent than its mana value
     inst._castExile = g.exile.includes(inst);
-    inst._f3Tre = n != null ? (g._f3TreAcc || 0) - f3T0 : 0; inst._f3Art = n != null ? (g._f3ArtAcc || 0) - f3A0 : 0; inst._tre = n != null && !!g._payTre; inst._paidBy = n != null ? g._paySrcs : null; inst._manaN = n;          // Boromir: how much mana was spent to cast it
+    inst._f3Tre = n != null ? (g._f3TreAcc || 0) - f3T0 : 0; inst._f3Art = n != null ? (g._f3ArtAcc || 0) - f3A0 : 0; inst._tre = n != null && !!g._payTre; inst._paidC = n != null && !!g._payC; inst._paidBy = n != null ? g._paySrcs : null; inst._manaN = n;          // Boromir: how much mana was spent to cast it
     if (n != null && inst._phyLife && !g.dry) { if (inst.card.a.compleated) inst._phyPaid = inst._phyLife; g.life -= inst._phyLife; ev.push({ type: 'note', text: `Paid ${inst._phyLife} life for Phyrexian mana: ${inst.card.name}` }); inst._phyLife = 0; checkDeath(g, ev); }          // CR 107.4f
     if (n != null && inst._defiler && !g.dry) { g.life -= 2 * inst._defiler; ev.push({ type: 'note', text: `Paid ${2 * inst._defiler} life: ${inst.card.name} costs less` }); inst._defiler = 0; checkDeath(g, ev); }
     if (n != null && inst.card.a.spree) {                                                                  // spree: the mode already paid for, then any others worth it that the rest of your mana covers
@@ -18438,6 +18582,7 @@
       g.life -= inst.card.a.lifeAlt; ev.push({ type: 'note', text: `Paid ${inst.card.a.lifeAlt} life for ${inst.card.name}` }); n = 0;
     }
     if (n == null && !force && !pw) { const pc = pitchAlt(g, inst), ptx = pc ? taxOf(g, inst) : 0; if (pc && ptx > 0 && !canPay({ generic: ptx, pips: [], x: 0 }, allUnits(g))) { /* review 303: the pitch replaces only the mana cost; the casting-cost increase (Thalia) still has to be paid */ } else if (pc && (!g.ask || decide(g, { kind: 'protect', options: [`Exile ${pc.card.name}`], def: `Exile ${pc.card.name}`, optional: true, why: `${inst.card.name}: exile ${pc.card.name} from your hand rather than pay its mana cost`, source: inst }) != null)) { g.hand.splice(g.hand.indexOf(pc), 1); g.exile.push(pc); g.life -= inst.card.a.pitch.life; ev.push({ type: 'note', text: `${inst.card.name}: exiled ${pc.card.name} from your hand rather than paying its mana cost` }); n = ptx > 0 ? pay(g, { generic: ptx, pips: [], x: 0 }) : 0; if (n == null) n = 0; } }
+    if (n == null && !force && !pw && inst.card.a.sacAlt && g.hand.includes(inst)) { const sq = sacAltAuto(g, inst), stx = taxOf(g, inst); if (sq && (stx <= 0 || canPay({ generic: stx, pips: [], x: 0 }, allUnits(g)))) { sacPerm(g, sq, ev); ev.push({ type: 'note', text: `${inst.card.name}: sacrificed ${sq.card.name} rather than paying its mana cost` }); n = stx > 0 ? pay(g, { generic: stx, pips: [], x: 0 }) : 0; if (n == null) n = 0; } }          // R11-03 Flare of Duplication
     if (n == null && !force) return null;
     if ((n == null || n === 0) && !g.dry && !inst.card.a.isLand && !uncounterable(g, inst) && bothSides(g).some(q => q.card.a.bauble && !q.phased)) {          // CT51: Vexing Bauble: no mana was spent, so the spell is countered
       if (g.hand.includes(inst)) g.hand.splice(g.hand.indexOf(inst), 1); else if (g.command.includes(inst)) g.command.splice(g.command.indexOf(inst), 1);
@@ -18564,6 +18709,7 @@
     if (a.imprint === 'mox' && !g.hand.some(i => i !== c && !i.card.a.isLand && !i.card.commander && !i.card.a.comboRole && !i.card.a.isArtifact && (i.card.colors || []).length && imprintValue(g, i) <= 5)) return -1;
     if (a.imprint === 'scepter' && !g.hand.some(i => i !== c && scepterFodder(i.card) && !i.card.a.counter && i.card.a.spellFx.length)) return -1;
     if (a.spellFx.some(f => f.type === 'mastery') && !masteryTarget(g)) return -1;
+    if (a.spellFx.some(f => f.type === 'yardCopy') && ![g].concat(otherPlayers(g)).some(o => o.graveyard.some(i => i.card.a.isInstantSorcery && !i.card.a.counter && !i.card.a.aftermath && i.card.a.spellFx.length))) return -1;          // R11-02
     if (a.spellFx.some(f => f.type === 'jeskaMana') && !g.battlefield.some(q => q.card.commander) && g.hand.length > 5) return -1;                                  // Expansion is cast in response to your own spell (copyHook)
     const ua = a.spellFx.find(f => f.type === 'untapAll' && f.what === 'nonland');
     if (ua && g.battlefield.filter(p => !p.asLand && p.tapped && p.produce).length < 2) return -1;      // Dramatic Reversal: only to untap mana rocks
@@ -18614,6 +18760,16 @@
 
   function smallCreaturesInYard(g, except) { return g.graveyard.filter(i => i !== except && !i.card.commander && i.card.a.isCreature && i.card.a.power <= 2).length; }
   function aftermathCost(card) { const parts = String(card.mana_cost || '').split('//'); return parts[1] ? parseCost(parts[1]) : null; }
+  // R11-02: a PERSON casts an aftermath half (Cooperate in a response, Dusk // Dawn's Dawn on their own turn) from the graveyard menu; the autopilot's own casts (castAftermath) are unchanged
+  const aftermathHalf = (g, inst) => !!inst && !!inst.card.a.aftermath && inst.card.a.aftermathFx.length > 0 && g.graveyard.includes(inst);
+  const aftermathInstant = (g, inst) => aftermathHalf(g, inst) && /\/\/\s*Instant\b/.test(inst.card.type_line || '');          // its aftermath half is an instant (Cooperate)
+  function aftermathOk(g, inst) {
+    if (!aftermathHalf(g, inst) || g.dry) return false;
+    const cost = aftermathCost(inst.card); if (!cost || !canPay(cost, allUnits(g))) return false;
+    if (inst.card.a.aftermathCopy) { const ps = g.pendingSpell; return !!(ps && !ps.gone && ps.caster !== g && ps.inst.card.a.isInstantSorcery); }          // "copy target instant or sorcery spell": needs one on the stack
+    return true;
+  }
+  function castAftermathPerson(g, inst) { return aftermathOk(g, inst) ? castAftermath(g, inst) : null; }
   function castAftermath(g, inst) {
     const a = inst.card.a, ev = [];
     const n = pay(g, aftermathCost(inst.card)); if (n == null) return null;
@@ -18742,7 +18898,7 @@
     if (!units.length && !(g.library[0] && bolasOn(g)) && !(tableHas(g, 'kci') && g.battlefield.some(q => q.card.a.kci)) && !(tableHas(g, 'ramosMana') && g.battlefield.some(q => q.card.a.ramosMana && (q.counters || 0) >= 5)) && !(bfInfo(g).aluren || (g.opp && bfInfo(g.opp).aluren))) return null;
 g.actSeq = (g.actSeq || 0) + 1;
     if (bfInfo(g).gyCastLand || (g.permitGrants && g.permitGrants.length) || g.graveyard.some(i => i.card.a.yardCastIfZombie || i.card.a.selfPermit)) permitMark(g);          // R7-04: Exploration Broodship / Gravecrawler are checked at every cast (a direct castOne too)
-    const cands = g.hand.filter(c => !c.card.a.isLand).concat(g.command).concat(g.graveyard.filter(i => (i.card.a.mayhem && i.mayhemTurn === g.turn) || warpYardOk(g, i) || i.chainerCast === g.turn || (i.card.a.flashSac && fodderList(g, true).length >= i.card.a.flashSac) || (i.card.a.escape && g.graveyard.length > i.card.a.escape.n) || (g.wrennEmblem && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander) || retraceOk(g, i) || i.yardCastTurn === g.turn || (i.card.a.flashback && g.life > i.card.a.flashback.life + 5) || (!i.card.a.isLand && !i.card.commander && g.graveyard.length >= 4 && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (i.card.a.isEnchantment && g.graveyard.length > 3)))))))          // Gravecrawler, Zul Ashur: cast from the graveyard
+    const cands = g.hand.filter(c => !c.card.a.isLand).concat(g.command).concat(g.graveyard.filter(i => (i.card.a.mayhem && i.mayhemTurn === g.turn) || warpYardOk(g, i) || i.chainerCast === g.turn || (i.card.a.flashSac && fodderList(g, true).length >= i.card.a.flashSac) || (i.card.a.escape && g.graveyard.length > i.card.a.escape.n) || (g.wrennEmblem && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander) || retraceOk(g, i) || apMarked(g, i) || (i.card.a.flashback && g.life > i.card.a.flashback.life + 5) || (!i.card.a.isLand && !i.card.commander && g.graveyard.length >= 4 && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (i.card.a.isEnchantment && g.graveyard.length > 3)))))))          // Gravecrawler, Zul Ashur: cast from the graveyard
       .concat(g.exile.filter(i => i.ownerCast && !i.card.a.isLand)).concat(g.exile.filter(i => i.heldBy != null && i.anyMana && !i.card.a.isLand)).concat(heldCastable(g).filter(i => i.exCtr || !i.anyMana)).concat(g.exile.filter(i => i.warpCast || i.airbent || i.card.a.castExile || (i.foretoldTurn != null && i.foretoldTurn < g.turn)))          // warped cards wait in exile; Hostage Taker: cast the exiled card
       .concat(topCastable(g) ? [g.library[0]] : []).filter(c => faceChoice(g, c.card) !== 'back');          // Honour back-face plans in the sacrifice-for-mana fallback paths too.
     let best = null, bestScore = -1, altarK = 0;
@@ -18761,9 +18917,9 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (c.card.a.cost.x && 1 + (c.extraX || 0) < (+pol(g, 'xMin') || 1)) continue;          // the Policy lab: wait until X is big enough
       c.fromTop = g.library[0] === c; c._counterTop = !!(c.fromTop && !citadelOk(g) && !topCastOk(g) && counterTopOk(g)); c.viaCitadel = c.fromTop && citadelOk(g) && !(topCastOk(g) && canPay(effectiveCost(g, c), units)); c.retracing = !!(g.graveyard.includes(c) && retraceOk(g, c) && !(c.card.a.yardCastIfZombie || permitMatch(g, c, 'spell', 'graveyard') || c.card.a.escape || (g.wrennEmblem && c.card.a.isPermanent)));
       c.escaping = !!(c.card.a.escape && g.graveyard.includes(c) && !c.card.a.yardCastIfZombie);
-      c.breaching = !!(g.graveyard.includes(c) && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (c.card.a.isEnchantment && g.graveyard.length > 3)))) && !c.retracing && !c.escaping && !(c.card.a.yardCastIfZombie || permitMatch(g, c, 'spell', 'graveyard') || c.yardCastTurn === g.turn || (g.wrennEmblem && c.card.a.isPermanent)));
-      c.warpYardNow = !!(g.graveyard.includes(c) && warpYardOk(g, c) && !c.retracing && !c.escaping && !c.breaching && c.yardCastTurn !== g.turn);          // Timeline Culler: cast from the graveyard for its warp cost
-      c.fbCast = !!(c.card.a.flashback && g.graveyard.includes(c) && c.yardCastTurn !== g.turn && !c.breaching && !c.warpYardNow);
+      c.breaching = !!(g.graveyard.includes(c) && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (c.card.a.isEnchantment && g.graveyard.length > 3)))) && !c.retracing && !c.escaping && !(c.card.a.yardCastIfZombie || permitMatch(g, c, 'spell', 'graveyard') || apMarked(g, c) || (g.wrennEmblem && c.card.a.isPermanent)));
+      c.warpYardNow = !!(g.graveyard.includes(c) && warpYardOk(g, c) && !c.retracing && !c.escaping && !c.breaching && !apMarked(g, c));          // Timeline Culler: cast from the graveyard for its warp cost
+      c.fbCast = !!(c.card.a.flashback && g.graveyard.includes(c) && !apMarked(g, c) && !c.breaching && !c.warpYardNow);
       if (c.fbCast && !canPay(c.card.a.flashback.cost, units)) continue;
       if (c.fbCast && c.card.a.flashback.exileX && g.graveyard.filter(i => i !== c).length < 1) continue;          // R7-05: nothing to exile for X
       c.flashing = !!(c.card.a.flashSac && g.graveyard.includes(c));                                  // Dread Return's flashback: sacrifice three creatures instead of paying mana
@@ -19050,7 +19206,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'revealTypes') v += 5;
       if (f.type === 'millTake') v += 1.5;
       if (f.type === 'lookTake') v += 1.5 * (f.take || 1);
-      if (f.type === 'tutor') v += 3;
+      if (f.type === 'tutor' || f.type === 'giftsUngiven') v += 3;          // R11-01: Gifts Ungiven (two of four, the opponent's choice)
+      if (f.type === 'tuckPerOpp') v += 2.5 * Math.min(3, otherPlayers(g).filter(o => o.battlefield.some(q => !q.asLand && !q.phased && threat(o, g, q) >= 1)).length);          // R11-01: Riptide Gearhulk: a permanent worth tucking at each seat
       if (f.type === 'pumpAll' || f.type === 'baseEot') v += 3;
       if (f.type === 'sweep') { const val = (gg, q) => isCreaturePerm(q) ? creatureValue(gg, q) : (q.card.a.mv || 1); const hit = (gg, q) => f.what === 'nonland' ? (!q.asLand && !q.card.a.isLand && (f.mvMax == null || (q.card.a.mv || 0) <= f.mvMax) && !(f.notLegendary && /\bLegendary\b/.test(q.card.type_line || ''))) : f.what === 'creature' ? (isCreaturePerm(q) && (f.mvMax == null || (q.card.a.mv || 0) <= f.mvMax) && (f.mvMin == null || (q.card.a.mv || 0) >= f.mvMin)) : f.what === 'artifact' ? (q.card.a.isArtifact && !q.asLand) : (q.card.a.isEnchantment && !q.asLand); v += g.opp ? (otherPlayers(g).reduce((u, o) => u + o.battlefield.filter(q => hit(o, q)).reduce((t, q) => t + val(o, q), 0), 0) - (f.who === 'opp' ? 0 : g.battlefield.filter(q => hit(g, q)).reduce((t, q) => t + val(g, q), 0))) / 2 : -20; }
       if (f.type === 'exileAllOpp' && g.opp) { const ts = otherPlayers(g).reduce((t, o) => t.concat(o.battlefield.filter(q => isCreaturePerm(q) && !q.phased).map(q => creatureValue(o, q))), []); if (ts.length >= 2) v += ts.reduce((t, x) => t + x, 0) / 2 - 0.5 * ts.length; }          // review297: Winds of Abandon, overloaded: worth it against several creatures (each controller gets a land for each)
@@ -19158,7 +19315,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (f.type === 'knollspine') v += Math.max(0, (isPod(g) ? podAlive(g) : [g.opp]).reduce((m, x) => Math.max(m, dmgTo(g, x)), 0) - g.hand.length) * 1.2;
         if (f.type === 'splitSpoils') v += Math.min(5, g.graveyard.filter(i => !i.card.a.isInstantSorcery && !i.token).length) * 0.8;
         if (f.type === 'boneyard') v += Math.min(4, [g].concat(otherPlayers(g)).reduce((t, x) => t + x.graveyard.filter(i => i.card.a.isCreature && !i.token).length, 0)) * 1.5;
-        if (f.type === 'theoDup' && g.match) v += g.opp && g.opp.hand.length >= 3 ? 1.5 : 0;
+        if (f.type === 'theoDup' && g.match) v += theoDupValue(g);          // R11-01: expected creature drops across EVERY opponent (not only 3+ cards in one hand); on your own turn they cannot cast one
         if (f.type === 'brawl') { const d = leftSeat(g); if (d) { const o0 = g.opp, p0 = g._podOne; let pr = null; g.opp = d; g._podOne = true; try { pr = fightPair(g, {}); } finally { g.opp = o0; g._podOne = p0; } if (pr) v += threat(d, g, pr.t); } }
         if (f.type === 'shrinkOne') { const t = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && toughnessOf(g.opp, q) - (q.dmg || 0) <= shrinkAmt(g, f)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (t) v += threat(g.opp, g, t); }
         if (f.type === 'swine') v += swineTargets(g).slice(0, 3).reduce((t, q) => t + creatureValue(g.opp, q) - 2.5, 0);
@@ -19170,6 +19327,8 @@ g.actSeq = (g.actSeq || 0) + 1;
           const ring = g.match.players.filter(x => x && !x.dead), n = ring.length, nxt = d => ring[(ring.indexOf(g) + d + n) % n], mv = (x, me) => x.battlefield.filter(q => !q.asLand && !q.card.a.isPlaneswalker && !q.phased).reduce((t, q) => t + (isCreaturePerm(q) ? creatureValue(x, q) : Math.max(0.5, threat(x, me, q))), 0);
           if (n > 1 && ring.includes(g)) v += Math.max(mv(nxt(1), g), mv(nxt(-1), g)) - mv(g, g);
         }
+        if (f.type === 'wrathSkies') v += skiesPlan(g, (g.energy || 0) + Math.max(1, allUnits(g).length - 2)).v * 0.7;          // R11-03
+        if (f.type === 'moonBargain') v += g.life > (g.opp ? 20 : 12) ? 3 : 1;
         if (f.type === 'phaseOutX') { const t = pickRemovalTarget(g, { what: 'creature', how: 'exile' }); if (t) v += threat(holderOf(g, t) || g.opp, g, t) * 0.6; }          // R10-04
         if (f.type === 'phaseOut' || f.type === 'phaseLink') { const t = pickRemovalTarget(g, { what: 'creature', how: 'exile' }); if (t) v += threat(holderOf(g, t) || g.opp, g, t) * (f.type === 'phaseLink' ? 1 : 0.6); }
       }
@@ -19475,7 +19634,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         let t = cands.slice().sort((x, y) => landWorth(holderOf(g, y) || g.opp, y) - landWorth(holderOf(g, x) || g.opp, x))[0]; if (t && g.ask && !g.dry && cands.length > 1) t = decide(g, { kind: 'target', what: 'removal', options: cands, def: t, source: p }) || t;
         p.tapped = true; if (pay(g, lk.cost) == null) { p.tapped = false; ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; } let fod = null; if (lk.sacLand) { const ls = g.battlefield.filter(q => q.asLand && q !== p).sort((x, y) => landWorth(g, x) - landWorth(g, y)); fod = ls[0]; if (fod && g.ask && !g.dry && ls.length > 1) fod = decide(g, { kind: 'sacrifice', what: 'land', options: ls, def: fod, cost: true, source: p }) || fod; }
         if (lk.sacSelf) sacPerm(g, p, ev); if (fod) sacPerm(g, fod, ev); flushLeaves(g, ev);
-        resolveAs(ev, `${p.card.name}: destroy target land.`, e => { if (!t) return; const d = holderOf(g, t) || g.opp; if (!d.battlefield.includes(t) || answered(g, t, 'destroy', p, e)) return; e.push({ type: 'note', text: `${p.card.name}: destroyed ${t.card.name}`, source: p }); leavePerm(d, t, e); flushLeaves(d, e); if (lk.basicBack) for (const x of lk.basicBack === 'each' ? [g, d] : [d]) applyEffects(x, [{ type: 'ramp', bf: 1, hand: 0, tapped: false, basicOnly: true }], null, e, null); });
+        resolveAs(ev, `${p.card.name}: destroy target land.`, e => { if (!t) return; const d = holderOf(g, t) || g.opp; if (!d.battlefield.includes(t) || answered(g, t, 'destroy', p, e)) return; e.push({ type: 'note', text: `${p.card.name}: destroyed ${t.card.name}`, source: p }); leavePerm(d, t, e); flushLeaves(d, e); if (lk.basicBack) for (const x of lk.basicBack === 'all' ? lkSearchers(g) : lk.basicBack === 'each' ? [g, d] : [d]) applyEffects(x, [{ type: 'ramp', bf: 1, hand: 0, tapped: false, basicOnly: true }], null, e, null); });
       });
     }
     if (a.uncounterAb && onBf) {          // ENG-LOCK5: Mistrise Village {U},{T}: the next spell you cast this turn can't be countered (a person's menu; the autopilot's use is mistriseHold / tryCounter0)
@@ -19652,7 +19811,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.sacFood) sacrificeFoods(g, ab.sacFood, ev);
         if (forageIs(ab)) foragePay(g, p, ev);          // R8-05 Camellia: forage = exile three cards from your graveyard or sacrifice a Food
         if (ab.sacTreasure) { const tr = g.battlefield.find(q => q.token && /Treasure/.test(q.card.name || '')); if (tr) { sacEvent(g, tr, ev); leavePerm(g, tr, ev); flushLeaves(g, ev); } }          // Glóin: sacrifice a Treasure as the cost
-        if (ab.sacGoblin) { const gb = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0]; if (gb) { sacEvent(g, gb, ev); leavePerm(g, gb, ev); flushLeaves(g, ev); } }          // Goblin Trashmaster: the least valuable Goblin is the cost
+        if (ab.sacGoblin) { const gbs = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')).sort((x, y) => creatureValue(g, x) - creatureValue(g, y)); let gb = gbs[0]; if (g.ask && gbs.length > 1) gb = decide(g, { kind: 'sacrifice', what: 'Goblin', options: gbs.slice(), def: gb, ability: p.card.name, optional: false, source: p }) || gb; if (gb) { sacEvent(g, gb, ev); leavePerm(g, gb, ev); flushLeaves(g, ev); } }          // Goblin Trashmaster, R11-03 Goblin Chirurgeon: a person chooses the Goblin (the autopilot gives up the least valuable one)
         if (ab.bounceLand) bounceLandCost(g, p, ev);          // TC4 Tameshi
         if (ab.sacAnother) { const vs = g.battlefield.filter(q => q !== p && isCreaturePerm(q)); let v = vs.slice().sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0]; if (g.ask && vs.length) v = decide(g, { kind: 'sacrifice', options: vs, def: v, ability: p.card.name, optional: false, source: p }) || v; if (v) { sacPerm(g, v, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${p.card.name}: sacrificed ${v.card.name} as the cost`, source: p }); } }          // TC4 Prossh: "Sacrifice another creature" is the cost
         if (ab.sacSelf) { sacPerm(g, p, ev); flushLeaves(g, ev); }
@@ -19987,6 +20146,42 @@ g.actSeq = (g.actSeq || 0) + 1;
     return out;
   }
   // ---- R5-01: THE play permission ("you may play a land / cast a spell from your graveyard / the top of your library / your hand without paying") ----
+  // R11-04: the opponent's zones feed a cast. oppYardFree (Diluvian Primordial: each opponent; Sorcerous Squall: target opponent mills 9 first): a free cast of an instant or sorcery from their graveyard, exiled afterwards;
+  // villainousWealth (exile the top X, cast any number of spells with mana value X or less free); siphonInsight (look at two, exile one, play it, any mana); authorShadows (exile every opponent's graveyard, cast one card of it, any mana).
+  // In a goldfish there is no other player's zone, so these do nothing there (the mill of Squall still happens, as millOpp). A person chooses with a sheet of only the legal cards; the default is the autopilot's pick.
+  function r1104(g, f, source, ev) {
+    const nm = source && source.card ? source.card.name + ': ' : '', os = otherPlayers(g).filter(o => !o.dead && !o.protAll);
+    const pickO = why => { const o = os.length ? oppChoose(g, os, source, { what: f.type === 'oppYardFree' ? 'yardOwner' : 'libOwner', why: nm + why }) : null; return o ? [o] : []; };
+    const castOne = (o, c, from) => { c.foreign = true; c.exileInstead = f.type !== 'villainousWealth' ? true : c.exileInstead; const ok = famFreeCast(g, c, from, ev, source); if (ok) ev.push({ type: 'note', text: `${nm}${c.card.name} is cast without paying its mana cost`, source }); else { c.foreign = false; c.exileInstead = false; } return ok; };
+    const best = (xs, key) => xs.slice().sort((x, y) => key(y) - key(x))[0] || null;
+    const mvOf = i => i.card.a.mv || 0;
+    if (g.dry) return;
+    if (f.type === 'oppYardFree') {
+      const tg = f.target ? pickO(`${f.mill ? 'mill nine cards' : 'cast from graveyard'}`) : os;
+      if (f.mill) { if (!os.length) millOpp(g, f.mill, ev, source); else for (const o of tg) { const cs = o.library.splice(0, f.mill); o.graveyard.push(...cs); yardShuffle(o, ev); milledEvent(o, cs, ev); libYardEvent(o, cs, ev); ev.push({ type: 'note', text: `${nm}the opponent mills ${cs.length}`, source }); } }
+      for (const o of tg) {
+        const cs = o.graveyard.filter(i => i.card.a.isInstantSorcery && !i.card.a.counter && !i.card.commander); if (!cs.length) continue;
+        let c = best(cs, i => fxValue(g, i.card.a.spellFx));
+        if (g.ask) c = gyAsk(g, c, cs, 'yardCast', source, new Set(cs)); if (c) castOne(o, c, o.graveyard);
+      }
+    } else if (f.type === 'villainousWealth') {
+      const X = Math.max(0, g.xValue || 0), tg = pickO('exile the top X cards'); if (!tg.length) return; const o = tg[0];
+      const cs = o.library.splice(0, X); for (const c of cs) { c.foreign = true; o.exile.push(c); } ev.push({ type: 'note', text: `${nm}the opponent exiles the top ${cs.length} cards of their library`, source });
+      for (const c of cs.filter(i => !i.card.a.isLand && mvOf(i) <= X).sort((x, y) => mvOf(y) - mvOf(x))) if (o.exile.includes(c) && (!g.ask || askUse(g, `cast ${c.card.name} without paying its mana cost`, nm.replace(': ', ''), source, null))) castOne(o, c, o.exile);
+    } else if (f.type === 'siphonInsight') {
+      const tg = pickO('look at the top two cards'); if (!tg.length) return; const o = tg[0], two = o.library.slice(0, 2); if (!two.length) return;
+      let c = best(two, i => (i.card.a.isLand ? -1 : 0) + mvOf(i)); if (g.ask && two.length > 1) c = decide(g, { kind: 'imprint', what: 'a card', title: `${nm.replace(': ', '')}: exile which card?`, text: 'Exile one face down; you may play it for as long as it remains exiled. The other goes to the bottom of the library.', none: null, options: two.slice(), def: c, source }) || c;
+      o.library.splice(o.library.indexOf(c), 1); const rest = o.library.splice(0, two.length - 1); o.library.push(...rest); c.foreign = true;
+      grantPlay(g, c, { until: 'remains', anyMana: true, foreign: true }); ev.push({ type: 'note', text: `${nm}exiles one of the top two cards face down; you may play it for as long as it remains exiled`, source });
+    } else if (f.type === 'authorShadows') {
+      const all = []; for (const o of os) { for (const c of o.graveyard.splice(0)) { c.foreign = true; all.push({ o, c }); } }
+      if (!all.length) return; const pool = all.filter(x => !x.c.card.a.isLand).map(x => x.c); let c = best(pool, mvOf);
+      if (c && g.ask && pool.length > 1) c = decide(g, { kind: 'imprint', what: 'a nonland card', title: `${nm.replace(': ', '')}: choose a nonland card exiled this way`, text: 'You may cast that card for as long as it remains exiled, spending mana as though it were mana of any color.', none: null, options: pool.slice(), def: c, source }) || c;
+      for (const { o, c: x } of all) if (x !== c) o.exile.push(x);
+      ev.push({ type: 'note', text: `${nm}exiles ${all.length} card${all.length === 1 ? '' : 's'} from opponents' graveyards`, source });
+      if (c) { grantPlay(g, c, { until: 'remains', anyMana: true, foreign: true }); ev.push({ type: 'note', text: `${nm}you may cast ${c.card.name} for as long as it remains exiled`, source }); }
+    }
+  }
   // A permanent gives permissions through card.a.permits (data, set in analyzeAbilities): [{ zone: 'graveyard' | 'library' (the top card) | 'hand' | 'exile', land, spell: 'any' | 'permanent' | 'creature' | 'instsorc',
   //   mv (at most), power (at most), tribes ('a|b'), cond: 'milled' | 'spellCast', once (one use each turn; `share` makes two specs one use), own (your own turn only), free (no mana cost), exile (the spell is exiled after), onUse: 'paragon' }].
   // A spell or a trigger gives a temporary one: g.permitGrants.push({ key, spec, until: turnSeq(g), src }) (Walk-In Closet's door, Urabrask's chapter III).
@@ -20083,13 +20278,17 @@ g.actSeq = (g.actSeq || 0) + 1;
     e = e || permitMatch(g, inst, kind, zone); if (!e) return null;
     const s = e.spec; if (s.once) (g.permitUsed = g.permitUsed || {})[e.key] = turnSeq(g);
     if (s.onUse === 'paragon') inst.paragonOnEnter = true;
-    if (s.perType && kind === 'spell') { muldUse(g, inst); for (const x of g.graveyard) if (x._muldMark === g.turn && x.yardCastTurn === g.turn && !muldOk(g, x)) { x.yardCastTurn = null; x._muldMark = null; } }          // R6-04: a type just spent takes its marks back
+    if (s.perType && kind === 'spell') { muldUse(g, inst); for (const x of g.graveyard) if (x._muldMark === g.turn && apMarked(g, x) && !muldOk(g, x)) { apUnmark(g, x); x._muldMark = null; } }          // R6-04: a type just spent takes its marks back
     if (s.exile && !inst.card.a.isLand) inst.exileInstead = true;
     if (s.payLife && kind === 'spell' && !g.dry) { const lp = inst.card.a.mv || 0; g.life -= lp; ev.push({ type: 'note', text: `${e.src ? e.src.card.name : 'A permission'}: you pay ${lp} life for ${inst.card.name}`, source: e.src || null }); checkDeath(g, ev); }          // R6-03: Valgavoth
     if (!g.dry) ev.push({ type: 'note', text: `${e.src ? e.src.card.name : 'A permission'}: ${inst.card.name} is ${kind === 'land' ? 'played' : 'cast'} from ${zone === 'library' ? 'the top of your library' : zone === 'hand' ? 'your hand' : zone === 'exile' ? 'exile' : 'your ' + zone}${s.free ? ' without paying its mana cost' : ''}`, source: e.src || null });
     return e;
   }
   // the autopilot's graveyard spells: the best affordable card each permission allows is marked castable this turn (as Lurrus), the cast path pays for it as usual
+  // R11-04: the autopilot's marks are its own (g._apMarks, per turn), not a yardCastTurn field on the card: permitMark writes them, the candidate loop / yardCastable0 / the flashback guard read apMarked
+  function apMarked(g, i) { return !!(g._apMarks && g._apMarks.turn === g.turn && g._apMarks.ids[i.iid]); }
+  function apMark(g, i) { if (!g._apMarks || g._apMarks.turn !== g.turn) g._apMarks = { turn: g.turn, ids: {} }; g._apMarks.ids[i.iid] = 1; }
+  function apUnmark(g, i) { if (g._apMarks && g._apMarks.ids) delete g._apMarks.ids[i.iid]; }
   function permitMark(g) {
     exileGySweep(g);
     if (g.dry || g.activeTurn === false || !g.battlefield.some(q => q.card.a.permits) && !(g.permitGrants && g.permitGrants.length) && !g.graveyard.some(i => i.card.a.yardCastIfZombie || i.card.a.selfPermit)) return;
@@ -20100,8 +20299,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (s.lifeCost && !(g.life > s.lifeCost && (g.ask || g.life > s.lifeCost + lifeFloor(g, 15)))) continue;          // R8-04: Noctis: the autopilot keeps its life floor
       if (s.sacLand && g.battlefield.filter(q => q.asLand).length < 6) continue;          // R7-04: the autopilot sacrifices a land only with six or more (as before)
       const ts = g.graveyard.filter(i => !i.card.commander && (!s.self || e.src === i) && (!s.sacLand || (i.card.a.castMv || 0) >= 3) && permitFits(g, i, s, 'spell') && canPay(effectiveCost(g, i), units)).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0));
-      if (s.perType) { for (const t of ts) { t.yardCastTurn = g.turn; t._muldMark = g.turn; } continue; }          // R6-04: Muldrotha marks every card whose type is still free; the cast path picks (as the old muldOk candidates did) and permitSpent withdraws the marks of a type just spent
-      for (const t of (s.once ? ts.slice(0, 1) : ts)) t.yardCastTurn = g.turn;
+      if (s.perType) { for (const t of ts) { apMark(g, t); t._muldMark = g.turn; } continue; }          // R6-04: Muldrotha marks every card whose type is still free; the cast path picks (as the old muldOk candidates did) and permitSpent withdraws the marks of a type just spent
+      for (const t of (s.once ? ts.slice(0, 1) : ts)) apMark(g, t);
     }
   }
   // the autopilot's land from a graveyard / the top of the library: it goes to the hand (as Crucible's), permitLandSpent charges the permission when it is played
@@ -20170,8 +20369,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     permitFree(g, ev, l.c, l.e);
   }
   // a card in your graveyard that something lets you cast this turn (Zul Ashur): the card menu offers "Cast"
-  function yardCastable(g, inst) { return yardCastable0(g, inst) || (!!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && !!permitMatch(g, inst, 'spell')); }          // R5-01: a permission lets you cast it
-  function yardCastable0(g, inst) { return !!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && (inst.yardCastTurn === g.turn || !!(inst.card.a.flashback && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && inst.card.a.isInstantSorcery && canPay(inst.card.a.flashback.cost, allUnits(g)))); }          // DV1: a person may flash back an instant or sorcery for its flashback cost (the menu offered it only after Zul Ashur / Past in Flames)
+  function yardCastable(g, inst) { return yardCastable0(g, inst) || aftermathOk(g, inst) || (!!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && !!permitMatch(g, inst, 'spell')); }          // R5-01: a permission lets you cast it
+  function yardCastable0(g, inst) { return !!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && (apMarked(g, inst) || !!(inst.card.a.flashback && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && inst.card.a.isInstantSorcery && canPay(inst.card.a.flashback.cost, allUnits(g)))); }          // DV1: a person may flash back an instant or sorcery for its flashback cost (the menu offered it only after Zul Ashur / Past in Flames)
   function abilityMenu(g, p) { return abilityList(g, p).map(({ label, cost, ok, why }) => ({ label, cost, ok, why })); }
   // a person's choice from abilityMenu: the events, or null when it cannot be used now. The stack and state-based actions follow (acting).
   function useAbility(g, p, i) {
@@ -23737,6 +23936,11 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (ms && nt0 && ok(`Cast ${ms.card.name}: it targets ${nt0.card.name} instead`)) { const nt = d.ask && !d.dry && ntPool.length > 1 ? (decide(d, { kind: 'target', what: 'redirect', options: ntPool, def: nt0, source: ms }) || nt0) : nt0;          // a person chooses the new target
         if (swatFree(ms)) { if (altTax(ms) > 0) pay(d, { generic: altTax(ms), pips: [], x: 0 }); } else if (canPay(effectiveCost(d, ms), units())) pay(d, effectiveCost(d, ms)); else { const pcs = d.hand.filter(i => i !== ms && !i.card.commander && (i.card.colors || []).includes(ms.card.a.pitch.color)); const pc = d.ask && !d.dry && pcs.length > 1 ? (decide(d, { kind: 'discard', pitchAlt: true, options: pcs, def: pcs[0], source: ms }) || pcs[0]) : pcs[0]; d.hand.splice(d.hand.indexOf(pc), 1); d.exile.push(pc); if (altTax(ms) > 0) pay(d, { generic: altTax(ms), pips: [], x: 0 }); d.life -= ms.card.a.pitch.life || 0; } d.hand.splice(d.hand.indexOf(ms), 1); d.graveyard.push(ms); d.spellsCast = (d.spellsCast || 0) + 1; fireCastTriggers(d, ms, ev);
         ev.push({ type: 'note', text: `${ms.card.name}: the ${source ? 'ability' : 'spell'} now targets ${nt.card.name}`, source: null }); leavePerm(g, nt, ev, kind === 'exile' ? 'exile' : kind === 'bounce' ? 'hand' : 'graveyard'); flushLeaves(g, ev); return 'fizzle'; } }
+    if (lethal && kind === 'destroy' && isCreaturePerm(t) && !t.regenShield && tableHas(d, 'regenSacGoblin')) for (const r of d.battlefield) {          // R11-03 Goblin Chirurgeon: a Goblin worth less than the creature is sacrificed to regenerate it
+      if (!r.card.a.regenSacGoblin || abilBlocked(d, r, false)) continue;
+      const gb = d.battlefield.filter(x => x !== t && isCreaturePerm(x) && !x.phased && !sacBarred(d, x) && matchesFilter(x.card, 'goblin')).sort((x, y) => creatureValue(d, x) - creatureValue(d, y))[0];
+      if (!gb || creatureValue(d, gb) >= creatureValue(d, t) || !gate(true, `${r.card.name}: sacrifice ${gb.card.name} to regenerate ${t.card.name}`)) continue;
+      sacPerm(d, gb, ev); flushLeaves(d, ev); t.regenShield = true; ev.push({ type: 'note', text: `${r.card.name}: ${gb.card.name} is sacrificed, ${t.card.name} regenerates`, source: r }); return 'saved'; }
     if (lethal && t.card.a.regen && kind === 'destroy' && canPay(t.card.a.regen, units()) && ok(`Regenerate ${t.card.name}`) && pay(d, t.card.a.regen) != null) { t.regenShield = true; ev.push({ type: 'note', text: `${t.card.name} regenerates`, source: t }); return 'saved'; }
     if (lethal && kind === 'destroy' && t.card.a.isArtifact && !t.asLand) { const wj = (tableHas(d, 'weldJar') ? d.battlefield.find(q => q.card.a.weldJar && q !== t) : undefined); if (wj && gate(val > threat(d, g, wj) + 1.5, `Sacrifice ${wj.card.name}: regenerate ${t.card.name}`) && ok(`Sacrifice ${wj.card.name}: regenerate ${t.card.name}`)) { sacPerm(d, wj, ev); flushLeaves(d, ev); t.regenShield = true; ev.push({ type: 'note', text: `${wj.card.name} is sacrificed: ${t.card.name} regenerates`, source: wj }); return 'saved'; } }          // Welding Jar
     if (isCreaturePerm(t) && cols.length) { const m = (tableHas(d, 'mother') ? d.battlefield.find(q => q.card.a.mother && !q.tapped && !(q.sick && !hasKw(d, q, 'haste')) && !(q.card.a.motherOther && q === t)) : undefined); if (m && ok(`${m.card.name}: protection from a color`)) { m.tapped = true; t.protColors = new Set([...(t.protColors || []), cols[0]]); ev.push({ type: 'note', text: `${m.card.name}: ${t.card.name} gains protection from ${cols[0]}`, source: m }); return 'fizzle'; } }
@@ -24782,7 +24986,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   const enchNLOk = q => !q.asLand && !q.phased && /\bEnchantment\b/.test(q.card.type_line || '') && !/\bLegendary\b/.test(q.card.type_line || '');          // R8-06: Esper Terra, "target nonlegendary enchantment you control"
   const tgtLock = (g, f) => { const m = LOCKS.get(g); if (!m || !m.map.has(f)) return undefined; const L = m.map.get(f); m.map.delete(f); g._tgtSkip = new Set(L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.t, L.m] : [L.t]) : []); return L; };          // used once; its targets were announced (targeted()) when it was locked, so the resolution does not announce them again
-  const lockableBase = f => f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(r703PlayerFx)));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
+  const lockableBase = f => f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi)) || f.type === 'phaseOutX' || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(r703PlayerFx)));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
@@ -24819,7 +25023,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const a = inst.card.a, fxs = inst.overloaded ? (a.overload && a.overload.fx) : a.spellFx;
     if (g.dry || !g.opp || !a.isInstantSorcery || !fxs || !fxs.length || a.jeska || lockRec || !fxs.some(lockableBase)) return null;
     const rec = { map: new Map(), taken: new Set() }, xv = g.xValue;
-    lockRec = rec; if (a.cost && a.cost.x && fxs.some(f => f.mvMax === 'X')) g.xValue = xOfInst(inst);          // March of Otherworldly Light: the targets are chosen knowing X
+    lockRec = rec; if (a.cost && a.cost.x && fxs.some(f => f.mvMax === 'X' || f.type === 'phaseOutX')) g.xValue = xOfInst(inst);          // March of Otherworldly Light: the targets are chosen knowing X
     try { applyEffects(g, fxs.filter(lockableBase), null, [], null); } finally { lockRec = null; g.xValue = xv; }
     if (rec.map.size) announceLocks(g, null, rec, ev, inst);
     return rec.map.size ? rec : null;
@@ -24908,6 +25112,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!q.card.a.regen && !g.dry) for (const r of (tableHas(g, 'regenOther') ? g.battlefield : NONE)) { const ro = r.card.a.regenOther; if (!ro || (ro.other && r === q) || (ro.tap && r.tapped) || !hasSubtype(q.card, ro.types) || abilBlocked(g, r, false)) continue;          // Accursed Duneyard, Ezuri
       if (ro.tap) r.tapped = true; if (!canPay(ro.cost, allUnits(g)) || pay(g, ro.cost) == null) { if (ro.tap) r.tapped = false; continue; }
       q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${r.card.name} regenerates ${q.card.name}`, source: r }); return true; }
+    if (!q.regenShield && !g.dry && tableHas(g, 'regenSacGoblin')) for (const r of g.battlefield) { if (!r.card.a.regenSacGoblin || abilBlocked(g, r, false)) continue;          // R11-03 Goblin Chirurgeon: a Goblin that is worth less than the creature goes instead (a person is asked)
+      const gb = g.battlefield.filter(x => x !== q && isCreaturePerm(x) && !x.phased && !sacBarred(g, x) && matchesFilter(x.card, 'goblin')).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0];
+      if (!gb || creatureValue(g, gb) >= creatureValue(g, q) || !askUse(g, `${r.card.name}: sacrifice ${gb.card.name} to regenerate ${q.card.name}`, `${q.card.name} would be destroyed`, r)) continue;
+      sacPerm(g, gb, ev); flushLeaves(g, ev); q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${r.card.name}: ${gb.card.name} is sacrificed, ${q.card.name} regenerates`, source: r }); return true; }
     if (q.card.a.regenCounter && !g.dry && (q.counters || 0) > 0 && canPay(q.card.a.regenCounter, allUnits(g)) && pay(g, q.card.a.regenCounter) != null) { q.counters--; q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${q.card.name} regenerates (a counter removed)`, source: q }); return true; }          // Golgari Grave-Troll
     const rc = q.card.a.regen; if (!rc || g.dry || !canPay(rc, allUnits(g)) || !askUse(g, `Regenerate ${q.card.name}`, `${q.card.name} would be destroyed`, q) || pay(g, rc) == null) return false;          // a seated person is asked (the default pays, as the autopilot does)
     q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${q.card.name} regenerates`, source: q }); return true;
@@ -24929,7 +25137,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (source && source.card && source.card.a.karnLib && f.how === 'exile' && !t.token && t.inst && !t.card.commander && !g.dry) (source.karnExiled = source.karnExiled || []).push({ inst: t.inst, owner: t.owner || d });          // Karn Liberated -3: exiled with it
     if (f.thief && g._casting) g._casting.oppDrawOnLeave = true;          // Thief of Existence: when it leaves, the other player draws a card
     if (f.how === 'destroy' && !g.dry && shieldHit(g, t, ev, 'destroy')) return;          // WK-OS shield counter (the same shared replacement as answered/regenerates)
-    ev.push({ type: 'note', text: `${f.how === 'exile' ? 'Exiled' : f.how === 'bottom' ? 'Put on the bottom of its owner\'s library:' : 'Destroyed'} ${d === g ? 'your' : "the opponent's"} ${t.card.name}`, source });
+    ev.push({ type: 'note', text: `${f.how === 'exile' ? 'Exiled' : f.how === 'bottom' ? 'Put on the bottom of its owner\'s library:' : f.how === 'tuck' ? 'Put third from the top of its owner\'s library:' : 'Destroyed'} ${d === g ? 'your' : "the opponent's"} ${t.card.name}`, source });
     const tgh0 = Math.max(0, toughnessOf(d, t));          // Saw in Half: half of what it was
     const th = f.gainToughCaster ? Math.max(0, toughnessOf(d, t)) : 0;
     if (f.tuckX) t._tuckDepth = Math.max(0, g.xValue || (g.lastCast && g.lastCast.xPaid) || 0);          // CT51: Unexpectedly Absent: beneath the top X cards
@@ -25783,6 +25991,14 @@ g.actSeq = (g.actSeq || 0) + 1;
   const stealOk = (d, q, f, X) => targetable(d, q) && !q.card.commander && (f.what === 'creature' ? isCreaturePerm(q) : f.what === 'artifact' ? q.card.a.isArtifact && !q.asLand : true) && (!f.mvX || (q.card.a.mv || 0) === X) && (!f.mvMaxX || (q.card.a.mv || 0) <= X) && (!f.kickX || (q.card.a.mv || 0) <= X);
   // A fight or a bite: your creature that kills their best creature, and survives if it can
   // R9-03: a fight / bite reaches the creature of ANY opponent in a Pod (the faced seat first; off under _podOne/_oppWas/_eachOpp like removalTargetsAll)
+  // R11-01: Theoretical Duplication: each opponent holding cards and at least two lands is expected to put a nontoken creature onto the battlefield in about a third of the cards it holds (up to four looked at); the autopilot casts it when about one creature is expected, and not on its own turn
+  function theoDupValue(g) {
+    if (g.activeTurn) return 0;
+    const ex = otherPlayers(g).reduce((t, o) => t + (o.dead || o.battlefield.filter(q => q.asLand && !q.phased).length < 2 ? 0 : Math.min(4, o.hand.length) * 0.35), 0);
+    return ex >= 1 ? Math.min(4, ex * 1.5) : 0;
+  }
+  function lkSearchers(g) { return isPod(g) ? [g].concat(podAlive(g)).filter(o => !o.dead) : [g, g.opp].filter(Boolean); }          // R11-01: Field of Ruin: EACH player searches for a basic land (every seat of a Pod)
+  function aflameSeats(g) { return isPod(g) ? podAlive(g).filter(o => o !== g && !o.dead) : g.opp ? [g.opp] : []; }          // R11-01
   function fightSeats(g) { return isPod(g) && !g.dry && !g._podOne && !g._oppWas && !g._eachOpp ? podAlive(g).filter(o => o !== g && !o.dead) : g.opp ? [g.opp] : []; }
   function fightAny(g) {          // NL-OR: a pair for a seated person's fight when no pair kills: the strongest creature of mine, their most dangerous targetable creature
     const ms = g.battlefield.filter(q => isCreaturePerm(q)).sort((x, y) => powerOf(g, y) - powerOf(g, x)); let best = null, bs = -Infinity;
@@ -25955,7 +26171,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (lk.sacSelf) sacPerm(g, p, ev); if (fod) sacPerm(g, fod, ev); flushLeaves(g, ev);
       if (answered(g, t, 'destroy', p, ev)) return true;
       ev.push({ type: 'note', text: `${p.card.name}: destroyed the other player's ${t.card.name}`, source: p }); leavePerm(d, t, ev); flushLeaves(d, ev);
-      if (lk.basicBack) for (const x of lk.basicBack === 'each' ? [g, d] : [d]) applyEffects(x, [{ type: 'ramp', bf: 1, hand: 0, tapped: false, basicOnly: true }], null, ev, null);          // Ghost Quarter, Field of Ruin: a basic land back
+      if (lk.basicBack) for (const x of lk.basicBack === 'all' ? lkSearchers(g) : lk.basicBack === 'each' ? [g, d] : [d]) applyEffects(x, [{ type: 'ramp', bf: 1, hand: 0, tapped: false, basicOnly: true }], null, ev, null);          // Ghost Quarter, Field of Ruin: a basic land back
       return true;
     }
     return false;
@@ -26065,8 +26281,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   const freeNow = (d, c) => !!(c.card.a && c.card.a.freeIfCommander && d.battlefield.some(p => p.card.commander));
   const r901Plain = a => !!(a.counter && (a.counter.spreeCounter || (a.abilCtr && (a.abilCtr.etb || a.abilCtr.modal))));          // R9-01: a counter card with a use that is not a counter (Ertai, Overcharged Amalgam: a flash creature; Sublime Epiphany: its other modes; Three Steps Ahead: its other spree modes) is a plain response again (R8-03 had left every a.counter card out)
   function responseCards(d, exclude) {
-    const units = manaUnits(d), cards = d.hand.concat(d.command);
-    return peekCards(cards, () => cards.filter(c => c !== exclude && c.card.a && !c.card.a.isLand && (!c.card.a.counter || r901Plain(c.card.a)) && instantSpeedFor(d, c.card) && !castBlocked(d, c) && (freeNow(d, c) || canPay(effectiveCost(d, c), units) || altWays(d, c).length > 0)));          // CT54: an alternative cost (Misdirection, Snapback, Force of Vigor, evoke) counts
+    const units = manaUnits(d), cards = d.hand.concat(d.command), yard = d.ask && !d.dry ? d.graveyard.filter(i => aftermathInstant(d, i) && aftermathOk(d, i)) : [];          // R11-02: a person may answer with an aftermath instant half from the graveyard (Cooperate)
+    return yard.concat(peekCards(cards, () => cards.filter(c => c !== exclude && c.card.a && !c.card.a.isLand && (!c.card.a.counter || r901Plain(c.card.a)) && instantSpeedFor(d, c.card) && !castBlocked(d, c) && (freeNow(d, c) || canPay(effectiveCost(d, c), units) || altWays(d, c).length > 0))));          // CT54: an alternative cost (Misdirection, Snapback, Force of Vigor, evoke) counts
   }
   // a person's permanents with an ability they can use in a response (not the sorcery-speed ones): offered next to their instants. LAND-1: lands too (Rishadan Port, Kor Haven, a creature land, a held fetch land): their abilities are instant speed unless the Oracle text says otherwise
   function responseAbilities(d) {
@@ -26162,6 +26378,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const c = responseCards(d, null).filter(x => { const rc = x.card.a.respondCopy; return rc && !rc.creatureSpell && !rc.yardTwice && !x.card.a.favorAbility; }).sort((x, y) => (x.card.a.castMv || 0) - (y.card.a.castMv || 0))[0];
       if (c && respondWith(d, c, ev, inst)) return;
     }
+    if (a.isInstantSorcery && copyWorth(d, g, inst)) { const y = d.graveyard.find(x => x.card.a.aftermathCopy && aftermathOk(d, x)); if (y && respondWith(d, y, ev, inst)) return; }          // R11-02: Cooperate from the graveyard (aftermath) copies their spell
     if (a.castMv >= 4) {          // R10-03: Refuse: damage to the spell's controller equal to its mana value
       const c = responseCards(d, null).find(x => x.card.a.spellCtrlDmg);
       if (c && respondWith(d, c, ev, inst)) return;
@@ -26368,11 +26585,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // R9-01: Return the Favor, "copy target activated or triggered ability": the copy is yours (you choose its targets, here the safe ones: cards, tokens, life for you). The autopilot answers a foe's ability worth four or more; a seated person casts it from the priority sheet and copyRespond finds the ability.
   const R901_COPY = new Set(['draw', 'token', 'gainLife', 'scry', 'surveil', 'treasure']);
-  const R10_TGT = new Set(['removal', 'bounce', 'burnCreature', 'damage', 'tapMany', 'pumpOne', 'counters']);          // R10-01: a targeted ability: the copy chooses new targets (a person: the 'target' sheet of the effect, the autopilot: its own pick, from the copier's side)
+  const R10_TGT = new Set(['divideDamage', 'removal', 'bounce', 'burnCreature', 'damage', 'tapMany', 'pumpOne', 'counters']);          // R10-01: a targeted ability: the copy chooses new targets (a person: the 'target' sheet of the effect, the autopilot: its own pick, from the copier's side)
   const r901Copyable = it => !!(it && it.trig && it.trig.fx && it.trig.fx.length && !it.countered && it.trig.fx.every(f => (R901_COPY.has(f.type) && !f.tp) || (R10_TGT.has(f.type) && lockable(f) && !f.tp && !f.self)));
   function r901Run(g, it, source, ev) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a copy of the ${it.source && it.source.card ? it.source.card.name + ' ' : ''}ability resolves for you`, source: source || null }); const was = g.inCopy; g.inCopy = true; try { applyEffects(g, it.trig.fx, it.source, ev, null); } finally { g.inCopy = was; } }
   function r901Favor(h, g, d, it, ev) {
-    if (d.dry || d.inCopy || !r901Copyable(it) || fxValue(d, it.trig.fx) + it.trig.fx.reduce((t, f) => t + (f.type === 'removal' && pickRemovalTarget(d, f) ? 4 : 0), 0) < 4) return false;          // R10-01: a removal ability is worth a copy when there is a target worth taking on the foe's side
+    if (d.dry || d.inCopy || !r901Copyable(it) || fxValue(d, it.trig.fx) + it.trig.fx.reduce((t, f) => t + (f.type === 'removal' && pickRemovalTarget(d, f) ? 4 : f.type === 'divideDamage' && (otherPlayers(d).length ? otherPlayers(d) : [d.opp]).some(o => o && o.battlefield.some(q => isCreaturePerm(q) && !q.phased && threat(o, d, q) > 2.2)) ? 4 : 0), 0) < 4) return false;          // R11-05: a divided-damage ability is worth a copy when a foe has a creature worth hitting          // R10-01: a removal ability is worth a copy when there is a target worth taking on the foe's side
     const c = d.hand.find(i => i.card.a.favorAbility && !castBlocked(d, i)); if (!c) return false;
     const base = effectiveCost(d, c), cost = { generic: base.generic + 1, pips: base.pips, x: 0 };
     if (!instantSpeedFor(d, c.card) || !canPay(cost, manaUnits(d)) || pay(d, cost) == null) return false;
@@ -26385,7 +26602,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const it = stack[k]; if (!it.trig || it.countered || R703_SEEN.has(it)) continue; R703_SEEN.add(it);
       const g = it.g, res = (isPod(g) ? g.match.players.filter(x => x !== g && !x.dead) : (g.opp ? [g.opp] : [])).filter(d => !d.ask && !d.dead && d.hand.some(c => c.card.a.abilCtr || c.card.a.favorAbility || (c.card.a.advHalf && c.card.a.advHalf.a.abilCtr))); if (!res.length || !it.source) continue;
       for (const d of res) {
-        if (!r703Worth(d, g, it)) continue; const pk = r703Pick(g, d, it); if (!pk) { if (r901Favor(h, g, d, it, ev) && [g].concat(otherPlayers(g)).some(x => x.trigQ && x.trigQ.length)) { const st = h.settling; h.settling = false; try { settle(h, ev); } finally { h.settling = st; } } continue; }
+        const worth = r703Worth(d, g, it); if (!worth && !d.hand.some(c => c.card.a.favorAbility)) continue; const pk = worth ? r703Pick(g, d, it) : null; if (!pk) { if (r901Favor(h, g, d, it, ev) && [g].concat(otherPlayers(g)).some(x => x.trigQ && x.trigQ.length)) { const st = h.settling; h.settling = false; try { settle(h, ev); } finally { h.settling = st; } } continue; }          // R11-05: a bystander copies an ability aimed at ANOTHER seat when r901Favor values the copy (a removal with a target on its foes' side), not only one aimed at it
         const st = h.settling; h.settling = false; d._r703Target = it;
         try {
           if (pk.c) respondWith(d, pk.c, ev, { card: it.source.card });
@@ -27162,9 +27379,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ch.ask && !ch.dry && A.length + B.length > 0) { const mo = [{ mode: 'p1', text: `Pile 1: ${nm(A)}` }, { mode: 'p2', text: `Pile 2: ${nm(B)}` }], pk = decide(ch, { kind: 'mode', what: 'piles', options: mo, def: take === A ? mo[0] : mo[1], title: `${source && source.card ? source.card.name : 'Piles'}: ${why}`, source }); take = pk && pk.mode === 'p1' ? A : pk && pk.mode === 'p2' ? B : take; }
     return take;
   }
+  // R11-03: the burn sheet lists every legal creature; one with protection from the source's color (Spectra Ward, Mother of Runes) is not legal
+  const burnProt = (g, p, source) => { const c = source && source.card ? colorsOf(g, source.card) : (g.lastCast && g.lastCast.card ? colorsOf(g, g.lastCast.card) : []); return c.length > 0 && ((p.protColors && c.some(x => p.protColors.has(x))) || g.opp.battlefield.some(au => au.attachedTo === p.iid && /\bhas protection from each color\b/i.test(au.card.oracle_text || '')) || c.some(x => hasKw(g.opp, p, 'protection from ' + ({ W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' })[x]))); };
   function burnPick(g, n, creatureOnly, source) {
     let t = burnTarget(g, n, creatureOnly);
-    if (g.ask) t = decide(g, { kind: 'target', what: 'burn', options: eachFoe(g, () => g.opp.battlefield.filter(p => isCreaturePerm(p) && targetable(g.opp, p) && (!g._flierOnly || hasKw(g.opp, p, 'flying')) && toughnessOf(g.opp, p) - (p.dmg || 0) <= n && (!g._onlyBlack || colorsOf(g.opp, p.card).includes('B')))), def: t, n, optional: true, face: !creatureOnly, source });
+    if (g.ask) t = decide(g, { kind: 'target', what: 'burn', options: eachFoe(g, () => g.opp.battlefield.filter(p => isCreaturePerm(p) && targetable(g.opp, p) && (!g._flierOnly || hasKw(g.opp, p, 'flying')) && !burnProt(g, p, source) && (!g._onlyBlack || colorsOf(g.opp, p.card).includes('B')))), def: t, n, optional: true, face: !creatureOnly, source });
     return t;
   }
 
@@ -27303,7 +27522,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     lifeLostNow, lifeLostGame, oppsWhoLost, chooseAmount,          // T-145 CT35: shared life-loss and "any amount" helpers
     DUNGEONS, ventureDungeon, parseEffects, analyze, attackedBy, attackedYouLast, buildDeck, tokenCard, newGame, mulligan, chooseBottom, draw, enter, enterWithTriggers, manaUnits, allUnits, canPay, payAssign, payWaste, floatingLoss, emptyPool,
     traceCoverage: on => { TRACING = !!on; }, controlNext, restartTaken, doRestart, effectiveCost, castCard, castOne, useAbilities, castPhase, playLand, playLandCard, chooseLand, canPlayLand, beginTurn, landStep, combat,
-    postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, permitMatch, permitWhy, permitList, permitFreeList, permitFree, playYardLand, landsAllowed, removePerm, applyEffects, damageOpp,
+    postCombat, transformPerm, leavePerm, fodderList, endTurn, playTurn, simulate, monteCarlo, monteCarloPart, monteCarloMerge, createTokens, grantPlay, playPermission, permitMatch, permitWhy, permitList, permitFreeList, permitFree, playYardLand, permitGrant, landsAllowed, removePerm, applyEffects, damageOpp,
     topCardView, topPlay, playTop, handBan, powerOf, toughnessOf, hasKw, isCreaturePerm, chars, starfieldSync, fxTable, fxList, landFx, landIs, colorsOf, typesOf, matchesPerm, moonOf, nextTs, switchPT, layers: { LAYER_ORDER, order: layerOrder, evaluate: evaluateLayers, dependsOn, cloneSt }, hyperPmf, hyperAtLeast, keepable, landCount, mulberry32, shuffle, pay, madness, fxValue,
     topCastable, instantSpeedFor, instantWindow, isInstantInteraction, interactionHit, holdForInstant, spellScore, commanderBonus, lockOf, untapStep, lockWorth,
     lockUpkeep, ghostTurn, altWays, castBlocked, castBlockWhy, abilBlocked, abilBlockWhy, searchRule, comboLines, infiniteMana, bestTutorTarget, searchSpec, altsMatch, tutorLegal, tutorOptions, stealPerm, discardWorst, setTribe: t => { curTribe = t; }, playMatch,

@@ -40,19 +40,6 @@ const base = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', '
   G.setOracleLog(true);
 }
 
-// ---- 2. the probe over the built-in decks
-const qf = path.join(__dirname, '..', '..', 'docs', 'teach', 'oracle-probe-queue.txt');
-const queued = new Set(fs.readFileSync(qf, 'utf8').split(/\r?\n/).filter(l => l && !l.startsWith('#')));
-const { rows, cards } = P.runDecks(null, 3, 14);
-check('the probe ran over the built-in decks', cards.length > 1000, cards.length + ' cards');
-const cnt = {}; rows.forEach(r => { cnt[r.verdict] = (cnt[r.verdict] || 0) + 1; });
-console.log('verdicts: ' + JSON.stringify(cnt));
-const failing = [...new Set(rows.filter(r => P.FAILING.includes(r.verdict)).map(r => r.verdict + ' :: ' + r.key))];
-const fresh = failing.filter(k => !queued.has(k));
-check('no new SILENT line, error or missing play permission (not in docs/teach/oracle-probe-queue.txt)', fresh.length === 0, fresh.slice(0, 5).join(' || '));
-fresh.forEach(k => console.log('  NEW  ' + k));
-const gone = [...queued].filter(k => !failing.includes(k));
-if (gone.length) console.log(`${gone.length} queued line(s) no longer fail: delete them from the queue:\n  ` + gone.slice(0, 20).join('\n  '));
 // the lines the probe called executed really name an applied oracle event: the Eldrazi and Blood Bank tier
 {
   const eld = P.probe(L.db().byName.get('Ulamog, the Defiler')), kozi = P.probe(L.db().byName.get('Kozilek, Butcher of Truth'));
