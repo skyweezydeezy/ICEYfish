@@ -32,3 +32,22 @@ So: **no deck site lets the live static site read its decks.** No third-party CO
 
 ## Suggested What's new line
 "Import a deck from a link: paste a Moxfield, Archidekt or Mana Pool link behind the new Import button (Mana Pool works anywhere; Moxfield and Archidekt need the local copy, otherwise it tells you where to copy the list)."
+
+## Update (owner's change of scope: "Those sites provide an export button. That export button can be used, and then imported.")
+The Export file is now the core; link fetching is secondary (still: Mana Pool link in the page, direct fetch where allowed, server endpoint; no proxy).
+- **Import** opens a small sheet: one box (paste a deck link OR an export), **Choose file** (.txt .csv .dek .xml), **Go**, and an ⓘ that unfolds one line on where each site's Export is. A file can also be dropped on the deck box. All go through `normalizeExport` in app.js -> the clean `Commander` + `Deck` list; the deck is named from the file's own title line (Arena `Name`) or the file name.
+- Cleaning: foil/etch marks (`*F*`, `*E*`), Archidekt `[Category]`, `^tag^`, `#tag` dropped; `[Maybeboard]`/Sideboard/Considering cards dropped; commander from a Commander section, `*CMDR*`, a `[Commander{top}]` category, a Tags/Category column, or (MTGO style) a 1-2 card sideboard beside a 98/99-card main deck; Mana Pool `[SET] 123` becomes `(SET) 123`.
+- The blocked-link message now also points to Import ▸ Choose file.
+
+| Format | Fixture | Basis |
+|---|---|---|
+| Moxfield text (MTGO style, commander in SIDEBOARD:) | moxfield-mtgo.txt | documented/recalled shape, **not a captured real export** |
+| Moxfield Arena (Commander/Deck/Sideboard sections, `*F*`) | moxfield-arena.txt | documented shape, not captured |
+| Moxfield CSV (Count, Name, Edition, Foil, Tags, Collector Number…) | moxfield.csv | recalled column set, not captured; parser is header-driven |
+| Archidekt text (`1x Name (set) cn [Category] ^tags^`, `[Commander{top}]`) | archidekt.txt | documented shape, not captured |
+| Archidekt CSV (Quantity, Name, Edition Code, Collector Number, Tags…) | archidekt.csv | recalled column set, not captured |
+| Mana Pool list (`4 Name [SET] 123`) | manapool.txt | the format of their add-deck link; no commander marker, so the deck loads but asks for one. Their own export button was not reachable to check |
+| MTGO .dek XML | mtgo.dek | documented shape, not captured |
+No real export could be captured from this container (the sites are client-side apps behind Cloudflare/login). Please check one real export per site; the parsers are header/marker driven, so a differing column name is a one-line fix.
+
+Tests: `tests/ui/import-deck.ui.js` now 35 checks (~15 s): each fixture via Choose file, pasted text, drop on the box, no-cards error, folded Export line. Extra screenshot: `docs/agents/app-import/sheet.png`.

@@ -130,7 +130,8 @@ label.small { font-size: 12px; }
 .settings summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #importRow[hidden] { display: none; }
-#importRow input { flex: 1 1 auto; min-width: 0; }
+#importRow textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 44px; }
+#importRow .hint.folded { display: none; }
 #deckMsgs .msg { font-size: 12.5px; padding: 6px 9px; border-radius: 7px; margin-top: 6px; background: var(--surface-2); }
 #deckMsgs .msg.warn { border-left: 3px solid var(--warning); }
 #deckMsgs .msg.err { border-left: 3px solid var(--critical); }

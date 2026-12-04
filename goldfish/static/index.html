@@ -61,7 +61,10 @@
           <button id="manageDecks" class="ghost" title="Rename, copy, export or delete saved decks"><span class="sf"><span class="s">Manage</span><span class="f">Manage saved decks</span></span></button>
           <button id="buyDeckMP" class="ghost buy-mp" title="Open this decklist on Mana Pool, ready to add to the cart"><span class="sf"><span class="s">Buy deck</span><span class="f">Buy deck on Mana Pool</span></span></button>
         </div>
-        <div id="importRow" class="row import-row" hidden><input id="importUrl" type="url" spellcheck="false" placeholder="Paste a deck link" aria-label="Deck link"><button id="importGo" class="primary">Go</button></div>
+        <div id="importRow" class="import-row" hidden>
+          <textarea id="importUrl" rows="2" spellcheck="false" placeholder="Paste a deck link or an export" aria-label="Deck link or exported list"></textarea>
+          <div class="row"><button id="importChoose" class="ghost" title="Choose a saved export: .txt, .csv or .dek">Choose file</button><input id="importFile" type="file" accept=".txt,.csv,.dek,.xml,text/plain,text/csv" hidden><button id="importGo" class="primary">Go</button><button type="button" class="info-tog" title="Where is the export?" aria-expanded="false" aria-label="Where is the export?">i</button></div>
+          <p class="hint folded">Moxfield: the deck's Export button, then text, MTGO, Arena or CSV. Archidekt: Export in the deck menu, text or CSV. Mana Pool: the deck's export, or its add-deck link. TappedOut, MTGGoldfish, Deckstats: Export or Download as text. Save the file and choose it here, drop it on the box, or paste the text.</p></div>
         <div id="deckSpeed" class="deck-speed" hidden><span class="ds-line"></span> <button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
           <p class="hint folded">The earliest turn this deck won in ICEYfish's goldfish games (the best case), and the share of games won by turn 2, 3 and 4. They come from the deck's last check; the median kill turn is in the deck menu.</p></div>
 <div id="deckMsgs"></div>

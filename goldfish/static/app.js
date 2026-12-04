@@ -1084,6 +1084,70 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const b = atob(id.replace(/-/g, '+').replace(/_/g, '/')), text = new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)));
     return { name: 'Mana Pool deck', text: text.split(/\r?\n/).map(l => l.replace(/\[([A-Za-z0-9]+)\]\s*([A-Za-z0-9★]+)/, '($1) $2')).join('\n') };
   }
+  // ---- what the sites' Export buttons produce (text, Arena, MTGO, .dek, CSV) -> the clean Commander + Deck list.
+  // Shapes follow each site's documented export; foil/tag/category markers are dropped, the commander is read from a Commander section,
+  // *CMDR*, a [Commander] category or column, or (MTGO style) a one or two card sideboard beside a 98/99 card main deck.
+  function csvRows(text) {
+    const rows = []; let row = [], f = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); f = ''; if (row.some(x => x.trim())) rows.push(row); row = []; }
+      else f += c;
+    }
+    row.push(f); if (row.some(x => x.trim())) rows.push(row);
+    return rows;
+  }
+  function exportEntries(text) {          // [{ q, name, set, cn, board: 'cmd' | 'main' | 'side' }] and a title
+    text = String(text).replace(/^﻿/, '');
+    const out = [], res = { entries: out, title: '' };
+    const add = (q, name, set, cn, board) => { name = String(name || '').trim(); if (name && +q > 0) out.push({ q: +q, name, set: String(set || '').trim(), cn: String(cn || '').trim(), board }); };
+    if (/^\s*(<\?xml|<Deck[\s>])/i.test(text)) {          // MTGO .dek
+      for (const m of text.matchAll(/<Cards\b([^>]*)\/?>/gi)) {
+        const a = k => ((m[1].match(new RegExp('\\b' + k + '="([^"]*)"', 'i')) || [])[1] || '').replace(/&amp;/g, '&').replace(/&apos;|&#39;/g, "'").replace(/&quot;/g, '"');
+        add(a('Quantity'), a('Name'), '', '', /^true$/i.test(a('Sideboard')) ? 'side' : 'main');
+      }
+      return res;
+    }
+    const first = text.split(/\r?\n/).find(l => l.trim()) || '';
+    if (first.includes(',') && /(^|,)\s*"?(count|quantity|qty)"?\s*(,|$)/i.test(first) && /(^|,)\s*"?name"?\s*(,|$)/i.test(first)) {          // Moxfield / Archidekt CSV
+      const rows = csvRows(text), head = rows[0].map(x => x.trim().toLowerCase());
+      const col = (...names) => head.findIndex(h => names.includes(h));
+      const iq = col('count', 'quantity', 'qty'), iname = col('name'), iset = col('edition code', 'set code', 'edition', 'set'), icn = col('collector number', 'collector #', 'cn', 'number');
+      const itag = [col('tags', 'tag'), col('category', 'categories'), col('board', 'section')].filter(i => i >= 0);
+      for (const r of rows.slice(1)) {
+        const tags = itag.map(i => r[i] || '').join(' '), b = /commander/i.test(tags) ? 'cmd' : /sideboard|maybeboard|considering/i.test(tags) ? 'side' : 'main';
+        add(r[iq], r[iname], iset >= 0 && /^[A-Za-z0-9]{2,6}$/.test((r[iset] || '').trim()) ? r[iset] : '', icn >= 0 ? r[icn] : '', b);
+      }
+      return res;
+    }
+    let sec = 'main';
+    for (let line of text.split(/\r?\n/)) {
+      line = line.trim(); if (!line) { continue; }
+      const head = line.match(/^(?:\/\/\s*)?(commanders?|deck|mainboard|main|sideboard|maybeboard|companion|considering|about)\s*:?\s*(?:\(\d+\))?$/i);
+      if (head) { const h = head[1].toLowerCase(); sec = h.startsWith('commander') ? 'cmd' : /^(deck|main|mainboard)$/.test(h) ? 'main' : h === 'about' ? 'about' : 'side'; continue; }
+      const nm = line.match(/^(?:name|deck)\s*:?\s+(.+)$/i); if (nm && !/^\d/.test(line)) { if (!res.title) res.title = nm[1].trim(); continue; }
+      let board = sec, cats = '';
+      if (/^SB:\s*/i.test(line)) { board = 'side'; line = line.replace(/^SB:\s*/i, ''); }
+      line = line.replace(/\[([A-Za-z0-9]{2,6})\]\s+([A-Za-z0-9★-]*\d[A-Za-z0-9★-]*)/, ' ($1) $2').replace(/\[([^\]]*)\]/g, (_, c) => { cats += ' ' + c; return ''; }).replace(/\^[^^]*\^/g, '').replace(/\s#\S+/g, '');
+      if (/\*CMDR\*/i.test(line)) board = 'cmd';
+      line = line.replace(/\*[A-Za-z]+\*/g, '').replace(/\s+/g, ' ').trim();
+      if (/commander/i.test(cats)) board = 'cmd'; else if (/sideboard|maybeboard|considering/i.test(cats)) board = 'side';
+      const m = line.match(/^(\d+)x?\s+(.+?)(?:\s+\(([A-Za-z0-9]+)\)(?:\s+([A-Za-z0-9★-]+))?)?$/);
+      if (m) add(m[1], m[2], m[3], m[4], board === 'about' ? 'main' : board);
+    }
+    return res;
+  }
+  function normalizeExport(text, fileName) {          // { name, text, count } (text '' when no card was found)
+    const { entries, title } = exportEntries(text);
+    const sum = b => entries.filter(e => e.board === b).reduce((n, e) => n + e.q, 0);
+    if (!sum('cmd') && sum('side') && sum('side') <= 2 && (sum('main') === 98 || sum('main') === 99)) entries.forEach(e => { if (e.board === 'side') e.board = 'cmd'; });          // MTGO style: the commander sits in the sideboard
+    const line = e => cardLine(e.q, e.name, e.set, e.cn);
+    const cmd = entries.filter(e => e.board === 'cmd').map(line), main = entries.filter(e => e.board === 'main').map(line);
+    const name = title || String(fileName || '').replace(/^.*[\\/]/, '').replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[_]+/g, ' ').trim();
+    return { name, text: cmd.length + main.length ? deckSections(cmd, main) : '', count: cmd.length + main.length };
+  }
   async function fetchDeckData(link) {          // { json } | { text } | { error } | null (not allowed: use the fallback)
     if (Source.state.mode === 'local') {
       try {
@@ -1108,22 +1172,38 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (link.site === 'manapool') res = manaPoolToText(link.id);
       else {
         got = await fetchDeckData(link);
-        if (!got) { say('warn', `${esc(d.label)} does not let other web pages read its decks. <a href="${esc(link.url)}" target="_blank" rel="noopener">Open the deck</a>, use ${d.how || 'its Export button, as text'}, then paste the list here.`); return false; }
+        if (!got) { say('warn', `${esc(d.label)} does not let other web pages read its decks. <a href="${esc(link.url)}" target="_blank" rel="noopener">Open the deck</a>, use ${d.how || 'its Export button, as text'}, then paste the list here, or save the export and use Import ▸ Choose file.`); return false; }
         if (got.error) { say('err', `Could not get that deck: ${esc(got.error)}`); return false; }
         res = got.text != null ? { name: '', text: got.text } : link.site === 'archidekt' ? archidektToText(got.json) : moxfieldToText(got.json);
       }
     } catch (e) { say('err', `Could not read that ${esc(d.label)} deck (${esc(e.message || e)}). Is it private?`); return false; }
     finally { btn.disabled = false; }
-    if (!/\d/.test(res.text)) { say('err', 'That deck has no cards in it.'); return false; }
+    return finishImport(res, d.label);
+  }
+  function finishImport(res, label) {
+    if (!/\d/.test(res.text)) { $('#deckMsgs').innerHTML = '<div class="msg err">No cards found in that. Use the site\'s Export (text, Arena, MTGO or CSV) and choose that file or paste its text.</div>'; return false; }
     $('#deckText').value = res.text; localStorage.setItem('gf_last', res.text);
     imported = { name: String(res.name || '').trim(), text: res.text };
-    msgs.innerHTML = ''; $('#importRow').hidden = true;
-    toast(`Imported "${imported.name || d.label + ' deck'}". Tap Save to keep it.`);
+    $('#deckMsgs').innerHTML = ''; $('#importRow').hidden = true;
+    toast(`Imported "${imported.name || label + ' deck'}". Tap Save to keep it.`);
     return loadDeck();
   }
+  // a saved export file (Choose file, or dropped on the deck box) or pasted export text
+  function importText(text, fileName) {
+    const r = normalizeExport(text, fileName);
+    return finishImport({ name: r.name, text: r.text }, 'Exported');
+  }
+  const readFile = f => { if (!f) return; if (f.size > 3e6) { $('#deckMsgs').innerHTML = '<div class="msg err">That file is too big for a decklist.</div>'; return; } f.text().then(t => importText(t, f.name)); };
+  $('#importFile').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
+  $('#importChoose').addEventListener('click', () => $('#importFile').click());
+  { const box = $('#deckText');
+    box.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+    box.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { e.preventDefault(); readFile(f); } }); }
+  { const t = $('#importRow .info-tog'); if (t) t.addEventListener('click', () => { const p = $('#importRow .hint'), open = p.classList.toggle('folded') === false; t.setAttribute('aria-expanded', String(open)); t.classList.toggle('on', open); }); }
   $('#importDeck').addEventListener('click', () => { const row = $('#importRow'); row.hidden = !row.hidden; if (!row.hidden) $('#importUrl').focus(); });
-  $('#importGo').addEventListener('click', () => importDeck($('#importUrl').value));
-  $('#importUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); importDeck(e.target.value); } });
+  const goImport = () => { const v = $('#importUrl').value.trim(); if (!v) return; return /^https?:\/\/\S+$/.test(v) ? importDeck(v) : importText(v, ''); };
+  $('#importGo').addEventListener('click', goImport);
+  $('#importUrl').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); goImport(); } });
 
   // ---- keeping your data: ask the browser to keep this site's storage, and remember when you last made a backup ----
   function keepData() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* older browser */ } }
