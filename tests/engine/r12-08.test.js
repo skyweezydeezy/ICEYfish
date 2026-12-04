@@ -8,7 +8,7 @@ const dbn = L.db().byName, find = n => { const c = dbn.get(n) || dbn.get(n.split
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { ok = !!ok; (ok ? pass++ : fail++); if (!ok || process.env.VERBOSE) console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); return ok; };
 const T = (name, fn) => { try { fn(); } catch (e) { check(name + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); } };
-const CARDS = ['Ugin\'s Binding', 'Vandalblast', 'Valorous Stance', 'Venser, Shaper Savant', 'Frodo, Adventurous Hobbit', 'Sam, Loyal Attendant', 'Myr Battlesphere', 'Sol Ring', "Bandit's Talent", 'Hunter\'s Talent', "Gossip's Talent", 'Fighter Class', 'Sorcerer Class', "Artist's Talent", 'Cool but Rude', 'Bonesplitter', 'Serra Angel', 'Wurmcoil Engine', 'Lightning Bolt', 'Opt', 'Memnite', 'Shivan Dragon', 'Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
+const CARDS = ['Ugin\'s Binding', 'Vandalblast', 'Valorous Stance', 'Venser, Shaper Savant', 'Frodo, Adventurous Hobbit', 'Sam, Loyal Attendant', 'Myr Battlesphere', 'Sol Ring', "Bandit's Talent", 'Hunter\'s Talent', "Gossip's Talent", 'Fighter Class', 'Sorcerer Class', "Artist's Talent", 'Cool but Rude', 'Bonesplitter', 'Elvish Visionary', 'Serra Angel', 'Wurmcoil Engine', 'Lightning Bolt', 'Opt', 'Memnite', 'Shivan Dragon', 'Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
 const deck = G.buildDeck([...new Set(CARDS)].map(find), []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 const by = n => { const c = deck.unique.find(c => c.name === n || c.name.split(' // ')[0] === n); if (!c) throw new Error('not in the test deck: ' + n); return c; };
@@ -56,7 +56,7 @@ const hasQ = (qs, kind) => qs.some(x => x.d.kind === kind);
 const exileAll = g => g.exile.map(i => i.card.name);
 const cnt = (arr, n) => arr.filter(x => x === n).length;
 const lib = (o, names) => { names.forEach((n, k) => o.library.splice(k, 1, inst(o, n))); };
-const castHand = (g, c) => G.castCard(g, c, false);
+const castHand = (g, c) => { const ev = G.castCard(g, c, false) || []; try { G.sba(g, ev); } catch (e) { /* none */ } G.flushLeaves(g, ev); return ev; };
 const bfNames = g => g.battlefield.filter(p => !p.asLand).map(p => p.card.name + (p.token ? '(t)' : ''));
 function cardRun(card, k, setup, cast, verify, modes) {
   for (const m of modes || MODES) T(`${card} [${m}]`, () => {
@@ -161,7 +161,34 @@ T('Fighter Class L3 lure: a person may choose none (up to one)', () => {
   const ok = check('Fighter Class [seat, none chosen]: nobody is forced, both opposing creatures are still there or chose freely (the Memnite is not forced into the Wurmcoil)', os.every(o => bf(o, 'Memnite')), os.map(o => bfNames(o)));
   mark(FC + ' L3 lure', 'duel seated (none)', ok ? 'ok' : 'FAIL');
 });
-const SUBJECTS = [FC + ' L3 lure', BT, VB + ' single', VB + ' overload', VS, VE, UB + ' (yard trigger)', SM, FR];
+// ---- the other Classes: Artist's Talent L3, Cool but Rude L2+L3, Hunter's Talent, Gossip's Talent L3, Sorcerer Class L2 ----
+const AT = "Artist's Talent", CR = 'Cool but Rude', HT = "Hunter's Talent", GT = "Gossip's Talent", SC = 'Sorcerer Class';
+const life = os => os.map(o => o.life);
+cardRun(AT + ' L3', 2, (g, os) => { lvl(g, AT, 3); return hand(g, 'Lightning Bolt'); }, castHand, (g, os, m, qs) => {
+  if (!os.length) return [bf(g, AT), 'with no opponent the level-3 Class stands (no opponent to burn)'];
+  const hit = os.filter(o => o.life === 35).length;
+  return [hit === 1 && os.every(o => o.life === 35 || o.life === 40), 'Lightning Bolt to an opponent deals 3 + 2 = 5 (noncombat damage plus 2), exactly one opponent', 'life ' + life(os)];
+});
+cardRun(CR + ' L2+L3', 2, (g, os) => { g.library.splice(4, 0, inst(g, 'Lightning Bolt')); lvl(g, CR, 2); const h0 = g.hand.length, l0 = g.library.length, y0 = g.graveyard.length; const p = g.battlefield.find(q => q.card.name === CR); g._cr = { h0, l0, y0 }; untapAll(g); const mm = G.abilityMenu(g, p), i = mm.findIndex(it => /^Level 3$/.test(it.label)); return { p, i }; }, (g, c) => { G.useAbility(g, c.p, c.i); }, (g, os, m, qs) => {
+  const d = g._cr, ok = g.library.length === d.l0 - 1 && g.graveyard.length === d.y0 + 1 && g.hand.length === d.h0 && bf(g, CR);
+  return [ok && os.every(o => o.life === 38) && (!seated(m) || hasQ(qs, 'search')), 'Level 3: search for a card (a person gets the sheet), then discard one at random: library -1, graveyard +1, hand the same; Level 2: each opponent takes 2 for that discard', 'lib ' + g.library.length + '/' + d.l0 + ' yard ' + g.graveyard.length + '/' + d.y0 + ' hand ' + g.hand.length + '/' + d.h0 + ' life ' + life(os) + ' q ' + qs.map(x => x.d.kind)];
+});
+cardRun(HT, 1, (g, os) => { put(g, 'Serra Angel'); os.forEach(o => { put(o, 'Memnite'); put(o, 'Serra Angel'); }); return hand(g, HT); }, castHand, (g, os, m, qs) => {
+  if (!os.length) return [bf(g, HT) && bf(g, 'Serra Angel'), 'with no opponent the Class enters and nothing is hit'];
+  const mem = os.filter(o => !bf(o, 'Memnite')).length, ang = os.filter(o => !bf(o, 'Serra Angel')).length;
+  return [bf(g, HT) && mem + ang === 1 && (!seated(m) || qs.filter(x => x.d.kind === 'target').length >= 1), 'when it enters my Serra Angel deals damage equal to its power (4) to ONE creature an opponent controls (the autopilot kills the Serra Angel) (a person chooses both targets)', 'mem ' + mem + ' ang ' + ang + ' q ' + qs.map(x => x.d.kind)];
+});
+cardRun(GT + ' L3', 2, (g, os) => { lvl(g, GT, 3); const v = put(g, 'Elvish Visionary'); g._v = v; g.combatDone = false; g.activeTurn = true; os.forEach(o => { o.battlefield = o.battlefield.filter(q => q.asLand); }); return v; }, (g, v) => { g.combatDone = false; G.combat(g); }, (g, os, m, qs) => {
+  const v = g._v, back = !g.battlefield.includes(v) && bf(g, 'Elvish Visionary');
+  if (!os.length) return [bf(g, GT), 'with no opponent there is no player to damage: the Class stands'];
+  return [back && (!seated(m) || hasQ(qs, 'may') || hasQ(qs, 'pay') || qs.length > 0), 'a creature of mine deals combat damage to a player: it is exiled and returns (a new permanent; Elvish Visionary draws again); a person is asked', 'back ' + back + ' q ' + qs.map(x => x.d.kind)];
+});
+cardRun(SC + ' L2 mana', 2, (g, os) => { lvl(g, SC, 2); put(g, 'Serra Angel'); g.battlefield = g.battlefield.filter(q => !q.asLand); return hand(g, 'Lightning Bolt'); }, castHand, (g, os, m, qs) => {
+  const ang = g.battlefield.find(q => q.card.name === 'Serra Angel');
+  if (!os.length) return [yard(g, 'Lightning Bolt') || !!ang, 'with no opponent the Bolt has no target, the Class mana stands'];
+  return [yard(g, 'Lightning Bolt') && ang && ang.tapped && os.some(o => o.life === 37), 'with no lands, a creature taps for {U} or {R} (instants and sorceries only) and pays for Lightning Bolt', 'bolt ' + yard(g, 'Lightning Bolt') + ' tapped ' + (ang && ang.tapped) + ' life ' + life(os) + ' q ' + qs.map(x => x.d.kind)];
+});
+const SUBJECTS = [AT + ' L3', CR + ' L2+L3', HT, GT + ' L3', SC + ' L2 mana', FC + ' L3 lure', BT, VB + ' single', VB + ' overload', VS, VE, UB + ' (yard trigger)', SM, FR];
 // ============ goldfish ============
 T('goldfish: games with the cards in the deck finish without a throw or a hang', () => {
   let err = null, done = 0; const t0 = Date.now(); try { for (let sd = 1; sd <= 12; sd++) { G.simulate(deck, Object.assign({}, O, { turns: 12 }), 700 + sd); done++; } } catch (e) { err = e; }
@@ -194,6 +221,11 @@ const remoteDone = (async () => {
     [SM, 2, (a, b) => { a.library.splice(5, 0, inst(a, FR)); hand(a, SM); }, castBy(SM), 'search', g => g.hand.some(i => i.card.name === FR)],
     [BT, 2, (a, b) => { D.seat(b); handSet(b, ['Plains', 'Serra Angel', 'Memnite']); hand(a, BT); }, castBy(BT), '1:may', g => g.battlefield.some(p => p.card.name === BT)],
     [FC + ' L3 lure', 1, (a, b) => { lureSetup(a, [b]); }, g => combat(g), 'target', g => !bf(g.opp, 'Serra Angel') && bf(g.opp, 'Memnite')],
+    [AT + ' L3', 2, (a, b) => { lvl(a, AT, 3); hand(a, 'Lightning Bolt'); }, castBy('Lightning Bolt'), 'resolve', g => g.opp.life === 35],
+    [CR + ' L2+L3', 2, (a, b) => { a.library.splice(4, 0, inst(a, 'Lightning Bolt')); lvl(a, CR, 2); untapAll(a); const p = a.battlefield.find(q => q.card.name === CR); a._crp = p; }, g => { const m = G.abilityMenu(g, g._crp), i = m.findIndex(it => /^Level 3$/.test(it.label)); G.useAbility(g, g._crp, i); }, 'search', g => g.opp.life === 38],
+    [HT, 1, (a, b) => { put(a, 'Serra Angel'); put(b, 'Memnite'); put(b, 'Serra Angel'); hand(a, HT); }, castBy(HT), 'target', g => !bf(g.opp, 'Memnite') || !bf(g.opp, 'Serra Angel')],
+    [GT + ' L3', 2, (a, b) => { lvl(a, GT, 3); a._v = put(a, 'Elvish Visionary'); a.combatDone = false; a.activeTurn = true; b.battlefield = b.battlefield.filter(q => q.asLand); }, g => { g.combatDone = false; G.combat(g); }, 'may', g => !g.battlefield.includes(g._v) && bf(g, 'Elvish Visionary')],
+    [SC + ' L2 mana', 2, (a, b) => { lvl(a, SC, 2); put(a, 'Serra Angel'); a.battlefield = a.battlefield.filter(q => !q.asLand); hand(a, 'Lightning Bolt'); }, castBy('Lightning Bolt'), 'resolve', g => g.graveyard.some(i => i.card.name === 'Lightning Bolt') && g.opp.life === 37],
     [FR, 2, (a, b) => { a.library.splice(5, 0, inst(a, SM)); hand(a, FR); }, castBy(FR), 'search', g => g.hand.some(i => i.card.name === SM)],
   ];
   for (const [card, k, setup, act, kind, done] of cases) {
