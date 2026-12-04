@@ -1,0 +1,25 @@
+# INT-R13: round-13 integration (compile and test)
+
+Role: TASK session, integration for round 13 (INT-R13). Reports to MAIN (session_01K5kL4WGf8d8A1DrwairbeA).
+Session model: Opus medium. Branch: `claude/merge-r13`, from the live branch `claude/visual-goldfish-calculator-1ztks5` @ 51f0e554 (Version 347).
+Plan: docs/agents/INT-R12.md "RECOMMENDATIONS FOR THE NEXT ROUND" (areas 1-5 wave A; areas 7-9 wave B from TRIAGE-R13.md, area 10 folded into one of them if it fits). Area 6 (damage part 6) NOT run this round (weekly limit): its leftovers go to the round-14 recommendations; Unholy Heat / Reiterating Bolt go to R13-02.
+Owner decision pending: Return the Favor seated default (copy or pass). Until MAIN relays an answer, R13-03 keeps 'pass'.
+
+## Job
+Merge the round-13 branches at their REPORTED commits in dependency order (R13-01 any time, tool only; R13-02..05 any order; wave B after R13-01).
+Per batch, from a git worktree at the batch commit: merged test files + neighbours; `node tests/run.js fastest-duel`;
+`node tools/every-default-sweep.js` to completion (bad 0; per-kind counts vs the union of reported changes);
+`node tools/autopilot-fingerprint.js <worktree> <out> --olog` vs the union of the per-branch lines (each branch re-run at its reported head); GitHub "engine" on the pushed head.
+Matrices: `VERBOSE=1 node tools/matrix-check.js` and read the rows by hand.
+Wave B: three Sonnet medium sessions (areas 7-9, about 7 triaged real gaps each) started the minute R13-01 reports, from R13-01's pushed head.
+At the end: oracle-probe shards 0/4..3/4 on the final branch (check the card total) -> docs/coverage/PROBE-R13-FINAL-SLICES.md.
+
+## Roster
+Hot spots (from INT-R12): R13-02 owns burnTarget / burnPick / burnProt / pwDamage (whole burn chain, + Unholy Heat, Reiterating Bolt); R13-03 owns copySpell / copyToken / r901Favor / stackRun copy lines; R13-04 owns castCard0's Aura target line and landKillCands; R13-05 owns oppChoose / fightSeats / thiefLook / discardNoticed; R13-01 owns the tools, no sim.js. sagaChapter1, beginTurn0 named; yardCastable / yardCastable0, castCard00, effectiveCost unowned (name any line).
+| Id | Session | Branch | Area | Status |
+|---|---|---|---|---|
+
+## Test status
+Log:
+- 07:13Z started. Base v347 (51f0e554); claude/merge-r13 pushed at 51f0e554. Baseline sweep and fingerprint in a worktree at 51f0e55.
+- 07:16Z baseline fingerprint (worktree 51f0e55, --olog): 8c5d013b485aed425bd90026f517fc62 (28 lines) = INT-R12 final (v347 adds What's new / CLAUDE.md only).
