@@ -3168,7 +3168,7 @@
         if ((rm = line.match(/^((?:\{[^}]+\})+), sacrifice x squirrels: target creature gets \+x\/-x until end of turn\.?$/i))) { a.squirrelShrink = parseCost(rm[1]); MIR9(); continue; }          // Chatterfang, Squirrel General
         if ((rm = line.match(/^\+1: up to one target creature gets -(\d+)\/-(\d+) until your next turn\.?$/i))) { a.pwAbilities.push({ cost: 1, x: false, fx: [{ type: 'shrinkOne', t: +rm[2], opt: true }], text: raw }); MIR9(); continue; }          // Liliana, the Last Hope
         if (/^creatures your opponents control have base toughness 1\.?$/i.test(line)) { a.statics.maha = true; MIR9(); continue; }          // Maha, Its Feathers Night
-        if (/^when ~ enters, return target spell or permanent to its owner's hand\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bounce', what: 'nonland' }], text: raw }); MIR9(); continue; }          // Venser, Shaper Savant
+        if (/^when ~ enters, return target spell or permanent to its owner's hand\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'horrorChoice', venser: true }], text: raw }); MIR9(); continue; }          // Venser, Shaper Savant (R13-04: horrorChoice: a spell of theirs on the stack or a permanent; with no spell waiting it is the plain bounce)
         if ((rm = line.match(/^−(\d+): target creature you don't control phases out\.?/i))) { a.pwAbilities.push({ cost: -(+rm[1]), x: false, fx: [{ type: 'phaseOut' }], text: raw }); MIR9(); continue; }          // Teferi, Master of Time
         if (/^enchanted creature is an insect artifact creature with base power and toughness 0\/1 and has indestructible, and it loses all other abilities/i.test(line)) { a.hostileAura = 'insect'; MIR9(); continue; }          // Darksteel Mutation
         if (/^enchanted creature loses all abilities and is a green elk creature with base power and toughness 3\/3/i.test(line)) { a.hostileAura = 'elk'; MIR9(); continue; }          // Kenrith's Transformation
@@ -12402,7 +12402,9 @@
           break;
         }
         case 'horrorChoice': {          // Hullbreaker Horror: choose up to one: return target spell you don't control to its owner's hand; or return target nonland permanent to its owner's hand
-          const ps = g.pendingSpell, canSpell = !!(ps && !ps.gone && ps.caster !== g && ps.inst !== (g.lastCast || null)), big = canSpell && (ps.inst.card.commander || ps.inst.card.a.comboRole || ps.inst.card.a.castMv >= 3);
+          const ps = g.pendingSpell, canSpell = !!(ps && !ps.gone && ps.caster !== g && ps.inst !== (g.lastCast || null));
+          if (f.venser && !canSpell) { if (g.opp) { g._noSame = false; doBounce(g, { type: 'bounce', what: 'nonland' }, source, ev); } break; }          // R13-04 Venser: no spell of theirs waiting: the permanent half as before
+          const big = canSpell && (ps.inst.card.commander || ps.inst.card.a.comboRole || ps.inst.card.a.castMv >= 3);
           const oppBest = g.opp && !g.dry ? g.opp.battlefield.filter(q => !q.asLand && !q.card.commander && targetable(g.opp, q)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0] : null;
           const auto = big ? 'spell' : oppBest && threat(g.opp, g, oppBest) >= 3 ? 'perm' : null;
           let pick = auto;

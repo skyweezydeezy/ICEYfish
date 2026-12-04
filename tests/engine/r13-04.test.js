@@ -10,7 +10,7 @@ const dbn = L.db().byName, find = n => { const c = dbn.get(n) || dbn.get(n.split
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { ok = !!ok; (ok ? pass++ : fail++); if (!ok || process.env.VERBOSE) console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); return ok; };
 const T = (name, fn) => { try { fn(); } catch (e) { check(name + ' (threw)', false, String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); } };
-const CARDS = ['World-Weary', 'Shattered Ego', 'Cage of Hands', 'Captured by Lagacs', 'Control Magic', 'Rancor', 'Imprisoned in the Moon', 'Song of the Dryads', 'Dust Bowl', "Ugin's Binding", 'Myr Battlesphere', 'Venser, Shaper Savant', 'Serra Angel', 'Shivan Dragon', 'Memnite', 'Mogg Fanatic', 'Command Tower', 'Reliquary Tower', 'Sol Ring', 'Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
+const CARDS = ['World-Weary', 'Shattered Ego', 'Cage of Hands', 'Captured by Lagacs', 'Control Magic', 'Rancor', 'Imprisoned in the Moon', 'Song of the Dryads', 'Dust Bowl', "Ugin's Binding", 'Myr Battlesphere', 'Venser, Shaper Savant', 'Serra Angel', 'Shivan Dragon', 'Wurmcoil Engine', 'Memnite', 'Mogg Fanatic', 'Command Tower', 'Reliquary Tower', 'Sol Ring', 'Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
 const deck = G.buildDeck([...new Set(CARDS)].filter(n => dbn.get(n) || dbn.get(n.split(' // ')[0])).map(find), []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 const by = n => { const c = deck.unique.find(c => c.name === n || c.name.split(' // ')[0] === n); if (!c) throw new Error('not in the test deck: ' + n); return c; };
@@ -60,7 +60,7 @@ const castOne = (g, h) => G.castCard(g, h, false);
 const theirBoard = os => { os.forEach(o => put(o, 'Serra Angel')); return put(os[os.length - 1], 'Shivan Dragon'); };          // every opponent has an Angel; the last one a Dragon too (the best host)
 const optsOf = qs => { const q = lastQs(qs, 'target')[0]; return q ? (q.d.options || []) : []; };
 const names2 = l => l.map(x => x.card.name + '@' + x.iid).join(',');
-const unseat = g => { g.ask = null; };
+const pickCard = name => d => (d.options || []).find(o => (o.c && o.c.card && o.c.card.name === name) || (o.card && o.card.name === name));
 
 // ============ 1. harm Auras: Cage of Hands / Captured by Lagacs (can't attack or block), World-Weary (-4/-4), Shattered Ego (-3/-0) ============
 const HARM = { 'Cage of Hands': 'pacify', 'Captured by Lagacs': 'pacify', 'World-Weary': 'stats', 'Shattered Ego': 'stats' };
@@ -158,3 +158,129 @@ run(SONG, (g, os, m) => {
   } else { castOne(g, h); ok = dragon.asLand; det.push('autopilot: the Dragon is a Forest'); }
   return [ok, 'Song of the Dryads: the cast-time pick, its default (their best), Cancel; unchanged', det.join('; ')];
 });
+
+// ============ 5. Dust Bowl: once in the abilities menu (the generic 'neutral' line no longer adds a second entry) ============
+const DB = sub('Dust Bowl');
+const dbScene = (g, os) => { const dust = put(g, DB); put(g, 'Reliquary Tower'); for (const o of os) { put(o, 'Command Tower'); put(o, 'Reliquary Tower'); } tapAll(g); only(g, [['Plains', 3], ['Island', 2], ['Swamp', 1], ['Mountain', 2], ['Forest', 2]]); dust.tapped = false; return dust; };
+const dbCount = (g, p) => G.abilityMenu(g, p).filter(it => /destroy target (?:nonbasic )?land/i.test(it.label)).length;
+run(DB, (g, os, m) => {
+  if (!os.length) return { na: 'single player: no opponent, the destroy-land menu entry needs one (landKill: g.opp)' };
+  const dust = dbScene(g, os), ct = os[0].battlefield.find(q => q.card.name === 'Command Tower'); let ok = dbCount(g, dust) === 1, det = ['menu entries ' + dbCount(g, dust)];
+  const e = entry(g, dust, /^Destroy target nonbasic land$/); ok = ok && !!e && e.ok;
+  const d = doIt(g, m, () => G.useAbility(g, dust, e.i), q => (q.kind === 'target' ? q.options.find(x => x === ct) : undefined));
+  ok = ok && dust.tapped && (seated(m) ? !os[0].battlefield.includes(ct) : os.some(o => o.battlefield.filter(q => q.asLand && !/\bBasic\b/.test(q.card.type_line || '')).length < 2)); det.push(seated(m) ? 'a person aims at the first opponent\'s Command Tower' : 'autopilot destroys their best nonbasic land');
+  return [ok, 'Dust Bowl is listed ONCE in the abilities menu (not a second, generic entry) and still destroys a nonbasic land', det.join('; ')];
+});
+T('Dust Bowl, Wasteland, Strip Mine: each destroy-land menu entry appears once', () => {
+  const sc = scene('auto', 150, 5), g = sc.g; g.battlefield = g.battlefield.filter(q => q.asLand && !q.card.a.landKill);
+  const dust = put(g, DB); put(sc.os[0], 'Command Tower');
+  check('Dust Bowl [Duel auto]: exactly one destroy-land entry in the menu', dbCount(g, dust) === 1, G.abilityMenu(g, dust).map(i => i.label));
+});
+
+// ============ 6. Ugin's Binding: "you may exile" asks a seated person; the default is the autopilot's choice ============
+const UB = sub("Ugin's Binding"), MB = 'Myr Battlesphere';
+const ubScene = (g, os) => { os.forEach(o => { put(o, 'Serra Angel'); put(o, 'Sol Ring'); }); g.graveyard.push(inst(g, UB)); put(g, 'Serra Angel'); return hand(g, MB); };
+const ubBack = os => os.filter(o => o.hand.some(i => i.card.name === 'Serra Angel') && o.hand.some(i => i.card.name === 'Sol Ring')).length;
+run(UB, (g, os, m) => {
+  if (!os.length) return { na: 'single player: no opponent permanent to return (the trigger needs g.opp); the colorless 7 is cast and the card stays in the graveyard' };
+  const h = ubScene(g, os); let ok, det = [];
+  if (seated(m)) {
+    const d = seatedRun(g, () => castOne(g, h), q => undefined), q = d.qs.find(x => x.d.kind === 'may' && /Ugin's Binding/.test(x.d.title || ''));
+    ok = !!q && q.d.def === 'yes' && g.exile.some(i => i.card.name === UB) && ubBack(os) === os.length; det.push('asked "' + (q && q.d.title) + '", default ' + (q && q.d.def) + ' = the autopilot (it exiles and returns everything)');
+    const sc2 = scene(m, 160 + MODES.indexOf(m), 5), g2 = sc2.g, h2 = ubScene(g2, sc2.os), d2 = seatedRun(g2, () => castOne(g2, h2), q2 => (q2.kind === 'may' ? 'no' : undefined));
+    ok = ok && inY(g2, UB) && !g2.exile.some(i => i.card.name === UB) && sc2.os.every(o => o.battlefield.some(q => q.card.name === 'Serra Angel')) && onB(g2, MB); det.push('"Keep it": it stays in the graveyard, nothing returns');
+  } else { castOne(g, h); ok = g.exile.some(i => i.card.name === UB) && ubBack(os) === os.length && onB(g, MB); det.push('autopilot exiles it and returns every nonland permanent'); }
+  return [ok, "casting a colorless 7+: a seated person is asked 'exile Ugin's Binding?' (default = the autopilot's yes; No keeps it); the autopilot exiles it and returns every opponent's nonland permanents", det.join('; ')];
+});
+
+// ============ 7. Venser, Shaper Savant: return target SPELL or permanent (the spell half) ============
+const VE = sub('Venser, Shaper Savant');
+const venScene = (g, os) => { tapAll(g); for (let i = 0; i < 4; i++) put(g, 'Island'); g.hand.push(inst(g, VE)); return null; };
+run(VE, (g, os, m) => {
+  if (!os.length) return { na: 'single player: no opponent spell or permanent to return (the trigger needs g.opp)' };
+  const o = os[0]; let ok, det = [];
+  put(o, 'Memnite'); const wur = inst(o, 'Wurmcoil Engine');
+  if (seated(m)) {          // a person answers the opponent's spell with Venser: the spell goes back to its hand
+    const sc = scene(m, 170 + MODES.indexOf(m), 5), g2 = sc.g, o2 = sc.os[0]; tapAll(g2); only(g2, [['Island', 4]]); const v = hand(g2, VE); put(o2, 'Memnite'); for (let i = 0; i < 3; i++) put(o2, 'Plains'); const ang = inst(o2, 'Serra Angel'); o2.hand.push(ang); o2.activeTurn = true; g2.activeTurn = false;
+    const modes = [], d = seatedRun(g2, () => G.castCard(o2, ang, false), q => (q.kind === 'counter' ? pickCard(VE)(q) : q.kind === 'mode' ? (modes.push(q.options.map(x => x.mode)), q.options.find(x => x.mode === 'spell')) : undefined));
+    ok = onB(g2, VE) && o2.hand.includes(ang) && !o2.battlefield.some(q => q.card.name === 'Serra Angel') && modes.length === 1 && modes[0].includes('spell') && modes[0].includes('perm'); det.push('answered Serra Angel with Venser: the sheet offered ' + modes.join('/') + '; the Angel is back in its owner\'s hand');
+    const sc3 = scene(m, 175 + MODES.indexOf(m), 5), g3 = sc3.g, o3 = sc3.os[0]; tapAll(g3); only(g3, [['Island', 4]]); hand(g3, VE); for (let i = 0; i < 3; i++) put(o3, 'Plains'); const ang3 = inst(o3, 'Serra Angel'); o3.hand.push(ang3); o3.activeTurn = true; g3.activeTurn = false;
+    seatedRun(g3, () => G.castCard(o3, ang3, false), q => undefined); ok = ok && o3.battlefield.some(q => q.card.name === 'Serra Angel') && !onB(g3, VE); det.push('a person who takes every default does not answer: the Angel resolves (the autopilot never answers with Venser)');
+  } else {          // the autopilot's ETB with a spell of theirs waiting: the big spell (Wurmcoil Engine) goes back to its owner's hand
+    const ps = { inst: wur, caster: o, lock: null }; g.pendingSpell = ps; o.pendingSpell = ps; const ev = []; const v = G.enterWithTriggers(g, inst(g, VE), {}, ev); g.pendingSpell = null; o.pendingSpell = null;
+    ok = !!v && ps.gone === true && /Venser[^|]*Wurmcoil Engine is returned to its owner's hand/.test(nm(ev)); det.push('autopilot: with Wurmcoil Engine waiting, Venser returns the spell (gone ' + ps.gone + ')');
+    const ev2 = []; const o9 = scene(m, 180, 5); const v9 = G.enterWithTriggers(o9.g, inst(o9.g, VE), {}, ev2); ok = ok && !!v9; det.push('no spell waiting: the permanent half as before (covered by R12-08)');
+  }
+  return [ok, "Venser, Shaper Savant: a person answers an opponent's spell with it and may return the SPELL (the sheet offers the spell and a permanent); the autopilot returns a big waiting spell", det.join('; ')];
+});
+
+// ============ goldfish: each card has its own label ============
+T('goldfish: games with every card of the file in the deck finish without a throw or a hang', () => {
+  let err = null, done = 0; const t0 = Date.now(); try { for (let sd = 1; sd <= 6; sd++) { G.simulate(deck, Object.assign({}, O, { turns: 12 }), 500 + sd); done++; } } catch (e) { err = e; }
+  check('6 goldfish games finish, quickly', !err && done === 6 && Date.now() - t0 < 15000, err ? String(err.stack || err).slice(0, 200) : Date.now() - t0);
+});
+for (const c of SUBJECTS) T(`${c} [goldfish]`, () => {          // the goldfish path (G.simulate: single player, no opponent) with 6 copies in a small deck
+  const d2 = G.buildDeck([find(c), find('Mountain'), find('Plains'), find('Forest'), find('Island'), find('Swamp'), find('Mogg Fanatic'), find('Memnite'), find('Serra Angel'), find('Myr Battlesphere')].map(x => Object.assign(x, { qty: x.name === c ? 6 : 8 })), []);
+  let err = null, done = 0; try { for (let sd = 1; sd <= 4; sd++) { G.simulate(d2, Object.assign({}, O, { turns: 10 }), 700 + sd); done++; } } catch (e) { err = e; }
+  const ok = check(`${c} [goldfish]: 4 seeded goldfish games with 6 copies of it in the deck finish, no throw or hang (a hostile Aura is never cast with no opponent creature to take)`, !err && done === 4, err ? String(err.stack || err).slice(0, 200) : done); mark(c, 'goldfish', ok ? 'ok' : 'FAIL');
+});
+T('every default: a seated person == the autopilot, linked match and pod', () => {
+  const mk = (n, seed) => G.newPod(n === 2 ? [deck, deck] : [deck, deck, deck, deck], n === 2 ? [O, O] : [O, O, O, O], seed, n === 2 ? ['A', 'B'] : ['A', 'B', 'C', 'D'], 0);
+  let bad = 0, turns = 0, qn = 0;
+  for (const [n, seed] of [[2, 11], [2, 12], [4, 13]]) {
+    const H = mk(n, seed), P = mk(n, seed), seat = seed % 2; D.seat(H.games[seat]);
+    for (let r = 0; r < 8 && H.match.winner == null; r++) for (let k = 0; k < n; k++) {
+      if (H.match.winner != null) break; const pid = H.match.order[k].pid;
+      D.resolveSync(H.games, seat, gs => D.playPlan(gs, pid), () => { qn++; return 'auto'; }); D.playPlan(P.games, pid); turns++;
+      if (D.dump(H.games) !== D.dump(P.games)) { bad++; console.log('DIVERGE', n, seed, r, pid); break; }
+    }
+  }
+  check('every default: no divergence (' + turns + ' turns, ' + qn + ' questions)', bad === 0, 'bad ' + bad);
+});
+
+// ============ Remote (Play a friend): the decide() sheets of a seated seat reach its device; both devices end the same, and the per-device log names '<seat>:<kind>' ============
+async function remote(build, run, answer, pids) {
+  pids = pids || [0, 1]; const devs = [0, 1].map(() => build()); devs.forEach(d => d.gs.forEach(g => { if (pids.includes(g.pid)) D.seat(g); }));
+  const wire = { 0: [], 1: [] }, waiting = { 0: null, 1: null }, log = [], out = { desync: null, hang: false };
+  const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
+  const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
+  const one = k => D.resolveSeats(devs[k].gs, pids, gs => run(gs), async q => {
+    if (k === 0) log.push(q.seat + ':' + q.kind);
+    if (q.seat === k) { const pick = answer(q); give(q.seat, { sig: q.sig, pick }); return pick; }
+    const a = await take(q.seat); if (a.sig !== q.sig) { out.desync = out.desync || q.kind; return 'auto'; } return a.pick;
+  });
+  let tm; const timer = new Promise(r => { tm = setTimeout(() => { out.hang = true; r('hang'); }, 4000); });
+  await Promise.race([Promise.all([one(0), one(1)]), timer]); clearTimeout(tm);
+  return Object.assign(out, { log, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
+}
+const remoteDone = (async () => {
+  const cases = [];          // [card, seat, setup(me, other), act(gs), done(gs), the '<seat>:<kind>' entries the log must hold, answer]
+  const harmCase = card => s => [card, s, (me, ot) => { me.hand.push(inst(me, card)); put(ot, 'Serra Angel'); put(ot, 'Shivan Dragon'); },
+    gs => { G.castCard(gs[s], gs[s].hand.find(i => i.card.name === card), false); },
+    gs => { const au = gs[s].battlefield.find(q => q.card.name === card), h = au && au.hostile2 && au.hostile2.q; return !!au && !!h && gs[1 - s].battlefield.includes(h) && h.card.name === 'Shivan Dragon' && (HARM[card] === 'pacify' ? h.pacified === au : true); }, [s + ':target'], null];
+  for (const card of Object.keys(HARM)) for (const s of [0, 1]) cases.push(harmCase(card)(s));
+  for (const s of [0, 1]) {
+    cases.push([CM, s, (me, ot) => { me.hand.push(inst(me, CM)); put(ot, 'Serra Angel'); put(ot, 'Shivan Dragon'); }, gs => { G.castCard(gs[s], gs[s].hand.find(i => i.card.name === CM), false); }, gs => gs[s].battlefield.some(q => q.card.name === 'Shivan Dragon') && !gs[1 - s].battlefield.some(q => q.card.name === 'Shivan Dragon'), [s + ':target'], null]);
+    cases.push([RC, s, (me, ot) => { me.hand.push(inst(me, RC)); put(me, 'Memnite'); put(me, 'Mogg Fanatic'); put(ot, 'Shivan Dragon'); }, gs => { G.castCard(gs[s], gs[s].hand.find(i => i.card.name === RC), false); }, gs => { const au = gs[s].battlefield.find(q => q.card.name === RC); return !!au && gs[s].battlefield.some(q => q.iid === au.attachedTo && G.isCreaturePerm(q)); }, [s + ':target'], null]);
+    cases.push([MOON, s, (me, ot) => { me.hand.push(inst(me, MOON)); put(ot, 'Serra Angel'); put(ot, 'Shivan Dragon'); }, gs => { G.castCard(gs[s], gs[s].hand.find(i => i.card.name === MOON), false); }, gs => !gs[1 - s].battlefield.some(q => q.card.name === 'Shivan Dragon') && gs[1 - s].battlefield.filter(q => q.asLand).length === 6 && gs[1 - s].battlefield.some(q => q.card.name === 'Serra Angel' && G.isCreaturePerm(q)), [s + ':target'], null]);
+    cases.push([SONG, s, (me, ot) => { me.hand.push(inst(me, SONG)); put(ot, 'Serra Angel'); put(ot, 'Shivan Dragon'); }, gs => { G.castCard(gs[s], gs[s].hand.find(i => i.card.name === SONG), false); }, gs => !gs[1 - s].battlefield.some(q => q.card.name === 'Shivan Dragon') && gs[1 - s].battlefield.filter(q => q.asLand).length === 6 && gs[1 - s].battlefield.some(q => q.card.name === 'Serra Angel' && G.isCreaturePerm(q)), [s + ':target'], null]);
+    cases.push([DB, s, (me, ot) => { dbScene(me, [ot]); }, gs => { const d = gs[s].battlefield.find(q => q.card.name === DB); G.useAbility(gs[s], d, entry(gs[s], d, /^Destroy target nonbasic land$/).i); }, gs => gs[1 - s].battlefield.filter(q => q.asLand && !/\bBasic\b/.test(q.card.type_line || '')).length === 1 && gs[s].battlefield.find(q => q.card.name === DB).tapped, [s + ':target', s + ':sacrifice'], null]);
+    cases.push([UB, s, (me, ot) => { ubScene(me, [ot]); }, gs => { castOne(gs[s], gs[s].hand.find(i => i.card.name === MB)); }, gs => gs[s].exile.some(i => i.card.name === UB) && ubBack([gs[1 - s]]) === 1, [s + ':may'], null]);
+    cases.push([VE, s, (me, ot) => { tapAll(me); for (let i = 0; i < 4; i++) put(me, 'Island'); me.hand.push(inst(me, VE)); put(ot, 'Memnite'); for (let i = 0; i < 3; i++) put(ot, 'Plains'); ot.hand.push(inst(ot, 'Serra Angel')); ot.activeTurn = true; me.activeTurn = false; },
+      gs => { const ot = gs[1 - s]; G.castCard(ot, ot.hand.find(i => i.card.name === 'Serra Angel'), false); }, gs => gs[s].battlefield.some(q => q.card.name === VE) && gs[1 - s].hand.some(i => i.card.name === 'Serra Angel') && !gs[1 - s].battlefield.some(q => q.card.name === 'Serra Angel'), [s + ':counter', s + ':mode'],
+      q => { const idx = (q.options || []).findIndex(o => /Venser/.test(JSON.stringify(o && (o.label || o.name || o.text || o.card && o.card.name || o.c && o.c.card && o.c.card.name || o)))); if (q.kind === 'counter') return idx >= 0 ? idx : 'auto'; if (q.kind === 'mode') { const k = (q.options || []).findIndex(o => /spell|Return/i.test(JSON.stringify(o)) && !/permanent/i.test(JSON.stringify(o))); return k >= 0 ? k : 'auto'; } return 'auto'; }]);
+  }
+  for (const [card, s, setup, act, done, wants, answer] of cases) {
+    try {
+      const build = () => { const a = G.newGame(deck, O, 61), b = G.newGame(deck, O, 62); clear(a); clear(b); G.linkMatch(a, b); const gs = [a, b]; lands(gs[s], 5); lands(gs[1 - s], 1); gs[s].activeTurn = true; gs[1 - s].activeTurn = false; setup(gs[s], gs[1 - s]); return { gs }; };
+      const r = await remote(build, gs => act(gs), answer || (q => 'auto'));
+      const ok = r.same && !r.desync && !r.hang && done(r.devs[0].gs) && done(r.devs[1].gs) && wants.every(w => r.log.includes(w));
+      check(`${card} Remote seat ${s}: both devices identical, the result on both, no desync or hang, and the per-device log holds '${wants.join("', '")}'`, ok, r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : ''));
+      if (s === 1) mark(card, 'remote', ok && matrix[card] && matrix[card].remote !== 'FAIL' ? 'ok' : 'FAIL'); else mark(card, 'remote', ok ? 'ok' : 'FAIL');
+    } catch (e) { check(card + ` remote seat ${s} (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); mark(card, 'remote', 'FAIL'); }
+  }
+  for (const c of SUBJECTS) { const row = matrix[c] || {}, cells = Object.values(row); check(`matrix: ${c} has no FAIL and a Remote cell`, !cells.some(v => /FAIL/.test(v)) && !!row.remote, JSON.stringify(row)); }
+  console.log(`\n${pass} passed, ${fail} failed`);
+  if (process.env.MATRIX) console.log(JSON.stringify(matrix, null, 1));
+  process.exit(fail ? 1 : 0);
+})();
