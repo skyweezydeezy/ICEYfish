@@ -44,7 +44,7 @@ Stretch: divideDamage / divideAny at a planeswalker; Soul's Fire (biteDamage any
 Owns: burnTarget / burnPick / burnProt / pwDamage, biteDamage, r1005Adapt; pumpOne only if Windswift Slice needs it (name the line).
 Target timing (expected; confirm): Comet Storm, Thunderwave-style any-target damage, divideAny = cast (lockableBase); Windswift Slice / Soul's Fire (bite) = check (biteDamage is not in lockableBase: likely resolution); Voracious Hydra ETB mode = trigger (abilityTargets); Circle of Power / Moogles' Valor / Selective Adaptation: no target (say so).
 
-## R14-03 Damage SILENT (non-burn) — branch claude/r14-03-damage-silent — wave B (from R14-01's head: <R14-01 HEAD>)
+## R14-03 Damage SILENT (non-burn) — branch claude/r14-03-damage-silent — wave B (from R14-01's head: 4f43b94966f0d55080e16e3f19ceb8c51af68ecf (claude/r14-01-probe9); your probe slice is also in docs/coverage/TRIAGE-R14.md at that head (data-made groups; keep your card list, the groups only reorder it))
 Objective: the SILENT / NOOP damage lines outside the burn chain (TRIAGE-R13-FINAL.md "real gap: damage").
 Cards (about 7): Noxious Ghoul, Massacre Girl, Rain of Filth, Moonmist, Prismatic Strands, Cataclysmic Gearhulk, Kogla.
 Stretch: Apex Altisaur, Horrific Assault, Druid's Deliverance, Consuming Corruption.
@@ -73,21 +73,21 @@ Stretch: Druid of Purification, Stalking Leonin, Rootweaver Druid, Crabomination
 Owns: oppChoose / fightSeats / thiefLook / discardNoticed.
 Target timing: Grief ETB target opponent, Puppeteer Clique ETB = trigger (abilityTargets); Inevitable Betrayal / Tourach's Canticle / Myrkul's Edict target opponent = cast (player fx, check r703PlayerFx); Season of Loss, Zodiark: no target (say so).
 
-## R14-07 Bounce / sweep part 2 — branch claude/r14-07-sweep2 — wave B (from R14-01's head: <R14-01 HEAD>)
+## R14-07 Bounce / sweep part 2 — branch claude/r14-07-sweep2 — wave B (from R14-01's head: 4f43b94966f0d55080e16e3f19ceb8c51af68ecf (claude/r14-01-probe9); your probe slice is also in docs/coverage/TRIAGE-R14.md at that head (data-made groups; keep your card list, the groups only reorder it))
 Objective: R13-07's stretch on bounceAll scope 'all' (it can take who:'target' / a toughness cap).
 Cards (about 7): Echoing Truth, Consign to Dust, Flood of Tears, Spectral Deluge, River's Rebuke, Everything Comes to Dust, Wave Goodbye.
 Stretch: Deathbringer Regent, Semester's End, Ghostway. (Massacre Girl is R14-03's.)
 Owns: bounceAll / bounceAllHit / wrathHit, the fxValue bounceAll line.
 Target timing: Echoing Truth (target nonland permanent) and River's Rebuke (target player) = cast (bounce / player fx); Consign to Dust (target artifact / enchantment) = cast (removal); the rest have no target (say so).
 
-## R14-08 Reveal / dig part 2 — branch claude/r14-08-reveal2 — wave B (from R14-01's head: <R14-01 HEAD>)
+## R14-08 Reveal / dig part 2 — branch claude/r14-08-reveal2 — wave B (from R14-01's head: 4f43b94966f0d55080e16e3f19ceb8c51af68ecf (claude/r14-01-probe9); your probe slice is also in docs/coverage/TRIAGE-R14.md at that head (data-made groups; keep your card list, the groups only reorder it))
 Objective: R13-08's stretch onto dig13.
 Cards (about 7): Risen Reef, Majestic Genesis, Gathering Stone, Lucid Dreams, Sakura-Tribe Scout, Inventory Management, Grave Scrabbler.
 Stretch: Traumatic Visions.
 Owns: dig13 (its case and the "R13-08" parse block; add your lines in a new "R14-08" block).
 Target timing: none of these targets (say so per card); the seated 'arrange' sheet is the question.
 
-## R14-09 Counters part 5 — branch claude/r14-09-counters5 — wave B (from R14-01's head: <R14-01 HEAD>)
+## R14-09 Counters part 5 — branch claude/r14-09-counters5 — wave B (from R14-01's head: 4f43b94966f0d55080e16e3f19ceb8c51af68ecf (claude/r14-01-probe9); your probe slice is also in docs/coverage/TRIAGE-R14.md at that head (data-made groups; keep your card list, the groups only reorder it))
 Objective: SILENT / NOOP counters lines (TRIAGE-R13-FINAL.md "real gap: counters") + R13-09's untouched counters stretch.
 Cards (about 7): Lightform, Cloudform, Lux Cannon, Grey Host Reinforcements, Oversimplify, Spectacular Showdown, Clever Concealment.
 Stretch: Ghastly Conscription, Drillworks Mole, Animal Sanctuary, Patron of the Valiant, Monstrosity of the Lake, Satsuki, Strength of Will.
