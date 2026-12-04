@@ -8753,8 +8753,8 @@
     }
     if (inst.card.a.flashTax && (g.inWindow || g.inResponse || g.inRespond || g.activeTurn === false) && !atInstantSpeed(inst.card)) c = Object.assign({}, c, { generic: c.generic + inst.card.a.flashTax });          // Harbinger of the Tides: cast with flash
     { const yl = bfInfo(g).yardLess; if (yl && c.generic > 0 && g.graveyard.includes(inst)) c = Object.assign({}, c, { generic: Math.max(0, c.generic - yl), pips: c.pips }); }          // Emet-Selch
-    { const da = bfInfo(g).docAurlock; if (da && c.generic > 0 && (g.graveyard.includes(inst) || g.exile.includes(inst) || inst.temp != null || inst.yardCastTurn === g.turn)) c = Object.assign({}, c, { generic: Math.max(0, c.generic - da), pips: c.pips }); }          // Doc Aurlock
-    { const oh = bfInfo(g).offHandLess; if (oh && c.generic > 0 && !g.hand.includes(inst) && (g.command.includes(inst) || g.graveyard.includes(inst) || g.exile.includes(inst) || g.library[0] === inst || inst.temp != null || inst.yardCastTurn === g.turn)) c = Object.assign({}, c, { generic: Math.max(0, c.generic - oh), pips: c.pips }); }          // Bilbo, Thief in the Night: cast from anywhere but your hand
+    { const da = bfInfo(g).docAurlock; if (da && c.generic > 0 && (g.graveyard.includes(inst) || g.exile.includes(inst) || inst.temp != null || inst._yardCast)) c = Object.assign({}, c, { generic: Math.max(0, c.generic - da), pips: c.pips }); }          // Doc Aurlock
+    { const oh = bfInfo(g).offHandLess; if (oh && c.generic > 0 && !g.hand.includes(inst) && (g.command.includes(inst) || g.graveyard.includes(inst) || g.exile.includes(inst) || g.library[0] === inst || inst.temp != null || inst._yardCast || inst._topCast)) c = Object.assign({}, c, { generic: Math.max(0, c.generic - oh), pips: c.pips }); }          // Bilbo, Thief in the Night: cast from anywhere but your hand
     if (inst.card.a.blackReduce && c.generic > 0 && !g.dry && beatBlack(g, inst)) c = Object.assign({}, c, { generic: Math.max(0, c.generic - inst.card.a.blackReduce), pips: c.pips });          // Bouncer's Beatdown: {2} less when it targets a black permanent
     if (g.ralLess && g.ralLess.turn === g.turn && inst.card.a.isInstantSorcery && c.generic > 0) c = Object.assign({}, c, { generic: c.generic - 1, pips: c.pips });          // TC4 Ral, Leyline Prodigy +1: until your next turn
     if (g.rowanOn && g.rowanOn.k === turnSeq(g) + ':' + g.turn && c.generic > 0 && !inst.card.a.isLand && colorsOf(g, inst.card).some(k => k === 'B' || k === 'R')) { const lx = g.rowanOn.x; if (lx > 0) c = Object.assign({}, c, { generic: Math.max(0, c.generic - lx), pips: c.pips }); }          // TC4 Rowan, Scion of War: {X} less, X = the life you lost this turn
@@ -10625,7 +10625,7 @@
           if (spec.p === 'X' || spec.t === 'X') { const x = countFor(g, f.count, source); if (spec.p === 'X') spec.p = x; if (spec.t === 'X') spec.t = x; }
           if (f.minX && !(spec.p >= f.minX)) break;          // rules batch 53: Chrome Host Seedshark (incubate 0 makes nothing)
           if (f.giftTarget) { truceToken(g, spec, n, f, source, ev); break; }          // CT60 Emeritus of Truce
-          const e0 = ev.length, yd = f.ifYard && g._spellInst && (g._spellInst.castYardNow || g._spellInst.yardCastTurn === g.turn);          // Increasing Devotion: ten when it was cast from a graveyard
+          const e0 = ev.length, yd = f.ifYard && g._spellInst && (g._spellInst.castYardNow || g._spellInst._yardCast);          // Increasing Devotion: ten when it was cast from a graveyard
           createTokens(g, spec, Math.min(yd ? f.ifYard : n, 60), ev, source);
           if (f.sacEnd && !g.dry) for (const e of ev.slice(e0)) if (e.type === 'token' && e.perm && g.battlefield.includes(e.perm)) e.perm.sacEnd = true;
           if (f.exileEnd && !g.dry) for (const e of ev.slice(e0)) if (e.type === 'token' && e.perm && g.battlefield.includes(e.perm)) e.perm.exileEnd = true;          // Valduk          // Lagomos (sacrificed at the next end step), Howlsquad Heavy (attacks this combat if able)
@@ -11203,7 +11203,7 @@
           const cs = g.graveyard.filter(ok); if (!cs.length) break;
           let t = cs.slice().sort((x, y) => spellScore(g, y) - spellScore(g, x))[0];
           if (g.ask) t = gyAsk(g, t, cs, 'yardCast', source); if (!t) break;
-          t.yardCastTurn = g.turn; t.exileInstead = true; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}casts ${t.card.name} from the graveyard`, source });
+          permitGrant(g, source, { zone: 'graveyard', spell: 'instsorc', inst: t, once: true, exile: true }); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}casts ${t.card.name} from the graveyard`, source });          // R9-04: a temporary permit (exiled if it would go back), not a yardCastTurn mark
           castCard(g, t); break; }
         case 'tc2Grenzo': {          // Grenzo, Dungeon Warden: the bottom card of your library into your graveyard; a creature card with power <= Grenzo's power goes onto the battlefield
           if (!g.library.length) break;
@@ -12875,8 +12875,9 @@
           break;
         }
         case 'yardCastArtifact': {                                                                             // Silas Renn: you may cast an artifact card from your graveyard this turn
-          const c = g.graveyard.filter(i => i.card.a.isArtifact && !i.card.a.isLand && !i.card.commander).sort((x, y) => y.card.a.mv - x.card.a.mv)[0];
-          if (c) { c.yardCastTurn = g.turn; ev.push({ type: 'note', text: `${c.card.name} may be cast from the graveyard this turn`, source }); }
+          const cs = g.graveyard.filter(i => i.card.a.isArtifact && !i.card.a.isLand && !i.card.commander).sort((x, y) => y.card.a.mv - x.card.a.mv); let c = cs[0];
+          if (c && g.ask && cs.length > 1 && !g.dry) c = gyAsk(g, c, cs, 'yardCast', source) || c;          // R9-04: "choose target artifact card": a person picks
+          if (c) { permitGrant(g, source, { zone: 'graveyard', spell: 'artifact', inst: c, once: true }); ev.push({ type: 'note', text: `${c.card.name} may be cast from the graveyard this turn`, source }); }
           break;
         }
         case 'experience': g.experience = (g.experience || 0) + 1 + (bfInfo(g).cplusPlayer || 0); ev.push({ type: 'note', text: `You get an experience counter (${g.experience})`, source }); break;
@@ -12998,8 +12999,10 @@
           break; }
         case 'reboundSelf': { const si = g._spellInst; if (si && si._handCast && !g.dry) { si._resuspend = 1; ev.push({ type: 'note', text: `${si.card.name} is exiled with rebound: you may cast it again at the beginning of your next upkeep`, source }); } break; }          // BLINK-A: rebound reuses the suspend upkeep (one time counter, cast for free)
         case 'resuspendSelf': if (g._spellInst) { g._spellInst._resuspend = f.n; ev.push({ type: 'note', text: `${g._spellInst.card.name} will be exiled with ${f.n} time counters`, source }); } break;          // T-145 CT34
-        case 'impulseOwn': { const k = f.xN ? Math.max(0, n || 0) : f.n || Math.min(5, Math.max(0, source ? powerOf(g, source) : 0)); g._impulsed = []; const yd = f.freeYard && g._spellInst && (g._spellInst.castYardNow || g._spellInst.yardCastTurn === g.turn); for (let i = 0; i < k && g.library.length; i++) { const c = g.library.shift(); g._impulsed.push(c); grantPlay(g, c, { until: f.valakut ? 'remains' : f.next ? 'next' : 'turn', free: (f.dungeonFree && (g.dungeonsDone || 0) > 0) || !!yd }); if (f.valakut) c.valakutEx = true; if (f.glimpse) c.glimpse = true; } if (k) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiled ${k} cards, you may cast them ${f.next ? 'until the end of your next turn' : 'this turn'}${yd ? ' without paying their mana costs' : ''}`, source }); break; }
-        case 'freeFromHand': { for (let k = 0; k < (f.all ? 10 : 1); k++) { const c = g.hand.filter(i => !i.card.a.isLand && !i.card.commander && i.card.a.mv <= (f.maxMvX ? (g.xValue || 0) : f.maxMv) && (!f.instsorc || i.card.a.isInstantSorcery) && (!f.creature || i.card.a.isCreature) && !i.card.a.counter).sort((x, y) => y.card.a.mv - x.card.a.mv)[0]; if (!c) break; c.freeCast = true; const ce = castCard(g, c, true); c.freeCast = false; if (ce) ev.push({ type: 'note', text: `${c.card.name} is cast for free`, source }, ...ce); } break; }          // Rishkar's Expertise
+        case 'impulseOwn': { const k = f.xN ? Math.max(0, n || 0) : f.n || Math.min(5, Math.max(0, source ? powerOf(g, source) : 0)); g._impulsed = []; const yd = f.freeYard && g._spellInst && (g._spellInst.castYardNow || g._spellInst._yardCast); for (let i = 0; i < k && g.library.length; i++) { const c = g.library.shift(); g._impulsed.push(c); grantPlay(g, c, { until: f.valakut ? 'remains' : f.next ? 'next' : 'turn', free: (f.dungeonFree && (g.dungeonsDone || 0) > 0) || !!yd }); if (f.valakut) c.valakutEx = true; if (f.glimpse) c.glimpse = true; } if (k) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiled ${k} cards, you may cast them ${f.next ? 'until the end of your next turn' : 'this turn'}${yd ? ' without paying their mana costs' : ''}`, source }); break; }
+        case 'freeFromHand': { for (let k = 0; k < (f.all ? 10 : 1); k++) { const pool = g.hand.filter(i => !i.card.a.isLand && !i.card.commander && i.card.a.mv <= (f.maxMvX ? (g.xValue || 0) : f.maxMv) && (!f.instsorc || i.card.a.isInstantSorcery) && (!f.creature || i.card.a.isCreature) && !i.card.a.counter).sort((x, y) => y.card.a.mv - x.card.a.mv); let c = pool[0]; if (!c) break;
+            if (g.ask && !g.dry) { c = decide(g, { kind: 'imprint', what: 'a spell from your hand', title: `${source && source.card ? source.card.name : 'Free cast'}: cast which spell without paying its mana cost?`, text: `Choose a spell from your hand with mana value ${f.maxMvX ? 'X' : f.maxMv} or less to cast for free.`, none: 'Cast none', options: pool.slice(), def: c, optional: true, source: source && source.card ? source : null }); if (!c || !pool.includes(c)) break; }          // R9-04: "you may": a person chooses (the autopilot casts the most expensive)
+           c.freeCast = true; const ce = castCard(g, c, true); c.freeCast = false; if (ce) ev.push({ type: 'note', text: `${c.card.name} is cast for free`, source }, ...ce); } break; }          // Rishkar's Expertise
         case 'charmPing': { const mine = g.battlefield.filter(isCreaturePerm).length; g.life -= mine; if (g.opp) { g.opp.life -= g.opp.battlefield.filter(isCreaturePerm).length; } checkDeath(g, ev); break; }          // Rakdos Charm
         case 'returnLands': { let ls = g.graveyard.filter(i => i.card.a.isLand).slice(0, f.n || 99); if (f.n === 1 && ls.length) { const c = gyAsk(g, ls[0], g.graveyard.filter(i => i.card.a.isLand), 'battlefield', source); ls = c ? [c] : []; }          // Titania: a person picks the land
           for (const l of ls) { g.graveyard.splice(g.graveyard.indexOf(l), 1); enterWithTriggers(g, l, { tapped: true }, ev); } ev.push({ type: 'note', text: `${ls.length} lands return from the graveyard`, source }); break; }
@@ -13954,7 +13957,8 @@
         case 'runThePlay': { const X = Math.max(0, g.xValue || 0); g.battlefield.filter(isCreaturePerm).sort((x, y) => powerOf(g, y) - powerOf(g, x)).slice(0, X).forEach(q => { addCounters(g, q, '+1/+1', 1, ev, source); grantKw(g, q, ['flying']); }); draw(g, 1, ev); break; }
         case 'urDragon': { const k = g.battlefield.filter(q => q.attacking && matchesFilter(q.card, 'dragon')).length; if (k) { draw(g, k, ev); applyEffects(g, [{ type: 'putFromHand', kind: 'permanent', maxMv: 99, n: 1 }], source, ev, null); } break; }
         case 'tutorN': for (let i = 0; i < f.n; i++) { if (!bestTutorTarget(g, { filters: [f.filter] })) break; tutor(g, { filters: [f.filter], dest: 'hand' }, ev, source); } break;
-        case 'castInstantFromYard': { const c = g.graveyard.filter(i => /\bInstant\b/.test(i.card.type_line || '') && i.card.a.spellFx.length && !i.card.a.counter).sort((x, y) => fxValue(g, y.card.a.spellFx) - fxValue(g, x.card.a.spellFx))[0]; if (c) { g.graveyard.splice(g.graveyard.indexOf(c), 1); g.hand.push(c); c.freeCast = true; c.exileInstead = true; const ce = castCard(g, c, true); c.freeCast = false; if (ce) ev.push({ type: 'note', text: `${c.card.name} is cast from the graveyard for free`, source }, ...ce); } break; }
+        case 'castInstantFromYard': { const cs = g.graveyard.filter(i => /\bInstant\b/.test(i.card.type_line || '') && i.card.a.spellFx.length && !i.card.a.counter).sort((x, y) => fxValue(g, y.card.a.spellFx) - fxValue(g, x.card.a.spellFx)); let c = cs[0]; if (c && g.ask && !g.dry) c = gyAsk(g, c, cs, 'yardCast', source); if (c) {          // R9-04: Torrential Gearhulk's target is a person's choice
+ g.graveyard.splice(g.graveyard.indexOf(c), 1); g.hand.push(c); c.freeCast = true; c.exileInstead = true; const ce = castCard(g, c, true); c.freeCast = false; if (ce) ev.push({ type: 'note', text: `${c.card.name} is cast from the graveyard for free`, source }, ...ce); } break; }
         case 'ulamogCounters': if (source) { const m = g.exile.concat(g.opp ? g.opp.exile : []).reduce((t, i) => Math.max(t, (i.card && i.card.a && i.card.a.mv) || 0), 0); if (m) addCounters(g, source, '+1/+1', m, ev, source); } break;
         case 'polukranos': if (source) addCounters(g, source, '+1/+1', source.inst && (source.inst.escaping || source.inst.escaped) ? 12 : 6, ev, source); break;
         case 'permitGrant': {          // R5-01: "until end of turn, you may cast spells from your graveyard (any graveyard)": a temporary play permission (permitList reads g.permitGrants)
@@ -14719,7 +14723,8 @@
           }
           break;
         }
-        case 'mastery': for (let k = 0; k < (f.all ? 20 : 1); k++) { const t = masteryTarget(g); if (!t) break; g.graveyard.splice(g.graveyard.indexOf(t), 1); g.exile.push(t); ev.push({ type: 'note', text: `Copy of ${t.card.name} cast for free` }); copySpell(g, t, ev, 1); } break;          // overloaded: every one
+        case 'mastery': for (let k = 0; k < (f.all ? 20 : 1); k++) { let t = masteryTarget(g); if (!t) break; if (!f.all && g.ask && !g.dry) { const mo = g.graveyard.filter(i => i.card.a.isInstantSorcery && !i.card.a.counter && !i.card.a.aftermath && i.card.a.spellFx.length && !i.card.a.spellFx.some(x => x.type === 'mastery')); t = gyAsk(g, t, mo, 'exile', source) || t; }          // R9-04: Mizzix's Mastery: a person picks the target
+           g.graveyard.splice(g.graveyard.indexOf(t), 1); g.exile.push(t); ev.push({ type: 'note', text: `Copy of ${t.card.name} cast for free` }); copySpell(g, t, ev, 1); } break;          // overloaded: every one
         case 'divideX': if (g.opp && !g.dry) {          // Shatterskull Smashing (CT52): X damage divided among up to two target creatures and/or planeswalkers (twice X when X is 6 or more); the targets are announced as it is cast and the damage is marked
           const X = Math.max(0, g.xValue || 0), N = X >= 6 ? 2 * X : X, d = g.opp; const L = lockRec ? null : tgtLock(g, f); let picks = [], shares = [];
           const legal = q => d.battlefield.includes(q) && (isCreaturePerm(q) || q.card.a.isPlaneswalker) && targetable(d, q);
@@ -16680,7 +16685,7 @@
       f = f.replace(/^an? /, '').replace(/\s+/g, ' ').trim();
     }
     if (t.fromHand && (inst.freeCast || inst.fbCast || inst.escaping || inst.retracing || inst.breaching)) return false;
-    if (t.fromYardCast && !(inst.fbCast || inst.escaping || inst.retracing || inst.yardCastTurn === g.turn)) return false;          // rules batch 82: "casts a spell from a graveyard" (River Kelpie)
+    if (t.fromYardCast && !(inst._yardCast || inst.fbCast || inst.escaping || inst.retracing)) return false;          // rules batch 82: "casts a spell from a graveyard" (River Kelpie)
     if (f === 'historic') return a.isArtifact || a.isLegendary || /\bSaga\b/.test(inst.card.type_line || '');
     if (/\baura\b.*\bequipment\b.*\bvehicle\b/.test(f)) return /\b(Aura|Equipment|Vehicle)\b/.test(inst.card.type_line || '');          // Sram, Senior Edificer: "an Aura, Equipment, or Vehicle spell"
     const known = /noncreature|creature|instant|sorcery|artifact|enchantment|legendary|multicolored/.test(f);
@@ -16735,7 +16740,7 @@
         if (!t.kinds.includes('cast') || (isCopy && !a.isInstantSorcery)) continue;
         if (t.ownTurn && g.activeTurn === false) continue;          // TC4 Ral, Monsoon Mage: during your turn
         if (t.tc2FirstInst && (isCopy || g.tc2InstN !== 1 || !q.tapped || !/\bInstant\b/.test(inst.card.type_line || ''))) continue;
-        if (t.tc2FromHand && (isCopy || inst.yardCastTurn === g.turn || inst.fbCast || inst.escaping || inst.freeCast || inst.temp != null || inst.castYardNow)) continue;          // Gale: cast from your hand          // Kalamax: your first instant spell each turn, if it is tapped
+        if (t.tc2FromHand && (isCopy || inst._yardCast || inst.fbCast || inst.escaping || inst.freeCast || inst.temp != null || inst.castYardNow)) continue;          // Gale: cast from your hand          // Kalamax: your first instant spell each turn, if it is tapped
         if (t.firstX === undefined) t.firstX = /your first spell with \{x\} in its mana cost each turn/i.test(t.text || '');
         if (t.xSpell === undefined) t.xSpell = !t.firstX && /\bspell with \{x\} in its mana cost/i.test(t.text || '');          // DV1 Elementalist's Palette
         if (t.firstX && (isCopy || !g._firstX)) continue;          // only the first X spell of the turn, not every spell
@@ -16756,7 +16761,7 @@
     if (!isCopy && !g.dry && inst.mSrc != null && inst.maralenTurn === turnSeq(g)) { g.maralenUsed = turnSeq(g); inst.mSrc = null; for (const o of g.hand.filter(x => x !== inst && x.mSrc != null && x.maralenTurn === turnSeq(g))) { g.hand.splice(g.hand.indexOf(o), 1); o.temp = null; o.freeCast = false; o.mSrc = null; g.exile.push(o); } ev.push({ type: 'note', text: `Maralen: ${inst.card.name} was cast without paying its mana cost (once each turn); the other exiled cards can no longer be cast`, source: null }); }          // Maralen, Fae Ascendant
     if (!isCopy && !g.dry && a.isInstantSorcery) { const mp = (tableHas(g, 'mirrorpoolCopy') ? g.battlefield.find(q => q.card.a.mirrorpoolCopy && !q.tapped) : undefined); if (mp && fxValue(g, a.spellFx) >= 5) { mp.tapped = true; if (canPay(mp.card.a.mirrorpoolCopy, allUnits(g)) && pay(g, mp.card.a.mirrorpoolCopy) != null) { sacPerm(g, mp, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `Mirrorpool: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); } else mp.tapped = false; } }          // Mirrorpool
     if (!isCopy && !g.dry && a.isInstantSorcery && (g.spellsCast || 0) >= 2 && tableHas(g, 'stellaCopy')) { const st = g.battlefield.find(q => q.card.a.stellaCopy && !q.tapped && !q.phased && !(q.sick && isCreaturePerm(q) && !hasKw(g, q, 'haste')) && !(g.opp && abilBlocked(g, q, false))); if (st && fxValue(g, a.spellFx) >= 3 && askUse(g, 'copy', `${st.card.name}: tap to copy ${inst.card.name} (you have cast three spells this turn)?`, st)) { st.tapped = true; ev.push({ type: 'activate', perm: st, text: `${st.card.name}: {T}: copy ${inst.card.name}` }); copySpell(g, inst, ev, 1); } }          // TC4 Stella Lee: {T}: copy an instant or sorcery you control, once you cast three or more spells this turn
-    if (!isCopy && !g.dry && g.opp && (inst.card.commander || inst.temp != null || inst.yardCastTurn === g.turn || inst.fbCast || inst.escaping || inst.foretoldTurn != null)) for (const o of otherPlayers(g)) { const ex = (tableHas(o, 'extortionist') ? o.battlefield.filter(q => q.card.a.extortionist) : []).length; if (ex && o.library.length) draw(o, ex, ev); }          // Aerial Extortionist: a spell not cast from the hand
+    if (!isCopy && !g.dry && g.opp && (inst.card.commander || inst.temp != null || inst._yardCast || inst.fbCast || inst.escaping || inst.foretoldTurn != null)) for (const o of otherPlayers(g)) { const ex = (tableHas(o, 'extortionist') ? o.battlefield.filter(q => q.card.a.extortionist) : []).length; if (ex && o.library.length) draw(o, ex, ev); }          // Aerial Extortionist: a spell not cast from the hand
     if (!isCopy && !g.dry && a.isInstantSorcery && g.twinfernoTurn === g.turn && !a.spellFx.some(f => f.type === 'nextSpellCopy')) { g.twinfernoTurn = null; ev.push({ type: 'note', text: `Twinferno: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); }          // Twinferno
     if (!isCopy && !g.dry && a.isInstantSorcery && g.stormGrantTurn === g.turn) { g.stormGrantTurn = null; inst.stormGrant = g.spellsCast || 0; }          // Storm, Force of Nature: it has storm, counted as it is cast (the spells cast before it this turn)
     if (!isCopy && !g.dry && (inst.card.colors || []).length >= 2) { const ts = turnSeq(g); if (g.multiT !== ts) { g.multiT = ts; const zc = (tableHas(g, 'chronicler') ? bothSides(g).filter(q => q.card.a.chronicler) : []).length; if (zc) { if (g.opp) { for (const o of otherPlayers(g)) draw(o, zc, ev); } else ghostDraws(g, zc, ev, false); } } }          // Zenith Chronicler: everyone else draws
@@ -18030,7 +18035,12 @@
       ev.push({ type: 'note', text: `Encore: a token copy of ${inst.card.name} attacks ${foes[k] ? plName(g, foes[k]) : 'this turn'}, then is sacrificed at the end step` });
     }
   }
-  function castCard0(g, inst, force) {
+  function castCard0(g, inst, force) {          // R9-04: g._casting names the spell being cast; a cast that fails (null) gives it back (it used to stay set, and a state dump differed)
+    const c0 = g._casting, r = castCard00(g, inst, force);
+    if (!r && g._casting === inst) { if (c0 === undefined) delete g._casting; else g._casting = c0; }
+    return r;
+  }
+  function castCard00(g, inst, force) {
     if (g.graveyard.includes(inst) && inst.card.a.flashback && !inst.fbCast && !force && !permitMatch(g, inst, 'spell', 'graveyard') && inst.yardCastTurn !== g.turn && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && g.ask) inst.fbCast = true;          // DV1: a person cast it from the graveyard: that is its flashback
     const fuseHand = g.hand.includes(inst) && inst.temp == null && !g.exile.includes(inst) && !g.graveyard.includes(inst) && !g.command.includes(inst);          // review 325: fuse works only when the card is cast from your HAND (CR 702.102c)
     if (!g.dry) g._artPaid = false;          // ENG-RESP1: 'mana from an artifact was spent' is about THIS cast: a cast paid with life or for free (Snuff Out) paid nothing, and used to keep the flag of the last spell's payment
@@ -24710,7 +24720,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     return best;
   }
-  const castNotFromHand = (g, i) => !!(i && (i.card.commander || i.temp != null || i._yardCast || i.yardCastTurn === g.turn || i.fbCast || i.escaping || i.retracing || i.breaching || i.foretoldTurn != null || i.permFrom || i.castYardNow || i.lateCast));          // TEACH-370: a spell cast from the command zone, a graveyard or exile (Wash Away's base mode)
+  const castNotFromHand = (g, i) => !!(i && (i.card.commander || i.temp != null || i._yardCast || i.fbCast || i.escaping || i.retracing || i.breaching || i.foretoldTurn != null || i.permFrom || i.castYardNow || i.lateCast));          // TEACH-370: a spell cast from the command zone, a graveyard or exile (Wash Away's base mode)
   const counterMatches = (flt, card, inst, g) => {
     const a = card.a, f = flt || '';
     if (!f) return true;
