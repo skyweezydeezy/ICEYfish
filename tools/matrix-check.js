@@ -37,12 +37,13 @@ function cardOf(label) {
   return c.length >= 3 && c.length <= 70 && !c.includes(':') && /^[A-Z0-9"'\u00c0-\u024f]/.test(c) ? c : null;          // a description ('Mnemonic Deluge: no instant ...') or a lowercase phrase ('no engine error', 'cancel at mode') is not a card
 }
 let cards = rest.slice(1);
-if (!cards.length) { const set = new Set(); for (const e of entries) { const c = cardOf(e.label); if (c) set.add(c); } cards = [...set].filter(c => ![...set].some(o => o !== c && c.startsWith(o) && /^[ (]/.test(c.slice(o.length)))); }
+if (!cards.length) { const set = new Set(); for (const e of entries) { const c = cardOf(e.label); if (c) set.add(c); } cards = [...set].filter(c => ![...set].some(o => o !== c && c.startsWith(o) && /^[ (,]/.test(c.slice(o.length)))); }
 let gaps = 0, nolog = 0;
 for (const c of cards) {
   const have = new Set(), bad = [];
-  for (const e of entries) if (e.ok && e.label.includes(c)) for (const m of MODES) if (modeRe(m).test(e.label)) {
-    if (m === 'Remote' && !stat && !e.na && /question|asks|reache?s? (?:a )?seat/i.test(e.label) && !/\b\d:[a-z]\w*/i.test(e.detail)) { bad.push('Remote'); continue; }
+  const nm = [c].concat(c.includes(',') && c.split(',')[0].trim().length >= 5 ? [c.split(',')[0].trim()] : []);          // r13-01: 'Skysovereign, Consul Flagship' also reads a label that says 'Skysovereign' (a card's short name); the dedupe above keeps one row per card
+  for (const e of entries) if (e.ok && nm.some(x => e.label.includes(x))) for (const m of MODES) if (modeRe(m).test(e.label)) {
+    if (m === 'Remote' && !stat && !e.na && !/\bn\/a\b|not applicable/i.test(e.label + ' ' + e.detail) && /question|asks|reache?s? (?:a )?seat/i.test(e.label) && !/\b\d:[a-z]\w*/i.test(e.detail)) { bad.push('Remote'); continue; }
     have.add(m);
   }
   const miss = MODES.filter(m => !have.has(m)); gaps += miss.length; nolog += bad.length;
