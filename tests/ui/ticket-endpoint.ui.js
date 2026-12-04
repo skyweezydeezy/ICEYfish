@@ -36,7 +36,11 @@ const fakeCard = (name, i) => ({ object: 'card', id: '00000000-0000-4000-8000-00
         route.fulfill({ status: res.status, headers: { ...c, 'content-type': res.headers.get('content-type') || '' }, body: Buffer.from(await res.arrayBuffer()) });
       } catch (e) { route.abort(); }
     });
-    const posts = [], google = [], preflight = [];
+    const posts = [], google = [], preflight = [], leaked = [];
+    // r12-01 GUARD: nothing in this file may reach the real ticket endpoint or write to GitHub. This catch-all is registered FIRST, so every later route (the mocked EP, ticket-config.js) wins over it;
+    // any other request to a Google Apps Script host is aborted and recorded, and the 'never reached the real endpoint' check below fails on it. GitHub pages are stubbed (the popup only needs a github.com URL).
+    await ctx.route(u => /(^|\.)(script\.google\.com|script\.googleusercontent\.com)$/.test(u.hostname), r => { leaked.push(r.request().url()); r.abort(); });
+    await ctx.route(u => /(^|\.)github\.com$/.test(u.hostname), r => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
     await ctx.route(/ticket-config\.js/, r => r.fulfill({ contentType: 'text/javascript', body: mode === 'unconfigured' ? 'self.ISF_TICKET = {};' : `self.ISF_TICKET = { endpoint: '${EP}' };` }));          // r12-01: the live ticket-config.js has the real endpoint now, so 'unconfigured' is stubbed as well
     await ctx.route(EP, r => {
       const q = r.request();
@@ -66,6 +70,7 @@ const fakeCard = (name, i) => ({ object: 'card', id: '00000000-0000-4000-8000-00
       check(`${L0}: Teach opens GitHub in a new tab and posts nothing`, !!pop && /github\.com/.test(pop.url() || '') || !!pop, pop && pop.url());
       check(`${L0}: nothing was POSTed`, !posts.length);
       check(`${L0}: no page errors`, !errs.length, errs.join('; '));
+      check(`${L0}: GUARD never reached the real ticket endpoint (Google Apps Script host) and the live ticket-config.js was never served`, !leaked.length && !posts.length, leaked.join(' '));
       await ctx.close(); continue;
     }
     check(`${L0}: configured: the page says no account is needed, and the one button reads "Request Cards to be added"`, /no account needed/.test(info.hint) && info.btns.length === 1 && info.label === 'Request Cards to be added' && info.fits, JSON.stringify({ h: info.hint, d: info.btns }));
@@ -90,6 +95,7 @@ const fakeCard = (name, i) => ({ object: 'card', id: '00000000-0000-4000-8000-00
       check(`${L0}: the fallback tap opens GitHub and sends nothing more`, !!pop2 && posts.length === 1);
     }
     check(`${L0}: no page errors`, !errs.length, errs.join('; '));
+    check(`${L0}: GUARD never reached the real ticket endpoint: every POST went to the mocked ${EP.slice(-14)} and nothing else on a Google Apps Script host was requested`, !leaked.length && posts.every(x => x), leaked.join(' '));
     await ctx.close();
   }
   await b.close();
