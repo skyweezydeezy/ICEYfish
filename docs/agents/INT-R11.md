@@ -47,3 +47,4 @@ Log:
 - 04:24Z R11-05 gap fix 7326426 (test-only, CI green; r11-05 52): Return the Favor Pod bystander Remote asserts '1:target' on seat 1's device; Swat / Wyll's / Hydroelectric already assert ^1:(priority|counter). Merged, clean; r11-05 52 pass.
 - 04:25Z R11-02 gap fix 9cf8d936 (test-only, CI green; r11-02 308): Twinflame Remote asserts 'N:target/strive' and Mimic Vat Remote 'N:imprint' on the controller's device only (seat 0 and 1). Merged, clean.
 - Batch 2 sweep (worktree 4a81f05): bad 0 (3228 turns, 10847 questions); fingerprint 131569539d6b908c7a36cec63dfe0984 unchanged = union of reported lines (R11-01 0, R11-06 tool).
+- GitHub on 03c66aae (batch 1: R11-05 105cd1b, R11-02 dbe0fc87): engine + 4 shards, plan, windows success 04:27Z. R11-05 / R11-02 wait for a green run holding their gap fixes before archive.
