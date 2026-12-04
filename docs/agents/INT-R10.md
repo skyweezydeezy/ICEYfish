@@ -33,6 +33,7 @@ All six started by MAIN 8 from v337. No wave B. Hot spots: tryCounter0/copyRespo
 | claude/r10-01-stack7 | b007863f | r10-01 86 | clean; r901Copyable R10_TGT, tryCounter0 olDone, lookBfX, landAny, kickValue, Meddler stun, yardTrig log; fingerprint unchanged |
 | claude/r10-03-copy3 | 0208ecf6 | r10-03 320 | clean; stackResponses respondCopy, copyBackTheirs, spellCtrlDmg, paradigmStep (beginTurn0 one line), copySpell for copyNext; fingerprint pod 6, match 7, match 8, gf zimone |
 | claude/r10-02-podreach4 | b1bcd32 | r10-02 118 | ONE conflict (instant/sorcery parse lines vs R10-03), kept both; dealToOpp ledger, theoDup, piles, brawl, fxValue selfFight scans fightSeats; fingerprint pod 4, pod 6 |
+| claude/r10-03-copy3 (gap fix) | 0d91f328 | r10-03 326 | clean; test-only |
 
 ## Test status
 Log:
@@ -57,3 +58,4 @@ Log:
 - 03:02Z R10-02 Complete b1bcd32 (CI green; 118 checks; full local suite 621 files). Sandstone Oracle, Knollspine Dragon (dmgNote/dmgTo ledger in dealToOpp), Jeska's Will Pod target, Theoretical Duplication (match.theoDup in enterWithTriggers), Split the Spoils / Boneyard Parley (opponent piles), Tempt with Mayhem (respondCopy tempt, copyRespond untouched), Barroom Brawl (leftSeat, seatFight), Voracious Hydra selfFight scans fightSeats, Praetor's Grasp note pub text. Fingerprint e399106b -> ed6d1ce4 (vs base): pod 4 (life numbers), pod 6 (7.375 -> 7.325). Merged 03:05Z: ONE conflict in the instant/sorcery parse lines (R10-03 Refuse spellCtrlDmg + aftermath copy line vs R10-02's Pod-reach parse block): kept both; R10-03's copy line replaces the base copy line. fxValue: only R10-02 edited the selfFight line this round.
 - Batch 4 (+R10-02): 19 files pass (r10-01/02/03/05, r9-03/06, r8-02/08, pod, pod-target, pod-rehearsal, priority-seats, builtin-rules, decisions, autopilot-1..3, t146-c-copy, fastest-duel 10/10). Tempt with Mayhem's respondCopy vs R10-03's new stackResponses branch: R10-02's 'Tempt with Mayhem Duel auto: ... Harmonize resolves' passes on the merged engine.
 - 03:06Z gap sent to R10-02 (test-only): Split the Spoils and Boneyard Parley Remote logs show no pile question at seat 3's device ([0:resolve 3:counter 0:sacrifice 0:player]); Pod seated 'far seat 3 chooses the pile' logs [3 null].
+- 03:04Z R10-03 gap fix 0d91f328 (test-only, CI green; r10-03 326). Season of Weaving Remote (seat 0/1): the controller's device gets the mode questions, copy-mode token on both. Elminster's Simulacrum Remote: 'target/copy' sheet reaches the controller's device only. Merged 03:07Z, clean; r10-03 326 pass.
