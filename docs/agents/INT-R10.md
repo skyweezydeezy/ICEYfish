@@ -32,6 +32,7 @@ All six started by MAIN 8 from v337. No wave B. Hot spots: tryCounter0/copyRespo
 | claude/r10-05-damage5 | 36e52873 | r10-05 112 | clean; pumpOne addType, r1005Adapt, Kenrith line; fingerprint unchanged |
 | claude/r10-01-stack7 | b007863f | r10-01 86 | clean; r901Copyable R10_TGT, tryCounter0 olDone, lookBfX, landAny, kickValue, Meddler stun, yardTrig log; fingerprint unchanged |
 | claude/r10-03-copy3 | 0208ecf6 | r10-03 320 | clean; stackResponses respondCopy, copyBackTheirs, spellCtrlDmg, paradigmStep (beginTurn0 one line), copySpell for copyNext; fingerprint pod 6, match 7, match 8, gf zimone |
+| claude/r10-02-podreach4 | b1bcd32 | r10-02 118 | ONE conflict (instant/sorcery parse lines vs R10-03), kept both; dealToOpp ledger, theoDup, piles, brawl, fxValue selfFight scans fightSeats; fingerprint pod 4, pod 6 |
 
 ## Test status
 Log:
@@ -53,3 +54,6 @@ Log:
 - GitHub on b9ab72b (batch 1: R10-06, R10-05): engine success 02:59Z. R10-05 archived (combined run green).
 - 03:00Z pushed 628c37c (batches 2-3: R10-01, R10-03). R10-05 usage at archive: $1.63, 37,179 out, 7.78M cache read, 189k context.
 - Batch 3 sweep (worktree 2b4cd0b): bad 0 (3228 turns, 10847 questions: +1 = R10-03's reported count). Fingerprint 0eb48164cfa00e61d13f8c51e68da39f; diff vs batch 2 line by line: exactly pod 6 (21/5/12/2 -> 22/5/11/2), match 7 (lifeB 15.225 -> 15.475), match 8 (17/23 -> 18/22), gf zimone = R10-03's reported union (all others 0).
+- 03:02Z R10-02 Complete b1bcd32 (CI green; 118 checks; full local suite 621 files). Sandstone Oracle, Knollspine Dragon (dmgNote/dmgTo ledger in dealToOpp), Jeska's Will Pod target, Theoretical Duplication (match.theoDup in enterWithTriggers), Split the Spoils / Boneyard Parley (opponent piles), Tempt with Mayhem (respondCopy tempt, copyRespond untouched), Barroom Brawl (leftSeat, seatFight), Voracious Hydra selfFight scans fightSeats, Praetor's Grasp note pub text. Fingerprint e399106b -> ed6d1ce4 (vs base): pod 4 (life numbers), pod 6 (7.375 -> 7.325). Merged 03:05Z: ONE conflict in the instant/sorcery parse lines (R10-03 Refuse spellCtrlDmg + aftermath copy line vs R10-02's Pod-reach parse block): kept both; R10-03's copy line replaces the base copy line. fxValue: only R10-02 edited the selfFight line this round.
+- Batch 4 (+R10-02): 19 files pass (r10-01/02/03/05, r9-03/06, r8-02/08, pod, pod-target, pod-rehearsal, priority-seats, builtin-rules, decisions, autopilot-1..3, t146-c-copy, fastest-duel 10/10). Tempt with Mayhem's respondCopy vs R10-03's new stackResponses branch: R10-02's 'Tempt with Mayhem Duel auto: ... Harmonize resolves' passes on the merged engine.
+- 03:06Z gap sent to R10-02 (test-only): Split the Spoils and Boneyard Parley Remote logs show no pile question at seat 3's device ([0:resolve 3:counter 0:sacrifice 0:player]); Pod seated 'far seat 3 chooses the pile' logs [3 null].
