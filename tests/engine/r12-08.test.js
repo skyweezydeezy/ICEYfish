@@ -144,7 +144,24 @@ T('Bandit\'s Talent: a seated opponent (pod and duel) is asked: nonland or two c
   }
   mark(BT, 'pod (seated opponent)', 'ok');
 });
-const SUBJECTS = [BT, VB + ' single', VB + ' overload', VS, VE, UB + ' (yard trigger)', SM, FR];
+// ---- Fighter Class level 3: whenever a creature you control attacks, up to one target creature blocks it if able ----
+const FC = 'Fighter Class';
+const untapAll = g => g.battlefield.forEach(q => { q.tapped = false; });
+const lvl = (g, n, L) => { const p = put(g, n); for (let l = 2; l <= L; l++) { untapAll(g); const m = G.abilityMenu(g, p), i = m.findIndex(it => new RegExp('^Level ' + l + '$').test(it.label)); if (i < 0) throw new Error('no Level ' + l + ' entry: ' + m.map(x => x.label)); G.useAbility(g, p, i); } untapAll(g); return p; };
+const lureSetup = (g, os) => { lvl(g, FC, 3); put(g, 'Wurmcoil Engine'); os.forEach(o => { put(o, 'Memnite'); put(o, 'Serra Angel'); }); g.combatDone = false; g.activeTurn = true; return null; };
+const combat = g => { g.combatDone = false; return G.combat(g); };
+cardRun(FC + ' L3 lure', 1, lureSetup, combat, (g, os, m, qs) => {
+  if (!os.length) return [bf(g, FC) && bf(g, 'Wurmcoil Engine'), 'with no opponent there is nothing to force: the attack just happens'];
+  const forced = os.filter(o => !bf(o, 'Serra Angel') && bf(o, 'Memnite')).length, opts = qs.filter(x => x.d.kind === 'target' && x.d.what === 'lure');
+  const optNs = [].concat(...opts.map(x => x.d.options.map(i => i.card.name)));
+  return [forced === (os.length ? 1 : 0) + (os.length > 1 ? 0 : 0) && (!seated(m) || (opts.length === 1 && optNs.includes('Memnite') && optNs.includes('Serra Angel') && optNs.length === 2)), 'the Serra Angel (the best creature the deathtouch Wurmcoil Engine kills) is made to block it (the autopilot\'s lure); the Memnite is left alone; a person is asked "up to one target creature" with only creatures that can block it, the default is the autopilot\'s pick', 'forced ' + forced + ' opts ' + optNs + ' q ' + qs.map(x => x.d.kind)];
+});
+T('Fighter Class L3 lure: a person may choose none (up to one)', () => {
+  const sc = scene('auto', 80, 1), g = sc.g, os = sc.os; lureSetup(g, os); g.ask = (gg, d) => (d.what === 'lure' ? null : undefined); try { combat(g); } finally { g.ask = null; }
+  const ok = check('Fighter Class [seat, none chosen]: nobody is forced, both opposing creatures are still there or chose freely (the Memnite is not forced into the Wurmcoil)', os.every(o => bf(o, 'Memnite')), os.map(o => bfNames(o)));
+  mark(FC + ' L3 lure', 'duel seated (none)', ok ? 'ok' : 'FAIL');
+});
+const SUBJECTS = [FC + ' L3 lure', BT, VB + ' single', VB + ' overload', VS, VE, UB + ' (yard trigger)', SM, FR];
 // ============ goldfish ============
 T('goldfish: games with the cards in the deck finish without a throw or a hang', () => {
   let err = null, done = 0; const t0 = Date.now(); try { for (let sd = 1; sd <= 12; sd++) { G.simulate(deck, Object.assign({}, O, { turns: 12 }), 700 + sd); done++; } } catch (e) { err = e; }
@@ -176,6 +193,7 @@ const remoteDone = (async () => {
     [UB + ' (yard trigger)', 3, (a, b) => { put(b, 'Serra Angel'); a.graveyard.push(inst(a, UB)); hand(a, MB); }, castBy(MB), 'pay', g => g.exile.some(i => i.card.name === UB)],
     [SM, 2, (a, b) => { a.library.splice(5, 0, inst(a, FR)); hand(a, SM); }, castBy(SM), 'search', g => g.hand.some(i => i.card.name === FR)],
     [BT, 2, (a, b) => { D.seat(b); handSet(b, ['Plains', 'Serra Angel', 'Memnite']); hand(a, BT); }, castBy(BT), '1:may', g => g.battlefield.some(p => p.card.name === BT)],
+    [FC + ' L3 lure', 1, (a, b) => { lureSetup(a, [b]); }, g => combat(g), 'target', g => !bf(g.opp, 'Serra Angel') && bf(g.opp, 'Memnite')],
     [FR, 2, (a, b) => { a.library.splice(5, 0, inst(a, SM)); hand(a, FR); }, castBy(FR), 'search', g => g.hand.some(i => i.card.name === SM)],
   ];
   for (const [card, k, setup, act, kind, done] of cases) {
