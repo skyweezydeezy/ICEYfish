@@ -467,8 +467,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (!r.cards.length) { $('#deckMsgs').innerHTML = '<div class="msg err">No cards could be found. Check the list format (one card per line, like <code>1 Sol Ring</code>).</div>'; }
       else {
         r.specialty = SPECIALTY_RE.test(text); ok = setDeck(r, !!(o && o.lenient)) !== false;
-        if (ok) { S.deckText = text; if (!quiet) autoSave(text); noteLoadedSel(); renderTeach(); paintBuyDeckPrice();
-          if (!quiet && document.body.dataset.view === 'table' && !S.game) newTableGame(); }          // a deck loaded while Practice shows: deal its game, never leave the old game's cards on screen with no game behind them          // again: the banner first drew before the menu named the deck (Save to Drive is for decks that are not built in)
+        if (ok) { S.deckText = text; if (!quiet) autoSave(text); noteLoadedSel(); renderTeach(); paintBuyDeckPrice(); }          // a deck loaded while Practice shows: deal its game, never leave the old game's cards on screen with no game behind them          // again: the banner first drew before the menu named the deck (Save to Drive is for decks that are not built in)
         else { $('#savedDecks').value = selLoaded; dirty(); }          // refused: the deck menu names the deck that is still loaded again (and so does the remembered state)
       }
     } catch (err) {

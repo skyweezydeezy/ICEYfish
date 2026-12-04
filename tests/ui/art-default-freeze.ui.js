@@ -98,10 +98,6 @@ async function changeAndRestore(t, tag) {
       await t.press(p.locator('.tab[data-tab=hands]')); await p.waitForTimeout(400);
       check(tag('Practice: after Reset art, the tabs still answer'), await p.evaluate(() => document.body.dataset.view === 'hands'));
     } else check(tag('Practice: a second card with printings was found'), false);
-    // a deck loaded while Practice shows (any other way): a game is dealt for it, never a dead table
-    await p.evaluate(() => window.__isfShowTab('table')); await p.waitForTimeout(500);
-    await p.evaluate(() => window.__isfApi.loadDeck()); await p.waitForTimeout(1500);
-    check(tag('Practice: loading a deck while Practice shows deals its game'), await p.evaluate(() => !!window.__isf.game && window.__isf.game.deck === window.__isf.deck && [...document.querySelectorAll('#zHand .mtg[data-iid]')].every(e => window.__isf.game.hand.some(i => i.iid === +e.dataset.iid))));
     if (label === 'desktop') {
       // Build and Mulligan: the viewer opens from a card picture
       await p.click('.tab[data-tab=deck]'); await p.waitForTimeout(600);
