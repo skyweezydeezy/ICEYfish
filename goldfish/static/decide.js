@@ -325,7 +325,7 @@
         if (d.what === 'proliferate') { const w = owner(o), cl = []; if (o.counters) cl.push((o.counters > 0 ? '+1/+1' : '-1/-1') + ' ×' + Math.abs(o.counters)); if (o.loyalty > 0) cl.push('loyalty ×' + o.loyalty); for (const k of Object.keys(o.other || {})) if (o.other[k]) cl.push(k + ' ×' + o.other[k]); item.owner = w.pid; item.note = [w !== g && m && m.names ? m.names[w.pid] : '', cl.join(' · ')].filter(Boolean).join(' · '); }
         else
         if (d.what === 'graveyard') { item.note = [d.theirs && d.theirs.has(o) ? "in another player's graveyard" : '', (o.card.type_line || '').split(' — ')[0]].filter(Boolean).join(' · '); }
-        else if (d.kind === 'target' || d.kind === 'sacrifice' || d.kind === 'legend') { const w = owner(o); item.owner = w.pid; item.note = [w !== g && m && m.names ? m.names[w.pid] : '', ptOf(w, o), o.counters ? (o.counters > 0 ? '+' : '') + o.counters + ' counters' : '', o.token ? 'token' : ''].filter(Boolean).join(' · '); }
+        else if (d.kind === 'target' || d.kind === 'sacrifice' || d.kind === 'legend') { const w = owner(o); item.owner = w.pid; item.note = [w !== g && m && m.names ? m.names[w.pid] : '', ptOf(w, o), o.counters ? (o.counters > 0 ? '+' : '') + o.counters + ' counters' : '', o.token ? 'token' : '', d.kind === 'target' && !g.battlefield.includes(o) && o.card.a && o.card.a.statics && o.card.a.statics.kopalaSelfLife && !/^(equip|counters|graveyard|tapCost)$/.test(d.what || '') ? 'costs you ' + o.card.a.statics.kopalaSelfLife + ' life to target' : ''].filter(Boolean).join(' · '); }
       }
       if (item.def) q.def.push(k);
       q.options.push(item);
