@@ -34,6 +34,8 @@ All six started by MAIN 8 from v337. No wave B. Hot spots: tryCounter0/copyRespo
 | claude/r10-03-copy3 | 0208ecf6 | r10-03 320 | clean; stackResponses respondCopy, copyBackTheirs, spellCtrlDmg, paradigmStep (beginTurn0 one line), copySpell for copyNext; fingerprint pod 6, match 7, match 8, gf zimone |
 | claude/r10-02-podreach4 | b1bcd32 | r10-02 118 | ONE conflict (instant/sorcery parse lines vs R10-03), kept both; dealToOpp ledger, theoDup, piles, brawl, fxValue selfFight scans fightSeats; fingerprint pod 4, pod 6 |
 | claude/r10-03-copy3 (gap fix) | 0d91f328 | r10-03 326 | clean; test-only |
+| claude/r10-02-podreach4 (gap fix) | 26d0fc9 | r10-02 120 | clean; test-only |
+| claude/r10-04-costs3 | 04b54b34 | r10-04 95 | clean; castCard0 wrapper g._casting after success, effectiveCost bluePitch, plumbSac, phaseOutX, equip.life, cantBlockTurn, energyActAuto; edits rules-batch14 (one check); fingerprint unchanged |
 
 ## Test status
 Log:
@@ -62,3 +64,8 @@ Log:
 - GitHub on 628c37c (batches 2-3: R10-01, R10-03): engine success 03:06Z. R10-01 archived (combined run green); R10-03 waits for a green run that holds its gap fix.
 - 03:07Z pushed 50b1ad2 (batch 4: R10-02 + R10-03 gap fix). R10-01 usage at archive: $3.02, 54,785 out, 16.81M cache read, 260k context.
 - Batch 4 sweep (worktree 1052c91): bad 0 (3228 turns, 10847 questions). Fingerprint 131569539d6b908c7a36cec63dfe0984; diff vs batch 3 line by line: exactly pod 4 (life 10.325/2.950 -> 10.425/3.100, mean 11.5750 -> 11.5500, as R10-02 reported) and pod 6 (one life field 6.525 -> 6.475: R10-03 moved it 7.375 -> 6.525, R10-02's -0.05 adds on top; winners identical) = union of reported lines.
+- 03:08Z R10-04 Complete 04b54b34 (CI green; 95 checks; fingerprint 0 lines; full local suite 621 files; edits rules-batch14 one check: March of Swirling Mist "ok"). g._casting restored after a SUCCESSFUL cast too (castCard0 wrapper); Plumb the Forbidden (plumbSac, copies via fireCastTriggers inst._plumbN; copySpell untouched); March of Swirling Mist (a.bluePitch in effectiveCost, fx phaseOutX); My Precious (equip.life); Blood Aspirant can't block (cantBlockTurn in canBlock); Lim-Dûl's Vault autopilot life pay; Bespoke Battlewagon (energyActAuto).
+- 03:11Z R10-02 gap fix 26d0fc9 (test-only, CI green; r10-02 120): Split the Spoils Remote asserts 3:mode (seat 3's device chooses the pile), Boneyard Parley Remote asserts 3:sacrifice (seat 3 separates); cards conserved. The engine routed both; the scenes had picked seat 1.
+- 03:13Z merged R10-02 gap fix 26d0fc9 and R10-04 04b54b34: both clean. Hand-check: castCard0/castCard00, effectiveCost, r705Costs, canBlock, fireCastTriggers edited by R10-04 only (no other round-10 branch's hunks there).
+- R10-04 matrix read (MATRIX=1 / VERBOSE=1 output): every card ok in Duel auto x2, Duel seated, Pod, Pod seated, Remote; Goldfish = '8 goldfish games finish' + the card's own [practice] scene; Practice n/a with reason for March of Swirling Mist (nothing to phase out; cast without error) and Blood Aspirant (no target). Remote logs show the questions at the controller's device (Plumb 0:sacrifice, March 0:x / 0:target, Vault 0:may, Blood Aspirant 0:target; Battlewagon asks none) though the checks assert state equality only. Accepted.
+- Batch 5 (+R10-02 gap fix, R10-04): 45 files pass (r10-01..05, rules-batch14, r9-04, r5-01/02, r7-04, r8-04/05, spellslinger, wk-dg, teach-370, rules-batch2, fix-phylife, combat*, decisions, autopilot-1..3, builtin-rules, fastest-duel 10/10).
