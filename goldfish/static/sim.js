@@ -3055,6 +3055,17 @@
         if (/^when ~ enters, look at the top four cards of target opponent's library, exile one of them face down, then put the rest on the bottom of that library in a random order\. you may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'gontiLook' }], text: raw }); rec.status = 'ok'; continue; }          // Gonti, Lord of Luxury
         if (/^when ~ enters, you may search your library for exactly two cards not named ~ that have different names\. if you do, reveal those cards\. an opponent chooses one of them\. put the chosen card into your hand and the other into your graveyard, then shuffle\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'runeDemon' }], text: raw }); rec.status = 'ok'; continue; }          // Burning-Rune Demon
       }
+      // ---- R13-08: reveal / look at the top N, put onto the battlefield or into hand (own block; effect 'dig13', case next to revealTake)
+      {
+        let dm;
+        if ((dm = line.match(/^when ~ enters, reveal the top card of your library\. if it's a land card, put it onto the battlefield\. otherwise, put that card into your hand\.?$/i))) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'dig13', n: 1, reveal: true, mode: 'landElseHand' }], text: raw }); rec.status = 'ok'; continue; }          // Coiling Oracle
+        if ((dm = line.match(/^when ~ enters, reveal the top four cards of your library\. you may put a land card from among them into your hand\. put the rest into your graveyard\.?$/i))) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'dig13', n: 4, reveal: true, spec: 'land', max: 1, rest: 'gy' }], text: raw }); rec.status = 'ok'; continue; }          // Satyr Wayfinder
+        if (a.isInstantSorcery && /^look at the top four cards of your library\. you may put a land card from among them onto the battlefield tapped\. if you don't, put a card from among them into your hand\. put the rest on the bottom of your library in a random order\.?$/i.test(line)) { a.spellFx.push({ type: 'dig13', n: 4, mode: 'landBfElseCard', spec: 'land', max: 1, rest: 'bottom' }); rec.status = 'ok'; continue; }          // Planar Genesis
+        if (a.isInstantSorcery && /^reveal the top six cards of your library\. put up to three enchantment cards from among them into your hand and the rest of the revealed cards into your graveyard\.?$/i.test(line)) { a.spellFx.push({ type: 'dig13', n: 6, reveal: true, spec: 'enchantment', max: 3, rest: 'gy' }); rec.status = 'ok'; continue; }          // Kruphix's Insight
+        if (a.isInstantSorcery && /^look at the top x cards of your library, where x is the number of lands you control\. you may reveal a creature or land card from among them and put it into your hand\. put the rest on the bottom of your library in a random order\.?$/i.test(line)) { a.spellFx.push({ type: 'dig13', n: 'lands', spec: 'creature or land', max: 1, rest: 'bottom' }); rec.status = 'ok'; continue; }          // Seismic Sense
+        if (a.isInstantSorcery && /^look at the top five cards of your library\. put any number of permanent cards from among them onto the battlefield and the rest into your hand\. exile ~\.?$/i.test(line)) { a.spellFx.push({ type: 'dig13', n: 5, mode: 'bfAny', spec: 'permanent', rest: 'hand' }); a.selfExile = true; rec.status = 'ok'; continue; }          // Genesis Ultimatum
+        if (a.isInstantSorcery && /^reveal the top five cards of your library\. you may put a creature or land card from among them into your hand\. put the rest into your graveyard\.?$/i.test(line)) { a.spellFx.push({ type: 'dig13', n: 5, reveal: true, spec: 'creature or land', max: 1, rest: 'gy' }); rec.status = 'ok'; continue; }          // Grisly Salvage
+      }
       // ---- the rest: tutors that read like opponent cards, graveyard hate, counters, Tidebinder, Mindslaver, Worldslayer, Ugin's Binding and friends
       { const MIR11 = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }; let xm;
         if (/^~ deals 3 damage to any target\. then that player or that permanent's controller may pay \{r\}\{r\}\. if the player does, they may copy ~ and may choose a new target for that copy\.?$/i.test(line)) { a.spellFx.push({ type: 'damage', n: 3, any: true, crime: true, chain: true }); rec.status = 'ok'; continue; }          // Teach #248 (CT23): Chain Lightning, the payer may copy it
@@ -16008,6 +16019,36 @@
           if (g.ask && !g.dry) bottom = decide(g, { kind: 'may', options: ['yes', 'no'], def: bottom ? 'yes' : 'no', title: `${who}: put ${top.card.name} on the bottom of your library?`, text: `You revealed ${top.card.name}, not a ${f.spec} card. You may put it on the bottom of your library; if you don't, it stays on top.`, yes: 'Put it on the bottom', no: 'Leave it on top', source }) === 'yes';
           if (bottom) { g.library.shift(); g.library.push(top); }
           ev.push({ type: 'note', text: `${who}: reveals ${top.card.name}, not a ${f.spec} card: ${bottom ? 'it goes to the bottom of your library' : 'it stays on top'}`, source });
+          break;
+        }
+        case 'dig13': {          // R13-08: reveal / look at the top N; take cards of a kind to the hand or the battlefield; the rest to the graveyard, the bottom (random order) or the hand
+          const who = source && source.card ? source.card.name : 'Dig', n = f.n === 'lands' ? g.battlefield.filter(p => p.card.a.isLand && !p.faceDown).length : f.n;
+          const top = g.library.splice(0, Math.min(n, g.library.length)); if (!top.length) { ev.push({ type: 'note', text: `${who}: your library is empty, nothing to ${f.reveal ? 'reveal' : 'look at'}`, source }); break; }
+          const seen = top.map(i => i.card.name).join(', '), ctx = tutorContext(g), sc = i => tutorScore(g, i, ctx), best = l => l.slice().sort((x, y) => sc(y) - sc(x));
+          const restW = f.rest === 'gy' ? 'graveyard' : 'bottom', say = t => ev.push({ type: 'note', text: `${who}: ${f.reveal ? 'reveals' : 'looks at'} ${seen}; ${t}`, source });
+          if (f.reveal) ev.push({ type: 'reveal', inst: top[0], source, pid: g.pid });
+          const bfOk = i => !entryBlocked(g, i.card, 'lib'), toBf = [], toHand = [];
+          const ask = (what, opts, def, pick, upTo) => decide(g, { kind: 'arrange', what, options: opts.slice(), def, multi: true, pick, upTo, rest: restW === 'graveyard' ? 'graveyard' : 'bottom', seen, source });
+          if (f.mode === 'landElseHand') { const c = top[0]; if (c.card.a.isLand && bfOk(c)) toBf.push(c); else toHand.push(c); }
+          else if (f.mode === 'bfAny') {
+            const ms = top.filter(i => typeMatch(i.card, f.spec) && bfOk(i)); let pk = ms.slice();
+            if (g.ask && !g.dry && ms.length) { const r = ask('put', ms, ms.slice(), ms.length, true); if (Array.isArray(r)) pk = r.filter(i => ms.includes(i)); }
+            toBf.push(...pk);
+          } else {
+            const ms = top.filter(i => typeMatch(i.card, f.spec) && (f.mode !== 'landBfElseCard' || bfOk(i))), cap = Math.min(f.max || 1, ms.length), def = best(ms).slice(0, cap);
+            let pk = def;
+            if (g.ask && !g.dry && ms.length) { const r = ask(f.mode === 'landBfElseCard' ? 'put' : 'take', ms, def.slice(), cap, true); if (Array.isArray(r)) pk = r.filter(i => ms.includes(i)).slice(0, cap); }
+            if (f.mode === 'landBfElseCard') {
+              if (pk.length) toBf.push(...pk);
+              else { let c = best(top)[0]; if (g.ask && !g.dry) { const r = ask('take', top, [c], 1, false); if (Array.isArray(r) && r[0] && top.includes(r[0])) c = r[0]; } if (c) toHand.push(c); }
+            } else toHand.push(...pk);
+          }
+          const took = new Set(); let rest = top.filter(i => !toBf.includes(i) && !toHand.includes(i));
+          for (const i of toHand) { took.add(i); g.hand.push(i); ev.push({ type: 'tutor', inst: i, source }); }
+          for (const i of toBf) { took.add(i); const np = enterWithTriggers(g, i, f.mode === 'landBfElseCard' ? { tapped: true } : {}, ev); if (np && f.mode === 'landBfElseCard') np.tapped = true; if (np && i.card.a.isLand) ev.push({ type: 'rampLand', inst: i, perm: np, source }); }
+          if (f.rest === 'gy') rest.forEach(i => g.graveyard.push(i)); else if (f.rest === 'hand') rest.forEach(i => g.hand.push(i)); else { const r = rest.slice(); while (r.length) g.library.push(r.splice(Math.floor(g.rnd() * r.length), 1)[0]); }
+          if (!g.dry) say(`${toBf.length ? 'onto the battlefield: ' + toBf.map(i => i.card.name).join(', ') : ''}${toBf.length && toHand.length ? '; ' : ''}${toHand.length ? 'into your hand: ' + toHand.map(i => i.card.name).join(', ') : ''}${!toBf.length && !toHand.length ? 'nothing taken' : ''}${rest.length ? `; ${rest.map(i => i.card.name).join(', ')} to the ${f.rest === 'gy' ? 'graveyard' : f.rest === 'hand' ? 'hand' : 'bottom of the library'}` : ''}`);
+          touch(g);
           break;
         }
         case 'lookFilter': {                                                                                 // look at the top N, take the best card of the right kind, bottom the rest
