@@ -4541,6 +4541,8 @@
         const back = /return it to its owner's hand/i.test(line);
         if (a.aftermath && half === 2) { a.aftermathFx.push({ type: 'copyRespond', back }); a.aftermathCopy = true; rec.status = 'ok'; continue; }          // R10-03: Refuse // Cooperate: Cooperate is the aftermath half (graveyard), not a copy spell cast from the hand
         a.respondCopy = { low: true }; a.spellFx.push({ type: 'copyRespond', back }); if (back) a.spellFx.push({ type: 'copyBackTheirs' }); rec.status = 'ok'; continue; }          // Reverberate, Narset's Reversal (the original goes back to its owner's hand), Flare of Duplication: cast in response to a spell, before it resolves
+      // R11-05 (Stack part 8)
+      if (/^when you cast (?:this spell|~), if \{c\} wasn't spent to cast it, target opponent may put a creature card from their hand onto the battlefield\.?$/i.test(line)) { a.triggers.push({ kinds: ['selfcast'], fx: [{ type: 'wumpusCheat' }], cond: { kind: 'noColorless' }, text: raw }); rec.status = 'ok'; continue; }          // Wumpus Aberration
       // R10-02 (Pod reach part 4)
       if (/^when ~ enters, choose an opponent\. if that player has more cards in hand than you, draw cards equal to the difference\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'sandstone' }], text: raw }); rec.status = 'ok'; continue; }          // Sandstone Oracle
       if (/^when ~ enters, you may discard your hand and draw cards equal to the damage dealt to target opponent this turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'knollspine' }], text: raw }); rec.status = 'ok'; continue; }          // Knollspine Dragon
@@ -8151,6 +8153,7 @@
       case 'secondCast': return (g.winSpellCasts || 0) >= 1;
       case 'attacked': return !!g.attackedThisTurn;          // raid: you attacked this turn (Michelangelo, the Heart)
       case 'nontoken': return !!source && !source.token;          // The Notary Hobbits: "if they're not a token"
+      case 'noColorless': return !!(g.lastCast && g.lastCast._paidC === false);          // R11-05: Wumpus Aberration: {C} wasn't spent to cast it
       case 'kicked': return !!(source && source.inst ? source.inst.kicked : g.lastCast && g.lastCast.kicked);
       case 'siege': return !!(source && source.siegeMode === c.mode);
       case 'questAtLeast': return !!(source && source.other && (source.other.quest || 0) >= c.n);
@@ -8490,7 +8493,7 @@
   }
   function pay1(g, cost) {
     if (cost && cost._tez) g.tezTurn = g.turn;          // Tezzeret's discount is used up
-    g._payTre = false; g._paySrcs = null; g._artPaid = false;
+    g._payTre = false; g._paySrcs = null; g._artPaid = false; g._payC = false;          // R11-05: {C} was spent on this payment
     let units = allUnits(g);
     if (cost && cost.onlyColor) units = units.filter(u => u.colors && u.colors.has && u.colors.has(cost.onlyColor));
     if (cost && cost.wb) { units = units.concat(wbUnits(g, cost.wbFree)); units.wbAdded = true; }          // T-104: waterbend: taps pay for {1} each
@@ -8529,6 +8532,7 @@
     let oneCol = null; if (idx.some(i => units[i].one)) { const ro = payAssign(cost, units, idx.map(i => ({ i, force: null }))); if (ro) idx.forEach((i, k) => { const u = units[i]; if (u.one && ro[k] && ro[k] !== 'generic') (oneCol || (oneCol = new Map())).set(u.one, ro[k]); }); }          // the colour each "any one color" group was spent as
     if (!g.dry) { let nt = 0, na = 0; for (const i of idx) { const u = units[i], sc = u.src; if (u.floating || !sc || !sc.card || !sc.card.a) continue; if (sc.card.a.isArtifact) na++; if (sc.token && /Treasure/.test(sc.card.name || '')) nt++; } if (nt) f3Hide(g, '_f3TreAcc', (g._f3TreAcc || 0) + nt); if (na) f3Hide(g, '_f3ArtAcc', (g._f3ArtAcc || 0) + na); }          // FAM-3 r3: mana from Treasures / artifact sources (Kalain, Coin of Mastery)
     g._artPaid = [...srcs].some(x => x && x.card && x.card.a && x.card.a.isArtifact);          // TC4 Shadow the Hedgehog: mana from an artifact was spent
+    if (!g.dry && idx.some(i => { const u = units[i]; return u && u.colors && u.colors.size === 1 && u.colors.has('C'); })) g._payC = true;          // R11-05: Wumpus Aberration: a unit that can only make {C} was spent
     g._paySrcs = [...srcs].some(x => x && x.card && x.card.a && x.card.a.discoverCast) ? srcs : null;          // Tecutlan: which permanents made the mana
     const vor = !g.dry && g.opp && othersPerms(g).some(({ q }) => q.card.a.vorinclex);
     const barbs = g.dry ? 0 : (tableHas(g, 'manabarbs') ? bothSides(g).filter(q => q.card.a.manabarbs) : []).length;          // Manabarbs
@@ -11203,6 +11207,14 @@
           let n = 0; for (const d of [g].concat(otherPlayers(g))) for (const q of nl(d).slice()) if (q !== keep.get(d)) { leavePerm(d, q, ev, 'hand'); n++; } for (const d of [g].concat(otherPlayers(g))) flushLeaves(d, ev);
           const more = otherPlayers(g).filter(o => o.hand.length > g.hand.length).length; if (more) draw(g, more, ev);
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}each player keeps one nonland permanent (${[...keep.values()].map(q => q.card.name).join(', ') || 'none'}); ${n} others return to their owners' hands; you draw ${more}`, source }); break; }
+        case 'wumpusCheat': {          // R11-05 Wumpus Aberration: target opponent may put a creature card from their hand onto the battlefield (the caster picks the foe it helps least; a seated foe is asked)
+          const nm = source && source.card ? source.card.name + ': ' : (g.lastCast ? g.lastCast.card.name + ': ' : ''), best = P => P.hand.filter(i => i.card.a.isCreature && !i.card.a.isLand).sort((x, y) => cardValue(y.card) - cardValue(x.card))[0];
+          const foes0 = otherPlayers(g), foes = foes0.some(P => best(P)) ? foes0.filter(P => best(P)) : foes0; if (!foes.length) { ev.push({ type: 'note', text: `${nm}the opponent may put a creature card from their hand onto the battlefield`, source }); break; }
+          const foe = foes.slice().sort((x, y) => (best(x) ? cardValue(best(x).card) : -1) - (best(y) ? cardValue(best(y).card) : -1))[0], c0 = best(foe);
+          if (!c0) { ev.push({ type: 'note', text: `${nm}${foe.name || 'the opponent'} has no creature card in hand`, source }); break; }
+          let c = c0; if (foe.ask && !foe.dry) c = decide(foe, { kind: 'discard', putBf: true, optional: true, options: foe.hand.filter(i => i.card.a.isCreature && !i.card.a.isLand), def: c0, source: source || (g.lastCast ? { card: g.lastCast.card } : null) });
+          if (!c) { ev.push({ type: 'note', text: `${nm}${foe.name || 'the opponent'} puts no creature onto the battlefield`, source }); break; }
+          foe.hand.splice(foe.hand.indexOf(c), 1); enterWithTriggers(foe, c, {}, ev); ev.push({ type: 'note', text: `${nm}${foe.name || 'the opponent'} puts ${c.card.name} onto the battlefield from their hand`, source }); touch(foe); break; }
         case 'baneChoice': {          // T-145 Bane: the opponent chooses: you draw, or (if they decline) you may put a creature card with equal or lesser toughness from your hand onto the battlefield
           const T = subject && subject.card && subject.card.a ? (subject.card.a.toughness || 0) : 0;
           const el = g.hand.filter(i => i.card.a.isCreature && !i.card.commander && (i.card.a.toughness || 0) <= T).sort((x, y) => cardValue(y.card) - cardValue(x.card))[0];
@@ -18413,7 +18425,7 @@
     if (n != null && !g.dry && inst.card.a.buyback && !inst.foreign && canPay(inst.card.a.buyback, allUnits(g)) && pay(g, inst.card.a.buyback) != null) { inst.buybackPaid = true; ev.push({ type: 'note', text: `${inst.card.name}: buyback paid` }); }          // buyback
     if (n != null && !g.dry && (inst.card.a.mv || 0) > n && !inst.card.a.isLand) { const cs = (tableHas(g, 'cellarspawn') ? g.battlefield.filter(x => x.card.a.cellarspawn) : []).length; if (cs) damageOpp(g, ((inst.card.a.mv || 0) - n) * cs, ev, null, false, true); }          // Ancient Cellarspawn: less mana spent than its mana value
     inst._castExile = g.exile.includes(inst);
-    inst._f3Tre = n != null ? (g._f3TreAcc || 0) - f3T0 : 0; inst._f3Art = n != null ? (g._f3ArtAcc || 0) - f3A0 : 0; inst._tre = n != null && !!g._payTre; inst._paidBy = n != null ? g._paySrcs : null; inst._manaN = n;          // Boromir: how much mana was spent to cast it
+    inst._f3Tre = n != null ? (g._f3TreAcc || 0) - f3T0 : 0; inst._f3Art = n != null ? (g._f3ArtAcc || 0) - f3A0 : 0; inst._tre = n != null && !!g._payTre; inst._paidC = n != null && !!g._payC; inst._paidBy = n != null ? g._paySrcs : null; inst._manaN = n;          // Boromir: how much mana was spent to cast it
     if (n != null && inst._phyLife && !g.dry) { if (inst.card.a.compleated) inst._phyPaid = inst._phyLife; g.life -= inst._phyLife; ev.push({ type: 'note', text: `Paid ${inst._phyLife} life for Phyrexian mana: ${inst.card.name}` }); inst._phyLife = 0; checkDeath(g, ev); }          // CR 107.4f
     if (n != null && inst._defiler && !g.dry) { g.life -= 2 * inst._defiler; ev.push({ type: 'note', text: `Paid ${2 * inst._defiler} life: ${inst.card.name} costs less` }); inst._defiler = 0; checkDeath(g, ev); }
     if (n != null && inst.card.a.spree) {                                                                  // spree: the mode already paid for, then any others worth it that the rest of your mana covers
@@ -26368,11 +26380,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // R9-01: Return the Favor, "copy target activated or triggered ability": the copy is yours (you choose its targets, here the safe ones: cards, tokens, life for you). The autopilot answers a foe's ability worth four or more; a seated person casts it from the priority sheet and copyRespond finds the ability.
   const R901_COPY = new Set(['draw', 'token', 'gainLife', 'scry', 'surveil', 'treasure']);
-  const R10_TGT = new Set(['removal', 'bounce', 'burnCreature', 'damage', 'tapMany', 'pumpOne', 'counters']);          // R10-01: a targeted ability: the copy chooses new targets (a person: the 'target' sheet of the effect, the autopilot: its own pick, from the copier's side)
+  const R10_TGT = new Set(['divideDamage', 'removal', 'bounce', 'burnCreature', 'damage', 'tapMany', 'pumpOne', 'counters']);          // R10-01: a targeted ability: the copy chooses new targets (a person: the 'target' sheet of the effect, the autopilot: its own pick, from the copier's side)
   const r901Copyable = it => !!(it && it.trig && it.trig.fx && it.trig.fx.length && !it.countered && it.trig.fx.every(f => (R901_COPY.has(f.type) && !f.tp) || (R10_TGT.has(f.type) && lockable(f) && !f.tp && !f.self)));
   function r901Run(g, it, source, ev) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a copy of the ${it.source && it.source.card ? it.source.card.name + ' ' : ''}ability resolves for you`, source: source || null }); const was = g.inCopy; g.inCopy = true; try { applyEffects(g, it.trig.fx, it.source, ev, null); } finally { g.inCopy = was; } }
   function r901Favor(h, g, d, it, ev) {
-    if (d.dry || d.inCopy || !r901Copyable(it) || fxValue(d, it.trig.fx) + it.trig.fx.reduce((t, f) => t + (f.type === 'removal' && pickRemovalTarget(d, f) ? 4 : 0), 0) < 4) return false;          // R10-01: a removal ability is worth a copy when there is a target worth taking on the foe's side
+    if (d.dry || d.inCopy || !r901Copyable(it) || fxValue(d, it.trig.fx) + it.trig.fx.reduce((t, f) => t + (f.type === 'removal' && pickRemovalTarget(d, f) ? 4 : f.type === 'divideDamage' && (otherPlayers(d).length ? otherPlayers(d) : [d.opp]).some(o => o && o.battlefield.some(q => isCreaturePerm(q) && !q.phased && threat(o, d, q) > 2.2)) ? 4 : 0), 0) < 4) return false;          // R11-05: a divided-damage ability is worth a copy when a foe has a creature worth hitting          // R10-01: a removal ability is worth a copy when there is a target worth taking on the foe's side
     const c = d.hand.find(i => i.card.a.favorAbility && !castBlocked(d, i)); if (!c) return false;
     const base = effectiveCost(d, c), cost = { generic: base.generic + 1, pips: base.pips, x: 0 };
     if (!instantSpeedFor(d, c.card) || !canPay(cost, manaUnits(d)) || pay(d, cost) == null) return false;
@@ -26385,7 +26397,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const it = stack[k]; if (!it.trig || it.countered || R703_SEEN.has(it)) continue; R703_SEEN.add(it);
       const g = it.g, res = (isPod(g) ? g.match.players.filter(x => x !== g && !x.dead) : (g.opp ? [g.opp] : [])).filter(d => !d.ask && !d.dead && d.hand.some(c => c.card.a.abilCtr || c.card.a.favorAbility || (c.card.a.advHalf && c.card.a.advHalf.a.abilCtr))); if (!res.length || !it.source) continue;
       for (const d of res) {
-        if (!r703Worth(d, g, it)) continue; const pk = r703Pick(g, d, it); if (!pk) { if (r901Favor(h, g, d, it, ev) && [g].concat(otherPlayers(g)).some(x => x.trigQ && x.trigQ.length)) { const st = h.settling; h.settling = false; try { settle(h, ev); } finally { h.settling = st; } } continue; }
+        const worth = r703Worth(d, g, it); if (!worth && !d.hand.some(c => c.card.a.favorAbility)) continue; const pk = worth ? r703Pick(g, d, it) : null; if (!pk) { if (r901Favor(h, g, d, it, ev) && [g].concat(otherPlayers(g)).some(x => x.trigQ && x.trigQ.length)) { const st = h.settling; h.settling = false; try { settle(h, ev); } finally { h.settling = st; } } continue; }          // R11-05: a bystander copies an ability aimed at ANOTHER seat when r901Favor values the copy (a removal with a target on its foes' side), not only one aimed at it
         const st = h.settling; h.settling = false; d._r703Target = it;
         try {
           if (pk.c) respondWith(d, pk.c, ev, { card: it.source.card });

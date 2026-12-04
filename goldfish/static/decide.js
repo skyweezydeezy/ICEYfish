@@ -388,6 +388,7 @@
       else if (d.reveal) { q.title = `${sn || 'Spell'}: reveal which card from your hand?`; q.text = 'As an additional cost, reveal a colorless creature card from your hand. The spell uses the revealed card\'s ' + (/mana value/i.test(String(src && src.oracle_text || '')) ? 'mana value.' : 'power.'); q.none = 'Do not cast it'; }
       else if (d.exileYard) { q.title = d.why || `${sn || 'Spell'}: exile ${max === 1 ? 'a card' : max + ' cards'} from your graveyard`; q.text = `Choose ${max === 1 ? 'the card' : max + ' cards'} to exile from your graveyard as an additional cost.`; q.none = 'Do not cast it'; }
       else if (d.pitchAlt) { q.title = `${sn || 'Spell'}: exile which card from your hand?`; q.text = `Choose the card you exile from your hand rather than paying ${sn ? sn + "'s" : 'its'} mana cost.`; q.none = 'Do not cast it'; }
+      else if (d.putBf) { q.title = `${sn || 'Spell'}: put a creature card from your hand onto the battlefield?`; q.text = 'You may put a creature card from your hand onto the battlefield.'; q.none = 'Put none'; }          // R11-05: Wumpus Aberration
       else if (d.manifest) { q.title = `${sn || 'Manifest'}: manifest which card from your hand?`; q.text = 'It goes onto the battlefield face down as a 2/2 creature. A creature card can be turned face up any time for its mana cost; any other card stays a 2/2.'; }
       else {
       q.title = d.cost ? `${sn}: discard ${max === 1 ? 'a card' : max + ' cards'} to cast it` : d.cleanup ? `End of turn: discard down to ${d.cleanup.max}` : 'Discard a card';
