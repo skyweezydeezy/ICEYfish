@@ -751,6 +751,7 @@
     if (/each player discards a card/i.test(text)) fx.push({ type: 'eachDiscard' });                          // Liliana of the Veil
     if ((m = text.match(/(?:^|\. |, )(?:target player|target opponent|each opponent) discards (a|one|two|three|x|\d+) cards?( at random)?/i)) && !/\bif you do, (?:target|each) (?:player|opponent) discards/i.test(text)) {
       fx.push({ type: 'oppDiscard', n: m[1].toLowerCase() === 'x' ? 'X' : num(m[1]), random: !!m[2], each: /each opponent/i.test(m[0]) });
+      { const kx = text.match(/discards a card, then each opponent who didn't discard a nonland card this way loses (\d+) life/i); if (kx) fx[fx.length - 1].loseNoNonland = +kx[1]; }          // R9-03: Kroxa
       const tm = text.match(/discards (?:a|one|two|three|\d+) cards?, then mills (\w+) cards?/i); if (tm) fx.push({ type: 'millOpp', n: num(tm[1]) });          // Sheoldred's The True Scriptures
       const tl = text.match(/discards (?:a|one|two|three|\d+) cards? and loses (\d+) life/i); if (tl && !fx.some(f => f.type === 'drain')) fx.push({ type: 'drain', n: +tl[1] });          // Junji: "...discards two cards and loses 2 life"
     }          // Hymn to Tourach, Mind Twist, The Raven Man, Tinybones
@@ -3122,6 +3123,7 @@
         if (/^when ~ dies, you gain control of all enchantments\.?/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: '~', fx: [{ type: 'stealEnchantments' }], text: raw }); MIR9(); continue; }          // Aura Thief (the Auras stay where they are)
         if (/^at the beginning of each opponent's upkeep, you may have that player gain control of ~ until end of turn\. if you do, untap ~, goad it, and it can't be sacrificed this turn\. if you don't, convert it\.?$/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'slicerGift' }], text: raw, each: true, oppOnly: true }); MIR9(); continue; }          // BUNDLE307: Slicer, Hired Muscle (COMBAT2 slicerGift: goad via goadMark, pod autopilot)
         if (/^target creature you control fights target creature you don't control\.?$/i.test(line)) { a.spellFx.push({ type: 'fight' }); MIR9(); continue; }          // Decisive Denial, Inscription of Abundance
+        if (/^target creature you control deals damage equal to its power to target creature you don't control\. each opponent gets a poison counter\.?$/i.test(line)) { a.spellFx.push({ type: 'fight', bite: true }, { type: 'poison', n: 1 }); MIR9(); continue; }          // R9-03: Infectious Bite
         if (/^target creature you control deals damage equal to its power to target creature you don't control\. if the creature you control has trample, excess damage is dealt to that creature's controller instead\.?$/i.test(line)) { a.spellFx.push({ type: 'fight', bite: true, trampleOver: true }); MIR9(); continue; }          // Ram Through
         if ((rm = line.match(/^((?:\{[^}]+\})+): ~ fights another target creature\.?$/i))) { a.fightAb = parseCost(rm[1]); MIR9(); continue; }          // Polukranos, Unchained
         if ((rm = line.match(/^(?:• )?target creature gets \+(\d+)\/-(\d+) until end of turn\.?$/i))) { a.spellFx.push({ type: 'shrinkOne', t: +rm[2], pump: +rm[1] }); MIR9(); continue; }          // Spatial Contortion: CT53 a real +3/-3, any creature, announced
@@ -3191,6 +3193,8 @@
         if ((wm = line.match(/^(?:• )?exile all (artifacts|creatures|enchantments)\.?$/i))) { a.spellFx.push({ type: 'sweep', what: singular(wm[1]).toLowerCase(), how: 'exile', mode: !!(gid && modalSpell[gid]) }); rec.status = 'ok'; continue; }          // Farewell's modes (Descend upon the Sinful: always)
         if (/^(?:• )?exile all graveyards\.?$/i.test(line)) { a.spellFx.push({ type: 'exileYards', mode: !!(gid && modalSpell[gid]) }); MIRW(); continue; }          // Farewell
         if (/^each player sacrifices all permanents they control that are one or more colors\.?$/i.test(line)) { a.spellFx.push({ type: 'massSac', colored: true }); rec.status = 'ok'; continue; }          // All Is Dust
+        if (/^for each player, you choose from among the permanents that player controls an artifact, a creature, an enchantment, and a planeswalker\. then each player sacrifices all other nonland permanents they control\.?$/i.test(line)) { a.spellFx.push({ type: 'keepOneEach', who: 'all', chooser: 'caster', noLand: true }); rec.status = 'ok'; continue; }          // R9-03: Tragic Arrogance (YOU choose what every player keeps; lands stay)
+        if (/^search target opponent's library for a card and exile it face down\. then that player shuffles\. you may play that card for as long as it remains exiled\.?$/i.test(line)) { a.spellFx.push({ type: 'praetorGrasp' }); rec.status = 'ok'; continue; }          // R9-03: Praetor's Grasp
         if (/^each player chooses from among the permanents they control an artifact, a creature, an enchantment, and a land, then sacrifices the rest/i.test(line)) { a.spellFx.push({ type: 'keepOneEach', who: 'all' }); rec.status = 'ok'; continue; }          // Cataclysm
         if ((wm = line.match(/^−(\d+): each opponent chooses a permanent they control of each permanent type and sacrifices the rest/i))) { a.pwAbilities.push({ cost: -(+wm[1]), x: false, fx: [{ type: 'keepOneEach', who: 'opp' }], text: raw }); MIRW(); continue; }          // Liliana, Dreadhorde General
         if (/^exile all artifacts, creatures, and lands from the battlefield, all cards from all graveyards, and all cards from all hands/i.test(line)) { a.spellFx.push({ type: 'decree' }); rec.status = 'ok'; continue; }          // Decree of Annihilation
@@ -11590,6 +11594,14 @@
           let cols = COLORS.slice();
           if (!f.each) { const sc = ps && ps.inst ? colorsOf(ps.caster, ps.inst.card) : []; let col = sc[0] || (g.opp && bestOppCreature(g) ? colorsOf(g.opp, bestOppCreature(g).card)[0] : null) || 'B'; if (g.ask && !g.dry) col = decide(g, { kind: 'color', basic: true, options: COLORS, def: col, source }) || col; cols = [col]; }
           t.protColors = new Set([...(t.protColors || []), ...cols]); touch(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${t.card.name} gains protection from ${f.each ? 'each color' : cols[0]} until end of turn`, source }); break; }
+        case 'praetorGrasp': {          // R9-03 Praetor's Grasp: search target opponent's library (a Pod: a seated person picks the seat), exile a card face down, they shuffle; you may play it (paying its cost) for as long as it stays exiled
+          const os = oppTargets(g, source); if (g.dry || !os.length) break; const o = oppChoose(g, os, source, { what: 'searched' }); if (!o) break;
+          if (!o.library.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}their library is empty`, source }); break; }
+          const ctx = tutorContext(g), seen = new Set(), uniq = o.library.filter(i => !seen.has(i.card.name) && seen.add(i.card.name)), sc = i => tutorScore(g, i, ctx) + (i.card.a.mv || 0) * 5 + (i.card.a.isLand ? -150 : 0);
+          let c = uniq.slice().sort((x, y) => sc(y) - sc(x))[0];
+          if (g.ask && !g.dry) c = decide(g, { kind: 'search', options: uniq, def: c, f: { dest: 'exile' }, source }) || c;
+          if (!c) break; o.library.splice(o.library.indexOf(c), 1); shuffle(o.library, o.rnd || g.rnd); c.foreign = true; c.fOwner = o; grantPlay(g, c, { until: 'remains', from: 'exile', foreign: true });
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiles ${g.ask ? 'a card' : c.card.name} face down from ${o.name || 'their'} library; you may play it for as long as it remains exiled`, source }); break; }
         case 'gixExile': {          // Gix, Yawgmoth Praetor: discard X cards (a person chooses X and the cards), exile the top X of target opponent's library; you may play the lands and cast the spells among them without paying their mana costs (no time limit)
           if (g.dry || !g.opp) break; const o = g.opp; if (!o.library.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}their library is empty`, source }); break; }
           const rest = g.hand.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y)); let X = Math.min(3, rest.length, o.library.length); if (!rest.length) break;
@@ -12205,10 +12217,10 @@
           if (!t) { ev.push({ type: 'note', text: `${source.card.name} fights no creature`, source }); break; }
           against(g, t, () => { const d = g.opp; if (tgtGo(g, source, source, ev) || answered(g, t, 'damage', source, ev) || !g.battlefield.includes(source)) return; const pm = Math.max(0, powerOf(g, source)), pt = Math.max(0, powerOf(d, t)); ev.push({ type: 'note', text: `${source.card.name} fights ${t.card.name}`, source }); hurtCreature(d, t, pm, g, source, ev); hurtCreature(g, source, pt, d, t, ev); });
         } else if (!g.opp) { if (!lockRec) fightPumpOnly(g, f, source, ev); } else if (g.opp) {          // Decisive Denial, Inscription of Abundance: fight; Ram Through: one-way, trample over
-          const d = g.opp, L = lockRec ? null : tgtLock(g, f); let m, t;          // T-143: the fighter and the fought creature are chosen as the ability goes on the stack
-          if (L) { m = L.m; t = L.t; if (!(m && t && g.battlefield.includes(m) && d.battlefield.includes(t) && lockLegal(g, m, { what: 'creature' }) && lockLegal(g, t, { what: 'creature' }))) { ev.push({ type: 'note', text: `${t ? t.card.name : 'A target'} or ${m ? m.card.name : 'the other creature'} is no longer a legal target: the ability does nothing`, source }); break; } }          // CR 608.2b
-          else { const pr = fightPair(g, f), any = !pr && g.ask && !g.dry ? fightAny(g) : null; if (!pr && !any) { if (!lockRec) fightPumpOnly(g, f, source, ev); break; } m = pr ? pr.m : null; t = pr ? pr.t : any.t; }          // NL-OR: a person may choose a fight (Ram Through, a bite) even when the autopilot sees no kill; the default then is no fight (every default = the autopilot's game), and a picked fighter defaults to their biggest threat
-          if (g.ask && !g.dry && !L) { m = decide(g, { kind: 'target', what: f.bite ? 'biter' : 'fighter', options: g.battlefield.filter(isCreaturePerm), def: m, source }) || m; if (!m) break; t = decide(g, { kind: 'target', what: f.bite ? 'bitten' : 'fought', options: d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q)), def: t, source, fighter: m }) || t; }          // a person picks both creatures
+          let d = g.opp; const L = lockRec ? null : tgtLock(g, f); let m, t;          // T-143: the fighter and the fought creature are chosen as the ability goes on the stack
+          if (L) { m = L.m; t = L.t; d = t && holderOf(g, t) && holderOf(g, t) !== g ? holderOf(g, t) : d; if (!(m && t && g.battlefield.includes(m) && d.battlefield.includes(t) && lockLegal(g, m, { what: 'creature' }) && lockLegal(g, t, { what: 'creature' }))) { ev.push({ type: 'note', text: `${t ? t.card.name : 'A target'} or ${m ? m.card.name : 'the other creature'} is no longer a legal target: the ability does nothing`, source }); break; } }          // CR 608.2b
+          else { const pr = fightPair(g, f), any = !pr && g.ask && !g.dry ? fightAny(g) : null; if (!pr && !any) { if (!lockRec) fightPumpOnly(g, f, source, ev); break; } m = pr ? pr.m : null; t = pr ? pr.t : any.t; d = (pr ? pr.o : any.o) || d; }          // R9-03: the seat of the bitten creature (a Pod: any opponent's); NL-OR: a person may choose a fight (Ram Through, a bite) even when the autopilot sees no kill; the default then is no fight (every default = the autopilot's game), and a picked fighter defaults to their biggest threat
+          if (g.ask && !g.dry && !L) { m = decide(g, { kind: 'target', what: f.bite ? 'biter' : 'fighter', options: g.battlefield.filter(isCreaturePerm), def: m, source }) || m; if (!m) break; t = decide(g, { kind: 'target', what: f.bite ? 'bitten' : 'fought', options: [].concat(...fightSeats(g).map(o => o.battlefield.filter(q => isCreaturePerm(q) && targetable(o, q)))), def: t, source, fighter: m }) || t; if (t && holderOf(g, t) && holderOf(g, t) !== g) d = holderOf(g, t); }          // a person picks both creatures
           if (lockRec) { lockRec.map.set(f, { t, m }); lockRec.taken.add(t); lockRec.taken.add(m); break; }
           if (tgtGo(g, source, m, ev) || answered(g, t, 'damage', source, ev) || !g.battlefield.includes(m)) break;          // T-TGT: both creatures are targets
           if (f.counter && (!f.ifLegendary || /\bLegendary\b/.test(m.card.type_line || ''))) addCounters(g, m, '+1/+1', f.counter, ev, source); if (f.plusX) { const xx = Math.max(0, g.xValue || 0); m.eotP = (m.eotP || 0) + xx; m.eotT = (m.eotT || 0) + xx; } if (f.plusP) { m.eotP = (m.eotP || 0) + f.plusP; m.eotT = (m.eotT || 0) + f.plusT; }          // T-145: the counter / pump first, then the damage
@@ -13710,7 +13722,8 @@
           }
           const os = otherPlayers(g);
           if (!os.length) { if (g.dry) break; const k = Math.min(n, g.oppHand == null ? 7 : g.oppHand); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the opponent discards ${k} card${k === 1 ? '' : 's'}${f.random ? ' at random' : ''}`, source }); ghostDiscards(g, k, ev); break; }
-          for (const o of f.each ? os : [os.includes(g.opp) ? g.opp : os[0]].filter(x => !x.protAll && !hexOn(x) && !vosHexed(x, g, source))) { if (f.random) discardRandom(o, n, ev, source ? source.card.name : 'Discard'); else for (let i = 0; i < n && o.hand.length; i++) discardWorst(o, ev); }
+          for (const o of f.each ? os : [os.includes(g.opp) ? g.opp : os[0]].filter(x => !x.protAll && !hexOn(x) && !vosHexed(x, g, source))) { const before = f.loseNoNonland ? o.hand.slice() : null; if (f.random) discardRandom(o, n, ev, source ? source.card.name : 'Discard'); else for (let i = 0; i < n && o.hand.length; i++) discardWorst(o, ev);
+            if (before && !g.dry && !o.dead) { const gone = before.filter(c => !o.hand.includes(c)); if (!gone.some(c => !c.card.a.isLand)) { const o0 = g.opp; try { g.opp = o; damageOpp(g, f.loseNoNonland, ev, source, true, true); } finally { g.opp = o0; } } } }          // R9-03: Kroxa: "each opponent who didn't discard a nonland card this way loses 3 life" (no card, or a land)
           break;
         }
         case 'lookHand': {          // NL-UW: "Look at target player's hand" (Gitaxian Probe): you see the cards; the log of the player who looks names them, the other seats only see that the hand was looked at
@@ -13870,15 +13883,15 @@
         case 'keepOneEach': {          // Cataclysm, Liliana's -9: one artifact, creature, enchantment, land (and planeswalker) kept, the best of each. CT53: every player chooses first, then everyone sacrifices (simultaneous), a seated player chooses
           const plan = [];
           for (const x of (f.who === 'opp' ? [] : [g]).concat(otherPlayers(g))) {
-            const keep = keepOneSet(g, x, f);
-            if (x.ask && !x.dry) {
-              const tys = ['artifact', 'creature', 'enchantment', 'land'].concat(f.who === 'opp' ? ['planeswalker'] : []), is = (q, ty) => ty === 'creature' ? isCreaturePerm(q) : ty === 'land' ? q.asLand : ty === 'artifact' ? q.card.a.isArtifact : ty === 'enchantment' ? q.card.a.isEnchantment : q.card.a.isPlaneswalker;
-              const mine = new Set(); for (const ty of tys) { const opts = x.battlefield.filter(q => is(q, ty)); if (!opts.length) continue; const def = keep.by && keep.by[ty] || opts[0]; const pk = opts.length > 1 ? decide(x, { kind: 'target', what: 'keepOne', ty, options: opts, def, source: source && source.card ? source : null }) : def; mine.add(pk && opts.includes(pk) ? pk : def); }
+            const keep = keepOneSet(g, x, f), ak = f.chooser === 'caster' ? g : x;          // R9-03: Tragic Arrogance: the CASTER chooses for every player
+            if (ak.ask && !ak.dry) {
+              const tys = f.noLand ? ['artifact', 'creature', 'enchantment', 'planeswalker'] : ['artifact', 'creature', 'enchantment', 'land'].concat(f.who === 'opp' ? ['planeswalker'] : []), is = (q, ty) => ty === 'creature' ? isCreaturePerm(q) : ty === 'land' ? q.asLand : ty === 'artifact' ? q.card.a.isArtifact : ty === 'enchantment' ? q.card.a.isEnchantment : q.card.a.isPlaneswalker;
+              const mine = new Set(); for (const ty of tys) { const opts = x.battlefield.filter(q => is(q, ty) && !(f.noLand && q.asLand)); if (!opts.length) continue; const def = keep.by && keep.by[ty] || opts[0]; const pk = opts.length > 1 ? decide(ak, { kind: 'target', what: 'keepOne', ty, options: opts, def, source: source && source.card ? source : null, forPlayer: x }) : def; mine.add(pk && opts.includes(pk) ? pk : def); }
               keep.clear(); mine.forEach(q => keep.add(q));
             }
             plan.push({ x, keep });
           }
-          for (const { x, keep } of plan) { const ls = x.battlefield.filter(q => !keep.has(q)); ls.forEach(q => sacPerm(x, q, ev)); ev.push({ type: 'note', text: `${x === g ? 'You keep' : 'The other player keeps'} ${keep.size}, ${ls.length} sacrificed`, source }); }
+          for (const { x, keep } of plan) { const ls = x.battlefield.filter(q => !keep.has(q) && !(f.noLand && (q.asLand || q.card.a.isLand))); ls.forEach(q => sacPerm(x, q, ev)); ev.push({ type: 'note', text: `${x === g ? 'You keep' : 'The other player keeps'} ${keep.size}, ${ls.length} sacrificed`, source }); }
           for (const { x } of plan) flushLeaves(x, ev);
         } break;
         case 'decree': for (const x of [g].concat(otherPlayers(g))) {          // Decree of Annihilation: artifacts, creatures, lands, graveyards and hands, every player's
@@ -18906,6 +18919,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'tamiyoWatch') v += g.battlefield.some(q => isCreaturePerm(q) && canAttack(g, q)) ? 3 : 0;
       if (f.type === 'wandererExile') v += 3;
       if (f.type === 'willDisc') v += 2;
+      if (f.type === 'praetorGrasp') v += otherPlayers(g).some(o => o.library.length) ? 7 : -3;          // R9-03: a tutored card of theirs, playable by you
       if (f.type === 'poisonWin') v += Math.max(0, 9 - (g.poisonDealt || 0)) * poisonWorth(g) + 4;          // nine counters: the next proliferate or toxic hit wins
       if (f.type === 'poison') { const k = typeof n === 'number' ? n : 1; v += (g.poisonDealt || 0) + k >= 10 ? 1000 : k * poisonWorth(g); }
       if (f.type === 'ajaniEmblem') v += 6;
@@ -18938,7 +18952,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (f.type === 'stealOne') { const t = stealPick(g, g.opp, { what: f.what }, null); if (t) v += 1.5 * Math.max(1, threat(g.opp, g, t)); }
         if (f.type === 'drakeSwap') { const t = bestOppCreature(g, q => targetable(g.opp, q)); v += t ? creatureValue(g.opp, t) - 3 : -5; }
         if (f.type === 'okoSwap') { const t = bestOppCreature(g, q => targetable(g.opp, q) && powerOf(g.opp, q) <= f.maxP); if (t) v += creatureValue(g.opp, t) - 1; }
-        if (f.type === 'fight') { const pr = fightPair(g, f); if (pr) v += threat(g.opp, g, pr.t); }
+        if (f.type === 'fight') { const pr = fightPair(g, f); if (pr) v += threat(pr.o || g.opp, g, pr.t); }
         if (f.type === 'shrinkOne') { const t = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && toughnessOf(g.opp, q) - (q.dmg || 0) <= shrinkAmt(g, f)).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (t) v += threat(g.opp, g, t); }
         if (f.type === 'swine') v += swineTargets(g).slice(0, 3).reduce((t, q) => t + creatureValue(g.opp, q) - 2.5, 0);
         if (f.type === 'piles') { const [, small] = pilesOf(g, g.opp); v += small.reduce((t, q) => t + Math.max(0.5, threat(g.opp, g, q)), 0); }
@@ -24778,19 +24792,27 @@ g.actSeq = (g.actSeq || 0) + 1;
       }
     return best;
   }
-  function instantWindow(me, ev, step, active) {          // R8-02: active = whose turn it is (a Pod: the attacker, not the defender's faced seat me.opp)
+  // R9-03: a bystander seat of a Pod (neither the attacker nor the one attacked) may flash The Wandering Emperor in at somebody else's combat when a threatening creature is tapped: her -2 exiles it
+  function empBystanderPick(me) {
+    const units = manaUnits(me);
+    return me.hand.find(c => c.card.a && c.card.a.emperor && instantSpeedFor(me, c.card) && !castBlocked(me, c) && canPay(effectiveCost(me, c), units) && podAlive(me).some(o => o !== me && o.battlefield.some(q => q.tapped && isCreaturePerm(q) && targetable(o, q) && threat(o, me, q) > removalBar(me)))) || null;
+  }
+  function bystanderWindows(g, d, ev) { if (!isPod(g) || g.dry || matchOver(g)) return; for (const b of podAlive(g).slice()) if (b !== g && b !== d && !b.dead && b.hand.some(c => c.card.a && c.card.a.emperor)) instantWindow(b, ev, 'combat', g, 'emperor'); }
+  function instantWindow(me, ev, step, active, only) {          // R8-02: active = whose turn it is (a Pod: the attacker, not the defender's faced seat me.opp); R9-03: only = 'emperor' (a bystander seat: only her flash and her loyalty ability)
     if (!me || me.dry || me.dead || matchOver(me) || !me.opp) return 0;
+    const onlyEmp = only === 'emperor', act0 = onlyEmp && active ? active : me.opp;
     if (step === 'end') flashLandWindow(me, ev);
     if (pol(me, 'instantTiming') === 'off') return 0;
     let cast = 0;
     for (let k = 0; k < 4 && !matchOver(me); k++) {
       const units = manaUnits(me);
-      let best = instantPick(me, step);
-      if (me.ask && me.opts.priority && !wantsPriority(me, me.opp, step === 'combat' ? 'attackers' : step)) best = null;          // auto-pass: a seated person who is not asked here passes
+      let best = onlyEmp ? empBystanderPick(me) : instantPick(me, step);
+      if (me.ask && me.opts.priority && !wantsPriority(me, act0, step === 'combat' ? 'attackers' : step)) best = null;          // auto-pass: a seated person who is not asked here passes
       else if (me.ask) {                                                                                       // a person: any instant or flash card they can pay for, the autopilot's pick as the default, or not now
         const opts = peekCards(me.hand, () => me.hand.filter(c => c.card.a && !c.card.a.isLand && !c.card.a.counter && (instantSpeedFor(me, c.card) && canPay(effectiveCost(me, c), units) || (!instantSpeedFor(me, c.card) && c.card.a.advHalf && /\bInstant\b/.test(c.card.a.advHalf.type_line || '') && advWhy(me, c) == null)))).concat(flashAdventureOptions(me));          // R6-04: a card whose Adventure half is an instant (the creature itself is sorcery speed)
+        if (onlyEmp) { const oe = opts.filter(c => c.card && c.card.a.emperor); opts.length = 0; opts.push(...oe); }
         if (!opts.length) break;
-        best = decide(me, { kind: 'instant', options: opts, def: best, optional: true, step, caster: me.opp, active: me.opp });          // T-127: with opts.priority the person gets the priority question here (the autopilot's pick is still the default)
+        best = decide(me, { kind: 'instant', options: opts, def: best, optional: true, step, caster: act0, active: act0 });          // T-127: with opts.priority the person gets the priority question here (the autopilot's pick is still the default)
       }
       if (!best) break;
       if (!best.ability && best.card.a.cost.x && best.extraX == null) best.extraX = Math.max(0, Math.min(20, Math.floor((units.length - (best.card.a.cost.generic + best.card.a.cost.pips.length) + xDiscountNow(me)) / (best.card.a.cost.x || 1))));          // an X spell takes all the spare mana, as in the main phase (a person's starting X is the same)
@@ -25460,9 +25482,12 @@ g.actSeq = (g.actSeq || 0) + 1;
   // the legal targets of gain-control effects (stealOne): the same predicate picks the autopilot's target and fills a person's list (review 318: the person's list ignored the mana-value limit and the artifact-only restriction)
   const stealOk = (d, q, f, X) => targetable(d, q) && !q.card.commander && (f.what === 'creature' ? isCreaturePerm(q) : f.what === 'artifact' ? q.card.a.isArtifact && !q.asLand : true) && (!f.mvX || (q.card.a.mv || 0) === X) && (!f.mvMaxX || (q.card.a.mv || 0) <= X) && (!f.kickX || (q.card.a.mv || 0) <= X);
   // A fight or a bite: your creature that kills their best creature, and survives if it can
+  // R9-03: a fight / bite reaches the creature of ANY opponent in a Pod (the faced seat first; off under _podOne/_oppWas/_eachOpp like removalTargetsAll)
+  function fightSeats(g) { return isPod(g) && !g.dry && !g._podOne && !g._oppWas && !g._eachOpp ? podAlive(g).filter(o => o !== g && !o.dead) : g.opp ? [g.opp] : []; }
   function fightAny(g) {          // NL-OR: a pair for a seated person's fight when no pair kills: the strongest creature of mine, their most dangerous targetable creature
-    const d = g.opp; if (!d) return null; const ms = g.battlefield.filter(q => isCreaturePerm(q)).sort((x, y) => powerOf(g, y) - powerOf(g, x)), ts = d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q)).sort((x, y) => threat(d, g, y) - threat(d, g, x));
-    return ms.length && ts.length ? { m: ms[0], t: ts[0] } : null;
+    const ms = g.battlefield.filter(q => isCreaturePerm(q)).sort((x, y) => powerOf(g, y) - powerOf(g, x)); let best = null, bs = -Infinity;
+    for (const d of fightSeats(g)) for (const t of d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q))) { const sc = threat(d, g, t); if (sc > bs) { bs = sc; best = { t, o: d }; } }
+    return ms.length && best ? { m: ms[0], t: best.t, o: best.o } : null;
   }
   // review 325 (Primal Might): the fight is 'up to one target', so with no fight the +X/+X (or +N/+N) still goes on your creature; the autopilot picks the strongest, a person chooses
   function fightPumpOnly(g, f, source, ev) {
@@ -25473,12 +25498,12 @@ g.actSeq = (g.actSeq || 0) + 1;
     ev.push({ type: 'note', text: `${m.card.name} gets +${p}/+${t} until end of turn (no creature to fight)`, source });
   }
   function fightPair(g, f) {
-    const d = g.opp; if (!d) return null; let best = null, bs = removalBar(g);
+    if (!g.opp) return null; let best = null, bs = removalBar(g);
     const xx = f.plusX ? Math.max(0, g.xValue || 0) : 0, bp = (f.counter || 0) + (f.plusP || 0) + xx, bt = (f.counter || 0) + (f.plusT || 0) + xx;          // WK-OS: the pump / counter comes first, so the fighter is judged with it (Primal Might)
-    for (const m of g.battlefield.filter(q => isCreaturePerm(q) && powerOf(g, q) + bp > 0)) for (const t of d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q))) {
+    for (const d of fightSeats(g)) for (const m of g.battlefield.filter(q => isCreaturePerm(q) && powerOf(g, q) + bp > 0)) for (const t of d.battlefield.filter(q => isCreaturePerm(q) && targetable(d, q))) {
       const kills = hasKw(g, m, 'deathtouch') || powerOf(g, m) + bp >= toughnessOf(d, t) - (t.dmg || 0); if (!kills || indestructible(d, t) || (t.card.a.polukranos && (t.counters || 0) > 0)) continue;
       const dies = !f.bite && !indestructible(g, m) && (hasKw(d, t, 'deathtouch') || powerOf(d, t) >= toughnessOf(g, m) + bt - (m.dmg || 0)) && !(m.card.a.polukranos && (m.counters || 0) > 0);
-      const sc = threat(d, g, t) - (dies ? creatureValue(g, m) * 0.6 : 0); if (sc > bs) { bs = sc; best = { m, t }; }
+      const sc = threat(d, g, t) - (dies ? creatureValue(g, m) * 0.6 : 0); if (sc > bs) { bs = sc; best = { m, t, o: d }; }
     }
     return best;
   }
@@ -25585,10 +25610,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   function wrathHit(gg, q, f) { return isCreaturePerm(q) && !(f.keepMarked && q.marked) && powerOf(gg, q) >= (f.minPower || 0) && !(f.nontoken && q.token) && !(f.notType && matchesFilter(q.card, f.notType)) && !(f.onlyType && !matchesFilter(q.card, f.onlyType)) && !(f.tapState != null && !!q.tapped !== (f.tapState === 'tapped')) && !(f.kw && !hasKw(gg, q, f.kw)) && !(f.notEnchanted && [gg].concat(otherPlayers(gg)).some(x => x.battlefield.some(au => au.attachedTo === q.iid && au.card.a.isEnchantment))) && !(f.enteredThisTurn && !enteredThisTableTurn(gg, q)); }          // FAM-1: Winds of Rath (aren't enchanted), Force of Despair (entered this turn)
   // Cataclysm keeps an artifact, a creature, an enchantment and a land; Liliana, Dreadhorde General's -9 one permanent of each type (a planeswalker too): the best of each
   function keepOneSet(g, x, f) {
-    const keep = new Set(), tys = ['artifact', 'creature', 'enchantment', 'land'].concat(f.who === 'opp' ? ['planeswalker'] : []);
+    const keep = new Set(), tys = f.noLand ? ['artifact', 'creature', 'enchantment', 'planeswalker'] : ['artifact', 'creature', 'enchantment', 'land'].concat(f.who === 'opp' ? ['planeswalker'] : []);
+    const caster = f.chooser === 'caster' && x !== g;          // R9-03: Tragic Arrogance: the caster leaves every OTHER player the WORST of each type
     const is = (q, ty) => ty === 'creature' ? isCreaturePerm(q) : ty === 'land' ? q.asLand : ty === 'artifact' ? q.card.a.isArtifact : ty === 'enchantment' ? q.card.a.isEnchantment : q.card.a.isPlaneswalker;
     const wv = q => threat(x, g, q) + (q.asLand ? landWorth(x, q) : 0);
-    keep.by = {}; for (const ty of tys) { const k = x.battlefield.filter(q => !keep.has(q) && is(q, ty)).sort((p1, p2) => wv(p2) - wv(p1))[0]; if (k) { keep.add(k); keep.by[ty] = k; } }
+    keep.by = {}; for (const ty of tys) { const k = x.battlefield.filter(q => (caster || !keep.has(q)) && is(q, ty) && !(f.noLand && q.asLand)).sort((p1, p2) => caster ? wv(p1) - wv(p2) : wv(p2) - wv(p1))[0]; if (k) { keep.add(k); keep.by[ty] = k; } }
     return keep;
   }
   function massValue(g, f) {
@@ -25597,7 +25623,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const hits = { massSac: (x, q) => colorsOf(x, q.card).length > 0, decree: (x, q) => q.asLand || isCreaturePerm(q) || q.card.a.isArtifact, massDestroy: (x, q) => massHit(q, f.types) && !indestructible(x, q),
       sweep: (x, q) => f.what === 'creature' ? isCreaturePerm(q) : f.what === 'nonland' ? !q.asLand && !q.card.a.isLand && !(f.notLegendary && /\bLegendary\b/.test(q.card.type_line || '')) : f.what === 'artifact' ? q.card.a.isArtifact && !q.asLand : q.card.a.isEnchantment && !q.asLand };
     if (f.type === 'selective') { const loss = x => { const c = selectiveColor(g, x); return x.battlefield.filter(q => selectiveHit(x, q, c)).reduce((t, q) => t + w(x, q), 0); }; return otherPlayers(g).reduce((t, o) => t + loss(o), 0) - loss(g); }
-    if (f.type === 'keepOneEach') { const loss = x => { const k = keepOneSet(g, x, f); return x.battlefield.filter(q => !k.has(q)).reduce((t, q) => t + w(x, q), 0); }; return otherPlayers(g).reduce((t, o) => t + loss(o), 0) - (f.who === 'opp' ? 0 : loss(g)); }
+    if (f.type === 'keepOneEach') { const loss = x => { const k = keepOneSet(g, x, f); return x.battlefield.filter(q => !k.has(q) && !(f.noLand && (q.asLand || q.card.a.isLand))).reduce((t, q) => t + w(x, q), 0); }; return otherPlayers(g).reduce((t, o) => t + loss(o), 0) - (f.who === 'opp' ? 0 : loss(g)); }
     if (f.type === 'uginWipe') { const ug = g.battlefield.find(q => (q.card.a.pwAbilities || []).some(ab => ab.fx.some(x => x.type === 'uginWipe'))); const L = ug ? Math.max(0, (ug.loyalty || 0) - 1) : 0, lose = (x, X) => x.battlefield.filter(q => !q.asLand && colorsOf(x, q.card).length && (q.card.a.mv || 0) <= X).reduce((t, q) => t + Math.max(1, threat(x, g, q)), 0); let bv = 0; for (let X = 1; X <= L; X++) bv = Math.max(bv, otherPlayers(g).reduce((t, o) => t + lose(o, X), 0) - lose(g, X)); return bv; }
     const h = hits[f.type]; if (!h) return 0;
     return otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(q => h(o, q)).reduce((u, q) => u + w(o, q), 0), 0) - (f.who === 'opp' ? 0 : g.battlefield.filter(q => h(g, q)).reduce((u, q) => u + w(g, q), 0));
@@ -26151,7 +26177,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // then its instant-speed plays at the attackers window (instantWindow). A pure move: the order is the one the attack code used.
   function autoRespondAttack(g, d, attackers, ev) {
     attackers = answerAttack(g, d, attackers, ev); if (!attackers.length) return attackers;
-    protectLethal(g, d, attackers, ev); instantWindow(d, ev, 'combat', g);
+    protectLethal(g, d, attackers, ev); instantWindow(d, ev, 'combat', g); bystanderWindows(g, d, ev);          // R9-03: a bystander seat's Emperor
     return attackers.filter(p => g.battlefield.includes(p));
   }
   // ...and its answer to a targeted effect (regenerate, protect, sacrifice-to-save: protectOne), called from `answered`

@@ -54,7 +54,7 @@ T('The Wandering Emperor Pod: flashed in when her owner (any seat) is attacked, 
     check('Emperor Pod: attacked seat ' + def + ' (its own faced seat is ' + gs.indexOf(gs[def].opp) + ') flashes her in and exiles the attacker', on(gs[def], EMP) && gs[0].exile.some(i => i.card.name === 'Wurmcoil Engine'), gs.map(X.names).join(' // ')); }
   { const gs = pod(); lands(gs[1], 4, 'Plains'); gs[1].hand.push(inst(gs[1], EMP)); gs[1].opp = gs[2]; const w = putOn(gs[0], 'Wurmcoil Engine'); const far = putOn(gs[3], 'Serra Angel', true); podAttack(gs, 1);
     check('Emperor Pod: her -2 takes the best tapped creature of ANY opponent (the attacking Wurmcoil)', gs[0].exile.some(i => i.card.name === 'Wurmcoil Engine') && gs[3].battlefield.includes(far), gs.map(X.names).join(' // ')); }
-  { const gs = pod(); lands(gs[2], 4, 'Plains'); gs[2].hand.push(inst(gs[2], EMP)); putOn(gs[0], 'Wurmcoil Engine'); podAttack(gs, 1); check('Emperor Pod: a bystander seat (not attacked) keeps her in hand', !on(gs[2], EMP) && gs[2].hand.some(i => i.card.name === EMP)); }
+  { const gs = pod(); lands(gs[2], 4, 'Plains'); gs[2].hand.push(inst(gs[2], EMP)); putOn(gs[0], 'Wurmcoil Engine'); podAttack(gs, 1); check('Emperor Pod: a bystander seat (not attacked) now flashes her in at somebody else\'s combat (R9-03; its own tests are in r9-03)', on(gs[2], EMP) && gs[0].exile.some(i => i.card.name === 'Wurmcoil Engine')); }
 });
 T('The Wandering Emperor Pod seated: the owner at a far seat gets the instant-speed sheets; defaults = the autopilot; Cancel keeps her', () => {
   const mk = () => { const gs = pod(); lands(gs[3], 4, 'Plains'); gs[3].hand.push(inst(gs[3], EMP)); putOn(gs[0], 'Wurmcoil Engine'); return gs; };
