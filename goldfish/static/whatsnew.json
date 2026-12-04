@@ -1,6 +1,7 @@
 {
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
+    {"v":361,"lines":["Eight X-cost cards now work: Glava, Five-Advents Mage (X can become 5), Domesticated Hydra, Citanul Flute, Chimeric Staff, Waker of the Wilds, Silklash Spider, Snake Basket and Mask of the Jadecrafter.","Cancelling the X choice for an ability now cancels the ability instead of using it for X = 0."]},
     {"v":360,"lines":["The speed slider now paces every card: in Duel, Pod and Practice each spell or land the computer plays waits the slider's seconds, one card at a time."]},
     {"v":359,"lines":["The card viewer's buy buttons are now Mana Pool first and Star City Games second (TCGplayer's price still shows)."]},
     {"v":358,"lines":["Fixed: choosing Default art or Reset art on a built-in deck no longer freezes the table. The art goes back in place and your game carries on."]},
