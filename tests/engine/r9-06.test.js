@@ -126,6 +126,8 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   const spellN = n => ({ iid: -1, card: by(n || 'Lightning Bolt') });
   const atkP = (g, f, atker, blocker) => { atker.attacking = true; g.opp = f; f.opp = g; if (blocker) f.forcedBlocks = { [atker.iid]: [blocker.iid] }; return G.resolveCombatVs(g, [atker], []); };
   const fAtk = (t, f, atker, blocker) => { atker.attacking = true; f.opp = t.a; t.a.opp = f; if (blocker) t.a.forcedBlocks = { [atker.iid]: [blocker.iid] }; return G.resolveCombatVs(f, [atker], []); };
+  const remChk = async (label, cfg, re) => { const R = await remote(() => { const t = mkT(cfg, 1); return { gs: t.p.games, t }; }, (gs, d) => cfg.steps(gs[0], d.t, gs), q => (q.kind === 'resolve' || q.kind === 'counter') ? 'none' : 'auto', [0, 1]);
+    check(label + ': Remote (two devices): ' + (re ? 'the question reaches seat 0 and ' : '') + 'both devices end in the same state, no desync, no hang', R.same && !R.desync && !R.hang && (!re || R.log.some(l => re.test(l))), (R.desync || (R.hang ? 'hang' : '')) + ' ' + R.log.join(',')); };
   const redIn = g => g.floating.filter(u => u.colors.size === 1 && u.colors.has('R')).length;
   const yardFill = (g, k) => { for (let i = 0; i < k; i++) g.graveyard.push({ iid: g.nextIid++, card: by('Mountain') }); };
 
@@ -190,8 +192,7 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   // =========================================== The Last Agni Kai ===========================================
   await mx('The Last Agni Kai', { what: 'my 10/10 fights a 2/2: it dies, 8 excess damage is 8 red mana, and unspent red mana is kept as steps end', hand: ['The Last Agni Kai'], mine: ['Gigantosaurus'], theirs: ['Reckless Barbarian'], casts: ['The Last Agni Kai'],
     steps: (g, t0, gs) => { const t = V(gs); castI(g, t, 'The Last Agni Kai'); t.rLeft = redIn(t.a); },
-    ok: t => foeHas(t, 'Reckless Barbarian') === t.foes.length - 1 && redIn(t.a) >= 8 && t.a.r906Red === G.turnSeq(t.a) && dmgOf(mineBody(t, 'Gigantosaurus')) === 2, info: t => 'red ' + redIn(t.a) + ' dmg ' + dmgOf(mineBody(t, 'Gigantosaurus')),
-    remote: false, remoteWhy: 'fight pairing is the existing fight sheet (proven in earlier rounds); this card adds no new question' });
+    ok: t => foeHas(t, 'Reckless Barbarian') === t.foes.length - 1 && redIn(t.a) >= 8 && t.a.r906Red === G.turnSeq(t.a) && dmgOf(mineBody(t, 'Gigantosaurus')) === 2, info: t => 'red ' + redIn(t.a) + ' dmg ' + dmgOf(mineBody(t, 'Gigantosaurus')) });
   { const cfg = { what: '', hand: ['The Last Agni Kai'], mine: ['Gigantosaurus'], theirs: ['Reckless Barbarian'], casts: ['The Last Agni Kai'], steps: (g, t0, gs) => { const t = V(gs); castI(g, t, 'The Last Agni Kai'); } }, t = mkT(cfg, 1); go(t, cfg, false); const r0 = redIn(t.a); G.emptyPool(t.a, false);
     check('The Last Agni Kai: the red mana survives a step change (emptyPool without end of turn)', redIn(t.a) === r0 && r0 >= 8, r0 + ' -> ' + redIn(t.a)); G.emptyPool(t.a, true); check('The Last Agni Kai: it is lost at the end of the turn', redIn(t.a) === 0, redIn(t.a)); }
   { const cfg = { what: '', hand: ['The Last Agni Kai'], mine: ['Gigantosaurus'], theirs: ['Gigantosaurus'], casts: ['The Last Agni Kai'], steps: (g, t0, gs) => { const t = V(gs); t.a.floating = []; castI(g, t, 'The Last Agni Kai'); } }, t = mkT(cfg, 1); go(t, cfg, false);
@@ -201,21 +202,21 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
 
   // =========================================== Monstrous Onslaught ===========================================
   await mx('Monstrous Onslaught', { what: 'X = my greatest power (10), divided among their creatures: both die', hand: ['Monstrous Onslaught'], mine: ['Gigantosaurus'], theirs: ['Llanowar Elves', 'Reckless Barbarian'], casts: ['Monstrous Onslaught'],
-    steps: (g, t0, gs) => { const t = V(gs); castI(g, t, 'Monstrous Onslaught'); }, ok: t => foeHas(t, 'Llanowar Elves') === 0 && foeHas(t, 'Reckless Barbarian') === 0, info: t => t.foes[0].battlefield.map(q => q.card.name).join(), remote: false, remoteWhy: 'the division sheet is proven by earlier rounds (distribute); no new question here' });
+    steps: (g, t0, gs) => { const t = V(gs); castI(g, t, 'Monstrous Onslaught'); }, ok: t => foeHas(t, 'Llanowar Elves') === 0 && foeHas(t, 'Reckless Barbarian') === 0, info: t => t.foes[0].battlefield.map(q => q.card.name).join() });
   { const g = bare(); lands(g, 6, 'Mountain'); putOn(g, 'Gigantosaurus'); const i = hand(g, 'Monstrous Onslaught'); G.castCard(g, i); const cast0 = !g.hand.includes(i); check('Monstrous Onslaught: Practice (no opponent): no creature of theirs to target, so the autopilot holds it (not cast), nothing throws', !cast0 && true, ''); }
+  // REMOTE_HERE
   goldfish('Monstrous Onslaught', ['Monstrous Onslaught', 'Gigantosaurus']);
 
   // =========================================== Heart-Piercer Manticore ===========================================
   await mx('Heart-Piercer Manticore', { what: 'it sacrifices my token 10/10 (a token is the autopilot\'s cheap fodder) and deals 10 damage to a creature or the player', hand: ['Heart-Piercer Manticore'], mine: ['Gigantosaurus'], theirs: ['Reckless Barbarian'], casts: ['Heart-Piercer Manticore'],
     pre: t => { const q = t.a.battlefield.find(x => x.card.name === 'Gigantosaurus'); q.token = true; },
-    steps: (g, t0, gs) => { const t = V(gs); castI(g, t, 'Heart-Piercer Manticore'); }, ok: t => !mineBody(t, 'Gigantosaurus') && (foeHas(t, 'Reckless Barbarian') < t.foes.length || t.foes.some(f => f.life <= LIFE - 10)), info: t => 'foe life ' + LIVE_(t) + ' ' + foeHas(t, 'Reckless Barbarian'),
-    remote: false, remoteWhy: 'the sacrifice sheet is the existing sacDo sheet (proven round 5); no new question' });
+    steps: (g, t0, gs) => { const t = V(gs); castI(g, t, 'Heart-Piercer Manticore'); }, ok: t => !mineBody(t, 'Gigantosaurus') && (foeHas(t, 'Reckless Barbarian') < t.foes.length || t.foes.some(f => f.life <= LIFE - 10)), info: t => 'foe life ' + LIVE_(t) + ' ' + foeHas(t, 'Reckless Barbarian') });
   { const g = bare(); lands(g, 6, 'Mountain'); const i = hand(g, 'Heart-Piercer Manticore'); G.castCard(g, i); const cast0 = !g.hand.includes(i); check('Heart-Piercer Manticore: Practice (no other creature): enters, nothing throws', cast0 && !!g.battlefield.find(q => q.card.name === 'Heart-Piercer Manticore'), ''); }
   goldfish('Heart-Piercer Manticore', ['Heart-Piercer Manticore', 'Gigantosaurus']);
 
   // =========================================== Profane Command: fear mode ===========================================
   { const cfg = { what: '', hand: [], mine: ['Gigantosaurus', 'Llanowar Elves'], theirs: ['Serra Angel'], casts: [], steps: (g, t0, gs) => { const t = V(gs); t.a.xValue = 1; G.applyEffects(t.a, [{ type: 'r906Fear' }], null, []); t.a.xValue = null; } };
-    await mx('Profane Command: fear mode (up to X = 1)', Object.assign({ what: 'the strongest attacker gains fear; the white Angel can no longer block it, the other creature can still be blocked', ok: t => { const gg = mineBody(t, 'Gigantosaurus'), bb = mineBody(t, 'Llanowar Elves'), an = foeBody(t, 'Serra Angel'); return G.hasKw(t.a, gg, 'fear') && !G.hasKw(t.a, bb, 'fear') && !G.canBlock(t.a, gg, t.foes[0], an) && G.canBlock(t.a, bb, t.foes[0], an); }, remote: false, remoteWhy: 'the creature picks are the existing target sheet; Pod/Duel seated cells prove the defaults' }, cfg)); }
+    await mx('Profane Command: fear mode (up to X = 1)', Object.assign({ what: 'the strongest attacker gains fear; the white Angel can no longer block it, the other creature can still be blocked', ok: t => { const gg = mineBody(t, 'Gigantosaurus'), bb = mineBody(t, 'Llanowar Elves'), an = foeBody(t, 'Serra Angel'); return G.hasKw(t.a, gg, 'fear') && !G.hasKw(t.a, bb, 'fear') && !G.canBlock(t.a, gg, t.foes[0], an) && G.canBlock(t.a, bb, t.foes[0], an); } }, cfg)); }
   { const cfg = { what: '', hand: [], mine: ['Gigantosaurus', 'Llanowar Elves'], theirs: ['Serra Angel'], casts: [], answer: q => (q.kind === 'target' ? nonDef(q) : 'auto'), steps: (g, t0, gs) => { const t = V(gs); t.a.xValue = 1; G.applyEffects(t.a, [{ type: 'r906Fear' }], null, []); t.a.xValue = null; } }, S = mkT(cfg, 1), qs = go(S, cfg, true);
     check('Profane Command: a seated person is asked which creature gains fear (the default is the strongest attacker) and can pick another', qs.some(q => q.kind === 'target') && G.hasKw(S.a, mineBody(S, 'Llanowar Elves'), 'fear'), qk(qs)); }
   { const cfg = { what: '', hand: ['Profane Command'], mine: ['Gigantosaurus'], theirs: ['Serra Angel'], casts: ['Profane Command'], x: { 'Profane Command': 2 }, steps: (g, t0, gs) => { const t = V(gs); castI(g, t, 'Profane Command'); } }, t = mkT(cfg, 1);
@@ -241,6 +242,15 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   { const g = bare(); g.hand = []; lands(g, 6, 'Swamp'); const i = hand(g, 'Wretched Confluence'); G.castCard(g, i); const cast0 = !g.hand.includes(i); check('Wretched Confluence: Practice (no opponent): three draws on me, no question, no crash', cast0 && g.hand.length === 3 && g.life === O_LIFE(g) - 3, g.hand.length + ' ' + g.life); }
   goldfish('Wretched Confluence', ['Wretched Confluence', 'Swamp']);
 
+  // =========================================== Remote cells (a person IS asked: each card its own two-device check) ===========================================
+  { const base = (hand, mine, theirs) => ({ hand: [hand], mine, theirs, casts: [hand], steps: (g, t0, gs) => { const t = V(gs); castI(g, t, hand); } });
+    await remChk('Courageous Resolve', Object.assign(base('Courageous Resolve', ['Gigantosaurus', 'Llanowar Elves'], ['Reckless Barbarian']), { pre: t => { t.a.life = 5; } }), null);          // no question reaches a seat for this card (the autopilot picks the protected creature): own two-device check proves identical state
+    await remChk('The Last Agni Kai', base('The Last Agni Kai', ['Gigantosaurus', 'Llanowar Elves'], ['Reckless Barbarian', 'Serra Angel']), /target/);
+    await remChk('Monstrous Onslaught', base('Monstrous Onslaught', ['Gigantosaurus'], ['Llanowar Elves', 'Reckless Barbarian']), /./);
+    await remChk('Heart-Piercer Manticore', Object.assign(base('Heart-Piercer Manticore', ['Gigantosaurus'], ['Reckless Barbarian']), { pre: t => { t.a.battlefield.find(x => x.card.name === 'Gigantosaurus').token = true; } }), /sacrifice|target/);
+    await remChk('Profane Command fear mode', { hand: [], mine: ['Gigantosaurus', 'Llanowar Elves'], theirs: ['Serra Angel'], casts: [], steps: (g, t0, gs) => { const t = V(gs); t.a.xValue = 1; G.applyEffects(t.a, [{ type: 'r906Fear' }], null, []); t.a.xValue = null; } }, /target/); }
+  { const cfg = fogCfg('Blessed Respite', '', { pre: t => yardFill(t.a, 3) }); const g = bare(); yardFill(g, 3); lands(g, 4, 'Forest'); const a = putOn(g, 'Gigantosaurus'); const i = hand(g, 'Blessed Respite'); const l0 = g.library.length; G.castCard(g, i);
+    check('Blessed Respite: Practice (no opponent): cast, the 3 graveyard cards are shuffled into the library, the fog is set, no crash', !g.hand.includes(i) && g.library.length === l0 + 3 && g.r906Fog === G.turnSeq(g) && !!a, g.library.length - l0 + ' ' + g.r906Fog); }
   // coverage: every line of the cards reads ok or neutral
   for (const n of ["Jaheira's Respite", 'Blessed Respite', 'Surge of Salvation', 'Courageous Resolve', 'Volcanic Torrent', 'Voracious Hydra', 'The Last Agni Kai', 'Monstrous Onslaught', 'Heart-Piercer Manticore', 'Wretched Confluence']) check(n + ': coverage: every line reads ok (or neutral: Courageous Resolve\'s protection line was already read)', cov(n, ['ok', 'neutral']), (by(n).a.coverage || []).map(x => x.status + ':' + x.text.slice(0, 28)).join(' | '));
 //BODY
