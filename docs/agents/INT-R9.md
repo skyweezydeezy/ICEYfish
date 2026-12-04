@@ -1,0 +1,33 @@
+# INT-R9: round-9 integration (compile and test)
+
+Role: TASK session, integration for round 9 (INT-R9). Reports to MAIN 8 (session_01K5kL4WGf8d8A1DrwairbeA).
+Session model: Opus medium. Branch: `claude/merge-r9`, from the live branch `claude/visual-goldfish-calculator-1ztks5` @ c18f8819 (Version 336).
+Plan: docs/agents/INT-R8.md "Recommendations for round 9" (areas 1-6, lean six-session plan, process changes a-h).
+Owner: "Go now on round 9". Weekly usage limit near: lean round, no part 2s, no new scope; leftovers go to round 10.
+
+## Job
+Merge the round-9 branches (`claude/r9-NN-<area>`, from v336; tests `tests/engine/r9-NN.test.js`; notes `docs/agents/r9-NN.md`) at their REPORTED commits
+in dependency order (R9-01 before R9-03: both near tryCounter/instantWindow). Per batch: each merged branch's test file + neighbours;
+`node tests/run.js fastest-duel`; `node tools/every-default-sweep.js` (bad 0); `node tools/autopilot-fingerprint.js /home/user/iceyfish <out> --olog`
+diffed per line vs the union of reported lines; GitHub "engine" on the pushed head (no push while a run for the branch is still running).
+Every ok matrix cell names its test; gaps go back (test-only). Reds go back to their owner. INT-R9 writes the tests/README.md rows.
+Merge live in whenever a new Version goes live. A work session is archived only after the combined run on its branch is green.
+At the end: `node tools/engine/probe-slices.js` on the final branch for round 10's briefs. One branch to MAIN; no PR, no merge into the default branch.
+
+## Roster
+All six started by MAIN 8 from v336. No wave B.
+| Id | Session | Branch | Area | Status |
+|---|---|---|---|---|
+| R9-02 | | claude/r9-02-probe | probe part 4 (tool only, Sonnet low) | started |
+| R9-01 | | claude/r9-01-stack6 | stack part 6 (+ responseCards possible regression); merge before R9-03 | started |
+| R9-03 | | claude/r9-03-podreach3 | Pod reach part 3 | started |
+| R9-04 | | claude/r9-04-permits5 | permissions part 5 + g._casting failed-cast bug | started |
+| R9-05 | | claude/r9-05-counters3 | counters part 3 (_paDiedT divergence first) | started |
+| R9-06 | | claude/r9-06-damage4 | damage part 4 (prevention) | started |
+
+## Merged
+| Branch | Commit | Own tests | Notes |
+|---|---|---|---|
+
+## Test status
+Log:
