@@ -34,7 +34,7 @@ for (const n of NAMES.filter(n => n !== 'Mindless Automaton')) check(`${n}: no r
   check('Eldrazi Linebreaker is parsed as a combat-start boost', by('Eldrazi Linebreaker').a.triggers.some(t => t.kinds.includes('combat') && t.fx.some(f => f.type === 'hasteBoost'))); }
 // Silas Renn
 { const g = bare(); g.graveyard = [inst(g, 'Armillary Sphere')]; G.applyEffects(g, by('Silas Renn, Seeker Adept').a.triggers.find(t => t.kinds.includes('combatDamage')).fx, null, [], null);
-  check('Silas Renn marks the artifact in the graveyard as castable this turn', g.graveyard[0].yardCastTurn === g.turn); lands(g, 4); G.castOne(g);
+  check('Silas Renn marks the artifact in the graveyard as castable this turn', !!G.permitMatch(g, g.graveyard[0], 'spell')); lands(g, 4); G.castOne(g);
   check('...and it is cast from the graveyard', g.battlefield.some(p => p.card.name === 'Armillary Sphere') && !g.graveyard.some(i => i.card.name === 'Armillary Sphere')); }
 // Meren and experience
 { const g = bare(); putOn(g, 'Meren of Clan Nel Toth'); const v = putOn(g, 'Mindless Automaton'); G.leavePerm(g, v, []);

@@ -166,7 +166,7 @@ T('Grim Monolith: {4}: untap it', () => {
 });
 T('Emry, Lurker of the Loch: {T}: an artifact card in my graveyard may be cast this turn', () => {
   const s = mine(); const e = putOn(s.a, 'Emry, Lurker of the Loch'); s.a.graveyard.push(inst(s.a, 'Sol Ring')); const ev = abil(s.a, e, /artifact card in your graveyard/);
-  const sr = s.a.graveyard.find(i => i.card.name === 'Sol Ring'); check('Sol Ring is castable from the graveyard this turn', e.tapped && sr && sr.yardCastTurn === s.a.turn || (!inGy(s.a, 'Sol Ring') && s.a.battlefield.some(q => q.card.name === 'Sol Ring')), JSON.stringify(sr && { y: sr.yardCastTurn, t: s.a.turn }) + ' ' + txt(ev).slice(0, 100));
+  const sr = s.a.graveyard.find(i => i.card.name === 'Sol Ring'); check('Sol Ring is castable from the graveyard this turn', e.tapped && sr && G.permitMatch(s.a, sr, 'spell', 'graveyard') || (!inGy(s.a, 'Sol Ring') && s.a.battlefield.some(q => q.card.name === 'Sol Ring')), JSON.stringify(sr && { y: sr.yardCastTurn, t: s.a.turn }) + ' ' + txt(ev).slice(0, 100));
 });
 T('Etali, Primal Conqueror: {9}{G/P}: transform (sorcery speed)', () => {
   const s = mine(); lands(s.a, 2, 'Forest'); const e = putOn(s.a, 'Etali, Primal Conqueror // Etali, Primal Sickness'); const ev = abil(s.a, e, /Transform/);

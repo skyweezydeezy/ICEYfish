@@ -174,8 +174,8 @@ function sceneRun(card, scene) {
     const ms = deck.unique.find(x => x.name === 'Mind Stone'); if (ms) G.enterWithTriggers(b, { iid: b.nextIid++, card: ms }, {}, []);
     b.battlefield.forEach(q => { q.sick = false; q.enteredTurn = 1; q.tapped = false; });
     for (const bn of ['Island', 'Plains', 'Swamp', 'Forest']) { const lc = deck.unique.find(x => x.name === bn); if (lc) for (let k = 0; k < 2; k++) G.enterWithTriggers(g, { iid: g.nextIid++, card: lc }, {}, []); }          // the red-only board cannot pay UU for a counterspell
-    refresh(); g.hand.push(inst);
-    for (const n of ['Serra Angel', 'Shock']) { const sh = deck.unique.find(x => x.name === n); if (sh) { const i2 = { iid: b.nextIid++, card: sh }; b.hand.push(i2); ev.push(...arr(safe(() => G.castCard(b, i2, true)))); } }          // a big creature spell and a burn spell: the autopilot answers what is worth answering
+    refresh();          // r9-02: inst is already in g.hand (pushed above); a second push left a duplicate that the response could never consume
+    for (const n of ['Serra Angel', 'Shock', 'Shock-big']) { let sh = deck.unique.find(x => x.name === n.replace('-big', '')); if (sh && n === 'Shock-big') sh = Object.assign({}, sh, { a: Object.assign({}, sh.a, { comboRole: true }) }); if (sh) { const i2 = { iid: b.nextIid++, card: sh }; b.hand.push(i2); ev.push(...arr(safe(() => G.castCard(b, i2, true)))); } }          // r9-02: Shock-big = a burn spell the autopilot counts as worth answering (mana value 1, for Spellstutter Sprite); a big creature spell and a burn spell: the autopilot answers what is worth answering
     const stone = b.battlefield.find(q => q.card.name === 'Mind Stone');
     if (stone) for (let i = 0; i < 3; i++) { b.battlefield.forEach(q => { q.tapped = false; q.sick = false; }); const mm = safe(() => G.abilityMenu(b, stone)); if (mm && mm[i] && mm[i].ok && !/add/i.test(mm[i].label || '')) ev.push(...arr(safe(() => G.useAbility(b, stone, i)))); }
     return { g, b, ev, inst };
@@ -211,13 +211,14 @@ function podScene(deck, mine) {
 }
 function sceneUpgrade(r, card) {
   const open = ['WAIT', 'COND', 'UNUSED', 'SILENT'];
-  if (r.error || !r.lines.some(l => open.includes(l.verdict))) return;
+  if (r.error || !r.lines.some(l => open.includes(l.verdict) || l.verdict === 'NOOP')) return;
   const name = card.name; r.scenes = {};
   for (const sc of SCENES) {
     let out; try { out = sceneRun(card, sc); } catch (e) { continue; }
     if (!out) continue;
     const { done } = lineSets(out.ev, name); let n = 0;
-    for (const l of r.lines) if (open.includes(l.verdict)) { const t = norm(l.line, name); if (done.some(x => same(x.n, t))) { l.verdict = 'EXECUTED(scene)'; l.scene = sc; n++; } }
+    if (sc === 'stack') for (const e of arr(out.ev)) if (e && e.type === 'note' && new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( counters |: counters )').test(e.text || '')) done.push({ n: '#spree-counter', noop: false, e });          // r9-02: a spree counter mode (Three Steps Ahead "+ {1}{U} - Counter target spell.") counters in tryCounter0 but names no oracle event: credit its counter line from the engine's own note
+    for (const l of r.lines) { const isOpen = open.includes(l.verdict), isNoop = sc === 'stack' && l.verdict === 'NOOP'; if (!isOpen && !isNoop) continue; const t = norm(l.line, name); if (done.some(x => (same(x.n, t) || (x.n === '#spree-counter' && /^\+ .*— counter target spell/i.test(l.line))) && (!isNoop || !x.noop))) { l.verdict = 'EXECUTED(scene)'; l.scene = sc; n++; } }          // r9-02: the stack scene also upgrades a NOOP line (a counter / redirect cast with no spell under it)
     if (n) r.scenes[sc] = n;
   }
 }
