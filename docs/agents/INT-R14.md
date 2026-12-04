@@ -52,3 +52,99 @@ Log:
 - 10:10Z merged R14-07 dabfff0f (e0d206b): ONE CONFLICT at r703PlayerFx / r803Self (R14-06 added handPick tgt + bribery and r1406Opp; R14-07 added r1407Player + r1407Target; R14-04 had cloneLegion in r803Self). Resolved: one r703PlayerFx with all terms (oppDiscard || r803Self || handPick tgt || bribery || r1407Player), r803Self with cloneLegion, then r1406Opp and r1407Target. Then R14-09 2a1b930d (0ce40ac), clean. Batch 7 worktree 0ce40ac: 18 files pass (all eight r14 card files, r13-07, r13-09, r11-03, r10-04, sweep0, teach-ct48, full-support-counters, free-counters, r8-03, fastest-duel 10/10). matrix-check r14-07: 7 cards 0 gaps; r14-09: 7 cards 0 gaps. Read by hand: R14-07 Remote n/a with reasons for Wave Goodbye, Spectral Deluge, Everything Comes to Dust (own two-device checks), '0:target' / '1:target' for Echoing Truth (two targets per seat), Flood of Tears, Consign to Dust, '0:player' River's Rebuke (3-seat Pod); R14-09 Remote seat 0 only ('0:player' four choices, '0:target' five), Lightform / Cloudform / Oversimplify n/a with reason. Sweep bad 0, 3213 / 10733, every kind = batch 6. Fingerprint f2a71c2a, file byte-identical to R14-02's head run; R14-07 re-run at dabfff0: e16a03e4, R14-09 re-run at 2a1b930: e16a03e4 = union (all lines R14-02's).
 - tests/README.md: rows r14-02 .. r14-09 added (not r14-01, tool only).
 - 10:14Z GitHub on b8bec473 (batches 4-5: R14-02, R14-06): engine + 4 shards + plan + windows success. R14-02, R14-06 archived. Pushed batches 6-7 (R14-03, R14-08, R14-07, R14-09).
+- 10:12Z probe (oracle-probe --all-cards, shards 0/4..3/4, 7393 cards both runs = R13's total; about 50 s a shard): before = worktree 3cddcae (v348 engine + R14-01's new snap), after = worktree 0ce40ac (final engine), both with the same probe, so like with like. Open lines 5155 -> 5116, cards with an open line 3819 -> 3784, SILENT 186 -> 152, NOOP 216 -> 213, IGNORED 585 -> 584, PARTIAL 336 -> 336, WAIT 3069 -> 3068, EXECUTED 2517 -> 2554, EXECUTED(scene) 800 -> 801. (R13 final, old snap: open 5205, NOOP 266, EXECUTED 2502: R14-01's snap alone moved 50 lines from NOOP to EXECUTED.) probe-slices --tested: 4172 cards named by a test file (2822 open lines left out as probe items); untested SILENT / NOOP / PARTIAL 313 lines on 297 cards (SILENT 60, NOOP 53, PARTIAL 200). docs/coverage/PROBE-R14-FINAL-SLICES.md.
+- 10:14Z triage-r13.js re-run on the final branch (--from the new slices): real gap 293 -> 259 lines (251 cards), of which SILENT / NOOP 60 (was 94) and PARTIAL 199; emit gap 36, probe-limit 18. 11 data-made groups of 60 cards. docs/coverage/TRIAGE-R14-FINAL.md.
+
+## Merged
+| Branch | Commit | Own tests | Notes |
+|---|---|---|---|
+| claude/r14-01-probe9 | 4f43b949 | (tool) | data-made triage groups, probe snap P/T / keywords / pool, fingerprint CLI guard; clean |
+| claude/r14-05-auras2 | 2fc2c4fd | r14-05 107 | new hostileAura kinds, cast-time host, Control Magic cast-time pick; clean |
+| claude/r14-04-copystack11 | aefdabb5 | r14-04 92 | cloneLegion, garthCopy, Feldon on the stack asserted; clean |
+| claude/r14-02-damage6 | f1c5b777 | r14-02 122 | Windswift Slice, Comet Storm kicked, Circle of Power, Selective Adaptation; Pod lifelink; fingerprint lines 3, 4; sweep target +1 may -2; clean |
+| claude/r14-06-podreach8 | 6dd9b0fb | r14-06 119 | bribery, cliqueSteal, sacHalf, Canticle lock, Myrkul's chooseOpp; edits fam-3; CONFLICT r803Self (with R14-04), resolved |
+| claude/r14-03-damage-silent | 5f96c24f | r14-03 103 | Partial; r1403 fx, massShrink chain, fight trigger lock; CONFLICT damageOpp (with R14-02), resolved |
+| claude/r14-08-reveal2 | 53c3f55c | r14-08 121 | Partial; dig13 modes, reattachAll, tapLandDrop; clean |
+| claude/r14-07-sweep2 | dabfff0f | r14-07 93 | bounceAll variants, dustSweep, destroyStrive; CONFLICT r703PlayerFx (with R14-04, R14-06), resolved |
+| claude/r14-09-counters5 | 2a1b930d | r14-09 94 | fx r14c, Lux Cannon; clean |
+Three conflicts, all on shared one-line helpers (r803Self / r703PlayerFx, damageOpp); each resolved by keeping every branch's term; the combined tests, sweep and fingerprint equal the union.
+
+## Card matrix (Practice | Goldfish | Duel auto | Duel seated | Pod | Remote); every ok cell names a check in tests/engine/r14-NN.test.js (VERBOSE=1; matrix-check 0 gaps on every file, rows read by hand)
+- R14-02 Windswift Slice, Comet Storm (kicked), Circle of Power, Thunderwave, Moogles' Valor, Selective Adaptation, Voracious Hydra: ok in all six (Circle / Moogles' Remote: asks nothing + own two-device check). Known: Windswift Slice and Comet Storm pick at resolution (Cancel = no target).
+- R14-03 Noxious Ghoul, Massacre Girl, Moonmist, Druid's Deliverance, Rain of Filth: ok in five, Remote n/a (no question); Cataclysmic Gearhulk, Prismatic Strands: ok in all six; Kogla, Apex Altisaur: Practice n/a (no opponent creature), rest ok.
+- R14-04 Clone Legion, Garth One-Eye, Mimic Vat, Storm King's Thunder, Increasing Vengeance, Feldon (autopilot use): ok in all six (Remote seat 0, two choices each; Feldon '1:priority').
+- R14-05 Spectral Grasp, Unable to Scream, Utter Insignificance, Witness Protection, Frogify, Eaten by Piranhas, Spontaneous Mutation: ok in all six; Control Magic: Practice n/a (no opponent creature), rest ok. Utter Insignificance's exile ability unbuilt (card partial).
+- R14-06 Grief, Tourach's Canticle, Puppeteer Clique, Inevitable Betrayal, Myrkul's Edict, Season of Loss, Zodiark: ok in all six (weak: several Practice cells are "no opponent: resolves, no crash").
+- R14-07 Echoing Truth, Consign to Dust, Flood of Tears, River's Rebuke: ok in all six; Wave Goodbye, Spectral Deluge, Everything Comes to Dust: ok in five, Remote n/a (no question).
+- R14-08 Risen Reef, Gathering Stone, Majestic Genesis, Sakura-Tribe Scout, Inventory Management: ok in all six; Lucid Dreams: Remote n/a (no question).
+- R14-09 Grey Host Reinforcements, Spectacular Showdown, Clever Concealment: ok in all six; Lightform, Cloudform, Oversimplify: Remote n/a (no question); Lux Cannon: Practice n/a (destroy needs an opponent). Known: Showdown / Concealment / Grey Host pick at resolution.
+- R14-01: n/a (tool).
+
+## Usage (get_session at 10:15Z; Sonnet medium unless noted)
+| Session | Output tokens | Cache read | Cost USD | Context |
+|---|---|---|---|---|
+| R14-01 | 27,375 | 7,316,485 | 1.48 | 183k |
+| R14-05 | 44,511 | 10,139,937 | 2.29 | 226k |
+| R14-08 (wave B) | 54,696 | 12,105,948 | 2.37 | 221k |
+| R14-07 (wave B) | 77,900 | 12,849,781 | 2.81 | 255k |
+| R14-03 (wave B) | 69,128 | 13,719,884 | 2.94 | 289k |
+| R14-02 | 67,607 | 15,865,305 | 2.98 | 247k |
+| R14-04 | 65,937 | 14,517,943 | 3.11 | 263k |
+| R14-09 (wave B) | 75,710 | 18,071,396 | 3.40 | 278k |
+| R14-06 | 67,336 | 17,568,348 | 3.41 | 264k |
+| Work total (9 sessions) | 550,200 | 122,155,027 | 24.79 | |
+| INT-R14 (claude-opus-5-5 medium, at 10:15Z, before the final docs) | 65,684 | 24,480,269 | 8.39 | 293k |
+Round 13: work $19.49 (8 sessions). Round 14: work $24.79 (9 sessions, avg $2.75), about 62 cards. Every session showed seven_day "allowed_warning"; none was stopped by the limit. Round wall time 09:32Z -> 10:14Z (about 42 minutes).
+
+## RECOMMENDATIONS FOR THE NEXT ROUND (round 15)
+Sources: the round-14 reports' REMAINING WORK / KNOWN ISSUES, docs/coverage/TRIAGE-R14-FINAL.md (triage re-run on the final branch, data-made groups) and docs/coverage/PROBE-R14-FINAL-SLICES.md. MAIN 10: no new round before the weekly reset (04:00Z 2026-12-05).
+
+### Plain count of the real gaps left
+- Triaged real gaps on cards no test file names: **259 lines on 251 cards** (round-14 start: 293 on 285). By area: Pod reach 19, damage 48, copy 3, counters 45, costs 29, permissions 7, other 108.
+  - SILENT / NOOP (the engine reads nothing): **60 lines** (was 94), in 11 ready-made groups of 60 cards in TRIAGE-R14-FINAL.md.
+  - PARTIAL (a missing clause on a card that half-works): **199 lines** (was 199: this round took SILENT / NOOP cards and named leftovers, not PARTIALs).
+- Named leftovers from round-14 reports (partly built cards, outside the counts above): about 30 (area list below).
+- Not counted as gaps: 36 emit-gap lines (gift, transform, land-fetch and "already has the keyword" lines the snap cannot see), 18 probe-limit lines, 2822 open lines on the 4172 tested cards, and 3068 WAIT lines (later-turn situations).
+
+### Estimate of the rounds needed for database-wide coverage
+- Round 14 fixed about 62 cards for $24.79 of work sessions (9 sessions): 34 SILENT / NOOP lines left the triage, plus about 28 named leftovers.
+- The 60 SILENT / NOOP lines: 1 round (the 11 groups below, about 7 cards a session).
+- The 199 PARTIAL lines: about 4 rounds (5-6 cards a session; each needs a new clause).
+- **Estimate: 5 more rounds (range 4-7)** at about $25-28 of work sessions plus the compile session each. Round 15 can clear every SILENT / NOOP group; rounds 16-19 are PARTIAL rounds. After that, what remains is probe items, emit gaps and WAIT lines: a multi-turn scene probe (area 1's spike) is the tool for those, not more card rounds.
+- Caveat: the triage is automatic. R14-03 and R14-08 each found one card harder than its line suggested (Grave Scrabbler: madness + any-graveyard return; Kogla: three abilities), so expect about 1 card in 7 to slip to REMAINING WORK.
+
+| # | Area | Cards / subsystem | Files and sim.js regions | Why next | Wave |
+|---|---|---|---|---|---|
+| 1 | Probe part 10 (tool only) | (i) emit gaps: the snap reads gift choices, transforms, land fetches and "gains X it already has" so the 36 emit-gap lines classify; (ii) matrix-check flags a Remote cell proven on seat 0 only, and a Practice cell that only proves "no crash"; (iii) spike: a two-turn scene probe for WAIT lines (design + 50-card trial, no full run) | tools/engine/oracle-probe.js, triage-r13.js, tools/matrix-check.js; no sim.js | makes the next PARTIAL rounds' slices honest; (ii) turns two accepted-weak cell types into visible rows | A, first |
+| 2 | Resolve-time targets -> cast (area 10, deferred twice) | spell pumpOne (R13-09's), biteDamage (Windswift Slice, Soul's Fire, Bite Down), Comet Storm (damage any + multi), counters-on-a-spell (Spectacular Showdown, Clever Concealment), Grey Host's player; Cancel then backs the cast out | lockableBase / lockableA / lockableB, lockTargets, the tgtLock reads in pumpOne / biteDamage / damage multi / r14c | Card-work rule 3 (Cancel backs out); five round-13/14 known issues | A |
+| 3 | Damage part 7 + burn stretch | Horrific Assault, Consuming Corruption, divideDamage / divideAny at a planeswalker, Soul's Fire in a Pod, chainBurn new-target pick, Fireball's X vs loyalty, Kogla attack trigger + Human bounce, Apex Altisaur Enrage | burnTarget / burnPick / burnProt / pwDamage (owner), fight | R14-02 / R14-03 leftovers | B, from area 2's head (shares biteDamage / damage multi with area 2: NOT in parallel) |
+| 4 | Removal parse lines | Break the Ice, Vanishing Verse, Meltdown, Gaze of Granite, Ravnica at War, Woodfall Primus, Pest Infestation; stretch Sanctifier en-Vec, Cacophony Unleashed | per-card lines; removal / wrathHit (R14-07's, ask before editing) | TRIAGE groups "other / no fx (1), (2)": SILENT | A |
+| 5 | Exile-and-return / bounce part 3 | Semester's End, Ghostway, Teferi's Time Twist, Peel from Reality, Mists of Lórien, Scourge of Fleets, Deathbringer Regent; stretch Slinn Voda | bounceAll / bounceAllHit (owner), flicker return (g.endFlicker) | R14-07 stretch + groups (2), (3), (4) | B |
+| 6 | Pod reach part 9 | Druid of Purification, Stalking Leonin, Rootweaver Druid, Crabomination, Animal Magnetism, Dimir Machinations, Crafty Cutpurse; stretch Bringer of the Last Gift, Lobelia, Myrkul's 20 tie asked to a seated victim | oppChoose / fightSeats / thiefLook / discardNoticed (owner), r703PlayerFx (see process (b)) | group "Pod reach / no fx": 7 SILENT, R14-06 stretch | A |
+| 7 | Counters part 6 | Drillworks Mole, Animal Sanctuary, Patron of the Valiant, Strength of Will, Ghastly Conscription, Monstrosity of the Lake, Satsuki; stretch Galadriel's Dismissal, Marath, Lux Cannon at own permanents | counters fx, r14c (owner), manaUnits | groups "counters / counters", "counters / mixed fx"; R14-09 stretch | B |
+| 8 | Enters-the-battlefield odds and ends | Gingerbread Cabin, Elven Ambush, Cloud of Faeries, Palinchron, Circle of the Land Druid, Arboreal Grazer, Earthshaker Dreadmaw; stretch Storm God's Oracle, Deploy the Gatewatch, Restoration Magic | per-card lines; untapLands, token counts | groups "other / mixed fx (1), (2)" | B |
+| 9 | Ring / gift / madness / cycling | Fiery Inscription, Inherited Envelope (the Ring tempts), Bilbo's Gambit, Long River's Pull (gift), Grave Scrabbler (madness ETB, any graveyard), Traumatic Visions, Nightshade Assassin; stretch Danitha, Selfless Safewright, Runic Repetition, Scurrilous Sentry, Aethermage's Touch, Soul of New Phyrexia | per-card lines; ringTempt, gift | the rest of the SILENT / NOOP groups + R14-08's Grave Scrabbler | B |
+| 10 | Copy + Auras leftovers (copy 12 / costs 8) | Ultron, Firion, Benthic Anomaly; Utter Insignificance exile ability, Stunning Strike, Colossification, Shattered Ego tuck, Cage of Hands return; autopilot cast scores for Rain of Filth / Moonmist / Prismatic Strands | copySpell / copyToken / r901Favor (owner), hostileAura kinds (owner), castScore lines | R14-04 / R14-05 / R14-03 leftovers | A |
+Hot-spot owners: area 2 owns lockableBase / lockableA / lockableB / lockTargets and the tgtLock reads it adds; area 3 owns the burn chain and runs after area 2 merges; area 5 owns bounceAll / bounceAllHit / wrathHit; area 6 owns oppChoose / fightSeats / thiefLook / discardNoticed; area 7 owns the counters fx and r14c; area 10 owns copySpell / copyToken / r901Favor / stackRun copy lines and the hostileAura kinds; area 1 owns the tools, no sim.js. r703PlayerFx / r803Self and damageOpp are named hot spots (process (b)). sagaChapter1, beginTurn0 named; castCard00, effectiveCost, yardCastable, yardCastable0, altWays unowned (name any line).
+
+### Session plan for round 15
+- After the weekly reset. Wave A at minute 0, from the live version: areas 1, 2, 4, 6, 10 (Sonnet medium). Wave B: areas 5, 7, 8, 9 the minute area 1 reports (from its head); area 3 the minute area 2 reports (from area 2's head, not area 1's). 10 sessions: about $27 at round-14 rates ($1.5-3.4 each, average $2.75), plus the compile session (Opus medium).
+- Under a tight limit: drop area 1's spike (iii) first, then merge areas 8 and 9 (both per-card parse lines).
+- The briefs template in docs/agents/R14-BRIEFS.md worked: copy it, change the areas, and put the live fingerprint and sweep counts into its rules block before wave A starts (process (d)).
+- Compile: one Opus medium session. Merge order: 1 any time; 2 before 3; 4, 6, 10 any order; 5, 7, 8, 9 after 1.
+
+### Process changes learned while merging (round 14)
+(a) The round took about 42 minutes (09:32Z start, wave A reports 09:48-09:59Z, wave B 10:04-10:08Z, all merged 10:10Z, probe and triage 10:12-10:14Z). Starting every session from the compile session worked: no hand-off gap.
+(b) Three conflicts, all on shared one-line helpers that three branches each extended: r703PlayerFx / r803Self (R14-04, R14-06, R14-07) and damageOpp (R14-02, R14-03). Rule for briefs: r703PlayerFx / r803Self and damageOpp are named hot spots. A branch that needs a player-locked fx adds its own `const r15NNPlayer = f => ...` on its own line next to its block and asks INT to OR it in at merge, instead of editing the r703PlayerFx line (better still: area 1 or 2 turns it into a list each area pushes to).
+(c) Pushing an older batch commit with `git push origin <sha>:claude/merge-rNN` let GitHub test batches 2-3 while batch 4 was being tested locally, without cancelling a run. Keep: push the newest fully checked batch, not HEAD.
+(d) The v348 baseline numbers were not in the briefs (they were still running when wave A started); R14-05 had to compute its own and flagged the confusion with v347's. Rule: the compile session starts the baseline sweep / fingerprint first and writes the numbers into the briefs file before wave B starts, and wave A's brief says where they will be.
+(e) "Remote: give each seat two legal choices" is read two ways: R14-04 and R14-09 tested seat 0 only with several choices; R14-05, R14-03 and R14-07 tested seat 0 and seat 1. MAIN should pick one wording; recommended: "seat 0 and seat 1 each get a check with two legal choices" for any card a foe can cast; area 1 (ii) makes matrix-check flag the seat-0-only case.
+(f) Five wave-A sessions showed unpushed_work true at archive time; each reported head was pushed and merged, so the leftovers were outside their reports. Rule for briefs: "push or discard everything before reporting; leave unpushed_work false".
+(g) Like-with-like probe: R14-01 changed the probe snap, so this round's before / after both use the new probe (before = v348 engine + new probe). R13's numbers are not comparable to R14's (the snap alone moved 50 NOOP lines to EXECUTED).
+
+## Final state
+- claude/merge-r14: Version 348 (2e2ca61f) + all nine round-14 branches at their reported heads (R14-01 4f43b949; R14-05 2fc2c4fd; R14-04 aefdabb5; R14-02 f1c5b777; R14-06 6dd9b0fb; R14-03 5f96c24f; R14-08 53c3f55c; R14-07 dabfff0f; R14-09 2a1b930d) + tests/README.md rows r14-02..r14-09 + docs/coverage/PROBE-R14-FINAL-SLICES.md + docs/coverage/TRIAGE-R14-FINAL.md + docs/agents/R14-BRIEFS.md + this note. GitHub "engine" green on batches 1 (87ce0731), 2-3 (3f08b8e1), 4-5 (b8bec473); final code head 30f47cbb (batches 6-7): see the last log line. Commits after it are docs only.
+- Local on the merged engine: every-default-sweep bad 0 (3213 turns, 10733 questions; target 562, may 590 from R14-02; every other kind = v348). Fingerprint f2a71c2a2a33b44fd60e06cf5d04de74 = v348 + exactly the union of reported lines (R14-02 lines 3, 4; the other eight branches 0). decks/fastest.json untouched; fastest-duel 10/10 every batch.
+- Three conflicts (r803Self, damageOpp, r703PlayerFx), each resolved keeping every branch's term; hand-checked: R14-05 castCard0 / canAttack / canBlock / addToInfo / hostileCard; R14-04 parseEffects / r803Self / garthAuto; R14-02 damageOpp / damage multi / biteDamage / r1005Adapt; R14-06 rowFx5 / lockableF / r703PlayerFx; R14-03 enterWithTriggers / massShrink / leavePerm0 / sba / fight / manaUnits / combat loop; R14-08 dig13 / countFor / tapLandDrop; R14-07 bounceAll / bounceOf / lockableBase / striveChoice; R14-09 leavePerm0 attach loop / abilityGate / useAbilities0 / fxValue. sagaChapter1, beginTurn0, yardCastable / yardCastable0 untouched.
+- Partial areas: R14-03 (Horrific Assault, Consuming Corruption), R14-08 (Grave Scrabbler, Traumatic Visions); leftovers in round-15 areas 3 and 9. Return the Favor seated default still 'pass' (owner decision pending).
+- No PR, no merge into the default branch.
