@@ -18,8 +18,14 @@ At the end: oracle-probe shards 0/4..3/4 on the final branch (check the card tot
 Hot spots (from INT-R12): R13-02 owns burnTarget / burnPick / burnProt / pwDamage (whole burn chain, + Unholy Heat, Reiterating Bolt); R13-03 owns copySpell / copyToken / r901Favor / stackRun copy lines; R13-04 owns castCard0's Aura target line and landKillCands; R13-05 owns oppChoose / fightSeats / thiefLook / discardNoticed; R13-01 owns the tools, no sim.js. sagaChapter1, beginTurn0 named; yardCastable / yardCastable0, castCard00, effectiveCost unowned (name any line).
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
+| R13-01 | session_01K5kL4ZUqCZjWFHP67C7W2w | claude/r13-01-triage | probe part 8 + triage (tool only) | Active |
+| R13-02 | session_01K5kL4WQKW6wQduy9Ez6BXh | claude/r13-02-burnpw | burn / ping at planeswalkers + Unholy Heat, Reiterating Bolt | Active |
+| R13-03 | session_01K5kL4XnVnEvssso5NWhPe5 | claude/r13-03-copystack10 | copy + stack part 10 (Return the Favor default 'pass') | Active |
+| R13-04 | session_01K5kL4VYUbt4cpcjHGrQFeo | claude/r13-04-costs6 | costs part 6 + Aura host + small fixes | Active |
+| R13-05 | session_01K5kL4ZJrvbvYhbqJjo9oaA | claude/r13-05-podreach7 | Pod reach part 7 | Active |
 
 ## Test status
 Log:
 - 07:13Z started. Base v347 (51f0e554); claude/merge-r13 pushed at 51f0e554. Baseline sweep and fingerprint in a worktree at 51f0e55.
 - 07:16Z baseline fingerprint (worktree 51f0e55, --olog): 8c5d013b485aed425bd90026f517fc62 (28 lines) = INT-R12 final (v347 adds What's new / CLAUDE.md only).
+- 07:15Z roster from MAIN 8 (five wave-A sessions, Sonnet medium, all from v347) + round-13 rules text (verbatim, for the wave-B briefs).
