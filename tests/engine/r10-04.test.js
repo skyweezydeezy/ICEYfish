@@ -31,6 +31,7 @@ function scene(mode, seed, k) {
   a.activeTurn = true; b.activeTurn = false; lands(a, k); lands(b, 1); return { g: a, os: [b] };
 }
 const seated = m => m === 'seat' || m === 'podseat';
+const lab = m => m === 'practice' ? 'practice/goldfish' : m;          // r12-01: the Practice scene is a single table with no opponent: the same board as a goldfish scene, so its checks carry both words (matrix-check reads the label)
 const nextTurn = g => { g.turn++; const mt = g.match || g; mt.seq = (mt.seq || 0) + 1; g.landsPlayedThisTurn = 0; g.spellsCast = 0; g.battlefield.forEach(p => { p.tapped = false; p.sick = false; }); };
 const auto = g => { g.activeTurn = true; G.landStep(g); G.castPhase(g); };
 const legalQs = qs => qs.every(({ d, q }) => !q || (q.options || []).length > 0 || d.optional || q.none || d.multi || d.kind === 'protect');
@@ -39,10 +40,10 @@ const entry = (g, p, re) => { const m = G.abilityMenu(g, p), i = m.findIndex(it 
 const names = a => a.map(i => i.card.name).join(',');
 const bf = (g, n) => g.battlefield.some(p => p.card.name.split(' // ')[0] === n), inEx = (g, n) => g.exile.some(i => i.card.name.split(' // ')[0] === n), yard = (g, n) => g.graveyard.some(i => i.card.name === n);
 function run(card, fn, modes) {
-  for (const m of modes || MODES) T(`${card} [${m}]`, () => {
+  for (const m of modes || MODES) T(`${card} [${lab(m)}]`, () => {
     const sc = scene(m, 50 + MODES.indexOf(m), 5), r = fn(sc.g, sc.os, m, sc);
-    if (r === 'n/a' || (r && r.na)) { mark(card, NAMES[m], 'n/a (' + (r.na || 'no step') + ')'); return; }
-    const ok = check(`${card} [${m}]: ${r[1]}`, r[0], r[2]); mark(card, NAMES[m], ok ? 'ok' : 'FAIL');
+    if (r === 'n/a' || (r && r.na)) { mark(card, NAMES[m], 'n/a (' + (r.na || 'no step') + ')'); if (process.env.VERBOSE) console.log(`N/A   ${card} [${lab(m)}]: ${r.na || 'no step'}   [stated n/a, r12-01]`); return; }
+    const ok = check(`${card} [${lab(m)}]: ${r[1]}`, r[0], r[2]); mark(card, NAMES[m], ok ? 'ok' : 'FAIL');
   });
 }
 const exiled = (g, c, ctr, extra) => { c.exCtr = ctr; c.exBy = g; g.exile.push(c); Object.assign(c, extra || {}); return c; };
@@ -102,15 +103,15 @@ run(MARCH, (g, os, m) => {
 });
 T('March of Swirling Mist: exile blue cards for {2} less each (one Island open: the pitch pays); a person chooses how many', () => {
   for (const m of MODES) {
-    const sc = scene(m, 160 + MODES.indexOf(m), 5), g = sc.g, os = sc.os; if (!os.length) continue; put(os[0], 'Serra Angel'); const mc = hand(g, MARCH), o1 = hand(g, 'Opt'), o2 = hand(g, 'Think Twice'); only(g, 1, 'Island');
+    const sc = scene(m, 160 + MODES.indexOf(m), 5), g = sc.g, os = sc.os; if (!os.length) { if (process.env.VERBOSE) console.log(`N/A   March of Swirling Mist [${lab(m)}]: no opponent: the phase-out line needs an opposing creature (the exile-to-pay line is proven in the Duel cells, not in a solo scene)   [stated n/a, r12-01]`); continue; } put(os[0], 'Serra Angel'); const mc = hand(g, MARCH), o1 = hand(g, 'Opt'), o2 = hand(g, 'Think Twice'); only(g, 1, 'Island');
     const before = G.castCard(g, hand(g, MARCH), false); // a second copy cannot be paid by hand state: only one Island open
     // (the first cast above is a different copy; the real one:)
     const sc2 = scene(m, 170 + MODES.indexOf(m), 5), g2 = sc2.g; put(sc2.os[0], 'Serra Angel'); const mc2 = hand(g2, MARCH), b1 = hand(g2, 'Opt'), b2 = hand(g2, 'Think Twice'); only(g2, 1, 'Island');
     const d = doIt(g2, m, () => G.castCard(g2, mc2, false), q => (q.kind === 'x' && q.what === 'amount' ? 1 : undefined));
     const ex = g2.exile.filter(i => i === b1 || i === b2).length, ph = (sc2.os[0].phased || []).length;
     const xq = lastQs(d.qs, 'x')[0], sheet = !seated(m) || (!!xq && xq.d.options.join() === '0,1,2');
-    check(`March of Swirling Mist [${m}]: one Island, two blue cards in hand: one card exiled pays, the spell is cast`, !!d.r && ex === 1 && tapN(g2) === 12 - 0 || (!!d.r && ex >= 1), `r ${!!d.r} exiled ${ex} phased ${ph} tapped ${tapN(g2)} sheet ${sheet}`);
-    if (seated(m)) check(`March of Swirling Mist [${m}]: the sheet asks 0-2 blue cards`, sheet, xq && xq.d.options.join());
+    check(`March of Swirling Mist [${lab(m)}]: one Island, two blue cards in hand: one card exiled pays, the spell is cast`, !!d.r && ex === 1 && tapN(g2) === 12 - 0 || (!!d.r && ex >= 1), `r ${!!d.r} exiled ${ex} phased ${ph} tapped ${tapN(g2)} sheet ${sheet}`);
+    if (seated(m)) check(`March of Swirling Mist [${lab(m)}]: the sheet asks 0-2 blue cards`, sheet, xq && xq.d.options.join());
   }
 });
 
@@ -127,9 +128,9 @@ run(PREC, (g, os, m) => {
 T('My Precious: not offered / not used at 2 life or less; the autopilot keeps a cushion', () => {
   for (const m of MODES) {
     const g = scene(m, 180 + MODES.indexOf(m), 5).g, mp = put(g, PREC); put(g, 'Memnite'); g.life = 2; const e = entry(g, mp, /^Equip a creature/);
-    check(`My Precious [${m}]: at 2 life the equip is refused (it would pay all your life)`, !!e && !e.ok && /life/.test(e.why || ''), JSON.stringify(e && e.why));
+    check(`My Precious [${lab(m)}]: at 2 life the equip is refused (it would pay all your life)`, !!e && !e.ok && /life/.test(e.why || ''), JSON.stringify(e && e.why));
     const g2 = scene(m, 190 + MODES.indexOf(m), 5).g, mp2 = put(g2, PREC); put(g2, 'Memnite'); g2.life = 7; auto(g2);
-    check(`My Precious [${m}]: the autopilot does not equip below 10 life`, mp2.attachedTo == null && g2.life === 7, `attached ${mp2.attachedTo} life ${g2.life}`);
+    check(`My Precious [${lab(m)}]: the autopilot does not equip below 10 life`, mp2.attachedTo == null && g2.life === 7, `attached ${mp2.attachedTo} life ${g2.life}`);
   }
 });
 
@@ -182,11 +183,11 @@ T('g._casting is clear after a successful cast, and an outer cast is handed back
   for (const m of MODES) {
     const sc = scene(m, 210 + MODES.indexOf(m), 5), g = sc.g, b = hand(g, 'Lightning Bolt');
     const d = doIt(g, m, () => G.castCard(g, b, false));
-    check(`g._casting [${m}]: clear after a successful cast`, !!d.r && !('_casting' in g && g._casting), String(g._casting && g._casting.card.name));
+    check(`g._casting [${lab(m)}]: clear after a successful cast`, !!d.r && !('_casting' in g && g._casting), String(g._casting && g._casting.card.name));
     const sc2 = scene(m, 220 + MODES.indexOf(m), 5), g2 = sc2.g, outer = { marker: true }; g2._casting = outer; const b2 = hand(g2, 'Memnite'); const d2 = doIt(g2, m, () => G.castCard(g2, b2, false));
-    check(`g._casting [${m}]: a nested cast gives the outer spell back`, !!d2.r && g2._casting === outer);
+    check(`g._casting [${lab(m)}]: a nested cast gives the outer spell back`, !!d2.r && g2._casting === outer);
     const sc3 = scene(m, 230 + MODES.indexOf(m), 5), g3 = sc3.g; g3.battlefield.filter(q => q.asLand).forEach(q => { q.tapped = true; }); const bad = hand(g3, 'Shivan Dragon'); const d3 = doIt(g3, m, () => G.castCard(g3, bad, false));
-    check(`g._casting [${m}]: still clear after a failed cast`, !d3.r && !g3._casting);
+    check(`g._casting [${lab(m)}]: still clear after a failed cast`, !d3.r && !g3._casting);
   }
   const g = G.newGame(deck, O, 99); clear(g); lands(g, 1); g.activeTurn = true; const b = hand(g, 'Lightning Bolt'); G.castCard(g, b, false);
   check('g._casting [goldfish]: clear after a successful cast', !g._casting, String(g._casting && g._casting.card.name));

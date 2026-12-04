@@ -114,7 +114,7 @@ T('Goldfish: a deck of these cards plays seeded games (G.simulate), Duel matches
   let ok = true, why = ''; const O = { turns: 12, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
   try { for (let s = 1; s <= 4; s++) G.simulate(X.deck, O, s); for (let s = 1; s <= 4; s++) G.playMatch(X.deck, X.deck, O, s, s % 2 === 0); G.playPod([X.deck, X.deck, X.deck, X.deck], [O, O, O, O], 5, ['a', 'b', 'c', 'd'], 0); } catch (e) { ok = false; why = String(e.stack).split('\n').slice(0, 3).join('|'); }
   check('no engine error (Goldfish simulate, Duel match, Pod)', ok, why);
-  for (const S of SPECS.filter(x => x.n !== 'Skyfire Phoenix')) { const g = X.bare(7); g.life = 40; try { S.prep(g, []); act(g, () => cx(g, S.n)); check(`${S.n} [goldfish scene]: it resolves in a game with no opponent`, g.battlefield.some(q => q.card.name === S.n), X.names(g)); } catch (e) { check(`${S.n} goldfish scene (threw)`, false, String(e.stack).split('\n').slice(0, 2).join('|')); } }
+  for (const S of SPECS) { const g = X.bare(7); g.life = 40; try { S.prep(g, []); if (S.n === 'Skyfire Phoenix') S.cast(g); else act(g, () => cx(g, S.n)); check(`${S.n} [goldfish scene]: it resolves in a game with no opponent`, g.battlefield.some(q => q.card.name === S.n), X.names(g)); } catch (e) { check(`${S.n} goldfish scene (threw)`, false, String(e.stack).split('\n').slice(0, 2).join('|')); } }
 });
 
 // ================================================================ Remote (Play a friend)
