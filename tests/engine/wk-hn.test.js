@@ -4,7 +4,8 @@
 // Knight of the White Orchid (fetched even when no opponent had more lands), Lena (counted lands and tokens as nontoken creatures; her sacrifice ability was unread),
 // Jeska's Will (a person without a commander could not choose a mode), Kozilek (a person could not make an opponent manifest).
 const X = require('./ct51-lib.js')(['Hangarback Walker', 'Hooded Hydra', 'Hydroid Krasis', 'Kalonian Hydra', 'Lifeblood Hydra', 'Mossborn Hydra', 'Hymn to Tourach', 'Mind Twist', 'Heat Shimmer', 'Inscription of Abundance', 'Inspiring Call', 'Mutagenic Growth', 'Merfolk Skydiver', "Nature's Lore", 'Manamorphose', 'Null Elemental Blast', 'Kitesail Freebooter', 'Knight of the White Orchid', "Mizzix's Mastery", 'Molten Psyche', "Jeska's Will", 'Kenrith, the Returned King', 'Lathliss, Dragon Queen', 'Inferno Titan', 'Indulgent Aristocrat', 'Helix Pinnacle', 'Isochron Scepter', "Legolas's Quick Reflexes", 'Marionette Apprentice', 'Mantle of the Ancients', 'Nazgûl', 'Kozilek, the Broken Reality', 'Hydroelectric Specimen // Hydroelectric Laboratory', 'Lena, Selfless Champion', 'Day of Judgment', 'Doom Blade', 'Shivan Dragon', 'Bonesplitter', 'Lightning Bolt', 'Karn Liberated', 'Gilded Lotus', 'Kaalia of the Vast']);
-const { G, D, check, inst, putOn, lands, T, duel, bare, cast, seated, names } = X;
+const { G, D, check, inst, lands, T, duel, bare, cast, seated, names } = X;
+const putOn = (g, n, tapped, ev) => { const i = inst(g, n), lc = g.lastCast; g.lastCast = i; try { const p = G.enterWithTriggers(g, i, {}, ev || []); p.sick = false; p.tapped = !!tapped; p.enteredTurn = 1; return p; } finally { g.lastCast = lc; } };          // R9-05: the card is the spell resolving (an X creature put in with nothing cast has X = 0)
 G.setOracleLog(true);
 const ctr = p => (p && p.counters) || 0;
 const txt = ev => (ev || []).map(e => e.text || '').join('|');
