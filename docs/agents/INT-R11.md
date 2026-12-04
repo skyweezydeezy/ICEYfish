@@ -22,7 +22,7 @@ Hot spots: fxValue fight line, fightPair/fightSeats, oppChoose = R11-01; copySpe
 | R11-02 | session_01K5kL4Yw7EAGT6UsaoQn1Bm | claude/r11-02-copy4 | copy part 4; after R11-05 | |
 | R11-03 | session_01K5kL4XoypjifJWHXcFakFs | claude/r11-03-costs4 | costs part 4; before R11-04 | |
 | R11-04 | session_01K5kL4Ynrt4DU4UJdyUuDym | claude/r11-04-permits6 | permissions part 6 | Partial 04:15Z 416972e0 (CI green); waits for R11-06, R11-03 |
-| R11-05 | session_01K5kL4YcEeuG1FveFW8WxUp | claude/r11-05-stack8 | stack part 8 | |
+| R11-05 | session_01K5kL4YcEeuG1FveFW8WxUp | claude/r11-05-stack8 | stack part 8 | Partial 04:16Z 105cd1b (CI green) |
 | R11-06 | session_01K5kL4WHvH8Vi5jazzgdgvv | claude/r11-06-probe | probe part 6 + matrix-check part 2 (tool) | |
 
 ## Test status
@@ -31,3 +31,5 @@ Log:
 - 03:59Z roster from MAIN 8 (six sessions, all from v338 at 03:59Z).
 - 04:01Z baseline (worktree 63b39bc): every-default-sweep bad 0 (3228 turns, 10847 questions); fingerprint 131569539d6b908c7a36cec63dfe0984 (= merge-r10 final).
 - 04:15Z R11-04 Partial 416972e0 (CI green; 57 checks; fingerprint 0 lines). yardCastTurn removed: permitMark writes g._apMarks, read via apMarked() (castPhaseInner, breaching/warpYardNow/fbCast, yardCastable0, Muldrotha). New fx r1104 (own parse block after Torrential Gearhulk): Diluvian Primordial, Sorcerous Squall, Villainous Wealth, Siphon Insight, Author of Shadows. castCard0 fbCast guard one token (inst.yardCastTurn !== g.turn -> !apMarked(g, inst)): held until R11-03 merges. Edits issue-67, teach-370, r4-06 tests (G.permitGrant). Remaining: Avatar's Wrath, Gale's Redirection, Mizzix's Mastery / Doc Aurlock, Greatest Show.
+- 04:16Z R11-05 Partial 105cd1b (CI green; 50 checks; fingerprint 0 lines; sweep not run to completion by the owner: INT-R11 runs it). Wumpus Aberration (cond noColorless, fx wumpusCheat, decide.js 'discard' putBf branch); r703Window: a Pod bystander with Return the Favor copies an ability aimed at another seat; divideDamage in R10_TGT + r901Favor (Fury); seated-response scenes for Stifle, Deflecting Swat, Wyll's Reversal, Hydroelectric Specimen. Remaining: copyToken-type ability copies, Wyll's 15+ roll branch.
+- 04:19Z gap sent to R11-05 (test-only): Return the Favor Pod bystander path has no Remote check asserting the bystander seat's '<seat>:<kind>'; Deflecting Swat / Wyll's / Hydroelectric Remote kind asserts if missing.
