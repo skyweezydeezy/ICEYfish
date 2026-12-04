@@ -13,11 +13,15 @@ End: probe shards 0/4..3/4 on the final branch, probe-slices --tested, triage re
 ## Roster
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R14-01 | session_01K5kL4Zn7m9ZFigrE39gquh | claude/r14-01-probe9 | probe part 9 (tool only) | Active |
+| R14-01 | session_01K5kL4Zn7m9ZFigrE39gquh | claude/r14-01-probe9 | probe part 9 (tool only) | Integrated 4f43b949 |
 | R14-02 | session_01K5kL4YuagrT3ykXuZceHcK | claude/r14-02-damage6 | damage part 6 + burn-chain leftovers | Active |
 | R14-04 | session_01K5kL4ZrpHox62M8NVW38oV | claude/r14-04-copystack11 | copy + stack part 11 | Active |
 | R14-05 | session_01K5kL4ZKkzQ9XwBXHdF9Ydj | claude/r14-05-auras2 | harmful Auras part 2 | Active |
 | R14-06 | session_01K5kL4ZxeGVJTgWcBESgME2 | claude/r14-06-podreach8 | Pod reach part 8 | Active |
+| R14-03 | session_01K5kL4VHBbyJMzDbY9T5LfV | claude/r14-03-damage-silent | damage SILENT (non-burn), wave B | Active |
+| R14-07 | session_01K5kL4WYj2FFJ6X2YzuXXez | claude/r14-07-sweep2 | bounce / sweep part 2, wave B | Active |
+| R14-08 | session_01K5kL4X5xyRyao95C9pU3Vi | claude/r14-08-reveal2 | reveal / dig part 2, wave B | Active |
+| R14-09 | session_01K5kL4WHnMTLxRGR4LGK9us | claude/r14-09-counters5 | counters part 5, wave B | Active |
 
 ## Test status
 Log:
@@ -25,3 +29,6 @@ Log:
 - 09:40Z baseline (worktree 2e2ca61): fingerprint e16a03e49eb2534913faa6b49a94c78b (= INT-R13 final); sweep bad 0, 3213 turns, 10734 questions; counter 2081, resolve 2072, pay 1797, priority 1619, may 592, target 561, color 389, search 329, discard 290, protect 182, arrange 169, explore 124, x 98, mode 97, instant 86, shock 68, tax 44, sacrifice 43, ringbearer 39, imprint 28, land 12, tribe 9, player 3, combo 2.
 - 09:34Z wave A started (Sonnet medium, from v348): R14-01, 02, 04, 05, 06.
 - 09:42Z MAIN 10: no new round until the weekly reset (04:00Z 2026-12-05). Round 14 goes ahead as planned, wave B included; no extra sessions or part 2s; leftovers go to the round-15 recommendations.
+- 09:48Z R14-01 Complete 4f43b949 (CI green; tool + docs only: triage-r13.js data-made groups (--title / --base, exports makeGroups / fxKeys), oracle-probe snap reads computed P/T, 18 keywords and the mana pool (21 of 41 NOOP emit gaps now EXECUTED), autopilot-fingerprint.js exits 2 on a relative root / leading flag / missing out; docs/coverage/TRIAGE-R14.md: real gap 293, emit gap 36, probe-limit 40, 19 data-made groups of 94 cards). Reported sweep = baseline, fingerprint e16a03e4.
+- 09:48Z wave B started from claude/r14-01-probe9 @ 4f43b949 (Sonnet medium; briefs in R14-BRIEFS.md with the head filled in): R14-03, R14-07, R14-08, R14-09.
+- 09:50Z merged R14-01 4f43b949 (3cddcae), clean. Batch 1 worktree 3cddcae: oracle-probe 8, oracle-probe-decks 2, nl-uw 81, fastest-duel 10/10, r8-10 / r9-02 / r10-06 "no result" (= base). Fingerprint (new CLI, absolute root) e16a03e4 = baseline = R14-01's reported; relative root refused with exit 2 (checked). Sweep = baseline by construction (no goldfish/ or sweep-tool diff). matrix: n/a (tool).
