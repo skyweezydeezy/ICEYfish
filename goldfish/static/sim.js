@@ -1450,6 +1450,8 @@
       { const el = line.match(/^equip abilities you activate cost \{(\d+)\} less to activate\.?$/i); if (el) { a.statics.equipLess = +el[1]; rec.status = 'ok'; continue; } }          // R8-09: Fighter Class, level 2 (eqBase)
       if (/^equip abilities you activate that target ~ cost \{(\d+)\} less to activate\.?$/i.test(line)) { a.equipDisc = +line.match(/\{(\d+)\}/)[1]; rec.status = 'ok'; continue; }          // Dwarven Mauler
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
+      // ---- R12-08: Classes leftovers
+      if (/^when (?:~|this class) enters, each opponent discards two cards unless they discard a nonland card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bandit1' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Bandit's Talent: each opponent chooses (a seated person gets the sheets)
       // ---- Teach commanders, slice 2 (lines 51-100 of docs/teach/commanders-2026-11-30.txt): each line here is read whole, then built by a tc2* effect
       { let tm;
         if (/^whenever you play a land or cast a spell, draw a card if you have no cards in hand\. otherwise, discard a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['landfall', 'cast'], fx: [{ type: 'tc2Flubs' }], text: raw, filter: '' }); rec.status = 'ok'; continue; }          // Flubs, the Fool
@@ -4671,7 +4673,7 @@
       { const fbm = line.match(/^flashback—?\s*((?:\{[^}]+\})+)(?:, pay (\d+) life)?(, exile x cards from your graveyard)?/i); if (fbm && !a.flashSac) { a.flashback = { cost: parseCost(fbm[1]), life: fbm[2] ? +fbm[2] : 0 }; if (fbm[3]) a.flashback.exileX = true; rec.status = 'ok'; continue; } }          // R7-05: Summons of Saruman: "Exile X cards from your graveyard" (X is chosen as it is cast)          // Flashback: cast it again from the graveyard, then exile it
       { const dm = line.match(/^disturb ((?:\{[^}]+\})+)/i); if (dm) { a.disturb = { cost: parseCost(dm[1]) }; rec.status = 'ok'; continue; } }          // R4-03 disturb: the back face may be cast from the graveyard for this cost (castDisturb)
       if (/^if ~ would be put into a graveyard from anywhere, exile it instead\.?$/i.test(line)) { a.exileSelf = true; rec.status = 'ok'; continue; }          // R4-03: the disturbed face (leavePerm sends it to exile)
-      if (/^partner with /i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }
+      { const pw = line.match(/^partner with ([^(\n]+?)\s*(?:\(.*)?$/i); if (pw) { const pn = pw[1].trim(); a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tutor', dest: 'hand', filters: [], cardName: pn, upTo: true, n: 1, words: pn }], text: raw }); rec.status = 'ok'; continue; } }          // R12-08: Partner with X (Frodo / Sam): "when this enters, target player may put X into their hand from their library, then shuffle" (the controller, a person may decline)
       const lower = line.toLowerCase();
       let m;
       const parts = lower.replace(/\.$/, '').split(/,\s*/);
@@ -13911,6 +13913,18 @@
         case 'pumpDrakes': { const X = g.hand.length; for (const q of g.battlefield) if (isCreaturePerm(q) && (q === source || matchesFilter(q.card, 'drake'))) { q.eotP = (q.eotP || 0) + X; q.eotT = (q.eotT || 0) + X; } ev.push({ type: 'note', text: `Fifth card this turn: +${X}/+${X}`, source }); break; }
         case 'returnPermanent': { const c = g.graveyard.filter(i => i.card.a.isPermanent && (i.card.a.mv || 0) <= f.maxMv && !i.card.commander && !entryBlocked(g, i.card, 'gy')).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; if (c) { g.graveyard.splice(g.graveyard.indexOf(c), 1); enterWithTriggers(g, c, {}, ev); ev.push({ type: 'note', text: `${c.card.name} returns to the battlefield`, source }); } break; }
         case 'revealLandsX': { const top = g.library.splice(0, Math.max(0, g.xValue || 1)), lands = top.filter(i => i.card.a.isLand), untap = g.graveyard.filter(i => i.card.a.isInstantSorcery).length >= 2; lands.forEach(l => enterWithTriggers(g, l, { tapped: !untap }, ev)); g.library.push(...top.filter(i => !i.card.a.isLand)); ev.push({ type: 'note', text: `Revealed ${top.length} cards: ${lands.length} land${lands.length === 1 ? '' : 's'} onto the battlefield${untap ? ', untapped (spell mastery)' : ''}`, source }); break; }
+        case 'bandit1': {          // R12-08 Bandit's Talent: each opponent discards a nonland card, or two cards (a person chooses; the autopilot takes the single nonland discard when it has one)
+          if (g.dry) break; const nm = source ? source.card.name : "Bandit's Talent";
+          for (const o of otherPlayers(g)) {
+            if (o.dead || !o.hand.length) continue;
+            const nl = () => o.hand.filter(i => !i.card.a.isLand); let one = nl().length > 0;
+            if (one && o.ask) one = decide(o, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${nm}: discard a nonland card?`, text: `Each opponent discards two cards unless they discard a nonland card.`, yes: 'Discard a nonland card', no: 'Discard two cards', source: source ? { card: source.card } : null }) !== 'no';
+            if (one) { const pool = nl(); let w = pool.reduce((x, y) => (discardValue(o, y) < discardValue(o, x) ? y : x)); if (o.ask && pool.length > 1) w = decide(o, { kind: 'discard', options: pool, def: w, source: source ? { card: source.card } : null }) || w;
+              o.hand.splice(o.hand.indexOf(w), 1); o.graveyard.push(w); ev.push({ type: 'note', text: `${plName(g, o)} discards ${w.card.name} (a nonland card)` }); yardIn(o, ev, w, false); madness(o, w, ev); yardShuffle(o, ev); }
+            else for (let k = 0; k < 2 && o.hand.length; k++) discardWorst(o, ev);
+            touch(o);
+          }
+          break; }
         case 'bandit2': { const to = source && source._upkeepOf; if (source) source._upkeepOf = null; if (!source || !g.battlefield.includes(source) || !to || to === g || g.dry) break; if (to.hand.length <= 1) { to.life -= 2; touch(to); ev.push({ type: 'note', text: `${source.card.name}: ${plName(g, to)} has ${to.hand.length} card${to.hand.length === 1 ? '' : 's'} in hand and loses 2 life`, source }); } break; }          // R8-09b: Bandit's Talent level 2
         case 'attachEquip': {          // R8-09b: Blacksmith's Talent level 2: an Equipment you control onto up to one creature you control
           const eqs = g.battlefield.filter(q => q.card.a.isEquipment && !q.phased), cs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased); if (!eqs.length || !cs.length) break;
@@ -17951,6 +17965,7 @@
   // Can this card in the library (or graveyard) be found by this search? One rule for the autopilot's pick and a seated person's list.
   function tutorLegal(g, f, i) {
     if (!tutorMatches(i, f.filters)) return false;
+    if (f.cardName && i.card.name !== f.cardName) return false;          // R12-08: Partner with X names the card
     if (f.alts && !altsMatch(g, f.alts, i)) return false;
     if (f.colors && !f.colors.some(c => colorsOf(g, i.card).includes(c))) return false;
     if (f.colorless && colorsOf(g, i.card).length) return false;          // T-145: Sanctum of Ugin, "a colorless creature card"
@@ -24868,7 +24883,9 @@ g.actSeq = (g.actSeq || 0) + 1;
   function resolveCombatVs(g, attackers, ev) {
     const d = g.opp;
     const blocks = d.forcedBlocks ? forcedBlockMap(d, g, attackers) : chooseBlocks(d, g, attackers);
-    if (!g.dry && (tableHas(g, 'fighterLure') && g.battlefield.some(q => q.card.a.fighterLure && (q.level || 1) >= 3))) { const used = new Set([].concat(...[...blocks.values()])); for (const a of attackers) { const b = d.battlefield.filter(x => isCreaturePerm(x) && !x.tapped && !used.has(x) && canBlock(g, a, d, x) && (hasKw(g, a, 'deathtouch') || powerOf(g, a) >= toughnessOf(d, x)) && !(hasKw(d, x, 'deathtouch') || powerOf(d, x) >= toughnessOf(g, a))).sort((x, y) => threat(d, g, y) - threat(d, g, x))[0]; if (b) { used.add(b); blocks.set(a, (blocks.get(a) || []).concat(b)); ev.push({ type: 'note', text: `Fighter Class: ${b.card.name} must block ${a.card.name}`, source: null }); } } }          // Fighter Class, level 3
+    if (!g.dry && (tableHas(g, 'fighterLure') && g.battlefield.some(q => q.card.a.fighterLure && (q.level || 1) >= 3))) { const used = new Set([].concat(...[...blocks.values()])); for (const a of attackers) { const cands = d.battlefield.filter(x => isCreaturePerm(x) && !x.tapped && !used.has(x) && canBlock(g, a, d, x)); let b = cands.filter(x => (hasKw(g, a, 'deathtouch') || powerOf(g, a) >= toughnessOf(d, x)) && !(hasKw(d, x, 'deathtouch') || powerOf(d, x) >= toughnessOf(g, a))).sort((x, y) => threat(d, g, y) - threat(d, g, x))[0];
+      if (g.ask && cands.length) { const ans = decide(g, { kind: 'target', what: 'lure', options: cands, def: b || null, optional: true, n: 1, source: g.battlefield.find(q => q.card.a.fighterLure && (q.level || 1) >= 3), text: `Fighter Class: up to one target creature blocks ${a.card.name} this combat if able` }); b = ans || null; }          // R12-08: the person chooses (up to one: none is a choice); the autopilot's pick is the default
+      if (b) { used.add(b); blocks.set(a, (blocks.get(a) || []).concat(b)); ev.push({ type: 'note', text: `Fighter Class: ${b.card.name} must block ${a.card.name}`, source: null }); } } }          // Fighter Class, level 3
     if (!g.dry && (tableHas(g, 'grantAfflict') && g.battlefield.some(q => q.card.a.grantAfflict))) { const af = g.battlefield.reduce((m, q) => Math.max(m, q.card.a.grantAfflict || 0), 0); for (const at of attackers) if (at.card.a.isArtifact && isCreaturePerm(at) && (blocks.get(at) || []).length) { d.life -= af; ev.push({ type: 'note', text: `Afflict ${af}: ${at.card.name} is blocked, the other player loses ${af}`, source: at }); } }          // Cyberman Patrol
     if (!g.dry) for (const az of attackers.filter(x => x.card.a.anzrag)) if ((blocks.get(az) || []).length && g.anzragTurn !== g.turn) { g.anzragTurn = g.turn; g.battlefield.forEach(q => { if (isCreaturePerm(q)) q.tapped = false; }); g.extraCombats = (g.extraCombats || 0) + 1; ev.push({ type: 'note', text: `${az.card.name} is blocked: your creatures untap, one more combat`, source: az }); }          // Anzrag
     if (!g.dry && attackers.some(x => x.card.a.odric) && attackers.length >= 4 && blocks.size) { blocks.clear(); ev.push({ type: 'note', text: 'Odric: you choose the blocks (none)', source: null }); }          // Odric, Master Tactician

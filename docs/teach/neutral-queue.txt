@@ -26,9 +26,9 @@ DONE Sylvan Safekeeper :: Sacrifice a land: Target creature you control gains sh
 DONE Tekuthal, Inquiry Dominus :: {1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on ~. :: [opp] :: 2 decks :: tested
 DONE Ugin, the Ineffable :: −3: Destroy target permanent that's one or more colors. :: [opp] :: 2 decks :: tested
 DONE Ugin's Binding :: Whenever you cast a colorless spell with mana value 7 or greater, you may exile ~ from your graveyard. When you do, return each nonland permanent you  :: [opp] :: 2 decks :: tested
-TODO Ugin's Binding :: Whenever you cast a colorless spell with mana value 7 or greater, you may exile ~ from your graveyard. When you do, return each nonland permanent you  :: [opp] :: 2 decks :: tested
+DONE Ugin's Binding :: Whenever you cast a colorless spell with mana value 7 or greater, you may exile ~ from your graveyard. When you do, return each nonland permanent you  :: [opp] :: 2 decks :: tested
 DONE Vandalblast :: Overload {4}{R} :: [opp] :: 2 decks :: tested
-TODO Vandalblast :: Overload {4}{R} :: [opp] :: 2 decks :: tested
+DONE Vandalblast :: Overload {4}{R} :: [opp] :: 2 decks :: tested
 DONE Vivien Reid :: −3: Destroy target artifact, enchantment, or creature with flying. :: [opp] :: 2 decks :: tested
 DONE Vorinclex, Monstrous Raider :: If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent o :: [opp] :: 2 decks :: tested
 DONE Aetherize :: Return all attacking creatures to their owner's hand. :: [opp] :: 1 decks :: tested
@@ -101,7 +101,7 @@ DONE Force of Vigor :: Destroy up to two target artifacts and/or enchantments. :
 DONE Forensic Researcher :: {T}, Collect evidence 3: Tap target creature you don't control. :: [opp] :: 1 decks :: tested
 DONE Fracture :: Destroy target artifact, enchantment, or planeswalker. :: [opp] :: 1 decks :: tested :: NL-DH test
 DONE Fractured Identity :: Exile target nonland permanent. Each player other than its controller creates a token that's a copy of it. :: [opp] :: 1 decks :: tested :: NL-DH test
-TODO Frodo, Adventurous Hobbit :: Partner with Sam, Loyal Attendant :: [solo] :: 1 decks :: tested :: LEFT NEUTRAL (NL-DH): "Partner with Sam" is a deck-building rule, nothing happens in a match
+DONE Frodo, Adventurous Hobbit :: Partner with Sam, Loyal Attendant :: [solo] :: 1 decks :: tested :: LEFT NEUTRAL (NL-DH): "Partner with Sam" is a deck-building rule, nothing happens in a match :: R12-08: Partner with X is Sam's and Frodo's enters trigger (the other card from the library to the hand), proven in tests/engine/r12-08.test.js
 DONE Fury :: When ~ enters, it deals 4 damage divided as you choose among any number of target creatures and/or planeswalkers. :: [opp] :: 1 decks :: tested :: NL-DH test
 DONE Ghostly Prison :: Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you. :: [opp] :: 1 decks :: tested
 DONE Ghyrson Starn, Kelermorph :: Ward {2} :: [opp] :: 1 decks :: tested :: NL-DH test
@@ -214,8 +214,8 @@ DONE Tinybones, Bauble Burglar :: During your turn, you may play cards you don't
 DONE Titania's Command :: Exile target player's graveyard. You gain 1 life for each card exiled this way. :: [opp] :: 1 decks :: tested
 DONE Trouble in Pairs :: If an opponent would begin an extra turn, that player skips that turn instead. :: [opp] :: 1 decks :: tested
 DONE Valorous Stance :: Destroy target creature with toughness 4 or greater. :: [opp] :: 1 decks :: tested
-TODO Valorous Stance :: Destroy target creature with toughness 4 or greater. :: [opp] :: 1 decks :: tested
-TODO Venser, Shaper Savant :: When ~ enters, return target spell or permanent to its owner's hand. :: [opp] :: 1 decks :: tested
+DONE Valorous Stance :: Destroy target creature with toughness 4 or greater. :: [opp] :: 1 decks :: tested
+DONE Venser, Shaper Savant :: When ~ enters, return target spell or permanent to its owner's hand. :: [opp] :: 1 decks :: tested
 DONE Wan Shi Tong, Librarian :: Whenever an opponent searches their library, put a +1/+1 counter on ~ and draw a card. :: [opp] :: 1 decks :: tested
 DONE Wandering Archaic // Explore the Vastlands :: Whenever an opponent casts an instant or sorcery spell, they may pay {2}. If they don't, you may copy that spell. You may choose new targets for the c :: [opp] :: 1 decks :: tested
 DONE Wash Away :: Cleave {1}{U}{U} :: [opp] :: 1 decks :: tested
