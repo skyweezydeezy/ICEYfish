@@ -3468,6 +3468,15 @@
       if (/^(?:raid — )?if you attacked this turn, you may have ~ enter as a copy of any creature on the battlefield/i.test(line)) { a.protean = true; rec.status = 'ok'; continue; }          // Protean Raider
       if (/^whenever you cast a (\w+) spell, untap ~/i.test(line)) { a.statics.castUntap = line.match(/^whenever you cast a (\w+) spell/i)[1].toLowerCase(); rec.status = 'ok'; continue; }          // Lightning-Rig Crew
       { const sw = line.match(/^whenever (another )?creature enters(?: the battlefield)?, you gain (\d+) life\.?$/i); if (sw) { a.anySideEtb = true; a.triggers.push({ kinds: ['permEtb'], other: !!sw[1], nontoken: false, filter: 'creature', anySide: true, fx: [{ type: 'gainLife', n: +sw[2] }], text: raw }); rec.status = 'ok'; continue; } }          // deckverify-0: Soul Warden: a creature entering on EITHER side
+        // ---- R14-03 (damage SILENT, non-burn): per-card lines ----
+        if (/^whenever ~ or another zombie enters, all non-zombie creatures get -1\/-1 until end of turn\.?$/i.test(line)) { a.anySideEtb = true; a.triggers.push({ kinds: ['permEtb'], other: false, nontoken: false, filter: 'zombie', anySide: true, fx: [{ type: 'massShrink', n: 1, notType: 'zombie' }], text: raw }); rec.status = 'ok'; continue; }          // Noxious Ghoul: a Zombie entering on EITHER side
+        if (/^when ~ enters, each other creature gets -1\/-1 until end of turn\. whenever a creature dies this turn, each creature other than ~ gets -1\/-1 until end of turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'massShrink', n: 1, other: true, chain: true }], text: raw }); rec.status = 'ok'; continue; }          // Massacre Girl: the chain is read by r1403Died / r1403Chain (sba)
+        if (/^when ~ enters, each player chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'keepOneEach', who: 'all', noLand: true }], text: raw }); rec.status = 'ok'; continue; }          // Cataclysmic Gearhulk: every player keeps one of each (their own choice)
+        if (/^when ~ enters, it fights up to one target creature you don't control\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'fight', selfFight: true, fighter: card.name }], text: raw }); rec.status = 'ok'; continue; }          // Kogla, Apex Altisaur: a trigger, the target is chosen as it goes on the stack (abilityTargets)
+        if (/^until end of turn, lands you control gain "sacrifice ~: add \{b\}\."$/i.test(line)) { a.spellFx.push({ type: 'r1403Rain' }); rec.status = 'ok'; continue; }          // Rain of Filth
+        if (/^prevent all damage that sources of the color of your choice would deal this turn\.?$/i.test(line)) { a.spellFx.push({ type: 'r1403Strands' }); rec.status = 'ok'; continue; }          // Prismatic Strands
+        if (/^transform all humans\. prevent all combat damage that would be dealt this turn by creatures other than werewolves and wolves\.?$/i.test(line)) { a.spellFx.push({ type: 'r1403Moon' }); rec.status = 'ok'; continue; }          // Moonmist
+        if (/^prevent all combat damage that would be dealt to you this turn\. populate\.?$/i.test(line)) { a.spellFx.push({ type: 'r1403Deliv' }, { type: 'populate' }); rec.status = 'ok'; continue; }          // Druid's Deliverance
       if (/^whenever a nontoken creature you control enters, if it doesn't have the same name as another creature you control or a creature card in your graveyard, draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], other: false, nontoken: true, filter: 'creature', uniqueName: true, fx: [{ type: 'draw', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // deckverify-0: Guardian Project (the name test)
       if (/^whenever a creature you control enters, it deals damage equal to its power to any target\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], other: false, nontoken: false, filter: 'creature', fx: [{ type: 'damage', n: 'SUBJPOWER', any: true, crime: true }], text: raw }); rec.status = 'ok'; continue; }          // deckverify-0: Warstorm Surge
       if (/^at the beginning of your end step, if you gained life this turn, create a 1\/1 white cat creature token\. then if you have the city's blessing, for each token you control that entered this turn, create a token that's a copy of it\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['W'], subtypes: ['Cat'], keywords: [], artifact: false, name: 'Cat', cond: { kind: 'lifeGained', min: 1 } }, { type: 'copyTurnTokens', cond: { kind: 'lifeGained', min: 1 } }], text: raw }); rec.status = 'ok'; continue; }          // deckverify-0: Ocelot Pride (the life test; the city's blessing copies)
@@ -6011,7 +6020,7 @@
     if (cost.generic + cost.pips.length > n) return null;
     const pips = cost.pips.map((p, i) => ({ p, i })).sort((x, y) => x.p.length - y.p.length);
     const match = new Array(n).fill(-1);
-    const flex = units.map(u => u.colors.size + (u.src && u.src.sacMana ? 10 : 0) + (u.led ? 20 : 0) + (u.wb ? (u.wbFree ? -0.5 : 5) : 0) + (u.src && u.src.lifePay ? 15 : 0) + (u.xtap ? 8 : 0) + (u.vein ? 12 : 0));          // sacrificed sources and Lion's Eye Diamond last
+    const flex = units.map(u => u.colors.size + (u.src && (u.src.sacMana || u.src.rainLand) ? 10 : 0) + (u.led ? 20 : 0) + (u.wb ? (u.wbFree ? -0.5 : 5) : 0) + (u.src && u.src.lifePay ? 15 : 0) + (u.xtap ? 8 : 0) + (u.vein ? 12 : 0));          // sacrificed sources and Lion's Eye Diamond last
     function tryPip(pi, seen) {
       const allowed = pips[pi].p;
       const order = [];
@@ -7201,6 +7210,7 @@
     if (info.blueTap && g._payFor && restrictOk(g, { k: 'artifact', abil: true }, g._payFor)) for (const q of g.battlefield) { if (isCreaturePerm(q) && !q.tapped && !q.produce && colorsOf(g, q.card).includes('U')) units.push({ src: q, colors: new Set(['C']) }, { src: q, colors: new Set(['C']) }); }          // Grand Architect: a blue creature taps for {C}{C}, for artifacts only (no {T}: summoning sickness does not matter)
     if (info.legendMana && !info.creatureMana) for (const q of g.battlefield) { if (isCreaturePerm(q) && q.card.a.isLegendary && !q.tapped && !q.produce) units.push({ src: q, colors: ANY_COLOR }); }          // Relic of Legends: no {T} in the cost, so summoning sickness does not matter
     if (info.swampDouble) for (const q of info.producers) { if (!q.tapped && q.asLand && (fxT ? landIs(g, q, 'Swamp') : (info.allSwamps || /\bSwamp\b/.test(q.card.type_line || '')))) units.push({ src: q, colors: new Set(['B']) }); }          // Crypt Ghast
+    if (g.r1403Rain != null && g.r1403Rain === turnSeq(g) && !g._noMana) for (const q of g.battlefield) if (q.asLand && !q.phased) units.push({ src: { pseudo: true, rainLand: q, produce: { colors: new Set(['B']), amount: 1 } }, colors: new Set(['B']) });          // R14-03 Rain of Filth: each land can also be sacrificed for {B}
     for (const h of g.hand) if (h.card.a.handMana && g.hand.length > 1) units.push({ src: { pseudo: true, handCard: h, produce: { colors: new Set([h.card.a.handMana]), amount: 1 } }, colors: new Set([h.card.a.handMana]) });          // Simian Spirit Guide
     if (info.anyColorMana) for (const u of units) u.colors = ANY_COLOR;                                 // Chromatic Orrery
     for (const eq of info.equipMana) { const c = g.battlefield.find(x => x.iid === eq.attachedTo); if (c && !c.tapped && !c.produce && !(c.sick && !info.abilityHaste && !hasKw(g, c, 'haste'))) units.push({ src: c, colors: ANY_COLOR }); }          // Paradise Mantle
@@ -7509,6 +7519,7 @@
     if (p.holds) { const hi = p.holds; p.holds = null; const k = g.exile.indexOf(hi); if (k >= 0) { g.exile.splice(k, 1); g.hand.push(hi); if (!g.dry) (ev || []).push({ type: 'note', text: `${p.card.name} left the battlefield: ${g.ask ? hi.card.name : 'the exiled card'} goes to your hand`, source: p }); } }          // T-139: Ugin, the Ineffable's Spirit
     if (!g.dry && g.opp) linkLeave(g, p, ev || []);          // Oblivion Ring, Oubliette, Darksteel Mutation, Thief of Existence
     if (!g.dry) g.leftSeq = turnSeq(g);          // revolt: a permanent left the battlefield under your control this turn
+    if (!g.dry && (dest == null || dest === 'graveyard') && isCreaturePerm(p)) r1403Died(g);          // R14-03 Massacre Girl: a creature died while her chain is armed
     if (!g.dry && g.darettiEmblem && dest == null && !p.token && p.inst && artOn(g, p) && !p.card.commander) (g.endReturn = g.endReturn || []).push(p.inst);          // Daretti's emblem
     if (!g.dry && p.card.a.revivalReturn && dest == null && p.inst && p.other && p.other.revival > 0) { p.inst.revivalLeft = p.other.revival - 1; (g.endReturn = g.endReturn || []).push(p.inst); }          // Nine-Lives Familiar: back at the next end step
     if (!g.dry && isCreaturePerm(p)) {
@@ -8444,7 +8455,7 @@
     if (u.floating || !s) return ['floating mana'];
     const a = s.card && s.card.a;
     if (u.fodder) out.push('taps ' + u.fodder.card.name);          // T-097
-    if (s.pseudo) { if (s.lifePay) out.push(s.lifePay + ' life'); if (s.handCard) out.push('exiles it from your hand'); if (s.foods) out.push('taps ' + s.foods.length + ' permanents'); if (s.counterOf) out.push('removes a counter'); return out; }
+    if (s.pseudo) { if (s.lifePay) out.push(s.lifePay + ' life'); if (s.handCard) out.push('exiles it from your hand'); if (s.rainLand) out.push('sacrifices ' + s.rainLand.card.name); if (s.foods) out.push('taps ' + s.foods.length + ' permanents'); if (s.counterOf) out.push('removes a counter'); return out; }
     if (!a) return out;
     if (u.pain && !a.painMode) out.push(u.pain.dmg + ' life if it makes a color');          // CT43: Great Hall, Corrupted Crossroads
     if (a.painMode && u.pain) out.push((a.painMode.life ? a.painMode.dmg + ' life' : a.painMode.dmg + ' damage to you') + ' if it makes a color'); if (a.tapPain) out.push(a.tapPain + ' damage to you'); if (a.manaPing) out.push(a.manaPing + ' damage to the opponent');
@@ -8479,7 +8490,7 @@
       const used = new Set(S), srcs = new Set();
       let waste = 0, fl = 0, sd = 0, fx = 0;
       units.forEach((u, i) => { if (u.floating && !used.has(i)) fl++; });
-      for (const i of S) { const u = units[i]; fx += u.colors.size + (u.src && u.src.sacMana ? 10 : 0) + (u.led ? 20 : 0); if (!u.floating && u.src && !srcs.has(u.src)) { srcs.add(u.src); sd += sideOf(u); } }
+      for (const i of S) { const u = units[i]; fx += u.colors.size + (u.src && (u.src.sacMana || u.src.rainLand) ? 10 : 0) + (u.led ? 20 : 0); if (!u.floating && u.src && !srcs.has(u.src)) { srcs.add(u.src); sd += sideOf(u); } }
       for (const w of payWaste(units, used)) waste += w.left;
       return [waste, fl, sd, srcs.size, fx];
     };
@@ -8656,6 +8667,7 @@
       if (s.wallOf) { s.wallOf.wallTurn = g.turn; s.wallOf.other = Object.assign({}, s.wallOf.other, { '-0/-1': (((s.wallOf.other && s.wallOf.other['-0/-1']) || 0)) + 1 }); }          // rules batch 73: Wall of Roots
       if (s.discardCard) { const hi = g.hand.indexOf(s.discardCard); if (hi >= 0) { g.hand.splice(hi, 1); g.graveyard.push(s.discardCard); yardIn(g, [], s.discardCard, false); madness(g, s.discardCard, []); } }          // Skirge Familiar
       if (s.foods) s.foods.forEach(f => { f.tapped = true; });         // Cabbage Merchant taps the two Foods
+      if (s.rainLand && g.battlefield.includes(s.rainLand) && !sacBarred(g, s.rainLand)) sacPerm(g, s.rainLand, []);          // R14-03 Rain of Filth: the land is sacrificed
       if (s.handCard) { const hi = g.hand.indexOf(s.handCard); if (hi >= 0) { g.hand.splice(hi, 1); g.exile.push(s.handCard); } }          // Simian Spirit Guide: exiled from the hand
       units.forEach((u, i) => { if (u.src === s && !used.has(i) && !u.druid && !u.xtap && !u.storage) {          // the unused mana floats: with the colour already chosen for its group (Thieving Varmint), without the life a coloured Great Hall mana costs, and still spendable only on what the source allowed
         let cols = u.colors; if (u.one && oneCol && oneCol.has(u.one)) cols = new Set([oneCol.get(u.one)]); else if (u.pain) cols = new Set([...cols].filter(c => u.pain.free.has(c)));
@@ -9173,7 +9185,7 @@
         }
       }
     }
-    if (!g.dry && tableHas(g, 'anySideEtb') && isCreaturePerm(perm)) for (const o of otherPlayers(g)) for (const q of o.battlefield.slice()) if (q.card.a.anySideEtb) for (const t of q.card.a.triggers) if (t.anySide && t.kinds.includes('permEtb')) fire(o, t, q, ev, perm);          // deckverify-0: Soul Warden: the other side's creatures too
+    if (!g.dry && tableHas(g, 'anySideEtb') && isCreaturePerm(perm)) for (const o of otherPlayers(g)) for (const q of o.battlefield.slice()) if (q.card.a.anySideEtb) for (const t of q.card.a.triggers) if (t.anySide && t.kinds.includes('permEtb') && (t.filter === 'creature' || matchesFilter(perm.card, t.filter, permTypeLine(g, perm)))) fire(o, t, q, ev, perm);          // R14-03: the filter (Noxious Ghoul: a Zombie) is read for the other side too          // deckverify-0: Soul Warden: the other side's creatures too
     if (!g.dry && perm.card.a.isCreature && !perm.token && !perm.asLand && tableHas(g, 'tc2Inalla') && matchesFilter(perm.card, 'wizard')) for (const ci of g.command) if (ci.card.a.tc2Inalla && ci.card !== perm.card && !torporOn(g)) for (const t of ci.card.a.triggers) if (t.kinds.includes('permEtb')) fire(g, t, ci, ev, perm);          // Inalla's eminence: while it is in the command zone
   }
 
@@ -10425,6 +10437,7 @@
           }
           if (gone.length) flushLeaves(x, ev);
         }
+        if (r1403Chain(g, ev)) did = true;          // R14-03: each creature that died shrinks everything else once more
         for (const x of [g].concat(otherPlayers(g))) if (!x.dead && x.opp && x.life <= 0 && !matchOver(x)) checkDeath(x, ev);
         if (!did) break;
       }
@@ -10519,6 +10532,7 @@
     if (redSrc && n > 0 && bfInfo(g).axonil) { const ax = bfInfo(g).axonil, pw = ax.reduce((m, q) => Math.max(m, powerOf(g, q)), 0); if (n < pw) { ev.push({ type: 'note', text: `${ax[0].card.name}: ${n} noncombat damage to an opponent becomes ${pw}`, source: ax[0] }); n = pw; } }
     const llSrc = source && source.card && (source.card.a.isPlaneswalker || (source.card.a.isCreature && g.battlefield.includes(source))) && !loss && !g.dry && hasKw(g, source, 'lifelink');          // R12-03: and on a creature's noncombat damage (a ping from Cunning Sparkmage with Basilisk Collar)          // lifelink on a planeswalker's damage (Sorin, Vengeful Bloodlord)
     if (!loss && g.opp && !g.dry && r506Mind(g, n, ev, source)) return;          // R5-06: The Mindskinner
+    if (!loss && g.opp && !g.dry && r1403Prev(g, source && source.card ? source : g.lastCast ? { card: g.lastCast.card } : null, false)) { ev.push({ type: 'note', text: `The damage from ${source && source.card ? source.card.name : g.lastCast.card.name} is prevented`, source }); return; }          // R14-03: Prismatic Strands
     r506Ctx = !loss && g.opp && !g.dry ? { g, source, ev, expect: isPod(g) && !one && !g._podOne ? podAlive(g).length : 1 } : null;          // R5-06: who is dealing this damage, for the prevention hook (read by shieldPlayer0)
     n = dealToOpp(g, n, !!one, loss); g._lastDealt = n > 0 ? n : 0; if (!(n > 0)) { ev.push({ type: 'note', text: 'The damage is prevented', source }); return; }
     ev.push({ type: 'damage', n, source, total: g.damage });
@@ -11154,6 +11168,7 @@
         case 'r606Cf': { g.r606Cf = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Summon: Alexander'}: all damage to your creatures is prevented this turn`, source }); break; }          // R6-06: Crystal Fragments // Summon: Alexander
         case 'r606Uni': { g.r606Uni = turnSeq(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Loyal Unicorn'}: all combat damage to your creatures is prevented this turn`, source }); break; }          // R6-06: Loyal Unicorn (lieutenant)
         case 'r1005Adapt': r1005Adapt(g, f, source, ev); break;          // R10-05: Selective Adaptation
+        case 'r1403Strands': case 'r1403Moon': case 'r1403Deliv': case 'r1403Rain': r1403Spell(g, f, source, ev); break;          // R14-03: damage SILENT (non-burn)
         case 'r906Fog': case 'r906Shuffle': case 'r906Surge': case 'r906Fate': case 'r906Torrent': case 'r906Red': case 'r906Fear': r906Spell(g, f, source, ev); break;          // R9-06: damage part 4 (prevention)
         case 'r506Come': case 'r506Haze': case 'r506Palm': case 'r506Counters': r506Spell(g, f, source, ev); break;          // R5-06: prevention shields set up by a spell
         case 'tapUnlessEnergy': {          // R7-09 Electrozoa: "tap ~ unless you pay {E}": the autopilot pays when it can; a person is asked
@@ -11309,7 +11324,8 @@
           const X = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, f.sub)).length;
           if (X > 0) for (const x of [g].concat(otherPlayers(g))) { for (const q of x.battlefield) if (isCreaturePerm(q) && !matchesFilter(q.card, f.sub)) { q.eotP = (q.eotP || 0) - X; q.eotT = (q.eotT || 0) - X; } touch(x); }
           ev.push({ type: 'note', text: `Each non-${f.sub[0].toUpperCase() + f.sub.slice(1)} creature gets -${X}/-${X} until end of turn`, source }); break; }
-        case 'massShrink': for (const x of [g].concat(otherPlayers(g))) { for (const q of x.battlefield) if (isCreaturePerm(q)) { q.eotP = (q.eotP || 0) - f.n; q.eotT = (q.eotT || 0) - f.n; } touch(x); } ev.push({ type: 'note', text: `All creatures get -${f.n}/-${f.n} until end of turn`, source }); break;          // Golgari Charm
+        case 'massShrink': if (f.chain && !g.dry) r1403Arm(g, source);          // R14-03 Massacre Girl: "whenever a creature dies this turn" starts now
+          for (const x of [g].concat(otherPlayers(g))) { for (const q of x.battlefield) if (isCreaturePerm(q) && !(f.other && q === source) && !(f.notType && matchesFilter(q.card, f.notType, permTypeLine(x, q)))) { q.eotP = (q.eotP || 0) - f.n; q.eotT = (q.eotT || 0) - f.n; } touch(x); } ev.push({ type: 'note', text: `${f.other ? 'Each other creature gets' : f.notType ? 'All non-' + f.notType[0].toUpperCase() + f.notType.slice(1) + ' creatures get' : 'All creatures get'} -${f.n}/-${f.n} until end of turn`, source }); if (!g.dry) sba(g, ev); break;          // Golgari Charm
         case 'ignition': { let c = g.battlefield.filter(isCreaturePerm).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; c = ownCreature(g, c, 'pump', source); const k = c ? Math.max(0, powerOf(g, c)) : 0; if (!k) break;          // Chandra's Ignition
           const dt = hasKw(g, c, 'deathtouch'); for (const x of [g].concat(otherPlayers(g))) { for (const q of x.battlefield) if (isCreaturePerm(q) && q !== c) { const k2 = shieldAbsorb(q, k); q.dmg = (q.dmg || 0) + k2; if (dt && k2) q.dt = true; } touch(x); }
           ev.push({ type: 'note', text: `${c.card.name} deals ${k} damage to each other creature and each opponent`, source }); damageOpp(g, k, ev, c); break; }
@@ -12475,11 +12491,13 @@
         } break;
         case 'stealEnchantments': for (const o of otherPlayers(g)) for (const q of o.battlefield.filter(x => x.card.a.isEnchantment && !x.card.a.isAura && !x.asLand)) stealPerm(g, q, ev, false, o); break;          // Aura Thief: the Auras stay where they are
         case 'fight': if (f.selfFight) {          // MODES-A: "~ fights up to one target creature an opponent controls": the source fights, any opponent's creature (a Pod: every opponent); up to one, so the autopilot fights only when it wins
-          if (lockRec || !g.opp || !source || !g.battlefield.includes(source) || !isCreaturePerm(source)) break;
+          if (!g.opp || !source || !g.battlefield.includes(source) || !isCreaturePerm(source)) break;
+          const Lk = lockRec ? null : tgtLock(g, f);          // R14-03: Kogla, Apex Altisaur: a trigger's target is chosen as it goes on the stack (opts.abilityTargets), checked again here
           const cands = eachFoe(g, () => g.opp.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(g.opp, q)));
           const win = q => { const o = isPod(g) ? g.match.players.find(x => x !== g && x.battlefield.includes(q)) || g.opp : g.opp; return powerOf(g, source) >= toughnessOf(o, q) - (q.dmg || 0) && powerOf(o, q) < toughnessOf(g, source) - (source.dmg || 0); };
-          let t = cands.filter(win).sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0];
-          if (g.ask && !g.dry && cands.length) t = decide(g, { kind: 'target', what: 'fought', options: cands.slice(), def: t, source, fighter: source, upTo: true }) || t;
+          let t = Lk ? (Lk.t && lockLegal(g, Lk.t, { what: 'creature' }) ? Lk.t : null) : cands.filter(win).sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0];
+          if (!Lk && g.ask && !g.dry && cands.length) { const pk = decide(g, { kind: 'target', what: 'fought', options: cands.slice(), def: t, source, fighter: source, upTo: true }); t = pk === null ? null : pk && cands.includes(pk) ? pk : t; }          // R14-03: Cancel = no target (up to one); an answer that is not an option keeps the default
+          if (lockRec) { lockRec.map.set(f, t ? { t, m: source } : { none: true }); if (t) lockRec.taken.add(t); break; }
           if (!t) { ev.push({ type: 'note', text: `${source.card.name} fights no creature`, source }); break; }
           against(g, t, () => { const d = g.opp; if (tgtGo(g, source, source, ev) || answered(g, t, 'damage', source, ev) || !g.battlefield.includes(source)) return; const pm = Math.max(0, powerOf(g, source)), pt = Math.max(0, powerOf(d, t)); ev.push({ type: 'note', text: `${source.card.name} fights ${t.card.name}`, source }); hurtCreature(d, t, pm, g, source, ev); hurtCreature(g, source, pt, d, t, ev); });
         } else if (!g.opp) { if (!lockRec) fightPumpOnly(g, f, source, ev); } else if (g.opp) {          // Decisive Denial, Inscription of Abundance: fight; Ram Through: one-way, trample over
@@ -24629,6 +24647,39 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     touch(g);
   }
+  // ---- R14-03: damage SILENT (non-burn). Prismatic Strands (damage from sources of a chosen color is prevented), Moonmist (Humans transform; combat damage from creatures other than Werewolves and Wolves is prevented),
+  // Druid's Deliverance (combat damage to you is prevented; populate), Rain of Filth (lands sacrifice for {B}), Massacre Girl's chain. Stamps are per seat and lapse with turnSeq. ----
+  function r1403Prev(g, src, combat) {          // is the damage dealt by src (a permanent, or the spell being cast) prevented by a Strands / Moonmist still in force at this table?
+    if (!src || !src.card) return false;
+    for (const p of r606Seats(g)) {
+      if (p.r1403Col && p.r1403Col.seq === turnSeq(p) && colorsOf(p, src.card).includes(p.r1403Col.col)) return true;
+      if (combat && p.r1403Moon != null && p.r1403Moon === turnSeq(p) && isCreaturePerm(src) && !/\b(?:Werewolf|Wolf)\b/.test(src.card.type_line || '')) return true;
+    }
+    return false;
+  }
+  function r1403Arm(g, source) { const m = g.match || g; m.r1403Mg = { seq: turnSeq(g), src: source, pend: 0 }; }          // Massacre Girl: armed for this turn (one per table: a second one re-arms with its own source)
+  function r1403Died(g) { const m = g.match || g, c = m.r1403Mg; if (c && c.seq === turnSeq(g)) c.pend++; }
+  function r1403Chain(g, ev) {          // every creature that died shrinks each creature other than Massacre Girl by 1 more (sba runs again until nothing is left to die)
+    const m = g.match || g, c = m.r1403Mg; if (!c || c.seq !== turnSeq(g) || !(c.pend > 0)) return false;
+    const k = c.pend; c.pend = 0;
+    for (const x of [g].concat(otherPlayers(g))) { for (const q of x.battlefield) if (isCreaturePerm(q) && q !== c.src) { q.eotP = (q.eotP || 0) - k; q.eotT = (q.eotT || 0) - k; } touch(x); }
+    ev.push({ type: 'note', text: `${c.src && c.src.card ? c.src.card.name : 'Massacre Girl'}: ${k} creature${k === 1 ? '' : 's'} died, each creature other than ${c.src && c.src.card ? c.src.card.name : 'her'} gets -${k}/-${k} until end of turn`, source: c.src });
+    return true;
+  }
+  function r1403Spell(g, f, source, ev) {
+    const nm = source ? source.card.name : g.lastCast ? g.lastCast.card.name : 'The spell', seq = turnSeq(g);
+    if (f.type === 'r1403Strands') {
+      let col = null; const cnt = {}; for (const x of otherPlayers(g)) for (const q of x.battlefield) if (isCreaturePerm(q) && !q.phased) for (const c of colorsOf(x, q.card)) cnt[c] = (cnt[c] || 0) + Math.max(1, powerOf(x, q));
+      for (const c of COLORS) if (cnt[c] && (!col || cnt[c] > cnt[col])) col = c;          // the autopilot: the color of the most power across the other players' creatures
+      if (!col) { const mine = {}; for (const q of g.battlefield) for (const c of colorsOf(g, q.card)) mine[c] = (mine[c] || 0) + 1; col = COLORS.slice().sort((a, b) => (mine[a] || 0) - (mine[b] || 0))[0]; }          // nobody else to hurt you: a color you do not play
+      if (g.ask && !g.dry) col = decide(g, { kind: 'color', basic: true, options: COLORS, def: col, source: source && source.card ? source : g.lastCast ? { card: g.lastCast.card } : null }) || col;
+      g.r1403Col = { seq, col }; ev.push({ type: 'note', text: `${nm}: all damage from ${(COLOR_NAME[col] || col).toLowerCase()} sources is prevented this turn`, source });
+    } else if (f.type === 'r1403Moon') {
+      let k = 0; for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield.slice()) if (isCreaturePerm(q) && /\bHuman\b/.test(q.card.type_line || '') && q.card.a.backCard && !q.transformed) { transformPerm(x, q, ev, true); k++; }
+      g.r1403Moon = seq; ev.push({ type: 'note', text: `${nm}: ${k} Human${k === 1 ? '' : 's'} transform; combat damage from creatures other than Werewolves and Wolves is prevented this turn`, source });
+    } else if (f.type === 'r1403Deliv') { g.r1403Deliv = seq; ev.push({ type: 'note', text: `${nm}: all combat damage that would be dealt to you is prevented this turn`, source }); }
+    else if (f.type === 'r1403Rain') { g.r1403Rain = seq; ev.push({ type: 'note', text: `${nm}: until end of turn your lands have "Sacrifice this land: Add {B}"`, source }); }
+  }
   function r906Spell(g, f, source, ev) {
     const nm = source ? source.card.name : g.lastCast ? g.lastCast.card.name : 'The spell', seq = turnSeq(g), src = source || (g.lastCast ? { iid: -1, card: g.lastCast.card } : null);
     if (f.type === 'r906Fog') { g.r906Fog = seq; ev.push({ type: 'note', text: `${nm}: all combat damage is prevented this turn`, source }); }
@@ -24784,6 +24835,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if ((gD ? 1 : 0) + (gH ? 1 : 0) + (aOn ? 1 : 0) >= 2) { n = r808Ord(gg, n, { d: gD, h: gH, a: aOn ? 1 : 0 }, ev, q).n; gDone = true; if (n <= 0) return 0; }          // R7-07 / R8-08: two or more replacements: the creature's controller picks the order
     else if (tableHas(gg, 'r606Gis')) { const d = r606Dbl(gg, n); if (d > n) { note(`Gisela: ${q.card.name} takes double damage (${d})`); n = d; } }
     if (np) return n;
+    if (src && src.card && r1403Prev(sg || gg, src, combat)) { note(`The damage from ${src.card.name} to ${q.card.name} is prevented`); return 0; }          // R14-03: Prismatic Strands, Moonmist
     if (combat && r906Fog(gg)) { note(`All combat damage is prevented: ${q.card.name} takes none`); return 0; }          // R9-06 Jaheira's / Blessed Respite
     if (gg.r906Surge != null && gg.r906Surge === turnSeq(gg) && src && src.card && srcColors(sg || gg, src).some(c => c === 'B' || c === 'R')) { note(`Surge of Salvation: the damage from ${src.card.name} to ${q.card.name} is prevented`); return 0; }          // R9-06
     if (gg.r606Cf != null && gg.r606Cf === turnSeq(gg)) { note(`Summon: Alexander: the damage to ${q.card.name} is prevented`); return 0; }
@@ -25097,6 +25149,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       for (let mi = marks.length - 1; mi > 0; mi--) { const m = marks[mi]; if (m.to === 'player' || m.to === 'pw' || m.to === 'bt') continue; const pm = marks.findIndex((x, xi) => xi < mi && x.to === m.to && x.from === m.from && x.game === m.game); if (pm >= 0) { marks[pm].n += m.n; marks.splice(mi, 1); } }          // review 325: one source's damage to one creature is ONE damage event (the lethal part and the overflow were two marks: a shield counter prevented only the first)
       for (const m of marks) {
         if (m.to === 'player' && m.n > 0 && m.from.r606Sok != null && m.from.r606Sok === turnSeq(g) && !r606NoPrev(g) && r606SokHit(g, d, m, ev)) continue;          // R6-06: Sokrates: the damage is prevented, both draw half
+        if (m.n > 0 && !npC && (m.to === 'player' || m.to === 'pw' || m.to === 'bt') && m.from && m.from.card && (r1403Prev(m.game || g, m.from, true) || (m.to === 'player' && d.r1403Deliv != null && d.r1403Deliv === turnSeq(d)))) { ev.push({ type: 'note', text: `${m.from.card.name}: its combat damage is prevented`, source: m.from }); continue; }          // R14-03: Prismatic Strands, Moonmist, Druid's Deliverance
         if (m.to === 'pw') pwCombatHit(g, d, m, ev);          // R4-05
         else if (m.to === 'bt') btCombatHit(g, m, ev);          // R7-01
         else if (m.to === 'player') {
