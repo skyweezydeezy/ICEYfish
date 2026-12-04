@@ -28,6 +28,7 @@ All six started by MAIN 8 from v337. No wave B. Hot spots: tryCounter0/copyRespo
 ## Merged
 | Branch | Commit | Own tests | Notes |
 |---|---|---|---|
+| claude/r10-06-probe | d046d1b | r10-06 16 | clean; tool + docs/coverage only (oracle-probe hand scene, probe-slices --title/--cols, tools/matrix-check.js); engine untouched, fingerprint not affected |
 
 ## Test status
 Log:
@@ -35,3 +36,4 @@ Log:
 - 02:36Z baseline (worktree 69aa191): every-default-sweep bad 0 (3228 turns, 10846 questions); fingerprint e399106b1daad6a7f27933f1ea8c1141 (= merge-r9 final).
 - 02:35Z roster from MAIN 8 (six sessions, all from v337, briefed with their PROBE-R9-SLICES slice and hot-spot owners).
 - 02:38Z R10-03 heads-up: one line in beginTurn0 (`paradigmStep(g, ev);` before eachTrigger main), a stackResponses branch (autopilot copies their spell), new fx copyBackTheirs; no copyRespond/tryCounter0 edits. No objection; stackResponses note forwarded to R10-01. Hand-check beginTurn0 + stackResponses at merge.
+- 02:46Z R10-06 Complete d046d1b (CI green; 16 checks; tool only). Probe v337 old tool -> new tool: open 5533 -> 5491, NOOP 547 -> 506, SILENT 236, EXECUTED(scene) 582 -> 624. Still open: Hydroelectric Specimen NOOP, Wyll's Reversal SILENT, Stifle / Deflecting Swat, Rishkar's draw line. Merged 02:47Z (dfaba79), clean; r10-06, r9-02, r7-10 pass.
