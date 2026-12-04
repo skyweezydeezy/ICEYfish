@@ -235,10 +235,10 @@ run(SPARK, (g, os, m) => {
   const o = os[0], life0 = g.life; g.life = 10; const ol = o.life;
   const d = doIt(g, m, () => G.useAbility(g, sp, e.i), q => (q.kind === 'target' ? q.options.find(x => !x.card) || undefined : undefined));          // a person pings the face
   ok = !!d.r && g.life === 11 && o.life === ol - 1; det.push(`face: my life ${g.life} (lifelink +1), theirs ${o.life}`);
-  const sc2 = scene(m, 230 + MODES.indexOf(m), 5), g2 = sc2.g, o2 = sc2.os[0], sp2 = put(g2, SPARK), col2 = put(g2, 'Basilisk Collar'); col2.attachedTo = sp2.iid; const dr = put(o2, 'Shivan Dragon'); g2.life = 10;
+  const sc2 = scene(m, 230 + MODES.indexOf(m), 5), g2 = sc2.g, o2 = sc2.os[0], sp2 = put(g2, SPARK), col2 = put(g2, 'Basilisk Collar'); col2.attachedTo = sp2.iid; g2.battlefield = g2.battlefield.slice(); const dr = put(o2, 'Shivan Dragon'); g2.life = 10;
   const e2 = entry(g2, sp2, /damage to any target/), d2 = doIt(g2, m, () => G.useAbility(g2, sp2, e2.i), q => (q.kind === 'target' ? q.options.find(x => x === dr) : undefined));
-  ok = ok && g2.life === 11 && (!seated(m) || !o2.battlefield.includes(dr)); det.push(seated(m) ? 'Shivan Dragon (a person\'s pick): deathtouch kills it, lifelink +1' : 'autopilot ping: lifelink +1 (the autopilot does not aim a ping at a creature for deathtouch)');
-  return [ok, 'Cunning Sparkmage with Basilisk Collar: the ping has lifelink (I gain 1) and, when a person aims it at a creature, deathtouch (a Shivan Dragon dies)', det.join('; ')];
+  ok = ok && g2.life === 11 && !o2.battlefield.includes(dr); det.push(seated(m) ? 'Shivan Dragon (a person\'s pick): deathtouch kills it, lifelink +1' : 'autopilot ping: lifelink +1 and (R13-02: Oracle: deathtouch destroys any creature it damages) it aims at the Shivan Dragon, which dies');
+  return [ok, 'Cunning Sparkmage with Basilisk Collar: the ping has lifelink (I gain 1) and deathtouch when aimed at a creature (a Shivan Dragon dies; the autopilot aims it there since R13-02)', det.join('; ')];
 });
 
 // ============ goldfish ============
