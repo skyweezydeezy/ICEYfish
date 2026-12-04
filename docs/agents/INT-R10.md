@@ -30,6 +30,7 @@ All six started by MAIN 8 from v337. No wave B. Hot spots: tryCounter0/copyRespo
 |---|---|---|---|
 | claude/r10-06-probe | d046d1b | r10-06 16 | clean; tool + docs/coverage only (oracle-probe hand scene, probe-slices --title/--cols, tools/matrix-check.js); engine untouched, fingerprint not affected |
 | claude/r10-05-damage5 | 36e52873 | r10-05 112 | clean; pumpOne addType, r1005Adapt, Kenrith line; fingerprint unchanged |
+| claude/r10-01-stack7 | b007863f | r10-01 86 | clean; r901Copyable R10_TGT, tryCounter0 olDone, lookBfX, landAny, kickValue, Meddler stun, yardTrig log; fingerprint unchanged |
 
 ## Test status
 Log:
@@ -42,3 +43,5 @@ Log:
 - Batch 1 (+R10-06, R10-05): 18 files pass (r10-05 112, r9-06, r9-03, r8-08, r6-06, combat*, builtin-rules, decisions, autopilot-1..3, pod, pod-target, fastest-duel 10/10). Sweep (worktree f19e7fd): bad 0 (3228 turns, 10846 questions); fingerprint e399106b unchanged = union of reported lines (R10-05 0, R10-06 tool).
 - GitHub on 0ad46cc (R10-06): engine success 02:53Z. R10-06 archived (combined run green).
 - 02:54Z pushed b9ab72b (batch 1). R10-06 usage at archive: $0.83, 15,224 out, 3.67M cache read, 145k context (Sonnet low; seven_day allowed_warning).
+- 02:54Z R10-01 Complete b007863f (CI green; 86 checks; fingerprint 0 lines). Return the Favor copies a targeted ability (R10_TGT, new-target sheet); tryCounter0 olDone accepts spree / "When you cast this spell, counter" (Coatl, Three Steps Ahead); Genesis Hydra fx lookBfX; Sowing Mycospawn kicked land exile (removal what 'landAny', kickValue term, kickAsk); Petrifying Meddler stun on a target (was on itself); Skyfire Phoenix logs its line. Merged 02:56Z (fa25285), clean (sim.js auto-merged). Only R10-01 edits tryCounter0 / copyRespond so far. Matrix read from the test's own output (template labels): every card has [practice] or 'Practice', [goldfish scene] or the deck run, [auto0]/[auto1], [seat], [pod]+[podseat], '<card> ... Remote'. Three Steps Ahead / Coatl Practice/Goldfish n/a (need a foe spell; deck run no crash). Skyfire Phoenix Goldfish = shared deck run + own [practice]: accepted (round-9 rule). Accepted.
+- Batch 2 (+R10-01): 23 files pass (r10-01 86, r10-05, r9-01/03/05, r8-01/03, wk-hn, fam-2, stack, trigger-stack, keyword-mechanics, builtin-rules, decisions, autopilot-1..3, fastest-duel 10/10).
