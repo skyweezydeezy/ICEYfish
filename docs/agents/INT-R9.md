@@ -18,12 +18,12 @@ At the end: `node tools/engine/probe-slices.js` on the final branch for round 10
 All six started by MAIN 8 from v336. No wave B.
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R9-02 | session_01K5kL4X39o9mauUa35VqTdF | claude/r9-02-probe | probe part 4 (tool only, Sonnet low) | started 01:02Z |
-| R9-01 | session_01K5kL4ZUphLknTWcAT35fCH | claude/r9-01-stack6 | stack part 6 (+ responseCards possible regression); merge before R9-03 | Complete 01:26Z b645f1e8 (CI green); merged 01:28Z |
-| R9-03 | session_01K5kL4XfEDi3SocTuCeVbxY | claude/r9-03-podreach3 | Pod reach part 3 | started 01:02Z |
-| R9-04 | session_01K5kL4ZJtfAZCaa2hjn2XAV | claude/r9-04-permits5 | permissions part 5 + g._casting failed-cast bug | started 01:02Z |
+| R9-02 | session_01K5kL4X39o9mauUa35VqTdF | claude/r9-02-probe | probe part 4 (tool only, Sonnet low) | Complete 01:27Z 05cc64c (CI green); merged 01:30Z; archived after f50c623 green |
+| R9-01 | session_01K5kL4ZUphLknTWcAT35fCH | claude/r9-01-stack6 | stack part 6 (+ responseCards possible regression); merge before R9-03 | Complete 01:26Z b645f1e8 (CI green); merged 01:28Z; archived after f50c623 green |
+| R9-03 | session_01K5kL4XfEDi3SocTuCeVbxY | claude/r9-03-podreach3 | Pod reach part 3 | Complete 01:26Z 9a1bc65d (CI green); merged 01:30Z; archived after f50c623 green |
+| R9-04 | session_01K5kL4ZJtfAZCaa2hjn2XAV | claude/r9-04-permits5 | permissions part 5 + g._casting failed-cast bug | Complete 01:36Z 1a1a5cbd (CI green); merged 01:40Z |
 | R9-05 | session_01K5kL4ZD79ZaC9PeKeQmMRg | claude/r9-05-counters3 | counters part 3 (_paDiedT divergence first) | started 01:02Z |
-| R9-06 | session_01K5kL4VoT1qWhWoyKXbFC5X | claude/r9-06-damage4 | damage part 4 (prevention) | started 01:02Z |
+| R9-06 | session_01K5kL4VoT1qWhWoyKXbFC5X | claude/r9-06-damage4 | damage part 4 (prevention) | Complete 01:29Z 8ddf953d (CI green); gaps sent 01:31Z; gap fix 3a2cc8de 01:35Z; both merged 01:38Z (one conflict in fxValue fight line, kept both) |
 
 ## Merged
 | Branch | Commit | Own tests | Notes |
@@ -49,3 +49,4 @@ Log:
 - 01:40Z merged R9-04 1a1a5cbd, clean. castCard0 hand-checked: no other round-9 branch edits castCard0 (R9-06's fear/fog lines are in canBlock/shield paths).
 - Batch 4 (+R9-04): 54 files pass (r9-01/03/04/06, rules-batch2/4/22/82, wk-dg/os/tw/hn, teach-370, teach-cmdr-2, r5-01/02/07, r6-04, r7-04, r8-04/05, spellslinger, decisions(+autopilot-1..3), fastest-duel 10/10).
 - GitHub on f50c623 (batch 2: R9-01..03): engine + 4 shards, plan, windows success 01:41Z.
+- 01:41Z R9-01, R9-02, R9-03 archived (combined run f50c623 green). Usage at archive: R9-02 (Sonnet low) $1.16, 21,854 out, 5.97M cache read, 155k context; R9-01 $2.33, 46,662 out, 12.07M, 231k; R9-03 $2.77, 57,465 out, 12.97M, 246k. All three showed seven_day allowed_warning. Pushed 0d756b4 (batches 3-4).
