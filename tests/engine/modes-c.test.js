@@ -201,7 +201,7 @@ R('A controlled turn (Mindslaver / Emrakul): the controller is on the OTHER devi
 R('Fire // Ice: the half is chosen by the caster (spree-style mode sheet), on its device', async () => {
   for (const c of [0, 1]) for (const half of ['Fire', 'Ice']) {
     const mk = () => { const s = duel(); const g = s.gs[c], o = s.gs[1 - c]; lands(g, 2, 'Mountain'); lands(g, 2, 'Island'); const e = putOn(o, 'Serra Angel'); e.tapped = false; const i = inst(g, 'Fire // Ice'); g.hand = [i]; return { gs: s.gs, iid: i.iid, e: e.iid }; };
-    const r = await remote(mk, (gs, x) => { const g = gs[c]; G.castCard(g, g.hand.find(i => i.iid === x.iid)); }, q => (q.kind === 'mode' ? q.options.findIndex(o => o.name.startsWith(half)) : q.kind === 'target' ? 0 : 'auto'));
+    const r = await remote(mk, (gs, x) => { const g = gs[c]; G.castCard(g, g.hand.find(i => i.iid === x.iid)); }, q => (q.kind === 'mode' ? q.options.findIndex(o => o.name.startsWith(half)) : q.kind === 'target' ? Math.max(0, q.options.findIndex(o => /Serra Angel/.test(o.name || ''))) : 'auto'));          // TEACH-379: Ice may tap any permanent: the first option is no longer their Angel
     const tag = 'Fire // Ice (seat ' + c + ', ' + half + ')';
     rep(tag, r, r.log.join(' '));
     check(tag + ': the mode sheet (and the targets) went to the caster; its device answered; the opponent\'s only question was the counter pass', seatsOf(r).every(x => x === c) && /mode/.test(cardQs(r).join()) && localQs(r, 1 - c).length === 0, logOf(r));
