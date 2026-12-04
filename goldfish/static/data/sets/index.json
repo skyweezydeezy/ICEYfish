@@ -3674,6 +3674,24 @@
    }
   },
   {
+   "code": "mbc",
+   "name": "Mystery Booster Commander Edition",
+   "released_at": "2026-10-19",
+   "set_type": "draft_innovation",
+   "icon": "https://svgs.scryfall.io/sets/mbc.svg?1796014800",
+   "partial": true,
+   "cards": 1,
+   "originals": 1,
+   "reprints": 0,
+   "missing": 0,
+   "coverage": {
+    "full": 0,
+    "approx": 0,
+    "partial": 0,
+    "none": 1
+   }
+  },
+  {
    "code": "med",
    "name": "Mythic Edition",
    "released_at": "2018-10-05",

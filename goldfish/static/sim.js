@@ -2038,6 +2038,12 @@
         if (/^whenever you attack with creatures with total power 6 or greater, you may turn a face-down creature you control face up\.?$/i.test(line)) { a.triggers.push({ kinds: ['attackAny'], once: true, minTotalPower: 6, fx: [{ type: 'faceUpOne' }], text: raw }); rec.status = 'ok'; continue; }          // Ugin's Mastery
         if (/^\{x\}, \{t\}: untap x target lands\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{X}'), tap: true, gate: 'personOnly', fx: [{ type: 'untapLandsX' }], text: raw }); rec.status = 'ok'; continue; }          // Magus of the Candelabra
         if (/^\{x\}\{b\/g\}, \{t\}, sacrifice another creature: search your library for a creature card with mana value x or less, put it onto the battlefield, then shuffle\. activate only as a sorcery\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{X}{B/G}'), tap: true, gate: 'artisan', fx: [{ type: 'sacTutorX' }], text: raw }); rec.status = 'ok'; continue; }          // Fiend Artisan
+        // TEACH-411a (issue #411): Glava, Domesticated Hydra, Citanul Flute, Chimeric Staff ({X} chosen when the ability is activated; the effect, any search, happens when it resolves)
+        if (/^whenever you cast a permanent spell with \{x\} in its mana cost or activate an ability with \{x\} in its activation cost that isn't a mana ability, you may have the value of x become 5\. do this only once each turn\.?$/i.test(line)) { a.glava = true; a.triggers.push({ kinds: ['cast'], filter: 'permanent', xSpell: true, fx: [{ type: 'glavaX' }], text: raw }); rec.status = 'ok'; continue; }          // Glava: the spell half is a cast trigger, the ability half is glavaAbX in the {X} activation paths
+        if (/^\{x\}\{g\}\{g\}\{g\}: monstrosity x\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{X}{G}{G}{G}'), gate: 'notMonstrous', autoGate: 'monstrousWorth', fx: [{ type: 'monstrosityX' }], text: raw }); rec.status = 'ok'; continue; }          // Domesticated Hydra
+        if (/^as long as ~ is monstrous, it has (trample)\.?$/i.test(line)) { a.monstrousKw = ['trample']; rec.status = 'ok'; continue; }          // Domesticated Hydra (hasKw)
+        if (/^\{x\}, \{t\}: search your library for a creature card with mana value x or less, reveal it, put it into your hand, then shuffle\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{X}'), tap: true, xZero: true, late: true, autoGate: 'fluteWorth', xAuto: 'flute', fx: [{ type: 'tutorX', filters: ['creature'] }], text: raw }); rec.status = 'ok'; continue; }          // Citanul Flute
+        if (/^\{x\}: ~ becomes an x\/x construct artifact creature until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{X}'), autoGate: 'staffWorth', fx: [{ type: 'animateX' }], text: raw }); rec.status = 'ok'; continue; }          // Chimeric Staff
         if (/^as long as you've lost life this turn, ~ has flying and vigilance\.?$/i.test(line)) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'selfLost', p: 0, t: 0, keywords: ['flying', 'vigilance'] }); rec.status = 'ok'; continue; }          // Essence Channeler
         if (/^when ~ dies, put its counters on target creature you control\.?$/i.test(line)) { a.channeler = true; rec.status = 'ok'; continue; }          // Essence Channeler (fireDies: its +1/+1 counters)
         if (/^at the beginning of each opponent's end step, if you didn't lose life this turn, you may put a quest counter on ~\.?$/i.test(line)) { a.oppEndTrig = true; a.triggers.push({ kinds: ['oppEnd'], fx: [{ type: 'counters', kind: 'quest', n: 1, scope: 'self' }], cond: { kind: 'noLifeLost' }, text: raw }); rec.status = 'ok'; continue; }          // Luminarch Ascension
@@ -6951,6 +6957,7 @@
     { const uk = p.card.a.unspentKw; if (uk && uk.kw.includes(k) && g.floating && g.floating.length >= uk.n) { if (A()) return true; } }          // Ozai, the Phoenix King: six or more unspent mana
     if (p.kwCounters && p.kwCounters.has(k)) { if (B(p.ts || 0)) return true; }          // keyword counters (renew)
     if (k === 'first strike' && p.card.a.fsOwnTurn && g.activeTurn !== false) { if (A()) return true; }          // Razorkin Needlehead: during your turn
+    if (p.monstrous && p.card.a.monstrousKw && p.card.a.monstrousKw.includes(k)) { if (A()) return true; }          // TEACH-411a Domesticated Hydra: trample while monstrous
     { const ko = p.card.a.kwIfOthers; if (ko && ko.kw === k && g.battlefield.filter(q => q !== p && isCreaturePerm(q) && matchesFilter(q.card, ko.filter)).length >= ko.n) { if (A()) return true; } }          // Svyelun: two other Merfolk
     if (k === 'haste' && p.card.a.hasteLowLife != null && (g.opp ? otherPlayers(g).some(o => o.life <= p.card.a.hasteLowLife) : oppLifeLeft(g) <= p.card.a.hasteLowLife)) { if (A()) return true; }          // Bloodghast
     if (k === 'flying' && p.flyCounter) { if (B(p.ts || 0)) return true; }
@@ -11342,6 +11349,20 @@
           const real = fd.origCard; fd.card = real; know(g, fd.card); fd.origCard = null; fd.faceDown = null; touch(g);
           if (real.a.faceUpCounters) addCounters(g, fd, '+1/+1', real.a.faceUpCounters, ev, fd);
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${real.name} is turned face up`, source }); break; }
+        case 'tutorX': { tutor(g, { filters: f.filters || ['creature'], dest: 'hand', maxMv: Math.max(0, g.xValue || 0) }, ev, source); break; }          // TEACH-411a Citanul Flute: a creature card with mana value X or less into your hand (no target; the search is at resolution)
+        case 'monstrosityX': {          // TEACH-411a Domesticated Hydra: monstrosity X (nothing happens if it is already monstrous)
+          if (!source || !g.battlefield.includes(source)) break; if (source.monstrous) { ev.push({ type: 'note', text: `${source.card.name} is already monstrous: nothing happens`, source }); break; }
+          const X = Math.max(0, g.xValue || 0); source.monstrous = true; addCounters(g, source, '+1/+1', X, ev, source); ev.push({ type: 'note', text: `${source.card.name}: monstrosity ${X}`, source });
+          for (const t of source.card.a.triggers) if (t.kinds.includes('monstrous')) fire(g, t, source, ev, source); break; }
+        case 'animateX': {          // TEACH-411a Chimeric Staff: until end of turn it is an X/X Construct artifact creature (a second activation replaces the size)
+          if (!source || !g.battlefield.includes(source)) break; const X = Math.max(0, g.xValue || 0);
+          if (!source.eotCard) { const b = source.card; source.eotCard = b; source.card = Object.assign({}, b, { type_line: 'Artifact Creature — Construct', uid: (b.uid || b.name) + ':animated' }); know(g, source.card); }
+          source.animated = { ts: nextTs(g), p: X, t: X, kw: [], sub: ['Construct'], eotX: true }; source.sick = source.enteredTurn >= g.turn; touch(g);
+          ev.push({ type: 'note', text: `${source.card.name} becomes a ${X}/${X} Construct artifact creature until end of turn`, source }); break; }
+        case 'glavaX': {          // TEACH-411a Glava: a permanent spell with {X} was cast; you may have the value of X become 5, once each turn (the spell's X; the ability half is glavaAbX)
+          const inst = g.lastCast, gl = source; if (!inst || !gl || !(inst.card.a.cost && inst.card.a.cost.x) || g.glavaSeq === turnSeq(g)) break;
+          const X = xOfInst(inst); if (!glavaAsk(g, gl, X, inst.card.name)) break;
+          inst.extraX = 4; g.glavaSeq = turnSeq(g); g.xValue = 5; ev.push({ type: 'note', text: `${gl.card.name}: the value of X for ${inst.card.name} becomes 5 (was ${X})`, source: gl }); break; }
         case 'sacTutorX': {          // rules batch 78: Fiend Artisan: sacrifice another creature, fetch a creature card with mana value X or less onto the battlefield
           const X = g.xValue || 0, pk = artisanPick(g, source, X); if (!pk || (g.ask && !askUse(g, `sacrifice ${pk.v.card.name} for ${pk.t.card.name}`, 'Fiend Artisan', source, pk.v))) break;
           leavePerm(g, pk.v, ev); flushLeaves(g, ev); sacEvent(g, pk.v, ev);
@@ -19756,6 +19777,21 @@ g.actSeq = (g.actSeq || 0) + 1;
     return null;
   }
   // CT48: X for an ability whose X is also the number of targets (Synod Artificer): no more than there are legal targets
+  // TEACH-411a Glava, Five-Advents Mage: "you may have the value of X become 5. Do this only once each turn." glavaAsk: the autopilot says yes when 5 beats the X it paid (a seated person gets the may-question, default = the autopilot's choice);
+  // glavaAbX: the same for an activated ability with {X} in its activation cost (the {X} activation paths: a person's menu and the autopilot's activated-ability loop). The mana paid is unchanged, only the value of X is.
+  function glavaAsk(g, gl, X, what) {
+    if (X === 5) return false; const yes = X < 5; if (!g.ask || g.dry) return yes;
+    return decide(g, { kind: 'may', options: ['yes', 'no'], def: yes ? 'yes' : 'no', title: `${gl.card.name}: make X 5?`, text: `${what} has {X}. You may have the value of X become 5 (once each turn). X is ${X} now.`, yes: 'X becomes 5', no: `Keep X = ${X}`, source: gl }) === 'yes';
+  }
+  function glavaAbX(g, p, ab, X, ev) {
+    if (!ab.cost.x || g.dry || !tableHas(g, 'glava') || g.glavaSeq === turnSeq(g)) return X;
+    const gl = g.battlefield.find(q => q.card.a.glava && !q.phased); if (!gl || !glavaAsk(g, gl, X, p.card.name)) return X;
+    g.glavaSeq = turnSeq(g); ev.push({ type: 'note', text: `${gl.card.name}: the value of X for ${p.card.name} becomes 5 (was ${X})`, source: gl }); return 5;
+  }
+  function xAutoCap(g, p, ab, xs) {          // TEACH-411a: the autopilot pays no more X than the ability needs (Citanul Flute: the best creature it can fetch)
+    if (ab.xAuto === 'flute') { const t = bestTutorTarget(g, { filters: ['creature'], dest: 'hand', maxMv: xs }); return t ? Math.min(xs, t.inst.card.a.mv || 0) : 0; }
+    return xs;
+  }
   function xClamp(g, ab, xs) { if (!ab.xTgt) return xs; return Math.min(xs, tuPool(g, 'tap', ab.xTgt.side || 'any', ab.xTgt.what).length); }
   // why a person's untap ability cannot be used now (null when it can): its targets and the permanents it taps as a cost must exist
   function untapNeed(g, p, ab) {
@@ -20444,7 +20480,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const why = blocked || forageWhy(g, ab) || (ab.xc ? xcWhy(g, p, ab) : null) || (ab.c48 ? ct48Why(g, p, ab) : null) || (ab.exhaust && p.exhausted ? 'each exhaust or power-up ability can be activated only once' : null) || (ab.only ? actOnlyWhy(g, p, ab) : null) || (ab.sacTreasure && !g.battlefield.some(q => q.token && /Treasure/.test(q.card.name || '')) ? 'it needs a Treasure' : null) || (ab.sacGoblin && !g.battlefield.some(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')) ? 'it needs a Goblin' : null) || (ab.sacAnother && !g.battlefield.some(q => q !== p && isCreaturePerm(q)) ? 'you control no other creature' : null) || (ab.bounceLand && !g.battlefield.some(q => q.asLand && !q.phased) ? 'you control no land' : null) || (ab.tap ? sickTap(g, p) : null) || (ab.sacFood && foodsOf(g).length < ab.sacFood ? `it needs ${ab.sacFood === 1 ? 'a Food' : ab.sacFood + ' Foods'}` : null) || (ab.remCounter && (p.counters || 0) < ab.remCounter ? 'it has no +1/+1 counter to remove' : null) || (ab.cost.x && xs < 1 && !ab.xZero ? 'not enough mana' : null) || (ab.gate && !ab.remCounter && !(a.isLand && LAND_PERSON_GATE[ab.gate] ? LAND_PERSON_GATE[ab.gate](g, p, ab) : abilityGate(g, p, ab)) ? (a.isLand && ab.gate === 'life' ? `you control fewer than ${ab.greenPerms} green permanents` : a.isLand && ab.gate === 'legendPump' ? 'no legendary creature to target' : 'not now') : null);          // (a person decides for themselves when to spend a counter)
       let me = null;
       add(ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), ab.text.split(':')[0], why || (ab.tap ? (() => { p.tapped = true; const r = payWhy(c); p.tapped = false; return r; })() : payWhy(c)), ev => {
-        let X = xs; if ((xs > 1 || (ab.xZero && xs >= 1)) && g.ask) { const opts = []; for (let k = ab.xZero ? 0 : 1; k <= xs; k++) opts.push(k); X = decide(g, { kind: 'x', options: opts, def: xs, source: p }); }          // {X} in the cost: you choose X
+        let X = xs; if ((xs > 1 || (ab.xZero && xs >= 1)) && g.ask) { const opts = []; for (let k = ab.xZero ? 0 : 1; k <= xs; k++) opts.push(k); X = decide(g, { kind: 'x', options: opts, def: xs, source: p }); if (X == null) return; }          // {X} in the cost: you choose X (TEACH-411a: Cancel on the sheet backs out before anything is paid; it used to activate for X = 0)
         let xcDone = null; if (ab.xc) { xcDone = xcPay(g, p, ab, ev); if (!xcDone) return; }          // TC1: an extra cost (tap a Wizard, discard, sacrifice artifacts) is chosen before the rest is paid
         const xv0 = g.xValue, costFx = ab.fx.filter(f => f.type === 'tapCost' || f.type === 'collectEvidence' || f.type === 'costLife' || f.type === 'costEnergy' || f.type === 'bounceCost' || f.type === 'sacCost' || f.type === 'discardCost' || f.type === 'counterCost'), effFx = costFx.length ? ab.fx.filter(f => !costFx.includes(f)) : ab.fx;          // CT45: Clock of Omens' "tap two untapped artifacts", Forensic Researcher's "collect evidence 3" are costs: paid now, not when the ability resolves
         if (costFx.length) { g._costReserve = { cost: ab.cost.x ? { generic: c0.generic + X * ab.cost.x, pips: c0.pips, x: 0, wb: ab.wb } : c, src: ab.tap ? p : null }; g._costFail = false; try { applyEffects(g, costFx, p, ev, null); } finally { g._costReserve = null; } }
@@ -20467,7 +20503,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p);          // Tayam
         if (ab.verseCost) addCounters(g, p, 'verse', 1, ev, p);          // Yisan: the verse counter is a cost
         if (ab.craftCost) tc5CraftPay(g, p, ev);          // Tetzin: craft's exile is a cost
-        const xv = xv0; if (X || ab.xZero) g.xValue = X;          // CT48: the X a cost chose (Aryel's Knights) stays for the effect and the stack object, then it is put back
+        const xv = xv0; { const XG = glavaAbX(g, p, ab, X, ev); if (XG || ab.xZero) g.xValue = XG; }          // TEACH-411a: Glava may make X 5 (the mana paid stays); CT48: the X a cost chose (Aryel's Knights) stays for the effect and the stack object, then it is put back
         try {
           // T-127 stage 4 (CR 602.2): with the priority rule on, the cost is paid above and the effect goes on the stack as an activated ability; it resolves after the triggers the cost caused
           if (g.opts.priority && !g.dry && actingHost(g)) { me.stacked = true; queueRun(g, p, ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), e => { applyEffects(g, effFx, p, e, null); abilityCopy(g, effFx, p, e, { cost: ab.cost }); }, 'activated', lockAbilityFx(g, effFx, p, null, ev) || undefined); }          // R4-06: a person's activated ability is copied too (Bracers, Gogo, Camera, Rings, Dynaheir)
@@ -21657,6 +21693,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'dragonPump') { if (g.dry || g.combatDone || g.activeTurn === false) return false; const dr = o => o.battlefield.filter(q => !q.phased && isCreaturePerm(q) && matchesPerm(o, q, 'dragon')); return dr(g).some(q => canAttack(g, q)) && dr(g).length > otherPlayers(g).reduce((n, o) => n + dr(o).length, 0); }          // TEACH-405 Bladewing: before combat, only when your Dragons outnumber everyone else's (the pump is for all of them)
     if (ab.gate === 'legendPump') return !g.dry && !g.combatDone && g.activeTurn !== false && g.battlefield.some(q => isCreaturePerm(q) && q.card.a.isLegendary && canAttack(g, q));          // Okina: a legendary creature that can attack gets the +1/+1 first
     if (ab.gate === 'domeWorth') return !g.dry && g.activeTurn !== false && !!domePick(g, p);          // Chrome Dome: only for a copy worth {5}
+    if (ab.gate === 'notMonstrous') return !p.monstrous;          // TEACH-411a Domesticated Hydra: monstrosity only while it is not monstrous
+    if (ab.gate === 'monstrousWorth') return !g.dry && !g.combatDone && g.activeTurn !== false && !p.monstrous && allUnits(g).length >= 3 + 2 && !g.hand.some(i => !i.card.a.isLand && !i.card.commander && (i.card.a.mv || 0) <= allUnits(g).length - 3);          // TEACH-411a: spare mana (X at least 2 over the {G}{G}{G}), nothing in hand to cast with it, before combat
+    if (ab.gate === 'fluteWorth') return !g.dry && g.activeTurn !== false && g.hand.length < 7 && !!bestTutorTarget(g, { filters: ['creature'], dest: 'hand', maxMv: allUnits(g).length }) && (bestTutorTarget(g, { filters: ['creature'], dest: 'hand', maxMv: allUnits(g).length }).inst.card.a.mv || 0) >= 2;          // TEACH-411a Citanul Flute: spare mana at the end of the turn, a creature worth fetching
+    if (ab.gate === 'staffWorth') return !g.dry && !g.combatDone && g.activeTurn !== false && !p.animated && p.enteredTurn < g.turn && allUnits(g).length >= 2 && !g.hand.some(i => !i.card.a.isLand && !i.card.commander && (i.card.a.mv || 0) <= allUnits(g).length) && (!g.opp || !otherPlayers(g).some(o => o.battlefield.some(q => isCreaturePerm(q) && !q.tapped && powerOf(o, q) >= Math.min(allUnits(g).length, 6))));          // TEACH-411a Chimeric Staff: before combat, spare mana, nothing in hand to cast with it, and no untapped blocker as big as the Construct would be
     if (ab.gate === 'artisan') return !g.dry && !g.combatDone && g.activeTurn !== false && !!artisanPick(g, p, Math.max(0, allUnits(g).length - 1));          // rules batch 78: Fiend Artisan, sorcery speed, with all the spare mana as X
     if (ab.gate === 'tapBlocker') return !g.dry && !g.combatDone && g.activeTurn !== false && (g.energy || 0) >= 1 && !!g.opp && otherPlayers(g).some(o => o.battlefield.some(q => isCreaturePerm(q) && !q.tapped && !q.phased && targetable(o, q))) && g.battlefield.some(q => q !== p && isCreaturePerm(q) && canAttack(g, q));          // R8-07: Solstice Zealot, Hexgold Slith: before my attack, pay {E} to tap a creature that could block (energy to spare; a creature of mine can attack)
     if (ab.gate === 'personUntap') return !g.dry && !untapNeed(g, p, ab);          // CT45: a person's untap / tap ability, listed when it has its targets and the permanents it taps as a cost; the autopilot never uses it (autoGate 'never': its untaps are the mana readers, a seat taking every default plays the autopilot's game)
@@ -21929,8 +21969,8 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.tap && (p.tapped || r4Sick(g, p))) continue;
         if (ab.tap && !g.combatDone && !g.dry && isCreaturePerm(p) && countedTokens(ab) && !(hasKw(g, p, 'haste') && !(p.card.a.kw && p.card.a.kw.has('haste')))) { p.holdTap = g.turn; continue; }          // Krenko: tap after combat, when the turn's Goblins are in (before it, only if they get haste and can attack)
         if (ab.tap) p.tapped = true;                                                                       // {T} is part of the cost: its own mana cannot pay for it
-        const xs = ab.cost.x ? Math.max(0, Math.floor(((ab.wb ? allUnits(g).concat(wbUnits(g, !ab.wbAll)) : allUnits(g)).length - (c1 => c1.generic + c1.pips.length)(abCost0(g, p, ab))) / ab.cost.x)) : 0;          // {X} in the cost: all the spare mana (Berta); a waterbend cost also counts the taps it may use
-        if (ab.cost.x && xs < 1) { p.tapped = false; continue; }
+        const xs0 = ab.cost.x ? Math.max(0, Math.floor(((ab.wb ? allUnits(g).concat(wbUnits(g, !ab.wbAll)) : allUnits(g)).length - (c1 => c1.generic + c1.pips.length)(abCost0(g, p, ab))) / ab.cost.x)) : 0, xs = ab.xAuto ? xAutoCap(g, p, ab, xs0) : xs0;          // {X} in the cost: all the spare mana (Berta); TEACH-411a: xAuto caps it at what the ability needs; a waterbend cost also counts the taps it may use
+        if (ab.cost.x && xs < 1 && !ab.xZero) { p.tapped = false; continue; }
         const abCost = (cc => ab.wb ? Object.assign({}, cc, { wb: true, wbFree: !ab.wbAll }) : cc)(ab.cost.x ? (c0 => ({ generic: c0.generic + xs * ab.cost.x, pips: c0.pips, x: 0 }))(abCost0(g, p, ab)) : abCost0(g, p, ab));
         { const prev = g._payFor; g._payFor = { abilityOf: p }; const ok = canPay(abCost, allUnits(g)) && pay(g, abCost) != null; g._payFor = prev; if (!ok) { if (ab.tap) p.tapped = false; continue; } }
         if (ab.key) p.abUsed = Object.assign({}, p.abUsed, { [ab.key]: g.turn }); else p.actUsed = g.turn;
@@ -21945,7 +21985,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p);          // Tayam: three counters from among your creatures
         if (ab.verseCost) addCounters(g, p, 'verse', 1, ev, p);          // Yisan: the verse counter is a cost
         if (ab.craftCost) tc5CraftPay(g, p, ev);          // Tetzin: craft's exile is a cost
-        { const xv = g.xValue; if (xs) g.xValue = xs; try { applyEffects(g, ab.fx, p, ev, null); abilityCopy(g, ab.fx, p, ev, { cost: ab.cost }); if (xs && bfInfo(g).xCopy) { ev.push({ type: 'note', text: `Unbound Flourishing: the ability of ${p.card.name} is copied`, source: p }); applyEffects(g, ab.fx, p, ev, null); } } finally { g.xValue = xv; } }
+        { const xv = g.xValue, xg = ab.cost.x ? glavaAbX(g, p, ab, xs, ev) : xs; if (xg || ab.xZero) g.xValue = xg; try { applyEffects(g, ab.fx, p, ev, null); abilityCopy(g, ab.fx, p, ev, { cost: ab.cost }); if (xs && bfInfo(g).xCopy) { ev.push({ type: 'note', text: `Unbound Flourishing: the ability of ${p.card.name} is copied`, source: p }); applyEffects(g, ab.fx, p, ev, null); } } finally { g.xValue = xv; } }
         if (p.card.a.pages && g.battlefield.includes(p)) { p.pageN = (p.pageN || 0) + 1; if (p.pageN >= p.card.a.pages) { removePerm(g, p); if (p.inst) g.exile.push(p.inst); gainLife(g, 4, ev, p); ev.push({ type: 'note', text: `${p.card.name}: four page counters, exiled for 4 life`, source: p }); } }
       }
     }
@@ -23712,7 +23752,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     g.battlefield.forEach(p => { p.shield = 0; if (p.eotCard) { p.card = p.eotCard; know(g, p.card); p.eotCard = null; touch(g); } p.eotNoKw = false; p.kwFx = null; if (p.kwLose) { p.kwLose = false; touch(g); } p.eotToughDmg = false; p.eotArt = false; p.eotFire = null; p.eotP = 0; p.eotT = 0; p.eotKw = null; p.protColors = p.protKeep ? new Set(p.protKeep) : null; p.regenShield = false; p.eotAnnihilator = 0; p.eotOnlySpirits = false; p.eotOnlyHaste = false; p.eotToxic = 0; p.eotUnblockColor = null; p.eotHexColor = null; if (p.animated && !p.animated.perm && !(p.animated.untilTurn && p.animated.untilTurn > g.turn)) p.animated = null; });
     for (const x of otherPlayers(g)) x.battlefield.forEach(p => {          // review #341: a land another player animated (or copied) during this turn, at instant speed, stops being a creature at this turn's cleanup too
       if (p.eotCard && /:animated$/.test(p.card.uid || '')) { p.card = p.eotCard; know(x, p.card); p.eotCard = null; touch(x); }
-      if (p.animated && !p.animated.perm && !p.animated.untilTurn && p.card.a.animate) { p.animated = null; touch(x); }
+      if (p.animated && !p.animated.perm && !p.animated.untilTurn && (p.card.a.animate || p.animated.eotX)) { p.animated = null; touch(x); }
       if (p.wood) { p.card = p.wood.card; know(x, p.card); p.produce = p.wood.produce; p.asLand = p.wood.asLand !== false; p.wood = null; touch(x); } });
     for (const x of [g].concat(otherPlayers(g))) x.battlefield.forEach(p => { p.dmg = 0; p.dt = false; });          // cleanup step: damage wears off every permanent
     sba(g, ev);
