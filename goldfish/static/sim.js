@@ -3776,6 +3776,14 @@
         if (/^vehicles you control have haste/i.test(line)) { a.statics.vehicleHaste = true; rec.status = 'ok'; continue; }          // Fearless Swashbuckler
         if (/^whenever you attack, if a pirate and a vehicle attacked this combat, draw three cards, then discard two cards/i.test(line)) { a.swashLoot = true; rec.status = 'ok'; continue; }
       }
+      // ---- R14-05 (harmful Auras part 2) ----
+      if (/^enchanted creature can't attack you or planeswalkers you control\.?$/i.test(line)) { a.hostileAura = 'grasp'; a.graspAura = true; rec.status = 'ok'; continue; }          // Spectral Grasp: on THEIR creature (harmAuraOn): it can't attack the Aura's controller (or their planeswalkers)
+      if (/^enchanted creature can't block creatures you control\.?$/i.test(line)) { a.hostileAura = 'grasp'; a.graspAura = true; rec.status = 'ok'; continue; }          // Spectral Grasp (second line)
+      { const bm = line.match(/^enchanted creature loses all abilities and is a (?:(blue|black) (frog|skeleton) creature with base power and toughness 1\/1|(green and white) citizen creature with base power and toughness 1\/1 named legitimate businessperson|toy artifact creature with base power and toughness 0\/2 in addition to its other types)\.?(?: \(.*\))?$/i);
+        if (bm) { a.hostileAura = bm[2] ? bm[2].toLowerCase() : bm[3] ? 'citizen' : 'toy'; rec.status = 'ok'; continue; } }          // Frogify, Eaten by Piranhas, Witness Protection, Unable to Scream: on THEIR creature (harmAuraOn / harmBecome)
+      if (/^enchanted creature loses all abilities and has base power and toughness 1\/1\.?$/i.test(line)) { a.hostileAura = 'one'; rec.status = 'ok'; continue; }          // Utter Insignificance
+      if (/^as long as enchanted creature is face down, it can't be turned face up\.?$/i.test(line)) { rec.status = 'ok'; continue; }          // Unable to Scream: the host is turned face up by nothing here (face-down hosts are not modelled)
+      if (/^enchanted creature gets -x\/-0, where x is the number of cards in your graveyard\.?$/i.test(line)) { a.hostileAura = 'mutation'; a.attachBonus = { p: -1, t: 0, per: 'ygrave', keywords: [] }; rec.status = 'ok'; continue; }          // Spontaneous Mutation: -X/-0, X = cards in the Aura controller's graveyard (read live)
       // ---- batch 16 (the most played cards, 25 at a time)
       { const OPPO = () => { rec.status = 'neutral'; rec.tag = 'opp'; };
         let mf;
@@ -6318,7 +6326,7 @@
     if (q.baseTimed) return;          // T-139 part 3: Will Kenrith's +2: it lost all abilities
     const a = q.card.a, st = a.statics;
     if (st.anthems.length && !(info.strip && info.strip(q))) { for (const an of st.anthems) { info.anthems.push({ src: q, an }); if (an.other) info.selfSrc.add(q); } info.byCard.clear(); }
-    if (q.attachedTo != null && a.attachBonus) { let l = info.attach.get(q.attachedTo); if (!l) info.attach.set(q.attachedTo, l = []); l.push(Object.assign({ src: q }, a.attachBonus)); }          // a "for each" bonus keeps its Aura or Equipment (its own counters)
+    if (q.attachedTo != null && a.attachBonus && !(q.hostile2 && q.hostile2.hg && q.hostile2.o !== q.hostile2.hg)) { let l = info.attach.get(q.attachedTo); if (!l) info.attach.set(q.attachedTo, l = []); l.push(Object.assign({ src: q }, a.attachBonus)); }          // a "for each" bonus keeps its Aura or Equipment (its own counters)
     if (q.produce) { info.producers.push(q); if (q.produce.restrict) info.restrictMana = true; if (q.card.a.storageMana && q.asLand) info.storageMana = true; }
     if (q.asLand || (a.isArtifact && !q.token && info.artLands)) info.lands++;
     if (a.birgi) info.birgi = true;          // Birgi: boast twice each turn
@@ -6489,7 +6497,7 @@
     if (!att) return { dp, dt, kw };
     for (const b of att) {
       const k = !b.per ? 1 : b.per === 'attached' ? ((tableHas(g, 'isAura') || tableHas(g, 'isEquipment')) ? g.battlefield.filter(q => q.attachedTo === p.iid && (q.card.a.isAura || q.card.a.isEquipment)) : []).length : b.per === 'srcCounters' ? Math.max(0, b.src.counters || 0) : b.per === 'srcCharge' ? ((b.src.other && b.src.other.charge) || 0)
-        : b.per === 'auraOnCreature' ? (tableHas(g, 'isAura') ? g.battlefield.filter(q => q.card.a.isAura && q.attachedTo != null && g.battlefield.some(x => x.iid === q.attachedTo && isCreaturePerm(x))) : []).length : b.per === 'otherEnch' ? bothSides(g).filter(q => q !== b.src && enchOn(g, q)).length : b.per === 'srcOther' ? ((b.src.other && b.src.other[b.counter]) || 0) : b.per === 'landType' ? g.battlefield.filter(q => q.asLand && new RegExp('\\b' + b.landType + '\\b', 'i').test(q.card.type_line || '')).length : countWhat(g, b.per, null); dp += b.p * k; dt += b.t * k; b.keywords.forEach(x => kw.add(x)); if (b.legendKw && p.card.a.isLegendary) b.legendKw.forEach(x => kw.add(x)); }          // Champion's Helm: hexproof for a legendary creature; a "for each" bonus counts now
+        : b.per === 'auraOnCreature' ? (tableHas(g, 'isAura') ? g.battlefield.filter(q => q.card.a.isAura && q.attachedTo != null && g.battlefield.some(x => x.iid === q.attachedTo && isCreaturePerm(x))) : []).length : b.per === 'otherEnch' ? bothSides(g).filter(q => q !== b.src && enchOn(g, q)).length : b.per === 'ygrave' ? ((b.src.hostile2 && b.src.hostile2.hg && b.src.hostile2.hg.graveyard.length) || 0) : b.per === 'srcOther' ? ((b.src.other && b.src.other[b.counter]) || 0) : b.per === 'landType' ? g.battlefield.filter(q => q.asLand && new RegExp('\\b' + b.landType + '\\b', 'i').test(q.card.type_line || '')).length : countWhat(g, b.per, null); dp += b.p * k; dt += b.t * k; b.keywords.forEach(x => kw.add(x)); if (b.legendKw && p.card.a.isLegendary) b.legendKw.forEach(x => kw.add(x)); }          // Champion's Helm: hexproof for a legendary creature; a "for each" bonus counts now
     return { dp, dt, kw };
   }
   // ---- R4-10 (family 5): conditional and counted statics. One spec shape for the "gets +A/+B as long as ..." / "for each ..." / "all Xs get ..." lines:
@@ -9324,7 +9332,8 @@
         if (tg && stHolder && !against(g, tg, () => answered(g, tg, 'exile', perm, []))) { stealPerm(g, tg, [], false, stHolder); perm.attachedTo = tg.iid; tg.treacheryBy = perm.iid; if (tg.ctl) tg.ctl = tg.ctl.map((e, i) => i === tg.ctl.length - 1 ? Object.assign({}, e, { src: perm.iid }) : e); touch(g); } }          // Steal Enchantment: you control the enchanted enchantment
     else if (a.treachery && g.opp && !g.dry && stealPool(g).length) { let tg = stealPool(g).map(q => ({ q, v: creatureValue(otherPlayers(g).find(o => o.battlefield.includes(q)), q) })).sort((x, y) => y.v - x.v)[0].q, stH = null; stH = otherPlayers(g).find(o => o.battlefield.includes(tg)) || null;          // R13-04: the best of EVERY opponent's creatures (a pod: not only the nearest)
                // a seated person picks the creature among EVERY opponent's (deckverify-3: Corrupted Conscience asked nothing); the autopilot keeps the best of the nearest
-      if (g.ask) { const pool = otherPlayers(g).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && targetable(o, q) && !q.card.commander)); const pk = pool.length ? decide(g, { kind: 'target', what: 'steal', options: pool.slice(), def: pool.includes(tg) ? tg : pool[0], optional: true, source: perm }) : null; tg = pk && pool.includes(pk) ? pk : null; stH = tg ? otherPlayers(g).find(o => o.battlefield.includes(tg)) : null; }
+      if (g.ask) { const pool = otherPlayers(g).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && targetable(o, q) && !q.card.commander)); const sp0 = perm.inst && perm.inst.stealPick; if (perm.inst) perm.inst.stealPick = null; const pk = sp0 === 'none' ? null : sp0 && pool.includes(sp0) ? sp0 : pool.length ? decide(g, { kind: 'target', what: 'steal', options: pool.slice(), def: pool.includes(tg) ? tg : pool[0], optional: true, source: perm }) : null; tg = pk && pool.includes(pk) ? pk : null;          // R14-05: a person chose the creature as the Aura was cast (Cancel backs out)
+      stH = tg ? otherPlayers(g).find(o => o.battlefield.includes(tg)) : null; }
       if (tg) { stealPerm(g, tg, [], false, stH || undefined); perm.attachedTo = tg.iid; tg.treacheryBy = perm.iid; if (tg.ctl) tg.ctl = tg.ctl.map((e, i) => i === tg.ctl.length - 1 ? Object.assign({}, e, { src: perm.iid }) : e); touch(g); } }          // Treachery: you control the enchanted creature
     else if (a.enchantLand) { const lands = g.battlefield.filter(q => q.asLand && q.produce).sort((x, y) => (y.produce.amount - x.produce.amount) || ((landIs(g, y, 'Forest') ? 1 : 0) - (landIs(g, x, 'Forest') ? 1 : 0))); if (lands[0]) { perm.attachedTo = lands[0].iid; touch(g); } }          // Wild Growth, Utopia Sprawl
     else if (a.isAura && (a.attachBonus || a.enchantCreature)) {
@@ -17623,7 +17632,8 @@
       if (os.length) { const o = oppChoose(g, os, { card: inst.card }); if (o && o !== g.opp) { g._oppWas = g.opp; g.opp = o; } }
     }
     g._striveTargets = inst.card.a.strive ? (inst.striveTargets || []) : null;
-    if ((a.hostileAura === 'pacify' || a.hostileAura === 'stats') && g.ask && !g.dry) { const hp = harmPool(g); if (hp.length) { const pk = decide(g, { kind: 'target', what: 'hostileAura', options: hp.map(x => x.q), def: hp[0].q, source: inst }); inst.harmPick = pk || hp[0].q; } }          // R13-04: a harmful Aura: the host (any opponent's creature) is chosen as it is cast
+    if (HARMK.has(a.hostileAura) && g.ask && !g.dry) { const hp = harmPool(g); if (hp.length) { const pk = decide(g, { kind: 'target', what: 'hostileAura', options: hp.map(x => x.q), def: hp[0].q, source: inst }); inst.harmPick = pk || hp[0].q; } }          // R13-04: a harmful Aura: the host (any opponent's creature) is chosen as it is cast
+    if (a.treachery && g.ask && !g.dry) { const sp = stealPool(g); if (sp.length) { const best = sp.map(q => ({ q, v: creatureValue(otherPlayers(g).find(o => o.battlefield.includes(q)), q) })).sort((x, y) => y.v - x.v)[0].q; const pk = decide(g, { kind: 'target', what: 'steal', options: sp.slice(), def: best, source: inst }); inst.stealPick = pk && sp.includes(pk) ? pk : pk === undefined ? best : 'none'; } }          // R14-05: Control Magic, Treachery, Corrupted Conscience: the creature is chosen as the Aura is cast (Cancel backs the cast out)
     if (a.hostileAura === 'forest' && g.ask && !g.dry) { const fp = forestPool(g, null); if (fp.length) { const pk = decide(g, { kind: 'target', what: 'hostileAura', options: fp.map(x => x.q), def: fp[0].q, source: inst }); inst.forestPick = pk || fp[0].q; } }          // Song of the Dryads: Enchant permanent: the target is chosen as it is cast (Cancel backs the cast out)
     { g._onlyBlack = inst._blackOnly === true; let lk; try { lk = lockTargets(g, inst, ev); } finally { g._onlyBlack = false; inst._blackOnly = null; } g._castOpen = null; if (lk) PENDING.set(inst, lk);          // T-072: targets are chosen as the spell is cast, before anyone can respond
       inst.crimed = false; if (!g.dry && a.isInstantSorcery && tableHas(g, 'crimeTrig') && crimeCommitted(g, inst.overloaded ? (a.overload && a.overload.fx) || [] : a.spellFx, lk)) { inst.crimed = true; fireCrimes(g, ev); } }          // T-094: a crime is committed as the spell is cast (even if it is then countered)
@@ -22684,6 +22694,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (p.card.a.maxSpeedOnly && (g.speed || 0) < 4) return false;          // Hazoret, Godseeker: not without max speed
     if (p.dunNoAtk) return false;          // Twisted Caverns
     if (p.pacified) return false;          // R13-04: Cage of Hands / Captured by Lagacs
+    if (p.graspPid != null && g.opp && !isPod(g) && r408Pid(g.opp) === p.graspPid) return false;          // R14-05: Spectral Grasp (a duel; a pod: atkBarred, per opponent)
     if (p.noAtkTurn != null && p.noAtkTurn === g.turn) return false;          // Endbringer: it can't attack this turn
     if (p.card.a.noAttackOwner && g.opp && (p.owner || g) === g.opp) return false;          // Alexios: it can't attack its owner (the player it would attack)
     if (p.token && r408IsSurvivor(p) && g.opp && tableHas(g.opp, 'varchild') && g.opp.battlefield.some(q => q.card.a.varchild && !q.phased)) return false;          // R4-08 Varchild: Survivors can't attack its controller
@@ -22751,12 +22762,13 @@ g.actSeq = (g.actSeq || 0) + 1;
   function atkBarred(g, p, o) {
     if (!o) return false;
     if (p.cantAtk && p.cantAtkSeq === turnSeq(g) && p.cantAtk.has(o.pid)) return true;
+    if (p.graspPid != null && r408Pid(o) === p.graspPid) return true;          // R14-05: Spectral Grasp
     if (tableHas(g, 'calliInk') && matchesFilter(p.card, 'inkling') && o.battlefield.some(q => q.card.a.calliInk && !q.phased)) return true;
     if (tableHas(g, 'pramikon')) { const n = pramNear(g); if (n && n !== o) return true; }
     return false;
   }
   const chaosLocked = (g, p, o) => atkBarred(g, p, o);
-  const barsOn = g => tableHas(g, 'chaosDragon') || tableHas(g, 'calliInk') || tableHas(g, 'pramikon');
+  const barsOn = g => (tableHas(g, 'graspAura') && isPod(g)) || tableHas(g, 'chaosDragon') || tableHas(g, 'calliInk') || tableHas(g, 'pramikon');
   // an attacker sent at a player its Chaos Dragon roll forbids goes at the open opponent with the least life instead (planeswalker / battle attacks on that player are dropped)
   function chaosFix(g, attackers) {
     for (const a of attackers) {
@@ -24830,6 +24842,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // can blocker b (of game d) block attacker a (of game g)?
   function canBlock(g, a, d, b) {
     if (!isCreaturePerm(b) || b.tapped || b.card.a.cantBlock || b.decayed || b.pacified) return false;          // R13-04: pacified: Cage of Hands
+    if (b.graspPid != null && r408Pid(g) === b.graspPid) return false;          // R14-05: Spectral Grasp: it can't block creatures of the Aura's controller
     if (b.token && r408IsSurvivor(b) && r408Varchild(g, d)) return false;          // R4-08 Varchild: Survivors its controller's opponents control can't block
     if (b.card.a.maxSpeedOnly && (d.speed || 0) < 4) return false;          // Hazoret: not without max speed
     if (b.card.a.tc2KetraGate && exileCount(d) < b.card.a.tc2KetraGate) return false;          // Ketramose
@@ -26239,7 +26252,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // A hostile Aura has a target worth it (against a goldfish, Kenrith's Transformation makes your weakest creature a 3/3)
   function hostileCreatureAnywhere(g, kind) { return [g].concat(otherPlayers(g)).some(o => o && o.battlefield.some(q => (kind === 'forest' ? !q.origCard : isCreaturePerm(q)) && (o === g || targetable(o, q)))); }
   function hostileTargetOk(g, kind) {
-    if (kind === 'pacify' || kind === 'stats') return harmPool(g).some(x => threat(x.o, g, x.q) >= removalBar(g) + 1);          // R13-04: any opponent's creature (a pod too) worth it
+    if (HARMK.has(kind)) return harmPool(g).some(x => threat(x.o, g, x.q) >= removalBar(g) + 1);          // R13-04: any opponent's creature (a pod too) worth it
     if (kind === 'forest') return otherPlayers(g).some(d => d.battlefield.some(q => targetable(d, q) && !q.origCard && threat(d, g, q) + (q.asLand ? landWorth(d, q) : 0) >= removalBar(g) + 1));          // Song of the Dryads: any opponent's permanent worth it
     const d = g.opp; if (!d) return kind === 'elk' && g.battlefield.some(q => isCreaturePerm(q) && creatureValue(g, q) < 4 && !q.origCard);
     return otherPlayers(g).some(x => x.battlefield.some(q => targetable(x, q) && !q.origCard && (kind === 'moon' ? (isCreaturePerm(q) || q.asLand || q.card.a.isPlaneswalker) : isCreaturePerm(q)) && threat(x, g, q) + (q.asLand ? landWorth(x, q) : 0) >= removalBar(g) + 1));          // R13-04: any opponent's
@@ -26364,9 +26377,12 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (vs.length) ev.push({ type: 'note', text: `Annihilator ${n}: the other player sacrifices ${vs.map(q => q.card.name).join(', ')}`, source: src });
   }
   // Darksteel Mutation, Kenrith's Transformation, Imprisoned in the Moon: what the enchanted permanent becomes
+  const toyLine = tl => { const pp = String(tl || 'Creature').split(' — '); return 'Artifact ' + pp[0].replace(/\bArtifact /, '') + ' — ' + ((pp[1] ? pp[1] + ' ' : '') + 'Toy').replace(/\bToy Toy\b/, 'Toy'); };          // R14-05: Unable to Scream: a Toy artifact creature in addition to its other types
   function hostileCard(g, kind, q) {
-    const key = 'hostile:' + kind; if (g.deck.tokenCache[key]) return g.deck.tokenCache[key];
-    const base = { insect: { name: 'Insect', type_line: 'Artifact Creature — Insect', oracle_text: 'Indestructible', power: '0', toughness: '1', colors: [] }, elk: { name: 'Elk', type_line: 'Creature — Elk', oracle_text: '', power: '3', toughness: '3', colors: ['G'] }, moon: { name: 'Imprisoned land', type_line: 'Land', oracle_text: '{T}: Add {C}.', power: null, toughness: null, colors: [], produced_mana: ['C'] }, forest: { name: 'Forest', type_line: 'Land — Forest', oracle_text: '({T}: Add {G}.)', power: null, toughness: null, colors: [], produced_mana: ['G'] }, treefolk: { name: 'Treefolk', type_line: 'Creature — Treefolk', oracle_text: '', power: '0', toughness: '4', colors: [] } }[kind];
+    const key = 'hostile:' + kind + (kind === 'toy' || kind === 'one' ? ':' + q.card.name : ''); if (g.deck.tokenCache[key]) return g.deck.tokenCache[key];
+    const oc = q.card, base = { insect: { name: 'Insect', type_line: 'Artifact Creature — Insect', oracle_text: 'Indestructible', power: '0', toughness: '1', colors: [] }, elk: { name: 'Elk', type_line: 'Creature — Elk', oracle_text: '', power: '3', toughness: '3', colors: ['G'] }, moon: { name: 'Imprisoned land', type_line: 'Land', oracle_text: '{T}: Add {C}.', power: null, toughness: null, colors: [], produced_mana: ['C'] }, forest: { name: 'Forest', type_line: 'Land — Forest', oracle_text: '({T}: Add {G}.)', power: null, toughness: null, colors: [], produced_mana: ['G'] }, treefolk: { name: 'Treefolk', type_line: 'Creature — Treefolk', oracle_text: '', power: '0', toughness: '4', colors: [] },
+      frog: { name: 'Frog', type_line: 'Creature — Frog', oracle_text: '', power: '1', toughness: '1', colors: ['U'] }, skeleton: { name: 'Skeleton', type_line: 'Creature — Skeleton', oracle_text: '', power: '1', toughness: '1', colors: ['B'] }, citizen: { name: 'Legitimate Businessperson', type_line: 'Creature — Citizen', oracle_text: '', power: '1', toughness: '1', colors: ['G', 'W'] },          // R14-05
+      toy: { name: oc.name, type_line: toyLine(oc.type_line), oracle_text: '', power: '0', toughness: '2', colors: (oc.colors || []).slice() }, one: { name: oc.name, type_line: oc.type_line || 'Creature', oracle_text: '', power: '1', toughness: '1', colors: (oc.colors || []).slice() } }[kind];
     const card = Object.assign({ uid: key, isToken: false, qty: 1, mana_cost: '', cmc: 0, keywords: kind === 'insect' ? ['Indestructible'] : [], images: [], remote_images: [], faces: [] }, base);
     card.a = analyze(card, g.deck.deckColors); g.deck.tokenCache[key] = card; return card;
   }
@@ -26374,7 +26390,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     const kind = perm.card.a.hostileAura, d = g.opp;
     if (kind === 'fall' || kind === 'fealty') return r408HostileOn(g, perm, ev);          // R4-08
     if (kind === 'forest') return forestOn(g, perm, ev);
-    if (kind === 'pacify' || kind === 'stats') return harmAuraOn(g, perm, ev);          // R13-04
+    if (HARMK.has(kind)) return harmAuraOn(g, perm, ev);          // R13-04
     const ents = otherPlayers(g).flatMap(x => x.battlefield.filter(q => targetable(x, q) && !q.origCard && (kind === 'moon' ? (isCreaturePerm(q) || q.asLand || q.card.a.isPlaneswalker) : isCreaturePerm(q))).map(q => ({ o: x, q })));          // R13-04: any opponent's (a pod: not only the nearest)
     const w = e => threat(e.o, g, e.q) + (e.q.asLand ? landWorth(e.o, e.q) : 0);
     const pool = ents.sort((x, y) => w(y) - w(x)).map(e => e.q);
@@ -26388,6 +26404,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // ---- R13-04: an Aura that HARMS its host (Cage of Hands / Captured by Lagacs "can't attack or block", World-Weary / Shattered Ego -N/-N) goes on an opponent's creature (any opponent's in a pod; a seated person picks as it is cast, Cancel backs out) ----
   function stealPool(g) { return otherPlayers(g).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(o, q) && !q.card.commander)); }          // R13-04: what a stealing Aura can take
+  const HARMB = new Set(['frog', 'skeleton', 'citizen', 'toy', 'one']), HARMK = new Set(['pacify', 'stats', 'grasp', 'mutation', 'frog', 'skeleton', 'citizen', 'toy', 'one']);          // R14-05: harmful Aura kinds; HARMB = the ones that make the host a new creature (loses all abilities)
   function harmPool(g) {
     const pool = [];
     for (const o of otherPlayers(g)) for (const q of o.battlefield) if (isCreaturePerm(q) && !q.phased && targetable(o, q) && !q.hostileAura && !q.fallAura && !q.fealtyAura) pool.push({ o, q });
@@ -26401,14 +26418,22 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!pick) { const own = ownCreature(g, g.battlefield.filter(q => isCreaturePerm(q) && !q.hostileAura).sort((x, y) => powerOf(g, x) - powerOf(g, y))[0] || null, 'aura', perm); if (own) pick = { o: g, q: own }; }          // nothing of theirs (a goldfish, a forced cast): your own creature, as the rules allow
     if (!pick) return;
     const t = pick.q, o = pick.o;
-    t.hostileAura = { hg: g, ap: perm }; perm.hostile2 = { o, q: t, kind }; perm.attachedTo = t.iid;
+    t.hostileAura = { hg: g, ap: perm }; perm.attachedTo = t.iid;
+    if (HARMB.has(kind)) {          // R14-05: Frogify, Eaten by Piranhas, Witness Protection, Unable to Scream, Utter Insignificance: the host is a new creature with no abilities (the leave code of hostileOn restores it)
+      t.origCard = t.card; t.card = hostileCard(g, kind, t); t.cv = { over: t.card, base: t.origCard }; know(o, t.card); perm.hostileOn = { o, q: t }; t.blankProd = t.produce || null; t.produce = null; touch(o); touch(g);
+      ev.push({ type: 'note', text: `${perm.card.name}: ${t.origCard.name} loses all abilities and is ${kind === 'toy' ? 'a 0/2 Toy artifact creature' : kind === 'citizen' ? 'a 1/1 Citizen named Legitimate Businessperson' : kind === 'one' ? 'a 1/1' : 'a 1/1 ' + kind[0].toUpperCase() + kind.slice(1)}`, source: perm });
+      if (isCreaturePerm(t)) sba(g, ev);
+      return;
+    }
+    perm.hostile2 = { o, q: t, kind, hg: g };
     if (kind === 'pacify') { t.pacified = perm; t.attacking = false; t.blocking = null; }
+    else if (kind === 'grasp') t.graspPid = r408Pid(g);
     else if (o !== g) (o.hAuras = o.hAuras || []).push(perm);          // an own creature is shrunk by the ordinary attached-Aura path
     touch(o); touch(g);
-    ev.push({ type: 'note', text: kind === 'pacify' ? `${perm.card.name}: ${t.card.name} can't attack or block` : `${perm.card.name}: ${t.card.name} gets ${perm.card.a.attachBonus.p}/${perm.card.a.attachBonus.t}`, source: perm });
+    ev.push({ type: 'note', text: kind === 'pacify' ? `${perm.card.name}: ${t.card.name} can't attack or block` : kind === 'grasp' ? `${perm.card.name}: ${t.card.name} can't attack ${plName(g, g)} or block its creatures` : kind === 'mutation' ? `${perm.card.name}: ${t.card.name} gets -X/-0 (X = cards in ${plName(g, g)}'s graveyard)` : `${perm.card.name}: ${t.card.name} gets ${perm.card.a.attachBonus.p}/${perm.card.a.attachBonus.t}`, source: perm });
     if (kind === 'stats') sba(g, ev);
   }
-  function harmAuraLeaves(g, p, h, ev) { const q = h.q; q.hostileAura = null; if (q.pacified === p) q.pacified = null; for (const x of [g].concat(otherPlayers(g))) if (x.hAuras && x.hAuras.includes(p)) { x.hAuras = x.hAuras.filter(y => y !== p); touch(x); } touch(g); }
+  function harmAuraLeaves(g, p, h, ev) { const q = h.q; q.hostileAura = null; if (q.pacified === p) q.pacified = null; q.graspPid = null; for (const x of [g].concat(otherPlayers(g))) if (x.hAuras && x.hAuras.includes(p)) { x.hAuras = x.hAuras.filter(y => y !== p); touch(x); } touch(g); }
   // Song of the Dryads: any permanent of ANY opponent (a pod: the nearest is not the only choice) becomes a colorless Forest land; creature-only attachments fall off, it leaves combat
   function forestPool(g, perm) {
     const pool = [];
@@ -26473,7 +26498,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function r408Varchild(g, x) { return [g].concat(otherPlayers(g)).some(y => y !== x && tableHas(y, 'varchild') && y.battlefield.some(q => q.card.a.varchild && !q.phased)); }          // someone else than x has Varchild: x's Survivors can't block, and can't attack that player
   function r408VarchildLeaves(g, p, ev) { let k = 0; for (const x of otherPlayers(g)) for (const q of x.battlefield.filter(r408IsSurvivor)) if (stealPerm(g, q, ev, false, x)) k++; if (k) ev.push({ type: 'note', text: `${p.card.name} left: ${plName(g, g)} gains control of ${k} Survivor${k === 1 ? '' : 's'}`, source: p }); }
   function r408AuraLeaves(g, p, ev) {          // the Aura leaves: Fall from Favor lets go; Fealty returns the creature
-    const h = p.hostile2; p.hostile2 = null; if (!h) return; if (h.kind === 'pacify' || h.kind === 'stats') return harmAuraLeaves(g, p, h, ev); const q = h.q; q.hostileAura = null;          // R13-04
+    const h = p.hostile2; p.hostile2 = null; if (!h) return; if (HARMK.has(h.kind) && !HARMB.has(h.kind)) return harmAuraLeaves(g, p, h, ev); const q = h.q; q.hostileAura = null;          // R13-04
     if (h.kind === 'fall') { q.fallAura = null; return; }
     q.fealtyAura = null; q.fealtyPid = null; const hold = [g].concat(otherPlayers(g)).find(x => x.battlefield.includes(q)); if (hold) sendHome(hold, q, p.iid);
   }
