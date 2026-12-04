@@ -926,12 +926,12 @@
    "set_type": "draft_innovation",
    "icon": "https://svgs.scryfall.io/sets/cn2.svg?1794805200",
    "partial": true,
-   "cards": 19,
-   "originals": 19,
+   "cards": 20,
+   "originals": 20,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 16,
+    "full": 17,
     "approx": 1,
     "partial": 0,
     "none": 2
@@ -3674,6 +3674,24 @@
    }
   },
   {
+   "code": "mbc",
+   "name": "Mystery Booster Commander Edition",
+   "released_at": "2026-10-19",
+   "set_type": "draft_innovation",
+   "icon": "https://svgs.scryfall.io/sets/mbc.svg?1796014800",
+   "partial": true,
+   "cards": 1,
+   "originals": 1,
+   "reprints": 0,
+   "missing": 0,
+   "coverage": {
+    "full": 1,
+    "approx": 0,
+    "partial": 0,
+    "none": 0
+   }
+  },
+  {
    "code": "med",
    "name": "Mythic Edition",
    "released_at": "2018-10-05",
@@ -5030,12 +5048,12 @@
    "set_type": "core",
    "icon": "https://svgs.scryfall.io/sets/10e.svg?1794805200",
    "partial": true,
-   "cards": 1,
+   "cards": 3,
    "originals": 0,
-   "reprints": 1,
+   "reprints": 3,
    "missing": 0,
    "coverage": {
-    "full": 1,
+    "full": 3,
     "approx": 0,
     "partial": 0,
     "none": 0
@@ -5552,12 +5570,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/usg.svg?1794805200",
    "partial": true,
-   "cards": 50,
-   "originals": 50,
+   "cards": 52,
+   "originals": 52,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 47,
+    "full": 49,
     "approx": 1,
     "partial": 1,
     "none": 1
