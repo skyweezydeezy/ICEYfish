@@ -3251,7 +3251,7 @@
       // (Armageddon, Blood Moon, Mana Vortex, Sanctum Prelate) work in any game, and the autopilot plays them only when they hurt the other player more.
       { const MIRL = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; }; let lm;
         if ((lm = line.match(/^((?:\{[^}]+\})+, )?\{t\}, sacrifice (~|a land): destroy target (nonbasic )?land( an opponent controls)?(\. its controller may search their library for a basic land card, put it onto the battlefield, then shuffle| an opponent controls\. each player searches their library for a basic land card, puts it onto the battlefield, then shuffles|\. each player searches[^.]*\.| an opponent controls\. that land's controller may search their library for a basic land card, put it onto the battlefield, then shuffle\. you may search your library for a basic land card, put it onto the battlefield, then shuffle\.?)?/i))) {          // Strip Mine, Wasteland, Ghost Quarter, Field of Ruin, Dust Bowl
-          a.landKill = { oppLands: /activate only if an opponent controls four or more lands/i.test(line) ? 4 : 0, cost: lm[1] ? parseCost(lm[1].replace(/, $/, '')) : parseCost(''), sacSelf: lm[2] === '~', sacLand: lm[2] !== '~', nonbasic: !!lm[3], basicBack: /that land's controller may search[^.]*\. you may search/i.test(line) ? 'each' : /its controller may search|that land's controller may search/i.test(line) ? 'them' : /each player searches/i.test(line) ? 'all' : null }; MIRL(); continue; }
+          a.landKill = { oppLands: /activate only if an opponent controls four or more lands/i.test(line) ? 4 : 0, cost: lm[1] ? parseCost(lm[1].replace(/, $/, '')) : parseCost(''), sacSelf: lm[2] === '~', sacLand: lm[2] !== '~', nonbasic: !!lm[3], anyLand: !/an opponent controls/i.test(line), basicBack: /that land's controller may search[^.]*\. you may search/i.test(line) ? 'each' : /its controller may search|that land's controller may search/i.test(line) ? 'them' : /each player searches/i.test(line) ? 'all' : null }; MIRL(); continue; }
         if (/^destroy all lands\.?$/i.test(line)) { a.spellFx.push({ type: 'landWipe', what: 'all', how: 'destroy' }); rec.status = 'ok'; continue; }          // Armageddon, Ravages of War
         if (/^destroy all nonbasic lands\.?$/i.test(line)) { a.spellFx.push({ type: 'landWipe', what: 'nonbasic', how: 'destroy' }); rec.status = 'ok'; continue; }          // Ruination
         if ((lm = line.match(/^destroy all (islands|forests|swamps|mountains|plains)\.?$/i))) { a.spellFx.push({ type: 'landWipe', what: singular(lm[1]).toLowerCase(), how: 'destroy' }); rec.status = 'ok'; continue; }          // Tsunami
@@ -4896,6 +4896,7 @@
       // ---- R11-03 (costs part 4) ----
       if (/^you get x \{e\}\s*, then you may pay any amount of \{e\}\. destroy each artifact, creature, and enchantment with mana value less than or equal to the amount of \{e\} paid this way\.?$/i.test(line)) { a.spellFx.push({ type: 'wrathSkies' }); rec.status = 'ok'; continue; }          // R11-03 Wrath of the Skies: X energy, then pay as much as the sweep is worth
       if (/^look at the top five cards of your library\. for each card, put that card into your graveyard unless you pay 2 life\. then put the rest into your hand\.?$/i.test(line)) { a.spellFx.push({ type: 'moonBargain' }); rec.status = 'ok'; continue; }          // R11-03 Moonlight Bargain: 2 life keeps a card, the others are milled
+      // ---- R12-03 (costs part 5) ----
       if (/^sacrifice a goblin: regenerate target creature\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, sacGoblin: true, autoGate: 'never', fx: [{ type: 'regenTarget' }], text: raw }); a.regenSacGoblin = true; rec.status = 'ok'; continue; }          // R11-03 Goblin Chirurgeon: a person's shield on a creature; the autopilot sacrifices a cheaper Goblin when the creature would be destroyed (regenerates)
       if (/^you may sacrifice a nontoken red creature rather than pay ~'s mana cost\.?$/i.test(line)) { a.sacAlt = { color: 'R' }; rec.status = 'ok'; continue; }          // R11-03 Flare of Duplication: an alternative cost, a creature sacrificed instead of the mana
       {
@@ -5583,6 +5584,7 @@
     a.isLegendary = /\bLegendary\b/.test(tl);
     a.isInstantSorcery = /\b(Instant|Sorcery)\b/.test(tl);
     a.isAura = /\bAura\b/.test(tl);
+    if (a.isAura && /enchanted creature gets [^.\n]*and has protection from each color/i.test(text)) a.protAuraAll = true;          // R12-03 Spectra Ward
     a.isEquipment = /\bEquipment\b/.test(tl);
     a.topLook = /you may look at the top card of your library any time/i.test(text);          // Mystic Forge, Bolas's Citadel, Future Sight...: its controller may look
     a.topReveal = /(?:^|\n)play with the top card of your library revealed/i.test(text);          // Courser of Kruphix, Experimental Frenzy...: everyone sees it
@@ -10465,7 +10467,7 @@
     if (!loss && source && source.card && !g.dry) n *= infernoMult(g, source);          // Collective Inferno
     const redSrc = !loss && !g.dry && srcColors(g, source).includes('R');          // Ojer Axonil: a red source you control
     if (redSrc && n > 0 && bfInfo(g).axonil) { const ax = bfInfo(g).axonil, pw = ax.reduce((m, q) => Math.max(m, powerOf(g, q)), 0); if (n < pw) { ev.push({ type: 'note', text: `${ax[0].card.name}: ${n} noncombat damage to an opponent becomes ${pw}`, source: ax[0] }); n = pw; } }
-    const llSrc = source && source.card && source.card.a.isPlaneswalker && !loss && !g.dry && hasKw(g, source, 'lifelink');          // lifelink on a planeswalker's damage (Sorin, Vengeful Bloodlord)
+    const llSrc = source && source.card && (source.card.a.isPlaneswalker || (source.card.a.isCreature && g.battlefield.includes(source))) && !loss && !g.dry && hasKw(g, source, 'lifelink');          // R12-03: and on a creature's noncombat damage (a ping from Cunning Sparkmage with Basilisk Collar)          // lifelink on a planeswalker's damage (Sorin, Vengeful Bloodlord)
     if (!loss && g.opp && !g.dry && r506Mind(g, n, ev, source)) return;          // R5-06: The Mindskinner
     r506Ctx = !loss && g.opp && !g.dry ? { g, source, ev, expect: isPod(g) && !one && !g._podOne ? podAlive(g).length : 1 } : null;          // R5-06: who is dealing this damage, for the prevention hook (read by shieldPlayer0)
     n = dealToOpp(g, n, !!one, loss); g._lastDealt = n > 0 ? n : 0; if (!(n > 0)) { ev.push({ type: 'note', text: 'The damage is prevented', source }); return; }
@@ -16444,6 +16446,7 @@
   function countKind(what) {
     const w = what.toLowerCase();
     if (/^unspent mana you have$/.test(w)) return { id: 'unspent' };          // Omnath, Locus of the Void: one unit of g.floating per mana
+    if (/^lands? your opponents control that could produce \{c\}$/.test(w)) return { id: 'oppLandC' };          // R12-03 Obsidian Charmaw: {1} less for each land your opponents control that could produce {C}
     if (/^your life total$/.test(w)) return { id: 'life' };          // Serra Avatar, Soul of Eternity
     if (/^poison counters? your opponents have/.test(w)) return { id: 'poison' };          // Vishgraz
     if (/greatest mana value among artifacts you control/.test(w)) return { id: 'artMv' };          // Karn, Legacy Reforged
@@ -16469,6 +16472,7 @@
     let k = COUNT_KINDS.get(what); if (k === undefined) { if (COUNT_KINDS.size > 20000) COUNT_KINDS.clear(); COUNT_KINDS.set(what, k = countKind(what)); }
     const bf = g.battlefield; let n = 0;
     switch (k.id) {
+      case 'oppLandC': for (const o of otherPlayers(g)) for (const q of o.battlefield) if (q.asLand && !q.phased && q.card.a.produce && q.card.a.produce.colors.has('C')) n++; return n;          // R12-03: the lands of every opponent (a pod's too) that can make {C}
       case 'life': return Math.max(0, g.life);
       case 'unspent': return g.floating ? g.floating.length : 0;
       case 'poison': return g.poisonDealt || 0;
@@ -17040,7 +17044,7 @@
       if (!canPay(cost, allUnits(g))) break;
       pay(g, cost); g.extortOwed--;
       ev.push({ type: 'note', text: 'Extort: paid {W/B}, each opponent loses 1 life and you gain 1', source: src });
-      damageOpp(g, 1, ev, src);
+      damageOpp(g, 1, ev, src, false, true);          // R12-03: extort is life LOSS, not damage (a creature source with lifelink must not gain from it)
       gainLife(g, 1, ev, src);
     }
     g.extortOwed = 0;                                                  // a payment you cannot afford this turn is lost
@@ -17540,7 +17544,8 @@
       if (!g.dry && !g.inRespond && a.isInstantSorcery && a.spellFx.length && !a.counter && !a.spellFx.some(f => f.type === 'copyRespond') && fxValue(g, a.spellFx) >= 2) for (const c of g.hand.concat(g.graveyard.filter(i => i.card.a.respondCopy && i.card.a.respondCopy.yardTwice && i.card.a.flashback && !i.card.a.flashSac))) {
         const rc = c.card.a.respondCopy, fromYard = g.graveyard.includes(c); if (!rc || rc.creatureSpell || c === inst || (!rc.low && !fromYard && fxValue(g, a.spellFx) < 4)) continue;
         const base = fromYard ? c.card.a.flashback.cost : effectiveCost(g, c), cost = { generic: base.generic + (rc.extra || 0), pips: base.pips, x: 0 };
-        const sacQ = !fromYard && !canPay(cost, allUnits(g)) && c.card.a.sacAlt ? sacAltAuto(g, c) : null;          // R11-03 Flare of Duplication: no mana for it, so a cheap nontoken red creature is sacrificed instead
+        let sacQ = !fromYard && !canPay(cost, allUnits(g)) && c.card.a.sacAlt ? sacAltAuto(g, c) : null;          // R11-03 Flare of Duplication: no mana for it, so a cheap nontoken red creature is sacrificed instead
+        if (sacQ && g.ask && !g.dry) { const cs = sacAltCands(g, c), pk = decide(g, { kind: 'sacrifice', what: 'creature', options: cs.slice(), def: sacQ, ability: c.card.name, optional: true, cost: true, source: c }); if (!pk || !cs.includes(pk)) continue; sacQ = pk; }          // R12-03: a seated person picks the red creature for the copy of their own spell (Cancel = no copy; the default is the autopilot's pick)
         if (sacQ) { sacPerm(g, sacQ, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${c.card.name}: sacrificed ${sacQ.card.name} rather than paying its mana cost` }); }
         else if (!canPay(cost, allUnits(g)) || pay(g, cost) == null) continue;
         ev.push({ type: 'note', text: `${c.card.name} is cast${fromYard ? ' from the graveyard (flashback)' : ''} in response to copy ${inst.card.name}` });
@@ -19713,11 +19718,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (onBf) {
     blocked = abilGate(g) && abilBlocked(g, p, false) ? abilBlockWhy(g, p, false) : (a.isArtifact && stonyOn(g)) ? 'Stony Silence' : (!a.isPlaneswalker && splendored(g)) ? 'Overwhelming Splendor: you can activate only mana and loyalty abilities' : null;
     if (a.landKill && onBf && g.opp) {          // CT51: Strip Mine, Wasteland, Tectonic Edge, Ghost Quarter: a person's menu (the autopilot's use is landKillUse)
-      const lk = a.landKill, why0 = blocked || (p.tapped ? 'it is tapped' : null) || (lk.oppLands && !otherPlayers(g).some(o => o.battlefield.filter(q => q.asLand).length >= lk.oppLands) ? 'an opponent must control four or more lands' : null) || (lk.sacLand && !g.battlefield.some(q => q.asLand && q !== p) ? 'no other land to sacrifice' : null) || (() => { const was = p.tapped; p.tapped = true; const r = payWhy(lk.cost); p.tapped = was; return r; })();          // the land taps for the activation: its own mana cannot pay
+      const lk = a.landKill, why0 = blocked || (p.tapped ? 'it is tapped' : null) || (lk.oppLands && !otherPlayers(g).some(o => o.battlefield.filter(q => q.asLand).length >= lk.oppLands) ? 'an opponent must control four or more lands' : null) || (lk.sacLand && !g.battlefield.some(q => q.asLand && q !== p) ? 'no other land to sacrifice' : null) || (!landKillCands(g, lk).length ? 'there is no land to destroy' : null) || (() => { const was = p.tapped; p.tapped = true; const r = payWhy(lk.cost); p.tapped = was; return r; })();          // the land taps for the activation: its own mana cannot pay (R12-03: and it needs a legal target)
       add(`Destroy target ${lk.nonbasic ? 'nonbasic ' : ''}land`, lk.cost, why0, ev => {
-        const cands = []; for (const o of otherPlayers(g)) for (const q of o.battlefield) if (q.asLand && (!lk.nonbasic || !isBasicLand(q)) && targetable(o, q)) cands.push(q);
-        let t = cands.slice().sort((x, y) => landWorth(holderOf(g, y) || g.opp, y) - landWorth(holderOf(g, x) || g.opp, x))[0]; if (t && g.ask && !g.dry && cands.length > 1) t = decide(g, { kind: 'target', what: 'removal', options: cands, def: t, source: p }) || t;
-        p.tapped = true; if (pay(g, lk.cost) == null) { p.tapped = false; ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; } let fod = null; if (lk.sacLand) { const ls = g.battlefield.filter(q => q.asLand && q !== p).sort((x, y) => landWorth(g, x) - landWorth(g, y)); fod = ls[0]; if (fod && g.ask && !g.dry && ls.length > 1) fod = decide(g, { kind: 'sacrifice', what: 'land', options: ls, def: fod, cost: true, source: p }) || fod; }
+        const cands = landKillCands(g, lk), theirs = cands.filter(q => !g.battlefield.includes(q));          // R12-03: Dust Bowl says "target nonbasic land" (yours too); the default is their best land
+        let t = (theirs.length ? theirs : cands).slice().sort((x, y) => landWorth(holderOf(g, y) || g.opp, y) - landWorth(holderOf(g, x) || g.opp, x))[0]; if (t && g.ask && !g.dry && cands.length > 1) { const pk = decide(g, { kind: 'target', what: 'removal', options: cands, def: t, source: p, optional: true }); if (!pk || !cands.includes(pk)) return; t = pk; }          // R12-03: Cancel backs out before anything is paid
+        p.tapped = true; if (pay(g, lk.cost) == null) { p.tapped = false; ev.push({ type: 'note', text: `${p.card.name}: the cost could not be paid`, source: p }); return; } let fod = null; if (lk.sacLand) { const ls = g.battlefield.filter(q => q.asLand && q !== p && q !== t).sort((x, y) => landWorth(g, x) - landWorth(g, y)); fod = ls[0]; if (fod && g.ask && !g.dry && ls.length > 1) fod = decide(g, { kind: 'sacrifice', what: 'land', options: ls, def: fod, cost: true, source: p }) || fod; }
         if (lk.sacSelf) sacPerm(g, p, ev); if (fod) sacPerm(g, fod, ev); flushLeaves(g, ev);
         resolveAs(ev, `${p.card.name}: destroy target land.`, e => { if (!t) return; const d = holderOf(g, t) || g.opp; if (!d.battlefield.includes(t) || answered(g, t, 'destroy', p, e)) return; e.push({ type: 'note', text: `${p.card.name}: destroyed ${t.card.name}`, source: p }); leavePerm(d, t, e); flushLeaves(d, e); if (lk.basicBack) for (const x of lk.basicBack === 'all' ? lkSearchers(g) : lk.basicBack === 'each' ? [g, d] : [d]) applyEffects(x, [{ type: 'ramp', bf: 1, hand: 0, tapped: false, basicOnly: true }], null, e, null); });
       });
@@ -19896,7 +19901,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.sacFood) sacrificeFoods(g, ab.sacFood, ev);
         if (forageIs(ab)) foragePay(g, p, ev);          // R8-05 Camellia: forage = exile three cards from your graveyard or sacrifice a Food
         if (ab.sacTreasure) { const tr = g.battlefield.find(q => q.token && /Treasure/.test(q.card.name || '')); if (tr) { sacEvent(g, tr, ev); leavePerm(g, tr, ev); flushLeaves(g, ev); } }          // Glóin: sacrifice a Treasure as the cost
-        if (ab.sacGoblin) { const gbs = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')).sort((x, y) => creatureValue(g, x) - creatureValue(g, y)); let gb = gbs[0]; if (g.ask && gbs.length > 1) gb = decide(g, { kind: 'sacrifice', what: 'Goblin', options: gbs.slice(), def: gb, ability: p.card.name, optional: false, source: p }) || gb; if (gb) { sacEvent(g, gb, ev); leavePerm(g, gb, ev); flushLeaves(g, ev); } }          // Goblin Trashmaster, R11-03 Goblin Chirurgeon: a person chooses the Goblin (the autopilot gives up the least valuable one)
+        if (ab.sacGoblin) { const gbs = g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')).sort((x, y) => creatureValue(g, x) - creatureValue(g, y)); let gb = gbs.find(q => q !== p) || gbs[0]; if (g.ask && gbs.length > 1) gb = decide(g, { kind: 'sacrifice', what: 'Goblin', options: gbs.slice(), def: gb, ability: p.card.name, optional: false, source: p }) || gb; if (gb) { sacEvent(g, gb, ev); leavePerm(g, gb, ev); flushLeaves(g, ev); } }          // Goblin Trashmaster, R11-03 Goblin Chirurgeon: a person chooses the Goblin (the autopilot gives up the least valuable one)
         if (ab.bounceLand) bounceLandCost(g, p, ev);          // TC4 Tameshi
         if (ab.sacAnother) { const vs = g.battlefield.filter(q => q !== p && isCreaturePerm(q)); let v = vs.slice().sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0]; if (g.ask && vs.length) v = decide(g, { kind: 'sacrifice', options: vs, def: v, ability: p.card.name, optional: false, source: p }) || v; if (v) { sacPerm(g, v, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${p.card.name}: sacrificed ${v.card.name} as the cost`, source: p }); } }          // TC4 Prossh: "Sacrifice another creature" is the cost
         if (ab.sacSelf) { sacPerm(g, p, ev); flushLeaves(g, ev); }
@@ -24639,6 +24644,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (a.eotUnblockColor && colorsOf(d, b.card).includes(a.eotUnblockColor)) return false;          // Skrelv: can't be blocked by creatures of the chosen color
     if (b.card.a.blockFlyersOnly && !hasKw(g, a, 'flying')) return false;          // Brazen Borrower
     if (a.protColors && colorsOf(d, b.card).some(c => a.protColors.has(c))) return false;          // protection from a color: not blocked by creatures of that color
+    if (colorsOf(d, b.card).length > 0 && auraProtAll(g, a)) return false;          // R12-03 Spectra Ward: not blocked by a colored creature
     if (a.card.a.evadePower != null && powerOf(d, b) >= a.card.a.evadePower) return false;          // Beloved Princess
     if (a.card.a.blockOnlyKw && !a.card.a.blockOnlyKw.some(k => hasKw(d, b, k))) return false;          // Signal Pest: only creatures with flying or reach
     if ((a.card.a.onlySpirits || a.eotOnlySpirits) && !matchesFilter(b.card, 'spirit')) return false;          // Departed Deckhand
@@ -24902,6 +24908,7 @@ g.actSeq = (g.actSeq || 0) + 1;
           g.combatNames = Object.assign({}, g.combatNames, { [m.from.card.name]: true });
           if (m.from.card.commander && (npC || !(d.protAll || d.lifeLock || bfInfo(d).preventDmg))) { const ck = isPod(g) ? m.from.iid + '>' + d.pid : m.from.iid; g.cmdrDamage[ck] = (g.cmdrDamage[ck] || 0) + m.n; }          // prevented damage is not commander damage
         } else if (m.to.protColors && !npC && colorsOf(m.game, m.from.card).some(c => m.to.protColors.has(c))) { /* protection from that color: the damage is prevented */ }
+        else if (!npC && colorsOf(m.game, m.from.card).length > 0 && auraProtAll(m.game, m.to)) { /* R12-03 Spectra Ward: protection from each color: the damage is prevented */ }
         else if (m.to.card.a.polukranos && (m.to.counters || 0) > 0) { m.to.counters = Math.max(0, m.to.counters - m.n); }          // Polukranos: counters instead of damage
         else if (m.n > 0 && (m.n = r606Creature(m.game === g ? d : g, m.to, m.n, m.from && m.from.card ? m.game : g, m.from, ev, true, r606NoPrev(m.game))) <= 0) { /* R6-06: prevented (Loyal Unicorn, Crystal Fragments, Temple Altisaur, Multiclass Baldric, Gisela) */ }
         else { if (!g.dry && m.n > 0) m.n *= twinMult(g) * ownMult(m.game || g); if (m.to.shield > 0 && m.n > 0 && !npC) { const k = Math.min(m.to.shield, m.n); m.to.shield -= k; m.n -= k; } /* Eiganjo Castle: the next damage is prevented */ if (m.n > 0 && !g.dry && !npC && shieldHit(g, m.to, ev, 'damage')) m.n = 0; /* review 325 + GAPS8: a shield counter PREVENTS the damage (no lifelink, no damage trigger) */ m.to.dmg = (m.to.dmg || 0) + m.n; if (m.n > 0 && m.to.animated && m.to.animated.loyaltyDmg) m.to.loyalty = Math.max(0, (m.to.loyalty || 0) - m.n); if (m.n > 0 && !g.dry) markDmg(g, m.to, m.from); if (m.n > 0 && !g.dry) { const tg = m.game === g ? g.opp : g; if (tg && m.to.card.a.bodyKnow) draw(tg, m.n, ev); if (tg) dealtDamageHooks(tg, m.to, m.n, ev, undefined, undefined, true); } /* Body of Knowledge, Stuffy Doll, Wrathful Red Dragon */ if (m.n > 0 && deathtouch(m.game, m.from)) m.to.dt = true; /* review 325: damage absorbed by a shield is no deathtouch damage */ if (m.to.card.a.taunter && !g.dry && m.n > 0) { const own = m.game === g ? d : g; ev.push({ type: 'note', text: `${m.to.card.name} is dealt ${m.n} damage and deals that much to its opponent`, source: m.to }); damageOpp(own, m.n, ev, m.to, true); } }          // Brash Taunter
@@ -24932,8 +24939,10 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
 
   // ---------- Interaction: removal, bounce, burn at creatures, counterspells (mirror matches only) ----------
+  // R12-03 Spectra Ward: an Aura that gives "protection from each color" (a.protAuraAll): the host is protected from every colored source (targeting, blocking, damage), whoever controls the Aura
+  const auraProtAll = (g, p) => tableHas(g, 'protAuraAll') && !!p && allSides(g).some(au => au.attachedTo === p.iid && au.card.a.protAuraAll);
   const targetable = (d, p) => targetable0(d, p) && !(KOPALA && kopalaBars(d, p));          // CT60: Kopala's {2} is part of choosing the target
-  const targetable0 = (d, p) => !p._sacrificing && !hasKw(d, p, 'hexproof') && !hasKw(d, p, 'shroud') && !((p.eotHexColor || p.protColors) && d.opp && d.opp.lastCast && colorsOf(d.opp, d.opp.lastCast.card).some(c => c === p.eotHexColor || (p.protColors && p.protColors.has(c))));          // Skrelv: hexproof from a color; Mother of Runes: protection from it
+  const targetable0 = (d, p) => !p._sacrificing && !hasKw(d, p, 'hexproof') && !hasKw(d, p, 'shroud') && !(d.opp && d.opp.lastCast && auraProtAll(d, p) && colorsOf(d.opp, d.opp.lastCast.card).length > 0) && !((p.eotHexColor || p.protColors) && d.opp && d.opp.lastCast && colorsOf(d.opp, d.opp.lastCast.card).some(c => c === p.eotHexColor || (p.protColors && p.protColors.has(c))));          // Skrelv: hexproof from a color; Mother of Runes: protection from it
   // CT60 (#349) Kopala, Warden of Waves: "Spells your opponents cast / abilities your opponents activate that target a Merfolk you control cost {2} more".
   // The engine pays a spell before its targets are chosen, so the {2} is paid as the Merfolk becomes the target (targeted -> kopalaPay): once per spell for each Kopala
   // (a second Merfolk target of the same spell costs nothing more), once per activation; triggered abilities pay nothing. A chooser who cannot pay it may not choose
@@ -26120,7 +26129,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // n damage to a creature (a fight): deathtouch, indestructible, protection, Polukranos's counters
   // a burn spell's damage to their creature: a response, indestructible, protection from its color, Polukranos's counters, regeneration
   function burnHit(g, t, n, source, ev) {
-    if (answered(g, t, 'damage', source, ev)) return; if (t.protColors && srcColors(g, source).some(c => t.protColors.has(c))) { ev.push({ type: 'note', text: `${t.card.name} survives the damage`, source }); return; } /* protection: the damage is prevented, nothing was dealt */ if (indestructible(g.opp, t)) { ev.push({ type: 'note', text: `${t.card.name} survives the damage`, source }); if (n > 0 && !g.dry) dealtDamageHooks(g.opp, t, n, ev); return; } /* TC4: an indestructible creature is still dealt the damage (Smaug) */ if (t.card.a.polukranos && (t.counters || 0) > 0) { t.counters = Math.max(0, t.counters - n); ev.push({ type: 'note', text: `${t.card.name}: the damage is prevented, ${n} counters removed`, source }); if (toughnessOf(g.opp, t) <= 0) { leavePerm(g.opp, t, ev); flushLeaves(g.opp, ev); } return; } { const o = holderOf(g, t) || g.opp; if (!g.dry && n > 0 && isCreaturePerm(t) && toughnessOf(o, t) - (t.dmg || 0) > n) { hurtCreature(o, t, n, g, source && source.card ? source : (g.lastCast || { card: t.card }), ev); return; } }          // R6-02: a redirected burn spell (Spellskite 0/4 takes 3) only marks the damage
+    if (answered(g, t, 'damage', source, ev)) return; if ((t.protColors && srcColors(g, source).some(c => t.protColors.has(c))) || (srcColors(g, source).length > 0 && auraProtAll(g, t))) { ev.push({ type: 'note', text: `${t.card.name} survives the damage`, source }); return; } /* protection: the damage is prevented, nothing was dealt */ if (indestructible(g.opp, t)) { ev.push({ type: 'note', text: `${t.card.name} survives the damage`, source }); if (n > 0 && !g.dry) dealtDamageHooks(g.opp, t, n, ev); return; } /* TC4: an indestructible creature is still dealt the damage (Smaug) */ if (t.card.a.polukranos && (t.counters || 0) > 0) { t.counters = Math.max(0, t.counters - n); ev.push({ type: 'note', text: `${t.card.name}: the damage is prevented, ${n} counters removed`, source }); if (toughnessOf(g.opp, t) <= 0) { leavePerm(g.opp, t, ev); flushLeaves(g.opp, ev); } return; } { const o = holderOf(g, t) || g.opp; if (!g.dry && n > 0 && isCreaturePerm(t) && toughnessOf(o, t) - (t.dmg || 0) > n) { hurtCreature(o, t, n, g, source && source.card ? source : (g.lastCast || { card: t.card }), ev); return; } }          // R6-02: a redirected burn spell (Spellskite 0/4 takes 3) only marks the damage
     if (regenerates(g.opp, t, ev)) return; ev.push({ type: 'note', text: `${n} damage kills ${t.card.name}`, source }); leavePerm(g.opp, t, ev); flushLeaves(g.opp, ev);
   }
   function hurtCreature(gg, q, n, sg, src, ev, defer) {
@@ -26133,6 +26142,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (sg && !sg.dry && n > 0 && srcColors(sg, src).includes('R')) sg.redNc = { turn: turnSeq(sg), n: (sg.redNc && sg.redNc.turn === turnSeq(sg) ? sg.redNc.n : 0) + n };          // Temple of Power: noncombat damage dealt by a red source you control
     const r606np = r606NoPrev(sg);          // R6-06: Isengard Unleashed / Banefire X>=5: nothing below that PREVENTS damage applies
     if (q.protColors && !r606np && colorsOf(sg, src.card).some(c => q.protColors.has(c))) return;
+    if (!r606np && colorsOf(sg, src.card).length > 0 && auraProtAll(sg, q)) return;          // R12-03 Spectra Ward
     if (!gg.dry && !r606np) { n = r506Creature(gg, q, n, sg, src, ev); if (n <= 0) return; }
     n = r606Creature(gg, q, n, sg, src, ev, false, r606np); if (n <= 0) return;          // R6-06: Gisela, Temple Altisaur, Multiclass Baldric, Isengard (triple), Crystal Fragments, Comeuppance          // R5-06: Mutational Advantage, Phyrexian Vindicator, Guardian Naga, Obscuring Haze
     if (q.shield > 0 && !r606np) { const k = Math.min(q.shield, n); q.shield -= k; n -= k; if (n <= 0) return; }          // Eiganjo Castle: the next damage is prevented
@@ -26140,6 +26150,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (q.card.a.polukranos && (q.counters || 0) > 0) { q.counters = Math.max(0, q.counters - n); if (toughnessOf(gg, q) <= 0) { leavePerm(gg, q, ev); flushLeaves(gg, ev); } return; }
     if (n > 0 && !gg.dry) markDmg(gg, q, src);
     if (n > 0 && src && src.card && src.card.a.r404Hid && sg) r404HidHit(sg, src, n, 0, null, ev);          // R4-04: a Vessel's noncombat damage to a creature (fight, bite)
+    if (n > 0 && sg && !sg.dry && src && src.card && src.card.a.isCreature && sg.battlefield.includes(src) && hasKw(sg, src, 'lifelink')) gainLife(sg, n, ev, src);          // R12-03: lifelink on a creature's noncombat damage to a creature
     q.dmg = (q.dmg || 0) + n; if (q.animated && q.animated.loyaltyDmg) q.loyalty = Math.max(0, (q.loyalty || 0) - n); if (q.card.a.bodyKnow) draw(gg, n, ev); dealtDamageHooks(gg, q, n, ev); if (n === 1 && sg && sg !== gg && !sg.dry && sg.opp === gg) ghyrsonEcho(sg, src, q, ev);          // Ghyrson Starn          // Body of Knowledge, Stuffy Doll
     if (!defer) lethalCheck(gg, q, sg, src, ev);
   }
@@ -26278,6 +26289,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   // what a land is worth to its controller: mana, a nonbasic's colors and abilities
   const landWorth = (d, p) => (p.produce ? (p.produce.per ? perAmount(d, p) : p.produce.amount) * 1.5 + (p.produce.colors.size > 1 ? 1 : 0) : 0) + (!isBasicLand(p) ? 1 : 0) + ((p.card.a.activated || []).length || p.card.a.landKill || p.card.a.portTap ? 1.5 : 0) + (p.card.a.nykthos ? 3 : 0);          // Gaea's Cradle: the mana it makes now
   // Strip Mine, Wasteland, Ghost Quarter, Field of Ruin, Dust Bowl: in a match, the other player's best land when it is worth more than the one used
+  // R12-03: the lands a Strip Mine-type ability may destroy: every other player's, and (when the text names no opponent: Dust Bowl) your own
+  function landKillCands(g, lk) { const out = []; for (const o of otherPlayers(g)) for (const q of o.battlefield) if (q.asLand && (!lk.nonbasic || !isBasicLand(q)) && targetable(o, q)) out.push(q); if (lk.anyLand) for (const q of g.battlefield) if (q.asLand && (!lk.nonbasic || !isBasicLand(q)) && !q._sacrificing) out.push(q); return out; }
   function landKillUse(g, ev) {
     if (!g.opp || g.dry) return false;
     for (const p of (tableHas(g, 'landKill') ? g.battlefield.slice() : NONE)) {
@@ -27504,7 +27517,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return take;
   }
   // R11-03: the burn sheet lists every legal creature; one with protection from the source's color (Spectra Ward, Mother of Runes) is not legal
-  const burnProt = (g, p, source) => { const c = source && source.card ? colorsOf(g, source.card) : (g.lastCast && g.lastCast.card ? colorsOf(g, g.lastCast.card) : []); return c.length > 0 && ((p.protColors && c.some(x => p.protColors.has(x))) || g.opp.battlefield.some(au => au.attachedTo === p.iid && /\bhas protection from each color\b/i.test(au.card.oracle_text || '')) || c.some(x => hasKw(g.opp, p, 'protection from ' + ({ W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' })[x]))); };
+  const burnProt = (g, p, source) => { const c = source && source.card ? colorsOf(g, source.card) : (g.lastCast && g.lastCast.card ? colorsOf(g, g.lastCast.card) : []); return c.length > 0 && ((p.protColors && c.some(x => p.protColors.has(x))) || (c.length > 0 && auraProtAll(g, p)) || c.some(x => hasKw(g.opp, p, 'protection from ' + ({ W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' })[x]))); };
   // ---------- Fire // Ice (TEACH-379) ----------
   // Fire: 2 damage divided as you choose among one or two targets (any target: a creature, a planeswalker, a battle or a player, on any seat of the table, your own too).
   // The targets and the shares are chosen as the spell is cast (lock) and kept; an illegal target loses its share on resolution (CR 608.2b).
