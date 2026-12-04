@@ -3219,6 +3219,11 @@
           if ((fm = line.match(/^~ deals (\d+|x) damage to each (?:non-(\w+) )?creature( without flying)?( and each (player|planeswalker))?\.?$/i))) { a.spellFx.push({ type: 'sweepDamage', n: /x/i.test(fm[1]) ? 'X' : +fm[1], notType: fm[2] ? fm[2].toLowerCase() : null, noFly: !!fm[3], noExile: true, pw: /planeswalker/i.test(fm[5] || ''), players: /player/i.test(fm[5] || '') }); rec.status = 'ok'; continue; }          // Breath Weapon, Fiery Cannonade, Volcanic Fallout, Magmaquake
           if (/^\{x\}\{g\}, \{t\}: ~ deals x damage to target creature with flying\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{X}{G}'), tap: true, gate: 'flierX', fx: [{ type: 'burnCreature', n: 'X', flier: true }], text: raw }); rec.status = 'ok'; continue; }          // R4-01: Arashi, the Sky Asunder
           if (/^channel — /i.test(raw) && /^\{x\}\{g\}\{g\}, discard ~: it deals x damage to each creature with flying\.?$/i.test(line)) { a.arashiCh = { cost: parseCost('{G}{G}') }; rec.status = 'ok'; continue; }          // R4-01: Arashi's channel (X is chosen when it is activated)
+          // TEACH-411b (issue #411): four {X} activated abilities. X is chosen at activation (the generic menu / autopilot path: all the spare mana); Waker's land is targeted at activation (locked with the ability), the others do not target.
+          if (/^\{x\}\{g\}\{g\}: put x \+1\/\+1 counters on target land you control\. that land becomes a 0\/0 elemental creature with haste\. it's still a land\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{X}{G}{G}'), autoGate: 't411Waker', fx: [{ type: 'wakerLand' }], text: raw }); rec.status = 'ok'; continue; }          // Waker of the Wilds
+          if (/^\{x\}\{g\}\{g\}: ~ deals x damage to each creature with flying\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{X}{G}{G}'), autoGate: 't411Spider', fx: [{ type: 'sweepDamage', n: 'X', onlyFly: true, noExile: true }], text: raw }); rec.status = 'ok'; continue; }          // Silklash Spider
+          if (/^\{x\}, sacrifice ~: create x 1\/1 green snake creature tokens\. activate only as a sorcery\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{X}'), sacSelf: true, only: [{ k: 'sorcery' }], autoGate: 't411Basket', fx: [{ type: 'token', n: 'X', count: { zone: 'xvalue' }, tapped: false, creature: true, p: 1, t: 1, colors: ['G'], subtypes: ['Snake'], keywords: [], artifact: false, name: 'Snake' }], text: raw }); rec.status = 'ok'; continue; }          // Snake Basket
+          if (/^\{x\}, \{t\}, sacrifice ~: create an x\/x colorless golem artifact creature token\. activate only as a sorcery\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{X}'), tap: true, sacSelf: true, only: [{ k: 'sorcery' }], autoGate: 't411Basket', fx: [{ type: 'token', n: 1, count: { zone: 'xvalue' }, tapped: false, creature: true, p: 'X', t: 'X', colors: [], subtypes: ['Golem'], keywords: [], artifact: true, name: 'Golem' }], text: raw }); rec.status = 'ok'; continue; }          // Mask of the Jadecrafter
           if (/^when (?:~|this creature) enters, it deals damage equal to its power to target creature with flying an opponent controls\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'burnCreature', n: 'SELFPOWER', flier: true }], text: raw }); rec.status = 'ok'; continue; }          // R4-01: Sharpshooter Elf
           if (/^when (?:~|this creature) enters, it deals damage equal to its power to target creature\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'burnCreature', n: 'SELFPOWER' }], text: raw }); rec.status = 'ok'; continue; }          // Flametongue Yearling
           { let dm; if ((dm = line.match(/^~ deals (\d+) damage instead if there are four or more card types among cards in your graveyard\.?$/i)) && a.spellFx.some(f => f.type === 'burnCreature')) { a.spellFx.find(f => f.type === 'burnCreature').delir = +dm[1]; rec.status = 'ok'; continue; } }          // R13-02: Unholy Heat (6 damage instead with delirium)
@@ -14182,6 +14187,22 @@
             ev.push({ type: 'note', text: `${sName}: ${q.card.name} untaps and becomes a ${f.p}/${f.t} Elemental creature with ${(f.kw || []).join(' and ')} until end of turn; it's still a land`, source });
           }
           break; }
+        case 'wakerLand': {          // TEACH-411b Waker of the Wilds: X +1/+1 counters on target land you control; it becomes a 0/0 Elemental creature with haste (permanently, still a land). The target is locked at activation.
+          if (g.dry) break;
+          const L = lockRec ? null : tgtLock(g, f), X = Math.max(0, g.xValue || 0), sName = source ? source.card.name : 'Waker of the Wilds';
+          const pool = g.battlefield.filter(q => q.asLand && !q.phased && !hasKw(g, q, 'shroud'));
+          let q0;
+          if (L) { q0 = L.t; if (!(q0 && g.battlefield.includes(q0) && q0.asLand && !q0.phased)) { if (q0 && g._tgtSkip) g._tgtSkip.delete(q0); ev.push({ type: 'note', text: `${q0 ? q0.card.name + ' is no longer a legal target' : 'No target'}: ${sName} does nothing`, source }); break; } }
+          else {
+            q0 = pool.slice().sort((x, y) => (x.tapped ? 0 : 1) - (y.tapped ? 0 : 1) || (x.animated ? 1 : 0) - (y.animated ? 1 : 0))[0];          // the autopilot: a land that is already tapped for the cost, never one that is already a creature if another will do
+            if (g.ask && pool.length > 1) { const pk = decide(g, { kind: 'target', what: 'wakerLand', options: pool, def: q0, f, source }); if (pk && pool.includes(pk)) q0 = pk; }
+          }
+          if (lockRec) { lockRec.map.set(f, q0 ? { t: q0 } : { none: true }); if (q0) lockRec.taken.add(q0); break; }
+          if (!q0 || tgtGo(g, source, q0, ev)) break;
+          q0.animated = { ts: nextTs(g), p: 0, t: 0, perm: true, untilTurn: null, kw: ['haste'], sub: ['Elemental'] }; q0.sick = false; touch(g);
+          addCounters(g, q0, '+1/+1', X, ev, source);
+          ev.push({ type: 'note', text: `${sName}: ${q0.card.name} gets ${X} +1/+1 counters and becomes a 0/0 Elemental creature with haste; it's still a land`, source });
+          break; }
         case 'collectEvidence': {          // CT45: Forensic Researcher: "collect evidence N" is part of the cost: exile cards with total mana value N or more from your graveyard (a person chooses, else the fewest and cheapest to spare)
           if (g.dry || lockRec) break;
           const N = f.n || 1, pool = g.graveyard.slice(); if (pool.reduce((t, i) => t + (i.card.a.mv || 0), 0) < N) break;
@@ -21605,7 +21626,19 @@ g.actSeq = (g.actSeq || 0) + 1;
       }
     }
   }
+  // TEACH-411b: when the autopilot spends all its spare mana as X (the generic path pays X from every spare unit): only with no spell left worth casting, and only when X is worth it
+  function t411Gate(g, p, gate) {
+    if (g.dry || g.activeTurn === false) return false;
+    const spare = allUnits(g).length - (gate === 't411Basket' ? 0 : 2);
+    if (g.hand.some(h => !h.card.a.isLand && canPay(effectiveCost(g, h), allUnits(g)) && spellScore(g, h) > 0)) return false;          // a spell first
+    if (gate === 't411Basket') return spare >= 3 && g.combatDone;          // Snake Basket / Mask of the Jadecrafter: sorcery speed, after combat, three or more
+    if (gate === 't411Waker') return spare >= 3 && !g.combatDone && !g.opp;          // a land creature is a risk against a real opponent; against a goldfish the haste land attacks
+    const dies = h => h.battlefield.filter(q => isCreaturePerm(q) && hasKw(h, q, 'flying') && toughnessOf(h, q) - (q.dmg || 0) <= spare).reduce((t, q) => t + creatureValue(h, q), 0);          // Silklash Spider: theirs worth more than mine, as with Arashi's channel
+    const theirs = otherPlayers(g).reduce((t, o) => t + dies(o), 0);
+    return !!g.opp && spare >= 1 && theirs >= 4 && theirs > dies(g) + 2;
+  }
   function abilityGate(g, p, ab) {
+    if (ab.gate === 't411Waker' || ab.gate === 't411Spider' || ab.gate === 't411Basket') return t411Gate(g, p, ab.gate);          // TEACH-411b
     if (ab.gate === 'landSpare') return !g.dry && g.activeTurn !== false && g.battlefield.filter(q => q.asLand && !q.phased).length >= 7 && g.hand.every(i => i.card.a.isLand || (i.card.a.mv || 0) <= 3);          // TEACH-381 Dal R'El: only a spare land, when nothing in hand wants the mana
     if (ab.gate === 'throneMonarch' || ab.gate === 'denethorMonarch') return !g.dry && g.combatDone && g.activeTurn !== false && !g.monarch && g.noMonarchSeq !== turnSeq(g) && (ab.gate === 'denethorMonarch' || g.battlefield.filter(q => q.asLand).length >= 6);          // FAM-4 R3: Throne of the High City (with lands to spare), Denethor: after combat, when you are not the monarch
     if (ab.gate === 'populateWorth') return !g.dry && g.combatDone && g.activeTurn !== false && g.battlefield.some(q => q.token && isCreaturePerm(q));          // FAM-4 R3 Vitu-Ghazi Guildmage: after combat, with a creature token to copy
@@ -25747,7 +25780,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   //
   const lockableG = f => f.type === 'airbendOwn' || f.type === 'kikiCopy';          // damage with several targets or other shapes (damage multi, divided), redirectSpell, putFromHand / lookBf, airbendOwn
   // spells (T-072) lock only lockableBase; abilities (T-132, T-143) lock every group
-  const lockable = f => lockableBase(f) || lockableA(f) || lockableB(f) || lockableC(f) || lockableD(f) || lockableE(f) || lockableF(f) || lockableG(f);
+  const lockableW = f => f.type === 'wakerLand';          // TEACH-411b
+  const lockable = f => lockableBase(f) || lockableA(f) || lockableB(f) || lockableC(f) || lockableD(f) || lockableE(f) || lockableF(f) || lockableG(f) || lockableW(f);
   const holderOf = (g, t) => (isPod(g) ? g.match.players : [g, g.opp]).find(x => x && x.battlefield.includes(t));
   // CR 608.2b: the target must still be on the battlefield, of the right kind and not hexproof / shroud / protected now
   function lockLegal(g, t, f) {
