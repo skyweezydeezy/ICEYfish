@@ -119,3 +119,4 @@ Not in parallel / hot-spot owners: 1 owns tryCounter0 and copyRespond; 3 owns co
 (f) probe-slices.js hard-codes "Probe round 8 (R8-10)" and the column names; INT-R9 rewrote the header by hand (area 6 fixes it).
 (g) R8-07's "_paDiedT divergence" was the first key of a state dump, not the cause; R9-05 found the real cause (tryCounter0's Commandeer pitch way) in minutes by bisecting the dump. Known-issue notes should name the failing check, not a dump key.
 (h) Timing: roster 01:02Z; reports 01:26-01:42Z (all six first reports within 40 minutes, no part 2s); all merged by 01:44Z.
+- GitHub on fc6071e (batch 5: R9-05): engine + 4 shards, plan, windows success 01:55Z.
