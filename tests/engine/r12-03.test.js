@@ -247,6 +247,14 @@ T('goldfish: games with every card of the file in the deck finish without a thro
   check('8 goldfish games finish, quickly', !err && done === 8 && Date.now() - t0 < 20000, err ? String(err.stack || err).slice(0, 200) : Date.now() - t0);
   for (const c of SUBJECTS) mark(c, 'goldfish', !err && done === 8 ? 'ok (no crash/hang; the single-player scene is the Practice check)' : 'FAIL');
 });
+check('Dust Bowl [practice] n/a: single player has no opponent, the destroy-land menu entry needs one (landKill: g.opp)', true);
+check('Cunning Sparkmage [practice] n/a: single player has no opponent to ping', true);
+for (const c of SUBJECTS) T(`${c} [goldfish]`, () => {          // the goldfish path (G.simulate: single player, no opponent) with this card in a small deck, 40 copies of it among basics so it is drawn and cast/activated
+  if (c === DB || c === SPARK) { mark(c, 'goldfish', 'n/a (no opponent: needs another player to target)'); check(`${c} [goldfish] n/a: no opponent in a goldfish game, the target is another player's land / any target that is not me (the matrix cell is n/a, the card is in the 8 seeded games above)`, true); return; }
+  const d2 = G.buildDeck([find(c), find('Mountain'), find('Plains'), find('Forest'), find('Island'), find('Swamp'), find('Mogg Fanatic'), find('Memnite'), find('Serra Angel')].map(x => Object.assign(x, { qty: x.name === c ? 6 : 8 })), []);
+  let err = null, done = 0; try { for (let sd = 1; sd <= 4; sd++) { G.simulate(d2, Object.assign({}, O, { turns: 10 }), 700 + sd); done++; } } catch (e) { err = e; }
+  const ok = check(`${c} [goldfish]: 4 seeded goldfish games with 6 copies of it in the deck finish, no throw or hang`, !err && done === 4, err ? String(err.stack || err).slice(0, 200) : done); mark(c, 'goldfish', ok ? 'ok' : 'FAIL');
+});
 T('every default: a seated person == the autopilot, linked match and pod', () => {
   const mk = (n, seed) => G.newPod(n === 2 ? [deck, deck] : [deck, deck, deck, deck], n === 2 ? [O, O] : [O, O, O, O], seed, n === 2 ? ['A', 'B'] : ['A', 'B', 'C', 'D'], 0);
   let bad = 0, turns = 0, qn = 0;
