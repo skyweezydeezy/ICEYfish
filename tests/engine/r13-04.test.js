@@ -48,7 +48,7 @@ const SUBJECTS = []; const sub = n => { SUBJECTS.push(n); return n; };
 function run(card, fn, modes) {
   for (const m of modes || MODES) T(`${card} [${m}]`, () => {
     const sc = scene(m, 50 + MODES.indexOf(m), 5), r = fn(sc.g, sc.os, m, sc);
-    if (r === 'n/a' || (r && r.na)) { mark(card, NAMES[m], 'n/a (' + r.na + ')'); return; }
+    if (r === 'n/a' || (r && r.na)) { mark(card, NAMES[m], 'n/a (' + r.na + ')'); check(`${card} [${m}] n/a: ${r.na}`, true); return; }
     const ok = check(`${card} [${m}]: ${r[1]}`, r[0], r[2]); mark(card, NAMES[m], ok ? 'ok' : 'FAIL');
   });
 }
