@@ -17,7 +17,7 @@ function scene(how, isl, o) {
   const wa = inst(s.b, 'Wash Away'); s.b.hand.push(wa); const sp = inst(s.a, 'Grave Titan');
   if (how === 'hand') s.a.hand.push(sp);
   else if (how === 'command') { sp.card = Object.assign({}, sp.card, { commander: true }); s.a.command.push(sp); }
-  else { s.a.graveyard.push(sp); sp.yardCastTurn = s.a.turn; }
+  else { s.a.graveyard.push(sp); G.permitGrant(s.a, null, { zone: "graveyard", spell: "any", inst: sp }); }
   if (o.seat) D.seat(s.b); const qs = [];
   const ev = D.resolveSync([s.a, s.b], 1, gs => G.castCard(gs[0], sp, true), q => { qs.push(q); return o.answer ? o.answer(q) : q.kind === 'counter' ? 0 : undefined; }) || [];
   return { s, sp, wa, qs, ev, bf: s.a.battlefield.some(p => p.card.name === 'Grave Titan'), countered: s.b.graveyard.some(i => i.card.name === 'Wash Away') && !s.a.battlefield.some(p => p.card.name === 'Grave Titan') };

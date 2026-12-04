@@ -135,7 +135,7 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   goldfish('Taigam', ['Taigam, Master Opportunist']);
 
   // Sevinne: the first instant or sorcery you cast from your graveyard each turn is copied
-  { const g = bare(); lands(g, 8); putOn(g, 'Sevinne, the Chronoclasm'); const l0 = oppLife(g); const b1 = inst(g, 'Lightning Bolt'), b2 = inst(g, 'Lightning Bolt'); for (const b of [b1, b2]) { b.yardCastTurn = g.turn; g.graveyard.push(b); } G.castCard(g, b1); G.castCard(g, b2);
+  { const g = bare(); lands(g, 8); putOn(g, 'Sevinne, the Chronoclasm'); const l0 = oppLife(g); const b1 = inst(g, 'Lightning Bolt'), b2 = inst(g, 'Lightning Bolt'); for (const b of [b1, b2]) { g.graveyard.push(b); G.permitGrant(g, null, { zone: "graveyard", spell: "any", inst: b }); } G.castCard(g, b1); G.castCard(g, b2);
     check('Sevinne: Practice: the first spell cast from the graveyard is copied (3 + 3), the second one is not (3)', l0 - oppLife(g) === 9, l0 + '->' + oppLife(g)); }
   { const g = bare(); lands(g, 8); putOn(g, 'Sevinne, the Chronoclasm'); const l0 = oppLife(g); const b1 = inst(g, 'Lightning Bolt'); g.hand.push(b1); G.castCard(g, b1);
     check('Sevinne: Practice: a Bolt cast from your hand is not copied', l0 - oppLife(g) === 3, l0 + '->' + oppLife(g)); }
@@ -150,7 +150,7 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
     check('Increasing Vengeance: cast with nothing to copy it does nothing and goes to the graveyard (no crash)', l0 === oppLife(g) && g.graveyard.includes(iv), ''); }
   await mx('Increasing Vengeance', { what: 'flashed back in response to a Bolt: the Bolt is copied twice (9 damage)', hand: ['Lightning Bolt'], mine: [], theirs: [], pre: t => { t.a.graveyard.push({ iid: t.a.nextIid++, card: by('Increasing Vengeance') }); }, steps: (g, t) => { castI(g, t, 'Lightning Bolt'); }, ok: t => lifeLoss(t) === 9, info: t => 'foe ' + t.foes[0].life });
   goldfish('Increasing Vengeance', ['Increasing Vengeance']);
-  await mx('Sevinne', { what: 'the Bolt cast from the graveyard is copied (6 damage)', hand: [], mine: ['Sevinne, the Chronoclasm'], theirs: [], steps: (g, t) => { const b = inst(g, 'Lightning Bolt'); b.yardCastTurn = g.turn; g.graveyard.push(b); G.castCard(g, b); }, ok: t => lifeLoss(t) === 6, info: t => 'foe ' + t.foes[0].life });
+  await mx('Sevinne', { what: 'the Bolt cast from the graveyard is copied (6 damage)', hand: [], mine: ['Sevinne, the Chronoclasm'], theirs: [], steps: (g, t) => { const b = inst(g, 'Lightning Bolt'); g.graveyard.push(b); G.permitGrant(g, null, { zone: "graveyard", spell: "any", inst: b }); G.castCard(g, b); }, ok: t => lifeLoss(t) === 6, info: t => 'foe ' + t.foes[0].life });
   goldfish('Sevinne', ['Sevinne, the Chronoclasm', 'Increasing Vengeance']);
 
   // Melek: instants and sorceries from the top of the library; a spell cast from the library is copied

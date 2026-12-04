@@ -94,7 +94,7 @@ T('rune on an equipment', () => {
 // ---- Bilbo: {1} less for spells cast from anywhere but the hand; the attack casts a card from your graveyard
 T('bilbo cost', () => {
   const g = bare(14); putOn(g, 'Bilbo, Thief in the Night');
-  const inHand = hand(g, 'Divination'), cmd = inst(g, 'Shivan Dragon'); g.command.push(cmd); const yard = inst(g, 'Divination'); g.graveyard.push(yard); yard.yardCastTurn = g.turn;
+  const inHand = hand(g, 'Divination'), cmd = inst(g, 'Shivan Dragon'); g.command.push(cmd); const yard = inst(g, 'Divination'); g.graveyard.push(yard); G.permitGrant(g, null, { zone: "graveyard", spell: "any", inst: yard });
   check('Bilbo: Divination in hand still costs 3', total(G.effectiveCost(g, inHand)) === 3, total(G.effectiveCost(g, inHand)));
   check('...a commander cast from the command zone costs 1 less (6 -> 5)', total(G.effectiveCost(g, cmd)) === 5, total(G.effectiveCost(g, cmd)));
   check('...Divination cast from the graveyard costs 2', total(G.effectiveCost(g, yard)) === 2, total(G.effectiveCost(g, yard)));
@@ -108,7 +108,7 @@ T('bilbo attack', () => {
   const r = bare(17); r.turn = 4; putOn(r, 'Bilbo, Thief in the Night'); lands(r, 1); const ring = inst(r, 'Sol Ring'); r.graveyard.push(ring); G.combat(r);
   check('...an artifact may be cast from the graveyard too (Sol Ring, {1} -> free)', !!G.permitMatch(r, ring, 'spell', 'graveyard') && !G.permitMatch(r, ring, 'spell', 'graveyard').spec.exile);
   const e = bare(18); e.turn = 4; putOn(e, 'Bilbo, Thief in the Night'); const big = inst(e, 'Divination'); e.graveyard.push(big); G.combat(e);
-  check('...with no mana to cast it, nothing is marked', big.yardCastTurn !== e.turn);
+  check('...with no mana to cast it, nothing is marked', !(g_ => g_._apMarks && g_._apMarks.ids[big.iid])(e));
 });
 
 // ---- Samut: split second in a match
