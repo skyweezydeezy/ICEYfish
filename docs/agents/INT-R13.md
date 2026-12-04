@@ -29,3 +29,4 @@ Log:
 - 07:13Z started. Base v347 (51f0e554); claude/merge-r13 pushed at 51f0e554. Baseline sweep and fingerprint in a worktree at 51f0e55.
 - 07:16Z baseline fingerprint (worktree 51f0e55, --olog): 8c5d013b485aed425bd90026f517fc62 (28 lines) = INT-R12 final (v347 adds What's new / CLAUDE.md only).
 - 07:15Z roster from MAIN 8 (five wave-A sessions, Sonnet medium, all from v347) + round-13 rules text (verbatim, for the wave-B briefs).
+- 07:15Z baseline sweep (worktree 51f0e55): bad 0, 3215 turns, 10745 questions (= INT-R12 final); counter 2082, resolve 2067, priority 1624, pay 1794, target 565, may 596, color 389, search 329, discard 292, protect 184, arrange 168, explore 124, x 98, mode 97, instant 86, shock 68, tax 45, sacrifice 44, ringbearer 39, imprint 28, land 12, tribe 9, player 3, combo 2.
