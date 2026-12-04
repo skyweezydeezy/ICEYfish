@@ -22,7 +22,7 @@ All six started by MAIN 8 from v336. No wave B.
 | R9-01 | session_01K5kL4ZUphLknTWcAT35fCH | claude/r9-01-stack6 | stack part 6 (+ responseCards possible regression); merge before R9-03 | Complete 01:26Z b645f1e8 (CI green); merged 01:28Z; archived after f50c623 green |
 | R9-03 | session_01K5kL4XfEDi3SocTuCeVbxY | claude/r9-03-podreach3 | Pod reach part 3 | Complete 01:26Z 9a1bc65d (CI green); merged 01:30Z; archived after f50c623 green |
 | R9-04 | session_01K5kL4ZJtfAZCaa2hjn2XAV | claude/r9-04-permits5 | permissions part 5 + g._casting failed-cast bug | Complete 01:36Z 1a1a5cbd (CI green); merged 01:40Z; archived after 0d756b4 green |
-| R9-05 | session_01K5kL4ZD79ZaC9PeKeQmMRg | claude/r9-05-counters3 | counters part 3 (_paDiedT divergence first) | Complete 01:42Z feccac07 (CI green); merged 01:44Z; gap sent 01:43Z (Arcbound Whelp Remote); gap fix f41cf911 01:49Z (test-only, CI green), merged 01:56Z |
+| R9-05 | session_01K5kL4ZD79ZaC9PeKeQmMRg | claude/r9-05-counters3 | counters part 3 (_paDiedT divergence first) | Complete 01:42Z feccac07 (CI green); merged 01:44Z; gap sent 01:43Z (Arcbound Whelp Remote); gap fix f41cf911 01:49Z (test-only, CI green), merged 01:56Z; archived after 02e994b green |
 | R9-06 | session_01K5kL4VoT1qWhWoyKXbFC5X | claude/r9-06-damage4 | damage part 4 (prevention) | Complete 01:29Z 8ddf953d (CI green); gaps sent 01:31Z; gap fix 3a2cc8de 01:35Z; both merged 01:38Z (one conflict in fxValue fight line, kept both); archived after 0d756b4 green |
 
 ## Merged
@@ -120,3 +120,10 @@ Not in parallel / hot-spot owners: 1 owns tryCounter0 and copyRespond; 3 owns co
 (g) R8-07's "_paDiedT divergence" was the first key of a state dump, not the cause; R9-05 found the real cause (tryCounter0's Commandeer pitch way) in minutes by bisecting the dump. Known-issue notes should name the failing check, not a dump key.
 (h) Timing: roster 01:02Z; reports 01:26-01:42Z (all six first reports within 40 minutes, no part 2s); all merged by 01:44Z.
 - GitHub on fc6071e (batch 5: R9-05): engine + 4 shards, plan, windows success 01:55Z.
+
+## Final state (02:02Z)
+- claude/merge-r9 @ 02e994b (+ this section): live v336 (c18f8819) + all six round-9 branches at their reported heads and gap fixes (R9-01 b645f1e8; R9-02 05cc64c; R9-03 9a1bc65d; R9-06 8ddf953d + 3a2cc8de; R9-04 1a1a5cbd; R9-05 feccac07 + f41cf911) + tests/README.md rows r9-01..r9-06 + docs/coverage/PROBE-R9-SLICES.md + this note. GitHub on 02e994b: engine + shards 1-4, plan, windows success. Live did not move during the round (still v336).
+- Local on the same engine: every-default-sweep bad 0 (3228 turns, 10846 questions); fingerprint e399106b1daad6a7f27933f1ea8c1141 (vs v336 e4f67b32: match 8, gf death-tax = R9-05's reported lines; every other branch 0). fastest.json untouched by everyone (fastest-duel 10/10 every batch).
+- One conflict (fxValue fight line, R9-03 / R9-06), independent lines, kept both. Hand-checked: tryCounter0 (R9-01 wmv/big/worth, R9-05 pitch2), instantWindow (R9-03) vs r703Window (R9-01), castCard0 (R9-04 only).
+- Partial areas: none reported Partial. Known leftovers per area are in the round-10 table (Return the Favor targeted copy; R9-03's seven slice cards; yardCastTurn in permitMark; Kraj extra-cost mana; Courageous Resolve "can't win").
+- All six work sessions archived. No PR, no merge into the default branch.
