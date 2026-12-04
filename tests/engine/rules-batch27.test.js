@@ -41,7 +41,7 @@ const mk = (g, spec, n) => { G.applyEffects(g, [Object.assign({ type: 'token', n
 const oppLife = g => g.opp ? g.opp.life : -(g.damage || 0);
 
 T('emet-selch', () => { const g = bare(); putOn(g, 'Emet-Selch of the Third Seat'); const lb = inst(g, 'Lightning Bolt'); g.graveyard.push(lb); G.damageOpp(g, 1, []);
-  check('Emet-Selch: an opponent lost life, Lightning Bolt castable from your graveyard (exiled after)', lb.yardCastTurn === g.turn && lb.exileInstead);
+  check('Emet-Selch: an opponent lost life, Lightning Bolt castable from your graveyard (exiled after)', !!(G.permitMatch(g, lb, 'spell', 'graveyard') || { spec: {} }).spec.exile);          // R8-04: a temporary permit that exiles
   const sa = inst(g, 'Serra Angel'); g.graveyard.push(sa); check('...and spells from your graveyard cost {2} less', total(G.effectiveCost(g, sa)) === 3, total(G.effectiveCost(g, sa))); });
 T('duplicant', () => { check("Duplicant's power line is read (it exiles an opponent's creature)", lineOf('Duplicant', 'As long as').tag === 'opp'); });
 T('beacon of immortality', () => { const g = bare(); g.life = 30; const { c } = cast(g, 'Beacon of Immortality', 6); check('Beacon of Immortality: your life doubled (30 to 60), shuffled back into your library', g.life === 60 && g.library.includes(c), g.life); });

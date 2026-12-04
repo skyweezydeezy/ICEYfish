@@ -33,7 +33,10 @@ const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 're
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 const norm = (s, name) => String(s || '').toLowerCase().split(String(name || '').toLowerCase()).join('~').replace(/[^a-z0-9~{}+\-/ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const same = (a, b) => { const h = a.slice(0, 40), k = b.slice(0, 40); return !!h && !!k && (h === k || (Math.min(a.length, b.length) > 8 && (a.includes(k) || b.includes(h)))); };          // NL-UW: an exact short line ("Scry 1.") counts
-const snap = (g, b) => ({ oppLib: b.library.length, oppGrave: b.graveyard.length, oppExile: b.exile.length, oppBf: b.battlefield.length, oppHand: b.hand.length, oppLife: b.life, lib: g.library.length, hand: g.hand.length, grave: g.graveyard.length, exile: g.exile.length, bf: g.battlefield.length, life: g.life });
+// r8-10: snap also sees counters (+1/+1 and -1/-1 and every other kind on both sides), loyalty, defense, energy and phased-out permanents
+const ctrOf = who => who.battlefield.reduce((m, p) => { m.c += Math.abs(p.counters || 0); m.o += Object.values(p.other || {}).reduce((a, v) => a + (+v || 0), 0); m.l += p.loyalty || 0; m.d += (p.defense || 0) + ((p.other && p.other.defense) || 0); m.p += p.phased ? 1 : 0; return m; }, { c: 0, o: 0, l: 0, d: 0, p: 0 });
+const snap = (g, b) => { const x = ctrOf(g), y = ctrOf(b); return { oppLib: b.library.length, oppGrave: b.graveyard.length, oppExile: b.exile.length, oppBf: b.battlefield.length, oppHand: b.hand.length, oppLife: b.life, lib: g.library.length, hand: g.hand.length, grave: g.graveyard.length, exile: g.exile.length, bf: g.battlefield.length, life: g.life, ctr: x.c + y.c, ctrOther: x.o + y.o, loyalty: x.l + y.l, defense: x.d + y.d, energy: (g.energy || 0) + (b.energy || 0), phased: x.p + y.p }; };
+const NEWKEYS = ['ctr', 'ctrOther', 'loyalty', 'defense', 'energy', 'phased'];
 const arr = x => (Array.isArray(x) ? x : []);
 // r6-10: a coverage line of a modal trigger reads "When ~ enters, Create a Treasure token." while the mode is "Pry It Open — Create a Treasure token. (reminder)": compare the clause after the trigger's comma, case-insensitively (norm lowercases both sides)
 function modeMatch(m, raw, name) { const t = norm(raw, name), b = norm(String(raw).replace(/^(when|whenever|at)\b[^,]*,\s*/i, ''), name), k = b.slice(0, 40); return same(m, t) || (b !== t && k.length > 8 && (m.startsWith(k) || k.startsWith(m.slice(0, 40)))); }
@@ -83,6 +86,7 @@ function probe(card) {
     let perm = g.battlefield.find(p => p.card === mine || p.inst === inst);
     res.cast = perm || g.graveyard.some(x => x.card === mine) || g.exile.some(x => x.card === mine) ? 'resolved' : 'did-not-resolve';
     res.moved = moved.map(k => k + ' ' + before[k] + '->' + after[k]);
+    res.movedNew = moved.filter(k => NEWKEYS.includes(k));
     // phase 2: every activated ability on the menu, then every loyalty ability
     let ran = 0;
     if (perm) {
@@ -140,6 +144,7 @@ function probe(card) {
       else if (isSpell && !keyw && !waits && !/^(flashback|kicker|buyback|cycling|storm|cascade|convoke|delve|escape|overload|entwine|casualty|replicate|retrace|madness|miracle|foretell|jump-start|splice|flash|aftermath|rebound|affinity|echo|evoke|prototype|bargain|spree|offspring|gift|squad|exploit|cleave|disturb|ward|partner|companion|suspend)\b/i.test(r.text)) v = 'SILENT';
       else if (waits) v = 'WAIT';
       else v = 'STATIC';
+      if (v === 'NOOP' && (res.movedNew || []).some(k => ({ ctr: /counter/i, ctrOther: /counter/i, loyalty: /loyalty|counter/i, defense: /defense|counter/i, energy: /\{E\}|energy/i, phased: /phase|phasing/i })[k].test(r.text))) v = 'EXECUTED';          // r8-10: it changed counters / energy / phasing, which the old snap could not see
       res.lines.push({ status: st, verdict: v, line: r.text.slice(0, 160), src: r.trace && r.trace.src, changed: r.trace && r.trace.changed });
     }
     if (!has('--no-scenes')) sceneUpgrade(res, card);
@@ -150,18 +155,31 @@ function probe(card) {
 // r7-10: extra scenes. A line the first pass left WAIT / COND / UNUSED / SILENT is tried again on a board built for it; an applied oracle event that names the line upgrades it to EXECUTED(scene:NAME).
 // attack: the card is on the battlefield with a ready attacker, then combat runs (attack triggers).  opp-spell: the opponent casts burn at us while the card is on the table.
 // x: the cast with X = 3 ("enters with X counters").  yard: our graveyard and exile hold creatures, lands and spells (permission and recursion cards).
-const SCENES = ['attack', 'opp-spell', 'x', 'yard'];
+const SCENES = ['attack', 'opp-spell', 'x', 'yard', 'stack', 'pod'];
 const safe = f => { try { return f(); } catch (e) { return []; } };
 function sceneRun(card, scene) {
-  const name = card.name, extra = ['Lightning Bolt', 'Shock'].map(n => L.db().byName.get(n)).filter(Boolean).map(c => Object.assign({}, c, { qty: 1 }));
+  const name = card.name, extra = ['Lightning Bolt', 'Shock', 'Mind Stone', 'Island', 'Plains', 'Swamp', 'Forest'].map(n => L.db().byName.get(n)).filter(Boolean).map(c => Object.assign({}, c, { qty: 1 }));
   const deck = G.buildDeck(base.cards.slice(0, 40).concat(fillCards(), extra, [Object.assign({}, card, { qty: 1 })]), base.tokens);
   const mine = deck.unique.find(c => c.name === name); if (!mine) return null;
+  if (scene === 'pod') return podScene(deck, mine);
   const { g, b, refresh } = setup(deck, 5), ev = [], inst = { iid: g.nextIid++, card: mine };
   const yardOf = who => { for (const n of ['Llanowar Elves', 'Grizzly Bears', 'Sol Ring', 'Shock', 'Lightning Bolt']) { const c = deck.unique.find(x => x.name === n); if (c) { who.graveyard.push({ iid: who.nextIid++, card: c }); who.exile.push({ iid: who.nextIid++, card: c }); } } };
   if (scene === 'yard') yardOf(g);
   if (scene === 'x') inst.extraX = 2;
   g.hand.push(inst);
   const isPerm = !mine.a.isInstantSorcery;
+  if (scene === 'stack') {          // r8-10: the opponent casts a spell and then activates an ability while the probed card sits in OUR hand with priority (counterspells, Stifle, Deflecting Swat) and our lands are untapped
+    g.opts = Object.assign({}, g.opts, { priority: true }); b.opts = Object.assign({}, b.opts, { priority: true });
+    const m = deck.unique.find(x => /Mountain/.test(x.name)); for (let k = 0; k < 4; k++) if (m) G.enterWithTriggers(b, { iid: b.nextIid++, card: m }, {}, []);
+    const ms = deck.unique.find(x => x.name === 'Mind Stone'); if (ms) G.enterWithTriggers(b, { iid: b.nextIid++, card: ms }, {}, []);
+    b.battlefield.forEach(q => { q.sick = false; q.enteredTurn = 1; q.tapped = false; });
+    for (const bn of ['Island', 'Plains', 'Swamp', 'Forest']) { const lc = deck.unique.find(x => x.name === bn); if (lc) for (let k = 0; k < 2; k++) G.enterWithTriggers(g, { iid: g.nextIid++, card: lc }, {}, []); }          // the red-only board cannot pay UU for a counterspell
+    refresh(); g.hand.push(inst);
+    for (const n of ['Serra Angel', 'Shock']) { const sh = deck.unique.find(x => x.name === n); if (sh) { const i2 = { iid: b.nextIid++, card: sh }; b.hand.push(i2); ev.push(...arr(safe(() => G.castCard(b, i2, true)))); } }          // a big creature spell and a burn spell: the autopilot answers what is worth answering
+    const stone = b.battlefield.find(q => q.card.name === 'Mind Stone');
+    if (stone) for (let i = 0; i < 3; i++) { b.battlefield.forEach(q => { q.tapped = false; q.sick = false; }); const mm = safe(() => G.abilityMenu(b, stone)); if (mm && mm[i] && mm[i].ok && !/add/i.test(mm[i].label || '')) ev.push(...arr(safe(() => G.useAbility(b, stone, i)))); }
+    return { g, b, ev, inst };
+  }
   if (scene !== 'opp-spell' || isPerm) ev.push(...arr(safe(() => mine.a.isLand && !mine.a.isCreature ? (G.playLandCard(g, inst) || {}).ev : G.castCard(g, inst, true))));
   refresh();
   const perm = g.battlefield.find(p => p.card === mine);
@@ -171,6 +189,25 @@ function sceneRun(card, scene) {
     for (const n of ['Lightning Bolt', 'Shock']) { const c = deck.unique.find(x => x.name === n); if (!c) continue; const i2 = { iid: b.nextIid++, card: c }; b.hand.push(i2); b.battlefield.forEach(q => { q.tapped = false; q.sick = false; }); ev.push(...arr(safe(() => G.castCard(b, i2, true)))); }
   } else if (scene === 'yard' && perm) { for (let i = 0; i < 3; i++) { refresh(); const mm = safe(() => G.abilityMenu(g, perm)); if (mm && mm[i] && mm[i].ok) ev.push(...arr(safe(() => G.useAbility(g, perm, i)))); } }
   return { g, b, ev, inst };
+}
+// r8-10: a four-seat Pod: the probed card is cast by seat 0 with a ready attacker, seat 2 burns seat 0, then seat 0's combat runs across the table (podSplit / podSeat) and each other seat takes a turn's worth of removal-less passing
+function podScene(deck, mine) {
+  const O2 = Object.assign({}, O), gs = [1, 2, 3, 4].map(i => G.newGame(deck, O2, 5 + i)), ev = [];
+  G.linkPod(gs);
+  const land = deck.unique.find(x => /Mountain/.test(x.name)) || deck.unique.find(x => /Land/.test(x.type_line || ''));
+  gs.forEach((x, i) => { x.turn = 8; x.hand = []; x.battlefield = []; x.graveyard = []; x.exile = []; x.floating = []; x.library = x.library.slice(0, 40); x.opts = Object.assign({}, x.opts, { priority: true }); x.activeTurn = i === 0; for (let k = 0; k < 10; k++) G.enterWithTriggers(x, { iid: x.nextIid++, card: land }, {}, []); });
+  const g = gs[0], inst = { iid: g.nextIid++, card: mine };
+  const bears = deck.unique.find(x => x.name === 'Grizzly Bears'); if (bears) G.enterWithTriggers(g, { iid: g.nextIid++, card: bears }, {}, []);
+  const serra = deck.unique.find(x => x.name === 'Serra Angel'); if (serra) for (const o of gs.slice(1)) G.enterWithTriggers(o, { iid: o.nextIid++, card: serra }, {}, []);
+  const ready = () => gs.forEach(x => x.battlefield.forEach(p => { p.sick = false; p.tapped = false; p.enteredTurn = 1; }));
+  ready(); g.hand.push(inst);
+  ev.push(...arr(safe(() => mine.a.isLand && !mine.a.isCreature ? (G.playLandCard(g, inst) || {}).ev : G.castCard(g, inst, true))));
+  ready();
+  const sh = deck.unique.find(x => x.name === 'Shock'); if (sh) { const o = gs[2], i2 = { iid: o.nextIid++, card: sh }; o.hand.push(i2); ev.push(...arr(safe(() => G.castCard(o, i2, true)))); }
+  ready(); g.combatDone = false; ev.push(...arr(safe(() => G.combat(g))));
+  const perm = g.battlefield.find(p => p.card === mine);
+  if (perm) for (let i = 0; i < 2; i++) { ready(); const mm = safe(() => G.abilityMenu(g, perm)); if (mm && mm[i] && mm[i].ok) ev.push(...arr(safe(() => G.useAbility(g, perm, i)))); }
+  return { g, b: gs[1], ev, inst };
 }
 function sceneUpgrade(r, card) {
   const open = ['WAIT', 'COND', 'UNUSED', 'SILENT'];

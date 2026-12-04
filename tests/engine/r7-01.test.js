@@ -166,7 +166,7 @@ T('F Ever-Watching Threshold, Duel auto (both seats): its controller draws when 
 T('F Ever-Watching Threshold Pod: draws only for the attack at its controller (and for an attack at its planeswalker)', () => {
   const gs = pod(), g = gs[0], [b, c] = [gs[1], gs[2]]; putOn(c, 'Ever-Watching Threshold'); putOn(b, 'Ever-Watching Threshold'); const nb = b.hand.length, nc = c.hand.length; const an = putOn(g, 'Serra Angel');
   g.podAssign = { [an.iid]: { to: c.pid } }; G.combat(fresh(g), []); g.podAssign = null;
-  check('attack at C: C draws, B (faced, not attacked) does not', c.hand.length === nc + 1 && b.hand.length === nb, (c.hand.length - nc) + '/' + (b.hand.length - nb));
+  check('attack at C: C draws, B (faced, not attacked) does not', c.hand.length === nc + 1 && b.hand.length === nb, (c.hand.length - nc) + "/" + (b.hand.length - nb));
   const walker = putOn(gs[3], 'Jace Beleren'); putOn(gs[3], 'Ever-Watching Threshold'); const nd = gs[3].hand.length; const an2 = putOn(g, 'Serra Angel'); g.podAssign = { [an2.iid]: { to: gs[3].pid, pw: walker.iid } }; G.combat(fresh(g), []); g.podAssign = null;
   check('an attack at D\'s planeswalker draws D a card', gs[3].hand.length === nd + 1, gs[3].hand.length - nd);
 });
@@ -279,14 +279,14 @@ T('I Pramikon Duel auto both seats / Remote: the direction question reaches the 
 T('I Cunning Rhetoric Duel auto, both seats: attacking its controller exiles the attacker\'s top card, which the Rhetoric\'s controller may play (any colour); an attack on someone else does not', () => {
   for (const flip of [false, true]) {
     const { a, d } = sceneFor(flip); a.activeTurn = true; d.activeTurn = false; putOn(d, 'Cunning Rhetoric'); const top = a.library[0], n0 = a.library.length; const an = putOn(a, 'Serra Angel'); a.forceAttackers = [an.iid]; G.combat(fresh(a), []); a.forceAttackers = null;
-    const got = d.hand.find(i => i === top);
+    const got = d.exile.find(i => i === top);          // R8-01: a real exile zone
     check(`seat ${flip ? 1 : 0}: the top card left the attacker's library and the Rhetoric's controller can play it (foreign, any colour)`, a.library.length === n0 - 1 && !!got && got.anyMana && got.foreign, a.library.length);
     const u = sceneFor(flip); u.a.activeTurn = true; u.d.activeTurn = false; putOn(u.a, 'Cunning Rhetoric'); const m0 = u.d.library.length; const an2 = putOn(u.a, 'Serra Angel'); u.a.forceAttackers = [an2.iid]; G.combat(fresh(u.a), []); u.a.forceAttackers = null; check('its own controller attacking: nothing exiled', u.d.library.length === m0, '');
   }
 });
 T('I Cunning Rhetoric Pod: only the attacked player\'s Rhetoric triggers (including for an attack on its planeswalker); a seated person with Rhetoric sees nothing to choose', () => {
-  const gs = pod(), g = gs[0], b = gs[1], c = gs[2]; putOn(b, 'Cunning Rhetoric'); putOn(c, 'Cunning Rhetoric'); const w = putOn(c, 'Jace Beleren'); const nb = b.hand.length, nc = c.hand.length, an = putOn(g, 'Serra Angel'); g.podAssign = { [an.iid]: { to: c.pid, pw: w.iid } }; g.forceAttackers = [an.iid]; G.combat(fresh(g), []); g.podAssign = null; g.forceAttackers = null;
-  check('attack at C\'s walker: C gets the card, B (not attacked) does not', c.hand.length === nc + 1 && b.hand.length === nb, (c.hand.length - nc) + '/' + (b.hand.length - nb));
+  const gs = pod(), g = gs[0], b = gs[1], c = gs[2]; putOn(b, 'Cunning Rhetoric'); putOn(c, 'Cunning Rhetoric'); const w = putOn(c, 'Jace Beleren'); const nb = b.exile.length, nc = c.exile.length, an = putOn(g, 'Serra Angel'); g.podAssign = { [an.iid]: { to: c.pid, pw: w.iid } }; g.forceAttackers = [an.iid]; G.combat(fresh(g), []); g.podAssign = null; g.forceAttackers = null;
+  check('attack at C\'s walker: C gets the card, B (not attacked) does not', c.exile.length === nc + 1 && b.exile.length === nb, (c.exile.length - nc) + '/' + (b.exile.length - nb));
 });
 T('I battle SBA: the last defense counter removed by something else defeats the Siege; a Siege whose protector left the game goes to the graveyard', () => {
   const t = sceneD(), s = putOn(t.a, IZ); s.defense = 0; const ev = []; G.sba(t.a, ev); check('0 defense: defeated, Skyclave enters', on(t.a, 'Awakened Skyclave') && !battle(t.a), X.names(t.a));

@@ -4,7 +4,7 @@ let fail = 0; const check = (n, ok, d) => { if (!ok) fail++; console.log((ok ? '
 G.setOracleLog(true);
 const probe = n => P.probe(L.db().byName.get(n));
 const v = (r, re) => (r.lines.find(l => re.test(l.line)) || {}).verdict;
-check('scenes exported', P.SCENES.join() === 'attack,opp-spell,x,yard');
+check('scenes exported', P.SCENES.join().startsWith('attack,opp-spell,x,yard'));
 let r = probe('Hellrider'); check('Hellrider attack trigger measured by the attack scene', v(r, /attacks/) === 'EXECUTED(scene)', v(r, /attacks/));
 r = probe('Hexgold Slith'); check('Hexgold Slith: a line upgraded by a scene', r.lines.some(l => l.verdict === 'EXECUTED(scene)'), JSON.stringify(r.scenes));
 r = probe('Walking Ballista'); check('a vanilla card still probes without error', !r.error);

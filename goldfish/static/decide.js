@@ -90,6 +90,7 @@
       const n = num(f.n);
       switch (f.type) {
         case 'draw': return `draw ${n == null ? 'cards' : n + (n === 1 ? ' card' : ' cards')}`;
+        case 'shrinkOne': return f.pump != null ? `target creature gets -${f.t === 'X' ? 'X' : (f.perSwamp ? 'N' : f.t)}/-${f.t === 'X' ? 'X' : (f.perSwamp ? 'N' : f.t)} until end of turn` : 'shrink a creature';          // R8-08: Profane Command, Wretched Confluence
         case 'damage': case 'drain': return `${f.type === 'drain' ? 'drain' : 'deal'} ${n == null ? '' : n + ' '}${f.type === 'drain' ? 'life' : 'damage'}`;
         case 'burnCreature': return `deal ${n == null ? '' : n + ' '}damage to a creature`;
         case 'gainLife': return `gain ${n == null ? '' : n + ' '}life`;
@@ -249,6 +250,7 @@
     double: ['choose a creature', 'Choose the creature whose power is doubled.'],
     fight: ['choose what it fights', 'Choose the creature it fights: each deals damage equal to its power to the other.'],
     uncounter: ['choose a target', 'Choose the permanent that loses its counters.'],
+    stackAbility: ['choose the ability to counter', 'Choose the activated or triggered ability on the stack to counter (R8-03: the ability itself, not the permanent it came from). ★ is the autopilot\'s pick: the topmost one that is not yours.'],
     copy: ['copy what?', 'Choose the permanent to copy.'],
     equip: ['equip which creature?', 'Choose the creature to attach it to.'],
     deathReturn: ['choose a creature', 'Choose the creature that returns to the battlefield when it dies this turn.'],
@@ -311,6 +313,7 @@
       else if (d.kind === 'x' && d.what === 'prelate') { item.name = 'Number ' + o; item.note = 'noncreature spells with mana value ' + o + ' can\'t be cast'; }
       else if (d.kind === 'x') { item.name = 'X = ' + o; item.note = o === opts[opts.length - 1] ? 'all the mana you can pay' : ''; }
       else if (d.kind === 'tribe') { item.name = o; const n = (d.counts || {})[o] || 0; item.note = (o === d.learned ? (d.spellAsk ? 'the autopilot\'s pick · ' : 'learned · ') : '') + (n ? `${n} creature card${n === 1 ? '' : 's'}${d.spellAsk ? ' in your graveyard' : ''}` : 'named by your cards'); }
+      else if (o && o.stackItem) { item.name = `${o.card.name}: ${String(o.text || 'ability').replace(/~/g, o.card.name)}`; item.card = o.card; item.iid = o.iid; item.owner = o.by ? o.by.pid : null; item.note = `an ability on the stack, controlled by ${o.by === g ? 'you' : m && m.names && o.by ? m.names[o.by.pid] : 'the opponent'}`; }          // R8-03: a stack item (an activated or triggered ability), not its source permanent
       else if (o && o.facePlayer) { const P = o.facePlayer; item.name = P === g ? 'You' : m && m.names ? m.names[P.pid] : 'Opponent'; item.owner = P.pid; item.note = `a player: ${P.life} life`; }          // R5-05: a player as the new target of a spell or ability
       else if (d.what === 'proliferate' && o && o.prolPlayer) { item.name = o.o === g ? 'You' : o.o && m && m.names ? m.names[o.o.pid] : 'Opponent'; item.note = o.kinds.map(([k, n]) => k + ' ×' + n).join(' · '); item.owner = o.o && o.o !== g ? o.o.pid : null; }          // T-128: a player's counters
       else {
@@ -343,6 +346,8 @@
       else if (d.what === 'counters' && multi) { q.title = `${sn || 'Counters'}: choose up to ${max === 1 ? 'one creature' : max + ' creatures'}`; q.text = `Choose up to ${max} creature${max === 1 ? '' : 's'}: each gets ${typeof d.n === 'number' ? d.n + ' ' : ''}${f.kind || '+1/+1'} counter${d.n === 1 ? '' : 's'}.`; }
       else if (d.what === 'counters') { q.title = `${sn || 'Counters'}: choose a creature`; q.text = `Choose the creature that gets ${typeof d.n === 'number' ? d.n + ' ' : ''}${f.kind || '+1/+1'} counter${d.n === 1 ? '' : 's'}.`; }
       else if (d.what === 'explore') { q.title = `${sn || 'Explore'}: choose a creature`; q.text = 'Choose the creature that explores: you reveal the top card of your library; a land goes to your hand, otherwise the creature gets a +1/+1 counter.'; }
+      else if (d.what === 'attachEq') { q.title = `${sn || 'Equipment'}: choose an Equipment`; q.text = 'Choose the Equipment you control to attach.'; }          // R8-09b: Blacksmith's Talent
+      else if (d.what === 'attachTo') { const en = d.f && d.f.equip ? d.f.equip.card.name : 'the Equipment'; q.title = `${sn || 'Equipment'}: attach ${en}`; q.text = `Choose the creature you control to attach ${en} to, or none.`; q.none = 'No creature (nothing is attached)'; }
       else if (d.what === 'aura') { q.title = `${sn || 'Aura'}: choose a creature`; q.text = 'Choose the creature it enchants.'; }
       else if (d.what === 'biter' || d.what === 'fighter') { q.title = `${sn || 'Fight'}: choose your creature`; q.text = d.what === 'biter' ? 'Choose your creature: it deals damage equal to its power to a creature you choose next.' : 'Choose your creature: it fights a creature you choose next (each deals damage equal to its power to the other).'; }
       else if (d.what === 'bitten' || d.what === 'fought') { const fn = d.fighter ? d.fighter.card.name : 'your creature'; q.title = `${sn || 'Fight'}: choose what ${fn} ${d.what === 'bitten' ? 'damages' : 'fights'}`; if (d.what === 'bitten' && d.face) q.none = 'Deal it to the players'; q.text = d.what === 'bitten' ? `${fn} deals damage equal to its power to ${d.face ? 'any target you choose: a creature or planeswalker below, or the players' : 'the creature or planeswalker you choose'}.` : `${fn} and the creature you choose each deal damage equal to their power to the other.`; }
@@ -460,9 +465,10 @@
         : `${spell ? 'As it resolves it names a creature type for what it does' : 'As it enters it names a creature type, and plays as that type from now on'}. The types of your deck's creatures are listed; ★ is the learned type (${d.learned}), the one the autopilot names.`;
       if (src) { q.spell = src; q.spellNote = spell ? 'resolving' : 'entering'; }
     } else if (d.kind === 'player') {                                                                     // a pod: "target opponent"
-      q.title = d.what === 'protector' ? d.why : d.what === 'diffMode' ? d.title : d.what === 'yardBottom' || d.what === 'draw' || d.what === 'truce' ? `${sn || 'Endurance'}: choose a player` : `${sn || 'Spell'}: choose an opponent`;
+      q.title = d.what === 'protector' ? d.why : d.what === 'diffMode' ? d.title : d.what === 'yardBottom' || d.what === 'draw' || d.what === 'mill' || d.what === 'truce' ? `${sn || 'Endurance'}: choose a player` : `${sn || 'Spell'}: choose an opponent`;
       q.text = d.what === 'protector' ? 'As a Siege enters you choose an opponent to protect it: that player blocks for it when you attack it, and defends it. ★ is the autopilot\'s pick (the opponent you are facing).' : d.what === 'diffMode' ? 'Choose the player this mode targets. Each mode must target a different player; players already chosen are not listed. ★ is the autopilot\'s pick.' : d.what === 'yardBottom' ? 'Up to one target player puts all the cards from their graveyard on the bottom of their library in a random order (you may choose yourself, or nobody).'
         : d.what === 'truce' ? 'Target player creates a 1/1 white and black Inkling with flying: you or an opponent. Then, if an opponent controls more creatures than you, it becomes prepared (you may cast a copy of its spell). ★ is the autopilot\'s pick.'
+        : d.what === 'mill' ? `Target player mills ${d.n} card${d.n === 1 ? '' : 's'} (R8-03): you or an opponent. ★ is you (the autopilot's pick).`
         : d.what === 'draw' ? `Target player draws ${d.n} card${d.n === 1 ? '' : 's'}: you or an opponent. ★ is you (the autopilot's pick).`
         : d.what === 'face' ? `${d.loss ? `They lose ${d.n} life` : `${d.n} damage`}: it targets ONE player. Only opponents who can be targeted are listed. ★ is the autopilot's pick: an opponent it kills, else the one you are facing this turn.`
         : 'It targets an opponent. ★ is the player you are facing this turn (the autopilot\'s pick).';
