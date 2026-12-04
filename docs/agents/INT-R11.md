@@ -45,3 +45,4 @@ Log:
 - Batch 2 (+R11-06, R11-01): 19 files pass (r11-01 136, r11-02, r11-05, r11-06 8, r10-06, r10-02, oracle-probe, oracle-probe-decks, eng-sac3, pod*, priority-seats, builtin-rules, decisions*, autopilot-1/2, fastest-duel 10/10).
 - Batch 1 sweep (worktree 73263f5): bad 0 (3228 turns, 10847 questions); fingerprint 131569539d6b908c7a36cec63dfe0984 unchanged = union of reported lines (R11-05 0, R11-02 0).
 - 04:24Z R11-05 gap fix 7326426 (test-only, CI green; r11-05 52): Return the Favor Pod bystander Remote asserts '1:target' on seat 1's device; Swat / Wyll's / Hydroelectric already assert ^1:(priority|counter). Merged, clean; r11-05 52 pass.
+- 04:25Z R11-02 gap fix 9cf8d936 (test-only, CI green; r11-02 308): Twinflame Remote asserts 'N:target/strive' and Mimic Vat Remote 'N:imprint' on the controller's device only (seat 0 and 1). Merged, clean.
