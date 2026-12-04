@@ -13068,7 +13068,7 @@
         } break;
         case 'oppYardFree': case 'villainousWealth': case 'siphonInsight': case 'authorShadows': r1104(g, f, source, ev); break;          // R11-04
         case 'freebooter': if (g.opp && source) {                                                              // Kitesail Freebooter: exile a noncreature, nonland card from their hand until it leaves
-          const cs = (isPod(g) && g.opp && g.opp !== g ? [g.opp] : otherPlayers(g)).flatMap(o => o.hand.filter(i => !i.card.a.isCreature && !i.card.a.isLand).map(i => (i._ho = o, i))).sort((x, y) => y.card.a.mv - x.card.a.mv); let c = cs[0];          // BLINK-B: the card goes back to that hand; R12-05: ONLY the target opponent's hand (a pod: the seat the person or autopilot picked), not every hand pooled
+          const cs = (isPod(g) && g.opp && g.opp !== g && g.opp.hand.some(i => !i.card.a.isCreature && !i.card.a.isLand) ? [g.opp] : otherPlayers(g)).flatMap(o => o.hand.filter(i => !i.card.a.isCreature && !i.card.a.isLand).map(i => (i._ho = o, i))).sort((x, y) => y.card.a.mv - x.card.a.mv); let c = cs[0];          // BLINK-B: the card goes back to that hand; R12-05: the TARGET opponent's hand when it holds a card to take (person and autopilot alike); a target with only creatures and lands falls back to the best card of any seat (r9-03)
           if (c && g.ask && !g.dry) c = decide(g, { kind: 'imprint', what: 'a noncreature, nonland card', title: `${source.card.name}: exile which card?`, text: 'Choose a noncreature, nonland card from the revealed hand. It stays exiled until this leaves the battlefield.', none: 'Exile nothing', options: cs.slice(), def: c, source }) || c;
           if (c) { const HO = c._ho; delete c._ho; cs.forEach(x => { delete x._ho; }); HO.hand.splice(HO.hand.indexOf(c), 1); c.heldBy = source.iid; c.homeZone = 'hand'; c.homeP = HO; g.exile.push(c); ev.push({ type: 'note', text: `${source.card.name} exiles ${c.card.name} from their hand`, source }); }
         } break;
@@ -25338,6 +25338,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry && g.staggerTurn === g.turn) n *= 2;          // Lightning, Army of One: stagger doubles it
     n *= twinMult(g) * ownMult(g);          // Dictate of the Twin Gods, Angrath's Marauders
     if (!d || (!creatureOnly && d.life <= n)) return null;
+    if (isPod(g) && !creatureOnly && podAlive(g).some(x => x !== g && x.life <= n)) return null;          // R12-05: a lethal hit on ANY seat's face beats a creature (the face seat is chosen by faceSeat)
     let best = null, bs = pol(g, 'removalBar') === 'default' ? 2.5 : +pol(g, 'removalBar');
     for (const o of isPod(g) ? [d].concat(podAlive(g).filter(x => x !== d && x !== g)) : [d]) for (const p of o.battlefield) {          // R12-05: a Pod's burn (Sharpshooter Elf, Skysovereign, Lightning Bolt) reaches the creature worth killing at ANY opponent seat, not only the focused one
       if (!isCreaturePerm(p) || !targetable(o, p) || (lockRec && lockRec.taken.has(p))) continue;
