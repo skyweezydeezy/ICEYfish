@@ -31,4 +31,4 @@ All six started by MAIN 8 from v336. No wave B.
 
 ## Test status
 Log:
-- 01:02Z started; baseline sweep + fingerprint on v336 running. 01:02Z roster from MAIN 8 (six sessions, all from v336, briefed with hot-spot owners and their PROBE-R8-SLICES slice).
+- 01:02Z started. Base v336 (c18f8819): every-default-sweep bad 0 (3228 turns, 10846 questions); fingerprint e4f67b320d7817384197be0b0152766a (= merge-r8 final). 01:02Z roster from MAIN 8 (six sessions, all from v336, briefed with hot-spot owners and their PROBE-R8-SLICES slice).
