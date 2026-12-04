@@ -29,6 +29,7 @@ All six started by MAIN 8 from v337. No wave B. Hot spots: tryCounter0/copyRespo
 | Branch | Commit | Own tests | Notes |
 |---|---|---|---|
 | claude/r10-06-probe | d046d1b | r10-06 16 | clean; tool + docs/coverage only (oracle-probe hand scene, probe-slices --title/--cols, tools/matrix-check.js); engine untouched, fingerprint not affected |
+| claude/r10-05-damage5 | 36e52873 | r10-05 112 | clean; pumpOne addType, r1005Adapt, Kenrith line; fingerprint unchanged |
 
 ## Test status
 Log:
@@ -37,3 +38,5 @@ Log:
 - 02:35Z roster from MAIN 8 (six sessions, all from v337, briefed with their PROBE-R9-SLICES slice and hot-spot owners).
 - 02:38Z R10-03 heads-up: one line in beginTurn0 (`paradigmStep(g, ev);` before eachTrigger main), a stackResponses branch (autopilot copies their spell), new fx copyBackTheirs; no copyRespond/tryCounter0 edits. No objection; stackResponses note forwarded to R10-01. Hand-check beginTurn0 + stackResponses at merge.
 - 02:46Z R10-06 Complete d046d1b (CI green; 16 checks; tool only). Probe v337 old tool -> new tool: open 5533 -> 5491, NOOP 547 -> 506, SILENT 236, EXECUTED(scene) 582 -> 624. Still open: Hydroelectric Specimen NOOP, Wyll's Reversal SILENT, Stifle / Deflecting Swat, Rishkar's draw line. Merged 02:47Z (dfaba79), clean; r10-06, r9-02, r7-10 pass.
+- 02:49Z R10-05 Complete 36e52873 (CI green; 112 checks; fingerprint 0 lines). Enter the Avatar State (pumpOne f.addType), Selective Adaptation (new fx r1005Adapt), Kenrith "all creatures gain" reaches every seat; Courageous Resolve "can't win" already enforced (test-proven). Merged 02:51Z (1c3ceaf), clean. Matrix read by hand (matrix-check misses its mx()/remChk() template labels): each card has Practice + 'Goldfish (G.simulate, 40 games)' + mx Duel auto / Duel seated / Pod auto / Pod seated / Remote + remChk Remote; Courageous Resolve's mx Remote n/a with reason plus its own remChk. Accepted.
+- Batch 1 (+R10-06, R10-05): 18 files pass (r10-05 112, r9-06, r9-03, r8-08, r6-06, combat*, builtin-rules, decisions, autopilot-1..3, pod, pod-target, fastest-duel 10/10). Sweep (worktree f19e7fd): bad 0 (3228 turns, 10846 questions); fingerprint e399106b unchanged = union of reported lines (R10-05 0, R10-06 tool).
