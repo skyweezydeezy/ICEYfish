@@ -57,7 +57,7 @@ T('kicker', () => { const { g: a, b } = mirror(); lands(a, 2); a.library = a.lib
   const g2 = bare(); lands(g2, 4); putOn(g2, 'Shivan Dragon'); g2.hand = [inst(g2, 'Rite of Replication')]; G.castOne(g2); check('...unkicked: one copy (it used to make none)', g2.battlefield.filter(p => p.token && p.card.name === 'Shivan Dragon').length === 1, names(g2));
   const g3 = bare(); lands(g3, 5, 'Mountain'); g3.hand = [inst(g3, 'Burst Lightning')]; const d0 = g3.damage; G.castOne(g3); check('Burst Lightning kicked deals 4 instead of 2', g3.damage - d0 === 4, g3.damage - d0); });
 T('overload', () => { const g = bare(); lands(g, 8, 'Mountain'); g.graveyard = [inst(g, 'Opt'), inst(g, 'Lightning Bolt'), inst(g, 'Opt')]; g.library = g.library.slice(0, 20); g.hand = [inst(g, "Mizzix's Mastery")]; const d0 = g.damage; G.castOne(g);
-  check("Mizzix's Mastery overloaded: every instant and sorcery in your graveyard is copied", g.exile.length === 3 && g.damage - d0 === 3, `${g.exile.length} exiled`);
+  check("Mizzix's Mastery overloaded: every instant and sorcery in your graveyard is copied", g.exile.length === 4 && g.damage - d0 === 3, `${g.exile.length} exiled`);
   check('Cyclonic Rift\'s overload says "Needs opponent"', lab('Cyclonic Rift', /^Overload/).tag === 'opp'); });
 T('mill', () => { const g = bare(); putOn(g, 'Nyx Weaver'); const l0 = g.library.length; G.beginTurn(g); check('Nyx Weaver mills two at your upkeep ("mill two cards" was read as doing nothing)', l0 - g.library.length === 3 && g.graveyard.length === 2, l0 - g.library.length); });
 T('labels', () => { const n = by('Goldlust Triad').a.coverage.find(v => /^Myriad/.test(v.text)); check('myriad says "Needs opponent"', n.tag === 'opp'); });

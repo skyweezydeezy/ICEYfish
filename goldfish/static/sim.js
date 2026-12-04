@@ -4270,6 +4270,8 @@
         if (/^when ~ enters, exile all opponents' graveyards\. choose a nonland card exiled this way\. you may cast that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell\.?$/i.test(line)) { T(['etb'], [{ type: 'authorShadows' }]); continue; }          // Author of Shadows
         if (a.isInstantSorcery && /^target opponent exiles the top x cards of their library\. you may cast any number of spells with mana value x or less from among them without paying their mana costs\.?$/i.test(line)) { a.spellFx.push({ type: 'villainousWealth' }); rec.status = 'ok'; continue; }          // Villainous Wealth
         if (a.isInstantSorcery && /^look at the top two cards of target opponent's library\. exile one of them face down and put the other on the bottom of that library\. you may play the exiled card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell\.?$/i.test(line)) { a.spellFx.push({ type: 'siphonInsight' }); rec.status = 'ok'; continue; }          // Siphon Insight
+        // ---- R12-02: permissions part 7 ----
+        if (a.isInstantSorcery && /^until your next turn, your opponents can't cast spells from anywhere other than their hands\.?$/i.test(line)) { a.spellFx.push({ type: 'wrathLock' }); rec.status = 'ok'; continue; }          // Avatar's Wrath
           // Training Grounds, Biomancer's Familiar: plain "cost: effect" abilities
           // Power Artifact
         if (/^~ enters with a number of \+1\/\+1 counters on it equal to the greatest mana value among cards in exile/i.test(line)) { T(['etb'], [{ type: 'ulamogCounters' }]); continue; }          // Ulamog, the Defiler
@@ -4915,7 +4917,7 @@
         if (a.chooseOne && /^counter target (spell if it's blue|blue spell)/i.test(bl)) { a.counter = { filter: 'blue', unless: 0 }; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }
         if (a.chooseOne && /^destroy target (permanent if it's blue|blue permanent)/i.test(bl)) { a.spellFx.push({ type: 'removal', how: 'destroy', what: 'permanent', color: 'U' }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }
         { const rcm = a.isInstantSorcery && line.match(/^exile target instant or sorcery card from a graveyard(?: and copy it\.| ?\. copy that card (three) times\.) you may cast the (?:copy|copies) without paying (?:its|their) mana costs?\.?( exile ~\.)?$/i); if (rcm) { a.spellFx.push({ type: 'yardCopy', n: rcm[1] ? 3 : 1 }); if (rcm[2]) a.selfExile = true; rec.status = 'ok'; delete rec.tag; delete rec.mirror; continue; } }          // R11-02: Mnemonic Deluge (three copies) and Psionic Ritual (one): the best instant or sorcery in ANY graveyard is exiled and its copies are cast free
-        if (a.isInstantSorcery && /^exile target card that's an instant or sorcery from your graveyard\. for each card exiled this way, copy it/i.test(line)) { a.spellFx.push({ type: 'mastery' }); rec.status = 'ok'; continue; }          // Mizzix's Mastery
+        if (a.isInstantSorcery && /^exile target card that's an instant or sorcery from your graveyard\. for each card exiled this way, copy it/i.test(line)) { a.spellFx.push({ type: 'mastery' }); if (/exile ~\.?$/i.test(line)) a.selfExile = true; rec.status = 'ok'; continue; }          // Mizzix's Mastery (R12-02: its last sentence "Exile ~." is part of this line: the spell is exiled, not put into the graveyard)
         if (/^(~ )?costs \{1\} more to cast for each target beyond the first/i.test(line) || /^~ costs \{1\} more to cast for each target beyond the first/i.test(line)) { rec.status = 'ok'; continue; }           // Fireball (one target is all a goldfish needs)
         if ((bm = line.match(/^~ deals (\d+) damage divided as you choose among any number of target creatures/i))) { a.spellFx.push({ type: 'divideDamage', n: +bm[1] }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Pyrokinesis
         if (/^look at target player's hand\.?$/i.test(line)) { a.spellFx.push({ type: 'lookHand' }); rec.status = 'ok'; continue; }          // NL-UW: Gitaxian Probe: you see their hand (the log names the cards); in a pod you choose the player
@@ -13036,6 +13038,13 @@
           const dyo = c && dos.find(o => o.graveyard.includes(c)); if (c && dyo) { dyo.graveyard.splice(dyo.graveyard.indexOf(c), 1); c.anyMana = true; c.foreign = true; c.exileInstead = true; c.temp = g.turn; g.hand.push(c); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you may cast ${c.card.name} from their graveyard this turn`, source }); }
         } break;
         case 'oppYardFree': case 'villainousWealth': case 'siphonInsight': case 'authorShadows': r1104(g, f, source, ev); break;          // R11-04
+        case 'wrathLock': {          // R12-02 Avatar's Wrath: until your next turn each opponent casts spells only from their hand (castBlocked's wrathBy line)
+          if (g.dry) break;
+          const os = otherPlayers(g).filter(o => !o.dead);
+          for (const o of os) o.wrathBy = { by: g, turn: g.turn };
+          ev.push({ type: 'note', text: `${source && source.card ? source.card.name + ': ' : ''}until your next turn your opponents can't cast spells from anywhere other than their hands`, source });
+          break;
+        }
         case 'freebooter': if (g.opp && source) {                                                              // Kitesail Freebooter: exile a noncreature, nonland card from their hand until it leaves
           const cs = otherPlayers(g).flatMap(o => o.hand.filter(i => !i.card.a.isCreature && !i.card.a.isLand).map(i => (i._ho = o, i))).sort((x, y) => y.card.a.mv - x.card.a.mv); let c = cs[0];          // BLINK-B: any opponent's hand (a pod), and the card goes back to that hand
           if (c && g.ask && !g.dry) c = decide(g, { kind: 'imprint', what: 'a noncreature, nonland card', title: `${source.card.name}: exile which card?`, text: 'Choose a noncreature, nonland card from the revealed hand. It stays exiled until this leaves the battlefield.', none: 'Exile nothing', options: cs.slice(), def: c, source }) || c;
@@ -14456,7 +14465,7 @@
           let nme = 0, nopp = 0;
           for (const q of g.battlefield.filter(x => isCreaturePerm(x) && x !== keep)) { const i = q.inst; leavePerm(g, q, ev, 'exile'); if (i && g.exile.includes(i)) i.airbent = true; nme++; }
           flushLeaves(g, ev);
-          if (g.opp) { const d = g.opp; for (const q of d.battlefield.filter(isCreaturePerm)) { const i = q.inst; leavePerm(d, q, ev, 'exile'); if (i && d.exile.includes(i)) i.airbent = true; nopp++; } flushLeaves(d, ev); }
+          for (const d of (g.opp ? otherPlayers(g).filter(o => !o.dead) : [])) { for (const q of d.battlefield.filter(isCreaturePerm)) { const i = q.inst; leavePerm(d, q, ev, 'exile'); if (i && d.exile.includes(i)) i.airbent = true; nopp++; } flushLeaves(d, ev); }          // R12-02: every opponent in a pod, not only the nearest
           ev.push({ type: 'note', text: `Airbend: ${nme} of your creatures${g.opp ? ` and ${nopp} of the opponent's` : ''} are exiled${keep ? ` (${keep.card.name} stays)` : ''}; each can be cast again for {2}`, source });
           break;
         }
@@ -26359,6 +26368,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (cs.handOnly && !fromHand) return blk(W, q.card.name + ': spells only from your hand');          // Drannith Magistrate: the command zone, the graveyard, exile, the library
       if (cs.even && (a.mv || 0) % 2 === 0) return blk(W, q.card.name + ': no even mana values');          // Void Winnower
     }
+    if (g.wrathBy && g.wrathBy.by.turn === g.wrathBy.turn && !(fromHand && inst.temp == null)) return blk(W, "Avatar's Wrath: spells only from your hand until its controller's next turn");          // R12-02: Avatar's Wrath (the command zone, the graveyard, exile, the library)
     for (const { q } of all) if (q.card.a.prelate && q.prelateN != null && !a.isCreature && (a.mv || 0) === q.prelateN) return blk(W, 'Sanctum Prelate: that mana value is named');          // Sanctum Prelate
     if (g.silenceSeq === ts) return blk(W, 'Silence: no spells this turn');          // Silence
     if (g.noncreatureSeq === ts && !a.isCreature) return blk(W, 'Permission Denied: no noncreature spells this turn');          // CT51: Permission Denied
