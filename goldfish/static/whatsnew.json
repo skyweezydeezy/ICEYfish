@@ -1,6 +1,7 @@
 {
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
+    {"v":345,"lines":["Song of the Dryads works: the enchanted permanent becomes a plain Forest until Song leaves. You pick the target as you cast it, and can still cancel."]},
     {
       "v": 344,
       "lines": [
