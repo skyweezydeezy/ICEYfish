@@ -56,7 +56,7 @@ T('other spree cards', () => { const g = bare(); g.library = g.library.slice(0, 
   check('Final Showdown for {3}{W}{W} more destroys all creatures when the opponent loses more', !b.battlefield.some(G.isCreaturePerm) && a.graveyard.includes(fs2), names(b));
   const g3 = bare(); const fs3 = inst(g3, 'Final Showdown'); g3.hand = [fs3]; putOn(g3, 'Grave Titan'); mana(g3, 6, 'W'); G.castOne(g3); check('...and is not cast against a goldfish', g3.hand.includes(fs3) && count(g3, 'Grave Titan') === 1);
   const g4 = bare(); const rr = inst(g4, 'Requisition Raid'); g4.hand = [rr]; const t4 = putOn(g4, 'Grave Titan'); mana(g4, 2, 'W'); G.castOne(g4); check('Requisition Raid for {1} more: a +1/+1 counter on each of your creatures', t4.counters === 1, t4.counters);
-  const cm = lab('Three Steps Ahead', /Counter target spell/); check('a mode that needs an opponent is labelled so', cm.tag === 'opp' && cm.status === 'neutral'); });
+  const cm = lab('Three Steps Ahead', /Counter target spell/); check('a mode that counters a spell reads ok (R8-03: Three Steps Ahead\'s counter mode is cast as a counterspell)', cm.status === 'ok'); });
 
 // ---------- batch 14 ----------
 T('ba sing se', () => { const g = bare(); const bs = putOn(g, 'Ba Sing Se'); putOn(g, 'Forest'); mana(g, 3, 'G'); G.useAbilities(g); const l = g.battlefield.find(p => p.earthbent);
