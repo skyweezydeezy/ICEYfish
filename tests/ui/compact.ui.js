@@ -42,6 +42,8 @@ async function loadDeck(p, feature, vp) {
   await p.waitForTimeout(1500);
 }
 const show = (p, t) => p.evaluate(t => window.__isfShowTab(t), t);
+// T-149: moving to a page shows the bar over a table for a few seconds (topbar-reveal.ui.js tests that); here it is put away at once, as when it times out
+const putAway = p => p.evaluate(() => window.__isfFocus && window.__isfFocus.hide());
 async function startGames(p) {
   await show(p, 'table'); await p.evaluate(() => { const h = document.querySelector('.fs-handle'); if (h && document.body.classList.contains('tfocus') && !document.body.classList.contains('fs-open')) h.click(); }); await p.waitForTimeout(450); await p.check('#tFast'); await p.fill('#tAutoToN', '4'); await p.click('#tAutoTo', { position: { x: 12, y: 12 } }); await p.waitForTimeout(9000);
   for (const mode of ['duel', 'pod']) {
@@ -65,6 +67,7 @@ const HINGE = () => {
   const bad = [];
   document.querySelectorAll(sel.split(', ').map(s => 'main ' + s).join(', ')).forEach(e => {
     if (e.hidden || e.closest('[hidden], .panel:not(.active), .table-log, .vs-game:not(.log-open) > .card-box')) return;
+    if (getComputedStyle(e).visibility === 'hidden') return;          // T-152: the closed drawer (☰ and the controls) is slid out of view and hidden
     const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
     const [x0, x1] = vert ? [r.left, r.right] : [r.top, r.bottom];
     if (x1 > lo + 1 && x0 < hi - 1) { const row = e.closest('.vs-row, .vs-piles, .vs-field'), seat = e.closest('.vs-seat'), rr = row && row.getBoundingClientRect(), sr = seat && seat.getBoundingClientRect(); bad.push(e.tagName + '.' + String(e.className) + ' ' + Math.round(x0) + '-' + Math.round(x1) + ' in ' + e.parentElement.className + (rr ? ' row ' + row.className + ' ' + Math.round(rr.left) + '-' + Math.round(rr.right) : '') + (sr ? ' seat ' + seat.className + ' ' + Math.round(sr.left) + '-' + Math.round(sr.right) : '') + ' idx ' + [...e.parentElement.children].indexOf(e) + '/' + e.parentElement.children.length); }
@@ -81,10 +84,11 @@ async function checkSize(p, name, w, h, spanned) {
   if (!spanned) await p.setViewportSize({ width: w, height: h }).catch(() => {});
   if (spanned) await p.cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true, displayFeature: p.feature });
   await p.waitForTimeout(500);
-  await show(p, 'table'); await p.waitForTimeout(700); await settle(p);
+  await show(p, 'table'); await p.waitForTimeout(700); await putAway(p); await p.waitForTimeout(300); await settle(p);
   const m = await p.evaluate(() => {
+    // the bar on screen: since T-147 the bar keeps its height and slides up out of view (hidden), so what counts is the part that shows
     const hand = [...document.querySelectorAll('#zHand .mtg')].map(e => e.getBoundingClientRect());
-    return { focus: document.body.classList.contains('tfocus'), bar: Math.round(document.querySelector('.topbar').getBoundingClientRect().height), ovf: getComputedStyle(document.body).overflowY, page: document.documentElement.scrollHeight, vh: innerHeight, pw: document.documentElement.scrollWidth, vw: innerWidth,
+    return { focus: document.body.classList.contains('tfocus'), bar: (t => { const r = t.getBoundingClientRect(), cs = getComputedStyle(t); return cs.display === 'none' || cs.visibility === 'hidden' ? 0 : Math.round(Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0))); })(document.querySelector('.topbar')), ovf: getComputedStyle(document.body).overflowY, page: document.documentElement.scrollHeight, vh: innerHeight, pw: document.documentElement.scrollWidth, vw: innerWidth,
       first: Math.round(Math.min(document.querySelector('.table-controls').getBoundingClientRect().top, document.querySelector('.speed-bar').getBoundingClientRect().top)),
       mainBottom: Math.round(document.querySelector('.table-main').getBoundingClientRect().bottom), n: hand.length, handIn: hand.filter(r => r.left >= -1 && r.right <= innerWidth + 1 && r.top >= 0 && r.top + 24 <= innerHeight).length,
       rows: [...document.querySelectorAll('.bf-row')].map(e => Math.round(e.getBoundingClientRect().height)) };
@@ -93,12 +97,12 @@ async function checkSize(p, name, w, h, spanned) {
   check(`${name}: Practice rows have room and every hand card shows its name`, m.rows.every(r => r >= 48) && m.handIn === m.n, `rows ${m.rows} hand ${m.handIn}/${m.n}`);
   if (spanned) { const hg = await p.evaluate(HINGE); check(`${name}: Practice keeps everything off the hinge`, hg && hg.n === 0, hg && `${hg.lo}-${hg.hi}: ${hg.n} ${hg.ex}`); }
   for (const mode of ['duel', 'pod']) {
-    await show(p, mode); await p.waitForTimeout(700); await settle(p);
+    await show(p, mode); await p.waitForTimeout(700); await putAway(p); await p.waitForTimeout(300); await settle(p);
     const d = await p.evaluate(md => {
       const root = document.querySelector('#tab-' + md), scr = root.querySelector('.vs-screen').getBoundingClientRect();
       const hand = [...root.querySelectorAll('.vs-hand .mtg')].map(e => e.getBoundingClientRect()), btn = [...root.querySelectorAll('.vs-me button')].map(e => e.getBoundingClientRect());
       const cards = [...root.querySelectorAll('.vs-stack .mtg, .vs-pile .mtg, .vs-pile .card-back')].map(e => e.getBoundingClientRect());
-      return { focus: document.body.classList.contains('tfocus'), bar: Math.round(document.querySelector('.topbar').getBoundingClientRect().height), ovf: getComputedStyle(document.body).overflowY, vh: innerHeight, vw: innerWidth, pw: document.documentElement.scrollWidth,
+      return { focus: document.body.classList.contains('tfocus'), bar: (t => { const r = t.getBoundingClientRect(), cs = getComputedStyle(t); return cs.display === 'none' || cs.visibility === 'hidden' ? 0 : Math.round(Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0))); })(document.querySelector('.topbar')), ovf: getComputedStyle(document.body).overflowY, vh: innerHeight, vw: innerWidth, pw: document.documentElement.scrollWidth,
         top: Math.round(scr.top), bottom: Math.round(scr.bottom), over: !!window.__isfVersus[md].game.over,
         handIn: hand.filter(r => r.left >= -1 && r.right <= innerWidth + 1 && r.top >= 0 && r.top + 24 <= innerHeight).length, nHand: hand.length, btnIn: btn.every(r => r.width < 2 || (r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1 && r.top >= -1)),
         badCard: (() => { const r = [...root.querySelectorAll('.vs-stack .mtg, .vs-pile .mtg, .vs-pile .card-back')].find(e => { const q = e.getBoundingClientRect(); return !(q.width < 2 || (q.left >= -1 && q.right <= innerWidth + 1 && q.top >= -1 && q.bottom <= innerHeight + 1)); }); if (!r) return ''; const q = r.getBoundingClientRect(); const pr = r.parentElement, row = r.closest('.vs-row, .vs-piles, .vs-field'), sr = r.closest('.vs-seat').getBoundingClientRect(); return r.closest('.vs-seat').className + ' card ' + [q.left, q.top, q.right, q.bottom].map(Math.round) + ' parent ' + pr.className + ' ' + Math.round(pr.getBoundingClientRect().right) + ' row ' + (row && row.className) + ' ' + (row && Math.round(row.getBoundingClientRect().right)) + ' seat right ' + Math.round(sr.right) + ' idx ' + [...pr.children].indexOf(r) + '/' + pr.children.length + ' vp ' + innerWidth + 'x' + innerHeight; })(),
