@@ -2,6 +2,12 @@
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
     {
+      "v": 338,
+      "lines": [
+        "Round 10 of card rules: Return the Favor copies a targeted ability; cast triggers such as Hydroid Krasis and Genesis Hydra; Jeska's Will, Tempt with Mayhem, Kefka, Barroom Brawl and piles split by an opponent in Pod; Dualcaster Mage, Reverberate, Fury Storm and other spell copies; March of Swirling Mist, My Precious, Plumb the Forbidden, Blood Aspirant; Courageous Resolve and more damage effects."
+      ]
+    },
+    {
       "v": 337,
       "lines": [
         "Round 9 of card rules: Ertai, Overcharged Amalgam, Sublime Epiphany and Three Steps Ahead are offered again as flash plays; The Wandering Emperor and fight/bite spells work from any Pod seat; Silas Renn and Gale's graveyard casting; a failed cast no longer leaves a spell half-cast; X creatures that enter without being cast get X=0; fog effects, fateful hour, fear, and Wretched Confluence's draw mode on any player."
