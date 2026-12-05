@@ -1,0 +1,26 @@
+# INT-R19: round-19 integration (compile and test)
+
+Role: TASK session, integration for round 19 (INT-R19), Opus medium. Session session_01K5kL4ZGkvGfP7eWDutKtzN. Reports to MAIN 12 (session_01K5kL4XULdVJMmvGMB2sFD5).
+Branch: `claude/merge-r19`, from the live branch `claude/visual-goldfish-calculator-1ztks5` @ a30f4d3a (Version 381).
+Plan: INT-R18's recommendations, reduced size (usage at "allowed_warning"): wave A R19-01, R19-02, R19-03, R19-04; wave B stretch R19-05. Briefs: docs/agents/R19-BRIEFS.md.
+
+## MDMP (abbreviated)
+- Mission: INT-R19 runs round 19 from v381 and delivers one green branch, claude/merge-r19, to MAIN 12, closing round 18's named leftovers (modal abilities / entwine / escalate at cast, sorcery-speed yard-casts, the Anypony app menu) and the largest Star Trek gap groups, while weekly usage is at "allowed_warning".
+- COAs: A four disjoint owned areas in parallel, R19-05 after (INT-R18's plan); B two sessions with two areas each (fewer start-up costs, but bigger areas and slower); C Star Trek only (cheapest, but leaves the timing leftovers another round). Chosen A: disjoint hot spots cost no conflicts in round 18.
+- Wargame: R19-03 edits CAST_LOCK / lockAbilityFx that R19-01 / R19-02 push lines into (merge 3 first; their push lines are in their own blocks); R19-04 touches app.js (UI test, mocked endpoints) and yardCastable; R19-01 and R19-02 both near Star Trek ETB / dies triggers (own blocks). Regression files: r18-01, r18-06, r17-05, r16-05, r15-08.
+- Merge order: R19-03 -> R19-04 -> R19-01 / R19-02 (report order); R19-05 from merge-r19 after wave A.
+
+## Roster
+| Id | Session | Branch | Area | Status |
+|---|---|---|---|---|
+| R19-01 | session_01K5kL4VJUV1geBBQVTvyHR5 | claude/r19-01-trk-removal | Star Trek removal + recursion | Active |
+| R19-02 | session_01K5kL4WuCZmG1ph4rELaQP1 | claude/r19-02-trk-triggers | Star Trek R17-03 leftovers | Active |
+| R19-03 | session_01K5kL4YpWqXfon6ptdkmSts | claude/r19-03-modal2 | modal abilities / entwine / escalate | Active |
+| R19-04 | session_01K5kL4WM9WNVkfvKgtV8z6u | claude/r19-04-sorcery2 | sorcery-speed yard-casts + Anypony UI | Active |
+
+## Test status
+- 13:36Z v381 baseline (worktree a30f4d3a): sweep, fingerprint and probe 'before' (--all-cards, 4 shards) running.
+- 13:37Z four wave-A sessions started (Sonnet medium) from claude/merge-r19 @ f286e1ab.
+- 13:39Z v381 baseline: fingerprint d26ea4c2122232d87c9a3956679d199e (= v379); sweep bad 0, 3213 turns, 10736 questions, every kind = v379. Sent to all four. Probe "before" running.
+- 15:44Z probe 'before' (worktree a30f4d3a, --all-cards, 4 shards; the first run at 13:39Z lost its output folder and was re-run): 10445 cards (7888 at v379: the database grew with v380/381's sets), 7940 open lines on 5917 cards. 15:43Z MAIN 12 relayed the owner: never stop for spend limits; the four sessions (stopped 13:47Z on the monthly limit) were resumed; R19-05 stretch is on.
+- 15:51Z R19-01 Complete f121fb0b (engine green): Set Phasers, Shuttle Crew, Saavik, Common Goal, Crystalline Entity, Plasma Cascade, McCoy mode 1; targets at cast via one CAST_LOCK line. Unowned lines: r608NoTarget, fxValue, the cast-score block (one line each). Sweep / fingerprint = baseline. Merged out of the briefed order (disjoint from R19-03's hot spots: own block + push line) as 1b87b38d, clean; r19-01, r18-01/02/06, r17-03/05, r16-05, r15-08 pass; matrix-check --strict 7 cards 0 gaps 0 warnings. Known issue routed to R19-03: McCoy's graveyard pick is at resolution until modal abilities lock.
