@@ -166,6 +166,7 @@ function probe(card) {
       res.lines.push({ status: st, verdict: v, line: r.text.slice(0, 160), src: r.trace && r.trace.src, changed: r.trace && r.trace.changed });
     }
     if (!has('--no-scenes')) sceneUpgrade(res, card);
+    if (!has('--no-scenes') && !has('--no-watch')) watchUpgrade(res, card);          // R15-01: a NOOP line of a built-in-deck card gets its own scene (tools/engine/deck-watch.js)
   } catch (e) { res.error = String(e && e.message || e).slice(0, 160); res.stack = String(e && e.stack || '').split('\n').slice(1, 4).map(x => x.trim().replace(/\(.*[\\/]/, '(')).join(' < '); }
   return res;
 }
@@ -248,6 +249,15 @@ function sceneUpgrade(r, card) {
       else if (isNoop && sc === 'board' && (out.moved14 || []).some(k => RE14[k].test(l.line)) && done.some(x => same(x.n, t))) { l.verdict = 'EXECUTED(scene)'; l.scene = sc; n++; } }          // R14-01: a NOOP line whose computed power / toughness, keyword or pool really moved on the board scene          // r9-02: the stack scene also upgrades a NOOP line (a counter / redirect cast with no spell under it)
     if (n) r.scenes[sc] = n;
   }
+}
+
+// R15-01: a NOOP line the generic board could not show (no Forest in the library, only untapped lands, a delayed draw ...) is run again on the scene tools/engine/deck-watch.js builds for it.
+// The real state must show the effect: then the line is EXECUTED(scene:watch); when it does not, the line stays NOOP and carries l.watchGap (a real gap, listed in docs/coverage/DECK-WATCH-R15.md).
+function watchUpgrade(r, card) {
+  if (r.error || !r.lines.some(l => l.verdict === 'NOOP')) return;
+  const DW = require('./deck-watch.js'); const mine = DW.W.filter(w => w.card === card.name); if (!mine.length) return;
+  const res = DW.results(card.name);
+  for (const l of r.lines) if (l.verdict === 'NOOP') { const k = mine.findIndex(w => w.line.test(l.line)); if (k < 0) continue; const x = res[k]; if (x && x.verdict === 'EXECUTED(watch)') { l.verdict = 'EXECUTED(scene)'; l.scene = 'watch'; l.watch = x.note; } else if (x) l.watchGap = x.note; }
 }
 
 // phase 4: the autopilot plays a deck against a fixed deck; every oracle event of every turn is collected by card name.
@@ -378,7 +388,7 @@ function supervise(o) {
 }
 const FAILING = ['SILENT', 'ERROR', 'PLAY-PERMISSION'];          // NO-RESOLVE (a cast the red-only probe board cannot pay for) is only counted
 
-module.exports = { sceneRun, sceneUpgrade, SCENES, modeMatch, classify, cardsList, readJsonl, worst, probe, autopilot, upgrade, runDecks, setup, FAILING, norm, same, G };
+module.exports = { base, fillCards, sceneRun, sceneUpgrade, SCENES, modeMatch, classify, cardsList, readJsonl, worst, probe, autopilot, upgrade, runDecks, setup, FAILING, norm, same, G };
 if (require.main === module) {
   G.setOracleLog(true);
   if (has('--all-cards')) {
