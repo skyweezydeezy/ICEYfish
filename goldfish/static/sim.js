@@ -4368,6 +4368,7 @@
         if (/^whenever you draw your fifth card each turn, ~ and drakes you control each get \+x\/\+x until end of turn/i.test(line)) { T(['fifthDraw'], [{ type: 'pumpDrakes' }]); continue; }          // Alandra, Sky Dreamer
         if ((mm = line.match(/^when ~ enters, return target permanent card with mana value (\d+) or less from your graveyard to the battlefield/i))) { T(['etb'], [{ type: 'returnPermanent', maxMv: +mm[1] }]); continue; }          // Angel of Indemnity
         if ((mm = line.match(/^encore ((?:\{[^}]+\})+)/i))) { a.encore = parseCost(mm[1]); rec.status = 'ok'; continue; }
+        if ((mm = line.match(/^scavenge ((?:\{[^}]+\})+)(?: \(|$)/i))) { a.scavenge = parseCost(mm[1]); rec.status = 'ok'; continue; }          // R19-04 (CR 702.97a): {cost}, exile this card from your graveyard: put +1/+1 counters equal to its power on target creature; sorcery speed
         if (/^when ~ enters, you may exile up to three other target creatures from the battlefield and\/or creature cards from graveyards/i.test(line)) { const rm = { type: 'removal', how: 'exile', what: 'creature' }; T(['etb'], [rm, rm, rm, { type: 'serenityYard' }]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Angel of Serenity: up to three targets in all: the table first, then creature cards in graveyards (NL-AC)
         if (/^when ~ enters, exile up to one other target creature\. that creature's controller gains life equal to its power\.?$/i.test(line)) { T(['etb'], [{ type: 'removal', how: 'exile', what: 'creature', gainPower: true }]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // CT51: Solitude
         if (/^when ~ enters, exile another target nonland permanent/i.test(line)) { T(['etb'], [{ type: 'removal', how: 'exile', what: 'nonland' }]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Oblivion Ring
@@ -19914,10 +19915,27 @@
   }
   // R4-03 DISTURB: a card with `a.disturb` may be cast from the graveyard TRANSFORMED (as its back face) for the disturb cost; the back face's "if it would be put into a graveyard from
   // anywhere, exile it instead" is `a.exileSelf` (leavePerm). One caster for the autopilot (castOne0), a person's menu (abilityList) and the simulation.
+  // R19-04 (CR 702.84a, 702.128a, 702.129a, 702.97a): unearth, embalm, eternalize and scavenge are activated abilities of a card in the graveyard and "activate only as a sorcery": a person's graveyard menu lists them with sorceryWhy (main phase, your turn, empty stack, not a response).
+  function r1904YardEntries(g, p, a, add, payWhy) {
+    if (!g.graveyard.includes(p) || p.card.isBackFace) return;
+    const sw = () => { const w = sorceryWhy(g); return w ? 'only as a sorcery (' + w + ')' : null; };
+    if (a.unearth) add(`Unearth ${costText(a.unearth)}: return ${p.card.name} to the battlefield with haste; exile it at the next end step`, a.unearth, sw() || payWhy(a.unearth), ev => {
+      if (pay(g, a.unearth) == null) return;
+      stackRun(g, p, 'Unearth', ev, e => { if (g.graveyard.indexOf(p) < 0) return; g.graveyard.splice(g.graveyard.indexOf(p), 1); const np = enterWithTriggers(g, p, {}, e); np.sick = false; np.exileEnd = true; e.push({ type: 'note', text: `${p.card.name} is unearthed` }); }); });
+    if (a.eternalize) { const et = a.eternalize; add(`${et.big ? 'Eternalize' : 'Embalm'} ${costText(et.cost)}: exile ${p.card.name} and create a token copy${et.big ? ' (4/4 black Zombie)' : ' (a white Zombie)'}`, et.cost, sw() || payWhy(et.cost), ev => {
+      if (pay(g, et.cost) == null) return; g.graveyard.splice(g.graveyard.indexOf(p), 1); g.exile.push(p);
+      const card = et.big ? Object.assign({}, p.card, { a: Object.assign({}, p.card.a, { power: 4, toughness: 4 }), isToken: true }) : Object.assign({}, p.card, { isToken: true });
+      stackRun(g, p, et.big ? 'Eternalize' : 'Embalm', ev, e => { const np = enterWithTriggers(g, { iid: g.nextIid++, card }, { token: true }, e); np.token = true; e.push({ type: 'note', text: `${p.card.name} is ${et.big ? 'eternalized' : 'embalmed'}` }); }); }); }
+    if (a.scavenge) { const sc = a.scavenge, pool = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased), pw = Math.max(0, a.power || 0);
+      add(`Scavenge ${costText(sc)}: exile ${p.card.name}, put ${pw} +1/+1 counter${pw === 1 ? '' : 's'} on target creature`, sc, sw() || (pool.length ? payWhy(sc) : 'no creature to target'), ev => {
+        let t = pool.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (g.ask) { t = decide(g, { kind: 'target', what: 'scavenge', options: pool, def: t, source: p }); if (!t) return; }
+        if (pay(g, sc) == null) return; g.graveyard.splice(g.graveyard.indexOf(p), 1); g.exile.push(p); ev.push({ type: 'note', text: `Scavenge: ${p.card.name} exiled, targeting ${t.card.name}`, source: p });
+        stackRun(g, p, `Scavenge: ${pw} +1/+1 counters on ${t.card.name}`, ev, e => { if (g.battlefield.includes(t)) addCounters(g, t, '+1/+1', pw, e); }); }); }
+  }
   const disturbInst = c => ({ iid: c.iid, card: c.card.a.backCard, front: c.card, disturbed: true });
   function disturbWhy(g, c) {
     const a = c && c.card && c.card.a; if (!a || !a.disturb || !a.backCard || c.card.isBackFace || !g.graveyard.includes(c)) return 'not in your graveyard';
-    if (g.activeTurn === false) return 'only at sorcery speed';
+    { const sw = !instantSpeedFor(g, a.backCard) && sorceryWhy(g); if (sw) return 'only at sorcery speed'; }          // R19-04 (CR 702.146a, 117.1a): disturb casts the back face from the graveyard at that face's own timing: a non-instant is a sorcery-speed cast
     if (castBlocked(g, disturbInst(c))) return 'it cannot be cast now';
     if (a.backCard.a.isAura && !bestCreature(g)) return 'nothing to enchant';
     return canPay(a.disturb.cost, allUnits(g)) ? null : 'not enough mana';
@@ -19952,7 +19970,7 @@
     if (!g.hand.includes(c) || c.temp != null) return 'only from your hand';
     const bi = advInst(c);
     if (!h.a.isInstantSorcery) return 'not a spell';
-    if (g.activeTurn === false && !/\bInstant\b/.test(h.type_line || '')) return 'only at sorcery speed';
+    if (!/\bInstant\b/.test(h.type_line || '') && !instantSpeedFor(g, h)) { const sw = sorceryWhy(g); if (sw) return 'only at sorcery speed'; }          // R19-04: a sorcery Adventure half is a sorcery-speed cast (main phase, your turn, empty stack)
     if (castBlocked(g, bi)) return 'it cannot be cast now';
     return canPay(effectiveCost(g, bi), allUnits(g)) ? null : 'not enough mana';
   }
@@ -20751,7 +20769,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!onBf) {                                                                                         // the graveyard: Cauldron Familiar
       if (inYard && a.yardBack) { const yb = a.yardBack; add(yb.dest === 'top' ? `Put ${p.card.name} on top of your library` : `Return ${p.card.name} to ${yb.dest === 'hand' ? 'your hand' : 'the battlefield' + (yb.tapped ? ' tapped' : '')}`, yb.costText, famYbWhy(g, p, yb), ev => { famYbUse(g, p, yb, ev, false); }); }          // FAM-2R3
       if (g.hand.includes(p) && a.advHalf && p.temp == null) add(`Cast ${a.advHalf.name} (adventure)`, effectiveCost(g, advInst(p)), advWhy(g, p), ev => { const e2 = castAdventure(g, p); if (e2) ev.push(...e2); });          // R5-02
-      if (inYard && a.encore) add(`Encore ${costText(a.encore)}: a token copy of ${p.card.name} for each opponent`, a.encore, g.activeTurn === false || g.combatDone ? 'only at sorcery speed' : payWhy(a.encore), ev => { if (pay(g, a.encore) == null) return; resolveAs(ev, `Encore: for each opponent, a token copy of ${p.card.name} that attacks that player this turn if able.`, e => encoreRun(g, p, e)); });          // R7-05
+      if (inYard && a.encore) add(`Encore ${costText(a.encore)}: a token copy of ${p.card.name} for each opponent`, a.encore, sorceryWhy(g) || g.combatDone ? 'only at sorcery speed' : payWhy(a.encore), ev => { if (pay(g, a.encore) == null) return; resolveAs(ev, `Encore: for each opponent, a token copy of ${p.card.name} that attacks that player this turn if able.`, e => encoreRun(g, p, e)); });          // R7-05
+      r1904YardEntries(g, p, a, add, payWhy);          // R19-04: unearth / embalm / eternalize / scavenge, sorcery speed
       if (inYard && a.disturb && a.backCard && !p.card.isBackFace) add(`Cast ${a.backCard.name} from your graveyard (disturb)`, a.disturb.cost, disturbWhy(g, p), ev => { const e2 = castDisturb(g, p); if (e2) ev.push(...e2); });          // R4-03: one entry on the graveyard card
       if (g.hand.includes(p) && a.reinforce) { const sp0 = Math.max(0, allUnits(g).length - 2), pool = reinforcePool(g), c2 = { generic: 0, pips: [['G'], ['G']], x: 0 };          // TEACH-FGR Wren's Run Hydra: instant speed, from the hand
         add('Reinforce X: discard it, put X +1/+1 counters on target creature', '{X}{G}{G}', !pool.length ? 'no creature to target' : canPay(c2, allUnits(g)) ? null : 'not enough mana', ev => {
@@ -21630,7 +21649,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     permitFree(g, ev, l.c, l.e);
   }
   // a card in your graveyard that something lets you cast this turn (Zul Ashur): the card menu offers "Cast"
-  function yardCastable(g, inst) { return yardCastable0(g, inst) || aftermathOk(g, inst) || (!!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && !!permitMatch(g, inst, 'spell')); }          // R5-01: a permission lets you cast it
+  function yardCastable(g, inst) { return (yardCastable0(g, inst) || aftermathOk(g, inst) || (!!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && !!permitMatch(g, inst, 'spell'))) && (instantSpeedFor(g, inst.card) || !sorceryWhy(g)); }          // R19-04 (CR 117.1a, 307.1): a graveyard cast (flashback, a permission) keeps the spell's own timing: a non-instant without flash is offered only in your main phase with an empty stack          // R5-01: a permission lets you cast it
   function yardCastable0(g, inst) { return !!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && (apMarked(g, inst) || !!(inst.card.a.flashback && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && inst.card.a.isInstantSorcery && canPay(inst.card.a.flashback.cost, allUnits(g)) && (!inst.card.a.flashback.beam || beamReturnable(g).length > 0))); }          // DV1: a person may flash back an instant or sorcery for its flashback cost (the menu offered it only after Zul Ashur / Past in Flames)
   function abilityMenu(g, p) { return abilityList(g, p).map(({ label, cost, ok, why }) => ({ label, cost, ok, why })); }
   // a person's choice from abilityMenu: the events, or null when it cannot be used now. The stack and state-based actions follow (acting).
@@ -22115,13 +22134,13 @@ g.actSeq = (g.actSeq || 0) + 1;
       const t = transmuteTarget(g, i);
       if (t && tutorScore(g, t, tutorContext(g)) > 100) { transmuteCard(g, i, ev); return; }
     }
-    if (!g.combatDone) for (const i of g.graveyard.slice()) {                                             // Unearth: back for one attack, then exiled
+    if (!g.combatDone && !sorceryWhy(g)) for (const i of g.graveyard.slice()) {                                             // R19-04: sorcery speed only (CR 702.84a). Unearth: back for one attack, then exiled
       const ue = i.card.a.unearth; if (!ue || g.dry || !canPay(ue, allUnits(g))) continue;
       if (g.hand.some(h => !h.card.a.isLand && canPay(effectiveCost(g, h), allUnits(g)) && spellScore(g, h) > 0)) continue;
       pay(g, ue); stackRun(g, i, 'Unearth', ev, e => { if (g.graveyard.indexOf(i) < 0) return; g.graveyard.splice(g.graveyard.indexOf(i), 1); const np = enterWithTriggers(g, i, {}, e); np.sick = false; np.exileEnd = true; e.push({ type: 'note', text: `${i.card.name} is unearthed` }); }); return;
     }
-    for (const i of g.graveyard.slice()) {                                                               // Eternalize / embalm: a token copy from the graveyard
-      const et = i.card.a.eternalize; if (!et || g.dry || !canPay(et.cost, allUnits(g))) continue;
+    for (const i of g.graveyard.slice()) {                                                               // Eternalize / embalm: a token copy from the graveyard (R19-04: sorcery speed only, CR 702.128a / 702.129a)
+      const et = i.card.a.eternalize; if (!et || g.dry || sorceryWhy(g) || !canPay(et.cost, allUnits(g))) continue;
       if (g.hand.some(h => !h.card.a.isLand && canPay(effectiveCost(g, h), allUnits(g)) && spellScore(g, h) > 0)) continue;
       pay(g, et.cost); g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i);
       const card = et.big ? Object.assign({}, i.card, { a: Object.assign({}, i.card.a, { power: 4, toughness: 4 }), isToken: true }) : Object.assign({}, i.card, { isToken: true });
@@ -22524,7 +22543,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (g.opp && g.opp.splendorSeen && splendored(g)) return ev;                                            // Overwhelming Splendor: only mana and loyalty abilities
     for (const p of (tableHas(g, 'isEquipment') ? g.battlefield.slice() : NONE)) {
-      if (!p.card.a.isEquipment || g.instantOnly || !p.card.a.equip || p.card.a.clamp) continue;
+      if (!p.card.a.isEquipment || g.instantOnly || sorceryWhy(g) || !p.card.a.equip || p.card.a.clamp) continue;          // R19-04: Equip / Reconfigure are sorcery speed (CR 702.6a, 702.151a): the autopilot's pass never runs them on a foe's turn or with a spell on the stack
       if (p.card.a.worldslayer && !(g.opp && massValue(g, { type: 'massDestroy', types: ['artifact', 'creature', 'enchantment', 'land', 'planeswalker'] }) >= 12)) continue;          // Worldslayer: only when destroying everything leaves them worse off
       if (p.attachedTo != null && g.battlefield.some(q => q.iid === p.attachedTo)) continue;
       if (p.card.a.equip.life && g.life < p.card.a.equip.life + 8) continue;          // R10-04 My Precious: the autopilot pays life only with a comfortable total
@@ -22557,7 +22576,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.remCounter && (p.counters || 0) < ab.remCounter) continue;          // Spike Feeder: a +1/+1 counter of its own is part of the cost
         if (p.card.a.luxCannon && ab.fx.some(f => f.type === 'counters' && f.kind === 'charge') && p.other && p.other.charge >= 3) continue;          // R14-09 Lux Cannon: with three counters the tap goes to the destroy ability (when it has a worthy target), never a fourth counter
         if (ab.gate && !abilityGate(g, p, ab)) continue;
-        if (ab.autoGate && !abilityGate(g, p, { gate: ab.autoGate })) continue;
+        if (ab.autoGate && !abilityGate(g, p, { gate: ab.autoGate, fx: ab.fx })) continue;          // R19-04: the 'yardWant' gate reads ab.fx[0] (Lion Sash crashed the autopilot's ability pass with no fx)
         if (ab.only && actOnlyWhy(g, p, ab)) continue;          // T-139: "Activate only ..."
         if (ab.fx.some(f => f.type === 'counters' && f.enteredTurn) && !g.battlefield.some(q => isCreaturePerm(q) && ab.fx.every(f => f.type !== 'counters' || !f.enteredTurn || ctrTypeOk(q, f, g)))) continue;          // FOLLOW-316: Ruins of Oran-Rief, Oran-Rief: not without a creature that entered this table turn
         if (ab.untapSelf && !p.tapped) continue;         // {Q}: untap this creature as a cost (Knacksaw Clique)          // only when the autopilot has a reason (a person decides for themselves)
