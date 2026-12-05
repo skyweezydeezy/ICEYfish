@@ -404,14 +404,14 @@
    "set_type": "draft_innovation",
    "icon": "https://svgs.scryfall.io/sets/bbd.svg?1794805200",
    "partial": true,
-   "cards": 23,
-   "originals": 22,
+   "cards": 25,
+   "originals": 24,
    "reprints": 1,
    "missing": 0,
    "coverage": {
     "full": 18,
     "approx": 2,
-    "partial": 1,
+    "partial": 3,
     "none": 2
    }
   },
@@ -2312,13 +2312,13 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/gpt.svg?1794805200",
    "partial": true,
-   "cards": 28,
-   "originals": 28,
+   "cards": 29,
+   "originals": 29,
    "reprints": 0,
    "missing": 0,
    "coverage": {
     "full": 25,
-    "approx": 2,
+    "approx": 3,
     "partial": 1,
     "none": 0
    }
@@ -3626,15 +3626,15 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/mrd.svg?1794805200",
    "partial": true,
-   "cards": 79,
-   "originals": 79,
+   "cards": 80,
+   "originals": 80,
    "reprints": 0,
    "missing": 0,
    "coverage": {
     "full": 69,
     "approx": 5,
     "partial": 2,
-    "none": 3
+    "none": 4
    }
   },
   {
@@ -4436,13 +4436,13 @@
    "set_type": "masters",
    "icon": "https://svgs.scryfall.io/sets/rvr.svg?1794805200",
    "partial": true,
-   "cards": 2,
+   "cards": 3,
    "originals": 0,
-   "reprints": 2,
+   "reprints": 3,
    "missing": 0,
    "coverage": {
     "full": 2,
-    "approx": 0,
+    "approx": 1,
     "partial": 0,
     "none": 0
    }
@@ -4796,15 +4796,15 @@
    "set_type": "box",
    "icon": "https://svgs.scryfall.io/sets/star.svg?1794805200",
    "partial": true,
-   "cards": 107,
-   "originals": 47,
+   "cards": 97,
+   "originals": 37,
    "reprints": 60,
    "missing": 0,
    "coverage": {
-    "full": 92,
-    "approx": 3,
-    "partial": 10,
-    "none": 2
+    "full": 88,
+    "approx": 2,
+    "partial": 7,
+    "none": 0
    }
   },
   {
