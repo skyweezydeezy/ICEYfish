@@ -1,5 +1,5 @@
 // Double Down (Veyran, Voice of Duality)
-// Bracket 3
+// Bracket 4
 // COMMANDER
 1 Veyran, Voice of Duality (SLD) 1915
 // DECK
@@ -31,7 +31,7 @@
 1 Gitaxian Probe (SLD) 2067
 1 Guttersnipe (SLD) 2361
 1 Into the Roil (CMR) 397
-2 Island (J14) 2★
+1 Island (J14) 2★
 1 Island (P23) 7
 1 Island (SLD) 1131
 1 Island (SLD) 1400
@@ -88,6 +88,7 @@
 1 Tishana's Tidebinder (LCI) 335
 1 Treasure Cruise (TSR) 319
 1 Vendilion Clique (SLD) 118
+1 Volcanic Island (3ED) 291
 1 Walking Ballista (PIP) 880
 1 Wooded Foothills (EXP) 19
 1 Young Pyromancer (SLD) 2904
