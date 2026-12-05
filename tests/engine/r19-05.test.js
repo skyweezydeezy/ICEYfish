@@ -44,7 +44,7 @@ const gone = (g, n) => !by(g, n) && g.graveyard.some(i => i.card.name === n);
 const SCENES = {
   [PIC]: { yes: g => { picScene(g, 6); auto(g); const e = by(g, STZ) || by(g, ENT); return !!e && e.charge === 7 && g.battlefield.filter(q => q.tapped && (q.card.name === 'Officer' || q.card.name === PIC)).length === 7; }, no: g => { picScene(g, 5); auto(g); return !by(g, STZ) && !by(g, ENT); } },
   [SCOTT]: { yes: g => { const p = scoScene(g, ['Wurmcoil Engine']); auto(g); const w = by(g, 'Wurmcoil Engine'); return !!w && w.counters === 3 && p.tapped; }, no: g => { const p = scoScene(g, ['Memnite', 'Island']); auto(g); return !by(g, 'Memnite') && !p.tapped; } },
-  [GA]: { yes: g => { anoScene(g, GA, ['Island']); const h = g.hand.length; auto(g); return gone(g, GA) && g.hand.length === h + 2 && planets(g).length === 1; }, no: g => { anoScene(g, GA, ['Island', 'Island', 'Island', 'Island']); auto(g); return !!by(g, GA); } },
+  [GA]: { yes: g => { anoScene(g, GA, ['Island']); const h = g.hand.length; auto(g); return gone(g, GA) && g.hand.length === h + 2 && planets(g).length === 1; }, no: g => { anoScene(g, GA, ['Island', 'Island', 'Island', 'Island', 'Island', 'Island']); auto(g); return !!by(g, GA); } },
   [SA]: { yes: g => { anoScene(g, SA, []); auto(g); return gone(g, SA) && g.battlefield.filter(q => q.card.name === 'Officer').length === 2 && planets(g).length === 1; }, no: g => { anoScene(g, SA, []); g.combatDone = false; auto(g); return !!by(g, SA); } },
 };
 for (const C of [PIC, SCOTT, GA, SA]) {

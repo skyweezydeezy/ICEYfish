@@ -18,17 +18,18 @@ const REMOTE = [];
 const mkRemote = C => { const a = G.newGame(X.deck, O, 61), b = G.newGame(X.deck, O, 62); [a, b].forEach(g => { g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.library = g.library.slice(0, 40); }); G.linkMatch(a, b); return { gs: [a, b] }; };
 async function remote(build, run, answer) {
   const pids = [0, 1], devs = [0, 1].map(() => build()); devs.forEach(d => d.gs.forEach(g => D.seat(g)));
-  const wire = { 0: [], 1: [] }, waiting = { 0: null, 1: null }, log = [], out = { desync: null, hang: false };
+  const wire = { 0: [], 1: [] }, waiting = { 0: null, 1: null }, log = [], shown = { 0: [], 1: [] }, out = { desync: null, hang: false };
   const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
   const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
   const one = k => D.resolveSeats(devs[k].gs, pids, gs => run(gs), async qq => {
     if (k === 0) log.push(qq.seat + ':' + qq.kind);
+    if (qq.seat === k) shown[k].push({ kind: qq.kind, multi: !!qq.multi, names: (qq.options || []).map(o => String(o && o.card ? o.card.name : o && o.name || o)) });          // only the asking device presents the sheet
     if (qq.seat === k) { const pick = answer(qq); give(qq.seat, { sig: qq.sig, pick }); return pick; }
     const a = await take(qq.seat); if (a.sig !== qq.sig) { out.desync = out.desync || qq.kind; return 'auto'; } return a.pick;
   });
   let tm; const timer = new Promise(r => { tm = setTimeout(() => { out.hang = true; r('hang'); }, 4000); });
   await Promise.race([Promise.all([one(0), one(1)]), timer]); clearTimeout(tm);
-  return Object.assign(out, { log, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
+  return Object.assign(out, { log, devs, shown, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
 }
 const GATED_WHY = /only on your turn|only in your main phase|only at sorcery speed|only as a sorcery|stack is not empty/;
 const legalQs = qs => qs.every(({ d, q }) => !q || (q.options || []).length > 0 || d.optional || q.none || d.multi || ['protect', 'may', 'counter'].includes(d.kind));
@@ -93,6 +94,27 @@ for (const C of CARDS) {
     const r = await remote(bd, gs => useIt(gs[sd], find(gs[sd]), S), qq => qq.kind === 'target' ? Math.min(sd, Math.max(0, (qq.options || []).length - 1)) : 'auto');
     const want = `${sd}:target`;
     check(`${N} [Remote s${sd}]: the '${S.q}' creature sheet reaches seat ${sd} (log: ${r.log.join(' ')}); seat ${sd} picks option ${sd}; both devices identical, no desync or hang`, r.same && !r.desync && !r.hang && r.log.includes(want) && S.did(r.devs[0].gs[sd], find(r.devs[0].gs[sd])), r.log.join(' ') + (r.desync ? ' desync ' + r.desync : '') + (r.hang ? ' HANG' : ''));
+  } catch (e) { check(`${N} [Remote s${sd}] (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); } });
+  else if (C === HP) for (const sd of [0, 1]) REMOTE.push(async () => { try {
+    // the embalmed token's "you may sacrifice another creature" sheet (kind 'sacrifice'): two legal creatures (Serra Angel, Llanowar Elves); seat 0 sacrifices the Angel, seat 1 the Elves
+    const want = sd === 0 ? 'Serra Angel' : 'Llanowar Elves', keep = sd === 0 ? 'Llanowar Elves' : 'Serra Angel';
+    const bd = () => { const r = mkRemote(C); setup(r.gs[sd], C, r.gs[1 - sd]); putOn(r.gs[sd], 'Llanowar Elves'); r.gs[1 - sd].activeTurn = false; r.gs[sd].hand = []; return r; };
+    const find = g => g.graveyard.find(i => i.card.name === C);
+    const r = await remote(bd, gs => useIt(gs[sd], find(gs[sd]), S), qq => { if (qq.kind !== 'sacrifice') return 'auto'; const i = (qq.options || []).findIndex(o => o && ((o.card && o.card.name) || o.name) === want); return i < 0 ? 'auto' : i; });
+    const asked = (r.shown[sd].find(q => q.kind === 'sacrifice') || { names: [] }).names;
+    const okState = r.devs.every(d => { const g = d.gs[sd]; return g.graveyard.some(i => i.card.name === want) && !by(g, want) && !!by(g, keep) && g.battlefield.some(p => p.card.name === HP && p.token); });
+    check(`${N} [Remote s${sd}]: the sacrifice sheet reaches seat ${sd} ('${sd}:sacrifice' in the log: ${r.log.join(' ')}) with two legal creatures (${asked.join(' | ')}, never the Manticore itself); seat ${sd} sacrifices ${want} and keeps ${keep}; both devices identical, no desync or hang`, r.log.includes(`${sd}:sacrifice`) && asked.length === 2 && !asked.includes(HP) && okState && r.same && !r.desync && !r.hang, r.log.join(' ') + ' ' + JSON.stringify(r.shown[sd].filter(q => q.kind === 'sacrifice')));
+  } catch (e) { check(`${N} [Remote s${sd}] (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); } });
+  else if (C === FL) for (const sd of [0, 1]) REMOTE.push(async () => { try {
+    // "draw two cards, then discard two cards": two 'discard' sheets, each with every card in hand (two legal choices at least); seat 0 discards Lightning Bolt then Counterspell, seat 1 Plains then Island
+    const want = sd === 0 ? ['Lightning Bolt', 'Counterspell'] : ['Plains', 'Island'];
+    const bd = () => { const r = mkRemote(C); setup(r.gs[sd], C, r.gs[1 - sd]); r.gs[1 - sd].activeTurn = false; r.gs[sd].hand = ['Lightning Bolt', 'Counterspell', 'Plains', 'Island'].map(n => X.inst(r.gs[sd], n)); return r; };
+    const find = g => g.graveyard.find(i => i.card.name === FL);
+    let k = 0;
+    const r = await remote(bd, gs => useIt(gs[sd], find(gs[sd]), S), qq => { if (qq.kind !== 'discard') return 'auto'; const i = (qq.options || []).findIndex(o => o && ((o.card && o.card.name) || o.name) === want[k]); k++; return i < 0 ? 'auto' : i; });
+    const sheets = r.shown[sd].filter(q => q.kind === 'discard');
+    const okState = r.devs.every(d => { const g = d.gs[sd]; return want.every(n => g.graveyard.some(i => i.card.name === n)) && g.exile.some(i => i.card.name === FL); });
+    check(`${N} [Remote s${sd}]: the two discard sheets reach seat ${sd} ('${sd}:discard' in the log: ${r.log.join(' ')}), each with at least two legal cards (${sheets.map(q => q.names.length).join(', ')} offered); seat ${sd} discards ${want.join(' then ')} (both in the graveyard, Looting exiled by flashback); both devices identical, no desync or hang`, r.log.includes(`${sd}:discard`) && sheets.length === 2 && sheets.every(q => q.names.length >= 2) && okState && r.same && !r.desync && !r.hang, r.log.join(' ') + ' ' + JSON.stringify(sheets));
   } catch (e) { check(`${N} [Remote s${sd}] (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); } });
   else na(`${N} [Remote]`, 'no question is asked (the entry is offered or not, and used at once): state only, identical on both devices');
 }
