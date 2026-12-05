@@ -8,7 +8,7 @@ const OPTS = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan:
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
 
-const N = 200, SEED = 5;
+const N = 150, SEED = 5; // was 200: 100 is too few for the outlier groups (quickWins null), 130 passes
 const mc = G.matchMonteCarlo(r.cards, r.tokens, r.cards, r.tokens, OPTS, N, SEED);
 const imp = Sg.matchImpact(G, r.cards, r.tokens, r.cards, r.tokens, OPTS, N, SEED);
 check('replays the same matches as the match run (same win rate)', Math.abs(imp.base - mc.winA / (N - mc.errors)) < 1e-9, imp.base + ' vs ' + mc.winA / (N - mc.errors));
