@@ -1,8 +1,8 @@
-# Built-in deck watch list: the 66 NOOP lines (R15-01)
+# Built-in deck watch list: the 67 NOOP lines (R15-01)
 
-Round 15, R15-01 (tool only, no sim.js edit). Base: Version 366 (`96810ab6`). `node tools/engine/oracle-probe.js --all-decks --write-queue <file>` listed 66 NOOP lines on 60 built-in-deck cards: the engine applied the line and the probe's generic board saw nothing move.
+Round 15, R15-01 (tool only, no sim.js edit). Base: Version 366 (`96810ab6`), re-checked on Version 367 (`616e5cdf`), where #425 turned Wolfbriar Elemental's line from SILENT into NOOP, making 67. `node tools/engine/oracle-probe.js --all-decks --write-queue <file>` listed 66 NOOP lines on 60 built-in-deck cards (67 on 61 on v367): the engine applied the line and the probe's generic board saw nothing move.
 
-**Result: 65 of 66 were probe blindness and are now EXECUTED(scene:watch); 1 is a real gap (R15-08's worklist).** The probe now says so itself: `tools/engine/deck-watch.js` gives each NOOP line its own small scene (the board it needs) and checks the real state (a Forest in the library, tapped lands, a delayed draw queued, a +1/+1 counter on a Human, ...). `oracle-probe.js` runs it for every NOOP line of a card (`watchUpgrade`; `--no-watch` turns it off); a line whose check passes becomes EXECUTED(scene), a failing one stays NOOP and carries `l.watchGap`. After the fix the watch list (`-weak.txt`) holds 1 NOOP line (this gap) plus the 8 Pony PARTIAL lines (R15-02).
+**Result: 66 of 67 were probe blindness and are now EXECUTED(scene:watch); 1 is a real gap (R15-08's worklist).** The probe now says so itself: `tools/engine/deck-watch.js` gives each NOOP line its own small scene (the board it needs) and checks the real state (a Forest in the library, tapped lands, a delayed draw queued, a +1/+1 counter on a Human, ...). `oracle-probe.js` runs it for every NOOP line of a card (`watchUpgrade`; `--no-watch` turns it off); a line whose check passes becomes EXECUTED(scene), a failing one stays NOOP and carries `l.watchGap`. After the fix the watch list (`-weak.txt`) holds 1 NOOP line (this gap) plus the 8 Pony PARTIAL lines (R15-02).
 
 Why the lines were blind: the generic board has only Mountains in the library (a Forest search found nothing), only untapped lands ("untap up to N lands"), no Zombie / Human / Goblin / Dragon / Vampire in play or in the graveyard, no +1/+1 counter to count or double, no multicolored or blue permanent, a free cast ("mana spent" is 0), the autopilot's own policy (flicker only a creature worth flickering, Farewell's graveyard mode only when their yard is bigger, Endurance only at a graveyard worth reanimating, Inscription's fight over counters when a foe can be fought, Ureni takes the biggest Dragon), and the snap does not read tapped state, queued draws, land plays left, the Ring level or cast permissions.
 
@@ -10,7 +10,7 @@ Why the lines were blind: the generic board has only Mountains in the library (a
 
 - **Dispatch**: "Tap target creature." and "Metalcraft — If you control three or more artifacts, exile that creature." are two unlinked effects (`tapOpp` and `removal`, sim.js lines 3343 and 3345). With three artifacts the engine tapped the opponent's Serra Angel and exiled their Llanowar Elves: "that creature" must be the tapped target. The scene is `tools/engine/deck-watch-entries.js` (Dispatch); it flips to EXECUTED when the exile hits the creature that was tapped.
 
-## All 66 lines
+## All 67 lines
 
 | Card | Oracle line | Verdict | What the scene showed |
 |---|---|---|---|

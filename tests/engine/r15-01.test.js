@@ -7,7 +7,7 @@ let pass = 0, fail = 0;
 const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
 const KNOWN_GAPS = ['Dispatch'];
 const res = W.results();
-check('one deck-watch entry per NOOP line of Version 366 (66)', res.length === 66, res.length);
+check('one deck-watch entry per NOOP line of Version 367 (67)', res.length === 67, res.length);
 for (const r of res) {
   const gap = KNOWN_GAPS.includes(r.card);
   check(r.card + ' | ' + String(r.line).slice(0, 50) + (gap ? ' [known gap]' : ''), gap ? r.verdict === 'GAP' : r.verdict === 'EXECUTED(watch)', r.note);
