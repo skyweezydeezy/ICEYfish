@@ -74,13 +74,19 @@
 
   const stopAll = () => { for (const b of [...live.keys()]) stop(b); };
 
-  // The Policy lab's "every choice" run (the owner, 2026-12-05: "an animation ... something being built in a lab"): a flask bubbles, a crane
-  // swings and a tower goes up one block for each eighth of the whole run, so the scene shows how far the run is. It lasts across the run's
-  // many workers: Battle.lab(bar) starts it, .progress(p) (0..1) raises the tower, .stop() ends it. Same switch and reduced-motion rule.
+  // The Policy lab's run (the owner, 2026-12-05: "an animation ... something being built in a lab"; then: no crane, "the little bottle with the bubbles"
+  // and "the lines that are coloured and moving up" stay, add two more): a flask bubbles, a magnifying glass sweeps over three cards, a rack of
+  // five test tubes fills as the run goes, and a tower of coloured lines goes up one block for each eighth of the whole run, so the scene shows how
+  // far the run is. It lasts across the run's stages: Battle.lab(bar) starts it, .progress(p) (0..1) fills the tubes and raises the tower, .stop() ends it.
+  // Same switch and reduced-motion rule; CSS only (no canvas, no timers).
   const FLASK = `<svg class="lb-flask" viewBox="0 0 30 40" aria-hidden="true"><path d="M11 3h8M12 3v11L4 34a3 3 0 0 0 3 4h16a3 3 0 0 0 3-4l-8-20V3" class="lb-glass"/>
     <path d="M7.5 27h15l3 7a2 2 0 0 1-2 3H6.5a2 2 0 0 1-2-3z" class="lb-liquid"/><circle class="lb-bub" cx="12" cy="31" r="1.6"/><circle class="lb-bub lb-bub-2" cx="17" cy="30" r="1.2"/><circle class="lb-bub lb-bub-3" cx="15" cy="32" r="1"/></svg>`;
-  const CRANE = `<svg class="lb-crane" viewBox="0 0 60 40" aria-hidden="true"><path d="M6 40V4h40" class="lb-beam"/><path d="M6 12l8-8" class="lb-beam"/>
-    <g class="lb-hook"><path d="M40 4v14" class="lb-cable"/><rect x="35" y="18" width="10" height="7" rx="1" class="lb-load"/></g></svg>`;
+  // three small cards with a magnifying glass sweeping across them
+  const LOOK = `<svg class="lb-look" viewBox="0 0 52 40" aria-hidden="true"><rect x="3" y="12" width="12" height="17" rx="1.5" class="lb-card"/><rect x="19" y="12" width="12" height="17" rx="1.5" class="lb-card"/><rect x="35" y="12" width="12" height="17" rx="1.5" class="lb-card"/>
+    <path d="M6 17h6M6 21h6M22 17h6M22 21h6M38 17h6M38 21h6" class="lb-text"/><g class="lb-lens"><circle cx="9" cy="14" r="6.5" class="lb-ring"/><path d="M13.7 18.7l7 7" class="lb-handle"/></g></svg>`;
+  const TUBES = 5;
+  // a rack of test tubes; each fills with the run (--f is how full it is, 0..1)
+  const RACK = (() => { let t = ''; for (let i = 0; i < TUBES; i++) t += `<span class="lb-tube" style="--i:${i}"><span class="lb-fill"></span></span>`; return `<div class="lb-rack" aria-hidden="true">${t}</div>`; })();
   const BLOCKS = 8;
   function lab(bar) {
     const b = typeof bar === 'string' ? document.querySelector(bar) : bar;
@@ -89,12 +95,16 @@
     const el = start(b, 'lab'); if (!el) return none;
     el.className = 'battle bt-lab' + (document.hidden ? ' bt-paused' : '');
     let tower = ''; for (let i = 0; i < BLOCKS; i++) tower += `<span class="lb-block" style="--i:${i}"></span>`;
-    el.innerHTML = `<div class="bt-arena lb-arena">${FLASK}${CRANE}<div class="lb-tower">${tower}</div></div>`;
-    const blocks = [...el.querySelectorAll('.lb-block')];
-    let shown = -1;
+    el.innerHTML = `<div class="bt-arena lb-arena">${FLASK}${LOOK}${RACK}<div class="lb-tower">${tower}</div></div>`;
+    const blocks = [...el.querySelectorAll('.lb-block')], fills = [...el.querySelectorAll('.lb-fill')];
+    let shown = -1, shownF = -1;
     return {
       el,
-      progress(p) { const n = Math.max(0, Math.min(BLOCKS, Math.floor((+p || 0) * BLOCKS + 1e-9))); if (n === shown) return; shown = n; blocks.forEach((x, i) => x.classList.toggle('on', i < n)); },
+      progress(p) {
+        p = Math.max(0, Math.min(1, +p || 0));
+        const f = Math.round(p * 100); if (f !== shownF) { shownF = f; fills.forEach((x, i) => x.style.setProperty('--f', Math.max(0, Math.min(1, p * TUBES - i)).toFixed(2))); }
+        const n = Math.max(0, Math.min(BLOCKS, Math.floor(p * BLOCKS + 1e-9))); if (n === shown) return; shown = n; blocks.forEach((x, i) => x.classList.toggle('on', i < n));
+      },
       stop() { if (live.get(b) && live.get(b).el === el) stop(b); }
     };
   }

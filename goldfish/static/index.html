@@ -326,7 +326,7 @@
   <section id="tab-improve" class="panel" role="tabpanel">
     <p class="hint improve-intro" data-fold>What should I change? Play the deck against other decks and try changes one at a time. Run a simulation on the Simulate tab first for the measured numbers.</p>
     <div class="card-box" id="oppBox">
-      <div class="box-head"><h2>Opponents</h2><span class="hint">The other decks the Policy lab and the A/B test play against: random decks, or ones you select. Mirror match and Matchup use the opponent chosen in the 1v1 box on the Versus tab (2 players). Remembered for each deck.</span></div>
+      <div class="box-head"><h2>Opponents</h2><span class="hint">The other decks the A/B test plays against: random decks, or ones you select (the Policy lab always plays your deck against a copy of itself). Mirror match and Matchup use the opponent chosen in the 1v1 box on the Versus tab (2 players). Remembered for each deck.</span></div>
       <div class="row wrap">
         <label id="plOppWrap">Opponents <select id="plOpp"><option value="random" selected>Random decks</option><option value="selected">Selected decks</option></select></label>
         <label id="plOppNWrap">How many <input id="plOppN" type="number" min="1" max="20" value="5" title="The Policy lab uses at most 12 of them, the A/B test up to 20."></label>
@@ -334,16 +334,14 @@
       </div>
     </div>
     <div class="card-box" id="labBox">
-      <div class="box-head"><h2>Policy lab <span class="pill approx"><span class="sf"><span class="s">beta</span><span class="f">in beta</span></span></span></h2><span class="hint">Learn by trial and error: the engine plays the same games with each option and keeps the one that does better. What it learns is saved in this browser for this deck and used by the autopilot.</span></div>
+      <div class="box-head"><h2>Policy lab <span class="pill approx"><span class="sf"><span class="s">beta</span><span class="f">in beta</span></span></span></h2><span class="hint">One button tests every choice that applies to this deck: each option plays your deck against an unchanged copy of itself (a mirror), same shuffles, both seats taking turns on the play. An option that beats its own default by more than chance is offered to keep. What you keep is saved in this browser for this deck and used by the autopilot.</span></div>
       <div class="row wrap">
-        <label>Choice <select id="plDecision"></select></label>
-        <label>Test by <select id="plMode"><option value="field" selected>Against other decks (win rate)</option><option value="goldfish">Goldfish (how early it wins)</option><option value="mirror">Mirror match (vs the Duel opponent)</option><option value="every">Every test (goldfish, then other decks)</option></select></label>
         <label>Games per option <input id="plN" title="1,850 games: every percentage is within about ±3 points of the true value (99% of the time; ±2.3 points 95% of the time). More games are more precise but slower: 5,000 → ±1.8, 10,000 → ±1.3 (99%)." type="number" min="50" max="20000" value="1850"></label>
         <button id="plRun" class="primary">Run the lab</button>
         <button id="plStop" class="ghost" hidden>Stop</button>
         <div id="plProgress" class="progress"><div></div></div>
       </div>
-      <div id="plWhy" class="hint"></div>
+      <p id="plCount" class="hint"></p>
       <div id="plSkipped" class="hint"></div>
       <div id="plInfo" class="hint"></div>
       <div id="plOut"></div>
