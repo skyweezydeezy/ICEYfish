@@ -1100,6 +1100,25 @@
    }
   },
   {
+   "code": "mdc",
+   "name": "Darkhold Destiny Commander",
+   "released_at": "2027-04-09",
+   "set_type": "commander",
+   "icon": "https://svgs.scryfall.io/sets/mdc.svg?1796014800",
+   "partial": true,
+   "preview": true,
+   "cards": 1,
+   "originals": 1,
+   "reprints": 0,
+   "missing": 0,
+   "coverage": {
+    "full": 0,
+    "approx": 0,
+    "partial": 1,
+    "none": 0
+   }
+  },
+  {
    "code": "dst",
    "name": "Darksteel",
    "released_at": "2004-02-06",
@@ -3332,6 +3351,25 @@
    }
   },
   {
+   "code": "mdd",
+   "name": "Marvel: Darkhold Destiny",
+   "released_at": "2027-04-09",
+   "set_type": "expansion",
+   "icon": "https://svgs.scryfall.io/sets/mdd.svg?1796014800",
+   "partial": true,
+   "preview": true,
+   "cards": 7,
+   "originals": 7,
+   "reprints": 0,
+   "missing": 0,
+   "coverage": {
+    "full": 2,
+    "approx": 1,
+    "partial": 2,
+    "none": 2
+   }
+  },
+  {
    "code": "spm",
    "name": "Marvel's Spider-Man",
    "released_at": "2025-09-26",
@@ -3743,6 +3781,25 @@
     "full": 2,
     "approx": 0,
     "partial": 4,
+    "none": 1
+   }
+  },
+  {
+   "code": "nac",
+   "name": "Nauctis: The Sunken Realm Commander",
+   "released_at": "2027-02-05",
+   "set_type": "commander",
+   "icon": "https://svgs.scryfall.io/sets/nac.svg?1796014800",
+   "partial": true,
+   "preview": true,
+   "cards": 2,
+   "originals": 2,
+   "reprints": 0,
+   "missing": 0,
+   "coverage": {
+    "full": 0,
+    "approx": 0,
+    "partial": 1,
     "none": 1
    }
   },
@@ -5772,6 +5829,25 @@
    "cards": 1,
    "originals": 0,
    "reprints": 1,
+   "missing": 0,
+   "coverage": {
+    "full": 1,
+    "approx": 0,
+    "partial": 0,
+    "none": 0
+   }
+  },
+  {
+   "code": "pw27",
+   "name": "Wizards Play Network 2027",
+   "released_at": "2027-01-01",
+   "set_type": "promo",
+   "icon": "https://svgs.scryfall.io/sets/star.svg?1796014800",
+   "partial": true,
+   "preview": true,
+   "cards": 1,
+   "originals": 1,
+   "reprints": 0,
    "missing": 0,
    "coverage": {
     "full": 1,
