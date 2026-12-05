@@ -1,0 +1,8 @@
+# TEACH-FGR (TASK, Sonnet medium) — 2026-12-05
+Branch `claude/teach-fgr`, from `claude/deck-import-4` @ 8043ed1b (Version 363 + the deck Five Golden Rings). Carries the deck; MAIN merges it as one.
+
+- **Wren's Run Hydra** "Reinforce X—{X}{G}{G}": `a.reinforce`; a hand ability in `abilityList` (instant speed; the X sheet, then `target:reinforce`; Cancel before paying spends nothing; target picked AT ACTIVATION, counters put at resolution through `reinforceHit`, which re-checks legality). The autopilot (`deckAbilities`) reinforces its own best creature with spare mana after combat (X >= 2), never theirs. Helpers `reinforcePool/Pick/Hit` sit before `stackRun`.
+- **Yavimaya Hollow** "{G}, {T}: Regenerate target creature": `a.regenAny` + `a.regenOther{any:true}`. A person's menu entry (own entry, target `regen` picked AT ACTIVATION, Cancel spends nothing; `otherAbilities` skips the old generic line). The autopilot's use is reactive: `regenerates()` spends an untapped Hollow + {G} on its own creature that would die (damage, mass destroy, and now single-target destroy). A seated person is asked first (`askUse`, default pays = autopilot).
+- **Engine change others build on:** `removalOf` (single-target destroy) now calls `regenerates()` (shield, `{B}: regenerate ~`, Hollow), unless `f.noRegen` or the spell's text says "can't be regenerated" (Terror). Before, only mass destroy and combat damage honoured regeneration.
+- Test `tests/engine/teach-fgr.test.js` (41 checks, about 1 s). `rules-batch29` moved Yavimaya Hollow from "Yours to use" to read.
+- Gotcha: `a.activated` entries pay the cost BEFORE the target sheet, so Cancel could not refund: use a hand-coded menu entry when a target must be picked first.
