@@ -566,13 +566,15 @@
   const boastLimit = g => 1 + (bfInfo(g).birgi ? 1 : 0);
   const boastLeft = (g, p) => p.attackedTurn === g.turn && (p.boastTurn !== g.turn ? 0 : (p.boastN || 1)) < boastLimit(g);
   function boastUsed(g, p) { if (p.boastTurn === g.turn) p.boastN = (p.boastN || 1) + 1; else { p.boastTurn = g.turn; p.boastN = 1; } }
+  // R18-06 (CR 307.1, 117.1a, 702.6a, 702.184a): "activate only as a sorcery" (Equip, Station, Level up, Reconfigure, printed text) is allowed only in the active player's main phase with the stack empty; null when it is. Crew is an instant-speed ability and does not use it.
+  const sorceryWhy = g => g.activeTurn === false ? 'only on your turn' : g._inCombat ? 'only in your main phase' : (g.inWindow || g.inResponse || g.inRespond || g._respMenu || tableStack(g).length) ? 'only as a sorcery (the stack is not empty)' : null;
   function actOnlyWhy(g, p, ab) {
     for (const c of ab.only || []) {
       if (c.k === 'r1502Toys' && !ponyToys(g).length) return 'you own no My Little Pony toys (Settings)';          // R15-02 Rarity
       if (c.k === 'boast') { if (p.attackedTurn !== g.turn) return 'it has not attacked this turn'; if (!boastLeft(g, p)) return 'boast abilities can be activated once each turn'; }          // Boast
 
       if (c.k === 'level' && ((p.level || 0) < c.min || (c.max != null && (p.level || 0) > c.max))) return 'it works at level ' + c.min + (c.max != null ? '-' + c.max : '+') + ' (it is level ' + (p.level || 0) + ')';          // R8-09
-      if ((c.k === 'sorcery' || c.k === 'turn') && g.activeTurn === false) return 'only on your turn';
+      if (c.k === 'turn' && g.activeTurn === false) return 'only on your turn'; if (c.k === 'sorcery') { const sw = sorceryWhy(g); if (sw) return sw; }          // R18-06
       if (c.k === 'tc5CraftSix' && tc5CraftPool(g, p, []).length < 6) return 'you need six artifacts to exile with it';
       if (c.k === 'tc5Counters' && tc5CounterList(g, c.kind).length < c.n) return `you need ${c.n} counters among your creatures`;
       if (c.k === 'power' && !g.battlefield.some(q => isCreaturePerm(q) && !q.phased && powerOf(g, q) >= c.n)) return `it needs a creature with power ${c.n} or greater`;
@@ -4074,6 +4076,16 @@
         if ((mu = line.match(/^((?:\{[^}]+\})+): until end of turn, each (\w+) creature you control has base power and toughness (\d+)\/(\d+) and becomes a dinosaur in addition to its other creature types/i))) { a.shepherd = { cost: parseCost(mu[1]), filter: mu[2].toLowerCase(), p: +mu[3], t: +mu[4] }; rec.status = 'ok'; continue; }          // Allosaurus Shepherd
         if (/^each nontoken creature you control gets \+1\/\+1 for each other creature you control with the same name as that creature/i.test(line)) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'sameName' }); rec.status = 'ok'; continue; }          // Mirror Box
       }
+      // ---- R18-02: Star Trek Planet + Station stretch (Gaseous / Subspace Anomaly, U.S.S. Stargazer, Captain Jean-Luc Picard, Chief Montgomery Scott, Võx)
+      { const NPX18 = 'create a tapped planet land token named new planet with "\\{t\\}: add one mana of any color\\."', NP18 = { type: 'token', n: 1, tapped: true, creature: false, land: true, name: 'New Planet', typeLine: 'Token Land — Planet' };
+        let m18;
+        if (new RegExp('^(\\{5\\}\\{u\\}), \\{t\\}, sacrifice ~: draw two cards\\. ' + NPX18 + '\\.?$', 'i').test(line)) { a.activated.push({ cost: parseCost('{5}{U}'), tap: true, sacSelf: true, autoGate: 'never', fx: [{ type: 'draw', n: 2 }, NP18], text: raw }); rec.status = 'ok'; continue; }          // Gaseous Anomaly (a person's menu)
+        if (new RegExp('^(\\{4\\}\\{w\\}), \\{t\\}, sacrifice ~: create two 1\\/1 red officer creature tokens\\. ' + NPX18 + '\\.?$', 'i').test(line)) { a.activated.push({ cost: parseCost('{4}{W}'), tap: true, sacSelf: true, autoGate: 'never', fx: [{ type: 'token', n: 2, tapped: false, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Officer'], keywords: [], artifact: false, name: 'Officer' }, NP18], text: raw }); rec.status = 'ok'; continue; }          // Subspace Anomaly
+        if (/^whenever (?:~|u\.s\.s\. stargazer) attacks, create a tapped and attacking 4\/3 colorless spacecraft illusion artifact creature token with flying\. exile that token at end of combat\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'r1802Illusion' }], text: raw }); rec.status = 'ok'; continue; }          // U.S.S. Stargazer
+        if (/^tap seven untapped officers you control: search your library for a spacecraft card, put it onto the battlefield with seven charge counters on it, then shuffle\.?$/i.test(line)) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: false, gate: 'ct48', autoGate: 'never', c48: { tapN: 7, tapWhat: 'type:officer' }, fx: [{ type: 'tapCost', n: 7, what: 'type:officer' }, { type: 'r1802Picard' }], text: raw }); rec.status = 'ok'; continue; }          // Captain Jean-Luc Picard
+        if ((m18 = line.match(/^(?:strange new worlds — )?(\{6\}), \{t\}: you may put a creature or spacecraft card from your hand onto the battlefield\. it enters with x additional \+1\/\+1 counters on it if it's a creature and x additional charge counters on it if it's a spacecraft, where x is the number of differently named lands you control\.?$/i))) { a.activated.push({ cost: parseCost(m18[1]), tap: true, autoGate: 'never', fx: [{ type: 'r1802Scott' }], text: raw }); rec.status = 'ok'; continue; }          // Chief Montgomery Scott
+        if (/^when ~ enters and at the beginning of your first main phase, the next artifact creature spell and the next spacecraft spell you cast this turn have undaunted\.?/i.test(line)) { a.triggers.push({ kinds: ['etb', 'main'], fx: [{ type: 'r1802Vox' }], text: raw }); rec.status = 'ok'; continue; }          // Võx, Child of the Collective
+      }
       // ---- R17-01: Star Trek Station / Spacecraft / Planet + Warp (one block: Kirk, Federation Resupply, Guidance Failure, Stray from History, Zefram Cochrane, Sulu, U.S.S. Enterprise-D, Kes)
       { const TR17 = (kinds, fx, extra) => { a.triggers.push(Object.assign({ kinds, fx, text: raw }, extra || {})); rec.status = 'ok'; };
         if (/^other officers, artificers, doctors, pilots, scientists, and spacecraft creatures you control get \+2\/\+2\.?$/i.test(line)) { a.statics.anthems.push({ other: true, filter: 'officer|artificer|doctor|pilot|scientist|spacecraft', p: 2, t: 2, keywords: [] }); rec.status = 'ok'; continue; }          // Kirk, Man of Action (a Spacecraft is only a creature at its last station level)
@@ -4088,6 +4100,9 @@
         if (/^whenever one or more charge counters are put on ~ for the first time each turn, exile the top card of your library\. you may play that card this turn\.?$/i.test(line)) { a.chargeImpulse = true; rec.status = 'ok'; continue; }          // U.S.S. Enterprise-D (r17ChargeAfter)
         if (/^at the beginning of your end step, put a time counter on ~, then draw x cards, where x is the number of time counters on (?:her|him|it|~)\. then if (?:she|he|it) has nine or more time counters on (?:her|him|it), sacrifice (?:her|him|it)\.?$/i.test(line)) { TR17(['end'], [{ type: 'r17Kes' }]); continue; }          // Kes, Evolving Telepath
       }
+      // ---- R18-03: charge-counter replacement effects (Lt. Cmdr. Geordi La Forge, Optimization Annex)
+      { if (/^if you would put one or more charge counters on an artifact you control, put twice that many charge counters on that artifact instead\.?$/i.test(line)) { a.statics.chargeDouble = (a.statics.chargeDouble || 0) + 1; rec.status = 'ok'; continue; }
+        if (/^if one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead\.?$/i.test(line)) { a.statics.chargePlus = (a.statics.chargePlus || 0) + 1; rec.status = 'ok'; continue; } }
       // ---- built-in decks: Friendship Is Magic (the pony cards) and Nothing Personal
       { const UNSIM = () => { rec.status = 'neutral'; rec.tag = 'unsim'; };          // depends on card art, a toy, the time of day or a random card name: left out, and labelled so
         let mp;
@@ -5540,6 +5555,7 @@
       else if (r.neutral) rec.status = 'neutral';
     }
     if (a._wrathModes) { a.spellFx.push({ type: 'modal', modes: a._wrathModes, pick: 1 }); a._wrathModes = null; }
+    if (a.isInstantSorcery && /\btarget [^.\n]*cards? from (?:your|a) graveyard to (?:your|its owner's) hand/i.test(text)) { const mark = fx => { for (const f of fx) { if (f.type === 'gyReturn' && !f.random) f.lockCast = true; else if (f.type === 'modal') f.modes.forEach(mark); } }; mark(a.spellFx); }          // R18-01: a spell's graveyard card is a target, chosen as it is cast
     if (!a.linkReturn && /\bexile [^.]*until ~ leaves the battlefield/i.test(text)) { a.linkReturn = 'battlefield'; a.untilOne = true; }          // BLINK-B: the one-ability wording (Banishing Light): if ~ left before it resolved, nothing is exiled
     if (a.citadel) for (const t of a.triggers) if (t.kinds.includes('combat')) t.cond = { kind: 'siege', mode: 'khans' };
     if (a.isInstantSorcery && !a.prot && /(^|\n)creatures you control gain indestructible until end of turn\.?(\n|$)/i.test(card.oracle_text || '')) a.prot = 'flawless';          // ENG-RESP1: Flawless Maneuver (the spell's own effect is already read): the autopilot answers a wrath or lethal damage with it
@@ -6562,6 +6578,8 @@
     if (q.card.a.kraj) (info.krajs = info.krajs || []).push(q);
     if (q.card.a.thranduil) (info.thranduils = info.thranduils || []).push(q);
     if (st.counterPlusAll) info.cplusAll = (info.cplusAll || 0) + st.counterPlusAll;
+    if (st.chargePlus) info.chargePlus = (info.chargePlus || 0) + st.chargePlus;          // R18-03: Optimization Annex
+    if (st.chargeDouble) info.chargeDouble = (info.chargeDouble || 0) + st.chargeDouble;          // R18-03: Lt. Cmdr. Geordi La Forge
     if (st.counterPlusPlayer) info.cplusPlayer = (info.cplusPlayer || 0) + st.counterPlusPlayer;
     if (q.card.a.deathrite) (info.drs = info.drs || []).push(q);
     if (q.card.a.druidUntap) (info.druids = info.druids || []).push(q);
@@ -8140,7 +8158,7 @@
     let best = null, bs = -Infinity;
     for (const i of g.graveyard) {
       const a = i.card.a;
-      if (i.card.commander) continue;
+      if (i.card.commander || (lockRec && lockRec.taken.has(i))) continue;          // R18-01: a card another target of this spell already took
       const ok = (f.filter === 'eldrazi') ? a.isCreature && /\bEldrazi\b/.test(i.card.type_line || '') : (f.filter === 'zombie') ? /\bZombie\b/.test(i.card.type_line || '') : f.filter === 'historic' ? (a.isArtifact || a.isLegendary || /\bSaga\b/.test(i.card.type_line || '')) : f.filter === 'creature' ? a.isCreature : f.filter === 'artifact' ? a.isArtifact : f.filter === 'instsorc' ? a.isInstantSorcery : f.filter === 'permanent' ? (a.isPermanent && !a.isLand) : f.filter && f.filter.includes('|') ? matchesFilter(i.card, f.filter) : true;
       if (!ok || (f.nonleg && a.isLegendary)) continue;          // Extus: nonlegendary
       if (all) all.push(i);
@@ -8171,13 +8189,14 @@
     const inf = bfInfo(g);
     const lz = inf.cplusLz && (isCreaturePerm(p) || p.card.a.isPlaneswalker) ? inf.cplusLz : 0;          // Lae'zel: one more of each kind
     const cmx = inf.cmc && isCreaturePerm(p) ? counterMult(g) * Math.pow(2, inf.cmc) : counterMult(g);          // R17-02 M'Benga: his doubling is one more doubler for a creature you control, every kind of counter (the plus-one effects still come first: the larger result, CR 616.1)
-    let add = noDouble ? n : (kind === '+1/+1' && isCreaturePerm(p) ? (n + lz + inf.cplus + (inf.cplusOther ? inf.cplusOther.filter(h => h !== p).length : 0) + (inf.cplusTribe ? inf.cplusTribe.filter(f => matchesFilter(p.card, f)).length : 0)) * cmx * Math.pow(2, inf.cbr) : (n + (inf.cplusAll && kind !== 'loyalty' && (isCreaturePerm(p) || p.card.a.isArtifact) ? inf.cplusAll : 0) + (kind === '+1/+1' ? 0 : lz)) * cmx);          // Hardened Scales adds one first, then Doubling Season and Branching Evolution double
+    let add = noDouble ? n : (kind === '+1/+1' && isCreaturePerm(p) ? (n + lz + inf.cplus + (inf.cplusOther ? inf.cplusOther.filter(h => h !== p).length : 0) + (inf.cplusTribe ? inf.cplusTribe.filter(f => matchesFilter(p.card, f)).length : 0)) * cmx * Math.pow(2, inf.cbr) : (n + (kind === 'charge' && p.card.a.isArtifact ? (inf.chargePlus || 0) : 0) + (inf.cplusAll && kind !== 'loyalty' && (isCreaturePerm(p) || p.card.a.isArtifact) ? inf.cplusAll : 0) + (kind === '+1/+1' ? 0 : lz)) * cmx * (kind === 'charge' && p.card.a.isArtifact && inf.chargeDouble ? Math.pow(2, inf.chargeDouble) : 1));          // R18-03 Annex (+1) and Geordi (x2) on a charge counter for an artifact; Hardened Scales adds one first, then Doubling Season and Branching Evolution double
     if (!noDouble && inf.loadingZone && isCreaturePerm(p) && g.battlefield.includes(p)) add *= Math.pow(2, inf.loadingZone);          // Loading Zone
     return add;
   }
   // what follows counters being put on a permanent: the 'counters' event, All Will Be One, Animation Module, countersPut watchers (Shalai and Hallar)
   function countersPutAfter(g, p, kind, add, ev, source, inf) {
     ev.push({ type: 'counters', n: add, kind, perms: [p], source });
+    if (kind === 'charge' && add > 0 && p && p.card.a.chargeImpulse) r17ChargeAfter(g, p, add, ev);          // R18-03: U.S.S. Enterprise-D from any source (station, proliferate, a spell)
     if (!g.dry && add > 0 && p && tableHas(g, 'statics.danny') && g._r404St !== p && g.battlefield.includes(p) && isCreaturePerm(p)) r404Danny(g, p, ev);          // R4-04: Danny Pink
     if (!g.dry && p && g.battlefield.includes(p) && tableHas(g, 'greatGoblin') && hasSubtype(p.card, ['goblin', 'orc', 'army'])) for (const q of g.battlefield.filter(x => x.card.a.greatGoblin && !x.phased)) { ev.push({ type: 'note', text: `${q.card.name}: counters on ${p.card.name}, 2 damage to the opponent`, source: q }); damageOpp(g, 2, ev, q); }          // The Great Goblin
     { const aw = bfInfo(g).awbo; if (aw && !g.dry && add > 0 && g.killTurn == null && (g.awboDepth || 0) < 30) { g.awboDepth = (g.awboDepth || 0) + 1; damageOpp(g, add, ev, aw); g.awboDepth--; } }          // All Will Be One
@@ -8324,7 +8343,7 @@
   function otherCounterOff(q, k) { if (F3KW.has(k) && q.kwCounters && q.kwCounters.has(k)) kwCounterOff(q, k); else q.other = Object.assign({}, q.other, { [k]: q.other[k] - 1 }); }          // any one counter of kind k (the generic removers)
   function addCounters(g, p, kind, n, ev, source, noDouble) {
     const inf = bfInfo(g), add = counterAmount(g, p, kind, n, noDouble); if (!(add > 0)) return 0;
-    if (kind === 'charge' && p.card.a.stages && p.card.a.stages.kind === 'station') { p.charge = (p.charge || 0) + add; stageSync(g, p); ev.push({ type: 'counters', n: add, kind, perms: [p], source }); return add; }
+    if (kind === 'charge' && p.card.a.stages && p.card.a.stages.kind === 'station') { p.charge = (p.charge || 0) + add; stageSync(g, p); countersPutAfter(g, p, kind, add, ev, source, inf); return add; }          // R18-03: the same event and watchers as every other counter
     if (kind === '+1/+1') p.counters = (p.counters || 0) + add;
     else if (kind === '-1/-1') p.counters = (p.counters || 0) - (isCreaturePerm(p) && g.battlefield.includes(p) && inf.vizier ? add - 1 : add);          // Vizier of Remedies: one fewer
     else if (kind === 'loyalty') p.loyalty = (p.loyalty || 0) + add;
@@ -9060,6 +9079,7 @@
     else if (g.affNext === g.turn && c.generic > 0) c = Object.assign({}, c, { generic: Math.max(0, c.generic - g.battlefield.filter(q => q.card.a.isArtifact && !q.phased).length) });          // T-139: Saheeli, the Gifted +1 (affinity for artifacts)
     if (g.willDisc === g.turn && c.generic > 0 && (inst.card.a.isInstantSorcery || inst.card.a.isPlaneswalker)) c = Object.assign({}, c, { generic: Math.max(0, c.generic - 2) });          // T-139 part 3: Will Kenrith -2: instants, sorceries and planeswalkers cost {2} less until your next turn
     if (g.tzFree && g.tzFree.turn === g.turn && !g.dry && inst.card.a.isCreature && g.hand.includes(inst) && colorsOf(g, inst.card).some(c => g.tzFree.colors.includes(c))) c = { generic: 0, pips: [], x: 0 };          // World War Hulk: the next red or green creature spell this turn costs nothing
+    if (g.voxUnd && g.voxUnd.turn === g.turn && !g.dry && g.hand.includes(inst) && c.generic > 0 && ((g.voxUnd.art && inst.card.a.isArtifact && inst.card.a.isCreature) || (g.voxUnd.craft && /\bSpacecraft\b/.test(inst.card.type_line || '')))) c = Object.assign({}, c, { generic: Math.max(0, c.generic - Math.max(1, otherPlayers(g).length)) });          // R18-02 Võx: undaunted ({1} less per opponent) for the next artifact creature spell and the next Spacecraft spell
     inst._phyLife = 0;
     if (inst.xZero && c.x) c = Object.assign({}, c, { generic: Math.max(0, c.generic - c.x), x: 0 });          // T-135 (the base X = 1 sits in the generic part, a.cost): a person chose X = 0 (CR 107.3): no mana for X
     if (!c.phy || !c.phy.length) return c;
@@ -11836,7 +11856,7 @@
           if (milledCr.length && bfInfo(g).graveReaver && !g.dry) { const b = milledCr.filter(i => g.graveyard.includes(i)).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0]; if (b) { g.graveyard.splice(g.graveyard.indexOf(b), 1); enterWithTriggers(g, b, {}, ev); ev.push({ type: 'note', text: `Colossal Grave-Reaver: ${b.card.name} is milled onto the battlefield`, source }); } }
           break;
         }
-        case 'gyReturn': { const all = g.ask && !g.dry && !f.random ? [] : null; let t = gyTarget(g, f, all); if (!t && !f.random && !(f.filter && f.filter.includes('|'))) { const xs = all || []; if (!all) gyTarget(g, f, xs); if (xs.length) { const ctx = tutorContext(g); t = xs.reduce((b, i) => tutorScore(g, i, ctx) > tutorScore(g, b, ctx) ? i : b); } }          /* LAND-1: a legal target is returned even when the autopilot rates it low (Buried Ruin) */ if (all) t = gyAsk(g, t, f.filter === 'instsorc' ? all.filter(i => i.card.a.isInstantSorcery) : all, 'hand', source); if (t) { g._gyRetMv = t.card.a.mv || 0; g.graveyard.splice(g.graveyard.indexOf(t), 1); if (f.bfIfLife && (g.lifeGainedThisTurn || 0) >= f.bfIfLife) enterWithTriggers(g, t, {}, ev); else { g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); if (f.lifeMv) gainLife(g, t.card.a.mv || 0, ev, source); if (f.lifePow) gainLife(g, Math.max(0, t.card.a.power || 0), ev, source); if (f.drainPowArt && g.battlefield.filter(q => q.card.a.isArtifact && !q.phased).length >= f.drainPowArt) { const pw = Math.max(0, Number(t.card.a.power) || 0); if (pw) damageOpp(g, pw, ev, source); } } } break; }          // Aerith: with 7 or more life gained, onto the battlefield instead
+        case 'gyReturn': { const GL = lockRec ? null : tgtLock(g, f), all = g.ask && !g.dry && !f.random && !GL ? [] : null; let t = GL ? (GL.t && g.graveyard.includes(GL.t) ? GL.t : null) : gyTarget(g, f, all); if (GL && GL.t && !t) ev.push({ type: 'note', text: `${GL.t.card.name} is no longer a legal target`, source }); if (GL && !GL.t) break; /* R18-01: a lockCast spell picked this card as it was cast (CR 601.2c); at resolution it must still be in the graveyard (608.2b) */ if (!GL) { if (!t && !f.random && !(f.filter && f.filter.includes('|'))) { const xs = all || []; if (!all) gyTarget(g, f, xs); if (xs.length) { const ctx = tutorContext(g); t = xs.reduce((b, i) => tutorScore(g, i, ctx) > tutorScore(g, b, ctx) ? i : b); } }          /* LAND-1: a legal target is returned even when the autopilot rates it low (Buried Ruin) */ if (all) t = gyAsk(g, t, f.filter === 'instsorc' ? all.filter(i => i.card.a.isInstantSorcery) : all, 'hand', source); }  if (lockRec) { lockRec.map.set(f, t ? { t } : { none: true }); if (t) lockRec.taken.add(t); break; } if (t) { g._gyRetMv = t.card.a.mv || 0; g.graveyard.splice(g.graveyard.indexOf(t), 1); if (f.bfIfLife && (g.lifeGainedThisTurn || 0) >= f.bfIfLife) enterWithTriggers(g, t, {}, ev); else { g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); if (f.lifeMv) gainLife(g, t.card.a.mv || 0, ev, source); if (f.lifePow) gainLife(g, Math.max(0, t.card.a.power || 0), ev, source); if (f.drainPowArt && g.battlefield.filter(q => q.card.a.isArtifact && !q.phased).length >= f.drainPowArt) { const pw = Math.max(0, Number(t.card.a.power) || 0); if (pw) damageOpp(g, pw, ev, source); } } } break; }          // Aerith: with 7 or more life gained, onto the battlefield instead
         case 'famGy': famGyRun(g, f, source, ev); break;          // FAM-2
         case 'famDig': famDigRun(g, f, source, ev); break;          // FAM-2
         case 'famCastYard': { if (g.dry) break; const X = Math.max(0, g.xValue || 0), cs = g.graveyard.filter(i => !i.card.commander && !i.card.a.isLand && f.dd.test(g, i.card, X) && (i.card.a.spellFx.length || i.card.a.isPermanent) && !i.card.a.counter && famCastLegal(g, i));          // FAM-2: cast a card from your graveyard for free (Goblin Dark-Dwellers)
@@ -13324,6 +13344,25 @@
         }
         case 'kariToken': { createTokens(g, { type: 'token', n: 1, creature: true, p: 2, t: 1, colors: ['R'], subtypes: ['Monkey'], keywords: [], artifact: false, name: 'Ragavan' }, 1, ev, source);
           const r = g.battlefield[g.battlefield.length - 1]; if (r && r.token) { r.tapped = true; r.sick = false; r.attacking = true; r.exileEoc = true; r.attackedTurn = g.turn; (g._extraAtk = g._extraAtk || []).push(r); } break; }
+        case 'r1802Illusion': {          // R18-02 U.S.S. Stargazer: the 4/3 Spacecraft Illusion enters tapped and attacking, exiled at end of combat
+          createTokens(g, { type: 'token', n: 1, tapped: true, creature: true, p: 4, t: 3, colors: [], subtypes: ['Spacecraft', 'Illusion'], keywords: ['flying'], artifact: true, name: 'Spacecraft Illusion' }, 1, ev, source);
+          const r = g.battlefield[g.battlefield.length - 1]; if (r && r.token && r.card.name === 'Spacecraft Illusion') { r.tapped = true; r.sick = false; r.attacking = true; r.exileEoc = true; r.attackedTurn = g.turn; (g._extraAtk = g._extraAtk || []).push(r); } break; }
+        case 'r1802Picard': {          // R18-02 Captain Jean-Luc Picard: a Spacecraft from the library onto the battlefield with seven charge counters, then shuffle
+          const opts = g.library.filter(i => /\bSpacecraft\b/.test(i.card.type_line || '') && !entryBlocked(g, i.card, 'lib')); let t = opts.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
+          if (t && g.ask && !g.dry && opts.length > 1) t = decide(g, { kind: 'search', options: opts, def: t, f: { dest: 'battlefield' }, source }) || t;
+          if (t) { g.library.splice(g.library.indexOf(t), 1); const perm = enterWithTriggers(g, t, {}, ev); if (perm && g.battlefield.includes(perm)) { addCounters(g, perm, 'charge', 7, ev, source); if (perm.card.a.stages) stageSync(g, perm); } ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${t.card.name} is put onto the battlefield with seven charge counters`, source }); }
+          else ev.push({ type: 'note', text: `${source ? source.card.name : 'Picard'}: no Spacecraft card in the library`, source });
+          shuffle(g.library, g.rnd); touch(g); break; }
+        case 'r1802Scott': {          // R18-02 Chief Montgomery Scott: a creature or Spacecraft card from hand onto the battlefield with X extra counters (X = differently named lands)
+          const opts = g.hand.filter(i => !i.card.a.isLand && (i.card.a.isCreature || /\bSpacecraft\b/.test(i.card.type_line || '')) && !entryBlocked(g, i.card, 'other')); if (!opts.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no creature or Spacecraft card in hand`, source }); break; }
+          let t = opts.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
+          if (g.ask && !g.dry) t = decide(g, { kind: 'search', options: opts, def: t, f: { dest: 'battlefield', optional: true }, source, optional: true }) || null;
+          if (!t) break;
+          const X = new Set(g.battlefield.filter(q => q.card.a.isLand || q.asLand).map(q => q.card.name)).size;
+          g.hand.splice(g.hand.indexOf(t), 1); const perm = enterWithTriggers(g, t, {}, ev);
+          if (perm && g.battlefield.includes(perm) && X > 0) { if (/\bSpacecraft\b/.test(perm.card.type_line || '')) { addCounters(g, perm, 'charge', X, ev, source); if (perm.card.a.stages) stageSync(g, perm); } if (perm.card.a.isCreature) addCounters(g, perm, '+1/+1', X, ev, source); }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${t.card.name} is put onto the battlefield from your hand with ${X} additional counter${X === 1 ? '' : 's'}`, source }); touch(g); break; }
+        case 'r1802Vox': g.voxUnd = { turn: g.turn, art: true, craft: true }; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted`, source }); break;          // R18-02 Võx (effectiveCost reads g.voxUnd)
         case 'exploreSelf': { const t = f.subj && subject && subject.iid != null && g.battlefield.includes(subject) && isCreaturePerm(subject) ? subject : source; if (t && g.battlefield.includes(t) && isCreaturePerm(t)) for (let k = 0; k < (f.times || 1); k++) explore(g, t, ev); break; }
         case 'r1703Explore': { if (subject && g.battlefield.includes(subject) && isCreaturePerm(subject)) explore(g, subject, ev); break; }          // R17-03 Captain Janeway: the creature that entered explores
         case 'r1703Seek': {          // R17-03 Picard, Luminary: a +1/+1 counter on up to one other target creature and two charge counters on up to one target Spacecraft (the autopilot keeps both on its own side; a person picks, or none); picked as the trigger goes on the stack
@@ -13337,9 +13376,13 @@
           if (ts.length) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}seek out: ${ts.map(x => (x.k === 'c' ? '+1/+1 counter on ' : 'two charge counters on ') + x.q.card.name).join(' and ')}`, source }); touch(g); break; }
         case 'r1703Untap2': {          // R17-03 Make It So, mode 1: untap target permanent you control, and target player draws two cards (the autopilot untaps its best tapped permanent and draws; a person picks both; both are picked at resolution: a modal spell has no cast-time lock yet)
           if (g.dry) break;
-          applyEffects(g, [{ type: 'tapUntap', dir: 'untap', side: 'own' }], source, ev, subject);
-          const cands = [g].concat(otherPlayers(g).filter(o => !o.dead)); let who = g;
-          if (g.ask && cands.length > 1) { const r = decide(g, { kind: 'player', what: 'r1703Untap2', options: cands, def: g, source }); if (r && cands.includes(r)) who = r; }
+          const U2 = lockRec ? null : tgtLock(g, f), cands = [g].concat(otherPlayers(g).filter(o => !o.dead)); let who = g;          // R18-01: both targets (the permanent and the player) are chosen as the spell is cast (CAST_LOCK), each re-checked at resolution (608.2b)
+          if (lockRec) { const pool = tuPool(g, 'untap', 'own'); let pk = null; if (pool.length) { const bu = tuBest(g, 'untap', 'own'); pk = bu.pick || pool[0]; if (g.ask && pool.length > 1) { const t = decide(g, { kind: 'target', what: 'tapUntap', options: pool.map(x => x.q), def: pk.q, source }); pk = pool.find(x => x.q === t) || pk; } }
+            if (g.ask && cands.length > 1) { const r = decide(g, { kind: 'player', what: 'r1703Untap2', options: cands, def: g, source }); if (r && cands.includes(r)) who = r; }
+            lockRec.map.set(f, { t: pk ? pk.q : null, face: true, seat: who }); if (pk) lockRec.taken.add(pk.q); break; }
+          if (U2) { if (U2.t && g.battlefield.includes(U2.t) && !U2.t.phased) { U2.t.tapped = false; touch(g); ev.push({ type: 'note', text: `${source ? source.card.name : 'Untap'}: untapped ${U2.t.card.name}`, source }); } else if (U2.t) ev.push({ type: 'note', text: `${U2.t.card.name} is no longer a legal target`, source }); who = U2.seat && cands.includes(U2.seat) ? U2.seat : g; }
+          else { applyEffects(g, [{ type: 'tapUntap', dir: 'untap', side: 'own' }], source, ev, subject);
+            if (g.ask && cands.length > 1) { const r = decide(g, { kind: 'player', what: 'r1703Untap2', options: cands, def: g, source }); if (r && cands.includes(r)) who = r; } }
           draw(who, f.n || 2, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${who === g ? 'you draw' : 'the other player draws'} ${f.n || 2} cards`, source }); break; }
         case 'exploreTarget': { const t = ownCreatureT(g, exploreBest(g), 'explore', source, ev); if (t) explore(g, t, ev); break; }
         case 'exploreAttacker': { const t = g.battlefield.filter(q => q.attacking && isCreaturePerm(q) && matchesFilter(q.card, f.filter)).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (t) explore(g, t, ev); break; }
@@ -13488,11 +13531,14 @@
         case 'exploreAll': for (const q of g.battlefield.slice()) if (isCreaturePerm(q) && matchesFilter(q.card, f.filter)) explore(g, q, ev); break;
         case 'landOrDraw': { let l0 = g.hand.find(h => h.card.a.isLand && !h.card.a.fetch) || g.hand.find(h => h.card.a.isLand); if (l0 && g.ask && !g.dry) l0 = decide(g, { kind: 'land', options: g.hand.filter(h => h.card.a.isLand), def: l0, optional: true, source }); if (l0) { g.hand.splice(g.hand.indexOf(l0), 1); const np = enterWithTriggers(g, l0, {}, ev); ev.push({ type: 'rampLand', inst: l0, perm: np, source }); } else draw(g, 1, ev); break; }
         case 'modal': {                                                                                        // "choose one / two / one or more": the modes that are worth the most right now
+          const ML = lockRec ? null : tgtLock(g, f);          // R18-01: a modal spell's modes (601.2b) and their targets (601.2c) are chosen as it is cast (CAST_LOCK): the modes chosen then are played at resolution
+          if (lockRec && (source || f.random || (g.lastCast && (g.lastCast.entwined || g.lastCast.card.a.escalate)))) break;          // abilities, "at random", entwine and escalate keep choosing as they resolve
           const modeAdj = mode => (g.opp ? mode.reduce((t, x) => t + (x.type === 'abilCounter' && x.modal ? (r703List(g, { notMine: true }).length ? 8 : -8) : x.type === 'counterAny' ? (r703List(g, { notMine: true }).length || (g.pendingSpell && g.pendingSpell.inst && !g.pendingSpell.exiled && !g.pendingSpell.gone) ? 8 : -8) : 0) + (x.type === 'removal' && !x.noTarget ? (removalTargetsAll(g, x).some(r => threat(r.o, g, r.p) > removalBar(g)) ? 3 : -3) : 0), 0) : 0) + (mode.some(x => x.type === 'gyReturn' && !g.graveyard.some(i => matchesFilter(i.card, x.filter || ''))) ? -5 : 0);          // CT51: a removal mode counts for what it can hit (Kolaghan's Command: destroy the artifact), a return mode with nothing to return counts for nothing
           const scored = f.modes.map(mode => ({ mode, v: fxValue(g, mode) + modeAdj(mode) + (mode.some(x => x.type === 'removal' || x.type === 'counter') && !g.opp ? -50 : 0) })).sort((x, y) => y.v - x.v);
           const pick = f.pickIf && (f.pickIf.kicked ? !!(g.lastCast && g.lastCast.kicked) : f.pickIf.filter === 'commander' ? g.battlefield.some(q => q.card.commander) : g.battlefield.some(q => matchesFilter(q.card, f.pickIf.filter))) ? f.pickIf.pick : f.pick == null ? 1 : f.pick;          // 'commander': the Will cards (T-036)
           let chosen = pick === 'any' ? scored.filter(x => x.v > 0) : scored.slice(0, pick);
-          if (f.random) { const ri = g.dry ? 0 : Math.floor(g.rnd() * f.modes.length); chosen = [{ mode: f.modes[ri] }]; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}random mode ${ri + 1} of ${f.modes.length}`, source }); }          // MODES-A: "choose one at random" (Summon: Magus Sisters): the dice choose, nobody else; a person is not asked
+          if (ML && ML.modes) chosen = ML.modes.map(mode => ({ mode }));
+          else if (f.random) { const ri = g.dry ? 0 : Math.floor(g.rnd() * f.modes.length); chosen = [{ mode: f.modes[ri] }]; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}random mode ${ri + 1} of ${f.modes.length}`, source }); }          // MODES-A: "choose one at random" (Summon: Magus Sisters): the dice choose, nobody else; a person is not asked
           else if (g.ask) { const will = f.pickIf && f.pickIf.filter === 'commander', src = source ? source.card : g.lastCast && g.lastCast.card, bl = will && src ? String(src.oracle_text || '').split('\n').filter(l => /^• /.test(l)) : [];          // the "Will" cards: one mode, or one or both with your commander out
             if (bl.length === f.modes.length) scored.forEach(x => { x.text = bl[f.modes.indexOf(x.mode)].slice(2); });
             { const all = [g].concat(otherPlayers(g)).concat(g.opp ? [g.opp] : []), live = m => m.what !== 'artifact' && m.what !== 'enchantment' && m.what !== 'planeswalker' && m.what !== 'creature' || all.some(o => o.battlefield.some(p => m.what === 'artifact' ? p.card.a.isArtifact : m.what === 'enchantment' ? p.card.a.isEnchantment : m.what === 'planeswalker' ? p.card.a.isPlaneswalker : isCreaturePerm(p))), dead = x => r608Dead(g, x.mode); if (scored.some(x => !dead(x))) { for (let k = scored.length - 1; k >= 0; k--) if (dead(scored[k])) scored.splice(k, 1); chosen = chosen.filter(x => scored.includes(x)); if (!chosen.length) chosen = scored.slice(0, pick === 'any' ? scored.length : pick); } }          // R5-11 + R6-08 (r608Dead: any targeted effect with nothing to target: destroy/exile/bounce/return/can't-block): a mode whose effect is "destroy target artifact/creature/..." with no such permanent anywhere is not offered (Plundering Barbarian: no artifact, only the Treasure)
@@ -13500,6 +13546,7 @@
           if (g.lastCast && g.lastCast.entwined && g.lastCast.card.a.spellFx.includes(f)) chosen = f.modes.map(mode => ({ mode }));          // entwine paid: both modes
           { const esc = g.lastCast && g.lastCast.card.a.escalate && g.lastCast.card.a.spellFx.includes(f) ? g.lastCast.card.a.escalate : null;          // Collective Resistance: each mode beyond the first costs {G}
             if (esc && !g.dry && chosen.length > 1) { const keep = chosen.slice(0, 1); for (const c of chosen.slice(1)) { if (canPay(esc, allUnits(g)) && pay(g, esc) != null) keep.push(c); else { ev.push({ type: 'note', text: 'Escalate: no mana for another mode, it is not chosen', source }); break; } } chosen = keep; } }
+          if (lockRec) { lockRec.map.set(f, { modes: chosen.map(c => c.mode) }); for (const c of chosen) applyEffects(g, c.mode.filter(lockable), source, ev, subject); break; }          // R18-01: lock mode: the chosen modes are kept and each one's targets are locked now
           for (const c of chosen) applyEffects(g, c.mode, source, ev, subject);
           break;
         }
@@ -15436,7 +15483,7 @@
         case 'proliferate': {                                            // CR 701.34: choose any permanents and/or players with a counter; each gets one more of each kind already there
           // the permanents with a counter, yours and (a pod: every) opponent's. The autopilot takes all of its own and an opponent's only when it is shrunk by -1/-1 counters;
           // a person chooses among them all (T-087), players with counters too (T-128): poison on the opponent, your experience / energy / rad, an opponent's rad
-          const list = []; for (const o of [g].concat(g.opp && !g.dry ? otherPlayers(g) : [])) for (const p of o.battlefield) if ((p.counters || 0) !== 0 || p.card.a.isPlaneswalker || Object.keys(p.other || {}).length) list.push({ o, p });
+          const list = []; for (const o of [g].concat(g.opp && !g.dry ? otherPlayers(g) : [])) for (const p of o.battlefield) if ((p.counters || 0) !== 0 || p.card.a.isPlaneswalker || Object.keys(p.other || {}).length || (p.charge || 0) > 0) list.push({ o, p });          // R18-03: a Spacecraft keeps its charge counters in p.charge
           const good = x => x.o === g || (x.p.counters || 0) < 0;
           let only = null, plist = [];
           if (g.ask && !g.dry) {
@@ -15470,6 +15517,7 @@
               else if ((p.counters || 0) < 0) addCounters(o, p, '-1/-1', 1, ev, source);
               if (p.card.a.isPlaneswalker) addCounters(o, p, 'loyalty', 1, ev, source);
               for (const k of Object.keys(p.other || {})) addCounters(o, p, k, 1, ev, source);
+              if ((p.charge || 0) > 0 && p.card.a.stages && p.card.a.stages.kind === 'station') addCounters(o, p, 'charge', 1, ev, source);          // R18-03: proliferate onto a Spacecraft (stageSync and Enterprise-D through addCounters)
               if (!done.includes(p.card.name)) done.push(p.card.name);
               if (o === g && !gotCounter.includes(p)) gotCounter.push(p);
             }
@@ -17904,6 +17952,7 @@
       g.castCols = g.castColsSeq === turnSeq(g) && g.castCols ? g.castCols : new Set(); g.castColsSeq = turnSeq(g); for (const c of colorsOf(g, inst.card)) g.castCols.add(c);          // the colors of the spells cast this turn (Veil of Summer)
       g.lastCast = inst;
       if (g.tzFree && g.tzFree.turn === g.turn && a.isCreature && colorsOf(g, inst.card).some(c => g.tzFree.colors.includes(c))) g.tzFree = null;          // World War Hulk: used up by the first red or green creature spell
+      if (g.voxUnd && g.voxUnd.turn === g.turn) { if (g.voxUnd.art && a.isArtifact && a.isCreature) g.voxUnd.art = false; if (g.voxUnd.craft && /\bSpacecraft\b/.test(inst.card.type_line || '')) g.voxUnd.craft = false; }          // R18-02 Võx: each of the two discounts is used up by its spell
       if (a.trapWatch !== false && realColors(g, inst.card).includes('U')) g.blueSeq = turnSeq(g);
       gateHit(g, inst.card, ev);          // Ricochet Trap: an opponent cast a blue spell this turn
       g.improviseTurn = null;
@@ -20968,7 +21017,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (a.stages && a.stages.kind === 'station' && onBf) {          // R17-01: Station (CR 702.184a): tap another untapped creature you control, put charge counters equal to its power on this Spacecraft; sorcery speed
       const cs = g.battlefield.filter(q => q !== p && isCreaturePerm(q) && !q.tapped);
-      add('Station', 'tap another creature', blocked || (g.activeTurn === false ? 'only on your turn' : null) || (cs.length ? null : 'no untapped creature to tap'), ev => {
+      add('Station', 'tap another creature', blocked || sorceryWhy(g) || (cs.length ? null : 'no untapped creature to tap'), ev => {
         let c = cs.slice().sort((x, y) => stationPow(g, y) - stationPow(g, x))[0]; if (g.ask && !g.dry) { c = decide(g, { kind: 'target', what: 'station', options: cs, def: c, source: p }); if (!c) return; }
         if (c) r17StationTap(g, p, c, ev);
       });
@@ -20976,7 +21025,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (a.equip) {                                                                                        // equip: sorcery speed, you choose the creature (Skullclamp)
       const c = actCost(g, p, eqBase(g, p)), cs = g.battlefield.filter(q => isCreaturePerm(q) && q !== p && q.iid !== p.attachedTo);
       const eqLife = a.equip.life || 0;          // R10-04 My Precious: the equip cost includes life
-      add('Equip a creature', c, blocked || (g.activeTurn === false ? 'only on your turn' : null) || (cs.length ? null : 'no creature to equip') || (eqLife && g.life <= eqLife ? `you have only ${g.life} life` : null) || payWhy(c), ev => {
+      add('Equip a creature', c, blocked || sorceryWhy(g) || (cs.length ? null : 'no creature to equip') || (eqLife && g.life <= eqLife ? `you have only ${g.life} life` : null) || payWhy(c), ev => {
         const t = ownCreature(g, bestCreature(g, p) || cs[0], 'equip', p, p); if (!t) return;
         pay(g, c); if (eqLife && !g.dry) { payLife(g, eqLife, ev); ev.push({ type: 'note', text: `${p.card.name}: paid ${eqLife} life to equip (life ${g.life})`, source: p }); checkDeath(g, ev); }          // T-144 (CR 702.6): the cost now, the attach on resolution if both are still there and the target is still a creature
         if (!g.dry) targeted(g, p, t, ev, { late: true });          // T-TGT: the equip ability targets the creature as it is activated
@@ -20984,7 +21033,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       }); out[out.length - 1].slow = true;
       for (const q of cs.filter(x => x.card.a.equipDisc)) {          // Dwarven Mauler: equip abilities that target it cost {2} less
         const c2 = Object.assign({}, c, { generic: Math.max(0, (c.generic || 0) - q.card.a.equipDisc) });
-        add(`Equip ${q.card.name} (costs {${q.card.a.equipDisc}} less)`, c2, blocked || (g.activeTurn === false ? 'only on your turn' : null) || payWhy(c2), ev => {
+        add(`Equip ${q.card.name} (costs {${q.card.a.equipDisc}} less)`, c2, blocked || sorceryWhy(g) || payWhy(c2), ev => {
           pay(g, c2); if (!g.dry) targeted(g, p, q, ev, { late: true });
           resolveAs(ev, `Attach ${p.card.name} to ${q.card.name}.`, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(q) || !isCreaturePerm(q)) return; if (p.attachedTo !== q.iid) { p.attachedTo = q.iid; p.ts = nextTs(g); } touch(g); e.push({ type: 'equip', perm: p, target: q }); });
         }); out[out.length - 1].slow = true;
@@ -20992,7 +21041,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (a.equipCmdr && a.equip) {          // DV1: Equip commander {3}
       const c2 = actCost(g, p, a.equipCmdr.cost), cm = g.battlefield.filter(q => isCreaturePerm(q) && q.card.commander && q !== p && q.iid !== p.attachedTo);
-      add('Equip commander', c2, blocked || (g.activeTurn === false ? 'only on your turn' : null) || (cm.length ? null : 'you control no commander creature to equip') || payWhy(c2), ev => {
+      add('Equip commander', c2, blocked || sorceryWhy(g) || (cm.length ? null : 'you control no commander creature to equip') || payWhy(c2), ev => {
         const t = cm[0]; if (!t) return; pay(g, c2);
         if (!g.dry) targeted(g, p, t, ev, { late: true });
         resolveAs(ev, `Attach ${p.card.name} to ${t.card.name}.`, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(t) || !isCreaturePerm(t)) return; if (p.attachedTo !== t.iid) { p.attachedTo = t.iid; p.ts = nextTs(g); } touch(g); e.push({ type: 'equip', perm: p, target: t }); });
@@ -21175,7 +21224,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (onBf && a.levelUp && isCreaturePerm(p)) {          // R8-09: "Level up {N}" (Coralhelm Commander, Joraga Treespeaker, Kazandu Tuskcaller) is in a person's menu: one level counter at a time, as a sorcery, up to the last level on the card
       const top = a.levelUp.levels.reduce((m, L) => Math.max(m, L.min), 0), lc = actCost(g, p, a.levelUp.cost);
-      add('Level up', costText(a.levelUp.cost), blocked || ((p.level || 0) >= top ? 'it is already at its highest level (' + top + ')' : g.activeTurn === false ? 'Level up only as a sorcery (your turn)' : payWhy(lc)), ev => {
+      add('Level up', costText(a.levelUp.cost), blocked || ((p.level || 0) >= top ? 'it is already at its highest level (' + top + ')' : sorceryWhy(g) ? 'Level up only as a sorcery (' + sorceryWhy(g) + ')' : payWhy(lc)), ev => {
         const prev = g._payFor; g._payFor = { abilityOf: p }; pay(g, lc); g._payFor = prev;
         resolveAs(ev, 'Put a level counter on ' + p.card.name + '.', e => { if (!g.battlefield.includes(p)) return; p.level = (p.level || 0) + 1; touch(g); e.push({ type: 'note', text: `${p.card.name}: level ${p.level}`, source: p }); }); });
     }
@@ -21189,7 +21238,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const usedKey = 'o' + ln.raw.length + ln.raw.slice(0, 12);
       const anyCtr = q => (q.counters || 0) > 0 || (q.other && Object.values(q.other).some(v => v > 0)) || (q.card.a.isPlaneswalker && q.loyalty > 0), ctrPool = ln.anyCounter ? g.battlefield.filter(q => (ln.anyCounter === 'creature' ? isCreaturePerm(q) && (q.counters || 0) > 0 : anyCtr(q) && !(ln.anyCounter === 'nonland permanent' && q.asLand))) : [], untapPool = ln.untapN ? g.battlefield.filter(q => isCreaturePerm(q) && q.tapped) : [];
       const lvm = p.card.a.levels ? ln.effect.match(/^level (\d+)$/i) : null, lvWhy = lvm ? ((p.level || 1) >= +lvm[1] ? 'it is already level ' + (p.level || 1) : (p.level || 1) < +lvm[1] - 1 ? 'it must reach level ' + (+lvm[1] - 1) + ' first' : g.activeTurn === false ? 'a Class levels up only on your turn (sorcery speed)' : null) : null;          // R7-08: Class levels come one at a time, in order (the sheet listed Level 2 again and Level 3 at level 1, and paid for a level that did nothing)
-      const why = blocked || lvWhy || (ln.tap ? sickTap(g, p) : null) || (ln.sorcery && g.activeTurn === false ? 'only on your turn' : null) || (ln.once && p.abUsed && p.abUsed[usedKey] === g.turn ? 'already used this turn' : null)
+      const why = blocked || lvWhy || (ln.tap ? sickTap(g, p) : null) || (ln.sorcery ? sorceryWhy(g) : null) || (ln.once && p.abUsed && p.abUsed[usedKey] === g.turn ? 'already used this turn' : null)
         || (ln.max && p.abMax && p.abMax[usedKey] && p.abMax[usedKey].turn === g.turn && p.abMax[usedKey].n >= ln.max ? 'already used the most times this turn (' + ln.max + ')' : null)
         || (ln.counters > (p.counters || 0) ? 'it has no +1/+1 counter to remove' : null) || (ln.other && !((p.other && p.other[ln.other.kind] || 0) >= ln.other.n) ? `it has no ${ln.other.kind} counter` : null)
         || (ln.life && g.life <= ln.life ? 'not enough life' : null) || (ln.sac && sacPool.length < ln.sac.n ? `nothing to sacrifice (${ln.sac.what})` : null) || (ln.tapN && tapPool.length < ln.tapN.n ? `not enough untapped (${ln.tapN.what})` : null)
@@ -26300,6 +26349,10 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'r1702Double');          // R17-02 Chief Miles O'Brien: the artifact or creature is chosen as the trigger goes on the stack
   // ---- R17-05 ----
   CAST_LOCK.push(f => f.type === 'bounceGift' || f.type === 'peerlessReturn' || f.type === 'partingGust');          // R17-05: Into the Flood Maw, Peerless Recycling, Parting Gust: the gift is promised (and the target chosen) as the spell is cast
+  // ---- R18-01 ----
+  CAST_LOCK.push(f => f.type === 'modal' && !f.random && f.modes.some(m => m.some(x => lockable(x))));          // R18-01: a modal spell's modes and their targets are chosen as it is cast
+  CAST_LOCK.push(f => f.type === 'gyReturn' && !!f.lockCast);          // R18-01: Regrowth, Kolaghan's Command, Stray from History: "return target ... card from your graveyard" is a target chosen as the spell is cast
+  CAST_LOCK.push(f => f.type === 'r1703Untap2');          // R18-01 (R17-03 Make It So, mode 1): the permanent and the player are chosen as it is cast
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
@@ -26396,7 +26449,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // one station activation: tap `c`, put charge counters equal to its (tripled) power on the Spacecraft. Every counter goes through addCounters (A2 owns it); Enterprise-D reacts once each turn
   function r17StationTap(g, p, c, ev, text) {
     const pwc = stationPow(g, c); c.tapped = true; let up = false;
-    stackRun(g, p, text || 'Station: Tap another untapped creature you control: Put charge counters equal to its power on this Spacecraft.', ev, e => { const before = p.charge || 0; if (p.card.a.stages && p.card.a.stages.kind === 'station') addCounters(g, p, 'charge', pwc, e, p); else p.charge = before + pwc; up = stageSync(g, p); touch(g); r17ChargeAfter(g, p, pwc, e); });
+    stackRun(g, p, text || 'Station: Tap another untapped creature you control: Put charge counters equal to its power on this Spacecraft.', ev, e => { const before = p.charge || 0; if (p.card.a.stages && p.card.a.stages.kind === 'station') addCounters(g, p, 'charge', pwc, e, p); else p.charge = before + pwc; up = stageSync(g, p); touch(g); });          // R18-03: r17ChargeAfter now runs inside countersPutAfter (with the real amount)
     ev.push({ type: 'note', text: `station: ${c.card.name} adds ${pwc} charge (${p.charge})${up ? ', a new level' : ''}`, source: p }); return pwc;
   }
   // U.S.S. Enterprise-D: the first time charge counters are put on it each turn, exile the top card of your library; you may play it this turn
@@ -26409,7 +26462,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function r17SpacecraftEnter(g, perm, ev) {
     if (!/\bSpacecraft\b/.test(perm.card.type_line || '') || !perm.card.a.stages) return;
     let n = 0, src = null; for (const q of g.battlefield) { const k = q.card.a.statics.spacecraftEnter; if (k) { n += k; src = src || q; } }
-    if (n > 0) { addCounters(g, perm, 'charge', n, ev, src); stageSync(g, perm); r17ChargeAfter(g, perm, n, ev); }
+    if (n > 0) { addCounters(g, perm, 'charge', n, ev, src); stageSync(g, perm); }
   }
   function doRemoval(g, f, source, ev) {
     if (f.vote) { if (!lockRec) councilJudgment(g, f, source, ev); return; }
@@ -27734,7 +27787,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const out = [], looked = d.hand.concat(d.command, d.library.slice(0, 1));          // FIX-PHYLIFE: only a person looks here, so the ability gates' cost checks (the hand, the top card) must leave no cost scratch behind
     const advIn = d.hand.filter(c => c.temp == null && c.card.a.advHalf && /\bInstant\b/.test(c.card.a.advHalf.type_line || ''));          // R6-04: an Adventure instant half (Petty Theft, Stomp) is a response too
     const cycIn = d.hand.filter(c => c.temp == null && c.card.a.abilCtr && c.card.a.abilCtr.cycle && r703List(d, c.card.a.abilCtr).length);          // R7-03: Nimble Obstructionist's cycling, with an ability to counter on the stack
-    peekCards(looked, () => { for (const p of d.battlefield.concat(advIn, cycIn)) { abilityList(d, p).forEach((it, i) => { if (it.ok && !it.slow && (d.battlefield.includes(p) || (cycIn.includes(p) ? /^Cycling/.test(it.label) : it.label === `Cast ${p.card.a.advHalf.name} (adventure)`))) out.push({ ability: true, p, i, card: p.card, iid: p.iid, label: it.label, cost: it.cost, c: p, how: 'ability' }); }); } });
+    d._respMenu = true;          // R18-06: a response menu is never a main phase with an empty stack: no sorcery-speed entry (Station, Level up, 'activate only as a sorcery')
+    try { peekCards(looked, () => { for (const p of d.battlefield.concat(advIn, cycIn)) { abilityList(d, p).forEach((it, i) => { if (it.ok && !it.slow && (d.battlefield.includes(p) || (cycIn.includes(p) ? /^Cycling/.test(it.label) : it.label === `Cast ${p.card.a.advHalf.name} (adventure)`))) out.push({ ability: true, p, i, card: p.card, iid: p.iid, label: it.label, cost: it.cost, c: p, how: 'ability' }); }); } }); } finally { d._respMenu = false; }
     return out;
   }
   // R7-04: the Adventure half of a FLASH card (Brazen Borrower's Petty Theft) as a choice in the attackers / end-step window: the card option there casts the creature, this entry casts the Adventure
@@ -28177,6 +28231,23 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!canPay(rest, allUnits(g))) { ev.push({ type: 'note', text: `${p.card.name}: the cost cannot be paid even with help, the ability is not activated`, source: p }); return { cost, fail: true }; }
     for (const { o, n } of plan) { pay(o, { generic: n, pips: [], x: 0 }); ev.push({ type: 'note', text: `Seat ${o.pid} helps pay ${n} of ${p.card.name}'s cost`, source: p }); }
     return { cost: rest };
+  }
+  // R18-06 Anypony (Nightmare Moon: "Anypony may activate this ability or help pay the cost"): a seated person may activate it for the card's controller, paying the whole cost from their own mana. anyoneMenu lists them (label, cost, ok, why), useAnyone plays one; the effect is the card's own and happens to its controller's side.
+  function anyoneMenu(g) {
+    const out = [];
+    for (const o of otherPlayers(g)) { if (o.dead) continue; for (const q of o.battlefield) for (const ab of q.card.a.activated || []) {
+      if (!ab.helpPay) continue; const c = abCost0(o, q, ab), blocked = abilBlocked(o, q, false) ? 'it cannot be activated now' : null, why = g.timeStopped === g.turn ? 'time is stopped' : blocked || (canPay(c, allUnits(g)) ? null : 'not enough mana');
+      out.push({ perm: q, owner: o, ab, label: `Activate ${q.card.name} (${o.pid != null ? 'seat ' + o.pid : 'opponent'}): ${String(ab.text || '').replace(/^[^:]*:\s*/, '').replace(/~/g, q.card.name)}`, cost: costText(c), ok: !why, why, c });
+    } }
+    return out;
+  }
+  function useAnyone(g, q, i) {
+    const it = anyoneMenu(g).filter(e => e.perm === q)[i || 0]; if (!it || !it.ok) return null;
+    return acting(g, () => {
+      const ev = []; if (pay(g, it.c) == null) return ev;
+      ev.push({ type: 'activate', perm: q, text: it.ab.text }); ev.push({ type: 'note', text: `Seat ${g.pid} activates ${q.card.name} (anypony may activate it)`, source: q });
+      stackRun(g, q, String(it.ab.text || ''), ev, e => { if (it.owner.battlefield.includes(q)) applyEffects(it.owner, it.ab.fx, q, e, null); }, it.ab.fx); touch(g); return ev;
+    });
   }
   const r1608Pay = (d, q) => !q.card.a.selflessPay || canPay(q.card.a.selflessPay, allUnits(d));          // R16-08: Spectacular Spider-Man's {1}
   function selflessSave(d, g, ss, ev) {
@@ -29139,7 +29210,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     payEnergy, tutorOptions, removalTargets, removalTargetsAll, kickValue, counterTarget, discardValue, maxHandSize, cleanupDiscard, newPod, podTurn, podTurnPre, podTurnPost, previewAttack, beginCombatOnly,
     otherTurnPw, postCombatTriggers, painNotes, chosenOf, COLOR_NAME, chosenFor, deckTribes, cardForTribe, instantSpeedFor, chainVeilState, useChainVeil, loyaltyState, useLoyalty, autoLoyalty, activateLoyalty, landcycleCard, transmuteCard, cycleLands, transmuteTargets, faceChoice, castBackFace, canCastBack, backFaceCost, faceCards,
     dealOpening, keepOpening, mullCost, podFocus, podAlive, podMonteCarlo, podMonteCarloPart, podMonteCarloMerge, podLog, turnSummary, eliminate, canAttack,
-    snapStart, snapStop, snapOf, snapView, parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, ABIL_STATS, instantPick, priorityRound, yardCastable, canDisturb, castDisturb, disturbWhy, canAdventure, castAdventure, advWhy, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
+    snapStart, snapStop, snapOf, snapView, parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, anyoneMenu, useAnyone, sorceryWhy, ABIL_STATS, instantPick, priorityRound, yardCastable, canDisturb, castDisturb, disturbWhy, canAdventure, castAdventure, advWhy, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
   };
   Object.assign(api, { controllerOf, sendHome, handOver, stealPermToOpp, nextTs, grantKw, loseKw, kwCut, copiableCard, humilityTs, humilityBase, answerAttack, resolveSpell });          // T-146 part C (kept out of the list above)
   Object.assign(api, { sacPerm, sacBarred, sacOk, turnSeq, annihilate, responseAbilities });          // BUNDLE307
