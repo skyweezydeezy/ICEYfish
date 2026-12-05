@@ -1178,15 +1178,15 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/dom.svg?1794805200",
    "partial": true,
-   "cards": 77,
-   "originals": 77,
+   "cards": 78,
+   "originals": 78,
    "reprints": 0,
    "missing": 0,
    "coverage": {
     "full": 67,
     "approx": 2,
     "partial": 7,
-    "none": 1
+    "none": 2
    }
   },
   {
@@ -1790,12 +1790,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/5dn.svg?1794805200",
    "partial": true,
-   "cards": 28,
-   "originals": 28,
+   "cards": 29,
+   "originals": 29,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 24,
+    "full": 25,
     "approx": 2,
     "partial": 1,
     "none": 1
@@ -2096,12 +2096,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/fut.svg?1794805200",
    "partial": true,
-   "cards": 27,
-   "originals": 27,
+   "cards": 28,
+   "originals": 28,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 27,
+    "full": 28,
     "approx": 0,
     "partial": 0,
     "none": 0
@@ -4220,13 +4220,13 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/rav.svg?1794805200",
    "partial": true,
-   "cards": 53,
-   "originals": 53,
+   "cards": 55,
+   "originals": 55,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 49,
-    "approx": 0,
+    "full": 50,
+    "approx": 1,
     "partial": 2,
     "none": 2
    }
@@ -4598,12 +4598,12 @@
    "set_type": "commander",
    "icon": "https://svgs.scryfall.io/sets/soc.svg?1794805200",
    "partial": true,
-   "cards": 26,
-   "originals": 14,
+   "cards": 27,
+   "originals": 15,
    "reprints": 12,
    "missing": 0,
    "coverage": {
-    "full": 25,
+    "full": 26,
     "approx": 1,
     "partial": 0,
     "none": 0
@@ -4740,17 +4740,17 @@
    "name": "Star Trek",
    "released_at": "2026-11-13",
    "set_type": "expansion",
-   "icon": "https://svgs.scryfall.io/sets/trk.svg?1794805200",
-   "partial": true,
-   "cards": 23,
-   "originals": 19,
-   "reprints": 4,
+   "icon": "https://svgs.scryfall.io/sets/trk.svg?1796014800",
+   "partial": false,
+   "cards": 311,
+   "originals": 294,
+   "reprints": 17,
    "missing": 0,
    "coverage": {
-    "full": 23,
-    "approx": 0,
-    "partial": 0,
-    "none": 0
+    "full": 202,
+    "approx": 40,
+    "partial": 48,
+    "none": 21
    }
   },
   {
@@ -4758,17 +4758,17 @@
    "name": "Star Trek Commander",
    "released_at": "2026-11-13",
    "set_type": "commander",
-   "icon": "https://svgs.scryfall.io/sets/trc.svg?1794805200",
-   "partial": true,
-   "cards": 7,
-   "originals": 5,
-   "reprints": 2,
+   "icon": "https://svgs.scryfall.io/sets/trc.svg?1796014800",
+   "partial": false,
+   "cards": 336,
+   "originals": 173,
+   "reprints": 163,
    "missing": 0,
    "coverage": {
-    "full": 5,
-    "approx": 0,
-    "partial": 2,
-    "none": 0
+    "full": 270,
+    "approx": 20,
+    "partial": 26,
+    "none": 20
    }
   },
   {
@@ -5084,12 +5084,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/big.svg?1794805200",
    "partial": true,
-   "cards": 12,
-   "originals": 11,
+   "cards": 13,
+   "originals": 12,
    "reprints": 1,
    "missing": 0,
    "coverage": {
-    "full": 10,
+    "full": 11,
     "approx": 1,
     "partial": 1,
     "none": 0
