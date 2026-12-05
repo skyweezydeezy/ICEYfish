@@ -566,13 +566,15 @@
   const boastLimit = g => 1 + (bfInfo(g).birgi ? 1 : 0);
   const boastLeft = (g, p) => p.attackedTurn === g.turn && (p.boastTurn !== g.turn ? 0 : (p.boastN || 1)) < boastLimit(g);
   function boastUsed(g, p) { if (p.boastTurn === g.turn) p.boastN = (p.boastN || 1) + 1; else { p.boastTurn = g.turn; p.boastN = 1; } }
+  // R18-06 (CR 307.1, 117.1a, 702.6a, 702.184a): "activate only as a sorcery" (Equip, Station, Level up, Reconfigure, printed text) is allowed only in the active player's main phase with the stack empty; null when it is. Crew is an instant-speed ability and does not use it.
+  const sorceryWhy = g => g.activeTurn === false ? 'only on your turn' : g._inCombat ? 'only in your main phase' : (g.inWindow || g.inResponse || g.inRespond || g._respMenu || tableStack(g).length) ? 'only as a sorcery (the stack is not empty)' : null;
   function actOnlyWhy(g, p, ab) {
     for (const c of ab.only || []) {
       if (c.k === 'r1502Toys' && !ponyToys(g).length) return 'you own no My Little Pony toys (Settings)';          // R15-02 Rarity
       if (c.k === 'boast') { if (p.attackedTurn !== g.turn) return 'it has not attacked this turn'; if (!boastLeft(g, p)) return 'boast abilities can be activated once each turn'; }          // Boast
 
       if (c.k === 'level' && ((p.level || 0) < c.min || (c.max != null && (p.level || 0) > c.max))) return 'it works at level ' + c.min + (c.max != null ? '-' + c.max : '+') + ' (it is level ' + (p.level || 0) + ')';          // R8-09
-      if ((c.k === 'sorcery' || c.k === 'turn') && g.activeTurn === false) return 'only on your turn';
+      if (c.k === 'turn' && g.activeTurn === false) return 'only on your turn'; if (c.k === 'sorcery') { const sw = sorceryWhy(g); if (sw) return sw; }          // R18-06
       if (c.k === 'tc5CraftSix' && tc5CraftPool(g, p, []).length < 6) return 'you need six artifacts to exile with it';
       if (c.k === 'tc5Counters' && tc5CounterList(g, c.kind).length < c.n) return `you need ${c.n} counters among your creatures`;
       if (c.k === 'power' && !g.battlefield.some(q => isCreaturePerm(q) && !q.phased && powerOf(g, q) >= c.n)) return `it needs a creature with power ${c.n} or greater`;
@@ -20968,7 +20970,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (a.stages && a.stages.kind === 'station' && onBf) {          // R17-01: Station (CR 702.184a): tap another untapped creature you control, put charge counters equal to its power on this Spacecraft; sorcery speed
       const cs = g.battlefield.filter(q => q !== p && isCreaturePerm(q) && !q.tapped);
-      add('Station', 'tap another creature', blocked || (g.activeTurn === false ? 'only on your turn' : null) || (cs.length ? null : 'no untapped creature to tap'), ev => {
+      add('Station', 'tap another creature', blocked || sorceryWhy(g) || (cs.length ? null : 'no untapped creature to tap'), ev => {
         let c = cs.slice().sort((x, y) => stationPow(g, y) - stationPow(g, x))[0]; if (g.ask && !g.dry) { c = decide(g, { kind: 'target', what: 'station', options: cs, def: c, source: p }); if (!c) return; }
         if (c) r17StationTap(g, p, c, ev);
       });
@@ -20976,7 +20978,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (a.equip) {                                                                                        // equip: sorcery speed, you choose the creature (Skullclamp)
       const c = actCost(g, p, eqBase(g, p)), cs = g.battlefield.filter(q => isCreaturePerm(q) && q !== p && q.iid !== p.attachedTo);
       const eqLife = a.equip.life || 0;          // R10-04 My Precious: the equip cost includes life
-      add('Equip a creature', c, blocked || (g.activeTurn === false ? 'only on your turn' : null) || (cs.length ? null : 'no creature to equip') || (eqLife && g.life <= eqLife ? `you have only ${g.life} life` : null) || payWhy(c), ev => {
+      add('Equip a creature', c, blocked || sorceryWhy(g) || (cs.length ? null : 'no creature to equip') || (eqLife && g.life <= eqLife ? `you have only ${g.life} life` : null) || payWhy(c), ev => {
         const t = ownCreature(g, bestCreature(g, p) || cs[0], 'equip', p, p); if (!t) return;
         pay(g, c); if (eqLife && !g.dry) { payLife(g, eqLife, ev); ev.push({ type: 'note', text: `${p.card.name}: paid ${eqLife} life to equip (life ${g.life})`, source: p }); checkDeath(g, ev); }          // T-144 (CR 702.6): the cost now, the attach on resolution if both are still there and the target is still a creature
         if (!g.dry) targeted(g, p, t, ev, { late: true });          // T-TGT: the equip ability targets the creature as it is activated
@@ -20984,7 +20986,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       }); out[out.length - 1].slow = true;
       for (const q of cs.filter(x => x.card.a.equipDisc)) {          // Dwarven Mauler: equip abilities that target it cost {2} less
         const c2 = Object.assign({}, c, { generic: Math.max(0, (c.generic || 0) - q.card.a.equipDisc) });
-        add(`Equip ${q.card.name} (costs {${q.card.a.equipDisc}} less)`, c2, blocked || (g.activeTurn === false ? 'only on your turn' : null) || payWhy(c2), ev => {
+        add(`Equip ${q.card.name} (costs {${q.card.a.equipDisc}} less)`, c2, blocked || sorceryWhy(g) || payWhy(c2), ev => {
           pay(g, c2); if (!g.dry) targeted(g, p, q, ev, { late: true });
           resolveAs(ev, `Attach ${p.card.name} to ${q.card.name}.`, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(q) || !isCreaturePerm(q)) return; if (p.attachedTo !== q.iid) { p.attachedTo = q.iid; p.ts = nextTs(g); } touch(g); e.push({ type: 'equip', perm: p, target: q }); });
         }); out[out.length - 1].slow = true;
@@ -20992,7 +20994,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (a.equipCmdr && a.equip) {          // DV1: Equip commander {3}
       const c2 = actCost(g, p, a.equipCmdr.cost), cm = g.battlefield.filter(q => isCreaturePerm(q) && q.card.commander && q !== p && q.iid !== p.attachedTo);
-      add('Equip commander', c2, blocked || (g.activeTurn === false ? 'only on your turn' : null) || (cm.length ? null : 'you control no commander creature to equip') || payWhy(c2), ev => {
+      add('Equip commander', c2, blocked || sorceryWhy(g) || (cm.length ? null : 'you control no commander creature to equip') || payWhy(c2), ev => {
         const t = cm[0]; if (!t) return; pay(g, c2);
         if (!g.dry) targeted(g, p, t, ev, { late: true });
         resolveAs(ev, `Attach ${p.card.name} to ${t.card.name}.`, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(t) || !isCreaturePerm(t)) return; if (p.attachedTo !== t.iid) { p.attachedTo = t.iid; p.ts = nextTs(g); } touch(g); e.push({ type: 'equip', perm: p, target: t }); });
@@ -21175,7 +21177,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (onBf && a.levelUp && isCreaturePerm(p)) {          // R8-09: "Level up {N}" (Coralhelm Commander, Joraga Treespeaker, Kazandu Tuskcaller) is in a person's menu: one level counter at a time, as a sorcery, up to the last level on the card
       const top = a.levelUp.levels.reduce((m, L) => Math.max(m, L.min), 0), lc = actCost(g, p, a.levelUp.cost);
-      add('Level up', costText(a.levelUp.cost), blocked || ((p.level || 0) >= top ? 'it is already at its highest level (' + top + ')' : g.activeTurn === false ? 'Level up only as a sorcery (your turn)' : payWhy(lc)), ev => {
+      add('Level up', costText(a.levelUp.cost), blocked || ((p.level || 0) >= top ? 'it is already at its highest level (' + top + ')' : sorceryWhy(g) ? 'Level up only as a sorcery (your turn)' : payWhy(lc)), ev => {
         const prev = g._payFor; g._payFor = { abilityOf: p }; pay(g, lc); g._payFor = prev;
         resolveAs(ev, 'Put a level counter on ' + p.card.name + '.', e => { if (!g.battlefield.includes(p)) return; p.level = (p.level || 0) + 1; touch(g); e.push({ type: 'note', text: `${p.card.name}: level ${p.level}`, source: p }); }); });
     }
@@ -21189,7 +21191,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const usedKey = 'o' + ln.raw.length + ln.raw.slice(0, 12);
       const anyCtr = q => (q.counters || 0) > 0 || (q.other && Object.values(q.other).some(v => v > 0)) || (q.card.a.isPlaneswalker && q.loyalty > 0), ctrPool = ln.anyCounter ? g.battlefield.filter(q => (ln.anyCounter === 'creature' ? isCreaturePerm(q) && (q.counters || 0) > 0 : anyCtr(q) && !(ln.anyCounter === 'nonland permanent' && q.asLand))) : [], untapPool = ln.untapN ? g.battlefield.filter(q => isCreaturePerm(q) && q.tapped) : [];
       const lvm = p.card.a.levels ? ln.effect.match(/^level (\d+)$/i) : null, lvWhy = lvm ? ((p.level || 1) >= +lvm[1] ? 'it is already level ' + (p.level || 1) : (p.level || 1) < +lvm[1] - 1 ? 'it must reach level ' + (+lvm[1] - 1) + ' first' : g.activeTurn === false ? 'a Class levels up only on your turn (sorcery speed)' : null) : null;          // R7-08: Class levels come one at a time, in order (the sheet listed Level 2 again and Level 3 at level 1, and paid for a level that did nothing)
-      const why = blocked || lvWhy || (ln.tap ? sickTap(g, p) : null) || (ln.sorcery && g.activeTurn === false ? 'only on your turn' : null) || (ln.once && p.abUsed && p.abUsed[usedKey] === g.turn ? 'already used this turn' : null)
+      const why = blocked || lvWhy || (ln.tap ? sickTap(g, p) : null) || (ln.sorcery ? sorceryWhy(g) : null) || (ln.once && p.abUsed && p.abUsed[usedKey] === g.turn ? 'already used this turn' : null)
         || (ln.max && p.abMax && p.abMax[usedKey] && p.abMax[usedKey].turn === g.turn && p.abMax[usedKey].n >= ln.max ? 'already used the most times this turn (' + ln.max + ')' : null)
         || (ln.counters > (p.counters || 0) ? 'it has no +1/+1 counter to remove' : null) || (ln.other && !((p.other && p.other[ln.other.kind] || 0) >= ln.other.n) ? `it has no ${ln.other.kind} counter` : null)
         || (ln.life && g.life <= ln.life ? 'not enough life' : null) || (ln.sac && sacPool.length < ln.sac.n ? `nothing to sacrifice (${ln.sac.what})` : null) || (ln.tapN && tapPool.length < ln.tapN.n ? `not enough untapped (${ln.tapN.what})` : null)
@@ -27734,7 +27736,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const out = [], looked = d.hand.concat(d.command, d.library.slice(0, 1));          // FIX-PHYLIFE: only a person looks here, so the ability gates' cost checks (the hand, the top card) must leave no cost scratch behind
     const advIn = d.hand.filter(c => c.temp == null && c.card.a.advHalf && /\bInstant\b/.test(c.card.a.advHalf.type_line || ''));          // R6-04: an Adventure instant half (Petty Theft, Stomp) is a response too
     const cycIn = d.hand.filter(c => c.temp == null && c.card.a.abilCtr && c.card.a.abilCtr.cycle && r703List(d, c.card.a.abilCtr).length);          // R7-03: Nimble Obstructionist's cycling, with an ability to counter on the stack
-    peekCards(looked, () => { for (const p of d.battlefield.concat(advIn, cycIn)) { abilityList(d, p).forEach((it, i) => { if (it.ok && !it.slow && (d.battlefield.includes(p) || (cycIn.includes(p) ? /^Cycling/.test(it.label) : it.label === `Cast ${p.card.a.advHalf.name} (adventure)`))) out.push({ ability: true, p, i, card: p.card, iid: p.iid, label: it.label, cost: it.cost, c: p, how: 'ability' }); }); } });
+    d._respMenu = true;          // R18-06: a response menu is never a main phase with an empty stack: no sorcery-speed entry (Station, Level up, 'activate only as a sorcery')
+    try { peekCards(looked, () => { for (const p of d.battlefield.concat(advIn, cycIn)) { abilityList(d, p).forEach((it, i) => { if (it.ok && !it.slow && (d.battlefield.includes(p) || (cycIn.includes(p) ? /^Cycling/.test(it.label) : it.label === `Cast ${p.card.a.advHalf.name} (adventure)`))) out.push({ ability: true, p, i, card: p.card, iid: p.iid, label: it.label, cost: it.cost, c: p, how: 'ability' }); }); } }); } finally { d._respMenu = false; }
     return out;
   }
   // R7-04: the Adventure half of a FLASH card (Brazen Borrower's Petty Theft) as a choice in the attackers / end-step window: the card option there casts the creature, this entry casts the Adventure
@@ -28177,6 +28180,23 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!canPay(rest, allUnits(g))) { ev.push({ type: 'note', text: `${p.card.name}: the cost cannot be paid even with help, the ability is not activated`, source: p }); return { cost, fail: true }; }
     for (const { o, n } of plan) { pay(o, { generic: n, pips: [], x: 0 }); ev.push({ type: 'note', text: `Seat ${o.pid} helps pay ${n} of ${p.card.name}'s cost`, source: p }); }
     return { cost: rest };
+  }
+  // R18-06 Anypony (Nightmare Moon: "Anypony may activate this ability or help pay the cost"): a seated person may activate it for the card's controller, paying the whole cost from their own mana. anyoneMenu lists them (label, cost, ok, why), useAnyone plays one; the effect is the card's own and happens to its controller's side.
+  function anyoneMenu(g) {
+    const out = [];
+    for (const o of otherPlayers(g)) { if (o.dead) continue; for (const q of o.battlefield) for (const ab of q.card.a.activated || []) {
+      if (!ab.helpPay) continue; const c = abCost0(o, q, ab), blocked = abilBlocked(o, q, false) ? 'it cannot be activated now' : null, why = g.timeStopped === g.turn ? 'time is stopped' : blocked || (canPay(c, allUnits(g)) ? null : 'not enough mana');
+      out.push({ perm: q, owner: o, ab, label: `Activate ${q.card.name} (${o.pid != null ? 'seat ' + o.pid : 'opponent'}): ${String(ab.text || '').replace(/^[^:]*:\s*/, '').replace(/~/g, q.card.name)}`, cost: costText(c), ok: !why, why, c });
+    } }
+    return out;
+  }
+  function useAnyone(g, q, i) {
+    const it = anyoneMenu(g).filter(e => e.perm === q)[i || 0]; if (!it || !it.ok) return null;
+    return acting(g, () => {
+      const ev = []; if (pay(g, it.c) == null) return ev;
+      ev.push({ type: 'activate', perm: q, text: it.ab.text }); ev.push({ type: 'note', text: `Seat ${g.pid} activates ${q.card.name} (anypony may activate it)`, source: q });
+      stackRun(g, q, String(it.ab.text || ''), ev, e => { if (it.owner.battlefield.includes(q)) applyEffects(it.owner, it.ab.fx, q, e, null); }, it.ab.fx); touch(g); return ev;
+    });
   }
   const r1608Pay = (d, q) => !q.card.a.selflessPay || canPay(q.card.a.selflessPay, allUnits(d));          // R16-08: Spectacular Spider-Man's {1}
   function selflessSave(d, g, ss, ev) {
@@ -29139,7 +29159,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     payEnergy, tutorOptions, removalTargets, removalTargetsAll, kickValue, counterTarget, discardValue, maxHandSize, cleanupDiscard, newPod, podTurn, podTurnPre, podTurnPost, previewAttack, beginCombatOnly,
     otherTurnPw, postCombatTriggers, painNotes, chosenOf, COLOR_NAME, chosenFor, deckTribes, cardForTribe, instantSpeedFor, chainVeilState, useChainVeil, loyaltyState, useLoyalty, autoLoyalty, activateLoyalty, landcycleCard, transmuteCard, cycleLands, transmuteTargets, faceChoice, castBackFace, canCastBack, backFaceCost, faceCards,
     dealOpening, keepOpening, mullCost, podFocus, podAlive, podMonteCarlo, podMonteCarloPart, podMonteCarloMerge, podLog, turnSummary, eliminate, canAttack,
-    snapStart, snapStop, snapOf, snapView, parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, ABIL_STATS, instantPick, priorityRound, yardCastable, canDisturb, castDisturb, disturbWhy, canAdventure, castAdventure, advWhy, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
+    snapStart, snapStop, snapOf, snapView, parseCost, parseAdd, gyTarget, inLoop, sba, unlegendary, stackView, abilityMenu, useAbility, anyoneMenu, useAnyone, sorceryWhy, ABIL_STATS, instantPick, priorityRound, yardCastable, canDisturb, castDisturb, disturbWhy, canAdventure, castAdventure, advWhy, otherAbilities, setChosenColor, autoColor, eachTrigger, bestTribeOnBoard, castAftermath, comboPlan, deckLines, xDiscountNow, flashLandWindow, actCost, deckCombos, boardCombo, moreCombos, bookCombo, bookList, exploreMill, tribeBonus, tutorScore, tutorContext, lifeFloor, pumpLethal, activeLocks, ghostDraws, ghostDiscards, wheel, comboKind, comboNeed, sendHome, crackHeld, heldFetches, resolveCombatVs, creatureValue, sagaAdvance, tokenGroups, counterMult, foodsOf, pickSacrifice, linkPod, pickTarget, playPod,
   };
   Object.assign(api, { controllerOf, sendHome, handOver, stealPermToOpp, nextTs, grantKw, loseKw, kwCut, copiableCard, humilityTs, humilityBase, answerAttack, resolveSpell });          // T-146 part C (kept out of the list above)
   Object.assign(api, { sacPerm, sacBarred, sacOk, turnSeq, annihilate, responseAbilities });          // BUNDLE307
