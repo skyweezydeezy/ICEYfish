@@ -574,7 +574,7 @@
       if (c.k === 'level' && ((p.level || 0) < c.min || (c.max != null && (p.level || 0) > c.max))) return 'it works at level ' + c.min + (c.max != null ? '-' + c.max : '+') + ' (it is level ' + (p.level || 0) + ')';          // R8-09
       if ((c.k === 'sorcery' || c.k === 'turn') && g.activeTurn === false) return 'only on your turn';
       if (c.k === 'tc5CraftSix' && tc5CraftPool(g, p, []).length < 6) return 'you need six artifacts to exile with it';
-      if (c.k === 'tc5Counters' && tc5CounterList(g).length < c.n) return `you need ${c.n} counters among your creatures`;
+      if (c.k === 'tc5Counters' && tc5CounterList(g, c.kind).length < c.n) return `you need ${c.n} counters among your creatures`;
       if (c.k === 'power' && !g.battlefield.some(q => isCreaturePerm(q) && !q.phased && powerOf(g, q) >= c.n)) return `it needs a creature with power ${c.n} or greater`;
       if (c.k === 'token' && g.tokenTurn !== g.turn) return 'you have not created a token this turn';
       if (c.k === 'attackers' && (g.atkMax || 0) < c.n) return `you have not attacked with ${c.n} or more creatures this turn`;
@@ -1148,6 +1148,21 @@
     const own = a.coverage.filter(r => r._sig0 !== undefined), end = traceSig(a);
     own.forEach((r, i) => { const next = i + 1 < own.length ? own[i + 1]._sig0 : end; Object.defineProperty(r, 'trace', { value: { src: r._src || null, changed: next !== r._sig0 }, enumerable: false, writable: true, configurable: true }); });
   }
+  // ---- R17-02 (own block): Star Trek counter cards. Returns true when the line is read.
+  // Dr. Joseph M'Benga: counterDoubleCre (counterAmount doubles every kind put on a creature you control); Deanna Troi: enterCounter; Chekov and McCoy: a countersPut trigger that draws that many;
+  // Chief Miles O'Brien: 'r1702Double' (the target is locked as the trigger goes on the stack); Dominion Supervisor / McCoy / M'Benga: counterKw (a keyword for the creatures with counters); Phlox: hasCounter on a per-creature combatDamage trigger;
+  // Data / Harry Kim: Tayam's remAmong cost (the kind is optional).
+  function r1702Line(line, raw, rec, a) {
+    let m; const ok = () => { rec.status = 'ok'; return true; };
+    if (/^if you would put one or more counters on a creature you control, put twice that many of each of those kinds of counters on that creature instead\.?$/i.test(line)) { a.statics.counterDoubleCre = true; return ok(); }          // Dr. Joseph M'Benga
+    if ((m = line.match(/^(other )?creatures you control with (?:a counter|counters) on (?:it|them) have (trample|lifelink|hexproof|flying|vigilance|haste|menace|deathtouch)\.?$/i))) { (a.statics.counterKw = a.statics.counterKw || []).push({ kw: m[2].toLowerCase(), other: !!m[1] }); return ok(); }          // Dominion Supervisor, McCoy, M'Benga
+    if (/^other creatures you control enter with an additional \+1\/\+1 counter on them\.?$/i.test(line)) { a.statics.enterCounter = { filter: '', n: 1 }; return ok(); }          // Deanna Troi, Psychic Counsel
+    if (/^whenever you put one or more \+1\/\+1 counters on ~, you may draw that many cards\. do this only once each turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['countersPut'], selfOnly: true, onceTurn: true, fx: [{ type: 'mayDo', what: 'draw', why: 'draw that many cards', then: [{ type: 'draw', n: 'THAT' }] }], text: raw }); return ok(); }          // Chekov and McCoy
+    if (/^(?:seek out — )?whenever you draw your second card each turn, double the number of each kind of counter on target artifact or creature you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['onDraw'], drawNth: 2, fx: [{ type: 'r1702Double' }], text: raw }); return ok(); }          // Chief Miles O'Brien
+    if (/^whenever a creature you control with a counter on it deals combat damage to a player, draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: 'a creature you control', hasCounter: true, fx: [{ type: 'draw', n: 1 }], text: raw }); return ok(); }          // Phlox, Unorthodox Doctor
+    if ((m = line.match(/^((?:\{[^}]+\})+), remove (three|two) (\+1\/\+1 )?counters from among creatures you control: draw a card\.?$/i))) { const n = m[2].toLowerCase() === 'three' ? 3 : 2, kind = m[3] ? '+1/+1' : null; a.activated.push({ cost: parseCost(m[1]), fx: [{ type: 'draw', n: 1 }], text: raw, autoGate: 'r1702Among', only: [{ k: 'tc5Counters', n, kind }], remAmong: n, remKind: kind }); return ok(); }          // Lieutenant Commander Data, Ensign Harry Kim
+    return false;
+  }
   // FAM-3 (counters): lines that put counters on the permanent itself when something happens or as it enters, read once, generically. Returns true when the line is read.
   const F3N = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
   const F3KW = new Set(['flying', 'first strike', 'double strike', 'deathtouch', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance', 'haste', 'shadow', 'skulk']);
@@ -1457,6 +1472,7 @@
       }
       { const el = line.match(/^equip abilities you activate cost \{(\d+)\} less to activate\.?$/i); if (el) { a.statics.equipLess = +el[1]; rec.status = 'ok'; continue; } }          // R8-09: Fighter Class, level 2 (eqBase)
       if (/^equip abilities you activate that target ~ cost \{(\d+)\} less to activate\.?$/i.test(line)) { a.equipDisc = +line.match(/\{(\d+)\}/)[1]; rec.status = 'ok'; continue; }          // Dwarven Mauler
+      if (r1702Line(line, raw, rec, a)) continue;          // R17-02: Star Trek counters (own block, before the generic counter lines)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
       // ---- R12-08: Classes leftovers
       if (/^when (?:~|this class) enters, each opponent discards two cards unless they discard a nonland card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bandit1' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Bandit's Talent: each opponent chooses (a seated person gets the sheets)
@@ -6437,6 +6453,8 @@
     if (a.watch) info.watchers.push(q);
     if (st.tokenRepl.length) info.repl.push(q);
     if (st.counterDouble) info.cm++;
+    if (st.counterDoubleCre) info.cmc = (info.cmc || 0) + 1;          // R17-02 M'Benga: doubles on a creature you control, every kind
+    if (st.counterKw) (info.ckw = info.ckw || []).push({ q, list: st.counterKw });          // R17-02: a keyword for the creatures with counters on them
     if (st.allSwamps) info.allSwamps = true;
     if (a.nykthos) info.dynMana.push(q);
     if (a.landAura) info.landAuras.push(q);
@@ -6984,6 +7002,7 @@
     if (k === 'vigilance' && bfInfo(g).ingaEsika && isCreaturePerm(p) && g.battlefield.includes(p)) { if (B(col ? fts(g, q => q.card.a.statics.ingaEsika) : 0)) return true; }          // Inga and Esika
     if (k === 'swampwalk' && !p.card.a.zombieWalk && isCreaturePerm(p) && g.battlefield.includes(p) && matchesFilter(p.card, 'zombie') && (tableHas(g, 'zombieWalk') && g.battlefield.some(q => q.card.a.zombieWalk))) { if (B(col ? fts(g, q => q.card.a.zombieWalk) : 0)) return true; }          // Zombie Master
     if ((k === 'trample' || k === 'double strike') && bfInfo(g).jetmir && isCreaturePerm(p) && g.battlefield.includes(p)) { const n = g.battlefield.filter(isCreaturePerm).length; if (k === 'trample' ? n >= 6 : n >= 9) { if (B(col ? fts(g, q => q.card.a.jetmir6 || q.card.a.jetmir9) : 0)) return true; } }          // Jetmir
+    if (bfInfo(g).ckw && isCreaturePerm(p) && g.battlefield.includes(p) && ((p.counters || 0) !== 0 || Object.values(p.other || {}).some(v => v > 0))) for (const c of bfInfo(g).ckw) if (!c.q.phased && c.list.some(x => x.kw === k && !(x.other && c.q === p))) { if (B(col ? fts(g, q => q.card.a.statics.counterKw) : 0)) return true; }          // R17-02: Dominion Supervisor, McCoy (trample, lifelink), M'Benga (other creatures with counters: hexproof)
     if (p.card.a.kw && p.card.a.kw.has(k) && !(g.opp && g.opp.splendorSeen && isCreaturePerm(p) && splendored(g))) { if (A()) return true; }
     if (col) { if (p.kwFx) for (const e of p.kwFx) if (e.gain && e.gain.includes(k)) B(e.ts); if (p.eotKw && p.eotKw.has(k) && !(p.kwFx && p.kwFx.some(e => e.gain && e.gain.includes(k)))) B(p.ts || 0); }
     else if (p.eotKw && p.eotKw.has(k)) return true;
@@ -8118,7 +8137,8 @@
     if (solemnHits(g, p)) return 0;          // Solemnity
     const inf = bfInfo(g);
     const lz = inf.cplusLz && (isCreaturePerm(p) || p.card.a.isPlaneswalker) ? inf.cplusLz : 0;          // Lae'zel: one more of each kind
-    let add = noDouble ? n : (kind === '+1/+1' && isCreaturePerm(p) ? (n + lz + inf.cplus + (inf.cplusOther ? inf.cplusOther.filter(h => h !== p).length : 0) + (inf.cplusTribe ? inf.cplusTribe.filter(f => matchesFilter(p.card, f)).length : 0)) * counterMult(g) * Math.pow(2, inf.cbr) : (n + (inf.cplusAll && kind !== 'loyalty' && (isCreaturePerm(p) || p.card.a.isArtifact) ? inf.cplusAll : 0) + (kind === '+1/+1' ? 0 : lz)) * counterMult(g));          // Hardened Scales adds one first, then Doubling Season and Branching Evolution double
+    const cmx = inf.cmc && isCreaturePerm(p) ? counterMult(g) * Math.pow(2, inf.cmc) : counterMult(g);          // R17-02 M'Benga: his doubling is one more doubler for a creature you control, every kind of counter (the plus-one effects still come first: the larger result, CR 616.1)
+    let add = noDouble ? n : (kind === '+1/+1' && isCreaturePerm(p) ? (n + lz + inf.cplus + (inf.cplusOther ? inf.cplusOther.filter(h => h !== p).length : 0) + (inf.cplusTribe ? inf.cplusTribe.filter(f => matchesFilter(p.card, f)).length : 0)) * cmx * Math.pow(2, inf.cbr) : (n + (inf.cplusAll && kind !== 'loyalty' && (isCreaturePerm(p) || p.card.a.isArtifact) ? inf.cplusAll : 0) + (kind === '+1/+1' ? 0 : lz)) * cmx);          // Hardened Scales adds one first, then Doubling Season and Branching Evolution double
     if (!noDouble && inf.loadingZone && isCreaturePerm(p) && g.battlefield.includes(p)) add *= Math.pow(2, inf.loadingZone);          // Loading Zone
     return add;
   }
@@ -8162,7 +8182,9 @@
     const placed = add - viz; if (placed > 0) countersPutAfter(g, np, kind, placed, ev, np, inf);          // Vizier of Remedies: one fewer, and none placed is no event
   }
   // Teach TC5: Tayam's cost, "counters from among creatures you control" (a keyword counter, another kind, a +1/+1 counter: the cheapest first)
-  function tc5CounterList(g) {          // FIX-350B: a keyword counter is listed once per counter (p.other holds the count, kwCounters the keyword), never again as a plain kind
+  function tc5CounterList(g, only) {          // only: R17-02 Harry Kim: '+1/+1' counters only
+    if (only) return tc5CounterList(g).filter(x => x.kind === only);
+              // FIX-350B: a keyword counter is listed once per counter (p.other holds the count, kwCounters the keyword), never again as a plain kind
     const out = [];
     for (const q of g.battlefield) { if (!isCreaturePerm(q)) continue; if (q.kwCounters) for (const k of q.kwCounters) for (let i = 0; i < Math.max(1, (q.other && q.other[k]) || 0); i++) out.push({ q, kind: 'kw:' + k, rank: 0 }); for (const [k, v] of Object.entries(q.other || {})) if (!(q.kwCounters && q.kwCounters.has(k))) for (let i = 0; i < v; i++) out.push({ q, kind: k, rank: 1 }); for (let i = 0; i < Math.max(0, q.counters || 0); i++) out.push({ q, kind: '+1/+1', rank: 2 }); }
     return out;
@@ -8176,9 +8198,9 @@
     p._craftInst = p.inst || null; removePerm(g, p); if (p.inst) g.exile.push(p.inst); touch(g);
     ev.push({ type: 'note', text: `${p.card.name}: crafted by exiling itself and ${six.map(x => (x.card ? x.card.name : '')).join(', ')}`, source: p }); return true;
   }
-  function tc5RemoveCounters(g, n, ev, src) {
+  function tc5RemoveCounters(g, n, ev, src, only) {
     for (let k = 0; k < n; k++) {
-      const list = tc5CounterList(g).sort((x, y) => x.rank - y.rank || creatureValue(g, x.q) - creatureValue(g, y.q)); if (!list.length) return;
+      const list = tc5CounterList(g, only).sort((x, y) => x.rank - y.rank || creatureValue(g, x.q) - creatureValue(g, y.q)); if (!list.length) return;
       let q = list[0].q; if (g.ask && !g.dry) { const perms = [...new Set(list.map(x => x.q))]; if (perms.length > 1) q = decide(g, { kind: 'target', what: 'tc5Counters', options: perms, def: q, n: n - k, source: src }) || q; }
       const e = list.filter(x => x.q === q).sort((x, y) => x.rank - y.rank)[0];
       if (e.kind.indexOf('kw:') === 0) kwCounterOff(q, e.kind.slice(3)); else if (e.kind === '+1/+1') q.counters -= 1; else { q.other = Object.assign({}, q.other, { [e.kind]: q.other[e.kind] - 1 }); }
@@ -14167,6 +14189,19 @@
           enterWithTriggers(g, c, {}, ev); ev.push({ type: 'note', text: `${c.card.name} is put onto the battlefield from your ${z === g.hand ? 'hand' : 'graveyard'}`, source }); break;
         }
         case 'untapModified': { const at = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && q.tapped && isModified(g, q)); for (const q of at) q.tapped = false; if (at.length) { touch(g); ev.push({ type: 'note', text: `${at.map(q => q.card.name).join(', ')} untap${at.length === 1 ? 's' : ''}`, source }); } break; }          // R4-04: Akki Battle Squad
+        case 'r1702Double': {          // R17-02 Chief Miles O'Brien: double the number of each kind of counter on target artifact or creature you control; the target is chosen as the trigger goes on the stack (CAST_LOCK line R17-02)
+          const pool = g.battlefield.filter(q => !q.phased && (isCreaturePerm(q) || q.card.a.isArtifact));
+          const best = doubleTargets(g, 1)[0] || null;
+          if (lockRec) { if (!pool.length) break; let b = best || pool.slice().sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0]; if (g.ask && !g.dry && pool.length > 1) b = decide(g, { kind: 'target', what: 'r1702Double', options: pool, def: b, f, source }) || b; lockRec.map.set(f, { t: b }); lockRec.taken.add(b); break; }
+          const L = tgtLock(g, f); let t = null;
+          if (L) { if (L.t && g.battlefield.includes(L.t)) t = L.t; else ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the ability does nothing`, source }); }
+          else { t = best || pool.slice().sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0] || null; if (t && g.ask && !g.dry && pool.length > 1) t = decide(g, { kind: 'target', what: 'r1702Double', options: pool, def: t, f, source }) || t; }
+          if (!t) break;
+          const was = []; if ((t.counters || 0) > 0) was.push(['+1/+1', t.counters]); else if ((t.counters || 0) < 0) was.push(['-1/-1', -t.counters]);
+          for (const [k, v] of Object.entries(t.other || {})) if (v > 0) was.push([k, v]);
+          if (t.card.a.isPlaneswalker && (t.loyalty || 0) > 0) was.push(['loyalty', t.loyalty]);
+          for (const [k, v] of was) addCounters(g, t, k, v, ev, source);
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the counters on ${t.card.name} are doubled (${was.map(([k, v]) => k + ' ' + v).join(', ') || 'it has none'})`, source }); touch(g); break; }
         case 'r404Arna': { if (!subject || !g.battlefield.includes(subject)) break; r404Arna(g, subject, source, ev); break; }          // R4-04: Arna Kennerud
         case 'bolster': {          // R4-04: bolster N: the creature with the least toughness among creatures you control gets N +1/+1 counters (a tie: the best one; a person picks among the tied ones)
           const cs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased); if (!cs.length || !(f.n > 0)) break;
@@ -20775,7 +20810,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.sacSelf) { sacPerm(g, p, ev); flushLeaves(g, ev); }
         if (ab.exileSelf) { leavePerm(g, p, ev, 'exile'); flushLeaves(g, ev); }          // Abstergo Entertainment: exiled as a cost
         if (ab.remCounter) { p.counters -= ab.remCounter; touch(g); if (toughnessOf(g, p) <= 0) { leavePerm(g, p, ev); flushLeaves(g, ev); } }          // Spike Feeder
-        if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p);          // Tayam
+        if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p, ab.remKind);          // Tayam
         if (ab.verseCost) addCounters(g, p, 'verse', 1, ev, p);          // Yisan: the verse counter is a cost
         if (ab.craftCost) tc5CraftPay(g, p, ev);          // Tetzin: craft's exile is a cost
         const xv = xv0; { const XG = glavaAbX(g, p, ab, X, ev); if (XG || ab.xZero) g.xValue = XG; }          // TEACH-411a: Glava may make X 5 (the mana paid stays); CT48: the X a cost chose (Aryel's Knights) stays for the effect and the stack object, then it is put back
@@ -22087,6 +22122,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'tc5Town') { const x = g.battlefield.filter(q => q.asLand && /\bTown\b/.test(q.card.type_line || '')).length; return !g.dry && !g.combatDone && g.activeTurn !== false && x >= 2 && g.battlefield.filter(q => q !== p && isCreaturePerm(q) && canAttack(g, q)).length >= 2; }          // Wandering Minstrel: before combat, when it makes two or more attackers bigger
     if (ab.gate === 'tc5Yisan') return !g.dry && !!bestTutorTarget(g, { filters: ['creature'], dest: 'battlefield', eqMv: ((p.other && p.other.verse) || 0) + 1 });          // Yisan: a creature of the next mana value is in the library
     if (ab.gate === 'tc5Vohar') { const room = allUnits(g).length - 2; return !g.dry && g.activeTurn !== false && g.graveyard.some(i => i.card.a.isInstantSorcery && !i.card.commander && (i.card.a.mv || 0) >= 2 && (i.card.a.mv || 0) <= room); }          // Vohar: an instant or sorcery worth casting with the mana left
+    if (ab.gate === 'r1702Among') { const rb = (p.card.a.activated || []).find(x => x.autoGate === 'r1702Among'); return !g.dry && !!rb && !!g.combatDone && g.hand.length <= 2 && g.library.length > 0 && tc5CounterList(g, rb.remKind).filter(x => rb.remKind ? x.q !== p || (x.q.counters || 0) > 2 : x.rank < 2).length >= rb.remAmong; }          // R17-02 Data / Kim: after combat, with a thin hand
     if (ab.gate === 'tc5Tayam') return !g.dry && tc5CounterList(g).filter(x => x.rank < 2).length >= 3 && !!bestReanimation(g, { permanent: true, maxMv: 3 }, null);          // Tayam: only keyword and other counters go, and something worth returning is in the graveyard
     if (ab.gate === 'tc5Unctus') return !g.dry && !g.combatDone && g.activeTurn !== false && g.battlefield.some(q => isCreaturePerm(q) && !q.phased && !(artOn(g, q) && colorsOf(g, q.card).includes('U')) && canAttack(g, q));          // Unctus: before combat, a creature that attacks gets +1/+1 and loots when it taps
     if (ab.gate === 'tc5Craft') return !g.dry && g.activeTurn !== false && !g.combatDone && g.graveyard.filter(i => i.card.a.isArtifact).length + g.battlefield.filter(q => q !== p && artOn(g, q) && (q.token || (q.card.a.mv || 0) <= 2)).length >= 6;          // Tetzin: six cheap artifacts (graveyard cards and tokens first)
@@ -22347,7 +22383,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.sacSelf) { sacPerm(g, p, ev); flushLeaves(g, ev); }                                // Magus of the Wheel
         if (ab.exileSelf) { leavePerm(g, p, ev, 'exile'); flushLeaves(g, ev); }          // Abstergo Entertainment
         if (ab.remCounter) { p.counters -= ab.remCounter; touch(g); if (toughnessOf(g, p) <= 0) { leavePerm(g, p, ev); flushLeaves(g, ev); } }          // Spike Feeder: sacrificed as part of the cost
-        if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p);          // Tayam: three counters from among your creatures
+        if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p, ab.remKind);          // Tayam: three counters from among your creatures
         if (ab.verseCost) addCounters(g, p, 'verse', 1, ev, p);          // Yisan: the verse counter is a cost
         if (ab.craftCost) tc5CraftPay(g, p, ev);          // Tetzin: craft's exile is a cost
         { const xv = g.xValue, xg = ab.cost.x ? glavaAbX(g, p, ab, xs, ev) : xs; if (xg || ab.xZero) g.xValue = xg; try { applyEffects(g, ab.fx, p, ev, null); abilityCopy(g, ab.fx, p, ev, { cost: ab.cost }); if (xs && bfInfo(g).xCopy) { ev.push({ type: 'note', text: `Unbound Flourishing: the ability of ${p.card.name} is copied`, source: p }); applyEffects(g, ab.fx, p, ev, null); } } finally { g.xValue = xv; } }
@@ -23828,7 +23864,7 @@ g.actSeq = (g.actSeq || 0) + 1;
             const who = t.who === '~' ? q : g.battlefield.find(x => x.iid === q.attachedTo);
             if (who && hitters.includes(who)) { if (t.fx.some(f => f.type === 'breathFury' || f.type === 'convertEoc' || f.type === 'extraCombat')) fireNow(g, t, q, ev, who); else fire(g, t, q, ev, who); }          // Breath of Fury, Port Razer: at once, so the extra combat is counted when this combat ends
           } else if (/one or more/.test(t.who)) { if ((!t.hitFilter || hitters.some(h => matchesFilter(h.card, t.hitFilter))) && (!t.hitNot || hitters.some(h => !matchesFilter(h.card, t.hitNot))) && (!t.hitArtifact || hitters.some(h => h.card.a.isArtifact)) && (!t.withCounters || hitters.some(h => (h.counters || 0) !== 0 || Object.values(h.other || {}).some(v => v > 0))) && (!t.pumped || hitters.some(h => powerOf(g, h) > (h.card.a.power || 0)))) fire(g, t, q, ev, null); }
-          else if (hitters.length) { const wf = t.who.replace(/^a /, '').replace(/ you control$/, ''); hitters.filter(h => matchesFilter(h.card, wf) && (!t.minDmg || Math.max(0, powerOf(g, h)) >= t.minDmg) && (!t.tokenOnly || h.token) && (!t.nontokenOnly || !h.token) && (!t.modified || isModified(g, h)) && (!t.enchanted || g.battlefield.some(x => x.attachedTo === h.iid && x.card.a.isEnchantment))).slice(0, t.tokenOnly ? 6 : 999).forEach(h => fire(g, t, q, ev, h, t.fx.some(f => f.thatMany) ? Math.max(0, powerOf(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1) : undefined)); }          // Sakiko: "that much" is the damage that creature dealt
+          else if (hitters.length) { const wf = t.who.replace(/^a /, '').replace(/ you control$/, ''); hitters.filter(h => matchesFilter(h.card, wf) && (!t.minDmg || Math.max(0, powerOf(g, h)) >= t.minDmg) && (!t.tokenOnly || h.token) && (!t.nontokenOnly || !h.token) && (!t.modified || isModified(g, h)) && (!t.hasCounter || (h.counters || 0) !== 0 || Object.values(h.other || {}).some(v => v > 0)) && (!t.enchanted || g.battlefield.some(x => x.attachedTo === h.iid && x.card.a.isEnchantment))).slice(0, t.tokenOnly ? 6 : 999).forEach(h => fire(g, t, q, ev, h, t.fx.some(f => f.thatMany) ? Math.max(0, powerOf(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1) : undefined)); }          // Sakiko: "that much" is the damage that creature dealt
         }
       }
       podOpen = false;
@@ -26164,6 +26200,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ---- R16-05 (own block) ----
   CAST_LOCK.push(f => f.type === 'landsToHand');          // R16-05 Life from the Loam: the (up to three) land cards are targets, chosen as it is cast
   CAST_LOCK.push(f => f.type === 'r1502Flutter');          // R16-05 Fluttershy: the stare-down target is chosen as the ability goes on the stack
+  // R17-02
+  CAST_LOCK.push(f => f.type === 'r1702Double');          // R17-02 Chief Miles O'Brien: the artifact or creature is chosen as the trigger goes on the stack
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
