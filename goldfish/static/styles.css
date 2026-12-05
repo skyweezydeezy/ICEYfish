@@ -384,8 +384,7 @@ button, .tab, select, label { touch-action: manipulation; }
 
 @media (pointer: coarse) {
   button, select, input[type=number] { min-height: 42px; }
-  .ctx-menu { min-width: 230px; padding: 6px; }
-  .ctx-menu button { padding: 12px 14px; font-size: 15px; }
+  .ctx-menu button { padding: 8px 10px; min-height: 38px; }          /* the PC pop-up, with a finger-sized row */
   .tab { padding: 10px 14px; }
   .toast { bottom: calc(22px + env(safe-area-inset-bottom)); }
 }
@@ -674,11 +673,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .ctx-menu button.primary { background: linear-gradient(180deg, #4db3f5, #2a82d6); color: #fff; font-weight: 650; margin-bottom: 2px; }
 .ctx-menu button.primary:hover { background: linear-gradient(180deg, #6cc3fa, #3a92e6); }
 .ctx-menu button.ctx-cancel { margin-top: 4px; border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; color: var(--text-secondary); text-align: center; }
-@media (pointer: coarse) {
-  .ctx-backdrop { background: rgba(4,10,16,.6); }
-  .ctx-menu { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: 100%; max-height: 72vh; border-radius: 16px 16px 0 0; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.6); }
-  .ctx-menu button { padding: 14px 14px; }
-}
+/* the same pop-up on every device: a touch device only gets a finger-sized row, and on a narrow phone a smaller font so it fits the screen */
+.ctx-menu { max-width: calc(100vw - 16px); overscroll-behavior: contain; }
+@media (max-width: 480px) { .ctx-menu { min-width: 150px; padding: 3px; } .ctx-menu button { font-size: 13px; padding: 6px 8px; } .ctx-title { font-size: 12px; } }
+@media (pointer: coarse) and (max-width: 480px) { .ctx-menu button { padding: 8px 8px; } }
 
 /* ---------- card viewer: previous / next, printings, shop ---------- */
 .lb-inner { justify-content: flex-start; padding-top: calc(10px + env(safe-area-inset-top)); }
@@ -1614,11 +1612,8 @@ body.tfocus .vs-me .row:has(.vs-block-go), body.tfocus .vs-me > .row:last-child 
 .cov-card .lines details.cov-neutral summary { cursor: pointer; color: var(--muted); }
 .cov-card .lines .cov-neutral-head { border: 0; padding: 4px 0 0; font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
 
-/* T-102: a phone tap selects a card (lifted, glowing, enlarged above the options sheet); nothing is played until an option is tapped */
+/* T-102: a phone tap selects a card (lifted and glowing while the card menu is open); nothing is played until an option is tapped */
 .mtg.sel-card { box-shadow: 0 0 0 3px #4db3f5, 0 0 18px rgba(77,179,245,.9); transform: translateY(-10px); z-index: 7; position: relative; }
-.sel-preview { position: fixed; left: 0; right: 0; top: calc(8px + env(safe-area-inset-top)); z-index: 300; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.sel-preview .mtg { width: var(--selw, 200px); max-width: 80vw; box-shadow: 0 0 0 3px #4db3f5, 0 10px 40px rgba(0,0,0,.7); }
-@media (pointer: coarse) { .ctx-menu.with-sel { max-height: 52vh; } }
 /* T-102: upright phones: action buttons at least 44 px tall (widths stay: ten toolbar buttons do not fit 44 px wide on 375 px) */
 @media (pointer: coarse) and (max-width: 600px) and (min-height: 560px) {
   button, select, input[type=number] { min-height: 44px; }

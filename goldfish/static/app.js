@@ -2565,19 +2565,27 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // context menu
   const ctx = $('#ctxMenu');
   const ctxBack = h('div', 'ctx-backdrop'); document.body.appendChild(ctxBack);
-  // T-102: on a touch device (phone or iPad) a tap only SELECTS a card: it is lifted and glows, an enlarged copy shows above the
-  // options sheet, and nothing happens until an option is tapped. iPad and PC keep their own flow.
+  // T-102: on a touch device (phone or iPad) a tap only SELECTS a card: it is lifted and glows while the menu is open, and nothing happens until an option is tapped.
+  // The menu itself is the PC pop-up on every device (the owner, 2026-12-05); a touch device places it beside the card instead of under the mouse.
   const phoneQ = matchMedia('(pointer: coarse)');          // every touch device (phone and iPad); a mouse keeps its own flow
   const isPhoneTouch = () => phoneQ.matches;
-  let selEl = null, selPrev = null, selAt = 0;
-  function clearSel() { if (selEl) selEl.classList.remove('sel-card'); selEl = null; if (selPrev) { selPrev.remove(); selPrev = null; } ctx.classList.remove('with-sel'); }
-  function showSel(m, card) {
-    clearSel(); if (!isPhoneTouch() || !card) return;
-    selEl = m; m.classList.add('sel-card'); selAt = Date.now();
-    selPrev = h('div', 'sel-preview'); selPrev.appendChild(cardEl(card, { face: 0 })); document.body.appendChild(selPrev);
-    ctx.classList.add('with-sel');
-    const sheet = ctx.offsetHeight, boxH = Math.max(120, innerHeight - sheet - 20);          // the card gets the room above the options, never behind them
-    selPrev.style.height = boxH + 'px'; selPrev.style.setProperty('--selw', Math.floor(Math.min(innerWidth * .8, 440, boxH * .7176)) + 'px');
+  let selEl = null, selAt = 0;
+  function clearSel() { if (selEl) selEl.classList.remove('sel-card'); selEl = null; }
+  function showSel(m, card) { clearSel(); if (!isPhoneTouch() || !card) return; selEl = m; m.classList.add('sel-card'); selAt = Date.now(); }
+  // put the pop-up at the point (mouse) or beside the card (touch): right of it, else left, else below, else above; never off the screen
+  function placeCtx(m, cx, cy) {
+    const w = ctx.offsetWidth, hh = ctx.offsetHeight, W = innerWidth, H = innerHeight, g = 8;
+    let x, y;
+    if (isPhoneTouch() && m && m.getBoundingClientRect) {
+      const r = m.getBoundingClientRect();
+      y = r.top;
+      if (r.right + g + w <= W - g) x = r.right + g;
+      else if (r.left - g - w >= g) x = r.left - g - w;
+      else if (r.bottom + g + hh <= H - g) { x = r.left; y = r.bottom + g; }
+      else if (r.top - g - hh >= g) { x = r.left; y = r.top - g - hh; }
+      else x = r.left;
+    } else { x = cx; y = cy; if (x + w > W - g) x = cx - w; if (y + hh > H - g) y = cy - hh; }
+    ctx.style.left = Math.max(g, Math.min(x, W - w - g)) + 'px'; ctx.style.top = Math.max(g, Math.min(y, H - hh - g)) + 'px';
   }
   // select a card and offer options: items are [label, run, style]; used by Duel and Pod
   function selectCard(m, card, items) {
@@ -2586,6 +2594,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const cancel = h('button', 'ctx-cancel', 'Cancel'); cancel.addEventListener('click', ev => { ev.stopPropagation(); closeCtx(); }); ctx.appendChild(cancel);
     ctxBack.classList.add('show'); ctx.style.display = 'block'; ctx.scrollTop = 0;
     showSel(m, card);
+    const r = m.getBoundingClientRect(); placeCtx(m, r.right, r.top);
   }
   function closeCtx() { ctx.style.display = 'none'; ctxBack.classList.remove('show'); clearSel(); }
   // tapping anywhere off the menu closes it, and only closes it (the tap does not reach the card underneath)
@@ -2681,7 +2690,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     ctxBack.classList.add('show');
     ctx.style.display = 'block'; ctx.scrollTop = 0;
     showSel(m, inst.card);
-    ctx.style.left = Math.max(8, Math.min(cx, innerWidth - ctx.offsetWidth - 8)) + 'px'; ctx.style.top = Math.max(8, Math.min(cy, innerHeight - ctx.offsetHeight - 10)) + 'px';
+    placeCtx(m, cx, cy);
   }
 
   // ---- rendering: card elements are kept and moved, never rebuilt (rebuilding re-decodes images = flicker) ----
