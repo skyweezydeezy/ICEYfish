@@ -47,7 +47,7 @@ T('[coverage] every line of the four cards reads ok', () => {
 T('Waker of the Wilds [Practice]: X = 3 with five Forests: the land gets three +1/+1 counters, becomes a 3/3 Elemental creature with haste, and is still a land', () => {
   const g = X.bare(); const w = setup(g, 'Waker of the Wilds', 5); const r = use(g, w, 'Waker of the Wilds'); const l = g.battlefield.find(p => p.animated);
   check('Waker of the Wilds [Practice]: the ability is listed, X = 3 paid ({3}{G}{G}: all five Forests tapped), one land is now a 3/3 haste Elemental', r.ok && !!l && l.asLand && G.powerOf(g, l) === 3 && G.toughnessOf(g, l) === 3 && l.animated.kw.includes('haste') && l.animated.perm && untapped(g) === 0, r.why + ' ' + (l ? G.powerOf(g, l) : 'no animated land'));
-  check('Waker of the Wilds [Practice]: with only {G}{G} available (X would be 0, a land that dies as a 0/0) the ability is listed but not allowed and nothing is spent', (() => { const h = X.bare(); const w2 = setup(h, 'Waker of the Wilds', 2); const r2 = use(h, w2, 'Waker of the Wilds'); return !r2.ok && untapped(h) === 2 && !h.battlefield.some(p => p.animated); })());
+  check('Waker of the Wilds [Practice]: with only {G}{G} available the ability is allowed for X = 0 (CR 107.3: only {G}{G} is paid; the 0/0 land dies)', (() => { const h = X.bare(); const w2 = setup(h, 'Waker of the Wilds', 2); const r2 = use(h, w2, 'Waker of the Wilds'); return r2.ok && untapped(h) === 0; })());          // X-ZERO
 });
 T('Silklash Spider [Practice]: a solo table has no fliers of the opponent; my own Serra Angel (4 toughness) dies to X = 4, the Spider (reach, no flying) lives', () => {
   const g = X.bare(); const sp = setup(g, 'Silklash Spider', 6); const an = angel(g); const r = use(g, sp, 'Silklash Spider'); G.sba(g, []); G.flushLeaves(g, []);
@@ -117,7 +117,7 @@ T('Silklash Spider [Duel seated]: the person picks X (1..4 with six Forests); th
 T('Snake Basket [Duel seated]: the person picks X (1..4 with four Forests): exactly that many Snakes, only that much mana paid; the default is all of it', () => {
   const g = two().a; const b = setup(g, 'Snake Basket', 4);
   const qs = asked(g, d => (d.kind === 'x' ? 3 : undefined), () => { use(g, b, 'Snake Basket'); }); const x = xq(qs);
-  check('Snake Basket [Duel seated]: one X question (values 1..4 only) and the choice 3 makes three Snakes for {3} (one Forest left)', !!x && x.d.options.length >= 2 && Math.max(...x.d.options) === 4 && Math.min(...x.d.options) >= 1 && snakes(g).length === 3 && untapped(g) === 1, (x ? x.d.options.join() : 'no x') + ' snakes ' + snakes(g).length);
+  check('Snake Basket [Duel seated]: one X question (values 0..4: X = 0 is legal) and the choice 3 makes three Snakes for {3} (one Forest left)', !!x && x.d.options.length >= 2 && Math.max(...x.d.options) === 4 && Math.min(...x.d.options) === 0 && snakes(g).length === 3 && untapped(g) === 1, (x ? x.d.options.join() : 'no x') + ' snakes ' + snakes(g).length);
   const d0 = two().a; const b0 = setup(d0, 'Snake Basket', 4); asked(d0, () => undefined, () => { use(d0, b0, 'Snake Basket'); }); const au = two().a; const b1 = setup(au, 'Snake Basket', 4); use(au, b1, 'Snake Basket');
   check('Snake Basket [Duel seated]: taking every default = the autopilot\'s X (four Snakes)', snakes(d0).length === 4 && X.names(d0) === X.names(au), X.names(d0));
 });
@@ -129,7 +129,7 @@ T('Mask of the Jadecrafter [Duel seated]: the person picks X (1..3 with three Fo
   check('Mask of the Jadecrafter [Duel seated]: taking every default = a 3/3 Golem, same as without a person', !!golem(d0) && G.powerOf(d0, golem(d0)) === 3 && X.names(d0) === X.names(au), X.names(d0));
 });
 T('Cancel [Duel seated]: an activated ability has no cast to back out of: the X sheet always has a legal answer, and an ability that cannot be paid is listed with the reason, not offered', () => {
-  for (const n of CARDS) { const g = two().a; const p = setup(g, n, n === 'Waker of the Wilds' || n === 'Silklash Spider' ? 1 : 0); const r = use(g, p, n); check(n + ' [Duel seated]: with too little (not enough mana) the ability is listed but not allowed, nothing is paid or created', !r.ok && untapped(g) === (n === 'Waker of the Wilds' || n === 'Silklash Spider' ? 1 : 0) && !snakes(g).length && !golem(g), r.why); }
+  for (const n of CARDS) { const g = two().a; const p = setup(g, n, n === 'Waker of the Wilds' || n === 'Silklash Spider' ? 1 : 0); const r = use(g, p, n); const zeroX = n === 'Snake Basket' || n === 'Mask of the Jadecrafter'; check(n + (zeroX ? ' [Duel seated]: with no mana at all the {X}-only ability is allowed for X = 0 (CR 107.3): nothing is paid, no Snake and no Golem' : ' [Duel seated]: with too little (not enough mana) the ability is listed but not allowed, nothing is paid or created'), zeroX ? r.ok && !snakes(g).length && !golem(g) : !r.ok && untapped(g) === (n === 'Waker of the Wilds' || n === 'Silklash Spider' ? 1 : 0) && !snakes(g).length && !golem(g), r.why); }          // X-ZERO
 });
 
 // =============== Pod (4 players)
