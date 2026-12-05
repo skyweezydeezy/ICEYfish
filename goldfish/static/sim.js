@@ -612,7 +612,7 @@
   function abCost0(g, p, ab) {
     let c = actCost(g, p, ab.cost);
     if (ab.lessPer) {
-      const n = ab.lessPer.n * g.battlefield.filter(q => !q.phased && matchesFilter(q.card, ab.lessPer.filter)).length;
+      const n = ab.lessPer.n * g.battlefield.filter(q => !q.phased && !(ab.lessPer.other && q === p) && matchesFilter(q.card, ab.lessPer.filter)).length;
       if (n) c = { generic: Math.max(0, c.generic - n), pips: c.pips, x: c.x };
     }
     if (ab.lessCounters) {          // Deepwood Denizen: {1} less for each +1/+1 counter on creatures you control
@@ -1182,6 +1182,56 @@
     if (/^untap target permanent you control\. target player draws two cards\.?$/i.test(line)) { a.spellFx.push({ type: 'r1703Untap2', n: 2 }); return ok(); }          // Make It So, mode 1
     return false;
   }
+  // ---- PRE-W1A (own block): ten precon cards. Returns true when the line is read.
+  // Angelic Sleuth (another permanent with counters leaves: investigate), Tributary Instructor (a creature with a +1/+1 counter dies: draw), Sage of Fables (Wizards enter with a counter; remove a +1/+1 counter from a creature: draw),
+  // Omarthis (dies: manifest as many cards as it had counters), Investigator's Journal (enters with suspect counters; remove one to draw), Clan Crafter (a.cmdrGrant: granted to your commander creatures, see thranGrants),
+  // Tamiyo's Logbook (lessPer.other), Heirloom Blade (the dying creature is `subject`: pre1aRevealShare), Arden Angel (a.pre1aYardRoll) and Breathkeeper Seraph (a.soulbondDies, g.pre1aBack): both are read by pre1aUpkeep from eachTrigger.
+  function pre1aLine(line, raw, rec, a) {
+    let m; const ok = () => { rec.status = 'ok'; return true; };
+    line = line.replace(/ \([^)]*\)$/, '');
+    if (/^whenever another permanent you control leaves the battlefield, if it had counters on it, investigate\.?$/i.test(line)) { const r = parseEffects('Investigate.'); if (r.fx.length) { a.leaveWatch = true; a.triggers.push({ kinds: ['permLeaves'], fx: r.fx, lw: { what: 'permanent', any: false, counters: true }, text: raw }); return ok(); } }          // Angelic Sleuth
+    if (/^whenever a creature you control with a \+1\/\+1 counter on it dies, draw a card\.?$/i.test(line)) { a.leaveWatch = true; a.triggers.push({ kinds: ['permLeaves'], fx: [{ type: 'draw', n: 1 }], lw: { what: 'creature', any: false, dies: true, plus: true, self: true }, text: raw }); return ok(); }          // Tributary Instructor (it counts itself)
+    if (/^each other wizard creature you control enters with an additional \+1\/\+1 counter on it\.?$/i.test(line)) { a.statics.enterCounter = { filter: 'wizard', n: 1 }; return ok(); }          // Sage of Fables
+    if ((m = line.match(/^((?:\{[^}]+\})+), remove a \+1\/\+1 counter from a creature you control: draw a card\.?$/i))) { a.activated.push({ cost: parseCost(m[1]), fx: [{ type: 'draw', n: 1 }], text: raw, autoGate: 'r1702Among', only: [{ k: 'tc5Counters', n: 1, kind: '+1/+1' }], remAmong: 1, remKind: '+1/+1' }); return ok(); }          // Sage of Fables (the creature is picked as the cost is paid: tc5RemoveCounters)
+    if (/^when (?:~|omarthis, ghostfire initiate) dies, manifest a number of cards from the top of your library equal to the number of counters on it\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: '~', fx: [{ type: 'pre1aManifestCtr' }], text: raw }); return ok(); }          // Omarthis
+    if (/^whenever you put one or more \+1\/\+1 counters on another colorless creature, you may put a \+1\/\+1 counter on (?:~|this creature)\.?$/i.test(line)) { a.triggers.push({ kinds: ['countersPut'], otherOnly: true, fx: [{ type: 'pre1aColorlessMay' }], text: raw }); return ok(); }          // Omarthis ("another": its own counters do not trigger it)
+    if (/^~ enters with a number of suspect counters on it equal to the greatest number of creatures a player controls\.?$/i.test(line)) { a.triggers.push({ kinds: ['etbStatic'], fx: [{ type: 'pre1aSuspect' }], text: raw }); return ok(); }          // Investigator's Journal
+    if ((m = line.match(/^((?:\{[^}]+\})+), \{t\}, remove a suspect counter from ~: draw a card\.?$/i))) { a.activated.push({ cost: parseCost(m[1]), tap: true, gate: 'ct48', c48: { counter: 'suspect' }, fx: [{ type: 'counterCost', kind: 'suspect', n: 1 }, { type: 'draw', n: 1 }], text: raw }); return ok(); }          // Investigator's Journal
+    if (/^commander creatures you own have "\{2\}, sacrifice an artifact: put a \+1\/\+1 counter on (?:~|this creature) and draw a card\."$/i.test(line)) { a.cmdrGrant = [{ cost: parseCost('{2}'), gate: 'ct48', autoGate: 'sacFodder', c48: { sacPool: 'artifact', sacCount: 1 }, fx: [{ type: 'sacCost', pool: 'artifact', n: 1 }, { type: 'counters', kind: '+1/+1', n: 1, scope: 'self', other: false, excl: false, types: [] }, { type: 'draw', n: 1 }], text: '{2}, Sacrifice an artifact: Put a +1/+1 counter on this creature and draw a card.', granted: true }]; return ok(); }          // Clan Crafter
+    if ((m = line.match(/^((?:\{[^}]+\})+), \{t\}: draw a card\. this ability costs \{1\} less to activate for each other artifact you control\.?$/i))) { a.activated.push({ cost: parseCost(m[1]), tap: true, fx: [{ type: 'draw', n: 1 }], lessPer: { n: 1, filter: 'artifact', other: true }, text: raw }); return ok(); }          // Tamiyo's Logbook
+    if (/^whenever equipped creature dies, you may reveal cards from the top of your library until you reveal a creature card that shares a creature type with it\. put that card into your hand and the rest on the bottom of your library in a random order\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: 'equipped creature', fx: [{ type: 'mayDo', what: 'Reveal', why: 'reveal cards until a creature card that shares a creature type', then: [{ type: 'pre1aRevealShare' }] }], text: raw }); return ok(); }          // Heirloom Blade
+    if (/^at the beginning of your upkeep, if ~ is in your graveyard, roll a four-sided die\. if the result is 1, return ~ from your graveyard to the battlefield\.?$/i.test(line)) { a.pre1aYardRoll = { sides: 4, hit: 1 }; return ok(); }          // Arden Angel
+    if (/^as long as ~ is paired with another creature, each of those creatures has "when (?:~|this creature) dies, you may return it to the battlefield under its owner's control at the beginning of your next upkeep\."$/i.test(line)) { a.soulbondDies = true; return ok(); }          // Breathkeeper Seraph
+    return false;
+  }
+  const pre1aShares = (c, d) => { if (!c || !d) return false; const types = x => String(x.type_line || '').split('—')[1] ? String(x.type_line).split('—')[1].trim().split(/\s+/) : [], ch = x => /\bchangeling\b/i.test(x.oracle_text || ''); if (ch(c) || ch(d)) return true; const t = types(d); return types(c).some(w => t.includes(w)); };
+  // Breathkeeper Seraph: a creature that dies while paired with it (or while it is the Seraph) comes back at the beginning of your next upkeep. The pair ends when either leaves, but two that die together (one sweep, one `ev`) both had the ability.
+  function pre1aBond(g, p, ev) {
+    const mate = g.battlefield.find(q => q.iid === p.pairedWith && q.pairedWith === p.iid && q !== p), mated = mate ? mate.card.a.soulbondDies : false;
+    const seraph = p.card.a.soulbondDies || mated || (p.bondEv === ev && p.bondOk);
+    if (!seraph) return;
+    if (mate) { mate.bondEv = ev; mate.bondOk = true; }
+    const own = p.owner || g; if (!p.inst || p.token) return;
+    (g.pre1aBack = g.pre1aBack || []).push({ inst: p.inst, owner: own });
+    ev.push({ type: 'note', text: `${p.card.name} will come back at the beginning of your next upkeep (Breathkeeper Seraph's pair)`, source: null });
+  }
+  // the beginning of your upkeep, for cards that wait in a graveyard (Arden Angel: roll a d4) and the pairs of Breathkeeper Seraph
+  function pre1aUpkeep(g, ev) {
+    if (g.dry) return;
+    if (tableHas(g, 'pre1aYardRoll')) for (const i of g.graveyard.slice()) {
+      const yr = i.card.a.pre1aYardRoll; if (!yr || !g.graveyard.includes(i) || entryBlocked(g, i.card, 'gy')) continue;
+      if (rollDice(g, yr.sides, 1, ev, null) !== yr.hit) continue;
+      g.graveyard.splice(g.graveyard.indexOf(i), 1); const np = enterWithTriggers(g, i, {}, ev); ev.push({ type: 'rampLand', inst: i, perm: np, source: null }); ev.push({ type: 'note', text: `${i.card.name} returns from your graveyard to the battlefield`, source: null }); touch(g);
+    }
+    if (g.pre1aBack && g.pre1aBack.length) {
+      const list = g.pre1aBack; g.pre1aBack = [];
+      for (const e of list) {
+        const O = e.owner; if (!O.graveyard.includes(e.inst) || entryBlocked(O, e.inst.card, 'gy')) continue;
+        if (g.ask && !askUse(g, `return ${e.inst.card.name} to the battlefield`, 'Breathkeeper Seraph', null, null)) continue;
+        O.graveyard.splice(O.graveyard.indexOf(e.inst), 1); const np = enterWithTriggers(O, e.inst, {}, ev); ev.push({ type: 'rampLand', inst: e.inst, perm: np, source: null }); ev.push({ type: 'note', text: `${e.inst.card.name} returns to the battlefield (Breathkeeper Seraph's pair)`, source: null }); touch(O);
+      }
+    }
+  }
   // FAM-3 (counters): lines that put counters on the permanent itself when something happens or as it enters, read once, generically. Returns true when the line is read.
   const F3N = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
   const F3KW = new Set(['flying', 'first strike', 'double strike', 'deathtouch', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance', 'haste', 'shadow', 'skulk']);
@@ -1493,6 +1543,7 @@
       if (/^equip abilities you activate that target ~ cost \{(\d+)\} less to activate\.?$/i.test(line)) { a.equipDisc = +line.match(/\{(\d+)\}/)[1]; rec.status = 'ok'; continue; }          // Dwarven Mauler
       if (r1702Line(line, raw, rec, a)) continue;          // R17-02: Star Trek counters (own block, before the generic counter lines)
       if (r1703Line(line, raw, rec, a)) continue;          // R17-03: Star Trek triggers of other permanents, draw / discard (own block)
+      if (pre1aLine(line, raw, rec, a)) continue;          // PRE-W1A: ten precon cards (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
       // ---- R12-08: Classes leftovers
       if (/^when (?:~|this class) enters, each opponent discards two cards unless they discard a nonland card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bandit1' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Bandit's Talent: each opponent chooses (a seated person gets the sheets)
@@ -7856,6 +7907,7 @@
     if (!g.dry && !p.card.a.ygra) for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'ygra') ? x.battlefield.filter(y => y.card.a.ygra) : [])) addCounters(x, q, '+1/+1', q.card.a.ygra, ev, q);          // Ygra: a creature (a Food) died
     if (!g.dry && !p.decayed && matchesFilter(p.card, 'zombie')) for (const q of (tableHas(g, 'wilhelt') ? g.battlefield.filter(x => x.card.a.wilhelt && x !== p) : [])) { createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'], keywords: [], artifact: false, name: 'Zombie' }, 1, ev, q); if (g._lastTok) g._lastTok.decayed = true; }          // Wilhelt, the Rotcleaver
     if (!g.dry && !p.token && p.inst && !(p.card.a.kw && (p.card.a.kw.has('persist') || p.card.a.kw.has('undying'))) && !p.card.a.enduring) for (const x of [g].concat(otherPlayers(g))) { const vat = (tableHas(x, 'mimicVat') ? x.battlefield.find(q => q.card.a.mimicVat) : undefined); if (vat && vatTake(x, vat, p.owner || g, p.inst)) break; }          // Mimic Vat
+    if (!g.dry && p.pairedWith != null && !p.token && p.inst && tableHas(g, 'soulbondDies')) pre1aBond(g, p, ev);          // PRE-W1A Breathkeeper Seraph
     const dd = 1 + g.battlefield.reduce((n, q) => n + (q.card.a.statics.deathDouble || 0), 0);                     // Teysa Karlov: a dying creature's triggers trigger an additional time
     if (!g.dry && !p.token && p.inst && !(p.owner && p.owner !== g) && tableHas(g, 'deathmantle')) for (const q of g.battlefield.slice()) {          // Nim Deathmantle: pay {4}, the nontoken creature comes back with it attached
       if (!q.card.a.deathmantle || q.phased || !g.graveyard.includes(p.inst) || !canPay({ generic: 4, pips: [], x: 0 }, allUnits(g))) continue;
@@ -8332,7 +8384,7 @@
   // Thranduil: the activated abilities of every Elf card in your graveyard
   const KNACK_AB = { cost: { generic: 0, pips: [], x: 0 }, tap: true, autoGate: 'never', fx: [{ type: 'bounce', what: 'nonland' }], text: "{T}: Return target nonland permanent to its owner's hand." };          // Banishing Knack (CT52): the ability a creature is given until end of turn (a person uses it from the menu)
   const krajGrants = (g, p) => { const seen = new Set(), out = []; for (const q of g.battlefield) if (q !== p && isCreaturePerm(q) && (q.counters || 0) > 0 && !q.phased) for (const x of q.card.a.activated || []) if (!x.sacFood && !x.sacSelf && !x.exileSelf && !seen.has(x)) { seen.add(x); out.push(x); } return out; };          // R9-05 Experiment Kraj: every activated ability of each other creature with a +1/+1 counter (not the ones that sacrifice or exile their own permanent)
-  const thranGrants = (g, p) => (p.card.a.kraj ? krajGrants(g, p) : []).concat(p.card.a.thranduil ? [].concat(...g.graveyard.filter(i => /\bElf\b/.test(String(i.card.type_line || '').split('—')[1] || '')).map(i => i.card.a.activated || [])) : []).concat(p.knackTurn === g.turn && g.battlefield.includes(p) ? [KNACK_AB] : []);
+  const thranGrants = (g, p) => (p.card.commander && tableHas(g, 'cmdrGrant') && isCreaturePerm(p) ? [].concat(...g.battlefield.filter(q => q.card.a.cmdrGrant && !q.phased).map(q => q.card.a.cmdrGrant)) : []).concat(p.card.a.kraj ? krajGrants(g, p) : []).concat(p.card.a.thranduil ? [].concat(...g.graveyard.filter(i => /\bElf\b/.test(String(i.card.type_line || '').split('—')[1] || '')).map(i => i.card.a.activated || [])) : []).concat(p.knackTurn === g.turn && g.battlefield.includes(p) ? [KNACK_AB] : []);
   // up to n of your creatures and/or artifacts with counters on them (+1/+1 counters or any other kind), the most counters first
   function doubleTargets(g, n) {
     const cnt = q => Math.max(0, q.counters || 0) + Object.values(q.other || {}).reduce((t, v) => t + (v > 0 ? v : 0), 0);
@@ -9489,7 +9541,7 @@
     if (inst.hasteCast) { inst.hasteCast = false; grantKw(g, perm, ['haste']); }
     if (!g.dry && isCreaturePerm(perm)) {                                                                  // soulbond (Tandem Lookout): pair with an unpaired creature
       const free = q => q !== perm && isCreaturePerm(q) && (q.pairedWith == null || !g.battlefield.some(x => x.iid === q.pairedWith && x !== perm && x.pairedWith === q.iid));          // BLINK-A: a blinked partner is a NEW object with the same iid: the pair is over, both may pair again
-      const lk = (a.soulbondDraw || a.soulbondBlink) ? perm : ((tableHas(g, 'soulbondDraw') || tableHas(g, 'soulbondBlink')) ? g.battlefield.find(q => (q.card.a.soulbondDraw || q.card.a.soulbondBlink) && free(q)) : undefined);
+      const lk = (a.soulbondDraw || a.soulbondBlink || a.soulbondDies) ? perm : ((tableHas(g, 'soulbondDraw') || tableHas(g, 'soulbondBlink') || tableHas(g, 'soulbondDies')) ? g.battlefield.find(q => (q.card.a.soulbondDraw || q.card.a.soulbondBlink || q.card.a.soulbondDies) && free(q)) : undefined);
       if (lk) { const mate = lk === perm ? g.battlefield.filter(free).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0] : perm; if (mate) { lk.pairedWith = mate.iid; mate.pairedWith = lk.iid; } }
     }
     if (a.entersPrepared) perm.prepared = true;
@@ -13364,6 +13416,10 @@
           ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${t.card.name} is put onto the battlefield from your hand with ${X} additional counter${X === 1 ? '' : 's'}`, source }); touch(g); break; }
         case 'r1802Vox': g.voxUnd = { turn: g.turn, art: true, craft: true }; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted`, source }); break;          // R18-02 Võx (effectiveCost reads g.voxUnd)
         case 'exploreSelf': { const t = f.subj && subject && subject.iid != null && g.battlefield.includes(subject) && isCreaturePerm(subject) ? subject : source; if (t && g.battlefield.includes(t) && isCreaturePerm(t)) for (let k = 0; k < (f.times || 1); k++) explore(g, t, ev); break; }
+        case 'pre1aManifestCtr': { const sj = subject || source; if (!sj || g.dry) break; const n = Math.max(0, sj.counters || 0) + Object.values(sj.other || {}).reduce((t, v) => t + (v > 0 ? v : 0), 0); if (n > 0 && g.library.length) applyEffects(g, [{ type: 'manifest', from: 'top', n }], source, ev, null); break; }          // PRE-W1A Omarthis: counters of every kind on it as it died
+        case 'pre1aColorlessMay': { if (!source || !subject || subject === source || !isCreaturePerm(subject) || colorsOf(g, subject.card).length || !g.battlefield.includes(source)) break; if (!askUse(g, 'put a +1/+1 counter on ' + source.card.name, source.card.name + ': put a +1/+1 counter?', source)) break; addCounters(g, source, '+1/+1', 1, ev, source); break; }          // PRE-W1A Omarthis: another colorless creature got +1/+1 counters
+        case 'pre1aSuspect': { if (!source || !g.battlefield.includes(source)) break; const n = [g].concat(otherPlayers(g)).reduce((m, x) => Math.max(m, x.battlefield.filter(q => isCreaturePerm(q) && !q.phased).length), 0); if (n > 0) addCounters(g, source, 'suspect', n, ev, source); break; }          // PRE-W1A Investigator's Journal: the greatest number of creatures a player controls
+        case 'pre1aRevealShare': { if (g.dry || !subject) break; const k = g.library.findIndex(i => i.card.a.isCreature && pre1aShares(i.card, subject.card)); const top = g.library.splice(0, k < 0 ? g.library.length : k + 1); const got = k < 0 ? null : top.pop(); if (got) g.hand.push(got); if (top.length) { shuffle(top, g.rnd); g.library.push(...top); } touch(g); ev.push({ type: 'note', text: got ? `Revealed ${k + 1} cards: ${got.card.name} to your hand` : 'Revealed the whole library: no creature card shares a type', source }); break; }          // PRE-W1A Heirloom Blade: the dying creature is the subject
         case 'r1703Explore': { if (subject && g.battlefield.includes(subject) && isCreaturePerm(subject)) explore(g, subject, ev); break; }          // R17-03 Captain Janeway: the creature that entered explores
         case 'r1703Seek': {          // R17-03 Picard, Luminary: a +1/+1 counter on up to one other target creature and two charge counters on up to one target Spacecraft (the autopilot keeps both on its own side; a person picks, or none); picked as the trigger goes on the stack
           if (g.dry) break;
@@ -22490,7 +22546,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const p of g.battlefield.slice()) {
       if ((p.card.a.postDraw || p.card.a.postReturn) && tradingPostUse(g, p, ev)) return ev;          // Trading Post's sacrifice abilities first
       if ((p.card.a.bowFlier || p.card.a.bowRecycle || p.card.a.vatCopy || p.card.a.cauldron || p.card.a.ouphesFlier) && preAbilities(g, p, ev)) return ev;          // Bow of Nylea, Mimic Vat: before their other abilities
-      for (const ab of (p.card.a.marvin ? [].concat(...g.battlefield.filter(q => q !== p && isCreaturePerm(q) && q.card.name !== p.card.name).map(q => (q.card.a.activated || []).filter(x => !x.sacFood))) : p.card.a.snoop && g.library[0] && matchesFilter(g.library[0].card, p.card.a.snoop) ? (p.card.a.activated || []).concat((g.library[0].card.a.activated || []).filter(x => !x.sacFood && !x.sacSelf)) : p.card.a.thranduil || p.card.a.kraj ? (p.card.a.activated || []).concat(thranGrants(g, p).filter(x => !x.sacFood && !x.sacSelf && !x.exileSelf)) : p.card.a.activated || [])) {          // Conspicuous Snoop: the abilities of the Goblin on top
+      for (const ab of (p.card.a.marvin ? [].concat(...g.battlefield.filter(q => q !== p && isCreaturePerm(q) && q.card.name !== p.card.name).map(q => (q.card.a.activated || []).filter(x => !x.sacFood))) : p.card.a.snoop && g.library[0] && matchesFilter(g.library[0].card, p.card.a.snoop) ? (p.card.a.activated || []).concat((g.library[0].card.a.activated || []).filter(x => !x.sacFood && !x.sacSelf)) : p.card.a.thranduil || p.card.a.kraj || (p.card.commander && tableHas(g, 'cmdrGrant')) ? (p.card.a.activated || []).concat(thranGrants(g, p).filter(x => !x.sacFood && !x.sacSelf && !x.exileSelf)) : p.card.a.activated || [])) {          // Conspicuous Snoop: the abilities of the Goblin on top
         if (ab.sacFood) continue;                      // Food abilities are handled below, because they have to sacrifice the Foods
         if (p.card.a.abbey && g.battlefield.filter(q => q.token && isCreaturePerm(q) && powerOf(g, q) <= 2).length >= 5) continue;          // Westvale Abbey keeps its mana to become Ormendahl
         if (p.card.a.isArtifact && stonyOn(g)) continue;                                                // Stony Silence
@@ -23117,6 +23173,7 @@ g.actSeq = (g.actSeq || 0) + 1;
 
   // ---------- Turn structure ----------
   function eachTrigger(g, kind, ev) {
+    if (kind === 'upkeep' && !g.dry && (tableHas(g, 'pre1aYardRoll') || g.pre1aBack)) pre1aUpkeep(g, ev);          // PRE-W1A Arden Angel, Breathkeeper Seraph
     if (kind === 'combat' && g.tezEmblem && g.activeTurn !== false && !g.dry) tezCombat(g, ev);          // T-139 part 3: Tezzeret, Cruel Captain's emblem (the beginning of combat on your turn)
     for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes(kind) && !t.oppOnly && g.battlefield.includes(q)) fire(g, t, q, ev, null);
     if (kind === 'end' && !g.dry && tableHas(g, 'farTraveler')) { const ft = g.battlefield.filter(q => q.card.a.farTraveler && !q.phased).length; if (ft) for (const q of g.battlefield.slice()) if (q.card.commander && isCreaturePerm(q) && !q.stolen && g.battlefield.includes(q)) for (let k = 0; k < ft; k++) fire(g, FAR_TRIG, q, ev, null); }          // teach-359 Far Traveler: each commander creature you own has the end-step blink
