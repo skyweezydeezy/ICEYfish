@@ -13251,7 +13251,7 @@
         }
         case 'r2105Zombies': {          // Hela: "you may create that many tapped 2/2 black Zombie creature tokens" (a person is asked; the autopilot always makes them)
           const k = g.thatMuch || 0; if (!(k > 0)) break;
-          if (g.ask && !g.dry && decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${source ? source.card.name : 'Hela'}: create ${k} tapped 2/2 Zombies?`, text: `You may create ${k} tapped 2/2 black Zombie creature tokens (once each turn).`, yes: `Create ${k} Zombies`, no: 'No', source }) !== 'yes') break;
+          if (g.ask && !g.dry && decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${source ? source.card.name : 'Hela'}: create ${k} tapped 2/2 Zombies?`, text: `You may create ${k} tapped 2/2 black Zombie creature tokens (once each turn).`, yes: `Create ${k} Zombies`, no: 'No', source }) !== 'yes') { if (source && source.onceUsed) source.onceUsed = source.onceUsed.filter(u => !(u.t && u.t.kinds && u.t.kinds.includes('anyLoseLife'))); break; }          // a declined "you may" does not use up "do this only once each turn": a later loss that turn may still make Zombies
           createTokens(g, { type: 'token', n: k, tapped: true, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'], keywords: [], artifact: false, name: 'Zombie' }, Math.min(k, 60), ev, source); break;
         }
         case 'r2105Tutor': r2105Tutor(g, ev, source); break;          // R21-05 Dark Tutor
