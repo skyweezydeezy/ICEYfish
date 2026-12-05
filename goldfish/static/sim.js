@@ -822,7 +822,7 @@
     }
     if ((m = text.match(/\breturn target (nonland permanent|permanent|creature)(?! you control)[^.]*to its owner's hand/i)) && !/from (a|your) graveyard/i.test(text)) fx.push({ type: 'bounce', what: m[1].toLowerCase() === 'creature' ? 'creature' : m[1].toLowerCase() === 'permanent' ? 'permanent' : 'nonland', own: !/an opponent controls|you don't control|an opponent's|your opponents? control/i.test(m[0]) });          // own: CT53: any target, mine too (a person is offered them)
     if ((m = text.match(new RegExp('deals ' + NRE + ' damage to target creature(?! you control)', 'i')))) fx.push(Object.assign({ type: 'burnCreature', n: num(m[1]) }, /\bdamage to target creature or planeswalker\b/i.test(text) ? { orPw: true } : {}, /^ with flying\b/i.test(text.slice(m.index + m[0].length)) ? { flier: true } : {}));          // R20-03 Flourishing Strike: "target creature with flying" is a flier-only target (the line was read as any creature)          // R13-02: Unholy Heat, Reiterating Bolt: "target creature or planeswalker"
-    if (/(?:each opponent|target opponent|target player|each other player) sacrifices (?:a|one) creature/i.test(text)) fx.push({ type: 'edict' });
+    if (/(?:each opponent|target opponent|target player|each other player) sacrifices (?:a|one) creature/i.test(text)) fx.push(/each opponent sacrifices a creature of their choice and you return up to one target creature card from your graveyard to your hand/i.test(text) ? { type: 'edict', each: true } : { type: 'edict' });          // R21-04 Witch of the Moors: EACH opponent sacrifices (in a Pod all of them, not only the nearest)
     { let sw; if ((sw = text.match(/\bdestroy all (artifacts|enchantments)\b(?! (?:you|that))/i))) fx.push({ type: 'sweep', what: sw[1].toLowerCase().replace(/s$/, '') });          // Austere Command's modes
       if ((sw = text.match(/\bdestroy all creatures with mana value (\d+) or (less|greater)\b/i))) fx.push({ type: 'sweep', what: 'creature', mvMax: sw[2].toLowerCase() === 'less' ? +sw[1] : null, mvMin: sw[2].toLowerCase() === 'greater' ? +sw[1] : null });
       if ((sw = text.match(/(?:\b|(?<=\s|^))(target creature|~|it) gains? (double strike|first strike|lifelink|deathtouch|trample|haste|flying|menace|vigilance)(?: and (double strike|first strike|lifelink|deathtouch|trample|haste|flying|menace|vigilance))? until end of turn/i)) && !/gets? \+/.test(text)) fx.push({ type: 'pumpOne', self: sw[1] === '~' || sw[1] === 'it', p: 0, t: 0, keywords: [sw[2].toLowerCase()].concat(sw[3] ? [sw[3].toLowerCase()] : []) }); }          // R7-09: "~ gains vigilance and lifelink until end of turn" (Voltstorm Angel): the ~ and the second keyword were missed          // Boros Charm
@@ -1210,6 +1210,7 @@
   // ---- R20-03 (own block): Captain James T. Kirk mode 1 "discard a card, then draw a card" (a loot: the draw happens whether or not a card was discarded).
   function r2003Line(line, raw, rec, a, gid) {
     if (gid && /^m/.test(gid) && a.isInstantSorcery && /^counter target spell\.?$/i.test(line)) a.spellFx.push({ type: 'counterAny' });          // R20-03 Cryptic Command, Archmage's Charm: the counter mode is also in the modal list (it counters the spell under it when one is there: r608Dead drops it otherwise); the held-back counterspell path (a.counter) still reads the line
+    if (gid && /^m/.test(gid) && a.isInstantSorcery && /^destroy target land\.?$/i.test(line)) { a.spellFx.push({ type: 'removal', how: 'destroy', what: 'landAny', crimeT: 'land' }); rec.status = 'ok'; return true; }          // R21-04 Rain of Thorns mode 3: the third "choose one or more" mode (artifact / enchantment / land); the target is locked as the spell is cast like its two siblings
     if (a.isInstantSorcery && /^put a \+1\/\+1 counter on each creature target player controls\.?$/i.test(line)) { a.spellFx.push({ type: 'r2003Each', n: 1 }); rec.status = 'ok'; return true; }          // Collective Effort mode 3: the player is chosen as the spell is cast (SELF_LOCK), a +1/+1 counter on each creature they control
     if (gid && /^m/.test(gid) && a.isInstantSorcery && /^gain control of target nonland permanent with mana value 1 or less\.?$/i.test(line)) { a.spellFx.push({ type: 'stealOne', what: 'nonland', mvMaxN: 1 }); rec.status = 'ok'; return true; }          // Archmage's Charm mode 3
     if (/^whenever ~ enters or attacks, discard a card, then draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], fx: [{ type: 'r2003Loot' }], text: raw }); rec.status = 'ok'; return true; }          // Captain James T. Kirk, mode 1 (the modal trigger merges its three mode lines)
@@ -29094,6 +29095,15 @@ g.actSeq = (g.actSeq || 0) + 1;
       return r;
     } finally { if (wg) g.pendingSpell = wg; else delete g.pendingSpell; if (wd) d.pendingSpell = wd; else delete d.pendingSpell; for (const [x, w] of ws) { if (w) x.pendingSpell = w; else delete x.pendingSpell; } }
   }
+  function r2104Second(d, c, g) {          // R21-04 Cryptic Command's second mode when it is cast as a counterspell (d = its caster, g = the spell's caster): not the counter mode again (700.2: different modes), only a mode with a legal target (700.2a); a person chooses, the autopilot takes the best
+    const f = c.card.a.spellFx.find(x => x.type === 'modal' && x.modes.some(m => m.some(y => y.type === 'counterAny'))); if (!f) return null;
+    const live = f.modes.filter(m => !m.some(y => y.type === 'counterAny') && !r608Dead(d, m));
+    if (!live.length) return null;
+    const scored = live.map(mode => ({ mode, v: fxValue(d, mode) + mode.reduce((t, x) => t + (x.type === 'removal' && !x.noTarget ? (removalTargetsAll(d, x).some(r => threat(r.o, d, r.p) > removalBar(d)) ? 3 : -3) : 0), 0) })).sort((x, y) => y.v - x.v);
+    let pick = scored[0];
+    if (d.ask && !d.dry && scored.length > 1) { const r = decide(d, { kind: 'mode', options: scored, def: [pick], multi: true, pick: 1, f, source: { card: c.card } }); const rr = Array.isArray(r) ? r[0] : r; if (rr && scored.includes(rr)) pick = rr; }
+    return pick.mode;
+  }
   function tryCounter0(g, inst, ev, by, pa) {
     const d = by || g.opp, a = inst.card.a;
     if (!d) return false;
@@ -29169,6 +29179,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (person) way = personAnswer(g, d, inst, ev, ways, way);
     if (way) {
       const c = way.c, how = way.how, pitch = way.pitch, cost = way.cost, ca = c.card.a, k = ca.counter;
+      const r2104M = !g.dry ? r2104Second(d, c, g) : null;          // R21-04 Cryptic Command held back as a counterspell: "choose two" (700.2): the counter is one mode, the other is chosen now (a person is asked, the autopilot takes the best one that has a legal target) and played after the counter
       let unless = k.perSpell ? 1 + (g.spellsCast || 0) : k.unless, extraDraw = 0;
       if (k.confluence) { const spare = allUnits(g).length, times = Math.min(3, Math.floor(spare / k.unless) + 1); unless = k.unless * times; extraDraw = 3 - times; }          // Mystic Confluence: the counter mode as often as needed to beat their spare mana, the rest draws
       const taxLate = !!unless && !k.confluence && !g.dry;          // SWEEP0: for everyone (autopilot and person alike): the counterspell is cast and paid for first, then the tax is asked (Mana Tithe: cast it, they may pay {1})
@@ -29210,6 +29221,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       else if (k.exileIt && !inst.card.commander && !g.dry) { g.exile.push(inst); ev.push({ type: 'note', text: `${inst.card.name} is exiled instead of going to the graveyard` }); }          // Force of Negation
       else if (k.top && !inst.card.commander && !g.dry) { g.library.unshift(inst); ev.push({ type: 'note', text: `${inst.card.name} is put on top of its owner's library` }); }          // Memory Lapse
       else (inst.card.commander ? g.command : g.graveyard).push(inst);
+      if (r2104M) { ev.push({ type: 'note', text: `${c.card.name}: second mode (${r2104M.map(x => x.type).join(" + ")})`, source: null }); applyEffects(d, r2104M, null, ev); }          // R21-04: the counter came first (text order), then the chosen mode, played for d
       if (k.tibalt && !g.dry) tibaltTrick(g, inst, ev);          // DV1
       if (k.denial && !g.dry) { g.pendingDraw = (g.pendingDraw || 0) + k.denial; d.pendingDrawMust = (d.pendingDrawMust || 0) + 1; ev.push({ type: 'note', text: `${c.card.name}: ${inst.card.name}'s controller may draw up to ${k.denial} cards and you draw a card at the beginning of the next upkeep` }); }          // Arcane Denial
       if (k.lockNoncreature && !g.dry) for (const o of [g].concat(isPod(g) ? otherPlayers(g).filter(x => x !== d) : [])) o.noncreatureSeq = turnSeq(o);          // Permission Denied: the spell's controller (and the other opponents of the counter's controller) can't cast noncreature spells this turn

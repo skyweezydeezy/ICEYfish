@@ -15,6 +15,17 @@ Plan: INT-R20's recommendations, full size: wave A R21-01..06. Briefs: docs/agen
 ## Roster
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
+| R21-01 | session_01K5kL4Ye3YijzjtkiTMTpwk | claude/r21-01-trk-tokens | Star Trek tokens + mana leftovers | Active |
+| R21-02 | session_01K5kL4ZVoVUkVRboXdyZmk7 | claude/r21-02-trk-other | Star Trek "other" leftovers (+ Bashir, Sins of the Father) | Active |
+| R21-03 | session_01K5kL4XWEyL4cEVDUgsdbkQ | claude/r21-03-xcost | X-cost legality (601.2c) | Active |
+| R21-04 | session_01K5kL4YmCv7APpoehtNrusz | claude/r21-04-modal4 | modal part 4 | Active |
+| R21-05 | session_01K5kL4VxBNxVXqV6DDMQGhy | claude/r21-05-adventure2 | adventure part 2 | Active |
+| R21-06 | session_01K5kL4VLxa75Mq5cmrnRu8F | claude/r21-06-blocktime | block-time abilities | Active |
 
 ## Test status
 - 18:27Z v387 baseline (worktree d6b5f61d): sweep, fingerprint and probe 'before' (--all-cards, 4 shards) started.
+- 18:28Z six wave-A sessions started (Sonnet medium) from claude/merge-r21 @ 7ec972ab. Area 9 not started: both cards found in the data (to R21-02 as stretch).
+- 18:31Z v387 baseline: fingerprint d26ea4c2 (= v383 / v381); sweep bad 0, 3213 turns, 10739 questions, every kind = round 20's final (target 565); probe 'before' 10445 cards, 7884 open lines on 5880 cards (WAIT 3872, IGNORED 1723, PARTIAL 752, SILENT 331, NOOP 213; = INT-R20's 'after'). Sent to all six.
+- 18:36Z MAIN 12: the owner approved area 7 (dilemma). R21-07 brief added (wave B, starts once R21-04 is merged). Card names checked with card-verdicts: Jett Reno, Problem Solver; Elim Garak, Simple Tailor; Gabriel Lorca, Mirror Menace (the short names are not found). R21-06 start: r2106BlockAbs in resolveCombatVs; one unowned line in enterWithTriggers (graft counters, 702.58a) approved.
+- 18:37Z R21-03 heads-up (2eab25a, not yet reported): unowned lines touched: castCard X-sheet block, generic bounce parse (mvX), doBounce (mvX filter), castScore block after Entrancing Melody's; own block r2103Line (Dominate) after r2010Line. Check by hand at merge.
+- 18:41Z R21-04 Complete c0b3cf1 (engine green): Cryptic Command's second mode on the held-back counter path (r2104Second before tryCounter0; person gets the 'mode' sheet, autopilot best by fxValue); Rain of Thorns mode 3 'destroy target land' (r2003Line one line, removal landAny, locked at cast); Witch of the Moors edict hits every opponent in a Pod (parseEffects edict line ~825, narrowed); card tests Witch, Grave Venerations, Cormela. Fingerprint 1 line (pod 6 20/6/11/3 -> 19/6/12/3, zul-ashur's Witch). Merged clean; r21-04, r20-02/03/04, r19-03, r18-01, r17-05, r16-05, r15-08 pass; matrix-check --strict 5 cards 0 gaps 0 warnings. Known issue: Rain of Thorns land mode via the remote harness gave seat 1 no target sheet (follow-up sent). Cryptic's bounce target is picked as the counter resolves (the held-back counter resolves at once).
