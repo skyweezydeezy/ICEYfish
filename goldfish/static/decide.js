@@ -92,6 +92,7 @@
         case 'r1902Boost': return 'target Klingon gets +1/+1 and double strike until end of turn';          // R19-02
         case 'r2004Rule': return f.mode === 3 ? 'gain control of target nonland permanent an opponent controls; that opponent draws three cards' : 'target opponent gains control of target nonland permanent you control; if they do, you draw three cards';          // R20-04 Rules of Acquisition
         case 'r2004Pump': return 'target creature gets +X/+X until end of turn';          // R20-04 Captain Archer, Picard
+        case 'r2106Reach': return 'target creature with a +1/+1 counter gains reach until end of turn';          // R21-06 Aquastrand Spider
         case 'r1902Rummage': return 'discard a card; if you do, draw two cards';
         case 'r1902Yard': return 'exile up to one target card from a graveyard';
         case 'r1703Untap2': return 'untap target permanent you control, then target player draws 2 cards';          // R18-01: Make It So, mode 1 (a readable label for the mode sheet)
@@ -152,6 +153,7 @@
     r2004Rule3: ['Rules of Acquisition: choose a nonland permanent', 'Follow the 3rd Rule: choose the nonland permanent an opponent controls that you gain control of; that opponent draws three cards. It is chosen as the spell is cast; Cancel backs the cast out. ★ is the autopilot\'s pick: the permanent that threatens you most.'],          // R20-04
     r2004Rule98: ['Rules of Acquisition: choose a nonland permanent of yours', 'Follow the 98th Rule: choose the nonland permanent you control that the opponent gains control of; if they do, you draw three cards. It is chosen as the spell is cast; Cancel backs the cast out. ★ is the autopilot\'s pick: your cheapest.'],          // R20-04
     r2004Pump: ['choose the creature that gets +X/+X', 'The creature gets +X/+X until end of turn. It is chosen as the ability goes on the stack; Cancel backs the activation out. ★ is the autopilot\'s pick: your best attacker.'],          // R20-04 Captain Jonathan Archer, Picard
+    r2106Reach: ['choose the creature that gains reach', 'The creature must have a +1/+1 counter on it. It gains reach until end of turn. It is chosen as the ability goes on the stack; Cancel backs the activation out. ★ is the autopilot\'s pick: your creature that could then block an attacking flier.'],          // R21-06 Aquastrand Spider
     r2003Tap: ['Escalate: tap an untapped creature you control', 'Each mode beyond the first costs tapping an untapped creature you control. Choose the creature to tap for this extra mode. It is paid as the spell is cast; Cancel backs the cast out and taps nothing. ★ is the autopilot\'s pick: its weakest untapped creature.'],          // R20-03 Collective Effort
     r1902Lands: ['put a land onto the battlefield tapped?', 'You may put up to three land cards from your hand onto the battlefield tapped. Choose one now, or none to stop.'],          // R19-02 Lt. Arex
     r1902Salt: ['Salt Vampire: choose a nonland card', 'You look at the opponent\'s hand. You may choose a nonland card from it: that player exiles it, then draws a card. Choose none to leave their hand alone.'],          // R19-02
