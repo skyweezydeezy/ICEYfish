@@ -1,0 +1,78 @@
+// Five Golden Rings (Glava, Five-Advents Mage)
+// Bracket 3
+// Checked by ICEYfish (v365, 20,000 games): median kill T8, 0.1% by T5, 22% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 1 Game Changers; B3 confirmed
+// COMMANDER
+1 Glava, Five-Advents Mage
+// DECK
+1 Hydra Broodmaster
+1 Polukranos, World Eater
+1 Domesticated Hydra
+1 Helix Pinnacle
+1 Citanul Flute
+1 Vivien's Arkbow
+1 Waker of the Wilds
+1 Roaring Earth
+1 Arashi, the Sky Asunder
+1 Silklash Spider
+1 Chimeric Staff
+1 Snake Basket
+1 Mask of the Jadecrafter
+1 Walking Ballista
+1 Hangarback Walker
+1 Stonecoil Serpent
+1 Astral Cornucopia
+1 Endless One
+1 Ugin's Conjurant
+1 Sporocyst
+1 Genesis Hydra
+1 Goldvein Hydra
+1 Primordial Hydra
+1 Lifeblood Hydra
+1 Wren's Run Hydra
+1 Unbound Flourishing
+1 Seedborn Muse
+1 Elemental Bond
+1 Garruk's Uprising
+1 Colossal Majesty
+1 Guardian Project
+1 Return of the Wildspeaker
+1 Rishkar's Expertise
+1 Overwhelming Stampede
+1 Sol Ring
+1 Arcane Signet
+1 Llanowar Elves
+1 Elvish Mystic
+1 Fyndhorn Elves
+1 Birds of Paradise
+1 Delighted Halfling
+1 Sakura-Tribe Elder
+1 Wood Elves
+1 Tireless Provisioner
+1 Rampant Growth
+1 Nature's Lore
+1 Three Visits
+1 Cultivate
+1 Kodama's Reach
+1 Explosive Vegetation
+1 Harmonize
+1 The Great Henge
+1 Eternal Witness
+1 Beast Whisperer
+1 Beast Within
+1 Krosan Grip
+1 Nature's Claim
+1 Heroic Intervention
+1 Lightning Greaves
+1 Swiftfoot Boots
+1 Ram Through
+1 Sylvan Scrying
+1 Fierce Empath
+1 Treasure Vault
+1 Lair of the Hydra
+1 Blast Zone
+1 Castle Garenbrig
+1 Mosswort Bridge
+1 Rogue's Passage
+1 Myriad Landscape
+1 Yavimaya Hollow
+28 Forest

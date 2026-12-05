@@ -603,7 +603,25 @@
    "importedAt": "2026-12-03T17:13:09.966Z",
    "verified": 4,
    "verifiedAt": "2026-12-03"
+  },
+  "Five Golden Rings [B3] (Glava, Five-Advents Mage).txt": {
+   "deck": "five-golden-rings.txt",
+   "bracket": 3,
+   "id": "1EbSXbXbaadTQF5_8t0FEUH2GjPWJGUT-",
+   "modifiedTime": "2026-12-04T22:08:05.229Z",
+   "importedAt": "2026-12-05T09:52:43.727Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-05"
+  },
+  "Second Helpings [B4] (Farmer Cotton).txt": {
+   "deck": "second-helpings.txt",
+   "bracket": 4,
+   "id": "15c6HJz328TVzvsQizXJrufR82xuDMF1a",
+   "modifiedTime": "2026-12-05T05:30:31.515Z",
+   "importedAt": "2026-12-05T09:52:43.734Z",
+   "verified": 4,
+   "verifiedAt": "2026-12-05"
   }
  },
- "checkedAt": "2026-12-03T17:13:09.966Z"
+ "checkedAt": "2026-12-05T09:52:43.734Z"
 }

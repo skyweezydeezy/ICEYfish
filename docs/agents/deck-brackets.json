@@ -1536,6 +1536,65 @@
    "date": "2026-11-26"
   },
   {
+   "file": "five-golden-rings.txt",
+   "name": "Five Golden Rings (Glava, Five-Advents Mage)",
+   "stated": 3,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.1,
+    "by6": 3.5,
+    "by7": 22,
+    "by8": 57.7,
+    "byT": 96,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.11,
+     3.415,
+     18.46,
+     35.715,
+     27.66,
+     10.61,
+     4.03
+    ],
+    "cmdrMedian": 6,
+    "mana4": 5.23,
+    "winBy": {
+     "damage": 93.7,
+     "commander": 2.3
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Seedborn Muse"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 3,
+    "why": [
+     "1 Game Changer (B1-B2 allow none)"
+    ]
+   },
+   "speedBracket": 2,
+   "reason": "speed says B2 (median kill T8); card rules say at least B3 (1 Game Changer (B1-B2 allow none))",
+   "version": 365,
+   "date": "2026-12-05"
+  },
+  {
    "file": "friendship-is-magic.txt",
    "name": "Friendship Is Magic (Princess Twilight Sparkle)",
    "stated": 4,
@@ -3779,6 +3838,103 @@
    "reason": "speed says B2 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana))"
   },
   {
+   "file": "second-helpings.txt",
+   "name": "Second Helpings (Farmer Cotton)",
+   "stated": 4,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0.1,
+    "by5": 0.7,
+    "by6": 5.7,
+    "by7": 28.2,
+    "by8": 65.1,
+    "byT": 94,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.05,
+     0.68,
+     4.985,
+     22.5,
+     36.925,
+     21.53,
+     7.375,
+     5.955
+    ],
+    "cmdrMedian": 3,
+    "mana4": 4.61,
+    "winBy": {
+     "damage": 93.1,
+     "combo": 0.8,
+     "commander": 0.1
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "infinite mana (Devoted Druid + Vizier of Remedies) into Peregrin Took: draws the library and finds Walking Ballista",
+     "share": 0.002,
+     "avgTurn": 7.8
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Smothering Tithe"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 3,
+    "cheapTwoCard": [
+     {
+      "cards": [
+       "Heliod, Sun-Crowned",
+       "Walking Ballista"
+      ],
+      "mv": 3,
+      "does": [
+       "Infinite damage"
+      ]
+     },
+     {
+      "cards": [
+       "Archangel of Thune",
+       "Walking Ballista"
+      ],
+      "mv": 5,
+      "does": [
+       "Infinite damage"
+      ]
+     },
+     {
+      "cards": [
+       "Devoted Druid",
+       "Vizier of Remedies"
+      ],
+      "mv": 4,
+      "does": [
+       "Infinite green mana"
+      ]
+     }
+    ],
+    "floor": 4,
+    "why": [
+     "1 Game Changer (B1-B2 allow none)",
+     "3 cheap two-card infinite combos (e.g. Heliod, Sun-Crowned + Walking Ballista, 3 mana)"
+    ]
+   },
+   "speedBracket": 2,
+   "reason": "speed says B2 (median kill T8); card rules say at least B4 (1 Game Changer (B1-B2 allow none); 3 cheap two-card infinite combos (e.g. Heliod, Sun-Crowned + Walking Ballista, 3 mana))",
+   "version": 365,
+   "date": "2026-12-05"
+  },
+  {
    "file": "short-circuit.txt",
    "name": "Short Circuit (Vivi Ornitier)",
    "stated": 5,
@@ -5939,6 +6095,43 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 145,
+   "jobs": 4
+  },
+  {
+   "only": [],
+   "version": 365,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 295,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 8,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "five-golden-rings.txt"
+   ],
+   "version": 365,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 295,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 92,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "second-helpings.txt"
+   ],
+   "version": 365,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 295,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 118,
    "jobs": 4
   }
  ]
