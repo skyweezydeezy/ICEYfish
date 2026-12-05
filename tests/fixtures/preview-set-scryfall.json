@@ -1,0 +1,390 @@
+{
+ "set": {
+  "object": "set",
+  "code": "nau",
+  "name": "Nauctis: The Sunken Realm",
+  "released_at": "2027-02-05",
+  "set_type": "expansion",
+  "card_count": 24,
+  "icon_svg_uri": "https://svgs.scryfall.io/sets/nau.svg?1796014800"
+ },
+ "cards": [
+  {
+   "object": "card",
+   "id": "5079439a-9acc-4460-bf75-f33400a318d3",
+   "name": "Abyssal Lotus",
+   "layout": "normal",
+   "rarity": "mythic",
+   "mana_cost": "{0}",
+   "cmc": 0,
+   "type_line": "Artifact",
+   "oracle_text": "This artifact enters tapped.\nDescend 8 — {T}, Exile this artifact: Add three mana of any one color. Activate only if there are eight or more permanent cards in your graveyard.",
+   "colors": [],
+   "color_identity": [],
+   "produced_mana": [
+    "B",
+    "G",
+    "R",
+    "U",
+    "W"
+   ],
+   "keywords": [
+    "Descend"
+   ],
+   "set": "nau",
+   "collector_number": "234",
+   "image_uris": {
+    "small": "https://cards.scryfall.io/small/front/5/0/5079439a-9acc-4460-bf75-f33400a318d3.jpg?1794579736",
+    "normal": "https://cards.scryfall.io/normal/front/5/0/5079439a-9acc-4460-bf75-f33400a318d3.jpg?1794579736",
+    "large": "https://cards.scryfall.io/large/front/5/0/5079439a-9acc-4460-bf75-f33400a318d3.jpg?1794579736",
+    "png": "https://cards.scryfall.io/png/front/5/0/5079439a-9acc-4460-bf75-f33400a318d3.png?1794579736",
+    "art_crop": "https://cards.scryfall.io/art_crop/front/5/0/5079439a-9acc-4460-bf75-f33400a318d3.jpg?1794579736",
+    "border_crop": "https://cards.scryfall.io/border_crop/front/5/0/5079439a-9acc-4460-bf75-f33400a318d3.jpg?1794579736",
+    "thumb": "https://cards.scryfall.io/thumb/front/5/0/5079439a-9acc-4460-bf75-f33400a318d3.webp?1794579736",
+    "grid": "https://cards.scryfall.io/grid/front/5/0/5079439a-9acc-4460-bf75-f33400a318d3.webp?1794579736",
+    "display": "https://cards.scryfall.io/display/front/5/0/5079439a-9acc-4460-bf75-f33400a318d3.webp?1794579736",
+    "art": "https://cards.scryfall.io/art/front/5/0/5079439a-9acc-4460-bf75-f33400a318d3.webp?1794579736",
+    "crop": "https://cards.scryfall.io/crop/front/5/0/5079439a-9acc-4460-bf75-f33400a318d3.webp?1794579736",
+    "jpeg": "https://cards.scryfall.io/normal/front/5/0/5079439a-9acc-4460-bf75-f33400a318d3.jpg?1794579736"
+   },
+   "reprint": false,
+   "released_at": "2027-02-05",
+   "legalities": {
+    "commander": "not_legal"
+   }
+  },
+  {
+   "object": "card",
+   "id": "89906965-c35a-444e-8f18-535e8b428dfe",
+   "name": "Calmwater Mentor",
+   "layout": "normal",
+   "rarity": "mythic",
+   "mana_cost": "{2}{W}{W}",
+   "cmc": 4,
+   "type_line": "Creature — Seal Monk",
+   "oracle_text": "When this creature enters, you may search your library for up to two creature cards with power 2 or less, reveal them, put them into your hand, then shuffle.",
+   "power": "3",
+   "toughness": "2",
+   "colors": [
+    "W"
+   ],
+   "color_identity": [
+    "W"
+   ],
+   "keywords": [],
+   "set": "nau",
+   "collector_number": "5",
+   "image_uris": {
+    "small": "https://cards.scryfall.io/small/front/8/9/89906965-c35a-444e-8f18-535e8b428dfe.jpg?1794579707",
+    "normal": "https://cards.scryfall.io/normal/front/8/9/89906965-c35a-444e-8f18-535e8b428dfe.jpg?1794579707",
+    "large": "https://cards.scryfall.io/large/front/8/9/89906965-c35a-444e-8f18-535e8b428dfe.jpg?1794579707",
+    "png": "https://cards.scryfall.io/png/front/8/9/89906965-c35a-444e-8f18-535e8b428dfe.png?1794579707",
+    "art_crop": "https://cards.scryfall.io/art_crop/front/8/9/89906965-c35a-444e-8f18-535e8b428dfe.jpg?1794579707",
+    "border_crop": "https://cards.scryfall.io/border_crop/front/8/9/89906965-c35a-444e-8f18-535e8b428dfe.jpg?1794579707",
+    "thumb": "https://cards.scryfall.io/thumb/front/8/9/89906965-c35a-444e-8f18-535e8b428dfe.webp?1794579707",
+    "grid": "https://cards.scryfall.io/grid/front/8/9/89906965-c35a-444e-8f18-535e8b428dfe.webp?1794579707",
+    "display": "https://cards.scryfall.io/display/front/8/9/89906965-c35a-444e-8f18-535e8b428dfe.webp?1794579707",
+    "art": "https://cards.scryfall.io/art/front/8/9/89906965-c35a-444e-8f18-535e8b428dfe.webp?1794579707",
+    "crop": "https://cards.scryfall.io/crop/front/8/9/89906965-c35a-444e-8f18-535e8b428dfe.webp?1794579707",
+    "jpeg": "https://cards.scryfall.io/normal/front/8/9/89906965-c35a-444e-8f18-535e8b428dfe.jpg?1794579707"
+   },
+   "reprint": false,
+   "released_at": "2027-02-05",
+   "legalities": {
+    "commander": "not_legal"
+   }
+  },
+  {
+   "object": "card",
+   "id": "85960e36-fe7b-4ec2-8e97-bcb41966a3f7",
+   "name": "Goramou the Coral-Taken",
+   "layout": "normal",
+   "rarity": "rare",
+   "mana_cost": "{1}{R}{G}",
+   "cmc": 3,
+   "type_line": "Legendary Creature — Shark",
+   "oracle_text": "When Goramou enters, create a Blood token. (It's an artifact with \"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.\")\nWhenever you discard one or more land cards, you may exile one of them from your graveyard. If you do, put that card onto the battlefield tapped at the beginning of the next end step.",
+   "power": "3",
+   "toughness": "4",
+   "colors": [
+    "G",
+    "R"
+   ],
+   "color_identity": [
+    "G",
+    "R"
+   ],
+   "keywords": [],
+   "set": "nau",
+   "collector_number": "220",
+   "image_uris": {
+    "small": "https://cards.scryfall.io/small/front/8/5/85960e36-fe7b-4ec2-8e97-bcb41966a3f7.jpg?1794579727",
+    "normal": "https://cards.scryfall.io/normal/front/8/5/85960e36-fe7b-4ec2-8e97-bcb41966a3f7.jpg?1794579727",
+    "large": "https://cards.scryfall.io/large/front/8/5/85960e36-fe7b-4ec2-8e97-bcb41966a3f7.jpg?1794579727",
+    "png": "https://cards.scryfall.io/png/front/8/5/85960e36-fe7b-4ec2-8e97-bcb41966a3f7.png?1794579727",
+    "art_crop": "https://cards.scryfall.io/art_crop/front/8/5/85960e36-fe7b-4ec2-8e97-bcb41966a3f7.jpg?1794579727",
+    "border_crop": "https://cards.scryfall.io/border_crop/front/8/5/85960e36-fe7b-4ec2-8e97-bcb41966a3f7.jpg?1794579727",
+    "thumb": "https://cards.scryfall.io/thumb/front/8/5/85960e36-fe7b-4ec2-8e97-bcb41966a3f7.webp?1794579727",
+    "grid": "https://cards.scryfall.io/grid/front/8/5/85960e36-fe7b-4ec2-8e97-bcb41966a3f7.webp?1794579727",
+    "display": "https://cards.scryfall.io/display/front/8/5/85960e36-fe7b-4ec2-8e97-bcb41966a3f7.webp?1794579727",
+    "art": "https://cards.scryfall.io/art/front/8/5/85960e36-fe7b-4ec2-8e97-bcb41966a3f7.webp?1794579727",
+    "crop": "https://cards.scryfall.io/crop/front/8/5/85960e36-fe7b-4ec2-8e97-bcb41966a3f7.webp?1794579727",
+    "jpeg": "https://cards.scryfall.io/normal/front/8/5/85960e36-fe7b-4ec2-8e97-bcb41966a3f7.jpg?1794579727"
+   },
+   "reprint": false,
+   "released_at": "2027-02-05",
+   "legalities": {
+    "commander": "not_legal"
+   }
+  },
+  {
+   "object": "card",
+   "id": "44d033bb-4027-43d1-9ade-8c8ded1efaa6",
+   "name": "Ring of Unity",
+   "layout": "normal",
+   "rarity": "mythic",
+   "mana_cost": "{7}",
+   "cmc": 7,
+   "type_line": "Artifact",
+   "oracle_text": "Artifacts you control have \"{T}: Add {C}{C}.\"",
+   "colors": [],
+   "color_identity": [],
+   "produced_mana": [
+    "C"
+   ],
+   "keywords": [],
+   "set": "nau",
+   "collector_number": "238",
+   "image_uris": {
+    "small": "https://cards.scryfall.io/small/front/4/4/44d033bb-4027-43d1-9ade-8c8ded1efaa6.jpg?1794579736",
+    "normal": "https://cards.scryfall.io/normal/front/4/4/44d033bb-4027-43d1-9ade-8c8ded1efaa6.jpg?1794579736",
+    "large": "https://cards.scryfall.io/large/front/4/4/44d033bb-4027-43d1-9ade-8c8ded1efaa6.jpg?1794579736",
+    "png": "https://cards.scryfall.io/png/front/4/4/44d033bb-4027-43d1-9ade-8c8ded1efaa6.png?1794579736",
+    "art_crop": "https://cards.scryfall.io/art_crop/front/4/4/44d033bb-4027-43d1-9ade-8c8ded1efaa6.jpg?1794579736",
+    "border_crop": "https://cards.scryfall.io/border_crop/front/4/4/44d033bb-4027-43d1-9ade-8c8ded1efaa6.jpg?1794579736",
+    "thumb": "https://cards.scryfall.io/thumb/front/4/4/44d033bb-4027-43d1-9ade-8c8ded1efaa6.webp?1794579736",
+    "grid": "https://cards.scryfall.io/grid/front/4/4/44d033bb-4027-43d1-9ade-8c8ded1efaa6.webp?1794579736",
+    "display": "https://cards.scryfall.io/display/front/4/4/44d033bb-4027-43d1-9ade-8c8ded1efaa6.webp?1794579736",
+    "art": "https://cards.scryfall.io/art/front/4/4/44d033bb-4027-43d1-9ade-8c8ded1efaa6.webp?1794579736",
+    "crop": "https://cards.scryfall.io/crop/front/4/4/44d033bb-4027-43d1-9ade-8c8ded1efaa6.webp?1794579736",
+    "jpeg": "https://cards.scryfall.io/normal/front/4/4/44d033bb-4027-43d1-9ade-8c8ded1efaa6.jpg?1794579736"
+   },
+   "reprint": false,
+   "released_at": "2027-02-05",
+   "legalities": {
+    "commander": "not_legal"
+   }
+  },
+  {
+   "object": "card",
+   "id": "1ae63298-f198-4304-acca-d867835130d4",
+   "name": "Salinae, the Ocean Mother",
+   "layout": "normal",
+   "rarity": "mythic",
+   "mana_cost": "{6}{U}{U}",
+   "cmc": 8,
+   "type_line": "Legendary Creature — Whale God",
+   "oracle_text": "This spell costs {X} less to cast, where X is your devotion to blue. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.)\nTrample\nWhenever you cast an artifact or creature spell, copy it, except the copy is a 1/1 Fish creature in addition to its other types. (The copy becomes a token.)",
+   "power": "5",
+   "toughness": "7",
+   "colors": [
+    "U"
+   ],
+   "color_identity": [
+    "U"
+   ],
+   "keywords": [
+    "Trample"
+   ],
+   "set": "nau",
+   "collector_number": "70",
+   "image_uris": {
+    "small": "https://cards.scryfall.io/small/front/1/a/1ae63298-f198-4304-acca-d867835130d4.jpg?1794579717",
+    "normal": "https://cards.scryfall.io/normal/front/1/a/1ae63298-f198-4304-acca-d867835130d4.jpg?1794579717",
+    "large": "https://cards.scryfall.io/large/front/1/a/1ae63298-f198-4304-acca-d867835130d4.jpg?1794579717",
+    "png": "https://cards.scryfall.io/png/front/1/a/1ae63298-f198-4304-acca-d867835130d4.png?1794579717",
+    "art_crop": "https://cards.scryfall.io/art_crop/front/1/a/1ae63298-f198-4304-acca-d867835130d4.jpg?1794579717",
+    "border_crop": "https://cards.scryfall.io/border_crop/front/1/a/1ae63298-f198-4304-acca-d867835130d4.jpg?1794579717",
+    "thumb": "https://cards.scryfall.io/thumb/front/1/a/1ae63298-f198-4304-acca-d867835130d4.webp?1794579717",
+    "grid": "https://cards.scryfall.io/grid/front/1/a/1ae63298-f198-4304-acca-d867835130d4.webp?1794579717",
+    "display": "https://cards.scryfall.io/display/front/1/a/1ae63298-f198-4304-acca-d867835130d4.webp?1794579717",
+    "art": "https://cards.scryfall.io/art/front/1/a/1ae63298-f198-4304-acca-d867835130d4.webp?1794579717",
+    "crop": "https://cards.scryfall.io/crop/front/1/a/1ae63298-f198-4304-acca-d867835130d4.webp?1794579717",
+    "jpeg": "https://cards.scryfall.io/normal/front/1/a/1ae63298-f198-4304-acca-d867835130d4.jpg?1794579717"
+   },
+   "reprint": false,
+   "released_at": "2027-02-05",
+   "legalities": {
+    "commander": "not_legal"
+   }
+  },
+  {
+   "object": "card",
+   "id": "5d24978d-05e2-4417-8d4b-3ffd688b1f24",
+   "name": "Shimmering Citadel",
+   "layout": "normal",
+   "rarity": "rare",
+   "mana_cost": "",
+   "cmc": 0,
+   "type_line": "Land",
+   "oracle_text": "This land enters tapped.\n{T}: Add {W} or {U}.\nExhaust — {3}{W}{U}, {T}: You draw two cards and gain 1 life. Put a depletion counter on this land. (Activate each exhaust ability only once.)",
+   "colors": [],
+   "color_identity": [
+    "U",
+    "W"
+   ],
+   "produced_mana": [
+    "U",
+    "W"
+   ],
+   "keywords": [
+    "Exhaust"
+   ],
+   "set": "nau",
+   "collector_number": "260",
+   "image_uris": {
+    "small": "https://cards.scryfall.io/small/front/5/d/5d24978d-05e2-4417-8d4b-3ffd688b1f24.jpg?1794579747",
+    "normal": "https://cards.scryfall.io/normal/front/5/d/5d24978d-05e2-4417-8d4b-3ffd688b1f24.jpg?1794579747",
+    "large": "https://cards.scryfall.io/large/front/5/d/5d24978d-05e2-4417-8d4b-3ffd688b1f24.jpg?1794579747",
+    "png": "https://cards.scryfall.io/png/front/5/d/5d24978d-05e2-4417-8d4b-3ffd688b1f24.png?1794579747",
+    "art_crop": "https://cards.scryfall.io/art_crop/front/5/d/5d24978d-05e2-4417-8d4b-3ffd688b1f24.jpg?1794579747",
+    "border_crop": "https://cards.scryfall.io/border_crop/front/5/d/5d24978d-05e2-4417-8d4b-3ffd688b1f24.jpg?1794579747",
+    "thumb": "https://cards.scryfall.io/thumb/front/5/d/5d24978d-05e2-4417-8d4b-3ffd688b1f24.webp?1794579747",
+    "grid": "https://cards.scryfall.io/grid/front/5/d/5d24978d-05e2-4417-8d4b-3ffd688b1f24.webp?1794579747",
+    "display": "https://cards.scryfall.io/display/front/5/d/5d24978d-05e2-4417-8d4b-3ffd688b1f24.webp?1794579747",
+    "art": "https://cards.scryfall.io/art/front/5/d/5d24978d-05e2-4417-8d4b-3ffd688b1f24.webp?1794579747",
+    "crop": "https://cards.scryfall.io/crop/front/5/d/5d24978d-05e2-4417-8d4b-3ffd688b1f24.webp?1794579747",
+    "jpeg": "https://cards.scryfall.io/normal/front/5/d/5d24978d-05e2-4417-8d4b-3ffd688b1f24.jpg?1794579747"
+   },
+   "reprint": false,
+   "released_at": "2027-02-05",
+   "legalities": {
+    "commander": "not_legal"
+   }
+  },
+  {
+   "object": "card",
+   "id": "68803f4c-4be7-489d-9edf-474e15d70191",
+   "name": "Tecton, Malignant Ruin",
+   "layout": "normal",
+   "rarity": "mythic",
+   "mana_cost": "{6}{B}{B}",
+   "cmc": 8,
+   "type_line": "Legendary Creature — Elemental Kraken",
+   "oracle_text": "Fathomless descent — This spell costs {1} less to cast for each permanent card in your graveyard.\nMenace, deathtouch\nWhenever you sacrifice another permanent, draw a card.",
+   "power": "5",
+   "toughness": "5",
+   "colors": [
+    "B"
+   ],
+   "color_identity": [
+    "B"
+   ],
+   "keywords": [
+    "Fathomless descent",
+    "Menace",
+    "Deathtouch"
+   ],
+   "set": "nau",
+   "collector_number": "121",
+   "image_uris": {
+    "small": "https://cards.scryfall.io/small/front/6/8/68803f4c-4be7-489d-9edf-474e15d70191.jpg?1794627186",
+    "normal": "https://cards.scryfall.io/normal/front/6/8/68803f4c-4be7-489d-9edf-474e15d70191.jpg?1794627186",
+    "large": "https://cards.scryfall.io/large/front/6/8/68803f4c-4be7-489d-9edf-474e15d70191.jpg?1794627186",
+    "png": "https://cards.scryfall.io/png/front/6/8/68803f4c-4be7-489d-9edf-474e15d70191.png?1794627186",
+    "art_crop": "https://cards.scryfall.io/art_crop/front/6/8/68803f4c-4be7-489d-9edf-474e15d70191.jpg?1794627186",
+    "border_crop": "https://cards.scryfall.io/border_crop/front/6/8/68803f4c-4be7-489d-9edf-474e15d70191.jpg?1794627186",
+    "thumb": "https://cards.scryfall.io/thumb/front/6/8/68803f4c-4be7-489d-9edf-474e15d70191.webp?1794627186",
+    "grid": "https://cards.scryfall.io/grid/front/6/8/68803f4c-4be7-489d-9edf-474e15d70191.webp?1794627186",
+    "display": "https://cards.scryfall.io/display/front/6/8/68803f4c-4be7-489d-9edf-474e15d70191.webp?1794627186",
+    "art": "https://cards.scryfall.io/art/front/6/8/68803f4c-4be7-489d-9edf-474e15d70191.webp?1794627186",
+    "crop": "https://cards.scryfall.io/crop/front/6/8/68803f4c-4be7-489d-9edf-474e15d70191.webp?1794627186",
+    "jpeg": "https://cards.scryfall.io/normal/front/6/8/68803f4c-4be7-489d-9edf-474e15d70191.jpg?1794627186"
+   },
+   "reprint": false,
+   "released_at": "2027-02-05",
+   "legalities": {
+    "commander": "not_legal"
+   }
+  },
+  {
+   "object": "card",
+   "id": "00000000-0000-4000-8000-000000000900",
+   "layout": "normal",
+   "color_identity": [
+    "R"
+   ],
+   "keywords": [],
+   "legalities": {
+    "commander": "legal"
+   },
+   "set": "nau",
+   "collector_number": "900",
+   "reprint": false,
+   "released_at": "2027-02-05",
+   "name": "Preview Bolt",
+   "type_line": "Instant",
+   "mana_cost": "{R}",
+   "oracle_text": "Preview Bolt deals 3 damage to any target.",
+   "colors": [
+    "R"
+   ],
+   "cmc": 1,
+   "rarity": "common"
+  },
+  {
+   "object": "card",
+   "id": "00000000-0000-4000-8000-000000000901",
+   "layout": "normal",
+   "color_identity": [
+    "G"
+   ],
+   "keywords": [],
+   "legalities": {
+    "commander": "legal"
+   },
+   "set": "nau",
+   "collector_number": "901",
+   "reprint": false,
+   "released_at": "2027-02-05",
+   "name": "Preview Bear",
+   "type_line": "Creature — Bear",
+   "mana_cost": "{1}{G}",
+   "oracle_text": "",
+   "power": "2",
+   "toughness": "2",
+   "colors": [
+    "G"
+   ],
+   "cmc": 2,
+   "rarity": "common"
+  },
+  {
+   "object": "card",
+   "id": "00000000-0000-4000-8000-000000000902",
+   "layout": "normal",
+   "color_identity": [
+    "U"
+   ],
+   "keywords": [],
+   "legalities": {
+    "commander": "legal"
+   },
+   "set": "nau",
+   "collector_number": "902",
+   "reprint": false,
+   "released_at": "2027-02-05",
+   "name": "Preview Sage",
+   "type_line": "Creature — Merfolk Wizard",
+   "mana_cost": "{2}{U}",
+   "oracle_text": "When Preview Sage enters, draw a card.",
+   "power": "1",
+   "toughness": "3",
+   "colors": [
+    "U"
+   ],
+   "cmc": 3,
+   "rarity": "uncommon"
+  }
+ ]
+}

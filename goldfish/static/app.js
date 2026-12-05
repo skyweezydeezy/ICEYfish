@@ -174,6 +174,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       freeMulligan: $('#optFreeMull').checked, onPlay: $('#optOnPlay').checked,
       prioritizeCommander: $('#optCmdrFirst').checked, oppLife: +$('#optLife').value || 40,
       noMaxHand: $('#optNoMaxHand').checked,                 // no discarding down to seven in the cleanup step
+      toys: $('#optToys') && $('#optToys').value !== '' ? Math.max(0, Math.min(6, Math.floor(+$('#optToys').value) || 0)) : 3,          // R15-02: the My Little Pony toys you own (Applejack, Rarity); the autopilot plays with the same number
       turnTimer: $('#optTurnTimer') ? $('#optTurnTimer').checked : false,          // Duel, Pod and Play a friend: a clock on each person's turn (versus.js)
       startLife: +$('#optMyLife').value || (fmt === 'commander' ? 40 : 20),   // your life at the start (in Duel and Pod, every player's)
       minHandSize: +$('#optMullTo').value || 5, idealLandRatio: fmt === 'commander' ? 0.42 : 0.4, n: +$('#optN').value || 2000,
@@ -198,7 +199,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     $('#optLife').value = c ? 40 : 20; $('#optMyLife').value = c ? 40 : 20; $('#optFreeMull').checked = c; $('#optMaxLands').value = c ? 5 : 4;
   });
   // "Reset rules to defaults": every goldfish rule back to its default for the chosen format (the format itself stays)
-  const RULE_DEFAULTS = c => ({ optTurns: 10, optMinLands: 2, optMaxLands: c ? 5 : 4, optFreeMull: c, optOnPlay: false, optCmdrFirst: true, optLife: c ? 40 : 20, optMyLife: c ? 40 : 20, optN: 2000, optMullTo: 5, optNoMaxHand: false, optTurnTimer: false });
+  const RULE_DEFAULTS = c => ({ optTurns: 10, optMinLands: 2, optMaxLands: c ? 5 : 4, optFreeMull: c, optOnPlay: false, optCmdrFirst: true, optLife: c ? 40 : 20, optMyLife: c ? 40 : 20, optN: 2000, optMullTo: 5, optNoMaxHand: false, optTurnTimer: false, optToys: 3 });
   $('#optReset').addEventListener('click', () => {
     const d = RULE_DEFAULTS($('#optFormat').value === 'commander');
     for (const [id, v] of Object.entries(d)) {
