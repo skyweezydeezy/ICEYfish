@@ -20,7 +20,7 @@ Plan: INT-R19's recommendations, full size (the owner: spend limits never stop w
 | R20-05 | session_01K5kL4XNDGfyVXJfS3Hru5p | claude/r20-05-adventure | adventure / omen halves | Integrated d99ba02b; QNA follow-up (Overture Remote) asked |
 | R20-09 | session_01K5kL4WV5W5qu7kSyGEe9Fc | claude/r20-09-matrix-qa | matrix-check question-aware | Verified 0010fb16, archived |
 | R20-10 | session_01K5kL4VA6xNC4S1wM7YWTV5 | claude/r20-10-remote-qna | five QNA Remote cells (tests only) | Active |
-| R20-06 | (wave B) | claude/r20-06-auto | autopilot scavenge + thresholds | Planned |
+| R20-06 | session_01K5kL4ZWvhz9zWHhfd22VPG | claude/r20-06-auto | autopilot scavenge + thresholds (wave B) | Active |
 
 ## Test status
 - 16:57Z v383 baseline (worktree 669b97cb): sweep, fingerprint and probe 'before' (--all-cards, 4 shards) started.
@@ -42,3 +42,4 @@ Plan: INT-R19's recommendations, full size (the owner: spend limits never stop w
 - 17:29Z R20-02 Complete 1eef215b (engine green): Test of Courage / Test of Loyalty mode 1 (any graveyard, locked at cast), Tea, Earl Grey, Hot (modal sacrifice ability), Dahar Master (reflexive 603.12), Temporal Tribulation, Ghost of Illyria (flickerOne atEnd), Dr. McCoy's replacement (regenerates() hook). Bashir and Sins of the Father III are not in the card data. Unowned lines named: regenerates() +1, r608Dead +1, fxValue +3, autopilot cast gate +1, ABIL_CANCEL +'player'. Merged after R20-03: adjacent-line conflicts only (R20-01 block / call line), both kept. 25 files (r20-01..05/09, rules-batch74, abilities-menu, abilities-read, cancel-cast, ability-targets, t143-f, r5-02, r19-01..05, r18-01/02/06, r17-03/05, r16-05, r15-08) pass. matrix-check --strict: r20-01/03/04 0 warnings; r20-02 1 QNA (Tea: mode question on a 1v1 remote) and r20-05 1 QNA (Overture): tests-only follow-ups sent.
 - 17:38Z batch 4 (worktree = v383 + R20-01/04/09/05/03/02): sweep bad 0, 3213 turns, 10739 questions: target 562 -> 565, every other kind = baseline (= R20-03's reported +3); fingerprint d26ea4c2 byte-identical (= union of reported lines: 0).
 - 17:40Z GitHub engine green on d3dcc164 (v383 + R20-01/04/09/05, all 4 shards). R20-09 archived; R20-05 kept for its QNA follow-up.
+- 17:41Z R20-06 (wave B) started (Sonnet medium) from 03e18cf9 (R20-03 and R20-05 merged), with the batch-4 baseline.
