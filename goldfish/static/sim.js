@@ -205,6 +205,7 @@
   function normText(card, text) {
     let t = text || '';
     const names = [card.name].concat((card.faces || []).map(f => f.name)).filter(Boolean);
+    if (card.name === 'Captain James T. Kirk') t = t.split('Captain Kirk').join('~');          // R20-03 (normText, unowned, named): the Oracle text says "Captain Kirk", the card is named Captain James T. Kirk
     for (const n of names) {
       t = t.split(n).join('~');
       const short = n.split(',')[0];
@@ -820,7 +821,7 @@
       fx.push(rf);
     }
     if ((m = text.match(/\breturn target (nonland permanent|permanent|creature)(?! you control)[^.]*to its owner's hand/i)) && !/from (a|your) graveyard/i.test(text)) fx.push({ type: 'bounce', what: m[1].toLowerCase() === 'creature' ? 'creature' : m[1].toLowerCase() === 'permanent' ? 'permanent' : 'nonland', own: !/an opponent controls|you don't control|an opponent's|your opponents? control/i.test(m[0]) });          // own: CT53: any target, mine too (a person is offered them)
-    if ((m = text.match(new RegExp('deals ' + NRE + ' damage to target creature(?! you control)', 'i')))) fx.push(Object.assign({ type: 'burnCreature', n: num(m[1]) }, /\bdamage to target creature or planeswalker\b/i.test(text) ? { orPw: true } : {}));          // R13-02: Unholy Heat, Reiterating Bolt: "target creature or planeswalker"
+    if ((m = text.match(new RegExp('deals ' + NRE + ' damage to target creature(?! you control)', 'i')))) fx.push(Object.assign({ type: 'burnCreature', n: num(m[1]) }, /\bdamage to target creature or planeswalker\b/i.test(text) ? { orPw: true } : {}, /^ with flying\b/i.test(text.slice(m.index + m[0].length)) ? { flier: true } : {}));          // R20-03 Flourishing Strike: "target creature with flying" is a flier-only target (the line was read as any creature)          // R13-02: Unholy Heat, Reiterating Bolt: "target creature or planeswalker"
     if (/(?:each opponent|target opponent|target player|each other player) sacrifices (?:a|one) creature/i.test(text)) fx.push({ type: 'edict' });
     { let sw; if ((sw = text.match(/\bdestroy all (artifacts|enchantments)\b(?! (?:you|that))/i))) fx.push({ type: 'sweep', what: sw[1].toLowerCase().replace(/s$/, '') });          // Austere Command's modes
       if ((sw = text.match(/\bdestroy all creatures with mana value (\d+) or (less|greater)\b/i))) fx.push({ type: 'sweep', what: 'creature', mvMax: sw[2].toLowerCase() === 'less' ? +sw[1] : null, mvMin: sw[2].toLowerCase() === 'greater' ? +sw[1] : null });
@@ -1203,6 +1204,14 @@
   // Curzon Dax: another Klingon or Warrior you control dies -> 1 damage to each opponent (subtypeAny); when he dies, 'r1902Reanim' (a creature card with mana value 3 or less from your hand).
   // Lt. Arex: draw three, then 'r1902Lands' (up to three land cards from hand onto the battlefield tapped). Salt Vampire: 'r1902Salt' (look at target opponent's hand, exile a nonland card, they draw).
   const r1902Has = (g, perm, w) => new RegExp('\\b' + w + '\\b', 'i').test(permTypeLine(g, perm) || perm.card.type_line || '') || !!(perm.card.a.kw && perm.card.a.kw.has('changeling'));          // R19-02 Uhura: the creature has the type (a Changeling has every type)
+  // ---- R20-03 (own block): Captain James T. Kirk mode 1 "discard a card, then draw a card" (a loot: the draw happens whether or not a card was discarded).
+  function r2003Line(line, raw, rec, a, gid) {
+    if (gid && /^m/.test(gid) && a.isInstantSorcery && /^counter target spell\.?$/i.test(line)) a.spellFx.push({ type: 'counterAny' });          // R20-03 Cryptic Command, Archmage's Charm: the counter mode is also in the modal list (it counters the spell under it when one is there: r608Dead drops it otherwise); the held-back counterspell path (a.counter) still reads the line
+    if (a.isInstantSorcery && /^put a \+1\/\+1 counter on each creature target player controls\.?$/i.test(line)) { a.spellFx.push({ type: 'r2003Each', n: 1 }); rec.status = 'ok'; return true; }          // Collective Effort mode 3: the player is chosen as the spell is cast (SELF_LOCK), a +1/+1 counter on each creature they control
+    if (gid && /^m/.test(gid) && a.isInstantSorcery && /^gain control of target nonland permanent with mana value 1 or less\.?$/i.test(line)) { a.spellFx.push({ type: 'stealOne', what: 'nonland', mvMaxN: 1 }); rec.status = 'ok'; return true; }          // Archmage's Charm mode 3
+    if (/^whenever ~ enters or attacks, discard a card, then draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], fx: [{ type: 'r2003Loot' }], text: raw }); rec.status = 'ok'; return true; }          // Captain James T. Kirk, mode 1 (the modal trigger merges its three mode lines)
+    return false;
+  }
   function r1902Line(line, raw, rec, a) {
     const ok = () => { rec.status = 'ok'; return true; };
     if (/^whenever a non-human creature enters, you may pay \{1\}\. if you do, draw a card\.?$/i.test(line)) { a.anySideEtb = true; a.triggers.push({ kinds: ['permEtb'], other: false, nontoken: false, filter: 'creature', notType: 'human', anySide: true, fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', then: [{ type: 'draw', n: 1 }] }], text: raw }); return ok(); }          // Uhura, Xenolinguist
@@ -1256,6 +1265,22 @@
     if (r.kind === 'attackingYou') return otherPlayers(g).some(o => o.battlefield.some(q => q.attacking && !q.phased && isCreaturePerm(q) && atkDef(o, q) === g)) ? r.n : 0;
     if (r.kind === 'attackedOpps') { const m = g.match || g, rec = (m.attackedByTurn || {})[turnSeq(g)] || [], me = g.pid == null ? 0 : g.pid; return new Set(rec.filter(x => x[0] === me && x[1] !== -1).map(x => x[1])).size; }
     return 0;
+  }
+  // ---- R20-02 (own block): Star Trek R19-01 stretch. Returns true when the line is read.
+  // Test of Courage / Test of Loyalty mode 1 'r2002Yard' (target card from ANY graveyard, exiled, then 2 life / a card). Tea, Earl Grey, Hot: the modal sacrifice ability (mode 1 'r2002Opp': 2 damage to target opponent).
+  // Dahar Master 'r2002Dahar' (reflexive trigger, 603.12: the any-target is chosen when it triggers, after the sacrifice). Ghost of Illyria: flickerOne (up to one other nonland permanent, back at the next end step).
+  // Temporal Tribulation 'r2002Trib' (two target permanents you control, back at the next end step). Dr. McCoy, Surly Surgeon: a.r2002Mccoy, read by regenerates() (the replacement for a +1/+1 creature that would be destroyed).
+  function r2002Line(line, raw, rec, a, gid) {
+    const ok = () => { rec.status = 'ok'; return true; }; let m;
+    if ((m = line.match(/^exile target card from a graveyard\. (?:you gain (\d+) life|draw a card)\.?$/i))) { a.spellFx.push({ type: 'r2002Yard', gain: m[1] ? +m[1] : 0, draw: m[1] ? 0 : 1 }); return ok(); }          // Test of Courage mode 1, Test of Loyalty mode 1: the card is picked as the spell is cast (CAST_LOCK line R20-02)
+    if (gid && /^\{2\}, \{t\}, sacrifice ~: (?:~ deals 2 damage to target opponent|you gain 3 life)\.?$/i.test(line)) {          // Tea, Earl Grey, Hot: ONE modal ability (the two synthetic mode lines share a group id)
+      let T = a._r2002Tea; if (!T) { T = a._r2002Tea = { modes: [] }; a.activated.push({ cost: parseCost('{2}'), tap: true, sacSelf: true, fx: [{ type: 'modal', modes: T.modes, pick: 1 }], text: raw }); }
+      T.modes.push(/damage/i.test(line) ? [{ type: 'r2002Opp', n: 2 }] : [{ type: 'gainLife', n: 3 }]); return ok(); }
+    if (/^when (?:~|this creature) enters, you may sacrifice another nonland permanent\. when you do, (?:~|this creature) deals 2 damage to any target\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'r2002Dahar', n: 2 }], text: raw }); return ok(); }          // Dahar Master
+    if (/^when (?:~|this creature) enters, exile up to one other target nonland permanent you control\. return that card to the battlefield under its owner's control at the beginning of the next end step\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'flickerOne', perm: true, noLand: true, atEnd: true, optional: true, tokens: true }], text: raw }); return ok(); }          // Ghost of Illyria (a token exiled this way ceases to exist)
+    if (/^exile two target permanents you control\. return those cards to the battlefield under their owner's control at the beginning of the next end step\.?$/i.test(line)) { a.spellFx.push({ type: 'r2002Trib' }); return ok(); }          // Temporal Tribulation
+    if (/^if another creature you control with a \+1\/\+1 counter on it would be destroyed, instead remove all \+1\/\+1 counters from it and all damage already dealt to it is healed\.?$/i.test(line)) { a.r2002Mccoy = true; return ok(); }          // Dr. McCoy, Surly Surgeon, mode 2 (regenerates())
+    return false;
   }
   // ---- PRE-W1A (own block): ten precon cards. Returns true when the line is read.
   // Angelic Sleuth (another permanent with counters leaves: investigate), Tributary Instructor (a creature with a +1/+1 counter dies: draw), Sage of Fables (Wizards enter with a counter; remove a +1/+1 counter from a creature: draw),
@@ -1552,7 +1577,7 @@
     a.triggers = []; a.spellFx = []; a.statics = { anthems: [], reducers: [], extraLands: 0, tokenRepl: [], counterDouble: false, selfPerColor: null, foodDiscount: 0 };
     a.pwAbilities = []; a.coverage = []; a.equip = null; a.attachBonus = null; a.sacMana = false; a.umbraArmor = false; a.veinCC = false; a.tron = 0; a.ctrLand = null; a.ctrEnter = 0; a.activated = [];
     const lines0 = text.split('\n').map(s => s.trim()).filter(Boolean);
-    const lines = []; let mg = 0, willHdr = false; const modalSpell = {}, modalSaga = {}, modalTrigPick = {};
+    const lines = []; let mg = 0, willHdr = false; const modalSpell = {}, modalSaga = {}, modalTrigPick = {}, modalTrigIf = {};
     for (let i = 0; i < lines0.length; i++) {
       const wz0 = lines0[i].match(/^choose one\. if you control an? (\w+) as you cast ~, you may choose (?:two|both) instead\.$/i) && !/add \{R\} for each card in target opponent's hand/i.test(text) ? lines0[i].match(/^choose one\. if you control an? (\w+) as you cast ~/i) : null;          // Flame of Anor; the Will cards (T-036: both modes only with a commander out; Jeska's Will keeps its own rule)
       const sm0 = (wz0 ? [lines0[i], 'one'] : null) || lines0[i].match(/^choose (one|two|one or more|one or both|any number of them|up to two) —\s*$/i) || (/^choose one\. if [^.]* was kicked, choose any number instead\.$/i.test(lines0[i]) ? [lines0[i], 'one'] : null);          // Inscription of Abundance: read as "choose one"
@@ -1564,9 +1589,10 @@
       }                                                  // "When ~ enters, choose one —" followed by bullets: one synthetic line per mode, merged into one modal trigger below
       const sgm = lines0[i].match(/^((?:[IVX]+)(?:, [IVX]+)* — )choose one(?: at random)? —$/i);
       if (sgm && lines0[i + 1] && /^•/.test(lines0[i + 1])) { const gid = 's' + (mg++); modalSaga[gid] = / at random/i.test(lines0[i]) ? 'random' : true; while (lines0[i + 1] && /^•/.test(lines0[i + 1])) { i++; let b = lines0[i].replace(/^•\s*/, ''); const nm = b.match(/^([A-Z][^—.]{2,40}) — (.*)$/); if (nm && nm[1].split(' ').length <= 5) b = nm[2]; lines.push(sgm[1] + b + '\u2063' + gid); } continue; }
-      const hm = lines0[i].match(/^(.*?(?:,|:) )choose (?:one|two|up to one) —$/i);
+      const hmK = lines0[i].match(/^(whenever .*?, )choose one\. if you have no cards in hand, choose one or more instead\.$/i);          // R20-03 Captain Kirk: "choose one; with no cards in hand, one or more" (the hand is read as the modes are chosen)
+      const hm = hmK || lines0[i].match(/^(.*?(?:,|:) )choose (?:one|two|up to one) —$/i);
       if (hm && !/^choose /i.test(lines0[i]) && lines0[i + 1] && /^•/.test(lines0[i + 1])) {
-        const gid = 'g' + (mg++); if (/choose two —$/i.test(lines0[i])) modalTrigPick[gid] = 2;          // MODES-A: Titan of Industry's "choose two" really is two modes
+        const gid = 'g' + (mg++); if (hmK) modalTrigIf[gid] = { noHand: true, pick: 'any' }; if (/choose two —$/i.test(lines0[i])) modalTrigPick[gid] = 2;          // MODES-A: Titan of Industry's "choose two" really is two modes
         while (lines0[i + 1] && /^•/.test(lines0[i + 1])) { i++; let b = lines0[i].replace(/^•\s*/, ''); const nm = b.match(/^([A-Z][^—]{2,40}) — (.*)$/); if (nm && nm[1].split(' ').length <= 5) b = nm[2]; lines.push(hm[1] + b + '\u2063' + gid); }
       } else lines.push(lines0[i]);
     }
@@ -1588,7 +1614,7 @@
       }
       const ts = a.triggers.splice(gStart);
       const modes = ts.map(t => t.fx).filter(f => f && f.length);
-      if (modes.length) a.triggers.push(Object.assign({}, ts[0], { fx: modes.length === 1 && modes[0].some(f => f.type === 'horrorChoice') ? modes[0] : [Object.assign({ type: 'modal', modes }, modalTrigPick[curGid] && modes.length >= 2 ? { pick: modalTrigPick[curGid] } : {})] }));          // Hullbreaker Horror makes its own choice (horrorChoice)
+      if (modes.length) a.triggers.push(Object.assign({}, ts[0], { fx: modes.length === 1 && modes[0].some(f => f.type === 'horrorChoice') ? modes[0] : [Object.assign({ type: 'modal', modes }, modalTrigPick[curGid] && modes.length >= 2 ? { pick: modalTrigPick[curGid] } : {}, modalTrigIf[curGid] ? { pickIf: modalTrigIf[curGid] } : {})] }));          // Hullbreaker Horror makes its own choice (horrorChoice)
       curGid = null;
     };
     let olRec = null, olFrom = 0;          // Oracle log: the effects each line adds to a.spellFx are tagged with the line (f.ol), so the log can print 'Oracle: <line> -> <result>'
@@ -1640,9 +1666,11 @@
       if (r2005Line(line, raw, rec, a)) continue;          // R20-05: Adventure / Omen second halves (own block)
       if (r1702Line(line, raw, rec, a)) continue;          // R17-02: Star Trek counters (own block, before the generic counter lines)
       if (r1703Line(line, raw, rec, a)) continue;          // R17-03: Star Trek triggers of other permanents, draw / discard (own block)
+      if (r2003Line(line, raw, rec, a, gid)) continue;          // R20-03 (own block)
       if (r1902Line(line, raw, rec, a)) continue;          // R19-02: Star Trek R17-03 leftovers (own block)
       if (r1901Line(line, raw, rec, a)) continue;          // R19-01: Star Trek removal and recursion (own block)
       if (r2001Line(line, raw, rec, a)) continue;          // R20-01: Star Trek tokens + cost (own block)
+      if (r2002Line(line, raw, rec, a, gid)) continue;          // R20-02: Star Trek R19-01 stretch (own block)
       if (pre1aLine(line, raw, rec, a)) continue;          // PRE-W1A: ten precon cards (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
       if (r2004Line(line, raw, rec, a)) continue;          // R20-04: Star Trek "other" group (own block)
@@ -2120,7 +2148,7 @@
         if (/^whenever a permanent you control is put into a graveyard, you get \{e\}\s*\.?$/i.test(line)) { a.marvelE = true; rec.status = 'ok'; continue; }          // Aetherworks Marvel
         if (/^whenever another permanent you control is put into a graveyard from the battlefield, if it had one or more counters on it, you may put that number of \+1\/\+1 counters on target creature\.?$/i.test(line)) { a.yunaCounters = true; rec.status = 'ok'; continue; }          // Yuna, Grand Summoner
         if (/^at the beginning of each combat, choose first strike, vigilance, or lifelink\. creatures you control gain that ability until end of turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['combat'], fx: [{ type: 'skirmisher' }], text: raw }); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Angelic Skirmisher (approx: your combat only; vigilance is never chosen)
-        if (/^escalate—tap an untapped creature you control\.?$/i.test(line)) { rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Collective Effort (approx: the spell is played with its one best mode)
+        if (/^escalate—tap an untapped creature you control\.?$/i.test(line)) { a.escalateTap = true; rec.status = 'ok'; continue; }          // R20-03 Collective Effort: escalate (702.120) with a tap cost: each mode beyond the first taps an untapped creature you control as the spell is cast (the modal case)
         if (/^during your turn, other historic creatures you control have double strike\.?$/i.test(line)) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'myTurnHistoric', p: 0, t: 0, keywords: ['double strike'] }); rec.status = 'ok'; continue; }          // Bayek of Siwa
         if ((bm = line.match(/^disguise ((?:\{[^}]+\})+)/i))) { a.morph = parseCost(bm[1]); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Bayek of Siwa (cast face down as a morph; the face-down ward {2} is not kept)
       }
@@ -5738,7 +5766,7 @@
     }
     if (a._wrathModes) { a.spellFx.push({ type: 'modal', modes: a._wrathModes, pick: 1 }); a._wrathModes = null; }
     if (a.isInstantSorcery && /\btarget [^.\n]*cards? from (?:your|a) graveyard to (?:your|its owner's) hand/i.test(text)) { const mark = fx => { for (const f of fx) { if (f.type === 'gyReturn' && !f.random) f.lockCast = true; else if (f.type === 'modal') f.modes.forEach(mark); } }; mark(a.spellFx); }          // R18-01: a spell's graveyard card is a target, chosen as it is cast
-    if (!a.isInstantSorcery) { const markT = fx => { for (const f of fx) { if (f.type === 'gyReturn' && !f.random) f.lockCast = true; else if (f.type === 'modal') f.modes.forEach(markT); } }; for (const t of a.triggers || []) if (/\btarget [^.\n]*cards? from (?:your|a) graveyard to (?:your|its owner's) hand/i.test(t.text || '') && !/\bat random\b|\bup to\b/i.test(t.text || '')) markT(t.fx || []); }          // R19-03 (603.3c): an enters trigger's "return target ... card from your graveyard to your hand" (Archaeomancer, Eternal Witness) picks its card as the trigger goes on the stack; "up to" stays at resolution (the choice may be none)
+    if (!a.isInstantSorcery) { const markT = fx => { for (const f of fx) { if (f.type === 'gyReturn' && !f.random) f.lockCast = true; else if (f.type === 'modal') f.modes.forEach(markT); } }; for (const t of a.triggers || []) if (/\btarget [^.\n]*cards? from (?:your|a) graveyard to (?:your|its owner's) hand/i.test(t.text || '') && !/\bat random\b/i.test(t.text || '')) markT(t.fx || []); }          // R20-03: "up to one / two target" is picked as the trigger goes on the stack too (zero targets allowed: the sheet has a None choice)          // R19-03 (603.3c): an enters trigger's "return target ... card from your graveyard to your hand" (Archaeomancer, Eternal Witness) picks its card as the trigger goes on the stack; "up to" stays at resolution (the choice may be none)
     if (!a.linkReturn && /\bexile [^.]*until ~ leaves the battlefield/i.test(text)) { a.linkReturn = 'battlefield'; a.untilOne = true; }          // BLINK-B: the one-ability wording (Banishing Light): if ~ left before it resolved, nothing is exiled
     if (a.citadel) for (const t of a.triggers) if (t.kinds.includes('combat')) t.cond = { kind: 'siege', mode: 'khans' };
     if (a.isInstantSorcery && !a.prot && /(^|\n)creatures you control gain indestructible until end of turn\.?(\n|$)/i.test(card.oracle_text || '')) a.prot = 'flawless';          // ENG-RESP1: Flawless Maneuver (the spell's own effect is already read): the autopilot answers a wrath or lethal damage with it
@@ -8369,7 +8397,7 @@
       const sc = tutorScore(g, i, ctx);
       if (sc > bs) { bs = sc; best = i; }
     }
-    if (f.filter === 'instsorc') { const xs = g.graveyard.filter(i => i.card.a.isInstantSorcery && !i.card.commander).sort((x, y) => (y.card.a.castMv || 0) - (x.card.a.castMv || 0)); return xs[0] || null; }          // Archaeomancer: the best spell back
+    if (f.filter === 'instsorc') { const xs = g.graveyard.filter(i => i.card.a.isInstantSorcery && !i.card.commander && !(lockRec && lockRec.taken.has(i))).sort((x, y) => (y.card.a.castMv || 0) - (x.card.a.castMv || 0)); return xs[0] || null; }          // Archaeomancer: the best spell back (R20-03: not a card another target of this trigger took: Scholar of the Ages)
     if (f.random) { const zs = g.graveyard.filter(i => /\bZombie\b/.test(i.card.type_line || '')); return zs.length ? zs[Math.floor(g.rnd() * zs.length)] : null; }
     if (f.filter && f.filter.includes('|')) return best;          // Cid: any Equipment or Vehicle
     return bs > 0 ? best : null;
@@ -9087,7 +9115,10 @@
     if (m.type === 'removal' && !m.noTarget) { const w = m.what; return w === 'artifact' ? !any(p => p.card.a.isArtifact) : w === 'enchantment' ? !any(p => p.card.a.isEnchantment) : w === 'planeswalker' ? !any(p => p.card.a.isPlaneswalker) : w === 'creature' ? !any(isCreaturePerm) : w === 'nonland' ? !any(p => !p.asLand && !p.card.a.isLand) : w === 'permanent' ? !any(() => true) : false; }
     if (m.type === 'bounce' && (m.what === 'permanent' || m.what === 'creature' || m.what == null)) return m.own ? !g.battlefield.some(p => !p.phased && (m.what !== 'creature' || isCreaturePerm(p))) : !any(p => m.what !== 'creature' || isCreaturePerm(p));
     if (m.type === 'gyReturn' && !m.from) return !g.graveyard.some(i => matchesFilter(i.card, m.filter || ''));
+    if (m.type === 'burnCreature' && m.flier) return !all.some(o => o.battlefield.some(p => !p.phased && isCreaturePerm(p) && hasKw(o, p, 'flying')));          // R20-03 Flourishing Strike: no creature with flying anywhere, the mode cannot be chosen (700.2a)
+    if (m.type === 'stealOne' && m.mvMaxN != null) return !otherPlayers(g).some(d => d.battlefield.some(q => !q.phased && stealOk(d, q, m, m.mvMaxN)));          // R20-03 Archmage's Charm mode 3: no nonland permanent with mana value 1 or less to gain control of
     if (m.type === 'cantBlockOne') return !any(isCreaturePerm);
+    if (m.type === 'r2002Yard') return ![g].concat(otherPlayers(g)).some(o => o.graveyard.length);          // R20-02: no card in any graveyard: the mode cannot be chosen (700.2a)
     if (m.type === 'r1901Hit' || m.type === 'r1901Goal') return !r1901Can(g, m);          // R19-01: no attacking / tapped creature, no pair of yours and theirs: the mode cannot be chosen (700.2a)
     if ((m.type === 'abilCounter' && m.modal) || (m.type === 'counterAny')) return !r703List(g, { notMine: true }).length && !(m.type === 'counterAny' && g.pendingSpell && g.pendingSpell.inst && !g.pendingSpell.gone && !g.pendingSpell.exiled);          // R8-03: Sublime Epiphany's ability mode, Ertai's counter mode: only with an ability to counter on the stack
     return false;
@@ -12066,7 +12097,7 @@
           if (milledCr.length && bfInfo(g).graveReaver && !g.dry) { const b = milledCr.filter(i => g.graveyard.includes(i)).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0]; if (b) { g.graveyard.splice(g.graveyard.indexOf(b), 1); enterWithTriggers(g, b, {}, ev); ev.push({ type: 'note', text: `Colossal Grave-Reaver: ${b.card.name} is milled onto the battlefield`, source }); } }
           break;
         }
-        case 'gyReturn': { const GL = lockRec ? null : tgtLock(g, f), all = g.ask && !g.dry && !f.random && !GL ? [] : null; let t = GL ? (GL.t && g.graveyard.includes(GL.t) ? GL.t : null) : gyTarget(g, f, all); if (GL && GL.t && !t) ev.push({ type: 'note', text: `${GL.t.card.name} is no longer a legal target`, source }); if (GL && !GL.t) break; /* R18-01: a lockCast spell picked this card as it was cast (CR 601.2c); at resolution it must still be in the graveyard (608.2b) */ if (!GL) { if (!t && !f.random && !(f.filter && f.filter.includes('|'))) { const xs = all || []; if (!all) gyTarget(g, f, xs); if (xs.length) { const ctx = tutorContext(g); t = xs.reduce((b, i) => tutorScore(g, i, ctx) > tutorScore(g, b, ctx) ? i : b); } }          /* LAND-1: a legal target is returned even when the autopilot rates it low (Buried Ruin) */ if (all) t = gyAsk(g, t, f.filter === 'instsorc' ? all.filter(i => i.card.a.isInstantSorcery) : all, 'hand', source); }  if (lockRec) { lockRec.map.set(f, t ? { t } : { none: true }); if (t) lockRec.taken.add(t); break; } if (t) { g._gyRetMv = t.card.a.mv || 0; g.graveyard.splice(g.graveyard.indexOf(t), 1); if (f.bfIfLife && (g.lifeGainedThisTurn || 0) >= f.bfIfLife) enterWithTriggers(g, t, {}, ev); else { g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); if (f.lifeMv) gainLife(g, t.card.a.mv || 0, ev, source); if (f.lifePow) gainLife(g, Math.max(0, t.card.a.power || 0), ev, source); if (f.drainPowArt && g.battlefield.filter(q => q.card.a.isArtifact && !q.phased).length >= f.drainPowArt) { const pw = Math.max(0, Number(t.card.a.power) || 0); if (pw) damageOpp(g, pw, ev, source); } } } break; }          // Aerith: with 7 or more life gained, onto the battlefield instead
+        case 'gyReturn': { const GL = lockRec ? null : tgtLock(g, f), all = g.ask && !g.dry && !f.random && !GL ? [] : null; let t = GL ? (GL.t && g.graveyard.includes(GL.t) ? GL.t : null) : gyTarget(g, f, all); if (GL && GL.t && !t) ev.push({ type: 'note', text: `${GL.t.card.name} is no longer a legal target`, source }); if (GL && !GL.t) break; /* R18-01: a lockCast spell picked this card as it was cast (CR 601.2c); at resolution it must still be in the graveyard (608.2b) */ if (!GL) { if (!t && !f.random && !(f.filter && f.filter.includes('|'))) { const xs = all || []; if (!all) gyTarget(g, f, xs); if (lockRec) { for (let k = xs.length - 1; k >= 0; k--) if (lockRec.taken.has(xs[k])) xs.splice(k, 1); } /* R20-03: a card another target of this trigger took is not picked twice ("up to two") */ if (xs.length) { const ctx = tutorContext(g); t = xs.reduce((b, i) => tutorScore(g, i, ctx) > tutorScore(g, b, ctx) ? i : b); } }          /* LAND-1: a legal target is returned even when the autopilot rates it low (Buried Ruin) */ if (all) t = gyAsk(g, t, f.filter === 'instsorc' ? all.filter(i => i.card.a.isInstantSorcery) : all, 'hand', source); }  if (lockRec) { lockRec.map.set(f, t ? { t } : { none: true }); if (t) lockRec.taken.add(t); break; } if (t) { g._gyRetMv = t.card.a.mv || 0; g.graveyard.splice(g.graveyard.indexOf(t), 1); if (f.bfIfLife && (g.lifeGainedThisTurn || 0) >= f.bfIfLife) enterWithTriggers(g, t, {}, ev); else { g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); if (f.lifeMv) gainLife(g, t.card.a.mv || 0, ev, source); if (f.lifePow) gainLife(g, Math.max(0, t.card.a.power || 0), ev, source); if (f.drainPowArt && g.battlefield.filter(q => q.card.a.isArtifact && !q.phased).length >= f.drainPowArt) { const pw = Math.max(0, Number(t.card.a.power) || 0); if (pw) damageOpp(g, pw, ev, source); } } } break; }          // Aerith: with 7 or more life gained, onto the battlefield instead
         case 'famGy': famGyRun(g, f, source, ev); break;          // FAM-2
         case 'famDig': famDigRun(g, f, source, ev); break;          // FAM-2
         case 'famCastYard': { if (g.dry) break; const X = Math.max(0, g.xValue || 0), cs = g.graveyard.filter(i => !i.card.commander && !i.card.a.isLand && f.dd.test(g, i.card, X) && (i.card.a.spellFx.length || i.card.a.isPermanent) && !i.card.a.counter && famCastLegal(g, i));          // FAM-2: cast a card from your graveyard for free (Goblin Dark-Dwellers)
@@ -12803,10 +12834,10 @@
           ev.push({ type: 'note', text: `Two piles: the other player sacrifices ${small.length} permanent${small.length === 1 ? '' : 's'}${small.length ? ' (' + small.map(q => q.card.name).join(', ') + ')' : ''}`, source });
         } break;
         case 'stealOne': if (g.opp) {          // Agent of Treachery, Entrancing Melody (mana value X), Thieving Skydiver (kicked: an artifact with mana value X or less)
-          const X = f.mvX || f.mvMaxX ? xOfInst(g.lastCast) : f.kickX ? ((source && source.inst && source.inst.kickX) || (g.lastCast && g.lastCast.kicked && g.lastCast.kickX) || 0) : null;
+          const X = f.mvMaxN != null ? f.mvMaxN : f.mvX || f.mvMaxX ? xOfInst(g.lastCast) : f.kickX ? ((source && source.inst && source.inst.kickX) || (g.lastCast && g.lastCast.kicked && g.lastCast.kickX) || 0) : null;
           if (f.kickX && !(X > 0)) break;
           const L = lockRec ? null : tgtLock(g, f); let t;
-          if (L) { t = L.t; if (!(t && lockLegal(g, t, f) && (!f.mvX || (t.card.a.mv || 0) === X) && (!f.mvMaxX || (t.card.a.mv || 0) <= X) && (!f.kickX || (t.card.a.mv || 0) <= X) && (f.what !== 'artifact' || (t.card.a.isArtifact && !t.asLand)))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: ${f.mvX ? 'the spell' : 'the ability'} does nothing`, source }); break; } }          // CR 608.2b: still a creature of theirs with mana value X
+          if (L) { t = L.t; if (!(t && lockLegal(g, t, f) && (!f.mvX || (t.card.a.mv || 0) === X) && (!f.mvMaxX || (t.card.a.mv || 0) <= X) && (f.mvMaxN == null || (t.card.a.mv || 0) <= X) && (f.what !== 'nonland' || (!t.asLand && !t.card.a.isLand)) && (!f.kickX || (t.card.a.mv || 0) <= X) && (f.what !== 'artifact' || (t.card.a.isArtifact && !t.asLand)))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: ${f.mvX ? 'the spell' : 'the ability'} does nothing`, source }); break; } }          // CR 608.2b: still a creature of theirs with mana value X
           else { t = stealPickAny(g, f, X); if (g.ask && !g.dry) { const opts = otherPlayers(g).flatMap(o => o.battlefield.filter(q => stealOk(o, q, f, X))); if (opts.length) { const pk = decide(g, { kind: 'target', what: 'steal', options: opts, def: t && opts.includes(t) ? t : opts[0], source }); t = pk && opts.includes(pk) ? pk : (t && opts.includes(t) ? t : opts[0]); } else t = null; } }          // a person chooses among the legal targets only (creature, mana value X / X or less, artifact), as the spell is cast (locked)
           if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
           if (!t || answered(g, t, 'exile', source, ev)) break;
@@ -13626,6 +13657,18 @@
         case 'r2005Hero': {          // R20-05 Zanarkand // Lasting Fayth: ONE 1/1 colorless Hero token, then a +1/+1 counter on it for each land you control (counted as the spell resolves, the token itself is no land)
           const before = new Set(g.battlefield); applyEffects(g, [{ type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['C'], subtypes: ['Hero'], keywords: [], artifact: false, name: 'Hero' }], source, ev, null);
           const hero = g.battlefield.find(q => !before.has(q) && q.token && /Hero/.test(q.card.name || '')), nl = g.battlefield.filter(q => !q.phased && q.card.a.isLand).length; if (hero && nl > 0) addCounters(g, hero, '+1/+1', nl, ev, source); break; }
+        case 'r2003Each': {          // R20-03 Collective Effort mode 3: a +1/+1 counter on each creature target player controls. The player is picked as the spell is cast (lockRec: a seated person gets the 'player' sheet, the autopilot picks itself); at resolution the player must still be a legal target (608.2b)
+          const nm = source && source.card ? source.card.name + ': ' : ''; let o = g;
+          if (g.opp && !g.dry) {
+            if (lockRec) { lockRec.map.set(f, { face: true, seat: r803Choose(g, f, source, f.n) }); break; }
+            const L = tgtLock(g, f);
+            if (L && L.face && L.seat) { o = L.seat; if (!r803Legal(g, o, source)) { ev.push({ type: 'note', text: `${nm}that player is no longer a legal target: the spell does nothing`, source }); break; } }
+          }
+          const vs = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased); for (const q of vs) addCounters(o, q, '+1/+1', f.n || 1, ev, source);
+          if (o !== g) { sba(o, ev); flushLeaves(o, ev); }
+          ev.push({ type: 'note', text: `${nm}a +1/+1 counter on each of ${vs.length} creature${vs.length === 1 ? '' : 's'} ${o === g ? 'you control' : r803Who(o) + ' controls'}`, source }); break; }
+        case 'r2003Loot': {          // R20-03 Captain James T. Kirk, mode 1: discard a card, then draw a card (an empty hand just draws; the discard is a person's pick, the autopilot's worst card)
+          if (!g.dry && g.hand.length) discardWorst(g, ev); draw(g, 1, ev); break; }
         case 'r1902Rummage': {          // R19-02 Test of Identity, mode 2: discard a card; if you do, draw two (a person picks the discard; an empty hand draws nothing)
           if (g.dry) { draw(g, f.n || 2, ev); break; }
           const had = g.hand.length; if (!had) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no card to discard, so you draw nothing`, source }); break; }
@@ -13702,6 +13745,55 @@
           if (L) { t = L.t; if (!t || !g.graveyard.includes(t) || !yp.includes(t)) { if (t) ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target`, source }); break; } } else t = pickY();
           if (!t) break;
           g.graveyard.splice(g.graveyard.indexOf(t), 1); g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); break; }
+        case 'r2002Yard': {          // R20-02 Test of Courage / Test of Loyalty, mode 1: exile target card from ANY graveyard, then gain life / draw. The target is chosen as the spell is cast (CAST_LOCK); if it left its graveyard by resolution its only target is illegal and nothing happens (608.2b)
+          const all = [g].concat(otherPlayers(g)), where = i => all.find(o => o.graveyard.includes(i)), L = lockRec ? null : tgtLock(g, f);
+          if (L) { if (!L.t) break; if (!where(L.t)) { ev.push({ type: 'note', text: `${L.t.card.name} is no longer a legal target`, source }); break; } }
+          let pick = null;
+          if (!L) {
+            const pool = all.flatMap(o => o.graveyard.slice());
+            if (pool.length) {
+              const foes = otherPlayers(g).flatMap(o => o.graveyard.slice()).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x));          // the autopilot exiles an opponent's best reanimation target; the target is required, so with none it takes their first card, then its own least valuable one
+              pick = foes[0] || g.graveyard.slice().sort((x, y) => reanimateValue(g, x) - reanimateValue(g, y))[0] || null;
+              if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'r2002Yard', options: pool, def: pick, source }); pick = pk && pool.includes(pk) ? pk : pick; }
+            }
+          }
+          if (lockRec) { lockRec.map.set(f, pick ? { t: pick } : { none: true }); break; }
+          if (L) pick = L.t;
+          if (!pick) break;
+          const o = where(pick); if (!o) break; o.graveyard.splice(o.graveyard.indexOf(pick), 1); o.exile.push(pick); ev.push({ type: 'note', text: `${pick.card.name} is exiled from ${o === g ? 'your' : 'a'} graveyard`, source });
+          if (f.gain) gainLife(g, f.gain, ev, source); if (f.draw) draw(g, f.draw, ev); break; }
+        case 'r2002Opp': {          // R20-02 Tea, Earl Grey, Hot, mode 1: 2 damage to target opponent. The opponent is chosen as the ability goes on the stack (a Pod: any of them; CAST_LOCK) and must still be in the game at resolution
+          const live = otherPlayers(g).filter(o => !o.dead), tg = oppTargets(g, source), L = lockRec ? null : tgtLock(g, f);          // oppTargets: an opponent with hexproof / protection from this source is not a legal target
+          let foe = null;
+          if (L) { foe = L.seat && live.includes(L.seat) && tg.includes(L.seat) ? L.seat : null; if (!foe) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the target opponent is no longer legal`, source }); break; } }
+          else if (lockRec || g.opp) { foe = tg.length ? oppChoose(g, tg, source, { what: 'r2002Opp' }) : null; }
+          if (lockRec) { lockRec.map.set(f, foe ? { seat: foe } : { none: true }); break; }
+          if (!live.length) { damageOpp(g, f.n, ev, source); break; }          // goldfish / Practice: the one imaginary opponent
+          if (!foe) break; atSeat(g, foe, () => damageOpp(g, f.n, ev, source)); break; }
+        case 'r2002Dahar': {          // R20-02 Dahar Master (603.12): you may sacrifice another nonland permanent. When you do, a reflexive trigger deals 2 damage to any target: that target is chosen NOW (after the sacrifice), not when Dahar Master entered. The autopilot sacrifices only a token or a cheap creature, and only when 2 damage kills something
+          if (g.dry || !source) break;
+          const pool = g.battlefield.filter(q => q !== source && !q.phased && !q.card.a.isLand && !q.asLand && !q._sacrificing && !sacBarred(g, q)); if (!pool.length) break;
+          const kills = otherPlayers(g).some(o => o.battlefield.some(q => !q.phased && isCreaturePerm(q) && toughnessOf(o, q) - (q.dmg || 0) <= f.n && targetable(o, q))) || otherPlayers(g).some(o => o.life <= f.n);
+          let t = kills ? pool.filter(q => q.token || (isCreaturePerm(q) && creatureValue(g, q) <= 2)).sort((x, y) => (x.token ? 0 : 1) - (y.token ? 0 : 1) || (isCreaturePerm(x) ? creatureValue(g, x) : 0) - (isCreaturePerm(y) ? creatureValue(g, y) : 0))[0] || null : null;
+          if (g.ask) { const r = decide(g, { kind: 'target', what: 'r2002Dahar', options: pool.slice(), def: t, optional: true, source }); t = r && pool.includes(r) ? r : null; }
+          if (!t) break;
+          ev.push({ type: 'note', text: `${source.card.name}: sacrifices ${t.card.name}`, source }); sacPerm(g, t, ev); flushLeaves(g, ev);
+          applyEffects(g, [{ type: 'damage', n: f.n, any: true, seat: 'pick', crime: true }], source, ev, null); break; }          // the reflexive trigger: its target is picked by the ordinary any-target picker, now
+        case 'r2002Trib': {          // R20-02 Temporal Tribulation: exile two target permanents you control; they return under their OWNER's control at the beginning of the next end step (a token ceases to exist). Both targets are chosen as it is cast (CAST_LOCK); one that is gone at resolution is skipped (608.2b)
+          const L = lockRec ? null : tgtLock(g, f), pool = g.battlefield.filter(q => !q.phased && !hasKw(g, q, 'shroud'));
+          const etbV = q => q.token ? -5 : (q.card.a.triggers || []).filter(t => t.kinds.includes('etb')).reduce((v, t) => { const x = fxValue(g, t.fx); return v + (isFinite(x) ? x : 0); }, 0) + (q.asLand && q.tapped ? 1 : 0);
+          let ts;
+          if (L) { ts = (L.ts || []).map(x => x.q).filter(q => q && pool.includes(q)); if (!ts.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}both targets are gone: nothing happens`, source }); break; } }
+          else {
+            if (pool.length < 2) { if (lockRec) lockRec.map.set(f, { none: true }); break; }
+            ts = pool.slice().sort((x, y) => etbV(y) - etbV(x)).slice(0, 2);
+            if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'r2002Trib', options: pool.slice(), def: ts, multi: true, pick: 2, min: 2, source }); if (Array.isArray(pk)) { const v = pk.filter(x => pool.includes(x)); if (v.length === 2 && v[0] !== v[1]) ts = v; } }
+          }
+          if (lockRec) { lockRec.map.set(f, { t: ts[0], ts: ts.map(q => ({ q })) }); ts.forEach(q => lockRec.taken.add(q)); break; }
+          const gone = [], bos = [];
+          for (const q of ts) { const h = holderOf(g, q) || g; if (q.token) { leavePerm(h, q, ev, 'exile'); gone.push(q.card.name + ' token (ceases to exist)'); } else { const bo = blinkExile(h, q, ev); if (bo) { bos.push(bo); gone.push(q.card.name); } } }
+          flushLeaves(g, ev); for (const bo of bos) (bo.home.endFlicker = bo.home.endFlicker || []).push(bo.inst);
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiles ${gone.join(' and ')}: they return at the beginning of the next end step`, source }); break; }
         case 'exploreTarget': { const t = ownCreatureT(g, exploreBest(g), 'explore', source, ev); if (t) explore(g, t, ev); break; }
         case 'exploreAttacker': { const t = g.battlefield.filter(q => q.attacking && isCreaturePerm(q) && matchesFilter(q.card, f.filter)).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (t) explore(g, t, ev); break; }
         case 'impulse': impulse(g, f, ev, source); break;
@@ -13855,7 +13947,7 @@
           const modeAdj = mode => (g.opp ? mode.reduce((t, x) => t + (x.type === 'abilCounter' && x.modal ? (r703List(g, { notMine: true }).length ? 8 : -8) : x.type === 'counterAny' ? (r703List(g, { notMine: true }).length || (g.pendingSpell && g.pendingSpell.inst && !g.pendingSpell.exiled && !g.pendingSpell.gone) ? 8 : -8) : 0) + (x.type === 'removal' && !x.noTarget ? (removalTargetsAll(g, x).some(r => threat(r.o, g, r.p) > removalBar(g)) ? 3 : -3) : 0), 0) : 0) + (mode.some(x => x.type === 'gyReturn' && !g.graveyard.some(i => matchesFilter(i.card, x.filter || ''))) ? -5 : 0);          // CT51: a removal mode counts for what it can hit (Kolaghan's Command: destroy the artifact), a return mode with nothing to return counts for nothing
           const scored = f.modes.map(mode => ({ mode, v: fxValue(g, mode) + modeAdj(mode) + (mode.some(x => x.type === 'removal' || x.type === 'counter') && !g.opp ? -50 : 0) })).sort((x, y) => y.v - x.v);
           if (lockRec && !g.ask && !g.dry) { const live = scored.filter(x => !r608Dead(g, x.mode)); if (live.length && live.length < scored.length) scored.splice(0, scored.length, ...live); }          // R19-03 (700.2a): the autopilot does not choose a mode that has no legal target (the person's sheet already drops them)
-          const pick = f.pickIf && (f.pickIf.kicked ? !!(g.lastCast && g.lastCast.kicked) : f.pickIf.filter === 'commander' ? g.battlefield.some(q => q.card.commander) : g.battlefield.some(q => matchesFilter(q.card, f.pickIf.filter))) ? f.pickIf.pick : f.pick == null ? 1 : f.pick;          // 'commander': the Will cards (T-036)
+          const pick = f.pickIf && (f.pickIf.noHand ? g.hand.length === 0 : f.pickIf.kicked ? !!(g.lastCast && g.lastCast.kicked) : f.pickIf.filter === 'commander' ? g.battlefield.some(q => q.card.commander) : g.battlefield.some(q => matchesFilter(q.card, f.pickIf.filter))) ? f.pickIf.pick : f.pick == null ? 1 : f.pick;          // 'commander': the Will cards (T-036)
           let chosen = pick === 'any' ? scored.filter(x => x.v > 0) : scored.slice(0, pick);
           if (lockRec && pick === 'any' && !chosen.length && scored.length) chosen = scored.slice(0, 1);          // R19-03: "one or more" is at least one
           if (ML && ML.modes) chosen = ML.modes.map(mode => ({ mode }));
@@ -13867,7 +13959,12 @@
           if (!ML && LS && LS.entwined && LS.card.a.spellFx.includes(f)) chosen = f.modes.map(mode => ({ mode }));          // entwine paid: both modes (R19-03: in lock mode, as it is cast; the modes' targets are locked below)
           { const esc = !ML && !source && LS && LS.card.a.escalate && LS.card.a.spellFx.includes(f) ? LS.card.a.escalate : null;          // Collective Resistance: each mode beyond the first costs {G}
             if (esc && !g.dry && chosen.length > 1) { const keep = chosen.slice(0, 1); for (const c of chosen.slice(1)) { if (canPay(esc, allUnits(g)) && pay(g, esc) != null) keep.push(c); else { ev.push({ type: 'note', text: 'Escalate: no mana for another mode, it is not chosen', source }); break; } } chosen = keep; } }
-          if (lockRec) { lockRec.map.set(f, { modes: chosen.map(c => c.mode) }); for (const c of chosen) applyEffects(g, c.mode.filter(lockable), source, ev, subject); break; }          // R18-01: lock mode: the chosen modes are kept and each one's targets are locked now
+          let payTaps = null;          // R20-03 Collective Effort: escalate with a tap cost (702.120): each mode beyond the first taps an untapped creature you control. The count of modes is fixed here (one per untapped creature); the creatures are tapped after the targets are chosen (601.2h: costs follow targets); a person picks them, Cancel backs the whole cast out
+          { const escT = !ML && !source && LS && LS.card.a.escalateTap && LS.card.a.spellFx.includes(f);
+            if (escT && !g.dry && chosen.length > 1) { const free = g.battlefield.filter(q => isCreaturePerm(q) && !q.tapped).length; if (chosen.length - 1 > free) { chosen = chosen.slice(0, 1 + free); ev.push({ type: 'note', text: 'Escalate: not enough untapped creatures to tap, the extra modes are not chosen', source }); }
+              const nt = chosen.length - 1; if (nt > 0) payTaps = () => { for (let k = 0; k < nt; k++) { const ups = g.battlefield.filter(q => isCreaturePerm(q) && !q.tapped).sort((x, y) => (powerOf(g, x) + (x.sick ? -1 : 0)) - (powerOf(g, y) + (y.sick ? -1 : 0))); if (!ups.length) break; let t = ups[0]; if (g.ask) t = decide(g, { kind: 'target', what: 'r2003Tap', options: ups, def: t, f: {}, source: LS }) || t; if (!ups.includes(t)) t = ups[0]; t.tapped = true; ev.push({ type: 'note', text: `Escalate: ${t.card.name} is tapped for another mode`, source }); } }; } }
+          if (lockRec) { lockRec.map.set(f, { modes: chosen.map(c => c.mode) }); for (const c of chosen) applyEffects(g, c.mode.filter(lockable), source, ev, subject); if (payTaps) payTaps(); break; }          // R18-01: lock mode: the chosen modes are kept and each one's targets are locked now
+          if (payTaps) payTaps();
           for (const c of chosen) applyEffects(g, c.mode, source, ev, subject);
           break;
         }
@@ -20099,6 +20196,7 @@
     if (a.ruseBounce && !g.opp) return -1;          // TEACH-422 Familiar's Ruse: a goldfish has no spell to answer, so the bounce cost would be paid for nothing
     if (!g._selfBounce && selfBounceSpell(a) && bbPlan(g) && g.battlefield.concat(g.command.map(i => ({ card: i.card }))).concat(g.hand.map(i => ({ card: i.card }))).some(p => p.card.commander && bridgeBack(p.card))) return -1;          // BB-6: the Blinking Bridge deck keeps its bounces for Esika (end of an opponent's turn, or in response to removal)
     if (g.opp) {                                               // mirror match: interaction needs something to hit, and counterspells wait for the other player's spells
+      if (a.spellFx.some(f => f.type === 'r2002Trib') && g.battlefield.filter(q => !q.phased).length < 2) return -1;          // R20-02: two target permanents you control
       { const m1 = a.spellFx.find(f => f.type === 'modal' && f.modes.some(m => m.some(x => x.type === 'r1901Hit'))); if (m1 ? m1.modes.every(m => r608Dead(g, m)) : a.spellFx.some(f => f.type === 'r1901Goal' && !r1901Can(g, f))) return -1; }          // R19-01: Common Goal needs a creature of yours and one of theirs; Set Phasers needs a creature to tap or an attacker to hit
       if (a.counter && !a.spellFx.some(f => f.type === 'removal')) return -1;
       if (a.stackOnly && !g.inWindow) return -1;          // Redirect Lightning: only in answer to a spell
@@ -20685,6 +20783,9 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'r1902Boost') v += g.battlefield.some(q => isCreaturePerm(q) && !q.phased && matchesFilter(q.card, f.tribe)) ? 3 : -50;          // R19-02 Test of Identity: only with a Klingon of its own
       if (f.type === 'r2005Hero') v += 3;          // R20-05: a Hero token grown by the lands
       if (f.type === 'r1902Rummage') v += g.hand.length ? 2 : 0;          // R19-02: discard a card, draw two
+      if (f.type === 'r2002Yard') v += ![g].concat(otherPlayers(g)).some(o => o.graveyard.length) ? -50 : otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) > 0)) ? 4 : 3;          // R20-02 Test of Courage / Loyalty: needs a card in a graveyard; worth most with a reanimation target to exile
+      if (f.type === 'r2002Opp') v += 2;          // R20-02 Tea: 2 damage
+      if (f.type === 'r2002Trib') v += g.battlefield.filter(q => !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb'))).length >= 2 ? 3 : -50;          // R20-02 Temporal Tribulation: only with two enters-trigger permanents to re-use
       if (f.type === 'r1902Yard') v += otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) > 0)) ? 2 : 0;          // R19-02 Raffi: only with a card worth exiling
       if (f.type === 'r2004Rule') v += f.mode === 3 ? (otherPlayers(g).some(o => o.battlefield.some(q => !q.asLand && !q.phased && targetable(o, q))) ? 5 : -50) : (otherPlayers(g).length && g.battlefield.some(q => !q.asLand && !q.phased) ? 2 : -50);          // R20-04 Rules of Acquisition: take their best permanent (they draw three) or give away a cheap one and draw three
       if (f.type === 'flickerOne') v += g.battlefield.some(q => isCreaturePerm(q) && !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb'))) ? 2.5 : 0;
@@ -20811,8 +20912,10 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'lilianaX') v += g.battlefield.filter(q => q.asLand && landIs(g, q, 'Swamp')).length * (g.opp ? 1 : 0.6);
       if (f.type === 'marduTokens') v += Math.max(g.battlefield.filter(isCreaturePerm).length, ...otherPlayers(g).map(o => o.battlefield.filter(isCreaturePerm).length), 0) * 1.2;          // Demonic Consultation: a tutor while the library is big
       if (f.type === 'intuition') v += 3;
+      if (f.type === 'r2003Each') v += 0.6 * Math.min(6, g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).length);          // R20-03 Collective Effort: a +1/+1 counter on each of your creatures
+      if (f.type === 'r2003Loot') v += g.hand.length ? 0.8 : 1;          // R20-03 Captain Kirk: discard a card, then draw a card
       if (g.opp && !g.dry) {          // removal, theft and fights in a match: what it takes
-        if (f.type === 'stealOne') { const t = stealPick(g, g.opp, { what: f.what }, null); if (t) v += 1.5 * Math.max(1, threat(g.opp, g, t)); }
+        if (f.type === 'stealOne') { const t = stealPick(g, g.opp, f.mvMaxN != null ? f : { what: f.what }, f.mvMaxN != null ? f.mvMaxN : null); if (t) v += (f.mvMaxN != null ? 0.45 : 1.5) * Math.max(1, threat(g.opp, g, t)); }          // R20-03: Archmage's Charm's cheap-permanent steal is worth less than a full steal (a mana creature is not worth two cards)
         if (f.type === 'drakeSwap') { const t = bestOppCreature(g, q => targetable(g.opp, q)); v += t ? creatureValue(g.opp, t) - 3 : -5; }
         if (f.type === 'okoSwap') { const t = bestOppCreature(g, q => targetable(g.opp, q) && powerOf(g.opp, q) <= f.maxP); if (t) v += creatureValue(g.opp, t) - 1; }
         if (f.type === 'fight' && f.selfFight && f.fighter) { const me = g.battlefield.filter(q => q.card.name === f.fighter && isCreaturePerm(q)).sort((x, y) => y.iid - x.iid)[0]; if (me) { let hit = null, hd = null; for (const d of fightSeats(g)) for (const q of d.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(d, q) && powerOf(g, me) >= toughnessOf(d, q) - (q.dmg || 0) && powerOf(d, q) < toughnessOf(g, me) - (me.dmg || 0))) if (!hit || threat(d, g, q) > threat(hd, g, hit)) { hit = q; hd = d; } v += hit ? threat(hd, g, hit) + 3 : -2; } }          // R9-06 Voracious Hydra: fight only when it wins
@@ -22122,7 +22225,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     });
   }
   // T-127 stage 4: how many activations went on the stack and how many still run in one piece (hand-coded closures); the share of the legacy ones is the stage report's counter
-  const ABIL_CANCEL = new Set(['x', 'mode', 'pay', 'target', 'sacrifice', 'discard']);          // cancel-cast: the questions of an activation that are about its cost or target (its resolution is not told apart from them)
+  const ABIL_CANCEL = new Set(['x', 'mode', 'pay', 'target', 'sacrifice', 'discard', 'player']);          // cancel-cast: the questions of an activation that are about its cost or target (its resolution is not told apart from them)
   const ABIL_STATS = { stacked: 0, legacy: 0, other: 0 };          // other: stackRun's (loyalty abilities and the autopilot's own routines)
 
   // Planeswalkers, equip, activated abilities, clues. Returns events (empty if nothing done).
@@ -26909,8 +27012,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'r1902Boost' || f.type === 'r1902Yard' || f.type === 'r1902Salt');          // R19-02: Test of Identity's Klingon, Raffi's graveyard card, Salt Vampire's opponent are chosen as the spell is cast / the trigger goes on the stack
   // ---- R19-01 ----
   CAST_LOCK.push(f => f.type === 'r1901Hit' || f.type === 'r1901Goal' || f.type === 'r1901Yard');          // R19-01: Set Phasers, Shuttle Crew, Saavik, Common Goal, Dr. McCoy: every target is chosen as the spell / trigger goes on the stack
+  // ---- R20-02 ----
+  CAST_LOCK.push(f => f.type === 'r2002Yard' || f.type === 'r2002Opp' || f.type === 'r2002Trib');          // R20-02: Test of Courage / Loyalty's graveyard card, Tea's opponent, Temporal Tribulation's two permanents are chosen as the spell / ability goes on the stack
   // ---- R18-01 ----
   CAST_LOCK.push(f => f.type === 'modal' && !f.random && f.modes.some(m => m.some(x => lockable(x))));          // R18-01: a modal spell's modes and their targets are chosen as it is cast
+  CAST_LOCK.push(f => f.type === 'modal' && !f.random && !!f.pickIf && !!f.pickIf.noHand);          // R20-03 Captain James T. Kirk: the modes (one, or one or more with no cards in hand) are chosen as the trigger goes on the stack (700.2 / 603.3c), even though no mode has a target
   CAST_LOCK.push(f => f.type === 'gyReturn' && !!f.lockCast);          // R18-01: Regrowth, Kolaghan's Command, Stray from History: "return target ... card from your graveyard" is a target chosen as the spell is cast
   CAST_LOCK.push(f => f.type === 'r1703Untap2');
   // ---- R19-03 ----
@@ -27063,9 +27169,16 @@ g.actSeq = (g.actSeq || 0) + 1;
     q.other = Object.assign({}, q.other, { shield: q.other.shield - 1 }); if (!q.other.shield) delete q.other.shield; touch(g);
     ev.push({ type: 'note', text: `${q.card.name}: a shield counter is removed instead (${what === 'destroy' ? 'it is not destroyed' : 'the damage is prevented'})`, source: q }); return true;
   }
+  // R20-02 Dr. McCoy, Surly Surgeon: "If another creature you control with a +1/+1 counter on it would be destroyed, instead remove all +1/+1 counters from it and all damage already dealt to it is healed."
+  function r2002Mccoy(g, q, ev) {
+    if (!isCreaturePerm(q) || !((q.counters || 0) > 0) || !g.battlefield.includes(q)) return false;
+    const m = g.battlefield.find(r => r !== q && r.card.a.r2002Mccoy && !r.phased); if (!m) return false;
+    q.counters = 0; q.dmg = 0; touch(g); ev.push({ type: 'note', text: `${m.card.name}: ${q.card.name} is not destroyed; its +1/+1 counters are removed and its damage is healed instead`, source: m }); return true;
+  }
   // a creature about to be destroyed regenerates when its controller pays for it (Skithiryx): tapped, its damage removed
   function regenerates(g, q, ev) {
     if (!g.dry && shieldHit(g, q, ev, 'destroy')) { q.dmg = 0; return true; }          // GAPS8 shared shield replacement; WK-OS: its damage is removed too
+    if (!g.dry && tableHas(g, 'r2002Mccoy') && r2002Mccoy(g, q, ev)) return true;          // R20-02 Dr. McCoy, Surly Surgeon: a +1/+1 creature of yours loses its counters and its damage instead of being destroyed
     if (q.regenShield) { q.regenShield = false; q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${q.card.name} regenerates`, source: q }); return true; }
     if (!q.card.a.regen && !g.dry) for (const r of (tableHas(g, 'regenOther') ? g.battlefield : NONE)) { const ro = r.card.a.regenOther; if (!ro || (ro.other && r === q) || (ro.tap && r.tapped) || !(ro.any ? isCreaturePerm(q) : hasSubtype(q.card, ro.types)) || abilBlocked(g, r, false)) continue;          // Accursed Duneyard, Ezuri
       if (ro.tap) r.tapped = true; if (!canPay(ro.cost, allUnits(g)) || (ro.any && !askUse(g, `${r.card.name}: regenerate ${q.card.name}`, `${q.card.name} would be destroyed`, r)) || pay(g, ro.cost) == null) { if (ro.tap) r.tapped = false; continue; }          // TEACH-FGR: a seated person is asked before a Hollow is spent (the default pays, as the autopilot does)
@@ -27970,7 +28083,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return d.battlefield.filter(q => stealOk(d, q, f, X)).sort((x, y) => w(y) - w(x))[0] || null;
   }
   // the legal targets of gain-control effects (stealOne): the same predicate picks the autopilot's target and fills a person's list (review 318: the person's list ignored the mana-value limit and the artifact-only restriction)
-  const stealOk = (d, q, f, X) => targetable(d, q) && !q.card.commander && (f.what === 'creature' ? isCreaturePerm(q) : f.what === 'artifact' ? q.card.a.isArtifact && !q.asLand : true) && (!f.mvX || (q.card.a.mv || 0) === X) && (!f.mvMaxX || (q.card.a.mv || 0) <= X) && (!f.kickX || (q.card.a.mv || 0) <= X);
+  const stealOk = (d, q, f, X) => targetable(d, q) && !q.card.commander && (f.what === 'creature' ? isCreaturePerm(q) : f.what === 'artifact' ? q.card.a.isArtifact && !q.asLand : f.what === 'nonland' ? !q.asLand && !q.card.a.isLand : true) && (f.mvMaxN == null || (q.card.a.mv || 0) <= f.mvMaxN) && (!f.mvX || (q.card.a.mv || 0) === X) && (!f.mvMaxX || (q.card.a.mv || 0) <= X) && (!f.kickX || (q.card.a.mv || 0) <= X);
   // A fight or a bite: your creature that kills their best creature, and survives if it can
   // R9-03: a fight / bite reaches the creature of ANY opponent in a Pod (the faced seat first; off under _podOne/_oppWas/_eachOpp like removalTargetsAll)
   // R11-01: Theoretical Duplication: each opponent holding cards and at least two lands is expected to put a nontoken creature onto the battlefield in about a third of the cards it holds (up to four looked at); the autopilot casts it when about one creature is expected, and not on its own turn
@@ -28599,6 +28712,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   PLAYER_LOCK.push(f => f.type === 'bribery');
   PLAYER_LOCK.push(f => f.type === 'bounceAll' && f.who === 'target');          // R14-07: River's Rebuke names a player
   const r803Fodder = (g, source) => g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !q.card.commander && !sacBarred(g, q)).sort((x, y) => { const k = q => q.token || creatureValue(g, q) < 2.5 ? 0 : q === source ? 1 : 2; return k(x) - k(y) || creatureValue(g, x) - creatureValue(g, y); });          // R8-03: exploit: a token or a cheap creature first, itself next, then the rest
+  SELF_LOCK.push(f => f.type === 'r2003Each');          // R20-03 Collective Effort: the player whose creatures get the counters is chosen as the spell is cast
   SELF_LOCK.push(f => !!f.tp && (f.type === 'draw' || f.type === 'mill' || f.type === 'cloneLegion'));          // R14-04: Clone Legion's player is a lock too
   // R14-06: a spell's "target opponent" (Tourach's Canticle, Inevitable Betrayal): as it is cast the player is chosen (lockRec, a seated person picks the seat in a Pod) and kept on the stack; at resolution it must still be a legal target (608.2b).
   // Returns the player, null when nobody can be targeted, undefined when the lock was only recorded (the caller stops). Without a lock (a Pod with no opponent, a resolution-only path) the player is chosen now.
