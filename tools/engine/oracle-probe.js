@@ -158,7 +158,7 @@ function probe(card) {
       else if (notHit && /condition/.test(notHit.e.why)) v = 'COND';          // a trigger whose "if" was not true on the probe's board
       else if (/^counter (target|it|that)\b|^change the target|^exile any number of target spells|^gain control of target (noncreature )?spell/i.test(raw)) v = 'WAIT';          // needs another spell on the stack
       else if (nowTrig) v = 'SILENT';
-      else if (isSpell && !keyw && !waits && !/^(flashback|kicker|buyback|cycling|storm|cascade|convoke|delve|escape|overload|entwine|casualty|replicate|retrace|madness|miracle|foretell|jump-start|splice|flash|aftermath|rebound|affinity|echo|evoke|prototype|bargain|spree|offspring|gift|squad|exploit|cleave|disturb|ward|partner|companion|suspend)\b/i.test(r.text)) v = 'SILENT';
+      else if (isSpell && !keyw && !waits && !/^(flashback|kicker|buyback|cycling|storm|cascade|convoke|delve|escape|overload|entwine|casualty|replicate|retrace|madness|miracle|foretell|jump-start|splice|flash|aftermath|rebound|affinity|echo|evoke|prototype|bargain|spree|offspring|gift|squad|exploit|cleave|disturb|ward|partner|companion|suspend|beam me up)\b/i.test(r.text)) v = 'SILENT';
       else if (waits) v = 'WAIT';
       else v = 'STATIC';
       if (v === 'NOOP' && (res.movedNew || []).some(k => ({ ctr: /counter/i, ctrOther: /counter/i, loyalty: /loyalty|counter/i, defense: /defense|counter/i, energy: /\{E\}|energy/i, phased: /phase|phasing/i })[k].test(r.text))) v = 'EXECUTED';          // r8-10: it changed counters / energy / phasing, which the old snap could not see
