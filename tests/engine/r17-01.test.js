@@ -1,7 +1,7 @@
 // r17-01 (round 17, A1): Star Trek Station / Spacecraft / Planet + Warp. Skeleton written by tools/new-card-test.js, then restructured: one six() builder per card. One block per card; every check is labelled '<card> [mode]' (tools/matrix-check.js reads them).
 // Modes: Practice | goldfish | Duel auto (a / b: both seats) | Duel seated (legal options, defaults = the autopilot, Cancel) | Pod (every opponent) + Pod with a person | Remote (s0 / s1: '<seat>:<kind>' in the per-device log).
 // Fill in each card's SPEC.expect (and board if it needs one); until then its checks FAIL with TODO. Run: VERBOSE=1 node tools/matrix-check.js tests/engine/r17-01.test.js
-const X = require('./ct51-lib.js')(["Kirk, Man of Action", "Federation Resupply", "Guidance Failure", "Stray from History", "Zefram Cochrane, Warp Pioneer", "Sulu, Heroic Helmsman", "U.S.S. Enterprise-D, Galaxy-Class", "Kes, Evolving Telepath", "Rancor", "Bonesplitter", "Skysovereign, Consul Flagship", "Faith's Fetters"]);
+const X = require('./ct51-lib.js')(["Kirk, Man of Action", "Federation Resupply", "Guidance Failure", "Stray from History", "Zefram Cochrane, Warp Pioneer", "Sulu, Heroic Helmsman", "U.S.S. Enterprise-D, Galaxy-Class", "Kes, Evolving Telepath", "Rancor", "Bonesplitter", "Skysovereign, Consul Flagship", "Faith's Fetters", "Mind Stone", "Sol Ring"]);
 const { G, D, check, putOn, lands, T } = X;
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 X.find = n => { const c = X.L.db().byName.get(n) || X.L.db().byName.get(n.split(' // ')[0]); if (!c) throw new Error('not in the database: ' + n); return Object.assign({}, c, { qty: 1 }); };
@@ -104,6 +104,8 @@ six(FED, {
   q: ['search'], ans: (qq, s) => qq.kind === 'search' ? optI(qq, s) : 'auto', logs: s => [`${s}:search`],
   legal: qs => qs.filter(x => x.d.kind === 'search').every(x => (x.d.options || []).length === 3 && x.d.options.every(i => FED_LEGAL.includes(nm(i)))),
   cancel: 'a sorcery with no target: the search is a choice made as it resolves (CR 701.19, a non-target choose stays at resolution), so no cast-time question exists to Cancel',
+  extra: () => T(`${FED} [Practice] Beam me up`, () => { const g = X.bare(3); lands(g, 4, 'Plains'); const el = putOn(g, 'Llanowar Elves'); g.library = ['Rancor', KIRK, 'Island'].map(n => X.inst(g, n)); const f = X.inst(g, FED); g.graveyard.push(f); f.fbCast = true; G.castCard(g, f); G.flushLeaves(g, []);
+    check(`${FED} [Practice] Beam me up: cast from the graveyard for {3}{W} while returning the Elves to hand: the spell is exiled (not back in the graveyard), the Elves are in hand, Rancor was searched into hand`, g.exile.includes(f) && !g.graveyard.includes(f) && !g.battlefield.includes(el) && g.hand.some(i => i.card === el.card) && g.hand.some(i => nm(i) === 'Rancor')); }),
 });
 
 // ==================== Guidance Failure: target creature or Spacecraft: its owner puts it on their choice of the top or bottom of their library; {1} less if it targets an attacking creature ====================
@@ -171,7 +173,16 @@ six(ZEF, {
   expect: g => { const e = by(g, ENT); return by(g, ZEF) && e && e.charge === 2 && !G.isCreaturePerm(e); },
   cancel: 'a creature spell with no target: the probe saw no cast-time question, so there is nothing to Cancel',
   noQ: 'Zefram and the Spacecraft ask nothing when they enter (the charge counters are a replacement effect): state only',
-  extra: () => T(`${ZEF} [Duel auto] control`, () => { const s = duel(); board(s.a, s.b, ZEF); cast(s.a, ENT); cast(s.a, ZEF); const e = by(s.a, ENT); check(`${ZEF} [Duel auto] control: a Spacecraft that was already on the battlefield before Zefram has NO charge counters (it did not enter after him)`, e && !e.charge); }),
+  extra: () => {
+    T(`${ZEF} [Duel auto] top`, () => { const s = duel(); board(s.a, s.b, ZEF); cast(s.a, ZEF); const g = s.a; g.hand = []; g.library.unshift(X.inst(g, 'Sol Ring')); G.castPhase(g); const ring = !!by(g, 'Sol Ring'); g.library.unshift(X.inst(g, 'Mind Stone')); G.castPhase(g);
+      check(`${ZEF} [Duel auto] top: the autopilot casts an artifact (Sol Ring) from the top of the library (${ring}); the SECOND artifact (Mind Stone) the same turn is NOT cast (once during each of your turns)`, ring && !by(g, 'Mind Stone') && g.library[0].card.name === 'Mind Stone'); });
+    T(`${ZEF} [Duel auto] top next turn`, () => { const s = duel(); board(s.a, s.b, ZEF); cast(s.a, ZEF); const g = s.a; g.hand = []; g.library.unshift(X.inst(g, 'Sol Ring')); G.castPhase(g); G.endTurn(g); G.beginTurn(s.b); G.endTurn(s.b); G.beginTurn(g); g.activeTurn = true; g.hand = []; g.library.unshift(X.inst(g, 'Mind Stone')); G.castPhase(g);
+      const stone = !!by(g, 'Mind Stone'); g.library.unshift(X.inst(g, 'Serra Angel')); const t = G.topPlay(g), o = t && t.options.find(x => x.via === 'mana');
+      check(`${ZEF} [Duel auto] top next turn: on the next turn an artifact on top (Mind Stone) is cast again (${stone}); a creature on top (Serra Angel) is not offered (${o && o.ok})`, stone && !(o && o.ok)); });
+    T(`${ZEF} [Duel seated] top`, () => { const s = duel(); board(s.a, s.b, ZEF); cast(s.a, ZEF); const g = s.a; g.library.unshift(X.inst(g, 'Sol Ring')); let qs = [];
+      const t = G.topPlay(g), o = t && t.options.find(x => x.via === 'mana'); if (o && o.ok) qs = X.seated(g, undefined, () => G.playTop(g, 'mana'));
+      check(`${ZEF} [Duel seated] top: a person casts Sol Ring from the top of the library (${qs.map(x => x.d.kind).join()}), only legal options, Sol Ring on the battlefield`, !!by(g, 'Sol Ring') && legalQs(qs)); });
+    T(`${ZEF} [Duel auto] control`, () => { const s = duel(); board(s.a, s.b, ZEF); cast(s.a, ENT); cast(s.a, ZEF); const e = by(s.a, ENT); check(`${ZEF} [Duel auto] control: a Spacecraft that was already on the battlefield before Zefram has NO charge counters (it did not enter after him)`, e && !e.charge); }); },
 });
 
 // ==================== Sulu, Heroic Helmsman: stations Spacecraft and crews Vehicles as though his power were tripled ====================
