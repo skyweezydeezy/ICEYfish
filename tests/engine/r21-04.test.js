@@ -168,7 +168,7 @@ trig("Cormela, Glamour Thief", {
 {
   const C = "Rain of Thorns", W = (g, n) => g.battlefield.filter(q => q.asLand && q.card.name === n).length;
   const S = SPEC[C] = {
-    board: (g, o) => { putOn(o, 'Sol Ring'); lands(o, 2, 'Forest'); },          // the opponent's artifacts: Wurmcoil Engine and Sol Ring (two legal artifact targets); lands: its two Forests (+ none of the caster's)
+    board: (g, o) => { putOn(o, 'Sol Ring'); lands(o, 1, 'Forest'); lands(o, 1, 'Island'); },          // the opponent's artifacts: Wurmcoil Engine and Sol Ring (two legal artifact targets); lands: a Forest and an Island (two DIFFERENT lands: a sheet whose options are all the same card is not asked, there is nothing to choose)
     expect: (g, os, mode) => X.inGy(g, C) && (mode === 'practice' ? true : os.some(o => X.inGy(o, 'Wurmcoil Engine') || X.inGy(o, 'Sol Ring') || o.battlefield.some(q => q.card.name === 'Wurm')) ),          // the autopilot chooses only a mode worth something: artifact (the best of their two: Wurmcoil Engine or Sol Ring) goes to the graveyard
   };
   T(`${C} [Practice]`, () => { const g = X.bare(3); lands(g, 6, 'Island'); lands(g, 2, 'Plains'); const before = g.battlefield.length; cast(g, C); check(`${C} [Practice]: cast with no opponent: no mode has a legal target in a solo game with nothing but own lands (the autopilot never destroys its own), nothing is lost and no throw`, S.expect(g, [], 'practice') && g.battlefield.length === before, g.battlefield.length + ' vs ' + before); });
@@ -204,16 +204,14 @@ trig("Cormela, Glamour Thief", {
     const a = mk(), b = mk(); cast(a[0], C); const qs = X.seated(b[0], undefined, () => cast(b[0], C)), tg = qs.find(x => x.d.kind === 'target');
     check(`${C} [Pod with a person]: a person in the first seat taking every default plays the autopilot's pod game, only legal options (${qs.map(x => x.d.kind).join()}); the artifact sheet lists artifacts of ALL THREE opponents (${tg ? tg.d.options.length : 0} options)`, legalQs(qs) && dumpEq(a, b) && !!tg && tg.d.options.length >= 6);
   });
-  const SEQ = ["mode", "target"];
-  for (const s of [0, 1]) REMOTE.push(async () => {          // each seat takes the artifact mode (option 0) and answers its target with a DIFFERENT one of two legal artifacts (option index s)
+  for (const s of [0, 1]) REMOTE.push(async () => {          // each seat takes the LAND mode (mode option 1) and answers its target sheet (the opponent's Forest / Island) with a DIFFERENT one of the two legal lands (option index s)
     try {
       let nm = 0, nt = 0;
-      const r = await remote(() => mkRemote(C, s), gs => cast(gs[s], C), qq => { if (qq.kind === 'mode') return nm++ === 0 ? [0] : 'auto'; if (qq.kind === 'target') return nt++ === 0 ? Math.min(s, Math.max(0, (qq.options || []).length - 1)) : 'auto'; return 'auto'; });
-      const done = gs => X.inGy(gs[s], C) && (gs[1 - s].graveyard.length > 0 || gs[1 - s].battlefield.some(q => q.token) || gs[1 - s].battlefield.filter(q => q.asLand).length < 10 + 2);
+      const r = await remote(() => mkRemote(C, s), gs => cast(gs[s], C), qq => { if (qq.kind === 'mode') return nm++ === 0 ? [1] : 'auto'; if (qq.kind === 'target') return nt++ === 0 ? Math.min(s, Math.max(0, (qq.options || []).length - 1)) : 'auto'; return 'auto'; });
+      const done = gs => X.inGy(gs[s], C) && gs[1 - s].graveyard.filter(i => i.card.a.isLand).length === 1 && gs[1 - s].graveyard[0].card.name === (s === 0 ? 'Forest' : 'Island') && gs[1 - s].battlefield.some(q => q.card.name === 'Sol Ring');
       const ok = r.same && !r.desync && !r.hang && done(r.devs[0].gs) && done(r.devs[1].gs) && r.log.includes(s + ':mode') && r.log.includes(s + ':target');
-      check(`${C} [Remote s${s}]: questions reach seat ${s} (${s}:mode and ${s}:target), it picks the artifact mode and target option ${s}; both devices identical, no desync or hang`, ok, r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : ''));
+      check(`${C} [Remote s${s}]: questions reach seat ${s} (${s}:mode and ${s}:target), it takes the land mode and the opponent's ${s === 0 ? 'Forest' : 'Island'} (option ${s}); both devices identical, no desync or hang`, ok, r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : ''));
     } catch (e) { check(`${C} [Remote s${s}] (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   });
 }
-
 (async () => { for (const f of REMOTE) await f(); X.done(); })();
