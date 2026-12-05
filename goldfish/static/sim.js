@@ -14455,27 +14455,33 @@
             for (const o of here) { createTokens(o, spec, 1, ev, source); const tk = o._lastTok; if (tk && o.battlefield.includes(tk) && gone.get(o) > 0) addCounters(o, tk, '+1/+1', gone.get(o), ev, source); try { sba(o, ev); } catch (e) { /* none */ } flushLeaves(o, ev); }
             ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiled every creature; Fractals with ${here.map(o => (o === g ? 'your' : plName(g, o) + "'s") + ' ' + gone.get(o)).join(', ')} +1/+1 counters`, source }); break;
           }
-          if (f.k === 'showdown') {          // a double strike counter on target creature (overload: on each creature), then goad each creature that got one. The autopilot takes its own best attacker (an opponent's weakest creature when it has none); a person picks any creature
+          if (f.k === 'showdown') {          // R15-05: the creature is chosen as the spell is cast (Cancel backs the cast out); at resolution it must still be a legal target (608.2b). A double strike counter on target creature (overload: on each creature), then goad each creature that got one. The autopilot takes its own best attacker (an opponent's weakest creature when it has none); a person picks any creature
             const pool = []; for (const o of here) for (const q of o.battlefield) if (isCreaturePerm(q) && !q.phased && (f.all || o === g ? !hasKw(g, q, 'shroud') || f.all : targetable(o, q))) pool.push({ o, q });
-            if (!pool.length) { ev.push({ type: 'note', text: 'No creature to put a double strike counter on', source }); break; }
+            const LS = lockRec ? null : tgtLock(g, f);
+            if (!pool.length) { if (!lockRec) ev.push({ type: 'note', text: 'No creature to put a double strike counter on', source }); break; }
             let hit;
             if (f.all) hit = pool;
+            else if (LS) { const h = LS.t && pool.find(x => x.q === LS.t); if (!h) { ev.push({ type: 'note', text: `${LS.t ? LS.t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); break; } hit = [h]; }
             else {
               const mine = pool.filter(x => x.o === g).sort((x, y) => (canAttack(g, y.q) ? 1 : 0) - (canAttack(g, x.q) ? 1 : 0) || powerOf(g, y.q) - powerOf(g, x.q));
               let c = mine[0] || pool.slice().sort((x, y) => threat(x.o, g, x.q) - threat(y.o, g, y.q))[0];
               if (g.ask && !g.dry && pool.length > 1) { const pk = decide(g, { kind: 'target', what: 'showdown', options: pool.map(x => x.q), def: c.q, source }); if (pk == null) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no target: nothing happens`, source }); break; } const h = pool.find(x => x.q === pk); if (h) c = h; }          // Cancel = no target (the pick is made as it resolves)
               hit = [c];
+              if (lockRec) { lockRec.map.set(f, { t: c.q }); lockRec.taken.add(c.q); break; }
             }
             for (const { o, q } of hit) { addCounters(o, q, 'double strike', 1, ev, source); goadMark(g, q); }
             ev.push({ type: 'note', text: `${hit.map(x => x.q.card.name).join(', ')} ${hit.length === 1 ? 'gets' : 'get'} a double strike counter and ${hit.length === 1 ? 'is' : 'are'} goaded`, source }); break;
           }
-          if (f.k === 'concealment') {          // any number of target nonland permanents you control phase out: the autopilot phases out none (it would only lose its board), a person chooses
-            const cand = g.battlefield.filter(q => !q.asLand && !q.card.a.isLand && !q.phased && !hasKw(g, q, 'shroud'));
+          if (f.k === 'concealment') {          // R15-05: chosen as the spell is cast (Cancel backs the cast out); an empty choice is locked too, so the person is not asked again at resolution. Any number of target nonland permanents you control phase out: the autopilot phases out none (it would only lose its board), a person chooses
+            const cand = g.battlefield.filter(q => !q.asLand && !q.card.a.isLand && !q.phased && !hasKw(g, q, 'shroud')), LC = lockRec ? null : tgtLock(g, f);
             if (!cand.length || g.dry) break;
             const bad = q => (q.goaded != null && q.goaded >= turnSeq(g)) || (q.counters || 0) < 0 || otherPlayers(g).some(o => o.battlefield.some(x => x.attachedTo === q.iid)),          // the autopilot protects what is goaded, shrunk or carrying a foe's Aura / Equipment
               def = cand.filter(bad);
             let out = def;
-            if (g.ask) { const pk = decide(g, { kind: 'target', what: 'phaseMany', multi: true, pick: cand.length, upTo: true, min: 0, options: cand, def, source }); out = Array.isArray(pk) ? pk.filter(x => cand.includes(x)) : []; } for (const q of out) if (g.battlefield.includes(q)) phaseOutPerm(g, q, ev, source);
+            if (LC) out = (LC.ts || []).map(x => x.q).filter(q => cand.includes(q));
+            else if (g.ask) { const pk = decide(g, { kind: 'target', what: 'phaseMany', multi: true, pick: cand.length, upTo: true, min: 0, options: cand, def, source }); out = Array.isArray(pk) ? pk.filter(x => cand.includes(x)) : []; }
+            if (lockRec) { lockRec.map.set(f, { ts: out.map(q => ({ q })) }); out.forEach(q => lockRec.taken.add(q)); break; }
+            for (const q of out) if (g.battlefield.includes(q)) phaseOutPerm(g, q, ev, source);
             ev.push({ type: 'note', text: out.length ? `${out.map(q => q.card.name).join(', ')} phase${out.length === 1 ? 's' : ''} out` : 'No permanent phases out', source }); break;
           }
           break;
@@ -16267,11 +16273,13 @@
           break;
         }
         case 'biteDamage': {          // FAM-1 Bite Down / Soul's Fire: "target creature you control deals damage equal to its power to target creature or planeswalker you don't control / any target" (one-way: the target deals none back)
-          if (lockRec || !g.opp) break;
+          if (!g.opp) break;
+          const LB = lockRec ? null : tgtLock(g, f);          // R15-05: the biter and the victim are chosen as the spell is cast (Cancel backs the cast out); here they are read back and must still be legal (608.2b)
           const mine = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !hasKw(g, q, 'shroud'));
-          if (!mine.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you control no creature`, source }); break; }
+          if (!mine.length) { if (!lockRec) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you control no creature`, source }); break; }
           let m = mine.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x))[0];
-          if (g.ask && !g.dry && mine.length > 1) m = decide(g, { kind: 'target', what: 'biter', options: mine.slice(), def: m, source }) || m;
+          if (LB) { if (!(LB.m && mine.includes(LB.m))) { ev.push({ type: 'note', text: `${LB.m ? LB.m.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); break; } m = LB.m; }
+          else if (g.ask && !g.dry && mine.length > 1) m = decide(g, { kind: 'target', what: 'biter', options: mine.slice(), def: m, source }) || m;
           const pm = Math.max(0, powerOf(g, m)), foes = otherPlayers(g);
           const creat = foes.flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(o, q)));
           const pws = f.foe ? [] : foes.flatMap(o => o.battlefield.filter(q => q.card.a.isPlaneswalker && !q.phased && targetable(o, q)));          // R14-02: f.foe (Windswift Slice) = creatures only
@@ -16279,7 +16287,9 @@
           let t = creat.filter(dead).sort((x, y) => threat(holderOf(g, y) || g.opp, g, y) - threat(holderOf(g, x) || g.opp, g, x))[0] || pws.filter(q => (q.loyalty || 0) <= pm)[0] || null;
           if (!t && !f.any) t = creat.slice().sort((x, y) => threat(holderOf(g, y) || g.opp, g, y) - threat(holderOf(g, x) || g.opp, g, x))[0] || pws[0] || null;          // Bite Down must have a target; Soul's Fire may go to the face
           const opts = creat.concat(pws);
-          if (g.ask && !g.dry && (opts.length || f.any)) { const pk = decide(g, { kind: 'target', what: 'bitten', options: opts, def: t, optional: !!f.any, face: !!f.any, fighter: m, source }); t = pk && opts.includes(pk) ? pk : f.any && pk === null ? null : t; }
+          if (LB) { if (LB.t && !opts.includes(LB.t)) { ev.push({ type: 'note', text: `${LB.t.card.name} is no longer a legal target: the spell does nothing`, source }); break; } t = LB.t || null; }
+          else if (g.ask && !g.dry && (opts.length || f.any)) { const pk = decide(g, { kind: 'target', what: 'bitten', options: opts, def: t, optional: !!f.any, face: !!f.any, fighter: m, source }); t = pk && opts.includes(pk) ? pk : f.any && pk === null ? null : t; }
+          if (lockRec) { if (t) { lockRec.map.set(f, { t, m }); lockRec.taken.add(t); lockRec.taken.add(m); } else if (f.any) lockRec.map.set(f, { m, face: true }); break; }          // R15-05: the face (Soul's Fire) is picked at resolution: a Pod seat is a known issue
           if (!t) { if (f.any && isPod(g)) { const o = faceSeat(g, pm, source, { seat: 'pick' }); if (!o) { ev.push({ type: 'note', text: `${m.card.name}: no player can be targeted`, source }); break; } ev.push({ type: 'note', text: `${m.card.name} deals ${pm} damage to ${plName(g, o)}`, source }); g._cv = { d: o, face: true }; atSeat(g, o, () => damageOpp(g, pm, ev, m, false)); }          // FIX350A (POD-TARGET): "any target" is ONE player in a pod
             else if (f.any) { ev.push({ type: 'note', text: `${m.card.name} deals ${pm} damage to the players`, source }); damageOpp(g, pm, ev, m, false); } else ev.push({ type: 'note', text: `${m.card.name}: no legal target`, source }); break; }
           const d = holderOf(g, t) || g.opp; if (tgtGo(g, source, m, ev) || answered(g, t, 'damage', source, ev) || !g.battlefield.includes(m)) break;
@@ -25858,7 +25868,12 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   const enchNLOk = q => !q.asLand && !q.phased && /\bEnchantment\b/.test(q.card.type_line || '') && !/\bLegendary\b/.test(q.card.type_line || '');          // R8-06: Esper Terra, "target nonlegendary enchantment you control"
   const tgtLock = (g, f) => { const m = LOCKS.get(g); if (!m || !m.map.has(f)) return undefined; const L = m.map.get(f); m.map.delete(f); g._tgtSkip = new Set(L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.t, L.m] : [L.t]) : []); return L; };          // used once; its targets were announced (targeted()) when it was locked, so the resolution does not announce them again
-  const lockableBase = f => f.type === 'donate' || f.type === 'cmdrHome' || f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'destroyStrive' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi) || f.type === 'divideAny' || f.type === 'tapAny') || f.type === 'phaseOutX' || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(x => r703PlayerFx(x) || x.type === 'divideAny' || x.type === 'tapAny')));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
+  // R15-05: spell effects whose target is picked as the spell is cast (Cancel backs the cast out): add ONE line CAST_LOCK.push(f => f.type === 'myFx' && ...); never edit lockableBase for a card.
+  const CAST_LOCK = [];
+  CAST_LOCK.push(f => f.type === 'r14c' && ((f.k === 'showdown' && !f.all) || f.k === 'concealment'));          // R15-05: Spectacular Showdown (not overloaded), Clever Concealment
+  CAST_LOCK.push(f => f.type === 'biteDamage');          // R15-05: Windswift Slice, Soul's Fire, Bite Down
+  CAST_LOCK.push(f => f.type === 'pumpOne' && !!f.foe);          // R15-05: Dizzy Spell: the creature is chosen as it is cast
+  const lockableBase = f => CAST_LOCK.some(h => h(f)) || f.type === 'donate' || f.type === 'cmdrHome' || f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'destroyStrive' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi) || f.type === 'divideAny' || f.type === 'tapAny') || f.type === 'phaseOutX' || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(x => r703PlayerFx(x) || x.type === 'divideAny' || x.type === 'tapAny')));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
