@@ -16,7 +16,7 @@ Plan: MAIN 11's round-17 mission + docs/agents/INT-R16.md recommendations (areas
 | R17-02 | session_01K5kL4ZcZnMbfN5DNHnQQkG | claude/r17-02-counters | A2 counters + replacement | Verified 2bd098c, archived |
 | R17-04 | session_01K5kL4Yfb4tyRWpstKMte7D | claude/r17-04-harden | A4 test hardening (tests only) | Verified af41612, archived |
 | R17-05 | session_01K5kL4ZuVX2RsPoAG7RVejE | claude/r17-05-gift | A5 gift at cast + Comet Storm + Apex | Verified b664671, archived |
-| R17-03 | session_01K5kL4WrxP7tqggVXszAmpE | claude/r17-03-triggers | A3 Star Trek triggers + draw / discard (wave B) | Integrated b240041 |
+| R17-03 | session_01K5kL4WrxP7tqggVXszAmpE | claude/r17-03-triggers | A3 Star Trek triggers + draw / discard (wave B) | Verified b240041, archived |
 
 ## Test status
 - 11:03Z four wave-A sessions started (Sonnet medium) from claude/merge-r17 @ 05b5d65 (= v377 b33eecf + briefs). v377 baseline sweep + fingerprint running in a worktree at b33eecf.
@@ -97,3 +97,7 @@ Hot-spot owners for round 18: area 1 owns lockTargets / CAST_LOCK / lockAbilityF
 (c) Briefs point at existing hooks: R17-01 noted that a.permits, handPick, TU_KIND already existed; a brief that names the hooks to grep first saves a card session its first half hour.
 (d) Start each baseline in its own shell line after the worktree exists (never `git worktree add ... &` and a second command in the same line).
 (e) The probe is cheap now (~1-1.5 min a shard on 4 shards): run before / after every round, not only on timing rounds.
+
+## Final state
+- claude/merge-r17 @ 3159951: Version 377 (b33eecf) + R17-02 2bd098c, R17-04 af41612, R17-05 b664671, R17-01 9a453b4, R17-03 b240041 + r15-08 gate drop + tests/README.md rows r17-01..05 + docs/agents/R17-BRIEFS.md + this note.
+- 12:04Z "engine" green on 3159951 (all 4 shards, plan, windows). Every work session archived (unpushed_work false). TASK report sent to MAIN 11. No PR, no merge into the default branch.
