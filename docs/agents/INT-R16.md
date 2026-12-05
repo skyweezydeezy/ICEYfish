@@ -20,3 +20,5 @@ Plan: MAIN 11's round-16 mission (small, demand-driven) + docs/agents/INT-R15.md
 
 ## Test status
 - 09:53Z all five started (Sonnet medium) from claude/merge-r16 @ 6d548ea4 (= v374 fa7072e8 + briefs). Baseline sweep + fingerprint running in a worktree at fa7072e8.
+- 09:59Z v374 baseline (worktree fa7072e8): fingerprint 8ea75ef0a10c84c5d4386054308a7600 (= v368); sweep bad 0, 3213 turns, 10735 questions: counter 2081, resolve 2072, pay 1797, priority 1619, may 590, target 564, color 389, search 329, discard 290, protect 182, arrange 169, explore 124, x 98, mode 97, instant 86, shock 68, tax 44, sacrifice 43, ringbearer 39, imprint 28, land 12, tribe 9, player 3, combo 2.
+- 09:55Z MAIN 11: Nauctis preview data is committed after all (PR #435, nau.json 7 cards + index entry, r15-06 fix) -> Version 375, which also carries the v374 What's new line. R16-TRK told to merge live first and keep the nau entry.
