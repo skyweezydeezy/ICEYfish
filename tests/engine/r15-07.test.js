@@ -1,8 +1,8 @@
 // R15-07 (round 15, wave A): popular unread cards (EDHREC top 3000), part 1: Drumbellower, Relentless Assault, Seize the Day, Jumbo Cactuar, Spectacular Spider-Man, Marionette Master.
 // Modes: Practice | Goldfish | Duel auto (both seats) | Duel seated | Pod | Remote. Each label starts with the card name and names its mode.
 // Run: node tests/run.js r15-07
-const DR = 'Drumbellower', RA = 'Relentless Assault', SD = 'Seize the Day', JC = 'Jumbo Cactuar', SP = 'Spectacular Spider-Man', MM = 'Marionette Master';
-const NAMES = [DR, RA, SD, JC, SP, MM, 'Plains', 'Mountain', 'Forest', 'Swamp', 'Island', 'Llanowar Elves', 'Serra Angel', 'Wurmcoil Engine', 'Memnite', 'Sol Ring', 'Shivan Dragon', 'Lightning Bolt'];
+const WD = 'Wear Down', SI = 'Starfall Invocation', DR = 'Drumbellower', RA = 'Relentless Assault', SD = 'Seize the Day', JC = 'Jumbo Cactuar', SP = 'Spectacular Spider-Man', MM = 'Marionette Master';
+const NAMES = [WD, SI, DR, RA, SD, JC, SP, MM, 'Plains', 'Mountain', 'Forest', 'Swamp', 'Island', 'Llanowar Elves', 'Serra Angel', 'Wurmcoil Engine', 'Memnite', 'Sol Ring', 'Shivan Dragon', 'Lightning Bolt', 'Propaganda', 'Mind Stone'];
 const X = require('./ct51-lib.js')(NAMES);
 const { G, D, check, putOn, lands, T } = X;
 const remoteCases = [];
@@ -11,6 +11,7 @@ const pod = () => { const gs = [X.bare(3), X.bare(4), X.bare(5), X.bare(6)]; G.l
 const duel = X.duel, cast = (g, n, f) => X.cast(g, n, f !== false), dumpEq = (a, b) => D.dump(Array.isArray(a) ? a : [a]) === D.dump(Array.isArray(b) ? b : [b]);
 const on = (g, n) => g.battlefield.some(p => p.card.name === n), cnt = (g, n) => g.battlefield.filter(p => p.card.name === n).length;
 const find = (g, n) => g.battlefield.find(p => p.card.name === n);
+const isC = p => X.isC(p);
 const na = (label, why) => console.log('N/A   ' + label + ': ' + why);
 const seatPlay = (g, f, ans) => { const kinds = []; X.seated(g, d => { kinds.push(d.kind); return ans ? ans(d) : undefined; }, f); return kinds; };
 const quiet = ks => ks.filter(k => !['priority', 'pay', 'resolve'].includes(k));
@@ -168,6 +169,54 @@ T(MM, () => {
     check(`${MM} Remote seat ${sd} (a 3-seat pod, the other devices see the same game): a question reaches the seat (${sd}:player), it picks opponent seat ${tgt}: only that seat loses ${P2}; both devices identical, no desync or hang`, r.same && !r.desync && !r.hang && r.log.includes(sd + ':player') && lost[tgt] === P2 && lost1[tgt] === P2 && lost[opp[1 - k]] === 0, r.log.join(' ') + ' lost=' + lost + ' lost1=' + lost1 + ' same=' + r.same); })));
 });
 
+// ================= Wear Down: gift a card; destroy target artifact or enchantment (two if the gift was promised) =================
+const wdBoard = (g, two) => { putOn(g, 'Sol Ring'); if (two) { putOn(g, 'Mind Stone'); putOn(g, 'Propaganda'); } putOn(g, 'Serra Angel'); };
+const declineGift = d => (d.kind === 'protect' && /gift/i.test(String(d.why || d.options))) ? null : undefined;
+T(WD, () => {
+  const g = X.bare(3); lands(g, 2, 'Forest'); wdBoard(g, true); cast(g, WD); check(`${WD} Practice (no opponent): nothing of yours is a legal opposing target... it destroys no creature and the cast does not crash`, on(g, 'Serra Angel'));
+  const gf = goldfish(WD, g2 => { lands(g2, 2, 'Forest'); wdBoard(g2, true); }); check(`${WD} [goldfish]: the cast resolves with no crash`, Array.isArray(gf.ev));
+  simOk(WD);
+  for (const flip of [false, true]) { const t = duel(), [a, b] = flip ? [t.b, t.a] : [t.a, t.b]; lands(a, 2, 'Forest'); wdBoard(b, true); const h0 = b.hand.length; cast(a, WD);
+    check(`${WD} Duel auto seat ${flip ? 'b' : 'a'}: two opposing artifacts/enchantments: the gift is promised (the opponent draws a card) and BOTH are destroyed`, !on(b, 'Sol Ring') && !on(b, 'Mind Stone') && on(b, 'Serra Angel') && b.hand.length === h0 + 1); }
+  { const t = duel(); lands(t.a, 2, 'Forest'); wdBoard(t.b, false); const h0 = t.b.hand.length; cast(t.a, WD); check(`${WD} Duel auto with one opposing target: no gift (the opponent draws nothing), the one artifact is destroyed`, !on(t.b, 'Sol Ring') && on(t.b, 'Serra Angel') && t.b.hand.length === h0); }
+  const mk = () => { const t = duel(); lands(t.a, 2, 'Forest'); wdBoard(t.b, true); return t; };
+  { const p1 = mk(), p2 = mk(); cast(p1.a, WD); const kinds = seatPlay(p2.a, () => cast(p2.a, WD)); check(`${WD} Duel seated taking every default: the same game as the autopilot (${kinds.join()})`, dumpEq(p1.a, p2.a) && dumpEq(p1.b, p2.b), kinds.join()); }
+  { const t = mk(); const h0 = t.b.hand.length; const kp = seatPlay(t.a, () => cast(t.a, WD), declineGift); check(`${WD} Duel seated declines the gift: the opponent draws nothing and only ONE permanent is destroyed (${kp.join()})`, kp.includes('protect') && t.b.hand.length === h0 && [on(t.b, 'Sol Ring'), on(t.b, 'Mind Stone')].filter(x => !x).length === 1, kp.join()); }
+  { const t = mk(); let opts = null; const kp = seatPlay(t.a, () => cast(t.a, WD), d => { if (d.kind === 'target' && !opts) { opts = names(d.options); } return undefined; }); check(`${WD} Duel seated: the target sheets list only artifacts and enchantments (${opts})`, !opts || opts.every(n => ['Sol Ring', 'Mind Stone', 'Propaganda'].includes(n)), kp.join()); }
+  { const t = mk(); const i0 = X.inst(t.a, WD); t.a.hand.push(i0); D.seat(t.a); let asked = false; const r0 = D.resolveSync([t.a, t.b], 0, gs => G.castCard(gs[0], gs[0].hand.find(x => x.iid === i0.iid), false), d => { if (d.kind === 'resolve' || d.kind === 'counter') return 'none'; if (d.cancel) { asked = true; return 'cancel'; } return 'auto'; });
+    check(`${WD} Duel seated Cancel at the cast (the targets are chosen at cast): ${asked ? 'backed out, the card stays in hand, nothing destroyed' : 'no Cancel offered'}`, asked && r0 === D.CANCEL && t.a.hand.some(x => x.iid === i0.iid) && on(t.b, 'Sol Ring') && on(t.b, 'Mind Stone')); }
+  { const q = pod(); lands(q[0], 2, 'Forest'); q.slice(1).forEach(x => wdBoard(x, true)); cast(q[0], WD); const gone = [1, 2, 3].filter(i => !on(q[i], 'Sol Ring') || !on(q[i], 'Mind Stone')).length; check(`${WD} Pod: it destroys the best two targets among all three opponents' boards (${gone} boards touched)`, gone >= 1 && [1, 2, 3].reduce((n, i) => n + (on(q[i], 'Sol Ring') ? 0 : 1) + (on(q[i], 'Mind Stone') ? 0 : 1), 0) === 2); }
+  { const q = pod(); lands(q[0], 2, 'Forest'); q.slice(1).forEach(x => wdBoard(x, true)); let opts = null; seatPlay(q[0], () => cast(q[0], WD), d => { if (d.kind === 'target' && !opts) opts = (d.options || []).length; return undefined; }); check(`${WD} Pod seated (a person in seat 0): the target sheet reaches every opponent's artifacts and enchantments (${opts} options: nine from three boards)`, opts === 9, String(opts)); }
+  const rc = async (seat, gift) => { const build = () => { const a = G.newGame(X.deck, O, 61), b = G.newGame(X.deck, O, 62); [a, b].forEach(g => { g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.library = g.library.slice(0, 40); g.opts = Object.assign({}, g.opts, { priority: true, abilityTargets: true }); g.turn = 6; }); G.linkMatch(a, b); const gs = [a, b]; lands(gs[seat], 2, 'Forest'); wdBoard(gs[1 - seat], true); gs[seat].hand.push({ iid: gs[seat].nextIid++, card: X.by(WD) }); gs[seat].activeTurn = true; gs[1 - seat].activeTurn = false; return { gs }; };
+    const r = await remote(build, gs => { G.castCard(gs[seat], gs[seat].hand.find(i => i.card.name === WD), false); }, q => q.kind === 'protect' ? (gift ? 0 : 'none') : 'auto');
+    const done = gs => { const o = gs[1 - seat]; return gift ? !on(o, 'Sol Ring') && !on(o, 'Mind Stone') : [on(o, 'Sol Ring'), on(o, 'Mind Stone')].filter(x => !x).length === 1; };
+    check(`${WD} Remote seat ${seat}: the gift question reaches the seat (${seat}:protect), ${gift ? 'promised: both destroyed' : 'declined: one destroyed'}; both devices identical, no desync or hang`, r.same && !r.desync && !r.hang && r.log.includes(seat + ':protect') && done(r.devs[0].gs) && done(r.devs[1].gs), r.log.join(' ') + ' same=' + r.same + ' ' + (r.desync || '') + (r.hang ? ' HANG' : '')); };
+  remoteCases.push(...[0, 1].flatMap(sd => [true, false].map(gf2 => () => rc(sd, gf2))));
+});
+
+// ================= Starfall Invocation: gift a card; destroy all creatures; if promised, return a creature card put into your graveyard this way =================
+const siBoard = (g) => { putOn(g, 'Serra Angel'); putOn(g, 'Memnite'); putOn(g, 'Llanowar Elves'); };
+const siFoe = g => { putOn(g, 'Shivan Dragon'); putOn(g, 'Llanowar Elves'); };
+T(SI, () => {
+  const g = X.bare(3); lands(g, 5, 'Plains'); siBoard(g); cast(g, SI); check(`${SI} Practice (no opponent): all creatures are destroyed, the gift is promised and the Angel returns (no opponent draws)`, cnt(g, 'Serra Angel') === 1 && !on(g, 'Memnite') && !on(g, 'Llanowar Elves'));
+  const gf = goldfish(SI, g2 => { lands(g2, 5, 'Plains'); siBoard(g2); }); check(`${SI} [goldfish]: the cast resolves with no crash`, Array.isArray(gf.ev) && cnt(gf.g, 'Serra Angel') === 1);
+  simOk(SI);
+  for (const flip of [false, true]) { const t = duel(), [a, b] = flip ? [t.b, t.a] : [t.a, t.b]; lands(a, 5, 'Plains'); siBoard(a); siFoe(b); const h0 = b.hand.length; cast(a, SI);
+    check(`${SI} Duel auto seat ${flip ? 'b' : 'a'}: every creature dies, the opponent draws (the gift) and the Serra Angel returns under your control`, cnt(a, 'Serra Angel') === 1 && !on(a, 'Memnite') && !on(b, 'Shivan Dragon') && !on(b, 'Llanowar Elves') && b.hand.length === h0 + 1); }
+  { const t = duel(); lands(t.a, 5, 'Plains'); putOn(t.a, 'Llanowar Elves'); siFoe(t.b); const h0 = t.b.hand.length; cast(t.a, SI); check(`${SI} Duel auto with only a cheap creature: no gift (the opponent draws nothing), everything dies and nothing returns`, !on(t.a, 'Llanowar Elves') && t.b.hand.length === h0); }
+  const mk = () => { const t = duel(); lands(t.a, 5, 'Plains'); siBoard(t.a); siFoe(t.b); return t; };
+  { const p1 = mk(), p2 = mk(); cast(p1.a, SI); const kinds = seatPlay(p2.a, () => cast(p2.a, SI)); check(`${SI} Duel seated taking every default: the same game as the autopilot (${kinds.join()})`, dumpEq(p1.a, p2.a) && dumpEq(p1.b, p2.b), kinds.join()); }
+  { const t = mk(); const h0 = t.b.hand.length; const kp = seatPlay(t.a, () => cast(t.a, SI), declineGift); check(`${SI} Duel seated declines the gift: the opponent draws nothing and nothing returns`, kp.includes('protect') && t.b.hand.length === h0 && !t.a.battlefield.some(p => isC(p)), kp.join()); }
+  for (const want of ['Memnite', 'Llanowar Elves']) { const t = mk(); let opts = null; const kp = seatPlay(t.a, () => cast(t.a, SI), d => { if (d.kind === 'target' && d.what === 'graveyard') { opts = names(d.options); return d.options.find(i => i.card.name === want); } return undefined; });
+    check(`${SI} Duel seated returns the ${want} (a creature card of yours put into your graveyard this way; the sheet lists only those: ${opts})`, !!opts && opts.every(n => ['Serra Angel', 'Memnite', 'Llanowar Elves'].includes(n)) && on(t.a, want) && cnt(t.a, 'Serra Angel') === 0, kp.join()); }
+  { const q = pod(); lands(q[0], 5, 'Plains'); q.forEach(x => siBoard(x)); const h0 = q.map(x => x.hand.length); cast(q[0], SI); check(`${SI} Pod: creatures on all four boards die, the caster gets its Angel back, no other seat returns anything (and one opponent drew the gift)`, cnt(q[0], 'Serra Angel') === 1 && [1, 2, 3].every(i => !q[i].battlefield.some(p => isC(p))) && [1, 2, 3].filter(i => q[i].hand.length === h0[i] + 1).length === 1); }
+  { const q = pod(); lands(q[0], 5, 'Plains'); q.forEach(x => siBoard(x)); const kp = seatPlay(q[0], () => cast(q[0], SI)); check(`${SI} Pod seated (a person in seat 0): the same sweep with the gift question (${kp.join()})`, kp.includes('protect') && cnt(q[0], 'Serra Angel') === 1, kp.join()); }
+  const rc = async (seat, want) => { const build = () => { const a = G.newGame(X.deck, O, 61), b = G.newGame(X.deck, O, 62); [a, b].forEach(g => { g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.library = g.library.slice(0, 40); g.opts = Object.assign({}, g.opts, { priority: true, abilityTargets: true }); g.turn = 6; }); G.linkMatch(a, b); const gs = [a, b]; lands(gs[seat], 5, 'Plains'); siBoard(gs[seat]); siFoe(gs[1 - seat]); gs[seat].hand.push({ iid: gs[seat].nextIid++, card: X.by(SI) }); gs[seat].activeTurn = true; gs[1 - seat].activeTurn = false; return { gs }; };
+    const r = await remote(build, gs => { G.castCard(gs[seat], gs[seat].hand.find(i => i.card.name === SI), false); }, q => q.kind === 'protect' ? 0 : q.kind === 'target' ? optIdx(q, want) : 'auto');
+    const done = gs => on(gs[seat], want) && cnt(gs[seat], 'Serra Angel') === (want === 'Serra Angel' ? 1 : 0);
+    check(`${SI} Remote seat ${seat}: the gift and the return sheets reach the seat (${seat}:protect, ${seat}:target), the ${want} returns; both devices identical, no desync or hang`, r.same && !r.desync && !r.hang && r.log.includes(seat + ':protect') && r.log.includes(seat + ':target') && done(r.devs[0].gs) && done(r.devs[1].gs), r.log.join(' ') + ' same=' + r.same + ' ' + (r.desync || '') + (r.hang ? ' HANG' : '')); };
+  remoteCases.push(...[0, 1].flatMap(sd => ['Serra Angel', 'Memnite'].map(w => () => rc(sd, w))));
+});
 // ================= Remote (Play a friend): '<seat>:<kind>' in the per-device log =================
 async function remote(build, run, answer, pids) {
   pids = pids || [0, 1]; const devs = [0, 1].map(() => build()); devs.forEach(d => d.gs.forEach(g => { if (pids.includes(g.pid)) D.seat(g); }));
