@@ -21,6 +21,16 @@
    "checkedAt": "2026-11-23"
   },
   {
+   "file": "blinking-bridge.txt",
+   "name": "Blinking Bridge (Esika, God of the Tree // The Prismatic Bridge)",
+   "commanders": [
+    "Esika, God of the Tree // The Prismatic Bridge"
+   ],
+   "colors": "WUBRG",
+   "cards": 100,
+   "bracket": 3
+  },
+  {
    "file": "captains-lockdown.txt",
    "name": "Captain's Lockdown (Sisay, Weatherlight Captain)",
    "commanders": [

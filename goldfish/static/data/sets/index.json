@@ -3484,12 +3484,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/mrd.svg?1794805200",
    "partial": true,
-   "cards": 60,
-   "originals": 60,
+   "cards": 61,
+   "originals": 61,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 56,
+    "full": 57,
     "approx": 2,
     "partial": 0,
     "none": 2
