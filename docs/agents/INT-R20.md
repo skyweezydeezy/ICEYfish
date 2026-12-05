@@ -1,0 +1,26 @@
+# INT-R20: round-20 integration (compile and test)
+
+Role: TASK session, integration for round 20 (INT-R20), Opus medium. Session session_01K5kL4Z3g73dxTVrvo6Hsdx. Reports to MAIN 12 (session_01K5kL4XULdVJMmvGMB2sFD5).
+Branch: `claude/merge-r20`, from the live branch `claude/visual-goldfish-calculator-1ztks5` @ 669b97cb (Version 383).
+Plan: INT-R19's recommendations, full size (the owner: spend limits never stop work): wave A R20-01, 02, 03, 04, 05, 09; wave B R20-06. Briefs: docs/agents/R20-BRIEFS.md.
+
+## MDMP (abbreviated)
+- Mission: INT-R20 runs round 20 from v383 and delivers one green branch, claude/merge-r20, to MAIN 12, closing round 19's named leftovers (modal part 3, adventure / omen halves, question-blind Remote n/a, autopilot scavenge + thresholds) and the next Star Trek groups (tokens + mana / cost, R19-01 stretch, the "other" group).
+- COAs: A six disjoint owned areas in parallel + R20-06 after R20-03 / R20-05 (INT-R19's plan); B three sessions with two areas each (fewer start-ups, slower, bigger diffs to review); C Star Trek only (leaves modal / adventure / tools another round). Chosen A: disjoint hot-spot owners cost zero conflicts in rounds 18 and 19, and spend is not a constraint.
+- Wargame: three Star Trek blocks (01, 02, 04) near the same ETB / dies matchers (own blocks, unowned matchers named); R20-03 edits CAST_LOCK / lockAbilityFx that 02 pushes into; R20-05 changes advFace, which the sweep / fingerprint will show for any built-in deck with an Adventure card; R20-01 may touch effectiveCost (unowned: named lines checked by hand); PRE-W1 precon blocks owned by no one. Regression files: r19-01..05, r18-01/02/06, r17-03/05, r16-05, r15-08.
+- Merge order: report order for own-block-only branches (01, 02, 04, 09); 03 and 05 checked by hand; R20-06 from merge-r20 after 03 and 05.
+
+## Roster
+| Id | Session | Branch | Area | Status |
+|---|---|---|---|---|
+| R20-01 | session_01K5kL4W6AbvfDe2K5pcdhSt | claude/r20-01-trk-tokens | Star Trek tokens + mana / cost | Active |
+| R20-02 | session_01K5kL4XVJASwFcEb4faZK2h | claude/r20-02-trk-stretch | Star Trek R19-01 stretch | Active |
+| R20-03 | session_01K5kL4ZeuBUJzHFpwxM9qB8 | claude/r20-03-modal3 | modal part 3 | Active |
+| R20-04 | session_01K5kL4XZtzUDVpuXEwH1gnY | claude/r20-04-trk-other | Star Trek other group | Active |
+| R20-05 | session_01K5kL4XNDGfyVXJfS3Hru5p | claude/r20-05-adventure | adventure / omen halves | Active |
+| R20-09 | session_01K5kL4WV5W5qu7kSyGEe9Fc | claude/r20-09-matrix-qa | matrix-check question-aware | Active |
+| R20-06 | (wave B) | claude/r20-06-auto | autopilot scavenge + thresholds | Planned |
+
+## Test status
+- 16:57Z v383 baseline (worktree 669b97cb): sweep, fingerprint and probe 'before' (--all-cards, 4 shards) started.
+- 16:59Z six wave-A sessions started (Sonnet medium) from claude/merge-r20 @ 1c939490.
