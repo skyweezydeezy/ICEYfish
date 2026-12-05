@@ -1201,7 +1201,60 @@
     if (/^you may sacrifice an artifact or creature\. if you do, draw two cards\.?$/i.test(line)) { a.spellFx.push({ type: 'sacDo', what: 'creatureOrArtifact', then: [{ type: 'draw', n: 2 }] }); return ok(); }          // R21-05 Reactor Raid (Midgar): the a.advHalf path, the sacrifice is the 'sacrifice' sheet (optional)
     if (/^search your library for a card, put it into your hand or graveyard, then shuffle\. you lose 3 life\.?$/i.test(line)) { a.spellFx.push({ type: 'r2105Tutor' }, { type: 'loseLife', n: 3 }); return ok(); }          // R21-05 Dark Tutor
     if (/^whenever a player loses life during your turn, you may create that many tapped 2\/2 black zombie creature tokens\. do this only once each turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['anyLoseLife'], fx: [{ type: 'r2105Zombies' }], text: raw }); return ok(); }          // R21-05 Hela: once each turn (onceEachTurn reads the text)
+    // R22-07 (part 3): Adventure halves that read as nothing. Fang Dragon // Forktail Sweep, Hezrou // Demonic Stench, Karvanista // Lupari Shield (no target), Moonshae Pixie // Pixie Dust, Sea Hag // Aquatic Ingress, Illithid Harvester // Plant Tadpoles, Elusive Otter // Grove's Bounty (their targets are chosen as the half is cast: CAST_LOCK 'r22AdvTgt')
+    if (/^~ deals 1 damage to each creature you don't control\.?$/i.test(line)) { a.spellFx.push({ type: 'r22FangSweep' }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; return true; }
+    if (/^each creature that blocked this turn gets -1\/-1 until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'r22Stench' }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; return true; }
+    if (/^humans you control gain indestructible until your next turn\.?$/i.test(line)) { a.spellFx.push({ type: 'r22Lupari' }); return ok(); }
+    if (/^up to three target creatures gain flying until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'r22AdvTgt', op: 'fly', max: 3 }); return ok(); }
+    if (/^up to two target creatures each get \+1\/\+0 until end of turn and can't be blocked this turn\.?$/i.test(line)) { a.spellFx.push({ type: 'r22AdvTgt', op: 'evade', max: 2 }); return ok(); }
+    if (/^tap x target creatures\. they don't untap during their controllers' next untap steps\.?$/i.test(line)) { a.spellFx.push({ type: 'r22AdvTgt', op: 'tapHold', max: 'X' }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; return true; }
+    if (/^distribute x \+1\/\+1 counters among any number of target creatures you control\.?$/i.test(line)) { a.spellFx.push({ type: 'r22AdvTgt', op: 'ctr', max: 'X', own: true }); return ok(); }
     return false;
+  }
+  // R22-07 helpers (each fx is a helper + one FXH line + one CAST_LOCK line; none inline in applyEffectsRaw)
+  const r22AllCreatures = g => (isPod(g) ? g.match.players : [g, g.opp]).filter(x => x && !x.dead).reduce((t, o) => t.concat(o.battlefield.filter(q => isCreaturePerm(q) && !q.phased).map(q => ({ o, q }))), []);
+  function r22FangSweepFx(g, f, source, ev) {          // Forktail Sweep: 1 damage to each creature you don't control (every opponent in a Pod; not a target, so hexproof does not stop it)
+    for (const o of otherPlayers(g)) { for (const q of o.battlefield.slice()) if (isCreaturePerm(q) && !q.phased && o.battlefield.includes(q)) hurtCreature(o, q, 1, g, source || g._spellInst || g.lastCast, ev); try { sba(o, ev); } catch (e) { /* none */ } flushLeaves(o, ev); }
+    ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Forktail Sweep'}: 1 damage to each creature you don't control`, source });
+  }
+  function r22StenchFx(g, f, source, ev) {          // Demonic Stench: each creature that blocked this turn (any controller) gets -1/-1 until end of turn; afterBlocks stamps blkSeq on every blocker
+    const hit = r22AllCreatures(g).filter(x => x.q.blkSeq === turnSeq(g));
+    for (const { q } of hit) { q.eotP = (q.eotP || 0) - 1; q.eotT = (q.eotT || 0) - 1; }
+    for (const o of new Set(hit.map(x => x.o))) { touch(o); try { sba(o, ev); } catch (e) { /* none */ } flushLeaves(o, ev); }
+    ev.push({ type: 'note', text: hit.length ? `Demonic Stench: ${hit.map(x => x.q.card.name).join(', ')} gets -1/-1 until end of turn` : 'Demonic Stench: no creature blocked this turn', source });
+  }
+  function r22LupariFx(g, f, source, ev) {          // Lupari Shield: Humans you control gain indestructible until your next turn (kwUntil, as Emeria's Call)
+    const hs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && hasSubtype(q.card, ['human']));
+    for (const q of hs) q.kwUntil = Object.assign({}, q.kwUntil, { indestructible: g.turn + 1 });
+    touch(g); ev.push({ type: 'note', text: hs.length ? `${hs.map(q => q.card.name).join(', ')} gain indestructible until your next turn` : 'No Human to gain indestructible', source });
+  }
+  function r22AdvTgtFx(g, f, source, ev) {          // up to N (or X) target creatures, chosen as the half is cast (lock mode records them, 601.2c), each re-checked on resolution (608.2b)
+    const L = lockRec ? null : tgtLock(g, f), N = f.max === 'X' ? Math.max(0, g.xValue || 0) : f.max;
+    let cs, cnt = null;
+    if (L) { const ts = L.ts || [], legal = ts.filter(x => lockLegal(g, x.q, { what: 'creature' }) && (!f.own || g.battlefield.includes(x.q))); if (legal.length < ts.length) ev.push({ type: 'note', text: `${ts.filter(x => !legal.includes(x)).map(x => x.q.card.name).join(', ')} is no longer a legal target`, source }); cs = legal.map(x => x.q); cnt = legal.map(x => x.c || 1); }
+    else {
+      const pool = r22AllCreatures(g).filter(x => (!f.own || x.o === g) && (x.o === g ? !hasKw(g, x.q, 'shroud') : targetable(x.o, x.q))).map(x => x.q), mine = q => g.battlefield.includes(q);
+      const rank = f.op === 'tapHold' ? q => (mine(q) ? -9 : 0) + (holderOf(g, q) ? threat(holderOf(g, q), g, q) : 0) : q => (mine(q) ? 0 : -9) + (f.op === 'ctr' ? creatureValue(g, q) : f.op === 'fly' && hasKw(g, q, 'flying') ? -5 : 0) + powerOf(g, q);
+      const sorted = pool.slice().sort((x, y) => rank(y) - rank(x)); const def = sorted.filter(q => f.op !== 'tapHold' ? mine(q) : !mine(q)).slice(0, f.op === 'ctr' && !g.ask ? 1 : N);
+      cs = def;
+      if (g.ask && !g.dry && N > 0 && pool.length) {          // a person picks the targets one at a time (up to N; Cancel backs the cast out); defaults = the autopilot's picks
+        const chosen = [], left = pool.slice();
+        for (let k = 0; k < N && left.length; k++) { const pk = decide(g, { kind: 'target', what: 'r22AdvTgt', options: left.slice(), def: def.find(q => left.includes(q)) || null, optional: k > 0 || f.op !== 'tapHold', source }); if (!pk || !left.includes(pk)) break; chosen.push(pk); left.splice(left.indexOf(pk), 1); }
+        cs = chosen;
+      }
+      if (f.op === 'ctr' && cs.length) { cnt = cs.map(() => 1); if (!g.ask || g.dry) cnt = [Math.max(N, 1)]; else for (let k = cs.length; k < N; k++) { let t = k % cs.length; if (cs.length > 1) { const pk = decide(g, { kind: 'target', what: 'distributeExtra', options: cs.slice(), def: cs[t], source }); if (pk && cs.includes(pk)) t = cs.indexOf(pk); } cnt[t]++; } if (N < cs.length) { cs = cs.slice(0, N); cnt = cnt.slice(0, N); } }
+    }
+    if (lockRec) { if (cs.length) { lockRec.map.set(f, { ts: cs.map((q, i) => ({ q, c: cnt ? cnt[i] : 1 })) }); cs.forEach(q => lockRec.taken.add(q)); } return; }
+    if (!cs.length) { ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'The spell'}: no target`, source }); return; }
+    cs.forEach((q, i) => {
+      const o = holderOf(g, q) || g;
+      if (f.op === 'fly') grantKw(g, q, ['flying']);
+      else if (f.op === 'evade') { q.eotP = (q.eotP || 0) + 1; grantKw(g, q, ['unblockable']); }
+      else if (f.op === 'tapHold') { if (!q.tapped) { q.tapped = true; touch(o); tapEvent(o, q, ev); } q.holdNext = true; }
+      else if (f.op === 'ctr') addCounters(g, q, '+1/+1', cnt ? cnt[i] : 1, ev, source);
+    });
+    touch(g);
+    ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'The spell'}: ${cs.map((q, i) => q.card.name + (f.op === 'ctr' ? ' +' + (cnt ? cnt[i] : 1) : '')).join(', ')} ${f.op === 'fly' ? 'gain flying until end of turn' : f.op === 'evade' ? 'get +1/+0 and cannot be blocked this turn' : f.op === 'tapHold' ? 'tapped, they will not untap next untap step' : 'get +1/+1 counters'}`, source });
   }
   // ---- R21-06 (own block): block-time abilities. "{cost}: ... gains reach until end of turn": the main-phase pass never uses them (autoGate 'never'); the defender's
   // r2106BlockAbs (resolveCombatVs, after the attackers are declared and before blockers are) activates one when a flier is attacking that the creature could then block well.
@@ -20644,6 +20697,10 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     ["r2102Echo", fxc_r2102Echo],
     ["r2102Bash", fxc_r2102Bash],
     ["r2102Yard", fxc_r2102Yard],
+    ["r22FangSweep", (g, fx, f, n, source, ev) => r22FangSweepFx(g, f, source, ev)],
+    ["r22Stench", (g, fx, f, n, source, ev) => r22StenchFx(g, f, source, ev)],
+    ["r22Lupari", (g, fx, f, n, source, ev) => r22LupariFx(g, f, source, ev)],
+    ["r22AdvTgt", (g, fx, f, n, source, ev) => r22AdvTgtFx(g, f, source, ev)],
     ["garthCopy", fxc_garthCopy],
     ["kaervekCopy", fxc_kaervekCopy],
     ["bilboCast", fxc_bilboCast],
@@ -24477,6 +24534,10 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'anotherRound') v += g.battlefield.some(q => isCreaturePerm(q) && !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb') && fxValue(g, t.fx) >= 1)) ? 3 : 0;          // teach-359
       if (f.type === 'preventToYouUntil') v += 0.5;
       if (f.type === 'r1902Boost') v += g.battlefield.some(q => isCreaturePerm(q) && !q.phased && matchesFilter(q.card, f.tribe)) ? 3 : -50;          // R19-02 Test of Identity: only with a Klingon of its own
+      if (f.type === 'r22FangSweep') { const ks = otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && toughnessOf(o, q) <= 1).length, 0); v += ks ? 2 * ks : -50; }          // R22-07: only when it kills something
+      if (f.type === 'r22Stench') v += r22AllCreatures(g).some(x => x.q.blkSeq === turnSeq(g)) ? 2 : -50;          // R22-07: only after blockers
+      if (f.type === 'r22Lupari') v += g.battlefield.filter(q => isCreaturePerm(q) && hasSubtype(q.card, ['human'])).length >= 2 ? 2 : -50;          // R22-07
+      if (f.type === 'r22AdvTgt') v += f.op === 'tapHold' ? (otherPlayers(g).some(o => o.battlefield.some(q => isCreaturePerm(q))) ? 2 : -50) : g.battlefield.some(q => isCreaturePerm(q) && !q.sick && !q.tapped) ? (f.op === 'ctr' ? 2 : 1) : -50;          // R22-07
       if (f.type === 'r2005Hero') v += 3;          // R20-05: a Hero token grown by the lands
       if (f.type === 'r1902Rummage') v += g.hand.length ? 2 : 0;          // R19-02: discard a card, draw two
       if (f.type === 'r2002Yard') v += ![g].concat(otherPlayers(g)).some(o => o.graveyard.length) ? -50 : otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) > 0)) ? 4 : 3;          // R20-02 Test of Courage / Loyalty: needs a card in a graveyard; worth most with a reanimation target to exile
@@ -25033,15 +25094,6 @@ g.actSeq = (g.actSeq || 0) + 1;
         { const ch = a.channel; if (ch && !ch.nonLand && !(ch.opp && !g.opp)) { const lg = ch.perLegend ? g.battlefield.filter(q => isCreaturePerm(q) && q.card.a.isLegendary).length : 0, cc = { generic: Math.max(0, ch.cost.generic - lg), pips: ch.cost.pips, x: 0 }; add(`Channel: ${ch.label || 'discard this card for its effect'}`, cc, canPay(cc, allUnits(g)) ? null : 'not enough mana', ev => { pay(g, cc); g.hand.splice(g.hand.indexOf(p), 1); g.graveyard.push(p); ev.push({ type: 'note', text: `Channel: discarded ${p.card.name}` }); yardIn(g, ev, p, false); madness(g, p, ev); resolveAs(ev, `Channel: ${p.card.name}`, e => applyEffects(g, ch.fx, null, e, null)); }); } }          // CT49: a channel land is a person's ability too (Takenuma): costs {1} less for each legendary creature you control
         if (a.arashiCh) { const sp0 = allUnits(g).length - 2; add('Channel: X damage to each creature with flying', `{X}{G}{G}`, canPay({ generic: 0, pips: [['G'], ['G']], x: 0 }, allUnits(g)) ? null : 'not enough mana', ev => { let X = Math.max(0, sp0); if (g.ask && sp0 >= 1) { const opts = []; for (let k = 0; k <= sp0; k++) opts.push(k); X = decide(g, { kind: 'x', options: opts, def: sp0, source: p }); } pay(g, { generic: X, pips: [['G'], ['G']], x: 0 }); g.hand.splice(g.hand.indexOf(p), 1); g.graveyard.push(p); ev.push({ type: 'note', text: `Channel: discarded ${p.card.name}` }); yardIn(g, ev, p, false); madness(g, p, ev); const xv = g.xValue; g.xValue = X; try { resolveAs(ev, `Channel: ${p.card.name} deals ${X} damage to each creature with flying.`, e => { g.xValue = X; applyEffects(g, [{ type: 'sweepDamage', n: X, onlyFly: true, noExile: true }], null, e, null); }); } finally { g.xValue = xv; } }); }          // R4-01: Arashi, the Sky Asunder
         if (a.channelAttack) { const ca = a.channelAttack, lg = g.battlefield.filter(q => isCreaturePerm(q) && q.card.a.isLegendary).length, cc = { generic: Math.max(0, ca.cost.generic - lg), pips: ca.cost.pips, x: 0 }; add(`Channel: ${ca.n} damage to target attacking or blocking creature`, cc, g.opp ? 'used when creatures attack you: you are asked as they attack' : 'needs an opponent: used when creatures attack you', () => {}); }          // LAND-1: Eiganjo, Seat of the Empire is played in combat (the defender is asked, attackDeclared); listed so a person sees it and when it works
-        if (a.adventure && !p.advDone) { const ac = a.adventure.cost; add(`Cast ${a.adventure.name} (adventure)`, ac, g.activeTurn === false ? 'only at sorcery speed' : canPay(ac, allUnits(g)) ? null : 'not enough mana', ev => {          // Midgar, City of Mako // Reactor Raid (CT49)
-          pay(g, ac); g.hand.splice(g.hand.indexOf(p), 1); ev.push({ type: 'note', text: `${a.adventure.name} is cast (adventure)` });
-          fireCastTriggers(g, { iid: p.iid, card: a.adventure.card, adventureOf: p }, ev); g.spellsCast = (g.spellsCast || 0) + 1;          // review297: a spell cast: Aetherflux Reservoir, storm count, castHist, magecraft ...
-          resolveAs(ev, `${a.adventure.name}: you may sacrifice an artifact or creature; if you do, draw two cards`, e => {
-            const opts = g.battlefield.filter(q => !q.phased && !q.asLand && (isCreaturePerm(q) || q.card.a.isArtifact)); let v = null;
-            if (opts.length && g.ask && !g.dry) v = decide(g, { kind: 'sacrifice', options: opts, def: null, optional: true, ability: a.adventure.name, source: p });
-            if (v && g.battlefield.includes(v)) { sacPerm(g, v, e); flushLeaves(g, e); draw(g, 2, e); e.push({ type: 'note', text: `${a.adventure.name}: sacrificed ${v.card.name}, drew two cards` }); }
-            p.advDone = true; p.temp = g.turn + 99999; p.permUntil = 'game'; p.permFrom = 'exile'; g.hand.push(p); e.push({ type: 'note', text: `${p.card.name} is exiled on an adventure: you may play the land from exile later` });
-          }); }); }
         for (const ch of [a.channel, a.channel2]) if (ch && ch.nonLand) add(`Channel: ${ch.menuLabel || (ch.fx.some(f => f.type === 'gyReturnN') ? 'return a card from your graveyard to your hand' : "return target creature to its owner's hand")}`, ch.cost, canPay(ch.cost, allUnits(g)) ? null : 'not enough mana', ev => {          // Colossal Skyturtle
           pay(g, ch.cost); g.hand.splice(g.hand.indexOf(p), 1); g.graveyard.push(p); ev.push({ type: 'note', text: `Channel: discarded ${p.card.name}` }); resolveAs(ev, `Channel: ${p.card.name}`, e => applyEffects(g, ch.fx, null, e, null)); });
         const cm = (p.card.oracle_text || '').match(/^cycling ((?:\{[^}]+\})+)/im);
@@ -30399,6 +30451,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // unblocked attackers deal no combat damage), Tinder Wall (sacrificed to finish off the creature it blocks).
   function afterBlocks(g, d, attackers, blocks, ev) {
     if (g.dry) return;
+    blocks.forEach(bl => bl.forEach(b => { b.blkSeq = turnSeq(g); }));          // R22-07: "each creature that blocked this turn" (Demonic Stench)
     if (g.blockDrawSeq === turnSeq(g)) { let n = 0; blocks.forEach(bl => { n += bl.length; }); if (n > 0) { ev.push({ type: 'note', text: `Benefactor's Draught: ${n} creature${n > 1 ? 's' : ''} blocked, draw ${n}`, source: null }); draw(g, n, ev); } }          // Benefactor's Draught: "whenever a creature an opponent controls blocks, draw a card" (each blocker, until end of turn)
     const bt = attackers.some(x => x.card.a.blockTax) ? Math.max(...attackers.map(x => x.card.a.blockTax || 0)) : 0;
     if (bt > 0 && blocks.size) { let left = Math.floor(allUnits(d).length / bt), paid = 0;
@@ -30750,6 +30803,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'r1901Hit' || f.type === 'r1901Goal' || f.type === 'r1901Yard');          // R19-01: Set Phasers, Shuttle Crew, Saavik, Common Goal, Dr. McCoy: every target is chosen as the spell / trigger goes on the stack
   // ---- R20-02 ----
   CAST_LOCK.push(f => f.type === 'r2002Yard' || f.type === 'r2002Opp' || f.type === 'r2002Trib');          // R20-02: Test of Courage / Loyalty's graveyard card, Tea's opponent, Temporal Tribulation's two permanents are chosen as the spell / ability goes on the stack
+  // ---- R22-07 ----
+  CAST_LOCK.push(f => f.type === 'r22AdvTgt');          // R22-07: Moonshae Pixie, Sea Hag, Illithid Harvester, Elusive Otter halves: every target is chosen as the half is cast (Cancel backs it out)
   // ---- R21-02 ----
   CAST_LOCK.push(f => f.type === 'r2102Kob' || f.type === 'r2102Tap2' || f.type === 'r2102Echo' || f.type === 'r2102Bash' || f.type === 'r2102Yard');          // R21-02: Kobayashi's mode (and Hail's creature), Pike's two creatures, Lwaxana's creature, Bashir's graveyard card and Sins III's player are chosen as the trigger / ability goes on the stack
   // ---- R20-10 ----
