@@ -1,0 +1,8 @@
+{"_": "R20-06 measuring deck (not a built-in deck): Star Trek lands and officers around a plain curve; used by tests/engine/r20-06.test.js to measure the R19-05 thresholds",
+ "cards": [
+  ["Gaseous Anomaly", 3], ["Subspace Anomaly", 3], ["Captain Jean-Luc Picard", 1], ["Chief Montgomery Scott", 1],
+  ["U.S.S. Stargazer, Here and There", 1], ["U.S.S. Enterprise-D, Galaxy-Class", 1], ["Academy Instructor", 2],
+  ["Sol Ring", 1], ["Mind Stone", 1], ["Llanowar Elves", 3], ["Memnite", 2], ["Serra Angel", 3], ["Wurmcoil Engine", 2],
+  ["Lightning Bolt", 2], ["Counterspell", 2], ["Rhystic Study", 1],
+  ["Island", 8], ["Plains", 8], ["Forest", 6], ["Swamp", 4], ["Mountain", 4]
+ ]}
