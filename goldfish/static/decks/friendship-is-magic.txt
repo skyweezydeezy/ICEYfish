@@ -30,8 +30,8 @@
 1 Imperial Recruiter
 1 Recruiter of the Guard
 1 Demonic Tutor
-1 Vampiric Tutor
-1 Imperial Seal
+1 Wargate
+1 Congregation at Dawn
 1 Diabolic Intent
 1 Finale of Devastation
 1 Eladamri's Call
@@ -51,22 +51,22 @@
 1 Snuff Out
 1 Aluren
 1 Birthing Pod
-1 Smothering Tithe
+1 Fauna Shaman
 1 Sensei's Divining Top
 1 Eternal Witness
 1 Nightmare Moon // Princess Luna
 1 Teferi, Time Raveler
 1 Grand Abolisher
-1 Tundra
-1 Underground Sea
-1 Volcanic Island
-1 Tropical Island
-1 Savannah
-1 Bayou
-1 Scrubland
-1 Taiga
-1 Badlands
-1 Plateau
+1 Glacial Fortress
+1 Drowned Catacomb
+1 Steam Vents
+1 Hinterland Harbor
+1 Sunpetal Grove
+1 Overgrown Tomb
+1 Isolated Chapel
+1 Stomping Ground
+1 Blood Crypt
+1 Clifftop Retreat
 1 Polluted Delta
 1 Flooded Strand
 1 Windswept Heath

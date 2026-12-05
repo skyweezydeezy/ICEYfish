@@ -468,9 +468,9 @@
    "id": "1qYY2fqiQOlLvN62ujUsP17I29YRP4ECW",
    "modifiedTime": "2026-12-05T21:02:59.791Z"
   },
-  "Death Tax [B3] (Teysa Karlov).txt": {
+  "Death Tax [B4] (Teysa Karlov).txt": {
    "deck": "death-tax.txt",
-   "bracket": 3,
+   "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.892Z",
    "id": "14abzYes-MpaShZJjTDiZU-V4dg9VF7zE",
    "modifiedTime": "2026-12-05T20:39:42.122Z"
@@ -482,9 +482,9 @@
    "id": "1Xnl9h--YoeWTMq80K3XKbyZXwgw6SVgz",
    "modifiedTime": "2026-12-05T19:07:51.423Z"
   },
-  "Double Down [B3] (Veyran).txt": {
+  "Double Down [B4] (Veyran).txt": {
    "deck": "double-down.txt",
-   "bracket": 3,
+   "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.893Z",
    "id": "1PLf2EWSXEJ0AGBXzEsjmXOfITiScLgBC",
    "modifiedTime": "2026-12-05T20:40:13.303Z"
@@ -496,9 +496,9 @@
    "id": "1_7ti3nFm_h7KnFbgorTrcvqVffIdQFyC",
    "modifiedTime": "2026-12-05T20:40:14.439Z"
   },
-  "Gnome Improvement [B3] (Jan Jansen, Chaos Crafter).txt": {
+  "Gnome Improvement [B4] (Jan Jansen, Chaos Crafter).txt": {
    "deck": "gnome-improvement.txt",
-   "bracket": 3,
+   "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.894Z",
    "id": "1RC9mHD4Sk1d1rV1wc_FeUtLoJc6SXpqS",
    "modifiedTime": "2026-12-05T20:40:15.647Z"
@@ -531,9 +531,9 @@
    "id": "1-JbDIJuf-sW8jDKTeSr1nH5Sbpo-0PkP",
    "modifiedTime": "2026-12-05T20:40:19.372Z"
   },
-  "Nothing Personal [B3] (Ultima).txt": {
+  "Nothing Personal [B4] (Ultima).txt": {
    "deck": "nothing-personal.txt",
-   "bracket": 3,
+   "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.897Z",
    "id": "1uTyzKL8mZ8Hxpi7uJqmhrQCRBxs_w3XP",
    "modifiedTime": "2026-12-05T20:40:46.038Z"
@@ -566,9 +566,9 @@
    "id": "1wZcGxS-0dJR9urxBfsvjvzaFB6rtdCE_",
    "modifiedTime": "2026-12-05T20:40:49.874Z"
   },
-  "Second Breakfast [B3] (Frodo & Sam).txt": {
+  "Second Breakfast [B4] (Frodo & Sam).txt": {
    "deck": "second-breakfast.txt",
-   "bracket": 3,
+   "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.900Z",
    "id": "1YZesCh2iCaUemQhKX0QCOBI6_7BfNrcp",
    "modifiedTime": "2026-12-05T20:40:51.233Z"
@@ -585,23 +585,23 @@
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.901Z"
   },
-  "Ulalek Titanstorm [B3] (Ulalek, Fused Atrocity).txt": {
+  "Ulalek Titanstorm [B4] (Ulalek, Fused Atrocity).txt": {
    "deck": "ulalek-titanstorm.txt",
-   "bracket": 3,
+   "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.902Z",
    "id": "1ZjpHf8kgXm2VAKNp2s-eYWOrfJXu0gEN",
    "modifiedTime": "2026-12-05T20:40:53.743Z"
   },
-  "Value Meal [B3] (The Cabbage Merchant).txt": {
+  "Value Meal [B4] (The Cabbage Merchant).txt": {
    "deck": "value-meal.txt",
-   "bracket": 3,
+   "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.902Z",
    "id": "1QDoLFBTuSNhnX8fUbj5gr2Zifwj34-uv",
    "modifiedTime": "2026-12-05T20:40:54.891Z"
   },
-  "Void Where Prohibited [B3] (Omnath, Locus of the Void).txt": {
+  "Void Where Prohibited [B4] (Omnath, Locus of the Void).txt": {
    "deck": "void-where-prohibited.txt",
-   "bracket": 3,
+   "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.903Z",
    "id": "1ng1VHASZezvGTtq9rR-b2oVNHd5VEySk",
    "modifiedTime": "2026-12-05T20:40:55.975Z"

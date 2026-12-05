@@ -1,5 +1,5 @@
 // Value Meal (The Cabbage Merchant)
-// Bracket 3
+// Bracket 4
 // Variation of a user-supplied Cabbage Merchant list: cost cut, salt cut, luck cut
 
 // COMMANDER

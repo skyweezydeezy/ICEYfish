@@ -8,7 +8,7 @@
 1 Arcane Signet (SLD) 589
 1 Assassin's Trophy (SLD) 139
 1 Atraxa, Grand Unifier (ONE) 357
-1 Bayou (30A) 274
+1 Woodland Cemetery
 1 Birds of Paradise (BLC) 81
 1 Botanical Sanctum (SLD) 1376
 1 Breeding Pool (EXP) 15
@@ -59,8 +59,8 @@
 1 Razorverge Thicket (ONE) 373
 1 Reflecting Pool (EOS) 171
 1 Rhystic Study (WOT) 91
-1 Savannah (30A) 276
-1 Scrubland (30A) 277
+1 Sunpetal Grove
+1 Isolated Chapel
 1 Seachrome Coast (ONE) 374
 1 Sol Ring (PIP) 887
 1 Spark Double (RVR) 421
@@ -78,9 +78,9 @@
 1 The One Ring (HOC) 84
 1 Thrummingbird (SLZ) 32
 1 Toxic Deluge (2XM) 345
-1 Tropical Island (30A) 279
-1 Tundra (30A) 280
-1 Underground Sea (30A) 281
+1 Hinterland Harbor
+1 Glacial Fortress
+1 Drowned Catacomb
 1 Veil of Summer (SOA) 60
 1 Verdant Catacombs (EXP) 23
 1 Vivien Reid (FDN) 421
