@@ -22366,7 +22366,8 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
       ev.push({ type: 'note', text: `A copy of ${inst.card.name} resolves` });
       if (/\bInstant\b/.test(inst.card.type_line || '') && !g.dry) for (const q of (tableHas(g, 'tc2KalamaxC') ? g.battlefield.filter(x => x.card.a.tc2KalamaxC) : NONE)) addCounters(g, q, '+1/+1', 1, ev, q);          // Kalamax: whenever you copy an instant spell
       fireCastTriggers(g, inst, ev, true);                                                            // Magecraft: "cast or copy"
-      applyEffects(g, inst.card.a.spellFx, null, ev, null);
+      const rc = r2205Copy(inst), was = rc ? LOCKS.get(g) : null; if (rc) LOCKS.set(g, rc);          // R22-05 (707.10, 700.2g): a copy of a modal spell has the original's modes: it chooses none and faces no dilemma; its targets are chosen anew
+      try { applyEffects(g, inst.card.a.spellFx, null, ev, null); } finally { if (rc) { if (was) LOCKS.set(g, was); else LOCKS.delete(g); } }
     }
   }
   function copyHook(g, inst, ev) {
@@ -30755,8 +30756,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ---- R20-10 ----
   CAST_LOCK.push(f => f.type === 'r2010Seq');          // R20-10 Sequence Engine: the graveyard creature card is chosen as the ability goes on the stack
   // ---- R18-01 ----
-  CAST_LOCK.push(f => f.type === 'modal' && !f.random && f.modes.some(m => m.some(x => lockable(x))));          // R18-01: a modal spell's modes and their targets are chosen as it is cast
-  CAST_LOCK.push(f => f.type === 'modal' && !f.random && !!f.pickIf && !!f.pickIf.noHand);          // R20-03 Captain James T. Kirk: the modes (one, or one or more with no cards in hand) are chosen as the trigger goes on the stack (700.2 / 603.3c), even though no mode has a target
+  CAST_LOCK.push(f => f.type === 'modal' && !f.random);          // R18-01: a modal spell's modes and their targets are chosen as it is cast. R22-05 (700.2, 601.2b): EVERY modal spell / ability (not only one with a mode that has a target) chooses its modes as it is cast; "at random" has no choice, so it stays at resolution
   CAST_LOCK.push(f => f.type === 'gyReturn' && !!f.lockCast);          // R18-01: Regrowth, Kolaghan's Command, Stray from History: "return target ... card from your graveyard" is a target chosen as the spell is cast
   CAST_LOCK.push(f => f.type === 'r1703Untap2');
   // ---- R19-03 ----
@@ -30796,7 +30796,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function lockTargets(g, inst, ev) {
     const a = inst.card.a, fxs = inst.overloaded ? (a.overload && a.overload.fx) : a.spellFx;
-    if (g.dry || !g.opp || !a.isInstantSorcery || !fxs || !fxs.length || a.jeska || lockRec || !fxs.some(lockableBase)) return null;
+    if (g.dry || (!g.opp && !r2205SoloModal(fxs)) || !a.isInstantSorcery || !fxs || !fxs.length || (a.jeska && !fxs.some(f => f.type === 'modal')) || lockRec || !fxs.some(lockableBase)) return null;
     const rec = { map: new Map(), taken: new Set() }, xv = g.xValue;
     lockRec = rec; lockSpell = inst; if (a.cost && a.cost.x && fxs.some(f => f.mvMax === 'X' || f.type === 'phaseOutX')) g.xValue = xOfInst(inst);          // March of Otherworldly Light: the targets are chosen knowing X
     try { applyEffects(g, fxs.filter(lockableBase), null, [], null); } finally { lockRec = null; lockSpell = null; g.xValue = xv; }
@@ -30806,7 +30806,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // T-132 (CR 602.2b, 603.3d): a triggered ability's targets are chosen as it goes on the stack, by the same pickers a spell uses (the person's 'target' question, or the autopilot's pick), and kept on the stack object.
   // An activated ability does the same in useAbility (lockAbilityFx). On resolution the handlers use the stored target and check it is still legal (608.2b). Off unless opts.abilityTargets.
   function lockAbilityFx(x, fx, source, subject, ev) {
-    if (!x.opts.abilityTargets || x.dry || !x.opp || lockRec || !fx || !fx.length || !fx.some(lockable)) return null;
+    if (!x.opts.abilityTargets || x.dry || lockRec || !fx || !fx.length || (!x.opp && !r2205SoloModal(fx)) || !fx.some(lockable)) return null;          // R22-05: a modal ability chooses its modes as it goes on the stack even with no opponent (Practice, goldfish)
     const rec = { map: new Map(), taken: new Set() }, xv = x.xValue;
     lockRec = rec;
     try { applyEffects(x, fx.filter(lockable), source, [], subject); } finally { lockRec = null; x.xValue = xv; }
@@ -32762,6 +32762,25 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (d.ask && !d.dry && scored.length > 1) { const r = decide(d, { kind: 'mode', options: scored, def: [pick], multi: true, pick: 1, f, source: { card: c.card } }); const rr = Array.isArray(r) ? r[0] : r; if (rr && scored.includes(rr)) pick = rr; }
     return pick.mode;
   }
+  // R22-05 Cryptic Command (601.2c): the second mode's target (the bounce) is chosen as the counter is cast, in lock mode like any spell's: the person gets the 'target' sheet then, the autopilot its best, and the target is announced now; it is re-checked as the mode resolves (608.2b)
+  const r2205SoloModal = fxs => fxs.some(f => f.type === 'modal') && fxs.every(f => f.type !== 'modal' || f.modes.every(m => !m.some(lockable)));          // R22-05: with no opponent (Practice, goldfish) only a modal whose modes have no target is chosen as it is cast: the lock handlers of a targeted mode assume an opponent
+  function r2205Lock(d, mode, ev) {
+    if (!mode || d.dry || !d.opp || lockRec || !mode.some(lockableBase)) return null;
+    const rec = { map: new Map(), taken: new Set() };
+    lockRec = rec;
+    try { applyEffects(d, mode.filter(lockableBase), null, [], null); } finally { lockRec = null; }
+    if (rec.map.size) announceLocks(d, null, rec, ev, null);
+    return rec.map.size ? rec : null;
+  }
+  function r2205Copy(inst) {          // R22-05: the modes the original spell chose as it was cast (PENDING, until it resolves), as a lock record of their own for each copy (a copy never takes the original's targets)
+    const lk = PENDING.get(inst); if (!lk) return null;
+    let rec = null; for (const [f, L] of lk.map) if (L.modes) { rec = rec || { map: new Map(), taken: new Set() }; rec.map.set(f, { modes: L.modes }); }
+    return rec;
+  }
+  function r2205Play(d, mode, rec, ev) {          // R22-05: play the chosen second mode with its locked target in force
+    const was = LOCKS.get(d); if (rec) LOCKS.set(d, rec);
+    try { applyEffects(d, mode, null, ev); } finally { if (rec) { if (was) LOCKS.set(d, was); else LOCKS.delete(d); } }
+  }
   function tryCounter0(g, inst, ev, by, pa) {
     const d = by || g.opp, a = inst.card.a;
     if (!d) return false;
@@ -32837,7 +32856,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (person) way = personAnswer(g, d, inst, ev, ways, way);
     if (way) {
       const c = way.c, how = way.how, pitch = way.pitch, cost = way.cost, ca = c.card.a, k = ca.counter;
-      const r2104M = !g.dry ? r2104Second(d, c, g) : null;          // R21-04 Cryptic Command held back as a counterspell: "choose two" (700.2): the counter is one mode, the other is chosen now (a person is asked, the autopilot takes the best one that has a legal target) and played after the counter
+      const r2104M = !g.dry ? r2104Second(d, c, g) : null, r2205L = r2104M ? r2205Lock(d, r2104M, ev) : null;          // R22-05: the second mode's target (Cryptic's bounce) is chosen now, as the counter is cast.  R21-04:          // R21-04 Cryptic Command held back as a counterspell: "choose two" (700.2): the counter is one mode, the other is chosen now (a person is asked, the autopilot takes the best one that has a legal target) and played after the counter
+      if (r2104M) r2107Face(d, ev, 1);          // R22-05 (R21-07): Cryptic Command's two modes are one choice of modes: its owner faces one dilemma, as the counter is cast
       let unless = k.perSpell ? 1 + (g.spellsCast || 0) : k.unless, extraDraw = 0;
       if (k.confluence) { const spare = allUnits(g).length, times = Math.min(3, Math.floor(spare / k.unless) + 1); unless = k.unless * times; extraDraw = 3 - times; }          // Mystic Confluence: the counter mode as often as needed to beat their spare mana, the rest draws
       const taxLate = !!unless && !k.confluence && !g.dry;          // SWEEP0: for everyone (autopilot and person alike): the counterspell is cast and paid for first, then the tax is asked (Mana Tithe: cast it, they may pay {1})
@@ -32879,7 +32899,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       else if (k.exileIt && !inst.card.commander && !g.dry) { g.exile.push(inst); ev.push({ type: 'note', text: `${inst.card.name} is exiled instead of going to the graveyard` }); }          // Force of Negation
       else if (k.top && !inst.card.commander && !g.dry) { g.library.unshift(inst); ev.push({ type: 'note', text: `${inst.card.name} is put on top of its owner's library` }); }          // Memory Lapse
       else (inst.card.commander ? g.command : g.graveyard).push(inst);
-      if (r2104M) { ev.push({ type: 'note', text: `${c.card.name}: second mode (${r2104M.map(x => x.type).join(" + ")})`, source: null }); applyEffects(d, r2104M, null, ev); }          // R21-04: the counter came first (text order), then the chosen mode, played for d
+      if (r2104M) { ev.push({ type: 'note', text: `${c.card.name}: second mode (${r2104M.map(x => x.type).join(" + ")})`, source: null }); r2205Play(d, r2104M, r2205L, ev); }          // R21-04: the counter came first (text order), then the chosen mode, played for d
       if (k.tibalt && !g.dry) tibaltTrick(g, inst, ev);          // DV1
       if (k.denial && !g.dry) { g.pendingDraw = (g.pendingDraw || 0) + k.denial; d.pendingDrawMust = (d.pendingDrawMust || 0) + 1; ev.push({ type: 'note', text: `${c.card.name}: ${inst.card.name}'s controller may draw up to ${k.denial} cards and you draw a card at the beginning of the next upkeep` }); }          // Arcane Denial
       if (k.lockNoncreature && !g.dry) for (const o of [g].concat(isPod(g) ? otherPlayers(g).filter(x => x !== d) : [])) o.noncreatureSeq = turnSeq(o);          // Permission Denied: the spell's controller (and the other opponents of the counter's controller) can't cast noncreature spells this turn
