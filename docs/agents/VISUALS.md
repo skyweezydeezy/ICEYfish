@@ -2,6 +2,12 @@
 
 > State lives in `PROJECT_STATE.md` (newest on `claude/main-coordination`). This note is the working knowledge plus the hand-over.
 
+## Working notes, MAIN 12 (2026-12-05 17:35 UTC)
+- **Merge recipe since v384 (owner, "Cut the extra layer", PR #448):** a round's compile session adds What's new and opens the round PR from its own branch; MAIN reviews it and merges it AS IS (no re-merge into claude/blissful-clarke-dyp415, no extra commits) when "engine" is green on its head, then waits for the "Deploy to GitHub Pages" run titled "#N" and reads "Version N". If live moved after its last green run, the compile session merges live and re-waits. Overlapping PRs go into one :40 bundle from live. Teach / small PRs: MAIN still bundles them (claude/teach-ship-HH) with a What's new line.
+- **Notes-only pushes** (PROJECT_STATE.md, MAIN_HANDOFF.md, docs/agents/**) skip the shards; "engine" passes at once. A branch only skips once its own .github/workflows/tests.yml is the v384 one (claude/main-coordination got it at e6affe09).
+- **merge.sh** (scratchpad): select the deploy run by name "Deploy to GitHub Pages" AND title "#N " (a cancelled "Tests" run on the merge commit once read as a failed deploy).
+- **Project threads** (precon thread session_01K5kL4ZcV4vRbSzYM4hvzo9, pipeline thread session_01K5kL4VjPhBnyP1CY2f8pNf) can message MAIN, but MAIN's replies fail "not found": tell the owner instead.
+
 ## Hand-over, 2026-12-05 12:25 UTC (MAIN 11 → MAIN 12)
 - **Outgoing MAIN:** MAIN 11, `session_01K5kL4VhLQxmDmpTcJzyqm6`, ~722k tokens (past the line). It stops after this note; MAIN 12 takes every report from here.
 - **Live:** Version 379 (`477c1c11`), verified. Today (MAIN 11): v367 Esika Bridge from hand + Teach #423; v368 the owner's ONE large update (round 15 + Teach #422 + price history + share card / link previews); v369 price-history first-day fix; v370 simulations default 1,850 games (owner's PR #429); v371 ticket script syncTicketStatus; v372 Second Helpings deck (B4); v373 Blinking Bridge timing (BB-6); v374 its rules fixes (BB-6b, merged by the "Merge green PRs hourly" chat); v375 Nauctis preview data; v376 more preview sets (nac, mdd, mdc, pw27); v377 round 16; v378 X can be 0 everywhere (X0); v379 round 17.
