@@ -887,7 +887,7 @@
     else if (sramp) {
       const sentence = (text.match(/search your library for[^]*?(?:\.|$)[^]*?(?:\.|$)/i) || [text])[0];
       let n = 1;
-      const um = sentence.match(/(up to )?(a|one|two|three|four) [^.]*?(land|Forest|Island|Swamp|Mountain|Plains) cards?/i);
+      const um = sentence.match(/(up to )?(an?|one|two|three|four) [^.]*?(land|Forest|Island|Swamp|Mountain|Plains) cards?/i);          // DECK-IMPORT-5: "an Island or Swamp card" (Polluted Delta, Scalding Tarn) read as no land type, so the menu's search took ANY land
       if (um) n = NUM[um[2].toLowerCase()] || 1;
       // land types named in the search ("a Plains, Island, Swamp, or Mountain card": Farseek, Nature's Lore) find any land with that type,
       // nonbasic duals included; only "basic" limits the search to basic lands
