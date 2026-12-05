@@ -10626,6 +10626,18 @@
     if (!src || g.killTurn != null) return;
     for (const q of g.battlefield.slice()) if (q.attachedTo === src.iid) for (const t of q.card.a.triggers) if (t.kinds.includes('enchDamage')) fire(g, t, q, ev, src, n);
   }
+  // R15-05: damageOpp's per-card hooks are lists, so a card adds ONE line and no two branches edit the same line.
+  //   DAMAGE_OPP_PRE.push((g, n, ev, source, one, loss) => { if (cond) { ...; return true; } });   // true stops the damage (prevention)
+  //   DAMAGE_OPP_POST.push((g, n, ev, source, one, loss) => { ... });                                // after the damage was dealt, in push order
+  const DAMAGE_OPP_PRE = [], DAMAGE_OPP_POST = [];
+  DAMAGE_OPP_PRE.push((g, n, ev, source, one, loss) => { if (!loss && g.opp && !g.dry && r506Mind(g, n, ev, source)) return true; });          // R5-06: The Mindskinner
+  DAMAGE_OPP_PRE.push((g, n, ev, source, one, loss) => { if (!loss && g.opp && !g.dry && r1403Prev(g, source && source.card ? source : g.lastCast ? { card: g.lastCast.card } : null, false)) { ev.push({ type: 'note', text: `The damage from ${source && source.card ? source.card.name : g.lastCast.card.name} is prevented`, source }); return true; } });          // R14-03: Prismatic Strands
+  DAMAGE_OPP_POST.push((g, n, ev, source, one, loss) => { if (!g.dry && g.emetTurn !== g.turn && (tableHas(g, 'emetSelch') && g.battlefield.some(q => q.card.a.emetSelch))) { const t = g.graveyard.filter(i => i.card.a.isInstantSorcery && i.card.a.spellFx.length && !permitMatch(g, i, 'spell', 'graveyard')).sort((x, y) => fxValue(g, y.card.a.spellFx) - fxValue(g, x.card.a.spellFx))[0]; if (t) { g.emetTurn = g.turn; permitGrant(g, null, { zone: 'graveyard', spell: 'any', inst: t, exile: true }); } } });          // Emet-Selch: castable from your graveyard this turn
+  DAMAGE_OPP_POST.push((g, n, ev, source, one, loss) => { if (!g.dry && !one && !loss && g.opp) for (const ic of (tableHas(g, 'incinerator') ? g.battlefield.filter(q => q.card.a.incinerator) : [])) { const t = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !indestructible(g.opp, q) && toughnessOf(g.opp, q) - (q.dmg || 0) <= n).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (t) { hurtCreature(g.opp, t, n, g, ic, ev); flushLeaves(g.opp, ev); ev.push({ type: 'note', text: `${ic.card.name}: ${n} damage to ${t.card.name}`, source: ic }); } } });          // Chandra's Incinerator
+  DAMAGE_OPP_POST.push((g, n, ev, source, one, loss) => { if (!g.dry && g.activeTurn !== false && g.speedTurn !== g.turn && (tableHas(g, 'engines') && g.battlefield.some(q => q.card.a.engines)) && (g.speed || 1) < 4) { g.speed = (g.speed || 1) + 1; g.speedTurn = g.turn; } });          // speed
+  DAMAGE_OPP_POST.push((g, n, ev, source, one, loss) => { if (!g.dry && !g._nivDraw) { const nv = (tableHas(g, 'nivDraw') ? g.battlefield.filter(q => q.card.a.nivDraw) : []).length; if (nv) { g._nivDraw = true; try { draw(g, n * nv, ev); ev.push({ type: 'note', text: `Niv-Mizzet, Visionary: ${n * nv} card${n * nv === 1 ? '' : 's'} for ${n} noncombat damage`, source: null }); } finally { g._nivDraw = false; } } } });          // Niv-Mizzet, Visionary
+  DAMAGE_OPP_POST.push((g, n, ev, source, one, loss) => { if (source && source.iid != null) enchDamage(g, source, n, ev); });
+  DAMAGE_OPP_POST.push((g, n, ev, source, one, loss) => { if (source && source.card && source.card.a.r404Hid && !loss && g.killTurn == null) r404HidHit(g, source, n, n, g.opp || {}, ev); });          // R4-04: a Vessel's noncombat damage to a player
   function damageOpp(g, n, ev, source, one, loss) {
     if (!(n > 0)) return;
     if (g._onlyOpp && isPod(g)) g._podOne = true;          // deckverify-0: "to that player" (Fate Unraveler in a pod): only the one who drew (INT-A: POD-TARGET's one-seat flag; it is still noncombat damage)
@@ -10634,8 +10646,7 @@
     const redSrc = !loss && !g.dry && srcColors(g, source).includes('R');          // Ojer Axonil: a red source you control
     if (redSrc && n > 0 && bfInfo(g).axonil) { const ax = bfInfo(g).axonil, pw = ax.reduce((m, q) => Math.max(m, powerOf(g, q)), 0); if (n < pw) { ev.push({ type: 'note', text: `${ax[0].card.name}: ${n} noncombat damage to an opponent becomes ${pw}`, source: ax[0] }); n = pw; } }
     const llSrc = source && source.card && (source.card.a.isPlaneswalker || (source.card.a.isCreature && g.battlefield.includes(source))) && !loss && !g.dry && hasKw(g, source, 'lifelink');          // R12-03: and on a creature's noncombat damage (a ping from Cunning Sparkmage with Basilisk Collar)          // lifelink on a planeswalker's damage (Sorin, Vengeful Bloodlord)
-    if (!loss && g.opp && !g.dry && r506Mind(g, n, ev, source)) return;          // R5-06: The Mindskinner
-    if (!loss && g.opp && !g.dry && r1403Prev(g, source && source.card ? source : g.lastCast ? { card: g.lastCast.card } : null, false)) { ev.push({ type: 'note', text: `The damage from ${source && source.card ? source.card.name : g.lastCast.card.name} is prevented`, source }); return; }          // R14-03: Prismatic Strands
+    for (const h of DAMAGE_OPP_PRE) if (h(g, n, ev, source, one, loss)) return;          // per-card guards (DAMAGE_OPP_PRE)
     const hitSeats = isPod(g) && !one && !g._podOne ? Math.max(1, podAlive(g).length) : 1;          // R14-02: how many opponents this damage reaches (read before dealToOpp clears the one-seat flag)
     r506Ctx = !loss && g.opp && !g.dry ? { g, source, ev, expect: isPod(g) && !one && !g._podOne ? podAlive(g).length : 1 } : null;          // R5-06: who is dealing this damage, for the prevention hook (read by shieldPlayer0)
     n = dealToOpp(g, n, !!one, loss); g._lastDealt = n > 0 ? n : 0; if (!(n > 0)) { ev.push({ type: 'note', text: 'The damage is prevented', source }); return; }
@@ -10645,12 +10656,7 @@
     if (llSrc) gainLife(g, n * hitSeats, ev, source);          // R14-02: lifelink counts every opponent the damage reached (a Pod ping to each opponent gains once per opponent)
     checkKill(g, ev);
     oppLostLife(g, n, ev);
-    if (!g.dry && g.emetTurn !== g.turn && (tableHas(g, 'emetSelch') && g.battlefield.some(q => q.card.a.emetSelch))) { const t = g.graveyard.filter(i => i.card.a.isInstantSorcery && i.card.a.spellFx.length && !permitMatch(g, i, 'spell', 'graveyard')).sort((x, y) => fxValue(g, y.card.a.spellFx) - fxValue(g, x.card.a.spellFx))[0]; if (t) { g.emetTurn = g.turn; permitGrant(g, null, { zone: 'graveyard', spell: 'any', inst: t, exile: true }); } }          // Emet-Selch: castable from your graveyard this turn
-    if (!g.dry && !one && !loss && g.opp) for (const ic of (tableHas(g, 'incinerator') ? g.battlefield.filter(q => q.card.a.incinerator) : [])) { const t = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !indestructible(g.opp, q) && toughnessOf(g.opp, q) - (q.dmg || 0) <= n).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (t) { hurtCreature(g.opp, t, n, g, ic, ev); flushLeaves(g.opp, ev); ev.push({ type: 'note', text: `${ic.card.name}: ${n} damage to ${t.card.name}`, source: ic }); } }          // Chandra's Incinerator
-    if (!g.dry && g.activeTurn !== false && g.speedTurn !== g.turn && (tableHas(g, 'engines') && g.battlefield.some(q => q.card.a.engines)) && (g.speed || 1) < 4) { g.speed = (g.speed || 1) + 1; g.speedTurn = g.turn; }          // speed
-    if (!g.dry && !g._nivDraw) { const nv = (tableHas(g, 'nivDraw') ? g.battlefield.filter(q => q.card.a.nivDraw) : []).length; if (nv) { g._nivDraw = true; try { draw(g, n * nv, ev); ev.push({ type: 'note', text: `Niv-Mizzet, Visionary: ${n * nv} card${n * nv === 1 ? '' : 's'} for ${n} noncombat damage`, source: null }); } finally { g._nivDraw = false; } } }          // Niv-Mizzet, Visionary
-    if (source && source.iid != null) enchDamage(g, source, n, ev);
-    if (source && source.card && source.card.a.r404Hid && !loss && g.killTurn == null) r404HidHit(g, source, n, n, g.opp || {}, ev);          // R4-04: a Vessel's noncombat damage to a player
+    for (const h of DAMAGE_OPP_POST) h(g, n, ev, source, one, loss);          // per-card hooks (DAMAGE_OPP_POST)
   }
   // "Whenever an opponent loses life" (Exquisite Blood). Called for every kind of life loss: burn, drain, combat damage.
   function oppLostLife(g, n, ev) {
@@ -27478,10 +27484,18 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ---------- R7-03: stack interaction part 4: counter an ABILITY on the stack (Stifle, Disallow, Voidslime, Tale's End, Consign to Memory, Spider-Sense, Green Slime, Nimble Obstructionist, Dissonant Wave) ----------
   // The item is marked `countered` (settle skips it when it comes up). f: { trig: only a triggered ability, notMine: not one of the countering player's own, src: 'noncreature' | 'artEnch': the source's type, destroy: Green Slime }
   // "target player discards" (Hymn to Tourach, Mind Twist) is a locked player target like "any target" damage: a redirect (Misdirection, Deflecting Swat) may move it, Stormtamer / Emissary see it
-  const r1407Player = f => f.type === 'bounceAll' && f.who === 'target';          // R14-07: River's Rebuke names a player
-  const r703PlayerFx = f => f.type === 'oppDiscard' && !f.each && !f.chain && !f.lilCond && f.n !== 0 || r803Self(f) || (f.type === 'handPick' && !!f.tgt) || f.type === 'bribery' || r1407Player(f);          // R8-03: and the one-player draw / mill (Sign in Blood, Blood Pact, Stroke of Genius, Deep Analysis, Thought Scour)
+  // R15-05: the player-locked fx are LISTS. A card that names a player as it is cast adds ONE line: PLAYER_LOCK.push(f => f.type === 'myFx' && ...);   (r703PlayerFx: lockableBase, redirects, Stormtamer)
+  // and, when it is a one-player draw / mill style fx that also needs the r803 self handling, SELF_LOCK.push(f => ...) instead (r803Self; it is part of PLAYER_LOCK). Never edit r703PlayerFx / r803Self itself.
+  const PLAYER_LOCK = [], SELF_LOCK = [];
+  const r803Self = f => SELF_LOCK.some(h => h(f));
+  const r703PlayerFx = f => PLAYER_LOCK.some(h => h(f));
+  PLAYER_LOCK.push(f => f.type === 'oppDiscard' && !f.each && !f.chain && !f.lilCond && f.n !== 0);
+  PLAYER_LOCK.push(f => r803Self(f));          // R8-03: and the one-player draw / mill (Sign in Blood, Blood Pact, Stroke of Genius, Deep Analysis, Thought Scour)
+  PLAYER_LOCK.push(f => f.type === 'handPick' && !!f.tgt);
+  PLAYER_LOCK.push(f => f.type === 'bribery');
+  PLAYER_LOCK.push(f => f.type === 'bounceAll' && f.who === 'target');          // R14-07: River's Rebuke names a player
   const r803Fodder = (g, source) => g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !q.card.commander && !sacBarred(g, q)).sort((x, y) => { const k = q => q.token || creatureValue(g, q) < 2.5 ? 0 : q === source ? 1 : 2; return k(x) - k(y) || creatureValue(g, x) - creatureValue(g, y); });          // R8-03: exploit: a token or a cheap creature first, itself next, then the rest
-  const r803Self = f => !!f.tp && (f.type === 'draw' || f.type === 'mill' || f.type === 'cloneLegion');          // R14-04: Clone Legion's player is a lock too
+  SELF_LOCK.push(f => !!f.tp && (f.type === 'draw' || f.type === 'mill' || f.type === 'cloneLegion'));          // R14-04: Clone Legion's player is a lock too
   // R14-06: a spell's "target opponent" (Tourach's Canticle, Inevitable Betrayal): as it is cast the player is chosen (lockRec, a seated person picks the seat in a Pod) and kept on the stack; at resolution it must still be a legal target (608.2b).
   // Returns the player, null when nobody can be targeted, undefined when the lock was only recorded (the caller stops). Without a lock (a Pod with no opponent, a resolution-only path) the player is chosen now.
   function r1406Opp(g, f, source) {
