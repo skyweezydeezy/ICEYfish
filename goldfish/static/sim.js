@@ -20233,6 +20233,7 @@
     let pick = null, ps = 0;
     for (const c of g.hand) {
       const h = c.card.a.advHalf; if (!h || advWhy(g, c) || holdForCombo(g, c)) continue;
+      if (h.isOmenHalf && canPay(effectiveCost(g, c), units)) continue;          // R20-05: an Omen sends the card back into the library, so the autopilot casts it only when the creature itself cannot be paid for now (an Adventure keeps the card)
       const bi = advInst(c), sc = spellScore(g, bi);
       if (sc > 0 && (sc > bestScore || best === c) && sc > ps) { pick = c; ps = sc; }
     }

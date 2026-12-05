@@ -62,6 +62,10 @@ async function remote(build, run, answer, pids) {
   T(`${C} [Duel auto a]`, () => { const s = duel(); board(s.a, s.b, C); cast(s.a, C); check(`${C} [Duel auto a]: the first seat casts the Omen half against the autopilot: effect done, card in its library`, S.expect(s.a, [s.b], 'auto')); });
   T(`${C} [Duel auto b]`, () => { const s = duel(); board(s.b, s.a, C); const n0 = copies(s.a.library, C); cast(s.b, C); check(`${C} [Duel auto b]: the second seat casts it (the opponent's cards are the first seat's): effect done, card in ITS library`, S.expect(s.b, [s.a], 'auto') && copies(s.a.library, C) === n0 && copies(s.a.exile, C) === 0); });
   na(`${C} [Duel auto a countered]`, 'the autopilot opponent does not spend Counterspell on a rummage spell (nothing to counter in this scene); the countered path is the same code proven by the other three cards');
+  T(`${C} [Duel auto c]`, () => {          // the autopilot's own choice: the Omen sends the card back to the library, so it is cast only when the creature cannot be paid for yet
+    const mk = n => { const s = duel(); S.pre(s.a); s.a.hand.push(X.inst(s.a, C)); lands(s.a, n, 'Mountain'); putOn(s.a, 'Llanowar Elves'); s.a.activeTurn = true; s.a.landsPlayedThisTurn = 1; return s; };
+    const lo = mk(2), hi = mk(10); ['Island', 'Plains', 'Swamp', 'Mountain', 'Forest'].forEach(x => lands(hi.a, 2, x)); G.castPhase(lo.a); G.castPhase(hi.a);
+    check(`${C} [Duel auto c]: with only the Omen affordable the autopilot casts the Omen half (the card is shuffled into its library); with the creature affordable it casts the creature and keeps the card`, copies(lo.a.library, C) === 1 && !lo.a.battlefield.some(p => p.card.name === C) && hi.a.battlefield.some(p => p.card.name === C) && copies(hi.a.library, C) === 0, 'lo lib ' + copies(lo.a.library, C) + ' hi bf ' + hi.a.battlefield.some(p => p.card.name === C)); });
   T(`${C} [Duel seated]`, () => {
     const mk = () => { const s = duel(); board(s.a, s.b, C); return s; };
     const p1 = mk(), p2 = mk(); cast(p1.a, C); const qs = X.seated(p2.a, undefined, () => cast(p2.a, C));
@@ -104,6 +108,10 @@ async function remote(build, run, answer, pids) {
   T(`${C} [Duel auto b]`, () => { const s = duel(); board(s.b, s.a, C); const n0 = copies(s.a.library, C); cast(s.b, C); check(`${C} [Duel auto b]: the second seat casts it (the opponent's cards are the first seat's): effect done, card in ITS library`, S.expect(s.b, [s.a], 'auto') && copies(s.a.library, C) === n0 && copies(s.a.exile, C) === 0); });
   T(`${C} [Duel auto a countered]`, () => { const s = duel(); board(s.a, s.b, C); lands(s.b, 3, 'Island'); s.b.hand.push(X.inst(s.b, 'Counterspell')); s.b.activeTurn = false; cast(s.a, C);
     check(`${C} [Duel auto a]: countered by the opponent's Counterspell the Omen card goes to the graveyard (not the library, not exile), as 715.4 / the Omen rule only apply to a spell that resolves`, copies(s.a.graveyard, C) === 1 && copies(s.a.library, C) === 0 && !copies(s.a.exile, C) && s.b.graveyard.some(i => i.card.name === 'Counterspell')); });
+  T(`${C} [Duel auto c]`, () => {          // the autopilot's own choice: the Omen sends the card back to the library, so it is cast only when the creature cannot be paid for yet
+    const mk = n => { const s = duel(); S.pre(s.a); s.a.hand.push(X.inst(s.a, C)); lands(s.a, n, 'Island'); putOn(s.a, 'Llanowar Elves'); s.a.activeTurn = true; s.a.landsPlayedThisTurn = 1; return s; };
+    const lo = mk(4), hi = mk(10); ['Island', 'Plains', 'Swamp', 'Mountain', 'Forest'].forEach(x => lands(hi.a, 2, x)); G.castPhase(lo.a); G.castPhase(hi.a);
+    check(`${C} [Duel auto c]: with only the Omen affordable the autopilot casts the Omen half (the card is shuffled into its library); with the creature affordable it casts the creature and keeps the card`, copies(lo.a.library, C) === 1 && !lo.a.battlefield.some(p => p.card.name === C) && hi.a.battlefield.some(p => p.card.name === C) && copies(hi.a.library, C) === 0, 'lo lib ' + copies(lo.a.library, C) + ' hi bf ' + hi.a.battlefield.some(p => p.card.name === C)); });
   T(`${C} [Duel seated]`, () => {
     const mk = () => { const s = duel(); board(s.a, s.b, C); return s; };
     const p1 = mk(), p2 = mk(); cast(p1.a, C); const qs = X.seated(p2.a, undefined, () => cast(p2.a, C));
@@ -146,6 +154,10 @@ async function remote(build, run, answer, pids) {
   T(`${C} [Duel auto b]`, () => { const s = duel(); board(s.b, s.a, C); const n0 = copies(s.a.library, C); cast(s.b, C); check(`${C} [Duel auto b]: the second seat casts it (the opponent's cards are the first seat's): effect done, card in ITS library`, S.expect(s.b, [s.a], 'auto') && copies(s.a.library, C) === n0 && copies(s.a.exile, C) === 0); });
   T(`${C} [Duel auto a countered]`, () => { const s = duel(); board(s.a, s.b, C); lands(s.b, 3, 'Island'); s.b.hand.push(X.inst(s.b, 'Counterspell')); s.b.activeTurn = false; cast(s.a, C);
     check(`${C} [Duel auto a]: countered by the opponent's Counterspell the Omen card goes to the graveyard (not the library, not exile), as 715.4 / the Omen rule only apply to a spell that resolves`, copies(s.a.graveyard, C) === 1 && copies(s.a.library, C) === 0 && !copies(s.a.exile, C) && s.b.graveyard.some(i => i.card.name === 'Counterspell')); });
+  T(`${C} [Duel auto c]`, () => {          // the autopilot's own choice: the Omen sends the card back to the library, so it is cast only when the creature cannot be paid for yet
+    const mk = n => { const s = duel(); S.pre(s.a); s.a.hand.push(X.inst(s.a, C)); lands(s.a, n, 'Forest'); putOn(s.a, 'Llanowar Elves'); s.a.activeTurn = true; s.a.landsPlayedThisTurn = 1; return s; };
+    const lo = mk(3), hi = mk(10); ['Island', 'Plains', 'Swamp', 'Mountain', 'Forest'].forEach(x => lands(hi.a, 2, x)); G.castPhase(lo.a); G.castPhase(hi.a);
+    check(`${C} [Duel auto c]: with only the Omen affordable the autopilot casts the Omen half (the card is shuffled into its library); with the creature affordable it casts the creature and keeps the card`, copies(lo.a.library, C) === 1 && !lo.a.battlefield.some(p => p.card.name === C) && hi.a.battlefield.some(p => p.card.name === C) && copies(hi.a.library, C) === 0, 'lo lib ' + copies(lo.a.library, C) + ' hi bf ' + hi.a.battlefield.some(p => p.card.name === C)); });
   T(`${C} [Duel seated]`, () => {
     const mk = () => { const s = duel(); board(s.a, s.b, C); return s; };
     const p1 = mk(), p2 = mk(); cast(p1.a, C); const qs = X.seated(p2.a, undefined, () => cast(p2.a, C));
@@ -188,6 +200,10 @@ async function remote(build, run, answer, pids) {
   T(`${C} [Duel auto b]`, () => { const s = duel(); board(s.b, s.a, C); const n0 = copies(s.a.library, C); cast(s.b, C); check(`${C} [Duel auto b]: the second seat casts it (the opponent's cards are the first seat's): effect done, card in ITS library`, S.expect(s.b, [s.a], 'auto') && copies(s.a.library, C) === n0 && copies(s.a.exile, C) === 0); });
   T(`${C} [Duel auto a countered]`, () => { const s = duel(); board(s.a, s.b, C); lands(s.b, 3, 'Island'); s.b.hand.push(X.inst(s.b, 'Counterspell')); s.b.activeTurn = false; cast(s.a, C);
     check(`${C} [Duel auto a]: countered by the opponent's Counterspell the Omen card goes to the graveyard (not the library, not exile), as 715.4 / the Omen rule only apply to a spell that resolves`, copies(s.a.graveyard, C) === 1 && copies(s.a.library, C) === 0 && !copies(s.a.exile, C) && s.b.graveyard.some(i => i.card.name === 'Counterspell')); });
+  T(`${C} [Duel auto c]`, () => {          // the autopilot's own choice: the Omen sends the card back to the library, so it is cast only when the creature cannot be paid for yet
+    const mk = n => { const s = duel(); S.pre(s.a); s.a.hand.push(X.inst(s.a, C)); lands(s.a, n, 'Forest'); putOn(s.a, 'Llanowar Elves'); s.a.activeTurn = true; s.a.landsPlayedThisTurn = 1; return s; };
+    const lo = mk(3), hi = mk(10); ['Island', 'Plains', 'Swamp', 'Mountain', 'Forest'].forEach(x => lands(hi.a, 2, x)); G.castPhase(lo.a); G.castPhase(hi.a);
+    check(`${C} [Duel auto c]: with only the Omen affordable the autopilot casts the Omen half (the card is shuffled into its library); with the creature affordable it casts the creature and keeps the card`, copies(lo.a.library, C) === 1 && !lo.a.battlefield.some(p => p.card.name === C) && hi.a.battlefield.some(p => p.card.name === C) && copies(hi.a.library, C) === 0, 'lo lib ' + copies(lo.a.library, C) + ' hi bf ' + hi.a.battlefield.some(p => p.card.name === C)); });
   T(`${C} [Duel seated]`, () => {
     const mk = () => { const s = duel(); board(s.a, s.b, C); return s; };
     const p1 = mk(), p2 = mk(); cast(p1.a, C); const qs = X.seated(p2.a, undefined, () => cast(p2.a, C));
