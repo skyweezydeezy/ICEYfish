@@ -1,7 +1,7 @@
-// Ignoble Gases ("The Ignoble Serpent")
+// Ignoble Gases (The Noble Serpent)
 // Bracket 4
 // COMMANDER
-1 "The Ignoble Serpent"
+1 The Noble Serpent
 // DECK
 1 Sol Ring
 1 Arcane Signet

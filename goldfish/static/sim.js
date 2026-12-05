@@ -5906,7 +5906,7 @@
         if ((bm = line.match(/^at the beginning of your end step, if you have fewer than (\w+) cards in hand, draw cards equal to the difference\.?$/i))) { TR(['end'], [{ type: 'drawTo', n: num(bm[1]) }]); continue; }          // The Ten Rings
         if ((bm = line.match(/^whenever a creature you control with power (\d+) or less attacks, ~ deals (\d+) damage to the player or planeswalker that creature is attacking\.?$/i))) { TR(['attackAny'], [{ type: 'damage', n: +bm[2], seat: 'opp' }], { once: false, maxPow: +bm[1] }); continue; }          // Raid Bombardment
         // ---- rules batch 30
-        if (/^when ~ enters, each player gets a poison counter\.?$/i.test(line)) { TR(['etb'], [{ type: 'poison', n: 1 }], null, 'partial'); continue; }          // Ichor Rats (the opponents' counter)
+        if (/^when ~ enters, each player gets a poison counter\.?$/i.test(line)) { TR(['etb'], [{ type: 'poison', n: 1, each: true }], null, 'partial'); continue; }          // Ichor Rats: every player's counter (duel: yours too; a pod keeps one foe's total, so 'partial')
         if (/^whenever another creature you control enters, that creature gets \+2\/\+0 and gains haste until end of turn\.?$/i.test(line)) { TR(['permEtb'], [{ type: 'subjectPump', p: 2, t: 0, keywords: ['haste'] }], { other: true, nontoken: false, filter: 'creature' }); continue; }          // Ogre Battledriver
         if (/^whenever ~ deals combat damage to a player(?: or battle)?, return target creature card from your graveyard to the battlefield\.?$/i.test(line)) { TR(['combatDamage'], [{ type: 'reanimate', from: 'own' }], { who: '~' }); continue; }          // Archpriest of Shadows
         if (/^whenever another nontoken artifact creature or vehicle you control enters, draw a card\.?$/i.test(line)) { TR(['permEtb'], [{ type: 'draw', n: 1 }], { other: true, nontoken: true, filter: 'artifact' }, 'partial'); continue; }          // Canoptek Spyder (any other nontoken artifact)
@@ -15509,7 +15509,7 @@
           break; }
         case 'energy': if (solemnOn(g)) break; g.energy = (g.energy || 0) + (f.n || 1) + (bfInfo(g).cplusPlayer || 0) + (bfInfo(g).energyPlus || 0); break;
         case 'guideAngel': if ((g.energy || 0) >= 3) { const t = g.battlefield.filter(q => q.attacking && isCreaturePerm(q)).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (t) { payEnergy(g, 3); addCounters(g, t, '+1/+1', 2, ev, source); t.flyCounter = true; ev.push({ type: 'note', text: `${source ? source.card.name : 'Guide of Souls'}: three energy for two counters and flying on ${t.card.name}`, source }); } } break;
-        case 'poison': addPoison(g, typeof n === 'number' ? n : 1, ev, source); break;
+        case 'poison': addPoison(g, typeof n === 'number' ? n : 1, ev, source); if (f.each) di6EachPoison(g, typeof n === 'number' ? n : 1, ev, source); break;          // DI6: "each player gets a poison counter" (Ichor Rats): the controller's own counter too
         case 'oppDiscard': if (f.chain === 'smog' && g.opp && !g.dry && !lockRec) { chainCopy(g, f, source, ev, 0, g, 'Chain of Smog'); break; }          // T-145 Chain of Smog: the player may copy it (a new target: you)
         {                                                                              // Hymn to Tourach, Mind Twist, The Raven Man: the opponent discards (at random, or the card it misses least)
           if (!(n > 0)) break;
@@ -18785,6 +18785,9 @@
     const phrase = (q, i, isLast) => { const sh = x => String(x || '').split(',')[0], v = q.prolif ? (q.src ? sh(q.src) + "'s proliferate" : 'proliferate') : sh(q.who); return i === 0 && !isLast ? `${v} set ${q.end}` : `${v} added ${isLast && q.n === 1 ? 'the 10th' : q.n}`; };
     return `${vic} lost to 10 poison counters: ` + parts.map((q, i) => phrase(q, i, i === parts.length - 1)).join(', ') + '.';
   }
+  // DI6 Ichor Rats (CR 122.1f, 104.3d): "each player gets a poison counter" includes the controller. The engine counts the poison a player has as the other seat's poisonDealt,
+  // so the controller's counter is added to the opponent seat's total (ten of it ends the game for the controller). In a pod only the nearest foe's total is kept, so the other foes' counters are not tracked (the line stays 'partial' there).
+  function di6EachPoison(g, n, ev, source) { if (g.dry || !g.opp || solemnOn(g)) return; addPoison(g.opp, n, ev, source, source && source.card ? source.card.name : 'Poison'); }
   function poisonKill(g, ev) {
     if (matchOver(g) || g.killTurn != null) return;
     if (!g.dry) {

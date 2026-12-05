@@ -18,9 +18,10 @@ check('the checked decks carry exactly one check line, right under the bracket l
 check('the deck parser ignores the check line (card counts unchanged)', checked.every(L => Source.parseDecklist(L.text).reduce((s, e) => s + e.qty, 0) === (index.find(d => d.file === L.d.file) || {}).cards));
 const off = checked.filter(L => L.cmdr).filter(L => { const v = doc.decks.find(x => x.file === L.d.file); return !v || L.d.bracket !== v.verified; });
 check('each checked Commander deck is filed under its verified bracket (deck file and index)', off.length === 0, off.map(L => L.d.file).join(', ') || undefined);
-const drift = checked.filter(L => L.cmdr).filter(L => { const v = doc.decks.find(x => x.file === L.d.file), r = V.cardRules(L); return !v || r.floor !== v.rules.floor || Math.max(r.floor, V.speedBracket(+v.goldfish.medianKill || 99)) !== v.verified; });
+const drift = checked.filter(L => L.cmdr).filter(L => { const v = doc.decks.find(x => x.file === L.d.file), r = V.cardRules(L); return !v || r.floor !== v.rules.floor || Math.max(r.floor, v.speedRule === 2 ? V.speedBracket(+v.goldfish.medianKill || 99, v.goldfish.by5) : V.speedBracket(+v.goldfish.medianKill || 99)) !== v.verified; });
 check('the rules give the same verdict on the current cards (else re-run tools/verify-brackets.js)', drift.length === 0, drift.map(L => L.d.file).join(', ') || undefined);
-check('thresholds: median kill before T4 is B5, before T6 B4, before T8 B3, before T9 B2', [3, 4, 5, 6, 7, 8, 9, 11].map(V.speedBracket).join('') === '54433211');
+check('thresholds: median kill before T4 is B5, before T6 B4, before T8 B3, before T9 B2', [3, 4, 5, 6, 7, 8, 9, 11].map(m => V.speedBracket(m)).join('') === '54433211');
+check('speed rule 2 (the owner 2026-12-05): B4 = 15%+ by T5 and median T7 or earlier; B3 = median T7-9 (under 15% by T5); a median later than T9 is B2; before T4 is B5', [[7, 15], [7, 14.9], [6, 20], [7, 10], [9, 3], [10, 1], [3, 60], [8, 30]].map(([m, b]) => V.speedBracket(m, b)).join('') === '43433253');
 check('Game Changers: the 53 of Scryfall is:gamechanger (2026-11-23)', V.GAME_CHANGERS.length === 53 && V.GAME_CHANGERS.includes('Farewell') && !V.GAME_CHANGERS.includes('Food Chain'));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

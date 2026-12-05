@@ -4277,6 +4277,76 @@
    "date": "2026-11-26"
   },
   {
+   "file": "sunk-cost.txt",
+   "name": "Sunk Cost (Tecton, Malignant Ruin)",
+   "stated": 4,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0.1,
+    "by5": 0.6,
+    "by6": 4.2,
+    "by7": 19.5,
+    "by8": 51.8,
+    "byT": 94,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.06,
+     0.56,
+     3.6,
+     15.295,
+     32.285,
+     28.82,
+     13.385,
+     5.995
+    ],
+    "cmdrMedian": 5,
+    "mana4": 4.19,
+    "winBy": {
+     "damage": 69.5,
+     "combo": 20,
+     "commander": 4.5
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "Sanguine Bond + Exquisite Blood: each drain gains life, each life gained drains",
+     "share": 0.1724,
+     "avgTurn": 7.821345707656612
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Necropotence",
+     "Bolas's Citadel",
+     "Demonic Tutor",
+     "Vampiric Tutor",
+     "Ancient Tomb"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 1,
+    "cheapTwoCard": [],
+    "floor": 4,
+    "why": [
+     "5 Game Changers (B3 allows 3)",
+     "1 two-card infinite combo (all over 6 mana)"
+    ]
+   },
+   "speedBracket": 2,
+   "reason": "speed says B2 (median kill T8); card rules say at least B4 (5 Game Changers (B3 allows 3); 1 two-card infinite combo (all over 6 mana))",
+   "version": 398,
+   "date": "2026-12-05"
+  },
+  {
    "file": "tap-water.txt",
    "name": "Tap Water (Kumena, Tyrant of Orazca)",
    "stated": 3,
@@ -6195,6 +6265,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 162,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "sunk-cost.txt"
+   ],
+   "version": 398,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 165,
    "jobs": 4
   }
  ]
