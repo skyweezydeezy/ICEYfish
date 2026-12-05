@@ -8801,7 +8801,7 @@
   }
   function pay1(g, cost) {
     if (cost && cost._tez) g.tezTurn = g.turn;          // Tezzeret's discount is used up
-    g._payTre = false; g._paySrcs = null; g._artPaid = false; g._payC = false; g._payCn = 0;          // R11-05: {C} was spent on this payment
+    g._payTre = false; g._paySrcs = null; g._artPaid = false; g._payC = false; PAYCN = 0;          // R11-05: {C} was spent on this payment
     let units = allUnits(g);
     if (cost && cost.onlyColor) units = units.filter(u => u.colors && u.colors.has && u.colors.has(cost.onlyColor));
     if (cost && cost.wb) { units = units.concat(wbUnits(g, cost.wbFree)); units.wbAdded = true; }          // T-104: waterbend: taps pay for {1} each
@@ -8840,7 +8840,7 @@
     let oneCol = null; if (idx.some(i => units[i].one)) { const ro = payAssign(cost, units, idx.map(i => ({ i, force: null }))); if (ro) idx.forEach((i, k) => { const u = units[i]; if (u.one && ro[k] && ro[k] !== 'generic') (oneCol || (oneCol = new Map())).set(u.one, ro[k]); }); }          // the colour each "any one color" group was spent as
     if (!g.dry) { let nt = 0, na = 0; for (const i of idx) { const u = units[i], sc = u.src; if (u.floating || !sc || !sc.card || !sc.card.a) continue; if (sc.card.a.isArtifact) na++; if (sc.token && /Treasure/.test(sc.card.name || '')) nt++; } if (nt) f3Hide(g, '_f3TreAcc', (g._f3TreAcc || 0) + nt); if (na) f3Hide(g, '_f3ArtAcc', (g._f3ArtAcc || 0) + na); }          // FAM-3 r3: mana from Treasures / artifact sources (Kalain, Coin of Mastery)
     g._artPaid = [...srcs].some(x => x && x.card && x.card.a && x.card.a.isArtifact);          // TC4 Shadow the Hedgehog: mana from an artifact was spent
-    if (!g.dry && idx.some(i => { const u = units[i]; return u && u.colors && u.colors.size === 1 && u.colors.has('C'); })) { g._payC = true; g._payCn = idx.filter(i => { const u = units[i]; return u && u.colors && u.colors.size === 1 && u.colors.has('C'); }).length; }          // R11-05: Wumpus Aberration: a unit that can only make {C} was spent; PRE-W1C: how many (Desecrate Reality's adamant)
+    if (!g.dry && idx.some(i => { const u = units[i]; return u && u.colors && u.colors.size === 1 && u.colors.has('C'); })) { g._payC = true; PAYCN = idx.filter(i => { const u = units[i]; return u && u.colors && u.colors.size === 1 && u.colors.has('C'); }).length; }          // R11-05: Wumpus Aberration: a unit that can only make {C} was spent; PRE-W1C: how many (Desecrate Reality's adamant)
     g._paySrcs = [...srcs].some(x => x && x.card && x.card.a && x.card.a.discoverCast) ? srcs : null;          // Tecutlan: which permanents made the mana
     const vor = !g.dry && g.opp && othersPerms(g).some(({ q }) => q.card.a.vorinclex);
     const barbs = g.dry ? 0 : (tableHas(g, 'manabarbs') ? bothSides(g).filter(q => q.card.a.manabarbs) : []).length;          // Manabarbs
@@ -14524,7 +14524,7 @@
         case 'pumpDrakes': { const X = g.hand.length; for (const q of g.battlefield) if (isCreaturePerm(q) && (q === source || matchesFilter(q.card, 'drake'))) { q.eotP = (q.eotP || 0) + X; q.eotT = (q.eotT || 0) + X; } ev.push({ type: 'note', text: `Fifth card this turn: +${X}/+${X}`, source }); break; }
         case 'pre1cAdamant': {          // Desecrate Reality: adamant (three colorless mana spent to cast it): a permanent card with an odd mana value from your graveyard onto the battlefield (not a target; a person chooses)
           if (g.dry) break; const sp = g._spellInst || g._casting || g.lastCast, nm = source && source.card ? source.card.name : sp && sp.card ? sp.card.name : 'Desecrate Reality';
-          if (!sp || !((sp._paidCn || 0) >= 3)) { ev.push({ type: 'note', text: `${nm}: adamant not met (fewer than three colorless mana spent): nothing returns`, source }); break; }
+          if (!sp || !((((CASTFACT.get(sp) || {}).cn) || 0) >= 3)) { ev.push({ type: 'note', text: `${nm}: adamant not met (fewer than three colorless mana spent): nothing returns`, source }); break; }
           const cs = g.graveyard.filter(i => i.card.a.isPermanent && (i.card.a.mv || 0) % 2 === 1 && !i.card.commander && !entryBlocked(g, i.card, 'gy'));
           let c = cs.slice().sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0]; if (c && g.ask) c = gyAsk(g, c, cs, 'battlefield', source); if (!c) { ev.push({ type: 'note', text: `${nm}: adamant met: no permanent card with an odd mana value in your graveyard`, source }); break; }
           g.graveyard.splice(g.graveyard.indexOf(c), 1); enterWithTriggers(g, c, {}, ev); ev.push({ type: 'note', text: `${nm}: adamant: ${c.card.name} returns to the battlefield`, source }); break; }
@@ -18279,7 +18279,7 @@
     g.affNext = null;          // T-139: Saheeli's affinity was for this one spell
     if (g.willEmblem && a.isInstantSorcery && !g.dry) { ev.push({ type: 'note', text: `Emblem: ${inst.card.name} is copied` }); copySpell(g, inst, ev, 1); }          // T-139 part 3: Will Kenrith -8
     if (inst.stormGrant != null) { const n = inst.stormGrant; inst.stormGrant = null; if (!(a.storm || (a.isInstantSorcery && (bfInfo(g).stormAll || g.stormEmblem))) && n > 0 && !g.dry) { ev.push({ type: 'note', text: `Storm: ${n} cop${n === 1 ? 'y' : 'ies'} of ${inst.card.name}` }); copySpell(g, inst, ev, n); } }
-    if (a.pre1cDescend8 && !g.dry && (inst._yardPerms || 0) >= 8) { ev.push({ type: 'note', text: `${inst.card.name}: Descend 8, eight or more permanent cards in your graveyard: two copies` }); copySpell(g, inst, ev, 2); }          // PRE-W1C Bygone Marvels
+    if (a.pre1cDescend8 && !g.dry && ((CASTFACT.get(inst) || {}).yard || 0) >= 8) { ev.push({ type: 'note', text: `${inst.card.name}: Descend 8, eight or more permanent cards in your graveyard: two copies` }); copySpell(g, inst, ev, 2); }          // PRE-W1C Bygone Marvels
     if (a.cmdrStorm && !g.dry) olRun(g, { card: inst.card }, ((inst.card.a.coverage || []).find(r => /copy it for each time you've cast your commander/i.test(r.text)) || {}).text, ev, () => { const k = Object.values(g.cmdrCasts || {}).reduce((t, x) => t + x, 0); if (k > 0) { ev.push({ type: 'note', text: `${inst.card.name}: you have cast your commander from the command zone ${k} time${k === 1 ? '' : 's'}: ${k} cop${k === 1 ? 'y' : 'ies'}` }); copySpell(g, inst, ev, k); } else ev.push({ type: 'note', text: `${inst.card.name}: your commander has not been cast from the command zone: no copies` }); });          // Skull Storm: when you cast it, a copy for each time you've cast your commander from the command zone this game
     if ((a.storm || (a.isInstantSorcery && (bfInfo(g).stormAll || g.stormEmblem))) && (g.spellsCast || 0) > 1) { ev.push({ type: 'note', text: `Storm: ${g.spellsCast - 1} cop${g.spellsCast === 2 ? 'y' : 'ies'} of ${inst.card.name}` }); copySpell(g, inst, ev, g.spellsCast - 1); }
     g.isCast = (g.isCast || 0) + 1;
@@ -19559,7 +19559,7 @@
     if (n != null && !g.dry && inst.card.a.buyback && !inst.foreign && canPay(inst.card.a.buyback, allUnits(g)) && pay(g, inst.card.a.buyback) != null) { inst.buybackPaid = true; ev.push({ type: 'note', text: `${inst.card.name}: buyback paid` }); }          // buyback
     if (n != null && !g.dry && (inst.card.a.mv || 0) > n && !inst.card.a.isLand) { const cs = (tableHas(g, 'cellarspawn') ? g.battlefield.filter(x => x.card.a.cellarspawn) : []).length; if (cs) damageOpp(g, ((inst.card.a.mv || 0) - n) * cs, ev, null, false, true); }          // Ancient Cellarspawn: less mana spent than its mana value
     inst._castExile = g.exile.includes(inst);
-    inst._f3Tre = n != null ? (g._f3TreAcc || 0) - f3T0 : 0; inst._f3Art = n != null ? (g._f3ArtAcc || 0) - f3A0 : 0; inst._tre = n != null && !!g._payTre; inst._paidC = n != null && !!g._payC; inst._paidCn = n != null ? (g._payCn || 0) : 0; inst._yardPerms = g.graveyard.filter(i => i.card.a.isPermanent).length; inst._paidBy = n != null ? g._paySrcs : null; inst._manaN = n;          // Boromir: how much mana was spent to cast it
+    inst._f3Tre = n != null ? (g._f3TreAcc || 0) - f3T0 : 0; inst._f3Art = n != null ? (g._f3ArtAcc || 0) - f3A0 : 0; inst._tre = n != null && !!g._payTre; inst._paidC = n != null && !!g._payC; CASTFACT.set(inst, { cn: n != null ? PAYCN : 0, yard: g.graveyard.filter(i => i.card.a.isPermanent).length }); inst._paidBy = n != null ? g._paySrcs : null; inst._manaN = n;          // Boromir: how much mana was spent to cast it
     if (n != null && inst._phyLife && !g.dry) { if (inst.card.a.compleated) inst._phyPaid = inst._phyLife; payLife(g, inst._phyLife, ev); ev.push({ type: 'note', text: `Paid ${inst._phyLife} life for Phyrexian mana: ${inst.card.name}` }); inst._phyLife = 0; checkDeath(g, ev); }          // CR 107.4f
     if (n != null && inst._defiler && !g.dry) { payLife(g, 2 * inst._defiler, ev); ev.push({ type: 'note', text: `Paid ${2 * inst._defiler} life: ${inst.card.name} costs less` }); inst._defiler = 0; checkDeath(g, ev); }
     if (n != null && inst.card.a.spree) {                                                                  // spree: the mode already paid for, then any others worth it that the rest of your mana covers
@@ -20689,6 +20689,9 @@ g.actSeq = (g.actSeq || 0) + 1;
   // Soul of Zendikar: after combat, with the mana to spare, exile it from the graveyard for a 3/3 Beast. Soul of New Phyrexia: when a wipe is coming (protectAll) the battlefield or graveyard line makes every permanent indestructible.
   // Misleading Signpost: it enters at the declare attackers step (d._declAtk = the attacking seat, set by autoRespondAttack) and its controller d may reselect what ONE attacking creature attacks:
   // another player (never the creature's controller), or a planeswalker that player controls. A Pod attacker moves into the new defender's pass (g._podGrp, g._podSwapOn).
+  const CASTFACT = new WeakMap();          // per cast spell: colorless mana spent and permanent cards in the graveyard as it was cast (kept off the card instance so game dumps stay equal)
+  let PAYCN = 0;          // colorless mana spent by the last payment (Desecrate Reality's adamant); a module variable, so it never enters a game dump
+  let POD1C = null;          // the pod combat in progress (Misleading Signpost moves an attacker into another defender's pass)
   let PRE1C_WIN = null;          // the open declare attackers window { atk, def, list } while autoRespondAttack runs
   function pre1cReselect(d, w, src, ev) {
     const A = w.atk; if (!A || A === d && !isPod(A)) return;
@@ -20710,10 +20713,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     const from = atkOf(x); x.attackTo = P.pid; x.attackPw = pw ? pw.iid : null; x.attackBt = null; x.attackBtPid = null;
     ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}${x.card.name} now attacks ${pw ? pw.card.name + ' (' + plName(A, P) + ')' : plName(A, P)}`, source: src });
-    if (A._podGrp && P !== from) {
-      (A._atkMovedSet = A._atkMovedSet || new Set()).add(x);
-      for (const gr of A._podGrp) { const k = gr.list.indexOf(x); if (k >= 0) gr.list.splice(k, 1); }
-      let gr = A._podGrp.find(y => y.def === P); if (!gr) { gr = { def: P, list: [] }; A._podGrp.push(gr); } gr.list.push(x); if (A._podSwapOn) A._podSwapOn();
+    if (POD1C && POD1C.g === A && P !== from) {
+      (POD1C.moved = POD1C.moved || new Set()).add(x);
+      for (const gr of POD1C.grp) { const k = gr.list.indexOf(x); if (k >= 0) gr.list.splice(k, 1); }
+      let gr = POD1C.grp.find(y => y.def === P); if (!gr) { gr = { def: P, list: [] }; POD1C.grp.push(gr); } gr.list.push(x); POD1C.on();
     }
     touch(A); touch(d);
   }
@@ -24035,7 +24038,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (rb && attackers.includes(rb) && g.ring.tempts >= 2) { ev.push({ type: 'note', text: `💍 ${rb.card.name} carries the Ring and attacks: loot`, source: rb }); ringLoot(g, ev); }
       let dmg = 0, vsLifelink = 0, psn = 0;
       let hitters = [];
-      let podMain = g.opp, podAll = attackers, podGrp = podGroups(g, attackers), podSwap = podGrp.length > 1 || podGrp[0].def !== podMain; let podOpen = false; g._podGrp = podGrp; g._podSwapOn = () => { podSwap = true; };          // PRE-W1C: Misleading Signpost moves an attacker into another defender's pass          // R5-04a: one pass per defender (the usual case: one pass, the same attackers)
+      let podMain = g.opp, podAll = attackers, podGrp = podGroups(g, attackers), podSwap = podGrp.length > 1 || podGrp[0].def !== podMain; let podOpen = false; POD1C = { g, grp: podGrp, on: () => { podSwap = true; }, moved: null };          // PRE-W1C: Misleading Signpost moves an attacker into another defender's pass          // R5-04a: one pass per defender (the usual case: one pass, the same attackers)
       for (const grp of podGrp) {
         if (podSwap) { if (grp.def.dead || matchOver(g)) continue; attackers = grp.list.filter(x => g.battlefield.includes(x)); if (!attackers.length) continue; g.opp = grp.def; grp.def.opp = g; dmg = 0; psn = 0; hitters = []; }
         podOpen = true;
@@ -28410,9 +28413,9 @@ g.actSeq = (g.actSeq || 0) + 1;
   // then its instant-speed plays at the attackers window (instantWindow). A pure move: the order is the one the attack code used.
   function autoRespondAttack(g, d, attackers, ev) {
     attackers = answerAttack(g, d, attackers, ev); if (!attackers.length) return attackers;
-    protectLethal(g, d, attackers, ev); PRE1C_WIN = d._declAtk = { atk: g, list: attackers, def: d };          // PRE-W1C: the declare attackers step is open (Misleading Signpost)
-    try { pre1cSignpostAuto(g, d, attackers, ev); settle(g, ev); instantWindow(d, ev, 'combat', g); settle(g, ev); } finally { d._declAtk = PRE1C_WIN = null; } bystanderWindows(g, d, ev);          // R9-03: a bystander seat's Emperor
-    const moved = g._atkMovedSet; g._atkMovedSet = null;
+    protectLethal(g, d, attackers, ev); PRE1C_WIN = { atk: g, list: attackers, def: d };          // PRE-W1C: the declare attackers step is open (Misleading Signpost)
+    try { pre1cSignpostAuto(g, d, attackers, ev); settle(g, ev); instantWindow(d, ev, 'combat', g); settle(g, ev); } finally { PRE1C_WIN = null; } bystanderWindows(g, d, ev);          // R9-03: a bystander seat's Emperor
+    const moved = POD1C && POD1C.g === g ? POD1C.moved : null; if (POD1C) POD1C.moved = null;
     return attackers.filter(p => g.battlefield.includes(p) && !(moved && moved.has(p)));
   }
   // ...and its answer to a targeted effect (regenerate, protect, sacrifice-to-save: protectOne), called from `answered`
