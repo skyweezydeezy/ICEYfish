@@ -210,6 +210,7 @@
       const short = n.split(',')[0];
       if (short !== n && (short.length > 3 || (short.length === 3 && /Legendary/.test(card.type_line || '')))) t = t.split(short).join('~');          // "Uro" in Uro, Titan of Nature's Wrath
       if (/Planeswalker/.test(card.type_line || '')) { const fw = n.split(/[ ,]/)[0]; if (fw.length >= 4) t = t.split(fw).join('~'); }   // "Ajani Resolute" is "Ajani" in her own text
+      { const dr = n.match(/^Dr\. \S+ (\S+)$/); if (dr && /Legendary/.test(card.type_line || '')) t = t.split('Dr. ' + dr[1]).join('~'); }          // DECK-IMPORT-5: "Dr. Crusher" is Dr. Beverly Crusher's own name in her text
       const shortOf = n.split(' of ')[0];                       // "Rosie Cotton of South Lane" is written "Rosie Cotton" in her rules text
       if (shortOf !== n && (shortOf.length >= 8 || (shortOf.length >= 5 && /Legendary/.test(card.type_line || ''))) && !/,/.test(shortOf)) t = t.split(shortOf).join('~');
     }
@@ -886,7 +887,7 @@
     else if (sramp) {
       const sentence = (text.match(/search your library for[^]*?(?:\.|$)[^]*?(?:\.|$)/i) || [text])[0];
       let n = 1;
-      const um = sentence.match(/(up to )?(a|one|two|three|four) [^.]*?(land|Forest|Island|Swamp|Mountain|Plains) cards?/i);
+      const um = sentence.match(/(up to )?(an?|one|two|three|four) [^.]*?(land|Forest|Island|Swamp|Mountain|Plains) cards?/i);          // DECK-IMPORT-5: "an Island or Swamp card" (Polluted Delta, Scalding Tarn) read as no land type, so the menu's search took ANY land
       if (um) n = NUM[um[2].toLowerCase()] || 1;
       // land types named in the search ("a Plains, Island, Swamp, or Mountain card": Farseek, Nature's Lore) find any land with that type,
       // nonbasic duals included; only "basic" limits the search to basic lands
@@ -3472,6 +3473,7 @@
         if (/^\(as this saga enters and after your draw step, add a lore counter/i.test(raw) || /^read ahead/i.test(raw)) { rec.status = 'ok'; continue; } }
       if (/^flashback—sacrifice three creatures/i.test(line)) { a.flashSac = 3; rec.status = 'ok'; continue; }                                                          // Dread Return
       if (/^creature tokens you control have ([a-z ,]+)\.?$/i.test(line)) { const k = kwList(line.match(/^creature tokens you control have ([a-z ,]+)\.?$/i)[1]); a.statics.anthems.push({ other: false, filter: 'token', p: 0, t: 0, keywords: k }); rec.status = 'ok'; continue; }          // Teysa Karlov
+      if (/^if you gaining life causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time\.?$/i.test(line)) { a.statics.lifeTrigDouble = (a.statics.lifeTrigDouble || 0) + 1; rec.status = 'ok'; continue; }          // DECK-IMPORT-5: Dr. Beverly Crusher
       if (/^if a creature dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time/i.test(line)) { a.statics.deathDouble = (a.statics.deathDouble || 0) + 1; rec.status = 'ok'; continue; }          // Teysa Karlov
       if (/^whenever a creature you control without flying dies, return it to the battlefield under its owner's control with a flying counter on it/i.test(line)) { a.broodmoth = true; rec.status = 'ok'; continue; }          // Luminous Broodmoth
       { const sm = line.match(/^splice onto (\w+) ((?:\{[^}]+\})+)/i); if (sm) { a.splice = { onto: sm[1], cost: parseCost(sm[2]) }; rec.status = 'ok'; continue; } }          // Desperate Ritual
@@ -10697,7 +10699,8 @@
     g.lifeGainedThisTurn = (g.lifeGainedThisTurn || 0) + n;               // "if you gained 3 or more life this turn"
     ev.push({ type: 'life', n, total: g.life, source });
     if (g.killTurn != null) return;
-    for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('lifeGain')) fire(g, t, q, ev, null, n);
+    const lt = 1 + (tableHas(g, 'statics.lifeTrigDouble') ? g.battlefield.reduce((k, q) => k + (q.card.a.statics.lifeTrigDouble || 0), 0) : 0);          // Dr. Beverly Crusher: each "whenever you gain life" trigger triggers an additional time
+    for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('lifeGain')) for (let i = 0; i < lt; i++) fire(g, t, q, ev, null, n);
     if (!g.dry && g.activeTurn !== false && tableHas(g, 'weddingRing') && g.battlefield.some(q => q.card.a.weddingRing)) for (const o of otherPlayers(g)) if (!o.dead && o.battlefield.some(q => q.card.a.weddingRing)) { ev.push({ type: 'note', text: `Wedding Ring: ${plName(g, o)} gains ${n} life too`, source: null }); gainLife(o, n, ev, null); }          // R6-05: Wedding Ring, on your turn
   }
 

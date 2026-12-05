@@ -147,6 +147,7 @@ const S = {
   'Voldaren Estate': tokSpec(/Blood/, 1),
   'War Room': drawSpec({ pre: g => { cmdr(g); }, life: 4 }),
   'Wasteland': { opp: true, pre: (g, os, x) => { x.t = put(os[os.length - 1], 'Command Beacon'); }, chk: (g, os, s0, x) => [!os[os.length - 1].battlefield.includes(x.t) && !g.battlefield.includes(x.land), nm(os[os.length - 1])] },
+  'The Shire': { pre: (g, os, x) => { x.c = put(g, 'Llanowar Elves'); }, chk: (g, os, s0, x) => { const f = g.battlefield.filter(p => p.token && /^Food$/i.test(p.card.name)); return [f.length === 1 && x.c.tapped && x.land.tapped, 'food ' + f.length + ' creature tapped ' + x.c.tapped]; } },          // DECK-IMPORT-5: {1}{G}, {T}, tap an untapped creature you control: a Food
   'Waterlogged Grove': drawSpec({ sac: true }),
   'Windswept Heath': fetch(['Forest', 'Plains'], { life: 1, tapped: false }),
   'Wooded Foothills': fetch(['Mountain', 'Forest'], { life: 1, tapped: false }),
