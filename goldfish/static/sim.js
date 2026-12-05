@@ -1182,6 +1182,26 @@
     if (/^untap target permanent you control\. target player draws two cards\.?$/i.test(line)) { a.spellFx.push({ type: 'r1703Untap2', n: 2 }); return ok(); }          // Make It So, mode 1
     return false;
   }
+  // ---- R19-02 (own block): Star Trek R17-03 leftovers. Returns true when the line is read.
+  // Uhura, Xenolinguist: any non-Human creature entering (either side): may pay {1}, draw (payThen asks a person; the autopilot pays when it can).
+  // Test of Identity: mode 1 'r1902Boost' (target Klingon, picked as it is cast), mode 2 'r1902Rummage' (discard, and only if you did, draw two).
+  // Commander Raffi Musiker (modal ETB): 'r1902Yard' (up to one target card from ANY graveyard) + 2 life, or a Clue and 2 life lost.
+  // Curzon Dax: another Klingon or Warrior you control dies -> 1 damage to each opponent (subtypeAny); when he dies, 'r1902Reanim' (a creature card with mana value 3 or less from your hand).
+  // Lt. Arex: draw three, then 'r1902Lands' (up to three land cards from hand onto the battlefield tapped). Salt Vampire: 'r1902Salt' (look at target opponent's hand, exile a nonland card, they draw).
+  const r1902Has = (g, perm, w) => new RegExp('\\b' + w + '\\b', 'i').test(permTypeLine(g, perm) || perm.card.type_line || '') || !!(perm.card.a.kw && perm.card.a.kw.has('changeling'));          // R19-02 Uhura: the creature has the type (a Changeling has every type)
+  function r1902Line(line, raw, rec, a) {
+    const ok = () => { rec.status = 'ok'; return true; };
+    if (/^whenever a non-human creature enters, you may pay \{1\}\. if you do, draw a card\.?$/i.test(line)) { a.anySideEtb = true; a.triggers.push({ kinds: ['permEtb'], other: false, nontoken: false, filter: 'creature', notType: 'human', anySide: true, fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', then: [{ type: 'draw', n: 1 }] }], text: raw }); return ok(); }          // Uhura, Xenolinguist
+    if (/^target klingon gets \+1\/\+1 and gains double strike until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'r1902Boost', tribe: 'klingon', p: 1, t: 1, keywords: ['double strike'] }); return ok(); }          // Test of Identity, mode 1
+    if (/^discard a card\. if you do, draw two cards\.?$/i.test(line)) { a.spellFx.push({ type: 'r1902Rummage', n: 2 }); return ok(); }          // Test of Identity, mode 2
+    if (/^when (?:~|commander musiker) enters, exile up to one target card from a graveyard\. you gain 2 life\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'r1902Yard' }, { type: 'gainLife', n: 2 }], text: raw }); return ok(); }          // Commander Raffi Musiker, mode 1
+    if (/^when (?:~|commander musiker) enters, investigate\. you lose 2 life\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'token', n: 1, creature: false, name: 'Clue', artifact: true }, { type: 'loseLife', n: 2 }], text: raw }); return ok(); }          // Commander Raffi Musiker, mode 2
+    if (/^whenever another klingon or warrior you control dies, (?:~|curzon dax) deals 1 damage to each opponent\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: 'another klingon or warrior you control', subtypeAny: ['klingon', 'warrior'], fx: [{ type: 'damage', n: 1, any: false }], text: raw }); return ok(); }          // Curzon Dax, Bound by Blood
+    if (/^when (?:~|curzon dax) dies, you may put a creature card with mana value 3 or less from your hand onto the battlefield\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: '~', fx: [{ type: 'r1902Reanim', maxMv: 3 }], text: raw }); return ok(); }          // Curzon Dax, Bound by Blood
+    if (/^when (?:~|lt\. arex) enters, draw three cards\. you may put up to three land cards from your hand onto the battlefield tapped\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'draw', n: 3 }, { type: 'r1902Lands', n: 3 }], text: raw }); return ok(); }          // Lt. Arex, Ever-Adapting
+    if (/^when (?:~|salt vampire) enters, look at target opponent's hand\. you may choose a nonland card from it\. if you do, that player exiles that card, then draws a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'r1902Salt' }], text: raw }); return ok(); }          // Salt Vampire
+    return false;
+  }
   // FAM-3 (counters): lines that put counters on the permanent itself when something happens or as it enters, read once, generically. Returns true when the line is read.
   const F3N = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
   const F3KW = new Set(['flying', 'first strike', 'double strike', 'deathtouch', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance', 'haste', 'shadow', 'skulk']);
@@ -1493,6 +1513,7 @@
       if (/^equip abilities you activate that target ~ cost \{(\d+)\} less to activate\.?$/i.test(line)) { a.equipDisc = +line.match(/\{(\d+)\}/)[1]; rec.status = 'ok'; continue; }          // Dwarven Mauler
       if (r1702Line(line, raw, rec, a)) continue;          // R17-02: Star Trek counters (own block, before the generic counter lines)
       if (r1703Line(line, raw, rec, a)) continue;          // R17-03: Star Trek triggers of other permanents, draw / discard (own block)
+      if (r1902Line(line, raw, rec, a)) continue;          // R19-02: Star Trek R17-03 leftovers (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
       // ---- R12-08: Classes leftovers
       if (/^when (?:~|this class) enters, each opponent discards two cards unless they discard a nonland card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bandit1' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Bandit's Talent: each opponent chooses (a seated person gets the sheets)
@@ -7874,6 +7895,7 @@
       if (t.colorless && realColors(g, p.card).length) continue;                                        // Azlask: colorless creatures
       if (t.color && !realColors(g, p.card).includes(t.color)) continue;                                // Teysa, Orzhov Scion: black creatures
       if (t.subtype && !hasSubtype(p.card, [t.subtype])) continue;                                      // Rotlung Reanimator: Clerics
+      if (t.subtypeAny && !hasSubtype(p.card, t.subtypeAny)) continue;          // R19-02 Curzon Dax: a Klingon or a Warrior
       if (t.withKw && !hasKw(g, p, t.withKw)) continue;          // rules batch 65: Jackdaw Savior (a creature with flying)
       if (t.withKwAny && !t.withKwAny.some(k => hasKw(g, p, k))) continue;          // TC4 Shadow the Hedgehog: flash or haste
       if (t.perTurn) { if (q.perTurnUsed === g.turn) continue; q.perTurnUsed = g.turn; fire(g, t, q, ev, p); continue; }          // Morbid Opportunist: only once each turn
@@ -9364,6 +9386,7 @@
           if (t.uniqueName && (g.battlefield.some(x => x !== perm && isCreaturePerm(x) && x.card.name === perm.card.name) || g.graveyard.some(i => i.card.a.isCreature && i.card.name === perm.card.name))) continue;          // Guardian Project
           if (t.fromYard && !(perm.fromYard || (t.orCast && perm.castYard))) continue;          // rules batch 82: River Kelpie, Grist: it entered from a graveyard
           if (t.cmdr && !perm.card.commander) continue;                                              // Norn's Choirmaster: a commander you control
+          if (t.notType && r1902Has(g, perm, t.notType)) continue;          // R19-02 Uhura, Xenolinguist: a non-Human creature
           if (t.legendaryOnly && !perm.card.a.isLegendary) continue;          // Thranduil: a legendary Elf
           if (t.dfcOnly && !(perm.card.a.backCard || perm.frontCard)) continue;          // Tetzin: a double-faced artifact
           if (t.ifCast && !(g.lastCast && g.lastCast.iid === perm.iid && perm.enteredTurn === g.turn)) continue;          // Light-Paws: "if you cast it"
@@ -9380,7 +9403,7 @@
         }
       }
     }
-    if (!g.dry && tableHas(g, 'anySideEtb') && isCreaturePerm(perm)) for (const o of otherPlayers(g)) for (const q of o.battlefield.slice()) if (q.card.a.anySideEtb) for (const t of q.card.a.triggers) if (t.anySide && t.kinds.includes('permEtb') && (t.filter === 'creature' || matchesFilter(perm.card, t.filter, permTypeLine(g, perm)))) fire(o, t, q, ev, perm);          // R14-03: the filter (Noxious Ghoul: a Zombie) is read for the other side too          // deckverify-0: Soul Warden: the other side's creatures too
+    if (!g.dry && tableHas(g, 'anySideEtb') && isCreaturePerm(perm)) for (const o of otherPlayers(g)) for (const q of o.battlefield.slice()) if (q.card.a.anySideEtb) for (const t of q.card.a.triggers) if (t.anySide && t.kinds.includes('permEtb') && !(t.notType && r1902Has(g, perm, t.notType)) && (t.filter === 'creature' || matchesFilter(perm.card, t.filter, permTypeLine(g, perm)))) fire(o, t, q, ev, perm);          // R14-03: the filter (Noxious Ghoul: a Zombie) is read for the other side too          // deckverify-0: Soul Warden: the other side's creatures too
     if (!g.dry && perm.card.a.isCreature && !perm.token && !perm.asLand && tableHas(g, 'tc2Inalla') && matchesFilter(perm.card, 'wizard')) for (const ci of g.command) if (ci.card.a.tc2Inalla && ci.card !== perm.card && !torporOn(g)) for (const t of ci.card.a.triggers) if (t.kinds.includes('permEtb')) fire(g, t, ci, ev, perm);          // Inalla's eminence: while it is in the command zone
   }
 
@@ -13384,6 +13407,55 @@
           else { applyEffects(g, [{ type: 'tapUntap', dir: 'untap', side: 'own' }], source, ev, subject);
             if (g.ask && cands.length > 1) { const r = decide(g, { kind: 'player', what: 'r1703Untap2', options: cands, def: g, source }); if (r && cands.includes(r)) who = r; } }
           draw(who, f.n || 2, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${who === g ? 'you draw' : 'the other player draws'} ${f.n || 2} cards`, source }); break; }
+        case 'r1902Boost': {          // R19-02 Test of Identity, mode 1: target Klingon (any player's) gets +1/+1 and double strike until end of turn; picked as the spell is cast, re-checked at resolution (608.2b)
+          const all = [g].concat(otherPlayers(g)), holder = q => all.find(o => o.battlefield.includes(q)), L = lockRec ? null : tgtLock(g, f);
+          const legal = q => { const o = holder(q); return !!o && isCreaturePerm(q) && !q.phased && matchesFilter(q.card, f.tribe, permTypeLine(o, q)) && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
+          let t = null;
+          if (L) { t = L.t; if (!(t && legal(t))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); break; } }
+          else {
+            const pool = all.flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q))));
+            t = pool.filter(q => holder(q) === g).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0] || null;          // the autopilot boosts its own best Klingon (never an opponent's)
+            if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'r1902Boost', options: pool, def: t, f, source }); if (pk && pool.includes(pk)) t = pk; }
+          }
+          if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
+          if (!t) { ev.push({ type: 'note', text: 'No Klingon to target: the spell does nothing', source }); break; }
+          const o = holder(t); if (!L && o !== g && !g.dry && targeted(g, source, t, ev, { late: true })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the spell does nothing`, source }); break; }
+          t.eotP = (t.eotP || 0) + f.p; t.eotT = (t.eotT || 0) + f.t; grantKw(o, t, f.keywords || []); touch(o); ev.push({ type: 'pump', perms: [t], p: f.p, t: f.t, source }); ev.push({ type: 'note', text: `${t.card.name} gets +${f.p}/+${f.t} and double strike until end of turn`, source }); break; }
+        case 'r1902Rummage': {          // R19-02 Test of Identity, mode 2: discard a card; if you do, draw two (a person picks the discard; an empty hand draws nothing)
+          if (g.dry) { draw(g, f.n || 2, ev); break; }
+          const had = g.hand.length; if (!had) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no card to discard, so you draw nothing`, source }); break; }
+          discardWorst(g, ev); if (g.hand.length < had) draw(g, f.n || 2, ev); break; }
+        case 'r1902Yard': {          // R19-02 Commander Raffi Musiker, mode 1: exile up to one target card from ANY graveyard (every opponent's, and yours); picked as the trigger goes on the stack
+          const all = [g].concat(otherPlayers(g)), where = i => all.find(o => o.graveyard.includes(i)), L = lockRec ? null : tgtLock(g, f);
+          if (L) { if (!L.t) break; if (!where(L.t)) { ev.push({ type: 'note', text: `${L.t.card.name} is no longer a legal target`, source }); break; } }
+          const pool = all.flatMap(o => o.graveyard.slice()); let pick = null;
+          if (pool.length && !L) {
+            const foe = otherPlayers(g).flatMap(o => o.graveyard.slice()).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0] || null; pick = foe && reanimateValue(g, foe) > 0 ? foe : null;          // the autopilot exiles an opponent's best reanimation target, else nothing
+            if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'yardExile', options: pool, def: pick, optional: true, source }); pick = pk && pool.includes(pk) ? pk : null; }
+          }
+          if (lockRec) { lockRec.map.set(f, pick ? { t: pick } : { none: true }); break; }
+          if (L) pick = L.t;
+          if (!pick) break; const o = where(pick); o.graveyard.splice(o.graveyard.indexOf(pick), 1); o.exile.push(pick); ev.push({ type: 'note', text: `${pick.card.name} is exiled from a graveyard`, source }); break; }
+        case 'r1902Reanim': {          // R19-02 Curzon Dax: you may put a creature card with mana value 3 or less from your hand onto the battlefield (the autopilot always does, the biggest it can)
+          const cl = g.hand.filter(c => c.card.a.isCreature && !c.card.commander && (c.card.a.mv || 0) <= (f.maxMv == null ? 3 : f.maxMv) && !entryBlocked(g, c.card, 'other')).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0));
+          if (!cl.length) break; let c = cl[0];
+          if (g.ask && !g.dry) c = decide(g, { kind: 'target', what: 'lookBf', options: cl, def: cl[0], optional: true, source }) || null;
+          if (!c || !cl.includes(c)) break; g.hand.splice(g.hand.indexOf(c), 1); enterWithTriggers(g, c, {}, ev); ev.push({ type: 'note', text: `${c.card.name} is put onto the battlefield`, source }); break; }
+        case 'r1902Lands': {          // R19-02 Lt. Arex: you may put up to three land cards from your hand onto the battlefield tapped (the autopilot puts them all; a person picks each, or stops)
+          for (let k = 0; k < (f.n || 3); k++) {
+            const cl = g.hand.filter(c => c.card.a.isLand && !c.card.commander && !entryBlocked(g, c.card, 'other')); if (!cl.length) break; let c = cl[0];
+            if (g.ask && !g.dry) c = decide(g, { kind: 'target', what: 'r1902Lands', options: cl, def: cl[0], optional: true, source }) || null;
+            if (!c || !cl.includes(c)) break; g.hand.splice(g.hand.indexOf(c), 1); enterWithTriggers(g, c, { tapped: true }, ev); ev.push({ type: 'note', text: `${c.card.name} is put onto the battlefield tapped`, source }); } break; }
+        case 'r1902Salt': {          // R19-02 Salt Vampire: look at target opponent's hand; you may choose a nonland card from it: that player exiles it, then draws a card. The opponent is chosen as the trigger goes on the stack (CR 603.3d); the card at resolution
+          const live = otherPlayers(g).filter(o => !o.dead), L = lockRec ? null : tgtLock(g, f), val = o => Math.max(0, ...o.hand.filter(i => !i.card.a.isLand).map(i => discardValue(o, i)));
+          let foe = null;
+          if (L) { foe = L.seat && live.includes(L.seat) ? L.seat : null; if (!foe) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the target opponent is no longer legal`, source }); break; } }
+          else { foe = live.slice().sort((x, y) => val(y) - val(x))[0] || null; if (lockRec && g.ask && !g.dry && live.length > 1) { const r = decide(g, { kind: 'player', what: 'r1902Salt', options: live, def: foe, source }); if (r && live.includes(r)) foe = r; } }
+          if (lockRec) { lockRec.map.set(f, { seat: foe }); break; }
+          if (!foe) break; const pool = foe.hand.filter(i => !i.card.a.isLand); if (!pool.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}looked at ${foe === g.opp ? "the opponent's" : "a player's"} hand: no nonland card`, source }); break; }
+          let c = pool.slice().sort((x, y) => discardValue(foe, y) - discardValue(foe, x))[0];          // the autopilot takes the card they value most
+          if (g.ask && !g.dry) c = decide(g, { kind: 'target', what: 'r1902Salt', options: pool, def: c, optional: true, source }) || null;          // a person sees the hand and may take none
+          if (!c || !pool.includes(c)) break; foe.hand.splice(foe.hand.indexOf(c), 1); foe.exile.push(c); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${c.card.name} is exiled from the opponent's hand; they draw a card`, source }); draw(foe, 1, ev); break; }
         case 'exploreTarget': { const t = ownCreatureT(g, exploreBest(g), 'explore', source, ev); if (t) explore(g, t, ev); break; }
         case 'exploreAttacker': { const t = g.battlefield.filter(q => q.attacking && isCreaturePerm(q) && matchesFilter(q.card, f.filter)).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (t) explore(g, t, ev); break; }
         case 'impulse': impulse(g, f, ev, source); break;
@@ -20252,6 +20324,9 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'flickerMass') v += (g.opp || otherPlayers(g).length) ? 3 + 0.5 * Math.min(4, [].concat(...otherPlayers(g).map(o => o.battlefield)).filter(q => isCreaturePerm(q)).length) : (g.battlefield.some(q => isCreaturePerm(q) && !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb'))) ? 2.5 : 0);          // teach-359
       if (f.type === 'anotherRound') v += g.battlefield.some(q => isCreaturePerm(q) && !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb') && fxValue(g, t.fx) >= 1)) ? 3 : 0;          // teach-359
       if (f.type === 'preventToYouUntil') v += 0.5;
+      if (f.type === 'r1902Boost') v += g.battlefield.some(q => isCreaturePerm(q) && !q.phased && matchesFilter(q.card, f.tribe)) ? 3 : -50;          // R19-02 Test of Identity: only with a Klingon of its own
+      if (f.type === 'r1902Rummage') v += g.hand.length ? 2 : 0;          // R19-02: discard a card, draw two
+      if (f.type === 'r1902Yard') v += otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) > 0)) ? 2 : 0;          // R19-02 Raffi: only with a card worth exiling
       if (f.type === 'flickerOne') v += g.battlefield.some(q => isCreaturePerm(q) && !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb'))) ? 2.5 : 0;
       if (f.type === 'untapPerms') v += 1.2 * g.battlefield.filter(q => q.tapped && !q.phased && q.produce).map(q => q.produce.amount).sort((x, y) => y - x).slice(0, f.n).reduce((t, x) => t + x, 0);
       if (f.type === 'lookTopLand') v += 0.6;
@@ -26349,6 +26424,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'r1702Double');          // R17-02 Chief Miles O'Brien: the artifact or creature is chosen as the trigger goes on the stack
   // ---- R17-05 ----
   CAST_LOCK.push(f => f.type === 'bounceGift' || f.type === 'peerlessReturn' || f.type === 'partingGust');          // R17-05: Into the Flood Maw, Peerless Recycling, Parting Gust: the gift is promised (and the target chosen) as the spell is cast
+  // ---- R19-02 ----
+  CAST_LOCK.push(f => f.type === 'r1902Boost' || f.type === 'r1902Yard' || f.type === 'r1902Salt');          // R19-02: Test of Identity's Klingon, Raffi's graveyard card, Salt Vampire's opponent are chosen as the spell is cast / the trigger goes on the stack
   // ---- R18-01 ----
   CAST_LOCK.push(f => f.type === 'modal' && !f.random && f.modes.some(m => m.some(x => lockable(x))));          // R18-01: a modal spell's modes and their targets are chosen as it is cast
   CAST_LOCK.push(f => f.type === 'gyReturn' && !!f.lockCast);          // R18-01: Regrowth, Kolaghan's Command, Stray from History: "return target ... card from your graveyard" is a target chosen as the spell is cast
