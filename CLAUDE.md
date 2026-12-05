@@ -27,6 +27,23 @@ REMAINING WORK:
 INTEGRATION NOTES:
 ```
 
+## Planning: MDMP is the strategy method (the owner, 2026-12-04: "Always use the MDMP as your source of strategy")
+Every session plans and decides with the Army's Military Decision Making Process (FM 5-0, "Planning and Orders Production"), scaled to the task.
+- **Commander's intent (keep it visible):** ICEYfish plays every card interaction by the official rules and grows into a peer of Moxfield, Archidekt and EDHREC.
+- **The seven steps:**
+  1. Receipt of mission: restate the owner's ask, the deadline and the usage budget; gather what is known (`PROJECT_STATE.md`, `docs/agents/`, open PRs, the task table).
+  2. Mission analysis: specified, implied and essential tasks; constraints (rules accuracy, weekly usage, the round schedule); facts vs. assumptions; risks; end state. Write a one-line mission statement (who, what, when, where, why).
+  3. COA development: 2-3 distinct, feasible courses of action, not variations of one.
+  4. COA analysis (wargame): walk each against how it fails: edge-case card interactions, regressions, test gaps, user confusion.
+  5. COA comparison: score against rules accuracy first, then user value, cost/usage, risk, time.
+  6. COA approval: recommend one with the reason. A choice that changes the owner's goals goes to the owner; small reversible calls are made by the session.
+  7. Orders and transition: issue the order (situation, mission, execution, support, coordination), track execution, then run an after-action review (planned, happened, why, keep/change).
+- **Scale it:**
+  - MAIN, planning a round, a major feature, an engine change or growth strategy: the full process. The round's briefs are the orders (step 7), and each brief carries the commander's intent and the mission statement.
+  - TASK sessions: an abbreviated pass per card or fix, folded into the start-of-task statement above (mission = objective; one wargame line per card on its edge cases and every-mode matrix; the chosen COA in one line). Quick fixes need only steps 1, 2 and 6 in a few lines.
+  - Compile session: its RECOMMENDATIONS FOR THE NEXT ROUND are the round's after-action review: planned vs. happened, why, and what to keep or change, feeding MAIN's next mission analysis.
+- Keep MDMP output short: it goes in the brief, report or note the session already writes, never in a separate document unless the owner asks.
+
 ## Send finished work to the Visuals session
 One session gathers everyone's work and merges it: the **Visuals** session (session `session_01K5kL4VCN8KXc2LnJAJBGY4`).
 This keeps merges in one place, so branches stop colliding on the live branch.
