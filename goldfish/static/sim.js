@@ -1150,7 +1150,7 @@
   }
   // ---- R17-02 (own block): Star Trek counter cards. Returns true when the line is read.
   // Dr. Joseph M'Benga: counterDoubleCre (counterAmount doubles every kind put on a creature you control); Deanna Troi: enterCounter; Chekov and McCoy: a countersPut trigger that draws that many;
-  // Chief Miles O'Brien: 'doubleCtrs' (the target is locked as the trigger goes on the stack); Dominion Supervisor / McCoy / M'Benga: counterKw (a keyword for the creatures with counters); Phlox: hasCounter on a per-creature combatDamage trigger;
+  // Chief Miles O'Brien: 'r1702Double' (the target is locked as the trigger goes on the stack); Dominion Supervisor / McCoy / M'Benga: counterKw (a keyword for the creatures with counters); Phlox: hasCounter on a per-creature combatDamage trigger;
   // Data / Harry Kim: Tayam's remAmong cost (the kind is optional).
   function r1702Line(line, raw, rec, a) {
     let m; const ok = () => { rec.status = 'ok'; return true; };
@@ -1158,7 +1158,7 @@
     if ((m = line.match(/^(other )?creatures you control with (?:a counter|counters) on (?:it|them) have (trample|lifelink|hexproof|flying|vigilance|haste|menace|deathtouch)\.?$/i))) { (a.statics.counterKw = a.statics.counterKw || []).push({ kw: m[2].toLowerCase(), other: !!m[1] }); return ok(); }          // Dominion Supervisor, McCoy, M'Benga
     if (/^other creatures you control enter with an additional \+1\/\+1 counter on them\.?$/i.test(line)) { a.statics.enterCounter = { filter: '', n: 1 }; return ok(); }          // Deanna Troi, Psychic Counsel
     if (/^whenever you put one or more \+1\/\+1 counters on ~, you may draw that many cards\. do this only once each turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['countersPut'], selfOnly: true, onceTurn: true, fx: [{ type: 'mayDo', what: 'draw', why: 'draw that many cards', then: [{ type: 'draw', n: 'THAT' }] }], text: raw }); return ok(); }          // Chekov and McCoy
-    if (/^(?:seek out — )?whenever you draw your second card each turn, double the number of each kind of counter on target artifact or creature you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['onDraw'], drawNth: 2, fx: [{ type: 'doubleCtrs' }], text: raw }); return ok(); }          // Chief Miles O'Brien
+    if (/^(?:seek out — )?whenever you draw your second card each turn, double the number of each kind of counter on target artifact or creature you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['onDraw'], drawNth: 2, fx: [{ type: 'r1702Double' }], text: raw }); return ok(); }          // Chief Miles O'Brien
     if (/^whenever a creature you control with a counter on it deals combat damage to a player, draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: 'a creature you control', hasCounter: true, fx: [{ type: 'draw', n: 1 }], text: raw }); return ok(); }          // Phlox, Unorthodox Doctor
     if ((m = line.match(/^((?:\{[^}]+\})+), remove (three|two) (\+1\/\+1 )?counters from among creatures you control: draw a card\.?$/i))) { const n = m[2].toLowerCase() === 'three' ? 3 : 2, kind = m[3] ? '+1/+1' : null; a.activated.push({ cost: parseCost(m[1]), fx: [{ type: 'draw', n: 1 }], text: raw, autoGate: 'r1702Among', only: [{ k: 'tc5Counters', n, kind }], remAmong: n, remKind: kind }); return ok(); }          // Lieutenant Commander Data, Ensign Harry Kim
     return false;
@@ -14189,13 +14189,13 @@
           enterWithTriggers(g, c, {}, ev); ev.push({ type: 'note', text: `${c.card.name} is put onto the battlefield from your ${z === g.hand ? 'hand' : 'graveyard'}`, source }); break;
         }
         case 'untapModified': { const at = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && q.tapped && isModified(g, q)); for (const q of at) q.tapped = false; if (at.length) { touch(g); ev.push({ type: 'note', text: `${at.map(q => q.card.name).join(', ')} untap${at.length === 1 ? 's' : ''}`, source }); } break; }          // R4-04: Akki Battle Squad
-        case 'doubleCtrs': {          // R17-02 Chief Miles O'Brien: double the number of each kind of counter on target artifact or creature you control; the target is chosen as the trigger goes on the stack (CAST_LOCK line R17-02)
+        case 'r1702Double': {          // R17-02 Chief Miles O'Brien: double the number of each kind of counter on target artifact or creature you control; the target is chosen as the trigger goes on the stack (CAST_LOCK line R17-02)
           const pool = g.battlefield.filter(q => !q.phased && (isCreaturePerm(q) || q.card.a.isArtifact));
           const best = doubleTargets(g, 1)[0] || null;
-          if (lockRec) { if (!pool.length) break; let b = best || pool.slice().sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0]; if (g.ask && !g.dry && pool.length > 1) b = decide(g, { kind: 'target', what: 'doubleCtrs', options: pool, def: b, f, source }) || b; lockRec.map.set(f, { t: b }); lockRec.taken.add(b); break; }
+          if (lockRec) { if (!pool.length) break; let b = best || pool.slice().sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0]; if (g.ask && !g.dry && pool.length > 1) b = decide(g, { kind: 'target', what: 'r1702Double', options: pool, def: b, f, source }) || b; lockRec.map.set(f, { t: b }); lockRec.taken.add(b); break; }
           const L = tgtLock(g, f); let t = null;
           if (L) { if (L.t && g.battlefield.includes(L.t)) t = L.t; else ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the ability does nothing`, source }); }
-          else t = best;
+          else { t = best || pool.slice().sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0] || null; if (t && g.ask && !g.dry && pool.length > 1) t = decide(g, { kind: 'target', what: 'r1702Double', options: pool, def: t, f, source }) || t; }
           if (!t) break;
           const was = []; if ((t.counters || 0) > 0) was.push(['+1/+1', t.counters]); else if ((t.counters || 0) < 0) was.push(['-1/-1', -t.counters]);
           for (const [k, v] of Object.entries(t.other || {})) if (v > 0) was.push([k, v]);
@@ -26201,7 +26201,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'landsToHand');          // R16-05 Life from the Loam: the (up to three) land cards are targets, chosen as it is cast
   CAST_LOCK.push(f => f.type === 'r1502Flutter');          // R16-05 Fluttershy: the stare-down target is chosen as the ability goes on the stack
   // R17-02
-  CAST_LOCK.push(f => f.type === 'doubleCtrs');          // R17-02 Chief Miles O'Brien: the artifact or creature is chosen as the trigger goes on the stack
+  CAST_LOCK.push(f => f.type === 'r1702Double');          // R17-02 Chief Miles O'Brien: the artifact or creature is chosen as the trigger goes on the stack
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
