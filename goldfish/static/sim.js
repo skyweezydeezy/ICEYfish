@@ -29508,7 +29508,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     // other round), so every option meets the same opponents with the same shuffles. Opponents play with their own policy, else opts.policyB, else the defaults.
     const field = mode === 'field' && Array.isArray(cardsB) && cardsB.length > 0;
     const decksB = field ? cardsB.map(o => buildDeck(o.cards, o.tokens, o.policy && o.policy.tribe)) : null, M = field ? decksB.length : 1;
-    const deckB = mode === 'mirror' ? buildDeck(cardsB || cardsA, tokensB || tokensA) : null;
+    const deckB = mode === 'mirror' ? buildDeck(cardsB || cardsA, tokensB || tokensA, cardsB ? undefined : (opts.policy && opts.policy.tribe)) : null;          // the deck's own mirror copy plays the type it has saved now
     const optsB = field ? Object.assign({}, opts, { policy: opts.policyB || {} }) : Object.assign({}, opts, { policy: opts.policy });
     // one deck per candidate: the "tribe" choice changes how the cards are read, so each option gets its own build
     const tribeFor = cd => (cd.policy && cd.policy.tribe) || (opts.policy && opts.policy.tribe) || 'auto';
