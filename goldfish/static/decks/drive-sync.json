@@ -621,6 +621,15 @@
    "importedAt": "2026-12-05T07:09:41.000Z",
    "verified": 4,
    "verifiedAt": "2026-12-05"
+  },
+  "Blinking Bridge [B3] (Esika, God of the Tree).txt": {
+   "deck": "blinking-bridge.txt",
+   "bracket": 3,
+   "id": "1KgNa9a9GTBQIWDxnDgO3UI2sc2TAc13v",
+   "modifiedTime": "2026-12-05T12:39:58.980Z",
+   "importedAt": "2026-12-05T12:39:58.980Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-05"
   }
  },
  "checkedAt": "2026-12-05T07:09:41.000Z"
