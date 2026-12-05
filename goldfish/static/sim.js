@@ -1163,6 +1163,23 @@
     if ((m = line.match(/^((?:\{[^}]+\})+), remove (three|two) (\+1\/\+1 )?counters from among creatures you control: draw a card\.?$/i))) { const n = m[2].toLowerCase() === 'three' ? 3 : 2, kind = m[3] ? '+1/+1' : null; a.activated.push({ cost: parseCost(m[1]), fx: [{ type: 'draw', n: 1 }], text: raw, autoGate: 'r1702Among', only: [{ k: 'tc5Counters', n, kind }], remAmong: n, remKind: kind }); return ok(); }          // Lieutenant Commander Data, Ensign Harry Kim
     return false;
   }
+  // ---- R17-03 (own block): Star Trek triggers of other permanents and draw / discard. Returns true when the line is read.
+  // Janeway: permEtb (self or another creature) -> 'r1703Explore' (the entering creature explores); Picard, Luminary: permEtb other, historic, mana value 3+ -> draw;
+  // Data / seek out: the second card drawn each turn -> discover 4; Gorkon: dies -> exile up to two target creatures (two removal effects, picked as the trigger goes on the stack);
+  // Strange new worlds (Chapel, Species 8472, Deep Space Scan): n 'DIFFLANDS' = differently named lands you control; Live Long and Prosper: double life, draw your hand size, no maximum hand size; Make It So mode 1: 'r1703Untap2'.
+  function r1703Line(line, raw, rec, a) {
+    let m; const ok = () => { rec.status = 'ok'; return true; };
+    if (/^whenever (?:~|captain janeway) or another creature you control enters, that creature explores\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], other: false, nontoken: false, filter: 'creature', fx: [{ type: 'r1703Explore' }], text: raw }); return ok(); }          // Captain Kathryn Janeway
+    if (/^whenever another historic permanent you control with mana value 3 or greater enters, draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], other: true, nontoken: false, filter: 'historic', minMv: 3, fx: [{ type: 'draw', n: 1 }], text: raw }); return ok(); }          // Jean-Luc Picard, Luminary
+    if (/^(?:seek out — )?whenever you draw your second card each turn, put a \+1\/\+1 counter on up to one other target creature and two charge counters on up to one target spacecraft\.?$/i.test(line)) { a.triggers.push({ kinds: ['onDraw'], drawNth: 2, fx: [{ type: 'r1703Seek' }], text: raw }); return ok(); }          // Jean-Luc Picard, Luminary (seek out): both targets are picked as the trigger goes on the stack (CAST_LOCK line R17-03)
+    if ((m = line.match(/^(?:seek out — )?whenever you draw your second card each turn, discover (\d+)\.?$/i))) { a.triggers.push({ kinds: ['onDraw'], drawNth: 2, fx: [{ type: 'discover', n: +m[1] }], text: raw }); return ok(); }          // Data, Exploring Humanity
+    if (/^when (?:~|chancellor gorkon) dies, exile up to two target creatures\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: '~', fx: [{ type: 'removal', how: 'exile', what: 'creature' }, { type: 'removal', how: 'exile', what: 'creature' }], text: raw }); return ok(); }          // Chancellor Gorkon (two distinct effects: each is its own lock)
+    if (/^(?:strange new worlds — )?when (?:~|christine chapel) enters, you gain life equal to the number of differently named lands you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'gainLife', n: 'DIFFLANDS' }], text: raw }); return ok(); }          // Christine Chapel, Species 8472
+    if (/^(?:strange new worlds — )?draw x cards, where x is the number of differently named lands you control\. you have no maximum hand size until your next turn\.?$/i.test(line)) { a.spellFx.push({ type: 'draw', n: 'DIFFLANDS' }, { type: 'noMaxHandThisTurn' }); return ok(); }          // Deep Space Scan
+    if (/^double your life total\. draw cards equal to the number of cards in your hand\. you have no maximum hand size until your next turn\.?$/i.test(line)) { a.spellFx.push({ type: 'doubleLife' }, { type: 'draw', n: 'HAND' }, { type: 'noMaxHandThisTurn' }); return ok(); }          // Live Long and Prosper
+    if (/^untap target permanent you control\. target player draws two cards\.?$/i.test(line)) { a.spellFx.push({ type: 'r1703Untap2', n: 2 }); return ok(); }          // Make It So, mode 1
+    return false;
+  }
   // FAM-3 (counters): lines that put counters on the permanent itself when something happens or as it enters, read once, generically. Returns true when the line is read.
   const F3N = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
   const F3KW = new Set(['flying', 'first strike', 'double strike', 'deathtouch', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance', 'haste', 'shadow', 'skulk']);
@@ -1473,6 +1490,7 @@
       { const el = line.match(/^equip abilities you activate cost \{(\d+)\} less to activate\.?$/i); if (el) { a.statics.equipLess = +el[1]; rec.status = 'ok'; continue; } }          // R8-09: Fighter Class, level 2 (eqBase)
       if (/^equip abilities you activate that target ~ cost \{(\d+)\} less to activate\.?$/i.test(line)) { a.equipDisc = +line.match(/\{(\d+)\}/)[1]; rec.status = 'ok'; continue; }          // Dwarven Mauler
       if (r1702Line(line, raw, rec, a)) continue;          // R17-02: Star Trek counters (own block, before the generic counter lines)
+      if (r1703Line(line, raw, rec, a)) continue;          // R17-03: Star Trek triggers of other permanents, draw / discard (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
       // ---- R12-08: Classes leftovers
       if (/^when (?:~|this class) enters, each opponent discards two cards unless they discard a nonland card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bandit1' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Bandit's Talent: each opponent chooses (a seated person gets the sheets)
@@ -10940,6 +10958,7 @@
       else if (n === 'GYCREATURES') n = g.graveyard.filter(i => i.card.a.isCreature).length;      // Grist -5
       else if (n === 'HANDPLUS1') n = g.hand.length + 1;
       else if (n === 'HAND') n = g.hand.length;
+      else if (n === 'DIFFLANDS') n = new Set(g.battlefield.filter(q => q.asLand && !q.phased).map(q => q.card.name)).size;          // R17-03 strange new worlds: differently named lands you control
       else if (n === 'CASTPAID') n = (source && source.castPaid) || 0;          // DV1 Toph: X is the mana spent to cast her (it was 1)
       else if (n === 'EXPERIENCE') n = g.experience || 0;          // Aang, Airbending Master
       else if (n === 'ATTACKING') n = g.battlefield.filter(q => q.attacking).length;          // Within Range
@@ -13281,6 +13300,22 @@
         case 'kariToken': { createTokens(g, { type: 'token', n: 1, creature: true, p: 2, t: 1, colors: ['R'], subtypes: ['Monkey'], keywords: [], artifact: false, name: 'Ragavan' }, 1, ev, source);
           const r = g.battlefield[g.battlefield.length - 1]; if (r && r.token) { r.tapped = true; r.sick = false; r.attacking = true; r.exileEoc = true; r.attackedTurn = g.turn; (g._extraAtk = g._extraAtk || []).push(r); } break; }
         case 'exploreSelf': { const t = f.subj && subject && subject.iid != null && g.battlefield.includes(subject) && isCreaturePerm(subject) ? subject : source; if (t && g.battlefield.includes(t) && isCreaturePerm(t)) for (let k = 0; k < (f.times || 1); k++) explore(g, t, ev); break; }
+        case 'r1703Explore': { if (subject && g.battlefield.includes(subject) && isCreaturePerm(subject)) explore(g, subject, ev); break; }          // R17-03 Captain Janeway: the creature that entered explores
+        case 'r1703Seek': {          // R17-03 Picard, Luminary: a +1/+1 counter on up to one other target creature and two charge counters on up to one target Spacecraft (the autopilot keeps both on its own side; a person picks, or none); picked as the trigger goes on the stack
+          if (g.dry) break;
+          const pc = g.battlefield.filter(q => !q.phased && isCreaturePerm(q) && q !== source && !hasKw(g, q, 'shroud')), ps = g.battlefield.filter(q => !q.phased && /\bSpacecraft\b/.test(q.card.type_line || '') && !hasKw(g, q, 'shroud'));
+          const pickOne = (pool, what) => { let b = pool.slice().sort((x, y) => (isCreaturePerm(y) ? creatureValue(g, y) : 1) - (isCreaturePerm(x) ? creatureValue(g, x) : 1))[0] || null; if (g.ask && pool.length) { const r = decide(g, { kind: 'target', what, options: pool, def: b, optional: true, f, source }); b = r && pool.includes(r) ? r : (r ? b : null); } return b; };
+          let ts;
+          if (lockRec) { ts = [{ q: pickOne(pc, 'r1703SeekCreature'), k: 'c' }, { q: pickOne(ps, 'r1703SeekSpacecraft'), k: 's' }].filter(x => x.q); if (ts.length) { lockRec.map.set(f, { ts }); ts.forEach(x => lockRec.taken.add(x.q)); } break; }
+          const L = tgtLock(g, f); ts = L ? (L.ts || []) : [{ q: pickOne(pc, 'r1703SeekCreature'), k: 'c' }, { q: pickOne(ps, 'r1703SeekSpacecraft'), k: 's' }].filter(x => x.q);
+          for (const x of ts) { if (!g.battlefield.includes(x.q) || (x.k === 'c' && !isCreaturePerm(x.q))) { ev.push({ type: 'note', text: `${x.q.card.name} is no longer a legal target`, source }); continue; } if (x.k === 'c') addCounters(g, x.q, '+1/+1', 1, ev, source); else addCounters(g, x.q, 'charge', 2, ev, source); }
+          if (ts.length) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}seek out: ${ts.map(x => (x.k === 'c' ? '+1/+1 counter on ' : 'two charge counters on ') + x.q.card.name).join(' and ')}`, source }); touch(g); break; }
+        case 'r1703Untap2': {          // R17-03 Make It So, mode 1: untap target permanent you control, and target player draws two cards (the autopilot untaps its best tapped permanent and draws; a person picks both; both are picked at resolution: a modal spell has no cast-time lock yet)
+          if (g.dry) break;
+          applyEffects(g, [{ type: 'tapUntap', dir: 'untap', side: 'own' }], source, ev, subject);
+          const cands = [g].concat(otherPlayers(g).filter(o => !o.dead)); let who = g;
+          if (g.ask && cands.length > 1) { const r = decide(g, { kind: 'player', what: 'r1703Untap2', options: cands, def: g, source }); if (r && cands.includes(r)) who = r; }
+          draw(who, f.n || 2, ev); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${who === g ? 'you draw' : 'the other player draws'} ${f.n || 2} cards`, source }); break; }
         case 'exploreTarget': { const t = ownCreatureT(g, exploreBest(g), 'explore', source, ev); if (t) explore(g, t, ev); break; }
         case 'exploreAttacker': { const t = g.battlefield.filter(q => q.attacking && isCreaturePerm(q) && matchesFilter(q.card, f.filter)).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (t) explore(g, t, ev); break; }
         case 'impulse': impulse(g, f, ev, source); break;
@@ -26194,6 +26229,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'r1502Prot');          // R15-02 Rarity: the target is chosen as the ability goes on the stack (moved onto CAST_LOCK by INT-R15 at merge)
   CAST_LOCK.push(f => f.type === 'r14c' && f.k === 'greyHost');          // R15-08: Grey Host Reinforcements: an enters trigger, the player is locked as it goes on the stack (lockAbilityFx), not as a spell is cast
   CAST_LOCK.push(f => f.type === 'damage' && !!f.multi && !!f.any);          // R15-08: Comet Storm: the first target (a player), the extra targets (one per kick) and X are chosen as it is cast
+  // R17-03
+  CAST_LOCK.push(f => f.type === 'r1703Seek');          // R17-03 Jean-Luc Picard, Luminary: the creature and the Spacecraft are chosen as the seek-out trigger goes on the stack
   // R16-08
   CAST_LOCK.push(f => f.type === 'gift' && !!f.lockCast);          // R16-08 Wear Down: the gift (and the opponent who gets it) is promised as the spell is cast, before the targets: the second target exists only if it was promised
   const lockableBase = f => CAST_LOCK.some(h => h(f)) || f.type === 'donate' || f.type === 'cmdrHome' || f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'destroyStrive' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi) || f.type === 'divideAny' || f.type === 'tapAny') || f.type === 'phaseOutX' || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(x => r703PlayerFx(x) || x.type === 'divideAny' || x.type === 'tapAny')));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
