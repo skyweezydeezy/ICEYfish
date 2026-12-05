@@ -1,11 +1,12 @@
-// Deep Cuts (Zekes, Acid Rock Fan)
+// Deep Cuts ("Zekes, Acid Rock Fan")
 // Bracket 3
-// COMMANDER
+// Commander
 1 "Zekes, Acid Rock Fan"
-// DECK
+// Engine: make every creature a sea monster
 1 Maskwood Nexus
 1 Arcane Adaptation
 1 Conspiracy
+// Sea monsters
 1 Koma, World-Eater
 1 Koma, Cosmos Serpent
 1 Spawning Kraken
@@ -18,19 +19,22 @@
 1 Great Whale
 1 Aesi, Tyrant of Gyre Strait
 1 Rot-Tide Gargantua
-1 The Noble Serpent
+1 "The Ignoble Serpent"
 1 Shield Broker
 1 Slinn Voda, the Rising Deep
 1 Purple Pentapus
+// Native emerge
 1 Distended Mindbender
 1 Wretched Gryff
 1 Lashweed Lurker
 1 Decimator of the Provinces
+// Changelings
 1 Graveshifter
 1 Changeling Outcast
 1 Universal Automaton
 1 Masked Vandal
 1 Moritte of the Frost
+// Fodder
 1 Eternal Witness
 1 Solemn Simulacrum
 1 Wood Elves
@@ -43,14 +47,17 @@
 1 Spark Double
 1 Sakura-Tribe Elder
 1 Birds of Paradise
+// Sacrifice payoffs
 1 Pitiless Plunderer
 1 Zulaport Cutthroat
 1 Grim Haruspex
 1 Skullclamp
+// Tutors
 1 Eldritch Evolution
 1 Neoform
 1 Birthing Pod
 1 Demonic Tutor
+// Ramp
 1 Sol Ring
 1 Arcane Signet
 1 Talisman of Dominance
@@ -59,13 +66,16 @@
 1 Three Visits
 1 Farseek
 1 Cultivate
+// Interaction
 1 Assassin's Trophy
 1 Beast Within
 1 Rapid Hybridization
 1 Counterspell
 1 Kiora Bests the Sea God
+// Draw and protection
 1 Rhystic Study
 1 Swiftfoot Boots
+// Lands
 1 Command Tower
 1 Opulent Palace
 1 Zagoth Triome

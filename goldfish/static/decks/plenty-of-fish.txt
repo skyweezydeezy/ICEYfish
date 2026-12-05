@@ -1,8 +1,8 @@
 // Plenty of Fish (Salinae, the Ocean Mother)
 // Bracket 4
-// COMMANDER
+// Commander
 1 Salinae, the Ocean Mother
-// DECK
+// Deck
 1 Abyssal Lotus
 1 Ring of Unity
 1 Crucible of Worlds

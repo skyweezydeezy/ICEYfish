@@ -1,6 +1,5 @@
 // Landslide Victory (Bumi, Unleashed)
 // Bracket 4
-// Checked by ICEYfish (v211, 20,000 games): median kill T7, 3.1% by T5, 58% by T7; fastest T4: 0% by T2, 0% by T3, 0.1% by T4; 10 Game Changers; B4 confirmed
 // COMMANDER
 1 Bumi, Unleashed
 // MAINBOARD
@@ -24,7 +23,6 @@
 1 Lotus Cobra
 1 Nature's Lore
 1 Three Visits
-1 Cultivate
 1 Exploration
 1 Worldly Tutor
 1 Green Sun's Zenith
@@ -44,12 +42,9 @@
 1 Eternal Witness
 1 Oracle of Mul Daya
 1 Selvala, Heart of the Wilds
-1 Avenger of Zendikar
 1 Omnath, Locus of Rage
-1 Rampaging Baloths
 1 Earthbender Ascension
 1 Rockalanche
-1 Savage Ventmaw
 1 Temur Battle Rage
 1 Overwhelming Stampede
 1 Doubling Season
@@ -87,3 +82,7 @@
 1 Evolving Wilds
 10 Forest
 8 Mountain
+1 Utopia Sprawl
+1 Wild Growth
+1 Elvish Spirit Guide
+1 Simian Spirit Guide
