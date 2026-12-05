@@ -80,6 +80,9 @@ T(`${CL} Pod: every opponent can be named (seats 1, 2, 3), and a seated person p
 });
 wires.push(async () => { for (const pick of [0, 1]) await remoteCheck(`${CL} (seat 0 names ${pick ? 'the foe' : 'itself'})`, '', () => { const gs = duelAt(0); clScene(gs, 0, 1); return { gs }; }, gs => { X.cast(gs[0], CL, true); },
   q => (q.kind === 'player' ? ((q.options || []).find(o => o.owner === pick) || { k: 'auto' }).k : 'auto'), [0], gs => (pick ? nb(gs[0], WE, true) === 1 : nb(gs[0], 'Memnite', true) === 1 && nb(gs[0], WE, true) === 0), '0:player'); });
+// R17-04: seat 1 casts it (a foe can cast it) and names the other legal choice: '1:player' in the per-device log
+wires.push(async () => { for (const pick of [0, 1]) await remoteCheck(`${CL} (seat 1 names ${pick ? 'the foe' : 'itself'})`, '', () => { const gs = duelAt(1); clScene(gs, 1, 0); return { gs }; }, gs => { X.cast(gs[1], CL, true); },
+  q => (q.kind === 'player' ? ((q.options || []).find(o => o.owner === (pick ? 0 : 1)) || { k: 'auto' }).k : 'auto'), [1], gs => (pick ? nb(gs[1], WE, true) === 1 : nb(gs[1], 'Memnite', true) === 1 && nb(gs[1], WE, true) === 0), '1:player'); });
 
 // ================================================================ Garth One-Eye
 // scene: Garth, three Swamps + three Mountains (Terror or Shivan Dragon is payable), the foe has a Serra Angel (a legal Terror target)
@@ -112,6 +115,9 @@ T(`${GA} Pod: Terror reaches any opponent (the Angel sits at seat 3), and a seat
 });
 wires.push(async () => { for (const name of ['Terror', 'Shivan Dragon']) await remoteCheck(`${GA} (seat 0 names ${name})`, '', () => { const gs = duelAt(0); gaScene(gs, 0, 1); return { gs }; }, gs => { garthGo(gs[0], gs[0].battlefield.find(q => q.card.name === GA)); },
   q => (q.kind === 'mode' ? ((q.options || []).find(o => String(o.name).startsWith(name)) || { k: 'auto' }).k : 'auto'), [0], gs => (name === 'Terror' ? gs[1].battlefield.length === 0 : nb(gs[0], 'Shivan Dragon', true) === 1 && gs[1].battlefield.length === 1), '0:mode'); });
+// R17-04: seat 1 owns Garth and names the other legal option
+wires.push(async () => { for (const name of ['Terror', 'Shivan Dragon']) await remoteCheck(`${GA} (seat 1 names ${name})`, '', () => { const gs = duelAt(1); gaScene(gs, 1, 0); return { gs }; }, gs => { garthGo(gs[1], gs[1].battlefield.find(q => q.card.name === GA)); },
+  q => (q.kind === 'mode' ? ((q.options || []).find(o => String(o.name).startsWith(name)) || { k: 'auto' }).k : 'auto'), [1], gs => (name === 'Terror' ? gs[0].battlefield.length === 0 : nb(gs[1], 'Shivan Dragon', true) === 1 && gs[0].battlefield.length === 1), '1:mode'); });
 
 // ================================================================ Mimic Vat
 // scene: the holder has a Mimic Vat and three Plains for its {3} ability; a creature (Serra Angel) dies, on the holder's side or the foe's (the imprint is "a nontoken creature dies": ANY player's)
@@ -145,6 +151,9 @@ T(`${MV} Pod: a creature dying at ANY seat is imprintable (seats 1, 2, 3), and a
 });
 wires.push(async () => { for (const take of [true, false]) await remoteCheck(`${MV} (seat 0 ${take ? 'imprints' : 'declines'})`, '', () => { const gs = duelAt(0); vatScene(gs[0]); return { gs }; }, gs => { dies(gs[1]); },
   q => (q.kind === 'imprint' ? (take ? ((q.options || [])[0] || { k: 'auto' }).k : 'none') : 'auto'), [0], gs => { const v = gs[0].battlefield.find(p => p.card.name === MV); return take ? exiledSA(v) : !v.vatCard && X.inGy(gs[1], SA); }, '0:imprint'); });
+// R17-04: seat 1 owns the Vat; a creature dies at seat 0
+wires.push(async () => { for (const take of [true, false]) await remoteCheck(`${MV} (seat 1 ${take ? 'imprints' : 'declines'})`, '', () => { const gs = duelAt(1); vatScene(gs[1]); return { gs }; }, gs => { dies(gs[0]); },
+  q => (q.kind === 'imprint' ? (take ? ((q.options || [])[0] || { k: 'auto' }).k : 'none') : 'auto'), [1], gs => { const v = gs[1].battlefield.find(p => p.card.name === MV); return take ? exiledSA(v) : !v.vatCard && X.inGy(gs[0], SA); }, '1:imprint'); });
 
 // ================================================================ Storm King's Thunder + Increasing Vengeance (copies of a Lightning Bolt)
 const lifeOf = g => (g.opp ? g.opp.life : g.opts.oppLife - g.damage);
@@ -185,6 +194,9 @@ for (const [N, scene, ok] of [[SK, skScene, g => g.graveyard.some(i => i.card.na
   });
   wires.push(async () => { for (const last of [false, true]) await remoteCheck(`${N} (seat 0 aims ${last ? 'at the last option' : 'at the first option'})`, '', () => { const gs = duelAt(0); putOn(gs[1], SA); scene(gs[0]); return { gs }; }, gs => { bolt(gs[0]); },
     q => (q.kind === 'target' || q.kind === 'player' ? ((q.options || [])[last ? q.options.length - 1 : 0] || { k: 'auto' }).k : 'auto'), [0], gs => gs[1].life + gs[1].battlefield.length * 100 < 140 || gs[1].life < 40, '0:target'); });
+  // R17-04: seat 1 casts the Bolt at seat 0 (an Angel and 40 life): first or last option
+  wires.push(async () => { for (const last of [false, true]) await remoteCheck(`${N} (seat 1 aims ${last ? 'at the last option' : 'at the first option'})`, '', () => { const gs = duelAt(1); putOn(gs[0], SA); scene(gs[1]); return { gs }; }, gs => { bolt(gs[1]); },
+    q => (q.kind === 'target' || q.kind === 'player' ? ((q.options || [])[last ? q.options.length - 1 : 0] || { k: 'auto' }).k : 'auto'), [1], gs => (gs[0].life < 40 || gs[0].battlefield.length === 0) && gs[1].life === 40, '1:target'); });
 }
 
 // ================================================================ Feldon of the Third Path: the AUTOPILOT's own use goes through the stack (Return the Favor)

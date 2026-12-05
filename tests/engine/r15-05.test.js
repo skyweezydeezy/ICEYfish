@@ -33,6 +33,8 @@ function table(nOpp, theirs, mine) {
   const a = p.games[0]; for (const c of ['W', 'U', 'B', 'R', 'G', 'W', 'U', 'B', 'R', 'G', 'R', 'U']) a.floating.push({ src: null, colors: new Set([c]), floating: true });          // every colour, so any spell can be cast
   return { p, a, foes: p.games.slice(1) };
 }
+// R17-04: Practice has no opponent: the spell must be cast (it leaves the hand for the graveyard), my own creature must stay undamaged on the battlefield and my life must not change
+const pracState = (g, spell, mine) => { const me = g.battlefield.find(p => p.card.name === mine); return [g.graveyard.some(x => x.card.name === spell) && g.hand.length === 0 && !!me && !(me.damage > 0) && g.life === 40, `${spell} cast with no opponent: it is in the graveyard, my ${mine} is on the battlefield undamaged, life 40`, `gy ${g.graveyard.map(x => x.card.name)} hand ${g.hand.length} ${mine} dmg ${me ? me.damage || 0 : 'gone'} life ${g.life}`]; };
 const hand = (g, n) => { const i = { iid: g.nextIid++, card: by(n) }; g.hand.push(i); return i; };
 const seatOf = (g, pick) => { g.ask = null; D.seat(g); return pick; };
 // autopilot cast, or a seated person who answers every question with `answer` ('auto' = every default); returns the questions asked
@@ -155,28 +157,28 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   // --- Windswift Slice: biter and victim chosen as it is cast ---
   await card('Windswift Slice', sw('Windswift Slice', ['Gigantosaurus', 'Serra Angel'], ['Reckless Barbarian', 'Memnite'], 'a biter of mine kills a creature of theirs and the excess makes Elf Warriors', t => t.foes.some(f => f.graveyard.length === 1) && elves(t) >= 1, { asks: 'target/biter', podAsks: 'target/bitten' }), /target\/bit/);
   goldfish('Windswift Slice', ['Windswift Slice', 'Gigantosaurus']);
-  practice('Windswift Slice', g => { lands(g, 3, 'Forest'); putOn(g, 'Gigantosaurus'); const i = hand(g, 'Windswift Slice'); G.castCard(g, i); return [true, 'cast with no opponent: no crash, no hang', '']; });
+  practice('Windswift Slice', g => { lands(g, 3, 'Forest'); putOn(g, 'Gigantosaurus'); const i = hand(g, 'Windswift Slice'); G.castCard(g, i); return pracState(g, 'Windswift Slice', 'Gigantosaurus'); });
   // --- Soul's Fire: "any target" ---
   await card("Soul's Fire", sw("Soul's Fire", ['Gigantosaurus', 'Serra Angel'], ['Reckless Barbarian', 'Memnite'], "a creature of mine deals its power to a target: a foe creature dies or a foe loses life", t => t.foes.some(f => f.graveyard.length === 1 || f.life < 40)), /target\/bit/);
   goldfish("Soul's Fire", ["Soul's Fire", 'Gigantosaurus']);
-  practice("Soul's Fire", g => { lands(g, 3, 'Mountain'); putOn(g, 'Gigantosaurus'); const i = hand(g, "Soul's Fire"); G.castCard(g, i); return [true, 'cast with no opponent: no crash, no hang', '']; });
+  practice("Soul's Fire", g => { lands(g, 3, 'Mountain'); putOn(g, 'Gigantosaurus'); const i = hand(g, "Soul's Fire"); G.castCard(g, i); return pracState(g, "Soul's Fire", 'Gigantosaurus'); });
   // --- Bite Down ---
   await card('Bite Down', sw('Bite Down', ['Gigantosaurus', 'Serra Angel'], ['Reckless Barbarian', 'Memnite'], 'a creature of mine deals damage equal to its power to a creature of theirs, which dies', t => t.foes.some(f => f.graveyard.length === 1)), /target\/bit/);
   goldfish('Bite Down', ['Bite Down', 'Gigantosaurus']);
-  practice('Bite Down', g => { lands(g, 3, 'Forest'); putOn(g, 'Gigantosaurus'); const i = hand(g, 'Bite Down'); G.castCard(g, i); return [true, 'cast with no opponent: no crash, no hang', '']; });
+  practice('Bite Down', g => { lands(g, 3, 'Forest'); putOn(g, 'Gigantosaurus'); const i = hand(g, 'Bite Down'); G.castCard(g, i); return pracState(g, 'Bite Down', 'Gigantosaurus'); });
   // --- Dizzy Spell: -3/-0 on any creature, chosen as it is cast ---
   await card('Dizzy Spell', sw('Dizzy Spell', ['Serra Angel', 'Memnite'], ['Wurmcoil Engine', 'Llanowar Elves'], 'the biggest foe creature gets -3/-0 until end of turn', t => t.foes.some(f => pt(f, 'Wurmcoil Engine') === '3/6')), /target\/shrink/);
   goldfish('Dizzy Spell', ['Dizzy Spell', 'Wurmcoil Engine']);
-  practice('Dizzy Spell', g => { lands(g, 2, 'Island'); putOn(g, 'Memnite'); const i = hand(g, 'Dizzy Spell'); G.castCard(g, i); return [true, 'cast with no opponent: no crash, no hang', '']; });
+  practice('Dizzy Spell', g => { lands(g, 2, 'Island'); putOn(g, 'Memnite'); const i = hand(g, 'Dizzy Spell'); G.castCard(g, i); return pracState(g, 'Dizzy Spell', 'Memnite'); });
   // --- Spectacular Showdown: a double strike counter on a creature, goaded; chosen as it is cast ---
   const goaded = t => t.p.games.some(g => g.battlefield.some(q => q.goaded != null));
   await card('Spectacular Showdown', sw('Spectacular Showdown', ['Serra Angel', 'Memnite'], ['Wurmcoil Engine', 'Llanowar Elves'], 'one creature gets a double strike counter and is goaded', t => goaded(t) && t.a.graveyard.some(i => i.card.name === 'Spectacular Showdown')), /target\/showdown/);
   goldfish('Spectacular Showdown', ['Spectacular Showdown', 'Serra Angel']);
-  practice('Spectacular Showdown', g => { lands(g, 3, 'Mountain'); putOn(g, 'Serra Angel'); const i = hand(g, 'Spectacular Showdown'); G.castCard(g, i); return [true, 'cast with no opponent: no crash, no hang', '']; });
+  practice('Spectacular Showdown', g => { lands(g, 3, 'Mountain'); putOn(g, 'Serra Angel'); const i = hand(g, 'Spectacular Showdown'); G.castCard(g, i); return pracState(g, 'Spectacular Showdown', 'Serra Angel'); });
   // --- Clever Concealment: any number of your nonland permanents phase out; chosen as it is cast ---
   await card('Clever Concealment', sw('Clever Concealment', ['Serra Angel', 'Memnite'], ['Wurmcoil Engine'], 'cast: the autopilot phases nothing out (it would lose its board)', t => t.a.graveyard.some(i => i.card.name === 'Clever Concealment') && !(t.a.phased || []).length), /target\/phaseMany/);
   goldfish('Clever Concealment', ['Clever Concealment', 'Serra Angel']);
-  practice('Clever Concealment', g => { lands(g, 3, 'Island'); putOn(g, 'Serra Angel'); const i = hand(g, 'Clever Concealment'); G.castCard(g, i); return [true, 'cast with no opponent: no crash, no hang', '']; });
+  practice('Clever Concealment', g => { lands(g, 4, 'Plains'); putOn(g, 'Serra Angel'); const i = hand(g, 'Clever Concealment'); G.castCard(g, i); return pracState(g, 'Clever Concealment', 'Serra Angel'); });
   T('Clever Concealment: a seated person who picks Serra Angel phases exactly it out', () => {
     const cfg = sw('Clever Concealment', ['Serra Angel', 'Memnite'], ['Wurmcoil Engine'], '', () => true), t = mkT(cfg, 1);
     const qs = go(t, Object.assign({}, cfg, { answer: q => { return q.what === 'phaseMany' ? [q.options.findIndex(o => o.card.name === 'Serra Angel')] : 'auto'; } }), true);
