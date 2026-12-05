@@ -17,15 +17,18 @@ const mkFetch = cards => async (url, o) => {
 global.fetch = async u => { stray.push(String(u)); throw new Error('unmocked fetch: ' + u); };           // nothing passes except through opts.fetch below
 const P = require('../../tools/preview-set.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'r15-06-')); const setDir = path.join(tmp, 'sets'); fs.mkdirSync(setDir);
-fs.copyFileSync(path.join(__dirname, '..', '..', 'goldfish', 'static', 'data', 'sets', 'index.json'), path.join(setDir, 'index.json'));
+{ const ix = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'goldfish', 'static', 'data', 'sets', 'index.json'), 'utf8')); ix.sets = ix.sets.filter(s => s.code !== 'nau'); fs.writeFileSync(path.join(setDir, 'index.json'), JSON.stringify(ix)); }          // the repo now holds the real Nauctis preview (v375): the scratch copy starts without it
 const mapi = require('../../tools/engine/lib.js');
+// the fixture uses the real Nauctis cards; hide the repo's own nau records so the run sees them as new, as on the day before they were committed
+const libNoNau = Object.assign({}, mapi, { db() { const d = mapi.db(); return { byName: new Map([...d.byName].filter(([, c]) => c.set !== 'nau')), all: d.all.filter(c => c.set !== 'nau') }; } });
+const repoSet = path.join(__dirname, '..', '..', 'goldfish', 'static', 'data', 'sets', 'nau.json'), repoSetBefore = fs.existsSync(repoSet) ? fs.readFileSync(repoSet, 'utf8') : null;
 
 (async () => {
   // fixture: a Lightning Bolt reprint (already in the app) and two cards with preview dates
   const cards = JSON.parse(JSON.stringify(FX.cards));
   const bolt = { object: 'card', id: '00000000-0000-4000-8000-000000000999', name: 'Lightning Bolt', layout: 'normal', rarity: 'common', mana_cost: '{R}', cmc: 1, type_line: 'Instant', oracle_text: 'Lightning Bolt deals 3 damage to any target.', colors: ['R'], color_identity: ['R'], keywords: [], legalities: { commander: 'legal' }, set: 'nau', collector_number: '950', reprint: false, released_at: '2027-02-05' };
   cards.push(bolt); cards.find(c => c.name === 'Preview Bolt').preview = { previewed_at: '2026-11-01' }; cards.find(c => c.name === 'Preview Sage').preview = { previewed_at: '2026-12-01' };
-  const opts = { fetch: mkFetch(cards), wait: 0, date: '2026-12-05' };
+  const opts = { fetch: mkFetch(cards), wait: 0, date: '2026-12-05', lib: libNoNau };
 
   // ---- fetch + --since
   const all = await P.fetchPreview('nau', null, opts);
@@ -60,9 +63,8 @@ const mapi = require('../../tools/engine/lib.js');
   check('set file: each record has the engine coverage report (cov.status)', set.cards.every(c => c.cov && ['full', 'approx', 'partial', 'none'].includes(c.cov.status)));
   check('set file: records are fetch-sets.js format (no images, rarity kept, set + cn)', set.cards.every(c => !c.images && c.rarity && c.set === 'nau' && c.cn));
   const ie = idx.sets.find(s => s.code === 'nau');
-  check('index.json: entry with preview:true and the card count; other sets untouched', ie && ie.preview === true && ie.cards === 10 && idx.sets.length === JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'goldfish', 'static', 'data', 'sets', 'index.json'), 'utf8')).sets.length + 1);
-  const repoSet = path.join(__dirname, '..', '..', 'goldfish', 'static', 'data', 'sets', 'nau.json');
-  check('the repo\'s own data folder has no nau.json (--out is a dry run)', !fs.existsSync(repoSet));
+  check('index.json: entry with preview:true and the card count; other sets untouched', ie && ie.preview === true && ie.cards === 10 && idx.sets.length === JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'goldfish', 'static', 'data', 'sets', 'index.json'), 'utf8')).sets.filter(s => s.code !== 'nau').length + 1);
+  check('the repo\'s own nau.json is untouched by a run with --out', (fs.existsSync(repoSet) ? fs.readFileSync(repoSet, 'utf8') : null) === repoSetBefore);
   check('a second run replaces the entries (no duplicates)', (await P.main(['nau', '--out', setDir, '--report', rp], opts), JSON.parse(fs.readFileSync(path.join(setDir, 'nau.json'), 'utf8')).cards.length === 10));
 
   // ---- helpers
