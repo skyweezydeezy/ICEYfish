@@ -1,6 +1,7 @@
 {
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
+    {"v":362,"lines":["Easier to use with a keyboard or screen reader: the tabs work with the arrow keys, every control has a label, and low-contrast text is brighter.","A Privacy page (privacy, affiliate links, contact) is linked at the bottom of the app."]},
     {"v":361,"lines":["Eight X-cost cards now work: Glava, Five-Advents Mage (X can become 5), Domesticated Hydra, Citanul Flute, Chimeric Staff, Waker of the Wilds, Silklash Spider, Snake Basket and Mask of the Jadecrafter.","Cancelling the X choice for an ability now cancels the ability instead of using it for X = 0."]},
     {"v":360,"lines":["The speed slider now paces every card: in Duel, Pod and Practice each spell or land the computer plays waits the slider's seconds, one card at a time."]},
     {"v":359,"lines":["The card viewer's buy buttons are now Mana Pool first and Star City Games second (TCGplayer's price still shows)."]},
