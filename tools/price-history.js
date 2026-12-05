@@ -107,7 +107,7 @@ module.exports = { SHARDS, KEEP_DAYS, fnv, shardOf, frontFace, quant, trackedNam
 if (require.main === module) {
   const a = process.argv.slice(2), di = a.indexOf('--date');
   const date = di >= 0 ? a[di + 1] : new Date().toISOString().slice(0, 10);
-  const pos = a.filter((x, i) => !x.startsWith('--') && i !== di + 1);
+  const pos = a.filter((x, i) => !x.startsWith('--') && (di < 0 || i !== di + 1));          // without --date, di + 1 is 0: it used to drop the names file (v368 deploy)
   if (pos.length < 2 || !/^\d{4}-\d\d-\d\d$/.test(date)) { console.error('usage: node tools/price-history.js <manapool-names.json> <history-dir> [--date YYYY-MM-DD]'); process.exit(2); }
   try {
     const r = run(pos[0], pos[1], path.join(__dirname, '..', 'goldfish', 'static'), date);
