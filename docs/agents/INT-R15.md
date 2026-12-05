@@ -12,13 +12,13 @@ Plan: the owner's round-15 scope (PROJECT_STATE.md 2026-12-04 10:41Z / 10:47Z en
 ## Roster
 | Id | Session | Branch | Area | Wave | Status |
 |---|---|---|---|---|---|
-| R15-01 | session_01K5kL4XZccs8pQFtUj3kgtd | claude/r15-01-deckprobe | deck watch list, probe side (tool) | A | Integrated |
-| R15-02 | session_01K5kL4XAngPodiqEtfVNkkf | claude/r15-02-pony | My Little Pony cards | A | Integrated |
+| R15-01 | session_01K5kL4XZccs8pQFtUj3kgtd | claude/r15-01-deckprobe | deck watch list, probe side (tool) | A | Verified, archived |
+| R15-02 | session_01K5kL4XAngPodiqEtfVNkkf | claude/r15-02-pony | My Little Pony cards | A | Verified, archived |
 | R15-03 | session_01K5kL4Zm1HhDP8nUkttU51W | claude/r15-03-teachprobe | Teach-issue probe workflow | A | Verified 0685a993, archived |
 | R15-04 | session_01K5kL4ZXgrGTcU9p3jvvYQX | claude/r15-04-scaffold | six-mode scaffold + test hygiene | A | Verified 661341dd, archived |
-| R15-05 | session_01K5kL4WKnuGtfWDm6HVmehy | claude/r15-05-lists | shared-helper lists + cast-time targets | A | Integrated |
-| R15-07 | session_01K5kL4Va8KfHZnngYF1ooQL | claude/r15-07-top3000 | top-3000 unread cards | A | Integrated |
-| R15-06 | session_01K5kL4WgLAU2N6ThG27UygG | claude/r15-06-preview | pre-teach preview sets | B (from 03) | Integrated |
+| R15-05 | session_01K5kL4WKnuGtfWDm6HVmehy | claude/r15-05-lists | shared-helper lists + cast-time targets | A | Verified, archived |
+| R15-07 | session_01K5kL4Va8KfHZnngYF1ooQL | claude/r15-07-top3000 | top-3000 unread cards | A | Verified, archived |
+| R15-06 | session_01K5kL4WgLAU2N6ThG27UygG | claude/r15-06-preview | pre-teach preview sets | B (from 03) | Verified, archived |
 | R15-08 | session_01K5kL4XwRYmGCBxxjZ5vQpi | claude/r15-08-deckgaps | built-in deck real gaps | B (from batch 3) | Active |
 
 ## Test status
@@ -41,3 +41,4 @@ Plan: the owner's round-15 scope (PROJECT_STATE.md 2026-12-04 10:41Z / 10:47Z en
 - 04:46Z R15-05 re-delivered 2caa230 = e395f63 + v367 merge only; the merged e395f63 stands (v367 already in merge-r15).
 - 04:49Z R15-02 Complete c8198db (engine green; base d52c4de + v367 + merge-r15 @ cdffb76). Pony block (fx r1502Toy / Discord / Luna / Flutter / Prot), art-tags.json (tools/build-art-tags.js, decided by name/type, no art opened), setting "Pony toys you own" (opts.toys, default 3, 0-6), nighttime = g.dayNight === 'night'; exports setArtTags / setCardPool / hasArt / ponyToys; decide.js TARGET_WORDS r1502Stare; sw.js SHELL + data/art-tags.json; pins rules-batch13 / teach-ct52f / t145-known-partial updated. r15-02 108, UI r15-02-pony 6. Known: Fluttershy stare / Rarity toy picked at resolution; Anypony = controller only.
 - 04:50Z merged R15-06 56efd75d (3e1b8561), clean; R15-02 c8198db (merge), clean. INT-R15 commit 1d8ff28f: R15-02's `r1502Lockable` term moved onto R15-05's CAST_LOCK list (lockableBase is read only by lockable, so behaviour is identical). Batch 4 worktree 1d8ff28f: 67 files pass (r15-01/02/05/06/07, rules-batch13, teach-ct52f, builtin-decks, sets, all t145*); UI r15-02-pony 6/6, settings-gear 48/48; matrix-check r15-02: 6 cards 0 gaps; oracle-probe on the six Pony cards: 0 SILENT / PARTIAL. Sweep = baseline (bad 0, 3213 / 10733, every kind); fingerprint a36ab3a4 = baseline = union (R15-02 and R15-06 reported 0 lines).
+- 05:00Z GitHub engine green on batch 3 (462ca2a9) and batch 4 (90f1d4f1). Archived R15-01 ($2.91), R15-05 ($2.14), R15-07 ($3.39), R15-02 ($6.64), R15-06 ($0.99); earlier R15-03 ($0.86), R15-04 ($1.48). Probe "before" running at c35da1bc (v367 engine + R15-01 probe).
