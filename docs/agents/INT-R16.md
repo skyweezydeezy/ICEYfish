@@ -12,5 +12,11 @@ Plan: MAIN 11's round-16 mission (small, demand-driven) + docs/agents/INT-R15.md
 ## Roster
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
+| R16-01 | session_01K5kL4V9ZiXuozcpRWGheKv | claude/r16-01-teach | A1 Teach pipeline part 2 (tool) | Active |
+| R16-05 | session_01K5kL4Y3HH2MeegLQP98TKq | claude/r16-05-locks | A5 resolution-time picks | Active |
+| R16-06 | session_01K5kL4VAodZj7tNJN4Dch5j | claude/r16-06-scaffold | A6 scaffold coverage (tool) | Active |
+| R16-08 | session_01K5kL4Y34NpNZhDYH9Unf6m | claude/r16-08-leftovers | A8 round-15 card leftovers | Active |
+| R16-TRK | session_01K5kL4ZSMN7gzixCXvUTCYu | claude/r16-trk | Star Trek data import | Active |
 
 ## Test status
+- 09:53Z all five started (Sonnet medium) from claude/merge-r16 @ 6d548ea4 (= v374 fa7072e8 + briefs). Baseline sweep + fingerprint running in a worktree at fa7072e8.
