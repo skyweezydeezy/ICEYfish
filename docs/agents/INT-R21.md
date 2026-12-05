@@ -25,3 +25,4 @@ Plan: INT-R20's recommendations, full size: wave A R21-01..06. Briefs: docs/agen
 ## Test status
 - 18:27Z v387 baseline (worktree d6b5f61d): sweep, fingerprint and probe 'before' (--all-cards, 4 shards) started.
 - 18:28Z six wave-A sessions started (Sonnet medium) from claude/merge-r21 @ 7ec972ab. Area 9 not started: both cards found in the data (to R21-02 as stretch).
+- 18:31Z v387 baseline: fingerprint d26ea4c2 (= v383 / v381); sweep bad 0, 3213 turns, 10739 questions, every kind = round 20's final (target 565); probe 'before' 10445 cards, 7884 open lines on 5880 cards (WAIT 3872, IGNORED 1723, PARTIAL 752, SILENT 331, NOOP 213; = INT-R20's 'after'). Sent to all six.
