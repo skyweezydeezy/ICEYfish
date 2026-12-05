@@ -1,6 +1,7 @@
 {
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
+    {"v":394,"lines":["Seismic Assault and Borborygmos Enraged: discard a land card to deal damage (you pick the land; Cancel backs out). Rot-Tide Gargantua exploits, and every opponent sacrifices a creature."]},
     {"v":393,"lines":["Emerge works: sacrifice a creature to cast Elder Deep-Fiend, Wretched Gryff, Decimator of the Provinces and (with Zekes) every sea monster for less.","Taught on request: The Noble Serpent, Zekes, Tecton, Gyruda, Shield Broker, Scourge of Fleets, Spawning Kraken (one 9/9 per creature that connects), Slinn Voda and Moritte of the Frost."]},
     {"v":392,"lines":["The card menu looks the same everywhere: on iPad and phones it now opens as the PC pop-up right beside the card, instead of a sheet from the bottom of the screen."]},
     {"v":391,"lines":["Taught on request: Master of Waves, Sin, Spira's Punishment, Seasoned Pyromancer (its graveyard ability), Wrenn and Six's emblem, Borborygmos Enraged's combat trigger, and the cast triggers of Lashweed Lurker and Distended Mindbender."]},
