@@ -16,7 +16,7 @@ Plan: MAIN 11's round-17 mission + docs/agents/INT-R16.md recommendations (areas
 | R17-02 | session_01K5kL4ZcZnMbfN5DNHnQQkG | claude/r17-02-counters | A2 counters + replacement | Verified 2bd098c, archived |
 | R17-04 | session_01K5kL4Yfb4tyRWpstKMte7D | claude/r17-04-harden | A4 test hardening (tests only) | Verified af41612, archived |
 | R17-05 | session_01K5kL4ZuVX2RsPoAG7RVejE | claude/r17-05-gift | A5 gift at cast + Comet Storm + Apex | Verified b664671, archived |
-| R17-03 | session_01K5kL4WrxP7tqggVXszAmpE | claude/r17-03-triggers | A3 Star Trek triggers + draw / discard (wave B) | Active from 62b3d413 |
+| R17-03 | session_01K5kL4WrxP7tqggVXszAmpE | claude/r17-03-triggers | A3 Star Trek triggers + draw / discard (wave B) | Integrated b240041 |
 
 ## Test status
 - 11:03Z four wave-A sessions started (Sonnet medium) from claude/merge-r17 @ 05b5d65 (= v377 b33eecf + briefs). v377 baseline sweep + fingerprint running in a worktree at b33eecf.
@@ -30,3 +30,70 @@ Plan: MAIN 11's round-17 mission + docs/agents/INT-R16.md recommendations (areas
 - 11:40Z merged in order A4 af41612 -> A5 b664671 -> A1 9a453b4. One conflict: the CAST_LOCK list, R17-02's and R17-05's push lines side by side (both kept, each in its own block). Checked by hand: g._atkOnly (A1) in castCard0's lockTargets line vs A5's castCard changes: separate lines, both present. 28 files pass (r17-01/02/04/05, every hardened r13-r15 file, r14-02/03, r15-02/07, r16-05/08, t100-group-b, t145-gj-3/pz-9, nl-or, rules-batch13, fastest-duel, fix-350a/b, fam-1). A4's KNOWN Comet Storm bug passes strict on the merge (R17-05's rewrite fixed it): gate dropped at merge, the check is always strict. matrix-check --strict: every r13-r17 card file 0 gaps 0 warnings (r16-trk: backlog scan, 15 gaps as before; r17-04: its own VACRESP fixtures, 0 cards).
 - 11:42Z at 0c1ad57-batch (worktree wt-b1 = v377 + R17-02/04/05/01): sweep bad 0, 3213 / 10734 (target 562, protect 183; every other kind = baseline) = R17-05's reported counts; fingerprint d26ea4c2122232d87c9a3956679d199e: diff with v377 = exactly R17-05's 3 lines (pod 4 life 12.025/4.050 -> 11.725/4.075, avgRound 11.3500 -> 11.3250; match 6 lifeA 17.300 -> 17.100, one game turn 11 -> 15; match 7 lifeA 13.275 -> 13.250); every win count equal = union of reported lines (R17-01/02/04: 0).
 - 11:50Z GitHub engine green on ed1f86c (v377 + R17-02/04/05/01). R17-01 ($5.38, 94k out), R17-04 ($3.35, 63k), R17-05 ($4.42, 101k) archived (unpushed_work false). R17-03 told the new head and baseline (d26ea4c2, 10734). Probe 'before' (worktree b33eecf, --all-cards 4 shards) running.
+- 11:52Z R17-03 Complete b240041 (engine green; merged ed1f86c before reporting): Janeway (explore), Picard Luminary (historic ETB draw; seek out r1703Seek: +1/+1 and two charge counters via addCounters, trigger-time targets), Data (discover 4 on the second draw), Gorkon (two exile targets at trigger time), Chapel / Species 8472 / Deep Space Scan (n 'DIFFLANDS'), Live Long and Prosper, Make It So mode 1. r17-03 89. One CAST_LOCK line in its own block. Unowned: n resolver (DIFFLANDS line). Sweep / fingerprint = ed1f86c (0 lines). Merged: tree = b240041 for goldfish/tests/tools; matrix-check --strict 9 cards 0 gaps 0 warnings; r17-01..05, r15-08, r16-05/08, rules-batch13, fastest-duel pass.
+- 11:56Z final engine (worktree wt-b2 = v377 + all five): sweep bad 0, 3213 / 10734 (target 562, protect 183) = ed1f86c; fingerprint d26ea4c2 = ed1f86c = union of reported lines (R17-05's 3; others 0).
+- 11:58Z probe, like with like (oracle-probe.js unchanged this round; before = worktree b33eecf = v377; after = worktree wt-b2; --all-cards, 4 shards each, ~1 min / shard): 7888 cards both. 26 cards better (all Star Trek: every card the round taught except Federation Resupply 2 -> 1 open), 0 cards worse. Open lines 1456 -> 1428, open cards 1271 -> 1246; IGNORED 725 -> 700, PARTIAL 381 -> 378; SILENT 187 and NOOP 163 unchanged. R17-04 / R17-05 (tests, timing) are not visible to the probe, as expected.
+
+## Merged
+| Branch | Commit | Own tests | Notes |
+|---|---|---|---|
+| claude/r17-02-counters | 2bd098c | r17-02 109 | counters + M'Benga replacement; clean |
+| claude/r17-04-harden | af41612 | r17-04 17 (+ 9 hardened r13-r15 files) | tests only; clean; R17_STRICT gate dropped at merge (R17-05 fixed the bug it found) |
+| claude/r17-05-gift | b664671 | r17-05 158 (+ r14-02/03, r15-08, r16-05 updated) | CAST_LOCK conflict with R17-02's line: both kept |
+| claude/r17-01-station | 9a453b4 | r17-01 94 | Station subsystem; clean (decide.js TARGET_WORDS 'station', existing kind) |
+| claude/r17-03-triggers | b240041 | r17-03 89 | Star Trek triggers + draw; clean |
+Live did not move during the round (Version 377 throughout).
+
+## Card matrix (Practice | Goldfish | Duel auto | Duel seated | Pod | Remote); every ok cell names a check (VERBOSE=1); matrix-check --strict 0 gaps 0 warnings on r17-01/02/03/05, re-run by INT-R17 on the merge
+- R17-01 Kirk, Zefram, Kes: ok in five, Remote n/a (no question). Federation Resupply, Guidance Failure, Stray from History, Sulu, Enterprise-D: ok in all six (seat 0 / 1). Known: Stray from History's card targets picked at resolution (mode at cast).
+- R17-02 M'Benga, Troi, Dominion Supervisor, McCoy, Phlox: ok in five, Remote n/a (no question). Chekov and McCoy, O'Brien, Data, Harry Kim: ok in all six.
+- R17-03 Janeway, Picard, Gorkon, Make It So: ok in all six. Data, Chapel, Species 8472, Deep Space Scan, Live Long and Prosper: ok in five, Remote n/a (no question). Known: Make It So's targets picked at resolution (modal spells have no cast-time lock).
+- R17-05 Starfall, Parting Gust, Dawn's Truce, Into the Flood Maw, Peerless Recycling, Comet Storm, Apex Altisaur: ok in all six (seat 0 / 1).
+- R17-04: n/a (tests). Every r13-r16 card file now 0 SEAT1 / WEAKP / VACRESP warnings.
+
+## Usage (get_session; Sonnet medium)
+| Session | Output tokens | Cost USD | Context |
+|---|---|---|---|
+| R17-02 | 63,438 | 3.50 | 292k |
+| R17-04 | 62,500 | 3.35 | 256k |
+| R17-05 | 100,608 | 4.42 | 322k |
+| R17-01 | 94,436 | 5.38 | 337k |
+| R17-03 | 83,520 | 4.58 | 312k |
+| Work total (5 sessions) | 404,502 | 21.23 | |
+| INT-R17 (Opus medium, at 11:58Z) | 32,580 | 4.23 | 229k |
+Round 16: work $13.02 (5 sessions). Round 17: work $21.23 (5 sessions, avg $4.25: four card areas with full six-mode checks). Wall time 11:01Z -> about 12:10Z.
+
+## RECOMMENDATIONS FOR THE NEXT ROUND (round 18): the round-17 after-action review
+### Planned vs happened
+- Planned: four wave-A areas (A1 Station, A2 counters, A4 test hardening, A5 gift at cast + Comet Storm + Apex) and A3 in wave B after A2. Happened: all five Complete within ~50 minutes, 34 cards taught or re-timed, one trivial conflict (two CAST_LOCK push lines side by side), sweep and fingerprint = union of reported lines, probe 26 cards better / 0 worse.
+- What worked: A2 merged first and A3 started from it at once (wave B ran while wave A was still finishing); A1 merged A2 itself before reporting (merge-before-report message). A4's hardened checks found a REAL engine bug (Comet Storm lost X after a response), and A5's rewrite fixed it in the same round: hardening and the owning area in one round paid off.
+- What went wrong: the first baseline fingerprint started before its worktree existed (a race in one shell line; re-run; 3 minutes). CI took ~15 minutes on one run (shard 1 slow); the wait-before-push rule held, nothing was cancelled.
+
+### Plain count left
+- Star Trek gap cards: 200 at round 16 -> about 174 open (26 fixed this round). Biggest groups left: "other" 27, triggers of other permanents ~25, removal 18, recursion 17, draw / discard ~15, Station stretch (Gaseous / Subspace Anomaly New Planet, Stargazer, Picard, Scott, Võx), tokens 12, mana / cost 12, mill 11, copy 9, replacement 7 (incl. Geordi La Forge, Optimization Annex), "face a dilemma" cards (no dilemma mechanic: about 6 cards).
+- Engine known issues: modal spells have no cast-time target lock (Make It So, Stray from History: targets at resolution); gyReturn targets at resolution; Station / Equip / Crew menu has no main-phase gate; charge counters put by a third source skip Enterprise-D's trigger (staged-station branch returns before countersPutAfter); Comet Storm extra targets creatures / planeswalkers only (no players); Picard Luminary token mana value 0.
+- Carried: A6 (Anypony "may activate", Spider-Man / Selfless Spirit sacrifice in a person's menu), A7 probe "when asked" snap, A9 top-3000 part 2 (owner's word).
+
+| # | Area | Cards / subsystem | Files and regions | Why next | Wave |
+|---|---|---|---|---|---|
+| 1 | Modal-spell target lock | cast-time targets for modal spells and gyReturn (Make It So, Stray from History, every "choose one" with a target) | lockTargets / CAST_LOCK (owner), modal fx | rules timing (601.2c) across many cards, two Star Trek known issues | A |
+| 2 | Star Trek: Planet + Station stretch | Gaseous / Subspace Anomaly (New Planet token), Stargazer, Picard, Scott, Võx | R17-01's block (owner), stationMana | finishes the Station subsystem | A |
+| 3 | Charge counters through one helper | Geordi La Forge, Optimization Annex, Enterprise-D third-source trigger | addCounters / counterAmount cmx (owner) | one path for every charge counter | A (before 2 if both touch addCounters: merge 3 first) |
+| 4 | Star Trek: removal + recursion | ~8 most-played of 18 + 17 | own block | next-largest groups | A |
+| 5 | Star Trek: remaining draw / discard + triggers | Uhura, Test of Identity, Captain Kirk modes, Raffi Musiker, Curzon Dax, Lt. Arex, Salt Vampire, Rules of Acquisition, Seven of Nine Unassimilated | own block | R17-03's leftovers | B (after 1: Make It So-like modal cards) |
+| 6 | Another player activates / person menus | Anypony "may activate", Spider-Man / Selfless Spirit sacrifice in a person's own menu; main-phase gate for Station / Equip / Crew | abilityList, activated-ability loop (owner) | known issues of rounds 15-17 | A |
+| 7 | Dilemma mechanic | "whenever you face a dilemma" (Jett Reno, Melkotian Adjudicator, Elim Garak, Seven of Nine, Obsidian Order Operative) | new block | a Star Trek mechanic with no engine support | optional (check the CR / set rules first) |
+| 8 | Probe part 10 | "when asked" snap so timing work shows | oracle-probe.js | rounds 16-17 timing work invisible to the probe | optional |
+| 9 | Teach pipeline live check (MAIN) | first real teach-probe comment | none | still only mock-tested | MAIN |
+| 10 | Test infra (MAIN) | tests/timings.json refresh (5 new r17 files) | tests/timings.json | shard balance; one shard ran ~15 min this round | MAIN, with the merge |
+Hot-spot owners for round 18: area 1 owns lockTargets / CAST_LOCK / lockAbilityFx; area 2 owns R17-01's Station block and stationMana; area 3 owns addCounters / counterAmount; area 6 owns abilityList and the activated-ability loop.
+
+### Session plan for round 18
+- 5-6 Sonnet medium sessions: wave A areas 1, 2, 3, 4, 6; wave B area 5 after area 1. Area 3 merges before area 2 (both near charge counters). Areas 7 and 8 only on the owner's word. One Opus medium compile session. Expect about $20-25 at round-17 rates ($4.25 average for a six-mode card area; a tool or test area about $3.35).
+
+### Process changes learned while merging (round 17)
+(a) Merge-before-report message: when a branch another area builds on merges, the compile session messages the dependents at once with the new head and the new baseline numbers (sweep per kind, fingerprint). R17-01 and R17-03 reported against the right baseline with no re-run at merge.
+(b) Hardening and its owning area in the same round: when a tests-only area finds an engine bug, gate the strict check (R17_STRICT) and route it to the area that owns the code; the compile session drops the gate at merge once the strict run passes. Rule: a known-bug gate never reaches the live branch if the strict run passes on the merge.
+(c) Briefs point at existing hooks: R17-01 noted that a.permits, handPick, TU_KIND already existed; a brief that names the hooks to grep first saves a card session its first half hour.
+(d) Start each baseline in its own shell line after the worktree exists (never `git worktree add ... &` and a second command in the same line).
+(e) The probe is cheap now (~1-1.5 min a shard on 4 shards): run before / after every round, not only on timing rounds.
