@@ -727,6 +727,7 @@
     else if (/return enchanted creature card to the battlefield under your control/i.test(text)) fx.push({ type: 'reanimate', from: 'any', aura: true });                       // Animate Dead
     else if (/^return target creature card from your graveyard to the battlefield/i.test(text) || /(?:^|\. )return target creature card from your graveyard to the battlefield/i.test(text)) fx.push(Object.assign({ type: 'reanimate', from: 'own', zombie: /black zombie/i.test(text) }, /you gain life equal to its mana value/i.test(text) ? { gain: true } : {}, /you gain life equal to (?:that creature's|its) toughness/i.test(text) ? { gainTough: true } : {}));
     if (/emblem with "at the beginning of your upkeep, you may cast a legendary spell from your hand, from your graveyard, or from among cards you own in exile without paying its mana cost/i.test(withQuotes)) fx.push({ type: 'kayaEmblem' });          // Kaya the Inexorable
+    if (/emblem with ["“]instant and sorcery cards in your graveyard have retrace/i.test(withQuotes)) fx.push({ type: 'w6Emblem' });          // TEACH-IMPORT Wrenn and Six -7
     if (/emblem with "you may play lands and cast permanent spells from your graveyard/i.test(withQuotes)) fx.push({ type: 'wrennEmblem' });          // Wrenn and Realmbreaker
     if (/if target player has fewer than nine poison counters, they get a number of poison counters equal to the difference/i.test(text)) fx.push({ type: 'poisonWin' });          // Vraska, Betrayal's Sting: up to nine poison counters (ten lose the game)
     else if ((m = plain.match(/\b(?:each opponent|target opponent|target player|that player|defending player|they) gets? (a|an|one|two|three|four|five|\d+) poison counters?/i) || plain.match(/\band gets? (a|an|one|two|three|\d+) poison counters?/i))) fx.push({ type: 'poison', n: num(m[1]) });          // Prologue to Phyresis, Infectious Inquiry, Vraska's Fall (an emblem's quoted ability is not read here)
@@ -4582,6 +4583,13 @@
         // Soul of Zendikar / Soul of New Phyrexia: the graveyard line ("..., Exile ~ from your graveyard: ...") is used by the autopilot (pre1cYardAuto after combat; pre1cSoulProtect against a wipe), the battlefield line by protectAll
         if ((mm = line.match(/^((?:\{[^}]+\})+)(, exile ~ from your graveyard)?: permanents you control gain indestructible until end of turn\.?$/i))) { (a.pre1cSoul = a.pre1cSoul || []).push({ cost: parseCost(mm[1]), yard: !!mm[2] }); rec.status = 'ok'; rec.tag = undefined; continue; }          // Soul of New Phyrexia
         if ((mm = line.match(/^((?:\{[^}]+\})+), exile ~ from your graveyard: create a (\d+)\/(\d+) [a-z]+ beast creature token\.?$/i))) { a.pre1cYard = { kind: 'token', cost: parseCost(mm[1]) }; rec.status = 'ok'; rec.tag = undefined; continue; }          // Soul of Zendikar
+        // ==== TEACH-IMPORT parse (#452 #454 #456 #457 #458): Master of Waves, Seasoned Pyromancer, Sin, Borborygmos Enraged, Lashweed Lurker, Distended Mindbender ====
+        if (/^when ~ enters, create a number of 1\/0 blue elemental creature tokens equal to your devotion to blue\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tiDevotionTokens', color: 'U' }], text: raw }); rec.status = 'ok'; continue; }          // Master of Waves
+        if (/^\{3\}\{r\}\{r\}, exile ~ from your graveyard: create two 1\/1 red elemental creature tokens\.?$/i.test(line)) { a.pre1cYard = { kind: 'token', cost: parseCost('{3}{R}{R}') }; rec.status = 'ok'; rec.tag = undefined; continue; }          // Seasoned Pyromancer: the menu line is otherAbilities'; the autopilot uses it after combat (pre1cYardAuto)
+        if (/^whenever ~ enters or attacks, exile a permanent card from your graveyard at random, then create a tapped token that's a copy of that card\. if the exiled card is a land card, repeat this process\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], fx: [{ type: 'tiSin' }], text: raw }); rec.status = 'ok'; continue; }          // Sin, Spira's Punishment
+        if (/^whenever ~ deals combat damage to a player, reveal the top three cards of your library\. put all land cards revealed this way into your hand and the rest into your graveyard\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: '~', fx: [{ type: 'wrennReveal', n: 3 }], text: raw }); rec.status = 'ok'; continue; }          // Borborygmos Enraged
+        if (/^when you cast ~, you may put target nonland permanent on top of its owner's library\.?$/i.test(line)) { a.triggers.push({ kinds: ['selfcast'], fx: [{ type: 'removal', how: 'top', what: 'nonland', own: true }], text: raw }); rec.status = 'ok'; continue; }          // Lashweed Lurker
+        if (/^when you cast ~, target opponent reveals their hand\. you choose from it a nonland card with mana value 3 or less and a card with mana value 4 or greater\. that player discards those cards\.?$/i.test(line)) { a.triggers.push({ kinds: ['selfcast'], fx: [{ type: 'handPick', tgt: true, steps: [{ nonland: true, mvMax: 3 }, { mvMin: 4 }] }], text: raw }); rec.status = 'ok'; continue; }          // Distended Mindbender
         if (/^whenever one or more \+1\/\+1 counters are put on a permanent you control, you may pay \{1\}\. if you do, create a 1\/1 colorless servo artifact creature token/i.test(line)) { a.statics.moduleServo = true; rec.status = 'ok'; continue; }          // Animation Module
         if (/^\{3\}, \{t\}: choose a counter on target permanent or player\. give that permanent or player another counter of that kind/i.test(line)) { a.moduleCounter = true; rec.status = 'ok'; continue; }
         if (/^reveal the top x cards of your library\. put all land cards from among them onto the battlefield tapped and the rest on the bottom/i.test(line)) { a.spellFx.push({ type: 'revealLandsX' }); rec.status = 'ok'; continue; }          // Animist's Awakening
@@ -14522,6 +14530,19 @@
           if (!canPay({ generic: cmdTax(g, c), pips: [], x: 0 }, allUnits(g))) { ev.push({ type: 'note', text: `${c.card.name}: the commander tax ({${cmdTax(g, c)}}) cannot be paid`, source }); break; }          // the tax is still owed (CR 903.8)
           c.freeCast = true; c.freeCmdr = true; let ce; try { ce = castCard(g, c, true); } finally { c.freeCast = false; c.freeCmdr = false; }
           if (ce) ev.push({ type: 'note', text: `${c.card.name} is cast from the command zone for free`, source }, ...ce); break; }
+        // ==== TEACH-IMPORT fx ====
+        case 'tiDevotionTokens': { const n = devotionTo(g, f.color); if (n < 1) break; createTokens(g, { type: 'token', n, tapped: false, creature: true, p: 1, t: 0, colors: ['U'], subtypes: ['Elemental'], name: 'Elemental' }, Math.min(n, 60), ev, source); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} Elemental token${n === 1 ? '' : 's'} (devotion to blue ${n})`, source }); break; }          // Master of Waves
+        case 'tiSin': {          // Sin, Spira's Punishment: exile a permanent card from the graveyard at random, a tapped token copy of it; a land card: repeat
+          if (g.dry) break;
+          for (let k = 0; k < 60; k++) {
+            const cands = g.graveyard.filter(i => i.card.a.isPermanent && !i.card.commander); if (!cands.length) break;
+            const pick = cands[Math.floor(g.rnd() * cands.length)]; g.graveyard.splice(g.graveyard.indexOf(pick), 1); g.exile.push(pick);
+            const np = enterWithTriggers(g, { iid: g.nextIid++, card: pick.card }, { token: true, tapped: true }, ev); np.token = true; np.tapped = true; ev.push({ type: 'token', perm: np, inst: np.inst, source });
+            ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiles ${pick.card.name} from the graveyard at random, a tapped token copy${pick.card.a.isLand ? ' (a land: again)' : ''}`, source });
+            if (!pick.card.a.isLand) break;
+          }
+          break;
+        }
         case 'devotionWheel': { const k = devotionTo(g, f.color); if (k <= g.hand.length + 1) { ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: keeps the hand (devotion ${k})`, source }); break; }          // rules batch 67: Clive: only when it draws more than it discards
           applyEffects(g, [{ type: 'discardHand' }], source, ev); draw(g, devotionTo(g, f.color), ev); ev.push({ type: 'note', text: `${source ? source.card.name : 'It'}: discards the hand and draws ${k} (devotion to ${f.color})`, source }); break; }
         case 'blastAll': {          // Sulfurous Blast: 2 damage to each creature and each player, 3 if cast during your main phase
@@ -15134,15 +15155,17 @@
           let o = os.includes(g.opp) ? g.opp : os[0];
           if (f.tgt) { o = r1406Opp(g, f, source); if (o === undefined) break; if (!o) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no player can be targeted: the spell does nothing`, source }); break; } }          // R14-06 Tourach's Canticle: "target opponent" is chosen as it is cast (a lock), a seated person picks the seat in a Pod
           if (o.protAll || bfInfo(o).playerHex) break;
-          const ok = i => !(f.nonland && i.card.a.isLand) && !(f.noncreature && i.card.a.isCreature), cands = o.hand.filter(ok); if (!cands.length) break;
+          for (const st of (f.steps || [f])) {          // TEACH-IMPORT: Distended Mindbender picks two cards (a nonland card with mana value 3 or less, then a card with mana value 4 or greater) from the same hand; one step = every older card
+          const ok = i => !(st.nonland && i.card.a.isLand) && !(st.noncreature && i.card.a.isCreature) && !(st.mvMax != null && (i.card.a.mv || 0) > st.mvMax) && !(st.mvMin != null && (i.card.a.mv || 0) < st.mvMin), cands = o.hand.filter(ok); if (!cands.length) continue;
           let pick = cands.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
-          if (g.ask && !g.dry) pick = decide(g, { kind: 'target', what: 'handpick', options: cands, def: pick, optional: !!f.optional, source }) || (f.optional ? null : pick);
-          if (!pick) break;
+          if (g.ask && !g.dry) pick = decide(g, { kind: 'target', what: 'handpick', options: cands, def: pick, optional: !!st.optional, source }) || (st.optional ? null : pick);
+          if (!pick) continue;
           o.hand.splice(o.hand.indexOf(pick), 1);
-          if (f.bottom) { o.library.push(pick); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${pick.card.name} goes to the bottom of their library; they draw a card`, source }); applyEffects(o, [{ type: 'draw', n: 1 }], null, ev, null); }
-          else if (f.exile) { o.exile.push(pick); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${pick.card.name} is exiled from their hand`, source }); }          // R17-01 Stray from History: "exile that card"
+          if (st.bottom) { o.library.push(pick); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${pick.card.name} goes to the bottom of their library; they draw a card`, source }); applyEffects(o, [{ type: 'draw', n: 1 }], null, ev, null); }
+          else if (st.exile) { o.exile.push(pick); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${pick.card.name} is exiled from their hand`, source }); }          // R17-01 Stray from History: "exile that card"
           else { o.graveyard.push(pick); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}they discard ${pick.card.name}`, source }); madness(o, pick, ev); yardShuffle(o, ev); }
-          if (f.thenRandom && o.hand.length) discardRandom(o, 1, ev, source ? source.card.name : 'Discard');          // R14-06 Tourach's Canticle: "then discards a card at random"
+          if (st.thenRandom && o.hand.length) discardRandom(o, 1, ev, source ? source.card.name : 'Discard');          // R14-06 Tourach's Canticle: "then discards a card at random"
+          }
           break; }
         case 'gift': {          // T-145 CT-PZ3, the GIFT hook ("Gift a card / a Treasure / a Food / a tapped Fish / an Octopus / an extra turn": you may promise an opponent a gift as you cast this spell; if you do, they get it before the spell's other effects). g.giftOn is read by the effects after it. f.when: always | never | creature (you control a nontoken creature worth a card) | twoOpp (they control two artifacts or enchantments to destroy); a person is asked
           if (!f.live) break;
@@ -16031,6 +16054,7 @@
         case 'attachSelf': { if (f.filter || f.grant) { r410Attach(g, f, source, ev, lockRec, lockRec ? null : tgtLock(g, f)); break; } const t = ownCreatureT(g, source && bestCreature(g, source), 'equip', source, ev, source); if (t && g.battlefield.includes(source)) { source.attachedTo = t.iid; touch(g); ev.push({ type: 'equip', perm: source, target: t }); } break; }          // Skyclave Pick-Axe
         case 'multPT': { const t = bestCreature(g); if (t) { t.eotP = (t.eotP || 0) + (f.k - 1) * Math.max(0, powerOf(g, t)); t.eotT = (t.eotT || 0) + (f.k - 1) * Math.max(0, toughnessOf(g, t)); touch(g); ev.push({ type: 'note', text: `${t.card.name}: power and toughness times ${f.k}`, source }); } break; }          // Tifa's Limit Break
         case 'kayaEmblem': g.kayaEmblem = true; ev.push({ type: 'note', text: 'Emblem: each upkeep you may cast a legendary spell for free', source }); break;
+        case 'w6Emblem': g.w6Emblem = true; ev.push({ type: 'note', text: 'Emblem: instant and sorcery cards in your graveyard have retrace', source }); break;          // TEACH-IMPORT Wrenn and Six -7
         case 'wrennEmblem': g.wrennEmblem = true; ev.push({ type: 'note', text: 'Emblem: you may play lands and cast permanents from your graveyard', source }); break;
         case 'poisonWin': { const k = 9 - (g.poisonDealt || 0); if (k > 0) { addPoison(g, k, ev, source, 'Vraska: up to nine'); if (!g.dry && !g.killTurn) explain(ev, 'poisonSet', { source, text: `${srcName(source).split(',')[0]} sets ${poisonVictim(g)} to 9 poison; one more poison counter loses the game` }); } else ev.push({ type: 'note', text: 'Vraska: the opponent already has nine or more poison counters', source }); break; }          // nine, not ten: one more (proliferate, toxic) wins
         case 'emblem': (g.emblems = g.emblems || []).push(Object.assign({ p: f.p, t: f.t, keywords: f.keywords || [], types: f.types }, f.filter ? { filter: f.filter } : {})); touch(g); ev.push({ type: 'note', text: f.types ? `Emblem: your ${f.types.join(', ')}s have ${f.keywords.join(', ')}` : `Emblem: creatures you control get +${f.p}/+${f.t}${f.keywords && f.keywords.length ? ' and ' + f.keywords.join(', ') : ''}`, source }); break;          // filter: rules batch 55 (Kaito's Ninjas)
@@ -19661,7 +19685,9 @@
   }
   // Deeproot Historian: Merfolk and Druid cards in the graveyard have retrace (cast them by discarding a land card as an additional cost)
   function retraceOk(g, i) {
-    if ((!i.card.a.isCreature && !(i.card.a.isPermanent && !i.card.a.isLand)) || i.card.commander || !g.hand.some(h => h.card.a.isLand)) return false;
+    const w6 = !!(g.w6Emblem && i.card.a.isInstantSorcery);          // TEACH-IMPORT Wrenn and Six -7: instant and sorcery cards in your graveyard have retrace
+    if ((!w6 && ((!i.card.a.isCreature && !(i.card.a.isPermanent && !i.card.a.isLand)) || i.card.commander)) || !g.hand.some(h => h.card.a.isLand)) return false;
+    if (w6) return true;
     const rt = (tableHas(g, 'retrace') ? g.battlefield.find(q => q.card.a.retrace && q.card.a.retrace.some(w => w === 'permanent' ? (i.card.a.isPermanent && !i.card.a.isLand) : matchesFilter(i.card, w))) : undefined);
     if (!rt) return false;
     return g.hand.filter(h => h.card.a.isLand).length >= 2 || g.battlefield.filter(p => p.asLand).length >= 6;          // only spare lands
@@ -19895,6 +19921,7 @@
   const beamPick = (g, rets) => { const etb = q => q.card.a.triggers.some(t => t.kinds.includes('etb')) ? 1 : 0; return rets.slice().sort((x, y) => (x.token ? 1 : 0) - (y.token ? 1 : 0) || etb(y) - etb(x) || creatureValue(g, x) - creatureValue(g, y))[0]; };          // the autopilot gives back a creature whose enters trigger it wants again, else its least valuable (a token never)
   const beamWorth = g => { const q = beamPick(g, beamReturnable(g)); return !!q && !q.token && (q.card.a.triggers.some(t => t.kinds.includes('etb')) || creatureValue(g, q) <= 3) && g.library.some(i => i.card.a.isLand && /\b(?:Basic|Planet)\b/.test(i.card.type_line || '')); };          // ... and only when the land it fetches is worth the trip
   function castCard00(g, inst, force) {
+    if (g.w6Emblem && g.ask && !force && g.graveyard.includes(inst) && inst.card.a.isInstantSorcery && !inst.card.a.flashback && !inst.retracing && retraceOk(g, inst)) inst.retracing = true;          // TEACH-IMPORT Wrenn and Six -7: a person casts an instant or sorcery from the graveyard by discarding a land
     if (g.graveyard.includes(inst) && inst.card.a.flashback && !inst.fbCast && !force && !permitMatch(g, inst, 'spell', 'graveyard') && !apMarked(g, inst) && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && g.ask) inst.fbCast = true;          // DV1: a person cast it from the graveyard: that is its flashback
     const fuseHand = g.hand.includes(inst) && inst.temp == null && !g.exile.includes(inst) && !g.graveyard.includes(inst) && !g.command.includes(inst);          // review 325: fuse works only when the card is cast from your HAND (CR 702.102c)
     if (!g.dry) g._artPaid = false;          // ENG-RESP1: 'mana from an artifact was spent' is about THIS cast: a cast paid with life or for free (Snuff Out) paid nothing, and used to keep the flag of the last spell's payment
@@ -22278,7 +22305,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     permitFree(g, ev, l.c, l.e);
   }
   // a card in your graveyard that something lets you cast this turn (Zul Ashur): the card menu offers "Cast"
-  function yardCastable(g, inst) { return (yardCastable0(g, inst) || aftermathOk(g, inst) || (!!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && !!permitMatch(g, inst, 'spell'))) && (instantSpeedFor(g, inst.card) || !sorceryWhy(g)); }          // R19-04 (CR 117.1a, 307.1): a graveyard cast (flashback, a permission) keeps the spell's own timing: a non-instant without flash is offered only in your main phase with an empty stack          // R5-01: a permission lets you cast it
+  function yardCastable(g, inst) { return (yardCastable0(g, inst) || aftermathOk(g, inst) || (!!g.w6Emblem && !!inst && g.graveyard.includes(inst) && inst.card.a.isInstantSorcery && retraceOk(g, inst) && canPay(effectiveCost(g, inst), allUnits(g))) ||          /* TEACH-IMPORT: Wrenn and Six's emblem (retrace) */ (!!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && !!permitMatch(g, inst, 'spell'))) && (instantSpeedFor(g, inst.card) || !sorceryWhy(g)); }          // R19-04 (CR 117.1a, 307.1): a graveyard cast (flashback, a permission) keeps the spell's own timing: a non-instant without flash is offered only in your main phase with an empty stack          // R5-01: a permission lets you cast it
   function yardCastable0(g, inst) { return !!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && (apMarked(g, inst) || !!(inst.card.a.flashback && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && inst.card.a.isInstantSorcery && canPay(inst.card.a.flashback.cost, allUnits(g)) && (!inst.card.a.flashback.beam || beamReturnable(g).length > 0))); }          // DV1: a person may flash back an instant or sorcery for its flashback cost (the menu offered it only after Zul Ashur / Past in Flames)
   function abilityMenu(g, p) { return abilityList(g, p).map(({ label, cost, ok, why }) => ({ label, cost, ok, why })); }
   // a person's choice from abilityMenu: the events, or null when it cannot be used now. The stack and state-based actions follow (acting).
