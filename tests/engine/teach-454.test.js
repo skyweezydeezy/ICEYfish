@@ -48,7 +48,7 @@ const remoteQ = (C, SP, kind, label) => { for (const s of [0, 1]) REMOTE.push(as
 const remoteState = (C, SP) => { for (const s of [0, 1]) REMOTE.push(async () => { try {
   const r = await remote(() => mkRemote(C, s), gs => act(gs[s], C), () => 'auto');
   const done = gs => SP.expect(gs[s], opps(gs[s]), 'remote');
-  check(`${C} [Remote s${s}]: seat ${s} casts it, no question reaches either seat; both devices identical, no desync or hang, and the result`, r.same && !r.desync && !r.hang && done(r.devs[0].gs) && done(r.devs[1].gs), r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : ''));
+  check(`${C} [Remote s${s}]: seat ${s} casts it, nothing is asked of either seat; both devices identical, no desync or hang, and the result`, r.same && !r.desync && !r.hang && done(r.devs[0].gs) && done(r.devs[1].gs), r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : ''));
 } catch (e) { check(`${C} [Remote s${s}] (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); } }); };
 
 // ---- The Noble Serpent: probe kinds [none]; type Legendary Creature — Serpent Noble
