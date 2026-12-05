@@ -22,3 +22,4 @@ Plan: INT-R18's recommendations, reduced size (usage at "allowed_warning"): wave
 - 13:36Z v381 baseline (worktree a30f4d3a): sweep, fingerprint and probe 'before' (--all-cards, 4 shards) running.
 - 13:37Z four wave-A sessions started (Sonnet medium) from claude/merge-r19 @ f286e1ab.
 - 13:39Z v381 baseline: fingerprint d26ea4c2122232d87c9a3956679d199e (= v379); sweep bad 0, 3213 turns, 10736 questions, every kind = v379. Sent to all four. Probe "before" running.
+- 15:44Z probe 'before' (worktree a30f4d3a, --all-cards, 4 shards; the first run at 13:39Z lost its output folder and was re-run): 10445 cards (7888 at v379: the database grew with v380/381's sets), 7940 open lines on 5917 cards. 15:43Z MAIN 12 relayed the owner: never stop for spend limits; the four sessions (stopped 13:47Z on the monthly limit) were resumed; R19-05 stretch is on.
