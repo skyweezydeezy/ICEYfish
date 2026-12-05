@@ -1,7 +1,7 @@
 // r19-02: six-mode checks written by tools/new-card-test.js. One block per card; every check is labelled '<card> [mode]' (tools/matrix-check.js reads them).
 // Modes: Practice | goldfish | Duel auto (a / b: both seats) | Duel seated (legal options, defaults = the autopilot, Cancel) | Pod (every opponent) + Pod with a person | Remote (s0 / s1: '<seat>:<kind>' in the per-device log).
 // Fill in each card's SPEC.expect (and board if it needs one); until then its checks FAIL with TODO. Run: VERBOSE=1 node tools/matrix-check.js tests/engine/r19-02.test.js
-const X = require('./ct51-lib.js')(["Uhura, Xenolinguist", "Test of Identity", "Commander Raffi Musiker", "Curzon Dax, Bound by Blood", "Lt. Arex, Ever-Adapting", "Salt Vampire", "Munitions Enthusiast", "Targ Wrangler", "Storied Veteran", "Mother of Runes", "Swords to Plowshares", "Craterhoof Behemoth", "Thalia, Guardian of Thraben"]);
+const X = require('./ct51-lib.js')(["Uhura, Xenolinguist", "Test of Identity", "Commander Raffi Musiker", "Curzon Dax, Bound by Blood", "Lt. Arex, Ever-Adapting", "Salt Vampire", "Munitions Enthusiast", "Targ Wrangler", "Storied Veteran", "Mother of Runes", "Swords to Plowshares", "Craterhoof Behemoth", "Thalia, Guardian of Thraben", "Stormshriek Feral // Flush Out"]);
 const { G, D, check, putOn, lands, T } = X;
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 X.find = n => { const c = X.L.db().byName.get(n) || X.L.db().byName.get(n.split(' // ')[0]); if (!c) throw new Error('not in the database: ' + n); return Object.assign({}, c, { qty: 1 }); };
@@ -196,8 +196,14 @@ async function remote(build, run, answer, pids) {
     const a = mk(), b = mk(); cast(a[0], C); const qs = X.seated(b[0], undefined, () => cast(b[0], C));
     check(`${C} [Pod with a person]: a person in the first seat taking every default plays the autopilot's pod game, only legal options (${qs.map(x => x.d.kind).join()})`, legalQs(qs) && dumpEq(a, b));
   });
-  na(`${C} [Remote]`, "the probe found no question for this card (no seat is asked anything: state only). TODO confirm: a remote duel plays the same cast on both devices.");
-  REMOTE.push(async () => { const r = await remote(() => mkRemote(C, 0), gs => cast(gs[0], C), () => 'auto'); check(`${C} [Remote] n/a: no question, both devices play the same cast, no desync or hang`, r.same && !r.desync && !r.hang, r.log.join(' ')); });
+  for (const s of [0, 1]) REMOTE.push(async () => {          // his dies trigger asks which creature card (MV 3 or less) to put onto the battlefield: two legal cards, seat s picks option s
+    try {
+      const run = gs => { const g = gs[s]; cast0(g, C); g.hand.push(X.inst(g, 'Memnite'), X.inst(g, 'Llanowar Elves')); const k = on(g, C); k.dmg = 99; const ev = []; G.sba(g, ev); G.flushLeaves(g, ev); };
+      const r = await remote(() => mkRemote(C, s), run, qq => (qq.kind === 'target' ? s : 'auto'));
+      const names = r.shown[s].filter(x => x.kind === 'target').map(x => x.names)[0] || [], put = gs => { const g = gs[s]; return names.length === 2 && g.battlefield.some(q => q.card.name === names[s]) && g.hand.some(i => i.card.name === names[1 - s]); };
+      check(`${C} [Remote s${s}]: the dies trigger asks seat ${s} (${s}:target) which creature card to put onto the battlefield (two legal cards), it picks option ${s}; both devices identical, no desync or hang`, r.same && !r.desync && !r.hang && r.log.includes(s + ':target') && put(r.devs[0].gs) && put(r.devs[1].gs), r.log.join(' ') + ' ' + names.join('/') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : ''));
+    } catch (e) { check(`${C} [Remote s${s}] (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
+  });
 }
 
 // ---- Lt. Arex, Ever-Adapting: probe kinds [target], hidden target, first target with 1 options, cast-time true; type Legendary Creature — Edosian Officer
@@ -275,8 +281,13 @@ async function remote(build, run, answer, pids) {
     const a = mk(), b = mk(); cast(a[0], C); const qs = X.seated(b[0], undefined, () => cast(b[0], C));
     check(`${C} [Pod with a person]: a person in the first seat taking every default plays the autopilot's pod game, only legal options (${qs.map(x => x.d.kind).join()})`, legalQs(qs) && dumpEq(a, b));
   });
-  na(`${C} [Remote]`, "the probe found no question for this card (no seat is asked anything: state only). TODO confirm: a remote duel plays the same cast on both devices.");
-  REMOTE.push(async () => { const r = await remote(() => mkRemote(C, 0), gs => cast(gs[0], C), () => 'auto'); check(`${C} [Remote] n/a: no question, both devices play the same cast, no desync or hang`, r.same && !r.desync && !r.hang, r.log.join(' ')); });
+  for (const s of [0, 1]) REMOTE.push(async () => {          // the person looks at the opponent's hand: two nonland cards (Craterhoof Behemoth, Swords to Plowshares), seat s picks option s; that card is exiled on both devices
+    try {
+      const r = await remote(() => mkRemote(C, s), gs => cast(gs[s], C), qq => (qq.kind === 'target' ? s : 'auto'));
+      const names = r.shown[s].filter(x => x.kind === 'target').map(x => x.names)[0] || [], done = gs => { const o = gs[1 - s]; return names.length === 2 && o.exile.length === 1 && o.exile[0].card.name === names[s] && o.hand.length === 3; };
+      check(`${C} [Remote s${s}]: the card pick reaches seat ${s} (${s}:target) with two legal nonland cards, it picks option ${s}; the other device shows no sheet, both devices identical`, r.same && !r.desync && !r.hang && r.log.includes(s + ':target') && done(r.devs[0].gs) && done(r.devs[1].gs) && r.shown[1 - s].filter(x => x.kind === 'target').length === 0, r.log.join(' ') + ' ' + names.join('/') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : ''));
+    } catch (e) { check(`${C} [Remote s${s}] (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
+  });
 }
 // ==== R19-02 dedicated rows: each rule of the Oracle text, played by a seated person or the autopilot ====
 {
@@ -402,6 +413,13 @@ async function remote(build, run, answer, pids) {
     const s3 = mk(); s3.b.hand = [X.inst(s3.b, 'Island')]; const r3 = seatRun(s3, g => cast(g, 'Salt Vampire'), q => 'auto');
     check('Salt Vampire [Duel seated] a hand with only lands: no card to choose, no question, nothing exiled', !r3.ks.includes('target') && s3.b.exile.length === 0 && s3.b.hand.length === 1, r3.ks.join());
   });
+}
+// ---- Stormshriek Feral // Flush Out (tdm): its second half carries 'Discard a card. If you do, draw two cards.'. The engine builds no Adventure/Omen half for it (a.advHalf is null), so the line is still unread by this card: the checks pin that the card plays unchanged
+{
+  const C = 'Stormshriek Feral // Flush Out'; X.by(C);
+  T('Stormshriek Feral [Practice] the creature half is cast and enters; r1902Rummage is not attached to it (the Flush Out half is not built yet)', () => { const g = X.bare(3); lands(g, 6, 'Island'); lands(g, 2, 'Mountain'); cast0(g, C); check('Stormshriek Feral [Practice]: cast with no opponent, the Dragon is on the battlefield and no card was discarded or drawn', !!on(g, C) && g.hand.length === 0 && g.graveyard.length === 0 && !JSON.stringify(X.by(C).a.spellFx).includes('r1902Rummage')); });
+  for (const m of ['Duel auto', 'Duel seated', 'Pod', 'Remote']) na(`Stormshriek Feral [${m}]`, 'unchanged by R19-02: the engine builds no Flush Out half for this card (a.advHalf is null), so the rummage line is not attached and the card asks nothing new; the Flush Out half itself stays in REMAINING WORK');
+  T('Stormshriek Feral [goldfish]', () => { const d2 = G.buildDeck([C, 'Island', 'Mountain', 'Llanowar Elves'].map(n => Object.assign(X.find(n), { qty: n === C ? 6 : 12 })), []); let err = null, done = 0; try { for (let sd = 1; sd <= 3; sd++) { G.simulate(d2, Object.assign({}, O, { turns: 10 }), 800 + sd); done++; } } catch (e) { err = e; } check('Stormshriek Feral [goldfish]: 3 seeded goldfish games with six copies finish, no throw or hang', !err && done === 3, err ? String(err.stack || err).slice(0, 200) : done); });
 }
 // ==== cards: insert above ====
 (async () => { for (const f of REMOTE) await f(); X.done(); })();
