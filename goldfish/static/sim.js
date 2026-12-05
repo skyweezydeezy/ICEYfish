@@ -565,6 +565,7 @@
   function boastUsed(g, p) { if (p.boastTurn === g.turn) p.boastN = (p.boastN || 1) + 1; else { p.boastTurn = g.turn; p.boastN = 1; } }
   function actOnlyWhy(g, p, ab) {
     for (const c of ab.only || []) {
+      if (c.k === 'r1502Toys' && !ponyToys(g).length) return 'you own no My Little Pony toys (Settings)';          // R15-02 Rarity
       if (c.k === 'boast') { if (p.attackedTurn !== g.turn) return 'it has not attacked this turn'; if (!boastLeft(g, p)) return 'boast abilities can be activated once each turn'; }          // Boast
 
       if (c.k === 'level' && ((p.level || 0) < c.min || (c.max != null && (p.level || 0) > c.max))) return 'it works at level ' + c.min + (c.max != null ? '-' + c.max : '+') + ' (it is level ' + (p.level || 0) + ')';          // R8-09
@@ -4036,19 +4037,19 @@
         let mp;
         if (/^other alicorns, horses, pegasi, ponies, and unicorns you control get \+1\/\+1/i.test(line)) { a.statics.anthems.push({ other: true, filter: 'alicorn|horse|pegasus|pony|unicorn', p: 1, t: 1, keywords: [] }); rec.status = 'ok'; continue; }          // Princess Twilight Sparkle
         if ((mp = line.match(/^((?:\{[^}]+\})+): if you control applejack, fluttershy, pinkie pie, rainbow dash, and rarity, everypony wins the game/i))) { a.ponyWin = parseCost(mp[1]); rec.status = 'ok'; continue; }
-        if (/^whenever you cast a spell with a smile in its art, create a tapped treasure token/i.test(line)) { UNSIM(); continue; }          // Pinkie Pie
+        if (/^whenever you cast a spell with a smile in its art, create a tapped treasure token/i.test(line)) { a.triggers.push({ kinds: ['cast'], art: 'smile', filter: '', fx: [{ type: 'token', n: 1, tapped: true, creature: false, name: 'Treasure', artifact: true }], text: raw }); rec.status = 'ok'; continue; }          // R15-02 Pinkie Pie: the art tag is data/art-tags.json (castFilterOk: t.art)
         if (/^your party consists of each creature you control, and your party is always full/i.test(line)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }
         if (/^whenever a creature you control with flying and\/or haste attacks, you get 20% cooler/i.test(line)) { a.coolGain = 20; rec.status = 'ok'; continue; }          // Rainbow Dash
         if (/^\{t\}: if you're at least 100% cool, add \{w\}\{u\}\{b\}\{r\}\{g\}, draw a card, and reset your coolness/i.test(line)) { a.rainboom = true; rec.status = 'ok'; continue; }
-        if (/^at the beginning of your end step, choose a random nonland magic card name/i.test(line)) { UNSIM(); continue; }          // Discord
+        if (/^at the beginning of your end step, choose a random nonland magic card name/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'r1502Discord' }], text: raw }); (a.permits = a.permits || []).push({ zone: 'exile', held: true, spell: 'any' }); a.r1502Discord = true; rec.status = 'ok'; continue; }          // R15-02 Discord: the copy waits in exile (held by Discord) until the next end step; castable with mana of any type (heldCastable)
         if (/^any player may cast creature spells with mana value 3 or less without paying their mana costs and as though they had flash/i.test(line)) { a.statics.aluren = true; rec.status = 'ok'; continue; }          // Aluren
-        if (/^as long as it's nighttime, ~ gets \+2\/\+2 and has menace/i.test(line)) { UNSIM(); continue; }          // Nightmare Moon
-        if (/^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i.test(line)) { UNSIM(); continue; }          // its only payoff (Princess Luna's cards with a moon in their art) cannot be simulated, so it is never activated
-        if (/^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i.test(line)) { UNSIM(); continue; }
-        if (/^at the beginning of your end step, put a toy you own onto the battlefield/i.test(line)) { UNSIM(); continue; }          // Applejack
-        if (/^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls/i.test(line)) { UNSIM(); continue; }          // Fluttershy
+        if (/^as long as it's nighttime, ~ gets \+2\/\+2 and has menace/i.test(line)) { a.nightBuff = true; rec.status = 'ok'; continue; }          // R15-02 Nightmare Moon: g.dayNight === 'night' (condAnthem, kwWalk); the engine builds no daybound permanent, so the game stays neither day nor night unless a test or a future card sets it
+        if (/^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i.test(line)) { a.activated.push({ cost: parseCost('{6}'), tap: false, fx: [{ type: 'transform', same: true }], autoGate: 'r1502LunaOk', late: true, text: raw }); a.transformAbility = true; rec.status = 'ok'; continue; }          // R15-02: only the controller pays and activates (Anypony: known issue); the autopilot uses it only when Princess Luna has moon cards to exile (gate r1502LunaOk)
+        if (/^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i.test(line)) { a.triggers.push({ kinds: ['transformIn'], fx: [{ type: 'r1502Luna' }], text: raw }); (a.permits = a.permits || []).push({ zone: 'exile', held: true, spell: 'any' }); rec.status = 'ok'; continue; }          // R15-02 Princess Luna: the moon cards come from the pool (G.setCardPool or data/art-tags.json moonPool); held in exile by Luna
+        if (/^at the beginning of your end step, put a toy you own onto the battlefield/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'r1502Toy' }], text: raw }); rec.status = 'ok'; continue; }          // R15-02 Applejack: the toys are the 'My Little Pony toys you own' setting (opts.toys, default 3)
+        if (/^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls/i.test(line)) { a.activated.push({ cost: parseCost('{1}'), tap: true, fx: [{ type: 'r1502Flutter' }], autoGate: 'r1502FlutterOk', text: raw }); rec.status = 'ok'; continue; }          // R15-02 Fluttershy: the player is you (a person never picks an opponent: known issue), stare down = can't attack or block until end of turn (p.stareSeq)
         if (/^rare and mythic rare spells you cast cost \{1\} less to cast/i.test(line)) { a.statics.reducers.push({ filter: 'rarity', n: 1 }); rec.status = 'ok'; continue; }          // Rarity: the rarity of the printing in the card database
-        if (/^\{1\}, \{t\}, reveal a my little pony. toy you own:/i.test(line)) { UNSIM(); continue; }
+        if (/^\{1\}, \{t\}, reveal a my little pony. toy you own:/i.test(line)) { a.activated.push({ cost: parseCost('{1}'), tap: true, gate: 'ct48', autoGate: 'r1502RarityOk', c48: { tgt: { side: 'own', what: 'creature', other: true } }, only: [{ k: 'r1502Toys' }], fx: [{ type: 'r1502Prot' }], text: raw }); a.mother = false; rec.status = 'ok'; continue; }          // R15-02 Rarity: target creature chosen as the ability goes on the stack (C48); the toy (its coat, mane and outfit colours) is chosen as it resolves: known issue
         if (/^\{t\}: target assembly-worker creature gets \+1\/\+1 until end of turn/i.test(line)) { a.workerPump = true; rec.status = 'ok'; continue; }          // Mishra's Factory
         if (/^activated abilities of sources with the chosen name can't be activated/i.test(line)) { rec.status = 'neutral'; rec.tag = 'opp'; continue; }          // Pithing Needle, Phyrexian Revoker
         if ((mp = line.match(/^the first creature spell you cast each turn costs \{(\d+)\} less to cast/i))) { a.statics.reducers.push({ filter: 'firstCreature', n: +mp[1] }); rec.status = 'ok'; continue; }          // Conduit of Ruin
@@ -5507,7 +5508,7 @@
     const HURTS_OPP = /\bopponents?\b[^.]*\bloses?\b|\bdeals? [^.]*damage to (each|target|any)/i;   // damage/drain to the goldfish DOES matter
     const OPP_ONLY = /\bopponents?\b|\bgain control of target\b|\bcounter (target|that)\b|\b(destroy|exile) (target|all|each)\b|\bcan't (block|be blocked|attack|be countered|be targeted|cast)\b|\bhexproof\b|\bindestructible\b|\bprotection from\b|\bphases? out\b|\btap target\b|\bfights?\b|\bprevent\b|\bgoad\b|\bgets? [+\-−]?[\dX]+\/[\-−][\dX]+|\bdeals? combat damage to you\b/i;
     // ...and lines that were labelled "no solo effect" although what they do is to an opponent (or to every player alike)
-    const CT51_UNBUILT = [/^when ~ enters, exile all other permanents you control\.?$/i, /^as long as it's nighttime, ~ gets \+2\/\+2 and has menace\.?$/i, /^\{6\}: transform ~\. anypony may activate this ability or help pay the cost/i, /^when ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their art/i, /^family gathering — at the beginning of your end step, put a toy you own onto the battlefield/i, /^at the beginning of your end step, choose a random nonland magic card name\. until your next end step/i, /^\{1\}, \{t\}: put a \+1\/\+1 counter on each creature with a tail target player controls\. stare down/i, /^whenever you cast a spell with a smile in its art, create a tapped treasure token\.?$/i, /^\{1\}, \{t\}, reveal a my little pony® toy you own: until end of turn, another target creature gains protection from each color/i];          // Song of the Dryads, Lena, Ainok Strike Leader, Shadowspear, Borne Upon a Wind, Avatar Kyoshi, Worldgorger Dragon, Dauthi Voidwalker, Aven Interrupter; CT53: Kopala (a ward-like tax, the spell is countered, not uncastable), Mindslaver and Emrakul, the Promised End (their turn is skipped, nobody controls it)
+    const CT51_UNBUILT = [/^when ~ enters, exile all other permanents you control\.?$/i];          // Song of the Dryads, Lena, Ainok Strike Leader, Shadowspear, Borne Upon a Wind, Avatar Kyoshi, Worldgorger Dragon, Dauthi Voidwalker, Aven Interrupter; CT53: Kopala (a ward-like tax, the spell is countered, not uncastable), Mindslaver and Emrakul, the Promised End (their turn is skipped, nobody controls it)
     const OPP_TOO = /^return all attacking creatures|^when ~ dies, you gain control of all enchantments|can block only creatures with flying|^the owner of target permanent shuffles it|^revolt — destroy|^other \w+ creatures you control attack each combat if able|return target spell you don't control|^target player discards|target player exiles a card from their hand|^−\d+: separate all permanents target player controls|you control target player during that player's next turn|^as ~ enters, choose a (?:nonland )?card name|^~ has first strike during your turn|^as ~ enters, choose a number|gains shroud until end of turn|look at the top three cards of that player's library|return each nonland permanent you don't control|^when ~ enters, return target spell or permanent|^untap ~ during each other player's untap step|^\{u\}: tap enchanted creature|^as ~ enters, choose khans or dragons|^each player sacrifices|^each player chooses from among the permanents they control|^return all lands to their owners' hands|counter it unless you sacrifice a land|that player sacrifices a land of their choice|^when there are no lands on the battlefield, sacrifice|for each soot counter on ~|each player gains control of all nonland permanents/i;
     // lines the broad "doesn't matter solo" filter swallowed, although they change a solo game
     const REAL_SOLO_EFFECT = /reveal the top [^.]*cards of your library\. put all|gains? twice that much life|you gain life equal|create a token that's a copy|search your library for (a|an|up to [a-z]+) (?!basic land)[^.]*cards?\b|sacrifice an? [a-z ]+: add \{|\bloses? life equal\b|\btransform|\bexile ~, then return|return [^.]*from your graveyard/i;
@@ -6745,6 +6746,7 @@
   function condAnthem(g, p, k) {
     const info = bfInfo(g); let n = info.dyn.length || r410Far(g) ? dynBonus(g, p, k) : 0;
     if (k === 'p' && p.card.a.cdaDevotion) n += devotionTo(g, p.card.a.cdaDevotion);
+    if (p.card.a.nightBuff && g.dayNight === 'night') n += 2;          // R15-02 Nightmare Moon: +2/+2 as long as it's nighttime
     if (p.card.a.storyBuff && enduringStory(g)) n += k === 'p' ? p.card.a.storyBuff.p : p.card.a.storyBuff.t;          // Óin the Brave: an enduring story
     for (const la of info.lifeAnthems) if (g.life >= (g.opts.startLife || 40) + la.over) n += k === 'p' ? la.p : la.t;
     for (const l of info.lieutenants) if (g.battlefield.some(q => q.card.commander)) n += l.src === p ? (k === 'p' ? l.lt.sp : l.lt.st) : (k === 'p' ? l.lt.op : l.lt.ot);
@@ -6962,6 +6964,7 @@
     if ((k === 'hexproof' || k === 'indestructible') && shadowStripped(g, p, k)) { if (col) col.no = true; return false; }          // Shadowspear: lost until end of turn (a grant made after it works again)
     if (k === 'hexproof' && !g.dry && g.opp && isCreaturePerm(p) && otherPlayers(g).some(o => (tableHas(o, 'noHexOpp') && o.battlefield.some(q => q.card.a.noHexOpp)))) { if (col) col.no = true; return false; }          // Archetype of Endurance
     if (k === 'double strike' && bfInfo(g).halvar && isCreaturePerm(p) && g.battlefield.includes(p) && ((tableHas(g, 'isAura') || tableHas(g, 'isEquipment')) && g.battlefield.some(q => q.attachedTo === p.iid && (q.card.a.isAura || q.card.a.isEquipment)))) { if (B(col ? fts(g, q => q.card.a.halvar) : 0)) return true; }          // Halvar, God of Battle
+    if (k === 'menace' && p.card.a.nightBuff && g.dayNight === 'night') { if (A()) return true; }          // R15-02 Nightmare Moon: menace at night
     if (k === 'hexproof' && p.card.a.r606SokHex && !p.tapped) { if (A()) return true; }          // R6-06: Sokrates: hexproof as long as it's untapped
     if ((k === 'lifelink' || k === 'deathtouch' || k === 'haste' || k === 'flying') && tableHas(g, 'r606Bal') && isCreaturePerm(p) && r606BalKw(g, p, k)) { if (B(0)) return true; }          // R6-06: Multiclass Baldric
     if (k === 'hexproof' && p.card.a.jumpHex && g.activeTurn !== false) { if (A()) return true; }          // Avatar Kyoshi: during your turn
@@ -10507,6 +10510,7 @@
   }
   function sba(g, ev) {
     if (g.dry || g.inSba) return;
+    if (g._ponyCopies) r1502Sweep(g);          // R15-02 Discord: a copy of a spell ceases to exist
     exileGySweep(g); theoristFlush(g, ev);          // R5-01
     g.inSba = true;
     try {
@@ -16839,6 +16843,23 @@
         }
         case 'tzTransformAt': if (source && !g.dry && !lockRec && (source.counters || 0) >= f.min) transformPerm(g, source, ev, f.same); break;          // The Emperor of Palamecia: three +1/+1 counters, transform
         case 'tzNextFree': g.tzFree = { turn: g.turn, colors: f.colors }; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the next red or green creature spell you cast this turn costs nothing`, source }); break;          // World War Hulk I (effectiveCost reads g.tzFree)
+        case 'r1502Toy': r1502Toy(g, source, ev); break;          // R15-02 Applejack
+        case 'r1502Discord': r1502Discord(g, source, ev, f); break;          // R15-02 Discord
+        case 'r1502Luna': r1502Luna(g, source, ev); break;          // R15-02 Princess Luna
+        case 'r1502Flutter': r1502Flutter(g, source, ev); break;          // R15-02 Fluttershy
+        case 'r1502Prot': {          // R15-02 Rarity: another target creature gains protection from each colour in a toy's coat, mane and outfit until end of turn (target as protColor: chosen as it goes on the stack; the toy is chosen as it resolves)
+          const L = lockRec ? null : tgtLock(g, f), opts = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && q !== source && !hasKw(g, q, 'shroud'));
+          let t;
+          if (L) { t = L.t; if (!(t && g.battlefield.includes(t) && !t.phased && !hasKw(g, t, 'shroud') && isCreaturePerm(t) && t !== source)) { if (t && g._tgtSkip) g._tgtSkip.delete(t); ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: the ability does nothing`, source }); break; } }
+          else { if (!opts.length) break; t = opts.sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0]; if (g.ask && !g.dry && opts.length > 1) t = decide(g, { kind: 'target', what: 'protect', options: opts, def: t, source }) || t; }
+          if (lockRec) { lockRec.map.set(f, { t }); lockRec.taken.add(t); break; }
+          if (tgtGo(g, source, t, ev)) break;
+          const toys = ponyToys(g); if (!toys.length) break;
+          const foeCols = new Set(); for (const o of otherPlayers(g)) for (const q of o.battlefield) if (isCreaturePerm(q)) for (const c of colorsOf(o, q.card)) foeCols.add(c);
+          const cols = toy => [...new Set([].concat(toy.coat || [], toy.mane || [], toy.colors || []))], worth = toy => cols(toy).filter(c => foeCols.has(c)).length * 10 + cols(toy).length;
+          let toy = toys.slice().sort((x, y) => worth(y) - worth(x))[0];
+          if (g.ask && !g.dry && toys.length > 1) { const pick = decide(g, { kind: 'vote', options: toys.map(x => x.name), labels: Object.fromEntries(toys.map(x => [x.name, x.name])), notes: Object.fromEntries(toys.map(x => [x.name, 'protection from ' + cols(x).map(c => COLOR_NAME[c] || c).join(', ')])), def: toy.name, why: `${source ? source.card.name : 'Rarity'}: reveal a toy you own`, source, soFar: [] }); toy = toys.find(x => x.name === pick) || toy; }
+          t.protColors = new Set([...(t.protColors || []), ...cols(toy)]); touch(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${toy.name} (toy) is revealed: ${t.card.name} gains protection from ${cols(toy).join(', ')} until end of turn`, source }); break; }
         case 'tzCrucible': {                                                                                     // Wondrous Crucible: mill two, exile a random nonland card from the graveyard, cast a copy of it for free (a permanent copy is a token)
           if (g.dry || lockRec) break;
           applyEffects(g, [{ type: 'mill', n: 2 }], source, ev, null);
@@ -17667,6 +17688,7 @@
 
   function castFilterOk(t, inst, g) {
     const a = inst.card.a; let f = t.filter || '';
+    if (t.art && !hasArt(inst.card, t.art)) return false;          // R15-02 Pinkie Pie: "a spell with a smile in its art" (data/art-tags.json)
     if (/adventure/.test(f)) { if (inst.advOf || inst.adventureOf) return true; f = f.replace(/^(?:an? |n )?adventure(?: or )?/, '').trim(); if (!f) return false; }          // R5-02: "an Adventure spell" (Lozhan: "an Adventure or Dragon spell"); an Adventure card is cast as its instant or sorcery half
     if (t.xSpell && !(a.cost && a.cost.x)) return false;          // DV1: "a spell with {X} in its mana cost" (Elementalist's Palette counted every spell)
     if (t.castKw && !(a.kw && a.kw.has(t.castKw))) return false;
@@ -17728,6 +17750,7 @@
     if (!g.dry && !isCopy) for (const q of (tableHas(g, 'extort') ? g.battlefield : NONE)) if (q.card.a.extort) g.extortOwed = (g.extortOwed || 0) + 1;
     // Veyran: casting or copying an instant or sorcery makes your triggered abilities trigger an additional time
     if (!isCopy && !g.dry && /\bInstant\b/.test(inst.card.type_line || '')) { const ts = turnSeq(g); if (g.tc2InstT !== ts) { g.tc2InstT = ts; g.tc2InstN = 0; } g.tc2InstN++; }          // instants cast this turn (Kalamax)
+    if (!isCopy && !g.dry && inst.discordOf != null) r1502DiscordCast(g, inst, ev);          // R15-02 Discord
     let times = 1;
     if (a.isInstantSorcery) for (const q of (tableHas(g, 'statics.castDouble') ? g.battlefield : NONE)) if (q.card.a.statics.castDouble) times += q.card.a.statics.castDouble;
     if (!isCopy && !g.dry && a.isInstantSorcery) { if (g.isT !== g.turn) { g.isT = g.turn; g.isN = 0; } g.isN++; }          // instants and sorceries this turn (Rionya); counted before the cast triggers (TC4: Ral enters with a loyalty counter for each, this spell included)
@@ -21112,6 +21135,69 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (out.length) ev.push({ type: 'note', text: `${src.card.name} exiles ${out.length > 3 ? out.length + ' cards' : out.map(c => c.card.name).join(', ')}`, source: src });
     return out;
   }
+  // ---- R15-02: My Little Pony cards (Applejack, Discord, Fluttershy, Nightmare Moon // Princess Luna, Pinkie Pie, Rarity) ----
+  // Art conditions ("a smile in its art", "a moon in their art", "a creature with a tail") come from data/art-tags.json (made by tools/build-art-tags.js):
+  // a card not listed has no such feature. Toys ("a My Little Pony toy you own") are the first N of that file's toy list, N = opts.toys (the settings box; default 3, 0 = none).
+  // Nighttime is g.dayNight === 'night'; the engine builds no daybound permanent, so a game stays neither day nor night unless something sets it (the rules: it only begins with daybound).
+  let ART_TAGS = null, CARD_POOL = null; const POOL_A = new Map();
+  function setArtTags(j) { ART_TAGS = j && typeof j === 'object' ? { smile: new Set(j.smile || []), moon: new Set(j.moon || []), tail: new Set(j.tail || []), toys: Array.isArray(j.toys) ? j.toys : [], moonPool: Array.isArray(j.moonPool) ? j.moonPool : [] } : null; }
+  function artTags() {
+    if (ART_TAGS) return ART_TAGS;
+    let j = null;
+    try {
+      if (typeof require === 'function' && typeof module !== 'undefined' && typeof __dirname === 'string') j = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'data', 'art-tags.json'), 'utf8'));
+      else if (typeof XMLHttpRequest !== 'undefined') { const x = new XMLHttpRequest(); x.open('GET', 'data/art-tags.json', false); x.send(null); if (x.responseText && (x.status === 200 || x.status === 0)) j = JSON.parse(x.responseText); }
+    } catch (e) { j = null; }
+    setArtTags(j || {}); return ART_TAGS;
+  }
+  function hasArt(card, tag) { const T = artTags(), set = T[tag], n = card && card.name || ''; if (!set) return false; if (set.has(n) || set.has(n.split(' // ')[0])) return true; return tag === 'tail' && T.toys.some(t => t.name === n); }          // a toy token has the toy's name: every toy is a Pony, Pegasus, Unicorn or Alicorn, so it has a tail
+  function ponyToys(g) { const n0 = g && g.opts ? g.opts.toys : null, n = n0 == null || n0 === '' || isNaN(+n0) ? 3 : Math.max(0, Math.min(6, Math.floor(+n0))); return artTags().toys.slice(0, n); }
+  function setCardPool(fn) { CARD_POOL = typeof fn === 'function' ? fn : null; }          // optional: () => raw card objects (the tools and tests pass the whole database; the page has none, so Discord draws from the deck's own cards)
+  function poolCard(raw) { if (raw.a) return raw; let c = POOL_A.get(raw.name); if (!c) { c = Object.assign({}, raw, { uid: 'pool:' + raw.name, qty: 1 }); c.a = analyzeOnce(c, COLORS); POOL_A.set(raw.name, c); } return c; }
+  function discordPool(g) { const out = new Map(); if (CARD_POOL) { for (const r of CARD_POOL() || []) if (r && r.name && !r.ref && !/\bLand\b/.test(r.type_line || '') && !/^A-/.test(r.name) && !out.has(r.name)) out.set(r.name, r); } else for (const c of g.deck.unique) if (!c.a.isLand) out.set(c.name, c); return [...out.values()].sort((x, y) => (x.name < y.name ? -1 : 1)); }          // the pool: the card database when the tools or tests give one (setCardPool), else the deck's own nonland cards (the page has no database)
+  function lunaPool(g) { const T = artTags(), out = new Map(); for (const r of T.moonPool) if (r && r.name) out.set(r.name, r); if (CARD_POOL) for (const r of CARD_POOL() || []) if (r && r.name && !r.ref && !/\bLand\b/.test(r.type_line || '') && !/^A-/.test(r.name) && T.moon.has(r.name) && !/^Nightmare Moon/.test(r.name) && !out.has(r.name)) out.set(r.name, r); return [...out.values()].sort((x, y) => ((x.cmc || 0) - (y.cmc || 0)) || (x.name < y.name ? -1 : 1)); }
+  function ponyWinReady(g) { return g.battlefield.some(q => q.card.a.ponyWin) && ['Applejack', 'Fluttershy', 'Pinkie Pie', 'Rainbow Dash', 'Rarity'].every(nm => g.battlefield.some(q => q.card.name === nm)); }
+  function r1502Held(g, src, card, extra) { const cp = Object.assign({ iid: g.nextIid++, card: poolCard(card), heldBy: src.iid, foreign: false, fOwner: null, homeZone: null, anyMana: false, heldSeq: turnSeq(g) }, extra || {}); g.exile.push(cp); return cp; }
+  function r1502Discord(g, src, ev, f) {          // Discord: a random nonland card name; until your next end step you may cast a copy of a spell with that name, mana of any type (the copy waits in exile, held by Discord)
+    if (g.dry || !src) return;
+    if (!(f && f.copy)) for (let k = g.exile.length - 1; k >= 0; k--) if (g.exile[k].discordOf === src.iid) g.exile.splice(k, 1);          // the earlier name's right to cast ends at this end step (not for the copied ability)
+    const pool = discordPool(g); if (!pool.length) return;
+    const card = pool[Math.floor(g.rnd() * pool.length)], cp = r1502Held(g, src, card, { discordOf: src.iid, ponyCopy: true });
+    cp.anyMana = !cp.card.a.isLand; g._ponyCopies = true;
+    ev.push({ type: 'note', text: `${src.card.name}: the name is ${cp.card.name}: until your next end step you may cast a copy of it, mana of any type`, source: src });
+  }
+  function r1502Luna(g, src, ev) {          // Princess Luna: up to six cards you own from outside the game with a moon in their art, exiled; you may cast them (the autopilot and a person alike take the cheapest six: known issue)
+    if (g.dry || !src) return;
+    const pool = lunaPool(g).slice(0, 6); if (!pool.length) { ev.push({ type: 'note', text: `${src.card.name}: no card with a moon in its art is owned outside the game`, source: src }); return; }
+    const got = pool.map(c => r1502Held(g, src, c, {}));
+    ev.push({ type: 'note', text: `${src.card.name}: exiles ${got.map(c => c.card.name).join(', ')} (you may cast them)`, source: src });
+  }
+  function r1502DiscordCast(g, inst, ev) {          // "If you cast a spell this way, copy this ability if Discord is on the battlefield": another name, another copy to cast
+    g._ponyCopies = true; const d = g.battlefield.find(q => q.iid === inst.discordOf && !q.phased); if (d) applyEffects(g, [{ type: 'r1502Discord', copy: true }], d, ev, null);
+  }
+  function r1502Sweep(g) {          // a copy of a spell is not a card: it ceases to exist outside the stack and the battlefield; a copy that became a permanent is a token
+    for (const z of [g.graveyard, g.exile]) for (let k = z.length - 1; k >= 0; k--) { const i = z[k]; if (i.ponyCopy && !(z === g.exile && i.heldBy != null)) z.splice(k, 1); }
+    for (const p of g.battlefield) if (p.inst && p.inst.ponyCopy && !p.token) p.token = true;
+  }
+  function r1502Toy(g, src, ev) {          // Applejack: put a toy you own onto the battlefield as a 2/2 creature token with its name, colours and types; wings: flying; horn: scry 2; neither: a Food token
+    const toys = ponyToys(g); if (!toys.length) { if (!g.dry) ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}you own no My Little Pony toys (Settings): nothing happens`, source: src }); return; }
+    const score = t => (t.wings ? 3 : 0) + (t.horn ? 2 : 0) + (!t.wings && !t.horn ? 1 : 0);
+    let toy = toys.slice().sort((x, y) => score(y) - score(x))[0];
+    if (g.ask && !g.dry && toys.length > 1) { const pick = decide(g, { kind: 'vote', options: toys.map(t => t.name), labels: Object.fromEntries(toys.map(t => [t.name, t.name])), notes: Object.fromEntries(toys.map(t => [t.name, (t.types || []).join(' ') + ' · ' + (t.wings ? 'flying' : '') + (t.wings && t.horn ? ' and ' : '') + (t.horn ? 'scry 2' : '') + (!t.wings && !t.horn ? 'a Food token' : '')])), def: toy.name, why: `${src ? src.card.name : 'Applejack'}: put a toy you own onto the battlefield`, source: src, soFar: [] }); toy = toys.find(t => t.name === pick) || toy; }
+    createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 2, colors: (toy.colors || []).slice(), subtypes: (toy.types || []).slice(), keywords: toy.wings ? ['flying'] : [], artifact: false, name: toy.name }, 1, ev, src);
+    if (toy.horn) scry(g, 2, ev, src);
+    if (!toy.wings && !toy.horn) createTokens(g, { type: 'token', n: 1, tapped: false, creature: false, name: 'Food', artifact: true }, 1, ev, src);
+    ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}${toy.name} (toy) joins as a 2/2${toy.wings ? ' with flying' : ''}${toy.horn ? ', scry 2' : ''}${!toy.wings && !toy.horn ? ' and you create a Food' : ''}`, source: src });
+  }
+  function r1502Flutter(g, src, ev) {          // Fluttershy: a +1/+1 counter on each creature with a tail target player controls (you), then stare down up to one target creature until end of turn (it can't attack or block)
+    for (const q of g.battlefield.filter(x => isCreaturePerm(x) && !x.phased && hasArt(x.card, 'tail'))) addCounters(g, q, '+1/+1', 1, ev, src);
+    const foes = []; for (const o of otherPlayers(g)) for (const q of o.battlefield) if (isCreaturePerm(q) && !q.phased && targetable(o, q) !== false) foes.push({ o, q });
+    if (!foes.length) return;
+    foes.sort((x, y) => powerOf(y.o, y.q) - powerOf(x.o, x.q)); let pick = foes[0];
+    if (g.ask && !g.dry && foes.length > 1) { const t = decide(g, { kind: 'target', what: 'r1502Stare', options: foes.map(x => x.q), def: pick.q, source: src }); pick = foes.find(x => x.q === t) || pick; }
+    pick.q.stareSeq = turnSeq(g); touch(g);
+    ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}${pick.q.card.name} is stared down until end of turn: it can't attack or block`, source: src });
+  }
   // the cards a held-exile permission lets you cast right now (spells) / play (lands)
   function heldCastable(g) { return g.exile.filter(i => exHeld(i) && !i.card.a.isLand && !castBlocked(g, i) && permitMatch(g, i, 'spell', 'exile') && (!(permitMatch(g, i, 'spell', 'exile') || {}).spec.payLife || g.life > (i.card.a.mv || 0) + 4)); }
   function heldLands(g) { return g.exile.filter(i => exHeld(i) && i.card.a.isLand && permitMatch(g, i, 'land', 'exile')); }
@@ -21759,6 +21845,9 @@ g.actSeq = (g.actSeq || 0) + 1;
     return !!g.opp && spare >= 1 && theirs >= 4 && theirs > dies(g) + 2;
   }
   function abilityGate(g, p, ab) {
+    if (ab.gate === 'r1502FlutterOk') return !ponyWinReady(g);          // R15-02 Fluttershy: the autopilot keeps its mana for Twilight's win when all five friends are here
+    if (ab.gate === 'r1502LunaOk') return !g.dry && g.activeTurn !== false && lunaPool(g).length > 0;          // R15-02 Nightmare Moon: the autopilot transforms only when Princess Luna has cards to exile
+    if (ab.gate === 'r1502RarityOk') return !g.dry && g.activeTurn !== false && !g.combatDone && !!g.opp && !ponyWinReady(g) && otherPlayers(g).some(o => o.battlefield.some(q => isCreaturePerm(q))) && g.battlefield.some(q => isCreaturePerm(q) && canAttack(g, q));          // R15-02 Rarity: before combat, with an opposing creature to get past
     if (ab.gate === 't411Waker' || ab.gate === 't411Spider' || ab.gate === 't411Basket') return t411Gate(g, p, ab.gate);          // TEACH-411b
     if (ab.gate === 'landSpare') return !g.dry && g.activeTurn !== false && g.battlefield.filter(q => q.asLand && !q.phased).length >= 7 && g.hand.every(i => i.card.a.isLand || (i.card.a.mv || 0) <= 3);          // TEACH-381 Dal R'El: only a spare land, when nothing in hand wants the mana
     if (ab.gate === 'throneMonarch' || ab.gate === 'denethorMonarch') return !g.dry && g.combatDone && g.activeTurn !== false && !g.monarch && g.noMonarchSeq !== turnSeq(g) && (ab.gate === 'denethorMonarch' || g.battlefield.filter(q => q.asLand).length >= 6);          // FAM-4 R3: Throne of the High City (with lands to spare), Denethor: after combat, when you are not the monarch
@@ -23230,6 +23319,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (p.card.a.maxSpeedOnly && (g.speed || 0) < 4) return false;          // Hazoret, Godseeker: not without max speed
     if (p.dunNoAtk) return false;          // Twisted Caverns
     if (p.pacified) return false;          // R13-04: Cage of Hands / Captured by Lagacs
+    if (p.stareSeq === turnSeq(g)) return false;          // R15-02 Fluttershy: stared down until end of turn
     if (p.graspPid != null && g.opp && !isPod(g) && r408Pid(g.opp) === p.graspPid) return false;          // R14-05: Spectral Grasp (a duel; a pod: atkBarred, per opponent)
     if (p.noAtkTurn != null && p.noAtkTurn === g.turn) return false;          // Endbringer: it can't attack this turn
     if (p.card.a.noAttackOwner && g.opp && (p.owner || g) === g.opp) return false;          // Alexios: it can't attack its owner (the player it would attack)
@@ -25417,6 +25507,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // can blocker b (of game d) block attacker a (of game g)?
   function canBlock(g, a, d, b) {
     if (!isCreaturePerm(b) || b.tapped || b.card.a.cantBlock || b.decayed || b.pacified) return false;          // R13-04: pacified: Cage of Hands
+    if (b.stareSeq === turnSeq(d)) return false;          // R15-02 Fluttershy: stared down until end of turn
     if (b.graspPid != null && r408Pid(g) === b.graspPid) return false;          // R14-05: Spectral Grasp: it can't block creatures of the Aura's controller
     if (b.token && r408IsSurvivor(b) && r408Varchild(g, d)) return false;          // R4-08 Varchild: Survivors its controller's opponents control can't block
     if (b.card.a.maxSpeedOnly && (d.speed || 0) < 4) return false;          // Hazoret: not without max speed
@@ -25912,7 +26003,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   const lockableG = f => f.type === 'airbendOwn' || f.type === 'kikiCopy';          // damage with several targets or other shapes (damage multi, divided), redirectSpell, putFromHand / lookBf, airbendOwn
   // spells (T-072) lock only lockableBase; abilities (T-132, T-143) lock every group
   const lockableW = f => f.type === 'wakerLand';          // TEACH-411b
-  const lockable = f => lockableBase(f) || lockableA(f) || lockableB(f) || lockableC(f) || lockableD(f) || lockableE(f) || lockableF(f) || lockableG(f) || lockableW(f);
+  const r1502Lockable = f => f.type === 'r1502Prot';          // R15-02 Rarity: the target is chosen as the ability goes on the stack (INT-R15 ORs this into `lockable`, or appends it to R15-05's list)
+  const lockable = f => lockableBase(f) || lockableA(f) || lockableB(f) || lockableC(f) || lockableD(f) || lockableE(f) || lockableF(f) || lockableG(f) || lockableW(f) || r1502Lockable(f);
   const holderOf = (g, t) => (isPod(g) ? g.match.players : [g, g.opp]).find(x => x && x.battlefield.includes(t));
   // CR 608.2b: the target must still be on the battlefield, of the right kind and not hexproof / shroud / protected now
   function lockLegal(g, t, f) {
@@ -28646,6 +28738,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const api = {
     acting, r703Target,          // R7-03: the tests run a cast inside an action (as castOne does) so its triggers go on the stack
     validatePlan, planHold,          // guide plans: combo-piece holds (docs/guides/README.md)
+    setArtTags, setCardPool, hasArt, ponyToys,          // R15-02: the My Little Pony cards' art tags, toys and card pool
     r606Walker, uncounterable,          // R6-06: damage to a planeswalker, can't-be-countered (the tests call them directly)
     hurtCreature,          // R5-06: the prevention hook's tests deal damage to a creature directly
     lifeLostNow, lifeLostGame, oppsWhoLost, chooseAmount,          // T-145 CT35: shared life-loss and "any amount" helpers
