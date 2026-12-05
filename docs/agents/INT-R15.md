@@ -1,6 +1,6 @@
 # INT-R15: round-15 integration (compile and test)
 
-Role: TASK session, integration for round 15 (INT-R15), Opus medium. Reports to MAIN 11 (session_01K5kL4VhLQxmDmpTcJzyqm6).
+Role: TASK session, integration for round 15 (INT-R15), session_01K5kL4YP3R5JyMTGvEE7GXE, Opus medium. Reports to MAIN 11 (session_01K5kL4VhLQxmDmpTcJzyqm6).
 Branch: `claude/merge-r15`, from the live branch `claude/visual-goldfish-calculator-1ztks5` @ 96810ab6 (Version 366).
 Plan: the owner's round-15 scope (PROJECT_STATE.md 2026-12-04 10:41Z / 10:47Z entries) + docs/agents/INT-R14.md recommendations. Briefs: docs/agents/R15-BRIEFS.md (commander's intent, mission, COA).
 
@@ -12,15 +12,17 @@ Plan: the owner's round-15 scope (PROJECT_STATE.md 2026-12-04 10:41Z / 10:47Z en
 ## Roster
 | Id | Session | Branch | Area | Wave | Status |
 |---|---|---|---|---|---|
-| R15-01 | | claude/r15-01-deckprobe | deck watch list, probe side (tool) | A | Active |
-| R15-02 | | claude/r15-02-pony | My Little Pony cards | A | Active |
-| R15-03 | | claude/r15-03-teachprobe | Teach-issue probe workflow | A | Active |
-| R15-04 | | claude/r15-04-scaffold | six-mode scaffold + test hygiene | A | Active |
-| R15-05 | | claude/r15-05-lists | shared-helper lists + cast-time targets | A | Active |
-| R15-07 | | claude/r15-07-top3000 | top-3000 unread cards | A | Active |
+| R15-01 | session_01K5kL4XZccs8pQFtUj3kgtd | claude/r15-01-deckprobe | deck watch list, probe side (tool) | A | Active |
+| R15-02 | session_01K5kL4XAngPodiqEtfVNkkf | claude/r15-02-pony | My Little Pony cards | A | Active |
+| R15-03 | session_01K5kL4Zm1HhDP8nUkttU51W | claude/r15-03-teachprobe | Teach-issue probe workflow | A | Active |
+| R15-04 | session_01K5kL4ZXgrGTcU9p3jvvYQX | claude/r15-04-scaffold | six-mode scaffold + test hygiene | A | Active |
+| R15-05 | session_01K5kL4WKnuGtfWDm6HVmehy | claude/r15-05-lists | shared-helper lists + cast-time targets | A | Active |
+| R15-07 | session_01K5kL4Va8KfHZnngYF1ooQL | claude/r15-07-top3000 | top-3000 unread cards | A | Active |
 | R15-06 | | claude/r15-06-preview | pre-teach preview sets | B (from 03) | Planned |
 | R15-08 | | claude/r15-08-deckgaps | built-in deck real gaps | B (from 01) | Planned |
 
 ## Test status
 - 04:09Z started. Base v366 (96810ab6). Baseline in worktree at 96810ab6: fingerprint a36ab3a41d0fdc18d34e27b062e113fc. Sweep running.
 - 04:20Z oracle-probe --all-decks on v366: 1611 cards; NOOP 66, PARTIAL 8 (+ Song of the Dryads, Worldgorger Dragon = 10 watch-list PARTIAL lines incl. the 8 Pony), SILENT 1 (Life from the Loam, Dredge 3). preteach.js 3000: 36 cards need teaching.
+- 04:13Z wave A started (Sonnet medium, from claude/merge-r15 @ d52c4de7 = v366 + briefs): R15-01, 02, 03, 04, 05, 07.
+- 04:15Z baseline sweep (worktree 96810ab6): bad 0, 3213 turns, 10733 questions; counter 2081, resolve 2072, pay 1797, priority 1619, may 590, target 562, color 389, search 329, discard 290, protect 182, arrange 169, explore 124, x 98, mode 97, instant 86, shock 68, tax 44, sacrifice 43, ringbearer 39, imprint 28, land 12, tribe 9, player 3, combo 2 (= INT-R14 final). Fingerprint a36ab3a41d0fdc18d34e27b062e113fc (v366; differs from R14 final f2a71c2a by the v349-v366 merges).
