@@ -27,7 +27,7 @@ const put = (g, n, old) => { const p = G.enterWithTriggers(g, inst(g, n), {}, []
 { const t = by('Angelic Skirmisher').a.triggers.find(x => x.kinds.includes('combat')); check('Angelic Skirmisher: a trigger at the beginning of combat', !!t && t.fx[0].type === 'skirmisher');
   const g = fresh(); const a = put(g, 'Angelic Skirmisher', true), e = put(g, 'Elvish Visionary', true); G.applyEffects(g, t.fx, a, [], null); G.touch(g); check('...your creatures gain lifelink or first strike (no blockers: lifelink)', G.hasKw(g, e, 'lifelink')); }
 // Collective Effort
-{ const c = by('Collective Effort').a.coverage.find(x => /^escalate/i.test(x.text)); check('Collective Effort: the escalate line is read (partial)', c && c.status === 'partial'); }
+{ const c = by('Collective Effort').a.coverage.find(x => /^escalate/i.test(x.text)); check('Collective Effort: the escalate line is read (R20-03: ok, the tap cost is paid per extra mode)', c && c.status === 'ok'); }
 const games = G.monteCarlo(deck.unique.map(c => Object.assign({}, c, { qty: c.a.isLand ? 8 : 1 })), Object.assign({}, O, { n: 300 }), 300, 7, null, []);
 check("300 games with the batch's cards: no errors", !games.errors, games.firstError);
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
