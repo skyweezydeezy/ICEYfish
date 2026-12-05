@@ -20,7 +20,7 @@ Plan: INT-R19's recommendations, full size (the owner: spend limits never stop w
 | R20-05 | session_01K5kL4XNDGfyVXJfS3Hru5p | claude/r20-05-adventure | adventure / omen halves | Verified d99ba02b + c49c691a, archived |
 | R20-09 | session_01K5kL4WV5W5qu7kSyGEe9Fc | claude/r20-09-matrix-qa | matrix-check question-aware | Verified 0010fb16, archived |
 | R20-10 | session_01K5kL4VA6xNC4S1wM7YWTV5 | claude/r20-10-remote-qna | five QNA Remote cells (tests only) | Verified d606bf2e + 0c96725c, archived |
-| R20-06 | session_01K5kL4ZWvhz9zWHhfd22VPG | claude/r20-06-auto | autopilot scavenge + thresholds (wave B) | Integrated 300555f |
+| R20-06 | session_01K5kL4ZWvhz9zWHhfd22VPG | claude/r20-06-auto | autopilot scavenge + thresholds (wave B) | Verified 300555f, archived |
 
 ## Test status
 - 16:57Z v383 baseline (worktree 669b97cb): sweep, fingerprint and probe 'before' (--all-cards, 4 shards) started.
@@ -136,3 +136,4 @@ Hot-spot owners for round 21: area 3 owns the 'x' sheet and xAutoCap; area 4 own
 ## Final state
 - claude/merge-r20: Version 383 (669b97cb) + R20-01 dbdda463, R20-04 010d9357, R20-09 0010fb16, R20-05 d99ba02b / c49c691a, R20-03 7d949af, R20-02 1eef215b / 898c4678, R20-10 d606bf2e / 0c96725c, R20-06 300555f + live Version 386 + tests/README.md rows r20-01..06/09/10 + What's new v387 + tests/timings.json refresh + docs/agents/R20-BRIEFS.md + this note.
 - Every work session archived once its combined run was green (unpushed_work false); R20-06 is archived once "engine" is green on the final head. The round's draft PR is opened by INT-R20 (MAIN 12's process change); no merge into the default branch.
+- 18:45Z GitHub engine green on cc5c4dc8 (final: all areas + live v386 + README / What's new / timings, all 4 shards). Live still Version 386. R20-06 archived. Draft PR #453 (claude/merge-r20 -> claude/visual-goldfish-calculator-1ztks5) opened by INT-R20; TASK report sent to MAIN 12.
