@@ -1867,3 +1867,28 @@ svg.fa { height: 1em; width: 1em; vertical-align: -0.125em; fill: currentColor; 
 .dp-n { font-weight: 600; }
 .dp-s { font-size: 12px; color: var(--muted); }
 .dp-none { color: var(--muted); padding: 12px 6px; }
+
+/* price history (folded under the deck price) */
+.price-hist { margin: 6px 0 0; font-size: .85rem; }
+.price-hist .ph-sum { color: var(--muted); font-weight: 400; }
+.price-hist .ph-body { padding: 4px 0 2px 16px; max-width: 520px; }
+.ph-now b { font-size: 1.15rem; }
+.ph-graph { display: block; width: 100%; height: auto; margin: 4px 0; }
+.ph-graph .ph-line { stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ph-graph .ph-area { fill: var(--accent); opacity: .14; }
+.ph-graph .ph-dot { fill: var(--accent); }
+.ph-graph .ph-hit { fill: transparent; }
+.ph-graph .ph-t { fill: var(--muted); font-size: 9px; }
+.ph-tabs { display: flex; gap: 6px; margin: 6px 0; }
+.ph-tabs button { padding: 2px 10px; font-size: .85rem; }
+.ph-tabs button.on { background: var(--accent); border-color: transparent; color: #fff; }
+.ph-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+.ph-col h4 { margin: 0 0 2px; font-size: .8rem; color: var(--muted); font-weight: 600; }
+.ph-col ul { list-style: none; margin: 0; padding: 0; }
+.ph-col li { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
+.ph-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ph-d { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ph-d small { color: var(--muted); }
+.ph-d.up { color: var(--accent-2); } .ph-d.down { color: var(--good); }
+.ph-note { margin: 4px 0 0; }
+@media (max-width: 520px) { .ph-cols { grid-template-columns: 1fr; } .price-hist .ph-body { padding-left: 8px; } }

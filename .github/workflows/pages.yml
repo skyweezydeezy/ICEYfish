@@ -73,6 +73,14 @@ jobs:
           else
             echo "::warning::Could not get Mana Pool prices; this deploy has none"
           fi
+      # Price history: one entry a day of the cheapest price of each tracked card, kept on the data branch "price-history" (written only here,
+      # with the workflow's own token, so the push starts no new run and adds no commit or version number to the default branch). The
+      # history files are copied into the published copy. A failure here never stops a deploy: the site gets the history it had.
+      - name: Price history (data branch, deploy copy)
+        continue-on-error: true
+        env:
+          PH_REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: tools/price-history-publish.sh goldfish/static/prices/manapool-names.json goldfish/static/prices >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

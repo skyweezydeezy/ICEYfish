@@ -174,6 +174,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       freeMulligan: $('#optFreeMull').checked, onPlay: $('#optOnPlay').checked,
       prioritizeCommander: $('#optCmdrFirst').checked, oppLife: +$('#optLife').value || 40,
       noMaxHand: $('#optNoMaxHand').checked,                 // no discarding down to seven in the cleanup step
+      toys: $('#optToys') && $('#optToys').value !== '' ? Math.max(0, Math.min(6, Math.floor(+$('#optToys').value) || 0)) : 3,          // R15-02: the My Little Pony toys you own (Applejack, Rarity); the autopilot plays with the same number
       turnTimer: $('#optTurnTimer') ? $('#optTurnTimer').checked : false,          // Duel, Pod and Play a friend: a clock on each person's turn (versus.js)
       startLife: +$('#optMyLife').value || (fmt === 'commander' ? 40 : 20),   // your life at the start (in Duel and Pod, every player's)
       minHandSize: +$('#optMullTo').value || 5, idealLandRatio: fmt === 'commander' ? 0.42 : 0.4, n: +$('#optN').value || 2000,
@@ -198,7 +199,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     $('#optLife').value = c ? 40 : 20; $('#optMyLife').value = c ? 40 : 20; $('#optFreeMull').checked = c; $('#optMaxLands').value = c ? 5 : 4;
   });
   // "Reset rules to defaults": every goldfish rule back to its default for the chosen format (the format itself stays)
-  const RULE_DEFAULTS = c => ({ optTurns: 10, optMinLands: 2, optMaxLands: c ? 5 : 4, optFreeMull: c, optOnPlay: false, optCmdrFirst: true, optLife: c ? 40 : 20, optMyLife: c ? 40 : 20, optN: 2000, optMullTo: 5, optNoMaxHand: false, optTurnTimer: false });
+  const RULE_DEFAULTS = c => ({ optTurns: 10, optMinLands: 2, optMaxLands: c ? 5 : 4, optFreeMull: c, optOnPlay: false, optCmdrFirst: true, optLife: c ? 40 : 20, optMyLife: c ? 40 : 20, optN: 2000, optMullTo: 5, optNoMaxHand: false, optTurnTimer: false, optToys: 3 });
   $('#optReset').addEventListener('click', () => {
     const d = RULE_DEFAULTS($('#optFormat').value === 'commander');
     for (const [id, v] of Object.entries(d)) {
@@ -530,7 +531,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     S.tokens = r.tokens || [];
     S.deck = G.buildDeck(cards, S.tokens, currentPolicy().tribe);
     S.byUid = S.deck.unique;
-    S.game = null; S.sim = null; S.bookCombos = []; S.oddsSel.clear();
+    S.game = null; S.sim = null; S.bookCombos = []; S.oddsSel.clear(); { const sc = document.getElementById('shareCard'); if (sc) sc.hidden = true; }
     try { nbReset(); } catch (e) { /* the box is not built yet */ }          // another deck: the next-bracket box (a result for the old deck, a run in progress) goes
     const msgs = $('#deckMsgs'); msgs.innerHTML = '';
     const add = (cls, html) => msgs.appendChild(h('div', 'msg ' + cls, html));
@@ -1049,11 +1050,98 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const seq = ++mpTotalSeq, text = $('#deckText').value.trim() || S.deckText || '';
     const t = text ? await mpDeckTotal(text) : null;
     if (seq !== mpTotalSeq) return;
+    paintPriceHist(t ? text : '');          // the history of the same deck, folded under the price
     const sh = btn.querySelector('.s'), fu = btn.querySelector('.f');
     if (!t) { sh.textContent = 'Buy deck'; fu.textContent = 'Buy deck on Mana Pool'; btn.title = 'Open this decklist on Mana Pool, ready to add to the cart'; return; }
     sh.textContent = 'Buy ~' + mpMoney(t.cents); fu.textContent = 'Buy deck on Mana Pool · about ' + mpMoney(t.cents);
     btn.title = `About ${mpMoney(t.cents)} on Mana Pool for the cheapest copy of each card (prices of ${mpDate()})`
       + (t.missing ? `; ${t.missing} card${t.missing === 1 ? ' is' : 's are'} not listed there and not counted` : '') + '. Opens the list on Mana Pool, ready to add to the cart.';
+  }
+  // ---- Price history: prices/history-meta.json + history-<0..f>.json (tools/price-history.js), one entry a day since the first deploy that kept it.
+  // The deck's total price over time and its biggest movers, folded under the deck price. Nothing shows without the files (start.bat copies). ----
+  const PH = { meta: null, wait: null, shards: {} };
+  const phFnv = t => { let x = 0x811c9dc5; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 0x01000193) >>> 0; } return x >>> 0; };
+  const phKey = n => String(n).toLowerCase().split(' // ')[0].trim();
+  const phMeta = () => PH.wait || (PH.wait = fetch('prices/history-meta.json').then(r => (r.ok ? r.json() : null))
+    .then(j => (PH.meta = j && j.v === 1 && Array.isArray(j.dates) && j.dates.length ? j : null)).catch(() => null));
+  const phShard = k => PH.shards[k] || (PH.shards[k] = fetch('prices/history-' + k.toString(16) + '.json').then(r => (r.ok ? r.json() : null)).then(j => (j && j.cards) || {}).catch(() => ({})));
+  function phDecode(enc, n) {          // [first price, gap, delta, gap, delta, ...] -> one price per recorded day (0 = not for sale)
+    const v = new Array(n); let cur = enc[0] || 0, pos = 0;
+    for (let i = 1; i < enc.length; i += 2) { const at = pos + enc[i]; for (; pos < at && pos < n; pos++) v[pos] = cur; cur += enc[i + 1]; }
+    for (; pos < n; pos++) v[pos] = cur;
+    return v;
+  }
+  const phDay = (d, long) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, long ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' });
+  const phSigned = c => (c < 0 ? '−' : '+') + mpMoney(Math.abs(c));
+  const phMs = d => Date.parse(d + 'T00:00:00Z');
+  // the deck's history: cards with a price on both the first day counted and today make up the total (a card that is new to the list is left out, not a jump)
+  function phModel(dates, cards) {
+    const n = dates.length, today = cards.filter(c => c.v[n - 1] > 0);
+    let S = 0;
+    if (today.length) { while (S < n - 1 && today.filter(c => c.v[S] > 0).length < 0.9 * today.length) S++; }
+    const counted = today.filter(c => c.v[S] > 0), fill = new Map();
+    for (const c of counted) { let last = c.v[S]; fill.set(c, c.v.map((x, j) => (j < S ? 0 : (last = x > 0 ? x : last)))); }
+    const total = dates.map((_, j) => (j < S ? null : counted.reduce((a, c) => a + c.q * fill.get(c)[j], 0)));
+    return { n, S, counted, total };
+  }
+  const phBase = (dates, days) => { const target = phMs(dates[dates.length - 1]) - days * 864e5; let b = -1; dates.forEach((d, j) => { if (phMs(d) <= target) b = j; }); return b; };
+  function phGraph(dates, total, S) {
+    const W = 320, H = 100, L = 40, R = 8, T = 8, B = 18, pts = [];
+    const t0 = phMs(dates[S]), t1 = phMs(dates[dates.length - 1]), vals = total.slice(S);
+    let lo = Math.min(...vals), hi = Math.max(...vals); if (hi === lo) { hi += 50; lo = Math.max(0, lo - 50); }
+    const x = j => L + (W - L - R) * ((phMs(dates[j]) - t0) / (t1 - t0 || 1)), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+    for (let j = S; j < dates.length; j++) pts.push([x(j), y(total[j])]);
+    const line = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+    const area = `${L},${H - B} ${line} ${(W - R).toFixed(1)},${H - B}`;
+    const last = pts[pts.length - 1];
+    return `<svg class="ph-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Deck price from ${mpMoney(vals[0])} on ${phDay(dates[S])} to ${mpMoney(vals[vals.length - 1])} on ${phDay(dates[dates.length - 1])}">`
+      + `<polygon class="ph-area" points="${area}"/><polyline class="ph-line" points="${line}" fill="none"/>`
+      + `<circle class="ph-dot" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3"/>`
+      + pts.map((p, i) => `<circle class="ph-hit" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="5"><title>${esc(phDay(dates[S + i]))}: ${mpMoney(vals[i])}</title></circle>`).join('')
+      + `<text class="ph-t" x="${L - 4}" y="${T + 7}" text-anchor="end">${mpMoney(hi)}</text><text class="ph-t" x="${L - 4}" y="${H - B}" text-anchor="end">${mpMoney(lo)}</text>`
+      + `<text class="ph-t" x="${L}" y="${H - 4}">${esc(phDay(dates[S]))}</text><text class="ph-t" x="${W - R}" y="${H - 4}" text-anchor="end">${esc(phDay(dates[dates.length - 1]))}</text></svg>`;
+  }
+  function phMovers(dates, m, days) {
+    const b = phBase(dates, days);
+    if (b < 0) return `<p class="hint ph-note">${days}-day movers appear after ${days} days of history (it starts ${esc(phDay(dates[0], true))}).</p>`;
+    const rows = m.all.filter(c => c.v[b] > 0 && c.v[m.n - 1] > 0).map(c => ({ c, d: (c.v[m.n - 1] - c.v[b]) * c.q, pct: (c.v[m.n - 1] / c.v[b] - 1) * 100 })).filter(r => r.d !== 0);
+    const list = (title, rs) => `<div class="ph-col"><h4>${title}</h4>` + (rs.length ? '<ul>' + rs.map(r => `<li><span class="ph-nm">${esc(r.c.name)}${r.c.q > 1 ? ' ×' + r.c.q : ''}</span><span class="ph-d ${r.d > 0 ? 'up' : 'down'}">${phSigned(r.d)} <small>${r.pct > 0 ? '+' : '−'}${Math.abs(r.pct).toFixed(0)}%</small></span></li>`).join('') + '</ul>' : '<p class="hint">none</p>') + '</div>';
+    return `<div class="ph-cols">${list('Up', rows.filter(r => r.d > 0).sort((a, c) => c.d - a.d).slice(0, 5))}${list('Down', rows.filter(r => r.d < 0).sort((a, c) => a.d - c.d).slice(0, 5))}</div>`
+      + `<p class="hint ph-note">Change since ${esc(phDay(dates[b]))}, for the cards in this deck (price times copies).</p>`;
+  }
+  let phSeq = 0;
+  async function paintPriceHist(text) {
+    const box = $('#priceHist'); if (!box) return;
+    const seq = ++phSeq, hide = () => { box.hidden = true; };
+    if (!text) return hide();
+    const meta = await phMeta(); if (seq !== phSeq) return;
+    if (!meta) return hide();
+    const dates = meta.dates, n = dates.length, shardN = meta.shards || 16, sum = box.querySelector('.ph-sum'), body = box.querySelector('.ph-body');
+    box.hidden = false;
+    if (n < 2) { sum.textContent = '· starts ' + phDay(dates[0]); body.innerHTML = `<p class="hint ph-note">Price history starts ${esc(phDay(dates[0], true))}. The graph and the biggest movers appear after the next daily update.</p>`; return; }
+    const want = new Map();
+    for (const e of Source.parseDecklist(text)) { const k = phKey(e.name), o = want.get(k) || { name: e.name, q: 0 }; o.q += e.qty || 1; want.set(k, o); }
+    const shards = [...new Set([...want.keys()].map(k => phFnv(k) % shardN))], docs = await Promise.all(shards.map(phShard)); if (seq !== phSeq) return;
+    const all = [];
+    for (const [k, o] of want) { const enc = (docs[shards.indexOf(phFnv(k) % shardN)] || {})[k]; if (enc) all.push({ name: o.name, q: o.q, v: phDecode(enc, n) }); }
+    const m = phModel(dates, all); m.all = all;
+    const missing = [...want.values()].reduce((a, o) => a + o.q, 0) - all.reduce((a, c) => a + c.q, 0);
+    if (m.counted.length === 0 || n - m.S < 2) {
+      sum.textContent = '· starts ' + phDay(dates[Math.max(m.S, 0)]);
+      body.innerHTML = `<p class="hint ph-note">${all.length ? 'Price history for these cards starts ' + esc(phDay(dates[Math.max(m.S, 0)], true)) + '.' : 'No price history for these cards: it covers the built-in decks and the 5000 most played cards.'}</p>`; return;
+    }
+    const cur = m.total[n - 1], at = days => { const b = phBase(dates, days); return b >= m.S ? cur - m.total[b] : null; };
+    const c30 = at(30), c7 = at(7), c0 = cur - m.total[m.S];
+    sum.textContent = '· ' + (c30 != null ? phSigned(c30) + ' in 30 days' : c7 != null ? phSigned(c7) + ' in 7 days' : phSigned(c0) + ' since ' + phDay(dates[m.S]));
+    const notes = [];
+    const notCounted = [...want.values()].reduce((a, o) => a + o.q, 0) - m.counted.reduce((a, c) => a + c.q, 0);
+    if (notCounted) notes.push(`${notCounted} card${notCounted === 1 ? '' : 's'} not counted${missing ? ' (' + missing + ' without history)' : ''}`);
+    body.innerHTML = `<div class="ph-now"><b>${mpMoney(cur)}</b> <span class="hint">the deck's cheapest-copy price, ${esc(phDay(dates[n - 1], true))}</span></div>${phGraph(dates, m.total, m.S)}`
+      + `<div class="ph-tabs" role="group" aria-label="Biggest movers"><button type="button" class="ghost on" data-d="7">7 days</button><button type="button" class="ghost" data-d="30">30 days</button></div><div class="ph-mv"></div>`
+      + (notes.length ? `<p class="hint ph-note">${esc(notes.join('; '))}.</p>` : '');
+    const mv = body.querySelector('.ph-mv'), show = d => { mv.innerHTML = phMovers(dates, m, d); body.querySelectorAll('.ph-tabs button').forEach(b => b.classList.toggle('on', +b.dataset.d === d)); };
+    body.querySelectorAll('.ph-tabs button').forEach(b => b.addEventListener('click', () => show(+b.dataset.d)));
+    show(7);
   }
   async function shareDeck(name, text) {
     const url = await deckLink(name, text);
@@ -3855,9 +3943,63 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     tidy($('#suggestList'));
   }
 
+  // ---------- Share report card: one 1200x630 picture of the last Simulate run (median kill, bracket by speed, keeps), made to be posted ----------
+  // Drawn in this browser on a canvas; nothing is sent. The commander's art comes from Scryfall (it allows this) and is left out if it does not load.
+  function reportCardData() {
+    const r = S.sim; if (!S.deck || !r || !r.kill) return null;
+    const T = r.turns, kt = medianTurn(r.kill), byTurn = []; let c = 0;
+    for (let t = 0; t < T; t++) { c += r.kill[t]; byTurn.push(c); }
+    const b = Tune.bracketOf(byTurn), cm = S.deck.commanders;
+    return { title: cm.length ? cm.map(i => i.card.name).join(' + ') : 'My deck', kill: kt ? 'Turn ' + kt : 'After ' + T,
+      bracket: b ? 'B' + b + ' ' + BRACKET_NAME[b] : 'B1-2', keep7: pct(r.mulligans[0]), by: Math.min(6, T), byPct: pct(cumBy(r.kill, Math.min(6, T))),
+      games: S.simOpts && S.simOpts.n ? S.simOpts.n : null, art: cm[0] ? (cm[0].card.images && cm[0].card.images[0]) || (cm[0].card.remote_images && cm[0].card.remote_images[0]) || '' : '' };
+  }
+  const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; setTimeout(() => res(null), 4000); });
+  async function drawReportCard(d) {
+    const W = 1200, H = 630, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), F = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+    const bg = g.createRadialGradient(W * .8, H * .2, 0, W * .8, H * .2, W); bg.addColorStop(0, '#16405c'); bg.addColorStop(.6, '#0a1822'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const art = await loadImg(d.art);
+    if (art) {                                                     // the card picture on the right, its top two thirds (the art), faded into the background
+      const cw = 420, ch = Math.round(cw * art.height / art.width), x = W - cw - 60, y = 60;
+      g.save(); g.beginPath(); g.roundRect ? g.roundRect(x, y, cw, H - 120, 22) : g.rect(x, y, cw, H - 120); g.clip(); g.drawImage(art, x, y, cw, ch); g.restore();
+    }
+    const logo = await loadImg('logo.svg'); if (logo) g.drawImage(logo, 60, 50, 64, 64);
+    g.fillStyle = '#e9f9ff'; g.font = `800 40px ${F}`; g.fillText('ICEY', 136, 96); const iw = g.measureText('ICEY').width; g.fillStyle = '#7fd0ff'; g.fillText('fish', 136 + iw, 96);
+    const maxW = art ? 620 : W - 120; let size = 46; g.font = `700 ${size}px ${F}`;
+    while (g.measureText(d.title).width > maxW && size > 26) { size -= 2; g.font = `700 ${size}px ${F}`; }
+    g.fillStyle = '#ffffff'; g.fillText(d.title, 60, 180, maxW);
+    const stats = [['Median kill', d.kill], ['Bracket by speed', d.bracket], ['Kept 7', d.keep7], ['Won by turn ' + d.by, d.byPct]];
+    stats.forEach(([l, v], i) => {
+      const x = 60 + (i % 2) * 320, y = 250 + Math.floor(i / 2) * 150;
+      g.fillStyle = '#b5d8ec'; g.font = `500 24px ${F}`; g.fillText(l, x, y);
+      g.fillStyle = '#ffffff'; let s2 = 52; g.font = `800 ${s2}px ${F}`; while (g.measureText(v).width > 290 && s2 > 28) { s2 -= 2; g.font = `800 ${s2}px ${F}`; } g.fillText(v, x, y + 58);
+    });
+    g.fillStyle = '#7fd0ff'; g.font = `600 24px ${F}`;
+    g.fillText((d.games ? d.games.toLocaleString() + ' simulated games' : 'Simulated games') + ' \u00b7 test yours at iceyfish.com', 60, H - 50, art ? 640 : W - 120);
+    return cv;
+  }
+  async function shareReportCard() {
+    const d = reportCardData(); if (!d) { toast('Run a simulation first'); return; }
+    const cv = await drawReportCard(d);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    if (!blob) { toast('Could not make the picture in this browser'); return; }
+    const name = 'iceyfish-' + d.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
+    const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+    const text = `${d.title}: median kill ${d.kill.toLowerCase()}, ${d.bracket} by speed. Tested on ICEYfish`;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'ICEYfish report card', text: text + ' https://iceyfish.com' }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Report card saved: ' + name);
+  }
+  $('#shareCard').addEventListener('click', shareReportCard);
+  window.ICEY_reportCard = () => { const d = reportCardData(); return d ? drawReportCard(d) : null; };          // tests read the picture through this
+
   function renderSim() {
     const r = S.sim, o = S.simOpts, T = r.turns;
     const keep7 = r.mulligans[0];
+    $('#shareCard').hidden = false;
     const avgM = r.mulligans.reduce((s, v, i) => s + v * i, 0);
     const kt = medianTurn(r.kill), ct = medianTurn(r.cmdr);
     $('#simTiles').innerHTML =

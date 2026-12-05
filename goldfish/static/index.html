@@ -17,6 +17,17 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>ICEYfish</title>
 <meta name="description" content="Free Magic: The Gathering Commander deck tool: build and read your deck, test opening hands, practice, simulate thousands of games, and play the autopilot or a friend. Rules-accurate card play, no sign-up.">
+<!-- link previews on Discord, Reddit, X and iMessage; a #deck= link previews as the site, since the deck travels in the part after # that sites never read -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ICEYfish">
+<meta property="og:title" content="ICEYfish: build it, play it, prove it">
+<meta property="og:description" content="Commander deck tester: kill turn, mulligans, bracket by speed, duels and 4-player pods.">
+<meta property="og:url" content="https://iceyfish.com/">
+<meta property="og:image" content="https://iceyfish.com/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ICEYfish logo: Build it. Play it. Prove it. Then buy it.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="versus.css">
 <link rel="stylesheet" href="combo-spotlight.css">
@@ -70,6 +81,7 @@
           <p class="hint folded">Mana Pool deck links import directly; it is the one site whose links do. For any other site, use its Export button: Moxfield: text, MTGO, Arena or CSV. Archidekt: Export in the deck menu, text or CSV. Mana Pool: the deck's export, or its add-deck link. TappedOut, MTGGoldfish, Deckstats: Export or Download as text. Save the file and choose it here, drop it on the box, or paste the text.</p></div>
         <div id="deckSpeed" class="deck-speed" hidden><span class="ds-line"></span> <button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
           <p class="hint folded">The earliest turn this deck won in ICEYfish's goldfish games (the best case), and the share of games won by turn 2, 3 and 4. They come from the deck's last check; the median kill turn is in the deck menu.</p></div>
+        <details id="priceHist" class="fold price-hist" hidden><summary><b>Price history</b> <span class="ph-sum"></span></summary><div class="ph-body"></div></details>
 <div id="deckMsgs"></div>
         <p class="hint settings-pointer">Settings (format, game rules, display) are in the <svg class="fa" data-icon="gear" aria-hidden="true"><use href="#fa-gear"></use></svg> gear at the top.</p>
       </div>
@@ -212,6 +224,7 @@
   <section id="tab-sim" class="panel" role="tabpanel">
     <div class="row wrap">
       <button id="runSim" class="primary">Run simulation</button>
+      <button id="shareCard" class="ghost" type="button" hidden title="Save or share a picture of this deck's results, made to post on Reddit or Discord">Share report card</button>
       <div id="simProgress" class="progress"><div></div></div>
       <span id="simInfo" class="hint"></span>
     </div>
@@ -432,7 +445,9 @@
               <label class="check" title="Duel, Pod and Play a friend: 90 seconds for each of your first 5 turns and 60 after that. When the time runs out the turn ends. Against a friend, the player who invites decides."><input id="optTurnTimer" type="checkbox"> Turn timer</label>
               <label class="check" title="Nobody discards down to seven at the end of the turn"><input id="optNoMaxHand" type="checkbox"> No maximum hand size</label>
             </div>
-            <div class="row"><button id="optReset" class="ghost" type="button" title="Every rule back to its default for the chosen format">Reset rules to defaults</button></div>
+            <div class="row"><button id="optReset" class="ghost" type="button" title="Every rule back to its default for the chosen format">Reset rules to defaults</button>
+              <label title="How many My Little Pony toys you own (0 to 6). Applejack puts one onto the battlefield each end step; Rarity reveals one. With 0 those abilities can't be used. Applies to the autopilot too.">Pony toys you own <input id="optToys" type="number" min="0" max="6" value="3"></label>
+            </div>
           </details>
         </details>
         <details id="displaySettings" class="settings">
