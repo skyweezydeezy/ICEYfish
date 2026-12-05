@@ -3281,7 +3281,7 @@
           if (/^(?:10,000 needles — )?whenever ~ attacks, it gets \+9999\/\+0 until end of turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'pumpOne', self: true, p: 9999, t: 0, keywords: [] }], text: raw }); rec.status = 'ok'; continue; }          // Jumbo Cactuar
           if (/^\{1\}: ~ gains flying until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{1}'), autoGate: 'selfFly', fx: [{ type: 'pumpOne', self: true, p: 0, t: 0, keywords: ['flying'] }], text: raw }); rec.status = 'ok'; continue; }          // Spectacular Spider-Man
           if (/^whenever an artifact you control is put into a graveyard from the battlefield, target opponent loses life equal to ~'s power\.?$/i.test(line)) { a.marionetteM = true; a.triggers.push({ kinds: ['artYard'], fx: [{ type: 'drain', n: 'SELFPOWER', seat: 'pick' }], text: raw }); rec.status = 'ok'; continue; }          // Marionette Master (artYard fires it for a sacrifice, a destroy and a death)
-          if (a.hasGift && /^destroy all creatures\. if the gift was promised, return a creature card put into your graveyard this way to the battlefield under your control\.?$/i.test(line)) { a.spellFx.push({ type: 'wrathGift' }); const gf = a.spellFx.find(f => f.type === 'gift'); if (gf) { gf.live = true; gf.when = 'creature'; } const gr = a.coverage.find(r => /^gift /i.test(r.text)); if (gr) { gr.status = 'ok'; gr.tag = null; delete gr.mirror; } rec.status = 'ok'; continue; }          // Starfall Invocation (the gift hook sets g.giftOn before wrathGift runs)
+          if (a.hasGift && /^destroy all creatures\. if the gift was promised, return a creature card put into your graveyard this way to the battlefield under your control\.?$/i.test(line)) { a.spellFx.push({ type: 'wrathGift' }); const gf = a.spellFx.find(f => f.type === 'gift'); if (gf) { gf.live = true; gf.when = 'creature'; gf.lockCast = true; } const gr = a.coverage.find(r => /^gift /i.test(r.text)); if (gr) { gr.status = 'ok'; gr.tag = null; delete gr.mirror; } rec.status = 'ok'; continue; }          // Starfall Invocation (the gift hook sets g.giftOn before wrathGift runs)
           if (a.hasGift && /^destroy target artifact or enchantment\. if the gift was promised, instead destroy two target artifacts and\/or enchantments\.?$/i.test(line)) { a.spellFx.push({ type: 'removal', how: 'destroy', what: 'artOrEnch' }, { type: 'removal', how: 'destroy', what: 'artOrEnch', giftOnly: true }); const gf = a.spellFx.find(f => f.type === 'gift'); if (gf) { gf.live = true; gf.when = 'twoOpp'; gf.lockCast = true; } const gr = a.coverage.find(r => /^gift /i.test(r.text)); if (gr) { gr.status = 'ok'; gr.tag = null; delete gr.mirror; } rec.status = 'ok'; continue; }          // Wear Down (the second target is only used when the gift was promised; both are chosen at cast)
         }
         { let fm;          // FAM-1 (removal family): sweeps with a scope or an exception, enters-sacrifice costs, an edict with a type
@@ -3534,6 +3534,7 @@
         if (/^whenever ~ or another zombie enters, all non-zombie creatures get -1\/-1 until end of turn\.?$/i.test(line)) { a.anySideEtb = true; a.triggers.push({ kinds: ['permEtb'], other: false, nontoken: false, filter: 'zombie', anySide: true, fx: [{ type: 'massShrink', n: 1, notType: 'zombie' }], text: raw }); rec.status = 'ok'; continue; }          // Noxious Ghoul: a Zombie entering on EITHER side
         if (/^when ~ enters, each other creature gets -1\/-1 until end of turn\. whenever a creature dies this turn, each creature other than ~ gets -1\/-1 until end of turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'massShrink', n: 1, other: true, chain: true }], text: raw }); rec.status = 'ok'; continue; }          // Massacre Girl: the chain is read by r1403Died / r1403Chain (sba)
         if (/^when ~ enters, each player chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'keepOneEach', who: 'all', noLand: true }], text: raw }); rec.status = 'ok'; continue; }          // Cataclysmic Gearhulk: every player keeps one of each (their own choice)
+        if (/^(?:enrage — )?whenever ~ is dealt damage, it fights up to one target creature you don't control\.?$/i.test(line)) { a.enrageFight = { type: 'fight', selfFight: true }; rec.status = 'ok'; continue; }          // R17-05 Apex Altisaur: the Enrage trigger (dealtDamageHooks), the target is chosen as it triggers (the same 'fought' sheet; Cancel = no target)
         if (/^when ~ enters, it fights up to one target creature you don't control\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'fight', selfFight: true, fighter: card.name }], text: raw }); rec.status = 'ok'; continue; }          // Kogla, Apex Altisaur: a trigger, the target is chosen as it goes on the stack (abilityTargets)
         if (/^until end of turn, lands you control gain "sacrifice ~: add \{b\}\."$/i.test(line)) { a.spellFx.push({ type: 'r1403Rain' }); rec.status = 'ok'; continue; }          // Rain of Filth
         if (/^prevent all damage that sources of the color of your choice would deal this turn\.?$/i.test(line)) { a.spellFx.push({ type: 'r1403Strands' }); rec.status = 'ok'; continue; }          // Prismatic Strands
@@ -4731,7 +4732,7 @@
       {          // T-145 CT-PZ3 batch 9: gift cards, counter thresholds, Pako, Rosheen, Rose Room Treasurer
         let gm;
         if ((gm = line.match(/^gift (a card|a treasure|a food|a tapped fish|an octopus|an extra turn)(?: \(.*\))?$/i)) && !/^peerless recycling$/i.test(card.name)) { const GW = { 'a card': 'card', 'a treasure': 'treasure', 'a food': 'food', 'a tapped fish': 'fish', 'an octopus': 'octopus', 'an extra turn': 'extra' }; a.spellFx.push({ type: 'gift', what: GW[gm[1].toLowerCase()], live: false }); a.hasGift = GW[gm[1].toLowerCase()]; }          // the gift hook (fx 'gift', g.giftOn): dormant (live: false) until the sentence that USES the gift is read: that sentence sets live (and when) on this fx and makes this line ok; the line stays neutral until then, so no card hands an opponent a gift for nothing
-        if (a.hasGift && /^exile target nontoken creature\. if the gift wasn't promised, return that card to the battlefield under its owner's control with a \+1\/\+1 counter on it at the beginning of the next end step\.?$/i.test(line)) { a.spellFx.push({ type: 'partingGust' }); const gf = a.spellFx.find(f => f.type === 'gift'); if (gf) { gf.live = true; gf.when = 'always'; } const gr = a.coverage.find(r => /^gift /i.test(r.text)); if (gr) { gr.status = 'ok'; gr.tag = null; delete gr.mirror; } rec.status = 'ok'; continue; }          // Parting Gust
+        if (a.hasGift && /^exile target nontoken creature\. if the gift wasn't promised, return that card to the battlefield under its owner's control with a \+1\/\+1 counter on it at the beginning of the next end step\.?$/i.test(line)) { a.spellFx.push({ type: 'partingGust', rm: { type: 'removal', how: 'exile', what: 'creature', crimeT: 'nontoken creature' } }); const gf = a.spellFx.find(f => f.type === 'gift'); if (gf) { gf.live = true; gf.when = 'always'; gf.lockCast = true; } const gr = a.coverage.find(r => /^gift /i.test(r.text)); if (gr) { gr.status = 'ok'; gr.tag = null; delete gr.mirror; } rec.status = 'ok'; continue; }          // Parting Gust
         if (/^whenever you gain life, put that many ribbon counters on (?:~|this creature)\. then if there are three or more ribbon counters on (?:~|this creature), remove those counters and untap it\.?$/i.test(line)) { a.triggers.push({ kinds: ['lifeGain'], fx: [{ type: 'counters', kind: 'ribbon', n: 'THAT', scope: 'self', other: false, excl: false, types: [] }, { type: 'ctrThreshold', kind: 'ribbon', min: 3, then: [{ type: 'untapSource' }] }], text: raw }); rec.status = 'ok'; continue; }          // Prize Pig
         if (/^whenever you cast an instant or sorcery spell, put a charge counter on (?:~|this artifact)\. then if there are four or more charge counters on it, you may remove those counters and transform it\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], filter: 'n instant or sorcery', fx: [{ type: 'counters', kind: 'charge', n: 1, scope: 'self', other: false, excl: false, types: [] }, { type: 'ctrThreshold', kind: 'charge', min: 4, then: [{ type: 'transform', same: true }] }], cond: null, text: raw }); rec.status = 'ok'; continue; }          // Primal Amulet
         if (/^whenever ~ attacks, exile the top card of each player's library and put a fetch counter on each of them\. put a \+1\/\+1 counter on ~ for each noncreature card exiled this way\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'pakoExile' }], text: raw }); rec.status = 'ok'; continue; }          // Pako, Arcane Retriever
@@ -5134,7 +5135,7 @@
         if (a.isInstantSorcery && /^all creatures gain hexproof and indestructible until end of turn\. players gain hexproof until end of turn\. players can't lose life this turn and players can't lose the game or win the game this turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpAll', r13: 'everybody', p: 0, t: 0, keywords: ['hexproof', 'indestructible'] }); rec.status = 'ok'; continue; }          // Everybody Lives!
         if (a.isInstantSorcery && /^until end of turn, your life total can't change, and permanents you control gain hexproof and indestructible\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpAll', r13: 'mine', p: 0, t: 0, keywords: ['hexproof', 'indestructible'] }); rec.status = 'ok'; continue; }          // Flare of Fortitude
         if (a.isInstantSorcery && /^regenerate each creature you control\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpAll', r13: 'regenAll', p: 0, t: 0, keywords: [] }); rec.status = 'ok'; continue; }          // Wrap in Vigor (stretch)
-        if (a.hasGift && a.isInstantSorcery && /^you and permanents you control gain hexproof until end of turn\. if the gift was promised, permanents you control also gain indestructible until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpAll', r13: 'dawn', p: 0, t: 0, keywords: ['hexproof'] }); const gf = a.spellFx.find(f => f.type === 'gift'); if (gf) { gf.live = true; gf.when = 'creature'; } const gr = a.coverage.find(r => /^gift /i.test(r.text)); if (gr) { gr.status = 'ok'; gr.tag = null; delete gr.mirror; } rec.status = 'ok'; continue; }          // Dawn's Truce (stretch): the gift hook sets g.giftOn before this runs
+        if (a.hasGift && a.isInstantSorcery && /^you and permanents you control gain hexproof until end of turn\. if the gift was promised, permanents you control also gain indestructible until end of turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpAll', r13: 'dawn', p: 0, t: 0, keywords: ['hexproof'] }); const gf = a.spellFx.find(f => f.type === 'gift'); if (gf) { gf.live = true; gf.when = 'creature'; gf.lockCast = true; } const gr = a.coverage.find(r => /^gift /i.test(r.text)); if (gr) { gr.status = 'ok'; gr.tag = null; delete gr.mirror; } rec.status = 'ok'; continue; }          // Dawn's Truce (stretch): the gift hook sets g.giftOn before this runs
         if (/^you may sacrifice a nontoken white creature rather than pay (?:~|this spell)'s mana cost\.?$/i.test(line)) { a.sacAlt = { color: 'W' }; rec.status = 'ok'; continue; }          // Flare of Fortitude: the same alternative cost as Flare of Duplication, with a white creature
       }
       // ---- TEACH-FGR (own block): Wren's Run Hydra (Reinforce), Yavimaya Hollow
@@ -11145,17 +11146,13 @@
             if (d0 && d0 !== g.opp && g.opp) { podFocusSwap(g, d0, () => applyEffectsRaw(g, [Object.assign({}, f, { atkTarget: false })], source, ev, subject)); break; }
           }
           if (f.chain && g.opp && !g.dry && !lockRec) { chainBurn(g, f, source, ev, 0, g); break; }          // Chain Lightning (Teach #248): the damage first, then its victim's controller may pay {R}{R} to copy it
-          if (g.opp && f.multi && n >= 3 && !(!lockRec && LOCKS.get(g) && LOCKS.get(g).map.has(f) && !LOCKS.get(g).map.get(f).cs)) {          // Comet Storm: R15-08: (a lock that is not ours is the single-target pick made at cast when no extra was worth a kick: the single path below reads it) the first target, the extra targets and X are locked as it is cast (CAST_LOCK); resolution re-checks each (608.2b). each {1} kicker adds a target that also takes X (R14-02: creatures AND planeswalkers of EVERY foe seat, damage not destruction, the face is a living seat; a person picks the extras)
-            const foes = otherPlayers(g).filter(o => !o.dead), pick = x => foes.flatMap(o => o.battlefield.filter(q => !q.phased && targetable(o, q) && (isCreaturePerm(q) ? toughnessOf(o, q) - (q.dmg || 0) <= x : q.card.a.isPlaneswalker && (q.loyalty || 0) <= x)).map(q => ({ o, q, v: isCreaturePerm(q) ? threat(o, g, q) : 3 + (q.loyalty || 0) / 2 }))).filter(r => r.v > 2.5).sort((a1, b1) => b1.v - a1.v);
-            let bk = { k: 0, gain: 0, ts: [], x: n };
-            for (let k = 1; k <= Math.min(3, n - 1); k++) {
-              const x = n - k, ts = pick(x).slice(0, k), gain = ts.reduce((t, r) => t + r.v, 0) - (n - x) * 0.7;
-              if (ts.length && gain > bk.gain) bk = { k, gain, ts, x };
-            }
+          const cKicks = f.multi && g.lastCast && g.lastCast.kicks > 0 ? g.lastCast.kicks : 0, cLk = !lockRec && LOCKS.get(g) && LOCKS.get(g).map.get(f);          // R17-05: the kick count was paid in the cost step (inst.kicks); X is the whole X
+          if (g.opp && f.multi && (cKicks > 0 || (cLk && cLk.cs))) {          // Comet Storm: R15-08: the first target, the extra targets and X are locked as it is cast (CAST_LOCK); resolution re-checks each (608.2b). R17-05: multikicker {1} and X are two separate choices of the cost step: each kick adds one target and EVERY target takes the whole X (R14-02: creatures AND planeswalkers of EVERY foe seat, damage not destruction, the face is a living seat; a person picks the extras)
+            const foes = otherPlayers(g).filter(o => !o.dead);
             const L0 = lockRec ? null : LOCKS.get(g) && LOCKS.get(g).map.get(f), CL = L0 && L0.cs ? tgtLock(g, f) : null;          // R15-08: the lock this spell carries (shape { cs, x, ts: [{ q }..., { seat }] })
-            let ex = bk.ts.map(r => r.q);
+            let ex = cometPick(g, n).slice(0, cKicks).map(r => r.q);          // the autopilot: the best targets X can kill, one per kick
             const poolAll = foes.flatMap(o => o.battlefield.filter(q => !q.phased && targetable(o, q) && (isCreaturePerm(q) || q.card.a.isPlaneswalker)));
-            if (!CL && g.ask && !g.dry && poolAll.length) { const pk = decide(g, { kind: 'target', what: 'cometStorm', multi: true, pick: Math.min(3, n - 1), upTo: true, min: 0, options: poolAll, def: ex, source }); if (Array.isArray(pk)) ex = pk.filter(q => poolAll.includes(q)).slice(0, Math.min(3, n - 1)); }          // a seated person chooses the extra targets (each costs 1 of X); the default is the autopilot's
+            if (!CL && g.ask && !g.dry && poolAll.length) { const pk = decide(g, { kind: 'target', what: 'cometStorm', multi: true, pick: Math.min(cKicks, poolAll.length), upTo: false, min: Math.min(cKicks, poolAll.length), options: poolAll, def: ex, source }); if (Array.isArray(pk)) { const got = pk.filter((q, i) => poolAll.includes(q) && pk.indexOf(q) === i).slice(0, cKicks); for (const q of poolAll) { if (got.length >= Math.min(cKicks, poolAll.length)) break; if (!got.includes(q)) got.push(q); } ex = got; } }          // a kick is a target: a person who kicked twice names two (a short answer is filled up)          // a seated person chooses the extra targets (each costs 1 of X); the default is the autopilot's
             if (CL) {          // R15-08 resolution: only a target that is still legal takes the damage; X is the one locked at cast
               ex = CL.ts.filter(r => r.q).map(r => r.q).filter(q => { const d = holderOf(g, q), ok = !!d && d.battlefield.includes(q) && !q.phased && targetable(d, q) && (isCreaturePerm(q) || q.card.a.isPlaneswalker); if (!ok) ev.push({ type: 'note', text: `${q.card.name} is no longer a legal target`, source }); return ok; });
               const st = CL.ts.find(r => r.seat), os = st ? st.seat : null, okSeat = os && !os.dead && !os.protAll && !hexOn(os) && !vosHexed(os, g, source) && os.protFrom !== g;
@@ -11167,7 +11164,7 @@
               break;
             }
             if (ex.length) {
-              const x = n - ex.length, o1 = isPod(g) ? faceSeat(g, x, source, f) : g.opp;
+              const x = n, o1 = isPod(g) ? faceSeat(g, x, source, f) : g.opp;
               if (lockRec) { lockRec.map.set(f, { cs: true, kicks: ex.length, x, ts: ex.map(q => ({ q })).concat(o1 ? [{ seat: o1 }] : []) }); for (const q of ex) lockRec.taken.add(q); break; }          // R15-08: recorded as the spell is cast          // R16-05: the kick count and X are two separate numbers in the lock (the mana paid is one pool of n = kicks + X: the cost step is not split)
               ev.push({ type: 'note', text: `Comet Storm kicked ${ex.length}×: ${ex.map(q => q.card.name).join(', ')} take ${x}`, source });
               for (const q of ex) { const d = holderOf(g, q) || g.opp; if (!d.battlefield.includes(q)) continue; if (q.card.a.isPlaneswalker && !isCreaturePerm(q)) pwDamage(g, q, x, source, ev); else hurtCreature(d, q, x, g, source || g.lastCast, ev); }
@@ -12147,19 +12144,23 @@
           applyEffects(g, [{ type: 'gyReturn', filter: 'historic' }], source, ev, null);
           for (const x of [g].concat(otherPlayers(g))) { const k = x.graveyard.length; if (k) { x.exile.push(...x.graveyard.splice(0).filter(i => !i.card.commander)); ev.push({ type: 'note', text: `${k} card${k === 1 ? '' : 's'} exiled from ${x === g ? 'your' : 'their'} graveyard`, source }); } }
           break; }
-        case 'peerlessReturn': {          // T-100 group B, Peerless Recycling: one permanent card back; promise the gift (the opponent draws) for two
-          const pool = g.graveyard.filter(i => (i.card.a.isPermanent || i.card.a.isLand) && !i.card.commander), ctx = tutorContext(g);
+        case 'peerlessReturn': {          // T-100 group B, Peerless Recycling: one permanent card back; promise the gift (the opponent draws) for two. R17-05: the gift (and, in a Pod, who gets it) and the target cards are chosen as it is cast (CAST_LOCK; Cancel backs the cast out); each must still be in the graveyard when it resolves (608.2b)
+          const PL = lockRec ? null : tgtLock(g, f), pool = g.graveyard.filter(i => (i.card.a.isPermanent || i.card.a.isLand) && !i.card.commander), ctx = tutorContext(g);
           const ranked = pool.map(i => ({ i, v: tutorScore(g, i, ctx) })).sort((x, y) => y.v - x.v);
-          let gift = !!g.opp && !g.opp.dead && ranked.length >= 2 && ranked[1].v >= 3;          // the autopilot gives a card only for a second card worth it
-          if (g.ask && !g.dry && g.opp && ranked.length >= 2) gift = askUse(g, 'Promise the gift', 'Promise a gift: the opponent draws a card, and you return two permanent cards instead of one', source);
+          let gift = PL ? !!PL.gift : !!g.opp && !g.opp.dead && ranked.length >= 2 && ranked[1].v >= 3, gOpp = PL && PL.seat ? PL.seat : g.opp;          // the autopilot gives a card only for a second card worth it
+          if (!PL && g.ask && !g.dry && g.opp && ranked.length >= 2) gift = decide(g, { kind: 'protect', options: ['Promise the gift'], def: gift ? 'Promise the gift' : null, optional: true, why: 'Promise a gift: the opponent draws a card, and you return two permanent cards instead of one', target: null, source: source || null }) != null;          // R17-05: the default is the autopilot's choice
           if (gift && !g.opp) gift = false;
-          if (gift) { draw(g.opp, 1, ev); ev.push({ type: 'note', text: 'Gift promised: the opponent draws a card', source }); }
-          let left = pool.slice();
+          if (gift && !PL && g.ask && !g.dry) gOpp = giftSeat(g, 'a card', source ? source.card.name : (g.lastCast ? g.lastCast.card.name : 'The spell'), source || (g.lastCast ? { card: g.lastCast.card } : null));
+          let left = pool.slice(), picks = [];
           for (let k = 0; k < (gift ? 2 : 1) && left.length; k++) {
             let t = ranked.map(x => x.i).find(i => left.includes(i)) || null;
-            if (g.ask && !g.dry) t = gyAsk(g, t, left, 'hand', source) || null;
-            if (!t) break; left.splice(left.indexOf(t), 1); g.graveyard.splice(g.graveyard.indexOf(t), 1); g.hand.push(t); ev.push({ type: 'tutor', inst: t, source });
+            if (PL) { t = (PL.ts || [])[k] ? PL.ts[k].q : null; if (t && !g.graveyard.includes(t)) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target`, source }); t = null; } if (!t) continue; }
+            else if (g.ask && !g.dry) t = gyAsk(g, t, left, 'hand', source) || null;
+            if (!t) break; if (left.includes(t)) left.splice(left.indexOf(t), 1); picks.push(t);
           }
+          if (lockRec) { lockRec.map.set(f, { gift, seat: gOpp, ts: picks.map(q => ({ q })) }); for (const q of picks) lockRec.taken.add(q); break; }
+          if (gift) { draw(gOpp, 1, ev); ev.push({ type: 'note', text: 'Gift promised: the opponent draws a card', source }); }
+          for (const t of picks) { if (!g.graveyard.includes(t)) continue; g.graveyard.splice(g.graveyard.indexOf(t), 1); g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); }
           break; }
         case 'yardExileAll': { if (!g.opp) break; for (const o of otherPlayers(g)) { const k = o.graveyard.length; o.exile.push(...o.graveyard.splice(0)); ev.push({ type: 'note', text: `${k} card${k === 1 ? '' : 's'} exiled from their graveyard`, source }); } break; }          // Soul-Guide Lantern
         case 'yardBottomAll': {                                                                              // Endurance: up to one target player puts their graveyard on the bottom of their library (the autopilot: a player whose graveyard is worth reanimating from)
@@ -13581,13 +13582,20 @@
           const picks = o.battlefield.filter(q => isCreaturePerm(q) && !q.asLand && targetable(o, q) && !q.phased).sort((x, y) => threat(o, g, y) - threat(o, g, x)).slice(0, 2);
           for (const q of picks) { if (g.battlefield.length >= 250) break; const perm = enterWithTriggers(g, { iid: g.nextIid++, card: q.card }, { token: true }, ev); perm.token = true; perm.sick = false; perm.eotKw = new Set([...(perm.eotKw || []), 'haste']); perm.exileEnd = true; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a token copy of ${q.card.name} with haste (exiled at the next end step)`, source }); }
           break; }
-        case 'bounceGift': {          // Into the Flood Maw: promise the gift (they get a tapped 1/1 Fish) to bounce any nonland permanent instead of a creature
+        case 'bounceGift': {          // Into the Flood Maw: promise the gift (they get a tapped 1/1 Fish) to bounce any nonland permanent instead of a creature. R17-05: promised, and the permanent chosen, as it is cast (CAST_LOCK; f.bC / f.bN are the stable bounce fx the lock is keyed on)
           const o = g.opp; if (!o) break;
-          const sc = fn => o.battlefield.filter(p => fn(p) && targetable(o, p)).reduce((m, p) => Math.max(m, threat(o, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0)), -1);          // the score doBounce uses
-          let gift = sc(p => !p.asLand) > removalBar(g) && sc(p => !p.asLand) >= sc(p => isCreaturePerm(p)) + 3;          // only when the better permanent is worth a bounce at all (doBounce's bar)
-          if (g.ask && !g.dry && o.battlefield.some(p => !p.asLand && !isCreaturePerm(p))) gift = askUse(g, 'Promise the gift', 'Promise a gift: the opponent creates a tapped 1/1 Fish, and you may return any nonland permanent instead of a creature', source);
-          if (gift) { createTokens(o, { type: 'token', n: 1, tapped: true, creature: true, p: 1, t: 1, colors: ['U'], subtypes: ['Fish'], keywords: [], artifact: false, name: 'Fish' }, 1, ev, null); ev.push({ type: 'note', text: 'Gift promised: the opponent creates a tapped 1/1 blue Fish', source }); }
-          doBounce(g, { type: 'bounce', what: gift ? 'nonland' : 'creature', crime: true }, source, ev); break; }
+          const BL = lockRec ? null : tgtLock(g, f), bC = f.bC || (f.bC = { type: 'bounce', what: 'creature', crime: true }), bN = f.bN || (f.bN = { type: 'bounce', what: 'nonland', crime: true });
+          let gift, gOpp = BL && BL.seat ? BL.seat : o;
+          if (BL) gift = !!BL.gift;
+          else {
+            const sc = fn => o.battlefield.filter(p => fn(p) && targetable(o, p)).reduce((m, p) => Math.max(m, threat(o, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0)), -1);          // the score doBounce uses
+            gift = sc(p => !p.asLand) > removalBar(g) && sc(p => !p.asLand) >= sc(p => isCreaturePerm(p)) + 3;          // only when the better permanent is worth a bounce at all (doBounce's bar)
+            if (g.ask && !g.dry && o.battlefield.some(p => !p.asLand && !isCreaturePerm(p))) gift = decide(g, { kind: 'protect', options: ['Promise the gift'], def: gift ? 'Promise the gift' : null, optional: true, why: 'Promise a gift: the opponent creates a tapped 1/1 Fish, and you may return any nonland permanent instead of a creature', target: null, source: source || null }) != null;          // R17-05: the default is the autopilot's choice
+            if (gift) gOpp = giftSeat(g, 'a tapped Fish', source ? source.card.name : (g.lastCast ? g.lastCast.card.name : 'The spell'), source || (g.lastCast ? { card: g.lastCast.card } : null));
+          }
+          if (lockRec) { lockRec.map.set(f, { gift, seat: gOpp }); applyEffects(g, [gift ? bN : bC], source, [], subject); break; }
+          if (gift) { createTokens(gOpp, { type: 'token', n: 1, tapped: true, creature: true, p: 1, t: 1, colors: ['U'], subtypes: ['Fish'], keywords: [], artifact: false, name: 'Fish' }, 1, ev, null); ev.push({ type: 'note', text: gOpp === o ? 'Gift promised: the opponent creates a tapped 1/1 blue Fish' : `Gift promised: seat ${gOpp.pid} creates a tapped 1/1 blue Fish`, source }); }
+          applyEffects(g, [gift ? bN : bC], source, ev, subject); break; }
         case 'gyrusCopy': {          // Gyrus: exile a creature card with lesser power from your graveyard, a token copy of it tapped and attacking, exiled at end of combat
           if (!source || !g.battlefield.includes(source)) break;
           const pw = powerOf(g, source), c = g.graveyard.filter(i => i.card.a.isCreature && Number(i.card.a.power) < pw).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0) || (Number(y.card.a.power) || 0) - (Number(x.card.a.power) || 0))[0];
@@ -14447,7 +14455,7 @@
           const what = { card: 'a card', treasure: 'a Treasure', food: 'a Food', fish: 'a tapped Fish', octopus: 'an Octopus', extra: 'an extra turn' }[f.what] || f.what, nm = source ? source.card.name : (g.lastCast ? g.lastCast.card.name : 'The spell');
           const GL = lockRec ? null : tgtLock(g, f);          // R16-08: Wear Down promises its gift as it is cast (lockCast): the question, and the opponent in a Pod, come before the targets
           let yes = GL ? !!GL.gift : !!W[f.when || (f.what === 'extra' ? 'never' : 'always')], gOpp = GL && GL.seat ? GL.seat : o;
-          if (!GL && g.ask && !g.dry) yes = askUse(g, `promise the gift: an opponent gets ${what}`, `${nm}: promise a gift?`, source || (g.lastCast ? { card: g.lastCast.card } : null));
+          if (!GL && g.ask && !g.dry) yes = decide(g, { kind: 'protect', options: [`promise the gift: an opponent gets ${what}`], def: yes ? `promise the gift: an opponent gets ${what}` : null, optional: true, why: `${nm}: promise a gift?`, target: null, source: source || (g.lastCast ? { card: g.lastCast.card } : null) }) != null;          // R17-05: the default is the autopilot's choice (a person taking every default plays its game)
           if (yes && !GL && g.ask && !g.dry && isPod(g)) { const os = podAlive(g).filter(x => x !== g && !x.dead); if (os.length > 1) { const r = decide(g, { kind: 'player', what: 'gift', options: os, def: o, why: `${nm}: which opponent gets ${what}?`, source: source || (g.lastCast ? { card: g.lastCast.card } : null) }); if (r && os.includes(r)) gOpp = r; } }          // R16-08: "promise an opponent a gift": a person in a Pod chooses which (the autopilot: the nearest, as before)
           if (lockRec) { g.giftOn = yes; lockRec.map.set(f, { gift: yes, seat: gOpp }); break; }          // R16-08: recorded as the spell is cast; resolution reads it (tgtLock) and asks nothing
           g.giftOn = yes; if (g.lastCast) g.lastCast.giftPromised = yes;
@@ -14458,10 +14466,12 @@
           else if (f.what === 'extra') gOpp.extraTurns = (gOpp.extraTurns || 0) + 1;
           else createTokens(gOpp, f.what === 'fish' ? { type: 'token', n: 1, tapped: true, creature: true, p: 1, t: 1, colors: ['U'], subtypes: ['Fish'], keywords: [], artifact: false, name: 'Fish' } : f.what === 'octopus' ? { type: 'token', n: 1, tapped: false, creature: true, p: 8, t: 8, colors: ['U'], subtypes: ['Octopus'], keywords: [], artifact: false, name: 'Octopus' } : { type: 'token', n: 1, tapped: false, creature: false, artifact: true, name: f.what === 'food' ? 'Food' : 'Treasure' }, 1, ev, source);
           break; }
-        case 'partingGust': {          // Parting Gust: exile target nontoken creature; if the gift wasn't promised it comes back at the beginning of the next end step with a +1/+1 counter
-          const o = g.opp, before = o ? o.exile.length : 0;
-          applyEffects(g, [{ type: 'removal', how: 'exile', what: 'creature', crimeT: 'nontoken creature' }], source, ev, subject);
-          if (!g.giftOn && o && o.exile.length > before) { const i = o.exile[o.exile.length - 1]; i.backCounter = 1; (o.endFlicker = o.endFlicker || []).push(i); ev.push({ type: 'note', text: `${i.card.name} returns at the beginning of the next end step with a +1/+1 counter`, source }); }
+        case 'partingGust': {          // Parting Gust: exile target nontoken creature; if the gift wasn't promised it comes back at the beginning of the next end step with a +1/+1 counter. R17-05: the gift is promised and the creature chosen as it is cast (CAST_LOCK; f.rm is the stable removal fx the lock is keyed on)
+          const rm = f.rm || (f.rm = { type: 'removal', how: 'exile', what: 'creature', crimeT: 'nontoken creature' });
+          if (lockRec) { applyEffects(g, [rm], source, [], subject); break; }
+          const LK = LOCKS.get(g) && LOCKS.get(g).map.get(rm), tgt = LK && LK.t, foes = otherPlayers(g), before = foes.map(x => x.exile.length);
+          applyEffects(g, [rm], source, ev, subject);
+          if (!g.giftOn) { const k = foes.findIndex((x, n) => x.exile.length > before[n]); const o = k >= 0 ? foes[k] : null; if (o) { const i = o.exile[o.exile.length - 1]; i.backCounter = 1; (o.endFlicker = o.endFlicker || []).push(i); ev.push({ type: 'note', text: `${i.card.name} returns at the beginning of the next end step with a +1/+1 counter`, source }); } }
           break; }
         case 'pakoExile': {          // Pako: the top card of each player's library is exiled with a fetch counter; a +1/+1 counter on Pako for each noncreature card exiled
           let n = 0;
@@ -19245,6 +19255,11 @@
       const auto = beatBlack(g, inst);
       inst._blackOnly = decide(g, { kind: 'protect', options: ['Target a black permanent'], def: auto ? 'Target a black permanent' : null, optional: true, why: `${inst.card.name} costs {2} less if it targets a black permanent`, target: null, source: inst }) != null;
     }
+    inst.cometK = null;
+    if (inst.card.a.kickPip && inst.card.a.cost.x && !inst.freeCast && !g.dry && inst.card.a.spellFx.some(f => f.type === 'damage' && f.multi && f.any)) {          // R17-05 Comet Storm: X and the {1} kicks are separate choices of the cost step: X first (the X sheet), then each kick (the kick question); the default / autopilot split is cometPlan's
+      const ca = inst.card.a, U = Math.min(allUnits(g).length - (ca.cost.generic - 1 + ca.cost.pips.length), inst.extraX != null ? 1 + inst.extraX : 99), pl = cometPlan(g, U);          // the pool X + kicks: all the spare mana, or the X the scorer / a test already set
+      if (U >= 1) { inst.extraX = pl.x - 1; inst.cometK = pl.k; }
+    }
     // X: a person chooses it (the autopilot puts all its spare mana into X). The most that can be paid counts every reduction, Zimone's included.
     if (g.ask && !g.dry && !force && inst.card.a.cost.x && !inst.freeCast && !inst.viaCitadel && !(inst.fbCast && inst.card.a.flashback && inst.card.a.flashback.exileX)) {          // (Bolas's Citadel: no mana is paid, so X is 0)
       const was = inst.extraX; let top = -1;
@@ -19333,7 +19348,8 @@
     if (n != null && inst.card.a.kickPip && !inst.freeCast && !g.dry) {          // multikicker with a coloured cost: once per extra {G}, as many times as the mana allows (a person is asked each time)
       const kc = { generic: inst.card.a.kickGen || 0, pips: inst.card.a.kickPip, x: 0 }, many = j => ({ generic: j * kc.generic, pips: [].concat(...Array.from({ length: j }, () => kc.pips)), x: 0 });          // FAM-3 r3: the whole cost, {1}{G} (Joraga Warcaller), {2} (Flametongue Yearling)
       let max = 0; while (max < 8 && canPay(many(max + 1), allUnits(g))) max++;          // how many kicks the mana allows, paid together (paying them one by one could spend a Forest on {1} and strand the next {G})
-      let k = g.ask ? 0 : max; if (g.ask) while (k < max && decide(g, { kind: 'protect', options: ['Kick ' + costText(kc)], def: 'Kick ' + costText(kc), optional: true, why: `${inst.card.name}: multikicker, pay ${costText(kc)} again (kicked ${k} time${k === 1 ? '' : 's'} so far)`, source: inst }) != null) k++;
+      if (inst.cometK != null) max = Math.min(max, otherPlayers(g).filter(o => !o.dead).reduce((t, o) => t + o.battlefield.filter(q => !q.phased && targetable(o, q) && (isCreaturePerm(q) || q.card.a.isPlaneswalker)).length, 0));          // R17-05 Comet Storm: a kick adds a target: no more kicks than extra targets to name
+      let k = g.ask ? 0 : inst.cometK != null ? Math.min(max, inst.cometK) : max; if (g.ask) while (k < max && decide(g, { kind: 'protect', options: ['Kick ' + costText(kc)], def: inst.cometK != null && k >= inst.cometK ? null : 'Kick ' + costText(kc), optional: true, why: `${inst.card.name}: multikicker, pay ${costText(kc)} again (kicked ${k} time${k === 1 ? '' : 's'} so far)`, source: inst }) != null) k++;
       if (k && pay(g, many(k)) == null) k = 0;
       inst.kicks = k; if (k) { inst.kicked = true; inst.paidMana = (inst.paidMana || 0) + k * (kc.generic + kc.pips.length); ev.push({ type: 'note', text: `${inst.card.name}: kicked ${k} time${k === 1 ? '' : 's'}` }); }
     }
@@ -26164,6 +26180,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ---- R16-05 (own block) ----
   CAST_LOCK.push(f => f.type === 'landsToHand');          // R16-05 Life from the Loam: the (up to three) land cards are targets, chosen as it is cast
   CAST_LOCK.push(f => f.type === 'r1502Flutter');          // R16-05 Fluttershy: the stare-down target is chosen as the ability goes on the stack
+  // ---- R17-05 ----
+  CAST_LOCK.push(f => f.type === 'bounceGift' || f.type === 'peerlessReturn' || f.type === 'partingGust');          // R17-05: Into the Flood Maw, Peerless Recycling, Parting Gust: the gift is promised (and the target chosen) as the spell is cast
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
@@ -26906,6 +26924,20 @@ g.actSeq = (g.actSeq || 0) + 1;
       for (let i = 0; i < took; i++) fetch(g);
     }
   }
+  function cometPick(g, x) {          // R17-05 Comet Storm: the creatures and planeswalkers (of every foe seat) that X damage kills and are worth a kick, best first
+    return otherPlayers(g).filter(o => !o.dead).flatMap(o => o.battlefield.filter(q => !q.phased && targetable(o, q) && (isCreaturePerm(q) ? toughnessOf(o, q) - (q.dmg || 0) <= x : q.card.a.isPlaneswalker && (q.loyalty || 0) <= x)).map(q => ({ o, q, v: isCreaturePerm(q) ? threat(o, g, q) : 3 + (q.loyalty || 0) / 2 }))).filter(r => r.v > 2.5).sort((a1, b1) => b1.v - a1.v);
+  }
+  function cometPlan(g, U) {          // R17-05: the autopilot splits the U mana it can spare between X and the {1} kicks (each kick adds a target that also takes X); a person is offered this split as the defaults of the X sheet and the kick questions
+    let best = { k: 0, x: U, gain: 0 };
+    if (!g.opp || U < 3) return best;
+    for (let k = 1; k <= Math.min(3, U - 1); k++) { const x = U - k, ts = cometPick(g, x).slice(0, k), gain = ts.reduce((t, r) => t + r.v, 0) - k * 0.7; if (ts.length === k && gain > best.gain) best = { k, x, gain }; }
+    return best;
+  }
+  function giftSeat(g, what, nm, source) {          // R17-05: "promise an opponent a gift": a person in a Pod chooses which opponent (the autopilot: the nearest)
+    const o = g.opp; if (!g.ask || g.dry || !isPod(g)) return o;
+    const os = podAlive(g).filter(x => x !== g && !x.dead); if (os.length < 2) return o;
+    const r = decide(g, { kind: 'player', what: 'gift', options: os, def: o, why: `${nm}: which opponent gets ${what}?`, source: source || null }); return r && os.includes(r) ? r : o;
+  }
   function askUse(g, what, why, source, target) { return !g.ask || decide(g, { kind: 'protect', options: [what], def: what, optional: true, why, target: target || null, source: source || null }) != null; }
   function magdaTap(g, q, ev) { if (g.dry || !q || !q.card || !tableHas(g, 'tapTreasure') || !isCreaturePerm(q)) return; for (const mg of g.battlefield.filter(x => x.card.a.tapTreasure)) if (matchesFilter(q.card, mg.card.a.tapTreasure)) createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Treasure' }, 1, ev || [], mg); }
   // Ghyrson Starn, Kelermorph: another source you control deals exactly 1 damage to a permanent or player: Ghyrson deals 2 more to it (tgt null = the opponent; times = double strike hits)
@@ -27007,6 +27039,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (q.card.a.stuffy) { damageOpp(x, n, ev, q); }
     if (q.card.a.hornetNest) createTokens(x, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['G'], subtypes: ['Insect'], keywords: ['flying', 'deathtouch'], artifact: false, name: 'Insect' }, n, ev, q);          // Hornet Nest
     if (q.card.a.enrage) applyEffects(x, q.card.a.enrage, q, ev, null);          // enrage (Ripjaw Raptor)
+    if (q.card.a.enrageFight && x.battlefield.includes(q) && (q.dmg || 0) < toughnessOf(x, q) && (x._enrageN || 0) < 12) { x._enrageN = (x._enrageN || 0) + 1; try { applyEffects(x, [q.card.a.enrageFight], q, ev, null); } finally { x._enrageN--; } }          // R17-05 Apex Altisaur: it fights up to one target creature you don't control; the loop ends when it has lethal damage (it is gone: nothing to fight with), there is no target (or the person picks none), or the autopilot cannot win
     if ((tableHas(x, 'painAll') && x.battlefield.some(au => au.card.a.painAll && au.attachedTo === q.iid))) damageOpp(x, n, ev, q);          // Pain for All
     if (matchesFilter(q.card, 'dinosaur') && (tableHas(x, 'wrathfulRaptors') && x.battlefield.some(w => w.card.a.wrathfulRaptors))) { const t = x.opp && x.opp.battlefield.filter(c => isCreaturePerm(c) && !matchesFilter(c.card, 'dinosaur') && targetable(x.opp, c) && toughnessOf(x.opp, c) - (c.dmg || 0) - (swept ? n : 0) <= n).sort((y, z) => threat(x.opp, x, z) - threat(x.opp, x, y))[0];          // Wrathful Raptors
       if (t && threat(x.opp, x, t) >= 3) { leavePerm(x.opp, t, ev); flushLeaves(x.opp, ev); ev.push({ type: 'note', text: `Wrathful Raptors: ${n} damage kills ${t.card.name}`, source: q }); } else damageOpp(x, n, ev, q); }

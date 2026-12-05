@@ -283,7 +283,7 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   // =====================================================================================================================================
   // ===== Comet Storm: the kick count and X are two separate numbers in the lock (the mana paid is one pool: n = kicks + X); first target, extras and X are chosen as it is cast =====
   const cometCfg = base('Comet Storm', [], ['Serra Angel', 'Llanowar Elves', 'Wurmcoil Engine'], (g, t0) => { t0.ev = G.castCard(g, g.hand.find(i => i.card.name === 'Comet Storm')); }, t => gyN(t, 'Serra Angel') >= 1 && gyN(t, 'Wurmcoil Engine') === 0 && t.foes.some(f => f.life < 40), { x: { 'Comet Storm': 5 }, what: 'X=5: the autopilot kicks for the creatures it can kill and a foe loses life', asks: 'target/cometStorm', podAsks: 'target/cometStorm', info: t => t.foes.map(f => f.life + ':' + f.graveyard.map(i => i.card.name)).join(' | ') });
-  const cAns = q => resolveQ(q) ? 'none' : q.kind === 'x' ? 5 : q.what === 'cometStorm' ? [1] : q.kind === 'player' ? 1 : 'auto';
+  const cAns = q => resolveQ(q) ? 'none' : q.kind === 'x' ? 5 : q.kind === 'protect' && /Kick/.test(JSON.stringify(q.options)) ? (/kicked 0 times/.test(JSON.stringify(q)) ? 0 : 'none') : q.what === 'cometStorm' ? [1] : q.kind === 'player' ? 1 : 'auto';
   const kickNote = t => { const m = /Comet Storm kicked (\d+)× \(X = (\d+), chosen as it was cast\)/.exec(notes(t.ev)); return m ? { k: +m[1], x: +m[2] } : null; };
   await wrap('Comet Storm', cometCfg); cancelCheck('Comet Storm', cometCfg);
   await remChk('Comet Storm (seat 0 casts, X=5, second legal choice)', Object.assign({}, cometCfg, { ans: cAns }), /0:target\/cometStorm/);
@@ -295,8 +295,8 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
     const A = mkT(cometCfg, 1); go(A, cometCfg, false); const ka = kickNote(A);
     check('Comet Storm Duel auto: the cast note reads "kicked N× (X = M, chosen as it was cast)" with N >= 1 and M >= 1', !!ka && ka.k >= 1 && ka.x >= 1, notes(A.ev));
     pool0 = ka ? ka.k + ka.x : null;
-    const t = mkT(cometCfg, 1); const qs = go(t, Object.assign({}, cometCfg, { answer: q => q.what === 'cometStorm' ? [t.foes[0].battlefield.filter(x => G.isCreaturePerm(x)).findIndex(x => x.card.name === 'Llanowar Elves')] : dflt(q) }), true); const k = kickNote(t);
-    check('Comet Storm Duel seated: one extra target (Llanowar Elves): kicked 1× and X is the rest of the pool (kicks + X unchanged)', !!k && k.k === 1 && pool0 != null && k.k + k.x === pool0 && gyN(t, 'Llanowar Elves') === 1 && gyN(t, 'Serra Angel') === 0, JSON.stringify(k) + ' pool ' + pool0 + ' ' + qk(qs));
+    let kq = 0; const t = mkT(cometCfg, 1); const qs = go(t, Object.assign({}, cometCfg, { answer: q => q.what === 'cometStorm' ? [t.foes[0].battlefield.filter(x => G.isCreaturePerm(x)).findIndex(x => x.card.name === 'Llanowar Elves')] : q.kind === 'protect' && /Kick/.test(JSON.stringify(q.options)) ? (kq++ === 0 ? 0 : 'none') : dflt(q) }), true); const k = kickNote(t);          // R17-05: the kick count is its own choice in the cost step: kick once
+    check('Comet Storm Duel seated: kicked once (a separate question) and one extra target (Llanowar Elves): kicked 1×, X is the X chosen in its own question (not the pool less the kicks)', !!k && k.k === 1 && pool0 != null && k.x >= 1 && k.k + k.x <= pool0 && gyN(t, 'Llanowar Elves') === 1 && gyN(t, 'Serra Angel') === 0, JSON.stringify(k) + ' pool ' + pool0 + ' ' + qk(qs));
   });
   T('Comet Storm Pod: a seated person picks creatures of the SECOND opponent: they die there and the first opponent\'s board is untouched', () => {
     const t = mkT(cometCfg, 2);
