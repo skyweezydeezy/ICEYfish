@@ -260,7 +260,16 @@ async function remote(build, run, answer, pids) {
     const a = mk(), b = mk(); cast(a[0], C); const qs = X.seated(b[0], undefined, () => cast(b[0], C));
     check(`${C} [Pod with a person]: a person in the first seat taking every default plays the autopilot's pod game, only legal options (${qs.map(x => x.d.kind).join()})`, legalQs(qs) && dumpEq(a, b));
   });
-  REMOTE.push(async () => { const r = await remote(() => mkRemote(C, 0), gs => cast(gs[0], C), () => 'auto'); check(`${C} [Remote] n/a: the half asks nobody anything, both devices play the same cast (no desync or hang) and the card waits on an adventure`, r.same && !r.desync && !r.hang && landOk(r.devs[0].gs[0], C), r.log.join(' ')); });
+  // Overture targets ONE opponent: in a duel there is no choice, in a pod the caster is asked which of three opponents ('player'); both seats of a remote pod answer with a DIFFERENT legal one
+  const mkPodRemote = (card, s) => { const gs = pod(); gs.forEach((x, i) => board(x, gs[(i + 1) % 4], card)); gs.forEach((x, i) => { x.activeTurn = i === s; }); return { gs }; };
+  for (const s of [0, 1]) REMOTE.push(async () => {
+    try {
+      let n = 0;
+      const r = await remote(() => mkPodRemote(C, s), gs => cast(gs[s], C), qq => { if (qq.kind !== 'player') return 'auto'; return n++ === 0 ? Math.min(s, Math.max(0, (qq.options || []).length - 1)) : 'auto'; });
+      const me = r.devs[0].gs[s], hit = r.devs[0].gs.filter(o => o !== me && o.library.length === o._lib0 - Math.floor(o._lib0 / 2));
+      check(`${C} [Remote s${s}]: in a pod the player question reaches seat ${s} (the log names ${s}:player), both devices end the same, exactly one opponent is milled and the land waits on an adventure`, r.same && !r.desync && !r.hang && r.log.includes(s + ':player') && landOk(me, C) && hit.length === 1, r.log.join(' ') + (r.desync ? ' desync ' + r.desync : '') + ' milled ' + hit.length);
+    } catch (e) { check(`${C} [Remote s${s}] (threw)`, false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); }
+  });
 }
 
 // ---- Ishgard, the Holy See // Faith & Grief
