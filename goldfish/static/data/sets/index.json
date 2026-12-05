@@ -1178,12 +1178,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/dom.svg?1794805200",
    "partial": true,
-   "cards": 76,
-   "originals": 76,
+   "cards": 77,
+   "originals": 77,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 66,
+    "full": 67,
     "approx": 2,
     "partial": 7,
     "none": 1
@@ -2438,12 +2438,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/mid.svg?1794805200",
    "partial": true,
-   "cards": 46,
-   "originals": 46,
+   "cards": 47,
+   "originals": 47,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 46,
+    "full": 47,
     "approx": 0,
     "partial": 0,
     "none": 0
