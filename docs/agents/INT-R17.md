@@ -16,9 +16,10 @@ Plan: MAIN 11's round-17 mission + docs/agents/INT-R16.md recommendations (areas
 | R17-02 | session_01K5kL4ZcZnMbfN5DNHnQQkG | claude/r17-02-counters | A2 counters + replacement | Integrated 2bd098c |
 | R17-04 | session_01K5kL4Yfb4tyRWpstKMte7D | claude/r17-04-harden | A4 test hardening (tests only) | Active |
 | R17-05 | session_01K5kL4ZuVX2RsPoAG7RVejE | claude/r17-05-gift | A5 gift at cast + Comet Storm + Apex | Active |
-| R17-03 | (wave B, after A2) | claude/r17-03-triggers | A3 Star Trek triggers + draw / discard | Planned |
+| R17-03 | session_01K5kL4WrxP7tqggVXszAmpE | claude/r17-03-triggers | A3 Star Trek triggers + draw / discard (wave B) | Active from 62b3d413 |
 
 ## Test status
 - 11:03Z four wave-A sessions started (Sonnet medium) from claude/merge-r17 @ 05b5d65 (= v377 b33eecf + briefs). v377 baseline sweep + fingerprint running in a worktree at b33eecf.
 - 11:12Z v377 baseline (worktree b33eecf): fingerprint 8ea75ef0a10c84c5d4386054308a7600 (= v374); sweep bad 0, 3213 turns, 10735 questions, every kind = v374. The briefs' baseline stands.
 - 11:22Z R17-02 Complete 2bd098c (engine green): M'Benga (every kind doubled on your creatures + hexproof static), Troi, Chekov and McCoy, O'Brien (fx r1702Double, trigger-time target), Dominion Supervisor, McCoy, Phlox, Data, Harry Kim. r17-02 109. One CAST_LOCK line; unowned lines named: kwWalk, combatDamage t.hasCounter, tc5CounterList / tc5RemoveCounters, abilityGate. Sweep / fingerprint = baseline (0 lines). Merged (98f7963): matrix-check --strict r17-02 9 cards 0 gaps 0 warnings; r17-02, fix-350b, rules-batch15, r16-05, r16-08 pass. Fingerprint re-run at 2bd098c (worktree) running.
+- 11:22Z wave B: R17-03 started from 62b3d413 (v377 + R17-02). R17-01 told to merge merge-r17 before reporting (charge-counter hook: cmx in counterAmount).
