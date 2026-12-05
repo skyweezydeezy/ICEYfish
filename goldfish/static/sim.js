@@ -1335,6 +1335,13 @@
   // ---- R20-04 (own block): Star Trek "other" group. Returns true when the line is read.
   // Rules of Acquisition (modal: 'r2004Rule' mode 3 / 98), Seven of Nine, Unassimilated (first-main rummage unless five differently named lands; {6}{U}: base 7/9 with seven), Captain Jonathan Archer (Porthos; Federation: 'r2004Pump' x TYPES),
   // Picard, Leading by Example ('r2004Pump' x POWER), Glory to the Empire! (a Warrior per opponent; creatures you control have melee: 'r2004Melee'), Rok-Tahk (creatures tap for {G}{G}: statics.creatureGG; Murf), Moopsy ({2}: reach).
+  // ---- R20-10 (own block): Sequence Engine. "{X}, {T}: Exile target creature card with mana value X from a graveyard. Create a 0/0 Fractal token. Put X +1/+1 counters on it. Activate only as a sorcery."
+  // 'r2010Seq': the target (a creature CARD with mana value exactly X in ANY graveyard) is picked as the ability goes on the stack (CAST_LOCK line R20-10) and re-checked at resolution (608.2b); the Fractal, not the Engine, gets the counters.
+  // The autopilot (xAuto 'seq' + autoGate 'r2010Seq') pays X only when such a card exists: the best creature card it can reach (an opponent's first).
+  function r2010Line(line, raw, rec, a) {
+    if (!/^\{x\}, \{t\}: exile target creature card with mana value x from a graveyard\. create a 0\/0 green and blue fractal creature token\. put x \+1\/\+1 counters on it\.(?: activate only as a sorcery\.?)?$/i.test(line)) return false;
+    a.activated.push({ cost: parseCost('{X}'), tap: true, fx: [{ type: 'r2010Seq' }], text: raw, only: [{ k: 'sorcery' }], xAuto: 'seq', autoGate: 'r2010Seq' }); rec.status = 'ok'; return true;
+  }
   function r2004Line(line, raw, rec, a) {
     const ok = () => { rec.status = 'ok'; return true; }, me = '(?:~|this creature|this enchantment|captain archer|captain jonathan archer|rok-tahk|glory to the empire!|seven of nine|picard|moopsy)';
     line = line.replace(/ \([^)]*\)$/, '');
@@ -1673,6 +1680,7 @@
       if (r2002Line(line, raw, rec, a, gid)) continue;          // R20-02: Star Trek R19-01 stretch (own block)
       if (pre1aLine(line, raw, rec, a)) continue;          // PRE-W1A: ten precon cards (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
+      if (r2010Line(line, raw, rec, a)) continue;          // R20-10: Sequence Engine (own block)
       if (r2004Line(line, raw, rec, a)) continue;          // R20-04: Star Trek "other" group (own block)
       // ---- R12-08: Classes leftovers
       if (/^when (?:~|this class) enters, each opponent discards two cards unless they discard a nonland card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bandit1' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Bandit's Talent: each opponent chooses (a seated person gets the sheets)
@@ -13762,6 +13770,23 @@
           if (!pick) break;
           const o = where(pick); if (!o) break; o.graveyard.splice(o.graveyard.indexOf(pick), 1); o.exile.push(pick); ev.push({ type: 'note', text: `${pick.card.name} is exiled from ${o === g ? 'your' : 'a'} graveyard`, source });
           if (f.gain) gainLife(g, f.gain, ev, source); if (f.draw) draw(g, f.draw, ev); break; }
+        case 'r2010Seq': {          // R20-10 Sequence Engine: exile target creature card with mana value X from ANY graveyard (chosen as the ability goes on the stack, CAST_LOCK), then a 0/0 Fractal with X +1/+1 counters. 608.2b: the single target gone or no longer legal at resolution -> the whole ability does nothing (no Fractal)
+          const all = [g].concat(otherPlayers(g)), xv = g.xValue || 0, where = i => all.find(o => o.graveyard.includes(i)), legal = i => /creature/i.test(i.card.type_line || '') && (i.card.a.mv || 0) === xv, L = lockRec ? null : tgtLock(g, f);
+          if (L) { if (!L.t) break; if (!where(L.t) || !legal(L.t)) { ev.push({ type: 'note', text: `${L.t.card.name} is no longer a legal target`, source }); break; } }
+          let pick = null;
+          if (!L) {
+            const pool = all.flatMap(o => o.graveyard.filter(legal));
+            if (pool.length) {
+              const foes = otherPlayers(g).flatMap(o => o.graveyard.filter(legal)).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x));          // the autopilot takes an opponent's best reanimation target first, then its own least valuable card
+              pick = foes[0] || g.graveyard.filter(legal).sort((x, y) => reanimateValue(g, x) - reanimateValue(g, y))[0] || null;
+              if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'r2010Seq', options: pool, def: pick, source }); pick = pk && pool.includes(pk) ? pk : pick; }
+            }
+          }
+          if (lockRec) { lockRec.map.set(f, pick ? { t: pick } : { none: true }); break; }
+          if (L) pick = L.t;
+          if (!pick) break;
+          const o = where(pick); if (!o) break; o.graveyard.splice(o.graveyard.indexOf(pick), 1); o.exile.push(pick); ev.push({ type: 'note', text: `${pick.card.name} is exiled from ${o === g ? 'your' : 'a'} graveyard`, source });
+          applyEffects(g, [{ type: 'token', n: 1, tapped: false, creature: true, p: 0, t: 0, colors: ['G', 'U'], subtypes: ['Fractal'], keywords: [], artifact: false, name: 'Fractal' }, { type: 'counters', kind: '+1/+1', n: xv, scope: 'lastToken', other: false, excl: false, types: [] }], source, ev, null); break; }
         case 'r2002Opp': {          // R20-02 Tea, Earl Grey, Hot, mode 1: 2 damage to target opponent. The opponent is chosen as the ability goes on the stack (a Pod: any of them; CAST_LOCK) and must still be in the game at resolution
           const live = otherPlayers(g).filter(o => !o.dead), tg = oppTargets(g, source), L = lockRec ? null : tgtLock(g, f);          // oppTargets: an opponent with hexproof / protection from this source is not a legal target
           let foe = null;
@@ -20738,8 +20763,11 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function xAutoCap(g, p, ab, xs) {          // TEACH-411a: the autopilot pays no more X than the ability needs (Citanul Flute: the best creature it can fetch)
     if (ab.xAuto === 'flute') { const t = bestTutorTarget(g, { filters: ['creature'], dest: 'hand', maxMv: xs }); return t ? Math.min(xs, t.inst.card.a.mv || 0) : 0; }
+    if (ab.xAuto === 'seq') { const c = seqBest(g, xs); return c ? c.mv : 0; }          // R20-10 Sequence Engine: X = the mana value of the best creature card it can exile
     return xs;
   }
+  // R20-10: the creature cards (mana value 1..xs) in any graveyard; the best has the highest mana value, an opponent's first among equals
+  function seqBest(g, xs) { const foes = otherPlayers(g); let best = null; for (const o of [g].concat(foes)) for (const i of o.graveyard) { const mv = i.card.a.mv || 0; if (mv < 1 || mv > xs || !/creature/i.test(i.card.type_line || '')) continue; const sc = mv * 100 + (o === g ? 0 : 50) + reanimateValue(g, i); if (!best || sc > best.sc) best = { inst: i, mv, sc }; } return best; }
   function xClamp(g, ab, xs) { if (!ab.xTgt) return xs; return Math.min(xs, tuPool(g, 'tap', ab.xTgt.side || 'any', ab.xTgt.what).length); }
   // why a person's untap ability cannot be used now (null when it can): its targets and the permanents it taps as a cost must exist
   function untapNeed(g, p, ab) {
@@ -22805,6 +22833,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return !!g.opp && spare >= 1 && theirs >= 4 && theirs > dies(g) + 2;
   }
   function abilityGate(g, p, ab) {
+    if (ab.gate === 'r2010Seq') { const xs = allUnits(g).length; return !g.dry && !!seqBest(g, xs); }          // R20-10 Sequence Engine: only with a creature card (mana value 1 or more) it can pay for in a graveyard
     if (ab.gate === 'atkStepOnly') return false;          // PRE-W1B Warmonger Hellkite: only when attackers are declared (attackStepAbilities), never in the main-phase loop
     if (ab.gate === 'pumpOtherWorth') return !g.dry && !g.combatDone && g.activeTurn !== false && !!g.opp && g.battlefield.some(q => q !== p && isCreaturePerm(q) && !q.tapped && canAttack(g, q));          // PRE-W1B Rhonas: before combat, when another creature can attack
     if (ab.gate === 'r1502FlutterOk') return !ponyWinReady(g);          // R15-02 Fluttershy: the autopilot keeps its mana for Twilight's win when all five friends are here
@@ -27014,6 +27043,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'r1901Hit' || f.type === 'r1901Goal' || f.type === 'r1901Yard');          // R19-01: Set Phasers, Shuttle Crew, Saavik, Common Goal, Dr. McCoy: every target is chosen as the spell / trigger goes on the stack
   // ---- R20-02 ----
   CAST_LOCK.push(f => f.type === 'r2002Yard' || f.type === 'r2002Opp' || f.type === 'r2002Trib');          // R20-02: Test of Courage / Loyalty's graveyard card, Tea's opponent, Temporal Tribulation's two permanents are chosen as the spell / ability goes on the stack
+  // ---- R20-10 ----
+  CAST_LOCK.push(f => f.type === 'r2010Seq');          // R20-10 Sequence Engine: the graveyard creature card is chosen as the ability goes on the stack
   // ---- R18-01 ----
   CAST_LOCK.push(f => f.type === 'modal' && !f.random && f.modes.some(m => m.some(x => lockable(x))));          // R18-01: a modal spell's modes and their targets are chosen as it is cast
   CAST_LOCK.push(f => f.type === 'modal' && !f.random && !!f.pickIf && !!f.pickIf.noHand);          // R20-03 Captain James T. Kirk: the modes (one, or one or more with no cards in hand) are chosen as the trigger goes on the stack (700.2 / 603.3c), even though no mode has a target
