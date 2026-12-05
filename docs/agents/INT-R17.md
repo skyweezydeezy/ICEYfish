@@ -12,10 +12,10 @@ Plan: MAIN 11's round-17 mission + docs/agents/INT-R16.md recommendations (areas
 ## Roster
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R17-01 | session_01K5kL4X9hx2qBzvgZCwLVx7 | claude/r17-01-station | A1 Station / Spacecraft / Planet + Warp | Active |
+| R17-01 | session_01K5kL4X9hx2qBzvgZCwLVx7 | claude/r17-01-station | A1 Station / Spacecraft / Planet + Warp | Integrated 9a453b4 |
 | R17-02 | session_01K5kL4ZcZnMbfN5DNHnQQkG | claude/r17-02-counters | A2 counters + replacement | Verified 2bd098c, archived |
-| R17-04 | session_01K5kL4Yfb4tyRWpstKMte7D | claude/r17-04-harden | A4 test hardening (tests only) | Active |
-| R17-05 | session_01K5kL4ZuVX2RsPoAG7RVejE | claude/r17-05-gift | A5 gift at cast + Comet Storm + Apex | Active |
+| R17-04 | session_01K5kL4Yfb4tyRWpstKMte7D | claude/r17-04-harden | A4 test hardening (tests only) | Integrated af41612 |
+| R17-05 | session_01K5kL4ZuVX2RsPoAG7RVejE | claude/r17-05-gift | A5 gift at cast + Comet Storm + Apex | Integrated b664671 |
 | R17-03 | session_01K5kL4WrxP7tqggVXszAmpE | claude/r17-03-triggers | A3 Star Trek triggers + draw / discard (wave B) | Active from 62b3d413 |
 
 ## Test status
@@ -28,3 +28,4 @@ Plan: MAIN 11's round-17 mission + docs/agents/INT-R16.md recommendations (areas
 - 11:26Z R17-05 Complete b664671 (engine green): gift promised at cast for Starfall, Parting Gust, Dawn's Truce, Into the Flood Maw, Peerless Recycling (Pod opponent sheet giftSeat, Cancel); seated default = autopilot's choice. Comet Storm: X sheet, then one 'Kick {1}' question per kick, one extra target per kick, each takes whole X. Apex Altisaur Enrage loop (dealtDamageHooks, depth 12). r17-05 158; r14-02/03, r15-08, r16-05 updated. Sweep bad 0, 10734 questions (target 562 / 564, protect 183 / 182); fingerprint d26ea4c2 (3 lines: pod 4 life/avgRound, match 6 lifeA, match 7 lifeA; win counts equal).
 - 11:30Z R17-01 Complete 9a453b4 (engine green; R17-02 merged in): Station for a person and the autopilot (r17StationTap via addCounters; TARGET_WORDS 'station' in decide.js, existing kind 'target'), Sulu, Zefram, Enterprise-D, Kirk, Federation Resupply, Stray from History (2 modes), Guidance Failure (owner top/bottom, attacking discount), Kes. r17-01 94. Unowned lines named: effectiveCost, castCard0 (_atkOnly), removalTargets, removalOf, TU_KIND, enterWithTriggers, abilityList, handPick, crew sums. Sweep / fingerprint = baseline.
 - 11:40Z merged in order A4 af41612 -> A5 b664671 -> A1 9a453b4. One conflict: the CAST_LOCK list, R17-02's and R17-05's push lines side by side (both kept, each in its own block). Checked by hand: g._atkOnly (A1) in castCard0's lockTargets line vs A5's castCard changes: separate lines, both present. 28 files pass (r17-01/02/04/05, every hardened r13-r15 file, r14-02/03, r15-02/07, r16-05/08, t100-group-b, t145-gj-3/pz-9, nl-or, rules-batch13, fastest-duel, fix-350a/b, fam-1). A4's KNOWN Comet Storm bug passes strict on the merge (R17-05's rewrite fixed it): gate dropped at merge, the check is always strict. matrix-check --strict: every r13-r17 card file 0 gaps 0 warnings (r16-trk: backlog scan, 15 gaps as before; r17-04: its own VACRESP fixtures, 0 cards).
+- 11:42Z at 0c1ad57-batch (worktree wt-b1 = v377 + R17-02/04/05/01): sweep bad 0, 3213 / 10734 (target 562, protect 183; every other kind = baseline) = R17-05's reported counts; fingerprint d26ea4c2122232d87c9a3956679d199e: diff with v377 = exactly R17-05's 3 lines (pod 4 life 12.025/4.050 -> 11.725/4.075, avgRound 11.3500 -> 11.3250; match 6 lifeA 17.300 -> 17.100, one game turn 11 -> 15; match 7 lifeA 13.275 -> 13.250); every win count equal = union of reported lines (R17-01/02/04: 0).
