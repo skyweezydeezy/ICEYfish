@@ -3846,6 +3846,8 @@
       { const st = line.match(/^((?:\{[^}]+\})+), sacrifice ~: search your library for (?:an?|one) ([^.]*?) card, reveal it, then shuffle and put that card on top/i); if (st) { a.sacTutor = { cost: parseCost(st[1]), filters: ['creature', 'artifact', 'enchantment', 'instant', 'sorcery', 'planeswalker', 'land'].filter(w => st[2].toLowerCase().includes(w)) }; rec.status = 'ok'; continue; } }          // Sterling Grove
       if (/^whenever ~ deals combat damage to a player, exile that many cards from the top of your library\. until end of turn, you may (?:cast spells|play)/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: '~', fx: [{ type: 'impulseOwn' }], text: raw }); rec.status = 'ok'; continue; }          // Dream Pillager
       { const pe = line.match(/^whenever (?:a creature you control|one or more other creatures you control) with power (\d+) or (greater|less) enters?, (.*)$/i); if (pe) { const rf = parseEffects(pe[3]).fx; if (rf.length) { const o = /one or more other/i.test(line); a.triggers.push({ kinds: ['permEtb'], other: o, nontoken: false, filter: 'creature', minPower: pe[2].toLowerCase() === 'greater' ? +pe[1] : null, maxPower: pe[2].toLowerCase() === 'less' ? +pe[1] : null, fx: rf, text: raw }); rec.status = 'ok'; continue; } } }          // Garruk's Uprising, Elemental Bond, Welcoming Vampire
+      if (/^whenever you discard one or more land cards, you may exile one of them from your graveyard\. if you do, put that card onto the battlefield tapped at the beginning of the next end step\.?$/i.test(line)) { a.triggers.push({ kinds: ['discard'], filter: 'land', oneOrMore: true, tc2Subj: true, fx: [{ type: 'goramou' }], text: raw }); rec.status = 'ok'; continue; }          // TEACH-457 Goramou the Coral-Taken (goraFlush)
+      if (/^as an additional cost to cast ~, discard a land card\.?$/i.test(line)) { a.discardCost = true; a.discardLandCost = true; rec.status = 'ok'; continue; }          // TEACH-457 Magmatic Insight: the discarded card must be a land (castCard, the castable list)
       if (/^as an additional cost to cast ~, discard a card/i.test(line)) { a.discardCost = true; rec.status = 'ok'; continue; }                                                  // Big Score, Thrill of Possibility
       { const cr = line.match(/^~ costs \{x\} less to cast, where x is ([^.]+?)\.?$/i); if (cr) { a.dynReduce = { n: 1, what: cr[1].toLowerCase() }; rec.status = 'ok'; continue; } }          // The Great Henge, Ghalta
       { const cc = line.match(/^~ costs \{(\d+)\} less to cast if you control an? ([^.]+?)\.?$/i); if (cc) { a.condReduce = { n: +cc[1], cond: cc[2].toLowerCase() }; rec.status = 'ok'; continue; } }          // Bolt Bend
@@ -7867,6 +7869,16 @@
     g.library.push(...moved); shuffle(g.library, g.rnd);
     ev.push({ type: 'note', text: all ? `${all.card.name}: the graveyard (${moved.length} cards) is shuffled into the library` : `${self.map(i => i.card.name).join(', ')}: shuffled into the library instead` });
   }
+  function goraFlush(g, ev) {          // TEACH-457 Goramou the Coral-Taken: one of the land cards discarded (still in the graveyard) is exiled; it returns tapped at the beginning of the next end step (endFlicker, backTapped)
+    if (!g._goraQ || g._goraBusy) return; g._goraBusy = true;
+    try { const pool = g._goraQ.filter(c => g.graveyard.includes(c)), src = g._goraSrc; g._goraQ = null; g._goraSrc = null; if (!pool.length || g.dry) return;
+      let c = pool.slice().sort((x, y) => landNow(g, y) - landNow(g, x))[0], ok = true;
+      if (g.ask) { const r = decide(g, { kind: 'imprint', what: 'a land card you discarded', title: `${src ? src.card.name : 'Goramou'}: exile a discarded land?`, text: 'Exile one of the land cards you discarded from your graveyard. If you do, it enters the battlefield tapped at the beginning of the next end step.', none: 'Do not exile', options: pool.slice(), def: c, optional: true, source: src }); if (!r) ok = false; else c = r; }
+      if (!ok || !pool.includes(c)) return;
+      g.graveyard.splice(g.graveyard.indexOf(c), 1); g.exile.push(c); c.backTapped = true; (g.endFlicker = g.endFlicker || []).push(c);
+      (ev || []).push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}${c.card.name} is exiled from your graveyard: it enters tapped at the beginning of the next end step`, source: src }); }
+    finally { g._goraBusy = false; }
+  }
   function theoristFlush(g, ev) {          // Conspiracy Theorist: one of the nonland cards discarded (still in the graveyard) is exiled; you may cast it this turn
     if (!g._theoristQ || g._theoristBusy) return; g._theoristBusy = true;
     try { const pool = g._theoristQ.filter(c => g.graveyard.includes(c)), src = g._theoristSrc; g._theoristQ = null; g._theoristSrc = null; if (!pool.length || g.dry) return;
@@ -7878,7 +7890,7 @@
   }
   function exileGySweep(g) { if (g.exileGy && g.exileGy.seq === turnSeq(g)) for (const i of g.graveyard.slice()) if (!g.exileGy.keep.has(i)) { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i); } }          // R5-01: Walk-In Closet: a card put into your graveyard this turn is exiled instead (the cards already there stay)
   function flushLeaves(g, ev) {
-    exileGySweep(g); theoristFlush(g, ev);
+    exileGySweep(g); theoristFlush(g, ev); goraFlush(g, ev);
     if (voidOn(g)) voidSweep(g);          // Dauthi Voidwalker
     if (!g.dry && tableHas(g, 'valgavothExile') || !g.dry && otherPlayers(g).some(o => tableHas(o, 'valgavothExile'))) valgSweep(g, ev);          // R6-03: Valgavoth
     if (g._f3YardQ && !g.dry) f3YardDrain(g, ev || []);          // FAM-3 r3: Murktide Regent
@@ -10858,7 +10870,7 @@
   function sba(g, ev) {
     if (g.dry || g.inSba) return;
     if (g._ponyCopies) r1502Sweep(g);          // R15-02 Discord: a copy of a spell ceases to exist
-    exileGySweep(g); theoristFlush(g, ev);          // R5-01
+    exileGySweep(g); theoristFlush(g, ev); goraFlush(g, ev);          // R5-01
     g.inSba = true;
     try {
       for (let pass = 0; pass < 10; pass++) {
@@ -15446,6 +15458,9 @@
           if (f.anyYard) for (const o of otherPlayers(g)) for (const i of o.graveyard.slice()) if (!i.card.commander && !i.card.a.isLand && permitFits(g, i, f.spec, 'spell') && famCastLegal(g, i)) { o.graveyard.splice(o.graveyard.indexOf(i), 1); i.temp = g.turn; i.foreign = true; i.homeYardOf = o; i.exileInstead = true; g.hand.push(i); }          // a card in another player's graveyard: it waits in your hand this turn and goes back to its owner's graveyard
           ev.push({ type: 'note', text: `${source && source.card ? source.card.name + ': ' : ''}you may cast ${f.spec.spell === 'instsorc' ? 'instant and sorcery spells' : 'spells'} from ${f.anyYard ? 'any graveyard' : 'your graveyard'} this turn${f.spec.exile ? ' (exiled instead of going to a graveyard)' : ''}`, source });
           break; }
+        case 'goramou': {          // TEACH-457 Goramou: collect the land cards discarded; goraFlush (flushLeaves / sba) lets you exile ONE of them: it comes back tapped at the beginning of the next end step
+          const c = (subject && subject.card ? subject : null) || g._discarded; if (!c || g.dry || !c.card.a.isLand) break;
+          (g._goraQ = g._goraQ || []).push(c); g._goraSrc = source && source.card ? source : g._goraSrc || null; break; }
         case 'theorist': {          // R5-01: Conspiracy Theorist: collect the nonland cards discarded; theoristFlush (after the resolution, flushLeaves / sba) lets you exile ONE of them and cast it this turn
           const c = (subject && subject.card ? subject : null) || g._discarded; if (!c || g.dry || c.card.a.isLand) break;
           (g._theoristQ = g._theoristQ || []).push(c); g._theoristSrc = source && source.card ? source : g._theoristSrc || null; break; }
@@ -19887,7 +19902,7 @@
     if (inst.card.a.enchantLand && !g.battlefield.some(q => q.asLand) && !force) return null;
     { const rc = r705Costs(g, inst, force); if (rc === false) return null; }          // R7-05: reveal / tap / exile-from-graveyard additional costs
     let victim = null;
-    if (inst.card.a.discardCost) { const dn = inst.card.a.discardCost === true ? 1 : inst.card.a.discardCost; let ds = g.hand.filter(h => h !== inst).sort((x, y) => discardValue(g, x) - discardValue(g, y)).slice(0, dn); if (ds.length < dn && !force) return null; if (g.ask && ds.length === dn) ds = decide(g, { kind: 'discard', options: g.hand.filter(h => h !== inst), def: ds, multi: true, pick: dn, cost: true, source: inst }); const fd0 = g.fdBatch; if (ds.length > 1) g.fdBatch = (g.fdBatchN = (g.fdBatchN || 0) + 1); try { for (const d of ds) { g.hand.splice(g.hand.indexOf(d), 1); g.graveyard.push(d); yardIn(g, [], d, false); madness(g, d, []); } } finally { g.fdBatch = fd0; } }
+    if (inst.card.a.discardCost) { const dn = inst.card.a.discardCost === true ? 1 : inst.card.a.discardCost; const dpool = g.hand.filter(h => h !== inst && (!inst.card.a.discardLandCost || /\bLand\b/.test(h.card.type_line || ''))); let ds = dpool.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y)).slice(0, dn); if (ds.length < dn && !force) return null; if (g.ask && ds.length === dn) ds = decide(g, { kind: 'discard', options: dpool, def: ds, multi: true, pick: dn, cost: true, source: inst }); const fd0 = g.fdBatch; if (ds.length > 1) g.fdBatch = (g.fdBatchN = (g.fdBatchN || 0) + 1); try { for (const d of ds) { g.hand.splice(g.hand.indexOf(d), 1); g.graveyard.push(d); yardIn(g, [], d, false); madness(g, d, []); } } finally { g.fdBatch = fd0; } }
     if (inst.card.a.firestorm) {          // Firestorm: discard X cards (a person chooses X and the cards; the autopilot's X was planned in spellScore)
       const rest = g.hand.filter(h => h !== inst).sort((x, y) => discardValue(g, x) - discardValue(g, y)); let X = Math.min(inst.fsX || 0, rest.length);
       if (g.ask && !g.dry && !force && rest.length) { const xs = []; for (let x = 1; x <= Math.min(rest.length, 12); x++) xs.push(x); X = decide(g, { kind: 'x', options: xs, def: Math.min(inst.fsX || 1, xs.length), source: inst }); }
@@ -20531,7 +20546,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (c.card.a.sacCreatureCost && !pickSacrifice(g, c.card.a)) continue;
       if (c.card.a.firestorm && !g.hand.some(h => h !== c)) continue;
       if (c.card.a.cloneYardCreature && !sleeperPool(g, c).length) continue;          // Activated Sleeper: nothing to copy, nothing worth casting
-      if (c.card.a.discardCost && g.hand.filter(h => h !== c).length < (c.card.a.discardCost === true ? 1 : c.card.a.discardCost)) continue;
+      if (c.card.a.discardCost && g.hand.filter(h => h !== c && (!c.card.a.discardLandCost || /\bLand\b/.test(h.card.type_line || ''))).length < (c.card.a.discardCost === true ? 1 : c.card.a.discardCost)) continue;
       const s = spellScore(g, c);
       if (s > bestScore) { bestScore = s; best = c; }
     }
