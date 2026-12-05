@@ -431,9 +431,10 @@
               <label title="Your life when the game starts. In Duel and Pod every player starts with it.">Starting life <input id="optMyLife" type="number" min="1" max="200" value="40"></label>
               <label class="check" title="Duel, Pod and Play a friend: 90 seconds for each of your first 5 turns and 60 after that. When the time runs out the turn ends. Against a friend, the player who invites decides."><input id="optTurnTimer" type="checkbox"> Turn timer</label>
               <label class="check" title="Nobody discards down to seven at the end of the turn"><input id="optNoMaxHand" type="checkbox"> No maximum hand size</label>
-              <label title="How many My Little Pony toys you own (0 to 6). Applejack puts one onto the battlefield each end step; Rarity reveals one. With 0 those abilities can't be used. Applies to the autopilot too.">My Little Pony toys you own <input id="optToys" type="number" min="0" max="6" value="3"></label>
             </div>
-            <div class="row"><button id="optReset" class="ghost" type="button" title="Every rule back to its default for the chosen format">Reset rules to defaults</button></div>
+            <div class="row"><button id="optReset" class="ghost" type="button" title="Every rule back to its default for the chosen format">Reset rules to defaults</button>
+              <label title="How many My Little Pony toys you own (0 to 6). Applejack puts one onto the battlefield each end step; Rarity reveals one. With 0 those abilities can't be used. Applies to the autopilot too.">Pony toys you own <input id="optToys" type="number" min="0" max="6" value="3"></label>
+            </div>
           </details>
         </details>
         <details id="displaySettings" class="settings">
