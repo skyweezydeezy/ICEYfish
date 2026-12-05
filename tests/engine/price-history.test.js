@@ -110,6 +110,11 @@ const writeNames = (file, d) => fs.writeFileSync(file, JSON.stringify({ asOf: '2
   const empty = path.join(tmp, 'empty.git'), out3 = path.join(tmp, 'site3'); sh(`git init -q --bare "${empty}"`);
   const o3 = sh(`bash tools/price-history-publish.sh - "${out3}"`, { cwd: path.join(__dirname, '..', '..'), env: Object.assign({}, process.env, { PH_REMOTE: 'file://' + empty }) });
   check('script: no data branch and no prices: no history, no error', /No price history yet/.test(o3));
+  // as the deploy runs it: no PH_DATE, so no --date reaches price-history.js (the v368 deploy printed its usage and pushed nothing)
+  const fresh = path.join(tmp, 'fresh.git'), out4 = path.join(tmp, 'site4'); sh(`git init -q --bare "${fresh}"`);
+  const envNoDate = Object.assign({}, process.env, { PH_REMOTE: 'file://' + fresh }); delete envNoDate.PH_DATE;
+  const o4 = sh(`bash tools/price-history-publish.sh "${nf}" "${out4}" 2>&1`, { cwd: path.join(__dirname, '..', '..'), env: envNoDate });
+  check('script without PH_DATE (the deploy): today is written and pushed', /pushed to price-history/.test(o4) && !/usage:/.test(o4) && fs.existsSync(path.join(out4, 'history-meta.json')), o4.trim());
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });
