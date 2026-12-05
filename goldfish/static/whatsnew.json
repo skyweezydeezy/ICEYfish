@@ -1,6 +1,7 @@
 {
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
+    {"v":375,"lines":["The first Nauctis: The Sunken Realm cards (out 5 February) are in: Abyssal Lotus, Calmwater Mentor, Goramou the Coral-Taken, Ring of Unity, Salinae, the Ocean Mother, Shimmering Citadel and Tecton, Malignant Ruin. More arrive as they are previewed.","Blinking Bridge fixes: Esika with shroud is no longer bounced, Linvala, Keeper of Silence is respected, and the bounce no longer spends the Bridge's mana on a kicker."]},
     {"v":373,"lines":["Esika, God of the Tree decks with bounce spells now play the Blinking Bridge line: the computer bounces Esika at the end of the turn before hers (or in response to removal) and casts The Prismatic Bridge from hand. Under your own Grand Abolisher it holds the bounce until your turn.","Also new: Fading Hope and Blink of an Eye; bouncing your own creature works at the single-player table."]},
     {"v":372,"lines":["New built-in deck: Second Helpings (Farmer Cotton), checked by ICEYfish at Bracket 4.","Also new: Dr. Beverly Crusher doubles your lifegain triggers, and fetch lands that find \"an Island or Swamp\" now only fetch those types."]},
     {"v":369,"lines":["Fixed: the price history now records its first day (the first deploy skipped it)."]},
