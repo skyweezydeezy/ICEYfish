@@ -907,8 +907,15 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     return html + group('No bracket', BUILTIN.filter(d => !d.bracket).sort(byName));
   }
   const builtinByValue = v => BUILTIN.find(d => 'builtin:' + d.file === v);
+  // A deck file that cannot be fetched at all (no answer, not a 404): the page itself may have opened from the offline copy.
+  // On a start.bat copy (localhost) the server on this PC is not running; on the website the connection is down.
+  const onThisPC = () => location.hostname === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(location.hostname);
+  const netFail = () => onThisPC() ? 'the ICEYfish server on this PC is not running. Start it with start.bat (keep its window open), then pick the deck again'
+    : 'no connection to ICEYfish. Check your internet connection, then pick the deck again';
   async function builtinText(d) {
-    const r = await fetch('decks/' + encodeURIComponent(d.file));
+    let r;
+    try { r = await fetch('decks/' + encodeURIComponent(d.file)); }
+    catch (e) { throw new Error(netFail()); }          // "Failed to fetch" said nothing: say which server could not be reached
     if (!r.ok) throw new Error(`could not load "${d.name}" (${r.status})`);
     await loadPlan(d);
     return r.text();
