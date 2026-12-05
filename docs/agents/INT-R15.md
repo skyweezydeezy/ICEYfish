@@ -15,7 +15,7 @@ Plan: the owner's round-15 scope (PROJECT_STATE.md 2026-12-04 10:41Z / 10:47Z en
 | R15-01 | session_01K5kL4XZccs8pQFtUj3kgtd | claude/r15-01-deckprobe | deck watch list, probe side (tool) | A | Integrated |
 | R15-02 | session_01K5kL4XAngPodiqEtfVNkkf | claude/r15-02-pony | My Little Pony cards | A | Integrated |
 | R15-03 | session_01K5kL4Zm1HhDP8nUkttU51W | claude/r15-03-teachprobe | Teach-issue probe workflow | A | Verified 0685a993, archived |
-| R15-04 | session_01K5kL4ZXgrGTcU9p3jvvYQX | claude/r15-04-scaffold | six-mode scaffold + test hygiene | A | Integrated |
+| R15-04 | session_01K5kL4ZXgrGTcU9p3jvvYQX | claude/r15-04-scaffold | six-mode scaffold + test hygiene | A | Verified 661341dd, archived |
 | R15-05 | session_01K5kL4WKnuGtfWDm6HVmehy | claude/r15-05-lists | shared-helper lists + cast-time targets | A | Integrated |
 | R15-07 | session_01K5kL4Va8KfHZnngYF1ooQL | claude/r15-07-top3000 | top-3000 unread cards | A | Integrated |
 | R15-06 | session_01K5kL4WgLAU2N6ThG27UygG | claude/r15-06-preview | pre-teach preview sets | B (from 03) | Integrated |
