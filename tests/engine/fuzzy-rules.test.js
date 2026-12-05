@@ -13,7 +13,7 @@ const cards = []; for (const f of fs.readdirSync(SETS)) { if (f === 'index.json'
 const byName = new Map(cards.map(c => [c.name, c]));
 const cov = c => JSON.stringify(G.analyze(c, COLORS).coverage.map(r => [r.text, r.status, r.tag || null]));
 const off = new Map(); for (const c of cards) off.set(c, cov(c));
-check('setting off (default): no line is called guessed', [...off.values()].every(s => !/guessed/.test(s)));
+check('setting off (default): no line is called guessed', [...off.values()].every(s => JSON.parse(s).every(r => r[1] !== 'guessed')));          // the status field, not the text: some cards' own text says "guessed" (Master of Predicaments)
 // the index is current and its templates still read (a cheap sample; the whole file is checked by the tool)
 if (spawnSync(process.execPath, [path.join(ROOT, 'tools', 'build-fuzzy-index.js'), '--check']).status !== 0) console.log('WARN  fuzzy-index.json is older than the set data: it only means fewer templates. MAIN rebuilds it at merge (node tools/build-fuzzy-index.js).');
 { let bad = 0, n = 0; G.traceCoverage(true);
@@ -59,7 +59,8 @@ check('a guessed line keeps the card\'s own text', guessed.every(({ c, r }) => o
 check('a card with a guessed line is never fully understood (stays on the Teach list)', guessed.every(({ a }) => a.coverageLevel !== 'ok'));
 check('a guess is never called ok or neutral', guessed.every(({ r }) => r.status === 'guessed'));
 // a guessed line plays: the card's reading builds more than it did
-{ const sig = (c, on) => { G.setFuzzy(on ? idx : null); const a = G.analyze(c, COLORS); return JSON.stringify(a, (k, v) => k === 'coverage' || k === 'coverageLevel' ? undefined : typeof v === 'function' ? 'fn' : v instanceof Set ? [...v] : v instanceof RegExp ? v.source : v); };
+{ const sig = (c, on) => { G.setFuzzy(on ? idx : null); const a = G.analyze(c, COLORS), seen = new WeakSet();          // seen: Class/Talent readings point back to themselves (stages)
+    return JSON.stringify(a, (k, v) => { if (k === 'coverage' || k === 'coverageLevel') return undefined; if (typeof v === 'function') return 'fn'; if (v instanceof Set) return [...v]; if (v instanceof RegExp) return v.source; if (v && typeof v === 'object') { if (seen.has(v)) return '[seen]'; seen.add(v); } return v; }); };
   const some = guessed.slice(0, 20); const diff = some.filter(({ c }) => sig(c, true) !== sig(c, false)).length;
   check('guessed cards read differently (play like the template): ' + diff + ' of ' + some.length, diff === some.length); }
 // off again: exactly the reading from before
