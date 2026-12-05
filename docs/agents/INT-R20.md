@@ -25,3 +25,4 @@ Plan: INT-R19's recommendations, full size (the owner: spend limits never stop w
 - 16:57Z v383 baseline (worktree 669b97cb): sweep, fingerprint and probe 'before' (--all-cards, 4 shards) started.
 - 16:59Z six wave-A sessions started (Sonnet medium) from claude/merge-r20 @ 1c939490.
 - 17:01Z v383 baseline: fingerprint d26ea4c2 (= v381/v379); sweep bad 0, 3213 turns, 10736 questions, every kind = v381. Sent to all six. Probe 'before' running.
+- 17:02Z probe "before" (worktree 669b97cb, --all-cards, 4 shards): 10445 cards, 7901 open lines on 5890 cards (IGNORED 1740, PARTIAL 764, NOOP 210, SILENT 333, WAIT 3863; v381+R19: 7922 / 5907, precon wave 1 between).
