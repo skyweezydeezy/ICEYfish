@@ -149,7 +149,7 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   const foeStuff = f => f.battlefield.filter(q => G.isCreaturePerm(q) || q.card.a.isPlaneswalker).length;
   const csOk = t => t.foes.every(f => !has(f, 'Jace Beleren')) || t.foes.some(f => !has(f, 'Jace Beleren'));
   const csHit = t => t.foes.reduce((n, f) => n + f.battlefield.filter(q => q.card.name === 'Jace Beleren' || q.card.name === 'Reckless Barbarian' || q.card.name === 'Young Pyromancer').length, 0) <= t.foes.length * 3 - 2 && t.foes.some(f => f.life < 40 && f.life > 40 - 10);
-  await wrap('Comet Storm kicked', cs(['Gigantosaurus'], ['Reckless Barbarian', 'Young Pyromancer', 'Jace Beleren'], 'the kicks (spare X) add targets: at least two of the creatures / the planeswalker die (damage), and a player takes X too',
+  await wrap('Comet Storm kicked', cs(['Gigantosaurus'], ['Reckless Barbarian', 'Young Pyromancer', 'Jace Beleren', 'Memnite'], 'the kicks (spare X) add targets: at least two of the creatures / the planeswalker die (damage), and a player takes X too',
     csHit, { asks: 'cometStorm', podAsks: 'cometStorm', info: t => t.foes.map(f => foeStuff(f) + ' life ' + f.life).join('|') }));
   T('Comet Storm hits every Pod seat', () => {
     const P = mkT(cs(['Gigantosaurus'], [], '', null), 3); const [f1, f2, f3] = P.foes; give(f3, 'Wurmcoil Engine'); give(f3, 'Reckless Barbarian'); give(f3, 'Memnite'); const w = give(f2, 'Jace Beleren');
