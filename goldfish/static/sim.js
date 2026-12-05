@@ -16348,7 +16348,7 @@
           break;
         }
         case 'biteDamage': {          // FAM-1 Bite Down / Soul's Fire: "target creature you control deals damage equal to its power to target creature or planeswalker you don't control / any target" (one-way: the target deals none back)
-          if (!g.opp) break;
+          if (!g.opp) { if (f.any && !lockRec) { const mm = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !hasKw(g, q, 'shroud')).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (mm && powerOf(g, mm) > 0) { ev.push({ type: 'note', text: `${mm.card.name} deals ${powerOf(g, mm)} damage to the opponent`, source }); damageOpp(g, powerOf(g, mm), ev, mm, false); } else ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you control no creature`, source }); } break; }          // R16-05: Practice (no opponent): "any target" is the practice opponent's face
           const LB = lockRec ? null : tgtLock(g, f);          // R15-05: the biter and the victim are chosen as the spell is cast (Cancel backs the cast out); here they are read back and must still be legal (608.2b)
           const mine = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !hasKw(g, q, 'shroud'));
           if (!mine.length) { if (!lockRec) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}you control no creature`, source }); break; }

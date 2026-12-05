@@ -207,7 +207,7 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   await remChk("Soul's Fire (seat 0 casts, second legal choice)", Object.assign({}, soul, { ans: ans2 }), /0:target\/bitten/);
   await remB("Soul's Fire", soul, /1:target\/bitten/);
   goldfish("Soul's Fire", ["Soul's Fire", 'Mountain']);
-  practice("Soul's Fire", g => { lands(g, 2, 'Mountain'); putOn(g, 'Serra Angel'); const i = hand(g, "Soul's Fire"); G.castCard(g, i); return [true, 'cast with no opponent: no crash, no hang', '']; });
+  practice("Soul's Fire", g => { lands(g, 3, 'Mountain'); putOn(g, 'Serra Angel'); const i = hand(g, "Soul's Fire"); const ev = G.castCard(g, i) || []; return [g.damage === 4 && g.graveyard.some(x => x.card.name === "Soul's Fire") && notes(ev).includes('Serra Angel deals 4 damage'), "no opponent creature: Serra Angel (power 4) deals 4 to the practice opponent's face (damage 4 recorded, the log names it), the spell is in the graveyard", 'damage ' + g.damage + ' ' + notes(ev)]; });
   T("Soul's Fire Pod: a seated person picks the SECOND opponent as the player, as the spell is cast: that seat takes 4, the first opponent none", () => {
     const t = mkT(soulFace, 2); const qs = go(t, Object.assign({}, soulFace, { answer: q => q.kind === 'player' ? optBy(q, o => o.owner === 2) : dflt(q) }), true);
     const pi = qs.findIndex(q => q.kind === 'player' && q.what === 'face'), ri = qs.findIndex(resolveQ);
@@ -289,7 +289,7 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   await remChk('Comet Storm (seat 0 casts, X=5, second legal choice)', Object.assign({}, cometCfg, { ans: cAns }), /0:target\/cometStorm/);
   await remB('Comet Storm', cometCfg, /1:target\/cometStorm/, cAns);
   goldfish('Comet Storm', ['Comet Storm', 'Mountain', 'Mountain']);
-  practice('Comet Storm', g => { lands(g, 6, 'Mountain'); const i = hand(g, 'Comet Storm'); i.extraX = 4; G.castCard(g, i); return [true, 'cast with no opponent: no crash, no hang', '']; });
+  practice('Comet Storm', g => { lands(g, 6, 'Mountain'); const i = hand(g, 'Comet Storm'); i.extraX = 3; const ev = G.castCard(g, i) || []; return [g.damage === 4 && g.graveyard.some(x => x.card.name === 'Comet Storm'), 'cast with no opponent creature: the first target (the practice opponent) takes X = 4 (damage 4 recorded, the spell is in the graveyard)', 'damage ' + g.damage + ' ' + notes(ev)]; });
   let pool0 = null;
   T('Comet Storm: the log and the lock carry the kick count and X separately (kicks + X = the mana paid)', () => {
     const A = mkT(cometCfg, 1); go(A, cometCfg, false); const ka = kickNote(A);
