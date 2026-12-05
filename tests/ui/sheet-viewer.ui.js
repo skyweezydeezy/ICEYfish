@@ -49,7 +49,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   i = await info();
   check('an answer card opens with its answer as the button', i.show && i.acts.length === 1 && /^Counter it with .*: exile a card and pay 1 life$/.test(i.acts[0]), JSON.stringify(i));
   check('the answers are their own swipe group ("1 of 2")', i.count === '1 of 2', i.count);
-  check('the viewer keeps the shop links and the printings', i.shop === 3 && await p.$('#lightbox .lb-prints') !== null, String(i.shop));
+  check('the viewer keeps the shop links (Mana Pool + Star City Games) and the printings', i.shop === 2 && await p.$('#lightbox .lb-prints') !== null, String(i.shop));
   const cdp = await ctx.newCDPSession(p);
   const r = await p.evaluate(() => { const f = document.querySelector('#lightbox .lb-faces').getBoundingClientRect(); return { x: f.left + f.width / 2, y: f.top + f.height / 2 }; });
   const pt = (x, y) => [{ x, y, id: 1 }];
