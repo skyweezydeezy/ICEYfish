@@ -355,6 +355,16 @@
    "checkedAt": "2026-11-23"
   },
   {
+   "file": "deep-cuts.txt",
+   "name": "Deep Cuts (Zekes, Acid Rock Fan)",
+   "commanders": [
+    "\"Zekes, Acid Rock Fan\""
+   ],
+   "colors": "UBG",
+   "cards": 100,
+   "bracket": 3
+  },
+  {
    "file": "fae-accompli.txt",
    "name": "Fae Accompli (Korvold, Fae-Cursed King)",
    "commanders": [
@@ -437,6 +447,16 @@
    "floor": 4,
    "speedBracket": 1,
    "checkedAt": "2026-12-03"
+  },
+  {
+   "file": "ignoble-gases.txt",
+   "name": "Ignoble Gases (The Ignoble Serpent)",
+   "commanders": [
+    "The Noble Serpent"
+   ],
+   "colors": "UBG",
+   "cards": 100,
+   "bracket": 4
   },
   {
    "file": "nights-curfew.txt",
@@ -847,6 +867,16 @@
    "floor": 4,
    "speedBracket": 2,
    "checkedAt": "2026-11-23"
+  },
+  {
+   "file": "land-shark.txt",
+   "name": "Land Shark (Goramou the Coral-Taken)",
+   "commanders": [
+    "Goramou the Coral-Taken"
+   ],
+   "colors": "RG",
+   "cards": 100,
+   "bracket": 3
   },
   {
    "file": "landslide-victory.txt",
@@ -1334,6 +1364,16 @@
    "floor": 4,
    "speedBracket": 3,
    "checkedAt": "2026-11-24"
+  },
+  {
+   "file": "plenty-of-fish.txt",
+   "name": "Plenty of Fish (Salinae, the Ocean Mother)",
+   "commanders": [
+    "Salinae, the Ocean Mother"
+   ],
+   "colors": "U",
+   "cards": 100,
+   "bracket": 4
   },
   {
    "file": "second-draw.txt",

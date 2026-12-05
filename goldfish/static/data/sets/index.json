@@ -3626,12 +3626,12 @@
    "set_type": "expansion",
    "icon": "https://svgs.scryfall.io/sets/mrd.svg?1794805200",
    "partial": true,
-   "cards": 80,
-   "originals": 80,
+   "cards": 81,
+   "originals": 81,
    "reprints": 0,
    "missing": 0,
    "coverage": {
-    "full": 70,
+    "full": 71,
     "approx": 5,
     "partial": 2,
     "none": 3
