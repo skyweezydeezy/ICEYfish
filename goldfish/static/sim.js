@@ -1745,6 +1745,12 @@
       }
       { const sr = line.match(/^\{t\}, sacrifice another creature: add ((?:\{[wubrgc]\})+)\. spend this mana only to cast ([a-z,/ ]+?) spells\.?$/i); if (sr) { const pr = parseAdd('add ' + sr[1]), ts = sr[2].toLowerCase().split(/,? and\/or |, and |, | and /).map(x => x.trim()).filter(Boolean); if (pr && ts.length) { a.sacRestrict = { colors: pr.colors, amount: pr.amount, ts }; rec.status = 'ok'; continue; } } }          // Master of Dark Rites: {T}, sacrifice another creature, mana only for some creature types' spells
       if (/^whenever ~ enters or attacks, sacrifice another permanent\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], who: '~', fx: [{ type: 'sacAnother' }], text: raw }); rec.status = 'ok'; continue; }          // Korvold, Fae-Cursed King
+      // ---- TEACH-451 (Frost Titan, Salinae, Ring of Unity, Abyssal Lotus)
+      if (/^whenever ~ enters or attacks, tap target permanent\. it doesn't untap during its controller's next untap step\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], who: '~', fx: [{ type: 'tapMany', n: 1, upTo: false, side: 'any', what: 'permanent', hold: 'next', whole47: true }], text: raw }); rec.status = 'ok'; continue; }          // Frost Titan: a seated person picks any permanent (tapMany's target sheet), the autopilot the best one of an opponent
+      if (/^whenever ~ becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays \{2\}\.?$/i.test(line)) { a.ward = { n: 2, life: 0, wb: false }; rec.status = 'ok'; continue; }          // Frost Titan: exactly Ward {2}
+      if (/^whenever you cast an artifact or creature spell, copy it, except the copy is a 1\/1 fish creature in addition to its other types\.?$/i.test(line)) { a.triggers.push({ kinds: ['cast'], artOrCrea: true, filter: '', fx: [{ type: 'salinaeCopy' }], text: raw }); rec.status = 'ok'; continue; }          // Salinae, the Ocean Mother: the copy is a token that enters at once (before the spell resolves)
+      if (/^artifacts you control have "\{t\}: add \{c\}\{c\}\."?$/i.test(line)) { a.statics.artifactTap = 2; rec.status = 'ok'; continue; }          // Ring of Unity: every artifact taps for {C}{C} (manaUnits, info.artifactTap)
+      if (/^(?:descend 8 — )?\{t\}, exile ~: add three mana of any one color\. activate only if there are eight or more permanent cards in your graveyard\.?$/i.test(line)) { a.exileMana = true; rec.status = 'ok'; continue; }          // Abyssal Lotus: gated in manaUnits (eight permanent cards in the yard), exiled when its mana is spent
       if (/^when ~ enters, if it's on the battlefield, it (?:loses "enchant creature card in a graveyard" and gains|becomes an aura with) "enchant creature put onto the battlefield with ~\."[\s\S]*that creature's controller sacrifices it\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'reanimAura', from: 'any', necro: /becomes an aura/i.test(line) }], text: raw }); a.reanimAura = true; a.reanimLeaves = true; rec.status = 'ok'; continue; }          // Animate Dead, Necromancy: the creature card is the target (one graveyard card, locked as the trigger goes on the stack), the Aura leaving makes its controller sacrifice the creature
       if (/^you may cast ~ as though it had flash\. if you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step\.?$/i.test(line)) { a.flashSelf = true; rec.status = 'ok'; continue; }          // Necromancy (instantSpeedFor; inst.lateCast; reanimAura sets sacEnd)
       // ---- TEACH-396b (Tuktuk the Explorer, Tilonalli's Summoner, Rakshasa Debaser, Lorcan, Warlock Collector)
@@ -6109,6 +6115,7 @@
       const m = text.match(/(^|\n)(?:[A-Z][a-z]+ — )?(\{T\}|\{T\}, Sacrifice ~|Sacrifice ~|\{T\}, Pay \d+ life): Add [^\n]*/i);          // "Metalcraft — {T}: Add" (Mox Opal) too
       if (m) { const pr = parseAdd(m[0]); if (pr) { a.produce = pr; if (/sacrifice/i.test(m[0])) a.sacMana = true; if (!/\{T\}/i.test(m[0])) a.noTapMana = true; if (a.produce) { const tp = text.match(/(?:^|\n)\{T\}, pay (\d+) life: add/i) || text.match(/(?:^|\n)\{T\}: add [^\n]*?deals? (\d+) damage to you/i) || text.match(/(?:^|\n)\{T\}: add [^\n]*?each player loses (\d+) life/i); if (tp) { a.tapPain = +tp[1]; if (/each player loses/i.test(m[0])) a.tapOpp = +tp[1]; } } } }          // Eldrazi Spawn: no {T}, so summoning sickness does not stop it
     }
+    if (a.exileMana) { a.produce = parseAdd('add three mana of any one color'); if (a.produce) a.produce.oneColor = true; }          // TEACH-451 Abyssal Lotus
     if (a.fodderMana) { const F = a.fodderMana; if (!a.produce || !a.isLand) a.produce = { colors: F.colors || new Set(COLORS), amount: F.amount }; else if (F.colors) a.produce = Object.assign({}, a.produce, { colors: F.colors, amount: F.amount }); }          // T-097: the mana it makes (manaUnits adds the permanent it taps)
     if (!a.isLand && !a.produce) {          // CT43: mana abilities with a cost the {T}: Add forms do not read
       const lm = text.match(/(?:^|\n)Pay (\d+) life: Add (\{[WUBRGC]\}|one mana of any color)\.?(?=\n|$)/i);          // Treasonous Ogre: no {T}, 3 life for each {R}, as often as you like
@@ -6403,7 +6410,7 @@
     if (cost.generic + cost.pips.length > n) return null;
     const pips = cost.pips.map((p, i) => ({ p, i })).sort((x, y) => x.p.length - y.p.length);
     const match = new Array(n).fill(-1);
-    const flex = units.map(u => u.colors.size + (u.src && (u.src.sacMana || u.src.rainLand) ? 10 : 0) + (u.led ? 20 : 0) + (u.wb ? (u.wbFree ? -0.5 : 5) : 0) + (u.src && u.src.lifePay ? 15 : 0) + (u.xtap ? 8 : 0) + (u.vein ? 12 : 0));          // sacrificed sources and Lion's Eye Diamond last
+    const flex = units.map(u => u.colors.size + (u.src && (u.src.sacMana || u.src.rainLand || (u.src.card && u.src.card.a.exileMana)) ? 10 : 0) + (u.led ? 20 : 0) + (u.wb ? (u.wbFree ? -0.5 : 5) : 0) + (u.src && u.src.lifePay ? 15 : 0) + (u.xtap ? 8 : 0) + (u.vein ? 12 : 0));          // sacrificed sources and Lion's Eye Diamond last
     function tryPip(pi, seen) {
       const allowed = pips[pi].p;
       const order = [];
@@ -6827,6 +6834,7 @@
     if (st.landColorlessPlus) info.landColorlessPlus = (info.landColorlessPlus || 0) + 1;
     if (st.legendManaT) info.legendManaT = true;
     if (st.artifactMana) info.artifactMana = st.artifactMana;
+    if (st.artifactTap) info.artifactTap = Math.max(info.artifactTap || 0, st.artifactTap);          // TEACH-451 Ring of Unity
     if (st.creatureForest) info.creatureForest = true;
     if (st.counterMana) info.counterMana = true;
     if (st.abilityHaste) info.abilityHaste = true;
@@ -7488,6 +7496,7 @@
         continue;
       }
       if (p.tapped || p.held || !p.produce) continue;          // held: kept untapped for a counterspell
+      if (p.card.a.exileMana && g.graveyard.filter(y => y.card.a.isPermanent).length < 8) continue;          // TEACH-451 Abyssal Lotus: Descend 8
       if (p.card.a.actMinLands && info.lands < p.card.a.actMinLands) continue;          // deckverify-0: Temple of the False God: five or more lands
       { const vg = p.card.a.verge; if (vg && p.asLand) { if (p.produceV === undefined) p.produceV = p.produce; const re = new RegExp('\\b(' + vg.types.join('|') + ')\\b', 'i'), has = g.battlefield.some(q => !q.phased && q.asLand && (vg.types.some(T => LAND_RX[T] && landIs(g, q, T)) || re.test(q.card.type_line || ''))); p.produce = Object.assign({}, p.produceV, { colors: new Set(has ? [vg.always, vg.cond] : [vg.always]) }); } }          // Bleachbone, Blazemire, Sunbillow Verge (CT49)
       { const cmn = p.card.a.condMana; if (cmn) { if (p.produce0 === undefined) p.produce0 = p.produce; const hit = cmn.find(c => c.when === 'initiative' ? g.initiative : c.when === 'landPlayed' ? (g.landsPlayedThisTurn > 0 && g.landSeq === turnSeq(g)) : (g.speed || 0) >= 4); p.produce = hit ? Object.assign({}, p.produce0, hit.produce) : p.produce0; } }          // CT43: the amount or colour it makes now
@@ -7554,6 +7563,11 @@
     if (g.swampEmblem) for (const q of info.producers) if (!q.tapped && q.asLand && landIs(g, q, 'Swamp')) for (let k = 0; k < 3; k++) units.push({ src: q, colors: new Set(['B']) });          // Liliana of the Dark Realms' emblem
     if (g.highTide === g.turn) for (const q of info.producers) if (!q.tapped && q.asLand && landIs(g, q, 'Island')) units.push({ src: q, colors: new Set(['U']) });          // High Tide
     if (info.artifactMana) for (const q of g.battlefield) if (!q.tapped && q.card.a.isArtifact && !q.produce && !q.asLand) units.push({ src: q, colors: new Set([info.artifactMana]) });          // Urza, Lord High Artificer
+    if (info.artifactTap) for (const q of g.battlefield) {          // TEACH-451 Ring of Unity: "{T}: Add {C}{C}" on every artifact (one with its own colorless mana ability gets up to {C}{C}; a colored one keeps its own)
+      if (q.tapped || q.held || q.phased || q.asLand || !q.card.a.isArtifact || (q.sick && isCreaturePerm(q) && !info.abilityHaste && !hasKw(g, q, 'haste')) || (stony && q.card.a.isArtifact) || (abilAny && abilBlocked(g, q, true))) continue;
+      const have = !q.produce ? 0 : q.produce.colors.size === 1 && q.produce.colors.has('C') && !q.sacMana && !q.card.a.fodderMana && !q.card.a.xTapMana ? q.produce.amount || 1 : -1; if (have < 0) continue;
+      for (let k = have; k < info.artifactTap; k++) units.push({ src: q, colors: new Set(['C']) });
+    }
     if (info.creatureForest || info.counterMana) for (const q of g.battlefield) { if (!isCreaturePerm(q) || q.tapped || q.produce || (q.sick && !info.abilityHaste && !hasKw(g, q, 'haste'))) continue; if ((info.creatureForest && !q.token) || (info.counterMana && (q.counters || 0) > 0)) units.push({ src: q, colors: new Set(['G']) }); }          // Ashaya, Rishkar
     if (info.nonlandDouble) for (const q of info.producers) if (!q.tapped && !q.asLand && q.produce && !(q.sick && isCreaturePerm(q) && !info.abilityHaste && !hasKw(g, q, 'haste'))) units.push({ src: q, colors: q.produce.colors });          // Kinnan
     if (info.creatureManaPlus) for (const q of info.producers) if (!q.tapped && isCreaturePerm(q) && q.produce && !(q.sick && !info.abilityHaste && !hasKw(g, q, 'haste'))) units.push({ src: q, colors: new Set(['G']) });          // Badgermole Cub
@@ -8917,7 +8931,7 @@
       const used = new Set(S), srcs = new Set();
       let waste = 0, fl = 0, sd = 0, fx = 0;
       units.forEach((u, i) => { if (u.floating && !used.has(i)) fl++; });
-      for (const i of S) { const u = units[i]; fx += u.colors.size + (u.src && (u.src.sacMana || u.src.rainLand) ? 10 : 0) + (u.led ? 20 : 0); if (!u.floating && u.src && !srcs.has(u.src)) { srcs.add(u.src); sd += sideOf(u); } }
+      for (const i of S) { const u = units[i]; fx += u.colors.size + (u.src && (u.src.sacMana || u.src.rainLand || (u.src.card && u.src.card.a.exileMana)) ? 10 : 0) + (u.led ? 20 : 0); if (!u.floating && u.src && !srcs.has(u.src)) { srcs.add(u.src); sd += sideOf(u); } }
       for (const w of payWaste(units, used)) waste += w.left;
       return [waste, fl, sd, srcs.size, fx];
     };
@@ -9110,6 +9124,7 @@
         for (const c of g.hand.filter(h => h !== g._casting)) { g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); yardIn(g, [], c, false); }
       }
       if (s.card && s.card.a && s.card.a.veinCC && !g.dry && units.some((u, i) => u.src === s && u.vein && used.has(i)) && !sacBarred(g, s) && g.battlefield.includes(s)) { sacPerm(g, s, []); if (s.inst && !g.graveyard.includes(s.inst)) g.graveyard.push(s.inst); }          // Crystal Vein sacrificed for {C}{C}
+      if (s.card && s.card.a && s.card.a.exileMana && !g.dry && g.battlefield.includes(s)) { removePerm(g, s); g.exile.push(s.inst || { iid: s.iid, card: s.card }); }          // TEACH-451 Abyssal Lotus: exiled, not sacrificed
       if (s.sacMana && !sacBarred(g, s)) { sacEvent(g, s, []); removePerm(g, s); if (s.token && /Treasure/.test(s.card.name || '')) for (const q of (tableHas(g, 'statics.treasureSacPump') ? g.battlefield : NONE)) if (q.card.a.statics.treasureSacPump) q.eotP = (q.eotP || 0) + 1; }
     });
     g.floating = g.floating.filter(u => !usedFloat.has(u)).concat(leftovers);
@@ -11974,6 +11989,10 @@
           if (g.hand.includes(c)) { g.hand.splice(g.hand.indexOf(c), 1); g.exile.push(c); ev.push({ type: 'note', text: `${by}${c.card.name} could not be cast (an additional cost cannot be paid); it stays exiled`, source }); break; }
           source.jelevaCards = source.jelevaCards.filter(x => x !== c);
           ev.push({ type: 'note', text: `${by}${c.card.name} is cast from exile without paying its mana cost`, source }); if (ce) ev.push(...ce); break; }
+        case 'salinaeCopy': {          // TEACH-451 Salinae, the Ocean Mother: a copy of the artifact or creature spell just cast, except it is a 1/1 Fish creature in addition; it enters as a token before the spell resolves
+          const sp = g.lastCast; if (!sp || g.dry || !sp.card.a.isPermanent || g.battlefield.length >= 250 || !source) break;
+          const ci = { iid: g.nextIid++, card: copyTweak(g, sp.card.commander ? Object.assign({}, sp.card, { commander: false }) : sp.card, { type: 'Fish', pt: [1, 1] }) }, perm = enterWithTriggers(g, ci, { token: true }, ev); perm.token = true;
+          ev.push({ type: 'token', perm, inst: ci, source }); ev.push({ type: 'note', text: `${source.card.name}: a copy of ${sp.card.name} enters as a 1/1 Fish`, source }); break; }
         case 'tc2Kalamax': {          // Kalamax, the Stormsire: if it is tapped, copy that (first instant) spell
           const sp = g.lastCast; if (!source || !g.battlefield.includes(source) || !source.tapped || !sp) break;
           ev.push({ type: 'note', text: `${source.card.name}: copies ${sp.card.name}`, source }); copySpell(g, sp, ev, 1); break; }
@@ -17830,6 +17849,7 @@
     const w = what.toLowerCase();
     if (/^unspent mana you have$/.test(w)) return { id: 'unspent' };          // Omnath, Locus of the Void: one unit of g.floating per mana
     if (/^lands? your opponents control that could produce \{c\}$/.test(w)) return { id: 'oppLandC' };          // R12-03 Obsidian Charmaw: {1} less for each land your opponents control that could produce {C}
+    { const dv = w.match(/^your devotion to (white|blue|black|red|green)$/); if (dv) return { id: 'devotionTo', c: { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[dv[1]] }; }          // TEACH-451 Salinae: {X} less, X = your devotion to blue
     if (/^your life total$/.test(w)) return { id: 'life' };          // Serra Avatar, Soul of Eternity
     if (/^poison counters? your opponents have/.test(w)) return { id: 'poison' };          // Vishgraz
     if (/greatest mana value among artifacts you control/.test(w)) return { id: 'artMv' };          // Karn, Legacy Reforged
@@ -17857,6 +17877,7 @@
     const bf = g.battlefield; let n = 0;
     switch (k.id) {
       case 'oppLandC': for (const o of otherPlayers(g)) for (const q of o.battlefield) if (q.asLand && !q.phased && q.card.a.produce && q.card.a.produce.colors.has('C')) n++; return n;          // R12-03: the lands of every opponent (a pod's too) that can make {C}
+      case 'devotionTo': return devotionTo(g, k.c);          // TEACH-451
       case 'life': return Math.max(0, g.life);
       case 'unspent': return g.floating ? g.floating.length : 0;
       case 'poison': return g.poisonDealt || 0;
@@ -18446,6 +18467,7 @@
     if (t.art && !hasArt(inst.card, t.art)) return false;          // R15-02 Pinkie Pie: "a spell with a smile in its art" (data/art-tags.json)
     if (/adventure/.test(f)) { if (inst.advOf || inst.adventureOf) return true; f = f.replace(/^(?:an? |n )?adventure(?: or )?/, '').trim(); if (!f) return false; }          // R5-02: "an Adventure spell" (Lozhan: "an Adventure or Dragon spell"); an Adventure card is cast as its instant or sorcery half
     if (t.xSpell && !(a.cost && a.cost.x)) return false;          // DV1: "a spell with {X} in its mana cost" (Elementalist's Palette counted every spell)
+    if (t.artOrCrea && !(a.isArtifact || a.isCreature)) return false;          // TEACH-451 Salinae: "an artifact or creature spell"
     if (t.castKw && !(a.kw && a.kw.has(t.castKw))) return false;
     if (t.minMv != null && (a.mv || 0) < t.minMv) return false;          // Spider Manifestation
     if (t.maxMv != null && (a.mv || 0) > t.maxMv) return false;
