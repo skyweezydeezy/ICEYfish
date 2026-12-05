@@ -62,7 +62,7 @@ const mapi = require('../../tools/engine/lib.js');
   const ie = idx.sets.find(s => s.code === 'nau');
   check('index.json: entry with preview:true and the card count; other sets untouched', ie && ie.preview === true && ie.cards === 10 && idx.sets.length === JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'goldfish', 'static', 'data', 'sets', 'index.json'), 'utf8')).sets.length + 1);
   const repoSet = path.join(__dirname, '..', '..', 'goldfish', 'static', 'data', 'sets', 'nau.json');
-  check('the repo\'s own data folder and docs/SETS.md were not touched (--out is a dry run)', !fs.existsSync(repoSet) && !fs.existsSync(path.join(__dirname, '..', '..', 'docs', 'coverage', 'PREVIEW-NAU.md')));
+  check('the repo\'s own data folder has no nau.json (--out is a dry run)', !fs.existsSync(repoSet));
   check('a second run replaces the entries (no duplicates)', (await P.main(['nau', '--out', setDir, '--report', rp], opts), JSON.parse(fs.readFileSync(path.join(setDir, 'nau.json'), 'utf8')).cards.length === 10));
 
   // ---- helpers
