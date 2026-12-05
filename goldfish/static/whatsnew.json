@@ -1,6 +1,7 @@
 {
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
+    {"v":367,"lines":["Esika, God of the Tree // The Prismatic Bridge: casting the Bridge from your hand no longer adds commander tax (tax applies only from the command zone).","Wolfbriar Elemental no longer prints a stray Oracle line after other spells."]},
     {"v":366,"lines":["New built-in deck: Five Golden Rings (Glava, Five-Advents Mage), checked by ICEYfish at Bracket 3.","Also new: Wren's Run Hydra's reinforce, Yavimaya Hollow's regenerate (which now also saves a creature from a Murder), Blast Zone's sacrifice, and Lair of the Hydra with your own choice of X."]},
     {"v":364,"lines":["Teach requests now say when to expect them: a request in by the top of the hour is live at the top of the next one (harder cards can take longer; overnight requests go live the next morning). After you send one, a short welcome points you to the tour and the Practice, Simulate and Duel tabs."]},
     {"v":363,"lines":["Easier to use with a keyboard or screen reader: the tabs work with the arrow keys, every control has a label, and low-contrast text is brighter.","A Privacy page (privacy, affiliate links, contact) is linked at the bottom of the app."]},
