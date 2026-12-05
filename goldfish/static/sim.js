@@ -25986,6 +25986,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'r14c' && ((f.k === 'showdown' && !f.all) || f.k === 'concealment'));          // R15-05: Spectacular Showdown (not overloaded), Clever Concealment
   CAST_LOCK.push(f => f.type === 'biteDamage');          // R15-05: Windswift Slice, Soul's Fire, Bite Down
   CAST_LOCK.push(f => f.type === 'pumpOne' && !!f.foe);          // R15-05: Dizzy Spell: the creature is chosen as it is cast
+  CAST_LOCK.push(f => f.type === 'r1502Prot');          // R15-02 Rarity: the target is chosen as the ability goes on the stack (moved onto CAST_LOCK by INT-R15 at merge)
   const lockableBase = f => CAST_LOCK.some(h => h(f)) || f.type === 'donate' || f.type === 'cmdrHome' || f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'destroyStrive' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi) || f.type === 'divideAny' || f.type === 'tapAny') || f.type === 'phaseOutX' || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(x => r703PlayerFx(x) || x.type === 'divideAny' || x.type === 'tapAny')));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
@@ -26003,8 +26004,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const lockableG = f => f.type === 'airbendOwn' || f.type === 'kikiCopy';          // damage with several targets or other shapes (damage multi, divided), redirectSpell, putFromHand / lookBf, airbendOwn
   // spells (T-072) lock only lockableBase; abilities (T-132, T-143) lock every group
   const lockableW = f => f.type === 'wakerLand';          // TEACH-411b
-  const r1502Lockable = f => f.type === 'r1502Prot';          // R15-02 Rarity: the target is chosen as the ability goes on the stack (INT-R15 ORs this into `lockable`, or appends it to R15-05's list)
-  const lockable = f => lockableBase(f) || lockableA(f) || lockableB(f) || lockableC(f) || lockableD(f) || lockableE(f) || lockableF(f) || lockableG(f) || lockableW(f) || r1502Lockable(f);
+  const lockable = f => lockableBase(f) || lockableA(f) || lockableB(f) || lockableC(f) || lockableD(f) || lockableE(f) || lockableF(f) || lockableG(f) || lockableW(f);
   const holderOf = (g, t) => (isPod(g) ? g.match.players : [g, g.opp]).find(x => x && x.battlefield.includes(t));
   // CR 608.2b: the target must still be on the battlefield, of the right kind and not hexproof / shroud / protected now
   function lockLegal(g, t, f) {
