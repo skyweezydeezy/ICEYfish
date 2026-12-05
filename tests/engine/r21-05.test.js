@@ -83,6 +83,8 @@ const zombies = g => g.battlefield.filter(p => p.token && /Zombie/.test(p.card.n
     check(`${C} [Duel seated] graveyard: choosing "graveyard" puts the found card into the graveyard, not the hand (3 Zombies, 3 life lost, the cast card exiled)`, tutorGy(p3.s.a, p3.w.y, p3.w), 'hand ' + (p3.s.a.hand.length - p3.w.n0) + ' gy ' + p3.s.a.graveyard.length);
     const p4 = mk(); X.seated(p4.s.a, d => (d.kind === 'may' ? 'no' : undefined), () => vc(p4.s.a, p4.w));
     check(`${C} [Duel seated] may: answering "no" to the Zombie question makes none (the tutor and the 3 life lost still happen)`, zombies(p4.s.a).length === 0 && p4.s.a.life === p4.w.l0 - 3 && p4.s.a.exile.includes(p4.w.y));
+    const p5 = mk(); let mayN = 0; X.seated(p5.s.a, d => (d.kind === 'may' ? (mayN++ === 0 ? 'no' : 'yes') : undefined), () => { vc(p5.s.a, p5.w); G.applyEffects(p5.s.a, [{ type: 'loseLife', n: 2 }], null, []); });
+    check(`${C} [Duel seated] may declined then accepted: declining the first loss (3) does not spend "once each turn"; the second loss (2) makes 2 Zombies, not 3 and not 5`, zombies(p5.s.a).length === 2 && mayN === 2, 'zombies ' + zombies(p5.s.a).length + ' asked ' + mayN);
     na(`${C} [Duel seated] Cancel`, 'Dark Tutor has no target and asks nothing at cast time: the search and the hand-or-graveyard choice are made on resolution (a non-target choice), so there is no cast-time pick to back out of');
   });
   T(`${C} [Pod]`, () => {
