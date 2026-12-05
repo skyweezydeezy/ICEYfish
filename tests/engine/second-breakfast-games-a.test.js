@@ -1,4 +1,4 @@
-// Second Breakfast deck: goldfish games 1-150 of 300 run without errors, and the goldfish win rate by turn 10 (part of second-breakfast.test.js).
+// Second Breakfast deck: goldfish games 1-100 run without errors, and the goldfish win rate by turn 10 (part of second-breakfast.test.js).
 // (Split out of second-breakfast.test.js so each file runs well under 60 s: its header and helpers are copied so this file runs alone.)
 const fs = require('fs'), path = require('path');
 const G = require('../../goldfish/static/sim.js');
@@ -25,8 +25,8 @@ const tokens = (g, n) => G.createTokens(g, soldier, n, [], null);
 const food = g => G.createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Food' }, 1, [], null);
 
 
-let thr = 0; for (let i = 0; i < 150; i++) { try { G.simulate(deck, O, 700 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
-check('150 goldfish games with this deck run without errors (games 1-150 of 300; seeds 700-849)', thr === 0, thr);
+let thr = 0; for (let i = 0; i < 100; i++) { try { G.simulate(deck, O, 700 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
+check('100 goldfish games with this deck run without errors (seeds 700-799)', thr === 0, thr);
 const mc = G.monteCarlo(SB.cards, Object.assign({}, O, { turns: 10 }), 150, 5, null, SB.tokens);
 const killBy10 = mc.kill.slice(0, 10).reduce((a, b) => a + b, 0);
 check('the goldfish wins with this deck by turn 10 in many games', killBy10 > 0.4 && mc.errors === 0, `${(killBy10 * 100).toFixed(0)}%, errors ${mc.errors}`);

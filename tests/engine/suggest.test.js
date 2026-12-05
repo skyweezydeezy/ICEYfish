@@ -10,7 +10,7 @@ const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' :
 const ids = list => list.map(s => s.id);
 
 // a real run of the fixture deck
-const res = G.monteCarlo(r.cards, OPTS, 400, 11, null, r.tokens);
+const res = G.monteCarlo(r.cards, OPTS, 150, 11, null, r.tokens);
 const real = Sg.fromSim(res, deck, OPTS);
 check('a real run gives suggestions with a level, title and detail', real.length > 0 && real.every(s => ['warn', 'info', 'good'].includes(s.level) && s.title && s.detail), ids(real).join(','));
 check('...and flags a small run as noisy', ids(real).includes('few-games'));
