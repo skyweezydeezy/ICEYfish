@@ -11153,7 +11153,7 @@
               ex = CL.ts.filter(r => r.q).map(r => r.q).filter(q => { const d = holderOf(g, q), ok = !!d && d.battlefield.includes(q) && !q.phased && targetable(d, q) && (isCreaturePerm(q) || q.card.a.isPlaneswalker); if (!ok) ev.push({ type: 'note', text: `${q.card.name} is no longer a legal target`, source }); return ok; });
               const st = CL.ts.find(r => r.seat), os = st ? st.seat : null, okSeat = os && !os.dead && !os.protAll && !hexOn(os) && !vosHexed(os, g, source) && os.protFrom !== g;
               if (os && !okSeat) ev.push({ type: 'note', text: 'Comet Storm: the player is no longer a legal target', source });
-              ev.push({ type: 'note', text: `Comet Storm kicked ${CL.ts.filter(r => r.q).length}×: ${ex.map(q => q.card.name).join(', ') || 'no creature'} take ${CL.x}`, source });
+              ev.push({ type: 'note', text: `Comet Storm kicked ${CL.kicks != null ? CL.kicks : CL.ts.filter(r => r.q).length}× (X = ${CL.x}, chosen as it was cast): ${ex.map(q => q.card.name).join(', ') || 'no creature'} take ${CL.x}`, source });
               for (const q of ex) { const d = holderOf(g, q) || g.opp; if (!d.battlefield.includes(q)) continue; if (q.card.a.isPlaneswalker && !isCreaturePerm(q)) pwDamage(g, q, CL.x, source, ev); else hurtCreature(d, q, CL.x, g, source || g.lastCast, ev); }
               for (const o of foes) flushLeaves(o, ev);
               if (okSeat) atSeat(g, os, () => damageOpp(g, CL.x, ev, source));
@@ -11161,7 +11161,7 @@
             }
             if (ex.length) {
               const x = n - ex.length, o1 = isPod(g) ? faceSeat(g, x, source, f) : g.opp;
-              if (lockRec) { lockRec.map.set(f, { cs: true, x, ts: ex.map(q => ({ q })).concat(o1 ? [{ seat: o1 }] : []) }); for (const q of ex) lockRec.taken.add(q); break; }          // R15-08: recorded as the spell is cast
+              if (lockRec) { lockRec.map.set(f, { cs: true, kicks: ex.length, x, ts: ex.map(q => ({ q })).concat(o1 ? [{ seat: o1 }] : []) }); for (const q of ex) lockRec.taken.add(q); break; }          // R15-08: recorded as the spell is cast          // R16-05: the kick count and X are two separate numbers in the lock (the mana paid is one pool of n = kicks + X: the cost step is not split)
               ev.push({ type: 'note', text: `Comet Storm kicked ${ex.length}×: ${ex.map(q => q.card.name).join(', ')} take ${x}`, source });
               for (const q of ex) { const d = holderOf(g, q) || g.opp; if (!d.battlefield.includes(q)) continue; if (q.card.a.isPlaneswalker && !isCreaturePerm(q)) pwDamage(g, q, x, source, ev); else hurtCreature(d, q, x, g, source || g.lastCast, ev); }
               for (const o of foes) flushLeaves(o, ev);
@@ -12675,7 +12675,7 @@
           const cands = eachFoe(g, () => g.opp.battlefield.filter(q => isCreaturePerm(q) && !q.phased && targetable(g.opp, q)));
           const win = q => { const o = isPod(g) ? g.match.players.find(x => x !== g && x.battlefield.includes(q)) || g.opp : g.opp; return powerOf(g, source) >= toughnessOf(o, q) - (q.dmg || 0) && powerOf(o, q) < toughnessOf(g, source) - (source.dmg || 0); };
           let t = Lk ? (Lk.t && lockLegal(g, Lk.t, { what: 'creature' }) ? Lk.t : null) : cands.filter(win).sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0];
-          if (!Lk && g.ask && !g.dry && cands.length) { const pk = decide(g, { kind: 'target', what: 'fought', options: cands.slice(), def: t, source, fighter: source, upTo: true }); t = pk === null ? null : pk && cands.includes(pk) ? pk : t; }          // R14-03: Cancel = no target (up to one); an answer that is not an option keeps the default
+          if (!Lk && g.ask && !g.dry && cands.length) { const pk = decide(g, { kind: 'target', what: 'fought', options: cands.slice(), def: t, source, fighter: source, upTo: true, optional: true }); t = pk === null ? null : pk && cands.includes(pk) ? pk : t; }          // R14-03: Cancel = no target (up to one); an answer that is not an option keeps the default
           if (lockRec) { lockRec.map.set(f, t ? { t, m: source } : { none: true }); if (t) lockRec.taken.add(t); break; }
           if (!t) { ev.push({ type: 'note', text: `${source.card.name} fights no creature`, source }); break; }
           against(g, t, () => { const d = g.opp; if (tgtGo(g, source, source, ev) || answered(g, t, 'damage', source, ev) || !g.battlefield.includes(source)) return; const pm = Math.max(0, powerOf(g, source)), pt = Math.max(0, powerOf(d, t)); ev.push({ type: 'note', text: `${source.card.name} fights ${t.card.name}`, source }); hurtCreature(d, t, pm, g, source, ev); hurtCreature(g, source, pt, d, t, ev); });
@@ -13627,7 +13627,13 @@
         case 'chainReaction': { const X = g.battlefield.filter(isCreaturePerm).length + (g.opp ? g.opp.battlefield.filter(isCreaturePerm).length : 0);
           const mine = g.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g, q) <= X), theirs = g.opp ? g.opp.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g.opp, q) <= X) : [];
           theirs.forEach(q => leavePerm(g.opp, q, ev)); mine.forEach(q => leavePerm(g, q, ev)); if (g.opp) flushLeaves(g.opp, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${X} damage to each creature`, source }); break; }
-        case 'landsToHand': { const ls = g.graveyard.filter(i => i.card.a.isLand).slice(0, f.n); ls.forEach(l => { g.graveyard.splice(g.graveyard.indexOf(l), 1); g.hand.push(l); }); if (ls.length) ev.push({ type: 'note', text: `${ls.length} land card${ls.length > 1 ? 's' : ''} return to your hand`, source }); break; }
+        case 'landsToHand': {          // Life from the Loam: "return up to three TARGET land cards from your graveyard to your hand": R16-05: the targets are chosen as it is cast (CAST_LOCK; a seated person's 'target/landsToHand' sheet offers Cancel), each must still be in the graveyard when it resolves (608.2b)
+          const LL = lockRec ? null : tgtLock(g, f), pool = g.graveyard.filter(i => i.card.a.isLand);
+          let ls = pool.slice(0, f.n);
+          if (LL) { ls = (LL.ts || []).map(x => x.q).filter(i => { const ok = g.graveyard.includes(i) && i.card.a.isLand; if (!ok && i) ev.push({ type: 'note', text: `${i.card.name} is no longer a legal target`, source }); return ok; }); }
+          else if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'landsToHand', multi: true, pick: f.n, upTo: true, min: 0, options: pool.slice(), def: ls.slice(), source }); if (Array.isArray(pk)) ls = pk.filter(i => pool.includes(i)).slice(0, f.n); }
+          if (lockRec) { lockRec.map.set(f, ls.length ? { ts: ls.map(q => ({ q })) } : { none: true }); for (const q of ls) lockRec.taken.add(q); break; }
+          ls.forEach(l => { g.graveyard.splice(g.graveyard.indexOf(l), 1); g.hand.push(l); }); if (ls.length) ev.push({ type: 'note', text: `${ls.length} land card${ls.length > 1 ? 's' : ''} return to your hand`, source }); break; }
         case 'stealArtifacts': if (g.opp) for (const q of g.opp.battlefield.filter(x => x.card.a.isArtifact && !x.asLand)) stealPerm(g, q, ev, false); break;
         case 'discover': {                                                                                     // Discover N: exile from the top until a nonland card of mana value N or less; cast it for free
           const dug = []; let hit = null;
@@ -16358,8 +16364,8 @@
           const opts = creat.concat(pws);
           if (LB) { if (LB.t && !opts.includes(LB.t)) { ev.push({ type: 'note', text: `${LB.t.card.name} is no longer a legal target: the spell does nothing`, source }); break; } t = LB.t || null; }
           else if (g.ask && !g.dry && (opts.length || f.any)) { const pk = decide(g, { kind: 'target', what: 'bitten', options: opts, def: t, optional: !!f.any, face: !!f.any, fighter: m, source }); t = pk && opts.includes(pk) ? pk : f.any && pk === null ? null : t; }
-          if (lockRec) { if (t) { lockRec.map.set(f, { t, m }); lockRec.taken.add(t); lockRec.taken.add(m); } else if (f.any) lockRec.map.set(f, { m, face: true }); break; }          // R15-05: the face (Soul's Fire) is picked at resolution: a Pod seat is a known issue
-          if (!t) { if (f.any && isPod(g)) { const o = faceSeat(g, pm, source, { seat: 'pick' }); if (!o) { ev.push({ type: 'note', text: `${m.card.name}: no player can be targeted`, source }); break; } ev.push({ type: 'note', text: `${m.card.name} deals ${pm} damage to ${plName(g, o)}`, source }); g._cv = { d: o, face: true }; atSeat(g, o, () => damageOpp(g, pm, ev, m, false)); }          // FIX350A (POD-TARGET): "any target" is ONE player in a pod
+          if (lockRec) { if (t) { lockRec.map.set(f, { t, m }); lockRec.taken.add(t); lockRec.taken.add(m); } else if (f.any) { const st = isPod(g) ? faceSeat(g, pm, source, { seat: 'pick' }) : null; lockRec.map.set(f, isPod(g) ? { m, face: true, seat: st, noSeat: !st } : { m, face: true }); } break; }          // R15-05: the face (Soul's Fire); R16-05: in a Pod the player seat is chosen here too (a 'player/face' sheet as it is cast, Cancel backs the cast out), re-checked at resolution (608.2b)
+          if (!t) { if (f.any && isPod(g)) { const os0 = LB && LB.face ? LB.seat : undefined, o = LB && LB.face ? (os0 && !os0.dead && !os0.protAll && !hexOn(os0) && !vosHexed(os0, g, source) && os0.protFrom !== g ? os0 : null) : faceSeat(g, pm, source, { seat: 'pick' }); if (!o) { ev.push({ type: 'note', text: `${m.card.name}: no player can be targeted`, source }); break; } ev.push({ type: 'note', text: `${m.card.name} deals ${pm} damage to ${plName(g, o)}`, source }); g._cv = { d: o, face: true }; atSeat(g, o, () => damageOpp(g, pm, ev, m, false)); }          // FIX350A (POD-TARGET): "any target" is ONE player in a pod
             else if (f.any) { ev.push({ type: 'note', text: `${m.card.name} deals ${pm} damage to the players`, source }); damageOpp(g, pm, ev, m, false); } else ev.push({ type: 'note', text: `${m.card.name}: no legal target`, source }); break; }
           const d = holderOf(g, t) || g.opp; if (tgtGo(g, source, m, ev) || answered(g, t, 'damage', source, ev) || !g.battlefield.includes(m)) break;
           ev.push({ type: 'note', text: `${m.card.name} deals ${pm} damage to ${t.card.name}`, source });
@@ -16890,19 +16896,24 @@
         case 'r1502Toy': r1502Toy(g, source, ev); break;          // R15-02 Applejack
         case 'r1502Discord': r1502Discord(g, source, ev, f); break;          // R15-02 Discord
         case 'r1502Luna': r1502Luna(g, source, ev); break;          // R15-02 Princess Luna
-        case 'r1502Flutter': r1502Flutter(g, source, ev); break;          // R15-02 Fluttershy
-        case 'r1502Prot': {          // R15-02 Rarity: another target creature gains protection from each colour in a toy's coat, mane and outfit until end of turn (target as protColor: chosen as it goes on the stack; the toy is chosen as it resolves)
+        case 'r1502Flutter': r1502Flutter(g, source, ev, f); break;          // R15-02 Fluttershy
+        case 'r1502Prot': {          // R15-02 Rarity: another target creature gains protection from each colour in a toy's coat, mane and outfit until end of turn (target as protColor: chosen as it goes on the stack). R16-05: "reveal a My Little Pony toy you own" is a COST (CR 602.2b), so the toy is chosen as the ability goes on the stack too (locked with the target; Cancel on either sheet backs the activation out)
           const L = lockRec ? null : tgtLock(g, f), opts = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && q !== source && !hasKw(g, q, 'shroud'));
           let t;
           if (L) { t = L.t; if (!(t && g.battlefield.includes(t) && !t.phased && !hasKw(g, t, 'shroud') && isCreaturePerm(t) && t !== source)) { if (t && g._tgtSkip) g._tgtSkip.delete(t); ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: the ability does nothing`, source }); break; } }
           else { if (!opts.length) break; t = opts.sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0]; if (g.ask && !g.dry && opts.length > 1) t = decide(g, { kind: 'target', what: 'protect', options: opts, def: t, source }) || t; }
-          if (lockRec) { lockRec.map.set(f, { t }); lockRec.taken.add(t); break; }
+          const toys = ponyToys(g), cols = toy => [...new Set([].concat(toy.coat || [], toy.mane || [], toy.colors || []))];
+          const chooseToy = () => {
+            const foeCols = new Set(); for (const o of otherPlayers(g)) for (const q of o.battlefield) if (isCreaturePerm(q)) for (const c of colorsOf(o, q.card)) foeCols.add(c);
+            const worth = toy => cols(toy).filter(c => foeCols.has(c)).length * 10 + cols(toy).length;
+            let toy = toys.slice().sort((x, y) => worth(y) - worth(x))[0];
+            if (g.ask && !g.dry && toys.length > 1) { const pick = decide(g, { kind: 'vote', options: toys.map(x => x.name), labels: Object.fromEntries(toys.map(x => [x.name, x.name])), notes: Object.fromEntries(toys.map(x => [x.name, 'protection from ' + cols(x).map(c => COLOR_NAME[c] || c).join(', ')])), def: toy.name, why: `${source ? source.card.name : 'Rarity'}: reveal a toy you own`, source, soFar: [], cancel: g._abilOpen || g._castOpen || undefined }); toy = toys.find(x => x.name === pick) || toy; }
+            return toy;
+          };
+          if (lockRec) { lockRec.map.set(f, toys.length ? { t, toy: chooseToy().name } : { t }); lockRec.taken.add(t); break; }
           if (tgtGo(g, source, t, ev)) break;
-          const toys = ponyToys(g); if (!toys.length) break;
-          const foeCols = new Set(); for (const o of otherPlayers(g)) for (const q of o.battlefield) if (isCreaturePerm(q)) for (const c of colorsOf(o, q.card)) foeCols.add(c);
-          const cols = toy => [...new Set([].concat(toy.coat || [], toy.mane || [], toy.colors || []))], worth = toy => cols(toy).filter(c => foeCols.has(c)).length * 10 + cols(toy).length;
-          let toy = toys.slice().sort((x, y) => worth(y) - worth(x))[0];
-          if (g.ask && !g.dry && toys.length > 1) { const pick = decide(g, { kind: 'vote', options: toys.map(x => x.name), labels: Object.fromEntries(toys.map(x => [x.name, x.name])), notes: Object.fromEntries(toys.map(x => [x.name, 'protection from ' + cols(x).map(c => COLOR_NAME[c] || c).join(', ')])), def: toy.name, why: `${source ? source.card.name : 'Rarity'}: reveal a toy you own`, source, soFar: [] }); toy = toys.find(x => x.name === pick) || toy; }
+          if (!toys.length) break;
+          const toy = (L && L.toy && toys.find(x => x.name === L.toy)) || (L && L.toy ? null : chooseToy()) || chooseToy();          // the toy revealed as a cost stays revealed even if the pool changed
           t.protColors = new Set([...(t.protColors || []), ...cols(toy)]); touch(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${toy.name} (toy) is revealed: ${t.card.name} gains protection from ${cols(toy).join(', ')} until end of turn`, source }); break; }
         case 'tzCrucible': {                                                                                     // Wondrous Crucible: mill two, exile a random nonland card from the graveyard, cast a copy of it for free (a permanent copy is a token)
           if (g.dry || lockRec) break;
@@ -21312,12 +21323,17 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!toy.wings && !toy.horn) createTokens(g, { type: 'token', n: 1, tapped: false, creature: false, name: 'Food', artifact: true }, 1, ev, src);
     ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}${toy.name} (toy) joins as a 2/2${toy.wings ? ' with flying' : ''}${toy.horn ? ', scry 2' : ''}${!toy.wings && !toy.horn ? ' and you create a Food' : ''}`, source: src });
   }
-  function r1502Flutter(g, src, ev) {          // Fluttershy: a +1/+1 counter on each creature with a tail target player controls (you), then stare down up to one target creature until end of turn (it can't attack or block)
-    for (const q of g.battlefield.filter(x => isCreaturePerm(x) && !x.phased && hasArt(x.card, 'tail'))) addCounters(g, q, '+1/+1', 1, ev, src);
+  function r1502Flutter(g, src, ev, f) {          // Fluttershy: a +1/+1 counter on each creature with a tail target player controls (you), then stare down up to one target creature until end of turn (it can't attack or block)
+    // R16-05: "up to one target creature" is chosen as the ability goes on the stack (CAST_LOCK via lockAbilityFx; a seated person's 'target/r1502Stare' sheet offers Cancel); resolution re-checks it (608.2b)
+    const L = lockRec || !f ? null : tgtLock(g, f);
+    if (!lockRec) for (const q of g.battlefield.filter(x => isCreaturePerm(x) && !x.phased && hasArt(x.card, 'tail'))) addCounters(g, q, '+1/+1', 1, ev, src);
     const foes = []; for (const o of otherPlayers(g)) for (const q of o.battlefield) if (isCreaturePerm(q) && !q.phased && targetable(o, q) !== false) foes.push({ o, q });
-    if (!foes.length) return;
+    if (!foes.length) { if (lockRec) lockRec.map.set(f, { none: true }); return; }
     foes.sort((x, y) => powerOf(y.o, y.q) - powerOf(x.o, x.q)); let pick = foes[0];
-    if (g.ask && !g.dry && foes.length > 1) { const t = decide(g, { kind: 'target', what: 'r1502Stare', options: foes.map(x => x.q), def: pick.q, source: src }); pick = foes.find(x => x.q === t) || pick; }
+    if (L) { pick = L.t ? foes.find(x => x.q === L.t) : null; if (!pick) { if (L.t) ev.push({ type: 'note', text: `${L.t.card.name} is no longer a legal target`, source: src }); return; } }
+    else if (g.ask && !g.dry && foes.length > 1) { const t = decide(g, { kind: 'target', what: 'r1502Stare', options: foes.map(x => x.q), def: pick.q, source: src, optional: true }); pick = t === null ? null : foes.find(x => x.q === t) || pick; }          // "up to one": a person may stare at nothing
+    if (lockRec) { lockRec.map.set(f, pick ? { t: pick.q } : { none: true }); if (pick) lockRec.taken.add(pick.q); return; }
+    if (!pick) return;
     pick.q.stareSeq = turnSeq(g); touch(g);
     ev.push({ type: 'note', text: `${src ? src.card.name + ': ' : ''}${pick.q.card.name} is stared down until end of turn: it can't attack or block`, source: src });
   }
@@ -26125,6 +26141,9 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'r14c' && f.k === 'greyHost');          // R15-08: Grey Host Reinforcements: an enters trigger, the player is locked as it goes on the stack (lockAbilityFx), not as a spell is cast
   CAST_LOCK.push(f => f.type === 'damage' && !!f.multi && !!f.any);          // R15-08: Comet Storm: the first target (a player), the extra targets (one per kick) and X are chosen as it is cast
   const lockableBase = f => CAST_LOCK.some(h => h(f)) || f.type === 'donate' || f.type === 'cmdrHome' || f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'destroyStrive' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi) || f.type === 'divideAny' || f.type === 'tapAny') || f.type === 'phaseOutX' || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(x => r703PlayerFx(x) || x.type === 'divideAny' || x.type === 'tapAny')));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
+  // ---- R16-05 (own block) ----
+  CAST_LOCK.push(f => f.type === 'landsToHand');          // R16-05 Life from the Loam: the (up to three) land cards are targets, chosen as it is cast
+  CAST_LOCK.push(f => f.type === 'r1502Flutter');          // R16-05 Fluttershy: the stare-down target is chosen as the ability goes on the stack
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
