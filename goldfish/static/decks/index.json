@@ -948,6 +948,27 @@
    "checkedAt": "2026-11-28"
   },
   {
+   "file": "second-helpings.txt",
+   "name": "Second Helpings (Farmer Cotton)",
+   "commanders": [
+    "Farmer Cotton"
+   ],
+   "colors": "WG",
+   "cards": 100,
+   "bracket": 4,
+   "checkedMedian": 8,
+   "by5": 0.7,
+   "by7": 28.2,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0.1,
+   "medianKill": 8,
+   "floor": 4,
+   "speedBracket": 2,
+   "checkedAt": "2026-12-05"
+  },
+  {
    "file": "short-circuit.txt",
    "name": "Short Circuit (Vivi Ornitier)",
    "commanders": [
