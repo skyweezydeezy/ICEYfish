@@ -2,6 +2,27 @@
  "about": "Built-in decks. Rebuild with: node tools/build-deck-index.js",
  "decks": [
   {
+   "file": "blinking-bridge.txt",
+   "name": "Blinking Bridge (Esika, God of the Tree // The Prismatic Bridge)",
+   "commanders": [
+    "Esika, God of the Tree // The Prismatic Bridge"
+   ],
+   "colors": "WUBRG",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 9,
+   "by5": 0,
+   "by7": 15.5,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0,
+   "medianKill": 9,
+   "floor": 3,
+   "speedBracket": 1,
+   "checkedAt": "2026-12-05"
+  },
+  {
    "file": "bridge-to-the-inevitable-abyss.txt",
    "name": "Bridge to the Inevitable Abyss (Esika, God of the Tree)",
    "commanders": [
