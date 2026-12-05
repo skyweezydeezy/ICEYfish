@@ -14,12 +14,12 @@ Plan: INT-R19's recommendations, full size (the owner: spend limits never stop w
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
 | R20-01 | session_01K5kL4W6AbvfDe2K5pcdhSt | claude/r20-01-trk-tokens | Star Trek tokens + mana / cost | Verified dbdda463, archived |
-| R20-02 | session_01K5kL4XVJASwFcEb4faZK2h | claude/r20-02-trk-stretch | Star Trek R19-01 stretch | Integrated 1eef215b + 898c4678 (tests) |
+| R20-02 | session_01K5kL4XVJASwFcEb4faZK2h | claude/r20-02-trk-stretch | Star Trek R19-01 stretch | Verified 1eef215b + 898c4678, archived |
 | R20-03 | session_01K5kL4ZeuBUJzHFpwxM9qB8 | claude/r20-03-modal3 | modal part 3 | Verified 7d949af, archived |
 | R20-04 | session_01K5kL4XZtzUDVpuXEwH1gnY | claude/r20-04-trk-other | Star Trek other group | Partial (size): verified 010d9357, archived |
 | R20-05 | session_01K5kL4XNDGfyVXJfS3Hru5p | claude/r20-05-adventure | adventure / omen halves | Verified d99ba02b + c49c691a, archived |
 | R20-09 | session_01K5kL4WV5W5qu7kSyGEe9Fc | claude/r20-09-matrix-qa | matrix-check question-aware | Verified 0010fb16, archived |
-| R20-10 | session_01K5kL4VA6xNC4S1wM7YWTV5 | claude/r20-10-remote-qna | five QNA Remote cells (tests only) | Integrated d606bf2e; Sequence Engine fix assigned |
+| R20-10 | session_01K5kL4VA6xNC4S1wM7YWTV5 | claude/r20-10-remote-qna | five QNA Remote cells (tests only) | Integrated d606bf2e + 0c96725c (Sequence Engine) |
 | R20-06 | session_01K5kL4ZWvhz9zWHhfd22VPG | claude/r20-06-auto | autopilot scavenge + thresholds (wave B) | Active |
 
 ## Test status
@@ -48,3 +48,6 @@ Plan: INT-R19's recommendations, full size (the owner: spend limits never stop w
 - 17:50Z GitHub engine green on 03e18cf9 (v383 + R20-01/04/09/05/03/02, all 4 shards). R20-03 archived (R20-02 kept for its Tea follow-up). Pushing batch 5 (R20-05 follow-up + R20-10, tests only: sweep / fingerprint keep batch 4's).
 - 17:42Z R20-02 follow-up 898c4678 (engine green; tests only): Tea, Earl Grey, Hot Remote s0 / s1 ('0:mode' / '1:mode'). Merged; r20-02 98 pass, matrix-check --strict 7 cards 0 warnings. R20-10's 83c8ee05 is only a merge of merge-r20 into its branch (no new test change): not merged separately; R20-10 is now on the Sequence Engine fix.
 - 17:58Z GitHub engine green on 6ee5935e (batch 5: + R20-05 follow-up + R20-10 tests, all 4 shards). R20-05 archived. Pushing batch 6 (R20-02 Tea follow-up, tests only).
+- 18:05Z GitHub engine green on cab36019 (batch 6: + R20-02 Tea follow-up, all 4 shards). R20-02 archived.
+- 17:59Z R20-10 part 2 Complete 0c96725c (engine green): Sequence Engine per Oracle: own block r2010Line + fx r2010Seq ({X},{T}, sorcery; target creature CARD with MV exactly X in any graveyard, picked as the ability goes on the stack, Cancel backs out; 608.2b re-check; the Fractal gets X counters). CAST_LOCK push line in its own block; unowned lines named: xAutoCap (xAuto 'seq' + helper seqBest), abilityGate (r2010Seq). The r18-06 R20_STRICT gate is gone (no R20_STRICT left in tests/). Merged clean; 13 files (r20-01..05/10, r18-02/03/06, r19-04, abilities-menu, ability-targets, cancel-cast) pass; matrix-check --strict r20-10 1 card, r18-06 8 cards, 0 warnings. Known issue: a seated person may pick an X with no card of that MV (the ability then does nothing; by 601.2c the activation should be illegal and rewind).
+- 18:06Z batch 7 (worktree = batch 6 + R20-10 part 2): sweep = batch 4 (bad 0, 3213 / 10739, target 565); fingerprint d26ea4c2 byte-identical (= R20-10's report: 0 lines; no fixture deck holds Sequence Engine).
