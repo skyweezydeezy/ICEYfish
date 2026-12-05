@@ -94,7 +94,7 @@
     });
 
     // 7. too few games to trust small differences
-    if (r.n < 1000) out.push({ id: 'few-games', level: 'info', title: `Based on ${r.n.toLocaleString()} games`, detail: 'Percentages can move by several points between runs. Run 2,000 or more games before changing the deck because of them.' });
+    if (r.n < 1000) out.push({ id: 'few-games', level: 'info', title: `Based on ${r.n.toLocaleString()} games`, detail: 'Percentages can move by several points between runs. Run 1,850 or more games before changing the deck because of them.' });
 
     if (!out.some(s => s.level === 'warn')) out.unshift({ id: 'ok', level: 'good', title: 'No mana or opening-hand problems found', detail: 'Land drops, opening hands and mana use all look healthy against a goldfish.' });
     return out;

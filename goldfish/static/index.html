@@ -245,7 +245,7 @@
       <div class="row wrap">
         <label hidden>Opponent <select id="mmOpp"><option value="">This deck (mirror)</option></select></label>
         <span class="hint mm-opp-note">Opponent: the one chosen in the 1v1 box above.</span>
-        <label>Matches <input id="mmN" title="2,000 games: every percentage is within about ±2 points of the true value (95% of the time). More games are more precise but slower: 5,000 → ±1.4, 10,000 → ±1." type="number" min="20" max="20000" value="2000"></label>
+        <label>Matches <input id="mmN" title="1,850 games: every percentage is within about ±3 points of the true value (99% of the time; ±2.3 points 95% of the time). More games are more precise but slower: 5,000 → ±1.8, 10,000 → ±1.3 (99%)." type="number" min="20" max="20000" value="1850"></label>
         <label>Max rounds <input id="mmT" type="number" min="5" max="40" value="20"></label>
         <button id="mmRun" class="primary">Run mirror match</button>
         <div id="mmProgress" class="progress"><div></div></div>
@@ -289,7 +289,7 @@
       <div id="comboOddsBody"></div>
     </div>
     <div id="comboRaise" class="card-box suggest" hidden>
-      <div class="box-head"><h2>Raise your combo odds</h2><span class="hint">What one swap does to the chance of drawing every piece of at least one combo by turn 6, 8 and 10 (the Odds tab's "Combo odds"). The additions are the cards Commander Spellbook says complete a combo with this deck, in your colours; each is tried in place of the card to cut. The default cut is the card your last simulation drew most often without casting, or, before any run, the costliest card that is in no combo. Exact math, natural draws only (no tutors). "Simulate" plays 2,000 goldfish games with and without the swap. The <svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg> on a suggestion removes it from the list and the next best takes its place (the deck is not changed; "Show removed" brings them back). Nothing changes in your deck until you press Apply.</span></div>
+      <div class="box-head"><h2>Raise your combo odds</h2><span class="hint">What one swap does to the chance of drawing every piece of at least one combo by turn 6, 8 and 10 (the Odds tab's "Combo odds"). The additions are the cards Commander Spellbook says complete a combo with this deck, in your colours; each is tried in place of the card to cut. The default cut is the card your last simulation drew most often without casting, or, before any run, the costliest card that is in no combo. Exact math, natural draws only (no tutors). "Simulate" plays 1,850 goldfish games with and without the swap. The <svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg> on a suggestion removes it from the list and the next best takes its place (the deck is not changed; "Show removed" brings them back). Nothing changes in your deck until you press Apply.</span></div>
       <div class="row wrap raise-ctl"><label>Cut <select id="raiseCut"></select></label><span id="raiseWhy" class="hint"></span></div>
       <div id="raiseProg" class="raise-prog" hidden><div class="progress" role="progressbar" aria-label="Raise your combo odds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div><span id="raiseProgTxt" class="hint" aria-live="polite"></span></div>
       <div id="raiseBody"></div>
@@ -338,7 +338,7 @@
       <div class="row wrap">
         <label>Choice <select id="plDecision"></select></label>
         <label>Test by <select id="plMode"><option value="field" selected>Against other decks (win rate)</option><option value="goldfish">Goldfish (how early it wins)</option><option value="mirror">Mirror match (vs the Duel opponent)</option></select></label>
-        <label>Games per option <input id="plN" title="2,000 games: every percentage is within about ±2 points of the true value (95% of the time). More games are more precise but slower: 5,000 → ±1.4, 10,000 → ±1." type="number" min="50" max="20000" value="2000"></label>
+        <label>Games per option <input id="plN" title="1,850 games: every percentage is within about ±3 points of the true value (99% of the time; ±2.3 points 95% of the time). More games are more precise but slower: 5,000 → ±1.8, 10,000 → ±1.3 (99%)." type="number" min="50" max="20000" value="1850"></label>
         <button id="plRun" class="primary">Run the lab</button>
         <div id="plProgress" class="progress"><div></div></div>
       </div>
@@ -349,7 +349,7 @@
       <div id="plSaved" class="hint"></div>
       <div class="lab-tune" id="nbBox">
         <h3>Tune to the next bracket</h3>
-        <p class="hint">Finds small changes that move the deck up a bracket by speed: the median goldfish kill turn before turn 4 is B5, before 6 B4, before 8 B3, before 9 B2. It cuts the cards that sit in your hand longest without being played for cards that speed the kill (ramp, card draw, finishers and combo pieces from your colors, one card for one so the deck stays 100 cards and legal), and tries the lab's choices (lands to keep, mulligans, when to cast the commander...). Every change plays the same shuffles as the deck now; a change is kept only when it beats chance, and the search goes on until the target is reached or nothing more helps. The answer is checked on 2,000 fresh shuffles the search never saw. Nothing changes in your deck until you press Apply.</p>
+        <p class="hint">Finds small changes that move the deck up a bracket by speed: the median goldfish kill turn before turn 4 is B5, before 6 B4, before 8 B3, before 9 B2. It cuts the cards that sit in your hand longest without being played for cards that speed the kill (ramp, card draw, finishers and combo pieces from your colors, one card for one so the deck stays 100 cards and legal), and tries the lab's choices (lands to keep, mulligans, when to cast the commander...). Every change plays the same shuffles as the deck now; a change is kept only when it beats chance, and the search goes on until the target is reached or nothing more helps. The answer is checked on 1,850 fresh shuffles the search never saw. Nothing changes in your deck until you press Apply.</p>
         <div class="row wrap">
           <label>Target <select id="nbTarget"></select></label>
           <button id="nbRun" class="primary">Tune to the next bracket</button>
@@ -389,7 +389,7 @@
         <label id="abOppNWrap">How many <input id="abOppN" type="number" min="1" max="20" value="8"></label>
         <label id="abOppListWrap" style="display:none">Decks <select id="abOppList" multiple size="6"></select></label>
         </div>
-        <label>Games <input id="abN" title="2,000 games: every percentage is within about ±2 points of the true value (95% of the time). More games are more precise but slower: 5,000 → ±1.4, 10,000 → ±1." type="number" min="100" max="20000" value="2000"></label>
+        <label>Games <input id="abN" title="1,850 games: every percentage is within about ±3 points of the true value (99% of the time; ±2.3 points 95% of the time). More games are more precise but slower: 5,000 → ±1.8, 10,000 → ±1.3 (99%)." type="number" min="100" max="20000" value="1850"></label>
         <button id="abDiag" class="primary">1. Diagnose</button>
         <div id="abProgress" class="progress"><div></div></div>
       </div>
@@ -436,7 +436,7 @@
             <label class="check"><input id="optOnPlay" type="checkbox"> On the play (skip T1 draw)</label>
             <label class="check"><input id="optCmdrFirst" type="checkbox" checked> Prioritize casting commander</label>
             <label>Opponent life <input id="optLife" type="number" min="1" max="200" value="40"></label>
-            <label>Games per simulation <input id="optN" title="2,000 games: every percentage is within about ±2 points of the true value (95% of the time). More games are more precise but slower: 5,000 → ±1.4, 10,000 → ±1." type="number" min="200" max="50000" step="100" value="2000"></label>
+            <label>Games per simulation <input id="optN" title="1,850 games: every percentage is within about ±3 points of the true value (99% of the time; ±2.3 points 95% of the time). More games are more precise but slower: 5,000 → ±1.8, 10,000 → ±1.3 (99%)." type="number" min="200" max="50000" step="50" value="1850"></label>
           </div>
           <details id="moreRules" class="settings-more">
             <summary>More rules</summary>

@@ -56,7 +56,7 @@
       </div>
       <div class="card-box">
         <div class="box-head"><h2>Matchup</h2><span class="hint">Every seat on autopilot, with the decks chosen above: how often each wins. The first seat rotates.${mode === 'duel' ? ' "More" has the deeper report: why games are won, the cards that stand out, pairs and tags.' : ''}</span></div>
-        <div class="row wrap"><label>Games <input class="vs-n" title="2,000 games: every percentage is within about ±2 points of the true value (95% of the time). More games are more precise but slower: 5,000 → ±1.4, 10,000 → ±1." type="number" min="20" max="20000" value="2000"></label><button class="primary vs-run">${SF('Run', 'Run the games')}</button><div class="progress vs-prog"><div></div></div></div>
+        <div class="row wrap"><label>Games <input class="vs-n" title="1,850 games: every percentage is within about ±3 points of the true value (99% of the time; ±2.3 points 95% of the time). More games are more precise but slower: 5,000 → ±1.8, 10,000 → ±1.3 (99%)." type="number" min="20" max="20000" value="1850"></label><button class="primary vs-run">${SF('Run', 'Run the games')}</button><div class="progress vs-prog"><div></div></div></div>
         <div class="vs-sinfo hint"></div><div class="tiles vs-tiles"></div><div class="row wrap vs-samples"></div><div class="vs-slog"></div>
         ${mode === 'duel' ? '<details class="vs-more"><summary>More: mirror match report</summary><div class="vs-more-slot"></div></details>' : ''}
       </div>`;
@@ -1716,7 +1716,7 @@
     const st = V[mode], q = st.q, btn = q('.vs-run');
     btn.disabled = true; q('.vs-tiles').innerHTML = ''; q('.vs-samples').innerHTML = ''; q('.vs-slog').innerHTML = '';
     const ps = await players(mode, t => { q('.vs-sinfo').textContent = t; }), o = gameOpts(mode);
-    const n = Math.max(20, Math.min(20000, +q('.vs-n').value || 2000)), seed = (Math.random() * 0x7fffffff) >>> 0;
+    const n = Math.max(20, Math.min(20000, +q('.vs-n').value || 1850)), seed = (Math.random() * 0x7fffffff) >>> 0;
     const t0 = performance.now();
     if (st.worker) st.worker.terminate();
     st.worker = ParWorker();

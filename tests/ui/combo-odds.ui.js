@@ -127,11 +127,11 @@ const PLAIN = ['20 Grizzly Bears', '20 Forest'].join('\n');
     await p.fill('#raiseAdd', ''); await p.evaluate(() => { document.querySelector('#raiseOwn').innerHTML = ''; document.querySelector('#raiseSim').innerHTML = ''; });
     const topAdd = await p.evaluate(() => window.__isf.comboRaise.rows[0].card);
     if (name === 'PC') {
-      // simulated check: 2,000 games of each deck
+      // simulated check: 1,850 games of each deck
       await p.click(`#raiseBody button.raise-sim[data-add="${topAdd}"]`);
       await p.waitForFunction(() => window.__isf.comboRaiseSim, null, { timeout: 300000 });
       const sim = await p.evaluate(() => { const s = window.__isf.comboRaiseSim; return { a: s.a.kill.length, b: s.b.kill.length, text: document.querySelector('#raiseSim').textContent }; });
-      check(`${name}: "Simulate" plays both decks and labels the result as simulated`, sim.a > 0 && sim.b > 0 && /Simulated/.test(sim.text) && /2,000 games/.test(sim.text) && /Median kill/.test(sim.text), sim.text.slice(0, 120));
+      check(`${name}: "Simulate" plays both decks and labels the result as simulated`, sim.a > 0 && sim.b > 0 && /Simulated/.test(sim.text) && /1,850 games/.test(sim.text) && /Median kill/.test(sim.text), sim.text.slice(0, 120));
     }
     // Apply: the deck changes only now
     const hadIt = await p.evaluate(a => window.__isf.deck.unique.some(c => c.name === a), topAdd);

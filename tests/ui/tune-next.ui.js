@@ -61,7 +61,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const deckBefore = await p.evaluate(() => ({ text: window.__isf.deckText, cards: window.__isf.cards.reduce((s, c) => s + (c.qty || 1), 0) }));
 
   // Stop: the run ends at once and nothing changes
-  await p.evaluate(() => { document.querySelector('#nbRun').dataset.n = '200'; document.querySelector('#nbRun').dataset.minFinal = '400'; });          // test-only sizes: the app always checks on 2,000+ games
+  await p.evaluate(() => { document.querySelector('#nbRun').dataset.n = '200'; document.querySelector('#nbRun').dataset.minFinal = '400'; });          // test-only sizes: the app always checks on 1,850+ games
   await p.click('#nbRun');
   await p.waitForSelector('#nbStop:not([hidden])', { timeout: 60000 });
   await p.click('#nbStop');

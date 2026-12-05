@@ -10,7 +10,7 @@ const O = { turns: 10, oppLife: 40, minLands: 2, maxLands: 5, freeMulligan: true
 const listSize = t => t.split('\n').reduce((s, l) => s + (+(l.match(/^\s*(\d+)\s/) || [])[1] || 0), 0);          // the copies in a deck list's text
 
 // ---- "Tune to the next bracket" (T-055): the next faster bracket's median kill turn, in plain words ----
-{ check('the final check plays at least 2,000 games unless a test lowers it', T.FINAL_MIN === 2000);
+{ check('the final check plays at least 1,850 games unless a test lowers it', T.FINAL_MIN === 1850);
 const sets = {};
   const big = JSON.parse(fs.readFileSync(path.join(DATA, 'top-cards.json'), 'utf8')).cards.slice(0, 1500), pool2 = [];
   for (const t of big) {

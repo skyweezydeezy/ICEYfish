@@ -177,7 +177,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       toys: $('#optToys') && $('#optToys').value !== '' ? Math.max(0, Math.min(6, Math.floor(+$('#optToys').value) || 0)) : 3,          // R15-02: the My Little Pony toys you own (Applejack, Rarity); the autopilot plays with the same number
       turnTimer: $('#optTurnTimer') ? $('#optTurnTimer').checked : false,          // Duel, Pod and Play a friend: a clock on each person's turn (versus.js)
       startLife: +$('#optMyLife').value || (fmt === 'commander' ? 40 : 20),   // your life at the start (in Duel and Pod, every player's)
-      minHandSize: +$('#optMullTo').value || 5, idealLandRatio: fmt === 'commander' ? 0.42 : 0.4, n: +$('#optN').value || 2000,
+      minHandSize: +$('#optMullTo').value || 5, idealLandRatio: fmt === 'commander' ? 0.42 : 0.4, n: +$('#optN').value || 1850,
       policy: withPlan(currentPolicy(), loadedBuiltin()),          // choices learned in the Policy lab for this deck, plus a built-in deck's guide plan
       bookCombos: S.bookCombos || [],                         // the Commander Spellbook combos the goldfish counts for this deck (renderComboBook)
       ...(window.__isfAutoPass && window.__isfAutoPass !== 'smart' ? { autoPass: window.__isfAutoPass } : {}),          // 'never' asks at every step, 'always' never asks (Settings → Display → Stop to respond)
@@ -199,7 +199,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     $('#optLife').value = c ? 40 : 20; $('#optMyLife').value = c ? 40 : 20; $('#optFreeMull').checked = c; $('#optMaxLands').value = c ? 5 : 4;
   });
   // "Reset rules to defaults": every goldfish rule back to its default for the chosen format (the format itself stays)
-  const RULE_DEFAULTS = c => ({ optTurns: 10, optMinLands: 2, optMaxLands: c ? 5 : 4, optFreeMull: c, optOnPlay: false, optCmdrFirst: true, optLife: c ? 40 : 20, optMyLife: c ? 40 : 20, optN: 2000, optMullTo: 5, optNoMaxHand: false, optTurnTimer: false, optToys: 3 });
+  const RULE_DEFAULTS = c => ({ optTurns: 10, optMinLands: 2, optMaxLands: c ? 5 : 4, optFreeMull: c, optOnPlay: false, optCmdrFirst: true, optLife: c ? 40 : 20, optMyLife: c ? 40 : 20, optN: 1850, optMullTo: 5, optNoMaxHand: false, optTurnTimer: false, optToys: 3 });
   $('#optReset').addEventListener('click', () => {
     const d = RULE_DEFAULTS($('#optFormat').value === 'commander');
     for (const [id, v] of Object.entries(d)) {
@@ -3142,7 +3142,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (!opp.cards.length) { $('#mmInfo').textContent = 'That deck has no cards.'; btn.disabled = false; return; }
     const o = Object.assign(opts(), { turns: Math.max(5, Math.min(40, +$('#mmT').value || 20)) });
     o.policyB = opp.policy || {};                                                          // the opponent plays with its own learned choices
-    const n = Math.max(20, Math.min(20000, +$('#mmN').value || 2000));          // 2,000: any percentage within about ±2 points (95%)
+    const n = Math.max(20, Math.min(20000, +$('#mmN').value || 1850));          // 1,850: any percentage within about ±3 points (99%)
     if (mmWorker) mmWorker.terminate();
     mmWorker = ParWorker();
     if (window.Battle) Battle.watch(mmWorker, '#mmProgress', 'rival');
@@ -3236,7 +3236,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (pr.best.length) html += `<div class="sg good"><b>Better together</b><ul>${pr.best.map(li).join('')}</ul></div>`;
     if (pr.worst.length) html += `<div class="sg warn"><b>Worse together</b><p>These may compete for the same job, or one may get in the other's way.</p><ul>${pr.worst.map(li).join('')}</ul></div>`;
     if (!pr.best.length && !pr.worst.length) html += `<div class="sg"><b>No pair stands out yet</b><p>After ${(n || 0).toLocaleString()} matches no pair is clearly better or worse together. Pairs need many games: try 3,000 matches.</p></div>`;
-    else if ((n || 0) < 2000) html += `<p class="hint">With ${(n || 0).toLocaleString()} matches only the strongest pairs show up; 3,000 matches find more.</p>`;
+    else if ((n || 0) < 1850) html += `<p class="hint">With ${(n || 0).toLocaleString()} matches only the strongest pairs show up; 3,000 matches find more.</p>`;
     box.innerHTML = html; box.hidden = false; tidy(box);
   }
   // tags linked to winning or losing this matchup (Suggest.matchTags, run in the worker)
@@ -3352,7 +3352,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (dec.mirrorOnly && mode === 'goldfish') mode = 'field';                                       // a choice that needs an opponent is tested against other decks
     if (dec.dynamic) dec.options = tribeOptions();
     if (dec.options.length < 2) { $('#plInfo').textContent = 'This deck has no other creature type worth testing.'; btn.disabled = false; return; }
-    const n = Math.max(50, Math.min(20000, +$('#plN').value || 2000));
+    const n = Math.max(50, Math.min(20000, +$('#plN').value || 1850));
     let opp = null;
     let field = null;
     if (mode === 'mirror') { try { opp = await mirrorOpponent(); } catch (err) { $('#plInfo').textContent = 'Could not load the opponent deck: ' + (err.message || err); btn.disabled = false; return; } }
@@ -3516,7 +3516,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   }
 
   // ---------- Simulate: "Tune to the next bracket" (tune.js nextBracket, T-055): card swaps and lab choices that move the median kill turn up a bracket ----------
-  const NB_N = 400;                                                                                  // games per change; the Run button's data-n overrides it (tests); the final check is always 2,000+
+  const NB_N = 400;                                                                                  // games per change; the Run button's data-n overrides it (tests); the final check is always 1,850+
   let nbWorker = null, nbResult = null, nbRunId = 0, nbApplying = false;
   function nbReset(force) {
     if (nbApplying && !force) return;
@@ -3617,7 +3617,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const bar = $('#nbProgress div'); bar.style.width = '0';
     let note = '';
     const t0 = performance.now();
-    say(`Tuning: ${n.toLocaleString()} games for each change, then 2,000 fresh games to check${pool.length + extra.length ? '' : ' (no cards found to add: lands and choices only)'}…`);
+    say(`Tuning: ${n.toLocaleString()} games for each change, then ${Tune.FINAL_MIN.toLocaleString()} fresh games to check${pool.length + extra.length ? '' : ' (no cards found to add: lands and choices only)'}…`);
     nbWorker.onmessage = e => {
       if (run !== nbRunId) return;
       if (e.data.progress != null) { bar.style.width = (e.data.progress * 100).toFixed(1) + '%'; if (e.data.note) note = e.data.note; say(`Tuning: ${note || 'measuring'} (${Math.round(e.data.progress * 100)}%)…`); return; }
@@ -3659,7 +3659,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     try { for (const v of labOpponents()) { const x = await loadOpponent(v, $('#plInfo')); if (x.cards.length) opps.push({ name: x.name, cards: x.cards, tokens: x.tokens, policy: x.policy || {} }); } }
     catch (err) { $('#plInfo').textContent = 'Could not load an opponent deck: ' + (err.message || err); btn.disabled = false; return; }
     if (!opps.length) { $('#plInfo').textContent = 'Pick at least one opponent (Opponents, above).'; btn.disabled = false; return; }
-    const n = Math.max(500, Math.min(20000, +$('#abN').value || 2000));
+    const n = Math.max(500, Math.min(20000, +$('#abN').value || 1850));
     $('#plInfo').textContent = `Swaps by role: ${n.toLocaleString()} matches against ${opps.map(o => o.name).join(', ')}…`;
     if (plRolesWorker) plRolesWorker.terminate();
     plRolesWorker = ParWorker();
@@ -3718,7 +3718,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
 
   // ---------- A/B test (compare.js): diagnose, change one or two cards, test version 2 against version 1 ----------
   let abWorker = null, abOpps = null, abV2 = null;
-  const abGames = () => Math.max(100, Math.min(20000, +$('#abN').value || 2000));
+  const abGames = () => Math.max(100, Math.min(20000, +$('#abN').value || 1850));
   const abKey = () => S.deck ? S.deck.commanders.map(i => i.card.name).join(' + ') || 'deck' : 'deck';
   // the opponents are the one "Opponents" choice (#oppBox: #plOpp, #plOppN, #plOppList); #abOpp, #abOppN and #abOppList stay as hidden copies that follow it
   function abShow() {
@@ -4472,7 +4472,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     localStorage.setItem('gf_last', out.text);          // a reload brings back the swapped list
     toast(`Swapped ${cut} for ${add}`); showTab('odds');
   }
-  // the swap checked by simulation: 2,000 goldfish games of each deck, the same shuffles
+  // the swap checked by simulation: 1,850 goldfish games of each deck, the same shuffles
   let raiseWorker = null;
   function simOnce(cards, tokens, o, n, seed, bar) {
     return new Promise((res, rej) => {
@@ -4495,7 +4495,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const ai = cards.findIndex(c => !c.commander && c.name === card.name);
       if (ai >= 0) cards[ai].qty++; else cards.push(Object.assign({}, card, { qty: 1, commander: false }));
       const tokens = (S.tokens || []).concat((got.tokens || []).filter(t => !(S.tokens || []).some(x => x.id === t.id)));
-      const o = opts(), n = 2000, seed = 20261124;
+      const o = opts(), n = 1850, seed = 20261124;
       const o2 = Object.assign({}, o, { bookCombos: db ? Combos.goldfished(Combos.find(db, cards.map(c => c.name), id), G.deckCombos(G.buildDeck(cards, tokens, currentPolicy().tribe))) : o.bookCombos });
       out.innerHTML = '';
       const a = await simOnce(S.cards, S.tokens, o, n, seed, p => raiseProgress(p / 2, tok, `Simulating your deck: ${Math.round(p * 100)}%`));
@@ -4506,7 +4506,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const turns = RAISE_TURNS.filter(t => t <= o.turns);
       const row = (name, r) => `<tr><td>${name}</td>${turns.map(t => `<td class="num">${pct(wonBy(r, t))}</td>`).join('')}<td class="num">${pct(r.winBy && r.winBy.combo || 0)}</td><td class="num">${median(r)}</td></tr>`;
       S.comboRaiseSim = { add, cut, a, b };
-      out.innerHTML = `<h3>Simulated <span class="pill approx">2,000 games</span></h3><table class="cat-table combo-odds raise"><thead><tr><th>Goldfish won by</th>${turns.map(t => `<th><span class="sf"><span class="s">T${t}</span><span class="f">Turn ${t}</span></span></th>`).join('')}<th>By combo</th><th>Median kill</th></tr></thead><tbody>${row('Now', a)}${row(`+ ${esc(add)} − ${esc(cut)}`, b)}</tbody></table>` +
+      out.innerHTML = `<h3>Simulated <span class="pill approx">${n.toLocaleString()} games</span></h3><table class="cat-table combo-odds raise"><thead><tr><th>Goldfish won by</th>${turns.map(t => `<th><span class="sf"><span class="s">T${t}</span><span class="f">Turn ${t}</span></span></th>`).join('')}<th>By combo</th><th>Median kill</th></tr></thead><tbody>${row('Now', a)}${row(`+ ${esc(add)} − ${esc(cut)}`, b)}</tbody></table>` +
         `<p class="hint" data-fold>Simulated, not exact: ${n.toLocaleString()} autopiloted games of each deck against a goldfish, the same shuffles for both, with tutors and card draw. "By combo" counts the games a combo won. The odds above are exact math on natural draws.</p>`;
       tidy(out);
     } catch (e) { out.innerHTML = `<p class="hint">Could not simulate: ${esc(e.message || e)}</p>`; } finally { raiseProgress(null, tok); }
