@@ -125,6 +125,8 @@ const loadBuiltinFirst = async p => { const v = await p.evaluate(() => 'builtin:
   check('two cards changed on the built-in', (await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('isf_biart'))[Object.keys(JSON.parse(localStorage.getItem('isf_biart')))[0]]).length)) === 2);
   await p.getByText('Reset art for the deck', { exact: true }).click(); await p.waitForTimeout(500); await t.ready();
   check('Reset art for the deck: every card is back to the default art', (await p.evaluate(() => localStorage.getItem('isf_biart'))) === '{}' && same(await cardNow(p, n1), o1) && same(await cardNow(p, n2), o2));
+  check('Default art / Reset art put the art back in place: the viewer stays open and the Practice game is kept, not reloaded (the freeze fix)', await p.evaluate(() => document.querySelector('#lightbox').classList.contains('show')));
+  await closeViewer(p);
 
   // ---- (d) a Duel seat on this device: its card art is kept for the built-in deck too
   await p.click('[data-tab=duel]'); await p.click('#tab-duel .vs-new');

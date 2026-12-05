@@ -77,11 +77,16 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
 
   // ======================= setup =======================
   $$('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  $('.tabs').addEventListener('keydown', e => {          // the ARIA tabs pattern: arrow keys, Home and End move between tabs
+    const tabs = $$('.tab'), i = tabs.indexOf(document.activeElement); if (i < 0) return;
+    const j = e.key === 'ArrowRight' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' ? (i - 1 + tabs.length) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
+    if (j < 0) return; e.preventDefault(); tabs[j].focus(); tabs[j].click();
+  });
   const dirty = () => window.dispatchEvent(new Event('isf-dirty'));          // something worth remembering changed (remember.js saves it shortly)
   function showTab(t) {
     if (t === 'versus') t = 'duel';          // Duel and Pod are one tab, Versus: 'duel' = 2 players, 'pod' = 4 (the old names still work: remembered tabs, deep links, tests)
     document.body.dataset.view = t; document.body.classList.remove('tleft', 'tbar-open'); if (window.__isfFocus) { window.__isfFocus.apply(); window.__isfFocus.reveal(); }   // T-149: moving to a page shows the bar (over a table)
-    $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === (t === 'pod' ? 'duel' : t)));          // the Versus button stays lit in 4-player mode
+    $$('.tab').forEach(b => { const on = b.dataset.tab === (t === 'pod' ? 'duel' : t); b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); if (b.dataset.tab === 'duel') b.setAttribute('aria-controls', t === 'pod' ? 'tab-pod' : 'tab-duel'); });          // the Versus button stays lit in 4-player mode; aria-selected for screen readers
     $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + t));
     if (t === 'hands' && S.deck) renderOpenLandsChart();
     requestAnimationFrame(refit);
@@ -467,7 +472,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (!r.cards.length) { $('#deckMsgs').innerHTML = '<div class="msg err">No cards could be found. Check the list format (one card per line, like <code>1 Sol Ring</code>).</div>'; }
       else {
         r.specialty = SPECIALTY_RE.test(text); ok = setDeck(r, !!(o && o.lenient)) !== false;
-        if (ok) { S.deckText = text; if (!quiet) autoSave(text); noteLoadedSel(); renderTeach(); paintBuyDeckPrice(); }          // again: the banner first drew before the menu named the deck (Save to Drive is for decks that are not built in)
+        if (ok) { S.deckText = text; if (!quiet) autoSave(text); noteLoadedSel(); renderTeach(); paintBuyDeckPrice(); }          // a deck loaded while Practice shows: deal its game, never leave the old game's cards on screen with no game behind them          // again: the banner first drew before the menu named the deck (Save to Drive is for decks that are not built in)
         else { $('#savedDecks').value = selLoaded; dirty(); }          // refused: the deck menu names the deck that is still loaded again (and so does the remembered state)
       }
     } catch (err) {
@@ -710,6 +715,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // ---- Teach these cards: cards whose rules text the engine does not fully read become a pre-filled GitHub request (one click in
   // the app, then Create on GitHub). Only the card names, the unread lines and the app version are sent, never the decklist.
   const TEACH_REPO = 'https://github.com/skyweezydeezy/ICEYfish';
+  // TEACH-WAIT: how long a request takes. New cards ship once an hour, on the hour (the owner, 2026-12-05; CLAUDE.md "Teach ships on the
+  // hour"). Measured from the Teach issues of 2026-11-28..12-04 (39 requests: median 71 min, 60% within 2 h, 90% within 6 h, slowest 18.5 h). The promise is the owner's choice.
+  const TEACH_ETA = 'New cards go live every hour, on the hour: a request in by the top of the hour is live at the top of the next one. Harder cards can take longer, and requests sent overnight go live the next morning.';
   const unreadLines = c => (c.a.coverage || []).filter(r => r.status === 'ignored' || r.status === 'partial' || r.status === 'guessed').map(r => r.text);          // T-131: a guessed line is not a lesson
   const REPORT_LEAD = 'USER REPORT (this card is not working as intended): re-test it in every mode first (Practice, Goldfish, Duel auto, Duel seated, Pod, Remote, per CLAUDE.md). If it works as printed, close this issue with a short note; otherwise fix it.';
   const teachable = cards => cards.filter(c => unreadLines(c).length);          // TEACH-364: a card whose lines all read ok is never a lesson, whatever the list held when it was drawn
@@ -781,12 +789,25 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   }
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a.teach-btn[data-tk]');
+    if (a && (!ticketEndpoint() || a.dataset.ticket === 'failed')) teachWait(a);          // TEACH-WAIT: the GitHub link opens in a new tab; the greeting shows here
     if (!a || !ticketEndpoint() || a.dataset.ticket === 'failed') return;          // not set up, or the send failed once: the GitHub link works as before
     e.preventDefault();
     if (a.dataset.ticket === 'sent' || a.getAttribute('aria-busy')) return;
     if (!teachable(teachSets[+a.dataset.tk] || []).length) { toast('These cards are fully understood now: nothing to send.'); renderTeach(); return; }          // TEACH-364: the list went stale (the engine reads every line now)
     sendTicket('teach', { cards: teachLinesUnread(teachSets[+a.dataset.tk] || []), source: a.closest('#teachBanner') ? 'banner' : 'newcards' }, a,
-      { sent: 'Sent <svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> thank you', toast: 'Request sent: ' + (teachSets[+a.dataset.tk] || []).length + ' card' + ((teachSets[+a.dataset.tk] || []).length === 1 ? '' : 's'), failed: 'Send failed: open GitHub instead', fallback: 'Tap again to open GitHub.' });
+      { sent: 'Sent <svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> thank you', toast: 'Request sent: ' + (teachSets[+a.dataset.tk] || []).length + ' card' + ((teachSets[+a.dataset.tk] || []).length === 1 ? '' : 's'), failed: 'Send failed: open GitHub instead', fallback: 'Tap again to open GitHub.' })
+      .then(st => { if (st === 'sent') teachWait(a); });
+  });
+  function teachWait(a) {          // after a request is sent: thank the person and point them at the rest of the site while they wait
+    const host = a.parentElement; if (!host || host.querySelector('.teach-wait')) return;
+    const w = h('span', 'hint teach-wait');
+    w.innerHTML = `<b>Thanks, your request is in!</b> ${TEACH_ETA} While you wait, <a href="#" data-teach-tour>take the tour</a> or try <a href="#" data-goto="table">Practice</a>, <a href="#" data-goto="sim">Simulate</a> or <a href="#" data-goto="duel">Versus</a> with the cards ICEYfish already knows.`;
+    const how = host.querySelector('.teach-how'); if (how) how.replaceWith(w); else host.appendChild(w);
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-teach-tour]'); if (!t) return;
+    e.preventDefault(); const T = window.ISFTutorial; if (!T) return;
+    T.tour(document.body.dataset.view || 'deck').then(r => { if (r === 'none' || r === 'empty') T.restart(); });
   });
   function renderTeach() {
     const box = $('#teachBanner'); if (!box) return;
@@ -794,7 +815,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const cards = S.deck ? S.deck.unique.filter(c => c.a && c.a.coverageLevel && c.a.coverageLevel !== 'ok' && !(c.a.isLand && /Basic/.test(c.type_line)) && unreadLines(c).length) : [];          // TEACH-364: only cards with a line to teach
     if (!cards.length) { box.hidden = true; box.innerHTML = ''; return; }
     const names = cards.slice(0, 4).map(c => esc(c.name)).join(', ') + (cards.length > 4 ? ` and ${cards.length - 4} more` : '');
-    box.innerHTML = `<span class="teach-icon"><svg class="fa" data-icon="brain" aria-hidden="true"><use href="#fa-brain"></use></svg></span><span class="teach-text"><b>${cards.length} card${cards.length > 1 ? 's' : ''} ${cards.length > 1 ? "aren't" : "isn't"} fully understood yet:</b> ${names}. Their results are rough until the simulator learns them.</span>${teachButton(cards, 'Request Cards to be added')}<span class="hint teach-how">${ticketEndpoint() ? 'Sent straight to ICEYfish: no account needed. Only the card names are sent, never your list.' : 'Opens GitHub with the request filled in: just press Create. Only the card names are sent, never your list.'}</span>`;
+    box.innerHTML = `<span class="teach-icon"><svg class="fa" data-icon="brain" aria-hidden="true"><use href="#fa-brain"></use></svg></span><span class="teach-text"><b>${cards.length} card${cards.length > 1 ? 's' : ''} ${cards.length > 1 ? "aren't" : "isn't"} fully understood yet:</b> ${names}. Their results are rough until the simulator learns them.</span>${teachButton(cards, 'Request Cards to be added')}<span class="hint teach-how">${ticketEndpoint() ? 'Sent straight to ICEYfish: no account needed. Only the card names are sent, never your list.' : 'Opens GitHub with the request filled in: just press Create. Only the card names are sent, never your list.'} ${TEACH_ETA}</span>`;
     box.hidden = false;
   }
   function renderCoverage() {
@@ -1541,9 +1562,14 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   let speedVal = savedPace;
   const slow = () => slowAt(speedVal);
   const slowDuel = () => { const m = slow(); return m <= 1 ? 1 : 1 + (m - 1) * 1.7; };          // the same pace on the 1v1 / Pod tables (measured: 1 card per 5.5 s at slow 10)
+  // the seconds each card takes (a spell cast, a land played): the slider's own number, exact. The table waits that long from the moment a card
+  // is put on the stack or the battlefield until the next card can be; 0 at full speed. The steps without a card (untap, upkeep, draw, combat,
+  // end) keep their short beat (slow / slowDuel) and do not count against it.
+  const cardSec = () => speedVal >= 10 ? 0 : Math.round(slow() * PACE_SEC * 2) / 2;
+  const isCardEv = e => !!e && (e.type === 'cast' || e.type === 'land');
   const paceText = () => {
     if (speedVal >= 10) return 'Full speed';
-    const sec = Math.round(slow() * PACE_SEC * 2) / 2;
+    const sec = cardSec();
     return '1 card every ' + sec + ' s' + (speedVal === PACE_DEF ? ' (default)' : speedVal <= 1 ? ' (slowest)' : '');
   };
   const speedBars = [];
@@ -1703,6 +1729,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // T-102: an action that showed you new information (a draw, a search, a look at cards, a random result) cannot be taken back
   const REVEALS = /draw|scry|surveil|tutor|search|shuffle|look|reveal|mill|discover|peer|explore|manifest|random|dice|coin|impulse|wheel|dig|plunder|cascade/i;
   async function play(ev) {
+    const t0 = performance.now();
     if (S.undo.length && (ev || []).some(e => e && REVEALS.test(e.type || ''))) S.undo[S.undo.length - 1].revealed = true;
     { const g0 = S.game; if (g0 && ev && ev.length) { const r0 = S.turnEv && S.turnEv.turn === g0.turn ? S.turnEv : (S.turnEv = { turn: g0.turn, ev: [] }); r0.ev.push(...ev); } }          // T-148 step 4: what this turn did, for "Replay" after a win
     // animate a batch of events: highlight sources, float damage, then re-render
@@ -1717,7 +1744,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     }
     const tempt = ev.filter(e => e.type === 'tempt').pop();
     if (tempt && tempt.bearer) flash(tempt.bearer.iid);                  // the new Ring-bearer lights up
-    await sleep(delay());
+    const sec = cardSec();
+    if (sec && (ev || []).some(isCardEv)) await sleep(Math.max(0, sec * 1000 - (performance.now() - t0)));          // a card: exactly the slider's seconds, the animation included
+    else await sleep(delay());
   }
   function flash(iid) {
     const el = document.querySelector(`.table [data-iid="${iid}"]`);
@@ -2108,12 +2137,16 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // The Mana Pool referral code is not kept in the repository: the deploy fills in MANAPOOL_REF from a secret.
   // While it is still the placeholder, Mana Pool links go out without a ref.
   const MANAPOOL_REF = '__MANAPOOL_REF__';
-  const AFFILIATE = { tcgplayer: u => u, manapool: u => (!MANAPOOL_REF.startsWith('__') && /^[A-Za-z0-9_-]+$/.test(MANAPOOL_REF) ? u + (u.includes('?') ? '&' : '?') + 'ref=' + enc(MANAPOOL_REF) : u) };
+  // Star City Games pays through Sovrn Commerce. With the owner's Sovrn site API key set below (it is public: every Sovrn link carries it),
+  // each SCG link goes out through Sovrn's redirect with the card's own search page; while it is empty, links go out plain.
+  const SCG_SOVRN_KEY = '';
+  const AFFILIATE = { tcgplayer: u => u, scg: u => (/^[a-f0-9]{32}$/i.test(SCG_SOVRN_KEY) ? 'https://redirect.viglink.com/?key=' + SCG_SOVRN_KEY + '&u=' + enc(u) : u), manapool: u => (!MANAPOOL_REF.startsWith('__') && /^[A-Za-z0-9_-]+$/.test(MANAPOOL_REF) ? u + (u.includes('?') ? '&' : '?') + 'ref=' + enc(MANAPOOL_REF) : u) };
   { const mp = document.getElementById('mpPartner'); if (mp) mp.href = AFFILIATE.manapool('https://manapool.com/'); }   // the partner badge in About
   const slugOf = n => n.toLowerCase().replace(/\s*\/\/.*$/, '').replace(/['’,.:!?"]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const SHOPS = [
-    ['tcgplayer', 'TCGplayer', (c, p) => p && p.tcg ? `https://www.tcgplayer.com/product/${p.tcg}` : `https://www.tcgplayer.com/search/magic/product?productLineName=magic&q=${enc(c.name)}`],
+    // Mana Pool first, Star City Games second (the owner, 2026-12-04). TCGplayer's market price still shows above them, via Scryfall.
     ['manapool', 'Manapool', (c, p) => (p || c.set) && (p ? p.cn : c.cn) ? `https://manapool.com/card/${enc((p ? p.set : c.set))}/${enc(p ? p.cn : c.cn)}/${slugOf(c.name)}` : `https://manapool.com/cards?q=${enc(c.name)}`],
+    ['scg', 'Star City Games', c => `https://starcitygames.com/search/?search_query=${enc(c.name.replace(/\s*\/\/.*$/, ''))}`],
   ];
   const LB_SCOPE = '.mini-hand, .ch-stack-list, .ch-targets, .ch-opts, .ch-spell, .pz-tiles, .vs-hand, .vs-row, .bf-row, .hand-zone, .pile-cards, .table, .vs-seat, .tags-results, .curve-wall, .land-wall, .coverage, .token-wall, .odds-picker, .replay, .hand-grid, .hand-stage';
   const lb = { list: [], i: 0, sel: null, els: [], at: 0 };
@@ -2204,9 +2237,10 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (w.kind === 'saved') say(`Art saved to “${w.name}”`);
     else if (w.kind === 'builtin') {
       say(`Your art for “${w.name}” is kept on this device`);
-      const reload = async () => { lbClose(); await openBuiltin(w.b); };
-      if (mineArt[nameKey(card.name)]) btn('Default art', () => { const m = biartAll(); delete m[w.b.file][nameKey(card.name)]; if (!Object.keys(m[w.b.file]).length) delete m[w.b.file]; biartPut(m); toast('Back to the default art for ' + card.name); reload(); });
-      btn('Reset art for the deck', () => { const m = biartAll(); delete m[w.b.file]; biartPut(m); toast(`“${w.name}” is back to its default art`); reload(); });
+      // back to the shipped art IN PLACE: reloading the deck here ended the Practice game and left its cards on screen, dead to every tap (the freeze)
+      const back = async (keys, msg) => { await artToShipped(w.b, keys); toast(msg); again(); };
+      if (mineArt[nameKey(card.name)]) btn('Default art', () => { const m = biartAll(); delete m[w.b.file][nameKey(card.name)]; if (!Object.keys(m[w.b.file]).length) delete m[w.b.file]; biartPut(m); back([nameKey(card.name)], 'Back to the default art for ' + card.name); });
+      btn('Reset art for the deck', () => { const keys = Object.keys(mineArt), m = biartAll(); delete m[w.b.file]; biartPut(m); back(keys, `“${w.name}” is back to its default art`); });
     }
     else if (w.kind === 'edited') { say(`“${w.name}” was changed since you saved it, so this art is not saved yet`); btn('Save art to this deck', () => { if (saveArtToDeck(w.name)) { toast(`Saved the art to “${w.name}”`); again(); } }); }
     else { say('This list is not saved, so the art is only in the box'); btn('Save as new deck', () => { $('#saveDeck').click(); const v = $('#savedDecks').value; if (v && getDecks()[v] != null) { selLoaded = v; again(); } }); }
@@ -2227,10 +2261,28 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (img) { img.dataset.tried = ''; img.src = src; } else { const fresh = cardEl(c, Object.assign({}, o, { face })); e.replaceChildren(...fresh.childNodes); }
     });
   }
+  // every copy of the named card the user owns: the loaded list, the game on the table, the opening hand, Duel and Pod (printHooks)
+  function ownedCopies(name, first) {
+    const seen = new Set();
+    return (first ? [first] : []).concat(S.cards || [], S.deck ? S.deck.unique : [], S.game && S.game.deck ? S.game.deck.unique : [], H && H.g && H.g.deck ? H.g.deck.unique : [],
+      printHooks.flatMap(f => f(name) || [])).filter(x => x && x.name === name && !seen.has(x) && seen.add(x));
+  }
+  // a built-in deck's "Default art" / "Reset art for the deck": the shipped printing (with the art you still keep for other cards) goes back
+  // onto every copy of those cards, without loading the deck again, so a game in progress (Practice, Duel, Pod) carries on
+  async function artToShipped(b, keys) {
+    const text = withBuiltinArt(b, await builtinText(b)), r = await Source.loadDeck(text), ks = new Set(keys);
+    r.cards.filter(c0 => ks.has(nameKey(c0.name))).forEach(c0 => {
+      ownedCopies(c0.name).forEach(c => {
+        c.id = c0.id; c.set = c0.set; c.cn = c0.cn; c.images = (c0.images || []).slice(); c.remote_images = (c0.remote_images || []).slice();
+        const bk = c.a && c.a.backCard; if (bk) { bk.images = c.images.slice(1, 2); bk.remote_images = c.remote_images.slice(1, 2); }
+      });
+      refreshArt({ id: c0.id });
+    });
+    const box = $('#deckText').value, was = S.deckText;
+    S.deckText = text; if (!box || lfn(box) === lfn(was || '')) { $('#deckText').value = text; localStorage.setItem('gf_last', text); }
+  }
   function applyPrinting(card, p) {
-    const same = x => x && x.name === card.name, seen = new Set();
-    [card].concat(S.cards || [], S.deck ? S.deck.unique : [], S.game && S.game.deck ? S.game.deck.unique : [], H && H.g && H.g.deck ? H.g.deck.unique : [],
-      printHooks.flatMap(f => f(card.name) || [])).filter(same).forEach(c => { if (!seen.has(c)) { seen.add(c); retarget(c, p); } });
+    ownedCopies(card.name, card).forEach(c => retarget(c, p));
     const w = savePrinting(card, p);
     refreshArt(p);
     toast(`Now using the ${p.setName} printing` + (!w ? '' : w.kind === 'saved' ? ` · saved to ${w.name}` : w.kind === 'builtin' ? ` · kept for ${w.name}` : w.kind === 'edited' ? ` · not saved to ${w.name} yet` : ' · not saved yet'));
@@ -2314,7 +2366,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       });
       const links = h('div', 'lb-links');
       SHOPS.forEach(([key, label, url]) => {
-        const a = h('a', 'lb-buy', esc(label) + ' <svg class="fa" data-icon="arrow-up-right-from-square" aria-hidden="true"><use href="#fa-arrow-up-right-from-square"></use></svg>'); if (key === 'manapool') { a.classList.add('lb-buy-mp'); a.innerHTML = '<img src="affiliate/MP_Badges_sells_blue.png" alt="Sells on Mana Pool">'; a.title = 'Buy on Mana Pool'; } a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);
+        const a = h('a', 'lb-buy', esc(label) + ' <svg class="fa" data-icon="arrow-up-right-from-square" aria-hidden="true"><use href="#fa-arrow-up-right-from-square"></use></svg>'); if (key === 'manapool') { a.classList.add('lb-buy-mp'); a.innerHTML = '<img src="affiliate/MP_Badges_sells_blue.png" alt="Sells on Mana Pool">'; a.title = 'Buy on Mana Pool'; } if (key === 'scg') { a.classList.add('lb-buy-scg'); a.innerHTML = '<span class="scg-sells">SELLS ON</span><img src="affiliate/scg-logo.png" alt="Star City Games">'; a.title = 'Buy on Star City Games'; } a.href = AFFILIATE[key](url(card, p)); a.target = '_blank'; a.rel = 'noopener sponsored'; links.appendChild(a);
       });
       shop.appendChild(links);
     };
@@ -2860,8 +2912,125 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   async function mirrorOpponent() {
     syncMirrorOpp('duel');
     let v = ($('#mmOpp').value || '');
-    if (v === 'random') { const l = BUILTIN.filter(d => (d.commanders.length > 0) === (S.deck.commanders.length > 0)); const pool = l.length ? l : BUILTIN; v = pool.length ? 'builtin:' + pool[Math.floor(Math.random() * pool.length)].file : ''; }
+    if (v === 'random') { const r = randomOpp(); v = r ? r.value : ''; }
     return loadOpponent(v, $('#mmInfo'));
+  }
+  // ---------- Deck picker: a search box over a deck menu (Build, Duel, Pod), like the deck sites' pickers (the owner, 2026-12-04) ----------
+  // The native menu stays as it is (its value and change event are what every mode reads); the 🔍 button next to it opens a panel:
+  // type to find a deck by name or commander, filter by bracket and colors, pick a row. Random shows the bracket it will draw from.
+  const PICK_MENUS = '#savedDecks, #tab-duel .vs-opp, #tab-pod .vs-opp';
+  function cheapBracket() { const b = loadedBuiltin(); if (b && b.bracket) return b.bracket; const n = simNow(); return n && n.bracket || null; }
+  function openDeckPicker(sel, btn) {
+    closeDeckPicker();
+    const f = { q: '', b: new Set(), c: new Set() };
+    const panel = h('div', 'dp-panel'); panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Find a deck');
+    const brackets = [...new Set(BUILTIN.map(d => d.bracket).filter(Boolean))].sort();
+    panel.innerHTML = `<input class="dp-q" type="search" placeholder="Search decks or commanders" aria-label="Search decks or commanders" autocomplete="off">`
+      + `<div class="dp-chips">${brackets.map(b => `<button type="button" class="dp-chip" data-b="${b}" aria-pressed="false" title="Bracket ${b} · ${BRACKET_NAME[b]}">B${b}</button>`).join('')}`
+      + `<span class="dp-sep"></span>${'WUBRG'.split('').map(c => `<button type="button" class="dp-chip dp-c dp-c-${c}" data-c="${c}" aria-pressed="false" title="${COLOR_NAME[c]}">${c}</button>`).join('')}</div>`
+      + `<div class="dp-list" role="listbox"></div>`;
+    const list = panel.querySelector('.dp-list'), input = panel.querySelector('.dp-q');
+    const rows = () => {
+      const q = f.q.trim().toLowerCase(), out = [], filtered = f.b.size || f.c.size;
+      let group = '';
+      for (const o of sel.options) {
+        if (o.disabled && !o.value) continue;
+        const g = o.parentElement && o.parentElement.tagName === 'OPTGROUP' ? o.parentElement.label : '';
+        const d = builtinByValue(o.value);
+        if (d) {
+          if (f.b.size && !f.b.has(d.bracket)) continue;
+          if (f.c.size && ![...f.c].every(c => (d.colors || '').includes(c))) continue;
+          if (q && ![d.name, d.file, (d.commanders || []).join(' '), d.colors || ''].join(' ').toLowerCase().includes(q)) continue;
+        } else {
+          if (!o.value && sel.id === 'savedDecks') continue;          // the "Saved decks…" placeholder
+          if (filtered && o.value !== 'random') continue;
+          if (q && !o.textContent.toLowerCase().includes(q)) continue;
+        }
+        if (g !== group) { group = g; if (g) out.push(`<div class="dp-g">${esc(g)}</div>`); }
+        const rb = o.value === 'random' ? cheapBracket() : null;
+        const label = d ? d.name : o.value === 'random' ? `Random built-in deck (${rb ? 'B' + rb : 'your bracket'})` : o.textContent;
+        const sub = d ? [(d.commanders || []).join(' + '), d.colors || 'C', d.bracket ? 'B' + d.bracket + (d.bracketEst ? '?' : '') : ''].filter(Boolean).join(' · ') : '';
+        out.push(`<button type="button" class="dp-row${o.value === sel.value ? ' on' : ''}" role="option" aria-selected="${o.value === sel.value}" data-v="${esc(o.value)}"><span class="dp-n">${esc(label)}</span>${sub ? `<span class="dp-s">${esc(sub)}</span>` : ''}</button>`);
+      }
+      list.innerHTML = out.length ? out.join('') : '<div class="dp-none">No deck matches. Clear a filter or the search.</div>';
+    };
+    const pick = v => { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); closeDeckPicker(); btn.focus(); };
+    input.addEventListener('input', () => { f.q = input.value; rows(); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = list.querySelector('.dp-row'); if (r) { e.preventDefault(); pick(r.dataset.v); } } if (e.key === 'ArrowDown') { const r = list.querySelector('.dp-row'); if (r) { e.preventDefault(); r.focus(); } } });
+    panel.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); closeDeckPicker(); btn.focus(); }
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.classList.contains('dp-row')) {
+        e.preventDefault(); const all = [...list.querySelectorAll('.dp-row')], i = all.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1);
+        if (i < 0) input.focus(); else if (all[i]) all[i].focus();
+      }
+    });
+    panel.addEventListener('click', e => {
+      const chip = e.target.closest('.dp-chip'), row = e.target.closest('.dp-row');
+      if (chip) { const set = chip.dataset.b ? f.b : f.c, k = chip.dataset.b ? +chip.dataset.b : chip.dataset.c; set.has(k) ? set.delete(k) : set.add(k); chip.setAttribute('aria-pressed', set.has(k)); rows(); }
+      else if (row) pick(row.dataset.v);
+    });
+    document.body.appendChild(panel); rows();
+    const r = btn.getBoundingClientRect(), w = Math.min(380, window.innerWidth - 16);
+    if (window.innerWidth > 600) {
+      panel.style.width = w + 'px';
+      panel.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
+      const below = window.innerHeight - r.bottom - 12, above = r.top - 12;
+      if (below >= 280 || below >= above) { panel.style.top = (r.bottom + 4) + 'px'; panel.style.maxHeight = Math.max(200, below) + 'px'; }
+      else { panel.style.bottom = (window.innerHeight - r.top + 4) + 'px'; panel.style.maxHeight = Math.max(200, above) + 'px'; }
+    } else panel.classList.add('dp-sheet');          // a phone: a sheet along the bottom of the screen
+    const on = list.querySelector('.dp-row.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    btn.setAttribute('aria-expanded', 'true'); openDeckPicker.cur = { panel, btn };
+    if (!isPhoneTouch()) input.focus();
+  }
+  function closeDeckPicker() { const c = openDeckPicker.cur; if (!c) return; c.panel.remove(); c.btn.setAttribute('aria-expanded', 'false'); openDeckPicker.cur = null; }
+  document.addEventListener('pointerdown', e => { const c = openDeckPicker.cur; if (c && !c.panel.contains(e.target) && !c.btn.contains(e.target)) closeDeckPicker(); }, true);
+  window.addEventListener('resize', () => { if (openDeckPicker.cur && window.innerWidth > 600) closeDeckPicker(); });
+  function addDeckPickers() {
+    for (const sel of document.querySelectorAll(PICK_MENUS)) {
+      if (sel.dataset.dp) continue; sel.dataset.dp = '1';
+      const btn = h('button', 'ghost dp-btn'); btn.type = 'button';
+      btn.title = 'Find a deck: search by name or commander, filter by bracket and colors'; btn.setAttribute('aria-label', 'Find a deck'); btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
+      btn.innerHTML = '<svg class="fa" data-icon="magnifying-glass" aria-hidden="true"><use href="#fa-magnifying-glass"></use></svg>';
+      btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (openDeckPicker.cur && openDeckPicker.cur.btn === btn) closeDeckPicker(); else openDeckPicker(sel, btn); });
+      sel.insertAdjacentElement('afterend', btn);
+    }
+  }
+  { let queued = false; new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; addDeckPickers(); }); }).observe(document.body, { childList: true, subtree: true }); addDeckPickers(); }
+  // ---------- "Random built-in deck" opponents match your deck's bracket (B3 vs B3); a deck you pick by name is used as it is ----------
+  // Your bracket: a loaded, unchanged built-in deck's checked bracket; else the speed bracket of your last Simulate run; else a quick
+  // 50-game goldfish of your deck (about 2 s, once per deck). With no built-in deck in your bracket, the nearest bracket plays (lower first).
+  let quickBracket = null;
+  function myBracket() {
+    const b = loadedBuiltin(); if (b && b.bracket) return b.bracket;
+    const now = simNow(); if (now && now.bracket) return now.bracket;
+    if (!S.deck || !S.cards || !S.cards.length || !window.Goldfish || !window.Tune) return null;
+    if (quickBracket && quickBracket.cards === S.cards) return quickBracket.bracket;
+    let bracket = null;
+    try {
+      const r = Goldfish.monteCarlo(S.cards, Object.assign({}, opts(), { turns: 10 }), 50, 12345, null, S.tokens);
+      const byTurn = []; let c = 0; for (let t = 0; t < r.turns; t++) { c += r.kill[t]; byTurn.push(c); }
+      bracket = Tune.bracketOf(byTurn);
+    } catch (e) { bracket = null; }
+    quickBracket = { cards: S.cards, bracket };
+    return bracket;
+  }
+  // the built-in decks a random opponent is drawn from: same format, not your own commander, your bracket (or the nearest one)
+  function bracketPool(exclude) {
+    const mine = !!(S.deck && S.deck.commanders.length > 0), me = S.deck ? S.deck.commanders.map(i => i.card.name).join('+') : '';
+    let list = BUILTIN.filter(d => (d.commanders.length > 0) === mine && !(me && d.commanders.join('+') === me));
+    if (!list.length) list = BUILTIN.slice();
+    const want = myBracket();
+    let at = null;
+    if (want) for (let d = 0; d < 5 && at == null; d++) for (const b of [want - d, want + d]) if (list.some(x => x.bracket === b)) { at = b; break; }
+    const pool = at == null ? list : list.filter(x => x.bracket === at);
+    const fresh = exclude && exclude.size ? pool.filter(x => !exclude.has(x.file)) : pool;          // Pod: no deck twice while others are left
+    const note = !want ? '' : at === want ? `Random opponent from Bracket ${at}, your deck's bracket.` : at ? `No Bracket ${want} built-in decks yet, so the random opponent is from Bracket ${at}.` : '';
+    return { pool: fresh.length ? fresh : pool, want, at, note };
+  }
+  function randomOpp(exclude) {
+    const p = bracketPool(exclude); if (!p.pool.length) return null;
+    const d = p.pool[Math.floor(Math.random() * p.pool.length)];
+    return { value: 'builtin:' + d.file, file: d.file, bracket: d.bracket, want: p.want, note: p.note };
   }
   // a built-in ("builtin:file") or saved deck as an opponent, with its learned choices; '' is your own deck (the mirror)
   async function loadOpponent(value, info) {
@@ -3151,9 +3320,8 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   $('#plRun').addEventListener('click', runLab);
   // Opponents for "against other decks": random built-in decks of the same format (the default), or the decks picked in the list
   function labOpponents() {
-    const mine = S.deck && S.deck.commanders.length > 0, me = S.deck && S.deck.commanders.map(i => i.card.name).join('+');
     if ($('#plOpp').value === 'selected') return [...$('#plOppList').selectedOptions].map(o => o.value);
-    const pool = BUILTIN.filter(d => (d.commanders.length > 0) === mine && d.commanders.join('+') !== me).map(d => 'builtin:' + d.file);
+    const pool = bracketPool().pool.map(d => 'builtin:' + d.file);          // the random opponents come from your bracket (or the nearest one)
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     return pool.slice(0, Math.max(1, Math.min(12, +$('#plOppN').value || 5)));
   }
@@ -4340,7 +4508,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     setTimeout(visitPing, 1500);
   })();
   // handle for versus.js (the 1v1 and Pod tabs): the loaded deck and the deck-list helpers
-  window.__isfApi = { hscroll, comboDb: loadComboDb, deckIdentity, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, speedBar, imprintOf, noteImprints, getDecks, markCommander, tidy, currentPolicy, seatPolicy: () => withPlan(currentPolicy(), loadedBuiltin()), withPlan, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN ,
+  window.__isfApi = { hscroll, comboDb: loadComboDb, deckIdentity, attackSum, noteLoadedSel, startedWithLink, runningVersion, ready: builtinsListed, loadDeck, showTab, toast, resumeTable: resumeTableGame, replayOnTable, gameAtTurn, hand: { get: () => H, set: x => { H = x; dealHand(true); } }, S, h, esc, tile, opts, imgFor, cardEl, flipCardEl, hasTwoFaces, viewCard: showLightbox, isPhoneTouch, selectCard, cardOf, addViewerActions: f => lbProviders.push(f), addPrintOwner: f => printOwners.push(f), addPrintHook: f => printHooks.push(f), refreshArt, applyPrinting, abCut, slow, slowDuel, cardSec, isCardEv, speedBar, imprintOf, noteImprints, getDecks, markCommander, tidy, currentPolicy, seatPolicy: () => withPlan(currentPolicy(), loadedBuiltin()), withPlan, builtinOptions, builtinByValue, builtinText, builtins: () => BUILTIN, randomOpp,
     // the tutorial's sample game: load a decklist without touching the decklist box, the saved decks or "Save every deck I load"; setDeck(r) puts a deck back
     useDeck: async text => { await Source.init(); const r = await Source.loadDeck(text); r.specialty = SPECIALTY_RE.test(text); if (r.cards.length) setDeck(r); return r; }, setDeck };
 })();

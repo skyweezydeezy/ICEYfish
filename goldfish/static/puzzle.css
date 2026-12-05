@@ -56,7 +56,7 @@
 .pz-pick.solved { border-color: var(--good); }
 .pz-pick.solved .pz-tick { color: var(--good); }
 .pz-pt { flex: 1; min-width: 0; }
-.pz-lv { font-size: 11px; color: var(--muted); }
+.pz-lv { font-size: 11px; color: #9db5c8; }   /* lighter than --muted on the puzzle button: 4.5:1 contrast */
 .pz-premise { margin: 4px 0 6px; font-size: 14px; color: var(--text-primary); }
 .pz-hint2 { font-size: 12px; color: var(--muted); align-self: center; }
 .pz-hints { margin: 8px 0; }
@@ -93,5 +93,5 @@
 .pz-score { align-items: center; }
 .pz-score .pz-more { margin-left: auto; }
 .pz-score .pz-more-body { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
-.pz-score .pz-more > summary { cursor: pointer; color: var(--accent); }
+.pz-score .pz-more > summary { cursor: pointer; color: #5c9ef0; }   /* 4.5:1 on the panel */
 .pz-score .pz-more[open] { flex: 1 1 100%; }

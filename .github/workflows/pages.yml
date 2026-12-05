@@ -3,6 +3,11 @@ on:
   push:
     branches: [main, master, iceymain, 'claude/visual-goldfish-calculator-1ztks5']          # only the default branch is published; other branches are refused by the Pages environment
   workflow_dispatch:
+    inputs:
+      refresh:
+        description: 'Price refresh only: publish the current version again with fresh prices (no new version number)'
+        type: boolean
+        default: false
   # Once a day: publish the same version again with fresh Mana Pool prices (no new version number, nothing committed).
   schedule:
     - cron: '47 10 * * *'          # moved from :43 on 2026-12-03 so GitHub registers the schedule again (it never fired after #334)
@@ -12,10 +17,12 @@ permissions:
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: ${{ github.event_name != 'schedule' }}          # the daily price refresh waits for a merge's deploy instead of cancelling it
+  cancel-in-progress: ${{ github.event_name != 'schedule' && !inputs.refresh }}          # the daily price refresh waits for a merge's deploy instead of cancelling it
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      REFRESH: ${{ github.event_name == 'schedule' || inputs.refresh == true }}          # the daily price refresh: GitHub's schedule, or a dispatch with refresh=true (the schedule never fired; a daily scheduled task dispatches it)
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -24,13 +31,13 @@ jobs:
       # A scheduled refresh can wait in the queue behind a merge's deploy, which commits its version number after this run's
       # checkout was made: bring the copy up to the branch head so the refresh publishes the current version, not the one before it.
       - name: Current branch head (scheduled refresh)
-        if: github.event_name == 'schedule'
+        if: env.REFRESH == 'true'
         run: git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard FETCH_HEAD
       # Every push to the default branch (every merge) gets the next version number. It is committed back so downloads and
       # start.bat copies carry the same number as the site. A push made with the workflow's own token starts no new run.
       - name: New version number
         id: version
-        if: github.event_name != 'schedule'
+        if: env.REFRESH != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -61,7 +68,7 @@ jobs:
           if curl -fsSL --retry 3 --max-time 300 -o "$RUNNER_TEMP/mp-singles.json" https://manapool.com/api/v1/prices/singles \
              && node tools/manapool-prices.js "$RUNNER_TEMP/mp-singles.json" goldfish/static/prices >> "$GITHUB_STEP_SUMMARY"; then
             echo "Mana Pool prices added" >> "$GITHUB_STEP_SUMMARY"
-          elif [ "${{ github.event_name }}" = "schedule" ]; then
+          elif [ "$REFRESH" = "true" ]; then
             echo "Could not get Mana Pool prices; the site keeps the ones it has" >&2; exit 1
           else
             echo "::warning::Could not get Mana Pool prices; this deploy has none"

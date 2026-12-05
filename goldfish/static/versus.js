@@ -84,9 +84,14 @@
   }
   const info = (mode, t) => { const st = V[mode], n = st.root.querySelector('.vs-note'); st.q('.vs-info').textContent = st.note = t || ''; if (n) n.textContent = st.note; };
 
-  async function loadOpp(value, say) {
+  async function loadOpp(value, say, picked) {
     if (!value) return { cards: A.S.cards, tokens: A.S.tokens, name: 'Copy of your deck', policy: A.seatPolicy() };
-    if (value === 'random') { const l = A.builtins(); value = 'builtin:' + l[Math.floor(Math.random() * l.length)].file; }
+    let bnote = '';
+    if (value === 'random') {          // a random opponent comes from your deck's bracket (or the nearest one), no deck twice in a Pod; a picked deck is used as it is
+      const r = A.randomOpp ? A.randomOpp(picked) : null, l = A.builtins();
+      value = r ? r.value : 'builtin:' + l[Math.floor(Math.random() * l.length)].file; bnote = r ? r.note : '';
+      if (picked && r) picked.add(r.file);
+    }
     const b = A.builtinByValue(value), name = b ? b.name : value;
     if (!cache.has(value)) {
       say(`Loading "${name}"…`);
@@ -95,7 +100,7 @@
       const r = await window.Source.loadDeck(text, say);
       cache.set(value, { cards: A.markCommander(r.cards), tokens: r.tokens || [] });
     }
-    return Object.assign({ name, value, policy: A.withPlan((b && b.policy) || {}, b) }, cache.get(value));
+    return Object.assign({ name, value, bnote, policy: A.withPlan((b && b.policy) || {}, b) }, cache.get(value));
   }
   async function players(mode, say, fixed) {
     const st = V[mode];
@@ -103,11 +108,12 @@
     const ps = [{ cards: A.S.cards, tokens: A.S.tokens, name: 'You', policy: A.seatPolicy() }];
     // fixed: the opponents of the game before (as they were resolved: a "random" one is the deck it turned out to be), for Play again
     const vals = fixed || [...st.root.querySelectorAll('.vs-opp')].map(sel => sel.value);
-    for (const v of vals) ps.push(await loadOpp(v, say));
+    const picked = new Set(vals.filter(v => v && v.startsWith('builtin:')).map(v => v.slice(8)));          // decks already in the game, so a random seat does not repeat one
+    for (const v of vals) ps.push(await loadOpp(v, say, picked));
     st.lastVals = ps.slice(1).map(p => p.value);
     const seen = {};
     ps.forEach(p => { seen[p.name] = (seen[p.name] || 0) + 1; if (seen[p.name] > 1) p = Object.assign(p, { name: p.name + ' #' + seen[p.name] }); });
-    say('');
+    say(ps.map(p => p.bnote).find(Boolean) || '');          // "Random opponent from Bracket 3, your deck's bracket." (or the nearest bracket)
     return ps;
   }
   const rounds = mode => Math.max(5, Math.min(40, +V[mode].q('.vs-rounds').value || 25));
@@ -121,6 +127,9 @@
   const asking = mode => { const g = V[mode].game; if (g && g.remote != null) return true; const s = V[mode].q('.vs-ask'); return !s || s.value !== 'auto'; };
   // the pace of the table's own pauses: the 🐢…🐇 slider sets it, except in a game against a person on another device, where it is fixed at full speed
   const slowOf = gm => (gm && gm.remote != null ? 1 : A.slowDuel());
+  // the slider's seconds per card (app.js cardSec): each spell cast and land played by an autopilot seat is shown on its own and held that long;
+  // 0 (no per-card wait) at full speed, while fast-forwarding, and in a game against a person on another device (its pace is fixed)
+  const cardSecOf = gm => (!gm || gm.remote != null || gm.fast || !A.cardSec ? 0 : A.cardSec());
   const alive = gm => gm.human != null && !gm.games[gm.human].dead;
   // Whose priority it is. gm.human is the seat played on this device; in a game against a person on another device (remote.js) that
   // person's seat is gm.remote, and their turn runs through the same functions as yours.
@@ -544,20 +553,51 @@
         const key = it.step === 'out' ? 'end' : it.step;
         gm.step = key;
         const slowIt = st.slowOn && gm.replay && gm.replay.spot && !gm.fast && localStorage.getItem('isf_spotlight') !== '0' && gm.ply === gm.replay.spot.winPly && window.ISFSpot;
-        const rec = slowIt && G.snapStart ? G.snapStart(gm.games, 400) : null;          // T-148: the table after each event of the winning turn (off for every other turn and game)
+        const sec = slowly && !slowIt && it.step !== 'out' ? cardSecOf(gm) : 0;          // per-card pacing: the step is recorded and played back one card at a time
+        const rec = (slowIt || sec) && G.snapStart ? G.snapStart(gm.games, slowIt ? 400 : 800) : null;          // T-148: the table after each event of the winning turn (and of a paced step)
         let ev; try { ev = await act(mode, gs => it.run(gs, force)); } finally { if (rec) G.snapStop(); }
         const asked = force && key === 'combat';
         if (slowIt) {          // T-148 step 2: the winning turn, one engine event at a time (the engine returns each turn step as one batch, so the table shows the state before it, then after)
           await window.ISFSpot.slow({ explain: () => window.ISFSpot.explain({ plan: gm.replay.spot, cardEl: A.cardEl }), ev, unique: gm.replay.spot.unique, cardEl: A.cardEl, cue: e => { if (window.__isfFx && !gm.fast) window.__isfFx.events([e], { mode, skip: false }); }, scale: () => Math.max(0.4, Math.min(2, slowOf(gm) / 5)), frame: rec && snapFrames(mode, gm, rec, ev), end: rec && (() => { if (st.game === gm) { gm.preview = null; render(mode); } }) });
           if (st.game !== gm) throw C.CANCELLED;
         }
-        const n = tell(mode, g, key, asked ? ev.filter(e => e.type !== 'declare') : ev, null, it.step !== 'out' && !asked);          // the attack was already announced when you were asked to block; every step is logged
+        const shown = asked ? ev.filter(e => e.type !== 'declare') : ev;          // the attack was already announced when you were asked to block
+        if (sec && rec && shown.some(A.isCardEv)) {          // one card at a time: each card with what it set off, the table as it stood then, held for the slider's seconds
+          said += await cardByCard(mode, gm, g, key, shown, rec, sec);
+          continue;          // the last card's wait is this step's pause
+        }
+        const n = tell(mode, g, key, shown, null, it.step !== 'out' && !asked);          // every step is logged
         if (asked && !n) say(mode, g, 'no damage', 'combat');
         said += n;
       }
       await pause();
     }
     gm.step = null;
+  }
+  // A step's events played back one card at a time (the speed slider's "1 card every N s"): the engine plays a whole step at once, so the step
+  // is cut before each spell cast and land played; each piece is drawn as the table stood after its last event (the replay snapshots, T-148),
+  // logged, and held for sec seconds from the moment it is shown. What happened before the first card shows at once. Returns the lines logged.
+  const cardPieces = ev => { const out = [[]]; for (const e of ev) { if (A.isCardEv(e) && out[out.length - 1].some(A.isCardEv)) out.push([]); out[out.length - 1].push(e); } return out; };
+  async function cardByCard(mode, gm, g, key, ev, rec, sec) {
+    const st = V[mode]; let said = 0, last = null, was = null;
+    { const s0 = ev[0] && ev[0].type !== 'land' && G.snapOf(rec, ev[0]); if (s0) { was = new Set(); s0.forEach(s => s.battlefield.forEach(p => was.add(p.iid))); } }          // a spell's cast event is the table before it resolves
+    try {
+      for (const part of cardPieces(ev)) {
+        const t0 = performance.now(), card = part.some(A.isCardEv);
+        for (const e of part) last = G.snapOf(rec, e) || last;
+        if (last) {
+          gm.preview = G.snapView(gm.games, last); render(mode);
+          const now = new Set(); last.forEach(s => s.battlefield.forEach(p => now.add(p.iid)));
+          if (was) now.forEach(id => { if (!was.has(id)) pulse(st, id); });          // what just arrived on the battlefield pulses once
+          was = now;
+        }
+        said += tell(mode, g, key, part, null, false);
+        if (card && V.onCard) V.onCard({ mode, step: key, pid: g.pid, at: performance.now(), names: part.filter(A.isCardEv).map(e => e.inst.card.name), shown: gm.preview ? gm.preview[g.pid].battlefield.length : -1, real: g.battlefield.length });          // read-only hook for the UI test
+        if (card) await sleep(Math.max(0, sec * 1000 - (performance.now() - t0)));
+        if (st.game !== gm) throw C.CANCELLED;
+      }
+    } finally { if (st.game === gm) { gm.preview = null; render(mode); } }
+    return said;
   }
   // The computer attacks you and you can block: the game waits here until you confirm your blocks (the wire() click handler answers).
   function askBlocks(mode, g, pv) {

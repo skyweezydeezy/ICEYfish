@@ -56,13 +56,12 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   const nPrint = await p.$$eval('.lb-print', x => x.length);
   check('printings are listed with prices', nPrint > 1, nPrint + ' printings');
   const shop = await p.$$eval('.lb-buy', x => x.map(a => a.href));
-  check('shop links for TCGplayer and Manapool', shop.length === 2 && /tcgplayer\.com/.test(shop[0]) && /manapool\.com/.test(shop[1]));
-  check('the Mana Pool shop button is the official "Sells on Mana Pool" button, the same size as the TCGplayer one', await p.$$eval('#lightbox .lb-buy', as => { const mp = as.find(a => a.querySelector('img[src$="MP_Badges_sells_blue.png"]')), tcg = as.find(a => /tcgplayer/.test(a.href)); if (!mp || !tcg) return false; const m = mp.getBoundingClientRect(), t = tcg.getBoundingClientRect(); return Math.abs(m.height - t.height) <= 1 && Math.abs(m.width - t.width) <= 1; }));
+  check('shop links: Mana Pool first, Star City Games second, no TCGplayer', shop.length === 2 && /manapool\.com/.test(shop[0]) && /^https:\/\/starcitygames\.com\/search\/\?search_query=/.test(shop[1]) && !shop.some(u => /tcgplayer/.test(u)), JSON.stringify(shop));
+  check('the Mana Pool button is the official "Sells on Mana Pool" button, and the Star City Games button shows SCG\'s logo at the same size', await p.$$eval('#lightbox .lb-buy', as => { const mp = as.find(a => a.querySelector('img[src$="MP_Badges_sells_blue.png"]')), tcg = as.find(a => /starcitygames/.test(a.href)); if (!mp || !tcg) return false; const logo = tcg.querySelector('img[src$="scg-logo.png"]'); if (!logo || !logo.complete || !logo.naturalWidth) return false; const m = mp.getBoundingClientRect(), t = tcg.getBoundingClientRect(); return Math.abs(m.height - t.height) <= 1 && Math.abs(m.width - t.width) <= 1; }));
   await p.waitForTimeout(500);
-  check('the viewer shows the Mana Pool price under the TCGplayer one', /\$1\.23\s*on Mana Pool, cheapest printing/.test(await p.textContent('#lightbox .lb-shop')), await p.textContent('#lightbox .lb-shop'));
+  check('the viewer shows the Mana Pool price under the TCGplayer market price', /\$1\.23\s*on Mana Pool, cheapest printing/.test(await p.textContent('#lightbox .lb-shop')), await p.textContent('#lightbox .lb-shop'));
   check('the Mana Pool Partner badge sits in About and links to manapool.com', await p.evaluate(() => { const a = document.querySelector('#aboutBox #mpPartner'); return !!(a && a.querySelector('img[src$="MP_Badges_partner_blue.png"]') && /^https:\/\/manapool\.com\//.test(a.href)); }));
-  // the link follows the printing: a product page when Scryfall knows the printing's TCGplayer id, a search link when it does not.
-  // So try printings until one has an id (the check still fails when none does).
+  // the Mana Pool link follows the printing: a card page for that set and collector number.
   // T-112: tapping a printing of a card of your deck uses it at once (no Use button) and says so. The card's own printing says nothing new,
   // so try printings until one shows the message and a product link (the check still fails when none does).
   let linked = false, said = false;
@@ -70,7 +69,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     await (await p.$$('.lb-print'))[k].tap();
     await p.waitForFunction(() => /Now using/.test((document.querySelector('#toast') || {}).textContent || ''), null, { timeout: 4000, polling: 200 }).catch(() => {});
     said = /Now using/.test(await p.textContent('#toast').catch(() => ''));
-    linked = await p.$eval('.lb-buy', a => /tcgplayer\.com\/product\/\d+/.test(a.href)).catch(() => false);
+    linked = await p.$eval('.lb-buy', a => /manapool\.com\/card\/[^/]+\/[^/]+\//.test(a.href)).catch(() => false);
   }
   check('tapping a printing of your own card uses it at once (no Use button), and its shop links follow it', !(await p.$('.lb-use')) && linked, JSON.stringify({ linked, nPrint, name: name0 }));
   check('using it confirms with a message', said);

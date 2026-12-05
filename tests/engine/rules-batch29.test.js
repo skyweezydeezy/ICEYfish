@@ -10,8 +10,8 @@ const idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), sto
 idx.sets.forEach(s => { store[s.code] = JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')); });
 const find = n => { for (const f of Object.values(store)) { const c = f.cards.find(x => (x.name === n || x.name.split(' // ')[0] === n) && !x.ref); if (c) return Object.assign({}, c, { qty: 1 }); } throw new Error('not in the database: ' + n); };
 const READ = ['Edgar Markov', 'Surly Badgersaur', 'Ravenous Squirrel', 'Spirit Link', 'Starstorm', 'Canopy Gargantuan', 'The Endstone', 'Crawling Sensation', 'Gemstone Mine', 'Reckoner Bankbuster',
-  'Glass-Cast Heart', 'Vraan, Executioner Thane', 'Ninja Pizza', 'Nesting Dovehawk', 'Reya Dawnbringer', 'Syr Ginger, the Meal Ender', 'Contaminant Grafter', 'Azami, Lady of Scrolls'];          // Azami is taught now (teach-cmdr-1): her ability reads ok, no longer "Yours to use"
-const YOURS = ['Heartless Hidetsugu', 'Mudflat Village', 'Otepec Huntmaster', 'Power Conduit', 'Arcanis the Omnipotent', 'Yavimaya Hollow', 'Erebos, God of the Dead', "O'aka, Traveling Merchant", 'Mothdust Changeling'];
+  'Glass-Cast Heart', 'Vraan, Executioner Thane', 'Ninja Pizza', 'Nesting Dovehawk', 'Reya Dawnbringer', 'Syr Ginger, the Meal Ender', 'Contaminant Grafter', 'Azami, Lady of Scrolls', 'Yavimaya Hollow'];          // Azami is taught now (teach-cmdr-1): her ability reads ok, no longer "Yours to use"; Yavimaya Hollow too (teach-fgr: its own menu entry, tests/engine/teach-fgr.test.js)
+const YOURS = ['Heartless Hidetsugu', 'Mudflat Village', 'Otepec Huntmaster', 'Power Conduit', 'Arcanis the Omnipotent', 'Erebos, God of the Dead', "O'aka, Traveling Merchant", 'Mothdust Changeling'];
 const HELPERS = ['Forest', 'Island', 'Mountain', 'Swamp', 'Plains', 'Grave Titan', 'Serra Angel', 'Llanowar Elves', 'Shivan Dragon'];
 const deck = G.buildDeck(READ.concat(YOURS, HELPERS).map(find), []);
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 };

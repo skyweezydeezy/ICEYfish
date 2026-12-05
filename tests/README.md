@@ -19,7 +19,7 @@ Browser tests (T-110): `run.js --ui` preloads `tests/ui-fetch-cache.js` into eve
 fetch; the preload keeps each successful Scryfall answer on disk (`$TMPDIR/isf-scryfall-cache`, or `ISF_SCRY_CACHE`) and retries errors, 429 and 5xx,
 so a cold cache or a busy proxy no longer times out the later tests of a long run (`ISF_NO_SCRY_CACHE=1` turns it off). Running a test file by hand
 (`node tests/ui/x.ui.js`) with the server on :8800 does not use the cache unless you add `NODE_OPTIONS="--require ./tests/ui-fetch-cache.js"`.
-Click `#tAutoTo` at `{ position: { x: 12, y: 12 } }`: its middle is the turn number box, which does nothing.
+Click `#tAutoTo` at `{ position: { x: 12, y: 12 } }` (older tests; the turn number box `#tAutoToN` now sits beside the button, not inside it).
 
 The played 1v1 and Pod games have their own two files: `engine/decisions.test.js` (one scenario per decision point; the proof that a
 played game with every default taken is the autopilot's game) and `ui/decisions.ui.js` (the same decision points in the browser).
@@ -139,6 +139,7 @@ games to make sure nothing throws. Add a new `tests/engine/<feature>.test.js` fo
 | combo-legality | T-140: a declared win must be legal. "Any color among / that a land could produce / in your commander's identity" mana (Mox Amber, Reflecting Pool, Arcane Signet): only the allowed colors, none with nothing to read from; Basalt Monolith + Rings of Brighthearth needs {3}+{2} to start (a tapped Monolith needs it all from the other lands) |
 | fuzzy-rules | "Guess unknown rules" (T-131), engine side: scoring and slots with a small index, the real index (close unknown lines become `guessed`, far ones stay `ignored`, words that change how much, where or who must match), off restores every reading. **If it prints `WARN fuzzy-index.json is older than the set data`, that is only fewer templates, not a failure: rebuild with `node tools/build-fuzzy-index.js` (about 30 s) when merging data changes.** |
 | bridge-casting | A Bridge commander waits for WUBRG, continues casting ramp, respects explicit Esika/Bridge choices, and pays commander tax when recast; Esika in the ninety-nine retains automatic face selection. |
+| bridge-hand-recast | BB-5: Esika returned to hand casts The Prismatic Bridge for WUBRG with no commander tax (tax only from the command zone, CR 903.8), in every mode (Practice, Goldfish, Duel auto/seated face question, Pod, Remote); no 'Oracle: null → undefined tokens' line after a spell. |
 | ring | The Ring tempts you, Ring-bearer, Frodo's conditions, counters engine |
 | ring-games-a, ring-games-b | Second and third part of ring: the Ring temptation histogram over 600 simulated games; 500 Monte Carlo games with no engine error. Split out of ring.test.js (TEST-SPEED). |
 | tutors | Tutors and which card they fetch |
@@ -485,6 +486,7 @@ games to make sure nothing throws. Add a new `tests/engine/<feature>.test.js` fo
 | ui/sample-on-table | A Simulate sample game replays on the real Practice table: after turn N the table equals the simulation's own state (hand, battlefield, graveyard, life), then Next turn plays on (browser test) |
 | ui/viewer-everywhere | Every card on every tab opens in the card viewer: click, 🔍 corner or right-click (browser test) |
 | ui/desktop-viewer | PC: clicking a card opens the viewer (price, previous / next); the autopilot speed slider (browser test) |
+| ui/card-pace | The speed slider's "1 card every N s" is the time of each card: Duel Play shows a step one card at a time, each held N s on the board as it stood then; Practice takes N s per card; full speed has no per-card wait (browser test) |
 | ui/cardview | Phone tap menu (bottom sheet) and card viewer: next/previous, printings, shop links (browser test) |
 | ui/ab-picks | A/B test: Cut on a card writes "- Card" and offers replacements under it (popular cards for the same job, in the deck's colors, not in the deck); tapping one writes "+ Pick", a second pick replaces it, another tap takes it back (browser test) |
 | ui/tutorial | Tutorial coach marks (tutorial.js): off by default under a test driver; every tab's tour on its first visit, once (3–6 steps, a dialog with the focus and "2 of 6"); the spotlight on each step's element and the bubble on screen; Next, Back, the arrow keys, Skip, Esc; the dimmed page takes no taps; a tap step lets the tap reach the app; "?" replays the tab's tour and restarts the tutorial; the welcome card (Take the tour / Skip, once; Skip keeps tours quiet); first goals in the ? menu (ticked as they happen, Show me); first-time tips (once, not after the feature is used, Show me runs it); What's new after an update (only what is new, once, kept through Reset, also in the ? menu); "Every feature" (each tab's long tour, and every tab in one tour with "Next tab ›"; chosen as the style, first visits show the long tour; spotlight on each element, PC and iPhone); iPhone portrait and landscape, iPad; reduced motion (browser test) |
