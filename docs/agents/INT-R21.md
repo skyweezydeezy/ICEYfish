@@ -49,3 +49,82 @@ Plan: INT-R20's recommendations, full size: wave A R21-01..06. Briefs: docs/agen
 - 19:36Z R21-05 follow-up 2 0be0bda0 (its engine red only on combo-board, the known R21-02 overflow): a declined 'may' gives the once-each-turn use back (one line in r2105Zombies); check '[Duel seated] may declined then accepted'. No official ruling found (stated in its note as the general reading). Known gap: a second loss while the first trigger is still on the stack is blocked. Merged; r21-05 51, r20-05, teach-ct49, review297 pass; matrix-check --strict 0 warnings. Pod fingerprint line confirmed as R21-04's (batch 7).
 - 19:45Z combo-board stack (bisected with worktrees at each merge point): passes at 5fe4ad95 (+ R21-05 follow-up), fails from e139c513 (+ R21-02). Measured with node --stack-size: live v387 already needs ~978 KB (Node default 984 KB); + five areas ~986; + R21-02 ~994. R21-02's follow-up 553eb1e9 (its six cases as helpers r2102<Name>Fx) alone still ~986 (fails). INT-R21 behaviour-neutral conversion at merge (commit a577ba32, named in its message): R21-01/05/06's six inline case bodies (r2105Zombies, r2106Reach, r2106Kw, r2101Mana, r2101Heir, r2101Copy) moved to helpers r21h_<case>; stack need back to ~978 KB (= v387). Hoisting round 20's inline cases too gave no further headroom (not applied). 29 files pass incl. combo-board; matrix-check --strict r21-01/02/05/06 0 warnings. Known issue for round 22: live has ~6 KB of stack headroom on combo-board's trigger loop (fireOnce depth cap 25): a real overflow risk in the browser too. R21-07 told to keep all fx out of applyEffectsRaw and report its --stack-size floor. Push at 19:44Z cancelled the known-red run on 0444e64e.
 - 19:50Z R21-07 Complete de65c1f8 (its engine red only on combo-board = the R21-02 overflow; e31f82f green before): dilemma mechanic (one dilemma per choice of modes, per player per turn g._dilN / _dilSeq by turnSeq; ev {type:'dilemma'}; trigger kind 'dilemma' for the chooser's permanents; cond 'r2107Dil'; fx r2107Tokens / Self / Dig in helper r2107Fx). Cards: Seven of Nine, Jett Reno, Problem Solver, Melkotian Adjudicator, Elim Garak, Simple Tailor, Obsidian Order Operative, Gabriel Lorca, Mirror Menace, Tell Me What You See, Captain Benjamin Sisko, The Caretaker; Test of Loyalty as the control. Release-notes answers in docs/agents/R21-07.md (2+ modes = one; counts if countered; none for copies / random / no legal modes; Cancel = none). Hooks named: 'modal' case, castCard after PENDING.set, lockAbilityFx, condMet, one dispatch line. Sweep = v387, fingerprint 06dacb41 (0 lines). Merged after a577ba32 (clean; call lines r2004 -> r2102 -> r2107). combo-board stack floor ~978 KB (= v387); 15 files pass; matrix-check --strict 10 cards 0 gaps 0 warnings. Known issue: a modal spell with no lockable mode chooses at resolution, so its dilemma counts then.
+
+- 19:58Z batch 11 (worktree 11697baf = all seven areas + live v391): sweep = v387 (bad 0, 3213 turns, 10739 questions, every kind unchanged: target 565, may 590, mode 97, x 98); fingerprint 06dacb41 byte-identical to batches 5-10 (union of reported lines: R21-04's pod 6 line only). combo-board stack floor ~981 KB = live v391's own (the round adds nothing).
+- 20:02Z probe like with like (before worktree e024754c = live v391, after worktree 11697baf; both with the final oracle-probe.js; --all-cards 4 shards): 10467 cards both; open lines 7663 -> 7644, open cards 5717 -> 5706; IGNORED 1722 -> 1694, PARTIAL 754 -> 752, SILENT 314 -> 312, NOOP 215 -> 211, WAIT 3719 -> 3734 (lines moved from IGNORED to measured-later), PROBE-LIMIT 922 -> 924. 17 cards better, 0 worse: Astute Terraformer, Culber and Stamets, Gwyndala, Spot, Starfleet Academy (R21-01); Fleet Captain Pike, Georgiou, Julian Bashir, Lwaxana Troi, Sins of the Father (R21-02); Dominate, Sequence Engine (R21-03); Rain of Thorns (R21-04); Hela // Dark Tutor (R21-05); Avengers Quinjet, Dominion Assault Force, Kogla and Yidaro (side effects of R21-03 / R21-06 lines, all better). The dilemma cards move WAIT -> WAIT (the probe cannot face a dilemma: a probe item, its tests prove them). Boarding Action / Transporter Malfunction / Pattern Buffer are not counted: the probe-tool fix is in both runs.
+- 20:03Z tests/README.md rows r21-01..07; What's new v392 (live 391 + 1); UI tutorial + whatsnew-cards and whatsnew / version pass. tests/timings.json refreshed from run 47561271224 (a577ba32): shards 1460 / 1460 / 1460 / 1461 s (180-181 files each).
+## Merged
+| Branch | Commit(s) | Own tests | Notes |
+|---|---|---|---|
+| claude/r21-04-modal4 | c0b3cf1, 5907b86 | r21-04 65 | tryCounter0 + r2104Second; parseEffects edict line; r2003Line one line; follow-up tests only |
+| claude/r21-05-adventure2 | b96585ca, 2759da7e, 0be0bda0 | r21-05 51 | adventure block owner; trackLife setter + acting() named; castAdventure0 double count fixed |
+| claude/r21-03-xcost | 2eab25a | r21-03 87 | X sheet owner; castCard X block, bounce parse / doBounce (mvX), castScore named; r20-10 / r18-06 scenes |
+| claude/r21-01-trk-tokens | 50c6dbe | r21-01 95 | own block; canAttack, abCost0, sacPoolOf named; Partial (size) |
+| claude/r21-06-blocktime | f593d73 | r21-06 53 | r2106BlockAbs in resolveCombatVs; enterWithTriggers graft; decide.js 2 lines |
+| claude/r21-02-trk-other | 76486438, 553eb1e9 | r21-02 142 | own block + r2102Early; many one-line touches named; oracle-probe.js one word; follow-up hoisted its cases |
+| claude/r21-07-dilemma | de65c1f8 | r21-07 122 | wave B; hooks named; new ev / trigger kind 'dilemma' (announced) |
+| INT-R21 conversion | a577ba32 | combo-board | six R21 inline case bodies -> r21h_<case> helpers (behaviour-neutral) |
+| live | v388 1bb1a8f5, v391 e024754c | | data, Teach #451 / #457 / TEACH-IMPORT (sim.js), oracle-probe.js |
+No R21_STRICT gate reached the branch.
+
+## Card matrix (Practice | Goldfish | Duel auto | Duel seated | Pod | Remote); every ok cell names a check (VERBOSE=1); matrix-check --strict (QNA incl.) 0 gaps 0 warnings on r21-01..07, re-run by INT-R21 on the merge
+- R21-01 Gwyndala, Culber and Stamets, Starfleet Academy: ok in all six. Photosynthetic Physician, Starfleet Spanner Jockey, Astute Terraformer: ok in five, Remote n/a (no question: pay / resolve sheets only).
+- R21-02 Kobayashi Maru Scenario, Fleet Captain Pike, Lwaxana Troi, Julian Bashir, Sins of the Father, Boarding Action, Transporter Malfunction, Pattern Buffer Preservation: ok in all six (Cancel n/a on triggers, 603.3). Georgiou: ok in five, Remote n/a (no question).
+- R21-03 Entrancing Melody, Stolen by the Fae, Repeal, Blue Sun's Twilight, Dominate: ok in all six. March of Otherworldly Light: ok in all six, but Duel auto / Pod prove "holds, nothing paid" (the autopilot never casts it: pre-existing). Sequence Engine's X sheet: r21-03 checks + r20-10 / r18-06 matrix.
+- R21-04 Cryptic Command (held-back counter), Rain of Thorns, Witch of the Moors, Grave Venerations, Cormela: ok in all six.
+- R21-05 Hela // Dark Tutor, Midgar // Reactor Raid: ok in all six.
+- R21-06 Moopsy, Shifting Ceratops, Aquastrand Spider: ok in all six (no Cancel inside combat; "Not now" declines).
+- R21-07 Seven of Nine, Jett Reno, Melkotian Adjudicator, Elim Garak, Obsidian Order Operative, Gabriel Lorca, Tell Me What You See, Captain Benjamin Sisko, The Caretaker, Test of Loyalty (control): ok in all six.
+
+## Usage (get_session; Sonnet medium)
+| Session | Output tokens | Cost USD |
+|---|---|---|
+| R21-01 | 93,109 | 4.90 |
+| R21-02 (2 reports) | 154,212 | 9.72 |
+| R21-03 | 65,356 | 3.06 |
+| R21-04 (2 reports) | 71,269 | 3.65 |
+| R21-05 (4 reports) | 77,951 | 5.57 |
+| R21-06 | 67,277 | 3.36 |
+| R21-07 | ~75,000 | ~3.7 |
+| Work total (7 sessions) | ~604,000 | ~33.96 |
+| INT-R21 (Opus medium, at 19:55Z) | ~80,000 | ~10.3 |
+Round 20: work $27.54 (8 sessions). Round 21: work ~$34 (7 sessions, avg ~$4.85), wall time 18:25Z -> about 20:15Z; one monthly spend-limit stop (~18:51-19:13Z, all three sessions resumed).
+
+## RECOMMENDATIONS FOR THE NEXT ROUND (round 22): the round-21 after-action review
+### Planned vs happened
+- Planned: six wave-A areas (R21-01 tokens + mana, R21-02 "other", R21-03 X-cost legality, R21-04 modal part 4, R21-05 adventure part 2, R21-06 block-time abilities); area 9 (import) and later area 7 (dilemma, MAIN 12 at 18:27Z, the owner's word) as wave B. Happened: all seven merged; area 9 was not needed (the two "missing" cards were in the data under their full names). 6 Complete, R21-01 Partial (size). 44 cards taught or re-proven, a new mechanic (dilemma), a rules gap closed for every X spell / ability with an X-dependent target. Sweep identical to v387 throughout; fingerprint one line (R21-04's Witch of the Moors in a Pod).
+- What worked: card-verdicts in the brief caught the wrong card names before any session started (round 20 lost two cards to this). Distinct anchors: zero conflicts between the three Star Trek blocks and R21-07 (the only adjacency was resolved in R21-07's own merge). Merging R21-04 first let the wave-B dilemma session start 14 minutes into the round. Bisecting with a worktree at each merge point found the red's commit in one pass.
+- What went wrong: (1) combo-board overflowed the stack after R21-02: not one bad line but a structural margin: live v387 already needed ~978 KB for combo-board's trigger loop against Node's 984 KB default, so every inline case body in applyEffectsRaw (and any local in the fireOnce -> applyEffects -> enterWithTriggers chain) counts. Cost: one red, two follow-ups, a merge-time conversion. (2) The monthly spend limit stopped four sessions at ~18:51Z; all resumed when re-prompted (owner's rule), ~20 min lost. (3) Two sessions compared fingerprints against bases that lacked an already-merged branch and reported its line as theirs. (4) Live moved three times (v388 data, v389-391 Teach ships with sim.js), so the probe pair was re-based twice.
+
+### Plain count left (known issues after round 21)
+- Engine headroom: combo-board needs ~981 KB of stack on live v391 (Node default 984 KB; the browser is similar): a deep trigger loop can overflow in the app.
+- Star Trek: Ambulatory Reactor, Hugh, Kai Winn, Scotty, Guidance Failure (R21-01 left); Georgiou / Kobayashi / Lwaxana WAIT lines unmeasured; autopilot never uses Gwyndala's copy, Starfleet Academy mana, Spot's Food ability, Physician's graveyard ability.
+- X costs: the autopilot never casts March of Otherworldly Light (pickRemovalTarget reads g.xValue 0); {X} abilities of Rydia, Geth, Lazav, Osgir, Lazotep Quarry, Gorilla Shaman, Deepfire Elemental (parse missing) and Profane / Kozilek's Command not X-gated.
+- Modal / dilemma: a modal spell with no lockable mode chooses (and faces its dilemma) at resolution; Cryptic's bounce target on the counter path is picked as it resolves; "at random" modes; copies / another chooser untested (no card).
+- Culber and Stamets mode 1 / "+1/+1 counter on target creature" offers only the caster's creatures (engine-wide).
+- Hela: a second loss while the first trigger is still on the stack is blocked; no official ruling found for a declined "you may ... once each turn".
+- Block-time: manlands that gain reach (Stirring Wildwood, Cactus Preserve); "can block an additional creature" statics.
+- Adventure: unread second halves beyond Hela / Midgar (count not taken); dead a.adventure menu code.
+
+| # | Area | Cards / subsystem | Files and regions | Why next | Wave |
+|---|---|---|---|---|---|
+| 1 | Stack headroom | cut the per-level stack of the trigger loop (hoist applyEffectsRaw's largest inline case bodies, or an explicit work queue for fireOnce depth), target <= 900 KB for combo-board; add a test that runs combo-board at --stack-size=900 | applyEffectsRaw, fireOnce, enterWithTriggers (owner) | a real crash risk with ~3 KB headroom on live | A, FIRST (others rebase on it) |
+| 2 | Star Trek leftovers | Ambulatory Reactor (restricted mana), Hugh (replicate), Kai Winn (chosen name), Scotty (beam me up), Guidance Failure | own block `// R22-02` after r2101Line | R21-01's named leftovers | A |
+| 3 | Autopilot use of person-only abilities | Gwyndala copy, Starfleet Academy, Spot Food, Photosynthetic Physician, Lwaxana value bar, March of Otherworldly Light casting | autoGate / abilityGate lines, pickRemovalTarget (g.xValue) | person-only today | A |
+| 4 | X-gating part 2 | the {X} abilities listed above + Profane / Kozilek's Command | 'x' sheet, xAutoCap (owner) | R21-03's leftovers | A |
+| 5 | Modal part 5 | modes chosen at cast for every modal spell (no resolution-time choice), Cryptic counter-path target at cast, one "at random" card, a copied modal spell (no dilemma) | lockTargets / 'modal' (owner) | R21-04 / R21-07 leftovers | A, after 1 |
+| 6 | Target-any-creature counters | "+1/+1 counter on target creature" lists every player's creatures (Culber mode 1 and the engine-wide case) | the shared counters case (owner) | engine-wide rules gap | A |
+| 7 | Adventure part 3 | the remaining unread second halves (run R20-05's script, list the count), remove dead a.adventure menu code | adventure block (owner) | R21-05 stretch not done | A |
+| 8 | Block-time part 2 | manlands gaining reach (Stirring Wildwood, Cactus Preserve) at block time | r2106BlockAbs (owner) | R21-06 leftover | A (small) |
+| 9 | Probe part 10 (owner's word) | "when asked" snap + counter visibility; WAIT lines for Georgiou / Kobayashi / Lwaxana | oracle-probe.js | timing work invisible | optional |
+| 10 | Test infra (MAIN) | tests/timings.json refreshed in this PR (1460-1461 s per shard); check after round 22 | tests/timings.json | shard balance | MAIN, with the merge |
+Hot-spot owners for round 22: area 1 owns applyEffectsRaw's structure, fireOnce and enterWithTriggers (everyone else adds fx in a helper function, one call line per case); area 4 owns the 'x' sheet and xAutoCap; area 5 owns lockTargets / CAST_LOCK / lockAbilityFx / 'modal' / tryCounter0; area 6 owns the counters case; area 7 the adventure block; area 8 r2106BlockAbs; area 3 names every autoGate / abilityGate line it touches.
+
+### Session plan for round 22
+- Area 1 first (Sonnet medium, or Opus medium given the engine-wide risk; MAIN's call), alone for its first report; then areas 2-8 in parallel from the merged head (7 Sonnet medium sessions); area 9 only on the owner's word. One Opus medium compile session. Expect about $35-40 at round-21 rates (~$4.85 per area).
+
+### Process changes learned while merging (round 21)
+(a) New fx cases never go inline in applyEffectsRaw: each card's effect is a helper function and the switch gets one call line (a stack-frame rule; briefs say it, and the compile session checks `node --stack-size=984 tests/engine/combo-board.test.js` at every merge until area 1 restores headroom).
+(b) A session that reports a fingerprint line compares against a worktree at its ACTUAL base (the merge it built on), not an older commit; the compile session checks a reported line against the union already merged before sending it back.
+(c) When the compile session re-prompts a session after a limit stop, it includes the current head and whether the session's previous report was already merged, so the session does not re-report merges only.
+(d) When live moves with sim.js changes mid-round, the probe pair is re-run on that live (before) and the merged head (after) with the same final probe tool.
