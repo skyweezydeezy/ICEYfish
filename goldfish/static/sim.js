@@ -5556,6 +5556,7 @@
     }
     if (a._wrathModes) { a.spellFx.push({ type: 'modal', modes: a._wrathModes, pick: 1 }); a._wrathModes = null; }
     if (a.isInstantSorcery && /\btarget [^.\n]*cards? from (?:your|a) graveyard to (?:your|its owner's) hand/i.test(text)) { const mark = fx => { for (const f of fx) { if (f.type === 'gyReturn' && !f.random) f.lockCast = true; else if (f.type === 'modal') f.modes.forEach(mark); } }; mark(a.spellFx); }          // R18-01: a spell's graveyard card is a target, chosen as it is cast
+    if (!a.isInstantSorcery) { const markT = fx => { for (const f of fx) { if (f.type === 'gyReturn' && !f.random) f.lockCast = true; else if (f.type === 'modal') f.modes.forEach(markT); } }; for (const t of a.triggers || []) if (/\btarget [^.\n]*cards? from (?:your|a) graveyard to (?:your|its owner's) hand/i.test(t.text || '') && !/\bat random\b|\bup to\b/i.test(t.text || '')) markT(t.fx || []); }          // R19-03 (603.3c): an enters trigger's "return target ... card from your graveyard to your hand" (Archaeomancer, Eternal Witness) picks its card as the trigger goes on the stack; "up to" stays at resolution (the choice may be none)
     if (!a.linkReturn && /\bexile [^.]*until ~ leaves the battlefield/i.test(text)) { a.linkReturn = 'battlefield'; a.untilOne = true; }          // BLINK-B: the one-ability wording (Banishing Light): if ~ left before it resolved, nothing is exiled
     if (a.citadel) for (const t of a.triggers) if (t.kinds.includes('combat')) t.cond = { kind: 'siege', mode: 'khans' };
     if (a.isInstantSorcery && !a.prot && /(^|\n)creatures you control gain indestructible until end of turn\.?(\n|$)/i.test(card.oracle_text || '')) a.prot = 'flawless';          // ENG-RESP1: Flawless Maneuver (the spell's own effect is already read): the autopilot answers a wrath or lethal damage with it
@@ -13532,19 +13533,22 @@
         case 'landOrDraw': { let l0 = g.hand.find(h => h.card.a.isLand && !h.card.a.fetch) || g.hand.find(h => h.card.a.isLand); if (l0 && g.ask && !g.dry) l0 = decide(g, { kind: 'land', options: g.hand.filter(h => h.card.a.isLand), def: l0, optional: true, source }); if (l0) { g.hand.splice(g.hand.indexOf(l0), 1); const np = enterWithTriggers(g, l0, {}, ev); ev.push({ type: 'rampLand', inst: l0, perm: np, source }); } else draw(g, 1, ev); break; }
         case 'modal': {                                                                                        // "choose one / two / one or more": the modes that are worth the most right now
           const ML = lockRec ? null : tgtLock(g, f);          // R18-01: a modal spell's modes (601.2b) and their targets (601.2c) are chosen as it is cast (CAST_LOCK): the modes chosen then are played at resolution
-          if (lockRec && (source || f.random || (g.lastCast && (g.lastCast.entwined || g.lastCast.card.a.escalate)))) break;          // abilities, "at random", entwine and escalate keep choosing as they resolve
+          if (lockRec && f.random) break;          // "at random" has no choice to make: the dice stay at resolution. R19-03: abilities (602.2b / 603.3c), entwine (702.42) and escalate (702.120) now choose their modes and targets in lock mode as well
+          const LS = lockRec ? lockSpell : g.lastCast;          // R19-03: the spell being cast (lockTargets) or the one resolving: its entwine / escalate
           const modeAdj = mode => (g.opp ? mode.reduce((t, x) => t + (x.type === 'abilCounter' && x.modal ? (r703List(g, { notMine: true }).length ? 8 : -8) : x.type === 'counterAny' ? (r703List(g, { notMine: true }).length || (g.pendingSpell && g.pendingSpell.inst && !g.pendingSpell.exiled && !g.pendingSpell.gone) ? 8 : -8) : 0) + (x.type === 'removal' && !x.noTarget ? (removalTargetsAll(g, x).some(r => threat(r.o, g, r.p) > removalBar(g)) ? 3 : -3) : 0), 0) : 0) + (mode.some(x => x.type === 'gyReturn' && !g.graveyard.some(i => matchesFilter(i.card, x.filter || ''))) ? -5 : 0);          // CT51: a removal mode counts for what it can hit (Kolaghan's Command: destroy the artifact), a return mode with nothing to return counts for nothing
           const scored = f.modes.map(mode => ({ mode, v: fxValue(g, mode) + modeAdj(mode) + (mode.some(x => x.type === 'removal' || x.type === 'counter') && !g.opp ? -50 : 0) })).sort((x, y) => y.v - x.v);
+          if (lockRec && !g.ask && !g.dry) { const live = scored.filter(x => !r608Dead(g, x.mode)); if (live.length && live.length < scored.length) scored.splice(0, scored.length, ...live); }          // R19-03 (700.2a): the autopilot does not choose a mode that has no legal target (the person's sheet already drops them)
           const pick = f.pickIf && (f.pickIf.kicked ? !!(g.lastCast && g.lastCast.kicked) : f.pickIf.filter === 'commander' ? g.battlefield.some(q => q.card.commander) : g.battlefield.some(q => matchesFilter(q.card, f.pickIf.filter))) ? f.pickIf.pick : f.pick == null ? 1 : f.pick;          // 'commander': the Will cards (T-036)
           let chosen = pick === 'any' ? scored.filter(x => x.v > 0) : scored.slice(0, pick);
+          if (lockRec && pick === 'any' && !chosen.length && scored.length) chosen = scored.slice(0, 1);          // R19-03: "one or more" is at least one
           if (ML && ML.modes) chosen = ML.modes.map(mode => ({ mode }));
           else if (f.random) { const ri = g.dry ? 0 : Math.floor(g.rnd() * f.modes.length); chosen = [{ mode: f.modes[ri] }]; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}random mode ${ri + 1} of ${f.modes.length}`, source }); }          // MODES-A: "choose one at random" (Summon: Magus Sisters): the dice choose, nobody else; a person is not asked
           else if (g.ask) { const will = f.pickIf && f.pickIf.filter === 'commander', src = source ? source.card : g.lastCast && g.lastCast.card, bl = will && src ? String(src.oracle_text || '').split('\n').filter(l => /^• /.test(l)) : [];          // the "Will" cards: one mode, or one or both with your commander out
             if (bl.length === f.modes.length) scored.forEach(x => { x.text = bl[f.modes.indexOf(x.mode)].slice(2); });
             { const all = [g].concat(otherPlayers(g)).concat(g.opp ? [g.opp] : []), live = m => m.what !== 'artifact' && m.what !== 'enchantment' && m.what !== 'planeswalker' && m.what !== 'creature' || all.some(o => o.battlefield.some(p => m.what === 'artifact' ? p.card.a.isArtifact : m.what === 'enchantment' ? p.card.a.isEnchantment : m.what === 'planeswalker' ? p.card.a.isPlaneswalker : isCreaturePerm(p))), dead = x => r608Dead(g, x.mode); if (scored.some(x => !dead(x))) { for (let k = scored.length - 1; k >= 0; k--) if (dead(scored[k])) scored.splice(k, 1); chosen = chosen.filter(x => scored.includes(x)); if (!chosen.length) chosen = scored.slice(0, pick === 'any' ? scored.length : pick); } }          // R5-11 + R6-08 (r608Dead: any targeted effect with nothing to target: destroy/exile/bounce/return/can't-block): a mode whose effect is "destroy target artifact/creature/..." with no such permanent anywhere is not offered (Plundering Barbarian: no artifact, only the Treasure)
             chosen = will && pick === 2 ? decide(g, { kind: 'mode', will: true, castMode: true, options: scored, def: chosen, multi: true, pick, upTo: true, min: 1, f, source }) || chosen : decide(g, { kind: 'mode', castMode: true, options: scored, def: chosen, multi: true, pick, f, source }); }          // castMode: a spell's own "choose one" is a choice made as it is cast (the engine asks it as the effects begin): cancellable
-          if (g.lastCast && g.lastCast.entwined && g.lastCast.card.a.spellFx.includes(f)) chosen = f.modes.map(mode => ({ mode }));          // entwine paid: both modes
-          { const esc = g.lastCast && g.lastCast.card.a.escalate && g.lastCast.card.a.spellFx.includes(f) ? g.lastCast.card.a.escalate : null;          // Collective Resistance: each mode beyond the first costs {G}
+          if (!ML && LS && LS.entwined && LS.card.a.spellFx.includes(f)) chosen = f.modes.map(mode => ({ mode }));          // entwine paid: both modes (R19-03: in lock mode, as it is cast; the modes' targets are locked below)
+          { const esc = !ML && !source && LS && LS.card.a.escalate && LS.card.a.spellFx.includes(f) ? LS.card.a.escalate : null;          // Collective Resistance: each mode beyond the first costs {G}
             if (esc && !g.dry && chosen.length > 1) { const keep = chosen.slice(0, 1); for (const c of chosen.slice(1)) { if (canPay(esc, allUnits(g)) && pay(g, esc) != null) keep.push(c); else { ev.push({ type: 'note', text: 'Escalate: no mana for another mode, it is not chosen', source }); break; } } chosen = keep; } }
           if (lockRec) { lockRec.map.set(f, { modes: chosen.map(c => c.mode) }); for (const c of chosen) applyEffects(g, c.mode.filter(lockable), source, ev, subject); break; }          // R18-01: lock mode: the chosen modes are kept and each one's targets are locked now
           for (const c of chosen) applyEffects(g, c.mode, source, ev, subject);
@@ -14884,6 +14888,7 @@
               t.tapped = true; tapEvent(od, t, ev); ev.push({ type: 'note', text: `Tapped ${t.card.name}`, source }); g._tappedThat = t; break;
             }
           }
+          if (f.what === 'all' && isPod(g) && !lockRec) { const tp = []; for (const o of otherPlayers(g).filter(x => !x.dead)) for (const q of o.battlefield.filter(x => isCreaturePerm(x) && !x.tapped)) { q.tapped = true; tapEvent(o, q, ev); tp.push(q); } if (tp.length) ev.push({ type: 'note', text: `Tapped ${tp.map(q => q.card.name).join(', ')}`, source }); break; }          // R19-03: "tap all creatures your opponents control" taps every opponent's creatures in a Pod, not only the nearest seat's (Cryptic Command)
           const d = g.opp, single = f.what !== 'all', L = single && !lockRec ? tgtLock(g, f) : null;
           if (L && !(L.t && d.battlefield.includes(L.t) && targetable(d, L.t))) { ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); break; }          // CR 608.2b
           const ups = d.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && (!single || targetable(d, q))).sort((x, y) => threat(d, g, y) - threat(d, g, x));
@@ -15623,15 +15628,20 @@
         }
         case 'jeskaMana': if (f.forced || g.battlefield.some(q => q.card.commander)) { const jo = handOpp(g, source, true), k = jo ? jo.hand.length : g.opp ? 0 : 4;          // R10-02: the target opponent (a Pod: the fullest hand, a person chooses the seat)
  for (let i = 0; i < Math.min(k, 12); i++) g.floating.push({ src: null, colors: new Set(['R']), floating: true }); ev.push({ type: 'mana', n: k, source }); } break;
-        case 'mysticConf': {          // Mystic Confluence (NL-IN): choose three, the same mode more than once: return target creature / draw a card (the counter mode needs a spell on the stack, see counterAnswer)
-          const BF = { type: 'bounce', what: 'creature', own: true, crimeT: 'creature' }, mo = [{ mode: 'bounce', text: "Return target creature to its owner's hand" }, { mode: 'draw', text: 'Draw a card' }];
+        case 'mysticConf': {          // Mystic Confluence (NL-IN): choose three, the same mode more than once: return target creature / draw a card (the counter mode needs a spell on the stack, see counterAnswer). R19-03 (601.2b-c): in lock mode the three modes are chosen as it is cast and each bounce round locks its own target (its own copy of BF, so one creature may be named twice); resolution plays the same rounds
+          const BF0 = { type: 'bounce', what: 'creature', own: true, crimeT: 'creature' }, mo = [{ mode: 'bounce', text: "Return target creature to its owner's hand" }, { mode: 'draw', text: 'Draw a card' }];
+          const MC = lockRec ? null : tgtLock(g, f), RR = MC && MC.rounds, rounds = [];
           let nb = 0, nd = 0;
           for (let i = 0; i < 3; i++) {
-            let m;
-            if (g.ask && !g.dry) { const dm = bounceBest(g, BF) ? mo[0] : mo[1], pk = decide(g, { kind: 'mode', what: 'confluence', options: mo, def: dm, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); m = pk && pk.mode ? pk.mode : dm.mode; }
+            const BF = RR ? RR[i].bf : lockRec ? Object.assign({}, BF0) : BF0; let m;
+            if (RR) m = RR[i].m;
+            else if (g.ask && !g.dry) { const opts = r608Dead(g, [BF]) ? [mo[1]] : mo, dm = bounceBest(g, BF, lockRec && lockRec.taken) && opts.length > 1 ? mo[0] : mo[1], pk = decide(g, { kind: 'mode', what: 'confluence', castMode: !!lockRec, options: opts, def: dm, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); m = pk && pk.mode && opts.some(x => x.mode === pk.mode) ? pk.mode : dm.mode; }
+            else if (lockRec) { applyEffects(g, [BF], source, ev, null); m = lockRec.map.has(BF) ? 'bounce' : 'draw'; rounds.push({ m, bf: BF }); continue; }          // the autopilot: the best creature not already taken, else a card
             else { const n0 = (g.opp ? g.opp.battlefield.length : 0) + g.battlefield.length; applyEffects(g, [BF], source, ev, null); m = (g.opp ? g.opp.battlefield.length : 0) + g.battlefield.length < n0 ? 'done' : 'draw'; if (m === 'done') { nb++; continue; } }
+            if (lockRec) { if (m === 'bounce') { applyEffects(g, [BF], source, ev, null); if (!lockRec.map.has(BF)) m = 'draw'; } rounds.push({ m, bf: BF }); continue; }
             if (m === 'bounce') { applyEffects(g, [BF], source, ev, null); nb++; } else { draw(g, 1, ev); nd++; }
           }
+          if (lockRec) { lockRec.map.set(f, { rounds }); break; }
           ev.push({ type: 'note', text: `Mystic Confluence: ${nb}× return target creature, ${nd}× draw a card`, source });
           break;
         }
@@ -19518,7 +19528,7 @@
     if (n != null && inst._af) { inst._af.afTurn = g.turn; inst._af = null; }
     if (n != null && inst._mono) { g.monolithTurn = g.turn; inst._mono = false; }          // Darksteel Monolith: used for this turn
     if (n != null && inst._warped) { g.warpedTurn = g.turn; inst._warped = false; }          // Warped Space: used for this turn
-    inst.entwined = false; if (n != null && !g.dry && inst.card.a.entwine && canPay(inst.card.a.entwine, allUnits(g)) && pay(g, inst.card.a.entwine) != null) { inst.entwined = true; ev.push({ type: 'note', text: `${inst.card.name}: entwined` }); }          // entwine
+    inst.entwined = false; if (n != null && !g.dry && inst.card.a.entwine && canPay(inst.card.a.entwine, allUnits(g)) && entwineWanted(g, inst) && pay(g, inst.card.a.entwine) != null) { inst.entwined = true; ev.push({ type: 'note', text: `${inst.card.name}: entwined` }); }          // entwine
     if (n != null && !g.dry && inst.card.a.buyback && !inst.foreign && canPay(inst.card.a.buyback, allUnits(g)) && pay(g, inst.card.a.buyback) != null) { inst.buybackPaid = true; ev.push({ type: 'note', text: `${inst.card.name}: buyback paid` }); }          // buyback
     if (n != null && !g.dry && (inst.card.a.mv || 0) > n && !inst.card.a.isLand) { const cs = (tableHas(g, 'cellarspawn') ? g.battlefield.filter(x => x.card.a.cellarspawn) : []).length; if (cs) damageOpp(g, ((inst.card.a.mv || 0) - n) * cs, ev, null, false, true); }          // Ancient Cellarspawn: less mana spent than its mana value
     inst._castExile = g.exile.includes(inst);
@@ -26319,6 +26329,14 @@ g.actSeq = (g.actSeq || 0) + 1;
   // lockTargets runs the targeted effects of a spell in a "lock mode" (lockRec set): each picker (the autopilot's choice, or the person's 'target'
   // question) records its target on the stack object instead of acting. The counter / response questions then name it, and on resolution the
   // handlers use the stored target (lockOf) and check it is still legal (CR 608.2b) instead of picking again.
+  // R19-03 (702.42): entwine is chosen as the spell is cast. The autopilot entwines when it can pay and every mode has a legal target (700.2a: a mode without one cannot be chosen); a seated person is asked (Cancel backs the cast out) and the autopilot's answer is the default
+  function entwineWanted(g, inst) {
+    const ent = inst.card.a.entwine, want = !(inst.card.a.spellFx || []).some(f => f.type === 'modal' && f.modes.some(m => r608Dead(g, m)));
+    if (!g.ask || g.dry) return want;
+    const lab = 'Entwine ' + costText(ent) + ': choose all modes';
+    return decide(g, { kind: 'protect', options: [lab], def: want ? lab : null, optional: true, why: 'An additional cost: pay the entwine cost and every mode happens', source: inst }) != null;
+  }
+  let lockSpell = null;                                        // R19-03: the spell lockTargets is choosing for (its entwine / escalate decide how many modes the modal case locks)
   let lockRec = null;                                          // { map: effect -> { t, face, none }, taken: Set } while targets are being chosen
   const LOCKS = new WeakMap(), PENDING = new WeakMap();        // game -> locks in force while its spell resolves; spell instance -> locks (for the counter question)
   const copyPermOk = (kind, q) => !q.asLand && !q.phased && !/\bAura\b/.test(q.card.type_line || '') && (/permanent/.test(kind) || (/artifact/.test(kind) && q.card.a.isArtifact) || (/creature/.test(kind) && isCreaturePerm(q)));          // R7-08: what a "copy of target artifact / creature / permanent" may copy
@@ -26352,7 +26370,9 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ---- R18-01 ----
   CAST_LOCK.push(f => f.type === 'modal' && !f.random && f.modes.some(m => m.some(x => lockable(x))));          // R18-01: a modal spell's modes and their targets are chosen as it is cast
   CAST_LOCK.push(f => f.type === 'gyReturn' && !!f.lockCast);          // R18-01: Regrowth, Kolaghan's Command, Stray from History: "return target ... card from your graveyard" is a target chosen as the spell is cast
-  CAST_LOCK.push(f => f.type === 'r1703Untap2');          // R18-01 (R17-03 Make It So, mode 1): the permanent and the player are chosen as it is cast
+  CAST_LOCK.push(f => f.type === 'r1703Untap2');
+  // ---- R19-03 ----
+  CAST_LOCK.push(f => f.type === 'mysticConf');          // R19-03 Mystic Confluence: its three modes (and each return-target-creature mode's target) are chosen as it is cast          // R18-01 (R17-03 Make It So, mode 1): the permanent and the player are chosen as it is cast
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
   //
@@ -26390,8 +26410,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const a = inst.card.a, fxs = inst.overloaded ? (a.overload && a.overload.fx) : a.spellFx;
     if (g.dry || !g.opp || !a.isInstantSorcery || !fxs || !fxs.length || a.jeska || lockRec || !fxs.some(lockableBase)) return null;
     const rec = { map: new Map(), taken: new Set() }, xv = g.xValue;
-    lockRec = rec; if (a.cost && a.cost.x && fxs.some(f => f.mvMax === 'X' || f.type === 'phaseOutX')) g.xValue = xOfInst(inst);          // March of Otherworldly Light: the targets are chosen knowing X
-    try { applyEffects(g, fxs.filter(lockableBase), null, [], null); } finally { lockRec = null; g.xValue = xv; }
+    lockRec = rec; lockSpell = inst; if (a.cost && a.cost.x && fxs.some(f => f.mvMax === 'X' || f.type === 'phaseOutX')) g.xValue = xOfInst(inst);          // March of Otherworldly Light: the targets are chosen knowing X
+    try { applyEffects(g, fxs.filter(lockableBase), null, [], null); } finally { lockRec = null; lockSpell = null; g.xValue = xv; }
     if (rec.map.size) announceLocks(g, null, rec, ev, inst);
     return rec.map.size ? rec : null;
   }
@@ -26582,9 +26602,9 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (best) bounceOf(g, best, source, ev);
   }
   // review 325: the creature the autopilot would return (the same score and bar as doBounce), or null: Mystic Confluence's default mode for a seated person is the autopilot's choice
-  function bounceBest(g, f) {
+  function bounceBest(g, f, skip) {          // skip: permanents another target of the same spell already took (R19-03)
     const d = g.opp; if (!d) return null; let best = null, bs = removalBar(g);
-    for (const p of d.battlefield) { if (!(f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) || !targetable(d, p) || (f.tapped && !p.tapped)) continue; const sc = threat(d, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0); if (sc > bs) { bs = sc; best = p; } }
+    for (const p of d.battlefield) { if ((skip && skip.has(p)) || !(f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) || !targetable(d, p) || (f.tapped && !p.tapped)) continue; const sc = threat(d, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0); if (sc > bs) { bs = sc; best = p; } }
     return best;
   }
   // R5-07 / R6-09: the one owner of phasing out. A permanent phases out (not a leave-the-battlefield event: no leave triggers, no token "leaves", Auras and Equipment stay attached and go with it)
