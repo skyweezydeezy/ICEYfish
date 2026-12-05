@@ -14940,7 +14940,7 @@
               t.tapped = true; tapEvent(od, t, ev); ev.push({ type: 'note', text: `Tapped ${t.card.name}`, source }); g._tappedThat = t; break;
             }
           }
-          if (f.what === 'all' && isPod(g) && !lockRec) { const tp = []; for (const o of otherPlayers(g).filter(x => !x.dead)) for (const q of o.battlefield.filter(x => isCreaturePerm(x) && !x.tapped)) { q.tapped = true; tapEvent(o, q, ev); tp.push(q); } if (tp.length) ev.push({ type: 'note', text: `Tapped ${tp.map(q => q.card.name).join(', ')}`, source }); break; }          // R19-03: "tap all creatures your opponents control" taps every opponent's creatures in a Pod, not only the nearest seat's (Cryptic Command)
+          if (f.what === 'all' && isPod(g) && !lockRec && !source) { const tp = []; for (const o of otherPlayers(g).filter(x => !x.dead)) for (const q of o.battlefield.filter(x => isCreaturePerm(x) && !x.tapped)) { q.tapped = true; tapEvent(o, q, ev); tp.push(q); } if (tp.length) ev.push({ type: 'note', text: `Tapped ${tp.map(q => q.card.name).join(', ')}`, source }); break; }          // R19-03: "tap all creatures your opponents control" taps every opponent's creatures in a Pod, not only the nearest seat's (Cryptic Command)
           const d = g.opp, single = f.what !== 'all', L = single && !lockRec ? tgtLock(g, f) : null;
           if (L && !(L.t && d.battlefield.includes(L.t) && targetable(d, L.t))) { ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); break; }          // CR 608.2b
           const ups = d.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && (!single || targetable(d, q))).sort((x, y) => threat(d, g, y) - threat(d, g, x));
@@ -15687,7 +15687,7 @@
           for (let i = 0; i < 3; i++) {
             const BF = RR ? RR[i].bf : lockRec ? Object.assign({}, BF0) : BF0; let m;
             if (RR) m = RR[i].m;
-            else if (g.ask && !g.dry) { const opts = r608Dead(g, [BF]) ? [mo[1]] : mo, dm = bounceBest(g, BF, lockRec && lockRec.taken) && opts.length > 1 ? mo[0] : mo[1], pk = decide(g, { kind: 'mode', what: 'confluence', castMode: !!lockRec, options: opts, def: dm, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); m = pk && pk.mode && opts.some(x => x.mode === pk.mode) ? pk.mode : dm.mode; }
+            else if (g.ask && !g.dry) { const opts = [g].concat(otherPlayers(g)).some(o => o.battlefield.some(q => isCreaturePerm(q) && !q.phased)) ? mo : [mo[1]], dm = bounceBest(g, BF, lockRec && lockRec.taken) && opts.length > 1 ? mo[0] : mo[1], pk = decide(g, { kind: 'mode', what: 'confluence', castMode: !!lockRec, options: opts, def: dm, again: i > 0, round: i + 1, of: 3, source: source && source.card ? source : null }); m = pk && pk.mode && opts.some(x => x.mode === pk.mode) ? pk.mode : dm.mode; }
             else if (lockRec) { applyEffects(g, [BF], source, ev, null); m = lockRec.map.has(BF) ? 'bounce' : 'draw'; rounds.push({ m, bf: BF }); continue; }          // the autopilot: the best creature not already taken, else a card
             else { const n0 = (g.opp ? g.opp.battlefield.length : 0) + g.battlefield.length; applyEffects(g, [BF], source, ev, null); m = (g.opp ? g.opp.battlefield.length : 0) + g.battlefield.length < n0 ? 'done' : 'draw'; if (m === 'done') { nb++; continue; } }
             if (lockRec) { if (m === 'bounce') { applyEffects(g, [BF], source, ev, null); if (!lockRec.map.has(BF)) m = 'draw'; } rounds.push({ m, bf: BF }); continue; }
