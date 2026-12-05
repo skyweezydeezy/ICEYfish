@@ -1,0 +1,260 @@
+/* ICEYfish - Mini games: the tab that holds the Puzzles (puzzle.js), the Ladder and the Tournament.
+   Both new games put your loaded deck against the built-in decks, ordered by their rating (decks/ratings.json, tools/rate-decks.js: every built-in
+   deck played every other one head to head in the Commander Duel, and a Bradley-Terry fit gives each one number, 1500 = the average deck).
+   - Ladder: ten rungs, from the lowest-rated built-in deck to the highest (the King of the Hill). Win a game to climb; a game with no winner is played
+     again; two lost games end the run.
+   - Tournament: a single-elimination bracket of 8, 16, 32 or 64 decks, seeded by rating, every match best of three (lose two games and you are out).
+     Your games are played on the 1v1 table (versus.js V.play); the matches between built-in decks are played by the engine, game by game, with the
+     same Duel rules the decks were rated with.
+   Saved in localStorage: "isf_ladder" and "isf_cup" (deck files, names and results only), "isf_mg" (the view last open). */
+(function () {
+  'use strict';
+  const G = window.Goldfish, A = window.__isfApi;
+  if (!G || !A) return;
+  const { esc } = A;
+  const $ = s => document.querySelector(s);
+  const RUNGS = 10, LIVES = 2, SIZES = [8, 16, 32, 64];
+  // The Duel the ratings were played with (tools/lib/fastest.js DUEL_OPTS): a simulated match between two built-in decks uses exactly these rules.
+  const DUEL_OPTS = { turns: 25, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, startLife: 40, prioritizeCommander: true, idealLandRatio: 0.42, noMaxHand: false, turnTimer: false, bookCombos: [] };
+  const store = {
+    get: k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } },
+    set: (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* blocked */ } },
+  };
+  const short = n => String(n).replace(/\s*\([^)]*\)\s*$/, '');
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  // ---- the tab's three views ------------------------------------------------------------------------------------------------------------
+  const views = { puzzle: null, ladder: renderLadder, cup: renderCup };
+  function pick(v) {
+    if (!(v in views)) v = 'puzzle';
+    document.querySelectorAll('#tab-puzzle .mg-pick').forEach(b => { const on = b.dataset.mg === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    document.querySelectorAll('#tab-puzzle .mg-view').forEach(e => { e.hidden = e.id !== 'mg-' + v; });
+    try { localStorage.setItem('isf_mg', v); } catch (e) { /* blocked */ }
+    if (views[v]) views[v]().catch(e => { const el = $('#mg-' + v); if (el) el.innerHTML = `<div class="mg-body"><p class="pz-err">Could not open: ${esc(e.message || String(e))}</p></div>`; });
+  }
+  document.querySelectorAll('#tab-puzzle .mg-pick').forEach(b => b.addEventListener('click', () => pick(b.dataset.mg)));
+  const shown = () => { try { return localStorage.getItem('isf_mg') || 'puzzle'; } catch (e) { return 'puzzle'; } };
+  new MutationObserver(() => { if (document.body.dataset.view === 'puzzle') pick(shown()); }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+
+  // ---- the ratings and the decks ----------------------------------------------------------------------------------------------------------
+  let RATINGS = null;
+  const ratings = () => RATINGS || (RATINGS = fetch('decks/ratings.json').then(r => { if (!r.ok) throw new Error('decks/ratings.json: ' + r.status); return r.json(); }).catch(e => { RATINGS = null; throw e; }));
+  async function rated() {          // the built-in decks with a rating, lowest first; your own deck (the same commanders) is left out
+    const [r] = await Promise.all([ratings(), A.ready]);
+    const mine = myCommanders();
+    return A.builtins().filter(b => r.decks[b.file]).map(b => Object.assign({ rating: r.decks[b.file].rating, rank: r.decks[b.file].rank, record: r.decks[b.file] }, b))
+      .filter(b => !mine || (b.commanders || []).slice().sort().join('|') !== mine).sort((a, b) => a.rating - b.rating);
+  }
+  const myCommanders = () => { const c = (A.S.cards || []).filter(x => x.commander).map(x => x.name).sort(); return c.length ? c.join('|') : ''; };
+  const myDeckName = () => { const c = (A.S.cards || []).filter(x => x.commander).map(x => x.name.split(',')[0]); return c.length ? c.join(' + ') : 'Your deck'; };
+  const haveDeck = () => !!(A.S.cards && A.S.cards.length);
+  const needDeck = el => { el.innerHTML = `<div class="mg-body"><p class="hint">Load your deck on the <a href="#" data-goto="deck">Build</a> tab first. It plays every game of the Ladder and the Tournament.</p></div>`; };
+  const ratingChip = b => `<span class="mg-rt" title="Rating from the built-in round robin: ${b.record.wins} wins, ${b.record.losses} losses, ${b.record.draws} no winner in ${b.record.games} games">${b.rating}</span>`;
+  const brChip = b => b.bracket ? `<span class="mg-br" title="Commander Bracket">B${b.bracket}</span>` : '';
+
+  // a built-in deck, ready for the engine (cached): the same loading as an opponent on the 1v1 table
+  const decks = new Map();
+  async function engineDeck(file) {
+    if (decks.has(file)) return decks.get(file);
+    const b = A.builtinByValue('builtin:' + file); if (!b) throw new Error('not a built-in deck: ' + file);
+    await window.Source.init();
+    const r = await window.Source.loadDeck(await A.builtinText(b));
+    const cards = A.markCommander(r.cards), policy = A.withPlan(b.policy || {}, b);
+    const d = { name: short(b.name), policy, deck: G.buildDeck(cards, r.tokens || [], policy && policy.tribe) };
+    decks.set(file, d); return d;
+  }
+  // one game between two built-in decks, played by the engine with the Duel rules: 0 (a wins), 1 (b wins) or null (no winner)
+  async function simGame(fa, fb, seed, first) {
+    const [a, b] = [await engineDeck(fa), await engineDeck(fb)];
+    const optsList = [a, b].map(x => Object.assign({}, DUEL_OPTS, { policy: x.policy || {} }));
+    try { const pod = G.playPod([a.deck, b.deck], optsList, seed >>> 0, [a.name, b.name], first); return pod.match.winner == null ? null : pod.match.winner; } catch (e) { console.error(e); return null; }
+  }
+  const rnd = () => (Math.random() * 0x7fffffff) >>> 0;
+
+  // a game of yours on the 1v1 table; back: the button on the game-over panel; done(result): 'win' | 'loss' | 'draw'
+  function playMine(file, seat, back, done) {
+    return window.__isfVersus.play('duel', { opp: 'builtin:' + file, seat, back, done, leave: () => { A.showTab('puzzle'); pick(shown()); } });
+  }
+  const seatSel = cls => `<label class="mg-seat">Your seat <select class="${cls}"><option value="human">I play my deck</option><option value="auto">Autopilot plays my deck</option></select></label>`;
+
+  // ---- Ladder ----------------------------------------------------------------------------------------------------------------------------
+  // The ten rungs are spread evenly over the ratings: the first is the lowest-rated deck, the last the highest (the King of the Hill).
+  function rungsOf(list) {
+    const n = list.length, k = Math.min(RUNGS, n), out = [];
+    for (let i = 0; i < k; i++) out.push(list[k === 1 ? n - 1 : Math.round(i * (n - 1) / (k - 1))]);
+    return out;
+  }
+  async function renderLadder() {
+    const el = $('#mg-ladder'); if (!el) return;
+    if (!haveDeck()) return needDeck(el);
+    const list = await rated(), me = myDeckName();
+    let L = store.get('isf_ladder');
+    if (!L || L.deck !== myCommanders() || !Array.isArray(L.rungs)) L = null;
+    const best = (store.get('isf_ladder_best') || {})[myCommanders()] || 0;
+    if (!L) {
+      el.innerHTML = `<div class="mg-body">
+        <div class="pz-head"><h2>Ladder</h2></div>
+        <p class="hint">Climb ${RUNGS} built-in decks, from the lowest-rated to the highest: the King of the Hill. Win a game to move up a rung. A game with no winner is played again. Two lost games end the run.</p>
+        <div class="pz-score"><span>Your deck <b>${esc(me)}</b></span><span>Best run <b>${best ? 'rung ' + best : '—'}</b></span></div>
+        <ol class="mg-rungs">${rungsOf(list).map((b, i) => `<li class="mg-rung"><span class="mg-no">${i + 1}</span><span class="mg-nm">${esc(short(b.name))}</span>${brChip(b)}${ratingChip(b)}</li>`).join('')}</ol>
+        <div class="row wrap">${seatSel('mg-l-seat')}<button type="button" class="primary mg-l-start">Start the climb</button></div></div>`;
+      el.querySelector('.mg-l-start').onclick = () => { store.set('isf_ladder', { deck: myCommanders(), rungs: rungsOf(list).map(b => b.file), at: 0, lives: LIVES, log: [], seat: el.querySelector('.mg-l-seat').value }); renderLadder(); };
+      return;
+    }
+    const byFile = new Map(list.map(b => [b.file, b])), rungs = L.rungs.map(f => byFile.get(f) || { file: f, name: f, rating: '—', record: { wins: 0, losses: 0, draws: 0, games: 0 } });
+    const over = L.lives <= 0, king = L.at >= rungs.length;
+    const lives = '<span class="mg-lives" title="Lost games left">' + '♥'.repeat(Math.max(0, L.lives)) + '<span class="mg-lost">' + '♡'.repeat(LIVES - Math.max(0, L.lives)) + '</span></span>';
+    const status = king ? `<div class="pz-banner win mg-banner"><b>👑 King of the Hill!</b> You beat all ${rungs.length} rungs with ${esc(me)}.</div>`
+      : over ? `<div class="pz-banner lose mg-banner"><b>Run over on rung ${L.at + 1}.</b> ${esc(short(rungs[L.at].name))} stopped the climb.</div>` : '';
+    el.innerHTML = `<div class="mg-body">
+      <div class="pz-head"><h2>Ladder</h2><button type="button" class="ghost mg-l-new">${king || over ? 'New run' : 'Give up'}</button></div>
+      <div class="pz-score" role="status"><span>Your deck <b>${esc(me)}</b></span><span>Rung <b>${Math.min(L.at + 1, rungs.length)}</b> of ${rungs.length}</span><span>${lives}</span><span>Best <b>${best ? 'rung ' + best : '—'}</b></span></div>
+      ${status}
+      <ol class="mg-rungs">${rungs.map((b, i) => { const res = L.log.filter(x => x.rung === i).map(x => x.r === 'win' ? '<span class="mg-w" title="Won">W</span>' : x.r === 'loss' ? '<span class="mg-l" title="Lost">L</span>' : '<span class="mg-d" title="No winner">D</span>').join('');
+        const cls = i < L.at ? ' done' : i === L.at && !over && !king ? ' now' : '';
+        return `<li class="mg-rung${cls}"><span class="mg-no">${i < L.at ? '✓' : i + 1}</span><span class="mg-nm">${esc(short(b.name))}</span>${res}${brChip(b)}${ratingChip(b)}</li>`; }).join('')}</ol>
+      ${over || king ? '' : `<div class="row wrap">${seatSel('mg-l-seat')}<button type="button" class="primary mg-l-play">Play rung ${L.at + 1}: ${esc(short(rungs[L.at].name))}</button></div>`}
+      ${L.note ? `<p class="hint">${esc(L.note)}</p>` : ''}</div>`;
+    el.querySelector('.mg-l-new').onclick = () => { store.set('isf_ladder', null); renderLadder(); };
+    const seat = el.querySelector('.mg-l-seat'); if (seat) seat.value = L.seat || 'human';
+    const play = el.querySelector('.mg-l-play');
+    if (play) play.onclick = () => {
+      L.seat = seat.value; store.set('isf_ladder', L);
+      const rung = L.at, file = L.rungs[rung];
+      playMine(file, L.seat, 'Back to the Ladder', r => ladderResult(rung, file, r)).catch(e => { L.note = 'Could not start: ' + (e.message || e); store.set('isf_ladder', L); renderLadder(); });
+    };
+  }
+  function ladderResult(rung, file, r) {
+    const L = store.get('isf_ladder'); if (!L || L.at !== rung || L.rungs[rung] !== file || L.lives <= 0) return;
+    L.log.push({ rung, r }); L.note = '';
+    if (r === 'win') L.at++;
+    else if (r === 'loss') L.lives--;
+    else L.note = 'No winner: that rung is played again.';
+    const bestAll = store.get('isf_ladder_best') || {}, reached = L.at >= L.rungs.length ? L.rungs.length : L.at;
+    if (reached > (bestAll[L.deck] || 0)) { bestAll[L.deck] = reached; store.set('isf_ladder_best', bestAll); }
+    store.set('isf_ladder', L);
+    renderLadder().catch(() => {});
+  }
+
+  // ---- Tournament --------------------------------------------------------------------------------------------------------------------------
+  // Standard seeding: seed 1 meets the lowest seed, and seeds 1 and 2 can only meet in the final.
+  function seedOrder(n) { let o = [1]; while (o.length < n) { const m = o.length * 2 + 1; o = o.flatMap(s => [s, m - s]); } return o; }
+  const roundName = (size, r) => { const left = size >> r; return left === 2 ? 'Final' : left === 4 ? 'Semifinals' : left === 8 ? 'Quarterfinals' : 'Round of ' + left; };
+  const need = bo => Math.floor(bo / 2) + 1;
+  function newCup(list, size, bestOf, field, seat) {
+    const pool = list.slice();
+    let chosen;
+    if (field === 'top') chosen = pool.slice(-(size - 1));
+    else { chosen = []; while (chosen.length < size - 1 && pool.length) chosen.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); }
+    // you are seeded at the field's middle rating (an unrated deck is an average deck); the built-in decks by their rating
+    const mid = chosen.map(b => b.rating).sort((a, b) => a - b)[Math.floor((chosen.length - 1) / 2)] || 1500;
+    const entrants = chosen.map(b => ({ file: b.file, name: short(b.name), rating: b.rating, bracket: b.bracket })).concat([{ you: true, name: myDeckName(), rating: mid }])
+      .sort((a, b) => b.rating - a.rating || (a.you ? -1 : 1));
+    const order = seedOrder(size), first = [];
+    for (let i = 0; i < size; i += 2) first.push({ a: order[i] - 1, b: order[i + 1] - 1, wa: 0, wb: 0, games: [], winner: null });
+    return { deck: myCommanders(), size, bestOf, field, seat, entrants, rounds: [first], round: 0 };
+  }
+  const youIdx = T => T.entrants.findIndex(e => e.you);
+  const myMatch = T => (T.rounds[T.round] || []).find(m => m.winner == null && (m.a === youIdx(T) || m.b === youIdx(T)));
+  const alive = T => T.rounds.every(r => r.every(m => m.winner == null || (m.a !== youIdx(T) && m.b !== youIdx(T)) || m.winner === youIdx(T)));
+  const champion = T => { const last = T.rounds[T.rounds.length - 1]; return last && last.length === 1 && last[0].winner != null ? last[0].winner : null; };
+  function score(T, m, w) { if (w === m.a) m.wa++; else if (w === m.b) m.wb++; m.games.push(w == null ? 'd' : w === m.a ? 'a' : 'b'); const k = need(T.bestOf); if (m.wa >= k) m.winner = m.a; else if (m.wb >= k) m.winner = m.b; }
+  function nextRound(T) {          // every match of the round is decided: pair the winners
+    const r = T.rounds[T.round]; if (r.some(m => m.winner == null) || r.length === 1) return false;
+    const nx = []; for (let i = 0; i < r.length; i += 2) nx.push({ a: r[i].winner, b: r[i + 1].winner, wa: 0, wb: 0, games: [], winner: null });
+    T.rounds.push(nx); T.round++; return true;
+  }
+  let simming = false;
+  // play every match of the round that is between two built-in decks, game by game (a game with no winner is played again, up to 5 tries;
+  // then the higher seed goes through, as a tiebreak), and show the progress
+  async function simRound(T, say) {
+    const r = T.rounds[T.round], todo = r.filter(m => m.winner == null && !T.entrants[m.a].you && !T.entrants[m.b].you);
+    let n = 0;
+    for (const m of todo) {
+      const A1 = T.entrants[m.a], B1 = T.entrants[m.b];
+      say(`${roundName(T.size, T.round)}: ${A1.name} vs ${B1.name} (${++n} of ${todo.length})…`);
+      let draws = 0;
+      while (m.winner == null) {
+        const w = await simGame(A1.file, B1.file, rnd(), m.games.length % 2);
+        if (w == null) { m.games.push('d'); if (++draws >= 5) { m.winner = Math.min(m.a, m.b); m.tiebreak = true; } }
+        else score(T, m, w === 0 ? m.a : m.b);
+        await sleep(0);
+      }
+      store.set('isf_cup', T);
+    }
+  }
+  async function advance(T, say) {          // simulate what is left of the round; if you are out, the whole bracket to the end
+    if (simming) return; simming = true;
+    try {
+      for (;;) {
+        await simRound(T, say);
+        if (myMatch(T)) break;
+        if (!nextRound(T)) break;
+        store.set('isf_cup', T);
+        if (myMatch(T)) { await simRound(T, say); break; }
+      }
+    } finally { simming = false; store.set('isf_cup', T); }
+  }
+  const nameOf = (T, i) => (T.entrants[i] || {}).name || '—';
+  function matchHtml(T, m) {
+    const y = youIdx(T), you = m.a === y || m.b === y, side = (i, w) => `<div class="mg-side${m.winner === i ? ' won' : m.winner != null ? ' out' : ''}${i === y ? ' you' : ''}"><span class="mg-seed">${i + 1}</span><span class="mg-nm">${esc(nameOf(T, i))}</span><b class="mg-sc">${w}</b></div>`;
+    return `<div class="mg-match${you ? ' mine' : ''}"${m.tiebreak ? ' title="Five games with no winner: the higher seed goes through"' : ''}>${side(m.a, m.wa)}${side(m.b, m.wb)}</div>`;
+  }
+  async function renderCup() {
+    const el = $('#mg-cup'); if (!el) return;
+    if (!haveDeck()) return needDeck(el);
+    const list = await rated();
+    let T = store.get('isf_cup'); if (T && (T.deck !== myCommanders() || !Array.isArray(T.rounds))) T = null;
+    if (!T) {
+      const max = SIZES.filter(s => s - 1 <= list.length);
+      el.innerHTML = `<div class="mg-body">
+        <div class="pz-head"><h2>Tournament</h2></div>
+        <p class="hint">A single-elimination bracket, seeded by rating. Every match is best of three: lose two games and you are out. The matches between built-in decks are played by the engine, with the same Duel rules the ratings come from.</p>
+        <div class="row wrap"><label>Decks <select class="mg-c-size">${max.map(s => `<option value="${s}"${s === 16 ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
+          <label>Field <select class="mg-c-field"><option value="random">Random built-in decks</option><option value="top">The highest-rated decks</option></select></label>
+          ${seatSel('mg-c-seat')}<button type="button" class="primary mg-c-start">Draw the bracket</button></div></div>`;
+      el.querySelector('.mg-c-start').onclick = () => { store.set('isf_cup', newCup(list, +el.querySelector('.mg-c-size').value, 3, el.querySelector('.mg-c-field').value, el.querySelector('.mg-c-seat').value)); renderCup(); };
+      return;
+    }
+    const y = youIdx(T), mine = myMatch(T), ch = champion(T), out = !alive(T);
+    const pending = T.rounds[T.round].some(m => m.winner == null && m !== mine);
+    const head = ch != null ? (ch === y ? `<div class="pz-banner win mg-banner"><b>🏆 Champion!</b> ${esc(nameOf(T, y))} won the ${T.size}-deck tournament.</div>` : `<div class="pz-banner ${out ? 'lose' : 'win'} mg-banner"><b>${esc(nameOf(T, ch))} won the tournament.</b></div>`)
+      : out ? `<div class="pz-banner lose mg-banner"><b>You are out in the ${roundName(T.size, T.rounds.findIndex(r => r.some(m => (m.a === y || m.b === y) && m.winner != null && m.winner !== y)))}.</b> The bracket can play on to its champion.</div>` : '';
+    const opp = mine ? (mine.a === y ? mine.b : mine.a) : null, gameNo = mine ? mine.games.length + 1 : 0;
+    const act = ch != null ? '' : mine ? (pending ? `<button type="button" class="primary mg-c-sim">Play the other matches of the ${roundName(T.size, T.round)}</button>` : `${seatSel('mg-c-seat')}<button type="button" class="primary mg-c-play">Play game ${gameNo} vs ${esc(nameOf(T, opp))} (${mine.a === y ? mine.wa : mine.wb}–${mine.a === y ? mine.wb : mine.wa})</button>`)
+      : `<button type="button" class="primary mg-c-sim">${out ? 'Play the bracket to the end' : 'Play the other matches'}</button>`;
+    el.innerHTML = `<div class="mg-body">
+      <div class="pz-head"><h2>Tournament</h2><button type="button" class="ghost mg-c-new">${ch != null || out ? 'New tournament' : 'Give up'}</button></div>
+      <div class="pz-score" role="status"><span>Your deck <b>${esc(nameOf(T, y))}</b>, seed ${y + 1} of ${T.size}</span><span>${esc(ch != null ? 'Finished' : roundName(T.size, T.round))}</span><span>Best of ${T.bestOf}</span></div>
+      ${head}<div class="row wrap mg-act">${act}</div><p class="hint mg-say" role="status"></p>
+      <div class="mg-bracket">${T.rounds.map((r, i) => `<details class="mg-round"${i === T.rounds.length - 1 || r.some(m => m.a === y || m.b === y) && i === T.round ? ' open' : ''}><summary><b>${roundName(T.size, i)}</b><span class="pz-n">${r.filter(m => m.winner != null).length}/${r.length}</span></summary><div class="mg-matches">${r.map(m => matchHtml(T, m)).join('')}</div></details>`).join('')}</div></div>`;
+    const say = t => { const s = el.querySelector('.mg-say'); if (s) s.textContent = t; };
+    el.querySelector('.mg-c-new').onclick = () => { store.set('isf_cup', null); renderCup(); };
+    const seat = el.querySelector('.mg-c-seat'); if (seat) seat.value = T.seat || 'human';
+    const sim = el.querySelector('.mg-c-sim');
+    if (sim) sim.onclick = async () => {
+      sim.disabled = true;
+      try { if (!mine) { await advance(T, say); if (!myMatch(T) && champion(T) == null) { while (nextRound(T)) await simRound(T, say); } } else await simRound(T, say); }
+      catch (e) { say('Could not play the matches: ' + (e.message || e)); return; }
+      store.set('isf_cup', T); renderCup();
+    };
+    const play = el.querySelector('.mg-c-play');
+    if (play) play.onclick = () => {
+      T.seat = seat.value; store.set('isf_cup', T);
+      const rIdx = T.round, mIdx = T.rounds[rIdx].indexOf(mine), file = T.entrants[opp].file;
+      playMine(file, T.seat, 'Back to the Tournament', r => cupResult(rIdx, mIdx, r)).catch(e => say('Could not start: ' + (e.message || e)));
+    };
+  }
+  function cupResult(rIdx, mIdx, r) {
+    const T = store.get('isf_cup'); if (!T || !T.rounds[rIdx]) return;
+    const m = T.rounds[rIdx][mIdx], y = youIdx(T); if (!m || m.winner != null || (m.a !== y && m.b !== y)) return;
+    if (r === 'draw') m.games.push('d');          // no winner: the game does not count, the match goes on
+    else score(T, m, r === 'win' ? y : m.a === y ? m.b : m.a);
+    if (m.winner != null && T.rounds[rIdx].every(x => x.winner != null)) nextRound(T);
+    store.set('isf_cup', T);
+    renderCup().catch(() => {});
+  }
+
+  window.ISFGames = { pick, rated, seedOrder, rungsOf, newCup, nextRound, score, champion, myMatch, simGame, ratings };          // for the tests
+  if (document.body.dataset.view === 'puzzle') pick(shown());
+})();

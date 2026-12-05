@@ -1432,7 +1432,7 @@ body.tfocus main { padding: env(safe-area-inset-top, 0px) max(2px, env(safe-area
 body.tfocus .focus-menu { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; min-height: 36px; padding: 2px 8px; font-size: 18px; line-height: 1; flex: none; }
 body.tfocus[data-view=duel] .topbar .focus-leave, body.tfocus[data-view=pod] .topbar .focus-leave { display: inline-flex; align-items: center; position: absolute; top: 100%; right: max(8px, env(safe-area-inset-right)); margin-top: 6px; background: var(--surface-2); }   /* T-147: hangs under the bar, so the bar itself is the same on every tab */
 body.tfocus[data-view=duel] #tab-duel > :not(.vs-game), body.tfocus[data-view=pod] #tab-pod > :not(.vs-game) { display: none !important; }
-body.tfocus[data-view=puzzle] #tab-puzzle > :not(.pz-body) { display: none !important; }          /* a puzzle on its table: nothing but the table (T-149 as Duel) */
+body.tfocus[data-view=puzzle] #tab-puzzle > :not(.pz-body):not(#mg-puzzle), body.tfocus[data-view=puzzle] #mg-puzzle > :not(.pz-body) { display: none !important; }          /* the Mini games switch and views (games.js) step aside too */          /* a puzzle on its table: nothing but the table (T-149 as Duel) */
 /* T-152: the table takes the whole screen. Everything that is not the table (round / pause / skip / loop / playmat / sound / autopilot speed / the log button; the puzzle's goal and notes)
    waits in a drawer that drops from the top edge behind a small handle (app.js sets body.fs-open); it takes no permanent space and never moves the table. */
 .fs-drawer { display: contents; }
