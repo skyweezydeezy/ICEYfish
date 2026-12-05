@@ -715,6 +715,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // ---- Teach these cards: cards whose rules text the engine does not fully read become a pre-filled GitHub request (one click in
   // the app, then Create on GitHub). Only the card names, the unread lines and the app version are sent, never the decklist.
   const TEACH_REPO = 'https://github.com/skyweezydeezy/ICEYfish';
+  // TEACH-WAIT: how long a request takes. New cards ship once an hour, on the hour (the owner, 2026-12-05; CLAUDE.md "Teach ships on the
+  // hour"). Measured from the Teach issues of 2026-11-28..12-04 (39 requests: median 71 min, 60% within 2 h, 90% within 6 h, slowest 18.5 h). The promise is the owner's choice.
+  const TEACH_ETA = 'New cards go live every hour, on the hour: a request in by the top of the hour is live at the top of the next one. Harder cards can take longer, and requests sent overnight go live the next morning.';
   const unreadLines = c => (c.a.coverage || []).filter(r => r.status === 'ignored' || r.status === 'partial' || r.status === 'guessed').map(r => r.text);          // T-131: a guessed line is not a lesson
   const REPORT_LEAD = 'USER REPORT (this card is not working as intended): re-test it in every mode first (Practice, Goldfish, Duel auto, Duel seated, Pod, Remote, per CLAUDE.md). If it works as printed, close this issue with a short note; otherwise fix it.';
   const teachable = cards => cards.filter(c => unreadLines(c).length);          // TEACH-364: a card whose lines all read ok is never a lesson, whatever the list held when it was drawn
@@ -786,12 +789,25 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   }
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a.teach-btn[data-tk]');
+    if (a && (!ticketEndpoint() || a.dataset.ticket === 'failed')) teachWait(a);          // TEACH-WAIT: the GitHub link opens in a new tab; the greeting shows here
     if (!a || !ticketEndpoint() || a.dataset.ticket === 'failed') return;          // not set up, or the send failed once: the GitHub link works as before
     e.preventDefault();
     if (a.dataset.ticket === 'sent' || a.getAttribute('aria-busy')) return;
     if (!teachable(teachSets[+a.dataset.tk] || []).length) { toast('These cards are fully understood now: nothing to send.'); renderTeach(); return; }          // TEACH-364: the list went stale (the engine reads every line now)
     sendTicket('teach', { cards: teachLinesUnread(teachSets[+a.dataset.tk] || []), source: a.closest('#teachBanner') ? 'banner' : 'newcards' }, a,
-      { sent: 'Sent <svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> thank you', toast: 'Request sent: ' + (teachSets[+a.dataset.tk] || []).length + ' card' + ((teachSets[+a.dataset.tk] || []).length === 1 ? '' : 's'), failed: 'Send failed: open GitHub instead', fallback: 'Tap again to open GitHub.' });
+      { sent: 'Sent <svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> thank you', toast: 'Request sent: ' + (teachSets[+a.dataset.tk] || []).length + ' card' + ((teachSets[+a.dataset.tk] || []).length === 1 ? '' : 's'), failed: 'Send failed: open GitHub instead', fallback: 'Tap again to open GitHub.' })
+      .then(st => { if (st === 'sent') teachWait(a); });
+  });
+  function teachWait(a) {          // after a request is sent: thank the person and point them at the rest of the site while they wait
+    const host = a.parentElement; if (!host || host.querySelector('.teach-wait')) return;
+    const w = h('span', 'hint teach-wait');
+    w.innerHTML = `<b>Thanks, your request is in!</b> ${TEACH_ETA} While you wait, <a href="#" data-teach-tour>take the tour</a> or try <a href="#" data-goto="table">Practice</a>, <a href="#" data-goto="sim">Simulate</a> or <a href="#" data-goto="duel">Versus</a> with the cards ICEYfish already knows.`;
+    const how = host.querySelector('.teach-how'); if (how) how.replaceWith(w); else host.appendChild(w);
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-teach-tour]'); if (!t) return;
+    e.preventDefault(); const T = window.ISFTutorial; if (!T) return;
+    T.tour(document.body.dataset.view || 'deck').then(r => { if (r === 'none' || r === 'empty') T.restart(); });
   });
   function renderTeach() {
     const box = $('#teachBanner'); if (!box) return;
@@ -799,7 +815,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     const cards = S.deck ? S.deck.unique.filter(c => c.a && c.a.coverageLevel && c.a.coverageLevel !== 'ok' && !(c.a.isLand && /Basic/.test(c.type_line)) && unreadLines(c).length) : [];          // TEACH-364: only cards with a line to teach
     if (!cards.length) { box.hidden = true; box.innerHTML = ''; return; }
     const names = cards.slice(0, 4).map(c => esc(c.name)).join(', ') + (cards.length > 4 ? ` and ${cards.length - 4} more` : '');
-    box.innerHTML = `<span class="teach-icon"><svg class="fa" data-icon="brain" aria-hidden="true"><use href="#fa-brain"></use></svg></span><span class="teach-text"><b>${cards.length} card${cards.length > 1 ? 's' : ''} ${cards.length > 1 ? "aren't" : "isn't"} fully understood yet:</b> ${names}. Their results are rough until the simulator learns them.</span>${teachButton(cards, 'Request Cards to be added')}<span class="hint teach-how">${ticketEndpoint() ? 'Sent straight to ICEYfish: no account needed. Only the card names are sent, never your list.' : 'Opens GitHub with the request filled in: just press Create. Only the card names are sent, never your list.'}</span>`;
+    box.innerHTML = `<span class="teach-icon"><svg class="fa" data-icon="brain" aria-hidden="true"><use href="#fa-brain"></use></svg></span><span class="teach-text"><b>${cards.length} card${cards.length > 1 ? 's' : ''} ${cards.length > 1 ? "aren't" : "isn't"} fully understood yet:</b> ${names}. Their results are rough until the simulator learns them.</span>${teachButton(cards, 'Request Cards to be added')}<span class="hint teach-how">${ticketEndpoint() ? 'Sent straight to ICEYfish: no account needed. Only the card names are sent, never your list.' : 'Opens GitHub with the request filled in: just press Create. Only the card names are sent, never your list.'} ${TEACH_ETA}</span>`;
     box.hidden = false;
   }
   function renderCoverage() {
