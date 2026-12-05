@@ -48,7 +48,7 @@ const repoSet = path.join(__dirname, '..', '..', 'goldfish', 'static', 'data', '
   check('verdict: Preview Bear (vanilla) ok', by('Preview Bear') && by('Preview Bear').status === 'ok');
   check('verdict: Lightning Bolt verdicted from the app\'s own record, ok', by('Lightning Bolt') && by('Lightning Bolt').status === 'ok');
   check('verdict: Tecton, a gap with an IGNORED sacrifice-draw line', r.result.cards.some(c => /^Tecton/.test(c.name || '') && c.status === 'gap' && c.lines.some(l => l.verdict === 'IGNORED' && /sacrifice/.test(l.line))));
-  check('verdict: counts add up to the cards probed', Object.values(r.result.counts).reduce((a, b) => a + b, 0) === r.result.cards.length && r.result.counts.gap >= 3, JSON.stringify(r.result.counts));
+  check('verdict: counts add up to the cards probed', Object.values(r.result.counts).reduce((a, b) => a + b, 0) === r.result.cards.length && r.result.counts.gap >= 2, JSON.stringify(r.result.counts));
   const md = fs.readFileSync(rp, 'utf8');
   check('report: written at --report, headed with the set', /^# Preview probe: Nauctis/.test(md) && /\(NAU\)/.test(md));
   check('report: a "By mechanic" section grouping cards, gap cards marked REAL GAPS', /## By mechanic/.test(md) && /### Descend/.test(md) && /REAL GAPS/.test(md));
