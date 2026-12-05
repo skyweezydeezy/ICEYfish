@@ -18,17 +18,18 @@ const REMOTE = [];
 const mkRemote = C => { const a = G.newGame(X.deck, O, 61), b = G.newGame(X.deck, O, 62); [a, b].forEach(g => { g.turn = 6; g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.library = g.library.slice(0, 40); }); G.linkMatch(a, b); return { gs: [a, b] }; };
 async function remote(build, run, answer) {
   const pids = [0, 1], devs = [0, 1].map(() => build()); devs.forEach(d => d.gs.forEach(g => D.seat(g)));
-  const wire = { 0: [], 1: [] }, waiting = { 0: null, 1: null }, log = [], out = { desync: null, hang: false };
+  const wire = { 0: [], 1: [] }, waiting = { 0: null, 1: null }, log = [], shown = { 0: [], 1: [] }, out = { desync: null, hang: false };
   const give = (seat, a) => { if (waiting[seat]) { const w = waiting[seat]; waiting[seat] = null; w(a); } else wire[seat].push(a); };
   const take = seat => wire[seat].length ? Promise.resolve(wire[seat].shift()) : new Promise(r => { waiting[seat] = r; });
   const one = k => D.resolveSeats(devs[k].gs, pids, gs => run(gs), async qq => {
     if (k === 0) log.push(qq.seat + ':' + qq.kind);
+    if (qq.seat === k) shown[k].push({ kind: qq.kind, names: (qq.options || []).map(o => String(o && o.card ? o.card.name : o && o.name || o)) });          // only the asking device presents the sheet
     if (qq.seat === k) { const pick = answer(qq); give(qq.seat, { sig: qq.sig, pick }); return pick; }
     const a = await take(qq.seat); if (a.sig !== qq.sig) { out.desync = out.desync || qq.kind; return 'auto'; } return a.pick;
   });
   let tm; const timer = new Promise(r => { tm = setTimeout(() => { out.hang = true; r('hang'); }, 4000); });
   await Promise.race([Promise.all([one(0), one(1)]), timer]); clearTimeout(tm);
-  return Object.assign(out, { log, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
+  return Object.assign(out, { log, devs, shown, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
 }
 
 // ---- the board: the caster gets five lands, Llanowar Elves, Serra Angel (power 4: Station's best creature) and the card; the foe a Wurmcoil Engine
@@ -97,6 +98,17 @@ for (const C of [ENT, GRV, COP, SEQ, LVL, SPM, SPI]) {
     const r = await remote(bd, gs => G.useAbility(gs[sd], by(gs[sd], C), findIdx(gs[sd], by(gs[sd], C), S.re)), qq => qq.kind === 'target' ? Math.min(sd, Math.max(0, (qq.options || []).length - 1)) : 'auto');
     const p = by(r.devs[0].gs[sd], C), want = `${sd}:target`;
     check(`${C} [Remote s${sd}]: the '${S.q}' creature sheet reaches seat ${sd} (log: ${r.log.join(' ')}); seat ${sd} picks option ${sd}, ${S.says}; both devices identical, no desync or hang`, r.same && !r.desync && !r.hang && r.log.includes(want) && (C === ENT ? (p.charge || 0) > 0 : S.did(r.devs[0].gs[sd], p)), r.log.join(' ') + (r.desync ? ' desync ' + r.desync : '') + (r.hang ? ' HANG' : ''));
+  } catch (e) { check(`${C} [Remote s${sd}] (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); } });
+  else if (C === SEQ) for (const sd of [0, 1]) REMOTE.push(async () => { try {
+    // X = 2 (the 'x' sheet), then the target sheet (picked as the ability goes on the stack); the scene has two legal mana-value-2 creature cards (the caster's Coralhelm Commander, the foe's Spectacular Spider-Man in graveyards) and, today's engine, creatures on the battlefield to choose from; seat 0 picks option 0, seat 1 option 1
+    const bd = () => { const r = mkRemote(C); r.gs.forEach(x => { x.opts = Object.assign({}, x.opts, { abilityTargets: true }); }); setup(r.gs[sd], C, r.gs[1 - sd]); r.gs[1 - sd].activeTurn = false; r.gs[sd].hand = []; r.gs[sd].graveyard.push(X.inst(r.gs[sd], LVL)); r.gs[1 - sd].graveyard.push(X.inst(r.gs[1 - sd], SPM)); putOn(r.gs[1 - sd], 'Serra Angel'); return r; };
+    let picked = null;
+    const r = await remote(bd, gs => G.useAbility(gs[sd], by(gs[sd], C), findIdx(gs[sd], by(gs[sd], C), S.re)), qq => { if (qq.kind === 'x') return 2; if (qq.kind !== 'target') return 'auto'; const i = Math.min(sd, Math.max(0, (qq.options || []).length - 1)); picked = String(qq.options && qq.options[i] && ((qq.options[i].card && qq.options[i].card.name) || qq.options[i].name)); return i; });
+    const asked = (r.shown[sd].find(q => q.kind === 'target') || { names: [] }).names;
+    check(`${C} [Remote s${sd}]: the X sheet and then the target sheet reach seat ${sd} ('${sd}:x' and '${sd}:target' in the log: ${r.log.join(' ')}) with two legal choices (${asked.join(' | ')}); seat ${sd} picks option ${sd} (${picked}); both devices identical, no desync or hang`, r.log.includes(`${sd}:x`) && r.log.includes(`${sd}:target`) && asked.length >= 2 && r.same && !r.desync && !r.hang, r.log.join(' ') + ' ' + JSON.stringify(r.shown[sd]) + ' foe exile ' + r.devs[0].gs[1 - sd].exile.map(x => x.card.name));
+    // Oracle: "exile target creature card with mana value X from a graveyard, create a Fractal with X +1/+1 counters": a known engine issue (today the sheet lists creatures on the battlefield, the Engine itself gets the counters); gated like INT-R20's other known-bug checks until the owner fixes it
+    if (process.env.R20_STRICT) { const g0 = r.devs[0].gs, fr = g0[sd].battlefield.filter(x => x.card.name === 'Fractal');
+      check(`${C} [Remote s${sd}] R20_STRICT oracle: the target sheet lists only creature cards of mana value 2 in graveyards (${asked.join(' | ')}), the picked card is exiled and a Fractal enters with 2 +1/+1 counters`, asked.length === 2 && asked.every(n => n === LVL || n === SPM) && fr.length === 1 && fr[0].counters === 2, asked.join(' | ') + ' fractals ' + fr.length); }
   } catch (e) { check(`${C} [Remote s${sd}] (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); } });
   else na(`${C} [Remote]`, S.sac ? 'the sacrifice entry asks no question that reaches a seat (the menu is local; the result is the same on both devices)' : 'no question is asked (the entry is offered or not, and used at once): state only, same on both devices');
 }

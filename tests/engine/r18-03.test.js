@@ -314,8 +314,15 @@ async function remote(build, run, answer, pids) {
     const a = mk(), b = mk(); cast(a[0], C); const qs = X.seated(b[0], undefined, () => cast(b[0], C));
     check(`${C} [Pod with a person]: a person in the first seat taking every default plays the autopilot's pod game, only legal options (${qs.map(x => x.d.kind).join()})`, legalQs(qs) && dumpEq(a, b));
   });
-  na(`${C} [Remote]`, "the probe found no question for this card (no seat is asked anything: state only). TODO confirm: a remote duel plays the same cast on both devices.");
-  REMOTE.push(async () => { const r = await remote(() => mkRemote(C, 0), gs => cast(gs[0], C), () => 'auto'); check(`${C} [Remote] n/a: no question, both devices play the same cast, no desync or hang`, r.same && !r.desync && !r.hang, r.log.join(' ')); });
+  // Remote: the proliferate sheet (kind 'target', multi) reaches the asking seat; two legal choices: the Sol Ring's charge counter or an Elves' +1/+1 counter
+  REMOTE.push(async () => {
+    for (const s of [0, 1]) {
+      const r = await remote(() => { const x = mkRemote(C, s); G.addCounters(x.gs[s], on(x.gs[s], 'Llanowar Elves'), '+1/+1', 1, [], null); return x; }, gs => cast(gs[s], C), qq => { if (qq.kind !== 'target') return 'auto'; const want = s === 0 ? 'Sol Ring' : 'Llanowar Elves'; const i = (qq.options || []).findIndex(o => o && o.card && o.card.name === want); return i < 0 ? 'auto' : [i]; });
+      const two = (r.shown[s].find(q => q.kind === 'target') || { names: [] }).names;
+      const okState = r.devs.every(d => { const g = d.gs[s], el = on(g, 'Llanowar Elves'), sol = on(g, 'Sol Ring'); return !!el && !!sol && (s === 0 ? sol.other.charge === 2 && cnt(el) === 1 : sol.other.charge === 1 && cnt(el) === 2); });
+      check(`${C} [Remote s${s}] the proliferate sheet reaches seat ${s} ('${s}:target' in the log) with two legal choices (${two.join(' | ')}); the pick (${s === 0 ? 'the Sol Ring' : 'the Elves'}) gets its counter and the other does not, both devices end the same`, r.log.includes(`${s}:target`) && two.length === 2 && okState && r.same && !r.desync && !r.hang, r.log.join(' ') + ' ' + JSON.stringify(r.shown[s]));
+    }
+  });
 }
 // ---- R18-03 wargame: replacements that must not move (not card rows)
 T('R18-03 wargame: Doubling Season and Hardened Scales stay right on +1/+1 counters, with Geordi and Annex in play', () => {
