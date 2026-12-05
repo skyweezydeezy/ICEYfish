@@ -1186,6 +1186,15 @@
     if (/^untap target permanent you control\. target player draws two cards\.?$/i.test(line)) { a.spellFx.push({ type: 'r1703Untap2', n: 2 }); return ok(); }          // Make It So, mode 1
     return false;
   }
+  // ---- R20-05 (own block): Adventure / Omen second halves a.advHalf could not read. Returns true when the line is read.
+  // Jidoor // Overture: 'millTarget' half (the target opponent mills half their library, rounded down). Zanarkand // Lasting Fayth: 'r2005Hero' (ONE 1/1 Hero token with a +1/+1 counter for each land you control).
+  // The Omen halves (Stormshriek Feral, Marang River Regent, Bloomvine Regent, Whirlwing Stormbrood) parse through existing lines; what was missing was advFace reading "Omen" and castAdventure shuffling the card into its owner's library.
+  function r2005Line(line, raw, rec, a) {
+    const ok = () => { rec.status = 'ok'; return true; };
+    if (/^target opponent mills half their library, rounded down\.?$/i.test(line)) { a.spellFx.push({ type: 'millTarget', half: true }); return ok(); }          // Overture
+    if (/^create a 1\/1 colorless hero creature token\. put a \+1\/\+1 counter on it for each land you control\.?$/i.test(line)) { a.spellFx.push({ type: 'r2005Hero' }); return ok(); }          // Lasting Fayth
+    return false;
+  }
   // ---- R19-02 (own block): Star Trek R17-03 leftovers. Returns true when the line is read.
   // Uhura, Xenolinguist: any non-Human creature entering (either side): may pay {1}, draw (payThen asks a person; the autopilot pays when it can).
   // Test of Identity: mode 1 'r1902Boost' (target Klingon, picked as it is cast), mode 2 'r1902Rummage' (discard, and only if you did, draw two).
@@ -1581,6 +1590,7 @@
       }
       { const el = line.match(/^equip abilities you activate cost \{(\d+)\} less to activate\.?$/i); if (el) { a.statics.equipLess = +el[1]; rec.status = 'ok'; continue; } }          // R8-09: Fighter Class, level 2 (eqBase)
       if (/^equip abilities you activate that target ~ cost \{(\d+)\} less to activate\.?$/i.test(line)) { a.equipDisc = +line.match(/\{(\d+)\}/)[1]; rec.status = 'ok'; continue; }          // Dwarven Mauler
+      if (r2005Line(line, raw, rec, a)) continue;          // R20-05: Adventure / Omen second halves (own block)
       if (r1702Line(line, raw, rec, a)) continue;          // R17-02: Star Trek counters (own block, before the generic counter lines)
       if (r1703Line(line, raw, rec, a)) continue;          // R17-03: Star Trek triggers of other permanents, draw / discard (own block)
       if (r1902Line(line, raw, rec, a)) continue;          // R19-02: Star Trek R17-03 leftovers (own block)
@@ -5938,7 +5948,7 @@
     if (a.cost.x) a.cost = Object.assign({}, a.cost, { generic: a.cost.generic + a.cost.x });
     a.power = parseInt(card.power, 10); if (isNaN(a.power)) a.power = 0;
     a.toughness = parseInt(card.toughness, 10); if (isNaN(a.toughness)) a.toughness = 0;
-    if (card.layout === 'adventure' && !a.isLand) a.advHalf = advFace(card, deckColors);          // R5-02: the Adventure half as its own spell card (a.advHalf), cast by castAdventure
+    if (card.layout === 'adventure') a.advHalf = advFace(card, deckColors);          // R5-02: the Adventure half as its own spell card (a.advHalf), cast by castAdventure
     a.loyalty = parseInt(card.loyalty, 10) || 0;
 
     analyzeAbilities(card, a);
@@ -6058,7 +6068,7 @@
     a.role = a.isLand ? 'land' : (a.produce || a.rampLands || a.rampToHand || a.statics.extraLands) ? 'ramp' : a.draw ? 'draw' : a.isCreature ? 'creature' : 'spell';
     if (card.layout === 'adventure' && card.faces && card.faces[1] && /^You may sacrifice an artifact or creature\. If you do, draw two cards\./.test(card.faces[1].oracle_text || '')) {          // Midgar, City of Mako // Reactor Raid (CT49): a person casts it from the hand (a land card)
       { const bf = card.faces[1], sp = { name: bf.name, mana_cost: bf.mana_cost || '', cmc: (bf.mana_cost || '').match(/\{[^}]+\}/g) ? (bf.mana_cost.match(/\{[^}]+\}/g)).reduce((t, x) => t + (/^\{\d+\}$/.test(x) ? +x.slice(1, -1) : 1), 0) : 3, type_line: bf.type_line || 'Sorcery — Adventure', oracle_text: bf.oracle_text || '', power: null, toughness: null, loyalty: null, keywords: [], colors: bf.colors || [], color_identity: card.color_identity || [], faces: [], images: [], remote_images: [], qty: 1, commander: false };
-      sp.a = analyze(sp, deckColors); a.adventure = { name: bf.name, cost: parseCost(bf.mana_cost || '{2}{B}'), card: sp }; }          // review297: the adventure half as its own card, for the spell-cast triggers a.coverage.push({ text: `${card.faces[1].name} — ${card.faces[1].oracle_text.replace(/\([^)]*\)/g, '').trim()}`, status: 'ok', adventure: true });
+      sp.a = analyze(sp, deckColors); a.adventure = { name: bf.name, cost: parseCost(bf.mana_cost || '{2}{B}'), card: sp }; a.advHalf = null; }          // R20-05: Midgar keeps this older cast (a person's sacrifice sheet), not a second a.advHalf entry          // review297: the adventure half as its own card, for the spell-cast triggers a.coverage.push({ text: `${card.faces[1].name} — ${card.faces[1].oracle_text.replace(/\([^)]*\)/g, '').trim()}`, status: 'ok', adventure: true });
     }
     // Transforming cards (Sorin of House Markov): analyze the back face as its own card, so the engine can swap to it
     const mdfcPermBack = card.layout === 'modal_dfc' && card.faces && card.faces[1] && card.faces[1].mana_cost && !/\b(Land|Instant|Sorcery)\b/.test(card.faces[1].type_line || '');
@@ -13555,6 +13565,9 @@
           if (!t) { ev.push({ type: 'note', text: 'No Klingon to target: the spell does nothing', source }); break; }
           const o = holder(t); if (!L && o !== g && !g.dry && targeted(g, source, t, ev, { late: true })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the spell does nothing`, source }); break; }
           t.eotP = (t.eotP || 0) + f.p; t.eotT = (t.eotT || 0) + f.t; grantKw(o, t, f.keywords || []); touch(o); ev.push({ type: 'pump', perms: [t], p: f.p, t: f.t, source }); ev.push({ type: 'note', text: `${t.card.name} gets +${f.p}/+${f.t} and double strike until end of turn`, source }); break; }
+        case 'r2005Hero': {          // R20-05 Zanarkand // Lasting Fayth: ONE 1/1 colorless Hero token, then a +1/+1 counter on it for each land you control (counted as the spell resolves, the token itself is no land)
+          const before = new Set(g.battlefield); applyEffects(g, [{ type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['C'], subtypes: ['Hero'], keywords: [], artifact: false, name: 'Hero' }], source, ev, null);
+          const hero = g.battlefield.find(q => !before.has(q) && q.token && /Hero/.test(q.card.name || '')), nl = g.battlefield.filter(q => !q.phased && q.card.a.isLand).length; if (hero && nl > 0) addCounters(g, hero, '+1/+1', nl, ev, source); break; }
         case 'r1902Rummage': {          // R19-02 Test of Identity, mode 2: discard a card; if you do, draw two (a person picks the discard; an empty hand draws nothing)
           if (g.dry) { draw(g, f.n || 2, ev); break; }
           const had = g.hand.length; if (!had) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no card to discard, so you draw nothing`, source }); break; }
@@ -20181,9 +20194,9 @@
   // resolves, the CARD is exiled "on an adventure" and may be cast as its permanent later from exile (grantPlay, as every impulse-drawn card: it waits in `g.hand` with `temp`, `permFrom: 'exile'`,
   // `onAdv`); if it is countered or cannot resolve, the card goes to the graveyard. One caster for the autopilot (castOne0), a person's menu (abilityList) and the simulation.
   function advFace(card, deckColors) {
-    const bf = card && card.faces && card.faces[1]; if (!bf || !/Adventure/.test(bf.type_line || '') || !/\b(Instant|Sorcery)\b/.test(bf.type_line || '')) return null;
+    const bf = card && card.faces && card.faces[1]; if (!bf || !/Adventure|Omen/.test(bf.type_line || '') || !/\b(Instant|Sorcery)\b/.test(bf.type_line || '')) return null;          // R20-05: an Omen (702.x, Dragonstorm) is read like an Adventure half
     const mc = bf.mana_cost || '', cmc = (mc.match(/\{[^}]+\}/g) || []).reduce((t, x) => t + (/^\{\d+\}$/.test(x) ? +x.slice(1, -1) : /^\{X\}$/.test(x) ? 0 : 1), 0);
-    const sp = { name: bf.name, mana_cost: mc, cmc, type_line: bf.type_line, oracle_text: bf.oracle_text || '', power: null, toughness: null, loyalty: null, keywords: [], colors: bf.colors || [], color_identity: card.color_identity || [], faces: [], images: [], remote_images: [], qty: 1, commander: false, isAdventureHalf: true };
+    const sp = { name: bf.name, mana_cost: mc, cmc, type_line: bf.type_line, oracle_text: bf.oracle_text || '', power: null, toughness: null, loyalty: null, keywords: [], colors: bf.colors || [], color_identity: card.color_identity || [], faces: [], images: [], remote_images: [], qty: 1, commander: false, isAdventureHalf: true, isOmenHalf: /Omen/.test(bf.type_line || '') };
     sp.a = analyze(sp, deckColors); return sp;
   }
   const advInst = c => ({ iid: c.iid, card: c.card.a.advHalf, front: c.card, advOf: c, exileInstead: true });
@@ -20210,7 +20223,8 @@
     ev.push({ type: 'note', text: `${c.card.name}: ${bi.card.name} is cast (adventure)`, source: null });
     resolveSpell(g, bi, ev); flushLeaves(g, ev);
     const xi = g.exile.indexOf(bi), yi = g.graveyard.indexOf(bi);
-    if (xi >= 0) { g.exile.splice(xi, 1); c.onAdv = true; grantPlay(g, c, { until: 'remains', from: 'exile' }); ev.push({ type: 'note', text: `${c.card.name} is exiled on an adventure: you may cast it from exile later`, source: null }); }
+    if (xi >= 0 && bi.card.isOmenHalf) { g.exile.splice(xi, 1); g.library.push(c); shuffle(g.library, g.rnd); ev.push({ type: 'note', text: `${c.card.name} is shuffled into its owner's library (Omen)`, source: null }); }          // R20-05: a resolved Omen is shuffled into its owner's library (not exiled on an adventure); a countered one stays in the graveyard (below)
+    else if (xi >= 0) { g.exile.splice(xi, 1); c.onAdv = true; grantPlay(g, c, { until: 'remains', from: 'exile' }); ev.push({ type: 'note', text: `${c.card.name} is exiled on an adventure: you may cast it from exile later`, source: null }); }
     else if (yi >= 0) g.graveyard[yi] = c;          // countered: the card itself goes to the graveyard, not onto an adventure
     return ev;
   }
@@ -20547,6 +20561,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'anotherRound') v += g.battlefield.some(q => isCreaturePerm(q) && !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb') && fxValue(g, t.fx) >= 1)) ? 3 : 0;          // teach-359
       if (f.type === 'preventToYouUntil') v += 0.5;
       if (f.type === 'r1902Boost') v += g.battlefield.some(q => isCreaturePerm(q) && !q.phased && matchesFilter(q.card, f.tribe)) ? 3 : -50;          // R19-02 Test of Identity: only with a Klingon of its own
+      if (f.type === 'r2005Hero') v += 3;          // R20-05: a Hero token grown by the lands
       if (f.type === 'r1902Rummage') v += g.hand.length ? 2 : 0;          // R19-02: discard a card, draw two
       if (f.type === 'r1902Yard') v += otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) > 0)) ? 2 : 0;          // R19-02 Raffi: only with a card worth exiling
       if (f.type === 'flickerOne') v += g.battlefield.some(q => isCreaturePerm(q) && !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb'))) ? 2.5 : 0;
