@@ -43,6 +43,7 @@ const add = (card, line, extras, run) => W.push({ card, line, extras, run });
 
 module.exports = { scene, W, add, ok, G, L, P, norm };
 require('./deck-watch-entries.js');
+require('./deck-watch-pre-w1c.js');          // PRE-W1C: probe scenes for precon wave 1 part C
 const results = (only) => {
   const out = [];
   for (const w of W) {
