@@ -74,5 +74,30 @@
 
   const stopAll = () => { for (const b of [...live.keys()]) stop(b); };
 
-  window.Battle = { watch, start, stop, stopAll, enabled, KEY, running: () => live.size };
+  // The Policy lab's "every choice" run (the owner, 2026-12-05: "an animation ... something being built in a lab"): a flask bubbles, a crane
+  // swings and a tower goes up one block for each eighth of the whole run, so the scene shows how far the run is. It lasts across the run's
+  // many workers: Battle.lab(bar) starts it, .progress(p) (0..1) raises the tower, .stop() ends it. Same switch and reduced-motion rule.
+  const FLASK = `<svg class="lb-flask" viewBox="0 0 30 40" aria-hidden="true"><path d="M11 3h8M12 3v11L4 34a3 3 0 0 0 3 4h16a3 3 0 0 0 3-4l-8-20V3" class="lb-glass"/>
+    <path d="M7.5 27h15l3 7a2 2 0 0 1-2 3H6.5a2 2 0 0 1-2-3z" class="lb-liquid"/><circle class="lb-bub" cx="12" cy="31" r="1.6"/><circle class="lb-bub lb-bub-2" cx="17" cy="30" r="1.2"/><circle class="lb-bub lb-bub-3" cx="15" cy="32" r="1"/></svg>`;
+  const CRANE = `<svg class="lb-crane" viewBox="0 0 60 40" aria-hidden="true"><path d="M6 40V4h40" class="lb-beam"/><path d="M6 12l8-8" class="lb-beam"/>
+    <g class="lb-hook"><path d="M40 4v14" class="lb-cable"/><rect x="35" y="18" width="10" height="7" rx="1" class="lb-load"/></g></svg>`;
+  const BLOCKS = 8;
+  function lab(bar) {
+    const b = typeof bar === 'string' ? document.querySelector(bar) : bar;
+    const none = { progress() {}, stop() {}, el: null };
+    if (!b) return none;
+    const el = start(b, 'lab'); if (!el) return none;
+    el.className = 'battle bt-lab' + (document.hidden ? ' bt-paused' : '');
+    let tower = ''; for (let i = 0; i < BLOCKS; i++) tower += `<span class="lb-block" style="--i:${i}"></span>`;
+    el.innerHTML = `<div class="bt-arena lb-arena">${FLASK}${CRANE}<div class="lb-tower">${tower}</div></div>`;
+    const blocks = [...el.querySelectorAll('.lb-block')];
+    let shown = -1;
+    return {
+      el,
+      progress(p) { const n = Math.max(0, Math.min(BLOCKS, Math.floor((+p || 0) * BLOCKS + 1e-9))); if (n === shown) return; shown = n; blocks.forEach((x, i) => x.classList.toggle('on', i < n)); },
+      stop() { if (live.get(b) && live.get(b).el === el) stop(b); }
+    };
+  }
+
+  window.Battle = { watch, start, stop, stopAll, enabled, lab, KEY, running: () => live.size };
 })();

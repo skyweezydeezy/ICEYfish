@@ -3,6 +3,7 @@ name: Tests
 # The engine job is split into SHARDS (4 here) that run at the same time; tests/run.js --shard i/N splits the files by their recorded
 # time (tests/timings.json) so the shards take about equally long, and starts the slowest file of each shard first.
 # The last job is still called "engine": it needs every shard and fails if any shard failed, so a merge check that reads "engine" works.
+# A push that changes only session notes skips the shards (see the plan job).
 on:
   push:
     branches: [main, master, 'claude/**']
@@ -21,6 +22,7 @@ jobs:
     timeout-minutes: 2
     outputs:
       run: ${{ steps.p.outputs.run }}
+      notes: ${{ steps.p.outputs.notes }}
     steps:
       - id: p
         env:
@@ -28,14 +30,31 @@ jobs:
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           THIS_REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           run=true
+          notes=false
           if [ "$EVENT" = pull_request ] && [ "$HEAD_REPO" = "$THIS_REPO" ]; then
             case "$HEAD_REF" in
               main|master|claude/*) run=false ;;
             esac
           fi
+          # A push that changes only session notes (PROJECT_STATE.md, MAIN_HANDOFF.md, docs/agents/) cannot change what the
+          # engine does: no test reads them. Its shards are skipped and "engine" passes at once, so anything waiting on it goes on.
+          # (Other docs are not on this list: tests read docs/teach/ and docs/PRIORITY-DESIGN.md, and version.test.js reads CLAUDE.md.)
+          # A new branch, an unreadable comparison or 300+ files (the comparison may be cut) always runs the tests.
+          if [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            if files=$(gh api "repos/$THIS_REPO/compare/$BEFORE...$AFTER" --jq '.files[].filename' 2>/dev/null) \
+               && [ -n "$files" ] && [ "$(printf '%s\n' "$files" | wc -l)" -lt 300 ] \
+               && ! printf '%s\n' "$files" | grep -vqE '^(PROJECT_STATE\.md|MAIN_HANDOFF\.md|docs/agents/.*)$'; then
+              run=false; notes=true
+              printf 'notes-only push, changed files:\n%s\n' "$files"
+            fi
+          fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "notes=$notes" >> "$GITHUB_OUTPUT"
           echo "run engine tests: $run"
   shards:
     name: engine shard ${{ matrix.shard }}/4
@@ -63,13 +82,15 @@ jobs:
           retention-days: 14
   engine:
     needs: [plan, shards]
-    if: always() && needs.plan.outputs.run == 'true'
+    if: always() && (needs.plan.outputs.run == 'true' || needs.plan.outputs.notes == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Every shard must have passed
         env:
           RESULT: ${{ needs.shards.result }}
+          NOTES: ${{ needs.plan.outputs.notes }}
         run: |
+          if [ "$NOTES" = true ]; then echo "notes-only push: no engine tests needed"; exit 0; fi
           echo "shards: $RESULT"
           [ "$RESULT" = success ]
