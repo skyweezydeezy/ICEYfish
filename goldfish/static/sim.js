@@ -1475,6 +1475,34 @@
     if (g.dry || ML || f.random || !chosen || !chosen.length || (LS && LS.isCopy)) return;
     if (lockRec) lockRec.dil = (lockRec.dil || 0) + 1; else r2107Face(g, ev, 1);
   }
+  // R21-07: the effects of the dilemma cards (kept out of applyEffectsRaw's switch: its stack frame is already near the limit of a long Kiki-Jiki / Dualcaster loop)
+  function r2107Fx(g, f, source, ev) {
+    switch (f.type) {
+      case 'r2107Tokens': {          // R21-07 Captain Benjamin Sisko: an Officer for each dilemma you've faced this turn
+          const n = r2107N(g); if (g.dry || !(n > 0)) break;
+          applyEffects(g, [{ type: 'token', n, tapped: false, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Officer'], keywords: [], artifact: false, name: 'Officer' }], source, ev, null); break;
+      }
+      case 'r2107Self': {          // R21-07 Tell Me What You See: you may return this enchantment to its owner's hand (it comes back for another enters trigger)
+          if (g.dry || !source || !g.battlefield.includes(source) || source.token) break;
+          let yes = true; if (g.ask) yes = decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${source.card.name}: return it to your hand?`, text: 'Whenever you face a dilemma, you may return this enchantment to its owner\'s hand.', yes: 'Return it', no: 'Leave it', source }) !== 'no';
+          if (yes) { leavePerm(g, source, ev, 'hand'); flushLeaves(g, ev); ev.push({ type: 'note', text: `${source.card.name} returns to its owner's hand`, source }); }
+          break;
+      }
+      case 'r2107Dig': {          // R21-07 The Caretaker: the targeted opponent (g.opp) exiles from the top of their library until a nonland card; you may cast it without paying its mana cost
+          if (g.dry || !g.opp || g.opp === g) break;
+          const o = g.opp, nm = source && source.card ? source.card.name + ': ' : ''; let hit = null, k = 0;
+          while (o.library.length) { const t = o.library.shift(); o.exile.push(t); k++; if (!t.card.a.isLand) { hit = t; break; } }
+          g.r2107Dug = (g.r2107Dug || 0) + k;          // (read by the tests)
+          ev.push({ type: 'note', text: `${nm}exiles ${k} card${k === 1 ? '' : 's'} from the top of their library${hit ? ' (' + hit.card.name + ')' : ''}`, source });
+          if (!hit) break;
+          let yes = true; if (g.ask) yes = decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${nm}cast ${hit.card.name} for free?`, text: 'You may cast it without paying its mana cost.', yes: 'Cast it', no: "Don't", source: { card: hit.card } }) !== 'no';
+          if (!yes) break;
+          o.exile.splice(o.exile.indexOf(hit), 1); hit.freeCast = true; hit.foreign = true; hit.anyMana = true; g.library.unshift(hit);
+          const ce = castCard(g, hit, true); hit.freeCast = false; if (g.library[0] === hit) { g.library.shift(); o.exile.push(hit); } else if (ce) ev.push({ type: 'note', text: `${nm}casts ${hit.card.name} for free`, source }, ...ce);
+          break;
+      }
+    }
+  }
   // FAM-3 (counters): lines that put counters on the permanent itself when something happens or as it enters, read once, generically. Returns true when the line is read.
   const F3N = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
   const F3KW = new Set(['flying', 'first strike', 'double strike', 'deathtouch', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance', 'haste', 'shadow', 'skulk']);
@@ -14156,29 +14184,7 @@
           for (const q of vs) { if (g.battlefield.length >= 250) break; applyEffects(g, [{ type: 'copyToken' }], source, ev, q); k++; }
           ev.push({ type: 'note', text: `${nm}${k} token cop${k === 1 ? 'y' : 'ies'} of ${o === g ? 'your' : r803Who(o) + "'s"} creature${k === 1 ? '' : 's'}`, source }); break;
         }
-        case 'r2107Tokens': {          // R21-07 Captain Benjamin Sisko: an Officer for each dilemma you've faced this turn
-          const n = r2107N(g); if (g.dry || !(n > 0)) break;
-          applyEffects(g, [{ type: 'token', n, tapped: false, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Officer'], keywords: [], artifact: false, name: 'Officer' }], source, ev, null); break;
-        }
-        case 'r2107Self': {          // R21-07 Tell Me What You See: you may return this enchantment to its owner's hand (it comes back for another enters trigger)
-          if (g.dry || !source || !g.battlefield.includes(source) || source.token) break;
-          let yes = true; if (g.ask) yes = decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${source.card.name}: return it to your hand?`, text: 'Whenever you face a dilemma, you may return this enchantment to its owner\'s hand.', yes: 'Return it', no: 'Leave it', source }) !== 'no';
-          if (yes) { leavePerm(g, source, ev, 'hand'); flushLeaves(g, ev); ev.push({ type: 'note', text: `${source.card.name} returns to its owner's hand`, source }); }
-          break;
-        }
-        case 'r2107Dig': {          // R21-07 The Caretaker: the targeted opponent (g.opp) exiles from the top of their library until a nonland card; you may cast it without paying its mana cost
-          if (g.dry || !g.opp || g.opp === g) break;
-          const o = g.opp, nm = source && source.card ? source.card.name + ': ' : ''; let hit = null, k = 0;
-          while (o.library.length) { const t = o.library.shift(); o.exile.push(t); k++; if (!t.card.a.isLand) { hit = t; break; } }
-          g.r2107Dug = (g.r2107Dug || 0) + k;          // (read by the tests)
-          ev.push({ type: 'note', text: `${nm}exiles ${k} card${k === 1 ? '' : 's'} from the top of their library${hit ? ' (' + hit.card.name + ')' : ''}`, source });
-          if (!hit) break;
-          let yes = true; if (g.ask) yes = decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${nm}cast ${hit.card.name} for free?`, text: 'You may cast it without paying its mana cost.', yes: 'Cast it', no: "Don't", source: { card: hit.card } }) !== 'no';
-          if (!yes) break;
-          o.exile.splice(o.exile.indexOf(hit), 1); hit.freeCast = true; hit.foreign = true; hit.anyMana = true; g.library.unshift(hit);
-          const ce = castCard(g, hit, true); hit.freeCast = false; if (g.library[0] === hit) { g.library.shift(); o.exile.push(hit); } else if (ce) ev.push({ type: 'note', text: `${nm}casts ${hit.card.name} for free`, source }, ...ce);
-          break;
-        }
+        case 'r2107Tokens': case 'r2107Self': case 'r2107Dig': r2107Fx(g, f, source, ev); break;          // R21-07 (the dilemma cards)
         case 'r2004Rule': {          // R20-04 Rules of Acquisition. Mode 3: gain control of target nonland permanent an opponent controls; that opponent draws three cards. Mode 98: target opponent gains control of target nonland permanent you control; if they do, you draw three cards. Targets are chosen as the spell is cast (CAST_LOCK), re-checked as it resolves (608.2b)
           if (g.dry) break;
           const nm = source && source.card ? source.card.name + ': ' : '', L = lockRec ? null : tgtLock(g, f), foes = otherPlayers(g).filter(o => !o.dead);
