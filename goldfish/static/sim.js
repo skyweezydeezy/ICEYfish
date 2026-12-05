@@ -1563,6 +1563,74 @@
           if (n > 0) damageOpp(g, n, ev, source, false, true);
   }
   const r2102NoLife = x => !!x && !!x.battlefield && tableHas(x, 'r2102NoLife') && x.battlefield.some(q => q.card.a.r2102NoLife && !q.phased);
+
+  // R21-07: "face a dilemma" (Star Trek): a player faces a dilemma as they choose one or more modes for a spell or ability (release notes: once per choice, even if the spell is countered; no modes chosen / a copy / "at random" is no dilemma). The count is per player per turn (any player's turn: the match's turn number), read by r2107N.
+  function r2107Line(line, raw, rec, a) {
+    const ok = () => { rec.status = 'ok'; return true; }, me = '(?:~|this creature|this enchantment|this card)';
+    line = line.replace(/ \([^)]*\)$/, '');
+    let m;
+    if ((m = line.match(/^whenever you face a dilemma, (.+)$/i))) {
+      const t = m[1].replace(/\.$/, '');
+      const TG = fx => { a.triggers.push({ kinds: ['dilemma'], fx, text: raw }); a.r2107Watch = true; return ok(); };
+      if (/^draw a card$/i.test(t)) return TG([{ type: 'draw', n: 1 }]);          // Seven of Nine
+      if (/^put a \+1\/\+1 counter on (?:~|this creature)$/i.test(t)) return TG([{ type: 'counters', kind: '+1/+1', n: 1, scope: 'self', other: false, excl: false, types: [] }]);          // Jett Reno, Melkotian Adjudicator
+      if ((m = t.match(/^each opponent loses (\d+) life and you gain (\d+) life$/i))) return TG([{ type: 'drain', n: +m[1], seat: 'opp' }, { type: 'gainLife', n: +m[2] }]);          // Elim Garak, Obsidian Order Operative
+      if (new RegExp('^you may return ' + me + ' to its owner\'s hand$', 'i').test(t)) return TG([{ type: 'r2107Self' }]);          // Tell Me What You See
+      if (new RegExp('^you may pay \\{b\\}\\. if you do, return ' + me + ' from your graveyard to your hand$', 'i').test(t)) { a.r2107Lorca = true; a.r2107Watch = true; return ok(); }          // Gabriel Lorca: works from the graveyard (r2107Face)
+      return false;
+    }
+    if (/^at the beginning of your end step, create a 1\/1 red officer creature token for each dilemma you've faced this turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'r2107Tokens' }], text: raw }); return ok(); }          // Captain Benjamin Sisko (it read as one token)
+    if (/^at the beginning of each end step, if you faced a dilemma this turn, target opponent exiles cards from the top of their library until they exile a nonland card\. you may cast that card without paying its mana cost\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], each: true, cond: { kind: 'r2107Dil' }, fx: [{ type: 'r2107Dig' }], text: raw }); return ok(); }          // The Caretaker: the opponent is the target (trigOpp), picked as the trigger goes on the stack
+    return false;
+  }
+  const r2107N = g => (g._dilSeq === turnSeq(g) ? g._dilN : 0) || 0;          // dilemmas this player has faced this turn
+  // one dilemma per mode choice: count it, then the player's "whenever you face a dilemma" permanents trigger (only theirs: eachTrigger reads g's battlefield) and a Gabriel Lorca in their graveyard may come back
+  function r2107Face(g, ev, n) {
+    if (g.dry || !(n > 0)) return;
+    for (let k = 0; k < n; k++) {
+      g._dilN = r2107N(g) + 1; g._dilSeq = turnSeq(g);
+      ev.push({ type: 'dilemma', text: `${g.pid != null && g.match && g.match.names && g.match.names[g.pid] || 'You'} face${g.pid != null ? 's' : ''} a dilemma (a mode is chosen)` });
+      eachTrigger(g, 'dilemma', ev);
+      for (const i of g.graveyard.slice()) if (i.card.a.r2107Lorca && g.graveyard.includes(i)) {
+        const cost = parseCost('{B}'); if (!canPay(cost, allUnits(g))) continue;
+        let yes = true; if (g.ask) yes = decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${i.card.name}: pay {B} to return it to your hand?`, text: 'Whenever you face a dilemma, you may pay {B}. If you do, return this card from your graveyard to your hand.', yes: 'Pay {B}', no: 'Leave it', source: { card: i.card } }) !== 'no';
+        if (yes && pay(g, cost) != null) { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.hand.push(i); ev.push({ type: 'note', text: `${i.card.name} returns to your hand (you paid {B})` }); touch(g); }
+      }
+    }
+  }
+  // the 'modal' case reports a choice of modes here: a spell's modes chosen as it is cast count when the cast is committed (Cancel backs it out: no dilemma), anything else at once. A choice already made (ML), "at random", no mode chosen and a copy (it has the original's modes) are no dilemma.
+  function r2107Hook(g, f, ML, LS, chosen, ev) {
+    if (g.dry || ML || f.random || !chosen || !chosen.length || (LS && LS.isCopy)) return;
+    if (lockRec) lockRec.dil = (lockRec.dil || 0) + 1; else r2107Face(g, ev, 1);
+  }
+  // R21-07: the effects of the dilemma cards (kept out of applyEffectsRaw's switch: its stack frame is already near the limit of a long Kiki-Jiki / Dualcaster loop)
+  function r2107Fx(g, f, source, ev) {
+    switch (f.type) {
+      case 'r2107Tokens': {          // R21-07 Captain Benjamin Sisko: an Officer for each dilemma you've faced this turn
+          const n = r2107N(g); if (g.dry || !(n > 0)) break;
+          applyEffects(g, [{ type: 'token', n, tapped: false, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Officer'], keywords: [], artifact: false, name: 'Officer' }], source, ev, null); break;
+      }
+      case 'r2107Self': {          // R21-07 Tell Me What You See: you may return this enchantment to its owner's hand (it comes back for another enters trigger)
+          if (g.dry || !source || !g.battlefield.includes(source) || source.token) break;
+          let yes = true; if (g.ask) yes = decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${source.card.name}: return it to your hand?`, text: 'Whenever you face a dilemma, you may return this enchantment to its owner\'s hand.', yes: 'Return it', no: 'Leave it', source }) !== 'no';
+          if (yes) { leavePerm(g, source, ev, 'hand'); flushLeaves(g, ev); ev.push({ type: 'note', text: `${source.card.name} returns to its owner's hand`, source }); }
+          break;
+      }
+      case 'r2107Dig': {          // R21-07 The Caretaker: the targeted opponent (g.opp) exiles from the top of their library until a nonland card; you may cast it without paying its mana cost
+          if (g.dry || !g.opp || g.opp === g) break;
+          const o = g.opp, nm = source && source.card ? source.card.name + ': ' : ''; let hit = null, k = 0;
+          while (o.library.length) { const t = o.library.shift(); o.exile.push(t); k++; if (!t.card.a.isLand) { hit = t; break; } }
+          g.r2107Dug = (g.r2107Dug || 0) + k;          // (read by the tests)
+          ev.push({ type: 'note', text: `${nm}exiles ${k} card${k === 1 ? '' : 's'} from the top of their library${hit ? ' (' + hit.card.name + ')' : ''}`, source });
+          if (!hit) break;
+          let yes = true; if (g.ask) yes = decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${nm}cast ${hit.card.name} for free?`, text: 'You may cast it without paying its mana cost.', yes: 'Cast it', no: "Don't", source: { card: hit.card } }) !== 'no';
+          if (!yes) break;
+          o.exile.splice(o.exile.indexOf(hit), 1); hit.freeCast = true; hit.foreign = true; hit.anyMana = true; g.library.unshift(hit);
+          const ce = castCard(g, hit, true); hit.freeCast = false; if (g.library[0] === hit) { g.library.shift(); o.exile.push(hit); } else if (ce) ev.push({ type: 'note', text: `${nm}casts ${hit.card.name} for free`, source }, ...ce);
+          break;
+      }
+    }
+  }
   // FAM-3 (counters): lines that put counters on the permanent itself when something happens or as it enters, read once, generically. Returns true when the line is read.
   const F3N = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
   const F3KW = new Set(['flying', 'first strike', 'double strike', 'deathtouch', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance', 'haste', 'shadow', 'skulk']);
@@ -1890,6 +1958,7 @@
       if (r2103Line(line, raw, rec, a)) continue;          // R21-03: Dominate (own block)
       if (r2004Line(line, raw, rec, a)) continue;          // R20-04: Star Trek "other" group (own block)
       if (r2102Line(line, raw, rec, a, gid)) continue;          // R21-02: Star Trek "other" leftovers (own block)
+      if (r2107Line(line, raw, rec, a)) continue;          // R21-07: dilemma (own block)
       // ---- R12-08: Classes leftovers
       if (/^when (?:~|this class) enters, each opponent discards two cards unless they discard a nonland card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bandit1' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Bandit's Talent: each opponent chooses (a seated person gets the sheets)
       // ---- Teach commanders, slice 2 (lines 51-100 of docs/teach/commanders-2026-11-30.txt): each line here is read whole, then built by a tc2* effect
@@ -8841,6 +8910,7 @@
   }
   function condMet(g, c, source) {
     switch (c.kind) {
+      case 'r2107Dil': return r2107N(g) > 0;          // R21-07 The Caretaker: "if you faced a dilemma this turn"
       case 'noType': return !g.battlefield.some(q => !q.phased && hasSubtype(q.card, [String(c.type).toLowerCase()]));          // "if you control no Snakes" (Ophiomancer)
       case 'increment': return !!source && !!g.lastCast && (g.lastCast.paidMana || 0) > Math.min(powerOf(g, source), toughnessOf(g, source));          // Increment: more mana spent than its power or toughness
       case 'oppMore': { const cnt = (x) => c.what === 'lands' ? x.battlefield.filter(q => q.asLand && !q.phased).length : c.what === 'creatures' ? x.battlefield.filter(q => isCreaturePerm(q) && !q.phased).length : c.what === 'life' ? x.life : x.hand.length; const mine = cnt(g); return otherPlayers(g).some(o => !o.dead && cnt(o) > mine); }          // T-145: "if an opponent controls more lands / has more life ... than you" (Claim Jumper, Beza)
@@ -14272,6 +14342,7 @@
           { const escT = !ML && !source && LS && LS.card.a.escalateTap && LS.card.a.spellFx.includes(f);
             if (escT && !g.dry && chosen.length > 1) { const free = g.battlefield.filter(q => isCreaturePerm(q) && !q.tapped).length; if (chosen.length - 1 > free) { chosen = chosen.slice(0, 1 + free); ev.push({ type: 'note', text: 'Escalate: not enough untapped creatures to tap, the extra modes are not chosen', source }); }
               const nt = chosen.length - 1; if (nt > 0) payTaps = () => { for (let k = 0; k < nt; k++) { const ups = g.battlefield.filter(q => isCreaturePerm(q) && !q.tapped).sort((x, y) => (powerOf(g, x) + (x.sick ? -1 : 0)) - (powerOf(g, y) + (y.sick ? -1 : 0))); if (!ups.length) break; let t = ups[0]; if (g.ask) t = decide(g, { kind: 'target', what: 'r2003Tap', options: ups, def: t, f: {}, source: LS }) || t; if (!ups.includes(t)) t = ups[0]; t.tapped = true; ev.push({ type: 'note', text: `Escalate: ${t.card.name} is tapped for another mode`, source }); } }; } }
+          r2107Hook(g, f, ML, LS, chosen, ev);          // R21-07: the player faces a dilemma (one per choice of modes)
           if (lockRec) { lockRec.map.set(f, { modes: chosen.map(c => c.mode) }); for (const c of chosen) applyEffects(g, c.mode.filter(lockable), source, ev, subject); if (payTaps) payTaps(); break; }          // R18-01: lock mode: the chosen modes are kept and each one's targets are locked now
           if (payTaps) payTaps();
           for (const c of chosen) applyEffects(g, c.mode, source, ev, subject);
@@ -14306,6 +14377,7 @@
           for (const q of vs) { if (g.battlefield.length >= 250) break; applyEffects(g, [{ type: 'copyToken' }], source, ev, q); k++; }
           ev.push({ type: 'note', text: `${nm}${k} token cop${k === 1 ? 'y' : 'ies'} of ${o === g ? 'your' : r803Who(o) + "'s"} creature${k === 1 ? '' : 's'}`, source }); break;
         }
+        case 'r2107Tokens': case 'r2107Self': case 'r2107Dig': r2107Fx(g, f, source, ev); break;          // R21-07 (the dilemma cards)
         case 'r2004Rule': {          // R20-04 Rules of Acquisition. Mode 3: gain control of target nonland permanent an opponent controls; that opponent draws three cards. Mode 98: target opponent gains control of target nonland permanent you control; if they do, you draw three cards. Targets are chosen as the spell is cast (CAST_LOCK), re-checked as it resolves (608.2b)
           if (g.dry) break;
           const nm = source && source.card ? source.card.name + ': ' : '', L = lockRec ? null : tgtLock(g, f), foes = otherPlayers(g).filter(o => !o.dead);
@@ -19128,7 +19200,7 @@
     if (HARMK.has(a.hostileAura) && g.ask && !g.dry) { const hp = harmPool(g); if (hp.length) { const pk = decide(g, { kind: 'target', what: 'hostileAura', options: hp.map(x => x.q), def: hp[0].q, source: inst }); inst.harmPick = pk || hp[0].q; } }          // R13-04: a harmful Aura: the host (any opponent's creature) is chosen as it is cast
     if (a.treachery && g.ask && !g.dry) { const sp = stealPool(g); if (sp.length) { const best = sp.map(q => ({ q, v: creatureValue(otherPlayers(g).find(o => o.battlefield.includes(q)), q) })).sort((x, y) => y.v - x.v)[0].q; const pk = decide(g, { kind: 'target', what: 'steal', options: sp.slice(), def: best, source: inst }); inst.stealPick = pk && sp.includes(pk) ? pk : pk === undefined ? best : 'none'; } }          // R14-05: Control Magic, Treachery, Corrupted Conscience: the creature is chosen as the Aura is cast (Cancel backs the cast out)
     if (a.hostileAura === 'forest' && g.ask && !g.dry) { const fp = forestPool(g, null); if (fp.length) { const pk = decide(g, { kind: 'target', what: 'hostileAura', options: fp.map(x => x.q), def: fp[0].q, source: inst }); inst.forestPick = pk || fp[0].q; } }          // Song of the Dryads: Enchant permanent: the target is chosen as it is cast (Cancel backs the cast out)
-    { g._onlyBlack = inst._blackOnly === true; g._atkOnly = inst._atkOnly === true; let lk; try { lk = lockTargets(g, inst, ev); } finally { g._onlyBlack = false; g._atkOnly = false; inst._blackOnly = null; inst._atkOnly = null; } g._castOpen = null; if (lk) PENDING.set(inst, lk);          // T-072: targets are chosen as the spell is cast, before anyone can respond
+    { g._onlyBlack = inst._blackOnly === true; g._atkOnly = inst._atkOnly === true; let lk; try { lk = lockTargets(g, inst, ev); } finally { g._onlyBlack = false; g._atkOnly = false; inst._blackOnly = null; inst._atkOnly = null; } g._castOpen = null; if (lk) { PENDING.set(inst, lk); if (lk.dil) r2107Face(g, ev, lk.dil); }          // R21-07: modes chosen as the spell is cast: the dilemma is faced once the cast is not backed out;          // T-072: targets are chosen as the spell is cast, before anyone can respond
       inst.crimed = false; if (!g.dry && a.isInstantSorcery && tableHas(g, 'crimeTrig') && crimeCommitted(g, inst.overloaded ? (a.overload && a.overload.fx) || [] : a.spellFx, lk)) { inst.crimed = true; fireCrimes(g, ev); } }          // T-094: a crime is committed as the spell is cast (even if it is then countered)
     if (g.opts.priority && !g.dry) {          // T-127 stage 2, CR 603.3 / 601.2: the spell is on the stack and its "whenever you cast" triggers (and Boromir's, Archaic's) go on top of it and resolve first
       if (g.opp && !a.splitSecondSpell && !inst.chaosSplit) { queueBoromir(g, inst, ev); if (!inst.isCopy) queueArchaic(g, inst, ev); }
@@ -27467,6 +27539,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     lockRec = rec;
     try { applyEffects(x, fx.filter(lockable), source, [], subject); } finally { lockRec = null; x.xValue = xv; }
     if (rec.map.size) announceLocks(x, source, rec, ev, null);
+    if (rec.dil) r2107Face(x, ev, rec.dil);          // R21-07: a modal ability's modes were chosen as it goes on the stack
     return rec.map.size ? rec : null;
   }
   function lockAbility(it, ev) {
