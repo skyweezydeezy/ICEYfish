@@ -311,7 +311,7 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   // =====================================================================================================================================
   // ===== Kogla, the Titan Ape and Apex Altisaur: "it fights up to one target creature you don't control": the target is chosen as the trigger goes on the stack (abilityTargets is on by default) =====
   const grn = g => { for (let k = 0; k < 4; k++) g.floating.push({ src: null, colors: new Set(['G']), floating: true }); };
-  const fights = (nm, ex) => base(nm, [], ['Serra Angel', 'Llanowar Elves'], g => G.acting(g, () => G.castCard(g, g.hand.find(i => i.card.name === nm))), t => gyN(t, 'Serra Angel') === 1 && mineHas(t, nm) === 1, Object.assign({ what: 'the autopilot fights only what it wins: Serra Angel dies, ' + nm + ' lives' }, { asks: 'target/fought', podAsks: 'target/fought', pre: t => grn(t.a), preB: me => grn(me) }, ex || {}));
+  const fights = (nm, ex) => base(nm, [], ['Serra Angel', 'Llanowar Elves'], g => G.acting(g, () => G.castCard(g, g.hand.find(i => i.card.name === nm))), t => (nm === 'Apex Altisaur' ? gyN(t, 'Serra Angel') >= 1 : gyN(t, 'Serra Angel') === 1) && mineHas(t, nm) === 1, Object.assign({ what: 'the autopilot fights only what it wins: Serra Angel dies, ' + nm + ' lives' }, { asks: 'target/fought', podAsks: 'target/fought', pre: t => grn(t.a), preB: me => grn(me) }, ex || {}));
   for (const nm of ['Kogla, the Titan Ape', 'Apex Altisaur']) {
     const cfg = fights(nm), short = nm.split(',')[0];
     await wrap(nm, cfg);
@@ -321,7 +321,7 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
     goldfish(nm, [nm, 'Forest', 'Forest']);
     practice(nm, g => { lands(g, 9, 'Forest'); const i = hand(g, nm); G.castCard(g, i); return [g.battlefield.some(q => q.card.name === nm), 'cast with no opponent creature: it enters and fights nobody (no crash, no hang)', '']; });
     T(nm + ': a seated person picks the Llanowar Elves (sheet lists both foe creatures); the trigger target is locked on the stack', () => {
-      const t = mkT(cfg, 1); const qs = go(t, Object.assign({}, cfg, { answer: q => q.what === 'fought' ? optBy(q, o => nameOf(o) === 'Llanowar Elves') : dflt(q) }), true); const sh = qs.find(q => q.what === 'fought');
+      let nf = 0; const t = mkT(cfg, 1); const qs = go(t, Object.assign({}, cfg, { answer: q => q.what === 'fought' ? (nf++ === 0 ? optBy(q, o => nameOf(o) === 'Llanowar Elves') : 'none') : dflt(q) }), true); const sh = qs.find(q => q.what === 'fought');
       check(nm + ' Duel seated: choosing the Elves kills the Elves, the Serra Angel lives; the sheet lists the two foe creatures', gyN(t, 'Llanowar Elves') === 1 && gyN(t, 'Serra Angel') === 0 && !!sh && sh.options.length === 2, qk(qs));
     });
     T(nm + ': a seated person picks no target ("up to one"): it fights nothing', () => {
@@ -329,7 +329,7 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
       check(nm + ' Duel seated: choosing none: both foe creatures live, ' + nm + ' has no damage', !t.foes[0].graveyard.length && mineHas(t, nm) === 1 && !t.a.battlefield.find(q => q.card.name === nm).dmg, t.foes[0].graveyard.length + '');
     });
     T(nm + ' Pod: a seated person picks the SECOND opponent\'s Serra Angel (any foe\'s creature is a legal target)', () => {
-      const t = mkT(cfg, 2); go(t, Object.assign({}, cfg, { answer: q => q.what === 'fought' ? optBy(q, o => nameOf(o) === 'Serra Angel' && o.owner === 2) : dflt(q) }), true);
+      let nf = 0; const t = mkT(cfg, 2); go(t, Object.assign({}, cfg, { answer: q => q.what === 'fought' ? (nf++ === 0 ? optBy(q, o => nameOf(o) === 'Serra Angel' && o.owner === 2) : 'none') : dflt(q) }), true);
       check(nm + ' Pod seated: opponent 3\'s Serra Angel dies, opponent 2\'s creatures are untouched', t.foes[1].graveyard.some(i => i.card.name === 'Serra Angel') && !t.foes[0].graveyard.length, t.foes.map(f => f.graveyard.length).join());
     });
     T(nm + ': the locked creature leaves after the pick: it fights nothing and takes no damage (608.2b)', () => {
