@@ -12,9 +12,9 @@ Plan: MAIN 11's round-16 mission (small, demand-driven) + docs/agents/INT-R15.md
 ## Roster
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R16-01 | session_01K5kL4V9ZiXuozcpRWGheKv | claude/r16-01-teach | A1 Teach pipeline part 2 (tool) | Integrated 06888a2 |
+| R16-01 | session_01K5kL4V9ZiXuozcpRWGheKv | claude/r16-01-teach | A1 Teach pipeline part 2 (tool) | Verified 06888a2, archived |
 | R16-05 | session_01K5kL4Y3HH2MeegLQP98TKq | claude/r16-05-locks | A5 resolution-time picks | Active |
-| R16-06 | session_01K5kL4VAodZj7tNJN4Dch5j | claude/r16-06-scaffold | A6 scaffold coverage (tool) | Integrated c71aa337 |
+| R16-06 | session_01K5kL4VAodZj7tNJN4Dch5j | claude/r16-06-scaffold | A6 scaffold coverage (tool) | Verified c71aa337, archived |
 | R16-08 | session_01K5kL4Y34NpNZhDYH9Unf6m | claude/r16-08-leftovers | A8 round-15 card leftovers | Active |
 | R16-TRK | session_01K5kL4ZSMN7gzixCXvUTCYu | claude/r16-trk | Star Trek data import | Integrated bb1259fd |
 
@@ -28,3 +28,4 @@ Plan: MAIN 11's round-16 mission (small, demand-driven) + docs/agents/INT-R15.md
 - 10:09Z v375 baseline (worktree 0f2058f0): fingerprint 8ea75ef0 byte-identical to v374; sweep identical (bad 0, 3213 / 10735, every kind). The preview data moves no game.
 - 10:08Z engine on b85a984c showed failure = all shards CANCELLED by INT-R16's next push (8c75a19f) while it ran (round-6 rule broken by INT-R16; no real failure). No push until the 8c75a19f run completes.
 - 10:11Z R16-TRK Complete bb1259fd (engine + windows green; base 6d548ea): trk.json 23 -> 311 (294 originals, 17 pointers), trc.json 7 -> 336 (173 / 163); reprint pointers in 5dn, big, dom, fut, rav, soc; only the 8 gaining set files kept, index.json / SETS.md rows for those 8 from the tool's output. card-verdicts on 467 original Star Trek cards: ok 175 / gap 200 / unmeasured 92 (Teach backlog by mechanic in docs/agents/R16-TRK.md). Sweep / fingerprint = baseline (reported, 0 lines). Merged: clean (index.json kept v375's nau entry). Combined: r16-trk 10, sets 665, r15-06, builtin-decks* (8 files), oracle-probe-decks 2 (57 s), -decks2 2 (63 s, loaded 4-parallel run; judge alone).
+- 10:20Z GitHub engine green on 8c75a19f (v375 + R16-01 + R16-06). R16-01 and R16-06 archived.
