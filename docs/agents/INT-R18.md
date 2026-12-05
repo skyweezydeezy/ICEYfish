@@ -16,7 +16,7 @@ Plan: MAIN 12's reduced round (COA B) from docs/agents/INT-R17.md recommendation
 | R18-01 | session_01K5kL4X4jJsQzfbcrXGLCF4 | claude/r18-01-modal-lock | modal / gyReturn targets at cast | Verified 36db97b, archived ($2.70, 50k out) |
 | R18-03 | session_01K5kL4XwtZtbqbRFGKbPPmQ | claude/r18-03-charge | charge counters through one helper | Verified eb8cdad, archived ($1.61, 24k out) |
 | R18-06 | session_01K5kL4YH8xWPRgFdNoafcuG | claude/r18-06-menus | sorcery-speed gates + person menus | Verified 7f87eaf, archived ($2.63, 51k out) |
-| R18-02 | session_01K5kL4X3yuwh2YBLdzieMNb | claude/r18-02-planet | Planet + Station stretch (wave B) | Merged 8c341f5d |
+| R18-02 | session_01K5kL4X3yuwh2YBLdzieMNb | claude/r18-02-planet | Planet + Station stretch (wave B) | Verified 8c341f5d, archived ($2.16, 44k out) |
 
 ## Test status
 - 12:23Z v379 baseline (worktree 477c1c11): sweep, fingerprint and probe 'before' (--all-cards, 4 shards) running.
@@ -101,3 +101,7 @@ Hot-spot owners for round 19: area 3 owns lockTargets / CAST_LOCK / lockAbilityF
 (c) Wave B may start the minute its parents are merged locally and their own tests pass on the merge; it does not need the combined CI run (that runs in parallel and the compile session re-checks at merge).
 (d) A session that keeps working after its report (a merge commit on top) does not change what merges: the compile session merges at the reported commit and notes the later head; the brief should say "after you report, stop; a merge-only follow-up is not needed".
 (e) Small areas (about 7 cards, disjoint hot spots) cost about half of round 17's ($2.30 vs $4.25 per area) with no conflicts: keep this size while usage is at a warning.
+
+## Final state
+- claude/merge-r18: Version 379 (477c1c11) + R18-03 eb8cdad, R18-01 36db97b, R18-06 7f87eaf, R18-02 8c341f5d + tests/README.md rows r18-01/02/03/06 + tests/timings.json refresh + docs/agents/R18-BRIEFS.md + this note.
+- Every work session archived (unpushed_work false). No PR, no merge into the default branch. TASK report sent to MAIN 12 once "engine" is green on the head that carries this note.
