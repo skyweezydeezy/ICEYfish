@@ -1266,6 +1266,22 @@
     if (r.kind === 'attackedOpps') { const m = g.match || g, rec = (m.attackedByTurn || {})[turnSeq(g)] || [], me = g.pid == null ? 0 : g.pid; return new Set(rec.filter(x => x[0] === me && x[1] !== -1).map(x => x[1])).size; }
     return 0;
   }
+  // ---- R20-02 (own block): Star Trek R19-01 stretch. Returns true when the line is read.
+  // Test of Courage / Test of Loyalty mode 1 'r2002Yard' (target card from ANY graveyard, exiled, then 2 life / a card). Tea, Earl Grey, Hot: the modal sacrifice ability (mode 1 'r2002Opp': 2 damage to target opponent).
+  // Dahar Master 'r2002Dahar' (reflexive trigger, 603.12: the any-target is chosen when it triggers, after the sacrifice). Ghost of Illyria: flickerOne (up to one other nonland permanent, back at the next end step).
+  // Temporal Tribulation 'r2002Trib' (two target permanents you control, back at the next end step). Dr. McCoy, Surly Surgeon: a.r2002Mccoy, read by regenerates() (the replacement for a +1/+1 creature that would be destroyed).
+  function r2002Line(line, raw, rec, a, gid) {
+    const ok = () => { rec.status = 'ok'; return true; }; let m;
+    if ((m = line.match(/^exile target card from a graveyard\. (?:you gain (\d+) life|draw a card)\.?$/i))) { a.spellFx.push({ type: 'r2002Yard', gain: m[1] ? +m[1] : 0, draw: m[1] ? 0 : 1 }); return ok(); }          // Test of Courage mode 1, Test of Loyalty mode 1: the card is picked as the spell is cast (CAST_LOCK line R20-02)
+    if (gid && /^\{2\}, \{t\}, sacrifice ~: (?:~ deals 2 damage to target opponent|you gain 3 life)\.?$/i.test(line)) {          // Tea, Earl Grey, Hot: ONE modal ability (the two synthetic mode lines share a group id)
+      let T = a._r2002Tea; if (!T) { T = a._r2002Tea = { modes: [] }; a.activated.push({ cost: parseCost('{2}'), tap: true, sacSelf: true, fx: [{ type: 'modal', modes: T.modes, pick: 1 }], text: raw }); }
+      T.modes.push(/damage/i.test(line) ? [{ type: 'r2002Opp', n: 2 }] : [{ type: 'gainLife', n: 3 }]); return ok(); }
+    if (/^when (?:~|this creature) enters, you may sacrifice another nonland permanent\. when you do, (?:~|this creature) deals 2 damage to any target\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'r2002Dahar', n: 2 }], text: raw }); return ok(); }          // Dahar Master
+    if (/^when (?:~|this creature) enters, exile up to one other target nonland permanent you control\. return that card to the battlefield under its owner's control at the beginning of the next end step\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'flickerOne', perm: true, noLand: true, atEnd: true, optional: true, tokens: true }], text: raw }); return ok(); }          // Ghost of Illyria (a token exiled this way ceases to exist)
+    if (/^exile two target permanents you control\. return those cards to the battlefield under their owner's control at the beginning of the next end step\.?$/i.test(line)) { a.spellFx.push({ type: 'r2002Trib' }); return ok(); }          // Temporal Tribulation
+    if (/^if another creature you control with a \+1\/\+1 counter on it would be destroyed, instead remove all \+1\/\+1 counters from it and all damage already dealt to it is healed\.?$/i.test(line)) { a.r2002Mccoy = true; return ok(); }          // Dr. McCoy, Surly Surgeon, mode 2 (regenerates())
+    return false;
+  }
   // ---- PRE-W1A (own block): ten precon cards. Returns true when the line is read.
   // Angelic Sleuth (another permanent with counters leaves: investigate), Tributary Instructor (a creature with a +1/+1 counter dies: draw), Sage of Fables (Wizards enter with a counter; remove a +1/+1 counter from a creature: draw),
   // Omarthis (dies: manifest as many cards as it had counters), Investigator's Journal (enters with suspect counters; remove one to draw), Clan Crafter (a.cmdrGrant: granted to your commander creatures, see thranGrants),
@@ -1654,6 +1670,7 @@
       if (r1902Line(line, raw, rec, a)) continue;          // R19-02: Star Trek R17-03 leftovers (own block)
       if (r1901Line(line, raw, rec, a)) continue;          // R19-01: Star Trek removal and recursion (own block)
       if (r2001Line(line, raw, rec, a)) continue;          // R20-01: Star Trek tokens + cost (own block)
+      if (r2002Line(line, raw, rec, a, gid)) continue;          // R20-02: Star Trek R19-01 stretch (own block)
       if (pre1aLine(line, raw, rec, a)) continue;          // PRE-W1A: ten precon cards (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
       if (r2004Line(line, raw, rec, a)) continue;          // R20-04: Star Trek "other" group (own block)
@@ -9101,6 +9118,7 @@
     if (m.type === 'burnCreature' && m.flier) return !all.some(o => o.battlefield.some(p => !p.phased && isCreaturePerm(p) && hasKw(o, p, 'flying')));          // R20-03 Flourishing Strike: no creature with flying anywhere, the mode cannot be chosen (700.2a)
     if (m.type === 'stealOne' && m.mvMaxN != null) return !otherPlayers(g).some(d => d.battlefield.some(q => !q.phased && stealOk(d, q, m, m.mvMaxN)));          // R20-03 Archmage's Charm mode 3: no nonland permanent with mana value 1 or less to gain control of
     if (m.type === 'cantBlockOne') return !any(isCreaturePerm);
+    if (m.type === 'r2002Yard') return ![g].concat(otherPlayers(g)).some(o => o.graveyard.length);          // R20-02: no card in any graveyard: the mode cannot be chosen (700.2a)
     if (m.type === 'r1901Hit' || m.type === 'r1901Goal') return !r1901Can(g, m);          // R19-01: no attacking / tapped creature, no pair of yours and theirs: the mode cannot be chosen (700.2a)
     if ((m.type === 'abilCounter' && m.modal) || (m.type === 'counterAny')) return !r703List(g, { notMine: true }).length && !(m.type === 'counterAny' && g.pendingSpell && g.pendingSpell.inst && !g.pendingSpell.gone && !g.pendingSpell.exiled);          // R8-03: Sublime Epiphany's ability mode, Ertai's counter mode: only with an ability to counter on the stack
     return false;
@@ -13727,6 +13745,55 @@
           if (L) { t = L.t; if (!t || !g.graveyard.includes(t) || !yp.includes(t)) { if (t) ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target`, source }); break; } } else t = pickY();
           if (!t) break;
           g.graveyard.splice(g.graveyard.indexOf(t), 1); g.hand.push(t); ev.push({ type: 'tutor', inst: t, source }); break; }
+        case 'r2002Yard': {          // R20-02 Test of Courage / Test of Loyalty, mode 1: exile target card from ANY graveyard, then gain life / draw. The target is chosen as the spell is cast (CAST_LOCK); if it left its graveyard by resolution its only target is illegal and nothing happens (608.2b)
+          const all = [g].concat(otherPlayers(g)), where = i => all.find(o => o.graveyard.includes(i)), L = lockRec ? null : tgtLock(g, f);
+          if (L) { if (!L.t) break; if (!where(L.t)) { ev.push({ type: 'note', text: `${L.t.card.name} is no longer a legal target`, source }); break; } }
+          let pick = null;
+          if (!L) {
+            const pool = all.flatMap(o => o.graveyard.slice());
+            if (pool.length) {
+              const foes = otherPlayers(g).flatMap(o => o.graveyard.slice()).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x));          // the autopilot exiles an opponent's best reanimation target; the target is required, so with none it takes their first card, then its own least valuable one
+              pick = foes[0] || g.graveyard.slice().sort((x, y) => reanimateValue(g, x) - reanimateValue(g, y))[0] || null;
+              if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'r2002Yard', options: pool, def: pick, source }); pick = pk && pool.includes(pk) ? pk : pick; }
+            }
+          }
+          if (lockRec) { lockRec.map.set(f, pick ? { t: pick } : { none: true }); break; }
+          if (L) pick = L.t;
+          if (!pick) break;
+          const o = where(pick); if (!o) break; o.graveyard.splice(o.graveyard.indexOf(pick), 1); o.exile.push(pick); ev.push({ type: 'note', text: `${pick.card.name} is exiled from ${o === g ? 'your' : 'a'} graveyard`, source });
+          if (f.gain) gainLife(g, f.gain, ev, source); if (f.draw) draw(g, f.draw, ev); break; }
+        case 'r2002Opp': {          // R20-02 Tea, Earl Grey, Hot, mode 1: 2 damage to target opponent. The opponent is chosen as the ability goes on the stack (a Pod: any of them; CAST_LOCK) and must still be in the game at resolution
+          const live = otherPlayers(g).filter(o => !o.dead), tg = oppTargets(g, source), L = lockRec ? null : tgtLock(g, f);          // oppTargets: an opponent with hexproof / protection from this source is not a legal target
+          let foe = null;
+          if (L) { foe = L.seat && live.includes(L.seat) && tg.includes(L.seat) ? L.seat : null; if (!foe) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the target opponent is no longer legal`, source }); break; } }
+          else if (lockRec || g.opp) { foe = tg.length ? oppChoose(g, tg, source, { what: 'r2002Opp' }) : null; }
+          if (lockRec) { lockRec.map.set(f, foe ? { seat: foe } : { none: true }); break; }
+          if (!live.length) { damageOpp(g, f.n, ev, source); break; }          // goldfish / Practice: the one imaginary opponent
+          if (!foe) break; atSeat(g, foe, () => damageOpp(g, f.n, ev, source)); break; }
+        case 'r2002Dahar': {          // R20-02 Dahar Master (603.12): you may sacrifice another nonland permanent. When you do, a reflexive trigger deals 2 damage to any target: that target is chosen NOW (after the sacrifice), not when Dahar Master entered. The autopilot sacrifices only a token or a cheap creature, and only when 2 damage kills something
+          if (g.dry || !source) break;
+          const pool = g.battlefield.filter(q => q !== source && !q.phased && !q.card.a.isLand && !q.asLand && !q._sacrificing && !sacBarred(g, q)); if (!pool.length) break;
+          const kills = otherPlayers(g).some(o => o.battlefield.some(q => !q.phased && isCreaturePerm(q) && toughnessOf(o, q) - (q.dmg || 0) <= f.n && targetable(o, q))) || otherPlayers(g).some(o => o.life <= f.n);
+          let t = kills ? pool.filter(q => q.token || (isCreaturePerm(q) && creatureValue(g, q) <= 2)).sort((x, y) => (x.token ? 0 : 1) - (y.token ? 0 : 1) || (isCreaturePerm(x) ? creatureValue(g, x) : 0) - (isCreaturePerm(y) ? creatureValue(g, y) : 0))[0] || null : null;
+          if (g.ask) { const r = decide(g, { kind: 'target', what: 'r2002Dahar', options: pool.slice(), def: t, optional: true, source }); t = r && pool.includes(r) ? r : null; }
+          if (!t) break;
+          ev.push({ type: 'note', text: `${source.card.name}: sacrifices ${t.card.name}`, source }); sacPerm(g, t, ev); flushLeaves(g, ev);
+          applyEffects(g, [{ type: 'damage', n: f.n, any: true, seat: 'pick', crime: true }], source, ev, null); break; }          // the reflexive trigger: its target is picked by the ordinary any-target picker, now
+        case 'r2002Trib': {          // R20-02 Temporal Tribulation: exile two target permanents you control; they return under their OWNER's control at the beginning of the next end step (a token ceases to exist). Both targets are chosen as it is cast (CAST_LOCK); one that is gone at resolution is skipped (608.2b)
+          const L = lockRec ? null : tgtLock(g, f), pool = g.battlefield.filter(q => !q.phased && !hasKw(g, q, 'shroud'));
+          const etbV = q => q.token ? -5 : (q.card.a.triggers || []).filter(t => t.kinds.includes('etb')).reduce((v, t) => { const x = fxValue(g, t.fx); return v + (isFinite(x) ? x : 0); }, 0) + (q.asLand && q.tapped ? 1 : 0);
+          let ts;
+          if (L) { ts = (L.ts || []).map(x => x.q).filter(q => q && pool.includes(q)); if (!ts.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}both targets are gone: nothing happens`, source }); break; } }
+          else {
+            if (pool.length < 2) { if (lockRec) lockRec.map.set(f, { none: true }); break; }
+            ts = pool.slice().sort((x, y) => etbV(y) - etbV(x)).slice(0, 2);
+            if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'r2002Trib', options: pool.slice(), def: ts, multi: true, pick: 2, min: 2, source }); if (Array.isArray(pk)) { const v = pk.filter(x => pool.includes(x)); if (v.length === 2 && v[0] !== v[1]) ts = v; } }
+          }
+          if (lockRec) { lockRec.map.set(f, { t: ts[0], ts: ts.map(q => ({ q })) }); ts.forEach(q => lockRec.taken.add(q)); break; }
+          const gone = [], bos = [];
+          for (const q of ts) { const h = holderOf(g, q) || g; if (q.token) { leavePerm(h, q, ev, 'exile'); gone.push(q.card.name + ' token (ceases to exist)'); } else { const bo = blinkExile(h, q, ev); if (bo) { bos.push(bo); gone.push(q.card.name); } } }
+          flushLeaves(g, ev); for (const bo of bos) (bo.home.endFlicker = bo.home.endFlicker || []).push(bo.inst);
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiles ${gone.join(' and ')}: they return at the beginning of the next end step`, source }); break; }
         case 'exploreTarget': { const t = ownCreatureT(g, exploreBest(g), 'explore', source, ev); if (t) explore(g, t, ev); break; }
         case 'exploreAttacker': { const t = g.battlefield.filter(q => q.attacking && isCreaturePerm(q) && matchesFilter(q.card, f.filter)).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (t) explore(g, t, ev); break; }
         case 'impulse': impulse(g, f, ev, source); break;
@@ -20129,6 +20196,7 @@
     if (a.ruseBounce && !g.opp) return -1;          // TEACH-422 Familiar's Ruse: a goldfish has no spell to answer, so the bounce cost would be paid for nothing
     if (!g._selfBounce && selfBounceSpell(a) && bbPlan(g) && g.battlefield.concat(g.command.map(i => ({ card: i.card }))).concat(g.hand.map(i => ({ card: i.card }))).some(p => p.card.commander && bridgeBack(p.card))) return -1;          // BB-6: the Blinking Bridge deck keeps its bounces for Esika (end of an opponent's turn, or in response to removal)
     if (g.opp) {                                               // mirror match: interaction needs something to hit, and counterspells wait for the other player's spells
+      if (a.spellFx.some(f => f.type === 'r2002Trib') && g.battlefield.filter(q => !q.phased).length < 2) return -1;          // R20-02: two target permanents you control
       { const m1 = a.spellFx.find(f => f.type === 'modal' && f.modes.some(m => m.some(x => x.type === 'r1901Hit'))); if (m1 ? m1.modes.every(m => r608Dead(g, m)) : a.spellFx.some(f => f.type === 'r1901Goal' && !r1901Can(g, f))) return -1; }          // R19-01: Common Goal needs a creature of yours and one of theirs; Set Phasers needs a creature to tap or an attacker to hit
       if (a.counter && !a.spellFx.some(f => f.type === 'removal')) return -1;
       if (a.stackOnly && !g.inWindow) return -1;          // Redirect Lightning: only in answer to a spell
@@ -20715,6 +20783,9 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'r1902Boost') v += g.battlefield.some(q => isCreaturePerm(q) && !q.phased && matchesFilter(q.card, f.tribe)) ? 3 : -50;          // R19-02 Test of Identity: only with a Klingon of its own
       if (f.type === 'r2005Hero') v += 3;          // R20-05: a Hero token grown by the lands
       if (f.type === 'r1902Rummage') v += g.hand.length ? 2 : 0;          // R19-02: discard a card, draw two
+      if (f.type === 'r2002Yard') v += ![g].concat(otherPlayers(g)).some(o => o.graveyard.length) ? -50 : otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) > 0)) ? 4 : 3;          // R20-02 Test of Courage / Loyalty: needs a card in a graveyard; worth most with a reanimation target to exile
+      if (f.type === 'r2002Opp') v += 2;          // R20-02 Tea: 2 damage
+      if (f.type === 'r2002Trib') v += g.battlefield.filter(q => !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb'))).length >= 2 ? 3 : -50;          // R20-02 Temporal Tribulation: only with two enters-trigger permanents to re-use
       if (f.type === 'r1902Yard') v += otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) > 0)) ? 2 : 0;          // R19-02 Raffi: only with a card worth exiling
       if (f.type === 'r2004Rule') v += f.mode === 3 ? (otherPlayers(g).some(o => o.battlefield.some(q => !q.asLand && !q.phased && targetable(o, q))) ? 5 : -50) : (otherPlayers(g).length && g.battlefield.some(q => !q.asLand && !q.phased) ? 2 : -50);          // R20-04 Rules of Acquisition: take their best permanent (they draw three) or give away a cheap one and draw three
       if (f.type === 'flickerOne') v += g.battlefield.some(q => isCreaturePerm(q) && !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb'))) ? 2.5 : 0;
@@ -22154,7 +22225,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     });
   }
   // T-127 stage 4: how many activations went on the stack and how many still run in one piece (hand-coded closures); the share of the legacy ones is the stage report's counter
-  const ABIL_CANCEL = new Set(['x', 'mode', 'pay', 'target', 'sacrifice', 'discard']);          // cancel-cast: the questions of an activation that are about its cost or target (its resolution is not told apart from them)
+  const ABIL_CANCEL = new Set(['x', 'mode', 'pay', 'target', 'sacrifice', 'discard', 'player']);          // cancel-cast: the questions of an activation that are about its cost or target (its resolution is not told apart from them)
   const ABIL_STATS = { stacked: 0, legacy: 0, other: 0 };          // other: stackRun's (loyalty abilities and the autopilot's own routines)
 
   // Planeswalkers, equip, activated abilities, clues. Returns events (empty if nothing done).
@@ -26941,6 +27012,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'r1902Boost' || f.type === 'r1902Yard' || f.type === 'r1902Salt');          // R19-02: Test of Identity's Klingon, Raffi's graveyard card, Salt Vampire's opponent are chosen as the spell is cast / the trigger goes on the stack
   // ---- R19-01 ----
   CAST_LOCK.push(f => f.type === 'r1901Hit' || f.type === 'r1901Goal' || f.type === 'r1901Yard');          // R19-01: Set Phasers, Shuttle Crew, Saavik, Common Goal, Dr. McCoy: every target is chosen as the spell / trigger goes on the stack
+  // ---- R20-02 ----
+  CAST_LOCK.push(f => f.type === 'r2002Yard' || f.type === 'r2002Opp' || f.type === 'r2002Trib');          // R20-02: Test of Courage / Loyalty's graveyard card, Tea's opponent, Temporal Tribulation's two permanents are chosen as the spell / ability goes on the stack
   // ---- R18-01 ----
   CAST_LOCK.push(f => f.type === 'modal' && !f.random && f.modes.some(m => m.some(x => lockable(x))));          // R18-01: a modal spell's modes and their targets are chosen as it is cast
   CAST_LOCK.push(f => f.type === 'modal' && !f.random && !!f.pickIf && !!f.pickIf.noHand);          // R20-03 Captain James T. Kirk: the modes (one, or one or more with no cards in hand) are chosen as the trigger goes on the stack (700.2 / 603.3c), even though no mode has a target
@@ -27096,9 +27169,16 @@ g.actSeq = (g.actSeq || 0) + 1;
     q.other = Object.assign({}, q.other, { shield: q.other.shield - 1 }); if (!q.other.shield) delete q.other.shield; touch(g);
     ev.push({ type: 'note', text: `${q.card.name}: a shield counter is removed instead (${what === 'destroy' ? 'it is not destroyed' : 'the damage is prevented'})`, source: q }); return true;
   }
+  // R20-02 Dr. McCoy, Surly Surgeon: "If another creature you control with a +1/+1 counter on it would be destroyed, instead remove all +1/+1 counters from it and all damage already dealt to it is healed."
+  function r2002Mccoy(g, q, ev) {
+    if (!isCreaturePerm(q) || !((q.counters || 0) > 0) || !g.battlefield.includes(q)) return false;
+    const m = g.battlefield.find(r => r !== q && r.card.a.r2002Mccoy && !r.phased); if (!m) return false;
+    q.counters = 0; q.dmg = 0; touch(g); ev.push({ type: 'note', text: `${m.card.name}: ${q.card.name} is not destroyed; its +1/+1 counters are removed and its damage is healed instead`, source: m }); return true;
+  }
   // a creature about to be destroyed regenerates when its controller pays for it (Skithiryx): tapped, its damage removed
   function regenerates(g, q, ev) {
     if (!g.dry && shieldHit(g, q, ev, 'destroy')) { q.dmg = 0; return true; }          // GAPS8 shared shield replacement; WK-OS: its damage is removed too
+    if (!g.dry && tableHas(g, 'r2002Mccoy') && r2002Mccoy(g, q, ev)) return true;          // R20-02 Dr. McCoy, Surly Surgeon: a +1/+1 creature of yours loses its counters and its damage instead of being destroyed
     if (q.regenShield) { q.regenShield = false; q.tapped = true; q.dmg = 0; q.attacking = false; ev.push({ type: 'note', text: `${q.card.name} regenerates`, source: q }); return true; }
     if (!q.card.a.regen && !g.dry) for (const r of (tableHas(g, 'regenOther') ? g.battlefield : NONE)) { const ro = r.card.a.regenOther; if (!ro || (ro.other && r === q) || (ro.tap && r.tapped) || !(ro.any ? isCreaturePerm(q) : hasSubtype(q.card, ro.types)) || abilBlocked(g, r, false)) continue;          // Accursed Duneyard, Ezuri
       if (ro.tap) r.tapped = true; if (!canPay(ro.cost, allUnits(g)) || (ro.any && !askUse(g, `${r.card.name}: regenerate ${q.card.name}`, `${q.card.name} would be destroyed`, r)) || pay(g, ro.cost) == null) { if (ro.tap) r.tapped = false; continue; }          // TEACH-FGR: a seated person is asked before a Hollow is spent (the default pays, as the autopilot does)
