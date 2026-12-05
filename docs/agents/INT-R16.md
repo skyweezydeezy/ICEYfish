@@ -13,7 +13,7 @@ Plan: MAIN 11's round-16 mission (small, demand-driven) + docs/agents/INT-R15.md
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
 | R16-01 | session_01K5kL4V9ZiXuozcpRWGheKv | claude/r16-01-teach | A1 Teach pipeline part 2 (tool) | Verified 06888a2, archived |
-| R16-05 | session_01K5kL4Y3HH2MeegLQP98TKq | claude/r16-05-locks | A5 resolution-time picks | Integrated 16bca0b8 + 32a115dd |
+| R16-05 | session_01K5kL4Y3HH2MeegLQP98TKq | claude/r16-05-locks | A5 resolution-time picks | Verified 16bca0b8 + 32a115dd, archived |
 | R16-06 | session_01K5kL4VAodZj7tNJN4Dch5j | claude/r16-06-scaffold | A6 scaffold coverage (tool) | Verified c71aa337, archived |
 | R16-08 | session_01K5kL4Y34NpNZhDYH9Unf6m | claude/r16-08-leftovers | A8 round-15 card leftovers | Verified edd78ae, archived |
 | R16-TRK | session_01K5kL4ZSMN7gzixCXvUTCYu | claude/r16-trk | Star Trek data import | Verified bb1259fd, archived |
@@ -109,3 +109,4 @@ Hot-spot owners for round 17: area 1 owns its new subsystem block; area 2 owns a
 - claude/merge-r16: Version 376 (5df54678; v375 and v376 merged in) + R16-01 06888a2, R16-06 c71aa337, R16-TRK bb1259fd, R16-05 16bca0b8 + 32a115dd, R16-08 edd78ae + tests/README.md rows (r16-01, -05, -06, -08, -trk) + docs/coverage/PROBE-R16-FINAL-SLICES.md + docs/agents/R16-BRIEFS.md + this note.
 - Local on the merged engine: sweep bad 0 (3213 / 10735, every kind = v374); fingerprint 8ea75ef0 = v374 = union of reported lines (every branch 0). decks/fastest.json untouched; fastest-duel passes.
 - No PR, no merge into the default branch.
+- 10:58Z engine green on the final head 1c700af2; R16-05 archived (every work session archived); TASK report sent to MAIN 11.
