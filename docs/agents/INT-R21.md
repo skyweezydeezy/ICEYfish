@@ -15,6 +15,13 @@ Plan: INT-R20's recommendations, full size: wave A R21-01..06. Briefs: docs/agen
 ## Roster
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
+| R21-01 | session_01K5kL4Ye3YijzjtkiTMTpwk | claude/r21-01-trk-tokens | Star Trek tokens + mana leftovers | Active |
+| R21-02 | session_01K5kL4ZVoVUkVRboXdyZmk7 | claude/r21-02-trk-other | Star Trek "other" leftovers (+ Bashir, Sins of the Father) | Active |
+| R21-03 | session_01K5kL4XWEyL4cEVDUgsdbkQ | claude/r21-03-xcost | X-cost legality (601.2c) | Active |
+| R21-04 | session_01K5kL4YmCv7APpoehtNrusz | claude/r21-04-modal4 | modal part 4 | Active |
+| R21-05 | session_01K5kL4VxBNxVXqV6DDMQGhy | claude/r21-05-adventure2 | adventure part 2 | Active |
+| R21-06 | session_01K5kL4VLxa75Mq5cmrnRu8F | claude/r21-06-blocktime | block-time abilities | Active |
 
 ## Test status
 - 18:27Z v387 baseline (worktree d6b5f61d): sweep, fingerprint and probe 'before' (--all-cards, 4 shards) started.
+- 18:28Z six wave-A sessions started (Sonnet medium) from claude/merge-r21 @ 7ec972ab. Area 9 not started: both cards found in the data (to R21-02 as stretch).
