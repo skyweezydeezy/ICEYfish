@@ -1,6 +1,7 @@
 {
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
+    {"v":372,"lines":["New built-in deck: Second Helpings (Farmer Cotton), checked by ICEYfish at Bracket 4.","Also new: Dr. Beverly Crusher doubles your lifegain triggers, and fetch lands that find \"an Island or Swamp\" now only fetch those types."]},
     {"v":369,"lines":["Fixed: the price history now records its first day (the first deploy skipped it)."]},
     {"v":368,"lines":["Price history: open it under your deck's price on Build to see the deck's total over time and the biggest movers of the last 7 and 30 days. It starts today and adds one point a day.","Share report card on Simulate: a picture of your deck's results to post anywhere, and ICEYfish links now show a preview.","My Little Pony cards play in full (a new setting counts the Pony toys you own), plus Familiar's Ruse, Release to the Wind, The Kami War, Dispatch, Palinchron and eight popular cards. Teach requests now get an automatic first look."]},
     {"v":367,"lines":["Esika, God of the Tree // The Prismatic Bridge: casting the Bridge from your hand no longer adds commander tax (tax applies only from the command zone).","Wolfbriar Elemental no longer prints a stray Oracle line after other spells."]},
