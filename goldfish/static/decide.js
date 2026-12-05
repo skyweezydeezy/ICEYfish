@@ -142,6 +142,8 @@
   // pick, how many may be chosen. Returns null when there is nothing to choose between.
   // titles and help for the targets of activated abilities (G.abilityMenu): what -> [title, text]
   const TARGET_WORDS = {
+    reinforce: ['reinforce: put the counters on which creature?', 'Reinforce X: discard this card from your hand and put X +1/+1 counters on target creature (any creature on the table). The target is chosen now, as you activate it; Cancel keeps the card. ★ is the autopilot\'s pick: its best creature.'],
+    regen: ['regenerate which creature?', 'Regenerate target creature: the next time it would be destroyed this turn, it is tapped and removed from combat instead, and its damage is removed. The target is chosen now, as you activate it. ★ is the autopilot\'s pick.'],
     donate: ['give which permanent?', 'Donate: choose the permanent you control that the target player gains control of. The player is chosen next (you may name yourself). The autopilot only gives away a permanent that is a burden (cumulative upkeep, a lose-life upkeep); ★ is its pick.'],
     devourLand: ['devour: sacrifice which lands?', 'As it enters you may sacrifice any number of lands you control (none is allowed): it enters with its devour number of +1/+1 counters for each land sacrificed. ★ is what the autopilot sacrifices (only the lands beyond what your hand needs).'],
     beamBack: ['beam me up: return which creature?', 'To cast this from your graveyard for its Beam me up cost you also return a creature you control to its owner\'s hand. Choose the creature (Cancel keeps the spell in the graveyard).'],
