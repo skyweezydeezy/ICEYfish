@@ -174,7 +174,7 @@ function probe(card) {
 // r7-10: extra scenes. A line the first pass left WAIT / COND / UNUSED / SILENT is tried again on a board built for it; an applied oracle event that names the line upgrades it to EXECUTED(scene:NAME).
 // attack: the card is on the battlefield with a ready attacker, then combat runs (attack triggers).  opp-spell: the opponent casts burn at us while the card is on the table.
 // x: the cast with X = 3 ("enters with X counters").  yard: our graveyard and exile hold creatures, lands and spells (permission and recursion cards).
-const SCENES = ['attack', 'opp-spell', 'x', 'yard', 'hand', 'stack', 'pod', 'board'];          // r11-06: board = our side holds a creature, a creature token and a noncreature permanent before the cast ("target ... you control" lines)
+const SCENES = ['attack', 'opp-spell', 'x', 'yard', 'hand', 'stack', 'pod', 'board', 'cast'];          // TEACH-451: cast = after the card resolves, a cheap creature is cast from our hand ("whenever you cast ..." lines)          // r11-06: board = our side holds a creature, a creature token and a noncreature permanent before the cast ("target ... you control" lines)
 const safe = f => { try { return f(); } catch (e) { return []; } };
 function sceneRun(card, scene) {
   const name = card.name, extra = ['Lightning Bolt', 'Mind Stone', 'Island', 'Plains', 'Swamp', 'Forest'].map(n => L.db().byName.get(n)).filter(Boolean).map(c => Object.assign({}, c, { qty: 1 }));
@@ -184,6 +184,7 @@ function sceneRun(card, scene) {
   const { g, b, refresh } = setup(deck, 5), ev = [], inst = { iid: g.nextIid++, card: mine };
   const yardOf = who => { for (const n of ['Llanowar Elves', 'Grizzly Bears', 'Sol Ring', 'Shock', 'Lightning Bolt']) { const c = deck.unique.find(x => x.name === n); if (c) { who.graveyard.push({ iid: who.nextIid++, card: c }); who.exile.push({ iid: who.nextIid++, card: c }); } } };
   if (scene === 'yard' || scene === 'hand') yardOf(g);
+  if (scene === 'yard' && mine.a.isLand && !mine.a.isCreature) for (const bn of ['Island', 'Plains', 'Swamp', 'Forest']) { const lc = deck.unique.find(x => x.name === bn); if (lc) for (let k = 0; k < 3; k++) G.enterWithTriggers(g, { iid: g.nextIid++, card: lc }, {}, []); }          // TEACH-451: a land whose "enters untapped" line needs other basic lands (Mystic Sanctuary: three other Islands) is cast with them in play
   if (scene === 'hand') for (const n of ['Shock', 'Grizzly Bears', 'Serra Angel']) { const c = deck.unique.find(x => x.name === n); if (c) g.hand.push({ iid: g.nextIid++, card: c }); }          // r10-06: our own hand holds a cheap instant, a 2-drop and a 5-drop: "cast a spell with mana value N or less from your hand" (Baral's / Rishkar's Expertise) and "cast target instant from your graveyard" (Torrential Gearhulk, Mizzix's Mastery) have something to cast
   if (scene === 'board') {          // r11-06: a creature (Serra Angel), a creature token (a 2/2 Soldier) and a noncreature permanent (Mind Stone / Sol Ring) of OURS, so copy / counters / damage lines that target "... you control" have a legal target
     for (const n of ['Serra Angel', 'Mind Stone', 'Sol Ring']) { const c = deck.unique.find(x => x.name === n); if (c) G.enterWithTriggers(g, { iid: g.nextIid++, card: c }, {}, []); }
@@ -210,6 +211,7 @@ function sceneRun(card, scene) {
   refresh();
   const perm = g.battlefield.find(p => p.card === mine);
   if (scene === 'attack') { b.battlefield = b.battlefield.filter(q => !/Creature/.test(q.card.type_line || '')); g.combatDone = false; g.battlefield.forEach(q => { q.sick = false; q.tapped = false; }); ev.push(...arr(safe(() => G.combat(g)))); }
+  else if (scene === 'cast') { const cr = deck.unique.find(c => c.a.isCreature && !c.a.isLand && (c.a.mv || 0) <= 3 && c.name !== name); if (cr && perm) { const i2 = { iid: g.nextIid++, card: cr }; g.hand.push(i2); g.battlefield.filter(q => q.asLand).forEach(q => { q.tapped = false; }); ev.push(...arr(safe(() => G.castCard(g, i2, true)))); } }
   else if (scene === 'opp-spell') {
     const m = deck.unique.find(x => /Mountain/.test(x.name)); for (let k = 0; k < 4; k++) if (m) G.enterWithTriggers(b, { iid: b.nextIid++, card: m }, {}, []);
     for (const n of ['Lightning Bolt', 'Shock']) { const c = deck.unique.find(x => x.name === n); if (!c) continue; const i2 = { iid: b.nextIid++, card: c }; b.hand.push(i2); b.battlefield.forEach(q => { q.tapped = false; q.sick = false; }); ev.push(...arr(safe(() => G.castCard(b, i2, true)))); }

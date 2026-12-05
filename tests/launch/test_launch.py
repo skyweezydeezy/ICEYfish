@@ -235,6 +235,10 @@ class RealAppTests(unittest.TestCase):
                 self.assertEqual(res.status, 200, f)
                 if f.endswith(".js"):
                     self.assertTrue(res.headers["Content-Type"].startswith("text/javascript"), f)
+            # a missing file (a deck with no plan file) is a real 404 answer, not a dropped connection the browser reports as a network error
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                opener.open("http://127.0.0.1:%d/data/plans/no-such-deck.json" % port, timeout=5)
+            self.assertEqual(cm.exception.code, 404)
         finally:
             srv.terminate()
             srv.wait(timeout=10)
