@@ -1459,6 +1459,109 @@
   }
   // 104.3b: a player with Georgiou does not lose for 0 or less life (the other ways to lose still count)
   const r2102EchoValue = (g, q) => (q.card.a.triggers || []).reduce((v, t) => { if (!(t.kinds || []).some(k => k !== 'dies')) return v; const x = fxValue(g, t.fx); return v + (isFinite(x) ? Math.max(0, x) : 0); }, 0);          // what a second trigger of this creature is worth
+  // the R21-02 effect handlers live outside applyEffectsRaw (a bigger frame there overflowed the stack in combo-board's deep blink loop)
+  function r2102OfficersFx(g, f, source, ev, subject) {          // R21-02 Georgiou, Terran Emperor: "Then if your life total is 0 or less, create ten 1/1 red Officer creature tokens" (checked AFTER the life loss and the draw)
+          if (lockRec) return;
+          if (g.life > 0) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}your life total is ${g.life}: no Officers`, source }); return; }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}your life total is ${g.life}: ten Officers`, source });
+          applyEffects(g, [{ type: 'token', n: f.n, tapped: false, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Officer'], keywords: [], artifact: false, name: 'Officer' }], source, ev, null);
+  }
+  function r2102KobFx(g, f, source, ev, subject) {          // R21-02 Kobayashi Maru Scenario (700.2): "choose one that hasn't been chosen" at your upkeep. The mode (and Hail's "up to one target creature an opponent controls with mana value 3 or less") is chosen as the trigger goes on the stack (CAST_LOCK); a mode used once is never offered again; Abandon Ship is chosen by the autopilot only when it is the last one left
+          if (!source || g.dry) return;
+          const MODES = ['Hail', 'Sensors', 'Transport', 'Abandon Ship'], done = source.r2102Done || [], left = MODES.filter(m => !done.includes(m)), nm = source.card.name + ': ';
+          const foes = () => otherPlayers(g).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (q.card.a.mv || 0) <= 3 && targetable(o, q) && !(lockRec && lockRec.taken.has(q))));
+          const L = lockRec ? null : tgtLock(g, f);
+          let mode = L ? L.mode : null, t = L ? L.t || null : null;
+          if (L) { if (!mode) return; if (!left.includes(mode)) { ev.push({ type: 'note', text: `${nm}${mode} was already chosen: nothing happens`, source }); return; } }
+          else {
+            if (!left.length) { ev.push({ type: 'note', text: `${nm}every mode has been chosen: nothing happens`, source }); if (lockRec) lockRec.map.set(f, { none: true }); return; }
+            const hasFoe = foes().length > 0;
+            mode = ['Sensors', hasFoe ? 'Hail' : null, 'Transport', 'Hail', 'Abandon Ship'].filter(Boolean).find(m => left.includes(m));
+            if (g.ask) {
+              const TX = { Hail: 'Return up to one target creature an opponent controls with mana value 3 or less to its owner\'s hand', Sensors: 'Draw two cards', Transport: 'Create two 1/1 red Officer creature tokens', 'Abandon Ship': 'You lose the game' };
+              const opts = left.map(m => ({ mode: m, text: `${m}: ${TX[m]}` })), r = decide(g, { kind: 'mode', title: `${source.card.name}: choose one that hasn't been chosen`, text: 'A mode that was chosen before is not offered.', options: opts, def: opts.find(o => o.mode === mode), pick: 1, source }), m0 = Array.isArray(r) ? r[0] : r;
+              if (m0 && left.includes(m0.mode)) mode = m0.mode;
+            }
+            if (mode === 'Hail') {
+              const pool = foes(); t = pool.slice().sort((x, y) => { const hx = holderOf(g, x), hy = holderOf(g, y); return threat(hy, g, y) - threat(hx, g, x); })[0] || null;
+              if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2102Hail', options: pool, def: t, optional: true, source }); t = pk && pool.includes(pk) ? pk : (pk === null ? null : t); }
+            }
+          }
+          if (lockRec) { lockRec.map.set(f, { mode, t }); if (t) lockRec.taken.add(t); return; }
+          (source.r2102Done = source.r2102Done || []).push(mode);
+          ev.push({ type: 'note', text: `${nm}chose ${mode}`, source });
+          if (mode === 'Sensors') draw(g, 2, ev);
+          else if (mode === 'Transport') applyEffects(g, [{ type: 'token', n: 2, tapped: false, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Officer'], keywords: [], artifact: false, name: 'Officer' }], source, ev, null);
+          else if (mode === 'Abandon Ship') { ev.push({ type: 'note', text: `${nm}Abandon Ship: you lose the game`, source }); loseGame(g, ev, 'abandon'); }
+          else if (mode === 'Hail') {
+            if (!t) { ev.push({ type: 'note', text: `${nm}Hail: no target`, source }); return; }
+            const h = otherPlayers(g).find(o => o.battlefield.includes(t));
+            if (!h || !isCreaturePerm(t) || (t.card.a.mv || 0) > 3 || !targetable(h, t)) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target`, source }); return; }          // 608.2b
+            ev.push({ type: 'note', text: `${nm}Hail returns ${t.card.name} to its owner's hand`, source }); leavePerm(h, t, ev, 'hand'); flushLeaves(h, ev);
+          }
+  }
+  function r2102Tap2Fx(g, f, source, ev, subject) {          // R21-02 Fleet Captain Christopher Pike: "Untap / Tap two other target creatures" (any player's, not Pike). Both targets are chosen as the ability goes on the stack (CAST_LOCK); one that is no longer legal is skipped (608.2b)
+          const all = [g].concat(otherPlayers(g)), holder = q => all.find(o => o.battlefield.includes(q)), L = lockRec ? null : tgtLock(g, f), nm = source ? source.card.name + ': ' : '';
+          const legal = q => { const o = holder(q); return !!o && q !== source && isCreaturePerm(q) && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
+          let ts;
+          if (L) { ts = (L.ts || []).map(x => x.q).filter(q => q && legal(q)); if (!ts.length) { ev.push({ type: 'note', text: `${nm}both targets are gone: nothing happens`, source }); return; } }
+          else {
+            const pool = all.flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q))));
+            if (pool.length < 2) { if (lockRec) lockRec.map.set(f, { none: true }); else ev.push({ type: 'note', text: `${nm}fewer than two other creatures to target: nothing happens`, source }); return; }
+            const own = x => holder(x) === g, val = x => own(x) ? creatureValue(g, x) : creatureValue(holder(x), x);
+            const pref = f.untap ? pool.filter(q => own(q) && q.tapped).sort((x, y) => val(y) - val(x)).concat(pool.filter(q => own(q) && !q.tapped)) : pool.filter(q => !own(q) && !q.tapped).sort((x, y) => val(y) - val(x)).concat(pool.filter(q => !own(q) && q.tapped));
+            ts = pref.concat(pool.filter(q => !pref.includes(q))).slice(0, 2);
+            if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'r2102Tap2', options: pool.slice(), def: ts, multi: true, pick: 2, min: 2, source }); if (Array.isArray(pk)) { const v = pk.filter(x => pool.includes(x)); if (v.length === 2 && v[0] !== v[1]) ts = v; } }
+          }
+          if (lockRec) { lockRec.map.set(f, { t: ts[0], ts: ts.map(q => ({ q })) }); ts.forEach(q => lockRec.taken.add(q)); return; }
+          for (const q of ts) { const o = holder(q); if (!o) continue; if (!L && o !== g && !g.dry && targeted(g, source, q, ev, { late: true })) continue; q.tapped = !f.untap; touch(o); }
+          ev.push({ type: 'note', text: `${nm}${f.untap ? 'untaps' : 'taps'} ${ts.map(q => q.card.name).join(' and ')}`, source });
+  }
+  function r2102EchoFx(g, f, source, ev, subject) {          // R21-02 Lwaxana Troi, Charming Guest: choose another target creature you control; for as long as she remains tapped, its triggered abilities trigger an additional time (p.r2102By, read by fireNow0). The creature is chosen as the ability goes on the stack (CAST_LOCK)
+          if (!source) return;
+          const L = lockRec ? null : tgtLock(g, f), legal = q => q !== source && isCreaturePerm(q) && !q.phased && g.battlefield.includes(q) && !hasKw(g, q, 'shroud');
+          let t = null;
+          if (L) { t = L.t; if (!t || !legal(t)) { ev.push({ type: 'note', text: `${source.card.name}: ${t ? t.card.name + ' is no longer a legal target' : 'no target'}`, source }); return; } }
+          else {
+            const pool = g.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q)));
+            t = pool.slice().sort((x, y) => r2102EchoValue(g, y) - r2102EchoValue(g, x))[0] || null;
+            if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2102Echo', options: pool, def: t, source }); if (pk && pool.includes(pk)) t = pk; }
+          }
+          if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } else lockRec.map.set(f, { none: true }); return; }
+          if (!t) return;
+          if (source.r2102Pick && source.r2102Pick.r2102By) source.r2102Pick.r2102By = source.r2102Pick.r2102By.filter(x => x !== source);
+          t.r2102By = (t.r2102By || []).filter(x => x !== source).concat(source); source.r2102Pick = t;
+          ev.push({ type: 'note', text: `${source.card.name}: while she stays tapped, a triggered ability of ${t.card.name} triggers an additional time`, source });
+  }
+  function r2102BashFx(g, f, source, ev, subject) {          // R21-02 Julian Bashir, Frontier Doctor: "return target creature card with mana value X or less from your graveyard to the battlefield, where X is ~'s power". The target is chosen as the trigger goes on the stack (X = his power then, CAST_LOCK) and re-checked as it resolves (608.2b)
+          if (g.dry || !source) return;
+          const pw = () => g.battlefield.includes(source) ? Math.max(0, powerOf(g, source)) : Math.max(0, +source.card.a.power || 0), legal = i => g.graveyard.includes(i) && i.card.a.isCreature && (i.card.a.mv || 0) <= pw();
+          const L = lockRec ? null : tgtLock(g, f); let t = null;
+          if (L) { t = L.t; if (!t || !legal(t)) { if (t) ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target`, source }); return; } }
+          else {
+            const pool = g.graveyard.filter(i => legal(i) && !(lockRec && lockRec.taken.has(i)));
+            let b = pool.slice().sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0] || null; if (b) b = gyAsk(g, b, pool, 'battlefield', source); t = b || null;
+          }
+          if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } else lockRec.map.set(f, { none: true }); return; }
+          if (!t) return;
+          if (entryBlocked(g, t.card, 'gy')) { ev.push({ type: 'note', text: `${t.card.name} cannot enter the battlefield from a graveyard`, source }); return; }
+          g.graveyard.splice(g.graveyard.indexOf(t), 1); const np = enterWithTriggers(g, t, { x0: true }, ev);
+          ev.push({ type: 'note', text: `${source.card.name}: ${t.card.name} returns from your graveyard to the battlefield`, source }); ev.push({ type: 'rampLand', inst: t, perm: np, source });
+  }
+  function r2102YardFx(g, f, source, ev, subject) {          // R21-02 Sins of the Father, chapter III: "Exile target player's graveyard. Each opponent loses life equal to the number of creature cards exiled this way." The player is chosen as the chapter goes on the stack (a Pod lists every player; a player with hexproof is not listed); the life loss counts the creature cards actually exiled
+          const nm = source ? source.card.name + ': ' : '', live = [g].concat(oppTargets(g, source)), L = lockRec ? null : tgtLock(g, f);
+          let who = null;
+          if (L) { who = L.seat && ([g].concat(otherPlayers(g))).includes(L.seat) && !L.seat.dead && (L.seat === g || oppTargets(g, source).includes(L.seat)) ? L.seat : null; if (!who) { ev.push({ type: 'note', text: `${nm}the target player is no longer legal`, source }); return; } }
+          else {
+            const yc = o => o.graveyard.filter(i => i.card.a.isCreature).length;
+            who = live.slice().sort((x, y) => (yc(y) + (y === g ? 0 : 0.5)) - (yc(x) + (x === g ? 0 : 0.5)))[0] || g;
+            if (g.ask && !g.dry && live.length > 1) { const r = decide(g, { kind: 'player', what: 'r2102Yard', options: live, def: who, source }); if (r && live.includes(r)) who = r; }
+          }
+          if (lockRec) { lockRec.map.set(f, { seat: who }); return; }
+          const cards = who.graveyard.splice(0), n = cards.filter(i => i.card.a.isCreature).length; cards.forEach(i => who.exile.push(i)); touch(who);
+          ev.push({ type: 'note', text: `${nm}exiles ${who === g ? 'your' : 'the target'} graveyard (${cards.length} card${cards.length === 1 ? '' : 's'}, ${n} creature card${n === 1 ? '' : 's'})`, source });
+          if (n > 0) damageOpp(g, n, ev, source, false, true);
+  }
   const r2102NoLife = x => !!x && !!x.battlefield && tableHas(x, 'r2102NoLife') && x.battlefield.some(q => q.card.a.r2102NoLife && !q.phased);
   // FAM-3 (counters): lines that put counters on the permanent itself when something happens or as it enters, read once, generically. Returns true when the line is read.
   const F3N = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
@@ -14218,103 +14321,12 @@
           const defs = new Set(); for (const q of g.battlefield) if (q.attacking && q.attackPw == null && q.attackBt == null) { const d = atkDef(g, q); if (d) defs.add(d); }
           const n = defs.size || (g.opp ? 0 : 1); if (!n) break;
           subject.eotP = (subject.eotP || 0) + n; subject.eotT = (subject.eotT || 0) + n; touch(g); ev.push({ type: 'pump', perms: [subject], p: n, t: n, source }); ev.push({ type: 'note', text: `${subject.card.name} gets +${n}/+${n} (melee: ${n} opponent${n === 1 ? '' : 's'} attacked)`, source }); break; }
-        case 'r2102Officers': {          // R21-02 Georgiou, Terran Emperor: "Then if your life total is 0 or less, create ten 1/1 red Officer creature tokens" (checked AFTER the life loss and the draw)
-          if (lockRec) break;
-          if (g.life > 0) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}your life total is ${g.life}: no Officers`, source }); break; }
-          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}your life total is ${g.life}: ten Officers`, source });
-          applyEffects(g, [{ type: 'token', n: f.n, tapped: false, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Officer'], keywords: [], artifact: false, name: 'Officer' }], source, ev, null); break; }
-        case 'r2102Kob': {          // R21-02 Kobayashi Maru Scenario (700.2): "choose one that hasn't been chosen" at your upkeep. The mode (and Hail's "up to one target creature an opponent controls with mana value 3 or less") is chosen as the trigger goes on the stack (CAST_LOCK); a mode used once is never offered again; Abandon Ship is chosen by the autopilot only when it is the last one left
-          if (!source || g.dry) break;
-          const MODES = ['Hail', 'Sensors', 'Transport', 'Abandon Ship'], done = source.r2102Done || [], left = MODES.filter(m => !done.includes(m)), nm = source.card.name + ': ';
-          const foes = () => otherPlayers(g).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (q.card.a.mv || 0) <= 3 && targetable(o, q) && !(lockRec && lockRec.taken.has(q))));
-          const L = lockRec ? null : tgtLock(g, f);
-          let mode = L ? L.mode : null, t = L ? L.t || null : null;
-          if (L) { if (!mode) break; if (!left.includes(mode)) { ev.push({ type: 'note', text: `${nm}${mode} was already chosen: nothing happens`, source }); break; } }
-          else {
-            if (!left.length) { ev.push({ type: 'note', text: `${nm}every mode has been chosen: nothing happens`, source }); if (lockRec) lockRec.map.set(f, { none: true }); break; }
-            const hasFoe = foes().length > 0;
-            mode = ['Sensors', hasFoe ? 'Hail' : null, 'Transport', 'Hail', 'Abandon Ship'].filter(Boolean).find(m => left.includes(m));
-            if (g.ask) {
-              const TX = { Hail: 'Return up to one target creature an opponent controls with mana value 3 or less to its owner\'s hand', Sensors: 'Draw two cards', Transport: 'Create two 1/1 red Officer creature tokens', 'Abandon Ship': 'You lose the game' };
-              const opts = left.map(m => ({ mode: m, text: `${m}: ${TX[m]}` })), r = decide(g, { kind: 'mode', title: `${source.card.name}: choose one that hasn't been chosen`, text: 'A mode that was chosen before is not offered.', options: opts, def: opts.find(o => o.mode === mode), pick: 1, source }), m0 = Array.isArray(r) ? r[0] : r;
-              if (m0 && left.includes(m0.mode)) mode = m0.mode;
-            }
-            if (mode === 'Hail') {
-              const pool = foes(); t = pool.slice().sort((x, y) => { const hx = holderOf(g, x), hy = holderOf(g, y); return threat(hy, g, y) - threat(hx, g, x); })[0] || null;
-              if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2102Hail', options: pool, def: t, optional: true, source }); t = pk && pool.includes(pk) ? pk : (pk === null ? null : t); }
-            }
-          }
-          if (lockRec) { lockRec.map.set(f, { mode, t }); if (t) lockRec.taken.add(t); break; }
-          (source.r2102Done = source.r2102Done || []).push(mode);
-          ev.push({ type: 'note', text: `${nm}chose ${mode}`, source });
-          if (mode === 'Sensors') draw(g, 2, ev);
-          else if (mode === 'Transport') applyEffects(g, [{ type: 'token', n: 2, tapped: false, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Officer'], keywords: [], artifact: false, name: 'Officer' }], source, ev, null);
-          else if (mode === 'Abandon Ship') { ev.push({ type: 'note', text: `${nm}Abandon Ship: you lose the game`, source }); loseGame(g, ev, 'abandon'); }
-          else if (mode === 'Hail') {
-            if (!t) { ev.push({ type: 'note', text: `${nm}Hail: no target`, source }); break; }
-            const h = otherPlayers(g).find(o => o.battlefield.includes(t));
-            if (!h || !isCreaturePerm(t) || (t.card.a.mv || 0) > 3 || !targetable(h, t)) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target`, source }); break; }          // 608.2b
-            ev.push({ type: 'note', text: `${nm}Hail returns ${t.card.name} to its owner's hand`, source }); leavePerm(h, t, ev, 'hand'); flushLeaves(h, ev);
-          }
-          break; }
-        case 'r2102Tap2': {          // R21-02 Fleet Captain Christopher Pike: "Untap / Tap two other target creatures" (any player's, not Pike). Both targets are chosen as the ability goes on the stack (CAST_LOCK); one that is no longer legal is skipped (608.2b)
-          const all = [g].concat(otherPlayers(g)), holder = q => all.find(o => o.battlefield.includes(q)), L = lockRec ? null : tgtLock(g, f), nm = source ? source.card.name + ': ' : '';
-          const legal = q => { const o = holder(q); return !!o && q !== source && isCreaturePerm(q) && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
-          let ts;
-          if (L) { ts = (L.ts || []).map(x => x.q).filter(q => q && legal(q)); if (!ts.length) { ev.push({ type: 'note', text: `${nm}both targets are gone: nothing happens`, source }); break; } }
-          else {
-            const pool = all.flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q))));
-            if (pool.length < 2) { if (lockRec) lockRec.map.set(f, { none: true }); else ev.push({ type: 'note', text: `${nm}fewer than two other creatures to target: nothing happens`, source }); break; }
-            const own = x => holder(x) === g, val = x => own(x) ? creatureValue(g, x) : creatureValue(holder(x), x);
-            const pref = f.untap ? pool.filter(q => own(q) && q.tapped).sort((x, y) => val(y) - val(x)).concat(pool.filter(q => own(q) && !q.tapped)) : pool.filter(q => !own(q) && !q.tapped).sort((x, y) => val(y) - val(x)).concat(pool.filter(q => !own(q) && q.tapped));
-            ts = pref.concat(pool.filter(q => !pref.includes(q))).slice(0, 2);
-            if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'r2102Tap2', options: pool.slice(), def: ts, multi: true, pick: 2, min: 2, source }); if (Array.isArray(pk)) { const v = pk.filter(x => pool.includes(x)); if (v.length === 2 && v[0] !== v[1]) ts = v; } }
-          }
-          if (lockRec) { lockRec.map.set(f, { t: ts[0], ts: ts.map(q => ({ q })) }); ts.forEach(q => lockRec.taken.add(q)); break; }
-          for (const q of ts) { const o = holder(q); if (!o) continue; if (!L && o !== g && !g.dry && targeted(g, source, q, ev, { late: true })) continue; q.tapped = !f.untap; touch(o); }
-          ev.push({ type: 'note', text: `${nm}${f.untap ? 'untaps' : 'taps'} ${ts.map(q => q.card.name).join(' and ')}`, source }); break; }
-        case 'r2102Echo': {          // R21-02 Lwaxana Troi, Charming Guest: choose another target creature you control; for as long as she remains tapped, its triggered abilities trigger an additional time (p.r2102By, read by fireNow0). The creature is chosen as the ability goes on the stack (CAST_LOCK)
-          if (!source) break;
-          const L = lockRec ? null : tgtLock(g, f), legal = q => q !== source && isCreaturePerm(q) && !q.phased && g.battlefield.includes(q) && !hasKw(g, q, 'shroud');
-          let t = null;
-          if (L) { t = L.t; if (!t || !legal(t)) { ev.push({ type: 'note', text: `${source.card.name}: ${t ? t.card.name + ' is no longer a legal target' : 'no target'}`, source }); break; } }
-          else {
-            const pool = g.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q)));
-            t = pool.slice().sort((x, y) => r2102EchoValue(g, y) - r2102EchoValue(g, x))[0] || null;
-            if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2102Echo', options: pool, def: t, source }); if (pk && pool.includes(pk)) t = pk; }
-          }
-          if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } else lockRec.map.set(f, { none: true }); break; }
-          if (!t) break;
-          if (source.r2102Pick && source.r2102Pick.r2102By) source.r2102Pick.r2102By = source.r2102Pick.r2102By.filter(x => x !== source);
-          t.r2102By = (t.r2102By || []).filter(x => x !== source).concat(source); source.r2102Pick = t;
-          ev.push({ type: 'note', text: `${source.card.name}: while she stays tapped, a triggered ability of ${t.card.name} triggers an additional time`, source }); break; }
-        case 'r2102Bash': {          // R21-02 Julian Bashir, Frontier Doctor: "return target creature card with mana value X or less from your graveyard to the battlefield, where X is ~'s power". The target is chosen as the trigger goes on the stack (X = his power then, CAST_LOCK) and re-checked as it resolves (608.2b)
-          if (g.dry || !source) break;
-          const pw = () => g.battlefield.includes(source) ? Math.max(0, powerOf(g, source)) : Math.max(0, +source.card.a.power || 0), legal = i => g.graveyard.includes(i) && i.card.a.isCreature && (i.card.a.mv || 0) <= pw();
-          const L = lockRec ? null : tgtLock(g, f); let t = null;
-          if (L) { t = L.t; if (!t || !legal(t)) { if (t) ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target`, source }); break; } }
-          else {
-            const pool = g.graveyard.filter(i => legal(i) && !(lockRec && lockRec.taken.has(i)));
-            let b = pool.slice().sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0] || null; if (b) b = gyAsk(g, b, pool, 'battlefield', source); t = b || null;
-          }
-          if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } else lockRec.map.set(f, { none: true }); break; }
-          if (!t) break;
-          if (entryBlocked(g, t.card, 'gy')) { ev.push({ type: 'note', text: `${t.card.name} cannot enter the battlefield from a graveyard`, source }); break; }
-          g.graveyard.splice(g.graveyard.indexOf(t), 1); const np = enterWithTriggers(g, t, { x0: true }, ev);
-          ev.push({ type: 'note', text: `${source.card.name}: ${t.card.name} returns from your graveyard to the battlefield`, source }); ev.push({ type: 'rampLand', inst: t, perm: np, source }); break; }
-        case 'r2102Yard': {          // R21-02 Sins of the Father, chapter III: "Exile target player's graveyard. Each opponent loses life equal to the number of creature cards exiled this way." The player is chosen as the chapter goes on the stack (a Pod lists every player; a player with hexproof is not listed); the life loss counts the creature cards actually exiled
-          const nm = source ? source.card.name + ': ' : '', live = [g].concat(oppTargets(g, source)), L = lockRec ? null : tgtLock(g, f);
-          let who = null;
-          if (L) { who = L.seat && ([g].concat(otherPlayers(g))).includes(L.seat) && !L.seat.dead && (L.seat === g || oppTargets(g, source).includes(L.seat)) ? L.seat : null; if (!who) { ev.push({ type: 'note', text: `${nm}the target player is no longer legal`, source }); break; } }
-          else {
-            const yc = o => o.graveyard.filter(i => i.card.a.isCreature).length;
-            who = live.slice().sort((x, y) => (yc(y) + (y === g ? 0 : 0.5)) - (yc(x) + (x === g ? 0 : 0.5)))[0] || g;
-            if (g.ask && !g.dry && live.length > 1) { const r = decide(g, { kind: 'player', what: 'r2102Yard', options: live, def: who, source }); if (r && live.includes(r)) who = r; }
-          }
-          if (lockRec) { lockRec.map.set(f, { seat: who }); break; }
-          const cards = who.graveyard.splice(0), n = cards.filter(i => i.card.a.isCreature).length; cards.forEach(i => who.exile.push(i)); touch(who);
-          ev.push({ type: 'note', text: `${nm}exiles ${who === g ? 'your' : 'the target'} graveyard (${cards.length} card${cards.length === 1 ? '' : 's'}, ${n} creature card${n === 1 ? '' : 's'})`, source });
-          if (n > 0) damageOpp(g, n, ev, source, false, true); break; }
+        case 'r2102Officers': r2102OfficersFx(g, f, source, ev, subject); break;
+        case 'r2102Kob': r2102KobFx(g, f, source, ev, subject); break;
+        case 'r2102Tap2': r2102Tap2Fx(g, f, source, ev, subject); break;
+        case 'r2102Echo': r2102EchoFx(g, f, source, ev, subject); break;
+        case 'r2102Bash': r2102BashFx(g, f, source, ev, subject); break;
+        case 'r2102Yard': r2102YardFx(g, f, source, ev, subject); break;
         case 'garthCopy': {          // R14-04: Garth One-Eye: "{T}: Choose a card name that hasn't been chosen from among Disenchant, Braingeyser, Terror, Shivan Dragon, Regrowth, and Black Lotus. Create a copy of the card with the chosen name. You may cast the copy." Choice and cast are at resolution (no target); a name Garth has chosen is used up.
           if (lockRec || !source || g.dry) break;
           const nm = source.card.name + ': ', left = GARTH_NAMES.filter(n => !(source.garthChosen || []).includes(n)); if (!left.length) { ev.push({ type: 'note', text: `${nm}every name has been chosen`, source }); break; }
