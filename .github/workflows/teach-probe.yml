@@ -1,0 +1,27 @@
+name: Teach probe
+# When a "Teach: ..." issue is opened or edited, probe its cards (tools/engine/card-verdicts.js) and comment the verdicts on the issue:
+# per card every line ok / which lines are real gaps / card not found. One comment, updated on edit. Node only; the only secret is GITHUB_TOKEN.
+on:
+  issues:
+    types: [opened, edited]
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: teach-probe-${{ github.event.issue.number }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    if: startsWith(github.event.issue.title, 'Teach:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probe the cards and comment
+        # the issue is read from the event file, never interpolated into this script
+        run: node tools/engine/teach-comment.js
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
