@@ -10,8 +10,10 @@
 //   WEAKP  every ok Practice check of the card is 'no crash' only: its label says it did not throw / crash / error / hang / finishes ("no throw", "does not crash", "runs", "no engine error"...) and neither the label nor
 //          the detail names anything that was observed (a zone, life, counters, mana, a count, 'result', a log line, a number in the detail). A label that says 'and the result' or names what was left behind passes.
 //          Goldfish cells are 'no crash' by nature and are not judged.
+//   QNA    (R20-09) the card's Remote cells are all n/a ("no question") but one of its other checks shows a seated question: a kind other than pay / resolve / counter in the label's '(pay,resolve,target)' list,
+//          the detail's '[pay,resolve,target]' list, or a '<seat>:<kind>' entry. INT-R19 (c): the two wrong cells of round 19 (Curzon Dax, Salt Vampire). A card with no Remote check at all is a GAP, not QNA.
 //   VACRESP (R17-04, file level) an answer callback that changes game state when a question is asked (see below).
-// --strict: SEAT1 / WEAKP / VACRESP also fail the run.
+// --strict: SEAT1 / WEAKP / QNA / VACRESP also fail the run.
 const fs = require('fs'), cp = require('child_process');
 const MODES = ['Practice', 'Goldfish', 'Duel auto', 'Duel seated', 'Pod', 'Remote'];
 const args = process.argv.slice(2), strict = args.includes('--strict'), soft = args.includes('--soft'), stat = args.includes('--static'), rest = args.filter(a => !a.startsWith('--'));
@@ -49,6 +51,7 @@ if (!cards.length) { const set = new Set(); for (const e of entries) { const c =
 const SEATS = e => { const t = e.label + ' ' + e.detail, r = new Set(); if (/\bs0\b|seat 0\b|\b0:[a-z]/i.test(t)) r.add(0); if (/\bs1\b|seat 1\b|\b1:[a-z]/i.test(t)) r.add(1); return r; };
 const NOCRASH = /\b(?:no|not|never|without|doesn'?t|does not|didn'?t)\s+(?:throw|thrown|crash|crashes|error|errors|exception|hang|hangs|engine error)|\bfinish(?:es)?\b|\bruns? (?:clean|ok|through)|\bsurvives?\b|\bplays? (?:through|without)\b|\bwithout (?:an? )?(?:error|throw)/i;
 const OBSERVED = /\bresult\b|\b(?:graveyard|gy|battlefield|hand|library|exile|stack|command|zone|life|counters?|tokens?|mana|damage|power|toughness|tapped|untapped|log|event|state|count|creatures?|lands?|permanents?)\b|\b(?:gets?|gains?|loses?|puts?|deals?|draws?|creates?|returns?|enters?|dies|destroys?|exiles?|sacrifices?|becomes?|leaves?|leaves behind|pays?)\b/i;
+const QBASE = new Set(['pay', 'resolve', 'counter', 'tax', 'ok', 'done', 'c', 't', 'protect', 'priority', 'undefined', 'null', 'true', 'false']);          // kinds every cast or attack asks (protect = the pod defender prompt, priority = the response window) or that are not a card's question
 const weakP = e => NOCRASH.test(e.label) && !OBSERVED.test(e.label.replace(NOCRASH, ' ').replace(/^.*?\bPractice\]?:?/i, '')) && !/\d/.test(e.detail) && !e.detail;
 // R17-04 VACRESP: an answer callback that CHANGES the game when it is asked ("in response, remove the target"): D.resolveSync / D.resolveSeats ask on a copy and replay the cast on the live game afterwards, so the
 // change lands on the live game BEFORE the cast starts and proves nothing about a response. A real response goes through the engine's own 'resolve' sheet (cast a card from hand). Heuristic, one source line:
@@ -69,10 +72,21 @@ for (const c of cards) {
   const mine = entries.filter(e => e.ok && !e.na && nm.some(x => e.label.includes(x))), warn = [];
   const rem = mine.filter(e => modeRe('Remote').test(e.label) && !/\bn\/a\b|not applicable/i.test(e.label + ' ' + e.detail));
   if (!stat && rem.length) { const seen = new Set(); rem.forEach(e => { const z = SEATS(e); if (!z.size) z.add(0); z.forEach(x => seen.add(x)); }); if (!seen.has(1)) { warn.push('SEAT1: Remote proven on seat 0 only (no seat-1 check)'); } }
+  if (!stat) {          // R20-09 QNA
+    const remAll = entries.filter(e => e.ok && nm.some(x => e.label.includes(x)) && modeRe('Remote').test(e.label));
+    if (remAll.length && !rem.length) {
+      const qs = new Set();
+      mine.filter(e => !modeRe('Remote').test(e.label)).forEach(e => {
+        const lists = [(e.label.match(/\(([a-z]+(?:,[a-z]+)*)\)\s*$/) || [])[1], /^[a-z]+(?:,[a-z]+)*$/.test(e.detail) ? e.detail : ''].filter(Boolean).join(',').split(',');
+        lists.concat([...(e.label + ' ' + e.detail).matchAll(/\b\d:([a-z]+)/g)].map(m => m[1])).filter(k => k && !QBASE.has(k)).forEach(k => qs.add(k));
+      });
+      if (qs.size) warn.push('QNA: Remote is n/a but a seated check asks a question (' + [...qs].join(',') + '): give seat 0 and seat 1 Remote checks');
+    }
+  }
   const pra = mine.filter(e => modeRe('Practice').test(e.label));
   if (!stat && pra.length && pra.every(weakP)) warn.push('WEAKP: the Practice check proves "no crash" only (no state or log named)');
   warns += warn.length;
   console.log(c.padEnd(32) + MODES.map(m => (have.has(m) ? 'ok' : '--').padEnd(4)).join(' ') + (miss.length ? '  GAP: ' + miss.join(', ') : '') + (bad.length ? '  NOLOG: Remote cell asks a question but its log has no <seat>:<kind>' : '') + warn.map(w => '  ' + w).join(''));
 }
-console.log(MODES.join(' | ')); console.log(cards.length + ' cards, ' + gaps + ' gaps, ' + nolog + ' remote cells without a seat:kind entry, ' + warns + ' warnings (SEAT1 / WEAKP / VACRESP' + (strict ? ', --strict: they fail the run' : '; --strict makes them fail') + ')');
+console.log(MODES.join(' | ')); console.log(cards.length + ' cards, ' + gaps + ' gaps, ' + nolog + ' remote cells without a seat:kind entry, ' + warns + ' warnings (SEAT1 / WEAKP / QNA / VACRESP' + (strict ? ', --strict: they fail the run' : '; --strict makes them fail') + ')');
 if ((gaps || nolog || (strict && warns)) && !soft) process.exit(1);
