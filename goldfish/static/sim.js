@@ -2490,6 +2490,23 @@
         if (/^companion — /i.test(raw)) { rec.status = 'neutral'; rec.tag = 'solo'; continue; }          // Gyruda, Yorion, Jegantha, Zirda: a deck-building rule (the companion starts outside the game)
         if ((bm = line.match(/^backup (\d+)$/i))) { TR(['etb'], [{ type: 'counters', kind: '+1/+1', n: +bm[1], scope: 'best', other: false, excl: false, types: [] }], null, 'partial'); continue; }          // Archpriest of Shadows, Guardian Scalelord: the counters (another creature does not gain the abilities)
         if (/^mobilize x, where x is the number of creature cards in your graveyard\.?$/i.test(line)) { TR(['attack'], [{ type: 'mobilize', n: 'GYCREATURES' }]); continue; }          // Avenger of the Fallen
+        // ---- PRE-W1B (precon wave 1B) parse lines: Warmonger Hellkite, Rhonas the Indomitable, Graaz, Unstoppable Juggernaut
+        if (/^equipped creature gets \+x\/\+x, where x is the greatest mana value among your commanders\.?$/i.test(line)) { a.attachBonus = Object.assign({ p: 0, t: 0, keywords: [] }, a.attachBonus || {}, { p: 1, t: 1, per: 'cmdrMv' }); rec.status = 'ok'; continue; }          // Tangleweave Armor (cmdrMvMax: the mana value of your biggest commander, wherever it is)
+        if (a.isEquipment && /^living weapon(?: \(.*\))?\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'livingWeapon' }], text: raw }); rec.status = 'ok'; continue; }          // PRE-W1B Tangleweave Armor: a 0/0 black Phyrexian Germ, then attach this to it (CR 702.92)
+        if (/^when your commander deals combat damage to a player, if there is no monarch, you become the monarch\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: 'a creature you control', cmdrOnly: true, cond: { kind: 'noMonarchAny' }, fx: [{ type: 'monarch' }], text: raw }); rec.status = 'ok'; continue; }          // PRE-W1B Archivist of Gondor (cmdrOnly: the creature that dealt the damage is your commander)
+        if ((bm = line.match(/^(?:formidable — )?at the beginning of combat on your turn, if creatures you control have total power (\d+) or greater, target creature you control gains haste until end of turn\.?$/i))) { a.triggers.push({ kinds: ['combat'], cond: { kind: 'powerSumMin', n: +bm[1] }, fx: [{ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['haste'] }], text: raw }); rec.status = 'ok'; continue; }          // PRE-W1B Surrak, the Hunt Caller (formidable: the sum is checked as the trigger would go on the stack, and again as it resolves)
+        if (/^when (?:~|this enchantment) enters, if you cast it, destroy all nonenchantment creatures\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'wrath', minPower: 0, notType: 'enchantment', ifCast: true }], text: raw }); rec.status = 'ok'; continue; }          // PRE-W1B Cacophony Unleashed (wrath: ifCast, notType)
+        if (/^whenever (?:~|this enchantment) or another enchantment you control enters, until end of turn, (?:~|this enchantment) becomes a legendary 6\/6 nightmare god creature with menace and deathtouch\. it's still an enchantment\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], filter: 'enchantment', fx: [{ type: 'cacophAnimate' }], text: raw }); rec.status = 'ok'; continue; }          // PRE-W1B Cacophony Unleashed (animated until end of turn: cleanup clears it)
+        if (/^whenever you sacrifice an enchantment, draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['anySac'], sacFilter: 'enchantment', fx: [{ type: 'draw', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // PRE-W1B Narci, Fable Singer (sacEvent: your own sacrifices)
+        if (/^whenever the final chapter ability of a saga you control resolves, each opponent loses x life and you gain x life, where x is that saga's mana value\.?$/i.test(line)) { a.narciSaga = true; rec.status = 'ok'; continue; }          // PRE-W1B Narci (sagaAdvance -> sagaFinalWatch)
+        if (/^all creatures attack each combat if able\.?$/i.test(line)) { a.forceAttackAll = true; rec.status = 'ok'; continue; }          // Warmonger Hellkite (mustAttack looks at every seat's board)
+        if ((bm = line.match(/^((?:\{[^}]+\})+): attacking creatures get \+(\d+)\/\+(\d+) until end of turn\.?$/i))) { a.activated.push({ cost: parseCost(bm[1]), fx: [{ type: 'attackersPump', p: +bm[2], t: +bm[3] }], autoGate: 'atkStepOnly', atkStep: true, text: raw }); rec.status = 'ok'; continue; }          // Warmonger Hellkite: affects the creatures attacking as it resolves (every seat's); the autopilot uses it in attackStepAbilities with spare mana, a person from the menu
+        if (/^~ can't attack or block unless you control another creature with power 4 or greater\.?$/i.test(line) || /^rhonas can't attack or block unless you control another creature with power 4 or greater\.?$/i.test(line)) { a.needPow4 = true; rec.status = 'ok'; continue; }          // Rhonas the Indomitable (canAttack, canBlock)
+        if ((bm = line.match(/^((?:\{[^}]+\})+): another target creature gets \+(\d+)\/\+(\d+) and gains (trample|haste|vigilance|menace) until end of turn\.?$/i))) { a.activated.push({ cost: parseCost(bm[1]), fx: [{ type: 'pumpOne', self: false, other: true, p: +bm[2], t: +bm[3], keywords: [bm[4].toLowerCase()] }], autoGate: 'pumpOtherWorth', text: raw }); rec.status = 'ok'; continue; }          // Rhonas the Indomitable: another target creature (the target is locked as it is activated: pumpOne is lockableA)
+        if (/^other creatures you control have base power and toughness 5\/3 and are juggernauts in addition to their other creature types\.?$/i.test(line)) { a.graaz = true; rec.status = 'ok'; continue; }          // Graaz: layer 7b (baseSets) and layer 4 (typesOf)
+        if (/^juggernauts you control attack each combat if able\.?$/i.test(line)) { a.graaz = true; rec.status = 'ok'; continue; }          // Graaz (mustAttack: every creature you control is a Juggernaut while it is here)
+        if (/^juggernauts you control can't be blocked by walls\.?$/i.test(line)) { a.graaz = true; rec.status = 'ok'; continue; }          // Graaz (canBlock)
+        if ((bm = line.match(/^as long as you control your commander, ~ gets \+(\d+)\/\+(\d+) and creatures you control have vigilance\.?$/i))) { a.statics.lieutenant = { sp: +bm[1], st: +bm[2], op: 0, ot: 0 }; a.statics.lieutVig = true; rec.status = 'ok'; continue; }          // PRE-W1B Angelic Field Marshal: the +2/+2 and vigilance for your creatures, both while your commander is on the battlefield (kwWalk)
         if ((bm = line.match(/^as long as you control your commander, ~ gets \+(\d+)\/\+(\d+) and (?:creatures you control have vigilance|has "whenever ~ attacks, it deals \d+ damage to target creature defending player controls\.")\.?$/i))) { a.statics.lieutenant = { sp: +bm[1], st: +bm[2], op: 0, ot: 0 }; rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Angelic Field Marshal, Tyrant's Familiar: the +2/+2 (vigilance and the attack trigger are not kept)
         if (/^zombie tokens you control have flying\.?$/i.test(line)) { a.statics.anthems.push({ other: false, filter: 'zombie token', p: 0, t: 0, keywords: ['flying'] }); rec.status = 'ok'; continue; }          // Eternal Skylord
         if (/^creatures you control that are zombies and\/or tokens get \+1\/\+1 and have flying\.?$/i.test(line)) { a.statics.anthems.push({ other: false, filter: 'zombie|token', p: 1, t: 1, keywords: ['flying'] }); rec.status = 'ok'; continue; }          // On Wings of Gold
@@ -4372,7 +4389,7 @@
         if ((mm = line.match(/^whenever you cast your second spell each turn, (.*)$/i))) { const r = parseEffects(mm[1]); if (r.fx.length) { T(['secondSpell'], r.fx, { own: true }); continue; } }          // Cosmogrand Zenith
         if (/^when a legendary creature you control enters, if there is no monarch, you become the monarch\.?$/i.test(line)) { T(['permEtb'], [{ type: 'monarch' }], { legendaryOnly: true, nontoken: false, filter: 'creature', cond: { kind: 'noMonarchAny' } }); continue; }          // Crown of Gondor
         if (/^whenever a legendary creature you control with mana value 4 or greater enters, you become the monarch\.?$/i.test(line)) { T(['permEtb'], [{ type: 'monarch' }], { legendaryOnly: true, nontoken: false, filter: 'creature', minMv: 4 }); continue; }          // Faramir, Steward of Gondor
-        if (/^at the beginning of the monarch's end step, that player draws a card\.?$/i.test(line)) { rec.status = 'ok'; continue; }          // Archivist of Gondor: the monarch's extra card is the monarch rule itself (every end step, for whoever is the monarch)
+        if (/^at the beginning of the monarch's end step, that player draws a card\.?$/i.test(line)) { a.archivistDraw = true; rec.status = 'ok'; continue; }          // Archivist of Gondor: a card on top of the monarch rule's own draw, at every monarch's end step, whoever controls the Archivist (endStep)
         if (/^when ~ enters, target opponent becomes the monarch\. you can't become the monarch this turn\.?$/i.test(line)) { T(['etb'], [{ type: 'monarchOpp', noSelf: true }]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Jared Carthalion, True Heir
         if (/^whenever another creature you control enters, double ~'s power until end of turn/i.test(line)) { T(['permEtb'], [{ type: 'doubleSelfPower' }], { other: true, nontoken: false, filter: 'creature' }); continue; }          // Devilish Valet
         if (/^whenever you cast a noncreature spell, exile up to one target nonland permanent you control, then return that card to the battlefield/i.test(line)) { T(['cast'], [{ type: 'flickerOne', perm: true, noLand: true, selfOk: true, tokens: true, optional: true }], { filter: 'noncreature' }); continue; }          // Displacer Kitten (BLINK-A: up to one target nonland permanent)
@@ -6564,6 +6581,8 @@
     if (st.portDraw) (info.portDraw = info.portDraw || []).push(q);
     if (q.card.a.roots) (info.roots = info.roots || []).push(q);
     if (st.freeEquip) info.freeEquip = true;
+    if (st.lieutVig) (info.lieutVig = info.lieutVig || []).push(q);          // PRE-W1B Angelic Field Marshal
+    if (a.graaz) (info.graaz = info.graaz || []).push(q);          // PRE-W1B Graaz
     if (st.monolith) info.monolith = true;
     if (st.allyMana) info.allyMana = true; if (a.warpedSpace && q.unlocked) info.warpedSpace = true; if (st.ownDouble) info.ownDouble = (info.ownDouble || 0) + 1;
     if (st.yardLess) info.yardLess = (info.yardLess || 0) + st.yardLess; if (st.allIslands) info.allIslands = true; if (st.virtueStrength) info.virtueStrength = true; if (a.tenLandsAnthem) info.tenLands = a.tenLandsAnthem;
@@ -6665,7 +6684,7 @@
     if (!att) return { dp, dt, kw };
     for (const b of att) {
       const k = !b.per ? 1 : b.per === 'attached' ? ((tableHas(g, 'isAura') || tableHas(g, 'isEquipment')) ? g.battlefield.filter(q => q.attachedTo === p.iid && (q.card.a.isAura || q.card.a.isEquipment)) : []).length : b.per === 'srcCounters' ? Math.max(0, b.src.counters || 0) : b.per === 'srcCharge' ? ((b.src.other && b.src.other.charge) || 0)
-        : b.per === 'auraOnCreature' ? (tableHas(g, 'isAura') ? g.battlefield.filter(q => q.card.a.isAura && q.attachedTo != null && g.battlefield.some(x => x.iid === q.attachedTo && isCreaturePerm(x))) : []).length : b.per === 'otherEnch' ? bothSides(g).filter(q => q !== b.src && enchOn(g, q)).length : b.per === 'ygrave' ? ((b.src.hostile2 && b.src.hostile2.hg && b.src.hostile2.hg.graveyard.length) || 0) : b.per === 'srcOther' ? ((b.src.other && b.src.other[b.counter]) || 0) : b.per === 'landType' ? g.battlefield.filter(q => q.asLand && new RegExp('\\b' + b.landType + '\\b', 'i').test(q.card.type_line || '')).length : countWhat(g, b.per, null); dp += b.p * k; dt += b.t * k; b.keywords.forEach(x => kw.add(x)); if (b.legendKw && p.card.a.isLegendary) b.legendKw.forEach(x => kw.add(x)); }          // Champion's Helm: hexproof for a legendary creature; a "for each" bonus counts now
+        : b.per === 'auraOnCreature' ? (tableHas(g, 'isAura') ? g.battlefield.filter(q => q.card.a.isAura && q.attachedTo != null && g.battlefield.some(x => x.iid === q.attachedTo && isCreaturePerm(x))) : []).length : b.per === 'otherEnch' ? bothSides(g).filter(q => q !== b.src && enchOn(g, q)).length : b.per === 'ygrave' ? ((b.src.hostile2 && b.src.hostile2.hg && b.src.hostile2.hg.graveyard.length) || 0) : b.per === 'srcOther' ? ((b.src.other && b.src.other[b.counter]) || 0) : b.per === 'cmdrMv' ? cmdrMvMax(g) : b.per === 'landType' ? g.battlefield.filter(q => q.asLand && new RegExp('\\b' + b.landType + '\\b', 'i').test(q.card.type_line || '')).length : countWhat(g, b.per, null); dp += b.p * k; dt += b.t * k; b.keywords.forEach(x => kw.add(x)); if (b.legendKw && p.card.a.isLegendary) b.legendKw.forEach(x => kw.add(x)); }          // Champion's Helm: hexproof for a legendary creature; a "for each" bonus counts now
     return { dp, dt, kw };
   }
   // ---- R4-10 (family 5): conditional and counted statics. One spec shape for the "gets +A/+B as long as ..." / "for each ..." / "all Xs get ..." lines:
@@ -6810,8 +6829,13 @@
     return stat ? n : false;
   }
   // The "base power and toughness" effects of the old formulas, as a difference from the printed size (Porcelain Gallery, Will Kenrith's +2, Biomass Mutation / March of the World Ooze).
+  // PRE-W1B Graaz, Unstoppable Juggernaut: the other creatures you control have base power and toughness 5/3 and are Juggernauts (graazOn); Graaz itself is one too (graazJugg)
+  const cmdrMvMax = g => Math.max(0, ...((g.deck && g.deck.commanders) || []).map(i => (i.card && i.card.a && i.card.a.mv) || 0));          // PRE-W1B Tangleweave Armor: the greatest mana value among your commanders
+  const graazOn = (g, p) => { const gi = bfInfo(g).graaz; return !!gi && isCreaturePerm(p) && !p.card.a.graaz && g.battlefield.includes(p) && gi.some(q => !q.phased); };
+  const graazJugg = (g, p) => tableHas(g, 'graaz') && isCreaturePerm(p) && g.battlefield.includes(p) && (p.card.a.graaz ? !p.phased : graazOn(g, p));
   function setDeltaLegacy(g, p, k, info) {
     let n = 0;
+    if (info.graaz && graazOn(g, p)) n += (k === 'p' ? 5 : 3) - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // Graaz: base 5/3
     if (info.porcelain && g.battlefield.includes(p)) { const c = g.battlefield.filter(isCreaturePerm).length; n += c - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0)); }          // Porcelain Gallery
     if (humilityBase(g, p)) n += 1 - (p.animated ? p.animated[k] : k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // Humility: base power and toughness 1/1 (T-146 part C; the layer 7b record is in baseSets)
     if (p.baseTimed && isCreaturePerm(p)) n += p.baseTimed[k] - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // T-139 part 3: Will Kenrith's +2: base power and toughness 0/3
@@ -6828,7 +6852,7 @@
     for (const la of info.lifeAnthems) if (g.life >= (g.opts.startLife || 40) + la.over) n += k === 'p' ? la.p : la.t;
     for (const l of info.lieutenants) if (g.battlefield.some(q => q.card.commander)) n += l.src === p ? (k === 'p' ? l.lt.sp : l.lt.st) : (k === 'p' ? l.lt.op : l.lt.ot);
     if (g.gauntletSeen || (g.opp && g.opp.gauntletSeen)) for (const q of bothSides(g)) if (q.card.a.gauntletAnthem && q.gauntletColor && colorsOf(g, p.card).includes(q.gauntletColor)) n += 1;          // Gauntlet of Power
-    if (info.porcelain || p.baseTimed || p.baseTurn || g.baseEot || info.worldOoze || (tableHas(g, 'statics.humility') && humilityBase(g, p))) n += setDeltaLegacy(g, p, k, info);
+    if (info.porcelain || info.graaz || p.baseTimed || p.baseTurn || g.baseEot || info.worldOoze || (tableHas(g, 'statics.humility') && humilityBase(g, p))) n += setDeltaLegacy(g, p, k, info);
     if (p.token && tableHas(g, 'koll') && isCreaturePerm(p) && g.battlefield.some(q => q.attachedTo === p.iid && q !== p)) n += g.battlefield.filter(q => q.card.a.koll && !q.phased).length;          // Koll, the Forgemaster: creature tokens you control that are enchanted or equipped get +1/+1
     if (info.inspiringLeader && p.token && g.battlefield.some(q => q.card.commander && isCreaturePerm(q))) n += info.inspiringLeader * 2;          // Inspiring Leader
     if (info.tenLands && g.battlefield.filter(q => q.asLand).length >= 10) n += k === 'p' ? info.tenLands.p : info.tenLands.t;          // Fecund Greenshell
@@ -6913,7 +6937,7 @@
   // T-146 stage 1: layer 7 (CR 613.4). 7a characteristic-defining abilities, 7b effects that set base power and/or toughness (the one with the latest timestamp wins, 613.7),
   // 7c modifications (anthems, counters, pumps: additive, so timestamps do not matter), 7d switching. The old formulas stay for every board where no effect sets a base:
   // setActive() says when one might (Biomass Mutation, March of the World Ooze, Porcelain Gallery, Will Kenrith's +2, Tree of Perdition's swap).
-  function setActive(g, p) { return !!(p.baseTimed || (p.baseTurn && p.baseTurn.turn === turnSeq(g)) || p.setT != null || (g.baseEot && g.baseEot.turn === g.turn) || bfInfo(g).porcelain || bfInfo(g).worldOoze || (tableHas(g, 'statics.humility') && !!humilityBase(g, p)) || (tableHas(g, 'attachBase') && g.battlefield.some(q => q.attachedTo === p.iid && q.card.a.attachBase))); }          // CT48: Octopus Umbra
+  function setActive(g, p) { return !!(p.baseTimed || (p.baseTurn && p.baseTurn.turn === turnSeq(g)) || p.setT != null || (g.baseEot && g.baseEot.turn === g.turn) || bfInfo(g).porcelain || bfInfo(g).worldOoze || (bfInfo(g).graaz && graazOn(g, p)) || (tableHas(g, 'statics.humility') && !!humilityBase(g, p)) || (tableHas(g, 'attachBase') && g.battlefield.some(q => q.attachedTo === p.iid && q.card.a.attachBase))); }          // CT48: Octopus Umbra
   // every effect that sets the base size of p right now: { ts, src, text, pv, tv } (pv / tv null = that stat is not set)
   function baseSets(g, p) {
     const out = [], info = bfInfo(g), mine = g.battlefield.includes(p), cr = isCreaturePerm(p);
@@ -6923,6 +6947,7 @@
     if (p.baseTurn && p.baseTurn.turn === turnSeq(g) && cr) out.push({ ts: p.baseTurn.ts || 0, src: null, text: 'base power and toughness ' + p.baseTurn.p + '/' + p.baseTurn.t + ' until end of turn', pv: p.baseTurn.p, tv: p.baseTurn.t });          // Teach commanders slice 3
     if (p.baseTimed && cr) out.push({ ts: p.baseTimed.ts || 0, src: p.baseTimed.src || null, text: 'base power and toughness ' + p.baseTimed.p + '/' + p.baseTimed.t + ' until your next turn', pv: p.baseTimed.p, tv: p.baseTimed.t });
     if (g.baseEot && g.baseEot.turn === g.turn && mine && cr) out.push({ ts: g.baseEot.ts || 0, src: null, text: 'base power and toughness ' + g.baseEot.x + '/' + g.baseEot.x + ' until end of turn', pv: g.baseEot.x, tv: g.baseEot.x });
+    if (info.graaz && mine && cr && graazOn(g, p)) { const s = info.graaz.find(q => !q.phased); out.push({ ts: s ? s.ts || 0 : 0, src: s || null, text: 'base power and toughness 5/3', pv: 5, tv: 3 }); }          // Graaz
     if (info.worldOoze && mine && cr) { const s = src(q => q.card.a.worldOoze); out.push({ ts: s ? s.ts || 0 : 0, src: s, text: 'base power and toughness 6/6', pv: 6, tv: 6 }); }
     if (p.setT != null && cr) out.push({ ts: p.setTs || 0, src: null, text: 'base toughness ' + p.setT, pv: null, tv: p.setT });
     if (p.animated && !p.animated.printed && cr) { const l = p.animated.lands ? g.battlefield.filter(q => q.asLand).length : 0; out.push({ ts: p.animated.ts || 0, src: null, text: 'becomes a creature with base power and toughness', pv: p.animated.p + l, tv: p.animated.t + l }); }
@@ -7050,6 +7075,7 @@
     if ((k === 'first strike' || k === 'vigilance' || k === 'lifelink') && bfInfo(g).greymonds && isCreaturePerm(p) && matchesFilter(p.card, 'human') && bfInfo(g).greymonds.some(q => q.greyChosen && q.greyChosen.includes(k))) { if (B(col ? fts(g, q => q.card.a.greymond) : 0)) return true; }          // Greymond, Avacyn's Stalwart
     if (k === 'lifelink' && bfInfo(g).sorinLife && g.activeTurn !== false && (isCreaturePerm(p) || p.card.a.isPlaneswalker) && g.battlefield.includes(p)) { if (B(col ? fts(g, q => q.card.a.statics.sorinLife) : 0)) return true; }          // Sorin, Vengeful Bloodlord: during your turn, your creatures and planeswalkers
     if ((k === 'double strike' || k === 'haste') && g.activeTurn !== false && tableHas(g, 'statics.smithKw') && isCreaturePerm(p) && g.battlefield.includes(p) && g.battlefield.some(q => q.card.a.statics.smithKw) && g.battlefield.some(e => e.card.a.isEquipment && e.attachedTo === p.iid)) { if (B(col ? fts(g, q => q.card.a.statics.smithKw) : 0)) return true; }          // R8-09b: Blacksmith's Talent level 3, during your turn
+    if (k === 'vigilance' && bfInfo(g).lieutVig && isCreaturePerm(p) && g.battlefield.includes(p) && bfInfo(g).lieutVig.some(q => !q.phased) && g.battlefield.some(q => q.card.commander)) { if (B(col ? fts(g, q => q.card.a.statics.lieutVig) : 0)) return true; }          // PRE-W1B Angelic Field Marshal: creatures you control have vigilance while you control your commander
     if (k === 'vigilance' && bfInfo(g).ingaEsika && isCreaturePerm(p) && g.battlefield.includes(p)) { if (B(col ? fts(g, q => q.card.a.statics.ingaEsika) : 0)) return true; }          // Inga and Esika
     if (k === 'swampwalk' && !p.card.a.zombieWalk && isCreaturePerm(p) && g.battlefield.includes(p) && matchesFilter(p.card, 'zombie') && (tableHas(g, 'zombieWalk') && g.battlefield.some(q => q.card.a.zombieWalk))) { if (B(col ? fts(g, q => q.card.a.zombieWalk) : 0)) return true; }          // Zombie Master
     if ((k === 'trample' || k === 'double strike') && bfInfo(g).jetmir && isCreaturePerm(p) && g.battlefield.includes(p)) { const n = g.battlefield.filter(isCreaturePerm).length; if (k === 'trample' ? n >= 6 : n >= 9) { if (B(col ? fts(g, q => q.card.a.jetmir6 || q.card.a.jetmir9) : 0)) return true; } }          // Jetmir
@@ -7535,6 +7561,7 @@
     const fx = fxTable(g) ? fxList(g) : EMPTY_FX;
     if (p.asLand && !c.a.isLand) rec(p.ts, p, 'is a land', () => types.add('Land'));
     if (p.addTypes) for (const w of p.addTypes) rec(p.ts, p, 'is also a ' + w, () => subtypes.add(w));
+    if (tableHas(g, 'graaz') && graazOn(g, p)) rec(p.ts, null, 'is a Juggernaut in addition to its other creature types (Graaz)', () => subtypes.add('Juggernaut'));          // PRE-W1B Graaz (layer 4)
     if (p.typeSwap) rec(p.typeSwap.ts || p.ts, p, 'its creature type ' + p.typeSwap.from + ' becomes ' + p.typeSwap.to, () => { if (subtypes.delete(p.typeSwap.from) || true) subtypes.add(p.typeSwap.to); });          // R8-05 New Blood: change the text, replacing one creature type
     if (p.eotTypes && p.eotTypes.turn === turnSeq(g)) for (const w of p.eotTypes.list) rec(p.eotTypes.ts || p.ts, p, 'is also a ' + w + ' until end of turn', () => subtypes.add(w));          // Teach commanders slice 3: Minsc, Beloved Ranger (becomes a Giant)
     if (p.eotArt) rec(p.ts, p, 'is an artifact until end of turn', () => types.add('Artifact'));
@@ -7555,8 +7582,9 @@
   function permTypeLine(g, p) {
     const an = p.animated && p.animated.sub;
     const eg = p.eotTypes && p.eotTypes.turn === turnSeq(g);          // Minsc, Beloved Ranger: a type until end of turn
-    if (!p.addTypes && !p.typeSwap && !p.eotArt && !an && !eg && !fxTable(g)) return undefined;
-    const ver = fxVer(g) * 32 + (p.addTypes ? 1 : 0) + (p.typeSwap ? 64 : 0) + (p.eotArt ? 2 : 0) + (p.asLand ? 4 : 0) + (an ? 8 : 0) + (eg ? 16 : 0), c = PTL.get(p);
+    const gj = tableHas(g, 'graaz') && graazOn(g, p);          // PRE-W1B Graaz
+    if (!p.addTypes && !p.typeSwap && !p.eotArt && !an && !eg && !gj && !fxTable(g)) return undefined;
+    const ver = fxVer(g) * 32 + (p.addTypes ? 1 : 0) + (p.typeSwap ? 64 : 0) + (p.eotArt ? 2 : 0) + (p.asLand ? 4 : 0) + (an ? 8 : 0) + (eg ? 16 : 0) + (gj ? 128 : 0), c = PTL.get(p);
     if (c && c.ver === ver && c.card === p.card) return c.s;
     const ts = typesOf(g, p);
     const s = ((ts.supertypes.size ? [...ts.supertypes].join(' ') + ' ' : '') + [...ts.types].join(' ') + (ts.subtypes.size ? ' — ' + [...ts.subtypes].join(' ') : '')).toLowerCase();
@@ -8401,6 +8429,7 @@
       case 'oppMore': { const cnt = (x) => c.what === 'lands' ? x.battlefield.filter(q => q.asLand && !q.phased).length : c.what === 'creatures' ? x.battlefield.filter(q => isCreaturePerm(q) && !q.phased).length : c.what === 'life' ? x.life : x.hand.length; const mine = cnt(g); return otherPlayers(g).some(o => !o.dead && cnt(o) > mine); }          // T-145: "if an opponent controls more lands / has more life ... than you" (Claim Jumper, Beza)
       case 'deliriumN': { const ty = new Set(); for (const i of g.graveyard) for (const t of ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Instant', 'Kindred', 'Land', 'Planeswalker', 'Sorcery', 'Tribal']) if (new RegExp('\\b' + t + '\\b').test((i.card.type_line || '').split('//')[0])) ty.add(t); return ty.size >= c.n; }          // T-145: Fear of Missing Out (four or more card types in your graveyard)
       case 'castLast': { if (!!(source && source.card && source.card.isBackFace) !== !!c.back) return false; const n = castsLastTurn(g, c.ghost); return n == null ? false : c.min === 0 ? n.every(x => x === 0) : n.some(x => x >= c.min); }          // teach CT46: werewolves ("if no spells were cast last turn" / "if a player cast two or more spells last turn"); c.back: only the back face's trigger
+      case 'powerSumMin': return g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).reduce((t, q) => t + Math.max(0, powerOf(g, q)), 0) >= c.n;          // PRE-W1B Surrak: formidable (total power N or greater)
       case 'toughMin': return g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).reduce((t, q) => t + Math.max(0, toughnessOf(g, q)), 0) >= c.n;          // T-145: Betor, Kin to All (total toughness)
       case 'paidMin': return !!(g.lastCast && (g.lastCast.paidMana || 0) >= c.n);          // T-145 CT37: "if at least N mana was spent to cast it" (the spell just cast)
       case 'srcPowerIs': return !!source && g.battlefield.includes(source) && powerOf(g, source) === c.n;          // Amalia Benavides Aguirre: its power is exactly 20
@@ -12846,6 +12875,7 @@
         }
         case 'pumpBig': g.battlefield.forEach(q => { if (isCreaturePerm(q) && powerOf(g, q) >= 4) { q.eotP = (q.eotP || 0) + 1; q.eotT = (q.eotT || 0) + 1; grantKw(g, q, ['trample']); } }); break;          // Goreclaw
         case 'wrath': {
+          if (f.ifCast && !(source && g.lastCast && g.lastCast.iid === source.iid && source.enteredTurn === g.turn)) break;          // PRE-W1B Cacophony Unleashed: "if you cast it"
           if (f.powerGtTarget) {          // FAM-1 Fell the Mighty: "greater than target creature's power": the target is chosen first (the autopilot takes the one that costs them most and you least), then the sweep runs with that power as its floor
             const all = [g].concat(otherPlayers(g)).flatMap(x => x.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (x === g || targetable(x, q))));
             if (!all.length) break;
@@ -13058,7 +13088,7 @@
             if (lockRec) { lockRec.map.set(f, { t: tg }); lockRec.taken.add(tg); break; }
             tg.eotP = (tg.eotP || 0) + f.p; tg.eotT = (tg.eotT || 0) + f.t; if (f.keywords && f.keywords.length) grantKw(g, tg, f.keywords); ev.push({ type: 'pump', perms: [tg], p: f.p, t: f.t, source }); break;
           }
-          const target = LP ? LP.t : f.self && source && isCreaturePerm(source) ? source : ownCreature(g, (b0 => b0 && b0.card.a.sacOnTarget && !source ? g.battlefield.filter(q => isCreaturePerm(q) && !q.card.a.sacOnTarget).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0] || null : b0)(f.keywords && f.keywords.length === 1 && f.keywords[0] === 'haste' && !f.p && !f.t ? hasteTarget(g, source) || bestCreature(g) : bestCreature(g)), 'pump', source);          // a spell never targets Departed Deckhand (it would be sacrificed)
+          const target = LP ? LP.t : f.self && source && isCreaturePerm(source) ? source : ownCreature(g, (b0 => b0 && b0.card.a.sacOnTarget && !source ? g.battlefield.filter(q => isCreaturePerm(q) && !q.card.a.sacOnTarget).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0] || null : b0)(f.keywords && f.keywords.length === 1 && f.keywords[0] === 'haste' && !f.p && !f.t ? hasteTarget(g, source) || bestCreature(g) : bestCreature(g, f.other ? source : undefined)), 'pump', source, f.other ? source : undefined);          // a spell never targets Departed Deckhand (it would be sacrificed)
           if (lockRec) { if (target) { lockRec.map.set(f, { t: target }); lockRec.taken.add(target); } break; }
           if (target && !f.self && !g.dry && targeted(g, source, target, ev, { late: true })) { ev.push({ type: 'note', text: `${target.card.name} is no longer a legal target: the ${source ? 'ability' : 'spell'} does nothing`, source }); break; }          // T-TGT: it becomes the target before the pump (Venerated Rotpriest, Monk Gyatso)
           if (target) {
@@ -14241,6 +14271,18 @@
           if (ce) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}cast ${pick.card.name} without paying its mana cost`, source }, ...ce);
           else { g.hand.splice(g.hand.indexOf(pick), 1); g.exile.push(pick); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${pick.card.name} could not be cast, it stays exiled`, source }); }
           break; }
+        case 'attackersPump': {          // PRE-W1B Warmonger Hellkite: attacking creatures (every seat's) get +p/+t until end of turn: only the creatures attacking as it resolves
+          const hit = []; for (const o of [g].concat(otherPlayers(g))) { const qs = o.battlefield.filter(q => q.attacking && isCreaturePerm(q) && !q.phased); for (const q of qs) { q.eotP = (q.eotP || 0) + f.p; q.eotT = (q.eotT || 0) + f.t; } if (qs.length) { touch(o); hit.push(...qs); } }
+          if (hit.length) ev.push({ type: 'pump', perms: hit, p: f.p, t: f.t, source }); else ev.push({ type: 'note', text: 'There are no attacking creatures', source });
+          break; }
+        case 'livingWeapon': {          // PRE-W1B Living weapon: the Germ enters, then the Equipment attaches to it before any state-based action looks at it
+          createTokens(g, { name: 'Phyrexian Germ', p: 0, t: 0, creature: true, colors: ['B'], subtypes: ['Phyrexian', 'Germ'], keywords: [], artifact: false }, 1, ev, source);
+          const tok = g._lastTok; if (tok && source && g.battlefield.includes(source) && g.battlefield.includes(tok)) { source.attachedTo = tok.iid; touch(g); ev.push({ type: 'equip', perm: source, target: tok }); }
+          break; }
+        case 'cacophAnimate': {          // PRE-W1B Cacophony Unleashed: until end of turn it is a legendary 6/6 Nightmare God creature with menace and deathtouch, and still an enchantment
+          if (!source || !g.battlefield.includes(source)) break;
+          source.animated = { ts: nextTs(g), p: 6, t: 6, kw: ['menace', 'deathtouch'], sub: ['Nightmare', 'God'], perm: false, untilTurn: null, legend: true }; source.sick = source.enteredTurn >= g.turn && !hasKw(g, source, 'haste'); touch(g);
+          ev.push({ type: 'note', text: `${source.card.name} becomes a legendary 6/6 Nightmare God creature with menace and deathtouch until end of turn`, source }); break; }
         case 'sonicWings': {          // CT45: Summon: Valefor I: each opponent chooses a creature with the greatest mana value among the creatures they control; those return to their owners' hands
           if (g.dry || lockRec) break;
           for (const o of otherPlayers(g)) {
@@ -17586,11 +17628,16 @@
     if (!r.fx.length && !r.neutral && /target (?:opponent|tapped creature|creature an opponent|nontoken creature|player's graveyard|players' graveyards)|exile up to one (?:other )?target|for each player, exile|exchange control|each player gains control|attacks? each combat|votes for|choose three cards in each graveyard|deals damage to itself|each player chooses|exile an instant or sorcery card from each graveyard|that player controls|shuffle (?:up to )?\w+ target cards? from your graveyard|choose up to two target cards in graveyards|each player may discard a card|all damage that would be dealt/i.test(txt)) return { fx: [], neutral: true, tag: 'opp' };
     return { fx: fx.concat(r.fx), approx: r.approx, neutral: r.neutral };
   }
+  // PRE-W1B Narci, Fable Singer: the final chapter ability of a Saga you control resolved: each opponent loses X life and you gain X life (X = that Saga's mana value), once for each Narci
+  function sagaFinalWatch(g, p, ev) {
+    if (g.dry || !tableHas(g, 'narciSaga')) return;
+    for (const q of g.battlefield.slice()) if (q.card.a.narciSaga && !q.phased && g.battlefield.includes(q)) { const x = p.card.a.mv || 0; ev.push({ type: 'note', text: `${q.card.name}: ${p.card.name}'s final chapter resolved: each opponent loses ${x} life and you gain ${x}`, source: q }); if (x > 0) { damageOpp(g, x, ev, q, false, true); gainLife(g, x, ev, q); } }
+  }
   // Sagas: a lore counter as it enters and after each of your draw steps; each chapter happens once; sacrificed after the last one
   function sagaAdvance(g, p, ev) {
     const sg = p.card.a.saga; if (!sg || g.dry || !g.battlefield.includes(p)) return;
     p.lore = (p.lore || 0) + 1;
-    for (const c of sg.chapters) if (c.n === p.lore && g.battlefield.includes(p) && p.card.a.saga === sg) { ev.push({ type: 'note', text: `${p.card.name}, chapter ${c.n}`, source: p }); if (c.fx.length) applyEffects(g, c.fx, p, ev, null); }
+    for (const c of sg.chapters) if (c.n === p.lore && g.battlefield.includes(p) && p.card.a.saga === sg) { ev.push({ type: 'note', text: `${p.card.name}, chapter ${c.n}`, source: p }); if (c.fx.length) applyEffects(g, c.fx, p, ev, null); if (c.n === sg.last) sagaFinalWatch(g, p, ev); }
     if (p.lore >= sg.last && g.battlefield.includes(p) && p.card.a.saga === sg) { sacPerm(g, p, ev); flushLeaves(g, ev); }
   }
   // Explore: reveal the top card; a land goes to your hand, otherwise the creature gets a +1/+1 counter and the card may go to the graveyard
@@ -22177,6 +22224,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     return !!g.opp && spare >= 1 && theirs >= 4 && theirs > dies(g) + 2;
   }
   function abilityGate(g, p, ab) {
+    if (ab.gate === 'atkStepOnly') return false;          // PRE-W1B Warmonger Hellkite: only when attackers are declared (attackStepAbilities), never in the main-phase loop
+    if (ab.gate === 'pumpOtherWorth') return !g.dry && !g.combatDone && g.activeTurn !== false && !!g.opp && g.battlefield.some(q => q !== p && isCreaturePerm(q) && !q.tapped && canAttack(g, q));          // PRE-W1B Rhonas: before combat, when another creature can attack
     if (ab.gate === 'r1502FlutterOk') return !ponyWinReady(g);          // R15-02 Fluttershy: the autopilot keeps its mana for Twilight's win when all five friends are here
     if (ab.gate === 'r1502LunaOk') return !g.dry && g.activeTurn !== false && lunaPool(g).length > 0;          // R15-02 Nightmare Moon: the autopilot transforms only when Princess Luna has cards to exile
     if (ab.gate === 'r1502RarityOk') return !g.dry && g.activeTurn !== false && !g.combatDone && !!g.opp && !ponyWinReady(g) && otherPlayers(g).some(o => o.battlefield.some(q => isCreaturePerm(q))) && g.battlefield.some(q => isCreaturePerm(q) && canAttack(g, q));          // R15-02 Rarity: before combat, with an opposing creature to get past
@@ -23648,6 +23697,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return le;
   }
 
+  const needPow4Ok = (g, p) => g.battlefield.some(q => q !== p && !q.phased && isCreaturePerm(q) && powerOf(g, q) >= 4);          // PRE-W1B Rhonas the Indomitable
   function canAttack(g, p) {
     if (g.opp && barsOn(g) && otherPlayers(g).every(o => atkBarred(g, p, o))) return false;          // R7-01: Chaos Dragon (every opponent rolled highest), Combat Calligrapher, Pramikon
     if (!isCreaturePerm(p) || p.tapped || (p.card.a.defender && p.defOk !== g.turn && !bfInfo(g).defendersAttack && !(p.card.a.sentinels && g.opp && g.opp.battlefield.some(q => q.attackedTurn === g.opp.turn)))) return false;
@@ -23663,6 +23713,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (p.fealtyAura && g.opp && r408Pid(g.opp) === p.fealtyPid) return false;          // R4-08 Fealty to the Realm: it can't attack the Aura's controller
     { const nap = r408NoAttack(g); if (nap && g.opp && nap.has(r408Pid(g.opp))) return false; }          // R4-08 Call for Aid: you can't attack that player this turn
     if (p.card.a.tc2KetraGate && exileCount(g) < p.card.a.tc2KetraGate) return false;          // Ketramose: seven or more cards in exile
+    if (p.card.a.needPow4 && !needPow4Ok(g, p)) return false;          // PRE-W1B Rhonas: another creature with power 4 or greater
     if (g.noAttackSeq != null && g.noAttackSeq === turnSeq(g)) return false;          // Orim's Chant, kicked
     if ((g.isCast || 0) > 0 && arbiterOn(g)) return false;          // Angelic Arbiter: you cast a spell this turn
     if (p.sick && !hasKw(g, p, 'haste')) return false;
@@ -24006,7 +24057,7 @@ g.actSeq = (g.actSeq || 0) + 1;
             const who = t.who === '~' ? q : g.battlefield.find(x => x.iid === q.attachedTo);
             if (who && hitters.includes(who)) { if (t.fx.some(f => f.type === 'breathFury' || f.type === 'convertEoc' || f.type === 'extraCombat')) fireNow(g, t, q, ev, who); else fire(g, t, q, ev, who); }          // Breath of Fury, Port Razer: at once, so the extra combat is counted when this combat ends
           } else if (/one or more/.test(t.who)) { if ((!t.hitFilter || hitters.some(h => matchesFilter(h.card, t.hitFilter))) && (!t.hitNot || hitters.some(h => !matchesFilter(h.card, t.hitNot))) && (!t.hitArtifact || hitters.some(h => h.card.a.isArtifact)) && (!t.withCounters || hitters.some(h => (h.counters || 0) !== 0 || Object.values(h.other || {}).some(v => v > 0))) && (!t.pumped || hitters.some(h => powerOf(g, h) > (h.card.a.power || 0)))) fire(g, t, q, ev, null); }
-          else if (hitters.length) { const wf = t.who.replace(/^a /, '').replace(/ you control$/, ''); hitters.filter(h => matchesFilter(h.card, wf) && (!t.minDmg || Math.max(0, powerOf(g, h)) >= t.minDmg) && (!t.tokenOnly || h.token) && (!t.nontokenOnly || !h.token) && (!t.modified || isModified(g, h)) && (!t.hasCounter || (h.counters || 0) !== 0 || Object.values(h.other || {}).some(v => v > 0)) && (!t.enchanted || g.battlefield.some(x => x.attachedTo === h.iid && x.card.a.isEnchantment))).slice(0, t.tokenOnly ? 6 : 999).forEach(h => fire(g, t, q, ev, h, t.fx.some(f => f.thatMany) ? Math.max(0, powerOf(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1) : undefined)); }          // Sakiko: "that much" is the damage that creature dealt
+          else if (hitters.length) { const wf = t.who.replace(/^a /, '').replace(/ you control$/, ''); hitters.filter(h => matchesFilter(h.card, wf) && (!t.minDmg || Math.max(0, powerOf(g, h)) >= t.minDmg) && (!t.tokenOnly || h.token) && (!t.nontokenOnly || !h.token) && (!t.modified || isModified(g, h)) && (!t.cmdrOnly || h.card.commander) && (!t.hasCounter || (h.counters || 0) !== 0 || Object.values(h.other || {}).some(v => v > 0)) && (!t.enchanted || g.battlefield.some(x => x.attachedTo === h.iid && x.card.a.isEnchantment))).slice(0, t.tokenOnly ? 6 : 999).forEach(h => fire(g, t, q, ev, h, t.fx.some(f => f.thatMany) ? Math.max(0, powerOf(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1) : undefined)); }          // Sakiko: "that much" is the damage that creature dealt
         }
       }
       podOpen = false;
@@ -24228,6 +24279,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry) for (const o of otherPlayers(g)) for (const q of (tableHas(o, 'oppEndTrig') ? o.battlefield.slice() : NONE)) for (const t of q.card.a.triggers) if (t.kinds.includes('oppEnd') && o.battlefield.includes(q)) fire(o, t, q, iw, null);
     if (!g.dry) { const ps = g.match && g.match.players, nx = ps ? ps.slice(ps.indexOf(g) + 1).concat(ps.slice(0, ps.indexOf(g))).find(x => x && !x.dead) : g.opp; if (nx && nx !== g) bridgeEot(nx, iw); }          // BB-6: the player whose turn is next bounces Esika at the end of this one          // rules batch 77: "each opponent's end step" (Luminarch Ascension): the other players' triggers
     if (g.monarch && g.library.length && !g.dry) draw(g, 1, []);
+    if (g.monarch && !g.dry && tableHas(g, 'archivistDraw')) for (const o of [g].concat(otherPlayers(g))) for (const q of o.battlefield) if (q.card.a.archivistDraw && !q.phased && g.library.length) draw(g, 1, []);          // PRE-W1B Archivist of Gondor: the monarch draws one more card for each Archivist
     if (!g.dry) for (const ms of (tableHas(g, 'harnessFlicker') ? g.battlefield.filter(x => x.card.a.harnessFlicker && x.harnessed) : [])) { const etbV = q => fxValue(g, [].concat(...q.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => t.fx))); const t = g.battlefield.filter(q => q !== ms && !q.asLand && !q.token && q.inst && !(q.counters > 0) && !g.battlefield.some(x => x.attachedTo === q.iid)).sort((x, y) => etbV(y) - etbV(x))[0]; if (t && etbV(t) > 0) { const bo = blinkExile(g, t, []); flushLeaves(g, []); if (bo) { const np = blinkBack(bo, []); np.sick = isCreaturePerm(np); } } }          // The Mind Stone: a flicker each end step
     if (!g.dry) for (const q of (tableHas(g, 'angelWin') ? g.battlefield.filter(x => x.card.a.angelWin && x.attackedTurn === g.turn) : [])) if (g.life >= (g.opts.startLife || 40) + q.card.a.angelWin) applyEffects(g, [{ type: 'win' }], q, [], null);          // Angel of Destiny
     if (!g.dry) for (const q of (tableHas(g, 'celestine') ? g.battlefield.filter(x => x.card.a.celestine) : [])) { const X = g.lifeGainedThisTurn || 0; const t = g.graveyard.filter(i => i.card.a.isCreature && !i.card.a.isLand && (i.card.a.mv || 0) <= X).sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0]; if (t) { g.graveyard.splice(g.graveyard.indexOf(t), 1); enterWithTriggers(g, t, {}, []); } }          // Celestine: life gained this turn as a mana value
@@ -25841,7 +25893,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // "attacks each combat if able": the creature itself, or another creature of a type (Goblin Rabblemaster)
   // CR 508.1d: a creature that must attack need not when a cost to attack (Ghostly Prison's tax) is not paid; a person who sends nobody has declined to pay it
   const mustAttackNow = (g, a) => mustAttack(g, a) && attackTaxFor(g) <= 0;
-  const mustAttack = (g, a) => a.card.a.mustAttack || !!a.fealtyAura || a.mustAtk === g.turn || (g.forceAtk != null && turnSeq(g) >= g.forceAtk.from && turnSeq(g) <= g.forceAtk.until) || (a.goaded != null && a.goaded >= turnSeq(g)) || (tableHas(g, 'forceAttack') && g.battlefield.some(q => q !== a && q.card.a.forceAttack && matchesFilter(a.card, q.card.a.forceAttack)));
+  const mustAttack = (g, a) => a.card.a.mustAttack || !!a.fealtyAura || a.mustAtk === g.turn || (g.forceAtk != null && turnSeq(g) >= g.forceAtk.from && turnSeq(g) <= g.forceAtk.until) || (a.goaded != null && a.goaded >= turnSeq(g)) || (tableHas(g, 'forceAttackAll') && isCreaturePerm(a) && [g].concat(otherPlayers(g)).some(o => o.battlefield.some(q => q.card.a.forceAttackAll && !q.phased))) || graazJugg(g, a) || (tableHas(g, 'forceAttack') && g.battlefield.some(q => q !== a && q.card.a.forceAttack && matchesFilter(a.card, q.card.a.forceAttack)));
   // can blocker b (of game d) block attacker a (of game g)?
   function canBlock(g, a, d, b) {
     if (!isCreaturePerm(b) || b.tapped || b.card.a.cantBlock || b.decayed || b.pacified) return false;          // R13-04: pacified: Cage of Hands
@@ -25850,6 +25902,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (b.token && r408IsSurvivor(b) && r408Varchild(g, d)) return false;          // R4-08 Varchild: Survivors its controller's opponents control can't block
     if (b.card.a.maxSpeedOnly && (d.speed || 0) < 4) return false;          // Hazoret: not without max speed
     if (b.card.a.tc2KetraGate && exileCount(d) < b.card.a.tc2KetraGate) return false;          // Ketramose
+    if (b.card.a.needPow4 && !needPow4Ok(d, b)) return false;          // PRE-W1B Rhonas
+    if (tableHas(g, 'graaz') && graazJugg(g, a) && matchesFilter(b.card, 'wall')) return false;          // PRE-W1B Graaz: Juggernauts you control can't be blocked by Walls
     if (b.cantBlockTurn != null && b.cantBlockTurn === turnSeq(g)) return false;          // Insufferable Balladeer: it can't block this turn
     if (b.noBlockUntil != null && b.noBlockUntil > turnSeq(g)) return false;          // FAM-4 Taunt from the Rampart: can't block until its goader's next turn
     for (const [kw, ty] of [['swampwalk', 'Swamp'], ['islandwalk', 'Island'], ['forestwalk', 'Forest'], ['mountainwalk', 'Mountain'], ['plainswalk', 'Plains']]) if (hasKw(g, a, kw) && d.battlefield.some(q => q.asLand && (layersOn(g) ? landIs(d, q, ty) : (new RegExp('\\b' + ty + '\\b').test(q.card.type_line || '') || (ty === 'Island' && (bfInfo(g).allIslands || bfInfo(d).allIslands)))))) return false;          // landwalk
