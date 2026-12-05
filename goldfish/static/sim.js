@@ -576,6 +576,7 @@
 
       if (c.k === 'level' && ((p.level || 0) < c.min || (c.max != null && (p.level || 0) > c.max))) return 'it works at level ' + c.min + (c.max != null ? '-' + c.max : '+') + ' (it is level ' + (p.level || 0) + ')';          // R8-09
       if (c.k === 'turn' && g.activeTurn === false) return 'only on your turn'; if (c.k === 'sorcery') { const sw = sorceryWhy(g); if (sw) return sw; }          // R18-06
+      if (c.k === 'r2102Two' && [g].concat(otherPlayers(g)).flatMap(o => o.battlefield).filter(q => q !== p && isCreaturePerm(q) && !q.phased).length < 2) return 'you need two other creatures to target';          // R21-02 Pike
       if (c.k === 'r2004Lands' && new Set(g.battlefield.filter(q => q.asLand && !q.phased).map(q => q.card.name)).size < c.n) return `you need ${c.n} differently named lands`;          // R20-04 Seven of Nine, Unassimilated
       if (c.k === 'tc5CraftSix' && tc5CraftPool(g, p, []).length < 6) return 'you need six artifacts to exile with it';
       if (c.k === 'tc5Counters' && tc5CounterList(g, c.kind).length < c.n) return `you need ${c.n} counters among your creatures`;
@@ -1198,7 +1199,7 @@
     if (/^create a 1\/1 colorless hero creature token\. put a \+1\/\+1 counter on it for each land you control\.?$/i.test(line)) { a.spellFx.push({ type: 'r2005Hero' }); return ok(); }          // Lasting Fayth
     if (/^you may sacrifice an artifact or creature\. if you do, draw two cards\.?$/i.test(line)) { a.spellFx.push({ type: 'sacDo', what: 'creatureOrArtifact', then: [{ type: 'draw', n: 2 }] }); return ok(); }          // R21-05 Reactor Raid (Midgar): the a.advHalf path, the sacrifice is the 'sacrifice' sheet (optional)
     if (/^search your library for a card, put it into your hand or graveyard, then shuffle\. you lose 3 life\.?$/i.test(line)) { a.spellFx.push({ type: 'r2105Tutor' }, { type: 'loseLife', n: 3 }); return ok(); }          // R21-05 Dark Tutor
-    if (/^whenever a player loses life during your turn, you may create that many tapped 2\/2 black zombie creature tokens\. do this only once each turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['anyLoseLife'], fx: [{ type: 'token', n: 1, thatMany: true, tapped: true, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'], keywords: [], artifact: false, name: 'Zombie' }], text: raw }); return ok(); }          // R21-05 Hela: once each turn (onceEachTurn reads the text)
+    if (/^whenever a player loses life during your turn, you may create that many tapped 2\/2 black zombie creature tokens\. do this only once each turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['anyLoseLife'], fx: [{ type: 'r2105Zombies' }], text: raw }); return ok(); }          // R21-05 Hela: once each turn (onceEachTurn reads the text)
     return false;
   }
   // ---- R21-06 (own block): block-time abilities. "{cost}: ... gains reach until end of turn": the main-phase pass never uses them (autoGate 'never'); the defender's
@@ -1435,6 +1436,30 @@
     if (new RegExp('^\\{2\\}: ' + me + ' gains reach until end of turn\\.?$', 'i').test(line)) return act('{2}', [{ type: 'pumpOne', self: true, p: 0, t: 0, keywords: ['reach'] }], { autoGate: 'never', blockKw: 'reach' });          // Moopsy: reach only matters when blocking a flier (a person's ability; the autopilot has no block-time hook for it)
     return false;
   }
+  // ---- R21-02 (own block): Star Trek "other" leftovers. Returns true when the line is read.
+  // Georgiou, Terran Emperor: a.r2102NoLife (104.3b: 0 or less life is not a loss for its controller; read by loseGame / eliminate / setWinner / loseTogether) and the end step ('r2102Officers': ten Officers only when life is 0 or less AFTER the loss and the draw; r2102Early reads it before the generic trigger parser).
+  // Kobayashi Maru Scenario: ONE trigger 'r2102Kob' (the four bullet lines are its modes; source.r2102Done remembers the chosen ones; the mode and Hail's target are picked as the trigger goes on the stack, 700.2).
+  // Fleet Captain Pike: 'r2102Tap2' (two other target creatures, any player's, picked as the ability goes on the stack). Lwaxana Troi: a.r2102Lwax (may keep her tapped in the untap step) + 'r2102Echo' (the chosen creature's p.r2102By; read by fireNow0).
+  // Julian Bashir: 'r2102Bash' (attack trigger, target card with MV <= his power, 608.2b re-check). Sins of the Father: chapters I..III are read by sagaChapter1 (edict / token per opponent / 'r2102Yard').
+  function r2102Early(line, rec, a, raw) {
+    if (!/^at the beginning of your end step, you lose 3 life and draw a card\. then if your life total is 0 or less, create ten 1\/1 red officer creature tokens\.?$/i.test(line)) return false;
+    a.triggers.push({ kinds: ['end'], fx: [{ type: 'loseLife', n: 3 }, { type: 'draw', n: 1 }, { type: 'r2102Officers', n: 10 }], text: raw }); rec.status = 'ok'; return true;
+  }
+  function r2102Line(line, raw, rec, a, gid) {
+    const ok = () => { rec.status = 'ok'; return true; };
+    if (/^you don't lose the game for having 0 or less life\.?$/i.test(line)) { a.r2102NoLife = true; return ok(); }          // Georgiou
+    if (/^at the beginning of your upkeep, choose one that hasn't been chosen —$/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'r2102Kob' }], text: raw }); return ok(); }          // Kobayashi Maru Scenario
+    if (/^• (?:hail|sensors|transport|abandon ship) — /i.test(line)) return ok();          // its four modes are read by 'r2102Kob'
+    { const m = line.match(/^(?:no — )?(\{\d+\}), \{t\}: (untap|tap) two other target creatures\.?$/i);          // Fleet Captain Pike: Yes (untap) / No (tap)
+      if (m) { a.activated.push({ cost: parseCost(m[1]), tap: true, fx: [{ type: 'r2102Tap2', untap: /^untap$/i.test(m[2]) }], text: raw, autoGate: 'r2102Tap2', only: [{ k: 'r2102Two' }] }); return ok(); } }
+    if (/^you may choose not to untap ~ during your untap step\.?$/i.test(line)) { a.r2102Lwax = true; return ok(); }          // Lwaxana Troi
+    if (/^\{2\}, \{t\}: choose another target creature you control\. for as long as ~ remains tapped, if a triggered ability of that creature triggers, that ability triggers an additional time\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{2}'), tap: true, fx: [{ type: 'r2102Echo' }], text: raw, autoGate: 'r2102Echo' }); return ok(); }
+    if (/^whenever ~ attacks, return target creature card with mana value x or less from your graveyard to the battlefield, where x is ~'s power\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'r2102Bash' }], text: raw }); return ok(); }          // Julian Bashir, Frontier Doctor
+    return false;
+  }
+  // 104.3b: a player with Georgiou does not lose for 0 or less life (the other ways to lose still count)
+  const r2102EchoValue = (g, q) => (q.card.a.triggers || []).reduce((v, t) => { if (!(t.kinds || []).some(k => k !== 'dies')) return v; const x = fxValue(g, t.fx); return v + (isFinite(x) ? Math.max(0, x) : 0); }, 0);          // what a second trigger of this creature is worth
+  const r2102NoLife = x => !!x && !!x.battlefield && tableHas(x, 'r2102NoLife') && x.battlefield.some(q => q.card.a.r2102NoLife && !q.phased);
 
   // R21-07: "face a dilemma" (Star Trek): a player faces a dilemma as they choose one or more modes for a spell or ability (release notes: once per choice, even if the spell is countered; no modes chosen / a copy / "at random" is no dilemma). The count is per player per turn (any player's turn: the match's turn number), read by r2107N.
   function r2107Line(line, raw, rec, a) {
@@ -1782,6 +1807,7 @@
       a.coverage.push(rec);
       olRec = rec; olFrom = a.spellFx.length;
       if (TRACING) traceStart(a, rec);
+      if (r2102Early(line, rec, a, raw)) continue;          // R21-02: Georgiou's end-step line is read here, before the generic trigger parser builds ten tokens every turn
       if (r410Parse(a, line, rec, raw)) continue;          // R4-10
       if (/^when ~ enters, create an? .* creature tokens? for each time it was kicked\.?$/i.test(line)) { const kf = parseEffects(raw.replace(/\s+for each time it was kicked/i, '').replace(/^when ~ enters, /i, '')).fx; if (kf.length && kf.every(f => f.type === 'token')) { a.kickTokens = kf; a.kickLine = raw; rec.status = 'ok'; continue; } }          // Wolfbriar Elemental
       { const dp = raw.match(/^when ~ dies, (create x [^,.]*creature tokens?[^.]*?), where x is its power\.?$/i); if (dp) { const df = parseEffects(dp[1].replace(/^create x /i, 'create 1 ') + '.').fx; if (df.length && df.every(f => f.type === 'token')) { df.forEach(f => { f.n = 'SUBJPOWER'; }); a.triggers.push({ kinds: ['dies'], who: '~', fx: df, text: raw }); rec.status = 'ok'; continue; } } }          // Elenda's Hierophant: X = its power as it died
@@ -1828,6 +1854,7 @@
       if (r2010Line(line, raw, rec, a)) continue;          // R20-10: Sequence Engine (own block)
       if (r2103Line(line, raw, rec, a)) continue;          // R21-03: Dominate (own block)
       if (r2004Line(line, raw, rec, a)) continue;          // R20-04: Star Trek "other" group (own block)
+      if (r2102Line(line, raw, rec, a, gid)) continue;          // R21-02: Star Trek "other" leftovers (own block)
       if (r2107Line(line, raw, rec, a)) continue;          // R21-07: dilemma (own block)
       // ---- R12-08: Classes leftovers
       if (/^when (?:~|this class) enters, each opponent discards two cards unless they discard a nonland card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bandit1' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Bandit's Talent: each opponent chooses (a seated person gets the sheets)
@@ -6645,7 +6672,7 @@
     Object.defineProperty(g, '_lostN', { value: 0, writable: true, enumerable: false, configurable: true });
     Object.defineProperty(g, '_lostSeq', { value: -1, writable: true, enumerable: false, configurable: true });
     Object.defineProperty(g, '_lostAll', { value: 0, writable: true, enumerable: false, configurable: true });          // T-145 CT35: the life lost this game
-    Object.defineProperty(g, 'life', { get() { return v; }, set(x) { if (x < v) { const sq = (g.match || g).seq || 0; if (g._lostSeq !== sq) { g._lostSeq = sq; g._lostN = 0; } g._lostN += v - x; g._lostAll = (g._lostAll || 0) + v - x; } v = x; }, enumerable: true, configurable: true });
+    Object.defineProperty(g, 'life', { get() { return v; }, set(x) { let lost = 0; if (x < v) { const sq = (g.match || g).seq || 0; if (g._lostSeq !== sq) { g._lostSeq = sq; g._lostN = 0; } g._lostN += v - x; g._lostAll = (g._lostAll || 0) + v - x; lost = v - x; } v = x; if (lost > 0 && !g.dry) r2105Hook(g, lost); }, enumerable: true, configurable: true });          // R21-05 follow-up: every life loss of every player (any cause) reaches Hela's trigger once, after the total changed
   }
   // rules batch 82: "enters from a graveyard": a card taken out of the graveyard is marked (not enumerable) with the action it left in; entering in that same action
   // means it came from the graveyard (a spell cast from there is cast, not "entered from" it). A restored game gets the marking at its next turn.
@@ -10176,6 +10203,7 @@
     try { for (const gg of sn.games) for (const q of gg.battlefield.slice()) { if (sn.was.get(q) === false && q.tapped && !q._tapSeen && gg.battlefield.includes(q)) tapEvent(gg, q, []); q._tapSeen = false; } } finally { for (const gg of sn.games) gg._tapBatch = null; }
   }
   function acting(g, fn) {
+    if (!g.acts) { trackLife(g); for (const o of otherPlayers(g)) trackLife(o); }          // R21-05: a copy of the game (a person's question is probed on one) has no life setter yet: put it back, or Hela's trigger (and its 'may' question) is never seen in the probe
     g.acts = (g.acts || 0) + 1; let out;
     const sn = TAP_DEPTH === 0 ? tapSnap(g) : null; if (sn) TAP_DEPTH++;
     try { out = fn(); if (sn) { TAP_DEPTH--; tapDiff(sn); } } catch (e) { if (sn) TAP_DEPTH--; throw e; } finally { g.acts--; }
@@ -10224,6 +10252,7 @@
   function fireNow0(g, trig, source, ev, subject, amount) {
     fireOnce(g, trig, source, ev, subject, amount);
     if (!g.dry && source && source.iid != null && g.killTurn == null && isCreaturePerm(source) && bfInfo(g).wizardStaff && (tableHas(g, 'wizardStaff') && g.battlefield.some(q => q.card.a.wizardStaff && q.attachedTo === source.iid))) fireOnce(g, trig, source, ev, subject, amount);          // Wizard's Staff
+    if (source && source.r2102By && !g.dry && g.killTurn == null) for (const lw of source.r2102By) if (lw.tapped && g.battlefield.includes(lw)) fireOnce(g, trig, source, ev, subject, amount);          // R21-02 Lwaxana Troi: while she is tapped, a triggered ability of the creature she chose triggers an additional time
     if (g.copierSeen && !g.dry && source && g.killTurn == null && !g.inCopy) {                                   // Strionic Resonator, Lithoform Engine: {2}, {T}: copy a triggered ability worth copying
       const cp = (tableHas(g, 'trigCopy') ? g.battlefield.find(q => q.card.a.trigCopy && !q.tapped && q !== source && (!q.card.a.trigCopy.enchOnly || enchOn(g, source)) && trigSrcOk(g, q.card.a.trigCopy, source) && r4FilmOk(q)) : undefined);          // Weaver of Harmony: an enchantment's ability
       if (!cp && tableHas(g, 'gogo') && fxValue(g, trig.fx) >= 3.5) r4Gogo(g, source, ev, () => fireOnce(g, trig, source, ev, subject, amount));          // R4-06: Gogo copies a triggered ability X times
@@ -10957,14 +10986,14 @@
   }
   function eliminate(x, by, ev, why) {
     const m = x.match; if (!m || x.dead || m.winner != null) return;
-    if (cantLose(x)) return;          // Platinum Angel
+    if (cantLose(x) || (why === 'life' && r2102NoLife(x))) return;          // Platinum Angel; Georgiou (R21-02)
     x.dead = true; m.out.push({ pid: x.pid, by: by ? by.pid : null, why, round: m.round || 0 }); recordCause(m, x, by, why);
     (ev || []).push({ type: 'note', text: `☠ ${m.names[x.pid]} is out of the game (${why === 'life' ? 'life total' : why === 'commander' ? 'commander damage' : why === 'empty' ? 'no cards left' : why})`, out: x.pid });
     const left = m.players.filter(q => !q.dead);
     if (left.length <= 1) { const w = left[0] || by || x; m.winner = w.pid; m.reason = why; m.turn = w.turn; w.killTurn = w.turn; (ev || []).push({ type: 'kill', cmdr: why === 'commander', mirror: true }); return; }
     for (const q of left) if (q.opp === x) q.opp = pickTarget(q);
   }
-  function loseGame(g, ev, why) { if (cantLose(g)) return; if (isPod(g)) eliminate(g, g.opp, ev, why); else if (g.opp) setWinner(g.opp, ev || [], why); }          // this player loses (life, Pact of Negation)
+  function loseGame(g, ev, why) { if (cantLose(g) || (why === 'life' && r2102NoLife(g))) return; if (isPod(g)) eliminate(g, g.opp, ev, why); else if (g.opp) setWinner(g.opp, ev || [], why); }          // this player loses (life, Pact of Negation)
   function linkPod(games, names) {
     const m = { winner: null, reason: null, turn: null, pod: true, players: games, out: [], round: 0, names: names || games.map((x, i) => 'Player ' + (i + 1)) };
     games.forEach((x, i) => { x.pid = i; x.match = m; x.dead = false; });
@@ -10976,6 +11005,7 @@
   function setWinner(g, ev, why) {
     if (!g.match || g.match.winner != null) return;
     if (otherPlayers(g).some(cantLose)) { (ev || []).push({ type: 'note', text: `The other player can't lose the game (${why})`, source: null }); return; }          // Platinum Angel, Angel's Grace
+    if (why === 'life' && !g.match.pod && g.opp && r2102NoLife(g.opp)) return;          // R21-02 Georgiou: 0 or less life is no loss for the other player
     if (g.match.pod) {
       if (why === 'life' || why === 'commander') { if (g.opp) eliminate(g.opp, g, ev, why); }
       else { for (const o of podAlive(g)) { o.dead = true; g.match.out.push({ pid: o.pid, by: g.pid, why, round: g.match.round || 0, tie: true }); } g.match.winner = g.pid; g.match.reason = why; g.match.turn = g.turn; g.killTurn = g.turn; ev.push({ type: 'kill', cmdr: false, mirror: true }); }
@@ -11055,7 +11085,7 @@
   function checkDeath(g, ev) { if (g.opp && g.life <= 0) loseGame(g, ev || [], 'life'); }
   // players that lose at the same moment (state-based actions are checked once, CR 704.3): when that is every player still in, nobody wins (a draw: all are out, the match has no winner)
   function loseTogether(losers, ev, why) {
-    losers = losers.filter(o => o.opp && !o.dead && !cantLose(o)); if (!losers.length) return;
+    losers = losers.filter(o => o.opp && !o.dead && !cantLose(o) && !(why === 'life' && r2102NoLife(o))); if (!losers.length) return;
     const m = losers[0].match; if (!m || m.winner != null) return;
     const alive = (m.players || losers.concat(losers.map(o => o.opp))).filter((x, i, a) => x && !x.dead && a.indexOf(x) === i);
     if (losers.length > 1 && losers.length >= alive.length) { for (const o of losers) { o.dead = true; (m.out = m.out || []).push({ pid: o.pid, by: null, why, round: m.round || 0 }); } m.reason = 'draw'; ev.push({ type: 'note', text: 'The game is a draw: every player lost at the same time' }); return; }
@@ -11165,6 +11195,10 @@
     for (const h of DAMAGE_OPP_POST) h(g, n, ev, source, one, loss);          // per-card hooks (DAMAGE_OPP_POST)
   }
   // R21-05 Hela, Mistress of Darkness: "whenever a player loses life during your turn" (called for the life the controller loses and the life an opponent loses on the controller's turn). 'that many' = this loss; the trigger's text limits it to once each turn.
+  function r2105Hook(p, n) {          // the life setter of every tracked player: each player's loss is its own event with its own amount; the trigger's text lets only the first one each turn make Zombies
+    if (p.killTurn != null) return;
+    for (const h of [p].concat(otherPlayers(p))) { if (h.dead || h.dry || h.activeTurn === false) continue; for (const q of h.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('anyLoseLife')) fire(h, t, q, [], null, n); }
+  }
   function r2105Lost(g, n, ev) {
     if (!(n > 0) || g.killTurn != null || g.dry || g.activeTurn === false) return;
     for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('anyLoseLife')) fire(g, t, q, ev, null, n);
@@ -11182,7 +11216,7 @@
   function oppLostLife(g, n, ev) {
     if (!(n > 0) || g.killTurn != null) return;
     for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('oppLoseLife')) fire(g, t, q, ev, null, n);
-    r2105Lost(g, n, ev);          // R21-05: Hela, an opponent's loss during your turn
+    if (!otherPlayers(g).length) r2105Lost(g, n, ev);          // R21-05: a goldfish's unseen opponent has no life setter (every real player's loss reaches r2105Hook)
     const each = g._lostEach && g._lostEach.length ? g._lostEach : [n];          // T-145 CT35: Ob Nixilis, Captive Kingpin ("one or more opponents each lose exactly 1 life": once for the hit)
     for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('oppLoseExact') && each.includes(t.exact) && g.battlefield.includes(q)) fire(g, t, q, ev, null, n);
   }
@@ -13285,8 +13319,13 @@
           if (f.countersSelf && source && g.battlefield.includes(source) && dead.length + lost > 0) addCounters(g, source, '+1/+1', dead.length + lost, ev, source);          // Whiptongue Hydra: a counter for each creature destroyed
           break;
         }
+        case 'r2105Zombies': {          // Hela: "you may create that many tapped 2/2 black Zombie creature tokens" (a person is asked; the autopilot always makes them)
+          const k = g.thatMuch || 0; if (!(k > 0)) break;
+          if (g.ask && !g.dry && decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${source ? source.card.name : 'Hela'}: create ${k} tapped 2/2 Zombies?`, text: `You may create ${k} tapped 2/2 black Zombie creature tokens (once each turn).`, yes: `Create ${k} Zombies`, no: 'No', source }) !== 'yes') break;
+          createTokens(g, { type: 'token', n: k, tapped: true, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'], keywords: [], artifact: false, name: 'Zombie' }, Math.min(k, 60), ev, source); break;
+        }
         case 'r2105Tutor': r2105Tutor(g, ev, source); break;          // R21-05 Dark Tutor
-        case 'loseLife': g.life -= n; ev.push({ type: 'note', text: `You lose ${n} life (${g.life})`, source }); checkDeath(g, ev); r2105Lost(g, n, ev); break;          // R21-05: Hela, your own loss during your turn
+        case 'loseLife': g.life -= n; ev.push({ type: 'note', text: `You lose ${n} life (${g.life})`, source }); checkDeath(g, ev); break;
         case 'tutor': { if (f.upTo) { tutorUpTo(g, f, ev, source); break; } const tf = f.delirAny && deliriumTypes(g) >= 4 ? Object.assign({}, f, { subtype: null, delirAny: false }) : f;          // Demonic Counsel: delirium, "instead search for any card"
           tutor(g, tf.maxMv === 'SUBJ' ? Object.assign({}, tf, { maxMv: subject && subject.card ? (subject.card.a.mv || 0) : 0 }) : tf, ev, source); break; }          // Light-Paws: up to the entering Aura's mana value
         case 'flashThisTurn': g.flashTurn = { seq: turnSeq(g) }; ev.push({ type: 'note', text: 'This turn you may cast spells as though they had flash', source }); break;          // Borne Upon a Wind
@@ -14261,6 +14300,103 @@
           const defs = new Set(); for (const q of g.battlefield) if (q.attacking && q.attackPw == null && q.attackBt == null) { const d = atkDef(g, q); if (d) defs.add(d); }
           const n = defs.size || (g.opp ? 0 : 1); if (!n) break;
           subject.eotP = (subject.eotP || 0) + n; subject.eotT = (subject.eotT || 0) + n; touch(g); ev.push({ type: 'pump', perms: [subject], p: n, t: n, source }); ev.push({ type: 'note', text: `${subject.card.name} gets +${n}/+${n} (melee: ${n} opponent${n === 1 ? '' : 's'} attacked)`, source }); break; }
+        case 'r2102Officers': {          // R21-02 Georgiou, Terran Emperor: "Then if your life total is 0 or less, create ten 1/1 red Officer creature tokens" (checked AFTER the life loss and the draw)
+          if (lockRec) break;
+          if (g.life > 0) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}your life total is ${g.life}: no Officers`, source }); break; }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}your life total is ${g.life}: ten Officers`, source });
+          applyEffects(g, [{ type: 'token', n: f.n, tapped: false, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Officer'], keywords: [], artifact: false, name: 'Officer' }], source, ev, null); break; }
+        case 'r2102Kob': {          // R21-02 Kobayashi Maru Scenario (700.2): "choose one that hasn't been chosen" at your upkeep. The mode (and Hail's "up to one target creature an opponent controls with mana value 3 or less") is chosen as the trigger goes on the stack (CAST_LOCK); a mode used once is never offered again; Abandon Ship is chosen by the autopilot only when it is the last one left
+          if (!source || g.dry) break;
+          const MODES = ['Hail', 'Sensors', 'Transport', 'Abandon Ship'], done = source.r2102Done || [], left = MODES.filter(m => !done.includes(m)), nm = source.card.name + ': ';
+          const foes = () => otherPlayers(g).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && (q.card.a.mv || 0) <= 3 && targetable(o, q) && !(lockRec && lockRec.taken.has(q))));
+          const L = lockRec ? null : tgtLock(g, f);
+          let mode = L ? L.mode : null, t = L ? L.t || null : null;
+          if (L) { if (!mode) break; if (!left.includes(mode)) { ev.push({ type: 'note', text: `${nm}${mode} was already chosen: nothing happens`, source }); break; } }
+          else {
+            if (!left.length) { ev.push({ type: 'note', text: `${nm}every mode has been chosen: nothing happens`, source }); if (lockRec) lockRec.map.set(f, { none: true }); break; }
+            const hasFoe = foes().length > 0;
+            mode = ['Sensors', hasFoe ? 'Hail' : null, 'Transport', 'Hail', 'Abandon Ship'].filter(Boolean).find(m => left.includes(m));
+            if (g.ask) {
+              const TX = { Hail: 'Return up to one target creature an opponent controls with mana value 3 or less to its owner\'s hand', Sensors: 'Draw two cards', Transport: 'Create two 1/1 red Officer creature tokens', 'Abandon Ship': 'You lose the game' };
+              const opts = left.map(m => ({ mode: m, text: `${m}: ${TX[m]}` })), r = decide(g, { kind: 'mode', title: `${source.card.name}: choose one that hasn't been chosen`, text: 'A mode that was chosen before is not offered.', options: opts, def: opts.find(o => o.mode === mode), pick: 1, source }), m0 = Array.isArray(r) ? r[0] : r;
+              if (m0 && left.includes(m0.mode)) mode = m0.mode;
+            }
+            if (mode === 'Hail') {
+              const pool = foes(); t = pool.slice().sort((x, y) => { const hx = holderOf(g, x), hy = holderOf(g, y); return threat(hy, g, y) - threat(hx, g, x); })[0] || null;
+              if (g.ask && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2102Hail', options: pool, def: t, optional: true, source }); t = pk && pool.includes(pk) ? pk : (pk === null ? null : t); }
+            }
+          }
+          if (lockRec) { lockRec.map.set(f, { mode, t }); if (t) lockRec.taken.add(t); break; }
+          (source.r2102Done = source.r2102Done || []).push(mode);
+          ev.push({ type: 'note', text: `${nm}chose ${mode}`, source });
+          if (mode === 'Sensors') draw(g, 2, ev);
+          else if (mode === 'Transport') applyEffects(g, [{ type: 'token', n: 2, tapped: false, creature: true, p: 1, t: 1, colors: ['R'], subtypes: ['Officer'], keywords: [], artifact: false, name: 'Officer' }], source, ev, null);
+          else if (mode === 'Abandon Ship') { ev.push({ type: 'note', text: `${nm}Abandon Ship: you lose the game`, source }); loseGame(g, ev, 'abandon'); }
+          else if (mode === 'Hail') {
+            if (!t) { ev.push({ type: 'note', text: `${nm}Hail: no target`, source }); break; }
+            const h = otherPlayers(g).find(o => o.battlefield.includes(t));
+            if (!h || !isCreaturePerm(t) || (t.card.a.mv || 0) > 3 || !targetable(h, t)) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target`, source }); break; }          // 608.2b
+            ev.push({ type: 'note', text: `${nm}Hail returns ${t.card.name} to its owner's hand`, source }); leavePerm(h, t, ev, 'hand'); flushLeaves(h, ev);
+          }
+          break; }
+        case 'r2102Tap2': {          // R21-02 Fleet Captain Christopher Pike: "Untap / Tap two other target creatures" (any player's, not Pike). Both targets are chosen as the ability goes on the stack (CAST_LOCK); one that is no longer legal is skipped (608.2b)
+          const all = [g].concat(otherPlayers(g)), holder = q => all.find(o => o.battlefield.includes(q)), L = lockRec ? null : tgtLock(g, f), nm = source ? source.card.name + ': ' : '';
+          const legal = q => { const o = holder(q); return !!o && q !== source && isCreaturePerm(q) && !q.phased && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
+          let ts;
+          if (L) { ts = (L.ts || []).map(x => x.q).filter(q => q && legal(q)); if (!ts.length) { ev.push({ type: 'note', text: `${nm}both targets are gone: nothing happens`, source }); break; } }
+          else {
+            const pool = all.flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q))));
+            if (pool.length < 2) { if (lockRec) lockRec.map.set(f, { none: true }); else ev.push({ type: 'note', text: `${nm}fewer than two other creatures to target: nothing happens`, source }); break; }
+            const own = x => holder(x) === g, val = x => own(x) ? creatureValue(g, x) : creatureValue(holder(x), x);
+            const pref = f.untap ? pool.filter(q => own(q) && q.tapped).sort((x, y) => val(y) - val(x)).concat(pool.filter(q => own(q) && !q.tapped)) : pool.filter(q => !own(q) && !q.tapped).sort((x, y) => val(y) - val(x)).concat(pool.filter(q => !own(q) && q.tapped));
+            ts = pref.concat(pool.filter(q => !pref.includes(q))).slice(0, 2);
+            if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'r2102Tap2', options: pool.slice(), def: ts, multi: true, pick: 2, min: 2, source }); if (Array.isArray(pk)) { const v = pk.filter(x => pool.includes(x)); if (v.length === 2 && v[0] !== v[1]) ts = v; } }
+          }
+          if (lockRec) { lockRec.map.set(f, { t: ts[0], ts: ts.map(q => ({ q })) }); ts.forEach(q => lockRec.taken.add(q)); break; }
+          for (const q of ts) { const o = holder(q); if (!o) continue; if (!L && o !== g && !g.dry && targeted(g, source, q, ev, { late: true })) continue; q.tapped = !f.untap; touch(o); }
+          ev.push({ type: 'note', text: `${nm}${f.untap ? 'untaps' : 'taps'} ${ts.map(q => q.card.name).join(' and ')}`, source }); break; }
+        case 'r2102Echo': {          // R21-02 Lwaxana Troi, Charming Guest: choose another target creature you control; for as long as she remains tapped, its triggered abilities trigger an additional time (p.r2102By, read by fireNow0). The creature is chosen as the ability goes on the stack (CAST_LOCK)
+          if (!source) break;
+          const L = lockRec ? null : tgtLock(g, f), legal = q => q !== source && isCreaturePerm(q) && !q.phased && g.battlefield.includes(q) && !hasKw(g, q, 'shroud');
+          let t = null;
+          if (L) { t = L.t; if (!t || !legal(t)) { ev.push({ type: 'note', text: `${source.card.name}: ${t ? t.card.name + ' is no longer a legal target' : 'no target'}`, source }); break; } }
+          else {
+            const pool = g.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q)));
+            t = pool.slice().sort((x, y) => r2102EchoValue(g, y) - r2102EchoValue(g, x))[0] || null;
+            if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2102Echo', options: pool, def: t, source }); if (pk && pool.includes(pk)) t = pk; }
+          }
+          if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } else lockRec.map.set(f, { none: true }); break; }
+          if (!t) break;
+          if (source.r2102Pick && source.r2102Pick.r2102By) source.r2102Pick.r2102By = source.r2102Pick.r2102By.filter(x => x !== source);
+          t.r2102By = (t.r2102By || []).filter(x => x !== source).concat(source); source.r2102Pick = t;
+          ev.push({ type: 'note', text: `${source.card.name}: while she stays tapped, a triggered ability of ${t.card.name} triggers an additional time`, source }); break; }
+        case 'r2102Bash': {          // R21-02 Julian Bashir, Frontier Doctor: "return target creature card with mana value X or less from your graveyard to the battlefield, where X is ~'s power". The target is chosen as the trigger goes on the stack (X = his power then, CAST_LOCK) and re-checked as it resolves (608.2b)
+          if (g.dry || !source) break;
+          const pw = () => g.battlefield.includes(source) ? Math.max(0, powerOf(g, source)) : Math.max(0, +source.card.a.power || 0), legal = i => g.graveyard.includes(i) && i.card.a.isCreature && (i.card.a.mv || 0) <= pw();
+          const L = lockRec ? null : tgtLock(g, f); let t = null;
+          if (L) { t = L.t; if (!t || !legal(t)) { if (t) ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target`, source }); break; } }
+          else {
+            const pool = g.graveyard.filter(i => legal(i) && !(lockRec && lockRec.taken.has(i)));
+            let b = pool.slice().sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0] || null; if (b) b = gyAsk(g, b, pool, 'battlefield', source); t = b || null;
+          }
+          if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } else lockRec.map.set(f, { none: true }); break; }
+          if (!t) break;
+          if (entryBlocked(g, t.card, 'gy')) { ev.push({ type: 'note', text: `${t.card.name} cannot enter the battlefield from a graveyard`, source }); break; }
+          g.graveyard.splice(g.graveyard.indexOf(t), 1); const np = enterWithTriggers(g, t, { x0: true }, ev);
+          ev.push({ type: 'note', text: `${source.card.name}: ${t.card.name} returns from your graveyard to the battlefield`, source }); ev.push({ type: 'rampLand', inst: t, perm: np, source }); break; }
+        case 'r2102Yard': {          // R21-02 Sins of the Father, chapter III: "Exile target player's graveyard. Each opponent loses life equal to the number of creature cards exiled this way." The player is chosen as the chapter goes on the stack (a Pod lists every player; a player with hexproof is not listed); the life loss counts the creature cards actually exiled
+          const nm = source ? source.card.name + ': ' : '', live = [g].concat(oppTargets(g, source)), L = lockRec ? null : tgtLock(g, f);
+          let who = null;
+          if (L) { who = L.seat && ([g].concat(otherPlayers(g))).includes(L.seat) && !L.seat.dead && (L.seat === g || oppTargets(g, source).includes(L.seat)) ? L.seat : null; if (!who) { ev.push({ type: 'note', text: `${nm}the target player is no longer legal`, source }); break; } }
+          else {
+            const yc = o => o.graveyard.filter(i => i.card.a.isCreature).length;
+            who = live.slice().sort((x, y) => (yc(y) + (y === g ? 0 : 0.5)) - (yc(x) + (x === g ? 0 : 0.5)))[0] || g;
+            if (g.ask && !g.dry && live.length > 1) { const r = decide(g, { kind: 'player', what: 'r2102Yard', options: live, def: who, source }); if (r && live.includes(r)) who = r; }
+          }
+          if (lockRec) { lockRec.map.set(f, { seat: who }); break; }
+          const cards = who.graveyard.splice(0), n = cards.filter(i => i.card.a.isCreature).length; cards.forEach(i => who.exile.push(i)); touch(who);
+          ev.push({ type: 'note', text: `${nm}exiles ${who === g ? 'your' : 'the target'} graveyard (${cards.length} card${cards.length === 1 ? '' : 's'}, ${n} creature card${n === 1 ? '' : 's'})`, source });
+          if (n > 0) damageOpp(g, n, ev, source, false, true); break; }
         case 'garthCopy': {          // R14-04: Garth One-Eye: "{T}: Choose a card name that hasn't been chosen from among Disenchant, Braingeyser, Terror, Shivan Dragon, Regrowth, and Black Lotus. Create a copy of the card with the chosen name. You may cast the copy." Choice and cast are at resolution (no target); a name Garth has chosen is used up.
           if (lockRec || !source || g.dry) break;
           const nm = source.card.name + ': ', left = GARTH_NAMES.filter(n => !(source.garthChosen || []).includes(n)); if (!left.length) { ev.push({ type: 'note', text: `${nm}every name has been chosen`, source }); break; }
@@ -18246,6 +18382,9 @@
     return sagaChapter1(txt);
   }
   function sagaChapter1(txt) {
+    if (/^each opponent sacrifices a nontoken creature of their choice\.?$/i.test(txt)) return { fx: [{ type: 'edict', each: true, nontoken: true }] };          // R21-02 Sins of the Father I
+    if (/^for each opponent, you create a 2\/1 red klingon warrior creature token with haste\.?$/i.test(txt)) return { fx: [{ type: 'token', n: 'R2004OPPS', tapped: false, creature: true, p: 2, t: 1, colors: ['R'], subtypes: ['Klingon', 'Warrior'], keywords: ['haste'], artifact: false, name: 'Klingon Warrior' }] };          // R21-02 Sins of the Father II: one Warrior per opponent (a Pod: every opponent)
+    if (/^exile target player's graveyard\. each opponent loses life equal to the number of creature cards exiled this way\.?$/i.test(txt)) return { fx: [{ type: 'r2102Yard' }] };          // R21-02 Sins of the Father III
     if (/^return up to one other target nonland permanent to its owner's hand\. then each opponent discards a card\.?$/i.test(txt)) return { fx: [{ type: 'bounce', what: 'nonland', own: true, other: true, upTo: true }, { type: 'oppDiscard', n: 1, each: true }] };          // TEACH-422 The Kami War II: any other nonland permanent (mine too, a person may choose none), then EACH opponent discards a card
     if (/^choose one of the exiled cards at random\. you may cast it without paying its mana cost\.?$/i.test(txt)) return { fx: [{ type: 'exiledFreePlay' }] };          // R8-05 Greatest Show in the Multiverse
     { const sm = txt.match(/^target creature gets -(\d+)\/-(\d+) until end of turn\.?$/i); if (sm) return { fx: [{ type: 'shrinkOne', t: +sm[2], pump: -sm[1], sym: sm[1] === sm[2] }] }; }          // R8-08: Life of Toshiro Umezawa I, II: the -N/-N effect of R7-07 as a chapter (a person aims it; the autopilot takes a creature it kills)
@@ -18329,7 +18468,7 @@
   function sagaAdvance(g, p, ev) {
     const sg = p.card.a.saga; if (!sg || g.dry || !g.battlefield.includes(p)) return;
     p.lore = (p.lore || 0) + 1;
-    for (const c of sg.chapters) if (c.n === p.lore && g.battlefield.includes(p) && p.card.a.saga === sg) { ev.push({ type: 'note', text: `${p.card.name}, chapter ${c.n}`, source: p }); if (c.fx.length) applyEffects(g, c.fx, p, ev, null); if (c.n === sg.last) sagaFinalWatch(g, p, ev); }
+    for (const c of sg.chapters) if (c.n === p.lore && g.battlefield.includes(p) && p.card.a.saga === sg) { ev.push({ type: 'note', text: `${p.card.name}, chapter ${c.n}`, source: p }); if (c.fx.length) { const lk = c.fx.some(f => f.type === 'r2102Yard') ? lockAbilityFx(g, c.fx, p, null, ev) : null, lw = LOCKS.get(g); if (lk) LOCKS.set(g, lk); try { applyEffects(g, c.fx, p, ev, null); } finally { if (lk) { if (lw) LOCKS.set(g, lw); else LOCKS.delete(g); } } } if (c.n === sg.last) sagaFinalWatch(g, p, ev); }          // R21-02 Sins of the Father III: the player is chosen as the chapter goes on the stack
     if (p.lore >= sg.last && g.battlefield.includes(p) && p.card.a.saga === sg) { sacPerm(g, p, ev); flushLeaves(g, ev); }
   }
   // Explore: reveal the top card; a land goes to your hand, otherwise the creature gets a +1/+1 counter and the card may go to the graveyard
@@ -23139,6 +23278,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'minscX') { if (g.dry || g.combatDone || g.activeTurn === false) return false; const X = Math.max(0, allUnits(g).length - 0); const b = minscPicks(g, X)[0]; return !!b && canAttack(g, b.q) && X - Math.max(0, powerOf(g, b.q)) >= 3; }          // Minsc, Beloved Ranger: before combat, when all the spare mana makes a real attacker
     if (ab.gate === 'powerUp') return !g.dry && g.library.length >= 7;          // Power-up: once, when there are cards to look at
     if (ab.gate === 'r2004Base') return !g.dry && g.activeTurn !== false && p.card.a.isCreature && !p.r2004Base && new Set(g.battlefield.filter(q => q.asLand && !q.phased).map(q => q.card.name)).size >= 7;          // R20-04 Seven of Nine, Unassimilated: once, with seven differently named lands
+    if (ab.gate === 'r2102Tap2') { const u = ab.fx[0].untap; return !g.dry && !!g.opp && (u ? g.combatDone && g.battlefield.some(q => q !== p && isCreaturePerm(q) && q.tapped) : g.activeTurn !== false && !g.combatDone && g.battlefield.some(q => q !== p && isCreaturePerm(q) && canAttack(g, q)) && otherPlayers(g).some(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && !q.phased).length >= 1)) && g.battlefield.concat(...otherPlayers(g).map(o => o.battlefield)).filter(q => q !== p && isCreaturePerm(q) && !q.phased).length >= 2; }          // R21-02 Pike: Yes after combat when one of our creatures is tapped; No before combat to remove blockers
+    if (ab.gate === 'r2102Echo') return !g.dry && !!g.opp && g.battlefield.some(q => q !== p && isCreaturePerm(q) && !q.phased && r2102EchoValue(g, q) >= 2);          // R21-02 Lwaxana: only with a creature whose triggers are worth a second time
     if (ab.gate === 'r2004Pump') { const f0 = ab.fx[0]; return !g.dry && !g.combatDone && g.activeTurn !== false && !!g.opp && (f0.x === 'TYPES' ? r1901Types(g) > 0 : powerOf(g, p) > 0) && g.battlefield.some(q => q !== p && isCreaturePerm(q) && canAttack(g, q)); }          // R20-04 Archer, Picard: before combat, with another creature that can attack
     if (ab.gate === 'never') return false;          // a person's ability: the autopilot has no use for it
     if (ab.gate === 'oppLib') return !g.dry && !!g.opp && g.opp.library.length > 0;          // Knacksaw Clique: always worth a card
@@ -24103,6 +24244,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     const vors = new Set(); g.battlefield.forEach(p => { if (p.vorSkip && !stasisNow) { p.vorSkip = false; if (p.tapped) vors.add(p); } });          // Vorinclex: tapped for mana last turn, it stays tapped
     const held = new Set(); if (!g.monarch) g.battlefield.forEach(q => { if (q.fallAura) held.add(q.iid); });          // R4-08 Fall from Favor: not while its controller is the monarch
     tableHas(g, 'auraNoUntap') && g.battlefield.forEach(q => { if (q.card.a.auraNoUntap && q.attachedTo != null) held.add(q.attachedTo); });
+    if (!g.dry && tableHas(g, 'r2102Lwax')) for (const q of g.battlefield) if (q.card.a.r2102Lwax && q.tapped) {          // R21-02 Lwaxana Troi: you may choose not to untap her (the default of a seated person is the autopilot's: keep her tapped while the creature she chose is still here)
+      const pk = q.r2102Pick; let keep = !!pk && g.battlefield.includes(pk) && !!pk.r2102By && pk.r2102By.includes(q);
+      if (keep && g.ask) keep = askUse(g, `keep ${q.card.name} tapped`, `${pk.card.name}'s triggered abilities keep triggering an additional time while she stays tapped`, q, pk);
+      if (keep) held.add(q.iid); else if (pk) { if (pk.r2102By) pk.r2102By = pk.r2102By.filter(x => x !== q); q.r2102Pick = null; }
+    }
     { const mk = bothSides(g).reduce((m, q) => q.card.a.meekstone ? Math.min(m, q.card.a.meekstone) : m, 99); if (mk < 99 && !g.dry) g.battlefield.forEach(q => { if (isCreaturePerm(q) && powerOf(g, q) >= mk) held.add(q.iid); }); }          // Meekstone          // Dance of the Dead: the enchanted creature stays tapped
     const landHold = !g.dry && g.noLandUntap; if (landHold && !stasisNow) g.noLandUntap = false;          // Hazoret's Undying Fury: lands stay tapped through this untap step
     g.battlefield.forEach(p => { if (p.holdNext && !stasisNow) { p.holdNext = false; if (p.tapped) held.add(p.iid); } if (p.holdBy) { if (p.holdBy.o.battlefield.includes(p.holdBy.src)) held.add(p.iid); else p.holdBy = null; } });          // CT45: Lorthos (the next untap step), Shipbreaker Kraken (while its controller keeps it)
@@ -27308,6 +27454,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'r1901Hit' || f.type === 'r1901Goal' || f.type === 'r1901Yard');          // R19-01: Set Phasers, Shuttle Crew, Saavik, Common Goal, Dr. McCoy: every target is chosen as the spell / trigger goes on the stack
   // ---- R20-02 ----
   CAST_LOCK.push(f => f.type === 'r2002Yard' || f.type === 'r2002Opp' || f.type === 'r2002Trib');          // R20-02: Test of Courage / Loyalty's graveyard card, Tea's opponent, Temporal Tribulation's two permanents are chosen as the spell / ability goes on the stack
+  // ---- R21-02 ----
+  CAST_LOCK.push(f => f.type === 'r2102Kob' || f.type === 'r2102Tap2' || f.type === 'r2102Echo' || f.type === 'r2102Bash' || f.type === 'r2102Yard');          // R21-02: Kobayashi's mode (and Hail's creature), Pike's two creatures, Lwaxana's creature, Bashir's graveyard card and Sins III's player are chosen as the trigger / ability goes on the stack
   // ---- R20-10 ----
   CAST_LOCK.push(f => f.type === 'r2010Seq');          // R20-10 Sequence Engine: the graveyard creature card is chosen as the ability goes on the stack
   // ---- R18-01 ----
