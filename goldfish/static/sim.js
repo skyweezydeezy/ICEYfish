@@ -18125,7 +18125,7 @@
       if (a.sacUnlessEscaped && castEv.perm && !inst.escaping && !inst.escapedNow) { sacPerm(g, castEv.perm, ev); ev.push({ type: 'note', text: `${inst.card.name} is sacrificed (it did not escape)` }); olDone(g, ev, 'When ~ enters, sacrifice it unless it escaped.', 'sacrificed (it did not escape)', castEv.perm); }          // Uro, Kroxa
       if (a.cornucopia && castEv.perm) { castEv.perm.produce = { colors: new Set(COLORS), amount: Math.max(1, g.xValue || 1) }; touch(g); }          // Astral Cornucopia
       if (a.squad && castEv.perm && inst.squads > 0) { const n = inst.squads; inst.squads = 0; for (let k = 0; k < n; k++) applyEffects(g, [{ type: 'copyToken', self: true }], castEv.perm, ev, null); ev.push({ type: 'note', text: `Squad: ${n} token cop${n === 1 ? 'y' : 'ies'} of ${inst.card.name}`, source: castEv.perm }); }          // T-036
-      if (a.kickTokens && castEv.perm && inst.kicks > 0) for (let k = 0; k < inst.kicks; k++) applyEffects(g, a.kickTokens, castEv.perm, ev, null); ev.push({ type: 'oracle', line: a.kickLine, result: `${inst.kicks} token${inst.kicks === 1 ? '' : 's'}`, applied: true, moved: true });          // Wolfbriar Elemental: a Wolf for each time it was kicked
+      if (a.kickTokens && castEv.perm) { const kk = inst.kicks || 0; for (let k = 0; k < kk; k++) applyEffects(g, a.kickTokens, castEv.perm, ev, null); if (OLOG && a.kickLine) ev.push({ type: 'oracle', line: a.kickLine, result: kk ? `${kk} token${kk === 1 ? '' : 's'}` : 'not kicked: no token', applied: true, moved: kk > 0 }); }          // BB-5: the Oracle line only when it applied (it was printed as 'Oracle: null → undefined tokens' after every spell)          // Wolfbriar Elemental: a Wolf for each time it was kicked
       if (a.chalice && castEv.perm) { castEv.perm.produce = { colors: new Set(['C']), amount: inst.kicks || 1 }; touch(g); }                         // Everflowing Chalice: one mana per charge counter
     }
     else {
@@ -19491,7 +19491,7 @@
     }
     return 'auto';
   }
-  function backFaceCost(g, c) { const k = c.card.a.backCard.a.cost; return c.card.commander ? Object.assign({}, k, { generic: k.generic + 2 * (g.cmdrCasts[c.iid] || 0) }) : k; }
+  function backFaceCost(g, c) { const k = c.card.a.backCard.a.cost; return c.card.commander && g.command.includes(c) ? Object.assign({}, k, { generic: k.generic + 2 * (g.cmdrCasts[c.iid] || 0) }) : k; }          // BB-5: commander tax only from the command zone (CR 903.8): Esika returned to hand casts the Bridge for WUBRG
   function canCastBack(g, c) { const bc = c && c.card.a.backCard; return !!(bc && c.card.layout === 'modal_dfc' && bc.mana_cost && !bc.a.isLand && (g.hand.includes(c) || g.command.includes(c)) && !(c.card.commander && bc.a.isLegendary && g.battlefield.some(p => p.card.name === bc.name)) && canPay(backFaceCost(g, c), allUnits(g))); }
   function castBackFace(g, c) {
     const top = !g._castDepth && !g._abilOpen && !!g.ask && !g.dry; g._castDepth = (g._castDepth || 0) + 1; if (top) g._castOpen = g._castTop = c.card.name;
@@ -19626,7 +19626,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     // a modal double-faced creature (Jennifer Walters // The Sensational She-Hulk) can be cast as its back face when that is the best use of the mana
     let backCast = null, backScore = -1;
-    const backCost = c => { const k = c.card.a.backCard.a.cost; return c.card.commander ? Object.assign({}, k, { generic: k.generic + 2 * (g.cmdrCasts[c.iid] || 0) }) : k; };
+    const backCost = c => { const k = c.card.a.backCard.a.cost; return c.card.commander && g.command.includes(c) ? Object.assign({}, k, { generic: k.generic + 2 * (g.cmdrCasts[c.iid] || 0) }) : k; };
     const backValue = bc => bc.a.isCreature ? bc.a.castMv : bc.a.triggers.some(t => t.fx.some(f => f.type === 'revealToBf')) ? 40 : bc.a.castMv;          // a back face that puts a creature onto the battlefield every upkeep beats most spells
     for (const c of g.hand.concat(g.command)) {
       const bc = c.card.a.backCard;
