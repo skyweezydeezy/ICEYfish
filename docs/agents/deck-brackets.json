@@ -4341,8 +4341,9 @@
      "1 two-card infinite combo (all over 6 mana)"
     ]
    },
-   "speedBracket": 2,
-   "reason": "speed says B2 (median kill T8); card rules say at least B4 (5 Game Changers (B3 allows 3); 1 two-card infinite combo (all over 6 mana))",
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B4 (5 Game Changers (B3 allows 3); 1 two-card infinite combo (all over 6 mana))",
    "version": 398,
    "date": "2026-12-05"
   },
@@ -6278,6 +6279,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 165,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "sunk-cost.txt"
+   ],
+   "version": 398,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 13,
    "jobs": 4
   }
  ]
