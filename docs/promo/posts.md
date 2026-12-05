@@ -27,7 +27,7 @@ Fill in after reading: rule name and number followed: ______ · flair used: ____
 > - **Build**: curve, tags and the deck's strengths
 > - **Mulligan**: opening hands with London mulligans and exact land odds
 > - **Practice**: play the deck by hand against a goldfish, or autopilot turns, with undo
-> - **Simulate**: 2,000 autopiloted games by default: mana by turn, land drops, commander cast turn, kill turn
+> - **Simulate**: 1,850 autopiloted games by default: mana by turn, land drops, commander cast turn, kill turn
 > - **Odds**: the exact chance of drawing the cards you need by each turn
 > - **Duel** and **Pod**: play against computer opponents (one, or a four-player pod), or **Play a friend** on another device (beta)
 >
@@ -37,7 +37,7 @@ Fill in after reading: rule name and number followed: ______ · flair used: ____
 
 ## Discord message
 > Hey! I made **ICEYfish**, a free goldfish simulator for Commander decks: <https://iceyfish.com/>
-> Paste a list and get opening hands (London mulligan), 2,000 simulated games (mana by turn, kill turn), draw odds, and you can play it against computer opponents or a friend on another device (beta). No sign-up, works on phones, card data from Scryfall.
+> Paste a list and get opening hands (London mulligan), 1,850 simulated games (mana by turn, kill turn), draw odds, and you can play it against computer opponents or a friend on another device (beta). No sign-up, works on phones, card data from Scryfall.
 > Feedback welcome, especially cards it misreads. Mods: happy to move or delete this if it's in the wrong channel.
 
 (The `<...>` around the link stops Discord's large preview. Remove them if the channel allows embeds.)

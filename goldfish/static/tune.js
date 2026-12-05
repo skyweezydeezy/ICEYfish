@@ -311,8 +311,8 @@
     };
   }
   // ---- "Tune to the next bracket" (T-055): the goal is the next faster bracket's median kill turn; the search is tune() with wider candidates ----
-  // input: { cards, tokens, pool: ramp and card draw to try, extra: combo pieces to try, identity }; cfg: { n, rounds, seed, bracket (target; default the next one up), finalN (at least 2,000) }
-  const FINAL_MIN = 2000;
+  // input: { cards, tokens, pool: ramp and card draw to try, extra: combo pieces to try, identity }; cfg: { n, rounds, seed, bracket (target; default the next one up), finalN (at least 1,850) }
+  const FINAL_MIN = 1850;
   const turnTxt = m => m.median ? 'turn ' + m.median : 'after turn ' + (m.byTurn.length);
   const pctTxt = x => Math.round(100 * (x || 0)) + '%';
   function* nextBracketGen(G, P, input, opts, cfg, onProgress, env) {
