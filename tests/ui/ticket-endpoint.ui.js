@@ -73,7 +73,7 @@ const fakeCard = (name, i) => ({ object: 'card', id: '00000000-0000-4000-8000-00
       check(`${L0}: GUARD never reached the real ticket endpoint (Google Apps Script host) and the live ticket-config.js was never served`, !leaked.length && !posts.length, leaked.join(' '));
       await ctx.close(); continue;
     }
-    check(`${L0}: the banner states the turnaround before anything is sent`, /few hours/.test(info.hint) && /within a day/.test(info.hint), info.hint);
+    check(`${L0}: the banner states the turnaround before anything is sent`, /on the hour/.test(info.hint) && /top of the next one/.test(info.hint), info.hint);
     check(`${L0}: configured: the page says no account is needed, and the one button reads "Request Cards to be added"`, /no account needed/.test(info.hint) && info.btns.length === 1 && info.label === 'Request Cards to be added' && info.fits, JSON.stringify({ h: info.hint, d: info.btns }));
     // ---- Teach
     let pop = null; p.once('popup', x => { pop = x; });
@@ -92,7 +92,7 @@ const fakeCard = (name, i) => ({ object: 'card', id: '00000000-0000-4000-8000-00
       check(`${L0}: tapping Sent again does not send a second ticket`, posts.length === 1);
       // TEACH-WAIT: the banner gives the turnaround before the tap and, once sent, thanks the person and points at the tour and the tabs
       const w = await p.evaluate(() => { const x = document.querySelector('#teachBanner .teach-wait'); return x ? { t: x.textContent, go: [...x.querySelectorAll('[data-goto]')].map(a => a.dataset.goto), tour: !!x.querySelector('[data-teach-tour]') } : null; });
-      check(`${L0}: after the send the banner thanks the person, gives the wait (hours, within a day) and offers the tour, Practice, Simulate and Versus`, !!w && /Thanks/.test(w.t) && /few hours/.test(w.t) && /within a day/.test(w.t) && w.tour && ['table', 'sim', 'duel'].every(g => w.go.includes(g)), JSON.stringify(w));
+      check(`${L0}: after the send the banner thanks the person, gives the wait (on the hour, the next top of the hour) and offers the tour, Practice, Simulate and Versus`, !!w && /Thanks/.test(w.t) && /on the hour/.test(w.t) && /top of the next one/.test(w.t) && w.tour && ['table', 'sim', 'duel'].every(g => w.go.includes(g)), JSON.stringify(w));
       await p.click('#teachBanner .teach-wait [data-teach-tour]'); await p.waitForTimeout(600);
       check(`${L0}: the greeting's tour link starts a tour`, await p.evaluate(() => !!(window.ISFTutorial && window.ISFTutorial.active)));
       await p.evaluate(() => window.ISFTutorial && window.ISFTutorial.stop());

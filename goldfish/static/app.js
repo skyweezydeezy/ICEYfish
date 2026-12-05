@@ -715,9 +715,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // ---- Teach these cards: cards whose rules text the engine does not fully read become a pre-filled GitHub request (one click in
   // the app, then Create on GitHub). Only the card names, the unread lines and the app version are sent, never the decklist.
   const TEACH_REPO = 'https://github.com/skyweezydeezy/ICEYfish';
-  // TEACH-WAIT: how long a request takes, measured from the Teach issues of 2026-11-28..12-04 (39 requests: median 71 min, 75% within
-  // about 3 h, 90% within 5 h, the slowest 18.5 h overnight). Rounds and the weekly usage limit can stretch it, so the line promises a day.
-  const TEACH_ETA = 'Most requests go live within a few hours, nearly all within a day; a busy week can take a few days.';
+  // TEACH-WAIT: how long a request takes. New cards ship once an hour, on the hour (the owner, 2026-12-05; CLAUDE.md "Teach ships on the
+  // hour"). Measured from the Teach issues of 2026-11-28..12-04 (39 requests: median 71 min, 60% within 2 h, 90% within 6 h, slowest 18.5 h). The promise is the owner's choice.
+  const TEACH_ETA = 'New cards go live every hour, on the hour: a request in by the top of the hour is live at the top of the next one. Harder cards can take longer, and requests sent overnight go live the next morning.';
   const unreadLines = c => (c.a.coverage || []).filter(r => r.status === 'ignored' || r.status === 'partial' || r.status === 'guessed').map(r => r.text);          // T-131: a guessed line is not a lesson
   const REPORT_LEAD = 'USER REPORT (this card is not working as intended): re-test it in every mode first (Practice, Goldfish, Duel auto, Duel seated, Pod, Remote, per CLAUDE.md). If it works as printed, close this issue with a short note; otherwise fix it.';
   const teachable = cards => cards.filter(c => unreadLines(c).length);          // TEACH-364: a card whose lines all read ok is never a lesson, whatever the list held when it was drawn
