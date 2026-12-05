@@ -16,12 +16,12 @@ Plan: INT-R20's recommendations, full size: wave A R21-01..06. Briefs: docs/agen
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
 | R21-01 | session_01K5kL4Ye3YijzjtkiTMTpwk | claude/r21-01-trk-tokens | Star Trek tokens + mana leftovers | Verified 50c6dbe (Partial, size), archived |
-| R21-02 | session_01K5kL4ZVoVUkVRboXdyZmk7 | claude/r21-02-trk-other | Star Trek "other" leftovers (+ Bashir, Sins of the Father) | Merged 76486438 + 553eb1e9 |
+| R21-02 | session_01K5kL4ZVoVUkVRboXdyZmk7 | claude/r21-02-trk-other | Star Trek "other" leftovers (+ Bashir, Sins of the Father) | Verified 76486438 + 553eb1e9, archived |
 | R21-03 | session_01K5kL4XWEyL4cEVDUgsdbkQ | claude/r21-03-xcost | X-cost legality (601.2c) | Verified 2eab25a, archived |
 | R21-04 | session_01K5kL4YmCv7APpoehtNrusz | claude/r21-04-modal4 | modal part 4 | Verified c0b3cf1 + 5907b86, archived |
-| R21-05 | session_01K5kL4VxBNxVXqV6DDMQGhy | claude/r21-05-adventure2 | adventure part 2 | Merged b96585ca + 2759da7e + 0be0bda0 |
+| R21-05 | session_01K5kL4VxBNxVXqV6DDMQGhy | claude/r21-05-adventure2 | adventure part 2 | Verified b96585ca + 2759da7e + 0be0bda0, archived |
 | R21-06 | session_01K5kL4VLxa75Mq5cmrnRu8F | claude/r21-06-blocktime | block-time abilities | Verified f593d73, archived |
-| R21-07 | session_01K5kL4X33c36Z8CZ5paoHNv | claude/r21-07-dilemma | dilemma mechanic (wave B) | Merged de65c1f8 |
+| R21-07 | session_01K5kL4X33c36Z8CZ5paoHNv | claude/r21-07-dilemma | dilemma mechanic (wave B) | Verified de65c1f8, archived |
 
 ## Test status
 - 18:27Z v387 baseline (worktree d6b5f61d): sweep, fingerprint and probe 'before' (--all-cards, 4 shards) started.
@@ -54,6 +54,7 @@ Plan: INT-R20's recommendations, full size: wave A R21-01..06. Briefs: docs/agen
 - 20:02Z probe like with like (before worktree e024754c = live v391, after worktree 11697baf; both with the final oracle-probe.js; --all-cards 4 shards): 10467 cards both; open lines 7663 -> 7644, open cards 5717 -> 5706; IGNORED 1722 -> 1694, PARTIAL 754 -> 752, SILENT 314 -> 312, NOOP 215 -> 211, WAIT 3719 -> 3734 (lines moved from IGNORED to measured-later), PROBE-LIMIT 922 -> 924. 17 cards better, 0 worse: Astute Terraformer, Culber and Stamets, Gwyndala, Spot, Starfleet Academy (R21-01); Fleet Captain Pike, Georgiou, Julian Bashir, Lwaxana Troi, Sins of the Father (R21-02); Dominate, Sequence Engine (R21-03); Rain of Thorns (R21-04); Hela // Dark Tutor (R21-05); Avengers Quinjet, Dominion Assault Force, Kogla and Yidaro (side effects of R21-03 / R21-06 lines, all better). The dilemma cards move WAIT -> WAIT (the probe cannot face a dilemma: a probe item, its tests prove them). Boarding Action / Transporter Malfunction / Pattern Buffer are not counted: the probe-tool fix is in both runs.
 - 20:03Z tests/README.md rows r21-01..07; What's new v396 (live 395 + 1, after the v395 merge); UI tutorial + whatsnew-cards and whatsnew / version pass. tests/timings.json refreshed from run 47561271224 (a577ba32): shards 1460 / 1460 / 1460 / 1461 s (180-181 files each).
 - 20:10Z live moved to Version 395 (56f57a87: Teach ships 21-23: TEACH-454 sea monsters + emerge, TEACH-LAND, UI-IMPORT / ctx pop-up, rules-batch50; sim.js +130 lines): merged; the only conflict was whatsnew.json (live used v392-395), so round 21's entry is v396 (live 395 + 1). 29 files pass (incl. teach-454, teach-land, rules-batch50, r15-06, teach-451/457/import, combo-board, r21-01..07, r20-*, whatsnew, version); matrix-check --strict r21-01..07 0 gaps 0 warnings. combo-board stack floor: live v395 alone ~982 KB, merged head ~984 KB (Node default 984; passes 3 / 3 at the default): live itself has ~2 KB left (round-22 area 1).
+- 20:24Z GitHub engine green on 6fe9da2e (final code head: all seven areas + INT-R21 conversion + live v395 + What's new v396 / README / timings; all 4 shards). Batch 12 (worktree 6fe9da2e): sweep = v387, fingerprint 06dacb41 (= batches 5-11). R21-07 archived (all seven work sessions archived; unpushed_work false each).
 ## Merged
 | Branch | Commit(s) | Own tests | Notes |
 |---|---|---|---|
@@ -86,10 +87,10 @@ No R21_STRICT gate reached the branch.
 | R21-04 (2 reports) | 71,269 | 3.65 |
 | R21-05 (4 reports) | 77,951 | 5.57 |
 | R21-06 | 67,277 | 3.36 |
-| R21-07 | ~75,000 | ~3.7 |
-| Work total (7 sessions) | ~604,000 | ~33.96 |
+| R21-07 | 77,272 | 4.04 |
+| Work total (7 sessions) | 606,446 | 34.30 |
 | INT-R21 (Opus medium, at 19:55Z) | ~80,000 | ~10.3 |
-Round 20: work $27.54 (8 sessions). Round 21: work ~$34 (7 sessions, avg ~$4.85), wall time 18:25Z -> about 20:15Z; one monthly spend-limit stop (~18:51-19:13Z, all three sessions resumed).
+Round 20: work $27.54 (8 sessions). Round 21: work $34.30 (7 sessions, avg $4.90), wall time 18:25Z -> about 20:15Z; one monthly spend-limit stop (~18:51-19:13Z, all three sessions resumed).
 
 ## RECOMMENDATIONS FOR THE NEXT ROUND (round 22): the round-21 after-action review
 ### Planned vs happened
@@ -129,3 +130,7 @@ Hot-spot owners for round 22: area 1 owns applyEffectsRaw's structure, fireOnce 
 (b) A session that reports a fingerprint line compares against a worktree at its ACTUAL base (the merge it built on), not an older commit; the compile session checks a reported line against the union already merged before sending it back.
 (c) When the compile session re-prompts a session after a limit stop, it includes the current head and whether the session's previous report was already merged, so the session does not re-report merges only.
 (d) When live moves with sim.js changes mid-round, the probe pair is re-run on that live (before) and the merged head (after) with the same final probe tool.
+
+## Final state
+- claude/merge-r21: Version 387 (d6b5f61d) + CLAUDE.md round-20 rules + R21-04 c0b3cf1 / 5907b86, R21-05 b96585ca / 2759da7e / 0be0bda0, R21-03 2eab25a, R21-01 50c6dbe, R21-06 f593d73, R21-02 76486438 / 553eb1e9, INT-R21 conversion a577ba32, R21-07 de65c1f8 + live v388 / v391 / v395 + What's new v396 + tests/README.md rows + tests/timings.json + docs/agents/R21-BRIEFS.md + this note. Code head 6fe9da2e green.
+- The round's draft PR is opened by INT-R21 into claude/visual-goldfish-calculator-1ztks5; no merge into the default branch. If live moves before MAIN merges, MAIN asks INT-R21 to merge live and wait for "engine" again.
