@@ -26,6 +26,7 @@ const repoSet = path.join(__dirname, '..', '..', 'goldfish', 'static', 'data', '
 (async () => {
   // fixture: a Lightning Bolt reprint (already in the app) and two cards with preview dates
   const cards = JSON.parse(JSON.stringify(FX.cards));
+  { const tc = cards.find(c => /^Tecton/.test(c.name)); if (tc) { tc.oracle_text = tc.oracle_text.replace(/Whenever you sacrifice another permanent, draw a card\./, 'Whenever you sacrifice another permanent, draw three cards and then chant.'); } }          // TEACH-454: the real Tecton is taught now; the fixture Tecton gets a sacrifice line the engine will never read, so this check stays independent of what is taught
   const bolt = { object: 'card', id: '00000000-0000-4000-8000-000000000999', name: 'Lightning Bolt', layout: 'normal', rarity: 'common', mana_cost: '{R}', cmc: 1, type_line: 'Instant', oracle_text: 'Lightning Bolt deals 3 damage to any target.', colors: ['R'], color_identity: ['R'], keywords: [], legalities: { commander: 'legal' }, set: 'nau', collector_number: '950', reprint: false, released_at: '2027-02-05' };
   cards.push(bolt); cards.find(c => c.name === 'Preview Bolt').preview = { previewed_at: '2026-11-01' }; cards.find(c => c.name === 'Preview Sage').preview = { previewed_at: '2026-12-01' };
   const opts = { fetch: mkFetch(cards), wait: 0, date: '2026-12-05', lib: libNoNau };

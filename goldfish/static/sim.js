@@ -1656,6 +1656,18 @@
       { let sm; if ((sm = line.match(/^(?:spells your opponents cast|abilities your opponents activate) that target (?:~|this creature|this permanent) cost \{(\d+)\} more to (?:cast|activate)\.?$/i))) { if (/^spells/i.test(line)) a.statics.kopalaSelf = +sm[1]; else a.statics.kopalaSelfAb = +sm[1]; KOPALA = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; } }          // R7-05 Pursued Whale: the Kopala tax, for this permanent only (paid as it becomes the target: kopalaPay)
       { let sm; if ((sm = line.match(/^(?:spells your opponents cast|abilities your opponents activate) that target a merfolk you control cost \{(\d+)\} more to (?:cast|activate)\.?$/i))) { if (/^spells/i.test(line)) a.statics.kopala = +sm[1]; else a.statics.kopalaAb = +sm[1]; KOPALA = true; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; } }          // CT60 (#349) Kopala, Warden of Waves: paid as the Merfolk becomes the target (kopalaPay); a Merfolk the chooser cannot pay for is no target it can choose (kopalaBars)          // God-Pharaoh's Statue, Grand Arbiter Augustin IV
       if (/^when (?:this aura|~) is put into a graveyard, each opponent loses 1 life\.?$/i.test(line)) { a.roleDrain = 1; rec.status = 'ok'; continue; }          // R6-05: the Wicked Role token
+      // ---- TEACH-454 (Teach #454 / #455): Tecton, Gyruda, Scourge of Fleets, Slinn Voda, Shield Broker, emerge (Zekes, Elder Deep-Fiend), The Noble Serpent, Moritte
+      if (/^whenever you sacrifice another permanent, draw a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['anySac'], another: true, fx: [{ type: 'draw', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Tecton, Malignant Ruin (sacEvent: another = not Tecton itself)
+      if (/^when ~ enters, each player mills four cards\. put a creature card with an even mana value from among the milled cards onto the battlefield under your control\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tk4Gyruda' }], text: raw }); rec.status = 'ok'; continue; }          // Gyruda, Doom of Depths
+      if (/^when ~ enters, return each creature your opponents control with toughness x or less to its owner's hand, where x is the number of islands you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tk4Scourge' }], text: raw }); rec.status = 'ok'; continue; }          // Scourge of Fleets
+      if (/^when ~ enters, if it was kicked, return all creatures to their owners' hands except for merfolk, krakens, leviathans, octopuses, and serpents\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], cond: { kind: 'kicked' }, fx: [{ type: 'tk4Slinn' }], text: raw }); a.kickAsk = true; rec.status = 'ok'; continue; }          // Slinn Voda, the Rising Deep
+      if (/^when ~ enters, put a shield counter on target noncommander creature you don't control\. you gain control of that creature for as long as it has a shield counter on it\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'stealOne', what: 'creature', shield: true }], text: raw }); rec.status = 'ok'; continue; }          // Shield Broker (stealOne shield: the control ends when shieldHit removes the counter)
+      { let em; if ((em = line.match(/^emerge ((?:\{[^}]+\})+)/i))) { a.emerge = { cost: parseCost(em[1]) }; rec.status = 'ok'; continue; } }          // Elder Deep-Fiend (CR 702.119; emergeWays / emergePlan)
+      if (/^each sea monster spell you cast has emerge\. the emerge cost is equal to its mana cost\.?$/i.test(line)) { a.statics.emergeSea = true; rec.status = 'ok'; continue; }          // Zekes, Acid Rock Fan (emergeCostOf)
+      if (/^whenever a creature you control enters, if it was cast for its emerge cost, draw two cards, then discard a card\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], filter: 'creature', emerged: true, fx: [{ type: 'draw', n: 2 }, { type: 'discardSelf', n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Zekes (the generic parse drew on EVERY creature: the trigger now checks inst.emerged)
+      if (/^at the beginning of your first upkeep, if "?(?:the ignoble serpent|the noble serpent|~)"? is in your command zone, mill four cards\.?$/i.test(line)) { a.noble454 = true; rec.status = 'ok'; continue; }          // The Noble Serpent / "The Ignoble Serpent" (beginTurn0: first upkeep, TEACH-454 anchor)
+      if (/^at the beginning of your end step, return target sea monster creature card from your graveyard to the battlefield\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'tk4NobleBack' }], text: raw }); rec.status = 'ok'; continue; }          // The Noble Serpent (a sea monster reads its creature types in the graveyard: changelings, Maskwood Nexus)
+      if (/^you may have ~ enter as a copy of a permanent you control, except it's legendary and snow in addition to its other types and, if it's a creature, it enters with two additional \+1\/\+1 counters on it and has changeling\.?$/i.test(line)) { a.cloneOf = 'own permanent'; a.cloneMoritte = true; rec.status = 'ok'; continue; }          // Moritte of the Frost
       // ---- R8-09b: Talents (Class enchantments of Bloomburrow) and Cool but Rude
       { const MIRT = () => { rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; };
       if (/^whenever you cast a spell, if mana from a treasure was spent to cast it, ~ deals damage equal to that spell's mana value to each opponent\.?$/i.test(line)) { a.statics.alchemistTre = true; rec.status = 'ok'; continue; }          // Alchemist's Talent, level 3 (castCard, next to Rain of Riches)
@@ -2503,7 +2515,7 @@
         { const af = line.match(/^(spells|creature and planeswalker spells|artifact creature spells) you cast have affinity for artifacts\.?$/i); if (af) { a.statics.reducers.push({ filter: 'affinityAll', spell: { spells: 'any', 'creature and planeswalker spells': 'creaturePw', 'artifact creature spells': 'artCreature' }[af[1].toLowerCase()], n: 1 }); rec.status = 'ok'; continue; } }          // Sami, Tezzeret, Mycosynth Golem
         if (/^(?:delirium — )?~ costs \{2\} less to cast as long as there are four or more card types among cards in your graveyard\.?$/i.test(line)) { a.condReduce = { n: 2, cond: 'delirium' }; rec.status = 'ok'; continue; }          // Drag to the Roots
         if (/^at the beginning of your upkeep, if you control four or more demons with different names, you win the game\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'win', cond: { kind: 'controlDistinct', what: 'demon', min: 4 } }]); continue; }          // Liliana's Contract
-        if (/^whenever a kraken, leviathan, octopus, or serpent you control deals combat damage to a player, create a 9\/9 blue kraken creature token\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: 'one or more creatures you control', hitFilter: 'kraken|leviathan|octopus|serpent', fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 9, t: 9, colors: ['U'], subtypes: ['Kraken'], keywords: [], artifact: false, name: 'Kraken' }], text: raw }); rec.status = 'partial'; rec.tag = 'approx'; continue; }          // Spawning Kraken (one Kraken a combat)
+        if (/^whenever a kraken, leviathan, octopus, or serpent you control deals combat damage to a player, create a 9\/9 blue kraken creature token\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: 'a kraken|leviathan|octopus|serpent you control', fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 9, t: 9, colors: ['U'], subtypes: ['Kraken'], keywords: [], artifact: false, name: 'Kraken' }], text: raw }); rec.status = 'ok'; continue; }          // Spawning Kraken (TEACH-454: each creature that connects makes its own 9/9: the per-creature branch of the combatDamage loop)
         if (/^when ~ is put into a graveyard from the battlefield, for each hatchling counter on it, create a 1\/1 black insect creature token with flying\.?$/i.test(line)) { TR(['dies'], [{ type: 'token', n: 'SRCCOUNTERS', tapped: false, creature: true, p: 1, t: 1, colors: ['B'], subtypes: ['Insect'], keywords: ['flying'], artifact: false, name: 'Insect' }], { who: '~', keepRamp: true }); continue; }          // Eumidian Hatchery (a land: keepRamp lets a noncreature's "put into a graveyard" trigger fire)
         if (/^whenever equipped creature dies, you may reveal cards from the top of your library until you reveal a creature card that shares a creature type with it\. put that card into your hand and the rest on the bottom of your library in a random order\.?$/i.test(line)) { TR(['dies'], [{ type: 'revealCreature' }], { who: 'equipped creature' }, 'partial'); continue; }          // Heirloom Blade (any creature card)
         if (/^at the beginning of your upkeep, choose a card at random in your graveyard\. if it's a creature card, put it onto the battlefield\. otherwise, put it into your hand\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'deadbridge' }]); continue; }          // Deadbridge Chant
@@ -9300,6 +9312,7 @@
       if (!evk.pitch) { if (canPay(evk.cost, units)) return { kind: 'evoke', cost: evk.cost }; }
       else { const pc = g.hand.filter(i => i !== inst && !i.card.commander && (i.card.colors || []).includes(evk.pitch)).sort((x, y) => discardValue(g, x) - discardValue(g, y))[0]; if (pc) return { kind: 'evoke', cost: { generic: 0, pips: [], x: 0 }, pitch: pc }; }
     }
+    if (!full) { const tx = taxSeenAny(g) ? taxOf(g, inst) : 0, pl = emergePlan(g, inst, units, tx); if (pl && creatureValue(g, pl.sac) < 3.5) return { kind: 'emerge', cost: { generic: pl.cost.generic + tx, pips: pl.cost.pips, x: 0 }, sac: pl.sac }; }          // TEACH-454: emerge when nothing else pays, giving up only a cheap creature
     if (a.suspend && !full && canPay(a.suspend.cost, units) && g.turn + a.suspend.n <= (g.opts.turns || 99)) return { kind: 'suspend', cost: a.suspend.cost };
     return null;
   }
@@ -9650,6 +9663,7 @@
           if (t.legendaryOnly && !perm.card.a.isLegendary) continue;          // Thranduil: a legendary Elf
           if (t.dfcOnly && !(perm.card.a.backCard || perm.frontCard)) continue;          // Tetzin: a double-faced artifact
           if (t.ifCast && !(g.lastCast && g.lastCast.iid === perm.iid && perm.enteredTurn === g.turn)) continue;          // Light-Paws: "if you cast it"
+          if (t.emerged && !(perm.inst && perm.inst.emerged)) continue;          // TEACH-454 Zekes: "if it was cast for its emerge cost"
           if (t.minPower != null && powerOf(g, perm) < t.minPower) continue;                         // Garruk's Uprising, Elemental Bond
           if (t.maxPower != null && powerOf(g, perm) > t.maxPower) continue;                         // Welcoming Vampire
           if (t.maxMv != null && (perm.token ? 0 : perm.card.a.mv || 0) > t.maxMv) continue;
@@ -12889,7 +12903,7 @@
           else { t = stealPickAny(g, f, X); if (g.ask && !g.dry) { const opts = otherPlayers(g).flatMap(o => o.battlefield.filter(q => stealOk(o, q, f, X))); if (opts.length) { const pk = decide(g, { kind: 'target', what: 'steal', options: opts, def: t && opts.includes(t) ? t : opts[0], source }); t = pk && opts.includes(pk) ? pk : (t && opts.includes(t) ? t : opts[0]); } else t = null; } }          // a person chooses among the legal targets only (creature, mana value X / X or less, artifact), as the spell is cast (locked)
           if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
           if (!t || answered(g, t, 'exile', source, ev)) break;
-          stealPerm(g, t, ev, !!f.eot, holderOf(g, t)); if (f.whileSrc && source && g.battlefield.includes(source)) { t.treacheryBy = source.iid; if (t.ctl) t.ctl = t.ctl.map((e, i) => i === t.ctl.length - 1 ? Object.assign({}, e, { src: source.iid }) : e); } if (f.addType) { t.addTypes = [...new Set([...(t.addTypes || []), f.addType])]; touch(g); }          // CT48: Captivating Vampire: it becomes a Vampire in addition to its other types
+          stealPerm(g, t, ev, !!f.eot, holderOf(g, t)); if (f.shield) tk4ShieldSteal(g, t, ev, source); if (f.whileSrc && source && g.battlefield.includes(source)) { t.treacheryBy = source.iid; if (t.ctl) t.ctl = t.ctl.map((e, i) => i === t.ctl.length - 1 ? Object.assign({}, e, { src: source.iid }) : e); } if (f.addType) { t.addTypes = [...new Set([...(t.addTypes || []), f.addType])]; touch(g); }          // CT48: Captivating Vampire: it becomes a Vampire in addition to its other types
           if (f.typeSwap && g.battlefield.includes(t)) {          // R8-05 New Blood: replace all instances of one creature type with Vampire (the person picks which; the autopilot takes the first printed one)
             const tys = (permTypeLine(g, t) !== undefined ? [...typesOf(g, t).subtypes].map(w => w[0].toUpperCase() + w.slice(1)) : String(t.card.type_line || '').split('—')[1] ? String(t.card.type_line).split('—')[1].split(/\s+/).filter(Boolean) : []).filter(w => w !== f.typeSwap);
             if (tys.length) { let ty = tys[0]; if (tys.length > 1 && g.ask && !g.dry) { const mo = tys.map(w => ({ mode: w, text: w })), pk = decide(g, { kind: 'mode', title: `${source && source.card ? source.card.name : 'New Blood'}: replace which creature type of ${t.card.name} with ${f.typeSwap}?`, options: mo, def: mo[0], pick: 1, source: source && source.card ? source : null }), m = Array.isArray(pk) ? pk[0] : pk; if (m && m.mode) ty = m.mode; }
@@ -17246,6 +17260,38 @@
           shuffle(g.library, g.rnd);
           break;
         }
+        // ---- TEACH-454 fx (Gyruda, Scourge of Fleets, Slinn Voda, The Noble Serpent)
+        case 'tk4Gyruda': {          // Gyruda, Doom of Depths: each player mills four; a creature card with an even mana value from among the cards milled comes back under YOUR control (a person picks)
+          const all = [g].concat(otherPlayers(g)), before = all.map(x => x.graveyard.length);
+          applyEffects(g, [{ type: 'mill', n: 4 }], source, ev, subject); millOpp(g, 4, ev, source);
+          const pool = []; all.forEach((x, i) => x.graveyard.slice(before[i]).forEach(c => { if (c.card.a.isCreature && !c.card.a.isLand && (c.card.a.mv || 0) % 2 === 0) pool.push({ c, x }); }));
+          if (!pool.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no creature card with an even mana value was milled`, source }); break; }
+          if (entryBlocked(g, { a: { isCreature: true } }, 'gy')) { ev.push({ type: 'note', text: 'Nothing returns: creature cards cannot enter the battlefield from a graveyard', source }); break; }
+          const val = e => (e.c.card.a.power || 0) + (e.c.card.a.toughness || 0) + (e.c.card.a.mv || 0) * 0.1;
+          let best = pool.slice().sort((x, y) => val(y) - val(x))[0];
+          if (g.ask && !g.dry && pool.length > 1) { const pk = gyAsk(g, best.c, pool.map(e => e.c), 'battlefield', source, new Set(pool.filter(e => e.x !== g).map(e => e.c))); if (pk) best = pool.find(e => e.c === pk) || best; }
+          best.x.graveyard.splice(best.x.graveyard.indexOf(best.c), 1);
+          const np = enterWithTriggers(g, best.c, {}, ev); if (np && best.x !== g) { np.owner = best.x; np.stolen = true; }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${best.c.card.name} (mana value ${best.c.card.a.mv || 0}) is put onto the battlefield under your control`, source });
+        } break;
+        case 'tk4Scourge': {          // Scourge of Fleets: each creature your opponents control with toughness X or less (X = the Islands you control) returns to its owner's hand (every opponent of a pod)
+          const X = g.battlefield.filter(q => q.asLand && !q.phased && landIs(g, q, 'Island')).length; let n = 0;
+          for (const o of otherPlayers(g)) { const ls = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && toughnessOf(o, q) <= X); n += ls.length; ls.forEach(q => leavePerm(o, q, ev, 'hand')); flushLeaves(o, ev); }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${X} Island${X === 1 ? '' : 's'}: ${n} creature${n === 1 ? '' : 's'} returned to their owners' hands`, source });
+        } break;
+        case 'tk4Slinn': {          // Slinn Voda (kicked): every creature of every player returns to its owner's hand except Merfolk, Krakens, Leviathans, Octopuses and Serpents
+          const KEEP = ['merfolk', 'kraken', 'leviathan', 'octopus', 'serpent']; let n = 0;
+          for (const o of [g].concat(otherPlayers(g))) { const ls = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !tk4Has(o, q, KEEP)); n += ls.length; ls.forEach(q => leavePerm(o, q, ev, 'hand')); flushLeaves(o, ev); }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${n} creature${n === 1 ? '' : 's'} returned to their owners' hands`, source });
+        } break;
+        case 'tk4NobleBack': {          // The Noble Serpent: at your end step a sea monster creature card from your graveyard returns to the battlefield (types are read in the graveyard)
+          const cs = g.graveyard.filter(i => tk4SeaCard(g, i.card) && !entryBlocked(g, i.card, 'gy'));
+          if (!cs.length) break;
+          let best = cs.slice().sort((x, y) => ((y.card.a.power || 0) + (y.card.a.toughness || 0)) - ((x.card.a.power || 0) + (x.card.a.toughness || 0)))[0];
+          if (g.ask && !g.dry && cs.length > 1) { const pk = gyAsk(g, best, cs, 'battlefield', source, new Set()); if (pk && cs.includes(pk)) best = pk; }
+          g.graveyard.splice(g.graveyard.indexOf(best), 1); enterWithTriggers(g, best, {}, ev);
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${best.card.name} returns from your graveyard to the battlefield`, source });
+        } break;
         case 'sacAnother': {          // Korvold, Fae-Cursed King: sacrifice another permanent (a person chooses; the autopilot gives up what it needs least)
           if (!source) break;
           const opts = g.battlefield.filter(q => q !== source && !q.phased); if (!opts.length) { ev.push({ type: 'note', text: `${source.card.name}: no other permanent to sacrifice`, source }); break; }
@@ -18926,9 +18972,9 @@
       }
     }
     if (a.cloneOf && !g.dry) {                                                                           // Clone, Phyrexian Metamorph: enter as a copy of the best creature (or artifact) on the battlefield
-      const okc = q => a.cloneOf === 'own enchantment' ? (q.card.a.isEnchantment && !q.asLand && g.battlefield.includes(q)) : a.cloneOf === 'artifact' ? (q.card.a.isArtifact && !q.asLand) : a.cloneOf === 'artifact or enchantment' ? ((q.card.a.isArtifact || q.card.a.isEnchantment) && !q.asLand) : a.cloneOf === 'nonland permanent' ? !q.asLand : (isCreaturePerm(q) || (/artifact/.test(a.cloneOf) && q.card.a.isArtifact && !q.asLand));
+      const okc = q => a.cloneOf === 'own permanent' ? (g.battlefield.includes(q) && !q.phased) : a.cloneOf === 'own enchantment' ? (q.card.a.isEnchantment && !q.asLand && g.battlefield.includes(q)) : a.cloneOf === 'artifact' ? (q.card.a.isArtifact && !q.asLand) : a.cloneOf === 'artifact or enchantment' ? ((q.card.a.isArtifact || q.card.a.isEnchantment) && !q.asLand) : a.cloneOf === 'nonland permanent' ? !q.asLand : (isCreaturePerm(q) || (/artifact/.test(a.cloneOf) && q.card.a.isArtifact && !q.asLand));
       const val = (gg, q) => q._yard ? r408YardVal(q.card) : isCreaturePerm(q) ? creatureValue(gg, q) + 2 : (q.card.a.mv || 0);
-      let pool = g.battlefield.filter(okc).map(q => ({ q, gg: g })).concat(g.opp && a.cloneOf !== 'own creature' ? [g.opp].concat(otherPlayers(g).filter(o => o !== g.opp)).flatMap(o => o.battlefield.filter(okc).map(q => ({ q, gg: o }))) : []).filter(x => !x.q.card.a.isLegendary || x.gg !== g || a.cloneOf === 'own creature').filter(x => !a.cloneMaxPaid || (x.q.card.a.mv || 0) <= (inst.paidMana || 0)).sort((x, y) => val(y.gg, y.q) - val(x.gg, x.q));          // a pod: any opponent's permanent; Mockingbird: mana value no greater than the mana spent
+      let pool = g.battlefield.filter(okc).map(q => ({ q, gg: g })).concat(g.opp && a.cloneOf !== 'own creature' && a.cloneOf !== 'own permanent' ? [g.opp].concat(otherPlayers(g).filter(o => o !== g.opp)).flatMap(o => o.battlefield.filter(okc).map(q => ({ q, gg: o }))) : []).filter(x => !x.q.card.a.isLegendary || x.gg !== g || a.cloneOf === 'own creature').filter(x => !a.cloneMaxPaid || (x.q.card.a.mv || 0) <= (inst.paidMana || 0)).sort((x, y) => val(y.gg, y.q) - val(x.gg, x.q));          // a pod: any opponent's permanent; Mockingbird: mana value no greater than the mana spent
       if (a.cloneOf === 'yard creature') pool = [g].concat(otherPlayers(g)).flatMap(x => x.graveyard.filter(i2 => i2.card.a.isCreature && !i2.card.a.isLand && !(i2.card.a.isLegendary && g.battlefield.some(q => q.card.name === i2.card.name))).map(i2 => ({ q: { iid: i2.iid, card: i2.card, _yard: true }, gg: x }))).sort((x, y) => r408YardVal(y.q.card) - r408YardVal(x.q.card));          // R4-08 Body Double: any creature card in any graveyard (it stays there)
       else if (a.cloneOf === 'entered permanent') pool = [g].concat(otherPlayers(g)).flatMap(x => x.battlefield.filter(q => enteredThisTableTurn(x, q) && !q.phased && !(q.card.a.isLegendary && x === g)).map(q => ({ q, gg: x }))).sort((x, y) => val(y.gg, y.q) - val(x.gg, x.q));          // R4-08 Sakashima's Protege: any permanent that entered this turn
       if (a.cloneMin && !g.ask && pool[0] && val(pool[0].gg, pool[0].q) < a.cloneMin) pool = [];          // R4-08: an autopilot copies only what is worth it
@@ -18939,7 +18985,8 @@
         const xAdd = a.cost.x && /enters with x additional \+1\/\+1 counters/i.test(inst.card.oracle_text || '') ? Math.max(0, g.xValue || 0) : 0;          // Altered Ego
         let ccard = a.cloneExc ? cloneExcept(g, copiableCard(src), a.cloneExc) : copiableCard(src); if (a.cloneEnch && !/\bEnchantment\b/.test(ccard.type_line || '')) { const b2 = Object.assign({}, ccard, { type_line: String(ccard.type_line || '').replace(/^([^—]*?)(\s*—|$)/, (m, t, d) => t + ' Enchantment' + d) }); b2.a = Object.assign({}, ccard.a, { isEnchantment: true }); ccard = b2; }          /* DV1 Copy Artifact */
         const ex = a.cloneExcept; if (ex) { const tl = String(ccard.type_line || ''); ccard = Object.assign({}, ccard, { type_line: tl + (tl.includes('—') ? ' ' : ' — ') + ex.types.filter(t => !new RegExp('\\b' + t + '\\b').test(tl)).join(' ') }); if (ex.kw.length && ccard.a) ccard = Object.assign({}, ccard, { a: Object.assign({}, ccard.a, { kw: new Set([...(ccard.a.kw || []), ...ex.kw]) }) }); }          // deckverify-2: "except it's a Bird in addition to its other types and has flying" (Mockingbird), Glasspool Mimic: Shapeshifter Rogue
-        const ci = { iid: inst.iid, card: ccard }; if (a.cloneExc === 'vanish3' && g.U) g.U.vanishing = true; const np = enterWithTriggers(g, ci, {}, ev); np.inst = inst; np.copyOf = copiableCard(src).name; np.copyTs = nextTs(g); if (xAdd) addCounters(g, np, '+1/+1', xAdd, ev, null);
+        if (a.cloneMoritte) { const tl0 = String(ccard.type_line || '').replace(/\b(?:Legendary|Snow)\s+/g, ''), cre = /\bCreature\b/.test(tl0); ccard = Object.assign({}, ccard, { type_line: 'Legendary Snow ' + tl0 }); ccard.a = Object.assign({}, ccard.a, { isLegendary: true, isSnow: true }); if (cre) ccard.a.kw = new Set([...(ccard.a.kw || []), 'changeling']); }          // TEACH-454 Moritte of the Frost: legendary and snow in addition; a creature has changeling
+        const ci = { iid: inst.iid, card: ccard }; if (a.cloneExc === 'vanish3' && g.U) g.U.vanishing = true; const np = enterWithTriggers(g, ci, {}, ev); np.inst = inst; np.copyOf = copiableCard(src).name; np.copyTs = nextTs(g); if (xAdd) addCounters(g, np, '+1/+1', xAdd, ev, null); if (a.cloneMoritte && isCreaturePerm(np)) addCounters(g, np, '+1/+1', 2, ev, np, true);
         ev.push({ type: 'note', text: `${inst.card.name} enters as a copy of ${src.card.name}${xAdd ? ` with ${xAdd} additional +1/+1 counter${xAdd === 1 ? '' : 's'}` : ''}` }); castEv.perm = np; return;
         }
       }
@@ -19710,6 +19757,37 @@
   // CT54: every alternative cost a PERSON may take when casting a spell from the hand (the autopilot keeps its own rules: pitchAlt, snuffAlt, altCost). Counterspells (Force of Will...) are cast through the response window (tryCounter), not here; a redirect (Misdirection, Deflecting Swat) is answered in the protection window (stackProtect), not here. The casting-cost increase (Thalia, Sphere) is still paid on top of an alternative cost (CR 118.9d), so a way that cannot pay it is not offered.
   // the autopilot's rule for overload: the overload cost is payable and the overloaded spell is worth more than the plain one (a person's default answer)
   const overloadWanted = (g, inst) => { const a = inst.card.a; return !!(a.overload && canPay(a.overload.cost, allUnits(g)) && fxValue(g, a.overload.fx) > fxValue(g, a.spellFx) + (a.spellFx.some(f => f.type === 'reanimate') ? Math.max(0, (bestReanimation(g, a.spellFx.find(f => f.type === 'reanimate')) || { v: 0 }).v) : 0) + 1); };
+  // ---- TEACH-454 helpers: sea monsters, emerge (CR 702.119), Shield Broker
+  const SEA_MONSTERS = ['kraken', 'leviathan', 'octopus', 'serpent', 'whale'];
+  function tk4SeaCard(g, card) {          // a sea monster CARD (hand, stack, graveyard): its printed creature types, a changeling, or Maskwood Nexus ("creature cards you own outside the battlefield have every type")
+    const tl = String(card.type_line || ''), st = (tl.split('—')[1] || '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (!/\bCreature\b/.test(tl)) return false;
+    if (/\bchangeling\b/i.test(card.oracle_text || '') || (card.a && card.a.kw && card.a.kw.has && card.a.kw.has('changeling'))) return true;
+    if (g.battlefield.some(q => !q.phased && q.card.name === 'Maskwood Nexus')) return true;
+    return SEA_MONSTERS.some(w => st.includes(w));
+  }
+  function tk4Has(o, q, list) { const st = [...typesOf(o, q).subtypes].map(w => String(w).toLowerCase()); if (st.length && /\bchangeling\b/i.test(q.card.oracle_text || '')) return true; return list.some(w => st.includes(w)); }
+  const emergeMv = q => (q.token ? 0 : (q.card.a.mv || 0));
+  const emergeReduced = (c, mv) => ({ generic: Math.max(0, (c.generic || 0) - mv), pips: c.pips || [], x: 0 });          // the sacrificed creature's mana value reduces the generic part only
+  function tk4ShieldSteal(g, t, ev, source) {          // Shield Broker: a shield counter goes on the creature you just took; its control ends when the counter is gone
+    if (!g.battlefield.includes(t)) return;
+    t.other = Object.assign({}, t.other, { shield: ((t.other && t.other.shield) || 0) + 1 });
+    if (t.ctl && t.ctl.length) t.ctl = t.ctl.map((e, i) => i === t.ctl.length - 1 ? Object.assign({}, e, { src: 'shield' }) : e);
+    touch(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a shield counter is put on ${t.card.name}; you control it for as long as it has one`, source });
+  }
+  function tk4ShieldEnd(g, q, ev) { if (q.ctl && q.ctl.some(e => e.src === 'shield')) { const h = holderOf(g, q); if (h) { sendHome(h, q, 'shield'); ev.push({ type: 'note', text: `${q.card.name}: no shield counter left, control returns`, source: q }); } } }
+  function emergeCostOf(g, inst) {
+    const a = inst.card.a; if (!a.isCreature || inst.emerged) return null;
+    if (a.emerge) return a.emerge.cost;
+    if (tableHas(g, 'statics.emergeSea') && g.battlefield.some(q => !q.phased && q.card.a.statics && q.card.a.statics.emergeSea) && tk4SeaCard(g, inst.card) && !(a.cost && a.cost.x)) return { generic: a.cost.generic || 0, pips: a.cost.pips || [], x: 0 };          // Zekes: the emerge cost is its mana cost
+    return null;
+  }
+  function emergePlan(g, inst, units, tax) {          // the creatures that can be sacrificed so the reduced cost is payable (cheapest first: the autopilot's pick and a person's default)
+    const base = emergeCostOf(g, inst); if (!base) return null;
+    const cs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !sacBarred(g, q)).sort((x, y) => creatureValue(g, x) - creatureValue(g, y));
+    const ok = cs.filter(q => { const c = emergeReduced(base, emergeMv(q)); return canPay({ generic: c.generic + (tax || 0), pips: c.pips, x: 0 }, units); });
+    return ok.length ? { base, cands: ok, sac: ok[0], cost: emergeReduced(base, emergeMv(ok[0])) } : null;
+  }
   function altWays(g, inst) {
     const a = inst.card.a, ways = []; if (g.dry || !a || a.isLand || !g.hand.includes(inst) || inst.freeCast || inst.flashing || inst.viaCitadel || a.counter || a.redirect) return ways;
     const tax = taxSeenAny(g) ? taxOf(g, inst) : 0, units = allUnits(g), plus = c => ({ generic: (c.generic || 0) + tax, pips: c.pips || [], x: 0 });
@@ -19722,6 +19800,7 @@
     if (evk && a.isCreature) { if (evk.pitch) { const cs = cands(evk.pitch); if (cs.length) add('evoke', `Evoke: exile ${/^[aeiou]/i.test(COLOR_NAME[evk.pitch]) ? 'an' : 'a'} ${COLOR_NAME[evk.pitch].toLowerCase()} card from your hand (it is sacrificed when it enters)`, { cands: cs, evoke: true }); } else if (evk.cost) add('evoke', `Evoke ${costText(evk.cost)} (it is sacrificed when it enters)`, { cost: evk.cost, evoke: true }); }          // Solitude, Fury, Endurance, Subtlety, Grief, Mulldrifter, Reveillark
     if (a.sacAlt) { const cs = sacAltCands(g, inst); if (cs.length) add('sac', `Sacrifice a nontoken ${COLOR_NAME[a.sacAlt.color].toLowerCase()} creature`, { sacCands: cs }); }          // R11-03 Flare of Duplication
     if (a.overload && !a.isLand) add('overload', `Overload ${costText(a.overload.cost)} (it affects every permanent or creature it could target)`, { cost: a.overload.cost, overload: true });          // CT54: Cyclonic Rift, Winds of Abandon, Electrickery, Vandalblast, Mizzix's Mastery: the person chooses whenever the overload cost can be paid
+    { const pl = emergePlan(g, inst, units, tax); if (pl) add('emerge', `Emerge ${costText(pl.base)}: sacrifice a creature (the cost is reduced by its mana value)`, { cost: pl.cost, sacCands: pl.cands, emerge: true, base: pl.base }); }          // TEACH-454: Elder Deep-Fiend, Zekes
     return ways;
   }
   // R11-03 Wrath of the Skies: how much energy is worth paying: the best amount n (0..E) by what dies of theirs minus what dies of yours
@@ -19739,14 +19818,14 @@
     const ways = altWays(g, inst); if (!ways.length) return null;
     const a = inst.card.a, units = allUnits(g), full = !a.noManaCost && canPay(effectiveCost(g, inst), units);
     const au = !full ? (altCost(g, inst, units) || null) : null, ovDef = overloadWanted(g, inst) && ways.some(w => w.id === 'overload'), pitchDef = !full && !au ? (snuffAlt(g, inst) ? 'life' : pitchAlt(g, inst) ? 'pitch' : sacAltAuto(g, inst) ? 'sac' : null) : null;
-    const defId = ovDef ? 'overload' : full ? 'mana' : au ? (au.kind === 'evoke' ? 'evoke' : null) || ways[0].id : pitchDef || ways[0].id;
+    const defId = ovDef ? 'overload' : full ? 'mana' : au ? (au.kind === 'evoke' ? 'evoke' : au.kind === 'emerge' ? 'emerge' : null) || ways[0].id : pitchDef || ways[0].id;
     const opts = (full ? [{ mode: 'mana', text: `Pay its mana cost ${costText(effectiveCost(g, inst))}` }] : []).concat(ways.map(w => ({ mode: w.id, text: w.label + (w.tax ? ` (and {${w.tax}} more: a cost increase)` : '') })));
     let pick = defId;
     if (opts.length > 1) { const o = decide(g, { kind: 'mode', title: `${inst.card.name}: how do you cast it?`, what: 'altCost', options: opts, def: opts.find(x => x.mode === defId) || opts[0], pick: 1, source: inst }); pick = o ? (o.mode || o) : null; if (pick == null) return { cancel: true }; }
     if (pick === 'mana') return { way: null };
-    const way = ways.find(w => w.id === pick); if (!way) return { way: null };
+    let way = ways.find(w => w.id === pick); if (!way) return { way: null };
     let cards = [], sac = null;
-    if (way.sacCands) { const sd = sacAltAuto(g, inst) || way.sacCands[0]; sac = way.sacCands.length > 1 ? decide(g, { kind: 'sacrifice', options: way.sacCands.slice(), def: sd, ability: inst.card.name, optional: true, cost: true, source: inst }) : sd; if (!sac || !way.sacCands.includes(sac)) return { cancel: true }; }          // R11-03: a person picks which red creature is sacrificed (Cancel backs out)
+    if (way.sacCands) { const sd = sacAltAuto(g, inst) || way.sacCands[0]; sac = way.sacCands.length > 1 ? decide(g, { kind: 'sacrifice', options: way.sacCands.slice(), def: sd, ability: inst.card.name, optional: true, cost: true, source: inst }) : sd; if (!sac || !way.sacCands.includes(sac)) return { cancel: true }; if (way.emerge) way = Object.assign({}, way, { cost: emergeReduced(way.base, emergeMv(sac)) }); }          // R11-03: a person picks which red creature is sacrificed (Cancel backs out); TEACH-454 emerge: the cost is reduced by the creature picked
     if (way.cands.length) {
       const sorted = way.cands.slice().sort((x, y) => discardValue(g, x) - discardValue(g, y)), c = way.cands.length > 1 ? decide(g, { kind: 'discard', pitchAlt: true, options: way.cands, def: sorted[0], optional: true, source: inst }) : sorted[0];
       if (!c) return { cancel: true }; cards = [c];
@@ -19759,16 +19838,17 @@
     let n = 0; if (base) { n = pay(g, base); if (n == null) return null; }
     for (const c of pa.cards) { g.hand.splice(g.hand.indexOf(c), 1); g.exile.push(c); }
     if (w.id === 'sac') { if (!pa.sac || !g.battlefield.includes(pa.sac)) return null; sacPerm(g, pa.sac, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${inst.card.name}: sacrificed ${pa.sac.card.name} rather than paying its mana cost` }); }          // R11-03
+    if (w.emerge) { if (!pa.sac || !g.battlefield.includes(pa.sac)) return null; sacPerm(g, pa.sac, ev); flushLeaves(g, ev); inst.emerged = true; ev.push({ type: 'note', text: `${inst.card.name}: cast for its emerge cost, sacrificing ${pa.sac.card.name}` }); }          // TEACH-454
     if (w.life) { g.life -= w.life; checkDeath(g, ev); }
     if (w.evoke) inst.alt = 'evoke'; if (w.overload) inst.overloaded = true;
-    ev.push({ type: 'note', text: `${inst.card.name}: ${w.id === 'sac' ? 'cast by sacrificing a creature rather than paying its mana cost' : w.id === 'free' ? 'cast without paying its mana cost' : w.id === 'life' ? 'paid ' + w.life + ' life instead of its mana cost' : w.overload ? 'overloaded' : w.evoke ? 'evoked' + (pa.cards.length ? ', exiling ' + pa.cards[0].card.name + ' from your hand' : '') : 'exiled ' + pa.cards[0].card.name + ' from your hand rather than paying its mana cost' + (w.life ? ' and paid ' + w.life + ' life' : '')}` });
+    ev.push({ type: 'note', text: `${inst.card.name}: ${w.emerge ? 'emerge' : w.id === 'sac' ? 'cast by sacrificing a creature rather than paying its mana cost' : w.id === 'free' ? 'cast without paying its mana cost' : w.id === 'life' ? 'paid ' + w.life + ' life instead of its mana cost' : w.overload ? 'overloaded' : w.evoke ? 'evoked' + (pa.cards.length ? ', exiling ' + pa.cards[0].card.name + ' from your hand' : '') : 'exiled ' + pa.cards[0].card.name + ' from your hand rather than paying its mana cost' + (w.life ? ' and paid ' + w.life + ' life' : '')}` });
     return n;
   }
   // the commander tax: {2} for each time it was cast from the command zone before (Command Beacon's put caps it at that ability's extra)
   function cmdTax(g, inst) { const a = inst.card.a, t = 2 * ((g.cmdrCasts || {})[inst.iid] || 0); return a.cmdPut ? Math.min(t, a.cmdPut.extra) : t; }
   function castCard(g, inst, force) {
     if (aftermathHalf(g, inst) && !inst.fbCast && !force) return castAftermathPerson(g, inst);          // R11-02: a card in the graveyard with an aftermath half is cast as that half
-    const prev = g._payFor; g._payFor = inst;
+    const prev = g._payFor; g._payFor = inst; inst.emerged = false;          // TEACH-454: emerge is decided anew for every cast
     const topCast = !g._castDepth && !g._abilOpen && !!g.ask && !g.dry && !force && !inst.freeCast; g._castDepth = (g._castDepth || 0) + 1; if (topCast) g._castOpen = g._castTop = inst.card.name;          // cancel-cast: a person's own cast has a window in which every question may be answered "cancel" (decide.js); nothing is changed before it closes
     silenceFirst(g, inst);          // Silence, Ranger-Captain of Eos before a big spell
     const mv = mistriseHold(g, inst);          // Mistrise Village is kept out of the payment of a spell it should protect
@@ -20085,7 +20165,7 @@
     else if (inst.freeCast) { n = inst.freeCmdr && g.command.includes(inst) ? pay(g, effectiveCost(g, inst)) : 0; }          // Geode Golem: the commander tax is still paid
     else if (inst.miracleNow) { n = pay(g, inst.card.a.miracle); }
     else if (inst.card.a.dash && !g.combatDone && !g.dry && !inst.foreign && canPay(inst.card.a.dash.cost, allUnits(g))) { inst.dashing = true; n = pay(g, inst.card.a.dash.cost); }
-    else if (!force && altCost(g, inst, allUnits(g))) { const alt = altCost(g, inst, allUnits(g)); n = pay(g, alt.cost); if (n != null) { inst.alt = alt.kind; if (alt.pitch) { g.hand.splice(g.hand.indexOf(alt.pitch), 1); g.exile.push(alt.pitch); } ev.push({ type: 'note', text: `${inst.card.name}: ${alt.kind}${alt.pitch ? ', exiling ' + alt.pitch.card.name + ' from your hand' : ''}` }); } }          // warp, evoke, suspend
+    else if (!force && altCost(g, inst, allUnits(g))) { const alt = altCost(g, inst, allUnits(g)); n = pay(g, alt.cost); if (n != null) { inst.alt = alt.kind; if (alt.sac && g.battlefield.includes(alt.sac)) { sacPerm(g, alt.sac, ev); flushLeaves(g, ev); inst.emerged = true; inst.alt = null; } if (alt.pitch) { g.hand.splice(g.hand.indexOf(alt.pitch), 1); g.exile.push(alt.pitch); } ev.push({ type: 'note', text: `${inst.card.name}: ${alt.kind}${alt.pitch ? ', exiling ' + alt.pitch.card.name + ' from your hand' : ''}` }); } }          // warp, evoke, suspend
     else if (inst.card.a.overload && !force && !pw && g.hand.includes(inst) && overloadWanted(g, inst)) { inst.overloaded = true; n = pay(g, inst.card.a.overload.cost); }          // overload
     else if (inst.card.a.bestow && bestCreature(g) && canPay(inst.card.a.bestow, allUnits(g))) { inst.bestowing = true; n = pay(g, inst.card.a.bestow); }          // bestow: cast as an Aura on your best creature
     else n = inst.card.a.noManaCost && !force ? null : pay(g, effectiveCost(g, inst));
@@ -20868,6 +20948,9 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'token') v += n * (f.creature ? 1 + (+f.p || 0) : 0.8);
       if (f.type === 'oppDmgAll') v += g.opp ? Math.max(0, otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(o, q) - (q.dmg || 0) <= f.n).length, 0)) * 1.5 - g.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g, q) - (q.dmg || 0) <= 0).length : 0;          // CT51
       if (f.type === 'draw') v += 1.5 * n;
+      if (f.type === 'tk4Slinn') { const KEEP = ['merfolk', 'kraken', 'leviathan', 'octopus', 'serpent'], cnt = o => o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !tk4Has(o, q, KEEP)).length; v += otherPlayers(g).reduce((t, o) => t + cnt(o), 0) * 1.5 - cnt(g) * 1.5; }          // TEACH-454: the kicked mass bounce is worth it when it clears more of theirs than yours
+      if (f.type === 'tk4Scourge') { const isl = g.battlefield.filter(q => q.asLand && !q.phased && landIs(g, q, 'Island')).length; v += otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(o, q) <= isl).length, 0) * 1.5; }
+      if (f.type === 'tk4Gyruda') v += 2;
       if (f.type === 'doubleLife') v += Math.min(3, Math.max(0, g.life) / 20);
       if (f.type === 'r1901Hit') v += f.kind === 'dmg' ? (r1901Can(g, f) ? 4 : -6) : 1;          // R19-01 Set Phasers: the kill mode only with an attacker to hit
       if (f.type === 'halfLife') v += 1.5 + Math.min(3, Math.ceil(oppLifeLeft(g) / 2) / 8);
@@ -24279,6 +24362,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     for (const x of [g].concat(otherPlayers(g))) x.cycledN = 0;          // R4-02: cards cycled this turn
     g.turn++; g.turnStartLife = g.life;          // Children of Korlis: the life lost this turn is what was there at the start, plus what was gained, minus what is left
     g.activeTurn = true; for (const o of otherPlayers(g)) o.activeTurn = false;          // whose turn it is ("during your turn")
+    if (g.turn === 1 && !g.dry && tableHas(g, 'noble454') && g.command.some(i => i.card.a.noble454)) { const nev = evArr(g); applyEffects(g, [{ type: 'mill', n: 4 }], null, nev, null); nev.push({ type: 'note', text: 'The Noble Serpent (command zone): your first upkeep, mill four cards' }); }          // TEACH-454 anchor: The Noble Serpent / "The Ignoble Serpent"
     if (!g.dry && layersOn(g) && tableHas(g, 'statics.bello')) starfieldSync(g);          // Bello: its permanents are creatures during its controller's turn only
     for (const q of g.battlefield) if (q.card.a.livingMetal && !q.animated) { q.animated = { ts: nextTs(g), printed: true, p: q.card.a.power, t: q.card.a.toughness, perm: false, untilTurn: null, kw: [] }; q.sick = false; }          // Living metal: a creature during your turn
     (g.match || g).seq = ((g.match || g).seq || 0) + 1; if (!g.dry) { const rt = g.match || g; rt._exStart = new Set(); for (const x of [g].concat(otherPlayers(g))) for (const i of x.exile) rt._exStart.add(i); }          // teach-359: exile as the turn began          // every player's turn counts: Angel's Grace lasts this one
@@ -27294,7 +27378,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function shieldHit(g, q, ev, what) {
     if (what === 'destroy' && q && !g.dry && tableHas(g, 'umbraArmor')) { const um = g.battlefield.find(x => x.card.a.umbraArmor && x.attachedTo === q.iid); if (um) { q.dmg = 0; leavePerm(g, um, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${um.card.name}: umbra armor: ${q.card.name} is not destroyed, all damage is removed and the Aura is destroyed instead`, source: um }); touch(g); return true; } }          // deckverify-3 Hyena Umbra: umbra armor was read ok and did nothing
     if (!q || !q.other || !(q.other.shield > 0)) return false;
-    q.other = Object.assign({}, q.other, { shield: q.other.shield - 1 }); if (!q.other.shield) delete q.other.shield; touch(g);
+    q.other = Object.assign({}, q.other, { shield: q.other.shield - 1 }); if (!q.other.shield) { delete q.other.shield; tk4ShieldEnd(g, q, ev); } touch(g);
     ev.push({ type: 'note', text: `${q.card.name}: a shield counter is removed instead (${what === 'destroy' ? 'it is not destroyed' : 'the damage is prevented'})`, source: q }); return true;
   }
   // R20-02 Dr. McCoy, Surly Surgeon: "If another creature you control with a +1/+1 counter on it would be destroyed, instead remove all +1/+1 counters from it and all damage already dealt to it is healed."
