@@ -89,6 +89,9 @@
     return (fx || []).map(f => {
       const n = num(f.n);
       switch (f.type) {
+        case 'r1902Boost': return 'target Klingon gets +1/+1 and double strike until end of turn';          // R19-02
+        case 'r1902Rummage': return 'discard a card; if you do, draw two cards';
+        case 'r1902Yard': return 'exile up to one target card from a graveyard';
         case 'r1703Untap2': return 'untap target permanent you control, then target player draws 2 cards';          // R18-01: Make It So, mode 1 (a readable label for the mode sheet)
         case 'r906Fear': return 'up to X target creatures gain fear until end of turn';          // R9-06: Profane Command
         case 'draw': return `draw ${n == null ? 'cards' : n + (n === 1 ? ' card' : ' cards')}`;
@@ -143,6 +146,9 @@
   // pick, how many may be chosen. Returns null when there is nothing to choose between.
   // titles and help for the targets of activated abilities (G.abilityMenu): what -> [title, text]
   const TARGET_WORDS = {
+    r1902Boost: ['Test of Identity: choose a Klingon', 'Choose the Klingon (any player\'s) that gets +1/+1 and double strike until end of turn. It is chosen as the spell is cast; Cancel backs the cast out. ★ is the autopilot\'s pick: its own best Klingon.'],          // R19-02
+    r1902Lands: ['put a land onto the battlefield tapped?', 'You may put up to three land cards from your hand onto the battlefield tapped. Choose one now, or none to stop.'],          // R19-02 Lt. Arex
+    r1902Salt: ['Salt Vampire: choose a nonland card', 'You look at the opponent\'s hand. You may choose a nonland card from it: that player exiles it, then draws a card. Choose none to leave their hand alone.'],          // R19-02
     station: ['station: tap which creature?', 'Station (CR 702.184a): tap another untapped creature you control; put charge counters equal to its power on this Spacecraft (Sulu counts his power three times). Choose the creature to tap; Cancel backs out and nothing is tapped. ★ is the autopilot\'s pick: the creature with the most power.'],          // R17-01
     reinforce: ['reinforce: put the counters on which creature?', 'Reinforce X: discard this card from your hand and put X +1/+1 counters on target creature (any creature on the table). The target is chosen now, as you activate it; Cancel keeps the card. ★ is the autopilot\'s pick: its best creature.'],
     kamiWar: ['O-Kagachi: choose a nonland card in their graveyard', 'Whenever O-Kagachi Made Manifest attacks, YOU (the defending player) choose a nonland card in its controller\'s graveyard: it returns to that player\'s hand and O-Kagachi gets +X/+0 until end of turn, X = that card\'s mana value. ★ is the autopilot\'s pick: the lowest mana value (the smallest bonus).'],
