@@ -17,9 +17,9 @@ Plan: INT-R19's recommendations, full size (the owner: spend limits never stop w
 | R20-02 | session_01K5kL4XVJASwFcEb4faZK2h | claude/r20-02-trk-stretch | Star Trek R19-01 stretch | Integrated 1eef215b; QNA follow-up (Tea Remote) asked |
 | R20-03 | session_01K5kL4ZeuBUJzHFpwxM9qB8 | claude/r20-03-modal3 | modal part 3 | Integrated 7d949af |
 | R20-04 | session_01K5kL4XZtzUDVpuXEwH1gnY | claude/r20-04-trk-other | Star Trek other group | Partial (size): verified 010d9357, archived |
-| R20-05 | session_01K5kL4XNDGfyVXJfS3Hru5p | claude/r20-05-adventure | adventure / omen halves | Integrated d99ba02b; QNA follow-up (Overture Remote) asked |
+| R20-05 | session_01K5kL4XNDGfyVXJfS3Hru5p | claude/r20-05-adventure | adventure / omen halves | Integrated d99ba02b + c49c691a (tests) |
 | R20-09 | session_01K5kL4WV5W5qu7kSyGEe9Fc | claude/r20-09-matrix-qa | matrix-check question-aware | Verified 0010fb16, archived |
-| R20-10 | session_01K5kL4VA6xNC4S1wM7YWTV5 | claude/r20-10-remote-qna | five QNA Remote cells (tests only) | Active |
+| R20-10 | session_01K5kL4VA6xNC4S1wM7YWTV5 | claude/r20-10-remote-qna | five QNA Remote cells (tests only) | Integrated d606bf2e; Sequence Engine fix assigned |
 | R20-06 | session_01K5kL4ZWvhz9zWHhfd22VPG | claude/r20-06-auto | autopilot scavenge + thresholds (wave B) | Active |
 
 ## Test status
@@ -43,3 +43,5 @@ Plan: INT-R19's recommendations, full size (the owner: spend limits never stop w
 - 17:38Z batch 4 (worktree = v383 + R20-01/04/09/05/03/02): sweep bad 0, 3213 turns, 10739 questions: target 562 -> 565, every other kind = baseline (= R20-03's reported +3); fingerprint d26ea4c2 byte-identical (= union of reported lines: 0).
 - 17:40Z GitHub engine green on d3dcc164 (v383 + R20-01/04/09/05, all 4 shards). R20-09 archived; R20-05 kept for its QNA follow-up.
 - 17:41Z R20-06 (wave B) started (Sonnet medium) from 03e18cf9 (R20-03 and R20-05 merged), with the batch-4 baseline.
+- 17:36Z R20-05 follow-up c49c691a (engine green; tests only): Overture asks 'player' only in a Pod, so its Remote rows are Pod s0 / s1 checks (three legal opponents). Merged; matrix-check --strict r20-05 8 cards 0 warnings.
+- 17:38Z R20-10 Complete d606bf2e (engine green; tests only): seat 0 / seat 1 Remote checks for U.S.S. Stargazer, Tezzeret's Gambit, Sequence Engine, Heart-Piercer Manticore, Faithless Looting. Merged; r18-02/03/06, r19-04 pass, matrix-check --strict 0 warnings each. Engine bug found and gated (R20_STRICT, labels 'Sequence Engine [Remote s0/s1] R20_STRICT oracle ...'): the parsed ability exiles a creature on the battlefield, makes no Fractal and puts X counters on the Engine (Oracle: creature CARD with MV X from a graveyard, Fractal with X counters). Reproduced by INT-R20 (R20_STRICT=1 r18-06: 2 failed). The parse is unowned (R18-06 archived): fix assigned to R20-10 as a new report; the gate must be gone before the round's PR.
