@@ -1,0 +1,22 @@
+# INT-R17: round-17 integration (compile and test)
+
+Role: TASK session, integration for round 17 (INT-R17), Opus medium. Session session_01K5kL4VUaiAZasKsjQDGE1P. Reports to MAIN 11 (session_01K5kL4VhLQxmDmpTcJzyqm6).
+Branch: `claude/merge-r17`, from the live branch `claude/visual-goldfish-calculator-1ztks5` @ b33eecf (Version 377).
+Plan: MAIN 11's round-17 mission + docs/agents/INT-R16.md recommendations (areas 1, 2, 4, 5 wave A; 3 wave B). Briefs: docs/agents/R17-BRIEFS.md.
+
+## MDMP (abbreviated)
+- Mission: five Sonnet medium work sessions from v377 make the loadable Star Trek cards play by the rules (A1 Station, A2 counters, A3 triggers / draw), make every past 'ok' test cell real (A4) and promise every gift at cast (A5); one branch claude/merge-r17 to MAIN 11.
+- COAs: A Star Trek only (A1, A2, A3: leaves weak cells and gift timing open); B hardening + leftovers only (A4, A5, A6: leaves the newly loadable set mostly unplayable); C four owned areas in wave A + A3 after A2. Wargame C: sim.js overlap A1/A2 at addCounters (A2 owns, A1 calls; merge A2 first), A5 alone at CAST_LOCK; A4 tests only, may expose engine bugs (routed, never weakened). Chosen: C.
+- Merge order: A4 any time; A2 -> A1; A5 any time; A3 from merge-r17 after A2.
+
+## Roster
+| Id | Session | Branch | Area | Status |
+|---|---|---|---|---|
+| R17-01 | session_01K5kL4X9hx2qBzvgZCwLVx7 | claude/r17-01-station | A1 Station / Spacecraft / Planet + Warp | Active |
+| R17-02 | session_01K5kL4ZcZnMbfN5DNHnQQkG | claude/r17-02-counters | A2 counters + replacement | Active |
+| R17-04 | session_01K5kL4Yfb4tyRWpstKMte7D | claude/r17-04-harden | A4 test hardening (tests only) | Active |
+| R17-05 | session_01K5kL4ZuVX2RsPoAG7RVejE | claude/r17-05-gift | A5 gift at cast + Comet Storm + Apex | Active |
+| R17-03 | (wave B, after A2) | claude/r17-03-triggers | A3 Star Trek triggers + draw / discard | Planned |
+
+## Test status
+- 11:03Z four wave-A sessions started (Sonnet medium) from claude/merge-r17 @ 05b5d65 (= v377 b33eecf + briefs). v377 baseline sweep + fingerprint running in a worktree at b33eecf.
