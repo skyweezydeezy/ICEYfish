@@ -254,10 +254,10 @@ function sceneUpgrade(r, card) {
 // R15-01: a NOOP line the generic board could not show (no Forest in the library, only untapped lands, a delayed draw ...) is run again on the scene tools/engine/deck-watch.js builds for it.
 // The real state must show the effect: then the line is EXECUTED(scene:watch); when it does not, the line stays NOOP and carries l.watchGap (a real gap, listed in docs/coverage/DECK-WATCH-R15.md).
 function watchUpgrade(r, card) {
-  if (r.error || !r.lines.some(l => l.verdict === 'NOOP')) return;
+  if (r.error || !r.lines.some(l => l.verdict === 'NOOP' || l.verdict === 'SILENT')) return;          // R15-08: SILENT too (Dredge 3)
   const DW = require('./deck-watch.js'); const mine = DW.W.filter(w => w.card === card.name); if (!mine.length) return;
   const res = DW.results(card.name);
-  for (const l of r.lines) if (l.verdict === 'NOOP') { const k = mine.findIndex(w => w.line.test(l.line)); if (k < 0) continue; const x = res[k]; if (x && x.verdict === 'EXECUTED(watch)') { l.verdict = 'EXECUTED(scene)'; l.scene = 'watch'; l.watch = x.note; } else if (x) l.watchGap = x.note; }
+  for (const l of r.lines) if (l.verdict === 'NOOP' || l.verdict === 'SILENT') { const k = mine.findIndex(w => w.line.test(l.line)); if (k < 0) continue; const x = res[k]; if (x && x.verdict === 'EXECUTED(watch)') { l.verdict = 'EXECUTED(scene)'; l.scene = 'watch'; l.watch = x.note; } else if (x) l.watchGap = x.note; }
 }
 
 // phase 4: the autopilot plays a deck against a fixed deck; every oracle event of every turn is collected by card name.

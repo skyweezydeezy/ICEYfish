@@ -3353,7 +3353,7 @@
         if (/^tap target permanent\.?$/i.test(line)) { a.spellFx.push({ type: 'tapAny' }); MIRL(); continue; }          // TEACH-379: Ice: any player's permanent; matters only against the other seats
         if (/^(?:• )?tap target creature\.?$/i.test(line)) { a.spellFx.push({ type: 'tapOpp', what: 'one' }); MIRL(); continue; }          // Dispatch
         if ((lm = line.match(/^((?:\{[^}]+\})+), \{t\}: tap target creature\.?$/i))) { a.tapAb = parseCost(lm[1].replace(/\{T\}/gi, '')); MIRL(); continue; }          // Staff of Domination
-        if (/^(?:metalcraft — )?if you control three or more artifacts, exile that creature/i.test(line)) { a.spellFx.push({ type: 'removal', how: 'exile', what: 'creature', metal: true }); MIRL(); continue; }          // Dispatch
+        if (/^(?:metalcraft — )?if you control three or more artifacts, exile that creature/i.test(line)) { a.spellFx.push({ type: 'removal', how: 'exile', what: 'creature', metal: true, thatTapped: true, noTarget: true }); MIRL(); continue; }          // Dispatch (R15-08: that creature = the tapped one)
       }
       // ---- stax on casting, searching and abilities (see castBlocked, searching, abilBlocked). The symmetric ones (Rule of Law, Ethersworn Canonist,
       // Grafdigger's Cage) bind you in any game; the rest hold only the other players back, so they say "Mirror matches only".
@@ -11130,18 +11130,30 @@
             if (d0 && d0 !== g.opp && g.opp) { podFocusSwap(g, d0, () => applyEffectsRaw(g, [Object.assign({}, f, { atkTarget: false })], source, ev, subject)); break; }
           }
           if (f.chain && g.opp && !g.dry && !lockRec) { chainBurn(g, f, source, ev, 0, g); break; }          // Chain Lightning (Teach #248): the damage first, then its victim's controller may pay {R}{R} to copy it
-          if (g.opp && f.multi && n >= 3 && !lockRec) {          // Comet Storm: each {1} kicker adds a target that also takes X (R14-02: creatures AND planeswalkers of EVERY foe seat, damage not destruction, the face is a living seat; a person picks the extras)
+          if (g.opp && f.multi && n >= 3 && !(!lockRec && LOCKS.get(g) && LOCKS.get(g).map.has(f) && !LOCKS.get(g).map.get(f).cs)) {          // Comet Storm: R15-08: (a lock that is not ours is the single-target pick made at cast when no extra was worth a kick: the single path below reads it) the first target, the extra targets and X are locked as it is cast (CAST_LOCK); resolution re-checks each (608.2b). each {1} kicker adds a target that also takes X (R14-02: creatures AND planeswalkers of EVERY foe seat, damage not destruction, the face is a living seat; a person picks the extras)
             const foes = otherPlayers(g).filter(o => !o.dead), pick = x => foes.flatMap(o => o.battlefield.filter(q => !q.phased && targetable(o, q) && (isCreaturePerm(q) ? toughnessOf(o, q) - (q.dmg || 0) <= x : q.card.a.isPlaneswalker && (q.loyalty || 0) <= x)).map(q => ({ o, q, v: isCreaturePerm(q) ? threat(o, g, q) : 3 + (q.loyalty || 0) / 2 }))).filter(r => r.v > 2.5).sort((a1, b1) => b1.v - a1.v);
             let bk = { k: 0, gain: 0, ts: [], x: n };
             for (let k = 1; k <= Math.min(3, n - 1); k++) {
               const x = n - k, ts = pick(x).slice(0, k), gain = ts.reduce((t, r) => t + r.v, 0) - (n - x) * 0.7;
               if (ts.length && gain > bk.gain) bk = { k, gain, ts, x };
             }
+            const L0 = lockRec ? null : LOCKS.get(g) && LOCKS.get(g).map.get(f), CL = L0 && L0.cs ? tgtLock(g, f) : null;          // R15-08: the lock this spell carries (shape { cs, x, ts: [{ q }..., { seat }] })
             let ex = bk.ts.map(r => r.q);
             const poolAll = foes.flatMap(o => o.battlefield.filter(q => !q.phased && targetable(o, q) && (isCreaturePerm(q) || q.card.a.isPlaneswalker)));
-            if (g.ask && !g.dry && poolAll.length) { const pk = decide(g, { kind: 'target', what: 'cometStorm', multi: true, pick: Math.min(3, n - 1), upTo: true, min: 0, options: poolAll, def: ex, source }); if (Array.isArray(pk)) ex = pk.filter(q => poolAll.includes(q)).slice(0, Math.min(3, n - 1)); }          // a seated person chooses the extra targets (each costs 1 of X); the default is the autopilot's
+            if (!CL && g.ask && !g.dry && poolAll.length) { const pk = decide(g, { kind: 'target', what: 'cometStorm', multi: true, pick: Math.min(3, n - 1), upTo: true, min: 0, options: poolAll, def: ex, source }); if (Array.isArray(pk)) ex = pk.filter(q => poolAll.includes(q)).slice(0, Math.min(3, n - 1)); }          // a seated person chooses the extra targets (each costs 1 of X); the default is the autopilot's
+            if (CL) {          // R15-08 resolution: only a target that is still legal takes the damage; X is the one locked at cast
+              ex = CL.ts.filter(r => r.q).map(r => r.q).filter(q => { const d = holderOf(g, q), ok = !!d && d.battlefield.includes(q) && !q.phased && targetable(d, q) && (isCreaturePerm(q) || q.card.a.isPlaneswalker); if (!ok) ev.push({ type: 'note', text: `${q.card.name} is no longer a legal target`, source }); return ok; });
+              const st = CL.ts.find(r => r.seat), os = st ? st.seat : null, okSeat = os && !os.dead && !os.protAll && !hexOn(os) && !vosHexed(os, g, source) && os.protFrom !== g;
+              if (os && !okSeat) ev.push({ type: 'note', text: 'Comet Storm: the player is no longer a legal target', source });
+              ev.push({ type: 'note', text: `Comet Storm kicked ${CL.ts.filter(r => r.q).length}×: ${ex.map(q => q.card.name).join(', ') || 'no creature'} take ${CL.x}`, source });
+              for (const q of ex) { const d = holderOf(g, q) || g.opp; if (!d.battlefield.includes(q)) continue; if (q.card.a.isPlaneswalker && !isCreaturePerm(q)) pwDamage(g, q, CL.x, source, ev); else hurtCreature(d, q, CL.x, g, source || g.lastCast, ev); }
+              for (const o of foes) flushLeaves(o, ev);
+              if (okSeat) atSeat(g, os, () => damageOpp(g, CL.x, ev, source));
+              break;
+            }
             if (ex.length) {
               const x = n - ex.length, o1 = isPod(g) ? faceSeat(g, x, source, f) : g.opp;
+              if (lockRec) { lockRec.map.set(f, { cs: true, x, ts: ex.map(q => ({ q })).concat(o1 ? [{ seat: o1 }] : []) }); for (const q of ex) lockRec.taken.add(q); break; }          // R15-08: recorded as the spell is cast
               ev.push({ type: 'note', text: `Comet Storm kicked ${ex.length}×: ${ex.map(q => q.card.name).join(', ')} take ${x}`, source });
               for (const q of ex) { const d = holderOf(g, q) || g.opp; if (!d.battlefield.includes(q)) continue; if (q.card.a.isPlaneswalker && !isCreaturePerm(q)) pwDamage(g, q, x, source, ev); else hurtCreature(d, q, x, g, source || g.lastCast, ev); }
               for (const o of foes) flushLeaves(o, ev);
@@ -14467,7 +14479,10 @@
           if (f.k === 'greyHost') {          // exile target player's graveyard; a +1/+1 counter on ~ for each creature card exiled. The autopilot exiles the opponent's best-stocked graveyard (its own only when it has no opponent); a person picks any player
             const pool = here.filter(x => x === g || (!x.protAll && !hexOn(x) && !vosHexed(x, g, source))), cr = o => o.graveyard.filter(i => i.card.a.isCreature).length;
             let o = pool.filter(x => x !== g).sort((x, y) => cr(y) - cr(x) || (x === g.opp ? -1 : y === g.opp ? 1 : 0))[0] || g;
-            if (g.ask && !g.dry && pool.length > 1) { const pk = decide(g, { kind: 'player', options: pool.slice(), def: o, source: source && source.card ? source : null }); if (pk && pool.includes(pk)) o = pk; }
+            const GL = lockRec ? null : tgtLock(g, f);          // R15-08: the player is chosen as the trigger goes on the stack (abilityTargets), re-checked here (608.2b)
+            if (GL && GL.face && GL.seat) { if (!pool.includes(GL.seat)) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}that player is no longer a legal target: the ability does nothing`, source }); break; } o = GL.seat; }
+            else if (g.ask && !g.dry && pool.length > 1) { const pk = decide(g, { kind: 'player', options: pool.slice(), def: o, source: source && source.card ? source : null }); if (pk && pool.includes(pk)) o = pk; }
+            if (lockRec) { lockRec.map.set(f, { face: true, seat: o }); break; }
             const ys = o.graveyard.splice(0); o.exile.push(...ys); touch(o); const n = ys.filter(i => i.card.a.isCreature).length;
             if (n && source && g.battlefield.includes(source)) addCounters(g, source, '+1/+1', n, ev, source);
             ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiled ${ys.length} card${ys.length === 1 ? '' : 's'} from ${o === g ? 'your' : plName(g, o) + "'s"} graveyard (${n} creature card${n === 1 ? '' : 's'}${n ? ': ' + n + ' +1/+1 counter' + (n === 1 ? '' : 's') : ''})`, source }); break;
@@ -14671,14 +14686,27 @@
           break;
         }
         case 'tapOpp': if (g.opp && !g.dry) {          // Cryptic Command, Dispatch, Ice: tap their blockers before an attack (or their best land)
+          if (f.what === 'one' && !f.reflex && !f.noLand && isPod(g)) {          // R15-08 Dispatch in a pod: the creature to tap is any foe's, picked as the spell is cast (a seated person picks, the autopilot takes the most threatening), locked, re-checked at resolution
+            const cs = otherPlayers(g).filter(o => !o.dead).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && !q.phased && targetable(o, q)).map(q => ({ o, q, v: threat(o, g, q) }))).sort((x, y) => y.v - x.v), PL = lockRec ? null : tgtLock(g, f);
+            if (cs.length || PL) {
+              let t = PL ? PL.t : cs[0] && cs[0].q;
+              if (lockRec) { if (g.ask && cs.length > 1) { const pk = decide(g, { kind: 'target', what: 'tapOne', options: cs.map(r => r.q), def: t, source }); if (pk && cs.some(r => r.q === pk)) t = pk; } if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } break; }
+              const od = t && holderOf(g, t);
+              if (!t || !od || !od.battlefield.includes(t) || t.phased || !targetable(od, t)) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); break; }          // CR 608.2b
+              if (tgtGo(g, source, t, ev)) break;
+              t.tapped = true; tapEvent(od, t, ev); ev.push({ type: 'note', text: `Tapped ${t.card.name}`, source }); g._tappedThat = t; break;
+            }
+          }
           const d = g.opp, single = f.what !== 'all', L = single && !lockRec ? tgtLock(g, f) : null;
           if (L && !(L.t && d.battlefield.includes(L.t) && targetable(d, L.t))) { ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); break; }          // CR 608.2b
           const ups = d.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && (!single || targetable(d, q))).sort((x, y) => threat(d, g, y) - threat(d, g, x));
           const ts = L ? [L.t] : f.what === 'all' ? ups : ups.slice(0, 1).concat(ups.length || f.noLand ? [] : d.battlefield.filter(q => q.asLand && !q.tapped && targetable(d, q)).sort((x, y) => (y.produce ? y.produce.amount : 0) - (x.produce ? x.produce.amount : 0)).slice(0, 1));
+          if (lockRec && f.what === 'one' && !f.reflex && g.ask && !g.dry && ups.length > 1) { const pk = decide(g, { kind: 'target', what: 'tapOne', options: ups, def: ts[0], source }); if (pk && ups.includes(pk)) ts[0] = pk; }          // R15-08 Dispatch: a seated person picks the creature to tap as the spell is cast (the exile in the metalcraft line follows it)
           if (lockRec) { if (ts[0]) { lockRec.map.set(f, { t: ts[0] }); lockRec.taken.add(ts[0]); } break; }
           if (f.reflex && !L && g.ask && ups.length > 1) { const pk = decide(g, { kind: 'target', what: 'tapReflex', options: ups, def: ts[0], source }); if (pk && ups.includes(pk)) ts[0] = pk; }          // CT56: a reflexive trigger's target is chosen as it goes on the stack, after the tokens exist: a seated person picks it
           if (single && ts[0] && tgtGo(g, source, ts[0], ev)) break;          // T-TGT
-          ts.forEach(q => { q.tapped = true; tapEvent(d, q, ev); }); if (ts.length) ev.push({ type: 'note', text: `Tapped ${ts.map(q => q.card.name).join(', ')}`, source });          // their permanent becomes tapped (Fallowsage, Quest for Renewal on their side)
+          ts.forEach(q => { q.tapped = true; tapEvent(d, q, ev); }); if (ts.length) ev.push({ type: 'note', text: `Tapped ${ts.map(q => q.card.name).join(', ')}`, source });          // their permanent becomes tapped
+          if (single) g._tappedThat = ts[0] || null;          // R15-08 Dispatch: "that creature" in the metalcraft line is the one just tapped (Fallowsage, Quest for Renewal on their side)
         } break;
         case 'skrelv': {                                                                                  // Skrelv: toxic for the best other attacker; in a match the color its likely blockers share
           const cands = g.battlefield.filter(q => isCreaturePerm(q) && q !== source && canAttack(g, q) && !q.eotToxic).sort((x, y) => (hasKw(g, y, 'double strike') ? 1 : 0) - (hasKw(g, x, 'double strike') ? 1 : 0) || powerOf(g, y) - powerOf(g, x));
@@ -25987,6 +26015,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'biteDamage');          // R15-05: Windswift Slice, Soul's Fire, Bite Down
   CAST_LOCK.push(f => f.type === 'pumpOne' && !!f.foe);          // R15-05: Dizzy Spell: the creature is chosen as it is cast
   CAST_LOCK.push(f => f.type === 'r1502Prot');          // R15-02 Rarity: the target is chosen as the ability goes on the stack (moved onto CAST_LOCK by INT-R15 at merge)
+  CAST_LOCK.push(f => f.type === 'r14c' && f.k === 'greyHost');          // R15-08: Grey Host Reinforcements: an enters trigger, the player is locked as it goes on the stack (lockAbilityFx), not as a spell is cast
+  CAST_LOCK.push(f => f.type === 'damage' && !!f.multi && !!f.any);          // R15-08: Comet Storm: the first target (a player), the extra targets (one per kick) and X are chosen as it is cast
   const lockableBase = f => CAST_LOCK.some(h => h(f)) || f.type === 'donate' || f.type === 'cmdrHome' || f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'destroyStrive' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi) || f.type === 'divideAny' || f.type === 'tapAny') || f.type === 'phaseOutX' || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(x => r703PlayerFx(x) || x.type === 'divideAny' || x.type === 'tapAny')));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
   // T-143: effect types whose target is chosen inline at resolution move into lock mode group by group; each group owns one predicate below (return true for the effects it can lock)
   const lockableA = f => (f.type === 'pumpOne' && !f.self) || f.type === 'attackerPump' || f.type === 'pumpAttacker' || (f.type === 'gainFire' && !!f.target);          // pumps: pumpOne (non-self), attackerPump, pumpAttacker, gainFire
@@ -26018,7 +26048,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function lockKind(f) { return f.type === 'removal' ? (f.how === 'exile' || f.how === 'tuck' || f.how === 'bottom' || f.how === 'warp' ? 'exile' : 'destroy') : f.type === 'bounce' || f.type === 'bounceUp' ? 'bounce' : f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || f.type === 'divideAny' || f.type === 'damage' ? 'damage' : 'other'; }
   function announceLocks(g, source, rec, ev, inst) {
     if (!rec || !ev || g.dry) return;
-    for (const [f, L] of rec.map) { const ts = L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.m, L.t] : [L.t]) : []; if (!ts.length) continue; g._kopalaFail = null; targeted(g, source, ts, ev, { kind: lockKind(f), spell: inst });
+    for (const [f, L] of rec.map) { const ts = L.ts ? L.ts.map(x => x.q).filter(Boolean) : L.t ? (L.m ? [L.m, L.t] : [L.t]) : []; if (!ts.length) continue; g._kopalaFail = null; targeted(g, source, ts, ev, { kind: lockKind(f), spell: inst });
       const kf = g._kopalaFail; g._kopalaFail = null; if (kf && kf.size) { if (L.ts) { L.ts = L.ts.filter(x => !kf.has(x.q)); if (!L.ts.length) rec.map.set(f, { none: true }); } else rec.map.set(f, { none: true }); } }          // CT60: a target Kopala's {2} could not be paid for is dropped
   }
   function lockTargets(g, inst, ev) {
@@ -26075,6 +26105,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function doRemoval(g, f, source, ev) {
     if (f.vote) { if (!lockRec) councilJudgment(g, f, source, ev); return; }
     if (f.metal && g.battlefield.filter(q => artOn(g, q)).length < 3) return;          // Dispatch: metalcraft
+    if (f.thatTapped) { const t = g._tappedThat; g._tappedThat = null; if (lockRec || !t) return; const d = (isPod(g) ? g.match.players.find(x => x !== g && x.battlefield.includes(t)) : null) || g.opp; if (d && d.battlefield.includes(t)) against(g, t, () => removalOf(g, f, source, ev, t)); return; }          // R15-08 Dispatch: exile exactly the creature the first line tapped (already targeted once, so no second pick or ward check)
     const L = lockRec ? null : tgtLock(g, f);
     let t = L ? L.t : pickRemovalTarget(g, f);
     if (L && !(t && lockLegal(g, t, f))) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: ${source ? 'the ability' : 'the spell'} does nothing`, source }); return; }          // CR 608.2b

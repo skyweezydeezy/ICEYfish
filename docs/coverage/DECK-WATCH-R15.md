@@ -26,7 +26,7 @@ Why the lines were blind: the generic board has only Mountains in the library (a
 | Consider | Surveil 1. (Look at the top card of your library. You may put it into your graveyard.) | EXECUTED now | surveil event logged |
 | Derevi, Empyrial Tactician | When ~ enters and whenever a creature you control deals combat damage to a player, you may tap or un | EXECUTED now | tapped permanents 15->14 |
 | Diregraf Colossus | ~ enters with a +1/+1 counter on it for each Zombie card in your graveyard. | EXECUTED now | 2 +1/+1 counters |
-| Dispatch | Metalcraft — If you control three or more artifacts, exile that creature. | **real gap** | Serra Angel not exiled |
+| Dispatch | Metalcraft — If you control three or more artifacts, exile that creature. | EXECUTED now (R15-08 fixed it) | exile hits the creature that was tapped |
 | Emry, Lurker of the Loch | {T}: Choose target artifact card in your graveyard. You may cast that card this turn. (You still pay its costs. Timing rules still apply.) | EXECUTED now | a graveyard artifact may be cast this turn |
 | Endurance | When ~ enters, up to one target player puts all the cards from their graveyard on the bottom of thei | EXECUTED now | their graveyard (4) went to the bottom of their library (the engine targets a player whose graveyard is worth reanimating from) |
 | Ephemerate | Exile target creature you control, then return it to the battlefield under its owner's control. | EXECUTED now | Mulldrifter exiled and returned (its enters-trigger drew again, hand 2->4), Ephemerate exiled with rebound |
