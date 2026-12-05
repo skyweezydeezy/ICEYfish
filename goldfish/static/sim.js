@@ -11457,6 +11457,61 @@
     const sv = olPend; olPend = null;
     try { return applyEffectsRaw(g, fx, source, ev, subject); } finally { olShut(g, ev, olPend); olPend = sv; }
   }
+  // INT-R21 (merge, behaviour-neutral): case bodies moved out of applyEffectsRaw so its stack frame stays small (combo-board: deep trigger loops recurse through it)
+  function r21h_r2105Zombies(g, f, source, ev, subject) {          // Hela: "you may create that many tapped 2/2 black Zombie creature tokens" (a person is asked; the autopilot always makes them)
+          const k = g.thatMuch || 0; if (!(k > 0)) return;
+          if (g.ask && !g.dry && decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${source ? source.card.name : 'Hela'}: create ${k} tapped 2/2 Zombies?`, text: `You may create ${k} tapped 2/2 black Zombie creature tokens (once each turn).`, yes: `Create ${k} Zombies`, no: 'No', source }) !== 'yes') { if (source && source.onceUsed) source.onceUsed = source.onceUsed.filter(u => !(u.t && u.t.kinds && u.t.kinds.includes('anyLoseLife'))); return; }          // a declined "you may" does not use up "do this only once each turn": a later loss that turn may still make Zombies
+          createTokens(g, { type: 'token', n: k, tapped: true, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'], keywords: [], artifact: false, name: 'Zombie' }, Math.min(k, 60), ev, source); return;
+  }
+  function r21h_r2106Reach(g, f, source, ev, subject) {          // R21-06 Aquastrand Spider: target creature with a +1/+1 counter (any player's) gains reach until end of turn; chosen as the ability goes on the stack
+          const all = [g].concat(otherPlayers(g)), holder = q => all.find(o => o.battlefield.includes(q)), L = lockRec ? null : tgtLock(g, f), nm = source && source.card ? source.card.name + ': ' : '';
+          const legal = q => { const o = holder(q); return !!o && isCreaturePerm(q) && !q.phased && r2106Ctr(q) && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
+          let t = null;
+          if (L) { t = L.t; if (!(t && legal(t))) { ev.push({ type: 'note', text: `${nm}${t ? t.card.name + ' is no longer a legal target' : 'no target'}: the ability does nothing`, source }); return; } }
+          else {
+            const pool = all.flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q)))), mine = pool.filter(q => holder(q) === g), bl = g._r2106;
+            t = (bl ? r2106Pick(g, mine, bl.atk, bl.g) : null) || mine.sort((x, y) => toughnessOf(g, y) - toughnessOf(g, x) || creatureValue(g, y) - creatureValue(g, x))[0] || null;          // the autopilot gives reach to its own creature (never an opponent's)
+            if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2106Reach', options: pool, def: t, f, source }); if (pk && pool.includes(pk)) t = pk; }
+          }
+          if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } else lockRec.map.set(f, { none: true }); return; }
+          if (!t) { ev.push({ type: 'note', text: `${nm}no creature to target: the ability does nothing`, source }); return; }
+          const o = holder(t); if (!L && o !== g && !g.dry && targeted(g, source, t, ev, { late: true })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the ability does nothing`, source }); return; }
+          grantKw(g, t, ['reach']); touch(o); ev.push({ type: 'note', text: `${nm}${t.card.name} gains reach until end of turn`, source }); return;
+  }
+  function r21h_r2106Kw(g, f, source, ev, subject) {          // R21-06 Shifting Ceratops: this creature gains your choice of reach, trample, or haste until end of turn (a choice, not a target: made as it resolves)
+          if (!source || !g.battlefield.includes(source)) return;
+          const ks = f.keywords, own = g.activeTurn !== false, def = g._r2106 ? 'reach' : own ? (source.sick && !hasKw(g, source, 'haste') ? 'haste' : 'trample') : 'reach';          // blocking: reach; its own turn: haste when it is summoning sick, else trample
+          let kw = def;
+          if (g.ask && !g.dry) { const mo = ks.map(k => ({ mode: k, text: k[0].toUpperCase() + k.slice(1) })), pk = decide(g, { kind: 'mode', title: `${source.card.name}: gains your choice of reach, trample, or haste until end of turn`, options: mo, def: mo.find(o => o.mode === def), pick: 1, source }), m = Array.isArray(pk) ? pk[0] : pk; if (m && (m.mode || m) && ks.includes(m.mode || m)) kw = m.mode || m; }
+          grantKw(g, source, [kw]); touch(g); ev.push({ type: 'note', text: `${source.card.name} gains ${kw} until end of turn`, source }); return;
+  }
+  function r21h_r2101Mana(g, f, source, ev, subject) {          // R21-01 Culber and Stamets (two mana of any one color), Starfleet Academy (as many mana of the chosen color as creature types among non-Borg creatures you control): ONE color for all of it (106.1b); a person chooses, the autopilot takes the color its hand needs most
+          const n = f.n === 'TYPES' ? r1901Types(g) : f.n, cols = ['W', 'U', 'B', 'R', 'G'], cnt = {};
+          for (const i of g.hand) for (const pp of ((i.card.a.cost && i.card.a.cost.pips) || [])) for (const c of pp) if (cols.includes(c)) cnt[c] = (cnt[c] || 0) + 1;
+          let col = cols.slice().sort((x, y) => (cnt[y] || 0) - (cnt[x] || 0))[0];
+          if (g.ask && !g.dry) col = decide(g, { kind: 'color', options: cols, def: col, counts: cnt, source }) || col;
+          for (let k = 0; k < n; k++) g.floating.push({ src: null, colors: new Set([col]), floating: true });
+          if (n > 0) ev.push({ type: 'mana', n, source }); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}adds ${n} {${col}}`, source }); return;
+  }
+  function r21h_r2101Heir(g, f, source, ev, subject) {          // R21-01 Gwyndala: the Equipment token just created is attached to her
+          const tk = g._lastTok; if (!tk || !source || tk === source || !g.battlefield.includes(tk) || !g.battlefield.includes(source) || !isCreaturePerm(source)) return;
+          tk.attachedTo = source.iid; tk.ts = nextTs(g); touch(g); ev.push({ type: 'equip', perm: tk, target: source }); ev.push({ type: 'note', text: `${tk.card.name} is attached to ${source.card.name}`, source }); return;
+  }
+  function r21h_r2101Copy(g, f, source, ev, subject) {          // R21-01 Gwyndala: each Equipment token you control becomes a copy of target Equipment you control until end of turn (the record p.wood is Hall of Echoes': undone at the end step). The target is chosen as the ability goes on the stack (CAST_LOCK); 608.2b: gone at resolution, nothing happens
+          const legal = q => g.battlefield.includes(q) && q.card.a.isEquipment && !q.phased && !hasKw(g, q, 'shroud'), L = lockRec ? null : tgtLock(g, f), nm = source && source.card ? source.card.name + ': ' : '';
+          let t = null;
+          if (L) { t = L.t; if (!(t && legal(t))) { ev.push({ type: 'note', text: `${nm}${t ? t.card.name + ' is no longer a legal target' : 'no target'}: the ability does nothing`, source }); return; } }
+          else {
+            const pool = g.battlefield.filter(legal);
+            t = pool.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0) || (y.token ? 0 : 1) - (x.token ? 0 : 1))[0] || null;
+            if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2101Copy', options: pool, def: t, f, source }); if (pk && pool.includes(pk)) t = pk; }
+          }
+          if (lockRec) { lockRec.map.set(f, t ? { t } : { none: true }); return; }
+          if (!t) { ev.push({ type: 'note', text: `${nm}no Equipment to target: the ability does nothing`, source }); return; }
+          const cc = copiableCard(t); let k = 0;
+          for (const q of g.battlefield.filter(x => x.token && x.card.a.isEquipment && !x.phased)) { if (q.card === cc) continue; q.wood = q.wood || { card: q.card, produce: q.produce, asLand: q.asLand }; q.card = cc; know(g, q.card); k++; }
+          touch(g); ev.push({ type: 'note', text: `${nm}${k} Equipment token${k === 1 ? '' : 's'} become${k === 1 ? 's' : ''} a copy of ${t.card.name} until end of turn`, source }); return;
+  }
   function applyEffectsRaw(g, fx, source, ev, subject) {
     if (fx && fx.length && !g.dry && !lockRec && tableHas(g, 'crimeTrig') && fx !== g._crimedFx && crimeCommitted(g, fx, null)) fireCrimes(g, ev);          // T-025: you commit a crime (Gisa, Kaervek); a spell did so as it was cast (castCard)
     for (const f of fx) {
@@ -13352,11 +13407,7 @@
           if (f.countersSelf && source && g.battlefield.includes(source) && dead.length + lost > 0) addCounters(g, source, '+1/+1', dead.length + lost, ev, source);          // Whiptongue Hydra: a counter for each creature destroyed
           break;
         }
-        case 'r2105Zombies': {          // Hela: "you may create that many tapped 2/2 black Zombie creature tokens" (a person is asked; the autopilot always makes them)
-          const k = g.thatMuch || 0; if (!(k > 0)) break;
-          if (g.ask && !g.dry && decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${source ? source.card.name : 'Hela'}: create ${k} tapped 2/2 Zombies?`, text: `You may create ${k} tapped 2/2 black Zombie creature tokens (once each turn).`, yes: `Create ${k} Zombies`, no: 'No', source }) !== 'yes') { if (source && source.onceUsed) source.onceUsed = source.onceUsed.filter(u => !(u.t && u.t.kinds && u.t.kinds.includes('anyLoseLife'))); break; }          // a declined "you may" does not use up "do this only once each turn": a later loss that turn may still make Zombies
-          createTokens(g, { type: 'token', n: k, tapped: true, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'], keywords: [], artifact: false, name: 'Zombie' }, Math.min(k, 60), ev, source); break;
-        }
+        case 'r2105Zombies': r21h_r2105Zombies(g, f, source, ev, subject); break;
         case 'r2105Tutor': r2105Tutor(g, ev, source); break;          // R21-05 Dark Tutor
         case 'loseLife': g.life -= n; ev.push({ type: 'note', text: `You lose ${n} life (${g.life})`, source }); checkDeath(g, ev); break;
         case 'tutor': { if (f.upTo) { tutorUpTo(g, f, ev, source); break; } const tf = f.delirAny && deliriumTypes(g) >= 4 ? Object.assign({}, f, { subtype: null, delirAny: false }) : f;          // Demonic Counsel: delirium, "instead search for any card"
@@ -14306,26 +14357,8 @@
           const o = holder(t); if (!L && o !== g && !g.dry && targeted(g, source, t, ev, { late: true })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the ability does nothing`, source }); break; }
           const X = f.x === 'TYPES' ? r1901Types(g) : Math.max(0, source && g.battlefield.includes(source) ? powerOf(g, source) : (source && source.card.a.power) || 0);
           t.eotP = (t.eotP || 0) + X; t.eotT = (t.eotT || 0) + X; touch(o); ev.push({ type: 'pump', perms: [t], p: X, t: X, source }); ev.push({ type: 'note', text: `${nm}${t.card.name} gets +${X}/+${X} until end of turn`, source }); break; }
-        case 'r2106Reach': {          // R21-06 Aquastrand Spider: target creature with a +1/+1 counter (any player's) gains reach until end of turn; chosen as the ability goes on the stack
-          const all = [g].concat(otherPlayers(g)), holder = q => all.find(o => o.battlefield.includes(q)), L = lockRec ? null : tgtLock(g, f), nm = source && source.card ? source.card.name + ': ' : '';
-          const legal = q => { const o = holder(q); return !!o && isCreaturePerm(q) && !q.phased && r2106Ctr(q) && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
-          let t = null;
-          if (L) { t = L.t; if (!(t && legal(t))) { ev.push({ type: 'note', text: `${nm}${t ? t.card.name + ' is no longer a legal target' : 'no target'}: the ability does nothing`, source }); break; } }
-          else {
-            const pool = all.flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q)))), mine = pool.filter(q => holder(q) === g), bl = g._r2106;
-            t = (bl ? r2106Pick(g, mine, bl.atk, bl.g) : null) || mine.sort((x, y) => toughnessOf(g, y) - toughnessOf(g, x) || creatureValue(g, y) - creatureValue(g, x))[0] || null;          // the autopilot gives reach to its own creature (never an opponent's)
-            if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2106Reach', options: pool, def: t, f, source }); if (pk && pool.includes(pk)) t = pk; }
-          }
-          if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } else lockRec.map.set(f, { none: true }); break; }
-          if (!t) { ev.push({ type: 'note', text: `${nm}no creature to target: the ability does nothing`, source }); break; }
-          const o = holder(t); if (!L && o !== g && !g.dry && targeted(g, source, t, ev, { late: true })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the ability does nothing`, source }); break; }
-          grantKw(g, t, ['reach']); touch(o); ev.push({ type: 'note', text: `${nm}${t.card.name} gains reach until end of turn`, source }); break; }
-        case 'r2106Kw': {          // R21-06 Shifting Ceratops: this creature gains your choice of reach, trample, or haste until end of turn (a choice, not a target: made as it resolves)
-          if (!source || !g.battlefield.includes(source)) break;
-          const ks = f.keywords, own = g.activeTurn !== false, def = g._r2106 ? 'reach' : own ? (source.sick && !hasKw(g, source, 'haste') ? 'haste' : 'trample') : 'reach';          // blocking: reach; its own turn: haste when it is summoning sick, else trample
-          let kw = def;
-          if (g.ask && !g.dry) { const mo = ks.map(k => ({ mode: k, text: k[0].toUpperCase() + k.slice(1) })), pk = decide(g, { kind: 'mode', title: `${source.card.name}: gains your choice of reach, trample, or haste until end of turn`, options: mo, def: mo.find(o => o.mode === def), pick: 1, source }), m = Array.isArray(pk) ? pk[0] : pk; if (m && (m.mode || m) && ks.includes(m.mode || m)) kw = m.mode || m; }
-          grantKw(g, source, [kw]); touch(g); ev.push({ type: 'note', text: `${source.card.name} gains ${kw} until end of turn`, source }); break; }
+        case 'r2106Reach': r21h_r2106Reach(g, f, source, ev, subject); break;
+        case 'r2106Kw': r21h_r2106Kw(g, f, source, ev, subject); break;
         case 'r2004Melee': {          // R20-04 Glory to the Empire!: melee (702.121): each creature you control gets +1/+1 for each opponent you attacked this combat (an attack on a planeswalker or battle is not an attack on its controller)
           if (!subject || !g.battlefield.includes(subject)) break;
           const defs = new Set(); for (const q of g.battlefield) if (q.attacking && q.attackPw == null && q.attackBt == null) { const d = atkDef(g, q); if (d) defs.add(d); }
@@ -15293,30 +15326,9 @@
           if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'attachTo', options: cs, def: c || null, optional: true, f: { equip: e }, source }); c = pk && cs.includes(pk) ? pk : null; }
           if (!c || c.iid === e.attachedTo) break;
           e.attachedTo = c.iid; e.ts = nextTs(g); touch(g); ev.push({ type: 'equip', perm: e, target: c }); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${e.card.name} attached to ${c.card.name}`, source }); break; }
-        case 'r2101Mana': {          // R21-01 Culber and Stamets (two mana of any one color), Starfleet Academy (as many mana of the chosen color as creature types among non-Borg creatures you control): ONE color for all of it (106.1b); a person chooses, the autopilot takes the color its hand needs most
-          const n = f.n === 'TYPES' ? r1901Types(g) : f.n, cols = ['W', 'U', 'B', 'R', 'G'], cnt = {};
-          for (const i of g.hand) for (const pp of ((i.card.a.cost && i.card.a.cost.pips) || [])) for (const c of pp) if (cols.includes(c)) cnt[c] = (cnt[c] || 0) + 1;
-          let col = cols.slice().sort((x, y) => (cnt[y] || 0) - (cnt[x] || 0))[0];
-          if (g.ask && !g.dry) col = decide(g, { kind: 'color', options: cols, def: col, counts: cnt, source }) || col;
-          for (let k = 0; k < n; k++) g.floating.push({ src: null, colors: new Set([col]), floating: true });
-          if (n > 0) ev.push({ type: 'mana', n, source }); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}adds ${n} {${col}}`, source }); break; }
-        case 'r2101Heir': {          // R21-01 Gwyndala: the Equipment token just created is attached to her
-          const tk = g._lastTok; if (!tk || !source || tk === source || !g.battlefield.includes(tk) || !g.battlefield.includes(source) || !isCreaturePerm(source)) break;
-          tk.attachedTo = source.iid; tk.ts = nextTs(g); touch(g); ev.push({ type: 'equip', perm: tk, target: source }); ev.push({ type: 'note', text: `${tk.card.name} is attached to ${source.card.name}`, source }); break; }
-        case 'r2101Copy': {          // R21-01 Gwyndala: each Equipment token you control becomes a copy of target Equipment you control until end of turn (the record p.wood is Hall of Echoes': undone at the end step). The target is chosen as the ability goes on the stack (CAST_LOCK); 608.2b: gone at resolution, nothing happens
-          const legal = q => g.battlefield.includes(q) && q.card.a.isEquipment && !q.phased && !hasKw(g, q, 'shroud'), L = lockRec ? null : tgtLock(g, f), nm = source && source.card ? source.card.name + ': ' : '';
-          let t = null;
-          if (L) { t = L.t; if (!(t && legal(t))) { ev.push({ type: 'note', text: `${nm}${t ? t.card.name + ' is no longer a legal target' : 'no target'}: the ability does nothing`, source }); break; } }
-          else {
-            const pool = g.battlefield.filter(legal);
-            t = pool.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0) || (y.token ? 0 : 1) - (x.token ? 0 : 1))[0] || null;
-            if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2101Copy', options: pool, def: t, f, source }); if (pk && pool.includes(pk)) t = pk; }
-          }
-          if (lockRec) { lockRec.map.set(f, t ? { t } : { none: true }); break; }
-          if (!t) { ev.push({ type: 'note', text: `${nm}no Equipment to target: the ability does nothing`, source }); break; }
-          const cc = copiableCard(t); let k = 0;
-          for (const q of g.battlefield.filter(x => x.token && x.card.a.isEquipment && !x.phased)) { if (q.card === cc) continue; q.wood = q.wood || { card: q.card, produce: q.produce, asLand: q.asLand }; q.card = cc; know(g, q.card); k++; }
-          touch(g); ev.push({ type: 'note', text: `${nm}${k} Equipment token${k === 1 ? '' : 's'} become${k === 1 ? 's' : ''} a copy of ${t.card.name} until end of turn`, source }); break; }
+        case 'r2101Mana': r21h_r2101Mana(g, f, source, ev, subject); break;
+        case 'r2101Heir': r21h_r2101Heir(g, f, source, ev, subject); break;
+        case 'r2101Copy': r21h_r2101Copy(g, f, source, ev, subject); break;
         case 'flickerSubj': {          // R8-09b: Gossip's Talent level 3: the creature that dealt combat damage may be exiled and come back
           if (!subject || g.dry || !g.battlefield.includes(subject) || !isCreaturePerm(subject)) break;
           let yes = !subject.counters && subject.card.a.triggers.some(z => z.kinds.includes('etb'));
