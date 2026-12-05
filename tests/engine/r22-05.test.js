@@ -1,7 +1,7 @@
 // r22-05 (modal part 5): every modal spell / ability chooses its modes as it is cast (700.2, 601.2b-c); Cryptic Command's counter path locks its second mode's target; "at random" stays at resolution; a copy keeps the original's modes (707.10). Six-mode checks in the layout of tools/new-card-test.js. One block per card; every check is labelled '<card> [mode]' (tools/matrix-check.js reads them).
 // Modes: Practice | goldfish | Duel auto (a / b: both seats) | Duel seated (legal options, defaults = the autopilot, Cancel) | Pod (every opponent) + Pod with a person | Remote (s0 / s1: '<seat>:<kind>' in the per-device log).
 // Fill in each card's SPEC.expect (and board if it needs one); until then its checks FAIL with TODO. Run: VERBOSE=1 node tools/matrix-check.js tests/engine/r22-05.test.js
-const X = require('./ct51-lib.js')(["Austere Command", "Sheoldred's Edict", "Crux of Fate", "Akroma's Will", "Farewell", "Cryptic Command", "Felidar Retreat", "Summon: Magus Sisters", "Reverberate", "Wrath of God"]);
+const X = require('./ct51-lib.js')(["Austere Command", "Sheoldred's Edict", "Crux of Fate", "Akroma's Will", "Farewell", "Cryptic Command", "Felidar Retreat", "Summon: Magus Sisters", "Reverberate", "Wrath of God", "Dromoka's Command"]);
 const { G, D, check, putOn, lands, T } = X;
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 X.find = n => { const c = X.L.db().byName.get(n) || X.L.db().byName.get(n.split(' // ')[0]); if (!c) throw new Error('not in the database: ' + n); return Object.assign({}, c, { qty: 1 }); };
@@ -73,14 +73,14 @@ const mkCard = (C, S) => {
       let n = 0; const who = S.remoteCaster ? S.remoteCaster(s) : s, holder = S.remoteHolder ? S.remoteHolder(s) : s;
       const r = await remote(() => mkRemote(C, who), gs => run(gs[who]), qq => { if (qq.kind !== S.q) return 'auto'; return n++ === 0 ? Math.min(s, Math.max(0, (qq.options || []).length - 1)) : 'auto'; });
       const ok = r.same && !r.desync && !r.hang && S.done(r.devs[0].gs[who]) && S.done(r.devs[1].gs[who]) && r.log.includes(holder + ':' + S.q) && (!S.remote2 || S.remote2(r, who));
-      check(`${C} [Remote s${s}]: a '${S.q}' question reaches seat ${holder} (${holder}:${S.q}), it picks option ${s}; both devices identical, no desync or hang`, ok, r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : ''));
+      check(`${C} [Remote s${s}]: a '${S.q}' question reaches seat ${holder} (${holder}:${S.q}), it picks option ${s}; both devices identical, no desync or hang`, ok, r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : '') + (r.same ? '' : ' DIFF') + ' zones:' + ['battlefield','graveyard','exile','hand'].map(z => r.devs[0].gs[who][z].filter(i => /Magus/.test((i.card || i).name || '')).length).join('') + ' done:' + [0, 1].map(k => S.done(r.devs[k].gs[who]) + '/' + has(r.devs[k].gs[who], C) + '/' + r.devs[k].gs[who]._dilN).join());
     } catch (e) { check(`${C} [Remote s${s}] (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   });
 };
 // Cancel at the mode sheet backs the whole cast out (601.2: nothing resolved, the card is back in hand)
-const cancelSpell = C => () => { const t = duel(); board(t.a, t.b); const i = X.inst(t.a, C); t.a.hand.push(i); D.seat(t.a); let asked0 = null;
-  const r = D.resolveSync([t.a, t.b], t.a.pid || 0, gs => G.castCard(gs[0], i, false), qq => { if (qq.kind === 'mode' && qq.cancel && asked0 == null) { asked0 = qq.kind; return 'cancel'; } return 'auto'; });
-  check(`${C} [Duel seated] Cancel: Cancel on the mode sheet backs the cast out (card back in hand, nothing resolved, no dilemma: ${t.a._dilN || 0})`, r === D.CANCEL && asked0 === 'mode' && t.a.hand.includes(i) && !X.inGy(t.a, C) && !(t.a._dilN > 0), 'asked ' + asked0 + ' result ' + String(r)); };
+const cancelSpell = (C, K) => () => { const t = duel(); board(t.a, t.b); const i = X.inst(t.a, C); t.a.hand.push(i); D.seat(t.a); let asked0 = null;
+  const r = D.resolveSync([t.a, t.b], t.a.pid || 0, gs => G.castCard(gs[0], i, false), qq => { if (qq.kind === (K || 'mode') && qq.cancel && asked0 == null) { asked0 = qq.kind; return 'cancel'; } return 'auto'; });
+  check(`${C} [Duel seated] Cancel: Cancel on the ${K || 'mode'} sheet backs the cast out (card back in hand, nothing resolved, no dilemma: ${t.a._dilN || 0})`, r === D.CANCEL && asked0 === (K || 'mode') && t.a.hand.includes(i) && !X.inGy(t.a, C) && !(t.a._dilN > 0), 'asked ' + asked0 + ' result ' + String(r)); };
 const dil = g => g._dilN === 1;
 const noCrea = (os, ...ns) => os.every(o => !ns.some(n => has(o, n)));
 const spellDone = C => g => X.inGy(g, C) && dil(g);
@@ -92,6 +92,9 @@ SP("Austere Command", (g, os) => noCrea(os, 'Serra Angel', 'Wurmcoil Engine'), "
 SP("Sheoldred's Edict", (g, os) => os.every(o => crea(o).length === (os.length === 1 ? 1 : 2)), 'each opponent sacrifices one of their two creatures (Pod: each of the three), one dilemma', { solo: null });
 SP("Crux of Fate", (g, os) => noCrea(os, 'Serra Angel', 'Wurmcoil Engine') && !has(g, 'Llanowar Elves'), 'all non-Dragon creatures die (the autopilot\'s mode), one dilemma');
 SP("Akroma's Will", (g, os) => { const e = g.battlefield.find(q => q.card.name === 'Llanowar Elves'); return !!e && ['flying', 'lifelink', 'vigilance', 'indestructible', 'double strike'].some(k => G.hasKw(g, e, k)); }, "the chosen mode's keywords reach the caster's Llanowar Elves, one dilemma", { solo: g => putOn(g, 'Llanowar Elves'), practice: (g, rec) => X.inGy(g, "Akroma's Will") && dil(g) && rec.some(x => x.kind === 'mode' && x.inLock) && ['flying', 'lifelink', 'vigilance', 'indestructible', 'double strike'].some(k => G.hasKw(g, g.battlefield.find(q => q.card.name === 'Llanowar Elves'), k)) });
+SP("Dromoka's Command", (g, os) => true, 'one of its modes (counter / fight) resolves for the caster, one dilemma', { q: 'target', cancel: cancelSpell("Dromoka's Command", 'target'), board: g => putOn(g, 'Memnite'), solo: g => { putOn(g, 'Llanowar Elves'); putOn(g, 'Memnite'); }, practice: g => X.inGy(g, "Dromoka's Command") && dil(g) && crea(g).some(q => q.counters > 0), pdesc: 'the +1/+1 counter lands on one of the caster\'s creatures (no foe: the fight mode is dead), one dilemma', extra: mk => {
+  const s = mk(); const a = asked(s.a, () => cast(s.a, "Dromoka's Command"), d => d.kind === 'mode' ? d.options.filter(o => o.mode.some(f => f.type === 'counters' || f.type === 'fight')).slice(0, 2) : undefined), qs = a.rec, ri = qs.findIndex(x => x.kind === 'resolve');
+  check(`Dromoka's Command [Duel seated] every target (counter and fighter) is asked before 'resolve' (601.2c): nothing is asked as it resolves (${qs.map(x => x.kind + (x.inLock ? '@cast' : '')).join(' > ')})`, !qs.slice(ri < 0 ? qs.length : ri).some(x => x.kind === 'target' || x.kind === 'mode'), JSON.stringify(qs.map(x => x.kind))); } });
 SP("Farewell", (g, os) => os.every(o => !crea(o).length) && !crea(g).length, 'the autopilot exiles every creature (and more by its modes), one dilemma');
 // ---- (1) modal ability (a trigger with no target): the mode is chosen as it goes on the stack
 mkCard("Felidar Retreat", { q: 'mode', inLock: true, when: 'as the landfall trigger goes on the stack (inside lockAbilityFx)', board: g => putOn(g, 'Felidar Retreat'), solo: g => putOn(g, 'Felidar Retreat'), run: g => landEnter(g),
@@ -125,7 +128,8 @@ mkCard("Felidar Retreat", { q: 'mode', inLock: true, when: 'as the landfall trig
 }
 // ---- (3) "choose one at random" (Summon: Magus Sisters, chapters I-III): nothing is chosen, so 700.2 / 601.2b do not apply: the mode is rolled as the chapter resolves, no mode sheet, no dilemma (the chooser faces one only when a player chooses). A seated person is asked only for the TARGET of the rolled mode.
 mkCard("Summon: Magus Sisters", { q: 'target', seat: 'a', inLock: false, noMode: true, when: 'only for the rolled mode\'s target, at resolution (no mode sheet: "at random" has no choice)', solo: g => putOn(g, 'Llanowar Elves'),
-  done: g => has(g, 'Summon: Magus Sisters') && !g._dilN, eff: () => true, edesc: 'the saga enters and its chapter rolls one mode, no dilemma', practice: (g, rec) => has(g, 'Summon: Magus Sisters') && !g._dilN && !rec.some(x => x.kind === 'mode'), pdesc: 'the saga is on the battlefield, no mode sheet, no dilemma', pdesc2: 'the chapter of the first seat rolls a mode, no dilemma',
+  done: g => (has(g, 'Summon: Magus Sisters') || X.inGy(g, 'Summon: Magus Sisters')) && !g._dilN,          // (the rolled mode may be the fight: the saga creature can die to the creature it picks, e.g. Wurmcoil Engine)
+    eff: () => true, edesc: 'the saga enters and its chapter rolls one mode, no dilemma', practice: (g, rec) => has(g, 'Summon: Magus Sisters') && !g._dilN && !rec.some(x => x.kind === 'mode'), pdesc: 'the saga is on the battlefield, no mode sheet, no dilemma', pdesc2: 'the chapter of the first seat rolls a mode, no dilemma',
   nocancel: 'the cast has no choice to back out of (a random mode is not chosen); the target is picked when the chapter resolves (known issue: R22-05 note)' });
 // ---- (4) a COPIED modal spell has the original's modes (707.10, 700.2g): the opponent's Reverberate copies Akroma's Will; the copy asks nothing, takes the modes the caster chose as it was cast, and its controller faces no dilemma. B's Memnite shows which modes the copy used.
 {
