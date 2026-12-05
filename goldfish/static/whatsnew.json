@@ -1,6 +1,7 @@
 {
   "about": "What's new, shown once after an update (tutorial.js). Newest first. v = the version number the change went live in; lines = one or two short sentences a player understands. MAIN adds an entry at each merge: v is the version on the default branch before the merge, plus 1.",
   "entries": [
+    {"v":392,"lines":["The card menu looks the same everywhere: on iPad and phones it now opens as the PC pop-up right beside the card, instead of a sheet from the bottom of the screen."]},
     {"v":391,"lines":["Taught on request: Master of Waves, Sin, Spira's Punishment, Seasoned Pyromancer (its graveyard ability), Wrenn and Six's emblem, Borborygmos Enraged's combat trigger, and the cast triggers of Lashweed Lurker and Distended Mindbender."]},
     {"v":390,"lines":["Taught on request: Salinae, the Ocean Mother (copies your artifact and creature spells as 1/1 Fish), Abyssal Lotus, Ring of Unity, Frost Titan and Mystic Sanctuary; Goramou the Coral-Taken, Magmatic Insight (discard a land as you cast it), Field of the Dead and Tragic Slip.","Now in the app: Man-o'-War, Opposition, Gurmag Angler, Wrenn and Six, Seismic Assault, Lightning Axe, Bone Splinters and 15 more requested cards."]},
     {"v":389,"lines":["A clearer message when a deck cannot be opened: on the start.bat copy it tells you to start start.bat; on the website it says there is no connection."]},
