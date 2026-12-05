@@ -8,7 +8,7 @@
 //     under an OPPONENT's Abolisher nothing can be cast on that player's turn (castBlocked), so the bounce waits.
 // Also: Fading Hope and Blink of an Eye (added to the card data for the deck) are bounces of the plan; Release to the Wind on your own Esika keeps her in exile (CR 903.9a) and the
 // Bridge is cast from there for free. One check per mode: Practice | Goldfish | Duel auto | Duel seated | Pod | Remote.
-const X = require('./ct51-lib.js')(['Esika, God of the Tree // The Prismatic Bridge', 'Unsummon', 'Fading Hope', 'Blink of an Eye', 'Snap', 'Release to the Wind', 'Grand Abolisher', 'Murder', 'Craterhoof Behemoth']);
+const X = require('./ct51-lib.js')(['Esika, God of the Tree // The Prismatic Bridge', 'Unsummon', 'Fading Hope', 'Blink of an Eye', 'Snap', 'Release to the Wind', 'Grand Abolisher', 'Murder', 'Craterhoof Behemoth', 'Lightning Greaves', 'Linvala, Keeper of Silence']);
 const { G, D, check, putOn, lands, T, duel, cast } = X;
 const ES = X.deck.unique.find(c => /^Esika/.test(c.name)); ES.commander = true;
 const O = { turns: 12, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
@@ -93,6 +93,22 @@ T('Duel auto: Release to the Wind on your own Esika at the end of the opponent\'
   check('Esika [duel auto]: Release to the Wind: Esika was exiled by your own Release and holds a free cast (not the command zone)', gi && gi.freeCast && !s.a.command.length && X.inGy(s.a, 'Release to the Wind'), 'hand ' + s.a.hand.map(i => i.card.name));
   s.b.activeTurn = false; s.a.activeTurn = true; s.a.battlefield.forEach(p => { p.tapped = true; }); G.castPhase(s.a);
   check('Esika [duel auto]: Release to the Wind: the Bridge is cast with every land tapped (free), and the permission is used', !!bridgeOn(s.a) && !s.a.hand.some(i => i.card === ES), X.names(s.a));
+});
+
+T('Duel auto: review fixes. A shrouded Esika is not a target; Linvala stops her mana; a deck set to her front face keeps her; no kicker eats the Bridge mana', () => {
+  const s = duelSet(); const e = putEsika(s.a); G.grantKw(s.a, e, ['shroud']); five(s.a); putOn(s.a, 'Forest'); hand(s.a, 'Unsummon'); eot(s);
+  check('Esika [duel auto]: with shroud (Lightning Greaves) she is not bounced at the end of the turn, Unsummon is kept', !!esikaOn(s.a) && X.inHand(s.a, 'Unsummon'), X.names(s.a));
+  lands(s.b, 3, 'Swamp'); s.b.activeTurn = true; hand(s.b, 'Murder');
+  const sh = duelSet(); const e2 = putEsika(sh.a); G.grantKw(sh.a, e2, ['shroud']); putOn(sh.a, 'Grand Abolisher'); five(sh.a); putOn(sh.a, 'Forest'); hand(sh.a, 'Unsummon'); sh.b.activeTurn = false; sh.a.activeTurn = true; G.castPhase(sh.a);
+  check('Esika [duel auto]: with shroud and your own Abolisher, no Unsummon in the main phase either', !!esikaOn(sh.a) && X.inHand(sh.a, 'Unsummon') && !bridgeOn(sh.a), X.names(sh.a));
+  const sp = solo(); sp.opp = null; const e3 = putEsika(sp); G.grantKw(sp, e3, ['shroud']); five(sp); hand(sp, 'Unsummon'); sp.library = sp.library.filter(i => !i.card.a.isPermanent).slice(0, 20); G.playTurn(sp);
+  check('Esika [practice]: with shroud the goldfish turn does not bounce her (no illegal target)', !!esikaOn(sp) && X.inHand(sp, 'Unsummon') && !bridgeOn(sp), X.names(sp));
+  const l = duelSet(); putEsika(l.a); putOn(l.a, 'Grand Abolisher'); five(l.a); hand(l.a, 'Unsummon'); putOn(l.b, 'Linvala, Keeper of Silence'); l.b.activeTurn = false; l.a.activeTurn = true; G.castPhase(l.a);
+  check('Esika [duel auto]: under the opponent\'s Linvala, Keeper of Silence, Esika cannot tap for mana, so five lands do not pay Unsummon + the Bridge', !bridgeOn(l.a) && X.inHand(l.a, 'Unsummon'), X.names(l.a));
+  for (const how of ['faces', 'mdfcFace']) { const f = duelSet(); putEsika(f.a); putOn(f.a, 'Grand Abolisher'); five(f.a); putOn(f.a, 'Forest'); hand(f.a, 'Unsummon'); f.a.opts = Object.assign({}, f.a.opts, { policy: how === 'faces' ? { faces: { [ES.name]: 'front' } } : { mdfcFace: 'front' } }); f.b.activeTurn = false; f.a.activeTurn = true; G.castPhase(f.a);
+    check(`Esika [duel auto]: set to her front face (${how}), she is not converted into the Bridge`, !!esikaOn(f.a) && !bridgeOn(f.a), X.names(f.a)); }
+  const k = duelSet(); putEsika(k.a); putOn(k.a, 'Grand Abolisher'); five(k.a); putOn(k.a, 'Island'); hand(k.a, 'Blink of an Eye'); k.b.activeTurn = false; k.a.activeTurn = true; G.castPhase(k.a);
+  check('Blink of an Eye [duel auto]: in the bounce + Bridge line it is not kicked, so the Bridge is still cast', !!bridgeOn(k.a) && X.inGy(k.a, 'Blink of an Eye'), X.names(k.a));
 });
 
 // ---------------- Duel 1v1 with a seated person

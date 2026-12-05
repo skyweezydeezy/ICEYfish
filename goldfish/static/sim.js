@@ -19313,7 +19313,7 @@
       if (k && pay(g, many(k)) == null) k = 0;
       inst.kicks = k; if (k) { inst.kicked = true; inst.paidMana = (inst.paidMana || 0) + k * (kc.generic + kc.pips.length); ev.push({ type: 'note', text: `${inst.card.name}: kicked ${k} time${k === 1 ? '' : 's'}` }); }
     }
-    if (n != null && inst.card.a.kicker && !inst.freeCast && !g.dry && (kickValue(g, inst.card.a) > 0.5 || ((inst.card.a.kickAsk || inst.card.a.isInstantSorcery) && g.ask))) {          // a person is offered every kicker on a spell (the default stays the autopilot's choice)          // kicker, when the kicked part is worth something and the mana is there
+    if (n != null && inst.card.a.kicker && !inst.freeCast && !g.dry && !g._bbNoKick && (kickValue(g, inst.card.a) > 0.5 || ((inst.card.a.kickAsk || inst.card.a.isInstantSorcery) && g.ask))) {          // a person is offered every kicker on a spell (the default stays the autopilot's choice)          // kicker, when the kicked part is worth something and the mana is there
       const kc = inst.card.a.kicker, X = kc.x ? allUnits(g).length - kc.generic - kc.pips.length : 0, cost = { generic: kc.generic + Math.max(0, X), pips: kc.pips, x: 0 };
       if ((!kc.x || X >= 1) && canPay(cost, allUnits(g)) && (!g.ask || decide(g, { kind: 'protect', options: ['Kick ' + costText(kc)], def: kickValue(g, inst.card.a) > 0.5 ? 'Kick ' + costText(kc) : null, optional: true, why: `${inst.card.name}: pay the kicker for the extra effect`, source: inst }) != null) && pay(g, cost) != null) { inst.paidMana = (inst.paidMana || 0) + cost.generic + cost.pips.length; inst.kicked = true; inst.kickX = X; ev.push({ type: 'note', text: `${inst.card.name} is kicked${kc.x ? ' (X = ' + X + ')' : ''}` }); ev.push({ type: 'kick', text: `${inst.card.name} is cast kicked: paid ${costText(kc)}${kc.x ? ' (X = ' + X + ')' : ''} extra`, source: inst, cost: costText(kc) }); }
     }
@@ -19591,7 +19591,8 @@
     if (g._bbN == null) { const all = g.library.concat(g.hand, g.graveyard || [], g.exile || [], g.command || [], g.battlefield.map(p => p.inst).filter(Boolean)); g._bbN = all.filter(i => i && i.card && i.card.a && (selfBounceSpell(i.card.a) || i.card.a.ruseBounce)).length; }
     return g._bbN >= 4;
   }
-  const bridgeEsika = g => g.battlefield.find(p => p.card.commander && bridgeBack(p.card) && !p.phased && isCreaturePerm(p));
+  const bbTargetable = (g, p) => !hasKw(g, p, 'shroud');          // your own spell may target your hexproof creature, never a shrouded one (Lightning Greaves)
+  const bridgeEsika = g => g.battlefield.find(p => p.card.commander && bridgeBack(p.card) && !p.phased && isCreaturePerm(p) && bbTargetable(g, p));
   const ownAbolisher = g => g.battlefield.some(q => !q.phased && q.card.a.castStax && q.card.a.castStax.ownTurn);          // Grand Abolisher, Dragonlord Dromoka: nothing can answer on your own turn
   function bbPick(g, e, us, withBack, instOnly) {          // the cheapest bounce in hand that can be paid now (withBack: together with the Bridge; Release to the Wind casts it free, Snap pays twice with two lands)
     const back = e.card.a.backCard.a.cost; let pick = null, pc = 0;
@@ -19605,14 +19606,15 @@
     }
     return pick;
   }
-  function bbCast(g, e, pick, win) {          // cast the bounce on Esika (win: outside its owner's main phase, as a response)
+  function bbCast(g, e, pick, win, noKick) {          // cast the bounce on Esika (win: outside its owner's main phase, as a response; noKick: the mana is kept for the Bridge, no optional kicker)
     const was = g.inWindow, wr = g.inResponse; if (win) { g.inWindow = true; g.inResponse = true; }
-    g._selfBounce = e; let ev = null;
-    try { ev = castCard(g, pick); if (win) resolveMyTriggers(g, ev || []); } finally { g._selfBounce = null; if (win) { g.inWindow = was; g.inResponse = wr; } }
+    g._selfBounce = e; if (noKick) g._bbNoKick = true; let ev = null;
+    try { ev = castCard(g, pick); if (win) resolveMyTriggers(g, ev || []); } finally { g._selfBounce = null; g._bbNoKick = false; if (win) { g.inWindow = was; g.inResponse = wr; } }
     return ev;
   }
   function bridgeEot(g, ev) {          // at the end of an opponent's turn (the turn before the owner's own, in a pod)
-    if (!g || g.dry || g.dead || !bbPlan(g) || ownAbolisher(g)) return;          // with your own Abolisher the instant is held to save her; she becomes the Bridge on your turn (bridgeMain)
+    if (!g || g.dry || g.dead || !bbPlan(g) || ownAbolisher(g)) return;
+    if (faceChoice(g, (bridgeEsika(g) || {}).card) === 'front') return;          // the deck is set to keep Esika's front face: no conversion          // with your own Abolisher the instant is held to save her; she becomes the Bridge on your turn (bridgeMain)
     const e = bridgeEsika(g); if (!e) return;
     if (!bbNextTurn(g, e)) return;          // only when the Bridge can follow on the coming turn (its five colours from the lands, all untapped by then)
     const pick = bbPick(g, e, allUnits(g), false, true); if (!pick) return;
@@ -19626,7 +19628,7 @@
     return ok;
   }
   function bridgeSave(d, t, ev, gate) {          // removal aimed at Esika: the bounce answers it (she is a new object in hand: the removal finds nothing)
-    if (!d || d.dry || !t.card.commander || !bridgeBack(t.card) || !bbPlan(d)) return false;
+    if (!d || d.dry || !t.card.commander || !bridgeBack(t.card) || !bbPlan(d) || !bbTargetable(d, t)) return false;
     const pick = bbPick(d, t, allUnits(d), false, true); if (!pick || !gate(true, `Cast ${pick.card.name}: return ${t.card.name} to your hand`)) return false;
     const r = bbCast(d, t, pick, true);
     if (r) { ev.push({ type: 'note', text: `In response, ${pick.card.name} is cast on ${t.card.name}`, source: null }, ...r); d.bbSaved = (d.bbSaved || 0) + 1; }
@@ -19634,14 +19636,14 @@
   }
   function bridgeMain(g) {          // your own main phase: bounce + the Bridge at once, only with your own Abolisher out (no counter is possible) or with a sorcery-speed bounce
     if (g.dry || g._bbAsked === turnSeq(g)) return null;
-    const e = bridgeEsika(g); if (!e) return null;
-    const bcard = e.card.a.backCard, tapE = !e.tapped && !(e.sick && !hasKw(g, e, 'haste')), eu = { src: null, colors: new Set(COLORS), floating: true };
+    const e = bridgeEsika(g); if (!e || faceChoice(g, e.card) === 'front') return null;          // a deck set to keep Esika's front face is never converted
+    const bcard = e.card.a.backCard, tapE = !e.tapped && !(e.sick && !hasKw(g, e, 'haste')) && !abilBlocked(g, e, true), eu = { src: null, colors: new Set(COLORS), floating: true };
     const us = allUnits(g).filter(u => u.src !== e).concat(tapE ? [eu] : []);          // her own mana pays for the bounce: tapped first, it floats while she returns to hand
     const ab = ownAbolisher(g) || !otherPlayers(g).length;
     const pick = bbPick(g, e, us, true, false); if (!pick || (!ab && bbInstant(pick))) return null;          // an instant waits for the end of an opponent's turn
     if (g.ask) { g._bbAsked = turnSeq(g); if (!askUse(g, `Cast ${pick.card.name} on ${e.card.name}, then cast ${bcard.name} from your hand`, `Return ${e.card.name} to your hand and cast her back face`, pick, e)) return null; }
     const ev0 = []; if (tapE) { e.tapped = true; g.floating.unshift(eu); ev0.push({ type: 'note', text: `${e.card.name}: tapped for one mana of any color`, source: e }); }
-    const ev = bbCast(g, e, pick, false); if (!ev) return null; ev.unshift(...ev0);
+    const ev = bbCast(g, e, pick, false, true); if (!ev) return null; ev.unshift(...ev0);
     const c = g.hand.find(i => i.card === e.card || (i.card.name === e.card.name && i.card.commander));
     if (c && canCastBack(g, c)) { const evB = castBackFace(g, c); if (evB) ev.push(...evB); }
     return ev;
