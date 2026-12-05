@@ -13,7 +13,7 @@ Plan: MAIN 11's round-16 mission (small, demand-driven) + docs/agents/INT-R15.md
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
 | R16-01 | session_01K5kL4V9ZiXuozcpRWGheKv | claude/r16-01-teach | A1 Teach pipeline part 2 (tool) | Verified 06888a2, archived |
-| R16-05 | session_01K5kL4Y3HH2MeegLQP98TKq | claude/r16-05-locks | A5 resolution-time picks | Integrated 16bca0b8 |
+| R16-05 | session_01K5kL4Y3HH2MeegLQP98TKq | claude/r16-05-locks | A5 resolution-time picks | Integrated 16bca0b8 + 32a115dd |
 | R16-06 | session_01K5kL4VAodZj7tNJN4Dch5j | claude/r16-06-scaffold | A6 scaffold coverage (tool) | Verified c71aa337, archived |
 | R16-08 | session_01K5kL4Y34NpNZhDYH9Unf6m | claude/r16-08-leftovers | A8 round-15 card leftovers | Verified edd78ae, archived |
 | R16-TRK | session_01K5kL4ZSMN7gzixCXvUTCYu | claude/r16-trk | Star Trek data import | Verified bb1259fd, archived |
@@ -37,3 +37,75 @@ Plan: MAIN 11's round-16 mission (small, demand-driven) + docs/agents/INT-R15.md
 - 10:27Z live Version 376 (5df54678: nac / mdd / mdc / pw27 preview sets) merged: index.json auto-merged, every preview:true entry kept, trk / trc intact; sets 673, r15-06 26, r16-trk 10.
 - 10:29Z engine green on 927b37e4 (v375 + all five branches). R16-08 archived.
 - R16-05 follow-up 1ea7dd3b (pushed, report pending): Soul's Fire / Comet Storm Practice checks assert results, AND one sim.js line: biteDamage with no opponent (Practice / goldfish) now hits the practice opponent's face when the spell says "any target" (before: did nothing). Not test-only: sweep / fingerprint re-run at merge.
+- 10:38Z R16-05 re-reported 32a115dd (engine green), replacing 16bca0b8 (a new report, per INT-R7): Practice checks for Soul's Fire / Comet Storm assert state; ONE sim.js line in biteDamage: with no opponent (Practice / goldfish) an "any target" bite hits the practice opponent (strongest creature's power, damageOpp; before: silently nothing); fix-350a line 88 pinned the old no-op (now damage 6 / life 46, labelled R16-05). Merged (57c93096): matrix-check r16-05 8 cards 0 gaps 0 warnings; fam-1, fix-350a, r14-02, r15-02/05/08, r16-05, r16-08, fastest-duel, builtin-decks-goldfish-b pass. Sweep + fingerprint re-run at 57c93096 (worktree).
+- 10:41Z at 57c93096 (worktree): sweep bad 0, 3213 / 10735, every kind = baseline; fingerprint 8ea75ef0 byte-identical (the new biteDamage line runs only with no opponent; the fingerprint's games all have one). Engine green on 3272b74b (v376 + all branches but the R16-05 follow-up).
+
+## Merged
+| Branch | Commit | Own tests | Notes |
+|---|---|---|---|
+| claude/r16-01-teach | 06888a2 | r16-01 34 | Teach pipeline part 2; merged before A6 (tool only, CLI use only); clean |
+| claude/r16-06-scaffold | c71aa337 | r16-06 27 | multi-step / hidden-info skeletons, SEAT1 / WEAKP warnings; clean |
+| claude/r16-trk | bb1259fd | r16-trk 10 | Star Trek trk 311 / trc 336 + 6 sets' reprint pointers; clean (index.json kept nau) |
+| claude/r16-05-locks | 16bca0b8, then 32a115dd | r16-05 135, fix-350a 37 | cast / trigger-time picks; follow-up: Practice asserts + biteDamage with no opponent; clean |
+| claude/r16-08-leftovers | edd78ae | r16-08 95 (+ r15-02 pins) | R15 leftovers; CAST_LOCK line in own block; clean |
+Live merged in: Version 375 (0f2058f0), Version 376 (5df54678). No conflicts in the round.
+
+## Card matrix (Practice | Goldfish | Duel auto | Duel seated | Pod | Remote); every ok cell names a check (VERBOSE=1; matrix-check 0 gaps on r16-05, r16-08, r16-06, re-run by INT-R16 on the merge)
+- R16-05 Life from the Loam, Soul's Fire, Fluttershy, Rarity, Comet Storm, Kogla, Apex Altisaur, Starfall Invocation: ok in all six (Remote seat 0 and 1); 0 SEAT1 / WEAKP warnings after the follow-up. Cancel n/a for Kogla / Apex (a trigger, not a cast).
+- R16-08 Wear Down, Marionette Master, Spectacular Spider-Man, Nightmare Moon // Princess Luna: ok in all six (seat 0 / 1); Discord: ok in five, Remote n/a (asks nothing; same name on both devices). Luna's six: no Cancel (a trigger after the cost; stated).
+- R16-01, R16-06: n/a (tools; R16-06's two example cards 0 gaps). R16-TRK: n/a (data; nothing taught).
+
+## Usage (get_session; Sonnet medium)
+| Session | Output tokens | Cost USD | Context |
+|---|---|---|---|
+| R16-01 | 26,926 | 0.96 | 163k |
+| R16-TRK | 19,118 | 1.21 | 171k |
+| R16-06 | 28,304 | 1.23 | 164k |
+| R16-08 | 75,139 | 3.84 | 307k |
+| R16-05 | 121,785 | 5.78 | 350k |
+| Work total (5 sessions) | 271,272 | 13.02 | |
+| INT-R16 (Opus medium, at 10:42Z) | 43,148 | 6.40 | 248k |
+Round 15: work $21.36 (8 sessions). Round 16: work $13.02 (5 sessions, avg $2.60). Wall time 09:51Z -> about 10:55Z.
+
+## RECOMMENDATIONS FOR THE NEXT ROUND (round 17): the round-16 after-action review
+### Planned vs happened
+- Planned: five small areas from v374: Teach pipeline wired (A1), scaffold that sees multi-step / hidden picks and weak matrix cells (A6), the remaining resolution-time picks (A5), the round-15 card leftovers (A8), Star Trek data (DATA ONLY). Happened: all five Complete, no conflicts, every branch 0 fingerprint lines and identical sweep counts, matrix 0 gaps. The A6 warning found a REAL engine gap the same round: Soul's Fire did nothing in Practice / goldfish (no opponent); fixed by R16-05. Live moved twice (v375 Nauctis, v376 four preview sets); both merged in minutes.
+- Why it went well: small areas with owned files; A5 / A8 trial-merged in a scratch worktree while A5's CI ran; tool branches merged out of order when they only call each other's CLI.
+- What went wrong: INT-R16 pushed while the R16-01 merge's "engine" run was going, which cancelled all four shards (shown as "engine: failure"). No real failure, about 6 minutes lost.
+- The probe cannot see this kind of work: 0 verdict changes on 7427 common cards, as expected for when-and-who changes. For a timing round the database probe is a regression check only.
+
+### Plain count left
+- Star Trek Teach backlog (R16-TRK, docs/agents/R16-TRK.md): 467 original cards, ok 175 / gap 200 / unmeasured 92. Gap cards by mechanic: counters / proliferate 32, triggers of other permanents 31, other 27, draw / discard 21, removal 18, recursion 17, Station / Spacecraft / Planet 16, tokens 12, mana / cost 12, mill / library 11, copy 9, replacement 7, combat 4, control 3, tutor 2, impulse 1, warp 1.
+- Weak test cells (R16-06): SEAT1 11 cards (r13-02, r13-05, r14-04, r14-08, r14-09), WEAKP 10 cards (r13-09, r14-07, r15-05, r15-08); plus R16-05's finding that the older r15-08 / r14-03 "in response" checks that change state inside the answer callback test nothing (D.resolveSync asks on a copy).
+- Card leftovers: gift promised at resolution for every gift card except Wear Down (Starfall Invocation, Parting Gust, Dawn's Truce...); Comet Storm's cost step pays kicks + X as one pool; Apex Altisaur Enrage; Anypony "may activate" (another player activates); Spider-Man / Selfless Spirit sacrifice not in a person's own ability menu.
+- Database (unchanged from round 15): 249 triaged real gaps on 241 cards, none in a built-in deck; top-3000 unread 28.
+
+| # | Area | Cards / subsystem | Files and regions | Why next | Wave |
+|---|---|---|---|---|---|
+| 1 | Star Trek: Station / Spacecraft / Planet + Warp | the 16 + 1 cards (a new subsystem: station counters, charge thresholds, crewing-like activation) | a new own block in sim.js; parse lines; decide kinds only if needed (tell INT) | a whole set's mechanic; Star Trek is now loadable, so users will build it | A |
+| 2 | Star Trek: counters | the 32 counter cards: Dr. Joseph M'Benga (counter doubling replacement), Deanna Troi (enters with an additional counter), "whenever you put counters on" triggers, quest counters | addCounters (owner this round), own block | the largest Star Trek gap group; the replacement is shared by many older cards too | A |
+| 3 | Star Trek: triggers of other permanents + draw / discard | the 31 + 21 cards (pick about 10 most-played by EDHREC) | own block | the next largest groups | B (after 2: both near addCounters triggers) |
+| 4 | Test hardening (tests only) | the 21 SEAT1 / WEAKP cards' checks; the vacuous "in response" checks in r15-08 / r14-03; then matrix-check --strict in the brief rules | tests/engine/r13-* .. r15-*, tools/matrix-check.js (owner) | makes every past 'ok' cell real; A6's warning already found one engine bug | A |
+| 5 | Gift at cast + cost leftovers | every gift card's promise at cast (Wear Down's R16-08 path made general), Comet Storm cost-step split, Apex Altisaur Enrage | CAST_LOCK (owner), gift fx, effectiveCost lines (named) | rules timing (601.2b: the gift is promised as you cast); round-15/16 known issues | A |
+| 6 | Another player activates / person menus | Anypony "may activate", Spider-Man / Selfless Spirit sacrifice in a person's own ability menu | abilityList, the activated-ability loop (owner) | known issues of rounds 15-16 | B (after 5) |
+| 7 | Probe part 10 | a "when asked" snap (cast-time vs resolution question log) so timing work shows in the probe; deck-watch scenes for the 163 database NOOP lines | tools/engine/oracle-probe.js, deck-watch*.js | the probe saw none of round 16's work | optional |
+| 8 | Teach pipeline live check (MAIN, no session) | read teach-probe.yml's first real comment on the next Teach issue; group open issues with teach-group.js | none | the pipeline is built and tested only with mocks | MAIN |
+| 9 | Top-3000 part 2 | Caged Sun, Chromatic Star, The Eternity Elevator, Bootleggers' Stash (manaUnits) and 6 more | manaUnits (owner) | most-played unread cards | optional, on demand |
+| 10 | Test infra | tests/timings.json refresh (5 new r16 files) | tests/timings.json (MAIN) | shard balance | MAIN, with the merge |
+Hot-spot owners for round 17: area 1 owns its new subsystem block; area 2 owns addCounters / the counter replacement; area 4 owns tools/matrix-check.js; area 5 owns CAST_LOCK / lockAbilityFx / gift fx; area 6 owns abilityList / the activated-ability loop; area 7 owns the probe tools.
+
+### Session plan for round 17
+- Demand-driven, like round 16: 5 Sonnet medium sessions: wave A areas 1, 2, 4, 5; wave B area 3 (after 2) or area 6 (after 5), whichever the owner wants first. Areas 7 and 9 only on the owner's word. One Opus medium compile session. Expect about $13-16 at round-16 rates ($2.60 average; a card area with Pod / Remote checks costs $4-6, a tool or data area about $1).
+
+### Process changes learned while merging (round 16)
+(a) Before EVERY push, the compile session waits until "engine" on its last pushed head is completed (a loop on the check-runs API). A cancelled run shows as "engine: failure" with every shard "cancelled": read the shard conclusions before calling a red real.
+(b) When two card branches must merge in order and the first is still in CI, trial-merge both in a scratch worktree, run the combined tests, sweep and fingerprint there, and compare trees at the real merge (git diff <trial tree> HEAD -- goldfish tests tools): if empty, the trial results stand. Saved about 10 minutes this round.
+(c) Run matrix-check's warnings on the round's OWN new card files before accepting a report, and send WEAKP / SEAT1 back at once: it found a real engine bug (Soul's Fire in Practice). Rule for round 17: card briefs require 0 warnings (--strict).
+(d) A follow-up that touches sim.js is a new report (INT-R7), not a test-only change: re-run sweep and fingerprint at the merge commit even when the session says the new line "only runs with no opponent".
+(e) A data session's "merged live only" commit is not taken (round-15 rule (b) again): live preview sets moved twice; merging live into the compile branch at once and telling the data session which entries to keep was enough.
+(f) For a round of timing / person-choice work the database probe is only a regression check (0 verdict changes expected); keep it (about 15 minutes with 8 shards on 4 cores) but do not expect it to show progress.
+
+## Final state
+- claude/merge-r16: Version 376 (5df54678; v375 and v376 merged in) + R16-01 06888a2, R16-06 c71aa337, R16-TRK bb1259fd, R16-05 16bca0b8 + 32a115dd, R16-08 edd78ae + tests/README.md rows (r16-01, -05, -06, -08, -trk) + docs/coverage/PROBE-R16-FINAL-SLICES.md + docs/agents/R16-BRIEFS.md + this note.
+- Local on the merged engine: sweep bad 0 (3213 / 10735, every kind = v374); fingerprint 8ea75ef0 = v374 = union of reported lines (every branch 0). decks/fastest.json untouched; fastest-duel passes.
+- No PR, no merge into the default branch.
