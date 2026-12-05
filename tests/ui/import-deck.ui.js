@@ -1,6 +1,6 @@
-// Import deck: the Import button next to the deck box takes a Mana Pool deck link (the only link read directly, in the page) or the file or
-// text from any deck site's Export button (Choose file, drop on the box, paste), and fills the box with a clean decklist: commander marked,
-// quantities, set and collector number kept, sideboard left out, named for Save. Other sites' links are never fetched: they point to Export.
+// Import deck: the Import button next to the deck box takes the file or text from any deck site's Export button (Mana Pool's included; Choose
+// file, drop on the box, paste), and fills the box with a clean decklist: commander marked,
+// quantities, set and collector number kept, sideboard left out, named for Save. A pasted deck-site link (Mana Pool's too) is never fetched: it points to Export. A Commander import with no commander marked opens a pop-up to pick one.
 // The Export files (Moxfield text/MTGO/Arena/CSV, Archidekt text/CSV, Mana Pool, MTGO .dek) are fixtures in tests/fixtures/import, shaped after
 // the documented exports (none is a captured real export). The owner's Mana Pool ref is checked on Buy deck and Copy Mana Pool link, with a
 // stubbed ref and with the placeholder. No live requests. Needs playwright and a static server on :8800 (node tests/run.js --ui import-deck).
@@ -10,7 +10,8 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail !== undefined ? '   [' + detail + ']' : '')); };
 const fx = f => fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'import', f), 'utf8');
 const URL0 = 'http://127.0.0.1:8800/';
-const MP = 'https://manapool.com/add-deck?deck=MSBBdHJheGEsIFByYWV0b3JzJyBWb2ljZQoxIFNvbCBSaW5nIFtDMjFdIDI2MwozIElzbGFuZA';          // "1 Atraxa, Praetors' Voice / 1 Sol Ring [C21] 263 / 3 Island"
+const MP = 'https://manapool.com/add-deck?deck=MSBBdHJheGEsIFByYWV0b3JzJyBWb2ljZQoxIFNvbCBSaW5nIFtDMjFdIDI2MwozIElzbGFuZA';          // a Mana Pool add-deck link: no longer imported, only guided to Export
+const MPLIST = "1 Atraxa, Praetors' Voice\n1 Sol Ring [C21] 263\n3 Island";          // what Mana Pool's export gives: no commander marker, 60-card style size
 const CORS = { 'access-control-allow-origin': '*' };
 (async () => {
   const b = await chromium.launch();
@@ -30,14 +31,14 @@ const CORS = { 'access-control-allow-origin': '*' };
   const msgs = p => p.evaluate(() => document.querySelector('#deckMsgs').textContent);
   const toasts = p => p.evaluate(() => document.querySelector('#toast').textContent);
 
-  // ---- links: Mana Pool imports in the page; any other deck site only points to its Export button (and is never fetched)
+  // ---- links: no deck site (Mana Pool included) is read from a link; each only points to its Export button (and is never fetched)
   { const hits = [];
     const { ctx, p } = await fresh(async c => { c.on('request', r => { if (/archidekt|moxfield|tappedout|mtggoldfish|deckstats/.test(r.url())) hits.push(r.url()); }); await c.route(u => /archidekt|moxfield|tappedout|mtggoldfish|deckstats/.test(u.hostname), r => r.abort()); });
     check('the Import button is one word, and the sheet starts hidden', (await p.textContent('#importDeck')).trim() === 'Import' && !(await p.isVisible('#importRow')));
     await p.click('#importDeck');
-    check('...it opens a box that names Mana Pool links', await p.isVisible('#importUrl') && /Mana Pool deck link/.test(await p.getAttribute('#importUrl', 'placeholder')) && await p.isVisible('#importGo'));
+    check('...it opens a box for an exported list', await p.isVisible('#importUrl') && /exported list/.test(await p.getAttribute('#importUrl', 'placeholder')) && await p.isVisible('#importGo'));
     await doImport(p, MP);
-    check('Mana Pool add-deck link: read in the page, printings keep their form, no commander marker', (await box(p)) === "Deck\n1 Atraxa, Praetors' Voice\n1 Sol Ring (C21) 263\n3 Island", JSON.stringify(await box(p)));
+    check('a Mana Pool add-deck link is not imported: the message points to Export', /Mana Pool does not let other web pages/.test(await msgs(p)) && /Export/.test(await msgs(p)), await msgs(p));
     await p.fill('#deckText', ''); await doImport(p, 'https://www.moxfield.com/decks/oEWXWHM5eEGMmopExLWRCA');
     const mm = await msgs(p);
     check('a Moxfield link is not fetched: the box stays empty and the message points to Export and Choose file', (await box(p)) === '' && /Moxfield does not let other web pages read its decks/.test(mm) && /Export/.test(mm) && /Choose file/.test(mm), mm);
@@ -48,7 +49,7 @@ const CORS = { 'access-control-allow-origin': '*' };
     await p.fill('#deckText', 'https://tappedout.net/mtg-decks/some-deck/'); await p.click('#loadDeck'); await p.waitForTimeout(400);
     check('a deck-site link pasted in the deck box and Load deck gets the message too', /TappedOut does not let other web pages/.test(await msgs(p)));
     await p.fill('#deckText', MP); await p.click('#loadDeck'); await p.waitForTimeout(600);
-    check('a Mana Pool link pasted in the deck box and Load deck imports it', /^Deck\n1 Atraxa/.test(await box(p)));
+    check('a Mana Pool link pasted in the deck box and Load deck is guided to Export, nothing imported', /Mana Pool does not let other web pages/.test(await msgs(p)) && (await box(p)) === MP);
     await doImport(p, 'https://example.com/decks/12');
     check('a link from another site: a clear error', /not a deck link I can read/.test(await msgs(p)));
     await doImport(p, 'banana');
@@ -66,21 +67,21 @@ const CORS = { 'access-control-allow-origin': '*' };
     check('a plain list (with a Specialty line) is left exactly as typed', (await box(p)) === 'Commander\n1 Frodo, Adventurous Hobbit\n\nDeck\n1 Sol Ring\n// Specialty\n');
     await ctx.close(); }
 
-  // ---- the owner's Mana Pool ref: on every outgoing Mana Pool link, never a ref that came in with a pasted link
+  // ---- the owner's Mana Pool ref: on every outgoing Mana Pool link
   { const mpRef = async ref => {
       const { ctx, p } = await fresh(async c => { if (ref) await c.route(u => u.pathname === '/ICEYfish/app.js' || /\/app\.js$/.test(u.pathname), async r => { const resp = await r.fetch(); r.fulfill({ response: resp, body: (await resp.text()).replace('__MANAPOOL_REF__', ref) }); }); });
       await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
       const opened = []; await p.exposeFunction('__opened', u => opened.push(u)); await p.evaluate(() => { window.open = u => { window.__opened(u); }; });
-      await doImport(p, MP + '&ref=someoneelse');
+      await p.fill('#deckText', MPLIST.replace('[C21] 263', '(C21) 263')); await p.click('#loadDeck'); await p.waitForTimeout(700);
       await p.click('#buyDeckMP'); await p.waitForTimeout(200);
       await p.click('#copyMP'); await p.waitForTimeout(300);
       const copied = await p.evaluate(() => navigator.clipboard.readText());
       await ctx.close(); return { opened: opened[0] || '', copied };
     };
     const withRef = await mpRef('testref'), without = await mpRef('');
-    check('Buy deck after an import carries the owner\'s ref once, never the pasted link\'s', /add-deck\?deck=[A-Za-z0-9_-]+&ref=testref$/.test(withRef.opened) && !/someoneelse/.test(withRef.opened), withRef.opened);
+    check('Buy deck after a load carries the owner\'s ref once', /add-deck\?deck=[A-Za-z0-9_-]+&ref=testref$/.test(withRef.opened) && (withRef.opened.match(/ref=/g) || []).length === 1, withRef.opened);
     check('Copy Mana Pool link copies a link with the owner\'s ref', /^https:\/\/manapool\.com\/add-deck\?deck=[A-Za-z0-9_-]+&ref=testref$/.test(withRef.copied), withRef.copied);
-    check('with the placeholder (no ref filled in by the deploy) no ref goes out, and still not the pasted one', /add-deck\?deck=[A-Za-z0-9_-]+$/.test(without.opened) && /add-deck\?deck=[A-Za-z0-9_-]+$/.test(without.copied) && !/ref=/.test(without.opened + without.copied), without.opened);
+    check('with the placeholder (no ref filled in by the deploy) no ref goes out', /add-deck\?deck=[A-Za-z0-9_-]+$/.test(without.opened) && /add-deck\?deck=[A-Za-z0-9_-]+$/.test(without.copied) && !/ref=/.test(without.opened + without.copied), without.opened);
   }
 
   // ---- the Export files: Choose file, paste, and drop on the box
@@ -101,6 +102,9 @@ const CORS = { 'access-control-allow-origin': '*' };
       await p.setInputFiles('#importFile', path.join(FX, f)); await p.waitForTimeout(500);
       const got = await box(p);
       check(label, got === (f === 'manapool.txt' ? 'Deck\n1 Frodo, Adventurous Hobbit (LTC) 1\n1 Sol Ring (C21) 263\n2 Island (MH3) 310' : want), JSON.stringify(got).slice(0, 160));          // a Mana Pool list has no commander marker
+      { const open = await p.isVisible('.cmdr-pop');
+        if (f === 'manapool.txt') check('Mana Pool export (no commander): the commander pop-up opens', open, String(open)); else if (open) check(label + ': no pop-up', false);
+        if (open) await p.click('.cmdr-pop .cmdr-close'); }
       if (f === 'moxfield-mtgo.txt') check('...named from the file name', /Imported "moxfield-mtgo"/.test(await toasts(p)), await toasts(p));
     }
     await p.fill('#deckText', ''); if (!(await p.isVisible('#importRow'))) await p.click('#importDeck');
@@ -115,6 +119,49 @@ const CORS = { 'access-control-allow-origin': '*' };
     await p.click('#importRow .info-tog');
     check('one line on where each site\'s Export is, folded behind the i toggle', await p.isVisible('#importRow .hint') && /Moxfield/.test(await p.textContent('#importRow .hint')) && /Archidekt/.test(await p.textContent('#importRow .hint')) && /Mana Pool/.test(await p.textContent('#importRow .hint')));
     await p.screenshot({ path: path.join(__dirname, '..', '..', 'docs', 'agents', 'app-import', 'sheet.png'), clip: { x: 0, y: 60, width: 760, height: 700 } });
+    await ctx.close(); }
+
+  // ---- the commander pop-up: an import in the Commander format with no commander marked (Mana Pool's export lists none)
+  { const { ctx, p } = await fresh();
+    const CARDS = { 'sol ring': ['Sol Ring', 'Artifact', '{1}', '', []], island: ['Island', 'Basic Land — Island', '', '', []],
+      "atraxa, praetors' voice": ["Atraxa, Praetors' Voice", 'Legendary Creature — Phyrexian Angel Horror', '{G}{W}{U}{B}', 'Flying, vigilance, deathtouch, lifelink', ['G', 'W', 'U', 'B']],
+      'test walker': ['Test Walker', 'Legendary Planeswalker — Test', '{2}{G}', 'Test Walker can be your commander.', ['G']],
+      'éowyn, shieldmaiden': ['Éowyn, Shieldmaiden', 'Legendary Creature — Human Knight', '{2}{R}{W}', 'Trample', ['R', 'W']] };          // a stand-in for Scryfall's card lookup: only the cards these lists use
+    await p.context().route(u => /scryfall\.(com|io)$/.test(u.hostname) && u.pathname === '/cards/collection', async r => {
+      const ids = JSON.parse(r.request().postData() || '{}').identifiers || [], data = [];
+      for (const i of ids) { const c = CARDS[String(i.name || '').toLowerCase()]; if (c) data.push({ object: 'card', id: 'id-' + c[0].length + c[0].charCodeAt(0), name: c[0], type_line: c[1], mana_cost: c[2], oracle_text: c[3], cmc: 2, color_identity: c[4], colors: c[4], set: 'tst', collector_number: String(data.length + 1), legalities: { commander: 'legal' }, image_uris: { normal: 'https://cards.scryfall.io/x.jpg' }, layout: 'normal', rarity: 'rare' }); }
+      r.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify({ data, not_found: [] }) });
+    });
+    const pop = () => p.isVisible('.cmdr-pop');
+    const cmdrOf = () => p.evaluate(() => { const m = document.querySelector('#deckMsgs').textContent; return m; });
+    const noCmd = "Deck\n1 Sol Ring (C21) 263\n1 Test Walker\n98 Island";          // 100 cards, but the only card that can lead is not a legendary creature, so nothing is guessed and the list is refused
+    await p.click('#importDeck'); await p.fill('#importUrl', noCmd); await p.click('#importGo'); await p.waitForTimeout(900);
+    check('Commander import with no commander: the pop-up opens at once and the list is not loaded', await pop() && /No commander/.test(await cmdrOf()), await cmdrOf());
+    check('...it says how to set one (Commander section or *CMDR*) and lists the legendary creatures as buttons', /\*CMDR\*/.test(await p.textContent('.cmdr-pop')) && /Commander/.test(await p.textContent('.cmdr-pop .hint')) && (await p.locator('.cmdr-pop .cmdr-pick button').allTextContents()).join('|') === 'Test Walker', await p.textContent('.cmdr-pop'));
+    await p.screenshot({ path: path.join(__dirname, '..', '..', 'docs', 'agents', 'ui-import', 'popup-no-commander.png'), clip: { x: 250, y: 30, width: 780, height: 280 } });
+    await p.click('.cmdr-pop .cmdr-close'); await p.waitForTimeout(200);
+    check('Not now: the pop-up closes and the box is left as imported', !(await pop()) && (await box(p)) === noCmd && !(await p.evaluate(() => document.body.classList.contains('modal-open'))));
+    await p.click('#importDeck'); if (!(await p.isVisible('#importUrl'))) await p.click('#importDeck'); await p.fill('#importUrl', noCmd); await p.click('#importGo'); await p.waitForTimeout(900);
+    await p.click('.cmdr-pop .cmdr-pick button:has-text("Test Walker")'); await p.waitForTimeout(900);
+    const t = await box(p);
+    check('picking a card marks it *CMDR* in the deck text, closes the pop-up and loads the deck with it as commander', !(await pop()) && /Test Walker \*CMDR\*/.test(t) && /Commander: Test Walker/.test(await cmdrOf()), await cmdrOf());
+    // a marked commander: no pop-up
+    await p.fill('#deckText', ''); await p.click('#importDeck'); if (!(await p.isVisible('#importUrl'))) await p.click('#importDeck');
+    await p.fill('#importUrl', 'Commander\n1 Éowyn, Shieldmaiden\n\nDeck\n1 Sol Ring\n98 Island'); await p.click('#importGo'); await p.waitForTimeout(900);
+    check('a list with a marked commander: no pop-up', !(await pop()) && /Commander: Éowyn/.test(await cmdrOf()), await cmdrOf());
+    // guessed: the 100-card list whose first card is a legendary creature
+    await p.fill('#deckText', ''); await p.click('#importDeck'); if (!(await p.isVisible('#importUrl'))) await p.click('#importDeck');
+    await p.fill('#importUrl', "Deck\n1 Éowyn, Shieldmaiden\n1 Atraxa, Praetors' Voice\n1 Sol Ring\n97 Island"); await p.click('#importGo'); await p.waitForTimeout(900);
+    check('a guessed commander: the pop-up names the card picked and offers to change it', await pop() && /picked Éowyn/.test(await p.textContent('.cmdr-pop')) && (await p.locator('.cmdr-pop .cmdr-pick button').allTextContents()).join('|') === "Atraxa, Praetors' Voice", await p.textContent('.cmdr-pop'));
+    await p.screenshot({ path: path.join(__dirname, '..', '..', 'docs', 'agents', 'ui-import', 'popup-guessed.png'), clip: { x: 250, y: 30, width: 780, height: 280 } });
+    await p.click('.cmdr-pop .cmdr-pick button'); await p.waitForTimeout(900);
+    check('...changing it loads the deck with the new commander', !(await pop()) && /Commander: Atraxa/.test(await cmdrOf()), await cmdrOf());
+    // 60-card format: no pop-up
+    await p.fill('#deckText', '');
+    const fmts = await p.$$eval('#optFormat option', o => o.map(x => x.value)); const other = fmts.find(v => v !== 'commander');
+    await p.evaluate(v => { const e = document.querySelector('#optFormat'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, other); await p.click('#importDeck'); if (!(await p.isVisible('#importUrl'))) await p.click('#importDeck');
+    await p.fill('#importUrl', noCmd); await p.click('#importGo'); await p.waitForTimeout(900);
+    check('the ' + other + ' format: no pop-up', !(await pop()));
     await ctx.close(); }
 
   check('no page errors', errs.length === 0, errs.join(' | '));

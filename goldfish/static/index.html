@@ -67,7 +67,7 @@
         <textarea id="deckText" spellcheck="false" placeholder="Commander&#10;1 Omnath, Locus of Rage&#10;&#10;Deck&#10;1 Sol Ring&#10;1 Cultivate&#10;20 Forest&#10;..."></textarea>
         <div class="row wrap deck-actions">
           <button id="loadDeck" class="primary">Load deck</button>
-          <button id="importDeck" class="ghost" title="Bring in a deck from a Moxfield, Archidekt or Mana Pool link">Import</button>
+          <button id="importDeck" class="ghost" title="Bring in a deck from a site's Export file or text">Import</button>
           <button id="clearDeck" class="ghost" title="Empty the box so you can paste a new deck"><span class="sf"><span class="s">Clear</span><span class="f">Clear the box</span></span></button>
           <button id="saveDeck" class="ghost" title="Save to this browser"><span class="sf"><span class="s">Save</span><span class="f">Save deck</span></span></button>
           <select id="savedDecks" class="ghost" aria-label="Choose a deck"><option value="">Saved decks…</option></select>
@@ -76,9 +76,9 @@
           <button id="copyMP" class="ghost" title="Copy a Mana Pool link to this deck, ready to add to the cart"><span class="sf"><span class="s">Link</span><span class="f">Copy Mana Pool link</span></span></button>
         </div>
         <div id="importRow" class="import-row" hidden>
-          <textarea id="importUrl" rows="2" spellcheck="false" placeholder="Paste a Mana Pool deck link, or an export" aria-label="Mana Pool deck link or exported list"></textarea>
+          <textarea id="importUrl" rows="2" spellcheck="false" placeholder="Paste an exported list" aria-label="Exported deck list"></textarea>
           <div class="row"><button id="importChoose" class="ghost" title="Choose a saved export: .txt, .csv or .dek">Choose file</button><input id="importFile" type="file" accept=".txt,.csv,.dek,.xml,text/plain,text/csv" hidden><button id="importGo" class="primary">Go</button><button type="button" class="info-tog" title="Where is the export?" aria-expanded="false" aria-label="Where is the export?">i</button></div>
-          <p class="hint folded">Mana Pool deck links import directly; it is the one site whose links do. For any other site, use its Export button: Moxfield: text, MTGO, Arena or CSV. Archidekt: Export in the deck menu, text or CSV. Mana Pool: the deck's export, or its add-deck link. TappedOut, MTGGoldfish, Deckstats: Export or Download as text. Save the file and choose it here, drop it on the box, or paste the text.</p></div>
+          <p class="hint folded">Use the deck site's Export button: Moxfield: text, MTGO, Arena or CSV. Archidekt: Export in the deck menu, text or CSV. Mana Pool: the deck's export (it lists no commander, so ICEYfish asks you to pick one). TappedOut, MTGGoldfish, Deckstats: Export or Download as text. Save the file and choose it here, drop it on the box, or paste the text.</p></div>
         <div id="deckSpeed" class="deck-speed" hidden><span class="ds-line"></span> <button type="button" class="info-tog" title="What is this?" aria-expanded="false" aria-label="What is this?">i</button>
           <p class="hint folded">The earliest turn this deck won in ICEYfish's goldfish games (the best case), and the share of games won by turn 2, 3 and 4. They come from the deck's last check; the median kill turn is in the deck menu.</p></div>
         <details id="priceHist" class="fold price-hist" hidden><summary><b>Price history</b> <span class="ph-sum"></span></summary><div class="ph-body"></div></details>

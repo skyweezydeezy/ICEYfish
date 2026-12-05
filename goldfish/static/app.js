@@ -509,6 +509,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   }
   const ruleMsg = (bad, missing) => `<div class="msg err cmdr-rule">Not loaded as a Commander deck: ${bad}${(missing || []).length ? ` Not found in the card data: ${missing.map(m => esc(m.name)).join(', ')}.` : ''}<span class="hint"> Fix the list, or choose 60-card in Format for a non-Commander deck.</span></div>`;
   // setDeck(r, force): force skips the rule (a deck that was already loaded coming back: the tutorial, a deck remembered from before the rule)
+  let refusedNoCmdr = null;          // the cards of the last list refused for having no commander
   function setDeck(r, force) {
     let cards = r.cards;
     // if no commander marked and it's a 100-card list whose first card is legendary creature, ask nothing: just guess
@@ -518,10 +519,12 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const cand = cards.find(c => /Legendary/.test(c.type_line) && /Creature/.test(c.type_line) && c.qty === 1);
       if (cand && (listed === 100 || (r.specialty && listed > 100))) { cand.commander = true; cand._guessed = true; }
     }
+    refusedNoCmdr = null;
     if ($('#optFormat').value === 'commander' && !force) {
       const bad = commanderProblem(cards, total, r.specialty, r.missing);
       if (bad) {
         cards.forEach(c => { if (c._guessed) { c.commander = false; delete c._guessed; } });
+        if (!cards.concat(r.missing || []).some(c => c.commander)) refusedNoCmdr = cards;          // the import pop-up (cmdrPrompt) offers the cards that can lead it
         $('#deckMsgs').innerHTML = ruleMsg(bad, r.missing);
         return false;
       }
@@ -1163,28 +1166,20 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     await addFromLink(link, 'from the link');
   }
   window.addEventListener('hashchange', openLinkInAddress);
-  // ---- Import: a Mana Pool deck link (the only link that imports directly), or the file / text from any site's Export button.
-  // Mana Pool's add-deck link carries the list itself, so it is read in the page: no request to anyone. Other deck sites do not let a web page
-  // read their decks (docs/agents/APP-IMPORT.md), so their links point to the site's Export button and Import > Choose file.
+  // ---- Import: the file / text from any site's Export button (Mana Pool's included: its add-deck links cannot import).
+  // Deck sites do not let a web page read their decks (docs/agents/APP-IMPORT.md), so a pasted link points to the site's Export button and Import > Choose file.
   const IMPORT_HOW = {
     moxfield: ['Moxfield', 'the deck page\'s Export button, then text, MTGO, Arena or CSV'], archidekt: ['Archidekt', 'Export in the deck\'s menu, as text or CSV'],
     tappedout: ['TappedOut', 'Export on the deck page, as text'], mtggoldfish: ['MTGGoldfish', 'Download or Copy on the deck page, as text'],
-    deckstats: ['Deckstats', 'Export on the deck page, as plain text'], scryfall: ['Scryfall', 'the deck\'s Export, as text'], manapool: ['Mana Pool', 'the deck\'s export'],
+    deckstats: ['Deckstats', 'Export on the deck page, as plain text'], scryfall: ['Scryfall', 'the deck\'s Export, as text'], manapool: ['Mana Pool', 'the deck\'s Export (its export lists no commander, so you will be asked to pick one)'],
   };
-  const MP_LINK_RE = /^https?:\/\/(?:www\.)?manapool\.com\/add-deck\?(?:[^#]*&)?deck=([A-Za-z0-9_-]+)/i;
-  function deckSite(s) {          // { site, id, url } for a deck-site link: id is set only for a Mana Pool add-deck link, which imports
-    const url = String(s).trim().split(/\s+/)[0], m = url.match(MP_LINK_RE);
-    if (m) return { site: 'manapool', id: m[1], url };
+  function deckSite(s) {          // { site, id: null, url } for a deck-site link
+    const url = String(s).trim().split(/\s+/)[0];
     const named = (url.match(/^https?:\/\/(?:www\.)?(moxfield|archidekt|tappedout|mtggoldfish|deckstats|manapool|scryfall)\.(?:com|net)\//i) || [])[1];
     if (named) return { site: named.toLowerCase(), id: null, url };
   }
   const cardLine = (q, name, set, cn) => `${q || 1} ${name}` + (set && cn ? ` (${String(set).toUpperCase()}) ${cn}` : '');
   const deckSections = (cmd, main) => (cmd.length ? 'Commander\n' + cmd.join('\n') + '\n\n' : '') + 'Deck\n' + main.join('\n');
-  // Mana Pool's add-deck link carries the list itself (base64url, "[SET] 123" for a printing): read here, no request
-  function manaPoolToText(id) {
-    const b = atob(id.replace(/-/g, '+').replace(/_/g, '/')), text = new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)));
-    return { name: 'Mana Pool deck', text: text.split(/\r?\n/).map(l => l.replace(/\[([A-Za-z0-9]+)\]\s*([A-Za-z0-9★]+)/, '($1) $2')).join('\n') };
-  }
   // ---- what the sites' Export buttons produce (text, Arena, MTGO, .dek, CSV) -> the clean Commander + Deck list.
   // Shapes follow each site's documented export; foil/tag/category markers are dropped, the commander is read from a Commander section,
   // *CMDR*, a [Commander] category or column, or (MTGO style) a one or two card sideboard beside a 98/99 card main deck.
@@ -1253,21 +1248,46 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   let imported = { name: '', text: '' };          // the title of the deck just imported: Save offers it as the name
   function importDeck(raw) {
     const msgs = $('#deckMsgs'), link = deckSite(raw), say = (cls, html) => { msgs.innerHTML = `<div class="msg ${cls}">${html}</div>`; };
-    if (!link) return say('err', 'That is not a deck link I can read. Paste a Mana Pool deck link, or use a deck site\'s Export button and Import, then Choose file or paste the text.');
-    if (link.site !== 'manapool' || !link.id) {
-      const [label, how] = IMPORT_HOW[link.site];
-      return say('warn', `${esc(label)} does not let other web pages read its decks. <a href="${esc(link.url)}" target="_blank" rel="noopener">Open the deck</a>, use ${how}, then Import, then Choose file, or paste the text here.`);
-    }
-    let res; try { const r = manaPoolToText(link.id); res = { name: r.name, text: normalizeExport(r.text, '').text }; } catch (e) { return say('err', 'Could not read that Mana Pool link (' + esc(e.message || e) + ').'); }          // only the list is taken from the link: a ref in it is never passed on
-    return finishImport(res, 'Mana Pool');
+    if (!link) return say('err', 'That is not a deck link I can read. Use a deck site\'s Export button and Import, then Choose file or paste the text.');
+    const [label, how] = IMPORT_HOW[link.site];
+    return say('warn', `${esc(label)} does not let other web pages read its decks. <a href="${esc(link.url)}" target="_blank" rel="noopener">Open the deck</a>, use ${how}, then Import, then Choose file, or paste the text here.`);
   }
-  function finishImport(res, label) {
+  // After an import in the Commander format with no commander marked (Mana Pool's export has none): say so at once and let the person pick one.
+  const cmdrCands = cards => cards.filter(c => c.qty === 1 && (/Legendary/.test(c.type_line || '') && /Creature/.test(c.type_line || '') || /can be your commander/i.test((c.faces && c.faces.length ? c.faces.map(f => f.oracle_text || '').join('\n') : c.oracle_text) || '')));
+  function tagCommander(text, name) {          // the list with "*CMDR*" after that card's line (null when no single-copy line carries the name)
+    const front = String(name).split(' // ')[0].toLowerCase(); let hit = false;
+    const out = text.split('\n').map(l => {
+      const m = l.match(/^(\s*1x?\s+)(.+?)(\s+[(\[*].*)?$/);
+      if (!hit && m && m[2].trim().toLowerCase().split(' // ')[0] === front && !/\*CMDR\*/i.test(l)) { hit = true; return l.replace(/\s+$/, '') + ' *CMDR*'; }
+      return l;
+    });
+    return hit ? out.join('\n') : null;
+  }
+  function cmdrPrompt(ok) {
+    if ($('#optFormat').value !== 'commander') return;
+    const guessed = ok ? (S.cards.find(c => c._guessed) || null) : null, cards = guessed ? S.cards : (ok === false ? refusedNoCmdr : null);
+    if (!cards) return;
+    const text = $('#deckText').value, cands = cmdrCands(cards).filter(c => c !== guessed && tagCommander(text, c.name));
+    const el = h('div', 'modal show cmdr-pop'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'cmdrPopTitle');
+    el.innerHTML = `<div class="modal-card"><div class="modal-head"><h2 id="cmdrPopTitle">${guessed ? 'Is this your commander?' : 'Choose your commander'}</h2></div>
+      <p>${guessed ? `This list does not say which card is the commander, so ICEYfish picked <b>${esc(guessed.name)}</b>.` : 'This list does not say which card is the commander, so it was not loaded.'}${cands.length ? ' Pick the commander:' : ''}</p>
+      <div class="cmdr-pick row wrap"></div>
+      <p class="hint">Next time, add a <code>Commander</code> section to the list, or <code>*CMDR*</code> after the commander's name, before you import.</p>
+      <div class="row"><button class="ghost cmdr-close" type="button">${guessed ? 'Keep ' + esc(guessed.name) : 'Not now'}</button></div></div>`;
+    const done = () => { el.remove(); if (!document.querySelector('.modal.show')) document.body.classList.remove('modal-open'); };
+    cands.forEach(c => { const b = h('button', 'ghost', esc(c.name)); b.type = 'button'; b.addEventListener('click', () => {
+      const t = tagCommander($('#deckText').value, c.name); done(); if (!t) return;
+      $('#deckText').value = t; try { localStorage.setItem('gf_last', t); } catch (e) { /* storage full */ } imported.text = t; loadDeck(); }); el.querySelector('.cmdr-pick').appendChild(b); });
+    el.querySelector('.cmdr-close').addEventListener('click', done); el.addEventListener('click', e => { if (e.target === el) done(); });
+    document.body.appendChild(el); document.body.classList.add('modal-open');
+  }
+  async function finishImport(res, label) {
     if (!/\d/.test(res.text)) { $('#deckMsgs').innerHTML = '<div class="msg err">No cards found in that. Use the site\'s Export (text, Arena, MTGO or CSV) and choose that file or paste its text.</div>'; return false; }
     $('#deckText').value = res.text; localStorage.setItem('gf_last', res.text);
     imported = { name: String(res.name || '').trim(), text: res.text };
     $('#deckMsgs').innerHTML = ''; $('#importRow').hidden = true;
     toast(`Imported "${imported.name || label + ' deck'}". Tap Save to keep it.`);
-    return loadDeck();
+    const ok = await loadDeck(); cmdrPrompt(ok); return ok;
   }
   // a saved export file (Choose file, or dropped on the deck box) or pasted export text
   function importText(text, fileName) {
