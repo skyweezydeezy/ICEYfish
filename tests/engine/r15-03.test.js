@@ -31,11 +31,11 @@ const issue = n => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtur
   check('match: nonsense is not found', m('Zzzzqx Nonexistent Wombat') === null);
 
   // ---- 3. verdicts
-  const res = V.verdictsFor(['Lightning Bolt', 'Bladewing the Risen', 'The Kami War // O-Kagachi Made Manifest', 'Zzzzqx Nonexistent Wombat']);
+  const res = V.verdictsFor(['Lightning Bolt', 'Bladewing the Risen', 'The Gitrog, Ravenous Ride', 'Zzzzqx Nonexistent Wombat']);
   const by = n => res.cards.find(c => c.requested === n);
   check('verdict: Lightning Bolt is ok, its line EXECUTED', by('Lightning Bolt').status === 'ok' && by('Lightning Bolt').lines.some(l => /^EXECUTED/.test(l.verdict)), JSON.stringify(by('Lightning Bolt').lines));
-  const kami = by('The Kami War // O-Kagachi Made Manifest');
-  check('verdict: The Kami War is a gap naming the unread "all colors" line', kami.status === 'gap' && kami.lines.some(l => l.verdict === 'IGNORED' && /all colors/.test(l.line)), kami.status);
+  const gitrog = by('The Gitrog, Ravenous Ride');          // MAIN 11: was The Kami War, taught by TEACH-422 (its 'all colors' line now reads)
+  check('verdict: The Gitrog is a gap naming an unread line', gitrog.status === 'gap' && gitrog.lines.some(l => l.verdict === 'IGNORED'), gitrog.status);
   check('verdict: Bladewing is not ok (a line is not proven)', by('Bladewing the Risen').status !== 'ok', by('Bladewing the Risen').status);
   check('verdict: unknown name is not-found with no lines', by('Zzzzqx Nonexistent Wombat').status === 'not-found' && by('Zzzzqx Nonexistent Wombat').lines.length === 0);
   check('verdict: counts add up', Object.values(res.counts).reduce((a, b) => a + b, 0) === res.cards.length);
