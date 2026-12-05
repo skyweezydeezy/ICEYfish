@@ -33,6 +33,6 @@ const put = (g, n) => { const p = G.enterWithTriggers(g, inst(g, n), {}, []); p.
 { const g = fresh(); put(g, 'Deadbridge Chant'); g.graveyard = [inst(g, 'Serra Angel')]; G.eachTrigger(g, 'upkeep', []); check('Deadbridge Chant: the only card, a creature, returns to the battlefield', g.battlefield.some(p => p.card.name === 'Serra Angel'));
   const g2 = fresh(); put(g2, 'Deadbridge Chant'); g2.graveyard = [inst(g2, 'Lightning Bolt')]; G.eachTrigger(g2, 'upkeep', []); check('Deadbridge Chant: a noncreature card goes to the hand', g2.hand.some(i => i.card.name === 'Lightning Bolt')); }
 { const g = fresh(); const sa = put(g, 'Serra Angel'); put(g, 'Maester Seymour'); G.eachTrigger(g, 'combat', []); check("Maester Seymour: Serra Angel gets counters equal to Seymour's power", sa.counters > 0, sa.counters); }
-check('Spawning Kraken: Krakens, Leviathans, Octopuses and Serpents dealing combat damage make a 9/9 Kraken', by('Spawning Kraken').a.triggers.some(t => t.kinds.includes('combatDamage') && t.hitFilter === 'kraken|leviathan|octopus|serpent'));
+check('Spawning Kraken: Krakens, Leviathans, Octopuses and Serpents dealing combat damage make a 9/9 Kraken', by('Spawning Kraken').a.triggers.some(t => t.kinds.includes('combatDamage') && /kraken|leviathan|octopus|serpent/.test(t.hitFilter || t.who || '') && t.fx.some(f => f.type === 'token' && f.p === 9 && f.t === 9)));
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
