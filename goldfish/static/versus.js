@@ -843,6 +843,22 @@
     note(mode, gm, g, ''); say(mode, g, `${perm.card.name}: ${q.options[pick].name}`, gm.step);
     humanDone(mode, ev, null, g);
   });
+  // R19-04: the abilities of ANOTHER player's permanent that you may activate (Anypony). Only your own abilities of that kind are listed (never the owner's own), nothing is asked when there are none; Cancel leaves it as it was.
+  const useAnyone = (mode, seat, owner, iid) => mine(mode, seat, async (gm, g) => {
+    if (!mainOf(gm, g.pid) && !respOf(gm, g.pid)) return;
+    const list = G.anyoneMenu(g).filter(it => it.owner.pid === owner && it.perm.iid === iid); if (!list.length) return;
+    const p = list[0].perm, options = list.map((it, k) => ({ k, i: k, name: it.label + (it.cost ? ` (${it.cost})` : ''), note: it.ok ? '' : it.why, disabled: !it.ok, def: false }));
+    const q = { kind: 'ability', what: null, seat: g.pid, multi: false, min: 1, max: 1, optional: true, none: 'Cancel', source: p.card, options, def: [], spell: p.card, spellNote: '',
+      title: `${p.card.name}: anypony may activate`, text: "Choose one. You pay all of its cost from your own mana; the effect happens to the player who controls it." };
+    q.sig = 'anyone/' + owner + '/' + iid + '/' + options.map(o => o.name).join('|');
+    const pick = await askHere(mode, gm, q);
+    if (pick == null || pick === 'none' || pick === 'auto' || !q.options[pick] || q.options[pick].disabled) return render(mode);
+    const ev = await act(mode, gs => { const perm = gs[owner].battlefield.find(x => x.iid === iid); return perm ? G.useAnyone(gs[g.pid], perm, q.options[pick].i) : null; });
+    if (ev === D.CANCEL) return note(mode, gm, g, '');
+    if (!ev) return note(mode, gm, g, `${p.card.name} cannot be activated now.`);
+    note(mode, gm, g, ''); say(mode, g, `${p.card.name}: ${q.options[pick].name}`, gm.step);
+    humanDone(mode, ev, null, g);
+  });
   // "Attack…": the beginning of combat comes first (Hakbal's Merfolk explore, vehicles are crewed), then you choose your attackers
   const beginAttack = (mode, seat) => mine(mode, seat, async (gm, g) => {
     if (!mainOf(gm, g.pid) || gm.attacked || gm.picking) return;
@@ -954,9 +970,9 @@
   // on another device it is sent to them, and each device makes the moves of both seats in turn, each only when that seat has priority
   // (its main phase, its window at the end of the other's turn, its opening hand). A move the rules do not allow does nothing, on both.
   const pass = (mode, seat, noStop) => { const gm = V[mode].game; if (!respOf(gm, seat)) return; if (noStop) { if (gm.remote == null) gm.noStop = true; else gm.noStops.add(seat); } gm.respond.done(); };
-  const ACTIONS = { play: playCard, playTop: playTopCard, loyalty: openLoyalty, veil: useVeil, cycle: cycleCard, adventure: castAdv, playYard, abilities: useAbilities, ability: useAbility, beginAttack, attack, end: endHumanTurn, pass,
+  const ACTIONS = { play: playCard, playTop: playTopCard, loyalty: openLoyalty, veil: useVeil, cycle: cycleCard, adventure: castAdv, playYard, abilities: useAbilities, ability: useAbility, anyone: useAnyone, beginAttack, attack, end: endHumanTurn, pass,
     mull: MULL.mull, keep: MULL.keep, mullAuto: MULL.mullAuto };
-  const RESPOND = new Set(['play', 'playTop', 'loyalty', 'cycle', 'abilities', 'ability', 'pass']);
+  const RESPOND = new Set(['play', 'playTop', 'loyalty', 'cycle', 'abilities', 'ability', 'anyone', 'pass']);
   function ready(gm, seat, name) {
     if (gm.over || gm.acting || gm.choice) return false;
     if (MULL[name]) return !!gm.mulling[seat];
@@ -1038,6 +1054,10 @@
   // a permanent of yours with an activated ability you can use right now (you have priority: your main phase, or a response)
   const canActivate = (gm, g, p) => gm.human === g.pid && !gm.over && !gm.picking && !gm.choice && !gm.acting && !g.dead          // LAND-1: lands too (War Room, Mutavault, Strip Mine, a held fetch land...): their abilities were only reachable through the autopilot's "Use abilities" pass
     && (myMain(gm) || myResp(gm)) && G.abilityMenu(g, p).some(it => it.ok);
+  // R19-04 Anypony ("Anypony may activate this ability", Nightmare Moon): an opponent's permanent whose ability YOU may activate right now (your main phase or a response) glows; a tap lists only those abilities (G.anyoneMenu), with Cancel.
+  // A permanent with none opens nothing here (the card viewer, as before).
+  const anyoneFor = (gm, g, p) => gm.human != null && g.pid !== gm.human && !gm.over && !gm.picking && !gm.choice && !gm.acting && !gm.games[gm.human].dead && (myMain(gm) || myResp(gm))
+    && !!(p.card.a.activated || []).some(x => x.helpPay) && G.anyoneMenu(gm.games[gm.human]).some(it => it.owner.pid === g.pid && it.perm.iid === p.iid);
   function permEl(st, gm, g, p) {
     const e = node(st, `b${g.pid}:${p.iid}:${p.mdfc ? 1 : 0}:${p.card.uid}`, p.card, p.mdfc ? 1 : 0);
     e.classList.add('vs-pc'); e.dataset.iid = p.iid;
@@ -1051,6 +1071,7 @@
       if (p.counters) e.appendChild(h('span', 'ctr' + (p.counters < 0 ? ' neg' : ''), (p.counters > 0 ? '+' : '') + p.counters));
     }
     if (p.card.a.isPlaneswalker) e.appendChild(h('span', 'pt loyalty', '◆ ' + (p.loyalty || 0)));
+    if (anyoneFor(gm, g, p)) { e.classList.add('vs-anyone'); e.dataset.owner = g.pid; e.title = 'Anypony may activate it: click to see what you can pay for'; }          // R19-04
     if (!p.card.a.isPlaneswalker && !p.card.a.chainVeil && canActivate(gm, g, p)) { e.classList.add('vs-loyal', 'vs-act'); e.title = 'Click to activate its abilities'; }
     if ((p.card.a.isPlaneswalker || p.card.a.chainVeil) && loyal(gm, g, p)) { e.classList.add('vs-loyal'); e.title = p.card.a.chainVeil ? 'The Chain Veil: click to pay {4} and tap it; each planeswalker may activate one more loyalty ability this turn' : 'Loyalty abilities: click to choose one'; }          // your main phase, nothing else waiting
     { const ch = G.chosenOf(g, p); if (ch) { const tg = e.appendChild(h('span', 'tag chosen', esc(ch.name))); tg.title = `The chosen ${ch.what}: ${ch.name}`; } }          // Metallic Mimic: its type, on the card
@@ -1467,6 +1488,7 @@
     root.addEventListener('click', e => {
       const gm = V[mode].game, t = e.target; if (!gm) return;
       const hit = c => t.closest('.' + c);
+      { const an = t.closest('.vs-seat:not(.me) .mtg.vs-anyone'); if (an && (myMain(gm) || myResp(gm))) { e.stopPropagation(); return input(mode, 'anyone', +an.dataset.owner, +an.dataset.iid); } }          // R19-04: an opponent's permanent with an ability you may activate
       // a graveyard or exile pile opens in the card viewer, newest card first
       const pile = t.closest('.vs-pile.grave, .vs-pile.exile');
       if (pile) {
