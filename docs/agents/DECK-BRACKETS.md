@@ -22,6 +22,8 @@ errors, no round robin. Median kill T9, 14.2% by T5, 33.9% by T7, fastest T2. **
 
 **Added later (DECK-IMPORT-2, 2026-12-03, v323 engine):** Humble Reflections (Aminatou, the Fateshifter) and Plot Twist (Muldrotha, the Gravetide), both Drive B4. 20,000 goldfish games each, no round robin. Humble Reflections: median kill T>10, 3.1% by T5, 7.2% by T7, fastest T3; 18 Game Changers, 7 extra-turn cards; **B4 confirmed** (speed B1). Plot Twist: median kill T9, 0.1% by T5, 11.9% by T7, fastest T4; 17 Game Changers; **B4 confirmed** (speed B1).
 
+**Added later (DECK-IMPORT-4, 2026-12-05, v363 engine):** Five Golden Rings (Glava, Five-Advents Mage), Drive B3. 20,000 goldfish games, no engine errors, no round robin. Median kill T8, 0.1% by T5, 22% by T7, fastest T5; fastest real Duel win T4 (1 in 10,000 goldfish games). **B3 confirmed:** 1 Game Changer (Seedborn Muse), no combos, no extra turns, no mass land denial; speed gives B2. Four cards were new to the set data (Polukranos, World Eater; Vivien's Arkbow; Roaring Earth; Ugin's Conjurant) and were filed with `fetch-sets.js --import-builtin` (only ddl, ths, war, neo changed). Not fully read (to teach): Wren's Run Hydra (Reinforce X), Yavimaya Hollow (regenerate, partial).
+
 ## How to re-run
 
 ```
