@@ -65,3 +65,10 @@ The app now sends one anonymous ping per browser per day (which `?src=` link, ap
 5. To read the results: open the Sheet's `Summary` tab. Nothing to run: it refreshes itself whenever a visit arrives. On top: visits, unique browsers and new browsers per week, newest week first. Below: visits and unique browsers per source per day (days in UTC). The raw rows are in `Visits`. (Once `Visits` holds more than 5,000 rows it refreshes at most once an hour; **weeklyVisits** in the editor (▶) refreshes it at any time.)
 
 Visitors can turn it off with the footer link ("Turn off visit counting"); Do Not Track and Global Privacy Control are honoured automatically.
+
+## Keep the Status column in step with GitHub (2026-12-05, one time)
+The script can mark tickets itself: a row marked `new` whose GitHub issue is closed as completed becomes `fixed`, and the rows the ticket screen's own test filed (issue #392, made-up cards) become `test`. Other statuses are left alone.
+1. Paste the new `tools/google/ticket-endpoint.gs` over the old code in the Apps Script tab and **Save**.
+2. Choose **`installStatusSync`** in the function drop-down and click **Run ▶**. It cleans the Sheet now and adds an hourly trigger, so new rows are kept in step from then on. The first run asks to allow "triggers": **Allow**. (Run `syncTicketStatus` instead for a one-off clean-up without the hourly trigger.)
+3. **Deploy → Manage deployments → ✏ → Version: New version → Deploy**, so the web app runs the new code too (the `/exec` URL stays the same).
+The GitHub token (if set) is used to read issue states; without it, the public API is used.
