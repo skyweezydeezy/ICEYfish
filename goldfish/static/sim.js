@@ -1421,12 +1421,12 @@
     let m; const ok = () => { rec.status = 'ok'; return true; };
     if ((m = line.match(/^when ~ enter, (put a \+1\/\+1 counter on target creature|add two mana of any one color)\.?$/i))) { const fx = /^add/i.test(m[1]) ? [{ type: 'r2101Mana', n: 2 }] : parseEffects('Put a +1/+1 counter on target creature.').fx; if (fx.length) { a.triggers.push({ kinds: ['etb'], fx, text: raw }); return ok(); } }          // Culber and Stamets: the two modes (merged into one modal trigger by the parse loop)
     if (/^when ~ enters, create a colorless equipment artifact token named neuroflux heirloom with ["\u201c]equipped creature gets \+1\/\+1["\u201d] and equip \{2\}\. attach it to ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'token', n: 1, name: 'Neuroflux Heirloom', creature: false, artifact: true, typeLine: 'Token Artifact \u2014 Equipment' }, { type: 'r2101Heir' }], text: raw }); return ok(); }          // Gwyndala
-    if (/^\{2\}: each equipment token you control becomes a copy of target equipment you control until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{2}'), fx: [{ type: 'r2101Copy' }], text: raw, autoGate: 'never' }); return ok(); }          // Gwyndala (a person's ability: the autopilot has no use for it)
-    if (/^\{g\}, exile (?:~|this card) from your graveyard: create a 1\/1 red officer creature token\. activate only as a sorcery\.?$/i.test(line)) { return ok(); }          // Photosynthetic Physician: read by the generic graveyard-ability list (otherAbilities: exile as the cost, sorcery speed, the token), marked ok here; the autopilot's use is checked in r21-01.test.js
+    if (/^\{2\}: each equipment token you control becomes a copy of target equipment you control until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{2}'), fx: [{ type: 'r2101Copy' }], text: raw, autoGate: 'r2203Copy' }); return ok(); }          // Gwyndala (R22-03: the autopilot copies a better Equipment onto its token, r2203CopyWorth)
+    if (/^\{g\}, exile (?:~|this card) from your graveyard: create a 1\/1 red officer creature token\. activate only as a sorcery\.?$/i.test(line)) { a.r2203Yard = true; return ok(); }          // Photosynthetic Physician: read by the generic graveyard-ability list (otherAbilities: exile as the cost, sorcery speed, the token), marked ok here; the autopilot's use is checked in r21-01.test.js
     if (/^as long as you've cast a noncreature spell this turn, (?:~|this creature) can attack as though it didn't have defender\.?$/i.test(line)) { a.r2101Jock = true; return ok(); }          // Starfleet Spanner Jockey
     if ((m = line.match(/^\{6\}: (?:~|this creature) gets \+2\/\+2 until end of turn\. this ability costs \{x\} less to activate, where x is the number of differently named lands you control\. activate only once each turn\.?$/i))) { const r = parseEffects('~ gets +2/+2 until end of turn.'); if (r.fx.length) { a.activated.push({ cost: parseCost('{6}'), fx: r.fx, only: [{ k: 'once' }], r2101Less: { kind: 'namedLands' }, text: raw }); return ok(); } }          // Astute Terraformer
-    if (/^\{4\}, sacrifice a food: destroy target artifact\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{4}'), gate: 'ct48', autoGate: 'never', c48: { sacPool: 'food', tgt: { side: 'any', what: 'artifact' } }, fx: [{ type: 'sacCost', pool: 'food', n: 1 }, { type: 'removal', how: 'destroy', what: 'artifact', crimeT: 'artifact' }], text: raw }); return ok(); }          // Spot, Felis catus (the Food is the cost, the artifact is chosen as it is activated: the CT48 route, a person's ability)
-    if (/^\{5\}, \{t\}: choose a color\. add an amount of mana of that color equal to the number of creature types among non-borg creatures you control\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{5}'), tap: true, fx: [{ type: 'r2101Mana', n: 'TYPES' }], text: raw, autoGate: 'never' }); return ok(); }          // Starfleet Academy
+    if (/^\{4\}, sacrifice a food: destroy target artifact\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{4}'), gate: 'ct48', autoGate: 'r2203Food', c48: { sacPool: 'food', tgt: { side: 'any', what: 'artifact' } }, fx: [{ type: 'sacCost', pool: 'food', n: 1 }, { type: 'removal', how: 'destroy', what: 'artifact', crimeT: 'artifact' }], text: raw }); return ok(); }          // Spot, Felis catus (the Food is the cost, the artifact is chosen as it is activated: the CT48 route, a person's ability)
+    if (/^\{5\}, \{t\}: choose a color\. add an amount of mana of that color equal to the number of creature types among non-borg creatures you control\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{5}'), tap: true, fx: [{ type: 'r2101Mana', n: 'TYPES' }], text: raw, autoGate: 'r2203Mana' }); return ok(); }          // Starfleet Academy
     return false;
   }
   function r2002Line(line, raw, rec, a, gid) {
@@ -23960,7 +23960,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     { const xt = xTgtOf(a); if (xt && !(xt.type === 'stealOne' && xt.mvX)) {          // R21-03 (601.2c): X is set knowing the target: "X or less" needs a creature of theirs it can pay for (no legal target, no cast); "mana value X" (Stolen by the Fae, Repeal) pays exactly the mana value of the best one
       if (!g.opp) return -1; const U = allUnits(g).length - (a.cost.generic - (a.cost.x ? 1 : 0) + a.cost.pips.length), pool = xTgtPool(g, xt, true).filter(q => (q.card.a.mv || 0) <= U && (!xt.mvX || (q.card.a.mv || 0) >= 1));
       if (!pool.length) return -1;
-      if (xt.mvX) { const t = pool.sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (threat(g.opp, g, t) < removalBar(g)) return -1; c.extraX = (t.card.a.mv || 0) - 1; s += 10; } } }
+      if (xt.mvX) { const t = pool.sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (threat(g.opp, g, t) < removalBar(g)) return -1; c.extraX = (t.card.a.mv || 0) - 1; s += 10; } else if (xt.type === 'removal') { const th = q => threat(holderOf(g, q) || g.opp, g, q), t = pool.sort((x, y) => th(y) - th(x))[0]; if (th(t) < removalBar(g)) return -1; c.extraX = Math.max(0, (t.card.a.mv || 0) - 1); s += 10; } } }          // R22-03 March of Otherworldly Light: the smallest X that reaches the best target (interactionHit below reads g.xValue)
     { const ew = a.triggers.find(t => t.kinds.includes('etb') && t.fx.some(x => x.type === 'wrath')); if (ew && fxValue(g, ew.fx) < 0) return -1; }
     if (a.etbSweepX) { let bx = 0, bs = 2; const maxX = Math.max(0, allUnits(g).length - (a.cost.generic - (a.cost.x ? 1 : 0) + a.cost.pips.length)); for (let X = 1; X <= Math.min(10, maxX); X++) { const v = otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(o, q) <= X).reduce((u, q) => u + creatureValue(o, q), 0), 0) - g.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g, q) <= X).reduce((u, q) => u + creatureValue(g, q), 0); if (v > bs) { bs = v; bx = X; } } if (!bx) return -1; c.extraX = bx - 1; s += 20; }          // Spiteful Banditry          // Sunblast Angel: not over your own tapped creatures
     if (a.sacCreatureCost && !pickSacrifice(g, a)) return -1;     // nothing cheap to sacrifice
@@ -24045,7 +24045,8 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
       if (!g.inWindow && !g.dry && pol(g, 'instantTiming') === 'hold' && isInstantInteraction(c.card)) return -1;     // the Policy lab: keep it for the other player's turn
       const fxs = a.spellFx.filter(f => f.type === 'removal' || f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'edict' || f.type === 'divideDamage');
       if (fxs.length && a.isInstantSorcery) {
-        const hit = interactionHit(g, fxs);
+        const xv22 = g.xValue; if (a.cost.x && fxs.some(f => f.mvMax === 'X')) g.xValue = 1 + (c.extraX || 0);          // R22-03: the X the cast will pay
+        let hit; try { hit = interactionHit(g, fxs); } finally { g.xValue = xv22; }
         if (!hit && a.spellFx.every(f => fxs.includes(f))) return -1;
         if (hit) s += 25;                                      // clear the way before combat
       }
@@ -26695,6 +26696,40 @@ g.actSeq = (g.actSeq || 0) + 1;
     const theirs = otherPlayers(g).reduce((t, o) => t + dies(o), 0);
     return !!g.opp && spare >= 1 && theirs >= 4 && theirs > dies(g) + 2;
   }
+  // ---- R22-03: abilities only a seated person could use, now used by the autopilot when worth it (each gate names its bar)
+  const r2203Bonus = q => { const b = q.card.a.attachBonus; return b ? (b.p || 0) + 0.7 * (b.t || 0) + ((b.keywords || []).length) : 0; };
+  function r2203CopyTarget(g) { return g.battlefield.filter(q => q.card.a.isEquipment && !q.phased && !hasKw(g, q, 'shroud')).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0) || (y.token ? 0 : 1) - (x.token ? 0 : 1))[0] || null; }          // the target r21h_r2101Copy takes
+  function r2203CopyWorth(g) {          // Gwyndala: before combat, when the Equipment it would copy gives more than a token attached to a creature
+    if (g.dry || g.combatDone || g.activeTurn === false) return false;
+    const t = r2203CopyTarget(g); if (!t) return false;
+    return g.battlefield.some(q => q.token && q.card.a.isEquipment && !q.phased && q.card !== t.card && q.attachedTo != null && g.battlefield.some(c => c.iid === q.attachedTo && isCreaturePerm(c)) && r2203Bonus(t) > r2203Bonus(q));
+  }
+  function r2203Scored(g, h, N, col) {          // the card's cast score as if the N mana were already floating (castScore is -1 for a spell that cannot be paid)
+    const fl = g.floating.length; for (let k = 0; k < N; k++) g.floating.push({ src: null, colors: new Set([col]), floating: true });
+    try { return spellScore(g, h) > 0; } finally { g.floating.length = fl; }
+  }
+  function r2203ManaWorth(g, p) {          // Starfleet Academy: {5}, {T} nets (types - 6) mana of one colour: only when a spell in hand that cannot be paid now can be, with that colour
+    if (g.dry || g.activeTurn === false) return false;
+    const N = r1901Types(g); if (N < 7) return false;
+    const cols = ['W', 'U', 'B', 'R', 'G'], cnt = {};
+    for (const i of g.hand) for (const pp of ((i.card.a.cost && i.card.a.cost.pips) || [])) for (const c of pp) if (cols.includes(c)) cnt[c] = (cnt[c] || 0) + 1;
+    const col = cols.slice().sort((x, y) => (cnt[y] || 0) - (cnt[x] || 0))[0], rest = allUnits(g).length - 6 + N;          // the colour r21h_r2101Mana takes
+    return g.hand.some(h => { if (h.card.a.isLand || h.card.commander) return false; const c = effectiveCost(g, h); return !canPay(c, allUnits(g)) && c.generic + c.pips.length <= rest && c.pips.every(pp => pp.includes(col)) && c.pips.length <= N && r2203Scored(g, h, N, col); });
+  }
+  function r2203FoodWorth(g) {          // Spot: {4} and a Food (3 life) for an artifact that threatens more than that (the best one of every opponent in a Pod)
+    if (g.dry || !g.opp || !foodsOf(g).length) return false;
+    const t = pickRemovalTarget(g, { type: 'removal', how: 'destroy', what: 'artifact' }); if (!t) return false;
+    return threat(holderOf(g, t) || g.opp, g, t) >= Math.max(removalBar(g), g.life <= 10 ? 6 : 4);
+  }
+  function r2203YardAuto(g, ev) {          // Photosynthetic Physician: after combat, with the {G} left: exile it from the graveyard for a 1/1 Officer (sorcery speed)
+    if (g.dry || g.activeTurn === false || !g.combatDone || sorceryWhy(g)) return false;
+    for (const p of g.graveyard.slice()) {
+      if (!p.card.a.r2203Yard || p.card.commander) continue;
+      const it = abilityList(g, p).find(e => e.ok && /graveyard/i.test(e.cost)); if (!it) continue;
+      const n0 = ev.length; it.run(ev); touch(g); if (ev.length > n0) return true;
+    }
+    return false;
+  }
   function abilityGate(g, p, ab) {
     if (ab.gate === 'r2010Seq') { const xs = allUnits(g).length; return !g.dry && !!seqBest(g, xs); }          // R20-10 Sequence Engine: only with a creature card (mana value 1 or more) it can pay for in a graveyard
     if (ab.gate === 'atkStepOnly') return false;          // PRE-W1B Warmonger Hellkite: only when attackers are declared (attackStepAbilities), never in the main-phase loop
@@ -26744,6 +26779,9 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'powerUp') return !g.dry && g.library.length >= 7;          // Power-up: once, when there are cards to look at
     if (ab.gate === 'r2004Base') return !g.dry && g.activeTurn !== false && p.card.a.isCreature && !p.r2004Base && new Set(g.battlefield.filter(q => q.asLand && !q.phased).map(q => q.card.name)).size >= 7;          // R20-04 Seven of Nine, Unassimilated: once, with seven differently named lands
     if (ab.gate === 'r2102Tap2') { const u = ab.fx[0].untap; return !g.dry && !!g.opp && (u ? g.combatDone && g.battlefield.some(q => q !== p && isCreaturePerm(q) && q.tapped) : g.activeTurn !== false && !g.combatDone && g.battlefield.some(q => q !== p && isCreaturePerm(q) && canAttack(g, q)) && otherPlayers(g).some(o => o.battlefield.filter(q => isCreaturePerm(q) && !q.tapped && !q.phased).length >= 1)) && g.battlefield.concat(...otherPlayers(g).map(o => o.battlefield)).filter(q => q !== p && isCreaturePerm(q) && !q.phased).length >= 2; }          // R21-02 Pike: Yes after combat when one of our creatures is tapped; No before combat to remove blockers
+    if (ab.gate === 'r2203Copy') return r2203CopyWorth(g);          // R22-03 Gwyndala
+    if (ab.gate === 'r2203Mana') return r2203ManaWorth(g, p);          // R22-03 Starfleet Academy
+    if (ab.gate === 'r2203Food') return r2203FoodWorth(g);          // R22-03 Spot, Felis catus
     if (ab.gate === 'r2102Echo') return !g.dry && !!g.opp && g.battlefield.some(q => q !== p && isCreaturePerm(q) && !q.phased && r2102EchoValue(g, q) >= 2);          // R21-02 Lwaxana: only with a creature whose triggers are worth a second time
     if (ab.gate === 'r2004Pump') { const f0 = ab.fx[0]; return !g.dry && !g.combatDone && g.activeTurn !== false && !!g.opp && (f0.x === 'TYPES' ? r1901Types(g) > 0 : powerOf(g, p) > 0) && g.battlefield.some(q => q !== p && isCreaturePerm(q) && canAttack(g, q)); }          // R20-04 Archer, Picard: before combat, with another creature that can attack
     if (ab.gate === 'never') return false;          // a person's ability: the autopilot has no use for it
@@ -27019,6 +27057,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (!g.dry && g.activeTurn !== false) for (const p of g.battlefield.slice()) if (copyActAuto(g, p, ev)) return ev;
     if (pre1cYardAuto(g, ev)) return ev;
+    if (r2203YardAuto(g, ev)) return ev;          // R22-03
     if (pre1cFoundryAuto(g, ev)) return ev;          // PRE-W1C: Soul Foundry's copy          // PRE-W1C: Soul of Zendikar from the graveyard
     if (!g.dry && g.activeTurn !== false) for (const p of g.battlefield.slice()) if (p.card.a.garth && garthAuto(g, p, ev)) return ev;          // R14-04 Garth One-Eye
     if (!g.dry && g.activeTurn !== false) for (const p of g.battlefield.slice()) if ((p.card.a.activated || []).some(ab => ab.only && ab.only.some(c => c.k === 'energy'))) if (energyActAuto(g, p, ev)) return ev;          // R10-04          // FAM-4 R3: token-copy abilities (Orthion, Feldon, Pack Rat, Rhys, Urza, Yenna ...): before the other abilities, so a tap ability that copies is not spent on a lesser one (Rhys)
@@ -27711,8 +27750,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const held = new Set(); if (!g.monarch) g.battlefield.forEach(q => { if (q.fallAura) held.add(q.iid); });          // R4-08 Fall from Favor: not while its controller is the monarch
     tableHas(g, 'auraNoUntap') && g.battlefield.forEach(q => { if (q.card.a.auraNoUntap && q.attachedTo != null) held.add(q.attachedTo); });
     if (!g.dry && tableHas(g, 'r2102Lwax')) for (const q of g.battlefield) if (q.card.a.r2102Lwax && q.tapped) {          // R21-02 Lwaxana Troi: you may choose not to untap her (the default of a seated person is the autopilot's: keep her tapped while the creature she chose is still here)
-      const pk = q.r2102Pick; let keep = !!pk && g.battlefield.includes(pk) && !!pk.r2102By && pk.r2102By.includes(q);
-      if (keep && g.ask) keep = askUse(g, `keep ${q.card.name} tapped`, `${pk.card.name}'s triggered abilities keep triggering an additional time while she stays tapped`, q, pk);
+      const pk = q.r2102Pick, here = !!pk && g.battlefield.includes(pk) && !!pk.r2102By && pk.r2102By.includes(q); let keep = here && r2102EchoValue(g, pk) >= 2;          // R22-03: the autopilot keeps her tapped only while the creature's triggers are still worth a second time
+      if (g.ask && (keep || here || !pk)) { const lab = `keep ${q.card.name} tapped`; keep = decide(g, { kind: 'protect', options: [lab], def: keep ? lab : null, optional: true, why: here ? `${pk.card.name}'s triggered abilities keep triggering an additional time while she stays tapped` : `no creature is chosen: nothing is doubled while she stays tapped`, target: here ? pk : null, source: q }) != null; }
       if (keep) held.add(q.iid); else if (pk) { if (pk.r2102By) pk.r2102By = pk.r2102By.filter(x => x !== q); q.r2102Pick = null; }
     }
     { const mk = bothSides(g).reduce((m, q) => q.card.a.meekstone ? Math.min(m, q.card.a.meekstone) : m, 99); if (mk < 99 && !g.dry) g.battlefield.forEach(q => { if (isCreaturePerm(q) && powerOf(g, q) >= mk) held.add(q.iid); }); }          // Meekstone          // Dance of the Dead: the enchanted creature stays tapped
