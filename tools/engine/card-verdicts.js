@@ -70,6 +70,10 @@ function verdictsFor(names, opts) {
   const counts = {}; cards.forEach(c => { counts[c.status] = (counts[c.status] || 0) + 1; });
   return { cards, counts };
 }
+// R16-01: the line that starts a Teach session: it writes the six-mode skeleton (tools/new-card-test.js probes each card's question kinds) for the cards that need work.
+// Names are the database's (matched), quoted for a shell; a name with a backtick / newline is left out so it cannot break the comment's code fence.
+const shq = name => '"' + String(name).replace(/(["$`\\!])/g, '\\$1') + '"';
+function startCommand(names, task) { return 'node tools/new-card-test.js ' + names.map(shq).join(' ') + ' --task ' + (task || 'teach-NNN'); }
 const esc = s => String(s).replace(/[\\`*_{}\[\]<>#|]/g, '\\$&').replace(/@/g, '@\u200b').replace(/\n/g, ' ');          // no @ ping, no markup from card or issue text
 function toMarkdown(res, opts) {
   opts = opts || {}; const o = [MARKER, '**ICEYfish Teach probe** (automatic; each card cast and played once in a linked 1v1 on the probe board, see docs/agents/ORACLE-PROBE.md)', ''];
@@ -82,15 +86,17 @@ function toMarkdown(res, opts) {
     for (const l of k.lines) { if (k.status === 'ok' && !opts.all) continue; const bad = GAP.includes(l.verdict); o.push(`  - ${bad ? '**' + l.verdict + '**' : l.verdict}: ${esc(l.line)}${l.why ? ' (' + esc(l.why) + ')' : ''}`); }
   }
   o.push('', !res.cards.length ? 'No card names could be read from this request.' : c.gap ? 'Cards with real gaps need a Teach session scoped to the lines listed above.' : c['not-found'] ? 'Cards not found need their set imported before they can be taught.' : c.unmeasured ? 'No line failed, but some are not exercised by the probe (waits and limits): re-test those cards in the app before a Teach session.' : 'Every card reads ok: MAIN can skip a Teach session (re-test in the app first).');
+  const todo = res.cards.filter(k => (k.status === 'gap' || k.status === 'unmeasured') && k.name && !/[`\n\r]/.test(k.name)).map(k => k.name);
+  if (todo.length) o.push('', '**How to start a Teach session** (writes the six-mode test skeleton for the cards above; fill in each SPEC, then `VERBOSE=1 node tools/matrix-check.js` on the file):', '```', startCommand(todo, opts.issueNumber ? 'teach-' + opts.issueNumber : 'teach-NNN'), '```');
   return o.join('\n') + '\n';
 }
 function run(issue, opts) {
   let names = parseTeachIssue(issue.body).map(x => x.name);
   if (!names.length) names = parseTitleNames(issue.title);
   const result = verdictsFor(names, opts);
-  return { names, result, markdown: toMarkdown(result, opts) };
+  return { names, result, markdown: toMarkdown(result, Object.assign({ issueNumber: issue.number }, opts)) };
 }
-module.exports = { MARKER, parseTeachIssue, parseTitleNames, matchName, verdictsFor, toMarkdown, run, cardStatus, fold };
+module.exports = { startCommand, MARKER, parseTeachIssue, parseTitleNames, matchName, verdictsFor, toMarkdown, run, cardStatus, fold };
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i < 0 ? null : a[i + 1]; };
   const skip = new Set(['--issue-file', '--json', '--md']);
