@@ -123,6 +123,7 @@ const S = {
   'Silent Clearing': drawSpec({ sac: true }),
   'Sokenzan, Crucible of Defiance': Object.assign(tokSpec(/Spirit/, 2, { extra: (g, t) => t.every(p => G.hasKw(g, p, 'haste') || !p.sick || p.eotOnlyHaste) }), { hand: true }),
   'Spawning Bed': tokSpec(/Scion/, 3),
+  'Yavimaya Hollow': { pre: (g, os, x) => { x.c = put(g, 'Serra Angel'); }, re: /Regenerate/, chk: (g, os, s0, x) => [!!x.c.regenShield && x.land.tapped, 'shield ' + x.c.regenShield + ' tapped ' + x.land.tapped] },          // TEACH-FGR
   'Strip Mine': { opp: true, pre: (g, os, x) => { x.t = put(os[os.length - 1], 'Forest'); }, chk: (g, os, s0, x) => [os.reduce((t, o) => t + o.battlefield.filter(p => p.asLand).length, 0) === s0.oppLands - 1 && !g.battlefield.includes(x.land), os.map(nm).join(' / ')] },
   'Sunbaked Canyon': drawSpec({ sac: true }),
   'Takenuma, Abandoned Mire': { hand: true, pre: g => { g.library.unshift(inst(g, 'Lightning Bolt'), inst(g, 'Serra Angel'), inst(g, 'Brainstorm')); }, chk: g => [g.hand.some(i => i.card.name === 'Serra Angel'), 'hand ' + g.hand.map(i => i.card.name)] },
