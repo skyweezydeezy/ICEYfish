@@ -1,12 +1,10 @@
 // Compleat Contagion (Atraxa, Praetors' Voice)
 // Bracket 4
-// Checked by ICEYfish (v151, 20,000 games): median kill T7, 13.6% by T5, 74.3% by T7; 12 Game Changers; B4 confirmed
 // COMMANDER
 1 Atraxa, Praetors' Voice (2XM) 353
 // DECK
 1 Ajani, Sleeper Agent (DMU) 376
 1 Arcane Signet (SLD) 589
-1 Atraxa, Grand Unifier (ONE) 357
 1 Avacyn's Pilgrim (F12) 8
 1 Bayou (30A) 274
 1 Become Immense (TSR) 358
@@ -23,7 +21,6 @@
 1 City of Brass (SCH) 41
 1 Command Tower (PIP) 888
 1 Concealed Courtyard (SLD) 1372
-1 Contagion Engine (OTP) 78
 1 Cyclonic Rift (RVR) 419
 1 Dark Ritual (MP2) 21
 1 Darkslick Shores (ONE) 372
@@ -41,11 +38,9 @@
 1 Grafted Exoskeleton (ONC) 132
 1 Green Sun's Zenith (SPG) 127
 1 Hallowed Fountain (EXP) 6
-1 Hand of the Praetors (SOM) 66
 1 Ichorclaw Myr (ONC) 133
 1 Indatha Triome (IKO) 309
 1 Inexorable Tide (PIP) 988
-1 Infectious Inquiry (ONE) 97
 1 Inkmoth Nexus (EOS) 155
 1 Island (J14) 2★
 1 Ixhel, Scion of Atraxa (ONC) 37
@@ -61,7 +56,6 @@
 1 Noble Hierarch (2XM) 352
 1 Overgrown Tomb (EXP) 13
 1 Path to Exile (SLD) 226
-1 Phyresis Outbreak (ONC) 12
 1 Phyrexian Crusader (SLD) 1214
 1 Plague Myr (DCI) 65
 1 Plains (PL26) 5
@@ -97,9 +91,14 @@
 1 Verdant Catacombs (EXP) 23
 1 Vines of Vastwood (ZEN) 193
 1 Vishgraz, the Doomhive (ONC) 40
-1 Vraska's Fall (ONE) 116
 1 Vraska, Betrayal's Sting (ONE) 442
 1 Watery Grave (EXP) 7
 1 Windswept Heath (EXP) 20
 1 Worldly Tutor (TLE) 314
 1 Zagoth Triome (IKO) 313
+1 Glistener Elf
+1 Utopia Sprawl
+1 Elvish Spirit Guide
+1 Plague Stinger
+1 Ichor Rats
+1 Grim Monolith

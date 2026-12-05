@@ -1,13 +1,11 @@
 // Ulalek Titanstorm (Ulalek, Fused Atrocity)
-// Bracket 4
-// Checked by ICEYfish (v151, 20,000 games): median kill T9, 0.3% by T5, 16.8% by T7; 4 Game Changers; B4 confirmed
+// Bracket 3
 // COMMANDER
 1 Ulalek, Fused Atrocity (M3C) 143
 // DECK
 1 Adarkar Wastes (DMU) 377
 1 All Is Dust (SLD) 268
 1 Ancient Stirrings (SLP) 50
-1 Ancient Tomb (EXP) 36
 1 Arcane Signet (SLD) 589
 1 Artisan of Kozilek (F11) 4
 1 Ash Barrens (SLD) 469
@@ -58,7 +56,6 @@
 1 Path of Annihilation (MH3) 165
 1 Phyrexian Altar (2X2) 396
 1 Reliquary Tower (SLD) 695
-1 Rings of Brighthearth (LTC) 382
 1 Ruins of Oran-Rief (POGW) 176s
 1 Sanctum of Ugin (PBFZ) 242s
 1 Scrap Trawler (BRR) 112
@@ -103,3 +100,5 @@
 1 Wastes (SLZ) 364
 1 World Breaker (POGW) 126s
 1 Yavimaya Coast (DMU) 382
+1 Plains
+1 Diabolic Intent

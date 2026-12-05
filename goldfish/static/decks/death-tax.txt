@@ -1,10 +1,8 @@
 // Death Tax (Teysa Karlov)
-// Bracket 4
-// Checked by ICEYfish (v151, 20,000 games): median kill T9, 0.4% by T5, 11.9% by T7; 11 Game Changers; B4 confirmed
+// Bracket 3
 // COMMANDER
 1 Teysa Karlov (SLD) 1235
 // DECK
-1 Ancient Tomb (EXP) 36
 1 Anguished Unmaking (OTP) 74
 1 Animate Dead (SLD) 2189
 1 Arcane Signet (SLD) 589
@@ -12,7 +10,6 @@
 1 Bitterbloom Bearer (ECL) 310
 1 Bitterblossom (WOT) 92
 1 Blood Artist (2X2) 352
-1 Bolas's Citadel (FCA) 7
 1 Brightclimb Pathway (SLU) 14
 1 Caves of Koilos (DMU) 378
 1 Command Tower (PIP) 888
@@ -26,7 +23,6 @@
 1 Dusk // Dawn (PAKH) 210s
 1 Elas il-Kor, Sadistic Pilgrim (DMU) 338
 1 Elspeth, Sun's Champion (SLD) 1140
-1 Enlightened Tutor (TLE) 305
 1 Exsanguinate (CMM) 638
 1 Fabled Passage (SLD) 471
 1 Fatal Push (SLP) 3
@@ -42,15 +38,12 @@
 1 Liliana, Dreadhorde General (FDN) 419
 1 Lotus Petal (SLD) 7031
 1 Luminous Broodmoth (IKO) 371
-1 Mana Vault (MPS) 17
 1 Marsh Flats (EXP) 21
 1 Mirkwood Bats (SLD) 2565
 1 Mox Amber (PDOM) 224s
 1 Necropotence (WOT) 94
 1 Night's Whisper (SLD) 1937
 1 Ophiomancer (SLD) 2711
-1 Opposition Agent (SLC) 112
-1 Orcish Bowmasters (HOC) 59
 1 Orzhov Signet (SLD) 294
 1 Path of Ancestry (SLD) 914
 1 Path to Exile (SLD) 226
@@ -91,10 +84,8 @@
 1 Swamp (SLD) 361
 1 Swords to Plowshares (PF25) 12
 1 Talisman of Hierarchy (SLD) 1057
-1 Teferi's Protection (STA) 11
 1 Temple of Silence (PIP) 838
 1 Toxic Deluge (2XM) 345
-1 Vampiric Tutor (SOA) 35
 1 Vindicate (MP2) 30
 1 Viscera Seer (CMR) 658
 1 Walking Ballista (PIP) 880
@@ -103,3 +94,11 @@
 1 Yahenni, Undying Partisan (PAER) 74s
 1 Yawgmoth, Thran Physician (DMR) 431
 1 Zulaport Cutthroat (SLD) 1982
+1 Plains
+1 Swamp
+1 Plains
+1 Swamp
+1 Idyllic Tutor
+1 Phyrexian Arena
+1 Flawless Maneuver
+1 Esper Sentinel

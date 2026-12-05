@@ -1,6 +1,5 @@
 // Friendship Is Magic (Princess Twilight Sparkle)
-// Bracket 4
-// Checked by ICEYfish (v151, 20,000 games): median kill T9, 0% by T5, 7.1% by T7; 17 Game Changers; B4 confirmed
+// Bracket 3
 // COMMANDER
 1 Princess Twilight Sparkle
 
@@ -13,13 +12,9 @@
 1 Discord, Lord of Disharmony
 1 Sol Ring
 1 Talisman of Progress
-1 Mana Vault
-1 Chrome Mox
-1 Mox Diamond
 1 Mox Amber
 1 Lotus Petal
 1 Coalition Relic
-1 Grim Monolith
 1 Arcane Signet
 1 Lightning Greaves
 1 Mind Stone
@@ -38,7 +33,6 @@
 1 Vampiric Tutor
 1 Imperial Seal
 1 Diabolic Intent
-1 Worldly Tutor
 1 Finale of Devastation
 1 Eladamri's Call
 1 Rhystic Study
@@ -46,15 +40,11 @@
 1 Sylvan Library
 1 Brainstorm
 1 Ponder
-1 Force of Will
 1 Force of Negation
-1 Fierce Guardianship
 1 Dovin's Veto
 1 Deflecting Swat
 1 Pact of Negation
 1 Heroic Intervention
-1 Teferi's Protection
-1 Cyclonic Rift
 1 Swords to Plowshares
 1 Mana Drain
 1 Silence
@@ -63,7 +53,6 @@
 1 Birthing Pod
 1 Smothering Tithe
 1 Sensei's Divining Top
-1 Orcish Bowmasters
 1 Eternal Witness
 1 Nightmare Moon // Princess Luna
 1 Teferi, Time Raveler
@@ -96,7 +85,6 @@
 1 Command Tower
 1 City of Brass
 1 Mana Confluence
-1 Ancient Tomb
 1 Exotic Orchard
 1 Hallowed Fountain
 1 Watery Grave
@@ -104,3 +92,14 @@
 1 Temple Garden
 1 Sacred Foundry
 1 Godless Shrine
+1 Fellwar Stone
+1 Talisman of Dominance
+1 Talisman of Indulgence
+1 Talisman of Unity
+1 Talisman of Conviction
+1 Commander's Sphere
+1 Talisman of Hierarchy
+1 Counterspell
+1 Arcane Denial
+1 Flawless Maneuver
+1 Plains

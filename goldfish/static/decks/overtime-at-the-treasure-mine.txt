@@ -1,6 +1,5 @@
 // Overtime at the Treasure Mine (Magda, Brazen Outlaw)
-// Bracket 4
-// Checked by ICEYfish (v167, 20,000 games): median kill T7, 2.7% by T5, 54.9% by T7; 0 Game Changers; B4 confirmed
+// Bracket 3
 // COMMANDER
 1 Magda, Brazen Outlaw
 // DECK
@@ -72,4 +71,4 @@
 1 Reckless Fireweaver
 1 Grinding Station
 1 Dualcaster Mage
-1 Twinflame
+1 Fellwar Stone
