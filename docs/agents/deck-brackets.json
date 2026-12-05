@@ -139,6 +139,67 @@
    "reason": "speed says B1 (median kill T>10); card rules say at least B4 (18 Game Changers (B3 allows 3); mass land denial: Back to Basics, Blood Moon, Decree of Annihilation, Magus of the Moon, Mana Breach, Mana Vortex, Rising Waters, Stasis, Static Orb, Sunder, Tectonic Break, Winter Moon, Winter Orb; 1 cheap two-card infinite combo (e.g. Dramatic Reversal + Isochron Scepter, 4 mana))"
   },
   {
+   "file": "blinking-bridge.txt",
+   "name": "Blinking Bridge (Esika, God of the Tree // The Prismatic Bridge)",
+   "stated": 3,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0,
+    "by6": 0.9,
+    "by7": 15.5,
+    "by8": 48.7,
+    "byT": 84.5,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.015,
+     0.86,
+     14.605,
+     33.21,
+     24.53,
+     11.24,
+     15.54
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.53,
+    "winBy": {
+     "damage": 84.2,
+     "poison": 0.3
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Teferi's Protection",
+     "Vampiric Tutor",
+     "Worldly Tutor"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 3,
+    "why": [
+     "3 Game Changers (B1-B2 allow none)"
+    ]
+   },
+   "speedBracket": 1,
+   "reason": "speed says B1 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+   "version": 379,
+   "date": "2026-12-05"
+  },
+  {
    "file": "blood-bank.txt",
    "name": "Blood Bank (Edgar Markov)",
    "stated": 4,
@@ -6121,6 +6182,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 224,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "blinking-bridge.txt"
+   ],
+   "version": 379,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 290,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 162,
    "jobs": 4
   }
  ]
