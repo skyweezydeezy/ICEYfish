@@ -1,16 +1,2 @@
 # Oracle probe watch list (not a failure): lines that were applied but changed nothing the probe could see (NOOP: a board that could not show it, or a line that does nothing), and lines the engine says it only approximates (PARTIAL).
-PARTIAL :: Applejack | Family Gathering — At the beginning of your end step, put a toy you own onto the battlefield as a 2/
-# WK-DG: left (cannot be built honestly): a random nonland Magic card name needs the whole card pool and a copy-cast permission; labelled partial/unsim, never ok.
-PARTIAL :: Discord, Lord of Disharmony | At the beginning of your end step, choose a random nonland Magic card name. Until your next end step
-# WK-DG: left: 'creature with a tail' is not in the card data (no tail attribute) and 'stare down' is a look-at-it rule; labelled partial/unsim, never ok.
-PARTIAL :: Fluttershy | {1}, {T}: Put a +1/+1 counter on each creature with a tail target player controls. Stare down up to 
-# WK-HN: Nightmare Moon stays: the engine has no day/night state (nothing makes it night or day), no transform for 'Anypony may help pay', and no cards from outside the game; the coverage label stays partial
-PARTIAL :: Nightmare Moon // Princess Luna | As long as it's nighttime, ~ gets +2/+2 and has menace.
-PARTIAL :: Nightmare Moon // Princess Luna | When ~ transforms into ~, choose up to six cards you own from outside the game with a moon in their 
-PARTIAL :: Nightmare Moon // Princess Luna | {6}: Transform ~. Anypony may activate this ability or help pay the cost. When they do, they become 
-# WK-OS (O-S slice) left, labelled partial (never ok): Pinkie Pie needs the card's ART (smile); Rarity's toy line needs a physical toy;
-# Song of the Dryads needs a 'becomes a colorless Forest land' type-change layer on any permanent (CT51_UNBUILT), not a slice.
-PARTIAL :: Pinkie Pie | Whenever you cast a spell with a smile in its art, create a tapped Treasure token.
-PARTIAL :: Rarity | {1}, {T}, Reveal a My Little Pony® toy you own: Until end of turn, another target creature gains pro
-PARTIAL :: Song of the Dryads | Enchanted permanent is a colorless Forest land.
-PARTIAL :: Worldgorger Dragon | When ~ enters, exile all other permanents you control.
+NOOP :: Nightmare Moon // Princess Luna | {6}: Transform ~. Anypony may activate this ability or help pay the cost. When they do, they become 
