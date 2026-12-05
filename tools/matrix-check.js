@@ -88,5 +88,5 @@ for (const c of cards) {
   warns += warn.length;
   console.log(c.padEnd(32) + MODES.map(m => (have.has(m) ? 'ok' : '--').padEnd(4)).join(' ') + (miss.length ? '  GAP: ' + miss.join(', ') : '') + (bad.length ? '  NOLOG: Remote cell asks a question but its log has no <seat>:<kind>' : '') + warn.map(w => '  ' + w).join(''));
 }
-console.log(MODES.join(' | ')); console.log(cards.length + ' cards, ' + gaps + ' gaps, ' + nolog + ' remote cells without a seat:kind entry, ' + warns + ' warnings (SEAT1 / WEAKP / QNA / VACRESP' + (strict ? ', --strict: they fail the run' : '; --strict makes them fail') + ')');
+console.log(MODES.join(' | ')); console.log(cards.length + ' cards, ' + gaps + ' gaps, ' + nolog + ' remote cells without a seat:kind entry, ' + warns + ' warnings (SEAT1 / WEAKP / VACRESP / QNA' + (strict ? ', --strict: they fail the run' : '; --strict makes them fail') + ')');
 if ((gaps || nolog || (strict && warns)) && !soft) process.exit(1);
