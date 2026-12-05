@@ -820,7 +820,7 @@
       if ((gm = text.match(/(?:its|that (?:creature|permanent)'s) controller draws (a|one|two|three|\d+) cards?/i))) rf.oppDraw = num(gm[1]);          // T-145 Ertai Resurrected: the controller of what was destroyed draws                                                                                            // Swords to Plowshares
       fx.push(rf);
     }
-    if ((m = text.match(/\breturn target (nonland permanent|permanent|creature)(?! you control)[^.]*to its owner's hand/i)) && !/from (a|your) graveyard/i.test(text)) fx.push({ type: 'bounce', what: m[1].toLowerCase() === 'creature' ? 'creature' : m[1].toLowerCase() === 'permanent' ? 'permanent' : 'nonland', own: !/an opponent controls|you don't control|an opponent's|your opponents? control/i.test(m[0]) });          // own: CT53: any target, mine too (a person is offered them)
+    if ((m = text.match(/\breturn target (nonland permanent|permanent|creature)(?! you control)[^.]*to its owner's hand/i)) && !/from (a|your) graveyard/i.test(text)) fx.push({ type: 'bounce', what: m[1].toLowerCase() === 'creature' ? 'creature' : m[1].toLowerCase() === 'permanent' ? 'permanent' : 'nonland', own: !/an opponent controls|you don't control|an opponent's|your opponents? control/i.test(m[0]), mvX: /with mana value x\b(?! or)/i.test(m[0]) || undefined });          // own: CT53; mvX: R21-03 Stolen by the Fae, Repeal (the target's mana value is X): any target, mine too (a person is offered them)
     if ((m = text.match(new RegExp('deals ' + NRE + ' damage to target creature(?! you control)', 'i')))) fx.push(Object.assign({ type: 'burnCreature', n: num(m[1]) }, /\bdamage to target creature or planeswalker\b/i.test(text) ? { orPw: true } : {}, /^ with flying\b/i.test(text.slice(m.index + m[0].length)) ? { flier: true } : {}));          // R20-03 Flourishing Strike: "target creature with flying" is a flier-only target (the line was read as any creature)          // R13-02: Unholy Heat, Reiterating Bolt: "target creature or planeswalker"
     if (/(?:each opponent|target opponent|target player|each other player) sacrifices (?:a|one) creature/i.test(text)) fx.push(/each opponent sacrifices a creature of their choice and you return up to one target creature card from your graveyard to your hand/i.test(text) ? { type: 'edict', each: true } : { type: 'edict' });          // R21-04 Witch of the Moors: EACH opponent sacrifices (in a Pod all of them, not only the nearest)
     { let sw; if ((sw = text.match(/\bdestroy all (artifacts|enchantments)\b(?! (?:you|that))/i))) fx.push({ type: 'sweep', what: sw[1].toLowerCase().replace(/s$/, '') });          // Austere Command's modes
@@ -1346,6 +1346,11 @@
     if (!/^\{x\}, \{t\}: exile target creature card with mana value x from a graveyard\. create a 0\/0 green and blue fractal creature token\. put x \+1\/\+1 counters on it\.(?: activate only as a sorcery\.?)?$/i.test(line)) return false;
     a.activated.push({ cost: parseCost('{X}'), tap: true, fx: [{ type: 'r2010Seq' }], text: raw, only: [{ k: 'sorcery' }], xAuto: 'seq', autoGate: 'r2010Seq' }); rec.status = 'ok'; return true;
   }
+  // R21-03 Dominate: "Gain control of target creature with mana value X or less." (Blue Sun's Twilight's stealOne, without the copy): X is chosen knowing a legal target exists (xTgtOf)
+  function r2103Line(line, raw, rec, a) {
+    if (!/^gain control of target creature with mana value x or less\.?$/i.test(line)) return false;
+    a.spellFx.push({ type: 'stealOne', what: 'creature', mvMaxX: true }); rec.status = 'ok'; return true;
+  }
   function r2004Line(line, raw, rec, a) {
     const ok = () => { rec.status = 'ok'; return true; }, me = '(?:~|this creature|this enchantment|captain archer|captain jonathan archer|rok-tahk|glory to the empire!|seven of nine|picard|moopsy)';
     line = line.replace(/ \([^)]*\)$/, '');
@@ -1685,6 +1690,7 @@
       if (pre1aLine(line, raw, rec, a)) continue;          // PRE-W1A: ten precon cards (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
       if (r2010Line(line, raw, rec, a)) continue;          // R20-10: Sequence Engine (own block)
+      if (r2103Line(line, raw, rec, a)) continue;          // R21-03: Dominate (own block)
       if (r2004Line(line, raw, rec, a)) continue;          // R20-04: Star Trek "other" group (own block)
       // ---- R12-08: Classes leftovers
       if (/^when (?:~|this class) enters, each opponent discards two cards unless they discard a nonland card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bandit1' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Bandit's Talent: each opponent chooses (a seated person gets the sheets)
@@ -19969,9 +19975,9 @@
       inst.extraX = 0; inst.xZero = true; const zeroOk = !!canPay(effectiveCost(g, inst), allUnits(g)); inst.xZero = false;          // T-135: X may be 0 (CR 107.3)
       inst.extraX = was;
       if (top >= 0 || zeroOk) {
-        let xs = [], mvOnly = null; for (let x = 1; x <= top + 1; x++) xs.push(x);
-        if (g.opp && inst.card.a.spellFx.some(f => f.type === 'stealOne' && f.mvX)) { const mvs = new Set(g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !q.card.commander).map(q => q.card.a.mv || 0)); const fx2 = xs.filter(x => mvs.has(x)); if (fx2.length) { xs = fx2; mvOnly = mvs; } }          // Entrancing Melody: only a value some creature of theirs has (the target is chosen next)
-        if (zeroOk && (!mvOnly || mvOnly.has(0))) xs.unshift(0);
+        let xs = []; for (let x = 1; x <= top + 1; x++) xs.push(x);
+        if (zeroOk) xs.unshift(0);          // T-135: X may be 0 (CR 107.3)
+        { const xt = g.opp ? xTgtOf(inst.card.a) : null; if (xt) { const ok = xLegalXs(g, xt, xs); if (!ok.length) return null; xs = ok; } }          // R21-03 (601.2c): only an X some legal target fits (Entrancing Melody: mana value X; Blue Sun's Twilight, March of Otherworldly Light, Dominate: X or less; Stolen by the Fae, Repeal: mana value X); none: the spell cannot be cast
         let def = Math.min(top + 1, 1 + (was == null ? top : was)); if (!xs.includes(def)) def = xs[xs.length - 1];
         const pk = decide(g, { kind: 'x', options: xs, def, source: inst, less: g.xCastTurn !== g.turn && bfInfo(g).xDiscount ? bfInfo(g).xDiscount.reduce((t, z) => t + Math.max(0, z.counters || 0), 0) : 0 });
         if (pk === 0) { inst.xZero = true; inst.extraX = 0; } else inst.extraX = pk - 1;
@@ -20164,6 +20170,10 @@
     if (a.drakeSwap) { const t = g.opp && bestOppCreature(g, q => targetable(g.opp, q)); if (!t || creatureValue(g.opp, t) < 5) return -1; s += 15; }          // Gilded Drake: only for a creature worth more than a 3/3 flyer (it is sacrificed otherwise)
     { const sw = a.spellFx.find(f => f.type === 'swine'); if (sw) { if (!g.opp) return -1; const X = Math.min(swineTargets(g).length, allUnits(g).length - (a.cost.generic - (a.cost.x ? 1 : 0) + a.cost.pips.length)); if (X < 1) return -1; c.extraX = X - 1; s += 10 * X; } }          // Curse of the Swine: X for each creature worth more than a Boar
     { const st = a.spellFx.find(f => f.type === 'stealOne' && f.mvX); if (st) { if (!g.opp) return -1; const U = allUnits(g).length - (a.cost.generic - (a.cost.x ? 1 : 0) + a.cost.pips.length), t = g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !q.card.commander && (q.card.a.mv || 0) >= 1 && (q.card.a.mv || 0) <= U).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (!t || threat(g.opp, g, t) < 3) return -1; c.extraX = (t.card.a.mv || 0) - 1; s += 20; } }          // Entrancing Melody: X is the mana value of the creature it takes
+    { const xt = xTgtOf(a); if (xt && !(xt.type === 'stealOne' && xt.mvX)) {          // R21-03 (601.2c): X is set knowing the target: "X or less" needs a creature of theirs it can pay for (no legal target, no cast); "mana value X" (Stolen by the Fae, Repeal) pays exactly the mana value of the best one
+      if (!g.opp) return -1; const U = allUnits(g).length - (a.cost.generic - (a.cost.x ? 1 : 0) + a.cost.pips.length), pool = xTgtPool(g, xt, true).filter(q => (q.card.a.mv || 0) <= U && (!xt.mvX || (q.card.a.mv || 0) >= 1));
+      if (!pool.length) return -1;
+      if (xt.mvX) { const t = pool.sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0]; if (threat(g.opp, g, t) < removalBar(g)) return -1; c.extraX = (t.card.a.mv || 0) - 1; s += 10; } } }
     { const ew = a.triggers.find(t => t.kinds.includes('etb') && t.fx.some(x => x.type === 'wrath')); if (ew && fxValue(g, ew.fx) < 0) return -1; }
     if (a.etbSweepX) { let bx = 0, bs = 2; const maxX = Math.max(0, allUnits(g).length - (a.cost.generic - (a.cost.x ? 1 : 0) + a.cost.pips.length)); for (let X = 1; X <= Math.min(10, maxX); X++) { const v = otherPlayers(g).reduce((t, o) => t + o.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(o, q) <= X).reduce((u, q) => u + creatureValue(o, q), 0), 0) - g.battlefield.filter(q => isCreaturePerm(q) && toughnessOf(g, q) <= X).reduce((u, q) => u + creatureValue(g, q), 0); if (v > bs) { bs = v; bx = X; } } if (!bx) return -1; c.extraX = bx - 1; s += 20; }          // Spiteful Banditry          // Sunblast Angel: not over your own tapped creatures
     if (a.sacCreatureCost && !pickSacrifice(g, a)) return -1;     // nothing cheap to sacrifice
@@ -20796,6 +20806,18 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // R20-10: the creature cards (mana value 1..xs) in any graveyard; the best has the highest mana value, an opponent's first among equals
   function seqBest(g, xs) { const foes = otherPlayers(g); let best = null; for (const o of [g].concat(foes)) for (const i of o.graveyard) { const mv = i.card.a.mv || 0; if (mv < 1 || mv > xs || !/creature/i.test(i.card.type_line || '')) continue; const sc = mv * 100 + (o === g ? 0 : 50) + reanimateValue(g, i); if (!best || sc > best.sc) best = { inst: i, mv, sc }; } return best; }
+  // R21-03 (CR 601.2c): a target whose legality depends on X is chosen knowing X, so the X sheet offers only the values some legal target fits.
+  // seqMvs: Sequence Engine's exact mana values (a creature card in any graveyard). xTgtOf / xTgtPool / xLegalXs: spells (Entrancing Melody, Blue Sun's Twilight, March of Otherworldly Light, Stolen by the Fae, Repeal, Dominate).
+  function seqMvs(g, xs) { const s = new Set(); for (const o of [g].concat(otherPlayers(g))) for (const i of o.graveyard) { const mv = i.card.a.mv || 0; if (mv <= xs && /creature/i.test(i.card.type_line || '')) s.add(mv); } return s; }
+  function xTgtOf(a) { return (a.spellFx || []).find(f => (f.type === 'stealOne' && (f.mvX || f.mvMaxX)) || (f.type === 'removal' && f.mvMax === 'X') || (f.type === 'bounce' && f.mvX)) || null; }
+  function xTgtPool(g, f, foesOnly) {          // the permanents the spell could target now (a person may aim a bounce or an exile at their own too)
+    const out = [], own = !foesOnly && f.type === 'bounce' && !!f.own;          // (March's picker lists only the opposing permanents)
+    const kind = q => f.type === 'stealOne' ? (f.what === 'creature' ? isCreaturePerm(q) : true) && !q.card.commander : f.type === 'removal' ? true : (f.what === 'creature' ? isCreaturePerm(q) : f.what === 'permanent' ? true : !q.asLand);
+    for (const o of otherPlayers(g)) for (const q of o.battlefield) if (!q.phased && targetable(o, q) && kind(q) && (f.type !== 'removal' || tuKind(g, o, q, f.what))) out.push(q);
+    if (own) for (const q of g.battlefield) if (!q.phased && !hasKw(g, q, 'shroud') && kind(q)) out.push(q);
+    return out;
+  }
+  function xLegalXs(g, f, xs) { const mvs = xTgtPool(g, f).map(q => q.card.a.mv || 0); return xs.filter(x => f.mvX ? mvs.includes(x) : mvs.some(m => m <= x)); }
   function xClamp(g, ab, xs) { if (!ab.xTgt) return xs; return Math.min(xs, tuPool(g, 'tap', ab.xTgt.side || 'any', ab.xTgt.what).length); }
   // why a person's untap ability cannot be used now (null when it can): its targets and the permanents it taps as a cost must exist
   function untapNeed(g, p, ab) {
@@ -21606,8 +21628,9 @@ g.actSeq = (g.actSeq || 0) + 1;
       const why = blocked || forageWhy(g, ab) || (ab.xc ? xcWhy(g, p, ab) : null) || (ab.c48 ? ct48Why(g, p, ab) : null) || (ab.exhaust && p.exhausted ? 'each exhaust or power-up ability can be activated only once' : null) || (ab.only ? actOnlyWhy(g, p, ab) : null) || (ab.sacTreasure && !g.battlefield.some(q => q.token && /Treasure/.test(q.card.name || '')) ? 'it needs a Treasure' : null) || (ab.sacGoblin && !g.battlefield.some(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')) ? 'it needs a Goblin' : null) || (ab.sacAnother && !g.battlefield.some(q => q !== p && isCreaturePerm(q)) ? 'you control no other creature' : null) || (ab.bounceLand && !g.battlefield.some(q => q.asLand && !q.phased) ? 'you control no land' : null) || (ab.tap ? sickTap(g, p) : null) || (ab.sacFood && foodsOf(g).length < ab.sacFood ? `it needs ${ab.sacFood === 1 ? 'a Food' : ab.sacFood + ' Foods'}` : null) || (ab.remCounter && (p.counters || 0) < ab.remCounter ? 'it has no +1/+1 counter to remove' : null) || (ab.cost.x && xs < 1 && !ab.xZero && /x can't be 0/i.test(ab.text || '') ? 'not enough mana' : null) || (ab.gate && !ab.remCounter && !(a.isLand && LAND_PERSON_GATE[ab.gate] ? LAND_PERSON_GATE[ab.gate](g, p, ab) : abilityGate(g, p, ab)) ? (a.isLand && ab.gate === 'life' ? `you control fewer than ${ab.greenPerms} green permanents` : a.isLand && ab.gate === 'legendPump' ? 'no legendary creature to target' : 'not now') : null);          // (a person decides for themselves when to spend a counter)
       let me = null;
       add(ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), ab.text.split(':')[0], why || (ab.tap ? (() => { p.tapped = true; const r = payWhy(c1608); p.tapped = false; return r; })() : payWhy(c1608)), ev => {
-        let X = xs; const noZero = /x can't be 0/i.test(ab.text || ''); if ((xs >= 1 && ab.cost.x && (!noZero || xs > 1) || (ab.xZero && xs >= 1)) && g.ask) { const opts = []; for (let k = ab.xZero || !noZero ? 0 : 1; k <= xs; k++) opts.push(k);          // X-ZERO: X = 0 is an option unless the card says X can't be 0 (CR 107.3)
- X = decide(g, { kind: 'x', options: opts, def: xs, source: p }); if (X == null) return; }          // {X} in the cost: you choose X (TEACH-411a: Cancel on the sheet backs out before anything is paid; it used to activate for X = 0)
+        let X = xs; if (ab.xAuto === 'seq' && !g.ask) { if (!seqBest(g, xs)) return; X = xAutoCap(g, p, ab, xs); }          // R21-03: no seated person: the autopilot's X (none legal: nothing is activated or paid)
+        const noZero = /x can't be 0/i.test(ab.text || ''); if ((xs >= 1 && ab.cost.x && (!noZero || xs > 1) || (ab.xZero && xs >= 1)) && g.ask) { let opts = []; for (let k = ab.xZero || !noZero ? 0 : 1; k <= xs; k++) opts.push(k); if (ab.xAuto === 'seq') { const mv = seqMvs(g, xs); opts = opts.filter(k => mv.has(k)); if (!opts.length) return; }          // R21-03 (601.2c): Sequence Engine: only a value some creature card in a graveyard has          // X-ZERO: X = 0 is an option unless the card says X can't be 0 (CR 107.3)
+ X = decide(g, { kind: 'x', options: opts, def: ab.xAuto === 'seq' ? (xAutoCap(g, p, ab, xs) || opts[opts.length - 1]) : xs, source: p }); if (X == null) return; }          // {X} in the cost: you choose X (TEACH-411a: Cancel on the sheet backs out before anything is paid; it used to activate for X = 0)
         let xcDone = null; if (ab.xc) { xcDone = xcPay(g, p, ab, ev); if (!xcDone) return; }          // TC1: an extra cost (tap a Wizard, discard, sacrifice artifacts) is chosen before the rest is paid
         const xv0 = g.xValue, costFx = ab.fx.filter(f => f.type === 'tapCost' || f.type === 'collectEvidence' || f.type === 'costLife' || f.type === 'costEnergy' || f.type === 'bounceCost' || f.type === 'sacCost' || f.type === 'discardCost' || f.type === 'counterCost'), effFx = costFx.length ? ab.fx.filter(f => !costFx.includes(f)) : ab.fx;          // CT45: Clock of Omens' "tap two untapped artifacts", Forensic Researcher's "collect evidence 3" are costs: paid now, not when the ability resolves
         if (costFx.length) { g._costReserve = { cost: ab.cost.x ? { generic: c0.generic + X * ab.cost.x, pips: c0.pips, x: 0, wb: ab.wb } : c, src: ab.tap ? p : null }; g._costFail = false; try { applyEffects(g, costFx, p, ev, null); } finally { g._costReserve = null; } }
@@ -27329,16 +27352,17 @@ g.actSeq = (g.actSeq || 0) + 1;
   function doBounce(g, f, source, ev) {
     const d0 = g.opp, L = lockRec ? null : tgtLock(g, f);
     let best = null, bs = removalBar(g);
-    if (L) { if (!(L.t && lockLegal(g, L.t, f) && (!f.tapped || L.t.tapped))) { ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); return; } return against(g, L.t, () => bounceOf(g, L.t, source, ev)); }          // CR 608.2b
+    const bx = f.mvX ? xOfInst(lockRec ? lockSpell : g._spellInst || g.lastCast) : null, mvOk = p => bx == null || (p.card.a.mv || 0) === bx;          // R21-03 (601.2c): "mana value X": the target is chosen knowing X and re-checked as it resolves
+    if (L) { if (!(L.t && lockLegal(g, L.t, f) && (!f.tapped || L.t.tapped) && mvOk(L.t))) { ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); return; } return against(g, L.t, () => bounceOf(g, L.t, source, ev)); }          // CR 608.2b
     for (const d of isPod(g) ? podAlive(g) : d0 ? [d0] : []) for (const p of d.battlefield) {          // LAND-1: in a pod, every opponent's permanents (Otawara), not only the one it faces
-      if (!(f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) || !targetable(d, p) || (f.tapped && !p.tapped)) continue;
+      if (!(f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) || !targetable(d, p) || (f.tapped && !p.tapped) || !mvOk(p)) continue;
       if (lockRec && lockRec.taken.has(p)) continue;
       const sc = threat(d, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0);
       if (sc > bs) { bs = sc; best = p; }
     }
     if (f.own && g._selfBounce && g.battlefield.includes(g._selfBounce)) best = g._selfBounce;          // BB-6: the Bridge plan returns your own Esika
-    if (lockRec) { if (g.ask) best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && !p.phased && !(f.other && p === source) && !hasKw(g, p, 'shroud')) : []), def: best, f, source, optional: !!f.upTo }); if (best) { lockRec.map.set(f, { t: best }); lockRec.taken.add(best); } return; }
-    if (g.ask) { best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && !p.phased && !(f.other && p === source) && !hasKw(g, p, 'shroud')) : []), def: best, f, source, optional: !!f.upTo }); if (best) return against(g, best, () => bounceOf(g, best, source, ev)); }
+    if (lockRec) { if (g.ask) best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped) && mvOk(p))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && mvOk(p) && !p.phased && !(f.other && p === source) && !hasKw(g, p, 'shroud')) : []), def: best, f, source, optional: !!f.upTo }); if (best) { lockRec.map.set(f, { t: best }); lockRec.taken.add(best); } return; }
+    if (g.ask) { best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped) && mvOk(p))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && mvOk(p) && !p.phased && !(f.other && p === source) && !hasKw(g, p, 'shroud')) : []), def: best, f, source, optional: !!f.upTo }); if (best) return against(g, best, () => bounceOf(g, best, source, ev)); }
     if (best) bounceOf(g, best, source, ev);
   }
   // review 325: the creature the autopilot would return (the same score and bar as doBounce), or null: Mystic Confluence's default mode for a seated person is the autopilot's choice
