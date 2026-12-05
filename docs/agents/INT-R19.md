@@ -21,3 +21,4 @@ Plan: INT-R18's recommendations, reduced size (usage at "allowed_warning"): wave
 ## Test status
 - 13:36Z v381 baseline (worktree a30f4d3a): sweep, fingerprint and probe 'before' (--all-cards, 4 shards) running.
 - 13:37Z four wave-A sessions started (Sonnet medium) from claude/merge-r19 @ f286e1ab.
+- 13:39Z v381 baseline: fingerprint d26ea4c2122232d87c9a3956679d199e (= v379); sweep bad 0, 3213 turns, 10736 questions, every kind = v379. Sent to all four. Probe "before" running.
