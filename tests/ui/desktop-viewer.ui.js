@@ -70,6 +70,8 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   // autopilot speed: time one autopilot turn at full speed, then at turtle speed (a fresh game each time)
   const timeTurn = async v => {
     await p.$eval('#tSpeed', (e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }, String(v));
+    // R15-04: the same seed for every slider position (rseed() reads Math.random), so the timing measures the slider and not the hands
+    await p.evaluate(() => { let a = 0x9e3779b9; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; });
     await p.click('#tNew'); await p.waitForTimeout(800);
     const t0 = Date.now();
     await p.click('#tAuto');
