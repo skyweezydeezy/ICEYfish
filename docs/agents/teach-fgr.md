@@ -6,3 +6,9 @@ Branch `claude/teach-fgr`, from `claude/deck-import-4` @ 8043ed1b (Version 363 +
 - **Engine change others build on:** `removalOf` (single-target destroy) now calls `regenerates()` (shield, `{B}: regenerate ~`, Hollow), unless `f.noRegen` or the spell's text says "can't be regenerated" (Terror). Before, only mass destroy and combat damage honoured regeneration.
 - Test `tests/engine/teach-fgr.test.js` (41 checks, about 1 s). `rules-batch29` moved Yavimaya Hollow from "Yours to use" to read.
 - Gotcha: `a.activated` entries pay the cost BEFORE the target sheet, so Cancel could not refund: use a hand-coded menu entry when a target must be picked first.
+
+## Round 2: the deck's two lands (MAIN 10 asked)
+- **Blast Zone**: `a.blastZone` + an etbStatic charge-counter trigger (enters with one). A person's menu entry "Sacrifice: destroy each nonland permanent with mana value N" (no target, no choice; N read as it is sacrificed; `blastZoneHit` spares indestructible/shielded/regenerating, hits every player). `{X}{X},{T}: put X charge counters` is `autoGate:'never'` (the generic autopilot used to pump it blindly); its x sheet is the person's question. The autopilot (`deckAbilities`, after combat, opponents only): sacrifices when `blastZoneGain(N) >= 4`, else raises the counters toward the best mana value.
+- **Lair of the Hydra**: a person's menu entry with an x sheet (1..spare mana, X picked at activation, Cancel spends nothing; it may pay with its own mana, it does not tap). The animated land now carries the Hydra subtype (autopilot too).
+- Remote answers to an x sheet are the option INDEX (k), not the value.
+- `land-abilities.test.js` has specs for Yavimaya Hollow, Blast Zone, Lair of the Hydra. Fingerprint unchanged (a36ab3a4...), sweep bad 0 with the same counts.

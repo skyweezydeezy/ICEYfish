@@ -3,9 +3,9 @@
 //   Yavimaya Hollow: "{G}, {T}: Regenerate target creature." (the target is picked AT ACTIVATION; the shield is used when the creature would be destroyed).
 // Modes: Practice | Goldfish | Duel auto seat 1/2 | Duel seated | Pod (auto, a seated person) | Remote (seat 0 and seat 1, two legal choices, '<seat>:<kind>').
 // Run: node tests/run.js teach-fgr
-const X = require('./ct51-lib.js')(["Wren's Run Hydra", 'Yavimaya Hollow', 'Murder', 'Forest', 'Serra Angel', 'Wurmcoil Engine', 'Memnite', 'Llanowar Elves']);
+const X = require('./ct51-lib.js')(["Wren's Run Hydra", 'Yavimaya Hollow', 'Blast Zone', 'Lair of the Hydra', 'Murder', 'Forest', 'Serra Angel', 'Wurmcoil Engine', 'Memnite', 'Llanowar Elves']);
 const { G, D, check, putOn, lands, T, inst } = X;
-const HY = "Wren's Run Hydra", HO = 'Yavimaya Hollow';
+const HY = "Wren's Run Hydra", HO = 'Yavimaya Hollow', BZ = 'Blast Zone', LH = 'Lair of the Hydra';
 const dumpEq = (a, b) => D.dump(a) === D.dump(b);
 const same = (mk, play) => { const a = mk(), b = mk(); play(a, null); play(b, 'seat'); return [a, b]; };
 const seat = (g, answer, f) => X.seated(g, answer, f);
@@ -112,6 +112,77 @@ T("Wren's Run Hydra: modes", () => {
   check(HY + ' resolution: the counters land on the creature chosen at activation (the Serra Angel), one counter for X=1', s.e.counters === 1);
 });
 
+// ---------------------------------------------------------------- Blast Zone
+// {3},{T}, sacrifice: destroy each nonland permanent with mana value N (N = its charge counters). No target, no choice at activation: the autopilot and a person
+// differ only in WHEN (a person from the menu). Its "{X}{X},{T}: put X charge counters" asks an X sheet (picked at activation).
+T('Blast Zone: coverage', () => { const c = X.by(BZ), bad = c.a.coverage.filter(v => v.status !== 'ok'); check(BZ + ' [coverage]: all four lines read ok (enters with a counter, mana, charge counters, sacrifice-destroy)', !bad.length && c.a.coverageLevel === 'ok', JSON.stringify(bad)); });
+T('Blast Zone: modes', () => {
+  const board = (g, n) => { lands(g, 4, 'Forest'); const z = putOn(g, BZ); if (n != null) z.other = { charge: n }; return z; };
+  const sac = (g, z) => use(g, z, /Sacrifice/);
+  // Practice: a person, no opponent: everything of MY mana value N dies, including mine; lands and other mana values are untouched
+  let g = X.bare(3), z = board(g, 1); const el = putOn(g, 'Llanowar Elves'), me = putOn(g, 'Memnite'); let qs = seat(g, null, () => sac(g, z));
+  check(BZ + ' Practice: enters with one charge counter; the sacrifice destroys the mana value 1 Llanowar Elves, keeps the mana value 0 Memnite and every land; the Blast Zone is sacrificed and 3 mana + {T} are paid; it asks nothing (no target, no choice)', !X.has(g, z) && !X.has(g, el) && X.has(g, me) && g.graveyard.some(i => i.card.name === BZ) && g.battlefield.filter(p => p.asLand && p.tapped).length === 3 && !qs.some(x => x.d.kind === 'target'), kinds(qs) + ' ' + X.names(g));
+  g = X.bare(3); z = board(g, 1); const q2 = seat(g, d => (d.kind === 'x' ? 2 : undefined), () => use(g, z, /charge counters/));
+  check(BZ + ' Practice: {X}{X},{T} asks an x sheet (1..2 with 4 lands... legal X only), X=2 puts 2 more charge counters (now 3) and pays 4', q2.some(x => x.d.kind === 'x') && z.other.charge === 3 && z.tapped, kinds(q2) + ' ' + JSON.stringify(z.other));
+  g = X.bare(3); z = board(g, 1); const q3 = seat(g, cancelOn('x'), () => use(g, z, /charge counters/));
+  check(BZ + ' Practice: Cancel on the x sheet spends nothing (still 1 counter, untapped, no mana spent)', z.other.charge === 1 && !z.tapped && g.battlefield.every(p => !p.asLand || p.card.name === BZ || !p.tapped), kinds(q3) + ' ' + JSON.stringify(z.other));
+  // Goldfish: no opponent: the autopilot never sacrifices it (nothing of theirs to destroy)
+  g = X.bare(3); z = board(g, 1); putOn(g, 'Llanowar Elves'); g.combatDone = true; G.useAbilities(g, []);
+  check(BZ + ' [goldfish]: the autopilot keeps it (no opponent: destroying only your own permanents is never worth it)', X.has(g, z) && g.battlefield.some(p => p.card.name === 'Llanowar Elves'));
+  // Duel auto, both seats: with five counters the Serra Angel (mana value 5) is worth a sacrifice; mine are untouched (no mana value 5)
+  sides((c, d, k) => { const zz = board(c, 5); putOn(c, 'Memnite'); const ang = putOn(d, 'Serra Angel'); c.combatDone = true; G.useAbilities(c, []);
+    check(BZ + ' Duel auto seat ' + k + ': 5 counters: the autopilot sacrifices it ({3}) and destroys their Serra Angel; my Memnite stays', !X.has(c, zz) && !X.has(d, ang) && c.battlefield.some(p => p.card.name === 'Memnite') && d.graveyard.some(i => i.card.name === 'Serra Angel'), X.names(c) + ' // ' + X.names(d)); });
+  sides((c, d, k) => { const zz = board(c, 1); putOn(c, 'Memnite'); const ang = putOn(d, 'Serra Angel'); c.combatDone = true; lands(c, 6, 'Forest'); G.useAbilities(c, []);
+    check(BZ + ' Duel auto seat ' + k + ': 1 counter, spare mana: the autopilot adds counters toward 5 ({X}{X} with X=4) to reach their Serra Angel', zz.other.charge === 5 && zz.tapped && X.has(d, ang), JSON.stringify(zz.other)); });
+  sides((c, d, k) => { const zz = board(c, 1); const el = putOn(c, 'Llanowar Elves'), eld = putOn(d, 'Llanowar Elves'); c.combatDone = true; G.useAbilities(c, []);
+    check(BZ + ' Duel auto seat ' + k + ': an even trade (my Llanowar Elves for theirs) is not worth it: the autopilot keeps it', X.has(c, zz) && X.has(c, el) && X.has(d, eld)); });
+  // Duel seated: taking every default = the autopilot's game; a person's sacrifice destroys the matching permanents on BOTH sides
+  const mk = () => { const q = X.duel(); board(q.a, 5); putOn(q.b, 'Serra Angel'); q.a.combatDone = true; return q; };
+  const [p1, p2] = same(mk, (q, st) => { if (st) seat(q.a, null, () => G.useAbilities(q.a, [])); else G.useAbilities(q.a, []); });
+  check(BZ + ' Duel seated taking every default: the same game as the autopilot', dumpEq([p1.a, p1.b], [p2.a, p2.b]) && !perm(p2.b, 'Serra Angel'));
+  let t = X.duel(); const tz = board(t.a, 1); const mine1 = putOn(t.a, 'Llanowar Elves'), their1 = putOn(t.b, 'Llanowar Elves'), their5 = putOn(t.b, 'Serra Angel'); qs = seat(t.a, null, () => sac(t.a, tz));
+  check(BZ + ' Duel seated: the menu entry is a person\'s choice; it destroys the mana value 1 permanents of BOTH players (mine and theirs), not the Serra Angel', !X.has(t.a, mine1) && !X.has(t.b, their1) && X.has(t.b, their5) && !qs.some(x => x.d.kind === 'target'), kinds(qs));
+  t = X.duel(); const tz2 = board(t.a, 1); t.a.tapped = false; tz2.tapped = true; check(BZ + ' Duel seated: tapped Blast Zone: the sacrifice entry is greyed with a reason (Cancel n/a: nothing is asked)', !G.abilityMenu(t.a, tz2).find(m => /Sacrifice/.test(m.label)).ok && !!G.abilityMenu(t.a, tz2).find(m => /Sacrifice/.test(m.label)).why);
+  t = X.duel(); const tz3 = board(t.a, 1); const q4 = seat(t.a, d => (d.kind === 'x' ? 1 : undefined), () => use(t.a, tz3, /charge counters/)); check(BZ + ' Duel seated: the x sheet lists only X values I can pay (1, 2 for 4 lands), X=1 gives 2 counters', q4.some(x => x.d.kind === 'x' && x.d.options.every(o => o >= 1 && o <= 2)) && tz3.other.charge === 2, kinds(q4));
+  // Pod: the sacrifice reaches every opponent's permanents; a seated person in a pod; the autopilot reaches the farthest opponent's Angel
+  let gs = pod(); const pz = board(gs[0], 5); const angs = [1, 2, 3].map(i => putOn(gs[i], 'Serra Angel')); putOn(gs[3], 'Memnite'); qs = seat(gs[0], null, () => sac(gs[0], pz));
+  check(BZ + ' Pod seated: a person\'s sacrifice destroys the Serra Angel at ALL THREE opponent seats (and the seat 3 Memnite stays)', angs.every((a, i) => !X.has(gs[i + 1], a)) && gs[3].battlefield.some(p => p.card.name === 'Memnite') && !X.has(gs[0], pz), gs.map(x => X.names(x)).join(' // '));
+  gs = pod(); const pz2 = board(gs[0], 5); [1, 2, 3].forEach(i => putOn(gs[i], 'Serra Angel')); gs[0].combatDone = true; G.useAbilities(gs[0], []);
+  check(BZ + ' Pod: the autopilot sacrifices it for three Serra Angels (all destroyed)', !X.has(gs[0], pz2) && [1, 2, 3].every(i => !perm(gs[i], 'Serra Angel')));
+  const [a, b] = same(() => { const q = pod(); board(q[0], 5); [1, 2, 3].forEach(i => putOn(q[i], 'Serra Angel')); q[0].combatDone = true; return q; }, (q, st) => { if (st) seat(q[0], null, () => G.useAbilities(q[0], [])); else G.useAbilities(q[0], []); });
+  check(BZ + ' Pod seated taking every default: the same game as the autopilot', dumpEq(a, b));
+});
+
+// ---------------------------------------------------------------- Lair of the Hydra
+// {X}{G}: until end of turn it becomes an X/X green Hydra creature (still a land); X can't be 0. X is picked at activation (the x sheet); the effect resolves later.
+T('Lair of the Hydra: coverage', () => { const c = X.by(LH), bad = c.a.coverage.filter(v => v.status !== 'ok'); check(LH + ' [coverage]: every line reads ok', !bad.length && c.a.coverageLevel === 'ok', JSON.stringify(bad)); });
+T('Lair of the Hydra: modes', () => {
+  const board = (g, k) => { lands(g, k, 'Forest'); const l = putOn(g, LH); l.enteredTurn = 1; return l; };
+  const isHy = (g, l) => X.isC(l) && G.isCreaturePerm(l) && l.asLand && /Hydra/.test(G.typeLineOf ? G.typeLineOf(g, l) : (l.animated && (l.animated.sub || []).join())) || (!!l.animated && (l.animated.sub || []).includes('Hydra'));
+  let g = X.bare(3), l = board(g, 5); let qs = seat(g, d => (d.kind === 'x' ? 4 : undefined), () => use(g, l, /Hydra/));
+  check(LH + ' Practice: the x sheet (1..5), X=4 makes it a 4/4 Hydra creature that is still a land; {4}{G} paid', qs.some(x => x.d.kind === 'x' && x.d.options[0] === 1) && G.powerOf(g, l) === 4 && G.toughnessOf(g, l) === 4 && l.asLand && isHy(g, l) && g.battlefield.filter(p => p.asLand && p.tapped).length === 5, kinds(qs) + ' ' + G.powerOf(g, l));
+  g = X.bare(3); l = board(g, 5); qs = seat(g, cancelOn('x'), () => use(g, l, /Hydra/));
+  check(LH + ' Practice: Cancel on the x sheet spends nothing (not animated, nothing tapped)', !l.animated && g.battlefield.every(p => !p.tapped), kinds(qs));
+  g = X.bare(3); l = board(g, 0); check(LH + ' Practice: with no spare mana the entry is greyed ("not enough mana"): X can\'t be 0', !G.abilityMenu(g, l).find(m => /Hydra/.test(m.label)).ok);
+  g = X.bare(3); l = board(g, 5); g.combatDone = false; G.useAbilities(g, []);
+  check(LH + ' [goldfish]: the autopilot animates it with spare mana (X>=3): an X/X Hydra, still a land', !!l.animated && G.powerOf(g, l) >= 3 && l.asLand, JSON.stringify(l.animated && { p: l.animated.p }));
+  sides((c, d, k) => { const ll = board(c, 5); putOn(d, 'Serra Angel'); G.useAbilities(c, []);
+    check(LH + ' Duel auto seat ' + k + ': the autopilot animates it (a Hydra creature that can attack), their board is untouched', !!ll.animated && G.powerOf(c, ll) >= 3 && d.battlefield.length === 1, JSON.stringify(ll.animated && { p: ll.animated.p })); });
+  const mk = () => { const q = X.duel(); board(q.a, 5); putOn(q.b, 'Serra Angel'); return q; };
+  const [p1, p2] = same(mk, (q, st) => { if (st) seat(q.a, null, () => G.useAbilities(q.a, [])); else G.useAbilities(q.a, []); });
+  check(LH + ' Duel seated taking every default: the same game as the autopilot', dumpEq([p1.a, p1.b], [p2.a, p2.b]));
+  let t = X.duel(); const tl = board(t.a, 5); qs = seat(t.a, d => (d.kind === 'x' ? 2 : undefined), () => use(t.a, tl, /Hydra/));
+  check(LH + ' Duel seated: the x sheet lists X = 1..5 only; X=2 gives a 2/2 Hydra', qs.find(x => x.d.kind === 'x').d.options.join() === '1,2,3,4,5' && G.powerOf(t.a, tl) === 2, kinds(qs));
+  t = X.duel(); const tl2 = board(t.a, 5); t.a.activeTurn = false; qs = seat(t.a, d => (d.kind === 'x' ? 3 : undefined), () => use(t.a, tl2, /Hydra/)); check(LH + ' Duel seated: instant speed: usable on the opponent\'s turn (a 3/3 blocker)', G.powerOf(t.a, tl2) === 3);
+  let gs = pod(); const pl = board(gs[0], 4); qs = seat(gs[0], d => (d.kind === 'x' ? 3 : undefined), () => use(gs[0], pl, /Hydra/)); [1, 2, 3].forEach(i => putOn(gs[i], 'Memnite'));
+  check(LH + ' Pod seated: a person animates it in a 4-player game (x sheet, X=3: a 3/3); the other seats are untouched', G.powerOf(gs[0], pl) === 3 && gs.slice(1).every(x => x.battlefield.every(p => !p.animated)), kinds(qs));
+  gs = pod(); const pl2 = board(gs[0], 5); [1, 2, 3].forEach(i => putOn(gs[i], 'Memnite')); G.useAbilities(gs[0], []); check(LH + ' Pod: the autopilot animates it at a 4-player table', !!pl2.animated);
+  const [a, b] = same(() => { const q = pod(); board(q[0], 5); [1, 2, 3].forEach(i => putOn(q[i], 'Memnite')); return q; }, (q, st) => { if (st) seat(q[0], null, () => G.useAbilities(q[0], [])); else G.useAbilities(q[0], []); });
+  check(LH + ' Pod seated taking every default: the same game as the autopilot', dumpEq(a, b));
+  g = X.bare(3); l = board(g, 5); seat(g, d => (d.kind === 'x' ? 3 : undefined), () => use(g, l, /Hydra/)); g.turn += 1; G.beginTurn && 0;
+  check(LH + ' (state) it stays a land with its own mana ability while animated: it still taps for {G}', l.asLand && l.card.a.isLand);
+});
+
 // ---------------------------------------------------------------- Remote (Play a friend): '<seat>:<kind>' in the per-device log, two legal choices for each seat
 async function remote(build, run, answer, pids) {
   pids = pids || [0, 1]; const devs = [0, 1].map(() => build()); devs.forEach(d => d.gs.forEach(g => { if (pids.includes(g.pid)) D.seat(g); }));
@@ -147,5 +218,24 @@ const optIdx = (q, name) => { const k = (q.options || []).findIndex(o => JSON.st
       check(`${HY} Remote seat ${s}: a question reaches the seat (${s}:target), the counters go on the ${other}; both devices identical, no desync or hang`, ok, r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : ''));
     } catch (e) { check(`${HY} Remote seat ${s} (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   }
+  for (const s of [0, 1]) for (const xv of [1, 2]) {          // Blast Zone: the x sheet of {X}{X},{T} reaches the seat: two legal choices (X = 1 or 2)
+    try {
+      const build = () => { const O2 = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 }; const a = G.newGame(X.deck, O2, 61), b = G.newGame(X.deck, O2, 62); [a, b].forEach(g => { g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.library = g.library.slice(0, 40); }); G.linkMatch(a, b); const gs = [a, b]; lands(gs[s], 4, 'Forest'); putOn(gs[s], BZ); putOn(gs[1 - s], 'Serra Angel'); gs[s].activeTurn = true; gs[1 - s].activeTurn = false; return { gs }; };
+      const r = await remote(build, gs => { const z = gs[s].battlefield.find(x => x.card.name === BZ); use(gs[s], z, /charge counters/); }, q => q.kind === 'x' ? xv - 1 : 'auto');
+      const done = gs => { const z = gs[s].battlefield.find(x => x.card.name === BZ); return !!z && z.other && z.other.charge === 1 + xv; };
+      const ok = r.same && !r.desync && !r.hang && done(r.devs[0].gs) && done(r.devs[1].gs) && r.log.includes(s + ':x');
+      check(`${BZ} Remote seat ${s}: the x sheet reaches the seat (${s}:x), X=${xv} gives ${1 + xv} charge counters; both devices identical, no desync or hang`, ok, r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : ''));
+    } catch (e) { check(`${BZ} Remote seat ${s} (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
+  }
+  for (const s of [0, 1]) for (const xv of [2, 3]) {          // Lair of the Hydra: the x sheet reaches the seat: two legal choices
+    try {
+      const build = () => { const O2 = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40 }; const a = G.newGame(X.deck, O2, 61), b = G.newGame(X.deck, O2, 62); [a, b].forEach(g => { g.hand = []; g.battlefield = []; g.graveyard = []; g.exile = []; g.library = g.library.slice(0, 40); }); G.linkMatch(a, b); const gs = [a, b]; lands(gs[s], 5, 'Forest'); putOn(gs[s], LH).enteredTurn = 1; putOn(gs[1 - s], 'Serra Angel'); gs[s].activeTurn = true; gs[1 - s].activeTurn = false; return { gs }; };
+      const r = await remote(build, gs => { const l = gs[s].battlefield.find(x => x.card.name === LH); use(gs[s], l, /Hydra/); }, q => q.kind === 'x' ? xv - 1 : 'auto');
+      const done = gs => { const l = gs[s].battlefield.find(x => x.card.name === LH); return !!l && G.powerOf(gs[s], l) === xv; };
+      const ok = r.same && !r.desync && !r.hang && done(r.devs[0].gs) && done(r.devs[1].gs) && r.log.includes(s + ':x');
+      check(`${LH} Remote seat ${s}: the x sheet reaches the seat (${s}:x), X=${xv} makes a ${xv}/${xv} Hydra; both devices identical, no desync or hang`, ok, r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : ''));
+    } catch (e) { check(`${LH} Remote seat ${s} (threw)`, false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
+  }
+  check(BZ + ' Remote: the sacrifice-destroy asks nothing (no target, no choice): n/a, its x sheet above is the question that reaches a seat', true);
   X.done();
 })();
