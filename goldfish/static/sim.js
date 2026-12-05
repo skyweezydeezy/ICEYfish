@@ -21177,7 +21177,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (onBf && a.levelUp && isCreaturePerm(p)) {          // R8-09: "Level up {N}" (Coralhelm Commander, Joraga Treespeaker, Kazandu Tuskcaller) is in a person's menu: one level counter at a time, as a sorcery, up to the last level on the card
       const top = a.levelUp.levels.reduce((m, L) => Math.max(m, L.min), 0), lc = actCost(g, p, a.levelUp.cost);
-      add('Level up', costText(a.levelUp.cost), blocked || ((p.level || 0) >= top ? 'it is already at its highest level (' + top + ')' : sorceryWhy(g) ? 'Level up: ' + sorceryWhy(g) : payWhy(lc)), ev => {
+      add('Level up', costText(a.levelUp.cost), blocked || ((p.level || 0) >= top ? 'it is already at its highest level (' + top + ')' : sorceryWhy(g) ? 'Level up only as a sorcery (' + sorceryWhy(g) + ')' : payWhy(lc)), ev => {
         const prev = g._payFor; g._payFor = { abilityOf: p }; pay(g, lc); g._payFor = prev;
         resolveAs(ev, 'Put a level counter on ' + p.card.name + '.', e => { if (!g.battlefield.includes(p)) return; p.level = (p.level || 0) + 1; touch(g); e.push({ type: 'note', text: `${p.card.name}: level ${p.level}`, source: p }); }); });
     }
