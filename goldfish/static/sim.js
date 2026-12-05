@@ -4090,6 +4090,9 @@
         if (/^whenever one or more charge counters are put on ~ for the first time each turn, exile the top card of your library\. you may play that card this turn\.?$/i.test(line)) { a.chargeImpulse = true; rec.status = 'ok'; continue; }          // U.S.S. Enterprise-D (r17ChargeAfter)
         if (/^at the beginning of your end step, put a time counter on ~, then draw x cards, where x is the number of time counters on (?:her|him|it|~)\. then if (?:she|he|it) has nine or more time counters on (?:her|him|it), sacrifice (?:her|him|it)\.?$/i.test(line)) { TR17(['end'], [{ type: 'r17Kes' }]); continue; }          // Kes, Evolving Telepath
       }
+      // ---- R18-03: charge-counter replacement effects (Lt. Cmdr. Geordi La Forge, Optimization Annex)
+      { if (/^if you would put one or more charge counters on an artifact you control, put twice that many charge counters on that artifact instead\.?$/i.test(line)) { a.statics.chargeDouble = (a.statics.chargeDouble || 0) + 1; rec.status = 'ok'; continue; }
+        if (/^if one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead\.?$/i.test(line)) { a.statics.chargePlus = (a.statics.chargePlus || 0) + 1; rec.status = 'ok'; continue; } }
       // ---- built-in decks: Friendship Is Magic (the pony cards) and Nothing Personal
       { const UNSIM = () => { rec.status = 'neutral'; rec.tag = 'unsim'; };          // depends on card art, a toy, the time of day or a random card name: left out, and labelled so
         let mp;
@@ -6564,6 +6567,8 @@
     if (q.card.a.kraj) (info.krajs = info.krajs || []).push(q);
     if (q.card.a.thranduil) (info.thranduils = info.thranduils || []).push(q);
     if (st.counterPlusAll) info.cplusAll = (info.cplusAll || 0) + st.counterPlusAll;
+    if (st.chargePlus) info.chargePlus = (info.chargePlus || 0) + st.chargePlus;          // R18-03: Optimization Annex
+    if (st.chargeDouble) info.chargeDouble = (info.chargeDouble || 0) + st.chargeDouble;          // R18-03: Lt. Cmdr. Geordi La Forge
     if (st.counterPlusPlayer) info.cplusPlayer = (info.cplusPlayer || 0) + st.counterPlusPlayer;
     if (q.card.a.deathrite) (info.drs = info.drs || []).push(q);
     if (q.card.a.druidUntap) (info.druids = info.druids || []).push(q);
@@ -8173,13 +8178,14 @@
     const inf = bfInfo(g);
     const lz = inf.cplusLz && (isCreaturePerm(p) || p.card.a.isPlaneswalker) ? inf.cplusLz : 0;          // Lae'zel: one more of each kind
     const cmx = inf.cmc && isCreaturePerm(p) ? counterMult(g) * Math.pow(2, inf.cmc) : counterMult(g);          // R17-02 M'Benga: his doubling is one more doubler for a creature you control, every kind of counter (the plus-one effects still come first: the larger result, CR 616.1)
-    let add = noDouble ? n : (kind === '+1/+1' && isCreaturePerm(p) ? (n + lz + inf.cplus + (inf.cplusOther ? inf.cplusOther.filter(h => h !== p).length : 0) + (inf.cplusTribe ? inf.cplusTribe.filter(f => matchesFilter(p.card, f)).length : 0)) * cmx * Math.pow(2, inf.cbr) : (n + (inf.cplusAll && kind !== 'loyalty' && (isCreaturePerm(p) || p.card.a.isArtifact) ? inf.cplusAll : 0) + (kind === '+1/+1' ? 0 : lz)) * cmx);          // Hardened Scales adds one first, then Doubling Season and Branching Evolution double
+    let add = noDouble ? n : (kind === '+1/+1' && isCreaturePerm(p) ? (n + lz + inf.cplus + (inf.cplusOther ? inf.cplusOther.filter(h => h !== p).length : 0) + (inf.cplusTribe ? inf.cplusTribe.filter(f => matchesFilter(p.card, f)).length : 0)) * cmx * Math.pow(2, inf.cbr) : (n + (kind === 'charge' && p.card.a.isArtifact ? (inf.chargePlus || 0) : 0) + (inf.cplusAll && kind !== 'loyalty' && (isCreaturePerm(p) || p.card.a.isArtifact) ? inf.cplusAll : 0) + (kind === '+1/+1' ? 0 : lz)) * cmx * (kind === 'charge' && p.card.a.isArtifact && inf.chargeDouble ? Math.pow(2, inf.chargeDouble) : 1));          // R18-03 Annex (+1) and Geordi (x2) on a charge counter for an artifact; Hardened Scales adds one first, then Doubling Season and Branching Evolution double
     if (!noDouble && inf.loadingZone && isCreaturePerm(p) && g.battlefield.includes(p)) add *= Math.pow(2, inf.loadingZone);          // Loading Zone
     return add;
   }
   // what follows counters being put on a permanent: the 'counters' event, All Will Be One, Animation Module, countersPut watchers (Shalai and Hallar)
   function countersPutAfter(g, p, kind, add, ev, source, inf) {
     ev.push({ type: 'counters', n: add, kind, perms: [p], source });
+    if (kind === 'charge' && add > 0 && p && p.card.a.chargeImpulse) r17ChargeAfter(g, p, add, ev);          // R18-03: U.S.S. Enterprise-D from any source (station, proliferate, a spell)
     if (!g.dry && add > 0 && p && tableHas(g, 'statics.danny') && g._r404St !== p && g.battlefield.includes(p) && isCreaturePerm(p)) r404Danny(g, p, ev);          // R4-04: Danny Pink
     if (!g.dry && p && g.battlefield.includes(p) && tableHas(g, 'greatGoblin') && hasSubtype(p.card, ['goblin', 'orc', 'army'])) for (const q of g.battlefield.filter(x => x.card.a.greatGoblin && !x.phased)) { ev.push({ type: 'note', text: `${q.card.name}: counters on ${p.card.name}, 2 damage to the opponent`, source: q }); damageOpp(g, 2, ev, q); }          // The Great Goblin
     { const aw = bfInfo(g).awbo; if (aw && !g.dry && add > 0 && g.killTurn == null && (g.awboDepth || 0) < 30) { g.awboDepth = (g.awboDepth || 0) + 1; damageOpp(g, add, ev, aw); g.awboDepth--; } }          // All Will Be One
@@ -8326,7 +8332,7 @@
   function otherCounterOff(q, k) { if (F3KW.has(k) && q.kwCounters && q.kwCounters.has(k)) kwCounterOff(q, k); else q.other = Object.assign({}, q.other, { [k]: q.other[k] - 1 }); }          // any one counter of kind k (the generic removers)
   function addCounters(g, p, kind, n, ev, source, noDouble) {
     const inf = bfInfo(g), add = counterAmount(g, p, kind, n, noDouble); if (!(add > 0)) return 0;
-    if (kind === 'charge' && p.card.a.stages && p.card.a.stages.kind === 'station') { p.charge = (p.charge || 0) + add; stageSync(g, p); ev.push({ type: 'counters', n: add, kind, perms: [p], source }); return add; }
+    if (kind === 'charge' && p.card.a.stages && p.card.a.stages.kind === 'station') { p.charge = (p.charge || 0) + add; stageSync(g, p); countersPutAfter(g, p, kind, add, ev, source, inf); return add; }          // R18-03: the same event and watchers as every other counter
     if (kind === '+1/+1') p.counters = (p.counters || 0) + add;
     else if (kind === '-1/-1') p.counters = (p.counters || 0) - (isCreaturePerm(p) && g.battlefield.includes(p) && inf.vizier ? add - 1 : add);          // Vizier of Remedies: one fewer
     else if (kind === 'loyalty') p.loyalty = (p.loyalty || 0) + add;
@@ -15438,7 +15444,7 @@
         case 'proliferate': {                                            // CR 701.34: choose any permanents and/or players with a counter; each gets one more of each kind already there
           // the permanents with a counter, yours and (a pod: every) opponent's. The autopilot takes all of its own and an opponent's only when it is shrunk by -1/-1 counters;
           // a person chooses among them all (T-087), players with counters too (T-128): poison on the opponent, your experience / energy / rad, an opponent's rad
-          const list = []; for (const o of [g].concat(g.opp && !g.dry ? otherPlayers(g) : [])) for (const p of o.battlefield) if ((p.counters || 0) !== 0 || p.card.a.isPlaneswalker || Object.keys(p.other || {}).length) list.push({ o, p });
+          const list = []; for (const o of [g].concat(g.opp && !g.dry ? otherPlayers(g) : [])) for (const p of o.battlefield) if ((p.counters || 0) !== 0 || p.card.a.isPlaneswalker || Object.keys(p.other || {}).length || (p.charge || 0) > 0) list.push({ o, p });          // R18-03: a Spacecraft keeps its charge counters in p.charge
           const good = x => x.o === g || (x.p.counters || 0) < 0;
           let only = null, plist = [];
           if (g.ask && !g.dry) {
@@ -15472,6 +15478,7 @@
               else if ((p.counters || 0) < 0) addCounters(o, p, '-1/-1', 1, ev, source);
               if (p.card.a.isPlaneswalker) addCounters(o, p, 'loyalty', 1, ev, source);
               for (const k of Object.keys(p.other || {})) addCounters(o, p, k, 1, ev, source);
+              if ((p.charge || 0) > 0 && p.card.a.stages && p.card.a.stages.kind === 'station') addCounters(o, p, 'charge', 1, ev, source);          // R18-03: proliferate onto a Spacecraft (stageSync and Enterprise-D through addCounters)
               if (!done.includes(p.card.name)) done.push(p.card.name);
               if (o === g && !gotCounter.includes(p)) gotCounter.push(p);
             }
@@ -26398,7 +26405,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // one station activation: tap `c`, put charge counters equal to its (tripled) power on the Spacecraft. Every counter goes through addCounters (A2 owns it); Enterprise-D reacts once each turn
   function r17StationTap(g, p, c, ev, text) {
     const pwc = stationPow(g, c); c.tapped = true; let up = false;
-    stackRun(g, p, text || 'Station: Tap another untapped creature you control: Put charge counters equal to its power on this Spacecraft.', ev, e => { const before = p.charge || 0; if (p.card.a.stages && p.card.a.stages.kind === 'station') addCounters(g, p, 'charge', pwc, e, p); else p.charge = before + pwc; up = stageSync(g, p); touch(g); r17ChargeAfter(g, p, pwc, e); });
+    stackRun(g, p, text || 'Station: Tap another untapped creature you control: Put charge counters equal to its power on this Spacecraft.', ev, e => { const before = p.charge || 0; if (p.card.a.stages && p.card.a.stages.kind === 'station') addCounters(g, p, 'charge', pwc, e, p); else p.charge = before + pwc; up = stageSync(g, p); touch(g); });          // R18-03: r17ChargeAfter now runs inside countersPutAfter (with the real amount)
     ev.push({ type: 'note', text: `station: ${c.card.name} adds ${pwc} charge (${p.charge})${up ? ', a new level' : ''}`, source: p }); return pwc;
   }
   // U.S.S. Enterprise-D: the first time charge counters are put on it each turn, exile the top card of your library; you may play it this turn
@@ -26411,7 +26418,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function r17SpacecraftEnter(g, perm, ev) {
     if (!/\bSpacecraft\b/.test(perm.card.type_line || '') || !perm.card.a.stages) return;
     let n = 0, src = null; for (const q of g.battlefield) { const k = q.card.a.statics.spacecraftEnter; if (k) { n += k; src = src || q; } }
-    if (n > 0) { addCounters(g, perm, 'charge', n, ev, src); stageSync(g, perm); r17ChargeAfter(g, perm, n, ev); }
+    if (n > 0) { addCounters(g, perm, 'charge', n, ev, src); stageSync(g, perm); }
   }
   function doRemoval(g, f, source, ev) {
     if (f.vote) { if (!lockRec) councilJudgment(g, f, source, ev); return; }
