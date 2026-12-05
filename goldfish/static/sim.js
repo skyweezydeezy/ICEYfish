@@ -1197,7 +1197,7 @@
     if (/^create a 1\/1 colorless hero creature token\. put a \+1\/\+1 counter on it for each land you control\.?$/i.test(line)) { a.spellFx.push({ type: 'r2005Hero' }); return ok(); }          // Lasting Fayth
     if (/^you may sacrifice an artifact or creature\. if you do, draw two cards\.?$/i.test(line)) { a.spellFx.push({ type: 'sacDo', what: 'creatureOrArtifact', then: [{ type: 'draw', n: 2 }] }); return ok(); }          // R21-05 Reactor Raid (Midgar): the a.advHalf path, the sacrifice is the 'sacrifice' sheet (optional)
     if (/^search your library for a card, put it into your hand or graveyard, then shuffle\. you lose 3 life\.?$/i.test(line)) { a.spellFx.push({ type: 'r2105Tutor' }, { type: 'loseLife', n: 3 }); return ok(); }          // R21-05 Dark Tutor
-    if (/^whenever a player loses life during your turn, you may create that many tapped 2\/2 black zombie creature tokens\. do this only once each turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['anyLoseLife'], fx: [{ type: 'token', n: 1, thatMany: true, tapped: true, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'], keywords: [], artifact: false, name: 'Zombie' }], text: raw }); return ok(); }          // R21-05 Hela: once each turn (onceEachTurn reads the text)
+    if (/^whenever a player loses life during your turn, you may create that many tapped 2\/2 black zombie creature tokens\. do this only once each turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['anyLoseLife'], fx: [{ type: 'r2105Zombies' }], text: raw }); return ok(); }          // R21-05 Hela: once each turn (onceEachTurn reads the text)
     return false;
   }
   // ---- R19-02 (own block): Star Trek R17-03 leftovers. Returns true when the line is read.
@@ -6502,7 +6502,7 @@
     Object.defineProperty(g, '_lostN', { value: 0, writable: true, enumerable: false, configurable: true });
     Object.defineProperty(g, '_lostSeq', { value: -1, writable: true, enumerable: false, configurable: true });
     Object.defineProperty(g, '_lostAll', { value: 0, writable: true, enumerable: false, configurable: true });          // T-145 CT35: the life lost this game
-    Object.defineProperty(g, 'life', { get() { return v; }, set(x) { if (x < v) { const sq = (g.match || g).seq || 0; if (g._lostSeq !== sq) { g._lostSeq = sq; g._lostN = 0; } g._lostN += v - x; g._lostAll = (g._lostAll || 0) + v - x; } v = x; }, enumerable: true, configurable: true });
+    Object.defineProperty(g, 'life', { get() { return v; }, set(x) { let lost = 0; if (x < v) { const sq = (g.match || g).seq || 0; if (g._lostSeq !== sq) { g._lostSeq = sq; g._lostN = 0; } g._lostN += v - x; g._lostAll = (g._lostAll || 0) + v - x; lost = v - x; } v = x; if (lost > 0 && !g.dry) r2105Hook(g, lost); }, enumerable: true, configurable: true });          // R21-05 follow-up: every life loss of every player (any cause) reaches Hela's trigger once, after the total changed
   }
   // rules batch 82: "enters from a graveyard": a card taken out of the graveyard is marked (not enumerable) with the action it left in; entering in that same action
   // means it came from the graveyard (a spell cast from there is cast, not "entered from" it). A restored game gets the marking at its next turn.
@@ -10032,6 +10032,7 @@
     try { for (const gg of sn.games) for (const q of gg.battlefield.slice()) { if (sn.was.get(q) === false && q.tapped && !q._tapSeen && gg.battlefield.includes(q)) tapEvent(gg, q, []); q._tapSeen = false; } } finally { for (const gg of sn.games) gg._tapBatch = null; }
   }
   function acting(g, fn) {
+    if (!g.acts) { trackLife(g); for (const o of otherPlayers(g)) trackLife(o); }          // R21-05: a copy of the game (a person's question is probed on one) has no life setter yet: put it back, or Hela's trigger (and its 'may' question) is never seen in the probe
     g.acts = (g.acts || 0) + 1; let out;
     const sn = TAP_DEPTH === 0 ? tapSnap(g) : null; if (sn) TAP_DEPTH++;
     try { out = fn(); if (sn) { TAP_DEPTH--; tapDiff(sn); } } catch (e) { if (sn) TAP_DEPTH--; throw e; } finally { g.acts--; }
@@ -11021,6 +11022,10 @@
     for (const h of DAMAGE_OPP_POST) h(g, n, ev, source, one, loss);          // per-card hooks (DAMAGE_OPP_POST)
   }
   // R21-05 Hela, Mistress of Darkness: "whenever a player loses life during your turn" (called for the life the controller loses and the life an opponent loses on the controller's turn). 'that many' = this loss; the trigger's text limits it to once each turn.
+  function r2105Hook(p, n) {          // the life setter of every tracked player: each player's loss is its own event with its own amount; the trigger's text lets only the first one each turn make Zombies
+    if (p.killTurn != null) return;
+    for (const h of [p].concat(otherPlayers(p))) { if (h.dead || h.dry || h.activeTurn === false) continue; for (const q of h.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('anyLoseLife')) fire(h, t, q, [], null, n); }
+  }
   function r2105Lost(g, n, ev) {
     if (!(n > 0) || g.killTurn != null || g.dry || g.activeTurn === false) return;
     for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('anyLoseLife')) fire(g, t, q, ev, null, n);
@@ -11038,7 +11043,7 @@
   function oppLostLife(g, n, ev) {
     if (!(n > 0) || g.killTurn != null) return;
     for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('oppLoseLife')) fire(g, t, q, ev, null, n);
-    r2105Lost(g, n, ev);          // R21-05: Hela, an opponent's loss during your turn
+    if (!otherPlayers(g).length) r2105Lost(g, n, ev);          // R21-05: a goldfish's unseen opponent has no life setter (every real player's loss reaches r2105Hook)
     const each = g._lostEach && g._lostEach.length ? g._lostEach : [n];          // T-145 CT35: Ob Nixilis, Captive Kingpin ("one or more opponents each lose exactly 1 life": once for the hit)
     for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('oppLoseExact') && each.includes(t.exact) && g.battlefield.includes(q)) fire(g, t, q, ev, null, n);
   }
@@ -13141,8 +13146,13 @@
           if (f.countersSelf && source && g.battlefield.includes(source) && dead.length + lost > 0) addCounters(g, source, '+1/+1', dead.length + lost, ev, source);          // Whiptongue Hydra: a counter for each creature destroyed
           break;
         }
+        case 'r2105Zombies': {          // Hela: "you may create that many tapped 2/2 black Zombie creature tokens" (a person is asked; the autopilot always makes them)
+          const k = g.thatMuch || 0; if (!(k > 0)) break;
+          if (g.ask && !g.dry && decide(g, { kind: 'may', options: ['yes', 'no'], def: 'yes', title: `${source ? source.card.name : 'Hela'}: create ${k} tapped 2/2 Zombies?`, text: `You may create ${k} tapped 2/2 black Zombie creature tokens (once each turn).`, yes: `Create ${k} Zombies`, no: 'No', source }) !== 'yes') break;
+          createTokens(g, { type: 'token', n: k, tapped: true, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'], keywords: [], artifact: false, name: 'Zombie' }, Math.min(k, 60), ev, source); break;
+        }
         case 'r2105Tutor': r2105Tutor(g, ev, source); break;          // R21-05 Dark Tutor
-        case 'loseLife': g.life -= n; ev.push({ type: 'note', text: `You lose ${n} life (${g.life})`, source }); checkDeath(g, ev); r2105Lost(g, n, ev); break;          // R21-05: Hela, your own loss during your turn
+        case 'loseLife': g.life -= n; ev.push({ type: 'note', text: `You lose ${n} life (${g.life})`, source }); checkDeath(g, ev); break;
         case 'tutor': { if (f.upTo) { tutorUpTo(g, f, ev, source); break; } const tf = f.delirAny && deliriumTypes(g) >= 4 ? Object.assign({}, f, { subtype: null, delirAny: false }) : f;          // Demonic Counsel: delirium, "instead search for any card"
           tutor(g, tf.maxMv === 'SUBJ' ? Object.assign({}, tf, { maxMv: subject && subject.card ? (subject.card.a.mv || 0) : 0 }) : tf, ev, source); break; }          // Light-Paws: up to the entering Aura's mana value
         case 'flashThisTurn': g.flashTurn = { seq: turnSeq(g) }; ev.push({ type: 'note', text: 'This turn you may cast spells as though they had flash', source }); break;          // Borne Upon a Wind

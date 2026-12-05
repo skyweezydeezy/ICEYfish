@@ -63,6 +63,12 @@ const zombies = g => g.battlefield.filter(p => p.token && /Zombie/.test(p.card.n
     const s2 = duel(), g2 = who === 'a' ? s2.a : s2.b, w2 = hela(g2); (who === 'a' ? s2.b : s2.a).activeTurn = false; G.damageOpp(g2, 4, [], null, false, true);
     check(`${C} [Duel auto ${who}]: an opponent losing 4 life on your turn makes 4 tapped Zombies ("that many")`, zombies(g2).length === 4 && zombies(g2).every(z => z.tapped), zombies(g2).length);
   });
+  for (const who of ['a', 'b']) T(`${C} [Duel auto ${who} self loss]`, () => {
+    const s = duel(), g = who === 'a' ? s.a : s.b, o = who === 'a' ? s.b : s.a; hela(g); o.activeTurn = false; o.life -= 3;
+    check(`${C} [Duel auto ${who}]: the OPPONENT's own life loss (a shock land, Phyrexian mana: not your effect) during your turn makes 3 Zombies`, zombies(g).length === 3, zombies(g).length);
+    const s2 = duel(), g2 = who === 'a' ? s2.a : s2.b, o2 = who === 'a' ? s2.b : s2.a; hela(g2); o2.activeTurn = false; g2.activeTurn = false; g2.life -= 2; o2.activeTurn = true; o2.life -= 2;
+    check(`${C} [Duel auto ${who}]: a loss during the OPPONENT's turn (yours or theirs) makes none`, zombies(g2).length === 0, zombies(g2).length);
+  });
   T(`${C} [Duel auto c]`, () => {          // the autopilot's own choice: a Vengeance half in the graveyard is cast from there (castPhase), once, not at low life
     const mk = life => { const s = duel(), g = s.a; lands(g, 6, 'Swamp'); g.activeTurn = true; g.landsPlayedThisTurn = 1; g.life = life; const y = X.inst(g, C); g.graveyard.push(y); return { g, y }; };
     const hi = mk(30), lo = mk(5); G.castPhase(hi.g); G.castPhase(lo.g);
@@ -71,15 +77,19 @@ const zombies = g => g.battlefield.filter(p => p.token && /Zombie/.test(p.card.n
   T(`${C} [Duel seated]`, () => {
     const mk = () => { const s = duel(), w = hela(s.a); s.b.activeTurn = false; putOn(s.b, 'Serra Angel'); return { s, w }; };
     const p1 = mk(), p2 = mk(); vc(p1.s.a, p1.w); const qs = X.seated(p2.s.a, undefined, () => vc(p2.s.a, p2.w));
-    check(`${C} [Duel seated] legal options: the search lists library cards and the hand-or-graveyard sheet lists exactly two options (${qs.map(x => x.d.kind).join()})`, legalQs(qs) && qs.some(x => x.d.kind === 'search') && qs.some(x => x.d.kind === 'mode' && (x.d.options || []).length === 2), qs.length + ' questions');
+    check(`${C} [Duel seated] legal options: the search lists library cards and the hand-or-graveyard sheet lists exactly two options (${qs.map(x => x.d.kind).join()})`, legalQs(qs) && qs.some(x => x.d.kind === 'search') && qs.some(x => x.d.kind === 'mode' && (x.d.options || []).length === 2) && qs.some(x => x.d.kind === 'may' && (x.d.options || []).length === 2), qs.length + ' questions');
     check(`${C} [Duel seated] defaults: a person who takes every default plays exactly the autopilot's game`, dumpEq([p1.s.a, p1.s.b], [p2.s.a, p2.s.b]));
     const p3 = mk(); X.seated(p3.s.a, d => (d.kind === 'mode' ? d.options.find(o => o.mode === 'graveyard') : undefined), () => vc(p3.s.a, p3.w));
     check(`${C} [Duel seated] graveyard: choosing "graveyard" puts the found card into the graveyard, not the hand (3 Zombies, 3 life lost, the cast card exiled)`, tutorGy(p3.s.a, p3.w.y, p3.w), 'hand ' + (p3.s.a.hand.length - p3.w.n0) + ' gy ' + p3.s.a.graveyard.length);
+    const p4 = mk(); X.seated(p4.s.a, d => (d.kind === 'may' ? 'no' : undefined), () => vc(p4.s.a, p4.w));
+    check(`${C} [Duel seated] may: answering "no" to the Zombie question makes none (the tutor and the 3 life lost still happen)`, zombies(p4.s.a).length === 0 && p4.s.a.life === p4.w.l0 - 3 && p4.s.a.exile.includes(p4.w.y));
     na(`${C} [Duel seated] Cancel`, 'Dark Tutor has no target and asks nothing at cast time: the search and the hand-or-graveyard choice are made on resolution (a non-target choice), so there is no cast-time pick to back out of');
   });
   T(`${C} [Pod]`, () => {
     for (let k = 0; k < 4; k++) { const gs = pod(); gs.forEach(x => { x.activeTurn = false; }); const g = gs[k]; const w = hela(g); const o0 = gs.filter((_, i) => i !== k).map(o => zombies(o).length + copies(o.exile, C)); vc(g, w);
       check(`${C} [Pod] seat ${k}: Dark Tutor from the graveyard in a 4-player pod: 3 Zombies for the caster only, no opponent's zones change`, tutorOk(g, w.y, w) && gs.filter((_, i) => i !== k).every((o, j) => zombies(o).length + copies(o.exile, C) === o0[j])); }
+    const gq = pod(); gq.forEach(x => { x.activeTurn = false; }); hela(gq[0]); gq[1].life -= 2; gq[2].life -= 5; gq[3].life -= 4;
+    check(`${C} [Pod]: three opponents lose 2, 5 and 4 life separately on your turn: each loss is its own event, the first one's amount (2) is used once, the later ones make no more`, zombies(gq[0]).length === 2 && gq.slice(1).every(o => zombies(o).length === 0), zombies(gq[0]).length);
     const gs = pod(), w = hela(gs[0]); G.damageOpp(gs[0], 3, [], null, false, true);
     check(`${C} [Pod]: 3 life lost by the opponents on your turn: 3 Zombies once (not once per opponent)`, zombies(gs[0]).length === 3, zombies(gs[0]).length);
   });
@@ -91,9 +101,9 @@ const zombies = g => g.battlefield.filter(p => p.token && /Zombie/.test(p.card.n
   for (const s of [0, 1]) REMOTE.push(async () => {          // each seat answers with a DIFFERENT one of two legal choices (index s of the hand-or-graveyard sheet)
     try {
       let w;
-      const r = await remote(() => mkRemote((g, o) => { w = hela(g); putOn(o, 'Serra Angel'); }, s), gs => { const g = gs[s], y = g.graveyard.find(i => i.card.name === C && i !== g.battlefield[0]); useMenu(g, y, /\(vengeance\)/); }, qq => qq.kind === 'mode' ? Math.min(s, Math.max(0, (qq.options || []).length - 1)) : 'auto');
+      const r = await remote(() => mkRemote((g, o) => { w = hela(g); putOn(o, 'Serra Angel'); }, s), gs => { const g = gs[s], y = g.graveyard.find(i => i.card.name === C && i !== g.battlefield[0]); useMenu(g, y, /\(vengeance\)/); }, qq => qq.kind === 'mode' ? Math.min(s, Math.max(0, (qq.options || []).length - 1)) : qq.kind === 'may' ? (s === 0 ? 0 : 1) : 'auto');
       const me = r.devs[0].gs[s];
-      check(`${C} [Remote s${s}]: the search and the hand-or-graveyard questions reach seat ${s} (the log names ${s}:search and ${s}:mode), both devices end the same with 3 Zombies and the card exiled`, r.same && !r.desync && !r.hang && r.log.includes(s + ':search') && r.log.includes(s + ':mode') && zombies(me).length === 3 && copies(me.exile, C) === 1, r.log.join(' ') + (r.desync ? ' desync ' + r.desync : ''));
+      check(`${C} [Remote s${s}]: the search, hand-or-graveyard and Zombie questions reach seat ${s} (the log names ${s}:search, ${s}:mode and ${s}:may), both devices end the same: ${s ? 'no' : '3'} Zombies (seat ${s} said ${s ? 'no' : 'yes'}) and the card exiled`, r.same && !r.desync && !r.hang && r.log.includes(s + ':search') && r.log.includes(s + ':mode') && r.log.includes(s + ':may') && zombies(me).length === (s ? 0 : 3) && copies(me.exile, C) === 1, 'z ' + zombies(me).length + ' same ' + r.same + ' ex ' + copies(me.exile, C) + ' ' + r.log.join(' ') + (r.desync ? ' desync ' + r.desync : ''));
     } catch (e) { check(`${C} [Remote s${s}] (threw)`, false, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); }
   });
 }
