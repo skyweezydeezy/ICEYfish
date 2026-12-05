@@ -1,0 +1,504 @@
+# R16-TRK: Star Trek data import (TASK, Sonnet medium), 2026-12-05
+Branch claude/r16-trk from claude/merge-r16 @ 6d548ea (Version 374 + briefs). DATA ONLY: nothing is taught.
+
+## What was filed
+`NODE_USE_ENV_PROXY=1 node tools/fetch-sets.js trk trc` (whole sets). trk.json 23 -> 311 cards (294 originals, 17 reprint pointers), trc.json 7 -> 336 (173 originals, 163 pointers). Reprint pointers for cards first printed elsewhere landed in 5dn, big, dom, fut, rav (+2), soc (+1 each).
+Gotcha: the tool's final `rebuild()` also re-checks every set with the current engine and rewrites ALL 129 set files (one-line coverage refresh each). Only the 8 sets that gained cards were kept (trk, trc, 5dn, big, dom, fut, rav, soc); the other files were restored, and index.json / docs/SETS.md were patched only for those 8 sets (rows copied from the tool's own output, not hand-typed). The next full `--report` will refresh the other sets' stored coverage (BLB, CMR, KLD ... changed by a few cards).
+Dr. Beverly Crusher is unchanged: trk.json cov `full`.
+
+## Verdicts (node tools/engine/card-verdicts.js API, all 467 original Star Trek cards)
+ok 175 | gap 200 | unmeasured 92. (R15-06 dry run: 311 cards, 111 ok / 131 gap / 69 unmeasured: the dry run covered TRK only.)
+Per-card gap lines grouped by mechanic are below (a card with gaps in two mechanics is listed under both).
+
+## Teach backlog (gap cards by mechanic)
+
+### Counters / proliferate (32 cards)
+- **Anthropological Mission**
+  - PARTIAL: Whenever you cast a noncreature spell, put a quest counter on ~. Draw a card. Then discard a card unless ~ has three or more quest counters on it.
+- **Chekov and McCoy**
+  - IGNORED: Whenever you put one or more +1/+1 counters on ~, you may draw that many cards. Do this only once each turn.
+- **Chief Miles O'Brien**
+  - IGNORED: Seek out — Whenever you draw your second card each turn, double the number of each kind of counter on target artifact or creature you control.
+- **Conquest Mission**
+  - PARTIAL: Whenever a nontoken artifact you control enters, put a quest counter on ~. Create a 1/1 colorless Borg artifact creature token. If ~ has six or more quest count
+- **Constable Odo**
+  - PARTIAL: When ~ enters, Tap target creature an opponent controls. Put two stun counters on it.
+- **Culber and Stamets, Star-Crossed**
+  - IGNORED: When ~ enter, Put a +1/+1 counter on target creature.
+- **Dathon, His Heart Open**
+  - IGNORED: {2}: Choose a counter on target enchantment you control. Put another counter of that kind on it. Activate only as a sorcery.
+- **Deanna Troi, Psychic Counsel**
+  - IGNORED: Other creatures you control enter with an additional +1/+1 counter on them.
+- **Dominion Supervisor**
+  - IGNORED: Creatures you control with counters on them have trample.
+- **Dr. Joseph M'Benga**
+  - IGNORED: If you would put one or more counters on a creature you control, put twice that many of each of those kinds of counters on that creature instead.
+- **Ensign Harry Kim, Operations**
+  - IGNORED: {2}, Remove two +1/+1 counters from among creatures you control: Draw a card.
+- **Exploratory Mission**
+  - PARTIAL: Landfall — Whenever a land you control enters, put a quest counter on ~. Then exile cards from the top of your library until you exile a nonland card. You may p
+- **General Chang, Cold Warrior**
+  - PARTIAL: {1}, Sacrifice a creature: Put a +1/+1 counter on each Klingon you control.
+- **I'm a Doctor, Not a . . .**
+  - PARTIAL: Put a +1/+1 counter on target creature you control. Untap it. Until end of turn, it gets +1/+1 and becomes a Doctor.
+- **Jadzia Dax, Living Legacy**
+  - IGNORED: Transfer Symbiont — {2}{G}, Discard ~: Put two +1/+1 counters on target creature.
+- **Jean-Luc, Mon Capitaine**
+  - IGNORED: Federation — Faeries you control enter with an additional +1/+1 counter on them for each creature type among non-Borg creatures you already control.
+- **Jett Reno, Problem Solver**
+  - IGNORED: Whenever you face a dilemma, put a +1/+1 counter on ~.
+- **Kang, Suspicious Captain**
+  - IGNORED: Whenever one or more goaded creatures attack, put a +1/+1 counter on target creature you control.
+- **Lieutenant Commander Data**
+  - IGNORED: {1}, Remove three counters from among creatures you control: Draw a card.
+- **McCoy, Not a Bricklayer**
+  - IGNORED: Creatures you control with counters on them have lifelink.
+- **Melkotian Adjudicator**
+  - IGNORED: Whenever you face a dilemma, put a +1/+1 counter on ~.
+- **Phlox, Unorthodox Doctor**
+  - IGNORED: Whenever a creature you control with a counter on it deals combat damage to a player, draw a card.
+- **Reconnaissance Partition**
+  - IGNORED: {T}, Remove a counter from ~: Draw a card.
+- **Shields Up!**
+  - PARTIAL: Target artifact or creature you control gains hexproof and indestructible until end of turn. If it's a creature, put a +1/+1 counter on it.
+- **Storied Veteran**
+  - IGNORED: You may cast ~ from your graveyard. If you do, it enters with a finality counter on it.
+- **Subcommander T'Pol**
+  - PARTIAL: When ~ enters, Tap up to one target artifact or creature. Put a stun counter on it.
+- **Supplementation Node**
+  - PARTIAL: Artifact creatures you control have "Whenever ~ deals combat damage to a player, put a +1/+1 counter on it."
+- **Support Mission**
+  - PARTIAL: Whenever a creature you control enters, put a quest counter on ~. Put a +1/+1 counter on that creature. If ~ has five or more quest counters on it, instead put 
+- **Sylvia Tilly, Joy of Discovery**
+  - PARTIAL: At the beginning of combat on your turn, you may pay {1} and exile a card from your graveyard. When you do, put a +1/+1 counter on target creature.
+- **Tactical Officer**
+  - PARTIAL: Whenever you attack while creatures you control have total power 8 or greater, put a +1/+1 counter on ~. Untap it.
+- **Vengeance Mission**
+  - PARTIAL: Whenever a creature dies, put a quest counter on ~. Target opponent loses 1 life. That player loses 2 life instead if there are seven or more quest counters on 
+- **Worf, Honor-Bound Warrior**
+  - IGNORED: Tap two untapped artifacts and/or creatures you control: Put a +1/+1 counter on ~. Activate only as a sorcery.
+
+### Triggers / abilities of other permanents (31 cards)
+- **Assimilation Assessor**
+  - IGNORED: Whenever ~ attacks, assimilate a creature card exiled with it.
+- **Bio-Asset Allocator**
+  - PARTIAL: Artifact creatures you control have "Whenever ~ attacks, each opponent loses 1 life and you gain 1 life."
+- **Borg Cube**
+  - PARTIAL: Whenever ~ enters or attacks, assimilate a creature card exiled with it. If you can't, exile up to one target creature.
+- **Borg Queen, Perfection Manifest**
+  - SILENT: When ~ enters, assimilate target creature card from an opponent's graveyard.
+- **Cantankerous Captain**
+  - PARTIAL: At the beginning of combat on your turn, target creature you control gets +1/+0 until end of turn. Then that creature gains menace until end of turn if creature
+- **Captain Kathryn Janeway**
+  - IGNORED: Whenever Captain Janeway or another creature you control enters, that creature explores.
+- **Captain's Tutelage**
+  - IGNORED: When ~ enters, enchanted creature gains first strike until end of turn.
+- **Chancellor Gorkon**
+  - IGNORED: When ~ dies, exile up to two target creatures.
+- **Christine Chapel, Combat Medic**
+  - IGNORED: Strange new worlds — When ~ enters, you gain life equal to the number of differently named lands you control.
+- **Commander Raffi Musiker**
+  - IGNORED: When Commander Musiker enters, Investigate. You lose 2 life.
+- **De-evolve**
+  - IGNORED: Threshold — At the beginning of each upkeep, if there are seven or more cards in your graveyard, exile enchanted creature.
+- **Deep Space 9**
+  - IGNORED: When ~ enters and at the beginning of your upkeep, exile the top four cards of your library. Put all permanent cards exiled this way onto the battlefield.
+- **Elim Garak, Simple Tailor**
+  - IGNORED: Whenever you face a dilemma, each opponent loses 2 life and you gain 2 life.
+- **Gnarling Targ**
+  - IGNORED: Whenever you attack, Klingons and Warriors you control get +2/+0 and gain trample until end of turn.
+- **Indelicate Healer**
+  - IGNORED: Whenever ~ or another Klingon or Warrior you control enters, creatures you control gain lifelink until end of turn.
+- **K't'inga-Class Battle Cruiser**
+  - IGNORED: Whenever ~ enters or attacks, one or two target Klingons and/or Warriors you control gain flying until end of turn.
+- **Kang, Suspicious Captain**
+  - SILENT: When ~ enters, choose target creature an opponent controls. ~ and that creature are goaded for as long as you control ~.
+- **Kobayashi Maru Scenario**
+  - IGNORED: At the beginning of your upkeep, choose one that hasn't been chosen —
+- **Kruge, Genesis Seeker**
+  - IGNORED: Whenever ~ attacks, attacking Klingons you control get +1/+1 until end of turn.
+- **Marooned**
+  - IGNORED: When ~ enters, you may pay {3}. If you do, tap enchanted permanent.
+- **Obsidian Order Operative**
+  - IGNORED: Whenever you face a dilemma, each opponent loses 1 life and you gain 1 life.
+- **Saru, Unthreatened**
+  - SILENT: When ~ enters, another target creature you control gains hexproof until end of turn.
+- **Shuttlecraft Galileo**
+  - IGNORED: Whenever ~ attacks, up to seven target attacking creatures gain flying until end of turn.
+- **Species 8472**
+  - IGNORED: Strange new worlds — When ~ enters, you gain life equal to the number of differently named lands you control.
+- **T'Pring, Never Parted**
+  - PARTIAL: Kal-if-fee — When ~ enters, choose another target creature you control and target creature an opponent controls. You may have the chosen creatures fight each ot
+- **Tuvok, Chief Tactical Officer**
+  - IGNORED: When ~ enters during the declare attackers step, choose up to two target attacking creatures. For each of them, you may reselect which player or permanent that 
+- **U.S.S. Defiant, Mirror Migrant**
+  - SILENT: When ~ enters, it and up to one target creature you control phase out.
+- **U.S.S. Discovery, at Black Alert**
+  - IGNORED: Whenever ~ enters or attacks, discover 5.
+- **Una Chin-Riley, Number One**
+  - IGNORED: Whenever you attack while creatures you control have total power 8 or greater, target attacking creature gets +2/+0 and gains first strike until end of turn.
+- **Wesley Crusher, Starfleet Cadet**
+  - SILENT: When ~ enters, Target creature can't be blocked this turn.
+- **Worf, Honor-Bound Warrior**
+  - IGNORED: Whenever you attack while creatures you control have total power 8 or greater, double ~'s power until end of turn.
+
+### Other (27 cards)
+- **Adversary by Algorithm**
+  - SILENT: Beam me up {3}{G}
+- **Assimilate the Wounded**
+  - SILENT: For each opponent, assimilate up to one target creature card from that player's graveyard that was put there from the battlefield this turn.
+- **Battle of Wolf 359**
+  - SILENT: All nonartifact creatures get -X/-X until end of turn, where X is the number of artifact creatures you control.
+- **Boarding Action**
+  - SILENT: Beam me up {2}{R}
+- **Captain James T. Kirk**
+  - IGNORED: • Creatures you control get +1/+0 until end of turn.
+- **Captain Jonathan Archer**
+  - IGNORED: Federation — {G}, {T}: Target creature you control gets +X/+X until end of turn, where X is the number of creature types among non-Borg creatures you control. A
+- **Emergency Regeneration**
+  - SILENT: Artifacts you control gain hexproof and indestructible until end of turn.
+- **Energize**
+  - SILENT: Beam me up {3}{U}
+- **Federation Resupply**
+  - SILENT: Beam me up {3}{W}
+- **Final Frontier**
+  - SILENT: Beam me up {1}{G}
+- **Fleet Captain Christopher Pike**
+  - IGNORED: Yes — {1}, {T}: Untap two other target creatures.
+  - IGNORED: No — {2}, {T}: Tap two other target creatures.
+- **Georgiou, Terran Emperor**
+  - IGNORED: You don't lose the game for having 0 or less life.
+- **Glory to the Empire!**
+  - IGNORED: Creatures you control have melee.
+- **I.K.S. Negh'Var, Imperial Flagship**
+  - IGNORED: Klingons and Warriors you control have vigilance.
+- **Kobayashi Maru Scenario**
+  - IGNORED: • Abandon Ship — You lose the game.
+- **Lwaxana Troi, Charming Guest**
+  - IGNORED: You may choose not to untap ~ during your untap step.
+  - IGNORED: {2}, {T}: Choose another target creature you control. For as long as ~ remains tapped, if a triggered ability of that creature triggers, that ability triggers a
+- **Marooned**
+  - IGNORED: Enchanted permanent doesn't untap during its controller's untap step and can't be beamed up.
+- **Moopsy**
+  - PARTIAL: {2}: ~ gains reach until end of turn.
+- **Open Communications**
+  - SILENT: Beam me up {2}{U}
+- **Pattern Buffer Preservation**
+  - SILENT: Beam me up {1}{B}
+- **Picard, Leading by Example**
+  - PARTIAL: {1}, {T}: Another target creature gets +X/+X until end of turn, where X is ~'s power. Activate only as a sorcery.
+- **Pure Energy**
+  - SILENT: Beam me up {2}{W}
+- **Rok-Tahk, Budding Scientist**
+  - IGNORED: Creatures you control have "{T}: Add {G}{G}."
+- **Seven of Nine, Unassimilated**
+  - IGNORED: {6}{U}: ~'s base power and toughness become 7/9. Activate only if you control seven or more differently named lands.
+- **Test of Identity**
+  - IGNORED: Target Klingon gets +1/+1 and gains double strike until end of turn.
+- **There's Coffee in that Nebula**
+  - SILENT: Beam me up {2}{W}
+- **Transporter Malfunction**
+  - SILENT: Beam me up {3}{R}{R}{R}
+
+### Draw / discard / hand (21 cards)
+- **Captain James T. Kirk**
+  - IGNORED: • Discard a card, then draw a card.
+- **Collation Trimatrix**
+  - PARTIAL: Tap three untapped artifact creatures you control: You draw a card and lose 1 life.
+- **Curzon Dax, Bound by Blood**
+  - IGNORED: When ~ dies, you may put a creature card with mana value 3 or less from your hand onto the battlefield.
+- **Data, Exploring Humanity**
+  - IGNORED: Seek out — Whenever you draw your second card each turn, discover 4.
+- **Deep Space Scan**
+  - PARTIAL: Strange new worlds — Draw X cards, where X is the number of differently named lands you control. You have no maximum hand size until your next turn.
+- **Jean-Luc Picard, Luminary**
+  - IGNORED: Whenever another historic permanent you control with mana value 3 or greater enters, draw a card.
+- **Kobayashi Maru Scenario**
+  - IGNORED: • Sensors — Draw two cards.
+- **Live Long and Prosper**
+  - IGNORED: Double your life total. Draw cards equal to the number of cards in your hand. You have no maximum hand size until your next turn.
+- **Lt. Arex, Ever-Adapting**
+  - PARTIAL: When ~ enters, draw three cards. You may put up to three land cards from your hand onto the battlefield tapped.
+- **Make It So**
+  - PARTIAL: Untap target permanent you control. Target player draws two cards.
+- **Miles O'Brien, Transporter Ops**
+  - SILENT: When ~ enters, return up to one other target creature or artifact you control to its owner's hand.
+- **Rules of Acquisition**
+  - PARTIAL: Target opponent gains control of target nonland permanent you control. If they do, you draw three cards.
+- **Salt Vampire**
+  - PARTIAL: When ~ enters, look at target opponent's hand. You may choose a nonland card from it. If you do, that player exiles that card, then draws a card.
+- **Seven of Nine**
+  - IGNORED: Whenever you face a dilemma, draw a card.
+- **Seven of Nine, Unassimilated**
+  - PARTIAL: At the beginning of your first main phase, draw a card. Then discard a card unless you control five or more differently named lands.
+- **Starfleet Communicator**
+  - PARTIAL: Equipped creature has "Whenever ~ attacks, draw X cards, then you may put up to X land cards from your hand onto the battlefield tapped, where X is the number o
+- **Test of Identity**
+  - PARTIAL: Discard a card. If you do, draw two cards.
+- **U.S.S. Enterprise-C, Time-Tossed**
+  - PARTIAL: When ~ enters or dies, you may discard your hand. If you do, draw a card for each card discarded this way.
+- **U.S.S. Farragut, Bold Explorer**
+  - PARTIAL: Landfall — Whenever a land you control enters, you may put a creature card from your hand onto the battlefield. That creature gains haste. At the beginning of t
+- **Uhura, Xenolinguist**
+  - IGNORED: Whenever a non-Human creature enters, you may pay {1}. If you do, draw a card.
+- **Zero, Incorporeal Sensate**
+  - SILENT: When ~ enters, look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cas
+
+### Damage / destroy / exile removal (18 cards)
+- **Alexander, Ship's Fool**
+  - PARTIAL: {T}: Each player reveals the top card of their library, then draws a card. ~ deals X damage to a random opponent, where X is the greatest mana value among cards
+- **Automated Warfare System**
+  - PARTIAL: Whenever ~ attacks, you may sacrifice another creature or artifact. If you do, draw a card.
+- **Co-Option Adjutant**
+  - PARTIAL: Artifact creatures you control have "Whenever ~ deals combat damage to a player, draw a card."
+- **Common Goal**
+  - SILENT: One or two target creatures you control each deal damage equal to their power to target creature an opponent controls.
+- **Crystalline Entity**
+  - SILENT: When ~ enters, if you cast it, destroy all nonartifact creatures.
+- **Curzon Dax, Bound by Blood**
+  - IGNORED: Whenever another Klingon or Warrior you control dies, ~ deals 1 damage to each opponent.
+- **Dahar Master**
+  - PARTIAL: When ~ enters, you may sacrifice another nonland permanent. When you do, ~ deals 2 damage to any target.
+- **Gagh Slinger**
+  - PARTIAL: Whenever another Klingon or Warrior you control enters, ~ deals 1 damage to each opponent.
+- **Gowron, Eager for Battle**
+  - PARTIAL: Sacrifice another creature: ~ gains trample until end of turn. If you sacrificed a Klingon this way, you draw a card and lose 1 life.
+- **Hive Mind Coprocessor**
+  - PARTIAL: Artifact creatures you control have "Whenever ~ deals combat damage to a player, you may pay 1 life. If you do, draw a card."
+- **Khan, Vengeful Heart**
+  - PARTIAL: When ~ enters, you may sacrifice another creature or artifact. If you do, draw two cards.
+- **Plasma Cascade**
+  - PARTIAL: ~ deals 3 damage to any target. You may discard a card. If you do, draw a card.
+- **Reclamation Specialist**
+  - PARTIAL: {1}, Sacrifice an artifact creature: Draw a card.
+- **Saavik, Stoic Student**
+  - IGNORED: Federation — When ~ enters, she deals X damage to target attacking or blocking creature an opponent controls, where X is the number of creature types among non-
+- **Set Phasers to . . .**
+  - IGNORED: ~ deals 3 damage to target attacking creature.
+- **Shuttle Crew**
+  - IGNORED: When ~ enters, it deals 4 damage to target tapped creature an opponent controls.
+- **Sins of the Father**
+  - IGNORED: III — Exile target player's graveyard. Each opponent loses life equal to the number of creature cards exiled this way.
+- **Tea, Earl Grey, Hot**
+  - PARTIAL: {2}, {T}, Sacrifice ~: ~ deals 2 damage to target opponent.
+
+### Cast / graveyard recursion (17 cards)
+- **Commander Raffi Musiker**
+  - IGNORED: When Commander Musiker enters, Exile up to one target card from a graveyard. You gain 2 life.
+- **Death Is Irrelevant**
+  - IGNORED: At the beginning of your end step, assimilate target creature card from a graveyard.
+- **Dr. Leonard "Bones" McCoy**
+  - IGNORED: When Dr. McCoy enters, Return target non-Doctor permanent card from your graveyard to your hand.
+  - IGNORED: When Dr. McCoy enters, Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+
+- **Gabriel Lorca, Mirror Menace**
+  - IGNORED: Whenever you face a dilemma, you may pay {B}. If you do, return ~ from your graveyard to your hand.
+- **Ghost of Illyria**
+  - IGNORED: When ~ enters, exile up to one other target nonland permanent you control. Return that card to the battlefield under its owner's control at the beginning of the
+- **Julian Bashir, Frontier Doctor**
+  - IGNORED: Whenever ~ attacks, return target creature card with mana value X or less from your graveyard to the battlefield, where X is ~'s power.
+- **Overflow Submatrix**
+  - IGNORED: Once during each of your turns, you may cast an artifact creature spell from your graveyard. If you cast a spell this way, that artifact creature enters with a 
+- **Relentless Drednok**
+  - PARTIAL: {2}{B}, Exile ~ from your graveyard: You draw a card and lose 1 life.
+- **Temporal Tribulation**
+  - IGNORED: Exile two target permanents you control. Return those cards to the battlefield under their owner's control at the beginning of the next end step.
+- **Test of Courage**
+  - PARTIAL: Exile target card from a graveyard. You gain 2 life.
+- **Test of Loyalty**
+  - PARTIAL: Exile target card from a graveyard. Draw a card.
+- **The Best of Both Worlds**
+  - IGNORED: III — Exile the Borg assimilated with ~, then return it to the battlefield under its owner's control.
+- **The Guardian of Forever**
+  - IGNORED: {4}, Sacrifice another nontoken creature: Return that card to the battlefield under its owner's control at the beginning of the next end step.
+- **The Holodeck**
+  - IGNORED: Once during each of your turns, you may play a permanent card you own from outside the game or from your graveyard.
+- **The Promise of Kahless**
+  - IGNORED: You may sacrifice a Klingon or Warrior. If you do, return all other Klingon and Warrior creature cards from your graveyard to the battlefield.
+- **The Unicomplex**
+  - IGNORED: When ~ enters untapped, Put target creature card from your graveyard on top of your library.
+- **U.S.S. Reliant, From Hell's Heart**
+  - IGNORED: Whenever ~ enters or deals combat damage to a player, return target creature card with mana value 4 or less from your graveyard to the battlefield with a finali
+
+### Station / Spacecraft / Planet (16 cards)
+- **70,000 Light-Years from Home**
+  - PARTIAL: Exile target creature or Spacecraft. Its controller may search their library for a basic land card, reveal it, put it into their hand, then shuffle.
+- **Captain Jean-Luc Picard**
+  - IGNORED: Tap seven untapped Officers you control: Search your library for a Spacecraft card, put it onto the battlefield with seven charge counters on it, then shuffle.
+- **Chief Montgomery Scott**
+  - IGNORED: Strange new worlds — {6}, {T}: You may put a creature or Spacecraft card from your hand onto the battlefield. It enters with X additional +1/+1 counters on it i
+- **Federation Resupply**
+  - IGNORED: Search your library for an Aura, Equipment, or Spacecraft card, reveal it, put it into your hand, then shuffle.
+- **Gaseous Anomaly**
+  - IGNORED: {5}{U}, {T}, Sacrifice ~: Draw two cards. Create a tapped Planet land token named New Planet with "{T}: Add one mana of any color."
+- **Guidance Failure**
+  - IGNORED: Target creature or Spacecraft's owner puts it on their choice of the top or bottom of their library.
+- **Kirk, Man of Action**
+  - IGNORED: Other Officers, Artificers, Doctors, Pilots, Scientists, and Spacecraft creatures you control get +2/+2.
+- **Lt. Cmdr. Geordi La Forge**
+  - IGNORED: If you would put one or more charge counters on an artifact you control, put twice that many charge counters on that artifact instead.
+- **Optimization Annex**
+  - IGNORED: If one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead.
+- **Stray from History**
+  - IGNORED: Return one or two target creature and/or Spacecraft cards from your graveyard to your hand.
+- **Subspace Anomaly**
+  - IGNORED: {4}{W}, {T}, Sacrifice ~: Create two 1/1 red Officer creature tokens. Create a tapped Planet land token named New Planet with "{T}: Add one mana of any color."
+- **Sulu, Heroic Helmsman**
+  - IGNORED: ~ stations Spacecraft and crews Vehicles as though his power were tripled.
+- **U.S.S. Enterprise-D, Galaxy-Class**
+  - IGNORED: Whenever one or more charge counters are put on ~ for the first time each turn, exile the top card of your library. You may play that card this turn.
+- **U.S.S. Stargazer, Here and There**
+  - IGNORED: Picard Maneuver — Whenever ~ attacks, create a tapped and attacking 4/3 colorless Spacecraft Illusion artifact creature token with flying. Exile that token at e
+- **Võx, Child of the Collective**
+  - IGNORED: When ~ enters and at the beginning of your first main phase, the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted.
+- **Zefram Cochrane, Warp Pioneer**
+  - IGNORED: Spacecraft you control enter with two additional charge counters on them.
+
+### Tokens (12 cards)
+- **Antagonist Incorporator**
+  - PARTIAL: Artifact creatures you control have "Whenever ~ deals combat damage to a player, you may pay {1}. If you do, create a 1/1 colorless Borg artifact creature token
+- **Captain James T. Kirk**
+  - IGNORED: • Create a 1/1 red Officer creature token.
+- **Captain Jonathan Archer**
+  - IGNORED: When Captain Archer enters, create Porthos, a legendary 1/1 green Dog creature token.
+- **Glory to the Empire!**
+  - SILENT: When ~ enters, create a number of 2/1 red Klingon Warrior creature tokens with haste equal to the number of opponents you have.
+- **Gwyndala, the Progeny**
+  - SILENT: When ~ enters, create a colorless Equipment artifact token named Neuroflux Heirloom with "Equipped creature gets +1/+1" and equip {2}. Attach it to ~.
+- **Kobayashi Maru Scenario**
+  - IGNORED: • Transport — Create two 1/1 red Officer creature tokens.
+- **Locutus of Borg**
+  - PARTIAL: Artifact creatures you control have "Whenever ~ deals combat damage to a player, create a 1/1 colorless Borg artifact creature token."
+- **Photosynthetic Physician**
+  - PARTIAL: {G}, Exile ~ from your graveyard: Create a 1/1 red Officer creature token. Activate only as a sorcery.
+- **Rok-Tahk, Budding Scientist**
+  - SILENT: When ~ enters, create Murf, a legendary 0/1 green Ooze Slug creature token with indestructible.
+- **Spot, Felis catus**
+  - IGNORED: Whenever ~ or another nontoken legendary permanent you control enters, create a Food token.
+- **The Duras Sisters**
+  - IGNORED: When ~ die, create a 2/1 red Klingon Warrior creature token with haste.
+- **Worf, Still Not Merry**
+  - IGNORED: Whenever ~ attacks, for each attacking non-Faerie creature, create a tapped and attacking 1/1 blue Faerie creature token with flying.
+
+### Mana / cost / casting restrictions (12 cards)
+- **Ambulatory Reactor**
+  - IGNORED: Artifact creatures you control have "{T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source."
+- **Astute Terraformer**
+  - IGNORED: Strange new worlds — {6}: ~ gets +2/+2 until end of turn. This ability costs {X} less to activate, where X is the number of differently named lands you control.
+- **Cloak and Phaser**
+  - SILENT: Strange new worlds — ~ costs {X} less to cast, where X is the number of differently named lands you control.
+- **Culber and Stamets, Star-Crossed**
+  - IGNORED: When ~ enter, Add two mana of any one color.
+- **Guidance Failure**
+  - IGNORED: ~ costs {1} less to cast if it targets an attacking creature.
+- **Hugh, First of Many**
+  - IGNORED: Artifact spells you cast have replicate {2}{U}.
+- **Kai Winn, Faithless Leader**
+  - IGNORED: Whenever an opponent casts a spell with the chosen name or activates an ability of a source with the chosen name, that player loses 3 life.
+- **Own the Day**
+  - SILENT: Battlefront — ~ costs {1} less to cast for each opponent you attacked this turn.
+- **Red Alert!**
+  - IGNORED: ~ costs {2} less to cast if a creature is attacking you.
+- **Scotty, Miracle Worker**
+  - IGNORED: During your main phase, each card in your graveyard has beam me up. The beam me up cost is equal to that spell's mana cost. ~ can't be beamed up to cast a spell
+- **Starfleet Academy**
+  - IGNORED: Federation — {5}, {T}: Choose a color. Add an amount of mana of that color equal to the number of creature types among non-Borg creatures you control.
+- **Starfleet Spanner Jockey**
+  - IGNORED: As long as you've cast a noncreature spell this turn, ~ can attack as though it didn't have defender.
+
+### Mill / library manipulation (11 cards)
+- **Branching Timeline**
+  - SILENT: Strange new worlds — Reveal the top X cards of your library, where X is the number of differently named lands you control. Put all permanent cards revealed this
+- **Commander Spock**
+  - PARTIAL: Strange new worlds — Whenever ~ enters or attacks, reveal the top card of your library. You may cast that card without paying its mana cost if that spell's mana
+- **First Contact**
+  - PARTIAL: Mill four cards. You may put a permanent card from among them into your hand. If ~ is the first spell you've cast this game, you gain 2 life.
+- **Hit It!**
+  - SILENT: When ~ enters, reveal the top five cards of your library. Put a land card from among them onto the battlefield tapped and the rest into your graveyard.
+- **Q, Stacking the Deck**
+  - IGNORED: When Q enters, shuffle your library, then exile cards from the top of your library until you exile a nonland card. That nonland card gains "Exile a card from yo
+- **The Borg Queen**
+  - SILENT: Whenever ~ enters or attacks, target opponent exiles cards from the top of their library until they exile a creature card. Assimilate that card. They put the re
+- **There's Coffee in that Nebula**
+  - SILENT: Look at the top five cards of your library. You may reveal a Plains card or nonland permanent card with mana value 3 or less from among them and put it into you
+- **Transwarp Hub**
+  - PARTIAL: When ~ enters, mill five cards. You may put up to two artifact cards from among them into your hand.
+- **U.S.S. Voyager, Lone Wanderer**
+  - IGNORED: When ~ enters, reveal cards from the top of your library until you reveal two land cards. Put those land cards onto the battlefield tapped and the rest on the b
+- **Vulcan Mind-Meld**
+  - SILENT: Target opponent looks at the top card of your library, then exiles it face down. You look at the top two cards of their library, then exile them face down. For 
+- **Zefram Cochrane, Warp Pioneer**
+  - IGNORED: Once during each of your turns, you may cast an artifact spell from the top of your library.
+
+### Copy / clone / replicate (9 cards)
+- **Cmdr. Troi, Outgoing Empath**
+  - PARTIAL: {T}: Target opponent whose turn it is may cast a spell from their hand without paying its mana cost. If they do, you copy that spell. You may choose new targets
+- **Dominion Infiltration**
+  - PARTIAL: Choose X target creatures your opponents control. For each of them, create a token that's a copy of that creature, except it has changeling. Those tokens gain h
+- **Ezri Dax, Newly Joined**
+  - IGNORED: You may have ~ enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is ~ and she's a legend
+- **Gwyndala, the Progeny**
+  - IGNORED: {2}: Each Equipment token you control becomes a copy of target Equipment you control until end of turn.
+- **Infinite Diversity**
+  - SILENT: Federation — Exile target instant or sorcery card from your graveyard. Copy that card X times, where X is the number of creature types among non-Borg creatures 
+- **Jurati, Cordial Queen**
+  - IGNORED: Whenever one or more artifact creatures you control deal combat damage to a player, create a token that's a copy of target artifact token you control.
+- **Replicator**
+  - IGNORED: {2}, {T}: Create a tapped token that's a copy of target token you control.
+- **Tasha Yar, Out of Time**
+  - PARTIAL: {2}{R}, Exile ~ from your graveyard: Create a token that's a copy of ~. Sacrifice it at the beginning of the next end step. Activate only as a sorcery.
+- **Voq, Torchbearer**
+  - IGNORED: ChoH'a' — You may have ~ enter as a copy of a creature card in a graveyard, except he's a Klingon Spy in addition to his other types and has menace.
+
+### Replacement / prevention (7 cards)
+- **Brad Boimler, Eager Ensign**
+  - IGNORED: Whenever ~ becomes tapped, until end of turn, if one or more counters would be put on a permanent you control, that many plus one of each of those kinds of coun
+- **Captain James T. Kirk**
+  - IGNORED: Whenever Captain Kirk enters or attacks, choose one. If you have no cards in hand, choose one or more instead.
+- **Holo-Engineer**
+  - IGNORED: If one or more tokens would be created under your control, that many 3/3 colorless Illusion artifact creature tokens are created instead.
+- **Khaaaaaaaaaaaannn!**
+  - IGNORED: ~ deals twice X damage to target creature. If that creature would die this turn, exile it instead.
+- **Mr. Spock, Science Officer**
+  - IGNORED: If you would draw a card, draw two cards instead.
+- **Planetary Bombardment**
+  - PARTIAL: ~ deals 2 damage to target creature. ~ deals 4 damage to that creature instead if a creature died this turn.
+- **The Needs of the Many**
+  - PARTIAL: Creatures you control gain hexproof and indestructible until end of turn. You gain hexproof until end of turn. Prevent all damage that would be dealt to you thi
+
+### Attack / combat restrictions (4 cards)
+- **Evasive Maneuvers**
+  - IGNORED: Target blocking creature you control gets +2/+2 until end of turn.
+- **Merciful Mandate**
+  - PARTIAL: Untap all creatures you control. If it's a combat phase, you may end the combat phase.
+- **One, Borg Evolved**
+  - IGNORED: Artifact creatures you control have flying, double strike, vigilance, menace, lifelink, and ward {2}.
+- **Organic Avulsion Unit**
+  - PARTIAL: {2}: Artifact creatures you control gain menace until end of turn.
+
+### Control / steal / exchange (3 cards)
+- **Grilka, Widowed Warrior**
+  - PARTIAL: When ~ enters, gain control of target creature an opponent controls until end of turn. Untap it. Until end of turn, it gains trample, haste, and "Whenever ~ dea
+- **Rules of Acquisition**
+  - PARTIAL: Gain control of target nonland permanent an opponent controls. That opponent draws three cards.
+- **Worf, Intelligence Contractor**
+  - SILENT: When ~ enters, for each opponent, gain control of up to one target creature that player controls with mana value 3 or less until end of turn. Untap those creatu
+
+### Search / tutor library (2 cards)
+- **Andromedan Automatons**
+  - IGNORED: When ~ enters, you may search your library for any number of cards named ~, reveal them, put them into your hand, then shuffle.
+- **Reconnaissance Partition**
+  - IGNORED: {T}, Remove a counter from ~: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+### Impulse exile / may play (1 cards)
+- **Captain Benjamin Sisko**
+  - IGNORED: {2}{W}{U}{B}{R}{G}, {T}: Exile the top five cards of your library. You may cast any number of spells with mana value less than or equal to the number of Officer
+
+### Warp / time counters (1 cards)
+- **Kes, Evolving Telepath**
+  - PARTIAL: At the beginning of your end step, put a time counter on ~, then draw X cards, where X is the number of time counters on her. Then if she has nine or more time 
+
+## Verification (2026-12-05)
+- tests/engine/r16-trk.test.js: 10 checks, 1 s (set loads, index counts, Crusher coverage, Ceti Eel / Mugato / Exocomp cast in Practice).
+- sets.test 663 passed; builtin-decks, builtin-decks-play/goldfish-b 4+ files passed; oracle-probe-decks 2/2; oracle-probe-decks2 2/2 (none pins a Star Trek count).
+- every-default-sweep: bad 0, 3213 turns, 10735 questions (= Version 368 baseline).
+- autopilot-fingerprint --olog: 8ea75ef0a10c84c5d4386054308a7600, no changed lines (= baseline).
