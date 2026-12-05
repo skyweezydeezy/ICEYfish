@@ -79,6 +79,7 @@ Why the lines were blind: the generic board has only Mountains in the library (a
 | Ureni of the Unwritten | Whenever ~ enters or attacks, look at the top eight cards of your library. You may put a Dragon crea | EXECUTED now | a Dragon from the top eight was put onto the battlefield (Ureni of the Unwritten, Ureni of the Unwritten) |
 | Uruk-hai Berserker | When ~ enters, the Ring tempts you. | EXECUTED now | Ring tempted once, bearer 100063 |
 | Walking Atlas | {T}: You may put a land card from your hand onto the battlefield. | EXECUTED now | land put onto the battlefield |
+| Wolfbriar Elemental | When ~ enters, create a 2/2 green Wolf creature token for each time it was kicked. | EXECUTED now | 5 Wolf tokens, one per {G} kicker paid on a paid cast (the probe's free cast pays no kicker) |
 | Wood Elves | When ~ enters, search your library for a Forest card, put that card onto the battlefield, then shuff | EXECUTED now | 1 Forest onto the battlefield |
 
 Scenes are checked on the Version 366 engine; the entries live in `tools/engine/deck-watch-entries.js` (one `add(card, line, extras, run)` per line). Not covered by a scene: the 8 Pony PARTIAL lines (R15-02) and the one SILENT line (Life from the Loam: Dredge 3, R15-08).
