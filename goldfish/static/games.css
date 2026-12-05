@@ -1,0 +1,31 @@
+/* ICEYfish - Mini games (games.js): the switch between Puzzles, Ladder and Tournament, the Ladder's rungs and the Tournament's bracket */
+.mg-nav { display: flex; gap: 6px; max-width: 980px; margin: 4px auto 6px; padding: 0 2px; }
+.mg-nav button { flex: 1; min-height: 38px; }
+.mg-nav button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+#tab-puzzle:has(.vs-game:not([hidden])) .mg-nav { display: none; }          /* a puzzle on its table: the table has the screen */
+.mg-body { max-width: 980px; margin: 0 auto; padding: 4px 2px 40px; }
+.mg-body .row { gap: 8px; align-items: center; margin: 8px 0; }
+.mg-rungs { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column-reverse; gap: 4px; }          /* the top rung on top */
+.mg-rung { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1); min-height: 40px; }
+.mg-rung.done { opacity: .75; border-color: var(--good); }
+.mg-rung.now { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.mg-no { width: 22px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.mg-rung.done .mg-no { color: var(--good); }
+.mg-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-rt, .mg-br { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.mg-br { border: 1px solid var(--border); border-radius: 99px; padding: 0 6px; }
+.mg-w, .mg-l, .mg-d { font-size: 11px; font-weight: 700; padding: 0 4px; border-radius: 4px; flex: 0 0 auto; }
+.mg-w { color: var(--good); } .mg-l { color: var(--warning); } .mg-d { color: var(--muted); }
+.mg-lives { color: var(--warning); letter-spacing: 2px; } .mg-lost { color: var(--muted); }
+.mg-banner { margin: 8px 0; }
+.mg-round { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1); margin: 6px 0; }
+.mg-round > summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+.mg-matches { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; padding: 0 8px 8px; }
+.mg-match { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); overflow: hidden; }
+.mg-match.mine { border-color: var(--accent); }
+.mg-side { display: flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 13px; }
+.mg-side + .mg-side { border-top: 1px solid var(--border); }
+.mg-side.won { font-weight: 700; } .mg-side.out { opacity: .55; }
+.mg-side.you .mg-nm { color: var(--ice, var(--accent)); }
+.mg-seed { width: 20px; color: var(--muted); font-size: 11px; text-align: right; flex: 0 0 auto; }
+.mg-sc { font-variant-numeric: tabular-nums; flex: 0 0 auto; }

@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="choices.css">
 <link rel="stylesheet" href="tutorial.css">
 <link rel="stylesheet" href="puzzle.css">
+<link rel="stylesheet" href="games.css">
 </head>
 <body data-view="deck">
 <header class="topbar">
@@ -46,7 +47,7 @@
     <button class="tab" data-tab="odds" role="tab" aria-selected="false" aria-controls="tab-odds" title="The chance of drawing the cards you need, turn by turn">Odds</button>
     <button class="tab" data-tab="improve" role="tab" aria-selected="false" aria-controls="tab-improve" title="What to change: tune the deck, swaps, the Policy lab and the A/B test">Improve</button>
     <button class="tab" data-tab="duel" role="tab" aria-selected="false" aria-controls="tab-duel" title="Play a real game: one opponent, Arena-style, or a four-player Commander pod">Versus</button>
-    <button class="tab" data-tab="puzzle" role="tab" aria-selected="false" aria-controls="tab-puzzle" title="Puzzles that teach how cards work: a fast win or an endgame">Puzzle</button>
+    <button class="tab" data-tab="puzzle" role="tab" aria-selected="false" aria-controls="tab-puzzle" title="Mini games: puzzles that teach how cards work, a ladder from the easiest built-in deck to the hardest, and a tournament bracket">Mini games</button>
   </nav>
   <div id="mirrorStatus" class="status-pill">checking card data…</div>
   <button id="appVersion" class="status-pill app-ver" type="button" hidden title="ICEYfish version"></button>
@@ -405,7 +406,12 @@
 
   <section id="tab-duel" class="panel" role="tabpanel"></section>
   <section id="tab-pod" class="panel" role="tabpanel"></section>
-  <section id="tab-puzzle" class="panel" role="tabpanel"></section>
+  <section id="tab-puzzle" class="panel" role="tabpanel">
+    <div class="mg-nav" role="group" aria-label="Mini games"><button type="button" class="ghost mg-pick on" data-mg="puzzle" aria-pressed="true">Puzzles</button><button type="button" class="ghost mg-pick" data-mg="ladder" aria-pressed="false">Ladder</button><button type="button" class="ghost mg-pick" data-mg="cup" aria-pressed="false">Tournament</button></div>
+    <div id="mg-puzzle" class="mg-view"></div>
+    <div id="mg-ladder" class="mg-view" hidden></div>
+    <div id="mg-cup" class="mg-view" hidden></div>
+  </section>
 </main>
 
 <footer class="site-footer">
@@ -529,6 +535,7 @@
 <script src="looks.js"></script>
 <script src="puzzle-core.js"></script>
 <script src="puzzle.js"></script>
+<script src="games.js"></script>
 <script src="tutorial.js"></script>
 <script>if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 <!-- Visitor counter (GoatCounter, no cookies, nothing personal stored). Only on the live site, so local copies, start.bat and the tests never count or call it. -->
