@@ -121,17 +121,21 @@ async function remote(build, run, answer, pids) {
 (async () => {
   const podB = setup => () => { const gs = pod(); setup(gs); return { gs }; };
   const stock2 = stock;
-  for (const [n, mk, run, ok, pids, need] of [
+  for (const [n, mk, run, ok, pids, need, pickAt] of [
     ['Skysovereign, Consul Flagship (Pod, seat 0 seated picks one of two creatures at far seats)', podB(gs => { skSide(gs[0]); putOn(gs[1], 'Memnite'); putOn(gs[3], 'Mogg Fanatic'); }), gs => attack(gs[0]), gs => gone(gs[3], 'Mogg Fanatic') !== gone(gs[1], 'Memnite'), [0, 1], [/0:target/, 'seat 0 chooses the creature to hit']],
     ['Kitesail Freebooter (Pod, seat 0 seated picks the opponent and the card, then it leaves)', podB(gs => { lands(gs[0], 3, 'Swamp'); gs.slice(1).forEach(stock2); }), gs => { cast(gs[0], N.KF); leave(gs[0], N.KF); }, gs => gs.slice(1).every(x => x.hand.length === 3) && gs[0].exile.length === 0, [0, 1], [/0:player.*0:imprint/, 'seat 0 picks the opponent, then the card']],
     ['Intellect Devourer (Pod, seat 2 seated exiles, then it leaves)', podB(gs => { lands(gs[0], 4, 'Swamp'); gs.slice(1).forEach(stock2); }), gs => { cast(gs[0], N.ID); leave(gs[0], N.ID); }, gs => gs.slice(1).every(x => x.hand.length === 3) && gs[0].exile.length === 0, [0, 2], [/2:imprint/, 'seat 2 is asked which card to exile']],
     ['Gonti, Lord of Luxury (Pod, seat 0 seated picks the opponent and the card, then casts it)', podB(gs => { lands(gs[0], 6, 'Swamp'); gs.slice(1).forEach(x => libOf(x, ['Island', 'Serra Angel', 'Memnite', 'Island'])); }), gs => { cast(gs[0], N.GL); const a = gs[0].hand.find(i => i.anyMana && i.foreign); lands(gs[0], 5, 'Swamp'); if (a) G.castCard(gs[0], a); }, gs => gs[0].battlefield.some(p => p.card.name === 'Serra Angel' || p.card.name === 'Memnite' || p.card.name === 'Island'), [0, 1], [/0:player.*0:search/, 'seat 0 picks the opponent, then the card']],
+    // R17-04: seat 1 decides too, and picks the OTHER legal option (index 1)
+    ['Skysovereign, Consul Flagship (Pod, seat 1 seated attacks and picks the second of two creatures)', podB(gs => { gs[0].activeTurn = false; skSide(gs[1]); putOn(gs[0], 'Memnite'); putOn(gs[3], 'Mogg Fanatic'); }), gs => attack(gs[1]), gs => gone(gs[3], 'Mogg Fanatic') !== gone(gs[0], 'Memnite'), [0, 1], [/1:target/, 'seat 1 chooses the creature to hit'], 1],
+    ['Intellect Devourer (Pod, seat 1 seated exiles, then it leaves)', podB(gs => { lands(gs[0], 4, 'Swamp'); gs.slice(1).forEach(stock2); }), gs => { cast(gs[0], N.ID); leave(gs[0], N.ID); }, gs => gs.slice(1).every(x => x.hand.length === 3) && gs[0].exile.length === 0, [0, 1], [/1:imprint/, 'seat 1 is asked which card to exile'], 1],
   ]) {
     try {
-      const r = await remote(mk, run, q => (q.options && q.options.length ? (q.multi ? q.options.map((_, k) => k).slice(0, Math.max(q.min || 0, 1)) : 0) : 'auto'), pids);
+      const r = await remote(mk, run, q => (q.options && q.options.length ? (q.multi ? q.options.map((_, k) => k).slice(0, Math.max(q.min || 0, 1)) : Math.min(pickAt || 0, q.options.length - 1)) : 'auto'), pids);
       check(n + ' Remote: the question reached the right device (log ' + need[1] + ')', need[0].test(r.log.join(' ')), r.log.join(' '));
       check(n + ' Remote: both devices end identical, no desync or hang', r.same && !r.desync && !r.hang, r.log.join(' ') + (r.desync || '') + (r.hang ? ' HANG' : ''));
       check(n + ' Remote: the result holds on both devices', ok(r.devs[0].gs) && ok(r.devs[1].gs), r.devs[0].gs.map(X.names).join(' // '));
+      if (pickAt === 1 && /Skysovereign/.test(n)) check(n + ' Remote: the second option was taken (seat 1 pick honoured, not the default)', r.devs.every(d => gone(d.gs[3], 'Mogg Fanatic') && !gone(d.gs[0], 'Memnite')) && r.devs[0].gs.map(X.names).join() === r.devs[1].gs.map(X.names).join(), process.env.DBGQ ? '' : r.devs[0].gs.map(X.names).join(' // '));
     } catch (e) { check(n + ' Remote (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   }
   check('Tinybones, Trinket Thief Remote: n/a (nothing is chosen: the drain is state), both devices play the same Pod activation', (() => { const mk = () => { const q = pod(); lands(q[0], 6, 'Swamp'); q.p = putOn(q[0], N.TB); q.slice(1).forEach(x => fill(x, 3)); q[1].hand = []; G.useAbility(q[0], q.p, tbMenu(q[0], q.p)); return q; }; const a = mk(), b = mk(); return dumpEq(a, b) && a[1].life === 30; })());
