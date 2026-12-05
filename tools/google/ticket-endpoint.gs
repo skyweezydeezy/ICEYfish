@@ -194,6 +194,36 @@ function notify_(t, res) {
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
+// ---- keep the Status column in step with GitHub (the owner, 2026-12-05). Run ▶ syncTicketStatus in the editor; installStatusSync() runs it hourly.
+// A row marked "new" whose linked issue (column L) is closed as completed becomes "fixed". The test rows the ticket screen's own UI test filed
+// (issue #392: made-up cards Ixtlan Glimmerstone, Quelmorph Tidebinder, Zzyrix Gloamweaver) become "test". Rows of other statuses are left alone.
+var TEST_ISSUES = [392], TEST_CARDS = /Ixtlan Glimmerstone|Quelmorph Tidebinder|Zzyrix Gloamweaver/;
+function syncTicketStatus() {
+  var sh = sheet_(), data = sh.getDataRange().getValues(), token = prop_('GITHUB_TOKEN'), seen = {}, out = { fixed: 0, test: 0, open: 0, checked: 0, errors: 0 };
+  for (var i = 1; i < data.length; i++) {
+    var status = String(data[i][1]).trim(), cards = String(data[i][6]), link = String(data[i][11]);
+    var m = /github\.com\/([^\/\s]+\/[^\/\s]+)\/issues\/(\d+)/.exec(link), num = m ? +m[2] : 0;
+    if (status !== 'test' && (TEST_ISSUES.indexOf(num) >= 0 || TEST_CARDS.test(cards))) { sh.getRange(i + 1, 2).setValue('test'); out.test++; continue; }
+    if (status !== 'new' || !m) continue;
+    var key = m[1] + '#' + num;
+    if (!(key in seen)) {
+      var h = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }; if (token) h.Authorization = 'Bearer ' + token;
+      try {
+        var r = UrlFetchApp.fetch('https://api.github.com/repos/' + m[1] + '/issues/' + num, { headers: h, muteHttpExceptions: true });
+        if (r.getResponseCode() !== 200) { out.errors++; seen[key] = null; } else { var j = JSON.parse(r.getContentText()); seen[key] = j.state === 'closed' && j.state_reason === 'completed'; out.checked++; }
+      } catch (e) { out.errors++; seen[key] = null; }
+    }
+    if (seen[key] === true) { sh.getRange(i + 1, 2).setValue('fixed'); out.fixed++; } else if (seen[key] === false) out.open++;
+  }
+  return out;
+}
+/** Run once (Run ▶ installStatusSync) to keep the Sheet in step every hour. Running it again does not add a second trigger. */
+function installStatusSync() {
+  var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'syncTicketStatus'; });
+  if (!has) ScriptApp.newTrigger('syncTicketStatus').timeBased().everyHours(1).create();
+  return syncTicketStatus();
+}
+
 /** Run once from the editor (Run ▶ setup) to grant permissions and create the "Tickets" tab. */
 function setup() {
   sheet_(); tab_('Visits', VISIT_HEADERS);

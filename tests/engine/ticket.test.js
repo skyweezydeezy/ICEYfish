@@ -102,5 +102,27 @@ const URL_OK = 'https://script.google.com/macros/s/AKfycbxTEST/exec';
   r = w.post(T.build('teach', { cards, cid: 'q' }));
   check('a GitHub outage never loses the ticket: the row is stored and the visitor still gets ok', r.ok && w.rows.length === 1 && /^ERROR/.test(w.rows[0][11]), w.rows[0] && w.rows[0][11]);
 
+  // syncTicketStatus: "new" rows whose issue is closed as completed become "fixed"; the #392 test rows become "test"; nothing else changes
+  {
+    const H = ['Received', 'Status', 'Kind', 'Version', 'Source', 'Client', 'Cards', 'Unread lines', 'Deck file', 'Deck text', 'Note', 'GitHub issue', 'Drive file'];
+    const R = (st, cards, issue) => ['d', st, 'teach', 'v1', 'banner', 'c', cards, '', '', '', '', issue, ''];
+    const g = n => 'https://github.com/o/r/issues/' + n;
+    const data = [H, R('new', 'Bolt', g(1)), R('new', 'Open card', g(2)), R('new', 'Not planned', g(3)), R('duplicate', 'Bolt', 'duplicate'),
+      R('new', 'Ixtlan Glimmerstone, Quelmorph Tidebinder', g(392)), R('duplicate', 'Zzyrix Gloamweaver', 'duplicate'), R('fixed', 'Old', g(4)), R('new', 'Bolt again', g(1))];
+    const set = {}, calls = [];
+    const sh2 = { getDataRange: () => ({ getValues: () => data.map(r => r.slice()) }), getRange: (row, col) => ({ setValue: v => { set[row + ':' + col] = v; } }), appendRow() {}, setFrozenRows() {} };
+    const state = { 1: ['closed', 'completed'], 2: ['open', null], 3: ['closed', 'not_planned'], 392: ['closed', 'completed'], 4: ['closed', 'completed'] };
+    const w2 = world({ GITHUB_TOKEN: 'tok' }, {
+      SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => sh2, insertSheet: () => sh2 }) },
+      UrlFetchApp: { fetch: (u, o) => { calls.push({ u, o }); const n = +u.split('/').pop(); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ state: state[n][0], state_reason: state[n][1] }) }; } } });
+    const res = w2.sb.syncTicketStatus();
+    check('sync: a "new" row whose issue is closed as completed becomes "fixed" (both rows linking #1)', set['2:2'] === 'fixed' && set['9:2'] === 'fixed', JSON.stringify(set));
+    check('sync: an open issue and a "not planned" close stay "new"', !('3:2' in set) && !('4:2' in set), JSON.stringify(set));
+    check('sync: the #392 test rows (its issue, or its made-up cards on a duplicate row) become "test"', set['6:2'] === 'test' && set['7:2'] === 'test', JSON.stringify(set));
+    check('sync: other statuses are left alone (duplicate, already fixed)', !('5:2' in set) && !('8:2' in set));
+    check('sync: each issue is asked once, with the token, and #392 is never asked', calls.length === 3 && calls.every(c => c.o.headers.Authorization === 'Bearer tok') && !calls.some(c => /\/392$/.test(c.u)), calls.map(c => c.u).join(' '));
+    check('sync: the summary counts add up', res.fixed === 2 && res.test === 2 && res.open === 2 && res.checked === 3 && res.errors === 0, JSON.stringify(res));
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
