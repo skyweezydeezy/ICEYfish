@@ -7706,7 +7706,7 @@
     const H = p.owner || g;                                                                               // a stolen permanent goes to its owner's zones
     if (p.inst && p.inst.ownerTax) { const pi = p.inst; pi.ownerTax = 0; pi.temp = null; pi.permFrom = null; pi.permUntil = null; pi.freeCast = false; }          // Soul Partition: a card that left the battlefield is a new object (CR 400.7); the exile permission and its {2} tax are over
     if (p.origCard) { p.card = p.origCard; p.origCard = null; }
-    if (!p.token && p.inst) { if (dest === 'library3') H.library.splice(Math.min(p._tuckDepth != null ? p._tuckDepth : 2, H.library.length), 0, p.inst); else if (dest === 'library' && !p.card.commander) H.library.unshift(p.inst); else if (dest === 'libraryBottom' && !p.card.commander) H.library.push(p.inst); else (p.card.commander && !p.blinkKeep ? H.command : dest === 'exile' ? H.exile : dest === 'hand' ? H.hand : H.graveyard).push(p.inst); }
+    if (!p.token && p.inst) { if (dest === 'library3') H.library.splice(Math.min(p._tuckDepth != null ? p._tuckDepth : 2, H.library.length), 0, p.inst); else if (dest === 'library' && !p.card.commander) H.library.unshift(p.inst); else if (dest === 'libraryBottom' && !p.card.commander) H.library.push(p.inst); else (p.card.commander && !p.blinkKeep && !(dest === 'hand' && bridgeBack(p.card) && bbPlan(H)) ? H.command : dest === 'exile' ? H.exile : dest === 'hand' ? H.hand : H.graveyard).push(p.inst); }
     if (dest === 'hand' && !wasCreature && !g.dry && tableHas(g, 'bounceNC')) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield.slice()) if (q !== p) for (const t of q.card.a.triggers) if (t.kinds.includes('bounceNC')) fire(x, t, q, ev || [], p);          // TC4 Tameshi: a noncreature permanent was returned to a hand
     }
     if (!g.dry && (dest == null || dest === 'graveyard')) artYard(g, p, ev);          // Disciple of the Vault
@@ -11230,7 +11230,7 @@
           if (g.ask && !g.dry) { const pool = foes.map(x => x.p).concat(g.battlefield.filter(p => ok(g, p))); if (pool.length) { const pk = decide(g, { kind: 'target', what: 'bounceMany', multi: true, pick: Math.min(f.n || 3, pool.length), upTo: true, min: 0, options: pool, def: pick, source }); if (Array.isArray(pk)) pick = pk.filter(x => pool.includes(x)).slice(0, f.n || 3); } }
           for (const p of pick) { const o = holderOf(g, p); if (o && o.battlefield.includes(p)) bounceOf(g, p, source, ev); }
         } break;
-        case 'bounce': if (g.opp) { if (f.chain === 'vapor' && !g.dry && !lockRec) chainCopy(g, f, source, ev, 0, g, 'Chain of Vapor'); else { g._noSame = !!f.noSame; g._sameName = !!f.sameName; try { doBounce(g, f, source, ev); } finally { g._noSame = false; g._sameName = false; } } } break;
+        case 'bounce': if (g.opp || f.own) { if (f.chain === 'vapor' && !g.dry && !lockRec) chainCopy(g, f, source, ev, 0, g, 'Chain of Vapor'); else { g._noSame = !!f.noSame; g._sameName = !!f.sameName; try { doBounce(g, f, source, ev); } finally { g._noSame = false; g._sameName = false; } } } break;
         case 'edict': if (f.greatest) {          // Shadowgrange Archfiend: each opponent sacrifices the creature with the greatest power among those they control; you gain life equal to the greatest power sacrificed
           let best = 0;
           for (const o of otherPlayers(g)) { const v = o.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !sacBarred(o, q)).sort((x, y) => powerOf(o, y) - powerOf(o, x))[0]; if (!v) continue; const pw = Math.max(0, powerOf(o, v)); best = Math.max(best, pw); ev.push({ type: 'note', text: `The other player sacrifices ${v.card.name} (power ${pw})`, source }); sacEvent(o, v, ev); leavePerm(o, v, ev); flushLeaves(o, ev); }
@@ -19499,6 +19499,7 @@
     }
     { const rw = a.spellFx.find(f => f.type === 'removal' && f.ownerFree); if (rw && !releasePick(g, rw)) return -1; }          // TEACH-422 Release to the Wind: only with a permanent worth flickering (or an opposing token to exile)
     if (a.ruseBounce && !g.opp) return -1;          // TEACH-422 Familiar's Ruse: a goldfish has no spell to answer, so the bounce cost would be paid for nothing
+    if (!g._selfBounce && selfBounceSpell(a) && bbPlan(g) && g.battlefield.concat(g.command.map(i => ({ card: i.card }))).concat(g.hand.map(i => ({ card: i.card }))).some(p => p.card.commander && bridgeBack(p.card))) return -1;          // BB-6: the Blinking Bridge deck keeps its bounces for Esika (end of an opponent's turn, or in response to removal)
     if (g.opp) {                                               // mirror match: interaction needs something to hit, and counterspells wait for the other player's spells
       if (a.counter && !a.spellFx.some(f => f.type === 'removal')) return -1;
       if (a.stackOnly && !g.inWindow) return -1;          // Redirect Lightning: only in answer to a spell
@@ -19576,11 +19577,80 @@
       if (saved === 'front' || saved === 'back') return saved;
       // An upkeep engine on the back is the commander plan: do not spend the card on its cheaper front while ramping.
       const back = card.a.backCard.a;
-      if (!back.isCreature && back.triggers.some(t => t.kinds.includes('upkeep') && t.fx.some(f => f.type === 'revealToBf'))) return 'back';
+      if (!back.isCreature && back.triggers.some(t => t.kinds.includes('upkeep') && t.fx.some(f => f.type === 'revealToBf'))) return bbPlan(g) && g.hand && g.hand.some(i => !i.card.a.isLand && selfBounceSpell(i.card.a)) ? 'auto' : 'back';          // BB-6: a deck built to return Esika to hand casts her front as a mana creature while a bounce waits in hand
     }
     return 'auto';
   }
-  function backFaceCost(g, c) { const k = c.card.a.backCard.a.cost; return c.card.commander && g.command.includes(c) ? Object.assign({}, k, { generic: k.generic + 2 * (g.cmdrCasts[c.iid] || 0) }) : k; }          // BB-5: commander tax only from the command zone (CR 903.8): Esika returned to hand casts the Bridge for WUBRG
+  // BB-6 the Blinking Bridge plan (Schuyler, 2026-12-05): Esika, God of the Tree // The Prismatic Bridge as the commander, in a deck with 4 or more spells that return your own
+  // creature to your hand (Unsummon, Fading Hope, Snap, Into the Roil, Familiar's Ruse, Release to the Wind...). Esika's front is cast as a mana creature while a bounce waits in hand.
+  // The bounce is an instant cast at the END OF AN OPPONENT'S TURN (bridgeEot: their mana is mostly spent; the Bridge follows from your hand in your main phase) or IN RESPONSE to
+  // removal aimed at her (bridgeSave, from protectOne). With your own Grand Abolisher-type card out (opponents can't cast spells during your turn) the instant is held through their
+  // turn to save her, and she is bounced into the Bridge in your own main phase instead (bridgeMain). She returns to HAND, not the command zone (CR 903.9b): no commander tax.
+  function bridgeBack(card) { const bc = card && card.a && card.a.backCard; return !!(bc && card.layout === 'modal_dfc' && !bc.a.isCreature && bc.a.triggers.some(t => t.kinds.includes('upkeep') && t.fx.some(f => f.type === 'revealToBf'))); }
+  function selfBounceSpell(a) { const fx = a.spellFx || []; return !!a.isInstantSorcery && fx.some(f => (f.type === 'bounce' && f.own && !f.chain && (f.what === 'creature' || f.what === 'nonland' || f.what === 'permanent')) || (f.type === 'removal' && f.ownerFree)); }
+  const bbInstant = c => /\bInstant\b/.test(c.card.type_line || '') || !!c.card.a.flash;
+  function bbPlan(g) {
+    if (!g || !g.library || !g.hand) return false;
+    if (g._bbN == null) { const all = g.library.concat(g.hand, g.graveyard || [], g.exile || [], g.command || [], g.battlefield.map(p => p.inst).filter(Boolean)); g._bbN = all.filter(i => i && i.card && i.card.a && (selfBounceSpell(i.card.a) || i.card.a.ruseBounce)).length; }
+    return g._bbN >= 4;
+  }
+  const bridgeEsika = g => g.battlefield.find(p => p.card.commander && bridgeBack(p.card) && !p.phased && isCreaturePerm(p));
+  const ownAbolisher = g => g.battlefield.some(q => !q.phased && q.card.a.castStax && q.card.a.castStax.ownTurn);          // Grand Abolisher, Dragonlord Dromoka: nothing can answer on your own turn
+  function bbPick(g, e, us, withBack, instOnly) {          // the cheapest bounce in hand that can be paid now (withBack: together with the Bridge; Release to the Wind casts it free, Snap pays twice with two lands)
+    const back = e.card.a.backCard.a.cost; let pick = null, pc = 0;
+    for (const c of g.hand) {
+      const a = c.card.a; if (a.isLand || c.temp != null || !selfBounceSpell(a) || (instOnly && !bbInstant(c)) || castBlocked(g, c)) continue;
+      const k = effectiveCost(g, c), rel = (a.spellFx || []).some(f => f.type === 'removal' && f.ownerFree);
+      const need = withBack && !rel ? { generic: (k.generic || 0) + (back.generic || 0), pips: (k.pips || []).concat(back.pips || []), x: 0 } : k;
+      const untap = withBack ? (a.spellFx || []).reduce((n, f) => n + (f.type === 'untapLands' ? f.n || 0 : 0), 0) : 0;
+      if (!canPay(need, untap ? us.concat(us.filter(u => u.src && u.src.asLand).slice(0, untap)) : us)) continue;
+      const tot = (need.generic || 0) + (need.pips || []).length; if (!pick || tot < pc) { pick = c; pc = tot; }
+    }
+    return pick;
+  }
+  function bbCast(g, e, pick, win) {          // cast the bounce on Esika (win: outside its owner's main phase, as a response)
+    const was = g.inWindow, wr = g.inResponse; if (win) { g.inWindow = true; g.inResponse = true; }
+    g._selfBounce = e; let ev = null;
+    try { ev = castCard(g, pick); if (win) resolveMyTriggers(g, ev || []); } finally { g._selfBounce = null; if (win) { g.inWindow = was; g.inResponse = wr; } }
+    return ev;
+  }
+  function bridgeEot(g, ev) {          // at the end of an opponent's turn (the turn before the owner's own, in a pod)
+    if (!g || g.dry || g.dead || !bbPlan(g) || ownAbolisher(g)) return;          // with your own Abolisher the instant is held to save her; she becomes the Bridge on your turn (bridgeMain)
+    const e = bridgeEsika(g); if (!e) return;
+    if (!bbNextTurn(g, e)) return;          // only when the Bridge can follow on the coming turn (its five colours from the lands, all untapped by then)
+    const pick = bbPick(g, e, allUnits(g), false, true); if (!pick) return;
+    if (!askUse(g, `Cast ${pick.card.name} on ${e.card.name} at the end of this turn`, `${e.card.name} returns to your hand; cast ${e.card.a.backCard.name} from your hand on your turn`, pick, e)) return;
+    const r = bbCast(g, e, pick, true);
+    if (r) { ev.push({ type: 'note', text: `At the end of the turn, ${pick.card.name} is cast on ${e.card.name}`, source: null }, ...r); g.bbEot = (g.bbEot || 0) + 1; }
+  }
+  function bbNextTurn(g, e) {          // can the lands (untapped in the coming untap step) pay {W}{U}{B}{R}{G} without Esika?
+    const was = g.battlefield.map(q => q.tapped); let ok = false;
+    try { g.battlefield.forEach(q => { if (q.asLand) q.tapped = false; }); touch(g); ok = canPay(e.card.a.backCard.a.cost, manaUnits(g).filter(u => u.src !== e && !u.floating)); } finally { g.battlefield.forEach((q, i) => { q.tapped = was[i]; }); touch(g); }
+    return ok;
+  }
+  function bridgeSave(d, t, ev, gate) {          // removal aimed at Esika: the bounce answers it (she is a new object in hand: the removal finds nothing)
+    if (!d || d.dry || !t.card.commander || !bridgeBack(t.card) || !bbPlan(d)) return false;
+    const pick = bbPick(d, t, allUnits(d), false, true); if (!pick || !gate(true, `Cast ${pick.card.name}: return ${t.card.name} to your hand`)) return false;
+    const r = bbCast(d, t, pick, true);
+    if (r) { ev.push({ type: 'note', text: `In response, ${pick.card.name} is cast on ${t.card.name}`, source: null }, ...r); d.bbSaved = (d.bbSaved || 0) + 1; }
+    return !d.battlefield.includes(t);
+  }
+  function bridgeMain(g) {          // your own main phase: bounce + the Bridge at once, only with your own Abolisher out (no counter is possible) or with a sorcery-speed bounce
+    if (g.dry || g._bbAsked === turnSeq(g)) return null;
+    const e = bridgeEsika(g); if (!e) return null;
+    const bcard = e.card.a.backCard, tapE = !e.tapped && !(e.sick && !hasKw(g, e, 'haste')), eu = { src: null, colors: new Set(COLORS), floating: true };
+    const us = allUnits(g).filter(u => u.src !== e).concat(tapE ? [eu] : []);          // her own mana pays for the bounce: tapped first, it floats while she returns to hand
+    const ab = ownAbolisher(g) || !otherPlayers(g).length;
+    const pick = bbPick(g, e, us, true, false); if (!pick || (!ab && bbInstant(pick))) return null;          // an instant waits for the end of an opponent's turn
+    if (g.ask) { g._bbAsked = turnSeq(g); if (!askUse(g, `Cast ${pick.card.name} on ${e.card.name}, then cast ${bcard.name} from your hand`, `Return ${e.card.name} to your hand and cast her back face`, pick, e)) return null; }
+    const ev0 = []; if (tapE) { e.tapped = true; g.floating.unshift(eu); ev0.push({ type: 'note', text: `${e.card.name}: tapped for one mana of any color`, source: e }); }
+    const ev = bbCast(g, e, pick, false); if (!ev) return null; ev.unshift(...ev0);
+    const c = g.hand.find(i => i.card === e.card || (i.card.name === e.card.name && i.card.commander));
+    if (c && canCastBack(g, c)) { const evB = castBackFace(g, c); if (evB) ev.push(...evB); }
+    return ev;
+  }
+  function backFaceCost(g, c) { const k = c.card.a.backCard.a.cost; if (c.freeCast && c.temp != null && g.hand.includes(c)) return { generic: 0, pips: [], x: 0 };          // BB-6 Release to the Wind on your own Esika: cast without paying its mana cost (from exile: no commander tax)
+    return c.card.commander && g.command.includes(c) ? Object.assign({}, k, { generic: k.generic + 2 * (g.cmdrCasts[c.iid] || 0) }) : k; }          // BB-5: commander tax only from the command zone (CR 903.8): Esika returned to hand casts the Bridge for WUBRG
   function canCastBack(g, c) { const bc = c && c.card.a.backCard; return !!(bc && c.card.layout === 'modal_dfc' && bc.mana_cost && !bc.a.isLand && (g.hand.includes(c) || g.command.includes(c)) && !(c.card.commander && bc.a.isLegendary && g.battlefield.some(p => p.card.name === bc.name)) && canPay(backFaceCost(g, c), allUnits(g))); }
   function castBackFace(g, c) {
     const top = !g._castDepth && !g._abilOpen && !!g.ask && !g.dry; g._castDepth = (g._castDepth || 0) + 1; if (top) g._castOpen = g._castTop = c.card.name;
@@ -19593,7 +19663,7 @@
     const nB = pay(g, backFaceCost(g, c));
     if (nB == null) return null;
     evB.push({ type: 'pay', n: nB });
-    if (g.hand.includes(c)) g.hand.splice(g.hand.indexOf(c), 1);
+    if (g.hand.includes(c)) { g.hand.splice(g.hand.indexOf(c), 1); if (c.temp != null) { c.temp = null; c.permFrom = null; c.permUntil = null; c.freeCast = false; c.anyMana = false; } }          // BB-6: a cast from an exile permission (Release to the Wind) uses it
     else { g.command.splice(g.command.indexOf(c), 1); g.cmdrCasts[c.iid] = (g.cmdrCasts[c.iid] || 0) + 1; if (g.commanderCast == null) g.commanderCast = g.turn; }
     resolveSpell(g, bi, evB); flushLeaves(g, evB);
     return evB;
@@ -19675,12 +19745,12 @@
   function castOne(g) { return acting(g, () => { try { return castOne0(g); } finally { g._kopalaRes = null; } }); }          // a spell is cast and resolves; then the stack (its triggers), state-based actions
   function castOne0(g) {
     const units = allUnits(g), units0 = units;
-    if (!units.length && !(g.library[0] && bolasOn(g)) && !(tableHas(g, 'kci') && g.battlefield.some(q => q.card.a.kci)) && !(tableHas(g, 'ramosMana') && g.battlefield.some(q => q.card.a.ramosMana && (q.counters || 0) >= 5)) && !(bfInfo(g).aluren || (g.opp && bfInfo(g.opp).aluren))) return null;
+    if (!units.length && !(g.library[0] && bolasOn(g)) && !(tableHas(g, 'kci') && g.battlefield.some(q => q.card.a.kci)) && !(tableHas(g, 'ramosMana') && g.battlefield.some(q => q.card.a.ramosMana && (q.counters || 0) >= 5)) && !(bfInfo(g).aluren || (g.opp && bfInfo(g.opp).aluren)) && !g.hand.some(c => c.freeCast && c.temp != null && bridgeBack(c.card))) return null;          // BB-6: the Bridge cast free from exile needs no mana
 g.actSeq = (g.actSeq || 0) + 1;
     if (bfInfo(g).gyCastLand || (g.permitGrants && g.permitGrants.length) || g.graveyard.some(i => i.card.a.yardCastIfZombie || i.card.a.selfPermit)) permitMark(g);          // R7-04: Exploration Broodship / Gravecrawler are checked at every cast (a direct castOne too)
     const cands = g.hand.filter(c => !c.card.a.isLand).concat(g.command).concat(g.graveyard.filter(i => (i.card.a.mayhem && i.mayhemTurn === g.turn) || warpYardOk(g, i) || i.chainerCast === g.turn || (i.card.a.flashSac && fodderList(g, true).length >= i.card.a.flashSac) || (i.card.a.escape && g.graveyard.length > i.card.a.escape.n) || (g.wrennEmblem && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander) || retraceOk(g, i) || apMarked(g, i) || (i.card.a.flashback && g.life > i.card.a.flashback.life + 5) || (!i.card.a.isLand && !i.card.commander && g.graveyard.length >= 4 && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (i.card.a.isEnchantment && g.graveyard.length > 3)))))))          // Gravecrawler, Zul Ashur: cast from the graveyard
       .concat(g.exile.filter(i => i.ownerCast && !i.card.a.isLand)).concat(g.exile.filter(i => i.heldBy != null && i.anyMana && !i.card.a.isLand)).concat(heldCastable(g).filter(i => i.exCtr || !i.anyMana)).concat(g.exile.filter(i => i.warpCast || i.airbent || i.card.a.castExile || (i.foretoldTurn != null && i.foretoldTurn < g.turn)))          // warped cards wait in exile; Hostage Taker: cast the exiled card
-      .concat(topCastable(g) ? [g.library[0]] : []).filter(c => faceChoice(g, c.card) !== 'back');          // Honour back-face plans in the sacrifice-for-mana fallback paths too.
+      .concat(topCastable(g) ? [g.library[0]] : []).filter(c => { const fc = faceChoice(g, c.card); return fc !== 'back' && !(fc === 'auto' && c.card.commander && bridgeBack(c.card) && (canCastBack(g, c) || g.hand.includes(c))); });          // BB-6: the Bridge itself whenever it can be paid; Esika back in hand waits for the Bridge          // Honour back-face plans in the sacrifice-for-mana fallback paths too.
     let best = null, bestScore = -1, altarK = 0;
     const rMana = bfInfo(g).restrictMana, kinds = rMana ? new Map() : null;
     for (const c of cands) {
@@ -19713,9 +19783,10 @@ g.actSeq = (g.actSeq || 0) + 1;
       const s = spellScore(g, c);
       if (s > bestScore) { bestScore = s; best = c; }
     }
+    if (!g.dry && bbPlan(g)) { const evS = bridgeMain(g); if (evS) return evS; }          // BB-6: with your own Abolisher, bounce Esika into the Bridge now
     // a modal double-faced creature (Jennifer Walters // The Sensational She-Hulk) can be cast as its back face when that is the best use of the mana
     let backCast = null, backScore = -1;
-    const backCost = c => { const k = c.card.a.backCard.a.cost; return c.card.commander && g.command.includes(c) ? Object.assign({}, k, { generic: k.generic + 2 * (g.cmdrCasts[c.iid] || 0) }) : k; };
+    const backCost = c => { const k = c.card.a.backCard.a.cost; if (c.freeCast && c.temp != null && g.hand.includes(c)) return { generic: 0, pips: [], x: 0 }; return c.card.commander && g.command.includes(c) ? Object.assign({}, k, { generic: k.generic + 2 * (g.cmdrCasts[c.iid] || 0) }) : k; };
     const backValue = bc => bc.a.isCreature ? bc.a.castMv : bc.a.triggers.some(t => t.fx.some(f => f.type === 'revealToBf')) ? 40 : bc.a.castMv;          // a back face that puts a creature onto the battlefield every upkeep beats most spells
     for (const c of g.hand.concat(g.command)) {
       const bc = c.card.a.backCard;
@@ -23142,6 +23213,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (g.opp || g.dry) return;
     if (g.oppHand == null) g.oppHand = 7;
     { const rv = (tableHas(g, 'roilingVortex') ? g.battlefield.filter(q => q.card.a.roilingVortex) : []); if (rv.length && g.turn > 1) damageOpp(g, rv.length, ev || [], rv[0]); }          // Roiling Vortex: the goldfish's upkeep
+    if (g.turn > 1 && !g.dry) { const a0 = g.activeTurn; g.activeTurn = false; try { bridgeEot(g, ev || []); } finally { g.activeTurn = a0; } }          // BB-6: the goldfish opponent's end step: bounce Esika with an instant (lands still as they were left last turn)
     if (g.turn > 1 && tableHas(g, 'oppEndTrig')) { g._soloOppTurn = true; try { for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('oppEnd') && g.battlefield.includes(q)) fire(g, t, q, ev || [], null); } finally { g._soloOppTurn = false; } }          // rules batch 77: Luminarch Ascension (the goldfish's opponent's end step, no life lost by you)
     { const pc = (tableHas(g, 'constrictor') ? g.battlefield.filter(q => q.card.a.constrictor) : []); if (pc.length && g.turn > 1) damageOpp(g, pc.length, ev || [], pc[0], false, true); }          // Persistent Constrictor: the goldfish's upkeep
     { const ro = (tableHas(g, 'statics.orrery') ? g.battlefield.filter(q => q.card.a.statics.orrery) : []).length; if (ro && g.oppHand === 0 && g.turn > 1) ghostDraws(g, 3 * ro, ev || [], false); }          // Ghirapur Orrery: the goldfish's empty hand
@@ -23939,7 +24011,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!g.opp) ghostDiscards(g, 1, []);
     }
     g.extortOwed = 0;
-    if (!g.dry) for (const o of otherPlayers(g)) for (const q of (tableHas(o, 'oppEndTrig') ? o.battlefield.slice() : NONE)) for (const t of q.card.a.triggers) if (t.kinds.includes('oppEnd') && o.battlefield.includes(q)) fire(o, t, q, iw, null);          // rules batch 77: "each opponent's end step" (Luminarch Ascension): the other players' triggers
+    if (!g.dry) for (const o of otherPlayers(g)) for (const q of (tableHas(o, 'oppEndTrig') ? o.battlefield.slice() : NONE)) for (const t of q.card.a.triggers) if (t.kinds.includes('oppEnd') && o.battlefield.includes(q)) fire(o, t, q, iw, null);
+    if (!g.dry) { const ps = g.match && g.match.players, nx = ps ? ps.slice(ps.indexOf(g) + 1).concat(ps.slice(0, ps.indexOf(g))).find(x => x && !x.dead) : g.opp; if (nx && nx !== g) bridgeEot(nx, iw); }          // BB-6: the player whose turn is next bounces Esika at the end of this one          // rules batch 77: "each opponent's end step" (Luminarch Ascension): the other players' triggers
     if (g.monarch && g.library.length && !g.dry) draw(g, 1, []);
     if (!g.dry) for (const ms of (tableHas(g, 'harnessFlicker') ? g.battlefield.filter(x => x.card.a.harnessFlicker && x.harnessed) : [])) { const etbV = q => fxValue(g, [].concat(...q.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => t.fx))); const t = g.battlefield.filter(q => q !== ms && !q.asLand && !q.token && q.inst && !(q.counters > 0) && !g.battlefield.some(x => x.attachedTo === q.iid)).sort((x, y) => etbV(y) - etbV(x))[0]; if (t && etbV(t) > 0) { const bo = blinkExile(g, t, []); flushLeaves(g, []); if (bo) { const np = blinkBack(bo, []); np.sick = isCreaturePerm(np); } } }          // The Mind Stone: a flicker each end step
     if (!g.dry) for (const q of (tableHas(g, 'angelWin') ? g.battlefield.filter(x => x.card.a.angelWin && x.attackedTurn === g.turn) : [])) if (g.life >= (g.opts.startLife || 40) + q.card.a.angelWin) applyEffects(g, [{ type: 'win' }], q, [], null);          // Angel of Destiny
@@ -24928,6 +25001,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (lethal && t.card.a.sacInd) { const f = d.battlefield.filter(q => q !== t && isCreaturePerm(q) && matchesFilter(q.card, t.card.a.sacInd)).sort((x, y) => creatureValue(d, x) - creatureValue(d, y))[0]; if (f && creatureValue(d, f) < val && ok(`Sacrifice ${f.card.name}: ${t.card.name} is indestructible`)) { sacPerm(d, f, ev); flushLeaves(d, ev); grantKw(g, t, ['indestructible']); ev.push({ type: 'note', text: `${t.card.name}: sacrificed ${f.card.name}, gains indestructible`, source: t }); return 'saved'; } }
     if (lethal && isCreaturePerm(t) && t.token && val >= 2 && tokenGuard(g, d, ev, [t], ok)) return 'saved';
     if (lethal && isCreaturePerm(t) && val >= 4) { const ss = (tableHas(d, 'selfless') ? d.battlefield.find(q => q.card.a.selfless && (q.card.a.selfless !== 'less' || (q !== t && powerOf(d, t) < powerOf(d, q)))) : undefined); if (ss && ok(`Sacrifice ${ss.card.name}: your creatures are indestructible`)) { selflessSave(d, g, ss, ev); return 'saved'; } }
+    if ((kind === 'destroy' || kind === 'exile' || (kind === 'damage' && (n || 0) + (t.dmg || 0) >= toughnessOf(d, t))) && bridgeSave(d, t, ev, gate)) return 'fizzle';          // BB-6: Esika is bounced in response
     if (isCreaturePerm(t) && !d.ask && !t.token && t.inst && val >= 3 && !/\bAngel\b/.test(String(t.card.type_line || '').split('—')[1] || '')) {          // ENG-RESP1: Restoration Angel (flash): blink the creature that is about to be hit; it comes back as a new object, so the spell or ability finds nothing
       const ra = d.hand.find(c => c.card.a.flashBlink && !castBlocked(d, c) && canPay(effectiveCost(d, c), units()));
       if (ra) { d._blinkPick = t; const was = d.inWindow, wr = d.inResponse; d.inWindow = true; d.inResponse = true; let r = null; try { r = castCard(d, ra); resolveMyTriggers(d, r || ev); } finally { d.inWindow = was; d.inResponse = wr; d._blinkPick = null; } if (r) { ev.push({ type: 'note', text: `In response, the other player casts ${ra.card.name}`, source: null }, ...r); if (!d.battlefield.includes(t)) return 'fizzle'; } }
@@ -26012,6 +26086,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const MIN_THREAT = 2.2;                                  // do not spend premium removal on a 1/1 token
   const removalBar = g => { const v = pol(g, 'removalBar'); return v === 'default' ? MIN_THREAT : +v; };        // the Policy lab can lower or raise it
   function releasePick(g, f) {          // TEACH-422 Release to the Wind (autopilot): flicker my own best enters-trigger permanent (it is recast free), or exile an opposing TOKEN (it ceases to exist: no recast); never hand an opponent a free recast of a real card
+    if (g._selfBounce && g.battlefield.includes(g._selfBounce)) return g._selfBounce;          // BB-6: the Bridge plan exiles your own Esika (cast free from exile as the Bridge)
     let best = null, bs = 0;
     for (const q of g.battlefield) { if (q.asLand || q.phased || q.token || !q.inst || q.card.commander || hasKw(g, q, 'shroud') || (lockRec && lockRec.taken.has(q))) continue; const v = fxValue(g, [].concat(...q.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => t.fx))); if (v > bs + 0.5) { bs = v; best = q; } }
     const o0 = g.opp, seats = isPod(g) && !g.dry && !g._podOne && !g._oppWas && !g._eachOpp ? podAlive(g) : [o0];
@@ -26206,7 +26281,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const tgh0 = Math.max(0, toughnessOf(d, t));          // Saw in Half: half of what it was
     const th = f.gainToughCaster ? Math.max(0, toughnessOf(d, t)) : 0;
     if (f.tuckX) t._tuckDepth = Math.max(0, g.xValue || (g.lastCast && g.lastCast.xPaid) || 0);          // CT51: Unexpectedly Absent: beneath the top X cards
-    leavePerm(d, t, ev, f.how === 'exile' ? 'exile' : f.how === 'tuck' ? 'library3' : f.how === 'bottom' ? 'libraryBottom' : 'graveyard');
+    const relKeep = f.ownerFree && t.card.commander && !t.blinkKeep && bridgeBack(t.card) && bbPlan(t.owner || d); if (relKeep) t.blinkKeep = true;          // BB-6: Esika exiled by Release to the Wind stays in exile (CR 903.9a, her owner's choice), to be cast free as the Bridge
+    try { leavePerm(d, t, ev, f.how === 'exile' ? 'exile' : f.how === 'tuck' ? 'library3' : f.how === 'bottom' ? 'libraryBottom' : 'graveyard'); } finally { if (relKeep) t.blinkKeep = false; }
     if (f.how === 'destroy' && !d.battlefield.includes(t)) jawsPing(g, t, ev);          // Jaws, Relentless Predator
     if (f.ownerPlay && !t.token && t.inst && !t.card.a.isLand) { const H = [t.owner, d].filter(Boolean).find(x => x.exile.includes(t.inst)); if (H) { grantPlay(H, t.inst, { until: 'remains', from: 'exile', free: !!f.ownerFree }); t.inst.ownerTax = H !== g && !f.ownerFree ? f.ownerPlay : 0; ev.push({ type: 'note', text: `${t.card.name} stays exiled: its owner may play it${t.inst.ownerTax ? ' (a spell cast by an opponent this way costs {2} more)' : ''}`, source }); } }          // CT50 Soul Partition: the owner may play it from exile for as long as it remains there (it waits in their hand with a permission that does not run out); {2} more when its owner is an opponent of Soul Partition's controller
     if (f.ownerCast && d !== g && !t.token && t.inst && d.exile.includes(t.inst)) { t.inst.ownerCast = true; ev.push({ type: 'note', text: `${t.card.name} stays exiled: its owner may cast it`, source }); }          // Aerial Extortionist
@@ -26236,12 +26312,13 @@ g.actSeq = (g.actSeq || 0) + 1;
     const d0 = g.opp, L = lockRec ? null : tgtLock(g, f);
     let best = null, bs = removalBar(g);
     if (L) { if (!(L.t && lockLegal(g, L.t, f) && (!f.tapped || L.t.tapped))) { ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); return; } return against(g, L.t, () => bounceOf(g, L.t, source, ev)); }          // CR 608.2b
-    for (const d of isPod(g) ? podAlive(g) : [d0]) for (const p of d.battlefield) {          // LAND-1: in a pod, every opponent's permanents (Otawara), not only the one it faces
+    for (const d of isPod(g) ? podAlive(g) : d0 ? [d0] : []) for (const p of d.battlefield) {          // LAND-1: in a pod, every opponent's permanents (Otawara), not only the one it faces
       if (!(f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) || !targetable(d, p) || (f.tapped && !p.tapped)) continue;
       if (lockRec && lockRec.taken.has(p)) continue;
       const sc = threat(d, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0);
       if (sc > bs) { bs = sc; best = p; }
     }
+    if (f.own && g._selfBounce && g.battlefield.includes(g._selfBounce)) best = g._selfBounce;          // BB-6: the Bridge plan returns your own Esika
     if (lockRec) { if (g.ask) best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && !p.phased && !(f.other && p === source) && !hasKw(g, p, 'shroud')) : []), def: best, f, source, optional: !!f.upTo }); if (best) { lockRec.map.set(f, { t: best }); lockRec.taken.add(best); } return; }
     if (g.ask) { best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && !p.phased && !(f.other && p === source) && !hasKw(g, p, 'shroud')) : []), def: best, f, source, optional: !!f.upTo }); if (best) return against(g, best, () => bounceOf(g, best, source, ev)); }
     if (best) bounceOf(g, best, source, ev);
@@ -28004,7 +28081,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       else if (person && how === 'foil') { alts = []; for (const il of d.hand.filter(i => i !== c && i.card.a.isLand && /\bIsland\b/.test(i.card.type_line || ''))) for (const ot of d.hand.filter(i => i !== c && i !== il)) alts.push([il, ot]); const dk = new Set(pitch); alts.sort((p, q) => (q.every(z => dk.has(z)) ? 1 : 0) - (p.every(z => dk.has(z)) ? 1 : 0)); alts = alts.slice(0, 12); }
       else if (person && how === 'pitch2') { const cs = d.hand.filter(i => i !== c && (i.card.colors || []).includes(ca.pitch2)), dk = new Set(pitch); alts = []; for (let x = 0; x < cs.length; x++) for (let y = x + 1; y < cs.length; y++) alts.push([cs[x], cs[y]]); alts.sort((p, q) => (q.every(z => dk.has(z)) ? 1 : 0) - (p.every(z => dk.has(z)) ? 1 : 0)); alts = alts.slice(0, 12); }
       if (ca.ruseBounce) {          // TEACH-422 Familiar's Ruse: return a creature you control as a cost: one way for each legal creature (a person picks which; the autopilot bounces the cheapest nontoken, an enters-trigger creature first); no creature = it cannot be cast
-        const rb = d.battlefield.filter(q => isCreaturePerm(q) && !q.phased).sort((x, y) => (x.token ? 1 : 0) - (y.token ? 1 : 0) || (y.card.a.triggers.some(t => t.kinds.includes('etb')) ? 1 : 0) - (x.card.a.triggers.some(t => t.kinds.includes('etb')) ? 1 : 0) || creatureValue(d, x) - creatureValue(d, y));
+        const bbE = bbPlan(d) ? bridgeEsika(d) : null, rb = d.battlefield.filter(q => isCreaturePerm(q) && !q.phased).sort((x, y) => (y === bbE ? 1 : 0) - (x === bbE ? 1 : 0) || (x.token ? 1 : 0) - (y.token ? 1 : 0) || (y.card.a.triggers.some(t => t.kinds.includes('etb')) ? 1 : 0) - (x.card.a.triggers.some(t => t.kinds.includes('etb')) ? 1 : 0) || creatureValue(d, x) - creatureValue(d, y));
         if (!rb.length) continue;
         const rbs = person ? rb : rb.slice(0, 1); if (!person && rbs[0].token) auto = false;
         rbs.forEach((rq, ix) => ways.push({ c, how, pitch: null, cost, auto: auto && ix === 0, tax: wtax, bounce: rq }));
@@ -28489,7 +28566,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   function ownCreature(g, def, what, source, exclude) { return def && g.ask ? decide(g, { kind: 'target', what, options: g.battlefield.filter(p => isCreaturePerm(p) && p !== exclude), def, source }) : def; }
   // In a pod a person may aim at any opponent, not only the one being attacked: every opponent's permanents are offered (eachFoe), and the
   // effect then runs against the chosen permanent's controller (against); the focus goes back afterwards.
-  function eachFoe(g, fn) { if (!isPod(g)) return fn(); const o0 = g.opp, out = []; try { for (const o of podAlive(g)) { g.opp = o; out.push(...fn()); } } finally { g.opp = o0; } return out; }
+  function eachFoe(g, fn) { if (!isPod(g)) return g.opp ? fn() : [];          // BB-6: the single-player table has no foe (a bounce of your own creature asks about yours only)
+    const o0 = g.opp, out = []; try { for (const o of podAlive(g)) { g.opp = o; out.push(...fn()); } } finally { g.opp = o0; } return out; }
   function against(g, t, fn) {
     if (t && !g.dry && g.battlefield.includes(t)) { const o0 = g.opp; g.opp = g; try { return fn(); } finally { g.opp = o0; } }          // a redirected spell aimed at its caster's own permanent
     const o = isPod(g) && t ? g.match.players.find(x => x !== g && x.battlefield.includes(t)) : null;
