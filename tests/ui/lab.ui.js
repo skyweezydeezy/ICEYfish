@@ -86,6 +86,15 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
     const pol = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('gf_policy') || '{}'))[0]);
     check('Apply saves only the ticked change', !/Nothing learned/.test(await p.textContent('#plSaved')) && pol && Object.keys(pol.policy).length === 1, JSON.stringify(pol && pol.policy));
     await p.click('#plReset');
+    // a "Use this" in Details keeps the boxes you set on the other rows
+    await p.click('#plNone');
+    const other = await p.$$eval('#plOut .lab-all tbody tr:not(.lab-detail)', rs => rs.findIndex(r => !r.querySelector('[data-apply]')));
+    if (other >= 0) {
+      await p.click(`#plOut [data-detail="${other}"]`);
+      await p.click(`#plOut .lab-detail[data-for="${other}"] [data-use="1"]`);
+      check('saving one option in Details keeps the other boxes unticked', (await p.$$('#plOut [data-apply]:checked')).length === 0);
+      await p.click('#plReset');
+    }
   } else check('with no clear winner the table says the defaults hold and offers no Apply', /default choices hold/.test(await p.textContent('#plOut')) && !(await p.$('#plApply')));
   // Every test + Stop: the run stops during the test in progress, and what finished is shown
   await p.selectOption('#plMode', 'every');
@@ -97,6 +106,14 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   check('Stop ends the run and keeps the finished tests', /^Stopped: 1 of \d+ tests finished/.test(stopInfo) && (await p.$$('#plOut .lab-all tbody tr:not(.lab-detail)')).length === 1, stopInfo);
   check('"Every test" plans goldfish and other-deck runs', +(stopInfo.match(/of (\d+) tests/) || [])[1] === 2 * nOk - mirrorOnly, stopInfo);
   check('Run is ready again after Stop', !(await p.$eval('#plRun', b => b.disabled)));
+  // the deck changes after a run: its results can no longer be saved for the new deck
+  await p.evaluate(() => { const S = window.__isf; S.cards = S.cards.slice(1); });          // the loaded deck now differs from the one the run played
+  await p.click('[data-tab=deck]');
+  await p.click('[data-tab=improve]');
+  await p.click('#plOut [data-detail="0"]');
+  await p.click('#plOut .lab-detail:not([hidden]) [data-use="1"]');
+  const sv = await p.textContent('#plSaved');
+  check('a result from before the deck changed is not saved for the new deck', /Nothing learned/.test(sv), sv.slice(0, 120));
   console.log('errors:', errs);
   check('no page errors', errs.length === 0);
   await b.close();

@@ -2943,6 +2943,8 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
         w.onerror = () => lose(w); w.onmessageerror = () => lose(w);
         return w;
       }
+      const kill = me.terminate;                                                                    // a terminate (Stop) also ends the watchdogs and retries, so nothing restarts the run
+      me.terminate = () => { dead = true; for (const w of live) clearTimeout(w.dog); live.clear(); kill(); };
       for (let k = 0; k < K; k++) next(start());
     };
     return me;
@@ -3353,7 +3355,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   // Play one choice's options in a worker. onProg gets 0..1; the promise gives the comparison (comparePolicies) or fails.
   function labPlay(dec, mode, n, ctx, onProg, scene) {
     return new Promise((resolve, reject) => {
-      const o = Object.assign(opts(), { turns: mode === 'goldfish' ? (+$('#optTurns').value || 10) : Math.max(5, Math.min(40, +$('#mmT').value || 20)) });
+      const o = Object.assign({}, ctx.base, { turns: mode === 'goldfish' ? ctx.turnsG : ctx.turnsV });
       o.policy = Object.assign({}, o.policy, { [dec.key]: undefined });
       o.policy = JSON.parse(JSON.stringify(o.policy));
       const candidates = dec.options.map(op => ({ name: op.name, policy: { [dec.key]: op.value } }));
@@ -3369,7 +3371,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       const opp = mode === 'mirror' ? ctx.opp : null, field = mode === 'field' ? ctx.field : null;
       if (opp) o.policyB = opp.policy || {};
       const cardsB = field ? field.map(x => ({ cards: x.cards, tokens: x.tokens, policy: x.policy })) : opp ? opp.cards : null;
-      w.postMessage({ learn: { cards: S.cards, tokens: S.tokens, candidates, mode, cardsB, tokensB: opp ? opp.tokens : null }, opts: o, n, seed: rseed() });
+      w.postMessage({ learn: { cards: ctx.cards, tokens: ctx.tokens, candidates, mode, cardsB, tokensB: opp ? opp.tokens : null }, opts: o, n, seed: rseed() });
     });
   }
   async function runLab() {
@@ -3393,7 +3395,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     }
     if (!jobs.length) { info.textContent = skipped.length ? 'Nothing to run: ' + skipped.join('; ') : 'Nothing to run.'; return; }
     btn.disabled = true;
-    const ctx = {};
+    const ctx = { cards: S.cards, tokens: S.tokens, base: opts(), sig: sigHash(deckSig()), turnsG: +$('#optTurns').value || 10, turnsV: Math.max(5, Math.min(40, +$('#mmT').value || 20)) };          // the whole run plays the deck and settings it started with
     const fail = text => { info.textContent = text; btn.disabled = false; stopBtn.hidden = true; };
     if (jobs.some(j => j.mode === 'mirror')) { try { ctx.opp = await mirrorOpponent(); } catch (err) { return fail('Could not load the opponent deck: ' + (err.message || err)); } }
     if (jobs.some(j => j.mode === 'field')) {
@@ -3411,7 +3413,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       try {
         const res = await labPlay(dec, mode, n, ctx, p => { bar.style.width = (p * 100).toFixed(1) + '%'; });
         bar.style.width = '100%';
-        plState = { res, dec, mode, n };
+        plState = { res, dec, mode, n, sig: ctx.sig };
         info.textContent = `${n.toLocaleString()} games per option in ${secs()}${mode === 'field' ? vs : ''}`;
         $('#plOut').innerHTML = ''; renderLab();
       } catch (err) { info.textContent = 'Policy lab error: ' + err.message; }
@@ -3438,7 +3440,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     if (!stopped) bar.style.width = '100%';
     const done = runs.filter(r => r.res).length;
     info.textContent = `${stopped ? `Stopped: ${done} of ${jobs.length} tests finished` : `${jobs.length} tests finished`}, ${n.toLocaleString()} games per option, in ${secs()}${vs}${error ? ' (some hit an error)' : ''}`;
-    plState = { runs, n, skipped, all: true };
+    plState = { runs, n, skipped, all: true, sig: ctx.sig, ticks: null };
     renderLabAll();
   }
   // One comparison's table. key names its "Use this" buttons, so several tables can sit on the page at once.
@@ -3455,24 +3457,27 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     return `<p class="hint">${msg} Scores are ${unit} (higher is better) ± one standard error; the same shuffles are used for every option.</p><table class="labtable"><thead><tr><th>Option</th><th>Score</th><th>Result</th><th>Versus baseline</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>${res.errors ? `<p class="hint">${res.errors} games hit an error.</p>` : ''}`;
   }
   function useOption(st, i) {
+    if (st.sig && st.sig !== sigHash(deckSig())) { toast('These results are for a different deck: run the lab again'); return false; }
     const { res, dec, mode, n } = st, r = res.rows[i], op = dec.options[i];
     savePolicy(dec.key, i === 0 ? null : op.value, `${mode} ${n} games, score ${r.mean.toFixed(3)}`);
     if (dec.key === 'tribe') { S.deck = G.buildDeck(S.cards, S.tokens, i === 0 ? null : op.value); S.byUid = S.deck.unique; buildTags(); renderTags(); }          // the next game on the table and in the hands uses the new type
+    return true;
   }
   function renderLab() {
     $('#plOut').innerHTML = labTable(plState, 0);
     $$('#plOut [data-use]').forEach(b => b.addEventListener('click', () => {
-      const i = +b.dataset.use; useOption(plState, i);
+      const i = +b.dataset.use; if (!useOption(Object.assign({ sig: plState.sig }, plState), i)) return;
       toast(i === 0 ? 'Default choice restored' : `Saved: ${plState.dec.options[i].name}`);
     }));
   }
   // Every choice's result in one table. A row whose best option beat the baseline gets a box; nothing is saved until "Apply the ticked
   // changes". Two tests that picked different options for the same choice are both left unticked, and ticking one unticks the other.
   function renderLabAll() {
-    const { runs, n, skipped } = plState, out = $('#plOut');
+    const { runs, n, skipped } = plState, out = $('#plOut'), stale = plState.sig !== sigHash(deckSig());
     const winner = r => r.res && r.res.best > 0 ? r.dec.options[r.res.best] : null;
     const conflict = r => { const w = winner(r); return !!w && runs.some(x => x !== r && x.dec.key === r.dec.key && winner(x) && winner(x).value !== w.value); };
     const wins = runs.filter(winner).length;
+    if (!plState.ticks) plState.ticks = runs.map(r => !!winner(r) && currentPolicy()[r.dec.key] !== winner(r).value && !conflict(r));          // the first view's ticks; after that the boxes keep what you set
     const rows = runs.map((r, i) => {
       const w = winner(r), cur = currentPolicy()[r.dec.key];
       let result, box = '';
@@ -3480,20 +3485,21 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       else if (w) {
         const z = r.res.rows[r.res.best].z, same = cur === w.value;
         result = `<b>${esc(w.name)}</b> did better (z ${z.toFixed(1)})${same ? ' · already saved' : ''}${conflict(r) ? ' · the other test picked another option' : ''}`;
-        box = `<input type="checkbox" data-apply="${i}" aria-label="Apply: ${esc(r.dec.label)} = ${esc(w.name)}"${!same && !conflict(r) ? ' checked' : ''}>`;
+        box = `<input type="checkbox" data-apply="${i}" aria-label="Apply: ${esc(r.dec.label)} = ${esc(w.name)}"${plState.ticks[i] ? ' checked' : ''}${stale ? ' disabled' : ''}>`;
       } else result = `≈ no clear difference: keep “${esc(r.res.rows[0].name)}”`;
       const detail = r.res ? `<button class="ghost" data-detail="${i}">Details</button>` : '';
       return `<tr class="${w ? 'best' : ''}"><td>${box}</td><td>${esc(r.dec.label)}</td><td>${LAB_MODE[r.mode]}</td><td>${result}</td><td>${detail}</td></tr><tr class="lab-detail" data-for="${i}" hidden><td colspan="5"></td></tr>`;
     }).join('');
     const head = wins ? `${wins} of ${runs.length} tests found an option that did better than the baseline by more than chance explains. The ticked ones are applied when you press Apply; untick any you do not want. Nothing changes until then.`
       : `No test found an option that clearly beat the baseline with ${n.toLocaleString()} games per option: the default choices hold for this deck. More games can reveal a small difference.`;
-    out.innerHTML = `<p class="hint">${head}</p><table class="labtable lab-all"><thead><tr><th></th><th>Choice</th><th>Test</th><th>Result</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
-      + (wins ? `<div class="row wrap"><button class="primary" id="plApply">Apply the ticked changes</button><button class="ghost" id="plNone">Untick all</button></div>` : '')
+    out.innerHTML = (stale ? `<p class="hint"><b>The deck changed since this run:</b> these results are for the deck it started with, so nothing here can be applied. Run the lab again for this deck.</p>` : '') + `<p class="hint">${head}</p><table class="labtable lab-all"><thead><tr><th></th><th>Choice</th><th>Test</th><th>Result</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+      + (wins && !stale ? `<div class="row wrap"><button class="primary" id="plApply">Apply the ticked changes</button><button class="ghost" id="plNone">Untick all</button></div>` : '')
       + (skipped.length ? `<details class="hint"><summary>${skipped.length} not run</summary><ul>${skipped.map(s => `<li>${esc(s)}</li>`).join('')}</ul></details>` : '');
     out.querySelectorAll('[data-apply]').forEach(cb => cb.addEventListener('change', () => {
+      plState.ticks[+cb.dataset.apply] = cb.checked;
       if (!cb.checked) return;
       const r = runs[+cb.dataset.apply];
-      out.querySelectorAll('[data-apply]').forEach(o => { if (o !== cb && runs[+o.dataset.apply].dec.key === r.dec.key) o.checked = false; });
+      out.querySelectorAll('[data-apply]').forEach(o => { if (o !== cb && runs[+o.dataset.apply].dec.key === r.dec.key) { o.checked = false; plState.ticks[+o.dataset.apply] = false; } });
     }));
     out.querySelectorAll('[data-detail]').forEach(b => b.addEventListener('click', () => {
       const i = +b.dataset.detail, row = out.querySelector(`.lab-detail[data-for="${i}"]`);
@@ -3501,17 +3507,20 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
       if (!row.hidden && !row.firstElementChild.innerHTML) {
         row.firstElementChild.innerHTML = labTable(runs[i], i);
         row.querySelectorAll('[data-use]').forEach(u => u.addEventListener('click', () => {
-          const j = +u.dataset.use; useOption(runs[i], j); renderLabAll();
+          const j = +u.dataset.use; if (!useOption(Object.assign({ sig: plState.sig }, runs[i]), j)) return;
+          runs.forEach((x, k) => { if (x.dec.key === runs[i].dec.key) plState.ticks[k] = false; });          // that choice is settled now; the other boxes stay as you set them
+          renderLabAll();
           toast(j === 0 ? 'Default choice restored' : `Saved: ${runs[i].dec.options[j].name}`);
         }));
       }
     }));
-    const none = $('#plNone'); if (none) none.addEventListener('click', () => out.querySelectorAll('[data-apply]').forEach(cb => { cb.checked = false; }));
+    const none = $('#plNone'); if (none) none.addEventListener('click', () => out.querySelectorAll('[data-apply]').forEach(cb => { cb.checked = false; plState.ticks[+cb.dataset.apply] = false; }));
     const apply = $('#plApply');
     if (apply) apply.addEventListener('click', () => {
       const picked = [...out.querySelectorAll('[data-apply]:checked')].map(cb => runs[+cb.dataset.apply]);
       if (!picked.length) { toast('Nothing ticked: no change saved'); return; }
-      picked.forEach(r => useOption(r, r.res.best));
+      if (picked.some(r => !useOption(Object.assign({ sig: plState.sig }, r), r.res.best))) return;
+      plState.ticks = plState.ticks.map(() => false);
       toast(`Saved ${picked.length} change${picked.length === 1 ? '' : 's'} for this deck`);
       renderLabAll();
     });
