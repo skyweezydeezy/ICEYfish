@@ -20,3 +20,4 @@ Plan: MAIN 11's round-17 mission + docs/agents/INT-R16.md recommendations (areas
 
 ## Test status
 - 11:03Z four wave-A sessions started (Sonnet medium) from claude/merge-r17 @ 05b5d65 (= v377 b33eecf + briefs). v377 baseline sweep + fingerprint running in a worktree at b33eecf.
+- 11:12Z v377 baseline (worktree b33eecf): fingerprint 8ea75ef0a10c84c5d4386054308a7600 (= v374); sweep bad 0, 3213 turns, 10735 questions, every kind = v374. The briefs' baseline stands.
