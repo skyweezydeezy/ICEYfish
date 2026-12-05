@@ -90,6 +90,8 @@
       const n = num(f.n);
       switch (f.type) {
         case 'r1902Boost': return 'target Klingon gets +1/+1 and double strike until end of turn';          // R19-02
+        case 'r2004Rule': return f.mode === 3 ? 'gain control of target nonland permanent an opponent controls; that opponent draws three cards' : 'target opponent gains control of target nonland permanent you control; if they do, you draw three cards';          // R20-04 Rules of Acquisition
+        case 'r2004Pump': return 'target creature gets +X/+X until end of turn';          // R20-04 Captain Archer, Picard
         case 'r1902Rummage': return 'discard a card; if you do, draw two cards';
         case 'r1902Yard': return 'exile up to one target card from a graveyard';
         case 'r1703Untap2': return 'untap target permanent you control, then target player draws 2 cards';          // R18-01: Make It So, mode 1 (a readable label for the mode sheet)
@@ -147,6 +149,9 @@
   // titles and help for the targets of activated abilities (G.abilityMenu): what -> [title, text]
   const TARGET_WORDS = {
     r1902Boost: ['Test of Identity: choose a Klingon', 'Choose the Klingon (any player\'s) that gets +1/+1 and double strike until end of turn. It is chosen as the spell is cast; Cancel backs the cast out. ★ is the autopilot\'s pick: its own best Klingon.'],          // R19-02
+    r2004Rule3: ['Rules of Acquisition: choose a nonland permanent', 'Follow the 3rd Rule: choose the nonland permanent an opponent controls that you gain control of; that opponent draws three cards. It is chosen as the spell is cast; Cancel backs the cast out. ★ is the autopilot\'s pick: the permanent that threatens you most.'],          // R20-04
+    r2004Rule98: ['Rules of Acquisition: choose a nonland permanent of yours', 'Follow the 98th Rule: choose the nonland permanent you control that the opponent gains control of; if they do, you draw three cards. It is chosen as the spell is cast; Cancel backs the cast out. ★ is the autopilot\'s pick: your cheapest.'],          // R20-04
+    r2004Pump: ['choose the creature that gets +X/+X', 'The creature gets +X/+X until end of turn. It is chosen as the ability goes on the stack; Cancel backs the activation out. ★ is the autopilot\'s pick: your best attacker.'],          // R20-04 Captain Jonathan Archer, Picard
     r1902Lands: ['put a land onto the battlefield tapped?', 'You may put up to three land cards from your hand onto the battlefield tapped. Choose one now, or none to stop.'],          // R19-02 Lt. Arex
     r1902Salt: ['Salt Vampire: choose a nonland card', 'You look at the opponent\'s hand. You may choose a nonland card from it: that player exiles it, then draws a card. Choose none to leave their hand alone.'],          // R19-02
     exileOpp: ['exile which permanent of this opponent?', 'Desecrate Reality: for each opponent you may exile up to one target permanent that player controls with an even mana value (zero is even). Choose this opponent\'s permanent, or None. The targets are chosen as the spell resolves. ★ is the autopilot\'s pick: their most dangerous permanent.'],

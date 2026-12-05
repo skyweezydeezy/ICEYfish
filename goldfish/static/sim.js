@@ -575,6 +575,7 @@
 
       if (c.k === 'level' && ((p.level || 0) < c.min || (c.max != null && (p.level || 0) > c.max))) return 'it works at level ' + c.min + (c.max != null ? '-' + c.max : '+') + ' (it is level ' + (p.level || 0) + ')';          // R8-09
       if (c.k === 'turn' && g.activeTurn === false) return 'only on your turn'; if (c.k === 'sorcery') { const sw = sorceryWhy(g); if (sw) return sw; }          // R18-06
+      if (c.k === 'r2004Lands' && new Set(g.battlefield.filter(q => q.asLand && !q.phased).map(q => q.card.name)).size < c.n) return `you need ${c.n} differently named lands`;          // R20-04 Seven of Nine, Unassimilated
       if (c.k === 'tc5CraftSix' && tc5CraftPool(g, p, []).length < 6) return 'you need six artifacts to exile with it';
       if (c.k === 'tc5Counters' && tc5CounterList(g, c.kind).length < c.n) return `you need ${c.n} counters among your creatures`;
       if (c.k === 'power' && !g.battlefield.some(q => isCreaturePerm(q) && !q.phased && powerOf(g, q) >= c.n)) return `it needs a creature with power ${c.n} or greater`;
@@ -1272,6 +1273,27 @@
       }
     }
   }
+  // ---- R20-04 (own block): Star Trek "other" group. Returns true when the line is read.
+  // Rules of Acquisition (modal: 'r2004Rule' mode 3 / 98), Seven of Nine, Unassimilated (first-main rummage unless five differently named lands; {6}{U}: base 7/9 with seven), Captain Jonathan Archer (Porthos; Federation: 'r2004Pump' x TYPES),
+  // Picard, Leading by Example ('r2004Pump' x POWER), Glory to the Empire! (a Warrior per opponent; creatures you control have melee: 'r2004Melee'), Rok-Tahk (creatures tap for {G}{G}: statics.creatureGG; Murf), Moopsy ({2}: reach).
+  function r2004Line(line, raw, rec, a) {
+    const ok = () => { rec.status = 'ok'; return true; }, me = '(?:~|this creature|this enchantment|captain archer|captain jonathan archer|rok-tahk|glory to the empire!|seven of nine|picard|moopsy)';
+    line = line.replace(/ \([^)]*\)$/, '');
+    const act = (cost, fx, extra) => { a.activated.push(Object.assign({ cost: parseCost(cost), fx, text: raw }, extra || {})); return ok(); };
+    if (/^gain control of target nonland permanent an opponent controls\. that opponent draws three cards\.?$/i.test(line)) { a.spellFx.push({ type: 'r2004Rule', mode: 3 }); return ok(); }          // Rules of Acquisition, Follow the 3rd Rule
+    if (/^target opponent gains control of target nonland permanent you control\. if they do, you draw three cards\.?$/i.test(line)) { a.spellFx.push({ type: 'r2004Rule', mode: 98 }); return ok(); }          // Follow the 98th Rule
+    if (/^at the beginning of your first main phase, draw a card\. then discard a card unless you control five or more differently named lands\.?$/i.test(line)) { a.triggers.push({ kinds: ['main'], fx: [{ type: 'draw', n: 1 }, { type: 'r2004Rummage', n: 5 }], text: raw }); return ok(); }          // Seven of Nine, Unassimilated
+    if (new RegExp('^(\\{6\\}\\{u\\}): ' + me + "'s base power and toughness become 7\\/9\\. activate only if you control seven or more differently named lands\\.?$", 'i').test(line)) return act('{6}{U}', [{ type: 'r2004Base', p: 7, t: 9 }], { only: [{ k: 'r2004Lands', n: 7 }], autoGate: 'r2004Base' });
+    if (new RegExp('^when ' + me + ' enters, create porthos, a legendary 1\\/1 green dog creature token\\.?$', 'i').test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['G'], subtypes: ['Dog'], keywords: [], artifact: false, name: 'Porthos', legendary: true }], text: raw }); return ok(); }          // Captain Jonathan Archer
+    if (/^(?:federation — )?\{g\}, \{t\}: target creature you control gets \+x\/\+x until end of turn, where x is the number of creature types among non-borg creatures you control\. activate only as a sorcery\.?$/i.test(line)) return act('{G}', [{ type: 'r2004Pump', x: 'TYPES', mine: true }], { tap: true, only: [{ k: 'sorcery' }], autoGate: 'r2004Pump' });
+    if (new RegExp("^\\{1\\}, \\{t\\}: another target creature gets \\+x\\/\\+x until end of turn, where x is " + me + "'s power\\. activate only as a sorcery\\.?$", 'i').test(line)) return act('{1}', [{ type: 'r2004Pump', x: 'POWER', other: true }], { tap: true, only: [{ k: 'sorcery' }], autoGate: 'r2004Pump' });          // Picard, Leading by Example
+    if (new RegExp('^when ' + me + ' enters, create a number of 2\\/1 red klingon warrior creature tokens with haste equal to the number of opponents you have\\.?$', 'i').test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'token', n: 'R2004OPPS', tapped: false, creature: true, p: 2, t: 1, colors: ['R'], subtypes: ['Klingon', 'Warrior'], keywords: ['haste'], artifact: false, name: 'Klingon Warrior' }], text: raw }); return ok(); }          // Glory to the Empire!
+    if (/^creatures you control have melee\.?$/i.test(line)) { a.triggers.push({ kinds: ['attackAny'], fx: [{ type: 'r2004Melee' }], text: raw }); return ok(); }
+    if (/^creatures you control have "\{t\}: add \{g\}\{g\}\."$/i.test(line)) { a.statics.creatureGG = true; return ok(); }          // Rok-Tahk
+    if (new RegExp('^when ' + me + ' enters, create murf, a legendary 0\\/1 green ooze slug creature token with indestructible\\.?$', 'i').test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 0, t: 1, colors: ['G'], subtypes: ['Ooze', 'Slug'], keywords: ['indestructible'], artifact: false, name: 'Murf', legendary: true }], text: raw }); return ok(); }
+    if (new RegExp('^\\{2\\}: ' + me + ' gains reach until end of turn\\.?$', 'i').test(line)) return act('{2}', [{ type: 'pumpOne', self: true, p: 0, t: 0, keywords: ['reach'] }], { autoGate: 'never' });          // Moopsy: reach only matters when blocking a flier (a person's ability; the autopilot has no block-time hook for it)
+    return false;
+  }
   // FAM-3 (counters): lines that put counters on the permanent itself when something happens or as it enters, read once, generically. Returns true when the line is read.
   const F3N = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
   const F3KW = new Set(['flying', 'first strike', 'double strike', 'deathtouch', 'hexproof', 'indestructible', 'lifelink', 'menace', 'reach', 'trample', 'vigilance', 'haste', 'shadow', 'skulk']);
@@ -1587,6 +1609,7 @@
       if (r1901Line(line, raw, rec, a)) continue;          // R19-01: Star Trek removal and recursion (own block)
       if (pre1aLine(line, raw, rec, a)) continue;          // PRE-W1A: ten precon cards (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
+      if (r2004Line(line, raw, rec, a)) continue;          // R20-04: Star Trek "other" group (own block)
       // ---- R12-08: Classes leftovers
       if (/^when (?:~|this class) enters, each opponent discards two cards unless they discard a nonland card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bandit1' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Bandit's Talent: each opponent chooses (a seated person gets the sheets)
       // ---- Teach commanders, slice 2 (lines 51-100 of docs/teach/commanders-2026-11-30.txt): each line here is read whole, then built by a tc2* effect
@@ -6633,6 +6656,7 @@
     if (a.landAura) info.landAuras.push(q);
     if (st.swampDouble) info.swampDouble = true;
     if (st.creatureMana) info.creatureMana = true; if (st.typeGrant) info.typeGrant = (info.typeGrant || []).concat(st.typeGrant);
+    if (st.creatureGG) info.creatureGG = true;          // R20-04 Rok-Tahk: every creature taps for {G}{G}
     if (st.legendMana) info.legendMana = true;
     if (st.blueTap) info.blueTap = true;
     if (st.allForests) info.allForests = true;
@@ -6946,6 +6970,7 @@
     if (info.porcelain && g.battlefield.includes(p)) { const c = g.battlefield.filter(isCreaturePerm).length; n += c - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0)); }          // Porcelain Gallery
     if (humilityBase(g, p)) n += 1 - (p.animated ? p.animated[k] : k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // Humility: base power and toughness 1/1 (T-146 part C; the layer 7b record is in baseSets)
     if (p.baseTimed && isCreaturePerm(p)) n += p.baseTimed[k] - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // T-139 part 3: Will Kenrith's +2: base power and toughness 0/3
+    if (p.r2004Base && isCreaturePerm(p)) n += p.r2004Base[k] - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // R20-04 Seven of Nine, Unassimilated: base 7/9
     if (p.baseTurn && p.baseTurn.turn === turnSeq(g) && isCreaturePerm(p)) n += p.baseTurn[k] - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // Teach commanders slice 3: base power and toughness until end of turn (Lord of the Nazgul, Minsc)
     { const be = g.baseEot && g.baseEot.turn === g.turn ? g.baseEot.x : info.worldOoze ? 6 : null; if (be != null && isCreaturePerm(p) && g.battlefield.includes(p)) n += be - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0)); }          // rules batch 60: base P/T (Biomass Mutation until end of turn, March of the World Ooze)
     return n;
@@ -6959,7 +6984,7 @@
     for (const la of info.lifeAnthems) if (g.life >= (g.opts.startLife || 40) + la.over) n += k === 'p' ? la.p : la.t;
     for (const l of info.lieutenants) if (g.battlefield.some(q => q.card.commander)) n += l.src === p ? (k === 'p' ? l.lt.sp : l.lt.st) : (k === 'p' ? l.lt.op : l.lt.ot);
     if (g.gauntletSeen || (g.opp && g.opp.gauntletSeen)) for (const q of bothSides(g)) if (q.card.a.gauntletAnthem && q.gauntletColor && colorsOf(g, p.card).includes(q.gauntletColor)) n += 1;          // Gauntlet of Power
-    if (info.porcelain || info.graaz || p.baseTimed || p.baseTurn || g.baseEot || info.worldOoze || (tableHas(g, 'statics.humility') && humilityBase(g, p))) n += setDeltaLegacy(g, p, k, info);
+    if (info.porcelain || info.graaz || p.baseTimed || p.r2004Base || p.baseTurn || g.baseEot || info.worldOoze || (tableHas(g, 'statics.humility') && humilityBase(g, p))) n += setDeltaLegacy(g, p, k, info);
     if (p.token && tableHas(g, 'koll') && isCreaturePerm(p) && g.battlefield.some(q => q.attachedTo === p.iid && q !== p)) n += g.battlefield.filter(q => q.card.a.koll && !q.phased).length;          // Koll, the Forgemaster: creature tokens you control that are enchanted or equipped get +1/+1
     if (info.inspiringLeader && p.token && g.battlefield.some(q => q.card.commander && isCreaturePerm(q))) n += info.inspiringLeader * 2;          // Inspiring Leader
     if (info.tenLands && g.battlefield.filter(q => q.asLand).length >= 10) n += k === 'p' ? info.tenLands.p : info.tenLands.t;          // Fecund Greenshell
@@ -7044,7 +7069,7 @@
   // T-146 stage 1: layer 7 (CR 613.4). 7a characteristic-defining abilities, 7b effects that set base power and/or toughness (the one with the latest timestamp wins, 613.7),
   // 7c modifications (anthems, counters, pumps: additive, so timestamps do not matter), 7d switching. The old formulas stay for every board where no effect sets a base:
   // setActive() says when one might (Biomass Mutation, March of the World Ooze, Porcelain Gallery, Will Kenrith's +2, Tree of Perdition's swap).
-  function setActive(g, p) { return !!(p.baseTimed || (p.baseTurn && p.baseTurn.turn === turnSeq(g)) || p.setT != null || (g.baseEot && g.baseEot.turn === g.turn) || bfInfo(g).porcelain || bfInfo(g).worldOoze || (bfInfo(g).graaz && graazOn(g, p)) || (tableHas(g, 'statics.humility') && !!humilityBase(g, p)) || (tableHas(g, 'attachBase') && g.battlefield.some(q => q.attachedTo === p.iid && q.card.a.attachBase))); }          // CT48: Octopus Umbra
+  function setActive(g, p) { return !!(p.baseTimed || p.r2004Base || (p.baseTurn && p.baseTurn.turn === turnSeq(g)) || p.setT != null || (g.baseEot && g.baseEot.turn === g.turn) || bfInfo(g).porcelain || bfInfo(g).worldOoze || (bfInfo(g).graaz && graazOn(g, p)) || (tableHas(g, 'statics.humility') && !!humilityBase(g, p)) || (tableHas(g, 'attachBase') && g.battlefield.some(q => q.attachedTo === p.iid && q.card.a.attachBase))); }          // CT48: Octopus Umbra
   // every effect that sets the base size of p right now: { ts, src, text, pv, tv } (pv / tv null = that stat is not set)
   function baseSets(g, p) {
     const out = [], info = bfInfo(g), mine = g.battlefield.includes(p), cr = isCreaturePerm(p);
@@ -7054,6 +7079,7 @@
     if (p.baseTurn && p.baseTurn.turn === turnSeq(g) && cr) out.push({ ts: p.baseTurn.ts || 0, src: null, text: 'base power and toughness ' + p.baseTurn.p + '/' + p.baseTurn.t + ' until end of turn', pv: p.baseTurn.p, tv: p.baseTurn.t });          // Teach commanders slice 3
     if (p.baseTimed && cr) out.push({ ts: p.baseTimed.ts || 0, src: p.baseTimed.src || null, text: 'base power and toughness ' + p.baseTimed.p + '/' + p.baseTimed.t + ' until your next turn', pv: p.baseTimed.p, tv: p.baseTimed.t });
     if (g.baseEot && g.baseEot.turn === g.turn && mine && cr) out.push({ ts: g.baseEot.ts || 0, src: null, text: 'base power and toughness ' + g.baseEot.x + '/' + g.baseEot.x + ' until end of turn', pv: g.baseEot.x, tv: g.baseEot.x });
+    if (p.r2004Base && cr) out.push({ ts: p.r2004Base.ts || 0, src: null, text: 'base power and toughness ' + p.r2004Base.p + '/' + p.r2004Base.t, pv: p.r2004Base.p, tv: p.r2004Base.t });          // R20-04 Seven of Nine, Unassimilated
     if (info.graaz && mine && cr && graazOn(g, p)) { const s = info.graaz.find(q => !q.phased); out.push({ ts: s ? s.ts || 0 : 0, src: s || null, text: 'base power and toughness 5/3', pv: 5, tv: 3 }); }          // Graaz
     if (info.worldOoze && mine && cr) { const s = src(q => q.card.a.worldOoze); out.push({ ts: s ? s.ts || 0 : 0, src: s, text: 'base power and toughness 6/6', pv: 6, tv: 6 }); }
     if (p.setT != null && cr) out.push({ ts: p.setTs || 0, src: null, text: 'base toughness ' + p.setT, pv: null, tv: p.setT });
@@ -7510,6 +7536,10 @@
     if (info.creatureMana || (g.tempCreatureMana && g.tempCreatureMana >= g.turn)) for (const q of g.battlefield) {                                             // Cryptolith Rite: every creature taps for one mana of any color
       if (!isCreaturePerm(q) || q.tapped || q.produce || (q.sick && !hasKw(g, q, 'haste'))) continue;
       units.push({ src: q, colors: ANY_COLOR });
+    }
+    if (info.creatureGG) for (const q of g.battlefield) {          // R20-04 Rok-Tahk, Budding Scientist: creatures you control have "{T}: Add {G}{G}." (summoning sickness applies to {T})
+      if (!isCreaturePerm(q) || q.tapped || q.produce || q.phased || (q.sick && !hasKw(g, q, 'haste'))) continue;
+      units.push({ src: q, colors: new Set(['G']) }, { src: q, colors: new Set(['G']) });
     }
     { let gc = null; for (const q of g.battlefield) if (q.grantsCreatureMana && !q.phased) gc = new Set([...(gc || []), ...q.grantsCreatureMana]);          // GAPS8: Roar of the Fifth People: every creature taps for one of those colours
       if (gc && !info.creatureMana) for (const q of g.battlefield) { if (!isCreaturePerm(q) || q.tapped || q.produce || (q.sick && !hasKw(g, q, 'haste')) || (g.tempCreatureMana && g.tempCreatureMana >= g.turn)) continue; units.push({ src: q, colors: gc }); } }
@@ -11145,6 +11175,7 @@
       else if (n === 'HANDPLUS1') n = g.hand.length + 1;
       else if (n === 'HAND') n = g.hand.length;
       else if (n === 'DIFFLANDS') n = new Set(g.battlefield.filter(q => q.asLand && !q.phased).map(q => q.card.name)).size;          // R17-03 strange new worlds: differently named lands you control
+      else if (n === 'R2004OPPS') n = otherPlayers(g).filter(o => !o.dead).length || (g.opp ? 0 : 1);          // R20-04 Glory to the Empire!: the number of opponents you have (the goldfish table has one)
       else if (n === 'CASTPAID') n = (source && source.castPaid) || 0;          // DV1 Toph: X is the mana spent to cast her (it was 1)
       else if (n === 'EXPERIENCE') n = g.experience || 0;          // Aang, Airbending Master
       else if (n === 'ATTACKING') n = g.battlefield.filter(q => q.attacking).length;          // Within Range
@@ -13822,6 +13853,62 @@
           for (const q of vs) { if (g.battlefield.length >= 250) break; applyEffects(g, [{ type: 'copyToken' }], source, ev, q); k++; }
           ev.push({ type: 'note', text: `${nm}${k} token cop${k === 1 ? 'y' : 'ies'} of ${o === g ? 'your' : r803Who(o) + "'s"} creature${k === 1 ? '' : 's'}`, source }); break;
         }
+        case 'r2004Rule': {          // R20-04 Rules of Acquisition. Mode 3: gain control of target nonland permanent an opponent controls; that opponent draws three cards. Mode 98: target opponent gains control of target nonland permanent you control; if they do, you draw three cards. Targets are chosen as the spell is cast (CAST_LOCK), re-checked as it resolves (608.2b)
+          if (g.dry) break;
+          const nm = source && source.card ? source.card.name + ': ' : '', L = lockRec ? null : tgtLock(g, f), foes = otherPlayers(g).filter(o => !o.dead);
+          if (f.mode === 3) {
+            const holder = q => foes.find(o => o.battlefield.includes(q)), legal = q => { const o = holder(q); return !!o && !q.asLand && !q.phased && targetable(o, q); };
+            let t = null;
+            if (L) { t = L.t; if (!(t && legal(t))) { ev.push({ type: 'note', text: `${nm}${t ? t.card.name + ' is no longer a legal target' : 'no target'}: the spell does nothing`, source }); break; } }
+            else {
+              const pool = foes.flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q))));
+              t = pool.slice().sort((x, y) => threat(holder(y), g, y) - threat(holder(x), g, x))[0] || null;
+              if (t && g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'r2004Rule3', options: pool, def: t, f, source }); if (pk && pool.includes(pk)) t = pk; }
+            }
+            if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } else lockRec.map.set(f, { none: true }); break; }
+            if (!t) { ev.push({ type: 'note', text: `${nm}no nonland permanent an opponent controls: the spell does nothing`, source }); break; }
+            const o = holder(t); if (!L && targeted(g, source, t, ev, { late: true })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the spell does nothing`, source }); break; }
+            stealPerm(g, t, ev, false, o); draw(o, 3, ev); ev.push({ type: 'note', text: `${nm}you gain control of ${t.card.name}; ${plName(g, o)} draws three cards`, source }); break;
+          }
+          const mineOk = q => !q.asLand && !q.phased && !hasKw(g, q, 'shroud'), cands = foes.filter(o => r803Legal(g, o, source)), cheap = q => (isCreaturePerm(q) ? creatureValue(g, q) : (q.card.a.mv || 0) + 1);
+          let foe = null, t = null;
+          if (L) { foe = L.seat && cands.includes(L.seat) ? L.seat : null; t = L.t && g.battlefield.includes(L.t) && mineOk(L.t) ? L.t : null; if (!foe || !t) { ev.push({ type: 'note', text: `${nm}${!foe ? 'the target opponent' : (L.t ? L.t.card.name : 'the permanent')} is no longer a legal target: they gain no control, so you draw nothing`, source }); break; } }
+          else {
+            const mine = g.battlefield.filter(q => mineOk(q) && !(lockRec && lockRec.taken.has(q)));
+            foe = cands.slice().sort((x, y) => x.battlefield.length - y.battlefield.length)[0] || null; t = mine.slice().sort((x, y) => cheap(x) - cheap(y))[0] || null;
+            if (lockRec && g.ask && !g.dry && foe && t) { if (cands.length > 1) { const r = decide(g, { kind: 'player', what: 'r2004Rule98', options: cands, def: foe, source }); if (r && cands.includes(r)) foe = r; } const pk = decide(g, { kind: 'target', what: 'r2004Rule98', options: mine, def: t, f, source }); if (pk && mine.includes(pk)) t = pk; }
+          }
+          if (lockRec) { if (t && foe) { lockRec.map.set(f, { t, seat: foe }); lockRec.taken.add(t); } else lockRec.map.set(f, { none: true }); break; }
+          if (!t || !foe) { ev.push({ type: 'note', text: `${nm}no opponent or no nonland permanent of yours: the spell does nothing`, source }); break; }
+          handOver(g, t, foe); if (foe.battlefield.includes(t)) { draw(g, 3, ev); ev.push({ type: 'note', text: `${nm}${plName(g, foe)} gains control of ${t.card.name}; you draw three cards`, source }); } break; }
+        case 'r2004Rummage': {          // R20-04 Seven of Nine, Unassimilated: after the draw, discard a card unless you control five or more differently named lands (a person picks the discard)
+          if (g.dry) break;
+          const diff = new Set(g.battlefield.filter(q => q.asLand && !q.phased).map(q => q.card.name)).size, nm = source && source.card ? source.card.name + ': ' : '';
+          if (diff >= (f.n || 5)) { ev.push({ type: 'note', text: `${nm}${diff} differently named lands: no discard`, source }); break; }
+          if (!g.hand.length) break; discardWorst(g, ev); break; }
+        case 'r2004Base': {          // R20-04 Seven of Nine, Unassimilated: base power and toughness become 7/9 (layer 7b, no duration)
+          if (!source || !g.battlefield.includes(source)) break;
+          source.r2004Base = { p: f.p, t: f.t, ts: nextTs(g) }; touch(g); ev.push({ type: 'note', text: `${source.card.name}'s base power and toughness become ${f.p}/${f.t}`, source }); break; }
+        case 'r2004Pump': {          // R20-04 Captain Jonathan Archer (target creature you control; X = creature types among non-Borg creatures you control) and Picard, Leading by Example (another target creature, any player's; X = his power). The target is chosen as the ability goes on the stack
+          const all = [g].concat(otherPlayers(g)), holder = q => all.find(o => o.battlefield.includes(q)), L = lockRec ? null : tgtLock(g, f), nm = source && source.card ? source.card.name + ': ' : '';
+          const legal = q => { const o = holder(q); return !!o && isCreaturePerm(q) && !q.phased && (!f.other || q !== source) && (!f.mine || o === g) && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
+          let t = null;
+          if (L) { t = L.t; if (!(t && legal(t))) { ev.push({ type: 'note', text: `${nm}${t ? t.card.name + ' is no longer a legal target' : 'no target'}: the ability does nothing`, source }); break; } }
+          else {
+            const pool = all.flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q))));
+            t = pool.filter(q => holder(q) === g).sort((x, y) => (canAttack(g, y) ? 1 : 0) - (canAttack(g, x) ? 1 : 0) || powerOf(g, y) - powerOf(g, x))[0] || null;          // the autopilot pumps its own best attacker (never an opponent's creature)
+            if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2004Pump', options: pool, def: t, f, source }); if (pk && pool.includes(pk)) t = pk; }
+          }
+          if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } else lockRec.map.set(f, { none: true }); break; }
+          if (!t) { ev.push({ type: 'note', text: `${nm}no creature to target: the ability does nothing`, source }); break; }
+          const o = holder(t); if (!L && o !== g && !g.dry && targeted(g, source, t, ev, { late: true })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the ability does nothing`, source }); break; }
+          const X = f.x === 'TYPES' ? r1901Types(g) : Math.max(0, source && g.battlefield.includes(source) ? powerOf(g, source) : (source && source.card.a.power) || 0);
+          t.eotP = (t.eotP || 0) + X; t.eotT = (t.eotT || 0) + X; touch(o); ev.push({ type: 'pump', perms: [t], p: X, t: X, source }); ev.push({ type: 'note', text: `${nm}${t.card.name} gets +${X}/+${X} until end of turn`, source }); break; }
+        case 'r2004Melee': {          // R20-04 Glory to the Empire!: melee (702.121): each creature you control gets +1/+1 for each opponent you attacked this combat (an attack on a planeswalker or battle is not an attack on its controller)
+          if (!subject || !g.battlefield.includes(subject)) break;
+          const defs = new Set(); for (const q of g.battlefield) if (q.attacking && q.attackPw == null && q.attackBt == null) { const d = atkDef(g, q); if (d) defs.add(d); }
+          const n = defs.size || (g.opp ? 0 : 1); if (!n) break;
+          subject.eotP = (subject.eotP || 0) + n; subject.eotT = (subject.eotT || 0) + n; touch(g); ev.push({ type: 'pump', perms: [subject], p: n, t: n, source }); ev.push({ type: 'note', text: `${subject.card.name} gets +${n}/+${n} (melee: ${n} opponent${n === 1 ? '' : 's'} attacked)`, source }); break; }
         case 'garthCopy': {          // R14-04: Garth One-Eye: "{T}: Choose a card name that hasn't been chosen from among Disenchant, Braingeyser, Terror, Shivan Dragon, Regrowth, and Black Lotus. Create a copy of the card with the chosen name. You may cast the copy." Choice and cast are at resolution (no target); a name Garth has chosen is used up.
           if (lockRec || !source || g.dry) break;
           const nm = source.card.name + ': ', left = GARTH_NAMES.filter(n => !(source.garthChosen || []).includes(n)); if (!left.length) { ev.push({ type: 'note', text: `${nm}every name has been chosen`, source }); break; }
@@ -20549,6 +20636,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'r1902Boost') v += g.battlefield.some(q => isCreaturePerm(q) && !q.phased && matchesFilter(q.card, f.tribe)) ? 3 : -50;          // R19-02 Test of Identity: only with a Klingon of its own
       if (f.type === 'r1902Rummage') v += g.hand.length ? 2 : 0;          // R19-02: discard a card, draw two
       if (f.type === 'r1902Yard') v += otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) > 0)) ? 2 : 0;          // R19-02 Raffi: only with a card worth exiling
+      if (f.type === 'r2004Rule') v += f.mode === 3 ? (otherPlayers(g).some(o => o.battlefield.some(q => !q.asLand && !q.phased && targetable(o, q))) ? 5 : -50) : (otherPlayers(g).length && g.battlefield.some(q => !q.asLand && !q.phased) ? 2 : -50);          // R20-04 Rules of Acquisition: take their best permanent (they draw three) or give away a cheap one and draw three
       if (f.type === 'flickerOne') v += g.battlefield.some(q => isCreaturePerm(q) && !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb'))) ? 2.5 : 0;
       if (f.type === 'untapPerms') v += 1.2 * g.battlefield.filter(q => q.tapped && !q.phased && q.produce).map(q => q.produce.amount).sort((x, y) => y - x).slice(0, f.n).reduce((t, x) => t + x, 0);
       if (f.type === 'lookTopLand') v += 0.6;
@@ -22609,6 +22697,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'othelm') return !g.dry && othelmPool(g).some(i => reanimateValue(g, i) >= 3);          // Othelm: a creature that died this turn and is worth {2}
     if (ab.gate === 'minscX') { if (g.dry || g.combatDone || g.activeTurn === false) return false; const X = Math.max(0, allUnits(g).length - 0); const b = minscPicks(g, X)[0]; return !!b && canAttack(g, b.q) && X - Math.max(0, powerOf(g, b.q)) >= 3; }          // Minsc, Beloved Ranger: before combat, when all the spare mana makes a real attacker
     if (ab.gate === 'powerUp') return !g.dry && g.library.length >= 7;          // Power-up: once, when there are cards to look at
+    if (ab.gate === 'r2004Base') return !g.dry && g.activeTurn !== false && p.card.a.isCreature && !p.r2004Base && new Set(g.battlefield.filter(q => q.asLand && !q.phased).map(q => q.card.name)).size >= 7;          // R20-04 Seven of Nine, Unassimilated: once, with seven differently named lands
+    if (ab.gate === 'r2004Pump') { const f0 = ab.fx[0]; return !g.dry && !g.combatDone && g.activeTurn !== false && !!g.opp && (f0.x === 'TYPES' ? r1901Types(g) > 0 : powerOf(g, p) > 0) && g.battlefield.some(q => q !== p && isCreaturePerm(q) && canAttack(g, q)); }          // R20-04 Archer, Picard: before combat, with another creature that can attack
     if (ab.gate === 'never') return false;          // a person's ability: the autopilot has no use for it
     if (ab.gate === 'oppLib') return !g.dry && !!g.opp && g.opp.library.length > 0;          // Knacksaw Clique: always worth a card
     if (ab.gate === 'oppYardWorth') return !g.dry && !!g.opp && otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) >= 4));          // Soul-Guide Lantern: a graveyard with something to reanimate
@@ -26763,6 +26853,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'r1702Double');          // R17-02 Chief Miles O'Brien: the artifact or creature is chosen as the trigger goes on the stack
   // ---- R17-05 ----
   CAST_LOCK.push(f => f.type === 'bounceGift' || f.type === 'peerlessReturn' || f.type === 'partingGust');          // R17-05: Into the Flood Maw, Peerless Recycling, Parting Gust: the gift is promised (and the target chosen) as the spell is cast
+  // ---- R20-04 ----
+  CAST_LOCK.push(f => f.type === 'r2004Rule' || f.type === 'r2004Pump');          // R20-04: Rules of Acquisition's permanent (and opponent) and the pump's creature are chosen as the spell is cast / the ability goes on the stack
   // ---- R19-02 ----
   CAST_LOCK.push(f => f.type === 'r1902Boost' || f.type === 'r1902Yard' || f.type === 'r1902Salt');          // R19-02: Test of Identity's Klingon, Raffi's graveyard card, Salt Vampire's opponent are chosen as the spell is cast / the trigger goes on the stack
   // ---- R19-01 ----
