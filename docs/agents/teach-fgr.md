@@ -1,0 +1,14 @@
+# TEACH-FGR (TASK, Sonnet medium) — 2026-12-05
+Branch `claude/teach-fgr`, from `claude/deck-import-4` @ 8043ed1b (Version 363 + the deck Five Golden Rings). Carries the deck; MAIN merges it as one.
+
+- **Wren's Run Hydra** "Reinforce X—{X}{G}{G}": `a.reinforce`; a hand ability in `abilityList` (instant speed; the X sheet, then `target:reinforce`; Cancel before paying spends nothing; target picked AT ACTIVATION, counters put at resolution through `reinforceHit`, which re-checks legality). The autopilot (`deckAbilities`) reinforces its own best creature with spare mana after combat (X >= 2), never theirs. Helpers `reinforcePool/Pick/Hit` sit before `stackRun`.
+- **Yavimaya Hollow** "{G}, {T}: Regenerate target creature": `a.regenAny` + `a.regenOther{any:true}`. A person's menu entry (own entry, target `regen` picked AT ACTIVATION, Cancel spends nothing; `otherAbilities` skips the old generic line). The autopilot's use is reactive: `regenerates()` spends an untapped Hollow + {G} on its own creature that would die (damage, mass destroy, and now single-target destroy). A seated person is asked first (`askUse`, default pays = autopilot).
+- **Engine change others build on:** `removalOf` (single-target destroy) now calls `regenerates()` (shield, `{B}: regenerate ~`, Hollow), unless `f.noRegen` or the spell's text says "can't be regenerated" (Terror). Before, only mass destroy and combat damage honoured regeneration.
+- Test `tests/engine/teach-fgr.test.js` (41 checks, about 1 s). `rules-batch29` moved Yavimaya Hollow from "Yours to use" to read.
+- Gotcha: `a.activated` entries pay the cost BEFORE the target sheet, so Cancel could not refund: use a hand-coded menu entry when a target must be picked first.
+
+## Round 2: the deck's two lands (MAIN 10 asked)
+- **Blast Zone**: `a.blastZone` + an etbStatic charge-counter trigger (enters with one). A person's menu entry "Sacrifice: destroy each nonland permanent with mana value N" (no target, no choice; N read as it is sacrificed; `blastZoneHit` spares indestructible/shielded/regenerating, hits every player). `{X}{X},{T}: put X charge counters` is `autoGate:'never'` (the generic autopilot used to pump it blindly); its x sheet is the person's question. The autopilot (`deckAbilities`, after combat, opponents only): sacrifices when `blastZoneGain(N) >= 4`, else raises the counters toward the best mana value.
+- **Lair of the Hydra**: a person's menu entry with an x sheet (1..spare mana, X picked at activation, Cancel spends nothing; it may pay with its own mana, it does not tap). The animated land now carries the Hydra subtype (autopilot too).
+- Remote answers to an x sheet are the option INDEX (k), not the value.
+- `land-abilities.test.js` has specs for Yavimaya Hollow, Blast Zone, Lair of the Hydra. Fingerprint unchanged (a36ab3a4...), sweep bad 0 with the same counts.

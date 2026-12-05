@@ -1536,6 +1536,65 @@
    "date": "2026-11-26"
   },
   {
+   "file": "five-golden-rings.txt",
+   "name": "Five Golden Rings (Glava, Five-Advents Mage)",
+   "stated": 3,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.1,
+    "by6": 3.5,
+    "by7": 22,
+    "by8": 57.7,
+    "byT": 96,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.11,
+     3.415,
+     18.46,
+     35.715,
+     27.66,
+     10.61,
+     4.03
+    ],
+    "cmdrMedian": 6,
+    "mana4": 5.23,
+    "winBy": {
+     "damage": 93.7,
+     "commander": 2.3
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Seedborn Muse"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 3,
+    "why": [
+     "1 Game Changer (B1-B2 allow none)"
+    ]
+   },
+   "speedBracket": 2,
+   "reason": "speed says B2 (median kill T8); card rules say at least B3 (1 Game Changer (B1-B2 allow none))",
+   "version": 363,
+   "date": "2026-12-05"
+  },
+  {
    "file": "friendship-is-magic.txt",
    "name": "Friendship Is Magic (Princess Twilight Sparkle)",
    "stated": 4,
@@ -5939,6 +5998,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 145,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "five-golden-rings.txt"
+   ],
+   "version": 363,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 299,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 113,
    "jobs": 4
   }
  ]
