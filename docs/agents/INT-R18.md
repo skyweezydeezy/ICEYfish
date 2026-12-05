@@ -13,9 +13,9 @@ Plan: MAIN 12's reduced round (COA B) from docs/agents/INT-R17.md recommendation
 ## Roster
 | Id | Session | Branch | Area | Status |
 |---|---|---|---|---|
-| R18-01 | session_01K5kL4X4jJsQzfbcrXGLCF4 | claude/r18-01-modal-lock | modal / gyReturn targets at cast | Merged 36db97b |
+| R18-01 | session_01K5kL4X4jJsQzfbcrXGLCF4 | claude/r18-01-modal-lock | modal / gyReturn targets at cast | Verified 36db97b, archived ($2.70, 50k out) |
 | R18-03 | session_01K5kL4XwtZtbqbRFGKbPPmQ | claude/r18-03-charge | charge counters through one helper | Verified eb8cdad, archived ($1.61, 24k out) |
-| R18-06 | session_01K5kL4YH8xWPRgFdNoafcuG | claude/r18-06-menus | sorcery-speed gates + person menus | Merged 7f87eaf |
+| R18-06 | session_01K5kL4YH8xWPRgFdNoafcuG | claude/r18-06-menus | sorcery-speed gates + person menus | Verified 7f87eaf, archived ($2.63, 51k out) |
 | R18-02 | session_01K5kL4X3yuwh2YBLdzieMNb | claude/r18-02-planet | Planet + Station stretch (wave B) | Active |
 
 ## Test status
@@ -32,3 +32,4 @@ Plan: MAIN 12's reduced round (COA B) from docs/agents/INT-R17.md recommendation
 - 12:50Z wave B: R18-02 started (Sonnet medium) from e1c97f4b: usage held up (R18-03 $1.61), both its parents merged.
 - 12:53Z full wave A (worktree e1c97f4b = v379 + R18-03/01/06): sweep bad 0, 3213 / 10736, every kind = baseline; fingerprint d26ea4c2 byte-identical (= union of reported lines: 0). Probe like with like (oracle-probe.js unchanged; before = worktree 477c1c11, after = worktree e1c97f4b; --all-cards, 4 shards, ~2 min): 7888 cards both; 2 cards better (Geordi La Forge 1 -> 0, Optimization Annex 1 -> 0 open lines), 0 worse, no other verdict changed. R18-01 / R18-06 are timing / menu work the probe cannot see (expected).
 - 12:52Z R18-06 sent a new head a29c553 = 7f87eaf + merge of 29e53193 (no new R18-06 code; merge-r18 already contains both).
+- 12:57Z GitHub engine green on e1c97f4b (all 4 shards, plan, windows). R18-01 and R18-06 archived (unpushed_work false).
