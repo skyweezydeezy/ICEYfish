@@ -1414,6 +1414,82 @@
     if (!/^\{x\}, \{t\}: exile target creature card with mana value x from a graveyard\. create a 0\/0 green and blue fractal creature token\. put x \+1\/\+1 counters on it\.(?: activate only as a sorcery\.?)?$/i.test(line)) return false;
     a.activated.push({ cost: parseCost('{X}'), tap: true, fx: [{ type: 'r2010Seq' }], text: raw, only: [{ k: 'sorcery' }], xAuto: 'seq', autoGate: 'r2010Seq' }); rec.status = 'ok'; return true;
   }
+  // ---- R22-04 (own block): X-gating part 2 (CR 601.2c, 602.2b). An {X} ability whose target (or exiled card) must have mana value X is announced knowing X: the X sheet offers only the values some legal card has,
+  // the autopilot pays the mana value of the best one (nothing is activated or paid with none), the card is chosen as the ability goes on the stack (CAST_LOCK 'r2204X'; Cancel backs it out) and re-checked at resolution (608.2b).
+  // ab.xCand = { zone: 'gy' | 'bf', who: 'own' | 'foes' | 'any', kind: 'saga' | 'creature' | 'artCre' | 'ncArtifact' | 'artifact' } is read by r2204Pool / r2204Mvs / r2204Best / r2204Why and ab.xAuto = 'cand' (xAutoCap, the X sheet, the autopilot's pass).
+  // Cards: Rydia, Summoner of Mist, Geth, Lord of the Vault, Lazotep Quarry (sacrifice a Desert is a cost: ab.r2204Cost 'desert'), Osgir, the Reconstructor (the exiled card is a COST, not a target: 'exile'; two token copies), Gorilla Shaman, Deepfire Elemental, Lazav, the Multifarious.
+  function r2204Kind(k, card) { const t = String(card.type_line || '').split('—')[0], cr = /\bCreature\b/.test(t), ar = /\bArtifact\b/.test(t); return k === 'saga' ? /\bSaga\b/.test(card.type_line || '') : k === 'creature' ? cr : k === 'artifact' ? ar : k === 'ncArtifact' ? ar && !cr : k === 'artCre' ? ar || cr : false; }
+  function r2204Pool(g, sp, foesOnly) {          // [{ o: its holder, t: the card (graveyard) or the permanent (battlefield) }]; a person may aim at their own permanent, the autopilot (foesOnly) never does
+    const foes = otherPlayers(g).filter(o => !o.dead), out = [];
+    if (sp.zone === 'gy') { for (const o of sp.who === 'own' ? [g] : foes) for (const i of o.graveyard) if (r2204Kind(sp.kind, i.card)) out.push({ o, t: i }); return out; }
+    for (const o of foesOnly || sp.who === 'foes' ? foes : [g].concat(foes)) for (const q of o.battlefield) if (!q.phased && r2204Kind(sp.kind, q.card) && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q))) out.push({ o, t: q });
+    return out;
+  }
+  function r2204Mv(c) { return c.t.card.a.mv || 0; }
+  function r2204Mvs(g, sp, xs) { const s = new Set(); for (const c of r2204Pool(g, sp, false)) if (r2204Mv(c) <= xs) s.add(r2204Mv(c)); return s; }
+  function r2204Rank(g, sp, c) { if (sp.zone !== 'gy') return threat(c.o, g, c.t); const rv = reanimateValue(g, c.t); return (rv >= 0 ? rv : r2204Mv(c) * 0.6) + (c.o === g ? 0 : 0.5); }          // a creature card by its reanimation value, a Saga or an artifact card by its mana value
+  function r2204Best(g, ab, xs, p) {          // the autopilot's card: the best of its legal cards it can pay X for (an opponent's permanent; the highest mana value among cards of equal worth)
+    const sp = ab.xCand; let best = null;
+    for (const c of r2204Pool(g, sp, true)) { const mv = r2204Mv(c); if (mv > xs) continue; const sc = r2204Rank(g, sp, c);
+      if (sp.zone === 'bf' && sc <= removalBar(g)) continue;          // a kill is only worth the mana when the target matters (doBounce's bar)
+      if (ab.r2204Cost === 'exile' && !(mv >= 1)) continue; if (ab.xAuto === 'cand' && ab.xGain && !(sc > creatureValue(g, p) + 1)) continue;          // Lazav: only a card that is worth more than it is now
+      if (!best || sc * 100 + mv > best.sc) best = { c, mv, sc: sc * 100 + mv }; }
+    return best;
+  }
+  function r2204Why(g, p, ab) { const sp = ab.xCand; if (!sp) return null; if (!r2204Pool(g, sp, false).length) return sp.zone === 'gy' ? 'no card in the graveyard to target' : 'no legal target'; if (ab.r2204Cost === 'desert' && !g.battlefield.some(q => /\bDesert\b/.test(q.card.type_line || ''))) return 'you control no Desert to sacrifice'; return null; }
+  function r2204PayCost(g, p, ab, X, ev) {          // the cost that is not mana: Osgir's exiled artifact card (kept for the tokens), Lazotep Quarry's sacrificed Desert. false = it could not be paid
+    if (ab.r2204Cost === 'exile') { const pool = g.graveyard.filter(i => r2204Kind(ab.xCand.kind, i.card) && (i.card.a.mv || 0) === X); if (!pool.length) return false; let v = pool.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0) || reanimateValue(g, y) - reanimateValue(g, x))[0];
+      if (g.ask && !g.dry && pool.length > 1) v = decide(g, { kind: 'target', what: 'r2204Cost', options: pool.slice(), def: v, source: p }) || v; g.graveyard.splice(g.graveyard.indexOf(v), 1); g.exile.push(v); g._r2204Exiled = v; ev.push({ type: 'note', text: `${p.card.name}: ${v.card.name} exiled from your graveyard as the cost`, source: p }); return true; }
+    if (ab.r2204Cost === 'desert') { const pool = g.battlefield.filter(q => !q.phased && /\bDesert\b/.test(q.card.type_line || '') && !sacBarred(g, q)); if (!pool.length) return false; let v = pool.slice().sort((x, y) => (x === p ? -1 : 0) - (y === p ? -1 : 0))[0];
+      if (g.ask && !g.dry && pool.length > 1) v = decide(g, { kind: 'sacrifice', options: pool.slice(), def: v, ability: p.card.name, optional: false, source: p }) || v; sacPerm(g, v, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `${p.card.name}: ${v.card.name} sacrificed as the cost`, source: p }); return true; }
+    return true;
+  }
+  function r2204Line(line, raw, rec, a) {
+    line = line.replace(/^summon — /i, '');
+    const me = '(?:~|this creature|rydia, summoner of mist|lazav(?:, the multifarious)?)';
+    const act = (cost, spec, fx, extra) => { a.activated.push(Object.assign({ cost: parseCost(cost), fx: [Object.assign({ type: 'r2204X', spec }, fx)], text: raw, xAuto: 'cand', xCand: spec }, extra || {})); rec.status = 'ok'; return true; };
+    if (/^\{x\}, \{t\}: return target saga card with mana value x from your graveyard to the battlefield with a finality counter on it\. it gains haste until end of turn\. activate only as a sorcery\.?$/i.test(line)) return act('{X}', { zone: 'gy', who: 'own', kind: 'saga' }, { mode: 'reanimate', what: 'graveyard', finality: true, haste: true }, { tap: true, only: [{ k: 'sorcery' }] });          // Rydia, Summoner of Mist
+    if (/^\{x\}\{b\}: put target artifact or creature card with mana value x from an opponent's graveyard onto the battlefield tapped under your control\. then that player mills x cards\.?$/i.test(line)) return act('{X}{B}', { zone: 'gy', who: 'foes', kind: 'artCre' }, { mode: 'reanimate', what: 'graveyard', tapped: true, mill: true });          // Geth, Lord of the Vault
+    if (/^\{x\}\{x\}\{1\}: destroy target noncreature artifact with mana value x\.?$/i.test(line)) return act('{X}{X}{1}', { zone: 'bf', who: 'any', kind: 'ncArtifact' }, { mode: 'destroy', what: 'removal' });          // Gorilla Shaman
+    if (/^\{x\}\{x\}\{1\}: destroy target artifact or creature with mana value x\.?$/i.test(line)) return act('{X}{X}{1}', { zone: 'bf', who: 'any', kind: 'artCre' }, { mode: 'destroy', what: 'removal' });          // Deepfire Elemental
+    if (/^\{x\}\{2\}, \{t\}, sacrifice a desert: exile target creature card with mana value x from your graveyard\. create a token that's a copy of it, except it's a 4\/4 black zombie\. activate only as a sorcery\.?$/i.test(line)) return act('{X}{2}', { zone: 'gy', who: 'own', kind: 'creature' }, { mode: 'exileCopy', what: 'r2204Exile' }, { tap: true, only: [{ k: 'sorcery' }], r2204Cost: 'desert' });          // Lazotep Quarry
+    if (/^\{x\}, \{t\}, exile an artifact card with mana value x from your graveyard: create two tokens that are copies of the exiled card\. activate only as a sorcery\.?$/i.test(line)) return act('{X}', { zone: 'gy', who: 'own', kind: 'artifact' }, { mode: 'osgir', cost: true }, { tap: true, only: [{ k: 'sorcery' }], r2204Cost: 'exile' });          // Osgir, the Reconstructor (no target: the exiled card is a cost)
+    if (new RegExp('^\\{x\\}: ' + me + " becomes a copy of target creature card in your graveyard with mana value x, except its name is (?:lazav, the multifarious|~), it's legendary in addition to its other types, and it has this ability\\.?$", 'i').test(line)) return act('{X}', { zone: 'gy', who: 'own', kind: 'creature' }, { mode: 'lazav', what: 'r2204Copy' }, { xGain: true });          // Lazav, the Multifarious
+    return false;
+  }
+  function r2204Pick(g, ab, f, xv, source) {          // the card an ability takes: the autopilot's best (an opponent's permanent, its own best graveyard card), a seated person chooses among every legal card; null = none
+    const sp = f.spec, all = r2204Pool(g, sp, false).filter(c => r2204Mv(c) === xv); if (!all.length) return null;
+    const au = r2204Pool(g, sp, true).filter(c => r2204Mv(c) === xv).sort((x, y) => r2204Rank(g, sp, y) - r2204Rank(g, sp, x))[0] || all[0];
+    if (g.ask && !g.dry && all.length > 1) { const th = new Set(all.filter(c => c.o !== g).map(c => c.t)); const pk = decide(g, { kind: 'target', what: f.what, options: all.map(c => c.t), def: au.t, source, dest: 'battlefield', theirs: th, f: { how: 'destroy' } }); return all.find(c => c.t === pk) || au; }
+    return au;
+  }
+  function r2204Now(g, sp, t, xv) { const c = r2204Pool(g, sp, false).find(c => c.t === t); return c && r2204Mv(c) === xv ? c : null; }          // still there, still legal, mana value still X (608.2b)
+  function fxc_r2204X(g, fx, f, n, source, ev, subject) { // case 'r2204X'
+    const sp = f.spec, xv = Math.max(0, g.xValue || 0), nm = source ? source.card.name + ': ' : '';
+    if (f.mode === 'osgir') {          // the exiled card is a cost: two token copies of it
+      const v = g._r2204Exiled; g._r2204Exiled = null; if (!v) return;
+      for (let k = 0; k < 2 && g.battlefield.length < 250; k++) { const xp0 = g.xValue; g.xValue = 0; let perm; try { perm = enterWithTriggers(g, { iid: g.nextIid++, card: v.card }, { token: true }, ev); } finally { g.xValue = xp0; } perm.token = true; ev.push({ type: 'token', perm, inst: perm.inst, source }); }
+      return;
+    }
+    const L = lockRec ? null : tgtLock(g, f);
+    let cut = null;
+    if (L) { if (!L.t) return; cut = r2204Now(g, sp, L.t, xv); if (!cut) { ev.push({ type: 'note', text: `${nm}${L.t.card.name} is no longer a legal target`, source }); return; } }
+    else { cut = r2204Pick(g, { xCand: sp }, f, xv, source); if (lockRec) { lockRec.map.set(f, cut ? { t: cut.t } : { none: true }); return; } }
+    if (!cut) { ev.push({ type: 'note', text: `${nm}no legal target for X = ${xv}`, source }); return; }
+    const o = cut.o, t = cut.t;
+    if (f.mode === 'destroy') { if (!o.battlefield.includes(t)) return; if (g.opp && answered(g, t, 'destroy', source, ev)) return; if (indestructible(o, t) || regenerates(o, t, ev)) { ev.push({ type: 'note', text: `${nm}${t.card.name} is not destroyed`, source }); return; } leavePerm(o, t, ev); flushLeaves(o, ev); ev.push({ type: 'note', text: `${nm}destroyed ${t.card.name} (mana value ${xv})`, source }); return; }
+    if (f.mode === 'lazav') { if (!source || !g.battlefield.includes(source)) return; source.card = copyCardOf(g, t.card, 'Lazav, the Multifarious', '{X}: Lazav, the Multifarious becomes a copy of target creature card in your graveyard with mana value X, except its name is Lazav, the Multifarious, it\'s legendary in addition to its other types, and it has this ability.', 'Legendary-lazav'); know(g, source.card); touch(g); ev.push({ type: 'note', text: `Lazav, the Multifarious becomes a copy of ${t.card.name}`, source }); return; }
+    if (!o.graveyard.includes(t)) return; o.graveyard.splice(o.graveyard.indexOf(t), 1);
+    if (f.mode === 'exileCopy') {
+      o.exile.push(t); ev.push({ type: 'note', text: `${nm}${t.card.name} is exiled from your graveyard`, source });
+      const key = 'z4:' + (t.card.uid || t.card.name); const tk = g.deck.tokenCache[key] || (g.deck.tokenCache[key] = (c => { const a2 = Object.assign({}, t.card.a, { power: 4, toughness: 4, colors: ['B'] }); return Object.assign(c, { type_line: 'Creature — Zombie', power: '4', toughness: '4', colors: ['B'], a: a2, uid: key }); })(Object.assign({}, t.card)));
+      const xp0 = g.xValue; g.xValue = 0; let perm; try { perm = enterWithTriggers(g, { iid: g.nextIid++, card: tk }, { token: true }, ev); } finally { g.xValue = xp0; } perm.token = true; ev.push({ type: 'token', perm, inst: perm.inst, source }); return;
+    }
+    const np = enterWithTriggers(g, t, { tapped: !!f.tapped }, ev);          // 'reanimate': Rydia (finality counter, haste), Geth (under your control, tapped; then that player mills X)
+    if (np) { if (o !== g) { np.owner = o; np.stolen = true; } if (f.finality) addCounters(g, np, 'finality', 1, ev, source, true); if (f.haste) { np.sick = false; np.eotKw = new Set([...(np.eotKw || []), 'haste']); } ev.push({ type: 'rampLand', inst: t, perm: np, source }); }
+    ev.push({ type: 'note', text: `${nm}${t.card.name} (mana value ${xv}) returns from ${o === g ? 'your' : "an opponent's"} graveyard to the battlefield${f.tapped ? ' tapped' : ''}`, source });
+    if (f.mill && xv > 0) { const cs = o.library.splice(0, xv); o.graveyard.push(...cs); yardShuffle(o, ev); milledEvent(o, cs, ev); libYardEvent(o, cs, ev); ev.push({ type: 'note', text: `${nm}the player mills ${xv}`, source }); }
+  }
   // R21-03 Dominate: "Gain control of target creature with mana value X or less." (Blue Sun's Twilight's stealOne, without the copy): X is chosen knowing a legal target exists (xTgtOf)
   function r2103Line(line, raw, rec, a) {
     if (!/^gain control of target creature with mana value x or less\.?$/i.test(line)) return false;
@@ -1968,6 +2044,7 @@
       if (pre1aLine(line, raw, rec, a)) continue;          // PRE-W1A: ten precon cards (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
       if (r2010Line(line, raw, rec, a)) continue;          // R20-10: Sequence Engine (own block)
+      if (r2204Line(line, raw, rec, a)) continue;          // R22-04: X-gated {X} abilities (own block)
       if (r2103Line(line, raw, rec, a)) continue;          // R21-03: Dominate (own block)
       if (r2004Line(line, raw, rec, a)) continue;          // R20-04: Star Trek "other" group (own block)
       if (r2102Line(line, raw, rec, a, gid)) continue;          // R21-02: Star Trek "other" leftovers (own block)
@@ -9445,6 +9522,8 @@
   // R6-08 (modal part 2): the modal sheet hides every mode with no legal target; "choose one that hasn't been chosen" asks a person; each mode targets a different player
   function r608NoTarget(g, m) {          // true when effect m needs a target and no permanent / card can be one (a player target is always possible)
     const all = [g].concat(otherPlayers(g)).concat(g.opp ? [g.opp] : []), any = pred => all.some(o => o.battlefield.some(p => !p.phased && pred(p)));
+    if (m.type === 'removal' && !m.noTarget && m.mvMax === 'X' && m.what === 'creature') return !any(p => isCreaturePerm(p) && (p.card.a.mv || 0) <= Math.max(0, g.xValue || 0));          // R22-04 Kozilek's Command (700.2a): "exile target creature with mana value X or less" needs one that X reaches
+    if (m.type === 'famGy' && m.dd && m.dd.o && m.dd.o.mvMax === 'X' && (!m.from || m.from === 'own')) return !g.graveyard.some(i => i.card.a.isCreature && !i.card.a.isLand && (i.card.a.mv || 0) <= Math.max(0, g.xValue || 0));          // R22-04 Profane Command: a creature card in your graveyard with mana value X or less
     if (m.type === 'removal' && !m.noTarget) { const w = m.what; return w === 'artifact' ? !any(p => p.card.a.isArtifact) : w === 'enchantment' ? !any(p => p.card.a.isEnchantment) : w === 'planeswalker' ? !any(p => p.card.a.isPlaneswalker) : w === 'creature' ? !any(isCreaturePerm) : w === 'nonland' ? !any(p => !p.asLand && !p.card.a.isLand) : w === 'permanent' ? !any(() => true) : false; }
     if (m.type === 'bounce' && (m.what === 'permanent' || m.what === 'creature' || m.what == null)) return m.own ? !g.battlefield.some(p => !p.phased && (m.what !== 'creature' || isCreaturePerm(p))) : !any(p => m.what !== 'creature' || isCreaturePerm(p));
     if (m.type === 'gyReturn' && !m.from) return !g.graveyard.some(i => matchesFilter(i.card, m.filter || ''));
@@ -20637,6 +20716,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     ["r2004Pump", fxc_r2004Pump],
     ["r2106Reach", fxc_r2106Reach],
     ["r2106Kw", fxc_r2106Kw],
+    ["r2204X", fxc_r2204X],
     ["r2004Melee", fxc_r2004Melee],
     ["r2102Officers", fxc_r2102Officers],
     ["r2102Kob", fxc_r2102Kob],
@@ -24416,7 +24496,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function xAutoCap(g, p, ab, xs) {          // TEACH-411a: the autopilot pays no more X than the ability needs (Citanul Flute: the best creature it can fetch)
     if (ab.xAuto === 'flute') { const t = bestTutorTarget(g, { filters: ['creature'], dest: 'hand', maxMv: xs }); return t ? Math.min(xs, t.inst.card.a.mv || 0) : 0; }
-    if (ab.xAuto === 'seq') { const c = seqBest(g, xs); return c ? c.mv : 0; }          // R20-10 Sequence Engine: X = the mana value of the best creature card it can exile
+    if (ab.xAuto === 'seq') { const c = seqBest(g, xs); return c ? c.mv : 0; }
+    if (ab.xAuto === 'cand') { const c = r2204Best(g, ab, xs, p); return c ? c.mv : 0; }          // R22-04: X = the mana value of the best card it can take          // R20-10 Sequence Engine: X = the mana value of the best creature card it can exile
     return xs;
   }
   // R20-10: the creature cards (mana value 1..xs) in any graveyard; the best has the highest mana value, an opponent's first among equals
@@ -25243,12 +25324,13 @@ g.actSeq = (g.actSeq || 0) + 1;
       const c0 = abCost0(g, p, ab), xs = xClamp(g, ab, ab.cost.x ? Math.max(0, Math.floor(((ab.wb ? allUnits(g).concat(wbUnits(g, false)) : allUnits(g)).filter(u => !(ab.tap && u.src === p)).length - c0.generic - c0.pips.length) / ab.cost.x)) : 0);          // {T} is part of the cost: its own mana cannot pay
       const c = ab.wb ? Object.assign({}, ab.cost.x ? { generic: c0.generic + xs * ab.cost.x, pips: c0.pips, x: 0 } : c0, { wb: true }) : ab.cost.x ? { generic: c0.generic + xs * ab.cost.x, pips: c0.pips, x: 0 } : c0;          // T-104: a waterbend cost may be paid with taps
       const c1608 = ab.helpPay ? r1608Cap(g, c) : c;          // R16-08 Anypony: what is left of the cost once the seated opponents' mana is counted
-      const why = blocked || forageWhy(g, ab) || (ab.xc ? xcWhy(g, p, ab) : null) || (ab.c48 ? ct48Why(g, p, ab) : null) || (ab.exhaust && p.exhausted ? 'each exhaust or power-up ability can be activated only once' : null) || (ab.only ? actOnlyWhy(g, p, ab) : null) || (ab.sacTreasure && !g.battlefield.some(q => q.token && /Treasure/.test(q.card.name || '')) ? 'it needs a Treasure' : null) || (ab.sacGoblin && !g.battlefield.some(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')) ? 'it needs a Goblin' : null) || (ab.sacAnother && !g.battlefield.some(q => q !== p && isCreaturePerm(q)) ? 'you control no other creature' : null) || (ab.bounceLand && !g.battlefield.some(q => q.asLand && !q.phased) ? 'you control no land' : null) || (ab.tap ? sickTap(g, p) : null) || (ab.sacFood && foodsOf(g).length < ab.sacFood ? `it needs ${ab.sacFood === 1 ? 'a Food' : ab.sacFood + ' Foods'}` : null) || (ab.remCounter && (p.counters || 0) < ab.remCounter ? 'it has no +1/+1 counter to remove' : null) || (ab.cost.x && xs < 1 && !ab.xZero && /x can't be 0/i.test(ab.text || '') ? 'not enough mana' : null) || (ab.gate && !ab.remCounter && !(a.isLand && LAND_PERSON_GATE[ab.gate] ? LAND_PERSON_GATE[ab.gate](g, p, ab) : abilityGate(g, p, ab)) ? (a.isLand && ab.gate === 'life' ? `you control fewer than ${ab.greenPerms} green permanents` : a.isLand && ab.gate === 'legendPump' ? 'no legendary creature to target' : 'not now') : null);          // (a person decides for themselves when to spend a counter)
+      const why = blocked || forageWhy(g, ab) || (ab.xCand ? r2204Why(g, p, ab) : null) || (ab.xc ? xcWhy(g, p, ab) : null) || (ab.c48 ? ct48Why(g, p, ab) : null) || (ab.exhaust && p.exhausted ? 'each exhaust or power-up ability can be activated only once' : null) || (ab.only ? actOnlyWhy(g, p, ab) : null) || (ab.sacTreasure && !g.battlefield.some(q => q.token && /Treasure/.test(q.card.name || '')) ? 'it needs a Treasure' : null) || (ab.sacGoblin && !g.battlefield.some(q => isCreaturePerm(q) && matchesFilter(q.card, 'goblin')) ? 'it needs a Goblin' : null) || (ab.sacAnother && !g.battlefield.some(q => q !== p && isCreaturePerm(q)) ? 'you control no other creature' : null) || (ab.bounceLand && !g.battlefield.some(q => q.asLand && !q.phased) ? 'you control no land' : null) || (ab.tap ? sickTap(g, p) : null) || (ab.sacFood && foodsOf(g).length < ab.sacFood ? `it needs ${ab.sacFood === 1 ? 'a Food' : ab.sacFood + ' Foods'}` : null) || (ab.remCounter && (p.counters || 0) < ab.remCounter ? 'it has no +1/+1 counter to remove' : null) || (ab.cost.x && xs < 1 && !ab.xZero && /x can't be 0/i.test(ab.text || '') ? 'not enough mana' : null) || (ab.gate && !ab.remCounter && !(a.isLand && LAND_PERSON_GATE[ab.gate] ? LAND_PERSON_GATE[ab.gate](g, p, ab) : abilityGate(g, p, ab)) ? (a.isLand && ab.gate === 'life' ? `you control fewer than ${ab.greenPerms} green permanents` : a.isLand && ab.gate === 'legendPump' ? 'no legendary creature to target' : 'not now') : null);          // (a person decides for themselves when to spend a counter)
       let me = null;
       add(ab.text.replace(/^[^:]*:\s*/, '').replace(/~/g, p.card.name), ab.text.split(':')[0], why || (ab.tap ? (() => { p.tapped = true; const r = payWhy(c1608); p.tapped = false; return r; })() : payWhy(c1608)), ev => {
-        let X = xs; if (ab.xAuto === 'seq' && !g.ask) { if (!seqBest(g, xs)) return; X = xAutoCap(g, p, ab, xs); }          // R21-03: no seated person: the autopilot's X (none legal: nothing is activated or paid)
-        const noZero = /x can't be 0/i.test(ab.text || ''); if ((xs >= 1 && ab.cost.x && (!noZero || xs > 1) || (ab.xZero && xs >= 1)) && g.ask) { let opts = []; for (let k = ab.xZero || !noZero ? 0 : 1; k <= xs; k++) opts.push(k); if (ab.xAuto === 'seq') { const mv = seqMvs(g, xs); opts = opts.filter(k => mv.has(k)); if (!opts.length) return; }          // R21-03 (601.2c): Sequence Engine: only a value some creature card in a graveyard has          // X-ZERO: X = 0 is an option unless the card says X can't be 0 (CR 107.3)
- X = decide(g, { kind: 'x', options: opts, def: ab.xAuto === 'seq' ? (xAutoCap(g, p, ab, xs) || opts[opts.length - 1]) : xs, source: p }); if (X == null) return; }          // {X} in the cost: you choose X (TEACH-411a: Cancel on the sheet backs out before anything is paid; it used to activate for X = 0)
+        let X = xs; if (ab.xAuto === 'seq' && !g.ask) { if (!seqBest(g, xs)) return; X = xAutoCap(g, p, ab, xs); } if (ab.xAuto === 'cand' && !g.ask) { if (!r2204Best(g, ab, xs, p)) return; X = xAutoCap(g, p, ab, xs); }          // R22-04: the autopilot's X (no card it can take: nothing is activated or paid)
+                 // R21-03: no seated person: the autopilot's X (none legal: nothing is activated or paid)
+        const noZero = /x can't be 0/i.test(ab.text || ''); if ((xs >= 1 && ab.cost.x && (!noZero || xs > 1) || (ab.xZero && xs >= 1)) && g.ask) { let opts = []; for (let k = ab.xZero || !noZero ? 0 : 1; k <= xs; k++) opts.push(k); if (ab.xAuto === 'seq') { const mv = seqMvs(g, xs); opts = opts.filter(k => mv.has(k)); if (!opts.length) return; } if (ab.xAuto === 'cand') { const mv = r2204Mvs(g, ab.xCand, xs); opts = opts.filter(k => mv.has(k)); if (!opts.length) return; }          // R22-04 (601.2c): only a value some legal card has          // R21-03 (601.2c): Sequence Engine: only a value some creature card in a graveyard has          // X-ZERO: X = 0 is an option unless the card says X can't be 0 (CR 107.3)
+ X = decide(g, { kind: 'x', options: opts, def: ab.xAuto === 'seq' || ab.xAuto === 'cand' ? (xAutoCap(g, p, ab, xs) || opts[opts.length - 1]) : xs, source: p }); if (X == null) return; }          // {X} in the cost: you choose X (TEACH-411a: Cancel on the sheet backs out before anything is paid; it used to activate for X = 0)
         let xcDone = null; if (ab.xc) { xcDone = xcPay(g, p, ab, ev); if (!xcDone) return; }          // TC1: an extra cost (tap a Wizard, discard, sacrifice artifacts) is chosen before the rest is paid
         const xv0 = g.xValue, costFx = ab.fx.filter(f => f.type === 'tapCost' || f.type === 'collectEvidence' || f.type === 'costLife' || f.type === 'costEnergy' || f.type === 'bounceCost' || f.type === 'sacCost' || f.type === 'discardCost' || f.type === 'counterCost'), effFx = costFx.length ? ab.fx.filter(f => !costFx.includes(f)) : ab.fx;          // CT45: Clock of Omens' "tap two untapped artifacts", Forensic Researcher's "collect evidence 3" are costs: paid now, not when the ability resolves
         if (costFx.length) { g._costReserve = { cost: ab.cost.x ? { generic: c0.generic + X * ab.cost.x, pips: c0.pips, x: 0, wb: ab.wb } : c, src: ab.tap ? p : null }; g._costFail = false; try { applyEffects(g, costFx, p, ev, null); } finally { g._costReserve = null; } }
@@ -25272,6 +25354,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p, ab.remKind);          // Tayam
         if (ab.verseCost) addCounters(g, p, 'verse', 1, ev, p);          // Yisan: the verse counter is a cost
         if (ab.craftCost) tc5CraftPay(g, p, ev);          // Tetzin: craft's exile is a cost
+        if (ab.r2204Cost) r2204PayCost(g, p, ab, X, ev);          // R22-04: Osgir's exiled artifact card, Lazotep Quarry's Desert (costs, chosen as the ability is activated)
         const xv = xv0; { const XG = glavaAbX(g, p, ab, X, ev); if (XG || ab.xZero || ab.cost.x) g.xValue = XG; }          // TEACH-411a: Glava may make X 5 (the mana paid stays); CT48: the X a cost chose (Aryel's Knights) stays for the effect and the stack object, then it is put back
         try {
           // T-127 stage 4 (CR 602.2): with the priority rule on, the cost is paid above and the effect goes on the stack as an activated ability; it resolves after the triggers the cost caused
@@ -26893,6 +26976,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (ab.remAmong) tc5RemoveCounters(g, ab.remAmong, ev, p, ab.remKind);          // Tayam: three counters from among your creatures
         if (ab.verseCost) addCounters(g, p, 'verse', 1, ev, p);          // Yisan: the verse counter is a cost
         if (ab.craftCost) tc5CraftPay(g, p, ev);          // Tetzin: craft's exile is a cost
+        if (ab.r2204Cost) r2204PayCost(g, p, ab, xs, ev);          // R22-04 (the autopilot's pass)
         { const xv = g.xValue, xg = ab.cost.x ? glavaAbX(g, p, ab, xs, ev) : xs; if (xg || ab.xZero) g.xValue = xg; try { applyEffects(g, ab.fx, p, ev, null); abilityCopy(g, ab.fx, p, ev, { cost: ab.cost }); if (xs && bfInfo(g).xCopy) { ev.push({ type: 'note', text: `Unbound Flourishing: the ability of ${p.card.name} is copied`, source: p }); applyEffects(g, ab.fx, p, ev, null); } } finally { g.xValue = xv; } }
         if (p.card.a.pages && g.battlefield.includes(p)) { p.pageN = (p.pageN || 0) + 1; if (p.pageN >= p.card.a.pages) { removePerm(g, p); if (p.inst) g.exile.push(p.inst); gainLife(g, 4, ev, p); ev.push({ type: 'note', text: `${p.card.name}: four page counters, exiled for 4 life`, source: p }); } }
       }
@@ -30754,6 +30838,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'r2102Kob' || f.type === 'r2102Tap2' || f.type === 'r2102Echo' || f.type === 'r2102Bash' || f.type === 'r2102Yard');          // R21-02: Kobayashi's mode (and Hail's creature), Pike's two creatures, Lwaxana's creature, Bashir's graveyard card and Sins III's player are chosen as the trigger / ability goes on the stack
   // ---- R20-10 ----
   CAST_LOCK.push(f => f.type === 'r2010Seq');          // R20-10 Sequence Engine: the graveyard creature card is chosen as the ability goes on the stack
+  CAST_LOCK.push(f => f.type === 'r2204X' && f.mode !== 'osgir');          // R22-04: the card an {X} ability takes (Rydia, Geth, Lazotep Quarry, Gorilla Shaman, Deepfire Elemental, Lazav) is chosen as the ability goes on the stack
   // ---- R18-01 ----
   CAST_LOCK.push(f => f.type === 'modal' && !f.random && f.modes.some(m => m.some(x => lockable(x))));          // R18-01: a modal spell's modes and their targets are chosen as it is cast
   CAST_LOCK.push(f => f.type === 'modal' && !f.random && !!f.pickIf && !!f.pickIf.noHand);          // R20-03 Captain James T. Kirk: the modes (one, or one or more with no cards in hand) are chosen as the trigger goes on the stack (700.2 / 603.3c), even though no mode has a target
