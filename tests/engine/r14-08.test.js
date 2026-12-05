@@ -191,5 +191,16 @@ async function remote(build, run, answer, pids) {
       } catch (e) { check(c.n + ' remote (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
     }
   }
+  // R17-04: Sakura-Tribe Scout at seat 1 (a foe can play it): seat 1 answers the 'may' both ways, the question reaches seat 1's device ('1:may')
+  for (const c of CARDS.filter(x => x.n === 'Sakura-Tribe Scout')) {
+    const mk = () => { const q = pod(); q[0].activeTurn = false; q[1].activeTurn = true; c.setup(q[1]); return { gs: q }; };
+    for (const [vn, a] of [['yes', 0], ['no', 1]]) {
+      try {
+        const r = await remote(mk, gs => c.play(gs[1]), q => (q.options ? a : 'auto'), [0, 1]);
+        check(`${c.n} Remote s1 (${vn}): the question reached seat 1's device (per-device log has '1:${c.q.kind}')`, new RegExp('1:' + c.q.kind).test(r.log.join(' ')) && !new RegExp('[023]:' + c.q.kind).test(r.log.join(' ')), r.log.join(' '));
+        check(`${c.n} Remote s1 (${vn}): both devices end identical and seat 1's answer holds (${vn === 'yes' ? 'Forest in play, Island in hand' : 'both lands still in hand'})`, r.same && !r.desync && !r.hang && r.devs.every(d => (vn === 'yes' ? on(d.gs[1], 'Forest') && inH(d.gs[1], 'Island') : !on(d.gs[1], 'Forest') && inH(d.gs[1], 'Forest') && inH(d.gs[1], 'Island'))), r.log.join(' ') + (r.desync || '') + (r.hang ? ' HANG' : ''));
+      } catch (e) { check(c.n + ' remote s1 (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
+    }
+  }
   X.done();
 })();
