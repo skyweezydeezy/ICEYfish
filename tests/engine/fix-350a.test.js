@@ -85,7 +85,7 @@ T("Soul's Fire", () => {
     check("Soul's Fire [duel auto]: 6 to the opponent", os[0].life === 34, os[0].life); }
   { const { g, os } = scene('seat', 26); bare(os); put(g, 'Wurmcoil Engine'); const r = cast(g, "Soul's Fire", true);
     check("Soul's Fire [duel seated]: 6 to the opponent, no player sheet in a duel", os[0].life === 34 && !r.qs.some(x => x.d.kind === 'player'), os[0].life); }
-  { const { g } = scene('practice', 27); put(g, 'Wurmcoil Engine'); const r = cast(g, "Soul's Fire", true); check("Soul's Fire [practice]: no opponent: no crash, nothing hit", g.life === 40, g.life); }
+  { const { g } = scene('practice', 27); put(g, 'Wurmcoil Engine'); const r = cast(g, "Soul's Fire", true); check("Soul's Fire [practice]: no opponent: the practice opponent's face takes 6 from Wurmcoil Engine (damage 6 recorded; its lifelink gains 6: life 46), no crash (R16-05: was a silent no-op)", g.damage === 6 && g.life === 46, g.damage + ' ' + g.life); }
   { const R = remote("Soul's Fire", (g, o) => { put(g, 'Wurmcoil Engine'); o.battlefield = o.battlefield.filter(p => p.asLand); }); check("Soul's Fire [remote]: questions to seat 0 only, both identical, the opponent takes 6", R.same && R.seat0 && R.A.P.games[1].life === 34, R.asked.join(' ') + ' life ' + R.A.P.games[1].life); }
   goldfish("Soul's Fire");
 });
