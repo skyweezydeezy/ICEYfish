@@ -1195,6 +1195,9 @@
     const ok = () => { rec.status = 'ok'; return true; };
     if (/^target opponent mills half their library, rounded down\.?$/i.test(line)) { a.spellFx.push({ type: 'millTarget', half: true }); return ok(); }          // Overture
     if (/^create a 1\/1 colorless hero creature token\. put a \+1\/\+1 counter on it for each land you control\.?$/i.test(line)) { a.spellFx.push({ type: 'r2005Hero' }); return ok(); }          // Lasting Fayth
+    if (/^you may sacrifice an artifact or creature\. if you do, draw two cards\.?$/i.test(line)) { a.spellFx.push({ type: 'sacDo', what: 'creatureOrArtifact', then: [{ type: 'draw', n: 2 }] }); return ok(); }          // R21-05 Reactor Raid (Midgar): the a.advHalf path, the sacrifice is the 'sacrifice' sheet (optional)
+    if (/^search your library for a card, put it into your hand or graveyard, then shuffle\. you lose 3 life\.?$/i.test(line)) { a.spellFx.push({ type: 'r2105Tutor' }, { type: 'loseLife', n: 3 }); return ok(); }          // R21-05 Dark Tutor
+    if (/^whenever a player loses life during your turn, you may create that many tapped 2\/2 black zombie creature tokens\. do this only once each turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['anyLoseLife'], fx: [{ type: 'token', n: 1, thatMany: true, tapped: true, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'], keywords: [], artifact: false, name: 'Zombie' }], text: raw }); return ok(); }          // R21-05 Hela: once each turn (onceEachTurn reads the text)
     return false;
   }
   // ---- R19-02 (own block): Star Trek R17-03 leftovers. Returns true when the line is read.
@@ -6153,10 +6156,6 @@
     a.rampLands = ramp ? ramp.bf : 0; a.rampToHand = ramp ? ramp.hand : 0;
     a.draw = etbFx.filter(f => f.type === 'draw').reduce((s, f) => s + (f.n === 'X' ? 1 : f.n), 0);
     a.role = a.isLand ? 'land' : (a.produce || a.rampLands || a.rampToHand || a.statics.extraLands) ? 'ramp' : a.draw ? 'draw' : a.isCreature ? 'creature' : 'spell';
-    if (card.layout === 'adventure' && card.faces && card.faces[1] && /^You may sacrifice an artifact or creature\. If you do, draw two cards\./.test(card.faces[1].oracle_text || '')) {          // Midgar, City of Mako // Reactor Raid (CT49): a person casts it from the hand (a land card)
-      { const bf = card.faces[1], sp = { name: bf.name, mana_cost: bf.mana_cost || '', cmc: (bf.mana_cost || '').match(/\{[^}]+\}/g) ? (bf.mana_cost.match(/\{[^}]+\}/g)).reduce((t, x) => t + (/^\{\d+\}$/.test(x) ? +x.slice(1, -1) : 1), 0) : 3, type_line: bf.type_line || 'Sorcery — Adventure', oracle_text: bf.oracle_text || '', power: null, toughness: null, loyalty: null, keywords: [], colors: bf.colors || [], color_identity: card.color_identity || [], faces: [], images: [], remote_images: [], qty: 1, commander: false };
-      sp.a = analyze(sp, deckColors); a.adventure = { name: bf.name, cost: parseCost(bf.mana_cost || '{2}{B}'), card: sp }; a.advHalf = null; }          // R20-05: Midgar keeps this older cast (a person's sacrifice sheet), not a second a.advHalf entry          // review297: the adventure half as its own card, for the spell-cast triggers a.coverage.push({ text: `${card.faces[1].name} — ${card.faces[1].oracle_text.replace(/\([^)]*\)/g, '').trim()}`, status: 'ok', adventure: true });
-    }
     // Transforming cards (Sorin of House Markov): analyze the back face as its own card, so the engine can swap to it
     const mdfcPermBack = card.layout === 'modal_dfc' && card.faces && card.faces[1] && card.faces[1].mana_cost && !/\b(Land|Instant|Sorcery)\b/.test(card.faces[1].type_line || '');
     if ((card.layout === 'transform' || (card.layout === 'modal_dfc' && (a.transformAbility || mdfcPermBack))) && card.faces && card.faces[1] && card.faces[1].name && (!a.isLand || a.abbey)) {
@@ -11021,10 +11020,25 @@
     oppLostLife(g, n, ev);
     for (const h of DAMAGE_OPP_POST) h(g, n, ev, source, one, loss);          // per-card hooks (DAMAGE_OPP_POST)
   }
+  // R21-05 Hela, Mistress of Darkness: "whenever a player loses life during your turn" (called for the life the controller loses and the life an opponent loses on the controller's turn). 'that many' = this loss; the trigger's text limits it to once each turn.
+  function r2105Lost(g, n, ev) {
+    if (!(n > 0) || g.killTurn != null || g.dry || g.activeTurn === false) return;
+    for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('anyLoseLife')) fire(g, t, q, ev, null, n);
+  }
+  // R21-05 Dark Tutor: search for any card; a person chooses hand or graveyard (the autopilot: the hand)
+  function r2105Tutor(g, ev, source) {
+    const e0 = ev.length; tutor(g, { type: 'tutor', filters: [], dest: 'hand' }, ev, source);
+    const te = ev.slice(e0).find(e => e.type === 'tutor'), c = te && te.inst;
+    if (!c || !g.hand.includes(c) || !g.ask || g.dry) return;
+    const mo = [{ mode: 'hand', text: `Put ${c.card.name} into your hand` }, { mode: 'graveyard', text: `Put ${c.card.name} into your graveyard` }], pk = decide(g, { kind: 'mode', title: `${source && source.card ? source.card.name : 'Dark Tutor'}: hand or graveyard`, options: mo, def: mo[0], pick: 1, source });
+    const m = Array.isArray(pk) ? pk[0] : pk;
+    if (m && (m.mode || m) === 'graveyard') { g.hand.splice(g.hand.indexOf(c), 1); g.graveyard.push(c); ev.push({ type: 'note', text: `${c.card.name} is put into your graveyard instead`, source }); }
+  }
   // "Whenever an opponent loses life" (Exquisite Blood). Called for every kind of life loss: burn, drain, combat damage.
   function oppLostLife(g, n, ev) {
     if (!(n > 0) || g.killTurn != null) return;
     for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('oppLoseLife')) fire(g, t, q, ev, null, n);
+    r2105Lost(g, n, ev);          // R21-05: Hela, an opponent's loss during your turn
     const each = g._lostEach && g._lostEach.length ? g._lostEach : [n];          // T-145 CT35: Ob Nixilis, Captive Kingpin ("one or more opponents each lose exactly 1 life": once for the hit)
     for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('oppLoseExact') && each.includes(t.exact) && g.battlefield.includes(q)) fire(g, t, q, ev, null, n);
   }
@@ -13127,7 +13141,8 @@
           if (f.countersSelf && source && g.battlefield.includes(source) && dead.length + lost > 0) addCounters(g, source, '+1/+1', dead.length + lost, ev, source);          // Whiptongue Hydra: a counter for each creature destroyed
           break;
         }
-        case 'loseLife': g.life -= n; ev.push({ type: 'note', text: `You lose ${n} life (${g.life})`, source }); checkDeath(g, ev); break;
+        case 'r2105Tutor': r2105Tutor(g, ev, source); break;          // R21-05 Dark Tutor
+        case 'loseLife': g.life -= n; ev.push({ type: 'note', text: `You lose ${n} life (${g.life})`, source }); checkDeath(g, ev); r2105Lost(g, n, ev); break;          // R21-05: Hela, your own loss during your turn
         case 'tutor': { if (f.upTo) { tutorUpTo(g, f, ev, source); break; } const tf = f.delirAny && deliriumTypes(g) >= 4 ? Object.assign({}, f, { subtype: null, delirAny: false }) : f;          // Demonic Counsel: delirium, "instead search for any card"
           tutor(g, tf.maxMv === 'SUBJ' ? Object.assign({}, tf, { maxMv: subject && subject.card ? (subject.card.a.mv || 0) : 0 }) : tf, ev, source); break; }          // Light-Paws: up to the entering Aura's mana value
         case 'flashThisTurn': g.flashTurn = { seq: turnSeq(g) }; ev.push({ type: 'note', text: 'This turn you may cast spells as though they had flash', source }); break;          // Borne Upon a Wind
@@ -20448,15 +20463,16 @@
   // resolves, the CARD is exiled "on an adventure" and may be cast as its permanent later from exile (grantPlay, as every impulse-drawn card: it waits in `g.hand` with `temp`, `permFrom: 'exile'`,
   // `onAdv`); if it is countered or cannot resolve, the card goes to the graveyard. One caster for the autopilot (castOne0), a person's menu (abilityList) and the simulation.
   function advFace(card, deckColors) {
-    const bf = card && card.faces && card.faces[1]; if (!bf || !/Adventure|Omen/.test(bf.type_line || '') || !/\b(Instant|Sorcery)\b/.test(bf.type_line || '')) return null;          // R20-05: an Omen (702.x, Dragonstorm) is read like an Adventure half
+    const bf = card && card.faces && card.faces[1]; if (!bf || !/Adventure|Omen|Vengeance/.test(bf.type_line || '') || !/\b(Instant|Sorcery)\b/.test(bf.type_line || '')) return null;          // R20-05: an Omen (702.x, Dragonstorm) is read like an Adventure half
     const mc = bf.mana_cost || '', cmc = (mc.match(/\{[^}]+\}/g) || []).reduce((t, x) => t + (/^\{\d+\}$/.test(x) ? +x.slice(1, -1) : /^\{X\}$/.test(x) ? 0 : 1), 0);
-    const sp = { name: bf.name, mana_cost: mc, cmc, type_line: bf.type_line, oracle_text: bf.oracle_text || '', power: null, toughness: null, loyalty: null, keywords: [], colors: bf.colors || [], color_identity: card.color_identity || [], faces: [], images: [], remote_images: [], qty: 1, commander: false, isAdventureHalf: true, isOmenHalf: /Omen/.test(bf.type_line || '') };
+    const sp = { name: bf.name, mana_cost: mc, cmc, type_line: bf.type_line, oracle_text: bf.oracle_text || '', power: null, toughness: null, loyalty: null, keywords: [], colors: bf.colors || [], color_identity: card.color_identity || [], faces: [], images: [], remote_images: [], qty: 1, commander: false, isAdventureHalf: true, isOmenHalf: /Omen/.test(bf.type_line || ''), isVengeanceHalf: /Vengeance/.test(bf.type_line || '') };          // R21-05: a Vengeance half (Hela // Dark Tutor) is cast only from the graveyard
     sp.a = analyze(sp, deckColors); return sp;
   }
   const advInst = c => ({ iid: c.iid, card: c.card.a.advHalf, front: c.card, advOf: c, exileInstead: true });
   function advWhy(g, c) {
     const h = c && c.card && c.card.a && c.card.a.advHalf; if (!h) return 'not an Adventure card';
-    if (!g.hand.includes(c) || c.temp != null) return 'only from your hand';
+    if (h.isVengeanceHalf) { if (!g.graveyard.includes(c)) return 'only from your graveyard (Vengeance)'; }          // R21-05: 601.3 a Vengeance half can be cast only from the graveyard, never the hand
+    else if (!g.hand.includes(c) || c.temp != null) return 'only from your hand';
     const bi = advInst(c);
     if (!h.a.isInstantSorcery) return 'not a spell';
     if (!/\bInstant\b/.test(h.type_line || '') && !instantSpeedFor(g, h)) { const sw = sorceryWhy(g); if (sw) return 'only at sorcery speed'; }          // R19-04: a sorcery Adventure half is a sorcery-speed cast (main phase, your turn, empty stack)
@@ -20473,11 +20489,12 @@
     const bi = advInst(c), ev = [], n = pay(g, effectiveCost(g, bi));
     if (n == null) return null;
     ev.push({ type: 'pay', n });
-    g.hand.splice(g.hand.indexOf(c), 1); g.spellsCast = (g.spellsCast || 0) + 1;
-    ev.push({ type: 'note', text: `${c.card.name}: ${bi.card.name} is cast (adventure)`, source: null });
+    const vg = !!c.card.a.advHalf.isVengeanceHalf, zone0 = vg ? g.graveyard : g.hand; zone0.splice(zone0.indexOf(c), 1);          // R21-05: a Vengeance half leaves the graveyard; the cast itself counts the spell (resolveSpell): a second count here made Aetherflux Reservoir see two spells for one Adventure
+    ev.push({ type: 'note', text: `${c.card.name}: ${bi.card.name} is cast ${vg ? 'from your graveyard (Vengeance)' : '(adventure)'}`, source: null });
     resolveSpell(g, bi, ev); flushLeaves(g, ev);
     const xi = g.exile.indexOf(bi), yi = g.graveyard.indexOf(bi);
     if (xi >= 0 && bi.card.isOmenHalf) { g.exile.splice(xi, 1); g.library.push(c); shuffle(g.library, g.rnd); ev.push({ type: 'note', text: `${c.card.name} is shuffled into its owner's library (Omen)`, source: null }); }          // R20-05: a resolved Omen is shuffled into its owner's library (not exiled on an adventure); a countered one stays in the graveyard (below)
+    else if (xi >= 0 && vg) { g.exile[xi] = c; ev.push({ type: 'note', text: `${c.card.name} is exiled (Vengeance): it cannot be cast again`, source: null }); }          // R21-05: Dark Tutor resolved: the card stays in exile for good (a countered one stays in the graveyard and can be cast again)
     else if (xi >= 0) { g.exile.splice(xi, 1); c.onAdv = true; grantPlay(g, c, { until: 'remains', from: 'exile' }); ev.push({ type: 'note', text: `${c.card.name} is exiled on an adventure: you may cast it from exile later`, source: null }); }
     else if (yi >= 0) g.graveyard[yi] = c;          // countered: the card itself goes to the graveyard, not onto an adventure
     return ev;
@@ -20485,8 +20502,9 @@
   // the autopilot: an Adventure half whose spell is worth casting goes first (its card is then cast later from exile); it beats `bestScore` or the card's own front face
   function advBest(g, units, bestScore, best) {
     let pick = null, ps = 0;
-    for (const c of g.hand) {
+    for (const c of g.hand.concat(g.graveyard.filter(q => q.card.a.advHalf && q.card.a.advHalf.isVengeanceHalf))) {          // R21-05: and a Vengeance half in the graveyard
       const h = c.card.a.advHalf; if (!h || advWhy(g, c) || holdForCombo(g, c)) continue;
+      if (h.isVengeanceHalf && g.life <= 6) continue;          // R21-05: Dark Tutor costs 3 life: not at low life
       if (h.isOmenHalf && canPay(effectiveCost(g, c), units)) continue;          // R20-05: an Omen sends the card back into the library, so the autopilot casts it only when the creature itself cannot be paid for now (an Adventure keeps the card)
       const bi = advInst(c), sc = spellScore(g, bi);
       if (sc > 0 && (sc > bestScore || best === c) && sc > ps) { pick = c; ps = sc; }
@@ -21359,6 +21377,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (!onBf) {                                                                                         // the graveyard: Cauldron Familiar
       if (inYard && a.yardBack) { const yb = a.yardBack; add(yb.dest === 'top' ? `Put ${p.card.name} on top of your library` : `Return ${p.card.name} to ${yb.dest === 'hand' ? 'your hand' : 'the battlefield' + (yb.tapped ? ' tapped' : '')}`, yb.costText, famYbWhy(g, p, yb), ev => { famYbUse(g, p, yb, ev, false); }); }          // FAM-2R3
+      if (inYard && a.advHalf && a.advHalf.isVengeanceHalf) add(`Cast ${a.advHalf.name} (vengeance)`, effectiveCost(g, advInst(p)), advWhy(g, p), ev => { const e2 = castAdventure(g, p); if (e2) ev.push(...e2); });          // R21-05: a Vengeance half from the graveyard
       if (g.hand.includes(p) && a.advHalf && p.temp == null) add(`Cast ${a.advHalf.name} (adventure)`, effectiveCost(g, advInst(p)), advWhy(g, p), ev => { const e2 = castAdventure(g, p); if (e2) ev.push(...e2); });          // R5-02
       if (inYard && a.encore) add(`Encore ${costText(a.encore)}: a token copy of ${p.card.name} for each opponent`, a.encore, sorceryWhy(g) || g.combatDone ? 'only at sorcery speed' : payWhy(a.encore), ev => { if (pay(g, a.encore) == null) return; resolveAs(ev, `Encore: for each opponent, a token copy of ${p.card.name} that attacks that player this turn if able.`, e => encoreRun(g, p, e)); });          // R7-05
       r1904YardEntries(g, p, a, add, payWhy);          // R19-04: unearth / embalm / eternalize / scavenge, sorcery speed
