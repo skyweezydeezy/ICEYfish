@@ -18,7 +18,8 @@ Plan: INT-R19's recommendations, full size (the owner: spend limits never stop w
 | R20-03 | session_01K5kL4ZeuBUJzHFpwxM9qB8 | claude/r20-03-modal3 | modal part 3 | Active |
 | R20-04 | session_01K5kL4XZtzUDVpuXEwH1gnY | claude/r20-04-trk-other | Star Trek other group | Partial (size): integrated 010d9357 |
 | R20-05 | session_01K5kL4XNDGfyVXJfS3Hru5p | claude/r20-05-adventure | adventure / omen halves | Active |
-| R20-09 | session_01K5kL4WV5W5qu7kSyGEe9Fc | claude/r20-09-matrix-qa | matrix-check question-aware | Active |
+| R20-09 | session_01K5kL4WV5W5qu7kSyGEe9Fc | claude/r20-09-matrix-qa | matrix-check question-aware | Integrated 0010fb16 |
+| R20-10 | session_01K5kL4VA6xNC4S1wM7YWTV5 | claude/r20-10-remote-qna | five QNA Remote cells (tests only) | Active |
 | R20-06 | (wave B) | claude/r20-06-auto | autopilot scavenge + thresholds | Planned |
 
 ## Test status
@@ -31,3 +32,5 @@ Plan: INT-R19's recommendations, full size (the owner: spend limits never stop w
 - 17:21Z GitHub engine green on b2a39719 (v383 + R20-01, all 4 shards). R20-01 archived.
 - 17:17Z R20-04 Partial (size) 010d9357 (engine green): Rules of Acquisition (mode, permanent, opponent at cast; 608.2b), Seven of Nine Unassimilated, Captain Jonathan Archer, Picard Leading by Example (targets at activation), Glory to the Empire!, Rok-Tahk, Moopsy. Shared one-line touches named: fxValue, CAST_LOCK push, applyEffects 'R2004OPPS', p.r2004Base in baseSets / setDeltaLegacy / setActive, bfInfo creatureGG, manaUnits (1 block), actOnlyWhy, abilityGate; decide.js 3 TARGET_WORDS + 2 fxLabel. Merged as a clean auto-merge; 14 files (r20-01/04, r19-01..05, r18-01/02/06, r17-03/05, r16-05, r15-08) pass; matrix-check --strict r20-01 8 / r20-04 7 cards 0 gaps 0 warnings.
 - 17:24Z batch 2 (worktree = v383 + R20-01 + R20-04): sweep bad 0, 3213 / 10736 every kind = baseline; fingerprint d26ea4c2 byte-identical (= union of reported lines: 0).
+- 17:19Z R20-09 Complete 0010fb16 (engine green; tools only): matrix-check --strict warns QNA when a card's Remote cells are all n/a while another of its checks shows a seated question kind (pay / resolve / counter / tax / ok / done / protect / priority not counted). Merged out of order (tools only), clean; r20-09 9, r17-04 pass. Re-run over r15..r20 card files: 5 real gaps, as R20-09 reported: r18-02 U.S.S. Stargazer (target), r18-03 Tezzeret's Gambit (target), r18-06 Sequence Engine (target), r19-04 Heart-Piercer Manticore (sacrifice), Faithless Looting (discard). r17-04's 2 warnings are its own synthetic fixtures (it tests matrix-check).
+- 17:24Z R20-10 started (Sonnet medium, tests only) for the five cells (their owners are archived; tests-only, disjoint from every area).
