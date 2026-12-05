@@ -1206,6 +1206,64 @@
    "reason": "speed says B1 (median kill T9); card rules say at least B4 (11 Game Changers (B3 allows 3))"
   },
   {
+   "file": "deep-cuts.txt",
+   "name": "Deep Cuts (\"Zekes, Acid Rock Fan\")",
+   "stated": 3,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 20000,
+    "medianKill": ">10",
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0,
+    "by6": 0,
+    "by7": 0,
+    "by8": 0,
+    "byT": 0,
+    "earliestKill": null,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "cmdrMedian": ">10",
+    "mana4": 0,
+    "winBy": {},
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Demonic Tutor",
+     "Rhystic Study"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 3,
+    "why": [
+     "2 Game Changers (B1-B2 allow none)"
+    ]
+   },
+   "speedBracket": 2,
+   "speedRule": 2,
+   "reason": "speed says B2 (median kill T>10); card rules say at least B3 (2 Game Changers (B1-B2 allow none))",
+   "version": 398,
+   "date": "2026-12-05"
+  },
+  {
    "file": "double-down.txt",
    "name": "Double Down (Veyran)",
    "stated": 4,
@@ -2195,6 +2253,70 @@
    },
    "speedBracket": 1,
    "reason": "speed says B1 (median kill T>10); card rules say at least B4 (15 Game Changers (B3 allows 3); mass land denial: Back to Basics, Rising Waters, Stasis, Static Orb, Sunder, Winter Moon, Winter Orb; 1 cheap two-card infinite combo (e.g. Dramatic Reversal + Isochron Scepter, 4 mana))"
+  },
+  {
+   "file": "ignoble-gases.txt",
+   "name": "Ignoble Gases (The Noble Serpent)",
+   "stated": 4,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0.3,
+    "by5": 1.7,
+    "by6": 9.4,
+    "by7": 33.7,
+    "by8": 65.8,
+    "byT": 95.4,
+    "earliestKill": 3,
+    "killHist": [
+     0,
+     0,
+     0.01,
+     0.28,
+     1.425,
+     7.71,
+     24.25,
+     32.075,
+     21.125,
+     8.545,
+     4.58
+    ],
+    "cmdrMedian": 7,
+    "mana4": 4.94,
+    "winBy": {
+     "damage": 94.7,
+     "commander": 0.7
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Survival of the Fittest",
+     "Rhystic Study",
+     "Fierce Guardianship",
+     "Cyclonic Rift",
+     "Demonic Tutor"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 4,
+    "why": [
+     "5 Game Changers (B3 allows 3)"
+    ]
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B4 (5 Game Changers (B3 allows 3))",
+   "version": 398,
+   "date": "2026-12-05"
   },
   {
    "file": "landslide-victory.txt",
@@ -6292,6 +6414,32 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 13,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "deep-cuts.txt"
+   ],
+   "version": 398,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 151,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "ignoble-gases.txt"
+   ],
+   "version": 398,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 204,
    "jobs": 4
   }
  ]
