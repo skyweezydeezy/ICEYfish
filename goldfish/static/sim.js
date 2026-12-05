@@ -4577,6 +4577,9 @@
         // Soul of Zendikar / Soul of New Phyrexia: the graveyard line ("..., Exile ~ from your graveyard: ...") is used by the autopilot (pre1cYardAuto after combat; pre1cSoulProtect against a wipe), the battlefield line by protectAll
         if ((mm = line.match(/^((?:\{[^}]+\})+)(, exile ~ from your graveyard)?: permanents you control gain indestructible until end of turn\.?$/i))) { (a.pre1cSoul = a.pre1cSoul || []).push({ cost: parseCost(mm[1]), yard: !!mm[2] }); rec.status = 'ok'; rec.tag = undefined; continue; }          // Soul of New Phyrexia
         if ((mm = line.match(/^((?:\{[^}]+\})+), exile ~ from your graveyard: create a (\d+)\/(\d+) [a-z]+ beast creature token\.?$/i))) { a.pre1cYard = { kind: 'token', cost: parseCost(mm[1]) }; rec.status = 'ok'; rec.tag = undefined; continue; }          // Soul of Zendikar
+        // ==== TEACH-LAND parse (#457 #454): "Discard a land card: ~ deals N damage to any target" (Seismic Assault, Borborygmos Enraged: the xc extra-cost path, land cards only) and Rot-Tide Gargantua (exploit, then each opponent sacrifices) ====
+        { const tl = line.match(/^discard a land card: ~ deals (\d+) damage to any target\.?$/i); if (tl) { a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, xc: { k: 'discard', land: true, n: 1, gate: 'landburn' }, fx: [{ type: 'damage', n: +tl[1], any: true }], text: raw }); rec.status = 'ok'; continue; } }          // TEACH-LAND: tcCands (land only), tcWorthIt gate 'landburn'
+        if (/^when ~ exploits a creature, each opponent sacrifices a creature of their choice\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], who: '~', fx: [{ type: 'exploitDo', then: [{ type: 'edict', each: true }] }], text: raw }); rec.status = 'ok'; continue; }          // TEACH-LAND Rot-Tide Gargantua (exploitDo: the sacrifice, then the rest)
         // ==== TEACH-IMPORT parse (#452 #454 #456 #457 #458): Master of Waves, Seasoned Pyromancer, Sin, Borborygmos Enraged, Lashweed Lurker, Distended Mindbender ====
         if (/^when ~ enters, create a number of 1\/0 blue elemental creature tokens equal to your devotion to blue\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'tiDevotionTokens', color: 'U' }], text: raw }); rec.status = 'ok'; continue; }          // Master of Waves
         if (/^\{3\}\{r\}\{r\}, exile ~ from your graveyard: create two 1\/1 red elemental creature tokens\.?$/i.test(line)) { a.pre1cYard = { kind: 'token', cost: parseCost('{3}{R}{R}') }; rec.status = 'ok'; rec.tag = undefined; continue; }          // Seasoned Pyromancer: the menu line is otherAbilities'; the autopilot uses it after combat (pre1cYardAuto)
@@ -12179,6 +12182,11 @@
         case 'pactDue': (g.pacts = g.pacts || []).push({ cost: f.cost, turn: g.turn }); break;          // Summoner's Pact
         case 'priceProgress': { const nb = x => x.battlefield.filter(q => q.asLand && !/\bBasic\b/.test(q.card.type_line || '')).length;          // Price of Progress: everyone, twice their nonbasic lands
           for (const x of [g].concat(otherPlayers(g))) { const k = (f.mult || 2) * nb(x); if (!k) continue; x.life -= k * twinMult(x); checkDeath(x, ev); } ev.push({ type: 'note', text: `Price of Progress: ${2 * nb(g)} damage to you${g.opp ? ', ' + 2 * nb(g.opp) + ' to them' : ''}`, source }); break; }
+        case 'exploitDo': {          // TEACH-LAND Rot-Tide Gargantua: Exploit (CR 702.110): you may sacrifice a creature (it may be this one); when it exploits a creature, do f.then. The autopilot exploits a token or cheap creature, never a good one
+          if (g.dry) break; const fod = r803Fodder(g, source); let v = fod.find(q => q.token || creatureValue(g, q) < 2.5) || null;
+          if (g.ask && fod.length) v = decide(g, { kind: 'sacrifice', what: 'creature', options: fod.slice(), def: v, title: `${source ? source.card.name : 'Exploit'}: exploit a creature?`, text: 'Exploit: you may sacrifice a creature (it may be this one). If you do, each opponent sacrifices a creature of their choice.', none: 'Do not exploit', optional: true, source }) || null;
+          if (!v || !g.battlefield.includes(v)) break;
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exploits ${v.card.name}`, source }); sacPerm(g, v, ev); flushLeaves(g, ev); applyEffects(g, f.then, source, ev, null); break; }
         case 'exploitTutor': {          // Sidisi, Undead Vizier: exploits a spare creature (or itself), then any card
           const fod = g.battlefield.filter(q => isCreaturePerm(q) && q !== source && !q.card.commander && !sacBarred(g, q) && (q.token || creatureValue(g, q) < 2.5)).sort((x, y) => creatureValue(g, x) - creatureValue(g, y))[0] || (source && g.battlefield.includes(source) && !sacBarred(g, source) ? source : null);
           if (!fod || !g.library.length) break; leavePerm(g, fod, ev); flushLeaves(g, ev); sacEvent(g, fod, ev); applyEffects(g, [{ type: 'tutor', filters: [], dest: 'hand' }], source, ev, null); ev.push({ type: 'note', text: `Exploit: ${fod.card.name} sacrificed, a card from your library`, source }); break; }
@@ -29474,7 +29482,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const tcCands = (g, p, ab) => {
     const x = ab.xc;
     if (x.k === 'tap') return g.battlefield.filter(q => !q.tapped && !q.phased && isCreaturePerm(q) && matchesFilter(q.card, x.type) && !(ab.tap && q === p));          // not {T}: a summoning-sick Wizard (or Azami herself) can be tapped
-    if (x.k === 'discard') return g.hand.slice();
+    if (x.k === 'discard') return x.land ? g.hand.filter(h => /\bLand\b/.test(h.card.type_line || '')) : g.hand.slice();          // TEACH-LAND: "discard a land card" offers only the lands
     if (x.k === 'sac') return g.battlefield.filter(q => !q.phased && q.card.a.isArtifact);
     return [g].concat(otherPlayers(g)).reduce((l, o) => l.concat(o.battlefield.filter(q => !q.phased && isCreaturePerm(q) && matchesFilter(q.card, x.sub))), []);          // 'sub': a creature of that type to aim at
   };
@@ -29509,7 +29517,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function xcWhy(g, p, ab) {
     const x = ab.xc, n = x.n || 1;
     if (tcCands(g, p, ab).length >= n) return null;
-    return x.k === 'tap' ? `you control no untapped ${x.type[0].toUpperCase() + x.type.slice(1)}` : x.k === 'discard' ? 'your hand is empty' : x.k === 'sac' ? `you need ${n === 1 ? 'an artifact' : n + ' artifacts'} to sacrifice` : `there is no ${x.sub[0].toUpperCase() + x.sub.slice(1)} to target`;
+    return x.k === 'tap' ? `you control no untapped ${x.type[0].toUpperCase() + x.type.slice(1)}` : x.k === 'discard' ? (x.land ? 'you have no land card in your hand' : 'your hand is empty') : x.k === 'sac' ? `you need ${n === 1 ? 'an artifact' : n + ' artifacts'} to sacrifice` : `there is no ${x.sub[0].toUpperCase() + x.sub.slice(1)} to target`;
   }
   // choose (a person is asked, the autopilot takes the cheapest) and pay the extra cost; the chosen ones, or null when it can't be paid or the person cancels
   function xcPay(g, p, ab, ev) {
@@ -29546,8 +29554,18 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (x.gate === 'azami') return g.combatDone && g.library.length > 0 && g.hand.length < 7;          // Azami: the Wizards that did not attack, after combat, while the hand is short of seven
     if (x.gate === 'loot') { if (!g.combatDone || !g.library.length) return false; const w = tcCands(g, p, ab).sort((a, b) => discardValue(g, a) - discardValue(g, b))[0]; return !!w && (discardValue(g, w) <= 2 || !!w.card.a.madness); }          // Anje: only a card the hand does not want (or one with madness, which untaps her)
     if (x.gate === 'shark') return !g.combatDone && g.activeTurn !== false && g.battlefield.some(q => isCreaturePerm(q) && matchesFilter(q.card, x.sub) && canAttack(g, q) && !hasKw(g, q, 'trample')) && g.opp && g.opp.battlefield.some(q => isCreaturePerm(q) && !q.tapped);
+    if (x.gate === 'landburn') return landBurnWorth(g, p, ab);          // TEACH-LAND Seismic Assault, Borborygmos Enraged
     if (x.gate === 'breya') return !!tcBreyaPick(g, p, true);
     return false;
+  }
+  // TEACH-LAND: the autopilot pays "discard a land card" only for a reason: a kill (a creature that dies to the damage), lethal on a player, or a spare land when the hand is over seven
+  function landBurnWorth(g, p, ab) {
+    const n = ab.fx[0].n, lands = tcCands(g, p, ab).sort((a, b) => discardValue(g, a) - discardValue(g, b)); if (!lands.length) return false;
+    const lifes = otherPlayers(g).length ? otherPlayers(g).filter(o => !o.dead).map(o => o.life) : [oppLifeLeft(g)];          // Practice / goldfish: the table's one opponent
+    if (lifes.some(L => L > 0 && n * lands.length >= L)) return true;
+    const kill = otherPlayers(g).some(o => o.battlefield.some(q => isCreaturePerm(q) && !q.phased && targetable(o, q) && toughnessOf(o, q) - (q.dmg || 0) <= n && threat(o, g, q) >= 2.5));
+    if (kill && (g.landsPlayedThisTurn >= landsAllowed(g) || lands.length > 1 || discardValue(g, lands[0]) <= 2)) return true;
+    return g.combatDone && g.hand.length > 7 && g.landsPlayedThisTurn >= landsAllowed(g);
   }
   function tcAuto(g, p, ab, ev) {
     if (abilGate(g)) if (abilBlocked(g, p, false)) return;
