@@ -626,6 +626,7 @@
       for (const pp of (mc.pips || [])) { const at = pips.findIndex(x => x.join('/') === pp.join('/')); if (at >= 0) pips.splice(at, 1); }
       c = { generic: Math.max(0, c.generic - (mc.generic || 0)), pips, x: c.x };
     }
+    if (ab.r2101Less) { const n = r2001Red(g, ab.r2101Less); if (n) c = { generic: Math.max(0, c.generic - n), pips: c.pips, x: c.x }; }          // R21-01 Astute Terraformer: {X} less (601.2f: generic only, never below 0)
     if (ab.moreHand) c = { generic: c.generic + ab.moreHand * g.hand.length, pips: c.pips, x: c.x };          // Loreseeker's Stone: {1} more for each card in your hand
     if (ab.freeIfDrew && (g.drawSeq || 0) >= ab.freeIfDrew) c = { generic: 0, pips: [], x: 0 };          // Kami of Jealous Thirst: its whole cost less after three draws
     if (ab.onlyChosen && p.chosenColor) c = Object.assign({}, c, { onlyColor: p.chosenColor });          // Throne of Eldraine: only mana of the chosen color pays
@@ -1274,6 +1275,24 @@
   // Test of Courage / Test of Loyalty mode 1 'r2002Yard' (target card from ANY graveyard, exiled, then 2 life / a card). Tea, Earl Grey, Hot: the modal sacrifice ability (mode 1 'r2002Opp': 2 damage to target opponent).
   // Dahar Master 'r2002Dahar' (reflexive trigger, 603.12: the any-target is chosen when it triggers, after the sacrifice). Ghost of Illyria: flickerOne (up to one other nonland permanent, back at the next end step).
   // Temporal Tribulation 'r2002Trib' (two target permanents you control, back at the next end step). Dr. McCoy, Surly Surgeon: a.r2002Mccoy, read by regenerates() (the replacement for a +1/+1 creature that would be destroyed).
+  // ---- R21-01 (own block): Star Trek tokens + mana leftovers. Returns true when the line is read.
+  // Culber and Stamets, Star-Crossed (when they enter: choose one, a +1/+1 counter on target creature / two mana of any one color; the printed name is plural so the line reads "~ enter,": 'r2101Mana', one colour for both mana, 106.1b).
+  // Gwyndala, the Progeny (when she enters: a colorless Equipment token "Neuroflux Heirloom" (+1/+1, equip {2}) attached to her, 'r2101Heir'; {2}: each Equipment token you control becomes a copy of target Equipment you control until end of turn, 'r2101Copy', the target is chosen as the ability goes on the stack: CAST_LOCK line R21-01;
+  // the copy is undone at the end step by the same record as Hall of Echoes (p.wood)). Photosynthetic Physician ({G}, exile it from your graveyard: a 1/1 red Officer; sorcery speed: the generic otherAbilities list already runs it, this line only marks it read).
+  // Starfleet Spanner Jockey (a.r2101Jock: canAttack reads it). Astute Terraformer ({6}: +2/+2, ab.r2101Less: {X} less, X = differently named lands, abCost0; once each turn). Starfleet Academy ({5}, {T}: choose a color, add that many mana as there are creature types among non-Borg creatures you control, 'r2101Mana' TYPES).
+  ARTIFACT_TOKENS['neuroflux heirloom'] = 'Equipped creature gets +1/+1.\nEquip {2}';
+  function r2101Line(line, raw, rec, a) {
+    let m; const ok = () => { rec.status = 'ok'; return true; };
+    if ((m = line.match(/^when ~ enter, (put a \+1\/\+1 counter on target creature|add two mana of any one color)\.?$/i))) { const fx = /^add/i.test(m[1]) ? [{ type: 'r2101Mana', n: 2 }] : parseEffects('Put a +1/+1 counter on target creature.').fx; if (fx.length) { a.triggers.push({ kinds: ['etb'], fx, text: raw }); return ok(); } }          // Culber and Stamets: the two modes (merged into one modal trigger by the parse loop)
+    if (/^when ~ enters, create a colorless equipment artifact token named neuroflux heirloom with ["\u201c]equipped creature gets \+1\/\+1["\u201d] and equip \{2\}\. attach it to ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'token', n: 1, name: 'Neuroflux Heirloom', creature: false, artifact: true, typeLine: 'Token Artifact \u2014 Equipment' }, { type: 'r2101Heir' }], text: raw }); return ok(); }          // Gwyndala
+    if (/^\{2\}: each equipment token you control becomes a copy of target equipment you control until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{2}'), fx: [{ type: 'r2101Copy' }], text: raw, autoGate: 'never' }); return ok(); }          // Gwyndala (a person's ability: the autopilot has no use for it)
+    if (/^\{g\}, exile (?:~|this card) from your graveyard: create a 1\/1 red officer creature token\. activate only as a sorcery\.?$/i.test(line)) { return ok(); }          // Photosynthetic Physician: read by the generic graveyard-ability list (otherAbilities: exile as the cost, sorcery speed, the token), marked ok here; the autopilot's use is checked in r21-01.test.js
+    if (/^as long as you've cast a noncreature spell this turn, (?:~|this creature) can attack as though it didn't have defender\.?$/i.test(line)) { a.r2101Jock = true; return ok(); }          // Starfleet Spanner Jockey
+    if ((m = line.match(/^\{6\}: (?:~|this creature) gets \+2\/\+2 until end of turn\. this ability costs \{x\} less to activate, where x is the number of differently named lands you control\. activate only once each turn\.?$/i))) { const r = parseEffects('~ gets +2/+2 until end of turn.'); if (r.fx.length) { a.activated.push({ cost: parseCost('{6}'), fx: r.fx, only: [{ k: 'once' }], r2101Less: { kind: 'namedLands' }, text: raw }); return ok(); } }          // Astute Terraformer
+    if (/^\{4\}, sacrifice a food: destroy target artifact\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{4}'), gate: 'ct48', autoGate: 'never', c48: { sacPool: 'food', tgt: { side: 'any', what: 'artifact' } }, fx: [{ type: 'sacCost', pool: 'food', n: 1 }, { type: 'removal', how: 'destroy', what: 'artifact', crimeT: 'artifact' }], text: raw }); return ok(); }          // Spot, Felis catus (the Food is the cost, the artifact is chosen as it is activated: the CT48 route, a person's ability)
+    if (/^\{5\}, \{t\}: choose a color\. add an amount of mana of that color equal to the number of creature types among non-borg creatures you control\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{5}'), tap: true, fx: [{ type: 'r2101Mana', n: 'TYPES' }], text: raw, autoGate: 'never' }); return ok(); }          // Starfleet Academy
+    return false;
+  }
   function r2002Line(line, raw, rec, a, gid) {
     const ok = () => { rec.status = 'ok'; return true; }; let m;
     if ((m = line.match(/^exile target card from a graveyard\. (?:you gain (\d+) life|draw a card)\.?$/i))) { a.spellFx.push({ type: 'r2002Yard', gain: m[1] ? +m[1] : 0, draw: m[1] ? 0 : 1 }); return ok(); }          // Test of Courage mode 1, Test of Loyalty mode 1: the card is picked as the spell is cast (CAST_LOCK line R20-02)
@@ -1686,6 +1705,7 @@
       if (r1902Line(line, raw, rec, a)) continue;          // R19-02: Star Trek R17-03 leftovers (own block)
       if (r1901Line(line, raw, rec, a)) continue;          // R19-01: Star Trek removal and recursion (own block)
       if (r2001Line(line, raw, rec, a)) continue;          // R20-01: Star Trek tokens + cost (own block)
+      if (r2101Line(line, raw, rec, a)) continue;          // R21-01: Star Trek tokens + mana leftovers (own block)
       if (r2002Line(line, raw, rec, a, gid)) continue;          // R20-02: Star Trek R19-01 stretch (own block)
       if (pre1aLine(line, raw, rec, a)) continue;          // PRE-W1A: ten precon cards (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
@@ -15057,6 +15077,30 @@
           if (g.ask && !g.dry) { const pk = decide(g, { kind: 'target', what: 'attachTo', options: cs, def: c || null, optional: true, f: { equip: e }, source }); c = pk && cs.includes(pk) ? pk : null; }
           if (!c || c.iid === e.attachedTo) break;
           e.attachedTo = c.iid; e.ts = nextTs(g); touch(g); ev.push({ type: 'equip', perm: e, target: c }); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${e.card.name} attached to ${c.card.name}`, source }); break; }
+        case 'r2101Mana': {          // R21-01 Culber and Stamets (two mana of any one color), Starfleet Academy (as many mana of the chosen color as creature types among non-Borg creatures you control): ONE color for all of it (106.1b); a person chooses, the autopilot takes the color its hand needs most
+          const n = f.n === 'TYPES' ? r1901Types(g) : f.n, cols = ['W', 'U', 'B', 'R', 'G'], cnt = {};
+          for (const i of g.hand) for (const pp of ((i.card.a.cost && i.card.a.cost.pips) || [])) for (const c of pp) if (cols.includes(c)) cnt[c] = (cnt[c] || 0) + 1;
+          let col = cols.slice().sort((x, y) => (cnt[y] || 0) - (cnt[x] || 0))[0];
+          if (g.ask && !g.dry) col = decide(g, { kind: 'color', options: cols, def: col, counts: cnt, source }) || col;
+          for (let k = 0; k < n; k++) g.floating.push({ src: null, colors: new Set([col]), floating: true });
+          if (n > 0) ev.push({ type: 'mana', n, source }); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}adds ${n} {${col}}`, source }); break; }
+        case 'r2101Heir': {          // R21-01 Gwyndala: the Equipment token just created is attached to her
+          const tk = g._lastTok; if (!tk || !source || tk === source || !g.battlefield.includes(tk) || !g.battlefield.includes(source) || !isCreaturePerm(source)) break;
+          tk.attachedTo = source.iid; tk.ts = nextTs(g); touch(g); ev.push({ type: 'equip', perm: tk, target: source }); ev.push({ type: 'note', text: `${tk.card.name} is attached to ${source.card.name}`, source }); break; }
+        case 'r2101Copy': {          // R21-01 Gwyndala: each Equipment token you control becomes a copy of target Equipment you control until end of turn (the record p.wood is Hall of Echoes': undone at the end step). The target is chosen as the ability goes on the stack (CAST_LOCK); 608.2b: gone at resolution, nothing happens
+          const legal = q => g.battlefield.includes(q) && q.card.a.isEquipment && !q.phased && !hasKw(g, q, 'shroud'), L = lockRec ? null : tgtLock(g, f), nm = source && source.card ? source.card.name + ': ' : '';
+          let t = null;
+          if (L) { t = L.t; if (!(t && legal(t))) { ev.push({ type: 'note', text: `${nm}${t ? t.card.name + ' is no longer a legal target' : 'no target'}: the ability does nothing`, source }); break; } }
+          else {
+            const pool = g.battlefield.filter(legal);
+            t = pool.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0) || (y.token ? 0 : 1) - (x.token ? 0 : 1))[0] || null;
+            if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2101Copy', options: pool, def: t, f, source }); if (pk && pool.includes(pk)) t = pk; }
+          }
+          if (lockRec) { lockRec.map.set(f, t ? { t } : { none: true }); break; }
+          if (!t) { ev.push({ type: 'note', text: `${nm}no Equipment to target: the ability does nothing`, source }); break; }
+          const cc = copiableCard(t); let k = 0;
+          for (const q of g.battlefield.filter(x => x.token && x.card.a.isEquipment && !x.phased)) { if (q.card === cc) continue; q.wood = q.wood || { card: q.card, produce: q.produce, asLand: q.asLand }; q.card = cc; know(g, q.card); k++; }
+          touch(g); ev.push({ type: 'note', text: `${nm}${k} Equipment token${k === 1 ? '' : 's'} become${k === 1 ? 's' : ''} a copy of ${t.card.name} until end of turn`, source }); break; }
         case 'flickerSubj': {          // R8-09b: Gossip's Talent level 3: the creature that dealt combat damage may be exiled and come back
           if (!subject || g.dry || !g.battlefield.includes(subject) || !isCreaturePerm(subject)) break;
           let yes = !subject.counters && subject.card.a.triggers.some(z => z.kinds.includes('etb'));
@@ -20768,7 +20812,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // CT48: why a person's cost-heavy ability cannot be used now (null when it can): the permanents it taps / returns / sacrifices, the counter it removes, and its targets must all exist (the ability's own c48 record)
   function sacPoolOf(g, p, name) {          // FAM-1 round 2: what a "sacrifice ..." cost may take
     const cre = q => isCreaturePerm(q), tre = q => q.token && /Treasure/.test(q.card.name || ''), art = q => q.card.a.isArtifact, oth = q => q !== p;
-    return g.battlefield.filter(q => !q.phased && !sacBarred(g, q) && (name === 'creatureOrTreasure' ? oth(q) && (cre(q) || tre(q)) : name === 'artifactOrCreature' ? art(q) || cre(q) : name === 'otherCreatureOrArtifact' ? oth(q) && (art(q) || cre(q)) : name === 'treasure' ? tre(q) : name === 'artifact' ? art(q) : name === 'otherCreature' ? oth(q) && cre(q) : name === 'land' ? q.asLand : false));
+    return g.battlefield.filter(q => !q.phased && !sacBarred(g, q) && (name === 'creatureOrTreasure' ? oth(q) && (cre(q) || tre(q)) : name === 'artifactOrCreature' ? art(q) || cre(q) : name === 'otherCreatureOrArtifact' ? oth(q) && (art(q) || cre(q)) : name === 'treasure' ? tre(q) : name === 'food' ? art(q) && /\bFood\b/.test(q.card.type_line || '') : name === 'artifact' ? art(q) : name === 'otherCreature' ? oth(q) && cre(q) : name === 'land' ? q.asLand : false));
   }
   function ct48Why(g, p, ab) {
     const c = ab.c48; if (!c) return null;
@@ -24397,7 +24441,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const needPow4Ok = (g, p) => g.battlefield.some(q => q !== p && !q.phased && isCreaturePerm(q) && powerOf(g, q) >= 4);          // PRE-W1B Rhonas the Indomitable
   function canAttack(g, p) {
     if (g.opp && barsOn(g) && otherPlayers(g).every(o => atkBarred(g, p, o))) return false;          // R7-01: Chaos Dragon (every opponent rolled highest), Combat Calligrapher, Pramikon
-    if (!isCreaturePerm(p) || p.tapped || (p.card.a.defender && p.defOk !== g.turn && !bfInfo(g).defendersAttack && !(p.card.a.sentinels && g.opp && g.opp.battlefield.some(q => q.attackedTurn === g.opp.turn)))) return false;
+    if (!isCreaturePerm(p) || p.tapped || (p.card.a.defender && p.defOk !== g.turn && !bfInfo(g).defendersAttack && !(p.card.a.r2101Jock && g.nonCrSeq === turnSeq(g)) && !(p.card.a.sentinels && g.opp && g.opp.battlefield.some(q => q.attackedTurn === g.opp.turn)))) return false;
     if (bfInfo(g).noAttack) return false;          // Glacial Chasm
     if (p.card.a.maxSpeedOnly && (g.speed || 0) < 4) return false;          // Hazoret, Godseeker: not without max speed
     if (p.dunNoAtk) return false;          // Twisted Caverns
@@ -27107,6 +27151,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ---- R16-05 (own block) ----
   CAST_LOCK.push(f => f.type === 'landsToHand');          // R16-05 Life from the Loam: the (up to three) land cards are targets, chosen as it is cast
   CAST_LOCK.push(f => f.type === 'r1502Flutter');          // R16-05 Fluttershy: the stare-down target is chosen as the ability goes on the stack
+  // ---- R21-01 ----
+  CAST_LOCK.push(f => f.type === 'r2101Copy');          // R21-01 Gwyndala: the Equipment is chosen as the ability goes on the stack
   // R17-02
   CAST_LOCK.push(f => f.type === 'r1702Double');          // R17-02 Chief Miles O'Brien: the artifact or creature is chosen as the trigger goes on the stack
   // ---- R17-05 ----
