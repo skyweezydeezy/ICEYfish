@@ -4556,6 +4556,7 @@
         if (/^whenever you draw your fifth card each turn, ~ and drakes you control each get \+x\/\+x until end of turn/i.test(line)) { T(['fifthDraw'], [{ type: 'pumpDrakes' }]); continue; }          // Alandra, Sky Dreamer
         if ((mm = line.match(/^when ~ enters, return target permanent card with mana value (\d+) or less from your graveyard to the battlefield/i))) { T(['etb'], [{ type: 'returnPermanent', maxMv: +mm[1] }]); continue; }          // Angel of Indemnity
         if ((mm = line.match(/^encore ((?:\{[^}]+\})+)/i))) { a.encore = parseCost(mm[1]); rec.status = 'ok'; continue; }
+        if (/^~'s power is equal to the greatest mana value among creatures you control\.?$/i.test(line)) { a.cda = { what: 'greatest mana value among creatures you control', t: false }; rec.status = 'ok'; continue; }          // R20-06 Dodgy Jalopy: a characteristic-defining power (CR 604.3: it holds in the graveyard too, so scavenge counts it)
         if ((mm = line.match(/^scavenge ((?:\{[^}]+\})+)(?: \(|$)/i))) { a.scavenge = parseCost(mm[1]); rec.status = 'ok'; continue; }          // R19-04 (CR 702.97a): {cost}, exile this card from your graveyard: put +1/+1 counters equal to its power on target creature; sorcery speed
         if (/^when ~ enters, you may exile up to three other target creatures from the battlefield and\/or creature cards from graveyards/i.test(line)) { const rm = { type: 'removal', how: 'exile', what: 'creature' }; T(['etb'], [rm, rm, rm, { type: 'serenityYard' }]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Angel of Serenity: up to three targets in all: the table first, then creature cards in graveyards (NL-AC)
         if (/^when ~ enters, exile up to one other target creature\. that creature's controller gains life equal to its power\.?$/i.test(line)) { T(['etb'], [{ type: 'removal', how: 'exile', what: 'creature', gainPower: true }]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // CT51: Solitude
@@ -17832,6 +17833,7 @@
     if (/^your life total$/.test(w)) return { id: 'life' };          // Serra Avatar, Soul of Eternity
     if (/^poison counters? your opponents have/.test(w)) return { id: 'poison' };          // Vishgraz
     if (/greatest mana value among artifacts you control/.test(w)) return { id: 'artMv' };          // Karn, Legacy Reforged
+    if (/greatest mana value among creatures you control/.test(w)) return { id: 'creMv' };          // R20-06 Dodgy Jalopy
     if (/greatest power among creatures you control/.test(w)) return { id: 'maxPower' };
     if (/total power of creatures you control/.test(w)) return { id: 'sumPower' };
     if (/total mana value of (\w+?)s you control/.test(w)) return { id: 'sumMv', t: w.match(/total mana value of (\w+?)s you control/)[1] };
@@ -17859,6 +17861,7 @@
       case 'unspent': return g.floating ? g.floating.length : 0;
       case 'poison': return g.poisonDealt || 0;
       case 'artMv': return bf.filter(q => q.card.a.isArtifact).reduce((m, q) => Math.max(m, q.card.a.mv || 0), 0);
+      case 'creMv': return bf.filter(isCreaturePerm).reduce((m, q) => Math.max(m, q.card.a.mv || 0), 0);          // R20-06
       case 'maxPower': return bf.filter(isCreaturePerm).reduce((m, q) => Math.max(m, powerOf(g, q)), 0);
       case 'sumPower': return bf.filter(isCreaturePerm).reduce((t, q) => t + Math.max(0, powerOf(g, q)), 0);
       case 'sumMv': return bf.filter(q => isCreaturePerm(q) && matchesFilter(q.card, k.t)).reduce((t, q) => t + (q.card.a.mv || 0), 0);
@@ -20395,6 +20398,12 @@
   // R4-03 DISTURB: a card with `a.disturb` may be cast from the graveyard TRANSFORMED (as its back face) for the disturb cost; the back face's "if it would be put into a graveyard from
   // anywhere, exile it instead" is `a.exileSelf` (leavePerm). One caster for the autopilot (castOne0), a person's menu (abilityList) and the simulation.
   // R19-04 (CR 702.84a, 702.128a, 702.129a, 702.97a): unearth, embalm, eternalize and scavenge are activated abilities of a card in the graveyard and "activate only as a sorcery": a person's graveyard menu lists them with sorceryWhy (main phase, your turn, empty stack, not a response).
+  // R20-06 (CR 702.97a, 604.3): scavenge counts the exiled card's power as it last existed in the graveyard, so a characteristic-defining power (Boneyard Mycodrax: the other creature cards in your graveyard; Dodgy Jalopy: the greatest mana value among creatures you control) is worked out there, not read from the printed '*'.
+  function r2006YardPower(g, i) {
+    const a = i.card.a; let n = Math.max(0, a.power || 0);
+    if (a.cda) { n += countWhat(g, a.cda.what, null); if (/^other creature cards? in your graveyard/i.test(a.cda.what) && a.isCreature && g.graveyard.includes(i)) n -= 1; }          // "other": not the card itself
+    return Math.max(0, n);
+  }
   function r1904YardEntries(g, p, a, add, payWhy) {
     if (!g.graveyard.includes(p) || p.card.isBackFace) return;
     const sw = () => { const w = sorceryWhy(g); return w ? 'only as a sorcery (' + w + ')' : null; };
@@ -20405,11 +20414,11 @@
       if (pay(g, et.cost) == null) return; g.graveyard.splice(g.graveyard.indexOf(p), 1); g.exile.push(p);
       const card = et.big ? Object.assign({}, p.card, { a: Object.assign({}, p.card.a, { power: 4, toughness: 4 }), isToken: true }) : Object.assign({}, p.card, { isToken: true });
       stackRun(g, p, et.big ? 'Eternalize' : 'Embalm', ev, e => { const np = enterWithTriggers(g, { iid: g.nextIid++, card }, { token: true }, e); np.token = true; e.push({ type: 'note', text: `${p.card.name} is ${et.big ? 'eternalized' : 'embalmed'}` }); }); }); }
-    if (a.scavenge) { const sc = a.scavenge, pool = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased), pw = Math.max(0, a.power || 0);
+    if (a.scavenge) { const sc = a.scavenge, pool = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased), pw = r2006YardPower(g, p);
       add(`Scavenge ${costText(sc)}: exile ${p.card.name}, put ${pw} +1/+1 counter${pw === 1 ? '' : 's'} on target creature`, sc, sw() || (pool.length ? payWhy(sc) : 'no creature to target'), ev => {
         let t = pool.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (g.ask) { t = decide(g, { kind: 'target', what: 'scavenge', options: pool, def: t, source: p }); if (!t) return; }
-        if (pay(g, sc) == null) return; g.graveyard.splice(g.graveyard.indexOf(p), 1); g.exile.push(p); ev.push({ type: 'note', text: `Scavenge: ${p.card.name} exiled, targeting ${t.card.name}`, source: p });
-        stackRun(g, p, `Scavenge: ${pw} +1/+1 counters on ${t.card.name}`, ev, e => { if (g.battlefield.includes(t)) addCounters(g, t, '+1/+1', pw, e); }); }); }
+        const pw1 = r2006YardPower(g, p); if (pay(g, sc) == null) return; g.graveyard.splice(g.graveyard.indexOf(p), 1); g.exile.push(p); ev.push({ type: 'note', text: `Scavenge: ${p.card.name} exiled, targeting ${t.card.name}`, source: p });          // the power is taken in the graveyard, before the exile cost
+        stackRun(g, p, `Scavenge: ${pw1} +1/+1 counters on ${t.card.name}`, ev, e => { if (g.battlefield.includes(t)) addCounters(g, t, '+1/+1', pw1, e); }); }); }
   }
   const disturbInst = c => ({ iid: c.iid, card: c.card.a.backCard, front: c.card, disturbed: true });
   function disturbWhy(g, c) {
@@ -22729,6 +22738,29 @@ g.actSeq = (g.actSeq || 0) + 1;
       const card = et.big ? Object.assign({}, i.card, { a: Object.assign({}, i.card.a, { power: 4, toughness: 4 }), isToken: true }) : Object.assign({}, i.card, { isToken: true });
       stackRun(g, i, et.big ? 'Eternalize' : 'Embalm', ev, e => { const np = enterWithTriggers(g, { iid: g.nextIid++, card }, { token: true }, e); np.token = true; e.push({ type: 'note', text: `${i.card.name} is ${et.big ? 'eternalized' : 'embalmed'}` }); }); return;
     }
+    if (r2006Scavenge(g, ev)) return;          // R20-06: scavenge, sorcery speed
+  }
+  const R1905_DEF = { annHand: 5, annCre: 8, scottMv: 1 };          // R19-05 / R20-06: Gaseous Anomaly draws with at most annHand cards in hand; Subspace Anomaly makes Officers below annCre creatures; Scott puts in a creature / Spacecraft of mana value scottMv or more
+  const R1905_T = g => (g.opts && g.opts.r1905) ? Object.assign({}, R1905_DEF, g.opts.r1905) : R1905_DEF;
+  // R20-06 (CR 702.97a): the autopilot's scavenge. Sorcery speed only; it spends the mana no spell in hand wants, and only for a real payoff: counters worth at least R2006_MIN_POWER on one of its own creatures,
+  // the creature that can attack this turn first (counters before combat are damage), then the most valuable. The card leaves the graveyard as the cost; the counters equal its power in the graveyard.
+  const R2006_MIN_POWER = 2;
+  function r2006ScavTarget(g) {
+    let best = null, bs = -Infinity;
+    for (const q of g.battlefield) { if (!isCreaturePerm(q) || q.phased) continue; const s = creatureValue(g, q) + (!g.combatDone && !q.tapped && canAttack(g, q) ? 2 : 0); if (s > bs) { bs = s; best = q; } }
+    return best;
+  }
+  function r2006Scavenge(g, ev) {
+    if (g.dry || sorceryWhy(g)) return false;
+    for (const i of g.graveyard.slice()) {
+      const sc = i.card.a.scavenge; if (!sc || i.card.isBackFace || !canPay(sc, allUnits(g))) continue;
+      const pw = r2006YardPower(g, i); if (pw < R2006_MIN_POWER) continue;
+      if (g.hand.some(h => !h.card.a.isLand && canPay(effectiveCost(g, h), allUnits(g)) && spellScore(g, h) > 0)) continue;
+      const t = r2006ScavTarget(g); if (!t || pay(g, sc) == null) continue;
+      g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i); ev.push({ type: 'note', text: `Scavenge: ${i.card.name} exiled, targeting ${t.card.name}`, source: i });
+      stackRun(g, i, `Scavenge: ${pw} +1/+1 counters on ${t.card.name}`, ev, e => { if (g.battlefield.includes(t)) addCounters(g, t, '+1/+1', pw, e); }); return true;
+    }
+    return false;
   }
   // Mermaids: Benthic Biomancer's adapt, Vorel, Survival of the Fittest. One action per call.
   function tribeAbilities(g, ev) {
@@ -22908,9 +22940,10 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (ab.gate === 'r1905Anomaly' || ab.gate === 'r1905Picard' || ab.gate === 'r1905Scott') {          // R19-05: the Star Trek abilities R18-02 left to a person: after combat, with the mana the turn's spells did not want
       if (g.dry || !g.combatDone || g.activeTurn === false) return false;
-      if (ab.gate === 'r1905Anomaly') { const src = ab.fx.some(f => f.type === 'draw'); return src ? g.hand.length <= 3 && g.library.length > 2 : g.battlefield.filter(q => isCreaturePerm(q)).length < 8; }          // Gaseous Anomaly: draw two only with room in hand; Subspace Anomaly: two 1/1 Officers (the New Planet replaces the land either way)
+      const T05 = R1905_T(g);          // R20-06: the thresholds are measured (docs/agents/R20-06.md); g.opts.r1905 overrides them for the measuring test only
+      if (ab.gate === 'r1905Anomaly') { const src = ab.fx.some(f => f.type === 'draw'); return src ? g.hand.length <= T05.annHand && g.library.length > 2 : g.battlefield.filter(q => isCreaturePerm(q)).length < T05.annCre; }          // Gaseous Anomaly: draw two only with room in hand; Subspace Anomaly: two 1/1 Officers (the New Planet replaces the land either way)
       if (ab.gate === 'r1905Picard') return g.battlefield.filter(q => !q.tapped && !q.phased && untapMatch(g, q, 'type:officer')).length >= 7 && g.library.some(i => /\bSpacecraft\b/.test(i.card.type_line || '') && !entryBlocked(g, i.card, 'lib'));          // Picard: seven untapped Officers and a Spacecraft to find
-      return g.hand.some(i => !i.card.a.isLand && (i.card.a.mv || 0) >= 4 && (i.card.a.isCreature || /\bSpacecraft\b/.test(i.card.type_line || '')) && !entryBlocked(g, i.card, 'other')) && g.battlefield.some(q => q.asLand);          // Scott: a creature or Spacecraft worth {4}+ that was not cast this turn, and a land for X
+      return g.hand.some(i => !i.card.a.isLand && (i.card.a.mv || 0) >= T05.scottMv && (i.card.a.isCreature || /\bSpacecraft\b/.test(i.card.type_line || '')) && !entryBlocked(g, i.card, 'other')) && g.battlefield.some(q => q.asLand);          // Scott: a creature or Spacecraft worth {4}+ that was not cast this turn, and a land for X
     }
     if (ab.gate === 'ct48') return !g.dry;          // CT48: a person's ability with its own cost and target checks (ct48Why)
     if (ab.gate === 'personOnly') return !!g.ask && !g.dry;          // rules batch 78: an ability the autopilot never has a use for (Magus of the Candelabra)
