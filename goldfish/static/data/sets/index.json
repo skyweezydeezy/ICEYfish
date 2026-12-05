@@ -3728,6 +3728,25 @@
    }
   },
   {
+   "code": "nau",
+   "name": "Nauctis: The Sunken Realm",
+   "released_at": "2027-02-05",
+   "set_type": "expansion",
+   "icon": "https://svgs.scryfall.io/sets/nau.svg?1796014800",
+   "partial": true,
+   "preview": true,
+   "cards": 7,
+   "originals": 7,
+   "reprints": 0,
+   "missing": 0,
+   "coverage": {
+    "full": 2,
+    "approx": 0,
+    "partial": 4,
+    "none": 1
+   }
+  },
+  {
    "code": "nem",
    "name": "Nemesis",
    "released_at": "2000-02-14",
