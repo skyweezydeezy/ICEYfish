@@ -113,11 +113,11 @@ const teaGo = (re) => (g, n) => { const p = putOn(g, n); const k = G.abilityMenu
 std('Tea, Earl Grey, Hot', {
   what: 'Tea is sacrificed, the opponent takes 2 (38), you gain nothing', practiceWhat: 'Tea is sacrificed, no life gained', podWhat: 'exactly one opponent takes 2',
   run: teaGo(/2 damage/), board: () => {}, practiceBoard: () => {},
-  expect: (g, os, mode) => gyHas(g, 'Tea, Earl Grey, Hot') && g.life === 40 && (mode === 'practice' || os.reduce((n, o) => n + (40 - o.life), 0) === 2),
+  expect: (g, os, mode, s) => gyHas(g, 'Tea, Earl Grey, Hot') && (mode === 'remote' && s === 1 ? g.life === 43 && os[0].life === 40 : g.life === 40 && (mode === 'practice' || os.reduce((n, o) => n + (40 - o.life), 0) === 2)),
   podLegal: qs => qs.some(x => x.d.kind === 'player' && x.d.what === 'r2002Opp' && x.d.options.length === 3),
   cancel: C => { const gs = pod(); gs.forEach((x, i) => board(x, gs[(i + 1) % 4], C)); const p = putOn(gs[0], C), k = G.abilityMenu(gs[0], p).findIndex(x => /2 damage/.test(x.label)); const rec = when(gs[0], () => G.acting(gs[0], () => { G.useAbility(gs[0], p, k); return []; }));
     check(`${C} [Duel seated] Cancel (a Pod: three opponents): the opponent sheet is asked as the ability is activated, carries Cancel (a 1v1 has one opponent and asks nothing)`, rec.some(x => x.kind === 'player' && x.cancel && x.opts === 3 && x.onStack.length === 0), rec.map(x => x.kind + (x.cancel ? '(c)' : '') + x.opts).join('>')); },
-  seq: null, remoteNa: 'a 1v1 remote has one opponent: the activation asks no question (the mode is the ability-menu entry chosen, the opponent is the only legal target), so no seat is asked anything; the Pod opponent sheet and its Cancel are checked in "Pod with a person" and "Duel seated] Cancel"',
+  seq: ['mode'], answer: (qq, s) => idx(s)(qq), remoteWhat: ['mode 1: the opponent took 2', 'mode 2: you gained 3'],
 });
 std('Dahar Master', {
   what: 'Llanowar Elves of yours is sacrificed, then 2 damage kills their Llanowar Elves', practiceWhat: 'no opponent creature to kill: nothing is sacrificed, Dahar Master stays', podWhat: 'one opponent\'s Elves dies',
